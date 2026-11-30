@@ -665,3 +665,63 @@ def test_o_trilho_aceita_um_prefixo_de_rank(tmp_path):
         rank02 = ctx.track("exame/02")
         assert len(rank02) < len(todos)
         assert all(e.id.startswith("exame/02") for e in rank02)
+
+
+# ===========================================================================
+#  `ft42 ler` tem de ser tolerante
+# ===========================================================================
+
+
+def _resolver(db, pedido):
+    from ft42 import app
+    from ft42.cli import resolver_conceito
+    from ft42.ui.screen import Palette
+
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        return resolver_conceito(ctx, pedido)
+
+
+@pytest.mark.parametrize(
+    "pedido,esperado",
+    [
+        ("ponteiro", "ponteiro"),
+        # O nome do conceito `ponteiro` é literalmente "ponteiros". Sem a
+        # passagem pelo nome exacto, isto dava três candidatos -- e o README
+        # deste projeto dava `ft42 ler ponteiros` como exemplo.
+        ("ponteiros", "ponteiro"),
+        ("  ponteiro  ", "ponteiro"),
+        ("PONTEIRO", "ponteiro"),
+        ("aritmetica", "aritmetica-ponteiros"),
+        ("aritmética", "aritmetica-ponteiros"),
+        ("ponteiros para ponteiros", "ponteiro-ponteiro"),
+        ("malloc", "malloc"),
+        ("ciclos", "ciclo"),
+        ("strings", "string"),
+        ("tipos", "tipos"),
+        ("makefile", "makefile"),
+        ("phony", "make-phony"),
+    ],
+)
+def test_ler_resolve(db, pedido, esperado):
+    alvo, varias = _resolver(db, pedido)
+    assert alvo == esperado, f"{pedido!r} deu {alvo!r} (ou {varias})"
+
+
+def test_ler_ambiguo_mostra_as_opcoes(db, capsys):
+    """`make` dá para dez páginas. Mostrar a lista é a resposta certa;
+    recusar sem dizer nada não é."""
+    alvo, varias = _resolver(db, "make")
+    assert alvo is None
+    assert len(varias) > 5
+
+    assert main(["--db", str(db), "--no-color", "ler", "make"]) == 1
+    out = capsys.readouterr().out
+    assert "dá para várias páginas" in out
+    assert "ft42 ler makefile" in out
+
+
+def test_ler_inexistente_aponta_para_o_indice(db, capsys):
+    assert main(["--db", str(db), "--no-color", "ler", "xyzzy"]) == 1
+    out = capsys.readouterr().out
+    assert "não encontrei" in out
+    assert "índice" in out

@@ -196,7 +196,7 @@ Três achados ao construir:
 - a indentação com espaços ganhou veredito próprio, porque a mensagem do make
   (`missing separator`) não diz nada sobre tabs.
 
-### 🔶 Fase 3 — Biblioteca (português feito 2026-11-30; en e fr pendentes)
+### ✅ Fase 3 — Biblioteca (concluída 2026-11-30) (português feito 2026-11-30; en e fr pendentes)
 
 A maior peça, e a única que é escrita de conteúdo em vez de engenharia.
 

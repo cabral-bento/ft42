@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**170 exercícios · 43 páginas de biblioteca · 5 contratos de projeto · 620 testes**
+**170 exercícios · 129 páginas de biblioteca · 5 contratos de projeto · 660 testes**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 
@@ -35,7 +35,7 @@ ft42
 | `ft42 list` | os 170 exercícios, com ✔ feitos e 🔒 trancados |
 | `ft42 next` | o teu nível e o que fazer a seguir |
 | `ft42 progress` | escada de conceitos e onde tropeças mais |
-| `ft42 ler ponteiros` | abre uma página da biblioteca |
+| `ft42 ler ponteiros` | abre uma página — tolera plurais, acentos e nomes parciais |
 | `ft42 lingua pt` | escolhe a língua da biblioteca |
 | `ft42 projeto` | avalia o projeto na pasta actual |
 | `ft42 doctor` | ferramentas, segurança e conteúdo |
@@ -124,7 +124,7 @@ concretas a cada falha, e uma explicação que ensina o conceito. **A solução
 aparece depois de três tentativas falhadas**, e o contador reinicia quando
 acertas.
 
-### Biblioteca — 43 páginas, ~17 000 palavras
+### Biblioteca — 129 páginas em três línguas, ~56 000 palavras
 
 Uma página por conceito, em `packs/library/<conceito>.<lingua>.md`. A cobertura
 é exacta por desenho: **só nasce a página que um exercício referencia**, e dois
@@ -134,8 +134,15 @@ fim.
 
 A tecla `b` num exercício salta para a página que o explica.
 
-Português feito; inglês e francês pendentes (o mecanismo de recuo e o teste de
-paridade estão prontos).
+**Português, inglês e francês**, os três completos. São traduções, não
+transliterações: os exemplos são adaptados à língua, e o código **não** se traduz —
+um teste verifica que marcadores como `.PHONY`, `ar rcs`, `$@` e `'\0'`
+sobreviveram.
+
+Quatro testes prendem a qualidade, cada um a tapar uma forma de fingir que se
+traduziu: paridade de estrutura, substância (≥180 palavras), não ser uma cópia do
+português, e os títulos das secções serem traduzidos. Uma tradução em falta recua
+para a portuguesa em vez de mostrar um ecrã vazio.
 
 ### Projetos — 5 contratos
 
@@ -203,7 +210,7 @@ está a aprender `rm`, experimentar podia destruir o próprio trabalho.
 |---|---|
 | 1 Navegação | ✅ |
 | 2 Makefile (50 exercícios) | ✅ |
-| 3 Biblioteca | 🔶 português feito; inglês e francês pendentes |
+| 3 Biblioteca | ✅ 129 páginas: pt, en, fr |
 | 4 Exames (70 exercícios) | ✅ incluindo o modo cronometrado |
 | 5 Testers de projeto | ✅ 5 contratos, as cinco formas que os projetos têm |
 | 6 Python | ⛔ bloqueada — faltam os nomes dos projetos |

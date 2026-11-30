@@ -158,6 +158,56 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int, clear: bool) -> int:
                    clear=clear)
 
 
+def resolver_conceito(
+    ctx: app.Context, pedido: str
+) -> tuple[str | None, list[str]]:
+    """Que página o utilizador quis abrir.
+
+    Em quatro passagens, da mais precisa para a mais tolerante. A tolerância não
+    é um extra: `ft42 ler ponteiros` tem de abrir a página `ponteiro`, e o
+    próprio README deste projeto dava esse exemplo enquanto o comando falhava.
+
+    Devolve `(conceito, [])` quando é inequívoco, e `(None, candidatos)` quando
+    há mais do que um — para se poder mostrar as opções em vez de só recusar.
+    """
+    from .ui import search as _search
+
+    alvo = pedido.strip()
+    if ctx.library.has(alvo):
+        return alvo, []
+
+    folded = _search.fold(alvo)
+    conceitos = list(ctx.library.concepts)
+
+    def nome(c: str) -> str:
+        return _search.fold(ctx.curriculum.concepts[c].name)
+
+    #: Da mais precisa para a mais tolerante:
+    #: 1. o id exacto depois de normalizar;
+    #: 2. o **nome** exacto -- é o que faz `ler ponteiros` abrir o conceito
+    #:    `ponteiro`, cujo nome é literalmente "ponteiros". Sem esta passagem,
+    #:    o pedido caía na seguinte e dava três candidatos, porque "ponteiros"
+    #:    também está em "aritmética de ponteiros" e em "ponteiros para
+    #:    ponteiros";
+    #: 3. o pedido está no id ou no nome;
+    #: 4. o id está no pedido (apanha outros plurais);
+    #: 5. um prefixo comum de pelo menos quatro letras.
+    passagens = (
+        [c for c in conceitos if _search.fold(c) == folded],
+        [c for c in conceitos if nome(c) == folded],
+        [c for c in conceitos if folded in _search.fold(c) or folded in nome(c)],
+        [c for c in conceitos if _search.fold(c) in folded],
+        [c for c in conceitos
+         if len(folded) >= 4 and _search.fold(c)[:4] == folded[:4]],
+    )
+    for achados in passagens:
+        if len(achados) == 1:
+            return achados[0], []
+        if achados:
+            return None, sorted(achados)
+    return None, []
+
+
 def cmd_projeto(ctx: app.Context, path: Path, auditoria: bool = False) -> int:
     """Avalia um projeto. Nunca escreve no original."""
     from .core.project import audit_script, detect, evaluate, load_subjects
@@ -429,20 +479,22 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "ler":
             if args.concept:
-                from .ui import search as _search
-                alvo = args.concept.strip()
-                if not ctx.library.has(alvo):
-                    folded = _search.fold(alvo)
-                    hits = [
-                        c for c in ctx.library.concepts
-                        if folded in _search.fold(ctx.curriculum.concepts[c].name)
-                        or folded in _search.fold(c)
-                    ]
-                    if len(hits) != 1:
+                alvo, varias = resolver_conceito(ctx, args.concept)
+                if alvo is None:
+                    if varias:
+                        print(ctx.palette.amber(
+                            f" {args.concept.strip()!r} dá para várias páginas:"))
+                        for c in varias:
+                            print(ctx.palette.grey(
+                                f"   ft42 ler {c}"
+                                f"   ({ctx.curriculum.concepts[c].name})"))
+                    else:
                         print(ctx.palette.red(
-                            f" não encontrei uma página para {alvo!r}"))
-                        return 1
-                    alvo = hits[0]
+                            f" não encontrei uma página para "
+                            f"{args.concept.strip()!r}"))
+                        print(ctx.palette.grey(
+                            "   `ft42 ler` sem argumentos abre o índice"))
+                    return 1
                 return app.run(ctx, screens.LibraryPage(alvo), clear=clear)
             return app.run(ctx, screens.LibraryIndex(), clear=clear)
 
