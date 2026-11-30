@@ -485,11 +485,82 @@ meio. Um script de auditoria que rebenta é pior que nenhum.
 **A Fase 5 está completa:** cinco contratos, as cinco formas diferentes que os
 projetos do Common Core têm.
 
-### Fase 6 — Python  *(bloqueada)*
+### 🔶 Fase 6 — Python  *(motor feito; faltam os nomes dos projetos)*
 
-Precisa que me digas quais são os projetos. A toolchain está identificada
-(`pytest`, `ruff`, `mypy`, `venv`) e os conceitos já estão no currículo, mas sem
-saber os projetos não há o que ligar.
+**O motor não dependia da tua resposta, e está feito.** O que falta é só a
+camada que precisa de saber *quais* são os projetos.
+
+Isto veio de uma coisa que descobri ao medir: os três conceitos de Python
+estavam na escada **sem nada que os ensinasse**. Declaráveis, mas nunca
+conquistáveis — becos sem saída, a mesma classe de bug estrutural que os exames
+tinham. Fechá-los não precisa de saber os projetos: precisa de ensinar a
+linguagem.
+
+**`core/pyex.py`**, o oráculo, com três diferenças em relação ao de C que vêm da
+linguagem:
+
+- **não há compilação, mas há sintaxe.** Verifica-se com `ast.parse` antes de
+  correr, para distinguir "não é Python válido" de "corre e dá o resultado
+  errado" — e sem correr o ficheiro, que com um `input()` bloquearia;
+- **os `import` proibidos verificam-se com o `ast`, não com expressões
+  regulares.** Um `grep` por `import json` apanha a palavra num comentário e
+  numa string, e **não** apanha `from json import loads` nem
+  `__import__("json")`. Há um teste com os dez casos, incluindo os três que um
+  `grep` erraria;
+- **o stderr compara-se por vazio ou não vazio**, não pelo texto: as mensagens
+  de erro são escolha de quem escreve, e exigir a frase exacta transformava o
+  exercício num jogo de adivinhar. Mas *haver* ou *não haver* mensagem é parte
+  do contrato.
+
+**Dez exercícios** que ensinam os três conceitos, 39 casos, e **nove páginas de
+biblioteca** (3 conceitos × 3 línguas), porque a invariante «só nasce a página que
+um exercício referencia» obriga a isso — e o `doctor` apanhou-o.
+
+São 180 exercícios e quatro trilhos.
+
+Três bugs meus, todos apanhados a **percorrer o trilho na aplicação real** e
+nenhum pelos testes que tinha escrito:
+
+1. **o `python/007` exigia o conceito que ele próprio ensina** — trancado para
+   sempre. Exactamente o bug dos exames, repetido num pack novo. Agora há um
+   teste que verifica, exercício a exercício, que nada exige o que nada antes
+   dele ensinou;
+2. **o `level` era um `int` e não um `Level`.** Os ecrãs fazem
+   `exercise.level.value`, e isto rebentava ao abrir o exercício. Os testes não o
+   apanhavam porque `Level.BASE <= 4` é verdadeiro para um `int`;
+3. **faltava o `reveal_after`.** O primeiro exercício submetido rebentou com
+   `AttributeError` dentro do `guidance_for`. Agora há um teste que **compara os
+   campos** do `PyExercise` com os do `CExercise` e falha se o trilho novo não
+   cumprir o mesmo contrato.
+
+E um quarto, que vinha de trás e só apareceu agora: **a decisão de "a resposta é
+um ficheiro inteiro" era uma lista de prefixos de trilho** (`exame/`, `make/`).
+O Python não entrou na lista, e cada linha da resposta era submetida como se
+fosse um programa completo. Passou a decidir-se por **ter um `filename`**, que é
+o invariante real — e o `MakeExercise` ganhou `filename = "Makefile"`, que é
+simplesmente verdade. O próximo trilho não precisa de ser acrescentado a lista
+nenhuma.
+
+**Dois arranjos de navegação** que vieram à superfície por causa disto, e que
+valem para toda a ferramenta:
+
+- **as linhas de lista e de changelog não dobravam.** O `canvas.raw` escreve o
+  que lhe dão, e assim que as descrições cresceram transbordaram em qualquer
+  largura. Há agora um `canvas.entry(etiqueta, texto)` que reflui o texto no
+  espaço que sobra e alinha a continuação por baixo da primeira linha. E uma
+  palavra **indivisível** maior que esse espaço é cortada, porque o `reflow`
+  deixava-a passar e uma linha que transborda quebra o alinhamento de tudo o que
+  vem depois — com `020-search_and_replace` numa lista a 40 colunas era
+  exactamente o que acontecia;
+- **o cadeado aparecia duas vezes** na mesma linha da listagem, e o do fim nem
+  ficava alinhado numa coluna.
+
+Há um teste que desenha a lista dos 180 exercícios e o changelog inteiro a 40,
+60, 80 e 120 colunas e falha se **uma** linha transbordar.
+
+**O que falta, e só isto:** os contratos dos projetos de Python. Precisa que me
+digas quais são. O resto da toolchain (`pytest` está instalado; `ruff` e `mypy`
+não estão nesta máquina) liga-se da mesma forma que o `norminette`.
 
 ### ✅ Fase 7 — Acabamento (concluída 2026-11-30)
 

@@ -1,0 +1,599 @@
+#  Trilho de Python.
+#
+#  Os tres conceitos de Python estavam na escada sem nada que os ensinasse:
+#  declaraveis mas nunca conquistaveis. Este trilho fecha esse beco.
+#
+#  Nao depende de saber quais sao os projetos de Python do curso -- ensina a
+#  linguagem e a disciplina de testes, que e o que qualquer projeto vai usar.
+
+[[exercise]]
+id = "python/001"
+title = "Imprimir uma linha"
+level = 4
+filename = "ola.py"
+requires = ["terminal"]
+teaches = ["python-base"]
+allowed_imports = []
+statement = """
+Escreve um programa que imprima `ola` e uma mudança de linha.
+
+Em Python imprime-se com o `print`, que já acrescenta a mudança de linha."""
+solution = """
+print("ola")
+"""
+hints = [
+  "O `print` é uma função: leva parêntesis.",
+  """
+As aspas marcam o texto: `print("ola")`.""",
+  """
+O ficheiro inteiro é uma linha: `print("ola")`""",
+]
+explanation = """
+O `print` acrescenta a mudança de linha por omissão, ao
+contrário do `write` em C. Para a tirar: `print("ola", end="")`.
+
+Não há `main`, não há `#include`, não há compilação. O ficheiro é o programa, e
+corre-se com `python3 ola.py`."""
+[[exercise.case]]
+
+[[exercise]]
+id = "python/002"
+title = "Ler da entrada e devolver"
+level = 4
+filename = "eco.py"
+requires = ["python-base"]
+teaches = ["python-base"]
+allowed_imports = []
+statement = """
+Lê uma linha do stdin e imprime-a tal como está.
+
+O `input()` lê uma linha e devolve-a **sem** a mudança de linha."""
+solution = """
+print(input())
+"""
+hints = [
+  "O `input()` devolve o que leu.",
+  "Podes aninhar: o resultado do `input()` vai para o `print`.",
+  "A resposta é `print(input())`",
+]
+explanation = """
+O `input()` tira a mudança de linha e o `print` põe-na de
+volta, por isso o resultado é idêntico à entrada.
+
+Se o stdin acabar sem nenhuma linha, o `input()` levanta `EOFError`. É a
+diferença entre "linha vazia" e "não há mais linhas"."""
+[[exercise.case]]
+stdin = """
+ola
+"""
+[[exercise.case]]
+stdin = """
+com espacos
+"""
+[[exercise.case]]
+stdin = """
+42
+"""
+
+[[exercise]]
+id = "python/003"
+title = "Somar os argumentos"
+level = 4
+filename = "soma.py"
+requires = ["python-base", "argumentos"]
+teaches = ["python-base"]
+allowed_imports = ["sys"]
+statement = """
+Soma todos os argumentos da linha de comandos e imprime o
+resultado.
+
+    $ python3 soma.py 1 2 3
+    6
+
+Sem argumentos, imprime `0`.
+
+Os argumentos estão em `sys.argv`, e `sys.argv[0]` é o nome do programa — como
+o `argv[0]` em C."""
+solution = """
+import sys
+
+total = 0
+for arg in sys.argv[1:]:
+    total += int(arg)
+print(total)
+"""
+hints = [
+  "`sys.argv[1:]` dá os argumentos sem o nome do programa.",
+  """
+O `int()` converte texto em número: `int("42")`.""",
+  "Acumula numa variável dentro de um `for` e imprime no fim.",
+]
+explanation = """
+Três coisas que o C obriga a fazer à mão e aqui não:
+
+**Não há `argc`.** O `len(sys.argv)` dá-o se precisares, mas o `for` sobre a
+lista é o idioma.
+
+**O corte `[1:]`** faz uma lista nova a partir do índice 1. Em C seria
+aritmética de ponteiros.
+
+**O `int()` levanta uma excepção** em texto que não é número, em vez de devolver
+0 como o `atoi`. É melhor: um erro silencioso é pior que um erro ruidoso."""
+[[exercise.case]]
+args = ["1", "2", "3"]
+[[exercise.case]]
+args = []
+[[exercise.case]]
+args = ["42"]
+[[exercise.case]]
+args = ["-1", "1"]
+[[exercise.case]]
+args = ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0"]
+
+[[exercise]]
+id = "python/004"
+title = "Contar palavras"
+level = 4
+filename = "contar.py"
+requires = ["python-base"]
+teaches = ["python-base"]
+allowed_imports = ["sys"]
+statement = """
+Lê o stdin todo e imprime quantas palavras tem.
+
+Palavras separam-se por qualquer espaço em branco. Linhas vazias contam zero."""
+solution = """
+import sys
+
+print(len(sys.stdin.read().split()))
+"""
+hints = [
+  "`sys.stdin.read()` lê tudo de uma vez.",
+  "O `.split()` sem argumentos parte por qualquer espaço em branco e descarta os vazios.",
+  "O `len()` conta os elementos de uma lista.",
+]
+explanation = """
+O `.split()` **sem argumentos** é diferente de
+`.split(" ")`:
+
+    "a  b".split()       → ['a', 'b']
+    "a  b".split(" ")    → ['a', '', 'b']
+
+Sem argumentos, parte por qualquer espaço em branco e descarta os campos vazios.
+É quase sempre o que queres, e é o que torna este programa de uma linha
+correcto em todos os casos acima."""
+[[exercise.case]]
+stdin = """
+uma duas tres
+"""
+[[exercise.case]]
+stdin = ""
+[[exercise.case]]
+stdin = """
+   
+
+  
+"""
+[[exercise.case]]
+stdin = """
+a
+b
+c
+"""
+[[exercise.case]]
+stdin = """
+a  b	c
+"""
+
+[[exercise]]
+id = "python/005"
+title = "Uma lista e um dicionário"
+level = 4
+filename = "freq.py"
+requires = ["python-base"]
+teaches = ["python-base"]
+allowed_imports = ["sys"]
+statement = """
+Lê palavras do stdin e imprime cada palavra distinta com a sua
+contagem, **uma por linha**, por ordem alfabética:
+
+    $ echo "b a b" | python3 freq.py
+    a 1
+    b 2
+
+É o `sort | uniq -c | sort` que fizeste em shell, agora com estruturas de
+dados."""
+solution = """
+import sys
+
+contagem = {}
+for palavra in sys.stdin.read().split():
+    contagem[palavra] = contagem.get(palavra, 0) + 1
+for palavra in sorted(contagem):
+    print(palavra, contagem[palavra])
+"""
+hints = [
+  """
+Um dicionário associa chaves a valores: `d["a"] = 1`.""",
+  "O `.get(chave, 0)` devolve 0 quando a chave ainda não existe, em vez de levantar `KeyError`.",
+  "O `sorted(d)` dá as chaves por ordem.",
+]
+explanation = """
+O `print(a, b)` põe um espaço entre os argumentos. Não é
+preciso construir a string.
+
+O `.get(chave, 0)` é o idioma que evita o `if chave in d`. A alternativa da
+biblioteca padrão é o `collections.Counter`, que faz isto todo numa linha — mas
+o ponto do exercício é ver a mecânica.
+
+Repara que `sorted(contagem)` ordena as **chaves**: iterar um dicionário dá as
+chaves, não os pares."""
+[[exercise.case]]
+stdin = """
+b a b
+"""
+[[exercise.case]]
+stdin = ""
+[[exercise.case]]
+stdin = """
+a a a
+"""
+[[exercise.case]]
+stdin = """
+z y x
+"""
+[[exercise.case]]
+stdin = """
+um dois um tres dois um
+"""
+
+[[exercise]]
+id = "python/006"
+title = "Sair com código de erro"
+level = 4
+filename = "uso.py"
+requires = ["python-base"]
+teaches = ["python-base"]
+allowed_imports = ["sys"]
+statement = """
+Recebe exactamente um argumento e imprime-o.
+
+Se o número de argumentos for diferente de um, escreve
+`uso: prog <texto>` **no stderr** e sai com código `1`.
+
+É a mesma convenção do C: erros no stderr, código diferente de zero."""
+solution = """
+import sys
+
+if len(sys.argv) != 2:
+    print("uso: prog <texto>", file=sys.stderr)
+    sys.exit(1)
+print(sys.argv[1])
+"""
+hints = [
+  "`file=sys.stderr` manda o `print` para o canal 2.",
+  "O `sys.exit(1)` termina o programa com código 1.",
+  "Valida o `len(sys.argv)` antes de tocar no `sys.argv[1]`.",
+]
+explanation = """
+Duas coisas que se erram:
+
+**O `print` escreve no stdout por omissão**, mesmo mensagens de erro. O
+`file=sys.stderr` é obrigatório, e sem ele quem redireciona a saída perde os
+erros — ou pior, recebe-os misturados com os dados.
+
+**O `sys.exit(1)` levanta uma excepção** (`SystemExit`), não é um `return`. Um
+`try/except Exception` não a apanha, porque não herda de `Exception` — foi
+desenhada assim de propósito."""
+[[exercise.case]]
+args = ["ola"]
+[[exercise.case]]
+args = []
+[[exercise.case]]
+args = ["a", "b"]
+[[exercise.case]]
+args = [""]
+
+[[exercise]]
+id = "python/007"
+title = "Abrir um ficheiro com segurança"
+level = 4
+filename = "mostrar.py"
+#  NAO pode exigir o `python-ambiente`: e este exercicio que o ensina, e nada
+#  antes dele o ensina. Exigi-lo trancava-o para sempre -- o mesmo bug
+#  estrutural que os exames tinham.
+requires = ["python-base"]
+teaches = ["python-ambiente"]
+allowed_imports = ["sys"]
+statement = """
+Recebe o nome de um ficheiro como argumento e imprime o seu
+conteúdo.
+
+Se o ficheiro não existir, escreve `erro: nao existe` no stderr e sai com `1`.
+
+Há um ficheiro `dados.txt` na pasta, com três linhas."""
+solution = """
+import sys
+
+try:
+    with open(sys.argv[1]) as f:
+        print(f.read(), end="")
+except OSError:
+    print("erro: nao existe", file=sys.stderr)
+    sys.exit(1)
+"""
+hints = [
+  "O `with open(...) as f:` fecha o ficheiro mesmo se houver erro.",
+  "O `try/except OSError` apanha ficheiro em falta e sem permissão.",
+  """
+O `end=""` no `print` evita uma mudança de linha a mais, porque o conteúdo já acaba numa.""",
+]
+explanation = """
+O `with` é a resposta do Python ao problema que em C se
+resolve com `free` em todos os caminhos de erro: fecha o ficheiro quando o bloco
+acaba, **incluindo** quando uma excepção o interrompe.
+
+O `OSError` é a classe-mãe: `FileNotFoundError` e `PermissionError` herdam dela.
+Apanhar a mãe cobre os dois.
+
+E o `end=""` é o detalhe que distingue um programa certo de um quase certo: o
+conteúdo do ficheiro já acaba em `\\n`, e o `print` acrescentaria outra."""
+[exercise.given]
+"dados.txt" = """
+primeira
+segunda
+terceira
+"""
+[[exercise.case]]
+args = ["dados.txt"]
+[[exercise.case]]
+args = ["naoexiste.txt"]
+
+[[exercise]]
+id = "python/008"
+title = "Uma função e o seu teste"
+level = 4
+filename = "dobro.py"
+requires = ["python-base", "python-ambiente"]
+teaches = ["python-testes"]
+allowed_imports = ["sys"]
+statement = """
+Escreve uma função `dobro(n)` que devolve o dobro de `n`, e um
+programa que a chame com cada argumento da linha de comandos, imprimindo um
+resultado por linha.
+
+    $ python3 dobro.py 1 2 3
+    2
+    4
+    6
+
+Repara na estrutura: a função primeiro, e a parte que corre dentro de
+`if __name__ == "__main__":`. É o que permite **importar** a função num teste
+sem o programa correr."""
+solution = """
+import sys
+
+
+def dobro(n):
+    return n * 2
+
+
+if __name__ == "__main__":
+    for arg in sys.argv[1:]:
+        print(dobro(int(arg)))
+"""
+hints = [
+  """
+O `if __name__ == "__main__":` é verdadeiro quando o ficheiro corre directamente, e falso quando é importado.""",
+  "Define a função no topo, com `def dobro(n):`.",
+  "O corpo do `if` faz o ciclo sobre `sys.argv[1:]`.",
+]
+explanation = """
+O `if __name__ == "__main__":` é a parte que não se percebe
+até se precisar dela.
+
+Quando corres `python3 dobro.py`, a variável `__name__` vale `"__main__"` e o
+bloco executa. Quando um teste faz `from dobro import dobro`, o `__name__` vale
+`"dobro"` e o bloco **não** executa — por isso importar a função não lança o
+programa.
+
+Sem isto, um `pytest` que importasse o teu módulo corria o programa inteiro
+durante a recolha dos testes. É o equivalente a ter o `main` num `.h`."""
+[[exercise.case]]
+args = ["1", "2", "3"]
+[[exercise.case]]
+args = []
+[[exercise.case]]
+args = ["0"]
+[[exercise.case]]
+args = ["-5"]
+
+[[exercise]]
+id = "python/009"
+title = "Um teste que falha primeiro"
+level = 4
+filename = "par.py"
+requires = ["python-testes"]
+teaches = ["python-testes"]
+allowed_imports = []
+statement = """
+Escreve uma função `eh_par(n)` que devolve `True` se `n` for par.
+
+O programa lê um número do stdin e imprime `par` ou `impar`.
+
+    $ echo 4 | python3 par.py
+    par
+
+Cuidado com o zero e com os negativos."""
+solution = """
+def eh_par(n):
+    return n % 2 == 0
+
+
+if __name__ == "__main__":
+    if eh_par(int(input())):
+        print("par")
+    else:
+        print("impar")
+"""
+hints = [
+  "O `%` dá o resto, como em C.",
+  "Um número é par quando `n % 2 == 0`.",
+  "Em Python, `-3 % 2` dá **1**, não -1 como em C.",
+]
+explanation = """
+Aqui está uma diferença real entre Python e C que o caso
+`-3` apanha:
+
+    em C:       -3 % 2  →  -1
+    em Python:  -3 % 2  →   1
+
+Em Python o resto tem o sinal do **divisor**; em C tem o sinal do dividendo. A
+comparação `n % 2 == 0` funciona nas duas, mas `n % 2 == 1` só funciona em
+Python.
+
+É o tipo de coisa que um teste com um negativo apanha e um teste com `4` e `3`
+nunca apanharia. Daí a disciplina de escrever o caso difícil primeiro."""
+[[exercise.case]]
+stdin = """
+4
+"""
+[[exercise.case]]
+stdin = """
+3
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+[[exercise.case]]
+stdin = """
+-2
+"""
+[[exercise.case]]
+stdin = """
+-3
+"""
+
+[[exercise]]
+id = "python/010"
+title = "Um módulo com testes a correr"
+level = 4
+filename = "mediana.py"
+requires = ["python-testes"]
+teaches = ["python-testes"]
+allowed_imports = ["sys"]
+statement = """
+Escreve uma função `mediana(numeros)` que devolve a mediana de
+uma lista de números.
+
+Com um número ímpar de elementos, é o do meio. Com um número par, é a média dos
+dois do meio. Com a lista vazia, devolve `None`.
+
+O programa lê números do stdin (um por linha) e imprime a mediana.
+
+    $ printf '3\\n1\\n2\\n' | python3 mediana.py
+    2
+
+Há um `test_mediana.py` na pasta. Corre `python3 -m pytest` para o ver."""
+solution = """
+import sys
+
+
+def mediana(numeros):
+    if not numeros:
+        return None
+    ordenados = sorted(numeros)
+    meio = len(ordenados) // 2
+    if len(ordenados) % 2:
+        return ordenados[meio]
+    return (ordenados[meio - 1] + ordenados[meio]) / 2
+
+
+if __name__ == "__main__":
+    valores = [float(linha) for linha in sys.stdin.read().split()]
+    resultado = mediana(valores)
+    if resultado is None:
+        print("vazio")
+    else:
+        print(int(resultado) if resultado == int(resultado) else resultado)
+"""
+hints = [
+  "O `sorted(lista)` devolve uma lista **nova**; o `lista.sort()` altera a original. O teste `test_nao_altera_a_lista` exige o primeiro.",
+  "A divisão inteira é `//`. `len(l) // 2` dá o índice do meio.",
+  "Com um número par de elementos, a mediana é a média de `ordenados[meio - 1]` e `ordenados[meio]`.",
+]
+explanation = """
+Duas lições, e a segunda é a que importa.
+
+**`sorted()` devolve uma lista nova; `.sort()` altera a que recebeu.** Uma
+função que ordena a lista do chamador surpreende-o — e o
+`test_nao_altera_a_lista` existe para isso. Em C seria a diferença entre receber
+um `const char *` e escrever nele.
+
+**Os testes estavam escritos antes da tua função.** Leste-os, e eles disseram-te
+o que a função tem de fazer, incluindo os casos que não estavam no enunciado.
+
+É isso que um teste é: um enunciado que se pode executar. E é por isso que o
+`pytest` existe — `assert mediana([1,2,3]) == 2` é uma frase, não um programa."""
+[exercise.given]
+"test_mediana.py" = """
+\"\"\"Os testes que a tua funcao tem de passar.
+
+Corre com `python3 -m pytest`. Um teste que falha diz a linha e os valores.
+\"\"\"
+
+from mediana import mediana
+
+
+def test_impar():
+    assert mediana([1, 2, 3]) == 2
+
+
+def test_par():
+    assert mediana([1, 2, 3, 4]) == 2.5
+
+
+def test_desordenada():
+    assert mediana([3, 1, 2]) == 2
+
+
+def test_vazia():
+    assert mediana([]) is None
+
+
+def test_um_so():
+    assert mediana([7]) == 7
+
+
+def test_nao_altera_a_lista():
+    \"\"\"Uma funcao que ordena a lista do chamador surpreende-o.\"\"\"
+    original = [3, 1, 2]
+    mediana(original)
+    assert original == [3, 1, 2]
+"""
+[[exercise.case]]
+stdin = """
+3
+1
+2
+"""
+[[exercise.case]]
+stdin = """
+1
+2
+3
+4
+"""
+[[exercise.case]]
+stdin = ""
+[[exercise.case]]
+stdin = """
+7
+"""
+[[exercise.case]]
+stdin = """
+5
+5
+5
+"""

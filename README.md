@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**170 exercícios · 129 páginas de biblioteca · 5 contratos de projeto · 660 testes**
+**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 422 testes**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 
@@ -32,7 +32,8 @@ ft42
 | `ft42` | menu interativo — `enter` vai direto ao próximo exercício |
 | `ft42 shell 22` | abre o exercício 22 de shell |
 | `ft42 shell make/030` | abre um exercício de outro trilho |
-| `ft42 list` | os 170 exercícios, com ✔ feitos e 🔒 trancados |
+| `ft42 list` | os 180 exercícios, com ✔ feitos e 🔒 trancados |
+| `ft42 exame --minutos 180` | sessão de exame cronometrada, como a real |
 | `ft42 next` | o teu nível e o que fazer a seguir |
 | `ft42 progress` | escada de conceitos e onde tropeças mais |
 | `ft42 ler ponteiros` | abre uma página — tolera plurais, acentos e nomes parciais |
@@ -44,6 +45,10 @@ ft42
 
 Teclas iguais em todos os ecrãs: `enter`, `v` voltar, `i` início, `/` procurar,
 `?` ajuda, `q` sair, números para escolher, `n`/`a` para paginar.
+
+Tudo cabe de 40 a 120 colunas. Um teste desenha a lista dos 180 exercícios e o
+changelog inteiro em quatro larguras e falha se **uma** linha transbordar — uma
+linha que transborda quebra o alinhamento de tudo o que vem depois.
 
 ---
 
@@ -98,6 +103,11 @@ Os testes deste módulo usam a saída literal do LeakSanitizer que capturámos.
 terminal" ao "servir muitos clientes ao mesmo tempo". Cada conceito declara
 pré-requisitos; cada exercício declara o que exige e o que ensina.
 
+Isto também apanha erros de conteúdo. Três conceitos de Python estavam na escada
+**sem nada que os ensinasse** — declaráveis, mas nunca conquistáveis. Um teste
+percorre os quatro trilhos a partir de "abri o terminal" e falha se algum
+exercício estiver trancado quando chega a sua vez.
+
 Um conceito fica dominado quando passas um item que o ensina, **ou** quando o
 declaras — para quem já sabe não ter de repetir o básico. Daí saem de graça:
 
@@ -111,20 +121,21 @@ declaras — para quem já sabe não ter de repetir o básico. Daí saem de gra�
 
 ## O conteúdo
 
-### Exercícios — 170, em três trilhos
+### Exercícios — 180, em quatro trilhos
 
 | Trilho | Quantos | Nível | Como é avaliado |
 |---|---|---|---|
 | **shell** | 50 | 0–3 | oráculo: a resposta e a referência correm na mesma pasta, e comparam-se stdout, stderr, status e a árvore de ficheiros |
 | **Makefile** | 50 | 1–3 | transcrito: para cada passo, que ficheiros nasceram, mudaram ou desapareceram — cobre relink, recompilação selectiva e `clean`/`fclean`/`re` |
 | **exames** | 70 | 2–5 | oráculo de C: o teu `.c` compilado com o mesmo `main` da referência, mais verificação de funções proibidas por `nm -u` |
+| **Python** | 10 | 4 | oráculo em processos separados; sintaxe verificada com `ast.parse` antes de correr, e `import` proibidos pela **estrutura** e não por `grep` |
 
 Cada exercício traz enunciado, solução de referência, pistas que ficam mais
 concretas a cada falha, e uma explicação que ensina o conceito. **A solução
 aparece depois de três tentativas falhadas**, e o contador reinicia quando
 acertas.
 
-### Biblioteca — 129 páginas em três línguas, ~56 000 palavras
+### Biblioteca — 138 páginas em três línguas, ~59 000 palavras
 
 Uma página por conceito, em `packs/library/<conceito>.<lingua>.md`. A cobertura
 é exacta por desenho: **só nasce a página que um exercício referencia**, e dois
@@ -213,7 +224,7 @@ está a aprender `rm`, experimentar podia destruir o próprio trabalho.
 | 3 Biblioteca | ✅ 129 páginas: pt, en, fr |
 | 4 Exames (70 exercícios) | ✅ incluindo o modo cronometrado |
 | 5 Testers de projeto | ✅ 5 contratos, as cinco formas que os projetos têm |
-| 6 Python | ⛔ bloqueada — faltam os nomes dos projetos |
+| 6 Python | 🔶 motor, 10 exercícios e 9 páginas feitos; faltam os nomes dos projetos |
 | 7 Acabamento | ✅ |
 
 Plano completo, com o registo de riscos, em `docs/PLANO.md`.

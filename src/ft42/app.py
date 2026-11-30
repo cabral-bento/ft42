@@ -15,6 +15,7 @@ from .core import jail
 from .core.content import DEFAULT_PACKS, load_concepts
 from .core.cex import CRunner
 from .core.cpack import as_items as c_items, load_c_pack
+from .core.pyex import PyRunner, as_items as py_items, load_py_pack
 from .core.curriculum import Curriculum, Learner
 from .core.library import LANGS, Library
 from .core.makeex import MakeRunner
@@ -32,6 +33,7 @@ TRACK_SPECS = (
     ("shell", "Shell", "o terminal, de `pwd` a scripts"),
     ("make", "Makefile", "de um alvo ao Makefile do libft"),
     ("exame", "Exames", "rank 02 a 06, importados e corrigidos"),
+    ("python", "Python", "a linguagem e a disciplina de testes"),
 )
 
 #: Onde fica a preferência de língua. Fora do repositório, como o progresso.
@@ -67,8 +69,10 @@ class Context:
         self.shell = load_shell_pack()
         self.make = load_make_pack()
         self.exame = load_c_pack()
+        self.python = load_py_pack()
         #: Todos os exercícios de todos os packs, por id.
-        self.exercises = [*self.shell, *self.make, *self.exame]
+        self.exercises = [*self.shell, *self.make, *self.exame,
+                          *self.python]
         self.by_id = {e.id: e for e in self.exercises}
 
         self.concepts = load_concepts(DEFAULT_PACKS / "curriculum.toml")
@@ -78,6 +82,7 @@ class Context:
                 *shell_items(self.shell),
                 *make_items(self.make),
                 *c_items(self.exame),
+                *py_items(self.python),
             ],
         )
         self.progress = Progress(db)
@@ -188,6 +193,8 @@ class Context:
             return MakeRunner(exercise)
         if exercise.id.startswith("exame/"):
             return CRunner(exercise)
+        if exercise.id.startswith("python/"):
+            return PyRunner(exercise)
         return ShellRunner(exercise)
 
     def resolve(self, token: str, track: str = "shell"):

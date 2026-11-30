@@ -311,8 +311,15 @@ class Exercise(nav.Base):
 
     @property
     def whole_file(self) -> bool:
-        """Se a resposta é um ficheiro inteiro, em vez de um comando."""
-        return self.exercise.id.startswith(("exame/", "make/"))
+        """Se a resposta é um ficheiro inteiro, em vez de um comando.
+
+        Decide-se por **ter um `filename`**, e não por uma lista de prefixos de
+        trilho: um exercício que pede um ficheiro diz como ele se chama, e um
+        que pede um comando não. A primeira versão tinha a lista, o trilho de
+        Python não entrou nela, e cada linha da resposta era submetida como se
+        fosse um programa completo.
+        """
+        return bool(getattr(self.exercise, "filename", ""))
 
     def draw(self, ctx, canvas: Canvas) -> None:
         stats = ctx.progress.stats(self.exercise.id)

@@ -68,6 +68,13 @@ class MakeExercise:
     requires: tuple[str, ...] = ()
     hints: tuple[str, ...] = ()
     reveal_after: int = 3
+    filename: str = "Makefile"
+    """Como se chama o ficheiro que a resposta é.
+
+    Num exercício de Makefile é sempre `Makefile` — o `make` não aceita outro
+    nome sem o `-f`. Está declarado porque é o que diz aos ecrãs que a resposta
+    é um ficheiro inteiro e não um comando de uma linha.
+    """
 
     def __post_init__(self) -> None:
         if not self.cases:

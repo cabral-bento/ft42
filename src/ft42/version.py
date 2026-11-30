@@ -3,11 +3,19 @@
 Uma só fonte de verdade: o `ft42 --versao`, o `doctor` e o README leem daqui.
 """
 
-VERSION = "0.5.0"
+VERSION = "0.9.0"
 
 #: O que mudou, do mais recente para o mais antigo. Cada linha é uma fase do
 #: plano em docs/PLANO.md.
 CHANGELOG = (
+    ("0.9.0", "trilho de Python: oráculo com análise estática por AST, 10 "
+              "exercícios e 9 páginas — 180 exercícios em quatro trilhos"),
+    ("0.8.0", "biblioteca completa nas três línguas: 129 páginas, e o `ler` "
+              "passou a tolerar plurais, acentos e nomes parciais"),
+    ("0.7.0", "cinco contratos de projeto, as cinco formas que os projetos do "
+              "Common Core têm; bónus do libft e get_next_line"),
+    ("0.6.0", "modo de exame cronometrado, e testes funcionais de ft_printf "
+              "(70 casos) e push_swap (23 casos)"),
     ("0.5.0", "testers de projeto: pipeline de 7 fases, contrato do libft e "
               "harness de 15 funções"),
     ("0.4.0", "70 exercícios de exame importados do 42_examshell e corrigidos"),

@@ -54,11 +54,20 @@ def cmd_doctor(ctx: app.Context) -> int:
 
     canvas.blank().label("ambiente")
     canvas.raw(f"  python      {sys.version.split()[0]}")
-    canvas.raw(f"  conteúdo    {len(ctx.shell)} de shell + {len(ctx.make)} de Makefile"
-               f" + {len(ctx.exame)} de exame")
+    #: Derivado dos trilhos, para um trilho novo entrar aqui sem se mexer nisto.
+    #: A primeira versão tinha os três nomes escritos à mão, e o de Python ficou
+    #: de fora do sumário sem ninguém notar.
+    partes = [f"{len(ctx.track(nome))} de {rotulo.lower()}"
+              for nome, rotulo, _ in app.TRACK_SPECS]
+    canvas.entry("conteúdo  ", " + ".join(partes))
     canvas.raw(f"  escada      {len(ctx.curriculum.concepts)} conceitos")
+    from .core.library import LANGS
+    traduzidas = sum(
+        1 for c in ctx.library.concepts for lang in LANGS
+        if ctx.library.is_translated(c, lang)
+    )
     canvas.raw(f"  biblioteca  {len(ctx.library.for_lang(ctx.lang))} páginas "
-               f"em {ctx.lang}")
+               f"em {ctx.lang}, {traduzidas} nas três línguas")
     from .version import VERSION
     canvas.raw(f"  versão      ft42 {VERSION}")
     canvas.raw(f"  progresso   {ctx.progress.path}")
@@ -86,8 +95,10 @@ def cmd_list(ctx: app.Context) -> int:
             canvas.blank().raw(" " + ctx.palette.grey(
                 f"nível {level.value} — {level.label}"))
         number = exercise.id.split("/")[1]
-        locked = "" if ctx.learner.can_do(exercise.id) else "  🔒"
-        canvas.raw(f"   {ctx.mark(exercise)} {number}  {exercise.title}{locked}")
+        #: O `mark` já devolve o cadeado de um exercício trancado. Acrescentar
+        #: outro no fim mostrava-o duas vezes na mesma linha, e o do fim nem
+        #: ficava alinhado numa coluna.
+        canvas.entry(f"{ctx.mark(exercise)} {number}", exercise.title, gap=2)
     canvas.blank()
     canvas.raw(f" {ctx.palette.grey('resolvidos')} "
                f"{ctx.palette.green(str(ctx.solved))}/{ctx.total}")
@@ -370,7 +381,7 @@ def cmd_versao(ctx: app.Context) -> int:
     canvas.title(f"ft42 {VERSION}")
     canvas.blank().label("o que mudou")
     for versao, texto in CHANGELOG:
-        canvas.raw(f"  {ctx.palette.amber(versao)}  {texto}")
+        canvas.entry(versao, texto)
     canvas.blank()
     canvas.show(clear=False)
     return 0
@@ -382,6 +393,7 @@ def cmd_conteudo(ctx: app.Context) -> int:
     from .core.cex import CRunner
     from .core.makeex import MakeRunner
     from .core.project import load_subjects
+    from .core.pyex import PyRunner
     from .core.shellex import ShellRunner
 
     canvas = ctx.canvas()
@@ -392,6 +404,7 @@ def cmd_conteudo(ctx: app.Context) -> int:
         ("shell", ctx.shell, ShellRunner),
         ("make", ctx.make, MakeRunner),
         ("exame", ctx.exame, CRunner),
+        ("python", ctx.python, PyRunner),
     ):
         falhas = []
         for exercise in pack:

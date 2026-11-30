@@ -263,6 +263,30 @@ class Canvas:
                 self.lines.append(inline(line, self.palette))
         return self
 
+    def entry(self, tag: str, body: str, gap: int = 2) -> "Canvas":
+        """Uma etiqueta e um texto que dobra, alinhado por baixo da etiqueta.
+
+        O `raw` não dobra, e uma lista de versões escrita com ele transbordava
+        em qualquer largura assim que as descrições cresceram. Isto refluí o
+        texto na largura que sobra e alinha a continuação com a primeira linha.
+        """
+        recuo = " " * (2 + display_width(tag) + gap)
+        espaco = max(self.width - display_width(recuo), 1)
+        linhas = reflow(body, self.width, recuo) or [""]
+        #: Uma palavra indivisível maior que o espaço que sobra não pode ser
+        #: dobrada: o `reflow` deixa-a passar e a linha transborda. Num ecrã
+        #: estreito isso quebra o alinhamento de tudo o que vem depois, por isso
+        #: corta-se. Com `020-search_and_replace` numa lista a 40 colunas, é
+        #: exactamente o que acontecia.
+        linhas = [truncate(ln.lstrip(), espaco) for ln in linhas]
+        self.lines.append(
+            f"  {self.palette.amber(tag)}{' ' * gap}"
+            + inline(linhas[0], self.palette)
+        )
+        for linha in linhas[1:]:
+            self.lines.append(recuo + inline(linha, self.palette))
+        return self
+
     def title(self, text: str) -> "Canvas":
         self.lines.append(" " + self.palette.bold(text))
         return self

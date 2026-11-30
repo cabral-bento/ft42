@@ -421,3 +421,105 @@ def test_enfase_renderiza_e_nao_deixa_asteriscos():
 def test_enfase_sem_cor_apenas_limpa_os_marcadores():
     saida = inline("**enter** e `pwd`", Palette(enabled=False))
     assert saida == "enter e pwd"
+
+# ===========================================================================
+#  entry(): etiqueta e texto que dobra
+# ===========================================================================
+
+
+def test_entry_alinha_a_continuacao_por_baixo_do_texto():
+    canvas = Canvas(palette=Palette(enabled=False), width=40)
+    canvas.entry("0.9.0", "um texto suficientemente longo para ter de dobrar "
+                          "em mais do que uma linha")
+    linhas = canvas.render().splitlines()
+    assert len(linhas) > 1
+    assert linhas[0].startswith("  0.9.0  ")
+    # A continuação alinha com o início do texto, não com a margem.
+    recuo = len("  0.9.0  ")
+    for linha in linhas[1:]:
+        assert linha.startswith(" " * recuo)
+        assert linha[recuo] != " "
+
+
+def test_entry_cabe_na_largura():
+    """O `raw` não dobra, e a lista de versões transbordava em qualquer largura
+    assim que as descrições cresceram."""
+    for largura in (40, 60, 80, 100):
+        canvas = Canvas(palette=Palette(enabled=False), width=largura)
+        canvas.entry("0.9.0", "trilho de Python: oráculo com análise estática "
+                              "por AST, 10 exercícios e 9 páginas — 180 "
+                              "exercícios em quatro trilhos")
+        for linha in canvas.render().splitlines():
+            assert display_width(linha) <= largura, (largura, linha)
+
+
+def test_entry_sem_texto_mostra_a_etiqueta_sozinha():
+    """Esconder a linha perdia a etiqueta, que é um dado que o chamador tem.
+
+    Mostrá-la sozinha é menos surpreendente que a entrada desaparecer.
+    """
+    canvas = Canvas(palette=Palette(enabled=False), width=40)
+    canvas.entry("0.1.0", "")
+    assert canvas.render().strip() == "0.1.0"
+
+
+def test_o_changelog_cabe_em_qualquer_largura():
+    from ft42.version import CHANGELOG, VERSION
+
+    assert VERSION == CHANGELOG[0][0], "a versão não é a primeira do changelog"
+    for largura in (40, 60, 80, 120):
+        canvas = Canvas(palette=Palette(enabled=False), width=largura)
+        canvas.title(f"ft42 {VERSION}")
+        canvas.blank().label("o que mudou")
+        for versao, texto in CHANGELOG:
+            canvas.entry(versao, texto)
+        for linha in canvas.render().splitlines():
+            assert display_width(linha) <= largura, (largura, linha)
+
+
+def test_entry_corta_uma_palavra_indivisivel():
+    """O `reflow` não pode dobrar uma palavra maior que o espaço que sobra.
+
+    Num ecrã estreito ela passava e transbordava, e isso quebrava o alinhamento
+    de tudo o que vinha depois. Com `020-search_and_replace` numa lista a 40
+    colunas era exactamente o que acontecia.
+    """
+    canvas = Canvas(palette=Palette(enabled=False), width=40)
+    canvas.entry("· 020-search_and_replace", "search_and_replace")
+    linha = canvas.render().splitlines()[0]
+    assert display_width(linha) <= 40
+    assert linha.endswith("…")
+
+
+def test_as_listagens_cabem_em_qualquer_largura(tmp_path):
+    """A navegação é a prioridade número um, e uma linha que transborda
+    quebra o alinhamento de tudo o que vem depois."""
+    from ft42 import app
+    from ft42.version import CHANGELOG, VERSION
+
+    for largura in (40, 60, 80, 120):
+        with app.Context(tmp_path / "p.db", palette=Palette(enabled=False),
+                         width=largura) as ctx:
+            canvas = ctx.canvas()
+            nivel = None
+            for exercise in ctx.exercises:
+                if exercise.level != nivel:
+                    nivel = exercise.level
+                    canvas.blank().raw(f" nível {nivel.value}")
+                numero = exercise.id.split("/")[1]
+                canvas.entry(f"{ctx.mark(exercise)} {numero}", exercise.title)
+            canvas.title(f"ft42 {VERSION}")
+            for versao, texto in CHANGELOG:
+                canvas.entry(versao, texto)
+            for linha in canvas.render().splitlines():
+                assert display_width(linha) <= largura, (largura, linha)
+
+
+def test_o_cadeado_nao_aparece_duas_vezes(tmp_path, capsys):
+    """O `mark` já devolve o cadeado; outro no fim mostrava-o duas vezes na
+    mesma linha, e o do fim nem ficava alinhado numa coluna."""
+    from ft42.cli import main
+
+    main(["--db", str(tmp_path / "p.db"), "--no-color", "list"])
+    for linha in capsys.readouterr().out.splitlines():
+        assert linha.count("🔒") <= 1, linha
