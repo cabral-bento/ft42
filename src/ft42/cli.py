@@ -56,6 +56,8 @@ def cmd_doctor(ctx: app.Context) -> int:
     canvas.raw(f"  python      {sys.version.split()[0]}")
     canvas.raw(f"  conteúdo    {len(ctx.shell)} de shell + {len(ctx.make)} de Makefile, "
                f"{len(ctx.curriculum.concepts)} conceitos")
+    canvas.raw(f"  biblioteca  {len(ctx.library.for_lang(ctx.lang))} páginas "
+               f"em {ctx.lang}")
     canvas.raw(f"  progresso   {ctx.progress.path}")
 
     if missing:
@@ -143,6 +145,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="não limpar o ecrã entre desenhos")
     parser.add_argument("--width", type=int, default=None,
                         help="forçar a largura, para testar o desenho")
+    parser.add_argument("--lang", choices=("pt", "en", "fr"), default=None,
+                        help="língua da biblioteca nesta execução")
 
     subparsers = parser.add_subparsers(dest="command")
     shell_parser = subparsers.add_parser(
@@ -152,6 +156,12 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("next", help="o nível e o que fazer a seguir")
     subparsers.add_parser("progress", help="progresso detalhado")
     subparsers.add_parser("doctor", help="ferramentas, segurança e conteúdo")
+    lib_parser = subparsers.add_parser(
+        "ler", help="abrir uma página da biblioteca (conceito ou parte do nome)")
+    lib_parser.add_argument("concept", nargs="?")
+    lang_parser = subparsers.add_parser(
+        "lingua", help="escolher a língua da biblioteca")
+    lang_parser.add_argument("lang", choices=("pt", "en", "fr"))
     reset_parser = subparsers.add_parser(
         "reset", help="apagar o histórico de um exercício")
     reset_parser.add_argument("exercise")
@@ -162,7 +172,8 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     palette = Palette(enabled=False) if args.no_color else None
 
-    with app.Context(args.db, palette=palette, width=args.width) as ctx:
+    with app.Context(args.db, palette=palette, width=args.width,
+                     lang=args.lang) as ctx:
         clear = not args.no_clear
 
         if args.command == "doctor":
@@ -173,6 +184,31 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_next(ctx)
         if args.command == "reset":
             return cmd_reset(ctx, args.exercise)
+
+        if args.command == "lingua":
+            app.save_lang(args.lang)
+            from .core.library import LANG_NAMES
+            print(f" língua da biblioteca: {LANG_NAMES[args.lang]}")
+            return 0
+
+        if args.command == "ler":
+            if args.concept:
+                from .ui import search as _search
+                alvo = args.concept.strip()
+                if not ctx.library.has(alvo):
+                    folded = _search.fold(alvo)
+                    hits = [
+                        c for c in ctx.library.concepts
+                        if folded in _search.fold(ctx.curriculum.concepts[c].name)
+                        or folded in _search.fold(c)
+                    ]
+                    if len(hits) != 1:
+                        print(ctx.palette.red(
+                            f" não encontrei uma página para {alvo!r}"))
+                        return 1
+                    alvo = hits[0]
+                return app.run(ctx, screens.LibraryPage(alvo), clear=clear)
+            return app.run(ctx, screens.LibraryIndex(), clear=clear)
 
         if args.command == "progress":
             return app.run(ctx, screens.ProgressScreen(), clear=clear)

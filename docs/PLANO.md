@@ -196,7 +196,7 @@ Três achados ao construir:
 - a indentação com espaços ganhou veredito próprio, porque a mensagem do make
   (`missing separator`) não diz nada sobre tabs.
 
-### Fase 3 — Biblioteca (pt / en / fr)
+### 🔶 Fase 3 — Biblioteca (português feito 2026-11-30; en e fr pendentes)
 
 A maior peça, e a única que é escrita de conteúdo em vez de engenharia.
 
@@ -215,6 +215,23 @@ A maior peça, e a única que é escrita de conteúdo em vez de engenharia.
 
 **Pronto quando:** qualquer exercício falhado tem uma página que o explica, e a
 pessoa não precisa de abrir o navegador.
+
+**Primeira vaga feita.** `core/library.py`, `ui/screens.py` com `LibraryIndex` e
+`LibraryPage`, a tecla `b` a saltar do exercício para a página certa, e os
+comandos `ft42 ler <conceito>` e `ft42 lingua <pt|en|fr>`.
+
+**37 páginas em português, ~15 000 palavras.** A cobertura é exacta: os 100
+exercícios referenciam 26 conceitos e, com os pré-requisitos, 37 — e são
+exactamente esses que têm página. Dois testes prendem as duas pontas: nenhuma
+página puxada falta, e nenhuma página existe sem um exercício que a puxe. É o
+que impede a biblioteca de crescer sem fim.
+
+O português é a língua de recuo: uma tradução em falta mostra a página
+portuguesa com um aviso, em vez de um ecrã vazio.
+
+**Falta:** as traduções para inglês e francês (74 páginas). O mecanismo está
+pronto e testado — `coverage()` já reporta `en` e `fr` a zero, e o teste de
+paridade apanha uma secção perdida numa tradução.
 
 ### Fase 4 — Exames (rank 02–06)
 

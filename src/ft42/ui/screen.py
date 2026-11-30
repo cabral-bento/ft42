@@ -245,7 +245,22 @@ class Canvas:
         escape ANSI contam zero colunas e enganariam a medição.
         """
         for line in reflow(body, self.width, indent):
-            self.lines.append(inline(line, self.palette) if markup else line)
+            if not markup:
+                self.lines.append(line)
+                continue
+            stripped = line.lstrip()
+            # As secções das páginas da biblioteca são `## Título`. Sem isto
+            # apareciam literalmente, com os cardinais à vista.
+            if stripped.startswith("## "):
+                self.lines.append(
+                    indent + self.palette.grey(stripped[3:].strip().upper())
+                )
+            elif stripped.startswith("# "):
+                self.lines.append(
+                    indent + self.palette.bold(stripped[2:].strip())
+                )
+            else:
+                self.lines.append(inline(line, self.palette))
         return self
 
     def title(self, text: str) -> "Canvas":

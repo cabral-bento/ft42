@@ -1,0 +1,217 @@
+"""Testes da biblioteca.
+
+O critério do plano: **qualquer exercício falhado tem uma página que o explica**,
+e a pessoa não precisa de abrir o navegador. É isso que estes testes prendem.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from ft42.core.content import load_curriculum  # noqa: E402
+from ft42.core.library import (  # noqa: E402
+    LANGS,
+    Library,
+    LibraryError,
+    parse,
+)
+from ft42.core.makepack import load_make_pack  # noqa: E402
+from ft42.core.shellpack import load_shell_pack  # noqa: E402
+from ft42.ui.screen import Palette  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def library() -> Library:
+    return Library.load()
+
+
+@pytest.fixture(scope="module")
+def pulled() -> set[str]:
+    """Os conceitos que os exercícios referenciam, com os pré-requisitos."""
+    curriculum = load_curriculum()
+    wanted: set[str] = set()
+    for exercise in (*load_shell_pack(), *load_make_pack()):
+        wanted |= set(exercise.teaches) | set(exercise.requires)
+
+    closure = set(wanted)
+    stack = list(wanted)
+    while stack:
+        current = stack.pop()
+        for required in curriculum.concepts[current].requires:
+            if required not in closure:
+                closure.add(required)
+                stack.append(required)
+    return closure
+
+
+# ===========================================================================
+#  O critério do plano
+# ===========================================================================
+
+
+def test_toda_a_pagina_puxada_existe(library, pulled):
+    falta = library.missing(sorted(pulled), "pt")
+    assert falta == [], f"sem página em português: {falta}"
+
+
+def test_nao_ha_paginas_que_ninguem_puxa(library, pulled):
+    """Escrever teoria que nenhum exercício referencia é como uma biblioteca
+    nunca fica pronta."""
+    extra = [c for c in library.concepts if c not in pulled]
+    assert extra == [], f"páginas sem exercício que as puxe: {extra}"
+
+
+def test_cada_exercicio_tem_uma_pagina_para_oferecer(tmp_path):
+    """A tecla `b` tem de ter sempre para onde ir."""
+    from ft42 import app
+
+    with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
+        sem = [e.id for e in ctx.exercises if ctx.page_concept(e) is None]
+    assert sem == [], f"exercícios sem página associada: {sem}"
+
+
+def test_sao_trinta_e_sete(library):
+    assert len(library.for_lang("pt")) == 37
+
+
+# ===========================================================================
+#  As páginas estão bem formadas
+# ===========================================================================
+
+
+def test_todas_tem_titulo_secoes_e_substancia(library):
+    for page in library.for_lang("pt"):
+        assert page.title and not page.title.startswith("#"), page.concept
+        assert len(page.sections) >= 3, \
+            f"{page.concept}: só {len(page.sections)} secções"
+        assert page.words >= 250, \
+            f"{page.concept}: {page.words} palavras, é curto para ensinar"
+
+
+def test_titulos_nao_repetem(library):
+    titulos = [p.title for p in library.for_lang("pt")]
+    assert len(set(titulos)) == len(titulos)
+
+
+def test_os_conceitos_existem_no_curriculo(library):
+    curriculum = load_curriculum()
+    orfas = [c for c in library.concepts if c not in curriculum.concepts]
+    assert orfas == [], f"páginas de conceitos inexistentes: {orfas}"
+
+
+def test_sem_problemas_de_paridade(library):
+    assert library.parity_problems() == []
+
+
+# ===========================================================================
+#  Línguas e recuo
+# ===========================================================================
+
+
+def test_recuo_para_portugues(library):
+    """Uma tradução em falta mostra a portuguesa, não um ecrã vazio."""
+    page = library.get("pipe", "fr")
+    assert page is not None
+    assert page.lang == "pt"
+    assert not library.is_translated("pipe", "fr")
+
+
+def test_lingua_pedida_tem_precedencia(library):
+    page = library.get("pipe", "pt")
+    assert page is not None and page.lang == "pt"
+
+
+def test_conceito_sem_pagina_devolve_nada(library):
+    assert library.get("telepatia") is None
+    assert not library.has("telepatia")
+
+
+def test_cobertura_por_lingua(library, pulled):
+    cobertura = library.coverage(sorted(pulled))
+    assert set(cobertura) == set(LANGS)
+    assert cobertura["pt"] == (37, 37)
+    # As traduções ainda não existem, e a cobertura tem de o dizer.
+    assert cobertura["en"][0] == 0
+    assert cobertura["fr"][0] == 0
+
+
+def test_lingua_guardada_e_relida(tmp_path, monkeypatch):
+    from ft42 import app
+
+    monkeypatch.setattr(app, "CONFIG", tmp_path / "lang")
+    assert app.saved_lang() == "pt"
+    app.save_lang("fr")
+    assert app.saved_lang() == "fr"
+
+
+def test_lingua_invalida_e_recusada(tmp_path, monkeypatch):
+    from ft42 import app
+
+    monkeypatch.setattr(app, "CONFIG", tmp_path / "lang")
+    with pytest.raises(ValueError):
+        app.save_lang("de")
+
+
+def test_ficheiro_de_lingua_corrompido_recua(tmp_path, monkeypatch):
+    from ft42 import app
+
+    config = tmp_path / "lang"
+    config.write_text("klingon\n")
+    monkeypatch.setattr(app, "CONFIG", config)
+    assert app.saved_lang() == "pt"
+
+
+# ===========================================================================
+#  Erros de conteúdo
+# ===========================================================================
+
+
+def test_pagina_sem_titulo():
+    with pytest.raises(LibraryError, match="primeira linha"):
+        parse("sem titulo\n\ncorpo", "x", "pt")
+
+
+def test_pagina_sem_corpo():
+    with pytest.raises(LibraryError, match="não tem corpo"):
+        parse("# Titulo", "x", "pt")
+
+
+def test_titulo_vazio():
+    with pytest.raises(LibraryError, match="título está vazio"):
+        parse("# \n\ncorpo", "x", "pt")
+
+
+def test_nome_de_ficheiro_invalido(tmp_path):
+    (tmp_path / "Maiuscula.pt.md").write_text("# T\n\ncorpo")
+    with pytest.raises(LibraryError, match="minúsculas"):
+        Library.load(tmp_path)
+
+
+def test_lingua_desconhecida_no_nome(tmp_path):
+    (tmp_path / "x.de.md").write_text("# T\n\ncorpo")
+    with pytest.raises(LibraryError, match="desconhecida"):
+        Library.load(tmp_path)
+
+
+def test_paridade_apanha_seccao_perdida(tmp_path):
+    (tmp_path / "x.pt.md").write_text("# T\n\n## um\na\n\n## dois\nb")
+    (tmp_path / "x.en.md").write_text("# T\n\n## one\na")
+    problemas = Library.load(tmp_path).parity_problems()
+    assert any("x.en" in p for p in problemas)
+
+
+def test_paridade_apanha_traducao_sem_original(tmp_path):
+    (tmp_path / "x.en.md").write_text("# T\n\n## one\na")
+    problemas = Library.load(tmp_path).parity_problems()
+    assert any("falta a página portuguesa" in p for p in problemas)
+
+
+def test_pasta_inexistente_devolve_biblioteca_vazia(tmp_path):
+    library = Library.load(tmp_path / "nao-existe")
+    assert library.pages == {}
+    assert library.concepts == []

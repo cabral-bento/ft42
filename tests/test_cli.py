@@ -201,11 +201,42 @@ def test_trilhos_mostram_os_que_faltam(db, capsys, monkeypatch):
     run(db)
     out = capsys.readouterr().out
     assert "Shell" in out
+    assert "Makefile" in out
+    assert "Biblioteca" in out
     assert "por construir" in out
 
 
-def test_trilho_por_construir_avisa(db, capsys, monkeypatch):
+def test_biblioteca_abre_dos_trilhos(db, capsys, monkeypatch):
     typing(monkeypatch, "t", "3")
+    run(db)
+    out = capsys.readouterr().out
+    assert "biblioteca" in out
+    assert "37/37 traduzidas" in out
+
+
+def test_tecla_b_salta_do_exercicio_para_a_pagina(db, capsys, monkeypatch):
+    typing(monkeypatch, "b")
+    run(db, "shell", "1")
+    out = capsys.readouterr().out
+    assert "Navegar entre pastas" in out
+    assert "conceito: navegar" in out
+
+
+def test_ler_uma_pagina_pelo_nome(db, capsys, monkeypatch):
+    typing(monkeypatch)
+    run(db, "ler", "pipe")
+    out = capsys.readouterr().out
+    assert "Ligar comandos com pipes" in out
+
+
+def test_ler_conceito_inexistente(db, capsys, monkeypatch):
+    typing(monkeypatch)
+    assert run(db, "ler", "telepatia") == 1
+    assert "não encontrei" in capsys.readouterr().out
+
+
+def test_trilho_por_construir_avisa(db, capsys, monkeypatch):
+    typing(monkeypatch, "t", "4")
     run(db)
     assert "ainda não existe" in capsys.readouterr().out
 

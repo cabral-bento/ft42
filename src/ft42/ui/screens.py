@@ -86,7 +86,6 @@ class Home(nav.Base):
 PLANNED = [
     ("exames", "Exames", "rank 02 a 06"),
     ("projetos", "Projetos", "libft, ft_printf, …"),
-    ("biblioteca", "Biblioteca", "aprender por conceito"),
 ]
 
 
@@ -104,6 +103,13 @@ class Tracks(nav.Base):
             items = ctx.track(name)
             solved = sum(1 for e in items if ctx.progress.stats(e.id).solved)
             rows.append((name, title, f"{solved}/{len(items)} · {detail}", True))
+        feitas, total = ctx.library.coverage(
+            [c for c in ctx.curriculum.concepts if ctx.library.has(c)]
+        )[ctx.lang]
+        rows.append((
+            "biblioteca", "Biblioteca",
+            f"{feitas}/{total} páginas · aprender por conceito", True,
+        ))
         rows += [(k, t, d, False) for k, t, d in PLANNED]
         return rows
 
@@ -137,6 +143,8 @@ class Tracks(nav.Base):
             name, title, _, ready = chosen
             if not ready:
                 return nav.stay(f"O trilho {title} ainda não existe.")
+            if name == "biblioteca":
+                return nav.push(LibraryIndex())
             return nav.push(Track(name, title))
         if action is keys.Act.DEFAULT:
             from ..app import TRACK_SPECS
@@ -294,6 +302,7 @@ class Exercise(nav.Base):
             keys.Key("", keys.Act.DEFAULT, "mais linhas"),
             keys.Key("p", keys.Act.HINT, "pista"),
             keys.Key("s", keys.Act.SOLUTION, "solução"),
+            keys.Key("b", keys.Act.LIBRARY, "biblioteca"),
             keys.Key("l", keys.Act.SKIP, "saltar"),
         )
 
@@ -329,6 +338,12 @@ class Exercise(nav.Base):
     def on_key(self, ctx, action):
         if action is keys.Act.SKIP:
             return nav.POP
+
+        if action is keys.Act.LIBRARY:
+            cid = ctx.page_concept(self.exercise)
+            if cid is None:
+                return nav.stay("Este exercício ainda não tem página associada.")
+            return nav.push(LibraryPage(cid))
 
         if action is keys.Act.HINT:
             guia = guidance_for(self.exercise, ctx.progress)
@@ -573,6 +588,9 @@ class ConceptScreen(nav.Base):
         self.concept_id = concept_id
         self.crumb = concept_id
 
+    def extra_keys(self):
+        return (keys.Key("b", keys.Act.LIBRARY, "ler a página"),)
+
     def draw(self, ctx, canvas: Canvas) -> None:
         concept = ctx.curriculum.concepts.get(self.concept_id)
         if concept is None:
@@ -621,6 +639,10 @@ class ConceptScreen(nav.Base):
             )
 
     def on_key(self, ctx, action):
+        if action is keys.Act.LIBRARY:
+            if not ctx.library.has(self.concept_id):
+                return nav.stay("Ainda não há página para este conceito.")
+            return nav.push(LibraryPage(self.concept_id))
         if isinstance(action, int) and getattr(self, "_exercises", None):
             if 1 <= action <= len(self._exercises):
                 exercise = self._exercises[action - 1]
@@ -628,6 +650,103 @@ class ConceptScreen(nav.Base):
                     return nav.push(Locked(exercise))
                 return nav.push(Exercise(exercise))
             return nav.stay("Esse número não está na lista.")
+        return nav.STAY
+
+
+# ===========================================================================
+#  Biblioteca
+# ===========================================================================
+
+
+class LibraryPage(nav.Base):
+    """Uma página da biblioteca."""
+
+    def __init__(self, concept: str) -> None:
+        self.concept = concept
+        self.crumb = concept
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        page = ctx.page_for(self.concept)
+        if page is None:
+            canvas.text(
+                "Ainda não há página para este conceito. As páginas nascem "
+                "puxadas pelos exercícios, por isso aparecem com os trilhos "
+                "novos.",
+                indent="  ",
+            )
+            return
+
+        self.crumb = page.title
+        canvas.title(page.title)
+        meta = f"conceito: {self.concept}"
+        if not ctx.library.is_translated(self.concept, ctx.lang):
+            from ..core.library import LANG_NAMES
+            meta += (f"  ·  sem tradução em {LANG_NAMES.get(ctx.lang, ctx.lang)}"
+                     f", a mostrar em português")
+        canvas.raw(" " + ctx.palette.grey(meta))
+        canvas.blank()
+        canvas.text(page.body, indent=" ")
+
+    def on_key(self, ctx, action):
+        return nav.STAY
+
+
+class LibraryIndex(nav.Base):
+    """A biblioteca, navegável pela escada de conceitos."""
+
+    crumb = "biblioteca"
+
+    def __init__(self) -> None:
+        self.page: Page | None = None
+
+    def paginated(self) -> bool:
+        return self.page.many if self.page else False
+
+    def _items(self, ctx) -> list:
+        return [
+            cid for cid in ctx.curriculum.concept_order()
+            if ctx.library.has(cid)
+        ]
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        if self.page is None:
+            self.page = Page(self._items(ctx))
+
+        from ..core.library import LANG_NAMES
+        feitas, total = ctx.library.coverage(self._items(ctx))[ctx.lang]
+        canvas.raw(f" {ctx.palette.grey('língua:')} "
+                   f"{ctx.palette.bold(LANG_NAMES.get(ctx.lang, ctx.lang))}"
+                   f"   {ctx.palette.grey(f'{feitas}/{total} traduzidas')}"
+                   f"   {ctx.palette.grey(self.page.caption)}")
+        canvas.blank()
+
+        rows = []
+        level = None
+        for number, cid in enumerate(self.page.visible, 1):
+            concept = ctx.curriculum.concepts[cid]
+            if concept.level != level:
+                level = concept.level
+                rows.append(("", "", ctx.palette.grey(
+                    f"— nível {level.value}, {level.label}")))
+            mark = (ctx.palette.green("✔") if cid in ctx.learner.mastered
+                    else ctx.palette.grey("·"))
+            rows.append((mark, str(number), concept.name))
+        canvas.rows(rows)
+
+    def on_key(self, ctx, action):
+        if self.page is None:
+            self.page = Page(self._items(ctx))
+        if isinstance(action, int):
+            cid = self.page.pick(action)
+            if cid is None:
+                return nav.stay("Esse número não está nesta página.")
+            return nav.push(LibraryPage(cid))
+        if action is keys.Act.NEXT_PAGE:
+            self.page.next()
+            return nav.STAY
+        if action is keys.Act.PREV_PAGE:
+            self.page.prev()
+            return nav.STAY
         return nav.STAY
 
 

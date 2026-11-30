@@ -13,6 +13,7 @@ from pathlib import Path
 from .core import jail
 from .core.content import DEFAULT_PACKS, load_concepts
 from .core.curriculum import Curriculum, Learner
+from .core.library import LANGS, Library
 from .core.makeex import MakeRunner
 from .core.makepack import as_items as make_items, load_make_pack
 from .core.progress import Progress
@@ -29,6 +30,25 @@ TRACK_SPECS = (
     ("make", "Makefile", "de um alvo ao Makefile do libft"),
 )
 
+#: Onde fica a preferência de língua. Fora do repositório, como o progresso.
+CONFIG = Path.home() / ".ft42" / "lang"
+
+
+def saved_lang(default: str = "pt") -> str:
+    """A língua escolhida, ou o português. Um ficheiro de uma linha basta."""
+    try:
+        value = CONFIG.read_text().strip()
+    except OSError:
+        return default
+    return value if value in LANGS else default
+
+
+def save_lang(lang: str) -> None:
+    if lang not in LANGS:
+        raise ValueError(lang)
+    CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG.write_text(lang + "\n")
+
 
 class Context:
     """Tudo o que os ecrãs precisam, carregado uma vez."""
@@ -38,6 +58,7 @@ class Context:
         db: Path | None = None,
         palette: Palette | None = None,
         width: int | None = None,
+        lang: str | None = None,
     ) -> None:
         self.shell = load_shell_pack()
         self.make = load_make_pack()
@@ -53,7 +74,11 @@ class Context:
         self.learner = Learner.from_progress(
             self.curriculum, self.progress, declared={"terminal"}
         )
-        self.index = search.build(self.exercises, self.concepts)
+        self.library = Library.load()
+        self.lang = lang if lang in LANGS else saved_lang()
+        self.index = search.build(
+            self.exercises, self.concepts, self.library.for_lang(self.lang)
+        )
         self.palette = palette or Palette()
         self.width = width
         self.message = ""
@@ -93,6 +118,21 @@ class Context:
     def track(self, name: str) -> list:
         """Os exercícios de um trilho, em ordem."""
         return [e for e in self.exercises if e.id.startswith(name + "/")]
+
+    def page_for(self, concept: str):
+        """A página da biblioteca para um conceito, na língua activa."""
+        return self.library.get(concept, self.lang)
+
+    def page_concept(self, exercise) -> str | None:
+        """O conceito cuja página melhor explica este exercício.
+
+        O primeiro que o exercício ensina e tem página; senão o primeiro que
+        exige. É o que a tecla `b` abre, para a pessoa não ter de escolher.
+        """
+        for cid in (*exercise.teaches, *exercise.requires):
+            if self.library.has(cid):
+                return cid
+        return None
 
     def runner_for(self, exercise):
         """O avaliador certo para o trilho do exercício.
