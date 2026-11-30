@@ -573,7 +573,7 @@ def check_build(ctx: Context) -> bool:
                 "ficheiro que a receita cria (usa `-o $@`); uma dependência é "
                 "um alvo .PHONY; ou uma pasta é dependência sem o `|`."
             ),
-            evidence=output[-800:],
+            evidence=(second.stdout + second.stderr)[-800:],
         ))
     return True
 

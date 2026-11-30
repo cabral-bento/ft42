@@ -1533,3 +1533,33 @@ def test_o_libft_real_nao_e_acusado_de_clean_incompleto():
     report = evaluate(alvo, load_subjects()["libft"])
     assert not any("clean" in f.title.lower() for f in report.findings), \
         [f.title for f in report.findings if "clean" in f.title.lower()]
+
+
+def test_nenhuma_fase_rebenta(libft):
+    """Uma fase que lança uma excepção é um bug do ft42.
+
+    O pipeline apanha-a e reporta-a como aviso de ambiente — o que está certo
+    para quem usa a ferramenta, porque um bug meu não deve contar contra o
+    aluno. Mas nos testes tem de falhar **alto**: um `NameError` que eu
+    introduzi degradou a fase de build em silêncio, e só foi apanhado porque
+    outro teste procurava um achado que deixou de aparecer.
+    """
+    report = evaluate(libft, load_subjects()["libft"])
+    rebentadas = [f for f in report.findings if "não correu" in f.title]
+    assert rebentadas == [], [f"{f.title}: {f.why}" for f in rebentadas]
+
+
+@real
+@pytest.mark.parametrize(
+    "projeto", ["milestone00/Libft", "milestone01/ft_printf/entregavel",
+                "milestone01/Push_Swap2.0"]
+)
+def test_nenhuma_fase_rebenta_nos_projetos_reais(projeto):
+    alvo = REPO / projeto
+    if not alvo.is_dir():
+        pytest.skip("não está nesta máquina")
+    subject = detect(alvo, load_subjects())
+    assert subject is not None
+    report = evaluate(alvo, subject)
+    rebentadas = [f for f in report.findings if "não correu" in f.title]
+    assert rebentadas == [], [f"{f.title}: {f.why}" for f in rebentadas]

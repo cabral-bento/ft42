@@ -892,6 +892,17 @@ Apanhado por um teste que já existia — `test_um_projeto_que_compila_passa_a_f
 `.ft42-` deixaram de contar como código do aluno, em todas as fases que procuram
 ficheiros.
 
+### E uma fase que rebenta tem de falhar alto
+
+A extracção do `says_nothing_to_do` deixou uma variável órfã, e o `NameError`
+**degradou a fase de build em silêncio**: o pipeline apanha excepções e
+reporta-as como aviso de ambiente — o que está certo para quem usa a ferramenta,
+porque um bug meu não deve contar contra o aluno, mas esconde-o de mim.
+
+Só foi apanhado porque outro teste procurava um achado que deixou de aparecer.
+Há agora uma invariante explícita: **nenhuma fase reporta "não correu"**, nem no
+fixture nem nos três projetos reais do repositório.
+
 ### O relatório sabia a linha e não a dizia
 
 Os achados têm `file` e `line`, e o `Finding.location` que os formata **nunca era
@@ -978,5 +989,5 @@ Quando disseres os nomes, cada contrato é um `subject.toml` como os outros cinc
 | 7 Acabamento | ✅ |
 
 180 exercícios em quatro trilhos (592 casos), 87 conceitos na escada, 138 páginas
-de biblioteca em três línguas, 5 contratos de projeto, e 476 funções de teste —
+de biblioteca em três línguas, 5 contratos de projeto, e 479 funções de teste —
 cerca de 700 casos contando os parametrizados.

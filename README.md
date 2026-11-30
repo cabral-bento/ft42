@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 476 funções de teste**
+**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 479 funções de teste**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 
@@ -311,7 +311,7 @@ que não dá para escrever sem saber quais são.
 python3 -m pytest tests/ -q
 ```
 
-São **476 funções de teste** e leva alguns minutos, porque metade do que se testa
+São **479 funções de teste** e leva alguns minutos, porque metade do que se testa
 são compilações e execuções a sério. Para só o conteúdo, mais rápido:
 
 ```bash
