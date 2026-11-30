@@ -115,7 +115,7 @@ quem quer escolher, não para obrigar a escolher.
 Cada fase termina com algo utilizável. Não há fase que deixe o projeto pior do
 que estava.
 
-### Fase 1 — Navegação  *(a seguir)*
+### ✅ Fase 1 — Navegação (concluída 2026-11-30)
 
 **Porquê primeiro:** três packs e uma biblioteca em cima da navegação actual
 tornam-na inutilizável, e reescrevê-la depois obriga a refazer os ecrãs todos.
@@ -137,6 +137,24 @@ tornam-na inutilizável, e reescrevê-la depois obriga a refazer os ecrãs todos
 **Pronto quando:** alguém que nunca viu a ferramenta chega a um exercício, falha,
 pede pista, vai à biblioteca, volta e resolve — sem instruções e sem decorar
 teclas.
+
+**Feito.** `ui/screen.py` (largura real, cores, moldura, ênfase), `ui/keys.py`
+(tabela única com teste de colisão), `ui/nav.py` (pilha), `ui/paginate.py`,
+`ui/search.py` (sem acentos e por prefixo de palavra), `ui/screens.py` (9 ecrãs)
+e `app.py` (laço único). O `cli.py` desceu de 491 linhas de tudo-misturado a 200
+de arranque e encaminhamento. **291 testes.**
+
+Quatro bugs apanhados pelos próprios testes e pela travessia:
+- a listagem passava uma coluna (subtraía 4 em vez de 5 do molde da linha);
+- a barra de teclas partia em duas metades e a 40 colunas ainda passava — passou
+  a empacotar em quantas linhas forem precisas, porque uma tecla cortada fora é
+  uma tecla que a pessoa tem de decorar;
+- a procura não encontrava prefixos de palavra: `redirec` não achava
+  "redirecionar", e quem não sabe a forma exacta é exactamente quem precisa;
+- **o exercício tinha dois modos invisíveis**: era preciso carregar enter e só
+  depois escrever. Numa travessia, `ls` — resposta válida ao exercício 002 — foi
+  lido como tecla desconhecida. Agora o que se escreve **é** a resposta; só um
+  caractere único conta como tecla, e nenhum comando de shell tem uma letra só.
 
 ### Fase 2 — Pack de Makefile (50 exercícios)
 

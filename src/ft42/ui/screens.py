@@ -1,0 +1,646 @@
+"""Os ecrãs.
+
+Todos herdam de `nav.Base` e implementam a mesma assinatura: que teclas
+acrescentam, o que desenham, e o que fazem com uma tecla. Nenhum lê do teclado
+nem trata de `v`, `i`, `/`, `?` ou `q` — isso é do laço, uma vez só.
+"""
+
+from __future__ import annotations
+
+import time
+
+from ..core import jail
+from ..core.curriculum import Level
+from ..core.shellex import ShellRunner, guidance_for
+from ..core.verdict import Report
+from . import keys, nav
+from .paginate import Page
+from .screen import Canvas, reflow
+
+
+# ===========================================================================
+#  Início
+# ===========================================================================
+
+
+class Home(nav.Base):
+    crumb = "início"
+
+    def extra_keys(self):
+        return (
+            keys.Key("", keys.Act.DEFAULT, "continuar"),
+            keys.Key("t", keys.Act.LIST, "trilhos"),
+            keys.Key("p", keys.Act.PROGRESS, "progresso"),
+        )
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        nxt = ctx.next_exercise()
+        if nxt is not None:
+            canvas.label("a seguir")
+            canvas.raw(f"  {ctx.palette.bold(nxt.title)}"
+                       f"  {ctx.palette.grey(nxt.id.split('/')[1])}")
+            canvas.blank()
+            canvas.text(
+                "Carrega **enter** para começar. Mais nada é preciso decidir.",
+                indent="  ",
+            )
+        else:
+            canvas.label("tudo feito")
+            canvas.text(
+                "Resolveste tudo o que está destrancado. Carrega **t** para "
+                "escolher outro trilho.",
+                indent="  ",
+            )
+
+        canvas.blank().label("onde estás")
+        done, total = 0, 0
+        for level, (d, t) in ctx.curriculum.progress_by_level(
+            ctx.learner.mastered
+        ).items():
+            done += d
+            total += t
+            canvas.raw(f"  {level.value} {ctx.palette.grey(level.label.ljust(18))}"
+                       f" {canvas.bar(d, t)} {d:>2}/{t}")
+        canvas.blank()
+        canvas.raw(f"  {ctx.palette.grey('conceitos dominados')}  {done}/{total}")
+
+    def on_key(self, ctx, action):
+        if action is keys.Act.DEFAULT:
+            nxt = ctx.next_exercise()
+            if nxt is None:
+                return nav.push(Tracks())
+            return nav.push(Exercise(nxt))
+        if action is keys.Act.LIST:
+            return nav.push(Tracks())
+        if action is keys.Act.PROGRESS:
+            return nav.push(ProgressScreen())
+        return nav.STAY
+
+
+# ===========================================================================
+#  Trilhos
+# ===========================================================================
+
+#: Trilhos do ft42. Os que ainda não existem aparecem, para a escada toda ser
+#: visível — esconder o que falta faz a ferramenta parecer menor do que é.
+TRACKS = [
+    ("shell", "Shell", "50 exercícios", True),
+    ("makefile", "Makefile", "50 exercícios", False),
+    ("exames", "Exames", "rank 02 a 06", False),
+    ("projetos", "Projetos", "libft, ft_printf, …", False),
+    ("biblioteca", "Biblioteca", "aprender por conceito", False),
+]
+
+
+class Tracks(nav.Base):
+    crumb = "trilhos"
+
+    def __init__(self) -> None:
+        self.page = Page(TRACKS)
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        rows = []
+        for number, (key, name, detail, ready) in enumerate(self.page.visible, 1):
+            if ready:
+                mark = ctx.palette.green("•")
+                label = f"{ctx.palette.bold(name)}  {ctx.palette.grey(detail)}"
+            else:
+                mark = ctx.palette.grey("·")
+                label = (f"{ctx.palette.grey(name)}  "
+                         f"{ctx.palette.grey(detail + ' · por construir')}")
+            rows.append((mark, str(number), label))
+        canvas.rows(rows)
+        canvas.blank()
+        canvas.text("Escreve o número do trilho.", indent="  ")
+
+    def on_key(self, ctx, action):
+        if isinstance(action, int):
+            chosen = self.page.pick(action)
+            if chosen is None:
+                return nav.stay("Esse número não está na lista.")
+            key, name, _, ready = chosen
+            if not ready:
+                return nav.stay(f"O trilho {name} ainda não existe. Shell é o 1.")
+            return nav.push(ShellTrack())
+        if action is keys.Act.DEFAULT:
+            return nav.push(ShellTrack())
+        return nav.STAY
+
+
+# ===========================================================================
+#  Trilho de shell
+# ===========================================================================
+
+FILTERS = [
+    ("todos", lambda ctx, e: True),
+    ("por fazer", lambda ctx, e: not ctx.progress.stats(e.id).solved),
+    ("falhados", lambda ctx, e: ctx.progress.stats(e.id).failures > 0),
+    ("feitos", lambda ctx, e: ctx.progress.stats(e.id).solved),
+]
+
+
+class ShellTrack(nav.Base):
+    crumb = "shell"
+
+    def __init__(self) -> None:
+        self.filter = 0
+        self.page: Page | None = None
+
+    def extra_keys(self):
+        return (
+            keys.Key("", keys.Act.DEFAULT, "continuar"),
+            keys.Key("f", keys.Act.SETTINGS, "filtro"),
+        )
+
+    def paginated(self) -> bool:
+        return self.page.many if self.page else False
+
+    def _refresh(self, ctx) -> None:
+        name, keep = FILTERS[self.filter]
+        items = [e for e in ctx.shell if keep(ctx, e)]
+        if self.page is None:
+            self.page = Page(items)
+        else:
+            self.page.replace(items)
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        self._refresh(ctx)
+        name, _ = FILTERS[self.filter]
+        canvas.raw(f" {ctx.palette.grey('filtro:')} {ctx.palette.bold(name)}"
+                   f"   {ctx.palette.grey(self.page.caption)}")
+        canvas.blank()
+
+        rows = []
+        level = None
+        for number, exercise in enumerate(self.page.visible, 1):
+            if exercise.level != level:
+                level = exercise.level
+                rows.append(("", "", ctx.palette.grey(
+                    f"— nível {level.value}, {level.label}")))
+            locked = not ctx.learner.can_do(exercise.id)
+            title = (ctx.palette.grey(exercise.title) if locked
+                     else exercise.title)
+            rows.append((ctx.mark(exercise), str(number), title))
+        canvas.rows(rows)
+
+        if not self.page.visible:
+            canvas.blank().text("Nada com este filtro. Carrega **f** para mudar.",
+                                indent="  ")
+
+    def on_key(self, ctx, action):
+        self._refresh(ctx)
+        if isinstance(action, int):
+            exercise = self.page.pick(action)
+            if exercise is None:
+                return nav.stay("Esse número não está nesta página.")
+            if not ctx.learner.can_do(exercise.id):
+                return nav.push(Locked(exercise))
+            return nav.push(Exercise(exercise))
+        if action is keys.Act.DEFAULT:
+            nxt = ctx.next_exercise()
+            if nxt is None:
+                return nav.stay("Já resolveste tudo o que está destrancado.")
+            self.page.focus(nxt)
+            return nav.push(Exercise(nxt))
+        if action is keys.Act.SETTINGS:
+            self.filter = (self.filter + 1) % len(FILTERS)
+            self.page.index = 0
+            return nav.STAY
+        if action is keys.Act.NEXT_PAGE:
+            self.page.next()
+            return nav.STAY
+        if action is keys.Act.PREV_PAGE:
+            self.page.prev()
+            return nav.STAY
+        return nav.STAY
+
+
+# ===========================================================================
+#  Exercício trancado
+# ===========================================================================
+
+
+class Locked(nav.Base):
+    """Um item trancado nunca diz só "não podes": diz o que falta e por onde ir."""
+
+    def __init__(self, exercise) -> None:
+        self.exercise = exercise
+        self.crumb = f"{exercise.id.split('/')[1]} trancado"
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        canvas.title(self.exercise.title)
+        canvas.blank()
+        canvas.text(ctx.learner.why_locked(self.exercise.id), indent="  ")
+        canvas.blank().label("por onde começar")
+        path = ctx.learner.study_path(self.exercise.id)
+        for concept in path[:6]:
+            canvas.raw(f"  {ctx.palette.grey('·')} {concept.name}")
+        if len(path) > 6:
+            canvas.raw(f"  {ctx.palette.grey(f'… e mais {len(path) - 6}')}")
+
+        first = next(
+            (e for e in ctx.shell
+             if ctx.learner.can_do(e.id)
+             and not ctx.progress.stats(e.id).solved),
+            None,
+        )
+        if first is not None:
+            canvas.blank()
+            canvas.text(
+                f"Carrega **enter** para fazer o próximo que está ao teu "
+                f"alcance: {first.title}.",
+                indent="  ",
+            )
+
+    def on_key(self, ctx, action):
+        if action is keys.Act.DEFAULT:
+            nxt = ctx.next_exercise()
+            if nxt is None:
+                return nav.POP
+            return nav.push(Exercise(nxt))
+        return nav.STAY
+
+
+# ===========================================================================
+#  Exercício
+# ===========================================================================
+
+
+class Exercise(nav.Base):
+    def __init__(self, exercise) -> None:
+        self.exercise = exercise
+        self.crumb = f"{exercise.id.split('/')[1]} {exercise.title}"
+        self.report: Report | None = None
+        self.revealed = False
+        self.started = time.monotonic()
+
+    def extra_keys(self):
+        return (
+            keys.Key("", keys.Act.DEFAULT, "mais linhas"),
+            keys.Key("p", keys.Act.HINT, "pista"),
+            keys.Key("s", keys.Act.SOLUTION, "solução"),
+            keys.Key("l", keys.Act.SKIP, "saltar"),
+        )
+
+    def wants_text(self) -> bool:
+        """Aqui o que se escreve é a resposta, não uma tecla."""
+        return True
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        stats = ctx.progress.stats(self.exercise.id)
+        meta = f"nível {self.exercise.level.value} · {stats.attempts} tentativa(s)"
+        if stats.solved:
+            meta += " · " + ctx.palette.green("resolvido")
+        canvas.raw(" " + ctx.palette.grey(meta))
+        canvas.blank()
+        canvas.text(self.exercise.statement, indent=" ")
+
+        if self.report is not None:
+            canvas.blank()
+            _draw_report(ctx, canvas, self.report)
+
+        if self.revealed:
+            guia = guidance_for(self.exercise, ctx.progress)
+            if guia.reveals_solution:
+                canvas.blank().label("solução")
+                for line in guia.solution.splitlines():
+                    canvas.raw("    " + ctx.palette.amber(line))
+                canvas.blank()
+                canvas.text(guia.explanation, indent="  ")
+
+        canvas.blank()
+        canvas.text("Carrega **enter** e escreve a resposta.", indent="  ")
+
+    def on_key(self, ctx, action):
+        if action is keys.Act.SKIP:
+            return nav.POP
+
+        if action is keys.Act.HINT:
+            guia = guidance_for(self.exercise, ctx.progress)
+            if guia.hint:
+                return nav.stay("pista: " + guia.hint)
+            if guia.reveals_solution:
+                self.revealed = True
+                return nav.STAY
+            return nav.stay("Sem mais pistas. Experimenta uma resposta.")
+
+        if action is keys.Act.SOLUTION:
+            guia = guidance_for(self.exercise, ctx.progress)
+            if guia.reveals_solution:
+                self.revealed = True
+                return nav.STAY
+            return nav.stay(
+                f"A solução aparece depois de {guia.attempts_left} "
+                "tentativa(s) falhada(s)."
+            )
+
+        if action is keys.Act.DEFAULT:
+            # Enter sozinho: para quem quer escrever uma resposta de várias
+            # linhas sem a primeira já contar.
+            extra = _read_lines(ctx)
+            if extra is None or not extra.strip():
+                return nav.stay("Não escreveste nada.")
+            return self._submit(ctx, extra)
+
+        return nav.STAY
+
+    def on_text(self, ctx, text: str) -> nav.Step:
+        """A primeira linha já escrita; continua a ler até uma linha vazia."""
+        rest = _read_lines(ctx, first=text)
+        if rest is None:
+            return nav.stay("Resposta cancelada.")
+        return self._submit(ctx, rest)
+
+    def _submit(self, ctx, answer: str) -> nav.Step:
+        elapsed = time.monotonic() - self.started
+        self.report = ShellRunner(self.exercise).check(answer)
+        ctx.progress.record(
+            self.exercise.id, passed=self.report.ok, seconds=elapsed
+        )
+        self.started = time.monotonic()
+
+        if self.report.ok:
+            ctx.learner.record_pass(self.exercise.id)
+            return nav.STAY
+
+        if guidance_for(self.exercise, ctx.progress).reveals_solution:
+            self.revealed = True
+        return nav.STAY
+
+
+def _read_lines(ctx, first: str = "") -> str | None:
+    """Continua a ler linhas até uma vazia. `None` se a pessoa cancelar.
+
+    Uma resposta de uma linha — o caso normal — submete-se logo, sem exigir a
+    linha vazia: quem escreve `pwd` e carrega enter espera que aconteça algo.
+    Só se a primeira linha terminar em `\\` ou abrir um here-document é que se
+    continua a ler.
+    """
+    lines = [first] if first else []
+    if lines and not _wants_more(lines[-1]):
+        return lines[0]
+
+    while True:
+        try:
+            line = input(ctx.palette.amber("  . " if lines else "  $ "))
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return None
+        if not line.strip():
+            return "\n".join(lines)
+        lines.append(line)
+        if not _wants_more(line) and len(lines) == 1:
+            return lines[0]
+
+
+_HEREDOC = ("<<", "<<-")
+
+
+def _wants_more(line: str) -> bool:
+    """Se a linha deixa claro que a resposta continua.
+
+    Evita pedir uma linha vazia a quem respondeu `pwd`, mas continua a aceitar
+    scripts de várias linhas, que os exercícios 043 em diante exigem.
+    """
+    stripped = line.rstrip()
+    return (
+        stripped.endswith("\\")
+        or any(marker in stripped for marker in _HEREDOC)
+        or stripped.endswith(("|", "&&", "||", "{", "then", "do"))
+    )
+
+
+def _draw_report(ctx, canvas: Canvas, report: Report) -> None:
+    if report.ok:
+        canvas.raw("  " + ctx.palette.green(ctx.palette.bold("✔ correcto"))
+                   + ctx.palette.grey(f"   {report.passed_cases}/"
+                                      f"{report.total_cases} casos"))
+        return
+
+    for finding in report.sorted_findings():
+        if finding.fault.blames_student:
+            canvas.raw("  " + ctx.palette.red(ctx.palette.bold("✘ " + finding.title)))
+        else:
+            canvas.raw("  " + ctx.palette.amber(
+                ctx.palette.bold("⚠ " + finding.title))
+                + ctx.palette.grey(f"  [{finding.fault.value}]"))
+        if finding.why:
+            canvas.text(finding.why, indent="    ")
+        if finding.fix:
+            for line in reflow(finding.fix, canvas.width, "    "):
+                canvas.raw(ctx.palette.grey(line))
+        if "--- obtido:" in finding.evidence:
+            expected, _, got = finding.evidence.partition("--- obtido:")
+            canvas.raw("    " + ctx.palette.grey("esperado:"))
+            for line in expected.replace("esperado:", "").strip().splitlines()[:5]:
+                canvas.raw("      " + ctx.palette.green(line))
+            canvas.raw("    " + ctx.palette.grey("obtido:"))
+            shown = got.strip().splitlines()[:5] or ["(nada)"]
+            for line in shown:
+                canvas.raw("      " + ctx.palette.red(line))
+        break  # um erro de cada vez; mais não ajuda a aprender
+
+
+# ===========================================================================
+#  Progresso
+# ===========================================================================
+
+
+class ProgressScreen(nav.Base):
+    crumb = "progresso"
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        summary = ctx.progress.summary()
+        canvas.label("exercícios")
+        canvas.raw(f"  resolvidos  {ctx.palette.green(str(summary['exercises_solved']))}"
+                   f" de {len(ctx.shell)}")
+        canvas.raw(f"  tentados    {summary['exercises_tried']}")
+        canvas.raw(f"  tentativas  {summary['total_attempts']}")
+
+        canvas.blank().label("escada de conceitos")
+        for level, (done, total) in ctx.curriculum.progress_by_level(
+            ctx.learner.mastered
+        ).items():
+            canvas.raw(f"  {level.value} {ctx.palette.grey(level.label.ljust(18))}"
+                       f" {canvas.bar(done, total)} {done:>2}/{total}")
+
+        gaps = ctx.learner.gaps()
+        if gaps:
+            canvas.blank().label("lacunas que deixaste atrás")
+            for concept in gaps[:5]:
+                canvas.raw(f"  {ctx.palette.grey('·')} {concept.name}")
+
+        weakest = ctx.progress.weakest(limit=5)
+        if weakest:
+            canvas.blank().label("onde tropeças mais")
+            for stats in weakest:
+                exercise = ctx.by_id.get(stats.exercise)
+                title = exercise.title if exercise else stats.exercise
+                canvas.raw(f"  {stats.exercise.split('/')[-1]}  {title}"
+                           f"  {ctx.palette.grey(f'{stats.failures} falha(s)')}")
+
+
+# ===========================================================================
+#  Procura
+# ===========================================================================
+
+
+class Search(nav.Base):
+    def __init__(self, query: str) -> None:
+        self.query = query
+        self.crumb = f"procura: {query}"
+        self.page: Page | None = None
+
+    def paginated(self) -> bool:
+        return self.page.many if self.page else False
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        if self.page is None:
+            self.page = Page(ctx.index.query(self.query, limit=60))
+
+        if not self.page.items:
+            canvas.text(
+                f"Nada encontrado para **{self.query}**. A procura ignora "
+                "acentos e maiúsculas, por isso tenta outra palavra.",
+                indent="  ",
+            )
+            return
+
+        canvas.raw(" " + ctx.palette.grey(self.page.caption))
+        canvas.blank()
+        rows = []
+        for number, hit in enumerate(self.page.visible, 1):
+            badge = ctx.palette.grey(hit.badge.ljust(9))
+            label = f"{badge} {hit.title}"
+            if hit.detail:
+                label += "  " + ctx.palette.grey(hit.detail)
+            mark = (ctx.mark(ctx.by_id[hit.id])
+                    if hit.kind == "exercise" and hit.id in ctx.by_id
+                    else ctx.palette.grey(" "))
+            rows.append((mark, str(number), label))
+        canvas.rows(rows)
+
+    def on_key(self, ctx, action):
+        if self.page is None:
+            return nav.STAY
+        if isinstance(action, int):
+            hit = self.page.pick(action)
+            if hit is None:
+                return nav.stay("Esse número não está nesta página.")
+            if hit.kind == "exercise" and hit.id in ctx.by_id:
+                exercise = ctx.by_id[hit.id]
+                if not ctx.learner.can_do(exercise.id):
+                    return nav.push(Locked(exercise))
+                return nav.push(Exercise(exercise))
+            return nav.push(ConceptScreen(hit.id))
+        if action is keys.Act.NEXT_PAGE:
+            self.page.next()
+            return nav.STAY
+        if action is keys.Act.PREV_PAGE:
+            self.page.prev()
+            return nav.STAY
+        return nav.STAY
+
+
+# ===========================================================================
+#  Conceito
+# ===========================================================================
+
+
+class ConceptScreen(nav.Base):
+    """Um conceito: o que é, o que exige, e o caminho até lá.
+
+    Faz o lugar da biblioteca até a fase 3 existir, e já responde à pergunta
+    "como chego a isto?".
+    """
+
+    def __init__(self, concept_id: str) -> None:
+        self.concept_id = concept_id
+        self.crumb = concept_id
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        concept = ctx.curriculum.concepts.get(self.concept_id)
+        if concept is None:
+            canvas.text("Esse conceito não existe.", indent="  ")
+            return
+
+        self.crumb = concept.name
+        canvas.title(concept.name)
+        canvas.raw(" " + ctx.palette.grey(
+            f"nível {concept.level.value}, {concept.level.label}"
+            + ("  ·  dominado" if self.concept_id in ctx.learner.mastered else "")
+        ))
+
+        if concept.requires:
+            canvas.blank().label("precisa de")
+            for required in concept.requires:
+                other = ctx.curriculum.concepts[required]
+                got = "✔" if required in ctx.learner.mastered else "·"
+                canvas.raw(f"  {ctx.palette.grey(got)} {other.name}")
+
+        if self.concept_id not in ctx.learner.mastered:
+            path = ctx.curriculum.prerequisite_path_for_concept(
+                self.concept_id, ctx.learner.mastered
+            )
+            if len(path) > 1:
+                canvas.blank().label("caminho de estudo")
+                for step in path:
+                    canvas.raw(f"  {ctx.palette.grey('→')} "
+                               f"{ctx.curriculum.concepts[step].name}")
+
+        exercises = [e for e in ctx.shell if self.concept_id in e.teaches]
+        if exercises:
+            canvas.blank().label("exercícios que o ensinam")
+            canvas.rows([
+                (ctx.mark(e), str(n), e.title)
+                for n, e in enumerate(exercises, 1)
+            ])
+            self._exercises = exercises
+        else:
+            self._exercises = []
+            canvas.blank()
+            canvas.text(
+                "Ainda não há exercícios para este conceito. Vão aparecer com "
+                "os trilhos de Makefile e de projetos.",
+                indent="  ",
+            )
+
+    def on_key(self, ctx, action):
+        if isinstance(action, int) and getattr(self, "_exercises", None):
+            if 1 <= action <= len(self._exercises):
+                exercise = self._exercises[action - 1]
+                if not ctx.learner.can_do(exercise.id):
+                    return nav.push(Locked(exercise))
+                return nav.push(Exercise(exercise))
+            return nav.stay("Esse número não está na lista.")
+        return nav.STAY
+
+
+# ===========================================================================
+#  Ajuda
+# ===========================================================================
+
+
+class Help(nav.Base):
+    crumb = "ajuda"
+
+    def __init__(self, about: nav.Screen) -> None:
+        self.about = about
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        canvas.text(
+            f"Teclas válidas em **{self.about.crumb}**. As seis últimas "
+            "funcionam em qualquer ecrã.",
+            indent="  ",
+        )
+        canvas.blank()
+        rows = keys.describe(self.about.extra_keys(), self.about.paginated())
+        canvas.rows([(ctx.palette.amber(k), "", label) for k, label in rows])
+        canvas.blank()
+        canvas.text(
+            "Dentro de um exercício, a resposta pode ter várias linhas: "
+            "submete-se com uma linha vazia.",
+            indent="  ",
+        )
+        canvas.blank().label("segurança")
+        canvas.text(jail.describe(), indent="  ")

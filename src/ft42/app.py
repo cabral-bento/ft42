@@ -1,0 +1,194 @@
+"""Contexto da aplicação e o laço principal.
+
+O contexto é carregado uma vez e passado a todos os ecrãs. O laço é o mesmo para
+qualquer ecrã: desenha, lê uma tecla, traduz, aplica o passo. Nenhum ecrã lê do
+teclado por sua conta, e é por isso que `v`, `i`, `/`, `?` e `q` funcionam em
+todos sem cada ecrã fazer nada.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from .core import jail
+from .core.content import DEFAULT_PACKS, load_concepts
+from .core.curriculum import Curriculum, Learner
+from .core.progress import Progress
+from .core.shellpack import as_items, load_shell_pack
+from .ui import keys, nav, search
+from .ui.screen import Canvas, Palette
+
+
+class Context:
+    """Tudo o que os ecrãs precisam, carregado uma vez."""
+
+    def __init__(
+        self,
+        db: Path | None = None,
+        palette: Palette | None = None,
+        width: int | None = None,
+    ) -> None:
+        self.shell = load_shell_pack()
+        self.by_id = {e.id: e for e in self.shell}
+        self.concepts = load_concepts(DEFAULT_PACKS / "curriculum.toml")
+        self.curriculum = Curriculum.build(self.concepts, as_items(self.shell))
+        self.progress = Progress(db)
+        self.learner = Learner.from_progress(
+            self.curriculum, self.progress, declared={"terminal"}
+        )
+        self.index = search.build(self.shell, self.concepts)
+        self.palette = palette or Palette()
+        self.width = width
+        self.message = ""
+        """Uma linha a mostrar no próximo desenho, depois esquecida."""
+
+    # -- ciclo de vida -----------------------------------------------------
+
+    def close(self) -> None:
+        self.progress.close()
+
+    def __enter__(self) -> "Context":
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
+
+    # -- consultas usadas por vários ecrãs ---------------------------------
+
+    def canvas(self) -> Canvas:
+        return Canvas(self.palette, self.width)
+
+    @property
+    def solved(self) -> int:
+        return self.progress.summary()["exercises_solved"]
+
+    def status(self) -> str:
+        level = self.learner.level
+        return (
+            f"nível {level.value} {level.label} · "
+            f"{self.solved}/{len(self.shell)} exercícios"
+        )
+
+    def resolve(self, token: str):
+        """Aceita `22`, `022`, `shell/022` ou parte do título."""
+        token = token.strip()
+        if not token:
+            return None
+        if token.isdigit():
+            return self.by_id.get(f"shell/{int(token):03d}")
+        if token in self.by_id:
+            return self.by_id[token]
+        matches = [e for e in self.shell if search.fold(token) in search.fold(e.title)]
+        return matches[0] if len(matches) == 1 else None
+
+    def pending(self) -> list:
+        """Exercícios por resolver que já estão destrancados."""
+        return [
+            e for e in self.shell
+            if not self.progress.stats(e.id).solved and self.learner.can_do(e.id)
+        ]
+
+    def next_exercise(self):
+        candidates = self.pending()
+        return candidates[0] if candidates else None
+
+    def mark(self, exercise) -> str:
+        """Marca de estado de um exercício. Símbolo, nunca só cor."""
+        stats = self.progress.stats(exercise.id)
+        if stats.solved:
+            return self.palette.green("✔")
+        if not self.learner.can_do(exercise.id):
+            return self.palette.grey("🔒")
+        if stats.attempts:
+            return self.palette.amber("…")
+        return self.palette.grey("·")
+
+
+# ---------------------------------------------------------------------------
+#  Laço principal
+# ---------------------------------------------------------------------------
+
+
+def ask(prompt: str, palette: Palette) -> str | None:
+    """Lê uma linha. `None` quando a pessoa interrompe."""
+    try:
+        return input(palette.amber(prompt))
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return None
+
+
+def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
+    """Desenha, lê, traduz, aplica. Igual para qualquer ecrã."""
+    from .ui.screens import Help, Search
+
+    stack = nav.Stack(root)
+
+    while True:
+        screen = stack.current
+        extra = screen.extra_keys()
+        keys.check(extra)
+
+        canvas = ctx.canvas()
+        canvas.header(ctx.status(), stack.crumbs)
+        canvas.blank()
+        screen.draw(ctx, canvas)
+        if ctx.message:
+            canvas.blank().raw(" " + ctx.palette.cyan(ctx.message))
+            ctx.message = ""
+        canvas.blank()
+        canvas.keybar(keys.bar(extra, screen.paginated()))
+        canvas.show(clear=clear)
+
+        typed = ask("  > ", ctx.palette)
+        if typed is None:
+            return 0
+
+        # Num ecrã de exercício, o que se escreve **é** a resposta. Só um
+        # caractere único que seja tecla conhecida conta como tecla.
+        #
+        # A primeira versão exigia carregar enter e só depois escrever, o que
+        # criava dois modos invisíveis: numa travessia de teste, `ls` — resposta
+        # válida ao exercício 002 — foi lido como tecla desconhecida. Nenhum
+        # comando de shell tem uma letra só, por isso a regra não é ambígua.
+        stripped = typed.strip()
+        if screen.wants_text() and len(stripped) > 1:
+            step = screen.on_text(ctx, typed)
+            if step.message:
+                ctx.message = step.message
+            if not stack.apply(step):
+                return 0
+            continue
+
+        action = keys.resolve(typed, extra)
+        if action is None:
+            ctx.message = (
+                f"Não conheço {stripped!r}. Carrega ? para a ajuda."
+            )
+            continue
+
+        # As globais são tratadas aqui, uma vez, para nenhum ecrã as reimplementar.
+        if action is keys.Act.QUIT:
+            return 0
+        if action is keys.Act.BACK:
+            if stack.at_root():
+                return 0
+            stack.pop()
+            continue
+        if action is keys.Act.HOME:
+            stack.home()
+            continue
+        if action is keys.Act.HELP:
+            stack.push(Help(screen))
+            continue
+        if action is keys.Act.SEARCH:
+            typed_query = ask("  procurar: ", ctx.palette)
+            if typed_query and typed_query.strip():
+                stack.push(Search(typed_query.strip()))
+            continue
+
+        step = screen.on_key(ctx, action)
+        if step.message:
+            ctx.message = step.message
+        if not stack.apply(step):
+            return 0

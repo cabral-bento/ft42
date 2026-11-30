@@ -1,7 +1,8 @@
-"""Testes do comando ft42.
+"""Testes do comando e do laço de navegação.
 
-Chamam o `main()` directamente com um ficheiro de progresso temporário, para não
-tocarem no histórico real em `~/.ft42/`.
+O laço é o mesmo para qualquer ecrã, por isso testá-lo uma vez cobre as teclas
+globais em todos: `v`, `i`, `/`, `?` e `q` não são reimplementadas por ecrã
+nenhum.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from ft42.cli import main, wrap  # noqa: E402
+from ft42.cli import main  # noqa: E402
 
 
 @pytest.fixture()
@@ -23,20 +24,47 @@ def db(tmp_path) -> Path:
 
 
 def run(db: Path, *args: str) -> int:
-    return main(["--db", str(db), *args])
+    return main(["--db", str(db), "--no-color", "--no-clear", *args])
+
+
+def unlock(db: Path, upto: int) -> None:
+    """Marca os exercícios anteriores como resolvidos, para destrancar o alvo.
+
+    Sem isto, `shell 22` abre o ecrã de trancado em vez do exercício — o que é
+    o comportamento certo para quem acaba de chegar, mas não é o que se quer
+    testar aqui.
+    """
+    from ft42.core.progress import Progress
+
+    with Progress(db) as progress:
+        for number in range(1, upto):
+            progress.record(f"shell/{number:03d}", passed=True, seconds=1)
+
+
+def typing(monkeypatch, *respostas: str) -> None:
+    """Encadeia respostas ao `input`, acabando sempre em sair."""
+    fila = iter([*respostas, "q"])
+
+    def fake(_prompt=""):
+        try:
+            return next(fila)
+        except StopIteration:  # pragma: no cover
+            raise EOFError
+    monkeypatch.setattr("builtins.input", fake)
 
 
 # ===========================================================================
-#  Comandos não interativos
+#  Comandos de consulta
 # ===========================================================================
 
 
-def test_doctor_corre_e_lista_o_conteudo(db, capsys):
+def test_doctor(db, capsys):
     code = run(db, "doctor")
     out = capsys.readouterr().out
     assert code == 0, "faltam ferramentas nesta máquina"
     assert "50 exercícios de shell" in out
     assert "79 conceitos" in out
+    assert "SEGURANÇA" in out
 
 
 def test_list_mostra_os_cinquenta(db, capsys):
@@ -44,34 +72,170 @@ def test_list_mostra_os_cinquenta(db, capsys):
     out = capsys.readouterr().out
     assert "001  Onde estou?" in out
     assert "050  Um script robusto" in out
-    assert "0/50" in out or "0 de 50" in out or "resolvidos: " in out
+    assert "0/50" in out
 
 
 def test_list_marca_trancados(db, capsys):
-    """Quem acaba de chegar tem quase tudo trancado — e o cadeado tem de aparecer."""
     run(db, "list")
-    out = capsys.readouterr().out
-    assert "🔒" in out
+    assert "🔒" in capsys.readouterr().out
 
 
-def test_next_parte_do_nivel_zero(db, capsys):
+def test_next(db, capsys):
     run(db, "next")
     out = capsys.readouterr().out
     assert "nível 0" in out
     assert "Onde estou?" in out
 
 
-def test_progress_mostra_a_escada(db, capsys):
-    run(db, "progress")
-    out = capsys.readouterr().out
-    assert "começar do zero" in out
-    assert "perito" in out
-    assert "0 de 50" in out
+def test_reset_de_exercicio_inexistente(db, capsys):
+    assert run(db, "reset", "999") == 1
+    assert "não encontrei" in capsys.readouterr().out
 
 
-def test_exercicio_inexistente_devolve_erro(db, capsys):
+def test_shell_com_exercicio_inexistente(db, capsys):
     assert run(db, "shell", "999") == 1
     assert "não encontrei" in capsys.readouterr().out
+
+
+# ===========================================================================
+#  O laço: as teclas globais
+# ===========================================================================
+
+
+def test_inicio_desenha_e_sai(db, capsys, monkeypatch):
+    typing(monkeypatch)
+    assert run(db) == 0
+    out = capsys.readouterr().out
+    assert "A SEGUIR" in out
+    assert "Onde estou?" in out
+    assert "q sair" in out
+
+
+def test_enter_no_inicio_abre_o_proximo_exercicio(db, capsys, monkeypatch):
+    """N9: o caso comum não exige uma única decisão."""
+    typing(monkeypatch, "")
+    run(db)
+    out = capsys.readouterr().out
+    assert "001 Onde estou?" in out, "o enter devia abrir o exercício 001"
+
+
+def test_voltar_regressa_ao_inicio(db, capsys, monkeypatch):
+    typing(monkeypatch, "", "v")
+    run(db)
+    out = capsys.readouterr().out
+    # O último ecrã desenhado antes de sair é o início outra vez.
+    assert out.count("A SEGUIR") >= 2
+
+
+def test_voltar_no_inicio_sai(db, monkeypatch):
+    fila = iter(["v"])
+    monkeypatch.setattr("builtins.input", lambda _p="": next(fila))
+    assert run(db) == 0
+
+
+def test_inicio_esvazia_a_pilha(db, capsys, monkeypatch):
+    typing(monkeypatch, "t", "1", "i")
+    run(db)
+    out = capsys.readouterr().out
+    assert out.count("A SEGUIR") >= 2
+
+
+def test_ajuda_lista_as_teclas_do_ecra(db, capsys, monkeypatch):
+    typing(monkeypatch, "?")
+    run(db)
+    out = capsys.readouterr().out
+    assert "ajuda" in out
+    assert "voltar um nível" in out
+    assert "procurar exercícios" in out
+
+
+def test_tecla_desconhecida_explica(db, capsys, monkeypatch):
+    typing(monkeypatch, "zzz")
+    run(db)
+    assert "Não conheço" in capsys.readouterr().out
+
+
+def test_interrupcao_sai_limpo(db, monkeypatch):
+    def interromper(_p=""):
+        raise KeyboardInterrupt
+    monkeypatch.setattr("builtins.input", interromper)
+    assert run(db) == 0
+
+
+# ===========================================================================
+#  Procura
+# ===========================================================================
+
+
+def test_procura_a_partir_de_qualquer_ecra(db, capsys, monkeypatch):
+    typing(monkeypatch, "/", "pipe")
+    run(db)
+    out = capsys.readouterr().out
+    assert "procura: pipe" in out
+    assert "exercício" in out
+
+
+def test_procura_sem_resultados_explica(db, capsys, monkeypatch):
+    typing(monkeypatch, "/", "xyzqwerty")
+    run(db)
+    out = capsys.readouterr().out
+    assert "Nada encontrado" in out
+    assert "ignora" in out
+
+
+def test_resultado_da_procura_abre_o_exercicio(db, capsys, monkeypatch):
+    typing(monkeypatch, "/", "Onde estou", "1")
+    run(db)
+    out = capsys.readouterr().out
+    assert "001 Onde estou?" in out
+
+
+# ===========================================================================
+#  Trilhos e listas
+# ===========================================================================
+
+
+def test_trilhos_mostram_os_que_faltam(db, capsys, monkeypatch):
+    typing(monkeypatch, "t")
+    run(db)
+    out = capsys.readouterr().out
+    assert "Shell" in out
+    assert "por construir" in out
+
+
+def test_trilho_por_construir_avisa(db, capsys, monkeypatch):
+    typing(monkeypatch, "t", "2")
+    run(db)
+    assert "ainda não existe" in capsys.readouterr().out
+
+
+def test_lista_de_shell_pagina(db, capsys, monkeypatch):
+    typing(monkeypatch, "t", "1")
+    run(db)
+    out = capsys.readouterr().out
+    assert "página 1/" in out
+    assert "n próxima" in out
+
+
+def test_proxima_pagina(db, capsys, monkeypatch):
+    typing(monkeypatch, "t", "1", "n")
+    run(db)
+    assert "página 2/" in capsys.readouterr().out
+
+
+def test_filtro_roda(db, capsys, monkeypatch):
+    typing(monkeypatch, "t", "1", "f")
+    run(db)
+    out = capsys.readouterr().out
+    assert "por fazer" in out
+
+
+def test_exercicio_trancado_explica_e_oferece_saida(db, capsys, monkeypatch):
+    typing(monkeypatch, "t", "1", "n", "n", "1")
+    run(db)
+    out = capsys.readouterr().out
+    assert "Falta dominar" in out
+    assert "POR ONDE COMEÇAR" in out
 
 
 # ===========================================================================
@@ -79,116 +243,181 @@ def test_exercicio_inexistente_devolve_erro(db, capsys):
 # ===========================================================================
 
 
-def test_resposta_certa_e_aceita_e_guardada(db, capsys, monkeypatch):
-    respostas = iter(["pwd", "", ":sair"])
-    monkeypatch.setattr("builtins.input", lambda *_: next(respostas))
-
+def test_resposta_certa(db, capsys, monkeypatch):
+    typing(monkeypatch, "", "pwd", "")
     run(db, "shell", "1")
-    out = capsys.readouterr().out
-    assert "CORRECTO" in out
+    assert "correcto" in capsys.readouterr().out
 
-    # E ficou registado: na listagem seguinte aparece resolvido.
+
+def test_resposta_certa_fica_registada(db, capsys, monkeypatch):
+    typing(monkeypatch, "", "pwd", "")
+    run(db, "shell", "1")
+    capsys.readouterr()
     run(db, "list")
     assert "✔ 001" in capsys.readouterr().out
 
 
-def test_resposta_errada_mostra_o_porque(db, capsys, monkeypatch):
-    respostas = iter(["ls", "", ":sair"])
-    monkeypatch.setattr("builtins.input", lambda *_: next(respostas))
-
+def test_resposta_errada_mostra_o_diff(db, capsys, monkeypatch):
+    typing(monkeypatch, "", "ls", "")
     run(db, "shell", "1")
     out = capsys.readouterr().out
-    assert "saída diferente" in out
-    assert "esperado" in out
+    assert "esperado" in out and "obtido" in out
 
 
-def test_pista_a_pedido_nao_revela_a_solucao(db, capsys, monkeypatch):
-    respostas = iter([":pista", ":sair"])
-    monkeypatch.setattr("builtins.input", lambda *_: next(respostas))
-
+def test_pista_nao_da_a_resposta(db, capsys, monkeypatch):
+    typing(monkeypatch, "p")
     run(db, "shell", "1")
     out = capsys.readouterr().out
     assert "pista:" in out
-    assert "pwd" not in out.split("pista:")[1][:40], "a pista não pode dar a resposta"
+    depois = out.split("pista:")[1][:60]
+    assert "pwd" not in depois
 
 
 def test_pedir_solucao_cedo_e_recusado(db, capsys, monkeypatch):
-    respostas = iter([":solucao", ":sair"])
-    monkeypatch.setattr("builtins.input", lambda *_: next(respostas))
-
+    typing(monkeypatch, "s")
     run(db, "shell", "1")
     out = capsys.readouterr().out
     assert "depois de" in out and "tentativa" in out
 
 
-def test_solucao_aparece_a_terceira_falha(db, capsys, monkeypatch):
-    respostas = iter([
-        "uniq votos.txt", "",
-        "sort votos.txt", "",
-        "cat votos.txt", "",
-        ":sair",
-    ])
-    monkeypatch.setattr("builtins.input", lambda *_: next(respostas))
-
+def test_solucao_a_terceira_falha(db, capsys, monkeypatch):
+    unlock(db, 22)
+    typing(
+        monkeypatch,
+        "", "uniq votos.txt", "",
+        "", "sort votos.txt", "",
+        "", "cat votos.txt", "",
+    )
     run(db, "shell", "22")
     out = capsys.readouterr().out
-    assert "Três tentativas" in out
+    assert "SOLUÇÃO" in out
     assert "sort votos.txt | uniq" in out
-    assert "pegadilha" in out, "a solução vem com a explicação"
+    assert "pegadilha" in out
 
 
-def test_saltar_passa_ao_seguinte(db, capsys, monkeypatch):
-    respostas = iter([":saltar", ":sair"])
-    monkeypatch.setattr("builtins.input", lambda *_: next(respostas))
-    assert run(db, "shell", "1") == 0
-
-
-def test_reset_apaga_o_historico(db, capsys, monkeypatch):
-    respostas = iter(["pwd", "", ":sair"])
-    monkeypatch.setattr("builtins.input", lambda *_: next(respostas))
+def test_resposta_vazia_avisa(db, capsys, monkeypatch):
+    typing(monkeypatch, "", "")
     run(db, "shell", "1")
-    capsys.readouterr()
-
-    run(db, "reset", "1")
-    assert "apagado" in capsys.readouterr().out
-
-    run(db, "list")
-    assert "✔ 001" not in capsys.readouterr().out
+    assert "Não escreveste nada" in capsys.readouterr().out
 
 
-def test_interrupcao_nao_estoura(db, capsys, monkeypatch):
-    def interromper(*_):
-        raise KeyboardInterrupt
-
-    monkeypatch.setattr("builtins.input", interromper)
+def test_saltar_volta_a_lista(db, monkeypatch):
+    typing(monkeypatch, "l")
     assert run(db, "shell", "1") == 0
 
 
+def test_resposta_de_varias_linhas(db, capsys, monkeypatch):
+    """Os exercícios 043 em diante precisam de várias linhas."""
+    unlock(db, 43)
+    typing(
+        monkeypatch,
+        "",
+        "cat > ola.sh <<'FIM'",
+        "#!/bin/bash",
+        "echo 'Ola do script'",
+        "FIM",
+        "chmod +x ola.sh",
+        "./ola.sh",
+        "",
+    )
+    run(db, "shell", "43")
+    assert "correcto" in capsys.readouterr().out
+
+
+def test_cancelar_a_resposta_nao_conta_tentativa(db, capsys, monkeypatch):
+    chamadas = {"n": 0}
+
+    def fake(_p=""):
+        chamadas["n"] += 1
+        if chamadas["n"] == 1:
+            return ""          # enter: começa a responder
+        if chamadas["n"] == 2:
+            raise KeyboardInterrupt  # cancela a resposta
+        return "q"
+
+    monkeypatch.setattr("builtins.input", fake)
+    run(db, "shell", "1")
+
+    from ft42.core.progress import Progress
+    with Progress(db) as progress:
+        assert progress.stats("shell/001").attempts == 0
+
+
 # ===========================================================================
-#  Formatação do texto
+#  Conceitos
 # ===========================================================================
 
 
-def test_wrap_junta_o_paragrafo_antes_de_refluir():
-    """Regressão: a primeira versão refluía linha a linha e o texto saía picado."""
-    texto = "Quando abres um terminal, estás sempre dentro\nde uma pasta."
-    resultado = wrap(texto)
-    assert resultado.count("\n") == 0, f"devia caber numa linha: {resultado!r}"
+def test_conceito_mostra_o_caminho_de_estudo(db, capsys, monkeypatch):
+    typing(monkeypatch, "/", "ponteiros", "1")
+    run(db)
+    out = capsys.readouterr().out
+    assert "CAMINHO DE ESTUDO" in out or "PRECISA DE" in out
 
 
-def test_wrap_preserva_blocos_de_codigo():
-    texto = "Faz assim:\n\n    sort f | uniq\n\nE pronto."
-    resultado = wrap(texto)
-    assert "    sort f | uniq" in resultado
+def test_progress_desenha_a_escada(db, capsys, monkeypatch):
+    typing(monkeypatch)
+    run(db, "progress")
+    out = capsys.readouterr().out
+    assert "ESCADA DE CONCEITOS" in out
+    assert "perito" in out
 
 
-def test_wrap_preserva_listas():
-    texto = "Opções:\n\n- `-i` ignora\n- `-v` inverte"
-    resultado = wrap(texto)
-    assert "- `-i` ignora" in resultado
-    assert "- `-v` inverte" in resultado
+# ===========================================================================
+#  Escrever a resposta sem mudar de modo
+# ===========================================================================
 
 
-def test_wrap_separa_paragrafos():
-    resultado = wrap("Primeiro parágrafo.\n\nSegundo parágrafo.")
-    assert "" in resultado.split("\n")
+def test_resposta_de_uma_linha_submete_logo(db, capsys, monkeypatch):
+    """Quem escreve `pwd` e carrega enter espera que algo aconteça.
+
+    A primeira versão exigia carregar enter primeiro e só depois escrever, o
+    que criava dois modos invisíveis: numa travessia de teste, `ls` — resposta
+    válida ao exercício 002 — foi lido como tecla desconhecida.
+    """
+    typing(monkeypatch, "pwd")
+    run(db, "shell", "1")
+    assert "correcto" in capsys.readouterr().out
+
+
+def test_resposta_de_duas_letras_nao_e_lida_como_tecla(db, capsys, monkeypatch):
+    unlock(db, 2)
+    typing(monkeypatch, "ls")
+    run(db, "shell", "2")
+    out = capsys.readouterr().out
+    assert "Não conheço" not in out
+    assert "correcto" in out
+
+
+def test_tecla_de_uma_letra_continua_a_ser_tecla(db, capsys, monkeypatch):
+    """Nenhum comando de shell tem uma letra só, por isso `p` é sempre pista."""
+    typing(monkeypatch, "p")
+    run(db, "shell", "1")
+    assert "pista:" in capsys.readouterr().out
+
+
+def test_heredoc_continua_a_ler_linhas(db, capsys, monkeypatch):
+    unlock(db, 43)
+    typing(
+        monkeypatch,
+        "cat > ola.sh <<'FIM'",
+        "#!/bin/bash",
+        "echo 'Ola do script'",
+        "FIM",
+        "chmod +x ola.sh",
+        "./ola.sh",
+        "",
+    )
+    run(db, "shell", "43")
+    assert "correcto" in capsys.readouterr().out
+
+
+def test_linha_que_acaba_em_pipe_continua(db, monkeypatch):
+    from ft42.ui.screens import _wants_more
+
+    assert _wants_more("sort f |")
+    assert _wants_more("cat > f <<'FIM'")
+    assert _wants_more("gcc a.c \\")
+    assert _wants_more("if [ -f x ]; then")
+    assert not _wants_more("pwd")
+    assert not _wants_more("sort votos.txt | uniq")
