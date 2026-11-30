@@ -1,0 +1,60 @@
+#  Contrato do Born2beroot.
+#
+#  A forma mais diferente de todas: não há código para compilar. O que se avalia
+#  é a **configuração de uma máquina virtual** — e essa configuração não está
+#  nesta pasta, está dentro da VM.
+#
+#  Por isso o ft42 não consegue avaliá-lo de fora. O que faz é gerar um script
+#  de auditoria para correres **dentro** da VM, e uma checklist para a defesa.
+#  Está declarado como contrato para o `ft42 projeto` o reconhecer e explicar
+#  isso, em vez de dizer "não reconheço nenhum projeto".
+
+[subject]
+id = "born2beroot"
+name = "Born2beroot"
+version = "v7 (2024)"
+produces = ""
+norm = false
+audit_only = true
+
+required_files = ["signature.txt"]
+
+#  Sinais que identificam a pasta mesmo sem o entregável, para se poder dizer
+#  "falta o signature.txt" em vez de "não reconheci nenhum projeto".
+detect_files = ["monitoring.sh", "signature.txt", "Born2beroot.pdf"]
+
+notes = """
+Este projeto não se testa de fora. O `ft42 projeto` gera-te um script de
+auditoria para correres dentro da VM — `ft42 projeto --auditoria` — e a
+checklist da defesa.
+
+O que a avaliação verifica, por ordem de peso:
+
+**A assinatura.** O `signature.txt` tem de ter o hash SHA-1 do disco virtual, e
+esse hash **muda se ligares a VM depois de o gerar**. É o erro que mais gente
+comete: gera-se o hash, liga-se a máquina para confirmar algo, e a assinatura
+deixa de bater. Gera-o em último lugar.
+
+**Debian ou Rocky, sem ambiente gráfico.** O subject recomenda Debian por ser
+mais simples de defender.
+
+**LVM com pelo menos duas partições.** `lsblk` tem de o mostrar.
+
+**SSH na porta 4242, e só nessa.** Sem acesso ao root por SSH.
+
+**UFW activo**, com a porta 4242 aberta.
+
+**Política de senhas**, que é a parte mais extensa: expira a cada 30 dias,
+mínimo de 2 dias entre mudanças, aviso 7 dias antes, 10 caracteres, uma
+maiúscula, uma minúscula, um dígito, no máximo 3 caracteres iguais seguidos, não
+pode conter o nome do utilizador, e 7 caracteres diferentes do anterior.
+
+**Um utilizador teu** nos grupos `sudo` e `user42`.
+
+**Regras do sudo**: no máximo 3 tentativas, mensagem de erro personalizada,
+registo em `/var/log/sudo/`, TTY obrigatório, e `secure_path` definido.
+
+**O `monitoring.sh`**, a correr de 10 em 10 minutos por cron, com os dez campos
+que o subject lista. Tens de saber explicar **cada comando** que usaste nele —
+é a pergunta mais frequente da defesa.
+"""

@@ -819,10 +819,6 @@ def test_compila_cada_fonte_em_separado(tmp_path):
                    for f in report.findings)
 
 
-def test_os_quatro_contratos_carregam():
-    subjects = load_subjects()
-    assert set(subjects) == {
-        "libft", "ft_printf", "push_swap", "get_next_line"}
 
 
 # ===========================================================================
@@ -1037,3 +1033,121 @@ def test_o_mecanismo_de_verificador_e_opcional(tmp_path):
     projeto = _fake_libft(tmp_path / "libft")
     report = evaluate(projeto, load_subjects()["libft"])
     assert not any("não ordenam" in f.title for f in report.findings)
+
+
+# ===========================================================================
+#  Born2beroot: um projeto que não se avalia de fora
+# ===========================================================================
+
+
+def test_o_contrato_do_born2beroot_e_de_auditoria():
+    subject = load_subjects()["born2beroot"]
+    assert subject.audit_only
+    assert subject.produces == ""
+    assert subject.norm is False
+    assert subject.required_files == ("signature.txt",)
+
+
+def test_ha_um_script_de_auditoria():
+    from ft42.core.project import audit_script
+
+    script = audit_script(load_subjects()["born2beroot"])
+    assert script is not None and script.exists()
+    texto = script.read_text()
+    # O que a defesa pergunta, por ordem de peso.
+    for esperado in (
+        "4242", "PermitRootLogin", "lvm", "ufw",
+        "PASS_MAX_DAYS", "minlen", "user42", "passwd_tries",
+        "monitoring.sh", "SHA-1",
+    ):
+        assert esperado in texto, f"a auditoria não verifica {esperado}"
+
+
+def test_o_script_de_auditoria_tem_sintaxe_valida():
+    from ft42.core import runner
+    from ft42.core.project import audit_script
+
+    script = audit_script(load_subjects()["born2beroot"])
+    resultado = runner.run(["bash", "-n", str(script)], timeout=20)
+    assert resultado.ok, resultado.stderr
+
+
+def test_o_script_de_auditoria_corre_de_facto(tmp_path):
+    """Corre-o nesta máquina, que não é uma VM do Born2beroot.
+
+    Não se espera que passe — espera-se que **corra até ao fim** e diga o que
+    falta, em vez de rebentar a meio. Um script de auditoria que rebenta é pior
+    que nenhum.
+    """
+    from ft42.core import runner
+    from ft42.core.project import audit_script
+
+    original = audit_script(load_subjects()["born2beroot"]).read_text()
+    # Sem o travão do root, para percorrer todas as verificações.
+    copia = tmp_path / "auditoria.sh"
+    copia.write_text(original.replace('if [ "$(id -u)" != "0" ]', "if false"))
+
+    resultado = runner.run(["bash", str(copia)], timeout=120)
+    assert not resultado.crashed, resultado.diagnosis
+    assert not resultado.timed_out, "o `find /` era lento; devia estar limitado"
+    assert "RESUMO" in resultado.stdout, "não chegou ao fim"
+    assert "SISTEMA" in resultado.stdout
+    assert "certo(s)" in resultado.stdout
+    # Nesta máquina há coisas por corrigir, por isso sai com erro.
+    assert resultado.status == 1
+
+
+def test_o_script_diz_o_que_nao_consegue_verificar():
+    """Uma auditoria que não distingue "está certo" de "não sei" mente."""
+    from ft42.core.project import audit_script
+
+    texto = audit_script(load_subjects()["born2beroot"]).read_text()
+    assert "NÃO CONSEGUE VERIFICAR" in texto
+    assert "ÚLTIMO lugar" in texto, "o erro do hash gerado antes de ligar a VM"
+
+
+def test_um_projeto_de_auditoria_nao_devolve_relatorio_vazio(tmp_path):
+    """Um relatório vazio leria-se como "está tudo bem"."""
+    projeto = tmp_path / "b2br"
+    projeto.mkdir()
+    (projeto / "signature.txt").write_text("deadbeef\n")
+
+    subject = detect(projeto, load_subjects())
+    assert subject is not None and subject.id == "born2beroot"
+
+    report = evaluate(projeto, subject)
+    assert report.findings, "não disse nada"
+    dica = report.findings[0]
+    assert "não se avalia de fora" in dica.title
+    assert "auditoria.sh" in dica.fix
+    # Não é culpa do aluno: é uma limitação da ferramenta.
+    assert not dica.counts_against_student
+
+
+def test_falta_o_signature_txt(tmp_path):
+    projeto = tmp_path / "b2br"
+    projeto.mkdir()
+    (projeto / "monitoring.sh").write_text("#!/bin/bash\n")
+
+    subject = detect(projeto, load_subjects())
+    assert subject is not None and subject.id == "born2beroot", \
+        "sem o entregável, devia reconhecer-se pelo monitoring.sh"
+
+    report = evaluate(projeto, subject)
+    achado = next(f for f in report.findings if "em falta" in f.title)
+    assert "signature.txt" in achado.title
+    assert "ÚLTIMO lugar" in achado.fix
+
+
+def test_detect_files_nao_afeta_os_outros_projetos(tmp_path):
+    """Reconhecer um projeto a que falta o entregável não pode tornar a deteção
+    permissiva nos outros."""
+    vazio = tmp_path / "nada"
+    vazio.mkdir()
+    (vazio / "qualquer.c").write_text("int main(void){return (0);}\n")
+    assert detect(vazio, load_subjects()) is None
+
+
+def test_os_cinco_contratos_carregam():
+    assert set(load_subjects()) == {
+        "libft", "ft_printf", "push_swap", "get_next_line", "born2beroot"}

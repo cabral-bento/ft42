@@ -292,7 +292,7 @@ resolvê-lo.
 que acrescentámos exercícios além dos do examshell — e não acrescentámos. O
 filtro `f` do trilho já separa por fazer, falhados e feitos.
 
-### 🔶 Fase 5 — Testers de projeto (pipeline e libft feitos 2026-11-30)
+### ✅ Fase 5 — Testers de projeto (concluída 2026-11-30) (pipeline e libft feitos 2026-11-30)
 
 Ordem pelo teu percurso, não por dificuldade:
 
@@ -453,8 +453,37 @@ duplicado, fora do `int`, só o sinal, vazio), e o caso sem argumentos. Verifica
 O teu push_swap **passa os 23**. Validado ao contrário com um programa que imprime
 `sa sa` sempre: 23 achados.
 
-**Falta:** o contrato do Born2beroot, que é auditoria dentro de uma VM — outra
-forma outra vez.
+**Born2beroot feito, e é a forma mais diferente de todas:** não há código para
+compilar. O que se avalia é a **configuração de uma máquina virtual**, e essa
+configuração não está na pasta — está dentro da VM.
+
+Por isso o contrato declara `audit_only`, e em vez de correr um pipeline que não
+se aplica (o que devolveria um relatório vazio, que se leria como "está tudo
+bem"), o ft42 diz o que é preciso fazer e gera um script de auditoria para
+correres **dentro** da VM: `ft42 projeto --auditoria`.
+
+O script verifica 38 coisas — distribuição, sem ambiente gráfico, LVM, SSH na
+4242, root sem SSH, UFW, as onze regras da política de senhas, os grupos `sudo` e
+`user42`, as sete regras do sudo, e os dez campos do `monitoring.sh` — e tem uma
+secção **«o que este script não consegue verificar»**, porque uma auditoria que
+não distingue "está certo" de "não sei" mente.
+
+Dois detalhes que valeram a pena:
+
+- o contrato ganhou `detect_files`: ficheiros que **identificam** o projeto sem
+  serem obrigatórios. Sem isso, uma pasta à qual falta precisamente o
+  `signature.txt` dava "não reconheci nenhum projeto" em vez de "falta o
+  signature.txt", que é a coisa útil a dizer;
+- a procura do `monitoring.sh` era um `find /`, que apanhava qualquer
+  `monitoring.sh` em `/tmp` e levava segundos numa VM. Agora procura primeiro no
+  crontab, que é onde ele tem de estar agendado: 0,17 s.
+
+Há um teste que corre o script nesta máquina — que **não** é uma VM do
+Born2beroot — e exige que chegue ao fim e diga o que falta, em vez de rebentar a
+meio. Um script de auditoria que rebenta é pior que nenhum.
+
+**A Fase 5 está completa:** cinco contratos, as cinco formas diferentes que os
+projetos do Common Core têm.
 
 ### Fase 6 — Python  *(bloqueada)*
 

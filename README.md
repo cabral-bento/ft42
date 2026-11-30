@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**170 exercícios · 43 páginas de biblioteca · 3 contratos de projeto · 550 testes**
+**170 exercícios · 43 páginas de biblioteca · 5 contratos de projeto · 620 testes**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 
@@ -137,10 +137,11 @@ A tecla `b` num exercício salta para a página que o explica.
 Português feito; inglês e francês pendentes (o mecanismo de recuo e o teste de
 paridade estão prontos).
 
-### Projetos — 3 contratos
+### Projetos — 5 contratos
 
-`ft42 projeto` corre sete fases sobre uma **cópia isolada**: entregáveis,
-ficheiros a mais, norma, build, funções proibidas, protótipos, funções e limpeza.
+`ft42 projeto` corre dez fases sobre uma **cópia isolada**: entregáveis,
+ficheiros a mais, norma, build, funções proibidas, protótipos, símbolos, funções,
+programa e limpeza.
 
 A ideia que torna isto possível é **o subject como dados**. Cada projeto declara
 num `subject.toml` os ficheiros obrigatórios, as funções permitidas, os
@@ -148,8 +149,19 @@ protótipos e as regras do Makefile — e o relatório é o diff entre o contrat
 realidade. É daí que saem as dicas do que falta. O contrato tem uma `version`,
 porque os subjects mudam.
 
-O libft tem ainda um harness com **as 34 funções obrigatórias**, cada uma no seu
-processo: um `ft_strdup` que rebenta não pode levar consigo os testes das outras.
+Os cinco contratos cobrem as **cinco formas diferentes** que os projetos do
+Common Core têm, e cada forma precisou de uma peça nova:
+
+| Projeto | A forma | O que exigiu |
+|---|---|---|
+| **libft** | biblioteca | harness com **as 43 funções** (34 obrigatórias + 9 de bónus), cada uma no seu processo: um `ft_strdup` que rebenta não leva consigo os testes das outras |
+| **ft_printf** | biblioteca variádica | 70 casos comparados com o `printf` real — output **e** valor devolvido |
+| **push_swap** | programa | não há saída certa: avalia-se **aplicando as operações** à pilha e vendo se fica ordenada |
+| **get_next_line** | sem Makefile | `produces` opcional; compila-se com cinco valores de `-D BUFFER_SIZE`, de 1 a 1 000 000 |
+| **Born2beroot** | configuração de uma VM | não se avalia de fora: gera um script de 38 verificações para correr **dentro** da máquina |
+
+A lógica específica de um projeto não vive no núcleo: se existir
+`packs/projetos/<id>/verificar.py`, o pipeline chama-a.
 
 ---
 
@@ -192,8 +204,8 @@ está a aprender `rm`, experimentar podia destruir o próprio trabalho.
 | 1 Navegação | ✅ |
 | 2 Makefile (50 exercícios) | ✅ |
 | 3 Biblioteca | 🔶 português feito; inglês e francês pendentes |
-| 4 Exames (70 exercícios) | ✅ |
-| 5 Testers de projeto | 🔶 pipeline, libft completo, contratos de printf e push_swap |
+| 4 Exames (70 exercícios) | ✅ incluindo o modo cronometrado |
+| 5 Testers de projeto | ✅ 5 contratos, as cinco formas que os projetos têm |
 | 6 Python | ⛔ bloqueada — faltam os nomes dos projetos |
 | 7 Acabamento | ✅ |
 

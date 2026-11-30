@@ -158,9 +158,9 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int, clear: bool) -> int:
                    clear=clear)
 
 
-def cmd_projeto(ctx: app.Context, path: Path) -> int:
+def cmd_projeto(ctx: app.Context, path: Path, auditoria: bool = False) -> int:
     """Avalia um projeto. Nunca escreve no original."""
-    from .core.project import detect, evaluate, load_subjects
+    from .core.project import audit_script, detect, evaluate, load_subjects
 
     palette = ctx.palette
     path = path.resolve()
@@ -176,10 +176,23 @@ def cmd_projeto(ctx: app.Context, path: Path) -> int:
             "   contratos disponíveis: " + ", ".join(sorted(subjects))))
         return 1
 
+    if auditoria:
+        script = audit_script(subject)
+        if script is None:
+            print(palette.amber(
+                f" o {subject.name} não tem script de auditoria"))
+            print(palette.grey(
+                "   só os projetos que se avaliam dentro de uma VM têm"))
+            return 1
+        print(script)
+        return 0
+
     canvas = ctx.canvas()
     canvas.title(f"{subject.name}  —  {path.name}")
     canvas.raw(" " + palette.grey(
-        f"contrato {subject.version} · avaliado numa cópia isolada"))
+        f"contrato {subject.version} · "
+        + ("auditoria dentro da VM" if subject.audit_only
+           else "avaliado numa cópia isolada")))
     canvas.blank()
     canvas.show(clear=False)
 
@@ -286,8 +299,13 @@ def build_parser() -> argparse.ArgumentParser:
                              help="duração da sessão (por omissão 180)")
     exam_parser.add_argument("--rank", default="02",
                              help="de que rank praticar (02 a 06)")
+    proj_parser_pre = None
     proj_parser = subparsers.add_parser(
         "projeto", help="avaliar um projeto (a pasta actual, por omissão)")
+    proj_parser.add_argument(
+        "--auditoria", action="store_true",
+        help="mostra o script de auditoria de um projeto que se audita dentro "
+             "de uma VM (Born2beroot)")
     proj_parser.add_argument("path", nargs="?", default=".")
     reset_parser = subparsers.add_parser(
         "reset", help="apagar o histórico de um exercício")
@@ -401,7 +419,7 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_exame(ctx, args.rank, args.minutos, clear)
 
         if args.command == "projeto":
-            return cmd_projeto(ctx, Path(args.path))
+            return cmd_projeto(ctx, Path(args.path), args.auditoria)
 
         if args.command == "lingua":
             app.save_lang(args.lang)

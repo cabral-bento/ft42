@@ -125,6 +125,23 @@ class Subject:
     header: str = ""
     bonus_rule: bool = False
     bonus_prototypes: tuple[Prototype, ...] = ()
+    detect_files: tuple[str, ...] = ()
+    """Ficheiros que **identificam** o projeto sem serem obrigatórios.
+
+    Serve para reconhecer um projeto a que falta precisamente o entregável. O
+    Born2beroot entrega só o `signature.txt`: sem isto, uma pasta sem ele daria
+    "não reconheci nenhum projeto" em vez de "falta o signature.txt", que é a
+    coisa útil a dizer.
+    """
+
+    audit_only: bool = False
+    """O projeto não se avalia de fora.
+
+    O Born2beroot é assim: não há código para compilar, o que se avalia é a
+    configuração de uma máquina virtual — e essa configuração está dentro da VM,
+    não nesta pasta. O ft42 gera um script de auditoria para correr lá dentro.
+    """
+
     norm: bool = True
     notes: str = ""
 
@@ -181,6 +198,8 @@ def load_subject(path: Path) -> Subject:
         allowed=strings("allowed") if "allowed" in block else None,
         prototypes=protos("prototypes"),
         header=text("header", required=False),
+        detect_files=strings("detect_files"),
+        audit_only=bool(block.get("audit_only", False)),
         bonus_rule=bool(block.get("bonus_rule", False)),
         bonus_prototypes=protos("bonus_prototypes"),
         norm=bool(block.get("norm", True)),
@@ -222,7 +241,12 @@ def detect(path: Path, subjects: dict[str, Subject]) -> Subject | None:
             continue
         present = sum(1 for f in subject.required_files if (path / f).exists())
         if present != len(subject.required_files):
-            continue
+            # Pode faltar justamente o entregável. Nesse caso reconhece-se o
+            # projeto por outro sinal, para se poder dizer o que falta.
+            pistas = sum(1 for f in subject.detect_files if (path / f).exists())
+            if not pistas:
+                continue
+            present = pistas
         if present > best_score:
             best, best_score = subject, present
     return best
@@ -963,6 +987,15 @@ PIPELINE = (
 )
 
 
+def audit_script(subject: Subject) -> Path | None:
+    """O script de auditoria de um projeto, se houver.
+
+    Só os projetos que se avaliam **dentro** de uma máquina têm um.
+    """
+    caminho = DEFAULT_PROJECTS / subject.id / "auditoria.sh"
+    return caminho if caminho.exists() else None
+
+
 def evaluate(
     source: Path,
     subject: Subject,
@@ -974,6 +1007,38 @@ def evaluate(
     e correr dois testes ao mesmo tempo.
     """
     report = Report(target=subject.id)
+
+    #  Um projeto de auditoria não se avalia de fora. Em vez de correr um
+    #  pipeline que não se aplica e devolver um relatório vazio -- que se leria
+    #  como "está tudo bem" -- diz-se o que é preciso fazer.
+    if subject.audit_only:
+        script = audit_script(subject)
+        report.add(Finding(
+            severity=Severity.HINT,
+            title=f"O {subject.name} não se avalia de fora",
+            fault=Fault.UNKNOWN,
+            why="O que se avalia é a configuração de uma máquina virtual, e essa "
+                "configuração está dentro da VM, não nesta pasta.",
+            fix=(f"Copia o `{script.name}` para a VM e corre lá dentro:\n"
+                 f"    sudo bash {script.name}\n"
+                 f"O caminho é: {script}")
+                if script else "Confere a checklist nas notas do subject.",
+            subject_ref=subject.version,
+        ))
+        falta = [f for f in subject.required_files
+                 if not (Path(source) / f).exists()]
+        if falta:
+            report.add(Finding(
+                severity=Severity.BLOCKER,
+                title="Entregável em falta: " + ", ".join(falta),
+                why="É o único ficheiro que a moulinette lê desta pasta.",
+                fix="O `signature.txt` leva o SHA-1 do disco virtual. Gera-o em "
+                    "ÚLTIMO lugar: ligar a VM depois muda o hash, e a assinatura "
+                    "deixa de bater. É o erro que mais gente comete.",
+                subject_ref=subject.version,
+            ))
+        return report
+
     with Sandbox(Path(source)) as work:
         harness = (DEFAULT_PROJECTS / subject.id / "harness")
         ctx = Context(subject=subject, source=Path(source), work=work,
