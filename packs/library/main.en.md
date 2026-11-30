@@ -31,8 +31,8 @@ tell the cases apart.
 
 ## The two forms
 
-    int main(void)                      no arguments
-    int main(int argc, char **argv)      with command-line arguments
+    int main(void)                   no arguments
+    int main(int argc, char **argv)  with command-line arguments
 
 The second is the subject of the page on `argc` and `argv`.
 

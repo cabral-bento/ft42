@@ -31,8 +31,8 @@ programa pode distinguir os casos.
 
 ## As duas formas
 
-    int main(void)                      sem argumentos
-    int main(int argc, char **argv)      com argumentos da linha de comandos
+    int main(void)                   sem argumentos
+    int main(int argc, char **argv)  com argumentos da linha
 
 A segunda é o tema da página sobre `argc` e `argv`.
 

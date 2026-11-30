@@ -28,14 +28,14 @@ ambiguïté.
 Le C lit les fichiers de haut en bas. Pour appeler une fonction avant qu'elle
 n'apparaisse, on la déclare d'abord :
 
-    int additionner(int a, int b);      prototype : signature et point-virgule
+    int additionner(int a, int b);   prototype et point-virgule
 
     int main(void)
     {
         return (additionner(1, 2));
     }
 
-    int additionner(int a, int b)       définition : le corps
+    int additionner(int a, int b)    définition : le corps
     {
         return (a + b);
     }

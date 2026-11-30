@@ -30,8 +30,9 @@ Si la valeur contient des espaces, sans guillemets le shell la découpe en
 plusieurs arguments. Avec un fichier appelé `mon propre fichier.txt` :
 
     f="mon propre fichier.txt"
-    rm $f               essaie de supprimer trois fichiers : "mon", "propre", "fichier.txt"
-    rm "$f"             supprime le bon fichier
+
+    rm $f       trois fichiers : "mon", "propre", "fichier.txt"
+    rm "$f"     le bon fichier
 
 C'est la source d'une quantité énorme de bugs dans les scripts, et la règle est
 simple : **des guillemets doubles sur toutes les expansions de variables**,

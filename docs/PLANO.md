@@ -615,6 +615,47 @@ Mais duas coisas no mesmo ecrã:
   derivado da tabela de teclas, porque uma mudança na tabela tornava a frase
   falsa sem nada falhar.
 
+### Nada transborda, em nenhuma largura
+
+A percorrer a ferramenta toda a 40, 60, 80 e 120 colunas encontrei **42 linhas**
+que passavam da margem. Uma linha que transborda não é só feia: o terminal
+dobra-a sozinho e **desalinha tudo o que vem depois**, o que num ecrã de
+exercício faz o diagnóstico parecer outro.
+
+Cinco causas, e cada uma precisou de uma peça:
+
+| onde | o que era | o que é |
+|---|---|---|
+| barras de nível | `ljust(18)` e 12 células fixos, 41 colunas | `canvas.meter()`, que encolhe o rótulo e a barra |
+| linha de estado da biblioteca | três segmentos com espaços fixos | `canvas.segments()`, que desce o que não couber |
+| lista do `doctor` | `{tool:<12}` e a razão ao lado | `canvas.entry()`, que dobra com recuo pendente |
+| títulos de secção e de página | o `reflow` deixa-os intactos de propósito | dobram-se depois de se saber que são títulos |
+| listas numeradas e com pontos | passavam intactas | dobram com **recuo pendente**, para um item de três linhas não parecer três itens |
+
+E as **tabelas**, que são metade do valor das páginas:
+
+- **quando cabem**, ficam agora alinhadas em colunas e **sem os pipes** — eram
+  markdown em bruto a aparecer no ecrã;
+- **quando não cabem**, cada linha passa a ser o primeiro campo e, por baixo e
+  recuada, a explicação. Uma tabela não se reflui como prosa (as colunas perdem o
+  sentido), mas nada se perde do conteúdo;
+- um cabeçalho de células vazias (`| | |`) deixou de imprimir uma linha em branco
+  a fingir de título.
+
+O **itálico** passou a ser renderizado: as páginas usam-no para os termos
+técnicos (`*globbing*`, `*double free*`) e os asteriscos apareciam em bruto. E a
+ênfase é renderizada **antes** de medir a tabela — media-se o texto com os `*` e
+cada linha com um termo em itálico ficava dois caracteres desalinhada.
+
+**O código fica de fora, de propósito.** Dobrá-lo ou cortá-lo estraga-o, e
+algumas linhas são saída literal de programas (`make: *** No rule to make
+target…`) que encurtar tornaria falsa. Dez linhas de código gratuitamente longas
+— comentários empurrados para a direita — foram encurtadas nas três línguas; as
+85 que ficam são código e saída a sério.
+
+Há um teste que desenha **as 138 páginas em quatro larguras** e falha se uma
+linha de prosa transbordar.
+
 **O que falta, e só isto:** os contratos dos projetos de Python. Precisa que me
 digas quais são. O resto da toolchain (`pytest` está instalado; `ruff` e `mypy`
 não estão nesta máquina) liga-se da mesma forma que o `norminette`.
@@ -728,5 +769,6 @@ Quando disseres os nomes, cada contrato é um `subject.toml` como os outros cinc
 | 6 Python | 🔶 motor feito; faltam os nomes dos projetos |
 | 7 Acabamento | ✅ |
 
-180 exercícios em quatro trilhos (592 casos de teste), 87 conceitos na escada,
-138 páginas de biblioteca em três línguas, 5 contratos de projeto, 683 testes.
+180 exercícios em quatro trilhos (592 casos), 87 conceitos na escada, 138 páginas
+de biblioteca em três línguas, 5 contratos de projeto, e 438 funções de teste —
+cerca de 700 casos contando os parametrizados.

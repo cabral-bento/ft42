@@ -63,8 +63,8 @@ et l'implémentation convertit : `unsigned char *p = (unsigned char *)s;`
 
 ## Initialiser
 
-    int n;              valeur indéfinie — des déchets de ce qui était en mémoire
-    int n = 0;          une valeur connue
+    int n;          des déchets de ce qui était en mémoire
+    int n = 0;      une valeur connue
 
 Une variable locale non initialisée contient ce qui se trouvait à cet endroit de
 la pile. Lire cette valeur est un comportement indéfini, et les bugs qui en

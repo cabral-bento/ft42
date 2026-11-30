@@ -170,6 +170,19 @@ def reflow(text: str, width: int, indent: str = "") -> list[str]:
     out: list[str] = []
     paragraph: list[str] = []
 
+    def item(line: str, marker: str) -> None:
+        """Um item de lista, dobrado com recuo pendente.
+
+        Antes passava **intacto** e um item longo saía da margem. Dobrá-lo como
+        prosa normal perdia o recuo e a continuação colava-se à margem, o que
+        faz um item de três linhas parecer três itens.
+        """
+        pendente = indent + " " * display_width(marker)
+        espaco = max(width - display_width(pendente), 20)
+        pedacos = textwrap.wrap(line[len(marker):].strip(), espaco) or [""]
+        out.append(indent + marker + pedacos[0])
+        out.extend(pendente + pedaco for pedaco in pedacos[1:])
+
     def flush() -> None:
         if paragraph:
             joined = " ".join(paragraph)
@@ -178,17 +191,27 @@ def reflow(text: str, width: int, indent: str = "") -> list[str]:
 
     for line in text.strip("\n").split("\n"):
         stripped = line.lstrip()
+        #: Código, tabelas, citações e desenhos com caracteres de caixa passam
+        #: intactos: dobrá-los estraga-os.
         verbatim = (
             line.startswith("    ")
-            or stripped.startswith(("|", "- ", "* ", "#", ">", "└", "├", "│"))
-            or (stripped[:2].rstrip(".").isdigit() and stripped[1:2] in (".", ")"))
+            or stripped.startswith(("|", "#", ">", "└", "├", "│"))
         )
+        #: Listas, pelo contrário, dobram com recuo pendente.
+        marcador = ""
+        if stripped.startswith(("- ", "* ")):
+            marcador = stripped[:2]
+        elif stripped[:2].rstrip(".").isdigit() and stripped[1:2] in (".", ")"):
+            marcador = stripped[:3] if stripped[2:3] == " " else stripped[:2]
         if not line.strip():
             flush()
             out.append("")
         elif verbatim:
             flush()
             out.append(indent + line)
+        elif marcador:
+            flush()
+            item(stripped, marcador)
         else:
             paragraph.append(stripped)
     flush()
@@ -199,14 +222,24 @@ _BOLD = re.compile(r"\*\*(.+?)\*\*")
 _CODE = re.compile(r"`([^`]+)`")
 
 
+#: `*assim*`, mas não um `*` solto nem o `**` do negrito, que já correu antes.
+_ITALIC = re.compile(r"(?<!\*)\*([^*\n]+)\*(?!\*)")
+
+
 def inline(text: str, palette: Palette) -> str:
     """Renderiza a ênfase do markdown leve usado no conteúdo.
 
-    `**assim**` fica em negrito e `` `assim` `` fica em âmbar. Só estes dois: o
-    conteúdo não usa mais nada, e um renderizador de markdown completo seria
-    muito mais código para nenhum ganho.
+    `**assim**` fica em negrito, `*assim*` fica esmaecido e `` `assim` `` fica em
+    âmbar. Só estes três: o conteúdo não usa mais nada, e um renderizador de
+    markdown completo seria muito mais código para nenhum ganho.
+
+    O itálico foi acrescentado depois: as páginas usam-no para os termos
+    técnicos (`*globbing*`, `*double free*`, `*recursive*`) e os asteriscos
+    apareciam em bruto no ecrã. O negrito corre **primeiro**, senão o `*` do
+    itálico comia metade de cada `**`.
     """
     text = _BOLD.sub(lambda m: palette.bold(m.group(1)), text)
+    text = _ITALIC.sub(lambda m: palette.dim(m.group(1)), text)
     return _CODE.sub(lambda m: palette.amber(m.group(1)), text)
 
 
@@ -236,6 +269,95 @@ class Canvas:
         self.lines.append(self.palette.grey(char * self.width))
         return self
 
+    @staticmethod
+    def _is_table_row(line: str) -> bool:
+        stripped = line.strip()
+        return stripped.startswith("|") and stripped.endswith("|")
+
+    @staticmethod
+    def _cells(line: str) -> list[str]:
+        return [c.strip() for c in line.strip().strip("|").split("|")]
+
+    @staticmethod
+    def _is_separator(line: str) -> bool:
+        return all(set(c) <= set("-: ") and c for c in Canvas._cells(line))
+
+    def _table(self, rows: list[str], indent: str, markup: bool) -> None:
+        """Desenha uma tabela de markdown, dobrando-a se não couber.
+
+        As tabelas são metade do valor das páginas da biblioteca, e uma tabela
+        não se pode refluir como prosa: as colunas perdem o sentido. Mas num
+        terminal estreito ela passava da margem e desalinhava o resto da página.
+
+        Por isso: **se couber, fica como está**; se não couber, cada linha passa
+        a ser o primeiro campo e, por baixo e recuada, a explicação. Perde-se o
+        alinhamento em colunas e ganha-se a legibilidade — e nada se perde do
+        conteúdo.
+        """
+        corpo = [r for r in rows if not self._is_separator(r)]
+        if not corpo:
+            return
+        celulas = [self._cells(r) for r in corpo]
+        #: Um cabeçalho de células vazias (`| | |`) não é um cabeçalho: é um
+        #: truque de markdown para não ter um. Imprimi-lo dava uma linha em
+        #: branco a fingir de título.
+        tem_cabecalho = len(celulas) > 1 and any(c for c in celulas[0])
+        if len(celulas) > 1 and not any(c for c in celulas[0]):
+            celulas = celulas[1:]
+            corpo = corpo[1:]
+            tem_cabecalho = False
+
+        #: Renderiza-se a ênfase **antes** de medir. A primeira versão media o
+        #: texto com os `*` e só depois os removia, e cada linha com um termo em
+        #: itálico ficava dois caracteres desalinhada.
+        def render(campo: str) -> str:
+            return inline(campo, self.palette) if markup else campo
+
+        prontas = [[render(c) for c in linha] for linha in celulas]
+        colunas = max(len(c) for c in prontas)
+        larguras = [
+            max(display_width(c[i]) if i < len(c) else 0 for c in prontas)
+            for i in range(colunas)
+        ]
+        #: `indent` + colunas + dois espaços entre cada par.
+        precisa = display_width(indent) + sum(larguras) + 2 * (colunas - 1)
+        if precisa <= self.width:
+            #: Alinhada, e **sem os pipes**: eram markdown em bruto a aparecer
+            #: no ecrã, e a tabela já se lê pelas colunas.
+            for n, campos in enumerate(prontas):
+                partes = [
+                    pad(campos[i] if i < len(campos) else "", larguras[i])
+                    for i in range(colunas)
+                ]
+                linha = indent + "  ".join(partes).rstrip()
+                if n == 0 and tem_cabecalho:
+                    self.lines.append(self.palette.grey(linha))
+                else:
+                    self.lines.append(linha)
+            return
+
+        for n, campos in enumerate(celulas):
+            if not campos:
+                continue
+            primeiro, *resto = campos
+            if n == 0 and tem_cabecalho:
+                #: O cabeçalho da tabela vira um rótulo da secção.
+                titulo = " · ".join(c for c in campos if c)
+                if titulo:
+                    self.lines.append(
+                        indent + self.palette.grey(titulo.upper())
+                    )
+                continue
+            #: A primeira célula também dobra: havia uma, no `compilar.fr`,
+            #: com 40 colunas de largura.
+            for parte in reflow(primeiro, self.width, indent):
+                self.lines.append(render(parte))
+            for extra in resto:
+                if not extra:
+                    continue
+                for parte in reflow(extra, self.width, indent + "    "):
+                    self.lines.append(render(parte) if markup else parte)
+
     def text(self, body: str, indent: str = " ", markup: bool = True) -> "Canvas":
         """Escreve um bloco de texto, refluído e com a ênfase renderizada.
 
@@ -244,21 +366,35 @@ class Canvas:
         A renderização é feita **depois** de refluir, porque os códigos de
         escape ANSI contam zero colunas e enganariam a medição.
         """
-        for line in reflow(body, self.width, indent):
+        linhas = reflow(body, self.width, indent)
+        i = 0
+        while i < len(linhas):
+            line = linhas[i]
+            if self._is_table_row(line):
+                bloco = []
+                while i < len(linhas) and self._is_table_row(linhas[i]):
+                    bloco.append(linhas[i])
+                    i += 1
+                self._table(bloco, indent, markup)
+                continue
+            i += 1
             if not markup:
                 self.lines.append(line)
                 continue
             stripped = line.lstrip()
             # As secções das páginas da biblioteca são `## Título`. Sem isto
             # apareciam literalmente, com os cardinais à vista.
+            #: O `reflow` deixa as linhas que começam por `#` intactas, de
+            #: propósito — não as quer picar. Mas um título longo passava da
+            #: margem num terminal estreito, e eram os 30 últimos transbordos
+            #: da ferramenta. Dobra-se aqui, já depois de saber que é um título.
             if stripped.startswith("## "):
-                self.lines.append(
-                    indent + self.palette.grey(stripped[3:].strip().upper())
-                )
+                for parte in reflow(stripped[3:].strip().upper(),
+                                    self.width, indent):
+                    self.lines.append(self.palette.grey(parte))
             elif stripped.startswith("# "):
-                self.lines.append(
-                    indent + self.palette.bold(stripped[2:].strip())
-                )
+                for parte in reflow(stripped[2:].strip(), self.width, indent):
+                    self.lines.append(self.palette.bold(parte))
             else:
                 self.lines.append(inline(line, self.palette))
         return self
@@ -288,11 +424,15 @@ class Canvas:
         return self
 
     def title(self, text: str) -> "Canvas":
-        self.lines.append(" " + self.palette.bold(text))
+        #: Dobra, com recuo: um título de página longo saía da margem num
+        #: terminal estreito, e eram os últimos transbordos da ferramenta.
+        for parte in reflow(text, self.width, " "):
+            self.lines.append(self.palette.bold(parte))
         return self
 
     def label(self, text: str) -> "Canvas":
-        self.lines.append(" " + self.palette.grey(text.upper()))
+        for parte in reflow(text.upper(), self.width, " "):
+            self.lines.append(self.palette.grey(parte))
         return self
 
     def header(self, status: str, crumbs: list[str]) -> "Canvas":
@@ -357,6 +497,46 @@ class Canvas:
     def bar(self, done: int, total: int, cells: int = 12) -> str:
         filled = int(round(cells * done / total)) if total else 0
         return self.palette.green("█" * filled) + self.palette.grey("░" * (cells - filled))
+
+    def segments(self, parts: list[str], gap: str = "   ") -> "Canvas":
+        """Segmentos de estado numa linha, descendo o que não couber.
+
+        Três segmentos juntos com espaços fixos transbordavam num terminal
+        estreito, e uma linha que passa da margem desalinha tudo o que vem
+        depois. Agora juntam-se enquanto couberem.
+        """
+        atual: list[str] = []
+        for parte in [p for p in parts if p]:
+            tentativa = [*atual, parte]
+            largura = 1 + display_width(gap.join(tentativa))
+            if atual and largura > self.width:
+                self.lines.append(" " + inline(gap.join(atual), self.palette))
+                atual = [parte]
+            else:
+                atual = tentativa
+        if atual:
+            self.lines.append(" " + inline(gap.join(atual), self.palette))
+        return self
+
+    def meter(self, tag: str, label: str, done: int, total: int) -> "Canvas":
+        """Uma linha de medidor: etiqueta, rótulo, barra e contagem.
+
+        O rótulo e a barra **encolhem com a largura**. A primeira versão tinha
+        um `ljust(18)` e uma barra de 12 células fixos, o que dava 41 colunas e
+        transbordava em qualquer terminal de 40 — e o bloco inteiro de seis
+        níveis transbordava de uma vez.
+        """
+        contagem = f"{done}/{total}"
+        #: `  N ` + rótulo + ` ` + barra + ` ` + contagem
+        espaco = self.width - 4 - 2 - display_width(contagem)
+        barra = max(6, min(12, espaco // 2))
+        rotulo_w = max(6, espaco - barra)
+        rotulo = truncate(label, rotulo_w).ljust(rotulo_w)
+        self.lines.append(
+            f"  {tag} {self.palette.grey(rotulo)}"
+            f" {self.bar(done, total, barra)} {contagem}"
+        )
+        return self
 
     # -- saída -------------------------------------------------------------
 

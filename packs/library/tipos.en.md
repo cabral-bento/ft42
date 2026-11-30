@@ -62,8 +62,8 @@ and the implementation converts: `unsigned char *p = (unsigned char *)s;`
 
 ## Initialising
 
-    int n;              undefined value — rubbish from whatever was in memory
-    int n = 0;          a known value
+    int n;          rubbish from whatever was in memory
+    int n = 0;      a known value
 
 An uninitialised local variable holds whatever was at that spot on the stack.
 Reading that value is undefined behaviour, and the bugs that come from it are

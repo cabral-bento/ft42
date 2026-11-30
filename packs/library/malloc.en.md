@@ -28,8 +28,8 @@ checked. It is one of the most common checks in the evaluation.
 ## The size in bytes, not in elements
 
     int     *a = malloc(sizeof(int) * 10);      10 ints
-    char    *s = malloc(strlen(t) + 1);         the string and the terminator
-    char    **v = malloc(sizeof(char *) * (n + 1));   n strings and the NULL
+    char    *s = malloc(strlen(t) + 1);    string + terminator
+    char    **v = malloc(sizeof(char *) * (n + 1));  n + NULL
 
 Three classic mistakes, all about size:
 

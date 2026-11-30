@@ -56,7 +56,7 @@ That is why `ft_split` has to put a NULL at the end, and why `argv` has
         char    **out;
         int     i;
 
-        out = malloc(sizeof(char *) * (n + 1));     ← +1 for the NULL
+        out = malloc(sizeof(char *) * (n + 1));   ← +1 for NULL
         if (!out)
             return (NULL);
         i = 0;
@@ -64,7 +64,7 @@ That is why `ft_split` has to put a NULL at the end, and why `argv` has
         {
             out[i] = malloc(10);
             if (!out[i])
-                return (free_all(out, i));          ← clean what is already done
+                return (free_all(out, i));   ← clean the done
             i++;
         }
         out[n] = NULL;
@@ -91,10 +91,10 @@ exactly what the failing-`malloc` tests look for.
         i = 0;
         while (table[i])
         {
-            free(table[i]);         ← each string first
+            free(table[i]);     ← each string first
             i++;
         }
-        free(table);                ← then the array
+        free(table);            ← then the array
     }
 
 **The order matters.** If you free `table` first, you lose the strings' addresses

@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 683 testes**
+**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 438 funções de teste**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 
@@ -47,9 +47,15 @@ ft42
 Teclas iguais em todos os ecrãs: `enter`, `v` voltar, `i` início, `/` procurar,
 `?` ajuda, `q` sair, números para escolher, `n`/`a` para paginar.
 
-Tudo cabe de 40 a 120 colunas. Um teste desenha a lista dos 180 exercícios e o
-changelog inteiro em quatro larguras e falha se **uma** linha transbordar — uma
-linha que transborda quebra o alinhamento de tudo o que vem depois.
+**Tudo cabe de 40 a 120 colunas.** Uma linha que transborda não é só feia: o
+terminal dobra-a sozinho e desalinha tudo o que vem depois, o que num ecrã de
+exercício faz o diagnóstico parecer outro. Um teste desenha as 138 páginas da
+biblioteca, a lista dos 180 exercícios e o changelog inteiro em quatro larguras,
+e falha se **uma** linha de prosa transbordar.
+
+As linhas de **código** ficam de fora de propósito: dobrá-las ou cortá-las
+estraga-as, e algumas são saída literal de programas que encurtar tornaria
+falsa.
 
 ---
 
@@ -145,6 +151,11 @@ existe sem um exercício que a puxe. É o que impede uma biblioteca de crescer s
 fim.
 
 A tecla `b` num exercício salta para a página que o explica.
+
+As tabelas — que são metade do valor das páginas — alinham-se em colunas quando
+cabem, e quando não cabem cada linha passa a ser o termo com a explicação
+recuada por baixo. Uma tabela não se reflui como prosa, mas também não se deixa
+transbordar.
 
 **Português, inglês e francês**, os três completos. São traduções, não
 transliterações: os exemplos são adaptados à língua, e o código **não** se traduz —

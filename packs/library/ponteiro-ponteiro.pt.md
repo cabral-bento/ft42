@@ -57,7 +57,7 @@ tem `argv[argc] == NULL`.
         char    **out;
         int     i;
 
-        out = malloc(sizeof(char *) * (n + 1));     ← +1 para o NULL
+        out = malloc(sizeof(char *) * (n + 1));   ← +1 p/ o NULL
         if (!out)
             return (NULL);
         i = 0;
@@ -65,7 +65,7 @@ tem `argv[argc] == NULL`.
         {
             out[i] = malloc(10);
             if (!out[i])
-                return (libertar_tudo(out, i));     ← limpar o que já foi feito
+                return (libertar_tudo(out, i));  ← limpar o feito
             i++;
         }
         out[n] = NULL;
@@ -92,10 +92,10 @@ exactamente o que os testes de `malloc` a falhar procuram.
         i = 0;
         while (tabela[i])
         {
-            free(tabela[i]);        ← primeiro cada string
+            free(tabela[i]);    ← primeiro cada string
             i++;
         }
-        free(tabela);               ← depois o array
+        free(tabela);           ← depois o array
     }
 
 **A ordem importa.** Se libertares o `tabela` primeiro, perdes os endereços das

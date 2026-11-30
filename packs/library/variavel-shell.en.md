@@ -29,8 +29,9 @@ If the value has spaces, without quotes the shell splits it into several
 arguments. With a file called `my own file.txt`:
 
     f="my own file.txt"
-    rm $f               tries to delete three files: "my", "own", "file.txt"
-    rm "$f"             deletes the right file
+
+    rm $f       three files: "my", "own", "file.txt"
+    rm "$f"     the right file
 
 This is the source of an enormous number of bugs in scripts, and the rule is
 simple: **double quotes on every variable expansion**, always.

@@ -31,8 +31,8 @@ exemple. Celui qui appelle le programme peut distinguer les cas.
 
 ## Les deux formes
 
-    int main(void)                      sans arguments
-    int main(int argc, char **argv)      avec les arguments de la ligne de commande
+    int main(void)                   sans arguments
+    int main(int argc, char **argv)  avec les arguments
 
 La seconde est le sujet de la page sur `argc` et `argv`.
 

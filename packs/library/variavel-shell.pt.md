@@ -29,8 +29,9 @@ Se o valor tiver espaços, sem aspas a shell parte-o em vários argumentos. Com 
 ficheiro chamado `o meu ficheiro.txt`:
 
     f="o meu ficheiro.txt"
-    rm $f               tenta apagar três ficheiros: "o", "meu", "ficheiro.txt"
-    rm "$f"             apaga o ficheiro certo
+
+    rm $f       três ficheiros: "o", "meu", "ficheiro.txt"
+    rm "$f"     o ficheiro certo
 
 Isto é a origem de uma quantidade enorme de bugs em scripts, e a regra é simples:
 **aspas duplas em todas as expansões de variáveis**, sempre.

@@ -27,7 +27,7 @@ C. Write `void`; it is what the Norm expects and it is unambiguous.
 C reads files top to bottom. To call a function before it appears, you declare it
 first:
 
-    int add(int a, int b);          prototype: signature and a semicolon
+    int add(int a, int b);       prototype and a semicolon
 
     int main(void)
     {

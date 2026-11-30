@@ -41,36 +41,39 @@ def cmd_doctor(ctx: app.Context) -> int:
         "bwrap": "isolar a execução das respostas",
     }
     missing = []
+    largura = max(len(t) for t in needed)
     for tool, why in needed.items():
-        if runner.tool_available(tool):
-            canvas.raw(f"  {palette.green('✔')} {tool:<12} {palette.grey(why)}")
-        else:
+        tem = runner.tool_available(tool)
+        if not tem:
             missing.append(tool)
-            canvas.raw(f"  {palette.red('✘')} {tool:<12} {palette.grey(why)}")
+        marca = palette.green("✔") if tem else palette.red("✘")
+        canvas.entry(f"{marca} {tool.ljust(largura)}", why)
 
     canvas.blank().label("segurança")
     mark = palette.green("✔") if jail.available().is_real else palette.amber("⚠")
-    canvas.raw(f"  {mark} {jail.describe()}")
+    canvas.entry(mark, jail.describe())
 
     canvas.blank().label("ambiente")
-    canvas.raw(f"  python      {sys.version.split()[0]}")
+    canvas.entry("python    ", sys.version.split()[0])
     #: Derivado dos trilhos, para um trilho novo entrar aqui sem se mexer nisto.
     #: A primeira versão tinha os três nomes escritos à mão, e o de Python ficou
     #: de fora do sumário sem ninguém notar.
     partes = [f"{len(ctx.track(nome))} de {rotulo}"
               for nome, rotulo, _ in app.TRACK_SPECS]
     canvas.entry("conteúdo  ", " + ".join(partes))
-    canvas.raw(f"  escada      {len(ctx.curriculum.concepts)} conceitos")
     from .core.library import LANGS
+    from .version import VERSION
+
     traduzidas = sum(
         1 for c in ctx.library.concepts for lang in LANGS
         if ctx.library.is_translated(c, lang)
     )
-    canvas.raw(f"  biblioteca  {len(ctx.library.for_lang(ctx.lang))} páginas "
-               f"em {ctx.lang}, {traduzidas} nas três línguas")
-    from .version import VERSION
-    canvas.raw(f"  versão      ft42 {VERSION}")
-    canvas.raw(f"  progresso   {ctx.progress.path}")
+    canvas.entry("escada    ", f"{len(ctx.curriculum.concepts)} conceitos")
+    canvas.entry("biblioteca",
+                 f"{len(ctx.library.for_lang(ctx.lang))} páginas em "
+                 f"{ctx.lang}, {traduzidas} nas três línguas")
+    canvas.entry("versão    ", f"ft42 {VERSION}")
+    canvas.entry("progresso ", str(ctx.progress.path))
 
     if missing:
         canvas.blank()

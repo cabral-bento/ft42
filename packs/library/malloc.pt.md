@@ -29,8 +29,8 @@ verificaste. É uma das verificações mais comuns na avaliação.
 ## O tamanho em bytes, não em elementos
 
     int     *a = malloc(sizeof(int) * 10);      10 ints
-    char    *s = malloc(strlen(t) + 1);         a string e o terminador
-    char    **v = malloc(sizeof(char *) * (n + 1));   n strings e o NULL
+    char    *s = malloc(strlen(t) + 1);    a string + terminador
+    char    **v = malloc(sizeof(char *) * (n + 1));  n + o NULL
 
 Três erros clássicos, todos de tamanho:
 

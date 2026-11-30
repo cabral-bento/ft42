@@ -65,8 +65,8 @@ e a implementação converte: `unsigned char *p = (unsigned char *)s;`
 
 ## Inicializar
 
-    int n;              valor indefinido — lixo do que estava na memória
-    int n = 0;          valor conhecido
+    int n;          lixo do que estava na memória
+    int n = 0;      valor conhecido
 
 Uma variável local não inicializada contém o que estava naquele sítio da pilha.
 Ler esse valor é comportamento indefinido, e os bugs que daí vêm são dos piores

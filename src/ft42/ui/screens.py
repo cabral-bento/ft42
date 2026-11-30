@@ -59,8 +59,7 @@ class Home(nav.Base):
         ).items():
             done += d
             total += t
-            canvas.raw(f"  {level.value} {ctx.palette.grey(level.label.ljust(18))}"
-                       f" {canvas.bar(d, t)} {d:>2}/{t}")
+            canvas.meter(str(level.value), level.label, d, t)
         canvas.blank()
         canvas.raw(f"  {ctx.palette.grey('conceitos dominados')}  {done}/{total}")
 
@@ -546,8 +545,7 @@ class ProgressScreen(nav.Base):
         for level, (done, total) in ctx.curriculum.progress_by_level(
             ctx.learner.mastered
         ).items():
-            canvas.raw(f"  {level.value} {ctx.palette.grey(level.label.ljust(18))}"
-                       f" {canvas.bar(done, total)} {done:>2}/{total}")
+            canvas.meter(str(level.value), level.label, done, total)
 
         gaps = ctx.learner.gaps()
         if gaps:
@@ -823,10 +821,14 @@ class LibraryIndex(nav.Base):
 
         from ..core.library import LANG_NAMES
         feitas, total = ctx.library.coverage(self._items(ctx))[ctx.lang]
-        canvas.raw(f" {ctx.palette.grey('língua:')} "
-                   f"{ctx.palette.bold(LANG_NAMES.get(ctx.lang, ctx.lang))}"
-                   f"   {ctx.palette.grey(f'{feitas}/{total} traduzidas')}"
-                   f"   {ctx.palette.grey(self.page.caption)}")
+        #: Três segmentos numa linha só transbordavam num terminal estreito.
+        #: Juntam-se enquanto couberem, e o que não couber desce para a linha
+        #: seguinte — em vez de passar da margem e desalinhar o resto.
+        canvas.segments([
+            f"língua: **{LANG_NAMES.get(ctx.lang, ctx.lang)}**",
+            f"{feitas}/{total} traduzidas",
+            self.page.caption,
+        ])
         canvas.blank()
 
         rows = []

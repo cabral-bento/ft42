@@ -28,7 +28,7 @@ inequívoco.
 O C lê os ficheiros de cima para baixo. Para chamar uma função antes de ela
 aparecer, declara-se primeiro:
 
-    int somar(int a, int b);        protótipo: assinatura e ponto e vírgula
+    int somar(int a, int b);     protótipo e ponto e vírgula
 
     int main(void)
     {

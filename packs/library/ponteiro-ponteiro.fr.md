@@ -58,7 +58,7 @@ l'`argv` a `argv[argc] == NULL`.
         char    **out;
         int     i;
 
-        out = malloc(sizeof(char *) * (n + 1));     ← +1 pour le NULL
+        out = malloc(sizeof(char *) * (n + 1));   ← +1 p/ NULL
         if (!out)
             return (NULL);
         i = 0;
@@ -66,7 +66,7 @@ l'`argv` a `argv[argc] == NULL`.
         {
             out[i] = malloc(10);
             if (!out[i])
-                return (tout_liberer(out, i));      ← nettoyer le déjà fait
+                return (tout_liberer(out, i));  ← nettoyer
             i++;
         }
         out[n] = NULL;
@@ -93,10 +93,10 @@ mémoire — et c'est exactement ce que les tests de `malloc` qui échoue cherch
         i = 0;
         while (table[i])
         {
-            free(table[i]);         ← d'abord chaque chaîne
+            free(table[i]);     ← d'abord chaque chaîne
             i++;
         }
-        free(table);                ← puis le tableau
+        free(table);            ← puis le tableau
     }
 
 **L'ordre compte.** Si tu libères la `table` d'abord, tu perds les adresses des

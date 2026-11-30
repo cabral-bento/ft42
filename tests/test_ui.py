@@ -573,3 +573,171 @@ def test_a_ajuda_diz_o_terminador_certo(tmp_path, capsys, monkeypatch):
     out = capsys.readouterr().out
     assert "linha vazia" not in out
     assert f"escreve {END} sozinho numa linha" in out
+
+
+# ===========================================================================
+#  Nada transborda, em nenhuma largura
+# ===========================================================================
+
+
+def _linhas_de_prosa(render: str) -> list[str]:
+    """As linhas que **têm** de caber.
+
+    As de código ficam de fora: dobrá-las ou cortá-las quebra o código, e
+    algumas são saída literal de programas, que encurtar tornaria falsa.
+    """
+    return [l for l in render.splitlines() if not l.startswith("    ")]
+
+
+def test_as_paginas_da_biblioteca_cabem_em_qualquer_largura():
+    """46 conceitos × 3 línguas × 4 larguras.
+
+    Eram 30 transbordos, todos em títulos de secção: o `reflow` deixa as linhas
+    que começam por `#` intactas de propósito, e o título longo passava da
+    margem.
+    """
+    from ft42.core.library import LANGS, Library
+
+    biblioteca = Library.load()
+    for largura in (40, 60, 80, 120):
+        for (concept, lang), page in biblioteca.pages.items():
+            assert lang in LANGS
+            canvas = Canvas(palette=Palette(enabled=False), width=largura)
+            canvas.title(page.title)
+            canvas.text(page.body, indent=" ")
+            for linha in _linhas_de_prosa(canvas.render()):
+                assert display_width(linha) <= largura, \
+                    f"{concept}.{lang} a {largura}: {linha!r}"
+
+
+def test_uma_lista_dobra_com_recuo_pendente():
+    """Antes passava intacta e um item longo saía da margem.
+
+    Dobrá-la como prosa perdia o recuo e a continuação colava-se à margem, o que
+    faz um item de três linhas parecer três itens.
+    """
+    linhas = reflow(
+        "1. `grep ERRO` — fica só com as linhas que interessam, e mais texto",
+        40, " ",
+    )
+    assert len(linhas) > 1
+    assert linhas[0].startswith(" 1. ")
+    for linha in linhas[1:]:
+        assert linha.startswith("    "), linha
+        assert display_width(linha) <= 40
+
+    pontos = reflow("- um item de lista longo o suficiente para dobrar", 30, " ")
+    assert pontos[0].startswith(" - ")
+    assert all(l.startswith("   ") for l in pontos[1:])
+
+
+def test_o_codigo_continua_intacto():
+    """Dobrar ou cortar código estraga-o."""
+    corpo = "    cc -Wall -Wextra -Werror -std=gnu17 main.c -o programa\n"
+    linhas = reflow(corpo, 30, " ")
+    assert linhas == [" " + corpo.rstrip("\n")]
+
+
+def test_uma_tabela_que_cabe_fica_alinhada_e_sem_pipes():
+    """Os pipes do markdown apareciam em bruto no ecrã."""
+    canvas = Canvas(palette=Palette(enabled=False), width=80)
+    canvas.text(
+        "| tipo | guarda |\n|---|---|\n| char | um caractere |\n"
+        "| int | um número |\n",
+        indent=" ",
+    )
+    render = canvas.render()
+    assert "|" not in render
+    assert "---" not in render
+    #: Quando a tabela cabe, o cabeçalho fica uma linha da tabela (esmaecida).
+    #: Só quando **não** cabe é que vira um rótulo da secção, porque aí já não
+    #: há colunas a que ele sirva de título.
+    assert " tipo" in render and "guarda" in render
+    linhas = [l for l in render.splitlines() if "char" in l or "int" in l]
+    assert len(linhas) == 2
+    # As duas colunas alinham.
+    assert linhas[0].index("um caractere") == linhas[1].index("um número")
+
+
+def test_uma_tabela_que_nao_cabe_vira_pares():
+    """Uma tabela não se refluí como prosa — as colunas perdem o sentido.
+
+    Se não couber, cada linha passa a ser o primeiro campo e, por baixo e
+    recuada, a explicação. Perde-se o alinhamento e ganha-se a legibilidade.
+    """
+    canvas = Canvas(palette=Palette(enabled=False), width=40)
+    canvas.text(
+        "| libertar duas vezes | corrompe as estruturas internas do "
+        "alocador |\n", indent=" ",
+    )
+    linhas = canvas.render().splitlines()
+    assert len(linhas) > 1
+    assert linhas[0].strip() == "libertar duas vezes"
+    assert linhas[1].startswith("     ")
+    for linha in linhas:
+        assert display_width(linha) <= 40, linha
+
+
+def test_um_cabecalho_de_celulas_vazias_nao_imprime_nada():
+    """`| | |` não é um cabeçalho: é um truque para não ter um.
+
+    Imprimi-lo dava uma linha em branco a fingir de título.
+    """
+    canvas = Canvas(palette=Palette(enabled=False), width=80)
+    canvas.text("| | |\n|---|---|\n| a | b |\n", indent=" ")
+    linhas = [l for l in canvas.render().splitlines() if l.strip()]
+    assert len(linhas) == 1
+    assert "a" in linhas[0] and "b" in linhas[0]
+
+
+def test_o_italico_e_renderizado():
+    """As páginas usam-no para os termos técnicos, e os asteriscos apareciam em
+    bruto no ecrã."""
+    render = inline("um *double free* e um **negrito**", Palette(enabled=False))
+    assert "*" not in render
+    assert "double free" in render
+    assert "negrito" in render
+
+
+def test_a_enfase_nao_desalinha_a_tabela():
+    """Media-se o texto com os `*` e só depois se removiam, e cada linha com um
+    termo em itálico ficava dois caracteres desalinhada."""
+    canvas = Canvas(palette=Palette(enabled=False), width=80)
+    canvas.text(
+        "| a | *um* |\n|---|---|\n| bbbb | dois |\n", indent=" ",
+    )
+    linhas = [l for l in canvas.render().splitlines() if l.strip()]
+    corpo = [l for l in linhas if "um" in l or "dois" in l]
+    assert len(corpo) == 2
+    assert corpo[0].index("um") == corpo[1].index("dois")
+
+
+def test_o_medidor_encolhe_com_a_largura():
+    """Tinha um `ljust(18)` e uma barra de 12 células fixos, o que dava 41
+    colunas e transbordava em qualquer terminal de 40."""
+    for largura in (40, 50, 60, 80, 120):
+        canvas = Canvas(palette=Palette(enabled=False), width=largura)
+        canvas.meter("3", "intermédio", 6, 23)
+        linha = canvas.render()
+        assert display_width(linha) <= largura, (largura, linha)
+        assert "6/23" in linha
+        assert "█" in linha or 6 == 0
+
+
+def test_os_segmentos_descem_o_que_nao_couber():
+    canvas = Canvas(palette=Palette(enabled=False), width=30)
+    canvas.segments(["língua: português", "46/46 traduzidas", "página 1/4"])
+    linhas = canvas.render().splitlines()
+    #: Junta-os enquanto couberem, por isso o número de linhas depende da
+    #: largura. O que tem de ser verdade é que nenhuma transborda e que nada
+    #: se perde.
+    assert len(linhas) > 1
+    for linha in linhas:
+        assert display_width(linha) <= 30
+    junto = " ".join(linhas)
+    for parte in ("português", "traduzidas", "página 1/4"):
+        assert parte in junto
+
+    largo = Canvas(palette=Palette(enabled=False), width=120)
+    largo.segments(["língua: português", "46/46 traduzidas", "página 1/4"])
+    assert len(largo.render().splitlines()) == 1

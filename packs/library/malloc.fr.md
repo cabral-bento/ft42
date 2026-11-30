@@ -30,8 +30,8 @@ l'évaluation.
 ## La taille en octets, pas en éléments
 
     int     *a = malloc(sizeof(int) * 10);      10 ints
-    char    *s = malloc(strlen(t) + 1);         la chaîne et le terminateur
-    char    **v = malloc(sizeof(char *) * (n + 1));   n chaînes et le NULL
+    char    *s = malloc(strlen(t) + 1);    chaîne + terminateur
+    char    **v = malloc(sizeof(char *) * (n + 1));  n + le NULL
 
 Trois erreurs classiques, toutes de taille :
 
