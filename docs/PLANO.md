@@ -558,6 +558,43 @@ valem para toda a ferramenta:
 Há um teste que desenha a lista dos 180 exercícios e o changelog inteiro a 40,
 60, 80 e 120 colunas e falha se **uma** linha transbordar.
 
+**Oito testes falharam ao acrescentar o trilho**, e o que falhou diz mais do que
+o trilho em si:
+
+- **dois testes abriam o menu por número.** Entrou um quarto trilho, a numeração
+  deslocou-se, e os dois passaram a abrir a coisa errada — sem que o número
+  deixasse de existir, que é a pior forma de um teste falhar. Agora derivam a
+  posição de `len(TRACK_SPECS)`;
+- **três fixavam contagens** (43 páginas, 170 exercícios). Passaram a derivar-se
+  do conteúdo, para verificarem a invariante em vez de um número;
+- **a fixture que calcula "o que os exercícios puxam" não carregava o pack
+  novo**, e as três páginas de Python pareciam órfãs;
+- **e uma falha genuína:** o `struct` entrou nos conceitos puxados e não tem
+  página. A causa era uma declaração minha errada — o `python-base` dizia
+  depender de `struct`, e **Python não tem structs**. A ponte conceptual para as
+  suas estruturas de dados são o `array` (→ lista) e a `string`. Estava ali por
+  inércia, e foi a invariante «tudo o que é puxado tem página» que o apanhou.
+
+A lição não é sobre Python: **sete dos oito testes falharam por fixarem um
+número ou uma posição em vez de verificarem uma invariante.** Todos passaram a
+derivar-se do conteúdo, e um trilho novo deixa de obrigar a editá-los.
+
+### Os projetos estavam escondidos
+
+A percorrer o menu no fim, encontrei isto: a entrada **Projetos** dizia «por
+construir». Os cinco contratos estavam prontos e a funcionar — e só eram
+alcançáveis por quem já soubesse que o comando `ft42 projeto` existe.
+
+Numa ferramenta cuja primeira prioridade declarada é a navegação, uma parte que
+só existe se já souberes que existe não conta. Os projetos passaram a ser uma
+entrada real do menu, com um ecrã que mostra os cinco contratos, **a forma de
+cada um** (biblioteca, programa, sem Makefile, auditoria numa VM) e os dois
+comandos que se usam.
+
+A lista `PLANNED` ficou vazia, e o teste que a verificava passou a injectar uma
+entrada: o que se verifica é o mecanismo de anunciar o que falta, não o conteúdo
+de hoje.
+
 **O que falta, e só isto:** os contratos dos projetos de Python. Precisa que me
 digas quais são. O resto da toolchain (`pytest` está instalado; `ruff` e `mypy`
 não estão nesta máquina) liga-se da mesma forma que o `norminette`.
@@ -671,5 +708,5 @@ Quando disseres os nomes, cada contrato é um `subject.toml` como os outros cinc
 | 6 Python | 🔶 motor feito; faltam os nomes dos projetos |
 | 7 Acabamento | ✅ |
 
-180 exercícios em quatro trilhos, 87 conceitos na escada, 138 páginas de
-biblioteca, 5 contratos de projeto, 422 testes.
+180 exercícios em quatro trilhos (592 casos de teste), 87 conceitos na escada,
+138 páginas de biblioteca em três línguas, 5 contratos de projeto, 425 testes.

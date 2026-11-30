@@ -208,14 +208,19 @@ def test_o_trilho_certo_avalia(tmp_path):
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
         exercise = next(e for e in ctx.exame)
         assert isinstance(ctx.runner_for(exercise), CRunner)
-        assert len(ctx.exercises) == 170
+        #: Derivado dos trilhos. Um 170 fixo aqui obrigava a editar o teste
+        #: sempre que um trilho novo entrasse, em vez de verificar a
+        #: invariante: tudo o que está nos packs está na aplicação.
+        assert len(ctx.exercises) == sum(
+            len(ctx.track(nome)) for nome, _, _ in app.TRACK_SPECS
+        )
 
 
 def test_entram_na_escada(tmp_path):
     from ft42 import app
 
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
-        assert len(ctx.curriculum.items) == 170
+        assert len(ctx.curriculum.items) == len(ctx.exercises)
 
 
 def test_cada_exame_tem_pagina_de_biblioteca(tmp_path):

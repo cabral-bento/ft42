@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 422 testes**
+**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 425 testes**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 
@@ -39,6 +39,7 @@ ft42
 | `ft42 ler ponteiros` | abre uma página — tolera plurais, acentos e nomes parciais |
 | `ft42 lingua pt` | escolhe a língua da biblioteca |
 | `ft42 projeto` | avalia o projeto na pasta actual |
+| `ft42 projeto --auditoria` | o script a correr dentro da VM (Born2beroot) |
 | `ft42 doctor` | ferramentas, segurança e conteúdo |
 | `ft42 --ci doctor` | valida todos os packs — para automação |
 | `ft42 --versao` | versão e registo de alterações |
@@ -180,6 +181,11 @@ Common Core têm, e cada forma precisou de uma peça nova:
 
 A lógica específica de um projeto não vive no núcleo: se existir
 `packs/projetos/<id>/verificar.py`, o pipeline chama-a.
+
+Os contratos são alcançáveis pelo menu (`t`, depois **Projetos**), não só pelo
+comando. Estiveram escondidos durante um tempo — prontos, a funcionar, e com o
+menu a dizer «por construir». Numa ferramenta cuja primeira prioridade é a
+navegação, uma parte que só existe se já souberes que existe não conta.
 
 ---
 

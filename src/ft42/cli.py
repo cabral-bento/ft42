@@ -57,7 +57,7 @@ def cmd_doctor(ctx: app.Context) -> int:
     #: Derivado dos trilhos, para um trilho novo entrar aqui sem se mexer nisto.
     #: A primeira versão tinha os três nomes escritos à mão, e o de Python ficou
     #: de fora do sumário sem ninguém notar.
-    partes = [f"{len(ctx.track(nome))} de {rotulo.lower()}"
+    partes = [f"{len(ctx.track(nome))} de {rotulo}"
               for nome, rotulo, _ in app.TRACK_SPECS]
     canvas.entry("conteúdo  ", " + ".join(partes))
     canvas.raw(f"  escada      {len(ctx.curriculum.concepts)} conceitos")

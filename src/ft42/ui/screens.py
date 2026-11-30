@@ -83,9 +83,11 @@ class Home(nav.Base):
 
 #: Trilhos por construir. Aparecem na lista de propósito: esconder o que falta
 #: faz a ferramenta parecer menor do que é e deixa a pessoa sem saber o que vem.
-PLANNED = [
-    ("projetos", "Projetos", "libft, ft_printf, …"),
-]
+#:
+#: Está vazia: os projetos deixaram de estar por construir quando os cinco
+#: contratos ficaram prontos, e o menu continuou a dizer que faltavam. A lista
+#: fica aqui porque a próxima coisa a anunciar volta a entrar nela.
+PLANNED: list[tuple[str, str, str]] = []
 
 
 class Tracks(nav.Base):
@@ -108,6 +110,13 @@ class Tracks(nav.Base):
         rows.append((
             "biblioteca", "Biblioteca",
             f"{feitas}/{total} páginas · aprender por conceito", True,
+        ))
+        from ..core.project import load_subjects
+
+        contratos = load_subjects()
+        rows.append((
+            "projetos", "Projetos",
+            f"{len(contratos)} contratos · avaliar o que vais entregar", True,
         ))
         rows += [(k, t, d, False) for k, t, d in PLANNED]
         return rows
@@ -144,6 +153,8 @@ class Tracks(nav.Base):
                 return nav.stay(f"O trilho {title} ainda não existe.")
             if name == "biblioteca":
                 return nav.push(LibraryIndex())
+            if name == "projetos":
+                return nav.push(Projects())
             return nav.push(Track(name, title))
         if action is keys.Act.DEFAULT:
             from ..app import TRACK_SPECS
@@ -733,6 +744,60 @@ class LibraryPage(nav.Base):
 
     def on_key(self, ctx, action):
         return nav.STAY
+
+
+class Projects(nav.Base):
+    """Os contratos de projeto, e como se corre a avaliação.
+
+    Os cinco contratos existiam e **não eram alcançáveis pelo menu** — só pelo
+    comando `ft42 projeto`. Numa ferramenta cuja primeira prioridade é a
+    navegação, uma parte que só existe se já souberes que existe não conta.
+    """
+
+    crumb = "projetos"
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        from ..core.project import audit_script, load_subjects
+
+        contratos = load_subjects()
+        canvas.text(
+            "Avalia um projeto numa **cópia isolada**: nunca escreve no teu. "
+            "Corre na pasta do projeto, ou dá-lhe o caminho.",
+            indent="  ",
+        )
+        canvas.blank()
+        canvas.raw("  " + ctx.palette.bold("ft42 projeto"))
+        canvas.raw("  " + ctx.palette.grey("ft42 projeto ~/caminho/para/o/libft"))
+        canvas.blank()
+        canvas.label("contratos")
+        for subject in sorted(contratos.values(), key=lambda s: s.name.lower()):
+            if subject.audit_only:
+                forma = "auditoria dentro de uma VM"
+            elif not subject.produces:
+                forma = "sem Makefile, compilado com -D"
+            elif subject.produces.endswith(".a"):
+                forma = f"biblioteca · {subject.produces}"
+            else:
+                forma = f"programa · {subject.produces}"
+            canvas.entry(subject.name, f"{forma} · contrato {subject.version}")
+        canvas.blank()
+
+        auditorias = [s for s in contratos.values() if audit_script(s)]
+        if auditorias:
+            canvas.text(
+                "Um projeto que se avalia **dentro** de uma máquina tem um "
+                "script de auditoria: `ft42 projeto --auditoria` diz onde está.",
+                indent="  ",
+            )
+            canvas.blank()
+        canvas.text(
+            "O relatório diz o que falta, porque falta, e **de quem é a "
+            "culpa** — uma falha do harness não conta contra ti.",
+            indent="  ",
+        )
+
+    def on_key(self, ctx, action):
+        return None
 
 
 class LibraryIndex(nav.Base):

@@ -22,6 +22,7 @@ from ft42.core.library import (  # noqa: E402
 )
 from ft42.core.makepack import load_make_pack  # noqa: E402
 from ft42.core.cpack import load_c_pack  # noqa: E402
+from ft42.core.pyex import load_py_pack  # noqa: E402
 from ft42.core.shellpack import load_shell_pack  # noqa: E402
 from ft42.ui.screen import Palette  # noqa: E402
 
@@ -36,7 +37,8 @@ def pulled() -> set[str]:
     """Os conceitos que os exercícios referenciam, com os pré-requisitos."""
     curriculum = load_curriculum()
     wanted: set[str] = set()
-    for exercise in (*load_shell_pack(), *load_make_pack(), *load_c_pack()):
+    for exercise in (*load_shell_pack(), *load_make_pack(),
+                     *load_c_pack(), *load_py_pack()):
         wanted |= set(exercise.teaches) | set(exercise.requires)
 
     closure = set(wanted)
@@ -240,9 +242,14 @@ def test_pasta_inexistente_devolve_biblioteca_vazia(tmp_path):
 def test_as_tres_linguas_estao_completas(library):
     from ft42.core.library import LANGS
 
+    #: Derivado do número de conceitos com página, e não escrito à mão: o
+    #: número cresce sempre que um trilho novo puxa um conceito novo, e um 43
+    #: fixo aqui obrigava a editar o teste em vez de verificar a invariante.
+    total = len(library.concepts)
+    assert total >= 43
     for lang in LANGS:
         paginas = [c for c in library.concepts if (c, lang) in library.pages]
-        assert len(paginas) == 43, f"{lang}: só {len(paginas)} de 43"
+        assert len(paginas) == total, f"{lang}: só {len(paginas)} de {total}"
 
 
 def test_cada_pagina_tem_substancia(library):

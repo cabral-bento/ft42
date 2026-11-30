@@ -62,7 +62,7 @@ def test_doctor(db, capsys):
     code = run(db, "doctor")
     out = capsys.readouterr().out
     assert code == 0, "faltam ferramentas nesta máquina"
-    assert "50 de shell + 50 de Makefile" in out
+    assert "50 de Shell + 50 de Makefile" in out
     assert "87 conceitos" in out
     assert "SEGURANÇA" in out
 
@@ -73,7 +73,7 @@ def test_list_mostra_os_dois_trilhos(db, capsys):
     assert "001  Onde estou?" in out
     assert "050  Um script robusto" in out
     assert "050  O Makefile completo" in out
-    assert "0/170" in out
+    assert "0/180" in out
 
 
 def test_list_marca_trancados(db, capsys):
@@ -196,19 +196,43 @@ def test_resultado_da_procura_abre_o_exercicio(db, capsys, monkeypatch):
 # ===========================================================================
 
 
-def test_trilhos_mostram_os_que_faltam(db, capsys, monkeypatch):
+def test_os_trilhos_aparecem_todos(db, capsys, monkeypatch):
     typing(monkeypatch, "t")
     run(db)
     out = capsys.readouterr().out
-    assert "Shell" in out
-    assert "Makefile" in out
-    assert "Exames" in out
-    assert "Biblioteca" in out
+    for nome in ("Shell", "Makefile", "Exames", "Python", "Biblioteca",
+                 "Projetos"):
+        assert nome in out, nome
+
+
+def test_o_que_falta_aparece_marcado_como_tal(db, capsys, monkeypatch):
+    """Esconder o que falta faz a ferramenta parecer menor do que é e deixa a
+    pessoa sem saber o que vem.
+
+    A lista `PLANNED` está vazia hoje, por isso o teste injecta uma entrada: o
+    que se verifica é o mecanismo, não o conteúdo de agora.
+    """
+    from ft42.ui import screens
+
+    monkeypatch.setattr(
+        screens, "PLANNED", [("futuro", "Futuro", "ainda nada")]
+    )
+    typing(monkeypatch, "t")
+    run(db)
+    out = capsys.readouterr().out
+    assert "Futuro" in out
     assert "por construir" in out
 
 
 def test_biblioteca_abre_dos_trilhos(db, capsys, monkeypatch):
-    typing(monkeypatch, "t", "4")
+    """A biblioteca vem logo depois dos trilhos.
+
+    O número era escrito à mão, e ao entrar um quarto trilho este teste passou a
+    abrir o trilho de Python em vez da biblioteca.
+    """
+    from ft42 import app
+
+    typing(monkeypatch, "t", str(len(app.TRACK_SPECS) + 1))
     run(db)
     out = capsys.readouterr().out
     assert "biblioteca" in out
@@ -244,10 +268,52 @@ def test_ler_conceito_inexistente(db, capsys, monkeypatch):
     assert "não encontrei" in capsys.readouterr().out
 
 
-def test_trilho_por_construir_avisa(db, capsys, monkeypatch):
-    typing(monkeypatch, "t", "5")
+def test_um_trilho_por_construir_avisa(db, capsys, monkeypatch):
+    """A lista `PLANNED` está vazia — os projetos deixaram de estar por
+    construir quando os cinco contratos ficaram prontos, e o menu continuou a
+    dizer que faltavam.
+
+    O mecanismo tem de continuar a funcionar para a próxima coisa a anunciar,
+    por isso o teste injecta uma.
+    """
+    from ft42.ui import screens
+
+    monkeypatch.setattr(
+        screens, "PLANNED", [("futuro", "Futuro", "ainda nada")]
+    )
+    typing(monkeypatch, "t", "7")
     run(db)
     assert "ainda não existe" in capsys.readouterr().out
+
+
+def test_os_projetos_sao_alcancaveis_pelo_menu(db, capsys, monkeypatch):
+    """Os cinco contratos existiam e só eram alcançáveis pelo comando.
+
+    Numa ferramenta cuja primeira prioridade é a navegação, uma parte que só
+    existe se já souberes que existe não conta.
+    """
+    from ft42 import app
+
+    typing(monkeypatch, "t", str(len(app.TRACK_SPECS) + 2))
+    run(db)
+    out = capsys.readouterr().out
+    assert "projetos" in out
+    assert "CONTRATOS" in out
+    # As cinco formas diferentes que os projetos do Common Core têm.
+    for nome in ("Libft", "ft_printf", "push_swap", "get_next_line",
+                 "Born2beroot"):
+        assert nome in out, nome
+    assert "cópia isolada" in out
+    assert "auditoria dentro de uma VM" in out
+    assert "sem Makefile" in out
+
+
+def test_o_menu_nao_diz_que_os_projetos_faltam(db, capsys, monkeypatch):
+    typing(monkeypatch, "t")
+    run(db)
+    out = capsys.readouterr().out
+    linha = next(l for l in out.splitlines() if "Projetos" in l)
+    assert "por construir" not in linha, linha
 
 
 def test_lista_de_shell_pagina(db, capsys, monkeypatch):

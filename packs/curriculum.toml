@@ -454,7 +454,11 @@ requires = ["struct", "ponteiro-funcao"]
 id = "python-base"
 name = "Python: sintaxe e estruturas de dados"
 level = 4
-requires = ["funcao", "struct"]
+#  NAO depende de `struct`: Python nao tem structs, e a ponte conceptual para as
+#  suas estruturas de dados sao o array (-> lista) e a string. O `struct` estava
+#  aqui por inercia, e como nenhum exercicio o ensina, punha uma pagina de
+#  biblioteca em falta na invariante "tudo o que e puxado tem pagina".
+requires = ["funcao", "array", "string"]
 
 [[concept]]
 id = "python-ambiente"
