@@ -595,6 +595,26 @@ A lista `PLANNED` ficou vazia, e o teste que a verificava passou a injectar uma
 entrada: o que se verifica é o mecanismo de anunciar o que falta, não o conteúdo
 de hoje.
 
+### E a ajuda estava a mentir
+
+No mesmo percurso: o ecrã de ajuda dizia que uma resposta de várias linhas se
+submete **com uma linha vazia**. Não é verdade desde que mudei o terminador para
+um `.` sozinho — precisamente porque a Norma da 42 exige uma linha vazia depois
+das declarações, e com a linha vazia a submeter iam três linhas de uma função de
+oito.
+
+A ajuda continuou a dizer a tecla errada durante todo esse tempo, e **uma ajuda
+que diz a tecla errada é pior que nenhuma**: manda a pessoa procurar o problema
+no seu código.
+
+Mais duas coisas no mesmo ecrã:
+
+- o **`enter` aparecia duas vezes** — uma com o nome que o ecrã lhe dá
+  (`continuar`, `escrever`) e outra na linha genérica a seguir;
+- **«as seis últimas funcionam em qualquer ecrã»** era um número escrito à mão. É
+  derivado da tabela de teclas, porque uma mudança na tabela tornava a frase
+  falsa sem nada falhar.
+
 **O que falta, e só isto:** os contratos dos projetos de Python. Precisa que me
 digas quais são. O resto da toolchain (`pytest` está instalado; `ruff` e `mypy`
 não estão nesta máquina) liga-se da mesma forma que o `norminette`.

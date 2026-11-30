@@ -523,3 +523,53 @@ def test_o_cadeado_nao_aparece_duas_vezes(tmp_path, capsys):
     main(["--db", str(tmp_path / "p.db"), "--no-color", "list"])
     for linha in capsys.readouterr().out.splitlines():
         assert linha.count("🔒") <= 1, linha
+
+
+# ===========================================================================
+#  A ajuda tem de dizer a verdade
+# ===========================================================================
+
+
+def test_a_ajuda_nao_repete_o_enter():
+    """Um ecrã que dá um nome ao enter já o explicou.
+
+    A linha genérica aparecia a seguir e dizia a mesma coisa duas vezes.
+    """
+    from ft42.ui.keys import Act, Key, describe
+
+    rows = describe((Key(key="", act=Act.DEFAULT, label="continuar"),))
+    enters = [label for k, label in rows if k == "enter"]
+    assert enters == ["continuar"]
+
+    # Num ecrã que não nomeia o enter, a linha genérica tem de aparecer.
+    rows = describe(())
+    assert ("enter", "a acção principal deste ecrã") in rows
+
+
+def test_o_numero_de_teclas_globais_deriva_da_tabela():
+    """Era "as seis últimas" escrito à mão, e uma mudança na tabela tornava a
+    frase falsa sem nada falhar."""
+    from ft42.ui.keys import GLOBAL_ROWS, describe
+
+    rows = describe(())
+    # A linha genérica do enter não é global: é a acção deste ecrã.
+    globais = rows[-GLOBAL_ROWS:]
+    assert [k for k, _ in globais] == ["v", "i", "/", "?", "q", "1-9"]
+
+
+def test_a_ajuda_diz_o_terminador_certo(tmp_path, capsys, monkeypatch):
+    """O terminador é um `.` sozinho e não uma linha vazia, porque a Norma da 42
+    exige uma linha vazia depois das declarações.
+
+    A ajuda continuou a dizer "linha vazia" durante todo esse tempo, e uma ajuda
+    que diz a tecla errada é pior que nenhuma.
+    """
+    from ft42.cli import main
+    from ft42.ui.screens import END
+
+    respostas = iter(["?", "q"])
+    monkeypatch.setattr("builtins.input", lambda *a: next(respostas))
+    main(["--db", str(tmp_path / "p.db"), "--no-color", "--no-clear"])
+    out = capsys.readouterr().out
+    assert "linha vazia" not in out
+    assert f"escreve {END} sozinho numa linha" in out

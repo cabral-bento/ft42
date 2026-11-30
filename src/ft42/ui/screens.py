@@ -871,18 +871,27 @@ class Help(nav.Base):
         self.about = about
 
     def draw(self, ctx, canvas: Canvas) -> None:
+        rows = keys.describe(self.about.extra_keys(), self.about.paginated())
+        #: Quantas são globais, derivado da tabela. Era "as seis últimas"
+        #: escrito à mão, e uma mudança na tabela tornava a frase falsa sem
+        #: nada falhar.
         canvas.text(
-            f"Teclas válidas em **{self.about.crumb}**. As seis últimas "
-            "funcionam em qualquer ecrã.",
+            f"Teclas válidas em **{self.about.crumb}**. "
+            f"As últimas {keys.GLOBAL_ROWS} funcionam em qualquer ecrã.",
             indent="  ",
         )
         canvas.blank()
-        rows = keys.describe(self.about.extra_keys(), self.about.paginated())
         canvas.rows([(ctx.palette.amber(k), "", label) for k, label in rows])
         canvas.blank()
+        #: O terminador é um `.` sozinho e não uma linha vazia, porque a Norma
+        #: da 42 exige uma linha vazia depois das declarações — com a linha
+        #: vazia a submeter, três linhas de uma função de oito iam sozinhas.
+        #: A ajuda continuou a dizer "linha vazia" durante todo esse tempo, e
+        #: uma ajuda que diz a tecla errada é pior que nenhuma.
         canvas.text(
-            "Dentro de um exercício, a resposta pode ter várias linhas: "
-            "submete-se com uma linha vazia.",
+            f"Num exercício que pede um **ficheiro**, a resposta tem várias "
+            f"linhas: escreve `{END}` sozinho numa linha para submeter. "
+            f"Num que pede um **comando**, basta o enter.",
             indent="  ",
         )
         canvas.blank().label("segurança")

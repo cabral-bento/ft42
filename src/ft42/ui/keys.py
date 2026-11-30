@@ -123,6 +123,11 @@ def check(extra: tuple[Key, ...]) -> None:
         seen.add(candidate.key)
 
 
+#: Quantas linhas da ajuda são válidas em qualquer ecrã. A frase que as conta
+#: deriva daqui, em vez de ter o número escrito à mão.
+GLOBAL_ROWS = 6
+
+
 def describe(extra: tuple[Key, ...] = (), paging: bool = False) -> list[tuple[str, str]]:
     """Ajuda contextual: só as teclas válidas aqui, com o Enter explicado."""
     rows: list[tuple[str, str]] = []
@@ -130,8 +135,11 @@ def describe(extra: tuple[Key, ...] = (), paging: bool = False) -> list[tuple[st
         rows.append((candidate.key or "enter", candidate.label or candidate.act.value))
     if paging:
         rows += [(k.key, k.label) for k in PAGING]
+    #: Um ecrã que dá um nome ao enter (`continuar`, `escrever`) já o explicou;
+    #: a linha genérica aparecia a seguir e dizia a mesma coisa duas vezes.
+    ja_explicado = any(k == "enter" for k, _ in rows)
     rows += [
-        ("enter", "a acção principal deste ecrã"),
+        *([] if ja_explicado else [("enter", "a acção principal deste ecrã")]),
         ("v", "voltar um nível"),
         ("i", "voltar ao início"),
         ("/", "procurar exercícios, conceitos e páginas"),
