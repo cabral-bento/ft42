@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 425 testes**
+**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 683 testes**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 

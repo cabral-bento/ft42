@@ -729,4 +729,4 @@ Quando disseres os nomes, cada contrato é um `subject.toml` como os outros cinc
 | 7 Acabamento | ✅ |
 
 180 exercícios em quatro trilhos (592 casos de teste), 87 conceitos na escada,
-138 páginas de biblioteca em três línguas, 5 contratos de projeto, 425 testes.
+138 páginas de biblioteca em três línguas, 5 contratos de projeto, 683 testes.
