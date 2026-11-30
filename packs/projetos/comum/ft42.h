@@ -166,3 +166,33 @@ void        testar(void);
     } while (0)
 
 #endif
+
+/*  Captura o que uma chamada escreve no stdout, guardando o valor devolvido.
+ *
+ *  O `fflush(stdout)` antes e depois não é decoração: o `printf` acumula num
+ *  buffer e o `write` não, por isso sem o flush os blocos saem trocados e a
+ *  comparação dá falso-negativo. Medimos isso a comparar um `ft_printf` com o
+ *  `printf` real, e é a razão de esta macro existir.
+ */
+# define CAPTURA_STDOUT(destino, tamanho, retorno, chamada)                   \
+    do {                                                                      \
+        int     _guardado;                                                    \
+        int     _t[2];                                                        \
+        ssize_t _lidos;                                                       \
+        memset((destino), 0, (tamanho));                                      \
+        _guardado = dup(1);                                                   \
+        if (pipe(_t) == -1)                                                   \
+            break;                                                            \
+        fflush(stdout);                                                       \
+        dup2(_t[1], 1);                                                       \
+        close(_t[1]);                                                         \
+        (retorno) = (chamada);                                                \
+        fflush(stdout);                                                       \
+        dup2(_guardado, 1);                                                   \
+        close(_guardado);                                                     \
+        _lidos = read(_t[0], (destino), (tamanho) - 1);                       \
+        if (_lidos < 0)                                                       \
+            _lidos = 0;                                                       \
+        ((char *)(destino))[_lidos] = '\0';                                   \
+        close(_t[0]);                                                         \
+    } while (0)

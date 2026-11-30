@@ -448,12 +448,24 @@ def test_avalia_projetos_de_colegas_sem_lhes_tocar():
 # ===========================================================================
 
 
-HARNESS = Path(__file__).resolve().parents[1] / "packs" / "projetos" / "libft" / "harness"
+PROJETOS = Path(__file__).resolve().parents[1] / "packs" / "projetos"
+COMUM = PROJETOS / "comum"
+HARNESS = PROJETOS / "libft" / "harness"
+
+
+def test_a_infraestrutura_e_partilhada():
+    """O `ft42.h` e o `main.c` são comuns a todos os projetos; os `teste_*.c`
+    são de cada um. Antes estavam duplicados por projeto."""
+    assert (COMUM / "ft42.h").exists()
+    assert (COMUM / "main.c").exists()
+    for projeto in PROJETOS.iterdir():
+        harness = projeto / "harness"
+        if harness.is_dir():
+            assert not (harness / "ft42.h").exists(), \
+                f"{projeto.name}: duplica o ft42.h"
 
 
 def test_o_harness_cobre_as_43_funcoes():
-    assert (HARNESS / "ft42.h").exists()
-    assert (HARNESS / "main.c").exists()
     testes = {t.stem.removeprefix("teste_") for t in HARNESS.glob("teste_*.c")}
     subject = load_subjects()["libft"]
     obrigatorias = {p.name for p in subject.prototypes}
@@ -811,3 +823,99 @@ def test_os_quatro_contratos_carregam():
     subjects = load_subjects()
     assert set(subjects) == {
         "libft", "ft_printf", "push_swap", "get_next_line"}
+
+
+# ===========================================================================
+#  O harness do ft_printf
+# ===========================================================================
+
+
+PRINTF_HARNESS = PROJETOS / "ft_printf" / "harness"
+
+
+def test_o_harness_do_printf_existe():
+    testes = sorted(PRINTF_HARNESS.glob("teste_*.c"))
+    assert len(testes) == 2
+    texto = (PRINTF_HARNESS / "teste_ft_printf.c").read_text()
+    # As nove conversões obrigatórias.
+    for conversao in ("%c", "%s", "%d", "%i", "%u", "%x", "%X", "%%"):
+        assert conversao in texto, f"não testa {conversao}"
+    assert "%p" in (PRINTF_HARNESS / "teste_ft_printf_ptr.c").read_text()
+
+
+def test_o_harness_do_printf_compara_em_processos_separados():
+    """O `printf` acumula num buffer e o `write` não.
+
+    Sem `fflush` entre os dois lados, os blocos saem trocados e a comparação dá
+    falso-negativo. É a armadilha que medimos na primeira sondagem deste
+    projeto, e o `CAPTURA_STDOUT` existe por causa dela.
+    """
+    comum = (COMUM / "ft42.h").read_text()
+    assert "CAPTURA_STDOUT" in comum
+    assert "fflush(stdout)" in comum
+    assert comum.count("fflush(stdout)") >= 2, "antes e depois da chamada"
+
+
+def test_o_harness_testa_os_limites():
+    texto = (PRINTF_HARNESS / "teste_ft_printf.c").read_text()
+    assert "INT_MIN" in texto, "o caso que quase todos erram"
+    assert "4294967295" in texto, "UINT_MAX"
+    assert "NULL" in texto, "%s com NULL, que a moulinette testa"
+
+
+@real
+def test_o_ft_printf_real_passa_os_testes_funcionais():
+    alvo = REPO / "milestone01" / "ft_printf" / "entregavel"
+    if not alvo.is_dir():
+        pytest.skip("não está nesta máquina")
+    report = evaluate(alvo, load_subjects()["ft_printf"])
+    falhas = [f for f in report.findings
+              if "caso(s) falhado" in f.title or "não compila" in f.title]
+    assert falhas == [], [f"{f.title}: {f.evidence[:300]}" for f in falhas]
+    assert report.passed_cases == report.total_cases == 2
+
+
+@pytest.mark.parametrize(
+    "ficheiro,corpo,nome",
+    [
+        (
+            "ft_print_char.c",
+            "int\tft_print_char(va_list args)\n{\n\tchar\tc;\n\n"
+            "\tc = (char)va_arg(args, int);\n\twrite(1, &c, 1);\n"
+            "\treturn (0);\n}\n",
+            "devolve 0 em vez de 1, e o contador perde-se",
+        ),
+        (
+            "ft_print_nbr.c",
+            "int\tft_print_nbr(va_list args)\n{\n\tint\tn;\n\tint\tlen;\n\n"
+            "\tn = va_arg(args, int);\n\tlen = 0;\n\tif (n < 0)\n\t{\n"
+            "\t\tlen += write(1, \"-\", 1);\n\t\tn = -n;\n\t}\n"
+            "\treturn (len + ft_putbase((unsigned long)n, \"0123456789\"));\n}\n",
+            "nega o INT_MIN antes de imprimir",
+        ),
+    ],
+)
+@real
+def test_o_harness_do_printf_apanha_erros_classicos(
+    tmp_path, ficheiro, corpo, nome
+):
+    import shutil
+
+    origem = REPO / "milestone01" / "ft_printf" / "entregavel"
+    if not origem.is_dir():
+        pytest.skip("não está nesta máquina")
+    alvo = tmp_path / "entregavel"
+    shutil.copytree(
+        origem, alvo,
+        ignore=shutil.ignore_patterns("*.o", "*.a", "a.out"),
+    )
+    (alvo / ficheiro).write_text(
+        _cabecalho_42(ficheiro) + '#include "ft_printf.h"\n\n' + corpo
+    )
+
+    report = evaluate(alvo, load_subjects()["ft_printf"])
+    achado = next(
+        (f for f in report.findings if "caso(s) falhado" in f.title), None
+    )
+    assert achado is not None, f"não apanhou: {nome}"
+    assert achado.evidence

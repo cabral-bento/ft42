@@ -24,6 +24,10 @@ prototypes = [
   "int ft_printf(const char *, ...);",
 ]
 
+#  As conversoes obrigatorias. Nao sao protipos: servem para o relatorio
+#  dizer o que falta quando um teste falha.
+conversions = ["c", "s", "p", "d", "i", "u", "x", "X", "%"]
+
 notes = """
 Duas coisas que a moulinette testa e que são fáceis de esquecer.
 

@@ -790,19 +790,25 @@ def check_functions(ctx: Context) -> bool:
     #: As de bónus são opcionais: se não estiverem no projeto, não se aponta
     #: nada. Só as obrigatórias é que geram a dica do que falta.
     opcionais = {p.name for p in ctx.subject.bonus_prototypes}
+    #: Nomes de função que o subject exige. Um ficheiro de teste cujo nome não
+    #: esteja aqui agrupa casos (`teste_ft_printf_ptr.c`) e corre sempre.
+    exigidas = {p.name for p in ctx.subject.prototypes} | opcionais
 
     build = ctx.work / ".ft42-harness"
     build.mkdir(exist_ok=True)
-    for extra in ("ft42.h", "main.c"):
-        origem = harness / extra
-        if origem.exists():
-            (build / extra).write_text(origem.read_text())
+    # A infraestrutura é partilhada por todos os projetos; os `teste_*.c` são
+    # de cada um. Antes estava duplicada por projeto.
+    for pasta in (DEFAULT_PROJECTS / "comum", harness):
+        for extra in ("ft42.h", "main.c"):
+            origem = pasta / extra
+            if origem.exists():
+                (build / extra).write_text(origem.read_text())
 
     extra_libs = ["-lbsd"] if _has_libbsd() else []
     falhadas: list[str] = []
     for teste in testes:
         nome = teste.stem.removeprefix("teste_")
-        if ctx.functions and nome not in ctx.functions:
+        if ctx.functions and nome in exigidas and nome not in ctx.functions:
             if nome not in opcionais:
                 ctx.report.add(Finding(
                     severity=Severity.HINT,
@@ -821,6 +827,12 @@ def check_functions(ctx: Context) -> bool:
             alvo,
             cwd=build,
             include_dirs=[build, ctx.work],
+            # O harness testa casos que o compilador recusa avisar sobre, como
+            # `%s` com NULL: é comportamento indefinido pela norma, mas a
+            # moulinette testa-o e o glibc imprime `(null)`. Estas duas flags
+            # valem **só para o harness**; o código do aluno continua a ser
+            # compilado com `-Wall -Wextra -Werror` inteiros.
+            extra_flags=["-Wno-format-overflow", "-Wno-format-truncation"],
             libs=[str(produced), *extra_libs],
         )
         if not compiled.ok:

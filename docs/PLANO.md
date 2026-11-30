@@ -409,8 +409,34 @@ Mais dois bugs meus:
   o subject realmente implica — o `malloc` a falhar a meio — exigiria interpor o
   `malloc`, e isso está documentado no teste como limitação.
 
-**Falta:** testes funcionais para o ft_printf e o push_swap, e o contrato do
-Born2beroot (que é auditoria dentro de uma VM, outra forma outra vez).
+**Testes funcionais do ft_printf feitos.** 70 casos que comparam o output **e** o
+valor devolvido com o `printf` real, cobrindo as nove conversões obrigatórias,
+`INT_MIN`, `UINT_MAX`, `%s` com NULL e `%p`.
+
+A infraestrutura do harness (`ft42.h`, `main.c`) passou para
+`packs/projetos/comum/`, partilhada por todos os projetos — antes estava
+duplicada, e há um teste que falha se algum projeto a voltar a duplicar.
+
+A macro `CAPTURA_STDOUT` existe por causa da primeira armadilha que medimos neste
+projeto: o `printf` acumula num buffer e o `write` não, por isso sem `fflush`
+entre os dois lados os blocos saem trocados e a comparação dá falso-negativo.
+
+O teu ft_printf de `entregavel/` **passa os 70 casos**. E validado ao contrário:
+um `ft_print_char` que devolve 0 em vez de 1 perde o contador em 6 casos, e um
+`ft_print_nbr` que nega o `INT_MIN` imprime `-18446744071562067968`.
+
+Duas notas de implementação:
+
+- o harness compila com `-Wno-format-overflow`, porque o compilador recusa
+  `printf("%s", NULL)` — é comportamento indefinido pela norma, mas a moulinette
+  testa-o e o glibc imprime `(null)`. A flag vale **só para o harness**; o código
+  do aluno continua a ser compilado com `-Wall -Wextra -Werror` inteiros;
+- um ficheiro de teste cujo nome não seja uma função do subject (como
+  `teste_ft_printf_ptr.c`) agrupa casos e corre sempre, em vez de gerar a dica
+  "não está no teu projeto".
+
+**Falta:** testes funcionais para o push_swap, e o contrato do Born2beroot (que é
+auditoria dentro de uma VM, outra forma outra vez).
 
 ### Fase 6 — Python  *(bloqueada)*
 
