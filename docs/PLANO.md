@@ -366,7 +366,7 @@ Precisa que me digas quais são os projetos. A toolchain está identificada
 (`pytest`, `ruff`, `mypy`, `venv`) e os conceitos já estão no currículo, mas sem
 saber os projetos não há o que ligar.
 
-### Fase 7 — Acabamento
+### ✅ Fase 7 — Acabamento (concluída 2026-11-30)
 
 1. `ft42 --versao` e registo de alterações.
 2. Instalador de uma linha, com o alias.

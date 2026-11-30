@@ -59,6 +59,8 @@ def cmd_doctor(ctx: app.Context) -> int:
     canvas.raw(f"  escada      {len(ctx.curriculum.concepts)} conceitos")
     canvas.raw(f"  biblioteca  {len(ctx.library.for_lang(ctx.lang))} páginas "
                f"em {ctx.lang}")
+    from .version import VERSION
+    canvas.raw(f"  versão      ft42 {VERSION}")
     canvas.raw(f"  progresso   {ctx.progress.path}")
 
     if missing:
@@ -218,6 +220,10 @@ def build_parser() -> argparse.ArgumentParser:
                         help="forçar a largura, para testar o desenho")
     parser.add_argument("--lang", choices=("pt", "en", "fr"), default=None,
                         help="língua da biblioteca nesta execução")
+    parser.add_argument("--versao", action="store_true",
+                        help="mostrar a versão e o que mudou")
+    parser.add_argument("--ci", action="store_true",
+                        help="modo não interativo: avalia, imprime e sai")
 
     subparsers = parser.add_subparsers(dest="command")
     shell_parser = subparsers.add_parser(
@@ -226,7 +232,9 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("list", help="listar todos os exercícios")
     subparsers.add_parser("next", help="o nível e o que fazer a seguir")
     subparsers.add_parser("progress", help="progresso detalhado")
-    subparsers.add_parser("doctor", help="ferramentas, segurança e conteúdo")
+    subparsers.add_parser(
+        "doctor",
+        help="ferramentas, segurança e conteúdo (com --ci valida os packs)")
     lib_parser = subparsers.add_parser(
         "ler", help="abrir uma página da biblioteca (conceito ou parte do nome)")
     lib_parser.add_argument("concept", nargs="?")
@@ -242,6 +250,86 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def cmd_versao(ctx: app.Context) -> int:
+    from .version import CHANGELOG, VERSION
+
+    canvas = ctx.canvas()
+    canvas.title(f"ft42 {VERSION}")
+    canvas.blank().label("o que mudou")
+    for versao, texto in CHANGELOG:
+        canvas.raw(f"  {ctx.palette.amber(versao)}  {texto}")
+    canvas.blank()
+    canvas.show(clear=False)
+    return 0
+
+
+def cmd_conteudo(ctx: app.Context) -> int:
+    """Valida todos os packs de uma vez. É o que uma máquina corre antes de
+    confiar numa versão nova do conteúdo."""
+    from .core.cex import CRunner
+    from .core.makeex import MakeRunner
+    from .core.project import load_subjects
+    from .core.shellex import ShellRunner
+
+    canvas = ctx.canvas()
+    canvas.label("validação do conteúdo")
+    problemas = 0
+
+    for nome, pack, fabrica in (
+        ("shell", ctx.shell, ShellRunner),
+        ("make", ctx.make, MakeRunner),
+        ("exame", ctx.exame, CRunner),
+    ):
+        falhas = []
+        for exercise in pack:
+            report = fabrica(exercise).check(exercise.solution)
+            if not report.ok:
+                falhas.append(exercise.id)
+        problemas += len(falhas)
+        marca = ctx.palette.green("✔") if not falhas else ctx.palette.red("✘")
+        canvas.raw(f"  {marca} {nome:<8} {len(pack) - len(falhas)}/{len(pack)}"
+                   f" referências passam")
+        for bad in falhas[:5]:
+            canvas.raw(ctx.palette.red(f"      {bad}"))
+
+    puxados = set()
+    for exercise in ctx.exercises:
+        puxados |= set(exercise.teaches) | set(exercise.requires)
+    falta = ctx.library.missing(sorted(puxados), ctx.lang)
+    marca = ctx.palette.green("✔") if not falta else ctx.palette.amber("⚠")
+    canvas.raw(f"  {marca} {'biblioteca':<8} "
+               f"{len(puxados) - len(falta)}/{len(puxados)} conceitos "
+               f"puxados têm página em {ctx.lang}")
+    for bad in falta[:5]:
+        canvas.raw(ctx.palette.amber(f"      {bad}"))
+
+    paridade = ctx.library.parity_problems()
+    if paridade:
+        problemas += len(paridade)
+        canvas.raw(f"  {ctx.palette.red('✘')} paridade entre traduções")
+        for bad in paridade[:5]:
+            canvas.raw(ctx.palette.red(f"      {bad}"))
+
+    try:
+        subjects = load_subjects()
+        canvas.raw(f"  {ctx.palette.green('✔')} {'projetos':<8} "
+                   f"{len(subjects)} contrato(s): " + ", ".join(sorted(subjects)))
+    except Exception as exc:  # noqa: BLE001
+        problemas += 1
+        canvas.raw(f"  {ctx.palette.red('✘')} contratos: {exc}")
+
+    canvas.blank().rule()
+    if problemas:
+        canvas.raw(" " + ctx.palette.red(ctx.palette.bold(
+            f"{problemas} problema(s) no conteúdo")))
+    else:
+        canvas.raw(" " + ctx.palette.green(ctx.palette.bold(
+            "o conteúdo está consistente")))
+    canvas.blank()
+    canvas.show(clear=False)
+    return 1 if problemas else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     palette = Palette(enabled=False) if args.no_color else None
@@ -250,7 +338,12 @@ def main(argv: list[str] | None = None) -> int:
                      lang=args.lang) as ctx:
         clear = not args.no_clear
 
+        if args.versao:
+            return cmd_versao(ctx)
+
         if args.command == "doctor":
+            if args.ci:
+                return cmd_conteudo(ctx)
             return cmd_doctor(ctx)
         if args.command == "list":
             return cmd_list(ctx)

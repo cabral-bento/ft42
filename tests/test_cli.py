@@ -528,3 +528,63 @@ def test_exame_diz_que_ficheiro_escrever(db, capsys, monkeypatch):
     out = capsys.readouterr().out
     assert "escreve o ficheiro ft_strlen.c" in out
     assert "submete" in out
+
+
+# ===========================================================================
+#  Versão, validação de conteúdo e instalador
+# ===========================================================================
+
+
+def test_versao(db, capsys):
+    from ft42.version import VERSION
+
+    assert main(["--db", str(db), "--no-color", "--versao"]) == 0
+    out = capsys.readouterr().out
+    assert VERSION in out
+    assert "O QUE MUDOU" in out
+
+
+def test_changelog_esta_ordenado():
+    from ft42.version import CHANGELOG, VERSION
+
+    versoes = [v for v, _ in CHANGELOG]
+    assert versoes[0] == VERSION, "a primeira linha é a versão actual"
+    chaves = [tuple(int(p) for p in v.split(".")) for v in versoes]
+    assert chaves == sorted(chaves, reverse=True), "do mais recente ao mais antigo"
+
+
+def test_doctor_ci_valida_o_conteudo(db, capsys):
+    """É o que uma máquina corre antes de confiar numa versão nova."""
+    code = main(["--db", str(db), "--no-color", "--ci", "doctor"])
+    out = capsys.readouterr().out
+    assert "VALIDAÇÃO DO CONTEÚDO" in out
+    assert "50/50" in out
+    assert "70/70" in out
+    assert code == 0, out
+
+
+def test_instalador_existe_e_e_executavel():
+    raiz = Path(__file__).resolve().parents[1]
+    script = raiz / "instalar.sh"
+    assert script.exists()
+    assert script.stat().st_mode & 0o111
+
+
+def test_instalador_tem_sintaxe_valida():
+    import subprocess
+
+    raiz = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        ["bash", "-n", str(raiz / "instalar.sh")],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_instalador_nao_copia_nada():
+    """Cria um alias para onde o repositório está, para um `git pull`
+    actualizar a ferramenta e não haver duas cópias a divergir."""
+    raiz = Path(__file__).resolve().parents[1]
+    texto = (raiz / "instalar.sh").read_text()
+    assert "alias ft42=" in texto
+    assert "cp -r" not in texto
