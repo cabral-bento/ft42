@@ -233,7 +233,12 @@ portuguesa com um aviso, em vez de um ecrã vazio.
 pronto e testado — `coverage()` já reporta `en` e `fr` a zero, e o teste de
 paridade apanha uma secção perdida numa tradução.
 
-### Fase 4 — Exames (rank 02–06)
+**Decisão de ordem:** a segunda vaga passa para depois das fases 4, 5 e 7. A
+razão é que essas fases acrescentam exercícios que puxam conceitos novos, logo
+páginas novas — traduzir antes seria traduzir duas vezes. Traduz-se uma vez,
+quando o conjunto de páginas estiver estável.
+
+### ✅ Fase 4 — Exames (concluída 2026-11-30)
 
 **Passos:**
 
@@ -242,6 +247,42 @@ paridade apanha uma secção perdida numa tradução.
    trabalho da Fase 1 do examshell (compilação verificada, sinais, timeout).
 3. Acrescentar o modo cronometrado, como no exame real.
 4. Marcar os exercícios extra como opcionais, com um filtro na lista.
+
+**Feito.** `core/cex.py` (oráculo de C), `core/cpack.py`, e
+`tools/importar_exames.py`, que se guarda para reimportar quando o upstream
+acrescentar exercícios.
+
+**70 exercícios, 439 casos de teste.** O que se importou foram os **argumentos**
+— centenas de casos pensados por quem escreveu os exercícios, e a única coisa
+difícil de recriar. O `tester.sh` original foi descartado, porque era
+precisamente a parte errada: não verificava a compilação, descartava o stderr e
+não distinguia um crash de um output vazio. Cinco exercícios ficaram de fora por
+não terem solução de referência (`scanf`, `tsp`, `vbc`, `argo`, `mini_serv`
+parcialmente) — sem referência não há oráculo.
+
+Acrescentou-se a verificação de **funções proibidas** por `nm -u`, que o
+examshell nunca fazia, e seis páginas novas de biblioteca sobre ponteiros e
+memória, que os exames passaram a puxar (43 páginas no total).
+
+Quatro achados, dois deles estruturais:
+
+- **os exames estavam trancados para sempre.** Exigiam conceitos de C que
+  nenhum trilho ensinava, e o trilho de Makefile exigia `compilar` sem ninguém o
+  ensinar — os testes de cada pack mascaravam-no porque declaravam o conceito
+  antes de começar. Agora os exames **ensinam** o C que exercitam, e há um teste
+  que percorre os três trilhos partindo só de "abri o terminal";
+- **a linha vazia não pode submeter um ficheiro de código.** A Norma da 42 exige
+  uma linha em branco depois das declarações, e a primeira versão submetia três
+  linhas de uma função de oito. O terminador passou a ser um `.` sozinho;
+- `Allowed functions:` **vazio** num subject significa "nenhuma função externa",
+  o caso mais estrito. Tratá-lo como "sem verificação" deixava passar um
+  `return (strlen(s));` dentro do `ft_strlen`;
+- o compilador substitui `printf("x\n")` por `puts` e `printf("%c")` por
+  `putchar`, e a verificação acusava o aluno de usar algo que nunca escreveu —
+  em 10 dos 70. O conjunto permitido passou a ser a união da lista do subject
+  com o que a própria referência usa.
+
+**Falta:** o modo cronometrado (passo 3) e o filtro de opcionais (passo 4).
 
 ### Fase 5 — Testers de projeto
 

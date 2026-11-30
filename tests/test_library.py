@@ -21,6 +21,7 @@ from ft42.core.library import (  # noqa: E402
     parse,
 )
 from ft42.core.makepack import load_make_pack  # noqa: E402
+from ft42.core.cpack import load_c_pack  # noqa: E402
 from ft42.core.shellpack import load_shell_pack  # noqa: E402
 from ft42.ui.screen import Palette  # noqa: E402
 
@@ -35,7 +36,7 @@ def pulled() -> set[str]:
     """Os conceitos que os exercícios referenciam, com os pré-requisitos."""
     curriculum = load_curriculum()
     wanted: set[str] = set()
-    for exercise in (*load_shell_pack(), *load_make_pack()):
+    for exercise in (*load_shell_pack(), *load_make_pack(), *load_c_pack()):
         wanted |= set(exercise.teaches) | set(exercise.requires)
 
     closure = set(wanted)
@@ -75,8 +76,10 @@ def test_cada_exercicio_tem_uma_pagina_para_oferecer(tmp_path):
     assert sem == [], f"exercícios sem página associada: {sem}"
 
 
-def test_sao_trinta_e_sete(library):
-    assert len(library.for_lang("pt")) == 37
+def test_paginas_cobrem_tudo_o_que_e_puxado(library, pulled):
+    """O número cresce com os packs novos; o que tem de ser exacto é a
+    correspondência com o que os exercícios puxam."""
+    assert len(library.for_lang("pt")) == len(pulled)
 
 
 # ===========================================================================
@@ -134,7 +137,7 @@ def test_conceito_sem_pagina_devolve_nada(library):
 def test_cobertura_por_lingua(library, pulled):
     cobertura = library.coverage(sorted(pulled))
     assert set(cobertura) == set(LANGS)
-    assert cobertura["pt"] == (37, 37)
+    assert cobertura["pt"][0] == cobertura["pt"][1]
     # As traduções ainda não existem, e a cobertura tem de o dizer.
     assert cobertura["en"][0] == 0
     assert cobertura["fr"][0] == 0

@@ -84,7 +84,6 @@ class Home(nav.Base):
 #: Trilhos por construir. Aparecem na lista de propósito: esconder o que falta
 #: faz a ferramenta parecer menor do que é e deixa a pessoa sem saber o que vem.
 PLANNED = [
-    ("exames", "Exames", "rank 02 a 06"),
     ("projetos", "Projetos", "libft, ft_printf, …"),
 ]
 
@@ -299,7 +298,7 @@ class Exercise(nav.Base):
 
     def extra_keys(self):
         return (
-            keys.Key("", keys.Act.DEFAULT, "mais linhas"),
+            keys.Key("", keys.Act.DEFAULT, "escrever"),
             keys.Key("p", keys.Act.HINT, "pista"),
             keys.Key("s", keys.Act.SOLUTION, "solução"),
             keys.Key("b", keys.Act.LIBRARY, "biblioteca"),
@@ -310,12 +309,20 @@ class Exercise(nav.Base):
         """Aqui o que se escreve é a resposta, não uma tecla."""
         return True
 
+    @property
+    def whole_file(self) -> bool:
+        """Se a resposta é um ficheiro inteiro, em vez de um comando."""
+        return self.exercise.id.startswith(("exame/", "make/"))
+
     def draw(self, ctx, canvas: Canvas) -> None:
         stats = ctx.progress.stats(self.exercise.id)
         meta = f"nível {self.exercise.level.value} · {stats.attempts} tentativa(s)"
         if stats.solved:
             meta += " · " + ctx.palette.green("resolvido")
         canvas.raw(" " + ctx.palette.grey(meta))
+        if getattr(self.exercise, "filename", None):
+            canvas.raw(" " + ctx.palette.grey(
+                f"escreve o ficheiro {self.exercise.filename}"))
         canvas.blank()
         canvas.text(self.exercise.statement, indent=" ")
 
@@ -333,7 +340,13 @@ class Exercise(nav.Base):
                 canvas.text(guia.explanation, indent="  ")
 
         canvas.blank()
-        canvas.text("Carrega **enter** e escreve a resposta.", indent="  ")
+        if self.whole_file:
+            canvas.text(
+                f"Escreve o ficheiro. Uma linha com só **{END}** submete.",
+                indent="  ",
+            )
+        else:
+            canvas.text("Escreve a resposta e carrega enter.", indent="  ")
 
     def on_key(self, ctx, action):
         if action is keys.Act.SKIP:
@@ -367,7 +380,7 @@ class Exercise(nav.Base):
         if action is keys.Act.DEFAULT:
             # Enter sozinho: para quem quer escrever uma resposta de várias
             # linhas sem a primeira já contar.
-            extra = _read_lines(ctx)
+            extra = _read_lines(ctx, always=self.whole_file)
             if extra is None or not extra.strip():
                 return nav.stay("Não escreveste nada.")
             return self._submit(ctx, extra)
@@ -376,7 +389,7 @@ class Exercise(nav.Base):
 
     def on_text(self, ctx, text: str) -> nav.Step:
         """A primeira linha já escrita; continua a ler até uma linha vazia."""
-        rest = _read_lines(ctx, first=text)
+        rest = _read_lines(ctx, first=text, always=self.whole_file)
         if rest is None:
             return nav.stay("Resposta cancelada.")
         return self._submit(ctx, rest)
@@ -398,17 +411,35 @@ class Exercise(nav.Base):
         return nav.STAY
 
 
-def _read_lines(ctx, first: str = "") -> str | None:
+def _is_c_exercise(exercise) -> bool:
+    return exercise.id.startswith("exame/")
+
+
+#: Termina um ficheiro escrito à mão. Um ponto sozinho nunca é uma linha de C
+#: nem de Makefile, e a linha vazia não serve: o código tem-nas por convenção —
+#: a Norma da 42 até exige uma depois das declarações. A primeira versão usava a
+#: linha vazia e submetia três linhas de uma função de oito.
+END = "."
+
+
+def _read_lines(ctx, first: str = "", always: bool = False) -> str | None:
     """Continua a ler linhas até uma vazia. `None` se a pessoa cancelar.
 
-    Uma resposta de uma linha — o caso normal — submete-se logo, sem exigir a
-    linha vazia: quem escreve `pwd` e carrega enter espera que aconteça algo.
-    Só se a primeira linha terminar em `\\` ou abrir um here-document é que se
+    Uma resposta de uma linha — o caso normal na shell — submete-se logo, sem
+    exigir a linha vazia: quem escreve `pwd` e carrega enter espera que aconteça
+    algo. Só se a linha terminar em `\\` ou abrir um here-document é que se
     continua a ler.
+
+    Com `always`, lê sempre até uma linha vazia. É o que os exercícios de C e de
+    Makefile precisam: ali escreve-se um ficheiro inteiro, e uma linha só nunca
+    é uma resposta completa.
     """
     lines = [first] if first else []
-    if lines and not _wants_more(lines[-1]):
+    if lines and not always and not _wants_more(lines[-1]):
         return lines[0]
+    if always:
+        print(ctx.palette.grey(
+            f"  (escreve o ficheiro; uma linha com só «{END}» submete)"))
 
     while True:
         try:
@@ -416,6 +447,12 @@ def _read_lines(ctx, first: str = "") -> str | None:
         except (EOFError, KeyboardInterrupt):
             print()
             return None
+        if always:
+            # Aqui a linha vazia faz parte do ficheiro.
+            if line.strip() == END:
+                return "\n".join(lines)
+            lines.append(line)
+            continue
         if not line.strip():
             return "\n".join(lines)
         lines.append(line)

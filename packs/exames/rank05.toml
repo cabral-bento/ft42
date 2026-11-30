@@ -1,0 +1,688 @@
+#  Exercícios de exame, importados do 42_examshell.
+#
+#  Gerado por tools/importar_exames.py — não editar à mão.
+#  O que se aproveitou foram os ARGUMENTOS de teste; o tester.sh
+#  original foi descartado, porque não verificava a compilação, nem
+#  detectava sinais, nem distinguia um crash de um output vazio.
+
+[[exercise]]
+id = "exame/052-bsq"
+title = "bsq"
+level = 5
+filename = "bsq.c"
+rank = "rank05"
+teaches = []
+requires = ["malloc", "ponteiro-ponteiro"]
+allowed = ["malloc", "calloc", "realloc", "free", "fopen", "fclose"]
+statement = """
+Assignment name              : bsq
+Expected files               : *.c *.h
+Allowed functions and globals: malloc, calloc, realloc, free, fopen, fclose,
+getline, fscanf, fputs, fprintf, stderr, stdout, stdin, errno
+--------------------------------------------------------------------------------
+
+The aim of this program is to find the biggest square on a map, avoiding obstacles.
+A file containing the map will be provided. It'll have to be passed as an argument for your program.
+The first line of the map contains information on how to read the map (space separated) :
+ - The number of lines on the map;
+ - The "empty" character;
+ - The "obstacle" character;
+ - The "full" character.
+The map is made up of '"empty" characters', lines and '"obstacle" characters'.
+The aim of the program is to replace '"empty" characters' by '"full" characters' in order to represent the biggest square possible.
+In the case that more than one solution exists, we'll choose to represent the square that's closest to the top of the map, then the one that's most to the left.
+When your program receives more than one map in argument, each solution or "map error" must be followed by a line break.
+Should there be no passed arguments, your program must be able to read on the standard input.
+
+Definition of a valid map :
+ - All lines must have the same length.
+ - There's at least one line of at least one box.
+ - At each end of line, there's a line break.
+ - The characters on the map can only be those introduced in the first line.
+ - The map is invalid if a character is missing from the first line, or if two characters (of empty, full and obstacle) are identical.
+ - The characters can be any printable character, even numbers.
+ - In case of an invalid map, your program should display "map error" on the error output followed by a line break. Your program will then move on to the next map.
+
+example:
+%>cat example_file
+9 . o x
+...........................
+....o......................
+............o..............
+...........................
+....o......................
+...............o...........
+...........................
+......o..............o.....
+..o.......o................
+%>./bsq example_file
+.....xxxxxxx...............
+....oxxxxxxx...............
+.....xxxxxxxo..............
+.....xxxxxxx...............
+....oxxxxxxx...............
+.....xxxxxxx...o...........
+.....xxxxxxx...............
+......o..............o.....
+..o.......o................
+%>
+"""
+solution = """
+
+#include "bsq.h"
+
+int loadElements(FILE* file, t_elements* elements)
+{
+	int ret = fscanf(file, "%d %c %c %c", &(elements->n_lines), &(elements->empty), &(elements->obstacle), &(elements->full));
+
+	if((ret != 4))
+		return(-1);
+
+	if(elements->n_lines <= 0)
+		return(-1);
+	if(elements->empty == elements->obstacle || elements->empty == elements->full || elements->obstacle == elements->full)
+		return(-1);
+	if(elements->empty < 32 || elements->empty > 126)
+		return(-1);
+	if(elements->obstacle < 32 || elements->obstacle > 126)
+		return(-1);
+	if(elements->full < 32 || elements->full > 126)
+		return(-1);
+
+	return(0);
+}
+
+char* ft_substr(char* arr, int start, int len)
+{
+	char* str = (char*)malloc(len + 1);
+	if (!str)
+		return (NULL);
+	int i = 0;
+	int j = 0;
+	while (arr[i])
+	{
+		if ((i >= start) && (j < len))
+		{
+			str[j] = arr[i];
+			j++;
+		}
+		i++;
+	}
+	str[j] = '\\0';
+	return(str);
+}
+
+void free_map(char** arr)
+{
+	int	i = 0;
+	if(arr)
+	{
+		while (arr[i] != NULL)
+		{
+			if(arr[i])
+				free(arr[i]);
+			i++;
+		}
+		free(arr);
+	}
+}
+
+void print(char** arr)
+{
+	int i = 0;
+	while(arr[i])
+	{
+		printf("%s\\n", arr[i]);
+		i++;
+	}
+	printf("\\n");
+}
+
+int element_control(char** map, char c1, char c2)
+{
+	int i = 0;
+	while(map[i])
+	{
+		int j = 0;
+		while(map[i][j] != '\\0')
+		{
+			if((map[i][j] != c1) && (map[i][j] != c2))
+				return(-1);
+			j++;
+		}
+		i++;
+	}
+	return(0);
+}
+
+int loadMap(FILE* file, t_map* map, t_elements* elements)
+{
+	map->height = elements->n_lines;
+	map->grid = (char**)malloc((map->height + 1) * (sizeof(char *)));
+	map->grid[map->height] = NULL;
+
+	char* line = NULL;
+	size_t len = 0;
+
+	if(getline(&line, &len, file) == -1) {
+		free_map(map->grid);
+		return(-1);
+	}
+
+	//int i = 0;
+	//while(i < elements->n_lines)
+	for(int i = 0; i < map->height; i++)
+	{
+		int read = getline(&line, &len, file);
+		if(read == -1) {
+			free(line);
+			free_map(map->grid);
+			return(-1);
+		}
+		if(line[read - 1] == '\\n')
+			read--;
+		else{
+			free(line);
+			free_map(map->grid);
+			return(-1);
+		}
+		map->grid[i] = ft_substr(line, 0, read);
+		if(!(map->grid[i]))
+		{
+			free(line);
+			free_map(map->grid);
+			return(-1);
+		}
+
+		if(i == 0)
+			map->width = read;
+		else{
+			if(map->width != read){
+				free(line);
+				free_map(map->grid);
+				return(-1);
+			}
+		}
+		//i++;
+	}
+
+	/*
+	ssize_t extra = getline(&line, &len, file);
+	if(extra != -1) {  // Fazladan satır var!
+		free(line);
+		free_map(map->grid);
+		return(-1);
+	}
+	// gerek var mı bilmiyorum??
+	*/
+
+	if(element_control(map->grid, elements->empty, elements->obstacle) == -1) {
+		free(line);
+		free_map(map->grid);
+		return(-1);
+	}
+
+	free(line);
+
+	return (0);
+}
+
+int find_min(int n1, int n2, int n3)
+{
+	int min = n1;
+
+	if(n2 < min)
+		min = n2;
+	if(n3 < min)
+		min = n3;
+	return(min);
+}
+
+void find_big_square(t_map* map, t_square* square, t_elements* elements)
+{
+	// matrix init
+	int matrix[map->height][map->width];
+	for(int i = 0; i < map->height; i++)
+	{
+		for(int j = 0; j < map->width; j++)
+			matrix[i][j] = 0;
+	}
+
+	for(int i = 0; i < map->height; i++)
+	{
+		for(int j = 0; j < map->width; j++)
+		{
+			if(map->grid[i][j] == elements->obstacle)
+				matrix[i][j] = 0;
+			else if(i == 0 || j == 0)
+				matrix[i][j] = 1;
+			else {
+				int min = find_min(matrix[i - 1][j],matrix[i - 1][j - 1], matrix[i][j - 1]);
+				matrix[i][j] = min + 1;
+			}
+
+			if(matrix[i][j] > square->size)
+			{
+				square->size = matrix[i][j];
+				square->i = i - matrix[i][j] + 1;
+				square->j = j - matrix[i][j] + 1;
+			}
+		}
+	}
+	/** matrix print
+	for(int i = 0; i < map->height; i++)
+	{
+		for(int j = 0; j < map->width; j++)
+		{
+			printf("%d", matrix[i][j]);
+		}
+		printf("\\n");
+	}
+	*/
+
+}
+
+void print_filled_square(t_map* map, t_square* square, t_elements* elements)
+{
+
+	for(int i = square->i; i < square->i + square->size; i++)
+	{
+		for(int j = square->j; j < square->j + square->size; j++)
+		{
+			if((i < map->height) && (j < map->width))
+				map->grid[i][j] = elements->full;
+		}
+	}
+
+	for(int i = 0; i < map->height; i++)
+	{
+		fprintf(stdout, "%s\\n", map->grid[i]);
+	}
+}
+
+int execute_bsq(FILE* file)
+{
+	t_elements elements;
+	if(loadElements(file, &elements) == -1)
+		return(-1);
+
+	t_map map;
+	if(loadMap(file, &map, &elements) == -1)
+		return(-1);
+
+	//print(map.grid);
+
+	t_square square;
+	square.size = 0; square.i = 0; square.j = 0;
+	find_big_square(&map, &square, &elements);
+	// printf("size: %d, i: %d, j: %d", square.size, square.i, square.j);
+	print_filled_square(&map, &square, &elements);
+	free_map(map.grid);
+	return(0);
+}
+
+int convert_file_pointer(char* name)
+{
+	FILE* file = fopen(name, "r");
+	if(!file)
+		return(-1);
+	int ret = 0;
+	ret = execute_bsq(file);
+	fclose(file);
+	return(ret);
+}
+
+"""
+[exercise.given]
+"bsq.h" = """
+
+#ifndef BSQ_H
+#define BSQ_H
+
+#define _POSIX_C_SOURCE 200809L
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+typedef struct s_elements
+{
+	int n_lines;
+	char empty;
+	char obstacle;
+	char full;
+
+} t_elements;
+
+typedef struct s_map
+{
+	char** grid;
+	int width;
+	int height;
+} t_map;
+
+typedef struct s_square
+{
+	int size;
+	int i;
+	int j;
+} t_square;
+
+int execute_bsq(FILE* file);
+int convert_file_pointer(char* name);
+
+#endif
+
+"""
+"main.c" = """
+
+#include "bsq.h"
+
+int main(int argc, char* argv[])
+{
+	if(argc == 1)
+	{
+		if(execute_bsq(stdin) == -1)
+			fprintf(stderr, "map error\\n");
+	}
+	else if(argc == 2)
+	{
+		if(convert_file_pointer(argv[1]) == -1)
+			fprintf(stderr, "map error\\n");
+	}
+	else
+	{
+		int i = 1;
+		while(i < argc)
+		{
+			if(convert_file_pointer(argv[i]) == -1)
+				fprintf(stderr, "map error\\n");
+			i++;
+			if(i < argc - 1)
+				fprintf(stdout, "\\n");
+
+		}
+	}
+	return(0);
+}
+
+
+"""
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/052-life"
+title = "life"
+level = 5
+filename = "life.c"
+rank = "rank05"
+teaches = []
+requires = ["malloc", "ponteiro-ponteiro"]
+allowed = ["atoi", "read", "putchar", "malloc", "calloc", "realloc", "free"]
+statement = """
+Assignment name : life
+Expected files : *.c *.h
+Allowed functions: atoi, read, putchar, malloc, calloc, realloc, free
+--------------------------------------------------------------------------------
+You must write a program that will simulate a game of life.
+The prototype of this program is the following:
+./life width height iterations
+Width and height are the dimensions of the board and iterations is the number of
+iterations of the game of life.
+the initial configuration of the board will be drawn by a sequence of commands
+in the standard input.
+Imagine a pen starting in the top left corner of the board.
+Each command is one of these characters:
+
+w a s d -> move the pen up, left, bottom, and right.
+x -> lift or lower the pen in order to start or stop drawing.
+
+Once end of file is reached, your program must simulate a game of life on this
+board and print the result in stdout (each cell alive will be represented by
+the character 'O' and each dead cell will be represented by a space)
+each cell outside of the array will be considered dead
+Example:
+$> echo 'sdxddssaaww' | ./a.out 5 5 0 | cat -e
+     $
+ OOO $
+ O O $
+ OOO $
+     $
+$> echo 'sdxssdswdxdddxsaddawxwdxwaa' | ./a.out 10 6 0 | cat -e
+          $
+ O   OOO  $
+ O     O  $
+ OOO  O   $
+  O  OOO  $
+          $
+$> echo 'dxss' | ./a.out 3 3 0 | cat -e
+ O $
+ O $
+ O $
+$> echo 'dxss' | ./a.out 3 3 1 | cat -e
+   $
+OOO$
+   $
+$> echo 'dxss' | ./a.out 3 3 2 | cat -e
+ O $
+ O $
+ O $
+"""
+solution = """
+#include "life.h"
+
+int init_game(t_game* game, char* argv[])
+{
+	game->width = atoi(argv[1]);
+	game->height = atoi(argv[2]);
+	game->iterations = atoi(argv[3]);
+	game->alive = 'O';
+	game->dead = ' ';
+	game->i = 0;
+	game->j = 0;
+	game->draw = 0;
+	game->board = (char**)malloc((game->height) * sizeof(char *));
+	if(!(game->board))
+		return(-1);
+	for(int i = 0; i < game->height; i++)
+	{
+		game->board[i] = (char *)malloc((game->width) * sizeof(char));
+		if(!(game->board[i])) {
+			free_board(game);
+			return(-1);
+		}
+		for(int j = 0; j < game->width; j++)
+		{
+			game->board[i][j] = ' ';
+		}
+	}
+	return(0);
+}
+
+void fill_board(t_game* game)
+{
+	char buffer;
+	int flag = 0;
+
+	while(read(STDIN_FILENO, &buffer, 1) == 1)
+	{
+		switch (buffer)
+		{
+		case 'w':
+			if(game->i > 0)
+			game->i--;
+			break;
+		case 's':
+			if(game->i < (game->height - 1))
+			game->i++;
+			break;
+		case 'a':
+			if(game->j > 0)
+			game->j--;
+			break;
+		case 'd':
+			if(game->j < (game->width - 1))
+			game->j++;
+			break;
+		case 'x':
+			game->draw = !(game->draw);
+			break;
+		default:
+			flag = 1;
+			break;
+		}
+
+		if(game->draw && (flag == 0))
+		{
+			if((game->i >= 0 )&& (game->i < game->height) && (game->j >= 0) && (game->j < game->width))
+				game->board[game->i][game->j] = game->alive;
+		}
+	}
+}
+
+int count_neighbors(t_game* game, int i, int j)
+{
+	int count = 0;
+	for(int di = -1; di < 2; di++)
+	{
+		for(int dj = -1; dj < 2; dj++)
+		{
+			if((di == 0) && (dj == 0))
+				continue;
+
+			int ni = i + di;
+			int nj = j + dj;
+			if((ni >= 0) && (nj >=0) && (ni < game->height) && (nj < game->width)) {
+				if(game->board[ni][nj] == game->alive)
+					count++;
+			}
+		}
+	}
+	return(count);
+}
+
+int play(t_game* game)
+{
+	char** temp = (char**)malloc((game->height) * sizeof(char *));
+	if(!temp)
+		return(-1);
+	for(int i = 0; i < game->height; i++)
+	{
+		temp[i] = (char *)malloc((game->width) * sizeof(char));
+		if(!(temp[i]))
+			return(-1);
+	}
+
+	for(int i = 0; i < game->height; i++)
+	{
+		for(int j = 0; j < game->width; j++)
+		{
+			int neighbors = count_neighbors(game, i, j);
+			if(game->board[i][j] == game->alive) {
+				if(neighbors == 2 || neighbors == 3) {
+					temp[i][j] = game->alive;
+				}
+				else
+					temp[i][j] = game->dead;
+			}
+			else {
+				if(neighbors == 3) {
+					temp[i][j] = game->alive;
+				}
+				else
+					temp[i][j] = game->dead;
+			}
+		}
+	}
+
+	free_board(game);
+	game->board = temp;
+	return(0);
+}
+
+void print_board(t_game* game)
+{
+	for(int i = 0; i < game->height; i++)
+	{
+		for(int j = 0; j < game->width; j++)
+		{
+			putchar(game->board[i][j]);
+		}
+		putchar('\\n');
+	}
+}
+
+void free_board(t_game* game)
+{
+	if(game->board)
+	{
+		for(int i = 0; i < game->height; i++)
+		{
+			if(game->board[i])
+				free(game->board[i]);
+		}
+		free(game->board);
+	}
+}
+
+int main(int argc, char* argv[])
+{
+	if(argc != 4)
+		return (1);
+
+	t_game game;
+
+	if(init_game(&game, argv) == -1)
+		return(1);
+
+	fill_board(&game);
+
+	for(int i = 0; i < game.iterations; i++) {
+		if(play(&game) == -1) {
+			free_board(&game);
+			return(1);
+		}
+	}
+	print_board(&game);
+	free_board(&game);
+
+	return (0);
+}
+
+"""
+[exercise.given]
+"life.h" = """
+
+#ifndef LIFE
+#define LIFE
+
+#include <stdlib.h>
+#include <unistd.h>
+#include <stdio.h>
+
+
+typedef struct s_game
+{
+	int width;
+	int height;
+	int iterations;
+	char alive;
+	char dead;
+	int i;
+	int j;
+	int draw;
+	char** board;
+} t_game;
+
+int init_game(t_game* game, char* argv[]);
+void fill_board(t_game* game);
+int play(t_game* game);
+void print_board(t_game* game);
+void free_board(t_game* game);
+
+
+#endif
+
+"""
+[[exercise.case]]
+args = []

@@ -1,0 +1,131 @@
+"""Carregamento dos exercícios de C (exames)."""
+
+from __future__ import annotations
+
+import tomllib
+from pathlib import Path
+
+from .cex import CCase, CExercise
+from .curriculum import Item, Level
+
+DEFAULT_C_PACK = Path(__file__).resolve().parents[3] / "packs" / "exames"
+
+
+class CPackError(ValueError):
+    pass
+
+
+def _text(entry: dict, key: str, where: str, required: bool = True) -> str:
+    value = entry.get(key, "")
+    if not isinstance(value, str):
+        raise CPackError(f"{where}: '{key}' tem de ser texto")
+    if required and not value.strip():
+        raise CPackError(f"{where}: falta '{key}'")
+    return value
+
+
+def _tuple(entry: dict, key: str, where: str, default: tuple = ()) -> tuple[str, ...]:
+    value = entry.get(key)
+    if value is None:
+        return default
+    if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
+        raise CPackError(f"{where}: '{key}' tem de ser uma lista de texto")
+    return tuple(value)
+
+
+def load_exercises(path: Path) -> list[CExercise]:
+    with open(path, "rb") as handle:
+        data = tomllib.load(handle)
+
+    entries = data.get("exercise", [])
+    if not isinstance(entries, list):
+        raise CPackError(f"{path.name}: 'exercise' tem de ser uma lista")
+
+    exercises: list[CExercise] = []
+    for position, entry in enumerate(entries, start=1):
+        where = f"{path.name}, exercício #{position}"
+        identifier = entry.get("id")
+        if not isinstance(identifier, str) or not identifier:
+            raise CPackError(f"{where}: falta o 'id'")
+        where = f"{path.name}, exercício '{identifier}'"
+
+        raw_level = entry.get("level")
+        if isinstance(raw_level, bool) or not isinstance(raw_level, int):
+            raise CPackError(f"{where}: 'level' tem de ser um inteiro 0..5")
+        try:
+            level = Level(raw_level)
+        except ValueError as exc:
+            raise CPackError(f"{where}: nível {raw_level} não existe") from exc
+
+        raw_cases = entry.get("case", [])
+        if not isinstance(raw_cases, list) or not raw_cases:
+            raise CPackError(f"{where}: precisa de pelo menos um caso")
+
+        given = entry.get("given", {})
+        if not isinstance(given, dict):
+            raise CPackError(f"{where}: 'given' tem de ser uma tabela")
+
+        try:
+            exercises.append(CExercise(
+                id=identifier,
+                title=_text(entry, "title", where),
+                level=level,
+                statement=_text(entry, "statement", where),
+                solution=_text(entry, "solution", where),
+                filename=_text(entry, "filename", where),
+                given=dict(given),
+                explanation=_text(entry, "explanation", where, required=False),
+                cases=tuple(
+                    CCase(
+                        args=_tuple(c, "args", where),
+                        stdin=_text(c, "stdin", where, required=False),
+                        compare=_tuple(c, "compare", where,
+                                       ("stdout", "status")),
+                        name=_text(c, "name", where, required=False),
+                        timeout=float(c.get("timeout", 10.0)),
+                    )
+                    for c in raw_cases
+                ),
+                teaches=_tuple(entry, "teaches", where),
+                requires=_tuple(entry, "requires", where),
+                hints=_tuple(entry, "hints", where),
+                allowed=(
+                    _tuple(entry, "allowed", where)
+                    if "allowed" in entry else None
+                ),
+                reveal_after=int(entry.get("reveal_after", 3)),
+            ))
+        except ValueError as exc:
+            raise CPackError(f"{where}: {exc}") from exc
+    return exercises
+
+
+def load_c_pack(root: Path | None = None) -> list[CExercise]:
+    directory = Path(root) if root else DEFAULT_C_PACK
+    if not directory.is_dir():
+        return []
+
+    exercises: list[CExercise] = []
+    seen: set[str] = set()
+    for toml_file in sorted(directory.glob("*.toml")):
+        for exercise in load_exercises(toml_file):
+            if exercise.id in seen:
+                raise CPackError(f"exercício duplicado: {exercise.id}")
+            seen.add(exercise.id)
+            exercises.append(exercise)
+    return sorted(exercises, key=lambda e: e.id)
+
+
+def as_items(exercises: list[CExercise]) -> list[Item]:
+    return [
+        Item(
+            id=exercise.id,
+            title=exercise.title,
+            level=Level(exercise.level),
+            teaches=exercise.teaches,
+            requires=exercise.requires,
+            kind="exercise",
+            reveal_after=exercise.reveal_after,
+        )
+        for exercise in exercises
+    ]

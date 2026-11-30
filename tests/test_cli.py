@@ -73,7 +73,7 @@ def test_list_mostra_os_dois_trilhos(db, capsys):
     assert "001  Onde estou?" in out
     assert "050  Um script robusto" in out
     assert "050  O Makefile completo" in out
-    assert "0/100" in out
+    assert "0/170" in out
 
 
 def test_list_marca_trancados(db, capsys):
@@ -202,16 +202,25 @@ def test_trilhos_mostram_os_que_faltam(db, capsys, monkeypatch):
     out = capsys.readouterr().out
     assert "Shell" in out
     assert "Makefile" in out
+    assert "Exames" in out
     assert "Biblioteca" in out
     assert "por construir" in out
 
 
 def test_biblioteca_abre_dos_trilhos(db, capsys, monkeypatch):
-    typing(monkeypatch, "t", "3")
+    typing(monkeypatch, "t", "4")
     run(db)
     out = capsys.readouterr().out
     assert "biblioteca" in out
-    assert "37/37 traduzidas" in out
+    assert "traduzidas" in out
+
+
+def test_trilho_de_exames_abre(db, capsys, monkeypatch):
+    typing(monkeypatch, "t", "3")
+    run(db)
+    out = capsys.readouterr().out
+    assert "trilhos › exames" in out
+    assert "de 70" in out
 
 
 def test_tecla_b_salta_do_exercicio_para_a_pagina(db, capsys, monkeypatch):
@@ -236,7 +245,7 @@ def test_ler_conceito_inexistente(db, capsys, monkeypatch):
 
 
 def test_trilho_por_construir_avisa(db, capsys, monkeypatch):
-    typing(monkeypatch, "t", "4")
+    typing(monkeypatch, "t", "5")
     run(db)
     assert "ainda não existe" in capsys.readouterr().out
 
@@ -453,3 +462,69 @@ def test_linha_que_acaba_em_pipe_continua(db, monkeypatch):
     assert _wants_more("if [ -f x ]; then")
     assert not _wants_more("pwd")
     assert not _wants_more("sort votos.txt | uniq")
+
+
+# ===========================================================================
+#  Exercícios que são um ficheiro inteiro
+# ===========================================================================
+
+
+def unlock_all_but_exams(db: Path) -> None:
+    from ft42.core.progress import Progress
+
+    with Progress(db) as progress:
+        for n in range(1, 51):
+            progress.record(f"shell/{n:03d}", passed=True, seconds=1)
+            progress.record(f"make/{n:03d}", passed=True, seconds=1)
+
+
+def test_ficheiro_de_c_aceita_linhas_em_branco(db, capsys, monkeypatch):
+    """A Norma da 42 exige uma linha em branco depois das declarações.
+
+    A primeira versão usava a linha vazia para submeter, e por isso submetia
+    três linhas de uma função de oito — e dizia que o código não compilava.
+    """
+    unlock_all_but_exams(db)
+    typing(
+        monkeypatch,
+        "int\tft_strlen(char *str)",
+        "{",
+        "\tint\ti;",
+        "",                       # a linha em branco faz parte do ficheiro
+        "\ti = 0;",
+        "\twhile (str[i])",
+        "\t\ti++;",
+        "\treturn (i);",
+        "}",
+        ".",                      # o ponto sozinho é que submete
+    )
+    run(db, "shell", "exame/020-ft_strlen")
+    out = capsys.readouterr().out
+    assert "correcto" in out
+    assert "17/17" in out
+
+
+def test_funcao_proibida_num_exame(db, capsys, monkeypatch):
+    unlock_all_but_exams(db)
+    typing(
+        monkeypatch,
+        "#include <string.h>",
+        "int\tft_strlen(char *s)",
+        "{",
+        "\treturn ((int)strlen(s));",
+        "}",
+        ".",
+    )
+    run(db, "shell", "exame/020-ft_strlen")
+    out = capsys.readouterr().out
+    assert "não permitida" in out
+    assert "strlen" in out
+
+
+def test_exame_diz_que_ficheiro_escrever(db, capsys, monkeypatch):
+    unlock_all_but_exams(db)
+    typing(monkeypatch)
+    run(db, "shell", "exame/020-ft_strlen")
+    out = capsys.readouterr().out
+    assert "escreve o ficheiro ft_strlen.c" in out
+    assert "submete" in out

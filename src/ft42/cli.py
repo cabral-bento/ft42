@@ -54,8 +54,9 @@ def cmd_doctor(ctx: app.Context) -> int:
 
     canvas.blank().label("ambiente")
     canvas.raw(f"  python      {sys.version.split()[0]}")
-    canvas.raw(f"  conteúdo    {len(ctx.shell)} de shell + {len(ctx.make)} de Makefile, "
-               f"{len(ctx.curriculum.concepts)} conceitos")
+    canvas.raw(f"  conteúdo    {len(ctx.shell)} de shell + {len(ctx.make)} de Makefile"
+               f" + {len(ctx.exame)} de exame")
+    canvas.raw(f"  escada      {len(ctx.curriculum.concepts)} conceitos")
     canvas.raw(f"  biblioteca  {len(ctx.library.for_lang(ctx.lang))} páginas "
                f"em {ctx.lang}")
     canvas.raw(f"  progresso   {ctx.progress.path}")

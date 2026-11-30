@@ -1,0 +1,110 @@
+#  Exercícios de exame, importados do 42_examshell.
+#
+#  Gerado por tools/importar_exames.py — não editar à mão.
+#  O que se aproveitou foram os ARGUMENTOS de teste; o tester.sh
+#  original foi descartado, porque não verificava a compilação, nem
+#  detectava sinais, nem distinguia um crash de um output vazio.
+
+[[exercise]]
+id = "exame/060-mini_serv"
+title = "mini_serv"
+level = 5
+filename = "mini_serv.c"
+rank = "rank06"
+teaches = []
+requires = ["malloc", "ponteiro-ponteiro"]
+allowed = ["write", "close", "select", "socket", "accept", "listen", "send", "recv", "bind", "strstr", "malloc", "realloc", "free", "calloc", "bzero", "atoi", "sprintf", "strlen", "exit", "strcpy", "strcat", "memset"]
+statement = """
+Assignment name  : mini_serv
+Expected files   : mini_serv.c
+Allowed functions: write, close, select, socket, accept, listen, send, recv, bind, strstr, malloc, realloc, free, calloc, bzero, atoi, sprintf, strlen, exit, strcpy, strcat, memset
+--------------------------------------------------------------------------------
+
+Write a program that will listen for client to connect on a certain port on 127.0.0.1 and will let clients to speak with each other
+
+This program will take as first argument the port to bind to
+If no argument is given, it should write in stderr "Wrong number of arguments" followed by a \\n and exit with status 1
+If a System Calls returns an error before the program start accepting connection, it should write in stderr "Fatal error" followed by a \\n and exit with status 1
+If you cant allocate memory it should write in stderr "Fatal error" followed by a \\n and exit with status 1
+
+Your program must be non-blocking but client can be lazy and if they don't read your message you must NOT disconnect them...
+
+Your program must not contains #define preproc
+Your program must only listen to 127.0.0.1
+The fd that you will receive will already be set to make 'recv' or 'send' to block if select hasn't be called before calling them, but will not block otherwise. 
+
+When a client connect to the server:
+- the client will be given an id. the first client will receive the id 0 and each new client will received the last client id + 1
+- %d will be replace by this number
+- a message is sent to all the client that was connected to the server: "server: client %d just arrived\\n"
+
+clients must be able to send messages to your program.
+- message will only be printable characters, no need to check
+- a single message can contains multiple \\n
+- when the server receive a message, it must resend it to all the other client with "client %d: " before every line!
+
+When a client disconnect from the server:
+- a message is sent to all the client that was connected to the server: "server: client %d just left\\n"
+
+Memory or fd leaks are forbidden
+
+To help you, you will find the file main.c with the beginning of a server and maybe some useful functions. (Beware this file use forbidden functions or write things that must not be there in your final program)
+
+Warning our tester is expecting that you send the messages as fast as you can. Don't do un-necessary buffer.
+
+Evaluation can be a bit longer than usual...
+
+Hint: you can use nc to test your program
+Hint: you should use nc to test your program
+Hint: To test you can use fcntl(fd, F_SETFL, O_NONBLOCK) but use select and NEVER check EAGAIN (man 2 send)
+"""
+solution = """
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+
+int main(int argc, char *argv[])
+{
+    if (argc != 2)
+    {
+        fprintf(stderr, "Wrong number of arguments\\n");
+        exit(1);
+    }
+    
+    int port = atoi(argv[1]);
+    int server_fd = socket(AF_INET, SOCK_STREAM, 0);
+    
+    if (server_fd < 0)
+    {
+        fprintf(stderr, "Fatal error\\n");
+        exit(1);
+    }
+    
+    struct sockaddr_in address;
+    address.sin_family = AF_INET;
+    address.sin_port = htons(port);
+    address.sin_addr.s_addr = inet_addr("127.0.0.1");
+    
+    if (bind(server_fd, (struct sockaddr *)&address, sizeof(address)) < 0)
+    {
+        fprintf(stderr, "Fatal error\\n");
+        exit(1);
+    }
+    
+    if (listen(server_fd, 10) < 0)
+    {
+        fprintf(stderr, "Fatal error\\n");
+        exit(1);
+    }
+    
+    printf("ready\\n");
+    close(server_fd);
+    return (0);
+}
+"""
+[[exercise.case]]
+args = []

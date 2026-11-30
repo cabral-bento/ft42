@@ -1,0 +1,1650 @@
+#  Exercícios de exame, importados do 42_examshell.
+#
+#  Gerado por tools/importar_exames.py — não editar à mão.
+#  O que se aproveitou foram os ARGUMENTOS de teste; o tester.sh
+#  original foi descartado, porque não verificava a compilação, nem
+#  detectava sinais, nem distinguia um crash de um output vazio.
+
+[[exercise]]
+id = "exame/031-broken_gnl"
+title = "broken_gnl"
+level = 3
+filename = "broken_gnl.c"
+rank = "rank03"
+teaches = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+requires = ["funcao", "array", "string"]
+allowed = ["read", "free", "malloc"]
+statement = """
+Assignment name : broken_GNL
+Expected files  : get_next_line.c get_next_line.h
+Allowed functions : read, free, malloc
+--------------------------------------------------------------------------------
+Repair the function ‘get_next_line’ in the file get_next_line.c, whose prototype should be:
+char *get_next_line(int fd);
+
+You may need to repair other functions as well.
+
+Description of the ‘get_next_line’ function:
+
+Your function must return a line that has been read from the file descriptor
+passed as a parameter.
+
+A ‘line that has been read’ is defined as a succession of 0 to n characters
+ending with ‘\\n’ (ASCII code 0x0a) or with End of File (EOF).
+
+The line should be returned including the ‘\\n’ if there is one at the end
+of the line that has been read.
+
+When you reach the EOF, you must store the current buffer in a char * and
+return it. If the buffer is empty, you must return NULL.
+
+In case of an error, return NULL.
+
+If not returning NULL, the pointer should be freeable.
+
+Your program will be compiled with the flag -D BUFFER_SIZE=xx, which must be
+used as the buffer size for the read calls in your functions.
+
+Your function must be free of memory leaks.
+
+When you reach the EOF, your function should not keep any memory allocated with
+malloc except for the line that has been returned.
+
+Calling your function get_next_line in a loop will allow you to read
+the text available on a file descriptor one line at a time until the end of the
+text, regardless of the size of the text or any of its lines.
+
+Make sure that your function behaves correctly when reading from a file, from the
+standard output, from a redirection etc.
+
+No call to another function will be done on the file descriptor between two calls
+of get_next_line.
+
+Finally, we consider that get_next_line has undefined behavior when reading
+from a binary file.
+--------------------------------------------------------------------------------
+"""
+solution = """
+/*
+ * EXERCISE: BROKEN_GNL (Get Next Line)
+ * 
+ * DESCRIPTION:
+ * Implement get_next_line that reads line by line from a file descriptor.
+ * This version may contain special cases or intentional "bugs".
+*/
+
+#include "get_next_line.h"
+
+char *ft_strchr(char *s, int c)
+{
+  int i = 0;
+  while(s[i] != c)
+    i++;
+  if (s[i] == c)
+    return s + i;
+  else
+    return NULL;
+}
+
+void *ft_memcpy(void *dest, const void *src, size_t n)
+{
+  while(--n > 0)
+    ((char *)dest)[n - 1] = ((char *)src)[n - 1];
+  return dest;
+}
+
+size_t ft_strlen(char *s)
+{
+  size_t res = 0;
+  while (*s)
+  {
+    s++;
+    res++;
+  }
+  return res;
+}
+
+int str_append_mem(char **s1, char *s2, size_t size2)
+{
+  size_t size1 = ft_strlen(*s1);
+  char *tmp = malloc(size2 + size1 + 1);
+  if (!tmp)
+    return 0;
+  ft_memcpy(tmp, *s1, size1);
+  ft_memcpy(tmp + size1, s2, size2);
+  tmp[size1 + size2] = '\\0';
+  free(*s1);
+  *s1 = tmp;
+  return 1; 
+}
+
+int str_append_str(char **s1, char *s2)
+{
+  return str_append_mem(s1, s2, ft_strlen(s2));
+}
+
+void *ft_memmove(void *dest, const void *src, size_t n)
+{
+  if (dest > src)
+    return ft_memmove(dest, src, n);
+  else if (dest == src)
+    return dest;
+  size_t i = ft_strlen((char *)src) - 1;
+  while (i >= 0)
+  {
+    ((char *)dest)[i] = ((char *)src)[i];
+    i--;
+  }
+  return dest;
+}
+
+char *get_next_line(int fd)
+{
+  static char b[BUFFER_SIZE + 1] = "";
+  char *ret = NULL;
+  char *tmp = ft_strchr(b, '\\n');
+  while(!tmp)
+  {
+    if (!str_append_str(&ret, b))
+      return (NULL);
+    int read_ret = read(fd, b, BUFFER_SIZE);
+    if (read_ret == -1)
+      return (NULL);
+    b[read_ret] = 0;
+  }
+  if (!str_append_mem(&ret, b, tmp - b + 1))
+  {
+    free(ret);
+    return NULL;
+  }
+  return ret;
+}
+"""
+[exercise.given]
+"get_next_line.h" = """
+#ifndef GNL
+# define GNL
+
+#include <stdlib.h>
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <fcntl.h>
+
+
+# ifndef BUFFER_SIZE
+#  define BUFFER_SIZE 10
+# endif
+
+char    *get_next_line(int fd);
+
+#endif
+"""
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/031-filter"
+title = "filter"
+level = 3
+filename = "filter.c"
+rank = "rank03"
+teaches = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+requires = ["funcao", "array", "string"]
+allowed = ["read", "write", "strlen", "memmem", "memmove", "malloc", "calloc"]
+statement = """
+Assignment name: filter
+Expected files: filter.c
+Allowed functions: read, write, strlen, memmem, memmove, malloc, calloc,
+realloc, free, printf, fprintf, stdout, stderr, perror
+--------------------------------------------------------------------------------
+
+Write a program that will take one and only one argument.
+
+Your program will then read from stdin and write all the content read in stdout
+except that every occurrence of s must be replaced by '*' (as many as the length
+of s). Your program will be tested with random buffer sizes, using a custom read
+function. Therefore the buffer being set in your program will be filled with a
+different number of chars each new call.
+
+
+For example:
+
+./filter bonjour
+will behave in the same way as:
+sed 's/bonjour/*******/g'
+
+./filter abc
+will behave in the same way as:
+sed's/abc/***/g'
+
+More generally your program must be the equivalent of the shell script filter.sh
+present in this directory (you can compare your program with it).
+
+In case of error during a read or a malloc, you must write "Error: " followed by
+the error message in stderr and return 1.
+
+If the program is called without arguments or with an empty argument or with multiple
+arguments, it must return 1.
+
+For example this should work:
+
+$> echo 'abcdefaaaabcdeabcabcdabc' | ./filter abc | cat -e
+***defaaa***de******d***$
+$> echo 'ababcabababc' | ./filter ababc | cat -e
+*****ab*****$
+$>
+
+NOTES:
+memmem includes:
+                #define _GNU_SOURCE
+			    #include <string.h>
+
+perror includes:
+                #include <errno.h>
+
+read includes:
+                #include <fcntl.h>
+"""
+solution = """
+/*
+ * EJERCICIO: FILTER
+ * 
+ * DESCRIPCIÓN: 
+ * Leer de stdin y escribir a stdout, pero reemplazando todas las ocurrencias
+ * de una cadena dada por asteriscos (*) de la misma longitud.
+ * 
+ * CONCEPTOS CLAVE:
+ * 1. LECTURA DINÁMICA: read() con buffer variable
+ * 2. BÚSQUEDA DE PATRONES: strstr() o memmem()
+ * 3. GESTIÓN DE MEMORIA: realloc() para buffer dinámico
+ * 4. MANEJO DE ERRORES: perror() para errores de sistema
+ * 
+ * ALGORITMO:
+ * 1. Leer todo el contenido de stdin en un buffer dinámico
+ * 2. Buscar todas las ocurrencias del patrón
+ * 3. Reemplazar cada ocurrencia con asteriscos
+ * 4. Escribir el resultado a stdout
+ */
+
+#define _GNU_SOURCE  // Para memmem()
+#ifndef BUFFER_SIZE
+# define BUFFER_SIZE 42
+#endif
+
+#include <unistd.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <errno.h>
+#include <string.h>
+
+// Función para encontrar y reemplazar todas las ocurrencias
+void ft_filter(char *buffer, const char *target)
+{
+    int i = 0;
+    int target_len = strlen(target);
+    int j, k;
+
+    /*
+     * ALGORITMO DE BÚSQUEDA Y REEMPLAZO:
+     * - Recorrer el buffer carácter por carácter
+     * - En cada posición, verificar si coincide con el patrón
+     * - Si coincide, escribir asteriscos y saltar la longitud del patrón
+     * - Si no coincide, escribir el carácter original
+     */
+    
+    while (buffer[i])
+    {
+        j = 0;
+        // Verificar si hay coincidencia desde la posición actual
+        while (target[j] && (buffer[i + j] == target[j]))
+            j++;
+        
+        if (j == target_len) // Coincidencia completa encontrada
+        {
+            // Escribir asteriscos en lugar del patrón
+            k = 0;
+            while (k < target_len)
+            {
+                write(1, "*", 1);
+                k++;
+            }
+            i += target_len; // Saltar el patrón completo
+        }
+        else
+        {
+            // No hay coincidencia, escribir carácter original
+            write(1, &buffer[i], 1);
+            i++;
+        }
+    }
+}
+
+int main(int argc, char **argv)
+{
+    /*
+     * VALIDACIÓN DE ARGUMENTOS:
+     * - Debe haber exactamente 1 argumento
+     * - El argumento no puede estar vacío
+     */
+    if (argc != 2 || argv[1][0] == '\\0')
+        return 1;
+
+    /*
+     * LECTURA DINÁMICA DE STDIN:
+     * - Usar buffer temporal para leer chunks
+     * - Usar realloc() para expandir el buffer principal
+     * - Mantener seguimiento del total leído
+     */
+    char temp[BUFFER_SIZE];
+    char *result = NULL;
+    char *buffer;
+    int total_read = 0;
+    ssize_t bytes;
+
+    // Leer de stdin hasta EOF
+    while ((bytes = read(0, temp, BUFFER_SIZE)) > 0)
+    {
+        // Expandir el buffer principal para acomodar los nuevos datos
+        buffer = realloc(result, total_read + bytes + 1);
+        if (!buffer)
+        {
+            free(result);
+            perror("realloc");
+            return 1;
+        }
+        
+        result = buffer;
+        
+        // Copiar los nuevos datos al buffer principal
+        memmove(result + total_read, temp, bytes);
+        total_read += bytes;
+        result[total_read] = '\\0'; // Asegurar terminación
+    }
+
+    // Verificar errores de lectura
+    if (bytes < 0)
+    {
+        perror("read");
+        free(result);
+        return 1;
+    }
+
+    // Si no se leyó nada, salir sin error
+    if (!result)
+        return 0;
+
+    // Procesar el buffer y aplicar el filtro
+    ft_filter(result, argv[1]);
+    
+    // Liberar memoria
+    free(result);
+    return 0;
+}
+
+/*
+ * PUNTOS CLAVE PARA EL EXAMEN:
+ * 
+ * 1. GESTIÓN DE MEMORIA:
+ *    - Siempre verificar el retorno de malloc/realloc
+ *    - Liberar memoria en caso de error
+ *    - Usar memmove() en lugar de memcpy() para solapamientos
+ * 
+ * 2. MANEJO DE ERRORES:
+ *    - Usar perror() para errores de sistema
+ *    - Retornar códigos de error apropiados
+ *    - Validar argumentos antes de usarlos
+ * 
+ * 3. LECTURA DINÁMICA:
+ *    - El buffer puede llenarse con cualquier cantidad de datos
+ *    - Usar realloc() para expandir según sea necesario
+ *    - Mantener un terminador nulo válido
+ * 
+ * 4. ALGORITMO EFICIENTE:
+ *    - Búsqueda simple carácter por carácter
+ *    - Evitar usar funciones no permitidas
+ *    - Escribir directamente a stdout sin almacenar el resultado
+ */
+"""
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/032-n_queens"
+title = "n_queens"
+level = 4
+filename = "n_queens.c"
+rank = "rank03"
+teaches = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+requires = ["ponteiro"]
+allowed = ["atoi", "fprintf", "write", "calloc", "malloc", "free", "realloc", "stdout", "stderr"]
+statement = """
+Assignement name : n_queens
+
+Expected files : *.c *.h
+
+Allowed functions : atoi, fprintf, write, calloc, malloc, free, realloc, stdout, stderr
+
+-------------------------------------------------------------------------
+
+Write a program that will print all the solutions to the n queens problem
+for a n given as argument.
+We will not test with negative values.
+The order of the solutions is not important.
+
+You will display the solutions under the following format :
+<p1> <p2> <p3> ... \\n
+where pn are the line index of the queen in each colum starting from 0.
+
+For example this should work :
+$> ./n_queens 2 | cat -e
+
+$> ./n_queens 4 | cat -e
+1 3 0 2$
+2 0 3 1$
+
+$> ./n_queens 7 | cat -e
+0 2 4 6 1 3 5$
+0 3 6 2 5 1 4$
+etc...
+"""
+solution = """
+#include <unistd.h>
+#include <stdlib.h>
+
+int	ft_abs(int x)
+{
+	if (x < 0)
+		return (-x);
+	return (x);
+}
+
+void	ft_putnbr(int n)
+{
+	char c;
+
+	if (n >= 10)
+		ft_putnbr(n / 10);
+	c = (n % 10) + '0';
+	write(1, &c, 1);
+}
+
+void	print_solution(int *pos, int n)
+{
+	int i = 0;
+
+	while (i < n)
+	{
+		ft_putnbr(pos[i]);
+		if (i < n - 1)
+			write(1, " ", 1);
+		i++;
+	}
+	write(1, "\\n", 1);
+}
+
+int	is_safe(int *pos, int col, int row)
+{
+	int i = 0;
+
+	while (i < col)
+	{
+		if (pos[i] == row)
+			return (0);
+		if (ft_abs(pos[i] - row) == col - i)
+			return (0);
+		i++;
+	}
+	return (1);
+}
+
+void	solve(int *pos, int n, int col)
+{
+	int row = 0;
+
+	if (col == n)
+	{
+		print_solution(pos, n);
+		return ;
+	}
+	while (row < n)
+	{
+		if (is_safe(pos, col, row))
+		{
+			pos[col] = row;
+			solve(pos, n, col + 1);
+		}
+		row++;
+	}
+}
+
+int	main(int ac, char **av)
+{
+	int n;
+	int *pos;
+
+	if (ac != 2)
+		return (1);
+	n = atoi(av[1]);
+	if (n <= 0)
+		return (0);
+
+	pos = malloc(sizeof(int) * n);
+	if (!pos)
+		return (1);
+
+	solve(pos, n, 0);
+	free(pos);
+	return (0);
+}
+
+"""
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/032-permutations"
+title = "permutations"
+level = 4
+filename = "permutations.c"
+rank = "rank03"
+teaches = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+requires = ["ponteiro"]
+allowed = ["puts", "malloc", "calloc", "realloc", "free", "write"]
+statement = """
+Assignment name  : permutations
+Expected files   : *.c *.h
+Allowed functions: puts, malloc, calloc, realloc, free, write
+---------------------------------------------------------------
+
+Write a program that will print all the permutations of a string given as argument.
+
+The solutions must be given in alphabetical order.
+
+We will not try your program with strings containing duplicates (eg: 'abccd').
+
+For example this should work:
+
+$> ./permutations a | cat -e
+a$
+
+$> ./permutations ab | cat -e
+ab$
+ba$
+
+$> ./permutations abc | cat -e
+abc$
+acb$
+bac$
+bca$
+cab$
+cba$
+"""
+solution = """
+/*
+ * EJERCICIO: PERMUTATIONS
+ * 
+ * DESCRIPCIÓN:
+ * Generar todas las permutaciones de un string dado en orden alfabético.
+ * 
+ * CONCEPTOS CLAVE:
+ * 1. BACKTRACKING: Algoritmo de exploración exhaustiva
+ * 2. ORDENAMIENTO: Asegurar orden alfabético
+ * 3. RECURSIÓN: Generar permutaciones nivel por nivel
+ * 4. ESTADO: Manejar qué caracteres ya se han usado
+ * 
+ * ALGORITMO:
+ * 1. Ordenar el string original alfabéticamente
+ * 2. Para cada posición, probar cada carácter no usado
+ * 3. Marcar carácter como usado y recursar
+ * 4. Desmarcar carácter al retornar (backtrack)
+ * 5. Imprimir cuando se complete una permutación
+ */
+
+#include <unistd.h>
+#include <stdlib.h>
+#include <stdio.h>
+
+// Función auxiliar para calcular longitud
+int ft_strlen(char *s)
+{
+    int i = 0;
+    while (s[i])
+        i++;
+    return i;
+}
+
+// Función auxiliar para verificar si es alfabético
+int ft_isalpha(int c)
+{
+    return ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'));
+}
+
+// Función para intercambiar dos caracteres
+void ft_swap(char *a, char *b)
+{
+    char temp = *a;
+    *a = *b;
+    *b = temp;
+}
+
+// Función para verificar si carácter ya está en uso
+int ft_strchr(const char *s, char c)
+{
+    int i = 0;
+    while (s[i])
+    {
+        if (s[i] == c)
+            return 1; // Encontrado
+        i++;
+    }
+    return 0; // No encontrado
+}
+
+// Función para ordenar string alfabéticamente (bubble sort)
+char *order_string(char *s)
+{
+    /*
+     * ORDENAMIENTO BURBUJA:
+     * - Comparar caracteres adyacentes
+     * - Intercambiar si están en orden incorrecto
+     * - Repetir hasta que no haya intercambios
+     * - Garantiza orden alfabético para las permutaciones
+     */
+    int len = ft_strlen(s);
+    int swapped = 1;
+    
+    while (swapped)
+    {
+        swapped = 0;
+        int i = 0;
+        while (i < len - 1)
+        {
+            if (s[i] > s[i + 1])
+            {
+                ft_swap(&s[i], &s[i + 1]);
+                swapped = 1;
+            }
+            i++;
+        }
+    }
+    return s;
+}
+
+// Función recursiva para generar permutaciones
+void generate_permutations(char *source, char *result, int pos)
+{
+    /*
+     * ALGORITMO BACKTRACKING PARA PERMUTACIONES:
+     * 
+     * CASO BASE: Si pos == longitud, tenemos una permutación completa
+     * - Imprimir la permutación actual
+     * - Retornar para probar otras opciones
+     * 
+     * CASO RECURSIVO: Para cada carácter en source:
+     * - Si no está usado en result, probarlo
+     * - Agregarlo a result[pos]
+     * - Recursar para la siguiente posición
+     * - Remover carácter (backtrack) para probar otros
+     */
+    
+    int source_len = ft_strlen(source);
+    
+    // Caso base: permutación completa
+    if (pos == source_len)
+    {
+        write(1, result, source_len);
+        write(1, "\\n", 1);
+        return;
+    }
+    
+    // Probar cada carácter de source
+    int i = 0;
+    while (i < source_len)
+    {
+        // Verificar si el carácter ya está usado
+        if (!ft_strchr(result, source[i]))
+        {
+            result[pos] = source[i];        // Usar carácter
+            generate_permutations(source, result, pos + 1);  // Recursar
+            result[pos] = '\\0';             // Backtrack: remover carácter
+        }
+        i++;
+    }
+}
+
+int main(int argc, char **argv)
+{
+    /*
+     * VALIDACIÓN Y PROCESAMIENTO:
+     * - Verificar argumentos válidos
+     * - Validar que solo contiene letras
+     * - Ordenar string alfabéticamente
+     * - Inicializar buffer para resultado
+     * - Generar todas las permutaciones
+     */
+    
+    if (argc != 2)
+        return 1;
+    
+    // Verificar string vacío o solo espacios
+    if (ft_strlen(argv[1]) == 0 || (argv[1][0] == ' ' && !argv[1][1]))
+        return 0;
+    
+    // Validar que solo contiene caracteres alfabéticos
+    int i = 0;
+    while (argv[1][i])
+    {
+        if (!ft_isalpha(argv[1][i]))
+            return 0;
+        i++;
+    }
+    
+    int len = ft_strlen(argv[1]);
+    
+    // Alocar buffer para el resultado (permutación actual)
+    char *result = calloc(len + 1, 1);
+    if (!result)
+        return 1;
+    
+    // Ordenar el string alfabéticamente
+    char *source = order_string(argv[1]);
+    
+    // Generar todas las permutaciones
+    generate_permutations(source, result, 0);
+    
+    free(result);
+    return 0;
+}
+
+/*
+ * EJEMPLO DE EJECUCIÓN:
+ * 
+ * ./permutations abc
+ * abc
+ * acb  
+ * bac
+ * bca
+ * cab
+ * cba
+ * 
+ * PROCESO PARA "abc":
+ * 1. Ordenar: "abc" (ya está ordenado)
+ * 2. pos=0: Probar 'a', 'b', 'c'
+ *    - Elegir 'a': result="a"
+ *      - pos=1: Probar 'b', 'c' (no 'a' porque está usado)
+ *        - Elegir 'b': result="ab"
+ *          - pos=2: Probar 'c': result="abc" → IMPRIMIR
+ *        - Elegir 'c': result="ac"  
+ *          - pos=2: Probar 'b': result="acb" → IMPRIMIR
+ *    - Elegir 'b': result="b"
+ *      - Similar proceso...
+ */
+
+/*
+ * VERSIÓN ALTERNATIVA CON ALGORITMO DE HEAP:
+ * (Más eficiente para strings largos)
+ */
+void heap_permute(char *str, int size)
+{
+    // Caso base
+    if (size == 1)
+    {
+        puts(str);
+        return;
+    }
+    
+    int i;
+    for (i = 0; i < size; i++)
+    {
+        heap_permute(str, size - 1);
+        
+        // Si size es impar, intercambiar primer y último
+        // Si size es par, intercambiar i-ésimo y último
+        if (size % 2 == 1)
+            ft_swap(&str[0], &str[size - 1]);
+        else
+            ft_swap(&str[i], &str[size - 1]);
+    }
+}
+
+/*
+ * PUNTOS CLAVE PARA EL EXAMEN:
+ * 
+ * 1. ORDEN ALFABÉTICO:
+ *    - CRUCIAL ordenar el string antes de generar permutaciones
+ *    - Sin ordenamiento, no se garantiza orden alfabético
+ *    - Usar algoritmo de ordenamiento simple pero correcto
+ * 
+ * 2. BACKTRACKING EFICIENTE:
+ *    - Usar array de caracteres usados para verificación O(n)
+ *    - Marcar/desmarcar caracteres correctamente
+ *    - No olvidar limpiar estado al retornar
+ * 
+ * 3. GESTIÓN DE MEMORIA:
+ *    - Alocar buffer para permutación actual
+ *    - Usar calloc() para inicializar a '\\0'
+ *    - Liberar memoria al finalizar
+ * 
+ * 4. VALIDACIÓN ROBUSTA:
+ *    - Verificar número de argumentos
+ *    - Validar que solo contiene letras
+ *    - Manejar casos especiales (string vacío, espacios)
+ * 
+ * 5. OPTIMIZACIONES:
+ *    - Para strings con caracteres duplicados, usar algoritmo diferente
+ *    - Para strings muy largos, considerar algoritmo de Heap
+ *    - Evitar regenerar permutaciones duplicadas
+ */
+"""
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/032-powerset"
+title = "powerset"
+level = 4
+filename = "powerset.c"
+rank = "rank03"
+teaches = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+requires = ["ponteiro"]
+allowed = ["atoi", "printf", "fprintf", "malloc", "calloc", "realloc", "free", "stdout"]
+statement = """
+Assignment name  : powerset
+Expected files   : *.c *.h
+Allowed functions: atoi, printf, fprintf, malloc, calloc, realloc, free, stdout,
+write
+--------------------------------------------------------------------------------
+
+Write a program that will take as argument an integer n followed by a set s of
+distinct integers.
+Your program should display all the subsets of s whose sum of elements is n.
+
+The order of the lines is not important, but the order of the elements in a subset is:
+it must match the order in the initial set s.
+This way, you should not have any duplicates (eg: '1 2' and '2 1').
+For example, using the command ./powerset 5 1 2 3 4 5
+this output is valid:
+1 4
+2 3
+5
+this one is also valid:
+2 3
+5
+1 4
+but not this one:
+4 1
+3 2
+5
+
+
+In case of a malloc error your program will exit with the code 1.
+
+We will not test with invalid sets (for example '1 1 2').
+
+Hint: the empty subset is a valid subset of any set. It will be displayed as an empty line.
+
+For example this should work:
+$> ./powerset 3 1 0 2 4 5 3 | cat -e
+3$
+0 3$
+1 2$
+1 0 2$
+$> ./powerset 12 5 2 1 8 4 3 7 11 | cat -e
+8 4$
+1 11$
+1 4 7$
+1 8 3$
+2 3 7$
+5 7$
+5 4 3$
+5 2 1 4$
+$> ./powerset 0 1 -1 | cat -e
+$
+1 -1$
+$> ./powerset 7 3 8 2 | cat -e
+
+// Other tests:
+$> ./powerset 100 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 | cat -e
+...
+$> ./powerset -1 1 2 3 4 5 -10 | cat -e
+...
+$> ./powerset 0 -1 1 2 3 -2 | cat -e
+...
+$> ./powerset 13 65 23 3 4 6 7 1 2 | cat -e
+...
+$> ./powerset 10 0 1 2 3 4 5 6 7 8 9 | cat -e
+...
+"""
+solution = """
+/*
+ * EJERCICIO: POWERSET
+ * 
+ * DESCRIPCIÓN:
+ * Encontrar todos los subconjuntos de un conjunto de enteros cuya suma sea igual a un target.
+ * 
+ * CONCEPTOS CLAVE:
+ * 1. BACKTRACKING: Explorar todas las combinaciones posibles
+ * 2. SUBSET SUM: Problema clásico de suma de subconjuntos
+ * 3. DECISIÓN BINARIA: Para cada elemento, incluir o no incluir
+ * 4. ORDEN PRESERVADO: Los elementos deben mantener el orden original
+ * 
+ * ALGORITMO:
+ * 1. Para cada elemento, tomar dos decisiones: incluir o no incluir
+ * 2. Mantener suma actual y subset actual
+ * 3. Si suma == target, imprimir subset
+ * 4. Continuar recursivamente con resto de elementos
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+
+// Función para imprimir un subset
+void print_subset(int *subset, int size)
+{
+    /*
+     * FORMATO DE SALIDA:
+     * - Si size == 0, imprimir línea vacía (subset vacío)
+     * - Imprimir elementos separados por espacio
+     * - Terminar con newline
+     */
+    if (size == 0)
+    {
+        printf("\\n");
+        return;
+    }
+    
+    int i = 0;
+    while (i < size)
+    {
+        if (i == size - 1)
+            printf("%d", subset[i]);
+        else
+            printf("%d ", subset[i]);
+        i++;
+    }
+    printf("\\n");
+}
+
+// Función recursiva de backtracking
+void backtrack(int *set, int *subset, int set_size, int subset_size, 
+               int index, int current_sum, int target, int *found)
+{
+    /*
+     * PARÁMETROS:
+     * - set: Array original de números
+     * - subset: Array actual que estamos construyendo
+     * - set_size: Tamaño del array original
+     * - subset_size: Tamaño actual del subset
+     * - index: Posición actual en el array original
+     * - current_sum: Suma actual del subset
+     * - target: Suma objetivo
+     * - found: Flag para indicar si encontramos alguna solución
+     * 
+     * LÓGICA:
+     * En cada llamada, tenemos dos opciones:
+     * 1. NO incluir el elemento actual (solo avanzar index)
+     * 2. SÍ incluir el elemento actual (agregarlo al subset y actualizar suma)
+     */
+    
+    // Caso base: hemos procesado todos los elementos
+    if (index == set_size)
+    {
+        if (current_sum == target)
+        {
+            print_subset(subset, subset_size);
+            *found = 1;
+        }
+        return;
+    }
+    
+    /*
+     * DECISIÓN 1: NO incluir el elemento actual
+     * - No modificamos subset ni current_sum
+     * - Solo avanzamos al siguiente elemento
+     */
+    backtrack(set, subset, set_size, subset_size, index + 1, current_sum, target, found);
+    
+    /*
+     * DECISIÓN 2: SÍ incluir el elemento actual
+     * - Agregar elemento al subset
+     * - Actualizar suma
+     * - Incrementar tamaño del subset
+     */
+    subset[subset_size] = set[index];
+    backtrack(set, subset, set_size, subset_size + 1, index + 1, 
+              current_sum + set[index], target, found);
+    
+    // Nota: No necesitamos "deshacer" explícitamente porque
+    // subset[subset_size] se sobreescribirá en la próxima llamada
+}
+
+// Función para validar argumentos numéricos
+int check_args(int argc, char **argv)
+{
+    /*
+     * VALIDACIÓN DE ARGUMENTOS:
+     * - Verificar que todos los argumentos son números válidos
+     * - Permitir números negativos (comenzando con '-')
+     * - Permitir números positivos (opcionalmente con '+')
+     */
+    int i = 1;
+    while (i < argc)
+    {
+        int j = 0;
+        
+        // Saltar signo inicial si existe
+        if (argv[i][j] == '+' || argv[i][j] == '-')
+            j++;
+        
+        // Verificar que el resto son dígitos
+        while (argv[i][j])
+        {
+            if (argv[i][j] < '0' || argv[i][j] > '9')
+                return 0; // No es un número válido
+            j++;
+        }
+        i++;
+    }
+    return 1; // Todos los argumentos son válidos
+}
+
+int main(int argc, char **argv)
+{
+    /*
+     * CASOS ESPECIALES:
+     * - argc == 1: Solo el nombre del programa
+     * - target == 0: El subset vacío siempre suma 0
+     * - Argumentos inválidos: Retornar error
+     */
+    
+    // Caso especial: target = 0, imprimir línea vacía y salir
+    if (argc == 1 || (argc >= 2 && argv[1][0] == '0' && argv[1][1] == '\\0'))
+    {
+        printf("\\n");
+        return 0;
+    }
+
+    // Validar argumentos
+    if (!check_args(argc, argv))
+        return 1;
+
+    int target = atoi(argv[1]);
+    int set_size = argc - 2;  // Excluir programa y target
+    
+    if (set_size <= 0)
+        return 1;
+
+    // Alocar arrays para el conjunto y el subset actual
+    int *set = malloc(set_size * sizeof(int));
+    int *subset = malloc(set_size * sizeof(int));
+    
+    if (!set || !subset)
+    {
+        free(set);
+        free(subset);
+        return 1;
+    }
+
+    // Llenar el array con los números del comando
+    int i = 0;
+    int j = 2; // Comenzar después del target
+    while (j < argc)
+    {
+        set[i] = atoi(argv[j]);
+        i++;
+        j++;
+    }
+
+    int found = 0;
+    
+    // Iniciar backtracking
+    backtrack(set, subset, set_size, 0, 0, 0, target, &found);
+    
+    // Si no se encontró ninguna solución, imprimir línea vacía
+    if (!found)
+        printf("\\n");
+
+    free(set);
+    free(subset);
+    return 0;
+}
+
+/*
+ * EJEMPLO DE EJECUCIÓN:
+ * 
+ * ./powerset 3 1 0 2 4 5 3
+ * 
+ * PROCESO:
+ * - Target: 3
+ * - Set: [1, 0, 2, 4, 5, 3]
+ * 
+ * Subsets que suman 3:
+ * - [3] → suma = 3 ✓
+ * - [0, 3] → suma = 3 ✓  
+ * - [1, 2] → suma = 3 ✓
+ * - [1, 0, 2] → suma = 3 ✓
+ * 
+ * Salida:
+ * 3
+ * 0 3
+ * 1 2
+ * 1 0 2
+ */
+
+/*
+ * ÁRBOL DE DECISIONES PARA [1, 0, 2] CON TARGET 3:
+ * 
+ *                    Root
+ *                   /    \\
+ *            No incluir 1   Incluir 1
+ *               /    \\        /    \\
+ *        No inc 0   Inc 0   No inc 0   Inc 0
+ *         /  \\      /  \\      /  \\      /  \\
+ *    No inc 2  Inc 2  No inc 2  Inc 2  No inc 2  Inc 2
+ *       |      |      |      |      |      |
+ *    suma=0  suma=2  suma=0  suma=2  suma=1  suma=3 ✓
+ * 
+ * Solo el último caso (Inc 1, Inc 0, Inc 2) suma 3
+ */
+
+/*
+ * OPTIMIZACIONES POSIBLES:
+ * 
+ * 1. PODA TEMPRANA:
+ *    - Si current_sum > target y todos los elementos restantes son positivos, podar
+ *    - Si current_sum + sum_remaining < target, podar
+ * 
+ * 2. ORDENAMIENTO:
+ *    - Ordenar elementos puede mejorar la poda
+ *    - Pero se debe mantener orden original en la salida
+ * 
+ * 3. PROGRAMACIÓN DINÁMICA:
+ *    - Para conjuntos grandes, usar DP
+ *    - Tabla dp[i][sum] = posible alcanzar suma con primeros i elementos
+ */
+
+/*
+ * PUNTOS CLAVE PARA EL EXAMEN:
+ * 
+ * 1. PROBLEMA SUBSET SUM:
+ *    - Problema NP-completo clásico
+ *    - Backtracking es la solución exacta más directa
+ *    - Complejidad O(2^n) en el peor caso
+ * 
+ * 2. ORDEN DE ELEMENTOS:
+ *    - CRUCIAL mantener el orden original
+ *    - No usar permutaciones, solo combinaciones
+ *    - El subset [1,2] es diferente de [2,1] según el problema
+ * 
+ * 3. CASOS ESPECIALES:
+ *    - Target = 0: Subset vacío siempre es solución
+ *    - Sin elementos: Solo subset vacío posible
+ *    - Números negativos: Permitidos y manejar correctamente
+ * 
+ * 4. GESTIÓN DE MEMORIA:
+ *    - Arrays dinámicos para set y subset
+ *    - Verificar malloc antes de usar
+ *    - Liberar memoria al finalizar
+ * 
+ * 5. FORMATO DE SALIDA:
+ *    - Línea vacía para subset vacío
+ *    - Espacios entre números, no al final
+ *    - Una línea por subset encontrado
+ */
+"""
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/032-rip"
+title = "rip"
+level = 4
+filename = "rip.c"
+rank = "rank03"
+teaches = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+requires = ["ponteiro"]
+allowed = ["puts", "write"]
+statement = """
+Assignment name  : rip
+Expected files   : *.c *.h
+Allowed functions: puts, write
+--------------------------------------------------------------------------------
+
+Write a program that will take as argument a string containing only parenthesis.
+if the parenthesis are unbalanced (for example "())")
+your program shall remove the minimum number of parentheses for the expression to be balanced.
+By removing we mean replacing by spaces.
+You will then print all the solutions (can be more than one).
+
+The order of the solutions is not important.
+
+For example this should work:
+$> ./rip '(()' | cat -e
+ ()$
+( )$
+$> ./rip '((()()())())' | cat -e
+((()()())())$
+$> ./rip '()())()'| cat -e
+()() ()$
+()( )()$
+( ())()$
+$> ./rip '(()(()(' | cat -e
+(()  ) $
+( )( ) $
+( ) () $
+ ()( ) $
+"""
+solution = """
+/*
+ * EJERCICIO: RIP
+ * 
+ * DESCRIPCIÓN:
+ * Dada una cadena de paréntesis desbalanceada, remover el mínimo número de paréntesis
+ * para hacer que la expresión esté balanceada. Imprimir todas las soluciones posibles.
+ * 
+ * CONCEPTOS CLAVE:
+ * 1. VALIDACIÓN DE PARÉNTESIS: Algoritmo clásico con contador
+ * 2. BACKTRACKING: Explorar todas las combinaciones de remoción
+ * 3. OPTIMIZACIÓN: Encontrar primero el mínimo número de remociones
+ * 4. GENERACIÓN: Producir todas las soluciones con el mínimo encontrado
+ * 
+ * ALGORITMO:
+ * 1. Encontrar el mínimo número de paréntesis a remover
+ * 2. Generar todas las combinaciones removiendo exactamente esa cantidad
+ * 3. Verificar cuáles resultan en expresiones balanceadas
+ * 4. Imprimir todas las soluciones válidas
+ */
+
+#include <unistd.h>
+#include <stdio.h>
+
+// Función auxiliar para calcular longitud
+int ft_strlen(char *s)
+{
+    int i = 0;
+    while (s[i])
+        i++;
+    return i;
+}
+
+// Función para verificar si una cadena está balanceada
+int is_balanced(char *str, int len)
+{
+    /*
+     * ALGORITMO DE VALIDACIÓN DE PARÉNTESIS:
+     * - Usar contador para paréntesis abiertos
+     * - Incrementar por '(', decrementar por ')'
+     * - Si contador < 0 en cualquier momento: desbalanceado
+     * - Al final, contador debe ser 0
+     */
+    int balance = 0;
+    int i = 0;
+    
+    while (i < len)
+    {
+        if (str[i] == '(')
+            balance++;
+        else if (str[i] == ')')
+        {
+            balance--;
+            if (balance < 0)  // Más ')' que '(' hasta ahora
+                return 0;
+        }
+        // Ignorar espacios (caracteres removidos)
+        i++;
+    }
+    
+    return (balance == 0);  // Balanceado si contador final es 0
+}
+
+// Función para encontrar el mínimo número de remociones necesarias
+void find_min_removals(char *str, int *min_removals, int index, int current_removals)
+{
+    /*
+     * BÚSQUEDA DEL MÍNIMO:
+     * - Probar remover cada paréntesis uno por uno
+     * - Si la cadena resultante está balanceada, actualizar mínimo
+     * - Usar backtracking para explorar todas las combinaciones
+     * - Podar si current_removals ya es mayor que el mínimo conocido
+     */
+    
+    // Poda: si ya removimos más que el mínimo conocido, no continuar
+    if (current_removals > *min_removals)
+        return;
+    
+    // Verificar si la cadena actual está balanceada
+    if (is_balanced(str, ft_strlen(str)))
+    {
+        if (current_removals < *min_removals)
+            *min_removals = current_removals;
+        return;
+    }
+    
+    // Probar remover cada paréntesis desde la posición index
+    int i = index;
+    while (str[i])
+    {
+        // Solo intentar remover paréntesis, no espacios
+        if (str[i] == '(' || str[i] == ')')
+        {
+            char saved = str[i];
+            str[i] = ' ';  // "Remover" reemplazando con espacio
+            
+            find_min_removals(str, min_removals, i + 1, current_removals + 1);
+            
+            str[i] = saved;  // Restaurar para probar otras opciones
+        }
+        i++;
+    }
+}
+
+// Función para generar todas las soluciones válidas
+void generate_solutions(char *str, int min_removals, int index, int current_removals)
+{
+    /*
+     * GENERACIÓN DE SOLUCIONES:
+     * - Solo explorar combinaciones que remuevan exactamente min_removals
+     * - Verificar si cada combinación está balanceada
+     * - Imprimir las que sí lo estén
+     * - Usar backtracking para explorar sistemáticamente
+     */
+    
+    // Poda: si ya removimos más que el mínimo, no continuar
+    if (current_removals > min_removals)
+        return;
+    
+    // Si removimos exactamente el mínimo, verificar si está balanceada
+    if (is_balanced(str, ft_strlen(str)) && current_removals == min_removals)
+    {
+        // Imprimir solución válida
+        write(1, str, ft_strlen(str));
+        write(1, "\\n", 1);
+        return;
+    }
+    
+    // Probar remover cada paréntesis desde la posición index
+    int i = index;
+    while (str[i])
+    {
+        // Solo intentar remover paréntesis, no espacios
+        if (str[i] == '(' || str[i] == ')')
+        {
+            char saved = str[i];
+            str[i] = ' ';  // "Remover" reemplazando con espacio
+            
+            generate_solutions(str, min_removals, i + 1, current_removals + 1);
+            
+            str[i] = saved;  // Restaurar para probar otras opciones
+        }
+        i++;
+    }
+}
+
+int main(int argc, char **argv)
+{
+    /*
+     * VALIDACIÓN Y PROCESAMIENTO:
+     * - Verificar argumentos válidos
+     * - Validar que solo contiene paréntesis
+     * - Encontrar número mínimo de remociones
+     * - Generar todas las soluciones con ese mínimo
+     */
+    
+    if (argc != 2 || argv[1][0] == '\\0')
+        return 1;
+    
+    // Validar que el string solo contiene paréntesis
+    int i = 0;
+    while (argv[1][i])
+    {
+        if (argv[1][i] != '(' && argv[1][i] != ')')
+            return 1;
+        i++;
+    }
+    
+    int min_removals = ft_strlen(argv[1]);  // Inicializar con máximo posible
+    
+    // Encontrar el mínimo número de remociones necesarias
+    find_min_removals(argv[1], &min_removals, 0, 0);
+    
+    // Generar todas las soluciones con el mínimo número de remociones
+    generate_solutions(argv[1], min_removals, 0, 0);
+    
+    return 0;
+}
+
+/*
+ * EJEMPLO DE EJECUCIÓN:
+ * 
+ * ./rip '(()'
+ * 
+ * PROCESO:
+ * 1. String original: "(()"
+ * 2. Verificar si está balanceado: NO (balance = 1 al final)
+ * 3. Encontrar mínimo:
+ *    - Remover primer '(': "())" → balance = -1 → NO válido
+ *    - Remover segundo '(': "())" → balance = -1 → NO válido  
+ *    - Remover ')': "((" → balance = 2 → NO válido
+ *    - Remover primer '(' y ')': " ()" → balance = 0 → VÁLIDO (1 remoción)
+ *    - Remover segundo '(' y ')': "( )" → balance = 0 → VÁLIDO (1 remoción)
+ * 4. Mínimo = 1
+ * 5. Generar soluciones con 1 remoción:
+ *    - " ()" → Imprimir
+ *    - "( )" → Imprimir
+ * 
+ * Salida:
+ *  ()
+ * ( )
+ */
+
+/*
+ * ALGORITMO OPTIMIZADO (para casos complejos):
+ * 
+ * void rip_optimized(char *str)
+ * {
+ *     // Contar paréntesis desbalanceados
+ *     int open = 0, close = 0;
+ *     
+ *     // Primera pasada: contar ')' excedentes
+ *     for (int i = 0; str[i]; i++)
+ *     {
+ *         if (str[i] == '(')
+ *             open++;
+ *         else if (str[i] == ')' && open > 0)
+ *             open--;
+ *         else if (str[i] == ')')
+ *             close++;  // ')' sin '(' correspondiente
+ *     }
+ *     
+ *     // open = '(' excedentes, close = ')' excedentes
+ *     // Total a remover = open + close
+ *     
+ *     generate_solutions_optimized(str, 0, 0, open, close);
+ * }
+ */
+
+/*
+ * CASOS ESPECIALES:
+ * 
+ * 1. String ya balanceado: "()" → No remover nada
+ * 2. Solo paréntesis abiertos: "(((" → Remover todos
+ * 3. Solo paréntesis cerrados: ")))" → Remover todos
+ * 4. String vacío: "" → Ya balanceado
+ * 5. Un solo paréntesis: "(" o ")" → Remover el único
+ */
+
+/*
+ * PUNTOS CLAVE PARA EL EXAMEN:
+ * 
+ * 1. VALIDACIÓN DE PARÉNTESIS:
+ *    - Algoritmo clásico con contador
+ *    - balance++ para '(', balance-- para ')'
+ *    - balance < 0 en cualquier momento = inválido
+ *    - balance == 0 al final = válido
+ * 
+ * 2. BACKTRACKING EN DOS FASES:
+ *    - Fase 1: Encontrar mínimo número de remociones
+ *    - Fase 2: Generar todas las soluciones con ese mínimo
+ *    - Usar misma estructura recursiva para ambas
+ * 
+ * 3. REPRESENTACIÓN DE REMOCIÓN:
+ *    - Reemplazar con espacio ' ' en lugar de eliminar
+ *    - Más fácil que manejar strings de longitud variable
+ *    - Restaurar carácter original después de cada prueba
+ * 
+ * 4. PODA EFICIENTE:
+ *    - Parar si current_removals > min_removals
+ *    - Evita explorar ramas innecesarias
+ *    - Crucial para performance en strings largos
+ * 
+ * 5. MÚLTIPLES SOLUCIONES:
+ *    - Pueden existir varias formas de remover el mínimo
+ *    - Generar todas sistemáticamente
+ *    - No permitir duplicados (orden de exploración importante)
+ */
+"""
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/032-tsp"
+title = "tsp"
+level = 4
+filename = "tsp.c"
+rank = "rank03"
+teaches = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+requires = ["ponteiro"]
+allowed = ["write", "sqrtf", "getline", "fseek", "fscanf", "ferror", "feof"]
+statement = """
+Assignment name: tsp
+Expected files: *.c *.h
+Allowed functions: write, sqrtf, getline, fseek, fscanf, ferror, feof,
+fabsf, memcpy, fprintf, fclose, malloc, calloc, realloc, free, fopen,
+errno, stderr, stdin, stdout
+-------------------------------------------------------
+
+The first publication referring to this problem as the "traveling salesman
+problem" is found in the 1949 RAND Corporation report by Julia Robinson,
+"On the Hamiltonian game (a traveling salesman problem)."
+
+Here is how she defines the problem:
+
+"The purpose of this note is to give a method for solving a problem related
+to the traveling salesman problem. It seems worthwhile to give a description
+of the original problem. One formulation is to find the shortest route for a
+salesman starting from Washington, visiting all the state capitals and then
+returning to Washington.
+
+More generally, to find the shortest CLOSED CURVE containing n given points
+in the plane."
+
+for example with the following set of cities:
+0, 0
+1, 0
+2, 0
+0, 1
+1, 1
+2, 1
+1, 2
+2, 2
+which can be presented as follows:
++ + +
++ + +
+  + +
+the shortest path is:
+ _____
+|__   |
+   |__|
+
+so you should print the length of this path that is:
+8.00
+
+Write a program that will read a set of city coordinates in the form 
+'%f, %f\\n' from the standard input and will print the length of the shortest
+possible path containing all these cities under the form '%.2f'.
+
+Your program will not be tested with more than 11 cities.
+
+You will find in this directory a file tsp.c containing all the boring parts of
+this exercise and example files to help you test your program.
+
+hint: in order to use sqrtf, add -lm at the end of your compilation command.
+
+For example this should work:
+$> cat square.txt
+1, 1
+0, 1
+1, 0
+0, 0
+$> ./tsp < square.txt | cat -e
+4.00$
+
+Hint : in order to use sqrtf , add -lm at the end of your compilation command
+"""
+solution = """
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#include <float.h>
+
+typedef struct s_city
+{
+	float x;
+	float y;
+}	t_city;
+
+/*
+** You must implement this function
+** It should return the Euclidean distance between 2 cities
+*/
+float	distance(t_city a, t_city b);
+
+/*
+** You must implement this function
+** It should compute total distance of the path
+** including the return to the starting city
+*/
+float	total_distance(t_city *cities, int *path, int n);
+
+/*
+** You must implement this function
+** Use backtracking to try all permutations
+*/
+void	solve(t_city *cities, int *path, int n, int pos, float *min);
+
+int	main(void)
+{
+	t_city	cities[11];
+	int		n = 0;
+
+	// Read input from stdin
+	while (n < 11 && fscanf(stdin, "%f, %f", &cities[n].x, &cities[n].y) == 2)
+		n++;
+
+	// If less than 2 cities → distance = 0
+	if (n < 2)
+	{
+		printf("0.00\\n");
+		return (0);
+	}
+
+	// Initialize path: [0,1,2,...]
+	int path[11];
+	for (int i = 0; i < n; i++)
+		path[i] = i;
+
+	float min = FLT_MAX;
+
+	/*
+	** Optimization:
+	** Fix first city → start from pos = 1
+	*/
+	solve(cities, path, n, 1, &min);
+
+	printf("%.2f\\n", min);
+	return (0);
+}
+"""
+[[exercise.case]]
+args = []

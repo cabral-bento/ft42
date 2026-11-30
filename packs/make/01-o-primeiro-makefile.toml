@@ -13,7 +13,7 @@ id = "make/001"
 title = "O primeiro alvo"
 level = 1
 teaches = ["make-alvo"]
-requires = ["compilar"]
+requires = []
 statement = """
 Um Makefile é uma lista de **alvos**. Cada alvo tem um nome, dois pontos, e
 por baixo uma **receita** — os comandos que o constroem.
@@ -109,7 +109,7 @@ steps = ["make segundo"]
 id = "make/003"
 title = "Compilar um programa"
 level = 1
-teaches = ["make-alvo"]
+teaches = ["make-alvo", "compilar", "editor"]
 requires = ["make-alvo"]
 statement = """
 A pasta tem um ficheiro `main.c` que imprime uma linha.
