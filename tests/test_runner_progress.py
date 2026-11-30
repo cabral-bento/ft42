@@ -278,3 +278,74 @@ def test_sumario_global(progress):
     assert summary["exercises_tried"] == 3
     assert summary["exercises_solved"] == 2
     assert summary["total_attempts"] == 4
+
+
+# ===========================================================================
+#  Conhecimento que vale guardar, e por isso vale testar
+# ===========================================================================
+
+
+def test_uma_so_copia_do_que_o_make_diz_quando_nao_ha_nada_a_fazer():
+    """O pipeline de projeto tinha a sua cópia, com as mesmas duas strings
+    escritas outra vez.
+
+    Duas cópias de uma coisa assim significam corrigir uma e esquecer a outra.
+    """
+    import inspect
+
+    from ft42.core import project
+
+    assert runner.says_nothing_to_do("make: Nothing to be done for 'all'.")
+    assert runner.says_nothing_to_do("make: 'libft.a' is up to date.")
+    assert not runner.says_nothing_to_do("cc -c ft_strlen.c")
+    assert not runner.says_nothing_to_do("")
+
+    fonte = inspect.getsource(project.check_build)
+    assert "Nothing to be done" not in fonte, "a cópia voltou"
+    assert "relinks_from" in fonte
+
+
+def test_quem_ja_correu_o_make_nao_paga_uma_terceira_compilacao():
+    """O `relinks()` corre o `make` duas vezes. O pipeline já o correu uma, por
+    isso usa o `relinks_from` sobre a saída que tem."""
+    from ft42.core.runner import Result
+
+    refez = Result(status=0, stdout="cc -c a.c\ncc a.o -o prog\n", stderr="")
+    nada = Result(status=0, stdout="make: 'prog' is up to date.\n", stderr="")
+    assert runner.relinks_from(refez)
+    assert not runner.relinks_from(nada)
+
+
+def test_relinks_deteta_um_makefile_que_refaz(tmp_path):
+    """O erro clássico: o nome do alvo não é o ficheiro que a receita cria."""
+    (tmp_path / "a.c").write_text("int main(void){return (0);}\n")
+
+    makefile = tmp_path / "Makefile"
+    makefile.write_text("prog: a.c\n\tcc a.c -o prog\n")
+    assert not runner.relinks(tmp_path, "prog")
+
+    #: O alvo chama-se `prog` e a receita cria `outro`: o make nunca encontra
+    #: `prog` para comparar a data, e refaz sempre.
+    #:
+    #: O `prog` da primeira metade tem de desaparecer, senão o make diz que
+    #: está actualizado e o teste media a coisa errada — foi o que aconteceu.
+    (tmp_path / "prog").unlink()
+    makefile.write_text("prog: a.c\n\tcc a.c -o outro\n")
+    assert runner.relinks(tmp_path, "prog")
+
+
+def test_compile_cpp_usa_o_std_dos_modulos_da_42(tmp_path):
+    """Os módulos CPP da 42 exigem `-std=c++98`, e é esse o conhecimento que
+    esta função guarda — ainda não há contratos de C++, mas o padrão certo não
+    se adivinha quando chegarem."""
+    fonte = tmp_path / "a.cpp"
+    fonte.write_text(
+        "#include <iostream>\n"
+        "int main(void) { std::cout << \"ola\" << std::endl; return 0; }\n"
+    )
+    compilado = runner.compile_cpp([fonte], tmp_path / "prog", cwd=tmp_path)
+    if not compilado.ok and "c++: not found" in compilado.log:
+        pytest.skip("sem compilador de C++ nesta máquina")
+    assert compilado.ok, compilado.log
+    assert "-std=c++98" in " ".join(compilado.command)
+    assert runner.run([tmp_path / "prog"], cwd=tmp_path).stdout == "ola\n"

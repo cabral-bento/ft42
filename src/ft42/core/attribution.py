@@ -90,11 +90,43 @@ class Attributor:
         student_roots: list[Path] | None = None,
         harness_roots: list[Path] | None = None,
         student_files: list[str] | None = None,
+        harness_files: list[str] | None = None,
+        trust_harness: bool = False,
     ) -> None:
         self.student_roots = [Path(p).resolve() for p in (student_roots or [])]
         self.harness_roots = [Path(p).resolve() for p in (harness_roots or [])]
         # Nomes base, para quando a trace so traz `main.c` sem caminho completo.
         self.student_files = {PurePath(f).name for f in (student_files or [])}
+        self.harness_files = {PurePath(f).name for f in (harness_files or [])}
+        """Nomes que são **sempre** do harness, onde quer que estejam.
+
+        Nos exames, o `main.c` do enunciado e a resposta do aluno vivem na mesma
+        pasta, por isso a classificação por diretório punha os dois como código
+        do aluno. Dois casos reais apareceram logo: o `main.c` do `ft_split` lê
+        além do array que recebe, e o do `sandbox` rebenta **de propósito**,
+        porque o exercício é detectar que uma função rebenta.
+        """
+        self.trust_harness = trust_harness
+        """Se o harness está **provado** livre de fugas.
+
+        É a premissa que torna uma fuga atribuível. A pilha
+        `malloc ← ft_strdup ← teste` é a mesma em dois casos diferentes:
+
+        1. o teste não libertou o que recebeu — culpa do harness;
+        2. o `ft_strdup` perdeu memória lá dentro — culpa do aluno.
+
+        A pilha não os distingue. Mas se o harness **liberta sempre** o que
+        recebe, o caso 1 não existe, e o que sobra é o caso 2.
+
+        Isto não é uma suposição: é uma premissa verificada. O harness do ft42 é
+        nosso, e há um teste que o corre contra um libft real e falha se
+        aparecer **uma** fuga. Enquanto esse teste passar, pode confiar-se nele.
+
+        Com `False` — um harness de outra pessoa, ou um que não se verificou —
+        volta-se a seguir a posse, e na dúvida não se culpa ninguém. Foi assim
+        que a francinette falhou: o harness dela tinha um `malloc(15)` sem `free`
+        no próprio `main.c`, e a fuga foi atribuída ao aluno.
+        """
 
     # -- classificacao de um unico caminho ---------------------------------
 
@@ -105,6 +137,10 @@ class Attributor:
         name = PurePath(path).name
         if any(marker in path for marker in _RUNTIME_FILES):
             return Fault.ENVIRONMENT
+        #: O nome vence o diretório: é a única forma de separar dois ficheiros
+        #: que a compilação põe lado a lado.
+        if name in self.harness_files:
+            return Fault.HARNESS
 
         try:
             resolved = Path(path).resolve()
@@ -181,10 +217,96 @@ class Attributor:
             return Fault.HARNESS, harness_frame
         return Fault.UNKNOWN, frames[0]
 
+    def blame_leak(self, text: str) -> tuple[Fault, Frame | None]:
+        """Atribui a culpa de uma **fuga**, que segue a posse e não o acesso.
+
+        A regra do `blame` — culpar o frame mais interno que seja atribuível —
+        está certa para um **erro**: quem desreferenciou o ponteiro inválido foi
+        quem o fez. Para uma **fuga** está ao contrário.
+
+        Uma função como o `ft_strdup` ou o `ft_lstnew` existe **para** alocar, e
+        o que ela faz é **entregar a posse** ao chamador. Se a memória se perdeu,
+        quem a perdeu foi quem a recebeu. Culpar o `ft_lstnew` por um `malloc`
+        que ele devolveu corretamente é culpar o aluno do que o teste não fez —
+        e é exactamente o falso-FAIL da francinette, um nível mais fundo do que
+        eu o tinha apanhado.
+
+        Por isso: encontra-se o frame onde a alocação aconteceu e olha-se para o
+        **chamador**. Se o chamador é o harness, a posse ficou com o harness.
+
+        O que isto **não** resolve: com `malloc ← ft_lstnew ← ft_lstmap ← teste`,
+        a pilha não distingue "o ft_lstmap perdeu um nó" de "o teste não libertou
+        a lista que recebeu". Fica `STUDENT`, que é defensável porque a
+        transferência de posse mais funda visível é dentro do código do aluno —
+        e porque, com um harness que liberta o que recebe, uma fuga que sobra é
+        mesmo do aluno. É por isso que um harness com fugas não é um detalhe.
+        """
+        frames = [f for f in self.parse_frames(text) if not f.is_runtime]
+        if not frames:
+            return Fault.UNKNOWN, None
+
+        atribuiveis = [
+            (frame, self.classify_path(frame.file))
+            for frame in frames
+        ]
+        atribuiveis = [
+            (frame, fault) for frame, fault in atribuiveis
+            if fault in (Fault.STUDENT, Fault.HARNESS)
+        ]
+        if not atribuiveis:
+            return self.blame(text)
+
+        #: O primeiro atribuível, de dentro para fora, é onde a alocação
+        #: aconteceu; o seguinte é quem o chamou.
+        local, culpa_local = atribuiveis[0]
+        if len(atribuiveis) == 1:
+            return culpa_local, local
+
+        chamador, culpa_chamador = atribuiveis[1]
+        if culpa_local is Fault.STUDENT and culpa_chamador is Fault.HARNESS:
+            #: Com um harness provado limpo, o caso "o teste não libertou" está
+            #: excluído e o que sobra é o aluno a perder memória lá dentro.
+            if self.trust_harness:
+                return Fault.STUDENT, local
+            return Fault.HARNESS, chamador
+        return culpa_local, local
+
 
 # ---------------------------------------------------------------------------
 #  Conversao de saida de sanitizer / valgrind em Findings atribuidos
 # ---------------------------------------------------------------------------
+
+
+#: O que cada erro do ASan quer dizer, em vez de repetir o nome dele. Sao os
+#: que aparecem de facto a avaliar codigo da 42.
+_PORQUE_DO_ERRO = {
+    "heap-buffer-overflow":
+        "Leste ou escreveste fora do bloco que o malloc te deu. Quase sempre e "
+        "um byte: o `+ 1` do terminador que falta no tamanho.",
+    "stack-buffer-overflow":
+        "Leste ou escreveste fora de um array local. O indice passou do "
+        "tamanho declarado.",
+    "global-buffer-overflow":
+        "Leste ou escreveste fora de uma variavel global ou de uma string "
+        "literal.",
+    "heap-use-after-free":
+        "Usaste memoria depois do free. O ponteiro continua a ter o endereco, "
+        "mas a memoria ja nao e tua: poe-o a NULL depois de libertar.",
+    "double-free":
+        "Libertaste o mesmo bloco duas vezes. Poe o ponteiro a NULL depois do "
+        "free: o `free(NULL)` e seguro e nao faz nada.",
+    "attempting-free-on-address-which-was-not-malloc":
+        "Libertaste algo que nao veio do malloc -- um array local, ou um "
+        "ponteiro que ja andou.",
+    "SEGV":
+        "Seguiste um ponteiro invalido, quase sempre NULL. Verifica antes de "
+        "usar: `if (!s) return (NULL);`",
+    "stack-overflow":
+        "A pilha encheu. Normalmente e recursao sem caso de parada.",
+    "signed-integer-overflow":
+        "Uma soma ou multiplicacao passou do limite do tipo. Em C com tipos "
+        "com sinal isso e comportamento indefinido, nao da a volta.",
+}
 
 
 def _split_blocks(text: str) -> list[str]:
@@ -223,7 +345,11 @@ def findings_from_memory_output(
         if not leak and not error:
             continue
 
-        fault, frame = attributor.blame(block)
+        #: Uma fuga segue a **posse**; um erro segue o **acesso**.
+        if leak:
+            fault, frame = attributor.blame_leak(block)
+        else:
+            fault, frame = attributor.blame(block)
 
         if leak:
             nbytes = leak.group("bytes")
@@ -240,21 +366,45 @@ def findings_from_memory_output(
             continue
         seen.add(key)
 
+        #: Uma fuga e um acesso invalido nao se corrigem da mesma forma, e a
+        #: primeira versao usava o texto da fuga nos dois: dizia "garante um
+        #: free" a quem tinha um buffer overflow.
         if fault is Fault.STUDENT:
-            why = "Alocaste memoria que nunca e libertada, ou acedeste fora dos limites."
-            fix = (
-                "Procura o malloc/calloc correspondente e garante um free em todos os "
-                "caminhos de saida, incluindo os de erro."
-            )
+            if leak:
+                why = "Alocaste memoria que nunca e libertada."
+                fix = (
+                    "Procura o malloc/calloc correspondente e garante um free "
+                    "em todos os caminhos de saida, incluindo os de erro: e "
+                    "o `return (NULL)` do meio que se esquece."
+                )
+            else:
+                why = _PORQUE_DO_ERRO.get(
+                    kind,
+                    "O programa acede a memoria que nao lhe pertence.",
+                )
+                fix = (
+                    "A stack trace diz a linha. Confirma os limites do ciclo e "
+                    "o tamanho que pediste ao malloc -- o `+ 1` do terminador "
+                    "e o que falta mais vezes."
+                )
         elif fault is Fault.HARNESS:
+            #: "Esta fuga" e "Este erro": o genero concorda, senao sai "Este
+            #: fuga" -- e um texto que nao se le bem perde a confianca de quem
+            #: o le, que e precisamente o que este modulo existe para ganhar.
+            o_que = "Esta fuga" if leak else "Este erro"
             why = (
-                "A fuga vem do codigo de teste, nao do teu. Medimos este caso real: o "
-                "harness do war-machine faz malloc(15) no proprio main.c e nunca liberta."
+                f"{o_que} vem do codigo de teste, nao do teu. Medimos este "
+                "caso real: o harness do war-machine faz malloc(15) no proprio "
+                "main.c e nunca liberta."
             )
             fix = "Ignora este achado. O teu codigo nao foi posto em causa por aqui."
         else:
-            why = "Nao foi possivel determinar a origem desta fuga."
-            fix = "Corre com -v para ver a stack trace completa."
+            why = (
+                "Nao foi possivel determinar a origem desta fuga."
+                if leak else
+                "Nao foi possivel determinar a origem deste erro."
+            )
+            fix = "A stack trace completa esta na evidencia deste achado."
 
         results.append(
             Finding(

@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 438 funções de teste**
+**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 476 funções de teste**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 
@@ -83,6 +83,22 @@ a caçar um bug que não existe.
 
 ---
 
+## Os quatro requisitos, e onde estão
+
+| requisito | onde está |
+|---|---|
+| **corretude funcional** | oráculo em todos os trilhos, e harness por função nos projetos |
+| **memory safety** | fase `memória` nos projetos e passagem com sanitizer nos 70 exames, com a culpa atribuída |
+| **Norma 42** | fase `norma`, com o `norminette` e o âmbito limitado ao que entregas |
+| **benchmark** | push_swap: 5 amostras por tamanho e a **nota** que tirarias |
+
+A fase de memória foi a última a ser ligada, e a sua ausência era o maior buraco
+da ferramenta: as flags do sanitizer existiam em `runner.SANITIZE`, o módulo que
+atribui a culpa existia e estava testado — e **nada chamava nenhum dos dois**. O
+pipeline só dizia ao aluno para correr o sanitizer ele próprio.
+
+---
+
 ## O conceito central: atribuição
 
 Cada veredito diz **de quem é a culpa**:
@@ -101,6 +117,44 @@ um frame do aluno, a culpa é dele, mesmo que o `main()` seja do harness. Se só
 existirem frames do harness, **não conta contra a pessoa**.
 
 Os testes deste módulo usam a saída literal do LeakSanitizer que capturámos.
+
+### Uma fuga segue a posse, não o acesso
+
+A regra "culpar o frame mais interno" está certa para um **erro** — quem
+desreferenciou o ponteiro inválido foi quem o fez. Para uma **fuga** está ao
+contrário: uma função como o `ft_strdup` existe **para** alocar, e o que ela faz
+é entregar a posse ao chamador.
+
+    malloc ← ft_strdup(aluno) ← teste(harness)
+
+Esta pilha é a mesma em dois casos diferentes: o teste não libertou o que
+recebeu, ou o `ft_strdup` perdeu memória lá dentro. **A pilha não os
+distingue.**
+
+O que resolve a ambiguidade é uma premissa **verificada**: se o harness liberta
+sempre o que recebe, o primeiro caso não existe. Há um teste que corre o harness
+inteiro contra um libft real e falha se aparecer uma fuga — e é esse teste que
+torna o `trust_harness=True` do pipeline legítimo. Sem ele, volta-se a seguir a
+posse e na dúvida não se culpa ninguém.
+
+Isto apanhou um bug meu: o `teste_ft_lstmap.c` passava `NULL` como `del` ao
+`ft_lstclear`. O subject não define esse caso, e uma implementação correcta pode
+fazer `if (!lst || !del) return;` — que não liberta nada. O harness leakava, e o
+sanitizer reportava a fuga no `ft_lstnew` do aluno: o falso-FAIL da francinette,
+reproduzido por mim.
+
+### O bug nº1, que era invisível
+
+`malloc(strlen(s))` sem o `+1` dá a **saída certa** — o `'\0'` escrito no byte a
+mais quase sempre pertence a outra coisa do mesmo programa — e não rebenta.
+Passava os 17 casos do `ft_strdup` sem uma queixa. Na moulinette, esse byte
+pertence a outra coisa.
+
+A passagem com sanitizer apanha-o. **O que ela não apanha**, e vale dizer: os
+`main.c` dos exames vieram do examshell e usam buffers folgados (o do `ft_strcpy`
+aloca 100 bytes para strings curtas), e um off-by-one que caia dentro desse
+buffer não é um acesso inválido. Apertá-los tornaria o ft42 mais estrito que o
+exame — a direcção do falso-FAIL — e por isso não se faz.
 
 ---
 
@@ -134,7 +188,7 @@ declaras — para quem já sabe não ter de repetir o básico. Daí saem de gra�
 |---|---|---|---|
 | **shell** | 50 | 0–3 | oráculo: a resposta e a referência correm na mesma pasta, e comparam-se stdout, stderr, status e a árvore de ficheiros |
 | **Makefile** | 50 | 1–3 | transcrito: para cada passo, que ficheiros nasceram, mudaram ou desapareceram — cobre relink, recompilação selectiva e `clean`/`fclean`/`re` |
-| **exames** | 70 | 2–5 | oráculo de C: o teu `.c` compilado com o mesmo `main` da referência, mais verificação de funções proibidas por `nm -u` |
+| **exames** | 70 | 2–5 | oráculo de C: o teu `.c` compilado com o mesmo `main` da referência, funções proibidas por `nm -u`, e uma passagem com **sanitizer** depois de os casos passarem |
 | **Python** | 10 | 4 | oráculo em processos separados; sintaxe verificada com `ast.parse` antes de correr, e `import` proibidos pela **estrutura** e não por `grep` |
 
 Cada exercício traz enunciado, solução de referência, pistas que ficam mais
@@ -169,9 +223,9 @@ para a portuguesa em vez de mostrar um ecrã vazio.
 
 ### Projetos — 5 contratos
 
-`ft42 projeto` corre dez fases sobre uma **cópia isolada**: entregáveis,
+`ft42 projeto` corre onze fases sobre uma **cópia isolada**: entregáveis,
 ficheiros a mais, norma, build, funções proibidas, protótipos, símbolos, funções,
-programa e limpeza.
+**memória**, programa e limpeza.
 
 A ideia que torna isto possível é **o subject como dados**. Cada projeto declara
 num `subject.toml` os ficheiros obrigatórios, as funções permitidas, os
@@ -255,4 +309,11 @@ que não dá para escrever sem saber quais são.
 
 ```bash
 python3 -m pytest tests/ -q
+```
+
+São **476 funções de teste** e leva alguns minutos, porque metade do que se testa
+são compilações e execuções a sério. Para só o conteúdo, mais rápido:
+
+```bash
+ft42 --ci doctor      # valida os 180 exercícios e os 5 contratos, ~1 min
 ```

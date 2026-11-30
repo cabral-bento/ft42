@@ -9,6 +9,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ft42.core.attribution import Attributor, findings_from_memory_output  # noqa: E402
@@ -106,15 +108,66 @@ def test_fuga_do_aluno_e_culpa_do_aluno():
     assert frame is not None and "ft_split.c" in frame.file
 
 
-def test_fuga_do_aluno_reprova():
+#: `malloc ← ft_split ← main`, com o `main` do harness: uma função que aloca e
+#: **devolve** a posse ao chamador. A pilha não distingue "o ft_split perdeu uma
+#: substring" de "o main não libertou o array que recebeu".
+AMBIGUO = STUDENT_LEAK
+
+#: `malloc ← ft_strdup ← ft_split ← main`: dois frames do aluno seguidos. Aqui a
+#: posse foi transferida **dentro** do código do aluno, e perdeu-se lá.
+FUGA_ANINHADA = """\
+=================================================================
+==99999==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 42 byte(s) in 2 object(s) allocated from:
+    #0 0x111111111111 in malloc (/tmp/aluno/exe+0xd1918)
+    #1 0x222222222222 in ft_strdup /tmp/aluno/src/ft_strdup.c:21:9
+    #2 0x333333333333 in ft_split /tmp/aluno/src/ft_split.c:57:12
+    #3 0x444444444444 in main /tmp/harness/tests/main.c:10:5
+
+SUMMARY: AddressSanitizer: 42 byte(s) leaked in 2 allocation(s).
+"""
+
+
+def test_uma_fuga_segue_a_posse_e_nao_o_acesso():
+    """Uma função que aloca existe **para** entregar a posse ao chamador.
+
+    Culpar o `ft_split` por um `malloc` que ele devolveu corretamente é culpar o
+    aluno do que o teste não fez. A regra de "frame mais interno" está certa
+    para um **erro** e ao contrário para uma **fuga**.
+    """
     attributor = Attributor(
         student_roots=[Path("/tmp/aluno")],
         harness_roots=[Path("/tmp/harness")],
     )
-    findings = findings_from_memory_output(STUDENT_LEAK, attributor)
+    findings = findings_from_memory_output(AMBIGUO, attributor)
+    assert findings[0].fault is Fault.HARNESS
+    assert not findings[0].counts_against_student
+
+    report = Report(target="libft")
+    report.extend(findings)
+    #: Não conta contra a pessoa: 2 é "não foi possível avaliar", não
+    #: "reprovaste".
+    assert report.ok
+    assert report.exit_code == 2
+
+
+def test_uma_fuga_dentro_do_codigo_do_aluno_reprova():
+    """Dois frames do aluno seguidos: a posse foi transferida lá dentro.
+
+    É o caso que importa apanhar — um `ft_split` que perde uma substring — e é
+    por isso que a regra nova não desliga a deteção de fugas: desliga-a só onde
+    a pilha não podia dizer de quem era a culpa.
+    """
+    attributor = Attributor(
+        student_roots=[Path("/tmp/aluno")],
+        harness_roots=[Path("/tmp/harness")],
+    )
+    findings = findings_from_memory_output(FUGA_ANINHADA, attributor)
     report = Report(target="libft")
     report.extend(findings)
 
+    assert findings[0].fault is Fault.STUDENT
     assert not report.ok
     assert report.exit_code == 1
     assert report.worst is Severity.LEAK
@@ -184,3 +237,89 @@ def test_saida_limpa_nao_produz_achados():
         "==1== All heap blocks were freed -- no leaks are possible",
         _attributor(),
     ) == []
+
+
+# ===========================================================================
+#  A mensagem tem de servir o erro que aconteceu
+# ===========================================================================
+
+
+def _um(texto: str):
+    attributor = Attributor(
+        student_roots=[Path("/tmp/aluno")],
+        harness_roots=[Path("/tmp/harness")],
+    )
+    achados = findings_from_memory_output(texto, attributor)
+    assert achados, texto
+    return achados[0]
+
+
+def test_uma_fuga_e_um_acesso_invalido_nao_se_corrigem_igual():
+    """A primeira versão usava o texto da fuga nos dois.
+
+    Dizia "garante um `free`" a quem tinha um buffer overflow — uma instrução
+    que não resolve nada e manda procurar no sítio errado.
+    """
+    fuga = _um(
+        "Direct leak of 16 byte(s) in 1 object(s) allocated from:\n"
+        "    #0 0x1 in malloc x\n"
+        "    #1 0x2 in ft_split /tmp/aluno/a.c:9\n"
+        "    #2 0x3 in ajuda /tmp/aluno/b.c:4\n"
+    )
+    assert "nunca e libertada" in fuga.why
+    assert "free" in fuga.fix
+
+    erro = _um(
+        "==1==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x1\n"
+        "    #0 0x1 in ft_strdup /tmp/aluno/a.c:9\n"
+    )
+    assert "fora do bloco" in erro.why
+    assert "free" not in erro.fix
+    assert "+ 1" in erro.fix
+
+
+@pytest.mark.parametrize(
+    "kind,pedaco",
+    [
+        ("heap-buffer-overflow", "fora do bloco"),
+        ("stack-buffer-overflow", "array local"),
+        ("global-buffer-overflow", "string\nliteral".replace("\n", " ")),
+        ("heap-use-after-free", "depois do free"),
+        ("double-free", "duas vezes"),
+    ],
+)
+def test_cada_erro_diz_o_que_e(kind, pedaco):
+    """Repetir o nome do erro não explica nada a quem não o conhece."""
+    achado = _um(
+        f"==1==ERROR: AddressSanitizer: {kind} on address 0x1\n"
+        "    #0 0x1 in f /tmp/aluno/a.c:9\n"
+    )
+    assert kind in achado.title
+    assert pedaco in achado.why, achado.why
+
+
+def test_um_erro_desconhecido_nao_inventa_explicacao():
+    achado = _um(
+        "==1==ERROR: AddressSanitizer: algo-que-nao-conheco on address 0x1\n"
+        "    #0 0x1 in f /tmp/aluno/a.c:9\n"
+    )
+    assert "nao lhe pertence" in achado.why
+
+
+def test_o_harness_distingue_fuga_de_erro_na_mensagem():
+    fuga = _um(
+        "Direct leak of 16 byte(s) in 1 object(s) allocated from:\n"
+        "    #0 0x1 in malloc x\n"
+        "    #1 0x2 in teste /tmp/harness/t.c:9\n"
+    )
+    #: "Esta fuga" e "Este erro": o género concorda. Um texto que não se lê bem
+    #: perde a confiança de quem o lê, que é o que este módulo existe para
+    #: ganhar.
+    assert "Esta fuga vem do codigo de teste" in fuga.why
+    assert "Este fuga" not in fuga.why
+
+    erro = _um(
+        "==1==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x1\n"
+        "    #0 0x1 in teste /tmp/harness/t.c:9\n"
+    )
+    assert "Este erro vem do codigo de teste" in erro.why

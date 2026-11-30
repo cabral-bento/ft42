@@ -17,15 +17,45 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
 
 from ft42.core import jail, runner  # noqa: E402
-from ft42.core.verdict import Finding, Severity  # noqa: E402
+from ft42.core.verdict import Fault, Finding, Severity  # noqa: E402
 
 #: As onze operações, e o que cada uma faz às duas pilhas.
 OPERACOES = {
     "sa", "sb", "ss", "pa", "pb", "ra", "rb", "rr", "rra", "rrb", "rrr",
 }
 
-#: Limites habituais do subject. Confirma no teu.
-LIMITES = {100: 700, 500: 5500}
+#: As faixas de nota do subject, por tamanho: `(operações, pontos)`, da melhor
+#: para a pior. O push_swap é o único projeto do Common Core em que o
+#: **desempenho é a nota** — não é um extra, é o que se avalia.
+#:
+#: Os números mudam entre versões do subject: confirma no teu. Estão aqui para
+#: te dizer a nota que tirarias, que é mais útil que um aviso binário.
+FAIXAS = {
+    100: ((700, 5), (900, 4), (1100, 3), (1300, 2), (1500, 1)),
+    500: ((5500, 5), (7000, 4), (8500, 3), (10000, 2), (11500, 1)),
+}
+
+#: Quantas amostras aleatórias por tamanho. Uma só amostra não diz nada sobre o
+#: teu algoritmo: diz sobre a sorte daquela permutação. O que conta é a **pior**
+#: das amostras, porque é essa que a avaliação pode calhar.
+AMOSTRAS = 5
+
+
+def nota(tamanho: int, operacoes: int) -> tuple[int, int | None]:
+    """Os pontos que este número de operações vale, e o alvo da faixa acima.
+
+    Devolve `(pontos, operações da faixa seguinte)`. Com a nota máxima, o
+    segundo valor é `None`.
+    """
+    faixas = FAIXAS.get(tamanho)
+    if not faixas:
+        return 0, None
+    anterior: int | None = None
+    for limite, pontos in faixas:
+        if operacoes < limite:
+            return pontos, anterior
+        anterior = limite
+    return 0, faixas[-1][0]
 
 
 def aplicar(a: list[int], b: list[int], op: str) -> None:
@@ -74,6 +104,8 @@ def correr(binario: Path, args: list[str]) -> runner.Result:
 def verificar(binario: Path, report) -> bool:
     """Corre os casos e acrescenta os achados ao relatório."""
     ok = True
+    #: Operações por tamanho, para o relatório de desempenho no fim.
+    contagens: dict[int, list[int]] = {}
 
     # -- entradas válidas: as operações têm de ordenar --------------------
     casos: list[list[int]] = [
@@ -89,9 +121,12 @@ def verificar(binario: Path, report) -> bool:
         [2147483647, -2147483648, 0],
         list(range(10, 0, -1)),
     ]
-    rng = random.Random(42)
-    casos.append(rng.sample(range(-1000, 1000), 100))
-    casos.append(rng.sample(range(-100000, 100000), 500))
+    #: Várias amostras por tamanho, com sementes fixas para o resultado ser
+    #: reproduzível — uma falha que não se repete não se corrige.
+    for semente in range(AMOSTRAS):
+        rng = random.Random(1000 + semente)
+        casos.append(rng.sample(range(-1000, 1000), 100))
+        casos.append(rng.sample(range(-100000, 100000), 500))
 
     for valores in casos:
         args = [str(v) for v in valores]
@@ -144,15 +179,8 @@ def verificar(binario: Path, report) -> bool:
             ))
             ok = False
 
-        limite = LIMITES.get(len(valores))
-        if limite and len(operacoes) > limite:
-            report.add(Finding(
-                severity=Severity.WARN,
-                title=f"{nome}: {len(operacoes)} operações, acima do limite "
-                      f"habitual de {limite}",
-                why="O subject dá nota pelo número de operações.",
-                fix="Os limites mudam entre versões: confirma no teu subject.",
-            ))
+        if len(valores) in FAIXAS:
+            contagens.setdefault(len(valores), []).append(len(operacoes))
 
     # -- entradas inválidas: Error no stderr, saída diferente de zero -----
     invalidas = [
@@ -204,6 +232,37 @@ def verificar(binario: Path, report) -> bool:
                 fix="Numa entrada inválida, o stdout fica vazio.",
             ))
             ok = False
+
+    # -- desempenho: no push_swap, é a nota -------------------------------
+    for tamanho in sorted(contagens):
+        medidas = sorted(contagens[tamanho])
+        pior = medidas[-1]
+        pontos, alvo = nota(tamanho, pior)
+        resumo = (f"{AMOSTRAS} amostras: melhor {medidas[0]}, "
+                  f"mediana {medidas[len(medidas) // 2]}, pior {pior}")
+        if pontos == 5:
+            report.add(Finding(
+                severity=Severity.HINT,
+                title=f"{tamanho} números: {pior} operações — nota máxima",
+                fault=Fault.UNKNOWN,
+                why=resumo,
+                fix="Os limites mudam entre versões do subject: confirma no "
+                    "teu.",
+            ))
+            continue
+        ok = False
+        falta = f"Precisas de {pior - alvo + 1} operações a menos. " if alvo else ""
+        report.add(Finding(
+            severity=Severity.WARN,
+            title=f"{tamanho} números: {pior} operações — {pontos}/5 pontos",
+            why=resumo + ("" if not alvo
+                          else f"\nPara a faixa seguinte: menos de {alvo}."),
+            fix=falta
+                + "No push_swap o desempenho **é** a nota. O que costuma "
+                  "custar mais operações é ordenar os últimos 3 à mão em vez "
+                  "de reaproveitar o algoritmo, e empurrar de B para A sem "
+                  "escolher o barato mais próximo.",
+        ))
 
     # -- sem argumentos: não escreve nada, sai com zero -------------------
     resultado = correr(binario, [])

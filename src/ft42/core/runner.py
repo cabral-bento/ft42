@@ -187,6 +187,7 @@ def compile_c(
     sanitize: bool = False,
     compiler: str = "cc",
     timeout: float = 60.0,
+    base_flags: tuple[str, ...] = CFLAGS,
 ) -> Compilation:
     """Compila C com as flags do exame, verificando sempre o codigo de saida.
 
@@ -196,7 +197,7 @@ def compile_c(
     das fontes e descartada, e recebe-se `undefined reference` a funcoes que
     estao claramente lá dentro. Aconteceu ao ligar o harness do libft.
     """
-    flags = list(CFLAGS)
+    flags = list(base_flags)
     if sanitize:
         flags += list(SANITIZE)
     for directory in include_dirs or []:
@@ -230,14 +231,31 @@ def compile_cpp(
     std: str = "c++98",
     **kwargs,
 ) -> Compilation:
+    """Compila C++ com as flags dos modulos CPP da 42.
+
+    Esta funcao **nunca tinha funcionado**. Delegava no `compile_c`, que
+    comecava sempre pelas `CFLAGS` -- e com `-std=gnu17` o compilador de C++
+    recusa logo:
+
+        cc1plus: error: command-line option '-std=gnu17' is valid for C/ObjC
+                 but not for C++ [-Werror]
+
+    O comentario dizia "as CXXFLAGS ja trazem um -std; o ultimo ganha". Nao ha
+    ultimo: o `-std=gnu17` e rejeitado antes de o outro contar. Era codigo morto
+    e errado ao mesmo tempo, que e exactamente o que acontece a codigo que
+    ninguem corre.
+
+    Agora passa as `CXXFLAGS` como base, e o `-std` pedido substitui o delas.
+    """
     extra = list(kwargs.pop("extra_flags", None) or [])
-    # As CXXFLAGS ja trazem um -std; o ultimo ganha, por isso basta anexar.
+    base = tuple(f for f in CXXFLAGS if not f.startswith("-std="))
     extra.append(f"-std={std}")
     return compile_c(
         sources,
         output,
         compiler=kwargs.pop("compiler", "c++"),
         extra_flags=extra,
+        base_flags=base,
         **kwargs,
     )
 
@@ -251,20 +269,67 @@ def make(
     return run(["make", target], cwd=cwd, timeout=timeout)
 
 
+#: O que o make diz quando nao ha nada a fazer. As duas formas aparecem: a
+#: primeira para um alvo phony, a segunda para um ficheiro.
+_NADA_A_FAZER = ("Nothing to be done", "is up to date")
+
+
+def says_nothing_to_do(output: str) -> bool:
+    """Se esta saida do make quer dizer "nao havia nada a fazer".
+
+    Esta aqui para haver **uma** copia do conhecimento. O pipeline de projeto
+    tinha a sua, com as mesmas duas strings escritas outra vez, e duas copias de
+    uma coisa assim significam corrigir uma e esquecer a outra.
+    """
+    return any(frase in output for frase in _NADA_A_FAZER)
+
+
+def relinks_from(result: Result) -> bool:
+    """Se esta saida de `make` indica relink. Para quem ja o correu."""
+    return not says_nothing_to_do(result.stdout + result.stderr)
+
+
 def relinks(cwd: Path, target: str = "all") -> bool:
     """Deteta relink: correr `make` duas vezes nao deve refazer nada.
 
     Erro classico de Makefile e motivo de reprovacao na defesa.
+
+    Corre o `make` **duas** vezes. Quem ja o correu uma deve usar o
+    `says_nothing_to_do` sobre a segunda saida, em vez de chamar isto e pagar
+    uma terceira compilacao.
     """
     make(target, cwd=cwd)
     second = make(target, cwd=cwd)
-    output = second.stdout + second.stderr
-    return "Nothing to be done" not in output and "is up to date" not in output
+    return not says_nothing_to_do(second.stdout + second.stderr)
+
+
+def sanitizer_works() -> bool:
+    """Se o `-fsanitize=address` produz de facto um binário que corre.
+
+    Não é um `which`: o ASan não é um programa no PATH, é uma capacidade do
+    compilador mais a biblioteca de runtime (`libasan`). Num sistema sem ela, o
+    `cc -fsanitize=address` compila e **falha a ligar**, e a fase de memória
+    ficava silenciosamente sem fazer nada.
+
+    Sonda-se compilando um programa de três linhas. Custa uma fracção de
+    segundo e é a única forma honesta de responder.
+    """
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="ft42-asan-probe-") as tmp:
+        root = Path(tmp)
+        fonte = root / "sonda.c"
+        fonte.write_text("int main(void){return (0);}\n")
+        compiled = compile_c(
+            [fonte], root / "sonda", cwd=root, sanitize=True, timeout=30.0,
+        )
+        if not compiled.ok:
+            return False
+        return run([root / "sonda"], cwd=root, timeout=20).ok
 
 
 def tool_available(name: str) -> bool:
     return shutil.which(name) is not None
 
 
-def missing_tools(*names: str) -> list[str]:
-    return [n for n in names if not tool_available(n)]
+

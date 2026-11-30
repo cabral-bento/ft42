@@ -1151,3 +1151,385 @@ def test_detect_files_nao_afeta_os_outros_projetos(tmp_path):
 def test_os_cinco_contratos_carregam():
     assert set(load_subjects()) == {
         "libft", "ft_printf", "push_swap", "get_next_line", "born2beroot"}
+
+
+# ===========================================================================
+#  Memory safety, e a premissa que a torna atribuível
+# ===========================================================================
+
+
+@real
+def test_o_harness_nao_tem_fugas():
+    """A premissa de que toda a atribuição de fugas depende.
+
+    A pilha `malloc ← ft_strdup ← teste` é a mesma em dois casos: o teste não
+    libertou o que recebeu, ou o `ft_strdup` perdeu memória lá dentro. Não os
+    distingue.
+
+    Com um harness **provado** livre de fugas, o primeiro caso não existe e o
+    que sobra é o segundo — e só por isso se pode culpar o aluno. Este teste é
+    essa prova, e se falhar o `trust_harness=True` do pipeline deixa de ser
+    legítimo.
+
+    Foi assim que a francinette falhou: o harness dela tinha um `malloc(15)` sem
+    `free` no próprio `main.c`, e a fuga foi atribuída ao aluno.
+    """
+    alvo = REPO / "milestone00" / "Libft"
+    if not alvo.is_dir():
+        pytest.skip("não está nesta máquina")
+
+    report = evaluate(alvo, load_subjects()["libft"])
+    fugas = [f for f in report.findings if int(f.severity) == 30]
+    assert fugas == [], [
+        f"{f.title} ({f.fault.name})\n{f.evidence[:400]}" for f in fugas
+    ]
+
+
+def test_a_fase_de_memoria_esta_no_pipeline():
+    """As flags do sanitizer existiam, o módulo que atribui a culpa existia e
+    estava testado, e **nada chamava nenhum dos dois**.
+
+    Memory safety é um dos quatro requisitos declarados do projeto, e o pipeline
+    só dizia ao aluno para correr o sanitizer ele próprio.
+    """
+    from ft42.core.project import PIPELINE, check_memory
+
+    nomes = [nome for nome, _, _ in PIPELINE]
+    assert "memória" in nomes
+    fases = [fase for _, fase, _ in PIPELINE]
+    assert check_memory in fases
+    #: Depois das funções: não vale correr o sanitizer sobre código que já se
+    #: sabe que não compila ou não passa.
+    assert nomes.index("memória") > nomes.index("funções")
+
+
+def test_o_sanitizer_e_de_facto_usado():
+    """`runner.SANITIZE` era código morto: ninguém passava `sanitize=True`."""
+    import inspect
+
+    from ft42.core import project
+
+    fonte = inspect.getsource(project.check_memory)
+    assert "sanitize=True" in fonte
+    assert "findings_from_memory_output" in fonte
+    assert "trust_harness=True" in fonte
+
+
+@pytest.mark.parametrize(
+    "ficheiro,corpo,nome",
+    [
+        (
+            "ft_strdup.c",
+            "char\t*ft_strdup(const char *s)\n{\n\tchar\t*copia;\n"
+            "\tsize_t\ti;\n\n\tif (!malloc(32))\n\t\treturn (NULL);\n"
+            "\tcopia = malloc(ft_strlen(s) + 1);\n\tif (!copia)\n"
+            "\t\treturn (NULL);\n\ti = 0;\n\twhile (s[i])\n\t{\n"
+            "\t\tcopia[i] = s[i];\n\t\ti++;\n\t}\n\tcopia[i] = '\\0';\n"
+            "\treturn (copia);\n}\n",
+            "perde 32 bytes dentro do ft_strdup",
+        ),
+    ],
+)
+@real
+def test_apanha_uma_fuga_do_aluno(tmp_path, ficheiro, corpo, nome):
+    import shutil
+
+    origem = REPO / "milestone00" / "Libft"
+    if not origem.is_dir():
+        pytest.skip("não está nesta máquina")
+    alvo = tmp_path / "Libft"
+    shutil.copytree(
+        origem, alvo,
+        ignore=shutil.ignore_patterns(
+            "*.o", "*.a", "a.out", ".git", ".lixo", "pronto"),
+    )
+    (alvo / ficheiro).write_text(
+        _cabecalho_42(ficheiro) + '#include "libft.h"\n\n' + corpo
+    )
+
+    report = evaluate(alvo, load_subjects()["libft"])
+    fugas = [f for f in report.findings if int(f.severity) == 30]
+    assert fugas, f"não apanhou: {nome}"
+    assert any(f.counts_against_student for f in fugas), \
+        "apanhou a fuga mas não a atribuiu ao aluno"
+    assert report.exit_code == 1
+
+
+def test_uma_fuga_do_harness_nao_conta_contra_o_aluno(tmp_path):
+    """Sem a premissa do harness provado, segue-se a posse: na dúvida, não se
+    culpa ninguém."""
+    from ft42.core.attribution import Attributor, findings_from_memory_output
+    from ft42.core.verdict import Fault
+
+    trace = (
+        "Direct leak of 16 byte(s) in 1 object(s) allocated from:\n"
+        "    #0 0x1 in malloc asan_malloc_linux.cpp:67\n"
+        "    #1 0x2 in ft_lstnew /tmp/aluno/ft_lstnew.c:19\n"
+        "    #2 0x3 in testar /tmp/harness/teste.c:29\n"
+        "    #3 0x4 in main /tmp/harness/main.c:12\n"
+    )
+    duvidoso = Attributor(
+        student_roots=[Path("/tmp/aluno")],
+        harness_roots=[Path("/tmp/harness")],
+        trust_harness=False,
+    )
+    achado = findings_from_memory_output(trace, duvidoso)[0]
+    assert achado.fault is Fault.HARNESS
+    assert not achado.counts_against_student
+
+    #: Com o harness provado limpo, o mesmo rastro é do aluno.
+    confiado = Attributor(
+        student_roots=[Path("/tmp/aluno")],
+        harness_roots=[Path("/tmp/harness")],
+        trust_harness=True,
+    )
+    achado = findings_from_memory_output(trace, confiado)[0]
+    assert achado.fault is Fault.STUDENT
+    assert achado.counts_against_student
+
+
+# ===========================================================================
+#  Desempenho: no push_swap, é a nota
+# ===========================================================================
+
+
+@pytest.mark.parametrize(
+    "tamanho,operacoes,pontos",
+    [
+        (100, 600, 5), (100, 699, 5), (100, 700, 4), (100, 899, 4),
+        (100, 900, 3), (100, 1499, 1), (100, 1500, 0),
+        (500, 5000, 5), (500, 5500, 4), (500, 11499, 1), (500, 11500, 0),
+    ],
+)
+def test_as_faixas_de_nota_do_push_swap(tamanho, operacoes, pontos):
+    """O push_swap é o único projeto do Common Core em que o desempenho **é** a
+    nota. Dizer "acima do limite habitual" não diz a nota."""
+    v = _verificador("push_swap")
+    assert v.nota(tamanho, operacoes)[0] == pontos
+
+
+def test_a_faixa_acima_diz_o_alvo():
+    v = _verificador("push_swap")
+    pontos, alvo = v.nota(100, 850)
+    assert (pontos, alvo) == (4, 700)
+    # Com nota máxima não há faixa acima.
+    assert v.nota(100, 600)[1] is None
+
+
+def test_varias_amostras_por_tamanho():
+    """Uma só amostra não diz nada sobre o algoritmo: diz sobre a sorte daquela
+    permutação. O que conta é a pior."""
+    v = _verificador("push_swap")
+    assert v.AMOSTRAS >= 3
+    fonte = (PROJETOS / "push_swap" / "verificar.py").read_text()
+    assert "random.Random(1000 + semente)" in fonte, \
+        "as sementes têm de ser fixas: uma falha que não se repete não se corrige"
+
+
+def test_um_push_swap_lento_e_correcto_recebe_a_nota(tmp_path):
+    """Correcto mas ineficiente: as operações ordenam, e a nota é zero.
+
+    Valida o caminho que importa — um aviso graduado em vez de binário.
+    """
+    from ft42.core.verdict import Report
+
+    v = _verificador("push_swap")
+    lento = tmp_path / "lento.py"
+    lento.write_text(
+        "import sys\n"
+        "args = sys.argv[1:]\n"
+        "if not args:\n    sys.exit(0)\n"
+        "try:\n    vals = [int(a) for a in args]\n"
+        "except ValueError:\n"
+        "    print('Error', file=sys.stderr); sys.exit(1)\n"
+        "if len(set(vals)) != len(vals) or any(\n"
+        "        v < -2**31 or v > 2**31 - 1 for v in vals):\n"
+        "    print('Error', file=sys.stderr); sys.exit(1)\n"
+        "if vals == sorted(vals):\n    sys.exit(0)\n"
+        "a, b, ops = list(vals), [], []\n"
+        "def op(n):\n"
+        "    ops.append(n)\n"
+        "    if n == 'ra' and len(a) >= 2: a.append(a.pop(0))\n"
+        "    elif n == 'pb' and a: b.insert(0, a.pop(0))\n"
+        "    elif n == 'pa' and b: a.insert(0, b.pop(0))\n"
+        "while a:\n"
+        "    menor = min(a)\n"
+        "    while a[0] != menor: op('ra')\n"
+        "    op('pb')\n"
+        "while b: op('pa')\n"
+        "print('\\n'.join(ops))\n"
+    )
+    falso = tmp_path / "push_swap"
+    falso.write_text(f'#!/bin/bash\nexec python3 "{lento}" "$@"\n')
+    falso.chmod(0o755)
+
+    report = Report(target="push_swap")
+    assert v.verificar(falso, report) is False
+
+    #: Ordena correctamente: nenhuma falha de correcção.
+    assert not any("não ordenam" in f.title for f in report.findings)
+
+    desempenho = [f for f in report.findings if "pontos" in f.title]
+    assert len(desempenho) == 2, [f.title for f in report.findings]
+    for achado in desempenho:
+        assert "0/5 pontos" in achado.title
+        assert "amostras" in achado.why
+        assert "operações a menos" in achado.fix
+        assert int(achado.severity) == 20, "é um aviso, não uma falha"
+
+
+@real
+def test_o_push_swap_real_tem_nota_maxima():
+    alvo = REPO / "milestone01" / "Push_Swap2.0"
+    if not alvo.is_dir():
+        pytest.skip("não está nesta máquina")
+    report = evaluate(alvo, load_subjects()["push_swap"])
+    desempenho = [f for f in report.findings
+                  if "operações" in f.title and "nota" in f.title]
+    assert len(desempenho) == 2, [f.title for f in report.findings]
+    for achado in desempenho:
+        assert "nota máxima" in achado.title
+        assert int(achado.severity) == 10, "nota máxima é uma dica, não um aviso"
+
+
+def test_sem_sanitizer_a_fase_avisa_em_vez_de_passar(tmp_path, monkeypatch):
+    """Um teste que não corre tem de o dizer.
+
+    Sem a `libasan` o `-fsanitize=address` falha a ligar, e a fase ficava
+    silenciosamente sem fazer nada — o que se lê como "não há fugas".
+    """
+    from ft42.core import project
+    from ft42.core.verdict import Fault
+
+    monkeypatch.setattr(project.runner, "sanitizer_works", lambda: False)
+    projeto = _fake_libft(tmp_path / "libft")
+    report = evaluate(projeto, load_subjects()["libft"])
+
+    achado = next(
+        (f for f in report.findings if "memória não correu" in f.title), None
+    )
+    assert achado is not None
+    assert achado.fault is Fault.ENVIRONMENT
+    assert not achado.counts_against_student
+    assert "não diz nada sobre fugas" in achado.fix
+
+
+def test_o_doctor_sonda_o_sanitizer_em_vez_de_o_procurar_no_path(capsys):
+    """O ASan não é um binário no PATH: é uma capacidade do compilador mais a
+    `libasan`."""
+    from ft42.core import runner
+
+    assert hasattr(runner, "sanitizer_works")
+    #: Tem de ser uma sonda real, não um `which`.
+    import inspect
+    fonte = inspect.getsource(runner.sanitizer_works)
+    assert "sanitize=True" in fonte
+    assert "shutil.which" not in fonte
+
+
+@real
+def test_a_fase_de_memoria_nao_recompila_por_cada_teste():
+    """As fontes do aluno compilam-se **uma vez**.
+
+    A primeira versão recompilava-as por cada um dos 43 testes, e a avaliação do
+    libft levava 67 segundos em vez de 15. Numa ferramenta que se corre antes de
+    cada entrega, isso é tempo que se paga muitas vezes.
+    """
+    import inspect
+    import time
+
+    from ft42.core import project
+
+    fonte = inspect.getsource(project.check_memory)
+    #: Os objectos são construídos fora do ciclo dos testes.
+    assert "objetos: list[Path] = []" in fonte
+    assert "*objetos]" in fonte
+
+    alvo = REPO / "milestone00" / "Libft"
+    if not alvo.is_dir():
+        pytest.skip("não está nesta máquina")
+    inicio = time.perf_counter()
+    evaluate(alvo, load_subjects()["libft"])
+    gasto = time.perf_counter() - inicio
+    #: Margem larga: o que se prende é a ordem de grandeza, não o número.
+    assert gasto < 45, f"{gasto:.0f}s — a fase de memória voltou a recompilar?"
+
+
+def test_o_relatorio_diz_a_linha_que_o_norminette_deu():
+    """Os achados têm `file` e `line`, e o `Finding.location` que os formata
+    **nunca era chamado**.
+
+    O relatório dizia `Norma: libft.h` quando tinha `libft.h:63` na mão. Saber a
+    linha é a diferença entre corrigir e procurar.
+    """
+    from ft42.core.project import _linha_do_erro
+
+    assert _linha_do_erro(
+        "Error: MISALIGNED_FUNC_DECL      (line:  63, col:  25):\tmisaligned"
+    ) == 63
+    assert _linha_do_erro("Error: SEM_LINHA") is None
+
+
+def test_o_relatorio_imprime_a_localizacao(capsys, tmp_path):
+    from ft42.cli import main
+
+    projeto = _fake_libft(tmp_path / "libft")
+    #: Um erro de norma com linha conhecida.
+    (projeto / "libft.h").write_text(
+        (projeto / "libft.h").read_text() + "\nint  mal_alinhado(void);\n"
+    )
+    main(["--db", str(tmp_path / "p.db"), "--no-color", "--no-clear",
+          "projeto", str(projeto)])
+    out = capsys.readouterr().out
+    if "Norma:" not in out:
+        pytest.skip("o norminette não acusou este ficheiro")
+    assert "libft.h:" in out, out[:600]
+
+
+@real
+def test_o_libft_real_mostra_a_linha_do_erro_de_norma(capsys):
+    from ft42.cli import main
+
+    alvo = REPO / "milestone00" / "Libft"
+    if not alvo.is_dir():
+        pytest.skip("não está nesta máquina")
+    main(["--no-color", "--no-clear", "projeto", str(alvo)])
+    out = capsys.readouterr().out
+    assert "libft.h:63" in out, "o `ft_lstsize` está na linha 63"
+
+
+def test_as_nossas_pastas_nao_contam_como_do_aluno(tmp_path):
+    """Um falso-FAIL que a própria ferramenta introduziu.
+
+    A fase de memória compila `ft_strlen.asan.o` dentro de `.ft42-asan/`, e o
+    `check_clean` contava-o: dizia ao aluno que o `make clean` dele não tinha
+    apagado tudo, quando o que ficou foi nosso.
+    """
+    from ft42.core.project import nossos, objetos_do_aluno
+
+    assert nossos(Path(".ft42-asan/ft_strlen.asan.o"))
+    assert nossos(Path(".ft42-harness/main.o"))
+    assert not nossos(Path("ft_strlen.o"))
+    assert not nossos(Path("obj/ft_strlen.o"))
+
+    raiz = tmp_path
+    (raiz / ".ft42-asan").mkdir()
+    (raiz / ".ft42-asan" / "a.asan.o").write_bytes(b"")
+    (raiz / "obj").mkdir()
+    (raiz / "obj" / "b.o").write_bytes(b"")
+    (raiz / "c.o").write_bytes(b"")
+
+    nomes = sorted(p.name for p in objetos_do_aluno(raiz))
+    assert nomes == ["b.o", "c.o"]
+
+
+@real
+def test_o_libft_real_nao_e_acusado_de_clean_incompleto():
+    """O `make clean` do repositório funciona, e com a fase de memória ligada
+    passou a ser acusado de não funcionar."""
+    alvo = REPO / "milestone00" / "Libft"
+    if not alvo.is_dir():
+        pytest.skip("não está nesta máquina")
+    report = evaluate(alvo, load_subjects()["libft"])
+    assert not any("clean" in f.title.lower() for f in report.findings), \
+        [f.title for f in report.findings if "clean" in f.title.lower()]

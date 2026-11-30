@@ -327,3 +327,159 @@ def test_fazer_tudo_cobre_os_conceitos_de_c():
         "array", "string", "ponteiro", "malloc", "stack-heap",
     }
     assert esperados <= aprendiz.mastered
+
+
+# ===========================================================================
+#  Memory safety nos exames
+# ===========================================================================
+
+
+def test_o_malloc_sem_o_mais_um_e_apanhado(pack):
+    """O bug nº1 do libft e dos exames, e era invisível.
+
+    `malloc(strlen(s))` sem o `+1` dá a **saída certa** — o `'\\0'` escrito no
+    byte a mais quase sempre pertence a outra coisa do mesmo programa — e não
+    rebenta. Passava os 17 casos do `ft_strdup` sem uma única queixa.
+
+    Na moulinette, esse byte pertence a outra coisa.
+    """
+    strdup = next(e for e in pack if e.id.endswith("021-ft_strdup"))
+    report = CRunner(strdup).check(
+        "#include <stdlib.h>\n\n"
+        "char\t*ft_strdup(char *src)\n{\n\tchar\t*copia;\n\tint\t\ti;\n\n"
+        "\ti = 0;\n\twhile (src[i])\n\t\ti++;\n"
+        "\tcopia = malloc(sizeof(char) * i);\n"  # falta o + 1
+        "\tif (!copia)\n\t\treturn (0);\n\ti = 0;\n\twhile (src[i])\n\t{\n"
+        "\t\tcopia[i] = src[i];\n\t\ti++;\n\t}\n\tcopia[i] = '\\0';\n"
+        "\treturn (copia);\n}\n"
+    )
+    assert not report.ok
+    achado = report.findings[0]
+    assert "heap-buffer-overflow" in achado.title
+    assert achado.fault.blames_student
+    assert achado.counts_against_student
+    assert achado.evidence
+
+
+def test_o_sanitizer_so_corre_depois_de_os_casos_passarem(pack):
+    """Não vale correr o sanitizer sobre código que já se sabe que dá a saída
+    errada: a primeira mensagem tem de ser a que importa."""
+    strlen = next(e for e in pack if e.id.endswith("ft_strlen"))
+    report = CRunner(strlen).check(
+        "int\tft_strlen(char *s){int i;i=0;while(s[i])i++;return (i + 1);}"
+    )
+    assert not report.ok
+    assert "saída diferente" in report.findings[0].title
+    assert not any("memoria" in f.title.lower() for f in report.findings)
+
+
+def test_a_passagem_do_sanitizer_existe():
+    import inspect
+
+    from ft42.core.cex import CRunner as R
+
+    assert "sanitizer_works" in inspect.getsource(R._check_memory), \
+        "sem a libasan, não se inventa um veredicto"
+    corpo = inspect.getsource(R._memory_findings)
+    assert "sanitize=True" in corpo
+    assert "findings_from_memory_output" in corpo
+
+
+def test_nao_compilar_com_sanitizer_nao_acusa_ninguem(pack, monkeypatch):
+    """A compilação normal já passou e os casos já correram: se o build com
+    sanitizer falhar, o problema é do ambiente, não do aluno."""
+    from ft42.core import cex
+
+    original = cex.runner.compile_c
+    chamadas = {"n": 0}
+
+    def falha_no_segundo(*args, **kwargs):
+        if kwargs.get("sanitize"):
+            chamadas["n"] += 1
+            return cex.runner.Compilation(
+                ok=False, log="sem libasan", binary=None, command=[])
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(cex.runner, "compile_c", falha_no_segundo)
+    strlen = next(e for e in pack if e.id.endswith("ft_strlen"))
+    report = CRunner(strlen).check(
+        "int\tft_strlen(char *s){int i;i=0;while(s[i])i++;return (i);}"
+    )
+    assert report.ok
+    assert chamadas["n"] >= 1, "a passagem do sanitizer nem foi tentada"
+
+
+def test_os_ficheiros_dados_entram_como_harness(pack):
+    """O `main.c` do exercício e a resposta vivem na mesma pasta.
+
+    Distinguem-se pelo **nome do ficheiro**, senão um frame do `main.c` do
+    enunciado seria atribuído ao aluno — e foi o que aconteceu com o `ft_split`
+    e o `sandbox`.
+    """
+    import inspect
+
+    from ft42.core.cex import CRunner as R
+
+    fonte = inspect.getsource(R._memory_findings)
+    assert "harness_files=list(self.exercise.given or {})" in fonte
+
+
+def test_a_passagem_do_sanitizer_e_diferencial():
+    """Um achado que a referência também produz é da natureza do exercício.
+
+    Dois casos reais, dos 70: o `main.c` do `ft_split` lê além do array que
+    recebe, e o `sandbox` rebenta **de propósito**, porque o exercício é
+    detectar que uma função rebenta. Ambos reprovavam a própria referência.
+
+    É o mesmo princípio do resto do ft42: nunca uma expectativa escrita à mão,
+    sempre a diferença contra uma referência no mesmo ambiente.
+    """
+    import inspect
+
+    from ft42.core.cex import CRunner as R
+
+    fonte = inspect.getsource(R._check_memory)
+    assert "_memory_titles" in fonte
+    assert "da_referencia" in fonte
+
+
+@pytest.mark.parametrize("alvo", ["023-ft_split", "041-sandbox"])
+def test_as_duas_referencias_que_o_sanitizer_reprovava(pack, alvo):
+    exercise = next(e for e in pack if e.id.endswith(alvo))
+    report = CRunner(exercise).check(exercise.solution)
+    assert report.ok, [f"{f.title}: {f.evidence[:200]}" for f in report.findings]
+
+
+def test_o_main_do_exercicio_e_sempre_do_harness():
+    """O `main.c` do enunciado e a resposta vivem na mesma pasta, por isso a
+    classificação por diretório punha os dois como código do aluno."""
+    from pathlib import Path
+
+    from ft42.core.attribution import Attributor
+    from ft42.core.verdict import Fault
+
+    a = Attributor(
+        student_roots=[Path("/tmp/x")],
+        student_files=["ft_split.c"],
+        harness_files=["main.c"],
+    )
+    assert a.classify_path("/tmp/x/main.c:28") is Fault.HARNESS
+    assert a.classify_path("/tmp/x/ft_split.c:12") is Fault.STUDENT
+
+
+def test_a_referencia_so_corre_sob_sanitizer_se_houver_o_que_subtrair():
+    """Nada para subtrair, nada a correr.
+
+    Correr a referência sob sanitizer **sempre** duplicava o custo, e o caso
+    comum — código limpo — não precisa dela. A suíte inteira ia de 200s para
+    800s por causa disto.
+    """
+    import inspect
+
+    from ft42.core.cex import CRunner as R
+
+    fonte = inspect.getsource(R._check_memory)
+    #: O lado do aluno primeiro, e a saída antecipada antes da referência.
+    assert fonte.index("do_aluno = self._memory_findings") < \
+        fonte.index("da_referencia = self._memory_titles")
+    assert "if not do_aluno:" in fonte

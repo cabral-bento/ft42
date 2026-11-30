@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import jail, runner
+from .attribution import Attributor, findings_from_memory_output
 from .verdict import Fault, Finding, Report, Severity
 
 COMPARABLE = ("stdout", "stderr", "status")
@@ -243,7 +244,125 @@ class CRunner:
             else:
                 report.add(finding)
                 break
+
+        #: Só depois de passar: não vale correr o sanitizer sobre código que já
+        #: se sabe que dá a saída errada.
+        if report.passed_cases == report.total_cases:
+            self._check_memory(code, root, report)
         return report
+
+    def _memory_titles(self, code: str, root: Path, nome: str) -> set[str]:
+        """Os achados de memória de um código, como conjunto de títulos."""
+        achados = self._memory_findings(code, root, nome)
+        return {a.title for a in achados}
+
+    def _check_memory(self, code: str, root: Path, report: Report) -> None:
+        """Compara os achados do aluno com os da **referência**.
+
+        Um achado que a referência também produz é da natureza do exercício, não
+        do código do aluno. Dois casos reais, dos 70:
+
+        - o `main.c` do `ft_split` lê além do array que recebe;
+        - o `sandbox` rebenta **de propósito**, porque o exercício é detectar
+          que uma função rebenta.
+
+        É o mesmo princípio do resto do ft42: nunca uma expectativa escrita à
+        mão, sempre a diferença contra uma referência no mesmo ambiente.
+        """
+        if not runner.sanitizer_works():
+            return
+        do_aluno = self._memory_findings(code, root, "asan-usr")
+        if not do_aluno:
+            #: Nada para subtrair. Correr a referência sob sanitizer também
+            #: duplicava o custo **sempre**, e o caso comum — código limpo — não
+            #: precisa dela. A suíte inteira ia de 200s para 800s por causa
+            #: disto.
+            return
+        da_referencia = self._memory_titles(
+            self.exercise.solution, root, "asan-ref")
+        for achado in do_aluno:
+            if achado.title in da_referencia:
+                continue
+            report.add(Finding(
+                severity=Severity.FAIL,
+                title=achado.title,
+                fault=achado.fault,
+                why="A saída estava certa, mas o programa acede a memória que "
+                    "não é dele. Não rebentou porque esse byte pertence a "
+                    "outra coisa do mesmo programa — na moulinette, pertence a "
+                    "outra.",
+                fix=achado.fix,
+                evidence=achado.evidence,
+            ))
+            return
+
+    def _memory_findings(
+        self, code: str, root: Path, pasta: str
+    ) -> list[Finding]:
+        """Acessos inválidos que não chegam a rebentar.
+
+        Um `ft_strcpy` que escreve um byte além do buffer passa a comparação
+        funcional — a saída está certa — e não rebenta, porque esse byte quase
+        sempre pertence a outra coisa do mesmo programa. Passar um exercício
+        assim não ensina nada, e na moulinette o mesmo código falha na máquina
+        de outra pessoa.
+
+        Compila-se outra vez com `-fsanitize=address,undefined` e corre-se cada
+        caso. O `main.c` é do exercício e a resposta é do aluno, por isso a
+        atribuição distingue um erro no código dele de um bug no enunciado.
+        """
+        asan_dir = root / pasta
+        asan_dir.mkdir(parents=True, exist_ok=True)
+        for name, content in (self.exercise.given or {}).items():
+            (asan_dir / name).write_text(content)
+        resposta = asan_dir / self.exercise.filename
+        resposta.write_text(code if code.endswith("\n") else code + "\n")
+
+        sources = [resposta]
+        if self.exercise.has_main:
+            sources.append(asan_dir / "main.c")
+        compiled = runner.compile_c(
+            sources, asan_dir / "prog", cwd=asan_dir,
+            include_dirs=[asan_dir], sanitize=True, timeout=90.0,
+        )
+        if not compiled.ok:
+            #: Não compilar **com** o sanitizer não é um achado contra o aluno:
+            #: a compilação normal já passou e os casos já correram.
+            return []
+
+        attributor = Attributor(
+            student_roots=[asan_dir],
+            student_files=[self.exercise.filename],
+            #: O `main.c` e os outros ficheiros dados vivem na mesma pasta que a
+            #: resposta, por isso a classificação por diretório punha-os como
+            #: código do aluno. O nome vence.
+            harness_files=list(self.exercise.given or {}),
+            trust_harness=True,
+        )
+
+        encontrados: list[Finding] = []
+        vistos: set[str] = set()
+        for index, case in enumerate(self.exercise.cases, start=1):
+            result = runner.run(
+                [asan_dir / "prog", *case.args], cwd=asan_dir,
+                stdin=case.stdin or None, timeout=case.timeout,
+                env={"ASAN_OPTIONS": "detect_leaks=0:abort_on_error=0"},
+            )
+            saida = result.stdout + result.stderr
+            label = case.name or f"caso {index}"
+            for achado in findings_from_memory_output(saida, attributor):
+                if achado.title in vistos:
+                    continue
+                vistos.add(achado.title)
+                encontrados.append(Finding(
+                    severity=achado.severity,
+                    title=f"{achado.title} ({label})",
+                    fault=achado.fault,
+                    why=achado.why,
+                    fix=achado.fix,
+                    evidence=achado.evidence,
+                ))
+        return encontrados
 
     def _permitted(self, workdir: Path) -> set[str] | None:
         """O conjunto de símbolos que se aceitam neste exercício.

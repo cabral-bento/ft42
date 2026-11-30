@@ -320,9 +320,6 @@ class Curriculum:
         return best
 
     # Mantido como nome antigo para não quebrar chamadas existentes.
-    def level_of(self, mastered: set[str]) -> Level:
-        return self.level_reached(mastered)
-
     def gaps(self, mastered: set[str]) -> list[Concept]:
         """Conceitos não dominados abaixo do nível já alcançado.
 

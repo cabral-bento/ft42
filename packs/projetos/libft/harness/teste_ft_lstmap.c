@@ -20,6 +20,22 @@ static void	apagar(void *conteudo)
 	free(conteudo);
 }
 
+static void	nao_libertar(void *conteudo)
+{
+	/*  Um `del` que nao faz nada.
+	 *
+	 *  NAO se passa NULL como `del`: o subject nao define esse caso, e uma
+	 *  implementacao correcta pode fazer `if (!lst || !del) return;` -- o que
+	 *  nao liberta nada. O meu teste passava NULL, nao libertava a lista, e o
+	 *  sanitizer reportava a fuga no `ft_lstnew` do aluno: o falso-FAIL da
+	 *  francinette, reproduzido por mim.
+	 *
+	 *  Os nos destas listas tem literais como conteudo, por isso o `del` tem
+	 *  de existir e nao pode libertar nada.
+	 */
+	(void)conteudo;
+}
+
 void	testar(void)
 {
 	t_list	*origem;
@@ -68,5 +84,5 @@ void	testar(void)
 	IGUAL_PTR("lista vazia devolve NULL", NULL, nova);
 	IGUAL_INT("e nao chama o f", 0, criados);
 
-	ft_lstclear(&origem, NULL);
+	ft_lstclear(&origem, nao_libertar);
 }

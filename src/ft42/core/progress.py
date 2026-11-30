@@ -57,11 +57,6 @@ class Stats:
     def solved(self) -> bool:
         return self.passes > 0
 
-    @property
-    def consecutive_struggle(self) -> bool:
-        """Tem tentativas e nunca passou."""
-        return self.attempts > 0 and self.passes == 0
-
 
 class Progress:
     """Acesso ao historico. Seguro para usar com `with`."""

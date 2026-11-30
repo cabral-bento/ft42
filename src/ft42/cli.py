@@ -36,7 +36,7 @@ def cmd_doctor(ctx: app.Context) -> int:
         "cc": "compilar C",
         "make": "projetos com Makefile",
         "norminette": "verificar a Norma",
-        "valgrind": "detectar fugas de memória",
+        "valgrind": "segunda opinião sobre fugas, à mão",
         "git": "cópia que respeita o .gitignore",
         "bwrap": "isolar a execução das respostas",
     }
@@ -48,6 +48,18 @@ def cmd_doctor(ctx: app.Context) -> int:
             missing.append(tool)
         marca = palette.green("✔") if tem else palette.red("✘")
         canvas.entry(f"{marca} {tool.ljust(largura)}", why)
+
+    #: O ASan não é um binário no PATH: é uma capacidade do compilador mais a
+    #: `libasan`. Sem ela o `-fsanitize=address` falha a ligar e a fase de
+    #: memória ficava silenciosamente sem fazer nada — por isso sonda-se.
+    if runner.sanitizer_works():
+        canvas.entry(f"{palette.green('✔')} {'sanitizer'.ljust(largura)}",
+                     "detectar fugas e acessos inválidos (-fsanitize=address)")
+    else:
+        missing.append("libasan")
+        canvas.entry(f"{palette.red('✘')} {'sanitizer'.ljust(largura)}",
+                     "sem a libasan, a fase de memória não corre: "
+                     "`sudo apt install libasan8`")
 
     canvas.blank().label("segurança")
     mark = palette.green("✔") if jail.available().is_real else palette.amber("⚠")
@@ -274,6 +286,12 @@ def cmd_projeto(ctx: app.Context, path: Path, auditoria: bool = False) -> int:
             10: ("·", palette.cyan),
         }[int(finding.severity)]
         canvas.raw("  " + colour(palette.bold(f"{mark} {finding.title}")))
+        #: O achado sabe o ficheiro e a linha, e nunca os imprimia: o relatório
+        #: dizia "Norma: libft.h" quando tinha "libft.h:63" na mão. Saber a
+        #: linha é a diferença entre corrigir e procurar.
+        onde = finding.location
+        if onde and onde not in finding.title:
+            canvas.raw("    " + palette.cyan(onde))
         if finding.why:
             canvas.text(finding.why, indent="    ", markup=False)
         if finding.fix:

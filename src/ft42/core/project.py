@@ -23,6 +23,7 @@ from pathlib import Path
 
 from . import runner
 from .sandbox import Sandbox
+from .attribution import Attributor, findings_from_memory_output
 from .verdict import Fault, Finding, Report, Severity
 
 DEFAULT_PROJECTS = Path(__file__).resolve().parents[3] / "packs" / "projetos"
@@ -353,15 +354,32 @@ def check_norm(ctx: Context) -> bool:
             bad[current].append(line.strip())
 
     for name, errors in bad.items():
+        #: A linha do primeiro erro, que o norminette diz e que o relatório
+        #: deitava fora. "Norma: libft.h" quando tinha "libft.h:63" na mão —
+        #: saber a linha é a diferença entre corrigir e procurar.
+        primeira = _linha_do_erro(errors[0]) if errors else None
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
             title=f"Norma: {name}",
+            #: A linha não se repete aqui: o relatório já a imprime a seguir
+            #: ao título, em `ficheiro:linha`, que é a forma que se cola num
+            #: editor.
             why=f"{len(errors)} erro(s) de norma.",
             fix="Corre `norminette` nesse ficheiro e corrige de cima para baixo.",
             file=name,
+            line=primeira,
             evidence="\n".join(errors[:12]),
         ))
     return not bad
+
+
+def _linha_do_erro(erro: str) -> int | None:
+    """O número de linha que o norminette põe numa mensagem de erro.
+
+    A forma é `Error: NOME  (line:  63, col:  25): descrição`.
+    """
+    achado = re.search(r"line:\s*(\d+)", erro)
+    return int(achado.group(1)) if achado else None
 
 
 def tracked_files(root: Path) -> list[Path] | None:
@@ -456,6 +474,8 @@ def check_strays(ctx: Context) -> bool:
 
     extras = []
     for path in sorted([*ctx.work.rglob("*.c"), *ctx.work.rglob("*.h")]):
+        if nossos(path.relative_to(ctx.work)):
+            continue
         relative = path.relative_to(ctx.work)
         if any(part.startswith(".") for part in relative.parts):
             extras.append(str(relative))
@@ -543,8 +563,7 @@ def check_build(ctx: Context) -> bool:
         return False
 
     second = runner.make(target, cwd=ctx.work, timeout=300)
-    output = second.stdout + second.stderr
-    if "Nothing to be done" not in output and "is up to date" not in output:
+    if runner.relinks_from(second):
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
             title="O Makefile faz relink",
@@ -747,16 +766,32 @@ def header_prototypes(text: str) -> dict[str, str]:
     return found
 
 
+#: As pastas que o ft42 cria dentro da cópia: o harness compilado e os objectos
+#: com sanitizer. **Não são do aluno**, e contá-las fazia o `make clean` dele
+#: parecer errado — um falso-FAIL que a própria ferramenta introduzia.
+_NOSSAS = ".ft42-"
+
+
+def nossos(path: Path) -> bool:
+    """Se este caminho está numa pasta de trabalho do ft42."""
+    return any(parte.startswith(_NOSSAS) for parte in path.parts)
+
+
+def objetos_do_aluno(root: Path) -> list[Path]:
+    """Os `.o` que o projeto deixou, sem contar os nossos."""
+    return [p for p in root.rglob("*.o") if not nossos(p.relative_to(root))]
+
+
 def check_clean(ctx: Context) -> bool:
     """Fase 6: `clean` e `fclean` fazem o que dizem."""
     if not ctx.subject.produces:
         return True
     produced = ctx.work / ctx.subject.produces
-    objects = list(ctx.work.rglob("*.o"))
+    objects = objetos_do_aluno(ctx.work)
 
     if "clean" in ctx.subject.make_rules:
         runner.make("clean", cwd=ctx.work, timeout=120)
-        left = list(ctx.work.rglob("*.o"))
+        left = objetos_do_aluno(ctx.work)
         if left:
             ctx.report.add(Finding(
                 severity=Severity.FAIL,
@@ -775,7 +810,7 @@ def check_clean(ctx: Context) -> bool:
                 why="Depois de `make fclean`, a pasta devia estar como estava.",
                 fix=f"`fclean: clean` e `rm -f {ctx.subject.produces}`.",
             ))
-        left = list(ctx.work.rglob("*.o"))
+        left = objetos_do_aluno(ctx.work)
         if left:
             ctx.report.add(Finding(
                 severity=Severity.FAIL,
@@ -908,6 +943,162 @@ def check_functions(ctx: Context) -> bool:
     return not falhadas
 
 
+def check_memory(ctx: Context) -> bool:
+    """Fase 8: memory safety, com a culpa atribuída.
+
+    Era o buraco maior da ferramenta: as flags do sanitizer existiam em
+    `runner.SANITIZE`, o módulo que atribui a culpa existia e estava testado, e
+    **nada chamava nenhum dos dois**. Memory safety é um dos quatro requisitos
+    declarados deste projeto, e o pipeline só dizia ao aluno para correr o
+    sanitizer ele próprio.
+
+    Recompila-se o harness com `-fsanitize=address,undefined`, corre-se, e a
+    saída passa pelo `Attributor`. **É aqui que a atribuição ganha sentido:** o
+    `main.c` do harness pode ter a sua própria fuga, e culpar o aluno por ela é
+    exactamente o falso-FAIL da francinette que motivou este projeto inteiro.
+
+    Uma fuga do harness sai como `Fault.HARNESS` e **não conta contra a pessoa**
+    (`Report.exit_code == 2`, não 1).
+    """
+    harness = ctx.harness
+    if harness is None or not harness.is_dir() or not ctx.subject.produces:
+        return True
+    produced = ctx.work / ctx.subject.produces
+    if not produced.exists():
+        return True
+    testes = sorted(harness.glob("teste_*.c"))
+    if not testes:
+        return True
+
+    #: Sem a `libasan` o `-fsanitize=address` falha a ligar, e esta fase ficava
+    #: silenciosamente sem fazer nada. Um teste que não corre tem de o dizer:
+    #: senão lê-se como "não há fugas".
+    if not runner.sanitizer_works():
+        ctx.report.add(Finding(
+            severity=Severity.WARN,
+            title="A verificação de memória não correu",
+            fault=Fault.ENVIRONMENT,
+            why="O `-fsanitize=address` não produz um binário que corra nesta "
+                "máquina: falta a biblioteca de runtime do sanitizer.",
+            fix="`sudo apt install libasan8` (ou o pacote equivalente do teu "
+                "sistema). Até lá, **este relatório não diz nada sobre fugas** "
+                "— o silêncio aqui não é um passe.",
+        ))
+        return True
+
+    build = ctx.work / ".ft42-asan"
+    build.mkdir(exist_ok=True)
+    for pasta in (DEFAULT_PROJECTS / "comum", harness):
+        for extra in ("ft42.h", "main.c"):
+            origem = pasta / extra
+            if origem.exists():
+                (build / extra).write_text(origem.read_text())
+
+    #: O `.a` do aluno foi compilado **sem** sanitizer, e o ASan consegue
+    #: instrumentar só o que vê. Para apanhar as fugas do código do aluno é
+    #: preciso recompilar as fontes dele com o sanitizer, em vez de ligar o
+    #: arquivo já feito.
+    fontes = [
+        f for f in sorted(ctx.work.glob("*.c"))
+        if not f.name.startswith(("main", "test"))
+    ]
+    if not fontes:
+        return True
+
+    attributor = Attributor(
+        student_roots=[ctx.work],
+        harness_roots=[build, DEFAULT_PROJECTS],
+        student_files=[f.name for f in fontes],
+        #: O harness é nosso e há um teste que o prova livre de fugas contra um
+        #: libft real. É essa premissa que torna uma fuga atribuível: sem ela,
+        #: `malloc ← ft_strdup ← teste` não se distingue de "o teste não
+        #: libertou", e não se podia culpar ninguém.
+        trust_harness=True,
+    )
+
+    #: As fontes do aluno compilam-se **uma vez**. A primeira versão
+    #: recompilava-as por cada um dos 43 testes, e a avaliação do libft levava
+    #: 67 segundos em vez de 25 — numa ferramenta que se corre antes de cada
+    #: entrega, isso é tempo que se paga muitas vezes.
+    objetos: list[Path] = []
+    for fonte in fontes:
+        objeto = build / (fonte.stem + ".asan.o")
+        compilado = runner.compile_c(
+            [fonte], objeto, cwd=build, include_dirs=[build, ctx.work],
+            extra_flags=["-c"], sanitize=True, timeout=120.0,
+        )
+        if not compilado.ok:
+            #: Não compilar com sanitizer não é um achado contra o aluno: a
+            #: fase das funções já compilou sem ele e reportou o que houvesse.
+            return True
+        objetos.append(objeto)
+
+    extra_libs = ["-lbsd"] if _has_libbsd() else []
+    achados: list[Finding] = []
+    corridos = 0
+    for teste in testes:
+        nome = teste.stem.removeprefix("teste_")
+        if ctx.functions and nome not in ctx.functions and nome in {
+            p.name for p in (*ctx.subject.prototypes,
+                             *ctx.subject.bonus_prototypes)
+        }:
+            continue
+        copia = build / teste.name
+        copia.write_text(teste.read_text())
+        compiled = runner.compile_c(
+            [copia, build / "main.c", *objetos],
+            build / f"asan_{nome}",
+            cwd=build,
+            include_dirs=[build, ctx.work],
+            extra_flags=["-Wno-format-overflow", "-Wno-format-truncation"],
+            libs=extra_libs,
+            sanitize=True,
+            timeout=120.0,
+        )
+        if not compiled.ok:
+            #: Não compilar com sanitizer não é um achado contra o aluno: a
+            #: fase das funções já compilou sem ele e reportou o que houvesse.
+            continue
+
+        #: `detect_leaks=1` é o padrão no Linux, mas vale declará-lo; o
+        #: `abort_on_error=0` deixa o programa acabar para se verem **todas** as
+        #: fugas e não só a primeira.
+        result = runner.run(
+            [build / f"asan_{nome}"], cwd=build, timeout=60,
+            env={"ASAN_OPTIONS": "detect_leaks=1:abort_on_error=0",
+                 "UBSAN_OPTIONS": "print_stacktrace=1"},
+        )
+        corridos += 1
+        saida = result.stdout + result.stderr
+        for achado in findings_from_memory_output(saida, attributor):
+            achados.append(Finding(
+                severity=achado.severity,
+                title=f"{nome}: {achado.title}",
+                fault=achado.fault,
+                why=achado.why,
+                fix=achado.fix,
+                file=achado.file,
+                line=achado.line,
+                evidence=achado.evidence,
+            ))
+
+    if not corridos:
+        return True
+
+    #: Dedupe: a mesma fuga aparece em todos os testes que chamam a função.
+    vistos: set[tuple] = set()
+    limpo = True
+    for achado in achados:
+        chave = (achado.title.split(": ", 1)[-1], achado.file, achado.fault)
+        if chave in vistos:
+            continue
+        vistos.add(chave)
+        ctx.report.add(achado)
+        if achado.counts_against_student:
+            limpo = False
+    return limpo
+
+
 def _has_libbsd() -> bool:
     return Path("/usr/include/bsd/string.h").exists()
 
@@ -982,6 +1173,7 @@ PIPELINE = (
     ("protótipos", check_prototypes, False),
     ("símbolos", check_symbols, False),
     ("funções", check_functions, False),
+    ("memória", check_memory, False),
     ("programa", check_program, False),
     ("limpeza", check_clean, False),
 )

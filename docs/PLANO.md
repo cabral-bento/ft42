@@ -743,6 +743,214 @@ marcados **medido** já aconteceram nesta máquina.
 
 ---
 
+## Melhorias depois do plano
+
+Com o plano percorrido, auditei a ferramenta contra os **quatro requisitos que
+foram declarados no início** — corretude funcional, memory safety, Norma 42 e
+benchmark. Dois estavam ligados; dois não.
+
+### Memory safety não era verificado em sítio nenhum
+
+Era o maior buraco. As flags do sanitizer existiam em `runner.SANITIZE`, o módulo
+que atribui a culpa existia com 271 linhas e testes a passar, e **nada chamava
+nenhum dos dois**. `Severity.LEAK` só era produzida dentro do módulo que ninguém
+usava. O pipeline limitava-se a dizer ao aluno para correr o sanitizer ele
+próprio.
+
+Há agora uma fase `memória` que recompila o harness com
+`-fsanitize=address,undefined`, **recompilando as fontes do aluno** (o `.a` já
+feito não é instrumentável), e passa a saída pelo `Attributor`.
+
+### Uma fuga segue a posse, não o acesso
+
+Ao correr a fase pela primeira vez contra o Libft real, apanhei duas coisas.
+
+**A primeira era minha:** o `teste_ft_lstmap.c` passava `NULL` como `del` ao
+`ft_lstclear`. O subject não define esse caso, e a implementação do repositório
+faz `if (!lst || !del) return;` — que não liberta nada. O harness leakava, e o
+sanitizer reportava a fuga no `ft_lstnew` do aluno: **o falso-FAIL da francinette,
+reproduzido por mim**, com a mesma forma e pelo mesmo motivo.
+
+**A segunda era a regra de atribuição.** "Culpar o frame mais interno" está certa
+para um **erro** — quem desreferenciou o ponteiro foi quem o fez. Para uma
+**fuga** está ao contrário: o `ft_strdup` existe *para* alocar, e o que faz é
+entregar a posse ao chamador.
+
+    malloc ← ft_strdup(aluno) ← teste(harness)
+
+Esta pilha é a mesma em dois casos: o teste não libertou o que recebeu, ou o
+`ft_strdup` perdeu memória lá dentro. **A pilha não os distingue.**
+
+Segui a posse — e a fase deixou de apanhar uma sabotagem real (um `malloc(32)`
+perdido dentro do `ft_strdup` passou a sair como culpa do harness). Trocar um
+falso-positivo por um falso-negativo não é resolver.
+
+**A resolução é uma premissa verificada.** Se o harness liberta sempre o que
+recebe, o primeiro caso não existe e o que sobra é o aluno. Isso não é uma
+suposição: o harness é nosso, e há agora um teste que o corre inteiro contra o
+Libft real e falha se aparecer **uma** fuga. É esse teste que torna o
+`trust_harness=True` legítimo — e com `False`, para um harness de outra pessoa,
+volta-se a seguir a posse e na dúvida não se culpa ninguém.
+
+Validado nas duas direções: o Libft do repositório dá **zero** achados de
+memória e 43/43 funções; um `ft_strdup` que perde 32 bytes lá dentro é apanhado
+e atribuído ao aluno.
+
+### E os 70 exames também não verificavam memória
+
+O mesmo buraco, noutro sítio. Há agora uma passagem com sanitizer que corre
+**depois** de todos os casos passarem — não vale sanitizar código que já se sabe
+que dá a saída errada.
+
+E apanha o que importa: **`malloc(strlen(s))` sem o `+1`**, o bug nº1 do libft e
+dos exames. Dá a saída certa (o `'\0'` escrito no byte a mais quase sempre
+pertence a outra coisa do mesmo programa) e não rebenta — passava os 17 casos do
+`ft_strdup` sem uma única queixa. Na moulinette, esse byte pertence a outra
+coisa.
+
+E ao verificar que as 70 referências continuavam a passar — **duas falharam**, o
+que é a verificação que importa, porque uma referência que falha o seu próprio
+teste reprovaria quem acerta:
+
+- o `main.c` do `ft_split` lê além do array que recebe;
+- o `sandbox` rebenta **de propósito**, porque o exercício é detectar que uma
+  função rebenta.
+
+Ambos no `main.c` do exercício, e ambos atribuídos ao aluno, porque a
+classificação era por **diretório** e a resposta e o `main.c` vivem na mesma
+pasta. Duas correções:
+
+1. o `Attributor` ganhou `harness_files` — **o nome vence o diretório**, que é a
+   única forma de separar dois ficheiros que a compilação põe lado a lado;
+2. a passagem passou a ser **diferencial**: corre-se o sanitizer também sobre a
+   referência e subtrai-se o que ela produz. Um achado que a referência também
+   tem é da natureza do exercício, não do código do aluno. É o mesmo princípio
+   do resto do ft42 — nunca uma expectativa escrita à mão, sempre a diferença
+   contra uma referência no mesmo ambiente.
+
+Depois disto: **0 de 70 referências falham**, e o `malloc` sem o `+1` continua a
+ser apanhado.
+
+### E depois foi preciso pagar a conta do tempo
+
+A passagem com sanitizer quadruplicou a suíte: **200s para 800s**. Compilava e
+corria tudo duas vezes sob ASan, por cada exercício.
+
+Duas medidas, nenhuma delas a enfraquecer a deteção:
+
+- **a referência só corre se o aluno tiver achados.** Se não houver nada para
+  subtrair, não há nada a subtrair — e o caso comum é código limpo. Isto sozinho
+  tirou metade do custo;
+- **as fontes do aluno compilam-se uma vez**, na fase de memória dos projetos. A
+  primeira versão recompilava-as por cada um dos 43 testes do libft, e a
+  avaliação levava **67 segundos em vez de 15**. Numa ferramenta que se corre
+  antes de cada entrega, isso é tempo que se paga muitas vezes.
+
+Há um teste que mede a avaliação do libft e falha se passar de 45 segundos — o
+que se prende é a ordem de grandeza, não o número.
+
+### Código morto, e o que ele esconde
+
+Procurei funções públicas definidas e nunca referenciadas: **seis**. Quatro eram
+mesmo mortas e saíram:
+
+- **`level_of`** era um alias de uma linha para o `level_reached` que a
+  substituiu. Era a função que eu tinha documentado como **errada** — exigia um
+  nível completo — e deixar o nome antigo apontado para o novo é uma armadilha:
+  o nome sugere "o nível em que estás" e alguém ia chamá-lo;
+- **`missing_tools`** e **`consecutive_struggle`** eram ajudantes que o código
+  que os devia usar faz à mão ou de outra forma.
+
+E duas guardavam conhecimento real, por isso ganharam testes em vez de saírem. **A
+`compile_cpp` nunca tinha funcionado:**
+
+    cc1plus: error: command-line option '-std=gnu17' is valid for C/ObjC
+             but not for C++ [-Werror]
+
+Delegava no `compile_c`, que começa sempre pelas `CFLAGS`. O comentário dizia "as
+CXXFLAGS já trazem um `-std`; o último ganha" — e não há último, porque o
+`-std=gnu17` é **rejeitado antes** de o outro contar. Era código morto e errado ao
+mesmo tempo, que é o que acontece a código que ninguém corre. Os módulos CPP da 42
+exigem `-std=c++98`, e isso é conhecimento que vale guardar — agora guardado e
+provado a compilar e a correr.
+
+A **`relinks`** fica, com a sua lógica extraída: o pipeline tinha a sua própria
+cópia das duas strings do make (`Nothing to be done`, `is up to date`), e duas
+cópias de uma coisa assim significam corrigir uma e esquecer a outra. Há agora um
+`says_nothing_to_do`, e um `relinks_from` para quem já correu o `make` e não deve
+pagar uma terceira compilação.
+
+### E a própria ferramenta introduziu um falso-FAIL
+
+O pior tipo de bug, neste projeto. A fase de memória compila
+`ft_strlen.asan.o` dentro de `.ft42-asan/`, e o `check_clean` contava-o: dizia ao
+aluno que o `make clean` dele **não tinha apagado tudo**, quando o que ficou era
+nosso. Com a fase ligada, todos os projetos passaram a ser acusados disso.
+
+Apanhado por um teste que já existia — `test_um_projeto_que_compila_passa_a_fase_de_build`
+— e que foi escrito precisamente para prender isto. As pastas que começam por
+`.ft42-` deixaram de contar como código do aluno, em todas as fases que procuram
+ficheiros.
+
+### O relatório sabia a linha e não a dizia
+
+Os achados têm `file` e `line`, e o `Finding.location` que os formata **nunca era
+chamado**. O relatório dizia `Norma: libft.h` quando tinha `libft.h:63` na mão.
+Saber a linha é a diferença entre corrigir e procurar.
+
+### E as mensagens tinham de servir o erro que aconteceu
+
+A primeira versão usava o texto da fuga para tudo. Dizia **"garante um `free` em
+todos os caminhos de saída"** a quem tinha um buffer overflow — uma instrução que
+não resolve nada e manda procurar no sítio errado.
+
+Cada tipo de erro passou a ter a sua explicação, e são os que aparecem de facto a
+avaliar código da 42: `heap-buffer-overflow` ("quase sempre é um byte: o `+ 1` do
+terminador que falta"), `heap-use-after-free` ("põe o ponteiro a NULL depois de
+libertar"), `double-free`, `SEGV`, `signed-integer-overflow`. Repetir o nome do
+erro não explica nada a quem não o conhece.
+
+E o género concorda: saía **"Este fuga vem do código de teste"**. Um texto que não
+se lê bem perde a confiança de quem o lê, que é precisamente o que este módulo
+existe para ganhar.
+
+Uma limitação honesta que encontrei a tentar provar isto: os `main.c` dos
+exercícios vieram do examshell e usam buffers folgados — o do `ft_strcpy` aloca
+100 bytes para strings curtas. **Um off-by-one que caia dentro desse buffer não é
+um acesso inválido e o sanitizer não tem nada para apontar.** Apertar os buffers
+tornaria o ft42 mais estrito que o exame, o que é a direcção do falso-FAIL, e por
+isso não se faz. O que a passagem apanha é o que é mesmo inválido: fora do bloco
+alocado, depois do `free`, e o comportamento indefinido que o UBSan vê.
+
+### O doctor mentia sobre memória
+
+Verificava o `valgrind` com a legenda "detectar fugas de memória", e a ferramenta
+não usa valgrind — usa o ASan, que **não é um binário no PATH**: é uma capacidade
+do compilador mais a `libasan`. Num sistema sem ela, o `-fsanitize=address`
+compila e falha a ligar.
+
+O doctor passou a **sondá-la**: compila um programa de três linhas e corre-o.
+Custa 0,09 s e é a única forma honesta de responder. E a fase de memória, quando
+o sanitizer não funciona, **diz que não correu** em vez de passar em silêncio —
+um teste que não corre tem de o dizer, senão lê-se como "não há fugas".
+
+### Benchmark era um aviso binário
+
+O push_swap é o único projeto do Common Core em que **o desempenho é a nota**, e
+o verificador dizia só "acima do limite habitual de 700" — o que não diz a nota.
+
+Agora corre **cinco amostras por tamanho**, com sementes fixas (uma falha que não
+se repete não se corrige), e reporta a **pior**, porque uma só amostra diz da
+sorte daquela permutação e não do algoritmo. O relatório dá os pontos da faixa, o
+alvo da faixa seguinte e quantas operações faltam.
+
+O push_swap do repositório tira **nota máxima nas duas faixas**: pior de cinco
+amostras, 637 operações a 100 números (limite 700) e 5302 a 500 (limite 5500).
+Validado ao contrário com um push_swap correcto mas ineficiente: 3060 e 67212
+operações, 0/5 nos dois.
+
+---
+
 ## O que fazer agora
 
 **Uma coisa, e só uma:** dizer-me quais são os projetos de Python a partir do
@@ -770,5 +978,5 @@ Quando disseres os nomes, cada contrato é um `subject.toml` como os outros cinc
 | 7 Acabamento | ✅ |
 
 180 exercícios em quatro trilhos (592 casos), 87 conceitos na escada, 138 páginas
-de biblioteca em três línguas, 5 contratos de projeto, e 438 funções de teste —
+de biblioteca em três línguas, 5 contratos de projeto, e 476 funções de teste —
 cerca de 700 casos contando os parametrizados.
