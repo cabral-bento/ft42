@@ -1,0 +1,39 @@
+#  Contrato do ft_printf.
+
+[subject]
+id = "ft_printf"
+name = "ft_printf"
+version = "v9 (2024)"
+produces = "libftprintf.a"
+header = "ft_printf.h"
+norm = true
+bonus_rule = true
+
+required_files = ["Makefile", "ft_printf.h"]
+forbidden_files = ["*.o", "*.a", "a.out"]
+
+make_rules = ["all", "clean", "fclean", "re"]
+phony = ["all", "clean", "fclean", "re", "bonus"]
+
+#  As únicas externas. O `printf` da libc é obviamente proibido — é o que
+#  estás a escrever. As quatro macros de `<stdarg.h>` são permitidas porque
+#  sem elas não há funções variádicas.
+allowed = ["malloc", "free", "write", "va_start", "va_arg", "va_copy", "va_end"]
+
+prototypes = [
+  "int ft_printf(const char *, ...);",
+]
+
+notes = """
+Duas coisas que a moulinette testa e que são fáceis de esquecer.
+
+O valor devolvido tem de ser o número de caracteres impressos, e -1 em caso de
+erro de escrita. Somam-se os retornos de cada `write`.
+
+As conversões obrigatórias são `cspdiuxX%`. Confirma no teu subject se há mais.
+
+E uma armadilha: não compares o teu `ft_printf` com o `printf` real no mesmo
+processo. O `write` não tem buffer e o `printf` tem, por isso os blocos saem
+trocados e a comparação dá falso-negativo. Cada um tem de correr no seu
+processo, ou chama-se `fflush(stdout)` antes de cada `write`.
+"""

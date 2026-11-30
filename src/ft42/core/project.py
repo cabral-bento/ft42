@@ -251,11 +251,22 @@ def check_deliverables(ctx: Context) -> bool:
 
     # Olha para o ORIGINAL, não para a cópia: a sandbox descarta `.o` e `.a`
     # por desenho — é o que impede um artefacto esquecido de fazer o teste
-    # passar — e por isso a cópia nunca os teria. Mas no repositório eles são
-    # um problema a sério, porque a moulinette clona tudo.
+    # passar — e por isso a cópia nunca os teria.
+    #
+    # E só conta os ficheiros que o git **segue**. Um `.o` ignorado pelo
+    # .gitignore não é entregue, e acusá-lo é um falso positivo: aconteceu com
+    # o ft_printf e o push_swap, onde os objectos estavam em disco de uma
+    # compilação e devidamente ignorados.
+    tracked = tracked_files(ctx.source)
     for pattern in ctx.subject.forbidden_files:
-        found = sorted(p.name for p in ctx.source.rglob(pattern)
-                       if ".git" not in p.parts)
+        if tracked is None:
+            candidatos = [
+                p.relative_to(ctx.source) for p in ctx.source.rglob(pattern)
+                if ".git" not in p.parts
+            ]
+        else:
+            candidatos = [p for p in tracked if p.match(pattern)]
+        found = sorted(str(p) for p in candidatos)
         if found:
             ctx.report.add(Finding(
                 severity=Severity.BLOCKER,
@@ -316,19 +327,37 @@ def check_norm(ctx: Context) -> bool:
     return not bad
 
 
+def tracked_files(root: Path) -> list[Path] | None:
+    """Ficheiros que o git segue, relativos à raiz. `None` fora de um repo.
+
+    É esta a lista que a moulinette vê: o que está em disco mas ignorado não é
+    entregue.
+    """
+    result = runner.run(["git", "-C", str(root), "ls-files", "-z"], timeout=60)
+    if not result.ok or not result.stdout:
+        return None
+    return [Path(name) for name in result.stdout.split("\0") if name]
+
+
 def project_copies(root: Path, required: tuple[str, ...]) -> list[Path]:
     """Subpastas que são elas próprias cópias do projeto.
 
     Têm Makefile e os ficheiros obrigatórios. Uma entrega antiga guardada em
     `pronto/entrega_2/` é o caso típico.
     """
+    # Com um contrato que exige só o Makefile, qualquer subpasta com um
+    # Makefile contaria como cópia — e o push_swap, que tem Makefiles em
+    # subpastas de testes, dava seis falsos positivos. Por isso exige-se mais
+    # do que um ficheiro para a correspondência valer.
+    if len(required) < 2:
+        return []
     found: list[Path] = []
     for path in sorted(root.rglob("Makefile")):
         if path.parent == root:
             continue
         if any(p.startswith(".") for p in path.relative_to(root).parts):
             continue
-        if required and all((path.parent / f).exists() for f in required):
+        if all((path.parent / f).exists() for f in required):
             found.append(path.parent)
     return found
 

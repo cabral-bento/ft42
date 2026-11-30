@@ -1,0 +1,36 @@
+#  Contrato do push_swap.
+
+[subject]
+id = "push_swap"
+name = "push_swap"
+version = "v6 (2024)"
+produces = "push_swap"
+norm = true
+bonus_rule = true
+
+required_files = ["Makefile"]
+forbidden_files = ["*.o", "*.a", "a.out"]
+
+make_rules = ["all", "clean", "fclean", "re"]
+phony = ["all", "clean", "fclean", "re", "bonus"]
+
+#  O subject permite estas e a libft. Como a libft entra no arquivo, as suas
+#  funções aparecem como definidas e não como externas.
+allowed = ["read", "write", "malloc", "free", "exit"]
+
+notes = """
+O que a moulinette avalia, por ordem de peso.
+
+**Correcção.** As operações impressas, aplicadas à pilha inicial, têm de a
+deixar ordenada e a pilha B vazia. Uma entrada já ordenada não deve imprimir
+nada.
+
+**Erros.** Entrada inválida — não-número, duplicado, fora do `int` — escreve
+`Error` seguido de uma mudança de linha **no stderr**, e sai com código
+diferente de zero. Sem argumentos, não escreve nada e sai com zero.
+
+**Número de operações.** Os limites habituais são menos de 700 para 100 números
+e menos de 5500 para 500. Confirma no teu subject.
+
+O `checker` é um binário que a 42 fornece; o bónus é escreveres o teu.
+"""

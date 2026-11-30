@@ -451,10 +451,29 @@ def test_avalia_projetos_de_colegas_sem_lhes_tocar():
 HARNESS = Path(__file__).resolve().parents[1] / "packs" / "projetos" / "libft" / "harness"
 
 
-def test_o_harness_existe():
+def test_o_harness_cobre_as_34_obrigatorias():
     assert (HARNESS / "ft42.h").exists()
     assert (HARNESS / "main.c").exists()
-    assert len(list(HARNESS.glob("teste_*.c"))) >= 15
+    testes = {t.stem.removeprefix("teste_") for t in HARNESS.glob("teste_*.c")}
+    esperadas = {p.name for p in load_subjects()["libft"].prototypes}
+    assert esperadas <= testes, f"sem teste: {sorted(esperadas - testes)}"
+
+
+def test_nao_compara_com_comportamento_indefinido():
+    """As `is*`, o `toupper` e o `tolower` da libc com valores negativos são
+    comportamento indefinido: o glibc indexa uma tabela e devolve qualquer
+    coisa. Comparar com isso reprovava código correcto em 127 de 384 casos.
+
+    A referência tem de ser a **definição do subject**. É a mesma lição do
+    `MESMO_SINAL` no `ft_strncmp`.
+    """
+    for nome in ("ft_isalpha", "ft_isdigit", "ft_isalnum", "ft_isprint",
+                 "ft_isascii", "ft_toupper", "ft_tolower"):
+        texto = (HARNESS / f"teste_{nome}.c").read_text()
+        assert "ctype.h" not in texto, \
+            f"{nome}: compara com a libc, que é UB para negativos"
+        assert "referencia" in texto or "esperado =" in texto, \
+            f"{nome}: sem referência própria"
 
 
 def test_cada_teste_declara_a_funcao_que_testa():
@@ -482,7 +501,7 @@ def test_o_libft_real_passa_as_funcoes_testadas():
     falhas = [f for f in report.findings
               if "caso(s) falhado" in f.title or "não compila" in f.title]
     assert falhas == [], [f.title for f in falhas]
-    assert report.passed_cases >= 15
+    assert report.passed_cases >= 34
 
 
 @pytest.mark.parametrize(
@@ -548,5 +567,108 @@ def test_apanha_os_erros_classicos_do_libft(tmp_path, ficheiro, codigo, nome):
 def test_relatorio_diz_quantas_funcoes_passaram():
     alvo = REPO / "milestone00" / "Libft"
     report = evaluate(alvo, detect(alvo, load_subjects()))
-    assert report.total_cases >= 15
+    assert report.total_cases >= 34
     assert report.passed_cases == report.total_cases
+
+
+# ===========================================================================
+#  O que o git segue é o que a moulinette vê
+# ===========================================================================
+
+
+def test_artefacto_ignorado_pelo_git_nao_e_acusado(tmp_path):
+    """Um `.o` em disco mas ignorado pelo .gitignore não é entregue.
+
+    Acusá-lo é um falso positivo, e aconteceu com o ft_printf e o push_swap:
+    os objectos estavam em disco de uma compilação e devidamente ignorados.
+    """
+    import subprocess as sp
+
+    projeto = _fake_libft(tmp_path / "libft")
+    (projeto / ".gitignore").write_text("*.o\n*.a\n")
+    (projeto / "sobrou.o").write_bytes(b"obsoleto")
+    sp.run(["git", "init", "-q"], cwd=projeto, check=True)
+    sp.run(["git", "add", "-A"], cwd=projeto, check=True)
+    sp.run(["git", "-c", "user.email=t@t", "-c", "user.name=t",
+            "commit", "-qm", "x"], cwd=projeto, check=True)
+
+    report = evaluate(projeto, load_subjects()["libft"])
+    assert not any("não deviam ser entregues" in f.title
+                   for f in report.findings)
+
+
+def test_artefacto_seguido_pelo_git_e_acusado(tmp_path):
+    """Sem .gitignore, o `.o` entra no repositório e a moulinette vê-o."""
+    import subprocess as sp
+
+    projeto = _fake_libft(tmp_path / "libft")
+    (projeto / "sobrou.o").write_bytes(b"obsoleto")
+    sp.run(["git", "init", "-q"], cwd=projeto, check=True)
+    sp.run(["git", "add", "-A", "-f"], cwd=projeto, check=True)
+    sp.run(["git", "-c", "user.email=t@t", "-c", "user.name=t",
+            "commit", "-qm", "x"], cwd=projeto, check=True)
+
+    report = evaluate(projeto, load_subjects()["libft"])
+    achado = next(
+        (f for f in report.findings if "não deviam ser entregues" in f.title),
+        None,
+    )
+    assert achado is not None
+    assert "sobrou.o" in achado.title
+
+
+def test_contrato_com_um_ficheiro_nao_deteta_copias(tmp_path):
+    """Com um contrato que exige só o Makefile, qualquer subpasta com um
+    Makefile contaria como cópia — e o push_swap, que tem Makefiles em
+    subpastas de testes, dava seis falsos positivos."""
+    projeto = tmp_path / "prog"
+    projeto.mkdir()
+    (projeto / "Makefile").write_text("all:\n\t@true\n")
+    (projeto / "tests").mkdir()
+    (projeto / "tests" / "Makefile").write_text("all:\n\t@true\n")
+    assert project_copies(projeto, ("Makefile",)) == []
+    assert project_copies(projeto, ("Makefile", "libft.h")) == []
+
+
+# ===========================================================================
+#  Os três contratos
+# ===========================================================================
+
+
+def test_os_tres_contratos_carregam():
+    subjects = load_subjects()
+    assert set(subjects) == {"libft", "ft_printf", "push_swap"}
+    for subject in subjects.values():
+        assert subject.version, subject.id
+        assert subject.notes.strip(), f"{subject.id}: sem notas sobre o subject"
+
+
+def test_o_ft_printf_proibe_o_printf():
+    subject = load_subjects()["ft_printf"]
+    assert "printf" not in (subject.allowed or ())
+    # Sem as macros de stdarg não há funções variádicas.
+    assert {"va_start", "va_arg", "va_end"} <= set(subject.allowed)
+
+
+@real
+def test_o_ft_printf_real_deste_repositorio_passa():
+    """A versão em `entregavel/` é a que está limpa; a da raiz é a de trabalho."""
+    alvo = REPO / "milestone01" / "ft_printf" / "entregavel"
+    if not alvo.is_dir():
+        pytest.skip("não está nesta máquina")
+    subject = detect(alvo, load_subjects())
+    assert subject is not None and subject.id == "ft_printf"
+    report = evaluate(alvo, subject)
+    bloqueios = [f for f in report.findings if int(f.severity) >= 50]
+    assert bloqueios == [], [f.title for f in bloqueios]
+
+
+@real
+def test_o_push_swap_real_e_reconhecido():
+    alvo = REPO / "milestone01" / "Push_Swap2.0"
+    if not alvo.is_dir():
+        pytest.skip("não está nesta máquina")
+    subject = detect(alvo, load_subjects())
+    assert subject is not None and subject.id == "push_swap"
+    report = evaluate(alvo, subject)
+    assert not any("make all" in f.title for f in report.findings)

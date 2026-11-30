@@ -357,8 +357,32 @@ das fontes, e o linker descartava-a — exactamente o erro que a página
 `biblioteca-estatica.pt.md` explica. `undefined reference to ft_strlen` com o
 `libft.a` na linha de comandos.
 
-**Falta:** as outras 28 funções do libft, e os contratos de ft_printf,
-get_next_line, push_swap e Born2beroot.
+**As 34 funções obrigatórias do libft têm teste**, e as 34 passam contra o
+Libft real. Contratos escritos para **libft, ft_printf e push_swap**.
+
+Mais um par de lições sobre o que **não** se compara:
+
+- as funções `is*`, o `toupper` e o `tolower` da libc com valores **negativos**
+  são comportamento indefinido — o glibc indexa uma tabela e devolve qualquer
+  coisa. Comparar com isso reprovava código correcto em 127 de 384 casos. A
+  referência tem de ser a definição do subject, e há um teste que falha se algum
+  destes voltar a incluir `<ctype.h>`;
+- a verificação de ficheiros proibidos passou a contar só o que o **git segue**.
+  Um `.o` em disco mas ignorado pelo `.gitignore` não é entregue, e acusá-lo é um
+  falso positivo — aconteceu com o ft_printf e o push_swap;
+- a detecção de cópias do projeto exige agora mais do que um ficheiro para a
+  correspondência valer: com um contrato que só pede `Makefile`, o push_swap dava
+  seis falsos positivos pelas subpastas de testes.
+
+Resultado nos três projetos reais: o **ft_printf de `entregavel/` passa sem
+bloqueios**, o libft tem cinco achados genuínos, e o push_swap tem erros de norma
+nos seus próprios ficheiros de teste — que estão no repositório e a moulinette
+veria.
+
+**Falta:** o bónus do libft (9 funções `ft_lst*`), testes funcionais para o
+ft_printf e o push_swap, e os contratos de get_next_line e Born2beroot. O
+get_next_line tem uma forma diferente — não leva Makefile — e precisa de
+`produces` opcional no contrato.
 
 ### Fase 6 — Python  *(bloqueada)*
 
