@@ -11,7 +11,7 @@ import time
 
 from ..core import jail
 from ..core.curriculum import Level
-from ..core.shellex import ShellRunner, guidance_for
+from ..core.shellex import guidance_for
 from ..core.verdict import Report
 from . import keys, nav
 from .paginate import Page
@@ -81,14 +81,12 @@ class Home(nav.Base):
 #  Trilhos
 # ===========================================================================
 
-#: Trilhos do ft42. Os que ainda não existem aparecem, para a escada toda ser
-#: visível — esconder o que falta faz a ferramenta parecer menor do que é.
-TRACKS = [
-    ("shell", "Shell", "50 exercícios", True),
-    ("makefile", "Makefile", "50 exercícios", False),
-    ("exames", "Exames", "rank 02 a 06", False),
-    ("projetos", "Projetos", "libft, ft_printf, …", False),
-    ("biblioteca", "Biblioteca", "aprender por conceito", False),
+#: Trilhos por construir. Aparecem na lista de propósito: esconder o que falta
+#: faz a ferramenta parecer menor do que é e deixa a pessoa sem saber o que vem.
+PLANNED = [
+    ("exames", "Exames", "rank 02 a 06"),
+    ("projetos", "Projetos", "libft, ft_printf, …"),
+    ("biblioteca", "Biblioteca", "aprender por conceito"),
 ]
 
 
@@ -96,17 +94,33 @@ class Tracks(nav.Base):
     crumb = "trilhos"
 
     def __init__(self) -> None:
-        self.page = Page(TRACKS)
+        self.page: Page | None = None
+
+    def _rows(self, ctx) -> list:
+        from ..app import TRACK_SPECS
+
+        rows = []
+        for name, title, detail in TRACK_SPECS:
+            items = ctx.track(name)
+            solved = sum(1 for e in items if ctx.progress.stats(e.id).solved)
+            rows.append((name, title, f"{solved}/{len(items)} · {detail}", True))
+        rows += [(k, t, d, False) for k, t, d in PLANNED]
+        return rows
 
     def draw(self, ctx, canvas: Canvas) -> None:
+        if self.page is None:
+            self.page = Page(self._rows(ctx))
+        else:
+            self.page.replace(self._rows(ctx))
+
         rows = []
-        for number, (key, name, detail, ready) in enumerate(self.page.visible, 1):
+        for number, (name, title, detail, ready) in enumerate(self.page.visible, 1):
             if ready:
                 mark = ctx.palette.green("•")
-                label = f"{ctx.palette.bold(name)}  {ctx.palette.grey(detail)}"
+                label = f"{ctx.palette.bold(title)}  {ctx.palette.grey(detail)}"
             else:
                 mark = ctx.palette.grey("·")
-                label = (f"{ctx.palette.grey(name)}  "
+                label = (f"{ctx.palette.grey(title)}  "
                          f"{ctx.palette.grey(detail + ' · por construir')}")
             rows.append((mark, str(number), label))
         canvas.rows(rows)
@@ -114,16 +128,20 @@ class Tracks(nav.Base):
         canvas.text("Escreve o número do trilho.", indent="  ")
 
     def on_key(self, ctx, action):
+        if self.page is None:
+            self.page = Page(self._rows(ctx))
         if isinstance(action, int):
             chosen = self.page.pick(action)
             if chosen is None:
                 return nav.stay("Esse número não está na lista.")
-            key, name, _, ready = chosen
+            name, title, _, ready = chosen
             if not ready:
-                return nav.stay(f"O trilho {name} ainda não existe. Shell é o 1.")
-            return nav.push(ShellTrack())
+                return nav.stay(f"O trilho {title} ainda não existe.")
+            return nav.push(Track(name, title))
         if action is keys.Act.DEFAULT:
-            return nav.push(ShellTrack())
+            from ..app import TRACK_SPECS
+            name, title, _ = TRACK_SPECS[0]
+            return nav.push(Track(name, title))
         return nav.STAY
 
 
@@ -139,10 +157,12 @@ FILTERS = [
 ]
 
 
-class ShellTrack(nav.Base):
-    crumb = "shell"
+class Track(nav.Base):
+    """Lista de um trilho. Serve qualquer pack sem saber qual é."""
 
-    def __init__(self) -> None:
+    def __init__(self, name: str = "shell", title: str = "shell") -> None:
+        self.name = name
+        self.crumb = title.lower()
         self.filter = 0
         self.page: Page | None = None
 
@@ -157,7 +177,7 @@ class ShellTrack(nav.Base):
 
     def _refresh(self, ctx) -> None:
         name, keep = FILTERS[self.filter]
-        items = [e for e in ctx.shell if keep(ctx, e)]
+        items = [e for e in ctx.track(self.name) if keep(ctx, e)]
         if self.page is None:
             self.page = Page(items)
         else:
@@ -197,9 +217,9 @@ class ShellTrack(nav.Base):
                 return nav.push(Locked(exercise))
             return nav.push(Exercise(exercise))
         if action is keys.Act.DEFAULT:
-            nxt = ctx.next_exercise()
+            nxt = ctx.next_exercise(self.name)
             if nxt is None:
-                return nav.stay("Já resolveste tudo o que está destrancado.")
+                return nav.stay("Já resolveste tudo o que está destrancado aqui.")
             self.page.focus(nxt)
             return nav.push(Exercise(nxt))
         if action is keys.Act.SETTINGS:
@@ -238,12 +258,7 @@ class Locked(nav.Base):
         if len(path) > 6:
             canvas.raw(f"  {ctx.palette.grey(f'… e mais {len(path) - 6}')}")
 
-        first = next(
-            (e for e in ctx.shell
-             if ctx.learner.can_do(e.id)
-             and not ctx.progress.stats(e.id).solved),
-            None,
-        )
+        first = ctx.next_exercise()
         if first is not None:
             canvas.blank()
             canvas.text(
@@ -353,7 +368,7 @@ class Exercise(nav.Base):
 
     def _submit(self, ctx, answer: str) -> nav.Step:
         elapsed = time.monotonic() - self.started
-        self.report = ShellRunner(self.exercise).check(answer)
+        self.report = ctx.runner_for(self.exercise).check(answer)
         ctx.progress.record(
             self.exercise.id, passed=self.report.ok, seconds=elapsed
         )
@@ -453,7 +468,7 @@ class ProgressScreen(nav.Base):
         summary = ctx.progress.summary()
         canvas.label("exercícios")
         canvas.raw(f"  resolvidos  {ctx.palette.green(str(summary['exercises_solved']))}"
-                   f" de {len(ctx.shell)}")
+                   f" de {ctx.total}")
         canvas.raw(f"  tentados    {summary['exercises_tried']}")
         canvas.raw(f"  tentativas  {summary['total_attempts']}")
 
@@ -588,7 +603,7 @@ class ConceptScreen(nav.Base):
                     canvas.raw(f"  {ctx.palette.grey('→')} "
                                f"{ctx.curriculum.concepts[step].name}")
 
-        exercises = [e for e in ctx.shell if self.concept_id in e.teaches]
+        exercises = [e for e in ctx.exercises if self.concept_id in e.teaches]
         if exercises:
             canvas.blank().label("exercícios que o ensinam")
             canvas.rows([

@@ -1,0 +1,997 @@
+#  Exercícios 013–026 — nível 2
+#  Objectos separados, limpeza e .PHONY. É aqui que o Makefile deixa de ser um
+#  atalho para compilar e passa a poupar trabalho de verdade.
+
+[[exercise]]
+id = "make/013"
+title = "Compilar um objecto"
+level = 2
+teaches = ["make-objetos"]
+requires = ["make-dependencia"]
+statement = """
+Até agora compilaste `.c` directamente para um executável. O compilador também
+sabe parar a meio: `-c` produz um **ficheiro objecto** `.o`, que é código
+máquina ainda não ligado.
+
+A pasta tem `main.c`.
+
+**Escreve um Makefile cujo primeiro alvo é `main.o`, depende de `main.c`, e o
+compila com `-c`.**
+"""
+solution = """main.o: main.c
+\tcc -Wall -Wextra -Werror -c main.c -o main.o"""
+hints = [
+  "A flag que para a meio é `-c`.",
+  "`cc -Wall -Wextra -Werror -c main.c -o main.o`",
+]
+explanation = """
+Compilar tem duas etapas:
+
+1. **compilação**: cada `.c` torna-se um `.o` independente;
+2. **ligação** (*linking*): todos os `.o` juntam-se num executável.
+
+O `-c` faz só a primeira. Sem ele, o compilador faz as duas e dá-te o executável.
+
+Isto parece trabalho a mais e é exactamente o contrário: separar permite
+recompilar **só** o ficheiro que mudou. Num projeto de 40 ficheiros, mudar uma
+linha passa de recompilar 40 a recompilar 1.
+"""
+
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/014"
+title = "Ligar vários objectos"
+level = 2
+teaches = ["make-objetos"]
+requires = ["make-objetos"]
+statement = """
+A pasta tem `main.c`, `util.c` e `util.h`.
+
+**Escreve um Makefile que:**
+
+- tem `all` em primeiro lugar, a depender de `programa`
+- tem `main.o` (de `main.c`) e `util.o` (de `util.c`), cada um compilado com `-c`
+- tem `programa` a depender dos dois `.o` e a ligá-los
+"""
+solution = """all: programa
+
+programa: main.o util.o
+\tcc main.o util.o -o programa
+
+main.o: main.c
+\tcc -Wall -Wextra -Werror -c main.c -o main.o
+
+util.o: util.c
+\tcc -Wall -Wextra -Werror -c util.c -o util.o"""
+hints = [
+  "São quatro regras: `all`, `programa`, `main.o` e `util.o`.",
+  "O `programa` depende dos `.o`, não dos `.c`.",
+  "A ligação não precisa das flags de aviso: `cc main.o util.o -o programa`.",
+]
+explanation = """
+O grafo de dependências agora tem três níveis:
+
+    programa  ←  main.o  ←  main.c
+              ←  util.o  ←  util.c
+
+O make percorre-o de baixo para cima. Tocar no `util.c` refaz o `util.o` e
+volta a ligar, mas **não** toca no `main.o`.
+
+Repara que a regra de ligação não leva `-Wall -Wextra -Werror`: essas flags são
+para compilar código, e nesta etapa já não há código a compilar. Não faz mal
+deixá-las, mas não servem para nada.
+"""
+
+[[exercise.case]]
+setup = """cat > util.h <<'FIM'
+void saudar(void);
+FIM
+cat > util.c <<'FIM'
+#include <unistd.h>
+#include "util.h"
+
+void saudar(void)
+{
+\twrite(1, "ola\\n", 4);
+}
+FIM
+cat > main.c <<'FIM'
+#include "util.h"
+
+int main(void)
+{
+\tsaudar();
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/015"
+title = "Recompilação selectiva"
+level = 2
+teaches = ["make-objetos"]
+requires = ["make-objetos"]
+statement = """
+Agora o teste a sério do que ganhaste com os objectos separados.
+
+Mesmos ficheiros: `main.c`, `util.c`, `util.h`.
+
+**Escreve o mesmo Makefile do exercício anterior.**
+
+Vamos correr `make`, depois tocar **só** no `util.c`, e correr `make` outra vez.
+Nessa segunda vez, só o `util.o` e o `programa` devem mudar — o `main.o` tem de
+ficar intacto.
+"""
+solution = """all: programa
+
+programa: main.o util.o
+\tcc main.o util.o -o programa
+
+main.o: main.c
+\tcc -Wall -Wextra -Werror -c main.c -o main.o
+
+util.o: util.c
+\tcc -Wall -Wextra -Werror -c util.c -o util.o"""
+hints = [
+  "É o mesmo Makefile do 014.",
+  "Se o `main.o` for recompilado, é porque alguma regra o faz depender do `util.c`.",
+]
+explanation = """
+Este é o pagamento de todo o trabalho dos objectos separados: mudas uma linha
+num ficheiro e o make recompila **um** ficheiro.
+
+Se o teu Makefile recompilou os dois, provavelmente escreveste algo como:
+
+    main.o util.o: main.c util.c
+
+Isso diz "ambos os objectos dependem de ambas as fontes", que é verdade no
+sentido lato e inútil no sentido prático. Cada `.o` depende **apenas** do seu
+`.c`.
+
+Num projeto como o libft, com 40 ficheiros, a diferença entre uma recompilação
+e quarenta é a diferença entre um segundo e meio minuto — multiplicado por
+todas as vezes que corres `make` num dia.
+"""
+
+[[exercise.case]]
+setup = """cat > util.h <<'FIM'
+void saudar(void);
+FIM
+cat > util.c <<'FIM'
+#include <unistd.h>
+#include "util.h"
+
+void saudar(void)
+{
+\twrite(1, "ola\\n", 4);
+}
+FIM
+cat > main.c <<'FIM'
+#include "util.h"
+
+int main(void)
+{
+\tsaudar();
+\treturn (0);
+}
+FIM"""
+steps = ["make", "touch util.c", "make"]
+
+
+[[exercise]]
+id = "make/016"
+title = "O alvo clean"
+level = 2
+teaches = ["make-limpeza"]
+requires = ["make-alvo"]
+statement = """
+Por convenção, `make clean` apaga os ficheiros intermédios — os `.o` — e deixa
+o executável.
+
+A pasta tem `main.c` e `util.c`.
+
+**Escreve um Makefile com `all`, as regras dos dois `.o`, o `programa`, e um
+alvo `clean` que apaga os `.o`.**
+
+Usa `rm -f` para o `clean` não falhar quando os ficheiros já não existem.
+"""
+solution = """all: programa
+
+programa: main.o util.o
+\tcc main.o util.o -o programa
+
+main.o: main.c
+\tcc -Wall -Wextra -Werror -c main.c -o main.o
+
+util.o: util.c
+\tcc -Wall -Wextra -Werror -c util.c -o util.o
+
+clean:
+\trm -f main.o util.o"""
+hints = [
+  "O `clean` é um alvo normal, com uma receita que apaga.",
+  "`rm -f main.o util.o` — o `-f` evita o erro quando já não existem.",
+]
+explanation = """
+    clean:
+    →   rm -f main.o util.o
+
+O `-f` é importante: sem ele, `rm` falha quando o ficheiro não existe, o make vê
+um comando falhado e pára com erro. E `make clean` duas vezes seguidas é uma
+coisa perfeitamente normal de fazer.
+
+A convenção na 42 é exactamente esta:
+
+| alvo | apaga |
+|---|---|
+| `clean` | os objectos (`.o`) |
+| `fclean` | os objectos **e** o alvo final |
+| `re` | tudo e reconstrói |
+
+O `clean` deixar o executável parece estranho, mas tem lógica: serve para
+libertar espaço ou forçar uma recompilação, mantendo um binário que funciona.
+"""
+
+[[exercise.case]]
+setup = """cat > util.c <<'FIM'
+#include <unistd.h>
+
+void saudar(void)
+{
+\twrite(1, "ola\\n", 4);
+}
+FIM
+cat > main.c <<'FIM'
+void saudar(void);
+
+int main(void)
+{
+\tsaudar();
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make clean", "make clean"]
+
+
+[[exercise]]
+id = "make/017"
+title = "fclean apaga também o alvo"
+level = 2
+teaches = ["make-limpeza"]
+requires = ["make-limpeza"]
+statement = """
+`make fclean` apaga tudo o que o Makefile produziu: os objectos **e** o
+executável. Deve deixar a pasta como estava antes do primeiro `make`.
+
+Mesmos ficheiros do exercício anterior.
+
+**Acrescenta ao Makefile um alvo `fclean` que apaga os `.o` e o `programa`.**
+
+A forma habitual é o `fclean` depender do `clean` e apagar só o que falta.
+"""
+solution = """all: programa
+
+programa: main.o util.o
+\tcc main.o util.o -o programa
+
+main.o: main.c
+\tcc -Wall -Wextra -Werror -c main.c -o main.o
+
+util.o: util.c
+\tcc -Wall -Wextra -Werror -c util.c -o util.o
+
+clean:
+\trm -f main.o util.o
+
+fclean: clean
+\trm -f programa"""
+hints = [
+  "Podes repetir os `rm`, mas é melhor o `fclean` depender do `clean`.",
+  "`fclean: clean` e por baixo só `rm -f programa`.",
+]
+explanation = """
+    fclean: clean
+    →   rm -f programa
+
+O `fclean` depende do `clean`, por isso o make corre o `clean` primeiro e o
+`fclean` só precisa de apagar o que falta. Isto evita repetir a lista de `.o`
+em dois sítios — e listas repetidas desalinham-se sempre, mais cedo ou mais
+tarde.
+
+O `f` vem de *full*. A regra prática para saber se o teu `fclean` está certo:
+depois de `make && make fclean`, `git status` tem de estar tão limpo como
+estava antes.
+"""
+
+[[exercise.case]]
+setup = """cat > util.c <<'FIM'
+#include <unistd.h>
+
+void saudar(void)
+{
+\twrite(1, "ola\\n", 4);
+}
+FIM
+cat > main.c <<'FIM'
+void saudar(void);
+
+int main(void)
+{
+\tsaudar();
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make fclean"]
+
+
+[[exercise]]
+id = "make/018"
+title = "re reconstrói tudo"
+level = 2
+teaches = ["make-limpeza"]
+requires = ["make-limpeza"]
+statement = """
+`make re` apaga tudo e reconstrói do zero. É o que se usa quando se desconfia
+que o estado da pasta está estranho.
+
+**Acrescenta um alvo `re` que faça `fclean` e depois `all`.**
+
+Declara-o como dependente dos dois, pela ordem certa.
+"""
+solution = """all: programa
+
+programa: main.o util.o
+\tcc main.o util.o -o programa
+
+main.o: main.c
+\tcc -Wall -Wextra -Werror -c main.c -o main.o
+
+util.o: util.c
+\tcc -Wall -Wextra -Werror -c util.c -o util.o
+
+clean:
+\trm -f main.o util.o
+
+fclean: clean
+\trm -f programa
+
+re: fclean all"""
+hints = [
+  "`re: fclean all` — duas dependências, sem receita.",
+]
+explanation = """
+    re: fclean all
+
+Sem receita: as duas dependências fazem todo o trabalho.
+
+**Um aviso que vale a pena saber desde já.** O make pode construir dependências
+em paralelo (`make -j`), e nesse caso `re: fclean all` é uma corrida: o `all`
+pode começar antes do `fclean` acabar, e apagar o que já tinha sido construído.
+
+Com `make -j` isto parte-se de forma não determinística — às vezes funciona, às
+vezes não. A solução robusta é:
+
+    re:
+    →   $(MAKE) fclean
+    →   $(MAKE) all
+
+que força a ordem. Para a 42, `re: fclean all` é aceite e é o que praticamente
+todos escrevem; mas se um dia vires um `re` a falhar de forma aleatória, já
+sabes porquê.
+"""
+
+[[exercise.case]]
+setup = """cat > util.c <<'FIM'
+#include <unistd.h>
+
+void saudar(void)
+{
+\twrite(1, "ola\\n", 4);
+}
+FIM
+cat > main.c <<'FIM'
+void saudar(void);
+
+int main(void)
+{
+\tsaudar();
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make re"]
+
+
+[[exercise]]
+id = "make/019"
+title = "Quando um alvo tem o nome de um ficheiro"
+level = 2
+teaches = ["make-phony"]
+requires = ["make-limpeza"]
+statement = """
+Experiência: a pasta tem `main.c` **e um ficheiro chamado `clean`**. Pode
+parecer absurdo, mas acontece — um ficheiro `clean` esquecido, uma pasta
+`all`…
+
+O make trata os alvos como ficheiros. Se existe um ficheiro `clean` e o alvo
+`clean` não tem dependências, o make conclui que está actualizado e **não corre
+a receita**.
+
+**Escreve um Makefile com `all`, `main.o`, `programa`, `clean` — e declara os
+alvos que não são ficheiros como `.PHONY`**, para a receita correr sempre.
+"""
+solution = """all: programa
+
+programa: main.o
+\tcc main.o -o programa
+
+main.o: main.c
+\tcc -Wall -Wextra -Werror -c main.c -o main.o
+
+clean:
+\trm -f main.o
+
+.PHONY: all clean"""
+hints = [
+  "Acrescenta uma linha `.PHONY:` com os nomes dos alvos que não são ficheiros.",
+  "`.PHONY: all clean`",
+]
+explanation = """
+    .PHONY: all clean
+
+`.PHONY` é um alvo especial do make. Diz: estes nomes não são ficheiros, por
+isso nunca compares datas — corre sempre a receita.
+
+Sem ele, e com um ficheiro `clean` na pasta:
+
+    $ make clean
+    make: 'clean' is up to date.
+
+E a pessoa fica a olhar para o ecrã sem entender nada. Já aconteceu a todos.
+
+Quais declarar: todos os que não produzem um ficheiro com o seu nome. Na 42 são
+sempre estes cinco:
+
+    .PHONY: all clean fclean re bonus
+
+Repara que `$(NAME)`, `main.o` e `programa` **não** entram: esses são ficheiros
+a sério, e é justamente das suas datas que o make precisa.
+"""
+
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM
+echo 'sou um ficheiro chamado clean' > clean"""
+steps = ["make", "make clean"]
+
+
+[[exercise]]
+id = "make/020"
+title = "A lista de fontes numa variável"
+level = 2
+teaches = ["make-objetos"]
+requires = ["make-objetos"]
+statement = """
+A pasta tem `a.c`, `b.c` e `c.c`.
+
+**Escreve um Makefile que guarda os três nomes numa variável `SRCS` e usa
+`$(SRCS)` para compilar o `programa` de uma vez.**
+
+Não precisas de objectos separados neste exercício.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = a.c b.c c.c
+
+all: $(NAME)
+
+$(NAME): $(SRCS)
+\t$(CC) $(CFLAGS) $(SRCS) -o $(NAME)
+
+.PHONY: all"""
+hints = [
+  "`SRCS = a.c b.c c.c` — separados por espaços.",
+  "A variável serve tanto para as dependências como para a receita.",
+]
+explanation = """
+    SRCS = a.c b.c c.c
+
+    $(NAME): $(SRCS)
+    →   $(CC) $(CFLAGS) $(SRCS) -o $(NAME)
+
+A variável aparece duas vezes e isso é o ponto: as dependências e a receita
+deixam de poder desalinhar-se. Acrescentar um ficheiro ao projeto passa a ser
+uma alteração numa linha.
+
+Para listas longas usa-se a continuação com `\\`:
+
+    SRCS = ft_strlen.c \\
+           ft_strdup.c \\
+           ft_split.c
+
+A barra tem de ser o **último** caractere da linha. Um espaço depois dela e o
+make deixa de a reconhecer — e o erro que dá não ajuda nada a encontrar a causa.
+"""
+
+[[exercise.case]]
+setup = """for f in a b c; do printf 'int f_%s(void) { return (0); }\\n' "$f" > "$f.c"; done
+cat >> a.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/021"
+title = "Derivar os objectos das fontes"
+level = 2
+teaches = ["make-objetos", "make-limpeza"]
+requires = ["make-objetos"]
+statement = """
+Manter duas listas — as fontes e os objectos — é manter duas listas que se vão
+desalinhar. O make sabe transformar uma na outra:
+
+    OBJS = $(SRCS:.c=.o)
+
+Isto lê-se: o `OBJS` é o `SRCS` com cada `.c` trocado por `.o`.
+
+A pasta tem `a.c`, `b.c` e `c.c`.
+
+**Escreve um Makefile com `SRCS`, `OBJS` derivado dela, uma regra por objecto,
+o `$(NAME)` a ligar `$(OBJS)`, e `clean` a apagar `$(OBJS)`.**
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = a.c b.c c.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(OBJS) -o $(NAME)
+
+a.o: a.c
+\t$(CC) $(CFLAGS) -c a.c -o a.o
+
+b.o: b.c
+\t$(CC) $(CFLAGS) -c b.c -o b.o
+
+c.o: c.c
+\t$(CC) $(CFLAGS) -c c.c -o c.o
+
+clean:
+\trm -f $(OBJS)
+
+.PHONY: all clean"""
+hints = [
+  "`OBJS = $(SRCS:.c=.o)` logo depois do `SRCS`.",
+  "Depois usa `$(OBJS)` nas dependências do alvo e no `clean`.",
+]
+explanation = """
+    SRCS = a.c b.c c.c
+    OBJS = $(SRCS:.c=.o)
+
+A forma geral é `$(VAR:antigo=novo)`, e substitui no **fim** de cada palavra.
+Chama-se substituição de sufixo.
+
+Agora a lista de ficheiros existe num sítio só. Acrescentar um ficheiro é
+acrescentar uma palavra ao `SRCS`, e o `OBJS` e o `clean` acompanham sozinhos.
+
+Continua a haver uma regra por objecto, o que é repetitivo e desnecessário. A
+regra de padrão, no exercício 030, apaga essa repetição toda.
+"""
+
+[[exercise.case]]
+setup = """for f in b c; do printf 'int f_%s(void) { return (0); }\\n' "$f" > "$f.c"; done
+cat > a.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make clean", "make"]
+
+
+[[exercise]]
+id = "make/022"
+title = "Caçar o relink"
+level = 2
+teaches = ["make-objetos"]
+requires = ["make-objetos"]
+statement = """
+*Relink* é quando `make` refaz trabalho que já estava feito. É motivo de
+reprovação na defesa, e a causa é quase sempre uma dependência mal declarada.
+
+A pasta tem `main.c` e `util.c`.
+
+**Escreve um Makefile correcto** — `all`, objectos separados, `programa`,
+`clean`, `fclean`, `re`, `.PHONY`.
+
+Vamos correr `make` **três vezes**. A segunda e a terceira não podem fazer
+absolutamente nada.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c util.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(OBJS) -o $(NAME)
+
+main.o: main.c
+\t$(CC) $(CFLAGS) -c main.c -o main.o
+
+util.o: util.c
+\t$(CC) $(CFLAGS) -c util.c -o util.o
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "Se houver relink, procura um alvo cujo nome não corresponda ao ficheiro criado.",
+  "Um `all` sem `.PHONY` também pode causar surpresas.",
+  "Confirma que o `-o` de cada regra produz exactamente o ficheiro do nome do alvo.",
+]
+explanation = """
+As três causas de relink, por ordem de frequência:
+
+**1. O nome do alvo não é o ficheiro que a receita cria.**
+
+    $(NAME): $(OBJS)
+    →   $(CC) $(OBJS) -o programa      # e se NAME for outra coisa?
+
+O make procura um ficheiro com o nome do alvo. Se a receita cria outro nome, o
+make nunca o encontra e refaz sempre. Usa sempre `-o $(NAME)` ou, melhor,
+`-o $@`.
+
+**2. Uma dependência que é refeita sempre.** Se `$(NAME)` depende de um alvo
+`.PHONY`, como o `all`, então `$(NAME)` é sempre considerado desactualizado,
+porque um alvo phony nunca está actualizado. Nunca ponhas um alvo phony como
+dependência de um ficheiro.
+
+**3. Uma dependência que não existe e é criada a cada vez.** Uma pasta como
+dependência é o caso clássico: a data de uma pasta muda sempre que algo é
+escrito dentro dela.
+"""
+
+[[exercise.case]]
+setup = """cat > util.c <<'FIM'
+#include <unistd.h>
+
+void saudar(void)
+{
+\twrite(1, "ola\\n", 4);
+}
+FIM
+cat > main.c <<'FIM'
+void saudar(void);
+
+int main(void)
+{
+\tsaudar();
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make", "make"]
+
+
+[[exercise]]
+id = "make/023"
+title = "O header como dependência"
+level = 2
+teaches = ["make-objetos"]
+requires = ["make-objetos"]
+statement = """
+A pasta tem `main.c`, `util.c` e `util.h`. Os dois `.c` fazem `#include
+"util.h"`.
+
+Se mudares o `util.h` — por exemplo, mudares uma assinatura — os dois `.c` têm
+de ser recompilados. Mas o make não lê o teu código: não sabe dos includes a não
+ser que lhe digas.
+
+**Escreve um Makefile em que cada `.o` depende do seu `.c` e também do
+`util.h`.**
+
+Vamos correr `make`, tocar no `util.h`, e correr `make` outra vez — os dois
+objectos têm de ser refeitos.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+
+all: $(NAME)
+
+$(NAME): main.o util.o
+\t$(CC) main.o util.o -o $(NAME)
+
+main.o: main.c util.h
+\t$(CC) $(CFLAGS) -c main.c -o main.o
+
+util.o: util.c util.h
+\t$(CC) $(CFLAGS) -c util.c -o util.o
+
+.PHONY: all"""
+hints = [
+  "Acrescenta `util.h` às dependências de cada `.o`.",
+  "`main.o: main.c util.h`",
+]
+explanation = """
+    main.o: main.c util.h
+
+O make não sabe nada de C. Para ele, um `.c` é um ficheiro opaco; os `#include`
+são invisíveis. Se não declarares o header, mudas uma assinatura e ficas com
+objectos compilados contra a versão antiga — o que dá erros de ligação ou, pior,
+comportamento estranho em execução.
+
+Declarar os headers à mão funciona mas desalinha-se: acrescentas um include e
+esqueces-te de actualizar o Makefile.
+
+A solução automática existe e vê-la-ás no exercício 047: o compilador consegue
+gerar a lista de dependências ele próprio, com `-MMD`.
+"""
+
+[[exercise.case]]
+setup = """cat > util.h <<'FIM'
+void saudar(void);
+FIM
+cat > util.c <<'FIM'
+#include <unistd.h>
+#include "util.h"
+
+void saudar(void)
+{
+\twrite(1, "ola\\n", 4);
+}
+FIM
+cat > main.c <<'FIM'
+#include "util.h"
+
+int main(void)
+{
+\tsaudar();
+\treturn (0);
+}
+FIM"""
+steps = ["make", "touch util.h", "make"]
+
+
+[[exercise]]
+id = "make/024"
+title = "Uma biblioteca estática"
+level = 2
+teaches = ["biblioteca-estatica"]
+requires = ["make-objetos"]
+statement = """
+Um projeto como o libft não produz um executável: produz uma **biblioteca
+estática**, um ficheiro `.a` que é um arquivo de objectos.
+
+Faz-se com `ar rcs nome.a objectos...`
+
+A pasta tem `a.c` e `b.c`.
+
+**Escreve um Makefile que compila os dois objectos e os arquiva numa biblioteca
+`libteste.a`.**
+"""
+solution = """NAME = libteste.a
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+
+all: $(NAME)
+
+$(NAME): a.o b.o
+\tar rcs $(NAME) a.o b.o
+
+a.o: a.c
+\t$(CC) $(CFLAGS) -c a.c -o a.o
+
+b.o: b.c
+\t$(CC) $(CFLAGS) -c b.c -o b.o
+
+.PHONY: all"""
+hints = [
+  "O alvo chama-se `libteste.a`.",
+  "`ar rcs libteste.a a.o b.o` — não é o `cc` que arquiva.",
+]
+explanation = """
+    ar rcs $(NAME) a.o b.o
+
+O `ar` é o arquivador. As três letras:
+
+- `r` insere ou substitui os membros
+- `c` cria o arquivo sem avisar que não existia
+- `s` escreve o índice de símbolos, que o *linker* precisa para encontrar as
+  funções
+
+Um `.a` é só um contentor de `.o`. Podes ver o que tem dentro com `ar -t
+libteste.a`, e os símbolos com `nm libteste.a`.
+
+O `nm` é aliás a ferramenta para verificar se usaste alguma função proibida:
+`nm -u libteste.a` lista tudo o que a tua biblioteca espera que alguém lhe dê.
+
+Nota histórica: antigamente era preciso correr `ranlib` depois do `ar` para
+gerar o índice. O `s` faz isso, e é por isso que já não se vê `ranlib`.
+"""
+
+[[exercise.case]]
+setup = """printf 'int fa(void) { return (1); }\\n' > a.c
+printf 'int fb(void) { return (2); }\\n' > b.c"""
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/025"
+title = "Limpar uma biblioteca"
+level = 2
+teaches = ["make-limpeza", "biblioteca-estatica"]
+requires = ["biblioteca-estatica"]
+statement = """
+Mesmos ficheiros: `a.c` e `b.c`, biblioteca `libteste.a`.
+
+**Escreve o Makefile completo da biblioteca:** `all`, os objectos, o `$(NAME)`,
+`clean`, `fclean`, `re` e `.PHONY`.
+
+Vamos correr `make`, `make clean` (que deixa o `.a`), `make` (que só volta a
+arquivar), e `make fclean` (que não deixa nada).
+"""
+solution = """NAME = libteste.a
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = a.c b.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\tar rcs $(NAME) $(OBJS)
+
+a.o: a.c
+\t$(CC) $(CFLAGS) -c a.c -o a.o
+
+b.o: b.c
+\t$(CC) $(CFLAGS) -c b.c -o b.o
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "É a estrutura do 022, com `ar rcs` em vez da ligação.",
+  "O `clean` apaga os `.o`; o `fclean` apaga também o `.a`.",
+]
+explanation = """
+Este é, na prática, o Makefile do libft — só lhe faltam mais 40 ficheiros no
+`SRCS` e uma regra de padrão para não repetir 40 regras de objecto.
+
+Repara no passo do meio: depois do `clean`, os `.o` desapareceram mas o `.a`
+ficou. Correr `make` outra vez recompila os objectos e volta a arquivar, porque
+o `.a` é agora mais antigo que... não, atenção: o `.a` continua a ser mais
+**recente** que os `.c`. Então porque é que reconstrói?
+
+Porque os `.o` deixaram de existir. O make reconstrói-os, e ao reconstruí-los
+ficam mais recentes que o `.a`, o que obriga a rearquivar. O grafo resolve isto
+sem ninguém lhe dizer nada — é a razão por que vale a pena declarar as
+dependências com cuidado.
+"""
+
+[[exercise.case]]
+setup = """printf 'int fa(void) { return (1); }\\n' > a.c
+printf 'int fb(void) { return (2); }\\n' > b.c"""
+steps = ["make", "make clean", "make", "make fclean"]
+
+
+[[exercise]]
+id = "make/026"
+title = "Usar a biblioteca"
+level = 2
+teaches = ["biblioteca-estatica"]
+requires = ["biblioteca-estatica"]
+statement = """
+A pasta tem `lib.c` (com uma função `valor`), `lib.h` e `main.c` (que a usa).
+
+**Escreve um Makefile que:**
+
+1. constrói `libteste.a` a partir do `lib.o`
+2. constrói `programa` a partir do `main.o` **ligado contra a biblioteca**
+3. tem `all` a depender do `programa`
+
+Para ligar contra um `.a` que está na pasta actual: `cc main.o libteste.a -o
+programa`.
+"""
+solution = """NAME = programa
+LIB = libteste.a
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+
+all: $(NAME)
+
+$(NAME): main.o $(LIB)
+\t$(CC) main.o $(LIB) -o $(NAME)
+
+$(LIB): lib.o
+\tar rcs $(LIB) lib.o
+
+main.o: main.c lib.h
+\t$(CC) $(CFLAGS) -c main.c -o main.o
+
+lib.o: lib.c lib.h
+\t$(CC) $(CFLAGS) -c lib.c -o lib.o
+
+.PHONY: all"""
+hints = [
+  "São quatro ficheiros produzidos: `lib.o`, `libteste.a`, `main.o` e `programa`.",
+  "O `programa` depende do `main.o` **e** da biblioteca.",
+  "A ordem na linha de ligação importa: os objectos antes das bibliotecas.",
+]
+explanation = """
+    $(NAME): main.o $(LIB)
+    →   $(CC) main.o $(LIB) -o $(NAME)
+
+**A ordem na linha de ligação importa, e isto surpreende quase todos.** O
+*linker* lê a linha da esquerda para a direita e, quando encontra uma
+biblioteca, só retira dela os símbolos que ainda estão em falta. Se puseres a
+biblioteca **antes** dos objectos, nada está em falta ainda, a biblioteca é
+descartada, e depois recebes `undefined reference` a funções que estão
+claramente lá dentro.
+
+Regra: primeiro os teus objectos, depois as bibliotecas.
+
+A forma alternativa é `-L. -lteste`, onde `-L.` diz "procura bibliotecas na
+pasta actual" e `-lteste` diz "usa `libteste.a`". Repara que o `-l` acrescenta
+o `lib` e o `.a` sozinho — é por isso que as bibliotecas se chamam todas
+`libalgo.a`.
+"""
+
+[[exercise.case]]
+setup = """cat > lib.h <<'FIM'
+int valor(void);
+FIM
+cat > lib.c <<'FIM'
+#include "lib.h"
+
+int valor(void)
+{
+\treturn (42);
+}
+FIM
+cat > main.c <<'FIM'
+#include "lib.h"
+
+int main(void)
+{
+\treturn (valor() == 42 ? 0 : 1);
+}
+FIM"""
+steps = ["make", "make"]

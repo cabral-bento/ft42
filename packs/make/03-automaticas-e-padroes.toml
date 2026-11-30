@@ -1,0 +1,1202 @@
+#  Exercícios 027–042 — nível 3
+#  Variáveis automáticas, regras de padrão e subpastas. É o que transforma 40
+#  regras repetidas em três linhas.
+
+[[exercise]]
+id = "make/027"
+title = "$@ — o nome do alvo"
+level = 3
+teaches = ["make-automaticas"]
+requires = ["make-objetos"]
+statement = """
+Dentro de uma receita, o make oferece **variáveis automáticas**. A primeira é
+`$@`: o nome do alvo que está a ser construído.
+
+A pasta tem `main.c`.
+
+**Escreve um Makefile em que a receita do `$(NAME)` usa `-o $@` em vez de
+repetir o nome.**
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+
+all: $(NAME)
+
+$(NAME): main.c
+\t$(CC) $(CFLAGS) main.c -o $@
+
+.PHONY: all"""
+hints = [
+  "Troca `-o $(NAME)` por `-o $@`.",
+  "O `$@` é expandido pelo make para o nome do alvo desta regra.",
+]
+explanation = """
+    $(NAME): main.c
+    →   $(CC) $(CFLAGS) main.c -o $@
+
+`$@` vale o nome do alvo — aqui, `programa`.
+
+Porque é melhor do que `$(NAME)`, apesar de dar o mesmo resultado: numa regra de
+padrão, que serve muitos alvos diferentes, não há um nome fixo para escrever. O
+`$@` é a única forma de dizer "o que estou a construir agora". Habituar-te a
+usá-lo desde já poupa-te a reescrever tudo no exercício 030.
+
+E elimina de uma vez a causa número um de relink: o alvo chamar-se uma coisa e
+a receita produzir outra. Com `-o $@` isso é impossível.
+"""
+
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/028"
+title = "$< — a primeira dependência"
+level = 3
+teaches = ["make-automaticas"]
+requires = ["make-automaticas"]
+statement = """
+`$<` vale a **primeira** dependência da regra.
+
+A pasta tem `main.c` e `util.h`. A regra do objecto vai depender dos dois, e a
+compilação precisa só do `.c` — que é o primeiro.
+
+**Escreve um Makefile cuja regra `main.o` depende de `main.c util.h` e compila
+usando `$<` e `$@`, sem escrever nenhum nome de ficheiro na receita.**
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+
+all: $(NAME)
+
+$(NAME): main.o
+\t$(CC) main.o -o $@
+
+main.o: main.c util.h
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+.PHONY: all"""
+hints = [
+  "`-c $< -o $@`",
+  "O `$<` é a primeira dependência, por isso o `.c` tem de vir antes do `.h`.",
+]
+explanation = """
+    main.o: main.c util.h
+    →   $(CC) $(CFLAGS) -c $< -o $@
+
+`$<` é a primeira dependência: `main.c`. O `util.h` está na lista para o make
+saber quando recompilar, mas não entra na linha de compilação — e não deve, um
+header não se compila.
+
+É por isso que **a ordem das dependências importa** nesta regra: o `.c` tem de
+estar em primeiro lugar. `main.o: util.h main.c` compilaria o header, o que dá
+erro.
+
+As três que vais usar sempre:
+
+| variável | vale |
+|---|---|
+| `$@` | o nome do alvo |
+| `$<` | a primeira dependência |
+| `$^` | todas as dependências, sem repetições |
+"""
+
+[[exercise.case]]
+setup = """cat > util.h <<'FIM'
+#ifndef UTIL_H
+# define UTIL_H
+#endif
+FIM
+cat > main.c <<'FIM'
+#include "util.h"
+
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/029"
+title = "$^ — todas as dependências"
+level = 3
+teaches = ["make-automaticas"]
+requires = ["make-automaticas"]
+statement = """
+`$^` vale a lista completa de dependências. É o que serve para a ligação.
+
+A pasta tem `main.c`, `a.c` e `b.c`.
+
+**Escreve um Makefile em que a receita de ligação usa `$^` e `$@`**, sem
+escrever nenhum nome de objecto. As regras dos objectos podem usar `$<`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+
+all: $(NAME)
+
+$(NAME): main.o a.o b.o
+\t$(CC) $^ -o $@
+
+main.o: main.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+a.o: a.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+b.o: b.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+.PHONY: all"""
+hints = [
+  "A ligação fica `$(CC) $^ -o $@`.",
+  "O `$^` expande-se para `main.o a.o b.o`.",
+]
+explanation = """
+    $(NAME): main.o a.o b.o
+    →   $(CC) $^ -o $@
+
+`$^` são todas as dependências separadas por espaços, com os duplicados
+removidos.
+
+**Cuidado com uma coisa:** se a regra de ligação também listar headers ou
+bibliotecas como dependências, o `$^` inclui-os. Para a ligação isso costuma
+não fazer mal com `.a`, mas com `.h` dá erro.
+
+Quando precisas da lista com duplicados, há o `$+`. E quando precisas só das
+dependências que estão **desactualizadas**, há o `$?` — raro, mas existe.
+"""
+
+[[exercise.case]]
+setup = """printf 'int fa(void) { return (1); }\\n' > a.c
+printf 'int fb(void) { return (2); }\\n' > b.c
+cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/030"
+title = "A regra de padrão"
+level = 3
+teaches = ["make-padrao"]
+requires = ["make-automaticas"]
+statement = """
+Aqui está o que apaga a repetição toda. Uma **regra de padrão** descreve como
+construir qualquer ficheiro de uma forma a partir de outro:
+
+    %.o: %.c
+    <TAB>receita
+
+O `%` corresponde a qualquer nome, e corresponde ao mesmo nome nos dois lados.
+
+A pasta tem `a.c`, `b.c`, `c.c` e `main.c`.
+
+**Escreve um Makefile com `SRCS`, `OBJS` derivado, a ligação com `$^`, e uma
+única regra de padrão `%.o: %.c` para todos os objectos.**
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c a.c b.c c.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $^ -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "Uma só regra: `%.o: %.c` com a receita que usa `$<` e `$@`.",
+  "Apaga as regras individuais de cada objecto.",
+]
+explanation = """
+    %.o: %.c
+    →   $(CC) $(CFLAGS) -c $< -o $@
+
+Quatro linhas que substituem quarenta regras. Este é o Makefile que vais
+escrever para o resto do curso.
+
+Como funciona: quando o make precisa do `a.o` e não encontra uma regra
+explícita, procura uma regra de padrão que encaixe. O `%.o` encaixa em `a.o`
+com `%` a valer `a`, e então a dependência `%.c` torna-se `a.c`.
+
+É aqui que o `$<` e o `$@` passam de conveniência a necessidade: numa regra que
+serve qualquer nome, não há nome fixo para escrever.
+
+Uma nota: o make já traz uma regra de padrão para `%.o: %.c`, por isso um
+Makefile mínimo até funcionava sem ela. Mas a regra embutida usa as flags dela,
+não as tuas, e um projeto da 42 **tem** de compilar com `-Wall -Wextra -Werror`.
+Escreve sempre a tua.
+"""
+
+[[exercise.case]]
+setup = """for f in a b c; do printf 'int f_%s(void) { return (0); }\\n' "$f" > "$f.c"; done
+cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make", "touch b.c", "make"]
+
+
+[[exercise]]
+id = "make/031"
+title = "O header na regra de padrão"
+level = 3
+teaches = ["make-padrao"]
+requires = ["make-padrao"]
+statement = """
+A regra de padrão também aceita dependências fixas, além do `%.c`. É assim que
+se declara o header para todos os objectos de uma vez.
+
+A pasta tem `main.c`, `a.c` e `projeto.h`, e os dois `.c` incluem o header.
+
+**Escreve um Makefile com uma variável `HEADER = projeto.h`, e uma regra de
+padrão em que cada `.o` depende do seu `.c` **e** do header.**
+
+Tocar no header tem de recompilar os dois objectos.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+HEADER = projeto.h
+SRCS = main.c a.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $^ -o $@
+
+%.o: %.c $(HEADER)
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "`%.o: %.c $(HEADER)` — a dependência fixa vem depois do padrão.",
+  "O `$<` continua a ser o `.c`, porque é a primeira dependência.",
+]
+explanation = """
+    %.o: %.c $(HEADER)
+    →   $(CC) $(CFLAGS) -c $< -o $@
+
+O `$<` continua a ser o `.c`: é a primeira dependência, e o header vem depois.
+Se invertesses a ordem, compilarias o header.
+
+Esta é a forma habitual na 42 e tem uma limitação honesta: declara que **todos**
+os objectos dependem de **todos** os headers. Num projeto com três headers,
+mudar um recompila tudo, mesmo os ficheiros que não o incluem.
+
+É conservador e correcto — nunca compila contra um header velho — mas recompila
+mais do que o necessário. A solução exacta precisa de o compilador gerar as
+dependências, e é o exercício 047.
+"""
+
+[[exercise.case]]
+setup = """cat > projeto.h <<'FIM'
+#ifndef PROJETO_H
+# define PROJETO_H
+int fa(void);
+#endif
+FIM
+cat > a.c <<'FIM'
+#include "projeto.h"
+
+int fa(void)
+{
+\treturn (1);
+}
+FIM
+cat > main.c <<'FIM'
+#include "projeto.h"
+
+int main(void)
+{
+\treturn (fa() == 1 ? 0 : 1);
+}
+FIM"""
+steps = ["make", "touch projeto.h", "make"]
+
+
+[[exercise]]
+id = "make/032"
+title = "Flags em variáveis separadas"
+level = 3
+teaches = ["makefile-variaveis"]
+requires = ["make-automaticas"]
+statement = """
+As flags de compilação e as de ligação não são as mesmas. Por convenção
+separam-se: `CFLAGS` para compilar, `LDFLAGS` e `LDLIBS` para ligar.
+
+A pasta tem `main.c` e `mat.c`, e o `mat.c` usa `sqrt` de `<math.h>` — o que
+exige ligar com `-lm`.
+
+**Escreve um Makefile com `CFLAGS = -Wall -Wextra -Werror` e `LDLIBS = -lm`,
+usando cada um no seu lugar.**
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+LDLIBS = -lm
+SRCS = main.c mat.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $^ -o $@ $(LDLIBS)
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "O `LDLIBS` vai na linha de ligação, não na de compilação.",
+  "E vai no **fim** da linha: `$(CC) $^ -o $@ $(LDLIBS)`",
+]
+explanation = """
+    $(NAME): $(OBJS)
+    →   $(CC) $^ -o $@ $(LDLIBS)
+
+**As bibliotecas vão no fim da linha.** É a mesma razão do exercício 026: o
+linker lê da esquerda para a direita e só retira de uma biblioteca os símbolos
+ainda em falta. `cc -lm main.o` falha com `undefined reference to sqrt`, apesar
+de o `-lm` estar lá.
+
+A convenção dos nomes:
+
+| variável | para que serve |
+|---|---|
+| `CFLAGS` | flags de compilação (`-Wall`, `-I`, `-g`) |
+| `LDFLAGS` | onde procurar bibliotecas (`-L/caminho`) |
+| `LDLIBS` | que bibliotecas usar (`-lm`, `-lpthread`) |
+
+Muita gente mete tudo em `CFLAGS` e funciona na maioria dos casos, porque as
+flags desconhecidas são passadas ao linker. Separar é mais correcto e evita
+surpresas quando compilas sem ligar.
+"""
+
+[[exercise.case]]
+setup = """cat > mat.c <<'FIM'
+#include <math.h>
+
+int raiz(int n)
+{
+\treturn ((int)sqrt((double)n));
+}
+FIM
+cat > main.c <<'FIM'
+int raiz(int n);
+
+int main(void)
+{
+\treturn (raiz(16) == 4 ? 0 : 1);
+}
+FIM"""
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/033"
+title = "Headers numa subpasta"
+level = 3
+teaches = ["makefile-variaveis"]
+requires = ["makefile-variaveis"]
+statement = """
+A pasta tem `main.c` e uma subpasta `includes/` com o `projeto.h`. O `main.c`
+faz `#include "projeto.h"` — sem o caminho.
+
+Para o compilador o encontrar, precisa de `-I includes`.
+
+**Escreve um Makefile com `INCLUDES = -I includes` acrescentado às flags de
+compilação.**
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+INCLUDES = -I includes
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $^ -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "`INCLUDES = -I includes` e depois usa-o na regra de compilação.",
+  "`$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@`",
+]
+explanation = """
+    INCLUDES = -I includes
+    ...
+    →   $(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+`-I pasta` acrescenta uma pasta à lista onde o compilador procura os headers
+dos `#include "..."`.
+
+Também se escreve sem espaço: `-Iincludes`. As duas formas funcionam; com
+espaço é mais legível.
+
+Isto é o que permite escrever `#include "libft.h"` em vez de
+`#include "../../includes/libft.h"` — e é a diferença entre um projeto que se
+pode reorganizar e um que não.
+
+Para os `#include <...>`, o compilador procura nas pastas do sistema. O `-I`
+afecta sobretudo as aspas, embora também acrescente à busca dos angulares.
+"""
+
+[[exercise.case]]
+setup = """mkdir -p includes
+cat > includes/projeto.h <<'FIM'
+#ifndef PROJETO_H
+# define PROJETO_H
+# define VALOR 42
+#endif
+FIM
+cat > main.c <<'FIM'
+#include "projeto.h"
+
+int main(void)
+{
+\treturn (VALOR == 42 ? 0 : 1);
+}
+FIM"""
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/034"
+title = "Objectos numa subpasta"
+level = 3
+teaches = ["make-padrao"]
+requires = ["make-padrao"]
+statement = """
+Encher a raiz do projeto de `.o` é desarrumado. Põem-se numa subpasta.
+
+A pasta tem `main.c` e `a.c`.
+
+**Escreve um Makefile que põe os objectos em `obj/`:**
+
+- `OBJS = $(SRCS:%.c=obj/%.o)`
+- uma regra de padrão `obj/%.o: %.c` que cria a pasta antes de compilar
+- `clean` que apaga a pasta `obj`
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c a.c
+OBJS = $(SRCS:%.c=obj/%.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $^ -o $@
+
+obj/%.o: %.c
+\t@mkdir -p obj
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -rf obj
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "A substituição com padrão é `$(SRCS:%.c=obj/%.o)`.",
+  "A regra tem de criar a pasta: `@mkdir -p obj` antes de compilar.",
+  "O `clean` apaga a pasta toda com `rm -rf obj`.",
+]
+explanation = """
+Duas coisas novas.
+
+**A substituição com padrão.** `$(SRCS:.c=.o)` só troca o sufixo. Para mudar
+também o caminho é preciso a forma com `%`:
+
+    $(SRCS:%.c=obj/%.o)
+
+O `%` captura o nome e volta a aparecer do outro lado.
+
+**A pasta tem de existir.** O compilador não cria pastas: `-o obj/main.o` falha
+com `No such file or directory` se o `obj` não existir. Por isso o `mkdir -p` na
+receita, com `@` para não poluir o ecrã e `-p` para não falhar quando já existe.
+
+Há quem declare a pasta como dependência (`obj/%.o: %.c | obj`). Funciona e é
+mais elegante, mas a data de uma pasta muda sempre que algo é escrito lá dentro,
+e sem o `|` — que marca a dependência como "de ordem apenas" — isso causa
+relink. O `mkdir` na receita evita a armadilha.
+"""
+
+[[exercise.case]]
+setup = """printf 'int fa(void) { return (1); }\\n' > a.c
+cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make", "make clean", "make"]
+
+
+[[exercise]]
+id = "make/035"
+title = "wildcard: descobrir as fontes"
+level = 3
+teaches = ["makefile-variaveis"]
+requires = ["make-padrao"]
+statement = """
+Em vez de listar as fontes à mão, o make pode descobri-las:
+
+    SRCS = $(wildcard *.c)
+
+A pasta tem `main.c`, `a.c` e `b.c`.
+
+**Escreve um Makefile que descobre as fontes com `wildcard` em vez de as
+listar.**
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = $(wildcard *.c)
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $^ -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "`SRCS = $(wildcard *.c)`",
+  "O resto do Makefile fica igual: o `OBJS` deriva do `SRCS` como sempre.",
+]
+explanation = """
+    SRCS = $(wildcard *.c)
+
+`$(wildcard padrão)` devolve os ficheiros que existem e correspondem ao padrão.
+
+É cómodo e tem um custo que vale a pena conhecer: **passas a não controlar o que
+entra na compilação**. Um ficheiro de rascunho `teste.c` esquecido na pasta
+entra no build. Um ficheiro que devia estar lá e falta não dá erro — simplesmente
+desaparece do `SRCS`, e recebes um `undefined reference` difícil de ligar à
+causa.
+
+Para a 42, a recomendação é **listar as fontes à mão**. É mais trabalho e dá-te
+uma lista explícita do que o projeto contém, que é exactamente o que queres na
+defesa. O `wildcard` é útil para projetos pessoais e para explorar.
+"""
+
+[[exercise.case]]
+setup = """printf 'int fa(void) { return (1); }\\n' > a.c
+printf 'int fb(void) { return (2); }\\n' > b.c
+cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/036"
+title = "?= só define se ainda não existir"
+level = 3
+teaches = ["makefile-variaveis"]
+requires = ["makefile-variaveis"]
+statement = """
+`?=` define uma variável **apenas se ela ainda não tiver valor**. Serve para dar
+um valor por omissão que quem usa o Makefile possa substituir.
+
+A pasta tem `main.c`.
+
+**Escreve um Makefile que define `CC ?= cc`** e compila normalmente.
+
+Vamos correr `make` e depois `make CC=cc`, que tem de dar o mesmo resultado.
+"""
+solution = """NAME = programa
+CC ?= cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $^ -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "`CC ?= cc` em vez de `CC = cc`.",
+]
+explanation = """
+Os operadores de atribuição do make:
+
+| operador | o que faz |
+|---|---|
+| `=` | atribui, expandindo tarde (quando a variável é usada) |
+| `:=` | atribui, expandindo logo |
+| `?=` | atribui só se ainda não tiver valor |
+| `+=` | acrescenta ao valor actual |
+
+A diferença entre `=` e `:=` morde quando uma variável se refere a outra:
+
+    A = 1
+    B = $(A)
+    A = 2          # agora $(B) vale 2, porque o = expande tarde
+
+    A = 1
+    B := $(A)
+    A = 2          # $(B) continua a valer 1
+
+Uma variável passada na linha de comandos — `make CC=gcc` — tem precedência
+sobre `=` **e** sobre `?=`. O `?=` é útil sobretudo para respeitar variáveis de
+ambiente já definidas.
+"""
+
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make fclean", "make CC=cc"]
+
+
+[[exercise]]
+id = "make/037"
+title = "+= para acrescentar flags"
+level = 3
+teaches = ["makefile-variaveis"]
+requires = ["makefile-variaveis"]
+statement = """
+`+=` acrescenta ao valor de uma variável, separando com um espaço. É como se
+acrescentam flags em condições.
+
+A pasta tem `main.c` e uma subpasta `includes/` com `projeto.h`.
+
+**Escreve um Makefile que define `CFLAGS = -Wall -Wextra -Werror` e depois
+acrescenta `-I includes` com `+=`.**
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+CFLAGS += -I includes
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $^ -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "Duas linhas: primeiro `CFLAGS = ...`, depois `CFLAGS += -I includes`.",
+]
+explanation = """
+    CFLAGS = -Wall -Wextra -Werror
+    CFLAGS += -I includes
+
+O `+=` acrescenta com um espaço pelo meio. Fica equivalente a escrever tudo
+numa linha, mas separa as flags obrigatórias das específicas do projeto, o que
+torna claro o que não se pode tirar.
+
+Serve também para flags condicionais:
+
+    ifdef DEBUG
+        CFLAGS += -g -fsanitize=address
+    endif
+
+E então `make DEBUG=1` compila com sanitizers, sem alterar o Makefile. É muito
+útil enquanto se procura um bug de memória — e é opcional na 42, por isso usa-o
+no teu trabalho e tira-o antes de entregar se o subject não o permitir.
+"""
+
+[[exercise.case]]
+setup = """mkdir -p includes
+cat > includes/projeto.h <<'FIM'
+#ifndef PROJETO_H
+# define PROJETO_H
+# define VALOR 7
+#endif
+FIM
+cat > main.c <<'FIM'
+#include "projeto.h"
+
+int main(void)
+{
+\treturn (VALOR == 7 ? 0 : 1);
+}
+FIM"""
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/038"
+title = "Fontes em subpastas"
+level = 3
+teaches = ["make-padrao"]
+requires = ["make-padrao"]
+statement = """
+Projetos reais organizam as fontes por pastas. A pasta tem `main.c` e uma
+subpasta `src/` com `a.c` e `b.c`.
+
+**Escreve um Makefile cujo `SRCS` inclui `main.c src/a.c src/b.c`, com os
+objectos ao lado das fontes** (ou seja, `src/a.o` fica em `src/`).
+
+A regra de padrão `%.o: %.c` lida com isto sozinha — o `%` captura o caminho
+também.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c src/a.c src/b.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $^ -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "Põe os caminhos no `SRCS`: `main.c src/a.c src/b.c`.",
+  "A regra `%.o: %.c` já funciona, porque o `%` apanha `src/a` inteiro.",
+]
+explanation = """
+O `%` de uma regra de padrão captura **o caminho inteiro**, não apenas o nome.
+Para construir `src/a.o`, o `%` vale `src/a`, e a dependência `%.c` torna-se
+`src/a.c`. Não é preciso uma regra por pasta.
+
+É também por isso que a substituição `$(SRCS:.c=.o)` continua a funcionar: só
+troca o sufixo e deixa o caminho em paz.
+
+Esta organização — objectos ao lado das fontes — é a mais simples e a que
+precisa de menos Makefile. A alternativa, tudo em `obj/`, mantém a árvore de
+fontes limpa mas exige a forma com `%` do exercício 034 e, se houver nomes
+repetidos em pastas diferentes, colide.
+"""
+
+[[exercise.case]]
+setup = """mkdir -p src
+printf 'int fa(void) { return (1); }\\n' > src/a.c
+printf 'int fb(void) { return (2); }\\n' > src/b.c
+cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make", "touch src/a.c", "make"]
+
+
+[[exercise]]
+id = "make/039"
+title = "Imprimir uma mensagem de progresso"
+level = 3
+teaches = ["make-automaticas"]
+requires = ["make-automaticas"]
+statement = """
+Muitos projetos imprimem uma linha a dizer o que estão a fazer, em vez de
+despejar os comandos de compilação.
+
+A pasta tem `main.c`.
+
+**Escreve um Makefile que, ao construir o `$(NAME)`, imprime exactamente
+`A compilar programa` antes de ligar** — e não mostra nenhum comando.
+
+Usa `@` em todas as receitas.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t@echo A compilar $@
+\t@$(CC) $^ -o $@
+
+%.o: %.c
+\t@$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\t@rm -f $(OBJS)
+
+fclean: clean
+\t@rm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "Uma receita pode ter várias linhas: primeiro o `echo`, depois a compilação.",
+  "Usa `$@` na mensagem para não repetir o nome.",
+  "Todas as linhas precisam de `@` para nada aparecer além da mensagem.",
+]
+explanation = """
+    $(NAME): $(OBJS)
+    →   @echo A compilar $@
+    →   @$(CC) $^ -o $@
+
+Uma receita pode ter quantas linhas quiseres; cada uma começa por tab. O make
+corre cada linha numa shell **separada**, o que tem uma consequência importante:
+
+    →   cd outra_pasta
+    →   pwd              # continua na pasta original!
+
+Para encadear, junta com `&&` na mesma linha:
+
+    →   cd outra_pasta && pwd
+
+Sobre o `@`: é cómodo mas esconde informação. Um Makefile que silencia tudo
+deixa-te sem saber com que flags compilou quando algo corre mal. O meio-termo
+razoável é silenciar as mensagens que **tu** escreves e deixar o compilador à
+vista — contra o que este exercício faz, que é o extremo.
+"""
+
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make"]
+compare = ["effect", "status", "stdout"]
+
+
+[[exercise]]
+id = "make/040"
+title = "Quando a receita falha"
+level = 3
+teaches = ["make-dependencia"]
+requires = ["make-padrao"]
+statement = """
+Se um comando da receita falhar, o make pára imediatamente e não continua. Isso
+evita construir sobre um erro.
+
+A pasta tem `main.c` com um **erro de compilação** (falta um ponto e vírgula) e
+`bom.c`, que compila bem.
+
+**Escreve o Makefile normal** com `SRCS = bom.c main.c`, regra de padrão e
+ligação.
+
+O `make` tem de falhar, e o executável **não** pode ser criado.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = bom.c main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $^ -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "É o Makefile habitual; o erro está no código, não no Makefile.",
+  "O `bom.c` vem primeiro no `SRCS`, por isso é compilado antes de o erro aparecer.",
+]
+explanation = """
+O make pára na primeira receita que falha e sai com código diferente de zero.
+Repara no efeito: o `bom.o` **foi** criado, porque a sua receita correu bem
+antes do erro. O `main.o` e o `programa` não existem.
+
+Isso é importante de perceber: um `make` falhado deixa a pasta a meio. Correr
+`make` outra vez continua de onde parou, o que é o que queres — mas significa
+que a presença de alguns `.o` não quer dizer que o build tenha corrido bem.
+
+Duas opções para quando precisas de controlar isto:
+
+- `make -k` (*keep going*) continua apesar dos erros, para ver **todos** os
+  ficheiros com problemas de uma vez. Muito útil depois de uma alteração grande.
+- um `-` antes do comando faz o make ignorar a falha daquela linha. Usa-o só
+  onde a falha é esperada, como `-rm` num `clean`.
+"""
+
+[[exercise.case]]
+setup = """printf 'int bom(void) { return (1); }\\n' > bom.c
+cat > main.c <<'FIM'
+int main(void)
+{
+\tint i
+\treturn (0);
+}
+FIM"""
+steps = ["make"]
+
+
+[[exercise]]
+id = "make/041"
+title = "Reconstruir depois de apagar um objecto"
+level = 3
+teaches = ["make-padrao"]
+requires = ["make-padrao"]
+statement = """
+Teste de robustez do grafo de dependências.
+
+A pasta tem `main.c`, `a.c` e `b.c`.
+
+**Escreve o Makefile completo** com regra de padrão, `clean`, `fclean`, `re` e
+`.PHONY`.
+
+Vamos correr `make`, apagar **só** o `a.o` à mão, e correr `make` outra vez. Só
+o `a.o` e o `programa` devem ser refeitos.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c a.c b.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $^ -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "É o Makefile do exercício 030.",
+  "Se o `b.o` for recompilado, há uma dependência a mais em algum sítio.",
+]
+explanation = """
+O make trata um ficheiro em falta como infinitamente antigo: tem de ser
+construído. Mas só esse.
+
+Depois de reconstruir o `a.o`, ele fica mais recente que o `programa`, o que
+obriga a religar. Resultado: dois ficheiros mexidos, e o `b.o` e o `main.o`
+intactos.
+
+Esta é a propriedade que torna o make útil em projetos grandes, e é também um
+bom teste do teu Makefile: apaga um objecto ao calhas, corre `make`, e confirma
+que só esse volta. Se voltarem todos, tens dependências a mais em algum sítio —
+tipicamente um alvo que depende de `$(SRCS)` quando devia depender de `$(OBJS)`.
+"""
+
+[[exercise.case]]
+setup = """printf 'int fa(void) { return (1); }\\n' > a.c
+printf 'int fb(void) { return (2); }\\n' > b.c
+cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "rm -f a.o", "make"]
+
+
+[[exercise]]
+id = "make/042"
+title = "Dois alvos no mesmo Makefile"
+level = 3
+teaches = ["make-padrao", "make-phony"]
+requires = ["make-padrao"]
+statement = """
+Um Makefile pode produzir mais do que uma coisa. A pasta tem `main.c`,
+`comum.c` e `teste.c`.
+
+**Escreve um Makefile com:**
+
+- `all` a depender só de `programa`
+- `programa`, de `main.o` e `comum.o`
+- `teste`, de `teste.o` e `comum.o`
+- `clean` que apaga todos os objectos, `fclean` que apaga também os dois
+  executáveis
+
+Vamos correr `make`, depois `make teste`, e depois `make fclean`.
+"""
+solution = """CC = cc
+CFLAGS = -Wall -Wextra -Werror
+
+all: programa
+
+programa: main.o comum.o
+\t$(CC) $^ -o $@
+
+teste: teste.o comum.o
+\t$(CC) $^ -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f main.o comum.o teste.o
+
+fclean: clean
+\trm -f programa teste
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "São dois alvos de ligação, cada um com as suas dependências.",
+  "O `comum.o` é dependência dos dois — e é compilado uma só vez.",
+  "O `teste` não entra no `all`.",
+]
+explanation = """
+O `comum.o` é dependência dos dois executáveis e é compilado **uma só vez**: o
+make constrói cada alvo no máximo uma vez por execução, mesmo que várias coisas
+dependam dele.
+
+Repara que o `teste` não entra no `all`. Isso é deliberado e é o padrão correcto
+para alvos auxiliares: `make` constrói o projeto, e quem quiser os testes pede
+`make teste`. Se o `teste` estivesse no `all`, a moulinette compilaria os teus
+testes — e falharia se eles usassem algo que o subject não permite.
+
+É também assim que funciona o `bonus` na 42: um segundo alvo, fora do `all`,
+que se pede pelo nome. É o exercício 044.
+"""
+
+[[exercise.case]]
+setup = """printf 'int comum(void) { return (7); }\\n' > comum.c
+cat > main.c <<'FIM'
+int comum(void);
+
+int main(void)
+{
+\treturn (comum() == 7 ? 0 : 1);
+}
+FIM
+cat > teste.c <<'FIM'
+int comum(void);
+
+int main(void)
+{
+\treturn (comum() == 7 ? 0 : 1);
+}
+FIM"""
+steps = ["make", "make teste", "make fclean"]

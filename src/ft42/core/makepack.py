@@ -1,0 +1,127 @@
+"""Carregamento dos exercícios de Makefile."""
+
+from __future__ import annotations
+
+import tomllib
+from pathlib import Path
+
+from .curriculum import Item, Level
+from .makeex import MakeCase, MakeExercise
+
+DEFAULT_MAKE_PACK = Path(__file__).resolve().parents[3] / "packs" / "make"
+
+
+class MakePackError(ValueError):
+    pass
+
+
+def _text(entry: dict, key: str, where: str, required: bool = True) -> str:
+    value = entry.get(key, "")
+    if not isinstance(value, str):
+        raise MakePackError(f"{where}: '{key}' tem de ser texto")
+    if required and not value.strip():
+        raise MakePackError(f"{where}: falta '{key}'")
+    return value
+
+
+def _tuple(entry: dict, key: str, where: str, default: tuple = ()) -> tuple[str, ...]:
+    value = entry.get(key)
+    if value is None:
+        return default
+    if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
+        raise MakePackError(f"{where}: '{key}' tem de ser uma lista de texto")
+    return tuple(value)
+
+
+def _case(entry: dict, where: str, index: int) -> MakeCase:
+    place = f"{where}, caso #{index}"
+    try:
+        return MakeCase(
+            setup=_text(entry, "setup", place, required=False),
+            steps=_tuple(entry, "steps", place, ("make",)),
+            compare=_tuple(entry, "compare", place, ("effect", "status")),
+            name=_text(entry, "name", place, required=False),
+            timeout=float(entry.get("timeout", 30.0)),
+        )
+    except ValueError as exc:
+        raise MakePackError(f"{place}: {exc}") from exc
+
+
+def load_exercises(path: Path) -> list[MakeExercise]:
+    with open(path, "rb") as handle:
+        data = tomllib.load(handle)
+
+    entries = data.get("exercise", [])
+    if not isinstance(entries, list):
+        raise MakePackError(f"{path.name}: 'exercise' tem de ser uma lista de tabelas")
+
+    exercises: list[MakeExercise] = []
+    for position, entry in enumerate(entries, start=1):
+        where = f"{path.name}, exercício #{position}"
+        identifier = entry.get("id")
+        if not isinstance(identifier, str) or not identifier:
+            raise MakePackError(f"{where}: falta o 'id'")
+        where = f"{path.name}, exercício '{identifier}'"
+
+        raw_level = entry.get("level")
+        if isinstance(raw_level, bool) or not isinstance(raw_level, int):
+            raise MakePackError(f"{where}: 'level' tem de ser um inteiro 0..5")
+        try:
+            level = Level(raw_level)
+        except ValueError as exc:
+            raise MakePackError(f"{where}: nível {raw_level} não existe") from exc
+
+        raw_cases = entry.get("case", [])
+        if not isinstance(raw_cases, list) or not raw_cases:
+            raise MakePackError(f"{where}: precisa de pelo menos um [[exercise.case]]")
+
+        try:
+            exercises.append(MakeExercise(
+                id=identifier,
+                title=_text(entry, "title", where),
+                level=level,
+                statement=_text(entry, "statement", where),
+                solution=_text(entry, "solution", where),
+                explanation=_text(entry, "explanation", where, required=False),
+                cases=tuple(
+                    _case(c, where, i) for i, c in enumerate(raw_cases, start=1)
+                ),
+                teaches=_tuple(entry, "teaches", where),
+                requires=_tuple(entry, "requires", where),
+                hints=_tuple(entry, "hints", where),
+                reveal_after=int(entry.get("reveal_after", 3)),
+            ))
+        except ValueError as exc:
+            raise MakePackError(f"{where}: {exc}") from exc
+    return exercises
+
+
+def load_make_pack(root: Path | None = None) -> list[MakeExercise]:
+    directory = Path(root) if root else DEFAULT_MAKE_PACK
+    if not directory.is_dir():
+        return []
+
+    exercises: list[MakeExercise] = []
+    seen: set[str] = set()
+    for toml_file in sorted(directory.glob("*.toml")):
+        for exercise in load_exercises(toml_file):
+            if exercise.id in seen:
+                raise MakePackError(f"exercício duplicado: {exercise.id}")
+            seen.add(exercise.id)
+            exercises.append(exercise)
+    return sorted(exercises, key=lambda e: e.id)
+
+
+def as_items(exercises: list[MakeExercise]) -> list[Item]:
+    return [
+        Item(
+            id=exercise.id,
+            title=exercise.title,
+            level=Level(exercise.level),
+            teaches=exercise.teaches,
+            requires=exercise.requires,
+            kind="exercise",
+            reveal_after=exercise.reveal_after,
+        )
+        for exercise in exercises
+    ]

@@ -54,7 +54,7 @@ def cmd_doctor(ctx: app.Context) -> int:
 
     canvas.blank().label("ambiente")
     canvas.raw(f"  python      {sys.version.split()[0]}")
-    canvas.raw(f"  conteúdo    {len(ctx.shell)} exercícios de shell, "
+    canvas.raw(f"  conteúdo    {len(ctx.shell)} de shell + {len(ctx.make)} de Makefile, "
                f"{len(ctx.curriculum.concepts)} conceitos")
     canvas.raw(f"  progresso   {ctx.progress.path}")
 
@@ -75,7 +75,7 @@ def cmd_list(ctx: app.Context) -> int:
     """Listagem completa, para quem quer ver tudo de uma vez ou canalizar."""
     canvas = ctx.canvas()
     level = None
-    for exercise in ctx.shell:
+    for exercise in ctx.exercises:
         if exercise.level != level:
             level = exercise.level
             canvas.blank().raw(" " + ctx.palette.grey(
@@ -85,7 +85,7 @@ def cmd_list(ctx: app.Context) -> int:
         canvas.raw(f"   {ctx.mark(exercise)} {number}  {exercise.title}{locked}")
     canvas.blank()
     canvas.raw(f" {ctx.palette.grey('resolvidos')} "
-               f"{ctx.palette.green(str(ctx.solved))}/{len(ctx.shell)}")
+               f"{ctx.palette.green(str(ctx.solved))}/{ctx.total}")
     canvas.blank()
     canvas.show(clear=False)
     return 0
@@ -186,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
                 if not ctx.learner.can_do(exercise.id):
                     return app.run(ctx, screens.Locked(exercise), clear=clear)
                 return app.run(ctx, screens.Exercise(exercise), clear=clear)
-            return app.run(ctx, screens.ShellTrack(), clear=clear)
+            return app.run(ctx, screens.Tracks(), clear=clear)
 
         return app.run(ctx, screens.Home(), clear=clear)
 

@@ -156,7 +156,7 @@ Quatro bugs apanhados pelos próprios testes e pela travessia:
   lido como tecla desconhecida. Agora o que se escreve **é** a resposta; só um
   caractere único conta como tecla, e nenhum comando de shell tem uma letra só.
 
-### Fase 2 — Pack de Makefile (50 exercícios)
+### ✅ Fase 2 — Pack de Makefile (concluída 2026-11-30)
 
 **Passos:**
 
@@ -174,6 +174,27 @@ Quatro bugs apanhados pelos próprios testes e pela travessia:
 
 **Pronto quando:** fazer os 50 domina os três conceitos de Makefile e um
 Makefile de libft escrito do zero passa à primeira.
+
+**Feito.** `core/makeex.py` compara o **transcrito** de uma sequência de
+comandos — para cada passo, o código de saída e que ficheiros nasceram, mudaram
+ou desapareceram. Comparar o output do `make` não serviria: as linhas de
+compilação dependem das flags e duas soluções correctas imprimem coisas
+diferentes. O transcrito cobre de uma vez o relink, a recompilação selectiva e
+o `clean`/`fclean`/`re`.
+
+50 exercícios em 4 ficheiros (12 nível 1, 14 nível 2, 24 nível 3), 11 conceitos
+novos na escada, e os ecrãs generalizados para servir qualquer trilho sem saber
+qual é. **366 testes.**
+
+Três achados ao construir:
+- o exercício 004 **não testava a sua própria lição**: um alvo sem dependências
+  também não faz relink, e o problema real é nunca recompilar quando a fonte
+  muda. O caso passou a tocar na fonte e a exigir a recompilação;
+- a cadeia de conceitos estava invertida — `makefile` vinha antes das variáveis,
+  o que deixava o exercício 032 a exigir o conceito que ele próprio ensina. A
+  ordem passou a seguir a de ensino: variáveis → automáticas → padrão → projeto;
+- a indentação com espaços ganhou veredito próprio, porque a mensagem do make
+  (`missing separator`) não diz nada sobre tabs.
 
 ### Fase 3 — Biblioteca (pt / en / fr)
 

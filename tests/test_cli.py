@@ -62,17 +62,18 @@ def test_doctor(db, capsys):
     code = run(db, "doctor")
     out = capsys.readouterr().out
     assert code == 0, "faltam ferramentas nesta máquina"
-    assert "50 exercícios de shell" in out
-    assert "79 conceitos" in out
+    assert "50 de shell + 50 de Makefile" in out
+    assert "87 conceitos" in out
     assert "SEGURANÇA" in out
 
 
-def test_list_mostra_os_cinquenta(db, capsys):
+def test_list_mostra_os_dois_trilhos(db, capsys):
     run(db, "list")
     out = capsys.readouterr().out
     assert "001  Onde estou?" in out
     assert "050  Um script robusto" in out
-    assert "0/50" in out
+    assert "050  O Makefile completo" in out
+    assert "0/100" in out
 
 
 def test_list_marca_trancados(db, capsys):
@@ -204,7 +205,7 @@ def test_trilhos_mostram_os_que_faltam(db, capsys, monkeypatch):
 
 
 def test_trilho_por_construir_avisa(db, capsys, monkeypatch):
-    typing(monkeypatch, "t", "2")
+    typing(monkeypatch, "t", "3")
     run(db)
     assert "ainda não existe" in capsys.readouterr().out
 

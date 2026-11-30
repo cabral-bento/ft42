@@ -13,10 +13,21 @@ from pathlib import Path
 from .core import jail
 from .core.content import DEFAULT_PACKS, load_concepts
 from .core.curriculum import Curriculum, Learner
+from .core.makeex import MakeRunner
+from .core.makepack import as_items as make_items, load_make_pack
 from .core.progress import Progress
-from .core.shellpack import as_items, load_shell_pack
+from .core.shellex import ShellRunner
+from .core.shellpack import as_items as shell_items, load_shell_pack
 from .ui import keys, nav, search
 from .ui.screen import Canvas, Palette
+
+
+#: Os trilhos de exercícios. Acrescentar um pack é acrescentar uma linha aqui.
+#: O resto — procura, progresso, escada, ecrãs — passa a funcionar sem alteração.
+TRACK_SPECS = (
+    ("shell", "Shell", "o terminal, de `pwd` a scripts"),
+    ("make", "Makefile", "de um alvo ao Makefile do libft"),
+)
 
 
 class Context:
@@ -29,14 +40,20 @@ class Context:
         width: int | None = None,
     ) -> None:
         self.shell = load_shell_pack()
-        self.by_id = {e.id: e for e in self.shell}
+        self.make = load_make_pack()
+        #: Todos os exercícios de todos os packs, por id.
+        self.exercises = [*self.shell, *self.make]
+        self.by_id = {e.id: e for e in self.exercises}
+
         self.concepts = load_concepts(DEFAULT_PACKS / "curriculum.toml")
-        self.curriculum = Curriculum.build(self.concepts, as_items(self.shell))
+        self.curriculum = Curriculum.build(
+            self.concepts, [*shell_items(self.shell), *make_items(self.make)]
+        )
         self.progress = Progress(db)
         self.learner = Learner.from_progress(
             self.curriculum, self.progress, declared={"terminal"}
         )
-        self.index = search.build(self.shell, self.concepts)
+        self.index = search.build(self.exercises, self.concepts)
         self.palette = palette or Palette()
         self.width = width
         self.message = ""
@@ -62,34 +79,56 @@ class Context:
     def solved(self) -> int:
         return self.progress.summary()["exercises_solved"]
 
+    @property
+    def total(self) -> int:
+        return len(self.exercises)
+
     def status(self) -> str:
         level = self.learner.level
         return (
             f"nível {level.value} {level.label} · "
-            f"{self.solved}/{len(self.shell)} exercícios"
+            f"{self.solved}/{self.total} exercícios"
         )
 
-    def resolve(self, token: str):
-        """Aceita `22`, `022`, `shell/022` ou parte do título."""
+    def track(self, name: str) -> list:
+        """Os exercícios de um trilho, em ordem."""
+        return [e for e in self.exercises if e.id.startswith(name + "/")]
+
+    def runner_for(self, exercise):
+        """O avaliador certo para o trilho do exercício.
+
+        É isto que permite a um ecrã de exercício servir shell e Makefile sem
+        saber a diferença.
+        """
+        if exercise.id.startswith("make/"):
+            return MakeRunner(exercise)
+        return ShellRunner(exercise)
+
+    def resolve(self, token: str, track: str = "shell"):
+        """Aceita `22`, `022`, `shell/022`, `make/003` ou parte do título."""
         token = token.strip()
         if not token:
             return None
         if token.isdigit():
-            return self.by_id.get(f"shell/{int(token):03d}")
+            return self.by_id.get(f"{track}/{int(token):03d}")
         if token in self.by_id:
             return self.by_id[token]
-        matches = [e for e in self.shell if search.fold(token) in search.fold(e.title)]
+        matches = [
+            e for e in self.exercises
+            if search.fold(token) in search.fold(e.title)
+        ]
         return matches[0] if len(matches) == 1 else None
 
-    def pending(self) -> list:
+    def pending(self, track: str | None = None) -> list:
         """Exercícios por resolver que já estão destrancados."""
+        pool = self.track(track) if track else self.exercises
         return [
-            e for e in self.shell
+            e for e in pool
             if not self.progress.stats(e.id).solved and self.learner.can_do(e.id)
         ]
 
-    def next_exercise(self):
-        candidates = self.pending()
+    def next_exercise(self, track: str | None = None):
+        candidates = self.pending(track)
         return candidates[0] if candidates else None
 
     def mark(self, exercise) -> str:

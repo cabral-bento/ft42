@@ -91,6 +91,18 @@ level = 1
 requires = ["editor", "ajuda"]
 
 [[concept]]
+id = "make-alvo"
+name = "Makefile: um alvo e a sua receita"
+level = 1
+requires = ["compilar"]
+
+[[concept]]
+id = "make-dependencia"
+name = "Makefile: dependências e datas de ficheiros"
+level = 1
+requires = ["make-alvo"]
+
+[[concept]]
 id = "main"
 name = "a função main e o primeiro programa"
 level = 1
@@ -190,6 +202,24 @@ name = "procurar texto e ficheiros (grep, find)"
 level = 2
 requires = ["pipe"]
 
+[[concept]]
+id = "make-objetos"
+name = "Makefile: compilar objectos separados"
+level = 2
+requires = ["make-dependencia"]
+
+[[concept]]
+id = "make-limpeza"
+name = "Makefile: clean, fclean e re"
+level = 2
+requires = ["make-alvo"]
+
+[[concept]]
+id = "make-phony"
+name = "Makefile: .PHONY e alvos que não são ficheiros"
+level = 2
+requires = ["make-limpeza"]
+
 # ===========================================================================
 #  NÍVEL 3 — intermédio: Libft, ft_printf, get_next_line
 # ===========================================================================
@@ -255,14 +285,32 @@ level = 3
 requires = ["funcao"]
 
 [[concept]]
-id = "makefile"
-name = "Makefile: alvos, regras e dependências"
+id = "make-automaticas"
+name = "Makefile: variáveis automáticas ($@, $<, $^)"
 level = 3
-requires = ["compilar", "header"]
+requires = ["make-objetos"]
 
 [[concept]]
 id = "makefile-variaveis"
-name = "Makefile: variáveis e regras automáticas"
+name = "Makefile: variáveis e substituição"
+level = 3
+requires = ["make-automaticas"]
+
+[[concept]]
+id = "make-padrao"
+name = "Makefile: regras de padrão (%.o: %.c)"
+level = 3
+requires = ["make-automaticas"]
+
+[[concept]]
+id = "makefile"
+name = "Makefile: um projeto inteiro"
+level = 3
+requires = ["make-padrao", "make-phony", "header"]
+
+[[concept]]
+id = "make-recursivo"
+name = "Makefile: subpastas e make recursivo"
 level = 3
 requires = ["makefile"]
 
@@ -270,7 +318,7 @@ requires = ["makefile"]
 id = "biblioteca-estatica"
 name = "bibliotecas estáticas (ar, .a)"
 level = 3
-requires = ["makefile"]
+requires = ["make-objetos"]
 
 [[concept]]
 id = "variadicos"

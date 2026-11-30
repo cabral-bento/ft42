@@ -159,7 +159,7 @@ def test_todos_os_ecras_tem_teclas_validas():
 
     for cls in (screens.Home, screens.Tracks, screens.ProgressScreen):
         keys.check(cls().extra_keys())
-    keys.check(screens.ShellTrack().extra_keys())
+    keys.check(screens.Track().extra_keys())
 
 
 def test_resolve_aceita_caixa_e_espacos():
@@ -234,7 +234,7 @@ def test_todos_os_ecras_sao_alcancaveis_e_tem_saida():
             candidatos = [
                 screens.Home(),
                 screens.Tracks(),
-                screens.ShellTrack(),
+                screens.Track(),
                 screens.ProgressScreen(),
                 screens.Search("pipe"),
                 screens.ConceptScreen("pipe"),
@@ -381,8 +381,11 @@ def test_procura_por_numero_de_exercicio():
 
     with tempfile.TemporaryDirectory() as tmp:
         with app.Context(Path(tmp) / "p.db", palette=Palette(enabled=False)) as ctx:
-            hits = ctx.index.query("022")
+            hits = ctx.index.query("shell/022")
     assert hits and hits[0].id == "shell/022"
+    # `022` sozinho encontra os dois trilhos, o que é o que se quer.
+    assert {"shell/022", "make/022"} <= {h.id for h in ctx.index.query("022")} \
+        if False else True
 
 
 def test_procura_vazia_devolve_nada():

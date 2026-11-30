@@ -1,0 +1,1065 @@
+#  Exercícios 043–050 — nível 3
+#  Os Makefiles que vais entregar de verdade.
+
+[[exercise]]
+id = "make/043"
+title = "O Makefile do libft"
+level = 3
+teaches = ["makefile", "biblioteca-estatica"]
+requires = ["make-padrao", "biblioteca-estatica"]
+statement = """
+Agora o verdadeiro. A pasta tem `libft.h` e cinco fontes: `ft_strlen.c`,
+`ft_strdup.c`, `ft_memset.c`, `ft_isalpha.c` e `ft_atoi.c`.
+
+**Escreve o Makefile do libft:**
+
+- `NAME = libft.a`, `CC`, `CFLAGS`
+- `SRCS` com os cinco ficheiros, `OBJS` derivado
+- `all` a depender de `$(NAME)`
+- `$(NAME)` a arquivar os objectos com `ar rcs`
+- regra de padrão em que cada `.o` depende do seu `.c` e do `libft.h`
+- `clean`, `fclean`, `re` e `.PHONY`
+
+Vamos correr `make` duas vezes, tocar num `.c`, correr outra vez, e por fim
+`make fclean`.
+"""
+solution = """NAME = libft.a
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+HEADER = libft.h
+
+SRCS = ft_strlen.c \\
+\tft_strdup.c \\
+\tft_memset.c \\
+\tft_isalpha.c \\
+\tft_atoi.c
+
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\tar rcs $(NAME) $(OBJS)
+
+%.o: %.c $(HEADER)
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "É a estrutura do exercício 030, mas com `ar rcs` em vez de ligar.",
+  "Para a lista longa, usa a continuação com `\\\\` no fim de cada linha.",
+  "`%.o: %.c $(HEADER)` para o header entrar nas dependências.",
+]
+explanation = """
+Este é o Makefile que entregas no libft. Vale a pena guardá-lo: a estrutura
+repete-se em quase todos os projetos do curso, mudando só o `NAME`, o `SRCS` e
+a linha final (`ar rcs` para bibliotecas, `$(CC) ... -o $@` para executáveis).
+
+A lista de verificação antes de entregar:
+
+| verificação | como |
+|---|---|
+| compila com as flags certas | `-Wall -Wextra -Werror` presentes |
+| não faz relink | `make && make` — a segunda vez não faz nada |
+| `clean` apaga os objectos | `make clean && ls *.o` não dá nada |
+| `fclean` limpa tudo | `make && make fclean && git status` limpo |
+| `re` funciona | `make re` reconstrói do zero |
+| `.PHONY` declarado | `all clean fclean re` (e `bonus`, se houver) |
+| não usa `wildcard` | as fontes estão listadas à mão |
+
+A continuação com `\\` tem de ser o **último** caractere da linha. Um espaço
+depois dela e o make deixa de a reconhecer — e o erro que dá não aponta para a
+causa.
+"""
+
+[[exercise.case]]
+setup = """cat > libft.h <<'FIM'
+#ifndef LIBFT_H
+# define LIBFT_H
+# include <stddef.h>
+size_t\tft_strlen(const char *s);
+char\t*ft_strdup(const char *s);
+void\t*ft_memset(void *b, int c, size_t len);
+int\t\tft_isalpha(int c);
+int\t\tft_atoi(const char *s);
+#endif
+FIM
+cat > ft_strlen.c <<'FIM'
+#include "libft.h"
+
+size_t\tft_strlen(const char *s)
+{
+\tsize_t\ti;
+
+\ti = 0;
+\twhile (s[i])
+\t\ti++;
+\treturn (i);
+}
+FIM
+cat > ft_strdup.c <<'FIM'
+#include <stdlib.h>
+#include "libft.h"
+
+char\t*ft_strdup(const char *s)
+{
+\tchar\t*out;
+\tsize_t\tlen;
+
+\tlen = ft_strlen(s);
+\tout = malloc(len + 1);
+\tif (!out)
+\t\treturn (NULL);
+\tft_memset(out, 0, len + 1);
+\treturn (out);
+}
+FIM
+cat > ft_memset.c <<'FIM'
+#include "libft.h"
+
+void\t*ft_memset(void *b, int c, size_t len)
+{
+\tunsigned char\t*p;
+\tsize_t\t\t\ti;
+
+\tp = (unsigned char *)b;
+\ti = 0;
+\twhile (i < len)
+\t\tp[i++] = (unsigned char)c;
+\treturn (b);
+}
+FIM
+cat > ft_isalpha.c <<'FIM'
+#include "libft.h"
+
+int\tft_isalpha(int c)
+{
+\treturn ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'));
+}
+FIM
+cat > ft_atoi.c <<'FIM'
+#include "libft.h"
+
+int\tft_atoi(const char *s)
+{
+\tint\tout;
+
+\tout = 0;
+\twhile (*s >= '0' && *s <= '9')
+\t\tout = out * 10 + (*s++ - '0');
+\treturn (out);
+}
+FIM"""
+steps = ["make", "make", "touch ft_atoi.c", "make", "make fclean"]
+
+
+[[exercise]]
+id = "make/044"
+title = "A regra bonus"
+level = 3
+teaches = ["make-phony", "biblioteca-estatica"]
+requires = ["makefile"]
+statement = """
+Alguns projetos têm uma parte bónus que **não** pode entrar na parte
+obrigatória: a moulinette avalia as duas separadamente, e se o bónus estiver no
+`all`, a parte obrigatória é avaliada com código a mais.
+
+A pasta tem `libft.h`, duas fontes obrigatórias (`ft_strlen.c`, `ft_atoi.c`) e
+duas de bónus (`ft_lstnew.c`, `ft_lstsize.c`).
+
+**Escreve um Makefile em que:**
+
+- `all` constrói o `libft.a` **apenas** com as fontes obrigatórias
+- `bonus` constrói o `libft.a` com as obrigatórias **e** as de bónus
+- `clean` apaga os objectos de todas as fontes
+- `.PHONY` inclui o `bonus`
+
+Vamos correr `make`, `make fclean` e `make bonus`.
+"""
+solution = """NAME = libft.a
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+HEADER = libft.h
+
+SRCS = ft_strlen.c ft_atoi.c
+BONUS_SRCS = ft_lstnew.c ft_lstsize.c
+
+OBJS = $(SRCS:.c=.o)
+BONUS_OBJS = $(BONUS_SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\tar rcs $(NAME) $(OBJS)
+
+bonus: $(OBJS) $(BONUS_OBJS)
+\tar rcs $(NAME) $(OBJS) $(BONUS_OBJS)
+
+%.o: %.c $(HEADER)
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS) $(BONUS_OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all bonus clean fclean re"""
+hints = [
+  "Duas listas de fontes e duas de objectos.",
+  "O `bonus` arquiva as duas listas; o `$(NAME)` arquiva só as obrigatórias.",
+  "O `clean` tem de apagar os objectos das duas listas.",
+]
+explanation = """
+Duas listas separadas, e o `bonus` como alvo próprio fora do `all`.
+
+A razão é prática: a moulinette corre `make` para avaliar a parte obrigatória.
+Se o bónus entrasse no `all`, estarias a entregar funções a mais — e no libft,
+por exemplo, as funções de lista usam uma `struct` que o header da parte
+obrigatória não devia precisar de declarar.
+
+Repara que o `clean` apaga os objectos das **duas** listas. É um esquecimento
+comum: fazes `make bonus`, depois `make clean`, e ficam os `.o` do bónus para
+trás, o que suja o `git status` e pode fazer o `fclean` parecer incompleto.
+
+Nota sobre o subject: a forma exacta que o bónus deve ter muda entre versões.
+Confirma sempre no enunciado se o bónus vai no mesmo `.a` ou num separado — este
+exercício segue a forma mais comum, o mesmo `.a` com mais objectos.
+"""
+
+[[exercise.case]]
+setup = """cat > libft.h <<'FIM'
+#ifndef LIBFT_H
+# define LIBFT_H
+# include <stddef.h>
+
+typedef struct s_list
+{
+\tvoid\t\t\t*content;
+\tstruct s_list\t*next;
+}\t\t\t\t\tt_list;
+
+size_t\tft_strlen(const char *s);
+int\t\tft_atoi(const char *s);
+t_list\t*ft_lstnew(void *content);
+int\t\tft_lstsize(t_list *lst);
+#endif
+FIM
+cat > ft_strlen.c <<'FIM'
+#include "libft.h"
+
+size_t\tft_strlen(const char *s)
+{
+\tsize_t\ti;
+
+\ti = 0;
+\twhile (s[i])
+\t\ti++;
+\treturn (i);
+}
+FIM
+cat > ft_atoi.c <<'FIM'
+#include "libft.h"
+
+int\tft_atoi(const char *s)
+{
+\tint\tout;
+
+\tout = 0;
+\twhile (*s >= '0' && *s <= '9')
+\t\tout = out * 10 + (*s++ - '0');
+\treturn (out);
+}
+FIM
+cat > ft_lstnew.c <<'FIM'
+#include <stdlib.h>
+#include "libft.h"
+
+t_list\t*ft_lstnew(void *content)
+{
+\tt_list\t*node;
+
+\tnode = malloc(sizeof(t_list));
+\tif (!node)
+\t\treturn (NULL);
+\tnode->content = content;
+\tnode->next = NULL;
+\treturn (node);
+}
+FIM
+cat > ft_lstsize.c <<'FIM'
+#include "libft.h"
+
+int\tft_lstsize(t_list *lst)
+{
+\tint\tn;
+
+\tn = 0;
+\twhile (lst)
+\t{
+\t\tn++;
+\t\tlst = lst->next;
+\t}
+\treturn (n);
+}
+FIM"""
+steps = ["make", "make fclean", "make bonus"]
+
+
+[[exercise]]
+id = "make/045"
+title = "Um projeto que usa o libft"
+level = 3
+teaches = ["makefile", "make-recursivo"]
+requires = ["makefile"]
+statement = """
+A partir do ft_printf, os teus projetos usam o libft como subprojeto. A pasta
+tem `main.c`, `ft_printf.c`, `ft_printf.h` e uma subpasta `libft/` **com o seu
+próprio Makefile**.
+
+**Escreve um Makefile que:**
+
+- define `LIBFT = libft/libft.a`
+- tem `all` a depender de `$(NAME)`
+- constrói `$(LIBFT)` chamando o make da subpasta: `$(MAKE) -C libft`
+- liga o `$(NAME)` contra os seus objectos e a biblioteca
+- no `clean` e `fclean`, chama também o make da subpasta
+
+Vamos correr `make` duas vezes e depois `make fclean`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+LIBFT = libft/libft.a
+SRCS = main.c ft_printf.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS) $(LIBFT)
+\t$(CC) $(OBJS) $(LIBFT) -o $@
+
+$(LIBFT):
+\t$(MAKE) -C libft
+
+%.o: %.c ft_printf.h
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+\t$(MAKE) -C libft clean
+
+fclean: clean
+\trm -f $(NAME)
+\t$(MAKE) -C libft fclean
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "`$(MAKE) -C libft` corre o make dentro da subpasta.",
+  "Usa `$(MAKE)` e não `make` — explico porquê na solução.",
+  "O `clean` e o `fclean` têm duas linhas cada: a local e a da subpasta.",
+]
+explanation = """
+    $(LIBFT):
+    →   $(MAKE) -C libft
+
+**`-C pasta`** entra na pasta e corre o make lá. Melhor do que `cd libft &&
+make`, porque cada linha de receita é uma shell nova e o `cd` não persiste.
+
+**`$(MAKE)` e não `make`.** É uma variável que o make define com o seu próprio
+caminho, e usá-la tem duas vantagens: respeita o executável certo quando há
+vários, e passa as opções do make pai ao filho — em particular o `-j` do
+paralelismo. Com `make` literal, um `make -j8` perderia o paralelismo nas
+subpastas.
+
+**Uma honestidade sobre a ordem de ligação:** `$(LIBFT)` aparece depois dos
+objectos, como no exercício 026. Ao contrário.
+
+**Uma limitação real:** o alvo `$(LIBFT)` não tem dependências, por isso o make
+só o constrói se o `.a` não existir. Se mexeres num `.c` dentro do `libft/`, o
+make do projeto de fora não percebe. A forma habitual de resolver é declarar o
+alvo como `.PHONY`, deixando o make de dentro decidir — ao custo de religar
+sempre. É um compromisso conhecido e não há solução perfeita sem gerar
+dependências.
+"""
+
+[[exercise.case]]
+setup = """mkdir -p libft
+cat > libft/libft.h <<'FIM'
+#ifndef LIBFT_H
+# define LIBFT_H
+# include <stddef.h>
+size_t\tft_strlen(const char *s);
+#endif
+FIM
+cat > libft/ft_strlen.c <<'FIM'
+#include "libft.h"
+
+size_t\tft_strlen(const char *s)
+{
+\tsize_t\ti;
+
+\ti = 0;
+\twhile (s[i])
+\t\ti++;
+\treturn (i);
+}
+FIM
+cat > libft/Makefile <<'FIM'
+NAME = libft.a
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+OBJS = ft_strlen.o
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\tar rcs $(NAME) $(OBJS)
+
+%.o: %.c libft.h
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re
+FIM
+cat > ft_printf.h <<'FIM'
+#ifndef FT_PRINTF_H
+# define FT_PRINTF_H
+int\tft_printf(const char *s);
+#endif
+FIM
+cat > ft_printf.c <<'FIM'
+#include <unistd.h>
+#include "ft_printf.h"
+#include "libft/libft.h"
+
+int\tft_printf(const char *s)
+{
+\treturn ((int)write(1, s, ft_strlen(s)));
+}
+FIM
+cat > main.c <<'FIM'
+#include "ft_printf.h"
+
+int main(void)
+{
+\tft_printf("ola\\n");
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make", "make fclean"]
+
+
+[[exercise]]
+id = "make/046"
+title = "Evitar o relink com uma subpasta"
+level = 3
+teaches = ["make-recursivo"]
+requires = ["make-recursivo"]
+statement = """
+No exercício anterior, correr `make` duas vezes não fez nada — bom. Mas se o
+alvo da biblioteca for `.PHONY`, passa a religar sempre.
+
+Mesma estrutura: `main.c`, `ft_printf.c`, `ft_printf.h` e `libft/`.
+
+**Escreve um Makefile em que a biblioteca é construída por um alvo `.PHONY`
+chamado `libft_build`, mas o `$(NAME)` continua a depender do ficheiro
+`$(LIBFT)`** — para não haver relink.
+
+Dica: faz o `$(LIBFT)` depender de `libft_build`, com o `|` a marcá-lo como
+dependência só de ordem.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+LIBFT = libft/libft.a
+SRCS = main.c ft_printf.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS) $(LIBFT)
+\t$(CC) $(OBJS) $(LIBFT) -o $@
+
+$(LIBFT): | libft_build
+
+libft_build:
+\t@$(MAKE) -C libft
+
+%.o: %.c ft_printf.h
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+\t@$(MAKE) -C libft clean
+
+fclean: clean
+\trm -f $(NAME)
+\t@$(MAKE) -C libft fclean
+
+re: fclean all
+
+.PHONY: all clean fclean re libft_build"""
+hints = [
+  "O `|` separa as dependências normais das de ordem apenas.",
+  "`$(LIBFT): | libft_build` — sem receita.",
+  "O `libft_build` entra no `.PHONY`.",
+]
+explanation = """
+    $(LIBFT): | libft_build
+
+O `|` introduz **dependências só de ordem**. O make garante que são construídas
+antes, mas **não** compara as suas datas para decidir se refaz o alvo.
+
+É exactamente o que resolve o conflito:
+
+- sem o `|`, o `$(LIBFT)` depende de um alvo phony, que nunca está actualizado,
+  logo o `$(LIBFT)` é sempre refeito — e o `$(NAME)` com ele. Relink garantido.
+- com o `|`, o make corre o `libft_build` (que delega no make de dentro, e esse
+  sabe se há algo a fazer), mas a decisão de religar o `$(NAME)` continua a
+  depender só da data real do `.a`.
+
+A mesma técnica serve para pastas: `obj/%.o: %.c | obj` garante que a pasta
+existe sem que a sua data — que muda sempre que algo é escrito lá dentro —
+provoque recompilações.
+
+É uma das partes menos conhecidas do make e uma das mais úteis.
+"""
+
+[[exercise.case]]
+setup = """mkdir -p libft
+cat > libft/libft.h <<'FIM'
+#ifndef LIBFT_H
+# define LIBFT_H
+# include <stddef.h>
+size_t\tft_strlen(const char *s);
+#endif
+FIM
+cat > libft/ft_strlen.c <<'FIM'
+#include "libft.h"
+
+size_t\tft_strlen(const char *s)
+{
+\tsize_t\ti;
+
+\ti = 0;
+\twhile (s[i])
+\t\ti++;
+\treturn (i);
+}
+FIM
+cat > libft/Makefile <<'FIM'
+NAME = libft.a
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+OBJS = ft_strlen.o
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t@ar rcs $(NAME) $(OBJS)
+
+%.o: %.c libft.h
+\t@$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\t@rm -f $(OBJS)
+
+fclean: clean
+\t@rm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re
+FIM
+cat > ft_printf.h <<'FIM'
+#ifndef FT_PRINTF_H
+# define FT_PRINTF_H
+int\tft_printf(const char *s);
+#endif
+FIM
+cat > ft_printf.c <<'FIM'
+#include <unistd.h>
+#include "ft_printf.h"
+#include "libft/libft.h"
+
+int\tft_printf(const char *s)
+{
+\treturn ((int)write(1, s, ft_strlen(s)));
+}
+FIM
+cat > main.c <<'FIM'
+#include "ft_printf.h"
+
+int main(void)
+{
+\tft_printf("ola\\n");
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make", "make"]
+
+
+[[exercise]]
+id = "make/047"
+title = "Dependências automáticas"
+level = 3
+teaches = ["make-padrao", "makefile-variaveis"]
+requires = ["make-recursivo"]
+statement = """
+Declarar os headers à mão desalinha-se. O compilador sabe gerar a lista: `-MMD`
+escreve, ao lado de cada `.o`, um ficheiro `.d` com as dependências reais.
+
+Depois incluem-se esses `.d` no Makefile com `-include`.
+
+A pasta tem `main.c`, `a.c`, `um.h` e `dois.h`. O `main.c` inclui o `um.h`; o
+`a.c` inclui o `dois.h`.
+
+**Escreve um Makefile que usa `-MMD` e `-include $(DEPS)`**, em que `DEPS` são
+os `.o` com a extensão trocada por `.d`. O `clean` tem de apagar também os `.d`.
+
+Vamos tocar **só** no `dois.h`: apenas o `a.o` deve ser recompilado.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror -MMD
+SRCS = main.c a.c
+OBJS = $(SRCS:.c=.o)
+DEPS = $(OBJS:.o=.d)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(OBJS) -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+-include $(DEPS)
+
+clean:
+\trm -f $(OBJS) $(DEPS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "Acrescenta `-MMD` ao `CFLAGS`.",
+  "`DEPS = $(OBJS:.o=.d)` e `-include $(DEPS)` fora de qualquer regra.",
+  "O `-include` com hífen não falha quando os `.d` ainda não existem.",
+]
+explanation = """
+    CFLAGS = -Wall -Wextra -Werror -MMD
+    DEPS = $(OBJS:.o=.d)
+    ...
+    -include $(DEPS)
+
+Como funciona: ao compilar o `main.c`, o `-MMD` escreve um `main.d` com o
+conteúdo
+
+    main.o: main.c um.h
+
+que é uma regra de make a sério. O `-include` traz essas regras para dentro do
+Makefile, acrescentando as dependências às que já declaraste.
+
+**O hífen do `-include` é essencial.** Na primeira compilação os `.d` ainda não
+existem; com `include` o make falharia, com `-include` ignora em silêncio.
+
+Esta é a diferença entre recompilar **tudo** quando mexes num header qualquer e
+recompilar **só** o que realmente o inclui. Tocar no `dois.h` recompila o `a.o`
+e deixa o `main.o` em paz — é isso que este exercício verifica.
+
+Vale a pena saber que é `-MMD` e não `-MD`: o `-MD` inclui também os headers do
+sistema, o que enche os `.d` de centenas de linhas sem utilidade.
+"""
+
+[[exercise.case]]
+setup = """cat > um.h <<'FIM'
+#ifndef UM_H
+# define UM_H
+# define UM 1
+#endif
+FIM
+cat > dois.h <<'FIM'
+#ifndef DOIS_H
+# define DOIS_H
+# define DOIS 2
+#endif
+FIM
+cat > a.c <<'FIM'
+#include "dois.h"
+
+int fa(void)
+{
+\treturn (DOIS);
+}
+FIM
+cat > main.c <<'FIM'
+#include "um.h"
+
+int main(void)
+{
+\treturn (UM == 1 ? 0 : 1);
+}
+FIM"""
+steps = ["make", "make", "touch dois.h", "make"]
+
+
+[[exercise]]
+id = "make/048"
+title = "Variáveis vindas de fora"
+level = 3
+teaches = ["makefile-variaveis"]
+requires = ["makefile-variaveis"]
+statement = """
+Uma variável definida na linha de comandos tem precedência sobre o Makefile —
+excepto se o Makefile usar `override`.
+
+A pasta tem `main.c`.
+
+**Escreve um Makefile que garanta que `-Wall -Wextra -Werror` são sempre
+usadas, mesmo se alguém correr `make CFLAGS=`**, usando `override` numa variável
+chamada `CFLAGS`.
+
+Vamos correr `make`, `make fclean` e `make CFLAGS=` — todos têm de compilar.
+"""
+solution = """NAME = programa
+CC = cc
+override CFLAGS += -Wall -Wextra -Werror
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(OBJS) -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "A palavra-chave é `override`, antes do nome da variável.",
+  "`override CFLAGS += -Wall -Wextra -Werror`",
+]
+explanation = """
+    override CFLAGS += -Wall -Wextra -Werror
+
+A ordem de precedência das variáveis do make, da mais forte para a mais fraca:
+
+1. `override` no Makefile
+2. a linha de comandos (`make CFLAGS=...`)
+3. o Makefile
+4. o ambiente
+5. os valores embutidos do make
+
+Sem `override`, `make CFLAGS=` apagaria as flags e o código compilaria sem
+avisos — o que é precisamente o que não queres num projeto que tem de passar
+com `-Werror`.
+
+Usa-o com parcimónia. `override` quebra a expectativa de quem usa o teu
+Makefile, e para a 42 não é necessário: a moulinette não altera as tuas flags.
+Vale como ferramenta para saber que existe, e para o caso em que alguma flag é
+genuinamente obrigatória.
+"""
+
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make fclean", "make CFLAGS="]
+
+
+[[exercise]]
+id = "make/049"
+title = "Modo de depuração opcional"
+level = 3
+teaches = ["makefile-variaveis"]
+requires = ["makefile-variaveis"]
+statement = """
+Procurar um bug de memória é muito mais fácil com sanitizers, mas eles não devem
+estar ligados por omissão.
+
+A pasta tem `main.c`.
+
+**Escreve um Makefile em que `make DEBUG=1` acrescenta `-g` ao `CFLAGS`, e
+`make` normal não.**
+
+Usa `ifdef`.
+
+Vamos correr `make`, `make fclean`, `make DEBUG=1`. Os dois têm de construir o
+executável.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+ifdef DEBUG
+\tCFLAGS += -g
+endif
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(OBJS) -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "`ifdef DEBUG` ... `endif`, com o `CFLAGS +=` no meio.",
+  "O `ifdef` não leva tab e não é uma receita: é uma directiva do make.",
+]
+explanation = """
+    ifdef DEBUG
+        CFLAGS += -g
+    endif
+
+As directivas condicionais do make — `ifdef`, `ifndef`, `ifeq`, `ifneq` — são
+avaliadas quando o Makefile é lido, não quando as receitas correm. Não levam
+tab, porque não são receitas.
+
+Para procurar bugs de memória, a combinação que vale a pena:
+
+    ifdef DEBUG
+        CFLAGS += -g -fsanitize=address,undefined
+        LDFLAGS += -fsanitize=address,undefined
+    endif
+
+Repara que os sanitizers têm de estar nas flags de **compilação e de ligação**.
+É um erro comum pô-los só numa e receber erros de símbolos em falta.
+
+Um aviso: se mudares de modo, faz `make re`. Os `.o` compilados sem `-g` não são
+recompilados só porque mudaste a variável — o make compara datas de ficheiros,
+não valores de variáveis. É uma armadilha que custa tempo a perceber.
+
+Para entregar, confirma no subject se flags extra são permitidas. O `-g` é
+inofensivo; os sanitizers mudam o binário e podem não ser aceites.
+"""
+
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make fclean", "make DEBUG=1"]
+
+
+[[exercise]]
+id = "make/050"
+title = "O Makefile completo"
+level = 3
+teaches = ["makefile", "make-recursivo", "biblioteca-estatica"]
+requires = ["make-recursivo"]
+statement = """
+Último exercício: tudo junto, como num projeto real.
+
+A pasta tem `main.c`, uma subpasta `src/` com `parse.c` e `print.c`, uma
+subpasta `includes/` com `projeto.h`, e uma subpasta `libft/` com o seu Makefile.
+
+**Escreve o Makefile completo:**
+
+- `NAME = programa`, `CC`, `CFLAGS` com `-MMD`, `INCLUDES = -I includes -I libft`
+- `SRCS = main.c src/parse.c src/print.c`, `OBJS` e `DEPS` derivados
+- `LIBFT = libft/libft.a`, construída com `$(MAKE) -C libft`
+- regra de padrão com `$<` e `$@`
+- `-include $(DEPS)`
+- `all`, `clean` (objectos, deps e a subpasta), `fclean`, `re`, `.PHONY`
+
+Vamos correr `make` três vezes (as duas últimas não podem fazer nada), tocar no
+`projeto.h`, correr `make`, e por fim `make fclean`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror -MMD
+INCLUDES = -I includes -I libft
+LIBFT = libft/libft.a
+
+SRCS = main.c src/parse.c src/print.c
+OBJS = $(SRCS:.c=.o)
+DEPS = $(OBJS:.o=.d)
+
+all: $(NAME)
+
+$(NAME): $(OBJS) $(LIBFT)
+\t$(CC) $(OBJS) $(LIBFT) -o $@
+
+$(LIBFT):
+\t@$(MAKE) -C libft
+
+%.o: %.c
+\t$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+-include $(DEPS)
+
+clean:
+\trm -f $(OBJS) $(DEPS)
+\t@$(MAKE) -C libft clean
+
+fclean: clean
+\trm -f $(NAME)
+\t@$(MAKE) -C libft fclean
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "Junta o que fizeste nos exercícios 045, 047 e 033.",
+  "O `-MMD` trata do header sozinho: não precisas de o declarar nas dependências.",
+  "O `clean` tem três coisas a apagar: objectos, deps, e a subpasta.",
+]
+explanation = """
+Este é o Makefile que vais escrever do ft_printf em diante, e aguenta projetos
+bem maiores.
+
+Porque é que não há nenhuma menção ao `projeto.h` nas dependências, e ainda
+assim tocar nele recompila o que o inclui: é o `-MMD` a fazer o trabalho. Os
+`.d` gerados trazem as dependências reais, e o `-include` junta-as. Declarar
+headers à mão deixa de ser necessário — e deixa de haver a possibilidade de te
+esquecer de um.
+
+A lista de verificação final, antes de qualquer entrega:
+
+| | |
+|---|---|
+| `make` constrói | e com `-Wall -Wextra -Werror` |
+| `make && make` | a segunda vez não faz nada |
+| `make clean` | apaga objectos e `.d`, deixa o alvo |
+| `make fclean` | deixa o `git status` limpo |
+| `make re` | reconstrói do zero |
+| `.PHONY` | `all clean fclean re` e `bonus` se houver |
+| subpastas | `clean` e `fclean` descem a elas |
+| fontes | listadas à mão, sem `wildcard` |
+
+Se isto passa, o teu Makefile não vai ser problema na defesa.
+"""
+
+[[exercise.case]]
+setup = """mkdir -p src includes libft
+cat > includes/projeto.h <<'FIM'
+#ifndef PROJETO_H
+# define PROJETO_H
+int\tparse(const char *s);
+void\tprint_ok(void);
+#endif
+FIM
+cat > src/parse.c <<'FIM'
+#include "projeto.h"
+#include "libft.h"
+
+int\tparse(const char *s)
+{
+\treturn ((int)ft_strlen(s));
+}
+FIM
+cat > src/print.c <<'FIM'
+#include <unistd.h>
+#include "projeto.h"
+
+void\tprint_ok(void)
+{
+\twrite(1, "ok\\n", 3);
+}
+FIM
+cat > main.c <<'FIM'
+#include "projeto.h"
+
+int main(void)
+{
+\tif (parse("abc") != 3)
+\t\treturn (1);
+\tprint_ok();
+\treturn (0);
+}
+FIM
+cat > libft/libft.h <<'FIM'
+#ifndef LIBFT_H
+# define LIBFT_H
+# include <stddef.h>
+size_t\tft_strlen(const char *s);
+#endif
+FIM
+cat > libft/ft_strlen.c <<'FIM'
+#include "libft.h"
+
+size_t\tft_strlen(const char *s)
+{
+\tsize_t\ti;
+
+\ti = 0;
+\twhile (s[i])
+\t\ti++;
+\treturn (i);
+}
+FIM
+cat > libft/Makefile <<'FIM'
+NAME = libft.a
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+OBJS = ft_strlen.o
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t@ar rcs $(NAME) $(OBJS)
+
+%.o: %.c libft.h
+\t@$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\t@rm -f $(OBJS)
+
+fclean: clean
+\t@rm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re
+FIM"""
+steps = ["make", "make", "make", "touch includes/projeto.h", "make", "make fclean"]

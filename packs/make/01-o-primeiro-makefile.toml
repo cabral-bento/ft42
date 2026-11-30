@@ -1,0 +1,630 @@
+#  Exercícios 001–012 — nível 1
+#  O primeiro Makefile. Cada exercício introduz uma ideia só.
+#
+#  Escreves o Makefile; nós corremos uma sequência de comandos contra ele e
+#  contra a referência, e comparamos o EFEITO: que ficheiros nasceram, mudaram
+#  ou desapareceram em cada passo. Qualquer Makefile que produza o mesmo efeito
+#  está correcto.
+#
+#  Atenção: as receitas começam SEMPRE por um tab, nunca por espaços.
+
+[[exercise]]
+id = "make/001"
+title = "O primeiro alvo"
+level = 1
+teaches = ["make-alvo"]
+requires = ["compilar"]
+statement = """
+Um Makefile é uma lista de **alvos**. Cada alvo tem um nome, dois pontos, e
+por baixo uma **receita** — os comandos que o constroem.
+
+    alvo:
+    <TAB>comando
+
+**Escreve um Makefile com um alvo chamado `ola` cuja receita cria um ficheiro
+chamado `ola.txt` com a palavra `ola` dentro.**
+
+Vamos correr `make ola`.
+"""
+solution = """ola:
+\techo ola > ola.txt"""
+hints = [
+  "A forma é `nome:` numa linha, e o comando na linha seguinte.",
+  "A linha do comando tem de começar por um TAB, não por espaços.",
+  "`echo ola > ola.txt` é o comando que cria o ficheiro.",
+]
+explanation = """
+    ola:
+    →   echo ola > ola.txt
+
+(o `→` é um tab)
+
+Três coisas a reter:
+
+**O tab não é negociável.** Toda a receita começa por um tab. Se usares espaços,
+o make responde `missing separator` — uma das mensagens de erro mais confusas
+que existem, e que não diz nada sobre tabs. É a regra mais antiga e mais
+surpreendente do make, e vem de 1976.
+
+**O nome do alvo é normalmente o ficheiro que ele produz.** Aqui chamámos-lhe
+`ola` mas o ficheiro é `ola.txt`, o que funciona mas não é boa prática — vês
+porquê no exercício 004.
+
+**`make ola` corre o alvo `ola`.** Sem argumentos, o make corre o primeiro alvo
+do ficheiro, que é o exercício seguinte.
+"""
+
+[[exercise.case]]
+steps = ["make ola"]
+
+
+[[exercise]]
+id = "make/002"
+title = "O alvo por omissão"
+level = 1
+teaches = ["make-alvo"]
+requires = ["make-alvo"]
+statement = """
+Quando se escreve `make` sem argumentos, o make corre **o primeiro alvo do
+ficheiro** — não um alvo com um nome especial.
+
+**Escreve um Makefile com dois alvos, nesta ordem:**
+
+1. `primeiro`, que cria `a.txt` com o texto `a`
+2. `segundo`, que cria `b.txt` com o texto `b`
+
+Vamos correr `make` sem argumentos, e depois `make segundo`.
+"""
+solution = """primeiro:
+\techo a > a.txt
+
+segundo:
+\techo b > b.txt"""
+hints = [
+  "São dois blocos, um por alvo, separados por uma linha em branco.",
+  "A ordem no ficheiro é que decide qual é o alvo por omissão.",
+]
+explanation = """
+O primeiro alvo que aparece no ficheiro é o alvo por omissão. Não há nada de
+especial no nome.
+
+É por isso que praticamente todos os Makefiles da 42 começam com `all`: não
+porque `all` seja mágico, mas porque está **em primeiro lugar**. Se puseres
+`clean` à frente, `make` sozinho passa a limpar — e isso já estragou o trabalho
+de muita gente.
+
+Regra prática: põe sempre o alvo que constrói o projeto em primeiro lugar.
+"""
+
+[[exercise.case]]
+name = "make sozinho corre o primeiro"
+steps = ["make"]
+
+[[exercise.case]]
+name = "e um alvo pedido pelo nome"
+steps = ["make segundo"]
+
+
+[[exercise]]
+id = "make/003"
+title = "Compilar um programa"
+level = 1
+teaches = ["make-alvo"]
+requires = ["make-alvo"]
+statement = """
+A pasta tem um ficheiro `main.c` que imprime uma linha.
+
+**Escreve um Makefile cujo primeiro alvo se chama `programa` e compila o
+`main.c` num executável chamado `programa`.**
+
+Usa `cc -Wall -Wextra -Werror`.
+"""
+solution = """programa:
+\tcc -Wall -Wextra -Werror main.c -o programa"""
+hints = [
+  "O alvo chama-se `programa` e a receita é a linha de compilação.",
+  "`cc -Wall -Wextra -Werror main.c -o programa`",
+]
+explanation = """
+Agora o nome do alvo é **o mesmo** do ficheiro que ele produz. Isto não é
+cosmético: é o que faz o make funcionar de verdade, como vais ver no exercício
+seguinte.
+
+As três flags são obrigatórias em todos os projetos da 42:
+
+- `-Wall` liga os avisos comuns
+- `-Wextra` liga mais alguns
+- `-Werror` transforma qualquer aviso em erro, o que obriga a corrigi-los
+
+A moulinette compila com elas. Um projeto que só compila sem elas está reprovado.
+"""
+
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+#include <unistd.h>
+
+int main(void)
+{
+\twrite(1, "ola\\n", 4);
+\treturn (0);
+}
+FIM"""
+steps = ["make"]
+
+
+[[exercise]]
+id = "make/004"
+title = "Dependências: a ideia central"
+level = 1
+teaches = ["make-dependencia"]
+requires = ["make-alvo"]
+statement = """
+No exercício anterior, correr `make` duas vezes compilava duas vezes — trabalho
+desperdiçado.
+
+O make sabe evitá-lo, mas precisa que lhe digas **de que ficheiros o alvo é
+feito**. Escreve-se depois dos dois pontos:
+
+    alvo: ficheiro1 ficheiro2
+    <TAB>comando
+
+Com isso, o make compara as datas: se o alvo é mais novo que tudo de que
+depende, não faz nada.
+
+**Escreve um Makefile cujo alvo `programa` depende do `main.c` e o compila.**
+
+Vamos correr `make`, depois `make` outra vez (que não deve fazer nada), depois
+alterar o `main.c` e correr `make` de novo (que **tem** de recompilar).
+"""
+solution = """programa: main.c
+\tcc -Wall -Wextra -Werror main.c -o programa"""
+hints = [
+  "Acrescenta `main.c` depois dos dois pontos, na mesma linha do alvo.",
+  "`programa: main.c`",
+]
+explanation = """
+    programa: main.c
+    →   cc -Wall -Wextra -Werror main.c -o programa
+
+Isto é **a** ideia do make, e tudo o resto é detalhe.
+
+O make olha para as datas de modificação. Se `programa` existe e é mais recente
+que `main.c`, não há nada a fazer e ele diz
+`make: 'programa' is up to date.`
+
+Daí decorrem duas coisas que vais usar sempre:
+
+- o nome do alvo **tem de ser** o ficheiro que a receita cria, senão o make não
+  o encontra para comparar a data, e recompila sempre;
+- sem dependências declaradas, o make só constrói o alvo se o ficheiro não
+  existir — e nunca mais o actualiza quando a fonte muda. É um erro silencioso:
+  compila à primeira e depois ignora todas as tuas alterações.
+- correr `make` duas vezes seguidas sem alterar nada **não deve fazer nada**.
+  Quando faz, chama-se *relink*, e é motivo de reprovação na defesa.
+"""
+
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+#include <unistd.h>
+
+int main(void)
+{
+\twrite(1, "ola\\n", 4);
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make", "touch main.c", "make"]
+
+
+[[exercise]]
+id = "make/005"
+title = "Duas fontes"
+level = 1
+teaches = ["make-dependencia"]
+requires = ["make-dependencia"]
+statement = """
+A pasta tem `main.c` e `util.c`, e um `util.h`.
+
+**Escreve um Makefile cujo alvo `programa` depende dos dois `.c` e os compila
+juntos num executável `programa`.**
+
+Vamos correr `make` duas vezes.
+"""
+solution = """programa: main.c util.c
+\tcc -Wall -Wextra -Werror main.c util.c -o programa"""
+hints = [
+  "As dependências separam-se por espaços: `programa: main.c util.c`",
+  "E a receita compila os dois de uma vez.",
+]
+explanation = """
+As dependências são uma lista separada por espaços. O make verifica a data de
+**todas**: se qualquer uma for mais recente que o alvo, refaz.
+
+Experimenta mentalmente: mudas só o `util.c`, corres `make`, e ele recompila.
+Correcto — mas recompila **os dois ficheiros**, porque a receita manda compilar
+tudo de uma vez.
+
+Num projeto com 40 ficheiros, mudar uma linha recompilaria os 40. É esse o
+problema que os objectos separados resolvem, a partir do exercício 013.
+"""
+
+[[exercise.case]]
+setup = """cat > util.h <<'FIM'
+void saudar(void);
+FIM
+cat > util.c <<'FIM'
+#include <unistd.h>
+#include "util.h"
+
+void saudar(void)
+{
+\twrite(1, "ola\\n", 4);
+}
+FIM
+cat > main.c <<'FIM'
+#include "util.h"
+
+int main(void)
+{
+\tsaudar();
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make", "touch util.c", "make"]
+
+
+[[exercise]]
+id = "make/006"
+title = "Um alvo que depende de outro alvo"
+level = 1
+teaches = ["make-dependencia"]
+requires = ["make-dependencia"]
+statement = """
+As dependências não têm de ser ficheiros de origem: podem ser **outros alvos**.
+O make constrói primeiro as dependências, e só depois o alvo.
+
+**Escreve um Makefile com dois alvos:**
+
+- `dados.txt`, que cria o ficheiro `dados.txt` com o texto `1`
+- `relatorio.txt`, que **depende** de `dados.txt` e cria `relatorio.txt` com o
+  texto `pronto`
+
+O `relatorio.txt` tem de ser o primeiro alvo do ficheiro.
+"""
+solution = """relatorio.txt: dados.txt
+\techo pronto > relatorio.txt
+
+dados.txt:
+\techo 1 > dados.txt"""
+hints = [
+  "O `relatorio.txt` vem primeiro e tem `dados.txt` como dependência.",
+  "O make resolve a ordem sozinho: constrói o `dados.txt` antes.",
+]
+explanation = """
+O make constrói um **grafo** de dependências e percorre-o de baixo para cima.
+Tu declaras as relações; a ordem de execução é ele que descobre.
+
+Repara que no ficheiro o `relatorio.txt` vem **antes** do `dados.txt`, mas na
+execução o `dados.txt` é construído primeiro. A ordem no ficheiro só decide qual
+é o alvo por omissão; a ordem de construção vem das dependências.
+
+É isto que permite escrever `all: $(NAME)` no topo e ter o resto por baixo em
+qualquer ordem.
+"""
+
+[[exercise.case]]
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/007"
+title = "O alvo all"
+level = 1
+teaches = ["make-alvo"]
+requires = ["make-dependencia"]
+statement = """
+Por convenção, o primeiro alvo de um Makefile chama-se `all` e não tem receita
+própria: só depende do que há para construir.
+
+A pasta tem `main.c`.
+
+**Escreve um Makefile com:**
+
+- `all` em primeiro lugar, que depende de `programa` e não tem receita
+- `programa`, que depende de `main.c` e o compila
+"""
+solution = """all: programa
+
+programa: main.c
+\tcc -Wall -Wextra -Werror main.c -o programa"""
+hints = [
+  "O `all` tem dependências mas nenhuma linha de receita por baixo.",
+  "`all: programa` e nada mais nessa regra.",
+]
+explanation = """
+    all: programa
+
+Um alvo sem receita é perfeitamente válido: o seu trabalho é só juntar
+dependências. O make constrói o `programa` e considera o `all` feito.
+
+Porque é que isto é a convenção em todos os projetos da 42:
+
+- `all` está em primeiro lugar, logo é o que `make` sozinho faz;
+- dá um nome estável ao "constrói tudo", mesmo que o alvo real mude de nome;
+- com bónus, passa a ser `all: $(NAME)` e `bonus: $(NAME_BONUS)`, e cada um
+  constrói o seu.
+
+Nota: o `all` não é um ficheiro, e isso traz um problema que vês no exercício 019.
+"""
+
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/008"
+title = "A primeira variável"
+level = 1
+teaches = ["make-alvo"]
+requires = ["make-alvo"]
+statement = """
+Repetir o nome do executável em três sítios é como se procura problemas. O make
+tem variáveis:
+
+    NOME = valor
+
+e usam-se com `$(NOME)`.
+
+A pasta tem `main.c`.
+
+**Escreve um Makefile que:**
+
+- define uma variável `NAME` com o valor `programa`
+- tem `all` a depender de `$(NAME)`
+- tem `$(NAME)` a depender de `main.c` e a compilá-lo para `$(NAME)`
+"""
+solution = """NAME = programa
+
+all: $(NAME)
+
+$(NAME): main.c
+\tcc -Wall -Wextra -Werror main.c -o $(NAME)"""
+hints = [
+  "`NAME = programa` no topo, sem tab.",
+  "Depois usa `$(NAME)` em todos os sítios onde apareceria `programa`.",
+]
+explanation = """
+    NAME = programa
+    ...
+    $(NAME): main.c
+    →   cc -Wall -Wextra -Werror main.c -o $(NAME)
+
+Duas regras de sintaxe:
+
+- a definição **não** começa por tab. Tabs são só para receitas;
+- lê-se com `$(NAME)`. Os parênteses são obrigatórios para nomes com mais de
+  uma letra — `$NAME` lê-se como `$(N)AME`, que não é o que querias.
+
+Ao contrário da shell, aqui os espaços em volta do `=` são permitidos e
+habituais.
+
+Mudar o nome do executável passa a ser uma linha em vez de três, e três sítios
+que se esquecem de mudar é exactamente de onde vêm os bugs de Makefile.
+"""
+
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/009"
+title = "Compilador e flags em variáveis"
+level = 1
+teaches = ["make-alvo"]
+requires = ["make-alvo"]
+statement = """
+As flags de compilação repetem-se em todas as receitas, por isso também vão
+para variáveis. Por convenção chamam-se `CC` e `CFLAGS`.
+
+A pasta tem `main.c`.
+
+**Escreve um Makefile que define `NAME`, `CC` (valor `cc`) e `CFLAGS` (valor
+`-Wall -Wextra -Werror`), e usa as três para compilar.**
+
+O `all` tem de ser o primeiro alvo.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+
+all: $(NAME)
+
+$(NAME): main.c
+\t$(CC) $(CFLAGS) main.c -o $(NAME)"""
+hints = [
+  "Três variáveis no topo, uma por linha.",
+  "A receita fica `$(CC) $(CFLAGS) main.c -o $(NAME)`.",
+]
+explanation = """
+`CC` e `CFLAGS` são nomes convencionais, e vale a pena usá-los: ferramentas e
+pessoas esperam encontrá-los.
+
+Uma variável pode conter espaços sem aspas — `CFLAGS = -Wall -Wextra -Werror` é
+uma só variável com três palavras lá dentro, e `$(CFLAGS)` expande-se nas três.
+
+Convenção que vais ver sempre:
+
+| variável | para que serve |
+|---|---|
+| `CC` | o compilador |
+| `CFLAGS` | flags de compilação |
+| `NAME` | o nome do que se produz |
+| `SRCS` | os ficheiros de origem |
+| `OBJS` | os objectos |
+"""
+
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make"]
+
+
+[[exercise]]
+id = "make/010"
+title = "Silenciar a receita"
+level = 1
+teaches = ["make-alvo"]
+requires = ["make-alvo"]
+statement = """
+Por omissão, o make imprime cada comando antes de o correr. Um `@` no início da
+linha da receita manda-o calar — o comando corre, mas não aparece.
+
+**Escreve um Makefile com um único alvo `aviso` que imprime exactamente
+`a compilar` no ecrã, sem mostrar o comando `echo`.**
+
+Vamos comparar o que aparece no ecrã.
+"""
+solution = """aviso:
+\t@echo a compilar"""
+hints = [
+  "A receita é `echo a compilar`.",
+  "Põe um `@` imediatamente antes do comando, depois do tab.",
+]
+explanation = """
+    aviso:
+    →   @echo a compilar
+
+Sem o `@`, o make imprimiria:
+
+    echo a compilar
+    a compilar
+
+Com o `@`, só a segunda linha.
+
+Usa-o com juízo. Um Makefile que silencia tudo esconde os comandos de
+compilação, e quando algo falha deixas de ver com que flags foi compilado. O
+hábito saudável é silenciar as mensagens que **tu** escreves e deixar o
+compilador à vista.
+
+Há também o `-`, que diz ao make para continuar mesmo que o comando falhe. Usa-o
+só onde a falha é esperada, como `-rm` num `clean`.
+"""
+
+[[exercise.case]]
+steps = ["make"]
+compare = ["effect", "status", "stdout"]
+
+
+[[exercise]]
+id = "make/011"
+title = "Quando a dependência não existe"
+level = 1
+teaches = ["make-dependencia"]
+requires = ["make-dependencia"]
+statement = """
+Se um alvo depende de um ficheiro que não existe e não há regra para o criar, o
+make pára com erro — e isso é bom: é melhor falhar do que construir algo errado.
+
+A pasta tem `main.c`, mas **não** tem `falta.c`.
+
+**Escreve um Makefile cujo alvo `programa` depende de `main.c` e de `falta.c`.**
+
+A receita pode ser a compilação normal; nunca vai correr. O `make` tem de falhar.
+"""
+solution = """programa: main.c falta.c
+\tcc -Wall -Wextra -Werror main.c -o programa"""
+hints = [
+  "Declara as duas dependências, mesmo sabendo que uma não existe.",
+  "`programa: main.c falta.c`",
+]
+explanation = """
+O make responde:
+
+    make: *** No rule to make target 'falta.c', needed by 'programa'.  Stop.
+
+E sai com código diferente de zero, o que é o comportamento certo: um script que
+corra `make && ./programa` não vai correr um binário velho por engano.
+
+A mensagem é das mais úteis do make, porque diz as duas coisas: **o que falta**
+(`falta.c`) e **quem precisa dele** (`programa`). Quando a vires num projeto
+grande, normalmente é um nome mal escrito na lista de fontes.
+"""
+
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make"]
+
+
+[[exercise]]
+id = "make/012"
+title = "Ver sem fazer"
+level = 1
+teaches = ["make-dependencia"]
+requires = ["make-dependencia"]
+statement = """
+`make -n` mostra os comandos que o make **ia** correr, sem os correr. É a forma
+de perceber um Makefile sem arriscar.
+
+A pasta tem `main.c`.
+
+**Escreve o Makefile normal** — `all`, `$(NAME)` a depender de `main.c`, com
+`NAME`, `CC` e `CFLAGS`.
+
+Vamos correr `make -n` (que não deve criar nada) e só depois `make`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+
+all: $(NAME)
+
+$(NAME): main.c
+\t$(CC) $(CFLAGS) main.c -o $(NAME)"""
+hints = [
+  "É o mesmo Makefile do exercício 009.",
+]
+explanation = """
+`make -n`, também escrito `make --dry-run`, imprime as receitas e não executa
+nada. Nenhum ficheiro é criado — e é isso que este exercício verifica.
+
+Três opções do make que valem ouro quando algo não funciona:
+
+| opção | o que faz |
+|---|---|
+| `-n` | mostra o que ia fazer, sem fazer |
+| `-p` | despeja todas as regras e variáveis que o make conhece |
+| `-d` | explica **porque** decidiu refazer cada alvo |
+
+O `-d` é verboso mas é a ferramenta certa para a pergunta "porque é que isto
+está a recompilar sempre?".
+"""
+
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+int main(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make -n", "make"]
