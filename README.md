@@ -221,13 +221,18 @@ está a aprender `rm`, experimentar podia destruir o próprio trabalho.
 |---|---|
 | 1 Navegação | ✅ |
 | 2 Makefile (50 exercícios) | ✅ |
-| 3 Biblioteca | ✅ 129 páginas: pt, en, fr |
+| 3 Biblioteca | ✅ 138 páginas: pt, en, fr |
 | 4 Exames (70 exercícios) | ✅ incluindo o modo cronometrado |
 | 5 Testers de projeto | ✅ 5 contratos, as cinco formas que os projetos têm |
 | 6 Python | 🔶 motor, 10 exercícios e 9 páginas feitos; faltam os nomes dos projetos |
 | 7 Acabamento | ✅ |
 
 Plano completo, com o registo de riscos, em `docs/PLANO.md`.
+
+**Uma coisa está em falta e precisa de ti:** quais são os projetos de Python a
+partir do milestone 2. O motor está feito e testado; o que falta é o contrato de
+cada projeto — a lista de ficheiros, os imports proibidos, o comando de teste —
+que não dá para escrever sem saber quais são.
 
 ## Correr os testes
 

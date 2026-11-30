@@ -641,17 +641,35 @@ marcados **medido** já aconteceram nesta máquina.
 | P3 | Fases 3 e 5 são longas e desmotivam | Ambas entregam por partes: cada página e cada tester vale por si |
 | P4 | Projetos de Python desconhecidos travam a Fase 6 | Isolada no fim; nada depende dela |
 | P5 | Updates do examshell original entram em conflito com o fork | Decidir a política antes da Fase 4: ou se segue o upstream, ou se assume o fork |
-| P6 | Perder trabalho por não commitar | O `~/Documents/42_examshell` tem 54 ficheiros alterados e não commitados desde ontem — **isto é o risco mais imediato de todos** |
+| P6 | Perder trabalho por não commitar | ✅ **fechado.** O fork do examshell está em `9b2f537` com a árvore limpa, e o ft42 tem 16 commits |
 
 ---
 
 ## O que fazer agora
 
-Três coisas, por ordem:
+**Uma coisa, e só uma:** dizer-me quais são os projetos de Python a partir do
+milestone 2.
 
-1. **Commitar o que está feito.** O fork do examshell tem 54 ficheiros alterados
-   sem commit, e o ft42 inteiro ainda não está em git. É o P6, e é o único risco
-   desta lista que piora sozinho com o tempo.
-2. **Fase 1, a navegação.** É a tua prioridade declarada e é o que destrava o
-   resto sem retrabalho.
-3. **Dizer-me os projetos de Python**, para a Fase 6 deixar de estar bloqueada.
+Tudo o resto está feito. O motor de Python está construído e testado — o oráculo,
+o trilho de dez exercícios, as nove páginas de biblioteca — porque nada disso
+dependia da resposta. O que depende é o **contrato de cada projeto**: a lista de
+ficheiros obrigatórios, os imports proibidos, o comando que corre os testes. Essa
+parte não dá para escrever sem saber quais são os projetos, da mesma forma que o
+contrato do libft não daria para escrever sem saber que funções o subject pede.
+
+Quando disseres os nomes, cada contrato é um `subject.toml` como os outros cinco.
+
+### O que ficou feito
+
+| Fase | Estado |
+|---|---|
+| 1 Navegação | ✅ |
+| 2 Makefile, 50 exercícios | ✅ |
+| 3 Biblioteca, 138 páginas em pt/en/fr | ✅ |
+| 4 Exames, 70 exercícios e modo cronometrado | ✅ |
+| 5 Cinco contratos de projeto | ✅ |
+| 6 Python | 🔶 motor feito; faltam os nomes dos projetos |
+| 7 Acabamento | ✅ |
+
+180 exercícios em quatro trilhos, 87 conceitos na escada, 138 páginas de
+biblioteca, 5 contratos de projeto, 422 testes.
