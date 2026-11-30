@@ -919,3 +919,121 @@ def test_o_harness_do_printf_apanha_erros_classicos(
     )
     assert achado is not None, f"não apanhou: {nome}"
     assert achado.evidence
+
+
+# ===========================================================================
+#  O verificador do push_swap
+# ===========================================================================
+
+
+def _verificador(nome: str):
+    """Carrega o verificador de um projeto, como o pipeline o carrega."""
+    import importlib.util
+
+    caminho = PROJETOS / nome / "verificar.py"
+    spec = importlib.util.spec_from_file_location(f"v_{nome}", caminho)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def test_o_replay_e_o_oraculo_do_push_swap():
+    """Não há uma saída certa: há muitas sequências válidas para a mesma
+    entrada. O que importa é o efeito de as aplicar."""
+    v = _verificador("push_swap")
+
+    certo, _ = v.replay([2, 1], ["sa"])
+    assert certo
+
+    certo, porque = v.replay([2, 1], [])
+    assert not certo and "ordenada" in porque
+
+    certo, porque = v.replay([2, 1], ["pb"])
+    assert not certo and "B não ficou vazia" in porque
+
+    certo, porque = v.replay([2, 1], ["xx"])
+    assert not certo and "desconhecida" in porque
+
+    # Uma sequência mais longa que também ordena.
+    certo, _ = v.replay([3, 2, 1], ["sa", "rra"])
+    assert certo
+
+
+@pytest.mark.parametrize(
+    "op,antes,depois",
+    [
+        ("sa", ([1, 2, 3], []), ([2, 1, 3], [])),
+        ("sb", ([], [1, 2]), ([], [2, 1])),
+        ("ss", ([1, 2], [3, 4]), ([2, 1], [4, 3])),
+        ("pa", ([1], [2]), ([2, 1], [])),
+        ("pb", ([1, 2], []), ([2], [1])),
+        ("ra", ([1, 2, 3], []), ([2, 3, 1], [])),
+        ("rb", ([], [1, 2, 3]), ([], [2, 3, 1])),
+        ("rr", ([1, 2], [3, 4]), ([2, 1], [4, 3])),
+        ("rra", ([1, 2, 3], []), ([3, 1, 2], [])),
+        ("rrb", ([], [1, 2, 3]), ([], [3, 1, 2])),
+        ("rrr", ([1, 2], [3, 4]), ([2, 1], [4, 3])),
+        # Numa pilha com menos de dois elementos, não fazem nada.
+        ("sa", ([1], []), ([1], [])),
+        ("ra", ([1], []), ([1], [])),
+        ("pa", ([1], []), ([1], [])),
+    ],
+)
+def test_cada_operacao_faz_o_que_deve(op, antes, depois):
+    v = _verificador("push_swap")
+    a, b = list(antes[0]), list(antes[1])
+    v.aplicar(a, b, op)
+    assert (a, b) == (list(depois[0]), list(depois[1])), op
+
+
+def test_o_verificador_apanha_um_programa_errado(tmp_path):
+    from ft42.core.verdict import Report
+
+    v = _verificador("push_swap")
+    falso = tmp_path / "push_swap"
+    falso.write_text("#!/bin/bash\necho sa\necho sa\n")
+    falso.chmod(0o755)
+
+    report = Report(target="x")
+    assert v.verificar(falso, report) is False
+    assert len(report.findings) > 10
+    assert any("não ordenam" in f.title for f in report.findings)
+    assert any("já ordenada" in f.title for f in report.findings)
+
+
+def test_o_verificador_exige_error_no_stderr(tmp_path):
+    """O subject pede `Error` no **stderr**, e stdout vazio."""
+    from ft42.core.verdict import Report
+
+    v = _verificador("push_swap")
+    falso = tmp_path / "push_swap"
+    # Ordena qualquer coisa mal, mas o que se testa aqui é o erro no stdout.
+    falso.write_text(
+        "#!/bin/bash\n"
+        'if [ "$#" -eq 0 ]; then exit 0; fi\n'
+        'echo Error\n'          # no stdout, e devia ser no stderr
+        "exit 1\n"
+    )
+    falso.chmod(0o755)
+
+    report = Report(target="x")
+    v.verificar(falso, report)
+    assert any("sem `Error` no stderr" in f.title for f in report.findings)
+    assert any("escreveu no stdout" in f.title for f in report.findings)
+
+
+@real
+def test_o_push_swap_real_passa_o_verificador():
+    alvo = REPO / "milestone01" / "Push_Swap2.0"
+    if not alvo.is_dir():
+        pytest.skip("não está nesta máquina")
+    report = evaluate(alvo, load_subjects()["push_swap"])
+    falhas = [f for f in report.findings if int(f.severity) == 40]
+    assert falhas == [], [f"{f.title}: {f.why}" for f in falhas]
+
+
+def test_o_mecanismo_de_verificador_e_opcional(tmp_path):
+    """Um projeto sem `verificar.py` não é afectado."""
+    projeto = _fake_libft(tmp_path / "libft")
+    report = evaluate(projeto, load_subjects()["libft"])
+    assert not any("não ordenam" in f.title for f in report.findings)

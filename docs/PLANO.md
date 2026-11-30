@@ -435,8 +435,26 @@ Duas notas de implementação:
   `teste_ft_printf_ptr.c`) agrupa casos e corre sempre, em vez de gerar a dica
   "não está no teu projeto".
 
-**Falta:** testes funcionais para o push_swap, e o contrato do Born2beroot (que é
-auditoria dentro de uma VM, outra forma outra vez).
+**Verificador do push_swap feito.** Um projeto que produz um **programa** não se
+verifica função a função: o push_swap avalia-se **aplicando as operações que
+imprime** à pilha inicial e vendo se fica ordenada, com a pilha B vazia. É o
+único oráculo possível, porque não há uma saída certa — há muitas sequências
+válidas para a mesma entrada.
+
+Essa lógica é específica de cada projeto e não pertence ao núcleo, por isso há
+agora um mecanismo de extensão: se existir `packs/projetos/<id>/verificar.py` com
+uma função `verificar(binario, report)`, o pipeline chama-a. É opcional, e um
+projeto sem ela não é afectado.
+
+São 23 casos: entradas válidas de 1 a 500 números, entradas inválidas (não-número,
+duplicado, fora do `int`, só o sinal, vazio), e o caso sem argumentos. Verifica o
+`Error` **no stderr** e o stdout vazio, que é onde muita gente se engana.
+
+O teu push_swap **passa os 23**. Validado ao contrário com um programa que imprime
+`sa sa` sempre: 23 achados.
+
+**Falta:** o contrato do Born2beroot, que é auditoria dentro de uma VM — outra
+forma outra vez.
 
 ### Fase 6 — Python  *(bloqueada)*
 

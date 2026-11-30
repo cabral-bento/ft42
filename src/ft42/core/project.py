@@ -912,6 +912,41 @@ def check_symbols(ctx: Context) -> bool:
     return True
 
 
+def check_program(ctx: Context) -> bool:
+    """Fase 8: verificador próprio do projeto, quando existe.
+
+    Alguns projetos produzem um **programa**, não uma biblioteca, e a sua
+    correcção não se verifica função a função: o push_swap avalia-se aplicando
+    as operações que imprime à pilha inicial e vendo se fica ordenada.
+
+    Essa lógica é específica de cada projeto e não pertence ao núcleo. Por isso,
+    se existir `packs/projetos/<id>/verificar.py` com uma função
+    `verificar(binario, report)`, é chamada aqui.
+    """
+    if not ctx.subject.produces:
+        return True
+    modulo = DEFAULT_PROJECTS / ctx.subject.id / "verificar.py"
+    if not modulo.exists():
+        return True
+    produced = ctx.work / ctx.subject.produces
+    if not produced.exists():
+        return True
+
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        f"ft42_verificar_{ctx.subject.id}", modulo
+    )
+    if spec is None or spec.loader is None:
+        return True
+    carregado = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(carregado)
+    verificar = getattr(carregado, "verificar", None)
+    if verificar is None:
+        return True
+    return bool(verificar(produced, ctx.report))
+
+
 #: O pipeline, em ordem. Uma fase que devolve False pára o resto: não vale a
 #: pena testar funções se o projeto não compila.
 PIPELINE = (
@@ -923,6 +958,7 @@ PIPELINE = (
     ("protótipos", check_prototypes, False),
     ("símbolos", check_symbols, False),
     ("funções", check_functions, False),
+    ("programa", check_program, False),
     ("limpeza", check_clean, False),
 )
 
