@@ -441,3 +441,112 @@ def test_avalia_projetos_de_colegas_sem_lhes_tocar():
     sujo = sp.run(["git", "status", "--short", "Adm/"], cwd=REPO,
                   capture_output=True, text=True).stdout
     assert sujo.strip() == "", f"o original foi tocado: {sujo}"
+
+
+# ===========================================================================
+#  O harness de funções
+# ===========================================================================
+
+
+HARNESS = Path(__file__).resolve().parents[1] / "packs" / "projetos" / "libft" / "harness"
+
+
+def test_o_harness_existe():
+    assert (HARNESS / "ft42.h").exists()
+    assert (HARNESS / "main.c").exists()
+    assert len(list(HARNESS.glob("teste_*.c"))) >= 15
+
+
+def test_cada_teste_declara_a_funcao_que_testa():
+    for teste in sorted(HARNESS.glob("teste_*.c")):
+        nome = teste.stem.removeprefix("teste_")
+        texto = teste.read_text()
+        assert nome in texto, f"{teste.name} não chama {nome}"
+        assert "void\ttestar(void)" in texto or "void testar(void)" in texto, \
+            f"{teste.name} não define testar()"
+
+
+def test_nao_depende_de_libbsd():
+    """O `strnstr` é exclusivo do BSD e o libbsd não está em todas as máquinas.
+
+    Os testes têm de trazer a sua própria referência, senão não compilam.
+    """
+    for teste in sorted(HARNESS.glob("teste_*.c")):
+        assert "bsd/string.h" not in teste.read_text(), teste.name
+
+
+@real
+def test_o_libft_real_passa_as_funcoes_testadas():
+    alvo = REPO / "milestone00" / "Libft"
+    report = evaluate(alvo, detect(alvo, load_subjects()))
+    falhas = [f for f in report.findings
+              if "caso(s) falhado" in f.title or "não compila" in f.title]
+    assert falhas == [], [f.title for f in falhas]
+    assert report.passed_cases >= 15
+
+
+@pytest.mark.parametrize(
+    "ficheiro,codigo,nome",
+    [
+        (
+            "ft_strlcpy.c",
+            '#include "libft.h"\n\n'
+            "size_t\tft_strlcpy(char *dst, const char *src, size_t dsize)\n{\n"
+            "\tsize_t\ti;\n\n\ti = 0;\n"
+            "\twhile (src[i] && i < dsize)\n\t{\n\t\tdst[i] = src[i];\n"
+            "\t\ti++;\n\t}\n\tdst[i] = '\\0';\n\treturn (i);\n}\n",
+            "devolve o copiado em vez do comprimento da origem",
+        ),
+        (
+            "ft_strncmp.c",
+            '#include "libft.h"\n\n'
+            "int\tft_strncmp(const char *s1, const char *s2, size_t n)\n{\n"
+            "\tsize_t\ti;\n\n\ti = 0;\n"
+            "\twhile (i < n && s1[i] && s1[i] == s2[i])\n\t\ti++;\n"
+            "\tif (i == n)\n\t\treturn (0);\n"
+            "\treturn ((char)s1[i] - (char)s2[i]);\n}\n",
+            "compara como char com sinal em vez de unsigned",
+        ),
+        (
+            "ft_memmove.c",
+            '#include "libft.h"\n\n'
+            "void\t*ft_memmove(void *dst, const void *src, size_t len)\n{\n"
+            "\tsize_t\t\t\t\ti;\n\tunsigned char\t\t*d;\n"
+            "\tconst unsigned char\t*s;\n\n"
+            "\td = (unsigned char *)dst;\n\ts = (const unsigned char *)src;\n"
+            "\ti = 0;\n\twhile (i < len)\n\t{\n\t\td[i] = s[i];\n\t\ti++;\n\t}\n"
+            "\treturn (dst);\n}\n",
+            "copia sempre para a frente, ignorando a sobreposição",
+        ),
+    ],
+)
+@real
+def test_apanha_os_erros_classicos_do_libft(tmp_path, ficheiro, codigo, nome):
+    """Erros reais, de cabeça, escritos sobre o libft deste repositório."""
+    import shutil
+
+    alvo = tmp_path / "Libft"
+    shutil.copytree(
+        REPO / "milestone00" / "Libft", alvo,
+        ignore=shutil.ignore_patterns(
+            ".git", ".lixo", "pronto", "*.o", "*.a", "a.out"),
+    )
+    (alvo / ficheiro).write_text(codigo)
+
+    report = evaluate(alvo, load_subjects()["libft"])
+    achado = next(
+        (f for f in report.findings
+         if ficheiro[:-2] in f.title and "caso" in f.title),
+        None,
+    )
+    assert achado is not None, f"não apanhou: {nome}"
+    assert achado.evidence, "um caso falhado tem de dizer o que esperava"
+    assert "man 3" in achado.fix
+
+
+@real
+def test_relatorio_diz_quantas_funcoes_passaram():
+    alvo = REPO / "milestone00" / "Libft"
+    report = evaluate(alvo, detect(alvo, load_subjects()))
+    assert report.total_cases >= 15
+    assert report.passed_cases == report.total_cases

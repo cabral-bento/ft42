@@ -183,11 +183,19 @@ def compile_c(
     cwd: Path | None = None,
     include_dirs: list[Path] | None = None,
     extra_flags: list[str] | None = None,
+    libs: list[str] | None = None,
     sanitize: bool = False,
     compiler: str = "cc",
     timeout: float = 60.0,
 ) -> Compilation:
-    """Compila C com as flags do exame, verificando sempre o codigo de saida."""
+    """Compila C com as flags do exame, verificando sempre o codigo de saida.
+
+    `libs` vai no **fim** da linha, depois das fontes. Nao e cosmetico: o
+    linker le a linha da esquerda para a direita e, quando encontra uma
+    biblioteca, so retira dela os simbolos ainda em falta. Uma biblioteca antes
+    das fontes e descartada, e recebe-se `undefined reference` a funcoes que
+    estao claramente lá dentro. Aconteceu ao ligar o harness do libft.
+    """
     flags = list(CFLAGS)
     if sanitize:
         flags += list(SANITIZE)
@@ -201,7 +209,12 @@ def compile_c(
     except OSError:
         pass
 
-    command = [compiler, *flags, *(str(s) for s in sources), "-o", str(output)]
+    command = [
+        compiler, *flags,
+        *(str(s) for s in sources),
+        "-o", str(output),
+        *(libs or []),
+    ]
     result = run(command, cwd=cwd, timeout=timeout)
     log = (result.stdout + result.stderr).strip()
 

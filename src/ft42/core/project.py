@@ -231,6 +231,8 @@ class Context:
     bonus: bool = False
     functions: list[str] = field(default_factory=list)
     """Funções que o projeto realmente define."""
+    harness: Path | None = None
+    """Pasta com os testes de função deste projeto."""
 
 
 def check_deliverables(ctx: Context) -> bool:
@@ -664,6 +666,134 @@ def check_clean(ctx: Context) -> bool:
     return True
 
 
+def check_functions(ctx: Context) -> bool:
+    """Fase 7: cada função comparada com a sua referência.
+
+    Cada função corre no **seu processo**. Um `ft_strdup` que rebenta não pode
+    levar consigo os testes das outras 42 — é o mesmo princípio da atribuição:
+    um problema num sítio não deve esconder o estado dos outros.
+
+    Os testes vivem em `packs/projetos/<projeto>/harness/teste_<nome>.c` e são
+    compilados contra o `libft.a` do aluno.
+    """
+    harness = ctx.harness
+    if harness is None or not harness.is_dir():
+        return True
+
+    produced = ctx.work / ctx.subject.produces
+    if not produced.exists():
+        return True
+
+    testes = sorted(harness.glob("teste_*.c"))
+    if not testes:
+        return True
+
+    build = ctx.work / ".ft42-harness"
+    build.mkdir(exist_ok=True)
+    for extra in ("ft42.h", "main.c"):
+        origem = harness / extra
+        if origem.exists():
+            (build / extra).write_text(origem.read_text())
+
+    extra_libs = ["-lbsd"] if _has_libbsd() else []
+    falhadas: list[str] = []
+    for teste in testes:
+        nome = teste.stem.removeprefix("teste_")
+        if ctx.functions and nome not in ctx.functions:
+            ctx.report.add(Finding(
+                severity=Severity.HINT,
+                title=f"{nome} não está no teu projeto",
+                why="O subject exige esta função.",
+                fix=f"Cria o {nome}.c e acrescenta-o ao SRCS do Makefile.",
+                subject_ref=ctx.subject.version,
+            ))
+            continue
+
+        alvo = build / nome
+        copia = build / teste.name
+        copia.write_text(teste.read_text())
+        compiled = runner.compile_c(
+            [copia, build / "main.c"],
+            alvo,
+            cwd=build,
+            include_dirs=[build, ctx.work],
+            libs=[str(produced), *extra_libs],
+        )
+        if not compiled.ok:
+            ctx.report.add(Finding(
+                severity=Severity.FAIL,
+                title=f"{nome}: o teste não compila contra o teu libft.a",
+                why="Normalmente é o protótipo no header a não bater com o "
+                    "que o subject pede, ou a função não estar no arquivo.",
+                fix=f"Confirma a assinatura de {nome} no {ctx.subject.header}.",
+                evidence=compiled.log[-900:],
+            ))
+            falhadas.append(nome)
+            continue
+
+        result = runner.run([alvo], cwd=build, timeout=30)
+        if result.crashed:
+            ctx.report.add(Finding(
+                severity=Severity.FAIL,
+                title=f"{nome}: rebentou com SIG{result.signal_name}",
+                why=result.diagnosis,
+                fix="Corre com `-fsanitize=address -g` para ter a linha exacta.",
+                evidence=result.stdout[-600:],
+            ))
+            falhadas.append(nome)
+        elif result.timed_out:
+            ctx.report.add(Finding(
+                severity=Severity.FAIL,
+                title=f"{nome}: não terminou em 30s",
+                why="Normalmente é um ciclo cuja condição nunca fica falsa.",
+                fix="Confirma que o índice avança em todos os caminhos.",
+            ))
+            falhadas.append(nome)
+        elif result.status != 0:
+            linhas = [l for l in result.stdout.splitlines() if l.strip()]
+            resumo = linhas[-1] if linhas else ""
+            ctx.report.add(Finding(
+                severity=Severity.FAIL,
+                title=f"{nome}: {result.status} caso(s) falhado(s)  [{resumo}]",
+                why="Cada caso diz o que se esperava e o que veio.",
+                fix=f"`man 3 {nome.removeprefix('ft_')}` descreve o "
+                    "comportamento exacto que tens de reproduzir.",
+                evidence="\n".join(linhas[:-1][:14]),
+            ))
+            falhadas.append(nome)
+
+    testadas = len(testes) - len(falhadas)
+    ctx.report.total_cases = len(testes)
+    ctx.report.passed_cases = testadas
+    return not falhadas
+
+
+def _has_libbsd() -> bool:
+    return Path("/usr/include/bsd/string.h").exists()
+
+
+def check_symbols(ctx: Context) -> bool:
+    """Que funções o projeto realmente define. Alimenta a fase das funções."""
+    produced = ctx.work / ctx.subject.produces
+    if not produced.exists():
+        return True
+    from .cex import defined_symbols
+
+    ctx.functions = defined_symbols(produced)
+    esperadas = [p.name for p in ctx.subject.prototypes]
+    faltam = [f for f in esperadas if f not in ctx.functions]
+    if faltam:
+        ctx.report.add(Finding(
+            severity=Severity.BLOCKER,
+            title=f"{len(faltam)} função(ões) em falta no {ctx.subject.produces}",
+            why="Não estão no arquivo: " + ", ".join(faltam[:10])
+                + ("…" if len(faltam) > 10 else ""),
+            fix="Confirma que estão todas no SRCS do Makefile.",
+            subject_ref=ctx.subject.version,
+        ))
+    return True
+
+
 #: O pipeline, em ordem. Uma fase que devolve False pára o resto: não vale a
 #: pena testar funções se o projeto não compila.
 PIPELINE = (
@@ -673,6 +803,8 @@ PIPELINE = (
     ("build", check_build, True),
     ("funções proibidas", check_forbidden, False),
     ("protótipos", check_prototypes, False),
+    ("símbolos", check_symbols, False),
+    ("funções", check_functions, False),
     ("limpeza", check_clean, False),
 )
 
@@ -689,8 +821,10 @@ def evaluate(
     """
     report = Report(target=subject.id)
     with Sandbox(Path(source)) as work:
+        harness = (DEFAULT_PROJECTS / subject.id / "harness")
         ctx = Context(subject=subject, source=Path(source), work=work,
-                      report=report)
+                      report=report,
+                      harness=harness if harness.is_dir() else None)
         for name, phase, blocking in (*PIPELINE, *extra_phases):
             try:
                 ok = phase(ctx)

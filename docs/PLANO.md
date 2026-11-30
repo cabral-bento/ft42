@@ -330,8 +330,35 @@ Cinco bugs meus apanhados por correr contra código real:
 - a verificação de ficheiros proibidos olhava para a cópia, e a sandbox descarta
   `.o` e `.a` por desenho. Passou a olhar para o original.
 
-**Falta:** o corpus funcional por função (comparar cada `ft_*` com a da libc), e
-os contratos de ft_printf, get_next_line, push_swap e Born2beroot.
+**Corpus funcional feito para 15 funções.** `packs/projetos/libft/harness/` com
+`ft42.h` (macros de comparação) e um `teste_<nome>.c` por função. Cada função
+corre no **seu processo**: um `ft_strdup` que rebenta não pode levar consigo os
+testes das outras 42.
+
+Duas decisões que valem a pena registar:
+
+- **`MESMO_SINAL` e não `IGUAL_INT` para o `ft_strncmp` e o `ft_memcmp`.** A
+  norma C diz apenas "menor, igual ou maior que zero", e o valor exacto varia
+  entre implementações. Exigir o valor exacto reprova código correcto — e é um
+  erro que vários testers da comunidade cometem;
+- **referências próprias para as funções BSD.** O `strnstr` não existe no glibc,
+  e o libbsd não está em todas as máquinas. Cada teste traz a sua referência,
+  escrita da descrição do subject — há um teste que falha se algum voltar a
+  depender do `<bsd/string.h>`.
+
+Validado contra o Libft real: **as 15 passam**. E validado ao contrário, com os
+três erros clássicos escritos de propósito — `strlcpy` a devolver o copiado em
+vez do comprimento da origem, `strncmp` a comparar como `char` com sinal, e
+`memmove` a ignorar a sobreposição. Os três são apanhados com o caso, o
+esperado e o obtido.
+
+Um bug meu apanhado aqui, e é irónico: o `compile_c` punha a biblioteca **antes**
+das fontes, e o linker descartava-a — exactamente o erro que a página
+`biblioteca-estatica.pt.md` explica. `undefined reference to ft_strlen` com o
+`libft.a` na linha de comandos.
+
+**Falta:** as outras 28 funções do libft, e os contratos de ft_printf,
+get_next_line, push_swap e Born2beroot.
 
 ### Fase 6 — Python  *(bloqueada)*
 
