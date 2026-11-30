@@ -1,0 +1,299 @@
+# ft42 — Plano de execução
+
+Estado em 2026-11-30: **225 testes a passar**. Motor completo, 50 exercícios de
+shell, CLI funcional. Falta a navegação a sério, três packs de conteúdo, a
+biblioteca e os testers de projeto.
+
+Este documento tem três partes: **o desenho da navegação** (a prioridade que
+definiste), **as fases de execução passo a passo**, e **o registo de riscos** —
+tudo o que pode correr mal e como evitar cada coisa.
+
+---
+
+## Parte 1 — Navegação
+
+### O problema com o que existe hoje
+
+O CLI actual funciona mas não se navega. Problemas concretos, medidos a usá-lo:
+
+| Problema | Consequência |
+|---|---|
+| `ft42 list` imprime 50 linhas de uma vez | não cabe no ecrã, perde-se o início |
+| O menu tem 5 opções e nenhuma hierarquia | quando houver 5 packs e a biblioteca, não escala |
+| Dentro de um exercício usam-se `:pista`; no menu usam-se números | duas gramáticas diferentes para a mesma ferramenta |
+| Não há "voltar" | sair de um exercício termina a sessão inteira |
+| Não há procura | para achar o exercício de pipes é preciso ler os 50 |
+| Nada diz onde estás | depois de três ecrãs, perde-se o fio |
+
+### O modelo: pilha + barra fixa
+
+Duas regras que resolvem tudo o resto:
+
+1. **A pessoa nunca tem de decorar nada.** As teclas válidas estão sempre
+   visíveis no fundo do ecrã.
+2. **A pessoa nunca fica sem saída.** `v` (voltar) funciona em qualquer ecrã,
+   porque a navegação é uma pilha; `i` vai ao início de qualquer profundidade.
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ ft42                                        nível 2 · 23/50 · 00:14  │
+│ início › shell › nível 1 › 022 Remover repetidos                     │
+├──────────────────────────────────────────────────────────────────────┤
+│                                                                      │
+│  O ficheiro `votos.txt` tem nomes repetidos, por ordem aleatória.    │
+│                                                                      │
+│  Imprime cada nome uma só vez, por ordem alfabética.                 │
+│                                                                      │
+│  > sort votos.txt | uniq_                                            │
+│                                                                      │
+├──────────────────────────────────────────────────────────────────────┤
+│ enter submeter   p pista   b biblioteca   v voltar   ? ajuda   q sair│
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+A linha de cima diz **quem sou e como vou**. A segunda diz **onde estou**. A de
+baixo diz **o que posso fazer aqui**. O meio é o conteúdo. Isto não muda nunca,
+em nenhum ecrã.
+
+### Teclas: as mesmas em todo o sítio
+
+| Tecla | Em qualquer ecrã |
+|---|---|
+| `enter` | a acção óbvia deste ecrã (continuar, submeter, abrir) |
+| `v` | voltar um nível |
+| `i` | início |
+| `/` | procurar em tudo |
+| `?` | ajuda do ecrã onde estás |
+| `q` | sair (pergunta se estiveres a meio de um exercício) |
+| `1`-`9` | escolher da lista visível |
+| `n` / `a` | página seguinte / anterior |
+
+Sete teclas. Nada mais. Um exercício acrescenta `p` (pista), `s` (solução) e
+`b` (biblioteca), e esses três aparecem na barra só nesse ecrã.
+
+### Os ecrãs
+
+```
+início
+├── continuar            ← enter: vai direto ao próximo exercício
+├── trilhos
+│   ├── shell            50 exercícios
+│   ├── makefile         50 exercícios      (fase 2)
+│   ├── exames           rank 02–06         (fase 4)
+│   └── projetos         libft, printf, …   (fase 5)
+├── biblioteca           navegável por conceito   (fase 3)
+├── progresso            escada + onde tropeças
+└── ajustes              língua, nível declarado, isolamento
+```
+
+Dentro de um trilho: lista paginada de 12, com filtros (`todos`, `por fazer`,
+`falhados`, `por nível`). Dentro de um exercício: o enunciado e a resposta.
+
+### A decisão que mais importa para a facilidade
+
+**`enter` no início resolve o caso comum sem uma única decisão.** Quem abre o
+ft42 para praticar carrega `enter` e está a trabalhar. Os menus existem para
+quem quer escolher, não para obrigar a escolher.
+
+### O que é preciso construir
+
+| # | Peça | O que faz |
+|---|---|---|
+| 1.1 | `ui/screen.py` | cabeçalho, migalhas, barra de teclas, moldura, largura |
+| 1.2 | `ui/keys.py` | tabela única de teclas; uma tecla só pode ter um significado |
+| 1.3 | `ui/nav.py` | pilha de navegação: `push`, `pop`, `home` |
+| 1.4 | `ui/paginate.py` | listas de qualquer tamanho em páginas |
+| 1.5 | `ui/search.py` | índice único de exercícios, conceitos e páginas |
+| 1.6 | `ui/screens/*.py` | um ficheiro por ecrã, todos com a mesma assinatura |
+| 1.7 | reescrever `cli.py` | passa a ser só o arrancador e o encaminhamento |
+| 1.8 | testes de navegação | invariantes: sem becos, teclas consistentes, larguras |
+
+---
+
+## Parte 2 — Fases de execução
+
+Cada fase termina com algo utilizável. Não há fase que deixe o projeto pior do
+que estava.
+
+### Fase 1 — Navegação  *(a seguir)*
+
+**Porquê primeiro:** três packs e uma biblioteca em cima da navegação actual
+tornam-na inutilizável, e reescrevê-la depois obriga a refazer os ecrãs todos.
+
+**Passos:**
+
+1. `ui/screen.py` com medição de largura real (não `len()` — emoji e acentos
+   ocupam mais de uma coluna).
+2. `ui/keys.py` com a tabela, e um teste que falha se duas acções no mesmo ecrã
+   partilharem uma tecla.
+3. `ui/nav.py` com a pilha, e um teste que, partindo de cada ecrã, chega ao
+   início só com `v`.
+4. `ui/paginate.py`, e a lista de 50 passa a 12 por página.
+5. `ui/search.py` sobre os 50 exercícios e 79 conceitos; `/pipe` encontra.
+6. Os ecrãs, um a um, do início para as folhas.
+7. `cli.py` reduzido a arrancador.
+8. Testes a 40, 80 e 200 colunas, com e sem cor.
+
+**Pronto quando:** alguém que nunca viu a ferramenta chega a um exercício, falha,
+pede pista, vai à biblioteca, volta e resolve — sem instruções e sem decorar
+teclas.
+
+### Fase 2 — Pack de Makefile (50 exercícios)
+
+**Passos:**
+
+1. `core/makeex.py`: mesma avaliação por oráculo, mas o que se compara é o efeito
+   de correr `make` — ficheiros gerados, ordem de compilação, recompilação
+   selectiva, `clean`/`fclean`/`re`, e se faz *relink*.
+2. Os 50, em quatro ficheiros temáticos:
+   - 001–012 nível 1: primeiro alvo, dependências, `all`, variáveis
+   - 013–026 nível 2: `.o` a partir de `.c`, `clean`, `fclean`, `re`, `.PHONY`
+   - 027–042 nível 3: regras automáticas, `$@`/`$<`/`$^`, wildcards, subpastas
+   - 043–050 nível 3: bibliotecas estáticas, recursão, flags, erros comuns
+3. Teste: cada solução de referência passa; cada resposta errada típica falha.
+4. Ligar os conceitos `makefile`, `makefile-variaveis` e `biblioteca-estatica`
+   que já existem no currículo.
+
+**Pronto quando:** fazer os 50 domina os três conceitos de Makefile e um
+Makefile de libft escrito do zero passa à primeira.
+
+### Fase 3 — Biblioteca (pt / en / fr)
+
+A maior peça, e a única que é escrita de conteúdo em vez de engenharia.
+
+**Passos:**
+
+1. `core/library.py`: páginas em markdown, uma por conceito, resolvidas por
+   língua com recuo para português quando a tradução falta.
+2. Estrutura: `packs/library/<conceito>.<lingua>.md`.
+3. Escrever as páginas **puxadas pelos exercícios**: só nasce a página que um
+   exercício já referencia. Nunca se escreve teoria que ninguém usa.
+4. Ecrã de biblioteca navegável pela escada de conceitos, com `b` a saltar do
+   exercício para a página certa.
+5. Teste de paridade: se existe `x.pt.md`, os títulos de secção têm de bater com
+   `x.en.md` e `x.fr.md` — senão as traduções divergem em silêncio.
+6. Tradução em duas vagas: primeiro os 79 conceitos em português, depois en e fr.
+
+**Pronto quando:** qualquer exercício falhado tem uma página que o explica, e a
+pessoa não precisa de abrir o navegador.
+
+### Fase 4 — Exames (rank 02–06)
+
+**Passos:**
+
+1. Importar os 76 exercícios do fork já corrigido em `~/Documents/42_examshell`.
+2. Converter os `tester.sh` para o formato de casos do ft42, aproveitando o
+   trabalho da Fase 1 do examshell (compilação verificada, sinais, timeout).
+3. Acrescentar o modo cronometrado, como no exame real.
+4. Marcar os exercícios extra como opcionais, com um filtro na lista.
+
+### Fase 5 — Testers de projeto
+
+Ordem pelo teu percurso, não por dificuldade:
+
+1. **push_swap** — já tens um tester bom; é integrar.
+2. **libft** — corpus próprio, função a função, com a atribuição a proteger-te.
+3. **ft_printf** — processos separados, que já está resolvido no motor.
+4. **get_next_line** — onde mais gente vaza memória.
+5. **Born2beroot** — auditoria por checklist dentro da VM.
+6. Rank 02 e seguintes, à medida que chegares lá.
+
+### Fase 6 — Python  *(bloqueada)*
+
+Precisa que me digas quais são os projetos. A toolchain está identificada
+(`pytest`, `ruff`, `mypy`, `venv`) e os conceitos já estão no currículo, mas sem
+saber os projetos não há o que ligar.
+
+### Fase 7 — Acabamento
+
+1. `ft42 --versao` e registo de alterações.
+2. Instalador de uma linha, com o alias.
+3. Modo `--ci` não interativo, para automação.
+4. Verificação de integridade: `ft42 doctor --conteudo` valida os packs todos.
+
+---
+
+## Parte 3 — Riscos: tudo o que pode correr mal
+
+Aqui está o que pediste: as possibilidades, e como se evita cada uma. Os riscos
+marcados **medido** já aconteceram nesta máquina.
+
+### Navegação e interface
+
+| # | Risco | Como se evita |
+|---|---|---|
+| N1 | Beco sem saída: um ecrã de onde não se volta | Pilha de navegação, e um teste que de cada ecrã chega ao início só com `v` |
+| N2 | A mesma tecla com dois significados em ecrãs diferentes | Tabela única em `ui/keys.py`, com teste de colisão |
+| N3 | Terminal estreito ou redimensionado parte a moldura | Medir a largura a cada desenho; mínimo 40 colunas; testes a 40/80/200 |
+| N4 | **medido** Acentos e emoji desalinham as colunas | Medir largura de exibição, não `len()`; alternativa ASCII quando o terminal não suporta |
+| N5 | Sem cor (pipe, `NO_COLOR`, terminal pobre) fica ilegível | Já resolvido e testado; nunca usar cor como única diferença |
+| N6 | 50 itens não cabem no ecrã | Paginação de 12 + procura `/` |
+| N7 | Ctrl+C a meio perde a tentativa | A tentativa é registada antes de mostrar o veredito; SQLite com WAL |
+| N8 | Quem escreve sem acentos não encontra nada na procura | Normalizar acentos na indexação e na consulta |
+| N9 | A pessoa não sabe o que fazer quando chega | `enter` no início vai direto ao próximo exercício, sem decisões |
+
+### Segurança
+
+| # | Risco | Como se evita |
+|---|---|---|
+| S1 | **medido e corrigido** Uma resposta apagava ficheiros fora da sandbox | `bwrap` com o sistema só de leitura e só a pasta de trabalho escrevível; canário em teste |
+| S2 | **medido e corrigido** `$HOME` apontava para a pasta pessoal real; `rm -rf ~` destruía trabalho | `HOME` e `TMPDIR` passam a apontar para a sandbox nos dois modos |
+| S3 | Máquina sem `bwrap` fica desprotegida | Modo degradado que recusa padrões destrutivos, **e diz que não é uma fronteira de segurança**; o `doctor` avisa e manda instalar |
+| S4 | O filtro de padrões recusa respostas válidas | 13 respostas normais e as 50 soluções de referência testadas contra o filtro |
+| S5 | Fork bomb trava a máquina | Padrão recusado; `--unshare-all` dá namespace de pids próprio; timeout mata o grupo |
+| S6 | Resposta enche o disco | Timeout curto; a sandbox é apagada sempre; considerar quota na Fase 7 |
+| S7 | Resposta vai à internet | `--unshare-all` corta a rede |
+| S8 | Alguém publica o repositório com o progresso dentro | Progresso vive em `~/.ft42/`, nunca no repositório |
+
+### Conteúdo
+
+| # | Risco | Como se evita |
+|---|---|---|
+| C1 | **medido no examshell** Exercício impossível porque falta um ficheiro que o enunciado promete | Teste: a solução de referência passa sempre; se o setup estiver incompleto, falha aqui e não com o aluno |
+| C2 | **medido no examshell** A referência deixa de compilar com um compilador novo | `-std=gnu17` fixo; os testes correm a referência em todos os exercícios |
+| C3 | **medido no examshell** Enunciados copiados do exercício errado | Cada exercício tem casos próprios, e respostas erradas típicas testadas |
+| C4 | Dificuldade fora de ordem | Teste de monotonia por nível, já activo |
+| C5 | Explicação fina que não ensina nada | Mínimo de 80 caracteres em teste; mas a qualidade real só se vê a usar — por isso a tua utilização é parte do plano |
+| C6 | Traduções divergem (pt actualizado, en e fr não) | Teste de paridade de secções entre as três línguas |
+| C7 | Conteúdo desalinha do motor depois de uma mudança | Validação de esquema ao carregar, com o id do exercício na mensagem |
+| C8 | A biblioteca cresce sem fim e nunca fica pronta | Só nasce página que um exercício referencia |
+| C9 | Exercício depende de uma ferramenta que a máquina não tem | `doctor` verifica; o exercício declara o que precisa e é saltado com explicação |
+
+### Motor
+
+| # | Risco | Como se evita |
+|---|---|---|
+| M1 | **medido e corrigido** Falso PASS por binário obsoleto | O destino é apagado antes de compilar; teste de regressão |
+| M2 | **medido e corrigido** Falso FAIL por fuga do próprio harness | `core/attribution.py` com a saída real do LeakSanitizer em teste |
+| M3 | **medido e corrigido** Comparar saída com buffers diferentes dá falso negativo | Sempre em processos separados |
+| M4 | **medido e corrigido** Caminho absoluto na saída difere entre os dois lados | Os dois correm sequencialmente no mesmo caminho |
+| M5 | **medido e corrigido** Saída não-zero da referência tratada como exercício quebrado | Só crash ou timeout contam; `grep` sem correspondência é normal |
+| M6 | Locale ou versão de ferramenta muda o resultado | Ambiente fixo (`LC_ALL=C`); `doctor` mostra versões |
+| M7 | Timeout curto numa máquina lenta | Configurável por exercício e por variável; medir antes de fixar |
+| M8 | Processo pendurado sobrevive ao timeout | Mata o grupo, não o filho; teste com neto a escrever num ficheiro |
+| M9 | Base de dados de progresso corrompida | SQLite com WAL; nunca escrever a meio de uma transacção |
+| M10 | Versão de Python diferente | Declarar 3.11+; `tomllib` exige isso; `doctor` verifica |
+
+### Projeto
+
+| # | Risco | Como se evita |
+|---|---|---|
+| P1 | Escopo infinito e nunca se termina | Sete fases, cada uma utilizável sozinha; nenhuma precisa da seguinte |
+| P2 | Manutenção sozinho torna-se insustentável | Conteúdo como dados, não código; 225 testes como rede |
+| P3 | Fases 3 e 5 são longas e desmotivam | Ambas entregam por partes: cada página e cada tester vale por si |
+| P4 | Projetos de Python desconhecidos travam a Fase 6 | Isolada no fim; nada depende dela |
+| P5 | Updates do examshell original entram em conflito com o fork | Decidir a política antes da Fase 4: ou se segue o upstream, ou se assume o fork |
+| P6 | Perder trabalho por não commitar | O `~/Documents/42_examshell` tem 54 ficheiros alterados e não commitados desde ontem — **isto é o risco mais imediato de todos** |
+
+---
+
+## O que fazer agora
+
+Três coisas, por ordem:
+
+1. **Commitar o que está feito.** O fork do examshell tem 54 ficheiros alterados
+   sem commit, e o ft42 inteiro ainda não está em git. É o P6, e é o único risco
+   desta lista que piora sozinho com o tempo.
+2. **Fase 1, a navegação.** É a tua prioridade declarada e é o que destrava o
+   resto sem retrabalho.
+3. **Dizer-me os projetos de Python**, para a Fase 6 deixar de estar bloqueada.

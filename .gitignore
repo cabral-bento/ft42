@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# O progresso do aluno vive em ~/.ft42/, nunca aqui. Isto é só para quem
+# experimentar com --db dentro da pasta.
+*.db
+*.db-wal
+*.db-shm
+
+# Sandboxes que sobrevivam a um crash
+ft42-shell-*/

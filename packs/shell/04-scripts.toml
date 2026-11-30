@@ -1,0 +1,454 @@
+#  Exercícios 043–050 — nível 2 e 3
+#  Deixar de escrever comandos e começar a escrever programas.
+
+[[exercise]]
+id = "shell/043"
+title = "O primeiro script"
+level = 2
+teaches = ["script-shell"]
+requires = ["variavel-shell", "permissoes", "write"]
+statement = """
+Até agora escreveste comandos soltos. Um script é um ficheiro com comandos lá
+dentro.
+
+**Cria um ficheiro `ola.sh` que, quando corrido, imprime `Ola do script`.**
+Dá-lhe permissão de execução e corre-o.
+
+O que o teu código imprime no ecrã tem de ser exactamente `Ola do script`.
+"""
+solution = """cat > ola.sh <<'FIM'
+#!/bin/bash
+echo 'Ola do script'
+FIM
+chmod +x ola.sh
+./ola.sh"""
+hints = [
+  "Precisas de três passos: criar o ficheiro com o conteúdo, torná-lo executável, correr.",
+  "A primeira linha de um script deve ser `#!/bin/bash`.",
+  "Para correr um script na pasta actual: `./ola.sh` — o `./` é obrigatório.",
+]
+explanation = """
+Três coisas novas de uma vez.
+
+**O shebang.** A primeira linha `#!/bin/bash` diz ao sistema qual o programa que
+deve interpretar o ficheiro. Sem ela, o comportamento depende de quem o chama.
+Os dois caracteres `#!` têm de ser os primeiros do ficheiro, sem espaço antes.
+
+**A permissão.** Um ficheiro de texto não é executável por omissão. `chmod +x`
+resolve.
+
+**O `./`.** Para correr `ola.sh` escreve-se `./ola.sh`, não `ola.sh`. A shell só
+procura programas nas pastas listadas na variável `PATH`, e a pasta actual não
+está lá — de propósito, por segurança. O `./` diz explicitamente "este ficheiro,
+aqui".
+
+O `cat > ficheiro <<'FIM' ... FIM` da solução chama-se *here-document* e é a
+forma de escrever várias linhas para um ficheiro de uma só vez. Volta no
+exercício 049.
+"""
+
+[[exercise.case]]
+compare = ["stdout", "status"]
+
+
+[[exercise]]
+id = "shell/044"
+title = "Argumentos do script"
+level = 2
+teaches = ["script-shell", "argumentos"]
+requires = ["script-shell"]
+statement = """
+**Cria e corre um script `saudar.sh` que recebe um nome como argumento e imprime
+`Ola, <nome>`.**
+
+O teu código será corrido com o argumento `Maria`, por isso deve imprimir
+exactamente `Ola, Maria`.
+"""
+solution = """cat > saudar.sh <<'FIM'
+#!/bin/bash
+echo "Ola, $1"
+FIM
+chmod +x saudar.sh
+./saudar.sh Maria"""
+hints = [
+  "Dentro de um script, o primeiro argumento está na variável `$1`.",
+  "`echo \"Ola, $1\"` — com aspas duplas, para a variável ser expandida.",
+]
+explanation = """
+Dentro de um script:
+
+| variável | significado |
+|---|---|
+| `$0` | o nome do próprio script |
+| `$1`, `$2`, ... | o primeiro, segundo, ... argumento |
+| `$#` | quantos argumentos foram passados |
+| `$@` | todos os argumentos, cada um separado |
+| `$*` | todos os argumentos, como uma só palavra |
+
+A diferença entre `"$@"` e `"$*"` só aparece quando há argumentos com espaços, e
+é quase sempre `"$@"` que queres: preserva cada argumento intacto.
+
+Repara nas **aspas duplas** no `echo "Ola, $1"`. Se o nome fosse `Maria Silva`,
+sem aspas a shell ver-lhe-ia duas palavras.
+"""
+
+[[exercise.case]]
+compare = ["stdout", "status"]
+
+
+[[exercise]]
+id = "shell/045"
+title = "Decidir no script"
+level = 2
+teaches = ["script-shell"]
+requires = ["script-shell"]
+statement = """
+**Cria e corre um script `verifica.sh` que recebe o nome de um ficheiro e
+imprime:**
+
+- `existe` se o ficheiro existir,
+- `nao existe` se não existir.
+
+O teu código será corrido duas vezes: com `presente.txt` (que existe) e com
+`ausente.txt` (que não existe). Tem de imprimir as duas respostas, uma por linha.
+"""
+solution = """cat > verifica.sh <<'FIM'
+#!/bin/bash
+if [ -f "$1" ]; then
+    echo 'existe'
+else
+    echo 'nao existe'
+fi
+FIM
+chmod +x verifica.sh
+./verifica.sh presente.txt
+./verifica.sh ausente.txt"""
+hints = [
+  "A estrutura é `if [ teste ]; then ... else ... fi`.",
+  "Para testar se um ficheiro existe: `[ -f \"$1\" ]`",
+  "Os espaços dentro dos parêntesis rectos são obrigatórios.",
+]
+explanation = """
+    if [ -f "$1" ]; then
+        echo 'existe'
+    else
+        echo 'nao existe'
+    fi
+
+**Os espaços são obrigatórios.** `[` não é sintaxe: é um **comando**. `[ -f x ]`
+é o comando `[` com os argumentos `-f`, `x` e `]`. Por isso `[-f "$1"]` dá
+"command not found" — é o erro mais comum de quem começa a escrever scripts.
+
+Testes de ficheiros:
+
+- `-f` existe e é um ficheiro normal
+- `-d` existe e é uma pasta
+- `-e` existe, seja do que for
+- `-r`, `-w`, `-x` existe e é legível / escrevível / executável
+
+Testes de texto e números:
+
+- `[ "$a" = "$b" ]` textos iguais
+- `[ "$a" -eq "$b" ]` números iguais; também `-lt`, `-gt`, `-le`, `-ge`, `-ne`
+- `[ -z "$a" ]` vazio, `[ -n "$a" ]` não vazio
+
+E `fi` é `if` ao contrário. O mesmo truque aparece noutros sítios da shell.
+"""
+
+[[exercise.case]]
+setup = "echo 'ola' > presente.txt"
+compare = ["stdout", "status"]
+
+
+[[exercise]]
+id = "shell/046"
+title = "Repetir no script"
+level = 2
+teaches = ["script-shell"]
+requires = ["script-shell"]
+statement = """
+**Cria e corre um script `contar.sh` que imprime os números de 1 a 5, um por
+linha**, usando um ciclo.
+"""
+solution = """cat > contar.sh <<'FIM'
+#!/bin/bash
+for n in 1 2 3 4 5; do
+    echo "$n"
+done
+FIM
+chmod +x contar.sh
+./contar.sh"""
+hints = [
+  "A estrutura é `for variavel in lista; do ... done`.",
+  "`for n in 1 2 3 4 5; do echo \"$n\"; done`",
+]
+explanation = """
+    for n in 1 2 3 4 5; do
+        echo "$n"
+    done
+
+O `for` percorre uma lista de palavras. A lista pode vir de muitos sítios:
+
+- literal: `for n in 1 2 3`
+- de um padrão: `for f in *.txt`
+- de um comando: `for f in $(ls)` — mas prefere o padrão, que lida com espaços
+- de uma sequência: `for n in $(seq 1 5)`
+- dos argumentos: `for arg in "$@"`
+
+Também existe a forma aritmética, mais parecida com C:
+
+    for ((n = 1; n <= 5; n++)); do echo "$n"; done
+
+`done` fecha o ciclo, como o `fi` fecha o `if`.
+"""
+
+[[exercise.case]]
+compare = ["stdout", "status"]
+
+
+[[exercise]]
+id = "shell/047"
+title = "Ler linha a linha"
+level = 3
+teaches = ["script-shell"]
+requires = ["script-shell", "redireccao"]
+statement = """
+O ficheiro `cidades.txt` tem uma cidade por linha.
+
+**Cria e corre um script `numerar.sh` que lê o ficheiro linha a linha e imprime
+cada linha precedida do seu número e de um ponto**, assim:
+
+    1. lisboa
+    2. porto
+    3. faro
+
+Lê o ficheiro linha a linha com um ciclo, não com o `cat`.
+"""
+solution = """cat > numerar.sh <<'FIM'
+#!/bin/bash
+n=1
+while IFS= read -r linha; do
+    echo "$n. $linha"
+    n=$((n + 1))
+done < cidades.txt
+FIM
+chmod +x numerar.sh
+./numerar.sh"""
+hints = [
+  "A forma de ler linha a linha é `while read linha; do ... done < ficheiro`.",
+  "Usa `while IFS= read -r linha` — explico o porquê na solução.",
+  "Para incrementar um número: `n=$((n + 1))`",
+]
+explanation = """
+    while IFS= read -r linha; do
+        echo "$n. $linha"
+        n=$((n + 1))
+    done < cidades.txt
+
+Três detalhes que parecem decoração e não são:
+
+**`IFS=`** limpa o separador de campos só para este comando. Sem isso, o `read`
+corta os espaços do início e do fim da linha.
+
+**`-r`** impede o `read` de interpretar a barra invertida. Sem ele, uma linha com
+`\\n` lá dentro é alterada silenciosamente.
+
+**`done < ficheiro`** redireciona a entrada do ciclo inteiro. É isto que alimenta
+o `read` a cada volta.
+
+`$(( ))` é aritmética inteira: `$((n + 1))`, `$((a * b))`, `$((x % 2))`. A shell
+só faz contas com inteiros; para decimais é preciso o `bc` ou o `awk`.
+
+`while IFS= read -r linha` é um idioma: escreve-se sempre assim, e vale a pena
+decorá-lo.
+"""
+
+[[exercise.case]]
+setup = """printf 'lisboa\\nporto\\nfaro\\n' > cidades.txt"""
+compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "linha com espaços à frente"
+setup = """printf '  com espacos\\nnormal\\n' > cidades.txt"""
+compare = ["stdout", "status"]
+
+
+[[exercise]]
+id = "shell/048"
+title = "Códigos de saída e encadeamento"
+level = 3
+teaches = ["script-shell"]
+requires = ["script-shell"]
+statement = """
+Todo o comando devolve um número ao terminar: `0` significa sucesso, qualquer
+outro significa falha. Fica disponível em `$?`.
+
+**Escreve comandos que:**
+
+1. corram `ls` numa pasta que existe (`boa`) e imprimam `ok` só se tiver
+   funcionado;
+2. corram `ls` numa pasta que não existe (`ma`) e imprimam `falhou` só se tiver
+   falhado, sem deixar a mensagem de erro aparecer no ecrã.
+
+A saída tem de ser exactamente duas linhas: `ok` e `falhou`.
+"""
+solution = """ls boa > /dev/null 2>&1 && echo 'ok'
+ls ma > /dev/null 2>&1 || echo 'falhou'"""
+hints = [
+  "`A && B` corre o B só se o A tiver tido sucesso. `A || B` corre o B só se o A tiver falhado.",
+  "Para esconder a saída e os erros do `ls`: `> /dev/null 2>&1`",
+]
+explanation = """
+`&&` e `||` encadeiam comandos consoante o resultado do anterior:
+
+- `A && B` — corre o B **só se** o A tiver tido sucesso (código 0)
+- `A || B` — corre o B **só se** o A tiver falhado (código diferente de 0)
+
+É a forma curta de escrever um `if`. Estas duas linhas são equivalentes:
+
+    comando && echo ok
+    if comando; then echo ok; fi
+
+Usos que vais ver por todo o lado:
+
+    mkdir -p pasta && cd pasta          # só entra se conseguiu criar
+    make && ./programa                  # só corre se compilou
+    [ -f f.txt ] || echo 'falta o f.txt'
+
+E `> /dev/null 2>&1` manda a saída normal e os erros para o buraco negro. A ordem
+importa: `2>&1` significa "o canal 2 vai para onde o canal 1 está a ir **neste
+momento**", por isso tem de vir **depois** do `> /dev/null`. Invertido, os erros
+ainda iam para o ecrã.
+"""
+
+[[exercise.case]]
+setup = "mkdir boa && touch boa/f.txt"
+compare = ["stdout", "status"]
+
+
+[[exercise]]
+id = "shell/049"
+title = "Escrever várias linhas de uma vez"
+level = 3
+teaches = ["script-shell", "redireccao"]
+requires = ["script-shell"]
+statement = """
+Já usaste `echo linha >> ficheiro` várias vezes para construir um ficheiro. Há
+forma de escrever um bloco inteiro de uma só vez.
+
+**Cria um ficheiro `config.ini` com exactamente estas três linhas, usando um
+here-document:**
+
+    [servidor]
+    porta=8080
+    host=localhost
+
+Depois imprime o conteúdo do ficheiro.
+"""
+solution = """cat > config.ini <<'FIM'
+[servidor]
+porta=8080
+host=localhost
+FIM
+cat config.ini"""
+hints = [
+  "A sintaxe é `cat > ficheiro <<'MARCA'`, depois as linhas, depois `MARCA` sozinha numa linha.",
+  "A marca pode ser qualquer palavra. Com aspas simples, `<<'FIM'`, nada é expandido.",
+]
+explanation = """
+    cat > config.ini <<'FIM'
+    [servidor]
+    porta=8080
+    FIM
+
+Um *here-document* entrega várias linhas a um comando pela entrada padrão. A marca
+final tem de estar sozinha na linha, sem espaços antes.
+
+A diferença entre as duas formas é importante:
+
+- `<<'FIM'` — **nada** é expandido. `$HOME` fica literalmente `$HOME`.
+- `<<FIM` — as variáveis **são** expandidas. `$HOME` torna-se `/home/cabral`.
+
+Escolhe conforme o que queres. Para ficheiros de configuração com `$` literais,
+usa sempre a forma com aspas, senão a shell come-os.
+
+Existe também `<<-FIM`, que remove os tabs do início de cada linha, para poderes
+indentar o bloco dentro de um `if` sem que a indentação apareça no resultado.
+"""
+
+[[exercise.case]]
+compare = ["stdout", "tree", "status"]
+
+
+[[exercise]]
+id = "shell/050"
+title = "Um script robusto"
+level = 3
+teaches = ["script-shell"]
+requires = ["script-shell"]
+statement = """
+Último exercício: juntar tudo num script que se porta bem.
+
+**Cria e corre um script `estatistica.sh` que:**
+
+1. se não receber exactamente um argumento, imprime `uso: estatistica.sh
+   <ficheiro>` na **saída de erro** e sai com código `1`;
+2. se o ficheiro indicado não existir, imprime `erro: <nome> nao existe` na saída
+   de erro e sai com código `2`;
+3. caso contrário, imprime `<nome>: N linhas`, onde N é o número de linhas.
+
+O teu código será corrido três vezes: sem argumentos, com `nada.txt` (que não
+existe), e com `dados.txt` (que existe e tem 4 linhas).
+
+A saída normal e a saída de erro são ambas comparadas.
+"""
+solution = """cat > estatistica.sh <<'FIM'
+#!/bin/bash
+if [ "$#" -ne 1 ]; then
+    echo 'uso: estatistica.sh <ficheiro>' >&2
+    exit 1
+fi
+if [ ! -f "$1" ]; then
+    echo "erro: $1 nao existe" >&2
+    exit 2
+fi
+linhas=$(wc -l < "$1")
+echo "$1: $linhas linhas"
+FIM
+chmod +x estatistica.sh
+./estatistica.sh
+./estatistica.sh nada.txt
+./estatistica.sh dados.txt"""
+hints = [
+  "`$#` dá o número de argumentos. `[ \"$#\" -ne 1 ]` testa se não é exactamente um.",
+  "Para escrever na saída de erro: `echo 'mensagem' >&2`",
+  "`exit 1` termina o script com o código 1. O `!` nega um teste: `[ ! -f \"$1\" ]`",
+]
+explanation = """
+Este script usa tudo o que aprendeste, e mostra três hábitos que separam um script
+que funciona de um script em que se pode confiar.
+
+**Validar os argumentos primeiro.** `[ "$#" -ne 1 ]` verifica a quantidade antes de
+tocar em `$1`. Um script que assume que recebeu o que esperava falha de forma
+confusa.
+
+**Erros vão para o stderr, com `>&2`.** Assim quem usa o teu script pode fazer
+`./estatistica.sh f.txt > resultado.txt` e continuar a ver os erros no ecrã, em vez
+de os encontrar misturados no ficheiro.
+
+**Códigos de saída diferentes para problemas diferentes.** `1` para uso errado,
+`2` para ficheiro em falta. Quem chamar o script pode distinguir os casos com `$?`.
+O `0` fica reservado para o sucesso.
+
+Dois extras que vale a pena adoptar daqui para a frente:
+
+- aspas em **todas** as expansões de variáveis: `"$1"`, `"$#"`, `"$linhas"`. Sem
+  elas, um nome de ficheiro com espaços parte o script;
+- `set -euo pipefail` logo depois do shebang faz o script parar no primeiro erro
+  (`-e`), recusar variáveis não definidas (`-u`) e detectar falhas no meio de um
+  pipe (`-o pipefail`). Transforma falhas silenciosas em falhas visíveis.
+"""
+
+[[exercise.case]]
+setup = """printf 'a\\nb\\nc\\nd\\n' > dados.txt"""
+compare = ["stdout", "stderr", "status"]

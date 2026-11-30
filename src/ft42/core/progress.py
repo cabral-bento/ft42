@@ -1,0 +1,229 @@
+"""Progresso persistente: tentativas, tempos e taxa de falha.
+
+E isto que permite tres coisas que nenhuma das duas ferramentas de origem tinha:
+
+1. **Mostrar a solucao apos N tentativas falhadas.** O contador vive aqui, nao no
+   exercicio, por isso vale para os exercicios de exame, de shell e de Makefile
+   sem uma linha nova em cada um.
+2. **Treinar os pontos fracos**: escolher exercicios por maior taxa de falha.
+3. **Saber onde se esta**: o examshell apagava o `rendu` ao sair e nao guardava nada.
+
+Guardado em SQLite em `~/.ft42/progress.db`. SQLite porque vem na biblioteca
+padrao, aguenta escrita concorrente e nao se corrompe com um Ctrl-C a meio.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+import time
+from contextlib import closing
+from dataclasses import dataclass
+from pathlib import Path
+
+DEFAULT_DB = Path.home() / ".ft42" / "progress.db"
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS attempts (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    exercise    TEXT    NOT NULL,
+    passed      INTEGER NOT NULL,
+    seconds     REAL    NOT NULL DEFAULT 0,
+    at          REAL    NOT NULL,
+    detail      TEXT    NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_attempts_exercise ON attempts(exercise);
+
+CREATE TABLE IF NOT EXISTS revealed (
+    exercise    TEXT PRIMARY KEY,
+    at          REAL NOT NULL
+);
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class Stats:
+    exercise: str
+    attempts: int
+    failures: int
+    passes: int
+    best_seconds: float | None
+    last_passed: bool | None
+
+    @property
+    def failure_rate(self) -> float:
+        return self.failures / self.attempts if self.attempts else 0.0
+
+    @property
+    def solved(self) -> bool:
+        return self.passes > 0
+
+    @property
+    def consecutive_struggle(self) -> bool:
+        """Tem tentativas e nunca passou."""
+        return self.attempts > 0 and self.passes == 0
+
+
+class Progress:
+    """Acesso ao historico. Seguro para usar com `with`."""
+
+    def __init__(self, path: Path | None = None) -> None:
+        self.path = Path(path) if path else DEFAULT_DB
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._conn = sqlite3.connect(str(self.path))
+        self._conn.row_factory = sqlite3.Row
+        with closing(self._conn.cursor()) as cur:
+            cur.executescript(_SCHEMA)
+        self._conn.commit()
+
+    # -- ciclo de vida -----------------------------------------------------
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def __enter__(self) -> "Progress":
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
+
+    # -- escrita -----------------------------------------------------------
+
+    def record(
+        self,
+        exercise: str,
+        *,
+        passed: bool,
+        seconds: float = 0.0,
+        detail: str = "",
+    ) -> None:
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                "INSERT INTO attempts (exercise, passed, seconds, at, detail)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (exercise, int(passed), seconds, time.time(), detail),
+            )
+        self._conn.commit()
+
+    def mark_revealed(self, exercise: str) -> None:
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                "INSERT OR IGNORE INTO revealed (exercise, at) VALUES (?, ?)",
+                (exercise, time.time()),
+            )
+        self._conn.commit()
+
+    def reset(self, exercise: str) -> None:
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("DELETE FROM attempts WHERE exercise = ?", (exercise,))
+            cur.execute("DELETE FROM revealed WHERE exercise = ?", (exercise,))
+        self._conn.commit()
+
+    # -- leitura -----------------------------------------------------------
+
+    def failed_attempts(self, exercise: str) -> int:
+        """Tentativas falhadas desde a ultima vez que passou.
+
+        Conta desde a ultima passagem de proposito: quem resolve e depois estraga
+        volta a ter as suas tres tentativas antes de ver a solucao.
+        """
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                "SELECT COALESCE(MAX(id), 0) FROM attempts"
+                " WHERE exercise = ? AND passed = 1",
+                (exercise,),
+            )
+            last_pass = cur.fetchone()[0]
+            cur.execute(
+                "SELECT COUNT(*) FROM attempts"
+                " WHERE exercise = ? AND passed = 0 AND id > ?",
+                (exercise, last_pass),
+            )
+            return int(cur.fetchone()[0])
+
+    def may_reveal_solution(self, exercise: str, reveal_after: int = 3) -> bool:
+        """A solucao so aparece depois de a pessoa tentar a serio.
+
+        `reveal_after <= 0` desliga a revelacao para esse exercicio.
+        """
+        if reveal_after <= 0:
+            return False
+        if self.was_revealed(exercise):
+            return True
+        return self.failed_attempts(exercise) >= reveal_after
+
+    def attempts_until_reveal(self, exercise: str, reveal_after: int = 3) -> int:
+        if reveal_after <= 0:
+            return -1
+        return max(0, reveal_after - self.failed_attempts(exercise))
+
+    def was_revealed(self, exercise: str) -> bool:
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("SELECT 1 FROM revealed WHERE exercise = ?", (exercise,))
+            return cur.fetchone() is not None
+
+    def stats(self, exercise: str) -> Stats:
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                "SELECT COUNT(*) AS n,"
+                "       SUM(passed) AS passes,"
+                "       MIN(CASE WHEN passed = 1 AND seconds > 0 THEN seconds END) AS best"
+                " FROM attempts WHERE exercise = ?",
+                (exercise,),
+            )
+            row = cur.fetchone()
+            cur.execute(
+                "SELECT passed FROM attempts WHERE exercise = ?"
+                " ORDER BY id DESC LIMIT 1",
+                (exercise,),
+            )
+            last = cur.fetchone()
+
+        total = int(row["n"] or 0)
+        passes = int(row["passes"] or 0)
+        return Stats(
+            exercise=exercise,
+            attempts=total,
+            failures=total - passes,
+            passes=passes,
+            best_seconds=row["best"],
+            last_passed=bool(last["passed"]) if last else None,
+        )
+
+    def weakest(self, limit: int = 10, candidates: list[str] | None = None) -> list[Stats]:
+        """Exercicios por maior dificuldade, para o modo "treinar os fracos".
+
+        Ordena por nunca-resolvido primeiro, depois por taxa de falha, depois por
+        numero de falhas. Exercicios nunca tentados nao entram: nao ha dados que
+        digam que sao fracos.
+        """
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("SELECT DISTINCT exercise FROM attempts")
+            names = [r["exercise"] for r in cur.fetchall()]
+        if candidates is not None:
+            allowed = set(candidates)
+            names = [n for n in names if n in allowed]
+
+        collected = [self.stats(n) for n in names]
+        collected = [s for s in collected if s.failures > 0]
+        collected.sort(key=lambda s: (s.solved, -s.failure_rate, -s.failures))
+        return collected[:limit]
+
+    def summary(self) -> dict[str, int]:
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                "SELECT COUNT(DISTINCT exercise) AS tried,"
+                "       COUNT(*) AS attempts,"
+                "       SUM(passed) AS passes"
+                " FROM attempts"
+            )
+            row = cur.fetchone()
+            cur.execute(
+                "SELECT COUNT(DISTINCT exercise) FROM attempts WHERE passed = 1"
+            )
+            solved = int(cur.fetchone()[0])
+        return {
+            "exercises_tried": int(row["tried"] or 0),
+            "exercises_solved": solved,
+            "total_attempts": int(row["attempts"] or 0),
+            "total_passes": int(row["passes"] or 0),
+        }

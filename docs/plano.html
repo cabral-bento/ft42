@@ -1,0 +1,828 @@
+<title>Plano de Execução ft42</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+
+<style>
+  /* ---------------------------------------------------------------
+     Paleta: âmbar de CRT sobre ardósia. O âmbar vem dos monitores
+     monocromáticos cor de âmbar — material real do mundo do terminal.
+     Neutros com viés quente/frio escolhido, nunca cinza puro.
+     --------------------------------------------------------------- */
+  :root {
+    --ground:      #F4F6F8;
+    --surface:     #FFFFFF;
+    --surface-alt: #EDF0F4;
+    --ink:         #191E26;
+    --ink-soft:    #596270;
+    --ink-faint:   #8B95A3;
+    --line:        #DCE1E8;
+    --line-strong: #C3CAD4;
+    --accent:      #A75713;
+    --accent-soft: #F3E4D4;
+    --term-bg:     #1D222A;
+    --term-ink:    #DCE1E8;
+    --term-amber:  #E8A451;
+    --ok:          #2B6B4F;
+    --ok-bg:       #DDEDE4;
+    --warn:        #8C6110;
+    --warn-bg:     #F6EBD2;
+    --crit:        #96372D;
+    --crit-bg:     #F7DFDB;
+    --shadow:      0 1px 2px rgba(25,30,38,.06), 0 8px 24px -12px rgba(25,30,38,.14);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:      #12151A;
+      --surface:     #1A1E25;
+      --surface-alt: #22272F;
+      --ink:         #E4E8EE;
+      --ink-soft:    #9AA3B1;
+      --ink-faint:   #6B7483;
+      --line:        #2A3038;
+      --line-strong: #3A4150;
+      --accent:      #E8A451;
+      --accent-soft: #3A2D1C;
+      --term-bg:     #0D1014;
+      --term-ink:    #C8CFD8;
+      --term-amber:  #E8A451;
+      --ok:          #6FBF96;
+      --ok-bg:       #1A2F25;
+      --warn:        #DDAE54;
+      --warn-bg:     #332814;
+      --crit:        #E08476;
+      --crit-bg:     #37201C;
+      --shadow:      0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground:      #12151A;
+    --surface:     #1A1E25;
+    --surface-alt: #22272F;
+    --ink:         #E4E8EE;
+    --ink-soft:    #9AA3B1;
+    --ink-faint:   #6B7483;
+    --line:        #2A3038;
+    --line-strong: #3A4150;
+    --accent:      #E8A451;
+    --accent-soft: #3A2D1C;
+    --term-bg:     #0D1014;
+    --term-ink:    #C8CFD8;
+    --term-amber:  #E8A451;
+    --ok:          #6FBF96;
+    --ok-bg:       #1A2F25;
+    --warn:        #DDAE54;
+    --warn-bg:     #332814;
+    --crit:        #E08476;
+    --crit-bg:     #37201C;
+    --shadow:      0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---- grelha geral: navegação fixa + conteúdo ---- */
+  .shell {
+    display: grid;
+    grid-template-columns: 1fr;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 20px 96px;
+  }
+  @media (min-width: 940px) {
+    .shell { grid-template-columns: 232px minmax(0, 1fr); gap: 56px; }
+  }
+
+  /* ---- cabeçalho ---- */
+  header.masthead {
+    grid-column: 1 / -1;
+    padding: 56px 0 36px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 40px;
+  }
+  .eyebrow {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .74rem;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 14px;
+  }
+  h1 {
+    font-family: "IBM Plex Serif", ui-serif, Georgia, serif;
+    font-size: clamp(2.1rem, 5.4vw, 3.1rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -.016em;
+    text-wrap: balance;
+    margin: 0 0 18px;
+  }
+  .standfirst {
+    font-family: "IBM Plex Serif", ui-serif, Georgia, serif;
+    font-size: 1.1rem;
+    font-style: italic;
+    color: var(--ink-soft);
+    max-width: 62ch;
+    margin: 0 0 28px;
+  }
+  .vitals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .vital {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 9px 13px;
+  }
+  .vital b {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 1.02rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+  }
+  .vital span {
+    font-size: .8rem;
+    color: var(--ink-soft);
+  }
+
+  /* ---- navegação lateral ---- */
+  nav.side {
+    align-self: start;
+    margin-bottom: 40px;
+  }
+  @media (min-width: 940px) {
+    nav.side { position: sticky; top: 28px; margin-bottom: 0; }
+  }
+  nav.side h2 {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .7rem;
+    font-weight: 500;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 12px;
+  }
+  nav.side ol {
+    list-style: none;
+    margin: 0 0 26px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  nav.side a {
+    display: block;
+    padding: 6px 10px;
+    border-left: 2px solid var(--line);
+    color: var(--ink-soft);
+    text-decoration: none;
+    font-size: .89rem;
+    transition: color .12s, border-color .12s, background .12s;
+  }
+  nav.side a:hover,
+  nav.side a:focus-visible {
+    color: var(--ink);
+    border-left-color: var(--accent);
+    background: var(--surface);
+  }
+  nav.side a .num {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .76rem;
+    color: var(--ink-faint);
+    margin-right: 7px;
+  }
+
+  main { grid-column: 1 / -1; min-width: 0; }
+  @media (min-width: 940px) { main { grid-column: 2; } }
+
+  section { margin-bottom: 72px; scroll-margin-top: 24px; }
+
+  h2.part {
+    font-family: "IBM Plex Serif", ui-serif, Georgia, serif;
+    font-size: 1.72rem;
+    font-weight: 600;
+    letter-spacing: -.012em;
+    text-wrap: balance;
+    margin: 0 0 8px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--ink);
+  }
+  .part-note {
+    color: var(--ink-soft);
+    max-width: 65ch;
+    margin: 14px 0 32px;
+  }
+  h3 {
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 1.06rem;
+    font-weight: 600;
+    letter-spacing: .002em;
+    margin: 40px 0 14px;
+  }
+  h4 {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .76rem;
+    font-weight: 500;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 28px 0 10px;
+  }
+  p { max-width: 68ch; margin: 0 0 16px; }
+  a { color: var(--accent); }
+  code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .89em;
+    background: var(--surface-alt);
+    border-radius: 3px;
+    padding: .1em .36em;
+  }
+  strong { font-weight: 600; }
+
+  /* ---- terminal: o objecto mais característico do assunto ---- */
+  .terminal {
+    background: var(--term-bg);
+    border-radius: 5px;
+    padding: 0;
+    margin: 0 0 26px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .terminal .chrome {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 13px;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+  }
+  .terminal .chrome i {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: rgba(255,255,255,.16);
+  }
+  .terminal .chrome span {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .72rem;
+    color: rgba(255,255,255,.34);
+    margin-left: 5px;
+  }
+  .terminal pre {
+    margin: 0;
+    padding: 16px 18px 20px;
+    overflow-x: auto;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .82rem;
+    line-height: 1.62;
+    color: var(--term-ink);
+  }
+  .terminal .amber { color: var(--term-amber); }
+  .terminal .faint { color: rgba(255,255,255,.36); }
+
+  /* ---- tabela de teclas ---- */
+  .keys {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 26px;
+  }
+  .keys > * { background: var(--surface); padding: 9px 14px; }
+  .keys dt {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .84rem;
+    font-weight: 600;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .keys dd { margin: 0; font-size: .92rem; color: var(--ink-soft); }
+
+  /* ---- fases ---- */
+  .phase {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 20px 22px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .phase > header {
+    display: flex;
+    align-items: baseline;
+    gap: 13px;
+    margin-bottom: 6px;
+  }
+  .phase .seq {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .phase h3 { margin: 0; font-size: 1.1rem; }
+  .phase .tag {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .68rem;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  .tag.next  { background: var(--accent-soft); color: var(--accent); }
+  .tag.block { background: var(--crit-bg);    color: var(--crit); }
+  .phase ol.steps {
+    margin: 14px 0 0;
+    padding-left: 0;
+    list-style: none;
+    counter-reset: s;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .phase ol.steps li {
+    counter-increment: s;
+    position: relative;
+    padding-left: 30px;
+    font-size: .94rem;
+    color: var(--ink-soft);
+  }
+  .phase ol.steps li::before {
+    content: counter(s);
+    position: absolute;
+    left: 0; top: .18em;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .74rem;
+    font-weight: 500;
+    color: var(--ink-faint);
+    background: var(--surface-alt);
+    border-radius: 2px;
+    width: 20px;
+    text-align: center;
+  }
+  .phase .doneif {
+    margin: 16px 0 0;
+    padding: 11px 14px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface-alt);
+    font-size: .9rem;
+    color: var(--ink-soft);
+    max-width: none;
+  }
+  .phase .doneif b { color: var(--ink); font-weight: 600; }
+
+  /* ---- registo de riscos ---- */
+  .riskgroup { margin-bottom: 34px; }
+  .riskgroup > h3 { margin-top: 0; }
+  .risks {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .risk {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px 16px;
+    background: var(--surface);
+    padding: 13px 16px;
+  }
+  @media (min-width: 680px) {
+    .risk { grid-template-columns: 52px minmax(0,1fr) minmax(0,1.15fr); gap: 0 18px; align-items: start; }
+  }
+  .risk .rid {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .risk .what { font-size: .93rem; }
+  .risk .how  { font-size: .89rem; color: var(--ink-soft); }
+  .risk .how::before {
+    content: "↳ ";
+    color: var(--ink-faint);
+  }
+  @media (min-width: 680px) {
+    .risk .how::before { content: none; }
+  }
+  .state {
+    display: inline-block;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .64rem;
+    font-weight: 500;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 2px;
+    margin-right: 7px;
+    vertical-align: 1px;
+    white-space: nowrap;
+  }
+  .state.fixed { background: var(--ok-bg);   color: var(--ok); }
+  .state.open  { background: var(--warn-bg); color: var(--warn); }
+
+  /* ---- fecho ---- */
+  .closing {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-top: 3px solid var(--accent);
+    border-radius: 4px;
+    padding: 24px 26px;
+    box-shadow: var(--shadow);
+  }
+  .closing h3 { margin-top: 0; }
+  .closing ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .closing li { max-width: 66ch; }
+  .alarm {
+    margin-top: 20px;
+    padding: 13px 16px;
+    background: var(--crit-bg);
+    border-radius: 3px;
+    font-size: .92rem;
+    color: var(--ink);
+  }
+  .alarm b { color: var(--crit); }
+
+  footer.foot {
+    grid-column: 1 / -1;
+    margin-top: 56px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .76rem;
+    color: var(--ink-faint);
+  }
+
+  a:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+
+<div class="shell">
+
+  <header class="masthead">
+    <p class="eyebrow">Plano de execução · 30 nov 2026</p>
+    <h1>ft42</h1>
+    <p class="standfirst">Uma ferramenta para o percurso da 42 — da Piscine ao fim do Common Core.
+      O que está feito, o que falta, e tudo o que pode correr mal.</p>
+    <div class="vitals">
+      <div class="vital"><b>225</b><span>testes a passar</span></div>
+      <div class="vital"><b>50</b><span>exercícios de shell</span></div>
+      <div class="vital"><b>79</b><span>conceitos na escada</span></div>
+      <div class="vital"><b>9</b><span>módulos do motor</span></div>
+    </div>
+  </header>
+
+  <nav class="side">
+    <h2>Partes</h2>
+    <ol>
+      <li><a href="#navegacao"><span class="num">1</span>Navegação</a></li>
+      <li><a href="#fases"><span class="num">2</span>Fases de execução</a></li>
+      <li><a href="#riscos"><span class="num">3</span>Registo de riscos</a></li>
+      <li><a href="#agora"><span class="num">4</span>O que fazer agora</a></li>
+    </ol>
+    <h2>Riscos por área</h2>
+    <ol>
+      <li><a href="#r-nav">Interface · 9</a></li>
+      <li><a href="#r-seg">Segurança · 8</a></li>
+      <li><a href="#r-cont">Conteúdo · 9</a></li>
+      <li><a href="#r-motor">Motor · 10</a></li>
+      <li><a href="#r-proj">Projeto · 6</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <!-- ================= PARTE 1 ================= -->
+    <section id="navegacao">
+      <h2 class="part">Parte 1 · Navegação</h2>
+      <p class="part-note">A prioridade declarada. O CLI actual funciona, mas não se
+        navega — e três packs de conteúdo em cima dele tornam-no inutilizável.</p>
+
+      <h3>O que está mal hoje</h3>
+      <div class="risks" style="margin-bottom:26px">
+        <div class="risk"><div class="rid">1</div><div class="what"><code>ft42 list</code> imprime 50 linhas de uma vez</div><div class="how">não cabe no ecrã, perde-se o início</div></div>
+        <div class="risk"><div class="rid">2</div><div class="what">O menu tem 5 opções e nenhuma hierarquia</div><div class="how">não escala para 5 packs e a biblioteca</div></div>
+        <div class="risk"><div class="rid">3</div><div class="what">No exercício usa-se <code>:pista</code>; no menu usam-se números</div><div class="how">duas gramáticas na mesma ferramenta</div></div>
+        <div class="risk"><div class="rid">4</div><div class="what">Não há “voltar”</div><div class="how">sair de um exercício termina a sessão inteira</div></div>
+        <div class="risk"><div class="rid">5</div><div class="what">Não há procura</div><div class="how">achar o exercício de pipes obriga a ler os 50</div></div>
+        <div class="risk"><div class="rid">6</div><div class="what">Nada diz onde estás</div><div class="how">depois de três ecrãs, perde-se o fio</div></div>
+      </div>
+
+      <h3>O modelo: pilha de navegação e barra fixa</h3>
+      <p>Duas regras resolvem o resto. <strong>A pessoa nunca tem de decorar nada</strong>
+        — as teclas válidas estão sempre à vista. E <strong>nunca fica sem saída</strong> —
+        <code>v</code> volta de qualquer ecrã porque a navegação é uma pilha, e
+        <code>i</code> vai ao início de qualquer profundidade.</p>
+
+      <div class="terminal">
+        <div class="chrome"><i></i><i></i><i></i><span>ft42</span></div>
+<pre>┌──────────────────────────────────────────────────────────────────────┐
+│ <span class="amber">ft42</span>                                        nível 2 · 23/50 · 00:14  │
+│ <span class="faint">início › shell › nível 1 ›</span> 022 Remover repetidos                     │
+├──────────────────────────────────────────────────────────────────────┤
+│                                                                      │
+│  O ficheiro `votos.txt` tem nomes repetidos, por ordem aleatória.    │
+│                                                                      │
+│  Imprime cada nome uma só vez, por ordem alfabética.                 │
+│                                                                      │
+│  <span class="amber">></span> sort votos.txt | uniq<span class="amber">_</span>                                           │
+│                                                                      │
+├──────────────────────────────────────────────────────────────────────┤
+│ <span class="amber">enter</span> submeter  <span class="amber">p</span> pista  <span class="amber">b</span> biblioteca  <span class="amber">v</span> voltar  <span class="amber">?</span> ajuda  <span class="amber">q</span> sair │
+└──────────────────────────────────────────────────────────────────────┘</pre>
+      </div>
+
+      <p>A primeira linha diz <strong>quem sou e como vou</strong>. A segunda,
+        <strong>onde estou</strong>. A última, <strong>o que posso fazer aqui</strong>.
+        O meio é o conteúdo. Isto não muda em nenhum ecrã.</p>
+
+      <h4>As mesmas teclas em todo o sítio</h4>
+      <dl class="keys">
+        <dt>enter</dt><dd>a acção óbvia deste ecrã — continuar, submeter, abrir</dd>
+        <dt>v</dt><dd>voltar um nível</dd>
+        <dt>i</dt><dd>início</dd>
+        <dt>/</dt><dd>procurar em tudo: exercícios, conceitos, páginas</dd>
+        <dt>?</dt><dd>ajuda do ecrã onde estás</dd>
+        <dt>q</dt><dd>sair — pergunta se estiveres a meio de um exercício</dd>
+        <dt>1–9</dt><dd>escolher da lista visível</dd>
+        <dt>n / a</dt><dd>página seguinte / anterior</dd>
+      </dl>
+      <p>Oito teclas, e nada mais. Um exercício acrescenta <code>p</code>,
+        <code>s</code> e <code>b</code>, que aparecem na barra só nesse ecrã.</p>
+
+      <h4>Árvore de ecrãs</h4>
+      <div class="terminal">
+        <div class="chrome"><i></i><i></i><i></i><span>estrutura</span></div>
+<pre>início
+├── <span class="amber">continuar</span>            <span class="faint">← enter: vai direto ao próximo exercício</span>
+├── trilhos
+│   ├── shell            <span class="faint">50 exercícios        feito</span>
+│   ├── makefile         <span class="faint">50 exercícios        fase 2</span>
+│   ├── exames           <span class="faint">rank 02–06           fase 4</span>
+│   └── projetos         <span class="faint">libft, printf, …     fase 5</span>
+├── biblioteca           <span class="faint">navegável por conceito   fase 3</span>
+├── progresso            <span class="faint">escada + onde tropeças</span>
+└── ajustes              <span class="faint">língua, nível declarado, isolamento</span></pre>
+      </div>
+
+      <p><strong>A decisão que mais importa para a facilidade:</strong> <code>enter</code>
+        no início resolve o caso comum sem uma única decisão. Quem abre o ft42 para
+        praticar carrega <code>enter</code> e está a trabalhar. Os menus existem para
+        quem quer escolher, não para obrigar a escolher.</p>
+
+      <h4>Peças a construir</h4>
+      <div class="risks">
+        <div class="risk"><div class="rid">1.1</div><div class="what"><code>ui/screen.py</code></div><div class="how">cabeçalho, migalhas, barra de teclas, moldura, largura real</div></div>
+        <div class="risk"><div class="rid">1.2</div><div class="what"><code>ui/keys.py</code></div><div class="how">tabela única; uma tecla só pode ter um significado</div></div>
+        <div class="risk"><div class="rid">1.3</div><div class="what"><code>ui/nav.py</code></div><div class="how">pilha de navegação: push, pop, home</div></div>
+        <div class="risk"><div class="rid">1.4</div><div class="what"><code>ui/paginate.py</code></div><div class="how">listas de qualquer tamanho em páginas de 12</div></div>
+        <div class="risk"><div class="rid">1.5</div><div class="what"><code>ui/search.py</code></div><div class="how">índice único de exercícios, conceitos e páginas</div></div>
+        <div class="risk"><div class="rid">1.6</div><div class="what"><code>ui/screens/*.py</code></div><div class="how">um ficheiro por ecrã, todos com a mesma assinatura</div></div>
+        <div class="risk"><div class="rid">1.7</div><div class="what">reescrever <code>cli.py</code></div><div class="how">passa a ser só arrancador e encaminhamento</div></div>
+        <div class="risk"><div class="rid">1.8</div><div class="what">testes de navegação</div><div class="how">sem becos, teclas consistentes, 40/80/200 colunas</div></div>
+      </div>
+    </section>
+
+    <!-- ================= PARTE 2 ================= -->
+    <section id="fases">
+      <h2 class="part">Parte 2 · Fases de execução</h2>
+      <p class="part-note">Sete fases. Cada uma termina com algo utilizável, e nenhuma
+        deixa o projeto pior do que estava. A numeração é uma sequência real: cada fase
+        destrava a seguinte sem retrabalho.</p>
+
+      <div class="phase">
+        <header>
+          <span class="seq">1</span>
+          <h3>Navegação</h3>
+          <span class="tag next">a seguir</span>
+        </header>
+        <p><strong>Porquê primeiro:</strong> três packs e uma biblioteca em cima da
+          navegação actual tornam-na inutilizável, e reescrevê-la depois obriga a
+          refazer todos os ecrãs.</p>
+        <ol class="steps">
+          <li>Medição de largura real — não <code>len()</code>: emoji e acentos ocupam mais de uma coluna.</li>
+          <li>Tabela de teclas, com teste que falha se duas acções no mesmo ecrã partilharem tecla.</li>
+          <li>Pilha de navegação, com teste que de cada ecrã chega ao início só com <code>v</code>.</li>
+          <li>Paginação: a lista de 50 passa a 12 por página.</li>
+          <li>Procura sobre os 50 exercícios e 79 conceitos — <code>/pipe</code> encontra.</li>
+          <li>Os ecrãs, um a um, do início para as folhas.</li>
+          <li><code>cli.py</code> reduzido a arrancador.</li>
+          <li>Testes a 40, 80 e 200 colunas, com e sem cor.</li>
+        </ol>
+        <p class="doneif"><b>Pronto quando</b> alguém que nunca viu a ferramenta chega
+          a um exercício, falha, pede pista, vai à biblioteca, volta e resolve — sem
+          instruções e sem decorar teclas.</p>
+      </div>
+
+      <div class="phase">
+        <header><span class="seq">2</span><h3>Pack de Makefile · 50 exercícios</h3></header>
+        <ol class="steps">
+          <li><code>core/makeex.py</code>: oráculo sobre o efeito de correr <code>make</code> — ficheiros gerados, ordem de compilação, recompilação selectiva, <code>clean</code>/<code>fclean</code>/<code>re</code>, e se faz <em>relink</em>.</li>
+          <li>001–012 nível 1: primeiro alvo, dependências, <code>all</code>, variáveis.</li>
+          <li>013–026 nível 2: <code>.o</code> a partir de <code>.c</code>, <code>clean</code>, <code>fclean</code>, <code>re</code>, <code>.PHONY</code>.</li>
+          <li>027–042 nível 3: regras automáticas, <code>$@</code>/<code>$&lt;</code>/<code>$^</code>, wildcards, subpastas.</li>
+          <li>043–050 nível 3: bibliotecas estáticas, recursão, flags, erros comuns.</li>
+          <li>Ligar aos conceitos <code>makefile</code>, <code>makefile-variaveis</code> e <code>biblioteca-estatica</code>, que já existem na escada.</li>
+        </ol>
+        <p class="doneif"><b>Pronto quando</b> fazer os 50 domina os três conceitos de
+          Makefile, e um Makefile de libft escrito do zero passa à primeira.</p>
+      </div>
+
+      <div class="phase">
+        <header><span class="seq">3</span><h3>Biblioteca · português, inglês, francês</h3></header>
+        <p>A maior peça, e a única que é escrita de conteúdo em vez de engenharia.</p>
+        <ol class="steps">
+          <li><code>core/library.py</code>: páginas em markdown, uma por conceito, resolvidas por língua com recuo para português quando a tradução falta.</li>
+          <li>Estrutura <code>packs/library/&lt;conceito&gt;.&lt;lingua&gt;.md</code>.</li>
+          <li>Escrever as páginas <strong>puxadas pelos exercícios</strong>: só nasce a página que um exercício já referencia. Nunca se escreve teoria que ninguém usa.</li>
+          <li>Ecrã navegável pela escada, com <code>b</code> a saltar do exercício para a página certa.</li>
+          <li>Teste de paridade: títulos de secção têm de bater nas três línguas, senão as traduções divergem em silêncio.</li>
+          <li>Duas vagas: primeiro os 79 conceitos em português, depois inglês e francês.</li>
+        </ol>
+        <p class="doneif"><b>Pronto quando</b> qualquer exercício falhado tem uma página
+          que o explica, e a pessoa não precisa de abrir o navegador.</p>
+      </div>
+
+      <div class="phase">
+        <header><span class="seq">4</span><h3>Exames · rank 02 a 06</h3></header>
+        <ol class="steps">
+          <li>Importar os 76 exercícios do fork já corrigido em <code>~/Documents/42_examshell</code>.</li>
+          <li>Converter os <code>tester.sh</code> para casos do ft42, aproveitando a Fase 1 do examshell: compilação verificada, sinais, timeout.</li>
+          <li>Modo cronometrado, como no exame real.</li>
+          <li>Marcar os exercícios extra como opcionais, com filtro na lista.</li>
+        </ol>
+      </div>
+
+      <div class="phase">
+        <header><span class="seq">5</span><h3>Testers de projeto</h3></header>
+        <p>Ordem pelo teu percurso, não por dificuldade.</p>
+        <ol class="steps">
+          <li><strong>push_swap</strong> — já tens um tester bom; é integrar.</li>
+          <li><strong>libft</strong> — corpus próprio, função a função, com a atribuição a proteger-te.</li>
+          <li><strong>ft_printf</strong> — processos separados, já resolvido no motor.</li>
+          <li><strong>get_next_line</strong> — onde mais gente vaza memória.</li>
+          <li><strong>Born2beroot</strong> — auditoria por checklist dentro da VM.</li>
+          <li>Rank 02 e seguintes, à medida que chegares lá.</li>
+        </ol>
+      </div>
+
+      <div class="phase">
+        <header>
+          <span class="seq">6</span>
+          <h3>Python</h3>
+          <span class="tag block">bloqueada</span>
+        </header>
+        <p>Precisa que me digas quais são os projetos. A toolchain está identificada
+          (<code>pytest</code>, <code>ruff</code>, <code>mypy</code>, <code>venv</code>)
+          e os conceitos já estão na escada, mas sem saber os projetos não há o que ligar.
+          Está isolada no fim de propósito: nada depende dela.</p>
+      </div>
+
+      <div class="phase">
+        <header><span class="seq">7</span><h3>Acabamento</h3></header>
+        <ol class="steps">
+          <li><code>ft42 --versao</code> e registo de alterações.</li>
+          <li>Instalador de uma linha, com o alias.</li>
+          <li>Modo <code>--ci</code> não interativo, para automação.</li>
+          <li><code>ft42 doctor --conteudo</code> valida todos os packs de uma vez.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ================= PARTE 3 ================= -->
+    <section id="riscos">
+      <h2 class="part">Parte 3 · Registo de riscos</h2>
+      <p class="part-note">Quarenta e dois riscos, por área, com a forma de evitar cada
+        um. Os marcados <span class="state fixed">medido</span> já aconteceram nesta
+        máquina — não são hipóteses.</p>
+
+      <div class="riskgroup" id="r-nav">
+        <h3>Interface e navegação</h3>
+        <div class="risks">
+          <div class="risk"><div class="rid">N1</div><div class="what">Beco sem saída: um ecrã de onde não se volta</div><div class="how">Pilha de navegação, e teste que de cada ecrã chega ao início só com <code>v</code></div></div>
+          <div class="risk"><div class="rid">N2</div><div class="what">A mesma tecla com dois significados em ecrãs diferentes</div><div class="how">Tabela única em <code>ui/keys.py</code>, com teste de colisão</div></div>
+          <div class="risk"><div class="rid">N3</div><div class="what">Terminal estreito ou redimensionado parte a moldura</div><div class="how">Medir largura a cada desenho; mínimo 40 colunas; testes a 40/80/200</div></div>
+          <div class="risk"><div class="rid">N4</div><div class="what"><span class="state fixed">medido</span>Acentos e emoji desalinham as colunas</div><div class="how">Medir largura de exibição, não <code>len()</code>; alternativa ASCII quando o terminal não suporta</div></div>
+          <div class="risk"><div class="rid">N5</div><div class="what">Sem cor — pipe, <code>NO_COLOR</code>, terminal pobre — fica ilegível</div><div class="how">Já resolvido e testado; a cor nunca é a única diferença</div></div>
+          <div class="risk"><div class="rid">N6</div><div class="what">Cinquenta itens não cabem no ecrã</div><div class="how">Paginação de 12 mais procura com <code>/</code></div></div>
+          <div class="risk"><div class="rid">N7</div><div class="what">Ctrl+C a meio perde a tentativa</div><div class="how">A tentativa é registada antes de mostrar o veredito; SQLite com WAL</div></div>
+          <div class="risk"><div class="rid">N8</div><div class="what">Quem escreve sem acentos não encontra nada na procura</div><div class="how">Normalizar acentos na indexação e na consulta</div></div>
+          <div class="risk"><div class="rid">N9</div><div class="what">A pessoa não sabe o que fazer quando chega</div><div class="how"><code>enter</code> no início vai direto ao próximo exercício, sem decisões</div></div>
+        </div>
+      </div>
+
+      <div class="riskgroup" id="r-seg">
+        <h3>Segurança</h3>
+        <div class="risks">
+          <div class="risk"><div class="rid">S1</div><div class="what"><span class="state fixed">medido e corrigido</span>Uma resposta apagava ficheiros fora da sandbox</div><div class="how"><code>bwrap</code> com o sistema só de leitura e só a pasta de trabalho escrevível; canário em teste</div></div>
+          <div class="risk"><div class="rid">S2</div><div class="what"><span class="state fixed">medido e corrigido</span><code>$HOME</code> apontava para a pasta pessoal real: <code>rm -rf ~</code> destruía trabalho</div><div class="how"><code>HOME</code> e <code>TMPDIR</code> passam a apontar para a sandbox nos dois modos</div></div>
+          <div class="risk"><div class="rid">S3</div><div class="what">Máquina sem <code>bwrap</code> fica desprotegida</div><div class="how">Modo degradado que recusa padrões destrutivos — e <strong>diz que não é uma fronteira de segurança</strong>; o <code>doctor</code> avisa e manda instalar</div></div>
+          <div class="risk"><div class="rid">S4</div><div class="what">O filtro de padrões recusa respostas válidas</div><div class="how">Treze respostas normais e as 50 soluções de referência testadas contra o filtro</div></div>
+          <div class="risk"><div class="rid">S5</div><div class="what">Fork bomb trava a máquina</div><div class="how">Padrão recusado; <code>--unshare-all</code> dá namespace de pids próprio; timeout mata o grupo</div></div>
+          <div class="risk"><div class="rid">S6</div><div class="what">Resposta enche o disco</div><div class="how">Timeout curto; a sandbox é sempre apagada; quota a considerar na fase 7</div></div>
+          <div class="risk"><div class="rid">S7</div><div class="what">Resposta vai à internet</div><div class="how"><code>--unshare-all</code> corta a rede</div></div>
+          <div class="risk"><div class="rid">S8</div><div class="what">Alguém publica o repositório com o progresso dentro</div><div class="how">O progresso vive em <code>~/.ft42/</code>, nunca no repositório</div></div>
+        </div>
+      </div>
+
+      <div class="riskgroup" id="r-cont">
+        <h3>Conteúdo</h3>
+        <div class="risks">
+          <div class="risk"><div class="rid">C1</div><div class="what"><span class="state fixed">medido</span>Exercício impossível porque falta um ficheiro que o enunciado promete</div><div class="how">A solução de referência passa sempre em teste; um setup incompleto falha aqui, não com o aluno</div></div>
+          <div class="risk"><div class="rid">C2</div><div class="what"><span class="state fixed">medido</span>A referência deixa de compilar com um compilador novo</div><div class="how"><code>-std=gnu17</code> fixo; os testes correm a referência em todos os exercícios</div></div>
+          <div class="risk"><div class="rid">C3</div><div class="what"><span class="state fixed">medido</span>Enunciados copiados do exercício errado</div><div class="how">Cada exercício tem casos próprios, e respostas erradas típicas testadas</div></div>
+          <div class="risk"><div class="rid">C4</div><div class="what">Dificuldade fora de ordem</div><div class="how">Teste de monotonia por nível, já activo</div></div>
+          <div class="risk"><div class="rid">C5</div><div class="what">Explicação fina que não ensina nada</div><div class="how">Mínimo de 80 caracteres em teste; a qualidade real só se vê a usar, por isso a tua utilização é parte do plano</div></div>
+          <div class="risk"><div class="rid">C6</div><div class="what">Traduções divergem: português actualizado, inglês e francês não</div><div class="how">Teste de paridade de secções entre as três línguas</div></div>
+          <div class="risk"><div class="rid">C7</div><div class="what">Conteúdo desalinha do motor depois de uma mudança</div><div class="how">Validação de esquema ao carregar, com o id do exercício na mensagem</div></div>
+          <div class="risk"><div class="rid">C8</div><div class="what">A biblioteca cresce sem fim e nunca fica pronta</div><div class="how">Só nasce página que um exercício referencia</div></div>
+          <div class="risk"><div class="rid">C9</div><div class="what">Exercício depende de uma ferramenta que a máquina não tem</div><div class="how">O <code>doctor</code> verifica; o exercício declara o que precisa e é saltado com explicação</div></div>
+        </div>
+      </div>
+
+      <div class="riskgroup" id="r-motor">
+        <h3>Motor</h3>
+        <div class="risks">
+          <div class="risk"><div class="rid">M1</div><div class="what"><span class="state fixed">medido e corrigido</span>Falso PASS por binário obsoleto</div><div class="how">O destino é apagado antes de compilar; teste de regressão</div></div>
+          <div class="risk"><div class="rid">M2</div><div class="what"><span class="state fixed">medido e corrigido</span>Falso FAIL por fuga do próprio harness</div><div class="how"><code>core/attribution.py</code> com a saída real do LeakSanitizer em teste</div></div>
+          <div class="risk"><div class="rid">M3</div><div class="what"><span class="state fixed">medido e corrigido</span>Comparar saída com buffers diferentes dá falso negativo</div><div class="how">Sempre em processos separados</div></div>
+          <div class="risk"><div class="rid">M4</div><div class="what"><span class="state fixed">medido e corrigido</span>Caminho absoluto na saída difere entre os dois lados</div><div class="how">Os dois correm sequencialmente no mesmo caminho</div></div>
+          <div class="risk"><div class="rid">M5</div><div class="what"><span class="state fixed">medido e corrigido</span>Saída não-zero da referência tratada como exercício quebrado</div><div class="how">Só crash ou timeout contam; <code>grep</code> sem correspondência é normal</div></div>
+          <div class="risk"><div class="rid">M6</div><div class="what">Locale ou versão de ferramenta muda o resultado</div><div class="how">Ambiente fixo com <code>LC_ALL=C</code>; o <code>doctor</code> mostra versões</div></div>
+          <div class="risk"><div class="rid">M7</div><div class="what">Timeout curto numa máquina lenta</div><div class="how">Configurável por exercício e por variável; medir antes de fixar</div></div>
+          <div class="risk"><div class="rid">M8</div><div class="what">Processo pendurado sobrevive ao timeout</div><div class="how">Mata o grupo, não o filho; teste com neto a escrever num ficheiro</div></div>
+          <div class="risk"><div class="rid">M9</div><div class="what">Base de dados de progresso corrompida</div><div class="how">SQLite com WAL; nunca escrever a meio de uma transacção</div></div>
+          <div class="risk"><div class="rid">M10</div><div class="what">Versão de Python diferente</div><div class="how">Declarar 3.11+, que o <code>tomllib</code> exige; o <code>doctor</code> verifica</div></div>
+        </div>
+      </div>
+
+      <div class="riskgroup" id="r-proj">
+        <h3>Projeto</h3>
+        <div class="risks">
+          <div class="risk"><div class="rid">P1</div><div class="what">Escopo infinito e nunca se termina</div><div class="how">Sete fases, cada uma utilizável sozinha; nenhuma precisa da seguinte</div></div>
+          <div class="risk"><div class="rid">P2</div><div class="what">Manutenção sozinho torna-se insustentável</div><div class="how">Conteúdo como dados, não código; 225 testes como rede</div></div>
+          <div class="risk"><div class="rid">P3</div><div class="what">Fases 3 e 5 são longas e desmotivam</div><div class="how">Ambas entregam por partes: cada página e cada tester vale por si</div></div>
+          <div class="risk"><div class="rid">P4</div><div class="what">Projetos de Python desconhecidos travam a fase 6</div><div class="how">Isolada no fim; nada depende dela</div></div>
+          <div class="risk"><div class="rid">P5</div><div class="what">Updates do examshell original entram em conflito com o fork</div><div class="how">Decidir a política antes da fase 4: seguir o upstream, ou assumir o fork</div></div>
+          <div class="risk"><div class="rid">P6</div><div class="what"><span class="state open">aberto</span>Perder trabalho por não commitar</div><div class="how">O único risco desta lista que piora sozinho com o tempo</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PARTE 4 ================= -->
+    <section id="agora">
+      <h2 class="part">Parte 4 · O que fazer agora</h2>
+      <div class="closing">
+        <h3>Três coisas, por esta ordem</h3>
+        <ol>
+          <li><strong>Commitar o que está feito.</strong> O fork do examshell tem 54
+            ficheiros alterados e 41 apagados sem commit, e o ft42 inteiro está fora do
+            git. É o risco P6.</li>
+          <li><strong>Fase 1, a navegação.</strong> É a tua prioridade declarada e é o
+            que destrava o resto sem retrabalho.</li>
+          <li><strong>Dizer-me os projetos de Python</strong>, para a fase 6 deixar de
+            estar bloqueada.</li>
+        </ol>
+        <p class="alarm"><b>Dos 42 riscos, 41 só se concretizam se alguém fizer algo.</b>
+          O P6 é o único que piora sozinho: cada hora de trabalho novo sem commit é mais
+          trabalho em risco.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    ft42 · plano de execução · 30 nov 2026 · 225 testes a passar
+  </footer>
+
+</div>

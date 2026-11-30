@@ -1,0 +1,509 @@
+#  Escada de conceitos do ft42: de quem nunca tocou num terminal ao fim do
+#  Common Core.
+#
+#  Regras que o carregador valida e que não se podem quebrar:
+#    - todo o `requires` tem de existir;
+#    - nenhum conceito pode exigir outro de nível mais alto;
+#    - não pode haver dependências circulares.
+#
+#  `name` é em português. A tradução para inglês e francês vive em
+#  packs/i18n/<lingua>.toml e substitui este campo em tempo de execução.
+#
+#  Níveis: 0 zero · 1 iniciante · 2 base · 3 intermédio · 4 avançado · 5 perito
+
+# ===========================================================================
+#  NÍVEL 0 — quem nunca tocou num terminal
+# ===========================================================================
+
+[[concept]]
+id = "terminal"
+name = "o que é um terminal"
+level = 0
+
+[[concept]]
+id = "caminhos"
+name = "caminhos, pastas e ficheiros"
+level = 0
+requires = ["terminal"]
+
+[[concept]]
+id = "navegar"
+name = "navegar entre pastas (cd, ls, pwd)"
+level = 0
+requires = ["caminhos"]
+
+[[concept]]
+id = "ver-ficheiros"
+name = "ver o conteúdo de um ficheiro (cat, less)"
+level = 0
+requires = ["navegar"]
+
+[[concept]]
+id = "criar-apagar"
+name = "criar, copiar, mover e apagar"
+level = 0
+requires = ["navegar"]
+
+[[concept]]
+id = "ajuda"
+name = "pedir ajuda ao sistema (man, --help)"
+level = 0
+requires = ["terminal"]
+
+[[concept]]
+id = "editor"
+name = "escrever num editor de texto"
+level = 0
+requires = ["criar-apagar"]
+
+# ===========================================================================
+#  NÍVEL 1 — iniciante: a primeira linha de código
+# ===========================================================================
+
+[[concept]]
+id = "permissoes"
+name = "permissões de ficheiros (chmod)"
+level = 1
+requires = ["criar-apagar"]
+
+[[concept]]
+id = "redireccao"
+name = "redirecionar entrada e saída (>, <, >>)"
+level = 1
+requires = ["ver-ficheiros"]
+
+[[concept]]
+id = "pipe"
+name = "ligar comandos com pipes"
+level = 1
+requires = ["redireccao"]
+
+[[concept]]
+id = "variavel-shell"
+name = "variáveis de shell e ambiente"
+level = 1
+requires = ["terminal"]
+
+[[concept]]
+id = "compilar"
+name = "o que um compilador faz"
+level = 1
+requires = ["editor", "ajuda"]
+
+[[concept]]
+id = "main"
+name = "a função main e o primeiro programa"
+level = 1
+requires = ["compilar"]
+
+[[concept]]
+id = "tipos"
+name = "tipos e variáveis em C"
+level = 1
+requires = ["main"]
+
+[[concept]]
+id = "operadores"
+name = "operadores aritméticos e lógicos"
+level = 1
+requires = ["tipos"]
+
+[[concept]]
+id = "condicao"
+name = "condições (if, else)"
+level = 1
+requires = ["operadores"]
+
+[[concept]]
+id = "ciclo"
+name = "ciclos (while, for)"
+level = 1
+requires = ["condicao"]
+
+[[concept]]
+id = "write"
+name = "escrever no ecrã com write"
+level = 1
+requires = ["main"]
+
+# ===========================================================================
+#  NÍVEL 2 — base: nível Piscine
+# ===========================================================================
+
+[[concept]]
+id = "funcao"
+name = "declarar e chamar funções"
+level = 2
+requires = ["ciclo"]
+
+[[concept]]
+id = "escopo"
+name = "escopo e tempo de vida das variáveis"
+level = 2
+requires = ["funcao"]
+
+[[concept]]
+id = "array"
+name = "arrays"
+level = 2
+requires = ["ciclo"]
+
+[[concept]]
+id = "string"
+name = "strings em C e o terminador nulo"
+level = 2
+requires = ["array"]
+
+[[concept]]
+id = "ascii"
+name = "caracteres e a tabela ASCII"
+level = 2
+requires = ["tipos"]
+
+[[concept]]
+id = "argumentos"
+name = "argc e argv"
+level = 2
+requires = ["string", "funcao"]
+
+[[concept]]
+id = "recursao"
+name = "recursão"
+level = 2
+requires = ["funcao"]
+
+[[concept]]
+id = "glob"
+name = "padrões e expansão na shell"
+level = 2
+requires = ["pipe"]
+
+[[concept]]
+id = "script-shell"
+name = "escrever um script de shell"
+level = 2
+requires = ["variavel-shell", "permissoes", "condicao"]
+
+[[concept]]
+id = "procurar"
+name = "procurar texto e ficheiros (grep, find)"
+level = 2
+requires = ["pipe"]
+
+# ===========================================================================
+#  NÍVEL 3 — intermédio: Libft, ft_printf, get_next_line
+# ===========================================================================
+
+[[concept]]
+id = "ponteiro"
+name = "ponteiros"
+level = 3
+requires = ["array", "escopo"]
+
+[[concept]]
+id = "aritmetica-ponteiros"
+name = "aritmética de ponteiros"
+level = 3
+requires = ["ponteiro"]
+
+[[concept]]
+id = "ponteiro-ponteiro"
+name = "ponteiros para ponteiros"
+level = 3
+requires = ["aritmetica-ponteiros"]
+
+[[concept]]
+id = "stack-heap"
+name = "stack e heap"
+level = 3
+requires = ["ponteiro"]
+
+[[concept]]
+id = "malloc"
+name = "memória dinâmica (malloc, free)"
+level = 3
+requires = ["stack-heap"]
+
+[[concept]]
+id = "leak"
+name = "fugas de memória e como as encontrar"
+level = 3
+requires = ["malloc"]
+
+[[concept]]
+id = "struct"
+name = "structs"
+level = 3
+requires = ["ponteiro"]
+
+[[concept]]
+id = "lista-ligada"
+name = "listas ligadas"
+level = 3
+requires = ["struct", "malloc"]
+
+[[concept]]
+id = "ponteiro-funcao"
+name = "ponteiros para funções"
+level = 3
+requires = ["ponteiro", "funcao"]
+
+[[concept]]
+id = "header"
+name = "ficheiros de cabeçalho e guardas de inclusão"
+level = 3
+requires = ["funcao"]
+
+[[concept]]
+id = "makefile"
+name = "Makefile: alvos, regras e dependências"
+level = 3
+requires = ["compilar", "header"]
+
+[[concept]]
+id = "makefile-variaveis"
+name = "Makefile: variáveis e regras automáticas"
+level = 3
+requires = ["makefile"]
+
+[[concept]]
+id = "biblioteca-estatica"
+name = "bibliotecas estáticas (ar, .a)"
+level = 3
+requires = ["makefile"]
+
+[[concept]]
+id = "variadicos"
+name = "funções variádicas (va_list)"
+level = 3
+requires = ["ponteiro-funcao"]
+
+[[concept]]
+id = "bases-numericas"
+name = "bases numéricas e conversão"
+level = 3
+requires = ["aritmetica-ponteiros"]
+
+[[concept]]
+id = "fd"
+name = "descritores de ficheiro"
+level = 3
+requires = ["write", "malloc"]
+
+[[concept]]
+id = "ler-ficheiro"
+name = "ler de um ficheiro (open, read, close)"
+level = 3
+requires = ["fd"]
+
+[[concept]]
+id = "variavel-estatica"
+name = "variáveis estáticas e estado entre chamadas"
+level = 3
+requires = ["escopo", "malloc"]
+
+[[concept]]
+id = "norma"
+name = "a Norma da 42"
+level = 3
+requires = ["funcao", "header"]
+
+[[concept]]
+id = "depurar"
+name = "depurar com gdb e sanitizers"
+level = 3
+requires = ["leak"]
+
+# ===========================================================================
+#  NÍVEL 4 — avançado: pipex, minitalk, philosophers, minishell
+# ===========================================================================
+
+[[concept]]
+id = "processo"
+name = "processos e fork"
+level = 4
+requires = ["fd"]
+
+[[concept]]
+id = "exec"
+name = "substituir o programa (exec)"
+level = 4
+requires = ["processo", "argumentos"]
+
+[[concept]]
+id = "wait"
+name = "esperar por filhos e códigos de saída"
+level = 4
+requires = ["processo"]
+
+[[concept]]
+id = "pipe-sistema"
+name = "pipes ao nível do sistema"
+level = 4
+requires = ["processo", "pipe"]
+
+[[concept]]
+id = "sinal"
+name = "sinais"
+level = 4
+requires = ["processo"]
+
+[[concept]]
+id = "thread"
+name = "threads"
+level = 4
+requires = ["processo", "stack-heap"]
+
+[[concept]]
+id = "mutex"
+name = "exclusão mútua (mutex)"
+level = 4
+requires = ["thread"]
+
+[[concept]]
+id = "race-condition"
+name = "condições de corrida e deadlocks"
+level = 4
+requires = ["mutex"]
+
+[[concept]]
+id = "parsing"
+name = "análise sintática de texto"
+level = 4
+requires = ["ponteiro-ponteiro", "lista-ligada"]
+
+[[concept]]
+id = "arvore-sintatica"
+name = "árvores sintáticas"
+level = 4
+requires = ["parsing", "recursao"]
+
+[[concept]]
+id = "ordenacao"
+name = "algoritmos de ordenação e complexidade"
+level = 4
+requires = ["array", "recursao"]
+
+[[concept]]
+id = "socket"
+name = "sockets e rede"
+level = 4
+requires = ["fd", "processo"]
+
+[[concept]]
+id = "multiplexing"
+name = "multiplexagem de entrada/saída (select, poll)"
+level = 4
+requires = ["socket"]
+
+[[concept]]
+id = "janela-grafica"
+name = "janela gráfica e ciclo de eventos"
+level = 4
+requires = ["struct", "ponteiro-funcao"]
+
+[[concept]]
+id = "python-base"
+name = "Python: sintaxe e estruturas de dados"
+level = 4
+requires = ["funcao", "struct"]
+
+[[concept]]
+id = "python-ambiente"
+name = "Python: ambientes virtuais e pacotes"
+level = 4
+requires = ["python-base", "script-shell"]
+
+[[concept]]
+id = "python-testes"
+name = "Python: testes automáticos"
+level = 4
+requires = ["python-ambiente"]
+
+# ===========================================================================
+#  NÍVEL 5 — perito: C++, cub3d/miniRT, webserv, transcendence
+# ===========================================================================
+
+[[concept]]
+id = "cpp-classe"
+name = "C++: classes e encapsulamento"
+level = 5
+requires = ["struct", "ponteiro"]
+
+[[concept]]
+id = "cpp-canonica"
+name = "C++: forma canónica ortodoxa"
+level = 5
+requires = ["cpp-classe"]
+
+[[concept]]
+id = "cpp-heranca"
+name = "C++: herança e polimorfismo"
+level = 5
+requires = ["cpp-canonica"]
+
+[[concept]]
+id = "cpp-template"
+name = "C++: templates"
+level = 5
+requires = ["cpp-heranca"]
+
+[[concept]]
+id = "cpp-stl"
+name = "C++: contentores e iteradores da STL"
+level = 5
+requires = ["cpp-template"]
+
+[[concept]]
+id = "cpp-excecoes"
+name = "C++: exceções"
+level = 5
+requires = ["cpp-classe"]
+
+[[concept]]
+id = "algebra-3d"
+name = "vetores, matrizes e geometria 3D"
+level = 5
+requires = ["ordenacao"]
+
+[[concept]]
+id = "raytracing"
+name = "interseções e iluminação"
+level = 5
+requires = ["algebra-3d", "janela-grafica"]
+
+[[concept]]
+id = "http"
+name = "o protocolo HTTP"
+level = 5
+requires = ["multiplexing", "parsing"]
+
+[[concept]]
+id = "concorrencia-servidor"
+name = "servir muitos clientes ao mesmo tempo"
+level = 5
+requires = ["multiplexing", "race-condition"]
+
+[[concept]]
+id = "docker"
+name = "contentores e Docker"
+level = 5
+requires = ["script-shell", "processo"]
+
+[[concept]]
+id = "base-dados"
+name = "bases de dados e persistência"
+level = 5
+requires = ["parsing"]
+
+[[concept]]
+id = "web-frontend"
+name = "a web do lado do cliente"
+level = 5
+requires = ["http"]
+
+[[concept]]
+id = "arquitetura"
+name = "arquitetura e separação de responsabilidades"
+level = 5
+requires = ["cpp-heranca", "concorrencia-servidor"]

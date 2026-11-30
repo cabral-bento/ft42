@@ -1,0 +1,624 @@
+#  Exercícios 027–042 — nível 2
+#  Procurar, filtrar e transformar texto. As ferramentas que fazem a shell
+#  valer a pena para trabalho real.
+
+[[exercise]]
+id = "shell/027"
+title = "Procurar texto num ficheiro"
+level = 2
+teaches = ["procurar"]
+requires = ["pipe"]
+statement = """
+O ficheiro `alunos.txt` tem uma linha por aluno.
+
+**Imprime apenas as linhas que contêm a palavra `aprovado`.**
+"""
+solution = "grep aprovado alunos.txt"
+hints = [
+  "O comando de procurar texto tem quatro letras e começa por `g`.",
+  "`grep <padrão> <ficheiro>`",
+]
+explanation = """
+`grep` imprime as linhas que correspondem a um padrão.
+
+O nome vem do editor `ed`, do comando `g/re/p` — **g**lobally search for a
+**r**egular **e**xpression and **p**rint. É um dos comandos mais usados de todo o
+Unix.
+
+A forma básica é `grep padrão ficheiro`. Também lê de um pipe, e é aí que brilha:
+`ls | grep .txt` filtra a listagem.
+"""
+
+[[exercise.case]]
+setup = """printf 'ana aprovado\\nbruno reprovado\\ncarlos aprovado\\n' > alunos.txt"""
+
+[[exercise.case]]
+name = "nenhuma correspondência"
+setup = """printf 'ana reprovado\\nbruno reprovado\\n' > alunos.txt"""
+compare = ["stdout"]
+
+
+[[exercise]]
+id = "shell/028"
+title = "Procurar sem distinguir maiúsculas"
+level = 2
+teaches = ["procurar"]
+requires = ["procurar"]
+statement = """
+O ficheiro `cidades.txt` tem nomes escritos de forma inconsistente: `Lisboa`,
+`lisboa`, `LISBOA`.
+
+**Imprime todas as linhas que contêm `lisboa`, independentemente de maiúsculas ou
+minúsculas.**
+"""
+solution = "grep -i lisboa cidades.txt"
+hints = [
+  "O `grep` tem uma opção para ignorar a diferença entre maiúsculas e minúsculas.",
+  "É a primeira letra de 'ignore-case': `-i`",
+]
+explanation = """
+`grep -i` ignora a diferença entre maiúsculas e minúsculas.
+
+As opções do `grep` que vale a pena saber de cor:
+
+- `-i` ignora maiúsculas/minúsculas
+- `-v` inverte: mostra as linhas que **não** correspondem
+- `-n` mostra o número da linha
+- `-c` conta as linhas correspondentes em vez de as mostrar
+- `-w` só corresponde a palavras inteiras
+- `-r` desce recursivamente pelas subpastas
+"""
+
+[[exercise.case]]
+setup = """printf 'Lisboa\\nPorto\\nlisboa\\nFaro\\nLISBOA\\n' > cidades.txt"""
+
+
+[[exercise]]
+id = "shell/029"
+title = "Procurar o que NÃO corresponde"
+level = 2
+teaches = ["procurar"]
+requires = ["procurar"]
+statement = """
+O ficheiro `config.txt` tem linhas de configuração e linhas de comentário. Os
+comentários começam por `#`.
+
+**Imprime apenas as linhas que NÃO são comentários.**
+"""
+solution = "grep -v '^#' config.txt"
+hints = [
+  "O `grep` tem uma opção para inverter a seleção.",
+  "É `-v`. E para dizer 'começa por #', o padrão é `^#`.",
+]
+explanation = """
+`grep -v` inverte: mostra o que não corresponde.
+
+O `^` no padrão significa **início da linha**. `^#` corresponde a linhas que
+começam por `#`, e não a linhas que têm um `#` no meio — o que importa, porque
+`porta=80 # comentário` é configuração, não comentário.
+
+Isto é a tua primeira expressão regular. Os símbolos essenciais:
+
+| símbolo | significado |
+|---|---|
+| `^` | início da linha |
+| `$` | fim da linha |
+| `.` | um caractere qualquer |
+| `*` | zero ou mais do anterior |
+| `[abc]` | um dos caracteres a, b ou c |
+
+Põe o padrão entre aspas simples, senão a shell tenta interpretar os símbolos
+antes de o `grep` os ver.
+"""
+
+[[exercise.case]]
+setup = """printf '# comentario\\nporta=80\\n# outro\\nhost=local\\n' > config.txt"""
+
+
+[[exercise]]
+id = "shell/030"
+title = "Procurar em todas as subpastas"
+level = 2
+teaches = ["procurar"]
+requires = ["procurar"]
+statement = """
+Há uma pasta `src` com ficheiros em várias subpastas. Alguns contêm a palavra
+`TODO`.
+
+**Procura `TODO` em todos os ficheiros dentro de `src`, incluindo subpastas,
+mostrando o nome do ficheiro e a linha.**
+"""
+solution = "grep -r TODO src"
+hints = [
+  "O `grep` tem uma opção para descer às subpastas.",
+  "É a primeira letra de 'recursive': `grep -r TODO src`",
+]
+explanation = """
+`grep -r padrão pasta` desce recursivamente por toda a árvore.
+
+Quando o `grep` procura em mais de um ficheiro, prefixa cada linha com o nome do
+ficheiro — é isso que torna o `-r` útil: dá-te logo onde está cada ocorrência.
+
+Combinação muito usada no dia a dia: `grep -rn TODO .` procura em tudo a partir
+da pasta actual e mostra ficheiro e número de linha, para poderes saltar
+directamente para lá no editor.
+"""
+
+[[exercise.case]]
+setup = """mkdir -p src/util && printf 'linha\\n# TODO arranjar\\n' > src/main.c && printf 'nada aqui\\n' > src/util/a.c && printf '# TODO testar\\n' > src/util/b.c"""
+
+
+[[exercise]]
+id = "shell/031"
+title = "Encontrar ficheiros pelo nome"
+level = 2
+teaches = ["procurar"]
+requires = ["procurar"]
+statement = """
+Há ficheiros espalhados por várias subpastas. Alguns terminam em `.txt`.
+
+**Encontra todos os ficheiros terminados em `.txt` a partir da pasta actual.**
+
+Nota: a ordem em que aparecem tem de ser a mesma que a da solução de referência,
+por isso ordena o resultado.
+"""
+solution = "find . -name '*.txt' | sort"
+hints = [
+  "O comando chama-se `find`. A forma é `find <onde> -name <padrão>`.",
+  "`find . -name '*.txt'` — o ponto significa 'a partir daqui'.",
+  "Depois passa o resultado por `sort`.",
+]
+explanation = """
+`find` procura **ficheiros**; o `grep` procura **dentro** de ficheiros. É a
+distinção que mais confunde no início.
+
+`find . -name '*.txt'`:
+
+- `.` — onde começar a procurar
+- `-name '*.txt'` — o nome tem de corresponder a este padrão
+
+As aspas são obrigatórias. Sem elas, a shell expande o `*.txt` antes de o `find`
+o receber, e o resultado é outro.
+
+Como o `find` percorre a árvore pela ordem em que o sistema de ficheiros lhe
+responde, a ordem não é garantida. Por isso se junta `| sort` quando o resultado
+tem de ser previsível.
+"""
+
+[[exercise.case]]
+setup = "mkdir -p a/b && touch um.txt a/dois.txt a/b/tres.txt a/outro.md"
+
+
+[[exercise]]
+id = "shell/032"
+title = "Encontrar só pastas"
+level = 2
+teaches = ["procurar"]
+requires = ["procurar"]
+statement = """
+A pasta actual tem subpastas e ficheiros misturados.
+
+**Encontra apenas as pastas, a partir da pasta actual, ordenadas.**
+"""
+solution = "find . -type d | sort"
+hints = [
+  "O `find` tem uma opção para filtrar por tipo.",
+  "`-type d` para pastas ('directory'), `-type f` para ficheiros.",
+]
+explanation = """
+`-type` filtra pelo tipo de entrada:
+
+- `-type f` ficheiro normal
+- `-type d` pasta
+- `-type l` ligação simbólica
+
+Repara que o resultado inclui `.`, a própria pasta actual — ela também é uma
+pasta. Se não a quiseres, `find . -mindepth 1 -type d`.
+
+Outros filtros muito úteis do `find`:
+
+- `-size +1M` maiores que 1 megabyte
+- `-mtime -7` modificados nos últimos 7 dias
+- `-empty` vazios
+"""
+
+[[exercise.case]]
+setup = "mkdir -p alfa/beta gama && touch f1.txt alfa/f2.txt"
+
+
+[[exercise]]
+id = "shell/033"
+title = "Padrões com asterisco"
+level = 2
+teaches = ["glob"]
+requires = ["pipe"]
+statement = """
+A pasta tem `a.txt`, `b.txt`, `c.md` e `d.png`.
+
+**Lista apenas os ficheiros terminados em `.txt`**, usando um padrão na própria
+linha de comandos (não o `find`, não o `grep`).
+"""
+solution = "ls *.txt"
+hints = [
+  "A própria shell sabe expandir padrões, antes de o comando correr.",
+  "O `*` substitui qualquer sequência de caracteres: `ls *.txt`",
+]
+explanation = """
+O `*` é expandido **pela shell**, não pelo comando. Chama-se *globbing*.
+
+Quando escreves `ls *.txt`, a shell olha para a pasta, encontra `a.txt` e `b.txt`,
+e corre na verdade `ls a.txt b.txt`. O `ls` nunca vê o asterisco.
+
+Isto explica duas coisas que confundem no início:
+
+- se nenhum ficheiro corresponder, a shell deixa o `*.txt` literal e o comando
+  queixa-se de um ficheiro chamado `*.txt`;
+- é por isso que o padrão do `find` precisa de aspas: ali queremos que o `find`
+  receba o asterisco em vez de a shell o expandir.
+"""
+
+[[exercise.case]]
+setup = "touch a.txt b.txt c.md d.png"
+
+
+[[exercise]]
+id = "shell/034"
+title = "Padrões mais precisos"
+level = 2
+teaches = ["glob"]
+requires = ["glob"]
+statement = """
+A pasta tem `log1.txt`, `log2.txt`, `log10.txt` e `logA.txt`.
+
+**Lista apenas os que têm exactamente um dígito depois de `log`** — ou seja,
+`log1.txt` e `log2.txt`, mas não `log10.txt` nem `logA.txt`.
+"""
+solution = "ls log[0-9].txt"
+hints = [
+  "O `?` substitui exactamente um caractere qualquer; `[...]` substitui um de um conjunto.",
+  "Precisas de 'um dígito', não 'um caractere qualquer': `[0-9]`",
+]
+explanation = """
+Além do `*`, a shell conhece:
+
+| padrão | corresponde a |
+|---|---|
+| `?` | exactamente um caractere qualquer |
+| `[0-9]` | um dígito |
+| `[a-z]` | uma minúscula |
+| `[abc]` | um de `a`, `b` ou `c` |
+| `[!abc]` | qualquer um **excepto** esses |
+
+`log?.txt` também resolvia este exercício, mas incluiria o `logA.txt`. O
+`[0-9]` é mais preciso, e precisão é o que evita apagar o ficheiro errado.
+"""
+
+[[exercise.case]]
+setup = "touch log1.txt log2.txt log10.txt logA.txt"
+
+
+[[exercise]]
+id = "shell/035"
+title = "Cortar colunas"
+level = 2
+teaches = ["procurar"]
+requires = ["pipe"]
+statement = """
+O ficheiro `notas.csv` tem linhas no formato `nome,disciplina,nota`:
+
+    ana,matematica,18
+    bruno,fisica,12
+
+**Imprime apenas a primeira coluna** (os nomes).
+"""
+solution = "cut -d, -f1 notas.csv"
+hints = [
+  "O comando chama-se `cut`. Precisa de saber qual é o separador e qual o campo.",
+  "`-d` define o separador ('delimiter'), `-f` escolhe o campo ('field').",
+  "`cut -d, -f1 notas.csv`",
+]
+explanation = """
+`cut` extrai colunas.
+
+- `-d,` diz que o separador é a vírgula. Por omissão é o tab.
+- `-f1` escolhe o primeiro campo. `-f1,3` escolhe o primeiro e o terceiro;
+  `-f2-` do segundo até ao fim.
+
+O `cut` é simples e rápido, mas rígido: trata cada ocorrência do separador como
+uma fronteira, por isso não lida bem com campos de largura variável separados por
+vários espaços. Para esses casos usa-se o `awk`, que vem a seguir.
+"""
+
+[[exercise.case]]
+setup = """printf 'ana,matematica,18\\nbruno,fisica,12\\ncarlos,quimica,15\\n' > notas.csv"""
+
+[[exercise.case]]
+name = "terceira coluna também"
+setup = """printf 'ana,mat,18\\nbruno,fis,12\\n' > notas.csv"""
+
+
+[[exercise]]
+id = "shell/036"
+title = "Trocar caracteres"
+level = 2
+teaches = ["procurar"]
+requires = ["pipe"]
+statement = """
+O ficheiro `texto.txt` tem texto em minúsculas.
+
+**Imprime o conteúdo todo em MAIÚSCULAS.**
+"""
+solution = "tr 'a-z' 'A-Z' < texto.txt"
+hints = [
+  "O comando chama-se `tr` ('translate'). Recebe dois conjuntos de caracteres.",
+  "`tr 'a-z' 'A-Z'`. E o `tr` só lê da entrada padrão, não aceita nome de ficheiro.",
+]
+explanation = """
+`tr conjunto1 conjunto2` substitui cada caractere do primeiro conjunto pelo
+caractere na mesma posição do segundo.
+
+Detalhe importante: o `tr` **não aceita** um nome de ficheiro como argumento. Só
+lê da entrada padrão. Por isso é `tr 'a-z' 'A-Z' < texto.txt` ou
+`cat texto.txt | tr 'a-z' 'A-Z'`.
+
+Usos frequentes:
+
+- `tr -d ' '` apaga todos os espaços (`-d` de delete)
+- `tr -s ' '` reduz espaços repetidos a um só (`-s` de squeeze)
+- `tr '\\n' ' '` transforma linhas numa só linha
+"""
+
+[[exercise.case]]
+setup = """printf 'ola mundo\\nsegunda linha\\n' > texto.txt"""
+
+
+[[exercise]]
+id = "shell/037"
+title = "Substituir texto"
+level = 2
+teaches = ["procurar"]
+requires = ["procurar"]
+statement = """
+O ficheiro `receita.txt` tem a palavra `açucar` escrita três vezes (sem cedilha:
+`acucar`).
+
+**Imprime o conteúdo com todas as ocorrências de `acucar` substituídas por
+`mel`.** O ficheiro em si não deve mudar.
+"""
+solution = "sed 's/acucar/mel/g' receita.txt"
+hints = [
+  "O comando chama-se `sed` ('stream editor').",
+  "A sintaxe de substituição é `s/antigo/novo/`.",
+  "Para substituir todas as ocorrências de cada linha, e não só a primeira, acrescenta `g` no fim.",
+]
+explanation = """
+`sed 's/antigo/novo/g'` substitui texto.
+
+Lê-se: **s**ubstitute, `antigo` por `novo`, **g**lobalmente (em todas as
+ocorrências da linha). Sem o `g`, só substitui a primeira de cada linha.
+
+O `sed` imprime o resultado e não toca no ficheiro. Para alterar o ficheiro no
+lugar, usa-se `sed -i`, e aí vale a pena guardar uma cópia primeiro — `sed -i`
+mal escrito estraga o ficheiro sem forma de voltar atrás.
+
+O separador não tem de ser `/`. Quando o texto tem barras, é mais legível usar
+outro: `sed 's|/usr/local|/opt|g'`.
+"""
+
+[[exercise.case]]
+setup = """printf 'junta acucar\\nmexe o acucar e mais acucar\\nfim\\n' > receita.txt"""
+compare = ["stdout", "tree"]
+
+
+[[exercise]]
+id = "shell/038"
+title = "Escolher campos com awk"
+level = 2
+teaches = ["procurar"]
+requires = ["procurar"]
+statement = """
+O ficheiro `pessoas.txt` tem nome e idade separados por **vários espaços**, de
+largura irregular:
+
+    ana      25
+    bruno       31
+
+**Imprime apenas a segunda coluna** (as idades).
+
+O `cut` não serve bem aqui, porque o número de espaços varia.
+"""
+solution = "awk '{print $2}' pessoas.txt"
+hints = [
+  "O comando é o `awk`. Por omissão, parte cada linha por espaços.",
+  "Dentro do programa, `$1` é o primeiro campo, `$2` o segundo.",
+  "`awk '{print $2}' ficheiro`",
+]
+explanation = """
+`awk '{print $2}'` imprime o segundo campo de cada linha.
+
+O `awk` é uma linguagem de programação pequena, feita para texto em colunas. O que
+está entre `{ }` corre uma vez por cada linha de entrada.
+
+Porque é melhor que o `cut` aqui: o `awk` trata **qualquer sequência** de espaços
+ou tabs como um único separador. O `cut -d' '` contaria cada espaço como uma
+fronteira e devolveria campos vazios.
+
+O essencial para o dia a dia:
+
+- `$0` a linha toda, `$1` o primeiro campo, `$NF` o último
+- `awk -F,` muda o separador para vírgula
+- `awk '$2 > 30 {print $1}'` imprime o nome só quando a idade passa de 30
+"""
+
+[[exercise.case]]
+setup = """printf 'ana      25\\nbruno       31\\ncarlos  19\\n' > pessoas.txt"""
+
+[[exercise.case]]
+name = "com tabs pelo meio"
+setup = """printf 'ana\\t25\\nbruno \\t 31\\n' > pessoas.txt"""
+
+
+[[exercise]]
+id = "shell/039"
+title = "Contar e ordenar por frequência"
+level = 2
+teaches = ["procurar"]
+requires = ["procurar"]
+statement = """
+O ficheiro `acessos.txt` tem uma cidade por linha, repetidas várias vezes.
+
+**Imprime cada cidade uma vez, precedida do número de vezes que aparece, ordenada
+da mais frequente para a menos frequente.**
+
+O formato é o que o `uniq -c` produz.
+"""
+solution = "sort acessos.txt | uniq -c | sort -rn"
+hints = [
+  "Precisas de três passos ligados por pipes: juntar os iguais, contá-los, ordenar pela contagem.",
+  "`sort` junta os iguais; `uniq -c` conta; falta ordenar pelo número.",
+  "Para ordenar por número e do maior para o menor: `sort -rn`",
+]
+explanation = """
+    sort acessos.txt | uniq -c | sort -rn
+
+Esta receita de três passos é das mais usadas de toda a shell. Vale a pena
+perceber cada um:
+
+1. `sort` põe as linhas iguais juntas, porque o `uniq` só vê repetidos seguidos;
+2. `uniq -c` colapsa cada grupo numa linha, prefixada pela contagem;
+3. `sort -rn` ordena **n**umericamente e ao contrá**r**io, pondo o maior primeiro.
+
+O `-n` é indispensável: sem ele a ordenação é alfabética e `9` vem depois de `10`.
+
+Junta-lhe `| head -3` e tens "os três mais frequentes".
+"""
+
+[[exercise.case]]
+setup = """printf 'lisboa\\nporto\\nlisboa\\nfaro\\nlisboa\\nporto\\n' > acessos.txt"""
+
+
+[[exercise]]
+id = "shell/040"
+title = "Juntar comandos com xargs"
+level = 2
+teaches = ["procurar"]
+requires = ["procurar", "glob"]
+statement = """
+Há vários ficheiros `.log` em subpastas. Queres saber o total de linhas de todos
+juntos.
+
+O `find` dá-te a lista de nomes, mas o `wc` precisa de os receber como
+**argumentos**, não pela entrada padrão.
+
+**Conta o total de linhas de todos os ficheiros `.log`, imprimindo só o número
+total.**
+"""
+solution = "find . -name '*.log' | sort | xargs cat | wc -l"
+hints = [
+  "O `xargs` transforma linhas da entrada em argumentos de um comando.",
+  "`find ... | xargs cat` junta o conteúdo de todos.",
+  "Depois é só contar as linhas com `wc -l`.",
+]
+explanation = """
+`xargs` resolve um desencontro muito comum: alguns comandos leem da entrada
+padrão, outros só aceitam argumentos. O `xargs` converte uma coisa na outra.
+
+`find . -name '*.log' | xargs cat` constrói e corre
+`cat ./a.log ./b/c.log ...`.
+
+Duas notas práticas:
+
+- `wc -l` com vários ficheiros imprime uma linha por ficheiro mais um total. Ao
+  passar pelo `cat` primeiro, o `wc` vê um único fluxo e dá só o número.
+- Nomes com espaços partem o `xargs`. A forma segura é
+  `find . -name '*.log' -print0 | xargs -0 cat`, que usa o byte zero como
+  separador em vez do espaço.
+"""
+
+[[exercise.case]]
+setup = """mkdir -p sub && printf 'a\\nb\\n' > um.log && printf 'c\\nd\\ne\\n' > sub/dois.log"""
+
+
+[[exercise]]
+id = "shell/041"
+title = "Guardar o resultado numa variável"
+level = 2
+teaches = ["variavel-shell"]
+requires = ["variavel-shell", "pipe"]
+statement = """
+A pasta tem quatro ficheiros.
+
+**Guarda o número de ficheiros numa variável chamada `total` e depois imprime a
+frase `Ha N ficheiros`**, onde `N` é esse número.
+"""
+solution = """total=$(ls | wc -l)
+echo "Ha $total ficheiros\""""
+hints = [
+  "Para capturar a saída de um comando numa variável, usa-se `$( )`.",
+  "`total=$(ls | wc -l)` — sem espaços em volta do `=`.",
+  "Depois `echo \"Ha $total ficheiros\"`.",
+]
+explanation = """
+`$(comando)` corre o comando e substitui a expressão pela sua saída. Chama-se
+*command substitution*.
+
+    total=$(ls | wc -l)
+
+Três regras que não podes esquecer:
+
+- **sem espaços** em volta do `=`. `total = 5` é lido como o comando `total`;
+- `$(...)` remove as mudanças de linha do fim, o que aqui é conveniente;
+- usa **aspas duplas** ao expandir: `"$total"`. Com aspas simples, `'$total'`
+  imprime literalmente `$total`, porque as aspas simples não expandem nada.
+
+Vais ver a forma antiga `` `comando` `` em scripts velhos. Faz o mesmo, mas não se
+pode aninhar e é fácil de confundir com aspas. Usa `$( )`.
+"""
+
+[[exercise.case]]
+setup = "touch a b c d"
+
+
+[[exercise]]
+id = "shell/042"
+title = "Encadear vários filtros"
+level = 2
+teaches = ["pipe", "procurar"]
+requires = ["procurar", "pipe"]
+statement = """
+O ficheiro `registo.txt` tem linhas como:
+
+    2026-01-05 ERRO base de dados
+    2026-01-05 INFO arranque
+    2026-01-06 ERRO rede
+
+**Imprime as 2 datas mais frequentes entre as linhas que contêm `ERRO`**, no
+formato do `uniq -c` e da mais frequente para a menos.
+"""
+solution = "grep ERRO registo.txt | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -2"
+hints = [
+  "São cinco passos: filtrar as linhas de erro, extrair a data, contar, ordenar, limitar.",
+  "A data é o primeiro campo separado por espaço: `cut -d' ' -f1`.",
+  "No fim, `| head -2` para ficar com as duas primeiras.",
+]
+explanation = """
+    grep ERRO registo.txt | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -2
+
+Seis comandos, cada um com uma tarefa:
+
+1. `grep ERRO` — fica só com as linhas que interessam
+2. `cut -d' ' -f1` — extrai a data
+3. `sort` — junta as datas iguais
+4. `uniq -c` — conta cada grupo
+5. `sort -rn` — ordena pela contagem, maior primeiro
+6. `head -2` — fica com as duas primeiras
+
+É esta a filosofia do Unix: cada programa faz uma coisa bem, e combinam-se.
+
+A melhor forma de construir um pipeline destes é **por partes**: corre o primeiro
+comando, vê o resultado, acrescenta o segundo, vê outra vez. Escrever os seis de
+uma vez e tentar perceber o que está mal é muito mais difícil.
+"""
+
+[[exercise.case]]
+setup = """printf '2026-01-05 ERRO base\\n2026-01-05 INFO arranque\\n2026-01-06 ERRO rede\\n2026-01-05 ERRO disco\\n2026-01-07 INFO ok\\n2026-01-06 ERRO rede\\n' > registo.txt"""

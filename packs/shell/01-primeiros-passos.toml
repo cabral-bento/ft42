@@ -1,0 +1,434 @@
+#  Exercícios 001–012 — nível 0
+#  Para quem nunca abriu um terminal. Cada exercício introduz UM comando.
+#
+#  A tua resposta é corrida com bash numa pasta preparada, e comparada com a
+#  solução de referência corrida numa pasta idêntica. Qualquer resposta que
+#  produza o mesmo efeito está correcta.
+
+[[exercise]]
+id = "shell/001"
+title = "Onde estou?"
+level = 0
+teaches = ["navegar"]
+requires = ["terminal"]
+statement = """
+Quando abres um terminal, estás sempre *dentro* de uma pasta. Chama-se a pasta de
+trabalho actual.
+
+Antes de poderes mexer em ficheiros, precisas de saber onde estás. É como olhar
+para a placa da rua antes de pedir direções.
+
+**Escreve o comando que imprime a pasta onde estás.**
+"""
+solution = "pwd"
+hints = [
+  "O comando tem três letras e é uma abreviatura em inglês.",
+  "'print working directory' — imprimir a pasta de trabalho.",
+]
+explanation = """
+`pwd` significa **p**rint **w**orking **d**irectory.
+
+Imprime o caminho completo (chamado *caminho absoluto*) desde a raiz do sistema
+até onde estás, por exemplo `/home/cabral/Desktop`.
+
+A raiz do sistema é `/`. Todos os caminhos absolutos começam por `/`, tal como
+todos os endereços postais começam no país.
+"""
+
+[[exercise.case]]
+name = "imprime a pasta actual"
+
+[[exercise.case]]
+name = "funciona em qualquer pasta"
+setup = "mkdir -p alpha/beta && cd alpha/beta"
+
+
+[[exercise]]
+id = "shell/002"
+title = "O que está aqui dentro?"
+level = 0
+teaches = ["ver-ficheiros"]
+requires = ["navegar"]
+statement = """
+Já sabes onde estás. Agora precisas de ver o que está na pasta.
+
+A pasta de trabalho tem três ficheiros: `notas.txt`, `lista.txt` e `foto.png`.
+
+**Escreve o comando que lista o conteúdo da pasta.**
+"""
+solution = "ls"
+hints = [
+  "Duas letras. Vem de 'list'.",
+]
+explanation = """
+`ls` lista o conteúdo de uma pasta: os nomes dos ficheiros e das subpastas.
+
+Sem argumentos, lista a pasta onde estás. Com um argumento, lista a pasta
+indicada: `ls /home` mostra o que está em `/home`.
+
+Repara que `ls` ordena os nomes por ordem alfabética, e que não mostra ficheiros
+cujo nome começa por ponto — esses são o exercício seguinte.
+"""
+
+[[exercise.case]]
+setup = "touch notas.txt lista.txt foto.png"
+
+[[exercise.case]]
+name = "pasta vazia"
+
+
+[[exercise]]
+id = "shell/003"
+title = "Os ficheiros escondidos"
+level = 0
+teaches = ["ver-ficheiros"]
+requires = ["ver-ficheiros"]
+statement = """
+Experimenta: esta pasta tem um ficheiro chamado `.segredo` e outro chamado
+`visivel.txt`. Se correres `ls`, só vês um deles.
+
+Nomes que começam por ponto são escondidos por convenção. É onde os programas
+guardam as suas configurações — por isso a tua pasta pessoal está cheia deles.
+
+**Lista o conteúdo da pasta incluindo os ficheiros escondidos.**
+"""
+solution = "ls -a"
+hints = [
+  "O comando é o mesmo; precisas de lhe dar uma opção.",
+  "As opções começam por `-`. Esta é a primeira letra de 'all'.",
+]
+explanation = """
+`ls -a` mostra **a**ll — tudo, incluindo os nomes que começam por ponto.
+
+Vais ver sempre duas entradas estranhas: `.` e `..`
+
+- `.` é a própria pasta onde estás.
+- `..` é a pasta acima (a "pasta-mãe").
+
+Não são truques: são entradas reais e vais usá-las muito. `cd ..` sobe um nível.
+"""
+
+[[exercise.case]]
+setup = "touch .segredo visivel.txt"
+
+[[exercise.case]]
+name = "vários escondidos"
+setup = "touch .bashrc .profile a.txt"
+
+
+[[exercise]]
+id = "shell/004"
+title = "Entrar numa pasta"
+level = 0
+teaches = ["navegar"]
+requires = ["ver-ficheiros"]
+statement = """
+Existe uma pasta chamada `projetos` e, dentro dela, um ficheiro `leia-me.txt`.
+
+**Entra na pasta `projetos` e depois imprime onde estás.**
+
+Escreve os dois comandos, um por linha.
+"""
+solution = """cd projetos
+pwd"""
+hints = [
+  "Para mudar de pasta usa-se um comando de duas letras: 'change directory'.",
+  "`cd projetos` entra; depois usa o comando do primeiro exercício.",
+]
+explanation = """
+`cd` significa **c**hange **d**irectory.
+
+Formas que vais usar todos os dias:
+
+- `cd projetos` — entra na subpasta `projetos`
+- `cd ..` — sobe um nível
+- `cd` (sozinho) — volta à tua pasta pessoal
+- `cd -` — volta à pasta onde estavas antes
+
+Ao contrário de quase todos os comandos, o `cd` não imprime nada quando funciona.
+No terminal, silêncio normalmente significa sucesso.
+"""
+
+[[exercise.case]]
+setup = "mkdir projetos && touch projetos/leia-me.txt"
+
+
+[[exercise]]
+id = "shell/005"
+title = "Ler um ficheiro"
+level = 0
+teaches = ["ver-ficheiros"]
+requires = ["ver-ficheiros"]
+statement = """
+Há um ficheiro chamado `poema.txt` com três linhas de texto.
+
+**Escreve o comando que mostra o conteúdo do ficheiro no ecrã.**
+"""
+solution = "cat poema.txt"
+hints = [
+  "Três letras. Não tem nada a ver com gatos.",
+  "Vem de 'concatenate'. É o comando que despeja ficheiros no ecrã.",
+]
+explanation = """
+`cat` chama-se assim porque **concatena**: dá-lhe vários ficheiros e ele despeja-os
+em sequência.
+
+`cat a.txt b.txt` mostra o conteúdo dos dois, um atrás do outro.
+
+Para ficheiros grandes, `cat` enche o ecrã. Nesse caso usa-se `less poema.txt`,
+que deixa navegar (setas para andar, `q` para sair).
+"""
+
+[[exercise.case]]
+setup = """printf 'a sombra da tarde\\ncai sobre o muro\\ne ninguem repara\\n' > poema.txt"""
+
+[[exercise.case]]
+name = "ficheiro de uma linha"
+setup = "echo 'uma linha so' > poema.txt"
+
+
+[[exercise]]
+id = "shell/006"
+title = "Criar uma pasta"
+level = 0
+teaches = ["criar-apagar"]
+requires = ["navegar"]
+statement = """
+A pasta está vazia.
+
+**Cria uma pasta chamada `trabalhos`.**
+
+Este exercício é avaliado pelo efeito no disco, não pelo que imprimes.
+"""
+solution = "mkdir trabalhos"
+hints = [
+  "Cinco letras: 'make directory'.",
+]
+explanation = """
+`mkdir` significa **m**a**k**e **dir**ectory.
+
+Duas variantes úteis:
+
+- `mkdir -p a/b/c` cria a cadeia toda de uma vez. Sem o `-p`, falha se `a` não
+  existir, porque não se pode criar `b` dentro de uma pasta que não existe.
+- `mkdir -p` também não se queixa se a pasta já existir, o que o torna seguro em
+  scripts.
+"""
+
+[[exercise.case]]
+compare = ["tree", "status"]
+
+
+[[exercise]]
+id = "shell/007"
+title = "Criar um ficheiro vazio"
+level = 0
+teaches = ["criar-apagar"]
+requires = ["criar-apagar"]
+statement = """
+**Cria um ficheiro vazio chamado `diario.txt`.**
+"""
+solution = "touch diario.txt"
+hints = [
+  "Cinco letras, em inglês significa 'tocar'.",
+]
+explanation = """
+`touch diario.txt` cria o ficheiro se não existir.
+
+O nome vem do seu objectivo original: se o ficheiro **já** existe, o `touch` não
+apaga nada — apenas lhe actualiza a data de modificação, como se o tivesses
+"tocado". Usar `touch` num ficheiro com conteúdo é seguro.
+
+Para criar um ficheiro já com texto dentro, usa-se redireção, que vem a seguir.
+"""
+
+[[exercise.case]]
+compare = ["tree", "status"]
+
+[[exercise.case]]
+name = "não destrói um ficheiro existente"
+setup = "echo 'texto importante' > diario.txt"
+compare = ["tree", "status"]
+
+
+[[exercise]]
+id = "shell/008"
+title = "Copiar"
+level = 0
+teaches = ["criar-apagar"]
+requires = ["criar-apagar"]
+statement = """
+Existe um ficheiro `original.txt` com texto dentro.
+
+**Faz uma cópia dele chamada `copia.txt`.** O original tem de continuar lá.
+"""
+solution = "cp original.txt copia.txt"
+hints = [
+  "Duas letras: 'copy'.",
+  "A ordem é `cp <de onde> <para onde>`.",
+]
+explanation = """
+`cp origem destino` copia.
+
+A ordem importa e é sempre a mesma em todos estes comandos: **de onde** primeiro,
+**para onde** depois.
+
+Cuidado: se o destino já existir, o `cp` escreve por cima sem avisar. `cp -i`
+(interactive) pergunta antes.
+
+Para copiar uma pasta inteira é preciso `cp -r` (recursive), senão o `cp`
+queixa-se de que a origem é uma pasta.
+"""
+
+[[exercise.case]]
+setup = "echo 'conteudo a copiar' > original.txt"
+compare = ["tree", "status"]
+
+
+[[exercise]]
+id = "shell/009"
+title = "Mover e renomear"
+level = 0
+teaches = ["criar-apagar"]
+requires = ["criar-apagar"]
+statement = """
+Existe um ficheiro chamado `rascunho.txt`.
+
+**Muda-lhe o nome para `final.txt`.**
+"""
+solution = "mv rascunho.txt final.txt"
+hints = [
+  "Duas letras: 'move'.",
+  "No terminal, renomear e mover são a mesma operação.",
+]
+explanation = """
+`mv` significa **m**o**v**e, e serve as duas coisas:
+
+- `mv a.txt b.txt` — renomeia (mesma pasta, nome diferente)
+- `mv a.txt pasta/` — move (pasta diferente, mesmo nome)
+- `mv a.txt pasta/b.txt` — as duas ao mesmo tempo
+
+Faz sentido: no sistema de ficheiros, o nome de um ficheiro é apenas uma entrada
+numa pasta. Renomear é mudar essa entrada; mover é mudá-la para outra pasta.
+
+Ao contrário do `cp`, o `mv` não deixa o original atrás.
+"""
+
+[[exercise.case]]
+setup = "echo 'texto' > rascunho.txt"
+compare = ["tree", "status"]
+
+[[exercise.case]]
+name = "mover para dentro de uma pasta"
+setup = "echo 'texto' > rascunho.txt && mkdir guardados"
+compare = ["tree", "status"]
+
+
+[[exercise]]
+id = "shell/010"
+title = "Apagar"
+level = 0
+teaches = ["criar-apagar"]
+requires = ["criar-apagar"]
+statement = """
+A pasta tem dois ficheiros: `manter.txt` e `lixo.txt`.
+
+**Apaga o `lixo.txt`.** O outro tem de ficar.
+"""
+solution = "rm lixo.txt"
+hints = [
+  "Duas letras: 'remove'.",
+]
+explanation = """
+`rm` significa **r**e**m**ove.
+
+**Não há reciclagem.** O que o `rm` apaga desaparece. Não há `Ctrl+Z`, não há
+pasta de lixo. Isto é a diferença mais importante entre o terminal e um gestor de
+ficheiros gráfico.
+
+Três hábitos que te vão salvar:
+
+- escreve o nome com cuidado, e usa o Tab para o completar;
+- `rm -i` pergunta antes de cada ficheiro;
+- antes de apagar com um padrão (`rm *.txt`), corre primeiro `ls *.txt` para ver
+  exactamente o que vai ser apagado.
+"""
+
+[[exercise.case]]
+setup = "touch manter.txt lixo.txt"
+compare = ["tree", "status"]
+
+
+[[exercise]]
+id = "shell/011"
+title = "Apagar uma pasta"
+level = 0
+teaches = ["criar-apagar"]
+requires = ["criar-apagar"]
+statement = """
+Existe uma pasta `temporario` com dois ficheiros dentro. Se tentares `rm
+temporario`, o comando recusa.
+
+**Apaga a pasta `temporario` e tudo o que tem dentro.**
+"""
+solution = "rm -r temporario"
+hints = [
+  "O comando é o `rm`, mas precisa de uma opção para descer às subpastas.",
+  "A opção é a primeira letra de 'recursive'.",
+]
+explanation = """
+`rm -r temporario` apaga a pasta e desce **r**ecursivamente a tudo o que está lá
+dentro.
+
+Isto é o comando mais perigoso que vais aprender hoje. `rm -rf /` destrói um
+sistema inteiro, e o `-f` (force) faz com que nem se queixe.
+
+Regra prática: antes de escrever `rm -r`, olha duas vezes para o caminho. Em
+particular, nunca deixes um espaço a separar o que querias juntar — `rm -r / casa`
+não é a mesma coisa que `rm -r /casa`.
+"""
+
+[[exercise.case]]
+setup = "mkdir temporario && touch temporario/a.txt temporario/b.txt"
+compare = ["tree", "status"]
+
+
+[[exercise]]
+id = "shell/012"
+title = "Pedir ajuda"
+level = 0
+teaches = ["ajuda"]
+requires = ["terminal"]
+statement = """
+Ninguém decora as opções de todos os comandos. O sistema traz o manual consigo.
+
+O comando `ls` tem uma opção que mostra os tamanhos em formato legível por
+humanos (`4.0K` em vez de `4096`).
+
+**Descobre qual é e usa-a, junto com a listagem longa (`-l`), nesta pasta.**
+
+Para consultar o manual: `man ls`. Para sair do manual: `q`.
+"""
+solution = "ls -lh"
+hints = [
+  "Corre `man ls` e procura por 'human-readable'.",
+  "Dentro do `man`, podes procurar escrevendo `/human` e Enter.",
+  "A opção é `-h`. Junta-a ao `-l`: as opções de uma letra podem colar-se.",
+]
+explanation = """
+Duas formas de pedir ajuda, e vale a pena saber as duas:
+
+- `man ls` abre o **man**ual completo. Navega com as setas, procura com `/palavra`,
+  sai com `q`.
+- `ls --help` imprime um resumo rápido. Mais curto, e funciona em comandos que não
+  têm página de manual.
+
+Sobre juntar opções: `ls -l -h` e `ls -lh` são equivalentes. Opções de uma letra
+podem colar-se atrás de um único `-`. Opções com nome inteiro, como `--help`, usam
+dois `-` e não se colam.
+
+Saber ler o `man` é a diferença entre decorar comandos e perceber o sistema.
+"""
+
+[[exercise.case]]
+setup = "touch a.txt && mkdir b"

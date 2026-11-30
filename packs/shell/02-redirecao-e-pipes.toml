@@ -1,0 +1,503 @@
+#  Exercícios 013–026 — nível 1
+#  Redireção, pipes, permissões e variáveis. É aqui que a shell deixa de ser
+#  um menu de comandos e passa a ser uma linguagem.
+
+[[exercise]]
+id = "shell/013"
+title = "Escrever no ecrã"
+level = 1
+teaches = ["write"]
+requires = ["ver-ficheiros"]
+statement = """
+**Imprime exactamente o texto `Ola, mundo` no ecrã.**
+"""
+solution = "echo 'Ola, mundo'"
+hints = [
+  "Quatro letras. É o comando que repete o que lhe dás.",
+]
+explanation = """
+`echo` imprime os seus argumentos e acrescenta uma mudança de linha no fim.
+
+As aspas são importantes quando o texto tem espaços. Sem elas, `echo Ola, mundo`
+recebe dois argumentos separados e imprime-os com um espaço entre eles — aqui dá
+o mesmo resultado, mas em muitos casos não dá.
+
+Para não acrescentar a mudança de linha final, usa-se `echo -n`.
+"""
+
+[[exercise.case]]
+
+
+[[exercise]]
+id = "shell/014"
+title = "Guardar a saída num ficheiro"
+level = 1
+teaches = ["redireccao"]
+requires = ["write", "criar-apagar"]
+statement = """
+**Escreve o texto `primeira linha` para dentro de um ficheiro novo chamado
+`registo.txt`**, em vez de o imprimir no ecrã.
+
+Nada deve aparecer no ecrã.
+"""
+solution = "echo 'primeira linha' > registo.txt"
+hints = [
+  "Há um símbolo que desvia a saída de um comando para um ficheiro.",
+  "É o sinal de maior que: `>`",
+]
+explanation = """
+`>` redireciona a saída: em vez de ir para o ecrã, vai para o ficheiro.
+
+Chama-se *redireção de saída*. Todo o comando escreve, por omissão, num canal
+chamado **saída padrão** (stdout), que normalmente está ligado ao ecrã. O `>`
+liga-o a um ficheiro.
+
+Atenção: `>` **apaga** o conteúdo anterior do ficheiro. Se `registo.txt` já tinha
+texto, perde-se. Para acrescentar sem apagar, é o exercício seguinte.
+"""
+
+[[exercise.case]]
+compare = ["tree", "stdout", "status"]
+
+
+[[exercise]]
+id = "shell/015"
+title = "Acrescentar sem apagar"
+level = 1
+teaches = ["redireccao"]
+requires = ["redireccao"]
+statement = """
+O ficheiro `registo.txt` já tem a linha `primeira linha`.
+
+**Acrescenta a linha `segunda linha` ao fim do ficheiro, sem apagar a que já lá
+está.**
+
+No fim, o ficheiro tem de ter duas linhas.
+"""
+solution = "echo 'segunda linha' >> registo.txt"
+hints = [
+  "O `>` apaga. Precisas de outro símbolo parecido.",
+  "Duplica o sinal: `>>`",
+]
+explanation = """
+`>>` acrescenta ao fim, em vez de substituir.
+
+A diferença entre os dois é a causa de muita perda de trabalho:
+
+- `>` abre o ficheiro e trunca-o a zero bytes antes de escrever;
+- `>>` abre-o e põe o cursor no fim.
+
+Um hábito útil: quando estás a construir um comando com `>`, experimenta-o
+primeiro sem redireção nenhuma, para ver no ecrã o que ia ser escrito.
+"""
+
+[[exercise.case]]
+setup = "echo 'primeira linha' > registo.txt"
+compare = ["tree", "status"]
+
+
+[[exercise]]
+id = "shell/016"
+title = "Ler da entrada"
+level = 1
+teaches = ["redireccao"]
+requires = ["redireccao"]
+statement = """
+Existe um ficheiro `dados.txt` com três linhas.
+
+Já sabes fazer `cat dados.txt`. Mas muitos comandos leem de um canal chamado
+**entrada padrão** (stdin), e o `<` liga esse canal a um ficheiro.
+
+**Mostra o conteúdo do `dados.txt` usando o `cat` a ler da entrada padrão**, isto
+é, sem lhe dar o nome do ficheiro como argumento.
+"""
+solution = "cat < dados.txt"
+hints = [
+  "Se o `>` manda a saída para um ficheiro, há um símbolo que faz o contrário.",
+  "É o sinal de menor que: `cat < dados.txt`",
+]
+explanation = """
+`<` redireciona a entrada: o comando lê do ficheiro como se alguém o estivesse a
+escrever no teclado.
+
+Aqui o resultado é igual ao de `cat dados.txt`, mas a mecânica é diferente, e a
+diferença importa:
+
+- `cat dados.txt` — o `cat` recebe um nome e abre o ficheiro ele próprio;
+- `cat < dados.txt` — a *shell* abre o ficheiro e entrega-o já aberto ao `cat`,
+  que nem sabe o nome dele.
+
+A segunda forma funciona com qualquer comando que leia da entrada padrão, mesmo os
+que não aceitam nomes de ficheiros.
+"""
+
+[[exercise.case]]
+setup = """printf 'alfa\\nbeta\\ngama\\n' > dados.txt"""
+
+
+[[exercise]]
+id = "shell/017"
+title = "Contar linhas"
+level = 1
+teaches = ["redireccao"]
+requires = ["redireccao"]
+statement = """
+O ficheiro `lista.txt` tem várias linhas.
+
+**Imprime apenas o número de linhas do ficheiro** — só o número, sem o nome do
+ficheiro ao lado.
+"""
+solution = "wc -l < lista.txt"
+hints = [
+  "O comando de contar chama-se `wc` ('word count'), e tem uma opção para linhas.",
+  "`wc -l lista.txt` imprime o número E o nome. Para só o número, usa a redireção de entrada.",
+]
+explanation = """
+`wc` conta. `-l` conta **l**inhas, `-w` palavras, `-c` caracteres.
+
+O detalhe deste exercício é por que `wc -l < lista.txt` imprime só o número,
+enquanto `wc -l lista.txt` imprime `3 lista.txt`.
+
+A razão liga-se ao exercício anterior: quando dás o nome ao `wc`, ele sabe o nome
+e mostra-o, porque pode estar a contar vários ficheiros ao mesmo tempo. Quando
+rediriges com `<`, o `wc` recebe um canal anónimo e não tem nome para mostrar.
+
+É a diferença entre "o comando abre o ficheiro" e "a shell abre o ficheiro".
+"""
+
+[[exercise.case]]
+setup = """printf 'um\\ndois\\ntres\\n' > lista.txt"""
+
+[[exercise.case]]
+name = "ficheiro com uma linha"
+setup = "echo 'so uma' > lista.txt"
+
+
+[[exercise]]
+id = "shell/018"
+title = "O primeiro pipe"
+level = 1
+teaches = ["pipe"]
+requires = ["redireccao"]
+statement = """
+A pasta tem cinco ficheiros.
+
+**Conta quantas linhas o `ls` produz**, ligando a saída do `ls` à entrada do
+`wc -l` — sem usar ficheiros intermédios.
+"""
+solution = "ls | wc -l"
+hints = [
+  "Há um símbolo que liga a saída de um comando à entrada do seguinte.",
+  "É a barra vertical: `|`",
+]
+explanation = """
+O `|` chama-se **pipe** e é a ideia mais importante da shell.
+
+`ls | wc -l` corre os dois comandos ao mesmo tempo e liga-os: tudo o que o `ls`
+escreve na saída padrão entra directamente na entrada padrão do `wc`. Nenhum
+ficheiro é criado.
+
+É isto que torna a shell poderosa: cada comando faz uma coisa simples, e os pipes
+combinam-nos. Em vez de um programa gigante que faz tudo, encadeias pequenos que
+fazem pouco.
+
+Repara que o `ls` detecta que a saída não é um terminal e passa a imprimir um
+nome por linha, o que é exactamente o que o `wc -l` precisa.
+"""
+
+[[exercise.case]]
+setup = "touch a b c d e"
+
+
+[[exercise]]
+id = "shell/019"
+title = "As primeiras linhas"
+level = 1
+teaches = ["pipe"]
+requires = ["pipe"]
+statement = """
+O ficheiro `numeros.txt` tem 100 linhas, com os números de 1 a 100.
+
+**Imprime apenas as 3 primeiras linhas.**
+"""
+solution = "head -3 numeros.txt"
+hints = [
+  "O comando chama-se 'cabeça' em inglês.",
+  "`head -3 ficheiro`, ou `head -n 3 ficheiro`.",
+]
+explanation = """
+`head` mostra o início. Sem opções, mostra as 10 primeiras linhas.
+
+`head -3` e `head -n 3` são equivalentes.
+
+É especialmente útil para espiar um ficheiro enorme sem encher o ecrã, e no fim
+de um pipe para ver só o começo de um resultado grande.
+"""
+
+[[exercise.case]]
+setup = "seq 1 100 > numeros.txt"
+
+
+[[exercise]]
+id = "shell/020"
+title = "As últimas linhas"
+level = 1
+teaches = ["pipe"]
+requires = ["pipe"]
+statement = """
+O mesmo ficheiro `numeros.txt`, com os números de 1 a 100.
+
+**Imprime apenas as 2 últimas linhas.**
+"""
+solution = "tail -2 numeros.txt"
+hints = [
+  "Se o início é 'head', o fim é...",
+]
+explanation = """
+`tail` mostra o fim. Por omissão, as últimas 10 linhas.
+
+A opção que vais usar mais na vida real é `tail -f` (follow): fica a acompanhar um
+ficheiro em tempo real e imprime as linhas novas à medida que aparecem. É assim que
+se vê um registo de erros enquanto um programa corre.
+"""
+
+[[exercise.case]]
+setup = "seq 1 100 > numeros.txt"
+
+
+[[exercise]]
+id = "shell/021"
+title = "Ordenar"
+level = 1
+teaches = ["pipe"]
+requires = ["pipe"]
+statement = """
+O ficheiro `nomes.txt` tem nomes por ordem aleatória.
+
+**Imprime os nomes por ordem alfabética.**
+"""
+solution = "sort nomes.txt"
+hints = [
+  "O comando tem o nome óbvio em inglês.",
+]
+explanation = """
+`sort` ordena linhas alfabeticamente.
+
+Opções que vais precisar:
+
+- `sort -n` ordena **numericamente**. Sem isto, `10` vem antes de `9`, porque a
+  comparação é texto e `1` é menor que `9`.
+- `sort -r` inverte a ordem.
+- `sort -u` ordena e remove duplicados de uma vez.
+
+O `sort` é quase sempre o passo antes do `uniq`, que vem a seguir.
+"""
+
+[[exercise.case]]
+setup = """printf 'carlos\\nana\\nbruno\\n' > nomes.txt"""
+
+[[exercise.case]]
+name = "ordenação numérica é diferente"
+setup = """printf '10\\n9\\n100\\n' > nomes.txt"""
+
+
+[[exercise]]
+id = "shell/022"
+title = "Remover repetidos"
+level = 1
+teaches = ["pipe"]
+requires = ["pipe"]
+statement = """
+O ficheiro `votos.txt` tem nomes repetidos, por ordem aleatória.
+
+**Imprime cada nome uma só vez, por ordem alfabética.**
+"""
+solution = "sort votos.txt | uniq"
+hints = [
+  "O comando que remove repetidos chama-se `uniq`.",
+  "Mas o `uniq` só remove repetidos *seguidos*. O que tens de fazer antes?",
+]
+explanation = """
+`uniq` remove linhas repetidas — mas só quando estão **seguidas**.
+
+É a pegadilha clássica: `uniq votos.txt` sozinho não resolve nada se os repetidos
+estiverem espalhados. Por isso ordena-se primeiro, para os juntar:
+
+    sort votos.txt | uniq
+
+Parece uma limitação, mas é uma decisão de desenho: assim o `uniq` processa uma
+linha de cada vez e funciona com ficheiros maiores que a memória.
+
+Duas opções muito úteis:
+
+- `uniq -c` conta quantas vezes cada linha aparece;
+- `uniq -d` mostra só as que estão repetidas.
+
+`sort | uniq -c | sort -rn` é a receita para "o que aparece mais vezes".
+"""
+
+[[exercise.case]]
+setup = """printf 'ana\\nbruno\\nana\\ncarlos\\nbruno\\nana\\n' > votos.txt"""
+
+
+[[exercise]]
+id = "shell/023"
+title = "Tornar um ficheiro executável"
+level = 1
+teaches = ["permissoes"]
+requires = ["criar-apagar"]
+statement = """
+Existe um ficheiro `correr.sh` com um script dentro, mas sem permissão de
+execução.
+
+**Dá-lhe permissão de execução.**
+
+Não precisas de o correr; só de mudar as permissões.
+"""
+solution = "chmod +x correr.sh"
+hints = [
+  "O comando que muda permissões chama-se `chmod` ('change mode').",
+  "`chmod +x ficheiro` acrescenta a permissão de execução.",
+]
+explanation = """
+Cada ficheiro tem três permissões — ler (`r`), escrever (`w`) e executar (`x`) —
+para três grupos: o dono, o grupo e os outros. O `ls -l` mostra-as assim:
+
+    -rw-r--r--   só leitura e escrita para o dono
+    -rwxr-xr-x   e executável por todos
+
+Duas notações para o `chmod`:
+
+- **simbólica**: `chmod +x f` acrescenta execução, `chmod -w f` tira escrita,
+  `chmod u+x f` só para o dono;
+- **octal**: `chmod 755 f`, onde cada dígito é a soma de 4 (ler) + 2 (escrever) +
+  1 (executar). `755` = dono 7 (rwx), grupo 5 (r-x), outros 5 (r-x).
+
+`755` para programas e `644` para ficheiros de dados cobrem quase tudo.
+"""
+
+[[exercise.case]]
+setup = "echo '#!/bin/bash' > correr.sh && chmod 644 correr.sh"
+compare = ["status"]
+
+[[exercise.case]]
+name = "confirmar com ls -l"
+setup = "echo '#!/bin/bash' > correr.sh && chmod 644 correr.sh"
+compare = ["status", "tree"]
+
+
+[[exercise]]
+id = "shell/024"
+title = "Variáveis de ambiente"
+level = 1
+teaches = ["variavel-shell"]
+requires = ["write"]
+statement = """
+A shell guarda informação em **variáveis de ambiente**. Uma delas, `HOME`, tem o
+caminho da tua pasta pessoal.
+
+**Imprime o valor da variável `HOME`.**
+"""
+solution = 'echo "$HOME"'
+hints = [
+  "Para ler o valor de uma variável, põe-se um símbolo antes do nome.",
+  "É o dólar: `echo $HOME`",
+]
+explanation = """
+`$NOME` é substituído pelo valor da variável antes de o comando correr.
+
+Variáveis que vais encontrar: `HOME` (pasta pessoal), `USER` (teu nome de
+utilizador), `PATH` (onde a shell procura os programas), `PWD` (pasta actual).
+
+Para ver todas: `env`.
+
+Para criar uma tua: `nome=valor` — **sem espaços em volta do `=`**. `nome = valor`
+não funciona, porque a shell lê isso como o comando `nome` com dois argumentos.
+
+E põe sempre as variáveis entre aspas: `echo "$HOME"`. Se o valor tiver espaços,
+sem aspas a shell parte-o em vários argumentos. É a origem de uma enorme
+quantidade de bugs em scripts.
+"""
+
+[[exercise.case]]
+
+
+[[exercise]]
+id = "shell/025"
+title = "Separar os erros da saída normal"
+level = 1
+teaches = ["redireccao"]
+requires = ["redireccao"]
+statement = """
+A pasta tem o ficheiro `existe.txt`. Se corres `cat existe.txt naoexiste.txt`, o
+`cat` imprime o conteúdo do primeiro e uma mensagem de erro sobre o segundo.
+
+A mensagem de erro **não** vai pela saída padrão: vai por um canal separado,
+chamado saída de erro (stderr).
+
+**Corre esse comando guardando a mensagem de erro no ficheiro `erros.txt`**, de
+forma a que só o conteúdo do `existe.txt` apareça no ecrã.
+"""
+solution = "cat existe.txt naoexiste.txt 2> erros.txt"
+hints = [
+  "Os canais têm números: 0 entrada, 1 saída normal, 2 erros.",
+  "Põe o número antes do `>`: `2> erros.txt`",
+]
+explanation = """
+Cada processo nasce com três canais abertos:
+
+| número | nome | para que serve |
+|---|---|---|
+| 0 | stdin | entrada |
+| 1 | stdout | resultados |
+| 2 | stderr | mensagens de erro |
+
+`>` sozinho é a abreviatura de `1>`. Para os erros, escreve-se `2>`.
+
+A separação existe para uma razão prática: num pipe, só o stdout viaja. Assim
+podes processar os resultados sem que as mensagens de erro se misturem com eles —
+e continuas a vê-las no ecrã.
+
+Para juntar os dois no mesmo sítio: `comando > tudo.txt 2>&1`. O `2>&1` diz
+"manda o canal 2 para onde o canal 1 já está a ir".
+"""
+
+[[exercise.case]]
+setup = "echo 'conteudo bom' > existe.txt"
+compare = ["stdout", "tree"]
+
+
+[[exercise]]
+id = "shell/026"
+title = "O buraco negro"
+level = 1
+teaches = ["redireccao"]
+requires = ["redireccao"]
+statement = """
+Mesma situação: `existe.txt` existe, `naoexiste.txt` não.
+
+Desta vez **não queres guardar a mensagem de erro: queres deitá-la fora.**
+
+Corre `cat existe.txt naoexiste.txt` descartando completamente as mensagens de
+erro, sem criar nenhum ficheiro.
+"""
+solution = "cat existe.txt naoexiste.txt 2> /dev/null"
+hints = [
+  "Existe um ficheiro especial no sistema que engole tudo o que lhe escrevem.",
+  "Fica em `/dev/null`.",
+]
+explanation = """
+`/dev/null` é um ficheiro especial que descarta tudo o que recebe e devolve vazio
+quando é lido. Costuma chamar-se-lhe o buraco negro do sistema.
+
+`2> /dev/null` é das coisas que mais vais escrever: silencia os erros de um
+comando sem criar ficheiros.
+
+Mas usa-o com juízo. Silenciar erros é esconder informação, e quando um script não
+funciona e não diz porquê, normalmente é porque alguém pôs um `2> /dev/null` onde
+não devia.
+"""
+
+[[exercise.case]]
+setup = "echo 'conteudo bom' > existe.txt"
+compare = ["stdout", "tree"]
