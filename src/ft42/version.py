@@ -3,11 +3,14 @@
 Uma só fonte de verdade: o `ft42 --versao`, o `doctor` e o README leem daqui.
 """
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 #: O que mudou, do mais recente para o mais antigo. Cada linha é uma fase do
 #: plano em docs/PLANO.md.
 CHANGELOG = (
+    ("1.1.0", "liberdade: um item trancado faz-se mesmo assim (`f`), declara-se "
+              "o que já se sabe (`j`, ou `ft42 declarar`), e o início mostra "
+              "todos os trilhos abertos"),
     ("1.0.0", "memory safety ligado de facto (ASan com a culpa atribuída pela "
               "posse) e o benchmark do push_swap a dar a nota, não um aviso"),
     ("0.9.0", "trilho de Python: oráculo com análise estática por AST, 10 "

@@ -145,6 +145,151 @@ def cmd_next(ctx: app.Context) -> int:
     return 0
 
 
+def cmd_declarar(ctx: app.Context, args) -> int:
+    """Declarar o que já se sabe, e destrancar o que disso depende.
+
+    A escada existe para quem começa ver **um** passo seguinte. Para quem já
+    sabe, era uma jaula: o motor sempre soube declarar conceitos e não havia
+    forma de o fazer, nem nada que guardasse a declaração.
+
+    Isto não é uma batota: o que se declara não conta como conquistado nos
+    números do progresso, e um exercício declarado continua a poder ser feito.
+    """
+    palette = ctx.palette
+
+    if args.esquecer and args.tudo:
+        quantas = ctx.progress.forget_all()
+        print(f" {quantas} declaração(ões) apagada(s)")
+        return 0
+
+    alvos: list[str] = []
+    if args.nivel is not None:
+        from .core.curriculum import Level
+
+        try:
+            nivel = Level(args.nivel)
+        except ValueError:
+            print(palette.red(f" o nível {args.nivel} não existe (0 a 5)"))
+            return 1
+        alvos = [c.id for c in ctx.curriculum.concepts.values()
+                 if c.level <= nivel]
+
+    for pedido in args.conceito:
+        encontrado = resolver_conceito_qualquer(ctx, pedido)
+        if encontrado is None:
+            print(palette.red(f" não reconheço o conceito {pedido!r}"))
+            print(palette.grey(
+                "   `ft42 progress` lista a escada; `/` procura pelo nome"))
+            return 1
+        alvos.append(encontrado)
+
+    if not alvos:
+        return mostrar_declaracoes(ctx)
+
+    if args.esquecer:
+        quantas = ctx.progress.forget(*alvos)
+        print(f" {quantas} de {len(alvos)} já não estão declarados")
+        return 0
+
+    #: Arrasta os pré-requisitos: quem diz saber ponteiros sabe variáveis, e
+    #: obrigá-lo a declarar as duas coisas é burocracia.
+    fecho = set(alvos)
+    pilha = list(alvos)
+    while pilha:
+        atual = pilha.pop()
+        conceito = ctx.curriculum.concepts.get(atual)
+        if conceito is None:
+            continue
+        for anterior in conceito.requires:
+            if anterior not in fecho:
+                fecho.add(anterior)
+                pilha.append(anterior)
+
+    antes = len([e for e in ctx.exercises if ctx.learner.can_do(e.id)])
+    novos = ctx.progress.declare(*sorted(fecho))
+    depois_ctx = app.Context(ctx.progress.path, palette=palette)
+    try:
+        depois = len([e for e in depois_ctx.exercises
+                      if depois_ctx.learner.can_do(e.id)])
+    finally:
+        depois_ctx.close()
+
+    canvas = ctx.canvas()
+    canvas.blank()
+    canvas.raw("  " + palette.green(
+        f"✔ {novos} conceito(s) declarado(s), com os pré-requisitos"))
+    canvas.blank()
+    canvas.text(
+        f"Exercícios ao teu alcance: **{antes}** → **{depois}**.",
+        indent="  ",
+    )
+    canvas.blank()
+    canvas.text(
+        "Para desfazer: `ft42 declarar --esquecer <conceito>`, ou "
+        "`--esquecer --tudo`.",
+        indent="  ",
+    )
+    canvas.blank()
+    canvas.show(clear=False)
+    return 0
+
+
+def mostrar_declaracoes(ctx: app.Context) -> int:
+    """O que está declarado, quando não se pede nada."""
+    declaradas = sorted(ctx.progress.declarations())
+    canvas = ctx.canvas()
+    if not declaradas:
+        canvas.text(
+            "Não declaraste nada. Se já sabes uma parte, diz-lho e o que dela "
+            "depende destranca:",
+            indent="  ",
+        )
+        canvas.blank()
+        canvas.raw("  " + ctx.palette.bold("ft42 declarar makefile"))
+        canvas.raw("  " + ctx.palette.bold("ft42 declarar --nivel 2"))
+        canvas.blank()
+        canvas.text(
+            "Isto não é batota: o que declaras não conta como conquistado nos "
+            "números, e podes fazer os exercícios de qualquer forma.",
+            indent="  ",
+        )
+    else:
+        canvas.label(f"{len(declaradas)} conceito(s) declarado(s)")
+        for cid in declaradas:
+            conceito = ctx.curriculum.concepts.get(cid)
+            canvas.entry(cid, conceito.name if conceito else "(desconhecido)")
+    canvas.blank()
+    canvas.show(clear=False)
+    return 0
+
+
+def resolver_conceito_qualquer(ctx: app.Context, pedido: str) -> str | None:
+    """Um conceito da escada, com ou sem página de biblioteca.
+
+    O `ler` só resolve conceitos **com página**; aqui qualquer um serve, porque
+    declarar o que se sabe não depende de haver teoria escrita.
+    """
+    from .ui import search as _search
+
+    alvo = pedido.strip()
+    if alvo in ctx.curriculum.concepts:
+        return alvo
+    folded = _search.fold(alvo)
+    ids = list(ctx.curriculum.concepts)
+    passagens = (
+        [c for c in ids if _search.fold(c) == folded],
+        [c for c in ids
+         if _search.fold(ctx.curriculum.concepts[c].name) == folded],
+        [c for c in ids if folded in _search.fold(c)],
+        [c for c in ids
+         if folded in _search.fold(ctx.curriculum.concepts[c].name)],
+    )
+    for achados in passagens:
+        if len(achados) == 1:
+            return achados[0]
+    return None
+
+
 def cmd_exame(ctx: app.Context, rank: str, minutos: int, clear: bool) -> int:
     """Sessão de exame cronometrada.
 
@@ -375,6 +520,18 @@ def build_parser() -> argparse.ArgumentParser:
     lang_parser = subparsers.add_parser(
         "lingua", help="escolher a língua da biblioteca")
     lang_parser.add_argument("lang", choices=("pt", "en", "fr"))
+    decl = subparsers.add_parser(
+        "declarar",
+        help="dizer que já sabes um conceito, e destrancar o que dele depende")
+    decl.add_argument("conceito", nargs="*",
+                      help="ids ou nomes de conceitos (ver `ft42 progress`)")
+    decl.add_argument("--nivel", type=int, metavar="N",
+                      help="declara tudo até ao nível N (0 a 5)")
+    decl.add_argument("--esquecer", action="store_true",
+                      help="retira a declaração em vez de a fazer")
+    decl.add_argument("--tudo", action="store_true",
+                      help="com --esquecer, apaga todas as declarações")
+
     exam_parser = subparsers.add_parser(
         "exame", help="sessão de exame cronometrada, como a real")
     exam_parser.add_argument("--minutos", type=int, default=180,
@@ -498,6 +655,9 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_next(ctx)
         if args.command == "reset":
             return cmd_reset(ctx, args.exercise)
+
+        if args.command == "declarar":
+            return cmd_declarar(ctx, args)
 
         if args.command == "exame":
             return cmd_exame(ctx, args.rank, args.minutos, clear)

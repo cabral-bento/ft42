@@ -11,7 +11,11 @@ id = "python/001"
 title = "Imprimir uma linha"
 level = 4
 filename = "ola.py"
-requires = ["terminal"]
+#  NAO basta o terminal: o Python so comeca no milestone 2, depois do C. Um
+#  exercicio marcado "nivel 4 avancado" oferecido a quem esta no nivel 0 e
+#  incoerente, e era o que acontecia -- o ecra inicial propunha-o a seguir aos
+#  tres primeiros exercicios de shell.
+requires = ["funcao", "string"]
 teaches = ["python-base"]
 allowed_imports = []
 statement = """

@@ -34,6 +34,8 @@ class Home(nav.Base):
         )
 
     def draw(self, ctx, canvas: Canvas) -> None:
+        from ..app import TRACK_SPECS
+
         nxt = ctx.next_exercise()
         if nxt is not None:
             canvas.label("a seguir")
@@ -44,6 +46,34 @@ class Home(nav.Base):
                 "Carrega **enter** para começar. Mais nada é preciso decidir.",
                 indent="  ",
             )
+
+            #: E os **outros** trilhos que já estão abertos.
+            #:
+            #: O «a seguir» escolhe um exercício só, globalmente, e no nível 0
+            #: é sempre shell. Quem abria a ferramenta via shell e mais nada, e
+            #: concluía que era o que havia — com o Makefile e o Python já ao
+            #: alcance e sem nada a dizê-lo.
+            outros = []
+            for nome, rotulo, _ in TRACK_SPECS:
+                if nxt.id.startswith(nome + "/"):
+                    continue
+                livre = ctx.next_exercise(nome)
+                if livre is not None:
+                    outros.append((rotulo, livre))
+            if outros:
+                canvas.blank().label("também podes começar")
+                for rotulo, exercise in outros:
+                    canvas.entry(
+                        rotulo,
+                        f"{exercise.title}  "
+                        f"`{exercise.id}`",
+                    )
+                canvas.blank()
+                canvas.text(
+                    "Carrega **t** para escolher, ou escreve "
+                    "`ft42 shell <id>`.",
+                    indent="  ",
+                )
         else:
             canvas.label("tudo feito")
             canvas.text(
@@ -258,11 +288,28 @@ class Track(nav.Base):
 
 
 class Locked(nav.Base):
-    """Um item trancado nunca diz só "não podes": diz o que falta e por onde ir."""
+    """Um item trancado diz o que falta, por onde ir — **e deixa passar**.
+
+    A escada existe para quem começa ver um passo seguinte. Para quem já sabe,
+    ou para quem só tem curiosidade, um cadeado sem saída é uma jaula: a
+    liberdade de escolher o que se aprende não é um extra. Este ecrã era um
+    beco, e a única saída era "faz o que eu te deixo".
+
+    O cadeado fica, porque a informação é útil — isto exige coisas que ainda
+    não viste, e saber isso antes de bater com a cabeça poupa tempo. O que
+    muda é que deixou de ser uma parede.
+    """
 
     def __init__(self, exercise) -> None:
         self.exercise = exercise
         self.crumb = f"{exercise.id.split('/')[1]} trancado"
+
+    def extra_keys(self):
+        return (
+            keys.Key("f", keys.Act.ANYWAY, "fazer mesmo assim"),
+            keys.Key("j", keys.Act.DECLARE, "já sei isto"),
+            keys.Key("", keys.Act.DEFAULT, "o próximo ao meu alcance"),
+        )
 
     def draw(self, ctx, canvas: Canvas) -> None:
         canvas.title(self.exercise.title)
@@ -275,16 +322,34 @@ class Locked(nav.Base):
         if len(path) > 6:
             canvas.raw(f"  {ctx.palette.grey(f'… e mais {len(path) - 6}')}")
 
+        canvas.blank().label("ou escolhe tu")
+        canvas.text(
+            "**f** faz este exercício mesmo assim — o cadeado é um aviso, não "
+            "uma parede.",
+            indent="  ",
+        )
+        canvas.text(
+            "**j** declara que já sabes o que falta, e destranca tudo o que "
+            "dele depende.",
+            indent="  ",
+        )
         first = ctx.next_exercise()
         if first is not None:
-            canvas.blank()
             canvas.text(
-                f"Carrega **enter** para fazer o próximo que está ao teu "
-                f"alcance: {first.title}.",
+                f"**enter** faz o próximo ao teu alcance: {first.title}.",
                 indent="  ",
             )
 
     def on_key(self, ctx, action):
+        if action is keys.Act.ANYWAY:
+            return nav.push(Exercise(self.exercise))
+        if action is keys.Act.DECLARE:
+            path = ctx.learner.study_path(self.exercise.id)
+            if not path:
+                return nav.stay("Já não falta nada.")
+            ctx.progress.declare(*[c.id for c in path])
+            ctx.reload_learner()
+            return nav.push(Exercise(self.exercise))
         if action is keys.Act.DEFAULT:
             nxt = ctx.next_exercise()
             if nxt is None:

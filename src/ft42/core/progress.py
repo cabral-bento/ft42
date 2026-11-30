@@ -37,6 +37,15 @@ CREATE TABLE IF NOT EXISTS revealed (
     exercise    TEXT PRIMARY KEY,
     at          REAL NOT NULL
 );
+
+--  Conceitos que a pessoa declarou saber, sem os ter conquistado num
+--  exercicio. O motor sempre soube declarar; nada o guardava, por isso a
+--  declaracao perdia-se ao sair -- e a escada, que existe para orientar quem
+--  comeca, ficava uma jaula para quem ja sabe.
+CREATE TABLE IF NOT EXISTS declared (
+    concept     TEXT PRIMARY KEY,
+    at          REAL NOT NULL
+);
 """
 
 
@@ -145,6 +154,43 @@ class Progress:
         if self.was_revealed(exercise):
             return True
         return self.failed_attempts(exercise) >= reveal_after
+
+    # -- conceitos declarados ---------------------------------------------
+
+    def declare(self, *concepts: str) -> int:
+        """Guarda conceitos como declarados. Devolve quantos eram novos."""
+        agora = time.time()
+        novos = [c for c in concepts if c not in self.declarations()]
+        with closing(self._conn.cursor()) as cur:
+            cur.executemany(
+                "INSERT OR IGNORE INTO declared (concept, at) VALUES (?, ?)",
+                [(c, agora) for c in concepts],
+            )
+        self._conn.commit()
+        return len(novos)
+
+    def forget(self, *concepts: str) -> int:
+        """Retira declaracoes. Devolve quantas existiam."""
+        existentes = [c for c in concepts if c in self.declarations()]
+        with closing(self._conn.cursor()) as cur:
+            cur.executemany(
+                "DELETE FROM declared WHERE concept = ?",
+                [(c,) for c in concepts],
+            )
+        self._conn.commit()
+        return len(existentes)
+
+    def forget_all(self) -> int:
+        quantas = len(self.declarations())
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("DELETE FROM declared")
+        self._conn.commit()
+        return quantas
+
+    def declarations(self) -> set[str]:
+        with closing(self._conn.cursor()) as cur:
+            rows = cur.execute("SELECT concept FROM declared").fetchall()
+        return {row["concept"] for row in rows}
 
     def attempts_until_reveal(self, exercise: str, reveal_after: int = 3) -> int:
         if reveal_after <= 0:

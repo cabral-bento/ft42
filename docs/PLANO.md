@@ -962,6 +962,63 @@ operações, 0/5 nos dois.
 
 ---
 
+## Liberdade: a escada orientava e aprisionava
+
+O teste de uso disse-o em duas perguntas tuas. A primeira — «porque é que só me
+aparece shell» — era o ecrã inicial. A segunda — «a pessoa deve ter a opção de
+escolher o que quer aprender, LIBERDADE» — era o desenho.
+
+### «Só me aparece shell»
+
+O «a seguir» escolhia **um** exercício, globalmente, e no nível 0 é sempre shell.
+O trilho de Makefile estava aberto **desde o primeiro arranque** — o `make/001`
+só exige saber o que é um terminal — e nada no ecrã o dizia.
+
+O início mostra agora os outros trilhos que já estão ao alcance, com o id de cada
+um. E o `python/001` deixou de ser oferecido no nível 0: exigia só o terminal, por
+isso aparecia a seguir aos três primeiros exercícios de shell, **marcado «nível 4,
+avançado»**. Isso é incoerente, e contradiz o curso — o Python só começa no
+milestone 2. Passou a exigir `funcao` e `string`.
+
+### O cadeado era uma parede
+
+O ecrã de trancado tinha **uma** saída: «faz o que eu te deixo». E o motor sempre
+soube declarar conceitos — o `Learner.declare` existia e estava testado — mas não
+havia forma de o chamar, e **nada guardava a declaração**: perdia-se ao sair.
+
+Construí a progressão e esqueci-me da liberdade. O cadeado fica, porque a
+informação é útil — «isto exige coisas que ainda não viste» poupa tempo antes de
+se bater com a cabeça. O que faltava era a porta:
+
+| onde | tecla / comando | faz |
+|---|---|---|
+| item trancado | `f` | faz este exercício mesmo assim |
+| item trancado | `j` | declara o que falta e destranca o que dele depende |
+| linha de comandos | `ft42 declarar makefile` | 3 → 79 exercícios ao alcance |
+| linha de comandos | `ft42 declarar --nivel 2` | 79 → 147 |
+| linha de comandos | `ft42 declarar --esquecer --tudo` | desfaz |
+
+As declarações são guardadas numa tabela nova do progresso, arrastam os
+pré-requisitos (quem diz saber ponteiros sabe variáveis, e obrigá-lo a declarar
+as duas coisas é burocracia) e **não contam como conquistado** nos números — o
+texto diz isso em voz alta, porque uma ferramenta que parece deixar fazer batota
+perde a confiança de quem a usa.
+
+**A biblioteca já era livre**, e isso estava certo: as 138 páginas abertas desde o
+primeiro arranque, em qualquer das três línguas.
+
+### E um bug de renderização que isto revelou
+
+A mensagem «para desfazer: `ft42 declarar --esquecer <conceito>`, ou
+`--esquecer --tudo`» mostrava os backticks do segundo par. A ênfase é renderizada
+**depois** de refluir — os códigos ANSI contam zero colunas e enganariam a medição
+— por isso um `` `código com espaços` `` cortado pela dobra deixava de casar.
+
+Os espaços dentro de um par de backticks passaram a ser espaços que o `textwrap`
+não corta. Vale para as 138 páginas e para todas as mensagens da ferramenta.
+
+---
+
 ## O que fazer agora
 
 **Uma coisa, e só uma:** dizer-me quais são os projetos de Python a partir do
@@ -989,5 +1046,5 @@ Quando disseres os nomes, cada contrato é um `subject.toml` como os outros cinc
 | 7 Acabamento | ✅ |
 
 180 exercícios em quatro trilhos (592 casos), 87 conceitos na escada, 138 páginas
-de biblioteca em três línguas, 5 contratos de projeto, e 479 funções de teste —
+de biblioteca em três línguas, 5 contratos de projeto, e 494 funções de teste —
 cerca de 700 casos contando os parametrizados.

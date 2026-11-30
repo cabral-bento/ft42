@@ -86,8 +86,14 @@ class Context:
             ],
         )
         self.progress = Progress(db)
+        #: O `terminal` vem de graça — abriste um para chegar aqui. O resto vem
+        #: do que a pessoa declarou saber, que agora é guardado em disco: sem
+        #: isso a escada, que existe para orientar quem começa, era uma jaula
+        #: para quem já sabe.
         self.learner = Learner.from_progress(
-            self.curriculum, self.progress, declared={"terminal"}
+            self.curriculum,
+            self.progress,
+            declared={"terminal", *self.progress.declarations()},
         )
         self.library = Library.load()
         self.lang = lang if lang in LANGS else saved_lang()
@@ -124,6 +130,18 @@ class Context:
     @property
     def total(self) -> int:
         return len(self.exercises)
+
+    def reload_learner(self) -> None:
+        """Reconstrói o aprendiz depois de uma declaração nova.
+
+        O domínio é derivado — dos itens passados e do que está declarado — por
+        isso uma declaração feita no meio de uma sessão só se vê depois disto.
+        """
+        self.learner = Learner.from_progress(
+            self.curriculum,
+            self.progress,
+            declared={"terminal", *self.progress.declarations()},
+        )
 
     def status(self) -> str:
         level = self.learner.level

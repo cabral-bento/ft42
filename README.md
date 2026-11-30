@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 479 funções de teste**
+**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 494 funções de teste**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 
@@ -36,6 +36,8 @@ ft42
 | `ft42 exame --minutos 180` | sessão de exame cronometrada, como a real |
 | `ft42 next` | o teu nível e o que fazer a seguir |
 | `ft42 progress` | escada de conceitos e onde tropeças mais |
+| `ft42 declarar makefile` | já sabes isto: destranca o que dele depende |
+| `ft42 declarar --nivel 2` | já sabes tudo até ao nível 2 |
 | `ft42 ler ponteiros` | abre uma página — tolera plurais, acentos e nomes parciais |
 | `ft42 lingua pt` | escolhe a língua da biblioteca |
 | `ft42 projeto` | avalia o projeto na pasta actual |
@@ -176,7 +178,29 @@ declaras — para quem já sabe não ter de repetir o básico. Daí saem de gra�
 - quem declara o nível salta direito ao que lhe interessa;
 - "como chego a servir HTTP?" responde com a escada em ordem de estudo: 29
   passos do zero, 5 para quem domina o intermédio;
-- um item trancado nunca diz "não podes": diz o que falta e por onde começar.
+- um item trancado nunca diz "não podes": diz o que falta, por onde começar — **e
+  deixa passar**.
+
+### A escada orienta; não aprisiona
+
+Um cadeado é informação útil (*isto exige coisas que ainda não viste*) e não uma
+parede. Num item trancado:
+
+| tecla | faz |
+|---|---|
+| `f` | **faz este exercício mesmo assim** |
+| `j` | **já sei isto**: declara o que falta e destranca o que dele depende |
+| `enter` | o próximo ao teu alcance, se preferires o caminho guiado |
+
+E fora da aplicação, `ft42 declarar makefile` ou `ft42 declarar --nivel 2`. As
+declarações ficam guardadas, arrastam os pré-requisitos (quem diz saber ponteiros
+sabe variáveis) e desfazem-se com `--esquecer`.
+
+Não é batota: o que se declara não conta como conquistado nos números, e um
+exercício destrancado assim continua a ser avaliado da mesma forma.
+
+**A biblioteca é sempre livre.** As 138 páginas estão abertas desde o primeiro
+arranque — ler nunca depende de progresso.
 
 ---
 
@@ -311,7 +335,7 @@ que não dá para escrever sem saber quais são.
 python3 -m pytest tests/ -q
 ```
 
-São **479 funções de teste** e leva alguns minutos, porque metade do que se testa
+São **494 funções de teste** e leva alguns minutos, porque metade do que se testa
 são compilações e execuções a sério. Para só o conteúdo, mais rápido:
 
 ```bash

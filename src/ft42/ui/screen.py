@@ -159,6 +159,20 @@ def terminal_width() -> int:
     return max(MIN_WIDTH, min(columns, MAX_WIDTH))
 
 
+#: Um espaço que o `textwrap` não corta. Usa-se para manter um `` `codigo com
+#: espacos` `` numa linha só: a enfase e renderizada DEPOIS de refluir (os
+#: codigos ANSI contam zero colunas e enganariam a medicao), por isso um par de
+#: backticks partido pela dobra deixava de casar e os sinais apareciam no ecra.
+_NAO_CORTA = "\u00a0"
+
+
+def _protege_codigo(texto: str) -> str:
+    """Troca os espacos dentro de `` `...` `` por um espaco que nao se corta."""
+    return _CODE.sub(
+        lambda m: "`" + m.group(1).replace(" ", _NAO_CORTA) + "`", texto
+    )
+
+
 def reflow(text: str, width: int, indent: str = "") -> list[str]:
     """Reflui o texto, juntando cada parágrafo antes de o cortar.
 
@@ -185,8 +199,11 @@ def reflow(text: str, width: int, indent: str = "") -> list[str]:
 
     def flush() -> None:
         if paragraph:
-            joined = " ".join(paragraph)
-            out.extend(indent + line for line in textwrap.wrap(joined, room))
+            joined = _protege_codigo(" ".join(paragraph))
+            out.extend(
+                indent + line.replace(_NAO_CORTA, " ")
+                for line in textwrap.wrap(joined, room)
+            )
             paragraph.clear()
 
     for line in text.strip("\n").split("\n"):

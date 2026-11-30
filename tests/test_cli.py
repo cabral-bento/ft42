@@ -791,3 +791,258 @@ def test_ler_inexistente_aponta_para_o_indice(db, capsys):
     out = capsys.readouterr().out
     assert "não encontrei" in out
     assert "índice" in out
+
+
+# ===========================================================================
+#  «só me aparece shell»
+# ===========================================================================
+
+
+def test_o_inicio_mostra_os_outros_trilhos_abertos(db, capsys, monkeypatch):
+    """O «a seguir» escolhe um exercício só, globalmente, e no nível 0 é sempre
+    shell.
+
+    Quem abria a ferramenta via shell e mais nada, e concluía que era o que
+    havia — com o Makefile já ao alcance e sem nada a dizê-lo.
+    """
+    from ft42.core.progress import Progress
+
+    with Progress(db) as progresso:
+        for n in range(1, 4):
+            progresso.record(f"shell/{n:03d}", passed=True, seconds=1)
+
+    typing(monkeypatch)
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    out = capsys.readouterr().out
+    assert "TAMBÉM PODES COMEÇAR" in out
+    assert "make/001" in out
+    #: E diz como se chega lá.
+    assert "ft42 shell <id>" in out
+
+
+def test_desde_a_primeira_vez_o_makefile_ja_esta_aberto(db, capsys, monkeypatch):
+    """Numa base **vazia** o `make/001` já está ao alcance: só exige o
+    terminal.
+
+    Era por isso que a pergunta «porque é que só me aparece shell» tinha razão:
+    o Makefile estava aberto desde o primeiro arranque e nada no ecrã o dizia.
+    """
+    typing(monkeypatch)
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    out = capsys.readouterr().out
+    assert "TAMBÉM PODES COMEÇAR" in out
+    assert "make/001" in out
+
+
+def test_o_bloco_desaparece_quando_nao_ha_outro_trilho_aberto(
+    db, capsys, monkeypatch
+):
+    """Com shell e Makefile feitos, o `a seguir` passa aos exames e não há mais
+    nada a propor."""
+    from ft42.core.progress import Progress
+
+    with Progress(db) as progresso:
+        for n in range(1, 51):
+            progresso.record(f"shell/{n:03d}", passed=True, seconds=1)
+            progresso.record(f"make/{n:03d}", passed=True, seconds=1)
+
+    typing(monkeypatch)
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    assert "TAMBÉM PODES COMEÇAR" not in capsys.readouterr().out
+
+
+def test_o_trilho_do_a_seguir_nao_se_repete(db, capsys, monkeypatch):
+    from ft42.core.progress import Progress
+
+    with Progress(db) as progresso:
+        for n in range(1, 4):
+            progresso.record(f"shell/{n:03d}", passed=True, seconds=1)
+
+    typing(monkeypatch)
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    out = capsys.readouterr().out
+    bloco = out.split("TAMBÉM PODES COMEÇAR")[1].split("ONDE ESTÁS")[0]
+    assert "Shell" not in bloco, bloco
+
+
+def test_o_python_nao_e_oferecido_antes_do_c(db, capsys, monkeypatch):
+    """Um exercício marcado «nível 4 avançado» oferecido a quem está no nível 0
+    é incoerente, e era o que acontecia: o ecrã inicial propunha o
+    `python/001` a seguir aos três primeiros exercícios de shell.
+
+    O Python só começa no milestone 2, depois do C.
+    """
+    from ft42.core.progress import Progress
+
+    with Progress(db) as progresso:
+        for n in range(1, 4):
+            progresso.record(f"shell/{n:03d}", passed=True, seconds=1)
+
+    typing(monkeypatch)
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    assert "python/001" not in capsys.readouterr().out
+
+
+# ===========================================================================
+#  Liberdade: a escada orienta, não aprisiona
+# ===========================================================================
+
+
+def test_um_exercicio_trancado_faz_se_mesmo_assim(db, capsys, monkeypatch):
+    """O cadeado é um aviso, não uma parede.
+
+    O ecrã de trancado era um beco: a única saída era "faz o que eu te deixo".
+    A escada existe para quem começa ver um passo seguinte; para quem já sabe,
+    ou para quem só tem curiosidade, isso é uma jaula.
+    """
+    typing(monkeypatch, "f")
+    main(["--db", str(db), "--no-color", "--no-clear", "shell", "make/030"])
+    out = capsys.readouterr().out
+    #: Entrou no exercício: aparece o enunciado, não só o aviso.
+    assert "A regra de padrão" in out
+    assert "escreve o ficheiro" in out or "Makefile" in out
+
+
+def test_o_ecra_de_trancado_oferece_as_tres_saidas(db, capsys, monkeypatch):
+    typing(monkeypatch)
+    main(["--db", str(db), "--no-color", "--no-clear", "shell", "make/030"])
+    out = capsys.readouterr().out
+    assert "OU ESCOLHE TU" in out
+    assert "fazer mesmo assim" in out
+    assert "já sei isto" in out
+    assert "não uma parede" in out
+
+
+def test_j_declara_o_que_falta_e_destranca(db, monkeypatch, capsys):
+    from ft42 import app
+    from ft42.ui.screen import Palette
+
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        antes = len([e for e in ctx.exercises if ctx.learner.can_do(e.id)])
+        assert not ctx.learner.can_do("make/030")
+
+    typing(monkeypatch, "j")
+    main(["--db", str(db), "--no-color", "--no-clear", "shell", "make/030"])
+    capsys.readouterr()
+
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        depois = len([e for e in ctx.exercises if ctx.learner.can_do(e.id)])
+        assert ctx.learner.can_do("make/030")
+        assert depois > antes
+        assert ctx.progress.declarations()
+
+
+def test_as_declaracoes_sobrevivem_ao_fechar(tmp_path):
+    """O motor sempre soube declarar conceitos; **nada o guardava**, por isso a
+    declaração perdia-se ao sair."""
+    from ft42.core.progress import Progress
+
+    base = tmp_path / "p.db"
+    with Progress(base) as progresso:
+        assert progresso.declare("makefile", "ponteiro") == 2
+        assert progresso.declare("makefile") == 0, "não conta duas vezes"
+    with Progress(base) as progresso:
+        assert progresso.declarations() == {"makefile", "ponteiro"}
+        assert progresso.forget("makefile") == 1
+    with Progress(base) as progresso:
+        assert progresso.declarations() == {"ponteiro"}
+        assert progresso.forget_all() == 1
+        assert progresso.declarations() == set()
+
+
+def test_declarar_sem_argumentos_explica(db, capsys):
+    assert main(["--db", str(db), "--no-color", "declarar"]) == 0
+    out = capsys.readouterr().out
+    assert "Não declaraste nada" in out
+    assert "ft42 declarar --nivel 2" in out
+    assert "não é batota" in out
+
+
+def test_declarar_um_conceito_arrasta_os_prerequisitos(db, capsys):
+    """Quem diz saber ponteiros sabe variáveis, e obrigá-lo a declarar as duas
+    coisas é burocracia."""
+    from ft42 import app
+    from ft42.ui.screen import Palette
+
+    assert main(["--db", str(db), "--no-color", "declarar", "makefile"]) == 0
+    out = capsys.readouterr().out
+    assert "conceito(s) declarado(s)" in out
+    assert "ao teu alcance" in out
+
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        declaradas = ctx.progress.declarations()
+        assert "makefile" in declaradas
+        assert len(declaradas) > 1, "não arrastou os pré-requisitos"
+
+
+def test_declarar_um_nivel(db, capsys):
+    from ft42 import app
+    from ft42.core.curriculum import Level
+    from ft42.ui.screen import Palette
+
+    assert main(["--db", str(db), "--no-color", "declarar", "--nivel", "2"]) == 0
+    capsys.readouterr()
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        declaradas = ctx.progress.declarations()
+        for conceito in ctx.curriculum.concepts.values():
+            if conceito.level <= Level.BASE:
+                assert conceito.id in declaradas, conceito.id
+
+
+def test_declarar_um_nivel_que_nao_existe(db, capsys):
+    assert main(["--db", str(db), "--no-color", "declarar", "--nivel", "9"]) == 1
+    assert "não existe" in capsys.readouterr().out
+
+
+def test_declarar_um_conceito_que_nao_existe(db, capsys):
+    assert main(["--db", str(db), "--no-color", "declarar", "xyzzy"]) == 1
+    out = capsys.readouterr().out
+    assert "não reconheço o conceito" in out
+    assert "ft42 progress" in out
+
+
+def test_esquecer_uma_declaracao(db, capsys):
+    main(["--db", str(db), "--no-color", "declarar", "makefile"])
+    capsys.readouterr()
+    assert main(["--db", str(db), "--no-color", "declarar",
+                 "--esquecer", "makefile"]) == 0
+    assert "já não estão declarados" in capsys.readouterr().out
+
+
+def test_esquecer_tudo(db, capsys):
+    main(["--db", str(db), "--no-color", "declarar", "--nivel", "2"])
+    capsys.readouterr()
+    assert main(["--db", str(db), "--no-color", "declarar",
+                 "--esquecer", "--tudo"]) == 0
+    assert "apagada" in capsys.readouterr().out
+
+    from ft42.core.progress import Progress
+    with Progress(db) as progresso:
+        assert progresso.declarations() == set()
+
+
+def test_declarar_por_nome_e_nao_so_por_id(db, capsys):
+    """`ft42 declarar "regras de padrão"` tem de funcionar como o id."""
+    from ft42 import app
+    from ft42.cli import resolver_conceito_qualquer
+    from ft42.ui.screen import Palette
+
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        assert resolver_conceito_qualquer(ctx, "make-padrao") == "make-padrao"
+        #: E um conceito **sem** página de biblioteca também: declarar o que se
+        #: sabe não depende de haver teoria escrita.
+        sem_pagina = next(
+            c for c in ctx.curriculum.concepts
+            if not ctx.library.has(c)
+        )
+        assert resolver_conceito_qualquer(ctx, sem_pagina) == sem_pagina
+
+
+def test_a_biblioteca_e_sempre_livre(db, capsys, monkeypatch):
+    """As 138 páginas estão sempre abertas — ler nunca depende de progresso."""
+    typing(monkeypatch)
+    assert main(["--db", str(db), "--no-color", "--no-clear",
+                 "ler", "python-testes"]) == 0
+    out = capsys.readouterr().out
+    assert "Python: testes automáticos" in out
+    assert "🔒" not in out
