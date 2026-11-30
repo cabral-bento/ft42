@@ -18,7 +18,7 @@ from pathlib import Path
 from . import app
 from .core import jail, runner
 from .ui import screens
-from .ui.screen import Palette
+from .ui.screen import Palette, reflow
 
 
 # ---------------------------------------------------------------------------
@@ -117,6 +117,76 @@ def cmd_next(ctx: app.Context) -> int:
     return 0
 
 
+def cmd_projeto(ctx: app.Context, path: Path) -> int:
+    """Avalia um projeto. Nunca escreve no original."""
+    from .core.project import detect, evaluate, load_subjects
+
+    palette = ctx.palette
+    path = path.resolve()
+    subjects = load_subjects()
+    if not subjects:
+        print(palette.red(" não há contratos de projeto em packs/projetos/"))
+        return 1
+
+    subject = detect(path, subjects)
+    if subject is None:
+        print(palette.red(f" não reconheci nenhum projeto em {path}"))
+        print(palette.grey(
+            "   contratos disponíveis: " + ", ".join(sorted(subjects))))
+        return 1
+
+    canvas = ctx.canvas()
+    canvas.title(f"{subject.name}  —  {path.name}")
+    canvas.raw(" " + palette.grey(
+        f"contrato {subject.version} · avaliado numa cópia isolada"))
+    canvas.blank()
+    canvas.show(clear=False)
+
+    report = evaluate(path, subject)
+
+    canvas = ctx.canvas()
+    if report.ok and not report.findings:
+        canvas.raw("  " + palette.green(palette.bold("✔ nada a apontar")))
+    for finding in report.sorted_findings():
+        mark, colour = {
+            50: ("✘", palette.red),
+            40: ("✘", palette.red),
+            30: ("✘", palette.red),
+            20: ("⚠", palette.amber),
+            10: ("·", palette.cyan),
+        }[int(finding.severity)]
+        canvas.raw("  " + colour(palette.bold(f"{mark} {finding.title}")))
+        if finding.why:
+            canvas.text(finding.why, indent="    ", markup=False)
+        if finding.fix:
+            for line in reflow(finding.fix, canvas.width, "    "):
+                canvas.raw(palette.grey(line))
+        if finding.evidence:
+            for line in finding.evidence.splitlines()[:6]:
+                canvas.raw(palette.grey("      " + line[:canvas.width - 8]))
+        canvas.blank()
+
+    counts = {
+        "bloqueiam": sum(1 for f in report.findings
+                         if int(f.severity) >= 50),
+        "falham": sum(1 for f in report.findings
+                      if 30 <= int(f.severity) < 50),
+        "avisos": sum(1 for f in report.findings if int(f.severity) == 20),
+        "dicas": sum(1 for f in report.findings if int(f.severity) == 10),
+    }
+    canvas.rule()
+    veredito = (palette.green(palette.bold("a moulinette aceitaria")) if report.ok
+                else palette.red(palette.bold("a moulinette rejeitaria")))
+    canvas.raw(" " + veredito + palette.grey(
+        "   " + " · ".join(f"{v} {k}" for k, v in counts.items() if v)))
+    if subject.notes.strip():
+        canvas.blank().label("nota sobre o subject")
+        canvas.text(subject.notes, indent="  ")
+    canvas.blank()
+    canvas.show(clear=False)
+    return report.exit_code
+
+
 def cmd_reset(ctx: app.Context, token: str) -> int:
     exercise = ctx.resolve(token)
     if exercise is None:
@@ -163,6 +233,9 @@ def build_parser() -> argparse.ArgumentParser:
     lang_parser = subparsers.add_parser(
         "lingua", help="escolher a língua da biblioteca")
     lang_parser.add_argument("lang", choices=("pt", "en", "fr"))
+    proj_parser = subparsers.add_parser(
+        "projeto", help="avaliar um projeto (a pasta actual, por omissão)")
+    proj_parser.add_argument("path", nargs="?", default=".")
     reset_parser = subparsers.add_parser(
         "reset", help="apagar o histórico de um exercício")
     reset_parser.add_argument("exercise")
@@ -185,6 +258,9 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_next(ctx)
         if args.command == "reset":
             return cmd_reset(ctx, args.exercise)
+
+        if args.command == "projeto":
+            return cmd_projeto(ctx, Path(args.path))
 
         if args.command == "lingua":
             app.save_lang(args.lang)

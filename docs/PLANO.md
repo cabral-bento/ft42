@@ -284,7 +284,7 @@ Quatro achados, dois deles estruturais:
 
 **Falta:** o modo cronometrado (passo 3) e o filtro de opcionais (passo 4).
 
-### Fase 5 — Testers de projeto
+### 🔶 Fase 5 — Testers de projeto (pipeline e libft feitos 2026-11-30)
 
 Ordem pelo teu percurso, não por dificuldade:
 
@@ -294,6 +294,44 @@ Ordem pelo teu percurso, não por dificuldade:
 4. **get_next_line** — onde mais gente vaza memória.
 5. **Born2beroot** — auditoria por checklist dentro da VM.
 6. Rank 02 e seguintes, à medida que chegares lá.
+
+**Pipeline e contrato do libft feitos.** `core/project.py` com seis fases —
+entregáveis, ficheiros a mais, norma, build, funções proibidas, protótipos e
+limpeza — e `packs/projetos/libft/subject.toml` com os 34 protótipos
+obrigatórios e os 9 de bónus. Comando: `ft42 projeto [pasta]`.
+
+A ideia que torna isto possível é **o subject como dados**: o relatório é o diff
+entre o contrato e a realidade, e é daí que saem as dicas. O contrato tem uma
+`version`, porque os subjects mudam e o relatório tem de dizer contra que versão
+avaliou.
+
+**Corre sobre o teu Libft real e apanha cinco coisas**, incluindo o bug que
+motivou esta fase: `unsigned int ft_lstsize` quando o subject pede `int`. O
+norminette apanha o desalinhamento mas não o tipo, e a moulinette rejeita.
+Também apanha uma cópia de entrega antiga dentro do projeto e 31 ficheiros de
+código em pastas escondidas — que a moulinette clonaria.
+
+Testado nos três libfts de colegas em `Adm/`, sem lhes tocar.
+
+Cinco bugs meus apanhados por correr contra código real:
+
+- num `.a`, o `nm -u` lista o que falta em **cada membro**, e um membro pode
+  precisar de algo que outro membro do mesmo arquivo define. Sem subtrair o que
+  o arquivo define, o relatório acusava o aluno de usar 11 funções proibidas que
+  eram as dele próprias;
+- a expressão regular dos protótipos usava `DOTALL` e engoliu o header inteiro
+  como se fosse um protótipo só;
+- os protótipos de bónus eram ignorados sem regra `bonus` — e era assim que o
+  `ft_lstsize` passava sem ser visto. Agora verificam-se quando estão
+  **declarados**;
+- o norminette imprime só o nome base, por isso dois `libft.h` em pastas
+  diferentes apareciam como o mesmo e os erros somavam-se: dizia 41 erros num
+  ficheiro que tem 1;
+- a verificação de ficheiros proibidos olhava para a cópia, e a sandbox descarta
+  `.o` e `.a` por desenho. Passou a olhar para o original.
+
+**Falta:** o corpus funcional por função (comparar cada `ft_*` com a da libc), e
+os contratos de ft_printf, get_next_line, push_swap e Born2beroot.
 
 ### Fase 6 — Python  *(bloqueada)*
 

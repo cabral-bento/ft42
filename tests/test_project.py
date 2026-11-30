@@ -1,0 +1,443 @@
+"""Testes do tester de projeto.
+
+A ideia que se está a prender: **o subject como dados**. O relatório é o diff
+entre o contrato declarado e a realidade do projeto, e é daí que saem as dicas
+do que falta.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from ft42.core.project import (  # noqa: E402
+    SubjectError,
+    delivered_sources,
+    detect,
+    evaluate,
+    header_prototypes,
+    load_subject,
+    load_subjects,
+    normalize_prototype,
+    project_copies,
+)
+
+
+# ===========================================================================
+#  Normalização de protótipos
+# ===========================================================================
+
+
+@pytest.mark.parametrize(
+    "a,b",
+    [
+        ("char *ft_strdup(const char *s);", "char   *ft_strdup(const char *str);"),
+        ("int ft_atoi(const char *nptr);", "int\tft_atoi(const char *s);"),
+        ("void ft_bzero(void *s, size_t n);", "void ft_bzero(void *b, size_t len);"),
+        ("size_t ft_strlen(const char *s);", "size_t ft_strlen(const char *str)"),
+    ],
+)
+def test_nomes_de_parametros_nao_contam(a, b):
+    assert normalize_prototype(a) == normalize_prototype(b)
+
+
+@pytest.mark.parametrize(
+    "a,b",
+    [
+        # O caso real: o subject pede int, o header tinha unsigned int.
+        ("int ft_lstsize(t_list *lst);", "unsigned int ft_lstsize(t_list *lst);"),
+        ("char *ft_strdup(const char *s);", "char ft_strdup(const char *s);"),
+        ("int ft_atoi(const char *s);", "int ft_atoi(char *s);"),
+        ("void f(void);", "void f(int);"),
+    ],
+)
+def test_tipos_diferentes_nao_comparam_iguais(a, b):
+    assert normalize_prototype(a) != normalize_prototype(b)
+
+
+def test_ponteiros_de_funcao_sobrevivem():
+    proto = "char *ft_strmapi(char const *s, char (*f)(unsigned int, char));"
+    assert "(*f)" in normalize_prototype(proto)
+
+
+# ===========================================================================
+#  Leitura de headers
+# ===========================================================================
+
+
+def test_le_os_protipos_de_um_header():
+    header = """
+#ifndef LIBFT_H
+# define LIBFT_H
+# include <stddef.h>
+
+typedef struct s_list
+{
+\tvoid\t\t\t*content;
+\tstruct s_list\t*next;
+}\t\t\t\t\tt_list;
+
+size_t\tft_strlen(const char *s);
+char\t*ft_strdup(const char *s1);
+
+#endif
+"""
+    found = header_prototypes(header)
+    assert set(found) == {"ft_strlen", "ft_strdup"}
+
+
+def test_nao_confunde_o_typedef_com_um_prototipo():
+    """A primeira versão usava DOTALL e engoliu o header inteiro como se fosse
+    um protótipo só."""
+    header = "typedef struct s_list { void *c; } t_list;\nint f(int a);\n"
+    found = header_prototypes(header)
+    assert set(found) == {"f"}
+
+
+def test_ignora_comentarios():
+    header = "/* int escondido(void); */\n// char *outro(void);\nint real(void);\n"
+    assert set(header_prototypes(header)) == {"real"}
+
+
+# ===========================================================================
+#  Contratos
+# ===========================================================================
+
+
+def test_o_contrato_do_libft_carrega():
+    subjects = load_subjects()
+    assert "libft" in subjects
+    libft = subjects["libft"]
+    assert libft.produces == "libft.a"
+    assert libft.is_library
+    assert len(libft.prototypes) == 34
+    assert len(libft.bonus_prototypes) == 9
+    assert libft.version
+
+
+def test_o_contrato_declara_as_funcoes_permitidas():
+    libft = load_subjects()["libft"]
+    assert set(libft.allowed) == {"malloc", "free", "write"}
+
+
+def test_contrato_sem_id(tmp_path):
+    path = tmp_path / "subject.toml"
+    path.write_text('[subject]\nname = "X"\nversion = "v1"\nproduces = "a.a"\n')
+    with pytest.raises(SubjectError, match="falta 'id'"):
+        load_subject(path)
+
+
+def test_contrato_sem_tabela(tmp_path):
+    path = tmp_path / "subject.toml"
+    path.write_text('nada = 1\n')
+    with pytest.raises(SubjectError, match=r"\[subject\]"):
+        load_subject(path)
+
+
+def test_prototipo_irreconhecivel(tmp_path):
+    path = tmp_path / "subject.toml"
+    path.write_text(
+        '[subject]\nid = "x"\nname = "X"\nversion = "v1"\n'
+        'produces = "a.a"\nprototypes = ["isto nao e um prototipo"]\n'
+    )
+    with pytest.raises(SubjectError, match="não reconheço"):
+        load_subject(path)
+
+
+# ===========================================================================
+#  Descoberta
+# ===========================================================================
+
+
+def _fake_libft(root: Path) -> Path:
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "Makefile").write_text(
+        "NAME = libft.a\nOBJS = ft_strlen.o\n\n"
+        "all: $(NAME)\n\n"
+        "$(NAME): $(OBJS)\n\tar rcs $(NAME) $(OBJS)\n\n"
+        "%.o: %.c libft.h\n\tcc -Wall -Wextra -Werror -c $< -o $@\n\n"
+        "clean:\n\trm -f $(OBJS)\n\n"
+        "fclean: clean\n\trm -f $(NAME)\n\n"
+        "re: fclean all\n\n"
+        ".PHONY: all clean fclean re\n"
+    )
+    (root / "libft.h").write_text(
+        "#ifndef LIBFT_H\n# define LIBFT_H\n# include <stddef.h>\n"
+        "size_t\tft_strlen(const char *s);\n#endif\n"
+    )
+    (root / "ft_strlen.c").write_text(
+        '#include "libft.h"\n\n'
+        "size_t\tft_strlen(const char *s)\n{\n"
+        "\tsize_t\ti;\n\n\ti = 0;\n\twhile (s[i])\n\t\ti++;\n"
+        "\treturn (i);\n}\n"
+    )
+    return root
+
+
+def test_detecta_pelos_ficheiros_nao_pelo_nome(tmp_path):
+    """O teu libft está em `milestone00/Libft` e o de um colega em `Adm/ppoco`."""
+    projeto = _fake_libft(tmp_path / "uma-pasta-com-nome-qualquer")
+    subject = detect(projeto, load_subjects())
+    assert subject is not None and subject.id == "libft"
+
+
+def test_pasta_que_nao_e_projeto(tmp_path):
+    (tmp_path / "leia.txt").write_text("nada")
+    assert detect(tmp_path, load_subjects()) is None
+
+
+def test_deteta_copias_do_projeto(tmp_path):
+    projeto = _fake_libft(tmp_path / "libft")
+    _fake_libft(projeto / "pronto" / "entrega_2")
+    copias = project_copies(projeto, ("Makefile", "libft.h"))
+    assert len(copias) == 1
+    assert copias[0].name == "entrega_2"
+
+
+def test_as_copias_saem_do_ambito_da_norma(tmp_path):
+    """O norminette imprime só o nome base, por isso dois `libft.h` em pastas
+    diferentes apareciam como o mesmo e os erros somavam-se."""
+    projeto = _fake_libft(tmp_path / "libft")
+    _fake_libft(projeto / "pronto" / "entrega_2")
+    fontes = delivered_sources(projeto, ("Makefile", "libft.h"))
+    assert all("entrega_2" not in str(f) for f in fontes)
+    assert len(fontes) == 2
+
+
+def test_pastas_escondidas_saem_do_ambito(tmp_path):
+    projeto = _fake_libft(tmp_path / "libft")
+    (projeto / ".lixo").mkdir()
+    (projeto / ".lixo" / "rascunho.c").write_text("int main(void){return 0;}")
+    fontes = delivered_sources(projeto, ("Makefile", "libft.h"))
+    assert all(".lixo" not in str(f) for f in fontes)
+
+
+# ===========================================================================
+#  O pipeline
+# ===========================================================================
+
+
+@pytest.fixture()
+def libft(tmp_path):
+    return _fake_libft(tmp_path / "libft")
+
+
+def test_um_projeto_que_compila_passa_a_fase_de_build(libft):
+    """O fixture é mínimo — falha a norma por não ter o header da 42 e faltam-lhe
+    33 protótipos. O que este teste prende é que o **build** passa."""
+    report = evaluate(libft, load_subjects()["libft"])
+    assert not any("make all" in f.title for f in report.findings)
+    assert not any("relink" in f.title for f in report.findings)
+    assert not any("Regras em falta" in f.title for f in report.findings)
+    assert not any("fclean" in f.title for f in report.findings)
+
+
+def test_nunca_escreve_no_original(libft):
+    antes = {p.name for p in libft.rglob("*")}
+    evaluate(libft, load_subjects()["libft"])
+    assert {p.name for p in libft.rglob("*")} == antes
+
+
+def test_apanha_ficheiro_obrigatorio_em_falta(libft):
+    (libft / "libft.h").unlink()
+    report = evaluate(libft, load_subjects()["libft"])
+    assert any("em falta" in f.title for f in report.findings)
+    assert not report.ok
+
+
+def test_apanha_ficheiros_proibidos(libft):
+    """A sandbox descarta `.o` e `.a` por desenho — é o que impede um artefacto
+    esquecido de fazer o teste passar. Por isso esta verificação tem de olhar
+    para o **original**, e não para a cópia."""
+    (libft / "sobrou.o").write_bytes(b"obsoleto")
+    (libft / "libft.a").write_bytes(b"!<arch>")
+    report = evaluate(libft, load_subjects()["libft"])
+    achado = next(
+        (f for f in report.findings if "não deviam ser entregues" in f.title),
+        None,
+    )
+    assert achado is not None
+    assert "sobrou.o" in achado.title or "libft.a" in achado.title
+
+
+def test_apanha_regra_em_falta(libft):
+    texto = (libft / "Makefile").read_text().replace("re: fclean all", "")
+    (libft / "Makefile").write_text(texto)
+    report = evaluate(libft, load_subjects()["libft"])
+    assert any("Regras em falta" in f.title and "re" in f.title
+               for f in report.findings)
+
+
+def test_apanha_relink(libft):
+    """O `libft.a` depende de um alvo .PHONY, por isso nunca está actualizado.
+
+    É a segunda causa mais comum de relink: um alvo phony nunca está feito, logo
+    o ficheiro que dele depende também não.
+    """
+    (libft / "Makefile").write_text(
+        "all: libft.a\n\n"
+        "libft.a: sempre\n"
+        "\tcc -Wall -Wextra -Werror -c ft_strlen.c -o ft_strlen.o\n"
+        "\tar rcs libft.a ft_strlen.o\n\n"
+        "sempre:\n\n"
+        "clean:\n\trm -f *.o\n\n"
+        "fclean: clean\n\trm -f libft.a\n\n"
+        "re: fclean all\n\n"
+        ".PHONY: all clean fclean re sempre\n"
+    )
+    report = evaluate(libft, load_subjects()["libft"])
+    assert any("relink" in f.title for f in report.findings), \
+        [f.title for f in report.findings]
+
+
+def test_apanha_prototipo_errado(libft):
+    """O caso real deste repositório: `unsigned int ft_lstsize`.
+
+    Usa-se um protótipo de **bónus** declarado com o tipo errado: só declarado,
+    o projeto continua a compilar, e a fase dos protótipos chega a correr. Um
+    protótipo obrigatório com o tipo errado faz o build falhar primeiro — o que
+    também é correcto, mas testa outra coisa.
+    """
+    (libft / "libft.h").write_text(
+        "#ifndef LIBFT_H\n# define LIBFT_H\n# include <stddef.h>\n"
+        "typedef struct s_list\n{\n\tvoid\t\t\t*content;\n"
+        "\tstruct s_list\t*next;\n}\t\t\t\t\tt_list;\n"
+        "size_t\tft_strlen(const char *s);\n"
+        "unsigned int\tft_lstsize(t_list *lst);\n"
+        "#endif\n"
+    )
+    report = evaluate(libft, load_subjects()["libft"])
+    achado = next(
+        (f for f in report.findings
+         if "Protótipo diferente" in f.title and "ft_lstsize" in f.title),
+        None,
+    )
+    assert achado is not None, [f.title for f in report.findings]
+    assert "unsigned int" in achado.why
+    assert achado.subject_ref
+
+
+def test_apanha_funcao_proibida(libft):
+    (libft / "ft_strlen.c").write_text(
+        '#include <string.h>\n#include "libft.h"\n\n'
+        "size_t\tft_strlen(const char *s)\n{\n\treturn (strlen(s));\n}\n"
+    )
+    report = evaluate(libft, load_subjects()["libft"])
+    assert any("não permitidas" in f.title and "strlen" in f.title
+               for f in report.findings)
+
+
+def test_nao_acusa_funcoes_internas_da_biblioteca(libft):
+    """Num `.a`, o `nm -u` lista o que falta em cada membro — e um membro pode
+    precisar de algo que outro membro do mesmo arquivo define.
+
+    Sem subtrair o que o arquivo define, o relatório acusava o aluno de usar
+    11 funções proibidas que eram as dele próprias.
+    """
+    (libft / "ft_strdup.c").write_text(
+        '#include <stdlib.h>\n#include "libft.h"\n\n'
+        "char\t*ft_strdup(const char *s)\n{\n"
+        "\tchar\t*out;\n\n"
+        "\tout = malloc(ft_strlen(s) + 1);\n"
+        "\treturn (out);\n}\n"
+    )
+    (libft / "libft.h").write_text(
+        "#ifndef LIBFT_H\n# define LIBFT_H\n# include <stddef.h>\n"
+        "size_t\tft_strlen(const char *s);\n"
+        "char\t*ft_strdup(const char *s1);\n#endif\n"
+    )
+    texto = (libft / "Makefile").read_text().replace(
+        "OBJS = ft_strlen.o", "OBJS = ft_strlen.o ft_strdup.o")
+    (libft / "Makefile").write_text(texto)
+
+    report = evaluate(libft, load_subjects()["libft"])
+    proibidas = [f for f in report.findings if "não permitidas" in f.title]
+    assert proibidas == [], [f.title for f in proibidas]
+
+
+def test_apanha_fclean_incompleto(libft):
+    texto = (libft / "Makefile").read_text().replace(
+        "fclean: clean\n\trm -f $(NAME)", "fclean: clean")
+    (libft / "Makefile").write_text(texto)
+    report = evaluate(libft, load_subjects()["libft"])
+    assert any("fclean" in f.title for f in report.findings)
+
+
+def test_da_a_dica_do_bonus(libft):
+    report = evaluate(libft, load_subjects()["libft"])
+    dica = next((f for f in report.findings if "bonus" in f.title), None)
+    assert dica is not None
+    assert int(dica.severity) == 10, "é uma dica, não um bloqueio"
+
+
+def test_uma_fase_que_rebenta_nao_mata_o_relatorio(libft, monkeypatch):
+    from ft42.core import project
+
+    def explodir(ctx):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(project, "PIPELINE", (
+        ("entregáveis", project.check_deliverables, True),
+        ("a que explode", explodir, False),
+        ("build", project.check_build, True),
+    ))
+    report = project.evaluate(libft, load_subjects()["libft"])
+    avaria = next((f for f in report.findings if "não correu" in f.title), None)
+    assert avaria is not None
+    assert not avaria.fault.blames_student
+
+
+# ===========================================================================
+#  Contra os projetos reais deste repositório
+# ===========================================================================
+
+REPO = Path("/home/cabral/Desktop/42-School")
+real = pytest.mark.skipif(
+    not (REPO / "milestone00" / "Libft").is_dir(),
+    reason="os projetos reais não estão nesta máquina",
+)
+
+
+@real
+def test_apanha_o_bug_real_do_libft_deste_repositorio():
+    """O `libft.h` declara `unsigned int ft_lstsize` e o subject pede `int`.
+
+    O norminette apanha o desalinhamento mas não o tipo, e a moulinette
+    rejeita. É o achado que motivou a fase dos protótipos.
+    """
+    alvo = REPO / "milestone00" / "Libft"
+    report = evaluate(alvo, detect(alvo, load_subjects()))
+    achado = next(
+        (f for f in report.findings if "ft_lstsize" in f.title), None
+    )
+    assert achado is not None
+    assert "unsigned int" in achado.why
+    assert int(achado.severity) >= 50
+
+
+@real
+def test_avalia_projetos_de_colegas_sem_lhes_tocar():
+    """A pasta `Adm/` tem libfts de colegas, para avaliação."""
+    import subprocess as sp
+
+    subjects = load_subjects()
+    avaliados = 0
+    for nome in ("jesrodri", "ppoco", "ppoco2"):
+        alvo = REPO / "Adm" / nome
+        if not alvo.is_dir():
+            continue
+        subject = detect(alvo, subjects)
+        assert subject is not None, nome
+        report = evaluate(alvo, subject)
+        assert report.findings, f"{nome}: nenhum achado é suspeito"
+        avaliados += 1
+    assert avaliados >= 1
+
+    sujo = sp.run(["git", "status", "--short", "Adm/"], cwd=REPO,
+                  capture_output=True, text=True).stdout
+    assert sujo.strip() == "", f"o original foi tocado: {sujo}"

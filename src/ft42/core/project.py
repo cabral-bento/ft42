@@ -1,0 +1,708 @@
+"""Testers de projeto: descoberta, contrato e pipeline.
+
+Um projeto da 42 não é um exercício: é uma pasta com um Makefile, vários
+ficheiros, e um subject que diz o que tem de estar lá. Avaliá-lo é correr um
+pipeline, e é isso que este módulo faz.
+
+A ideia que torna tudo isto possível é **o subject como dados**. Cada projeto
+tem um `subject.toml` que declara os ficheiros obrigatórios, as funções
+externas permitidas, os protótipos esperados e as regras do Makefile. O
+relatório é o diff entre a realidade e esse contrato — e é daí que saem as
+dicas do que falta.
+
+O pipeline é o de uma avaliação real, com fail-fast ordenado: não vale a pena
+testar funções se o projeto não compila.
+"""
+
+from __future__ import annotations
+
+import re
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import runner
+from .sandbox import Sandbox
+from .verdict import Fault, Finding, Report, Severity
+
+DEFAULT_PROJECTS = Path(__file__).resolve().parents[3] / "packs" / "projetos"
+
+
+class SubjectError(ValueError):
+    """Erro no contrato de um projeto, não no código do aluno."""
+
+
+# ---------------------------------------------------------------------------
+#  O contrato
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Prototype:
+    """Um protótipo que o subject exige, tal como o declara."""
+
+    name: str
+    declaration: str
+    """A linha exacta do subject, ex. `int ft_lstsize(t_list *lst);`"""
+
+    @property
+    def normalized(self) -> str:
+        """Sem espaços a mais, para comparar com o que está no header."""
+        return normalize_prototype(self.declaration)
+
+
+def normalize_prototype(text: str) -> str:
+    """Reduz um protótipo à sua forma comparável.
+
+    Remove espaços redundantes e o `;` final, junta o `*` ao tipo, e descarta os
+    nomes dos parâmetros — que não fazem parte da assinatura. Assim
+    `char *ft_strdup(const char *s)` e `char   *ft_strdup(const char *str)`
+    comparam como iguais, mas `unsigned int ft_lstsize(t_list *)` e
+    `int ft_lstsize(t_list *)` não.
+    """
+    text = text.strip().rstrip(";").strip()
+    text = re.sub(r"\s+", " ", text)
+    head, _, rest = text.partition("(")
+    args, _, _ = rest.rpartition(")")
+
+    # Nome da função: a última palavra da cabeça, sem asteriscos.
+    head = head.replace("*", " * ")
+    pieces = [p for p in head.split() if p]
+    if not pieces:
+        return text
+    name = pieces[-1]
+    kind = " ".join(pieces[:-1]).replace(" * ", "*").replace(" *", "*")
+
+    cleaned: list[str] = []
+    for arg in args.split(","):
+        arg = arg.strip()
+        if not arg:
+            continue
+        if arg == "void":
+            cleaned.append("void")
+            continue
+        # Descarta o nome do parâmetro: a última palavra, se for um identificador
+        # simples e não fizer parte do tipo.
+        arg = re.sub(r"\s+", " ", arg).replace(" *", "*").replace("* ", "*")
+        tokens = re.findall(r"[A-Za-z_][A-Za-z0-9_]*|\*+|\[\]|\(|\)", arg)
+        if len(tokens) > 1 and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", tokens[-1]):
+            known = {"void", "char", "int", "long", "short", "unsigned",
+                     "signed", "size_t", "float", "double", "const"}
+            if tokens[-1] not in known and not tokens[-1].startswith("t_"):
+                arg = arg[: arg.rfind(tokens[-1])].strip()
+        cleaned.append(arg.replace(" ", "") if "(" not in arg else arg)
+
+    return f"{kind} {name}({','.join(cleaned)})".replace("  ", " ")
+
+
+@dataclass(frozen=True, slots=True)
+class Subject:
+    """O contrato de um projeto, lido de um `subject.toml`."""
+
+    id: str
+    name: str
+    version: str
+    """Que versão do subject este contrato descreve. Os subjects mudam."""
+    produces: str
+    """O que o `make` tem de produzir: `libft.a`, `push_swap`, …"""
+    required_files: tuple[str, ...] = ()
+    forbidden_files: tuple[str, ...] = ()
+    make_rules: tuple[str, ...] = ("all", "clean", "fclean", "re")
+    phony: tuple[str, ...] = ()
+    allowed: tuple[str, ...] | None = None
+    prototypes: tuple[Prototype, ...] = ()
+    header: str = ""
+    bonus_rule: bool = False
+    bonus_prototypes: tuple[Prototype, ...] = ()
+    norm: bool = True
+    notes: str = ""
+
+    @property
+    def is_library(self) -> bool:
+        return self.produces.endswith(".a")
+
+
+def load_subject(path: Path) -> Subject:
+    with open(path, "rb") as handle:
+        data = tomllib.load(handle)
+
+    where = path.name
+    block = data.get("subject")
+    if not isinstance(block, dict):
+        raise SubjectError(f"{where}: falta a tabela [subject]")
+
+    def text(key: str, required: bool = True, default: str = "") -> str:
+        value = block.get(key, default)
+        if not isinstance(value, str):
+            raise SubjectError(f"{where}: '{key}' tem de ser texto")
+        if required and not value.strip():
+            raise SubjectError(f"{where}: falta '{key}'")
+        return value
+
+    def strings(key: str, default: tuple = ()) -> tuple[str, ...]:
+        value = block.get(key)
+        if value is None:
+            return default
+        if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
+            raise SubjectError(f"{where}: '{key}' tem de ser uma lista de texto")
+        return tuple(value)
+
+    def protos(key: str) -> tuple[Prototype, ...]:
+        found: list[Prototype] = []
+        for line in strings(key):
+            match = re.search(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(", line)
+            if match is None:
+                raise SubjectError(f"{where}: não reconheço o protótipo {line!r}")
+            found.append(Prototype(match.group(1), line))
+        return tuple(found)
+
+    return Subject(
+        id=text("id"),
+        name=text("name"),
+        version=text("version"),
+        produces=text("produces"),
+        required_files=strings("required_files"),
+        forbidden_files=strings("forbidden_files"),
+        make_rules=strings("make_rules", ("all", "clean", "fclean", "re")),
+        phony=strings("phony"),
+        allowed=strings("allowed") if "allowed" in block else None,
+        prototypes=protos("prototypes"),
+        header=text("header", required=False),
+        bonus_rule=bool(block.get("bonus_rule", False)),
+        bonus_prototypes=protos("bonus_prototypes"),
+        norm=bool(block.get("norm", True)),
+        notes=text("notes", required=False),
+    )
+
+
+def load_subjects(root: Path | None = None) -> dict[str, Subject]:
+    directory = Path(root) if root else DEFAULT_PROJECTS
+    if not directory.is_dir():
+        return {}
+    found: dict[str, Subject] = {}
+    for path in sorted(directory.glob("*/subject.toml")):
+        subject = load_subject(path)
+        if subject.id in found:
+            raise SubjectError(f"projeto duplicado: {subject.id}")
+        found[subject.id] = subject
+    return found
+
+
+# ---------------------------------------------------------------------------
+#  Descoberta
+# ---------------------------------------------------------------------------
+
+
+def detect(path: Path, subjects: dict[str, Subject]) -> Subject | None:
+    """Qual projeto está nesta pasta.
+
+    Pela presença dos ficheiros obrigatórios, não pelo nome da pasta: o teu
+    libft pode estar em `milestone00/Libft` e o de um colega em `Adm/ppoco`.
+    Escolhe o contrato com mais correspondências, para um projeto que inclui
+    outro (o ft_printf tem um `libft/`) não ser confundido.
+    """
+    path = Path(path)
+    best: Subject | None = None
+    best_score = 0
+    for subject in subjects.values():
+        if not subject.required_files:
+            continue
+        present = sum(1 for f in subject.required_files if (path / f).exists())
+        if present != len(subject.required_files):
+            continue
+        if present > best_score:
+            best, best_score = subject, present
+    return best
+
+
+# ---------------------------------------------------------------------------
+#  Pipeline
+# ---------------------------------------------------------------------------
+
+
+@dataclass(slots=True)
+class Context:
+    """O que as fases partilham."""
+
+    subject: Subject
+    source: Path
+    work: Path
+    report: Report
+    bonus: bool = False
+    functions: list[str] = field(default_factory=list)
+    """Funções que o projeto realmente define."""
+
+
+def check_deliverables(ctx: Context) -> bool:
+    """Fase 1: os ficheiros obrigatórios estão lá? E os proibidos, fora?"""
+    missing = [f for f in ctx.subject.required_files
+               if not (ctx.work / f).exists()]
+    if missing:
+        ctx.report.add(Finding(
+            severity=Severity.BLOCKER,
+            title="Ficheiros obrigatórios em falta: " + ", ".join(missing),
+            why="O subject exige estes ficheiros, e a moulinette não os encontra.",
+            fix="Confirma os nomes; maiúsculas contam.",
+            subject_ref=ctx.subject.version,
+        ))
+        return False
+
+    # Olha para o ORIGINAL, não para a cópia: a sandbox descarta `.o` e `.a`
+    # por desenho — é o que impede um artefacto esquecido de fazer o teste
+    # passar — e por isso a cópia nunca os teria. Mas no repositório eles são
+    # um problema a sério, porque a moulinette clona tudo.
+    for pattern in ctx.subject.forbidden_files:
+        found = sorted(p.name for p in ctx.source.rglob(pattern)
+                       if ".git" not in p.parts)
+        if found:
+            ctx.report.add(Finding(
+                severity=Severity.BLOCKER,
+                title="Ficheiros que não deviam ser entregues: "
+                      + ", ".join(found[:8]),
+                why=f"O subject proíbe `{pattern}`.",
+                fix="Acrescenta-os ao .gitignore e remove-os do repositório "
+                    "com `git rm --cached`.",
+                subject_ref=ctx.subject.version,
+            ))
+    return True
+
+
+def check_norm(ctx: Context) -> bool:
+    """Fase 2: norminette. Falhar a norma é zero na moulinette."""
+    if not ctx.subject.norm:
+        return True
+    if not runner.tool_available("norminette"):
+        ctx.report.add(Finding(
+            severity=Severity.WARN,
+            title="norminette não está instalado",
+            fault=Fault.ENVIRONMENT,
+            why="Não foi possível verificar a Norma.",
+            fix="`pip install norminette`",
+        ))
+        return True
+
+    sources = delivered_sources(ctx.work, ctx.subject.required_files)
+    if not sources:
+        return True
+    # Caminhos RELATIVOS, de propósito: o norminette imprime o nome tal como o
+    # recebe, e com caminhos absolutos dois `libft.h` em pastas diferentes
+    # apareciam como o mesmo ficheiro — o relatório dizia 41 erros num ficheiro
+    # que tem 1. Apanhado ao correr contra um libft com uma cópia de entrega
+    # antiga lá dentro.
+    relative = [str(s.relative_to(ctx.work)) for s in sources]
+    result = runner.run(
+        ["norminette", *relative], cwd=ctx.work, timeout=240
+    )
+    bad: dict[str, list[str]] = {}
+    current = ""
+    for line in result.stdout.splitlines():
+        if line.endswith(": Error!"):
+            current = line.split(":")[0]
+            bad.setdefault(current, [])
+        elif line.startswith("Error:") and current:
+            bad[current].append(line.strip())
+
+    for name, errors in bad.items():
+        ctx.report.add(Finding(
+            severity=Severity.BLOCKER,
+            title=f"Norma: {name}",
+            why=f"{len(errors)} erro(s) de norma.",
+            fix="Corre `norminette` nesse ficheiro e corrige de cima para baixo.",
+            file=name,
+            evidence="\n".join(errors[:12]),
+        ))
+    return not bad
+
+
+def project_copies(root: Path, required: tuple[str, ...]) -> list[Path]:
+    """Subpastas que são elas próprias cópias do projeto.
+
+    Têm Makefile e os ficheiros obrigatórios. Uma entrega antiga guardada em
+    `pronto/entrega_2/` é o caso típico.
+    """
+    found: list[Path] = []
+    for path in sorted(root.rglob("Makefile")):
+        if path.parent == root:
+            continue
+        if any(p.startswith(".") for p in path.relative_to(root).parts):
+            continue
+        if required and all((path.parent / f).exists() for f in required):
+            found.append(path.parent)
+    return found
+
+
+def delivered_sources(root: Path, required: tuple[str, ...] = ()) -> list[Path]:
+    """Os ficheiros que o projeto entrega, para a norma e para o relatório.
+
+    Exclui as pastas que começam por ponto. Num libft real encontrámos um
+    `.lixo/` com rascunhos antigos, e varrer tudo dava 119 ficheiros em vez dos
+    44 do projeto — a norma passava a falar de código que ninguém entrega.
+
+    Exclui também as **cópias do projeto** em subpastas. O norminette imprime
+    só o nome base do ficheiro, por isso dois `libft.h` em pastas diferentes
+    apareciam como o mesmo e o relatório somava os erros dos dois: dizia 41
+    erros num ficheiro que tem 1.
+
+    Isto não é só cosmético: a moulinette clona o repositório inteiro, por isso
+    ficheiros a mais são um problema a sério. Mas é um problema **diferente** de
+    "o teu código não passa a norma", e o relatório diz as duas coisas em
+    separado.
+    """
+    excluded = [p for p in project_copies(root, required)]
+    found: list[Path] = []
+    for path in sorted([*root.rglob("*.c"), *root.rglob("*.h")]):
+        relative = path.relative_to(root)
+        if any(part.startswith(".") for part in relative.parts):
+            continue
+        if any(path.is_relative_to(copy) for copy in excluded):
+            continue
+        found.append(path)
+    return found
+
+
+def check_strays(ctx: Context) -> bool:
+    """Fontes em pastas que o projeto não devia entregar.
+
+    Duas coisas diferentes, e as duas aparecem no relatório em separado:
+    rascunhos em pastas escondidas, e **cópias do próprio projeto** em
+    subpastas. A segunda é mais traiçoeira: uma entrega antiga em
+    `pronto/entrega_2/` tem o seu próprio `libft.h` que também falha a norma, e
+    a moulinette clona tudo.
+    """
+    copies = [
+        str(p.relative_to(ctx.work))
+        for p in project_copies(ctx.work, ctx.subject.required_files)
+    ]
+    if copies:
+        ctx.report.add(Finding(
+            severity=Severity.WARN,
+            title=f"{len(copies)} cópia(s) do projeto dentro do projeto",
+            why=(
+                "Estas pastas têm os ficheiros obrigatórios e um Makefile "
+                "próprio: " + ", ".join(copies[:4])
+                + ". A moulinette clona o repositório inteiro, por isso o "
+                "código delas também é avaliado."
+            ),
+            fix="Guarda as entregas antigas noutro sítio, ou em branches.",
+        ))
+
+    extras = []
+    for path in sorted([*ctx.work.rglob("*.c"), *ctx.work.rglob("*.h")]):
+        relative = path.relative_to(ctx.work)
+        if any(part.startswith(".") for part in relative.parts):
+            extras.append(str(relative))
+    if extras:
+        ctx.report.add(Finding(
+            severity=Severity.HINT,
+            title=f"{len(extras)} ficheiro(s) de código em pastas escondidas",
+            why=(
+                "A moulinette clona o repositório inteiro, incluindo pastas "
+                "que começam por ponto. Exemplos: "
+                + ", ".join(extras[:4])
+            ),
+            fix="Se são rascunhos, acrescenta-os ao .gitignore e remove-os do "
+                "repositório com `git rm -r --cached`.",
+        ))
+    return True
+
+
+def check_build(ctx: Context) -> bool:
+    """Fase 3: compila, não faz relink, e as regras existem."""
+    makefile = ctx.work / "Makefile"
+    if not makefile.exists():
+        ctx.report.add(Finding(
+            severity=Severity.BLOCKER,
+            title="Não há Makefile",
+            why="Todos os projetos da 42 são entregues com um Makefile.",
+            fix="Escreve um com as regras all, clean, fclean e re.",
+        ))
+        return False
+
+    text = makefile.read_text(errors="replace")
+    declared = set(re.findall(r"^([A-Za-z_][\w.-]*)\s*:", text, re.MULTILINE))
+    expanded = _expanded_targets(text)
+    rules = declared | expanded
+
+    missing = [r for r in ctx.subject.make_rules if r not in rules]
+    if missing:
+        ctx.report.add(Finding(
+            severity=Severity.BLOCKER,
+            title="Regras em falta no Makefile: " + ", ".join(missing),
+            why="O subject exige estas regras.",
+            fix="Acrescenta-as. O `re` costuma ser `re: fclean all`.",
+            subject_ref=ctx.subject.version,
+        ))
+
+    ctx.bonus = "bonus" in rules
+    if ctx.subject.bonus_rule and not ctx.bonus:
+        ctx.report.add(Finding(
+            severity=Severity.HINT,
+            title="Não há regra `bonus`",
+            why="O subject prevê uma parte bónus, construída por `make bonus`.",
+            fix="Se fizeste o bónus, separa-o: `all` só com a parte "
+                "obrigatória, e `bonus` com as duas.",
+            subject_ref=ctx.subject.version,
+        ))
+
+    phony = set()
+    for line in text.splitlines():
+        if line.strip().startswith(".PHONY"):
+            phony |= set(line.split(":", 1)[1].split())
+    falta_phony = [p for p in ctx.subject.phony if p in rules and p not in phony]
+    if falta_phony:
+        ctx.report.add(Finding(
+            severity=Severity.WARN,
+            title="Alvos sem .PHONY: " + ", ".join(falta_phony),
+            why="Se existir um ficheiro com o nome do alvo, a receita não corre.",
+            fix=".PHONY: " + " ".join(sorted(ctx.subject.phony)),
+        ))
+
+    target = "bonus" if ctx.bonus else "all"
+    result = runner.make(target, cwd=ctx.work, timeout=300)
+    produced = ctx.work / ctx.subject.produces
+    if not result.ok or not produced.exists():
+        ctx.report.add(Finding(
+            severity=Severity.BLOCKER,
+            title=f"`make {target}` não produziu {ctx.subject.produces}",
+            why=(f"O make saiu com {result.status}."
+                 if not result.ok else
+                 f"O make correu bem mas o {ctx.subject.produces} não existe."),
+            fix="Confirma que o nome do alvo é o ficheiro que a receita cria.",
+            evidence=(result.stdout + result.stderr)[-1500:],
+        ))
+        return False
+
+    second = runner.make(target, cwd=ctx.work, timeout=300)
+    output = second.stdout + second.stderr
+    if "Nothing to be done" not in output and "is up to date" not in output:
+        ctx.report.add(Finding(
+            severity=Severity.BLOCKER,
+            title="O Makefile faz relink",
+            why="Correr `make` duas vezes seguidas refez trabalho já feito.",
+            fix=(
+                "Três causas, por ordem de frequência: o nome do alvo não é o "
+                "ficheiro que a receita cria (usa `-o $@`); uma dependência é "
+                "um alvo .PHONY; ou uma pasta é dependência sem o `|`."
+            ),
+            evidence=output[-800:],
+        ))
+    return True
+
+
+def _expanded_targets(text: str) -> set[str]:
+    """Alvos escritos como `$(NAME):`, resolvendo a variável."""
+    variables = dict(
+        re.findall(r"^\s*([A-Za-z_]\w*)\s*[:?+]?=\s*(.*)$", text, re.MULTILINE)
+    )
+    found: set[str] = set()
+    for name in re.findall(r"^\$\((\w+)\)\s*:", text, re.MULTILINE):
+        value = variables.get(name, "").strip()
+        if value:
+            found.add(value)
+    return found
+
+
+def check_forbidden(ctx: Context) -> bool:
+    """Fase 4: funções externas contra a lista do subject, por `nm -u`."""
+    if ctx.subject.allowed is None:
+        return True
+    produced = ctx.work / ctx.subject.produces
+    if not produced.exists():
+        return True
+
+    from .cex import external_symbols
+
+    permitted = {f.strip() for f in ctx.subject.allowed if f.strip()}
+    used = external_symbols(produced)
+    extra = [
+        s for s in used
+        if s not in permitted
+        and not s.startswith(("__", "_GLOBAL"))
+        and s not in {"memcpy", "memset"}  # o compilador pode gerá-las
+    ]
+    if extra:
+        ctx.report.add(Finding(
+            severity=Severity.BLOCKER,
+            title="Funções não permitidas: " + ", ".join(extra),
+            why="O subject permite apenas: "
+                + (", ".join(sorted(permitted)) or "nenhuma"),
+            fix="Verifica com `nm -u " + ctx.subject.produces + "`.",
+            subject_ref=ctx.subject.version,
+        ))
+        return False
+    return True
+
+
+def check_prototypes(ctx: Context) -> bool:
+    """Fase 5: as assinaturas no header são as que o subject exige.
+
+    Esta fase existe por um caso real: o `libft.h` deste repositório declarava
+    `unsigned int ft_lstsize(t_list *lst);` quando o subject pede `int`. O
+    norminette apanhou o desalinhamento mas não o tipo — e a moulinette rejeita.
+    """
+    if not ctx.subject.prototypes or not ctx.subject.header:
+        return True
+    header = ctx.work / ctx.subject.header
+    if not header.exists():
+        ctx.report.add(Finding(
+            severity=Severity.BLOCKER,
+            title=f"Header em falta: {ctx.subject.header}",
+            why="O subject exige este ficheiro.",
+            fix="Cria-o com os protótipos e uma guarda de inclusão.",
+        ))
+        return False
+
+    declared = header_prototypes(header.read_text(errors="replace"))
+
+    wanted = list(ctx.subject.prototypes)
+    # Os de bónus verificam-se quando **estão declarados**, mesmo sem regra
+    # `bonus`. Se o header os declara, têm de estar certos — e era assim que o
+    # `unsigned int ft_lstsize` deste repositório passava sem ser visto.
+    wanted += [
+        p for p in ctx.subject.bonus_prototypes
+        if ctx.bonus or p.name in declared
+    ]
+
+    ok = True
+    for proto in wanted:
+        found = declared.get(proto.name)
+        if found is None:
+            ctx.report.add(Finding(
+                severity=Severity.BLOCKER,
+                title=f"Protótipo em falta: {proto.name}",
+                why=f"O subject exige `{proto.declaration}`.",
+                fix=f"Acrescenta-o ao {ctx.subject.header}.",
+                file=ctx.subject.header,
+                subject_ref=ctx.subject.version,
+            ))
+            ok = False
+            continue
+        if normalize_prototype(found) != proto.normalized:
+            ctx.report.add(Finding(
+                severity=Severity.BLOCKER,
+                title=f"Protótipo diferente do subject: {proto.name}",
+                why=(f"O subject pede  `{proto.normalized}`\n"
+                     f"e o teu header tem `{normalize_prototype(found)}`"),
+                fix="A moulinette compila contra o protótipo do subject; "
+                    "qualquer diferença de tipo é rejeitada.",
+                file=ctx.subject.header,
+                subject_ref=ctx.subject.version,
+            ))
+            ok = False
+    return ok
+
+
+def header_prototypes(text: str) -> dict[str, str]:
+    """Os protótipos declarados num header, por nome de função.
+
+    A primeira versão usava uma expressão regular com `DOTALL`, e o `.` passou a
+    corresponder a mudanças de linha — o resultado foi engolir o header inteiro
+    como se fosse um protótipo só. Apanhado ao correr contra um libft real.
+
+    Agora: tira comentários e linhas de pré-processador, junta as continuações,
+    e divide por `;`. Cada pedaço que tenha parêntesis é um protótipo.
+    """
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.DOTALL)
+    text = re.sub(r"//[^\n]*", " ", text)
+    text = text.replace("\\\n", " ")
+    lines = [
+        line for line in text.splitlines()
+        if not line.lstrip().startswith("#")
+    ]
+    body = " ".join(lines)
+
+    found: dict[str, str] = {}
+    for chunk in body.split(";"):
+        chunk = chunk.strip()
+        if "(" not in chunk or "{" in chunk or "}" in chunk:
+            continue
+        if chunk.startswith(("typedef", "struct", "union", "enum")):
+            continue
+        # O nome é o identificador imediatamente antes do primeiro parêntesis.
+        match = re.search(r"([A-Za-z_]\w*)\s*\(", chunk)
+        if match is None:
+            continue
+        found[match.group(1)] = chunk
+    return found
+
+
+def check_clean(ctx: Context) -> bool:
+    """Fase 6: `clean` e `fclean` fazem o que dizem."""
+    produced = ctx.work / ctx.subject.produces
+    objects = list(ctx.work.rglob("*.o"))
+
+    if "clean" in ctx.subject.make_rules:
+        runner.make("clean", cwd=ctx.work, timeout=120)
+        left = list(ctx.work.rglob("*.o"))
+        if left:
+            ctx.report.add(Finding(
+                severity=Severity.FAIL,
+                title="`make clean` não apagou todos os objectos",
+                why="Ficaram: " + ", ".join(p.name for p in left[:8]),
+                fix="O `clean` tem de apagar `$(OBJS)`, e descer às subpastas "
+                    "se houver.",
+            ))
+
+    if "fclean" in ctx.subject.make_rules:
+        runner.make("fclean", cwd=ctx.work, timeout=120)
+        if produced.exists():
+            ctx.report.add(Finding(
+                severity=Severity.FAIL,
+                title=f"`make fclean` não apagou o {ctx.subject.produces}",
+                why="Depois de `make fclean`, a pasta devia estar como estava.",
+                fix=f"`fclean: clean` e `rm -f {ctx.subject.produces}`.",
+            ))
+        left = list(ctx.work.rglob("*.o"))
+        if left:
+            ctx.report.add(Finding(
+                severity=Severity.FAIL,
+                title="`make fclean` deixou objectos atrás",
+                why="Ficaram: " + ", ".join(p.name for p in left[:8]),
+                fix="Confirma que o `fclean` depende do `clean`.",
+            ))
+    _ = objects
+    return True
+
+
+#: O pipeline, em ordem. Uma fase que devolve False pára o resto: não vale a
+#: pena testar funções se o projeto não compila.
+PIPELINE = (
+    ("entregáveis", check_deliverables, True),
+    ("ficheiros a mais", check_strays, False),
+    ("norma", check_norm, False),
+    ("build", check_build, True),
+    ("funções proibidas", check_forbidden, False),
+    ("protótipos", check_prototypes, False),
+    ("limpeza", check_clean, False),
+)
+
+
+def evaluate(
+    source: Path,
+    subject: Subject,
+    extra_phases: tuple = (),
+) -> Report:
+    """Corre o pipeline sobre uma cópia isolada do projeto.
+
+    Nunca escreve no original: é o que permite avaliar o projeto de um colega
+    e correr dois testes ao mesmo tempo.
+    """
+    report = Report(target=subject.id)
+    with Sandbox(Path(source)) as work:
+        ctx = Context(subject=subject, source=Path(source), work=work,
+                      report=report)
+        for name, phase, blocking in (*PIPELINE, *extra_phases):
+            try:
+                ok = phase(ctx)
+            except Exception as exc:  # noqa: BLE001
+                report.add(Finding(
+                    severity=Severity.WARN,
+                    title=f"A fase «{name}» não correu",
+                    fault=Fault.ENVIRONMENT,
+                    why=f"{type(exc).__name__}: {exc}",
+                    fix="Isto é um bug do ft42.",
+                ))
+                ok = not blocking
+            if blocking and not ok:
+                break
+    return report

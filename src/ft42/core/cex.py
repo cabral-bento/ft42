@@ -120,13 +120,34 @@ def _build(code: str, exercise: CExercise, workdir: Path) -> runner.Compilation:
     )
 
 
-def external_symbols(objeto: Path) -> list[str]:
-    """Funções que o objecto precisa de fora. Para verificar as permitidas.
+def defined_symbols(objeto: Path) -> list[str]:
+    """Símbolos que o objecto ou arquivo **define**."""
+    result = runner.run(
+        ["nm", "--defined-only", "--extern-only", str(objeto)], timeout=30
+    )
+    if not result.ok:
+        return []
+    found: list[str] = []
+    for line in result.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[-2] in ("T", "D", "B", "R", "W", "i"):
+            found.append(parts[-1].split("@")[0])
+    return sorted(set(found))
 
-    É o `nm -u`, que no examshell nunca era usado — e é a única forma de saber
-    se alguém usou uma função proibida.
+
+def external_symbols(objeto: Path) -> list[str]:
+    """Funções que o objecto precisa de **fora de si**.
+
+    É o `nm -u`, que o examshell nunca usava — e é a única forma de saber se
+    alguém usou uma função proibida.
+
+    Num arquivo `.a`, o `nm -u` lista o que falta em **cada membro**, e um
+    membro pode precisar de algo que outro membro do mesmo arquivo define: o
+    `ft_strdup.o` chama `ft_strlen`, que está no `ft_strlen.o`. Sem subtrair o
+    que o arquivo define, o relatório acusava o aluno de usar 11 funções
+    proibidas que eram as dele próprias. Apanhado ao correr contra um libft real.
     """
-    result = runner.run(["nm", "-u", str(objeto)], timeout=20)
+    result = runner.run(["nm", "-u", str(objeto)], timeout=30)
     if not result.ok:
         return []
     found: list[str] = []
@@ -136,7 +157,8 @@ def external_symbols(objeto: Path) -> list[str]:
             found.append(parts[-1].split("@")[0])
         elif len(parts) == 2 and parts[0] == "U":
             found.append(parts[1].split("@")[0])
-    return sorted(set(found))
+    internal = set(defined_symbols(objeto))
+    return sorted(set(found) - internal)
 
 
 class CRunner:
