@@ -238,7 +238,7 @@ razão é que essas fases acrescentam exercícios que puxam conceitos novos, log
 páginas novas — traduzir antes seria traduzir duas vezes. Traduz-se uma vez,
 quando o conjunto de páginas estiver estável.
 
-### ✅ Fase 4 — Exames (concluída 2026-11-30)
+### ✅ Fase 4 — Exames (concluída 2026-11-30, incluindo o modo cronometrado)
 
 **Passos:**
 
@@ -282,7 +282,15 @@ Quatro achados, dois deles estruturais:
   em 10 dos 70. O conjunto permitido passou a ser a união da lista do subject
   com o que a própria referência usa.
 
-**Falta:** o modo cronometrado (passo 3) e o filtro de opcionais (passo 4).
+**Modo cronometrado feito.** `ft42 exame --minutos 180 --rank 02` arranca uma
+sessão com relógio no cabeçalho; quando o tempo acaba a sessão termina, como no
+exame real, e o progresso fica guardado. Praticar sem relógio treina a parte
+errada: saber resolver um exercício em vinte minutos é diferente de saber
+resolvê-lo.
+
+**O passo 4 não se aplica.** Marcar os exercícios extra como opcionais pressupõe
+que acrescentámos exercícios além dos do examshell — e não acrescentámos. O
+filtro `f` do trilho já separa por fazer, falhados e feitos.
 
 ### 🔶 Fase 5 — Testers de projeto (pipeline e libft feitos 2026-11-30)
 
@@ -379,10 +387,30 @@ bloqueios**, o libft tem cinco achados genuínos, e o push_swap tem erros de nor
 nos seus próprios ficheiros de teste — que estão no repositório e a moulinette
 veria.
 
-**Falta:** o bónus do libft (9 funções `ft_lst*`), testes funcionais para o
-ft_printf e o push_swap, e os contratos de get_next_line e Born2beroot. O
-get_next_line tem uma forma diferente — não leva Makefile — e precisa de
-`produces` opcional no contrato.
+**Bónus do libft e get_next_line feitos.** As 43 funções do libft têm teste — 34
+obrigatórias e 9 de bónus — e as 43 passam contra o Libft real. As de bónus são
+opcionais: a sua ausência não gera dica.
+
+O `produces` do contrato passou a ser **opcional**, para o get_next_line, que não
+leva Makefile: a moulinette junta as fontes a um `main` dela e compila com
+`-D BUFFER_SIZE=n`. O contrato declara as fontes e cinco valores de
+`BUFFER_SIZE`, de 1 a 1 000 000 — é ali que os bugs se escondem, e há um teste
+que prova que um `[BUFFER_SIZE - 2]` passa com 42 e falha com 1.
+
+Mais dois bugs meus:
+
+- **`cc -c a.c b.c -o algo` é inválido** — não se pode dar `-o` com `-c` e vários
+  ficheiros, e a primeira versão reportava "não compila" em código correcto.
+  Passou a compilar um objecto por fonte;
+- o teste do `ft_lstmap` exigia que um `f` que devolve NULL fosse um erro. **O
+  subject não diz que é**, e um conteúdo NULL é válido — o próprio `ft_lstnew` o
+  aceita. Reprovava código correcto, e é a terceira vez que a mesma lição
+  aparece: não se compara com comportamento que a norma não define. O caminho que
+  o subject realmente implica — o `malloc` a falhar a meio — exigiria interpor o
+  `malloc`, e isso está documentado no teste como limitação.
+
+**Falta:** testes funcionais para o ft_printf e o push_swap, e o contrato do
+Born2beroot (que é auditoria dentro de uma VM, outra forma outra vez).
 
 ### Fase 6 — Python  *(bloqueada)*
 

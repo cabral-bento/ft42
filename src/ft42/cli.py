@@ -119,6 +119,45 @@ def cmd_next(ctx: app.Context) -> int:
     return 0
 
 
+def cmd_exame(ctx: app.Context, rank: str, minutos: int, clear: bool) -> int:
+    """Sessão de exame cronometrada.
+
+    O exame real é cronometrado, e praticar sem relógio treina a parte errada:
+    saber resolver um exercício em vinte minutos é diferente de saber resolvê-lo.
+    """
+    pool = [e for e in ctx.exame if e.id.startswith(f"exame/{rank}")]
+    if not pool:
+        ranks = sorted({e.id.split("/")[1][:2] for e in ctx.exame})
+        print(ctx.palette.red(f" não há exercícios do rank {rank}"))
+        print(ctx.palette.grey("   disponíveis: " + ", ".join(ranks)))
+        return 1
+
+    disponivel = [e for e in pool if ctx.learner.can_do(e.id)]
+    if not disponivel:
+        print(ctx.palette.amber(
+            f" os exercícios do rank {rank} ainda estão trancados"))
+        print(ctx.palette.grey(
+            "   faz os trilhos de shell e Makefile primeiro, ou corre"
+            " `ft42 next`"))
+        return 1
+
+    canvas = ctx.canvas()
+    canvas.title(f"Exame rank {rank}  —  {minutos} minutos")
+    canvas.blank()
+    canvas.text(
+        f"{len(disponivel)} exercício(s) ao teu alcance. O cronómetro aparece "
+        "no cabeçalho e, quando acabar, a sessão termina — como no exame real. "
+        "O progresso fica guardado de qualquer forma.",
+        indent="  ",
+    )
+    canvas.blank()
+    canvas.show(clear=False)
+
+    ctx.start_clock(minutos)
+    return app.run(ctx, screens.Track(f"exame/{rank}", f"exame {rank}"),
+                   clear=clear)
+
+
 def cmd_projeto(ctx: app.Context, path: Path) -> int:
     """Avalia um projeto. Nunca escreve no original."""
     from .core.project import detect, evaluate, load_subjects
@@ -241,6 +280,12 @@ def build_parser() -> argparse.ArgumentParser:
     lang_parser = subparsers.add_parser(
         "lingua", help="escolher a língua da biblioteca")
     lang_parser.add_argument("lang", choices=("pt", "en", "fr"))
+    exam_parser = subparsers.add_parser(
+        "exame", help="sessão de exame cronometrada, como a real")
+    exam_parser.add_argument("--minutos", type=int, default=180,
+                             help="duração da sessão (por omissão 180)")
+    exam_parser.add_argument("--rank", default="02",
+                             help="de que rank praticar (02 a 06)")
     proj_parser = subparsers.add_parser(
         "projeto", help="avaliar um projeto (a pasta actual, por omissão)")
     proj_parser.add_argument("path", nargs="?", default=".")
@@ -351,6 +396,9 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_next(ctx)
         if args.command == "reset":
             return cmd_reset(ctx, args.exercise)
+
+        if args.command == "exame":
+            return cmd_exame(ctx, args.rank, args.minutos, clear)
 
         if args.command == "projeto":
             return cmd_projeto(ctx, Path(args.path))

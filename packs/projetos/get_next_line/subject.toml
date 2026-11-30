@@ -1,0 +1,53 @@
+#  Contrato do get_next_line.
+#
+#  Forma diferente dos outros: NÃO leva Makefile. A moulinette junta as tuas
+#  fontes a um `main` dela e compila com `-D BUFFER_SIZE=n`, por isso o contrato
+#  deixa o `produces` vazio e declara as fontes e os defines.
+
+[subject]
+id = "get_next_line"
+name = "get_next_line"
+version = "v12 (2024)"
+produces = ""
+header = "get_next_line.h"
+norm = true
+bonus_rule = true
+
+required_files = ["get_next_line.c", "get_next_line_utils.c", "get_next_line.h"]
+forbidden_files = ["*.o", "*.a", "a.out"]
+
+sources = ["get_next_line.c", "get_next_line_utils.c"]
+
+#  O BUFFER_SIZE é onde os bugs se escondem, e a moulinette testa vários. O 1
+#  obriga a ler caractere a caractere; o 1 000 000 obriga a lidar com um buffer
+#  muito maior que a linha.
+defines = [
+  "BUFFER_SIZE=1",
+  "BUFFER_SIZE=2",
+  "BUFFER_SIZE=42",
+  "BUFFER_SIZE=9999",
+  "BUFFER_SIZE=1000000",
+]
+
+allowed = ["read", "malloc", "free"]
+
+prototypes = [
+  "char *get_next_line(int fd);",
+]
+
+notes = """
+Três coisas que a moulinette testa e que fazem reprovar.
+
+**A linha devolvida inclui o `\\n`**, excepto na última linha de um ficheiro que
+não termine em mudança de linha. No fim, devolve NULL.
+
+**Uma variável `static` para guardar o que sobrou** da leitura anterior. É o
+ponto todo do exercício, e é também onde a fuga de memória aparece: no fim do
+ficheiro, o que está guardado tem de ser libertado.
+
+**Sem `lseek`, e sem ler o ficheiro todo de uma vez.** O subject proíbe os dois,
+e `nm -u` mostra o `lseek` se o usares.
+
+Confirma no teu subject se `libft` é permitido: em algumas versões não é, e
+tens de escrever as funções auxiliares no `get_next_line_utils.c`.
+"""

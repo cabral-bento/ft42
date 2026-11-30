@@ -588,3 +588,80 @@ def test_instalador_nao_copia_nada():
     texto = (raiz / "instalar.sh").read_text()
     assert "alias ft42=" in texto
     assert "cp -r" not in texto
+
+
+# ===========================================================================
+#  Sessão de exame cronometrada
+# ===========================================================================
+
+
+def test_exame_cronometrado_mostra_o_relogio(db, capsys, monkeypatch):
+    """O exame real é cronometrado, e praticar sem relógio treina a parte
+    errada: saber resolver um exercício em vinte minutos é diferente de saber
+    resolvê-lo."""
+    unlock_all_but_exams(db)
+    typing(monkeypatch)
+    main(["--db", str(db), "--no-color", "--no-clear",
+          "exame", "--minutos", "180", "--rank", "02"])
+    out = capsys.readouterr().out
+    assert "Exame rank 02" in out
+    assert "180 minutos" in out
+    assert "⏱" in out
+
+
+def test_fim_do_tempo_encerra_a_sessao(db, capsys, monkeypatch):
+    unlock_all_but_exams(db)
+    typing(monkeypatch, "")
+    code = main(["--db", str(db), "--no-color", "--no-clear",
+                 "exame", "--minutos", "0", "--rank", "02"])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "O tempo acabou" in out
+    assert "progresso ficou guardado" in out
+
+
+def test_rank_inexistente_lista_os_que_ha(db, capsys):
+    assert main(["--db", str(db), "--no-color", "exame", "--rank", "99"]) == 1
+    out = capsys.readouterr().out
+    assert "não há exercícios do rank 99" in out
+    assert "disponíveis" in out
+
+
+def test_exame_trancado_explica(db, capsys):
+    """Sem os trilhos de shell e Makefile feitos, os exames estão trancados."""
+    assert main(["--db", str(db), "--no-color", "exame", "--rank", "02"]) == 1
+    out = capsys.readouterr().out
+    assert "trancados" in out
+    assert "ft42 next" in out
+
+
+def test_sem_cronometro_nao_ha_relogio(db, capsys, monkeypatch):
+    typing(monkeypatch)
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    assert "⏱" not in capsys.readouterr().out
+
+
+def test_o_relogio_conta_para_baixo(tmp_path):
+    from ft42 import app
+    from ft42.ui.screen import Palette
+
+    with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
+        assert ctx.clock() == ""
+        assert not ctx.expired
+        ctx.start_clock(2)
+        assert ctx.clock().startswith("⏱ 01:5")
+        assert not ctx.expired
+        ctx.start_clock(0)
+        assert ctx.expired
+
+
+def test_o_trilho_aceita_um_prefixo_de_rank(tmp_path):
+    """`exame/02` dá só os do rank 02, que é o que a sessão cronometrada usa."""
+    from ft42 import app
+    from ft42.ui.screen import Palette
+
+    with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
+        todos = ctx.track("exame")
+        rank02 = ctx.track("exame/02")
+        assert len(rank02) < len(todos)
+        assert all(e.id.startswith("exame/02") for e in rank02)

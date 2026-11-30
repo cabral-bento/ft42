@@ -8,6 +8,7 @@ todos sem cada ecrã fazer nada.
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 from .core import jail
@@ -92,6 +93,8 @@ class Context:
         self.width = width
         self.message = ""
         """Uma linha a mostrar no próximo desenho, depois esquecida."""
+        self.deadline: float | None = None
+        """Quando o tempo acaba, no modo cronometrado. `None` = sem limite."""
 
     # -- ciclo de vida -----------------------------------------------------
 
@@ -119,13 +122,45 @@ class Context:
 
     def status(self) -> str:
         level = self.learner.level
-        return (
-            f"nível {level.value} {level.label} · "
-            f"{self.solved}/{self.total} exercícios"
-        )
+        partes = [
+            f"nível {level.value} {level.label}",
+            f"{self.solved}/{self.total} exercícios",
+        ]
+        if self.deadline is not None:
+            partes.append(self.clock())
+        return " · ".join(partes)
+
+    # -- cronómetro --------------------------------------------------------
+
+    def start_clock(self, minutes: int) -> None:
+        """Arranca o cronómetro. O exame real é cronometrado."""
+        self.deadline = time.monotonic() + minutes * 60
+
+    @property
+    def remaining(self) -> float:
+        if self.deadline is None:
+            return float("inf")
+        return max(0.0, self.deadline - time.monotonic())
+
+    @property
+    def expired(self) -> bool:
+        return self.deadline is not None and self.remaining <= 0
+
+    def clock(self) -> str:
+        """O tempo que falta, em mm:ss. Vazio sem cronómetro."""
+        if self.deadline is None:
+            return ""
+        restante = int(self.remaining)
+        return f"⏱ {restante // 60:02d}:{restante % 60:02d}"
 
     def track(self, name: str) -> list:
-        """Os exercícios de um trilho, em ordem."""
+        """Os exercícios de um trilho, em ordem.
+
+        O nome pode ser um prefixo mais fino que o trilho — `exame/02` dá só os
+        do rank 02, que é o que a sessão de exame cronometrada usa.
+        """
+        if "/" in name:
+            return [e for e in self.exercises if e.id.startswith(name)]
         return [e for e in self.exercises if e.id.startswith(name + "/")]
 
     def page_for(self, concept: str):
@@ -218,6 +253,21 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
         screen = stack.current
         extra = screen.extra_keys()
         keys.check(extra)
+
+        if ctx.expired:
+            canvas = ctx.canvas()
+            canvas.blank()
+            canvas.raw(" " + ctx.palette.red(ctx.palette.bold(
+                "⏱ O tempo acabou.")))
+            canvas.blank()
+            canvas.text(
+                "No exame real seria o fim. Aqui, o progresso ficou guardado: "
+                "corre `ft42 progress` para ver o que fizeste.",
+                indent="  ",
+            )
+            canvas.blank()
+            canvas.show(clear=clear)
+            return 0
 
         canvas = ctx.canvas()
         canvas.header(ctx.status(), stack.crumbs)

@@ -451,12 +451,40 @@ def test_avalia_projetos_de_colegas_sem_lhes_tocar():
 HARNESS = Path(__file__).resolve().parents[1] / "packs" / "projetos" / "libft" / "harness"
 
 
-def test_o_harness_cobre_as_34_obrigatorias():
+def test_o_harness_cobre_as_43_funcoes():
     assert (HARNESS / "ft42.h").exists()
     assert (HARNESS / "main.c").exists()
     testes = {t.stem.removeprefix("teste_") for t in HARNESS.glob("teste_*.c")}
-    esperadas = {p.name for p in load_subjects()["libft"].prototypes}
-    assert esperadas <= testes, f"sem teste: {sorted(esperadas - testes)}"
+    subject = load_subjects()["libft"]
+    obrigatorias = {p.name for p in subject.prototypes}
+    bonus = {p.name for p in subject.bonus_prototypes}
+    assert obrigatorias <= testes, f"sem teste: {sorted(obrigatorias - testes)}"
+    assert bonus <= testes, f"sem teste de bónus: {sorted(bonus - testes)}"
+    assert len(testes) == 43
+
+
+def test_o_lstmap_nao_exige_comportamento_indefinido():
+    """Um `f` que devolve NULL **não** é um erro.
+
+    O subject não diz que é, e um conteúdo NULL é válido — o próprio
+    `ft_lstnew` o aceita. Uma versão anterior deste teste exigia que o
+    `ft_lstmap` devolvesse NULL nesse caso, e reprovava código correcto.
+    """
+    texto = (HARNESS / "teste_ft_lstmap.c").read_text()
+    assert "NAO e um erro" in texto or "NÃO é um erro" in texto
+    assert "interpor o malloc" in texto, "a limitação tem de estar documentada"
+
+
+def test_bonus_ausente_nao_gera_dica(tmp_path):
+    """As funções de bónus são opcionais: a sua ausência não se aponta."""
+    projeto = _fake_libft(tmp_path / "libft")
+    report = evaluate(projeto, load_subjects()["libft"])
+    bonus = {p.name for p in load_subjects()["libft"].bonus_prototypes}
+    dicas = [f.title for f in report.findings
+             if "não está no teu projeto" in f.title]
+    for nome in bonus:
+        assert not any(nome in d for d in dicas), \
+            f"{nome} é bónus, não devia gerar dica"
 
 
 def test_nao_compara_com_comportamento_indefinido():
@@ -501,7 +529,7 @@ def test_o_libft_real_passa_as_funcoes_testadas():
     falhas = [f for f in report.findings
               if "caso(s) falhado" in f.title or "não compila" in f.title]
     assert falhas == [], [f.title for f in falhas]
-    assert report.passed_cases >= 34
+    assert report.passed_cases >= 43
 
 
 @pytest.mark.parametrize(
@@ -567,7 +595,7 @@ def test_apanha_os_erros_classicos_do_libft(tmp_path, ficheiro, codigo, nome):
 def test_relatorio_diz_quantas_funcoes_passaram():
     alvo = REPO / "milestone00" / "Libft"
     report = evaluate(alvo, detect(alvo, load_subjects()))
-    assert report.total_cases >= 34
+    assert report.total_cases >= 43
     assert report.passed_cases == report.total_cases
 
 
@@ -635,9 +663,8 @@ def test_contrato_com_um_ficheiro_nao_deteta_copias(tmp_path):
 # ===========================================================================
 
 
-def test_os_tres_contratos_carregam():
+def test_todos_os_contratos_tem_versao_e_notas():
     subjects = load_subjects()
-    assert set(subjects) == {"libft", "ft_printf", "push_swap"}
     for subject in subjects.values():
         assert subject.version, subject.id
         assert subject.notes.strip(), f"{subject.id}: sem notas sobre o subject"
@@ -672,3 +699,115 @@ def test_o_push_swap_real_e_reconhecido():
     assert subject is not None and subject.id == "push_swap"
     report = evaluate(alvo, subject)
     assert not any("make all" in f.title for f in report.findings)
+
+
+# ===========================================================================
+#  Projetos sem Makefile (get_next_line)
+# ===========================================================================
+
+
+def _cabecalho_42(nome: str) -> str:
+    """Um cabeçalho da 42 válido, para o fixture passar o norminette.
+
+    Copiado de um ficheiro real do repositório em vez de escrito à mão: o
+    alinhamento do cabeçalho é verificado ao caractere, e um feito à mão falha.
+    """
+    modelo = REPO / "milestone00" / "Libft" / "ft_strlen.c"
+    if not modelo.exists():
+        pytest.skip("sem um cabeçalho real para copiar")
+    texto = modelo.read_text()
+    return texto[: texto.index("#include")]
+
+
+def _fake_gnl(root: Path) -> Path:
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "get_next_line.h").write_text(
+        _cabecalho_42("get_next_line.h")
+        + "#ifndef GET_NEXT_LINE_H\n# define GET_NEXT_LINE_H\n\n"
+        "# include <stdlib.h>\n# include <unistd.h>\n\n"
+        "char\t*get_next_line(int fd);\n"
+        "size_t\tgnl_strlen(const char *s);\n\n#endif\n"
+    )
+    (root / "get_next_line_utils.c").write_text(
+        _cabecalho_42("get_next_line_utils.c")
+        + '#include "get_next_line.h"\n\n'
+        "size_t\tgnl_strlen(const char *s)\n{\n\tsize_t\ti;\n\n\ti = 0;\n"
+        "\twhile (s && s[i])\n\t\ti++;\n\treturn (i);\n}\n"
+    )
+    (root / "get_next_line.c").write_text(
+        _cabecalho_42("get_next_line.c")
+        + '#include "get_next_line.h"\n\n'
+        "char\t*get_next_line(int fd)\n{\n"
+        "\tstatic char\tresto[BUFFER_SIZE + 1];\n\n"
+        "\tif (fd < 0 || BUFFER_SIZE <= 0)\n\t\treturn (NULL);\n"
+        "\tif (gnl_strlen(resto) > 0)\n\t\tresto[0] = '\\0';\n"
+        "\treturn (NULL);\n}\n"
+    )
+    return root
+
+
+def test_o_contrato_do_gnl_nao_leva_makefile():
+    subject = load_subjects()["get_next_line"]
+    assert subject.produces == ""
+    assert "Makefile" not in subject.required_files
+    assert len(subject.sources) == 2
+    # O BUFFER_SIZE é onde os bugs se escondem; o 1 e o 1000000 são os extremos.
+    assert "BUFFER_SIZE=1" in subject.defines
+    assert any("1000000" in d for d in subject.defines)
+
+
+def test_deteta_um_gnl(tmp_path):
+    projeto = _fake_gnl(tmp_path / "gnl")
+    subject = detect(projeto, load_subjects())
+    assert subject is not None and subject.id == "get_next_line"
+
+
+def test_gnl_valido_passa(tmp_path):
+    projeto = _fake_gnl(tmp_path / "gnl")
+    report = evaluate(projeto, load_subjects()["get_next_line"])
+    bloqueios = [f for f in report.findings if int(f.severity) >= 50]
+    assert bloqueios == [], [f"{f.title}: {f.evidence[:200]}" for f in bloqueios]
+
+
+def test_gnl_apanha_erro_so_visivel_com_um_buffer_size(tmp_path):
+    """É por isto que se compila uma vez por `-D`: um `[BUFFER_SIZE - 1]`
+    compila com 42 e falha com 1."""
+    projeto = _fake_gnl(tmp_path / "gnl")
+    (projeto / "get_next_line.c").write_text(
+        _cabecalho_42("get_next_line.c")
+        + '#include "get_next_line.h"\n\n'
+        "char\t*get_next_line(int fd)\n{\n"
+        "\tstatic char\tresto[BUFFER_SIZE - 2];\n\n"
+        "\tif (fd < 0)\n\t\treturn (NULL);\n"
+        "\tif (gnl_strlen(resto) > 0)\n\t\tresto[0] = '\\0';\n"
+        "\treturn (NULL);\n}\n"
+    )
+    report = evaluate(projeto, load_subjects()["get_next_line"])
+    achado = next(
+        (f for f in report.findings if "não compila" in f.title), None
+    )
+    assert achado is not None
+    assert "BUFFER_SIZE=1" in achado.title
+
+
+def test_gnl_apanha_fonte_em_falta(tmp_path):
+    projeto = _fake_gnl(tmp_path / "gnl")
+    (projeto / "get_next_line_utils.c").unlink()
+    report = evaluate(projeto, load_subjects()["get_next_line"])
+    assert any("em falta" in f.title for f in report.findings)
+
+
+def test_compila_cada_fonte_em_separado(tmp_path):
+    """`cc -c a.c b.c -o algo` é inválido: não se pode dar `-o` com `-c` e
+    vários ficheiros. A primeira versão disto reportava "não compila" em código
+    perfeitamente correcto."""
+    projeto = _fake_gnl(tmp_path / "gnl")
+    report = evaluate(projeto, load_subjects()["get_next_line"])
+    assert not any("cannot specify" in (f.evidence or "")
+                   for f in report.findings)
+
+
+def test_os_quatro_contratos_carregam():
+    subjects = load_subjects()
+    assert set(subjects) == {
+        "libft", "ft_printf", "push_swap", "get_next_line"}

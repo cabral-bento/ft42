@@ -103,8 +103,19 @@ class Subject:
     name: str
     version: str
     """Que versão do subject este contrato descreve. Os subjects mudam."""
-    produces: str
-    """O que o `make` tem de produzir: `libft.a`, `push_swap`, …"""
+    produces: str = ""
+    """O que o `make` tem de produzir: `libft.a`, `push_swap`, …
+
+    **Vazio** quando o projeto não leva Makefile. O get_next_line é assim: a
+    moulinette compila as fontes com um `main` próprio e um `-D BUFFER_SIZE`,
+    e as fases de build e limpeza não se aplicam.
+    """
+
+    sources: tuple[str, ...] = ()
+    """Fontes a compilar quando não há Makefile."""
+
+    defines: tuple[str, ...] = ()
+    """Valores a passar com `-D`, um build por cada. Ex. `BUFFER_SIZE=1`."""
     required_files: tuple[str, ...] = ()
     forbidden_files: tuple[str, ...] = ()
     make_rules: tuple[str, ...] = ("all", "clean", "fclean", "re")
@@ -160,7 +171,9 @@ def load_subject(path: Path) -> Subject:
         id=text("id"),
         name=text("name"),
         version=text("version"),
-        produces=text("produces"),
+        produces=text("produces", required=False),
+        sources=strings("sources"),
+        defines=strings("defines"),
         required_files=strings("required_files"),
         forbidden_files=strings("forbidden_files"),
         make_rules=strings("make_rules", ("all", "clean", "fclean", "re")),
@@ -439,6 +452,8 @@ def check_strays(ctx: Context) -> bool:
 
 def check_build(ctx: Context) -> bool:
     """Fase 3: compila, não faz relink, e as regras existem."""
+    if not ctx.subject.produces:
+        return check_build_without_make(ctx)
     makefile = ctx.work / "Makefile"
     if not makefile.exists():
         ctx.report.add(Finding(
@@ -520,6 +535,57 @@ def check_build(ctx: Context) -> bool:
     return True
 
 
+def check_build_without_make(ctx: Context) -> bool:
+    """Compila as fontes à mão, uma vez por valor de `-D`.
+
+    É o que a moulinette faz num projeto sem Makefile: junta as tuas fontes a um
+    `main` dela e compila com as flags e os defines do subject. O
+    get_next_line é testado com vários `BUFFER_SIZE` precisamente porque o
+    tamanho do buffer é onde os bugs se esondem.
+    """
+    sources = [ctx.work / f for f in ctx.subject.sources]
+    faltam = [f for f, p in zip(ctx.subject.sources, sources) if not p.exists()]
+    if faltam:
+        ctx.report.add(Finding(
+            severity=Severity.BLOCKER,
+            title="Fontes em falta: " + ", ".join(faltam),
+            why="O subject exige estes ficheiros.",
+            fix="Confirma os nomes; maiúsculas contam.",
+            subject_ref=ctx.subject.version,
+        ))
+        return False
+
+    # Um objecto por fonte. `cc -c a.c b.c -o algo` é inválido: não se pode dar
+    # `-o` com `-c` e vários ficheiros ao mesmo tempo, e a primeira versão disto
+    # reportava "não compila" em código perfeitamente correcto.
+    build = ctx.work / ".ft42-build"
+    build.mkdir(exist_ok=True)
+    defines = list(ctx.subject.defines) or [""]
+    for define in defines:
+        flags = [f"-D{define}"] if define else []
+        for fonte in sources:
+            compiled = runner.compile_c(
+                [fonte],
+                build / (fonte.stem + ".o"),
+                cwd=ctx.work,
+                include_dirs=[ctx.work],
+                extra_flags=[*flags, "-c"],
+            )
+            if not compiled.ok:
+                ctx.report.add(Finding(
+                    severity=Severity.BLOCKER,
+                    title=f"{fonte.name} não compila com "
+                          f"{define or 'as flags do subject'}",
+                    why=f"Flags: {' '.join(runner.CFLAGS)} {' '.join(flags)}",
+                    fix="Lê o primeiro erro; os outros costumam ser "
+                        "consequência dele.",
+                    evidence=compiled.log[-1200:],
+                    subject_ref=ctx.subject.version,
+                ))
+                return False
+    return True
+
+
 def _expanded_targets(text: str) -> set[str]:
     """Alvos escritos como `$(NAME):`, resolvendo a variável."""
     variables = dict(
@@ -535,7 +601,7 @@ def _expanded_targets(text: str) -> set[str]:
 
 def check_forbidden(ctx: Context) -> bool:
     """Fase 4: funções externas contra a lista do subject, por `nm -u`."""
-    if ctx.subject.allowed is None:
+    if ctx.subject.allowed is None or not ctx.subject.produces:
         return True
     produced = ctx.work / ctx.subject.produces
     if not produced.exists():
@@ -659,6 +725,8 @@ def header_prototypes(text: str) -> dict[str, str]:
 
 def check_clean(ctx: Context) -> bool:
     """Fase 6: `clean` e `fclean` fazem o que dizem."""
+    if not ctx.subject.produces:
+        return True
     produced = ctx.work / ctx.subject.produces
     objects = list(ctx.work.rglob("*.o"))
 
@@ -709,6 +777,8 @@ def check_functions(ctx: Context) -> bool:
     if harness is None or not harness.is_dir():
         return True
 
+    if not ctx.subject.produces:
+        return True
     produced = ctx.work / ctx.subject.produces
     if not produced.exists():
         return True
@@ -716,6 +786,10 @@ def check_functions(ctx: Context) -> bool:
     testes = sorted(harness.glob("teste_*.c"))
     if not testes:
         return True
+
+    #: As de bónus são opcionais: se não estiverem no projeto, não se aponta
+    #: nada. Só as obrigatórias é que geram a dica do que falta.
+    opcionais = {p.name for p in ctx.subject.bonus_prototypes}
 
     build = ctx.work / ".ft42-harness"
     build.mkdir(exist_ok=True)
@@ -729,13 +803,14 @@ def check_functions(ctx: Context) -> bool:
     for teste in testes:
         nome = teste.stem.removeprefix("teste_")
         if ctx.functions and nome not in ctx.functions:
-            ctx.report.add(Finding(
-                severity=Severity.HINT,
-                title=f"{nome} não está no teu projeto",
-                why="O subject exige esta função.",
-                fix=f"Cria o {nome}.c e acrescenta-o ao SRCS do Makefile.",
-                subject_ref=ctx.subject.version,
-            ))
+            if nome not in opcionais:
+                ctx.report.add(Finding(
+                    severity=Severity.HINT,
+                    title=f"{nome} não está no teu projeto",
+                    why="O subject exige esta função.",
+                    fix=f"Cria o {nome}.c e acrescenta-o ao SRCS do Makefile.",
+                    subject_ref=ctx.subject.version,
+                ))
             continue
 
         alvo = build / nome
@@ -803,6 +878,8 @@ def _has_libbsd() -> bool:
 
 def check_symbols(ctx: Context) -> bool:
     """Que funções o projeto realmente define. Alimenta a fase das funções."""
+    if not ctx.subject.produces:
+        return True
     produced = ctx.work / ctx.subject.produces
     if not produced.exists():
         return True
