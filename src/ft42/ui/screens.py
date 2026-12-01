@@ -19,6 +19,87 @@ from .screen import Canvas, reflow
 
 
 # ===========================================================================
+#  A primeira pergunta: a língua
+# ===========================================================================
+
+
+class Language(nav.Base):
+    """A primeira coisa que a ferramenta pergunta a quem chega.
+
+    A biblioteca existe em três línguas e a escolha estava escondida em dois
+    sítios: um comando (`ft42 lingua fr`) e, mais tarde, uma tecla dentro da
+    biblioteca. Quem abre a ferramenta pela primeira vez não conhece nenhum dos
+    dois, e lê tudo na língua que alguém decidiu por ele.
+
+    Por isso este ecrã é o primeiro, uma vez só: depois de escolher, troca-se
+    pelo menu (`nav.replace`) para não ficar debaixo dele — senão o `i` voltava
+    aqui para sempre. Muda-se outra vez pela opção **Língua** do menu ou pelo
+    `l` da biblioteca.
+
+    O rótulo está nas três línguas de propósito: quem precisa deste ecrã é
+    precisamente quem pode não ler a primeira.
+    """
+
+    crumb = "língua"
+
+    def __init__(self, primeira: bool = False) -> None:
+        self.primeira = primeira
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        from ..core.library import LANG_NAMES, LANGS
+
+        canvas.label("escolhe a língua · choose your language · choisis ta langue")
+        paginas = [c for c in ctx.curriculum.concepts if ctx.library.has(c)]
+        cobertura = ctx.library.coverage(paginas)
+        rows = []
+        for number, code in enumerate(LANGS, 1):
+            feitas, total = cobertura[code]
+            activa = code == ctx.lang
+            rows.append((
+                ctx.palette.green("•") if activa else ctx.palette.grey("·"),
+                str(number), LANG_NAMES.get(code, code),
+                f"{feitas}/{total} páginas da biblioteca"
+                + (" · activa" if activa else ""),
+                not activa,
+            ))
+        canvas.options(rows)
+        canvas.blank()
+        canvas.text(
+            "Escreve o número · type the number · écris le numéro",
+            indent="  ",
+        )
+        canvas.blank()
+        #: Honestidade: os enunciados são em português. Prometer três línguas
+        #: para tudo e entregar uma é pior do que dizer o que há.
+        canvas.text(
+            "A **biblioteca** está nas três línguas. Os **enunciados** dos "
+            "exercícios estão em português. Podes mudar sempre: a opção "
+            "*Língua* no início, ou `l` na biblioteca.",
+            indent="  ",
+        )
+
+    def on_key(self, ctx, action):
+        from ..core.library import LANG_NAMES, LANGS
+
+        if isinstance(action, int):
+            if not 1 <= action <= len(LANGS):
+                return nav.stay("Esse número não está na lista.")
+            code = LANGS[action - 1]
+            ctx.set_lang(code)
+            nome = LANG_NAMES.get(code, code)
+            if self.primeira:
+                return nav.replace(Home(), f"Biblioteca em {nome}.")
+            return nav.Step(nav.Outcome.POP, None, f"Biblioteca em {nome}.")
+        if action is keys.Act.DEFAULT:
+            #: Enter sem escolher: fica com a que já está. Quem só quer começar
+            #: não deve ter de decidir isto.
+            if self.primeira:
+                return nav.replace(Home())
+            return nav.POP
+        return nav.STAY
+
+
+# ===========================================================================
 #  Início
 # ===========================================================================
 
@@ -93,6 +174,13 @@ class Home(nav.Base):
             "progresso", "Progresso",
             "o que já fizeste, e onde tropeças mais", True,
         ))
+        from ..core.library import LANG_NAMES
+
+        rows.append((
+            "lingua", "Língua",
+            f"a biblioteca em {LANG_NAMES.get(ctx.lang, ctx.lang)} · "
+            "muda quando quiseres", True,
+        ))
         rows += [(k, t, d, False) for k, t, d in PLANNED]
         return rows
 
@@ -113,9 +201,8 @@ class Home(nav.Base):
 
         canvas.blank()
         canvas.text(
-            "Escreve o **número**. A ordem é uma sugestão, não uma condição: "
-            "a biblioteca está sempre aberta e um exercício trancado faz-se "
-            "mesmo assim.",
+            "Escreve o **número**. **Nada está trancado**: a ordem é uma "
+            "sugestão, e qualquer exercício abre-se a qualquer momento.",
             indent="  ",
         )
 
@@ -158,6 +245,8 @@ class Home(nav.Base):
                 return nav.push(Projects())
             if name == "progresso":
                 return nav.push(ProgressScreen())
+            if name == "lingua":
+                return nav.push(Language())
             return nav.push(Track(name, title))
         if action is keys.Act.DEFAULT:
             nxt = ctx.next_exercise()
@@ -238,14 +327,22 @@ class Track(nav.Base):
             canvas.blank().text("Nada com este filtro. Carrega **f** para mudar.",
                                 indent="  ")
 
+        #: A legenda das marcas. O `↑` substituiu o cadeado: nada está
+        #: trancado, e um cadeado dizia o contrário.
+        canvas.blank()
+        canvas.segments([
+            "*✔ feito*", "*… tentado*", "*↑ acima de onde estás*",
+            "*nada está trancado*",
+        ])
+
     def on_key(self, ctx, action):
         self._refresh(ctx)
         if isinstance(action, int):
             exercise = self.page.pick(action)
             if exercise is None:
                 return nav.stay("Esse número não está nesta página.")
-            if not ctx.learner.can_do(exercise.id):
-                return nav.push(Locked(exercise))
+            #: Nada está trancado. Entrar num exercício acima do nível é
+            #: uma escolha legítima; o aviso vai dentro dele.
             return nav.push(Exercise(exercise))
         if action is keys.Act.DEFAULT:
             nxt = ctx.next_exercise(self.name)
@@ -338,12 +435,12 @@ class ExamSetup(nav.Base):
                 return nav.stay("Esse número não está na lista.")
             rank, _, livres = escolhido
             ctx.start_clock(self.minutos)
-            #: Um rank todo trancado não é motivo para recusar: avisa-se, e o
-            #: `f` de cada exercício faz o resto. O comando recusava, e isso
-            #: era a mesma parede do ecrã de trancado.
+            #: Um rank inteiro acima do nível não é motivo para recusar — e
+            #: já não é motivo para nada: nada está trancado. Diz-se o que é,
+            #: e entra-se.
             aviso = ("" if livres else
-                     "Tudo trancado neste rank: carrega **f** num exercício "
-                     "para o fazer mesmo assim.")
+                     "Estes exercícios vêm acima de onde estás. Entra "
+                     "mesmo assim: cada um avisa do que exige.")
             return nav.Step(nav.Outcome.PUSH,
                             Track(f"exame/{rank}", f"exame {rank}"), aviso)
         if action is keys.Act.NEXT_PAGE:
@@ -352,82 +449,6 @@ class ExamSetup(nav.Base):
         if action is keys.Act.PREV_PAGE:
             self.page.prev()
             return nav.STAY
-        return nav.STAY
-
-
-# ===========================================================================
-#  Exercício trancado
-# ===========================================================================
-
-
-class Locked(nav.Base):
-    """Um item trancado diz o que falta, por onde ir — **e deixa passar**.
-
-    A escada existe para quem começa ver um passo seguinte. Para quem já sabe,
-    ou para quem só tem curiosidade, um cadeado sem saída é uma jaula: a
-    liberdade de escolher o que se aprende não é um extra. Este ecrã era um
-    beco, e a única saída era "faz o que eu te deixo".
-
-    O cadeado fica, porque a informação é útil — isto exige coisas que ainda
-    não viste, e saber isso antes de bater com a cabeça poupa tempo. O que
-    muda é que deixou de ser uma parede.
-    """
-
-    def __init__(self, exercise) -> None:
-        self.exercise = exercise
-        self.crumb = f"{exercise.id.split('/')[1]} trancado"
-
-    def extra_keys(self):
-        return (
-            keys.Key("f", keys.Act.ANYWAY, "fazer mesmo assim"),
-            keys.Key("j", keys.Act.DECLARE, "já sei isto"),
-            keys.Key("", keys.Act.DEFAULT, "o próximo ao meu alcance"),
-        )
-
-    def draw(self, ctx, canvas: Canvas) -> None:
-        canvas.title(self.exercise.title)
-        canvas.blank()
-        canvas.text(ctx.learner.why_locked(self.exercise.id), indent="  ")
-        canvas.blank().label("por onde começar")
-        path = ctx.learner.study_path(self.exercise.id)
-        for concept in path[:6]:
-            canvas.raw(f"  {ctx.palette.grey('·')} {concept.name}")
-        if len(path) > 6:
-            canvas.raw(f"  {ctx.palette.grey(f'… e mais {len(path) - 6}')}")
-
-        canvas.blank().label("ou escolhe tu")
-        canvas.text(
-            "**f** faz este exercício mesmo assim — o cadeado é um aviso, não "
-            "uma parede.",
-            indent="  ",
-        )
-        canvas.text(
-            "**j** declara que já sabes o que falta, e destranca tudo o que "
-            "dele depende.",
-            indent="  ",
-        )
-        first = ctx.next_exercise()
-        if first is not None:
-            canvas.text(
-                f"**enter** faz o próximo ao teu alcance: {first.title}.",
-                indent="  ",
-            )
-
-    def on_key(self, ctx, action):
-        if action is keys.Act.ANYWAY:
-            return nav.push(Exercise(self.exercise))
-        if action is keys.Act.DECLARE:
-            path = ctx.learner.study_path(self.exercise.id)
-            if not path:
-                return nav.stay("Já não falta nada.")
-            ctx.progress.declare(*[c.id for c in path])
-            ctx.reload_learner()
-            return nav.push(Exercise(self.exercise))
-        if action is keys.Act.DEFAULT:
-            nxt = ctx.next_exercise()
-            if nxt is None:
-                return nav.POP
-            return nav.push(Exercise(nxt))
         return nav.STAY
 
 
@@ -450,6 +471,7 @@ class Exercise(nav.Base):
             keys.Key("p", keys.Act.HINT, "pista"),
             keys.Key("s", keys.Act.SOLUTION, "solução"),
             keys.Key("b", keys.Act.LIBRARY, "biblioteca"),
+            keys.Key("j", keys.Act.DECLARE, "já sei isto"),
             keys.Key("l", keys.Act.SKIP, "saltar"),
         )
 
@@ -478,6 +500,26 @@ class Exercise(nav.Base):
         if getattr(self.exercise, "filename", None):
             canvas.raw(" " + ctx.palette.grey(
                 f"escreve o ficheiro {self.exercise.filename}"))
+        #: O aviso, quando isto vem acima de onde a pessoa está.
+        #:
+        #: Era um **ecrã** à frente do exercício, e um ecrã à frente é uma
+        #: porta: quem entrava para fazer outra coisa não conseguia. A
+        #: informação é útil — isto exige coisas que ainda não viste, e saber
+        #: isso antes de bater com a cabeça poupa tempo — mas é um aviso, e um
+        #: aviso lê-se ao lado do trabalho, não em vez dele.
+        falta = ctx.learner.study_path(self.exercise.id)
+        if falta and not ctx.progress.stats(self.exercise.id).solved:
+            nomes = ", ".join(c.name for c in falta[:3])
+            if len(falta) > 3:
+                nomes += f", e mais {len(falta) - 3}"
+            canvas.blank()
+            canvas.entry(
+                "↑ aviso",
+                f"isto costuma vir depois de: {nomes}. **b** abre a página do "
+                "conceito, **j** diz que já sabes — e ninguém te impede de o "
+                "fazer agora.",
+            )
+
         canvas.blank()
         canvas.text(self.exercise.statement, indent=" ")
 
@@ -506,6 +548,20 @@ class Exercise(nav.Base):
     def on_key(self, ctx, action):
         if action is keys.Act.SKIP:
             return nav.POP
+
+        if action is keys.Act.DECLARE:
+            #: Não destranca nada — nada está trancado. Tira o aviso, acerta a
+            #: escada e muda o que o `enter` propõe a seguir.
+            falta = ctx.learner.study_path(self.exercise.id)
+            if not falta:
+                return nav.stay("Já não falta nada para este exercício.")
+            ctx.progress.declare(*[c.id for c in falta])
+            ctx.reload_learner()
+            return nav.stay(
+                f"Declarado: {', '.join(c.name for c in falta[:3])}"
+                f"{' e mais ' + str(len(falta) - 3) if len(falta) > 3 else ''}."
+                " Não conta como conquistado."
+            )
 
         if action is keys.Act.LIBRARY:
             cid = ctx.page_concept(self.exercise)
@@ -749,10 +805,7 @@ class Search(nav.Base):
             if hit is None:
                 return nav.stay("Esse número não está nesta página.")
             if hit.kind == "exercise" and hit.id in ctx.by_id:
-                exercise = ctx.by_id[hit.id]
-                if not ctx.learner.can_do(exercise.id):
-                    return nav.push(Locked(exercise))
-                return nav.push(Exercise(exercise))
+                return nav.push(Exercise(ctx.by_id[hit.id]))
             return nav.push(ConceptScreen(hit.id))
         if action is keys.Act.NEXT_PAGE:
             self.page.next()
@@ -836,10 +889,7 @@ class ConceptScreen(nav.Base):
             return nav.push(LibraryPage(self.concept_id))
         if isinstance(action, int) and getattr(self, "_exercises", None):
             if 1 <= action <= len(self._exercises):
-                exercise = self._exercises[action - 1]
-                if not ctx.learner.can_do(exercise.id):
-                    return nav.push(Locked(exercise))
-                return nav.push(Exercise(exercise))
+                return nav.push(Exercise(self._exercises[action - 1]))
             return nav.stay("Esse número não está na lista.")
         return nav.STAY
 

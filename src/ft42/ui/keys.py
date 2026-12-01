@@ -33,15 +33,12 @@ class Act(Enum):
     LIBRARY = "library"
     SKIP = "skip"
     SETTINGS = "settings"
-    ANYWAY = "anyway"
-    """Fazer um exercício trancado mesmo assim.
-
-    A escada existe para quem começa ver **um** passo seguinte. Para quem já
-    sabe, ou para quem só tem curiosidade, um cadeado sem saída é uma jaula — e
-    a liberdade de escolher o que se aprende não é um extra.
-    """
     DECLARE = "declare"
-    """Declarar que já se sabe o que falta, e destrancar o que dele depende."""
+    """Declarar que já se sabe um conceito.
+
+    Já não destranca nada — nada está trancado. Acerta a escada, tira o aviso
+    do exercício e muda o que o `enter` propõe a seguir.
+    """
 
 
 @dataclass(frozen=True, slots=True)

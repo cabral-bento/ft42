@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 499 funções de teste**
+**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 508 funções de teste**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 
@@ -32,7 +32,7 @@ ft42
 | `ft42` | o menu: escolhe o que queres fazer; `enter` continua onde ficaste |
 | `ft42 shell 22` | abre o exercício 22 de shell |
 | `ft42 shell make/030` | abre um exercício de outro trilho |
-| `ft42 list` | os 180 exercícios, com ✔ feitos e 🔒 trancados |
+| `ft42 list` | os 180 exercícios, com ✔ feitos e ↑ acima do teu nível |
 | `ft42 exame --minutos 180` | sessão de exame cronometrada, como a real |
 | `ft42 next` | o teu nível e o que fazer a seguir |
 | `ft42 progress` | escada de conceitos e onde tropeças mais |
@@ -178,29 +178,59 @@ declaras — para quem já sabe não ter de repetir o básico. Daí saem de gra�
 - quem declara o nível salta direito ao que lhe interessa;
 - "como chego a servir HTTP?" responde com a escada em ordem de estudo: 29
   passos do zero, 5 para quem domina o intermédio;
-- um item trancado nunca diz "não podes": diz o que falta, por onde começar — **e
-  deixa passar**.
+- um exercício acima do teu nível diz o que exige e por onde começar — **e abre-se
+  igual**.
 
-### A escada orienta; não aprisiona
+### Nada está trancado
 
-Um cadeado é informação útil (*isto exige coisas que ainda não viste*) e não uma
-parede. Num item trancado:
+**Qualquer exercício abre-se a qualquer momento, desde o primeiro arranque.** A
+escada é uma sugestão e serve para responder «o que faço agora?»; nunca para
+responder «não podes».
 
-| tecla | faz |
-|---|---|
-| `f` | **faz este exercício mesmo assim** |
-| `j` | **já sei isto**: declara o que falta e destranca o que dele depende |
-| `enter` | o próximo ao teu alcance, se preferires o caminho guiado |
+Houve uma versão com um ecrã de trancado à frente do exercício. Tinha uma saída
+(`f`, fazer mesmo assim) e continuava errado: um ecrã à frente é uma porta, e
+quem entrava para fazer uma coisa concreta não conseguia. O aviso passou para
+**dentro** do exercício, ao lado do enunciado:
 
-E fora da aplicação, `ft42 declarar makefile` ou `ft42 declarar --nivel 2`. As
-declarações ficam guardadas, arrastam os pré-requisitos (quem diz saber ponteiros
-sabe variáveis) e desfazem-se com `--esquecer`.
+```
+  ↑ aviso  isto costuma vir depois de: ponteiros, malloc, strings. b abre a
+           página do conceito, j diz que já sabes — e ninguém te impede de o
+           fazer agora.
+```
+
+A marca nas listagens é `↑` («vem acima de onde estás»), não um cadeado: um
+cadeado desenhava uma parede onde não há nenhuma.
+
+O `j` — e, fora da aplicação, `ft42 declarar makefile` ou `ft42 declarar
+--nivel 2` — declara o que já sabes: tira o aviso, acerta a escada e muda o que
+o `enter` propõe a seguir. As declarações ficam guardadas, arrastam os
+pré-requisitos (quem diz saber ponteiros sabe variáveis) e desfazem-se com
+`--esquecer`.
 
 Não é batota: o que se declara não conta como conquistado nos números, e um
-exercício destrancado assim continua a ser avaliado da mesma forma.
+exercício feito fora de ordem é avaliado exactamente da mesma forma.
 
 **A biblioteca é sempre livre.** As 138 páginas estão abertas desde o primeiro
 arranque — ler nunca depende de progresso.
+
+### A primeira pergunta é a língua
+
+Quem abre a ferramenta pela primeira vez escolhe a língua antes de tudo:
+
+```
+ ESCOLHE A LÍNGUA · CHOOSE YOUR LANGUAGE · CHOISIS TA LANGUE
+  • 1  português  46/46 páginas da biblioteca · activa
+  · 2  English    46/46 páginas da biblioteca
+  · 3  français   46/46 páginas da biblioteca
+```
+
+Uma vez só: depois de escolher, o ecrã **troca-se** pelo menu em vez de ficar
+debaixo dele (senão o `i` voltaria aqui para sempre). Muda-se quando se quiser,
+pela opção *Língua* do menu ou pelo `l` da biblioteca. A escolha estava num
+comando (`ft42 lingua fr`) que quem chega não conhece.
+
+Honestidade: a **biblioteca** está nas três línguas; os **enunciados** dos
+exercícios estão em português. O ecrã diz isso.
 
 ### O início é um menu, não um exercício
 
@@ -372,7 +402,7 @@ que não dá para escrever sem saber quais são.
 python3 -m pytest tests/ -q
 ```
 
-São **499 funções de teste** e leva alguns minutos, porque metade do que se testa
+São **508 funções de teste** e leva alguns minutos, porque metade do que se testa
 são compilações e execuções a sério. Para só o conteúdo, mais rápido:
 
 ```bash

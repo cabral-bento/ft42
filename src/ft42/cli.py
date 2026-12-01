@@ -303,22 +303,20 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int, clear: bool) -> int:
         print(ctx.palette.grey("   disponíveis: " + ", ".join(ranks)))
         return 1
 
+    #: Recusava quando nada estava ao alcance. Nada está trancado: avisa e
+    #: deixa entrar, que é o que o menu também faz.
     disponivel = [e for e in pool if ctx.learner.can_do(e.id)]
-    if not disponivel:
-        print(ctx.palette.amber(
-            f" os exercícios do rank {rank} ainda estão trancados"))
-        print(ctx.palette.grey(
-            "   faz os trilhos de shell e Makefile primeiro, ou corre"
-            " `ft42 next`"))
-        return 1
 
     canvas = ctx.canvas()
     canvas.title(f"Exame rank {rank}  —  {minutos} minutos")
     canvas.blank()
+    quantos = (f"{len(disponivel)} exercício(s) ao teu alcance"
+               if disponivel else
+               f"Os {len(pool)} exercícios deste rank vêm acima de onde estás")
     canvas.text(
-        f"{len(disponivel)} exercício(s) ao teu alcance. O cronómetro aparece "
-        "no cabeçalho e, quando acabar, a sessão termina — como no exame real. "
-        "O progresso fica guardado de qualquer forma.",
+        f"{quantos}. O cronómetro aparece no cabeçalho e, quando acabar, a "
+        "sessão termina — como no exame real. O progresso fica guardado de "
+        "qualquer forma.",
         indent="  ",
     )
     canvas.blank()
@@ -701,13 +699,22 @@ def main(argv: list[str] | None = None) -> int:
                 if exercise is None:
                     print(ctx.palette.red(f" não encontrei {args.exercise!r}"))
                     return 1
-                if not ctx.learner.can_do(exercise.id):
-                    return app.run(ctx, screens.Locked(exercise), clear=clear)
+                #: Sem desvio por uma parede: `ft42 shell make/030` abre o
+                #: exercício, e o aviso vai dentro dele.
                 return app.run(ctx, screens.Exercise(exercise), clear=clear)
             #: Sem argumento, a lista do trilho de shell — não o menu, que
             #: é o que o início já é.
             return app.run(ctx, screens.Track("shell", "Shell"), clear=clear)
 
+        #: A primeira coisa que a ferramenta pergunta a quem chega é a língua.
+        #: A escolha estava num comando (`ft42 lingua fr`) e, mais tarde, numa
+        #: tecla dentro da biblioteca: quem abre pela primeira vez não conhece
+        #: nenhum dos dois e lê tudo na língua que alguém decidiu por ele.
+        #:
+        #: Uma vez só. Quem já escolheu cai direito no menu, e quem passa
+        #: `--lang` já disse o que queria.
+        if args.lang is None and not app.lang_chosen():
+            return app.run(ctx, screens.Language(primeira=True), clear=clear)
         return app.run(ctx, screens.Home(), clear=clear)
 
 

@@ -173,6 +173,62 @@ def _protege_codigo(texto: str) -> str:
     )
 
 
+#: Os delimitadores que vale a pena reequilibrar quando a dobra os corta. O
+#: `*` do itálico fica de fora de propósito: um asterisco solto numa frase
+#: («2 * 3») seria lido como abertura, e o remendo era pior que o problema.
+_PARES = ("**", "`")
+
+
+def _abertura_pendente(linha: str, pares: tuple[str, ...]) -> str:
+    """Qual dos delimitadores fica aberto no fim desta linha, se algum.
+
+    Um só de cada vez: o conteúdo não encaixa ênfases, e dentro de um par de
+    backticks tudo o resto é literal.
+    """
+    aberto = ""
+    indice = 0
+    while indice < len(linha):
+        token = next((p for p in pares if linha.startswith(p, indice)), "")
+        if not token:
+            indice += 1
+            continue
+        if aberto == token:
+            aberto = ""
+        elif not aberto:
+            aberto = token
+        indice += len(token)
+    return aberto
+
+
+def _equilibra(pedacos: list[str]) -> list[str]:
+    """Fecha e reabre a ênfase que a dobra cortou ao meio.
+
+    A ênfase é renderizada **depois** de refluir — os códigos de escape ANSI
+    contam zero colunas e enganariam a medição — e é renderizada linha a
+    linha. Um `**assim**` que a dobra partisse ficava com a abertura numa linha
+    e o fecho na outra: nenhuma das duas casava, e os asteriscos apareciam em
+    bruto no ecrã. Era o que o enunciado do `make/030` mostrava.
+
+    Só se mexe quando o parágrafo tem o delimitador **em número par**: assim um
+    asterisco ou um backtick solto no texto fica como está, em vez de abrir um
+    par que nunca existiu.
+    """
+    texto = " ".join(pedacos)
+    pares = tuple(
+        par for par in _PARES
+        if texto.count(par) and texto.count(par) % 2 == 0
+    )
+    if not pares:
+        return pedacos
+    saida: list[str] = []
+    aberto = ""
+    for pedaco in pedacos:
+        linha = aberto + pedaco
+        aberto = _abertura_pendente(linha, pares)
+        saida.append(linha + aberto)
+    return saida
+
+
 def reflow(text: str, width: int, indent: str = "") -> list[str]:
     """Reflui o texto, juntando cada parágrafo antes de o cortar.
 
@@ -193,7 +249,8 @@ def reflow(text: str, width: int, indent: str = "") -> list[str]:
         """
         pendente = indent + " " * display_width(marker)
         espaco = max(width - display_width(pendente), 20)
-        pedacos = textwrap.wrap(line[len(marker):].strip(), espaco) or [""]
+        pedacos = _equilibra(
+            textwrap.wrap(line[len(marker):].strip(), espaco) or [""])
         out.append(indent + marker + pedacos[0])
         out.extend(pendente + pedaco for pedaco in pedacos[1:])
 
@@ -202,7 +259,7 @@ def reflow(text: str, width: int, indent: str = "") -> list[str]:
             joined = _protege_codigo(" ".join(paragraph))
             out.extend(
                 indent + line.replace(_NAO_CORTA, " ")
-                for line in textwrap.wrap(joined, room)
+                for line in _equilibra(textwrap.wrap(joined, room))
             )
             paragraph.clear()
 
@@ -592,6 +649,13 @@ class Canvas:
                 atual = tentativa
         if atual:
             self.lines.append(" " + inline(gap.join(atual), self.palette))
+        #: Um segmento sozinho maior que a largura não tem onde descer, e
+        #: passava da margem. Corta-se: a alternativa é desalinhar o ecrã.
+        self.lines = [
+            linha if display_width(linha) <= self.width
+            else truncate(linha, self.width)
+            for linha in self.lines
+        ]
         return self
 
     def meter(self, tag: str, label: str, done: int, total: int) -> "Canvas":

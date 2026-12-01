@@ -23,6 +23,23 @@ def db(tmp_path) -> Path:
     return tmp_path / "progresso.db"
 
 
+@pytest.fixture(autouse=True)
+def lingua_ja_escolhida(tmp_path, monkeypatch) -> Path:
+    """Por omissão, os testes correm como quem já escolheu a língua.
+
+    O primeiro ecrã de quem chega é a escolha da língua, e sem isto cada teste
+    dependia do ficheiro `~/.ft42/lang` **da máquina**: metade da suite
+    passava ou falhava conforme quem a corria. E nenhum teste escreve na
+    configuração de verdade.
+    """
+    from ft42 import app
+
+    config = tmp_path / "lang-escolhida"
+    config.write_text("pt\n")
+    monkeypatch.setattr(app, "CONFIG", config)
+    return config
+
+
 def run(db: Path, *args: str) -> int:
     return main(["--db", str(db), "--no-color", "--no-clear", *args])
 
@@ -95,9 +112,16 @@ def test_list_mostra_os_dois_trilhos(db, capsys):
     assert "0/180" in out
 
 
-def test_list_marca_trancados(db, capsys):
+def test_list_marca_o_que_vem_acima_do_nivel(db, capsys):
+    """Sem cadeado: nada está trancado, e um cadeado dizia o contrário.
+
+    A seta diz o que é verdade — isto vem acima de onde estás — e não impede
+    nada.
+    """
     run(db, "list")
-    assert "🔒" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "↑" in out
+    assert "🔒" not in out
 
 
 def test_next(db, capsys):
@@ -359,12 +383,20 @@ def test_filtro_roda(db, capsys, monkeypatch):
     assert "por fazer" in out
 
 
-def test_exercicio_trancado_explica_e_oferece_saida(db, capsys, monkeypatch):
+def test_um_exercicio_acima_do_nivel_abre_e_avisa(db, capsys, monkeypatch):
+    """Escolher um exercício da lista **entra** nele, sempre.
+
+    Havia um ecrã à frente, e um ecrã à frente é uma porta: quem entrava para
+    fazer outra coisa não conseguia. O aviso passou para dentro do exercício.
+    """
     typing(monkeypatch, "1", "n", "n", "1")
     run(db)
     out = capsys.readouterr().out
-    assert "Falta dominar" in out
-    assert "POR ONDE COMEÇAR" in out
+    assert "aviso" in out
+    assert "costuma vir depois de" in out
+    assert "ninguém te impede" in out
+    #: E o enunciado está lá: entrou no exercício, não numa parede.
+    assert "Escreve a resposta" in out or "Escreve o ficheiro" in out
 
 
 # ===========================================================================
@@ -715,12 +747,14 @@ def test_rank_inexistente_lista_os_que_ha(db, capsys):
     assert "disponíveis" in out
 
 
-def test_exame_trancado_explica(db, capsys):
-    """Sem os trilhos de shell e Makefile feitos, os exames estão trancados."""
-    assert main(["--db", str(db), "--no-color", "exame", "--rank", "02"]) == 1
+def test_exame_acima_do_nivel_avisa_e_deixa_entrar(db, capsys, monkeypatch):
+    """Recusava quando nada estava ao alcance. Nada está trancado: avisa."""
+    typing(monkeypatch)
+    assert main(["--db", str(db), "--no-color", "--no-clear",
+                 "exame", "--rank", "02"]) == 0
     out = capsys.readouterr().out
-    assert "trancados" in out
-    assert "ft42 next" in out
+    assert "acima de onde estás" in out
+    assert "⏱" in out
 
 
 def test_sem_cronometro_nao_ha_relogio(db, capsys, monkeypatch):
@@ -905,9 +939,9 @@ def test_escolher_o_rank_poe_o_relogio_a_contar(db, capsys, monkeypatch):
     out = capsys.readouterr().out
     assert "⏱" in out
     assert "exame 02" in out
-    #: Tudo trancado não é motivo para recusar: avisa e deixa passar, como o
-    #: ecrã de trancado. O comando recusava.
-    assert "Tudo trancado neste rank" in out
+    #: Um rank inteiro acima do nível avisa e deixa entrar. O comando
+    #: recusava, e era a mesma parede.
+    assert "acima de onde estás" in out
     assert "mesmo assim" in out
 
 
@@ -941,47 +975,37 @@ def test_o_python_nao_e_oferecido_antes_do_c(db, capsys, monkeypatch):
 # ===========================================================================
 
 
-def test_um_exercicio_trancado_faz_se_mesmo_assim(db, capsys, monkeypatch):
-    """O cadeado é um aviso, não uma parede.
+def test_qualquer_exercicio_abre_a_primeira_vez(db, capsys, monkeypatch):
+    """Nada está trancado para começo de conversa.
 
-    O ecrã de trancado era um beco: a única saída era "faz o que eu te deixo".
-    A escada existe para quem começa ver um passo seguinte; para quem já sabe,
-    ou para quem só tem curiosidade, isso é uma jaula.
+    `ft42 shell make/030` numa base vazia abria um ecrã de trancado, e quem
+    entrava para fazer aquilo não conseguia. Agora abre o exercício e avisa.
     """
-    typing(monkeypatch, "f")
-    main(["--db", str(db), "--no-color", "--no-clear", "shell", "make/030"])
-    out = capsys.readouterr().out
-    #: Entrou no exercício: aparece o enunciado, não só o aviso.
-    assert "A regra de padrão" in out
-    assert "escreve o ficheiro" in out or "Makefile" in out
-
-
-def test_o_ecra_de_trancado_oferece_as_tres_saidas(db, capsys, monkeypatch):
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear", "shell", "make/030"])
     out = capsys.readouterr().out
-    assert "OU ESCOLHE TU" in out
-    assert "fazer mesmo assim" in out
-    assert "já sei isto" in out
-    assert "não uma parede" in out
+    assert "A regra de padrão" in out, "o enunciado tem de estar lá"
+    assert "aviso" in out, "e o aviso também"
+    assert "ninguém te impede" in out
 
 
-def test_j_declara_o_que_falta_e_destranca(db, monkeypatch, capsys):
+def test_j_declara_de_dentro_do_exercicio(db, monkeypatch, capsys):
+    """O `j` sobreviveu à parede: já não destranca nada (nada está trancado),
+    acerta a escada e tira o aviso."""
     from ft42 import app
     from ft42.ui.screen import Palette
 
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
-        antes = len([e for e in ctx.exercises if ctx.learner.can_do(e.id)])
         assert not ctx.learner.can_do("make/030")
 
     typing(monkeypatch, "j")
     main(["--db", str(db), "--no-color", "--no-clear", "shell", "make/030"])
-    capsys.readouterr()
+    out = capsys.readouterr().out
+    assert "Declarado:" in out
+    assert "conquistado" in out
 
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
-        depois = len([e for e in ctx.exercises if ctx.learner.can_do(e.id)])
         assert ctx.learner.can_do("make/030")
-        assert depois > antes
         assert ctx.progress.declarations()
 
 
@@ -1101,16 +1125,97 @@ def test_a_biblioteca_e_sempre_livre(db, capsys, monkeypatch):
     assert "🔒" not in out
 
 
-def test_a_lingua_muda_de_dentro_da_biblioteca(db, capsys, monkeypatch, tmp_path):
+def test_a_lingua_muda_de_dentro_da_biblioteca(db, capsys, monkeypatch,
+                                               lingua_ja_escolhida):
     """A língua estava escrita no topo do índice e só se mudava pela linha de
     comandos: quem lê em francês tinha de sair da ferramenta para o dizer."""
-    from ft42 import app
-
-    monkeypatch.setattr(app, "CONFIG", tmp_path / "lang")
     typing(monkeypatch, menu(db, "biblioteca"), "l")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert "l língua" in out, "a tecla tem de aparecer na barra"
     assert "Biblioteca em English" in out
     #: E fica guardada, como o comando `ft42 lingua`.
-    assert (tmp_path / "lang").read_text().strip() == "en"
+    assert lingua_ja_escolhida.read_text().strip() == "en"
+
+
+# ===========================================================================
+#  A primeira pergunta é a língua
+# ===========================================================================
+
+
+def test_a_primeira_coisa_que_aparece_e_a_escolha_da_lingua(
+    db, capsys, monkeypatch, tmp_path
+):
+    """A biblioteca existe em três línguas e a escolha estava escondida."""
+    from ft42 import app
+
+    monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
+    typing(monkeypatch)
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    out = capsys.readouterr().out
+    assert "CHOOSE YOUR LANGUAGE" in out, "o rótulo é nas três línguas"
+    for nome in ("português", "English", "français"):
+        assert nome in out, nome
+    assert "O QUE QUERES FAZER" not in out, "o menu vem depois"
+
+
+def test_escolher_a_lingua_leva_ao_menu_e_fica_guardada(
+    db, capsys, monkeypatch, tmp_path
+):
+    from ft42 import app
+
+    config = tmp_path / "nunca-escolhida"
+    monkeypatch.setattr(app, "CONFIG", config)
+    typing(monkeypatch, "2")
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    out = capsys.readouterr().out
+    assert "English" in out
+    assert "O QUE QUERES FAZER" in out
+    assert config.read_text().strip() == "en"
+
+
+def test_o_inicio_nao_volta_a_escolha_da_lingua(
+    db, capsys, monkeypatch, tmp_path
+):
+    """Depois de escolher, a escolha **troca-se** pelo menu em vez de ficar
+    debaixo dele: senão o `i` voltava aqui para sempre."""
+    from ft42 import app
+
+    monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
+    typing(monkeypatch, "1", "i")
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    out = capsys.readouterr().out
+    assert out.count("CHOOSE YOUR LANGUAGE") == 1
+    assert out.count("O QUE QUERES FAZER") >= 2
+
+
+def test_quem_ja_escolheu_cai_direito_no_menu(db, capsys, monkeypatch):
+    typing(monkeypatch)
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    out = capsys.readouterr().out
+    assert "O QUE QUERES FAZER" in out
+    assert "CHOOSE YOUR LANGUAGE" not in out
+
+
+def test_lang_na_linha_de_comandos_nao_pergunta(
+    db, capsys, monkeypatch, tmp_path
+):
+    from ft42 import app
+
+    monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
+    typing(monkeypatch)
+    main(["--db", str(db), "--no-color", "--no-clear", "--lang", "fr"])
+    out = capsys.readouterr().out
+    assert "CHOOSE YOUR LANGUAGE" not in out
+    assert "O QUE QUERES FAZER" in out
+
+
+def test_a_lingua_muda_tambem_pelo_menu(db, capsys, monkeypatch,
+                                        lingua_ja_escolhida):
+    typing(monkeypatch, menu(db, "lingua"), "3")
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    out = capsys.readouterr().out
+    assert "français" in out
+    assert lingua_ja_escolhida.read_text().strip() == "fr"
+    #: E volta ao menu, em vez de ficar na escolha.
+    assert out.count("O QUE QUERES FAZER") >= 2

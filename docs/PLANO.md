@@ -1079,6 +1079,80 @@ depois. Passou a ser refluída e com a ênfase renderizada, como o resto.
 
 ---
 
+## Nada está trancado, e a primeira pergunta é a língua
+
+> «quando entro para fazer qualquer outra coisa não consigo, nada tem que
+> estar bloqueado pra começo de conversa»
+>
+> «a inicial tem que ser a da escolha dos idiomas»
+
+### A porta que ficou de pé
+
+A versão anterior tirou a parede do ecrã de trancado e deixou-lhe uma saída
+(`f`, fazer mesmo assim). Continuava errado: **um ecrã à frente do exercício é
+uma porta.** Quem escolhia o `make/030` da lista, ou corria
+`ft42 shell make/030`, não ia para o exercício — ia para um ecrã que explicava
+porque é que não devia ir.
+
+Agora não há ecrã nenhum à frente. A classe `Locked` desapareceu, e com ela a
+tecla `f`: não é preciso pedir licença. O aviso mudou de sítio, não de
+conteúdo — passou para dentro do exercício, ao lado do enunciado:
+
+```
+  ↑ aviso  isto costuma vir depois de: pedir ajuda ao sistema, caminhos,
+           navegar entre pastas, e mais 7. b abre a página do conceito, j diz
+           que já sabes — e ninguém te impede de o fazer agora.
+```
+
+O que mudou por arrasto:
+
+| antes | agora |
+|---|---|
+| `🔒` nas listagens | `↑` — «vem acima de onde estás», com legenda no trilho |
+| a lista empurrava o ecrã de trancado | entra no exercício, sempre |
+| `ft42 shell make/030` abria a parede | abre o exercício |
+| `ft42 exame --rank 02` recusava com código 1 | avisa e arranca |
+| `next_exercise` dava `None` sem nada destrancado | recua para o primeiro por resolver |
+
+A última linha era uma mentira pequena com efeito grande: o menu oferecia o
+trilho de Exames com `0/70`, e o `enter` respondia «já resolveste tudo o que
+está destrancado aqui». Um menu que oferece um caminho tem de o abrir.
+
+O `j` sobreviveu, com outro trabalho: já não destranca nada — nada está
+trancado — mas tira o aviso, acerta a escada e muda o que o `enter` propõe a
+seguir. Continua a não contar como conquistado.
+
+### A língua é a primeira pergunta
+
+A biblioteca está em três línguas e a escolha vivia num comando
+(`ft42 lingua fr`) que quem chega não conhece — e, desde a versão anterior,
+também numa tecla dentro da biblioteca, que também não conhece. Quem abria a
+ferramenta lia tudo na língua que alguém decidiu por ele.
+
+O primeiro ecrã passou a ser a escolha, com o rótulo nas três línguas, porque
+quem precisa deste ecrã é precisamente quem pode não ler a primeira. Uma vez
+só: depois de escolher, o ecrã **troca-se** pelo menu (`nav.replace`, novo) em
+vez de ficar debaixo dele — senão o `i` (início) voltava à escolha da língua
+para sempre.
+
+E diz a verdade sobre o que há: a biblioteca está nas três línguas, os
+enunciados dos exercícios estão em português.
+
+### E um bug de renderização, outra vez na dobra
+
+O enunciado do `make/030` mostrava os asteriscos do negrito. A ênfase é
+renderizada **depois** de refluir (os códigos ANSI contam zero colunas e
+enganariam a medição) e é renderizada linha a linha: um `**assim**` partido
+pela dobra ficava com a abertura numa linha e o fecho na outra, e nenhuma das
+duas casava.
+
+A dobra passou a fechar e a reabrir o par que corta. Só quando o parágrafo tem
+o delimitador em número **par**, para um asterisco solto numa frase («2 * 3»)
+não abrir um par que nunca existiu; e nunca em linhas de código, onde
+`char **argv` não é ênfase nenhuma.
+
+---
+
 ## O que fazer agora
 
 **Uma coisa, e só uma:** dizer-me quais são os projetos de Python a partir do
@@ -1106,5 +1180,5 @@ Quando disseres os nomes, cada contrato é um `subject.toml` como os outros cinc
 | 7 Acabamento | ✅ |
 
 180 exercícios em quatro trilhos (592 casos), 87 conceitos na escada, 138 páginas
-de biblioteca em três línguas, 5 contratos de projeto, e 499 funções de teste —
-775 casos contando os parametrizados.
+de biblioteca em três línguas, 5 contratos de projeto, e 508 funções de teste —
+783 casos contando os parametrizados.

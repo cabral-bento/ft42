@@ -31,6 +31,13 @@ class Outcome(Enum):
     """Entrar num ecrã novo."""
     POP = auto()
     """Voltar um nível."""
+    REPLACE = auto()
+    """Trocar o ecrã actual por outro, sem crescer a pilha.
+
+    É o que a escolha da língua precisa: ela é o **primeiro** ecrã de quem
+    chega, e depois de escolher não deve continuar debaixo do menu — senão o
+    `i` (início) voltava à escolha da língua para sempre.
+    """
     HOME = auto()
     """Voltar ao início, esvaziando a pilha."""
     QUIT = auto()
@@ -52,6 +59,10 @@ QUIT = Step(Outcome.QUIT)
 
 def push(screen: "Screen") -> Step:
     return Step(Outcome.PUSH, screen)
+
+
+def replace(screen: "Screen", message: str = "") -> Step:
+    return Step(Outcome.REPLACE, screen, message)
 
 
 def stay(message: str = "") -> Step:
@@ -139,6 +150,10 @@ class Stack:
         if len(self._stack) > 1:
             self._stack.pop()
 
+    def replace(self, screen: Screen) -> None:
+        """Troca o ecrã do topo. A pilha não cresce nem esvazia."""
+        self._stack[-1] = screen
+
     def home(self) -> None:
         del self._stack[1:]
 
@@ -151,6 +166,8 @@ class Stack:
             return False
         if step.outcome is Outcome.PUSH and step.screen is not None:
             self.push(step.screen)
+        elif step.outcome is Outcome.REPLACE and step.screen is not None:
+            self.replace(step.screen)
         elif step.outcome is Outcome.POP:
             self.pop()
         elif step.outcome is Outcome.HOME:

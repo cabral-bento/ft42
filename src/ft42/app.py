@@ -49,6 +49,20 @@ def saved_lang(default: str = "pt") -> str:
     return value if value in LANGS else default
 
 
+def lang_chosen() -> bool:
+    """Se alguém já **escolheu** a língua, em vez de ficar com a de omissão.
+
+    O `saved_lang` recua para português quando o ficheiro não existe, por isso
+    não distingue «escolhi português» de «nunca me perguntaram». A primeira
+    coisa que a ferramenta mostra a quem chega é essa pergunta, e para isso
+    tem de saber a diferença.
+    """
+    try:
+        return CONFIG.read_text().strip() in LANGS
+    except OSError:
+        return False
+
+
 def save_lang(lang: str) -> None:
     if lang not in LANGS:
         raise ValueError(lang)
@@ -255,18 +269,37 @@ class Context:
         ]
 
     def next_exercise(self, track: str | None = None):
+        """O que propor a seguir. Uma sugestão, nunca uma condição.
+
+        Prefere o que está ao alcance da escada. Quando não há nada ao alcance
+        — um trilho cujo primeiro exercício ainda ensina conceitos que ainda
+        não viste, como os exames no nível 0 — devolve o primeiro por resolver
+        mesmo assim. Dizer «já fizeste tudo» a quem não fez nada é uma
+        mentira, e um menu que oferece um caminho tem de o abrir.
+        """
         candidates = self.pending(track)
-        return candidates[0] if candidates else None
+        if candidates:
+            return candidates[0]
+        pool = self.track(track) if track else self.exercises
+        restantes = [e for e in pool
+                     if not self.progress.stats(e.id).solved]
+        return restantes[0] if restantes else None
 
     def mark(self, exercise) -> str:
-        """Marca de estado de um exercício. Símbolo, nunca só cor."""
+        """Marca de estado de um exercício. Símbolo, nunca só cor.
+
+        O cadeado saiu. Nada está trancado — entra-se em qualquer exercício a
+        qualquer momento — e um cadeado a dizer o contrário era uma parede
+        desenhada onde já não havia parede. A seta para cima diz o que é
+        verdade: isto vem **acima** de onde estás, e podes ir lá agora.
+        """
         stats = self.progress.stats(exercise.id)
         if stats.solved:
             return self.palette.green("✔")
-        if not self.learner.can_do(exercise.id):
-            return self.palette.grey("🔒")
         if stats.attempts:
             return self.palette.amber("…")
+        if not self.learner.can_do(exercise.id):
+            return self.palette.grey("↑")
         return self.palette.grey("·")
 
 

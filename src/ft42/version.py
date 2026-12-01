@@ -3,11 +3,14 @@
 Uma só fonte de verdade: o `ft42 --versao`, o `doctor` e o README leem daqui.
 """
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 #: O que mudou, do mais recente para o mais antigo. Cada linha é uma fase do
 #: plano em docs/PLANO.md.
 CHANGELOG = (
+    ("1.3.0", "nada está trancado: qualquer exercício abre-se a qualquer "
+              "momento e o aviso vai dentro dele; e a primeira pergunta de "
+              "quem chega é a língua"),
     ("1.2.0", "o início é um menu de escolhas e não o exercício seguinte: "
               "trilhos, exame cronometrado, biblioteca, projetos e progresso "
               "num número cada; e a língua muda-se de dentro da biblioteca"),

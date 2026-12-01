@@ -158,7 +158,8 @@ def test_todos_os_ecras_tem_teclas_validas():
     from ft42.ui import screens
 
     for cls in (screens.Home, screens.ExamSetup, screens.Projects,
-                screens.LibraryIndex, screens.ProgressScreen):
+                screens.LibraryIndex, screens.ProgressScreen,
+                screens.Language):
         keys.check(cls().extra_keys())
     keys.check(screens.Track().extra_keys())
 
@@ -242,7 +243,10 @@ def test_todos_os_ecras_sao_alcancaveis_e_tem_saida():
                 screens.Search("pipe"),
                 screens.ConceptScreen("pipe"),
                 screens.Exercise(ctx.shell[0]),
-                screens.Locked(ctx.shell[-1]),
+                #: Um exercício acima do nível: abre-se como qualquer outro, e
+                #: o aviso vai dentro dele.
+                screens.Exercise(ctx.shell[-1]),
+                screens.Language(primeira=True),
                 screens.Help(screens.Home()),
             ]
             for ecra in candidatos:
@@ -815,7 +819,8 @@ def test_nenhum_ecra_transborda_em_nenhuma_largura(tmp_path):
                 screens.Projects(),
                 screens.LibraryIndex(),
                 screens.ProgressScreen(),
-                screens.Locked(ctx.by_id["make/030"]),
+                screens.Exercise(ctx.by_id["make/030"]),
+                screens.Language(),
                 screens.Help(screens.Home()),
             ]
             for ecra in ecras:
@@ -828,3 +833,44 @@ def test_nenhum_ecra_transborda_em_nenhuma_largura(tmp_path):
                         continue
                     assert display_width(linha) <= largura, (
                         f"{type(ecra).__name__} a {largura}: {linha!r}")
+
+
+def test_a_enfase_cortada_pela_dobra_nao_mostra_os_asteriscos():
+    """A ênfase é renderizada depois de refluir, linha a linha: um `**assim**`
+    partido pela dobra ficava com a abertura numa linha e o fecho na outra, e
+    os asteriscos apareciam em bruto. Era o enunciado do `make/030`."""
+    corpo = ("**Escreve um Makefile com SRCS, OBJS derivado, a ligação com "
+             "$^, e uma única regra de padrão para todos os objectos.**")
+
+    canvas = Canvas(palette=Palette(enabled=False), width=40)
+    canvas.text(corpo, indent=" ")
+    linhas = canvas.render().splitlines()
+    assert len(linhas) > 1
+    for linha in linhas:
+        assert "*" not in linha, linha
+        assert display_width(linha) <= 40
+
+    #: E com cor, o negrito aplica-se em **todas** as linhas, não só na
+    #: primeira.
+    colorido = Canvas(palette=Palette(enabled=True), width=40)
+    colorido.text(corpo, indent=" ")
+    for linha in colorido.render().splitlines():
+        assert "\x1b[1m" in linha, linha
+
+
+def test_um_delimitador_solto_fica_como_esta():
+    """Fechar e reabrir um par que nunca existiu era pior que o problema."""
+    from ft42.ui.screen import reflow
+
+    solto = "isto ** não é ênfase nenhuma e tem de ficar exactamente assim"
+    assert reflow(solto, 30, "") == reflow(solto, 30, "")
+    junto = " ".join(reflow(solto, 30, ""))
+    assert junto.count("**") == 1
+
+
+def test_o_codigo_com_asteriscos_nao_e_tocado():
+    """`char **argv` numa linha de código não é uma ênfase aberta."""
+    from ft42.ui.screen import reflow
+
+    linhas = reflow("    int main(int argc, char **argv)\n", 30, " ")
+    assert linhas == [" " + "    int main(int argc, char **argv)"]
