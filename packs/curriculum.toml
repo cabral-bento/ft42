@@ -481,6 +481,18 @@ level = 4
 requires = ["shell-guiao", "shell-ficheiros"]
 
 [[concept]]
+id = "make-funcoes"
+name = "funcoes de texto do make"
+level = 3
+requires = ["makefile-variaveis", "make-padrao"]
+
+[[concept]]
+id = "make-condicionais"
+name = "condicionais e inclusao no Makefile"
+level = 3
+requires = ["make-funcoes"]
+
+[[concept]]
 id = "python-base"
 name = "Python: sintaxe e estruturas de dados"
 level = 4

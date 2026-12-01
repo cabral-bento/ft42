@@ -1,0 +1,1492 @@
+#  Exercicios 091-120 -- condicionais, inclusao e dependencias automaticas.
+#
+#  O conceito e `make-condicionais`, nivel 3.
+#
+#  Metade destes exercicios corre `make VAR=valor`: e a forma de um Makefile
+#  receber configuracao de fora, e e por isso que a prioridade das origens das
+#  variaveis aparece aqui tres vezes.
+
+[[exercise]]
+id = "make/091"
+title = "ifeq: comparar texto"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-funcoes"]
+statement = """
+**Escreve um Makefile em que `MODO` vale `rapido` quando a variável
+`O` é `2`, e `normal` em qualquer outro caso**, com `ifeq`, e um alvo `mostrar`
+que o imprima.
+
+Corre com `make O=2 mostrar`: a saída é `rapido`.
+"""
+solution = """ifeq ($(O),2)
+MODO = rapido
+else
+MODO = normal
+endif
+
+mostrar:
+\t@echo $(MODO)
+
+.PHONY: mostrar"""
+hints = [
+  "A forma é `ifeq ($(VAR),valor)` … `else` … `endif`.",
+  "O `ifeq`, o `else` e o `endif` ficam na **margem**, sem TAB.",
+]
+explanation = """
+O `ifeq` compara texto e vive na margem: uma linha com TAB é uma
+receita, e o make recusaria.
+
+É avaliado quando o Makefile é **lido** — antes de qualquer regra correr. Por
+isso a condição não pode depender de nada que a compilação produza, e por isso
+`make O=2` funciona: a variável da linha de comandos existe antes da leitura.
+
+Sem espaços depois da vírgula: `ifeq ($(O), 2)` compara `$(O)` com ` 2`, e falha
+sempre.
+"""
+[[exercise.case]]
+steps = ["make O=2 mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/092"
+title = "ifneq: vazio ou não"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+**Escreve um Makefile em que `FLAGS` acrescenta `-g` quando o
+`DEBUG` **não** está vazio**, com `ifneq`, e imprime o resultado.
+
+Corre com `make DEBUG=1 mostrar`: a saída é `-Wall -g`.
+"""
+solution = """FLAGS = -Wall
+
+ifneq ($(DEBUG),)
+FLAGS += -g
+endif
+
+mostrar:
+\t@echo $(FLAGS)
+
+.PHONY: mostrar"""
+hints = [
+  "O `ifneq ($(DEBUG),)` é «o DEBUG não está vazio».",
+  "O segundo argumento é vazio: nada entre a vírgula e o parêntesis.",
+]
+explanation = """
+No make, a única noção de falso é **texto vazio**. `ifneq
+($(DEBUG),)` lê-se «se o DEBUG tiver alguma coisa».
+
+A consequência que apanha todos: `DEBUG=0` é **verdadeiro**, porque `0` é texto
+com um caractere. Quem escreve `make DEBUG=0` à espera de desligar a depuração
+liga-a.
+
+Um Makefile honesto documenta isso — ou usa `ifeq ($(DEBUG),1)`, que compara com
+o valor exacto e recusa tudo o resto.
+"""
+[[exercise.case]]
+steps = ["make DEBUG=1 mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/093"
+title = "ifdef: existe ou não"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+**Escreve um Makefile que imprima `tem` quando o `X` está definido
+e `nao tem` quando não**, usando `ifdef`.
+
+Corre com `make X=1 mostrar`: a saída é `tem`.
+"""
+solution = """ifdef X
+MSG = tem
+else
+MSG = nao tem
+endif
+
+mostrar:
+\t@echo $(MSG)
+
+.PHONY: mostrar"""
+hints = [
+  "O `ifdef VAR` não leva `$()` à volta do nome da variável.",
+  "`ifdef X` … `else` … `endif`.",
+]
+explanation = """
+O `ifdef` recebe o **nome** da variável, sem `$()`. Escrever
+`ifdef $(X)` testaria se existe uma variável com o nome que está dentro do `X`,
+o que quase nunca é o que se quer.
+
+E a diferença em relação ao `ifneq`: o `ifdef` pergunta se a variável
+**existe**, mesmo vazia. `make X= mostrar` — definida e vazia — passa o `ifdef`
+e falha o `ifneq ($(X),)`.
+
+Qual usar: `ifdef` para «foi mencionada», `ifneq` para «tem conteúdo».
+"""
+[[exercise.case]]
+steps = ["make X=1 mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/094"
+title = "Uma variável obrigatória"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+**Escreve um Makefile que pare com a mensagem `define o DESTINO`
+quando o `DESTINO` não estiver definido**, e que tenha um alvo `instalar` que
+imprima `a instalar em <destino>`.
+
+Corre com `make DESTINO=/opt instalar`.
+"""
+solution = """ifndef DESTINO
+$(error define o DESTINO)
+endif
+
+instalar:
+\t@echo "a instalar em $(DESTINO)"
+
+.PHONY: instalar"""
+hints = [
+  "O `ifndef` é o contrário do `ifdef`.",
+  "O `$(error ...)` lá dentro pára o make quando a condição se verifica.",
+]
+explanation = """
+Verificar pré-condições ao ler o Makefile é melhor do que falhar a
+meio da compilação: o erro aparece antes de qualquer ficheiro ser escrito.
+
+O `$(error ...)` imprime a mensagem com o nome do Makefile e a linha, e devolve
+código diferente de zero — o que faz um sistema de integração contínua parar,
+que é o ponto.
+
+E repara que a mensagem diz o que **fazer**, não só o que está errado. Uma
+mensagem de erro útil dá a forma de a corrigir: `make instalar DESTINO=/opt`.
+"""
+[[exercise.case]]
+steps = ["make DESTINO=/opt instalar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/095"
+title = "Uma cadeia de condições"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+**Escreve um Makefile em que `NIVEL` vale `um` se `N` for `1`,
+`dois` se for `2`, e `outro` em qualquer outro caso**, com
+`ifeq`/`else ifeq`/`else`.
+
+Corre com `make N=2 mostrar`: a saída é `dois`.
+"""
+solution = """ifeq ($(N),1)
+NIVEL = um
+else ifeq ($(N),2)
+NIVEL = dois
+else
+NIVEL = outro
+endif
+
+mostrar:
+\t@echo $(NIVEL)
+
+.PHONY: mostrar"""
+hints = [
+  "A forma é `else ifeq (...)`, numa linha só.",
+  "Um `endif` no fim fecha a cadeia toda.",
+]
+explanation = """
+`else ifeq` encadeia-se quantas vezes for preciso, e um `endif`
+fecha tudo — ao contrário do que a indentação sugere.
+
+É o `switch` do make. Com muitos casos, uma variável indexada lê-se melhor:
+
+    NIVEL_1 = um
+    NIVEL_2 = dois
+    NIVEL = $(or $(NIVEL_$(N)),outro)
+
+O `$(NIVEL_$(N))` é expansão dupla: o make expande o `$(N)` primeiro e procura
+depois a variável com esse nome. É um idioma poderoso e difícil de ler — e saber
+que existe é o que permite perceber um Makefile alheio.
+"""
+[[exercise.case]]
+steps = ["make N=2 mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/096"
+title = "Comparar duas variáveis"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+**Com `A = x` no Makefile, escreve uma condição que imprima `iguais`
+quando o `B` (vindo de fora) for igual ao `A`, e `diferentes` se não.**
+
+Corre com `make B=x mostrar`: a saída é `iguais`.
+"""
+solution = """A = x
+
+ifeq ($(A),$(B))
+MSG = iguais
+else
+MSG = diferentes
+endif
+
+mostrar:
+\t@echo $(MSG)
+
+.PHONY: mostrar"""
+hints = [
+  "Os dois lados da comparação podem ser variáveis.",
+  "`ifeq ($(A),$(B))` — sem espaço depois da vírgula.",
+]
+explanation = """
+Os dois lados são expandidos antes de comparar, por isso qualquer
+um pode ser uma variável, uma função ou texto.
+
+Há duas sintaxes equivalentes: `ifeq ($(A),$(B))` e `ifeq "$(A)" "$(B)"`. A
+segunda é mais segura quando os valores podem ter vírgulas ou parêntesis — o que
+acontece com listas de flags.
+
+E a comparação é de **texto**, não de valor: `ifeq (1,01)` é falso, e `ifeq (,
+)` é falso porque o segundo lado tem um espaço.
+"""
+[[exercise.case]]
+steps = ["make B=x mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/097"
+title = "strip antes de comparar"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+**Com `A = x ` (com um espaço no fim), escreve um Makefile que
+imprima `iguais` ao comparar o `A` com `x`** — usando o `strip`, porque sem ele
+a comparação falha.
+"""
+solution = """A = x
+
+ifeq ($(strip $(A)),x)
+MSG = iguais
+else
+MSG = diferentes
+endif
+
+mostrar:
+\t@echo $(MSG)
+
+.PHONY: mostrar"""
+hints = [
+  "O espaço no fim do valor entra na comparação.",
+  "`ifeq ($(strip $(A)),x)` normaliza antes de comparar.",
+]
+explanation = """
+Um espaço no fim de uma atribuição faz parte do valor, e é
+invisível a olho nu — é o mais frustrante dos bugs de Makefile, porque a
+variável «parece» certa e a condição não entra.
+
+O `strip` resolve, e a disciplina é usá-lo **sempre** nas comparações de
+variáveis que venham de fora ou de `$(shell ...)`: a saída de um comando traz
+mudanças de linha, que o make converte em espaços.
+
+Para ver os espaços invisíveis: `$(info [$(A)])` com os parêntesis rectos a
+marcar as pontas.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/098"
+title = "Modo de depuração"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+A pasta tem `main.c`.
+
+**Escreve um Makefile que acrescente `-g3` ao `CFLAGS` quando `DEBUG` estiver
+definido** e que construa o `programa`. Com `clean`, `fclean` e `.PHONY`.
+
+Os passos correm `make`, depois `make fclean`, depois `make DEBUG=1`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+
+ifdef DEBUG
+CFLAGS += -g3
+endif
+
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "O bloco `ifdef DEBUG` / `endif` fica depois do `CFLAGS` normal.",
+  "Dentro, `CFLAGS += -g3` acrescenta sem apagar o resto.",
+]
+explanation = """
+É o padrão de qualquer projeto: um Makefile, dois modos, nenhuma
+duplicação. `make` compila normal, `make DEBUG=1` compila com símbolos.
+
+Numa versão a sério, o bloco tem mais:
+
+    ifdef DEBUG
+        CFLAGS += -g3 -fsanitize=address
+        LDFLAGS += -fsanitize=address
+    endif
+
+O `-fsanitize=address` tem de aparecer **nas duas** linhas — na compilação e na
+ligação — e esquecer a segunda dá um erro de símbolos em falta que não diz
+porquê. É um dos erros que o `ft42` apanha na fase de memória.
+
+E atenção ao que isto **não** faz: trocar de modo não recompila nada, porque as
+datas dos objectos não mudaram. É preciso `make fclean` pelo meio, e é por isso
+que o exercício seguinte existe.
+"""
+[[exercise.case]]
+setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make", "make fclean", "make DEBUG=1", "make fclean"]
+
+[[exercise]]
+id = "make/099"
+title = "Um alvo de depuração"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+A pasta tem `main.c`.
+
+**Escreve um Makefile com um alvo `debug` que acrescente `-g3` ao `CFLAGS` só
+para ele e que force a reconstrução** — com uma variável por alvo
+(`debug: CFLAGS += -g3`) e `debug: re`.
+
+Os passos correm `make`, `make debug` e `make fclean`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+debug: CFLAGS += -g3
+debug: re
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re debug"""
+hints = [
+  "A variável por alvo escreve-se `alvo: VARIAVEL += valor`, fora de qualquer receita.",
+  "O `debug: re` faz o alvo reconstruir tudo com as flags novas.",
+]
+explanation = """
+Uma variável por alvo vale para a regra **e para todas as suas
+dependências** — é isso que faz o `-g3` chegar às receitas dos objectos, que são
+construídos por causa do `re`.
+
+E o `debug: re` resolve o problema do exercício anterior: trocar de flags não
+muda as datas dos ficheiros, por isso sem reconstruir nada aconteceria. O `re`
+força.
+
+É mais limpo do que `make DEBUG=1` por uma razão: `make debug` é auto-explicativo
+e não há que lembrar o nome da variável.
+"""
+[[exercise.case]]
+setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make", "make debug", "make fclean"]
+
+[[exercise]]
+id = "make/100"
+title = "?= não ganha a quem já decidiu"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+**Escreve um Makefile com `CC ?= cc` e um alvo `mostrar` que imprima
+o `CC`.**
+
+Os passos correm `make mostrar` e `make CC=clang mostrar`: a primeira saída é
+`cc`, a segunda é `clang`.
+"""
+solution = """CC ?= cc
+
+mostrar:
+\t@echo $(CC)
+
+.PHONY: mostrar"""
+hints = [
+  "O `?=` só define a variável se ela ainda não tiver valor.",
+  "Uma variável da linha de comandos ganha a qualquer atribuição no Makefile.",
+]
+explanation = """
+O valor de uma variável tem quatro origens, com esta prioridade:
+
+1. `make VAR=valor` — a linha de comandos ganha a tudo;
+2. a atribuição no Makefile;
+3. a variável de ambiente;
+4. o valor por omissão do make.
+
+O `?=` é «dá este valor **se** ninguém deu outro» — e por isso respeita o
+ambiente, o que é o que se quer num `CC` ou num `PREFIX`.
+
+Com `=` em vez de `?=`, a linha de comandos continua a ganhar: é o `override`
+que muda isso, e usa-se quando uma flag é obrigatória (`override CFLAGS +=
+-Wall`).
+"""
+[[exercise.case]]
+steps = ["make mostrar", "make CC=clang mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/101"
+title = "override: o Makefile insiste"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+**Escreve um Makefile em que o `CFLAGS` tem sempre `-Wall`, mesmo
+que alguém passe outro valor na linha de comandos**, usando `override`, e
+imprime-o.
+
+Corre com `make CFLAGS=-O0 mostrar`: a saída é `-O0 -Wall`.
+"""
+solution = """override CFLAGS += -Wall
+
+mostrar:
+\t@echo $(CFLAGS)
+
+.PHONY: mostrar"""
+hints = [
+  "A palavra é `override`, antes da atribuição.",
+  "Com `+=`, acrescenta ao que vier de fora em vez de o substituir.",
+]
+explanation = """
+O `override` é a forma de o Makefile ganhar à linha de comandos.
+Usa-se para flags que não são negociáveis: um projeto da 42 **tem** de compilar
+com `-Wall -Wextra -Werror`, e um `make CFLAGS=` não devia poder desligá-las.
+
+Com `+=`, o valor de fora é respeitado **e** o obrigatório é acrescentado — o
+que é melhor do que o ignorar.
+
+É também um aviso: um Makefile que usa `override` está a dizer «não confio em
+quem me chama». Vale quando a regra é do subject; não vale para preferências.
+"""
+[[exercise.case]]
+steps = ["make CFLAGS=-O0 mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/102"
+title = "Configuração num ficheiro à parte"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+A pasta tem `config.mk` com `CC = clang` e `OPT = -O2`.
+
+**Escreve um Makefile que o inclua e imprima `clang -O2`.**
+"""
+solution = """include config.mk
+
+mostrar:
+\t@echo $(CC) $(OPT)
+
+.PHONY: mostrar"""
+hints = [
+  "O `include ficheiro` lê o conteúdo no sítio onde está escrito.",
+  "O que vem de lá são variáveis normais.",
+]
+explanation = """
+O `include` insere o texto do outro ficheiro naquele ponto — e o
+que vem de lá pode ser qualquer coisa que um Makefile tenha: variáveis, regras,
+condicionais.
+
+É assim que se separa **configuração** de **lógica**: o `config.mk` muda de
+máquina para máquina ou de pessoa para pessoa, o Makefile não muda. É também o
+que permite a um projeto grande ter um Makefile de dez linhas e cinco ficheiros
+`.mk`.
+
+E o sítio onde o `include` está **conta**: as variáveis que ele define só valem
+a partir dali, e um `?=` no Makefile antes do `include` tem o valor por omissão
+sobreposto pelo ficheiro.
+"""
+[[exercise.case]]
+setup = """printf 'CC = clang\\nOPT = -O2\\n' > config.mk"""
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/103"
+title = "Quando o ficheiro incluído não existe"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+A pasta **não** tem `opcional.mk`.
+
+**Escreve um Makefile que o tente incluir sem falhar** e que imprima `ok`.
+
+A diferença é um caractere antes do `include`.
+"""
+solution = """-include opcional.mk
+
+mostrar:
+\t@echo ok
+
+.PHONY: mostrar"""
+hints = [
+  "O `include` de um ficheiro que não existe **pára** o make.",
+  "Com um `-` à frente, o make ignora a falta.",
+]
+explanation = """
+`include` exige; `-include` tolera. A diferença existe por causa de
+um caso concreto: as dependências automáticas.
+
+Na primeira compilação, os ficheiros `.d` que o compilador gera ainda não
+existem — um `include $(OBJS:.o=.d)` pararia o make, e nunca haveria primeira
+compilação. Com `-include`, a primeira corrida ignora-os e as seguintes já os
+têm.
+
+A regra: `include` para o que é obrigatório (a configuração do projeto),
+`-include` para o que é gerado.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/104"
+title = "Regras vindas de outro ficheiro"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+A pasta tem `regras.mk`, com uma regra `extra:` que imprime `vindo
+de fora`.
+
+**Escreve um Makefile que o inclua e que tenha o `extra` como única
+dependência de um alvo `all`.**
+"""
+solution = """include regras.mk
+
+all: extra
+
+.PHONY: all"""
+hints = [
+  "O `include` traz **regras**, não só variáveis.",
+  "O `all: extra` depende do alvo que veio do ficheiro incluído.",
+]
+explanation = """
+O que o `include` traz é texto de Makefile, e isso inclui regras.
+É o mecanismo de qualquer sistema de construção modular: um `.mk` por
+componente, cada um com as suas regras, e um Makefile principal que os inclui.
+
+O detalhe que apanha: o **primeiro** alvo do Makefile é o alvo por omissão, e
+uma regra que venha de um `include` colocado antes dele passa a ser o alvo por
+omissão. É por isso que os `include` costumam ficar no fim, ou o
+`.DEFAULT_GOAL := all` no início.
+"""
+[[exercise.case]]
+setup = """printf 'extra:\\n\\t@echo vindo de fora\\n\\n.PHONY: extra\\n' > regras.mk"""
+steps = ["make"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/105"
+title = "O compilador escreve as dependências"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+A pasta tem `main.c`, que inclui `util.h`, e o `util.h`.
+
+**Escreve um Makefile que compile o objecto com `-MMD` no `CFLAGS`** e um alvo
+`all` que dependa do objecto. O `clean` apaga o `.o` e o `.d`.
+
+Depois de `make`, existe um `main.d`.
+"""
+solution = """CC = cc
+CFLAGS = -Wall -Wextra -Werror -MMD
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(OBJS)
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS) $(OBJS:.o=.d)
+
+.PHONY: all clean"""
+hints = [
+  "O `-MMD` vai no `CFLAGS` e faz o compilador escrever um `.d` por objecto.",
+  "O `clean` tem de apagar os `.d` também: `$(OBJS:.o=.d)`.",
+]
+explanation = """
+O `-MMD` pede ao compilador que, ao compilar `main.c`, escreva um
+ficheiro `main.d` com uma regra de make lá dentro:
+
+    main.o: main.c util.h
+
+É informação que só o compilador tem — ele é que sabe quais os headers que o
+ficheiro inclui, incluindo os que vêm por outros headers.
+
+O `-MMD` ignora os headers do sistema; o `-MD` inclui-os. Para um projeto,
+`-MMD` é o que se quer: o `stdio.h` não muda.
+
+Por si só, o `.d` não faz nada — é um ficheiro de texto na pasta. Falta o make
+lê-lo, que é o exercício seguinte.
+"""
+[[exercise.case]]
+setup = """printf '#ifndef UTIL_H\\n# define UTIL_H\\n#endif\\n' > util.h
+printf '#include "util.h"\\n\\nint main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make", "make", "make clean"]
+
+[[exercise]]
+id = "make/106"
+title = "Dependências automáticas a funcionar"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+Com os mesmos `main.c` e `util.h`:
+
+**Escreve o Makefile do exercício anterior mais um `-include $(OBJS:.o=.d)`**,
+para que tocar no `util.h` recompile o objecto.
+
+Os passos são: `make`, `make` (nada a fazer), `touch util.h`, `make`
+(recompila).
+"""
+solution = """CC = cc
+CFLAGS = -Wall -Wextra -Werror -MMD
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(OBJS)
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS) $(OBJS:.o=.d)
+
+-include $(OBJS:.o=.d)
+
+.PHONY: all clean"""
+hints = [
+  "O `-include $(OBJS:.o=.d)` lê os ficheiros de dependências gerados.",
+  "Tem de ser `-include` e não `include`: na primeira corrida os `.d` não existem.",
+]
+explanation = """
+Três linhas, e o problema mais antigo do C em Makefiles
+desaparece: mudar um header passa a recompilar o que depende dele.
+
+**`-MMD`** — o compilador escreve `main.o: main.c util.h` num `.d`.
+**`-include`** — o make lê essas regras e junta-as às suas.
+**`-`** — na primeira corrida os `.d` não existem, e sem o `-` o make pararia.
+
+Sem isto, há duas saídas e as duas são piores: declarar os headers à mão em cada
+regra (e esquecer um) ou fazer todos os objectos dependerem de todos os headers
+(e recompilar tudo sempre).
+
+Falta uma peça, para o caso de um header ser **apagado** — é o `-MP`, no
+exercício seguinte.
+"""
+[[exercise.case]]
+setup = """printf '#ifndef UTIL_H\\n# define UTIL_H\\n#endif\\n' > util.h
+printf '#include "util.h"\\n\\nint main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make", "make", "touch util.h", "make", "make clean"]
+
+[[exercise]]
+id = "make/107"
+title = "Quando um header desaparece"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+Com o mesmo projeto, **escreve o Makefile com `-MMD -MP`** —
+e os passos apagam o `util.h` (e a linha que o inclui) e correm `make` outra
+vez.
+
+Sem o `-MP`, o make pararia com «no rule to make target 'util.h'».
+"""
+solution = """CC = cc
+CFLAGS = -Wall -Wextra -Werror -MMD -MP
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(OBJS)
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS) $(OBJS:.o=.d)
+
+-include $(OBJS:.o=.d)
+
+.PHONY: all clean"""
+hints = [
+  "O `-MP` acrescenta uma regra vazia para cada header.",
+  "Vai ao lado do `-MMD`, no `CFLAGS`.",
+]
+explanation = """
+O `.d` gerado diz `main.o: main.c util.h`. Se o `util.h` for
+apagado, o make vê uma dependência que não existe e não tem regra para a
+construir — e pára com «no rule to make target».
+
+O `-MP` acrescenta ao `.d` uma regra vazia por cada header:
+
+    util.h:
+
+Uma regra sem receita e sem dependências: o make aceita-a como «este ficheiro
+existe por definição» e segue em frente, recompilando o objecto (porque o `.c`
+mudou).
+
+É uma linha de defesa contra um caso que acontece sempre: renomear ou apagar um
+header a meio de uma refactorização.
+"""
+[[exercise.case]]
+setup = """printf '#ifndef UTIL_H\\n# define UTIL_H\\n#endif\\n' > util.h
+printf '#include "util.h"\\n\\nint main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = [
+  "make",
+  "rm util.h && printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c",
+  "make",
+  "make clean",
+]
+
+[[exercise]]
+id = "make/108"
+title = "O sistema operativo"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+**Escreve um Makefile que guarde o resultado de `uname` numa
+variável com `:=` e imprima `linux` quando ele for `Linux` e `outro` em
+qualquer outro caso.**
+
+Nesta máquina, a saída é `linux`.
+"""
+solution = """UNAME := $(shell uname)
+
+ifeq ($(UNAME),Linux)
+SISTEMA = linux
+else
+SISTEMA = outro
+endif
+
+mostrar:
+\t@echo $(SISTEMA)
+
+.PHONY: mostrar"""
+hints = [
+  "O `$(shell uname)` dá o nome do sistema.",
+  "Com `:=`, o comando corre uma vez; com `=`, correria a cada uso.",
+]
+explanation = """
+É o Makefile multi-plataforma em quatro linhas, e é exactamente o
+que os projetos gráficos da 42 precisam:
+
+    ifeq ($(UNAME),Darwin)
+        MLX = -framework OpenGL -framework AppKit
+    else
+        MLX = -lXext -lX11 -lm
+    endif
+
+A MiniLibX liga-se de formas completamente diferentes no Mac e no Linux, e sem
+esta condicional o projeto só compila numa das duas.
+
+O `:=` não é opcional: com `=`, o `uname` correria cada vez que a variável fosse
+usada — e numa condicional isso é a cada leitura do Makefile.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/109"
+title = "Passar uma variável ao sub-make"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+A pasta tem uma subpasta `lib` com um Makefile que imprime o valor
+de `$(VINDA)`.
+
+**Escreve o Makefile principal que defina `VINDA = de cima`, a exporte, e chame
+o make da subpasta** com `$(MAKE) -C lib`.
+
+A saída inclui `de cima`.
+"""
+solution = """VINDA = de cima
+export VINDA
+
+all:
+\t@$(MAKE) --no-print-directory -C lib
+
+.PHONY: all"""
+hints = [
+  "O `export VINDA` põe a variável no ambiente dos sub-make.",
+  "O `$(MAKE) -C lib` corre o make na subpasta.",
+  "O `--no-print-directory` cala as linhas «Entering directory».",
+]
+explanation = """
+Sem o `export`, o Makefile filho não vê a variável: cada `make` é um
+processo, e as variáveis do make **não** passam por omissão.
+
+Três detalhes:
+
+**`$(MAKE)` e não `make`.** O `$(MAKE)` preserva as opções (`-j`, `-n`) e evita
+um aviso. Com `make` escrito à mão, um `make -n` no pai corre o filho a sério.
+
+**`-C lib`** entra na pasta antes de ler o Makefile — é mais limpo do que
+`cd lib && make`.
+
+**`--no-print-directory`** cala as linhas de entrada e saída de pasta, que
+poluem a saída e não dizem nada.
+
+E a prioridade mantém-se: uma atribuição no Makefile filho ganha à variável de
+ambiente que o `export` criou. Para forçar, é `$(MAKE) -C lib VINDA=...`.
+"""
+[[exercise.case]]
+setup = """mkdir -p lib && printf 'all:\\n\\t@echo $(VINDA)\\n\\n.PHONY: all\\n' > lib/Makefile"""
+steps = ["make"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/110"
+title = "Uma biblioteca noutra pasta"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+A pasta tem `main.c` e uma subpasta `libft` com `ft_zero.c` e um
+Makefile que constrói `libft.a`.
+
+**Escreve o Makefile principal que construa o `programa`, ligando a
+`libft/libft.a`** — e que chame o make da subpasta para a construir.
+
+Com `all`, `clean` (que também limpa a subpasta) e `.PHONY`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+LIBFT = libft/libft.a
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS) $(LIBFT)
+\t$(CC) $(CFLAGS) $(OBJS) $(LIBFT) -o $@
+
+$(LIBFT):
+\t@$(MAKE) --no-print-directory -C libft
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+\t@$(MAKE) --no-print-directory -C libft clean
+
+fclean: clean
+\trm -f $(NAME)
+\t@$(MAKE) --no-print-directory -C libft fclean
+
+.PHONY: all clean fclean"""
+hints = [
+  "A biblioteca é uma **dependência** do programa: `$(NAME): $(OBJS) $(LIBFT)`.",
+  "E tem uma regra própria, cuja receita é o `$(MAKE) -C libft`.",
+  "A biblioteca vai **depois** dos objectos na linha de ligação.",
+]
+explanation = """
+É a forma de qualquer projeto da 42 a partir do `so_long`: o teu
+código usa a tua libft, e o Makefile principal delega.
+
+Três coisas que têm de estar certas:
+
+**A ordem na ligação.** `$(OBJS) $(LIBFT)` e não o contrário: o linker lê da
+esquerda para a direita, e uma biblioteca antes dos objectos que a usam é
+descartada. É o erro que dá «undefined reference» a uma função que está mesmo
+na biblioteca.
+
+**A biblioteca como dependência.** Sem isso, o make não a constrói antes de
+ligar.
+
+**O `clean` recursivo.** Um `make clean` que deixa a subpasta cheia de `.o` é
+meio `clean` — e a moulinette verifica.
+
+O que esta forma **não** resolve: o make não sabe se a biblioteca está
+actualizada, por isso corre o sub-make sempre. É o preço do Makefile recursivo,
+e é um assunto do conceito avançado.
+"""
+[[exercise.case]]
+setup = """mkdir -p libft
+printf 'int ft_zero(void)\\n{\\n\\treturn (0);\\n}\\n' > libft/ft_zero.c
+cat > libft/Makefile <<'FIM'
+NAME = libft.a
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+OBJS = ft_zero.o
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\tar rcs $@ $(OBJS)
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean
+FIM
+printf 'int ft_zero(void);\\n\\nint main(void)\\n{\\n\\treturn (ft_zero());\\n}\\n' > main.c"""
+steps = ["make", "make", "make clean", "make fclean"]
+
+[[exercise]]
+id = "make/111"
+title = "A lista de fontes depende da condição"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+A pasta tem `base.c` e `extra.c`.
+
+**Escreve um Makefile em que `SRCS` tem só o `base.c` por omissão e também o
+`extra.c` quando `COM_EXTRA` estiver definido**, e um alvo `mostrar` que
+imprima a lista.
+
+Corre com `make COM_EXTRA=1 mostrar`: a saída é `base.c extra.c`.
+"""
+solution = """SRCS = base.c
+
+ifdef COM_EXTRA
+SRCS += extra.c
+endif
+
+mostrar:
+\t@echo $(SRCS)
+
+.PHONY: mostrar"""
+hints = [
+  "O `+=` acrescenta à lista que já existe.",
+  "O bloco `ifdef` / `endif` fica entre a atribuição e o uso.",
+]
+explanation = """
+A lista de fontes condicional é o mecanismo dos **bónus** dos
+projetos da 42: `make bonus` compila mais ficheiros, com o mesmo Makefile.
+
+A forma que os subjects costumam exigir é um alvo:
+
+    bonus: SRCS += $(BONUS_SRCS)
+    bonus: re
+
+E repara numa coisa que isto **não** resolve: os objectos já compilados não
+sabem que a lista mudou. Sem um `re`, um `make bonus` depois de um `make` liga
+só o que já existia. É o mesmo problema do modo de depuração, e a mesma solução.
+"""
+[[exercise.case]]
+setup = """touch base.c extra.c"""
+steps = ["make COM_EXTRA=1 mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/112"
+title = "O alvo por omissão não é o primeiro incluído"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+A pasta tem `regras.mk`, que define um alvo `extra`.
+
+**Escreve um Makefile que inclua o `regras.mk` na primeira linha e que, apesar
+disso, tenha o `all` como alvo por omissão** — com `.DEFAULT_GOAL`.
+
+O `all` imprime `o certo`. Um `make` sem argumentos tem de correr o `all`.
+"""
+solution = """.DEFAULT_GOAL := all
+
+include regras.mk
+
+all:
+\t@echo "o certo"
+
+.PHONY: all"""
+hints = [
+  "O alvo por omissão é, normalmente, o **primeiro** que o make vê.",
+  "O `.DEFAULT_GOAL := all` diz qual é, independentemente da ordem.",
+]
+explanation = """
+Por omissão, o alvo por omissão é o primeiro que aparece — e um
+`include` no topo traz regras que aparecem antes das tuas. O resultado é um
+`make` que corre o alvo errado, e demora a perceber porquê.
+
+O `.DEFAULT_GOAL := all` resolve de forma explícita. É também documentação: diz
+a quem lê qual é a entrada do Makefile.
+
+A alternativa tradicional é pôr `all: ...` antes de qualquer `include`, ou pôr
+os `include` no fim. As duas funcionam; o `.DEFAULT_GOAL` é a que não se quebra
+quando alguém reordena o ficheiro.
+"""
+[[exercise.case]]
+setup = """printf 'extra:\\n\\t@echo errado\\n\\n.PHONY: extra\\n' > regras.mk"""
+steps = ["make"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/113"
+title = "Flags de biblioteca condicionais"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+**Escreve um Makefile em que `LIBS` vale `-lm` por omissão e
+`-lm -lpthread` quando `THREADS` estiver definido**, e imprime-o.
+
+Corre com `make THREADS=1 mostrar`.
+"""
+solution = """LIBS = -lm
+
+ifdef THREADS
+LIBS += -lpthread
+endif
+
+mostrar:
+\t@echo $(LIBS)
+
+.PHONY: mostrar"""
+hints = [
+  "É o mesmo padrão do `CFLAGS` condicional.",
+  "`LIBS += -lpthread` dentro do `ifdef`.",
+]
+explanation = """
+As flags de ligação separadas das de compilação não são
+pedantismo: são usadas em sítios diferentes da linha de comando, e o `-lpthread`
+no `CFLAGS` de uma compilação de objecto não faz nada (com um aviso, no melhor
+caso).
+
+No `philosophers`, o `-lpthread` é obrigatório; no `minitalk`, não existe. Ter
+isto numa variável condicional é o que permite um Makefile comum entre projetos.
+
+E a ordem na linha final continua a contar: `$(CC) $(OBJS) -o $@ $(LIBS)`, com
+as bibliotecas no fim.
+"""
+[[exercise.case]]
+steps = ["make THREADS=1 mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/114"
+title = "Dois modos, duas pastas de objectos"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+A pasta tem `main.c`.
+
+**Escreve um Makefile em que os objectos vão para `obj/release/` por omissão e
+para `obj/debug/` quando `DEBUG` estiver definido**, e que construa o
+`programa`.
+
+Os passos correm `make`, `make DEBUG=1` e `make fclean`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+
+ifdef DEBUG
+CFLAGS += -g3
+MODO = debug
+else
+MODO = release
+endif
+
+OBJDIR = obj/$(MODO)
+SRCS = main.c
+OBJS = $(addprefix $(OBJDIR)/,$(SRCS:.c=.o))
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+$(OBJDIR)/%.o: %.c
+\tmkdir -p $(OBJDIR)
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -rf obj
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "A pasta dos objectos passa a depender do modo: `OBJDIR = obj/$(MODO)`.",
+  "A regra de padrão usa a variável: `$(OBJDIR)/%.o: %.c`.",
+]
+explanation = """
+Separar os objectos por modo resolve o problema que os exercícios
+098 e 099 tinham: trocar de flags já não precisa de um `fclean`, porque os
+objectos de cada modo vivem em pastas diferentes.
+
+É o que qualquer sistema de construção a sério faz — e é a razão de o `cmake` ter
+uma pasta `build/` por configuração.
+
+O preço é espaço em disco e uma regra de padrão com uma variável no caminho, que
+é perfeitamente legítimo: o make expande `$(OBJDIR)` antes de olhar para o
+padrão.
+"""
+[[exercise.case]]
+setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make", "make DEBUG=1", "make fclean"]
+
+[[exercise]]
+id = "make/115"
+title = "Uma variável que vem do ambiente"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+**Escreve um Makefile com `CC ?= cc` e um alvo `mostrar`**, e
+corre-o duas vezes: uma normal e outra com a variável de ambiente
+`CC=clang` definida à frente do comando.
+
+As saídas são `cc` e `clang`.
+"""
+solution = """CC ?= cc
+
+mostrar:
+\t@echo $(CC)
+
+.PHONY: mostrar"""
+hints = [
+  "O `?=` respeita quem já definiu — incluindo o ambiente.",
+  "`CC=clang make mostrar` define a variável só para aquele comando.",
+]
+explanation = """
+A variável de ambiente é a terceira origem na ordem de prioridade:
+perde para a linha de comandos e para a atribuição no Makefile, e ganha ao valor
+por omissão.
+
+É por isso que `?=` é a forma certa para o `CC`, o `CFLAGS` e o `PREFIX` num
+projeto que vá ser compilado por outras pessoas: quem tem uma preferência no
+ambiente é respeitado, e quem não tem recebe um valor sensato.
+
+Com `=` em vez de `?=`, o ambiente é ignorado — o que às vezes é o que se quer
+(as flags obrigatórias de um subject) e às vezes é uma rudeza.
+"""
+[[exercise.case]]
+steps = ["make mostrar", "CC=clang make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/116"
+title = "Avisar sem parar"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+**Escreve um Makefile que avise com `$(warning sem DEBUG: a
+compilar em modo normal)` quando o `DEBUG` não estiver definido**, e que tenha
+um alvo `all` que imprima `feito`.
+
+O make **não** pára: a saída tem o aviso (no stderr) e o `feito`.
+"""
+solution = """ifndef DEBUG
+$(warning sem DEBUG: a compilar em modo normal)
+endif
+
+all:
+\t@echo feito
+
+.PHONY: all"""
+hints = [
+  "O `$(warning ...)` escreve e continua; o `$(error ...)` pára.",
+  "Vai dentro do `ifndef`, na margem.",
+]
+explanation = """
+O `$(warning ...)` escreve no **stderr** com o nome do ficheiro e a
+linha, e deixa o make continuar. É o meio-termo entre o `info` (que é só uma
+mensagem) e o `error` (que pára).
+
+Serve para avisar de uma escolha implícita: «não disseste nada, por isso estou a
+usar isto». É informação útil e não é um erro.
+
+Como vai para o stderr, não contamina a saída de um `make -s` que esteja a ser
+canalizado — e é por isso que este exercício compara o `stdout` e consegue
+distinguir os dois.
+"""
+[[exercise.case]]
+steps = ["make"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/117"
+title = "Condicional dentro de uma receita"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+**Escreve um alvo `verificar` cuja receita imprima `existe` se o
+ficheiro `alvo.txt` existir e `falta` se não** — com um `if` da **shell**, não
+do make.
+
+A pasta não tem `alvo.txt`: a saída é `falta`.
+"""
+solution = """verificar:
+\t@if [ -f alvo.txt ]; then echo existe; else echo falta; fi
+
+.PHONY: verificar"""
+hints = [
+  "Dentro de uma receita, as condições são da shell: `if [ ... ]; then ... fi`.",
+  "Tudo numa linha só, com `;` a separar — cada linha da receita é uma shell nova.",
+]
+explanation = """
+As condicionais do make (`ifeq`) são avaliadas ao **ler** o
+Makefile; as da shell, ao **correr** a receita. São momentos diferentes, e a
+escolha não é de estilo:
+
+**Depende de uma variável?** `ifeq` do make.
+**Depende do estado do disco durante a compilação?** `if` da shell.
+
+Um `ifeq` não pode testar um ficheiro que a própria compilação acabou de criar —
+quando o Makefile foi lido, ele não existia.
+
+E a receita toda numa linha é obrigatória: cada linha é um processo novo, e um
+`if` começado numa linha e fechado na seguinte dá erro de sintaxe.
+"""
+[[exercise.case]]
+steps = ["make verificar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/118"
+title = "Tudo junto: config, condicional e deps"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+A pasta tem `config.mk` (com `CC = cc`), `main.c` (que inclui
+`util.h`) e `util.h`.
+
+**Escreve um Makefile que: inclua o `config.mk`, acrescente `-g3` com `ifdef
+DEBUG`, use `-MMD -MP` com `-include` dos `.d`, e construa o `programa`.** Com
+`clean`, `fclean` e `.PHONY`.
+"""
+solution = """include config.mk
+
+NAME = programa
+CFLAGS = -Wall -Wextra -Werror -MMD -MP
+
+ifdef DEBUG
+CFLAGS += -g3
+endif
+
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+DEPS = $(OBJS:.o=.d)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS) $(DEPS)
+
+fclean: clean
+\trm -f $(NAME)
+
+-include $(DEPS)
+
+.PHONY: all clean fclean"""
+hints = [
+  "O `include config.mk` no topo traz o `CC`.",
+  "O `-include $(DEPS)` vai no fim, depois das regras.",
+  "O `clean` tem de apagar os `.d` também.",
+]
+explanation = """
+É o Makefile de um projeto a sério, com as três peças que faltavam:
+configuração separada, modo condicional, e dependências que o compilador
+calcula.
+
+A ordem das linhas importa em dois sítios:
+
+**O `include config.mk` antes do `CFLAGS`**, para o `CC` existir quando for
+usado.
+
+**O `-include $(DEPS)` depois das regras.** As regras que vêm dos `.d` não têm
+receita — só acrescentam dependências a regras que já existem — e por isso
+nenhuma delas pode ser a primeira do ficheiro.
+
+E o `clean` apaga os `.d`: um `.d` deixado atrás aponta para headers que podem
+já não existir, e sem o `-MP` isso partia a compilação seguinte.
+"""
+[[exercise.case]]
+setup = """printf 'CC = cc\\n' > config.mk
+printf '#ifndef UTIL_H\\n# define UTIL_H\\n#endif\\n' > util.h
+printf '#include "util.h"\\n\\nint main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make", "make", "touch util.h", "make", "make fclean"]
+
+[[exercise]]
+id = "make/119"
+title = "Um projeto com duas plataformas"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+A pasta tem `main.c`.
+
+**Escreve um Makefile que detecte o sistema com `uname` e escolha as flags de
+ligação** — `-lm` no Linux, nada no resto — e que construa o `programa`.
+
+Imprime também, com `$(info ...)`, a linha `sistema: <uname>`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+UNAME := $(shell uname)
+
+$(info sistema: $(UNAME))
+
+ifeq ($(UNAME),Linux)
+LIBS = -lm
+else
+LIBS =
+endif
+
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@ $(LIBS)
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "O `UNAME := $(shell uname)` guarda o sistema.",
+  "As bibliotecas vão no **fim** da linha de ligação.",
+]
+explanation = """
+É a forma de um projeto compilar no Mac da escola e no Linux de
+casa sem duas versões do Makefile.
+
+Os casos reais na 42 são três: a MiniLibX (frameworks no Mac, X11 no Linux), o
+`-lm` (obrigatório no Linux para funções de `math.h`, incluído na libc do Mac) e
+o `sed -i` (que precisa de um argumento vazio no Mac).
+
+E repara no `$(LIBS)` no fim da linha: o linker lê da esquerda para a direita, e
+uma biblioteca antes dos objectos que a usam é descartada em silêncio. É a causa
+número um de «undefined reference» a uma função que está mesmo lá.
+"""
+[[exercise.case]]
+setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make", "make", "make fclean"]
+
+[[exercise]]
+id = "make/120"
+title = "O Makefile que explica como se usa"
+level = 3
+teaches = ["make-condicionais"]
+requires = ["make-condicionais"]
+statement = """
+**Escreve um Makefile com um alvo `help` (e `.DEFAULT_GOAL := help`)
+que imprima três linhas:**
+
+    make all     constroi o programa
+    make clean   apaga os objectos
+    make DEBUG=1 compila com simbolos
+
+Um `make` sem argumentos tem de mostrar a ajuda.
+"""
+solution = """.DEFAULT_GOAL := help
+
+help:
+\t@echo "make all     constroi o programa"
+\t@echo "make clean   apaga os objectos"
+\t@echo "make DEBUG=1 compila com simbolos"
+
+all:
+\t@echo a construir
+
+clean:
+\t@echo a limpar
+
+.PHONY: help all clean"""
+hints = [
+  "O `.DEFAULT_GOAL := help` faz o `make` sozinho mostrar a ajuda.",
+  "Três `@echo` com as linhas entre aspas.",
+]
+explanation = """
+Um `make` sem argumentos que mostre a ajuda em vez de compilar é
+uma escolha deliberada, e é a que faz sentido num projeto com muitos alvos:
+ninguém adivinha que existe um `make bonus` ou um `make DEBUG=1`.
+
+Nos projetos da 42 **não** se usa, e por uma razão concreta: a moulinette corre
+`make` e espera que o projeto seja construído. Um `help` por omissão reprovaria.
+
+Saber a diferença é o ponto: num projeto avaliado por uma máquina, o alvo por
+omissão é `all`; numa ferramenta usada por pessoas, é o `help`.
+"""
+[[exercise.case]]
+steps = ["make", "make all"]
+compare = ["effect", "status", "stdout"]

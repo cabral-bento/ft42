@@ -695,8 +695,14 @@ def test_doctor_ci_valida_o_conteudo(db, capsys):
     code = main(["--db", str(db), "--no-color", "--ci", "doctor"])
     out = capsys.readouterr().out
     assert "VALIDAÇÃO DO CONTEÚDO" in out
-    assert "50/50" in out
-    assert "70/70" in out
+    #: Derivado dos trilhos: o `--ci` valida cada pack e escreve
+    #: `feitos/total`, e os totais crescem com cada lote de conteúdo.
+    from ft42 import app
+    from ft42.ui.screen import Palette
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        for nome, _, _ in app.TRACK_SPECS:
+            quantos = len(ctx.track(nome))
+            assert f"{quantos}/{quantos}" in out, nome
     assert code == 0, out
 
 
@@ -925,18 +931,24 @@ def test_o_menu_nao_muda_de_forma_com_o_progresso(db, capsys, monkeypatch):
     """
     from ft42 import app
     from ft42.core.progress import Progress
+    from ft42.ui.screen import Palette
 
+    #: Os dois trilhos inteiros, derivados do conteúdo: um `range(1, 51)`
+    #: escrito à mão resolvia 50 de 200 e o menu mostrava `50/200`.
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        feitos = [e.id for e in ctx.track("shell") + ctx.track("make")]
+        quantos = len(ctx.track("shell"))
     with Progress(db) as progresso:
-        for n in range(1, 51):
-            progresso.record(f"shell/{n:03d}", passed=True, seconds=1)
-            progresso.record(f"make/{n:03d}", passed=True, seconds=1)
+        for ident in feitos:
+            progresso.record(ident, passed=True, seconds=1)
 
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     for _, rotulo, _ in app.TRACK_SPECS:
         assert rotulo in out, rotulo
-    assert "50/50" in out
+    #: E as contagens mostram o trilho inteiro feito.
+    assert f"{quantos}/{quantos}" in out
 
 
 def test_o_exame_cronometrado_arranca_do_menu(db, capsys, monkeypatch):

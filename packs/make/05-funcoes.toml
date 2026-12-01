@@ -1,0 +1,1852 @@
+#  Exercicios 051-090 -- as funcoes de texto do make.
+#
+#  O conceito e `make-funcoes`, nivel 3. O make nao tem ciclos nem listas: tem
+#  texto separado por espacos e funcoes que o transformam. E com elas que um
+#  Makefile deixa de ter uma linha por ficheiro.
+#
+#  Metade destes exercicios tem um alvo `mostrar` que imprime o resultado da
+#  funcao, e comparam o STDOUT -- e a unica forma de verificar o texto, porque
+#  o efeito (que ficheiros nasceram) nao olha para o conteudo.
+
+[[exercise]]
+id = "make/051"
+title = "subst: trocar texto"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["makefile-variaveis"]
+statement = """
+A função `$(subst velho,novo,texto)` troca todas as ocorrências.
+
+**Escreve um Makefile com `SRCS = main.c util.c` e um alvo `mostrar` que
+imprima as fontes com `.c` trocado por `.o`, usando o `subst`.**
+
+A receita é `@echo $(OBJS)`, e o alvo é `.PHONY`.
+"""
+solution = """SRCS = main.c util.c
+OBJS = $(subst .c,.o,$(SRCS))
+
+mostrar:
+\t@echo $(OBJS)
+
+.PHONY: mostrar"""
+hints = [
+  "A forma é `$(subst de,para,texto)` — sem espaços depois das vírgulas.",
+  "`OBJS = $(subst .c,.o,$(SRCS))`",
+]
+explanation = """
+O `subst` troca texto em todo o lado, sem olhar a padrões: trocaria
+o `.c` no meio de um nome como `main.config`. É a função mais simples e a menos
+precisa.
+
+Os espaços depois das vírgulas **contam**: `$(subst .c, .o, $(SRCS))` troca
+`.c` por ` .o` (com espaço à frente) e procura dentro de ` $(SRCS)`. É o erro
+número um das funções do make, e o resultado é uma lista com espaços a mais que
+só dá problemas três regras depois.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/052"
+title = "patsubst: trocar por padrão"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+O `patsubst` troca por **padrão**, com o `%` a casar qualquer coisa.
+
+**Com `SRCS = main.c util.c`, escreve um alvo `mostrar` que imprima os
+objectos derivados com `$(patsubst %.c,%.o,$(SRCS))`.**
+"""
+solution = """SRCS = main.c util.c
+OBJS = $(patsubst %.c,%.o,$(SRCS))
+
+mostrar:
+\t@echo $(OBJS)
+
+.PHONY: mostrar"""
+hints = [
+  "A forma é `$(patsubst padrao,substituto,texto)`.",
+  "`OBJS = $(patsubst %.c,%.o,$(SRCS))`",
+]
+explanation = """
+O `%` casa qualquer coisa e **reaparece** do outro lado: `%.c` →
+`%.o` mantém o nome e troca a extensão.
+
+A diferença em relação ao `subst`: o `patsubst` trabalha palavra a palavra e
+ancora o padrão à palavra inteira. `$(patsubst %.c,%.o,main.config)` não muda
+nada, enquanto o `subst` estragaria o nome.
+
+É a função que faz o trabalho em todos os Makefiles da 42.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/053"
+title = "A forma curta"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+Há uma abreviatura do `patsubst` para trocar sufixos:
+`$(VAR:.c=.o)`.
+
+**Com `SRCS = main.c util.c parse.c`, escreve um alvo `mostrar` que imprima os
+objectos usando essa forma curta.**
+"""
+solution = """SRCS = main.c util.c parse.c
+OBJS = $(SRCS:.c=.o)
+
+mostrar:
+\t@echo $(OBJS)
+
+.PHONY: mostrar"""
+hints = [
+  "A forma é `$(VARIAVEL:sufixo-velho=sufixo-novo)`.",
+  "`OBJS = $(SRCS:.c=.o)`",
+]
+explanation = """
+`$(SRCS:.c=.o)` é o `patsubst` disfarçado, e é a forma que se vê em
+99% dos Makefiles — porque é curta e porque o caso de trocar a extensão é o
+único que aparece todos os dias.
+
+O que ela **não** faz: mudar de pasta. `$(SRCS:.c=obj/%.o)` não funciona — a
+forma curta só sabe trocar o fim. Para `src/main.c → obj/main.o` é mesmo o
+`patsubst` completo, e é o exercício 063.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/054"
+title = "addprefix"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Com `NAMES = main util`, escreve um alvo `mostrar` que imprima os
+nomes com `obj/` à frente de cada um**, usando o `addprefix`.
+
+A saída é `obj/main obj/util`.
+"""
+solution = """NAMES = main util
+CAMINHOS = $(addprefix obj/,$(NAMES))
+
+mostrar:
+\t@echo $(CAMINHOS)
+
+.PHONY: mostrar"""
+hints = [
+  "A forma é `$(addprefix prefixo,lista)`.",
+  "Sem espaço depois da vírgula: `$(addprefix obj/,$(NAMES))`.",
+]
+explanation = """
+O `addprefix` põe o prefixo em **cada** palavra, o que é diferente
+de o colar à frente do texto todo.
+
+O espaço depois da vírgula é a armadilha: `$(addprefix obj/, $(NAMES))` dá
+`obj/ main obj/ util` — com o espaço dentro do prefixo. Como o resultado é só
+texto, o make não se queixa; a queixa vem do compilador, três regras depois, a
+dizer que não encontra um ficheiro chamado `obj/`.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/055"
+title = "addsuffix"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Com `NAMES = main util`, imprime os nomes com `.o` no fim de cada
+um**, usando o `addsuffix`, num alvo `mostrar`.
+
+A saída é `main.o util.o`.
+"""
+solution = """NAMES = main util
+OBJS = $(addsuffix .o,$(NAMES))
+
+mostrar:
+\t@echo $(OBJS)
+
+.PHONY: mostrar"""
+hints = [
+  "A forma é `$(addsuffix sufixo,lista)`.",
+  "`OBJS = $(addsuffix .o,$(NAMES))`",
+]
+explanation = """
+O `addsuffix` é o simétrico do `addprefix`. Juntos, constroem
+caminhos a partir de nomes:
+
+    OBJS = $(addprefix obj/,$(addsuffix .o,$(NAMES)))
+
+Lê-se de dentro para fora: primeiro o sufixo, depois o prefixo. É a forma de ter
+uma lista de **nomes** no Makefile (que é o que se lê bem) e derivar dela os
+caminhos das fontes e dos objectos.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/056"
+title = "notdir: só o nome"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Com `SRCS = src/main.c src/parse/util.c`, imprime só os nomes dos
+ficheiros, sem as pastas**, usando o `notdir`.
+
+A saída é `main.c util.c`.
+"""
+solution = """SRCS = src/main.c src/parse/util.c
+NOMES = $(notdir $(SRCS))
+
+mostrar:
+\t@echo $(NOMES)
+
+.PHONY: mostrar"""
+hints = [
+  "A função chama-se `notdir` — «não a pasta».",
+  "`NOMES = $(notdir $(SRCS))`",
+]
+explanation = """
+O `notdir` é o `basename` da shell, aplicado a cada palavra. Serve
+para o padrão mais comum de um projeto com subpastas:
+
+    OBJS = $(addprefix obj/,$(notdir $(SRCS:.c=.o)))
+
+Fontes espalhadas por várias pastas, objectos todos numa só.
+
+Tem um perigo conhecido: dois ficheiros com o mesmo nome em pastas diferentes
+(`src/a/util.c` e `src/b/util.c`) colapsam no mesmo `obj/util.o`, e um
+sobrescreve o outro. É um dos bugs mais difíceis de ver num Makefile grande.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/057"
+title = "dir: só a pasta"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Com `SRCS = src/main.c lib/util.c`, imprime as pastas de cada
+um**, usando o `dir`.
+
+A saída é `src/ lib/` — com a barra no fim.
+"""
+solution = """SRCS = src/main.c lib/util.c
+PASTAS = $(dir $(SRCS))
+
+mostrar:
+\t@echo $(PASTAS)
+
+.PHONY: mostrar"""
+hints = [
+  "A função é o `dir`, e é o simétrico do `notdir`.",
+  "`PASTAS = $(dir $(SRCS))`",
+]
+explanation = """
+O `dir` deixa a barra no fim — `src/`, não `src`. É deliberado:
+permite colar com `$(dir $(X))obj/` sem pensar na barra.
+
+E para um ficheiro sem pasta, o `dir` devolve `./`. É mais uma razão para não
+comparar o resultado com texto fixo: `$(dir main.c)` é `./` e não vazio.
+
+A função que mais se usa com ele é o `sort`, para a lista de pastas a criar:
+`$(sort $(dir $(OBJS)))` dá cada pasta uma vez só.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/058"
+title = "basename e suffix"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Com `F = src/main.c`, imprime duas linhas**: o caminho sem a
+extensão (`$(basename ...)`) e a extensão (`$(suffix ...)`).
+
+A saída é `src/main` e `.c`.
+"""
+solution = """F = src/main.c
+
+mostrar:
+\t@echo $(basename $(F))
+\t@echo $(suffix $(F))
+
+.PHONY: mostrar"""
+hints = [
+  "O `basename` do **make** tira a extensão e deixa a pasta.",
+  "Dois `@echo`, um por linha.",
+]
+explanation = """
+Atenção à armadilha de nomes: o `basename` do **make** não é o
+`basename` da **shell**.
+
+| função | `src/main.c` dá |
+|---|---|
+| `$(basename ...)` do make | `src/main` |
+| `basename` da shell | `main.c` |
+| `$(notdir ...)` do make | `main.c` |
+
+O `basename` do make é «tira a extensão»; o da shell é «tira a pasta». Quem usa
+os dois no mesmo projeto troca-os uma vez por semana.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/059"
+title = "filter: ficar só com alguns"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Com `FILES = main.c util.h parse.c libft.a`, imprime só os `.c`**,
+usando o `filter`.
+
+A saída é `main.c parse.c`.
+"""
+solution = """FILES = main.c util.h parse.c libft.a
+FONTES = $(filter %.c,$(FILES))
+
+mostrar:
+\t@echo $(FONTES)
+
+.PHONY: mostrar"""
+hints = [
+  "A forma é `$(filter padrao,lista)`.",
+  "`FONTES = $(filter %.c,$(FILES))`",
+]
+explanation = """
+O `filter` fica com as palavras que casam o padrão; aceita vários
+padrões separados por espaços: `$(filter %.c %.h,$(FILES))`.
+
+É a função que resolve a lista de dependências de uma regra que recebe de tudo:
+`$(filter %.o,$^)` dá só os objectos de `$^`, deixando de fora a biblioteca e
+os headers — e é exactamente o que uma regra de ligação precisa.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/060"
+title = "filter-out: tirar alguns"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Com `SRCS = main.c util.c parse.c`, imprime as fontes **sem** o
+`main.c`**, usando o `filter-out`.
+
+A saída é `util.c parse.c`.
+"""
+solution = """SRCS = main.c util.c parse.c
+LIB_SRCS = $(filter-out main.c,$(SRCS))
+
+mostrar:
+\t@echo $(LIB_SRCS)
+
+.PHONY: mostrar"""
+hints = [
+  "O `filter-out` é o simétrico do `filter`.",
+  "`LIB_SRCS = $(filter-out main.c,$(SRCS))`",
+]
+explanation = """
+É a função que permite ter **uma** lista de fontes e duas
+utilizações: o programa usa-as todas, a biblioteca de teste usa-as sem o
+`main.c` — porque dois `main` no mesmo executável não ligam.
+
+É assim que um projeto com testes unitários se organiza sem duplicar a lista de
+fontes em dois sítios, que é o sítio onde as duas listas deixam de coincidir.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/061"
+title = "sort: ordenar e deduplicar"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Com `LISTA = pera maca pera uva`, imprime a lista ordenada e sem
+repetidos**, usando o `sort`.
+
+A saída é `maca pera uva`.
+"""
+solution = """LISTA = pera maca pera uva
+LIMPA = $(sort $(LISTA))
+
+mostrar:
+\t@echo $(LIMPA)
+
+.PHONY: mostrar"""
+hints = [
+  "A função é o `sort`, e faz as duas coisas de uma vez.",
+  "`LIMPA = $(sort $(LISTA))`",
+]
+explanation = """
+O `sort` do make ordena **e** remove repetidos — ao contrário do
+`sort` da shell, que precisa de `-u`.
+
+A utilidade real é a deduplicação: `$(sort $(dir $(OBJS)))` dá a lista de
+pastas a criar, cada uma uma vez, mesmo que haja vinte objectos em cada.
+
+O efeito lateral de ordenar quase nunca importa — e quando importa (a ordem das
+fontes pode mudar a ordem de ligação), é melhor não usar o `sort`.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/062"
+title = "words e word"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Com `SRCS = a.c b.c c.c`, imprime três linhas**: quantas palavras
+há (`words`), a segunda (`word 2`), e a primeira (`firstword`).
+
+A saída é `3`, `b.c` e `a.c`.
+"""
+solution = """SRCS = a.c b.c c.c
+
+mostrar:
+\t@echo $(words $(SRCS))
+\t@echo $(word 2,$(SRCS))
+\t@echo $(firstword $(SRCS))
+
+.PHONY: mostrar"""
+hints = [
+  "O `words` conta, o `word N,lista` escolhe, o `firstword` é o primeiro.",
+  "O `word` conta a partir de **1**, não de 0.",
+]
+explanation = """
+O `word` conta a partir de 1 — ao contrário de praticamente todas
+as linguagens de programação, e é uma das pequenas inconsistências do make.
+
+O `words` é útil numa mensagem de progresso:
+
+    $(info a compilar $(words $(SRCS)) ficheiros)
+
+E o `firstword` aparece em truques como `$(firstword $(wildcard a b c))`, que é
+«o primeiro destes que existir» — a forma de procurar um ficheiro em vários
+sítios.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/063"
+title = "Objectos noutra pasta"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Com `SRCS = src/main.c src/util.c`, imprime os objectos em
+`obj/`** — `obj/main.o obj/util.o` — usando um `patsubst` com pasta nos dois
+lados.
+"""
+solution = """SRCS = src/main.c src/util.c
+OBJS = $(patsubst src/%.c,obj/%.o,$(SRCS))
+
+mostrar:
+\t@echo $(OBJS)
+
+.PHONY: mostrar"""
+hints = [
+  "O `%` casa a parte do meio: `src/%.c` → `obj/%.o`.",
+  "A forma curta `$(SRCS:.c=.o)` não serve: ela só troca o fim.",
+]
+explanation = """
+É o `patsubst` a fazer o que a forma curta não faz: mudar a pasta e
+a extensão de uma vez.
+
+O `%` casa `main` e `util` — a parte entre o prefixo e o sufixo — e reaparece do
+outro lado. É a mesma ideia das regras de padrão, e é por isso que a regra que
+constrói estes objectos é `obj/%.o: src/%.c`.
+
+Com fontes em **várias** pastas, o `patsubst` com um prefixo fixo não chega, e a
+forma é o `addprefix` com o `notdir` do exercício 056.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/064"
+title = "wildcard: o que existe"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+A pasta tem `a.c`, `b.c` e `c.h`.
+
+**Escreve um alvo `mostrar` que imprima as fontes `.c` descobertas com o
+`wildcard`, ordenadas.**
+
+A saída é `a.c b.c`.
+"""
+solution = """SRCS = $(sort $(wildcard *.c))
+
+mostrar:
+\t@echo $(SRCS)
+
+.PHONY: mostrar"""
+hints = [
+  "O `$(wildcard *.c)` dá os ficheiros que existem.",
+  "A ordem do `wildcard` não é garantida: embrulha em `$(sort ...)`.",
+]
+explanation = """
+O `wildcard` olha para o **disco**, no momento em que o make lê o
+Makefile. É o oposto do `patsubst`, que só mexe em texto.
+
+Duas consequências práticas:
+
+**A ordem não é garantida.** Vem do sistema de ficheiros. Por isso o `sort`,
+sempre que a saída for comparada ou a ordem de ligação importar.
+
+**Um ficheiro criado pela própria compilação não aparece.** O Makefile já foi
+lido. É por isso que `$(wildcard *.o)` para listar objectos está errado — eles
+ainda não existem — e a lista certa deriva das fontes.
+"""
+[[exercise.case]]
+setup = """touch a.c b.c c.h"""
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/065"
+title = "foreach: um ciclo em texto"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Com `DIRS = src lib`, imprime `src/main.c lib/main.c`** usando o
+`foreach` — que corre uma expressão por cada palavra da lista.
+
+A forma é `$(foreach variavel,lista,expressao)`.
+"""
+solution = """DIRS = src lib
+CAMINHOS = $(foreach d,$(DIRS),$(d)/main.c)
+
+mostrar:
+\t@echo $(CAMINHOS)
+
+.PHONY: mostrar"""
+hints = [
+  "A variável do ciclo usa-se como qualquer outra: `$(d)`.",
+  "`CAMINHOS = $(foreach d,$(DIRS),$(d)/main.c)`",
+]
+explanation = """
+O `foreach` é o ciclo do make, e devolve **texto**: o resultado de
+cada volta é colado com um espaço.
+
+O uso que vale a pena saber é descobrir fontes em várias pastas:
+
+    DIRS = src src/parse src/exec
+    SRCS = $(foreach d,$(DIRS),$(wildcard $(d)/*.c))
+
+Três pastas, uma linha, e nenhuma fonte escrita à mão.
+
+A variável do ciclo (`d`) existe só dentro do `foreach` — e se houver uma
+variável global com o mesmo nome, a de fora não é tocada.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/066"
+title = "Fontes em várias pastas"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+A pasta tem `src/a.c`, `src/parse/b.c` e um `README` em cada.
+
+**Com `DIRS = src src/parse`, imprime todas as fontes `.c` das duas pastas,
+ordenadas**, usando `foreach` com `wildcard`.
+
+A saída é `src/a.c src/parse/b.c` — por ordem alfabética.
+"""
+solution = """DIRS = src src/parse
+SRCS = $(sort $(foreach d,$(DIRS),$(wildcard $(d)/*.c)))
+
+mostrar:
+\t@echo $(SRCS)
+
+.PHONY: mostrar"""
+hints = [
+  "O `foreach` dá a pasta, e o `wildcard` descobre o que há lá dentro.",
+  "O `sort` por fora garante uma ordem previsível.",
+]
+explanation = """
+É o idioma de qualquer projeto com estrutura: as pastas são escritas
+à mão (são poucas e mudam pouco), as fontes são descobertas (são muitas e mudam
+sempre).
+
+A alternativa é `$(shell find src -name '*.c')`, que desce por todas as
+subpastas sem as listar — mais curto, e com o custo de lançar um processo cada
+vez que o Makefile é lido.
+
+O `sort` por fora não é cosmético: sem ele, a ordem depende de como o sistema de
+ficheiros devolve os nomes, e um `make` em duas máquinas podia ligar os objectos
+em ordens diferentes.
+"""
+[[exercise.case]]
+setup = """mkdir -p src/parse && touch src/a.c src/parse/b.c src/README src/parse/README"""
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/067"
+title = "shell: a saída de um comando"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+A pasta tem `src/a.c` e `src/sub/b.c`.
+
+**Imprime todas as fontes `.c` abaixo de `src`, ordenadas, descobertas com
+`$(shell find ...)`.**
+
+A saída é `src/a.c src/sub/b.c`.
+"""
+solution = """SRCS := $(sort $(shell find src -name '*.c'))
+
+mostrar:
+\t@echo $(SRCS)
+
+.PHONY: mostrar"""
+hints = [
+  "O `$(shell comando)` é substituído pela saída do comando.",
+  "Usa `:=` e não `=`: senão o `find` corre a cada utilização da variável.",
+]
+explanation = """
+O `$(shell ...)` corre o comando quando o make **lê** o Makefile, e
+a saída entra como texto (com as mudanças de linha trocadas por espaços).
+
+O `:=` não é um detalhe de estilo. Com `=`, a variável é recursiva e o `find`
+corre **cada vez que a variável é usada** — num Makefile que a use em cinco
+sítios, são cinco `find` por cada `make`.
+
+E o `find` desce por todas as subpastas sem as listar, que é a vantagem sobre o
+`wildcard`. O preço é um processo, e é por isso que os dois coexistem.
+"""
+[[exercise.case]]
+setup = """mkdir -p src/sub && touch src/a.c src/sub/b.c src/nao.h"""
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/068"
+title = "= não é :="
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Escreve um Makefile que mostre a diferença entre `=` e `:=`:**
+
+    A = $(C)
+    B := $(C)
+    C = valor
+
+**Imprime duas linhas: o `A` e o `B`.**
+
+A saída é `valor` e uma linha vazia.
+"""
+solution = """A = $(C)
+B := $(C)
+C = valor
+
+mostrar:
+\t@echo $(A)
+\t@echo $(B)
+
+.PHONY: mostrar"""
+hints = [
+  "O `=` é recursivo: só é avaliado quando a variável é **usada**.",
+  "O `:=` é avaliado na linha onde está — e aí o `C` ainda não existe.",
+]
+explanation = """
+`=` é **recursiva**: guarda o texto `$(C)` e expande-o quando
+alguém a usa — nessa altura o `C` já existe, e dá `valor`.
+
+`:=` é **simples**: expande ali, na linha onde está. O `C` ainda não foi
+definido, por isso o `B` fica vazio.
+
+A regra prática:
+
+- `:=` para tudo o que venha de `$(shell ...)`, `$(wildcard ...)` ou de contas —
+  avalia uma vez e não há surpresas;
+- `=` quando o valor **tem** de depender de outra coisa definida mais abaixo, o
+  que é raro e deve ser deliberado.
+
+A ordem das linhas num Makefile só importa por causa disto.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/069"
+title = "if: escolher um valor"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Escreve um Makefile em que `FLAGS` vale `-O2` quando o `DEBUG`
+está vazio, usando `$(if ...)`, e imprime-o.**
+
+A saída é `-O2`. (Com `make DEBUG=1 mostrar` daria `-g`.)
+"""
+solution = """FLAGS = $(if $(DEBUG),-g,-O2)
+
+mostrar:
+\t@echo $(FLAGS)
+
+.PHONY: mostrar"""
+hints = [
+  "A forma é `$(if condicao,entao,senao)`.",
+  "No make, «falso» é **texto vazio**: qualquer outra coisa é verdadeira.",
+]
+explanation = """
+No make, a verdade é simples: **texto vazio é falso, tudo o resto é
+verdadeiro**. Não há `0` nem `false` — `DEBUG=0` é verdadeiro, porque `0` é
+texto.
+
+O `$(if ...)` é uma função e devolve texto, por isso encaixa dentro de uma
+variável. Para blocos de linhas — regras diferentes, variáveis diferentes — é o
+`ifeq`/`ifdef`, que é sintaxe e não função, e é o conceito seguinte.
+
+É assim que se faz um modo de depuração sem duplicar o Makefile:
+`make DEBUG=1` muda as flags e nada mais.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/070"
+title = "info: falar ao ler"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Escreve um Makefile que, ao ser lido, imprima
+`fontes: 2` (com o número de fontes calculado pelo `words`), e que tenha um
+alvo `mostrar` que imprima `pronto`.**
+
+Com `SRCS = a.c b.c`. A saída tem as duas linhas.
+"""
+solution = """SRCS = a.c b.c
+
+$(info fontes: $(words $(SRCS)))
+
+mostrar:
+\t@echo pronto
+
+.PHONY: mostrar"""
+hints = [
+  "O `$(info texto)` escreve quando o make **lê** essa linha.",
+  "Põe-no ao nível do Makefile, não dentro de uma receita.",
+]
+explanation = """
+O `$(info ...)` escreve no stdout no momento em que o make lê a
+linha — antes de qualquer receita correr. É a forma de dar contexto («a compilar
+em modo de depuração», «42 ficheiros») e de depurar o próprio Makefile.
+
+Os três irmãos:
+
+| função | faz |
+|---|---|
+| `$(info ...)` | escreve, e continua |
+| `$(warning ...)` | escreve com ficheiro e linha, e continua |
+| `$(error ...)` | escreve e **pára** o make |
+
+Dentro de uma receita não se usa nenhum deles: lá, as linhas são comandos de
+shell, e a mensagem é um `echo`.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/071"
+title = "Derivar objectos e compilar"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+A pasta tem `main.c` e `util.c`.
+
+**Escreve um Makefile completo que: derive `OBJS` de `SRCS` com a forma curta,
+compile cada objecto com uma regra de padrão, e ligue o `programa`.** Com
+`all`, `clean`, `fclean`, `re` e `.PHONY`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c util.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "O `OBJS = $(SRCS:.c=.o)` deriva a lista.",
+  "A regra de padrão `%.o: %.c` serve todos os objectos.",
+]
+explanation = """
+É o Makefile mínimo de qualquer projeto da 42, e o ponto é que a
+lista de fontes aparece **uma** vez. Acrescentar um ficheiro é acrescentar uma
+palavra ao `SRCS`.
+
+O que as funções fizeram: substituíram a lista de objectos escrita à mão. Numa
+versão sem elas, acrescentar `parse.c` obrigava a mexer em dois sítios — e o
+segundo é o que se esquece, dando um objecto que nunca é apagado pelo `clean`.
+"""
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+int util(void);
+
+int main(void)
+{
+\treturn (util());
+}
+FIM
+cat > util.c <<'FIM'
+int util(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make", "make clean", "make fclean", "make re"]
+
+[[exercise]]
+id = "make/072"
+title = "Objectos em obj/, fontes em src/"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+A pasta tem `src/main.c` e `src/util.c`.
+
+**Escreve um Makefile que compile os objectos para `obj/` e ligue o
+`programa`.** A pasta `obj/` tem de ser criada pela receita (`mkdir -p`), e o
+`clean` apaga os objectos.
+
+Usa `$(patsubst src/%.c,obj/%.o,$(SRCS))` e uma regra `obj/%.o: src/%.c`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = src/main.c src/util.c
+OBJS = $(patsubst src/%.c,obj/%.o,$(SRCS))
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+obj/%.o: src/%.c
+\tmkdir -p obj
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -rf obj
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "A regra de padrão tem as duas pastas: `obj/%.o: src/%.c`.",
+  "O `mkdir -p obj` na receita evita o erro de a pasta não existir.",
+]
+explanation = """
+Separar fontes de objectos é o que mantém a raiz do projeto
+limpa — e é obrigatório em muitos subjects da 42.
+
+O `mkdir -p` na receita é a forma simples e funciona. A forma elegante é um
+pré-requisito **só de ordem**:
+
+    obj/%.o: src/%.c | obj
+    obj:
+    →   mkdir -p obj
+
+O `|` diz «a pasta tem de existir, mas não olhes para a data dela» — sem ele,
+cada objecto novo mudaria a data da pasta e obrigaria a recompilar tudo. É
+assunto do conceito avançado.
+"""
+[[exercise.case]]
+setup = """mkdir -p src
+cat > src/main.c <<'FIM'
+int util(void);
+
+int main(void)
+{
+\treturn (util());
+}
+FIM
+cat > src/util.c <<'FIM'
+int util(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make", "make clean", "make re"]
+
+[[exercise]]
+id = "make/073"
+title = "Descobrir as fontes e compilar"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+A pasta tem `a.c`, `b.c` e `main.c`.
+
+**Escreve um Makefile que descubra as fontes com `wildcard` (ordenadas),
+derive os objectos e construa o `programa`**, com `clean` e `fclean`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = $(sort $(wildcard *.c))
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "`SRCS = $(sort $(wildcard *.c))` descobre e ordena.",
+  "O resto é igual ao Makefile do exercício 071.",
+]
+explanation = """
+Descobrir as fontes é cómodo e tem um risco que vale saber: um
+ficheiro `.c` esquecido na pasta — um teste, uma experiência, um backup
+`main.c.old` renomeado — entra na compilação sem ninguém reparar.
+
+Os subjects da 42 costumam proibir isto, e por uma razão prática: a moulinette
+avalia o que o **git** segue, e um `wildcard` pode apanhar ficheiros que não
+estão no repositório. Com a lista à mão, o que se compila é o que está escrito.
+
+Saber fazer as duas coisas é o que permite escolher.
+"""
+[[exercise.case]]
+setup = """cat > main.c <<'FIM'
+int a(void);
+int b(void);
+
+int main(void)
+{
+\treturn (a() + b());
+}
+FIM
+printf 'int a(void)\\n{\\n\\treturn (0);\\n}\\n' > a.c
+printf 'int b(void)\\n{\\n\\treturn (0);\\n}\\n' > b.c"""
+steps = ["make", "make", "make fclean"]
+
+[[exercise]]
+id = "make/074"
+title = "Uma biblioteca sem o main"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+A pasta tem `main.c`, `a.c` e `b.c`.
+
+**Escreve um Makefile que construa `libteste.a` com todas as fontes **menos**
+o `main.c`**, e um alvo `all` que a construa. Com `clean` e `fclean`.
+
+Usa o `filter-out`.
+"""
+solution = """NAME = libteste.a
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c a.c b.c
+LIB_SRCS = $(filter-out main.c,$(SRCS))
+OBJS = $(LIB_SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\tar rcs $@ $(OBJS)
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "O `filter-out main.c,$(SRCS)` tira o `main.c` da lista.",
+  "A biblioteca faz-se com `ar rcs $@ $(OBJS)`.",
+]
+explanation = """
+Uma biblioteca com um `main` lá dentro dá um erro de símbolo
+duplicado quando alguém a liga a um programa que também tem `main`. É por isso
+que o `filter-out` aparece em qualquer projeto que tenha biblioteca **e**
+executável.
+
+E repara que o `clean` apaga `$(OBJS)`, que já é a lista **sem** o `main.o` —
+porque o `main.o` nunca é criado. As listas derivadas mantêm-se coerentes
+sozinhas, que é o argumento a favor de nunca escrever uma lista duas vezes.
+"""
+[[exercise.case]]
+setup = """printf 'int a(void);\\nint main(void)\\n{\\n\\treturn (a());\\n}\\n' > main.c
+printf 'int a(void)\\n{\\n\\treturn (0);\\n}\\n' > a.c
+printf 'int b(void)\\n{\\n\\treturn (0);\\n}\\n' > b.c"""
+steps = ["make", "make", "make fclean"]
+
+[[exercise]]
+id = "make/075"
+title = "Uma mensagem com a contagem"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+A pasta tem `a.c` e `b.c`.
+
+**Escreve um Makefile que, ao ser lido, anuncie quantas fontes vai compilar com
+`$(info ...)` e `$(words ...)`, e que construa `libteste.a`.**
+
+A primeira linha da saída é `2 fontes`.
+"""
+solution = """NAME = libteste.a
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = a.c b.c
+OBJS = $(SRCS:.c=.o)
+
+$(info $(words $(SRCS)) fontes)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\tar rcs $@ $(OBJS)
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "O `$(info ...)` vai ao nível do Makefile, depois das variáveis.",
+  "`$(info $(words $(SRCS)) fontes)`",
+]
+explanation = """
+O `info` corre quando o make lê a linha, e por isso aparece
+**antes** de qualquer compilação — e aparece também num `make clean`, porque o
+Makefile é lido de qualquer forma.
+
+É isso que o torna útil para depurar: `$(info SRCS = $(SRCS))` numa linha
+mostra o que a variável tem de facto, que é quase sempre diferente do que se
+pensava.
+
+E é o mesmo mecanismo das mensagens de progresso dos Makefiles bonitos da 42 —
+com a diferença de que essas são `@echo` dentro das receitas, e aparecem à
+medida que cada ficheiro compila.
+"""
+[[exercise.case]]
+setup = """printf 'int a(void)\\n{\\n\\treturn (0);\\n}\\n' > a.c
+printf 'int b(void)\\n{\\n\\treturn (0);\\n}\\n' > b.c"""
+steps = ["make", "make clean"]
+
+[[exercise]]
+id = "make/076"
+title = "O erro que para o make"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Escreve um Makefile que pare com a mensagem `o NAME nao esta
+definido` quando a variável `NAME` estiver vazia**, usando `ifndef` e
+`$(error ...)`, e que tenha um alvo `all` que imprima `ok`.
+
+Corre-o sem definir o `NAME`: o make falha.
+"""
+solution = """ifndef NAME
+$(error o NAME nao esta definido)
+endif
+
+all:
+\t@echo ok
+
+.PHONY: all"""
+hints = [
+  "O `ifndef VAR` / `endif` envolve a linha do erro.",
+  "O `$(error ...)` tem de estar na margem, sem TAB à frente.",
+]
+explanation = """
+O `$(error ...)` pára o make imediatamente, ao **ler** a linha — e
+por isso é a forma de verificar pré-condições antes de qualquer coisa acontecer.
+
+Dois detalhes que apanham todos:
+
+**Sem TAB.** Uma linha com TAB é uma receita, e o `$(error)` lá dentro só
+dispararia quando a regra corresse.
+
+**Sem `if`, dispara sempre.** O `$(error)` não é um comando condicional: é uma
+função que pára. Tem de estar dentro de um `ifndef`/`ifeq`.
+
+É o que um Makefile que precisa de uma variável de fora faz — e é melhor do que
+compilar meio projeto e falhar no fim.
+"""
+[[exercise.case]]
+steps = ["make"]
+compare = ["effect", "status"]
+
+[[exercise]]
+id = "make/077"
+title = "Uma pasta por objecto, sem repetir"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Com `OBJS = obj/a.o obj/b.o obj/sub/c.o`, imprime a lista de
+pastas a criar, cada uma uma vez**, usando `sort` e `dir`.
+
+A saída é `obj/ obj/sub/`.
+"""
+solution = """OBJS = obj/a.o obj/b.o obj/sub/c.o
+PASTAS = $(sort $(dir $(OBJS)))
+
+mostrar:
+\t@echo $(PASTAS)
+
+.PHONY: mostrar"""
+hints = [
+  "O `dir` dá a pasta de cada objecto — com repetições.",
+  "O `sort` remove as repetições e ordena.",
+]
+explanation = """
+É o idioma para criar as pastas dos objectos de uma vez:
+
+    $(OBJS): | $(sort $(dir $(OBJS)))
+
+    $(sort $(dir $(OBJS))):
+    →   mkdir -p $@
+
+O `sort` é o que impede o make de tentar criar a mesma pasta dez vezes, e o `|`
+é o pré-requisito só de ordem — sem ele, a data da pasta contaria e todos os
+objectos seriam refeitos sempre que um deles mudasse.
+
+Em projetos pequenos, um `mkdir -p` na receita é mais simples e igualmente
+correcto.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/078"
+title = "Headers de várias pastas"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+A pasta tem `inc/a.h` e `inc/sub/b.h`.
+
+**Imprime as flags de include para as pastas dos headers**, no formato
+`-Iinc/ -Iinc/sub/`, derivadas com `wildcard`, `dir`, `sort` e `addprefix`.
+
+Usa `$(shell find inc -name '*.h')` para os encontrar nos dois níveis.
+"""
+solution = """HEADERS := $(sort $(shell find inc -name '*.h'))
+INCLUDES = $(addprefix -I,$(sort $(dir $(HEADERS))))
+
+mostrar:
+\t@echo $(INCLUDES)
+
+.PHONY: mostrar"""
+hints = [
+  "Primeiro os headers, depois as pastas deles com `dir`, depois o `sort`.",
+  "O `addprefix -I,...` põe a flag em cada pasta.",
+]
+explanation = """
+Quatro funções encaixadas, e lê-se de dentro para fora: encontra os
+headers, tira as pastas, deduplica, põe o `-I` à frente de cada uma.
+
+É o que evita escrever `-Iinc -Iinc/sub -Iinc/outra` à mão e esquecer uma
+quando o projeto cresce — o sintoma é um `fatal error: b.h: No such file or
+directory` num ficheiro que compilava ontem.
+
+Repara no `:=` do `HEADERS`: com `=`, o `find` correria cada vez que o
+`INCLUDES` fosse usado, e ele é usado em cada compilação de cada objecto.
+"""
+[[exercise.case]]
+setup = """mkdir -p inc/sub && touch inc/a.h inc/sub/b.h"""
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/079"
+title = "Compilar com os includes derivados"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+A pasta tem `src/main.c`, que inclui `\"util.h\"`, e `inc/util.h`.
+
+**Escreve um Makefile que compile o `programa` com `-Iinc` derivado das pastas
+dos headers** (não escrito à mão), e que recompile quando um header mudar.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+HEADERS := $(sort $(shell find inc -name '*.h'))
+INCLUDES = $(addprefix -I,$(sort $(dir $(HEADERS))))
+SRCS = src/main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+%.o: %.c $(HEADERS)
+\t$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "O `INCLUDES` entra na linha de compilação do objecto.",
+  "Os headers vão como dependência da regra: `%.o: %.c $(HEADERS)`.",
+]
+explanation = """
+Duas coisas que andam juntas e que muita gente separa:
+
+**O `-I` diz ao compilador onde procurar.** Sem ele, `#include \"util.h\"` não
+encontra o ficheiro numa pasta diferente da fonte.
+
+**Os headers como dependência dizem ao make quando recompilar.** Sem eles,
+mudar um `.h` não recompila nada, e o programa fica com código antigo — o bug
+mais confuso de um projeto em C, porque o código na tua frente está certo.
+
+A versão industrial faz isto automaticamente com `-MMD -MP`, e é um dos
+exercícios do conceito avançado. Esta versão — todos os objectos dependem de
+todos os headers — recompila mais do que o necessário e nunca recompila menos,
+o que é o lado certo para errar.
+"""
+[[exercise.case]]
+setup = """mkdir -p src inc
+cat > inc/util.h <<'FIM'
+#ifndef UTIL_H
+# define UTIL_H
+
+int util(void);
+
+#endif
+FIM
+cat > src/main.c <<'FIM'
+#include "util.h"
+
+int util(void)
+{
+\treturn (0);
+}
+
+int main(void)
+{
+\treturn (util());
+}
+FIM"""
+steps = ["make", "make", "touch inc/util.h", "make", "make fclean"]
+
+[[exercise]]
+id = "make/080"
+title = "Variáveis separadas por propósito"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Escreve um Makefile com as flags separadas em três variáveis** —
+`CFLAGS` (avisos), `DEPFLAGS` (vazia por agora) e `INCLUDES` (`-Iinc`) — e um
+alvo `mostrar` que imprima a linha de compilação completa que usaria:
+`cc -Wall -Wextra -Werror -Iinc`.
+
+Com `CC = cc`.
+"""
+solution = """CC = cc
+CFLAGS = -Wall -Wextra -Werror
+DEPFLAGS =
+INCLUDES = -Iinc
+
+mostrar:
+\t@echo $(CC) $(CFLAGS) $(DEPFLAGS) $(INCLUDES)
+
+.PHONY: mostrar"""
+hints = [
+  "Quatro variáveis e um `@echo` que as usa todas.",
+  "Uma variável vazia expande para nada, e não deixa espaço a mais na saída.",
+]
+explanation = """
+Separar as flags por **propósito** — avisos, dependências,
+includes, bibliotecas — é o que permite mudar uma sem tocar nas outras. É o que
+distingue um Makefile que se mantém de um com uma linha de 200 caracteres.
+
+E repara no que o make faz com a variável vazia: `$(DEPFLAGS)` desaparece sem
+deixar dois espaços seguidos, porque o `echo` normaliza. Numa linha de
+compilação isso é indiferente; numa comparação de texto, não — e é por isso que
+este exercício compara a saída do `echo` e não a linha em bruto.
+
+Os nomes `CC` e `CFLAGS` não são escolhidos: são os que o make conhece e usa nas
+suas regras implícitas.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/081"
+title = "Acrescentar flags condicionalmente"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Escreve um Makefile em que `CFLAGS` começa com os três avisos e
+acrescenta `-g` com `+=` só quando `DEBUG` não está vazio** (com
+`$(if ...)`), e imprime o resultado.
+
+Sem `DEBUG`, a saída é `-Wall -Wextra -Werror`.
+"""
+solution = """CFLAGS = -Wall -Wextra -Werror
+CFLAGS += $(if $(DEBUG),-g)
+
+mostrar:
+\t@echo $(CFLAGS)
+
+.PHONY: mostrar"""
+hints = [
+  "O `+=` acrescenta ao que a variável já tem.",
+  "O `$(if cond,entao)` sem o terceiro argumento devolve vazio quando é falso.",
+]
+explanation = """
+O `$(if cond,entao)` sem o terceiro argumento devolve texto vazio
+quando a condição é falsa — por isso o `+=` não acrescenta nada.
+
+É a forma mais curta de flags opcionais, e evita o `ifeq`/`endif` de quatro
+linhas para uma coisa só.
+
+Com várias flags opcionais, a forma com `ifdef` lê-se melhor:
+
+    ifdef DEBUG
+        CFLAGS += -g -fsanitize=address
+        LDFLAGS += -fsanitize=address
+    endif
+
+É o conceito seguinte, e a regra é a de sempre: a função para uma expressão, a
+sintaxe para um bloco.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/082"
+title = "Um alvo que imprime as variáveis"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Escreve um Makefile com `SRCS = a.c b.c` e um alvo `vars` que
+imprima três linhas**: `SRCS = a.c b.c`, `OBJS = a.o b.o` e `N = 2`.
+
+É o alvo de depuração que todo o Makefile grande acaba por ter.
+"""
+solution = """SRCS = a.c b.c
+OBJS = $(SRCS:.c=.o)
+
+vars:
+\t@echo "SRCS = $(SRCS)"
+\t@echo "OBJS = $(OBJS)"
+\t@echo "N = $(words $(SRCS))"
+
+.PHONY: vars"""
+hints = [
+  "Três `@echo`, cada um com texto entre aspas e a variável lá dentro.",
+  "As aspas são da **shell**: protegem os espaços, e o make expande a variável antes.",
+]
+explanation = """
+Um alvo que imprime as variáveis é a ferramenta de depuração mais
+usada em Makefiles grandes: quando uma regra não corre, a pergunta é quase
+sempre «o que é que esta variável tem de facto?».
+
+As aspas são da shell, e o make expande `$(SRCS)` **antes** de a shell ver a
+linha. É por isso que uma variável com um caractere especial pode estragar a
+receita — e porque `@echo "$(SRCS)"` é mais seguro do que sem aspas.
+
+Para ver **tudo**, `make -p` imprime a base de dados completa do make: todas as
+variáveis, todas as regras, incluindo as implícitas.
+"""
+[[exercise.case]]
+steps = ["make vars"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/083"
+title = "O $$ da shell"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Escreve um alvo `mostrar` cuja receita defina uma variável de
+**shell** `x=ola` e a imprima** — e não uma variável do make.
+
+A saída é `ola`. Dica: numa receita, a variável da shell escreve-se com `$$`.
+"""
+solution = """mostrar:
+\t@x=ola; echo $$x
+
+.PHONY: mostrar"""
+hints = [
+  "O make expande o `$` primeiro: para a shell receber um `$`, escrevem-se dois.",
+  "E as duas instruções vão na **mesma** linha, com `;` — cada linha é uma shell nova.",
+]
+explanation = """
+Duas regras do make numa receita:
+
+**`$$` é um `$` literal.** O make come o primeiro; a shell recebe o segundo.
+Com um `$` só, o make tentaria expandir `$x` como variável **dele** — que não
+existe — e a shell receberia `echo`.
+
+**Cada linha da receita é uma shell nova.** Um `x=ola` numa linha e um `echo
+$$x` na seguinte imprimem vazio, porque são dois processos diferentes. Para
+partilhar estado, junta-se com `;` ou `&&` na mesma linha, ou usa-se `\\` para
+continuar.
+
+É a causa de metade dos «o comando funciona no terminal e não no Makefile».
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/084"
+title = "Um ciclo de shell numa receita"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+A pasta tem `a.txt` e `b.txt`.
+
+**Escreve um alvo `contar` cuja receita corra um ciclo de shell sobre
+`$(FILES)` e imprima `nome: N` para cada ficheiro**, com `FILES = a.txt
+b.txt`.
+
+A saída tem duas linhas. O ciclo é da shell: `for f in ...; do ...; done`.
+"""
+solution = """FILES = a.txt b.txt
+
+contar:
+\t@for f in $(FILES); do echo "$$f: $$(wc -l < $$f)"; done
+
+.PHONY: contar"""
+hints = [
+  "O `$(FILES)` é expandido pelo make; o `$$f` é a variável da shell.",
+  "O ciclo todo vai numa linha só, porque cada linha é uma shell nova.",
+]
+explanation = """
+A receita mistura as duas linguagens: o make expande `$(FILES)`
+para `a.txt b.txt`, e a shell recebe um `for` normal.
+
+Os `$$` são todos da shell: `$$f` é a variável do ciclo e `$$(wc -l < $$f)` é
+uma substituição de comando. Com um `$` só, o make tentaria expandi-los e a
+receita ficaria irreconhecível.
+
+E o ciclo numa linha só é obrigatório — ou com `\\` no fim de cada linha. É
+feio, e é a razão pela qual lógica a sério num Makefile é sinal de que devia ser
+um guião chamado pelo Makefile.
+"""
+[[exercise.case]]
+setup = """printf 'a\\n' > a.txt && printf 'b\\nb\\n' > b.txt"""
+steps = ["make contar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/085"
+title = "Uma variável de várias linhas"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Escreve um Makefile com uma variável `AJUDA` de duas linhas,
+definida com `define`/`endef`, e um alvo `ajuda` que a imprima.**
+
+As duas linhas são `uso: make [all|clean]` e `all constroi o programa`.
+
+Dica: `@echo "$$AJUDA"` — a variável é exportada para a shell com `export`.
+"""
+solution = """define AJUDA
+uso: make [all|clean]
+all constroi o programa
+endef
+export AJUDA
+
+ajuda:
+\t@echo "$$AJUDA"
+
+.PHONY: ajuda"""
+hints = [
+  "O `define NOME` / `endef` guarda várias linhas numa variável.",
+  "O `export NOME` põe-na no ambiente, e a receita lê-a com `$$NOME`.",
+]
+explanation = """
+O `define`/`endef` é a única forma de guardar várias linhas numa
+variável do make. Com `=` não dá: a definição acaba no fim da linha.
+
+E o par `export` + `"$$AJUDA"` é o truque para a imprimir com as mudanças de
+linha intactas: o `export` põe a variável no **ambiente** da shell, e as aspas
+impedem a shell de a partir por palavras.
+
+Sem o `export`, `@echo "$(AJUDA)"` passaria as duas linhas directamente à
+receita — e a segunda linha ficaria sem TAB, o que o make recusa.
+
+É assim que se escreve um alvo `help` decente, que é o primeiro sinal de um
+Makefile feito para outras pessoas.
+"""
+[[exercise.case]]
+steps = ["make ajuda"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/086"
+title = "call: uma função própria"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Define uma variável `OBJETO` que receba um nome e devolva
+`obj/<nome>.o`, e usa-a com `$(call ...)` para imprimir
+`obj/main.o obj/util.o`.**
+
+Dentro do `OBJETO`, o primeiro argumento é `$(1)`.
+"""
+solution = """OBJETO = obj/$(1).o
+NOMES = main util
+OBJS = $(foreach n,$(NOMES),$(call OBJETO,$(n)))
+
+mostrar:
+\t@echo $(OBJS)
+
+.PHONY: mostrar"""
+hints = [
+  "Dentro da variável, os argumentos são `$(1)`, `$(2)`, …",
+  "Chama-se com `$(call NOME,argumento)`.",
+]
+explanation = """
+O `call` é a função definida pelo utilizador do make: uma variável
+normal onde `$(1)`, `$(2)` são os argumentos.
+
+É a ferramenta de quem tem o mesmo bloco de regras para três bibliotecas ou
+cinco plataformas — com o `eval` por cima, geram-se regras inteiras:
+
+    define REGRA_BIBLIOTECA
+    $(1)/$(1).a:
+    →   $(MAKE) -C $(1)
+    endef
+
+    $(foreach lib,$(LIBS),$(eval $(call REGRA_BIBLIOTECA,$(lib))))
+
+É poderoso e é o ponto onde um Makefile deixa de ser legível. Num projeto da 42,
+quase nunca é preciso — e saber que existe é o que permite ler os Makefiles
+dos outros.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/087"
+title = "strip: tirar espaços a mais"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Com `X =   a   b   ` (espaços a mais à volta e no meio), imprime
+duas linhas**: o comprimento da lista com `$(words $(X))` e a lista limpa com
+`$(strip $(X))`.
+
+A saída é `2` e `a b`.
+"""
+solution = """X =   a   b
+
+mostrar:
+\t@echo $(words $(X))
+\t@echo $(strip $(X))
+
+.PHONY: mostrar"""
+hints = [
+  "O `words` já ignora os espaços a mais: a resposta é 2.",
+  "O `strip` normaliza o texto: um espaço entre palavras, nenhum nas pontas.",
+]
+explanation = """
+Para as funções de lista, os espaços a mais são invisíveis: o
+`words` conta 2 de qualquer forma.
+
+Onde eles aparecem é na **comparação** e na **concatenação**. Um
+`ifeq ($(X),a b)` falha se o `X` tiver espaços a mais, e é exactamente aí que o
+`strip` é obrigatório:
+
+    ifeq ($(strip $(X)),a b)
+
+É um dos sítios em que um Makefile se porta de forma misteriosa: a variável
+«parece» igual e a condição não entra.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/088"
+title = "Bibliotecas e flags de ligação"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+**Com `LIBS = ft m`, imprime as flags de ligação no formato
+`-lft -lm`**, usando o `addprefix`.
+"""
+solution = """LIBS = ft m
+LDLIBS = $(addprefix -l,$(LIBS))
+
+mostrar:
+\t@echo $(LDLIBS)
+
+.PHONY: mostrar"""
+hints = [
+  "O `-l` é o prefixo de cada biblioteca.",
+  "`LDLIBS = $(addprefix -l,$(LIBS))`",
+]
+explanation = """
+O mesmo `addprefix` do `-I`, agora para o `-l`. Ter a lista de
+bibliotecas como **nomes** e derivar as flags é o que permite usá-los duas
+vezes — nas flags e numa mensagem, por exemplo.
+
+E lembra a regra que não é do make mas decide se o programa liga: **as
+bibliotecas vão no fim da linha**. O linker lê da esquerda para a direita, e uma
+biblioteca que apareça antes dos objectos que a usam é descartada.
+
+    $(CC) $(CFLAGS) $(OBJS) -o $@ $(LDLIBS)
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/089"
+title = "Um alvo por ficheiro, com foreach"
+level = 3
+teaches = ["make-funcoes"]
+requires = ["make-funcoes"]
+statement = """
+A pasta tem `a.txt` e `b.txt`.
+
+**Escreve um Makefile que, com `FILES = a.txt b.txt`, tenha um alvo `copiar`
+que crie `a.bak` e `b.bak`** — com um `foreach` a gerar a lista de cópias e uma
+regra de padrão `%.bak: %.txt`.
+"""
+solution = """FILES = a.txt b.txt
+BAKS = $(FILES:.txt=.bak)
+
+copiar: $(BAKS)
+
+%.bak: %.txt
+\tcp $< $@
+
+clean:
+\trm -f $(BAKS)
+
+.PHONY: copiar clean"""
+hints = [
+  "A lista de cópias deriva dos ficheiros: `$(FILES:.txt=.bak)`.",
+  "O alvo `copiar` depende dessa lista, e a regra de padrão faz cada uma.",
+]
+explanation = """
+É o padrão mais útil do make e o que mais se esquece: um alvo que
+**depende** de uma lista derivada, e uma regra de padrão que sabe fazer um
+elemento dessa lista.
+
+O make faz o resto: descobre que o `a.bak` se faz do `a.txt`, vê as datas, e
+refaz só o que é preciso. Com `make copiar` duas vezes, a segunda não faz nada.
+
+É exactamente a forma dos objectos — `$(NAME): $(OBJS)` e `%.o: %.c` — aplicada
+a outra coisa. Reconhecer a forma é o que permite usar o make para mais do que
+compilar: gerar documentação, converter imagens, construir uma base de dados.
+"""
+[[exercise.case]]
+setup = """printf 'a\\n' > a.txt && printf 'b\\n' > b.txt"""
+steps = ["make copiar", "make copiar", "make clean"]
+
+[[exercise]]
+id = "make/090"
+title = "O Makefile que se descobre a si mesmo"
+level = 3
+teaches = ["make-funcoes", "makefile"]
+requires = ["make-funcoes"]
+statement = """
+A pasta tem `src/main.c`, `src/util.c`, `src/parse/arg.c` e
+`inc/util.h`.
+
+**Escreve um Makefile que:**
+
+- descubra as fontes abaixo de `src` com `shell find` (e `:=`);
+- derive os objectos para `obj/`, mantendo a estrutura das pastas;
+- derive os `-I` das pastas dos headers;
+- construa o `programa`, com `all`, `clean`, `fclean`, `re` e `.PHONY`.
+
+Nenhuma lista de ficheiros escrita à mão.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS := $(sort $(shell find src -name '*.c'))
+OBJS = $(patsubst src/%.c,obj/%.o,$(SRCS))
+HEADERS := $(sort $(shell find inc -name '*.h'))
+INCLUDES = $(addprefix -I,$(sort $(dir $(HEADERS))))
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+obj/%.o: src/%.c $(HEADERS)
+\tmkdir -p $(dir $@)
+\t$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+clean:
+\trm -rf obj
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re"""
+hints = [
+  "O `patsubst src/%.c,obj/%.o` mantém a estrutura: `src/parse/arg.c` → `obj/parse/arg.o`.",
+  "O `mkdir -p $(dir $@)` cria a subpasta de cada objecto.",
+  "Os headers vão como dependência da regra de padrão, para um `.h` novo recompilar.",
+]
+explanation = """
+O fim do conceito: um Makefile onde **nenhum** nome de ficheiro
+está escrito à mão.
+
+Três decisões que o fazem funcionar:
+
+**`patsubst src/%.c,obj/%.o`** mantém a estrutura das pastas, por isso
+`src/parse/arg.c` dá `obj/parse/arg.o` — e dois ficheiros com o mesmo nome em
+pastas diferentes não colidem, ao contrário do que o `notdir` faria.
+
+**`mkdir -p $(dir $@)`** cria a pasta de cada objecto, seja em que nível for. O
+`$(dir $@)` é a pasta do alvo que está a ser construído.
+
+**Os headers como dependência** garantem a recompilação quando um `.h` muda. É
+exagerado — todos os objectos dependem de todos os headers — e é o lado certo
+para errar. A versão fina é com `-MMD -MP`, no conceito avançado.
+
+Falta-lhe uma coisa que um subject da 42 pediria: a lista de fontes explícita. É
+a tensão entre um Makefile que se mantém sozinho e um Makefile que compila
+exactamente o que está escrito — e saber fazer os dois é o que permite escolher.
+"""
+[[exercise.case]]
+setup = """mkdir -p src/parse inc
+cat > inc/util.h <<'FIM'
+#ifndef UTIL_H
+# define UTIL_H
+
+int util(void);
+int arg(void);
+
+#endif
+FIM
+cat > src/main.c <<'FIM'
+#include "util.h"
+
+int main(void)
+{
+\treturn (util() + arg());
+}
+FIM
+cat > src/util.c <<'FIM'
+#include "util.h"
+
+int util(void)
+{
+\treturn (0);
+}
+FIM
+cat > src/parse/arg.c <<'FIM'
+#include "util.h"
+
+int arg(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make", "touch inc/util.h", "make", "make clean", "make re", "make fclean"]

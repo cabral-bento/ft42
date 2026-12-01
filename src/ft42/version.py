@@ -3,11 +3,14 @@
 Uma só fonte de verdade: o `ft42 --versao`, o `doctor` e o README leem daqui.
 """
 
-VERSION = "1.9.0"
+VERSION = "1.10.0"
 
 #: O que mudou, do mais recente para o mais antigo. Cada linha é uma fase do
 #: plano em docs/PLANO.md.
 CHANGELOG = (
+    ("1.10.0", "70 exercicios de Makefile: as funcoes de texto e as "
+               "condicionais, com as dependencias automaticas explicadas "
+               "peca por peca -- 120 de 200"),
     ("1.9.0", "o trilho de shell esta completo: 200 exercicios, do `pwd` a um "
               "doctor de projeto com codigo de saida"),
     ("1.8.0", "60 exercicios de shell: sed e awk, e encontrar/arquivar/"

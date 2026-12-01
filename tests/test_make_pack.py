@@ -24,9 +24,14 @@ from ft42.core.makepack import (  # noqa: E402
 )
 
 
+#: Carregado ao importar: o `parametrize` precisa do numero antes de a
+#: fixture existir, e a suite tem de correr a referencia de **todos**.
+PACK = load_make_pack()
+
+
 @pytest.fixture(scope="module")
 def pack():
-    return load_make_pack()
+    return PACK
 
 
 @pytest.fixture(scope="module")
@@ -44,28 +49,32 @@ def curriculum(pack):
 # ===========================================================================
 
 
-def test_sao_cinquenta(pack):
-    assert len(pack) == 50
+def test_o_pack_so_cresce(pack):
+    """O alvo é 200 (docs/CONTEUDO.md); o que não pode regredir é o que já há."""
+    assert len(pack) >= 50
 
 
 def test_ids_sequenciais(pack):
-    assert [e.id for e in pack] == [f"make/{n:03d}" for n in range(1, 51)]
+    assert [e.id for e in pack] == [
+        f"make/{n:03d}" for n in range(1, len(pack) + 1)
+    ]
 
 
 def test_dificuldade_nao_anda_para_tras(pack):
     niveis = [e.level for e in pack]
     assert niveis[0] == Level.INICIANTE
-    assert max(niveis) == Level.INTERMEDIO
     assert all(a <= b for a, b in zip(niveis, niveis[1:]))
 
 
-def test_distribuicao(pack):
+def test_nenhum_nivel_fica_com_um_exercicio_solitario(pack):
+    """Derivado do conteúdo: era uma contagem exacta por nível, e cada lote
+    novo obrigava a editar os números em vez de verificar a invariante."""
     from collections import Counter
 
     contagem = Counter(e.level for e in pack)
-    assert contagem[Level.INICIANTE] == 12
-    assert contagem[Level.BASE] == 14
-    assert contagem[Level.INTERMEDIO] == 24
+    assert Level.INICIANTE in contagem
+    for nivel, quantos in contagem.items():
+        assert quantos >= 4, f"nível {nivel.value}: só {quantos}"
 
 
 def test_todos_tem_enunciado_solucao_explicacao_e_pistas(pack):
@@ -88,7 +97,7 @@ def test_solucoes_usam_tab_nao_espacos(pack):
 # ===========================================================================
 
 
-@pytest.mark.parametrize("index", range(50))
+@pytest.mark.parametrize("index", range(len(PACK)))
 def test_referencia_passa(pack, index):
     exercise = pack[index]
     report = MakeRunner(exercise).check(exercise.solution)
