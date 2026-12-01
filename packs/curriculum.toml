@@ -493,6 +493,18 @@ level = 3
 requires = ["make-funcoes"]
 
 [[concept]]
+id = "make-avancado"
+name = "o make a serio: ordem, paralelismo e regras especiais"
+level = 4
+requires = ["make-condicionais"]
+
+[[concept]]
+id = "make-projeto"
+name = "o Makefile de um projeto da 42"
+level = 4
+requires = ["make-avancado", "biblioteca-estatica"]
+
+[[concept]]
 id = "python-base"
 name = "Python: sintaxe e estruturas de dados"
 level = 4

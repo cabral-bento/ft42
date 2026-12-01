@@ -1,0 +1,1672 @@
+#  Exercicios 121-160 -- o make a serio: ordem, paralelismo, regras especiais.
+#
+#  O conceito e `make-avancado`, nivel 4.
+#
+#  Metade destes exercicios tem passos que correm `make` duas vezes seguidas: e
+#  a unica forma de provar que uma dependencia esta bem declarada. Um Makefile
+#  que refaz coisas na segunda corrida tem um bug, e e exactamente o que o
+#  oraculo deste trilho compara -- o transcrito do efeito de cada passo.
+
+[[exercise]]
+id = "make/121"
+title = "A pasta como dependência: o problema"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-condicionais"]
+statement = """
+A pasta tem `a.c` e `b.c`.
+
+**Escreve um Makefile em que os objectos vão para `obj/` e a pasta é criada
+com um `mkdir -p $(@D)` dentro da receita do objecto** — sem a declarar como
+dependência.
+
+Os passos correm `make` duas vezes: a segunda não pode refazer nada.
+"""
+solution = """CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = a.c b.c
+OBJS = $(addprefix obj/,$(SRCS:.c=.o))
+
+all: $(OBJS)
+
+obj/%.o: %.c
+\tmkdir -p $(@D)
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -rf obj
+
+.PHONY: all clean"""
+hints = [
+  "O `$(@D)` é a pasta do alvo que está a ser construído.",
+  "O `mkdir -p` não falha se a pasta já existir — e é a primeira linha da receita.",
+]
+explanation = """
+O `$(@D)` é a pasta do alvo: para `obj/a.o`, vale `obj`. Com
+`mkdir -p` na receita, a pasta é criada quando é preciso e não é dependência de
+nada.
+
+É a forma simples, e tem uma vantagem sobre a elegante: funciona com objectos
+em qualquer nível de profundidade, porque o `$(@D)` acompanha.
+
+A forma elegante — declarar a pasta como dependência — tem uma armadilha que o
+exercício seguinte mostra.
+"""
+[[exercise.case]]
+setup = """printf 'int a(void)\\n{\\n\\treturn (0);\\n}\\n' > a.c
+printf 'int b(void)\\n{\\n\\treturn (0);\\n}\\n' > b.c"""
+steps = ["make", "make", "make clean"]
+
+[[exercise]]
+id = "make/122"
+title = "Pré-requisito só de ordem"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `a.c` e `b.c`.
+
+**Escreve um Makefile em que `obj/` é uma dependência **só de ordem** dos
+objectos** — `$(OBJS): | obj` — com uma regra própria para a criar.
+
+Os passos correm `make`, `make` e `touch a.c && make`: a segunda não refaz
+nada, e a terceira refaz **só** o `obj/a.o` e o `all`.
+"""
+solution = """CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = a.c b.c
+OBJS = $(addprefix obj/,$(SRCS:.c=.o))
+
+all: $(OBJS)
+
+$(OBJS): | obj
+
+obj:
+\tmkdir -p obj
+
+obj/%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -rf obj
+
+.PHONY: all clean"""
+hints = [
+  "O `|` separa as dependências normais das que só contam para a **ordem**.",
+  "`$(OBJS): | obj` — a pasta tem de existir antes, e a data dela não conta.",
+]
+explanation = """
+Sem o `|`, isto estaria errado de uma forma difícil de ver: a data
+de uma pasta muda a cada ficheiro criado lá dentro. Ao compilar `obj/a.o`, a
+pasta fica mais recente do que `obj/b.o` — e o make, na corrida seguinte,
+recompilaria o `b.o` por causa disso. E depois o `a.o`. Para sempre.
+
+O `|` diz «isto tem de existir antes, mas não olhes para a data». É a única
+forma correcta de ter uma pasta como dependência.
+
+A terceira corrida deste exercício prova que ficou certo: tocar no `a.c` refaz
+**um** objecto, não os dois.
+"""
+[[exercise.case]]
+setup = """printf 'int a(void)\\n{\\n\\treturn (0);\\n}\\n' > a.c
+printf 'int b(void)\\n{\\n\\treturn (0);\\n}\\n' > b.c"""
+steps = ["make", "make", "touch a.c && make", "make clean"]
+
+[[exercise]]
+id = "make/123"
+title = "Uma regra de padrão estática"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `src/a.c` e `src/b.c`.
+
+**Escreve um Makefile com uma regra de padrão **estática** —
+`$(OBJS): obj/%.o: src/%.c` — que compile os objectos para `obj/`.**
+
+Os passos correm `make` duas vezes.
+"""
+solution = """CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = src/a.c src/b.c
+OBJS = $(patsubst src/%.c,obj/%.o,$(SRCS))
+
+all: $(OBJS)
+
+$(OBJS): obj/%.o: src/%.c
+\tmkdir -p $(@D)
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -rf obj
+
+.PHONY: all clean"""
+hints = [
+  "A forma é `LISTA: padrao-do-alvo: padrao-da-dependencia`.",
+  "`$(OBJS): obj/%.o: src/%.c` aplica-se **só** aos alvos da lista.",
+]
+explanation = """
+Uma regra de padrão normal (`obj/%.o: src/%.c`) aplica-se a
+**qualquer** alvo que encaixe no padrão. Uma estática aplica-se só aos alvos da
+lista que lhe dás.
+
+A diferença conta num projeto com várias pastas de fontes: com regras de padrão
+normais, o make pode tentar construir `obj/qualquer.o` a partir de
+`src/qualquer.c` mesmo que esse ficheiro não faça parte do projeto — e a
+mensagem de erro é confusa.
+
+E dá uma mensagem melhor quando falta uma fonte: com a estática, o make diz
+exactamente qual é o alvo da lista que não consegue construir.
+"""
+[[exercise.case]]
+setup = """mkdir -p src
+printf 'int a(void)\\n{\\n\\treturn (0);\\n}\\n' > src/a.c
+printf 'int b(void)\\n{\\n\\treturn (0);\\n}\\n' > src/b.c"""
+steps = ["make", "make", "make clean"]
+
+[[exercise]]
+id = "make/124"
+title = "Apagar o alvo quando a receita falha"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `dados.txt`.
+
+**Escreve um Makefile com `.DELETE_ON_ERROR:` e um alvo `saida.txt` cuja
+receita escreva metade do ficheiro e depois falhe** (`echo metade > $@` seguido
+de `false`).
+
+Os passos correm `make` (que falha) e depois um `ls`: o `saida.txt` **não** pode
+existir.
+"""
+solution = """.DELETE_ON_ERROR:
+
+all: saida.txt
+
+saida.txt: dados.txt
+\techo metade > $@
+\tfalse
+
+.PHONY: all"""
+hints = [
+  "O `.DELETE_ON_ERROR:` é uma linha sozinha, sem dependências.",
+  "A receita escreve e depois corre o `false`, que falha.",
+]
+explanation = """
+Sem o `.DELETE_ON_ERROR`, este Makefile deixa um `saida.txt` com
+metade do conteúdo — e, pior, **mais recente** que o `dados.txt`. O `make`
+seguinte olha para as datas, conclui que está actualizado, e ninguém volta a
+saber que o ficheiro está corrompido.
+
+Com a linha, o make apaga o alvo quando a receita falha. É uma linha, aplica-se
+a todo o Makefile, e devia estar em todos.
+
+O caso real que isto apanha: um `ar rcs` ou um `cc -o` interrompido a meio
+(disco cheio, `Ctrl-C`, processo morto) deixa um `.a` ou um binário truncado que
+parece pronto.
+"""
+[[exercise.case]]
+setup = """printf 'dados\\n' > dados.txt"""
+steps = ["make", "ls"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/125"
+title = "A receita toda numa shell"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+**Escreve um Makefile com `.ONESHELL:` e um alvo `mostrar` cuja
+receita defina uma variável de shell numa linha e a use na seguinte.**
+
+A saída é `ola`. Sem o `.ONESHELL`, a segunda linha imprimiria vazio.
+"""
+solution = """.ONESHELL:
+
+mostrar:
+\t@x=ola
+\t@echo $$x
+
+.PHONY: mostrar"""
+hints = [
+  "Por omissão, cada linha da receita corre numa shell nova.",
+  "O `.ONESHELL:` faz a receita inteira correr numa só.",
+]
+explanation = """
+Por omissão, cada linha de uma receita é um processo: um `x=ola`
+numa linha e um `echo $$x` na seguinte imprimem vazio, porque são duas shells
+diferentes. É a razão de tantas receitas terem `&&` e `\\` no fim das linhas.
+
+O `.ONESHELL` resolve e traz um custo: o make deixa de verificar o código de
+saída de cada linha e só olha para o fim. Um erro no meio não pára a receita, a
+não ser com `set -e` na primeira linha.
+
+Não é portável para o `make` do BSD, e é uma das razões para os Makefiles da 42
+continuarem a usar `&&`.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/126"
+title = "Calar tudo"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+**Escreve um Makefile com `.SILENT:` e um alvo `mostrar` cuja
+receita tenha dois `echo` **sem** `@`.**
+
+A saída são as duas linhas — e não os comandos.
+"""
+solution = """.SILENT:
+
+mostrar:
+\techo um
+\techo dois
+
+.PHONY: mostrar"""
+hints = [
+  "O `@` cala uma linha; o `.SILENT:` cala todas.",
+  "É uma linha sozinha, como o `.DELETE_ON_ERROR`.",
+]
+explanation = """
+O `.SILENT:` é o `@` aplicado a tudo. Tem a vantagem de não repetir
+o `@` em quarenta linhas, e a desvantagem de esconder o que está a correr quando
+algo falha.
+
+A escolha habitual nos Makefiles da 42 é o contrário: deixar o make mostrar as
+linhas de compilação (é informação útil quando falha) e usar `@` só nas
+mensagens de progresso.
+
+E há o `make -s`, que cala a partir de fora sem mexer no Makefile — o que é
+melhor para quem usa, porque é uma escolha de quem chama e não de quem escreveu.
+"""
+[[exercise.case]]
+steps = ["make mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/127"
+title = "O stem de uma regra de padrão"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `a.txt` e `b.txt`.
+
+**Escreve um Makefile com uma regra `%.out: %.txt` cuja receita escreva no alvo
+o nome que o `%` casou** (`echo $* > $@`), e um alvo `all` que construa
+`a.out` e `b.out`.
+
+Depois imprime os dois com `cat`.
+"""
+solution = """all: a.out b.out
+
+%.out: %.txt
+\techo $* > $@
+
+mostrar: all
+\tcat a.out b.out
+
+clean:
+\trm -f a.out b.out
+
+.PHONY: all mostrar clean"""
+hints = [
+  "O `$*` é o que o `%` casou — o *stem* da regra.",
+  "Para `a.out`, o `$*` vale `a`.",
+]
+explanation = """
+O `$*` é a peça que falta para uma regra de padrão fazer mais do que
+compilar: dá acesso ao nome sem a extensão, o que permite construir outros
+nomes.
+
+É o que torna possível uma regra como:
+
+    %.test: %.c
+    →   $(CC) $< -o $*_bin && ./$*_bin
+
+Fora de uma regra de padrão, o `$*` é vazio (ou, pior, segue uma regra antiga de
+sufixos). É específico das regras com `%`.
+"""
+[[exercise.case]]
+setup = """printf 'a\\n' > a.txt && printf 'b\\n' > b.txt"""
+steps = ["make mostrar", "make clean"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/128"
+title = "A pasta e o nome do alvo"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+**Escreve um Makefile com um alvo `obj/sub/ficheiro.txt` cuja
+receita imprima a pasta do alvo (`$(@D)`) e o nome (`$(@F)`) e depois o crie**
+com `mkdir -p $(@D)` e `touch $@`.
+
+A saída são duas linhas: `obj/sub` e `ficheiro.txt`.
+"""
+solution = """all: obj/sub/ficheiro.txt
+
+obj/sub/ficheiro.txt:
+\t@echo $(@D)
+\t@echo $(@F)
+\t@mkdir -p $(@D)
+\t@touch $@
+
+clean:
+\trm -rf obj
+
+.PHONY: all clean"""
+hints = [
+  "O `$(@D)` é a pasta do alvo e o `$(@F)` é o nome sem a pasta.",
+  "O `mkdir -p $(@D)` cria a árvore toda de uma vez.",
+]
+explanation = """
+Qualquer variável automática tem as duas formas: `$(@D)` e `$(@F)`,
+`$(<D)` e `$(<F)`. São o `dirname` e o `basename` aplicados à variável.
+
+O `mkdir -p $(@D)` é o idioma que resolve, de uma vez, a criação de pastas de
+objectos a qualquer profundidade — e é o que o exercício 121 usou sem explicar.
+
+Com objectos que espelham uma árvore de fontes (`src/a/b/c.c` →
+`obj/a/b/c.o`), é a única forma prática: declarar cada pasta como dependência
+seria uma lista a crescer sozinha.
+"""
+[[exercise.case]]
+steps = ["make", "make clean"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/129"
+title = "Só as dependências novas"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `a.txt`, `b.txt` e um `tudo.txt` **mais recente** que o
+`a.txt` e mais antigo que o `b.txt`.
+
+**Escreve um Makefile com um alvo `tudo.txt` que dependa dos dois e cuja
+receita imprima `$?`** (as dependências mais recentes que o alvo) e depois toque
+no alvo.
+
+A saída é `b.txt`.
+"""
+solution = """tudo.txt: a.txt b.txt
+\t@echo $?
+\t@touch $@
+
+.PHONY:"""
+hints = [
+  "O `$?` são só as dependências **mais recentes** que o alvo.",
+  "O `$^` seriam todas; o `$?` é o subconjunto que mudou.",
+]
+explanation = """
+O `$?` é a variável automática que ninguém usa e que tem um uso
+exacto: actualizar um arquivo sem o reconstruir todo.
+
+    $(NAME): $(OBJS)
+    →   ar rcs $@ $?
+
+O `ar` sabe substituir membros, por isso passar-lhe só os objectos que mudaram é
+mais rápido do que lhe passar todos — e dá o mesmo resultado.
+
+Nos projetos da 42 quase não se nota (são poucos ficheiros), e vale conhecê-la
+porque explica o `$^` por contraste: `$^` é «tudo», `$?` é «o que mudou», `$<` é
+«o primeiro».
+"""
+[[exercise.case]]
+setup = """touch -t 202401010000 a.txt && touch -t 202402010000 tudo.txt && touch -t 202403010000 b.txt"""
+steps = ["make"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/130"
+title = "Ligar sem passar os headers"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `main.c` e `util.h`.
+
+**Escreve um Makefile em que o `$(NAME)` depende dos objectos **e** do header,
+mas em que a linha de ligação só recebe os `.o`** — com
+`$(filter %.o,$^)`.
+
+Os passos correm `make`, `make` e `touch util.h && make`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+HEADERS = util.h
+
+all: $(NAME)
+
+$(NAME): $(OBJS) $(HEADERS)
+\t$(CC) $(CFLAGS) $(filter %.o,$^) -o $@
+
+%.o: %.c $(HEADERS)
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "O `$^` traz **todas** as dependências, incluindo o `.h`.",
+  "O `$(filter %.o,$^)` fica só com os objectos.",
+]
+explanation = """
+Passar um `.h` ao linker dá um erro confuso — ou, pior, com
+algumas versões do `cc`, um aviso e um binário estranho.
+
+O `$(filter %.o,$^)` resolve e mantém o header como dependência, que é o que
+faz o make religar quando ele muda.
+
+A alternativa é não pôr o header na regra do `$(NAME)` — e aí mudar um header
+não religa. Com objectos recompilados, não é preciso religar... excepto quando o
+header muda uma `struct` e os objectos são recompilados: aí, o `$(NAME)` depende
+dos objectos, que são mais recentes, e religa de qualquer forma.
+
+A versão com `filter` é a que não depende de raciocínios desses.
+"""
+[[exercise.case]]
+setup = """printf '#ifndef UTIL_H\\n# define UTIL_H\\n#endif\\n' > util.h
+printf '#include "util.h"\\n\\nint main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make", "make", "touch util.h && make", "make fclean"]
+
+[[exercise]]
+id = "make/131"
+title = "Compilar em paralelo"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `a.c`, `b.c`, `c.c` e `main.c`.
+
+**Escreve um Makefile com as dependências todas bem declaradas** e que
+construa o `programa`.
+
+Os passos correm `make -j4` e depois `make -j4` outra vez: a segunda não pode
+refazer nada.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c a.c b.c c.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "Não há nada de especial a fazer: um Makefile correcto já funciona com `-j`.",
+  "Cada objecto depende só da sua fonte, por isso os quatro podem correr ao mesmo tempo.",
+]
+explanation = """
+Não há opção nenhuma a acrescentar: um Makefile com as
+dependências bem declaradas **já** é paralelo. O `-j4` é escolha de quem chama.
+
+E é por isso que o `-j` é o melhor teste de um Makefile. Em série, uma
+dependência esquecida funciona por acidente: a ordem em que as regras estão
+escritas salva-o. Com `-j4`, duas receitas correm ao mesmo tempo e a que
+precisava da outra falha — às vezes.
+
+A regra prática: se `make -j4` falha e `make` não, há uma dependência a faltar.
+É um bug mesmo que nunca se use o `-j`.
+"""
+[[exercise.case]]
+setup = """printf 'int a(void);\\nint b(void);\\nint c(void);\\n\\nint main(void)\\n{\\n\\treturn (a() + b() + c());\\n}\\n' > main.c
+printf 'int a(void)\\n{\\n\\treturn (0);\\n}\\n' > a.c
+printf 'int b(void)\\n{\\n\\treturn (0);\\n}\\n' > b.c
+printf 'int c(void)\\n{\\n\\treturn (0);\\n}\\n' > c.c"""
+steps = ["make -j4", "make -j4", "make fclean"]
+
+[[exercise]]
+id = "make/132"
+title = "Flags para todas as corridas"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+**Escreve um Makefile que acrescente `--no-print-directory` ao
+`MAKEFLAGS`** e que tenha um alvo `all` que chame o make de uma subpasta `lib`
+(que imprime `na lib`).
+
+A saída é só `na lib`: sem as linhas «Entering directory».
+"""
+solution = """MAKEFLAGS += --no-print-directory
+
+all:
+\t@$(MAKE) -C lib
+
+.PHONY: all"""
+hints = [
+  "O `MAKEFLAGS += opcao` acrescenta uma opção a todas as corridas, incluindo os sub-make.",
+  "Com ela, não é preciso repetir o `--no-print-directory` em cada chamada.",
+]
+explanation = """
+O `MAKEFLAGS` é a variável por onde as opções passam para os
+sub-make — e acrescentar lá uma opção é o mesmo que a ter escrito na linha de
+comandos, para este make e para todos os que ele chamar.
+
+As duas que valem a pena num projeto com subpastas:
+
+    MAKEFLAGS += --no-print-directory --no-builtin-rules
+
+A primeira cala o ruído; a segunda desliga as regras implícitas, que num projeto
+a sério só criam surpresas.
+
+E é a razão pela qual `make -j4` num projeto recursivo funciona: o `-j` viaja no
+`MAKEFLAGS` até aos filhos.
+"""
+[[exercise.case]]
+setup = """mkdir -p lib && printf 'all:\\n\\t@echo na lib\\n\\n.PHONY: all\\n' > lib/Makefile"""
+steps = ["make"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/133"
+title = "Ver sem fazer"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `main.c`.
+
+**Escreve um Makefile normal que construa o `programa`** — e os passos correm
+`make -n` (que mostra os comandos sem os correr) e depois um `ls`.
+
+Nenhum ficheiro pode ser criado pelo `make -n`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "Não há nada de especial no Makefile: o `-n` é do make.",
+  "O `make -n` imprime as receitas e não as executa.",
+]
+explanation = """
+O `make -n` (ou `--dry-run`) é a forma de perceber o que um
+Makefile vai fazer antes de o deixar fazer. Mostra as receitas com as variáveis
+já expandidas, o que responde a metade das perguntas de depuração.
+
+Duas armadilhas:
+
+**O `@` continua a calar.** Com `-n`, uma receita silenciada não aparece — por
+isso o `make -n` de um Makefile cheio de `@` mostra pouco.
+
+**O `$(shell ...)` corre mesmo.** Ele é avaliado ao ler o Makefile, não na
+receita. Um `$(shell rm -rf x)` num Makefile apaga mesmo, com `-n` e tudo.
+
+E as receitas recursivas só são simuladas se usarem `$(MAKE)`: com `make`
+escrito à mão, o sub-make corre a sério.
+"""
+[[exercise.case]]
+setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make -n", "ls"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/134"
+title = "Forçar a reconstrução"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `main.c`.
+
+**Escreve um Makefile normal** — e os passos correm `make`, `make` (nada a
+fazer) e `make -B` (que refaz tudo, apesar das datas).
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "O `-B` (ou `--always-make`) ignora as datas e refaz tudo.",
+  "O Makefile é o normal: a opção é de quem chama.",
+]
+explanation = """
+O `-B` é «finge que tudo está desactualizado». É útil quando a
+decisão do make está errada por uma razão que ele não pode saber: mudaste de
+compilador, mudaste uma flag, ou um ficheiro foi copiado com a data antiga.
+
+É diferente de `make re`: o `re` apaga e reconstrói (e por isso o resultado é
+limpo), o `-B` reconstrói por cima. Num projeto com ficheiros gerados, o `re` é
+mais seguro.
+
+E é diferente de `touch`: um `make -t` **marca** os alvos como actualizados sem
+os construir, que é a operação inversa e serve para dizer ao make «isto já está
+feito, acredita em mim».
+"""
+[[exercise.case]]
+setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make", "make", "make -B", "make fclean"]
+
+[[exercise]]
+id = "make/135"
+title = "A pergunta sem acção"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `main.c`.
+
+**Escreve um Makefile normal** — e os passos correm `make`, depois
+`make -q all && echo actualizado`, depois `touch main.c` e a mesma pergunta
+outra vez (que falha).
+
+O `-q` não faz nada: responde pelo código de saída.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "O `make -q alvo` devolve 0 se o alvo está actualizado e 1 se não.",
+  "Não imprime nem constrói nada.",
+]
+explanation = """
+O `-q` (*question*) é a forma de um guião perguntar ao make «é
+preciso reconstruir?» sem reconstruir. Responde pelo código: `0` actualizado,
+`1` desactualizado, `2` erro.
+
+É o que um editor ou uma ferramenta de integração usa para decidir se vale a
+pena correr o build — e é a razão de o make ter um modo que não faz nada.
+
+Com `.PHONY`, o `-q` devolve sempre `1`: um alvo falso nunca está actualizado,
+por definição.
+"""
+[[exercise.case]]
+setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = [
+  "make",
+  "make -q all && echo actualizado",
+  "touch main.c",
+  "make -q all || echo desactualizado",
+  "make fclean",
+]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/136"
+title = "O relink, encontrado"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `main.c`.
+
+**Escreve um Makefile em que o alvo `programa` depende do objecto e produz
+exactamente um ficheiro com esse nome** (sem relink).
+
+Os passos correm `make` três vezes: a segunda e a terceira não podem fazer
+nada.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "O `-o $@` garante que o ficheiro produzido tem o nome do alvo.",
+  "O `all` tem de ser `.PHONY`, senão o make procura um ficheiro chamado `all`.",
+]
+explanation = """
+Relink é o make voltar a ligar o programa quando nada mudou, e tem
+três causas, todas evitáveis:
+
+**O alvo não corresponde ao ficheiro produzido.** Um alvo `$(NAME)` com uma
+receita que escreve noutro nome faz o make nunca ver o ficheiro criado. O
+`-o $@` elimina a classe inteira.
+
+**O `all` não é `.PHONY`.** Sem isso o make procura um ficheiro chamado `all`;
+não o encontra e corre a receita sempre. Neste Makefile não há receita no `all`,
+por isso não se nota — num com receita, nota-se.
+
+**Uma dependência que muda de data sozinha.** Uma pasta (exercício 122), um
+ficheiro gerado por outra regra, ou um `.PHONY` como dependência de um alvo
+real.
+
+É a primeira coisa que a moulinette verifica, e este oráculo também: correr
+`make` duas vezes e exigir que a segunda não faça nada.
+"""
+[[exercise.case]]
+setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make", "make", "make", "make fclean"]
+
+[[exercise]]
+id = "make/137"
+title = "Um .PHONY como dependência faz relink"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `main.c` e uma subpasta `libft` com um Makefile que
+constrói `libft.a`.
+
+**Escreve o Makefile principal em que o `$(NAME)` depende do ficheiro
+`libft/libft.a` — e não de um alvo falso.**
+
+Os passos correm `make` duas vezes: a segunda não pode religar.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+LIBFT = libft/libft.a
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS) $(LIBFT)
+\t$(CC) $(CFLAGS) $(OBJS) $(LIBFT) -o $@
+
+$(LIBFT):
+\t@$(MAKE) --no-print-directory -C libft
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+\t@$(MAKE) --no-print-directory -C libft clean
+
+fclean: clean
+\trm -f $(NAME)
+\t@$(MAKE) --no-print-directory -C libft fclean
+
+.PHONY: all clean fclean"""
+hints = [
+  "A dependência é o **ficheiro** `libft/libft.a`, com uma regra própria.",
+  "Se fosse um alvo `.PHONY` chamado `libft`, o make religaria sempre.",
+]
+explanation = """
+É o erro mais comum dos Makefiles com bibliotecas:
+
+    $(NAME): $(OBJS) libft        # libft é .PHONY
+    libft:
+    →   $(MAKE) -C libft
+
+Um alvo falso está **sempre** desactualizado, por definição — por isso o
+`$(NAME)` religa a cada `make`. É relink garantido, e a moulinette apanha-o.
+
+A forma certa é depender do **ficheiro** que a biblioteca produz. O sub-make
+continua a correr sempre (o make não sabe se a biblioteca está actualizada sem
+lhe perguntar), mas a ligação só acontece quando o `.a` muda de facto.
+"""
+[[exercise.case]]
+setup = """mkdir -p libft
+printf 'int ft_zero(void)\\n{\\n\\treturn (0);\\n}\\n' > libft/ft_zero.c
+cat > libft/Makefile <<'FIM'
+NAME = libft.a
+OBJS = ft_zero.o
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\tar rcs $@ $(OBJS)
+
+%.o: %.c
+\tcc -Wall -Wextra -Werror -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean
+FIM
+printf 'int ft_zero(void);\\n\\nint main(void)\\n{\\n\\treturn (ft_zero());\\n}\\n' > main.c"""
+steps = ["make", "make", "make fclean"]
+
+[[exercise]]
+id = "make/138"
+title = "Uma cadeia de três passos"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `dados.txt`.
+
+**Escreve um Makefile com duas regras de padrão que construam uma cadeia**:
+`%.limpo: %.txt` (que copia tirando linhas vazias com `grep -v '^$$'`) e
+`%.final: %.limpo` (que numera com `cat -n`), e um `all` que construa
+`dados.final`.
+
+Depois imprime o resultado. O `clean` apaga os intermédios e o final.
+"""
+solution = """all: dados.final
+
+%.limpo: %.txt
+\tgrep -v '^$$' $< > $@
+
+%.final: %.limpo
+\tcat -n $< > $@
+
+mostrar: all
+\t@cat dados.final
+
+clean:
+\trm -f dados.limpo dados.final
+
+.PHONY: all mostrar clean"""
+hints = [
+  "Duas regras de padrão, cada uma com a sua extensão de entrada e de saída.",
+  "O `^$$` é um `^$` para a shell: o `$$` é um `$` literal.",
+  "O make encadeia-as sozinho para chegar do `.txt` ao `.final`.",
+]
+explanation = """
+O make encadeia regras de padrão sozinho: para fazer
+`dados.final`, descobre que precisa de `dados.limpo`, e que esse se faz de
+`dados.txt`. Nenhuma das regras sabe da outra.
+
+É o que torna o make útil para mais do que compilar: conversões de imagens,
+geração de documentação, pipelines de dados.
+
+Uma nota sobre os ficheiros do meio: o make considera `dados.limpo` um ficheiro
+**intermédio** e, numa cadeia que ele próprio deduza, apaga-o no fim. Com
+`.SECONDARY: dados.limpo` ou declarando-o explicitamente (como aqui, no
+`clean`), fica.
+
+E o `^$$`: o make come o primeiro `$`, a shell recebe `^$` — o padrão de linha
+vazia. Com um `$` só, o make procuraria uma variável chamada `(` ou vazia.
+"""
+[[exercise.case]]
+setup = """printf 'um\\n\\ndois\\n\\ntres\\n' > dados.txt"""
+steps = ["make mostrar", "make clean"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/139"
+title = "Guardar os ficheiros do meio"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+Com a mesma cadeia do exercício anterior, **escreve o Makefile com
+`.SECONDARY:` para o `dados.limpo` não ser apagado** — e os passos correm
+`make` e depois um `ls` que mostra os dois ficheiros.
+"""
+solution = """.SECONDARY:
+
+all: dados.final
+
+%.limpo: %.txt
+\tgrep -v '^$$' $< > $@
+
+%.final: %.limpo
+\tcat -n $< > $@
+
+clean:
+\trm -f dados.limpo dados.final
+
+.PHONY: all clean"""
+hints = [
+  "O `.SECONDARY:` sem argumentos protege **todos** os intermédios.",
+  "Com argumentos, protege só os que lhe dás.",
+]
+explanation = """
+Quando o make deduz uma cadeia de regras de padrão, considera os
+ficheiros do meio **intermédios** e apaga-os no fim — a lógica é que ninguém
+pediu aquele ficheiro, ele só foi preciso para chegar ao alvo.
+
+Na prática isso é mau duas vezes: perde-se trabalho (a corrida seguinte refaz o
+intermédio) e perde-se a possibilidade de o inspeccionar quando algo corre mal.
+
+O `.SECONDARY:` vazio protege tudo. O `.PRECIOUS:` vai mais longe: protege
+mesmo quando o make é interrompido a meio — que é o oposto do
+`.DELETE_ON_ERROR`, e é por isso que os dois nunca andam juntos.
+"""
+[[exercise.case]]
+setup = """printf 'um\\n\\ndois\\n' > dados.txt"""
+steps = ["make", "ls", "make clean"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/140"
+title = "Desligar as regras implícitas"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `main.c` e **nenhuma** regra para o compilar.
+
+**Escreve um Makefile com `MAKEFLAGS += --no-builtin-rules` e `.SUFFIXES:` e um
+alvo `all` que imprima `ok`** — e os passos correm `make all` e depois
+`make main`, que tem de **falhar** porque já não há regra implícita.
+"""
+solution = """MAKEFLAGS += --no-builtin-rules
+.SUFFIXES:
+
+all:
+\t@echo ok
+
+.PHONY: all"""
+hints = [
+  "Por omissão, o make sabe compilar um `.c` sem nenhuma regra escrita.",
+  "O `--no-builtin-rules` e o `.SUFFIXES:` vazio desligam essa magia.",
+]
+explanation = """
+O make traz dezenas de regras implícitas: sabe fazer um `.o` de um
+`.c`, um executável de um `.o`, e até de um `.c` directamente. Num projeto sem
+Makefile, `make main` compila o `main.c` — e é por isso que o exercício 019 era
+possível.
+
+Em projetos a sério isso atrapalha: um alvo com um nome que encaixe numa regra
+implícita é construído de forma inesperada, e a depuração é difícil porque a
+regra não está escrita em nenhum sítio.
+
+As duas linhas desligam tudo: o `--no-builtin-rules` as regras de padrão
+implícitas, e o `.SUFFIXES:` vazio as regras de sufixo antigas (`.c.o:`), que são
+um mecanismo anterior e que o `--no-builtin-rules` não apanha.
+
+Ganha-se previsibilidade e um `make -p` muito mais curto.
+"""
+[[exercise.case]]
+setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make all", "make main"]
+compare = ["effect", "status"]
+
+[[exercise]]
+id = "make/141"
+title = "Gerar regras com eval"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+**Escreve um Makefile que gere, com `define`, `call`, `foreach` e
+`eval`, um alvo por cada nome de `COISAS = um dois`** — cada alvo imprime
+`feito: <nome>`.
+
+E um `all` que dependa dos dois.
+"""
+solution = """COISAS = um dois
+
+define REGRA
+$(1):
+\t@echo "feito: $(1)"
+.PHONY: $(1)
+endef
+
+$(foreach c,$(COISAS),$(eval $(call REGRA,$(c))))
+
+all: $(COISAS)
+
+.PHONY: all"""
+hints = [
+  "O `define`/`endef` guarda o texto da regra, com `$(1)` no lugar do nome.",
+  "O `$(eval ...)` faz o make **ler** esse texto como se estivesse escrito no ficheiro.",
+  "O `foreach` corre o `eval` uma vez por nome.",
+]
+explanation = """
+O `eval` é a última ferramenta do make: o seu argumento é lido como
+se fosse texto de Makefile. Com `define` + `call` + `foreach`, geram-se regras
+inteiras a partir de uma lista.
+
+É indispensável quando há N componentes com a mesma forma — cinco bibliotecas,
+três plataformas, dez módulos — e é o ponto onde um Makefile deixa de ser
+legível para quem não escreveu.
+
+A regra de bom senso: se a lista tem dois ou três elementos, escreve as regras à
+mão. O `eval` paga-se a partir de cinco, e o preço é que a mensagem de erro
+passa a apontar para uma linha que não existe no ficheiro.
+
+Num projeto da 42, quase nunca é preciso — e sabê-lo é o que permite ler o
+Makefile de um projeto grande sem desistir.
+"""
+[[exercise.case]]
+steps = ["make"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/142"
+title = "VPATH: procurar as fontes noutro sítio"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `src/a.c` e `src/b.c`, e o Makefile na raiz.
+
+**Escreve um Makefile que use `vpath %.c src` para encontrar as fontes** e que
+compile os objectos na raiz, com uma regra `%.o: %.c`.
+
+Os passos correm `make` duas vezes.
+"""
+solution = """CC = cc
+CFLAGS = -Wall -Wextra -Werror
+vpath %.c src
+SRCS = a.c b.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(OBJS)
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+.PHONY: all clean"""
+hints = [
+  "O `vpath %.c src` diz «procura os `.c` na pasta `src`».",
+  "A lista de fontes passa a ser só os nomes, sem a pasta.",
+]
+explanation = """
+O `vpath padrao pasta` (e o `VPATH = pasta`, mais antigo e sem
+padrão) diz ao make onde procurar dependências que não estão na pasta actual.
+
+Com ele, as fontes são `a.c` e não `src/a.c` — e o `$<` na receita traz o
+caminho completo que o make encontrou.
+
+É a forma clássica, e caiu em desuso por uma razão: esconde onde os ficheiros
+estão. Com duas pastas no `vpath` e dois ficheiros com o mesmo nome, o make
+escolhe um e ninguém sabe qual. A alternativa moderna — caminhos completos nas
+listas e `patsubst` para derivar — é mais verbosa e não tem ambiguidade.
+
+Vale conhecê-lo porque aparece em Makefiles antigos e em projetos de GNU.
+"""
+[[exercise.case]]
+setup = """mkdir -p src
+printf 'int a(void)\\n{\\n\\treturn (0);\\n}\\n' > src/a.c
+printf 'int b(void)\\n{\\n\\treturn (0);\\n}\\n' > src/b.c"""
+steps = ["make", "make", "make clean"]
+
+[[exercise]]
+id = "make/143"
+title = "Arquivo actualizado só com o que mudou"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `a.c` e `b.c`.
+
+**Escreve um Makefile que construa `libteste.a` com `ar rcs $@ $?`** — só as
+dependências mais recentes que o arquivo.
+
+Os passos correm `make`, `touch a.c && make`, e `make`.
+"""
+solution = """CC = cc
+CFLAGS = -Wall -Wextra -Werror
+NAME = libteste.a
+SRCS = a.c b.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\tar rcs $@ $?
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "O `$?` são as dependências mais recentes que o alvo.",
+  "O `ar` sabe substituir membros, por isso passar só os que mudaram basta.",
+]
+explanation = """
+`ar rcs $@ $?` é o idioma clássico para arquivos: o `ar` substitui
+os membros que lhe dás e deixa os outros, por isso passar-lhe só os objectos que
+mudaram é suficiente **e** mais rápido.
+
+Na primeira corrida, o `$?` são todos (o arquivo não existe). Na segunda, só o
+que mudou.
+
+O risco: se o arquivo for apagado à mão e os objectos ficarem, uma corrida
+seguinte com `$?` vazio criaria um arquivo **vazio**. É por isso que muitos
+Makefiles usam `$^` — mais lento, sempre completo — e é a razão de a libft da 42
+não usar o `$?`.
+"""
+[[exercise.case]]
+setup = """printf 'int a(void)\\n{\\n\\treturn (0);\\n}\\n' > a.c
+printf 'int b(void)\\n{\\n\\treturn (0);\\n}\\n' > b.c"""
+steps = ["make", "touch a.c && make", "make", "make fclean"]
+
+[[exercise]]
+id = "make/144"
+title = "Um alvo que não é paralelizável"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+**Escreve um Makefile com `.NOTPARALLEL:` e três alvos
+(`um`, `dois`, `tres`) que escrevem um ficheiro cada**, e um `all` que depende
+dos três pela ordem.
+
+Os passos correm `make -j4`: com o `.NOTPARALLEL`, correm em série.
+"""
+solution = """.NOTPARALLEL:
+
+all: um dois tres
+
+um:
+\t@echo um > um.txt
+
+dois:
+\t@echo dois > dois.txt
+
+tres:
+\t@echo tres > tres.txt
+
+clean:
+\trm -f um.txt dois.txt tres.txt
+
+.PHONY: all um dois tres clean"""
+hints = [
+  "O `.NOTPARALLEL:` é uma linha sozinha e desliga o `-j` neste Makefile.",
+  "Os três alvos são `.PHONY`, porque não têm o nome dos ficheiros que criam.",
+]
+explanation = """
+O `.NOTPARALLEL:` é a admissão de que as dependências não estão
+todas declaradas — e por isso é um remendo, não uma solução.
+
+Há dois casos em que é honesto: quando as receitas competem por um recurso
+externo (uma porta de rede, um ficheiro de registo comum) e quando o Makefile
+chama uma ferramenta que não é segura em paralelo.
+
+No resto, o que falta é declarar a ordem. O `.NOTPARALLEL` esconde o problema e
+tira a quem usa a possibilidade de acelerar.
+
+Repara nos `.PHONY`: os alvos chamam-se `um` e criam `um.txt`. Sem o `.PHONY`, o
+make procuraria um ficheiro chamado `um`, não o encontraria, e correria a receita
+sempre — que por acaso é o que se quer aqui, mas por acidente.
+"""
+[[exercise.case]]
+steps = ["make -j4", "make clean"]
+compare = ["effect", "status"]
+
+[[exercise]]
+id = "make/145"
+title = "O problema do make recursivo"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `main.c` e uma subpasta `libft` (com a sua libft).
+
+**Escreve o Makefile principal em que a regra da biblioteca é `.PHONY`** — para
+o sub-make correr sempre — mas em que o `$(NAME)` depende do **ficheiro**
+`libft/libft.a`, para não religar.
+
+Dica: declara o alvo falso `libft-sempre` e faz a biblioteca depender dele… ou
+percebe porque é que isso **também** causa relink, e escreve a versão simples.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+LIBFT = libft/libft.a
+SRCS = main.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(LIBFT) $(NAME)
+
+$(NAME): $(OBJS) $(LIBFT)
+\t$(CC) $(CFLAGS) $(OBJS) $(LIBFT) -o $@
+
+$(LIBFT):
+\t@$(MAKE) --no-print-directory -C libft
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+\t@$(MAKE) --no-print-directory -C libft clean
+
+fclean: clean
+\trm -f $(NAME)
+\t@$(MAKE) --no-print-directory -C libft fclean
+
+.PHONY: all clean fclean"""
+hints = [
+  "Fazer a biblioteca depender de um alvo falso faz o `.a` ficar sempre desactualizado — e o programa religa.",
+  "A versão simples: o `all` pede a biblioteca primeiro, e o `$(NAME)` depende do ficheiro.",
+]
+explanation = """
+O dilema do make recursivo: o make **não sabe** se a biblioteca
+noutra pasta está actualizada, e a única forma de saber é chamar o sub-make. Mas
+chamá-lo sempre significa que o alvo da biblioteca está sempre a ser
+«construído» — e se o programa depender de um alvo falso, religa sempre.
+
+A solução de compromisso é esta: a regra do ficheiro `.a` corre o sub-make
+(que, se nada mudou, não faz nada), e o programa depende do **ficheiro**. O
+sub-make corre a cada `make`; a ligação só acontece quando o `.a` muda de facto.
+
+A solução sem compromisso é não ter Makefiles recursivos — um só Makefile que
+conhece todas as fontes, incluindo as da biblioteca. É o que a indústria fez
+depois de ler «Recursive Make Considered Harmful», e é incompatível com a
+estrutura que os subjects da 42 exigem.
+"""
+[[exercise.case]]
+setup = """mkdir -p libft
+printf 'int ft_zero(void)\\n{\\n\\treturn (0);\\n}\\n' > libft/ft_zero.c
+cat > libft/Makefile <<'FIM'
+NAME = libft.a
+OBJS = ft_zero.o
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\tar rcs $@ $(OBJS)
+
+%.o: %.c
+\tcc -Wall -Wextra -Werror -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean
+FIM
+printf 'int ft_zero(void);\\n\\nint main(void)\\n{\\n\\treturn (ft_zero());\\n}\\n' > main.c"""
+steps = ["make", "make", "make fclean"]
+
+[[exercise]]
+id = "make/146"
+title = "Objectos em pastas espelhadas"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `src/a.c` e `src/parse/b.c`.
+
+**Escreve um Makefile em que os objectos espelham a árvore das fontes** —
+`obj/a.o` e `obj/parse/b.o` — com as pastas criadas por `mkdir -p $(@D)`.
+
+Os passos correm `make` duas vezes e um `clean`.
+"""
+solution = """CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS := $(sort $(shell find src -name '*.c'))
+OBJS = $(patsubst src/%.c,obj/%.o,$(SRCS))
+
+all: $(OBJS)
+
+obj/%.o: src/%.c
+\tmkdir -p $(@D)
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -rf obj
+
+.PHONY: all clean"""
+hints = [
+  "O `patsubst src/%.c,obj/%.o` mantém a estrutura: o `%` casa `parse/b`.",
+  "O `mkdir -p $(@D)` cria a pasta de cada objecto, a qualquer profundidade.",
+]
+explanation = """
+Espelhar a árvore é a escolha certa quando há ficheiros com o mesmo
+nome em pastas diferentes: `src/a/util.c` e `src/b/util.c` dão
+`obj/a/util.o` e `obj/b/util.o`, e não colidem.
+
+A alternativa — `addprefix obj/` com `notdir` — põe tudo numa pasta e colapsa os
+nomes iguais, com um objecto a sobrescrever o outro. O sintoma é um símbolo em
+falta na ligação, e a causa é invisível no Makefile.
+
+O `%` do `patsubst` casa **tudo** o que está entre o prefixo e o sufixo,
+incluindo barras. É isso que faz o espelhamento funcionar com uma linha.
+"""
+[[exercise.case]]
+setup = """mkdir -p src/parse
+printf 'int a(void)\\n{\\n\\treturn (0);\\n}\\n' > src/a.c
+printf 'int b(void)\\n{\\n\\treturn (0);\\n}\\n' > src/parse/b.c"""
+steps = ["make", "make", "make clean"]
+
+[[exercise]]
+id = "make/147"
+title = "Mensagens de progresso"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `a.c` e `b.c`.
+
+**Escreve um Makefile cuja regra de objecto imprima `[compilar] <ficheiro>`
+antes de compilar** (com `@echo` e `$<`), e cuja ligação imprima
+`[ligar] <alvo>`.
+
+Os passos correm `make` e `make fclean`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+SRCS = a.c b.c
+OBJS = $(SRCS:.c=.o)
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t@echo "[ligar] $@"
+\t@$(CC) $(CFLAGS) $(OBJS) -o $@
+
+%.o: %.c
+\t@echo "[compilar] $<"
+\t@$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+\trm -f $(OBJS)
+
+fclean: clean
+\trm -f $(NAME)
+
+.PHONY: all clean fclean"""
+hints = [
+  "O `@echo` imprime sem mostrar o comando.",
+  "O `$<` é a fonte e o `$@` é o alvo.",
+]
+explanation = """
+Silenciar os comandos com `@` e imprimir mensagens próprias é a
+escolha estética dos Makefiles da 42 — e tem um custo real: quando a compilação
+falha, não se vê a linha de comando que falhou.
+
+O compromisso honesto é mostrar a linha **quando falha**, o que o make já faz:
+a mensagem de erro do compilador aparece, mesmo com `@`. O que se perde é a
+linha completa com as flags, que é precisamente o que se quer ver quando o erro
+é «a flag não está lá».
+
+Para a recuperar sem mexer no Makefile: `make -n` mostra as receitas com as
+variáveis expandidas — mas as linhas com `@` não aparecem, e é por isso que
+`make V=1` (com `$(if $(V),,@)` à frente dos comandos) é um padrão comum em
+projetos grandes.
+
+Nota sobre o avaliador: ele compara o efeito e o código de saída, não o texto
+destas mensagens. Qualquer formato teu está certo desde que o Makefile faça o
+que deve.
+"""
+[[exercise.case]]
+setup = """printf 'int a(void);\\nint b(void);\\n\\nint main(void)\\n{\\n\\treturn (a() + b());\\n}\\n' > a.c
+printf 'int b(void)\\n{\\n\\treturn (0);\\n}\\n' > b.c"""
+steps = ["make", "make fclean"]
+
+[[exercise]]
+id = "make/148"
+title = "Silêncio opcional"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+**Escreve um Makefile com uma variável `Q` que vale `@` por omissão
+e vazio quando `V` estiver definido**, e um alvo `mostrar` cuja receita use
+`$(Q)echo ola`.
+
+Corre `make V=1 mostrar`: a saída tem o comando **e** o `ola`.
+"""
+solution = """Q = $(if $(V),,@)
+
+mostrar:
+\t$(Q)echo ola
+
+.PHONY: mostrar"""
+hints = [
+  "O `$(if $(V),,@)` devolve vazio quando o `V` tem valor, e `@` quando não.",
+  "A variável vai à frente do comando, sem espaço: `$(Q)echo ola`.",
+]
+explanation = """
+É o padrão `V=1` do kernel do Linux e de meio mundo: silêncio por
+omissão, verbosidade quando se pede.
+
+O truque é que o `@` é parte da **linha**, não um comando: uma variável que
+expanda para `@` silencia, e uma que expanda para vazio não. Como o make expande
+antes de passar à shell, funciona.
+
+É a resposta ao compromisso do exercício anterior: mensagens bonitas para quem
+compila todos os dias, e a linha de comando completa para quem está a caçar um
+problema de flags.
+"""
+[[exercise.case]]
+steps = ["make V=1 mostrar"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/149"
+title = "Um alvo que verifica o projeto"
+level = 4
+teaches = ["make-avancado"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `main.c` e **não** tem `author`.
+
+**Escreve um Makefile com um alvo `verificar` que falhe (código 1) com a
+mensagem `falta o author` quando o ficheiro `author` não existir**, e que
+imprima `ok` quando existir.
+
+Corre `make verificar` — que falha.
+"""
+solution = """verificar:
+\t@if [ -f author ]; then \\
+\t\techo ok; \\
+\telse \\
+\t\techo "falta o author" >&2; \\
+\t\texit 1; \\
+\tfi
+
+.PHONY: verificar"""
+hints = [
+  "A condição é da **shell**, dentro da receita, porque depende do disco.",
+  "As linhas continuam com `\\` no fim, para serem uma shell só.",
+  "O `exit 1` na receita faz o make falhar.",
+]
+explanation = """
+Um alvo de verificação é o sítio onde um Makefile deixa de ser só
+construção: `make verificar` antes de entregar, e o código de saída diz se pode.
+
+Dois detalhes técnicos:
+
+**A condição é da shell e não do make.** Um `ifeq` seria avaliado ao ler o
+Makefile; aqui o que interessa é o estado do disco no momento da verificação.
+
+**As barras no fim das linhas** juntam tudo numa shell. Sem elas, o `if` de uma
+linha e o `fi` de outra são duas shells e dão erro de sintaxe.
+
+E a mensagem vai para o stderr com `>&2`, porque não é um dado — é a mesma
+disciplina do exercício 177 do trilho de shell.
+"""
+[[exercise.case]]
+setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make verificar"]
+compare = ["effect", "status"]
+
+[[exercise]]
+id = "make/150"
+title = "O Makefile industrial"
+level = 4
+teaches = ["make-avancado", "makefile"]
+requires = ["make-avancado"]
+statement = """
+A pasta tem `src/main.c` (que inclui `util.h`), `src/util.c` e
+`inc/util.h`.
+
+**Escreve o Makefile completo com tudo o que este conceito ensinou:**
+
+- `.DELETE_ON_ERROR:` e `MAKEFLAGS += --no-print-directory`
+- fontes descobertas com `find`, objectos espelhados em `obj/`
+- `-MMD -MP` com `-include` dos `.d`
+- pasta criada com `mkdir -p $(@D)`
+- `all`, `clean`, `fclean`, `re`, `.PHONY`
+
+Os passos correm `make`, `make`, `touch inc/util.h && make`, `make -j4` e
+`make fclean`.
+"""
+solution = """NAME = programa
+CC = cc
+CFLAGS = -Wall -Wextra -Werror -MMD -MP
+INCLUDES = -Iinc
+SRCS := $(sort $(shell find src -name '*.c'))
+OBJS = $(patsubst src/%.c,obj/%.o,$(SRCS))
+DEPS = $(OBJS:.o=.d)
+
+MAKEFLAGS += --no-print-directory
+.DELETE_ON_ERROR:
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+obj/%.o: src/%.c
+\tmkdir -p $(@D)
+\t$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+clean:
+\trm -rf obj
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+-include $(DEPS)
+
+.PHONY: all clean fclean re"""
+hints = [
+  "O `-MMD -MP` no `CFLAGS` e o `-include $(DEPS)` no fim.",
+  "O `.DELETE_ON_ERROR:` e o `MAKEFLAGS +=` no topo, na margem.",
+  "Os `.d` ficam dentro do `obj/`, por isso o `clean` que apaga a pasta apaga-os.",
+]
+explanation = """
+É o Makefile que se escreve quando já se levou com todos os
+problemas uma vez:
+
+**`.DELETE_ON_ERROR`** — nenhum alvo corrompido sobrevive a uma falha.
+**`-MMD -MP` + `-include`** — mudar um header recompila o que depende dele, e
+apagar um header não parte nada.
+**Objectos espelhados em `obj/`** — a raiz fica limpa e não há colisões de
+nomes.
+**`mkdir -p $(@D)`** — as pastas aparecem a qualquer profundidade.
+**`find` com `:=`** — as fontes descobrem-se uma vez.
+**Sem relink** — o segundo `make` não faz nada, e o `-j4` dá o mesmo resultado.
+
+O que ele **não** tem, e um subject da 42 exigiria: a lista de fontes escrita à
+mão. É a última tensão deste trilho — um Makefile que se mantém sozinho contra
+um Makefile que compila exactamente o que está declarado — e agora sabes
+escrever os dois.
+"""
+[[exercise.case]]
+setup = """mkdir -p src inc
+cat > inc/util.h <<'FIM'
+#ifndef UTIL_H
+# define UTIL_H
+
+int util(void);
+
+#endif
+FIM
+cat > src/main.c <<'FIM'
+#include "util.h"
+
+int main(void)
+{
+\treturn (util());
+}
+FIM
+cat > src/util.c <<'FIM'
+#include "util.h"
+
+int util(void)
+{
+\treturn (0);
+}
+FIM"""
+steps = ["make", "make", "touch inc/util.h && make", "make -j4", "make fclean"]
