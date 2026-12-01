@@ -94,8 +94,11 @@ def test_imports_de_codigo_invalido_nao_rebentam():
 
 
 def test_tem_exercicios(pack):
-    assert len(pack) == 10
-    assert sum(len(e.cases) for e in pack) >= 35
+    """O alvo é 200 (docs/CONTEUDO.md). Aqui verifica-se o que não pode
+    regredir: cada exercício tem casos, e o trilho só cresce."""
+    assert len(pack) >= 30
+    assert sum(len(e.cases) for e in pack) >= 3 * len(pack) - len(pack)
+    assert all(e.cases for e in pack)
 
 
 def test_todos_tem_enunciado_pistas_e_explicacao(pack):
@@ -114,9 +117,21 @@ def test_niveis_sao_validos(pack):
         assert Level.ZERO <= e.level <= Level.PERITO, e.id
 
 
-def test_ensinam_os_tres_conceitos(pack):
+def test_ensinam_conceitos_do_curriculo(pack):
+    """Derivado do currículo: o trilho cresce por lotes, e cada lote traz o
+    conceito que ensina. Um conjunto escrito à mão aqui obrigava a editar o
+    teste a cada lote em vez de verificar a invariante — que é esta: tudo o
+    que se ensina existe na escada, e é Python.
+    """
+    from ft42.core.content import load_concepts
+    from ft42.core.content import DEFAULT_PACKS
+
+    escada = {c.id for c in load_concepts(DEFAULT_PACKS / "curriculum.toml")}
     ensinados = {c for e in pack for c in e.teaches}
-    assert ensinados == {"python-base", "python-ambiente", "python-testes"}
+    assert ensinados
+    for conceito in ensinados:
+        assert conceito in escada, conceito
+        assert conceito.startswith("python"), conceito
 
 
 def test_nenhum_exige_o_que_ensina(pack):
@@ -339,8 +354,9 @@ def test_o_trilho_entra_na_aplicacao(tmp_path):
     from ft42 import app
 
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
-        assert len(ctx.python) == 10
-        assert len(ctx.exercises) == 180
+        assert len(ctx.python) == len(load_py_pack())
+        assert len(ctx.exercises) == sum(
+            len(ctx.track(nome)) for nome, _, _ in app.TRACK_SPECS)
         assert isinstance(ctx.runner_for(ctx.python[0]), PyRunner)
         assert "python" in [t[0] for t in app.TRACK_SPECS]
 

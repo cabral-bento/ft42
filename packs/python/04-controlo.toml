@@ -1,0 +1,1510 @@
+#  Trilho de Python, exercicios 061-090 -- condicoes e ciclos.
+#
+#  O conceito e `python-controlo`. Comeca em par ou impar e acaba num ciclo de
+#  comandos lido do stdin.
+#
+#  Os ultimos dez sao algoritmos a mao -- maximo, inversao, ordenacao, busca
+#  binaria, Euclides, crivo, Fibonacci. Nao e por nostalgia: sao exactamente os
+#  que os exames de C pedem, e faze-los primeiro numa linguagem sem ponteiros
+#  separa o algoritmo da gestao de memoria.
+
+[[exercise]]
+id = "python/061"
+title = "Par ou ímpar"
+level = 4
+filename = "par.py"
+requires = ["python-tipos"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê um inteiro e imprime `par` ou `impar`."""
+solution = """
+n = int(input())
+if n % 2 == 0:
+    print("par")
+else:
+    print("impar")
+"""
+hints = [
+  "Um número é par quando o resto da divisão por 2 é zero.",
+  "O resto é o operador `%`.",
+  "`if n % 2 == 0:` imprime `par`, senão `impar`.",
+]
+explanation = """
+O `if` leva dois pontos no fim e o bloco é indentado — quatro
+espaços, sempre. Não há parêntesis à volta da condição e não há chaves.
+
+A indentação não é estilo: é sintaxe. Uma linha a mais ou a menos muda o
+programa, e é por isso que o Python não tem o bug do `if` sem chaves que em C
+faz uma linha ficar de fora sem ninguém notar."""
+[[exercise.case]]
+stdin = """
+4
+"""
+[[exercise.case]]
+stdin = """
+7
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+[[exercise.case]]
+stdin = """
+-3
+"""
+
+[[exercise]]
+id = "python/062"
+title = "O sinal de um número"
+level = 4
+filename = "sinal.py"
+requires = ["python-controlo"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê um inteiro e imprime `positivo`, `negativo` ou `zero`."""
+solution = """
+n = int(input())
+if n > 0:
+    print("positivo")
+elif n < 0:
+    print("negativo")
+else:
+    print("zero")
+"""
+hints = [
+  "São três casos, e só um pode acontecer.",
+  "A palavra do meio é `elif`, não `else if`.",
+  "O `else` final apanha o que resta: o zero.",
+]
+explanation = """
+`elif` é uma palavra só. É a cadeia que substitui o `switch`, que
+em Python não existe — e repara que não há `break` a esquecer, porque só um dos
+ramos corre.
+
+O `else` final é o que apanha tudo o que não foi previsto. Deixá-lo de fora é
+como escrever um `switch` sem `default`: o programa não se queixa, simplesmente
+não faz nada."""
+[[exercise.case]]
+stdin = """
+5
+"""
+[[exercise.case]]
+stdin = """
+-5
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+
+[[exercise]]
+id = "python/063"
+title = "Contar com while"
+level = 4
+filename = "contar-while.py"
+requires = ["python-controlo"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê um inteiro `n` e imprime os números de `1` a `n`, um por linha,
+usando um `while`.
+
+Se `n` for menor que 1, não imprime nada."""
+solution = """
+n = int(input())
+i = 1
+while i <= n:
+    print(i)
+    i += 1
+"""
+hints = [
+  "Precisas de uma variável antes do ciclo, e de a aumentar dentro dele.",
+  "A condição é `i <= n`.",
+  "O `i += 1` tem de estar **dentro** do ciclo, senão ele nunca acaba.",
+]
+explanation = """
+O `while` é o ciclo de quem não sabe quantas voltas vai dar. O
+preço é o `i += 1` à mão: esquecê-lo dá um ciclo infinito, e o avaliador
+responde com «não terminou» em vez de ficar à espera para sempre.
+
+Com `n < 1` o ciclo não corre nenhuma vez — a condição é testada **antes** da
+primeira volta. É a diferença entre `while` e o `do...while` do C, que corre
+sempre uma vez."""
+[[exercise.case]]
+stdin = """
+3
+"""
+[[exercise.case]]
+stdin = """
+1
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+
+[[exercise]]
+id = "python/064"
+title = "Somar de 1 a n"
+level = 4
+filename = "somar-n.py"
+requires = ["python-controlo"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê um inteiro `n` e imprime a soma de todos os inteiros de 1 a `n`,
+com um `for` e um `range`.
+
+    4
+    -> 10"""
+solution = """
+n = int(input())
+total = 0
+for i in range(1, n + 1):
+    total += i
+print(total)
+"""
+hints = [
+  "O `range(1, n)` para em `n - 1`: o fim não entra.",
+  "Para incluir o `n`, escreve `range(1, n + 1)`.",
+  "Acumula numa variável que começa a zero.",
+]
+explanation = """
+`range(a, b)` vai de `a` até `b - 1`. É a mesma convenção das
+fatias, e tem uma razão: `range(0, n)` tem exactamente `n` valores, e
+`range(a, b)` tem `b - a`. Com o fim incluído, cada conta tinha um `+ 1`.
+
+O `+ 1` que aqui se escreve é o preço de pedir «até n inclusive» a uma
+convenção que foi feita para «até n exclusive»."""
+[[exercise.case]]
+stdin = """
+4
+"""
+[[exercise.case]]
+stdin = """
+1
+"""
+[[exercise.case]]
+stdin = """
+100
+"""
+
+[[exercise]]
+id = "python/065"
+title = "range com passo"
+level = 4
+filename = "passo.py"
+requires = ["python-controlo"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê um inteiro `n` e imprime, numa linha e separados por espaços,
+todos os números pares de `0` a `n` inclusive.
+
+    7
+    -> 0 2 4 6
+
+Usa o passo do `range`, não um `if` dentro do ciclo."""
+solution = """
+n = int(input())
+pares = []
+for i in range(0, n + 1, 2):
+    pares.append(str(i))
+print(" ".join(pares))
+"""
+hints = [
+  "O `range` aceita três argumentos: início, fim e passo.",
+  "Para os pares, o passo é 2: `range(0, n + 1, 2)`.",
+  "Junta com `\" \".join(...)` — e o `join` precisa de textos, não de números.",
+]
+explanation = """
+O passo do `range` substitui o `if i % 2 == 0` e diz melhor o que se
+quer: «de dois em dois». Menos uma condição por volta e menos uma coisa para
+ler.
+
+O `str(i)` no `append` é obrigatório: o `join` só junta textos, e com números
+levanta `TypeError`. É a conversão explícita que o Python prefere a adivinhar."""
+[[exercise.case]]
+stdin = """
+7
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+[[exercise.case]]
+stdin = """
+10
+"""
+
+[[exercise]]
+id = "python/066"
+title = "Contar para trás"
+level = 4
+filename = "tras.py"
+requires = ["python-controlo"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê um inteiro `n` e imprime os números de `n` até `1`, um por
+linha, com um `range` de passo negativo."""
+solution = """
+n = int(input())
+for i in range(n, 0, -1):
+    print(i)
+"""
+hints = [
+  "O passo pode ser negativo.",
+  "O fim continua a não entrar: para chegar ao 1, o fim é 0.",
+  "`range(n, 0, -1)`.",
+]
+explanation = """
+`range(n, 0, -1)` começa em `n` e para antes de `0`, por isso o
+último valor é `1`. Com passo negativo, «o fim não entra» continua a valer — só
+muda o lado.
+
+O erro simétrico é `range(n, 1, -1)`, que para no `2` e deixa o `1` de fora. É o
+mesmo erro de fronteira que em C se faz com `>=` e `>`."""
+[[exercise.case]]
+stdin = """
+3
+"""
+[[exercise.case]]
+stdin = """
+1
+"""
+
+[[exercise]]
+id = "python/067"
+title = "Parar no primeiro"
+level = 4
+filename = "primeiro-negativo.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê uma linha com inteiros separados por espaços e imprime o
+**primeiro** número negativo. Para o ciclo assim que o encontrares.
+
+Se não houver nenhum, imprime `nenhum`."""
+solution = """
+numeros = [int(x) for x in input().split()]
+encontrado = None
+for n in numeros:
+    if n < 0:
+        encontrado = n
+        break
+if encontrado is None:
+    print("nenhum")
+else:
+    print(encontrado)
+"""
+hints = [
+  "O `break` sai do ciclo imediatamente.",
+  "Guarda o que encontraste numa variável que começa em `None`.",
+  "Depois do ciclo, `if encontrado is None:` decide o que imprimir.",
+]
+explanation = """
+O `break` é o que torna a procura barata: numa lista de um milhão
+de números, encontrar o primeiro negativo no início custa uma volta.
+
+A variável a `None` antes do ciclo é a forma de distinguir «não encontrei» de
+«encontrei o zero» — se usasses `0` como valor inicial, um `0` na lista seria
+indistinguível de nada. O exercício 069 mostra a forma de o fazer sem variável
+nenhuma."""
+[[exercise.case]]
+stdin = """
+1 2 -3 -4
+"""
+[[exercise.case]]
+stdin = """
+1 2 3
+"""
+[[exercise.case]]
+stdin = """
+-1
+"""
+
+[[exercise]]
+id = "python/068"
+title = "Saltar alguns"
+level = 4
+filename = "saltar.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê uma linha com inteiros e imprime, um por linha, só os que **não**
+são múltiplos de 3. Usa `continue`."""
+solution = """
+for x in input().split():
+    n = int(x)
+    if n % 3 == 0:
+        continue
+    print(n)
+"""
+hints = [
+  "O `continue` salta o resto da volta e passa à seguinte.",
+  "Testa o múltiplo de 3 primeiro e salta.",
+  "Depois do `continue`, o `print` só corre para os outros.",
+]
+explanation = """
+O `continue` serve para tirar o caso que não interessa do caminho e
+deixar o resto do ciclo sem indentação extra. Com dois ou três casos a excluir,
+é a diferença entre um ciclo plano e uma pirâmide de `if`.
+
+É a mesma ideia das «cláusulas de guarda» numa função: tratar o caso trivial
+primeiro, e sair."""
+[[exercise.case]]
+stdin = """
+1 2 3 4 5 6
+"""
+[[exercise.case]]
+stdin = """
+3 6 9
+"""
+[[exercise.case]]
+stdin = """
+1
+"""
+
+[[exercise]]
+id = "python/069"
+title = "O else de um ciclo"
+level = 4
+filename = "for-else.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê uma linha com inteiros. Se algum for negativo, imprime
+`tem negativo` e para. Se nenhum for, imprime `todos positivos`.
+
+Faz com `for ... else`, sem variável de bandeira."""
+solution = """
+for x in input().split():
+    if int(x) < 0:
+        print("tem negativo")
+        break
+else:
+    print("todos positivos")
+"""
+hints = [
+  "Um `for` pode ter um `else`, alinhado com o `for`.",
+  "Esse `else` corre quando o ciclo acabou **sem** `break`.",
+  "Põe o `print(\"tem negativo\")` e o `break` dentro do `if`.",
+]
+explanation = """
+O `else` de um ciclo corre quando não houve `break`. Lê-se melhor
+como «senão, se não houve interrupção» — e é a resposta exacta a «procurei e
+não encontrei».
+
+Sem ele, a forma honesta é a variável de bandeira do exercício 067. Com ele, não
+há estado nenhum para esquecer de actualizar.
+
+É uma construção que praticamente só o Python tem, e é a razão de muita gente
+que escreve Python há anos nunca a ter visto."""
+[[exercise.case]]
+stdin = """
+1 -2 3
+"""
+[[exercise.case]]
+stdin = """
+1 2 3
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+
+[[exercise]]
+id = "python/070"
+title = "Ler até uma sentinela"
+level = 4
+filename = "sentinela.py"
+requires = ["python-controlo"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê linhas e imprime cada uma em maiúsculas, até receber a linha
+`fim`. O `fim` não se imprime.
+
+Garantimos que o `fim` está sempre lá."""
+solution = """
+while True:
+    linha = input()
+    if linha == "fim":
+        break
+    print(linha.upper())
+"""
+hints = [
+  "Não sabes quantas linhas há: é um `while True`.",
+  "O teste da sentinela é feito **depois** de ler, com um `break`.",
+  "O `.upper()` devolve o texto em maiúsculas.",
+]
+explanation = """
+Este é o `do...while` que o Python não tem: `while True` com o
+`break` no meio. A condição de saída fica onde é testada, que é mais claro do
+que repetir a leitura antes do ciclo.
+
+O `input()` levanta `EOFError` se a entrada acabar sem a sentinela. Por isso um
+programa que não controla a entrada lê com `for linha in sys.stdin`, que acaba
+sozinho — e é o que o exercício 060 faz."""
+[[exercise.case]]
+stdin = """
+ola
+mundo
+fim
+"""
+[[exercise.case]]
+stdin = """
+fim
+"""
+
+[[exercise]]
+id = "python/071"
+title = "Ciclos encaixados"
+level = 4
+filename = "tabuada.py"
+requires = ["python-controlo"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê um inteiro `n` e imprime a tabuada de `1` a `n`: uma linha por
+cada `i`, com os produtos `i * j` para `j` de 1 a `n`, separados por espaços.
+
+    3
+    -> 1 2 3
+       2 4 6
+       3 6 9"""
+solution = """
+n = int(input())
+for i in range(1, n + 1):
+    linha = []
+    for j in range(1, n + 1):
+        linha.append(str(i * j))
+    print(" ".join(linha))
+"""
+hints = [
+  "Dois `for`, um dentro do outro.",
+  "O de fora manda nas linhas; o de dentro constrói cada linha.",
+  "Junta os produtos de cada linha numa lista e imprime com `join`.",
+]
+explanation = """
+O ciclo de fora é a linha, o de dentro é a coluna. A lista
+intermédia existe porque o `print` acrescenta mudança de linha: sem ela, cada
+produto sairia numa linha sua.
+
+A alternativa é `print(valor, end=\" \")` e um `print()` vazio no fim de cada
+linha — funciona, mas deixa um espaço a mais no fim de cada linha, e isso conta
+quando a saída é comparada caractere a caractere."""
+[[exercise.case]]
+stdin = """
+3
+"""
+[[exercise.case]]
+stdin = """
+1
+"""
+[[exercise.case]]
+stdin = """
+5
+"""
+
+[[exercise]]
+id = "python/072"
+title = "Índice e valor"
+level = 4
+filename = "enumerar.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime uma linha por palavra, no
+formato `índice: palavra`, começando o índice em `1`.
+
+    ana bo
+    -> 1: ana
+       2: bo"""
+solution = """
+for i, palavra in enumerate(input().split(), 1):
+    print(f"{i}: {palavra}")
+"""
+hints = [
+  "O `enumerate` dá o índice e o valor de uma vez.",
+  "Aceita um segundo argumento: por onde começar a contar.",
+  "`for i, palavra in enumerate(lista, 1):`",
+]
+explanation = """
+`enumerate(lista, 1)` é a forma de numerar a partir de 1 sem
+escrever `i + 1` em todo o corpo do ciclo.
+
+O alternativo `for i in range(len(lista))` e depois `lista[i]` funciona e é o
+que quem vem do C escreve primeiro. É mais longo, mais fácil de errar na
+fronteira, e não funciona em coisas que não têm índice — como um ficheiro ou um
+gerador."""
+[[exercise.case]]
+stdin = """
+ana bo
+"""
+[[exercise.case]]
+stdin = """
+so
+"""
+
+[[exercise]]
+id = "python/073"
+title = "Duas listas lado a lado"
+level = 4
+filename = "zip.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê duas linhas: a primeira com nomes, a segunda com números, ambos
+separados por espaços. Imprime uma linha por par, no formato `nome=numero`.
+
+    ana bo
+    30 25
+    -> ana=30
+       bo=25"""
+solution = """
+nomes = input().split()
+numeros = input().split()
+for nome, numero in zip(nomes, numeros):
+    print(f"{nome}={numero}")
+"""
+hints = [
+  "O `zip` percorre duas colecções ao mesmo tempo.",
+  "Cada volta dá um par, que se desempacota em duas variáveis.",
+  "`for nome, numero in zip(nomes, numeros):`",
+]
+explanation = """
+O `zip` é a resposta a «dois índices em paralelo» sem índices
+nenhuns. Em C, seria um ciclo com um `i` e dois arrays, e a responsabilidade de
+não passar do fim do mais curto.
+
+O `zip` para no fim do **mais curto** e não se queixa — o que é cómodo e
+perigoso ao mesmo tempo, e é o exercício seguinte."""
+[[exercise.case]]
+stdin = """
+ana bo
+30 25
+"""
+[[exercise.case]]
+stdin = """
+um
+1
+"""
+
+[[exercise]]
+id = "python/074"
+title = "zip para no mais curto"
+level = 4
+filename = "zip-curto.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê duas linhas com palavras, que podem ter tamanhos diferentes.
+Imprime **duas linhas**: quantos pares o `zip` produz, e a diferença de
+comprimento entre as duas listas (em valor absoluto)."""
+solution = """
+a = input().split()
+b = input().split()
+pares = list(zip(a, b))
+print(len(pares))
+print(abs(len(a) - len(b)))
+"""
+hints = [
+  "O `list(zip(a, b))` materializa os pares numa lista.",
+  "O número de pares é o comprimento do mais curto.",
+  "A diferença é `abs(len(a) - len(b))`.",
+]
+explanation = """
+O `zip` para no mais curto e deixa cair o resto **sem avisar**. Na
+maior parte dos casos é o que se quer; quando não é, o silêncio esconde dados
+perdidos.
+
+Para nunca perder nada há duas saídas: verificar os comprimentos antes, como
+este exercício faz, ou usar `itertools.zip_longest`, que enche o que falta.
+
+É o mesmo tipo de armadilha do `strncpy` em C: faz o que diz, e o que diz não é
+o que a maior parte das pessoas espera."""
+[[exercise.case]]
+stdin = """
+a b c
+1 2
+"""
+[[exercise.case]]
+stdin = """
+a
+1 2 3
+"""
+[[exercise.case]]
+stdin = """
+a b
+1 2
+"""
+
+[[exercise]]
+id = "python/075"
+title = "any e all"
+level = 4
+filename = "any-all.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê uma linha com inteiros e imprime duas linhas: `True` ou `False`
+para «algum é negativo?» e para «são todos pares?»."""
+solution = """
+numeros = [int(x) for x in input().split()]
+print(any(n < 0 for n in numeros))
+print(all(n % 2 == 0 for n in numeros))
+"""
+hints = [
+  "O `any(...)` é verdadeiro se **algum** elemento for verdadeiro.",
+  "O `all(...)` é verdadeiro se **todos** forem.",
+  "Dentro dos parêntesis vai uma condição por elemento: `n < 0 for n in numeros`.",
+]
+explanation = """
+`any` e `all` substituem um ciclo com `break` e uma bandeira, e
+dizem em voz alta o que se pergunta.
+
+Os dois param no primeiro elemento que decide: o `any` no primeiro verdadeiro, o
+`all` no primeiro falso. Numa lista enorme, isso é a diferença entre uma volta e
+um milhão.
+
+E repara no caso vazio: `any([])` é `False` e `all([])` é `True`. O «todos» de
+nenhum elemento é verdadeiro — é a convenção da lógica, e já apanhou muita
+validação de formulário vazio."""
+[[exercise.case]]
+stdin = """
+2 4 6
+"""
+[[exercise.case]]
+stdin = """
+1 -2 3
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+
+[[exercise]]
+id = "python/076"
+title = "FizzBuzz"
+level = 4
+filename = "fizzbuzz.py"
+requires = ["python-controlo"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê um inteiro `n` e imprime os números de 1 a `n`, um por linha,
+com estas trocas: múltiplos de 3 imprimem `Fizz`, múltiplos de 5 imprimem
+`Buzz`, e múltiplos de ambos imprimem `FizzBuzz`."""
+solution = """
+n = int(input())
+for i in range(1, n + 1):
+    if i % 15 == 0:
+        print("FizzBuzz")
+    elif i % 3 == 0:
+        print("Fizz")
+    elif i % 5 == 0:
+        print("Buzz")
+    else:
+        print(i)
+"""
+hints = [
+  "A ordem dos testes importa: o caso dos dois tem de vir primeiro.",
+  "Múltiplo de 3 e de 5 é múltiplo de 15.",
+  "Quatro ramos: 15, 3, 5, e o número.",
+]
+explanation = """
+O exercício é sobre a **ordem** dos ramos. Testar o 3 primeiro faz
+o 15 imprimir `Fizz` e nunca chegar ao `FizzBuzz`, e o programa parece
+funcionar: os primeiros catorze números saem todos certos.
+
+É por isso que é a pergunta de entrevista mais usada do mundo — não pelo
+`%`, mas por mostrar se quem escreve pensa nos casos que se sobrepõem."""
+[[exercise.case]]
+stdin = """
+15
+"""
+[[exercise.case]]
+stdin = """
+5
+"""
+[[exercise.case]]
+stdin = """
+1
+"""
+
+[[exercise]]
+id = "python/077"
+title = "Somar as linhas de uma matriz"
+level = 4
+filename = "somar-linhas.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê linhas com inteiros separados por espaços, até ao fim da
+entrada, e imprime a soma de cada linha, uma por linha.
+
+    1 2 3
+    10 20
+    -> 6
+       30
+
+Lê com `for linha in sys.stdin`."""
+solution = """
+import sys
+
+for linha in sys.stdin:
+    valores = linha.split()
+    if not valores:
+        continue
+    total = 0
+    for x in valores:
+        total += int(x)
+    print(total)
+"""
+hints = [
+  "`for linha in sys.stdin:` dá cada linha, com a mudança de linha incluída.",
+  "O `split()` resolve a mudança de linha e os espaços de uma vez.",
+  "Soma num acumulador e imprime no fim de cada linha.",
+]
+explanation = """
+Duas estruturas encaixadas, mas de naturezas diferentes: o ciclo de
+fora percorre a **entrada** (não sabe quantas linhas há) e o de dentro percorre
+uma lista (sabe exactamente).
+
+O `if not valores: continue` protege de linhas vazias, que uma entrada real
+tem sempre. Um programa que rebenta numa linha vazia no fim do ficheiro é o
+caso de teste que ninguém escreve e que acontece sempre."""
+[[exercise.case]]
+stdin = """
+1 2 3
+10 20
+"""
+[[exercise.case]]
+stdin = """
+5
+"""
+[[exercise.case]]
+stdin = """
+1 1
+
+2 2
+"""
+
+[[exercise]]
+id = "python/078"
+title = "Transpor uma matriz"
+level = 4
+filename = "transpor.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Parte de `m = [[1, 2, 3], [4, 5, 6]]`, que tem 2 linhas e 3
+colunas. Imprime a transposta — 3 linhas e 2 colunas — uma linha por linha, com
+os valores separados por espaços.
+
+    1 4
+    2 5
+    3 6
+
+Com dois ciclos e índices."""
+solution = """
+m = [[1, 2, 3], [4, 5, 6]]
+linhas = len(m)
+colunas = len(m[0])
+for j in range(colunas):
+    saida = []
+    for i in range(linhas):
+        saida.append(str(m[i][j]))
+    print(" ".join(saida))
+"""
+hints = [
+  "A linha `j` da transposta é a coluna `j` da original.",
+  "O ciclo de fora anda nas colunas, o de dentro nas linhas.",
+  "O elemento é `m[i][j]`, com o `i` a variar dentro.",
+]
+explanation = """
+Transpor é trocar o papel dos dois índices, e é o exercício que
+obriga a ter claro qual é qual: `m[i][j]` é linha `i`, coluna `j`, e não há
+simetria nenhuma a salvar quem os troque.
+
+Em C, com `int m[2][3]`, trocar os índices lê memória válida e dá um resultado
+errado sem aviso. Aqui, `m[2]` daria `IndexError` — o erro aparece onde foi
+cometido.
+
+Com compreensões e `zip`, isto é uma linha: `list(zip(*m))`. Fica para o
+conceito seguinte."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/079"
+title = "O máximo, à mão"
+level = 4
+filename = "maximo.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê uma linha com inteiros e imprime o maior, **sem usar** `max`.
+
+Começa com o primeiro elemento como candidato."""
+solution = """
+numeros = [int(x) for x in input().split()]
+maior = numeros[0]
+for n in numeros:
+    if n > maior:
+        maior = n
+print(maior)
+"""
+hints = [
+  "Não comeces com zero: com todos os números negativos, o zero ganhava.",
+  "Começa com o primeiro elemento da lista.",
+  "Percorre os restantes e troca quando encontrares um maior.",
+]
+explanation = """
+O valor inicial é a única decisão deste algoritmo, e é onde está o
+bug clássico: começar em `0` dá `0` para a lista `[-5, -3]`.
+
+Começar com o primeiro elemento é correcto e tem um preço: a lista vazia dá
+`IndexError`. O `max([])` do Python levanta `ValueError` pela mesma razão — o
+maior de nenhum número não existe, e inventar um valor seria pior."""
+[[exercise.case]]
+stdin = """
+3 9 2
+"""
+[[exercise.case]]
+stdin = """
+-5 -3
+"""
+[[exercise.case]]
+stdin = """
+7
+"""
+
+[[exercise]]
+id = "python/080"
+title = "Inverter uma lista, à mão"
+level = 4
+filename = "inverter-mao.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime-as na ordem inversa, separadas
+por espaços, **sem usar** `[::-1]`, `reverse` nem `reversed`.
+
+Troca os elementos dois a dois, com dois índices a aproximarem-se."""
+solution = """
+palavras = input().split()
+i = 0
+j = len(palavras) - 1
+while i < j:
+    palavras[i], palavras[j] = palavras[j], palavras[i]
+    i += 1
+    j -= 1
+print(" ".join(palavras))
+"""
+hints = [
+  "Um índice no início, outro no fim.",
+  "A troca é `a[i], a[j] = a[j], a[i]`.",
+  "O ciclo corre enquanto `i < j`: no meio, param.",
+]
+explanation = """
+É o algoritmo do `ft_strrev`, com a troca numa linha em vez de três.
+A condição é `i < j` e não `i <= j`: com `i == j` a troca é consigo mesmo, e com
+`<=` o elemento do meio seria trocado sem necessidade.
+
+Faz a conta para uma lista de 4 elementos: duas trocas (0-3 e 1-2). Para 5
+elementos: também duas, e o do meio fica quieto. É o teste mental que apanha
+este tipo de ciclo."""
+[[exercise.case]]
+stdin = """
+a b c d
+"""
+[[exercise.case]]
+stdin = """
+a b c
+"""
+[[exercise.case]]
+stdin = """
+so
+"""
+
+[[exercise]]
+id = "python/081"
+title = "Quantos dígitos tem"
+level = 4
+filename = "digitos.py"
+requires = ["python-controlo"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê um inteiro **não negativo** e imprime quantos dígitos tem, usando
+um `while` e divisões por 10. Não uses `str` nem `len`.
+
+O `0` tem um dígito."""
+solution = """
+n = int(input())
+contador = 0
+while n > 0:
+    n //= 10
+    contador += 1
+if contador == 0:
+    contador = 1
+print(contador)
+"""
+hints = [
+  "Dividir por 10 tira um dígito: `n //= 10`.",
+  "Conta as divisões até `n` chegar a zero.",
+  "O `0` nunca entra no ciclo: trata-o à parte.",
+]
+explanation = """
+É o algoritmo que o `ft_putnbr` usa por dentro, e o zero é sempre o
+caso que falha: com `n = 0` o ciclo não corre e o contador fica a zero.
+
+Em C, o mesmo algoritmo tem mais um caso a tratar — o `INT_MIN`, que não tem
+simétrico — e é exactamente por isso que existe um exercício de rank 02 só para
+ele. Em Python o inteiro não tem limite e esse caso desaparece."""
+[[exercise.case]]
+stdin = """
+12345
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+[[exercise.case]]
+stdin = """
+9
+"""
+[[exercise.case]]
+stdin = """
+1000000
+"""
+
+[[exercise]]
+id = "python/082"
+title = "Uma tabela alinhada"
+level = 4
+filename = "tabela.py"
+requires = ["python-controlo"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê um inteiro `n` e imprime a tabuada de 1 a `n` com cada número
+alinhado à direita em **quatro** colunas, sem espaço a mais no fim da linha.
+
+    2
+    ->    1   2
+          2   4"""
+solution = """
+n = int(input())
+for i in range(1, n + 1):
+    celulas = []
+    for j in range(1, n + 1):
+        celulas.append(f"{i * j:4d}")
+    print("".join(celulas))
+"""
+hints = [
+  "O `:4d` numa f-string alinha um inteiro à direita em 4 colunas.",
+  "Constrói cada célula já formatada e junta-as sem separador.",
+  "`\"\".join(celulas)` — sem espaços, porque o alinhamento já os põe.",
+]
+explanation = """
+O `:4d` é o `%4d` do `printf`: largura mínima, alinhado à direita. É
+o que faz uma tabela parecer uma tabela sem contar espaços à mão.
+
+O `join` sem separador é deliberado: se cada célula já ocupa quatro colunas,
+acrescentar espaços entre elas desalinharia tudo — e um espaço a mais no fim da
+linha é a diferença que faz uma comparação automática falhar."""
+[[exercise.case]]
+stdin = """
+2
+"""
+[[exercise.case]]
+stdin = """
+4
+"""
+[[exercise.case]]
+stdin = """
+1
+"""
+
+[[exercise]]
+id = "python/083"
+title = "Um triângulo"
+level = 4
+filename = "triangulo.py"
+requires = ["python-controlo"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê um inteiro `n` e imprime um triângulo de asteriscos alinhado à
+direita, com `n` linhas:
+
+    3
+    ->   *
+        **
+       ***
+
+A primeira linha tem `n - 1` espaços e um asterisco; a última tem `n`
+asteriscos e nenhum espaço."""
+solution = """
+n = int(input())
+for i in range(1, n + 1):
+    print(" " * (n - i) + "*" * i)
+"""
+hints = [
+  "O `\" \" * k` repete o espaço `k` vezes.",
+  "Na linha `i`, há `n - i` espaços e `i` asteriscos.",
+  "Uma linha só: `print(\" \" * (n - i) + \"*\" * i)`.",
+]
+explanation = """
+A multiplicação de textos dispensa o ciclo de dentro: o que em C são
+dois ciclos encaixados e dois `putchar`, aqui é uma expressão.
+
+A parte que custa é a conta `n - i`, e a forma de a acertar é escrever as três
+primeiras linhas no papel com `n = 3`. Vale para todos os exercícios de desenho,
+e há-os em todos os ranks de exame."""
+[[exercise.case]]
+stdin = """
+3
+"""
+[[exercise.case]]
+stdin = """
+1
+"""
+[[exercise.case]]
+stdin = """
+5
+"""
+
+[[exercise]]
+id = "python/084"
+title = "Ordenar à mão"
+level = 4
+filename = "ordenar-mao.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê uma linha com inteiros e imprime-os ordenados do menor para o
+maior, separados por espaços, **sem usar** `sort` nem `sorted`.
+
+Usa o método que quiseres — selecção, inserção ou bolha."""
+solution = """
+numeros = [int(x) for x in input().split()]
+for i in range(len(numeros)):
+    menor = i
+    for j in range(i + 1, len(numeros)):
+        if numeros[j] < numeros[menor]:
+            menor = j
+    numeros[i], numeros[menor] = numeros[menor], numeros[i]
+print(" ".join(str(n) for n in numeros))
+"""
+hints = [
+  "Ordenação por selecção: encontra o menor do resto e põe-no na posição `i`.",
+  "O ciclo de dentro começa em `i + 1` e guarda o **índice** do menor.",
+  "No fim de cada volta, troca `numeros[i]` com `numeros[menor]`.",
+]
+explanation = """
+A selecção guarda o **índice** do menor, não o valor: é o índice que
+permite a troca. Guardar o valor é o erro mais comum, e o sintoma é uma lista com
+elementos repetidos e outros desaparecidos.
+
+São `n²/2` comparações. Para dez números não se nota; para dez mil, são 50
+milhões de comparações contra as 130 mil do `sorted`, que usa Timsort.
+
+Este é o algoritmo do `push_swap` sem as restrições de operações — e fazê-lo
+aqui, sem ponteiros, mostra que a parte difícil do push_swap não é ordenar."""
+[[exercise.case]]
+stdin = """
+3 1 2
+"""
+[[exercise.case]]
+stdin = """
+5 4 3 2 1
+"""
+[[exercise.case]]
+stdin = """
+-1 -5 0
+"""
+[[exercise.case]]
+stdin = """
+7
+"""
+
+[[exercise]]
+id = "python/085"
+title = "Busca binária"
+level = 4
+filename = "busca.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê uma linha com inteiros **já ordenados** e uma segunda linha com
+um inteiro a procurar. Imprime o índice onde ele está (contando de zero), ou
+`-1` se não estiver.
+
+Usa busca binária, não um ciclo linear."""
+solution = """
+numeros = [int(x) for x in input().split()]
+alvo = int(input())
+baixo = 0
+alto = len(numeros) - 1
+resposta = -1
+while baixo <= alto:
+    meio = (baixo + alto) // 2
+    if numeros[meio] == alvo:
+        resposta = meio
+        break
+    if numeros[meio] < alvo:
+        baixo = meio + 1
+    else:
+        alto = meio - 1
+print(resposta)
+"""
+hints = [
+  "Dois limites, `baixo` e `alto`, e o meio é `(baixo + alto) // 2`.",
+  "Se o meio é menor que o alvo, o alvo está à direita: `baixo = meio + 1`.",
+  "A condição do ciclo é `baixo <= alto` — com `<` perdias o último elemento.",
+]
+explanation = """
+Três decisões, e cada uma tem um erro clássico: o `<=` na condição
+(com `<`, uma lista de um elemento nunca é testada), o `meio + 1` e o `meio - 1`
+(sem eles, ciclo infinito), e o `//` em vez de `/` (que daria um índice real e
+`TypeError`).
+
+Em C há um quarto erro, que aqui não existe: `(baixo + alto)` pode transbordar
+num `int`, e a forma correcta é `baixo + (alto - baixo) / 2`. Com inteiros sem
+limite, o problema desaparece.
+
+São `log₂(n)` comparações: vinte voltas para um milhão de elementos."""
+[[exercise.case]]
+stdin = """
+1 3 5 7 9
+7
+"""
+[[exercise.case]]
+stdin = """
+1 3 5 7 9
+4
+"""
+[[exercise.case]]
+stdin = """
+1
+1
+"""
+[[exercise.case]]
+stdin = """
+2 4
+2
+"""
+
+[[exercise]]
+id = "python/086"
+title = "Soma com condição"
+level = 4
+filename = "soma-pares.py"
+requires = ["python-controlo"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê um inteiro `n` e imprime duas linhas: a soma dos números pares
+de 1 a `n`, e a soma dos ímpares."""
+solution = """
+n = int(input())
+pares = 0
+impares = 0
+for i in range(1, n + 1):
+    if i % 2 == 0:
+        pares += i
+    else:
+        impares += i
+print(pares)
+print(impares)
+"""
+hints = [
+  "Dois acumuladores, os dois a zero antes do ciclo.",
+  "Dentro do ciclo, um `if/else` decide a qual somar.",
+  "Imprime os dois no fim, pares primeiro.",
+]
+explanation = """
+Aqui o `if/else` é correcto — um número é par **ou** ímpar, nunca
+os dois — ao contrário do exercício 058, onde as condições se sobrepunham e dois
+`if` separados eram obrigatórios.
+
+Saber quando os casos são exclusivos e quando não são é a diferença entre o
+`elif` e o `if` repetido, e é o erro que mais sobrevive a uma revisão de
+código."""
+[[exercise.case]]
+stdin = """
+10
+"""
+[[exercise.case]]
+stdin = """
+1
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+
+[[exercise]]
+id = "python/087"
+title = "Máximo divisor comum"
+level = 4
+filename = "mdc.py"
+requires = ["python-controlo"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê dois inteiros positivos e imprime o máximo divisor comum, com o
+algoritmo de Euclides: enquanto `b` não for zero, `a, b = b, a % b`.
+
+    12
+    18
+    -> 6"""
+solution = """
+a = int(input())
+b = int(input())
+while b != 0:
+    a, b = b, a % b
+print(a)
+"""
+hints = [
+  "O ciclo corre enquanto `b` não for zero.",
+  "Dentro, a troca é `a, b = b, a % b`, numa linha.",
+  "No fim, a resposta é o `a`.",
+]
+explanation = """
+Três linhas para um algoritmo de 2300 anos. A troca simultânea é o
+que o torna tão curto: sem ela, precisarias de um `tmp` para não perder o `b`
+antes de calcular `a % b`.
+
+Em C são cinco linhas e um `tmp`. O algoritmo é o mesmo; a diferença é só a
+sintaxe da troca — e é por isso que este exercício aparece aqui e não no trilho
+de C."""
+[[exercise.case]]
+stdin = """
+12
+18
+"""
+[[exercise.case]]
+stdin = """
+7
+13
+"""
+[[exercise.case]]
+stdin = """
+100
+10
+"""
+
+[[exercise]]
+id = "python/088"
+title = "Os primos até n"
+level = 4
+filename = "primos.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê um inteiro `n` e imprime todos os números primos de 2 a `n`,
+separados por espaços, numa linha.
+
+    10
+    -> 2 3 5 7
+
+Com `n < 2`, imprime uma linha vazia."""
+solution = """
+n = int(input())
+primos = []
+for candidato in range(2, n + 1):
+    divisor = 2
+    primo = True
+    while divisor * divisor <= candidato:
+        if candidato % divisor == 0:
+            primo = False
+            break
+        divisor += 1
+    if primo:
+        primos.append(str(candidato))
+print(" ".join(primos))
+"""
+hints = [
+  "Para cada candidato, procura um divisor a partir de 2.",
+  "Basta testar até à raiz: `while divisor * divisor <= candidato`.",
+  "Uma bandeira `primo` e um `break` quando encontras um divisor.",
+]
+explanation = """
+A parada na raiz quadrada não é uma optimização opcional: é o que
+torna o algoritmo utilizável. Se `candidato = a * b`, um dos dois não passa da
+raiz, por isso testar acima dela é trabalho repetido.
+
+O `divisor * divisor <= candidato` evita a raiz quadrada e os reais todos — e
+assim não há imprecisão de `float` a decidir se um número é primo."""
+[[exercise.case]]
+stdin = """
+10
+"""
+[[exercise.case]]
+stdin = """
+2
+"""
+[[exercise.case]]
+stdin = """
+1
+"""
+[[exercise.case]]
+stdin = """
+30
+"""
+
+[[exercise]]
+id = "python/089"
+title = "Fibonacci"
+level = 4
+filename = "fibonacci.py"
+requires = ["python-controlo"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê um inteiro `n` e imprime os primeiros `n` números de Fibonacci,
+separados por espaços, começando em `0 1`.
+
+    7
+    -> 0 1 1 2 3 5 8
+
+Com `n = 0`, imprime uma linha vazia."""
+solution = """
+n = int(input())
+saida = []
+a = 0
+b = 1
+for _ in range(n):
+    saida.append(str(a))
+    a, b = b, a + b
+print(" ".join(saida))
+"""
+hints = [
+  "Duas variáveis, `a = 0` e `b = 1`.",
+  "Cada volta imprime o `a` e avança: `a, b = b, a + b`.",
+  "O `_` é o nome que se dá à variável de ciclo que não se usa.",
+]
+explanation = """
+A troca simultânea outra vez, e aqui é indispensável: com
+`a = b` e depois `b = a + b`, o `b` novo seria calculado com o `a` já mudado.
+
+A versão recursiva — `fib(n) = fib(n-1) + fib(n-2)` — é bonita e inutilizável:
+recalcula os mesmos valores em árvore e, para `n = 40`, faz mais de 300 milhões
+de chamadas. Esta faz `n`.
+
+O `_` é uma convenção, não uma palavra reservada: é uma variável normal, com um
+nome que diz «não me interessa»."""
+[[exercise.case]]
+stdin = """
+7
+"""
+[[exercise.case]]
+stdin = """
+1
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+[[exercise.case]]
+stdin = """
+20
+"""
+
+[[exercise]]
+id = "python/090"
+title = "Um ciclo de comandos"
+level = 4
+filename = "comandos.py"
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-controlo"]
+allowed_imports = []
+statement = """
+Lê linhas até ao fim da entrada. Cada linha é um comando:
+
+- `soma N` — acrescenta `N` ao total
+- `tira N` — subtrai `N` ao total
+- `mostra` — imprime o total actual
+- qualquer outra coisa — imprime `comando desconhecido`
+
+O total começa a zero. Lê com `for linha in sys.stdin`."""
+solution = """
+import sys
+
+total = 0
+for linha in sys.stdin:
+    partes = linha.split()
+    if not partes:
+        continue
+    if partes[0] == "soma" and len(partes) == 2:
+        total += int(partes[1])
+    elif partes[0] == "tira" and len(partes) == 2:
+        total -= int(partes[1])
+    elif partes[0] == "mostra" and len(partes) == 1:
+        print(total)
+    else:
+        print("comando desconhecido")
+"""
+hints = [
+  "Parte cada linha em palavras: a primeira é o comando.",
+  "Verifica o número de palavras, não só o nome: `soma` sem número é inválido.",
+  "O último `else` apanha tudo o que não encaixa.",
+]
+explanation = """
+Junta tudo: ciclo sobre a entrada, cadeia de decisões, acumulador e
+conversão. É a forma de um interpretador de comandos, e a mesma estrutura do
+laço do próprio ft42.
+
+A verificação do número de palavras é o que separa um parser de uma
+demonstração: `soma` sozinho levantaria `IndexError` no `partes[1]`, e o
+programa morria na linha errada.
+
+O `else` final é obrigatório em qualquer coisa que leia comandos de fora.
+Programa que ignora o que não entende é programa que esconde erros de quem o
+usa."""
+[[exercise.case]]
+stdin = """
+soma 5
+soma 10
+mostra
+tira 3
+mostra
+"""
+[[exercise.case]]
+stdin = """
+mostra
+"""
+[[exercise.case]]
+stdin = """
+voa
+soma
+mostra
+"""
+[[exercise.case]]
+stdin = """
+soma 1
+tira 1
+mostra
+"""

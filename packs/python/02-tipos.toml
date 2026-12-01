@@ -1,0 +1,1012 @@
+#  Trilho de Python, exercicios 011-030 -- tipos, numeros e verdade.
+#
+#  O conceito e `python-tipos`. A progressao e a ordem dos ids: comeca em somar
+#  dois inteiros e acaba num conversor com validacao.
+#
+#  Quem vem do C ja sabe o que e um inteiro. O que nao sabe e o que muda: duas
+#  divisoes, o resto com o sinal do divisor, inteiros sem transbordo, e um `if`
+#  que aceita qualquer valor. Cada exercicio ataca uma dessas diferencas.
+
+[[exercise]]
+id = "python/011"
+title = "Somar dois inteiros"
+level = 4
+filename = "soma2.py"
+requires = ["python-base"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê duas linhas do stdin, cada uma com um número inteiro, e imprime a soma.
+
+    1
+    2
+    -> 3
+
+O `input()` devolve **texto**. `"1" + "2"` dá `"12"`, não `3`."""
+solution = """
+a = int(input())
+b = int(input())
+print(a + b)
+"""
+hints = [
+  "O `input()` devolve texto, mesmo quando o texto é um número.",
+  "O `int()` converte texto em inteiro: `int(\"42\")`.",
+  "`a = int(input())`, outra vez para o `b`, e `print(a + b)`.",
+]
+explanation = """
+A conversão é o passo que não se pode saltar. O `input()` devolve
+sempre `str`, e `+` entre textos junta-os em vez de os somar — por isso
+`"1" + "2"` é `"12"`.
+
+Em C a conversão também existe (`atoi`), mas o compilador avisa quando se
+esquece dela. Aqui não há aviso nenhum: o programa corre e dá o resultado
+errado, que é a pior das duas coisas."""
+[[exercise.case]]
+stdin = """
+1
+2
+"""
+[[exercise.case]]
+stdin = """
+-5
+5
+"""
+[[exercise.case]]
+stdin = """
+1000000000000
+1
+"""
+
+[[exercise]]
+id = "python/012"
+title = "As duas divisões"
+level = 4
+filename = "dividir.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê dois inteiros, `a` e `b`, e imprime **três linhas**: a divisão
+real, a divisão inteira e o resto.
+
+    7
+    2
+    -> 3.5
+       3
+       1
+
+Usa `/`, `//` e `%`, nessa ordem, uma por linha."""
+solution = """
+a = int(input())
+b = int(input())
+print(a / b)
+print(a // b)
+print(a % b)
+"""
+hints = [
+  "O `/` dá sempre um real, mesmo quando a divisão é exacta.",
+  "O `//` é a divisão inteira e o `%` é o resto.",
+  "Três `print`, um por operador: `a / b`, `a // b`, `a % b`.",
+]
+explanation = """
+São três operações diferentes e é essa a diferença para o C, onde
+`/` muda de significado conforme os tipos dos operandos.
+
+Em Python o `/` é sempre real — `4 / 2` dá `2.0`, com o `.0` à vista — e o `//`
+é sempre inteiro. Não há ambiguidade e não há promoção silenciosa de tipos."""
+[[exercise.case]]
+stdin = """
+7
+2
+"""
+[[exercise.case]]
+stdin = """
+10
+5
+"""
+[[exercise.case]]
+stdin = """
+1
+3
+"""
+
+[[exercise]]
+id = "python/013"
+title = "A divisão inteira arredonda para baixo"
+level = 4
+filename = "negativos.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê um inteiro `n` (que pode ser negativo) e imprime duas linhas:
+`n // 2` e `n % 2`.
+
+Com `-7`, o C daria `-3` e `-1`. O Python dá outra coisa — descobre qual, e
+percebe porquê antes de ler a explicação."""
+solution = """
+n = int(input())
+print(n // 2)
+print(n % 2)
+"""
+hints = [
+  "Não há truque: são os mesmos dois operadores do exercício anterior.",
+  "O resultado para `-7` não é `-3`. Experimenta.",
+  "`print(n // 2)` e `print(n % 2)`.",
+]
+explanation = """
+O `//` arredonda para **baixo**, não para zero: `-7 // 2` é `-4`,
+porque `-4` é o maior inteiro que não passa de `-3.5`. O C trunca para zero e dá
+`-3`.
+
+Daí vem o resto: o Python garante `a == (a // b) * b + a % b`, e com `-4 * 2`
+igual a `-8` o resto tem de ser `1`. Em C é `-1`.
+
+Isto importa a sério em índices circulares: `(i - 1) % n` em Python nunca é
+negativo, e em C é."""
+[[exercise.case]]
+stdin = """
+-7
+"""
+[[exercise.case]]
+stdin = """
+7
+"""
+[[exercise.case]]
+stdin = """
+-1
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+
+[[exercise]]
+id = "python/014"
+title = "Potências"
+level = 4
+filename = "potencia.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê dois inteiros, `base` e `expoente`, e imprime a potência.
+
+    2
+    10
+    -> 1024
+
+Em Python a potência tem operador próprio. Não precisas de ciclo nem de
+importar nada."""
+solution = """
+base = int(input())
+expoente = int(input())
+print(base ** expoente)
+"""
+hints = [
+  "O operador tem dois caracteres.",
+  "É `**`, não `^` — o `^` é o ou-exclusivo de bits.",
+  "`print(base ** expoente)`.",
+]
+explanation = """
+O `**` é potência; o `^` é XOR de bits, como em C. Quem escreve
+`2 ^ 10` esperando `1024` recebe `8`, e o programa não se queixa.
+
+E repara no que isto consegue: `2 ** 1000` dá um inteiro exacto com 302
+dígitos. Em C precisarias de uma biblioteca de precisão arbitrária."""
+[[exercise.case]]
+stdin = """
+2
+10
+"""
+[[exercise.case]]
+stdin = """
+2
+100
+"""
+[[exercise.case]]
+stdin = """
+7
+0
+"""
+
+[[exercise]]
+id = "python/015"
+title = "Texto para número, e de volta"
+level = 4
+filename = "voltas.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê uma linha com um inteiro e imprime **três linhas**:
+
+1. o número somado a 1
+2. o número como texto, com um `!` colado ao fim
+3. o comprimento desse texto
+
+Com `41`: `42`, `41!`, `3`."""
+solution = """
+texto = input()
+numero = int(texto)
+print(numero + 1)
+print(texto + "!")
+print(len(texto + "!"))
+"""
+hints = [
+  "Guarda o texto numa variável antes de o converter: precisas dos dois.",
+  "O `str()` converte um número em texto, e o `+` cola textos.",
+  "O `len()` conta os caracteres de um texto.",
+]
+explanation = """
+A mesma informação em duas formas: `41` o número, com o qual se faz
+aritmética, e `\"41\"` o texto, que se cola e se mede.
+
+O `len()` de um número não existe (`TypeError`): comprimento é propriedade do
+texto. Para contar os dígitos de um número, converte-se primeiro:
+`len(str(n))`."""
+[[exercise.case]]
+stdin = """
+41
+"""
+[[exercise.case]]
+stdin = """
+7
+"""
+[[exercise.case]]
+stdin = """
+1000
+"""
+
+[[exercise]]
+id = "python/016"
+title = "Os reais mentem um pouco"
+level = 4
+filename = "float.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Imprime **três linhas**, sem ler nada:
+
+1. o valor de `0.1 + 0.2`
+2. o resultado de `0.1 + 0.2 == 0.3`
+3. o resultado de `abs(0.1 + 0.2 - 0.3) < 1e-9`
+
+O ficheiro é só três `print`. O que interessa é o que vês na primeira linha."""
+solution = """
+print(0.1 + 0.2)
+print(0.1 + 0.2 == 0.3)
+print(abs(0.1 + 0.2 - 0.3) < 1e-9)
+"""
+hints = [
+  "Não há entrada: imprime as três expressões tal como estão no enunciado.",
+  "O `==` devolve `True` ou `False`, e o `print` mostra-o como está.",
+  "`print(0.1 + 0.2)`, `print(0.1 + 0.2 == 0.3)`, e a terceira com `abs`.",
+]
+explanation = """
+`0.1` não existe em binário, da mesma forma que `1/3` não existe em
+decimal. O que o computador guarda é o real mais próximo, e a soma de dois
+«mais próximos» erra no último bit: `0.30000000000000004`.
+
+Não é um defeito do Python — é IEEE 754, igual em C, em Java e na folha de
+cálculo. A regra prática é a terceira linha: compara-se com uma margem
+(`1e-9`), nunca com `==`.
+
+Para dinheiro, usa-se `int` de cêntimos ou o módulo `decimal`."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/017"
+title = "Duas casas decimais"
+level = 4
+filename = "duas-casas.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê dois inteiros, `a` e `b`, e imprime `a / b` com **exactamente
+duas casas decimais**.
+
+    2
+    3
+    -> 0.67
+
+Usa uma f-string com `:.2f`."""
+solution = """
+a = int(input())
+b = int(input())
+print(f"{a / b:.2f}")
+"""
+hints = [
+  "Uma f-string é um texto com um `f` antes: `f\"{x}\"`.",
+  "O formato vai depois de dois pontos, dentro das chaves: `{x:.2f}`.",
+  "`print(f\"{a / b:.2f}\")`.",
+]
+explanation = """
+O `:.2f` arredonda para duas casas e **garante** as duas casas: `2 /
+2` sai como `1.00`, não `1.0`. É o equivalente ao `%.2f` do `printf`, com a
+expressão dentro das chaves em vez de num argumento à parte.
+
+O arredondamento é o do banqueiro (meio para o par mais próximo), por isso
+`f\"{2.675:.2f}\"` dá `2.67`: a culpa é da representação binária do `2.675`, não
+do formato."""
+[[exercise.case]]
+stdin = """
+2
+3
+"""
+[[exercise.case]]
+stdin = """
+1
+8
+"""
+[[exercise.case]]
+stdin = """
+4
+2
+"""
+
+[[exercise]]
+id = "python/018"
+title = "O que é falso em Python"
+level = 4
+filename = "verdade.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Imprime uma linha por cada um destes valores, com `True` se o valor
+for verdadeiro num `if` e `False` se for falso, **por esta ordem**:
+
+    0    1    -1    ""    "0"    []    [0]    None
+
+Oito linhas. Usa `bool(...)`."""
+solution = """
+for valor in [0, 1, -1, "", "0", [], [0], None]:
+    print(bool(valor))
+"""
+hints = [
+  "O `bool()` responde exactamente à pergunta «isto é verdadeiro num if?».",
+  "Podes pôr os oito valores numa lista e percorrê-la com um `for`.",
+  "`for v in [0, 1, -1, \"\", \"0\", [], [0], None]: print(bool(v))`",
+]
+explanation = """
+A regra é «vazio ou zero é falso»: `False`, `None`, `0`, `0.0`, `\"\"`,
+`[]`, `{}`, `()`. Tudo o resto é verdadeiro.
+
+As duas que surpreendem: `\"0\"` é **verdadeiro** (é um texto com um caractere
+dentro) e `[0]` também (é uma lista com um elemento). O que conta é estar
+vazio, não o conteúdo.
+
+É por isso que o idioma é `if lista:` e não `if len(lista) > 0:` — dizem o
+mesmo, e o primeiro é o que se lê em todo o código Python."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/019"
+title = "and, or e o curto-circuito"
+level = 4
+filename = "curto.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê dois inteiros, `a` e `b`, e imprime **três linhas**:
+
+1. `a and b`
+2. `a or b`
+3. `not a`
+
+Atenção: o `and` e o `or` em Python não devolvem `True`/`False` — devolvem **um
+dos operandos**. Experimenta com `0` e `5`."""
+solution = """
+a = int(input())
+b = int(input())
+print(a and b)
+print(a or b)
+print(not a)
+"""
+hints = [
+  "Imprime as expressões directamente, sem `bool()` e sem `if`.",
+  "Com `a = 0`, o `a and b` nem olha para o `b`.",
+  "`print(a and b)`, `print(a or b)`, `print(not a)`.",
+]
+explanation = """
+O `and` devolve o primeiro operando falso, ou o último se todos
+forem verdadeiros. O `or` devolve o primeiro verdadeiro, ou o último se todos
+forem falsos. Só o `not` devolve mesmo um booleano.
+
+Daí vem o idioma `nome = entrada or \"anónimo\"`: se a entrada for vazia, fica o
+valor por omissão.
+
+E daí vem o curto-circuito: em `a and b`, se `a` for falso o `b` **não é
+avaliado**. É o que torna seguro escrever `if lista and lista[0] == 1:` — com a
+lista vazia, o segundo teste nunca corre."""
+[[exercise.case]]
+stdin = """
+0
+5
+"""
+[[exercise.case]]
+stdin = """
+3
+7
+"""
+[[exercise.case]]
+stdin = """
+4
+0
+"""
+
+[[exercise]]
+id = "python/020"
+title = "is não é =="
+level = 4
+filename = "identidade.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Imprime **quatro linhas**, sem ler nada:
+
+1. `[1, 2] == [1, 2]`
+2. `[1, 2] is [1, 2]`
+3. `None == None`
+4. `None is None`
+
+Duas listas com o mesmo conteúdo são iguais. Não são o mesmo objecto."""
+solution = """
+print([1, 2] == [1, 2])
+print([1, 2] is [1, 2])
+print(None == None)
+print(None is None)
+"""
+hints = [
+  "Quatro `print`, com as quatro expressões tal como estão escritas.",
+  "O `==` pergunta «têm o mesmo valor?»; o `is` pergunta «são o mesmo objecto?».",
+  "A segunda linha é a única que dá `False`.",
+]
+explanation = """
+O `==` compara **conteúdo** e o `is` compara **identidade** — em C,
+seria a diferença entre comparar `*a == *b` e comparar `a == b`, os ponteiros.
+
+Duas listas escritas à parte são dois objectos, por isso `is` dá `False` mesmo
+com o conteúdo igual.
+
+O `None` é um objecto único: há **um** `None` em todo o programa, e é por isso
+que se escreve `if x is None`. Com inteiros pequenos e textos curtos o `is`
+pode dar `True` por acaso, porque o interpretador reaproveita objectos — nunca
+confies nisso."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/021"
+title = "None é a ausência de valor"
+level = 4
+filename = "nada.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê uma linha. Se estiver vazia, imprime `nada`. Se tiver texto,
+imprime o texto.
+
+Resolve-o com uma variável que começa em `None`, e com `if x is None`. Uma
+linha vazia tem de dar `nada`, não uma linha vazia."""
+solution = """
+linha = input()
+valor = None
+if linha:
+    valor = linha
+if valor is None:
+    print("nada")
+else:
+    print(valor)
+"""
+hints = [
+  "Uma linha vazia é falsa num `if`: `if linha:` só entra quando tem texto.",
+  "Começa com `valor = None` e só lhe atribui a linha se ela tiver texto.",
+  "No fim: `if valor is None: print(\"nada\")` senão `print(valor)`.",
+]
+explanation = """
+`None` não é `0` nem `\"\"`: é «não há valor». A diferença conta
+quando `0` e `\"\"` são respostas legítimas — num campo de idade, `0` é uma idade
+e `None` é «não respondeu».
+
+É o `NULL` do C sem a parte perigosa: usar `None` onde se esperava um objecto
+dá `AttributeError` com a linha apontada, em vez de um segfault."""
+[[exercise.case]]
+stdin = """
+
+"""
+[[exercise.case]]
+stdin = """
+ola
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+
+[[exercise]]
+id = "python/022"
+title = "Que tipo é isto?"
+level = 4
+filename = "tipos.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê uma linha e imprime:
+
+- `inteiro` se o texto for um inteiro (com ou sem sinal `-`)
+- `real` se for um número com ponto decimal
+- `texto` se não for nenhum dos dois
+
+Com `42` -> `inteiro`. Com `3.5` -> `real`. Com `ola` -> `texto`."""
+solution = """
+linha = input().strip()
+sem_sinal = linha.lstrip("-")
+if sem_sinal.isdigit():
+    print("inteiro")
+elif sem_sinal.replace(".", "", 1).isdigit() and "." in sem_sinal:
+    print("real")
+else:
+    print("texto")
+"""
+hints = [
+  "O `.isdigit()` de um texto diz se são todos dígitos.",
+  "Tira o sinal antes de testar: `linha.lstrip(\"-\")`.",
+  "Para o real: tira **um** ponto com `.replace(\".\", \"\", 1)` e testa os dígitos.",
+]
+explanation = """
+Não há forma de perguntar «isto converte-se?» sem tentar ou sem
+olhar para os caracteres. Esta versão olha; a outra forma — tentar e apanhar o
+`ValueError` — é a que se usa a sério, e aparece no conceito das excepções.
+
+Repara no `isdigit()` sozinho: não aceita sinal, não aceita ponto, não aceita
+espaços. Quem lhe dá `\" 42\"` recebe `False`, e é por isso que o `strip()` vem
+primeiro."""
+[[exercise.case]]
+stdin = """
+42
+"""
+[[exercise.case]]
+stdin = """
+-7
+"""
+[[exercise.case]]
+stdin = """
+3.5
+"""
+[[exercise.case]]
+stdin = """
+ola
+"""
+[[exercise.case]]
+stdin = """
+4a2
+"""
+
+[[exercise]]
+id = "python/023"
+title = "Caracteres são números"
+level = 4
+filename = "codigos.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê uma linha com **um** caractere e imprime duas linhas: o seu
+código e o caractere seguinte no alfabeto.
+
+    A
+    -> 65
+       B
+
+Com `ord()` e `chr()`."""
+solution = """
+c = input()[0]
+print(ord(c))
+print(chr(ord(c) + 1))
+"""
+hints = [
+  "O `ord()` dá o código de um caractere e o `chr()` faz o inverso.",
+  "O caractere seguinte é `código + 1`, convertido de volta.",
+  "`print(ord(c))` e `print(chr(ord(c) + 1))`.",
+]
+explanation = """
+É o mesmo que em C, onde `'A'` **é** 65 e se pode somar
+directamente. A diferença é que em Python um caractere é um texto de comprimento
+1, não um número, por isso a conversão tem de ser explícita: `ord()` para ir e
+`chr()` para voltar.
+
+Daqui sai o truque de maiúsculas e minúsculas: a distância entre `'a'` e `'A'`
+é 32, em qualquer das duas linguagens."""
+[[exercise.case]]
+stdin = """
+A
+"""
+[[exercise.case]]
+stdin = """
+a
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+
+[[exercise]]
+id = "python/024"
+title = "Bases: binário, octal e hexadecimal"
+level = 4
+filename = "bases.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê um inteiro e imprime **três linhas**: o número em binário, em
+octal e em hexadecimal, com os prefixos que o Python põe.
+
+    255
+    -> 0b11111111
+       0o377
+       0xff"""
+solution = """
+n = int(input())
+print(bin(n))
+print(oct(n))
+print(hex(n))
+"""
+hints = [
+  "Há três funções com o nome da base.",
+  "São `bin()`, `oct()` e `hex()`.",
+  "Cada uma já devolve o prefixo: imprime o resultado tal como vem.",
+]
+explanation = """
+Os prefixos não são decoração: `0b`, `0o` e `0x` são a forma de
+escrever literais nessas bases, e `int(\"ff\", 16)` faz o caminho de volta.
+
+Em C, o `printf` faz isto com `%x` e `%o` — e **não** tem `%b`. Converter para
+binário em C é um ciclo à mão, que é precisamente um exercício do rank 02."""
+[[exercise.case]]
+stdin = """
+255
+"""
+[[exercise.case]]
+stdin = """
+10
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+
+[[exercise]]
+id = "python/025"
+title = "De hexadecimal para decimal"
+level = 4
+filename = "de-hex.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê uma linha com um número em hexadecimal, **sem** prefixo (por
+exemplo `ff`), e imprime o valor em decimal.
+
+    ff
+    -> 255
+
+O `int()` leva um segundo argumento: a base."""
+solution = """
+print(int(input().strip(), 16))
+"""
+hints = [
+  "O `int()` aceita dois argumentos: o texto e a base.",
+  "A base do hexadecimal é 16.",
+  "`print(int(input().strip(), 16))`.",
+]
+explanation = """
+`int(texto, base)` lê em qualquer base de 2 a 36, e com `base=0`
+deduz a base pelo prefixo: `int(\"0xff\", 0)` dá 255.
+
+É o equivalente ao `strtol(texto, NULL, 16)` do C, sem o `errno` e sem o
+ponteiro de fim — em troca, um texto inválido levanta `ValueError` em vez de
+devolver `0` silenciosamente."""
+[[exercise.case]]
+stdin = """
+ff
+"""
+[[exercise.case]]
+stdin = """
+10
+"""
+[[exercise.case]]
+stdin = """
+7fffffff
+"""
+
+[[exercise]]
+id = "python/026"
+title = "abs, min, max e sum"
+level = 4
+filename = "quatro.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê três inteiros, um por linha, e imprime **quatro linhas**: o
+menor, o maior, a soma dos três, e o módulo (valor absoluto) do primeiro.
+
+    -3
+    1
+    2
+    -> -3
+       2
+       0
+       3"""
+solution = """
+a = int(input())
+b = int(input())
+c = int(input())
+print(min(a, b, c))
+print(max(a, b, c))
+print(sum([a, b, c]))
+print(abs(a))
+"""
+hints = [
+  "O `min()` e o `max()` aceitam vários argumentos de uma vez.",
+  "O `sum()` aceita uma **lista**: `sum([a, b, c])`.",
+  "O valor absoluto é `abs(a)`.",
+]
+explanation = """
+Estas quatro vêm com a linguagem — não se importa nada e não se
+escrevem à mão. Em C, `min` e `max` são macros que cada um reinventa (e que
+avaliam os argumentos duas vezes, o que dá bugs com `min(i++, n)`).
+
+O `sum()` sobre uma lista vazia dá `0`, e o `min()` sobre uma lista vazia dá
+`ValueError`: a soma de nada é zero, mas o menor de nada não existe."""
+[[exercise.case]]
+stdin = """
+-3
+1
+2
+"""
+[[exercise.case]]
+stdin = """
+5
+5
+5
+"""
+[[exercise.case]]
+stdin = """
+10
+-20
+30
+"""
+
+[[exercise]]
+id = "python/027"
+title = "Comparações em cadeia"
+level = 4
+filename = "cadeia.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê três inteiros `a`, `b` e `c` e imprime `sim` se estiverem em
+ordem crescente (`a < b < c`), e `nao` se não estiverem.
+
+Em Python escreve-se mesmo `a < b < c`, numa só condição."""
+solution = """
+a = int(input())
+b = int(input())
+c = int(input())
+if a < b < c:
+    print("sim")
+else:
+    print("nao")
+"""
+hints = [
+  "Não precisas de `and`: a condição escreve-se de uma vez.",
+  "`a < b < c` é uma expressão válida e significa o que parece.",
+  "`if a < b < c: print(\"sim\")` senão `print(\"nao\")`.",
+]
+explanation = """
+A cadeia `a < b < c` é equivalente a `a < b and b < c`, com uma
+diferença importante: o `b` é avaliado **uma vez só**. Isso conta quando `b` é
+uma chamada de função.
+
+Em C, `a < b < c` compila e está sempre errado: `a < b` dá `0` ou `1`, e depois
+compara-se esse `0`/`1` com `c`. É um dos bugs que o `-Wall` não apanha, e é
+por isso que esta é uma das diferenças que vale a pena guardar."""
+[[exercise.case]]
+stdin = """
+1
+2
+3
+"""
+[[exercise.case]]
+stdin = """
+3
+2
+1
+"""
+[[exercise.case]]
+stdin = """
+1
+1
+2
+"""
+
+[[exercise]]
+id = "python/028"
+title = "Inteiros não transbordam"
+level = 4
+filename = "grande.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê um inteiro `n` e imprime duas linhas: `2 ** n`, e o número de
+dígitos desse resultado.
+
+    100
+    -> 1267650600228229401496703205376
+       31
+
+Nenhum `long long` do C aguentava isto."""
+solution = """
+n = int(input())
+valor = 2 ** n
+print(valor)
+print(len(str(valor)))
+"""
+hints = [
+  "A potência é `**`, como no exercício 014.",
+  "Para contar dígitos, converte o número em texto.",
+  "`len(str(valor))` dá o número de dígitos.",
+]
+explanation = """
+Os `int` do Python têm precisão arbitrária: crescem até à memória
+disponível. `2 ** 1000` é exacto, e o `+ 1` de um número com mil dígitos
+também.
+
+Em C, `2 << 100` num `unsigned long long` é comportamento indefinido e na
+prática dá zero. É a razão pela qual contas grandes se fazem em Python e os
+exercícios de transbordo existem no trilho de C."""
+[[exercise.case]]
+stdin = """
+100
+"""
+[[exercise.case]]
+stdin = """
+10
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+
+[[exercise]]
+id = "python/029"
+title = "divmod e a atribuição composta"
+level = 4
+filename = "segundos.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê um número de segundos e imprime-o como `h:mm:ss`, com os minutos
+e os segundos sempre a dois dígitos.
+
+    3725
+    -> 1:02:05
+
+O `divmod(a, b)` devolve o quociente e o resto de uma vez."""
+solution = """
+total = int(input())
+horas, resto = divmod(total, 3600)
+minutos, segundos = divmod(resto, 60)
+print(f"{horas}:{minutos:02d}:{segundos:02d}")
+"""
+hints = [
+  "`divmod(3725, 3600)` devolve `(1, 125)`: o quociente e o resto.",
+  "Podes receber os dois de uma vez: `horas, resto = divmod(total, 3600)`.",
+  "O `:02d` numa f-string enche com zeros à esquerda até dois dígitos.",
+]
+explanation = """
+O `divmod` faz `//` e `%` numa só passagem, e devolve um tuplo que
+se desempacota em duas variáveis. É o idioma para converter unidades.
+
+O `:02d` é o `%02d` do `printf`: largura 2, enchida com zeros. Sem ele,
+`1:2:5`, que não é uma hora."""
+[[exercise.case]]
+stdin = """
+3725
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+[[exercise.case]]
+stdin = """
+86399
+"""
+[[exercise.case]]
+stdin = """
+60
+"""
+
+[[exercise]]
+id = "python/030"
+title = "Um conversor com validação"
+level = 4
+filename = "celsius.py"
+requires = ["python-tipos"]
+teaches = ["python-tipos"]
+allowed_imports = []
+statement = """
+Lê uma linha com uma temperatura em Celsius (pode ter casas
+decimais, pode ter sinal) e imprime a mesma temperatura em Fahrenheit, com
+**uma** casa decimal.
+
+    37
+    -> 98.6
+
+Se a linha não for um número, imprime `invalido` e mais nada.
+
+A fórmula é `F = C * 9 / 5 + 32`."""
+solution = """
+linha = input().strip()
+corpo = linha.lstrip("-")
+valido = corpo.isdigit() or (
+    corpo.count(".") == 1 and corpo.replace(".", "", 1).isdigit()
+)
+if not valido:
+    print("invalido")
+else:
+    celsius = float(linha)
+    print(f"{celsius * 9 / 5 + 32:.1f}")
+"""
+hints = [
+  "Valida antes de converter: um `float(\"ola\")` levanta `ValueError`.",
+  "Um real válido tem, no máximo, **um** ponto, e o resto são dígitos.",
+  "No fim, `print(f\"{celsius * 9 / 5 + 32:.1f}\")`.",
+]
+explanation = """
+Junta tudo o que veio antes: conversão, divisão real, formatação e
+verdade.
+
+Repara na ordem de `C * 9 / 5`: multiplicar primeiro mantém a precisão. Em C,
+com inteiros, `C * 9 / 5` e `C / 5 * 9` dão resultados diferentes — e o segundo
+está errado. Em Python o `/` é real e os dois dão o mesmo, mas o hábito de
+multiplicar primeiro é o que te salva quando voltares ao C.
+
+E repara no que a validação **não** faz: não aceita `1e3`, não aceita `+5`, não
+aceita espaços no meio. Validar à mão é sempre assim; a forma honesta é tentar
+converter e apanhar o erro, que é o conceito seguinte."""
+[[exercise.case]]
+stdin = """
+37
+"""
+[[exercise.case]]
+stdin = """
+-40
+"""
+[[exercise.case]]
+stdin = """
+36.6
+"""
+[[exercise.case]]
+stdin = """
+ola
+"""
+[[exercise.case]]
+stdin = """
+0
+"""

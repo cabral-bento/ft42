@@ -99,7 +99,12 @@ def test_doctor(db, capsys):
     out = capsys.readouterr().out
     assert code == 0, "faltam ferramentas nesta máquina"
     assert "50 de Shell + 50 de Makefile" in out
-    assert "87 conceitos" in out
+    #: Derivado da escada: um conceito novo entra com cada lote de conteúdo,
+    #: e um 87 escrito à mão obrigava a editar o teste em vez de verificar.
+    from ft42.core.content import load_concepts
+    from ft42.core.content import DEFAULT_PACKS
+    quantos = len(load_concepts(DEFAULT_PACKS / "curriculum.toml"))
+    assert f"{quantos} conceitos" in out
     assert "SEGURANÇA" in out
 
 
@@ -109,7 +114,10 @@ def test_list_mostra_os_dois_trilhos(db, capsys):
     assert "001  Onde estou?" in out
     assert "050  Um script robusto" in out
     assert "050  O Makefile completo" in out
-    assert "0/180" in out
+    from ft42 import app
+    from ft42.ui.screen import Palette
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        assert f"0/{ctx.total}" in out
 
 
 def test_list_marca_o_que_vem_acima_do_nivel(db, capsys):
@@ -817,7 +825,11 @@ def _resolver(db, pedido):
         ("aritmética", "aritmetica-ponteiros"),
         ("ponteiros para ponteiros", "ponteiro-ponteiro"),
         ("malloc", "malloc"),
+        # A página **de** um assunto ganha às que o mencionam: desde que o
+        # trilho de Python trouxe "Python: condições e ciclos", `ler ciclos`
+        # tinha dois candidatos e não resolvia nenhum.
         ("ciclos", "ciclo"),
+        ("condicoes", "condicao"),
         ("strings", "string"),
         ("tipos", "tipos"),
         ("makefile", "makefile"),

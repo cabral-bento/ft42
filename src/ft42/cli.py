@@ -358,12 +358,20 @@ def resolver_conceito(
     #:    o pedido caía na seguinte e dava três candidatos, porque "ponteiros"
     #:    também está em "aritmética de ponteiros" e em "ponteiros para
     #:    ponteiros";
-    #: 3. o pedido está no id ou no nome;
-    #: 4. o id está no pedido (apanha outros plurais);
-    #: 5. um prefixo comum de pelo menos quatro letras.
+    #: 3. o id ou o nome **começam** pelo pedido -- é o que distingue a
+    #:    página *de* um assunto das que o mencionam. `ler ciclos` abria
+    #:    "ciclos (while, for)" até o trilho de Python trazer um conceito
+    #:    chamado "Python: condições e ciclos": o pedido passou a dar dois
+    #:    candidatos e o comando deixou de resolver. Quem pergunta por um
+    #:    assunto quer a página que começa por ele;
+    #: 4. o pedido está no id ou no nome;
+    #: 5. o id está no pedido (apanha outros plurais);
+    #: 6. um prefixo comum de pelo menos quatro letras.
     passagens = (
         [c for c in conceitos if _search.fold(c) == folded],
         [c for c in conceitos if nome(c) == folded],
+        [c for c in conceitos
+         if _search.fold(c).startswith(folded) or nome(c).startswith(folded)],
         [c for c in conceitos if folded in _search.fold(c) or folded in nome(c)],
         [c for c in conceitos if _search.fold(c) in folded],
         [c for c in conceitos

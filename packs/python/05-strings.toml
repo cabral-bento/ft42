@@ -1,0 +1,1192 @@
+#  Trilho de Python, exercicios 091-115 -- texto e formatacao.
+#
+#  O conceito e `python-strings`. Comeca numa f-string e acaba num formatador
+#  de tabela com larguras calculadas.
+#
+#  Metade do trabalho de qualquer programa e partir texto e montar texto. A
+#  outra metade e nao esquecer que uma `str` nao muda: todos os metodos
+#  devolvem um texto novo, e o erro de ignorar o valor devolvido aparece aqui
+#  duas vezes de proposito.
+
+[[exercise]]
+id = "python/091"
+title = "A primeira f-string"
+level = 4
+filename = "fstring.py"
+requires = ["python-tipos"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê duas linhas — um nome e uma idade — e imprime
+`<nome> tem <idade> anos` numa só linha, com uma f-string.
+
+    ana
+    30
+    -> ana tem 30 anos"""
+solution = """
+nome = input()
+idade = input()
+print(f"{nome} tem {idade} anos")
+"""
+hints = [
+  "Uma f-string é um texto com um `f` antes da primeira aspa.",
+  "O que está dentro de chaves é avaliado: `f\"{nome}\"`.",
+  "`print(f\"{nome} tem {idade} anos\")`.",
+]
+explanation = """
+A f-string põe a expressão onde ela se lê, em vez de a deixar num
+argumento à parte como o `printf` do C ou o `%` antigo do Python.
+
+Não é só mais curto: com três ou quatro valores, a ordem dos argumentos deixa
+de ser uma coisa para acertar. O erro de trocar dois `%d` do `printf`
+desaparece."""
+[[exercise.case]]
+stdin = """
+ana
+30
+"""
+[[exercise.case]]
+stdin = """
+bo
+7
+"""
+
+[[exercise]]
+id = "python/092"
+title = "Colar não é formatar"
+level = 4
+filename = "colar.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê um nome e um número. Imprime **duas linhas** com o mesmo
+resultado — `<nome>: <numero>` — uma feita com `+` e a outra com f-string.
+
+Com o `+`, não te esqueças de que não se pode colar texto com número."""
+solution = """
+nome = input()
+numero = int(input())
+print(nome + ": " + str(numero))
+print(f"{nome}: {numero}")
+"""
+hints = [
+  "O `+` entre texto e número levanta `TypeError`.",
+  "Converte o número com `str(numero)` antes de o colar.",
+  "A f-string converte sozinha: `f\"{nome}: {numero}\"`.",
+]
+explanation = """
+A f-string chama `str()` por ti em cada campo. É a razão de ser
+mais difícil errar com ela: o `+` exige a conversão e avisa com `TypeError`,
+mas num ciclo com dez colagens há dez sítios para esquecer.
+
+Com muitos pedaços, há ainda outra diferença: cada `+` cria um texto novo, e a
+f-string monta o resultado de uma vez."""
+[[exercise.case]]
+stdin = """
+ana
+30
+"""
+[[exercise.case]]
+stdin = """
+x
+0
+"""
+
+[[exercise]]
+id = "python/093"
+title = "Maiúsculas e minúsculas"
+level = 4
+filename = "caixa.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê uma linha e imprime **quatro linhas**: tudo em maiúsculas, tudo
+em minúsculas, a primeira letra de cada palavra em maiúscula, e só a primeira
+letra da frase em maiúscula.
+
+    ola mundo
+    -> OLA MUNDO
+       ola mundo
+       Ola Mundo
+       Ola mundo"""
+solution = """
+linha = input()
+print(linha.upper())
+print(linha.lower())
+print(linha.title())
+print(linha.capitalize())
+"""
+hints = [
+  "São quatro métodos: `upper`, `lower`, `title` e `capitalize`.",
+  "O `title` trata cada palavra; o `capitalize` trata a frase.",
+  "Cada um **devolve** um texto novo: imprime o resultado, não o `linha`.",
+]
+explanation = """
+Nenhum destes muda o `linha`: todos devolvem um texto novo. É a
+imutabilidade a funcionar, e o erro simétrico — `linha.upper()` sozinho numa
+linha, à espera que o `linha` mude — é o mais comum de todos com texto.
+
+O `capitalize` também põe o resto em minúsculas: `\"OLA\".capitalize()` dá
+`\"Ola\"`. O `title` separa palavras em qualquer coisa que não seja letra, por
+isso `\"d'agua\"` fica `\"D'Agua\"` — o que raramente é o que se quer."""
+[[exercise.case]]
+stdin = """
+ola mundo
+"""
+[[exercise.case]]
+stdin = """
+OLA MUNDO
+"""
+[[exercise.case]]
+stdin = """
+a
+"""
+
+[[exercise]]
+id = "python/094"
+title = "Limpar as pontas"
+level = 4
+filename = "limpar.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê uma linha e imprime **três linhas**, cada uma entre
+`[` e `]` para se ver onde acaba: a linha sem espaços nas duas pontas, sem
+espaços só à esquerda, e sem espaços só à direita.
+
+Com `\"  ola  \"`, a primeira linha é `[ola]`."""
+solution = """
+linha = input()
+print(f"[{linha.strip()}]")
+print(f"[{linha.lstrip()}]")
+print(f"[{linha.rstrip()}]")
+"""
+hints = [
+  "O `strip()` tira das duas pontas, o `lstrip()` da esquerda, o `rstrip()` da direita.",
+  "Os parêntesis rectos entram na f-string como texto normal.",
+  "`f\"[{linha.strip()}]\"`.",
+]
+explanation = """
+O `strip()` é a primeira coisa a fazer a qualquer linha lida de
+fora: tira a mudança de linha **e** os espaços de uma vez.
+
+Mas só mexe nas pontas. `\"a b\".strip()` continua a ter o espaço do meio, e
+quem espera que o `strip` limpe tudo fica com um bug que só aparece com entrada
+estranha.
+
+E aceita um argumento: `strip(\".,\")` tira pontos e vírgulas das pontas,
+enquanto houver. Não é um `replace` — e confundi-los dá o erro clássico de
+`\"ficheiro.c\".strip(\".c\")` devolver `\"fihero\"`."""
+[[exercise.case]]
+stdin = """
+  ola
+"""
+[[exercise.case]]
+stdin = """
+ola
+"""
+[[exercise.case]]
+stdin = """
+
+"""
+
+[[exercise]]
+id = "python/095"
+title = "Substituir"
+level = 4
+filename = "substituir.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê três linhas: um texto, o que procurar e o que pôr no lugar.
+Imprime **duas linhas**: o texto com **todas** as ocorrências substituídas, e o
+texto com só a **primeira** substituída."""
+solution = """
+texto = input()
+velho = input()
+novo = input()
+print(texto.replace(velho, novo))
+print(texto.replace(velho, novo, 1))
+"""
+hints = [
+  "O `replace(velho, novo)` troca todas as ocorrências.",
+  "Um terceiro argumento limita o número de trocas.",
+  "`texto.replace(velho, novo, 1)` troca só a primeira.",
+]
+explanation = """
+O `replace` sem limite troca tudo; com `1`, troca a primeira. É o
+mesmo padrão do `split`, que também aceita um limite — e saber que o limite
+existe é o que distingue um `replace` que faz o que se quer de um que faz
+estragos no meio do texto.
+
+Nada disto mexe no original: `texto` continua igual depois das duas chamadas,
+que é exactamente o que este exercício mostra ao imprimir as duas variantes a
+partir da mesma variável."""
+[[exercise.case]]
+stdin = """
+banana
+a
+o
+"""
+[[exercise.case]]
+stdin = """
+aaa
+a
+b
+"""
+[[exercise.case]]
+stdin = """
+ola
+z
+y
+"""
+
+[[exercise]]
+id = "python/096"
+title = "Partir por um separador"
+level = 4
+filename = "partir.py"
+requires = ["python-strings", "python-colecoes"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê uma linha com campos separados por vírgulas e imprime cada campo
+numa linha, sem espaços nas pontas.
+
+    ana , bo,cid
+    -> ana
+       bo
+       cid"""
+solution = """
+for campo in input().split(","):
+    print(campo.strip())
+"""
+hints = [
+  "O `split(\",\")` parte exactamente nas vírgulas.",
+  "Cada campo pode ter espaços à volta.",
+  "`for campo in input().split(\",\"): print(campo.strip())`",
+]
+explanation = """
+O `split(\",\")` é diferente do `split()` sem argumento: parte em
+**cada** vírgula, mesmo que haja duas seguidas, e não limpa espaços. Daí o
+`strip()` em cada campo.
+
+É a diferença entre ler uma lista de palavras (onde `split()` chega) e ler um
+ficheiro CSV (onde cada campo pode estar vazio e tem de contar). `\"a,,b\"` dá
+três campos, e o do meio é vazio — se o teu código os descarta sem pensar,
+perdeu uma coluna."""
+[[exercise.case]]
+stdin = """
+ana , bo,cid
+"""
+[[exercise.case]]
+stdin = """
+so
+"""
+[[exercise.case]]
+stdin = """
+a,,b
+"""
+
+[[exercise]]
+id = "python/097"
+title = "Montar com join"
+level = 4
+filename = "montar.py"
+requires = ["python-strings", "python-colecoes"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime **três linhas**: as palavras
+separadas por vírgula e espaço, separadas por `-`, e colada umas às outras sem
+nada no meio."""
+solution = """
+palavras = input().split()
+print(", ".join(palavras))
+print("-".join(palavras))
+print("".join(palavras))
+"""
+hints = [
+  "O separador é quem tem o método: `\", \".join(lista)`.",
+  "Para colar sem nada, o separador é o texto vazio.",
+  "Três `join` com três separadores diferentes.",
+]
+explanation = """
+A forma `separador.join(lista)` parece do avesso e tem lógica: o
+método é da `str`, e a lista é o argumento. Lê-se «junta esta lista com este
+separador».
+
+O `join` só aceita textos. Com números, `TypeError` — e a correcção é
+`\", \".join(str(n) for n in numeros)`.
+
+E é a forma certa de montar texto num ciclo: percorre uma vez e aloca uma vez,
+em vez de criar um texto novo por cada `+=`."""
+[[exercise.case]]
+stdin = """
+ana bo cid
+"""
+[[exercise.case]]
+stdin = """
+so
+"""
+
+[[exercise]]
+id = "python/098"
+title = "Procurar dentro do texto"
+level = 4
+filename = "procurar.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê duas linhas: um texto e uma parte a procurar. Imprime o índice
+onde a parte começa, ou `-1` se não estiver lá.
+
+    ficheiro.c
+    .
+    -> 8"""
+solution = """
+texto = input()
+parte = input()
+print(texto.find(parte))
+"""
+hints = [
+  "O método chama-se `find`.",
+  "Devolve o índice da primeira ocorrência.",
+  "E devolve `-1` quando não encontra — já é o que o enunciado pede.",
+]
+explanation = """
+O `find` devolve `-1` quando não encontra; o `index`, que faz o
+mesmo, levanta `ValueError`. É a mesma escolha do `get` contra o `[]` nos
+dicionários: «pode não estar» contra «tem de estar».
+
+O `-1` tem uma armadilha: num `if`, `-1` é **verdadeiro**. Quem escreve
+`if texto.find(parte):` acerta por acidente quando o índice é 0 e falha em todo
+o resto. O teste correcto é `if texto.find(parte) != -1:`, ou, melhor,
+`if parte in texto:`."""
+[[exercise.case]]
+stdin = """
+ficheiro.c
+.
+"""
+[[exercise.case]]
+stdin = """
+ola
+z
+"""
+[[exercise.case]]
+stdin = """
+abc
+a
+"""
+
+[[exercise]]
+id = "python/099"
+title = "Começa por, acaba em"
+level = 4
+filename = "pontas-texto.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê um nome de ficheiro e imprime:
+
+- `fonte` se acabar em `.c`
+- `cabecalho` se acabar em `.h`
+- `oculto` se começar por `.`
+- `outro` em qualquer outro caso
+
+Testa o oculto **primeiro**."""
+solution = """
+nome = input().strip()
+if nome.startswith("."):
+    print("oculto")
+elif nome.endswith(".c"):
+    print("fonte")
+elif nome.endswith(".h"):
+    print("cabecalho")
+else:
+    print("outro")
+"""
+hints = [
+  "O `startswith` e o `endswith` devolvem `True` ou `False`.",
+  "A ordem importa: `.gitignore` começa por ponto e não acaba em `.c`.",
+  "Quatro ramos, com o oculto primeiro.",
+]
+explanation = """
+`endswith` é a forma honesta de testar uma extensão. A alternativa
+com fatias — `nome[-2:] == \".c\"` — funciona e obriga a contar os caracteres;
+com `.tar.gz` já ninguém acerta à primeira.
+
+E aceita um tuplo: `nome.endswith((\".c\", \".h\"))` responde às duas de uma vez.
+É a forma de escrever o teste de extensão que o Makefile faz com `%.c`."""
+[[exercise.case]]
+stdin = """
+main.c
+"""
+[[exercise.case]]
+stdin = """
+libft.h
+"""
+[[exercise.case]]
+stdin = """
+.gitignore
+"""
+[[exercise.case]]
+stdin = """
+Makefile
+"""
+
+[[exercise]]
+id = "python/100"
+title = "Contar ocorrências num texto"
+level = 4
+filename = "contar-texto.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê um texto e um caractere. Imprime quantas vezes esse caractere
+aparece no texto.
+
+    banana
+    a
+    -> 3"""
+solution = """
+texto = input()
+alvo = input()
+print(texto.count(alvo))
+"""
+hints = [
+  "Há um método que conta: `count`.",
+  "Funciona com um caractere ou com um pedaço de texto.",
+  "`print(texto.count(alvo))`.",
+]
+explanation = """
+O `count` conta ocorrências **sem sobreposição**: `\"aaa\".count(\"aa\")`
+dá `1`, não `2`, porque depois de encontrar a primeira continua a partir do
+fim dela.
+
+Com um ciclo à mão, a tentação é contar sobreposições e obter `2`. Qual dos dois
+é «certo» depende do problema — o que importa é saber qual deles o `count` faz
+antes de confiar nele."""
+[[exercise.case]]
+stdin = """
+banana
+a
+"""
+[[exercise.case]]
+stdin = """
+aaa
+aa
+"""
+[[exercise.case]]
+stdin = """
+ola
+z
+"""
+
+[[exercise]]
+id = "python/101"
+title = "Fatias de texto"
+level = 4
+filename = "fatias-texto.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê uma linha e imprime **quatro linhas**: os três primeiros
+caracteres, os três últimos, tudo menos o primeiro, e o texto ao contrário.
+
+Textos com menos de três caracteres não são um problema: as fatias não
+rebentam."""
+solution = """
+texto = input()
+print(texto[:3])
+print(texto[-3:])
+print(texto[1:])
+print(texto[::-1])
+"""
+hints = [
+  "`texto[:3]` são os três primeiros; `texto[-3:]` os três últimos.",
+  "`texto[1:]` é tudo menos o primeiro.",
+  "`texto[::-1]` inverte.",
+]
+explanation = """
+As fatias de um texto funcionam como as de uma lista, porque as
+duas são sequências. E perdoam: `\"ab\"[:3]` dá `\"ab\"` em vez de um erro.
+
+Em C, cada uma destas quatro linhas é um ciclo com `malloc`, cópia e `'\\0'` no
+fim — e o `ft_substr` da libft existe precisamente para isto. O que aqui é um
+par de dois pontos é lá uma função com três casos de erro."""
+[[exercise.case]]
+stdin = """
+abcdefgh
+"""
+[[exercise.case]]
+stdin = """
+ab
+"""
+[[exercise.case]]
+stdin = """
+a
+"""
+
+[[exercise]]
+id = "python/102"
+title = "Palíndromo"
+level = 4
+filename = "palindromo.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê uma linha e imprime `sim` se for um palíndromo e `nao` se não
+for. Ignora maiúsculas e espaços.
+
+    Ana nana
+    -> sim"""
+solution = """
+texto = input().lower().replace(" ", "")
+if texto == texto[::-1]:
+    print("sim")
+else:
+    print("nao")
+"""
+hints = [
+  "Normaliza primeiro: minúsculas e sem espaços.",
+  "Um palíndromo é igual ao seu inverso.",
+  "`if texto == texto[::-1]:`",
+]
+explanation = """
+Normalizar antes de comparar é o passo que se esquece, e é metade
+do problema: `\"Ana\"` não é igual a `\"anA\"` invertido se a caixa contar.
+
+A comparação em si é uma linha porque o inverso é uma fatia. Em C, o mesmo
+exercício — e é um exercício de rank 02 — são dois índices a aproximarem-se, com
+a condição de parada no meio. O algoritmo é o do exercício 080."""
+[[exercise.case]]
+stdin = """
+Ana nana
+"""
+[[exercise.case]]
+stdin = """
+abc
+"""
+[[exercise.case]]
+stdin = """
+a
+"""
+[[exercise.case]]
+stdin = """
+Ao
+"""
+
+[[exercise]]
+id = "python/103"
+title = "Que tipo de caracteres são"
+level = 4
+filename = "classificar.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê uma linha e imprime **três linhas**, com `True` ou `False`: são
+todos dígitos? são todas letras? são todos espaços?"""
+solution = """
+texto = input()
+print(texto.isdigit())
+print(texto.isalpha())
+print(texto.isspace())
+"""
+hints = [
+  "Os três métodos começam por `is`.",
+  "São `isdigit`, `isalpha` e `isspace`.",
+  "Cada um responde sobre o texto **todo**.",
+]
+explanation = """
+Estes métodos perguntam sobre o texto inteiro, não sobre um
+caractere: `\"12a\".isdigit()` é `False`. É o `ft_isdigit` aplicado a todos os
+caracteres de uma vez.
+
+E atenção ao texto vazio: `\"\".isdigit()` é `False`, para os três. Um texto
+vazio não é «todo de dígitos» nem «todo de letras» — o que é defensável e é a
+razão de muitas validações aceitarem acidentalmente a linha vazia quando o
+programador assume o contrário."""
+[[exercise.case]]
+stdin = """
+12345
+"""
+[[exercise.case]]
+stdin = """
+abc
+"""
+[[exercise.case]]
+stdin = """
+
+"""
+[[exercise.case]]
+stdin = """
+12a
+"""
+
+[[exercise]]
+id = "python/104"
+title = "Alinhar texto"
+level = 4
+filename = "alinhar.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê uma palavra e imprime **três linhas** com ela em 10 colunas,
+entre `|`: alinhada à esquerda, à direita e ao centro.
+
+    ola
+    -> |ola       |
+       |       ola|
+       |   ola    |"""
+solution = """
+palavra = input()
+print(f"|{palavra:<10}|")
+print(f"|{palavra:>10}|")
+print(f"|{palavra:^10}|")
+"""
+hints = [
+  "Dentro das chaves, depois dos dois pontos, vai o alinhamento e a largura.",
+  "`<` é esquerda, `>` é direita, `^` é centro.",
+  "`f\"|{palavra:<10}|\"`.",
+]
+explanation = """
+A mesma mini-linguagem do `printf`: `%-10s` é `:<10` e `%10s` é
+`:>10`. O centro (`^`) é a única que o `printf` não tem.
+
+Os métodos `ljust`, `rjust` e `center` fazem o mesmo e aceitam o caractere de
+enchimento: `palavra.center(10, \"-\")`. Na f-string, o enchimento vem antes do
+alinhamento: `f\"{palavra:-^10}\"`."""
+[[exercise.case]]
+stdin = """
+ola
+"""
+[[exercise.case]]
+stdin = """
+a
+"""
+[[exercise.case]]
+stdin = """
+exactamente
+"""
+
+[[exercise]]
+id = "python/105"
+title = "Zeros à esquerda"
+level = 4
+filename = "zeros.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê um inteiro e imprime **duas linhas**: o número com cinco dígitos,
+enchido com zeros à esquerda, feito com f-string e feito com `zfill`.
+
+    42
+    -> 00042
+       00042"""
+solution = """
+n = int(input())
+print(f"{n:05d}")
+print(str(n).zfill(5))
+"""
+hints = [
+  "Na f-string, o zero vem antes da largura: `:05d`.",
+  "O `zfill` é um método do **texto**, não do número.",
+  "`str(n).zfill(5)`.",
+]
+explanation = """
+`:05d` é o `%05d` do `printf`. O `zfill` faz o mesmo e tem uma
+diferença útil: trata o sinal, pondo os zeros **depois** dele
+(`\"-42\".zfill(5)` dá `\"-0042\"`).
+
+É a formatação dos nomes de exercício deste trilho: `shell/001` em vez de
+`shell/1`, para que a ordenação alfabética coincida com a numérica."""
+[[exercise.case]]
+stdin = """
+42
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+[[exercise.case]]
+stdin = """
+123456
+"""
+
+[[exercise]]
+id = "python/106"
+title = "Várias linhas num texto"
+level = 4
+filename = "multilinha.py"
+requires = ["python-strings", "python-colecoes"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Parte deste texto:
+
+    texto = "um\\ndois\\ntres"
+
+Imprime **duas linhas**: quantas linhas ele tem, e a lista das linhas tal como
+o Python a mostra."""
+solution = """
+texto = "um\\ndois\\ntres"
+linhas = texto.splitlines()
+print(len(linhas))
+print(linhas)
+"""
+hints = [
+  "O `\\n` dentro de um texto é uma mudança de linha, não dois caracteres.",
+  "O `splitlines()` parte nas mudanças de linha.",
+  "`print(len(linhas))` e `print(linhas)`.",
+]
+explanation = """
+O `splitlines()` é diferente de `split(\"\\n\")` num ponto que conta:
+um texto que acaba em mudança de linha dá uma lista **sem** o campo vazio final.
+`\"a\\n\".split(\"\\n\")` dá `['a', '']`; `\"a\\n\".splitlines()` dá `['a']`.
+
+Como quase todos os ficheiros acabam em mudança de linha, é a diferença entre
+processar as linhas que existem e processar uma linha vazia a mais."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/107"
+title = "Números com casas e largura"
+level = 4
+filename = "formatos.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê um número real (pode ter casas decimais) e imprime **três
+linhas** entre `|`: com duas casas decimais, com duas casas em 10 colunas
+alinhado à direita, e com duas casas enchido com zeros em 10 colunas.
+
+    3.14159
+    -> |3.14|
+       |      3.14|
+       |0000003.14|"""
+solution = """
+x = float(input())
+print(f"|{x:.2f}|")
+print(f"|{x:10.2f}|")
+print(f"|{x:010.2f}|")
+"""
+hints = [
+  "O formato é `largura.casas` e acaba em `f`: `:10.2f`.",
+  "O zero antes da largura enche com zeros: `:010.2f`.",
+  "Os `|` são texto normal dentro da f-string.",
+]
+explanation = """
+`:010.2f` lê-se da direita para a esquerda: real (`f`), com duas
+casas (`.2`), em dez colunas (`10`), enchido com zeros (`0`). É exactamente o
+`%010.2f` do `printf`, e é a parte do `ft_printf` que mais gente deixa para o
+fim.
+
+A largura é **mínima**: um número que não cabe não é cortado, e a coluna
+estica. É por isso que uma tabela com um valor inesperadamente grande
+desalinha, em vez de mentir."""
+[[exercise.case]]
+stdin = """
+3.14159
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+[[exercise.case]]
+stdin = """
+-2.5
+"""
+
+[[exercise]]
+id = "python/108"
+title = "Separador de milhares"
+level = 4
+filename = "milhares.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê um inteiro e imprime **duas linhas**: o número com `,` a separar
+os milhares, e o mesmo com `_`.
+
+    1234567
+    -> 1,234,567
+       1_234_567"""
+solution = """
+n = int(input())
+print(f"{n:,}")
+print(f"{n:_}")
+"""
+hints = [
+  "O formato é só a vírgula: `:,`.",
+  "O sublinhado funciona igual: `:_`.",
+  "`print(f\"{n:,}\")`.",
+]
+explanation = """
+Duas linhas de formato para uma coisa que em C é um ciclo com
+contagem de dígitos de três em três e inserção à mão.
+
+O `_` existe porque também se pode **escrever** números assim no código:
+`1_000_000` é um literal válido e lê-se melhor do que `1000000`. O
+interpretador ignora os sublinhados."""
+[[exercise.case]]
+stdin = """
+1234567
+"""
+[[exercise.case]]
+stdin = """
+999
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+
+[[exercise]]
+id = "python/109"
+title = "Escapes"
+level = 4
+filename = "escapes.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Imprime, sem ler nada, **três linhas**:
+
+1. `a` e `b` separados por uma tabulação
+2. uma barra invertida sozinha
+3. uma linha com aspas duplas à volta da palavra `ola`"""
+solution = """
+print("a\\tb")
+print("\\\\")
+print("\\"ola\\"")
+"""
+hints = [
+  "A tabulação é `\\t`.",
+  "Uma barra invertida escreve-se com duas: `\"\\\\\"`.",
+  "As aspas dentro de aspas duplas precisam de `\\\"`, ou usa aspas simples.",
+]
+explanation = """
+Os escapes são os mesmos do C, com a mesma regra: a barra é o
+caractere de fuga, e para a imprimir tem de se fugir dela própria.
+
+A saída honesta de problemas de aspas é usar o outro tipo: `'ola \"assim\"'`
+não precisa de nenhum escape. O Python aceita os dois, e é para isto que serve
+ter dois."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/110"
+title = "Texto cru"
+level = 4
+filename = "cru.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Faz **dois `print`**: o primeiro com o texto `c:\\novo` escrito
+como está (o `\\n` vai contar como mudança de linha, e a saída fica em duas
+linhas), o segundo com o mesmo texto escrito de forma que a barra e o `n`
+apareçam literalmente.
+
+A última linha da saída tem de ser exactamente `c:\\novo`."""
+solution = """
+print("c:\\novo")
+print(r"c:\\novo")
+"""
+hints = [
+  "Na primeira, o `\\n` faz o que faz sempre: muda de linha.",
+  "Um `r` antes da aspa desliga os escapes: `r\"...\"`.",
+  "`print(r\"c:\\novo\")`.",
+]
+explanation = """
+O `r` de *raw* desliga os escapes: o que está entre aspas é o que
+se vê. Serve para caminhos do Windows e, sobretudo, para expressões regulares,
+onde `\\d` e `\\b` têm significado próprio e não devem ser interpretados pelo
+Python antes de chegarem ao motor de regex.
+
+Sem o `r`, cada barra tem de ser escrita duas vezes — e um padrão de regex
+escrito assim é ilegível."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/111"
+title = "O texto não muda"
+level = 4
+filename = "imutavel.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê uma linha e imprime-a com a **primeira** letra em maiúscula e o
+resto exactamente como estava — sem usar `capitalize` nem `title`.
+
+Constrói um texto novo: não podes atribuir a `texto[0]`.
+
+Com a linha vazia, imprime uma linha vazia."""
+solution = """
+texto = input()
+if texto:
+    print(texto[0].upper() + texto[1:])
+else:
+    print()
+"""
+hints = [
+  "`texto[0] = \"A\"` levanta `TypeError`: uma `str` não muda.",
+  "Constrói: a primeira letra em maiúsculas, mais o resto.",
+  "`texto[0].upper() + texto[1:]`, com cuidado com o texto vazio.",
+]
+explanation = """
+A imutabilidade obriga a construir em vez de alterar, e a fatia
+`texto[1:]` é o que torna isso barato de escrever.
+
+O caso vazio tem de ser tratado porque `texto[0]` rebenta — enquanto
+`texto[1:]` não. É a assimetria do exercício 032 outra vez: a fatia perdoa, o
+índice não.
+
+Em C, `s[0] = toupper(s[0])` funciona e muda o texto no lugar — e rebenta se o
+texto for uma literal, porque essas são só de leitura. A protecção do Python é
+a mesma ideia, aplicada a tudo."""
+[[exercise.case]]
+stdin = """
+ola mundo
+"""
+[[exercise.case]]
+stdin = """
+a
+"""
+[[exercise.case]]
+stdin = """
+
+"""
+[[exercise.case]]
+stdin = """
+JÁ maiúscula
+"""
+
+[[exercise]]
+id = "python/112"
+title = "Contar vogais"
+level = 4
+filename = "vogais.py"
+requires = ["python-strings", "python-controlo"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê uma linha e imprime quantas vogais tem, sem distinguir
+maiúsculas de minúsculas. Conta apenas `a e i o u` sem acentos."""
+solution = """
+texto = input().lower()
+contador = 0
+for c in texto:
+    if c in "aeiou":
+        contador += 1
+print(contador)
+"""
+hints = [
+  "Um `for` sobre um texto dá um caractere por volta.",
+  "O `in` sobre um texto pergunta «está contido?»: `c in \"aeiou\"`.",
+  "Normaliza com `.lower()` antes do ciclo.",
+]
+explanation = """
+`for c in texto` percorre caracteres — um texto é uma sequência,
+como uma lista. E `c in \"aeiou\"` substitui cinco comparações com `or`.
+
+Em C, a mesma coisa é `strchr(\"aeiou\", c) != NULL` ou cinco comparações à mão, e
+há que lembrar que `c` é um `int` e que `tolower` com valores negativos é
+comportamento indefinido — um dos erros que o trilho de C ataca de propósito."""
+[[exercise.case]]
+stdin = """
+ola mundo
+"""
+[[exercise.case]]
+stdin = """
+XYZ
+"""
+[[exercise.case]]
+stdin = """
+AEIOU
+"""
+
+[[exercise]]
+id = "python/113"
+title = "Só a primeira letra de cada palavra"
+level = 4
+filename = "iniciais.py"
+requires = ["python-strings", "python-colecoes"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime as iniciais em maiúsculas,
+coladas.
+
+    joao maria da silva
+    -> JMDS"""
+solution = """
+iniciais = []
+for palavra in input().split():
+    iniciais.append(palavra[0].upper())
+print("".join(iniciais))
+"""
+hints = [
+  "Parte a linha em palavras e fica com o primeiro caractere de cada.",
+  "`palavra[0].upper()` dá a inicial em maiúscula.",
+  "Junta tudo com `\"\".join(...)`.",
+]
+explanation = """
+O `split()` sem argumento é o que torna isto seguro: ignora espaços
+repetidos e os das pontas, por isso nenhuma «palavra» é vazia e o `palavra[0]`
+nunca rebenta.
+
+Com `split(\" \")`, uma linha com dois espaços seguidos daria uma palavra vazia e
+um `IndexError` — a diferença entre as duas formas de partir decide se este
+programa funciona com entrada real."""
+[[exercise.case]]
+stdin = """
+joao maria da silva
+"""
+[[exercise.case]]
+stdin = """
+so
+"""
+[[exercise.case]]
+stdin = """
+a  b   c
+"""
+
+[[exercise]]
+id = "python/114"
+title = "Mascarar um número"
+level = 4
+filename = "mascarar.py"
+requires = ["python-strings"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê uma linha com um número de cartão (só dígitos) e imprime-o com
+todos os dígitos substituídos por `*`, menos os **quatro últimos**.
+
+    1234567890123456
+    -> ************3456
+
+Com quatro dígitos ou menos, imprime o número como está."""
+solution = """
+numero = input().strip()
+if len(numero) <= 4:
+    print(numero)
+else:
+    print("*" * (len(numero) - 4) + numero[-4:])
+"""
+hints = [
+  "O `\"*\" * n` repete o asterisco `n` vezes.",
+  "Os quatro últimos são `numero[-4:]`.",
+  "Quantos asteriscos? `len(numero) - 4`.",
+]
+explanation = """
+A fatia `[-4:]` resolve os quatro últimos sem contar nada, e a
+multiplicação de texto resolve o enchimento.
+
+O caso curto tem de ser tratado: com três dígitos, `len - 4` é `-1`, e
+`\"*\" * -1` dá texto vazio — o programa não rebentava, mas imprimia o número
+inteiro sem máscara nenhuma. Um erro que não rebenta é o que chega a produção."""
+[[exercise.case]]
+stdin = """
+1234567890123456
+"""
+[[exercise.case]]
+stdin = """
+12345
+"""
+[[exercise.case]]
+stdin = """
+1234
+"""
+[[exercise.case]]
+stdin = """
+12
+"""
+
+[[exercise]]
+id = "python/115"
+title = "Uma tabela com larguras certas"
+level = 4
+filename = "tabela-texto.py"
+requires = ["python-strings", "python-colecoes", "python-controlo"]
+teaches = ["python-strings"]
+allowed_imports = []
+statement = """
+Lê linhas no formato `nome:quantidade` até ao fim da entrada e
+imprime uma tabela com duas colunas: o nome alinhado à esquerda e a quantidade
+alinhada à direita, com as larguras **calculadas** a partir dos dados e um
+espaço entre as colunas.
+
+    pao:2
+    leite:10
+    -> pao    2
+       leite 10
+
+A coluna do nome tem a largura do nome mais longo; a da quantidade, a do número
+mais longo. Nenhuma linha acaba em espaço.
+
+Lê com `for linha in sys.stdin`."""
+solution = """
+import sys
+
+linhas = []
+for linha in sys.stdin:
+    linha = linha.strip()
+    if not linha:
+        continue
+    nome, quantidade = linha.split(":", 1)
+    linhas.append((nome, quantidade))
+largura_nome = max(len(n) for n, _ in linhas)
+largura_qtd = max(len(q) for _, q in linhas)
+for nome, quantidade in linhas:
+    print(f"{nome:<{largura_nome}} {quantidade:>{largura_qtd}}")
+"""
+hints = [
+  "Guarda os pares primeiro: as larguras só se sabem depois de ler tudo.",
+  "A largura de cada coluna é o `max` dos comprimentos.",
+  "A largura pode ser uma variável: `f\"{nome:<{largura_nome}}\"`.",
+]
+explanation = """
+A largura dentro de chaves — `{nome:<{largura}}` — é o que permite
+formatar sem saber os números ao escrever o código. É o `%*s` do `printf`, com
+o asterisco substituído por algo que se lê.
+
+E repara na ordem obrigatória: as larguras dependem de **todos** os dados, por
+isso há duas passagens — ler tudo, calcular, imprimir. Um programa que imprime
+à medida que lê não pode alinhar colunas, e é por isso que o `column -t` da
+shell também lê a entrada toda antes de escrever a primeira linha."""
+[[exercise.case]]
+stdin = """
+pao:2
+leite:10
+"""
+[[exercise.case]]
+stdin = """
+so:1
+"""
+[[exercise.case]]
+stdin = """
+a:100
+bbbb:2
+cc:30
+"""

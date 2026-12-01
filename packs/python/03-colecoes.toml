@@ -1,0 +1,1284 @@
+#  Trilho de Python, exercicios 031-060 -- listas, tuplos, dicionarios e
+#  conjuntos.
+#
+#  O conceito e `python-colecoes`. Comeca em ler o primeiro elemento de uma
+#  lista e acaba num inventario com dicionario de listas.
+#
+#  REGRA DE OURO destes exercicios: nunca imprimir um conjunto directamente.
+#  A ordem de iteracao de um `set` de textos depende da semente de dispersao do
+#  processo, e o oraculo corre a referencia e a resposta em processos
+#  diferentes -- imprimir um conjunto sem `sorted` daria falsos negativos.
+
+[[exercise]]
+id = "python/031"
+title = "O primeiro e o último"
+level = 4
+filename = "pontas.py"
+requires = ["python-tipos"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras separadas por espaços e imprime duas
+linhas: a primeira palavra e a última.
+
+    ana bo cid
+    -> ana
+       cid
+
+O `split()` parte a linha numa lista."""
+solution = """
+palavras = input().split()
+print(palavras[0])
+print(palavras[-1])
+"""
+hints = [
+  "O `input().split()` devolve uma lista de palavras.",
+  "O primeiro elemento é o `[0]`.",
+  "O último é o `[-1]` — não precisas do `len`.",
+]
+explanation = """
+O `[-1]` conta do fim: é o último, sem calcular nada. Em C
+escreverias `palavras[n - 1]` e teria de haver um `n` correcto; aqui o índice
+negativo é parte da linguagem.
+
+O `split()` sem argumentos parte por qualquer quantidade de espaços e ignora os
+das pontas, por isso `\"  a   b \"` dá `['a', 'b']`."""
+[[exercise.case]]
+stdin = """
+ana bo cid
+"""
+[[exercise.case]]
+stdin = """
+sozinha
+"""
+[[exercise.case]]
+stdin = """
+  espacos   a   mais
+"""
+
+[[exercise]]
+id = "python/032"
+title = "Contar do fim"
+level = 4
+filename = "penultimo.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime o **penúltimo** elemento.
+
+Se a linha só tiver uma palavra, imprime essa palavra."""
+solution = """
+palavras = input().split()
+if len(palavras) == 1:
+    print(palavras[0])
+else:
+    print(palavras[-2])
+"""
+hints = [
+  "O penúltimo é o `[-2]`.",
+  "Com uma palavra só, o `[-2]` levanta `IndexError`.",
+  "Testa `len(palavras) == 1` antes.",
+]
+explanation = """
+O índice negativo não protege de nada: `[-2]` numa lista de um
+elemento dá `IndexError` exactamente como `[1]`. A rede de segurança é das
+fatias, não dos índices.
+
+Em C, o mesmo erro leria memória fora do array e provavelmente não se
+queixaria — é a diferença entre um programa que pára e um programa que mente."""
+[[exercise.case]]
+stdin = """
+ana bo cid
+"""
+[[exercise.case]]
+stdin = """
+sozinha
+"""
+[[exercise.case]]
+stdin = """
+a b
+"""
+
+[[exercise]]
+id = "python/033"
+title = "Uma fatia"
+level = 4
+filename = "fatia.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime, separadas por espaços, todas
+**menos a primeira e a última**.
+
+    a b c d e
+    -> b c d
+
+Com duas palavras ou menos, imprime uma linha vazia."""
+solution = """
+palavras = input().split()
+print(" ".join(palavras[1:-1]))
+"""
+hints = [
+  "A fatia `[1:-1]` tira o primeiro e o último.",
+  "O `\" \".join(lista)` junta a lista com espaços.",
+  "Uma fatia impossível dá lista vazia, e `join` de vazia dá texto vazio.",
+]
+explanation = """
+A fatia não precisa de casos especiais: `[1:-1]` de uma lista com
+dois elementos dá `[]`, e o `join` disso dá `\"\"`. Nenhum `if` foi preciso.
+
+É a diferença que mais poupa código em relação ao C, onde a mesma operação é um
+ciclo com dois índices e um teste para o caso degenerado."""
+[[exercise.case]]
+stdin = """
+a b c d e
+"""
+[[exercise.case]]
+stdin = """
+a b
+"""
+[[exercise.case]]
+stdin = """
+so-uma
+"""
+
+[[exercise]]
+id = "python/034"
+title = "Ao contrário"
+level = 4
+filename = "inverter.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime duas linhas:
+
+1. as palavras na ordem inversa, separadas por espaços
+2. a linha original com os caracteres ao contrário
+
+    ab cd
+    -> cd ab
+       dc ba"""
+solution = """
+linha = input()
+palavras = linha.split()
+print(" ".join(palavras[::-1]))
+print(linha[::-1])
+"""
+hints = [
+  "A fatia com passo `-1` inverte: `lista[::-1]`.",
+  "Funciona igual num texto: `linha[::-1]`.",
+  "Guarda a linha antes de a partir: precisas das duas formas.",
+]
+explanation = """
+`[::-1]` é «do início ao fim, de trás para a frente». Vale para
+listas, textos e tuplos, porque a fatia é da sequência, não da lista.
+
+A inversão de uma string em C é um ciclo com dois índices a aproximarem-se — e
+é um exercício do rank 02. Aqui são oito caracteres."""
+[[exercise.case]]
+stdin = """
+ab cd
+"""
+[[exercise.case]]
+stdin = """
+um dois tres
+"""
+[[exercise.case]]
+stdin = """
+abc
+"""
+
+[[exercise]]
+id = "python/035"
+title = "Juntar à lista"
+level = 4
+filename = "juntar.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê três linhas, cada uma com uma palavra, junta-as a uma lista
+vazia e imprime duas linhas: a lista (tal como o Python a mostra) e quantos
+elementos tem."""
+solution = """
+lista = []
+lista.append(input())
+lista.append(input())
+lista.append(input())
+print(lista)
+print(len(lista))
+"""
+hints = [
+  "Começa com `lista = []`.",
+  "O `append` acrescenta **um** elemento ao fim.",
+  "O `print(lista)` mostra-a com parêntesis rectos e vírgulas.",
+]
+explanation = """
+O `append` cresce a lista sem se pensar em tamanhos: não há
+`malloc`, não há `realloc`, não há capacidade a gerir. Por baixo há exactamente
+isso, feito pelo interpretador.
+
+E repara no `print(lista)`: imprime a **representação** da lista, com aspas nos
+textos. Para imprimir o conteúdo sem decoração, usa-se o `join`."""
+[[exercise.case]]
+stdin = """
+ana
+bo
+cid
+"""
+[[exercise.case]]
+stdin = """
+1
+2
+3
+"""
+
+[[exercise]]
+id = "python/036"
+title = "append não é extend"
+level = 4
+filename = "extend.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Parte de `base = [1, 2]` e de `extra = [3, 4]` e imprime duas
+linhas:
+
+1. o que dá `base + extra` com o `append`
+2. o que dá `base + extra` com o `extend`
+
+Usa uma cópia da base para cada um, para não misturares os dois resultados."""
+solution = """
+base = [1, 2]
+extra = [3, 4]
+com_append = base[:]
+com_append.append(extra)
+com_extend = base[:]
+com_extend.extend(extra)
+print(com_append)
+print(com_extend)
+"""
+hints = [
+  "O `append` acrescenta **um** elemento — e uma lista é um elemento.",
+  "O `extend` acrescenta os elementos **de dentro**.",
+  "Copia a base com `base[:]` antes de cada operação.",
+]
+explanation = """
+`append(extra)` dá `[1, 2, [3, 4]]`: uma lista com três elementos,
+sendo o terceiro uma lista. `extend(extra)` dá `[1, 2, 3, 4]`.
+
+Confundi-los é o erro mais comum com listas, e o sintoma aparece longe: um
+ciclo que esperava números recebe uma lista e levanta `TypeError` numa linha que
+não tem nada de errado."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/037"
+title = "insert e pop"
+level = 4
+filename = "pilha.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Parte de `lista = [1, 2, 3]` e imprime **três linhas**:
+
+1. a lista depois de inserir `0` no início
+2. o elemento que o `pop()` sem argumentos retira
+3. a lista depois desse `pop`"""
+solution = """
+lista = [1, 2, 3]
+lista.insert(0, 0)
+print(lista)
+retirado = lista.pop()
+print(retirado)
+print(lista)
+"""
+hints = [
+  "O `insert(posição, valor)` mete antes dessa posição.",
+  "O `pop()` sem argumentos retira **do fim** e devolve o que retirou.",
+  "Guarda o que o `pop` devolveu numa variável antes de imprimir a lista.",
+]
+explanation = """
+`append` e `pop()` juntos fazem uma pilha, e é a estrutura do
+push_swap. `insert(0, x)` e `pop(0)` fazem uma fila — mas são caros, porque
+empurram todos os elementos.
+
+Em C, a pilha seria um array com um índice de topo, ou uma lista ligada. Aqui já
+está feita, e `pop()` devolve o valor em vez de o deixar para trás."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/038"
+title = "Apagar por valor e por posição"
+level = 4
+filename = "apagar.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e uma segunda linha com **uma** palavra.
+Imprime a lista das palavras da primeira linha sem a palavra da segunda — e
+apaga só a **primeira** ocorrência.
+
+Se a palavra não estiver lá, imprime a lista como está."""
+solution = """
+palavras = input().split()
+alvo = input().strip()
+if alvo in palavras:
+    palavras.remove(alvo)
+print(palavras)
+"""
+hints = [
+  "O `remove(valor)` apaga a primeira ocorrência desse valor.",
+  "Se o valor não existir, o `remove` levanta `ValueError`.",
+  "Testa com `if alvo in palavras:` antes de remover.",
+]
+explanation = """
+`remove` trabalha por **valor** e apaga só a primeira ocorrência;
+`del lista[i]` e `pop(i)` trabalham por **posição**.
+
+O `in` antes do `remove` é o padrão «olha antes de saltar» (LBYL). A
+alternativa — tentar e apanhar o `ValueError` — é o padrão «pede perdão em vez
+de licença» (EAFP), e é o que o Python prefere. Fica para o conceito das
+excepções."""
+[[exercise.case]]
+stdin = """
+a b c b
+b
+"""
+[[exercise.case]]
+stdin = """
+a b c
+z
+"""
+[[exercise.case]]
+stdin = """
+so
+so
+"""
+
+[[exercise]]
+id = "python/039"
+title = "Pertence?"
+level = 4
+filename = "pertence.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e uma segunda linha com uma palavra.
+Imprime `sim` se a segunda estiver na primeira, e `nao` se não estiver."""
+solution = """
+palavras = input().split()
+alvo = input().strip()
+if alvo in palavras:
+    print("sim")
+else:
+    print("nao")
+"""
+hints = [
+  "O operador chama-se `in`.",
+  "`alvo in palavras` devolve `True` ou `False`.",
+  "`if alvo in palavras: print(\"sim\")` senão `print(\"nao\")`.",
+]
+explanation = """
+O `in` sobre uma lista percorre-a até encontrar: é linear, como o
+ciclo que escreverias em C. Sobre um **conjunto** ou um **dicionário** é
+imediato, porque a dispersão vai direita ao sítio.
+
+Com dez elementos não se nota. Com cem mil, a diferença é entre instantâneo e
+inutilizável — e é a razão de existirem conjuntos."""
+[[exercise.case]]
+stdin = """
+a b c
+b
+"""
+[[exercise.case]]
+stdin = """
+a b c
+z
+"""
+
+[[exercise]]
+id = "python/040"
+title = "sorted não é sort"
+level = 4
+filename = "ordenar.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime **três linhas**:
+
+1. a lista ordenada, com `sorted`
+2. a lista original, logo depois (para mostrar que não mudou)
+3. a lista depois de `.sort()`"""
+solution = """
+palavras = input().split()
+print(sorted(palavras))
+print(palavras)
+palavras.sort()
+print(palavras)
+"""
+hints = [
+  "O `sorted(lista)` devolve uma lista **nova**.",
+  "O `lista.sort()` muda a lista e devolve `None`.",
+  "Imprime o `sorted` primeiro, depois a original, e só no fim ordena.",
+]
+explanation = """
+`sorted` devolve; `sort` muda. A armadilha é escrever
+`lista = lista.sort()`, que põe `None` na variável — porque os métodos que
+mudam uma colecção em Python devolvem `None` de propósito, para não se
+confundirem com os que devolvem uma cópia.
+
+A mesma regra vale para `reverse()` e `reversed()`, e para `append` (que não
+devolve a lista)."""
+[[exercise.case]]
+stdin = """
+cid ana bo
+"""
+[[exercise.case]]
+stdin = """
+3 1 2
+"""
+
+[[exercise]]
+id = "python/041"
+title = "Ordenar ao contrário, e por tamanho"
+level = 4
+filename = "ordens.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime duas linhas:
+
+1. as palavras por ordem alfabética inversa
+2. as palavras por comprimento, da mais curta para a mais longa
+
+Imprime as listas tal como o Python as mostra."""
+solution = """
+palavras = input().split()
+print(sorted(palavras, reverse=True))
+print(sorted(palavras, key=len))
+"""
+hints = [
+  "O `sorted` aceita `reverse=True`.",
+  "E aceita `key=`, uma função aplicada a cada elemento antes de comparar.",
+  "Para ordenar por comprimento, a função é `len`: `sorted(p, key=len)`.",
+]
+explanation = """
+O `key=` é a ideia que substitui o `qsort` com função de
+comparação: em vez de dizer «como comparar dois», diz-se «por que valor
+ordenar». É menos código e não há como trocar o sinal do resultado.
+
+A ordenação é **estável**: elementos com a mesma chave ficam na ordem em que
+estavam. Por isso ordenar por comprimento mantém a ordem alfabética dentro de
+cada comprimento, se se ordenar alfabeticamente primeiro."""
+[[exercise.case]]
+stdin = """
+cid ana bo
+"""
+[[exercise.case]]
+stdin = """
+aaa b cc
+"""
+
+[[exercise]]
+id = "python/042"
+title = "Somar e repetir listas"
+level = 4
+filename = "aritmetica-listas.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Imprime **três linhas**, sem ler nada:
+
+1. `[1, 2] + [3]`
+2. `[0] * 4`
+3. `len([0] * 4 + [1, 2])`"""
+solution = """
+print([1, 2] + [3])
+print([0] * 4)
+print(len([0] * 4 + [1, 2]))
+"""
+hints = [
+  "O `+` entre listas concatena.",
+  "O `*` entre lista e inteiro repete.",
+  "Três `print` com as três expressões do enunciado.",
+]
+explanation = """
+`[0] * n` é a forma de criar uma lista de tamanho conhecido — o
+equivalente a um `calloc` de `n` zeros.
+
+Mas atenção com listas dentro de listas: `[[0] * 3] * 2` cria **duas
+referências à mesma lista**, e mudar `m[0][0]` muda `m[1][0]`. Para uma matriz
+de verdade usa-se uma compreensão, que é o conceito seguinte."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/043"
+title = "Uma matriz é uma lista de listas"
+level = 4
+filename = "matriz.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Parte desta matriz:
+
+    m = [[1, 2, 3], [4, 5, 6]]
+
+Imprime **três linhas**: o número de linhas, o número de colunas, e o elemento
+da segunda linha e terceira coluna."""
+solution = """
+m = [[1, 2, 3], [4, 5, 6]]
+print(len(m))
+print(len(m[0]))
+print(m[1][2])
+"""
+hints = [
+  "O `len(m)` dá o número de linhas.",
+  "O número de colunas é o comprimento de uma linha: `len(m[0])`.",
+  "Os índices contam de zero: segunda linha é `m[1]`, terceira coluna é `[2]`.",
+]
+explanation = """
+Não há matrizes em Python: há listas de listas, e cada linha pode
+até ter comprimento diferente. É por isso que o número de colunas se mede numa
+linha concreta.
+
+Em C, `int m[2][3]` é um bloco contíguo e o compilador sabe as duas dimensões.
+Aqui, `m` é uma lista de dois ponteiros para duas listas — o que é exactamente
+o `char **` que o `ft_split` devolve."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/044"
+title = "O tuplo não muda"
+level = 4
+filename = "tuplo.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Parte de `t = (1, 2, 3)` e imprime **três linhas**: o primeiro
+elemento, o comprimento, e o tuplo convertido em lista."""
+solution = """
+t = (1, 2, 3)
+print(t[0])
+print(len(t))
+print(list(t))
+"""
+hints = [
+  "Os índices e o `len` funcionam igual aos da lista.",
+  "O `list()` converte qualquer sequência numa lista.",
+  "`print(t[0])`, `print(len(t))`, `print(list(t))`.",
+]
+explanation = """
+Um tuplo é uma lista que não muda: não tem `append`, não tem
+`sort`, e tentar `t[0] = 9` levanta `TypeError`.
+
+Serve para o que é um bloco só — um par de coordenadas, uma linha de uma
+tabela — e para ser chave de dicionário, coisa que uma lista não pode ser,
+precisamente porque poderia mudar depois de entrar."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/045"
+title = "Desempacotar e trocar"
+level = 4
+filename = "trocar.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê duas linhas, `a` e `b`. Imprime-as trocadas, uma por linha,
+usando **uma só** instrução de troca e sem variável auxiliar."""
+solution = """
+a = input()
+b = input()
+a, b = b, a
+print(a)
+print(b)
+"""
+hints = [
+  "Podes atribuir a duas variáveis ao mesmo tempo: `x, y = 1, 2`.",
+  "O lado direito é avaliado **todo** antes de qualquer atribuição.",
+  "A troca é `a, b = b, a`.",
+]
+explanation = """
+O lado direito constrói um tuplo `(b, a)` e só depois o
+desempacota nas duas variáveis — é por isso que não é preciso um `tmp`, e é por
+isso que funciona.
+
+Em C, `a = b; b = a;` perde o valor de `a`, e a troca honesta precisa de três
+linhas ou de um XOR com truque. Esta é a única linha de Python que quem vem do C
+nunca esquece."""
+[[exercise.case]]
+stdin = """
+primeiro
+segundo
+"""
+[[exercise.case]]
+stdin = """
+1
+2
+"""
+
+[[exercise]]
+id = "python/046"
+title = "Um dicionário"
+level = 4
+filename = "dicionario.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Parte de `idades = {\"ana\": 30, \"bo\": 25}` e imprime **três
+linhas**: a idade da `ana`, o dicionário depois de acrescentar `cid` com 40, e
+quantas pessoas tem."""
+solution = """
+idades = {"ana": 30, "bo": 25}
+print(idades["ana"])
+idades["cid"] = 40
+print(idades)
+print(len(idades))
+"""
+hints = [
+  "Lê-se com `idades[\"ana\"]`.",
+  "Acrescenta-se escrevendo numa chave que ainda não existe.",
+  "O `len` de um dicionário é o número de pares.",
+]
+explanation = """
+Escrever numa chave que não existe **cria** o par; em C seria um
+erro de memória. Ler uma chave que não existe levanta `KeyError`, que é a outra
+metade da história.
+
+A ordem de impressão é a de inserção — garantida desde o Python 3.7. Em C, o
+equivalente é uma tabela de dispersão escrita à mão, que é o projeto
+`ft_hashmap` que ninguém pede e todos acabam por escrever."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/047"
+title = "get, para quando a chave pode não existir"
+level = 4
+filename = "get.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Parte de `idades = {\"ana\": 30}`. Lê uma linha com um nome e
+imprime a idade dessa pessoa, ou `0` se ela não estiver no dicionário.
+
+Não uses `if`: usa o `get`."""
+solution = """
+idades = {"ana": 30}
+nome = input().strip()
+print(idades.get(nome, 0))
+"""
+hints = [
+  "O `get` aceita um segundo argumento: o valor de omissão.",
+  "`idades.get(nome, 0)` devolve `0` quando a chave não existe.",
+  "`print(idades.get(nome, 0))`.",
+]
+explanation = """
+`d[k]` diz «tem de estar lá» e levanta `KeyError` se não estiver.
+`d.get(k, omissão)` diz «se não estiver, uso isto». Escolher mal é o erro mais
+comum com dicionários: um `KeyError` em produção costuma ser um `get` que
+faltou.
+
+E o `get` sem segundo argumento devolve `None`, que é diferente de `0` — num
+contador, `None + 1` rebenta."""
+[[exercise.case]]
+stdin = """
+ana
+"""
+[[exercise.case]]
+stdin = """
+zeca
+"""
+
+[[exercise]]
+id = "python/048"
+title = "Contar ocorrências"
+level = 4
+filename = "contar.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime, uma por linha e **por ordem
+alfabética**, cada palavra diferente e quantas vezes aparece, separadas por um
+espaço.
+
+    a b a
+    -> a 2
+       b 1"""
+solution = """
+contagem = {}
+for palavra in input().split():
+    contagem[palavra] = contagem.get(palavra, 0) + 1
+for palavra in sorted(contagem):
+    print(palavra, contagem[palavra])
+"""
+hints = [
+  "Um dicionário de palavra para contagem, construído num `for`.",
+  "O `get(palavra, 0) + 1` resolve o primeiro encontro e os seguintes.",
+  "Para imprimir por ordem: `for p in sorted(contagem):`.",
+]
+explanation = """
+É o idioma que substitui o `sort | uniq -c` da shell, e é o mesmo
+em qualquer linguagem com dicionários.
+
+O `sorted(contagem)` percorre as **chaves** — iterar um dicionário dá as
+chaves, não os pares. Para os pares, `contagem.items()`.
+
+O `print(a, b)` com dois argumentos põe um espaço entre eles. Não é preciso
+f-string."""
+[[exercise.case]]
+stdin = """
+a b a
+"""
+[[exercise.case]]
+stdin = """
+um
+"""
+[[exercise.case]]
+stdin = """
+z y z y z
+"""
+
+[[exercise]]
+id = "python/049"
+title = "Percorrer os pares"
+level = 4
+filename = "pares.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Parte de `precos = {\"pao\": 1, \"leite\": 2, \"ovos\": 3}` e imprime
+uma linha por par, no formato `chave=valor`, **por ordem alfabética da chave**.
+
+    leite=2
+    ovos=3
+    pao=1"""
+solution = """
+precos = {"pao": 1, "leite": 2, "ovos": 3}
+for chave, valor in sorted(precos.items()):
+    print(f"{chave}={valor}")
+"""
+hints = [
+  "O `.items()` dá os pares, e um `for` pode desempacotá-los em duas variáveis.",
+  "O `sorted` de pares ordena pelo primeiro elemento de cada par.",
+  "`for chave, valor in sorted(precos.items()):`",
+]
+explanation = """
+`items()` dá tuplos `(chave, valor)`, e o `for chave, valor in ...`
+desempacota-os — é o mesmo desempacotamento da troca de variáveis.
+
+O `sorted` sobre tuplos compara elemento a elemento: primeiro a chave e, em
+caso de empate, o valor. É a ordenação lexicográfica, igual à do `sort` da
+shell."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/050"
+title = "Chaves e valores"
+level = 4
+filename = "chaves.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Parte de `precos = {\"pao\": 1, \"leite\": 2}` e imprime **três
+linhas**: as chaves ordenadas (como lista), a soma dos valores, e `sim` ou
+`nao` para a pergunta «existe a chave `ovos`?»"""
+solution = """
+precos = {"pao": 1, "leite": 2}
+print(sorted(precos.keys()))
+print(sum(precos.values()))
+if "ovos" in precos:
+    print("sim")
+else:
+    print("nao")
+"""
+hints = [
+  "O `.keys()` dá as chaves e o `.values()` os valores.",
+  "O `sum` aceita os valores directamente: `sum(precos.values())`.",
+  "O `in` sobre um dicionário pergunta pelas **chaves**.",
+]
+explanation = """
+`in` num dicionário olha para as chaves, nunca para os valores — e
+é imediato, porque é isso que a dispersão resolve. Para procurar nos valores,
+`in precos.values()`, que já é linear.
+
+O `sorted(precos.keys())` e o `sorted(precos)` dão o mesmo: iterar um
+dicionário é iterar as chaves. O `.keys()` explícito é mais claro quando se lê
+em voz alta."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/051"
+title = "Sem repetidos"
+level = 4
+filename = "unicos.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime duas linhas:
+
+1. quantas palavras diferentes há
+2. as palavras diferentes, **por ordem alfabética**, separadas por espaços"""
+solution = """
+palavras = input().split()
+unicas = set(palavras)
+print(len(unicas))
+print(" ".join(sorted(unicas)))
+"""
+hints = [
+  "O `set(lista)` deixa cair os repetidos.",
+  "O `len` do conjunto dá quantos elementos diferentes há.",
+  "Ordena antes de imprimir: um conjunto não tem ordem.",
+]
+explanation = """
+Um conjunto não tem ordem **nenhuma**, e a ordem em que o Python o
+percorre pode mudar de execução para execução: a dispersão de textos é semeada
+ao arrancar o processo. Imprimir um conjunto directamente dá resultados
+diferentes em corridas diferentes, e é por isso que este exercício pede o
+`sorted`.
+
+Essa é também a razão de este trilho nunca imprimir conjuntos em bruto: o
+avaliador corre a referência e a tua resposta em processos diferentes, e
+compará-las exigiria que a ordem fosse estável."""
+[[exercise.case]]
+stdin = """
+a b a c b
+"""
+[[exercise.case]]
+stdin = """
+so
+"""
+
+[[exercise]]
+id = "python/052"
+title = "Intersecção e diferença"
+level = 4
+filename = "conjuntos.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê duas linhas com palavras. Imprime **três linhas**, cada uma
+ordenada e separada por espaços:
+
+1. as palavras que estão nas duas
+2. as que só estão na primeira
+3. todas, sem repetidos"""
+solution = """
+a = set(input().split())
+b = set(input().split())
+print(" ".join(sorted(a & b)))
+print(" ".join(sorted(a - b)))
+print(" ".join(sorted(a | b)))
+"""
+hints = [
+  "Converte as duas linhas em conjuntos.",
+  "`a & b` é a intersecção, `a - b` a diferença, `a | b` a união.",
+  "Ordena cada resultado antes de o juntar com espaços.",
+]
+explanation = """
+Três operações, três caracteres, e cada uma seria um ciclo duplo em
+C. É o argumento a favor de escolher a estrutura certa antes de escrever o
+algoritmo.
+
+Os operadores são os dos bits (`&`, `|`, `-`) porque a ideia é a mesma: um
+conjunto é um vector de pertença, e a intersecção é um E lógico elemento a
+elemento."""
+[[exercise.case]]
+stdin = """
+a b c
+b c d
+"""
+[[exercise.case]]
+stdin = """
+x
+y
+"""
+
+[[exercise]]
+id = "python/053"
+title = "Duas variáveis, uma lista"
+level = 4
+filename = "aliasing.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Escreve exactamente isto e imprime as duas listas, uma por linha:
+
+    a = [1, 2]
+    b = a
+    b.append(3)
+
+Antes de correres, aposta no que vai sair."""
+solution = """
+a = [1, 2]
+b = a
+b.append(3)
+print(a)
+print(b)
+"""
+hints = [
+  "`b = a` não copia nada.",
+  "As duas variáveis são dois nomes para a mesma lista.",
+  "Por isso as duas linhas vão ser iguais.",
+]
+explanation = """
+`b = a` copia a **referência**, não a lista. É o mesmo que dois
+ponteiros C para o mesmo bloco — com a diferença de que em C há um `*` a
+avisar-te e aqui não há nada.
+
+Isto não é um defeito: é o que faz passar uma lista a uma função ser barato. É
+também a razão de o próximo exercício existir."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/054"
+title = "Copiar de verdade"
+level = 4
+filename = "copiar.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Parte de `a = [1, 2]`. Faz uma cópia independente, acrescenta-lhe
+`3`, e imprime as duas listas — a original primeiro.
+
+A original tem de continuar com dois elementos."""
+solution = """
+a = [1, 2]
+b = a[:]
+b.append(3)
+print(a)
+print(b)
+"""
+hints = [
+  "Uma fatia de tudo cria uma lista nova: `a[:]`.",
+  "O `list(a)` faz o mesmo.",
+  "Depois acrescenta ao `b` e imprime os dois.",
+]
+explanation = """
+`a[:]`, `list(a)` e `a.copy()` fazem o mesmo: uma lista nova com as
+**mesmas referências** dentro. Chama-se cópia superficial.
+
+Com números e textos chega, porque eles não mudam. Com listas dentro de listas
+não chega: as listas de dentro continuam partilhadas, e é para isso que existe
+o `copy.deepcopy` — que é o exercício seguinte."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/055"
+title = "Cópia superficial e cópia profunda"
+level = 4
+filename = "profunda.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = ["copy"]
+statement = """
+Parte de `m = [[1, 2], [3, 4]]`.
+
+Faz uma cópia superficial (`m[:]`) e uma profunda
+(`copy.deepcopy(m)`). Em cada uma, muda o primeiro elemento da primeira linha
+para `9`. Imprime **três linhas**: a matriz original depois das duas mudanças, a
+cópia superficial e a cópia profunda."""
+solution = """
+import copy
+
+m = [[1, 2], [3, 4]]
+superficial = m[:]
+profunda = copy.deepcopy(m)
+superficial[0][0] = 9
+profunda[0][0] = 9
+print(m)
+print(superficial)
+print(profunda)
+"""
+hints = [
+  "O `copy.deepcopy` precisa de `import copy`.",
+  "A cópia superficial partilha as listas de dentro: mexer nela muda a original.",
+  "A profunda não partilha nada, por isso a original não vê a mudança.",
+]
+explanation = """
+A cópia superficial copiou a lista de fora e **não** as de dentro:
+`superficial[0]` é a mesma lista que `m[0]`, por isso a original também ficou
+com o `9`.
+
+O `deepcopy` desce recursivamente e copia tudo. É mais caro, e é o que se quer
+quando a estrutura tem níveis.
+
+Em C a distinção é a mesma e tem nomes conhecidos: copiar o `char **` ou copiar
+também cada `char *`. Quem copia só o de fora e liberta o original fica com
+ponteiros pendentes."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/056"
+title = "Uma função pode mudar a lista que recebe"
+level = 4
+filename = "mutacao.py"
+requires = ["python-colecoes", "funcao"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Escreve uma função `juntar(lista)` que acrescente `99` à lista que
+recebe e não devolva nada. Chama-a com `[1, 2]` guardado numa variável e imprime
+a variável depois da chamada."""
+solution = """
+def juntar(lista):
+    lista.append(99)
+
+
+numeros = [1, 2]
+juntar(numeros)
+print(numeros)
+"""
+hints = [
+  "A função recebe a referência da lista, não uma cópia.",
+  "Um `append` dentro da função muda a lista de fora.",
+  "Define com `def juntar(lista):`, chama, e imprime a variável.",
+]
+explanation = """
+Passar uma lista a uma função é passar a referência: a função mexe
+na lista de quem a chamou. É o `int *` do C, sem o `&`.
+
+A regra que evita surpresas: ou a função **muda** o que recebe e não devolve
+nada, ou **devolve** uma coisa nova e não mexe no que recebeu. Fazer as duas
+coisas é como as funções da libft se tornam difíceis de usar.
+
+Com números e textos não há dúvida nenhuma: são imutáveis, e `n += 1` dentro da
+função não se vê fora."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/057"
+title = "Mínimo, máximo e média"
+level = 4
+filename = "estatistica.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com números inteiros separados por espaços e imprime
+**três linhas**: o menor, o maior e a média com duas casas decimais.
+
+    1 2 3 4
+    -> 1
+       4
+       2.50"""
+solution = """
+numeros = [int(x) for x in input().split()]
+print(min(numeros))
+print(max(numeros))
+print(f"{sum(numeros) / len(numeros):.2f}")
+"""
+hints = [
+  "Converte cada palavra em inteiro antes de comparar: `int(x)`.",
+  "O `min` e o `max` aceitam uma lista directamente.",
+  "A média é `sum(numeros) / len(numeros)`, formatada com `:.2f`.",
+]
+explanation = """
+Sem a conversão, `min([\"10\", \"9\"])` daria `\"10\"`: comparar textos é
+comparar caractere a caractere, e `\"1\"` vem antes de `\"9\"`.
+
+O `[int(x) for x in ...]` é uma compreensão de lista — aparece aqui de
+passagem e tem conceito próprio a seguir. Lê-se «um `int(x)` para cada `x`»."""
+[[exercise.case]]
+stdin = """
+1 2 3 4
+"""
+[[exercise.case]]
+stdin = """
+10 9
+"""
+[[exercise.case]]
+stdin = """
+-5
+"""
+
+[[exercise]]
+id = "python/058"
+title = "Quantos cumprem a condição"
+level = 4
+filename = "quantos.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com números inteiros separados por espaços e imprime
+duas linhas: quantos são pares e quantos são negativos."""
+solution = """
+numeros = [int(x) for x in input().split()]
+pares = 0
+negativos = 0
+for n in numeros:
+    if n % 2 == 0:
+        pares += 1
+    if n < 0:
+        negativos += 1
+print(pares)
+print(negativos)
+"""
+hints = [
+  "Dois contadores a zero antes do ciclo.",
+  "Um número é par quando `n % 2 == 0`.",
+  "Os dois `if` são independentes: um número pode contar nos dois.",
+]
+explanation = """
+Dois `if` separados, não um `if/else`: as duas condições não se
+excluem, e `-4` conta nas duas. Pôr um `elif` aqui é o erro clássico, e o
+sintoma é uma contagem que falha só com números negativos pares.
+
+Repara que `-4 % 2` é `0` em Python **e** em C: a diferença de sinal do resto
+só aparece com divisores que não dividem exacto."""
+[[exercise.case]]
+stdin = """
+1 2 3 4
+"""
+[[exercise.case]]
+stdin = """
+-4 -3 0
+"""
+[[exercise.case]]
+stdin = """
+7
+"""
+
+[[exercise]]
+id = "python/059"
+title = "Achatar uma lista de listas"
+level = 4
+filename = "achatar.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Parte de `m = [[1, 2], [3], [], [4, 5]]` e imprime uma lista só,
+com todos os elementos pela mesma ordem:
+
+    [1, 2, 3, 4, 5]"""
+solution = """
+m = [[1, 2], [3], [], [4, 5]]
+plana = []
+for linha in m:
+    plana.extend(linha)
+print(plana)
+"""
+hints = [
+  "Começa com uma lista vazia e percorre as linhas.",
+  "Para cada linha, queres os elementos **de dentro**.",
+  "É o `extend`, não o `append`.",
+]
+explanation = """
+Aqui a diferença entre `append` e `extend` deixa de ser teoria: com
+`append` o resultado seria `[[1, 2], [3], [], [4, 5]]` outra vez.
+
+A lista vazia não precisa de caso especial: `extend([])` não faz nada. Mais uma
+vez, o caso degenerado resolve-se sozinho.
+
+Com compreensões isto escreve-se numa linha, e é um dos exercícios do conceito
+seguinte."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/060"
+title = "Um inventário"
+level = 4
+filename = "inventario.py"
+requires = ["python-colecoes"]
+teaches = ["python-colecoes"]
+allowed_imports = []
+statement = """
+Lê linhas no formato `categoria:artigo` até ao fim da entrada.
+Imprime as categorias **por ordem alfabética** e, em cada linha, a categoria
+seguida de dois pontos e dos artigos dessa categoria por ordem de entrada,
+separados por vírgula e espaço.
+
+    fruta:maca
+    peixe:atum
+    fruta:pera
+    -> fruta: maca, pera
+       peixe: atum
+
+Lê com um ciclo sobre `sys.stdin` — não uses `input()`, que rebenta no fim da
+entrada."""
+solution = """
+import sys
+
+inventario = {}
+for linha in sys.stdin:
+    linha = linha.strip()
+    if not linha:
+        continue
+    categoria, artigo = linha.split(":", 1)
+    if categoria not in inventario:
+        inventario[categoria] = []
+    inventario[categoria].append(artigo)
+for categoria in sorted(inventario):
+    print(f"{categoria}: {', '.join(inventario[categoria])}")
+"""
+hints = [
+  "`for linha in sys.stdin:` percorre todas as linhas e para no fim.",
+  "O `split(\":\", 1)` parte só no primeiro dois-pontos e dá duas partes.",
+  "Se a categoria ainda não existe, cria-lhe uma lista vazia antes do `append`.",
+]
+explanation = """
+Um dicionário de listas é a estrutura para «agrupar por». O passo
+que se esquece é criar a lista na primeira vez — daí o `if categoria not in
+inventario`. O `collections.defaultdict` faz isso sozinho, e aparece no
+conceito dos módulos.
+
+O `split(\":\", 1)` com limite é deliberado: um artigo com dois-pontos no nome
+não parte a linha em três. Ler o limite do `split` é o que separa um parser que
+funciona de um que funciona nos exemplos.
+
+E o `for linha in sys.stdin` é a forma de ler até ao fim: o `input()` levanta
+`EOFError` quando a entrada acaba, e um programa que lê um número desconhecido
+de linhas não pode depender disso."""
+[[exercise.case]]
+stdin = """
+fruta:maca
+peixe:atum
+fruta:pera
+"""
+[[exercise.case]]
+stdin = """
+so:um
+"""
+[[exercise.case]]
+stdin = """
+a:1
+a:2
+a:3
+"""

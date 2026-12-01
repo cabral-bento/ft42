@@ -418,9 +418,12 @@ class Canvas:
                 #: O cabeçalho da tabela vira um rótulo da secção.
                 titulo = " · ".join(c for c in campos if c)
                 if titulo:
-                    self.lines.append(
-                        indent + self.palette.grey(titulo.upper())
-                    )
+                    #: O rótulo também dobra. Três colunas com nomes longos
+                    #: — «what you write · what happens · what you wanted» —
+                    #: passavam da margem a 40 colunas, e uma linha que
+                    #: transborda desalinha a página toda a partir dali.
+                    for parte in reflow(titulo.upper(), self.width, indent):
+                        self.lines.append(self.palette.grey(parte))
                 continue
             #: A primeira célula também dobra: havia uma, no `compilar.fr`,
             #: com 40 colunas de largura.

@@ -291,9 +291,11 @@ def test_os_titulos_das_seccoes_sao_traduzidos(library):
             outra = library.pages.get((concept, lang))
             if pt is None or outra is None:
                 continue
+            #: `a.title == b.title` comparava dois **métodos** de `str` —
+            #: `str.title` existe — e dois métodos nunca são iguais, por isso
+            #: a contagem era sempre zero e o teste passava sem testar nada.
             iguais = sum(
-                1 for a, b in zip(pt.sections, outra.sections)
-                if a.title == b.title
+                1 for a, b in zip(pt.sections, outra.sections) if a == b
             )
             # Alguns títulos são nomes de comandos (`cat`, `## clean`) e são
             # iguais de propósito. Mais de metade iguais é que é suspeito.
@@ -321,3 +323,59 @@ def test_os_exemplos_de_codigo_sobrevivem_a_traducao(library):
                 continue
             assert marcador in page.body, \
                 f"{concept}.{lang}: perdeu {marcador!r} na tradução"
+
+
+# ===========================================================================
+#  O formato de man (docs/CONTEUDO.md)
+# ===========================================================================
+
+#: As secções de uma página em formato man, por língua e por ordem. Um man é a
+#: melhor forma já inventada de responder «o que é isto e como se usa» — e a
+#: pior de ensinar. Aproveita-se a estrutura (saber sempre onde está a
+#: resposta) e corrige-se o resto.
+MAN = {
+    "pt": ("o que é", "como se escreve", "como funciona", "exemplos",
+           "erros comuns", "ver também"),
+    "en": ("what it is", "how you write it", "how it works", "examples",
+           "common mistakes", "see also"),
+    "fr": ("ce que c'est", "comment on l'écrit", "comment ça marche",
+           "exemples", "erreurs fréquentes", "voir aussi"),
+}
+
+
+def _em_man(page) -> bool:
+    return page.sections == MAN[page.lang]
+
+
+def test_uma_pagina_em_formato_man_tem_as_secoes_todas(library):
+    """Meio formato é pior que nenhum: quem aprende a procurar a secção «erros
+    comuns» tem de a encontrar em todas as páginas que prometem o formato."""
+    for (concept, lang), page in library.pages.items():
+        if not page.sections or page.sections[0] != MAN[lang][0]:
+            continue  # página no formato antigo, ainda por converter
+        assert page.sections == MAN[lang], (
+            f"{concept}.{lang}: {list(page.sections)}"
+        )
+
+
+def test_o_formato_man_vale_para_as_tres_linguas(library):
+    """Uma página em man em português e em prosa livre em francês daria duas
+    bibliotecas diferentes."""
+    for concept in library.concepts:
+        pt = library.pages.get((concept, "pt"))
+        if pt is None or not _em_man(pt):
+            continue
+        for lang in ("en", "fr"):
+            outra = library.pages.get((concept, lang))
+            assert outra is not None, f"{concept}.{lang} não existe"
+            assert _em_man(outra), (
+                f"{concept}.{lang} não está em formato man: "
+                f"{list(outra.sections)}"
+            )
+
+
+def test_o_formato_man_nao_anda_para_tras(library):
+    """Um chão, não um alvo: o retrofit das 138 páginas antigas é o último
+    passo do plano, e este número sobe com cada lote."""
+    em_man = sum(1 for page in library.pages.values() if _em_man(page))
+    assert em_man >= 3, f"só {em_man} páginas em formato man"

@@ -874,3 +874,25 @@ def test_o_codigo_com_asteriscos_nao_e_tocado():
 
     linhas = reflow("    int main(int argc, char **argv)\n", 30, " ")
     assert linhas == [" " + "    int main(int argc, char **argv)"]
+
+
+def test_o_rotulo_de_uma_tabela_estreita_dobra():
+    """Num terminal estreito a tabela vira «termo + explicação», e o cabeçalho
+    vira um rótulo. Com três colunas de nomes longos, esse rótulo passava da
+    margem e desalinhava a página a partir dali."""
+    tabela = (
+        "| what you write | what happens | what you wanted |\n"
+        "|---|---|---|\n"
+        "| `\"2\" + 2` | TypeError | `int(\"2\") + 2` |\n"
+    )
+    for largura in (40, 60, 80):
+        canvas = Canvas(palette=Palette(enabled=False), width=largura)
+        canvas.text(tabela, indent=" ")
+        linhas = canvas.render().splitlines()
+        for linha in linhas:
+            assert display_width(linha) <= largura, (largura, linha)
+        #: E nada se perde: as três palavras do cabeçalho continuam lá. (Em
+        #: maiúsculas quando a tabela dobra, como está, quando ela cabe.)
+        junto = " ".join(linhas).lower()
+        for palavra in ("write", "happens", "wanted"):
+            assert palavra in junto, (largura, palavra)

@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 508 funções de teste**
+**285 exercícios · 150 páginas de biblioteca · 5 contratos de projeto · 512 funções de teste**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 
@@ -32,7 +32,7 @@ ft42
 | `ft42` | o menu: escolhe o que queres fazer; `enter` continua onde ficaste |
 | `ft42 shell 22` | abre o exercício 22 de shell |
 | `ft42 shell make/030` | abre um exercício de outro trilho |
-| `ft42 list` | os 180 exercícios, com ✔ feitos e ↑ acima do teu nível |
+| `ft42 list` | os 285 exercícios, com ✔ feitos e ↑ acima do teu nível |
 | `ft42 exame --minutos 180` | sessão de exame cronometrada, como a real |
 | `ft42 next` | o teu nível e o que fazer a seguir |
 | `ft42 progress` | escada de conceitos e onde tropeças mais |
@@ -51,8 +51,8 @@ Teclas iguais em todos os ecrãs: `enter`, `v` voltar, `i` início, `/` procurar
 
 **Tudo cabe de 40 a 120 colunas.** Uma linha que transborda não é só feia: o
 terminal dobra-a sozinho e desalinha tudo o que vem depois, o que num ecrã de
-exercício faz o diagnóstico parecer outro. Um teste desenha as 138 páginas da
-biblioteca, a lista dos 180 exercícios e o changelog inteiro em quatro larguras,
+exercício faz o diagnóstico parecer outro. Um teste desenha as 150 páginas da
+biblioteca, a lista dos 285 exercícios e o changelog inteiro em quatro larguras,
 e falha se **uma** linha de prosa transbordar.
 
 As linhas de **código** ficam de fora de propósito: dobrá-las ou cortá-las
@@ -210,7 +210,7 @@ pré-requisitos (quem diz saber ponteiros sabe variáveis) e desfazem-se com
 Não é batota: o que se declara não conta como conquistado nos números, e um
 exercício feito fora de ordem é avaliado exactamente da mesma forma.
 
-**A biblioteca é sempre livre.** As 138 páginas estão abertas desde o primeiro
+**A biblioteca é sempre livre.** As 150 páginas estão abertas desde o primeiro
 arranque — ler nunca depende de progresso.
 
 ### A primeira pergunta é a língua
@@ -273,21 +273,26 @@ sair da ferramenta para o dizer.
 
 ## O conteúdo
 
-### Exercícios — 180, em quatro trilhos
+### Exercícios — 285, a caminho de 800
 
 | Trilho | Quantos | Nível | Como é avaliado |
 |---|---|---|---|
 | **shell** | 50 | 0–3 | oráculo: a resposta e a referência correm na mesma pasta, e comparam-se stdout, stderr, status e a árvore de ficheiros |
 | **Makefile** | 50 | 1–3 | transcrito: para cada passo, que ficheiros nasceram, mudaram ou desapareceram — cobre relink, recompilação selectiva e `clean`/`fclean`/`re` |
 | **exames** | 70 | 2–5 | oráculo de C: o teu `.c` compilado com o mesmo `main` da referência, funções proibidas por `nm -u`, e uma passagem com **sanitizer** depois de os casos passarem |
-| **Python** | 10 | 4 | oráculo em processos separados; sintaxe verificada com `ast.parse` antes de correr, e `import` proibidos pela **estrutura** e não por `grep` |
+| **Python** | 115 | 4 | oráculo em processos separados; sintaxe verificada com `ast.parse` antes de correr, e `import` proibidos pela **estrutura** e não por `grep` |
 
 Cada exercício traz enunciado, solução de referência, pistas que ficam mais
 concretas a cada falha, e uma explicação que ensina o conceito. **A solução
 aparece depois de três tentativas falhadas**, e o contador reinicia quando
 acertas.
 
-### Biblioteca — 138 páginas em três línguas, ~59 000 palavras
+O alvo é **200 por trilho**, numa progressão de dificuldade, com cada conceito
+explicado na biblioteca como um man simplificado. O plano por lotes, com o mapa
+do que entra em cada um, está em `docs/CONTEUDO.md`. Cada lote só fecha quando a
+solução de referência de **todos** os seus exercícios passa o próprio oráculo.
+
+### Biblioteca — 150 páginas em três línguas, ~69 000 palavras
 
 Uma página por conceito, em `packs/library/<conceito>.<lingua>.md`. A cobertura
 é exacta por desenho: **só nasce a página que um exercício referencia**, e dois
@@ -383,10 +388,10 @@ está a aprender `rm`, experimentar podia destruir o próprio trabalho.
 |---|---|
 | 1 Navegação | ✅ |
 | 2 Makefile (50 exercícios) | ✅ |
-| 3 Biblioteca | ✅ 138 páginas: pt, en, fr |
+| 3 Biblioteca | ✅ 150 páginas: pt, en, fr |
 | 4 Exames (70 exercícios) | ✅ incluindo o modo cronometrado |
 | 5 Testers de projeto | ✅ 5 contratos, as cinco formas que os projetos têm |
-| 6 Python | 🔶 motor, 10 exercícios e 9 páginas feitos; faltam os nomes dos projetos |
+| 6 Python | 🔶 115 exercícios de 200 e 12 páginas novas; faltam os nomes dos projetos |
 | 7 Acabamento | ✅ |
 
 Plano completo, com o registo de riscos, em `docs/PLANO.md`.
@@ -402,9 +407,9 @@ que não dá para escrever sem saber quais são.
 python3 -m pytest tests/ -q
 ```
 
-São **508 funções de teste** e leva alguns minutos, porque metade do que se testa
+São **512 funções de teste** e leva alguns minutos, porque metade do que se testa
 são compilações e execuções a sério. Para só o conteúdo, mais rápido:
 
 ```bash
-ft42 --ci doctor      # valida os 180 exercícios e os 5 contratos, ~1 min
+ft42 --ci doctor      # valida os 285 exercícios e os 5 contratos, ~1 min
 ```

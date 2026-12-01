@@ -461,6 +461,30 @@ level = 4
 requires = ["funcao", "array", "string"]
 
 [[concept]]
+id = "python-tipos"
+name = "Python: tipos, numeros e verdade"
+level = 4
+requires = ["python-base"]
+
+[[concept]]
+id = "python-colecoes"
+name = "Python: listas, dicionarios e conjuntos"
+level = 4
+requires = ["python-tipos"]
+
+[[concept]]
+id = "python-controlo"
+name = "Python: condicoes e ciclos"
+level = 4
+requires = ["python-colecoes"]
+
+[[concept]]
+id = "python-strings"
+name = "Python: texto e formatacao"
+level = 4
+requires = ["python-colecoes"]
+
+[[concept]]
 id = "python-ambiente"
 name = "Python: ambientes virtuais e pacotes"
 level = 4
