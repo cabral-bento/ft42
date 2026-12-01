@@ -23,94 +23,7 @@ from .screen import Canvas, reflow
 # ===========================================================================
 
 
-class Home(nav.Base):
-    crumb = "início"
-
-    def extra_keys(self):
-        return (
-            keys.Key("", keys.Act.DEFAULT, "continuar"),
-            keys.Key("t", keys.Act.LIST, "trilhos"),
-            keys.Key("p", keys.Act.PROGRESS, "progresso"),
-        )
-
-    def draw(self, ctx, canvas: Canvas) -> None:
-        from ..app import TRACK_SPECS
-
-        nxt = ctx.next_exercise()
-        if nxt is not None:
-            canvas.label("a seguir")
-            canvas.raw(f"  {ctx.palette.bold(nxt.title)}"
-                       f"  {ctx.palette.grey(nxt.id.split('/')[1])}")
-            canvas.blank()
-            canvas.text(
-                "Carrega **enter** para começar. Mais nada é preciso decidir.",
-                indent="  ",
-            )
-
-            #: E os **outros** trilhos que já estão abertos.
-            #:
-            #: O «a seguir» escolhe um exercício só, globalmente, e no nível 0
-            #: é sempre shell. Quem abria a ferramenta via shell e mais nada, e
-            #: concluía que era o que havia — com o Makefile e o Python já ao
-            #: alcance e sem nada a dizê-lo.
-            outros = []
-            for nome, rotulo, _ in TRACK_SPECS:
-                if nxt.id.startswith(nome + "/"):
-                    continue
-                livre = ctx.next_exercise(nome)
-                if livre is not None:
-                    outros.append((rotulo, livre))
-            if outros:
-                canvas.blank().label("também podes começar")
-                for rotulo, exercise in outros:
-                    canvas.entry(
-                        rotulo,
-                        f"{exercise.title}  "
-                        f"`{exercise.id}`",
-                    )
-                canvas.blank()
-                canvas.text(
-                    "Carrega **t** para escolher, ou escreve "
-                    "`ft42 shell <id>`.",
-                    indent="  ",
-                )
-        else:
-            canvas.label("tudo feito")
-            canvas.text(
-                "Resolveste tudo o que está destrancado. Carrega **t** para "
-                "escolher outro trilho.",
-                indent="  ",
-            )
-
-        canvas.blank().label("onde estás")
-        done, total = 0, 0
-        for level, (d, t) in ctx.curriculum.progress_by_level(
-            ctx.learner.mastered
-        ).items():
-            done += d
-            total += t
-            canvas.meter(str(level.value), level.label, d, t)
-        canvas.blank()
-        canvas.raw(f"  {ctx.palette.grey('conceitos dominados')}  {done}/{total}")
-
-    def on_key(self, ctx, action):
-        if action is keys.Act.DEFAULT:
-            nxt = ctx.next_exercise()
-            if nxt is None:
-                return nav.push(Tracks())
-            return nav.push(Exercise(nxt))
-        if action is keys.Act.LIST:
-            return nav.push(Tracks())
-        if action is keys.Act.PROGRESS:
-            return nav.push(ProgressScreen())
-        return nav.STAY
-
-
-# ===========================================================================
-#  Trilhos
-# ===========================================================================
-
-#: Trilhos por construir. Aparecem na lista de propósito: esconder o que falta
+#: Trilhos por construir. Aparecem no menu de propósito: esconder o que falta
 #: faz a ferramenta parecer menor do que é e deixa a pessoa sem saber o que vem.
 #:
 #: Está vazia: os projetos deixaram de estar por construir quando os cinco
@@ -119,33 +32,66 @@ class Home(nav.Base):
 PLANNED: list[tuple[str, str, str]] = []
 
 
-class Tracks(nav.Base):
-    crumb = "trilhos"
+class Home(nav.Base):
+    """O início é um menu de escolhas, não o exercício seguinte.
+
+    A primeira versão abria com «a seguir» e **um** exercício. Esse exercício é
+    sempre o primeiro destrancado do nível mais baixo — shell — e por isso quem
+    abria a ferramenta via shell e mais nada. A pergunta foi exactamente essa:
+    «porque é que aquilo só me aparece shell?». A resposta honesta era: porque o
+    início decidia por ti e escondia os outros seis caminhos atrás de uma tecla
+    que não se via.
+
+    Agora o início é a lista do que há para fazer — os trilhos, a biblioteca, os
+    projetos, o progresso — e o exercício seguinte é **uma** das opções, no
+    enter, para quem quer continuar sem pensar. Escolher não é um extra; é a
+    primeira coisa que a ferramenta devia perguntar.
+    """
+
+    crumb = "início"
 
     def __init__(self) -> None:
         self.page: Page | None = None
 
+    def extra_keys(self):
+        return (keys.Key("", keys.Act.DEFAULT, "continuar onde ficaste"),)
+
+    def paginated(self) -> bool:
+        return self.page.many if self.page else False
+
     def _rows(self, ctx) -> list:
+        """As opções: chave, título, detalhe, pronta.
+
+        Deriva de `TRACK_SPECS` e do conteúdo instalado. Um trilho novo entra no
+        menu por acrescentar uma linha lá, não por se mexer aqui.
+        """
         from ..app import TRACK_SPECS
+        from ..core.project import load_subjects
 
         rows = []
         for name, title, detail in TRACK_SPECS:
             items = ctx.track(name)
             solved = sum(1 for e in items if ctx.progress.stats(e.id).solved)
             rows.append((name, title, f"{solved}/{len(items)} · {detail}", True))
-        feitas, total = ctx.library.coverage(
-            [c for c in ctx.curriculum.concepts if ctx.library.has(c)]
-        )[ctx.lang]
+
+        paginas = [c for c in ctx.curriculum.concepts if ctx.library.has(c)]
+        feitas, total = ctx.library.coverage(paginas)[ctx.lang]
+        rows.append((
+            "cronometro", "Exame cronometrado",
+            f"{DURACAO_EXAME} minutos com relógio, como o real", True,
+        ))
         rows.append((
             "biblioteca", "Biblioteca",
-            f"{feitas}/{total} páginas · aprender por conceito", True,
+            f"{feitas}/{total} páginas · ler sobre um conceito", True,
         ))
-        from ..core.project import load_subjects
-
-        contratos = load_subjects()
         rows.append((
             "projetos", "Projetos",
-            f"{len(contratos)} contratos · avaliar o que vais entregar", True,
+            f"{len(load_subjects())} contratos · avaliar o que vais entregar",
+            True,
+        ))
+        rows.append((
+            "progresso", "Progresso",
+            "o que já fizeste, e onde tropeças mais", True,
         ))
         rows += [(k, t, d, False) for k, t, d in PLANNED]
         return rows
@@ -156,19 +102,43 @@ class Tracks(nav.Base):
         else:
             self.page.replace(self._rows(ctx))
 
+        canvas.label("o que queres fazer")
         rows = []
-        for number, (name, title, detail, ready) in enumerate(self.page.visible, 1):
-            if ready:
-                mark = ctx.palette.green("•")
-                label = f"{ctx.palette.bold(title)}  {ctx.palette.grey(detail)}"
-            else:
-                mark = ctx.palette.grey("·")
-                label = (f"{ctx.palette.grey(title)}  "
-                         f"{ctx.palette.grey(detail + ' · por construir')}")
-            rows.append((mark, str(number), label))
-        canvas.rows(rows)
+        for number, (_, title, detail, ready) in enumerate(self.page.visible, 1):
+            mark = (ctx.palette.green("•") if ready else ctx.palette.grey("·"))
+            rows.append((mark, str(number), title,
+                         detail if ready else f"{detail} · por construir",
+                         not ready))
+        canvas.options(rows)
+
         canvas.blank()
-        canvas.text("Escreve o número do trilho.", indent="  ")
+        canvas.text(
+            "Escreve o **número**. A ordem é uma sugestão, não uma condição: "
+            "a biblioteca está sempre aberta e um exercício trancado faz-se "
+            "mesmo assim.",
+            indent="  ",
+        )
+
+        #: E o caminho guiado, para quem não quer escolher nada: continua de
+        #: onde ficou. Deixou de ser o ecrã inteiro e passou a ser uma linha.
+        nxt = ctx.next_exercise()
+        if nxt is not None:
+            canvas.blank()
+            canvas.entry("enter", f"continuar onde ficaste — **{nxt.title}** "
+                                  f"`{nxt.id}`")
+
+        done = total_conceitos = 0
+        for _, (d, t) in ctx.curriculum.progress_by_level(
+            ctx.learner.mastered
+        ).items():
+            done += d
+            total_conceitos += t
+        resolvidos = ctx.progress.summary()["exercises_solved"]
+        canvas.blank()
+        canvas.segments([
+            f"conceitos dominados: **{done}/{total_conceitos}**",
+            f"exercícios resolvidos: **{resolvidos}/{ctx.total}**",
+        ])
 
     def on_key(self, ctx, action):
         if self.page is None:
@@ -180,15 +150,29 @@ class Tracks(nav.Base):
             name, title, _, ready = chosen
             if not ready:
                 return nav.stay(f"O trilho {title} ainda não existe.")
+            if name == "cronometro":
+                return nav.push(ExamSetup())
             if name == "biblioteca":
                 return nav.push(LibraryIndex())
             if name == "projetos":
                 return nav.push(Projects())
+            if name == "progresso":
+                return nav.push(ProgressScreen())
             return nav.push(Track(name, title))
         if action is keys.Act.DEFAULT:
-            from ..app import TRACK_SPECS
-            name, title, _ = TRACK_SPECS[0]
-            return nav.push(Track(name, title))
+            nxt = ctx.next_exercise()
+            if nxt is None:
+                return nav.stay(
+                    "Resolveste tudo o que está destrancado. Escolhe um número "
+                    "para ires a outro trilho, ou à biblioteca."
+                )
+            return nav.push(Exercise(nxt))
+        if action is keys.Act.NEXT_PAGE:
+            self.page.next()
+            return nav.STAY
+        if action is keys.Act.PREV_PAGE:
+            self.page.prev()
+            return nav.STAY
         return nav.STAY
 
 
@@ -273,6 +257,95 @@ class Track(nav.Base):
             self.filter = (self.filter + 1) % len(FILTERS)
             self.page.index = 0
             return nav.STAY
+        if action is keys.Act.NEXT_PAGE:
+            self.page.next()
+            return nav.STAY
+        if action is keys.Act.PREV_PAGE:
+            self.page.prev()
+            return nav.STAY
+        return nav.STAY
+
+
+# ===========================================================================
+#  Exame cronometrado
+# ===========================================================================
+
+#: Quanto dura uma sessão de exame. O exame real do rank 02 dá três horas.
+DURACAO_EXAME = 180
+
+
+class ExamSetup(nav.Base):
+    """Arrancar uma sessão cronometrada a partir do menu.
+
+    O modo de exame existe desde a 0.6.0 e só se chegava lá pelo comando
+    `ft42 exame`: quem nunca lesse o README não sabia que a ferramenta o tinha.
+    Numa ferramenta cuja primeira prioridade é a navegação, uma parte que só
+    existe para quem já sabe que existe não conta.
+    """
+
+    crumb = "exame cronometrado"
+
+    def __init__(self, minutos: int = DURACAO_EXAME) -> None:
+        self.minutos = minutos
+        self.page: Page | None = None
+
+    def paginated(self) -> bool:
+        return self.page.many if self.page else False
+
+    def _rows(self, ctx) -> list:
+        ranks = sorted({e.id.split("/")[1][:2] for e in ctx.exame})
+        rows = []
+        for rank in ranks:
+            pool = ctx.track(f"exame/{rank}")
+            livres = sum(1 for e in pool if ctx.learner.can_do(e.id))
+            rows.append((rank, len(pool), livres))
+        return rows
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        if self.page is None:
+            self.page = Page(self._rows(ctx))
+        else:
+            self.page.replace(self._rows(ctx))
+
+        canvas.text(
+            f"Uma sessão de **{self.minutos} minutos**. O cronómetro aparece no "
+            "cabeçalho e, quando o tempo acabar, a sessão termina — como no "
+            "exame real. O progresso fica guardado de qualquer forma.",
+            indent="  ",
+        )
+        canvas.blank().label("de que rank")
+        rows = []
+        for number, (rank, total, livres) in enumerate(self.page.visible, 1):
+            plural = "exercício" if total == 1 else "exercícios"
+            rows.append((
+                ctx.palette.grey("·"), str(number), f"rank {rank}",
+                f"{total} {plural} · {livres} ao teu alcance", False,
+            ))
+        canvas.options(rows)
+        canvas.blank()
+        canvas.text(
+            "Escreve o número do rank. Na linha de comandos é "
+            "`ft42 exame --rank 03 --minutos 120`.",
+            indent="  ",
+        )
+
+    def on_key(self, ctx, action):
+        if self.page is None:
+            self.page = Page(self._rows(ctx))
+        if isinstance(action, int):
+            escolhido = self.page.pick(action)
+            if escolhido is None:
+                return nav.stay("Esse número não está na lista.")
+            rank, _, livres = escolhido
+            ctx.start_clock(self.minutos)
+            #: Um rank todo trancado não é motivo para recusar: avisa-se, e o
+            #: `f` de cada exercício faz o resto. O comando recusava, e isso
+            #: era a mesma parede do ecrã de trancado.
+            aviso = ("" if livres else
+                     "Tudo trancado neste rank: carrega **f** num exercício "
+                     "para o fazer mesmo assim.")
+            return nav.Step(nav.Outcome.PUSH,
+                            Track(f"exame/{rank}", f"exame {rank}"), aviso)
         if action is keys.Act.NEXT_PAGE:
             self.page.next()
             return nav.STAY
@@ -860,7 +933,10 @@ class Projects(nav.Base):
         )
 
     def on_key(self, ctx, action):
-        return None
+        #: Devolvia `None`, e o laço faz `step.message` a seguir: escrever um
+        #: número neste ecrã rebentava a ferramenta com um AttributeError. Um
+        #: ecrã tem de devolver sempre um passo, mesmo quando não faz nada.
+        return nav.STAY
 
 
 class LibraryIndex(nav.Base):
@@ -870,6 +946,12 @@ class LibraryIndex(nav.Base):
 
     def __init__(self) -> None:
         self.page: Page | None = None
+
+    def extra_keys(self):
+        #: A língua estava **escrita** no topo deste ecrã e só se mudava pela
+        #: linha de comandos: quem lê em francês tinha de sair da ferramenta
+        #: para o dizer.
+        return (keys.Key("l", keys.Act.SETTINGS, "língua"),)
 
     def paginated(self) -> bool:
         return self.page.many if self.page else False
@@ -917,6 +999,14 @@ class LibraryIndex(nav.Base):
             if cid is None:
                 return nav.stay("Esse número não está nesta página.")
             return nav.push(LibraryPage(cid))
+        if action is keys.Act.SETTINGS:
+            from ..core.library import LANG_NAMES, LANGS
+
+            seguinte = LANGS[(LANGS.index(ctx.lang) + 1) % len(LANGS)]
+            ctx.set_lang(seguinte)
+            return nav.stay(
+                f"Biblioteca em {LANG_NAMES.get(seguinte, seguinte)}."
+            )
         if action is keys.Act.NEXT_PAGE:
             self.page.next()
             return nav.STAY

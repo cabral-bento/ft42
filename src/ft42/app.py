@@ -30,7 +30,7 @@ from .ui.screen import Canvas, Palette
 #: Os trilhos de exercícios. Acrescentar um pack é acrescentar uma linha aqui.
 #: O resto — procura, progresso, escada, ecrãs — passa a funcionar sem alteração.
 TRACK_SPECS = (
-    ("shell", "Shell", "o terminal, de `pwd` a scripts"),
+    ("shell", "Shell", "o terminal, de pwd a scripts"),
     ("make", "Makefile", "de um alvo ao Makefile do libft"),
     ("exame", "Exames", "rank 02 a 06, importados e corrigidos"),
     ("python", "Python", "a linguagem e a disciplina de testes"),
@@ -141,6 +141,22 @@ class Context:
             self.curriculum,
             self.progress,
             declared={"terminal", *self.progress.declarations()},
+        )
+
+    def set_lang(self, lang: str) -> None:
+        """Troca a língua da biblioteca a meio de uma sessão, e guarda-a.
+
+        O índice de procura é construído para uma língua, por isso trocá-la
+        obriga a reconstruí-lo. Era por isso que só se podia escolher a língua
+        pela linha de comandos — e quem lê a biblioteca em francês tinha de
+        sair da ferramenta para o dizer.
+        """
+        if lang not in LANGS:
+            raise ValueError(lang)
+        self.lang = lang
+        save_lang(lang)
+        self.index = search.build(
+            self.exercises, self.concepts, self.library.for_lang(lang)
         )
 
     def status(self) -> str:
@@ -299,7 +315,12 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
         canvas.blank()
         screen.draw(ctx, canvas)
         if ctx.message:
-            canvas.blank().raw(" " + ctx.palette.cyan(ctx.message))
+            #: O `raw` não dobra, e uma mensagem comprida transbordava num
+            #: terminal estreito — o que desalinha tudo o que vem depois. As
+            #: mensagens são escritas em markdown leve como o resto, por isso
+            #: passam pelo `text`, que reflui e renderiza a ênfase.
+            canvas.blank().text(
+                ctx.palette.cyan("›") + " " + ctx.message, indent=" ")
             ctx.message = ""
         canvas.blank()
         canvas.keybar(keys.bar(extra, screen.paginated()))

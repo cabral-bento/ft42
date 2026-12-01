@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 494 funções de teste**
+**180 exercícios · 138 páginas de biblioteca · 5 contratos de projeto · 499 funções de teste**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 
@@ -29,7 +29,7 @@ ft42
 
 | Comando | O que faz |
 |---|---|
-| `ft42` | menu interativo — `enter` vai direto ao próximo exercício |
+| `ft42` | o menu: escolhe o que queres fazer; `enter` continua onde ficaste |
 | `ft42 shell 22` | abre o exercício 22 de shell |
 | `ft42 shell make/030` | abre um exercício de outro trilho |
 | `ft42 list` | os 180 exercícios, com ✔ feitos e 🔒 trancados |
@@ -202,6 +202,43 @@ exercício destrancado assim continua a ser avaliado da mesma forma.
 **A biblioteca é sempre livre.** As 138 páginas estão abertas desde o primeiro
 arranque — ler nunca depende de progresso.
 
+### O início é um menu, não um exercício
+
+A primeira versão abria com «a seguir» e **um** exercício. Esse exercício é
+sempre o primeiro destrancado do nível mais baixo — shell — e por isso quem
+abria a ferramenta via shell e mais nada. Depois juntou-se-lhe um bloco «também
+podes começar» por baixo: continuava errado de origem, porque o início decidia
+e as escolhas eram a nota de pé de página.
+
+Agora o início pergunta **o que queres fazer** e lista tudo:
+
+```
+  O QUE QUERES FAZER
+  • 1  Shell               12/50 · o terminal, de `pwd` a scripts
+  • 2  Makefile             0/50 · de um alvo ao Makefile do libft
+  • 3  Exames               0/70 · rank 02 a 06, importados e corrigidos
+  • 4  Python               0/10 · a linguagem e a disciplina de testes
+  • 5  Exame cronometrado  180 minutos com relógio, como o real
+  • 6  Biblioteca        46/46 páginas · ler sobre um conceito
+  • 7  Projetos             5 contratos · avaliar o que vais entregar
+  • 8  Progresso            o que já fizeste, e onde tropeças mais
+
+  enter  continuar onde ficaste — Pastas e caminhos `shell/004`
+```
+
+O caminho guiado continua a existir, como **uma** das opções: o `enter` leva ao
+exercício seguinte sem se decidir nada. O menu não se reorganiza com o
+progresso — só as contagens mudam — porque um menu que muda de forma obriga a
+reaprender a navegação a cada passo.
+
+O **exame cronometrado** passou a estar aqui pela mesma razão: existia desde a
+0.6.0 e só se chegava lá por `ft42 exame`, isto é, só para quem já sabia que
+existia.
+
+E dentro da biblioteca, `l` troca a língua. Ela estava **escrita** no topo
+daquele ecrã e só se mudava pela linha de comandos: quem lê em francês tinha de
+sair da ferramenta para o dizer.
+
 ---
 
 ## O conteúdo
@@ -335,7 +372,7 @@ que não dá para escrever sem saber quais são.
 python3 -m pytest tests/ -q
 ```
 
-São **494 funções de teste** e leva alguns minutos, porque metade do que se testa
+São **499 funções de teste** e leva alguns minutos, porque metade do que se testa
 são compilações e execuções a sério. Para só o conteúdo, mais rápido:
 
 ```bash

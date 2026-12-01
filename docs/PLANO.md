@@ -1019,6 +1019,66 @@ não corta. Vale para as 138 páginas e para todas as mensagens da ferramenta.
 
 ---
 
+## O início era do shell; passou a ser das escolhas
+
+> «a pagina inicial nao tem que ser do shell mas das opcoes do que a pessoa
+> quer fazer»
+
+O ecrã inicial abria com **um** exercício, debaixo do rótulo «a seguir». Esse
+exercício é o primeiro destrancado do nível mais baixo, e o nível mais baixo é
+shell — por isso a ferramenta apresentava-se como um curso de shell. A correção
+anterior juntou-lhe um bloco «também podes começar» por baixo, e isso tratou o
+sintoma: o início continuava a decidir, com as escolhas em letra pequena.
+
+O início é agora a pergunta, e a lista inteira:
+
+| nº | opção | o que é |
+|---|---|---|
+| 1–4 | os quatro trilhos | shell, Makefile, exames, Python — com as contagens |
+| 5 | exame cronometrado | escolhe o rank e o relógio arranca |
+| 6 | biblioteca | ler sobre um conceito, sempre livre |
+| 7 | projetos | avaliar o que vais entregar |
+| 8 | progresso | o que já fizeste, e onde tropeças |
+
+O `enter` continua a levar ao exercício seguinte, como **uma** das opções, para
+quem não quer escolher nada. O menu não se reorganiza com o progresso — só as
+contagens mudam — porque um menu que muda de forma obriga a reaprender a
+navegação a cada passo, e a navegação é a prioridade número um.
+
+As linhas derivam de `TRACK_SPECS` e do conteúdo instalado, e os testes
+perguntam ao menu qual é o número de cada opção em vez de o escreverem à mão:
+quando entrou o quarto trilho, um número fixo num teste passou a abrir outra
+coisa.
+
+### Dois ecrãs que só existiam para quem já sabia que existiam
+
+O **modo de exame cronometrado** estava pronto desde a 0.6.0 e só se chegava lá
+pelo comando `ft42 exame`. Tem agora uma opção no menu, que lista os ranks com
+quantos exercícios tem cada um e quantos estão ao alcance. E, ao contrário do
+comando — que recusava um rank todo trancado —, avisa e deixa passar: o cadeado
+é um aviso, não uma parede, e o `f` de cada exercício faz o resto.
+
+O ecrã dos **projetos** devolvia `None` em vez de um passo de navegação, e o
+laço faz `step.message` logo a seguir: escrever um número ali rebentava a
+ferramenta com um `AttributeError`. Um teste varre agora todos os ecrãs e exige
+um `nav.Step` de cada um.
+
+### E a língua da biblioteca só se mudava de fora
+
+O índice da biblioteca **escrevia** a língua activa no topo e não tinha tecla
+para a mudar: a única forma era sair e correr `ft42 lingua fr`. Agora `l` roda
+entre as três, reconstrói o índice de procura (que é construído por língua) e
+guarda a escolha, como o comando.
+
+### E a mensagem de confirmação não dobrava
+
+A linha que confirma o que aconteceu («Esse número não está na lista», «Tudo
+trancado neste rank») era escrita com `raw`, que não dobra: uma mensagem
+comprida transbordava num terminal estreito e desalinhava tudo o que vinha
+depois. Passou a ser refluída e com a ênfase renderizada, como o resto.
+
+---
+
 ## O que fazer agora
 
 **Uma coisa, e só uma:** dizer-me quais são os projetos de Python a partir do
@@ -1046,5 +1106,5 @@ Quando disseres os nomes, cada contrato é um `subject.toml` como os outros cinc
 | 7 Acabamento | ✅ |
 
 180 exercícios em quatro trilhos (592 casos), 87 conceitos na escada, 138 páginas
-de biblioteca em três línguas, 5 contratos de projeto, e 494 funções de teste —
-cerca de 700 casos contando os parametrizados.
+de biblioteca em três línguas, 5 contratos de projeto, e 499 funções de teste —
+775 casos contando os parametrizados.

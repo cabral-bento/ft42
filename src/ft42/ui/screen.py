@@ -511,6 +511,65 @@ class Canvas:
             self.lines.append(prefix + truncate(label, max(room, 8)))
         return self
 
+    def options(
+        self, items: list[tuple[str, str, str, str, bool]]
+    ) -> "Canvas":
+        """Um menu numerado: marca, número, título e detalhe.
+
+        Os títulos ficam numa coluna alinhada, e o detalhe na seguinte — mas só
+        enquanto o detalhe tiver espaço para ser lido. Num terminal estreito,
+        alinhar à largura do título mais comprido deixaria o detalhe reduzido a
+        três letras e um «…», por isso aí ele desce para a linha de baixo,
+        recuado. O menu é a primeira coisa que se lê na ferramenta.
+
+        O detalhe é texto simples: a ênfase não se renderiza aqui de propósito,
+        porque o detalhe é todo esmaecido e um `código` em âmbar dentro de uma
+        linha esmaecida discute com ela.
+        """
+        key_width = max((display_width(k) for _, k, _, _, _ in items), default=0)
+        prefixos = {}
+        for mark, key, _, _, _ in items:
+            prefixos[key] = f"  {mark} {pad(key, key_width)}  "
+        margem = max((display_width(v) for v in prefixos.values()), default=0)
+        titulo_width = max((display_width(t) for _, _, t, _, _ in items),
+                           default=0)
+        #: Abaixo disto o detalhe deixa de caber na mesma linha de forma legível.
+        espaco = self.width - margem - titulo_width - 2
+        lado_a_lado = espaco >= 18
+
+        #: Cortar **antes** de colorir: o `truncate` conta caracteres e um
+        #: código de escape ANSI não ocupa colunas nenhumas no ecrã, por isso
+        #: cortar texto já colorido mede a mais e pode partir a sequência ao
+        #: meio — o que deixa um `[1m` à vista.
+        def estilo(texto: str, apagado: bool) -> str:
+            return (self.palette.grey(texto) if apagado
+                    else self.palette.bold(texto))
+
+        for mark, key, title, detail, dim in items:
+            prefixo = prefixos[key]
+            if not detail:
+                self.lines.append(
+                    prefixo + estilo(truncate(title, self.width - margem), dim))
+                continue
+            if lado_a_lado:
+                self.lines.append(
+                    prefixo
+                    + pad(estilo(truncate(title, titulo_width), dim),
+                          titulo_width)
+                    + "  " + self.palette.grey(truncate(detail, espaco))
+                )
+                continue
+            self.lines.append(
+                prefixo + estilo(truncate(title, self.width - margem), dim))
+            recuo = " " * margem
+            for linha in reflow(detail, self.width, recuo):
+                self.lines.append(
+                    recuo
+                    + self.palette.grey(
+                        truncate(linha.lstrip(), self.width - margem))
+                )
+        return self
+
     def bar(self, done: int, total: int, cells: int = 12) -> str:
         filled = int(round(cells * done / total)) if total else 0
         return self.palette.green("█" * filled) + self.palette.grey("░" * (cells - filled))

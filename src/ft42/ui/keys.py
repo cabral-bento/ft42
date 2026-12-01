@@ -32,8 +32,6 @@ class Act(Enum):
     SOLUTION = "solution"
     LIBRARY = "library"
     SKIP = "skip"
-    LIST = "list"
-    PROGRESS = "progress"
     SETTINGS = "settings"
     ANYWAY = "anyway"
     """Fazer um exercício trancado mesmo assim.

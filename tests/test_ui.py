@@ -157,7 +157,8 @@ def test_todos_os_ecras_tem_teclas_validas():
     """O laço chama keys.check a cada desenho; isto apanha-o mais cedo."""
     from ft42.ui import screens
 
-    for cls in (screens.Home, screens.Tracks, screens.ProgressScreen):
+    for cls in (screens.Home, screens.ExamSetup, screens.Projects,
+                screens.LibraryIndex, screens.ProgressScreen):
         keys.check(cls().extra_keys())
     keys.check(screens.Track().extra_keys())
 
@@ -233,7 +234,9 @@ def test_todos_os_ecras_sao_alcancaveis_e_tem_saida():
         with app.Context(Path(tmp) / "p.db", palette=Palette(enabled=False)) as ctx:
             candidatos = [
                 screens.Home(),
-                screens.Tracks(),
+                screens.ExamSetup(),
+                screens.Projects(),
+                screens.LibraryIndex(),
                 screens.Track(),
                 screens.ProgressScreen(),
                 screens.Search("pipe"),
@@ -251,6 +254,16 @@ def test_todos_os_ecras_sao_alcancaveis_e_tem_saida():
                 canvas = Canvas(Palette(enabled=False), width=80)
                 ecra.draw(ctx, canvas)
                 assert canvas.render() is not None
+                #: E responde a uma tecla com um **passo**. Devolver `None`
+                #: rebentava o laço, que faz `step.message` a seguir — era o
+                #: que o ecrã dos projetos fazia.
+                #: Num ecrã de exercício o enter abre a leitura da resposta,
+                #: que pede stdin; aí basta o número.
+                accoes = [1] if ecra.wants_text() else [1, keys.Act.DEFAULT]
+                for accao in accoes:
+                    passo = ecra.on_key(ctx, accao)
+                    assert isinstance(passo, nav.Step), (
+                        f"{type(ecra).__name__} devolveu {passo!r}")
 
 
 def test_passo_quit_para_o_laco():
@@ -741,3 +754,77 @@ def test_os_segmentos_descem_o_que_nao_couber():
     largo = Canvas(palette=Palette(enabled=False), width=120)
     largo.segments(["língua: português", "46/46 traduzidas", "página 1/4"])
     assert len(largo.render().splitlines()) == 1
+
+
+# ===========================================================================
+#  O início é um menu
+# ===========================================================================
+
+
+MENU = [
+    ("•", "1", "Shell", "0/50 · o terminal, de pwd a scripts", False),
+    ("•", "2", "Exame cronometrado", "180 minutos com relógio", False),
+    ("·", "3", "Futuro", "ainda nada · por construir", True),
+]
+
+
+def test_o_menu_alinha_os_detalhes_numa_coluna():
+    """Um menu é a primeira coisa que se lê, e a navegação é a prioridade
+    número um: com os títulos de larguras diferentes, os detalhes começavam
+    cada um num sítio e a lista não se varria com os olhos."""
+    canvas = Canvas(palette=Palette(enabled=False), width=80)
+    canvas.options(MENU)
+    linhas = canvas.render().splitlines()
+    assert len(linhas) == len(MENU), "cada opção numa linha, quando cabe"
+    colunas = set()
+    for linha, detalhe in zip(linhas, ("0/50", "180 minutos", "ainda nada")):
+        colunas.add(linha.index(detalhe))
+    assert len(colunas) == 1, f"os detalhes começam em {sorted(colunas)}"
+
+
+def test_o_menu_desce_o_detalhe_num_terminal_estreito():
+    """Alinhar pela largura do título mais comprido deixaria o detalhe com três
+    letras e um «…»."""
+    canvas = Canvas(palette=Palette(enabled=False), width=40)
+    canvas.options(MENU)
+    linhas = canvas.render().splitlines()
+    assert len(linhas) > len(MENU)
+    assert linhas[0].strip() == "• 1  Shell"
+    #: O detalhe desce recuado, alinhado por baixo do título.
+    assert linhas[1].startswith(" " * 7)
+    for linha in linhas:
+        assert display_width(linha) <= 40, linha
+    junto = " ".join(linhas)
+    for parte in ("o terminal", "180 minutos", "por construir"):
+        assert parte in junto
+
+
+def test_nenhum_ecra_transborda_em_nenhuma_largura(tmp_path):
+    """Os ecrãs todos, nas quatro larguras. Uma linha que passa da margem é
+    dobrada pelo terminal e desalinha tudo o que vem depois."""
+    from ft42 import app
+    from ft42.ui import screens
+
+    for largura in (40, 60, 80, 120):
+        with app.Context(tmp_path / "p.db", palette=Palette(enabled=False),
+                         width=largura) as ctx:
+            ecras = [
+                screens.Home(),
+                screens.ExamSetup(),
+                screens.Track(),
+                screens.Projects(),
+                screens.LibraryIndex(),
+                screens.ProgressScreen(),
+                screens.Locked(ctx.by_id["make/030"]),
+                screens.Help(screens.Home()),
+            ]
+            for ecra in ecras:
+                canvas = Canvas(palette=Palette(enabled=False), width=largura)
+                ecra.draw(ctx, canvas)
+                for linha in canvas.render().splitlines():
+                    #: As linhas de código ficam de fora: dobrá-las ou
+                    #: cortá-las estraga-as.
+                    if linha.startswith("    "):
+                        continue
+                    assert display_width(linha) <= largura, (
+                        f"{type(ecra).__name__} a {largura}: {linha!r}")

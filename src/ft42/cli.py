@@ -704,7 +704,9 @@ def main(argv: list[str] | None = None) -> int:
                 if not ctx.learner.can_do(exercise.id):
                     return app.run(ctx, screens.Locked(exercise), clear=clear)
                 return app.run(ctx, screens.Exercise(exercise), clear=clear)
-            return app.run(ctx, screens.Tracks(), clear=clear)
+            #: Sem argumento, a lista do trilho de shell — não o menu, que
+            #: é o que o início já é.
+            return app.run(ctx, screens.Track("shell", "Shell"), clear=clear)
 
         return app.run(ctx, screens.Home(), clear=clear)
 

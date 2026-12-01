@@ -53,6 +53,25 @@ def typing(monkeypatch, *respostas: str) -> None:
     monkeypatch.setattr("builtins.input", fake)
 
 
+def menu(db: Path, chave: str) -> str:
+    """O número de uma opção do início, derivado do menu.
+
+    Escrever o número à mão prende o teste à posição: quando entrou o quarto
+    trilho, um número escrito à mão passou a abrir outra coisa. O menu é dados,
+    por isso pergunta-se-lhe.
+    """
+    from ft42 import app
+    from ft42.ui import screens
+    from ft42.ui.screen import Palette
+
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        linhas = screens.Home()._rows(ctx)
+    for numero, linha in enumerate(linhas, 1):
+        if linha[0] == chave:
+            return str(numero)
+    raise AssertionError(f"o início não tem a opção {chave!r}")
+
+
 # ===========================================================================
 #  Comandos de consulta
 # ===========================================================================
@@ -107,8 +126,7 @@ def test_inicio_desenha_e_sai(db, capsys, monkeypatch):
     typing(monkeypatch)
     assert run(db) == 0
     out = capsys.readouterr().out
-    assert "A SEGUIR" in out
-    assert "Onde estou?" in out
+    assert "O QUE QUERES FAZER" in out
     assert "q sair" in out
 
 
@@ -125,7 +143,7 @@ def test_voltar_regressa_ao_inicio(db, capsys, monkeypatch):
     run(db)
     out = capsys.readouterr().out
     # O último ecrã desenhado antes de sair é o início outra vez.
-    assert out.count("A SEGUIR") >= 2
+    assert out.count("O QUE QUERES FAZER") >= 2
 
 
 def test_voltar_no_inicio_sai(db, monkeypatch):
@@ -135,10 +153,10 @@ def test_voltar_no_inicio_sai(db, monkeypatch):
 
 
 def test_inicio_esvazia_a_pilha(db, capsys, monkeypatch):
-    typing(monkeypatch, "t", "1", "i")
+    typing(monkeypatch, "1", "i")
     run(db)
     out = capsys.readouterr().out
-    assert out.count("A SEGUIR") >= 2
+    assert out.count("O QUE QUERES FAZER") >= 2
 
 
 def test_ajuda_lista_as_teclas_do_ecra(db, capsys, monkeypatch):
@@ -197,11 +215,19 @@ def test_resultado_da_procura_abre_o_exercicio(db, capsys, monkeypatch):
 
 
 def test_os_trilhos_aparecem_todos(db, capsys, monkeypatch):
-    typing(monkeypatch, "t")
+    """E aparecem **no início**, sem se carregar em nada.
+
+    Derivado de `TRACK_SPECS`: um trilho novo entra no menu por acrescentar
+    uma linha lá, e este teste cobre-o sem se mexer aqui.
+    """
+    from ft42 import app
+
+    typing(monkeypatch)
     run(db)
     out = capsys.readouterr().out
-    for nome in ("Shell", "Makefile", "Exames", "Python", "Biblioteca",
-                 "Projetos"):
+    for _, rotulo, _ in app.TRACK_SPECS:
+        assert rotulo in out, rotulo
+    for nome in ("Exame cronometrado", "Biblioteca", "Projetos", "Progresso"):
         assert nome in out, nome
 
 
@@ -217,22 +243,20 @@ def test_o_que_falta_aparece_marcado_como_tal(db, capsys, monkeypatch):
     monkeypatch.setattr(
         screens, "PLANNED", [("futuro", "Futuro", "ainda nada")]
     )
-    typing(monkeypatch, "t")
+    typing(monkeypatch)
     run(db)
     out = capsys.readouterr().out
     assert "Futuro" in out
     assert "por construir" in out
 
 
-def test_biblioteca_abre_dos_trilhos(db, capsys, monkeypatch):
-    """A biblioteca vem logo depois dos trilhos.
+def test_biblioteca_abre_do_inicio(db, capsys, monkeypatch):
+    """A biblioteca é uma das opções do início, como tudo o resto.
 
     O número era escrito à mão, e ao entrar um quarto trilho este teste passou a
     abrir o trilho de Python em vez da biblioteca.
     """
-    from ft42 import app
-
-    typing(monkeypatch, "t", str(len(app.TRACK_SPECS) + 1))
+    typing(monkeypatch, menu(db, "biblioteca"))
     run(db)
     out = capsys.readouterr().out
     assert "biblioteca" in out
@@ -240,10 +264,10 @@ def test_biblioteca_abre_dos_trilhos(db, capsys, monkeypatch):
 
 
 def test_trilho_de_exames_abre(db, capsys, monkeypatch):
-    typing(monkeypatch, "t", "3")
+    typing(monkeypatch, menu(db, "exame"))
     run(db)
     out = capsys.readouterr().out
-    assert "trilhos › exames" in out
+    assert "início › exames" in out
     assert "de 70" in out
 
 
@@ -281,7 +305,7 @@ def test_um_trilho_por_construir_avisa(db, capsys, monkeypatch):
     monkeypatch.setattr(
         screens, "PLANNED", [("futuro", "Futuro", "ainda nada")]
     )
-    typing(monkeypatch, "t", "7")
+    typing(monkeypatch, menu(db, "futuro"))
     run(db)
     assert "ainda não existe" in capsys.readouterr().out
 
@@ -292,9 +316,7 @@ def test_os_projetos_sao_alcancaveis_pelo_menu(db, capsys, monkeypatch):
     Numa ferramenta cuja primeira prioridade é a navegação, uma parte que só
     existe se já souberes que existe não conta.
     """
-    from ft42 import app
-
-    typing(monkeypatch, "t", str(len(app.TRACK_SPECS) + 2))
+    typing(monkeypatch, menu(db, "projetos"))
     run(db)
     out = capsys.readouterr().out
     assert "projetos" in out
@@ -309,7 +331,7 @@ def test_os_projetos_sao_alcancaveis_pelo_menu(db, capsys, monkeypatch):
 
 
 def test_o_menu_nao_diz_que_os_projetos_faltam(db, capsys, monkeypatch):
-    typing(monkeypatch, "t")
+    typing(monkeypatch)
     run(db)
     out = capsys.readouterr().out
     linha = next(l for l in out.splitlines() if "Projetos" in l)
@@ -317,7 +339,7 @@ def test_o_menu_nao_diz_que_os_projetos_faltam(db, capsys, monkeypatch):
 
 
 def test_lista_de_shell_pagina(db, capsys, monkeypatch):
-    typing(monkeypatch, "t", "1")
+    typing(monkeypatch, "1")
     run(db)
     out = capsys.readouterr().out
     assert "página 1/" in out
@@ -325,20 +347,20 @@ def test_lista_de_shell_pagina(db, capsys, monkeypatch):
 
 
 def test_proxima_pagina(db, capsys, monkeypatch):
-    typing(monkeypatch, "t", "1", "n")
+    typing(monkeypatch, "1", "n")
     run(db)
     assert "página 2/" in capsys.readouterr().out
 
 
 def test_filtro_roda(db, capsys, monkeypatch):
-    typing(monkeypatch, "t", "1", "f")
+    typing(monkeypatch, "1", "f")
     run(db)
     out = capsys.readouterr().out
     assert "por fazer" in out
 
 
 def test_exercicio_trancado_explica_e_oferece_saida(db, capsys, monkeypatch):
-    typing(monkeypatch, "t", "1", "n", "n", "1")
+    typing(monkeypatch, "1", "n", "n", "1")
     run(db)
     out = capsys.readouterr().out
     assert "Falta dominar" in out
@@ -794,17 +816,39 @@ def test_ler_inexistente_aponta_para_o_indice(db, capsys):
 
 
 # ===========================================================================
-#  «só me aparece shell»
+#  «só me aparece shell» — o início é um menu de escolhas
 # ===========================================================================
 
 
-def test_o_inicio_mostra_os_outros_trilhos_abertos(db, capsys, monkeypatch):
-    """O «a seguir» escolhe um exercício só, globalmente, e no nível 0 é sempre
-    shell.
+def test_o_inicio_oferece_todos_os_caminhos_desde_a_primeira_vez(
+    db, capsys, monkeypatch
+):
+    """Numa base **vazia**, o início mostra tudo o que há para fazer.
 
-    Quem abria a ferramenta via shell e mais nada, e concluía que era o que
-    havia — com o Makefile já ao alcance e sem nada a dizê-lo.
+    A primeira versão abria com «a seguir» e **um** exercício: sempre o
+    primeiro destrancado do nível mais baixo, que é shell. Quem abria a
+    ferramenta via shell e mais nada — e a pergunta foi exactamente essa.
+
+    O remendo de então acrescentou um bloco «também podes começar» por baixo do
+    exercício. Continuava errado de origem: o início decidia, e as escolhas
+    eram a nota de pé de página. Agora é ao contrário.
     """
+    from ft42 import app
+
+    typing(monkeypatch)
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    out = capsys.readouterr().out
+    assert "O QUE QUERES FAZER" in out
+    for _, rotulo, _ in app.TRACK_SPECS:
+        assert rotulo in out, rotulo
+    for nome in ("Exame cronometrado", "Biblioteca", "Projetos"):
+        assert nome in out, nome
+    #: O caminho guiado continua a existir — como **uma** das opções.
+    assert "continuar onde ficaste" in out
+
+
+def test_o_enter_continua_de_onde_se_ficou(db, capsys, monkeypatch):
+    """A linha do enter segue o progresso em vez de ser o ecrã inteiro."""
     from ft42.core.progress import Progress
 
     with Progress(db) as progresso:
@@ -814,31 +858,17 @@ def test_o_inicio_mostra_os_outros_trilhos_abertos(db, capsys, monkeypatch):
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
-    assert "TAMBÉM PODES COMEÇAR" in out
-    assert "make/001" in out
-    #: E diz como se chega lá.
-    assert "ft42 shell <id>" in out
+    assert "shell/004" in out
 
 
-def test_desde_a_primeira_vez_o_makefile_ja_esta_aberto(db, capsys, monkeypatch):
-    """Numa base **vazia** o `make/001` já está ao alcance: só exige o
-    terminal.
+def test_o_menu_nao_muda_de_forma_com_o_progresso(db, capsys, monkeypatch):
+    """Com shell e Makefile inteiros, os caminhos são os mesmos.
 
-    Era por isso que a pergunta «porque é que só me aparece shell» tinha razão:
-    o Makefile estava aberto desde o primeiro arranque e nada no ecrã o dizia.
+    O que muda são as contagens. Um menu que se reorganiza conforme o
+    progresso obriga a reaprender a navegação a cada passo, e a navegação é a
+    prioridade número um.
     """
-    typing(monkeypatch)
-    main(["--db", str(db), "--no-color", "--no-clear"])
-    out = capsys.readouterr().out
-    assert "TAMBÉM PODES COMEÇAR" in out
-    assert "make/001" in out
-
-
-def test_o_bloco_desaparece_quando_nao_ha_outro_trilho_aberto(
-    db, capsys, monkeypatch
-):
-    """Com shell e Makefile feitos, o `a seguir` passa aos exames e não há mais
-    nada a propor."""
+    from ft42 import app
     from ft42.core.progress import Progress
 
     with Progress(db) as progresso:
@@ -848,21 +878,44 @@ def test_o_bloco_desaparece_quando_nao_ha_outro_trilho_aberto(
 
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear"])
-    assert "TAMBÉM PODES COMEÇAR" not in capsys.readouterr().out
+    out = capsys.readouterr().out
+    for _, rotulo, _ in app.TRACK_SPECS:
+        assert rotulo in out, rotulo
+    assert "50/50" in out
 
 
-def test_o_trilho_do_a_seguir_nao_se_repete(db, capsys, monkeypatch):
-    from ft42.core.progress import Progress
+def test_o_exame_cronometrado_arranca_do_menu(db, capsys, monkeypatch):
+    """O modo de exame existia desde a 0.6.0 e só se chegava lá pelo comando.
 
-    with Progress(db) as progresso:
-        for n in range(1, 4):
-            progresso.record(f"shell/{n:03d}", passed=True, seconds=1)
-
-    typing(monkeypatch)
+    Numa ferramenta cuja primeira prioridade é a navegação, uma parte que só
+    existe para quem já sabe que existe não conta.
+    """
+    typing(monkeypatch, menu(db, "cronometro"))
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
-    bloco = out.split("TAMBÉM PODES COMEÇAR")[1].split("ONDE ESTÁS")[0]
-    assert "Shell" not in bloco, bloco
+    assert "DE QUE RANK" in out
+    assert "180 minutos" in out
+    assert "rank 02" in out
+    assert "⏱" not in out, "o relógio só arranca quando se escolhe o rank"
+
+
+def test_escolher_o_rank_poe_o_relogio_a_contar(db, capsys, monkeypatch):
+    typing(monkeypatch, menu(db, "cronometro"), "1")
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    out = capsys.readouterr().out
+    assert "⏱" in out
+    assert "exame 02" in out
+    #: Tudo trancado não é motivo para recusar: avisa e deixa passar, como o
+    #: ecrã de trancado. O comando recusava.
+    assert "Tudo trancado neste rank" in out
+    assert "mesmo assim" in out
+
+
+def test_um_numero_num_ecra_sem_lista_nao_rebenta(db, capsys, monkeypatch):
+    """O ecrã dos projetos devolvia `None` em vez de um passo, e o laço faz
+    `step.message` a seguir: escrever um número ali rebentava a ferramenta."""
+    typing(monkeypatch, menu(db, "projetos"), "1")
+    assert main(["--db", str(db), "--no-color", "--no-clear"]) == 0
 
 
 def test_o_python_nao_e_oferecido_antes_do_c(db, capsys, monkeypatch):
@@ -1046,3 +1099,18 @@ def test_a_biblioteca_e_sempre_livre(db, capsys, monkeypatch):
     out = capsys.readouterr().out
     assert "Python: testes automáticos" in out
     assert "🔒" not in out
+
+
+def test_a_lingua_muda_de_dentro_da_biblioteca(db, capsys, monkeypatch, tmp_path):
+    """A língua estava escrita no topo do índice e só se mudava pela linha de
+    comandos: quem lê em francês tinha de sair da ferramenta para o dizer."""
+    from ft42 import app
+
+    monkeypatch.setattr(app, "CONFIG", tmp_path / "lang")
+    typing(monkeypatch, menu(db, "biblioteca"), "l")
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    out = capsys.readouterr().out
+    assert "l língua" in out, "a tecla tem de aparecer na barra"
+    assert "Biblioteca em English" in out
+    #: E fica guardada, como o comando `ft42 lingua`.
+    assert (tmp_path / "lang").read_text().strip() == "en"
