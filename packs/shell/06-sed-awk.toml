@@ -1,0 +1,975 @@
+#  Exercicios 081-110 -- sed e awk, os dois filtros com logica dentro.
+#
+#  O conceito e `shell-sed-awk`, nivel 3. Doze de sed, dezassete de awk, e um
+#  ultimo que obriga a escolher entre grep, sed e awk.
+#
+#  Nota sobre as aspas: o programa do awk vai sempre entre aspas SIMPLES, senao
+#  a shell expande o `$1` antes de o awk o ver. Metade dos erros de quem comeca
+#  com awk e este.
+
+[[exercise]]
+id = "shell/081"
+title = "Trocar texto"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `texto.txt` tem a palavra `erro` em minúsculas, uma vez
+por linha.
+
+**Escreve o comando que imprime o ficheiro com `erro` trocado por `ERRO`.**
+
+O ficheiro não muda: só a saída.
+"""
+solution = "sed 's/erro/ERRO/' texto.txt"
+hints = [
+  "O comando chama-se `sed` e a operação de substituição é o `s`.",
+  "A forma é `s/o-que/pelo-que/`, entre aspas simples.",
+  "`sed 's/erro/ERRO/' texto.txt`",
+]
+explanation = """
+`s/a/b/` é a operação mais usada da shell depois do `grep`. As
+aspas simples protegem as barras e tudo o mais da shell.
+
+O `sed` lê uma linha, aplica, escreve, esquece. Não muda o ficheiro — para isso
+é o `-i`, que vem mais à frente e não tem volta.
+"""
+[[exercise.case]]
+name = "uma por linha"
+setup = """printf 'um erro aqui\\noutro erro ali\\nnada\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/082"
+title = "Trocar todas as da linha"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+O ficheiro `texto.txt` tem linhas com `a` várias vezes.
+
+**Escreve o comando que imprime o ficheiro com todos os `a` trocados por
+`@`** — não só o primeiro de cada linha.
+"""
+solution = "sed 's/a/@/g' texto.txt"
+hints = [
+  "Sem mais nada, o `sed` troca só a primeira ocorrência **de cada linha**.",
+  "A bandeira que troca todas é uma letra no fim: `s/a/b/?`.",
+  "`sed 's/a/@/g' texto.txt`",
+]
+explanation = """
+O `g` é *global*, e global significa «nesta linha», não «no
+ficheiro» — o `sed` já corre em todas as linhas por omissão.
+
+Esquecer o `g` é o erro mais comum do `sed`, e o sintoma é traiçoeiro: a saída
+parece certa, porque a maior parte das linhas só tem uma ocorrência.
+
+Há mais bandeiras: `s/a/b/2` troca só a **segunda** ocorrência, `s/a/b/gi`
+ignora maiúsculas.
+"""
+[[exercise.case]]
+name = "varios a por linha"
+setup = """printf 'banana\\ncasa da ana\\nxyz\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/083"
+title = "Trocar um caminho"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+O ficheiro `config.txt` tem caminhos que começam por `/usr/bin`.
+
+**Escreve o comando que imprime o ficheiro com `/usr/bin` trocado por
+`/opt/bin`**, sem escapar nenhuma barra.
+
+Dica: o delimitador do `s` não tem de ser `/`.
+"""
+solution = "sed 's|/usr/bin|/opt/bin|' config.txt"
+hints = [
+  "Com `/` como delimitador, cada barra do caminho tem de ser escapada.",
+  "O caractere depois do `s` **é** o delimitador: pode ser `|`, `#`, `,`…",
+  "`sed 's|/usr/bin|/opt/bin|' config.txt`",
+]
+explanation = """
+O `sed` aceita qualquer caractere como delimitador: o que vem
+depois do `s` é o que ele usa. Com caminhos, `|` ou `#` poupam a floresta de
+`\\/`.
+
+A alternativa escapada — `sed 's/\\/usr\\/bin/\\/opt\\/bin/'` — faz o mesmo e é
+ilegível. Código ilegível é código com bugs que ninguém vê.
+"""
+[[exercise.case]]
+name = "tres caminhos"
+setup = """printf 'PATH=/usr/bin\\nTOOL=/usr/bin/gcc\\nHOME=/home/ana\\n' > config.txt"""
+
+[[exercise]]
+id = "shell/084"
+title = "Apagar linhas que casam"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que imprime `registo.txt` sem as linhas que
+contêm `DEBUG`.**
+
+Com o `sed` — o comando de apagar é o `d`.
+"""
+solution = "sed '/DEBUG/d' registo.txt"
+hints = [
+  "O `sed` aceita um **endereço** antes do comando: `/padrao/comando`.",
+  "O comando de apagar é a inicial de *delete*.",
+  "`sed '/DEBUG/d' registo.txt`",
+]
+explanation = """
+`/padrao/d` lê-se «nas linhas que casam, apaga». Apagar no `sed` é
+«não imprimir»: o ficheiro não é tocado.
+
+Faz o mesmo que `grep -v DEBUG`, e a escolha é de estilo — até ao momento em
+que se quer apagar **e** substituir na mesma passagem, e aí só o `sed` serve:
+`sed '/DEBUG/d; s/erro/ERRO/'`.
+"""
+[[exercise.case]]
+name = "tres niveis de registo"
+setup = """printf '01 INFO ok\\n02 DEBUG x\\n03 ERRO disco\\n04 DEBUG y\\n' > registo.txt"""
+
+[[exercise]]
+id = "shell/085"
+title = "Só o que casa, com o sed"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que imprime apenas as linhas de `registo.txt`
+que contêm `ERRO`, usando o `sed`** — não o `grep`.
+
+Precisas de calar a impressão automática e pedir a impressão só do que casa.
+"""
+solution = "sed -n '/ERRO/p' registo.txt"
+hints = [
+  "O `-n` cala a impressão automática de cada linha.",
+  "O comando `p` imprime.",
+  "`sed -n '/ERRO/p' registo.txt`",
+]
+explanation = """
+Por omissão o `sed` imprime cada linha depois de a processar. O
+`-n` desliga isso, e o `p` imprime o que se quiser — é o par que transforma o
+`sed` num filtro selectivo.
+
+Sem o `-n`, o `sed '/ERRO/p'` imprimiria **tudo**, e as linhas com `ERRO` duas
+vezes: uma pelo `p` e outra pela impressão automática. É um erro clássico e o
+sintoma é inconfundível.
+"""
+[[exercise.case]]
+name = "dois erros"
+setup = """printf '01 INFO ok\\n02 ERRO disco\\n03 INFO ok\\n04 ERRO rede\\n' > registo.txt"""
+
+[[exercise]]
+id = "shell/086"
+title = "Só uma linha"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que imprime apenas a terceira linha de
+`texto.txt`**, com o `sed`.
+"""
+solution = "sed -n '3p' texto.txt"
+hints = [
+  "O endereço também pode ser um número de linha.",
+  "Com o `-n` e o `p`, como no exercício anterior.",
+  "`sed -n '3p' texto.txt`",
+]
+explanation = """
+O endereço de um comando do `sed` pode ser um número (`3`), um
+padrão (`/x/`), o fim do ficheiro (`$`) ou um intervalo (`2,4`).
+
+É mais directo do que `head -3 | tail -1`, e muito mais rápido em ficheiros
+grandes com `3q` no fim — `sed -n '3{p;q}'` pára de ler o ficheiro depois de
+imprimir, em vez de o percorrer todo.
+"""
+[[exercise.case]]
+name = "cinco linhas"
+setup = """printf 'um\\ndois\\ntres\\nquatro\\ncinco\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/087"
+title = "Apagar um intervalo"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que imprime `texto.txt` sem as linhas 2 a 4.**
+"""
+solution = "sed '2,4d' texto.txt"
+hints = [
+  "Um intervalo escreve-se `inicio,fim`.",
+  "O comando continua a ser o `d`.",
+  "`sed '2,4d' texto.txt`",
+]
+explanation = """
+`2,4d` apaga da linha 2 à 4, inclusive. Os intervalos aceitam
+padrões nas duas pontas: `/inicio/,/fim/d` apaga tudo entre duas marcas, que é
+a forma de tirar um bloco de um ficheiro de configuração.
+
+E aceitam o `$` para a última linha: `sed '2,$d'` deixa só a primeira.
+"""
+[[exercise.case]]
+name = "cinco linhas"
+setup = """printf 'um\\ndois\\ntres\\nquatro\\ncinco\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/088"
+title = "Limpar as linhas vazias"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que imprime `texto.txt` sem nenhuma linha
+vazia.**
+
+O padrão de «linha vazia» é `^$`: início seguido de fim.
+"""
+solution = "sed '/^$/d' texto.txt"
+hints = [
+  "Precisas de um endereço por padrão e do comando de apagar.",
+  "O padrão de linha vazia é `^$`.",
+  "`sed '/^$/d' texto.txt`",
+]
+explanation = """
+`^` é o início da linha e `$` é o fim; juntos e sem nada no meio
+descrevem uma linha sem caracteres. Uma linha com um espaço **não** casa — para
+essas, `/^[[:space:]]*$/d`.
+
+É o idioma de limpar a saída de um programa antes de a processar, e junta-se bem
+com o resto: `sed '1d;/^$/d'` tira o cabeçalho e as vazias de uma vez. O `;`
+separa comandos do `sed`.
+"""
+[[exercise.case]]
+name = "com vazias e com espacos"
+setup = """printf 'um\\n\\ndois\\n \\ntres\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/089"
+title = "Pôr algo no início de cada linha"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que imprime cada linha de `mensagem.txt`
+precedida de `> `** — como se estivesses a citar uma mensagem.
+
+Substitui o **início** da linha pelo texto.
+"""
+solution = "sed 's/^/> /' mensagem.txt"
+hints = [
+  "O `^` casa o início da linha — uma posição, não um caractere.",
+  "Substituir uma posição vazia é inserir.",
+  "`sed 's/^/> /' mensagem.txt`",
+]
+explanation = """
+O `^` casa uma **posição**, não um caractere, e substituir uma
+posição vazia por texto é inserir. O simétrico — `s/$/;/` — acrescenta no fim de
+cada linha, e é a forma de pôr ponto e vírgula numa lista.
+
+Num ficheiro vazio não faz nada: o `sed` processa linhas, e sem linhas não há
+onde inserir.
+"""
+[[exercise.case]]
+name = "tres linhas"
+setup = """printf 'ola\\ncomo estas\\nadeus\\n' > mensagem.txt"""
+
+[[exercise]]
+id = "shell/090"
+title = "Mudar o ficheiro, não a saída"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que troca, dentro do ficheiro `config.txt`,
+todos os `yes` por `no`** — o ficheiro tem de ficar mudado, e o comando não
+imprime nada.
+"""
+solution = "sed -i 's/yes/no/g' config.txt"
+hints = [
+  "Há uma opção que edita o ficheiro no lugar: a inicial de *in place*.",
+  "Com ela, o `sed` não imprime nada.",
+  "`sed -i 's/yes/no/g' config.txt`",
+]
+explanation = """
+O `-i` escreve o resultado de volta no ficheiro. É cómodo e é a
+única operação do `sed` que **não tem volta**: um padrão errado estraga o
+ficheiro e não há cópia.
+
+A disciplina: correr primeiro **sem** o `-i`, olhar para a saída, e só depois
+acrescentá-lo. Ou usar `-i.bak`, que guarda o original em `config.txt.bak`.
+
+Nota de portabilidade: no macOS o `-i` exige um argumento (`sed -i '' ...`), e
+um script que use `sed -i` sem o `''` falha lá. É a diferença entre o `sed` do
+GNU e o do BSD.
+"""
+[[exercise.case]]
+name = "o ficheiro fica mudado"
+setup = """printf 'debug=yes\\ncolor=yes\\nquiet=no\\n' > config.txt"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/091"
+title = "Trocar a ordem com grupos"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+O ficheiro `pares.txt` tem linhas `nome,numero`.
+
+**Escreve o comando que imprime cada linha com os dois campos trocados**:
+`numero,nome`.
+
+Com grupos: `\\(...\\)` captura, e `\\1` e `\\2` referem-se ao que foi capturado.
+"""
+solution = "sed 's/\\(.*\\),\\(.*\\)/\\2,\\1/' pares.txt"
+hints = [
+  "Captura-se com `\\(` e `\\)`, e referencia-se com `\\1`, `\\2`.",
+  "O padrão é «tudo até à vírgula, vírgula, tudo depois».",
+  "`sed 's/\\(.*\\),\\(.*\\)/\\2,\\1/' pares.txt`",
+]
+explanation = """
+Os grupos são o que torna o `sed` capaz de **reordenar** e não só
+substituir. No lado direito, `\\1` é o primeiro grupo e `&` é tudo o que casou.
+
+No `sed` básico os parêntesis têm de ser escapados (`\\(`); com `-E` escrevem-se
+normais (`(`), como no `grep -E` e como em quase todas as linguagens. As duas
+sintaxes existem por razões históricas e são uma fonte constante de confusão.
+
+Repara no `.*` guloso: numa linha com duas vírgulas, o primeiro grupo come até à
+**última**. É a regra do «mais longo possível», e é o que faz
+`a,b,c` dar `c,a,b` em vez de `b,c,a`.
+"""
+[[exercise.case]]
+name = "tres pares"
+setup = """printf 'ana,30\\nbo,25\\ncid,40\\n' > pares.txt"""
+
+[[exercise]]
+id = "shell/092"
+title = "A última linha"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que imprime `texto.txt` sem a última linha**,
+com o `sed`.
+"""
+solution = "sed '$d' texto.txt"
+hints = [
+  "O endereço da última linha é um caractere só.",
+  "É o mesmo que marca o fim de uma linha numa expressão regular.",
+  "`sed '$d' texto.txt`",
+]
+explanation = """
+O `$` como endereço é «a última linha»; como padrão, dentro de
+`/.../`, é «fim de linha». O mesmo caractere com dois significados, conforme o
+sítio.
+
+Faz o que o `head -n -1` faz, e funciona em qualquer `sed` — o `head -n -1` é
+uma extensão do GNU e não existe no BSD.
+"""
+[[exercise.case]]
+name = "tres linhas"
+setup = """printf 'um\\ndois\\ntres\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/093"
+title = "Um campo, com o awk"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+O ficheiro `pessoas.txt` tem linhas `nome idade cidade`, separadas
+por espaços.
+
+**Escreve o comando que imprime só a idade de cada linha**, com o `awk`.
+"""
+solution = "awk '{print $2}' pessoas.txt"
+hints = [
+  "O programa do `awk` vai entre aspas simples e chaves: `'{...}'`.",
+  "Os campos são `$1`, `$2`, …",
+  "`awk '{print $2}' pessoas.txt`",
+]
+explanation = """
+O `awk` parte cada linha em campos e dá-lhes nomes: `$1`, `$2`, e
+`$0` para a linha toda.
+
+As aspas **simples** não são opcionais: com aspas duplas, a shell expandiria o
+`$2` antes de o `awk` o ver — e o `$2` da shell é o segundo argumento, que
+provavelmente está vazio. O programa que chegaria ao `awk` seria `{print }`.
+
+É a razão pela qual metade dos primeiros `awk` de qualquer pessoa imprimem
+linhas vazias.
+"""
+[[exercise.case]]
+name = "tres pessoas"
+setup = """printf 'ana 30 lisboa\\nbo 25 porto\\ncid 40 braga\\n' > pessoas.txt"""
+
+[[exercise]]
+id = "shell/094"
+title = "O último campo"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+O ficheiro `linhas.txt` tem linhas com números de campos
+diferentes.
+
+**Escreve o comando que imprime o último campo de cada linha**, seja ele o
+segundo ou o quinto.
+"""
+solution = "awk '{print $NF}' linhas.txt"
+hints = [
+  "O `awk` tem uma variável com o número de campos da linha.",
+  "Chama-se `NF`, e `$NF` é o campo nesse número.",
+  "`awk '{print $NF}' linhas.txt`",
+]
+explanation = """
+`NF` é quantos campos a linha tem; `$NF` é o último. E `$(NF-1)` é
+o penúltimo — com os parêntesis, porque `$NF-1` seria «o último campo, menos
+um», uma subtracção.
+
+É a forma de ler a última coluna de uma saída de largura variável, como o
+caminho no fim de uma linha de `ls -l`.
+"""
+[[exercise.case]]
+name = "linhas de tamanhos diferentes"
+setup = """printf 'a b\\nc d e f\\nso\\n' > linhas.txt"""
+
+[[exercise]]
+id = "shell/095"
+title = "Numerar com o awk"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que imprime cada linha de `texto.txt`
+precedida do seu número e de um espaço**, com o `awk`.
+
+    1 um
+    2 dois
+"""
+solution = "awk '{print NR, $0}' texto.txt"
+hints = [
+  "O `NR` é o número da linha actual.",
+  "O `$0` é a linha toda.",
+  "O `print a, b` põe um espaço entre os dois: `awk '{print NR, $0}'`.",
+]
+explanation = """
+`NR` é *number of records* — a linha actual, contada desde o
+início. O `print a, b` separa os argumentos pelo `OFS`, que por omissão é um
+espaço; sem a vírgula, `print NR $0` colaria os dois.
+
+O `cat -n` faz o mesmo com tabulação e alinhamento. O `awk` serve quando a
+numeração é só uma parte do que se quer fazer.
+"""
+[[exercise.case]]
+name = "tres linhas"
+setup = """printf 'um\\ndois\\ntres\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/096"
+title = "Outro separador"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+O ficheiro `contas.txt` tem linhas `nome:uid:shell`, separadas por
+dois pontos.
+
+**Escreve o comando que imprime só o nome de cada linha.**
+"""
+solution = "awk -F: '{print $1}' contas.txt"
+hints = [
+  "O separador de campos escolhe-se com uma opção.",
+  "É o `-F`, seguido do caractere.",
+  "`awk -F: '{print $1}' contas.txt`",
+]
+explanation = """
+O `-F` define o separador de entrada. Aceita um caractere (`-F:`),
+um conjunto (`-F'[,;]'`) ou uma expressão regular.
+
+É o equivalente ao `-d` do `cut`, com uma diferença que importa: o `awk` também
+sabe o que fazer **depois** de partir — condições, contas, agrupamentos — e o
+`cut` não.
+
+Dentro do programa, o mesmo faz-se com `BEGIN {FS=":"}`, que é o que se usa
+quando o separador depende de uma condição.
+"""
+[[exercise.case]]
+name = "tres contas"
+setup = """printf 'ana:1000:/bin/bash\\nbo:1001:/bin/sh\\ncid:1002:/bin/bash\\n' > contas.txt"""
+
+[[exercise]]
+id = "shell/097"
+title = "Só as linhas que cumprem"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+O ficheiro `notas.txt` tem linhas `nome nota`.
+
+**Escreve o comando que imprime as linhas inteiras de quem tem nota maior ou
+igual a 10.**
+
+No `awk`, um padrão sem acção imprime a linha.
+"""
+solution = "awk '$2 >= 10' notas.txt"
+hints = [
+  "O programa do `awk` é `padrão { acção }` — e qualquer um dos dois pode faltar.",
+  "Sem acção, o `awk` imprime a linha que casa o padrão.",
+  "`awk '$2 >= 10' notas.txt`",
+]
+explanation = """
+Sem acção, o `awk` imprime a linha — por isso `awk '$2 >= 10'` é um
+filtro completo. Sem padrão, corre em todas as linhas. É o que torna o `awk`
+curto para coisas simples e capaz para coisas complicadas.
+
+E a comparação é **numérica** porque o campo parece um número: o `awk` decide
+pelo conteúdo. Com `$2 >= "10"` seria alfabética, e `9` passaria a ser maior
+que `10`.
+"""
+[[exercise.case]]
+name = "aprovados e chumbados"
+setup = """printf 'ana 15\\nbo 8\\ncid 20\\ndina 9\\n' > notas.txt"""
+
+[[exercise]]
+id = "shell/098"
+title = "Somar uma coluna"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que imprime a soma das notas de `notas.txt`** —
+só o número, numa linha.
+
+A soma acumula-se linha a linha e imprime-se no fim.
+"""
+solution = "awk '{s += $2} END {print s}' notas.txt"
+hints = [
+  "Uma variável acumula: `s += $2`. Não precisas de a declarar.",
+  "O bloco `END { }` corre depois da última linha.",
+  "`awk '{s += $2} END {print s}' notas.txt`",
+]
+explanation = """
+É aqui que o `awk` deixa de ser um `cut` melhor: tem estado. A
+variável `s` começa vazia (que em contexto numérico é `0`) e sobrevive de linha
+em linha; o `END` corre uma vez, no fim.
+
+Sem o `END`, o `print` dentro das chaves imprimiria a soma parcial em cada
+linha — que é outra coisa útil, e é como se vê um acumulado a crescer.
+
+O `sed` não consegue fazer isto de forma nenhuma: não guarda nada entre linhas.
+"""
+[[exercise.case]]
+name = "quatro notas"
+setup = """printf 'ana 15\\nbo 8\\ncid 20\\ndina 9\\n' > notas.txt"""
+
+[[exercise]]
+id = "shell/099"
+title = "A média"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que imprime a média das notas de
+`notas.txt`**, com duas casas decimais.
+
+O `printf` do `awk` é o mesmo do C.
+"""
+solution = """awk '{s += $2} END {printf "%.2f\\n", s / NR}' notas.txt"""
+hints = [
+  "A média é a soma dividida pelo número de linhas, que é o `NR` no `END`.",
+  "Para as duas casas, o `printf` do `awk`: `printf \"%.2f\\n\", x`.",
+  """`awk '{s += $2} END {printf "%.2f\\n", s / NR}' notas.txt`""",
+]
+explanation = """
+No `END`, o `NR` tem o total de linhas lidas — é a contagem de
+graça.
+
+O `printf` do `awk` é o do C, com os mesmos `%d`, `%s`, `%5.2f` e `%-10s`. E com
+a mesma obrigação: o `\\n` é por tua conta, ao contrário do `print`.
+
+Cuidado com o ficheiro vazio: `s / NR` com `NR` igual a zero dá divisão por
+zero. Num `awk` de verdade, o `END` começa com `if (NR == 0) exit`.
+"""
+[[exercise.case]]
+name = "quatro notas"
+setup = """printf 'ana 15\\nbo 8\\ncid 20\\ndina 9\\n' > notas.txt"""
+
+[[exercise]]
+id = "shell/100"
+title = "O máximo"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que imprime a nota mais alta de `notas.txt`** —
+só o número.
+"""
+solution = "awk '$2 > m {m = $2} END {print m}' notas.txt"
+hints = [
+  "Guarda o maior visto até agora numa variável.",
+  "O padrão pode ser a própria comparação: `$2 > m { m = $2 }`.",
+  "`awk '$2 > m {m = $2} END {print m}' notas.txt`",
+]
+explanation = """
+Na primeira linha, `m` está vazio — e vazio comparado com um número
+é zero, por isso qualquer nota positiva entra. Com notas **negativas**, isto
+estaria errado: o maior de `-5` e `-3` sairia `0`.
+
+A versão honesta trata a primeira linha à parte:
+`NR == 1 {m = $2} $2 > m {m = $2}`. É o mesmo cuidado do exercício 079 de
+Python — o valor inicial é a única decisão deste algoritmo, e é onde está o bug.
+"""
+[[exercise.case]]
+name = "quatro notas"
+setup = """printf 'ana 15\\nbo 8\\ncid 20\\ndina 9\\n' > notas.txt"""
+
+[[exercise]]
+id = "shell/101"
+title = "Um cabeçalho e um total"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que imprime, a partir de `notas.txt`:**
+
+1. a linha `nome nota`
+2. as linhas do ficheiro, como estão
+3. a linha `total` seguida da soma das notas
+
+O `BEGIN` corre antes da primeira linha.
+"""
+solution = """awk 'BEGIN {print "nome nota"} {print; s += $2} END {print "total", s}' notas.txt"""
+hints = [
+  "O `BEGIN { }` corre antes de ler a primeira linha.",
+  "O `print` sozinho imprime a linha toda.",
+  """`awk 'BEGIN {print "nome nota"} {print; s += $2} END {print "total", s}'`""",
+]
+explanation = """
+Três blocos, três momentos: `BEGIN` antes de tudo, o bloco do meio
+por cada linha, `END` depois de tudo. É a estrutura de qualquer relatório.
+
+O `print` sozinho é `print $0`. E o `;` separa instruções dentro do mesmo bloco,
+como em C.
+
+Repara que o `BEGIN` corre mesmo que o ficheiro esteja vazio — é onde se põem
+cabeçalhos, valores por omissão e o `FS`.
+"""
+[[exercise.case]]
+name = "quatro notas"
+setup = """printf 'ana 15\\nbo 8\\ncid 20\\ndina 9\\n' > notas.txt"""
+
+[[exercise]]
+id = "shell/102"
+title = "Contar por chave"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+O ficheiro `acessos.txt` tem um endereço IP por linha, repetidos.
+
+**Escreve o comando que imprime a contagem e o endereço de cada um, ordenados
+do mais frequente para o menos** — no formato `contagem endereco`.
+
+Com um array do `awk`, e um `sort` no fim.
+"""
+solution = "awk '{c[$1]++} END {for (k in c) print c[k], k}' acessos.txt | sort -rn"
+hints = [
+  "Os arrays do `awk` são associativos: `c[$1]++` conta por chave.",
+  "No `END`, percorre-se com `for (k in c)`.",
+  "A ordem do `for (k in c)` não é garantida: ordena no fim com `sort -rn`.",
+]
+explanation = """
+`c[$1]++` é o `sort | uniq -c` numa passagem só pelo ficheiro, sem
+ordenar nada — e num ficheiro grande isso é a diferença entre segundos e
+minutos.
+
+O preço: a ordem do `for (k in c)` **não é definida**. Por isso o `sort -rn` no
+fim não é cosmético — sem ele, a saída muda de execução para execução, e isto é
+precisamente o tipo de coisa que faz um teste falhar de vez em quando.
+
+Com arrays o `awk` resolve agrupamentos que em shell pura exigiriam um ficheiro
+temporário por chave.
+"""
+[[exercise.case]]
+name = "quatro ips"
+setup = """printf '10.0.0.1\\n10.0.0.2\\n10.0.0.1\\n10.0.0.3\\n10.0.0.1\\n10.0.0.2\\n' > acessos.txt"""
+
+[[exercise]]
+id = "shell/103"
+title = "Alinhar com o printf do awk"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que imprime `notas.txt` com o nome alinhado à
+esquerda em 10 colunas e a nota à direita em 3**, uma linha por aluno.
+
+O formato é `%-10s%3d` e a mudança de linha é por tua conta.
+"""
+solution = """awk '{printf "%-10s%3d\\n", $1, $2}' notas.txt"""
+hints = [
+  "O `printf` do `awk` é o do C: formato primeiro, valores depois.",
+  "O `%-10s` alinha à esquerda em 10 e o `%3d` à direita em 3.",
+  """`awk '{printf "%-10s%3d\\n", $1, $2}' notas.txt`""",
+]
+explanation = """
+É o `printf` do C, com os mesmos especificadores — e por isso este
+exercício é também treino para o `ft_printf`.
+
+A diferença em relação ao `print`: o `printf` não acrescenta mudança de linha
+nem separadores. Em troca, dá controlo total sobre a largura, o alinhamento e as
+casas decimais.
+
+O `%d` converte o campo em inteiro, por isso uma nota `8.7` sairia `8`. Com
+`%s`, sairia como está.
+"""
+[[exercise.case]]
+name = "quatro notas"
+setup = """printf 'ana 15\\nbo 8\\ncid 20\\ndina 9\\n' > notas.txt"""
+
+[[exercise]]
+id = "shell/104"
+title = "Padrão e acção"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+O ficheiro `registo.txt` tem linhas `data nivel mensagem`.
+
+**Escreve o comando que imprime apenas a data das linhas que contêm `ERRO`.**
+
+O padrão pode ser uma expressão regular entre barras.
+"""
+solution = "awk '/ERRO/ {print $1}' registo.txt"
+hints = [
+  "O padrão entre barras — `/ERRO/` — casa a linha toda.",
+  "A acção vai nas chaves a seguir.",
+  "`awk '/ERRO/ {print $1}' registo.txt`",
+]
+explanation = """
+`/padrao/ { acção }` lê-se «nas linhas que casam, faz isto». É o
+`grep` e o `cut` num comando, e sem o pipe entre os dois.
+
+Para casar num campo só, `$2 ~ /ERRO/` — o `~` é «casa» e o `!~` é «não casa».
+A diferença conta: `/ERRO/` acertaria numa linha cuja **mensagem** mencionasse
+a palavra, e `$2 ~ /ERRO/` só olha para o nível.
+"""
+[[exercise.case]]
+name = "dois erros"
+setup = """printf '2024-01-01 ERRO disco cheio\\n2024-01-02 INFO ok\\n2024-01-03 ERRO rede\\n' > registo.txt"""
+
+[[exercise]]
+id = "shell/105"
+title = "Dois blocos, dois padrões"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+Com o mesmo `registo.txt`, **escreve o comando que imprime
+`erro: <data>` para as linhas de erro e `info: <data>` para as de informação.**
+
+Dois pares padrão-acção no mesmo programa.
+"""
+solution = """awk '/ERRO/ {print "erro:", $1} /INFO/ {print "info:", $1}' registo.txt"""
+hints = [
+  "Podes pôr vários pares `padrão { acção }` seguidos.",
+  "Cada linha passa por todos, pela ordem em que estão escritos.",
+  """`awk '/ERRO/ {print "erro:", $1} /INFO/ {print "info:", $1}'`""",
+]
+explanation = """
+Um programa de `awk` é uma lista de regras, e **cada linha passa
+por todas**, pela ordem. É o que permite contar, filtrar e transformar na mesma
+passagem.
+
+É também a razão de `awk '{s += $1} /x/ {print}'` fazer as duas coisas: os
+blocos não são alternativas, são regras independentes.
+
+Para alternativas de verdade, `if/else` dentro de um bloco — e aí já é um
+programa, com tudo o que isso implica.
+"""
+[[exercise.case]]
+name = "erros e infos"
+setup = """printf '2024-01-01 ERRO disco\\n2024-01-02 INFO ok\\n2024-01-03 ERRO rede\\n' > registo.txt"""
+
+[[exercise]]
+id = "shell/106"
+title = "Uma variável de fora"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+**Escreve o comando que imprime o campo número 2 de `dados.txt`,
+com o número do campo passado ao `awk` numa variável chamada `n`.**
+
+A opção é o `-v`.
+"""
+solution = "awk -v n=2 '{print $n}' dados.txt"
+hints = [
+  "O `-v nome=valor` define uma variável antes de o programa correr.",
+  "Dentro do programa, `$n` é o campo cujo número está em `n`.",
+  "`awk -v n=2 '{print $n}' dados.txt`",
+]
+explanation = """
+O `-v` é a forma certa de passar valores ao `awk`. A forma errada —
+e tentadora — é interpolar na shell com aspas duplas:
+`awk "{print \\$$n}"`, que funciona até o valor ter um espaço, uma barra ou uma
+aspa.
+
+É o mesmo princípio de qualquer injecção: dados passam-se **como dados**, não
+colados no programa. Em SQL chama-se consulta parametrizada; aqui chama-se `-v`.
+"""
+[[exercise.case]]
+name = "tres campos"
+setup = """printf 'a b c\\nd e f\\n' > dados.txt"""
+
+[[exercise]]
+id = "shell/107"
+title = "Quando o cut não serve"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+O ficheiro `alinhado.txt` tem colunas separadas por **vários**
+espaços, de larguras diferentes.
+
+**Escreve o comando que imprime a segunda coluna de cada linha.**
+
+O `cut -d' ' -f2` não serve: cada espaço a mais conta como um campo vazio.
+"""
+solution = "awk '{print $2}' alinhado.txt"
+hints = [
+  "O `awk` trata uma sequência de espaços como **um** separador.",
+  "Não precisas de `-F`: é o comportamento por omissão.",
+  "`awk '{print $2}' alinhado.txt`",
+]
+explanation = """
+É a diferença prática entre o `cut` e o `awk`. O `cut -d' '` conta
+cada espaço como um separador, por isso duas colunas separadas por três espaços
+dão dois campos vazios pelo meio. O `awk`, por omissão, parte por «espaço em
+branco» e ignora repetidos — exactamente o que se quer numa saída alinhada.
+
+É por isso que `ls -l | awk '{print $9}'` funciona e `ls -l | cut -d' ' -f9`
+não.
+
+Com `-F' '` o `awk` passa a contar cada espaço, como o `cut`. A omissão é o que
+o torna útil aqui.
+"""
+[[exercise.case]]
+name = "colunas com espacos a mais"
+setup = """printf 'ana      30   lisboa\\nbo    25      porto\\n' > alinhado.txt"""
+
+[[exercise]]
+id = "shell/108"
+title = "sed e awk no mesmo pipeline"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+O ficheiro `dados.csv` tem uma linha de cabeçalho e depois linhas
+`nome,nota`.
+
+**Escreve o pipeline que imprime a soma das notas**, tirando primeiro o
+cabeçalho com o `sed` e somando com o `awk`.
+"""
+solution = "sed '1d' dados.csv | awk -F, '{s += $2} END {print s}'"
+hints = [
+  "O `sed '1d'` apaga a primeira linha.",
+  "O `awk -F,` parte pela vírgula.",
+  "`sed '1d' dados.csv | awk -F, '{s += $2} END {print s}'`",
+]
+explanation = """
+Cada ferramenta faz o que sabe: o `sed` corta a linha que não é
+dado, o `awk` faz a conta.
+
+Dava para fazer tudo no `awk` — `awk -F, 'NR > 1 {s += $2} END {print s}'` — e é
+o que se faz quando o pipeline é para ficar. A versão com dois comandos é mais
+fácil de construir por partes, que é como se constrói um pipeline: correr o
+primeiro, ver, acrescentar o segundo, ver.
+
+O `NR > 1` é a forma do `awk` de dizer «menos o cabeçalho», e vale a pena
+saber as duas.
+"""
+[[exercise.case]]
+name = "com cabecalho"
+setup = """printf 'nome,nota\\nana,15\\nbo,8\\ncid,20\\n' > dados.csv"""
+
+[[exercise]]
+id = "shell/109"
+title = "Um relatório agrupado"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+O ficheiro `vendas.txt` tem linhas `vendedor produto valor`.
+
+**Escreve o comando que imprime, para cada vendedor, o nome e o total vendido,
+ordenado alfabeticamente pelo nome** — no formato `nome total`.
+"""
+solution = "awk '{t[$1] += $3} END {for (k in t) print k, t[k]}' vendas.txt | sort"
+hints = [
+  "Um array indexado pelo vendedor acumula o valor: `t[$1] += $3`.",
+  "No `END`, percorre-se o array com `for (k in t)`.",
+  "A ordem do `for` não é garantida: `| sort` no fim.",
+]
+explanation = """
+É o `GROUP BY` de uma base de dados, em trinta caracteres: um array
+associativo acumula por chave e o `END` imprime.
+
+O `| sort` no fim é obrigatório para a saída ser previsível, pela mesma razão do
+exercício 102 — a ordem de iteração de um array do `awk` não é definida, e
+depender dela é o tipo de bug que aparece só noutra máquina.
+
+Para somar **e** contar ao mesmo tempo, dois arrays: `t[$1] += $3; n[$1]++`, e
+no `END` a média é `t[k] / n[k]`.
+"""
+[[exercise.case]]
+name = "tres vendedores"
+setup = """printf 'ana pao 10\\nbo leite 5\\nana ovos 20\\ncid pao 7\\nbo pao 3\\n' > vendas.txt"""
+
+[[exercise]]
+id = "shell/110"
+title = "Escolher a ferramenta"
+level = 3
+teaches = ["shell-sed-awk"]
+requires = ["shell-sed-awk"]
+statement = """
+O ficheiro `registo.csv` tem linhas `data,nivel,mensagem`, com uma
+linha de cabeçalho.
+
+**Escreve o pipeline que imprime, ordenadas alfabeticamente, as mensagens das
+linhas de nível `ERRO`** — só a mensagem, sem a data nem o nível.
+
+Três passos: tirar o cabeçalho, escolher as linhas e o campo, ordenar.
+"""
+solution = "awk -F, 'NR > 1 && $2 == \"ERRO\" {print $3}' registo.csv | sort"
+hints = [
+  "O `awk` sabe fazer os dois primeiros passos de uma vez.",
+  "O padrão pode ter duas condições com `&&`, e uma delas é `NR > 1`.",
+  "`awk -F, 'NR > 1 && $2 == \"ERRO\" {print $3}' registo.csv | sort`",
+]
+explanation = """
+O exercício é escolher a ferramenta. As três respostas possíveis:
+
+**`grep ERRO | cut -d, -f3`** — curto e **errado**: o `grep` acerta em qualquer
+linha que mencione `ERRO`, incluindo uma mensagem que fale sobre erros.
+
+**`sed`** — sabe apagar o cabeçalho e pode extrair com grupos, mas não compara
+campos.
+
+**`awk`** — parte por vírgula, compara o campo certo (`$2 == \"ERRO\"`, não «a
+linha contém»), salta o cabeçalho com `NR > 1`, e imprime só o campo pedido.
+
+A regra que fica: se é procurar, `grep`; se é trocar texto, `sed`; se tem
+campos, condições ou contas, `awk`. E quando precisas de estruturas de dados a
+sério, já é Python.
+"""
+[[exercise.case]]
+name = "dois erros entre outras linhas"
+setup = """printf 'data,nivel,mensagem\\n2024-01-01,ERRO,zebra\\n2024-01-02,INFO,fala sobre ERRO\\n2024-01-03,ERRO,alfa\\n' > registo.csv"""

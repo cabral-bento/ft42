@@ -457,6 +457,18 @@ level = 3
 requires = ["procurar", "pipe"]
 
 [[concept]]
+id = "shell-sed-awk"
+name = "sed e awk"
+level = 3
+requires = ["shell-filtros"]
+
+[[concept]]
+id = "shell-ficheiros"
+name = "encontrar, arquivar e comparar ficheiros"
+level = 3
+requires = ["shell-filtros", "permissoes"]
+
+[[concept]]
 id = "python-base"
 name = "Python: sintaxe e estruturas de dados"
 level = 4

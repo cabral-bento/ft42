@@ -1,0 +1,1042 @@
+#  Exercicios 111-140 -- encontrar, arquivar e comparar ficheiros.
+#
+#  O conceito e `shell-ficheiros`, nivel 3.
+#
+#  CUIDADO com o determinismo nestes exercicios: a resposta e a referencia
+#  correm em pastas DIFERENTES, com nomes diferentes. Por isso nunca se imprime
+#  um caminho absoluto (`realpath`, `pwd`), nem um numero de inode (`ls -i`),
+#  nem uma data real (`ls -l` sem `--time-style`). O que se compara e o que e
+#  igual nos dois lados: nomes relativos, tamanhos, permissoes, conteudos.
+
+[[exercise]]
+id = "shell/111"
+title = "Encontrar por extensão"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-filtros"]
+statement = """
+A pasta tem `a.c`, `b.h`, e uma subpasta `src` com `c.c`.
+
+**Escreve o comando que imprime os caminhos de todos os ficheiros `.c`, a
+partir da pasta actual**, incluindo os das subpastas.
+
+O padrão tem de ir entre aspas.
+"""
+solution = "find . -name '*.c'"
+hints = [
+  "O `find` recebe o sítio por onde começar e os testes a aplicar.",
+  "O teste pelo nome é o `-name`, e aceita um glob.",
+  "`find . -name '*.c'` — as aspas impedem a shell de expandir o `*.c`.",
+]
+explanation = """
+As aspas são o detalhe que decide tudo. Sem elas, a **shell**
+expande o `*.c` com os ficheiros da pasta actual antes de o `find` arrancar, e o
+`find` recebe `find . -name a.c` — que encontra só esse e nem desce às
+subpastas da forma que esperavas.
+
+É o erro número um do `find`, e o sintoma é traiçoeiro: numa pasta sem nenhum
+`.c`, o glob não expande e o comando funciona por acidente.
+"""
+[[exercise.case]]
+name = "dois .c em dois niveis"
+setup = """mkdir -p src && touch a.c b.h src/c.c"""
+
+[[exercise]]
+id = "shell/112"
+title = "Só ficheiros, só pastas"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem ficheiros e subpastas.
+
+**Escreve o comando que imprime apenas os caminhos das *pastas*, a partir da
+pasta actual.**
+"""
+solution = "find . -type d"
+hints = [
+  "O teste de tipo é o `-type`.",
+  "`f` é ficheiro, `d` é pasta (*directory*), `l` é ligação.",
+  "`find . -type d`",
+]
+explanation = """
+`-type d` são pastas, `-type f` são ficheiros normais, `-type l`
+são ligações simbólicas. A pasta de partida — o `.` — também aparece, porque ela
+própria é uma pasta.
+
+Combina-se com o resto: `find . -type f -name '*.c'` é «ficheiros normais cujo
+nome acaba em .c», e exclui uma pasta que por azar se chamasse `teste.c`.
+"""
+[[exercise.case]]
+name = "duas subpastas"
+setup = """mkdir -p src/interno docs && touch a.c src/b.c"""
+
+[[exercise]]
+id = "shell/113"
+title = "Sem descer"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+**Escreve o comando que imprime os ficheiros `.txt` da pasta
+actual, sem entrar nas subpastas.**
+"""
+solution = "find . -maxdepth 1 -name '*.txt'"
+hints = [
+  "Há um teste que limita a profundidade da descida.",
+  "Profundidade 1 é «a pasta actual e mais nada».",
+  "`find . -maxdepth 1 -name '*.txt'`",
+]
+explanation = """
+`-maxdepth 1` é a pasta de partida e os seus filhos diretos;
+`-maxdepth 0` é só a própria pasta de partida. Há também `-mindepth`, para
+ignorar os primeiros níveis.
+
+É a opção que transforma o `find` num `ls` com testes — e a que evita esperar
+dez minutos num `find /` que só precisava de olhar para uma pasta.
+
+Nota de ordem: o `-maxdepth` tem de vir **antes** dos outros testes, senão o
+`find` avisa. É uma das poucas opções do `find` que são posicionais.
+"""
+[[exercise.case]]
+name = "txt dentro e fora"
+setup = """mkdir -p sub && touch a.txt b.txt sub/c.txt"""
+
+[[exercise]]
+id = "shell/114"
+title = "Pelo tamanho"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem um ficheiro vazio e outro com mais de mil caracteres.
+
+**Escreve o comando que imprime os ficheiros com mais de 1 KiB**, a partir da
+pasta actual.
+"""
+solution = "find . -size +1k"
+hints = [
+  "O teste é o `-size`, e o `+` quer dizer «mais do que».",
+  "As unidades: `c` bytes, `k` KiB, `M` MiB.",
+  "`find . -size +1k`",
+]
+explanation = """
+`-size +1k` é «mais de um KiB», `-size -1k` é «menos», e
+`-size 1k` é **exactamente** um KiB — depois de arredondar para cima, o que
+torna a forma exacta quase inútil. Usa-se sempre com `+` ou `-`.
+
+Sem unidade, a unidade é o bloco de 512 bytes, o que é uma herança de fitas
+magnéticas e uma fonte de surpresas. Escreve sempre a unidade.
+"""
+[[exercise.case]]
+name = "um vazio e um grande"
+setup = """touch vazio.txt && head -c 2000 /dev/zero | tr '\\0' 'a' > grande.txt"""
+
+[[exercise]]
+id = "shell/115"
+title = "Apagar o que se encontrou"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem fontes `.c` e objectos `.o`, em dois níveis.
+
+**Escreve o comando que apaga todos os ficheiros `.o`** e deixa o resto
+intacto. Não imprime nada.
+"""
+solution = "find . -name '*.o' -delete"
+hints = [
+  "O `find` tem uma acção que apaga o que encontrou.",
+  "Chama-se `-delete` e vai no fim.",
+  "`find . -name '*.o' -delete`",
+]
+explanation = """
+`-delete` apaga o que os testes aprovaram. É mais seguro do que
+`find ... | xargs rm` porque não passa por nomes em texto: não há como um nome
+com espaços ou com `-` no início causar estragos.
+
+A disciplina obrigatória: correr **primeiro** sem o `-delete`, ver a lista, e só
+depois acrescentá-lo. Um `-name` errado com `-delete` apaga o projeto, e não há
+volta.
+
+É o que o `make clean` faz nos projetos da 42, e a razão de o alvo `clean`
+apagar `*.o` e não `*`.
+"""
+[[exercise.case]]
+name = "apaga os .o nos dois niveis"
+setup = """mkdir -p src && touch a.c a.o src/b.c src/b.o Makefile"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/116"
+title = "Correr um comando por ficheiro"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem três ficheiros `.txt` com conteúdos diferentes.
+
+**Escreve o comando que imprime o número de linhas de cada `.txt`**, usando o
+`find` e o `wc -l` numa chamada só por ficheiro.
+
+A forma é `-exec comando {} \\;`.
+"""
+solution = "find . -name '*.txt' -exec wc -l {} \\;"
+hints = [
+  "A acção `-exec` corre um comando com o ficheiro encontrado.",
+  "O `{}` é onde o nome do ficheiro entra.",
+  "O `\\;` fecha o `-exec`, e a barra é para a shell não o comer.",
+]
+explanation = """
+`-exec cmd {} \\;` corre o comando **uma vez por ficheiro**. O `{}`
+é substituído pelo caminho, e o `;` marca o fim do comando — escapado, porque a
+shell também o quer para separar comandos.
+
+Com `+` em vez de `\\;`, o `find` junta todos os ficheiros numa chamada só:
+`-exec wc -l {} +` corre o `wc` uma vez com três argumentos. É muito mais
+rápido, e muda a saída — o `wc` com vários ficheiros acrescenta uma linha de
+total.
+"""
+[[exercise.case]]
+name = "tres ficheiros"
+setup = """printf 'a\\n' > um.txt && printf 'a\\nb\\n' > dois.txt && printf 'a\\nb\\nc\\n' > tres.txt"""
+
+[[exercise]]
+id = "shell/117"
+title = "Uma chamada para todos"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+Com os mesmos três ficheiros, **escreve o comando que corre o
+`wc -l` uma só vez, com todos os ficheiros de uma vez.**
+
+A diferença está no que fecha o `-exec`.
+"""
+solution = "find . -name '*.txt' -exec wc -l {} +"
+hints = [
+  "O `\\;` corre uma vez por ficheiro; há outra forma de fechar.",
+  "É o `+`, e junta os ficheiros numa linha de comando só.",
+  "`find . -name '*.txt' -exec wc -l {} +`",
+]
+explanation = """
+O `+` junta os resultados numa chamada (ou em poucas, se forem
+muitos ficheiros e a linha de comando estourar o limite do sistema). Com mil
+ficheiros, é a diferença entre mil processos e um.
+
+E muda a saída: o `wc -l` com vários argumentos imprime o nome de cada ficheiro
+e uma linha `total` no fim. É o mesmo comando a dar respostas diferentes
+conforme é chamado — e é a razão de este exercício e o anterior serem dois.
+
+A ordem dos nomes vem do `find`, que percorre a árvore pela ordem do sistema de
+ficheiros. Para uma saída estável, `| sort`.
+"""
+[[exercise.case]]
+name = "tres ficheiros, uma chamada"
+setup = """printf 'a\\n' > um.txt && printf 'a\\nb\\n' > dois.txt && printf 'a\\nb\\nc\\n' > tres.txt"""
+
+[[exercise]]
+id = "shell/118"
+title = "Nomes com espaços"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem um ficheiro chamado `o meu ficheiro.txt`, com espaços
+no nome.
+
+**Escreve o pipeline que conta as linhas de cada `.txt` com o `xargs`, à prova
+de espaços nos nomes** — ordenado, para a saída ser estável.
+
+A forma segura usa o separador nulo nos dois lados.
+"""
+solution = "find . -name '*.txt' -print0 | xargs -0 wc -l | sort"
+hints = [
+  "O `xargs` corta por espaços: um nome com espaços parte em dois argumentos.",
+  "O `find -print0` separa por um byte nulo, e o `xargs -0` espera esse separador.",
+  "`find . -name '*.txt' -print0 | xargs -0 wc -l | sort`",
+]
+explanation = """
+O `\\0` é o único byte que **não pode** aparecer num nome de
+ficheiro — por isso é o único separador seguro. Daí o par `-print0` / `-0`.
+
+Sem ele, `o meu ficheiro.txt` chega ao `wc` como três argumentos (`o`, `meu`,
+`ficheiro.txt`), e o `wc` queixa-se de três ficheiros que não existem.
+
+Não é um caso académico: nomes com espaços são normais fora do terminal, e um
+script que os não aguenta falha no primeiro ficheiro que venha de uma pasta de
+descargas.
+"""
+[[exercise.case]]
+name = "um nome com espacos"
+setup = """printf 'a\\nb\\n' > 'o meu ficheiro.txt' && printf 'c\\n' > simples.txt"""
+
+[[exercise]]
+id = "shell/119"
+title = "Um argumento de cada vez"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+**Escreve o pipeline que imprime cada palavra de `palavras.txt`
+numa linha, usando o `xargs` com o `echo`** — um argumento por chamada.
+
+O ficheiro tem várias palavras por linha.
+"""
+solution = "xargs -n1 echo < palavras.txt"
+hints = [
+  "O `xargs` lê palavras do stdin e constrói linhas de comando.",
+  "A opção que limita o número de argumentos por chamada é o `-n`.",
+  "`xargs -n1 echo < palavras.txt`",
+]
+explanation = """
+O `-n1` chama o comando uma vez por argumento. Sem ele, o `xargs`
+mete tantos argumentos quantos couberem numa linha de comando — e um `echo` só
+imprimiria tudo na mesma linha.
+
+É a forma de transformar «muitas palavras por linha» em «uma por linha» sem
+`tr`, e a forma de correr um comando que só aceita um argumento de cada vez.
+
+O `-I{}` vai mais longe: `xargs -I{} cp {} /destino/` põe o argumento **no
+meio** do comando, e implica `-n1`.
+"""
+[[exercise.case]]
+name = "duas linhas com varias palavras"
+setup = """printf 'um dois tres\\nquatro cinco\\n' > palavras.txt"""
+
+[[exercise]]
+id = "shell/120"
+title = "O argumento no meio"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem `a.txt` e `b.txt`.
+
+**Escreve o pipeline que cria uma cópia de cada um com o sufixo `.bak`**
+(`a.txt.bak`, `b.txt.bak`), usando o `find`, o `xargs` e o `cp`.
+
+O nome do ficheiro tem de aparecer **duas vezes** no comando.
+"""
+solution = "find . -maxdepth 1 -name '*.txt' -print0 | xargs -0 -I{} cp {} {}.bak"
+hints = [
+  "O `-I{}` define um marcador que é substituído pelo argumento.",
+  "E pode aparecer mais do que uma vez no comando.",
+  "`... | xargs -0 -I{} cp {} {}.bak`",
+]
+explanation = """
+O `-I{}` é o que permite usar o argumento no meio, no fim, ou duas
+vezes. O marcador não tem de ser `{}` — `-I%` funciona igual — mas `{}` é a
+convenção, por simetria com o `-exec` do `find`.
+
+O `-I` implica `-n1`: um argumento por chamada, sempre. Com mil ficheiros são
+mil processos, e aí o `-exec {} +` ou um ciclo `for` são melhores.
+
+O `-maxdepth 1` está aqui por uma razão prática: sem ele, a segunda corrida
+encontraria também os `.bak`… se eles acabassem em `.txt`. Não acabam — mas a
+disciplina de limitar o alcance de um `find` que **escreve** vale sempre.
+"""
+[[exercise.case]]
+name = "duas copias"
+setup = """printf 'a\\n' > a.txt && printf 'b\\n' > b.txt"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/121"
+title = "Permissões em número"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["permissoes"]
+statement = """
+A pasta tem `script.sh`.
+
+**Escreve o comando que lhe põe as permissões `755` e depois mostra a primeira
+coluna do `ls -l` desse ficheiro** — dois comandos, separados por `&&`.
+
+Dica: `ls -l script.sh | cut -d' ' -f1`.
+"""
+solution = "chmod 755 script.sh && ls -l script.sh | cut -d' ' -f1"
+hints = [
+  "O `chmod` aceita o número de três dígitos directamente.",
+  "O `ls -l` mostra as permissões na primeira coluna.",
+  "`chmod 755 script.sh && ls -l script.sh | cut -d' ' -f1`",
+]
+explanation = """
+Cada dígito é um grupo de três bits: ler (4), escrever (2),
+executar (1). O `7` é `4+2+1` (tudo), o `5` é `4+1` (ler e executar), o `6` é
+`4+2`.
+
+Daí os dois números que se usam a sério: **644** para ficheiros (o dono escreve,
+os outros lêem) e **755** para executáveis e pastas (os outros entram e correm,
+mas não escrevem).
+
+O `777` não é «resolver o problema»: é dar escrita a todos. Num projeto da 42
+não acontece nada; num servidor, é como se chama a isto um incidente.
+"""
+[[exercise.case]]
+name = "755"
+setup = """printf '#!/bin/bash\\necho ola\\n' > script.sh && chmod 644 script.sh"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/122"
+title = "Permissões em símbolos"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+**Escreve o comando que acrescenta permissão de execução a
+`script.sh` só para o dono, sem mexer no resto, e mostra a primeira coluna do
+`ls -l`.**
+
+A forma simbólica é `quem+o-quê`.
+"""
+solution = "chmod u+x script.sh && ls -l script.sh | cut -d' ' -f1"
+hints = [
+  "O `u` é o dono (*user*), o `g` é o grupo, o `o` são os outros, o `a` são todos.",
+  "O `+` acrescenta, o `-` retira, o `=` define exactamente.",
+  "`chmod u+x script.sh && ls -l script.sh | cut -d' ' -f1`",
+]
+explanation = """
+A forma simbólica é relativa: `u+x` acrescenta um bit e deixa os
+outros como estão. A numérica é absoluta: `chmod 755` escreve os nove bits de
+uma vez.
+
+Quando se quer «tornar isto executável», a simbólica é mais segura — `chmod +x`
+não estraga as permissões de leitura que já estavam certas. Quando se quer «põe
+exactamente assim», a numérica é mais clara.
+
+O `chmod +x` sem o `u` é `a+x` limitado pelo `umask`, o que na prática costuma
+dar execução a todos. Se importa, diz-se qual.
+"""
+[[exercise.case]]
+name = "u+x"
+setup = """printf '#!/bin/bash\\necho ola\\n' > script.sh && chmod 644 script.sh"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/123"
+title = "Uma ligação simbólica"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem `original.txt`.
+
+**Escreve o comando que cria uma ligação simbólica chamada `atalho.txt` a
+apontar para ele, e depois imprime o conteúdo através da ligação.**
+"""
+solution = "ln -s original.txt atalho.txt && cat atalho.txt"
+hints = [
+  "O `ln -s destino nome` cria a ligação.",
+  "A ordem é a do `cp`: primeiro o que já existe, depois o nome novo.",
+  "`ln -s original.txt atalho.txt && cat atalho.txt`",
+]
+explanation = """
+Uma ligação simbólica é um ficheiro minúsculo que contém um
+**caminho**. Ler a ligação é ler o destino; apagar a ligação não apaga o
+destino; apagar o destino deixa a ligação pendurada, a apontar para nada.
+
+O `ln -s` guarda o caminho **como lho deste**: com um caminho relativo, a
+ligação parte-se se a moveres para outra pasta. Para ligações que viajam,
+caminho absoluto.
+
+É o que o `/usr/bin/python3` é na maior parte dos sistemas, e o que o
+`ft42` instala no teu `PATH`.
+"""
+[[exercise.case]]
+name = "ligacao e leitura"
+setup = """printf 'conteudo original\\n' > original.txt"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/124"
+title = "Quantos nomes tem o mesmo conteúdo"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem `a.txt`.
+
+**Escreve o comando que cria uma ligação dura chamada `b.txt` e depois imprime
+o número de ligações de `a.txt`**, com `stat -c '%h' a.txt`.
+
+A saída é `2`.
+"""
+solution = "ln a.txt b.txt && stat -c '%h' a.txt"
+hints = [
+  "Sem o `-s`, o `ln` cria uma ligação **dura**.",
+  "O `stat -c '%h'` imprime o número de ligações do ficheiro.",
+  "`ln a.txt b.txt && stat -c '%h' a.txt`",
+]
+explanation = """
+Uma ligação dura é outro **nome** para o mesmo conteúdo: os dois
+nomes são iguais em dignidade, e o conteúdo só desaparece quando o último nome
+for apagado. O contador que o `stat -c '%h'` mostra é exactamente isso.
+
+A diferença prática em relação à simbólica: apagar `a.txt` não afecta `b.txt`,
+porque não há «original». E as duas não podem atravessar sistemas de ficheiros
+nem apontar para pastas.
+
+O `stat -c` é a forma de ler metadados num formato que se escolhe: `%s` tamanho,
+`%h` ligações, `%a` permissões em octal, `%n` nome. É o `ls -l` sem ter de
+cortar colunas.
+"""
+[[exercise.case]]
+name = "duas ligacoes"
+setup = """printf 'conteudo\\n' > a.txt"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/125"
+title = "Arquivar uma pasta"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem uma subpasta `projeto` com dois ficheiros.
+
+**Escreve o comando que cria o arquivo `copia.tar` com a pasta `projeto` lá
+dentro e depois lista o que ficou no arquivo.**
+"""
+solution = "tar -cf copia.tar projeto && tar -tf copia.tar"
+hints = [
+  "O `-c` cria (*create*) e o `-f` diz o nome do ficheiro de arquivo.",
+  "O `-t` lista (*list*) o conteúdo de um arquivo.",
+  "`tar -cf copia.tar projeto && tar -tf copia.tar`",
+]
+explanation = """
+As três operações do `tar` são `-c` (criar), `-t` (listar) e `-x`
+(extrair), e o `-f` diz sempre qual é o ficheiro. A ordem dos caminhos dentro
+do arquivo é a da travessia, por isso a pasta aparece antes do que tem dentro.
+
+O `tar` **não** comprime: isso é o `gzip`. O `-z` junta os dois
+(`tar -czf a.tar.gz pasta`), e é daí que vem a extensão dupla.
+
+A regra de ouro: `tar -tf` **antes** de `tar -xf`. Um arquivo mal feito espalha
+ficheiros pela pasta actual em vez de os pôr numa subpasta, e limpar isso à mão
+é das piores meias horas que se pode ter.
+"""
+[[exercise.case]]
+name = "pasta com dois ficheiros"
+setup = """mkdir -p projeto && printf 'a\\n' > projeto/a.txt && printf 'b\\n' > projeto/b.txt"""
+
+[[exercise]]
+id = "shell/126"
+title = "Extrair para outro sítio"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem `copia.tar`, com uma pasta `projeto` lá dentro, e uma
+pasta vazia `destino`.
+
+**Escreve o comando que extrai o arquivo para dentro de `destino`** e não
+imprime nada.
+
+A opção que escolhe a pasta de destino é o `-C`.
+"""
+solution = "tar -xf copia.tar -C destino"
+hints = [
+  "O `-x` extrai.",
+  "O `-C pasta` entra nessa pasta antes de extrair.",
+  "`tar -xf copia.tar -C destino`",
+]
+explanation = """
+O `-C` é «muda para esta pasta primeiro». Sem ele, o `tar` extrai
+para a pasta actual — e um arquivo cujos caminhos não começam por uma pasta
+comum espalha tudo onde estás.
+
+É a mesma opção do `make -C`, e com o mesmo significado. Vale a pena reconhecer
+o padrão: em muitas ferramentas de Unix, o `-C` é «trabalha ali».
+"""
+[[exercise.case]]
+name = "extrai para destino"
+setup = """mkdir -p projeto destino && printf 'a\\n' > projeto/a.txt && tar -cf copia.tar projeto && rm -rf projeto"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/127"
+title = "Comprimir e descomprimir"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem `texto.txt`.
+
+**Escreve o comando que o comprime com o `gzip` e depois imprime o conteúdo do
+ficheiro comprimido sem o descomprimir em disco.**
+
+O `gzip -c -d` (ou o `zcat`) escreve o conteúdo no stdout.
+"""
+solution = "gzip texto.txt && gzip -cd texto.txt.gz"
+hints = [
+  "O `gzip ficheiro` substitui-o por `ficheiro.gz`.",
+  "O `-d` descomprime e o `-c` escreve no stdout em vez de no disco.",
+  "`gzip texto.txt && gzip -cd texto.txt.gz`",
+]
+explanation = """
+O `gzip` **substitui** o ficheiro pelo comprimido: o original
+desaparece. É o que mais surpreende quem vem de interfaces gráficas, onde
+comprimir deixa os dois.
+
+O `-c` muda isso: escreve no stdout e não toca em nada. É o que torna o `gzip`
+encadeável — `tar -cf - pasta | gzip -c > a.tar.gz` é exactamente o que o
+`tar -czf` faz por dentro.
+
+O `zcat`, o `zgrep` e o `zless` são os mesmos comandos a descomprimir pelo
+caminho, e poupam o passo de descomprimir para ler.
+"""
+[[exercise.case]]
+name = "comprime e le"
+setup = """printf 'uma linha\\noutra linha\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/128"
+title = "O que mudou"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem `antes.txt` e `depois.txt`, quase iguais.
+
+**Escreve o comando que mostra as diferenças no formato unificado** — o dos
+patches e do `git`.
+"""
+solution = "diff -u antes.txt depois.txt"
+hints = [
+  "O comando é o `diff`.",
+  "A opção do formato unificado é o `-u`.",
+  "`diff -u antes.txt depois.txt`",
+]
+explanation = """
+No formato unificado, as linhas com `-` saem, as com `+` entram, as
+sem marca são contexto, e o `@@ -1,3 +1,4 @@` diz em que linhas isto acontece.
+É o formato que o `git diff` mostra e que o `patch` aplica.
+
+O código de saída do `diff` diz o resultado: `0` se os ficheiros são iguais, `1`
+se são diferentes, `2` se houve erro. É isso que permite
+`diff -q a b && echo iguais`, e é como um teste automático compara duas saídas —
+é exactamente o que o oráculo deste exercício faz contigo.
+"""
+[[exercise.case]]
+name = "uma linha mudada"
+#  O `diff -u` imprime a DATA de cada ficheiro no cabecalho, com
+#  nanossegundos. Os dois lados correm milissegundos a parte, por isso sem uma
+#  data fixa a saida nunca seria igual -- e o exercicio acusava quem acertasse.
+setup = """printf 'um\\ndois\\ntres\\n' > antes.txt && printf 'um\\nDOIS\\ntres\\nquatro\\n' > depois.txt && touch -t 202401010000 antes.txt depois.txt"""
+
+[[exercise]]
+id = "shell/129"
+title = "Iguais ou não"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem `a.txt` e `b.txt`, com o **mesmo** conteúdo, e
+`c.txt`, diferente.
+
+**Escreve o comando que imprime `iguais` se `a.txt` e `b.txt` forem iguais byte
+a byte, usando o `cmp` em silêncio e o `&&`.**
+"""
+solution = "cmp -s a.txt b.txt && echo iguais"
+hints = [
+  "O `cmp` compara byte a byte e o `-s` cala a saída.",
+  "O que fica é o código de saída: `0` para iguais.",
+  "`cmp -s a.txt b.txt && echo iguais`",
+]
+explanation = """
+O `cmp -s` não imprime nada: responde pelo **código de saída**. O
+`&&` corre o comando seguinte só se o anterior tiver tido êxito, e é assim que
+se usa um teste na shell.
+
+É a diferença entre o `diff`, que é para pessoas lerem, e o `cmp`, que é para
+guiões decidirem. E entre os dois e o `md5sum`, que responde à mesma pergunta
+sem ter os dois ficheiros na mesma máquina.
+"""
+[[exercise.case]]
+name = "dois iguais"
+setup = """printf 'igual\\n' > a.txt && printf 'igual\\n' > b.txt && printf 'diferente\\n' > c.txt"""
+
+[[exercise]]
+id = "shell/130"
+title = "A impressão digital"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+**Escreve o comando que imprime a soma MD5 de `texto.txt`, só o
+código, sem o nome do ficheiro.**
+
+Dica: o `md5sum` imprime `codigo  nome`.
+"""
+solution = "md5sum texto.txt | cut -d' ' -f1"
+hints = [
+  "O `md5sum ficheiro` imprime o código e o nome.",
+  "Para ficar só com o código, corta o primeiro campo.",
+  "`md5sum texto.txt | cut -d' ' -f1`",
+]
+explanation = """
+Uma soma de verificação é uma impressão digital do conteúdo: o
+mesmo conteúdo dá sempre o mesmo código, e conteúdos diferentes dão (quase)
+sempre códigos diferentes.
+
+Serve para comparar ficheiros entre máquinas sem os transferir, e para detectar
+alterações acidentais — um descarregamento truncado, um disco com defeito.
+
+Para integridade **contra um atacante** o MD5 já não serve: sabe-se construir
+dois ficheiros diferentes com o mesmo MD5. Aí usa-se `sha256sum`.
+"""
+[[exercise.case]]
+name = "um ficheiro"
+setup = """printf 'conteudo estavel\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/131"
+title = "O tamanho de um ficheiro"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+**Escreve o comando que imprime apenas o tamanho em bytes de
+`texto.txt`**, usando o `stat`.
+"""
+solution = "stat -c '%s' texto.txt"
+hints = [
+  "O `stat` mostra os metadados de um ficheiro.",
+  "O `-c` escolhe o formato, e o `%s` é o tamanho.",
+  "`stat -c '%s' texto.txt`",
+]
+explanation = """
+O `stat -c` dá acesso aos metadados num formato que se escolhe:
+`%s` tamanho, `%n` nome, `%a` permissões em octal, `%h` ligações, `%U` dono,
+`%y` data da última modificação.
+
+É mais fiável do que cortar colunas do `ls -l`, cuja saída muda com o idioma, a
+data e o tamanho dos nomes.
+
+Nota de portabilidade: o `-c` é do GNU. No macOS é `stat -f '%z'`, e um script
+que precise dos dois tem de testar qual existe. É um dos sítios onde o
+`Born2beroot` e um Mac discordam.
+"""
+[[exercise.case]]
+name = "tamanho conhecido"
+setup = """printf '0123456789' > texto.txt"""
+
+[[exercise]]
+id = "shell/132"
+title = "Quanto ocupa a pasta"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem duas subpastas com ficheiros.
+
+**Escreve o comando que imprime o total que cada subpasta ocupa, ordenado da
+que ocupa menos para a que ocupa mais** — com os números em formato legível.
+
+Dica: `du -sh */ | sort -h`.
+"""
+solution = "du -sh */ | sort -h"
+hints = [
+  "O `du -s` dá o total de cada argumento e o `-h` põe-no em KiB/MiB.",
+  "O `*/` são as subpastas da pasta actual.",
+  "O `sort -h` ordena números com sufixo (`4K` antes de `1M`).",
+]
+explanation = """
+O `du` soma o espaço **em disco**, que não é a soma dos tamanhos:
+um ficheiro de um byte ocupa um bloco inteiro, por isso mil ficheiros vazios
+ocupam megabytes.
+
+O `-h` imprime `4,0K` e `1,2M`, que o `sort -n` ordenaria mal — o `-h` do `sort`
+existe exactamente para isto, e é o par que todos usam sem pensar:
+`du -sh * | sort -h`.
+
+É o primeiro comando a correr quando um disco enche, começando em `/` e descendo
+pela maior.
+"""
+[[exercise.case]]
+name = "duas subpastas"
+setup = """mkdir -p pequena grande && printf 'a\\n' > pequena/a.txt && head -c 5000 /dev/zero | tr '\\0' 'x' > grande/b.txt"""
+
+[[exercise]]
+id = "shell/133"
+title = "O nome e a pasta"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+**Escreve os dois comandos, separados por `&&`, que imprimem o
+nome do ficheiro e a pasta do caminho `/home/ana/projeto/main.c`** — nessa
+ordem, uma linha cada.
+
+Não precisas de que o caminho exista.
+"""
+solution = "basename /home/ana/projeto/main.c && dirname /home/ana/projeto/main.c"
+hints = [
+  "São dois comandos com nomes óbvios: o do nome e o da pasta.",
+  "O `basename` dá a última parte, o `dirname` dá o resto.",
+  "`basename CAMINHO && dirname CAMINHO`",
+]
+explanation = """
+`basename` e `dirname` trabalham no **texto** do caminho: não
+precisam de que o ficheiro exista e não tocam no disco.
+
+O `basename` aceita um sufixo para tirar: `basename main.c .c` dá `main`, que é
+o que um Makefile faz com `$(basename)` — e, confusamente, o `$(basename)` do
+`make` faz o que o `basename ... .ext` da shell faz, e não o que o `basename`
+sozinho faz.
+
+A forma moderna em bash é a expansão de parâmetros: `${caminho##*/}` em vez de
+`basename` e `${caminho%/*}` em vez de `dirname`, sem lançar processos.
+"""
+[[exercise.case]]
+name = "um caminho"
+
+[[exercise]]
+id = "shell/134"
+title = "Copiar uma pasta inteira"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem uma subpasta `projeto` com ficheiros em dois níveis.
+
+**Escreve o comando que a copia inteira para `copia`**, com tudo o que tem
+dentro. Não imprime nada.
+"""
+solution = "cp -r projeto copia"
+hints = [
+  "O `cp` sozinho recusa-se a copiar uma pasta.",
+  "A opção é a inicial de *recursive*.",
+  "`cp -r projeto copia`",
+]
+explanation = """
+O `-r` desce pela árvore. Há uma diferença que apanha todos: se o
+destino **já existir** como pasta, `cp -r projeto copia` põe o `projeto`
+**dentro** de `copia`; se não existir, cria-o com esse nome.
+
+A barra final também muda o significado em alguns comandos (`rsync` é o exemplo
+clássico). A forma de não se enganar é olhar para o resultado com `find copia`
+depois de copiar.
+
+O `-a` (*archive*) é o `-r` mais as permissões, as datas e as ligações
+preservadas — é o que se usa para uma cópia de segurança a sério.
+"""
+[[exercise.case]]
+name = "dois niveis"
+setup = """mkdir -p projeto/src && printf 'a\\n' > projeto/a.txt && printf 'b\\n' > projeto/src/b.c"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/135"
+title = "Mover com cuidado"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem um ficheiro chamado `o meu relatorio.txt`.
+
+**Escreve o comando que o renomeia para `relatorio.txt`**, sem espaços no
+nome.
+
+Cuidado com as aspas.
+"""
+solution = "mv 'o meu relatorio.txt' relatorio.txt"
+hints = [
+  "Sem aspas, a shell vê três argumentos e o `mv` recebe três caminhos.",
+  "As aspas simples mantêm o nome inteiro como um argumento só.",
+  "`mv 'o meu relatorio.txt' relatorio.txt`",
+]
+explanation = """
+A shell parte a linha por espaços **antes** de chamar o comando.
+`mv o meu relatorio.txt relatorio.txt` são cinco palavras: o `mv` recebe quatro
+origens e um destino, e recusa.
+
+As aspas são a forma de dizer «isto é um argumento só». Simples (`'...'`)
+protegem tudo; duplas (`\"...\"`) protegem os espaços e deixam passar o `$`.
+
+A regra que salva guiões: **toda** a variável que possa conter um caminho vai
+entre aspas duplas — `mv \"$origem\" \"$destino\"`. Sem elas, o primeiro ficheiro
+com espaço no nome estraga tudo.
+"""
+[[exercise.case]]
+name = "nome com espacos"
+setup = """printf 'conteudo\\n' > 'o meu relatorio.txt'"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/136"
+title = "Apagar uma árvore"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem `temporario`, com ficheiros e subpastas lá dentro.
+
+**Escreve o comando que a apaga inteira**, sem perguntar nada e sem imprimir
+nada.
+"""
+solution = "rm -rf temporario"
+hints = [
+  "O `rmdir` só apaga pastas vazias.",
+  "O `rm` precisa do `-r` para descer e do `-f` para não perguntar.",
+  "`rm -rf temporario`",
+]
+explanation = """
+`rm -rf` é a ferramenta mais perigosa da shell: apaga sem
+perguntar, sem reciclagem e sem volta. Três disciplinas que a tornam segura:
+
+**Nunca com uma variável sem protecção.** `rm -rf $PASTA/` com a variável vazia
+é `rm -rf /`. A forma segura é `rm -rf \"${PASTA:?PASTA vazia}\"`, que recusa
+quando a variável não está definida.
+
+**Nunca com um glob que não vimos.** Correr `ls` com o mesmo padrão antes
+custa dois segundos.
+
+**Nunca à pressa.** A maior parte dos desastres acontece a quem já fez aquilo
+mil vezes.
+"""
+[[exercise.case]]
+name = "arvore inteira"
+setup = """mkdir -p temporario/sub && touch temporario/a.txt temporario/sub/b.txt && touch guardar.txt"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/137"
+title = "Encontrar e contar"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem fontes `.c` em dois níveis.
+
+**Escreve o pipeline que imprime quantos ficheiros `.c` existem abaixo da pasta
+actual** — só o número.
+"""
+solution = "find . -name '*.c' | wc -l"
+hints = [
+  "O `find` imprime um caminho por linha.",
+  "Contar linhas é o `wc -l`.",
+  "`find . -name '*.c' | wc -l`",
+]
+explanation = """
+Um caminho por linha é o que torna a saída do `find` encadeável com
+tudo o que conta, filtra ou ordena linhas.
+
+E é também o seu limite: um nome de ficheiro **pode** conter uma mudança de
+linha, e nesse caso esta contagem dá um número a mais. É por isso que existe o
+`-print0`, e é por isso que `find | wc -l` é bom o suficiente para um humano e
+não para um guião que apague coisas.
+"""
+[[exercise.case]]
+name = "tres .c"
+setup = """mkdir -p src/interno && touch a.c src/b.c src/interno/c.c nao.h"""
+
+[[exercise]]
+id = "shell/138"
+title = "O ficheiro mais recente"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem três ficheiros com datas de modificação diferentes,
+postas com o `touch -t`.
+
+**Escreve o comando que imprime o nome do mais recente**, só o nome.
+
+Dica: o `ls -t` ordena por data, o mais recente primeiro.
+"""
+solution = "ls -t | head -1"
+hints = [
+  "O `ls -t` ordena por data de modificação, o mais recente primeiro.",
+  "O `head -1` fica com a primeira linha.",
+  "`ls -t | head -1`",
+]
+explanation = """
+`ls -t` é a forma rápida de responder «o que mexi por último», e
+`ls -tr` inverte — útil para ver o mais antigo. O `-1` do `ls` (um por linha) é
+implícito quando a saída é um pipe, e é por isso que isto funciona.
+
+Para o fazer a sério, com subpastas e nomes estranhos, é o `find` com
+`-printf '%T@ %p\\n' | sort -n | tail -1`. Como quase sempre: a versão curta
+serve para olhar, a longa para automatizar.
+"""
+[[exercise.case]]
+name = "tres datas"
+setup = """touch -t 202401010000 antigo.txt && touch -t 202402010000 medio.txt && touch -t 202403010000 recente.txt"""
+
+[[exercise]]
+id = "shell/139"
+title = "Limpar o que o make deixou"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta parece um projeto a meio: tem `.c`, `.h`, `.o`, um
+executável `programa` e um `Makefile`.
+
+**Escreve o comando que apaga os `.o` e o `programa`, e deixa tudo o resto** —
+sem imprimir nada.
+
+É o `fclean` de um Makefile, feito à mão.
+"""
+solution = "rm -f *.o programa"
+hints = [
+  "O `rm -f` não se queixa do que não existe.",
+  "Podes dar-lhe um glob e um nome na mesma linha.",
+  "`rm -f *.o programa`",
+]
+explanation = """
+É o que o alvo `fclean` de qualquer Makefile da 42 faz: apagar os
+objectos **e** o produto final, deixando as fontes.
+
+O `-f` tem aqui uma razão concreta: num projeto já limpo, `rm *.o` falharia
+(«nenhum ficheiro»), o comando devolveria erro, e num Makefile isso pararia a
+regra. O `-f` torna a operação idempotente — correr duas vezes dá o mesmo
+resultado — e é por isso que o `clean` dos Makefiles o usa sempre.
+
+Perigo conhecido: numa pasta sem `.o`, a shell deixa o `*.o` passar literalmente
+e o `rm` recebe um nome que não existe. Com `set -u` e `nullglob` isto muda, e é
+assunto do conceito dos guiões robustos.
+"""
+[[exercise.case]]
+name = "projeto a meio"
+setup = """touch main.c libft.h main.o libft.o programa Makefile"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/140"
+title = "Uma cópia de segurança"
+level = 3
+teaches = ["shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem `projeto`, com fontes e objectos.
+
+**Escreve o comando que cria `copia.tar` com a pasta `projeto` dentro, mas
+*sem* os ficheiros `.o`, e depois lista o conteúdo do arquivo.**
+
+O `tar` tem uma opção para excluir padrões.
+"""
+solution = "tar --exclude='*.o' -cf copia.tar projeto && tar -tf copia.tar"
+hints = [
+  "A opção chama-se `--exclude` e recebe um padrão, entre aspas.",
+  "Tem de vir **antes** do `-cf` em algumas versões: põe-na no início.",
+  "`tar --exclude='*.o' -cf copia.tar projeto && tar -tf copia.tar`",
+]
+explanation = """
+O `--exclude` aceita um glob, e pode repetir-se. As aspas são
+obrigatórias pela razão de sempre: o padrão é para o `tar`, não para a shell.
+
+A posição importa em algumas versões do `tar` — o GNU aceita em qualquer sítio,
+o BSD exige antes dos nomes. Pô-la no início funciona nos dois.
+
+É o que faz uma cópia de segurança útil: guardar as fontes e deixar o que se
+reconstrói com um `make`. Um arquivo com `.o` dentro é maior, mais lento de
+copiar, e não serve para nada noutra máquina — os objectos são da arquitectura
+em que foram compilados.
+"""
+[[exercise.case]]
+name = "sem os objectos"
+setup = """mkdir -p projeto && touch projeto/main.c projeto/libft.h projeto/main.o projeto/libft.o"""

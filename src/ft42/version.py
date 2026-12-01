@@ -3,11 +3,13 @@
 Uma só fonte de verdade: o `ft42 --versao`, o `doctor` e o README leem daqui.
 """
 
-VERSION = "1.7.0"
+VERSION = "1.8.0"
 
 #: O que mudou, do mais recente para o mais antigo. Cada linha é uma fase do
 #: plano em docs/PLANO.md.
 CHANGELOG = (
+    ("1.8.0", "60 exercicios de shell: sed e awk, e encontrar/arquivar/"
+              "comparar ficheiros -- 140 de 200"),
     ("1.7.0", "30 exercicios de filtros de texto no trilho de shell (80 de "
               "200), e a suite passou a verificar a referencia de TODOS os "
               "exercicios em vez dos primeiros dez"),
