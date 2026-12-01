@@ -98,7 +98,16 @@ def test_doctor(db, capsys):
     code = run(db, "doctor")
     out = capsys.readouterr().out
     assert code == 0, "faltam ferramentas nesta máquina"
-    assert "50 de Shell + 50 de Makefile" in out
+    #: Derivado dos trilhos: o sumário do doctor é construído a partir deles,
+    #: e os números crescem com cada lote de conteúdo.
+    from ft42 import app
+    from ft42.ui.screen import Palette
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        esperado = " + ".join(
+            f"{len(ctx.track(nome))} de {rotulo}"
+            for nome, rotulo, _ in app.TRACK_SPECS
+        )
+    assert esperado in out
     #: Derivado da escada: um conceito novo entra com cada lote de conteúdo,
     #: e um 87 escrito à mão obrigava a editar o teste em vez de verificar.
     from ft42.core.content import load_concepts
@@ -1306,14 +1315,16 @@ def test_o_seguinte_da_a_volta_quando_falta_um_atras(tmp_path):
     from ft42.ui.screen import Palette
 
     db = tmp_path / "p.db"
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        trilho = [e.id for e in ctx.track("shell")]
     with Progress(db) as progresso:
         #: Tudo resolvido menos o 003.
-        for n in range(1, 51):
-            if n != 3:
-                progresso.record(f"shell/{n:03d}", passed=True, seconds=1)
+        for ident in trilho:
+            if ident != "shell/003":
+                progresso.record(ident, passed=True, seconds=1)
 
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
-        ultimo = ctx.by_id["shell/050"]
+        ultimo = ctx.by_id[trilho[-1]]
         assert ctx.next_after(ultimo).id == "shell/003"
 
 

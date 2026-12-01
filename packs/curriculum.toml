@@ -451,6 +451,12 @@ level = 4
 requires = ["struct", "ponteiro-funcao"]
 
 [[concept]]
+id = "shell-filtros"
+name = "os filtros de texto da shell"
+level = 3
+requires = ["procurar", "pipe"]
+
+[[concept]]
 id = "python-base"
 name = "Python: sintaxe e estruturas de dados"
 level = 4

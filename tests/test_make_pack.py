@@ -230,8 +230,12 @@ def test_aceita_solucao_alternativa_com_o_mesmo_efeito(pack):
 # ===========================================================================
 
 
-def test_conceitos_existem(curriculum):
-    assert len(curriculum.items) == 100
+def test_conceitos_existem(curriculum, pack):
+    """Derivado do conteúdo: o currículo deste teste é construído com os itens
+    de shell **e** de Makefile, e os dois trilhos crescem."""
+    from ft42.core.shellpack import load_shell_pack
+
+    assert len(curriculum.items) == len(pack) + len(load_shell_pack())
 
 
 def test_os_cinquenta_sao_alcancaveis_por_ordem(curriculum, pack):

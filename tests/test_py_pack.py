@@ -30,9 +30,16 @@ from ft42.core.pyex import (  # noqa: E402
 from ft42.ui.screen import Palette  # noqa: E402
 
 
+#: Carregado ao importar: o `parametrize` precisa do número antes de a
+#: fixture existir, e a suite tem de correr a referência de **todos** os
+#: exercícios. Era um `range(10)` escrito à mão — com 200 exercícios, 190
+#: ficavam com o oráculo por verificar.
+PACK = load_py_pack()
+
+
 @pytest.fixture(scope="module")
 def pack():
-    return load_py_pack()
+    return PACK
 
 
 @pytest.fixture(scope="module")
@@ -155,7 +162,7 @@ def test_nenhum_exige_o_que_ensina(pack):
 # ===========================================================================
 
 
-@pytest.mark.parametrize("index", range(10))
+@pytest.mark.parametrize("index", range(len(PACK)))
 def test_referencia_passa(pack, index):
     """O teste que importa: a referência passa o seu próprio teste.
 

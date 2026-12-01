@@ -349,3 +349,34 @@ def test_compile_cpp_usa_o_std_dos_modulos_da_42(tmp_path):
     assert compilado.ok, compilado.log
     assert "-std=c++98" in " ".join(compilado.command)
     assert runner.run([tmp_path / "prog"], cwd=tmp_path).stdout == "ola\n"
+
+
+# ===========================================================================
+#  Resolver é passar tudo, não «não ter culpa»
+# ===========================================================================
+
+
+def test_um_exercicio_estragado_nao_conta_como_resolvido():
+    """O `ok` responde «há alguma falha do aluno?» — e um exercício mal
+    configurado não tem nenhuma. Com o avanço automático, isso bastava para o
+    marcar como feito e seguir para o seguinte."""
+    from ft42.core.verdict import Fault, Finding, Report, Severity
+
+    report = Report(target="shell/058", passed_cases=1, total_cases=2)
+    report.add(Finding(
+        severity=Severity.BLOCKER,
+        title="o exercício está mal configurado",
+        fault=Fault.EXERCISE,
+        why="o setup do caso falhou",
+    ))
+    assert report.ok, "ninguém culpa o aluno"
+    assert not report.resolvido, "mas também não resolveu nada"
+
+
+def test_passar_todos_os_casos_e_resolver():
+    from ft42.core.verdict import Report
+
+    assert Report(target="x", passed_cases=3, total_cases=3).resolvido
+    assert not Report(target="x", passed_cases=2, total_cases=3).resolvido
+    #: Um relatório sem casos (uma auditoria, um projeto) conta pelo `ok`.
+    assert Report(target="x").resolvido

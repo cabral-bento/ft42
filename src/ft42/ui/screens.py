@@ -608,12 +608,17 @@ class Exercise(nav.Base):
     def _submit(self, ctx, answer: str) -> nav.Step:
         elapsed = time.monotonic() - self.started
         self.report = ctx.runner_for(self.exercise).check(answer)
+        #: `resolvido` e nao `ok`: o `ok` diz «nada te culpa», e um exercicio
+        #: mal configurado tambem nao culpa ninguem. Resolver e passar todos
+        #: os casos -- senao, um exercicio estragado contava como feito e o
+        #: avanco automatico levava a pessoa para o seguinte.
+        passou = self.report.resolvido
         ctx.progress.record(
-            self.exercise.id, passed=self.report.ok, seconds=elapsed
+            self.exercise.id, passed=passou, seconds=elapsed
         )
         self.started = time.monotonic()
 
-        if self.report.ok:
+        if passou:
             ctx.learner.record_pass(self.exercise.id)
             return self._avanca(ctx, elapsed)
 

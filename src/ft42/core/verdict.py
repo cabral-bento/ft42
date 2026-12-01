@@ -126,6 +126,23 @@ class Report:
         return not self.student_failures
 
     @property
+    def resolvido(self) -> bool:
+        """Passou **e** correu tudo: e so isto conta como resolver.
+
+        O `ok` responde a outra pergunta -- «ha alguma falha do aluno?» -- e
+        um exercicio mal configurado nao tem nenhuma: o `ok` dava `True` com
+        metade dos casos sem correr. Isso bastava enquanto o ecra so mostrava o
+        veredito; com o avanco automatico, um exercicio estragado passava a
+        contar como resolvido e a pessoa seguia para o seguinte sem ter feito
+        nada.
+        """
+        if not self.ok or self.not_student_fault:
+            return False
+        if self.total_cases:
+            return self.passed_cases == self.total_cases
+        return True
+
+    @property
     def worst(self) -> Severity | None:
         failures = self.student_failures
         return max((f.severity for f in failures), default=None)

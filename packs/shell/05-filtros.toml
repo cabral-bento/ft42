@@ -1,0 +1,1008 @@
+#  Exercicios 051-080 -- os filtros de texto a serio.
+#
+#  O conceito e `shell-filtros`, nivel 3. Os primeiros 50 apresentaram o grep, o
+#  sort, o uniq e o cut; estes trinta ensinam as opcoes que fazem a diferenca
+#  entre usar a ferramenta e saber a ferramenta.
+#
+#  Cada caso prepara os ficheiros com `setup`, que corre igual nos dois lados --
+#  por isso a resposta e a referencia vem sempre a mesma pasta.
+
+[[exercise]]
+id = "shell/051"
+title = "Contar as linhas que casam"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["procurar"]
+statement = """
+O ficheiro `registo.txt` tem linhas de registo, umas com `ERRO` e
+outras com `INFO`.
+
+**Escreve o comando que imprime quantas linhas contêm `ERRO`** — só o número,
+sem as linhas.
+
+Não uses um pipe: o `grep` sabe contar.
+"""
+solution = "grep -c ERRO registo.txt"
+hints = [
+  "O `grep` tem uma opção que conta em vez de mostrar.",
+  "É a inicial de *count*.",
+  "`grep -c ERRO registo.txt`",
+]
+explanation = """
+O `-c` conta **linhas**, não ocorrências: uma linha com dois `ERRO`
+conta uma vez. Para contar ocorrências, `grep -o ERRO f | wc -l`.
+
+O `grep -c` é preferível a `grep ERRO f | wc -l` por duas razões: é um processo
+em vez de dois, e não se engana com a última linha sem mudança de linha — o `wc
+-l` conta mudanças de linha, e um ficheiro que não acabe em `\\n` perde uma.
+"""
+[[exercise.case]]
+name = "ha tres erros"
+setup = """printf '01 ERRO disco\\n02 INFO ok\\n03 ERRO rede\\n04 ERRO disco\\n' > registo.txt"""
+[[exercise.case]]
+name = "nao ha nenhum"
+setup = """printf '01 INFO ok\\n02 INFO ok\\n' > registo.txt"""
+
+[[exercise]]
+id = "shell/052"
+title = "Só a parte que casa"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `texto.txt` tem números pelo meio das frases.
+
+**Escreve o comando que imprime todos os números do ficheiro, um por linha**,
+sem o resto do texto.
+
+O padrão de «um ou mais dígitos» é `[0-9]\\+`.
+"""
+solution = "grep -o '[0-9]\\+' texto.txt"
+hints = [
+  "Há uma opção do `grep` que mostra só a parte que casou.",
+  "É a inicial de *only matching*.",
+  "`grep -o '[0-9]\\+' texto.txt`",
+]
+explanation = """
+O `-o` muda o que sai: em vez da linha inteira, só o pedaço que
+casou — e um pedaço por linha, mesmo quando havia dois na mesma linha. É o que
+transforma o `grep` de filtro em **extractor**.
+
+As aspas simples à volta do padrão não são decoração: sem elas, a shell tentaria
+expandir o `[0-9]` como um glob de nomes de ficheiro, e o padrão que chega ao
+`grep` dependeria do que está na pasta.
+"""
+[[exercise.case]]
+name = "numeros no meio do texto"
+setup = """printf 'tem 3 gatos\\ne 12 caes\\nnada aqui\\n' > texto.txt"""
+[[exercise.case]]
+name = "dois na mesma linha"
+setup = """printf 'de 1 a 10\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/053"
+title = "Palavra inteira"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `nomes.txt` tem `ana`, `banana` e `ana maria`.
+
+**Escreve o comando que imprime só as linhas onde `ana` aparece como palavra
+inteira** — a linha do `banana` não deve sair.
+"""
+solution = "grep -w ana nomes.txt"
+hints = [
+  "O `grep ana` casa `banana`, porque procura o pedaço de texto.",
+  "A opção que exige palavra inteira é a inicial de *word*.",
+  "`grep -w ana nomes.txt`",
+]
+explanation = """
+O `-w` exige que o que está antes e depois não seja letra, dígito
+nem sublinhado. É a diferença entre procurar texto e procurar uma palavra, e é a
+opção que falta em metade das procuras que dão resultados a mais.
+
+A alternativa sem `-w` é um padrão com fronteiras: `grep '\\bana\\b'`. O `-w` é
+mais curto e diz o que quer.
+"""
+[[exercise.case]]
+name = "ana, banana, ana maria"
+setup = """printf 'ana\\nbanana\\nana maria\\nAna\\n' > nomes.txt"""
+
+[[exercise]]
+id = "shell/054"
+title = "Com o número da linha"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+**Escreve o comando que imprime as linhas de `codigo.c` que contêm
+`malloc`, cada uma precedida do seu número de linha.**
+
+É o que um editor faz quando procura, e serve para saltar directamente para lá.
+"""
+solution = "grep -n malloc codigo.c"
+hints = [
+  "A opção é a inicial de *number*.",
+  "O formato da saída é `numero:linha`.",
+  "`grep -n malloc codigo.c`",
+]
+explanation = """
+O `-n` põe `numero:` antes de cada linha. O formato com dois pontos
+não é por acaso: é o que o `vim`, o `emacs` e os editores modernos sabem ler
+para saltar para a linha — daí `grep -n` ser a forma de produzir uma lista de
+sítios para visitar.
+
+Com `-r` por várias pastas, o formato passa a `ficheiro:numero:linha`, e é
+exactamente o que o `grep -rn` de um projeto inteiro devolve.
+"""
+[[exercise.case]]
+name = "duas chamadas a malloc"
+setup = """printf '#include <stdlib.h>\\nint main(void)\\n{\\n\\tchar *a = malloc(10);\\n\\tchar *b = malloc(20);\\n\\treturn (0);\\n}\\n' > codigo.c"""
+
+[[exercise]]
+id = "shell/055"
+title = "Duas palavras de uma vez"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+**Escreve o comando que imprime as linhas de `registo.txt` que
+contêm `ERRO` ou `AVISO`.**
+
+Com uma expressão regular estendida, a alternativa escreve-se com `|`.
+"""
+solution = "grep -E 'ERRO|AVISO' registo.txt"
+hints = [
+  "A opção `-E` activa as expressões regulares estendidas.",
+  "Nelas, `a|b` significa «a ou b».",
+  "`grep -E 'ERRO|AVISO' registo.txt`",
+]
+explanation = """
+Sem o `-E`, o `|` é um caractere normal e o `grep` procura
+literalmente `ERRO|AVISO`. Com ele, é alternativa.
+
+As aspas simples são obrigatórias: sem elas, a **shell** vê o `|` primeiro e
+monta um pipe — o comando passaria a «procura ERRO e manda o resultado ao
+programa AVISO», que não existe.
+
+As outras duas formas de o fazer: `grep -e ERRO -e AVISO f` (sem regex) e
+`egrep`, que é o `grep -E` com outro nome e está obsoleto.
+"""
+[[exercise.case]]
+name = "erros e avisos"
+setup = """printf '01 ERRO disco\\n02 INFO ok\\n03 AVISO memoria\\n04 DEBUG x\\n' > registo.txt"""
+
+[[exercise]]
+id = "shell/056"
+title = "O que vem a seguir ao erro"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+**Escreve o comando que imprime as linhas com `ERRO` de
+`registo.txt` e, com cada uma, as duas linhas seguintes.**
+
+É assim que se lê um registo: o erro raramente explica-se sozinho.
+"""
+solution = "grep -A2 ERRO registo.txt"
+hints = [
+  "Há opções para mostrar contexto: antes, depois, ou dos dois lados.",
+  "O `-A` é *after* e leva o número de linhas.",
+  "`grep -A2 ERRO registo.txt`",
+]
+explanation = """
+Três opções de contexto: `-A2` (duas depois), `-B2` (duas antes) e
+`-C2` (duas de cada lado). Entre blocos separados, o `grep` imprime uma linha
+com `--`.
+
+É a opção que transforma o `grep` num leitor de registos: a mensagem de erro é
+uma linha e a causa está nas seguintes — a pilha de chamadas, o caminho do
+ficheiro, o valor que falhou.
+"""
+[[exercise.case]]
+name = "contexto depois do erro"
+setup = """printf '01 inicio\\n02 ERRO disco\\n03 causa: cheio\\n04 acao: limpar\\n05 fim\\n' > registo.txt"""
+
+[[exercise]]
+id = "shell/057"
+title = "Que ficheiros contêm"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+A pasta tem `a.c`, `b.c` e uma subpasta `src` com `c.c`. Dois deles
+usam `malloc`.
+
+**Escreve o comando que imprime apenas os *nomes* dos ficheiros que contêm
+`malloc`, abaixo da pasta actual** — não as linhas.
+"""
+solution = "grep -rl malloc ."
+hints = [
+  "O `-r` desce pelas subpastas.",
+  "E há uma opção que mostra só o nome do ficheiro: *files with matches*.",
+  "`grep -rl malloc .`",
+]
+explanation = """
+O `-l` (ele minúsculo, de *files with matches*) muda a saída para
+uma lista de nomes, um por linha, e para de ler cada ficheiro no primeiro
+acerto — por isso é mais rápido do que mostrar as linhas.
+
+É a forma de responder «onde é que isto é usado?» num projeto, e o que se passa
+ao `xargs` para abrir todos de uma vez. O oposto é o `-L`, que lista os que
+**não** contêm.
+"""
+[[exercise.case]]
+name = "dois de tres ficheiros"
+setup = """mkdir -p src && printf 'char *x = malloc(1);\\n' > a.c && printf 'int y = 0;\\n' > b.c && printf 'void *p = malloc(2);\\n' > src/c.c"""
+
+[[exercise]]
+id = "shell/058"
+title = "Ordenar números"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `numeros.txt` tem um número por linha: `9`, `10`, `2`,
+`100`.
+
+**Escreve o comando que os imprime ordenados do menor para o maior.**
+
+O `sort` sozinho não serve: alfabeticamente, `10` vem antes de `9`.
+"""
+solution = "sort -n numeros.txt"
+hints = [
+  "O `sort` compara texto por omissão.",
+  "A opção que o faz comparar valores é a inicial de *numeric*.",
+  "`sort -n numeros.txt`",
+]
+explanation = """
+Alfabeticamente, `100` vem antes de `2`, porque o `1` vem antes do
+`2` no primeiro caractere. O `-n` compara o valor.
+
+É o erro mais comum de qualquer pipeline de contagem: `sort | uniq -c | sort -r`
+ordena as contagens como texto, e põe `9` acima de `10`. A forma certa é
+`sort -rn`.
+
+Para números com casas decimais e separadores de milhares há o `-g` e o `-h`
+(«human», que entende `2K` e `3M`) — o `-h` é o que faz `du -h | sort -h` dar o
+que se espera.
+"""
+[[exercise.case]]
+name = "nove, dez, dois, cem"
+setup = """printf '9\\n10\\n2\\n100\\n' > numeros.txt"""
+[[exercise.case]]
+name = "com negativos"
+#  O `printf '-5...'` nao serve: o printf le o primeiro argumento como
+#  formato, e um formato que comeca por `-` e lido como opcao. Com `%s`
+#  e os valores como argumentos, nao ha ambiguidade.
+setup = """printf '%s\\n' -5 3 -10 0 > numeros.txt"""
+
+[[exercise]]
+id = "shell/059"
+title = "Ordenar por uma coluna"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `notas.csv` tem linhas `nome,nota`.
+
+**Escreve o comando que o imprime ordenado pela nota, do menor para o maior.**
+
+O separador é a vírgula e a nota é o segundo campo.
+"""
+solution = "sort -t, -k2 -n notas.csv"
+hints = [
+  "O `-t` diz qual é o separador de campos.",
+  "O `-k` diz por que campo ordenar, contando de 1.",
+  "`sort -t, -k2 -n notas.csv`",
+]
+explanation = """
+Três opções que andam juntas: `-t,` para o separador, `-k2` para o
+campo e `-n` para comparar valores.
+
+Sem o `-t`, o separador é «espaço em branco» e a linha `ana,15` é **um** campo
+só — o `-k2` não teria nada para comparar e a ordenação sairia alfabética pela
+linha inteira.
+
+O `-k` aceita intervalos: `-k2,2` é «só o campo 2» e `-k2` é «do campo 2 até ao
+fim da linha». Com dados onde o campo seguinte também conta, a diferença
+aparece.
+"""
+[[exercise.case]]
+name = "tres alunos"
+setup = """printf 'ana,15\\nbo,8\\ncid,20\\n' > notas.csv"""
+[[exercise.case]]
+name = "com empate"
+setup = """printf 'ana,10\\nbo,10\\ncid,5\\n' > notas.csv"""
+
+[[exercise]]
+id = "shell/060"
+title = "Ordenar e deixar cair repetidos"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `palavras.txt` tem palavras repetidas, desordenadas.
+
+**Escreve o comando que imprime cada palavra uma só vez, por ordem
+alfabética** — com um comando só, sem pipe.
+"""
+solution = "sort -u palavras.txt"
+hints = [
+  "O `sort | uniq` faz isto em dois passos.",
+  "O `sort` tem uma opção que o faz sozinho: a inicial de *unique*.",
+  "`sort -u palavras.txt`",
+]
+explanation = """
+`sort -u` é `sort | uniq` num processo. Faz diferença em ficheiros
+grandes, e é menos uma coisa para escrever.
+
+O que **não** faz é contar: para isso continua a ser `sort | uniq -c`. E a
+unicidade é pelas chaves de ordenação, não pela linha: com `-k2 -u`, duas linhas
+diferentes com o mesmo campo 2 contam como repetidas, e uma delas desaparece. É
+uma surpresa desagradável que vale a pena saber antes.
+"""
+[[exercise.case]]
+name = "palavras repetidas"
+setup = """printf 'pera\\nmaca\\npera\\nuva\\nmaca\\n' > palavras.txt"""
+
+[[exercise]]
+id = "shell/061"
+title = "Só os que se repetem"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `emails.txt` tem endereços, alguns repetidos.
+
+**Escreve o comando que imprime apenas os endereços que aparecem mais do que
+uma vez, cada um uma só vez.**
+
+O `uniq` só vê repetidos seguidos — por isso há um passo antes.
+"""
+solution = "sort emails.txt | uniq -d"
+hints = [
+  "O `uniq` tem uma opção para mostrar só os repetidos: a inicial de *duplicate*.",
+  "Mas ele só compara linhas **seguidas**.",
+  "`sort emails.txt | uniq -d`",
+]
+explanation = """
+O `uniq -d` imprime uma linha por grupo com mais do que um
+elemento. O `-u` faz o contrário: só os que aparecem uma vez.
+
+O `sort` antes não é opcional, e é a pegadinha do `uniq`: ele compara cada linha
+com a **anterior**, por isso num ficheiro desordenado não vê nada. É também o
+que o torna rápido e capaz de processar um ficheiro de qualquer tamanho sem o
+guardar em memória.
+"""
+[[exercise.case]]
+name = "dois repetidos"
+setup = """printf 'a@x.pt\\nb@x.pt\\na@x.pt\\nc@x.pt\\nb@x.pt\\n' > emails.txt"""
+[[exercise.case]]
+name = "nenhum repetido"
+setup = """printf 'a@x.pt\\nb@x.pt\\n' > emails.txt"""
+
+[[exercise]]
+id = "shell/062"
+title = "Só os que aparecem uma vez"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+Com o mesmo `emails.txt`, **escreve o comando que imprime apenas os
+endereços que aparecem exactamente uma vez.**
+"""
+solution = "sort emails.txt | uniq -u"
+hints = [
+  "É a opção simétrica do exercício anterior.",
+  "A inicial de *unique*, no `uniq`.",
+  "`sort emails.txt | uniq -u`",
+]
+explanation = """
+Três opções que se confundem e fazem coisas diferentes:
+
+- `uniq` — uma linha por grupo (todos os valores, sem repetição);
+- `uniq -d` — só os valores que se repetem;
+- `uniq -u` — só os valores que **não** se repetem.
+
+E uma que não é do `uniq`: o `sort -u`, que faz o mesmo que o `uniq` sozinho.
+Saber qual dos quatro responde à pergunta é metade do trabalho de limpar uma
+lista.
+"""
+[[exercise.case]]
+name = "dois unicos"
+setup = """printf 'a@x.pt\\nb@x.pt\\na@x.pt\\nc@x.pt\\nb@x.pt\\n' > emails.txt"""
+
+[[exercise]]
+id = "shell/063"
+title = "Cortar por posição"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `datas.txt` tem datas no formato `2024-01-15`, uma por
+linha.
+
+**Escreve o comando que imprime apenas o ano de cada uma** — os quatro
+primeiros caracteres.
+"""
+solution = "cut -c1-4 datas.txt"
+hints = [
+  "O `cut` corta por campos **ou** por caracteres.",
+  "A opção de caracteres é a inicial de *characters*, e aceita um intervalo.",
+  "`cut -c1-4 datas.txt`",
+]
+explanation = """
+O `-c` conta caracteres a partir de 1, e `1-4` é um intervalo
+fechado dos dois lados — ao contrário das fatias de Python, que excluem o fim.
+
+Os intervalos aceitam formas abertas: `-c5-` é «do quinto ao fim» e `-c-4` é
+«até ao quarto». E aceitam listas: `-c1,3,5`.
+
+Cortar por posição só funciona com dados de largura fixa. Com dados separados
+por um caractere, é o `-d` e o `-f` do exercício seguinte.
+"""
+[[exercise.case]]
+name = "tres datas"
+setup = """printf '2024-01-15\\n2023-12-31\\n2025-06-01\\n' > datas.txt"""
+
+[[exercise]]
+id = "shell/064"
+title = "Cortar dois campos"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `pessoas.csv` tem linhas `nome,idade,cidade`.
+
+**Escreve o comando que imprime só o nome e a cidade de cada linha**, separados
+por vírgula, na ordem em que estão.
+"""
+solution = "cut -d, -f1,3 pessoas.csv"
+hints = [
+  "O `-d` define o separador e o `-f` escolhe os campos.",
+  "Podes pedir vários campos separados por vírgula: `-f1,3`.",
+  "`cut -d, -f1,3 pessoas.csv`",
+]
+explanation = """
+O `-f` aceita listas (`1,3`) e intervalos (`2-4`, `3-`). O
+separador de **saída** é o mesmo da entrada, a não ser que se mude com
+`--output-delimiter`.
+
+Duas limitações que levam ao `awk`: o `cut` não troca a ordem dos campos
+(`-f3,1` dá o mesmo que `-f1,3`) e não entende campos entre aspas num CSV
+(`\"Silva, Ana\",30` parte em dois sítios errados).
+
+E a omissão que apanha todos: sem `-d`, o separador é a **tabulação**, não o
+espaço.
+"""
+[[exercise.case]]
+name = "tres pessoas"
+setup = """printf 'ana,30,lisboa\\nbo,25,porto\\ncid,40,braga\\n' > pessoas.csv"""
+
+[[exercise]]
+id = "shell/065"
+title = "Apagar caracteres"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `numeros.txt` tem números com pontos a separar os
+milhares: `1.234`, `56.789`.
+
+**Escreve o comando que imprime os números sem os pontos.**
+"""
+solution = "tr -d . < numeros.txt"
+hints = [
+  "O `tr` tem uma opção para apagar em vez de trocar: a inicial de *delete*.",
+  "O `tr` só lê do stdin: precisas de `<` ou de um pipe.",
+  "`tr -d . < numeros.txt`",
+]
+explanation = """
+O `tr` é o único destes filtros que **não** aceita um nome de
+ficheiro: lê sempre do stdin. Daí o `<`, que é redirecção da shell e não uma
+opção do comando.
+
+O `-d` apaga todos os caracteres do conjunto. Com conjuntos maiores:
+`tr -d '0-9'` apaga os dígitos, `tr -d '[:punct:]'` apaga a pontuação toda.
+
+E não confundas com o `sed`: o `tr` trabalha **caractere a caractere**, por isso
+`tr -d ab` apaga todos os `a` e todos os `b`, não a sequência `ab`.
+"""
+[[exercise.case]]
+name = "milhares com ponto"
+setup = """printf '1.234\\n56.789\\n42\\n' > numeros.txt"""
+
+[[exercise]]
+id = "shell/066"
+title = "Esmagar repetidos"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `texto.txt` tem espaços a mais entre as palavras.
+
+**Escreve o comando que imprime o texto com cada sequência de espaços reduzida
+a um só.**
+"""
+solution = "tr -s ' ' < texto.txt"
+hints = [
+  "A opção é a inicial de *squeeze*.",
+  "Recebe o conjunto de caracteres a esmagar: `' '`.",
+  "`tr -s ' ' < texto.txt`",
+]
+explanation = """
+O `-s` substitui cada sequência de caracteres repetidos do conjunto
+por um só. É a forma mais curta de normalizar espaçamento antes de partir uma
+linha em campos.
+
+Combina-se com a troca: `tr -s ' ' '\\n'` esmaga os espaços **e** troca-os por
+mudanças de linha — o que transforma um texto numa lista de palavras, e é o
+primeiro passo da receita de contar palavras.
+"""
+[[exercise.case]]
+name = "espacos a mais"
+setup = """printf 'muito    espaco   aqui\\ne    aqui\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/067"
+title = "Um texto, uma palavra por linha"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+**Escreve o comando que imprime cada palavra de `texto.txt` numa
+linha sua**, sem linhas vazias.
+
+Usa o `tr` para esmagar e trocar os espaços de uma vez.
+"""
+solution = "tr -s ' ' '\\n' < texto.txt"
+hints = [
+  "O `tr` troca o primeiro conjunto pelo segundo, caractere a caractere.",
+  "Queres trocar o espaço pela mudança de linha, e esmagar os repetidos.",
+  "`tr -s ' ' '\\n' < texto.txt`",
+]
+explanation = """
+`tr -s ' ' '\\n'` faz duas coisas de uma vez: troca espaço por
+mudança de linha e esmaga os repetidos, o que evita as linhas vazias que um
+`tr ' ' '\\n'` sozinho deixaria onde havia dois espaços.
+
+É o primeiro passo da receita mais usada da shell:
+
+    tr -s ' ' '\\n' < texto | sort | uniq -c | sort -rn | head
+
+Palavra por linha, ordenar, contar, ordenar pela contagem, ficar com as
+primeiras.
+"""
+[[exercise.case]]
+name = "duas linhas de texto"
+setup = """printf 'a casa e a casa\\no cao\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/068"
+title = "As três contagens"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+**Escreve o comando que imprime, só com números e pela ordem
+linhas-palavras-bytes, as três contagens de `texto.txt`** — o que o `wc` dá por
+omissão, mas sem o nome do ficheiro no fim.
+
+Dica: o `wc` não imprime o nome quando lê do stdin.
+"""
+solution = "wc < texto.txt"
+hints = [
+  "O `wc` sozinho dá as três contagens.",
+  "O nome do ficheiro só aparece quando lhe dás o nome do ficheiro.",
+  "`wc < texto.txt` — a redirecção faz o `wc` ler do stdin.",
+]
+explanation = """
+A diferença entre `wc f` e `wc < f` é o nome: no primeiro caso o
+`wc` sabe o nome e imprime-o, no segundo recebe um fluxo anónimo.
+
+Parece um detalhe e é a razão de metade dos pipelines de contagem terem um
+`cat` inútil à frente — `cat f | wc -l` existe para tirar o nome da saída, e o
+`< f` faz o mesmo sem o processo a mais.
+
+E a terceira contagem são **bytes**, não caracteres: num ficheiro com acentos,
+o `wc -c` e o `wc -m` dão números diferentes.
+"""
+[[exercise.case]]
+name = "duas linhas"
+setup = """printf 'ola mundo\\nduas palavras aqui\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/069"
+title = "Da terceira linha até ao fim"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `dados.csv` tem duas linhas de cabeçalho antes dos
+dados.
+
+**Escreve o comando que imprime o ficheiro a partir da terceira linha**, sem o
+cabeçalho.
+"""
+solution = "tail -n +3 dados.csv"
+hints = [
+  "O `tail -3` dá as três **últimas**: não é isso.",
+  "Com um `+` antes do número, o `tail` conta do início.",
+  "`tail -n +3 dados.csv`",
+]
+explanation = """
+`tail -n +3` é «a partir da linha 3», e `tail -n 3` é «as últimas
+3». O `+` muda o sentido da contagem, e é uma das sintaxes menos óbvias das
+ferramentas de Unix.
+
+É o idioma para saltar cabeçalhos antes de processar um CSV, e combina-se com o
+`head` para tirar uma janela do meio: `tail -n +10 f | head -5` dá as linhas 10
+a 14.
+"""
+[[exercise.case]]
+name = "duas linhas de cabecalho"
+setup = """printf '# relatorio\\nnome,nota\\nana,15\\nbo,8\\n' > dados.csv"""
+
+[[exercise]]
+id = "shell/070"
+title = "Ver e guardar ao mesmo tempo"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+**Escreve o comando que ordena `palavras.txt`, guarda o resultado
+ordenado em `ordenado.txt` e ao mesmo tempo o imprime no ecrã.**
+
+Um comando só, com um pipe. O ficheiro tem de ficar criado.
+"""
+solution = "sort palavras.txt | tee ordenado.txt"
+hints = [
+  "Há um comando que escreve num ficheiro **e** deixa passar o que recebeu.",
+  "Chama-se como a peça em T de um tubo.",
+  "`sort palavras.txt | tee ordenado.txt`",
+]
+explanation = """
+O `tee` escreve no ficheiro e reenvia tudo para o stdout, por isso
+pode ficar no meio de um pipeline sem o interromper. É a ferramenta de
+depuração de pipelines: `a | tee visto | b` mostra o que o `b` recebeu.
+
+Com `-a` acrescenta em vez de truncar. E com `sudo tee` resolve-se o problema
+clássico de `sudo echo x > /ficheiro/protegido` não funcionar — porque a
+redirecção é feita pela shell, que não é root.
+"""
+[[exercise.case]]
+name = "ordena e guarda"
+setup = """printf 'pera\\nmaca\\nuva\\n' > palavras.txt"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/071"
+title = "Lado a lado"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+A pasta tem `nomes.txt` e `notas.txt`, com o mesmo número de
+linhas.
+
+**Escreve o comando que imprime as duas colunas lado a lado**, separadas por
+uma tabulação: o nome e a nota na mesma linha.
+"""
+solution = "paste nomes.txt notas.txt"
+hints = [
+  "Há um comando que junta ficheiros por colunas em vez de os concatenar.",
+  "O `cat` junta por baixo; este junta ao lado.",
+  "`paste nomes.txt notas.txt`",
+]
+explanation = """
+O `paste` junta linha a linha, com tabulação entre as colunas
+(muda-se com `-d`). O `cat` junta um ficheiro depois do outro; o `paste` junta um
+ao lado do outro.
+
+E tem um truque útil: `paste -d, - -` lê o stdin **duas vezes** e junta as
+linhas duas a duas — a forma mais curta de transformar uma lista de linhas em
+pares.
+"""
+[[exercise.case]]
+name = "nomes e notas"
+setup = """printf 'ana\\nbo\\ncid\\n' > nomes.txt && printf '15\\n8\\n20\\n' > notas.txt"""
+
+[[exercise]]
+id = "shell/072"
+title = "O que está nos dois"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+A pasta tem `ontem.txt` e `hoje.txt`, os dois **já ordenados**, com
+nomes de utilizadores.
+
+**Escreve o comando que imprime só os nomes que estão nos dois ficheiros**, um
+por linha e sem espaços à frente.
+"""
+solution = "comm -12 ontem.txt hoje.txt"
+hints = [
+  "Há um comando para comparar dois ficheiros ordenados, coluna a coluna.",
+  "Dá três colunas: só no primeiro, só no segundo, nos dois. As opções **suprimem** colunas.",
+  "`comm -12 ontem.txt hoje.txt` — suprime as colunas 1 e 2, fica a 3.ª.",
+]
+explanation = """
+O `comm` imprime três colunas: o que está só no primeiro, só no
+segundo, e nos dois. As opções `-1`, `-2` e `-3` **suprimem** a coluna
+respectiva — por isso `-12` deixa só «nos dois».
+
+As três perguntas e as três respostas:
+
+- o que está nos dois: `comm -12 a b`
+- o que está só em `a`: `comm -23 a b`
+- o que está só em `b`: `comm -13 a b`
+
+E a condição: os dois ficheiros **têm** de estar ordenados. Com ficheiros
+desordenados o `comm` dá resultados errados e avisa no stderr.
+"""
+[[exercise.case]]
+name = "dois comuns"
+setup = """printf 'ana\\nbo\\ncid\\n' > ontem.txt && printf 'bo\\ncid\\ndina\\n' > hoje.txt"""
+
+[[exercise]]
+id = "shell/073"
+title = "O que desapareceu"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+Com os mesmos `ontem.txt` e `hoje.txt`, **escreve o comando que
+imprime os nomes que estavam ontem e já não estão hoje.**
+"""
+solution = "comm -23 ontem.txt hoje.txt"
+hints = [
+  "Queres a primeira coluna: o que está só no primeiro ficheiro.",
+  "Suprime as outras duas.",
+  "`comm -23 ontem.txt hoje.txt`",
+]
+explanation = """
+É a pergunta «o que saiu?», e a simétrica — `comm -13` — é «o que
+entrou?». Duas listas ordenadas e uma linha de comando respondem ao que um
+programa com dois ciclos encaixados faria.
+
+É também a forma de comparar dois estados de um sistema: a lista de ficheiros
+de ontem contra a de hoje, a lista de pacotes antes e depois de uma instalação,
+os ids que um teste produziu contra os que produz agora.
+"""
+[[exercise.case]]
+name = "um desapareceu"
+setup = """printf 'ana\\nbo\\ncid\\n' > ontem.txt && printf 'bo\\ncid\\ndina\\n' > hoje.txt"""
+
+[[exercise]]
+id = "shell/074"
+title = "Juntar por um campo comum"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+A pasta tem `idades.txt` (`nome idade`) e `cidades.txt`
+(`nome cidade`), os dois ordenados pelo nome.
+
+**Escreve o comando que imprime `nome idade cidade` para os nomes que aparecem
+nos dois ficheiros.**
+"""
+solution = "join idades.txt cidades.txt"
+hints = [
+  "Há um comando que faz o que uma base de dados chama *join*.",
+  "Por omissão, junta pelo primeiro campo de cada ficheiro.",
+  "`join idades.txt cidades.txt`",
+]
+explanation = """
+O `join` junta duas tabelas por um campo comum — a operação central
+de qualquer base de dados, num comando de shell.
+
+Por omissão: campo 1 de cada lado, separador «espaço em branco», e só as linhas
+que casam dos dois lados. Com `-1 2 -2 3` escolhem-se outros campos, com `-t,`
+o separador, e com `-a1` incluem-se também as linhas do primeiro ficheiro sem
+par (o *left join*).
+
+E a condição outra vez: os dois ficheiros têm de estar **ordenados pelo campo
+de junção**. É a razão de quase todos os `join` reais serem precedidos de dois
+`sort`.
+"""
+[[exercise.case]]
+name = "tres nomes comuns"
+setup = """printf 'ana 30\\nbo 25\\ncid 40\\n' > idades.txt && printf 'ana lisboa\\nbo porto\\ncid braga\\n' > cidades.txt"""
+[[exercise.case]]
+name = "um sem par"
+setup = """printf 'ana 30\\nbo 25\\n' > idades.txt && printf 'ana lisboa\\nzeca faro\\n' > cidades.txt"""
+
+[[exercise]]
+id = "shell/075"
+title = "Numerar as linhas"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+**Escreve o comando que imprime `texto.txt` com cada linha
+numerada**, usando o `cat`.
+
+É o equivalente ao `cat -n`, e é o que se usa para falar de uma linha
+específica com outra pessoa.
+"""
+solution = "cat -n texto.txt"
+hints = [
+  "O `cat` tem uma opção que numera.",
+  "É a inicial de *number*.",
+  "`cat -n texto.txt`",
+]
+explanation = """
+`cat -n` numera **todas** as linhas; `cat -b` numera só as não
+vazias. O `nl` faz o mesmo com mais controlo (`-w` para a largura, `-s` para o
+separador, `-ba` para numerar tudo) e é o que se usa quando a numeração faz
+parte da saída e não é só para ler.
+
+Os dois numeram o fluxo, não o ficheiro: `cat a b | cat -n` numera de 1 até ao
+fim dos dois, enquanto `cat -n a b` faz o mesmo — mas `grep -n` recomeça em cada
+ficheiro.
+"""
+[[exercise.case]]
+name = "tres linhas"
+setup = """printf 'primeira\\n\\nterceira\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/076"
+title = "Ao contrário"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+**Escreve o comando que imprime as linhas de `texto.txt` na ordem
+inversa** — a última primeiro.
+"""
+solution = "tac texto.txt"
+hints = [
+  "O nome do comando é o do `cat` ao contrário.",
+  "Não é o `rev`: esse inverte os caracteres de cada linha.",
+  "`tac texto.txt`",
+]
+explanation = """
+O `tac` inverte a ordem das **linhas**; o `rev` inverte os
+**caracteres** de cada linha. Dois comandos parecidos que respondem a perguntas
+diferentes, e confundi-los dá uma saída que parece só um pouco errada.
+
+O `tac` é útil em registos, onde o mais recente está no fim: `tac registo.txt |
+head -5` dá as cinco últimas entradas pela ordem em que aconteceram — o que
+`tail -5` daria ao contrário.
+"""
+[[exercise.case]]
+name = "tres linhas"
+setup = """printf 'um\\ndois\\ntres\\n' > texto.txt"""
+
+[[exercise]]
+id = "shell/077"
+title = "Alinhar em colunas"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `tabela.txt` tem linhas com campos separados por espaços,
+de larguras diferentes.
+
+**Escreve o comando que o imprime com as colunas alinhadas.**
+"""
+solution = "column -t tabela.txt"
+hints = [
+  "Há um comando cujo nome é «coluna».",
+  "A opção `-t` cria uma tabela a partir dos campos.",
+  "`column -t tabela.txt`",
+]
+explanation = """
+O `column -t` lê a entrada toda, mede a coluna mais larga e só
+depois escreve — não há outra forma de alinhar. É a razão pela qual não se pode
+alinhar um fluxo infinito.
+
+Com `-s` escolhe-se o separador da entrada (`column -t -s,` para CSV) e com `-o`
+o da saída. É o toque final de qualquer relatório feito com filtros, e substitui
+contar espaços à mão num `printf`.
+"""
+[[exercise.case]]
+name = "tres linhas desalinhadas"
+setup = """printf 'a 1 x\\nbbbb 22 yy\\ncc 333 z\\n' > tabela.txt"""
+
+[[exercise]]
+id = "shell/078"
+title = "Gerar uma sequência"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+**Escreve o comando que imprime os números de 1 a 10, um por
+linha**, sem escrever nenhum deles à mão.
+"""
+solution = "seq 10"
+hints = [
+  "Há um comando que gera sequências de números.",
+  "O nome é a abreviatura de *sequence*.",
+  "`seq 10`",
+]
+explanation = """
+`seq 10` dá 1 a 10; `seq 2 10` dá 2 a 10; `seq 0 2 10` dá de dois
+em dois. É a forma de gerar dados para testar um pipeline sem criar ficheiros.
+
+É também a forma honesta de repetir um comando N vezes numa shell POSIX:
+`for i in $(seq 5); do ...; done`. O bash tem `{1..5}`, que é mais rápido porque
+não lança um processo — mas não existe em `sh`, e um script com shebang `#!/bin/sh`
+que use `{1..5}` recebe literalmente `{1..5}`.
+"""
+[[exercise.case]]
+name = "um a dez"
+
+[[exercise]]
+id = "shell/079"
+title = "A ordem no pipeline conta"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `registo.txt` tem muitas linhas, poucas com `ERRO`.
+
+**Escreve o pipeline que imprime, ordenadas, apenas as linhas com `ERRO`** —
+filtrando **antes** de ordenar.
+
+O resultado é o mesmo nas duas ordens; o custo não é.
+"""
+solution = "grep ERRO registo.txt | sort"
+hints = [
+  "Dois passos: escolher as linhas e ordená-las.",
+  "Filtra primeiro: ordenar o ficheiro inteiro para depois descartar quase tudo é trabalho por nada.",
+  "`grep ERRO registo.txt | sort`",
+]
+explanation = """
+As duas ordens dão o mesmo resultado e têm custos diferentes:
+`grep | sort` ordena as poucas linhas que interessam, `sort | grep` ordena
+**todas**. Num registo de um gigabyte, é a diferença entre instantâneo e
+inutilizável.
+
+A regra geral de qualquer pipeline: **reduzir primeiro**. Filtrar, cortar
+colunas, e só depois ordenar, contar ou juntar.
+
+É a mesma regra dos planos de uma base de dados, e é a razão de o `WHERE` vir
+antes do `ORDER BY`.
+"""
+[[exercise.case]]
+name = "poucos erros em muitas linhas"
+setup = """for i in $(seq 20); do printf 'linha %s INFO\\n' "$i"; done > registo.txt && printf 'z ERRO disco\\na ERRO rede\\n' >> registo.txt"""
+
+[[exercise]]
+id = "shell/080"
+title = "O que aparece mais vezes"
+level = 3
+teaches = ["shell-filtros"]
+requires = ["shell-filtros"]
+statement = """
+O ficheiro `acessos.txt` tem um endereço IP por linha, repetidos.
+
+**Escreve o pipeline que imprime os três endereços mais frequentes, do mais
+frequente para o menos**, com a contagem à frente de cada um — o formato que o
+`uniq -c` dá.
+"""
+solution = "sort acessos.txt | uniq -c | sort -rn | head -3"
+hints = [
+  "São quatro passos: ordenar, contar, ordenar pela contagem, cortar.",
+  "O `uniq -c` só conta repetidos seguidos — por isso o `sort` vem primeiro.",
+  "`sort f | uniq -c | sort -rn | head -3`",
+]
+explanation = """
+É a receita mais usada da shell, e vale a pena saber de cabeça:
+
+    sort | uniq -c | sort -rn | head
+
+**`sort`** junta os iguais, porque o `uniq` só vê repetidos seguidos.
+**`uniq -c`** conta cada grupo. **`sort -rn`** ordena pela contagem, maior
+primeiro — e o `-n` é indispensável, senão `9` vem depois de `10`.
+**`head`** fica com os primeiros.
+
+Responde a «quem acedeu mais», «que erro aparece mais», «qual é a palavra mais
+frequente», «que ficheiro muda mais vezes» — tudo com os mesmos quatro passos.
+"""
+[[exercise.case]]
+name = "tres ips mais frequentes"
+setup = """printf '10.0.0.1\\n10.0.0.2\\n10.0.0.1\\n10.0.0.3\\n10.0.0.1\\n10.0.0.2\\n10.0.0.4\\n' > acessos.txt"""

@@ -29,9 +29,16 @@ from ft42.core.shellpack import (  # noqa: E402
 )
 
 
+#: Carregado ao importar, porque o `parametrize` precisa do número **antes**
+#: de a fixture existir: a suite tem de correr a referência de **todos** os
+#: exercícios, não dos primeiros N. Era um `range(50)` escrito à mão, e com o
+#: pack a crescer isso deixaria os novos sem oráculo verificado.
+PACK = load_shell_pack()
+
+
 @pytest.fixture(scope="module")
 def pack():
-    return load_shell_pack()
+    return PACK
 
 
 @pytest.fixture(scope="module")
@@ -46,30 +53,38 @@ def curriculum(pack):
 # ===========================================================================
 
 
-def test_sao_cinquenta(pack):
-    assert len(pack) == 50
+def test_o_pack_so_cresce(pack):
+    """O alvo é 200 (docs/CONTEUDO.md). O que não pode regredir é o que já
+    existe."""
+    assert len(pack) >= 80
 
 
 def test_ids_sequenciais_sem_falhas(pack):
-    assert [e.id for e in pack] == [f"shell/{n:03d}" for n in range(1, 51)]
+    """Derivado do tamanho: um lote novo entra no fim e o teste acompanha."""
+    assert [e.id for e in pack] == [
+        f"shell/{n:03d}" for n in range(1, len(pack) + 1)
+    ]
 
 
-def test_sobe_do_basico_ao_intermediario_alto(pack):
+def test_sobe_do_zero_sem_andar_para_tras(pack):
     niveis = [e.level for e in pack]
     assert niveis[0] == Level.ZERO
-    assert max(niveis) == Level.INTERMEDIO
     # Monótono: um exercício nunca é mais fácil que o anterior.
     assert all(a <= b for a, b in zip(niveis, niveis[1:])), \
         "a dificuldade anda para trás a meio do pack"
 
 
-def test_distribuicao_pelos_niveis(pack):
+def test_nenhum_nivel_fica_com_um_exercicio_solitario(pack):
+    """Derivado do conteúdo: cada nível que existe tem substância.
+
+    Era uma contagem exacta por nível, escrita à mão — e cada lote novo
+    obrigava a editar quatro números em vez de verificar uma invariante.
+    """
     from collections import Counter
     contagem = Counter(e.level for e in pack)
-    assert contagem[Level.ZERO] == 12
-    assert contagem[Level.INICIANTE] == 14
-    assert contagem[Level.BASE] == 20
-    assert contagem[Level.INTERMEDIO] == 4
+    assert Level.ZERO in contagem
+    for nivel, quantos in contagem.items():
+        assert quantos >= 4, f"nível {nivel.value}: só {quantos}"
 
 
 def test_todos_tem_enunciado_solucao_e_explicacao(pack):
@@ -96,7 +111,7 @@ def test_cada_exercicio_tem_pelo_menos_um_caso(pack):
 # ===========================================================================
 
 
-@pytest.mark.parametrize("index", range(50))
+@pytest.mark.parametrize("index", range(len(PACK)))
 def test_solucao_de_referencia_passa(pack, index):
     """O teste mais importante do pack.
 
@@ -173,7 +188,7 @@ def test_resposta_alternativa_correcta_e_aceita(pack, exercise_id, alternativa):
 
 def test_conceitos_referidos_existem(curriculum):
     """Validado ao construir o currículo; prende-se aqui explicitamente."""
-    assert len(curriculum.items) == 50
+    assert len(curriculum.items) == len(PACK)
 
 
 def test_quem_nao_sabe_nada_ve_so_o_primeiro(curriculum):
