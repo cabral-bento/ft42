@@ -1153,6 +1153,48 @@ não abrir um par que nunca existiu; e nunca em linhas de código, onde
 
 ---
 
+## Acertar segue para o seguinte
+
+> «e fazendo os exercícios quando a mesma estiver correcta o programa passa
+> automaticamente para o próximo exercício»
+
+Uma resposta certa mostrava `✔ correcto` e ficava ali. Para continuar era
+preciso `v` para voltar à lista e escolher o número seguinte — vinte exercícios
+de seguida eram vinte desvios pelo mesmo caminho.
+
+Agora a resposta certa **troca** o ecrã pelo exercício seguinte, com a
+confirmação e a explicação por cima:
+
+```
+ › ✔ correcto — Onde estou? resolvido, 2/2 casos. pwd significa print
+ working directory.
+
+ A seguir: 002 O que está aqui dentro?.
+```
+
+Quatro decisões dentro disto:
+
+**A explicação vem na mensagem**, e não é um extra. Até aqui, o texto que ensina
+o conceito só aparecia a quem falhasse três vezes: quem acertava à primeira
+nunca o lia. É a parte deste trabalho que ensina mais, e estava escondida atrás
+do erro.
+
+**É um `replace`, não um `push`.** Resolver trinta exercícios de seguida não
+deve deixar trinta ecrãs na pilha — e o `v` tem de voltar à lista, não ao
+exercício que acabou de ser resolvido.
+
+**O seguinte fica no mesmo trilho**, e nos exames no mesmo **rank**: uma sessão
+cronometrada do rank 02 não pode atirar a pessoa para o 05 a meio.
+
+**O avanço procura para a frente e depois dá a volta.** Quem salta o 003 e
+resolve o 004 não deve ser mandado para trás a cada acerto; mas também não deve
+ficar sem o 003 quando o trilho chegar ao fim.
+
+E o tempo só aparece quando diz alguma coisa: «resolvido em 0s» é ruído, e quem
+levou três minutos num exercício quer saber.
+
+---
+
 ## O que fazer agora
 
 **Uma coisa, e só uma:** dizer-me quais são os projetos de Python a partir do

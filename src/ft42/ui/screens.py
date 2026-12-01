@@ -615,11 +615,47 @@ class Exercise(nav.Base):
 
         if self.report.ok:
             ctx.learner.record_pass(self.exercise.id)
-            return nav.STAY
+            return self._avanca(ctx, elapsed)
 
         if guidance_for(self.exercise, ctx.progress).reveals_solution:
             self.revealed = True
         return nav.STAY
+
+    def _avanca(self, ctx, elapsed: float) -> nav.Step:
+        """Acertou: segue para o seguinte, com a explicação por cima.
+
+        Antes, uma resposta certa mostrava «✔ correcto» e ficava ali: para
+        continuar, era preciso voltar à lista e escolher o próximo. Quem está a
+        fazer vinte exercícios de seguida fazia vinte vezes esse desvio.
+
+        **A explicação vem na mensagem**, e não é um extra: até aqui, o texto
+        que ensina o conceito só aparecia a quem falhasse três vezes. Quem
+        acertava à primeira nunca o lia.
+
+        É um `replace` e não um `push`: resolver trinta exercícios de seguida
+        não deve deixar uma pilha de trinta ecrãs atrás.
+        """
+        primeiro = (self.exercise.explanation or "").strip().split("\n\n")[0]
+        primeiro = " ".join(primeiro.split())
+        #: O tempo só aparece quando diz alguma coisa: «resolvido em 0s» é
+        #: ruído, e quem leva três minutos num exercício quer saber.
+        quanto = f" em {elapsed:.0f}s" if elapsed >= 5 else ""
+        casos = ""
+        if self.report is not None and self.report.total_cases:
+            casos = (f", {self.report.passed_cases}/"
+                     f"{self.report.total_cases} casos")
+        feito = (f"✔ correcto — **{self.exercise.title}** "
+                 f"resolvido{quanto}{casos}.")
+        seguinte = ctx.next_after(self.exercise)
+        if seguinte is None:
+            return nav.stay(
+                f"{feito} E acabaste tudo o que havia. {primeiro}"
+            )
+        numero = seguinte.id.split("/")[1]
+        return nav.replace(
+            Exercise(seguinte),
+            f"{feito} {primeiro}\n\nA seguir: `{numero}` {seguinte.title}.",
+        )
 
 
 def _is_c_exercise(exercise) -> bool:

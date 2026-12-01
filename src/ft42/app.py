@@ -285,6 +285,34 @@ class Context:
                      if not self.progress.stats(e.id).solved]
         return restantes[0] if restantes else None
 
+    def next_after(self, exercise):
+        """O exercício que vem depois deste, para o avanço automático.
+
+        Fica no **mesmo trilho** — e, nos exames, no mesmo rank — porque é onde
+        a pessoa está a trabalhar. Procura para a frente a partir do actual, e
+        só depois dá a volta ao início: quem salta o 003 e resolve o 004 não
+        deve ser mandado para trás a cada acerto, mas também não deve ficar sem
+        o 003 quando o trilho acabar.
+
+        Quando o trilho está todo resolvido, salta para o primeiro por resolver
+        de qualquer trilho. Devolve `None` quando não há mais nada.
+        """
+        trilho, _, numero = exercise.id.partition("/")
+        #: Num exame, o rank é o que importa: uma sessão cronometrada do rank
+        #: 02 não deve atirar a pessoa para o 05 a meio.
+        alvos = [f"exame/{numero[:2]}", trilho] if trilho == "exame" else [trilho]
+        for alvo in alvos:
+            itens = self.track(alvo)
+            try:
+                posicao = [e.id for e in itens].index(exercise.id)
+            except ValueError:
+                posicao = -1
+            ordem = itens[posicao + 1:] + itens[:max(posicao, 0)]
+            for candidato in ordem:
+                if not self.progress.stats(candidato.id).solved:
+                    return candidato
+        return self.next_exercise()
+
     def mark(self, exercise) -> str:
         """Marca de estado de um exercício. Símbolo, nunca só cor.
 

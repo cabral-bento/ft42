@@ -18,10 +18,10 @@ o que falta está na ordem em que se faz.
 | shell | 50 | 200 | 150 |
 | make | 50 | 200 | 150 |
 | exames (C) | 70 | 200 | 130 |
-| python | 115 | 200 | 85 |
-| **exercícios** | **285** | **800** | **515** |
-| conceitos na escada | 91 | ~120 | ~29 |
-| páginas de biblioteca | 150 | ~360 | ~210 |
+| python | **200** | 200 | **0** |
+| **exercícios** | **370** | **800** | **430** |
+| conceitos na escada | 98 | ~120 | ~22 |
+| páginas de biblioteca | 171 | ~360 | ~189 |
 
 Nenhum número destes é negociável para baixo, mas também não se cumpre num
 empurrão: cada lote tem de passar a suite, e a suite corre **a solução de
@@ -158,12 +158,13 @@ espaço de ids próprio para não colidirem com o que o examshell numerou.
 - [x] Python 031–060 · `python-colecoes`
 - [x] Python 061–090 · `python-controlo`
 - [x] Python 091–115 · `python-strings`
-- [ ] Python 116–135 · `python-compreensoes`
-- [ ] Python 136–150 · `python-funcoes`
-- [ ] Python 151–165 · `python-ficheiros`
-- [ ] Python 166–178 · `python-excecoes`
-- [ ] Python 179–192 · `python-classes`
-- [ ] Python 193–200 · `python-modulos`, `python-concorrencia`
+- [x] Python 116–135 · `python-compreensoes`
+- [x] Python 136–150 · `python-funcoes`
+- [x] Python 151–165 · `python-ficheiros`
+- [x] Python 166–178 · `python-excecoes`
+- [x] Python 179–192 · `python-classes`
+- [x] Python 193–200 · `python-modulos`, `python-concorrencia`
+- [x] **Python completo: 200 exercícios, 471 casos, 12 conceitos, 36 páginas**
 - [ ] Shell 051–200
 - [ ] Makefile 051–200
 - [ ] C 100–299

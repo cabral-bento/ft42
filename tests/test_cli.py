@@ -1231,3 +1231,107 @@ def test_a_lingua_muda_tambem_pelo_menu(db, capsys, monkeypatch,
     assert lingua_ja_escolhida.read_text().strip() == "fr"
     #: E volta ao menu, em vez de ficar na escolha.
     assert out.count("O QUE QUERES FAZER") >= 2
+
+
+# ===========================================================================
+#  Acertar segue para o seguinte
+# ===========================================================================
+
+
+def test_acertar_abre_o_exercicio_seguinte(db, capsys, monkeypatch):
+    """Antes, uma resposta certa mostrava «✔ correcto» e ficava ali: para
+    continuar era preciso voltar à lista e escolher o próximo."""
+    typing(monkeypatch, "", "pwd", "")
+    run(db, "shell", "1")
+    out = capsys.readouterr().out
+    assert "correcto" in out
+    #: E o ecrã seguinte é o 002, com o enunciado dele.
+    assert "002 O que está aqui dentro?" in out
+    assert "lista o conteúdo da pasta" in out
+
+
+def test_a_explicacao_aparece_a_quem_acerta(db, capsys, monkeypatch):
+    """O texto que ensina o conceito só aparecia a quem falhasse três vezes.
+    Quem acertava à primeira nunca o lia."""
+    typing(monkeypatch, "", "pwd", "")
+    run(db, "shell", "1")
+    #: A mensagem dobra na largura do terminal, por isso compara-se com os
+    #: espaços normalizados — senão o teste prende-se à largura.
+    junto = " ".join(capsys.readouterr().out.split())
+    assert "print working directory" in junto
+
+
+def test_o_avanco_nao_empilha_ecras(db, capsys, monkeypatch):
+    """Trinta exercícios de seguida não devem deixar trinta ecrãs atrás: o
+    avanço é um `replace`, por isso o `v` volta à lista e não ao resolvido."""
+    from ft42.ui import nav, screens
+    from ft42 import app
+    from ft42.ui.screen import Palette
+
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        stack = nav.Stack(screens.Home())
+        stack.push(screens.Track("shell", "Shell"))
+        stack.push(screens.Exercise(ctx.shell[0]))
+        fundo = stack.depth
+        passo = nav.replace(screens.Exercise(ctx.shell[1]))
+        stack.apply(passo)
+        assert stack.depth == fundo, "o replace não pode crescer a pilha"
+        assert stack.current.crumb.startswith("002")
+        stack.pop()
+        assert stack.current.crumb == "shell"
+
+
+def test_o_seguinte_fica_no_mesmo_trilho(tmp_path):
+    """E, nos exames, no mesmo rank: uma sessão cronometrada do rank 02 não
+    deve atirar a pessoa para o 05 a meio."""
+    from ft42 import app
+    from ft42.ui.screen import Palette
+
+    with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
+        seguinte = ctx.next_after(ctx.shell[0])
+        assert seguinte.id == "shell/002"
+
+        primeiro_make = ctx.track("make")[0]
+        assert ctx.next_after(primeiro_make).id.startswith("make/")
+
+        rank02 = ctx.track("exame/02")
+        assert ctx.next_after(rank02[0]).id.startswith("exame/02")
+
+
+def test_o_seguinte_da_a_volta_quando_falta_um_atras(tmp_path):
+    """Quem salta o 003 e resolve o 004 não deve ser mandado para trás a cada
+    acerto — mas também não deve ficar sem o 003 quando o trilho acabar."""
+    from ft42 import app
+    from ft42.core.progress import Progress
+    from ft42.ui.screen import Palette
+
+    db = tmp_path / "p.db"
+    with Progress(db) as progresso:
+        #: Tudo resolvido menos o 003.
+        for n in range(1, 51):
+            if n != 3:
+                progresso.record(f"shell/{n:03d}", passed=True, seconds=1)
+
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        ultimo = ctx.by_id["shell/050"]
+        assert ctx.next_after(ultimo).id == "shell/003"
+
+
+def test_resolver_o_ultimo_nao_rebenta(tmp_path, capsys, monkeypatch):
+    """Com tudo resolvido, o avanço não tem para onde ir."""
+    from ft42 import app
+    from ft42.core.progress import Progress
+    from ft42.ui.screen import Palette
+
+    db = tmp_path / "p.db"
+    with Progress(db) as progresso:
+        for exercicio in ("shell", "make", "exame", "python"):
+            pass
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        todos = [e.id for e in ctx.exercises]
+    with Progress(db) as progresso:
+        for ident in todos:
+            progresso.record(ident, passed=True, seconds=1)
+
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        assert ctx.next_after(ctx.shell[0]) is None

@@ -1,0 +1,666 @@
+#  Trilho de Python, exercicios 136-150 -- funcoes.
+#
+#  O conceito e `python-funcoes`. Comeca num `def` com `return` e acaba num
+#  decorador.
+#
+#  Dois exercicios existem so para mostrar armadilhas: o 139 (argumento mutavel
+#  por omissao) e o 150 (funcao que muda e devolve ao mesmo tempo). Sao os dois
+#  erros que sobrevivem a revisao de codigo porque nao rebentam.
+
+[[exercise]]
+id = "python/136"
+title = "A primeira função"
+level = 4
+filename = "def-soma.py"
+requires = ["python-tipos", "funcao"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve uma função `soma(a, b)` que devolva a soma dos dois
+argumentos. Lê dois inteiros do stdin, chama a função e imprime o resultado."""
+solution = """
+def soma(a, b):
+    return a + b
+
+
+a = int(input())
+b = int(input())
+print(soma(a, b))
+"""
+hints = [
+  "A definição é `def soma(a, b):` e o corpo é indentado.",
+  "O `return` devolve o valor a quem chamou.",
+  "Depois da definição, lê os números e imprime `soma(a, b)`.",
+]
+explanation = """
+Não há tipo de retorno a declarar e não há protótipo: a função
+existe a partir da linha em que é definida, e tem de ser definida **antes** de
+ser chamada na execução — não antes no ficheiro, mas antes no tempo.
+
+As duas linhas vazias entre a função e o resto são a convenção (PEP 8), e é o
+que o `flake8` espera. Não é a Norma da 42, mas é a norma daqui."""
+[[exercise.case]]
+stdin = """
+2
+3
+"""
+[[exercise.case]]
+stdin = """
+-5
+5
+"""
+
+[[exercise]]
+id = "python/137"
+title = "Sem return devolve None"
+level = 4
+filename = "sem-return.py"
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve duas funções: `com(x)` que devolve `x * 2`, e `sem(x)` que
+calcula `x * 2` e **não** devolve nada. Imprime o resultado das duas, chamadas
+com `5`.
+
+A segunda linha vai ser `None`."""
+solution = """
+def com(x):
+    return x * 2
+
+
+def sem(x):
+    resultado = x * 2
+
+
+print(com(5))
+print(sem(5))
+"""
+hints = [
+  "A segunda função calcula e não tem `return`.",
+  "Uma função sem `return` devolve `None`.",
+  "`print(sem(5))` imprime `None`.",
+]
+explanation = """
+`None` é o valor de «não há valor», e uma função sem `return`
+devolve-o sempre. Não é um erro — e é precisamente por isso que é perigoso.
+
+O sintoma típico aparece longe: `total = total + calcular(x)` rebenta com
+`TypeError: unsupported operand type(s) for +: 'int' and 'NoneType'`, e a linha
+apontada é a da soma, não a da função a que falta o `return`.
+
+Um `return` em falta **num só caminho** é a variante difícil: a função funciona
+em quase todos os casos e devolve `None` num deles."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/138"
+title = "Argumento por omissão"
+level = 4
+filename = "omissao.py"
+requires = ["python-funcoes", "python-strings"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve `saudar(nome, saudacao=\"ola\")` que devolva
+`<saudacao>, <nome>`. Imprime **duas linhas**: a chamada só com o nome `ana`, e
+a chamada com `ana` e `bom dia`."""
+solution = """
+def saudar(nome, saudacao="ola"):
+    return f"{saudacao}, {nome}"
+
+
+print(saudar("ana"))
+print(saudar("ana", "bom dia"))
+"""
+hints = [
+  "O valor por omissão escreve-se na própria definição: `saudacao=\"ola\"`.",
+  "Os argumentos com omissão vêm **depois** dos obrigatórios.",
+  "Chama primeiro com um argumento e depois com dois.",
+]
+explanation = """
+O argumento por omissão substitui as duas funções que em C seriam
+`saudar` e `saudar_com_saudacao`. É o que permite acrescentar uma opção a uma
+função já usada sem mudar quem a chama.
+
+A ordem é obrigatória: os parâmetros sem omissão primeiro. `def f(a=1, b)` é
+`SyntaxError`, porque não haveria forma de passar o `b` sozinho."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/139"
+title = "A armadilha do argumento mutável"
+level = 4
+filename = "armadilha.py"
+requires = ["python-funcoes", "python-colecoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve duas funções que acrescentem um item a uma lista e a
+devolvam:
+
+- `mal(item, lista=[])` — com a lista vazia como valor por omissão
+- `bem(item, lista=None)` — com `None` e a lista criada dentro
+
+Chama cada uma **duas vezes**, sempre sem passar a lista (`mal(1)`, `mal(2)`,
+`bem(1)`, `bem(2)`), e imprime os quatro resultados, um por linha."""
+solution = """
+def mal(item, lista=[]):
+    lista.append(item)
+    return lista
+
+
+def bem(item, lista=None):
+    if lista is None:
+        lista = []
+    lista.append(item)
+    return lista
+
+
+print(mal(1))
+print(mal(2))
+print(bem(1))
+print(bem(2))
+"""
+hints = [
+  "O valor por omissão é criado **uma vez**, quando a função é definida.",
+  "Por isso o `mal` acumula: a segunda chamada vê o item da primeira.",
+  "O `bem` cria a lista dentro, a cada chamada: `if lista is None: lista = []`.",
+]
+explanation = """
+O valor por omissão é avaliado na **definição**, não em cada
+chamada. A lista do `mal` é uma só, criada quando o `def` correu, e sobrevive
+entre chamadas: a segunda chamada devolve `[1, 2]`.
+
+É o erro mais conhecido do Python e sobrevive a revisões porque o código parece
+inocente e o bug só aparece à segunda chamada. Qualquer analisador estático o
+assinala.
+
+A regra sem excepções: valores por omissão só imutáveis — números, textos,
+tuplos, `None`."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/140"
+title = "Quantos argumentos quiseres"
+level = 4
+filename = "args.py"
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve `total(*numeros)` que devolva a soma de todos os argumentos
+— e `0` quando não houver nenhum. Imprime **três linhas**: `total(1, 2, 3)`,
+`total()` e `total(*[4, 5])`."""
+solution = """
+def total(*numeros):
+    return sum(numeros)
+
+
+print(total(1, 2, 3))
+print(total())
+print(total(*[4, 5]))
+"""
+hints = [
+  "O `*numeros` junta todos os argumentos num **tuplo**.",
+  "O `sum` de um tuplo vazio é `0`, por isso não precisas de caso especial.",
+  "Na chamada, o `*` faz o inverso: espalha a lista pelos argumentos.",
+]
+explanation = """
+O `*` tem dois papéis simétricos: na definição **junta**, na chamada
+**espalha**. É a mesma ideia do `...` do C com `va_list` — sem o `va_start`, sem
+o `va_end`, e sem ter de dizer quantos são.
+
+O `ft_printf` existe por causa disto: em C, uma função de argumentos variáveis
+não sabe quantos recebeu nem de que tipo, e é o formato que lho diz. Aqui, o
+tuplo tem comprimento e cada elemento sabe o que é."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/141"
+title = "Argumentos com nome"
+level = 4
+filename = "kwargs.py"
+requires = ["python-funcoes", "python-colecoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve `configurar(**opcoes)` que devolva a lista das opções
+recebidas no formato `nome=valor`, **por ordem alfabética do nome**. Imprime o
+resultado de `configurar(cor=\"azul\", tamanho=3)`, uma opção por linha."""
+solution = """
+def configurar(**opcoes):
+    return [f"{nome}={opcoes[nome]}" for nome in sorted(opcoes)]
+
+
+for linha in configurar(cor="azul", tamanho=3):
+    print(linha)
+"""
+hints = [
+  "O `**opcoes` junta os argumentos nomeados num **dicionário**.",
+  "O `sorted(opcoes)` dá as chaves por ordem.",
+  "Cada linha é uma f-string `f\"{nome}={opcoes[nome]}\"`.",
+]
+explanation = """
+O `**` junta pares nome-valor num dicionário, e na chamada espalha
+um dicionário por argumentos nomeados. É o que permite escrever funções que
+recebem opções sem as declarar todas.
+
+A ordem é a de inserção, mas um programa não deve depender da ordem em que
+alguém escreveu os argumentos — daí o `sorted`, que torna a saída previsível."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/142"
+title = "Obrigar o nome"
+level = 4
+filename = "so-nome.py"
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve `cortar(texto, *, limite=5)` — com um `*` sozinho antes do
+`limite` — que devolva os primeiros `limite` caracteres do texto.
+
+Imprime **duas linhas**: `cortar(\"abcdefgh\")` e
+`cortar(\"abcdefgh\", limite=3)`."""
+solution = """
+def cortar(texto, *, limite=5):
+    return texto[:limite]
+
+
+print(cortar("abcdefgh"))
+print(cortar("abcdefgh", limite=3))
+"""
+hints = [
+  "O `*` sozinho na lista de parâmetros não recebe nada.",
+  "Obriga tudo o que vem depois dele a ser passado **por nome**.",
+  "`cortar(\"abcdefgh\", 3)` daria `TypeError`.",
+]
+explanation = """
+O `*` sozinho é a forma de tornar um parâmetro obrigatoriamente
+nomeado. Serve para o que não se lê bem na chamada: `cortar(texto, 3)` não diz
+o que é o `3`, e `cortar(texto, limite=3)` diz.
+
+É a mesma razão pela qual uma função com três booleanos seguidos é ilegível:
+`criar(True, False, True)` não se entende sem ir ver a definição. Com
+`keyword-only`, a chamada explica-se."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/143"
+title = "Devolver dois valores"
+level = 4
+filename = "dois-valores.py"
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve `dividir(a, b)` que devolva o quociente inteiro **e** o
+resto. Lê dois inteiros, chama a função desempacotando o resultado em duas
+variáveis, e imprime cada uma numa linha."""
+solution = """
+def dividir(a, b):
+    return a // b, a % b
+
+
+a = int(input())
+b = int(input())
+quociente, resto = dividir(a, b)
+print(quociente)
+print(resto)
+"""
+hints = [
+  "`return a // b, a % b` devolve um tuplo com os dois.",
+  "Quem chama desempacota: `quociente, resto = dividir(a, b)`.",
+  "Depois imprime os dois, um por linha.",
+]
+explanation = """
+Devolver vários valores é devolver um tuplo, e o desempacotamento
+do lado de quem chama faz o resto. É o mesmo mecanismo da troca
+`a, b = b, a`.
+
+Em C, uma função devolve **um** valor: para devolver dois, passa-se um ponteiro
+para o segundo (`int *resto`) ou devolve-se uma `struct`. É a razão pela qual
+tantas funções da libc devolvem um código e escrevem o resultado através de um
+ponteiro."""
+[[exercise.case]]
+stdin = """
+7
+2
+"""
+[[exercise.case]]
+stdin = """
+10
+5
+"""
+
+[[exercise]]
+id = "python/144"
+title = "Documentar a função"
+level = 4
+filename = "docstring.py"
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve `area(lado)` que devolva o quadrado do lado, com uma
+docstring de uma linha a dizer `Area de um quadrado.`
+
+Imprime **duas linhas**: o resultado de `area(3)` e a docstring da função."""
+solution = """
+def area(lado):
+    \"\"\"Area de um quadrado.\"\"\"
+    return lado * lado
+
+
+print(area(3))
+print(area.__doc__)
+"""
+hints = [
+  "A docstring é a **primeira** coisa no corpo, entre três aspas.",
+  "Fica guardada em `area.__doc__`.",
+  "`print(area.__doc__)`.",
+]
+explanation = """
+A docstring não é um comentário: é um valor que o programa carrega
+e que o `help()`, os editores e as ferramentas de documentação leem.
+
+Um comentário `#` desaparece na execução; a docstring fica. É a razão de a
+convenção ser documentar a função com docstring e explicar o **porquê** com
+comentários — duas coisas diferentes, para leitores diferentes."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/145"
+title = "Recursão: factorial"
+level = 4
+filename = "factorial.py"
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve `factorial(n)` **recursiva** — que se chame a si mesma — e
+imprime o factorial do número lido do stdin.
+
+    5
+    -> 120
+
+O factorial de `0` é `1`."""
+solution = """
+def factorial(n):
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
+
+
+print(factorial(int(input())))
+"""
+hints = [
+  "Uma função recursiva precisa de um caso de parada.",
+  "O caso de parada é `n <= 1`, que devolve `1`.",
+  "O caso geral é `n * factorial(n - 1)`.",
+]
+explanation = """
+O caso de parada vem **primeiro** e não é opcional: sem ele, a
+recursão desce para sempre e o Python levanta `RecursionError` ao chegar a
+cerca de mil chamadas encaixadas.
+
+Esse limite é deliberado — protege a pilha. Em C não há limite nenhum: a
+recursão sem parada escreve até ao fim da pilha e dá *segmentation fault*, sem
+dizer porquê.
+
+E repara no que o Python permite aqui: `factorial(100)` é exacto, com 158
+dígitos. Em C, `factorial(21)` já transbordou."""
+[[exercise.case]]
+stdin = """
+5
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+[[exercise.case]]
+stdin = """
+20
+"""
+
+[[exercise]]
+id = "python/146"
+title = "Recursão sobre uma lista"
+level = 4
+filename = "soma-recursiva.py"
+requires = ["python-funcoes", "python-colecoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve `soma(lista)` recursiva, que devolva a soma dos elementos
+sem usar `sum` nem ciclos. Lê uma linha com inteiros e imprime a soma.
+
+A lista vazia soma `0`."""
+solution = """
+def soma(lista):
+    if not lista:
+        return 0
+    return lista[0] + soma(lista[1:])
+
+
+print(soma([int(x) for x in input().split()]))
+"""
+hints = [
+  "O caso de parada é a lista vazia: `if not lista: return 0`.",
+  "O caso geral é o primeiro elemento mais a soma do resto.",
+  "O resto é a fatia `lista[1:]`.",
+]
+explanation = """
+A recursão sobre listas usa a fatia `[1:]` como «o resto», e é a
+tradução directa de «cabeça e cauda» — a forma como uma lista ligada se
+percorre em C.
+
+Tem um preço que em C não existe: cada fatia **copia** o resto da lista, por
+isso somar mil elementos copia meio milhão. Para dados a sério, o ciclo é a
+resposta; a recursão é a forma de ver o algoritmo."""
+[[exercise.case]]
+stdin = """
+1 2 3 4
+"""
+[[exercise.case]]
+stdin = """
+5
+"""
+[[exercise.case]]
+stdin = """
+-1 1
+"""
+
+[[exercise]]
+id = "python/147"
+title = "Uma função como argumento"
+level = 4
+filename = "funcao-valor.py"
+requires = ["python-funcoes", "python-compreensoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve `aplicar(funcao, dados)` que devolva a lista com a função
+aplicada a cada elemento. Imprime **duas linhas**: `aplicar` com `abs` sobre
+`[-1, 2, -3]`, e `aplicar` com `str` sobre `[1, 2]`."""
+solution = """
+def aplicar(funcao, dados):
+    return [funcao(x) for x in dados]
+
+
+print(aplicar(abs, [-1, 2, -3]))
+print(aplicar(str, [1, 2]))
+"""
+hints = [
+  "Passa-se o **nome** da função, sem parêntesis: `aplicar(abs, ...)`.",
+  "Dentro, chama-se com parêntesis: `funcao(x)`.",
+  "A expressão é uma compreensão de lista.",
+]
+explanation = """
+`abs` é a função; `abs(-1)` é chamá-la. Passar o nome sem
+parêntesis é o que permite `sorted(key=len)`, o `map`, e os decoradores.
+
+Em C, o equivalente é um ponteiro para função — e a declaração é
+`int (*f)(int)`, que é precisamente a sintaxe que o subject do libft escreve
+como `int (*cmp)()` e que obriga este projeto a compilar com `-std=gnu17`.
+
+Aqui, uma função é um valor como qualquer outro."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/148"
+title = "Uma função com memória"
+level = 4
+filename = "closure.py"
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve `contador()` que devolva uma função. Cada chamada dessa
+função devolve 1, 2, 3, … Imprime as três primeiras chamadas, uma por linha.
+
+Usa `nonlocal` para a função de dentro poder mudar a variável de fora."""
+solution = """
+def contador():
+    total = 0
+
+    def incrementar():
+        nonlocal total
+        total += 1
+        return total
+
+    return incrementar
+
+
+c = contador()
+print(c())
+print(c())
+print(c())
+"""
+hints = [
+  "A função de dentro vê a variável de fora, mas para a **mudar** precisa de `nonlocal`.",
+  "O `contador` devolve a função de dentro, sem a chamar: `return incrementar`.",
+  "Depois, `c = contador()` e `c()` três vezes.",
+]
+explanation = """
+A função de dentro «fecha» sobre a variável de fora — daí o nome
+*closure* — e essa variável sobrevive depois de o `contador` ter devolvido. Não
+é uma variável global: cada chamada de `contador()` cria a sua.
+
+Sem o `nonlocal`, o `total += 1` criaria uma variável **local** e levantaria
+`UnboundLocalError`, porque lê antes de escrever.
+
+Em C, o equivalente é uma variável `static` dentro da função — mas essa é uma
+só para todo o programa, e esta é uma por closure."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/149"
+title = "Um decorador"
+level = 4
+filename = "decorador.py"
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve um decorador `duplicado` que faça qualquer função devolver
+o dobro do seu resultado. Aplica-o com `@duplicado` a uma função `cinco()` que
+devolve `5`, e imprime o resultado de `cinco()`.
+
+A saída é `10`."""
+solution = """
+def duplicado(funcao):
+    def embrulho(*args, **kwargs):
+        return funcao(*args, **kwargs) * 2
+    return embrulho
+
+
+@duplicado
+def cinco():
+    return 5
+
+
+print(cinco())
+"""
+hints = [
+  "Um decorador é uma função que recebe uma função e devolve outra.",
+  "A função de dentro chama a original e mexe no resultado.",
+  "O `@duplicado` antes do `def` é o mesmo que `cinco = duplicado(cinco)`.",
+]
+explanation = """
+`@duplicado` é açúcar para `cinco = duplicado(cinco)`: a função
+original é embrulhada e o nome passa a apontar para o embrulho.
+
+O `*args, **kwargs` no embrulho é o que torna o decorador utilizável com
+qualquer função, independentemente dos argumentos que ela tenha.
+
+É assim que funcionam `@property`, `@staticmethod`, e as rotas de qualquer
+framework web. E é a razão de o `functools.wraps` existir: sem ele, o embrulho
+rouba o nome e a docstring da função original."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/150"
+title = "Mudar ou devolver, não os dois"
+level = 4
+filename = "mudar-ou-devolver.py"
+requires = ["python-funcoes", "python-colecoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+statement = """
+Escreve duas funções sobre uma lista de inteiros:
+
+- `ordenada(lista)` — devolve uma lista **nova** ordenada e não mexe na original
+- `ordenar(lista)` — ordena a original e devolve `None`
+
+Parte de `dados = [3, 1, 2]`. Imprime **quatro linhas**: o resultado de
+`ordenada(dados)`, o `dados` logo depois, o resultado de `ordenar(dados)`, e o
+`dados` outra vez."""
+solution = """
+def ordenada(lista):
+    return sorted(lista)
+
+
+def ordenar(lista):
+    lista.sort()
+
+
+dados = [3, 1, 2]
+print(ordenada(dados))
+print(dados)
+print(ordenar(dados))
+print(dados)
+"""
+hints = [
+  "O `sorted` devolve uma lista nova; o `.sort()` muda a que recebeu.",
+  "A função que muda não tem `return`: devolve `None`.",
+  "Imprime o `dados` depois de cada chamada para ver a diferença.",
+]
+explanation = """
+As duas são legítimas; o que não é legítimo é uma função que faz as
+duas coisas. Quem a usa nunca sabe se pode confiar no original depois da
+chamada — e é um erro que não rebenta: dá resultados errados em sítios
+distantes.
+
+A biblioteca padrão segue a regra em voz alta: `sorted` devolve e `sort` muda,
+`reversed` devolve e `reverse` muda. E os que mudam devolvem `None` **de
+propósito**, para `lista = lista.sort()` falhar depressa em vez de parecer
+funcionar.
+
+É a mesma disciplina que a libft precisa: `ft_strtrim` devolve uma string nova
+e `ft_striteri` mexe na que recebeu — e misturá-las é o que faz um projeto
+difícil de usar."""
+[[exercise.case]]
+name = "sem entrada"

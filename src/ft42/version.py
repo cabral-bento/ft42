@@ -3,11 +3,17 @@
 Uma só fonte de verdade: o `ft42 --versao`, o `doctor` e o README leem daqui.
 """
 
-VERSION = "1.4.0"
+VERSION = "1.6.0"
 
 #: O que mudou, do mais recente para o mais antigo. Cada linha é uma fase do
 #: plano em docs/PLANO.md.
 CHANGELOG = (
+    ("1.6.0", "acertar segue para o exercicio seguinte, com a explicacao do "
+              "que acabaste de resolver -- que antes so aparecia a quem "
+              "falhasse tres vezes"),
+    ("1.5.0", "o trilho de Python esta completo: 200 exercicios em 12 "
+              "conceitos, do print a asyncio, com 36 paginas de biblioteca "
+              "em formato de man"),
     ("1.4.0", "conteudo: o trilho de Python passou de 10 para 115 exercicios "
               "em quatro conceitos novos, e a biblioteca ganhou 12 paginas em "
               "formato de man simplificado"),

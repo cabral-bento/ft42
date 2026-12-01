@@ -1,0 +1,751 @@
+#  Trilho de Python, exercicios 179-192 -- classes e objectos.
+#
+#  O conceito e `python-classes`. Comeca numa classe com dois atributos e acaba
+#  numa conta bancaria com excepcao propria.
+#
+#  Os metodos de dois sublinhados aparecem um por exercicio e na ordem em que
+#  se precisa deles: __init__, __str__, __repr__, __eq__, __len__, __iter__.
+#  Nenhum e chamado a mao -- define-se, e a linguagem usa.
+
+[[exercise]]
+id = "python/179"
+title = "A primeira classe"
+level = 4
+filename = "ponto.py"
+requires = ["python-funcoes"]
+teaches = ["python-classes"]
+allowed_imports = []
+statement = """
+Define `class Ponto` com um `__init__(self, x, y)` que guarde os
+dois valores. Cria `Ponto(1, 2)` e imprime **duas linhas**: o `x` e o `y`."""
+solution = """
+class Ponto:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+
+p = Ponto(1, 2)
+print(p.x)
+print(p.y)
+"""
+hints = [
+  "O construtor chama-se `__init__` e o primeiro parâmetro é `self`.",
+  "Os atributos criam-se escrevendo neles: `self.x = x`.",
+  "Depois, `p = Ponto(1, 2)` e lê-se com `p.x`.",
+]
+explanation = """
+O `__init__` não é o construtor que aloca — é o que **inicializa**
+o objecto já criado. E o `self` é o objecto: `Ponto(1, 2)` chama
+`__init__(objecto, 1, 2)`.
+
+Não há declaração de atributos: eles passam a existir quando alguém lhes
+escreve. É a `struct` do C sem a declaração — com a liberdade e a
+desvantagem que isso traz."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/180"
+title = "Um método"
+level = 4
+filename = "metodo.py"
+requires = ["python-classes"]
+teaches = ["python-classes"]
+allowed_imports = []
+statement = """
+Acrescenta à classe `Ponto` um método `soma(self)` que devolva
+`x + y`. Lê dois inteiros do stdin, cria o ponto e imprime o resultado do
+método."""
+solution = """
+class Ponto:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def soma(self):
+        return self.x + self.y
+
+
+x = int(input())
+y = int(input())
+print(Ponto(x, y).soma())
+"""
+hints = [
+  "Um método é uma função dentro da classe, com `self` como primeiro parâmetro.",
+  "Dentro do método, os atributos são `self.x` e `self.y`.",
+  "Chama-se com `objecto.soma()` — sem passar o `self`.",
+]
+explanation = """
+`p.soma()` é açúcar para `Ponto.soma(p)`: o objecto entra como
+primeiro argumento. É por isso que o `self` aparece na definição e desaparece na
+chamada.
+
+Esquecer o `self` na definição dá a mensagem mais confusa do Python para quem
+começa: `TypeError: soma() takes 0 positional arguments but 1 was given`. O
+«argumento a mais» é o próprio objecto."""
+[[exercise.case]]
+stdin = """
+1
+2
+"""
+[[exercise.case]]
+stdin = """
+-5
+5
+"""
+
+[[exercise]]
+id = "python/181"
+title = "O que o print mostra"
+level = 4
+filename = "str.py"
+requires = ["python-classes", "python-strings"]
+teaches = ["python-classes"]
+allowed_imports = []
+statement = """
+Define `Ponto` com `__str__` a devolver `(x, y)` — com os
+parêntesis e a vírgula. Imprime **duas linhas**: o ponto `Ponto(1, 2)` e o
+ponto `Ponto(0, 0)`.
+
+    (1, 2)
+    (0, 0)"""
+solution = """
+class Ponto:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def __str__(self):
+        return f"({self.x}, {self.y})"
+
+
+print(Ponto(1, 2))
+print(Ponto(0, 0))
+"""
+hints = [
+  "O `__str__` recebe `self` e **devolve** um texto.",
+  "O `print` chama-o sozinho: não precisas de `str(p)`.",
+  "A f-string é `f\"({self.x}, {self.y})\"`.",
+]
+explanation = """
+Sem `__str__`, o `print` de um objecto mostra
+`<__main__.Ponto object at 0x7f3c...>` — o nome da classe e o endereço. É
+tecnicamente verdade e não serve para nada.
+
+O `__str__` tem de **devolver** um texto, não imprimi-lo. Um `__str__` que
+chama `print` imprime no sítio errado e devolve `None`, o que dá
+`TypeError: __str__ returned non-string`."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/182"
+title = "str é para quem lê, repr é para quem programa"
+level = 4
+filename = "repr.py"
+requires = ["python-classes"]
+teaches = ["python-classes"]
+allowed_imports = []
+statement = """
+Define `Ponto` com `__str__` a devolver `(1, 2)` e `__repr__` a
+devolver `Ponto(1, 2)`.
+
+Imprime **três linhas**: o ponto, o `repr` do ponto, e uma **lista** com o
+ponto dentro.
+
+    (1, 2)
+    Ponto(1, 2)
+    [Ponto(1, 2)]"""
+solution = """
+class Ponto:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def __str__(self):
+        return f"({self.x}, {self.y})"
+
+    def __repr__(self):
+        return f"Ponto({self.x}, {self.y})"
+
+
+p = Ponto(1, 2)
+print(p)
+print(repr(p))
+print([p])
+"""
+hints = [
+  "O `print(p)` usa o `__str__`; o `repr(p)` usa o `__repr__`.",
+  "Uma lista mostra sempre o `__repr__` dos elementos.",
+  "Por isso a terceira linha é `[Ponto(1, 2)]`.",
+]
+explanation = """
+São dois públicos: o `__str__` é a forma de mostrar a quem usa o
+programa, e o `__repr__` é a forma de mostrar a quem o escreve — idealmente,
+texto que se pode copiar para recriar o objecto.
+
+Uma lista usa **sempre** o `__repr__` dos elementos, porque um `[1, 2]` com
+`str` aplicado a cada um seria indistinguível de `['1', '2']`.
+
+Se só definires um, define o `__repr__`: o `print` cai nele quando não há
+`__str__`."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/183"
+title = "O que o == compara"
+level = 4
+filename = "eq.py"
+requires = ["python-classes"]
+teaches = ["python-classes"]
+allowed_imports = []
+statement = """
+Define `Ponto` **sem** `__eq__` e imprime `Ponto(1, 2) ==
+Ponto(1, 2)`. Depois define `PontoIgual` igual mas **com** `__eq__` a comparar
+os dois atributos, e imprime a mesma comparação.
+
+Duas linhas: `False` e `True`."""
+solution = """
+class Ponto:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+
+class PontoIgual:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def __eq__(self, outro):
+        return (self.x, self.y) == (outro.x, outro.y)
+
+
+print(Ponto(1, 2) == Ponto(1, 2))
+print(PontoIgual(1, 2) == PontoIgual(1, 2))
+"""
+hints = [
+  "Sem `__eq__`, o `==` compara **identidade**: são dois objectos diferentes.",
+  "O `__eq__` recebe `self` e o outro objecto, e devolve `True` ou `False`.",
+  "Compara os dois atributos de uma vez com um tuplo.",
+]
+explanation = """
+Por omissão, `==` entre objectos é o mesmo que `is`: pergunta se
+são o mesmo objecto na memória. Duas listas com o mesmo conteúdo são iguais
+porque a `list` define `__eq__`; a tua classe não define nada até tu o fazeres.
+
+Comparar tuplos — `(self.x, self.y) == (outro.x, outro.y)` — é o idioma: compara
+campo a campo e é uma linha, independentemente de quantos campos haja.
+
+E se definires `__eq__`, o objecto deixa de poder ser chave de dicionário até
+definires também `__hash__`. É uma regra da linguagem: coisas iguais têm de ter
+a mesma dispersão."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/184"
+title = "Dar tamanho a um objecto"
+level = 4
+filename = "len.py"
+requires = ["python-classes", "python-colecoes"]
+teaches = ["python-classes"]
+allowed_imports = []
+statement = """
+Define `class Turma` que receba uma lista de alunos e que responda
+ao `len`. Imprime **duas linhas**: o `len` de uma turma com dois alunos, e o de
+uma turma vazia."""
+solution = """
+class Turma:
+    def __init__(self, alunos):
+        self.alunos = alunos
+
+    def __len__(self):
+        return len(self.alunos)
+
+
+print(len(Turma(["ana", "bo"])))
+print(len(Turma([])))
+"""
+hints = [
+  "O `__len__` recebe `self` e devolve um inteiro.",
+  "Delega no `len` da lista que está lá dentro.",
+  "O `len(objecto)` chama-o sozinho.",
+]
+explanation = """
+Definir `__len__` faz o `len()` funcionar — e faz mais: um objecto
+com `__len__` é **falso** quando o comprimento é zero. Uma `Turma([])` passa a
+ser falsa num `if`, como uma lista vazia.
+
+É o que torna o `if turma:` legível, e é um exemplo de como os métodos de duplo
+sublinhado não são decoração: encaixam a tua classe nas regras da linguagem."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/185"
+title = "Um objecto que se percorre"
+level = 4
+filename = "iter.py"
+requires = ["python-classes", "python-controlo"]
+teaches = ["python-classes"]
+allowed_imports = []
+statement = """
+Define `class Turma` com `__iter__` que delegue na lista de alunos.
+Imprime cada aluno de `Turma([\"ana\", \"bo\"])` numa linha, com um `for` directo
+sobre o objecto."""
+solution = """
+class Turma:
+    def __init__(self, alunos):
+        self.alunos = alunos
+
+    def __iter__(self):
+        return iter(self.alunos)
+
+
+for aluno in Turma(["ana", "bo"]):
+    print(aluno)
+"""
+hints = [
+  "O `__iter__` tem de devolver um **iterador**.",
+  "O `iter(lista)` devolve um iterador da lista.",
+  "Depois, `for aluno in turma:` funciona directamente.",
+]
+explanation = """
+O `for` pede `__iter__` ao objecto, e o que recebe tem de saber
+responder a `next()`. Delegar no `iter()` da lista é a forma mais curta e
+honesta: nada se reimplementa.
+
+É o que faz a tua classe funcionar com tudo o que percorre colecções —
+`list()`, `sum()`, `max()`, `in`, compreensões, desempacotamento. Um método, e a
+linguagem inteira passa a saber trabalhar com ela."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/186"
+title = "Um atributo calculado"
+level = 4
+filename = "property.py"
+requires = ["python-classes"]
+teaches = ["python-classes"]
+allowed_imports = []
+statement = """
+Define `class Rectangulo` com `largura` e `altura`, e uma
+`@property area` que devolva o produto. Lê dois inteiros e imprime a área —
+acedendo a `r.area` **sem** parêntesis."""
+solution = """
+class Rectangulo:
+    def __init__(self, largura, altura):
+        self.largura = largura
+        self.altura = altura
+
+    @property
+    def area(self):
+        return self.largura * self.altura
+
+
+largura = int(input())
+altura = int(input())
+print(Rectangulo(largura, altura).area)
+"""
+hints = [
+  "O `@property` vai na linha antes do `def`.",
+  "O método recebe `self` e devolve o valor.",
+  "Acede-se como atributo: `r.area`, sem `()`.",
+]
+explanation = """
+A `@property` serve para o que é calculado mas se lê como um valor.
+A vantagem não é cosmética: permite começar com um atributo normal
+(`self.area = ...`) e passar a calculá-lo mais tarde **sem mudar quem o usa**.
+
+Em C, a escolha entre campo e função é definitiva: mudar `r.area` para
+`area(r)` obriga a mexer em todo o código que o usava.
+
+O erro simétrico é escrever `r.area()` com a `@property` definida — o que dá
+`TypeError: 'int' object is not callable`, porque `r.area` já é o número."""
+[[exercise.case]]
+stdin = """
+3
+4
+"""
+[[exercise.case]]
+stdin = """
+1
+1
+"""
+
+[[exercise]]
+id = "python/187"
+title = "Herança"
+level = 4
+filename = "heranca.py"
+requires = ["python-classes"]
+teaches = ["python-classes"]
+allowed_imports = []
+statement = """
+Define `class Animal` com `__init__(self, nome)` e um método
+`fala(self)` que devolva `...`. Define `class Cao(Animal)` que sobreponha o
+`fala` para devolver `woof`.
+
+Imprime **três linhas**: o `fala()` de um `Animal`, o de um `Cao`, e o `nome` do
+`Cao` — que ele herdou sem escrever nada."""
+solution = """
+class Animal:
+    def __init__(self, nome):
+        self.nome = nome
+
+    def fala(self):
+        return "..."
+
+
+class Cao(Animal):
+    def fala(self):
+        return "woof"
+
+
+print(Animal("x").fala())
+print(Cao("rex").fala())
+print(Cao("rex").nome)
+"""
+hints = [
+  "A classe de baixo declara-se com `class Cao(Animal):`.",
+  "Sobrepor é definir um método com o mesmo nome.",
+  "O `__init__` não é redefinido: o `Cao` usa o do `Animal`.",
+]
+explanation = """
+A herança dá-te o que não redefines. O `Cao` não escreve `__init__`
+e tem um — o do `Animal` — e é isso que faz `Cao(\"rex\").nome` funcionar.
+
+Sobrepor um método é defini-lo outra vez com o mesmo nome. Não há palavra
+`override`, não há `virtual`: em Python todos os métodos se sobrepõem, e a
+procura começa sempre na classe do objecto.
+
+A regra de quando usar herança: quando a frase «um Cao **é um** Animal» é
+verdadeira. Se a frase certa é «tem um», é composição — um atributo."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/188"
+title = "super, e o estado de cima"
+level = 4
+filename = "super.py"
+requires = ["python-classes"]
+teaches = ["python-classes"]
+allowed_imports = []
+statement = """
+Define `class Ponto` com `x` e `y`, e `class Circulo(Ponto)` que
+acrescente um `raio` — chamando `super().__init__(x, y)` no seu próprio
+`__init__`.
+
+Cria `Circulo(1, 2, 5)` e imprime **três linhas**: `x`, `y` e `raio`."""
+solution = """
+class Ponto:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+
+class Circulo(Ponto):
+    def __init__(self, x, y, raio):
+        super().__init__(x, y)
+        self.raio = raio
+
+
+c = Circulo(1, 2, 5)
+print(c.x)
+print(c.y)
+print(c.raio)
+"""
+hints = [
+  "O `super()` dá acesso à classe de cima.",
+  "O `super().__init__(x, y)` corre o construtor dela.",
+  "Só depois é que se acrescenta o atributo novo.",
+]
+explanation = """
+Quando a classe de baixo define `__init__`, o de cima **deixa de
+correr** — e o `self.x` nunca é criado. O `super().__init__(x, y)` é o que
+repara isso, e tem de vir primeiro, antes de o objecto ser usado.
+
+Esquecê-lo dá um objecto meio construído: o `raio` existe, o `x` não, e o erro
+aparece no primeiro método que use o `x` — longe da causa, com
+`AttributeError: 'Circulo' object has no attribute 'x'`.
+
+O `super()` sem argumentos é a forma moderna. Chamar `Ponto.__init__(self, x, y)`
+à mão também funciona e parte-se quando a hierarquia muda."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/189"
+title = "Composição: ter, em vez de ser"
+level = 4
+filename = "composicao.py"
+requires = ["python-classes", "python-colecoes"]
+teaches = ["python-classes"]
+allowed_imports = []
+statement = """
+Define `class Aluno` com `nome` e `nota`, e `class Turma` que tenha
+uma **lista** de alunos, um método `media(self)` e um `__len__`.
+
+Cria uma turma com `ana` (15) e `bo` (10) e imprime **duas linhas**: o número de
+alunos e a média com uma casa decimal."""
+solution = """
+class Aluno:
+    def __init__(self, nome, nota):
+        self.nome = nome
+        self.nota = nota
+
+
+class Turma:
+    def __init__(self, alunos):
+        self.alunos = alunos
+
+    def media(self):
+        return sum(a.nota for a in self.alunos) / len(self.alunos)
+
+    def __len__(self):
+        return len(self.alunos)
+
+
+turma = Turma([Aluno("ana", 15), Aluno("bo", 10)])
+print(len(turma))
+print(f"{turma.media():.1f}")
+"""
+hints = [
+  "A `Turma` **tem** alunos: a lista é um atributo.",
+  "A média percorre a lista: `sum(a.nota for a in self.alunos)`.",
+  "Formata com `:.1f` na f-string.",
+]
+explanation = """
+«Uma turma **tem** alunos» — por isso é composição, um atributo, e
+não herança. A pergunta que decide é sempre a mesma: «é um» ou «tem um».
+
+Repara no que a expressão geradora faz dentro do método: `a.nota for a in
+self.alunos` lê-se «a nota de cada aluno». O objecto esconde a lista e expõe
+duas operações — o tamanho e a média — que é precisamente o que uma classe
+serve para fazer."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/190"
+title = "dataclass: a struct com tudo feito"
+level = 4
+filename = "dataclass.py"
+requires = ["python-classes"]
+teaches = ["python-classes"]
+allowed_imports = ["dataclasses"]
+statement = """
+Com `@dataclass`, define `class Nota` com `aluno: str` e
+`valor: int = 0`. Imprime **três linhas**: `Nota(\"ana\", 15)`, o resultado de
+`Nota(\"ana\", 15) == Nota(\"ana\", 15)`, e `Nota(\"bo\")` — que usa o valor por
+omissão.
+
+    Nota(aluno='ana', valor=15)
+    True
+    Nota(aluno='bo', valor=0)"""
+solution = """
+from dataclasses import dataclass
+
+
+@dataclass
+class Nota:
+    aluno: str
+    valor: int = 0
+
+
+print(Nota("ana", 15))
+print(Nota("ana", 15) == Nota("ana", 15))
+print(Nota("bo"))
+"""
+hints = [
+  "O decorador vem de `from dataclasses import dataclass`.",
+  "Os campos declaram-se com anotação de tipo: `aluno: str`.",
+  "O `__init__`, o `__repr__` e o `__eq__` aparecem de graça.",
+]
+explanation = """
+A `@dataclass` escreve por ti o `__init__`, o `__repr__` e o
+`__eq__` a partir dos campos declarados. Para uma classe que é sobretudo dados,
+é menos código e menos sítios para errar — e repara que o `print` já mostra os
+nomes dos campos.
+
+As anotações (`aluno: str`) são obrigatórias aqui: é por elas que a `@dataclass`
+sabe quais são os campos. Em Python normal, as anotações não são verificadas em
+execução nenhuma — servem para quem lê e para ferramentas como o `mypy`.
+
+É a `struct` do C com `==` e com impressão. E com `frozen=True`, é uma `struct`
+constante."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/191"
+title = "Ordenar objectos"
+level = 4
+filename = "ordenar-objectos.py"
+requires = ["python-classes", "python-compreensoes"]
+teaches = ["python-classes"]
+allowed_imports = []
+statement = """
+Define `class Aluno` com `nome` e `nota`. Lê linhas `nome,nota` do
+stdin até ao fim da entrada, cria um `Aluno` por linha, e imprime `nome nota`
+ordenado por nota decrescente e por nome em caso de empate."""
+solution = """
+import sys
+
+
+class Aluno:
+    def __init__(self, nome, nota):
+        self.nome = nome
+        self.nota = nota
+
+
+alunos = []
+for linha in sys.stdin:
+    linha = linha.strip()
+    if not linha:
+        continue
+    nome, nota = linha.split(",")
+    alunos.append(Aluno(nome, int(nota)))
+
+for aluno in sorted(alunos, key=lambda a: (-a.nota, a.nome)):
+    print(aluno.nome, aluno.nota)
+"""
+hints = [
+  "Cria um objecto por linha e guarda-os numa lista.",
+  "O `key` acede aos atributos: `lambda a: (-a.nota, a.nome)`.",
+  "O `-a.nota` ordena do maior para o menor.",
+]
+explanation = """
+O `key=` funciona igual com objectos: só muda a forma de chegar ao
+valor — `a.nota` em vez de `p[1]`.
+
+A alternativa é definir `__lt__` na classe, e aí o `sorted(alunos)` funciona
+sem `key`. É o que se faz quando a classe tem uma ordem **natural** (uma data,
+uma versão); quando a ordem depende do contexto — por nota agora, por nome
+depois — o `key` é o sítio certo.
+
+O `module`-level `import sys` com uma classe a seguir é a ordem normal: imports
+primeiro, definições depois, código no fim."""
+[[exercise.case]]
+stdin = """
+ana,15
+bo,20
+cid,15
+"""
+[[exercise.case]]
+stdin = """
+so,10
+"""
+
+[[exercise]]
+id = "python/192"
+title = "Uma conta bancária"
+level = 4
+filename = "conta.py"
+requires = ["python-classes", "python-excecoes"]
+teaches = ["python-classes"]
+allowed_imports = ["sys"]
+statement = """
+Define `class SaldoInsuficiente(Exception)` e `class Conta` com:
+
+- `__init__(self, saldo=0)`
+- `depositar(self, valor)` — levanta `ValueError` se o valor não for positivo
+- `retirar(self, valor)` — levanta `SaldoInsuficiente` se não houver saldo
+- `__str__` a devolver `saldo: N`
+
+Lê comandos do stdin, um por linha: `dep N`, `ret N` ou `mostra`. Cada comando
+inválido ou recusado escreve uma mensagem no **stderr** e continua. No fim,
+imprime o saldo no formato do `__str__`."""
+solution = """
+import sys
+
+
+class SaldoInsuficiente(Exception):
+    pass
+
+
+class Conta:
+    def __init__(self, saldo=0):
+        self.saldo = saldo
+
+    def depositar(self, valor):
+        if valor <= 0:
+            raise ValueError(f"deposito invalido: {valor}")
+        self.saldo += valor
+
+    def retirar(self, valor):
+        if valor > self.saldo:
+            raise SaldoInsuficiente(f"saldo {self.saldo}, pedido {valor}")
+        self.saldo -= valor
+
+    def __str__(self):
+        return f"saldo: {self.saldo}"
+
+
+conta = Conta()
+for linha in sys.stdin:
+    partes = linha.split()
+    if not partes:
+        continue
+    try:
+        if partes[0] == "dep" and len(partes) == 2:
+            conta.depositar(int(partes[1]))
+        elif partes[0] == "ret" and len(partes) == 2:
+            conta.retirar(int(partes[1]))
+        elif partes[0] == "mostra" and len(partes) == 1:
+            print(conta)
+        else:
+            raise ValueError(f"comando desconhecido: {linha.strip()}")
+    except (ValueError, SaldoInsuficiente) as erro:
+        print(erro, file=sys.stderr)
+print(conta)
+"""
+hints = [
+  "A excepção própria é `class SaldoInsuficiente(Exception): pass`.",
+  "Os métodos que recusam **levantam**; quem chama é que decide o que fazer.",
+  "No ciclo, apanha as duas excepções juntas e escreve no stderr.",
+]
+explanation = """
+Junta classes e excepções, que é como se escreve qualquer modelo de
+domínio: o objecto garante as suas próprias regras e **recusa** o que as quebra,
+em vez de confiar em quem o usa.
+
+Três decisões que este exercício mostra:
+
+**O objecto valida.** `retirar` não devolve `False` nem imprime um aviso:
+levanta. Devolver `False` deixa a quem chama a possibilidade de ignorar, e um
+saldo negativo em silêncio é pior do que um programa que pára.
+
+**A excepção própria distingue.** `SaldoInsuficiente` não é um `ValueError`:
+quem chama pode tratar a recusa de negócio de forma diferente de uma entrada
+mal escrita.
+
+**O estado fica num sítio só.** O saldo é do objecto, e nenhuma função de fora o
+toca. É a diferença entre um programa que se percebe e um programa com dez
+variáveis globais."""
+[[exercise.case]]
+stdin = """
+dep 100
+ret 30
+mostra
+"""
+[[exercise.case]]
+stdin = """
+ret 10
+"""
+[[exercise.case]]
+stdin = """
+dep -5
+dep 10
+voa
+mostra
+"""
+[[exercise.case]]
+stdin = """
+mostra
+"""

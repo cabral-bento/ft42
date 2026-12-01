@@ -1,0 +1,888 @@
+#  Trilho de Python, exercicios 116-135 -- compreensoes e funcoes anonimas.
+#
+#  O conceito e `python-compreensoes`. Comeca em dobrar os numeros de uma lista
+#  e acaba num pipeline que le, filtra, transforma, ordena e formata.
+#
+#  Cada exercicio tem um irmao mais velho no conceito `python-controlo`: o
+#  mesmo problema, resolvido com um ciclo. A comparacao e o ponto. E tres deles
+#  mostram onde a compreensao e a escolha errada.
+
+[[exercise]]
+id = "python/116"
+title = "A primeira compreensão"
+level = 4
+filename = "dobrar.py"
+requires = ["python-colecoes", "python-controlo"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com inteiros separados por espaços e imprime a lista
+com cada número a dobrar, numa compreensão de lista.
+
+    1 2 3
+    -> [2, 4, 6]"""
+solution = """
+numeros = [int(x) for x in input().split()]
+print([n * 2 for n in numeros])
+"""
+hints = [
+  "A forma é `[expressão for item in colecção]`.",
+  "A expressão é `n * 2`.",
+  "`print([n * 2 for n in numeros])`.",
+]
+explanation = """
+Lê-se do meio para fora: «para cada `n` em `numeros`, põe `n * 2`
+na lista». A parte que se escreve primeiro é a que se lê em segundo, e é essa
+inversão que custa no início.
+
+Repara que já usaste uma compreensão para ler a entrada:
+`[int(x) for x in input().split()]`. É o idioma com que começa quase todo o
+programa que lê números."""
+[[exercise.case]]
+stdin = """
+1 2 3
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+[[exercise.case]]
+stdin = """
+-1 -2
+"""
+
+[[exercise]]
+id = "python/117"
+title = "Filtrar com if"
+level = 4
+filename = "filtrar.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com inteiros e imprime a lista só com os positivos.
+
+    1 -2 3
+    -> [1, 3]"""
+solution = """
+numeros = [int(x) for x in input().split()]
+print([n for n in numeros if n > 0])
+"""
+hints = [
+  "O `if` vai no **fim** da compreensão.",
+  "A expressão é só `n`: queres o elemento como está.",
+  "`[n for n in numeros if n > 0]`.",
+]
+explanation = """
+O `if` no fim **deixa cair** elementos: a lista que sai pode ser
+mais curta do que a que entrou.
+
+É o `filter` sem o nome, e é a forma que se lê. Compara com o ciclo
+equivalente: quatro linhas, uma lista vazia, um `append` e um `if`."""
+[[exercise.case]]
+stdin = """
+1 -2 3
+"""
+[[exercise.case]]
+stdin = """
+-1 -2
+"""
+[[exercise.case]]
+stdin = """
+5
+"""
+
+[[exercise]]
+id = "python/118"
+title = "Transformar e filtrar de uma vez"
+level = 4
+filename = "quadrados-pares.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com inteiros e imprime a lista dos quadrados **apenas**
+dos números pares.
+
+    1 2 3 4
+    -> [4, 16]"""
+solution = """
+numeros = [int(x) for x in input().split()]
+print([n * n for n in numeros if n % 2 == 0])
+"""
+hints = [
+  "A transformação vai à esquerda, o filtro à direita.",
+  "O filtro olha para o `n` original, não para o quadrado.",
+  "`[n * n for n in numeros if n % 2 == 0]`.",
+]
+explanation = """
+A ordem de leitura é: percorre, filtra, transforma. O `if` corre
+**antes** da expressão da esquerda, mesmo estando escrito depois — por isso o
+filtro vê o elemento original.
+
+Isso importa quando a transformação pode rebentar: `[1 / n for n in d if n != 0]`
+está correcto, porque o filtro protege a divisão. Trocar a ordem não é possível,
+e é uma boa notícia."""
+[[exercise.case]]
+stdin = """
+1 2 3 4
+"""
+[[exercise.case]]
+stdin = """
+1 3
+"""
+[[exercise.case]]
+stdin = """
+2
+"""
+
+[[exercise]]
+id = "python/119"
+title = "Compreensão sobre texto"
+level = 4
+filename = "so-digitos.py"
+requires = ["python-compreensoes", "python-strings"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê uma linha e imprime só os dígitos que ela tem, colados num
+texto.
+
+    a1b2c3
+    -> 123
+
+Se não houver dígitos, imprime uma linha vazia."""
+solution = """
+linha = input()
+print("".join([c for c in linha if c.isdigit()]))
+"""
+hints = [
+  "Um `for` sobre um texto dá um caractere por volta.",
+  "Filtra com `c.isdigit()`.",
+  "Junta o resultado com `\"\".join(...)`.",
+]
+explanation = """
+A compreensão devolve uma **lista** de caracteres; o `join`
+transforma-a em texto. Não há compreensão de texto: `\"\"` com `join` é a forma.
+
+É o `ft_strfilter` que não existe na libft, em duas operações sem alocar nada à
+mão."""
+[[exercise.case]]
+stdin = """
+a1b2c3
+"""
+[[exercise.case]]
+stdin = """
+abc
+"""
+[[exercise.case]]
+stdin = """
+42
+"""
+
+[[exercise]]
+id = "python/120"
+title = "Achatar, numa linha"
+level = 4
+filename = "achatar-comp.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Parte de `m = [[1, 2], [3], [], [4, 5]]` e imprime uma lista só com
+todos os elementos, numa compreensão com **dois** `for`.
+
+    [1, 2, 3, 4, 5]"""
+solution = """
+m = [[1, 2], [3], [], [4, 5]]
+print([x for linha in m for x in linha])
+"""
+hints = [
+  "Dois `for` na mesma compreensão, da esquerda para a direita.",
+  "O primeiro percorre as linhas, o segundo os elementos de cada linha.",
+  "`[x for linha in m for x in linha]`.",
+]
+explanation = """
+A ordem dos dois `for` é a mesma que teriam encaixados: o de fora
+primeiro. Escrevê-los ao contrário dá `NameError`, porque o `linha` ainda não
+existe quando o segundo `for` o usaria.
+
+É o exercício 059 numa linha. A versão com `extend` continua a ser legítima — e
+mais clara se houver mais do que dois níveis."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/121"
+title = "Uma matriz que não se engana"
+level = 4
+filename = "matriz-comp.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Imprime **duas linhas**:
+
+1. uma matriz 2x3 de zeros criada com `[[0] * 3 for _ in range(2)]`, depois de
+   pôr `9` no primeiro elemento da primeira linha
+2. o mesmo com `[[0] * 3] * 2`, depois da mesma mudança
+
+As duas saídas são diferentes, e é esse o exercício."""
+solution = """
+boa = [[0] * 3 for _ in range(2)]
+ma = [[0] * 3] * 2
+boa[0][0] = 9
+ma[0][0] = 9
+print(boa)
+print(ma)
+"""
+hints = [
+  "O `*` numa lista de listas copia a **referência**, não a lista.",
+  "A compreensão corre o `[0] * 3` uma vez por linha: são listas diferentes.",
+  "Muda o `[0][0]` nas duas e imprime as duas.",
+]
+explanation = """
+`[[0] * 3] * 2` cria **uma** lista e aponta para ela duas vezes, por
+isso mudar a primeira linha muda a segunda. A compreensão avalia `[0] * 3` a
+cada volta e dá duas listas independentes.
+
+É o aliasing do exercício 053, e aqui aparece onde dói: numa matriz. É um dos
+bugs mais difíceis de ver, porque o código parece simétrico e o resultado não é."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/122"
+title = "Compreensão de dicionário"
+level = 4
+filename = "dict-comp.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime um dicionário que leve cada
+palavra ao seu comprimento.
+
+    ana bo
+    -> {'ana': 3, 'bo': 2}"""
+solution = """
+palavras = input().split()
+print({p: len(p) for p in palavras})
+"""
+hints = [
+  "As chaves são `{}` e o par escreve-se `chave: valor`.",
+  "A chave é a palavra, o valor é `len(p)`.",
+  "`{p: len(p) for p in palavras}`.",
+]
+explanation = """
+A mesma sintaxe, com chaves e dois pontos. É a forma de construir
+um índice — e um índice é a estrutura que transforma uma procura linear numa
+consulta imediata.
+
+Se duas palavras forem iguais, a segunda ganha: um dicionário não tem chaves
+repetidas. É a forma mais curta de deduplicar **e** guardar o último valor de
+cada chave."""
+[[exercise.case]]
+stdin = """
+ana bo
+"""
+[[exercise.case]]
+stdin = """
+so
+"""
+
+[[exercise]]
+id = "python/123"
+title = "Compreensão de conjunto"
+level = 4
+filename = "set-comp.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime, ordenados e separados por
+espaços, os comprimentos **diferentes** que as palavras têm.
+
+    ana bo cid
+    -> 2 3"""
+solution = """
+palavras = input().split()
+tamanhos = {len(p) for p in palavras}
+print(" ".join(str(t) for t in sorted(tamanhos)))
+"""
+hints = [
+  "Com chaves e sem dois pontos, a compreensão dá um **conjunto**.",
+  "Um conjunto não tem repetidos.",
+  "Ordena antes de imprimir, e converte cada número em texto.",
+]
+explanation = """
+`{len(p) for p in palavras}` é um conjunto: `{3, 2, 3}` fica
+`{2, 3}`. Com dois pontos seria um dicionário, sem chaves seria uma lista — três
+colecções, uma sintaxe, e o detalhe que as distingue é pequeno.
+
+O `str(t) for t in sorted(...)` dentro do `join` é uma **expressão geradora**:
+não constrói lista nenhuma, e o `join` consome-a à medida. É o exercício 124."""
+[[exercise.case]]
+stdin = """
+ana bo cid
+"""
+[[exercise.case]]
+stdin = """
+a b c
+"""
+
+[[exercise]]
+id = "python/124"
+title = "Somar sem construir a lista"
+level = 4
+filename = "gerador.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê um inteiro `n` e imprime a soma dos quadrados de `1` a `n`,
+usando uma **expressão geradora** dentro do `sum` — com parêntesis, não com
+parêntesis rectos.
+
+    3
+    -> 14"""
+solution = """
+n = int(input())
+print(sum(x * x for x in range(1, n + 1)))
+"""
+hints = [
+  "Com parêntesis em vez de rectos, não se constrói lista nenhuma.",
+  "Dentro de uma chamada, os parêntesis da função bastam.",
+  "`sum(x * x for x in range(1, n + 1))`.",
+]
+explanation = """
+Um gerador produz um valor de cada vez. Com `n = 1000000`, a versão
+com rectos constrói um milhão de inteiros em memória e só depois soma; esta soma
+à medida e nunca guarda mais do que um.
+
+É o mesmo para `any`, `all`, `max`, `min` e `join`. A regra prática: se o
+resultado vai ser consumido **uma** vez, usa-se gerador."""
+[[exercise.case]]
+stdin = """
+3
+"""
+[[exercise.case]]
+stdin = """
+1
+"""
+[[exercise.case]]
+stdin = """
+100
+"""
+
+[[exercise]]
+id = "python/125"
+title = "Um gerador esgota-se"
+level = 4
+filename = "esgota.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Cria um gerador `g = (x for x in [1, 2, 3])` e imprime **duas
+linhas**: `sum(g)` e, logo depois, `sum(g)` outra vez.
+
+A segunda não é 6, e é esse o exercício."""
+solution = """
+g = (x for x in [1, 2, 3])
+print(sum(g))
+print(sum(g))
+"""
+hints = [
+  "Não há truque: duas somas do mesmo gerador.",
+  "O primeiro `sum` consome-o até ao fim.",
+  "A soma de nada é zero.",
+]
+explanation = """
+Um gerador é um **fluxo**, não uma colecção: percorrer gasta. O
+segundo `sum` recebe um gerador já esgotado e devolve `0` — sem erro nenhum,
+que é o que torna isto perigoso.
+
+O sintoma típico é uma função que recebe «uma lista», a percorre duas vezes e
+dá resultado certo nos testes (onde lhe passam uma lista) e errado em produção
+(onde lhe passam um gerador). Se precisas de percorrer duas vezes:
+`dados = list(dados)`."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/126"
+title = "any e all com geradores"
+level = 4
+filename = "any-gerador.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime **duas linhas**: `True` ou
+`False` para «alguma tem mais de 5 letras?» e para «são todas minúsculas?»
+
+Usa `any` e `all` com expressões geradoras."""
+solution = """
+palavras = input().split()
+print(any(len(p) > 5 for p in palavras))
+print(all(p.islower() for p in palavras))
+"""
+hints = [
+  "O `any` e o `all` aceitam uma expressão geradora directamente.",
+  "O `.islower()` diz se o texto está todo em minúsculas.",
+  "`any(len(p) > 5 for p in palavras)`.",
+]
+explanation = """
+Os dois param no primeiro elemento que decide — o `any` no primeiro
+verdadeiro, o `all` no primeiro falso — e com um gerador isso significa que os
+restantes **nem são calculados**.
+
+É a diferença entre `any(caro(x) for x in d)` e `any([caro(x) for x in d])`: a
+segunda calcula tudo antes de responder. Numa lista grande com uma função
+pesada, é a diferença entre instantâneo e lento."""
+[[exercise.case]]
+stdin = """
+ana bo
+"""
+[[exercise.case]]
+stdin = """
+telepatia bo
+"""
+[[exercise.case]]
+stdin = """
+Ana bo
+"""
+
+[[exercise]]
+id = "python/127"
+title = "map e filter, e porque é que a compreensão ganhou"
+level = 4
+filename = "map-filter.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com inteiros e imprime **duas linhas** com o mesmo
+resultado — a lista dos pares a dobrar:
+
+1. feita com `map` e `filter`
+2. feita com uma compreensão"""
+solution = """
+numeros = [int(x) for x in input().split()]
+print(list(map(lambda n: n * 2, filter(lambda n: n % 2 == 0, numeros))))
+print([n * 2 for n in numeros if n % 2 == 0])
+"""
+hints = [
+  "O `filter(função, dados)` deixa passar o que a função aprova.",
+  "O `map(função, dados)` aplica a função a cada elemento.",
+  "Os dois devolvem iteradores: precisas de `list(...)` para imprimir.",
+]
+explanation = """
+As duas linhas fazem o mesmo. A segunda lê-se da esquerda para a
+direita; a primeira lê-se de dentro para fora e tem dois `lambda`, dois
+parêntesis a fechar no sítio certo e um `list` por cima.
+
+O `map` e o `filter` continuam úteis quando a função já tem nome —
+`map(int, linha.split())` é limpo e é idiomático. É com `lambda` que ficam
+piores do que a alternativa."""
+[[exercise.case]]
+stdin = """
+1 2 3 4
+"""
+[[exercise.case]]
+stdin = """
+1 3
+"""
+[[exercise.case]]
+stdin = """
+2
+"""
+
+[[exercise]]
+id = "python/128"
+title = "Ordenar por um campo"
+level = 4
+filename = "ordenar-campo.py"
+requires = ["python-compreensoes", "python-colecoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê linhas no formato `nome:idade` até ao fim da entrada e imprime
+`nome idade`, uma por linha, **ordenadas pela idade** do mais novo para o mais
+velho.
+
+    ana:30
+    bo:25
+    -> bo 25
+       ana 30
+
+Lê com `for linha in sys.stdin`."""
+solution = """
+import sys
+
+pessoas = []
+for linha in sys.stdin:
+    linha = linha.strip()
+    if not linha:
+        continue
+    nome, idade = linha.split(":", 1)
+    pessoas.append((nome, int(idade)))
+for nome, idade in sorted(pessoas, key=lambda p: p[1]):
+    print(nome, idade)
+"""
+hints = [
+  "Guarda pares `(nome, idade)`, com a idade já convertida em inteiro.",
+  "O `key=` diz por que valor ordenar: `lambda p: p[1]`.",
+  "Sem o `int()`, `\"9\"` viria depois de `\"30\"`.",
+]
+explanation = """
+O `key=lambda p: p[1]` é «ordena pelo segundo elemento de cada
+par». É o `qsort` com função de comparação, sem a parte de devolver -1, 0 ou 1 —
+e sem a possibilidade de trocar o sinal por acidente.
+
+A conversão para inteiro é o que decide o resultado: com texto, a ordem é
+alfabética e `\"30\"` vem antes de `\"9\"`."""
+[[exercise.case]]
+stdin = """
+ana:30
+bo:25
+"""
+[[exercise.case]]
+stdin = """
+a:9
+b:30
+"""
+[[exercise.case]]
+stdin = """
+so:1
+"""
+
+[[exercise]]
+id = "python/129"
+title = "Ordenar por dois critérios"
+level = 4
+filename = "ordenar-dois.py"
+requires = ["python-compreensoes", "python-colecoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime-as, uma por linha, ordenadas
+pela contagem de cada palavra — **mais frequentes primeiro** — e, em caso de
+empate, por ordem alfabética. Em cada linha, `palavra contagem`.
+
+    b a b c a b
+    -> b 3
+       a 2
+       c 1"""
+solution = """
+contagem = {}
+for palavra in input().split():
+    contagem[palavra] = contagem.get(palavra, 0) + 1
+for palavra, quantas in sorted(contagem.items(), key=lambda p: (-p[1], p[0])):
+    print(palavra, quantas)
+"""
+hints = [
+  "O `key` pode devolver um **tuplo**: ordena-se pelo primeiro, depois pelo segundo.",
+  "Para «maior primeiro» num número, usa-se o simétrico: `-p[1]`.",
+  "`key=lambda p: (-p[1], p[0])`.",
+]
+explanation = """
+Um tuplo como chave de ordenação resolve critérios múltiplos sem
+escrever comparações. E o `-p[1]` é o truque para inverter **só** um dos
+critérios: `reverse=True` inverteria os dois, e os empates sairiam por ordem
+alfabética inversa.
+
+É exactamente o `sort | uniq -c | sort -rn` da shell, com o desempate que o
+`sort -rn` não dá."""
+[[exercise.case]]
+stdin = """
+b a b c a b
+"""
+[[exercise.case]]
+stdin = """
+a b
+"""
+[[exercise.case]]
+stdin = """
+so so so
+"""
+
+[[exercise]]
+id = "python/130"
+title = "Produto escalar"
+level = 4
+filename = "escalar.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê duas linhas com o mesmo número de inteiros e imprime a soma dos
+produtos elemento a elemento.
+
+    1 2 3
+    4 5 6
+    -> 32
+
+(`1*4 + 2*5 + 3*6`)"""
+solution = """
+a = [int(x) for x in input().split()]
+b = [int(x) for x in input().split()]
+print(sum(x * y for x, y in zip(a, b)))
+"""
+hints = [
+  "O `zip` dá os pares; a expressão geradora multiplica-os.",
+  "Dentro da expressão, o par desempacota-se: `for x, y in zip(a, b)`.",
+  "`sum(x * y for x, y in zip(a, b))`.",
+]
+explanation = """
+Uma linha para o que em C são um ciclo, um acumulador e um índice.
+E repara que não há índice nenhum: o `zip` dá os pares e o desempacotamento dá
+os nomes.
+
+É a operação central de toda a álgebra linear — e, no mundo real, a razão de
+existirem bibliotecas como o NumPy, que fazem isto em paralelo sobre milhões de
+elementos."""
+[[exercise.case]]
+stdin = """
+1 2 3
+4 5 6
+"""
+[[exercise.case]]
+stdin = """
+1
+1
+"""
+[[exercise.case]]
+stdin = """
+0 0
+5 5
+"""
+
+[[exercise]]
+id = "python/131"
+title = "Numerar com compreensão"
+level = 4
+filename = "numerar.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e imprime uma lista de textos no formato
+`1:ana`, `2:bo`, …, construída numa compreensão com `enumerate`.
+
+    ana bo
+    -> ['1:ana', '2:bo']"""
+solution = """
+palavras = input().split()
+print([f"{i}:{p}" for i, p in enumerate(palavras, 1)])
+"""
+hints = [
+  "O `enumerate(palavras, 1)` dá pares `(índice, palavra)` a começar em 1.",
+  "O par desempacota-se dentro da compreensão: `for i, p in ...`.",
+  "A expressão é uma f-string: `f\"{i}:{p}\"`.",
+]
+explanation = """
+Desempacotar dentro de uma compreensão é o que a torna utilizável
+com `enumerate`, `zip` e `dict.items()` — as três fontes de pares.
+
+Repara que o resultado é uma lista de **textos**, e o `print` mostra-a com
+aspas. Para a ver sem decoração: `print(\"\\n\".join(...))`."""
+[[exercise.case]]
+stdin = """
+ana bo
+"""
+[[exercise.case]]
+stdin = """
+so
+"""
+
+[[exercise]]
+id = "python/132"
+title = "Transpor com zip"
+level = 4
+filename = "transpor-zip.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Parte de `m = [[1, 2, 3], [4, 5, 6]]` e imprime a transposta como
+**lista de listas**, usando `zip(*m)`.
+
+    [[1, 4], [2, 5], [3, 6]]"""
+solution = """
+m = [[1, 2, 3], [4, 5, 6]]
+print([list(coluna) for coluna in zip(*m)])
+"""
+hints = [
+  "O `*m` passa cada linha como um argumento separado ao `zip`.",
+  "O `zip` dá tuplos: a transposta em tuplos.",
+  "Converte cada tuplo em lista com uma compreensão.",
+]
+explanation = """
+O `*m` desempacota a lista nos argumentos da chamada: `zip(*m)` é
+`zip(m[0], m[1])`. O `zip` junta os primeiros elementos, depois os segundos — o
+que **é** transpor.
+
+É o exercício 078 sem índices nenhuns. A conversão para lista é só cosmética: os
+tuplos funcionariam igual em quase tudo.
+
+E não funciona bem com linhas de comprimentos diferentes: o `zip` para no mais
+curto e perde dados em silêncio, como no exercício 074."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/133"
+title = "Escolher dentro da compreensão"
+level = 4
+filename = "escolher.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com inteiros e imprime a lista com os negativos
+trocados por `0` e os outros como estão — **sem** deixar cair nenhum elemento.
+
+    1 -2 3
+    -> [1, 0, 3]"""
+solution = """
+numeros = [int(x) for x in input().split()]
+print([n if n > 0 else 0 for n in numeros])
+"""
+hints = [
+  "Aqui não queres filtrar: a lista tem de ficar com o mesmo tamanho.",
+  "A escolha vai **antes** do `for`: `a if cond else b`.",
+  "`[n if n > 0 else 0 for n in numeros]`.",
+]
+explanation = """
+São duas construções diferentes com a mesma palavra:
+
+- `[n for n in d if cond]` — o `if` **no fim** filtra, e a lista encurta;
+- `[a if cond else b for n in d]` — o `if/else` **no início** escolhe, e a lista
+  mantém o tamanho.
+
+Trocar os sítios dá `SyntaxError` quando se põe `else` no fim, e dá um
+resultado silenciosamente errado quando se queria filtrar e se escolheu, ou ao
+contrário."""
+[[exercise.case]]
+stdin = """
+1 -2 3
+"""
+[[exercise.case]]
+stdin = """
+-1 -2
+"""
+[[exercise.case]]
+stdin = """
+5
+"""
+
+[[exercise]]
+id = "python/134"
+title = "Inverter um dicionário"
+level = 4
+filename = "inverter-dict.py"
+requires = ["python-compreensoes"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Parte de `precos = {\"pao\": 1, \"leite\": 2}` e imprime o dicionário
+invertido — valor para chave.
+
+    {1: 'pao', 2: 'leite'}"""
+solution = """
+precos = {"pao": 1, "leite": 2}
+print({valor: chave for chave, valor in precos.items()})
+"""
+hints = [
+  "O `.items()` dá os pares `(chave, valor)`.",
+  "No dicionário novo, a chave é o valor antigo.",
+  "`{valor: chave for chave, valor in precos.items()}`.",
+]
+explanation = """
+Inverter um dicionário só funciona quando os valores são únicos e
+imutáveis: com dois preços iguais, uma das chaves desaparece, e com um valor que
+seja lista, `TypeError`.
+
+É uma operação útil e com uma condição silenciosa — e é por isso que a forma
+honesta, quando os valores se repetem, é um dicionário de **listas**, como no
+exercício 060."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/135"
+title = "Um pipeline completo"
+level = 4
+filename = "pipeline.py"
+requires = ["python-compreensoes", "python-strings"]
+teaches = ["python-compreensoes"]
+allowed_imports = []
+statement = """
+Lê linhas no formato `nome,nota` até ao fim da entrada. Considera
+só as linhas com nota **maior ou igual a 10**, e imprime, por ordem decrescente
+de nota (e alfabética em caso de empate), uma linha por aluno:
+
+    NOME ... nota
+
+com o nome em maiúsculas, alinhado à esquerda na largura do nome mais longo que
+**foi considerado**, e a nota a dois dígitos.
+
+    ana,15
+    bo,8
+    cid,15
+    -> ANA 15
+       CID 15
+
+Se nenhuma linha passar, não imprime nada. Lê com `for linha in sys.stdin`."""
+solution = """
+import sys
+
+aprovados = []
+for linha in sys.stdin:
+    linha = linha.strip()
+    if not linha:
+        continue
+    nome, nota = linha.split(",", 1)
+    if int(nota) >= 10:
+        aprovados.append((nome.upper(), int(nota)))
+if aprovados:
+    largura = max(len(n) for n, _ in aprovados)
+    for nome, nota in sorted(aprovados, key=lambda p: (-p[1], p[0])):
+        print(f"{nome:<{largura}} {nota:02d}")
+"""
+hints = [
+  "Filtra ao ler: só guardas o que passa dos 10.",
+  "A largura é o `max` dos nomes **guardados**, não de todos.",
+  "`key=lambda p: (-p[1], p[0])` e `f\"{nome:<{largura}} {nota:02d}\"`.",
+]
+explanation = """
+Junta o conceito todo: ler, filtrar, transformar, medir, ordenar por
+dois critérios e formatar com largura calculada.
+
+Duas decisões que o enunciado esconde e que o teste apanha: a largura é a dos
+aprovados (um nome longo reprovado não deve alargar a tabela), e o `max` de uma
+lista vazia levanta `ValueError` — daí o `if aprovados`.
+
+É a forma de todo o programa que processa dados: uma passagem para recolher,
+uma conta para decidir o formato, e uma passagem para escrever."""
+[[exercise.case]]
+stdin = """
+ana,15
+bo,8
+cid,15
+"""
+[[exercise.case]]
+stdin = """
+telepatia,9
+"""
+[[exercise.case]]
+stdin = """
+a,10
+bbbbbb,20
+"""
+[[exercise.case]]
+stdin = """
+so,20
+"""

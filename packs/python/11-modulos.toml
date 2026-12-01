@@ -1,0 +1,427 @@
+#  Trilho de Python, exercicios 193-200 -- modulos, biblioteca padrao e
+#  concorrencia.
+#
+#  Os ultimos oito. 193-197 sao `python-modulos`; 198-200 sao
+#  `python-concorrencia`, de nivel 5.
+#
+#  Duas regras que estes exercicios tem de respeitar para o oraculo funcionar:
+#  o `random` corre sempre com `seed`, e o `asyncio.gather` devolve os
+#  resultados na ordem em que foram pedidos. Sem isso, a saida nao seria
+#  reproduzivel e o avaliador compararia ruido.
+
+[[exercise]]
+id = "python/193"
+title = "Importar o teu módulo"
+level = 4
+filename = "principal.py"
+requires = ["python-funcoes"]
+teaches = ["python-modulos"]
+allowed_imports = ["contas"]
+statement = """
+A pasta tem `contas.py`, com uma função `dobro(n)` e um
+`if __name__ == \"__main__\":` que imprime outra coisa.
+
+Importa o módulo e imprime `dobro(21)`.
+
+A linha do `if __name__` **não** corre quando o módulo é importado — e é esse o
+exercício."""
+solution = """
+import contas
+
+print(contas.dobro(21))
+"""
+hints = [
+  "O `import contas` corre o ficheiro e dá acesso ao que ele define.",
+  "A função acede-se com `contas.dobro(21)`.",
+  "O bloco `if __name__ == \"__main__\":` não corre: o módulo foi importado.",
+]
+explanation = """
+O `__name__` de um módulo importado é o seu nome (`\"contas\"`), não
+`\"__main__\"`. É isso que faz o bloco de teste do ficheiro ficar quieto quando
+alguém o importa.
+
+Daí o idioma: um ficheiro é ao mesmo tempo uma biblioteca (importa-se) e um
+programa (corre-se). Sem o guarda, importar o módulo correria o programa — e é
+o que acontece a quem escreve `print` solto no topo de um ficheiro que depois
+quer reutilizar."""
+[exercise.given]
+"contas.py" = """
+def dobro(n):
+    return n * 2
+
+
+if __name__ == "__main__":
+    print("corri como programa")
+"""
+[[exercise.case]]
+name = "importa e chama"
+
+[[exercise]]
+id = "python/194"
+title = "Aleatório, mas repetível"
+level = 4
+filename = "sorteio.py"
+requires = ["python-modulos"]
+teaches = ["python-modulos"]
+allowed_imports = ["random"]
+statement = """
+Com `random.seed(42)` antes de tudo, imprime **três linhas**: três
+inteiros entre 1 e 100, obtidos com `random.randint(1, 100)`.
+
+Com a mesma semente, a saída é sempre a mesma — e é por isso que este exercício
+se pode avaliar."""
+solution = """
+import random
+
+random.seed(42)
+for _ in range(3):
+    print(random.randint(1, 100))
+"""
+hints = [
+  "O `random.seed(42)` fixa a sequência.",
+  "O `random.randint(a, b)` inclui os dois extremos.",
+  "Três chamadas, um `print` cada.",
+]
+explanation = """
+Os números não são aleatórios: são **pseudo**-aleatórios, gerados
+por uma fórmula a partir de uma semente. Mesma semente, mesma sequência, em
+qualquer máquina.
+
+É o que torna testável o código que usa aleatórios — e é a razão pela qual
+`random` não serve para criptografia: a sequência é previsível. Para isso há o
+módulo `secrets`.
+
+Sem `seed`, a semente vem do relógio, e um teste que dependa disso falha de vez
+em quando. É o pior tipo de teste."""
+[[exercise.case]]
+name = "tres sorteios"
+
+[[exercise]]
+id = "python/195"
+title = "Counter: contar sem ciclo"
+level = 4
+filename = "counter.py"
+requires = ["python-modulos", "python-colecoes"]
+teaches = ["python-modulos"]
+allowed_imports = ["collections"]
+statement = """
+Lê uma linha com palavras e imprime as **duas** mais frequentes,
+uma por linha, no formato `palavra contagem`, com o `Counter` do módulo
+`collections`.
+
+    a b a c a b
+    -> a 3
+       b 2"""
+solution = """
+from collections import Counter
+
+contagem = Counter(input().split())
+for palavra, quantas in contagem.most_common(2):
+    print(palavra, quantas)
+"""
+hints = [
+  "O `Counter(lista)` conta tudo de uma vez.",
+  "O `.most_common(2)` dá os dois mais frequentes, já ordenados.",
+  "Cada elemento é um par `(palavra, contagem)`.",
+]
+explanation = """
+O `Counter` é o dicionário de contagem do exercício 048, já
+escrito, testado e mais rápido. O `most_common` resolve a ordenação que lá
+precisou de um `key=lambda`.
+
+A lição não é «usa o Counter»: é saber o que já existe **depois** de saber
+escrevê-lo. Quem nunca escreveu o ciclo não percebe o que o `Counter` faz nem
+quando ele não serve.
+
+Empates: o `most_common` mantém a ordem de inserção entre contagens iguais — por
+isso este exercício usa dados sem empate na fronteira, e um que os tivesse
+precisaria de desempate explícito."""
+[[exercise.case]]
+stdin = """
+a b a c a b
+"""
+[[exercise.case]]
+stdin = """
+so so outro
+"""
+
+[[exercise]]
+id = "python/196"
+title = "Agrupar com defaultdict"
+level = 4
+filename = "agrupar.py"
+requires = ["python-modulos", "python-colecoes"]
+teaches = ["python-modulos"]
+allowed_imports = ["collections"]
+statement = """
+Lê uma linha com palavras e agrupa-as pela **primeira letra**.
+Imprime uma linha por letra, por ordem alfabética, no formato
+`letra: palavra, palavra`.
+
+    ana bo ava
+    -> a: ana, ava
+       b: bo
+
+Usa `defaultdict(list)` — sem o `if chave not in d`."""
+solution = """
+from collections import defaultdict
+
+grupos = defaultdict(list)
+for palavra in input().split():
+    grupos[palavra[0]].append(palavra)
+for letra in sorted(grupos):
+    print(f"{letra}: {', '.join(grupos[letra])}")
+"""
+hints = [
+  "O `defaultdict(list)` cria uma lista vazia na primeira vez que se usa uma chave.",
+  "Por isso o `append` funciona sem verificação nenhuma.",
+  "No fim, `sorted(grupos)` dá as letras por ordem.",
+]
+explanation = """
+O `defaultdict` tira do caminho o passo que se esquece: criar a
+lista na primeira vez. É o exercício 060 sem o `if`.
+
+O preço é discreto e vale a pena saber: **ler** uma chave que não existe num
+`defaultdict` **cria-a**. `grupos[\"z\"]` num `if` deixa um grupo vazio para
+trás, e isso aparece no `sorted` como uma linha a mais.
+
+Quando o que se quer é só ler com omissão, o `get` continua a ser a resposta."""
+[[exercise.case]]
+stdin = """
+ana bo ava
+"""
+[[exercise.case]]
+stdin = """
+so
+"""
+
+[[exercise]]
+id = "python/197"
+title = "Expressões regulares, o mínimo"
+level = 4
+filename = "regex.py"
+requires = ["python-modulos", "python-strings"]
+teaches = ["python-modulos"]
+allowed_imports = ["re"]
+statement = """
+Lê uma linha e imprime **três linhas**:
+
+1. a lista de todos os números que ela contém (como textos)
+2. a linha com todas as sequências de espaços reduzidas a um só
+3. `sim` ou `nao` para «a linha é um endereço de email simples?»
+
+Para o email, usa `re.fullmatch(r\"[a-z]+@[a-z]+\\.[a-z]{2,}\", linha)`."""
+solution = """
+import re
+
+linha = input()
+print(re.findall(r"\\d+", linha))
+print(re.sub(r"\\s+", " ", linha))
+if re.fullmatch(r"[a-z]+@[a-z]+\\.[a-z]{2,}", linha):
+    print("sim")
+else:
+    print("nao")
+"""
+hints = [
+  "O `r\"\\d+\"` é «um ou mais dígitos»; o `findall` devolve todos.",
+  "O `r\"\\s+\"` é «um ou mais espaços»; o `sub` substitui.",
+  "O `fullmatch` tem de casar a linha **toda**, ao contrário do `search`.",
+]
+explanation = """
+Três operações cobrem quase tudo o que se faz com regex: achar
+todos (`findall`), substituir (`sub`) e validar (`fullmatch`).
+
+O `r\"...\"` é obrigatório na prática: sem ele, o `\\d` seria interpretado pelo
+Python antes de chegar ao motor de regex, e padrões com `\\b` ou `\\\\` ficam
+ilegíveis.
+
+E a diferença que apanha todos: o `match` casa só no **início**, o `search` em
+qualquer sítio, o `fullmatch` tem de casar tudo. Validar com `match` aceita
+`ana@exemplo.pt-lixo`.
+
+Última nota, honesta: este padrão de email está errado para endereços reais —
+nenhuma regex de uma linha os valida. Para validar a sério, envia um email."""
+[[exercise.case]]
+stdin = """
+tem 3 gatos e 12 caes
+"""
+[[exercise.case]]
+stdin = """
+ana@exemplo.pt
+"""
+[[exercise.case]]
+stdin = """
+muito    espaco
+"""
+
+[[exercise]]
+id = "python/198"
+title = "Dois fios e um contador"
+level = 5
+filename = "fios.py"
+requires = ["python-classes"]
+teaches = ["python-concorrencia"]
+allowed_imports = ["threading"]
+statement = """
+Cria **dois** fios que incrementem o mesmo contador mil vezes cada
+um, protegidos por um `threading.Lock`. Espera pelos dois e imprime o contador.
+
+A saída é `2000` — sempre, e é esse o ponto."""
+solution = """
+import threading
+
+contador = 0
+lock = threading.Lock()
+
+
+def trabalhar():
+    global contador
+    for _ in range(1000):
+        with lock:
+            contador += 1
+
+
+fios = [threading.Thread(target=trabalhar) for _ in range(2)]
+for fio in fios:
+    fio.start()
+for fio in fios:
+    fio.join()
+print(contador)
+"""
+hints = [
+  "`threading.Thread(target=funcao)` cria; `.start()` arranca; `.join()` espera.",
+  "O `with lock:` garante que só um fio incrementa de cada vez.",
+  "Arranca os dois **antes** de esperar por qualquer um deles.",
+]
+explanation = """
+`contador += 1` parece uma operação e são três — ler, somar,
+escrever. Sem o `lock`, dois fios podem ler o mesmo valor antes de qualquer um
+escrever, e o resultado é 1997 em vez de 2000. **Às vezes.**
+
+É o pior tipo de bug que existe: o que passa nos testes. Numa máquina rápida e
+com mil voltas, pode nunca acontecer; em produção, com carga, acontece.
+
+E repara na ordem: arrancar os dois e **depois** esperar pelos dois. Com
+`start()` seguido de `join()` dentro do mesmo ciclo, o segundo fio só arrancava
+depois do primeiro acabar — e não havia concorrência nenhuma, só código mais
+complicado."""
+[[exercise.case]]
+name = "dois mil"
+
+[[exercise]]
+id = "python/199"
+title = "Duas corotinas"
+level = 5
+filename = "async.py"
+requires = ["python-concorrencia"]
+teaches = ["python-concorrencia"]
+allowed_imports = ["asyncio"]
+statement = """
+Escreve `async def dobro(n)` que faça `await asyncio.sleep(0)` e
+devolva `n * 2`. Numa `async def main()`, corre `dobro(1)` e `dobro(2)` com
+`asyncio.gather` e imprime a lista dos resultados.
+
+Arranca com `asyncio.run(main())`. A saída é `[2, 4]`."""
+solution = """
+import asyncio
+
+
+async def dobro(n):
+    await asyncio.sleep(0)
+    return n * 2
+
+
+async def main():
+    valores = await asyncio.gather(dobro(1), dobro(2))
+    print(valores)
+
+
+asyncio.run(main())
+"""
+hints = [
+  "Uma corotina declara-se com `async def` e espera com `await`.",
+  "O `asyncio.gather(a, b)` corre as duas e devolve os resultados.",
+  "Só o `asyncio.run(main())` arranca o laço de eventos.",
+]
+explanation = """
+Uma corotina não corre quando se chama: `dobro(1)` devolve um
+objecto, e só o `await` (ou o `gather`, ou o `run`) a executa. Chamar e esquecer
+o `await` é o erro número um — e o Python avisa com
+`coroutine was never awaited`.
+
+O `gather` devolve os resultados **na ordem em que foram pedidos**, não na
+ordem em que acabaram. É o que torna a saída previsível, e é o que permite
+testar código assíncrono.
+
+O `await asyncio.sleep(0)` é o idioma para «devolve o controlo ao laço agora».
+Um `time.sleep(0.1)` no mesmo sítio bloquearia o laço inteiro — o fio é um só."""
+[[exercise.case]]
+name = "dois e quatro"
+
+[[exercise]]
+id = "python/200"
+title = "Buscar muitas coisas de uma vez"
+level = 5
+filename = "muitas.py"
+requires = ["python-concorrencia", "python-compreensoes"]
+teaches = ["python-concorrencia"]
+allowed_imports = ["asyncio"]
+statement = """
+Lê uma linha com inteiros separados por espaços.
+
+Escreve `async def tratar(n)` que espere `n` **milésimos** de segundo
+(`await asyncio.sleep(n / 1000)`) e devolva `n * n`. Corre todos de uma vez com
+`asyncio.gather` e imprime a lista dos resultados.
+
+    3 1 2
+    -> [9, 1, 4]
+
+Repara na ordem da saída: é a ordem da **entrada**, não a ordem em que
+acabaram."""
+solution = """
+import asyncio
+
+
+async def tratar(n):
+    await asyncio.sleep(n / 1000)
+    return n * n
+
+
+async def main():
+    numeros = [int(x) for x in input().split()]
+    resultados = await asyncio.gather(*(tratar(n) for n in numeros))
+    print(resultados)
+
+
+asyncio.run(main())
+"""
+hints = [
+  "O `gather` aceita vários argumentos: espalha-os com `*(...)`.",
+  "A expressão geradora `tratar(n) for n in numeros` cria as corotinas.",
+  "Os resultados vêm na ordem dos argumentos, não na de chegada.",
+]
+explanation = """
+O último exercício do trilho junta três coisas: a expressão
+geradora que cria as corotinas, o `*` que as espalha pelos argumentos do
+`gather`, e a garantia de ordem que torna o resultado comparável.
+
+E mostra o que a concorrência serve: o `3` espera três milésimos, o `1` espera
+um, e o total é **três** milésimos, não seis. Com um `for` sequencial e
+`time.sleep`, seria a soma — e esse é todo o argumento a favor do `asyncio`
+quando um programa passa a vida à espera.
+
+O que isto **não** torna mais rápido é cálculo: se o `tratar` somasse um milhão
+de números em vez de esperar, o `gather` não ganhava nada — há um fio só. Para
+cálculo, `multiprocessing`."""
+[[exercise.case]]
+stdin = """
+3 1 2
+"""
+[[exercise.case]]
+stdin = """
+1
+"""
+[[exercise.case]]
+stdin = """
+5 5
+"""

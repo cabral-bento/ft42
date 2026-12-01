@@ -443,7 +443,9 @@ def test_o_nivel_e_um_Level_e_nao_um_int(pack):
     """
     for e in pack:
         assert isinstance(e.level, Level), f"{e.id}: {type(e.level).__name__}"
-        assert e.level.value == 4
+        #: Python começa no milestone 2 — nível 4 — e os três últimos
+        #: exercícios (concorrência e assincronia) são de perito.
+        assert e.level in (Level.AVANCADO, Level.PERITO), e.id
 
 
 def test_a_resposta_e_um_ficheiro_inteiro(pack, tmp_path):

@@ -1,0 +1,673 @@
+#  Trilho de Python, exercicios 151-165 -- ficheiros e caminhos.
+#
+#  O conceito e `python-ficheiros`. Comeca em imprimir um ficheiro e acaba num
+#  relatorio de contagem de palavras escrito em disco.
+#
+#  CUIDADO ao escrever exercicios deste conceito: o avaliador corre a
+#  referencia e a resposta na MESMA pasta, uma depois da outra. Um exercicio que
+#  ACRESCENTE a um ficheiro ja existente veria o que a referencia escreveu e
+#  divergiria sem culpa de ninguem. Por isso todos os que escrevem truncam
+#  primeiro (modo "w"), e nenhum le um ficheiro que outro tenha mudado.
+
+[[exercise]]
+id = "python/151"
+title = "Imprimir um ficheiro"
+level = 4
+filename = "mostrar.py"
+requires = ["python-strings"]
+teaches = ["python-ficheiros"]
+allowed_imports = []
+statement = """
+A pasta tem um ficheiro `dados.txt` com três linhas. Imprime-o tal
+como está, sem linhas em branco a mais.
+
+É o `cat` em duas linhas de Python."""
+solution = """
+with open("dados.txt") as f:
+    print(f.read(), end="")
+"""
+hints = [
+  "O `open(\"dados.txt\")` abre para leitura.",
+  "O `with` fecha o ficheiro no fim: `with open(...) as f:`.",
+  "O `f.read()` já traz as mudanças de linha: usa `print(..., end=\"\")`.",
+]
+explanation = """
+O `end=\"\"` é obrigatório: o conteúdo já acaba em mudança de linha e
+o `print` acrescentaria outra. É o erro que faz um `cat` de três linhas sair
+com seis.
+
+O `with` fecha o ficheiro mesmo que algo rebente no meio. Sem ele, o ficheiro
+fica aberto até o recolector de lixo passar — e numa escrita isso significa que
+os dados podem ainda não estar em disco quando o programa seguinte os lê."""
+[exercise.given]
+"dados.txt" = """
+primeira
+segunda
+terceira
+"""
+[[exercise.case]]
+name = "o ficheiro todo"
+
+[[exercise]]
+id = "python/152"
+title = "Numerar as linhas"
+level = 4
+filename = "numerar-ficheiro.py"
+requires = ["python-ficheiros", "python-controlo"]
+teaches = ["python-ficheiros"]
+allowed_imports = []
+statement = """
+A pasta tem `dados.txt`. Imprime cada linha precedida do número,
+no formato `1: primeira`, começando em 1.
+
+É o `cat -n`."""
+solution = """
+with open("dados.txt") as f:
+    for numero, linha in enumerate(f, 1):
+        print(f"{numero}: {linha.rstrip()}")
+"""
+hints = [
+  "`for linha in f:` dá uma linha de cada vez.",
+  "O `enumerate(f, 1)` numera a partir de 1.",
+  "Cada linha vem com a mudança de linha: tira-a com `.rstrip()`.",
+]
+explanation = """
+Iterar o ficheiro — e não `read()` seguido de `splitlines()` — é a
+forma que funciona com ficheiros de qualquer tamanho: lê uma linha por volta e
+nunca guarda mais do que isso.
+
+O `rstrip()` é o que evita as linhas em dobro. Repara que ele também tira
+espaços do fim: quando esses contam, usa-se `rstrip(\"\\n\")`."""
+[exercise.given]
+"dados.txt" = """
+primeira
+segunda
+terceira
+"""
+[[exercise.case]]
+name = "numeradas"
+
+[[exercise]]
+id = "python/153"
+title = "wc em cinco linhas"
+level = 4
+filename = "wc.py"
+requires = ["python-ficheiros"]
+teaches = ["python-ficheiros"]
+allowed_imports = []
+statement = """
+A pasta tem `texto.txt`. Imprime **três linhas**: o número de
+linhas, o de palavras e o de caracteres do ficheiro.
+
+É o `wc -l`, o `wc -w` e o `wc -c`, um por linha."""
+solution = """
+with open("texto.txt") as f:
+    conteudo = f.read()
+print(len(conteudo.splitlines()))
+print(len(conteudo.split()))
+print(len(conteudo))
+"""
+hints = [
+  "Lê tudo de uma vez com `f.read()`.",
+  "O `splitlines()` dá as linhas e o `split()` dá as palavras.",
+  "Os caracteres são o `len` do texto inteiro.",
+]
+explanation = """
+Três funções da linguagem fazem o trabalho do `wc`, e cada uma
+responde a uma pergunta diferente sobre o mesmo texto.
+
+O `len(conteudo)` conta **caracteres**, não bytes: num ficheiro com acentos,
+o `wc -c` dá um número maior, porque conta os bytes do UTF-8. O `wc -m` é o que
+corresponde a isto.
+
+E o `splitlines()` não conta uma linha vazia final — tal como o `wc -l`, que
+conta mudanças de linha."""
+[exercise.given]
+"texto.txt" = """
+ola mundo
+duas palavras aqui
+"""
+[[exercise.case]]
+name = "contagens"
+
+[[exercise]]
+id = "python/154"
+title = "Escrever e ler de volta"
+level = 4
+filename = "escrever.py"
+requires = ["python-ficheiros"]
+teaches = ["python-ficheiros"]
+allowed_imports = []
+statement = """
+Escreve um ficheiro `saida.txt` com duas linhas — `primeira` e
+`segunda` — e depois lê-o e imprime-o tal como está.
+
+Usa o modo `\"w\"` para escrever."""
+solution = """
+with open("saida.txt", "w") as f:
+    f.write("primeira\\n")
+    f.write("segunda\\n")
+
+with open("saida.txt") as f:
+    print(f.read(), end="")
+"""
+hints = [
+  "O segundo argumento do `open` é o modo: `\"w\"` para escrever.",
+  "O `f.write` **não** acrescenta a mudança de linha: escreve-a tu.",
+  "Depois abre outra vez, sem modo, para ler.",
+]
+explanation = """
+O `write` escreve exactamente o que recebe: sem o `\\n`, as duas
+linhas ficam colada uma à outra. É o oposto do `print`, que acrescenta a
+mudança de linha por omissão — e dá para escrever num ficheiro com
+`print(texto, file=f)`.
+
+O modo `\"w\"` **trunca**: se o ficheiro já existia, o conteúdo desaparece. É o
+que torna este exercício seguro de correr duas vezes — e é a razão pela qual
+abrir com `\"w\"` um ficheiro que se queria ler é a forma mais rápida de perder
+trabalho."""
+[[exercise.case]]
+name = "escreve e le"
+
+[[exercise]]
+id = "python/155"
+title = "Acrescentar ao fim"
+level = 4
+filename = "acrescentar.py"
+requires = ["python-ficheiros"]
+teaches = ["python-ficheiros"]
+allowed_imports = []
+statement = """
+Cria `registo.txt` com a linha `um` (modo `\"w\"`), acrescenta-lhe a
+linha `dois` (modo `\"a\"`), e imprime o ficheiro.
+
+A saída tem duas linhas, nesta ordem."""
+solution = """
+with open("registo.txt", "w") as f:
+    f.write("um\\n")
+
+with open("registo.txt", "a") as f:
+    f.write("dois\\n")
+
+with open("registo.txt") as f:
+    print(f.read(), end="")
+"""
+hints = [
+  "O modo `\"a\"` escreve no fim, sem apagar o que estava.",
+  "Começa com `\"w\"` para o ficheiro ficar sempre igual no início.",
+  "No fim, abre para ler e imprime com `end=\"\"`.",
+]
+explanation = """
+`\"a\"` é o modo dos ficheiros de registo: cada escrita vai para o
+fim, e duas execuções acumulam. É também a razão pela qual este exercício
+começa por truncar com `\"w\"` — sem isso, correr o programa duas vezes daria
+quatro linhas, e a saída dependeria do passado.
+
+Essa dependência do passado é precisamente o que um avaliador não pode ter: a
+referência e a tua resposta correm na mesma pasta, uma depois da outra."""
+[[exercise.case]]
+name = "duas linhas"
+
+[[exercise]]
+id = "python/156"
+title = "O ficheiro existe?"
+level = 4
+filename = "existe.py"
+requires = ["python-ficheiros"]
+teaches = ["python-ficheiros"]
+allowed_imports = ["pathlib"]
+statement = """
+A pasta tem `dados.txt` e não tem `ausente.txt`. Imprime **duas
+linhas**: `sim` ou `nao` para cada um deles, nessa ordem.
+
+Usa o `pathlib`."""
+solution = """
+from pathlib import Path
+
+for nome in ["dados.txt", "ausente.txt"]:
+    if Path(nome).exists():
+        print("sim")
+    else:
+        print("nao")
+"""
+hints = [
+  "O `Path(nome).exists()` devolve `True` ou `False`.",
+  "Importa com `from pathlib import Path`.",
+  "Percorre os dois nomes num `for`.",
+]
+explanation = """
+Perguntar antes é o padrão «olha antes de saltar». Funciona, e tem
+uma falha de princípio: entre a pergunta e a abertura, o ficheiro pode
+desaparecer. Num programa que corre sozinho não acontece; num servidor,
+acontece.
+
+A alternativa — tentar abrir e apanhar o `FileNotFoundError` — não tem essa
+janela e é a que o Python prefere. Fica para o conceito das excepções."""
+[exercise.given]
+"dados.txt" = """
+ola
+"""
+[[exercise.case]]
+name = "um existe, o outro nao"
+
+[[exercise]]
+id = "python/157"
+title = "As partes de um caminho"
+level = 4
+filename = "caminho.py"
+requires = ["python-ficheiros"]
+teaches = ["python-ficheiros"]
+allowed_imports = ["pathlib"]
+statement = """
+Parte de `p = Path(\"src/main.c\")` e imprime **cinco linhas**: o
+nome do ficheiro, o nome sem extensão, a extensão, a pasta de cima, e o mesmo
+caminho com a extensão trocada para `.o`."""
+solution = """
+from pathlib import Path
+
+p = Path("src/main.c")
+print(p.name)
+print(p.stem)
+print(p.suffix)
+print(p.parent)
+print(p.with_suffix(".o"))
+"""
+hints = [
+  "São quatro propriedades: `name`, `stem`, `suffix`, `parent`.",
+  "E um método: `with_suffix(\".o\")`.",
+  "O `print` de um `Path` mostra o caminho.",
+]
+explanation = """
+São as cinco operações que um Makefile faz com `$(notdir)`,
+`$(basename)`, `$(suffix)`, `$(dir)` e `$(patsubst %.c,%.o)` — com nomes que se
+leem.
+
+Nenhuma delas toca no disco: são contas sobre o texto do caminho. `Path(\"x\")`
+não exige que o `x` exista.
+
+E o `/` junta: `Path(\"src\") / \"main.c\"`. Somar textos com uma barra no meio
+funciona até ao primeiro caminho que já acaba em barra."""
+[[exercise.case]]
+name = "as cinco partes"
+
+[[exercise]]
+id = "python/158"
+title = "Ler um ficheiro numa linha"
+level = 4
+filename = "ler-curto.py"
+requires = ["python-ficheiros"]
+teaches = ["python-ficheiros"]
+allowed_imports = ["pathlib"]
+statement = """
+A pasta tem `dados.txt`. Copia-o para `copia.txt` e imprime o
+conteúdo da cópia.
+
+Usa `Path.read_text()` e `Path.write_text()` — sem `with` e sem `open`."""
+solution = """
+from pathlib import Path
+
+texto = Path("dados.txt").read_text()
+Path("copia.txt").write_text(texto)
+print(Path("copia.txt").read_text(), end="")
+"""
+hints = [
+  "O `read_text()` devolve o ficheiro todo num texto.",
+  "O `write_text(texto)` escreve e fecha, sem `with`.",
+  "No fim, lê a cópia e imprime com `end=\"\"`.",
+]
+explanation = """
+`read_text` e `write_text` abrem, fazem e fecham — por isso não
+precisam de `with`. São a forma certa para ficheiros pequenos e de uma só
+operação.
+
+Para ficheiros grandes continuam a ser a forma errada, pela mesma razão do
+`read()`: carregam tudo em memória. A regra é a mesma — uma leitura só e um
+ficheiro que cabe, `read_text`; linha a linha, `with open`."""
+[exercise.given]
+"dados.txt" = """
+uma linha
+outra linha
+"""
+[[exercise.case]]
+name = "copia e imprime"
+
+[[exercise]]
+id = "python/159"
+title = "grep num ficheiro"
+level = 4
+filename = "grep.py"
+requires = ["python-ficheiros", "python-strings"]
+teaches = ["python-ficheiros"]
+allowed_imports = []
+statement = """
+A pasta tem `registo.txt`. Lê uma palavra do stdin e imprime só as
+linhas do ficheiro que a contêm, sem a mudança de linha duplicada.
+
+    ERRO
+    -> 2024-01-01 ERRO disco cheio
+       2024-01-03 ERRO rede em baixo"""
+solution = """
+alvo = input().strip()
+with open("registo.txt") as f:
+    for linha in f:
+        if alvo in linha:
+            print(linha.rstrip())
+"""
+hints = [
+  "Lê primeiro a palavra do stdin, depois abre o ficheiro.",
+  "O `in` sobre uma linha pergunta «contém?».",
+  "Imprime com `.rstrip()` para não duplicar a mudança de linha.",
+]
+explanation = """
+É o `grep` em cinco linhas. O que o `grep` de verdade acrescenta
+são expressões regulares, opções e velocidade — mas a ideia é esta: percorrer,
+testar, imprimir.
+
+Repara que o ficheiro é percorrido **uma** vez e nada é guardado. Um `grep`
+escrito com `readlines()` funciona igual e gasta memória proporcional ao
+ficheiro; num registo de um gigabyte, só esta versão sobrevive."""
+[exercise.given]
+"registo.txt" = """
+2024-01-01 ERRO disco cheio
+2024-01-02 INFO tudo bem
+2024-01-03 ERRO rede em baixo
+"""
+[[exercise.case]]
+stdin = """
+ERRO
+"""
+[[exercise.case]]
+stdin = """
+INFO
+"""
+[[exercise.case]]
+stdin = """
+NADA
+"""
+
+[[exercise]]
+id = "python/160"
+title = "Ler um CSV à mão"
+level = 4
+filename = "csv-mao.py"
+requires = ["python-ficheiros", "python-strings"]
+teaches = ["python-ficheiros"]
+allowed_imports = []
+statement = """
+A pasta tem `notas.csv`, com linhas `nome,nota`. Imprime uma linha
+por aluno no formato `nome: nota+1` — a nota somada de um.
+
+    ana,15
+    bo,8
+    -> ana: 16
+       bo: 9"""
+solution = """
+with open("notas.csv") as f:
+    for linha in f:
+        linha = linha.strip()
+        if not linha:
+            continue
+        nome, nota = linha.split(",")
+        print(f"{nome}: {int(nota) + 1}")
+"""
+hints = [
+  "Limpa cada linha com `.strip()` antes de a partir.",
+  "O `split(\",\")` dá os dois campos, que se desempacotam.",
+  "A nota vem como texto: converte com `int(nota)`.",
+]
+explanation = """
+Um CSV simples parte-se com `split(\",\")` e chega. O que esta
+versão não aguenta é uma vírgula **dentro** de um campo
+(`\"Silva, Ana\",15`), e é para isso que existe o módulo `csv`.
+
+A regra prática: dados teus, `split` basta; dados de fora, módulo `csv`. A
+diferença aparece sempre no pior momento, com um nome que tem vírgula."""
+[exercise.given]
+"notas.csv" = """
+ana,15
+bo,8
+cid,20
+"""
+[[exercise.case]]
+name = "tres alunos"
+
+[[exercise]]
+id = "python/161"
+title = "Escrever um CSV"
+level = 4
+filename = "csv-escrever.py"
+requires = ["python-ficheiros"]
+teaches = ["python-ficheiros"]
+allowed_imports = []
+statement = """
+Escreve `saida.csv` com estas três linhas, nesta ordem:
+
+    nome,quadrado
+    2,4
+    3,9
+
+Depois lê o ficheiro e imprime-o. A segunda coluna é o quadrado da primeira,
+calculado pelo programa."""
+solution = """
+with open("saida.csv", "w") as f:
+    f.write("nome,quadrado\\n")
+    for n in [2, 3]:
+        f.write(f"{n},{n * n}\\n")
+
+with open("saida.csv") as f:
+    print(f.read(), end="")
+"""
+hints = [
+  "Escreve primeiro a linha de cabeçalho.",
+  "Depois um `for` sobre `[2, 3]`, com uma f-string por linha.",
+  "Cada `write` precisa do seu `\\n`.",
+]
+explanation = """
+Escrever um CSV à mão é juntar campos com vírgulas e não esquecer o
+`\\n`. Funciona enquanto nenhum campo tiver vírgula, aspas ou mudança de linha
+— e aí o módulo `csv` trata das aspas por ti.
+
+O cabeçalho é convenção, não obrigação: quem lê é que decide se a primeira
+linha são nomes de colunas ou dados. É a razão de o `csv.DictReader` existir."""
+[[exercise.case]]
+name = "escreve e le"
+
+[[exercise]]
+id = "python/162"
+title = "JSON, ida e volta"
+level = 4
+filename = "json-volta.py"
+requires = ["python-ficheiros", "python-colecoes"]
+teaches = ["python-ficheiros"]
+allowed_imports = ["json", "pathlib"]
+statement = """
+Parte de `dados = {\"nome\": \"ana\", \"notas\": [15, 18]}`. Escreve-o
+em `d.json`, lê-o de volta para outra variável, e imprime **duas linhas**: o
+nome lido e a soma das notas lidas."""
+solution = """
+import json
+from pathlib import Path
+
+dados = {"nome": "ana", "notas": [15, 18]}
+Path("d.json").write_text(json.dumps(dados))
+lido = json.loads(Path("d.json").read_text())
+print(lido["nome"])
+print(sum(lido["notas"]))
+"""
+hints = [
+  "O `json.dumps(dados)` transforma o dicionário em texto.",
+  "O `json.loads(texto)` faz o caminho de volta.",
+  "O que volta é um dicionário normal: `lido[\"nome\"]`.",
+]
+explanation = """
+O JSON é a forma de guardar estruturas sem inventar formato. Com
+`dumps`/`loads` trabalha-se com texto; com `dump`/`load` trabalha-se
+directamente com um ficheiro aberto.
+
+O que sobrevive à ida e volta: dicionários, listas, textos, números, `True`,
+`False` e `None`. O que não: tuplos (voltam como listas), conjuntos (erro),
+datas (erro) e as tuas classes. É a razão de uma estrutura guardada em JSON
+nunca voltar exactamente igual se contiver tuplos."""
+[[exercise.case]]
+name = "ida e volta"
+
+[[exercise]]
+id = "python/163"
+title = "Transformar um ficheiro noutro"
+level = 4
+filename = "transformar.py"
+requires = ["python-ficheiros", "python-strings"]
+teaches = ["python-ficheiros"]
+allowed_imports = []
+statement = """
+A pasta tem `entrada.txt`. Escreve `saida.txt` com as mesmas
+linhas em maiúsculas e sem linhas vazias, e imprime o resultado.
+
+Lê e escreve ao mesmo tempo: um `with` para cada."""
+solution = """
+with open("entrada.txt") as origem, open("saida.txt", "w") as destino:
+    for linha in origem:
+        if linha.strip():
+            destino.write(linha.upper())
+
+with open("saida.txt") as f:
+    print(f.read(), end="")
+"""
+hints = [
+  "Um `with` pode abrir dois ficheiros: `with open(a) as x, open(b, \"w\") as y:`.",
+  "Salta as linhas vazias com `if linha.strip():`.",
+  "O `linha.upper()` já tem a mudança de linha no fim.",
+]
+explanation = """
+Ler e escrever ao mesmo tempo, linha a linha, é o padrão que
+funciona com ficheiros de qualquer tamanho: nunca há mais do que uma linha em
+memória.
+
+O `with` com dois ficheiros fecha os dois, em ordem inversa, mesmo com uma
+excepção pelo meio.
+
+E repara que o `upper()` é aplicado à linha **com** a mudança de linha. Não há
+problema: as mudanças de linha não têm maiúsculas. Mas quando a transformação
+não é inocente, o `rstrip()` vem primeiro."""
+[exercise.given]
+"entrada.txt" = """
+primeira
+
+segunda
+"""
+[[exercise.case]]
+name = "maiusculas, sem vazias"
+
+[[exercise]]
+id = "python/164"
+title = "Contar palavras de um ficheiro"
+level = 4
+filename = "contar-ficheiro.py"
+requires = ["python-ficheiros", "python-colecoes"]
+teaches = ["python-ficheiros"]
+allowed_imports = []
+statement = """
+A pasta tem `texto.txt`. Imprime cada palavra diferente e quantas
+vezes aparece, uma por linha, no formato `palavra contagem`, ordenadas por
+contagem decrescente e, em caso de empate, alfabeticamente.
+
+Ignora maiúsculas."""
+solution = """
+contagem = {}
+with open("texto.txt") as f:
+    for linha in f:
+        for palavra in linha.lower().split():
+            contagem[palavra] = contagem.get(palavra, 0) + 1
+for palavra, quantas in sorted(contagem.items(), key=lambda p: (-p[1], p[0])):
+    print(palavra, quantas)
+"""
+hints = [
+  "Dois ciclos: as linhas do ficheiro, e as palavras de cada linha.",
+  "Normaliza com `.lower()` antes de contar.",
+  "`key=lambda p: (-p[1], p[0])` ordena por contagem e desempata por nome.",
+]
+explanation = """
+É o `tr -s ' ' '\\n' | sort | uniq -c | sort -rn` da shell, com o
+desempate que o `sort -rn` não dá — e com uma passagem só pelo ficheiro.
+
+O `split()` dentro do `lower()` resolve espaços repetidos, tabulações e a
+mudança de linha de uma vez. Não resolve pontuação: `casa.` e `casa` contam
+como palavras diferentes, e é aí que entra o `strip(\".,!?\")` ou uma expressão
+regular."""
+[exercise.given]
+"texto.txt" = """
+a casa e a casa
+o cao
+"""
+[[exercise.case]]
+name = "contagem ordenada"
+
+[[exercise]]
+id = "python/165"
+title = "Um relatório em disco"
+level = 4
+filename = "relatorio.py"
+requires = ["python-ficheiros", "python-colecoes", "python-strings"]
+teaches = ["python-ficheiros"]
+allowed_imports = ["pathlib"]
+statement = """
+A pasta tem `notas.csv`, com linhas `nome,nota`.
+
+Escreve `relatorio.txt` com uma linha por aluno — nome alinhado à esquerda na
+largura do nome mais longo, um espaço, e a nota a dois dígitos — ordenadas por
+nota decrescente, e **uma última linha** com `media: ` e a média a uma casa
+decimal.
+
+Depois imprime o ficheiro que escreveste.
+
+    ana,15
+    bo,8
+    -> ana 15
+       bo  08
+       media: 11.5"""
+solution = """
+from pathlib import Path
+
+alunos = []
+for linha in Path("notas.csv").read_text().splitlines():
+    linha = linha.strip()
+    if not linha:
+        continue
+    nome, nota = linha.split(",")
+    alunos.append((nome, int(nota)))
+
+largura = max(len(nome) for nome, _ in alunos)
+media = sum(nota for _, nota in alunos) / len(alunos)
+linhas = [
+    f"{nome:<{largura}} {nota:02d}"
+    for nome, nota in sorted(alunos, key=lambda p: (-p[1], p[0]))
+]
+linhas.append(f"media: {media:.1f}")
+Path("relatorio.txt").write_text("\\n".join(linhas) + "\\n")
+print(Path("relatorio.txt").read_text(), end="")
+"""
+hints = [
+  "Lê tudo primeiro: a largura e a média só se sabem depois.",
+  "Constrói as linhas numa lista e escreve com `\"\\n\".join(linhas) + \"\\n\"`.",
+  "A largura vai dentro das chaves: `f\"{nome:<{largura}} {nota:02d}\"`.",
+]
+explanation = """
+Junta o conceito todo e o anterior: ler, converter, medir, ordenar
+por dois critérios, formatar com largura calculada, escrever e reler.
+
+O `\"\\n\".join(linhas) + \"\\n\"` é a forma de escrever um ficheiro de texto
+correcto: separador **entre** as linhas e uma mudança de linha final. Um
+ficheiro de texto sem a última mudança de linha faz o `wc -l` contar uma linha a
+menos e o `cat` colar a saída seguinte à última linha.
+
+Esta é também a forma de todo o programa que escreve um relatório: recolher,
+calcular, formatar, escrever de uma vez — e não escrever à medida que lê, que é
+o que impede qualquer alinhamento."""
+[exercise.given]
+"notas.csv" = """
+ana,15
+bo,8
+cid,20
+"""
+[[exercise.case]]
+name = "relatorio completo"

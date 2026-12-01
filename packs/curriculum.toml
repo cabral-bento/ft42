@@ -485,6 +485,42 @@ level = 4
 requires = ["python-colecoes"]
 
 [[concept]]
+id = "python-compreensoes"
+name = "Python: compreensoes e funcoes anonimas"
+level = 4
+requires = ["python-controlo", "python-strings"]
+
+[[concept]]
+id = "python-funcoes"
+name = "Python: funcoes"
+level = 4
+requires = ["python-compreensoes"]
+
+[[concept]]
+id = "python-ficheiros"
+name = "Python: ficheiros e caminhos"
+level = 4
+requires = ["python-funcoes"]
+
+[[concept]]
+id = "python-excecoes"
+name = "Python: excepcoes"
+level = 4
+requires = ["python-ficheiros"]
+
+[[concept]]
+id = "python-classes"
+name = "Python: classes e objectos"
+level = 4
+requires = ["python-excecoes"]
+
+[[concept]]
+id = "python-modulos"
+name = "Python: modulos e biblioteca padrao"
+level = 4
+requires = ["python-classes"]
+
+[[concept]]
 id = "python-ambiente"
 name = "Python: ambientes virtuais e pacotes"
 level = 4
@@ -499,6 +535,12 @@ requires = ["python-ambiente"]
 # ===========================================================================
 #  NÍVEL 5 — perito: C++, cub3d/miniRT, webserv, transcendence
 # ===========================================================================
+
+[[concept]]
+id = "python-concorrencia"
+name = "Python: concorrencia e assincronia"
+level = 5
+requires = ["python-modulos"]
 
 [[concept]]
 id = "cpp-classe"

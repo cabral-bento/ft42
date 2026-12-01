@@ -1,0 +1,713 @@
+#  Trilho de Python, exercicios 166-178 -- excepcoes.
+#
+#  O conceito e `python-excecoes`. Comeca em apanhar um `ValueError` e acaba num
+#  validador que escreve para o stderr e sai com codigo diferente de zero.
+#
+#  O avaliador compara o stdout, o codigo de saida e o stderr por vazio/nao
+#  vazio -- nunca pelo texto da mensagem de erro, que e escolha de quem
+#  escreve. Por isso os exercicios dizem o que imprimir no stdout e so exigem
+#  "alguma mensagem" no stderr.
+
+[[exercise]]
+id = "python/166"
+title = "Apanhar a conversão falhada"
+level = 4
+filename = "tentar-int.py"
+requires = ["python-tipos"]
+teaches = ["python-excecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha. Se for um inteiro, imprime o dobro. Se não for,
+imprime `invalido`.
+
+Usa `try`/`except ValueError` — não valides com `isdigit`."""
+solution = """
+try:
+    n = int(input())
+except ValueError:
+    print("invalido")
+else:
+    print(n * 2)
+"""
+hints = [
+  "O `int(\"ola\")` levanta `ValueError`.",
+  "A forma é `try:` com a conversão, e `except ValueError:` com o aviso.",
+  "O `else` do `try` corre quando não houve excepção.",
+]
+explanation = """
+Tentar e tratar o erro (EAFP) é o que o Python prefere a verificar
+antes (LBYL). E é mais correcto: o `int()` aceita sinal, espaços à volta e
+sublinhados, e nenhuma validação manual com `isdigit` cobre isso tudo — o
+exercício 022 mostrou-o a fazer o contrário.
+
+O `else` existe para o `n * 2` não estar dentro do `try`. Se estivesse, um erro
+na multiplicação seria apanhado pelo mesmo `except` e reportado como «não é um
+número», o que seria mentira."""
+[[exercise.case]]
+stdin = """
+21
+"""
+[[exercise.case]]
+stdin = """
+ola
+"""
+[[exercise.case]]
+stdin = """
+-5
+"""
+[[exercise.case]]
+stdin = """
+3.5
+"""
+
+[[exercise]]
+id = "python/167"
+title = "A mensagem da excepção"
+level = 4
+filename = "mensagem.py"
+requires = ["python-excecoes"]
+teaches = ["python-excecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha, tenta convertê-la em inteiro e, se falhar, imprime
+**duas linhas**: o nome da classe da excepção e a mensagem que ela traz.
+
+Com `ola`, a primeira linha é `ValueError`.
+
+Se não falhar, imprime só o número."""
+solution = """
+try:
+    n = int(input())
+except ValueError as erro:
+    print(type(erro).__name__)
+    print(erro)
+else:
+    print(n)
+"""
+hints = [
+  "O `as erro` dá acesso ao objecto da excepção.",
+  "O `print(erro)` mostra a mensagem.",
+  "O nome da classe é `type(erro).__name__`.",
+]
+explanation = """
+A excepção é um objecto: tem classe, tem mensagem e pode ter mais
+dados. É o que a torna mais útil do que um código de retorno — um `-1` não diz
+o que correu mal.
+
+A mensagem do `int()` é `invalid literal for int() with base 10: 'ola'`, e
+inclui o valor que falhou. É exactamente o tipo de informação que uma mensagem
+de erro própria também deve dar: não «valor inválido», mas **qual**."""
+[[exercise.case]]
+stdin = """
+ola
+"""
+[[exercise.case]]
+stdin = """
+42
+"""
+
+[[exercise]]
+id = "python/168"
+title = "finally corre sempre"
+level = 4
+filename = "finally.py"
+requires = ["python-excecoes"]
+teaches = ["python-excecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha e tenta convertê-la em inteiro. Imprime:
+
+- `ok` se conseguiu
+- `falhou` se não conseguiu
+- e `fim` **sempre**, em último
+
+Com `ola`, a saída é `falhou` e depois `fim`."""
+solution = """
+try:
+    int(input())
+except ValueError:
+    print("falhou")
+else:
+    print("ok")
+finally:
+    print("fim")
+"""
+hints = [
+  "São quatro blocos: `try`, `except`, `else` e `finally`.",
+  "O `else` corre quando **não** houve excepção.",
+  "O `finally` corre nos dois casos, e é sempre o último.",
+]
+explanation = """
+O `finally` corre com excepção, sem excepção, e até quando há um
+`return` no meio. É onde se liberta o que se tomou — um ficheiro, um lock, uma
+ligação.
+
+O `with` existe para isso não ter de ser escrito à mão: `with open(...)` é um
+`try/finally` com o `close` no `finally`, já feito e sem forma de esquecer.
+
+A ordem dos quatro blocos é fixa, e é a ordem em que correm — excepto o
+`finally`, que corre sempre em último."""
+[[exercise.case]]
+stdin = """
+42
+"""
+[[exercise.case]]
+stdin = """
+ola
+"""
+
+[[exercise]]
+id = "python/169"
+title = "Levantar uma excepção"
+level = 4
+filename = "levantar.py"
+requires = ["python-excecoes", "python-funcoes"]
+teaches = ["python-excecoes"]
+allowed_imports = []
+statement = """
+Escreve `nota(valor)` que devolva o valor se estiver entre 0 e 20, e
+que levante `ValueError` com a mensagem `nota fora do intervalo: <valor>` se não
+estiver.
+
+Lê um inteiro do stdin, chama a função dentro de um `try`, e imprime a nota ou a
+mensagem da excepção."""
+solution = """
+def nota(valor):
+    if not 0 <= valor <= 20:
+        raise ValueError(f"nota fora do intervalo: {valor}")
+    return valor
+
+
+try:
+    print(nota(int(input())))
+except ValueError as erro:
+    print(erro)
+"""
+hints = [
+  "O `raise ValueError(\"...\")` levanta a excepção com uma mensagem.",
+  "A condição `0 <= valor <= 20` é uma cadeia de comparações.",
+  "Quem chama apanha com `except ValueError as erro:` e imprime o `erro`.",
+]
+explanation = """
+A função não decide o que fazer com o erro — levanta e deixa quem
+a chamou decidir. É a diferença entre uma função reutilizável e uma função que
+imprime coisas no meio de um programa que podia estar a escrever um relatório.
+
+A mensagem inclui o valor. «Nota inválida» obriga quem lê a ir procurar qual
+era; «nota fora do intervalo: 50» já responde.
+
+Repara que o `int(input())` está dentro do `try`, e por isso uma entrada que não
+seja número também é apanhada — pelo mesmo `except`, e com a mensagem do `int`.
+As duas falhas têm o mesmo tipo, e às vezes isso é exactamente o que se quer."""
+[[exercise.case]]
+stdin = """
+15
+"""
+[[exercise.case]]
+stdin = """
+50
+"""
+[[exercise.case]]
+stdin = """
+-1
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+
+[[exercise]]
+id = "python/170"
+title = "Uma excepção própria"
+level = 4
+filename = "propria.py"
+requires = ["python-excecoes"]
+teaches = ["python-excecoes"]
+allowed_imports = []
+statement = """
+Define `class NotaInvalida(Exception)` e escreve `nota(valor)` que
+a levante quando o valor não estiver entre 0 e 20.
+
+Lê um inteiro e imprime **duas linhas**: `NotaInvalida` ou `ok`, e a mensagem da
+excepção ou o valor.
+
+Com `50`:
+
+    NotaInvalida
+    nota fora do intervalo: 50"""
+solution = """
+class NotaInvalida(Exception):
+    pass
+
+
+def nota(valor):
+    if not 0 <= valor <= 20:
+        raise NotaInvalida(f"nota fora do intervalo: {valor}")
+    return valor
+
+
+try:
+    valor = nota(int(input()))
+except NotaInvalida as erro:
+    print("NotaInvalida")
+    print(erro)
+else:
+    print("ok")
+    print(valor)
+"""
+hints = [
+  "`class NotaInvalida(Exception): pass` basta: herda tudo o que precisa.",
+  "O `raise NotaInvalida(\"...\")` funciona como o `ValueError`.",
+  "O `except NotaInvalida as erro:` apanha só esta, e não outras.",
+]
+explanation = """
+Uma excepção própria é uma classe que herda de `Exception` — e o
+`pass` é o corpo todo de que precisa. O valor está no nome: quem chama pode
+apanhar **a tua** falha e deixar passar as outras.
+
+Com `ValueError`, um `except ValueError` apanharia também a conversão falhada
+do `int()`, e os dois erros ficariam indistinguíveis. Com uma classe própria,
+não.
+
+É a mesma razão pela qual este projeto tem `LibraryError`, `PyPackError` e
+`KeyConflict`: cada um diz de que parte veio o problema."""
+[[exercise.case]]
+stdin = """
+50
+"""
+[[exercise.case]]
+stdin = """
+15
+"""
+
+[[exercise]]
+id = "python/171"
+title = "KeyError, ou get"
+level = 4
+filename = "chave.py"
+requires = ["python-excecoes", "python-colecoes"]
+teaches = ["python-excecoes"]
+allowed_imports = []
+statement = """
+Parte de `idades = {\"ana\": 30}`. Lê um nome e imprime **duas
+linhas**: a idade com `d[chave]` dentro de um `try` (ou `sem registo` se
+levantar), e a idade com `get` e omissão `0`."""
+solution = """
+idades = {"ana": 30}
+nome = input().strip()
+try:
+    print(idades[nome])
+except KeyError:
+    print("sem registo")
+print(idades.get(nome, 0))
+"""
+hints = [
+  "O `d[chave]` levanta `KeyError` quando a chave não existe.",
+  "O `get` nunca levanta: devolve a omissão.",
+  "Primeiro o `try`, depois o `get`.",
+]
+explanation = """
+São as duas formas, e a escolha é sobre significado: `d[k]` diz
+«tem de estar lá» e falha alto quando não está; `get` diz «se não estiver, uso
+isto».
+
+Usar `get` onde a chave **tinha** de existir esconde um bug: o programa segue
+com o valor de omissão e o erro aparece mais tarde, longe da causa.
+
+E a mensagem de um `KeyError` é só a chave que faltou. É pouco, mas é o
+suficiente — e é mais do que o `NULL` que uma tabela de dispersão em C
+devolveria."""
+[[exercise.case]]
+stdin = """
+ana
+"""
+[[exercise.case]]
+stdin = """
+zeca
+"""
+
+[[exercise]]
+id = "python/172"
+title = "Índice fora da lista"
+level = 4
+filename = "indice.py"
+requires = ["python-excecoes", "python-colecoes"]
+teaches = ["python-excecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com palavras e uma segunda linha com um número.
+Imprime a palavra nessa posição (a contar de zero), ou `fora` se a posição não
+existir.
+
+Usa `try`/`except IndexError`."""
+solution = """
+palavras = input().split()
+posicao = int(input())
+try:
+    print(palavras[posicao])
+except IndexError:
+    print("fora")
+"""
+hints = [
+  "O índice fora da lista levanta `IndexError`.",
+  "Não precisas de comparar com `len`: o `try` resolve.",
+  "Atenção: um índice negativo grande também dá `IndexError`.",
+]
+explanation = """
+O `IndexError` é a rede que o C não tem: `palavras[99]` em C lê
+memória de outra pessoa e muitas vezes não se queixa, e esse é o bug mais caro
+que há — o programa continua com dados inventados.
+
+Repara que um índice **negativo** não é um erro: `-1` é o último. Só `-99` numa
+lista de três é que passa do início. A validação com `0 <= i < len` recusaria o
+`-1`, que é legítimo; o `try` aceita-o."""
+[[exercise.case]]
+stdin = """
+a b c
+1
+"""
+[[exercise.case]]
+stdin = """
+a b c
+9
+"""
+[[exercise.case]]
+stdin = """
+a b c
+-1
+"""
+
+[[exercise]]
+id = "python/173"
+title = "Divisão por zero"
+level = 4
+filename = "zero.py"
+requires = ["python-excecoes"]
+teaches = ["python-excecoes"]
+allowed_imports = []
+statement = """
+Lê dois inteiros e imprime a divisão real do primeiro pelo segundo
+com duas casas decimais, ou `divisao por zero` se o segundo for zero.
+
+Usa `try`/`except ZeroDivisionError`."""
+solution = """
+a = int(input())
+b = int(input())
+try:
+    print(f"{a / b:.2f}")
+except ZeroDivisionError:
+    print("divisao por zero")
+"""
+hints = [
+  "O `a / 0` levanta `ZeroDivisionError`.",
+  "Põe só a divisão dentro do `try`.",
+  "A formatação com `:.2f` pode ficar dentro ou fora: escolhe.",
+]
+explanation = """
+Em C, dividir um inteiro por zero é **comportamento indefinido**: o
+programa pode dar *segmentation fault*, pode dar um número qualquer, pode
+continuar. Com reais dá `inf` ou `nan`, que se propagam em silêncio por todas
+as contas seguintes.
+
+Em Python é uma excepção, com o nome do problema e a linha. É a diferença entre
+um erro que se lê e um que se investiga durante uma tarde.
+
+A nota curiosa: `0.0 / 0` também levanta, mas `float(\"inf\")` existe e
+`1e400` dá `inf` sem se queixar."""
+[[exercise.case]]
+stdin = """
+7
+2
+"""
+[[exercise.case]]
+stdin = """
+7
+0
+"""
+[[exercise.case]]
+stdin = """
+0
+5
+"""
+
+[[exercise]]
+id = "python/174"
+title = "O ficheiro que não existe"
+level = 4
+filename = "sem-ficheiro.py"
+requires = ["python-excecoes", "python-ficheiros"]
+teaches = ["python-excecoes"]
+allowed_imports = []
+statement = """
+A pasta tem `existe.txt` e não tem `ausente.txt`. Lê um nome de
+ficheiro do stdin e imprime o seu conteúdo, ou `sem ficheiro` se ele não
+existir.
+
+Usa `try`/`except FileNotFoundError` — não uses `exists`."""
+solution = """
+nome = input().strip()
+try:
+    with open(nome) as f:
+        print(f.read(), end="")
+except FileNotFoundError:
+    print("sem ficheiro")
+"""
+hints = [
+  "O `open` de um ficheiro inexistente levanta `FileNotFoundError`.",
+  "O `with` fica dentro do `try`.",
+  "O `print(f.read(), end=\"\")` imprime o conteúdo sem linha a mais.",
+]
+explanation = """
+Isto é o EAFP contra o LBYL do exercício 156, e aqui a diferença é
+de princípio: entre o `if p.exists()` e o `open(p)` há um instante em que o
+ficheiro pode desaparecer. Num programa que corre sozinho nunca acontece; num
+servidor, acontece — e chama-se condição de corrida.
+
+A versão com `try` não tem essa janela: a pergunta e a acção são a mesma
+operação do sistema.
+
+E apanha mais casos pelo preço de um: uma pasta em vez de um ficheiro, permissão
+negada, nome inválido — cada um com a sua excepção, todas subclasses de
+`OSError`."""
+[exercise.given]
+"existe.txt" = """
+conteudo
+"""
+[[exercise.case]]
+stdin = """
+existe.txt
+"""
+[[exercise.case]]
+stdin = """
+ausente.txt
+"""
+
+[[exercise]]
+id = "python/175"
+title = "Duas excepções, um except"
+level = 4
+filename = "duas.py"
+requires = ["python-excecoes", "python-colecoes"]
+teaches = ["python-excecoes"]
+allowed_imports = []
+statement = """
+Lê uma linha com inteiros separados por espaços e uma segunda linha
+com um índice. Imprime `100 / numeros[indice]` com duas casas decimais, ou
+`erro` se o índice não existir **ou** se o número nessa posição for zero.
+
+Apanha as duas excepções no mesmo `except`."""
+solution = """
+numeros = [int(x) for x in input().split()]
+indice = int(input())
+try:
+    print(f"{100 / numeros[indice]:.2f}")
+except (IndexError, ZeroDivisionError):
+    print("erro")
+"""
+hints = [
+  "Um `except` aceita um tuplo de excepções: `except (A, B):`.",
+  "As duas falhas possíveis são o índice e a divisão.",
+  "Os parêntesis do tuplo são obrigatórios.",
+]
+explanation = """
+`except (A, B):` apanha as duas e trata-as igual. É honesto quando
+a resposta é a mesma; quando não é, são dois `except` separados — e podem ser
+quantos quiseres, testados por ordem.
+
+O que **não** se faz é `except Exception:` para apanhar estas duas: isso
+apanharia também o `ValueError` do `int()`, um `KeyboardInterrupt`, e um erro de
+programação teu. Apanhar demasiado esconde o bug que querias ver."""
+[[exercise.case]]
+stdin = """
+1 2 4
+2
+"""
+[[exercise.case]]
+stdin = """
+1 2 4
+9
+"""
+[[exercise.case]]
+stdin = """
+1 0 4
+1
+"""
+
+[[exercise]]
+id = "python/176"
+title = "assert é para o programador"
+level = 4
+filename = "assercao.py"
+requires = ["python-excecoes", "python-funcoes"]
+teaches = ["python-excecoes"]
+allowed_imports = []
+statement = """
+Escreve `media(valores)` que devolva a média de uma lista de
+inteiros, com um `assert` a garantir que a lista não está vazia.
+
+Imprime **duas linhas**: a média de `[2, 4]`, e a mensagem do `AssertionError`
+que a chamada `media([])` levanta, apanhada num `try`.
+
+A mensagem da asserção é `a lista está vazia`."""
+solution = """
+def media(valores):
+    assert valores, "a lista está vazia"
+    return sum(valores) / len(valores)
+
+
+print(media([2, 4]))
+try:
+    media([])
+except AssertionError as erro:
+    print(erro)
+"""
+hints = [
+  "A forma é `assert condicao, \"mensagem\"`.",
+  "Uma lista vazia é falsa, por isso `assert valores` basta.",
+  "O `AssertionError` apanha-se como qualquer outra excepção.",
+]
+explanation = """
+O `assert` documenta e verifica uma suposição: «aqui, isto tem de
+ser verdade». Falha com `AssertionError` e a mensagem que lhe deres.
+
+E desaparece com `python -O`. Por isso **nunca** se usa para validar entrada do
+utilizador: a validação que desaparece não é validação, e o programa optimizado
+passa a aceitar a lista vazia e a rebentar no `len`.
+
+A regra: `assert` para erros de programação (que nunca deviam acontecer), `raise`
+para erros de dados (que acontecem sempre)."""
+[[exercise.case]]
+name = "sem entrada"
+
+[[exercise]]
+id = "python/177"
+title = "Falhar como um programa de Unix"
+level = 4
+filename = "sair.py"
+requires = ["python-excecoes"]
+teaches = ["python-excecoes"]
+allowed_imports = ["sys"]
+statement = """
+Lê uma linha. Se for um inteiro, imprime o dobro no stdout e sai
+com código `0`. Se não for, escreve uma mensagem no **stderr** e sai com código
+`1`.
+
+Nada vai para o stdout no caso de erro."""
+solution = """
+import sys
+
+try:
+    n = int(input())
+except ValueError:
+    print("entrada invalida", file=sys.stderr)
+    sys.exit(1)
+print(n * 2)
+"""
+hints = [
+  "O `print(..., file=sys.stderr)` escreve no stderr.",
+  "O `sys.exit(1)` termina o programa com código 1.",
+  "No caso de erro, o stdout tem de ficar vazio.",
+]
+explanation = """
+As três saídas de um programa de Unix: o stdout são os **dados**, o
+stderr são as **mensagens**, e o código de saída é o **veredicto**. Quem o
+chama — uma shell, um Makefile, outro programa — depende das três.
+
+É por isso que uma mensagem de erro no stdout é um bug: contamina os dados de
+quem está no outro lado do pipe. E é por isso que `ft42` compara o stdout
+caractere a caractere e o stderr só por vazio ou não vazio.
+
+O `sys.exit(1)` levanta `SystemExit`, que é uma excepção como as outras — mas
+que o `except Exception` **não** apanha, de propósito."""
+[[exercise.case]]
+stdin = """
+21
+"""
+[[exercise.case]]
+stdin = """
+ola
+"""
+
+[[exercise]]
+id = "python/178"
+title = "Um validador completo"
+level = 4
+filename = "validar.py"
+requires = ["python-excecoes", "python-ficheiros", "python-colecoes"]
+teaches = ["python-excecoes"]
+allowed_imports = ["sys"]
+statement = """
+Lê linhas no formato `nome,nota` do stdin até ao fim da entrada.
+
+Para cada linha **válida** — dois campos, nota inteira entre 0 e 20 — imprime
+`nome nota` no stdout. Para cada linha inválida, escreve uma mensagem no stderr
+e continua.
+
+No fim, imprime no stdout `validas: N` e `invalidas: M`. Se houver alguma
+inválida, sai com código `1`; senão, com `0`."""
+solution = """
+import sys
+
+validas = 0
+invalidas = 0
+for linha in sys.stdin:
+    linha = linha.strip()
+    if not linha:
+        continue
+    try:
+        nome, nota = linha.split(",")
+        valor = int(nota)
+        if not 0 <= valor <= 20:
+            raise ValueError(f"nota fora do intervalo: {valor}")
+    except ValueError as erro:
+        print(f"linha invalida: {linha} ({erro})", file=sys.stderr)
+        invalidas += 1
+        continue
+    print(nome, valor)
+    validas += 1
+print(f"validas: {validas}")
+print(f"invalidas: {invalidas}")
+if invalidas:
+    sys.exit(1)
+"""
+hints = [
+  "O `split(\",\")` com o número errado de campos levanta `ValueError` ao desempacotar.",
+  "Levanta tu mesmo o `ValueError` quando a nota está fora do intervalo: cai no mesmo `except`.",
+  "O `continue` depois do `except` passa à linha seguinte sem parar o programa.",
+]
+explanation = """
+Junta tudo: ler do stdin, validar com excepções, separar dados de
+mensagens, contar e escolher o código de saída.
+
+Três coisas que este exercício ensina de propósito:
+
+**O desempacotamento falhado é um `ValueError`.** `a, b = \"x\".split(\",\")`
+levanta `ValueError: not enough values to unpack` — a mesma classe que o `int()`
+usa, e é por isso que um `except ValueError` apanha os dois problemas.
+
+**Levantar para dentro do próprio `try`** é um idioma legítimo: a nota fora do
+intervalo não é uma excepção da linguagem, mas tratá-la como se fosse mantém o
+tratamento num sítio só.
+
+**Um programa que processa muitas linhas não pára na primeira falha.** Reporta,
+conta, continua, e diz no fim quantas falharam — com um código de saída que
+quem o chamou possa testar."""
+[[exercise.case]]
+stdin = """
+ana,15
+bo,99
+cid,20
+"""
+[[exercise.case]]
+stdin = """
+ana,15
+"""
+[[exercise.case]]
+stdin = """
+sem-virgula
+"""
+[[exercise.case]]
+stdin = """
+ana,abc
+bo,-1
+"""
