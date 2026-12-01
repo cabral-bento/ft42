@@ -15,13 +15,13 @@ o que falta está na ordem em que se faz.
 
 | trilho | agora | alvo | falta |
 |---|---|---|---|
-| shell | 140 | 200 | 60 |
+| shell | **200** | 200 | **0** |
 | make | 50 | 200 | 150 |
 | exames (C) | 70 | 200 | 130 |
 | python | **200** | 200 | **0** |
-| **exercícios** | **460** | **800** | **340** |
-| conceitos na escada | 101 | ~120 | ~19 |
-| páginas de biblioteca | 180 | ~360 | ~180 |
+| **exercícios** | **520** | **800** | **280** |
+| conceitos na escada | 103 | ~120 | ~17 |
+| páginas de biblioteca | 186 | ~360 | ~174 |
 
 Nenhum número destes é negociável para baixo, mas também não se cumpre num
 empurrão: cada lote tem de passar a suite, e a suite corre **a solução de
@@ -168,7 +168,9 @@ espaço de ids próprio para não colidirem com o que o examshell numerou.
 - [x] Shell 051–080 · `shell-filtros`
 - [x] Shell 081–110 · `shell-sed-awk`
 - [x] Shell 111–140 · `shell-ficheiros`
-- [ ] Shell 141–200 · guiões e robustez
+- [x] Shell 141–175 · `shell-guiao`
+- [x] Shell 176–200 · `shell-robusto`
+- [x] **Shell completo: 200 exercícios, 5 conceitos novos, 15 páginas**
 - [ ] Makefile 051–200
 - [ ] C 100–299
 - [ ] Retrofit do formato de man às 138 páginas antigas

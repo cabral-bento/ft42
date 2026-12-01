@@ -469,6 +469,18 @@ level = 3
 requires = ["shell-filtros", "permissoes"]
 
 [[concept]]
+id = "shell-guiao"
+name = "guioes de shell"
+level = 3
+requires = ["script-shell", "shell-filtros"]
+
+[[concept]]
+id = "shell-robusto"
+name = "guioes robustos"
+level = 4
+requires = ["shell-guiao", "shell-ficheiros"]
+
+[[concept]]
 id = "python-base"
 name = "Python: sintaxe e estruturas de dados"
 level = 4

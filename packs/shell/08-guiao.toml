@@ -1,0 +1,1343 @@
+#  Exercicios 141-175 -- guioes de shell a serio.
+#
+#  O conceito e `shell-guiao`, nivel 3. Os primeiros 50 escreveram o primeiro
+#  script; estes trinta e cinco ensinam a linguagem: citacoes, testes,
+#  condicoes, ciclos, funcoes, argumentos, expansoes e aritmetica.
+#
+#  A resposta pode ter varias linhas. Nos exercicios que pedem um ficheiro, a
+#  referencia cria-o com um here-document e corre-o -- e qualquer forma que
+#  produza o mesmo efeito conta como certa.
+
+[[exercise]]
+id = "shell/141"
+title = "Uma variável, com aspas"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["script-shell"]
+statement = """
+**Escreve duas linhas: uma que guarde `o meu ficheiro` numa
+variável chamada `nome`, e outra que a imprima com o `echo`.**
+
+A saída tem de ser `o meu ficheiro`, numa linha.
+"""
+solution = """nome="o meu ficheiro"
+echo "$nome\""""
+hints = [
+  "A atribuição não leva espaços à volta do `=`.",
+  "O valor tem espaços: tem de ir entre aspas.",
+  "E a expansão também: `echo \"$nome\"`.",
+]
+explanation = """
+Duas regras numa linha cada. `nome = "x"` com espaços é um comando
+chamado `nome`; `nome="x"` é uma atribuição.
+
+E `echo $nome` sem aspas imprimiria o mesmo **por acidente**, porque o `echo`
+junta os argumentos com espaços. Com `rm $nome` seriam três ficheiros, e aí o
+acidente deixa de ser inofensivo. A regra é mecânica: `"$var"`, sempre.
+"""
+[[exercise.case]]
+name = "nome com espacos"
+
+[[exercise]]
+id = "shell/142"
+title = "Aspas simples e duplas"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+Com `nome=ana` já definido, **imprime duas linhas**: a primeira com
+`ola ana` usando aspas duplas, a segunda com `ola $nome` **literal** usando
+aspas simples.
+"""
+solution = """nome=ana
+echo "ola $nome"
+echo 'ola $nome'"""
+hints = [
+  "As aspas duplas expandem variáveis; as simples não expandem nada.",
+  "A segunda linha tem de imprimir o `$nome` tal como está.",
+  "`echo \"ola $nome\"` e `echo 'ola $nome'`.",
+]
+explanation = """
+Aspas **duplas**: expandem `$var`, `$(comando)` e `\\`; protegem
+espaços e globs. Aspas **simples**: não expandem nada, nem aceitam uma aspa
+simples lá dentro.
+
+A regra prática: duplas por omissão, simples quando o texto tem `$` que não
+queres expandir — um padrão de `sed`, um programa de `awk`, uma senha com `$`.
+"""
+[[exercise.case]]
+name = "duas formas"
+
+[[exercise]]
+id = "shell/143"
+title = "Quantos argumentos"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao", "argumentos"]
+statement = """
+**Cria um guião `conta.sh` que imprima quantos argumentos recebeu e
+corre-o com três argumentos** — `a`, `b` e `c`.
+
+A saída é `3`.
+"""
+solution = """cat > conta.sh <<'FIM'
+#!/bin/bash
+echo "$#"
+FIM
+chmod +x conta.sh
+./conta.sh a b c"""
+hints = [
+  "O número de argumentos está numa variável especial de um caractere.",
+  "É o `$#`.",
+  "`echo \"$#\"` dentro do guião, e depois `./conta.sh a b c`.",
+]
+explanation = """
+`$#` é quantos argumentos chegaram, sem contar o nome do guião. É a
+primeira coisa que um guião sério verifica: se o número está errado, imprime
+como se usa e sai com código diferente de zero.
+
+O `$0` é o nome do guião — útil exactamente para essa mensagem de uso.
+"""
+[[exercise.case]]
+name = "tres argumentos"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/144"
+title = "Percorrer os argumentos"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Cria `lista.sh` que imprima cada argumento numa linha, precedido
+de `arg: `, e corre-o com `um`, `dois tres` (entre aspas) e `quatro`.**
+
+A saída tem três linhas: o segundo argumento tem de sair inteiro.
+"""
+solution = """cat > lista.sh <<'FIM'
+#!/bin/bash
+for a in "$@"; do
+    echo "arg: $a"
+done
+FIM
+chmod +x lista.sh
+./lista.sh um "dois tres" quatro"""
+hints = [
+  "O `for a in \"$@\"` percorre os argumentos, cada um inteiro.",
+  "Sem as aspas no `$@`, o argumento com espaço parte-se em dois.",
+  "Corre com `./lista.sh um \"dois tres\" quatro`.",
+]
+explanation = """
+`"$@"` é a única forma correcta de repassar argumentos. Sem aspas
+(`$@`), a shell parte cada um por espaços e `dois tres` dá duas linhas. Com
+`"$*"`, os três juntavam-se num só e dava uma linha.
+
+É a diferença que estraga guiões que chamam outros programas: `comando $@`
+funciona até ao primeiro caminho com espaço, e `comando "$@"` funciona sempre.
+"""
+[[exercise.case]]
+name = "um argumento com espaco"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/145"
+title = "O código do último comando"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Corre um comando que falha — `ls naoexiste` — manda os erros para
+`/dev/null`, e imprime o código de saída que ele devolveu.**
+
+A saída é o número do código, numa linha.
+"""
+solution = """ls naoexiste 2>/dev/null
+echo "$?\""""
+hints = [
+  "O código do último comando está numa variável especial.",
+  "É o `$?`, e tem de ser lido **logo** depois do comando.",
+  "`ls naoexiste 2>/dev/null` e depois `echo \"$?\"`.",
+]
+explanation = """
+`0` é êxito; qualquer outro número é erro, e cada programa escolhe
+os seus. O `$?` guarda o do último comando **que terminou** — e perde-se no
+comando seguinte, incluindo um `echo`.
+
+Por isso, quando é preciso usá-lo duas vezes, guarda-se: `codigo=$?`.
+
+O `2>/dev/null` está aqui porque a mensagem de erro do `ls` iria para o stderr e
+tornaria a saída dependente do texto da mensagem — que muda com o idioma do
+sistema.
+"""
+[[exercise.case]]
+name = "um comando que falha"
+
+[[exercise]]
+id = "shell/146"
+title = "Sair com um código"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Cria `falha.sh` que imprima `a falhar` e saia com o código 3.
+Corre-o (deixando-o falhar) e imprime o código com que saiu.**
+
+A saída tem duas linhas: `a falhar` e `3`.
+"""
+solution = """cat > falha.sh <<'FIM'
+#!/bin/bash
+echo "a falhar"
+exit 3
+FIM
+chmod +x falha.sh
+./falha.sh
+echo "$?\""""
+hints = [
+  "O `exit N` termina o guião com o código `N`.",
+  "Depois de o correr, o `$?` tem esse código.",
+  "Cuidado: o `echo` do código tem de vir logo depois de correr o guião.",
+]
+explanation = """
+O código de saída é como um guião **comunica** com quem o chamou.
+Um guião que falha e sai com `0` mente — e um `Makefile` ou um sistema de
+integração contínua que o chame não tem como saber.
+
+A convenção: `0` êxito, `1` erro genérico, `2` erro de uso (argumentos
+errados), e o resto à escolha do programa. O `ft42` usa o `2` para «a falha não
+é tua», e é por isso que um harness estragado não conta contra ninguém.
+"""
+[[exercise.case]]
+name = "codigo 3"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/147"
+title = "Comparar texto"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+Com `a=ola` e `b=ola`, **imprime `iguais` se as duas variáveis
+tiverem o mesmo texto e `diferentes` se não.**
+
+Usa `if [ ... ]` — com os espaços todos.
+"""
+solution = """a=ola
+b=ola
+if [ "$a" = "$b" ]; then
+    echo iguais
+else
+    echo diferentes
+fi"""
+hints = [
+  "O `[` é um **comando**: precisa de espaços depois dele e antes do `]`.",
+  "A comparação de texto é um `=` só.",
+  "`if [ \"$a\" = \"$b\" ]; then ... else ... fi`",
+]
+explanation = """
+`[` é um programa (e também um builtin), não sintaxe. Daí os
+espaços obrigatórios: `[$a = $b]` faz a shell procurar um comando chamado
+`[ola`.
+
+E daí as aspas: com `$a` vazio e sem aspas, o `[` receberia dois argumentos em
+vez de três e daria erro de sintaxe. É o bug mais antigo da shell, e as aspas
+são a vacina.
+
+O `;` antes do `then` existe porque o `if` espera uma lista de comandos
+terminada — a alternativa é pôr o `then` na linha seguinte.
+"""
+[[exercise.case]]
+name = "duas iguais"
+
+[[exercise]]
+id = "shell/148"
+title = "Comparar números"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+Com `n=7`, **imprime `grande` se o número for maior que 5 e
+`pequeno` se não.**
+
+A comparação de números tem operadores próprios.
+"""
+solution = """n=7
+if [ "$n" -gt 5 ]; then
+    echo grande
+else
+    echo pequeno
+fi"""
+hints = [
+  "Para números, o `[` usa `-eq`, `-ne`, `-lt`, `-le`, `-gt`, `-ge`.",
+  "«Maior que» é o `-gt` (*greater than*).",
+  "`if [ \"$n\" -gt 5 ]; then`",
+]
+explanation = """
+Dois conjuntos de operadores para duas coisas diferentes: `=` e
+`!=` comparam **texto**, `-eq` e companhia comparam **números**.
+
+Usar o errado dá resultados errados sem avisar: `[ 10 \\> 9 ]` compara texto e
+dá falso, porque `\"1\"` vem antes de `\"9\"`. E `[ \"$n\" = 10 ]` com `n=010` dá
+falso, enquanto `-eq` daria verdadeiro.
+
+A regra: se é um número, operador de número.
+"""
+[[exercise.case]]
+name = "sete contra cinco"
+
+[[exercise]]
+id = "shell/149"
+title = "Testar ficheiros"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+A pasta tem um ficheiro `existe.txt` e uma pasta `pasta`.
+
+**Imprime três linhas**, com `sim` ou `nao` para cada teste, nesta ordem:
+`existe.txt` é um ficheiro? `pasta` é uma pasta? `ausente.txt` existe?
+"""
+solution = """if [ -f existe.txt ]; then echo sim; else echo nao; fi
+if [ -d pasta ]; then echo sim; else echo nao; fi
+if [ -e ausente.txt ]; then echo sim; else echo nao; fi"""
+hints = [
+  "Os testes de ficheiro: `-f` ficheiro normal, `-d` pasta, `-e` existe.",
+  "Há mais: `-r` legível, `-w` escrevível, `-x` executável, `-s` não vazio.",
+  "Três `if` numa linha cada, com `;` a separar.",
+]
+explanation = """
+Os testes de ficheiro são o que torna um guião capaz de decidir:
+«se o ficheiro de configuração existe, lê-o; se não, usa os valores por
+omissão».
+
+`-e` é «existe, seja o que for»; `-f` é «existe e é um ficheiro normal» — uma
+pasta falha o `-f`. A distinção importa em qualquer guião que vá escrever: um
+`> "$destino"` onde o destino é uma pasta falha de forma confusa.
+
+E há o `!` para negar: `if [ ! -f "$f" ]; then`, que é o teste que a maior parte
+dos guiões faz primeiro.
+"""
+[[exercise.case]]
+name = "um ficheiro, uma pasta, um ausente"
+setup = """touch existe.txt && mkdir -p pasta"""
+
+[[exercise]]
+id = "shell/150"
+title = "Três caminhos"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+Com `n=0`, **imprime `positivo`, `negativo` ou `zero`** conforme o
+valor, usando `if`, `elif` e `else`.
+"""
+solution = """n=0
+if [ "$n" -gt 0 ]; then
+    echo positivo
+elif [ "$n" -lt 0 ]; then
+    echo negativo
+else
+    echo zero
+fi"""
+hints = [
+  "A palavra do meio é `elif`, não `else if`.",
+  "Cada ramo leva o seu `[ ... ]`.",
+  "O `else` final apanha o resto: o zero.",
+]
+explanation = """
+`elif` é uma palavra, e o bloco fecha sempre com `fi` — que é o
+`if` ao contrário, como o `esac` é o `case`. É uma convenção da shell e de mais
+nenhuma linguagem.
+
+Sem o `else`, um valor não previsto passa em silêncio. Num guião que decide o
+que fazer com a entrada de outra pessoa, o `else` é obrigatório.
+"""
+[[exercise.case]]
+name = "zero"
+
+[[exercise]]
+id = "shell/151"
+title = "E, ou, em vez de if"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+A pasta tem `existe.txt`.
+
+**Escreve duas linhas:** uma que imprima `ha` se o ficheiro existir, outra que
+imprima `falta` se `ausente.txt` **não** existir — as duas sem `if`, usando
+`&&` e `||`.
+"""
+solution = """[ -f existe.txt ] && echo ha
+[ -f ausente.txt ] || echo falta"""
+hints = [
+  "O `&&` corre o segundo comando só se o primeiro tiver êxito.",
+  "O `||` corre o segundo só se o primeiro **falhar**.",
+  "`[ -f x ] && echo ha` e `[ -f y ] || echo falta`.",
+]
+explanation = """
+`a && b` é «se o `a` correr bem, corre o `b»`; `a || b` é «se o `a`
+falhar, corre o `b»`. É curto-circuito, como em C — e é a forma idiomática de um
+`if` de uma linha.
+
+O idioma mais usado de todos é `comando || exit 1`: «se isto falhar, desiste».
+E `mkdir -p x && cd x`, que não entra na pasta se a criação falhar.
+
+Cuidado com a mistura: `a && b || c` **não** é um if/else. Se o `b` falhar, o
+`c` também corre.
+"""
+[[exercise.case]]
+name = "um existe, outro nao"
+setup = """touch existe.txt"""
+
+[[exercise]]
+id = "shell/152"
+title = "Repetir sobre uma lista"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Imprime `ola ana`, `ola bo` e `ola cid`, uma linha cada, com um
+`for` sobre os três nomes.**
+"""
+solution = """for n in ana bo cid; do
+    echo "ola $n"
+done"""
+hints = [
+  "A forma é `for variavel in lista; do ... done`.",
+  "A lista é só os três nomes separados por espaços.",
+  "`for n in ana bo cid; do echo \"ola $n\"; done`",
+]
+explanation = """
+O `for` da shell percorre **palavras**, não números. Para números há
+o `seq` (`for i in $(seq 5)`) ou, no bash, o `{1..5}` — que é mais rápido porque
+não lança processo, e não existe em `sh`.
+
+E o `for` sem `in` nada percorre `"$@"`: `for a; do` é o mesmo que
+`for a in "$@"; do`, e é o idioma mais curto para percorrer os argumentos.
+"""
+[[exercise.case]]
+name = "tres nomes"
+
+[[exercise]]
+id = "shell/153"
+title = "Repetir sobre ficheiros"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+A pasta tem `a.txt`, `b.txt` e `c.log`.
+
+**Imprime, para cada `.txt`, o nome e o número de linhas**, no formato
+`nome: N`, com um `for` sobre o glob.
+"""
+solution = """for f in *.txt; do
+    echo "$f: $(wc -l < "$f")"
+done"""
+hints = [
+  "O `for f in *.txt` usa o globbing da shell, que já trata dos nomes.",
+  "O `wc -l < \"$f\"` dá o número sem o nome do ficheiro.",
+  "`for f in *.txt; do echo \"$f: $(wc -l < \"$f\")\"; done`",
+]
+explanation = """
+`for f in *.txt` é a forma segura. A tentação — `for f in $(ls
+*.txt)` — está errada por duas razões: parte nomes com espaços, e expande
+outra vez os globs que estiverem dentro dos nomes.
+
+O `wc -l < "$f"` em vez de `wc -l "$f"` é para a saída não repetir o nome. É o
+mesmo truque do exercício 068.
+
+Falta aqui uma protecção que um guião a sério tem: numa pasta **sem** nenhum
+`.txt`, o glob não expande e o ciclo corre uma vez com o texto literal `*.txt`.
+Daí o `[ -e "$f" ] || continue` como primeira linha do corpo.
+"""
+[[exercise.case]]
+name = "dois txt e um log"
+setup = """printf 'a\\n' > a.txt && printf 'b\\nb\\n' > b.txt && printf 'c\\n' > c.log"""
+
+[[exercise]]
+id = "shell/154"
+title = "Repetir sobre a saída de um comando"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Imprime os números de 1 a 3, cada um precedido de `n=`**, com um
+`for` sobre `$(seq 3)`.
+"""
+solution = """for i in $(seq 3); do
+    echo "n=$i"
+done"""
+hints = [
+  "O `$(comando)` é substituído pela saída do comando.",
+  "O `seq 3` imprime 1, 2 e 3.",
+  "`for i in $(seq 3); do echo \"n=$i\"; done`",
+]
+explanation = """
+A substituição de comando — `$(...)` — põe a saída no meio da linha.
+Aqui é segura, porque números não têm espaços nem globs.
+
+Com nomes de ficheiro deixa de ser: `for f in $(ls)` é o erro clássico. A regra
+que separa os dois casos: `$(...)` num `for` só é seguro quando sabes que a
+saída não tem espaços nem caracteres especiais.
+
+A forma antiga era com acentos graves (`` `comando` ``); o `$(...)` encaixa-se
+dentro de si mesmo e lê-se melhor.
+"""
+[[exercise.case]]
+name = "um a tres"
+
+[[exercise]]
+id = "shell/155"
+title = "Ler linha a linha"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+O ficheiro `dados.txt` tem linhas com espaços no início e no fim.
+
+**Imprime cada linha entre parêntesis rectos**, como está — sem perder os
+espaços.
+
+A forma é `while IFS= read -r linha; do ... done < ficheiro`.
+"""
+solution = """while IFS= read -r linha; do
+    echo "[$linha]"
+done < dados.txt"""
+hints = [
+  "O `read` sem `-r` interpreta as barras invertidas.",
+  "O `IFS=` antes do `read` impede que os espaços das pontas sejam cortados.",
+  "A redirecção vai depois do `done`: `done < dados.txt`.",
+]
+explanation = """
+Três partes, e cada uma resolve um problema:
+
+**`IFS=`** — sem isto, o `read` corta espaços e tabulações do início e do fim.
+**`-r`** — sem isto, uma barra invertida na linha é interpretada e desaparece.
+**`< ficheiro` depois do `done»`** — redirecciona a entrada do ciclo inteiro.
+
+É a forma canónica, e vale a pena decorá-la: `while IFS= read -r linha`. Tudo o
+resto perde dados em algum caso.
+
+E a última linha de um ficheiro **sem** mudança de linha final? O `read`
+devolve-a e depois falha, por isso o ciclo pára e perde-a. A versão à prova de
+tudo é `while IFS= read -r linha || [ -n "$linha" ]; do`.
+"""
+[[exercise.case]]
+name = "linhas com espacos"
+setup = """printf '  com espacos  \\nsem\\n' > dados.txt"""
+
+[[exercise]]
+id = "shell/156"
+title = "Até que"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Imprime os números de 1 a 3, um por linha, com um ciclo `until`**
+— que corre *até* a condição ser verdadeira.
+"""
+solution = """i=1
+until [ "$i" -gt 3 ]; do
+    echo "$i"
+    i=$((i + 1))
+done"""
+hints = [
+  "O `until` é o contrário do `while`: corre enquanto a condição for **falsa**.",
+  "A condição de parada é `i > 3`.",
+  "O incremento é `i=$((i + 1))`.",
+]
+explanation = """
+`until cond` é `while ! cond`. Existe para os casos em que a
+condição natural é a de **parada** — «até o ficheiro aparecer», «até o servidor
+responder» — e nesses lê-se melhor.
+
+O `$((...))` é aritmética: dentro dele não é preciso o `$` nas variáveis, e os
+espaços são livres. É a única forma de somar na shell sem lançar um processo.
+"""
+[[exercise.case]]
+name = "um a tres"
+
+[[exercise]]
+id = "shell/157"
+title = "Escolher entre casos"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Cria `servico.sh` que, conforme o primeiro argumento, imprima:**
+
+- `a arrancar` para `start`
+- `a parar` para `stop`
+- `uso: ./servico.sh {start|stop}` no stderr e sai com 1 para qualquer outra
+  coisa
+
+**Corre-o com `start`.**
+"""
+solution = """cat > servico.sh <<'FIM'
+#!/bin/bash
+case "$1" in
+    start) echo "a arrancar" ;;
+    stop)  echo "a parar" ;;
+    *)     echo "uso: $0 {start|stop}" >&2; exit 1 ;;
+esac
+FIM
+chmod +x servico.sh
+./servico.sh start"""
+hints = [
+  "A forma é `case \"$1\" in padrao) comandos ;; esac`.",
+  "Cada caso acaba em `;;` e o bloco fecha com `esac`.",
+  "O `*)` é o caso que apanha tudo o resto.",
+]
+explanation = """
+O `case` compara com **globs**, não com texto exacto: `*.c)` casa
+qualquer nome que acabe em `.c`, e `a|b)` casa os dois. É mais poderoso do que o
+`switch` do C, que só compara constantes inteiras.
+
+O `*)` no fim é a rede: sem ele, um argumento desconhecido não faz nada e o
+guião sai com `0`, a dizer que correu bem.
+
+E repara no `>&2`: a mensagem de uso vai para o **stderr**, porque não é um
+dado. É o que permite `./servico.sh > saida.txt` continuar a mostrar os erros no
+ecrã.
+"""
+[[exercise.case]]
+name = "start"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/158"
+title = "Uma função"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Define uma função `saudar` que receba um nome e imprima
+`ola, <nome>`, e chama-a duas vezes** — com `ana` e com `bo`.
+"""
+solution = """saudar() {
+    echo "ola, $1"
+}
+saudar ana
+saudar bo"""
+hints = [
+  "A forma é `nome() { comandos; }`.",
+  "Dentro da função, os argumentos são `$1`, `$2`, … como num guião.",
+  "Chama-se sem parêntesis: `saudar ana`.",
+]
+explanation = """
+Uma função tem os seus próprios `$1`, `$2` e `$#` — os do guião
+ficam escondidos enquanto ela corre. O `$0`, não: continua a ser o nome do
+guião.
+
+E chama-se como um comando, sem parêntesis e sem vírgulas: `saudar ana bo`. É
+por isso que uma função da shell se encaixa num pipeline como qualquer outro
+comando.
+"""
+[[exercise.case]]
+name = "duas chamadas"
+
+[[exercise]]
+id = "shell/159"
+title = "Uma função que decide"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Define uma função `e_par` que devolva êxito (código 0) se o
+argumento for par e falha se for ímpar, e usa-a em dois `if`** para imprimir
+`4 par` e `7 impar`.
+"""
+solution = """e_par() {
+    [ $(( $1 % 2 )) -eq 0 ]
+}
+if e_par 4; then echo "4 par"; fi
+if e_par 7; then echo "7 par"; else echo "7 impar"; fi"""
+hints = [
+  "O código de saída da função é o do último comando que ela corre.",
+  "O `[ ... ]` já devolve 0 ou 1: pode ser a última linha da função.",
+  "No `if`, a função usa-se como um comando: `if e_par 4; then`.",
+]
+explanation = """
+Uma função da shell devolve um **código**, não um valor — e o
+código é o do último comando. Por isso um `[ ... ]` no fim é uma função
+predicado completa, sem `return` nenhum.
+
+O `return N` existe e só aceita 0–255. Para devolver texto, imprime-se e quem
+chama captura com `$(funcao)`:
+
+    nome=$(primeiro_nome "ana maria")
+
+Confundir os dois — `return "$texto"` — dá um erro confuso ou um código errado.
+"""
+[[exercise.case]]
+name = "par e impar"
+
+[[exercise]]
+id = "shell/160"
+title = "Variáveis locais"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+Com `x=fora` definido antes, **define uma função que ponha
+`x=dentro` numa variável `local` e imprima o seu valor; chama-a e depois
+imprime o `x` de fora.**
+
+A saída é `dentro` e depois `fora`.
+"""
+solution = """x=fora
+f() {
+    local x=dentro
+    echo "$x"
+}
+f
+echo "$x\""""
+hints = [
+  "Sem o `local`, a função estraga a variável de fora.",
+  "A declaração é `local x=dentro`, dentro da função.",
+  "Depois da chamada, o `x` de fora tem de continuar `fora`.",
+]
+explanation = """
+As variáveis da shell são **globais** por omissão: uma função que
+use `i` como contador estraga o `i` de quem a chamou, e o bug aparece a seguir,
+noutro sítio.
+
+O `local` resolve, e a disciplina é mecânica: **toda** a variável dentro de uma
+função é `local`, sem excepções e sem pensar.
+
+O `local` é do bash e do ksh, não do `sh` POSIX. Num guião com `#!/bin/sh` não
+há forma limpa de o fazer, e é uma das razões para escrever `#!/bin/bash`.
+"""
+[[exercise.case]]
+name = "dentro e fora"
+
+[[exercise]]
+id = "shell/161"
+title = "Ler do stdin"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Lê uma linha do stdin para uma variável chamada `nome` e imprime
+`ola, <nome>`.**
+
+A entrada é dada ao teu comando pelo avaliador.
+"""
+solution = """IFS= read -r nome
+echo "ola, $nome\""""
+hints = [
+  "O `read variavel` lê uma linha do stdin.",
+  "Com `-r` e `IFS=`, como no ciclo de ler linhas.",
+  "`IFS= read -r nome` e depois `echo \"ola, $nome\"`.",
+]
+explanation = """
+O `read` é a entrada de um guião interactivo, e é também a forma de
+consumir uma linha de um pipe.
+
+Com `-p` mostra um aviso antes (`read -p \"nome: \" nome`), e com `-t` desiste
+depois de N segundos — o que evita um guião que fica à espera para sempre numa
+máquina sem ninguém à frente.
+
+Cuidado com o `read` dentro de um pipe: `cat f | read x` põe o `read` num
+subshell, e o `x` não existe depois. É um dos enganos mais frustrantes da shell,
+e a saída é usar redirecção (`read x < f`) ou um here-string.
+"""
+[[exercise.case]]
+name = "le um nome"
+stdin = """ana
+"""
+
+[[exercise]]
+id = "shell/162"
+title = "Consumir argumentos"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Cria `primeiro.sh` que imprima o primeiro argumento, depois faça
+`shift`, e imprima o novo primeiro argumento e quantos sobraram.** Corre-o com
+`a b c`.
+
+A saída é `a`, `b` e `2`.
+"""
+solution = """cat > primeiro.sh <<'FIM'
+#!/bin/bash
+echo "$1"
+shift
+echo "$1"
+echo "$#"
+FIM
+chmod +x primeiro.sh
+./primeiro.sh a b c"""
+hints = [
+  "O `shift` descarta o `$1` e desloca os outros para a esquerda.",
+  "Depois do `shift`, o `$2` passa a ser o `$1` e o `$#` diminui.",
+  "Três `echo` e um `shift` pelo meio.",
+]
+explanation = """
+O `shift` é como se consomem argumentos um a um: tira o primeiro e
+puxa o resto. É a base de qualquer análise de opções feita à mão:
+
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            -v) verboso=1; shift ;;
+            -n) nome="$2"; shift 2 ;;
+            *) break ;;
+        esac
+    done
+
+O `shift 2` tira dois de uma vez — é o que uma opção com valor precisa. E um
+`shift` sem argumentos quando `$#` é zero falha, o que num `set -e` para o
+guião.
+"""
+[[exercise.case]]
+name = "tres argumentos"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/163"
+title = "Opções com getopts"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Cria `opcoes.sh` que aceite `-v` (sem valor) e `-n NOME` (com
+valor), e imprima `verboso=1` e `nome=ana` conforme o que recebeu. Corre-o com
+`-v -n ana`.**
+
+A saída são duas linhas: `verboso=1` e `nome=ana`.
+"""
+solution = """cat > opcoes.sh <<'FIM'
+#!/bin/bash
+verboso=0
+nome=""
+while getopts "vn:" opcao; do
+    case "$opcao" in
+        v) verboso=1 ;;
+        n) nome="$OPTARG" ;;
+        *) exit 1 ;;
+    esac
+done
+echo "verboso=$verboso"
+echo "nome=$nome"
+FIM
+chmod +x opcoes.sh
+./opcoes.sh -v -n ana"""
+hints = [
+  "O `getopts \"vn:\" opcao` lê uma opção por volta; os dois pontos marcam a que leva valor.",
+  "O valor da opção fica em `$OPTARG`.",
+  "Um `case` dentro do `while` trata cada letra.",
+]
+explanation = """
+O `getopts` é a forma correcta de tratar opções: aceita `-vn ana`
+juntas, aceita `--` para marcar o fim, e queixa-se do que não conhece.
+
+Os dois pontos na cadeia dizem quais levam valor: em `\"vn:\"`, o `v` é uma
+bandeira e o `n` precisa de argumento, que aparece em `$OPTARG`.
+
+No fim, `shift $((OPTIND - 1))` descarta as opções e deixa os argumentos
+restantes em `$1`, `$2`… É o passo que falta em quase todos os guiões escritos à
+pressa.
+
+O que o `getopts` **não** faz: opções longas (`--verboso`). Para isso há o
+`getopt` (outro programa, confusamente parecido) ou tratar à mão com `shift`.
+"""
+[[exercise.case]]
+name = "v e n"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/164"
+title = "Um bloco de texto"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao", "redireccao"]
+statement = """
+**Escreve um ficheiro `config.txt` com estas três linhas exactas,
+usando um here-document, e depois imprime-o:**
+
+    nome=ana
+    debug=$VERDADE
+    fim
+
+O `$VERDADE` tem de aparecer **literal**, sem ser expandido.
+"""
+solution = """cat > config.txt <<'FIM'
+nome=ana
+debug=$VERDADE
+fim
+FIM
+cat config.txt"""
+hints = [
+  "A forma é `cat > ficheiro <<'FIM' ... FIM`.",
+  "Com o marcador entre aspas simples (`<<'FIM'`), nada é expandido.",
+  "O marcador final tem de estar sozinho na linha, sem espaços antes.",
+]
+explanation = """
+Um here-document é a forma de pôr um bloco de texto dentro de um
+guião. Com o marcador **entre aspas** (`<<'FIM'`), o texto vai literal; sem
+aspas (`<<FIM`), as variáveis e os `$(comandos)` são expandidos.
+
+A escolha não é de estilo: um ficheiro de configuração com `$PATH` lá dentro tem
+de usar `<<'FIM'`, senão o `$PATH` é substituído pelo valor da máquina onde o
+guião correu.
+
+O `<<-FIM` permite indentar o marcador final com **tabulações** (não espaços),
+para o bloco não ter de ficar colado à margem dentro de um `if`.
+"""
+[[exercise.case]]
+name = "tres linhas literais"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/165"
+title = "Uma linha para o stdin"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Conta as palavras do texto `uma duas tres` passando-o ao
+`wc -w` com um here-string** — sem `echo` e sem pipe.
+
+A forma é `comando <<< "texto"`.
+"""
+solution = """wc -w <<< "uma duas tres\""""
+hints = [
+  "O here-string são três sinais de menor.",
+  "`comando <<< \"texto\"` manda o texto para o stdin do comando.",
+  "`wc -w <<< \"uma duas tres\"`",
+]
+explanation = """
+O here-string é um here-document de uma linha. `wc -w <<< \"$x\"` é
+mais curto e mais rápido do que `echo \"$x\" | wc -w`: não lança um processo nem
+monta um pipe.
+
+É do bash — em `sh` não existe, e lá escreve-se com `printf '%s\\n' "$x" |`.
+
+E resolve a armadilha do `read` num pipe: `read x <<< \"$linha\"` funciona,
+enquanto `echo \"$linha\" | read x` não deixa nada no `x`.
+"""
+[[exercise.case]]
+name = "tres palavras"
+
+[[exercise]]
+id = "shell/166"
+title = "Uma lista de valores"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Cria um array com `ana`, `bo` e `cid`; imprime quantos elementos
+tem, o segundo elemento, e depois todos, um por linha.**
+
+A saída é `3`, `bo`, e as três linhas.
+"""
+solution = """nomes=(ana bo cid)
+echo "${#nomes[@]}"
+echo "${nomes[1]}"
+for n in "${nomes[@]}"; do
+    echo "$n"
+done"""
+hints = [
+  "Um array declara-se com parêntesis: `nomes=(a b c)`.",
+  "O comprimento é `${#nomes[@]}` e um elemento é `${nomes[1]}` — contando de 0.",
+  "Percorre-se com `for n in \"${nomes[@]}\"`.",
+]
+explanation = """
+Os arrays do bash resolvem o que uma variável com espaços não
+resolve: guardar uma lista de coisas que podem **ter** espaços.
+
+A sintaxe é feia e tem uma regra que vale decorar: `"${array[@]}"` com aspas e
+com `@` é a forma correcta de o percorrer. Com `*` em vez de `@`, tudo se junta
+num texto; sem aspas, os elementos com espaços partem-se.
+
+Não existem em `sh`. Num guião POSIX, a alternativa é guardar os valores nos
+argumentos (`set -- a b c`) e usar `"$@"`.
+"""
+[[exercise.case]]
+name = "tres nomes"
+
+[[exercise]]
+id = "shell/167"
+title = "Um valor por omissão"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+Com a variável `nome` **não definida**, **imprime duas linhas**: o
+valor de `nome` com `mundo` como omissão, e o mesmo depois de lhe atribuir
+`ana`.
+
+A saída é `mundo` e `ana`.
+"""
+solution = """echo "${nome:-mundo}"
+nome=ana
+echo "${nome:-mundo}\""""
+hints = [
+  "A expansão é `${var:-valor}`: usa o valor se a variável estiver vazia ou não definida.",
+  "Não atribui nada — só devolve.",
+  "Para atribuir ao mesmo tempo, existe `${var:=valor}`.",
+]
+explanation = """
+`${var:-omissao}` é a forma de dar valores por omissão sem `if`. Há
+uma família inteira:
+
+| forma | faz |
+|---|---|
+| `${var:-x}` | usa `x` se vazia; não atribui |
+| `${var:=x}` | usa `x` **e** atribui |
+| `${var:?mensagem}` | falha com a mensagem se vazia |
+| `${var:+x}` | usa `x` **só se** `var` tiver valor |
+
+O `${var:?}` é o que torna seguro um `rm -rf "${PASTA:?PASTA vazia}/"`: com a
+variável vazia, o guião pára em vez de apagar a raiz.
+"""
+[[exercise.case]]
+name = "sem e com valor"
+
+[[exercise]]
+id = "shell/168"
+title = "Cortar o início e o fim"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+Com `f="src/main.c"`, **imprime quatro linhas**: o nome do ficheiro
+sem a pasta, a pasta sem o nome, o nome com a extensão trocada para `.o`, e o
+comprimento do caminho.
+
+    main.c
+    src
+    src/main.o
+    10
+"""
+solution = """f="src/main.c"
+echo "${f##*/}"
+echo "${f%/*}"
+echo "${f%.c}.o"
+echo "${#f}\""""
+hints = [
+  "O `#` corta do início e o `%` corta do fim; duplicados são «o maior possível».",
+  "`${f##*/}` tira tudo até à última barra — é o `basename`.",
+  "`${#f}` é o comprimento.",
+]
+explanation = """
+Quatro operações que poupam quatro processos. A regra de que lado é
+qual: no teclado, o `#` está **antes** do `$` e corta o início; o `%` está
+**depois** e corta o fim.
+
+| forma | faz | equivalente |
+|---|---|---|
+| `${f##*/}` | tira até à última `/` | `basename` |
+| `${f%/*}` | tira da última `/` para a frente | `dirname` |
+| `${f%.c}` | tira o sufixo `.c` | `basename f .c` |
+| `${#f}` | comprimento | `echo -n "$f" \\| wc -c` |
+
+Num ciclo com mil ficheiros, a diferença entre isto e chamar o `basename` mil
+vezes é de segundos para milissegundos.
+"""
+[[exercise.case]]
+name = "um caminho"
+
+[[exercise]]
+id = "shell/169"
+title = "Substituir dentro de uma variável"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+Com `s="a-b-c"`, **imprime duas linhas**: o texto com o **primeiro**
+`-` trocado por `_`, e com **todos** os `-` trocados por `_`.
+
+    a_b-c
+    a_b_c
+"""
+solution = """s="a-b-c"
+echo "${s/-/_}"
+echo "${s//-/_}\""""
+hints = [
+  "A forma é `${var/o-que/pelo-que}`.",
+  "Com uma barra, troca a primeira; com duas, todas.",
+  "`${s/-/_}` e `${s//-/_}`.",
+]
+explanation = """
+É o `sed 's/a/b/'` e o `sed 's/a/b/g'` sem lançar um processo — e a
+regra é a mesma: uma vez ou todas.
+
+O lado esquerdo é um **glob**, não uma expressão regular: `${s//[0-9]/}` não
+funciona como esperarias, e para regex é mesmo o `sed`.
+
+E a família continua: `${s^^}` põe tudo em maiúsculas, `${s,,}` em minúsculas —
+as duas do bash, as duas úteis para normalizar uma resposta de `sim/Sim/SIM`.
+"""
+[[exercise.case]]
+name = "uma e todas"
+
+[[exercise]]
+id = "shell/170"
+title = "Contas"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+Com `a=7` e `b=2`, **imprime três linhas**: a soma, a divisão
+inteira e o resto — tudo com `$(( ))`.
+
+    9
+    3
+    1
+"""
+solution = """a=7
+b=2
+echo "$(( a + b ))"
+echo "$(( a / b ))"
+echo "$(( a % b ))\""""
+hints = [
+  "Dentro de `$(( ))` não é preciso o `$` nas variáveis.",
+  "Os operadores são os do C: `+ - * / %`.",
+  "`echo \"$(( a + b ))\"`",
+]
+explanation = """
+O `$(( ))` é a aritmética da shell: inteiros, operadores do C, e
+nenhum processo lançado. Dentro dele, `a` já é o valor da variável — o `$` é
+opcional e normalmente omite-se.
+
+Só trata **inteiros**: `$(( 7 / 2 ))` dá `3`, e não há vírgula flutuante. Para
+isso é o `bc -l` ou o `awk`, e é um dos sinais de que o guião devia ser um
+programa.
+
+A forma antiga, `expr 7 + 2`, lança um processo e exige escapar o `*`. Não há
+razão para a usar hoje.
+"""
+[[exercise.case]]
+name = "tres contas"
+
+[[exercise]]
+id = "shell/171"
+title = "Contar numa variável"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+A pasta tem três `.txt`.
+
+**Conta quantos ficheiros `.txt` há usando um ciclo e um contador, e imprime o
+total** — sem usar o `ls` nem o `find`.
+"""
+solution = """total=0
+for f in *.txt; do
+    total=$(( total + 1 ))
+done
+echo "$total\""""
+hints = [
+  "Um contador a zero antes do ciclo.",
+  "Dentro, `total=$(( total + 1 ))`.",
+  "O `for f in *.txt` já dá um ficheiro por volta.",
+]
+explanation = """
+O contador tem de ser inicializado: uma variável não definida vale
+`0` em contexto aritmético, mas depender disso é frágil — e com `set -u` o
+guião pára.
+
+Há um atalho: `(( total++ ))` é mais curto e é do bash. E cuidado com ele dentro
+de `set -e`: `(( total++ ))` devolve **falha** quando o resultado é zero, por
+isso `(( i++ ))` com `i=0` para o guião. É uma das armadilhas mais obscuras do
+bash.
+"""
+[[exercise.case]]
+name = "tres txt"
+setup = """touch a.txt b.txt c.txt d.log"""
+
+[[exercise]]
+id = "shell/172"
+title = "Subshell ou agrupamento"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+Com `x=fora`, **imprime duas linhas**: o valor de `x` depois de o
+mudar dentro de um **subshell** `( x=dentro )`, e o valor depois de o mudar
+dentro de um agrupamento `{ x=dentro; }`.
+
+A saída é `fora` e `dentro`.
+"""
+solution = """x=fora
+( x=dentro )
+echo "$x"
+{ x=dentro; }
+echo "$x\""""
+hints = [
+  "Os parêntesis criam um **processo filho**: o que lá muda não sai.",
+  "As chaves agrupam comandos na mesma shell.",
+  "As chaves precisam de espaços e de um `;` antes do fecho.",
+]
+explanation = """
+`( ... )` corre num subshell: variáveis, `cd` e redirecções não
+saem de lá. `{ ...; }` agrupa na shell actual: tudo o que lá acontece fica.
+
+É a diferença que explica o `cd` que «não funciona»:
+`( cd /tmp && ls )` deixa-te onde estavas, e é precisamente por isso que se usa
+— um `cd` temporário sem ter de voltar atrás.
+
+E explica a armadilha do `while read` num pipe: o `|` cria um subshell, por isso
+as variáveis que o ciclo define desaparecem no fim. A saída é a redirecção, que
+não cria subshell nenhum.
+"""
+[[exercise.case]]
+name = "subshell e chaves"
+
+[[exercise]]
+id = "shell/173"
+title = "Um guião que valida"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Cria `copiar.sh` que receba dois argumentos — origem e destino —
+e:**
+
+- imprima `uso: ./copiar.sh <origem> <destino>` no stderr e saia com 1 se não
+  receber exactamente dois;
+- imprima `./copiar.sh: <origem> nao existe` no stderr e saia com 1 se a origem
+  não existir;
+- copie e imprima `copiado` se estiver tudo bem.
+
+A pasta tem `a.txt`. **Corre-o com `a.txt b.txt`.**
+"""
+solution = """cat > copiar.sh <<'FIM'
+#!/bin/bash
+if [ "$#" -ne 2 ]; then
+    echo "uso: $0 <origem> <destino>" >&2
+    exit 1
+fi
+if [ ! -f "$1" ]; then
+    echo "$0: $1 nao existe" >&2
+    exit 1
+fi
+cp "$1" "$2"
+echo copiado
+FIM
+chmod +x copiar.sh
+./copiar.sh a.txt b.txt"""
+hints = [
+  "Dois `if` de guarda antes de fazer qualquer coisa, cada um com `exit 1`.",
+  "As mensagens de erro vão para o stderr com `>&2`.",
+  "O `$0` é o nome do guião, e é o que a mensagem de uso deve usar.",
+]
+explanation = """
+A forma de qualquer guião que se possa chamar de ferramenta:
+**validar primeiro, agir depois**. As duas guardas saem antes de tocar em nada,
+e por isso não há estado meio feito para limpar.
+
+Três detalhes que separam isto de um rascunho:
+
+**As mensagens vão para o stderr.** Um erro no stdout contamina os dados de quem
+está no fim do pipe.
+
+**O código de saída é diferente de zero.** É assim que o `make` e um sistema de
+integração sabem que falhou.
+
+**A mensagem de uso usa o `$0`.** Se alguém renomear o guião, a mensagem
+acompanha.
+"""
+[[exercise.case]]
+name = "dois argumentos validos"
+setup = """printf 'conteudo\\n' > a.txt"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/174"
+title = "O mesmo guião, a falhar"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+**Cria o mesmo `copiar.sh` do exercício anterior e corre-o sem
+argumentos**, deixando-o falhar. Depois imprime o código com que saiu.
+
+O stdout tem de ter só o código: a mensagem de uso vai para o stderr.
+"""
+solution = """cat > copiar.sh <<'FIM'
+#!/bin/bash
+if [ "$#" -ne 2 ]; then
+    echo "uso: $0 <origem> <destino>" >&2
+    exit 1
+fi
+if [ ! -f "$1" ]; then
+    echo "$0: $1 nao existe" >&2
+    exit 1
+fi
+cp "$1" "$2"
+echo copiado
+FIM
+chmod +x copiar.sh
+./copiar.sh 2>/dev/null
+echo "$?\""""
+hints = [
+  "É o mesmo guião: corre-o sem argumentos.",
+  "O `2>/dev/null` manda a mensagem de uso para o buraco negro.",
+  "Depois, `echo \"$?\"` mostra o código.",
+]
+explanation = """
+O mesmo guião, visto do outro lado: quem o chama recebe `1` e nada
+no stdout. É isso que permite `./copiar.sh a b || echo falhou`.
+
+O `2>/dev/null` neste exercício não é um conselho: é a forma de tornar a saída
+comparável, porque a mensagem de uso contém o nome do guião e o avaliador
+compara o stdout caractere a caractere. Num uso real, a mensagem de erro é
+precisamente o que se quer ver.
+"""
+[[exercise.case]]
+name = "sem argumentos"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/175"
+title = "Linhas por extensão"
+level = 3
+teaches = ["shell-guiao"]
+requires = ["shell-guiao"]
+statement = """
+A pasta tem `.c` e `.h` em dois níveis.
+
+**Cria `contar.sh` que imprima, para cada extensão (`c` e `h`), o total de
+linhas de todos os ficheiros dessa extensão**, no formato `c: N` e `h: N`, nessa
+ordem. Corre-o.
+
+Usa um `for` sobre as duas extensões e um `find` dentro.
+"""
+solution = """cat > contar.sh <<'FIM'
+#!/bin/bash
+for ext in c h; do
+    total=0
+    while IFS= read -r f; do
+        total=$(( total + $(wc -l < "$f") ))
+    done < <(find . -name "*.$ext")
+    echo "$ext: $total"
+done
+FIM
+chmod +x contar.sh
+./contar.sh"""
+hints = [
+  "Um `for` sobre `c h`, e dentro dele um contador a zero.",
+  "O `find . -name \"*.$ext\"` precisa de aspas **duplas**, para o `$ext` expandir.",
+  "O `done < <(comando)` alimenta o ciclo com a saída do comando, sem subshell.",
+]
+explanation = """
+Junta quase tudo: ciclo, contador, aritmética, substituição de
+comando, e a substituição de **processo** `< <(...)`.
+
+O `< <(find ...)` é a forma de alimentar um `while read` sem o pipe — e sem o
+pipe não há subshell, por isso o `total` sobrevive ao fim do ciclo. Com
+`find | while read`, o contador voltaria a zero e o `echo` imprimiria `0`. É a
+armadilha do exercício 172, no sítio onde ela realmente acontece.
+
+As aspas **duplas** no `-name "*.$ext"` são obrigatórias: é preciso que a shell
+expanda o `$ext` e **não** expanda o `*`. Aspas simples não expandiriam nada;
+sem aspas, o `*` seria expandido pela shell.
+"""
+[[exercise.case]]
+name = "c e h em dois niveis"
+setup = """mkdir -p src && printf 'a\\nb\\n' > main.c && printf 'x\\n' > libft.h && printf 'c\\nd\\ne\\n' > src/util.c"""
+compare = ["stdout", "status", "tree"]

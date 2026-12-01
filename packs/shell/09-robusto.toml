@@ -1,0 +1,1108 @@
+#  Exercicios 176-200 -- guioes robustos. O fim do trilho de shell.
+#
+#  O conceito e `shell-robusto`, nivel 4: a disciplina que separa um guiao que
+#  funciona na tua maquina de um guiao em que se pode confiar.
+#
+#  Os cinco ultimos sao ferramentas de verdade -- um analisador de registo, um
+#  renomeador seguro, um verificador de linhas de 80 colunas (a Norma da 42), um
+#  verificador de ficheiros proibidos, e um doctor de projeto que junta tudo.
+
+[[exercise]]
+id = "shell/176"
+title = "Parar no primeiro erro"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-guiao"]
+statement = """
+**Cria `parar.sh` com `set -e`, que tente `cd /nao-existe` (com os
+erros calados), e imprima `continuei` depois. Corre-o (vai falhar) e imprime o
+código com que saiu.**
+
+Com o `set -e`, o `continuei` **não** aparece. A saída é só o código.
+"""
+solution = """cat > parar.sh <<'FIM'
+#!/bin/bash
+set -e
+cd /nao-existe 2>/dev/null
+echo continuei
+FIM
+chmod +x parar.sh
+./parar.sh
+echo "$?\""""
+hints = [
+  "O `set -e` faz o guião parar no primeiro comando que falhe.",
+  "O `cd` para uma pasta que não existe falha.",
+  "Depois de correr o guião, `echo \"$?\"` mostra o código.",
+]
+explanation = """
+Sem o `set -e`, um guião continua depois de um erro — e o comando
+seguinte corre com o mundo errado. O caso clássico:
+
+    cd "$destino"
+    rm -rf *
+
+Se o `cd` falhar, o `rm -rf *` apaga a pasta onde estavas. Com `set -e`, o
+guião pára na primeira linha.
+
+Os limites que vale saber: o `set -e` **não** dispara dentro de um `if`, nem à
+esquerda de um `&&`, nem num comando cujo valor está a ser testado. É isso que
+permite `if ! comando; then` continuar a funcionar.
+"""
+[[exercise.case]]
+name = "para no cd"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/177"
+title = "Recusar variáveis vazias"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Cria `seguro.sh` com `set -u` que tente imprimir `$NAO_DEFINIDA`
+(com os erros calados) e depois `cheguei`. Corre-o e imprime o código.**
+
+Com o `set -u`, o guião pára antes do `cheguei`.
+"""
+solution = """cat > seguro.sh <<'FIM'
+#!/bin/bash
+set -u
+echo "$NAO_DEFINIDA" 2>/dev/null
+echo cheguei
+FIM
+chmod +x seguro.sh
+./seguro.sh 2>/dev/null
+echo "$?\""""
+hints = [
+  "O `set -u` transforma «variável não definida» num erro.",
+  "Sem ele, a variável expande para texto vazio e o guião continua.",
+  "O `2>/dev/null` cala a mensagem, para a saída ser só o código.",
+]
+explanation = """
+Sem o `set -u`, uma variável mal escrita expande para **vazio** e o
+guião continua como se nada fosse. É assim que nasce o acidente mais famoso da
+shell:
+
+    rm -rf "$PREFIXO/usr"
+
+Com o `PREFIXO` vazio — porque alguém escreveu `PREFIX` numa linha e `PREFIXO`
+noutra — aquilo é `rm -rf /usr`.
+
+O `set -u` custa uma linha e apanha a classe inteira destes erros. Quando uma
+variável pode legitimamente não existir, diz-se:
+`${VAR:-}` (vazio é aceitável) ou `${VAR:?mensagem}` (falha com explicação).
+"""
+[[exercise.case]]
+name = "para na variavel"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/178"
+title = "Um pipe que falha"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Imprime duas linhas**: o código de saída de
+`ls /nao-existe 2>/dev/null | wc -l` **sem** `pipefail`, e o mesmo **com**
+`set -o pipefail` activado.
+
+A primeira é `0` e a segunda não.
+"""
+solution = """ls /nao-existe 2>/dev/null | wc -l > /dev/null
+echo "$?"
+set -o pipefail
+ls /nao-existe 2>/dev/null | wc -l > /dev/null
+echo "$?\""""
+hints = [
+  "O código de um pipe é, por omissão, o do **último** comando.",
+  "O `wc -l` corre bem, por isso o pipe devolve 0 mesmo com o `ls` a falhar.",
+  "O `set -o pipefail` faz o pipe devolver o código da primeira falha.",
+]
+explanation = """
+Por omissão, o código de um pipe é o do **último** comando. Por
+isso `comando_que_falha | tee registo.txt` devolve zero: o `tee` correu bem.
+
+É a razão pela qual guiões de integração contínua dão «verde» com testes
+falhados — o padrão `correr_testes | tee resultado.txt` esconde o código de
+saída.
+
+O `pipefail` corrige: o pipe devolve o código do primeiro comando que falhou.
+Faz parte do trio `set -euo pipefail`, e é o membro que mais gente não conhece.
+"""
+[[exercise.case]]
+name = "sem e com pipefail"
+
+[[exercise]]
+id = "shell/179"
+title = "As três linhas de defesa"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Cria `defesa.sh` que comece com as três protecções numa linha
+(`set -euo pipefail`), imprima `pronto`, e corre-o.**
+
+A saída é `pronto` — as protecções não mudam nada quando tudo está bem.
+"""
+solution = """cat > defesa.sh <<'FIM'
+#!/bin/bash
+set -euo pipefail
+echo pronto
+FIM
+chmod +x defesa.sh
+./defesa.sh"""
+hints = [
+  "As três juntam-se numa opção só: `set -euo pipefail`.",
+  "O `e` é parar no erro, o `u` é recusar variáveis vazias, o `o pipefail` é o pipe.",
+  "A linha vai logo depois do shebang.",
+]
+explanation = """
+`set -euo pipefail` é a linha que se escreve **sem pensar** no topo
+de qualquer guião que vá ser corrido por outra pessoa, por um `cron` ou por um
+sistema de integração.
+
+Não muda nada quando tudo corre bem — e é precisamente aí que está o valor: o
+custo é zero e o retorno é não descobrir um erro três passos depois de ele
+acontecer.
+
+Muitos guiões acrescentam `IFS=$'\\n\\t'` na linha seguinte, para os ciclos
+percorrerem linhas em vez de palavras. É o próximo exercício.
+"""
+[[exercise.case]]
+name = "tudo bem"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/180"
+title = "O IFS e as palavras"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+Com `linha="a b c"`, **imprime duas vezes o resultado de
+`for x in $linha` (sem aspas), uma linha por elemento**: a primeira vez com o
+`IFS` normal, a segunda com `IFS=$'\\n'`.
+
+A primeira dá três linhas; a segunda dá uma.
+"""
+solution = """linha="a b c"
+for x in $linha; do echo "$x"; done
+IFS=$'\\n'
+for x in $linha; do echo "$x"; done"""
+hints = [
+  "Sem aspas, a shell parte a variável pelos caracteres do `IFS`.",
+  "Por omissão o `IFS` tem espaço, tabulação e mudança de linha.",
+  "Com `IFS=$'\\n'`, o espaço deixa de separar.",
+]
+explanation = """
+O `IFS` (*internal field separator*) é o que a shell usa para
+partir o resultado de uma expansão **sem aspas**. Por omissão são o espaço, a
+tabulação e a mudança de linha — e é por isso que `for x in $linha` dá três
+voltas.
+
+Pôr `IFS=$'\\n\\t'` no topo de um guião é um hábito defensivo: faz os ciclos
+percorrerem linhas, o que é quase sempre o que se quer com nomes de ficheiro e
+com saídas de comandos.
+
+E a regra que o torna quase irrelevante: **com aspas, o `IFS` não se aplica**.
+`for x in "$linha"` dá sempre uma volta, com o valor inteiro.
+"""
+[[exercise.case]]
+name = "com e sem espaco no IFS"
+
+[[exercise]]
+id = "shell/181"
+title = "Ficheiros com nomes difíceis"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+A pasta tem três ficheiros, um deles chamado `o meu ficheiro.txt`.
+
+**Imprime o nome de cada `.txt` entre parêntesis rectos, um por linha,
+ordenado** — com um `for` sobre o glob, não sobre o `ls`.
+"""
+solution = """for f in *.txt; do
+    echo "[$f]"
+done | sort"""
+hints = [
+  "O `for f in *.txt` dá cada nome inteiro, mesmo com espaços.",
+  "Um `for` sobre `$(ls)` partiria o nome com espaços em dois.",
+  "O `| sort` no fim torna a ordem previsível.",
+]
+explanation = """
+O globbing da shell devolve **um nome por elemento**, com espaços e
+tudo. É o `for f in $(ls)` que estraga: a substituição de comando devolve texto,
+e o texto é partido pelo `IFS`.
+
+A ordem do glob é alfabética segundo a localização do sistema, que pode variar
+entre máquinas — daí o `| sort` quando a ordem importa.
+
+E o caso que falta tratar: numa pasta **sem** nenhum `.txt`, o glob não expande
+e o ciclo corre uma vez com o texto literal `*.txt`. A primeira linha do corpo
+de um `for` sobre globs deve ser `[ -e "$f" ] || continue`.
+"""
+[[exercise.case]]
+name = "um nome com espacos"
+setup = """touch 'o meu ficheiro.txt' simples.txt outro.txt"""
+
+[[exercise]]
+id = "shell/182"
+title = "Repassar argumentos"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Cria `repassar.sh` que defina uma função `mostrar` que imprima
+cada argumento numa linha, e que a chame com `"$@"`. Corre-o com `um`,
+`"dois tres"` e `quatro`.**
+
+A saída tem três linhas: o argumento com espaço tem de chegar inteiro.
+"""
+solution = """cat > repassar.sh <<'FIM'
+#!/bin/bash
+mostrar() {
+    for a in "$@"; do
+        echo "$a"
+    done
+}
+mostrar "$@"
+FIM
+chmod +x repassar.sh
+./repassar.sh um "dois tres" quatro"""
+hints = [
+  "A função recebe os argumentos com `mostrar \"$@\"`.",
+  "E dentro dela, `for a in \"$@\"` percorre os dela própria.",
+  "As aspas são obrigatórias nos dois sítios.",
+]
+explanation = """
+`"$@"` passa a fronteira duas vezes — do guião para a função, e da
+função para o ciclo — e as aspas são obrigatórias nas duas. Sem elas, em
+qualquer dos dois sítios, `dois tres` parte-se.
+
+A regra: **`"$@"` com aspas, sempre.** É a única expansão da shell que preserva
+a separação entre argumentos, e é a diferença entre um guião que pode embrulhar
+outro comando e um que não pode.
+
+Com `"$*"`, os três argumentos juntavam-se num texto só, e o ciclo daria uma
+volta.
+"""
+[[exercise.case]]
+name = "um argumento com espaco"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/183"
+title = "Limpar à saída"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Cria `limpar.sh` que crie um ficheiro `temporario.txt`, registe um
+`trap` que o apague à saída, imprima `a trabalhar`, e saia. Corre-o e depois
+imprime `existe` ou `limpo` conforme o ficheiro ter ficado ou não.**
+
+A saída é `a trabalhar` e `limpo`.
+"""
+solution = """cat > limpar.sh <<'FIM'
+#!/bin/bash
+touch temporario.txt
+trap 'rm -f temporario.txt' EXIT
+echo "a trabalhar"
+FIM
+chmod +x limpar.sh
+./limpar.sh
+if [ -e temporario.txt ]; then echo existe; else echo limpo; fi"""
+hints = [
+  "O `trap 'comandos' EXIT` corre os comandos quando o guião termina.",
+  "Regista-se **depois** de criar o que vai ser limpo.",
+  "Depois de correr, testa com `[ -e temporario.txt ]`.",
+]
+explanation = """
+O `trap ... EXIT` corre quando o guião acaba — bem, mal, ou por um
+`exit` no meio. É o `finally` do Python e o `defer` do Go, e é a única forma de
+garantir que o lixo é limpo.
+
+Sem ele, um guião que falhe a meio deixa ficheiros temporários atrás, e ao fim
+de uma semana de falhas o `/tmp` está cheio.
+
+Os sinais mais usados: `EXIT` (sempre), `INT` (Ctrl-C), `TERM` (um `kill`). O
+`KILL` **não** se pode apanhar — é a garantia que o sistema tem de poder matar
+qualquer processo.
+"""
+[[exercise.case]]
+name = "limpa mesmo"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/184"
+title = "Limpar mesmo quando falha"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Cria `falha-limpa.sh` que crie `temporario.txt`, registe o `trap`
+de limpeza, imprima `a meio` e depois saia com `exit 1`. Corre-o, imprime o
+código, e depois `limpo` ou `existe`.**
+
+A saída é `a meio`, `1` e `limpo`.
+"""
+solution = """cat > falha-limpa.sh <<'FIM'
+#!/bin/bash
+touch temporario.txt
+trap 'rm -f temporario.txt' EXIT
+echo "a meio"
+exit 1
+FIM
+chmod +x falha-limpa.sh
+./falha-limpa.sh
+echo "$?"
+if [ -e temporario.txt ]; then echo existe; else echo limpo; fi"""
+hints = [
+  "O mesmo `trap` do exercício anterior.",
+  "O `exit 1` no fim do guião faz com que ele falhe.",
+  "O `trap EXIT` corre **também** nesse caso — é o ponto do exercício.",
+]
+explanation = """
+É aqui que o `trap` prova o seu valor: o guião falhou, e a limpeza
+aconteceu de qualquer forma.
+
+Sem `trap`, a limpeza teria de estar antes de cada `exit` — e num guião com dez
+saídas possíveis, uma delas vai ficar sem ela. Com `trap`, está escrita uma vez.
+
+Nota: o `trap EXIT` corre com o código de saída já decidido. Se precisares dele
+dentro do trap, guarda-o: `trap 'codigo=$?; rm -f x; exit $codigo' EXIT`.
+"""
+[[exercise.case]]
+name = "falha e limpa"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/185"
+title = "Um ficheiro temporário a sério"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Cria um ficheiro temporário com o `mktemp`, escreve-lhe `ola`,
+imprime o conteúdo, e apaga-o** — sem imprimir o nome, que é aleatório.
+
+A saída é `ola`, e a pasta tem de ficar como estava.
+"""
+solution = """tmp=$(mktemp)
+echo ola > "$tmp"
+cat "$tmp"
+rm -f "$tmp\""""
+hints = [
+  "O `mktemp` imprime o nome do ficheiro que criou: guarda-o numa variável.",
+  "Depois usa-se como qualquer outro ficheiro, sempre entre aspas.",
+  "Não imprimas o nome: ele é diferente a cada corrida.",
+]
+explanation = """
+O `mktemp` cria um ficheiro com nome único e permissões `600` — só
+o dono lê. Escrever em `/tmp/meu-ficheiro` tem dois problemas: dois processos ao
+mesmo tempo colidem, e um atacante pode ter criado antes um link com esse nome a
+apontar para outro sítio.
+
+O nome é imprevisível de propósito, e é por isso que este exercício não o
+imprime: a saída tem de ser igual em todas as corridas.
+
+Para uma pasta, `mktemp -d`. E, em qualquer dos casos, um `trap` a seguir —
+que é o exercício seguinte.
+"""
+[[exercise.case]]
+name = "cria, le, apaga"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/186"
+title = "Uma pasta temporária que se limpa"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Cria `trabalhar.sh` que: crie uma pasta temporária com
+`mktemp -d`, registe o `trap` de limpeza, escreva dois ficheiros lá dentro,
+imprima quantos ficheiros a pasta tem, e acabe. Corre-o.**
+
+A saída é `2`, e nada fica atrás.
+"""
+solution = """cat > trabalhar.sh <<'FIM'
+#!/bin/bash
+set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+touch "$tmp/a" "$tmp/b"
+ls "$tmp" | wc -l
+FIM
+chmod +x trabalhar.sh
+./trabalhar.sh"""
+hints = [
+  "O `mktemp -d` cria uma pasta e imprime o caminho.",
+  "O `trap 'rm -rf \"$tmp\"' EXIT` logo depois.",
+  "O `ls \"$tmp\" | wc -l` conta os ficheiros.",
+]
+explanation = """
+Este é o padrão completo, e vale a pena guardá-lo de cabeça:
+
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+
+Duas linhas, e o guião ganha um espaço de trabalho privado que desaparece
+sozinho. É como o `ft42` avalia qualquer coisa: cada resposta corre numa pasta
+nova, e nada do que lá acontece sobrevive.
+
+As aspas no `"$tmp"` dentro do `trap` são obrigatórias, e por uma razão extra: o
+`trap` guarda o **texto** do comando e só o executa no fim. Com aspas simples à
+volta, a variável é expandida nessa altura, com o valor que tiver — o que é o
+que se quer.
+"""
+[[exercise.case]]
+name = "dois ficheiros e nada atras"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/187"
+title = "Correr duas vezes sem estragar"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Cria `instalar.sh` que crie a pasta `destino`, apague lá dentro um
+`antigo.txt` que pode não existir, copie `fonte.txt` para lá, e imprima
+`feito`. Corre-o duas vezes.**
+
+A saída é `feito` duas vezes: correr duas vezes não pode dar erro.
+"""
+solution = """cat > instalar.sh <<'FIM'
+#!/bin/bash
+set -euo pipefail
+mkdir -p destino
+rm -f destino/antigo.txt
+cp fonte.txt destino/
+echo feito
+FIM
+chmod +x instalar.sh
+./instalar.sh
+./instalar.sh"""
+hints = [
+  "O `mkdir -p` não falha se a pasta já existir.",
+  "O `rm -f` não falha se o ficheiro não existir.",
+  "Com `set -e`, um `mkdir` sem `-p` pararia o guião na segunda corrida.",
+]
+explanation = """
+Um guião **idempotente** dá o mesmo resultado quando corre duas
+vezes. Não é elegância: é o que permite voltar a correr depois de uma falha a
+meio, sem limpar nada à mão.
+
+As duas ferramentas são o `-p` do `mkdir` e o `-f` do `rm`. Com `set -e` e sem
+elas, a segunda corrida pára na primeira linha — e um guião que só funciona uma
+vez é um guião que ninguém volta a correr com confiança.
+
+É também a razão de o `clean` de um Makefile usar `rm -f` sempre.
+"""
+[[exercise.case]]
+name = "duas corridas"
+setup = """printf 'conteudo\\n' > fonte.txt"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/188"
+title = "Redireccionar o guião todo"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Cria `registar.sh` que, com um `exec`, mande tudo o que escreve
+(saída e erros) para `registo.txt`, imprima duas linhas — uma normal e uma de
+erro — e acabe. Corre-o e depois mostra o `registo.txt`.**
+
+O guião não escreve nada no ecrã; o `cat` final é que mostra as duas linhas.
+"""
+solution = """cat > registar.sh <<'FIM'
+#!/bin/bash
+exec > registo.txt 2>&1
+echo normal
+echo erro >&2
+FIM
+chmod +x registar.sh
+./registar.sh
+cat registo.txt"""
+hints = [
+  "O `exec > ficheiro 2>&1` sem comando redirecciona o **resto do guião**.",
+  "A ordem conta: primeiro o stdout para o ficheiro, depois o stderr para onde o stdout está.",
+  "Depois de correr, `cat registo.txt`.",
+]
+explanation = """
+Um `exec` **sem comando** só muda as redirecções do processo
+actual: tudo o que o guião escrever a partir dali vai para o ficheiro. É a forma
+de dar registo a um guião sem pôr `>> registo.txt` em cada linha.
+
+A ordem de `> f 2>&1` não é arbitrária: o `2>&1` diz «manda o stderr para onde o
+stdout está **agora**». Ao contrário (`2>&1 > f`), o stderr fica no ecrã e só o
+stdout vai para o ficheiro — é o erro mais comum com redirecções, e é silencioso.
+
+Para ver **e** guardar ao mesmo tempo: `exec > >(tee registo.txt) 2>&1`.
+"""
+[[exercise.case]]
+name = "saida e erro no registo"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/189"
+title = "Um descritor próprio"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Abre o descritor 3 a escrever em `relatorio.txt`, escreve-lhe duas
+linhas com `>&3`, fecha-o, e imprime o ficheiro.**
+
+As duas linhas são `linha um` e `linha dois`.
+"""
+solution = """exec 3> relatorio.txt
+echo "linha um" >&3
+echo "linha dois" >&3
+exec 3>&-
+cat relatorio.txt"""
+hints = [
+  "O `exec 3> ficheiro` abre o descritor 3 para escrita.",
+  "Escreve-se nele com `>&3`.",
+  "O `exec 3>&-` fecha-o.",
+]
+explanation = """
+Os descritores 0, 1 e 2 são o stdin, o stdout e o stderr. Do 3 em
+diante são teus, e servem para ter um **terceiro** canal: dados no stdout,
+mensagens no stderr, e um relatório estruturado no 3.
+
+É o que um programa faz quando tem de escrever duas coisas diferentes sem as
+misturar. O `ft42` usa o mesmo princípio ao comparar: o stdout é o que se compara
+caractere a caractere, o stderr é só «havia mensagem ou não».
+
+Fechar não é obrigatório num guião curto — o processo fecha tudo ao sair — mas é
+o hábito certo quando o ficheiro vai ser lido a seguir.
+"""
+[[exercise.case]]
+name = "duas linhas no descritor 3"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/190"
+title = "Trocar a saída com os erros"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Corre um comando que escreve `dados` no stdout e `aviso` no
+stderr, de forma a que o stdout vá para `/dev/null` e o stderr apareça no
+ecrã.**
+
+A saída é só `aviso`.
+
+Dica: usa `{ echo dados; echo aviso >&2; }` como o comando.
+"""
+solution = """{ echo dados; echo aviso >&2; } 2>&1 >/dev/null"""
+hints = [
+  "A ordem das redirecções é lida da esquerda para a direita.",
+  "O `2>&1` primeiro aponta o stderr para onde o stdout está (o ecrã).",
+  "Só depois o `>/dev/null` muda o stdout — e o stderr continua no ecrã.",
+]
+explanation = """
+`2>&1 >/dev/null` e `>/dev/null 2>&1` fazem coisas **opostas**, e a
+razão é que a redirecção copia o destino no momento em que é lida:
+
+**`2>&1 >/dev/null`** — o stderr passa a apontar para o ecrã (onde o stdout
+está nesse instante), e depois o stdout vai para o buraco negro. Fica o stderr.
+
+**`>/dev/null 2>&1`** — o stdout vai para o buraco negro, e depois o stderr
+passa a apontar para onde o stdout está: o buraco negro. Fica silêncio.
+
+É a confusão mais antiga da shell, e a forma de não errar é ler da esquerda para
+a direita, como a shell faz.
+"""
+[[exercise.case]]
+name = "so o aviso"
+
+[[exercise]]
+id = "shell/191"
+title = "Esperar pelos filhos"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Põe três comandos em segundo plano — cada um escreve um ficheiro
+(`a`, `b`, `c`) — espera por todos, e imprime quantos ficheiros existem.**
+
+A saída é `3`.
+"""
+solution = """touch a &
+touch b &
+touch c &
+wait
+ls | wc -l"""
+hints = [
+  "O `&` no fim põe o comando em segundo plano.",
+  "O `wait` espera por todos os filhos.",
+  "Sem o `wait`, o `ls` corre antes de os ficheiros existirem.",
+]
+explanation = """
+O `&` não espera: lança e segue. É assim que se fazem coisas ao
+mesmo tempo — e é a razão pela qual o `wait` existe.
+
+Sem o `wait`, a contagem é uma **corrida**: às vezes dá 3, às vezes 1, e
+depende da máquina e da carga. É o pior tipo de bug, e é exactamente o mesmo
+problema dos dois fios no exercício 198 de Python.
+
+Para esperar por um só, `wait $pid`, com o PID que o `$!` dá logo depois do `&`.
+E para limitar quantos correm ao mesmo tempo, `xargs -P4`.
+"""
+[[exercise.case]]
+name = "tres ficheiros"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/192"
+title = "Não esperar para sempre"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Imprime duas linhas**: o código de saída de `timeout 1 sleep 5`,
+e o de `timeout 5 true`.
+
+A primeira é `124` (o `timeout` matou-o) e a segunda é `0`.
+"""
+solution = """timeout 1 sleep 5
+echo "$?"
+timeout 5 true
+echo "$?\""""
+hints = [
+  "O `timeout N comando` mata o comando depois de N segundos.",
+  "Quando mata, devolve o código `124`.",
+  "Quando o comando acaba a tempo, devolve o código dele.",
+]
+explanation = """
+O `timeout` é o que impede um guião de ficar pendurado para sempre.
+Devolve `124` quando tem de matar, e o código do comando quando ele acaba a
+tempo — o que permite distinguir «falhou» de «demorou demasiado».
+
+É indispensável em qualquer coisa que fale com a rede, com outro programa ou com
+código de outra pessoa. O `ft42` usa-o em todos os exercícios: um ciclo
+infinito na tua resposta dá «não terminou», e não uma sessão pendurada.
+
+Com `-s` escolhe-se o sinal, e com `-k` manda-se um `KILL` depois de um tempo de
+cortesia — para programas que ignoram o `TERM`.
+"""
+[[exercise.case]]
+name = "mata e deixa acabar"
+
+[[exercise]]
+id = "shell/193"
+title = "Quatro ao mesmo tempo"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+A pasta tem quatro ficheiros `.txt`.
+
+**Conta as linhas de cada um com o `xargs` a correr quatro processos em
+paralelo, e ordena a saída** — para o resultado não depender de quem acabou
+primeiro.
+"""
+solution = "find . -name '*.txt' -print0 | xargs -0 -P4 -n1 wc -l | sort"
+hints = [
+  "O `-P4` diz ao `xargs` para correr quatro processos ao mesmo tempo.",
+  "O `-n1` dá um ficheiro a cada chamada.",
+  "A ordem de chegada é imprevisível: `| sort` no fim.",
+]
+explanation = """
+O `-P` é a forma mais fácil de usar todos os núcleos: `-P4` corre
+quatro de cada vez, `-P0` corre tantos quantos possível.
+
+E traz o problema de sempre: a ordem de chegada passa a depender de quem acabou
+primeiro. Sem o `sort`, a saída muda de corrida para corrida — o que é
+inaceitável num teste e irritante num relatório.
+
+É o mesmo princípio do `make -j`: paralelizar exige que o resultado não dependa
+da ordem. Um Makefile com dependências mal declaradas funciona em série e falha
+com `-j4`, e é precisamente o que o trilho de Makefile testa.
+"""
+[[exercise.case]]
+name = "quatro ficheiros"
+setup = """printf 'a\\n' > a.txt && printf 'b\\nb\\n' > b.txt && printf 'c\\nc\\nc\\n' > c.txt && printf 'd\\n' > d.txt"""
+
+[[exercise]]
+id = "shell/194"
+title = "Uma variável obrigatória"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Cria `precisa.sh` que exija a variável de ambiente `DESTINO` com
+`: \"${DESTINO:?falta o DESTINO}\"` e imprima `destino: $DESTINO`. Corre-o duas
+vezes**: uma sem a variável (com os erros calados) e outra com
+`DESTINO=/tmp`.
+
+A saída são duas linhas: o código `1` e depois `destino: /tmp`.
+"""
+solution = """cat > precisa.sh <<'FIM'
+#!/bin/bash
+: "${DESTINO:?falta o DESTINO}"
+echo "destino: $DESTINO"
+FIM
+chmod +x precisa.sh
+./precisa.sh 2>/dev/null
+echo "$?"
+DESTINO=/tmp ./precisa.sh"""
+hints = [
+  "O `${VAR:?mensagem}` falha com essa mensagem quando a variável está vazia.",
+  "O `:` sozinho é um comando que não faz nada — serve só para avaliar a expansão.",
+  "`DESTINO=/tmp ./precisa.sh` define a variável só para aquela chamada.",
+]
+explanation = """
+`: "${VAR:?mensagem}"` é o idioma para «esta variável é
+obrigatória». O `:` é o comando nulo: não faz nada, mas os seus argumentos são
+expandidos — e a expansão é que falha.
+
+É melhor do que um `if [ -z "$VAR" ]` por duas razões: é uma linha, e a mensagem
+de erro inclui o nome da variável automaticamente.
+
+E `VAR=valor comando` define a variável **só** para aquele comando, sem a
+exportar para o resto da sessão. É como se passa configuração a um programa
+numa linha.
+"""
+[[exercise.case]]
+name = "sem e com a variavel"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/195"
+title = "Um guião com ajuda"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Cria `ferramenta.sh` que, com `-h` ou `--help`, imprima duas
+linhas de ajuda e saia com `0`; sem argumentos, imprima `a trabalhar`.
+Corre-o com `--help` e depois sem argumentos.**
+
+A ajuda é:
+
+    uso: ./ferramenta.sh [-h]
+    faz uma coisa util
+"""
+solution = """cat > ferramenta.sh <<'FIM'
+#!/bin/bash
+set -euo pipefail
+case "${1:-}" in
+    -h|--help)
+        echo "uso: $0 [-h]"
+        echo "faz uma coisa util"
+        exit 0
+        ;;
+esac
+echo "a trabalhar"
+FIM
+chmod +x ferramenta.sh
+./ferramenta.sh --help
+./ferramenta.sh"""
+hints = [
+  "O `case \"${1:-}\" in` trata o caso de não haver argumento nenhum.",
+  "O `-h|--help)` apanha as duas formas.",
+  "A ajuda sai com `exit 0`: pedir ajuda não é um erro.",
+]
+explanation = """
+Três coisas que fazem a diferença entre um guião e uma ferramenta:
+
+**O `${1:-}`** — com `set -u`, um `"$1"` sem argumentos pararia o guião. O
+`:-` dá o valor vazio por omissão.
+
+**O `-h|--help`** — as duas formas, porque as pessoas tentam as duas.
+
+**O `exit 0`** — pedir ajuda não é um erro. Um guião que sai com `1` depois de
+mostrar a ajuda estraga qualquer `comando --help && echo ok`.
+
+E a ajuda vai para o **stdout** quando é pedida, e para o **stderr** quando é
+uma mensagem de uso por erro. A distinção parece pedante e é o que permite
+`comando --help | less`.
+"""
+[[exercise.case]]
+name = "ajuda e trabalho"
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/196"
+title = "Um analisador de registo"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto", "shell-sed-awk"]
+statement = """
+A pasta tem `registo.txt`, com linhas `data nivel mensagem`.
+
+**Cria `analisar.sh` que imprima, por ordem decrescente de frequência, cada
+nível e quantas vezes aparece**, no formato `N nivel` — e nada mais. Corre-o.
+"""
+solution = """cat > analisar.sh <<'FIM'
+#!/bin/bash
+set -euo pipefail
+awk '{c[$2]++} END {for (k in c) print c[k], k}' registo.txt | sort -rn
+FIM
+chmod +x analisar.sh
+./analisar.sh"""
+hints = [
+  "O nível é o segundo campo: conta-o num array do `awk`.",
+  "No `END`, imprime a contagem e a chave.",
+  "O `| sort -rn` ordena pela contagem, maior primeiro.",
+]
+explanation = """
+É a ferramenta que se escreve primeiro quando um sistema se porta
+mal: quantos erros, de que tipo, e qual é o mais frequente.
+
+A escolha do `awk` em vez de `cut | sort | uniq -c` é por causa do campo: o
+`awk` parte por espaços repetidos e vai directo ao segundo campo, enquanto o
+`cut -d' '` contaria cada espaço.
+
+E o `sort -rn` no fim é obrigatório, não cosmético: a ordem de um array do `awk`
+não é definida, e sem ele a saída mudaria de corrida para corrida.
+"""
+[[exercise.case]]
+name = "tres niveis"
+setup = """printf '2024-01-01 ERRO disco\\n2024-01-02 INFO ok\\n2024-01-03 ERRO rede\\n2024-01-04 AVISO memoria\\n2024-01-05 ERRO disco\\n' > registo.txt"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/197"
+title = "Um renomeador seguro"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+A pasta tem três ficheiros `.txt`, um com espaços no nome.
+
+**Cria `renomear.sh` que troque a extensão de todos os `.txt` para `.md`, sem
+estragar nomes com espaços, e imprima `N renomeados`. Corre-o.**
+
+A saída é `3 renomeados`.
+"""
+solution = """cat > renomear.sh <<'FIM'
+#!/bin/bash
+set -euo pipefail
+n=0
+for f in *.txt; do
+    [ -e "$f" ] || continue
+    mv -- "$f" "${f%.txt}.md"
+    n=$(( n + 1 ))
+done
+echo "$n renomeados"
+FIM
+chmod +x renomear.sh
+./renomear.sh"""
+hints = [
+  "O `for f in *.txt` já trata dos espaços; as aspas no `mv` é que faltam a muita gente.",
+  "A extensão troca-se com `${f%.txt}.md`.",
+  "O `[ -e \"$f\" ] || continue` protege do caso de não haver nenhum `.txt`.",
+]
+explanation = """
+Quatro protecções numa só função:
+
+**`for f in *.txt`** e não `$(ls)`, para os espaços não partirem os nomes.
+
+**`[ -e "$f" ] || continue`**, porque numa pasta sem `.txt` o glob não expande
+e o ciclo correria uma vez com o texto literal `*.txt`.
+
+**`mv -- "$f"`**, porque um ficheiro chamado `-r.txt` seria lido como uma opção
+do `mv`. O `--` marca o fim das opções.
+
+**`${f%.txt}.md`** em vez de `sed`, porque não lança processo e não interpreta
+nada do nome como padrão.
+
+Nenhuma delas é paranóia: são as quatro formas de um renomeador estragar dados
+reais.
+"""
+[[exercise.case]]
+name = "tres ficheiros, um com espacos"
+setup = """touch 'o meu.txt' simples.txt outro.txt"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/198"
+title = "Linhas com mais de 80 colunas"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+A pasta tem `main.c`, com uma linha de mais de 80 colunas.
+
+**Cria `norma.sh` que imprima `ficheiro:linha` para cada linha com mais de 80
+colunas em qualquer `.c` ou `.h` da pasta, e saia com `1` se encontrar alguma e
+`0` se não. Corre-o e imprime o código.**
+
+É a primeira regra da Norma da 42, verificada à mão.
+"""
+solution = """cat > norma.sh <<'FIM'
+#!/bin/bash
+set -uo pipefail
+achou=0
+for f in *.c *.h; do
+    [ -e "$f" ] || continue
+    while IFS= read -r numero; do
+        echo "$f:$numero"
+        achou=1
+    done < <(awk 'length > 80 {print FNR}' "$f")
+done
+exit "$achou"
+FIM
+chmod +x norma.sh
+./norma.sh
+echo "$?\""""
+hints = [
+  "O `awk 'length > 80 {print FNR}'` dá os números das linhas compridas.",
+  "O `done < <(comando)` alimenta o ciclo sem criar um subshell — o `achou` tem de sobreviver.",
+  "O `exit \"$achou\"` sai com 1 quando encontrou alguma.",
+]
+explanation = """
+É o `norminette` reduzido à sua primeira regra, e mostra a forma de
+qualquer verificador: percorrer, reportar, e sair com um código que diga se
+passou.
+
+Duas decisões técnicas:
+
+**`< <(...)` e não `| while`.** Com o pipe, o ciclo corre num subshell e o
+`achou=1` não sobrevive — o guião sairia sempre com `0`. É a armadilha do
+exercício 172, e aqui ela mudaria o veredicto.
+
+**`length` e não `wc -L`.** O `length` do `awk` conta caracteres da linha
+actual, e o `FNR` é o número da linha dentro **daquele** ficheiro (o `NR`
+continuaria a contar entre ficheiros).
+
+E o `set -e` **não** está aqui de propósito: o guião quer continuar depois de
+encontrar problemas, não parar no primeiro.
+"""
+[[exercise.case]]
+name = "uma linha comprida"
+setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c && printf '/* %s */\\n' "$(head -c 90 /dev/zero | tr '\\0' 'x')" >> main.c && printf '#ifndef H\\n#endif\\n' > libft.h"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/199"
+title = "Funções proibidas"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+A pasta tem dois `.c`, um deles com uma chamada a `printf`.
+
+**Cria `proibidas.sh` que procure `printf` e `malloc` em todos os `.c` e
+imprima `ficheiro: funcao` para cada ocorrência encontrada, ordenado. Corre-o.**
+
+Usa o `grep -l` para cada nome.
+"""
+solution = """cat > proibidas.sh <<'FIM'
+#!/bin/bash
+set -uo pipefail
+for funcao in printf malloc; do
+    for f in $(grep -l "\\b$funcao\\b" *.c 2>/dev/null); do
+        echo "$f: $funcao"
+    done
+done | sort
+FIM
+chmod +x proibidas.sh
+./proibidas.sh"""
+hints = [
+  "Um `for` sobre os nomes das funções, e um `grep -l` por cada.",
+  "O `\\b` do `grep` marca fronteira de palavra: `printf` e não `ft_printf`.",
+  "O `| sort` no fim, para a ordem não depender do sistema de ficheiros.",
+]
+explanation = """
+É o que o `ft42` faz na fase das funções proibidas de um projeto — e
+mostra porque é que ele **não** o faz assim.
+
+Esta versão procura no **texto**: acerta num comentário que mencione `printf`,
+numa string literal, e no nome de uma função própria se o `\\b` falhar. A versão
+honesta lê os símbolos que o objecto compilado **precisa** (`nm -u`), que é a
+única forma de saber o que o programa chama de facto.
+
+A lição geral: procurar no texto é fácil e aproximado; olhar para o artefacto
+compilado é mais difícil e verdadeiro. É a mesma diferença entre o `grep` e o
+`ast.parse` nos imports de Python.
+"""
+[[exercise.case]]
+name = "um ficheiro com printf"
+setup = """printf '#include <stdio.h>\\nint main(void){printf("ola");return 0;}\\n' > a.c && printf 'int soma(int a,int b){return a+b;}\\n' > b.c"""
+compare = ["stdout", "status", "tree"]
+
+[[exercise]]
+id = "shell/200"
+title = "O doctor do projeto"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+A pasta parece um projeto da 42: tem `Makefile`, `main.c`,
+`libft.h`, e **não** tem `author`.
+
+**Cria `doctor.sh` que verifique três coisas e imprima uma linha por cada, no
+formato `ok: <coisa>` ou `falta: <coisa>`:**
+
+1. `Makefile` existe
+2. `author` existe
+3. nenhum `.o` ficou para trás (`ok` se não houver nenhum)
+
+**No fim, imprime `problemas: N` com quantos falharam, e sai com `0` se N for
+zero e `1` se não. Corre-o e imprime o código.**
+"""
+solution = """cat > doctor.sh <<'FIM'
+#!/bin/bash
+set -uo pipefail
+problemas=0
+
+verificar() {
+    if [ "$1" -eq 0 ]; then
+        echo "ok: $2"
+    else
+        echo "falta: $2"
+        problemas=$(( problemas + 1 ))
+    fi
+}
+
+[ -f Makefile ]; verificar "$?" "Makefile"
+[ -f author ]; verificar "$?" "author"
+! ls *.o >/dev/null 2>&1; verificar "$?" "sem objectos"
+
+echo "problemas: $problemas"
+[ "$problemas" -eq 0 ]
+FIM
+chmod +x doctor.sh
+./doctor.sh
+echo "$?\""""
+hints = [
+  "Uma função que recebe o código de um teste e o nome, e imprime `ok:` ou `falta:`.",
+  "O contador tem de ser actualizado dentro da função — e as funções da shell partilham as variáveis do guião.",
+  "A última linha do guião é um teste: o seu código de saída passa a ser o do guião.",
+]
+explanation = """
+O último exercício do trilho é uma ferramenta de verdade: a forma
+de qualquer verificador de projeto, incluindo o `ft42 doctor`.
+
+Três coisas que valem o exercício:
+
+**A função que reporta.** Escrever `ok:`/`falta:` num sítio só garante que as
+três linhas têm o mesmo formato — e um formato estável é o que permite
+`./doctor.sh | grep falta`.
+
+**O contador funciona porque as variáveis são partilhadas.** É o lado útil do
+que o exercício 160 mostrou como perigoso: aqui queremos mesmo que a função
+mexa no `problemas` do guião.
+
+**A última linha decide o código de saída.** `[ "$problemas" -eq 0 ]` como
+última instrução faz o guião sair com `0` ou `1` sem um `exit` explícito, porque
+o código de saída de um guião é o do último comando.
+
+E o `! ls *.o` com os erros calados é a forma de transformar «não há ficheiros»
+em êxito — a negação de um teste é um teste.
+"""
+[[exercise.case]]
+name = "falta o author"
+setup = """touch Makefile main.c libft.h"""
+compare = ["stdout", "status", "tree"]
