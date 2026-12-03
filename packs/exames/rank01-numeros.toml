@@ -1,0 +1,1552 @@
+#  Rank 01, grupo 012 -- ciclos, condicoes e numeros.
+#
+#  Nenhuma funcao da libc: so `write`. Quem precisa de um numero tem de o ler
+#  do `argv` a mao, e quem precisa de o imprimir tem de o fazer digito a
+#  digito. E o treino que os ranks 02 e 03 pressupoem.
+
+[[exercise]]
+id = "exame/012-print_countdown"
+title = "print_countdown"
+level = 2
+filename = "print_countdown.c"
+rank = "rank01"
+teaches = ["ciclo", "write", "argumentos", "ascii"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : print_countdown
+Expected files   : print_countdown.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba um numero entre 1 e 9 e imprima a contagem
+decrescente desse numero ate 1, sem separadores, seguida de uma mudanca de
+linha.
+
+Se o numero de argumentos nao for 1, ou se o argumento nao for um digito de 1 a
+9, imprime apenas uma mudanca de linha.
+
+Exemplos:
+
+$> ./print_countdown 5 | cat -e
+54321$
+$> ./print_countdown 1 | cat -e
+1$
+$> ./print_countdown 0 | cat -e
+$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+int	main(int ac, char **av)
+{
+	char	c;
+
+	if (ac == 2 && av[1][0] >= '1' && av[1][0] <= '9' && av[1][1] == '\\0')
+	{
+		c = av[1][0];
+		while (c >= '1')
+		{
+			write(1, &c, 1);
+			c--;
+		}
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Com um digito so, nao precisas de converter nada: o caractere desce.",
+  "A condicao do ciclo e `c >= '1'`.",
+  "Verifica tambem `av[1][1] == '\\\\0'`, senao `12` passa.",
+]
+explanation = """
+O exercicio tem uma simplificacao que vale notar: como o enunciado
+garante um digito, o contador pode ser o **caractere**. Nao ha conversao
+nenhuma, e o ciclo desce de `'5'` para `'1'`.
+
+E tem a verificacao que se esquece sempre: `av[1][1] == '\\0'`. Sem ela,
+`./print_countdown 12` ve o `'1'` e imprime `1` — o que esta errado, porque `12`
+nao e um digito.
+
+A regra: quando um enunciado diz «um digito», a verificacao tem **tres** partes
+— a faixa, e o facto de nao haver mais nada depois.
+"""
+[[exercise.case]]
+args = ["5"]
+[[exercise.case]]
+args = ["1"]
+[[exercise.case]]
+args = ["9"]
+[[exercise.case]]
+args = ["0"]
+[[exercise.case]]
+args = ["12"]
+[[exercise.case]]
+args = ["x"]
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["3", "4"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/012-sum_to_n"
+title = "sum_to_n"
+level = 2
+filename = "sum_to_n.c"
+rank = "rank01"
+teaches = ["ciclo", "operadores", "funcao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : sum_to_n
+Expected files   : sum_to_n.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva a soma de todos os numeros de 1 a `n`.
+
+Se `n` for menor que 1, devolve 0.
+
+O prototipo e:
+
+    int	sum_to_n(int n);
+"""
+solution = """
+int	sum_to_n(int n)
+{
+	int	soma;
+	int	i;
+
+	if (n < 1)
+		return (0);
+	soma = 0;
+	i = 1;
+	while (i <= n)
+	{
+		soma += i;
+		i++;
+	}
+	return (soma);
+}
+"""
+hints = [
+  "Um acumulador que comeca em zero e um ciclo de 1 a `n`.",
+  "O caso `n < 1` devolve zero, antes do ciclo.",
+  "Ha uma formula fechada — `n * (n + 1) / 2` — e tambem funciona.",
+]
+explanation = """
+Duas solucoes corretas, e a diferenca entre elas e a razao de o
+exercicio existir.
+
+**O ciclo** faz `n` somas. **A formula** `n * (n + 1) / 2` faz tres operacoes,
+seja `n` igual a 10 ou a mil milhoes.
+
+A formula tem um risco que o ciclo nao tem: `n * (n + 1)` transborda um `int`
+muito antes de `n` chegar ao maximo — com `n = 100000`, o produto ja nao cabe.
+O ciclo transborda **tambem**, mas no resultado, nao no meio.
+
+A licao e a de todo o curso: a solucao mais rapida tem de ser olhada com mais
+desconfianca, nao menos.
+"""
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+int	sum_to_n(int n);
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(void)
+{
+	escreve_nbr(sum_to_n(10));
+	write(1, "\\n", 1);
+	escreve_nbr(sum_to_n(1));
+	write(1, "\\n", 1);
+	escreve_nbr(sum_to_n(0));
+	write(1, "\\n", 1);
+	escreve_nbr(sum_to_n(-5));
+	write(1, "\\n", 1);
+	escreve_nbr(sum_to_n(100));
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "somas e os casos de fronteira"
+
+[[exercise]]
+id = "exame/012-factorial"
+title = "factorial"
+level = 2
+filename = "factorial.c"
+rank = "rank01"
+teaches = ["ciclo", "operadores", "funcao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : factorial
+Expected files   : factorial.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva o factorial de `n`, calculado com um ciclo (nao
+com recursao).
+
+Se `n` for negativo, devolve 0. O factorial de 0 e 1.
+
+O prototipo e:
+
+    int	factorial(int n);
+"""
+solution = """
+int	factorial(int n)
+{
+	int	resultado;
+	int	i;
+
+	if (n < 0)
+		return (0);
+	resultado = 1;
+	i = 2;
+	while (i <= n)
+	{
+		resultado *= i;
+		i++;
+	}
+	return (resultado);
+}
+"""
+hints = [
+  "O acumulador comeca em **1**, nao em zero: e uma multiplicacao.",
+  "O factorial de 0 e de 1 sao os dois 1 — o ciclo nem corre.",
+  "Comeca o `i` em 2: multiplicar por 1 nao faz nada.",
+]
+explanation = """
+O acumulador a 1 e o detalhe: com zero, qualquer factorial da zero.
+
+E o `0! = 1` sai de graca — o ciclo nao corre nenhuma vez e devolve o valor
+inicial. Nao e um caso especial no codigo, e so a definicao a funcionar.
+
+Um limite que o enunciado nao diz: `13!` ja nao cabe num `int` (e
+6 227 020 800, acima de 2 147 483 647). O resultado transborda em silencio, com
+comportamento indefinido. E por isso que a versao a serio devolve `long long`
+ou recusa valores acima de 12 — e e a razao pela qual os casos de teste de um
+exame param nos 12.
+"""
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+int	factorial(int n);
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(void)
+{
+	int	i;
+
+	i = -1;
+	while (i <= 12)
+	{
+		escreve_nbr(factorial(i));
+		write(1, "\\n", 1);
+		i++;
+	}
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "de -1 a 12"
+
+[[exercise]]
+id = "exame/012-power"
+title = "power"
+level = 2
+filename = "power.c"
+rank = "rank01"
+teaches = ["ciclo", "operadores", "funcao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : power
+Expected files   : power.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva `base` elevado a `expoente`.
+
+Se o expoente for negativo, devolve 0. Qualquer base elevada a 0 da 1.
+
+O prototipo e:
+
+    int	power(int base, int expoente);
+"""
+solution = """
+int	power(int base, int expoente)
+{
+	int	resultado;
+
+	if (expoente < 0)
+		return (0);
+	resultado = 1;
+	while (expoente > 0)
+	{
+		resultado *= base;
+		expoente--;
+	}
+	return (resultado);
+}
+"""
+hints = [
+  "O acumulador comeca em 1 e multiplica-se `expoente` vezes.",
+  "Com expoente zero, o ciclo nao corre e devolve 1.",
+  "O expoente negativo nao tem resposta inteira: devolve 0, como o enunciado diz.",
+]
+explanation = """
+O mesmo esqueleto do factorial, e com o mesmo presente: `x^0 = 1`
+sai do valor inicial, sem caso especial.
+
+O expoente negativo nao e um erro de matematica — `2^-1` e `0.5` — e um `int`
+nao o representa. Devolver 0 e a convencao que o enunciado escolhe, e e o tipo
+de decisao que um subject **tem** de tomar e que um programador nao pode
+inventar.
+
+E `0^0`? Esta versao devolve 1, porque o ciclo nao corre. Em matematica a
+resposta e «depende do contexto»; em C, devolve o que o codigo disser — mais
+uma razao para o enunciado ser explicito.
+"""
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+int	power(int base, int expoente);
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(void)
+{
+	escreve_nbr(power(2, 10));
+	write(1, "\\n", 1);
+	escreve_nbr(power(3, 0));
+	write(1, "\\n", 1);
+	escreve_nbr(power(0, 0));
+	write(1, "\\n", 1);
+	escreve_nbr(power(5, 3));
+	write(1, "\\n", 1);
+	escreve_nbr(power(2, -3));
+	write(1, "\\n", 1);
+	escreve_nbr(power(-2, 3));
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "potencias, zero e negativos"
+
+[[exercise]]
+id = "exame/012-count_digits"
+title = "count_digits"
+level = 2
+filename = "count_digits.c"
+rank = "rank01"
+teaches = ["ciclo", "operadores", "funcao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : count_digits
+Expected files   : count_digits.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva quantos digitos tem um numero inteiro. O sinal
+nao conta.
+
+O numero 0 tem um digito. Tem de funcionar com `-2147483648`.
+
+O prototipo e:
+
+    int	count_digits(int n);
+"""
+solution = """
+int	count_digits(int n)
+{
+	int		conta;
+	long	valor;
+
+	valor = n;
+	if (valor < 0)
+		valor = -valor;
+	conta = 1;
+	while (valor >= 10)
+	{
+		valor /= 10;
+		conta++;
+	}
+	return (conta);
+}
+"""
+hints = [
+  "Divide por 10 ate sobrar um digito, contando as divisoes.",
+  "O contador comeca em **1**: o zero tem um digito.",
+  "O `-2147483648` nao tem simetrico num `int`: usa um `long`.",
+]
+explanation = """
+O contador a 1 resolve o zero: com um ciclo `while (valor > 0)` e o
+contador a zero, `count_digits(0)` daria 0 — e o 0 escreve-se com um digito.
+
+E o `long` resolve o `INT_MIN`. `-2147483648` e o menor `int`, e `-valor` num
+`int` e comportamento indefinido: o valor simplesmente nao existe nesse tipo.
+Promover para `long` antes de trocar o sinal e o padrao, e e o mesmo do
+`ft_putnbr` e do `ft_itoa`.
+
+Duas linhas, dois casos de fronteira. E exactamente o que os casos de teste de
+um exame vao atacar.
+"""
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+int	count_digits(int n);
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(void)
+{
+	escreve_nbr(count_digits(0));
+	write(1, "\\n", 1);
+	escreve_nbr(count_digits(7));
+	write(1, "\\n", 1);
+	escreve_nbr(count_digits(42));
+	write(1, "\\n", 1);
+	escreve_nbr(count_digits(-42));
+	write(1, "\\n", 1);
+	escreve_nbr(count_digits(2147483647));
+	write(1, "\\n", 1);
+	escreve_nbr(count_digits(-2147483648));
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "do zero aos limites"
+
+[[exercise]]
+id = "exame/012-sum_digits"
+title = "sum_digits"
+level = 2
+filename = "sum_digits.c"
+rank = "rank01"
+teaches = ["ciclo", "operadores", "funcao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : sum_digits
+Expected files   : sum_digits.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva a soma dos digitos de um numero. O sinal nao
+conta: a soma dos digitos de `-123` e 6.
+
+O prototipo e:
+
+    int	sum_digits(int n);
+"""
+solution = """
+int	sum_digits(int n)
+{
+	int		soma;
+	long	valor;
+
+	valor = n;
+	if (valor < 0)
+		valor = -valor;
+	soma = 0;
+	while (valor > 0)
+	{
+		soma += (int)(valor % 10);
+		valor /= 10;
+	}
+	return (soma);
+}
+"""
+hints = [
+  "O `% 10` da o ultimo digito e o `/ 10` corta-o.",
+  "Aqui o acumulador comeca em zero e a condicao e `valor > 0`.",
+  "Com o zero, o ciclo nao corre e a soma e zero — que esta certo.",
+]
+explanation = """
+O par `% 10` e `/ 10` e o motor de metade dos exercicios com
+numeros: um da o ultimo digito, o outro remove-o.
+
+Repara que aqui a condicao e `valor > 0` e o acumulador comeca em zero — ao
+contrario do `count_digits`. A diferenca e a resposta certa para o zero: zero
+digitos somados dao zero, mas o numero zero tem **um** digito.
+
+E outra vez o `long` por causa do `INT_MIN`. E um padrao: qualquer funcao que
+troque o sinal de um `int` precisa dele.
+"""
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+int	sum_digits(int n);
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(void)
+{
+	escreve_nbr(sum_digits(0));
+	write(1, "\\n", 1);
+	escreve_nbr(sum_digits(123));
+	write(1, "\\n", 1);
+	escreve_nbr(sum_digits(-123));
+	write(1, "\\n", 1);
+	escreve_nbr(sum_digits(999));
+	write(1, "\\n", 1);
+	escreve_nbr(sum_digits(2147483647));
+	write(1, "\\n", 1);
+	escreve_nbr(sum_digits(-2147483648));
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "somas de digitos"
+
+[[exercise]]
+id = "exame/012-reverse_number"
+title = "reverse_number"
+level = 2
+filename = "reverse_number.c"
+rank = "rank01"
+teaches = ["ciclo", "operadores", "funcao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : reverse_number
+Expected files   : reverse_number.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva o numero com os digitos ao contrario. O sinal
+mantem-se: `-123` da `-321`.
+
+Podes assumir que o resultado cabe num `int`.
+
+O prototipo e:
+
+    int	reverse_number(int n);
+"""
+solution = """
+int	reverse_number(int n)
+{
+	int		negativo;
+	int		resultado;
+	long	valor;
+
+	negativo = 0;
+	valor = n;
+	if (valor < 0)
+	{
+		negativo = 1;
+		valor = -valor;
+	}
+	resultado = 0;
+	while (valor > 0)
+	{
+		resultado = resultado * 10 + (int)(valor % 10);
+		valor /= 10;
+	}
+	if (negativo)
+		return (-resultado);
+	return (resultado);
+}
+"""
+hints = [
+  "Tira o ultimo digito com `% 10` e acrescenta-o ao resultado com `* 10 +`.",
+  "Guarda o sinal numa variavel antes de o tirar.",
+  "Os zeros do fim desaparecem: `100` da `1`. Esta certo.",
+]
+explanation = """
+A linha `resultado = resultado * 10 + digito` e a inversa do
+`atoi`, e e a mesma: deslocar o que ja se tem uma casa para a esquerda e
+acrescentar o digito novo.
+
+Os zeros a direita desaparecem, e nao e um bug: `100` ao contrario e `001`, que
+como numero **e** 1. A unica forma de os conservar era devolver uma string — e
+aí seria outro exercicio.
+
+O enunciado diz «podes assumir que cabe», e isso esconde um problema real:
+`2147483647` ao contrario e `7463847412`, que nao cabe num `int`. Numa funcao a
+serio, isso tem de ser detectado antes de acontecer — o truque e verificar
+`resultado > (INT_MAX - digito) / 10` **antes** de multiplicar.
+"""
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+int	reverse_number(int n);
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(void)
+{
+	escreve_nbr(reverse_number(123));
+	write(1, "\\n", 1);
+	escreve_nbr(reverse_number(-123));
+	write(1, "\\n", 1);
+	escreve_nbr(reverse_number(100));
+	write(1, "\\n", 1);
+	escreve_nbr(reverse_number(0));
+	write(1, "\\n", 1);
+	escreve_nbr(reverse_number(7));
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "numeros ao contrario"
+
+[[exercise]]
+id = "exame/012-is_prime"
+title = "is_prime"
+level = 2
+filename = "is_prime.c"
+rank = "rank01"
+teaches = ["ciclo", "condicao", "operadores", "funcao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : is_prime
+Expected files   : is_prime.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva 1 se o numero for primo e 0 se nao for.
+
+Numeros menores que 2 nao sao primos.
+
+O prototipo e:
+
+    int	is_prime(int n);
+"""
+solution = """
+int	is_prime(int n)
+{
+	long	i;
+
+	if (n < 2)
+		return (0);
+	i = 2;
+	while (i * i <= (long)n)
+	{
+		if (n % i == 0)
+			return (0);
+		i++;
+	}
+	return (1);
+}
+"""
+hints = [
+  "Basta testar divisores ate a raiz quadrada: `i * i <= n`.",
+  "Os numeros abaixo de 2 nao sao primos — trata-os antes do ciclo.",
+  "O `i * i` transborda com `n` grande se o `i` for `int`: usa `long`.",
+]
+explanation = """
+A condicao `i * i <= n` em vez de `i <= n / 2` e o que torna isto
+rapido: para testar 2 147 483 647 bastam 46 341 divisoes em vez de mil milhoes.
+A razao e simples — se `n = a * b`, um dos dois e menor ou igual a raiz de `n`.
+
+O `long` no `i` nao e decoracao. Com `n` perto do maximo de um `int`, o `i * i`
+transborda antes de a condicao falhar, e o comportamento e indefinido: na
+pratica, o ciclo pode nunca acabar ou dar a resposta errada.
+
+E o teste `n < 2` vem primeiro porque 0 e 1 nao sao primos por definicao, e os
+negativos tambem nao. Sem ele, `is_prime(1)` devolveria 1 — o ciclo nao corre e
+a funcao diz «primo».
+"""
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+int	is_prime(int n);
+
+int	main(void)
+{
+	int		valores[10];
+	char	c;
+	int		i;
+
+	valores[0] = -7;
+	valores[1] = 0;
+	valores[2] = 1;
+	valores[3] = 2;
+	valores[4] = 3;
+	valores[5] = 4;
+	valores[6] = 97;
+	valores[7] = 100;
+	valores[8] = 7919;
+	valores[9] = 2147483647;
+	i = 0;
+	while (i < 10)
+	{
+		c = is_prime(valores[i]) + '0';
+		write(1, &c, 1);
+		i++;
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "primos e nao primos"
+
+[[exercise]]
+id = "exame/012-min_of_three"
+title = "min_of_three"
+level = 2
+filename = "min_of_three.c"
+rank = "rank01"
+teaches = ["condicao", "funcao", "operadores"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : min_of_three
+Expected files   : min_of_three.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva o menor de tres numeros.
+
+O prototipo e:
+
+    int	min_of_three(int a, int b, int c);
+"""
+solution = """
+int	min_of_three(int a, int b, int c)
+{
+	int	menor;
+
+	menor = a;
+	if (b < menor)
+		menor = b;
+	if (c < menor)
+		menor = c;
+	return (menor);
+}
+"""
+hints = [
+  "Comeca por assumir que o primeiro e o menor.",
+  "Depois compara com os outros dois, um a um.",
+  "Dois `if` independentes bastam — nao e preciso `else`.",
+]
+explanation = """
+O padrao «assume o primeiro e compara com o resto» e o que escala:
+com tres numeros podia escrever-se uma cadeia de `if` encadeados, mas com dez
+seria insuportavel — e com um array, este codigo passa a um ciclo sem mudar de
+ideia.
+
+Aqui os dois `if` **podem** ser independentes, porque o `menor` e actualizado
+no primeiro antes de o segundo o ler. E a diferenca em relacao ao `swap_case`,
+onde os dois testes se excluem e precisam de `else if`.
+
+E atencao aos empates: com `a == b`, o `b < menor` e falso e fica o `a`. Como os
+valores sao iguais, nao se nota — mas numa ordenacao de estruturas, qual dos
+dois fica e **exactamente** a diferenca entre uma ordenacao estavel e uma
+instavel.
+"""
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+int	min_of_three(int a, int b, int c);
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(void)
+{
+	escreve_nbr(min_of_three(1, 2, 3));
+	write(1, "\\n", 1);
+	escreve_nbr(min_of_three(3, 2, 1));
+	write(1, "\\n", 1);
+	escreve_nbr(min_of_three(2, 1, 3));
+	write(1, "\\n", 1);
+	escreve_nbr(min_of_three(-5, 0, 5));
+	write(1, "\\n", 1);
+	escreve_nbr(min_of_three(7, 7, 7));
+	write(1, "\\n", 1);
+	escreve_nbr(min_of_three(-2147483648, 0, 2147483647));
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "o menor de tres"
+
+[[exercise]]
+id = "exame/012-abs_value"
+title = "abs_value"
+level = 2
+filename = "abs_value.c"
+rank = "rank01"
+teaches = ["condicao", "funcao", "tipos"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : abs_value
+Expected files   : abs_value.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva o valor absoluto de um numero, num `long`.
+
+O prototipo e:
+
+    long	abs_value(int n);
+
+O tipo de retorno e `long` de proposito: pensa em `-2147483648`.
+"""
+solution = """
+long	abs_value(int n)
+{
+	long	valor;
+
+	valor = n;
+	if (valor < 0)
+		return (-valor);
+	return (valor);
+}
+"""
+hints = [
+  "Converte para `long` **antes** de trocar o sinal.",
+  "O simetrico de `-2147483648` nao cabe num `int`.",
+  "Num `long` (de 64 bits) cabe, e e por isso que o retorno e `long`.",
+]
+explanation = """
+O exercicio existe por uma linha de codigo que parece obvia e esta
+errada:
+
+    int	abs_value(int n) { if (n < 0) return (-n); return (n); }
+
+Com `n = -2147483648`, o `-n` e comportamento **indefinido**: o valor
+`2147483648` nao existe num `int` de 32 bits. Na pratica, o resultado e
+`-2147483648` outra vez — um valor absoluto negativo.
+
+E o mesmo bug do `abs` da libc, que tem isto escrito no manual: «se o resultado
+nao pode ser representado, o comportamento e indefinido». Nao e um descuido da
+libc; e uma consequencia de o complemento para dois ter um negativo a mais do
+que positivos.
+
+A correccao e a assinatura: converter para um tipo mais largo **antes** da
+operacao. E a licao do curso inteiro sobre tipos — o tipo nao e um detalhe, e
+onde esta a correccao.
+"""
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+long	abs_value(int n);
+
+static void	escreve_nbr(long n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(void)
+{
+	escreve_nbr(abs_value(42));
+	write(1, "\\n", 1);
+	escreve_nbr(abs_value(-42));
+	write(1, "\\n", 1);
+	escreve_nbr(abs_value(0));
+	write(1, "\\n", 1);
+	escreve_nbr(abs_value(2147483647));
+	write(1, "\\n", 1);
+	escreve_nbr(abs_value(-2147483648));
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "o absoluto, incluindo o INT_MIN"
+
+[[exercise]]
+id = "exame/012-even_or_odd"
+title = "even_or_odd"
+level = 2
+filename = "even_or_odd.c"
+rank = "rank01"
+teaches = ["operadores", "condicao", "write", "argumentos"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : even_or_odd
+Expected files   : even_or_odd.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba um numero (que pode ser negativo) e imprima
+`par` ou `impar`, seguido de uma mudanca de linha.
+
+Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha. Podes
+assumir que o argumento e um numero valido.
+
+Exemplos:
+
+$> ./even_or_odd 4 | cat -e
+par$
+$> ./even_or_odd -3 | cat -e
+impar$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+static int	para_numero(char *s)
+{
+	int	sinal;
+	int	n;
+
+	sinal = 1;
+	n = 0;
+	if (*s == '-')
+	{
+		sinal = -1;
+		s++;
+	}
+	while (*s >= '0' && *s <= '9')
+	{
+		n = n * 10 + (*s - '0');
+		s++;
+	}
+	return (n * sinal);
+}
+
+int	main(int ac, char **av)
+{
+	int	n;
+
+	if (ac == 2)
+	{
+		n = para_numero(av[1]);
+		if (n % 2 == 0)
+			write(1, "par", 3);
+		else
+			write(1, "impar", 5);
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "So podes usar `write`: o `atoi` tens de o escrever.",
+  "O teste e `n % 2 == 0`.",
+  "Com negativos, `n % 2` da `-1` e nao `1`: compara com zero, nao com 1.",
+]
+explanation = """
+O detalhe que faz falhar metade das tentativas: em C, o resto de um
+numero negativo e **negativo**. `-3 % 2` da `-1`, nao `1`.
+
+Por isso `if (n % 2 == 1)` diz que `-3` e par. A forma segura e comparar com
+zero: `n % 2 == 0` funciona para positivos e negativos.
+
+A regra da linguagem: desde o C99, a divisao inteira trunca na direccao do zero
+e o resto fica com o sinal do **dividendo**. Noutras linguagens (Python,
+por exemplo) o resto fica com o sinal do divisor, e `-3 % 2` da `1` — a mesma
+expressao, outra resposta.
+"""
+[[exercise.case]]
+args = ["4"]
+[[exercise.case]]
+args = ["-3"]
+[[exercise.case]]
+args = ["0"]
+[[exercise.case]]
+args = ["7"]
+[[exercise.case]]
+args = ["-8"]
+[[exercise.case]]
+args = ["2147483647"]
+[[exercise.case]]
+args = ["1", "2"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/012-print_square"
+title = "print_square"
+level = 2
+filename = "print_square.c"
+rank = "rank01"
+teaches = ["ciclo", "write", "argumentos"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : print_square
+Expected files   : print_square.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba um digito de 1 a 9 e imprima um quadrado desse
+tamanho feito de `*`, uma linha por fila.
+
+Se o numero de argumentos nao for 1, ou se o argumento nao for um digito de 1 a
+9, nao imprime nada.
+
+Exemplo:
+
+$> ./print_square 3 | cat -e
+***$
+***$
+***$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+int	main(int ac, char **av)
+{
+	int	lado;
+	int	linha;
+	int	coluna;
+
+	if (ac != 2 || av[1][0] < '1' || av[1][0] > '9' || av[1][1] != '\\0')
+		return (0);
+	lado = av[1][0] - '0';
+	linha = 0;
+	while (linha < lado)
+	{
+		coluna = 0;
+		while (coluna < lado)
+		{
+			write(1, "*", 1);
+			coluna++;
+		}
+		write(1, "\\n", 1);
+		linha++;
+	}
+	return (0);
+}
+"""
+hints = [
+  "Dois ciclos: um para as linhas, outro para as colunas.",
+  "O contador das colunas tem de ser **reiniciado** dentro do ciclo das linhas.",
+  "A mudanca de linha vai no fim de cada fila, no ciclo de fora.",
+]
+explanation = """
+O primeiro exercicio com ciclos encaixados, e o erro classico e
+declarar o `coluna = 0` fora: a segunda fila comeca com o contador ja no fim e
+nao imprime nada.
+
+A regra: o estado de um ciclo interior pertence **dentro** do exterior.
+
+E a saida antecipada (`return (0)` logo no inicio) e um padrao que vale a pena:
+tratar o caso invalido primeiro e sair deixa o resto do codigo sem encaixes. O
+alternativo — por tudo dentro de um `if` gigante — e o que faz o codigo crescer
+para a direita.
+"""
+[[exercise.case]]
+args = ["3"]
+[[exercise.case]]
+args = ["1"]
+[[exercise.case]]
+args = ["5"]
+[[exercise.case]]
+args = ["0"]
+[[exercise.case]]
+args = ["x"]
+[[exercise.case]]
+args = ["23"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/012-print_triangle"
+title = "print_triangle"
+level = 2
+filename = "print_triangle.c"
+rank = "rank01"
+teaches = ["ciclo", "write", "argumentos"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : print_triangle
+Expected files   : print_triangle.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba um digito de 1 a 9 e imprima um triangulo
+crescente de `*`: a primeira linha com um, a segunda com dois, e assim por
+diante.
+
+Se o numero de argumentos nao for 1, ou se o argumento nao for um digito de 1 a
+9, nao imprime nada.
+
+Exemplo:
+
+$> ./print_triangle 4 | cat -e
+*$
+**$
+***$
+****$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+int	main(int ac, char **av)
+{
+	int	altura;
+	int	linha;
+	int	coluna;
+
+	if (ac != 2 || av[1][0] < '1' || av[1][0] > '9' || av[1][1] != '\\0')
+		return (0);
+	altura = av[1][0] - '0';
+	linha = 1;
+	while (linha <= altura)
+	{
+		coluna = 0;
+		while (coluna < linha)
+		{
+			write(1, "*", 1);
+			coluna++;
+		}
+		write(1, "\\n", 1);
+		linha++;
+	}
+	return (0);
+}
+"""
+hints = [
+  "O limite do ciclo interior depende do **contador** do exterior.",
+  "Comeca as linhas em 1 e vai ate `altura`, ou comeca em 0 e usa `linha + 1`.",
+  "E o mesmo esqueleto do quadrado, com `coluna < linha` em vez de `coluna < lado`.",
+]
+explanation = """
+A diferenca em relacao ao quadrado e uma letra: `coluna < linha` em
+vez de `coluna < lado`. E e isso que torna o exercicio interessante — o ciclo
+interior depende do estado do exterior.
+
+E o mecanismo de todos os desenhos de exame: losangos, piramides, moldura. A
+unica coisa que muda e a expressao que decide quantos caracteres vao numa
+linha, e em que posicao.
+
+Comecar o `linha` em 1 em vez de 0 e uma escolha: com 0, a condicao seria
+`coluna <= linha` e o limite `linha < altura`. As duas versoes funcionam, e
+misturar as convencoes a meio e a causa mais comum de um erro de uma unidade.
+"""
+[[exercise.case]]
+args = ["4"]
+[[exercise.case]]
+args = ["1"]
+[[exercise.case]]
+args = ["9"]
+[[exercise.case]]
+args = ["0"]
+[[exercise.case]]
+args = ["ab"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/012-print_multiples"
+title = "print_multiples"
+level = 2
+filename = "print_multiples.c"
+rank = "rank01"
+teaches = ["ciclo", "operadores", "write", "argumentos"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : print_multiples
+Expected files   : print_multiples.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba um digito de 1 a 9 e imprima os multiplos desse
+numero ate 100, separados por espacos, seguidos de uma mudanca de linha.
+
+Se o numero de argumentos nao for 1, ou se o argumento nao for um digito de 1 a
+9, imprime apenas uma mudanca de linha.
+
+Exemplo:
+
+$> ./print_multiples 7 | cat -e
+7 14 21 28 35 42 49 56 63 70 77 84 91 98$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(int ac, char **av)
+{
+	int	passo;
+	int	n;
+
+	if (ac == 2 && av[1][0] >= '1' && av[1][0] <= '9' && av[1][1] == '\\0')
+	{
+		passo = av[1][0] - '0';
+		n = passo;
+		while (n <= 100)
+		{
+			if (n != passo)
+				write(1, " ", 1);
+			escreve_nbr(n);
+			n += passo;
+		}
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Comeca no proprio numero e soma-o a cada passo.",
+  "O separador vai **antes** de cada numero menos o primeiro — ou depois de cada um menos o ultimo.",
+  "Precisas da funcao que imprime um numero digito a digito.",
+]
+explanation = """
+O problema do separador aparece em todos os exercicios que
+imprimem listas, e tem duas solucoes limpas e uma suja.
+
+**Antes de cada um menos o primeiro** — e o que esta aqui, com a condicao
+`n != passo`.
+
+**Depois de cada um menos o ultimo** — testar se ha um proximo.
+
+A suja e imprimir sempre o separador e viver com um espaco a mais no fim. Nos
+exames, falha: o output e comparado byte a byte, e o `cat -e` do enunciado
+mostra exactamente onde esta o espaco a mais.
+"""
+[[exercise.case]]
+args = ["7"]
+[[exercise.case]]
+args = ["1"]
+[[exercise.case]]
+args = ["9"]
+[[exercise.case]]
+args = ["0"]
+[[exercise.case]]
+args = ["x"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/012-collatz_steps"
+title = "collatz_steps"
+level = 2
+filename = "collatz_steps.c"
+rank = "rank01"
+teaches = ["ciclo", "condicao", "operadores", "funcao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : collatz_steps
+Expected files   : collatz_steps.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que conte quantos passos sao precisos para chegar a 1 pela
+regra de Collatz: se o numero e par, divide-se por dois; se e impar,
+multiplica-se por tres e soma-se um.
+
+Para `n` menor que 1, devolve -1. Para `n` igual a 1, devolve 0.
+
+O prototipo e:
+
+    int	collatz_steps(int n);
+"""
+solution = """
+int	collatz_steps(int n)
+{
+	long	valor;
+	int		passos;
+
+	if (n < 1)
+		return (-1);
+	valor = n;
+	passos = 0;
+	while (valor != 1)
+	{
+		if (valor % 2 == 0)
+			valor /= 2;
+		else
+			valor = valor * 3 + 1;
+		passos++;
+	}
+	return (passos);
+}
+"""
+hints = [
+  "Um ciclo `while (valor != 1)` com um `if`/`else` dentro.",
+  "O `valor * 3 + 1` cresce muito: guarda-o num `long`.",
+  "O `n == 1` devolve 0 porque o ciclo nao corre nenhuma vez.",
+]
+explanation = """
+O primeiro ciclo do curso cuja **terminacao ninguem sabe provar**.
+A conjectura de Collatz diz que todo o numero chega a 1, e ha 90 anos que
+ninguem a provou nem encontrou um contra-exemplo.
+
+Na pratica: para qualquer `int`, acaba. Para `n = 27` sao 111 passos e o valor
+sobe a 9232.
+
+O `long` nao e paranoia: comecando em 1 819 999 999, o `valor * 3 + 1` passa de
+5 mil milhoes — muito acima de um `int`. Com `int`, o transbordo tornaria o
+valor negativo e o ciclo nunca chegaria a 1: um ciclo infinito.
+
+E o `ft42` sabe distinguir isso de uma resposta errada. Um programa que nao
+acaba e reportado como ciclo infinito, com o tempo que levou, e nao como
+«output diferente» — porque a causa e outra e a correccao e outra.
+"""
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+int	collatz_steps(int n);
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(void)
+{
+	escreve_nbr(collatz_steps(0));
+	write(1, "\\n", 1);
+	escreve_nbr(collatz_steps(1));
+	write(1, "\\n", 1);
+	escreve_nbr(collatz_steps(2));
+	write(1, "\\n", 1);
+	escreve_nbr(collatz_steps(6));
+	write(1, "\\n", 1);
+	escreve_nbr(collatz_steps(27));
+	write(1, "\\n", 1);
+	escreve_nbr(collatz_steps(1819999999));
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "os passos de Collatz"
+
+[[exercise]]
+id = "exame/012-print_fibonacci"
+title = "print_fibonacci"
+level = 2
+filename = "print_fibonacci.c"
+rank = "rank01"
+teaches = ["ciclo", "write", "argumentos"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : print_fibonacci
+Expected files   : print_fibonacci.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba um digito de 1 a 9 e imprima os primeiros termos
+da sucessao de Fibonacci, comecando em 0 e 1, separados por espacos e seguidos
+de uma mudanca de linha.
+
+Se o numero de argumentos nao for 1, ou se o argumento nao for um digito de 1 a
+9, imprime apenas uma mudanca de linha.
+
+Exemplo:
+
+$> ./print_fibonacci 7 | cat -e
+0 1 1 2 3 5 8$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(int ac, char **av)
+{
+	int	quantos;
+	int	anterior;
+	int	actual;
+	int	seguinte;
+	int	i;
+
+	if (ac == 2 && av[1][0] >= '1' && av[1][0] <= '9' && av[1][1] == '\\0')
+	{
+		quantos = av[1][0] - '0';
+		anterior = 0;
+		actual = 1;
+		i = 0;
+		while (i < quantos)
+		{
+			if (i > 0)
+				write(1, " ", 1);
+			escreve_nbr(anterior);
+			seguinte = anterior + actual;
+			anterior = actual;
+			actual = seguinte;
+			i++;
+		}
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Guarda **dois** valores e avanca os dois a cada passo.",
+  "Precisas de uma terceira variavel para nao perder um deles.",
+  "Imprime o `anterior` e so depois avanca.",
+]
+explanation = """
+O exercicio e sobre uma coisa: trocar dois valores sem perder
+nenhum. A sequencia
+
+    seguinte = anterior + actual;
+    anterior = actual;
+    actual = seguinte;
+
+tem de ser nesta ordem. Sem a variavel temporaria, `anterior = actual` apaga o
+valor de que a soma seguinte precisava.
+
+E o mesmo problema do `ft_swap` com ponteiros, e da inversao de uma string. A
+regra: para trocar dois valores em C, precisas sempre de um terceiro sitio.
+
+A versao recursiva de Fibonacci (`fib(n-1) + fib(n-2)`) e bonita e e uma
+armadilha: para `n = 40` faz mais de mil milhoes de chamadas. Esta versao
+iterativa faz `n` passos.
+"""
+[[exercise.case]]
+args = ["7"]
+[[exercise.case]]
+args = ["1"]
+[[exercise.case]]
+args = ["9"]
+[[exercise.case]]
+args = ["0"]
+[[exercise.case]]
+args = ["x"]
+[[exercise.case]]
+args = []

@@ -1,0 +1,1071 @@
+#  Rank 01 -- os fundamentos, antes do primeiro exame.
+#
+#  Os 70 exercicios dos ranks 02 a 06 foram importados do 42_examshell. Estes
+#  sao do ft42: a mesma forma (Assignment name / Expected files / Allowed
+#  functions), o mesmo oraculo, e o conteudo que os exames pressupoem e nao
+#  ensinam.
+#
+#  Grupo 011: o `write` e os caracteres. Tudo o que se faz com um caractere de
+#  cada vez e nenhuma funcao da libc.
+
+[[exercise]]
+id = "exame/011-ft_putchar"
+title = "ft_putchar"
+level = 2
+filename = "ft_putchar.c"
+rank = "rank01"
+teaches = ["write", "funcao", "ascii"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : ft_putchar
+Expected files   : ft_putchar.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que escreva um caractere no ecra.
+
+O prototipo e:
+
+    void	ft_putchar(char c);
+
+O `main.c` que acompanha o exercicio chama-a; nao o escrevas tu.
+"""
+solution = """
+#include <unistd.h>
+
+void	ft_putchar(char c)
+{
+	write(1, &c, 1);
+}
+"""
+hints = [
+  "O `write` recebe um descritor, um **endereco** e um tamanho.",
+  "O endereco de uma variavel obtem-se com `&`.",
+  "`write(1, &c, 1);`",
+]
+explanation = """
+A primeira linha de C que se escreve na 42, e o erro mais comum e
+`write(1, c, 1)`: o `write` quer um **endereco**, e passar o valor faz o kernel
+tentar ler memoria no endereco 65 (se o caractere for `'A'`).
+
+O descritor `1` e o stdout. O `2` e o stderr, e e para la que as mensagens de
+erro vao.
+
+E o `write` devolve quantos bytes escreveu, ou `-1`. Nos exames ignora-se; num
+programa a serio, uma escrita parcial e possivel e tem de ser tratada.
+"""
+[exercise.given]
+"main.c" = """
+void	ft_putchar(char c);
+
+int	main(void)
+{
+	ft_putchar('a');
+	ft_putchar('B');
+	ft_putchar('9');
+	ft_putchar('\\n');
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "tres caracteres"
+
+[[exercise]]
+id = "exame/011-print_alphabet"
+title = "print_alphabet"
+level = 2
+filename = "print_alphabet.c"
+rank = "rank01"
+teaches = ["write", "ciclo", "ascii"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : print_alphabet
+Expected files   : print_alphabet.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que imprima o alfabeto em minusculas, numa linha, seguido
+de uma mudanca de linha.
+
+Exemplo:
+
+$> ./print_alphabet | cat -e
+abcdefghijklmnopqrstuvwxyz$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+int	main(void)
+{
+	char	c;
+
+	c = 'a';
+	while (c <= 'z')
+	{
+		write(1, &c, 1);
+		c++;
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "As minusculas sao codigos **seguidos**: de `'a'` a `'z'`.",
+  "Um `char` incrementa-se como um numero: `c++`.",
+  "O ciclo corre enquanto `c <= 'z'`.",
+]
+explanation = """
+As tres faixas da tabela ASCII sao contiguas, e e isso que faz este
+ciclo funcionar: `'a'` e 97, `'z'` e 122, e tudo o que esta no meio e uma letra.
+
+Repara que o contador **e** o caractere: nao ha conversao nenhuma. Um `char` em
+C e um numero pequeno, e incrementa-se como qualquer outro.
+
+O `write(1, "\\n", 1)` passa o endereco de uma literal, que e um array de dois
+bytes (`'\\n'` e `'\\0'`). Escreve-se **um** byte: o `'\\0'` nao se imprime.
+"""
+[[exercise.case]]
+name = "o alfabeto"
+
+[[exercise]]
+id = "exame/011-print_reverse_alphabet"
+title = "print_reverse_alphabet"
+level = 2
+filename = "print_reverse_alphabet.c"
+rank = "rank01"
+teaches = ["write", "ciclo", "ascii"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : print_reverse_alphabet
+Expected files   : print_reverse_alphabet.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que imprima o alfabeto em minusculas ao contrario, numa
+linha, seguido de uma mudanca de linha.
+
+Exemplo:
+
+$> ./print_reverse_alphabet | cat -e
+zyxwvutsrqponmlkjihgfedcba$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+int	main(void)
+{
+	char	c;
+
+	c = 'z';
+	while (c >= 'a')
+	{
+		write(1, &c, 1);
+		c--;
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Comeca em `'z'` e desce.",
+  "A condicao e `c >= 'a'`.",
+  "O decremento e `c--`.",
+]
+explanation = """
+O simetrico do anterior, e serve para uma coisa: a condicao de
+parada. Com `c > 'a'`, o `'a'` nao sai; com `c >= 'a'`, sai.
+
+E ha uma armadilha de tipo que nao se ve aqui e que aparece com `unsigned
+char`: um ciclo que desca abaixo de zero nunca acaba, porque `unsigned` nao tem
+negativos. Com `char` (que tem sinal) o ciclo para; com `unsigned char`, `c--`
+em zero da 255 e o ciclo volta ao inicio.
+"""
+[[exercise.case]]
+name = "ao contrario"
+
+[[exercise]]
+id = "exame/011-print_digits"
+title = "print_digits"
+level = 2
+filename = "print_digits.c"
+rank = "rank01"
+teaches = ["write", "ciclo", "ascii"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : print_digits
+Expected files   : print_digits.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que imprima os digitos de 0 a 9, numa linha, seguidos de
+uma mudanca de linha.
+
+Exemplo:
+
+$> ./print_digits | cat -e
+0123456789$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+int	main(void)
+{
+	int		n;
+	char	c;
+
+	n = 0;
+	while (n <= 9)
+	{
+		c = n + '0';
+		write(1, &c, 1);
+		n++;
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "O digito `7` e o caractere `'7'` sao coisas diferentes: 7 e 55.",
+  "A conversao e `n + '0'`.",
+  "Guarda o resultado num `char` e escreve o endereco dele.",
+]
+explanation = """
+A conversao `n + '0'` e a mais usada do C, e a razao e a tabela
+ASCII: os digitos sao dez codigos seguidos a partir de 48.
+
+O caminho de volta e `c - '0'`, e e com ele que se escreve o `atoi`.
+
+Repara que nao se pode escrever `write(1, &n, 1)`: o `n` e um `int` de quatro
+bytes, e escrever um byte dele daria o byte menos significativo — que e o valor
+`7`, um caractere de controlo invisivel, e nao o `'7'`.
+"""
+[[exercise.case]]
+name = "os digitos"
+
+[[exercise]]
+id = "exame/011-is_negative"
+title = "is_negative"
+level = 2
+filename = "is_negative.c"
+rank = "rank01"
+teaches = ["write", "condicao", "funcao"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : is_negative
+Expected files   : is_negative.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que imprima `N` se o numero que recebe for negativo e `P` se
+for positivo ou zero.
+
+O prototipo e:
+
+    void	ft_is_negative(int n);
+"""
+solution = """
+#include <unistd.h>
+
+void	ft_is_negative(int n)
+{
+	if (n < 0)
+		write(1, "N", 1);
+	else
+		write(1, "P", 1);
+}
+"""
+hints = [
+  "O zero conta como positivo: a condicao e `n < 0`.",
+  "Dois `write`, um em cada ramo.",
+  "Nao escreves mudanca de linha nenhuma: o `main` ja a trata.",
+]
+explanation = """
+O exercicio e sobre a fronteira: o zero. O enunciado diz «positivo
+ou zero», por isso a condicao e `n < 0` e nao `n <= 0`.
+
+E a licao que vale para todo o curso: num enunciado de exame, cada palavra
+conta. Os casos de teste atacam sempre o zero, o negativo e o maximo — e um
+programa que acerte no meio e falhe nas pontas falha.
+"""
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+void	ft_is_negative(int n);
+
+int	main(void)
+{
+	ft_is_negative(-1);
+	ft_is_negative(0);
+	ft_is_negative(1);
+	ft_is_negative(-2147483648);
+	ft_is_negative(2147483647);
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "negativos, zero e positivos"
+
+[[exercise]]
+id = "exame/011-ft_putnbr"
+title = "ft_putnbr"
+level = 2
+filename = "ft_putnbr.c"
+rank = "rank01"
+teaches = ["write", "recursao", "ascii"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : ft_putnbr
+Expected files   : ft_putnbr.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que imprima um numero inteiro.
+
+O prototipo e:
+
+    void	ft_putnbr(int n);
+
+Tem de funcionar com numeros negativos e com `-2147483648`.
+"""
+solution = """
+#include <unistd.h>
+
+static void	escreve(char c)
+{
+	write(1, &c, 1);
+}
+
+void	ft_putnbr(int n)
+{
+	long	valor;
+
+	valor = n;
+	if (valor < 0)
+	{
+		escreve('-');
+		valor = -valor;
+	}
+	if (valor >= 10)
+		ft_putnbr((int)(valor / 10));
+	escreve((char)(valor % 10 + '0'));
+}
+"""
+hints = [
+  "Os digitos saem ao contrario se os escreveres a medida que os calculas.",
+  "A recursao resolve: imprime `n / 10` **antes** de imprimir `n % 10`.",
+  "O `-2147483648` nao tem simetrico num `int`: guarda-o num `long` primeiro.",
+]
+explanation = """
+Dois problemas num exercicio, e os dois aparecem em todos os
+exames.
+
+**A ordem dos digitos.** `n % 10` da o **ultimo** digito. Imprimir a medida que
+se divide da o numero ao contrario. A recursao arruma: chama-se primeiro para
+`n / 10`, e so depois se imprime o digito desta chamada.
+
+**O `INT_MIN`.** `-2147483648` e o menor `int`, e o simetrico dele **nao cabe**
+num `int`: `-n` e comportamento indefinido. Guardar em `long` antes de trocar o
+sinal resolve. A alternativa classica e tratar esse valor a parte, com uma
+string literal.
+
+E o `static` na funcao auxiliar: ela nao faz parte da interface, por isso nao
+deve aparecer nos simbolos do objecto. E a mesma razao do `static` em C que o
+`escopo` explica.
+"""
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+void	ft_putnbr(int n);
+
+int	main(void)
+{
+	ft_putnbr(0);
+	write(1, "\\n", 1);
+	ft_putnbr(42);
+	write(1, "\\n", 1);
+	ft_putnbr(-42);
+	write(1, "\\n", 1);
+	ft_putnbr(2147483647);
+	write(1, "\\n", 1);
+	ft_putnbr(-2147483648);
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "zero, positivo, negativo e os limites"
+
+[[exercise]]
+id = "exame/011-repeat_char"
+title = "repeat_char"
+level = 2
+filename = "repeat_char.c"
+rank = "rank01"
+teaches = ["write", "ciclo", "argumentos", "ascii"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : repeat_char
+Expected files   : repeat_char.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba um caractere e um digito, e imprima o caractere
+tantas vezes quantas o digito diz, seguido de uma mudanca de linha.
+
+Se o numero de argumentos nao for 2, ou se o segundo argumento nao for um
+digito, imprime apenas uma mudanca de linha.
+
+Exemplos:
+
+$> ./repeat_char a 3 | cat -e
+aaa$
+$> ./repeat_char z 0 | cat -e
+$
+$> ./repeat_char a | cat -e
+$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+int	main(int ac, char **av)
+{
+	int	n;
+
+	if (ac == 3 && av[2][0] >= '0' && av[2][0] <= '9' && av[2][1] == '\\0')
+	{
+		n = av[2][0] - '0';
+		while (n > 0)
+		{
+			write(1, &av[1][0], 1);
+			n--;
+		}
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "O `ac` conta o nome do programa: dois argumentos dao `ac == 3`.",
+  "«E um digito» e `av[2][0] >= '0' && av[2][0] <= '9'` **e** o caractere seguinte ser `'\\0'`.",
+  "O valor e `av[2][0] - '0'`.",
+]
+explanation = """
+Tres verificacoes numa condicao, e as tres sao necessarias:
+
+**`ac == 3`** — o `ac` conta o nome do programa. Dois argumentos dao tres.
+
+**A faixa do digito** — sem isso, `./repeat_char a x` daria um numero absurdo.
+
+**O `av[2][1] == '\\0'`** — sem isso, `./repeat_char a 42` passaria o teste e
+imprimiria quatro vezes, porque so o primeiro caractere foi visto.
+
+A terceira e a que se esquece, e e precisamente a que os casos de teste de um
+exame atacam.
+"""
+[[exercise.case]]
+args = ["a", "3"]
+[[exercise.case]]
+args = ["z", "0"]
+[[exercise.case]]
+args = ["x", "9"]
+[[exercise.case]]
+args = ["a"]
+[[exercise.case]]
+args = ["a", "42"]
+[[exercise.case]]
+args = ["a", "x"]
+[[exercise.case]]
+args = []
+[[exercise.case]]
+args = ["a", "3", "b"]
+
+[[exercise]]
+id = "exame/011-count_chars"
+title = "count_chars"
+level = 2
+filename = "count_chars.c"
+rank = "rank01"
+teaches = ["write", "ciclo", "condicao", "ascii", "string"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : count_chars
+Expected files   : count_chars.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba uma string e imprima tres numeros separados por
+um espaco: quantas letras, quantos digitos e quantos outros caracteres ela tem.
+Acaba com uma mudanca de linha.
+
+Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+
+Exemplo:
+
+$> ./count_chars "ab 12 !" | cat -e
+2 2 3$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(int ac, char **av)
+{
+	int	i;
+	int	conta[3];
+
+	conta[0] = 0;
+	conta[1] = 0;
+	conta[2] = 0;
+	if (ac == 2)
+	{
+		i = 0;
+		while (av[1][i])
+		{
+			if ((av[1][i] >= 'a' && av[1][i] <= 'z')
+				|| (av[1][i] >= 'A' && av[1][i] <= 'Z'))
+				conta[0]++;
+			else if (av[1][i] >= '0' && av[1][i] <= '9')
+				conta[1]++;
+			else
+				conta[2]++;
+			i++;
+		}
+		escreve_nbr(conta[0]);
+		write(1, " ", 1);
+		escreve_nbr(conta[1]);
+		write(1, " ", 1);
+		escreve_nbr(conta[2]);
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Tres contadores, e um `if`/`else if`/`else` por caractere.",
+  "As letras sao duas faixas: minusculas **ou** maiusculas.",
+  "Precisas de uma funcao para imprimir um numero, como no `ft_putnbr`.",
+]
+explanation = """
+A cadeia `if`/`else if`/`else` e obrigatoria aqui: as tres
+categorias excluem-se, e com tres `if` independentes um caractere podia contar
+duas vezes.
+
+E a ordem conta: o `else` final apanha tudo o que nao e letra nem digito —
+espacos, pontuacao, e tambem os caracteres acentuados, que em UTF-8 sao dois
+bytes e contam **dois**. Nao e um erro do programa: um `char` e um byte, e a
+pergunta «quantos caracteres» tem duas respostas diferentes num texto com
+acentos.
+"""
+[[exercise.case]]
+args = ["ab 12 !"]
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["abcABC"]
+[[exercise.case]]
+args = ["1234567890"]
+[[exercise.case]]
+args = ["   "]
+[[exercise.case]]
+args = ["a1!", "b"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/011-upper_case"
+title = "upper_case"
+level = 2
+filename = "upper_case.c"
+rank = "rank01"
+teaches = ["write", "ciclo", "ascii", "string"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : upper_case
+Expected files   : upper_case.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba uma string e a imprima com todas as letras em
+maiusculas, seguida de uma mudanca de linha.
+
+Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+
+Exemplo:
+
+$> ./upper_case "ola Mundo 42!" | cat -e
+OLA MUNDO 42!$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+int	main(int ac, char **av)
+{
+	int		i;
+	char	c;
+
+	if (ac == 2)
+	{
+		i = 0;
+		while (av[1][i])
+		{
+			c = av[1][i];
+			if (c >= 'a' && c <= 'z')
+				c = c - 'a' + 'A';
+			write(1, &c, 1);
+			i++;
+		}
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Testa a faixa das minusculas antes de converter.",
+  "A conversao e `c - 'a' + 'A'` — ou `c - 32`.",
+  "Guarda numa variavel: nao podes escrever em `av[1][i]`… ou podes, e nao deves.",
+]
+explanation = """
+A conversao `c - 'a' + 'A'` le-se: «a distancia desta letra ao
+inicio das minusculas, aplicada ao inicio das maiusculas». E mais clara do que
+`c - 32`, que depende de se saber a distancia de cor.
+
+O teste da faixa nao e opcional: sem ele, um digito ou um espaco tambem seriam
+«convertidos» e sairiam caracteres de controlo.
+
+E o `av[1][i]` **e** escrevivel na maior parte dos sistemas — o `argv` esta na
+memoria do processo — mas mexer no `argv` e uma pratica que surpreende quem le,
+e nos exames nao e preciso.
+"""
+[[exercise.case]]
+args = ["ola Mundo 42!"]
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["ja TUDO MAIUSCULO"]
+[[exercise.case]]
+args = ["a"]
+[[exercise.case]]
+args = ["sem letras 123 !?"]
+[[exercise.case]]
+args = ["a", "b"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/011-swap_case"
+title = "swap_case"
+level = 2
+filename = "swap_case.c"
+rank = "rank01"
+teaches = ["write", "ciclo", "ascii", "string"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : swap_case
+Expected files   : swap_case.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba uma string e a imprima com a caixa de cada letra
+trocada — minusculas passam a maiusculas e maiusculas a minusculas — seguida de
+uma mudanca de linha.
+
+Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+
+Exemplo:
+
+$> ./swap_case "Ola Mundo 42" | cat -e
+oLA mUNDO 42$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+int	main(int ac, char **av)
+{
+	int		i;
+	char	c;
+
+	if (ac == 2)
+	{
+		i = 0;
+		while (av[1][i])
+		{
+			c = av[1][i];
+			if (c >= 'a' && c <= 'z')
+				c = c - 'a' + 'A';
+			else if (c >= 'A' && c <= 'Z')
+				c = c - 'A' + 'a';
+			write(1, &c, 1);
+			i++;
+		}
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Dois testes de faixa, num `if`/`else if`.",
+  "Com dois `if` independentes, uma letra convertida seria convertida outra vez.",
+  "O que nao e letra sai como esta.",
+]
+explanation = """
+O `else if` e obrigatorio e e o ponto do exercicio: com dois `if`
+independentes, um `'a'` viraria `'A'` no primeiro e voltaria a `'a'` no segundo.
+
+E a razao pela qual o truque dos bits (`c ^ 32`) e tentador aqui: ele troca a
+caixa nos dois sentidos de uma vez, sem condicao nenhuma. Mas aplica-se a
+qualquer caractere, e estragaria os digitos — por isso continua a precisar do
+teste de faixa.
+"""
+[[exercise.case]]
+args = ["Ola Mundo 42"]
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["abcABC"]
+[[exercise.case]]
+args = ["123 !?"]
+[[exercise.case]]
+args = ["a", "b"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/011-only_digits"
+title = "only_digits"
+level = 2
+filename = "only_digits.c"
+rank = "rank01"
+teaches = ["write", "ciclo", "condicao", "string"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : only_digits
+Expected files   : only_digits.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba uma string e imprima apenas os digitos que ela
+contem, seguidos de uma mudanca de linha.
+
+Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+
+Exemplo:
+
+$> ./only_digits "a1b22c333" | cat -e
+122333$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+int	main(int ac, char **av)
+{
+	int	i;
+
+	if (ac == 2)
+	{
+		i = 0;
+		while (av[1][i])
+		{
+			if (av[1][i] >= '0' && av[1][i] <= '9')
+				write(1, &av[1][i], 1);
+			i++;
+		}
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Um `if` dentro do ciclo: escreve so quando o caractere e um digito.",
+  "O endereco do caractere e `&av[1][i]`.",
+  "O `i++` fica **fora** do `if`, senao o ciclo nao avanca.",
+]
+explanation = """
+O `i++` fora do `if` e o detalhe que apanha: dentro dele, um
+caractere que nao seja digito nunca avanca o indice e o programa fica preso num
+ciclo infinito.
+
+E o `&av[1][i]` e a forma de escrever um caractere que esta dentro de uma
+string, sem o copiar para uma variavel. Funciona porque o `write` quer um
+endereco, e `&av[1][i]` e exactamente o endereco daquele byte.
+"""
+[[exercise.case]]
+args = ["a1b22c333"]
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["sem digitos"]
+[[exercise.case]]
+args = ["1234567890"]
+[[exercise.case]]
+args = ["42", "7"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/011-no_spaces"
+title = "no_spaces"
+level = 2
+filename = "no_spaces.c"
+rank = "rank01"
+teaches = ["write", "ciclo", "condicao", "string"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : no_spaces
+Expected files   : no_spaces.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba uma string e a imprima sem nenhum espaco nem
+tabulacao, seguida de uma mudanca de linha.
+
+Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+
+Exemplo:
+
+$> ./no_spaces "  ola   mundo  " | cat -e
+olamundo$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+int	main(int ac, char **av)
+{
+	int	i;
+
+	if (ac == 2)
+	{
+		i = 0;
+		while (av[1][i])
+		{
+			if (av[1][i] != ' ' && av[1][i] != '\\t')
+				write(1, &av[1][i], 1);
+			i++;
+		}
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "«Branco» aqui sao dois caracteres: o espaco e a tabulacao.",
+  "A condicao e `!= ' ' && != '\\t'`.",
+  "E o mesmo esqueleto do `only_digits`, com outro teste.",
+]
+explanation = """
+«Espaco» num enunciado de exame quase nunca significa so o `' '`:
+os enunciados dizem «spaces/tabs», e os casos de teste trazem tabulacoes.
+
+Noutros exercicios a lista e maior — `\\n`, `\\v`, `\\f`, `\\r` — e e a mesma que
+o `isspace` da libc usa. Ler o enunciado com atencao a esta palavra e a
+diferenca entre passar e falhar um caso.
+"""
+[[exercise.case]]
+args = ["  ola   mundo  "]
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["semespacos"]
+[[exercise.case]]
+args = ["	tab	aqui	"]
+[[exercise.case]]
+args = ["   "]
+[[exercise.case]]
+args = ["a", "b"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/011-first_last"
+title = "first_last"
+level = 2
+filename = "first_last.c"
+rank = "rank01"
+teaches = ["write", "ciclo", "string"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : first_last
+Expected files   : first_last.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba uma string e imprima o primeiro e o ultimo
+caractere dela, seguidos de uma mudanca de linha.
+
+Se o numero de argumentos nao for 1, ou se a string estiver vazia, imprime
+apenas uma mudanca de linha.
+
+Exemplos:
+
+$> ./first_last "ola" | cat -e
+oa$
+$> ./first_last "x" | cat -e
+xx$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+int	main(int ac, char **av)
+{
+	int	i;
+
+	if (ac == 2 && av[1][0])
+	{
+		i = 0;
+		while (av[1][i])
+			i++;
+		write(1, &av[1][0], 1);
+		write(1, &av[1][i - 1], 1);
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "O ultimo caractere esta no indice `comprimento - 1`.",
+  "Para saber o comprimento, percorre a string ate ao `'\\0'`.",
+  "Com um caractere so, o primeiro e o ultimo sao o mesmo — e saem os dois.",
+]
+explanation = """
+Dois casos de fronteira num exercicio de tres linhas:
+
+**A string vazia.** `av[1][0]` e `'\\0'`, o comprimento e zero, e `i - 1` e
+`-1` — um indice negativo que leria memoria de outra pessoa. A guarda
+`av[1][0]` na condicao e o que evita isso.
+
+**Um caractere so.** O primeiro e o ultimo coincidem, e o enunciado diz que
+saem os dois. Nao e um caso especial no codigo — e um caso especial no
+raciocinio de quem escreve, e por isso aparece nos exemplos do enunciado.
+"""
+[[exercise.case]]
+args = ["ola"]
+[[exercise.case]]
+args = ["x"]
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["ab"]
+[[exercise.case]]
+args = ["uma frase inteira"]
+[[exercise.case]]
+args = ["a", "b"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/011-ascii_code"
+title = "ascii_code"
+level = 2
+filename = "ascii_code.c"
+rank = "rank01"
+teaches = ["write", "ascii", "string"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : ascii_code
+Expected files   : ascii_code.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba uma string e imprima o codigo ASCII do primeiro
+caractere dela, em decimal, seguido de uma mudanca de linha.
+
+Se o numero de argumentos nao for 1, ou se a string estiver vazia, imprime
+apenas uma mudanca de linha.
+
+Exemplos:
+
+$> ./ascii_code "A" | cat -e
+65$
+$> ./ascii_code "ola" | cat -e
+111$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(int ac, char **av)
+{
+	if (ac == 2 && av[1][0])
+		escreve_nbr((int)(unsigned char)av[1][0]);
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Um `char` convertido para `int` ja e o codigo ASCII.",
+  "Precisas da funcao que imprime um numero, como no `ft_putnbr`.",
+  "Com um caractere acentuado, o `char` pode ser **negativo**: converte para `unsigned char` primeiro.",
+]
+explanation = """
+O `(unsigned char)` antes do `(int)` e o detalhe que separa este
+exercicio de uma curiosidade.
+
+O `char` tem sinal na maior parte dos sistemas, por isso um byte acima de 127 —
+o primeiro byte de um `á` em UTF-8, por exemplo — e um numero **negativo**.
+Imprimi-lo como decimal daria `-61`, e a funcao de impressao nem trata
+negativos.
+
+Converter para `unsigned char` primeiro trata o byte como o numero 0..255 que
+ele e. E a mesma razao pela qual as funcoes da libc (`isdigit`, `toupper`)
+recebem `int` e exigem um valor sem sinal: passar-lhes um `char` negativo e
+comportamento indefinido.
+"""
+[[exercise.case]]
+args = ["A"]
+[[exercise.case]]
+args = ["ola"]
+[[exercise.case]]
+args = ["0"]
+[[exercise.case]]
+args = [" "]
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["a", "b"]
+[[exercise.case]]
+args = []

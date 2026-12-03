@@ -1,0 +1,1395 @@
+#  Rank 01, grupo 014 -- ponteiros, arrays e o `char **`.
+#
+#  Devolver mais do que um valor, percorrer memoria sem indices, e perceber
+#  que o `argv` e um array de ponteiros. E a fronteira onde metade das pessoas
+#  trava na piscine.
+
+[[exercise]]
+id = "exame/014-ft_div_mod"
+title = "ft_div_mod"
+level = 2
+filename = "ft_div_mod.c"
+rank = "rank01"
+teaches = ["ponteiro", "funcao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : ft_div_mod
+Expected files   : ft_div_mod.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que ponha em `*div` o resultado da divisao de `a` por `b`, e
+em `*mod` o resto.
+
+O prototipo e:
+
+    void	ft_div_mod(int a, int b, int *div, int *mod);
+"""
+solution = """
+void	ft_div_mod(int a, int b, int *div, int *mod)
+{
+	*div = a / b;
+	*mod = a % b;
+}
+"""
+hints = [
+  "O `*div` e «a variavel que esta no endereco `div`».",
+  "Atribuir a `*div` muda a variavel do chamador.",
+  "Sem o `*`, mudavas apenas a copia local do endereco.",
+]
+explanation = """
+A primeira funcao do curso que devolve **dois** valores — e em C
+nao ha outra forma: ou se devolve uma estrutura, ou se recebem enderecos.
+
+A diferenca entre `div = a / b` e `*div = a / b` e tudo. A primeira muda o
+parametro local, que e uma copia do endereco, e o chamador nao ve nada. A
+segunda escreve na variavel do chamador.
+
+E o que esta funcao **nao** faz: verificar se `b` e zero. `a / 0` em inteiros
+nao e infinito, e um sinal `SIGFPE` que mata o processo. O enunciado nao o pede
+e nenhum teste o faz — e num programa a serio, essa verificacao pertence a quem
+chama ou aqui dentro.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+void	ft_div_mod(int a, int b, int *div, int *mod);
+
+int	main(void)
+{
+	int	d;
+	int	m;
+
+	ft_div_mod(42, 5, &d, &m);
+	printf("%d %d\\n", d, m);
+	ft_div_mod(-42, 5, &d, &m);
+	printf("%d %d\\n", d, m);
+	ft_div_mod(42, -5, &d, &m);
+	printf("%d %d\\n", d, m);
+	ft_div_mod(7, 7, &d, &m);
+	printf("%d %d\\n", d, m);
+	ft_div_mod(0, 3, &d, &m);
+	printf("%d %d\\n", d, m);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "divisoes com sinais"
+
+[[exercise]]
+id = "exame/014-ft_ultimate_div_mod"
+title = "ft_ultimate_div_mod"
+level = 2
+filename = "ft_ultimate_div_mod.c"
+rank = "rank01"
+teaches = ["ponteiro", "funcao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : ft_ultimate_div_mod
+Expected files   : ft_ultimate_div_mod.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que divida `*a` por `*b` e guarde o resultado em `*a` e o
+resto em `*b`.
+
+O prototipo e:
+
+    void	ft_ultimate_div_mod(int *a, int *b);
+"""
+solution = """
+void	ft_ultimate_div_mod(int *a, int *b)
+{
+	int	quociente;
+	int	resto;
+
+	quociente = *a / *b;
+	resto = *a % *b;
+	*a = quociente;
+	*b = resto;
+}
+"""
+hints = [
+  "Calcula os **dois** resultados antes de escrever qualquer um.",
+  "Se escreveres `*a` primeiro, perdes o valor que o resto precisava.",
+  "Precisas de duas variaveis temporarias — ou de uma, com cuidado.",
+]
+explanation = """
+O exercicio e uma armadilha de ordem, e e a mesma de sempre: para
+trocar valores em C precisas de um terceiro sitio.
+
+Esta versao esta errada:
+
+    *a = *a / *b;
+    *b = *a % *b;
+
+Depois da primeira linha, o `*a` ja e o quociente — e o resto e calculado a
+partir do valor errado. O compilador nao se queixa, e o resultado parece
+plausivel.
+
+Calcular tudo primeiro e escrever depois e a regra, e aplica-se a qualquer
+funcao que modifique varias coisas: enquanto se le, nao se escreve.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+void	ft_ultimate_div_mod(int *a, int *b);
+
+int	main(void)
+{
+	int	a;
+	int	b;
+
+	a = 42;
+	b = 5;
+	ft_ultimate_div_mod(&a, &b);
+	printf("%d %d\\n", a, b);
+	a = 7;
+	b = 7;
+	ft_ultimate_div_mod(&a, &b);
+	printf("%d %d\\n", a, b);
+	a = -42;
+	b = 5;
+	ft_ultimate_div_mod(&a, &b);
+	printf("%d %d\\n", a, b);
+	a = 0;
+	b = 3;
+	ft_ultimate_div_mod(&a, &b);
+	printf("%d %d\\n", a, b);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "divisao no sitio"
+
+[[exercise]]
+id = "exame/014-rotate_three"
+title = "rotate_three"
+level = 2
+filename = "rotate_three.c"
+rank = "rank01"
+teaches = ["ponteiro", "funcao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : rotate_three
+Expected files   : rotate_three.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que rode tres valores: o de `a` passa para `b`, o de `b`
+para `c`, e o de `c` para `a`.
+
+O prototipo e:
+
+    void	rotate_three(int *a, int *b, int *c);
+"""
+solution = """
+void	rotate_three(int *a, int *b, int *c)
+{
+	int	guardado;
+
+	guardado = *c;
+	*c = *b;
+	*b = *a;
+	*a = guardado;
+}
+"""
+hints = [
+  "Guarda um dos tres antes de mexer em nada.",
+  "Depois desloca os outros na ordem que nao perde nada.",
+  "Uma variavel temporaria basta para rodar tres.",
+]
+explanation = """
+Com tres valores, uma temporaria basta — e com `n` tambem: guarda-se
+o ultimo, deslocam-se todos os outros, e poe-se o guardado no inicio. E
+exactamente o que o `push_swap` faz com a operacao `rra`.
+
+A ordem importa: comecar por `*a = *c` perderia o valor de `a` que o `b`
+precisava a seguir. A regra e deslocar **na direccao oposta** aquela em que os
+valores viajam.
+
+E e por isso que o `push_swap` guarda as rotacoes como operacoes e nao como
+copias: rodar uma pilha de mil elementos com este metodo e mil copias, enquanto
+numa lista ligada e mudar dois ponteiros.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+void	rotate_three(int *a, int *b, int *c);
+
+int	main(void)
+{
+	int	x;
+	int	y;
+	int	z;
+
+	x = 1;
+	y = 2;
+	z = 3;
+	rotate_three(&x, &y, &z);
+	printf("%d %d %d\\n", x, y, z);
+	rotate_three(&x, &y, &z);
+	printf("%d %d %d\\n", x, y, z);
+	rotate_three(&x, &y, &z);
+	printf("%d %d %d\\n", x, y, z);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "tres rotacoes voltam ao inicio"
+
+[[exercise]]
+id = "exame/014-sum_array"
+title = "sum_array"
+level = 2
+filename = "sum_array.c"
+rank = "rank01"
+teaches = ["array", "ciclo", "funcao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : sum_array
+Expected files   : sum_array.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva a soma dos `n` primeiros elementos de um array
+de inteiros.
+
+Se `n` for menor ou igual a zero, ou se o array for `NULL`, devolve 0.
+
+O prototipo e:
+
+    int	sum_array(int *tab, int n);
+"""
+solution = """
+int	sum_array(int *tab, int n)
+{
+	int	soma;
+	int	i;
+
+	if (!tab || n <= 0)
+		return (0);
+	soma = 0;
+	i = 0;
+	while (i < n)
+	{
+		soma += tab[i];
+		i++;
+	}
+	return (soma);
+}
+"""
+hints = [
+  "O array nao sabe o seu tamanho: o `n` e obrigatorio.",
+  "Verifica o `NULL` antes de ler qualquer coisa.",
+  "`tab[i]` e `*(tab + i)` sao a mesma coisa.",
+]
+explanation = """
+Um array em C **nao sabe quantos elementos tem**. O que a funcao
+recebe e um endereco, e e por isso que o `n` tem de vir sempre a seguir. E a
+diferenca mais importante em relacao a qualquer linguagem moderna, e a causa de
+metade dos problemas de memoria em C.
+
+O `if (!tab)` nao e paranoia: desreferenciar `NULL` e um segfault imediato, e e
+o unico erro de ponteiro que e sempre visivel. Os outros — um ponteiro para
+memoria libertada, um indice fora do array — falham em silencio.
+
+E `tab[i]` e literalmente acucar para `*(tab + i)`. O compilador traduz um no
+outro, e e por isso que `i[tab]` tambem compila: a soma e comutativa.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+int	sum_array(int *tab, int n);
+
+int	main(void)
+{
+	int	tab[5];
+
+	tab[0] = 1;
+	tab[1] = 2;
+	tab[2] = 3;
+	tab[3] = -10;
+	tab[4] = 4;
+	printf("%d\\n", sum_array(tab, 5));
+	printf("%d\\n", sum_array(tab, 3));
+	printf("%d\\n", sum_array(tab, 0));
+	printf("%d\\n", sum_array(tab, -1));
+	printf("%d\\n", sum_array(0, 5));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "somas e guardas"
+
+[[exercise]]
+id = "exame/014-max_in_array"
+title = "max_in_array"
+level = 2
+filename = "max_in_array.c"
+rank = "rank01"
+teaches = ["array", "ciclo", "condicao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : max_in_array
+Expected files   : max_in_array.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva o maior elemento de um array de inteiros.
+
+Se `n` for menor ou igual a zero, devolve 0.
+
+O prototipo e:
+
+    int	max_in_array(int *tab, int n);
+"""
+solution = """
+int	max_in_array(int *tab, int n)
+{
+	int	maior;
+	int	i;
+
+	if (!tab || n <= 0)
+		return (0);
+	maior = tab[0];
+	i = 1;
+	while (i < n)
+	{
+		if (tab[i] > maior)
+			maior = tab[i];
+		i++;
+	}
+	return (maior);
+}
+"""
+hints = [
+  "Comeca com o **primeiro elemento**, nao com zero.",
+  "Comecar com zero daria 0 para um array todo negativo.",
+  "O ciclo comeca no indice 1.",
+]
+explanation = """
+Comecar com `tab[0]` em vez de com zero e a unica coisa que este
+exercicio ensina — e e um erro que se ve em codigo de producao.
+
+Com `maior = 0`, um array de `{-5, -3, -10}` devolveria 0, que **nao esta no
+array**. O resultado parece razoavel e esta errado, e e exactamente por isso que
+e perigoso.
+
+A alternativa correcta seria `maior = INT_MIN`, do `limits.h`. Comecar pelo
+primeiro elemento e melhor: nao precisa de include nenhum, e funciona para
+qualquer tipo — o mesmo codigo com `float` ou com uma estrutura nao muda.
+
+E o preco e a guarda do array vazio: sem elementos nao ha maior, e o enunciado
+tem de dizer o que fazer.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+int	max_in_array(int *tab, int n);
+
+int	main(void)
+{
+	int	a[5];
+	int	b[3];
+
+	a[0] = 1;
+	a[1] = 9;
+	a[2] = 3;
+	a[3] = 9;
+	a[4] = 2;
+	printf("%d\\n", max_in_array(a, 5));
+	b[0] = -5;
+	b[1] = -3;
+	b[2] = -10;
+	printf("%d\\n", max_in_array(b, 3));
+	printf("%d\\n", max_in_array(a, 1));
+	printf("%d\\n", max_in_array(a, 0));
+	printf("%d\\n", max_in_array(0, 3));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "maiores, incluindo um array negativo"
+
+[[exercise]]
+id = "exame/014-min_and_max"
+title = "min_and_max"
+level = 2
+filename = "min_and_max.c"
+rank = "rank01"
+teaches = ["array", "ponteiro", "ciclo"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : min_and_max
+Expected files   : min_and_max.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que encontre o menor e o maior elemento de um array numa so
+passagem, e os ponha em `*min` e `*max`.
+
+Se o array estiver vazio, poe 0 nos dois.
+
+O prototipo e:
+
+    void	min_and_max(int *tab, int n, int *min, int *max);
+"""
+solution = """
+void	min_and_max(int *tab, int n, int *min, int *max)
+{
+	int	i;
+
+	if (!tab || n <= 0)
+	{
+		*min = 0;
+		*max = 0;
+		return ;
+	}
+	*min = tab[0];
+	*max = tab[0];
+	i = 1;
+	while (i < n)
+	{
+		if (tab[i] < *min)
+			*min = tab[i];
+		if (tab[i] > *max)
+			*max = tab[i];
+		i++;
+	}
+}
+"""
+hints = [
+  "Uma passagem so: os dois testes dentro do mesmo ciclo.",
+  "Os dois comecam no primeiro elemento.",
+  "O caso vazio tem de escrever nos dois ponteiros antes de sair.",
+]
+explanation = """
+Juntar as duas buscas num ciclo e o ponto: duas funcoes separadas
+leem o array duas vezes, e para um array grande isso e o dobro das falhas de
+cache.
+
+O `return ;` sem valor numa funcao `void` e legitimo e e a forma de sair cedo. E
+repara que o caso vazio **tem** de escrever nos ponteiros: deixar as variaveis
+do chamador como estavam seria deixa-las com lixo, e quem chama nao tem como
+saber.
+
+Uma optimizacao conhecida compara os elementos **dois a dois** antes de os
+comparar com o minimo e o maximo: faz 3n/2 comparacoes em vez de 2n. E o tipo de
+coisa que importa num algoritmo de ordenacao e nao num exame.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+void	min_and_max(int *tab, int n, int *min, int *max);
+
+int	main(void)
+{
+	int	tab[5];
+	int	mi;
+	int	ma;
+
+	tab[0] = 3;
+	tab[1] = -7;
+	tab[2] = 42;
+	tab[3] = 0;
+	tab[4] = 8;
+	min_and_max(tab, 5, &mi, &ma);
+	printf("%d %d\\n", mi, ma);
+	min_and_max(tab, 1, &mi, &ma);
+	printf("%d %d\\n", mi, ma);
+	min_and_max(tab, 0, &mi, &ma);
+	printf("%d %d\\n", mi, ma);
+	min_and_max(0, 5, &mi, &ma);
+	printf("%d %d\\n", mi, ma);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "minimo e maximo numa passagem"
+
+[[exercise]]
+id = "exame/014-reverse_array"
+title = "reverse_array"
+level = 2
+filename = "reverse_array.c"
+rank = "rank01"
+teaches = ["array", "ciclo", "ponteiro"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : reverse_array
+Expected files   : reverse_array.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que inverta a ordem dos `n` elementos de um array, no
+proprio array.
+
+O prototipo e:
+
+    void	reverse_array(int *tab, int n);
+"""
+solution = """
+void	reverse_array(int *tab, int n)
+{
+	int	esquerda;
+	int	direita;
+	int	guardado;
+
+	if (!tab || n <= 1)
+		return ;
+	esquerda = 0;
+	direita = n - 1;
+	while (esquerda < direita)
+	{
+		guardado = tab[esquerda];
+		tab[esquerda] = tab[direita];
+		tab[direita] = guardado;
+		esquerda++;
+		direita--;
+	}
+}
+"""
+hints = [
+  "Dois indices que caminham um para o outro, trocando os valores.",
+  "Param quando se cruzam: `esquerda < direita`.",
+  "Precisas de uma temporaria para a troca.",
+]
+explanation = """
+A mesma tecnica do palindromo, agora a escrever em vez de a
+comparar — e metade do numero de passos que um array tem elementos.
+
+A condicao `esquerda < direita` e importante: com `<=`, o elemento do meio de um
+array impar trocaria consigo proprio (inofensivo, mas inutil) e, pior, os
+indices continuariam a cruzar-se e a desfazer o trabalho ja feito. Experimentar
+isso num papel com quatro elementos e a forma mais rapida de o ver.
+
+E a guarda `n <= 1`: um array de um elemento ja esta invertido, e um de zero nao
+tem o que inverter. Sem ela, `direita = -1` e a primeira troca escreve
+`tab[-1]`.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+void	reverse_array(int *tab, int n);
+
+static void	mostra(int *tab, int n)
+{
+	int	i;
+
+	i = 0;
+	while (i < n)
+	{
+		printf("%d ", tab[i]);
+		i++;
+	}
+	printf("\\n");
+}
+
+int	main(void)
+{
+	int	tab[5];
+
+	tab[0] = 1;
+	tab[1] = 2;
+	tab[2] = 3;
+	tab[3] = 4;
+	tab[4] = 5;
+	reverse_array(tab, 5);
+	mostra(tab, 5);
+	reverse_array(tab, 4);
+	mostra(tab, 5);
+	reverse_array(tab, 1);
+	mostra(tab, 5);
+	reverse_array(tab, 0);
+	mostra(tab, 5);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "inverter no sitio"
+
+[[exercise]]
+id = "exame/014-strlen_ptr"
+title = "strlen_ptr"
+level = 2
+filename = "strlen_ptr.c"
+rank = "rank01"
+teaches = ["aritmetica-ponteiros", "string", "ponteiro"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : strlen_ptr
+Expected files   : strlen_ptr.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva o comprimento de uma string **sem usar nenhum
+indice**: so aritmetica de ponteiros.
+
+Se a string for `NULL`, devolve 0.
+
+O prototipo e:
+
+    int	strlen_ptr(char *s);
+"""
+solution = """
+int	strlen_ptr(char *s)
+{
+	char	*inicio;
+
+	if (!s)
+		return (0);
+	inicio = s;
+	while (*s)
+		s++;
+	return ((int)(s - inicio));
+}
+"""
+hints = [
+  "Guarda o inicio, anda com o ponteiro ate ao `'\\0'`.",
+  "A **diferenca entre dois ponteiros** e o numero de elementos entre eles.",
+  "`*s` e o caractere; `s++` avanca um byte.",
+]
+explanation = """
+A subtraccao de ponteiros e a operacao que da sentido a aritmetica
+de ponteiros: `s - inicio` nao e uma diferenca de bytes, e uma diferenca de
+**elementos**.
+
+Com `char` sao a mesma coisa (um `char` e um byte). Com `int *`, subtrair dois
+ponteiros que distam 40 bytes da 10 — e e isso que torna `tab + i` correcto sem
+multiplicacoes a mao.
+
+O tipo do resultado e `ptrdiff_t`, do `stddef.h`. Converter para `int` e seguro
+para strings e seria uma mentira para um ficheiro de 3 GB.
+
+E so e valido subtrair ponteiros que apontem para o **mesmo** array. Subtrair
+dois ponteiros de alocacoes diferentes e comportamento indefinido, mesmo que o
+resultado pareca plausivel.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+int	strlen_ptr(char *s);
+
+int	main(void)
+{
+	printf("%d\\n", strlen_ptr("ola"));
+	printf("%d\\n", strlen_ptr(""));
+	printf("%d\\n", strlen_ptr("uma frase com espacos"));
+	printf("%d\\n", strlen_ptr(0));
+	printf("%d\\n", strlen_ptr("a"));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "comprimentos sem indices"
+
+[[exercise]]
+id = "exame/014-count_in_array"
+title = "count_in_array"
+level = 2
+filename = "count_in_array.c"
+rank = "rank01"
+teaches = ["array", "ciclo", "condicao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : count_in_array
+Expected files   : count_in_array.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que conte quantas vezes um valor aparece nos `n` primeiros
+elementos de um array.
+
+O prototipo e:
+
+    int	count_in_array(int *tab, int n, int valor);
+"""
+solution = """
+int	count_in_array(int *tab, int n, int valor)
+{
+	int	conta;
+	int	i;
+
+	if (!tab || n <= 0)
+		return (0);
+	conta = 0;
+	i = 0;
+	while (i < n)
+	{
+		if (tab[i] == valor)
+			conta++;
+		i++;
+	}
+	return (conta);
+}
+"""
+hints = [
+  "Um contador e um `if` dentro do ciclo.",
+  "Percorre o array todo: nao se pode sair mais cedo.",
+  "O valor zero conta como qualquer outro.",
+]
+explanation = """
+Ao contrario das buscas anteriores, esta **nao** pode sair cedo:
+contar exige ver tudo.
+
+E a diferenca entre os dois padroes. «Existe?» para na primeira ocorrencia;
+«quantos?» percorre sempre. Confundir os dois da um `return` a mais que faz a
+funcao devolver 1 em vez do total — e e um bug que passa em qualquer teste que
+so tenha uma ocorrencia.
+
+O detalhe do zero: num array de inteiros, o valor 0 e um valor como outro
+qualquer. E diferente das strings, onde o zero e o fim — e a razao pela qual as
+funcoes de memoria (`memchr`, `memcmp`) existem a parte das de string.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+int	count_in_array(int *tab, int n, int valor);
+
+int	main(void)
+{
+	int	tab[6];
+
+	tab[0] = 1;
+	tab[1] = 0;
+	tab[2] = 7;
+	tab[3] = 0;
+	tab[4] = 7;
+	tab[5] = 7;
+	printf("%d\\n", count_in_array(tab, 6, 7));
+	printf("%d\\n", count_in_array(tab, 6, 0));
+	printf("%d\\n", count_in_array(tab, 6, 42));
+	printf("%d\\n", count_in_array(tab, 3, 7));
+	printf("%d\\n", count_in_array(tab, 0, 7));
+	printf("%d\\n", count_in_array(0, 6, 7));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "contagens, com zeros"
+
+[[exercise]]
+id = "exame/014-array_is_sorted"
+title = "array_is_sorted"
+level = 2
+filename = "array_is_sorted.c"
+rank = "rank01"
+teaches = ["array", "ciclo", "condicao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : array_is_sorted
+Expected files   : array_is_sorted.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva 1 se o array estiver ordenado por ordem
+crescente (valores iguais seguidos contam como ordenado), e 0 se nao estiver.
+
+Um array com zero ou um elemento esta ordenado.
+
+O prototipo e:
+
+    int	array_is_sorted(int *tab, int n);
+"""
+solution = """
+int	array_is_sorted(int *tab, int n)
+{
+	int	i;
+
+	if (!tab || n <= 1)
+		return (1);
+	i = 1;
+	while (i < n)
+	{
+		if (tab[i] < tab[i - 1])
+			return (0);
+		i++;
+	}
+	return (1);
+}
+"""
+hints = [
+  "Compara cada elemento com o **anterior**.",
+  "Comeca o indice em 1, senao `tab[-1]`.",
+  "«Iguais contam como ordenado» significa que o teste e `<` e nao `<=`.",
+]
+explanation = """
+Comparar pares consecutivos e o que torna isto `O(n)` — e a unica
+forma de o fazer com uma passagem.
+
+O teste `tab[i] < tab[i - 1]` (e nao `<=`) e o que deixa passar valores iguais.
+Trocar um pelo outro muda a pergunta: de «esta ordenado?» para «esta ordenado e
+sem repeticoes?», que e outra coisa.
+
+E o indice comeca em 1 porque a comparacao olha para tras. Comecar em 0 leria
+`tab[-1]` — um byte antes do array, que nao e nosso e que **na maior parte das
+vezes contem algo legivel**. E o tipo de erro que nao da segfault e que o
+sanitizer de enderecos apanha de imediato.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+int	array_is_sorted(int *tab, int n);
+
+int	main(void)
+{
+	int	a[5];
+	int	b[5];
+
+	a[0] = 1;
+	a[1] = 2;
+	a[2] = 2;
+	a[3] = 3;
+	a[4] = 9;
+	printf("%d\\n", array_is_sorted(a, 5));
+	b[0] = 1;
+	b[1] = 3;
+	b[2] = 2;
+	b[3] = 4;
+	b[4] = 5;
+	printf("%d\\n", array_is_sorted(b, 5));
+	printf("%d\\n", array_is_sorted(b, 2));
+	printf("%d\\n", array_is_sorted(a, 1));
+	printf("%d\\n", array_is_sorted(a, 0));
+	printf("%d\\n", array_is_sorted(0, 5));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "ordenado, nao ordenado e vazios"
+
+[[exercise]]
+id = "exame/014-shift_left"
+title = "shift_left"
+level = 2
+filename = "shift_left.c"
+rank = "rank01"
+teaches = ["array", "ciclo", "ponteiro"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : shift_left
+Expected files   : shift_left.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que rode o array uma posicao para a esquerda: o primeiro
+elemento passa para o fim.
+
+O prototipo e:
+
+    void	shift_left(int *tab, int n);
+"""
+solution = """
+void	shift_left(int *tab, int n)
+{
+	int	primeiro;
+	int	i;
+
+	if (!tab || n <= 1)
+		return ;
+	primeiro = tab[0];
+	i = 0;
+	while (i < n - 1)
+	{
+		tab[i] = tab[i + 1];
+		i++;
+	}
+	tab[n - 1] = primeiro;
+}
+"""
+hints = [
+  "Guarda o primeiro elemento antes de o esmagar.",
+  "Desloca todos os outros uma posicao para tras.",
+  "O ciclo para em `n - 1`: o ultimo e preenchido depois.",
+]
+explanation = """
+A operacao `ra` do `push_swap`, feita num array — e a razao pela
+qual o `push_swap` nao usa arrays.
+
+O ciclo faz `n - 1` copias. Numa pilha de 500 numeros, uma rotacao sao 499
+copias; o algoritmo faz milhares de rotacoes. Numa lista ligada circular, a
+mesma rotacao e mudar **um** ponteiro.
+
+Essa diferenca — `O(n)` contra `O(1)` para a mesma operacao — e a razao de a
+estrutura de dados ser a primeira decisao de um projeto e nao um detalhe de
+implementacao.
+
+O ciclo parar em `n - 1` e o detalhe tecnico: com `i < n`, a ultima iteracao
+leria `tab[n]`, que esta fora do array.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+void	shift_left(int *tab, int n);
+
+static void	mostra(int *tab, int n)
+{
+	int	i;
+
+	i = 0;
+	while (i < n)
+	{
+		printf("%d ", tab[i]);
+		i++;
+	}
+	printf("\\n");
+}
+
+int	main(void)
+{
+	int	tab[4];
+
+	tab[0] = 1;
+	tab[1] = 2;
+	tab[2] = 3;
+	tab[3] = 4;
+	shift_left(tab, 4);
+	mostra(tab, 4);
+	shift_left(tab, 4);
+	mostra(tab, 4);
+	shift_left(tab, 1);
+	mostra(tab, 4);
+	shift_left(tab, 0);
+	mostra(tab, 4);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "rotacoes a esquerda"
+
+[[exercise]]
+id = "exame/014-print_argv"
+title = "print_argv"
+level = 2
+filename = "print_argv.c"
+rank = "rank01"
+teaches = ["argumentos", "ponteiro-ponteiro", "write"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : print_argv
+Expected files   : print_argv.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que imprima cada um dos seus argumentos numa linha, **sem**
+o nome do programa.
+
+Se nao houver argumentos, nao imprime nada.
+
+Exemplo:
+
+$> ./print_argv um dois tres | cat -e
+um$
+dois$
+tres$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+static void	escreve_str(char *s)
+{
+	int	i;
+
+	i = 0;
+	while (s[i])
+		i++;
+	write(1, s, i);
+}
+
+int	main(int ac, char **av)
+{
+	int	i;
+
+	i = 1;
+	while (i < ac)
+	{
+		escreve_str(av[i]);
+		write(1, "\\n", 1);
+		i++;
+	}
+	return (0);
+}
+"""
+hints = [
+  "O `av[0]` e o nome do programa: comeca o ciclo em 1.",
+  "O `av` e um array de ponteiros: `av[i]` e uma string.",
+  "O `write` recebe o endereco e o comprimento — e o comprimento tens de o contar.",
+]
+explanation = """
+O `char **av` e um array de ponteiros, e e a primeira vez que isso
+importa: `av[i]` e um `char *`, `av[i][j]` e um caractere.
+
+Tres coisas que o sistema garante sobre o `argv`:
+
+**`av[0]` e o nome do programa** — como foi invocado, nao o caminho real.
+**`av[ac]` e `NULL`** — o array acaba com um ponteiro nulo, o que permite
+percorre-lo sem o `ac`: `while (av[i])`.
+**Os argumentos sao strings terminadas** — por isso contar o comprimento
+funciona.
+
+E a razao pela qual o `execve` recebe o `argv` com o `NULL` no fim: e o unico
+sinal de onde a lista acaba.
+"""
+[[exercise.case]]
+args = ["um", "dois", "tres"]
+[[exercise.case]]
+args = ["um"]
+[[exercise.case]]
+args = []
+[[exercise.case]]
+args = ["", "x", ""]
+[[exercise.case]]
+args = ["com espacos dentro", "outro"]
+
+[[exercise]]
+id = "exame/014-print_argv_reverse"
+title = "print_argv_reverse"
+level = 2
+filename = "print_argv_reverse.c"
+rank = "rank01"
+teaches = ["argumentos", "ponteiro-ponteiro", "write"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : print_argv_reverse
+Expected files   : print_argv_reverse.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que imprima os seus argumentos pela ordem inversa, um por
+linha, sem o nome do programa.
+
+Se nao houver argumentos, nao imprime nada.
+
+Exemplo:
+
+$> ./print_argv_reverse um dois tres | cat -e
+tres$
+dois$
+um$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+static void	escreve_str(char *s)
+{
+	int	i;
+
+	i = 0;
+	while (s[i])
+		i++;
+	write(1, s, i);
+}
+
+int	main(int ac, char **av)
+{
+	int	i;
+
+	i = ac - 1;
+	while (i >= 1)
+	{
+		escreve_str(av[i]);
+		write(1, "\\n", 1);
+		i--;
+	}
+	return (0);
+}
+"""
+hints = [
+  "O ultimo argumento esta em `av[ac - 1]`.",
+  "Desce ate 1, nao ate 0.",
+  "Sem argumentos, `ac - 1` e 0 e o ciclo nao corre.",
+]
+explanation = """
+O simetrico do anterior, e o detalhe e a condicao de parada: `>= 1`
+e nao `> 0`… que sao a mesma coisa, mas `>= 1` diz melhor a intencao («para no
+primeiro argumento real»).
+
+O caso sem argumentos sai de graca: `ac` e 1, `i` comeca em 0, e `0 >= 1` e
+falso.
+
+Aqui **nao** se pode usar o truque do `NULL` no fim: para andar ao contrario
+e preciso saber onde esta o fim, e isso vem do `ac`. E a diferenca pratica entre
+um array com contador e um array terminado por sentinela — um deixa-se percorrer
+nos dois sentidos, o outro so num.
+"""
+[[exercise.case]]
+args = ["um", "dois", "tres"]
+[[exercise.case]]
+args = ["um"]
+[[exercise.case]]
+args = []
+[[exercise.case]]
+args = ["a", "b", "c", "d", "e"]
+[[exercise.case]]
+args = ["", "x"]
+
+[[exercise]]
+id = "exame/014-count_args"
+title = "count_args"
+level = 2
+filename = "count_args.c"
+rank = "rank01"
+teaches = ["argumentos", "ponteiro-ponteiro", "write"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : count_args
+Expected files   : count_args.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que imprima quantos argumentos recebeu (sem contar o nome
+do programa), seguido de uma mudanca de linha.
+
+**Nao podes usar o `argc`**: descobre o numero percorrendo o `argv` ate ao
+ponteiro nulo.
+
+Exemplo:
+
+$> ./count_args um dois | cat -e
+2$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(int ac, char **av)
+{
+	int	i;
+
+	(void)ac;
+	i = 0;
+	while (av[i])
+		i++;
+	escreve_nbr(i - 1);
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "O `argv` acaba com um ponteiro **nulo**: `while (av[i])`.",
+  "O resultado inclui o nome do programa: subtrai 1.",
+  "O `(void)ac;` evita o aviso de parametro nao usado — e o `-Werror` transforma-o em erro.",
+]
+explanation = """
+O `argv[argc]` ser `NULL` e uma garantia da norma C e do POSIX, nao
+um detalhe do Linux. E o que permite percorrer o `argv` sem o `argc` — e e
+exactamente como o `execve` e o `main` de muitos programas antigos funcionam.
+
+O `(void)ac;` e a forma canonica de dizer «sei que nao uso isto». Sem ele, o
+`-Wextra` avisa «unused parameter» e o `-Werror` transforma o aviso num erro: o
+projeto nao compila. E uma das razoes pela qual se ve `(void)` espalhado por
+codigo de 42.
+
+E o `i - 1` e porque o ciclo conta o `av[0]`. O enunciado pede os argumentos
+«reais», e o nome do programa nao e um deles.
+"""
+[[exercise.case]]
+args = ["um", "dois"]
+[[exercise.case]]
+args = []
+[[exercise.case]]
+args = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"]
+[[exercise.case]]
+args = [""]
+
+[[exercise]]
+id = "exame/014-total_chars"
+title = "total_chars"
+level = 2
+filename = "total_chars.c"
+rank = "rank01"
+teaches = ["argumentos", "ponteiro-ponteiro", "string", "write"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : total_chars
+Expected files   : total_chars.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que imprima o numero total de caracteres de todos os seus
+argumentos somados (sem contar o nome do programa), seguido de uma mudanca de
+linha.
+
+Exemplo:
+
+$> ./total_chars ola mundo | cat -e
+8$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(int ac, char **av)
+{
+	int	total;
+	int	i;
+	int	j;
+
+	total = 0;
+	i = 1;
+	while (i < ac)
+	{
+		j = 0;
+		while (av[i][j])
+		{
+			total++;
+			j++;
+		}
+		i++;
+	}
+	escreve_nbr(total);
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Dois ciclos: um pelos argumentos, outro pelos caracteres de cada um.",
+  "`av[i][j]` e o caractere `j` do argumento `i`.",
+  "O contador do ciclo interior tem de ser reiniciado a cada argumento.",
+]
+explanation = """
+A notacao `av[i][j]` e o que torna o `char **` concreto: a primeira
+chave escolhe a string, a segunda escolhe o byte.
+
+Ver isto desenhado e o que destranca o resto do curso. O `av` e um bloco de
+ponteiros; cada ponteiro aponta para um bloco de bytes, em outro sitio da
+memoria, terminado por `'\\0'`. Nao e uma matriz contigua, sao `n` blocos
+independentes ligados por um array de enderecos.
+
+E a razao pela qual o `ft_split` devolve `char **` e nao um `char *` grande: cada
+palavra e uma alocacao sua, e libertar o resultado precisa de um ciclo que
+liberta cada uma antes de libertar o array.
+"""
+[[exercise.case]]
+args = ["ola", "mundo"]
+[[exercise.case]]
+args = []
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["a"]
+[[exercise.case]]
+args = ["uma frase com espacos", "e outra"]
+
+[[exercise]]
+id = "exame/014-swap_pointers"
+title = "swap_pointers"
+level = 2
+filename = "swap_pointers.c"
+rank = "rank01"
+teaches = ["ponteiro-ponteiro", "ponteiro", "funcao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : swap_pointers
+Expected files   : swap_pointers.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que troque dois ponteiros para `char` — nao o conteudo das
+strings, os **ponteiros**.
+
+O prototipo e:
+
+    void	swap_pointers(char **a, char **b);
+"""
+solution = """
+void	swap_pointers(char **a, char **b)
+{
+	char	*guardado;
+
+	guardado = *a;
+	*a = *b;
+	*b = guardado;
+}
+"""
+hints = [
+  "O que recebes sao enderecos **de ponteiros**.",
+  "O `*a` e um `char *`: a temporaria tambem tem de ser um `char *`.",
+  "Nenhuma string e copiada: so os enderecos se trocam.",
+]
+explanation = """
+A unica razao pela qual o `char **` existe: para uma funcao poder
+mudar **para onde** um ponteiro aponta.
+
+Com `void swap(char *a, char *b)`, a funcao recebe copias dos enderecos e
+trocar as copias nao faz nada ao chamador. Com `char **`, recebe o endereco das
+variaveis-ponteiro e pode escrever nelas.
+
+E a mesma razao de o `ft_lstadd_front` receber `t_list **lst`: ele muda a cabeca
+da lista, e a cabeca e uma variavel do chamador.
+
+Nada de memoria e copiado aqui — as strings ficam onde estao. Trocar dois
+ponteiros e trocar dois numeros de 8 bytes, e e por isso que uma ordenacao de
+strings ordena os ponteiros e nunca o texto.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+void	swap_pointers(char **a, char **b);
+
+int	main(void)
+{
+	char	*x = "primeiro";
+	char	*y = "segundo";
+
+	printf("%s %s\\n", x, y);
+	swap_pointers(&x, &y);
+	printf("%s %s\\n", x, y);
+	swap_pointers(&x, &x);
+	printf("%s %s\\n", x, y);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "trocar enderecos, nao conteudos"

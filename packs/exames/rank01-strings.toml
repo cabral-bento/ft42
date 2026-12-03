@@ -1,0 +1,1449 @@
+#  Rank 01, grupo 013 -- as strings a mao.
+#
+#  Metade da libft e metade de um exame de rank 02 e isto: percorrer um `char *`
+#  ate ao `'\0'` e tomar uma decisao por byte. O `main.c` destes exercicios usa
+#  `printf` para mostrar o resultado -- a verificacao de funcoes proibidas e
+#  feita ao **teu** ficheiro, nao ao main que o enunciado da.
+
+[[exercise]]
+id = "exame/013-ft_strncpy"
+title = "ft_strncpy"
+level = 2
+filename = "ft_strncpy.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "array"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : ft_strncpy
+Expected files   : ft_strncpy.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Reproduz o comportamento da funcao `strncpy`.
+
+O prototipo e:
+
+    char	*ft_strncpy(char *dest, char *src, unsigned int n);
+
+Copia no maximo `n` caracteres de `src` para `dest`. Se `src` tiver menos de `n`
+caracteres, o resto de `dest` e preenchido com `'\\0'`. Devolve `dest`.
+"""
+solution = """
+char	*ft_strncpy(char *dest, char *src, unsigned int n)
+{
+	unsigned int	i;
+
+	i = 0;
+	while (i < n && src[i])
+	{
+		dest[i] = src[i];
+		i++;
+	}
+	while (i < n)
+	{
+		dest[i] = '\\0';
+		i++;
+	}
+	return (dest);
+}
+"""
+hints = [
+  "Dois ciclos: um copia, o outro enche o resto de zeros.",
+  "A condicao do primeiro para **nas duas** razoes: `i < n` e o fim de `src`.",
+  "Se `src` for mais comprido que `n`, o `dest` fica **sem** terminador.",
+]
+explanation = """
+O `strncpy` e a funcao mais mal compreendida da libc, e este
+exercicio mostra porque:
+
+**Nao e uma copia segura.** Se `src` tiver `n` caracteres ou mais, o `dest`
+**nao** leva terminador nulo. Usar o `dest` como string a seguir le fora do
+buffer. O nome engana — o `n` nao e o tamanho do destino, e o maximo de bytes a
+copiar.
+
+**Enche o resto com zeros.** Com `src` curto e `n` grande, escreve `n` bytes
+sempre. Numa copia de 4 bytes para um buffer de 4096, escreve 4092 zeros a
+mais.
+
+A funcao que se quer quase sempre e o `strlcpy` (que termina sempre e devolve o
+comprimento que seria preciso) — e por isso e que ele e o que esta na libft.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+#include <string.h>
+
+char	*ft_strncpy(char *dest, char *src, unsigned int n);
+
+static void	mostra(char *dest, unsigned int n)
+{
+	unsigned int	i;
+
+	i = 0;
+	while (i < n)
+	{
+		if (dest[i] == '\\0')
+			printf("\\\\0");
+		else
+			printf("%c", dest[i]);
+		i++;
+	}
+	printf("|\\n");
+}
+
+int	main(void)
+{
+	char	buffer[11];
+
+	memset(buffer, 'x', 11);
+	ft_strncpy(buffer, "abc", 6);
+	mostra(buffer, 8);
+	memset(buffer, 'x', 11);
+	ft_strncpy(buffer, "abcdefghij", 4);
+	mostra(buffer, 6);
+	memset(buffer, 'x', 11);
+	ft_strncpy(buffer, "", 3);
+	mostra(buffer, 5);
+	memset(buffer, 'x', 11);
+	printf("%s\\n", ft_strncpy(buffer, "ola", 4));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "copia curta, copia truncada e vazia"
+
+[[exercise]]
+id = "exame/013-ft_strcat"
+title = "ft_strcat"
+level = 2
+filename = "ft_strcat.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "ponteiro"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : ft_strcat
+Expected files   : ft_strcat.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Reproduz o comportamento da funcao `strcat`.
+
+O prototipo e:
+
+    char	*ft_strcat(char *dest, char *src);
+
+Acrescenta `src` ao fim de `dest` e devolve `dest`.
+"""
+solution = """
+char	*ft_strcat(char *dest, char *src)
+{
+	int	fim;
+	int	i;
+
+	fim = 0;
+	while (dest[fim])
+		fim++;
+	i = 0;
+	while (src[i])
+	{
+		dest[fim + i] = src[i];
+		i++;
+	}
+	dest[fim + i] = '\\0';
+	return (dest);
+}
+"""
+hints = [
+  "Primeiro encontra o fim de `dest` — o indice do `'\\0'`.",
+  "Depois copia o `src` a partir dali.",
+  "No fim, poe o terminador: o ciclo da copia nao o copia.",
+]
+explanation = """
+Tres partes e as tres sao necessarias: encontrar o fim, copiar, e
+terminar.
+
+A ultima e a que se esquece. O ciclo `while (src[i])` para **no** `'\\0'` sem o
+copiar, por isso a string fica sem fim se nao se escrever o terminador a mao.
+
+E a razao pela qual o `strcat` e considerado perigoso: ele nao sabe o tamanho
+do `dest`. Juntar duas strings de 100 bytes num buffer de 150 escreve 50 bytes
+fora, e nada avisa. O `strcat` e o `strcpy` sao as duas funcoes mais associadas
+a vulnerabilidades de memoria na historia do C — e a correccao nao e usa-las
+com cuidado, e usar as versoes que recebem o tamanho do destino.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+char	*ft_strcat(char *dest, char *src);
+
+int	main(void)
+{
+	char	buffer[64];
+
+	buffer[0] = '\\0';
+	printf("[%s]\\n", ft_strcat(buffer, "ola"));
+	printf("[%s]\\n", ft_strcat(buffer, " mundo"));
+	printf("[%s]\\n", ft_strcat(buffer, ""));
+	printf("[%s]\\n", ft_strcat(buffer, "!"));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "juntar varias vezes"
+
+[[exercise]]
+id = "exame/013-ft_strncmp"
+title = "ft_strncmp"
+level = 2
+filename = "ft_strncmp.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "operadores"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : ft_strncmp
+Expected files   : ft_strncmp.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Reproduz o comportamento da funcao `strncmp`.
+
+O prototipo e:
+
+    int	ft_strncmp(char *s1, char *s2, unsigned int n);
+
+Compara no maximo `n` caracteres. Devolve a diferenca entre o primeiro par de
+caracteres diferentes, ou 0 se os primeiros `n` forem iguais.
+"""
+solution = """
+int	ft_strncmp(char *s1, char *s2, unsigned int n)
+{
+	unsigned int	i;
+
+	i = 0;
+	while (i < n)
+	{
+		if (s1[i] != s2[i] || s1[i] == '\\0')
+			return ((unsigned char)s1[i] - (unsigned char)s2[i]);
+		i++;
+	}
+	return (0);
+}
+"""
+hints = [
+  "O ciclo para quando os caracteres diferem **ou** quando a string acaba.",
+  "A diferenca calcula-se com `unsigned char`, nao com `char`.",
+  "Com `n` igual a zero, devolve 0 sem ler nada.",
+]
+explanation = """
+O `(unsigned char)` e o ponto do exercicio, e e o mesmo detalhe que
+a pagina da tabela ASCII explica.
+
+Com `char` (que tem sinal), comparar `'\\200'` (que e -128) com `'a'` (97) daria
+um numero negativo — mas o byte `0x80` e **maior** que `'a'` na ordem de bytes
+sem sinal, que e a ordem que o `strncmp` promete. A norma POSIX diz
+explicitamente «comparados como `unsigned char`».
+
+E a condicao `s1[i] == '\\0'` dentro do ciclo e o que faz a funcao parar no fim
+da string mais curta. Sem ela, `ft_strncmp("abc", "abc", 10)` leria quatro
+bytes a mais de cada uma.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+int	ft_strncmp(char *s1, char *s2, unsigned int n);
+
+static void	mostra(int valor)
+{
+	if (valor < 0)
+		printf("negativo\\n");
+	else if (valor > 0)
+		printf("positivo\\n");
+	else
+		printf("zero\\n");
+}
+
+int	main(void)
+{
+	mostra(ft_strncmp("abc", "abc", 3));
+	mostra(ft_strncmp("abc", "abd", 3));
+	mostra(ft_strncmp("abd", "abc", 3));
+	mostra(ft_strncmp("abc", "abd", 2));
+	mostra(ft_strncmp("", "", 5));
+	mostra(ft_strncmp("abc", "", 3));
+	mostra(ft_strncmp("", "abc", 3));
+	mostra(ft_strncmp("abc", "abcdef", 10));
+	mostra(ft_strncmp("zzz", "aaa", 0));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "iguais, diferentes e limites"
+
+[[exercise]]
+id = "exame/013-ft_strchr"
+title = "ft_strchr"
+level = 2
+filename = "ft_strchr.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "ponteiro"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : ft_strchr
+Expected files   : ft_strchr.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Reproduz o comportamento da funcao `strchr`.
+
+O prototipo e:
+
+    char	*ft_strchr(char *s, int c);
+
+Devolve um ponteiro para a primeira ocorrencia de `c` em `s`, ou `NULL` se nao
+existir. Procurar `'\\0'` devolve um ponteiro para o terminador.
+"""
+solution = """
+char	*ft_strchr(char *s, int c)
+{
+	int	i;
+
+	i = 0;
+	while (s[i])
+	{
+		if (s[i] == (char)c)
+			return (&s[i]);
+		i++;
+	}
+	if ((char)c == '\\0')
+		return (&s[i]);
+	return (0);
+}
+"""
+hints = [
+  "Devolve o **endereco** do caractere, nao o indice.",
+  "O `c` vem como `int`: compara-o convertido para `char`.",
+  "Procurar `'\\0'` tem de encontrar o terminador — trata esse caso depois do ciclo.",
+]
+explanation = """
+Dois detalhes que distinguem a versao certa da que passa por
+acidente:
+
+**O `'\\0'` conta como caractere.** `strchr("abc", '\\0')` devolve um ponteiro
+para o terminador, nao `NULL`. E uma forma documentada de encontrar o fim de uma
+string, e o ciclo normal nao a cobre.
+
+**O `c` e um `int`.** A assinatura real recebe `int` (por compatibilidade com
+os tempos em que tudo era promovido), mas a comparacao e feita com o byte. Sem o
+`(char)`, procurar o valor 321 nao encontraria nada — e devia encontrar `'A'`,
+porque 321 truncado a um byte e 65.
+
+E o retorno e um ponteiro para **dentro** da string original: quem chama pode
+escrever ali. E isso que faz o `strchr` util para dividir strings sem copiar.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+char	*ft_strchr(char *s, int c);
+
+int	main(void)
+{
+	char	*s = "ola mundo";
+	char	*r;
+
+	r = ft_strchr(s, 'm');
+	printf("%s\\n", r ? r : "NULL");
+	r = ft_strchr(s, 'o');
+	printf("%s\\n", r ? r : "NULL");
+	r = ft_strchr(s, 'z');
+	printf("%s\\n", r ? r : "NULL");
+	r = ft_strchr(s, '\\0');
+	printf("[%s] %d\\n", r ? r : "NULL", r == s + 9);
+	r = ft_strchr("", 'a');
+	printf("%s\\n", r ? r : "NULL");
+	r = ft_strchr(s, 321);
+	printf("%s\\n", r ? r : "NULL");
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "encontrado, nao encontrado e o terminador"
+
+[[exercise]]
+id = "exame/013-ft_strstr"
+title = "ft_strstr"
+level = 2
+filename = "ft_strstr.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "ponteiro"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : ft_strstr
+Expected files   : ft_strstr.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Reproduz o comportamento da funcao `strstr`.
+
+O prototipo e:
+
+    char	*ft_strstr(char *str, char *to_find);
+
+Devolve um ponteiro para a primeira ocorrencia de `to_find` em `str`, ou `NULL`.
+Se `to_find` for a string vazia, devolve `str`.
+"""
+solution = """
+char	*ft_strstr(char *str, char *to_find)
+{
+	int	i;
+	int	j;
+
+	if (!to_find[0])
+		return (str);
+	i = 0;
+	while (str[i])
+	{
+		j = 0;
+		while (to_find[j] && str[i + j] == to_find[j])
+			j++;
+		if (!to_find[j])
+			return (&str[i]);
+		i++;
+	}
+	return (0);
+}
+"""
+hints = [
+  "Dois ciclos encaixados: um anda na `str`, outro compara a partir dali.",
+  "O interior para por duas razoes — e a que importa e qual delas foi.",
+  "Se o `to_find` acabou, encontraste: `if (!to_find[j])`.",
+]
+explanation = """
+A chave e perceber **porque** o ciclo interior parou. Ele para
+quando o `to_find` acaba (encontrou tudo) ou quando os caracteres diferem (nao
+encontrou). Testar `!to_find[j]` depois do ciclo distingue os dois casos — e e
+o unico sitio onde a resposta esta.
+
+A string vazia devolve `str`, por convencao (toda a string contem a vazia, no
+inicio). Nao sai do algoritmo: tem de ser tratada antes.
+
+Este algoritmo e `O(n * m)` no pior caso — procurar `"aaab"` em mil `'a'`
+compara quase quatro mil vezes. Os algoritmos melhores (KMP, Boyer-Moore)
+pre-processam o padrao; o `strstr` da glibc usa um deles para padroes longos. E
+a resposta certa para um exame continua a ser esta.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+char	*ft_strstr(char *str, char *to_find);
+
+int	main(void)
+{
+	char	*s = "o rato roeu a rolha";
+	char	*r;
+
+	r = ft_strstr(s, "roeu");
+	printf("%s\\n", r ? r : "NULL");
+	r = ft_strstr(s, "ro");
+	printf("%s\\n", r ? r : "NULL");
+	r = ft_strstr(s, "");
+	printf("%s\\n", r ? r : "NULL");
+	r = ft_strstr(s, "zebra");
+	printf("%s\\n", r ? r : "NULL");
+	r = ft_strstr(s, "rolha!");
+	printf("%s\\n", r ? r : "NULL");
+	r = ft_strstr("", "a");
+	printf("%s\\n", r ? r : "NULL");
+	r = ft_strstr("aaab", "aab");
+	printf("%s\\n", r ? r : "NULL");
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "procurar uma string dentro de outra"
+
+[[exercise]]
+id = "exame/013-ft_str_is_alpha"
+title = "ft_str_is_alpha"
+level = 2
+filename = "ft_str_is_alpha.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "ascii"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : ft_str_is_alpha
+Expected files   : ft_str_is_alpha.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva 1 se todos os caracteres da string forem
+alfabeticos, e 0 se houver algum que nao seja.
+
+A string vazia devolve 1.
+
+O prototipo e:
+
+    int	ft_str_is_alpha(char *str);
+"""
+solution = """
+int	ft_str_is_alpha(char *str)
+{
+	int	i;
+
+	i = 0;
+	while (str[i])
+	{
+		if (!((str[i] >= 'a' && str[i] <= 'z')
+				|| (str[i] >= 'A' && str[i] <= 'Z')))
+			return (0);
+		i++;
+	}
+	return (1);
+}
+"""
+hints = [
+  "Sai com 0 no primeiro caractere que **nao** seja letra.",
+  "Se o ciclo acabar, todos eram: devolve 1.",
+  "A string vazia devolve 1 de graca — o ciclo nao corre.",
+]
+explanation = """
+O padrao «para todos» faz-se sempre assim: procura-se um
+contra-exemplo, e se nao houver, a resposta e sim.
+
+A alternativa — uma variavel `tudo_bem = 1` que se poe a zero e continuar o
+ciclo — funciona e e pior: faz trabalho depois de ja saber a resposta.
+
+A string vazia devolver 1 nao e uma escolha arbitraria: e a convencao
+matematica («todos os elementos de um conjunto vazio satisfazem qualquer
+coisa») e e a mesma do `all()` do Python. E e o caso que os testes de um exame
+atacam primeiro.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+int	ft_str_is_alpha(char *str);
+
+int	main(void)
+{
+	printf("%d\\n", ft_str_is_alpha("abcABC"));
+	printf("%d\\n", ft_str_is_alpha(""));
+	printf("%d\\n", ft_str_is_alpha("abc123"));
+	printf("%d\\n", ft_str_is_alpha("abc def"));
+	printf("%d\\n", ft_str_is_alpha("Z"));
+	printf("%d\\n", ft_str_is_alpha("!"));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "so letras, e nao"
+
+[[exercise]]
+id = "exame/013-ft_str_is_numeric"
+title = "ft_str_is_numeric"
+level = 2
+filename = "ft_str_is_numeric.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "ascii"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : ft_str_is_numeric
+Expected files   : ft_str_is_numeric.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva 1 se todos os caracteres da string forem
+digitos, e 0 se houver algum que nao seja.
+
+A string vazia devolve 1. Um sinal `-` **nao** e um digito.
+
+O prototipo e:
+
+    int	ft_str_is_numeric(char *str);
+"""
+solution = """
+int	ft_str_is_numeric(char *str)
+{
+	int	i;
+
+	i = 0;
+	while (str[i])
+	{
+		if (str[i] < '0' || str[i] > '9')
+			return (0);
+		i++;
+	}
+	return (1);
+}
+"""
+hints = [
+  "Uma faixa so: de `'0'` a `'9'`.",
+  "O sinal, o ponto e o espaco nao contam — o enunciado e explicito.",
+  "E o mesmo esqueleto do `ft_str_is_alpha`.",
+]
+explanation = """
+O gemeo do anterior, e a razao de estarem os dois aqui e o que o
+enunciado diz sobre o `-`.
+
+«Numerico» e uma palavra ambigua: `-42` e um numero e nao e uma string de
+digitos. O enunciado tem de escolher, e escolhe o mais estrito — que e tambem o
+do `isdigit` da libc, byte a byte.
+
+E a licao: quando um enunciado define uma palavra de forma inesperada, e essa
+definicao que conta. Um programa «mais correcto» que o enunciado falha o teste.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+int	ft_str_is_numeric(char *str);
+
+int	main(void)
+{
+	printf("%d\\n", ft_str_is_numeric("0123456789"));
+	printf("%d\\n", ft_str_is_numeric(""));
+	printf("%d\\n", ft_str_is_numeric("-42"));
+	printf("%d\\n", ft_str_is_numeric("42 "));
+	printf("%d\\n", ft_str_is_numeric("4.2"));
+	printf("%d\\n", ft_str_is_numeric("7"));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "so digitos, e nao"
+
+[[exercise]]
+id = "exame/013-ft_strupcase"
+title = "ft_strupcase"
+level = 2
+filename = "ft_strupcase.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "ascii", "ponteiro"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : ft_strupcase
+Expected files   : ft_strupcase.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que ponha todas as letras minusculas de uma string em
+maiusculas, **na propria string**, e devolva um ponteiro para ela.
+
+O prototipo e:
+
+    char	*ft_strupcase(char *str);
+"""
+solution = """
+char	*ft_strupcase(char *str)
+{
+	int	i;
+
+	i = 0;
+	while (str[i])
+	{
+		if (str[i] >= 'a' && str[i] <= 'z')
+			str[i] = str[i] - 'a' + 'A';
+		i++;
+	}
+	return (str);
+}
+"""
+hints = [
+  "Escreve **dentro** do array que recebeste: `str[i] = ...`.",
+  "Testa a faixa antes de converter.",
+  "Devolve o `str` no fim: e o que permite usar a funcao numa expressao.",
+]
+explanation = """
+A primeira funcao do curso que **modifica** o que recebe, e isso
+muda tudo:
+
+**O chamador tem de poder escrever ali.** `ft_strupcase("abc")` com uma literal
+e comportamento indefinido — as literais ficam numa zona de memoria so de
+leitura, e o programa morre com um segfault. O compilador avisa se o parametro
+for `const char *`; aqui nao e, por isso nao avisa.
+
+**Devolver o ponteiro e por conveniencia.** A funcao ja modificou o que lhe
+deram; o retorno serve para encaixar numa expressao, como
+`printf("%s", ft_strupcase(buffer))`.
+
+E a razao pela qual as funcoes da libft se dividem em duas familias: as que
+modificam (`ft_strlcpy`, `ft_memset`) e as que criam novo (`ft_strdup`,
+`ft_substr`). Saber em qual estamos decide quem liberta a memoria.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+#include <string.h>
+
+char	*ft_strupcase(char *str);
+
+int	main(void)
+{
+	char	buffer[64];
+
+	strcpy(buffer, "ola mundo 42!");
+	printf("[%s]\\n", ft_strupcase(buffer));
+	strcpy(buffer, "JA MAIUSCULO");
+	printf("[%s]\\n", ft_strupcase(buffer));
+	strcpy(buffer, "");
+	printf("[%s]\\n", ft_strupcase(buffer));
+	strcpy(buffer, "123!?");
+	printf("[%s]\\n", ft_strupcase(buffer));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "maiusculas no proprio buffer"
+
+[[exercise]]
+id = "exame/013-ft_strlowcase"
+title = "ft_strlowcase"
+level = 2
+filename = "ft_strlowcase.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "ascii"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : ft_strlowcase
+Expected files   : ft_strlowcase.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que ponha todas as letras maiusculas de uma string em
+minusculas, na propria string, e devolva um ponteiro para ela.
+
+O prototipo e:
+
+    char	*ft_strlowcase(char *str);
+"""
+solution = """
+char	*ft_strlowcase(char *str)
+{
+	int	i;
+
+	i = 0;
+	while (str[i])
+	{
+		if (str[i] >= 'A' && str[i] <= 'Z')
+			str[i] = str[i] - 'A' + 'a';
+		i++;
+	}
+	return (str);
+}
+"""
+hints = [
+  "A faixa agora e a das maiusculas.",
+  "A conversao e `- 'A' + 'a'`.",
+  "O resto e identico ao `ft_strupcase`.",
+]
+explanation = """
+O simetrico, e ha uma razao para fazer os dois: a simetria e o que
+torna o erro visivel.
+
+`str[i] - 'A' + 'a'` e `str[i] + 32`. `str[i] - 'a' + 'A'` e `str[i] - 32`.
+Trocar os dois da caracteres de controlo e pontuacao, e nao da um erro de
+compilacao.
+
+Escrever as duas funcoes com a mesma forma — faixa, depois conversao na mesma
+direccao — e o que faz a diferenca saltar a vista em vez de ser decorada.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+#include <string.h>
+
+char	*ft_strlowcase(char *str);
+
+int	main(void)
+{
+	char	buffer[64];
+
+	strcpy(buffer, "OLA MUNDO 42!");
+	printf("[%s]\\n", ft_strlowcase(buffer));
+	strcpy(buffer, "ja minusculo");
+	printf("[%s]\\n", ft_strlowcase(buffer));
+	strcpy(buffer, "");
+	printf("[%s]\\n", ft_strlowcase(buffer));
+	strcpy(buffer, "MiStUrA");
+	printf("[%s]\\n", ft_strlowcase(buffer));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "minusculas no proprio buffer"
+
+[[exercise]]
+id = "exame/013-ft_strcapitalize"
+title = "ft_strcapitalize"
+level = 2
+filename = "ft_strcapitalize.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "ascii", "condicao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : ft_strcapitalize
+Expected files   : ft_strcapitalize.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que ponha em maiuscula a primeira letra de cada palavra e em
+minuscula as restantes, na propria string, e devolva um ponteiro para ela.
+
+Uma palavra comeca depois de qualquer caractere que nao seja uma letra nem um
+digito.
+
+Exemplo: `salut, comment tu vas ? 42mots quarante-deux` passa a
+`Salut, Comment Tu Vas ? 42mots Quarante-Deux`.
+
+O prototipo e:
+
+    char	*ft_strcapitalize(char *str);
+"""
+solution = """
+static int	e_alfanumerico(char c)
+{
+	return ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+		|| (c >= '0' && c <= '9'));
+}
+
+char	*ft_strcapitalize(char *str)
+{
+	int	i;
+	int	inicio;
+
+	i = 0;
+	inicio = 1;
+	while (str[i])
+	{
+		if (inicio && str[i] >= 'a' && str[i] <= 'z')
+			str[i] = str[i] - 'a' + 'A';
+		else if (!inicio && str[i] >= 'A' && str[i] <= 'Z')
+			str[i] = str[i] - 'A' + 'a';
+		inicio = !e_alfanumerico(str[i]);
+		i++;
+	}
+	return (str);
+}
+"""
+hints = [
+  "Precisas de uma variavel que diga «estou no inicio de uma palavra».",
+  "Ela comeca verdadeira e passa a ser «o caractere anterior nao era alfanumerico».",
+  "O `42mots` fica assim: o `4` e alfanumerico, logo o `m` nao e inicio de palavra.",
+]
+explanation = """
+O exercicio e sobre **estado**: a decisao sobre cada caractere
+depende do que veio antes. E a primeira vez no curso que um ciclo precisa de se
+lembrar de algo.
+
+O `42mots` e o caso que o enunciado escolheu de proposito: o `4` conta como
+parte da palavra, por isso o `m` nao e inicial e fica minusculo. Um programa que
+olhe so para «o anterior era um espaco» erra aqui.
+
+E a variavel `inicio` actualiza-se **depois** da decisao, com base no caractere
+que se acabou de ver. Pô-la antes faz o programa decidir com informacao do
+caractere errado — e e um erro que passa nos casos simples e falha nos do
+enunciado.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+#include <string.h>
+
+char	*ft_strcapitalize(char *str);
+
+int	main(void)
+{
+	char	buffer[128];
+
+	strcpy(buffer, "salut, comment tu vas ? 42mots quarante-deux");
+	printf("[%s]\\n", ft_strcapitalize(buffer));
+	strcpy(buffer, "JA TUDO MAIUSCULO");
+	printf("[%s]\\n", ft_strcapitalize(buffer));
+	strcpy(buffer, "");
+	printf("[%s]\\n", ft_strcapitalize(buffer));
+	strcpy(buffer, "a");
+	printf("[%s]\\n", ft_strcapitalize(buffer));
+	strcpy(buffer, "   varios   espacos   ");
+	printf("[%s]\\n", ft_strcapitalize(buffer));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "o exemplo do enunciado e as pontas"
+
+[[exercise]]
+id = "exame/013-is_palindrome"
+title = "is_palindrome"
+level = 2
+filename = "is_palindrome.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "array"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : is_palindrome
+Expected files   : is_palindrome.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva 1 se a string for igual lida ao contrario, e 0
+se nao for. A comparacao e byte a byte: espacos e maiusculas contam.
+
+A string vazia e um palindromo.
+
+O prototipo e:
+
+    int	is_palindrome(char *str);
+"""
+solution = """
+int	is_palindrome(char *str)
+{
+	int	esquerda;
+	int	direita;
+
+	direita = 0;
+	while (str[direita])
+		direita++;
+	direita--;
+	esquerda = 0;
+	while (esquerda < direita)
+	{
+		if (str[esquerda] != str[direita])
+			return (0);
+		esquerda++;
+		direita--;
+	}
+	return (1);
+}
+"""
+hints = [
+  "Dois indices que caminham um para o outro.",
+  "Param quando se cruzam: `esquerda < direita`.",
+  "Com a string vazia, o `direita` fica a `-1` e o ciclo nao corre — e devolve 1.",
+]
+explanation = """
+A tecnica dos **dois indices** aparece em muitos algoritmos:
+inverter um array, verificar um palindromo, a particao do quicksort.
+
+A condicao `esquerda < direita` e a certa. Com `<=`, o caractere do meio de uma
+string impar compara-se consigo proprio — funciona, e faz uma comparacao a
+mais. Com `!=`, uma string par nunca satisfaz a condicao e o ciclo passa por
+cima: comportamento indefinido.
+
+A string vazia funciona por acidente feliz: o comprimento e zero, o `direita`
+fica `-1`, e `0 < -1` e falso. Vale a pena perceber **porque** funciona, porque
+num array de inteiros o mesmo codigo com um indice `unsigned` nao funcionaria —
+`-1` num `unsigned` e um numero enorme.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+int	is_palindrome(char *str);
+
+int	main(void)
+{
+	printf("%d\\n", is_palindrome("abcba"));
+	printf("%d\\n", is_palindrome("abba"));
+	printf("%d\\n", is_palindrome("abc"));
+	printf("%d\\n", is_palindrome(""));
+	printf("%d\\n", is_palindrome("a"));
+	printf("%d\\n", is_palindrome("Abba"));
+	printf("%d\\n", is_palindrome("ab ba"));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "palindromos e nao"
+
+[[exercise]]
+id = "exame/013-count_words"
+title = "count_words"
+level = 2
+filename = "count_words.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "write", "argumentos"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : count_words
+Expected files   : count_words.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba uma string e imprima quantas palavras ela tem,
+seguido de uma mudanca de linha. Uma palavra e uma sequencia de caracteres que
+nao sejam espacos nem tabulacoes.
+
+Se o numero de argumentos nao for 1, imprime `0` e uma mudanca de linha.
+
+Exemplos:
+
+$> ./count_words "ola mundo" | cat -e
+2$
+$> ./count_words "   um   " | cat -e
+1$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+static int	e_branco(char c)
+{
+	return (c == ' ' || c == '\\t');
+}
+
+int	main(int ac, char **av)
+{
+	int	i;
+	int	palavras;
+
+	palavras = 0;
+	if (ac == 2)
+	{
+		i = 0;
+		while (av[1][i])
+		{
+			if (!e_branco(av[1][i]) && (i == 0 || e_branco(av[1][i - 1])))
+				palavras++;
+			i++;
+		}
+	}
+	escreve_nbr(palavras);
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Conta os **inicios** de palavra, nao as palavras.",
+  "Um inicio e um caractere que nao e branco e cujo anterior e branco (ou nao existe).",
+  "Assim os espacos repetidos nao contam duas vezes.",
+]
+explanation = """
+Contar transicoes em vez de palavras e o truque que faz este
+exercicio caber em cinco linhas.
+
+A alternativa — um ciclo que salta brancos, depois salta a palavra, e repete —
+tambem funciona e tem dois ciclos encaixados e mais oportunidades de errar.
+
+A condicao `i == 0 || e_branco(av[1][i - 1])` usa a avaliacao em curto-circuito
+do `||`: quando `i` e zero, o lado direito **nao e avaliado**, e por isso o
+`av[1][-1]` nunca e lido. Trocar a ordem dos dois lados daria uma leitura fora
+do array — e o programa pareceria funcionar, porque ha quase sempre algo
+legivel antes de uma string em memoria.
+"""
+[[exercise.case]]
+args = ["ola mundo"]
+[[exercise.case]]
+args = ["   um   "]
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["   "]
+[[exercise.case]]
+args = ["a	b	c"]
+[[exercise.case]]
+args = ["uma   frase   com   muitos   espacos"]
+[[exercise.case]]
+args = ["a", "b"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/013-print_words"
+title = "print_words"
+level = 2
+filename = "print_words.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "write", "argumentos"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : print_words
+Expected files   : print_words.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba uma string e imprima cada palavra dela numa
+linha. Uma palavra e uma sequencia de caracteres que nao sejam espacos nem
+tabulacoes.
+
+Se o numero de argumentos nao for 1, nao imprime nada.
+
+Exemplo:
+
+$> ./print_words "  ola   mundo " | cat -e
+ola$
+mundo$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+static int	e_branco(char c)
+{
+	return (c == ' ' || c == '\\t');
+}
+
+int	main(int ac, char **av)
+{
+	int	i;
+
+	if (ac != 2)
+		return (0);
+	i = 0;
+	while (av[1][i])
+	{
+		if (e_branco(av[1][i]))
+		{
+			i++;
+			continue ;
+		}
+		while (av[1][i] && !e_branco(av[1][i]))
+		{
+			write(1, &av[1][i], 1);
+			i++;
+		}
+		write(1, "\\n", 1);
+	}
+	return (0);
+}
+"""
+hints = [
+  "Dois ciclos: um salta os brancos, outro escreve a palavra.",
+  "A mudanca de linha vai **depois** de cada palavra, nao depois de cada caractere.",
+  "Cuidado para o indice avancar sempre, senao o ciclo nao acaba.",
+]
+explanation = """
+A estrutura «salta separadores, processa um campo, repete» e a
+mesma do `ft_split`, do `epur_str` e de qualquer leitura de ficheiro por
+linhas. Vale a pena reconhece-la.
+
+O risco e o ciclo infinito: se um caminho do codigo nao avancar o indice, o
+programa fica preso. Aqui ha dois caminhos e os dois avancam — o `continue`
+depois de `i++`, e o ciclo interior que anda pela palavra.
+
+O `ft42` reporta um ciclo infinito como ciclo infinito, com o tempo que levou
+antes de ser interrompido. Nao como «output errado», que e o que um tester
+ingenuo diria depois de esperar por um programa que nunca responde.
+"""
+[[exercise.case]]
+args = ["  ola   mundo "]
+[[exercise.case]]
+args = ["uma"]
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["   "]
+[[exercise.case]]
+args = ["a	b	c"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/013-trim_spaces"
+title = "trim_spaces"
+level = 2
+filename = "trim_spaces.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "write", "argumentos"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : trim_spaces
+Expected files   : trim_spaces.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba uma string e a imprima sem os espacos e
+tabulacoes do inicio e do fim — os do meio mantem-se — seguida de uma mudanca
+de linha.
+
+Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+
+Exemplo:
+
+$> ./trim_spaces "   ola   mundo   " | cat -e
+ola   mundo$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+static int	e_branco(char c)
+{
+	return (c == ' ' || c == '\\t');
+}
+
+int	main(int ac, char **av)
+{
+	int	inicio;
+	int	fim;
+
+	if (ac == 2)
+	{
+		inicio = 0;
+		while (av[1][inicio] && e_branco(av[1][inicio]))
+			inicio++;
+		fim = inicio;
+		while (av[1][fim])
+			fim++;
+		while (fim > inicio && e_branco(av[1][fim - 1]))
+			fim--;
+		while (inicio < fim)
+		{
+			write(1, &av[1][inicio], 1);
+			inicio++;
+		}
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Encontra o primeiro caractere que nao e branco.",
+  "E depois o ultimo, andando para tras a partir do fim.",
+  "Escreve o que esta entre os dois.",
+]
+explanation = """
+A tecnica e encontrar as duas fronteiras **antes** de escrever
+nada. Tentar decidir caractere a caractere nao funciona: quando se ve um espaco,
+nao se sabe ainda se e um espaco do meio ou do fim.
+
+A string toda de brancos e o caso que apanha: o `inicio` chega ao `'\\0'`, o
+`fim` fica igual ao `inicio`, e o ultimo ciclo nao escreve nada. A guarda
+`fim > inicio` no terceiro ciclo e o que evita que ele ande para tras de mais.
+
+E o `ft_strtrim` da libft e exactamente isto, com um conjunto de caracteres a
+cortar em vez de uma lista fixa — e devolvendo memoria nova, o que acrescenta a
+pergunta de quem a liberta.
+"""
+[[exercise.case]]
+args = ["   ola   mundo   "]
+[[exercise.case]]
+args = ["ola"]
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["   "]
+[[exercise.case]]
+args = ["	tab	"]
+[[exercise.case]]
+args = ["a", "b"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/013-squeeze_spaces"
+title = "squeeze_spaces"
+level = 2
+filename = "squeeze_spaces.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "write", "condicao"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : squeeze_spaces
+Expected files   : squeeze_spaces.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba uma string e a imprima com cada sequencia de
+espacos ou tabulacoes reduzida a **um** espaco, seguida de uma mudanca de
+linha. Os brancos do inicio e do fim mantem-se, reduzidos a um.
+
+Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+
+Exemplo:
+
+$> ./squeeze_spaces "  ola	  mundo  " | cat -e
+ ola mundo $
+$>
+"""
+solution = """
+#include <unistd.h>
+
+static int	e_branco(char c)
+{
+	return (c == ' ' || c == '\\t');
+}
+
+int	main(int ac, char **av)
+{
+	int	i;
+
+	if (ac == 2)
+	{
+		i = 0;
+		while (av[1][i])
+		{
+			if (e_branco(av[1][i]))
+			{
+				write(1, " ", 1);
+				while (av[1][i] && e_branco(av[1][i]))
+					i++;
+			}
+			else
+			{
+				write(1, &av[1][i], 1);
+				i++;
+			}
+		}
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Quando encontras um branco, escreve **um** espaco e salta todos os outros.",
+  "O ciclo que salta tem de verificar o `'\\0'`, senao passa o fim da string.",
+  "Uma tabulacao conta como branco e sai como um espaco.",
+]
+explanation = """
+O padrao e «escreve um, salta o resto», e aparece sempre que se
+normaliza texto: o `tr -s` da shell faz exactamente isto.
+
+O detalhe perigoso esta no ciclo interior: `while (av[1][i] && e_branco(...))`.
+Sem o teste do `'\\0'`, uma string que acabe em brancos faria o indice passar o
+terminador e continuar a ler memoria — e, como ha quase sempre bytes legiveis
+depois, o programa parece funcionar e escreve lixo de vez em quando.
+
+E a razao pela qual o `ft42` compila a resposta tambem com o sanitizer de
+enderecos: um erro destes nao se ve no output, ve-se no relatorio do ASan.
+"""
+[[exercise.case]]
+args = ["  ola	  mundo  "]
+[[exercise.case]]
+args = ["ola mundo"]
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["     "]
+[[exercise.case]]
+args = ["	"]
+[[exercise.case]]
+args = ["a", "b"]
+[[exercise.case]]
+args = []
+
+[[exercise]]
+id = "exame/013-remove_duplicates"
+title = "remove_duplicates"
+level = 2
+filename = "remove_duplicates.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "write", "array"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : remove_duplicates
+Expected files   : remove_duplicates.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba uma string e imprima cada caractere dela uma so
+vez, pela ordem da primeira aparicao, seguido de uma mudanca de linha.
+
+Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+
+Exemplo:
+
+$> ./remove_duplicates "abracadabra" | cat -e
+abrcd$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+int	main(int ac, char **av)
+{
+	int	visto[256];
+	int	i;
+	int	indice;
+
+	i = 0;
+	while (i < 256)
+	{
+		visto[i] = 0;
+		i++;
+	}
+	if (ac == 2)
+	{
+		i = 0;
+		while (av[1][i])
+		{
+			indice = (unsigned char)av[1][i];
+			if (!visto[indice])
+			{
+				write(1, &av[1][i], 1);
+				visto[indice] = 1;
+			}
+			i++;
+		}
+	}
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Um array de 256 inteiros marca os bytes que ja sairam.",
+  "O indice e o **valor** do caractere, convertido para `unsigned char`.",
+  "Inicializa o array: uma variavel local comeca com lixo.",
+]
+explanation = """
+O array indexado pelo valor do byte e a tabela de dispersao mais
+simples que existe — e para bytes e perfeita: 256 entradas cobrem todos os
+valores possiveis, cada consulta e uma leitura.
+
+Duas coisas que o tornam correcto:
+
+**A inicializacao.** `int visto[256];` dentro de uma funcao nao esta a zeros: e
+memoria da stack com o que lá estava. Sem o ciclo de inicializacao, o programa
+funciona umas vezes e falha outras — o pior tipo de bug, e o que o
+`-Wall -Wextra` nao apanha.
+
+**O `(unsigned char)`.** Um `char` negativo como indice le **antes** do array.
+Com o byte 0xE9 (o `é` em latim-1), `visto[-23]` escreve em memoria que nao e
+nossa.
+
+A alternativa sem array — comparar cada caractere com todos os anteriores — e
+`O(n²)` e nao precisa de memoria. Para strings pequenas e indistinguivel; para
+um ficheiro, a diferenca e de segundos para horas.
+"""
+[[exercise.case]]
+args = ["abracadabra"]
+[[exercise.case]]
+args = ["abc"]
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["aaaa"]
+[[exercise.case]]
+args = ["ola mundo"]
+[[exercise.case]]
+args = ["a", "b"]
+[[exercise.case]]
+args = []
