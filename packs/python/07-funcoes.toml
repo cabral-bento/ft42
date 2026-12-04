@@ -384,7 +384,7 @@ title = "Recursão: factorial"
 level = 4
 filename = "factorial.py"
 requires = ["python-funcoes"]
-teaches = ["python-funcoes"]
+teaches = ["python-funcoes", "recursao"]
 allowed_imports = []
 statement = """
 Escreve `factorial(n)` **recursiva** — que se chame a si mesma — e
@@ -438,7 +438,7 @@ title = "Recursão sobre uma lista"
 level = 4
 filename = "soma-recursiva.py"
 requires = ["python-funcoes", "python-colecoes"]
-teaches = ["python-funcoes"]
+teaches = ["python-funcoes", "recursao"]
 allowed_imports = []
 statement = """
 Escreve `soma(lista)` recursiva, que devolva a soma dos elementos

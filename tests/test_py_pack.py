@@ -133,12 +133,19 @@ def test_ensinam_conceitos_do_curriculo(pack):
     from ft42.core.content import load_concepts
     from ft42.core.content import DEFAULT_PACKS
 
+    #: Conceitos partilhados que um exercício de Python ensina de facto. A
+    #: `recursao` é a única por agora: é a mesma ideia nas duas linguagens, e
+    #: sem isto o caminho do py00 propunha `ft_putnbr` **em C** para treinar
+    #: recursão — o projeto é de Python e deve treinar-se em Python.
+    PARTILHADOS = {"recursao"}
+
     escada = {c.id for c in load_concepts(DEFAULT_PACKS / "curriculum.toml")}
     ensinados = {c for e in pack for c in e.teaches}
     assert ensinados
     for conceito in ensinados:
         assert conceito in escada, conceito
-        assert conceito.startswith("python"), conceito
+        assert conceito.startswith("python") or conceito in PARTILHADOS, \
+            conceito
 
 
 def test_nenhum_exige_o_que_ensina(pack):

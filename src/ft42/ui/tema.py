@@ -1,0 +1,127 @@
+"""O aspecto: o que se desenha, já que a fonte não é nossa.
+
+Um programa de terminal **não** pode trocar a fonte — quem a escolhe é o
+emulador. O que ele pode escolher é o que desenha com ela: as réguas, os
+separadores, os ícones e se há ou não um logótipo.
+
+São dois temas, e a diferença é deliberadamente visível:
+
+`simples` desenha com o que qualquer terminal tem desde sempre.
+`nerd` desenha com os traços pesados do bloco de desenho do Unicode, com um
+logótipo em arte ASCII e com ícones de dois caracteres por trilho.
+
+O que **não** se usa: os glifos das Nerd Fonts (as de ``, `` e companhia).
+São bonitos e dependem de a pessoa ter instalado uma fonte específica; sem ela
+aparecem caixas vazias, e um ecrã cheio de caixas é pior do que um ecrã sóbrio.
+Tudo o que o tema `nerd` desenha existe no Unicode normal e tem largura um.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+#: Onde fica a preferência. Ao lado da língua, fora do repositório.
+CONFIG = Path.home() / ".ft42" / "tema"
+
+NOMES = ("simples", "nerd")
+
+
+@dataclass(frozen=True, slots=True)
+class Tema:
+    """O que desenhar. Dados, não código: trocar de tema não muda lógica."""
+
+    nome: str
+    regua: str
+    """O traço do cabeçalho."""
+    regua_fina: str
+    """O traço do rodapé e das separações leves."""
+    seta: str
+    """O separador do caminho: `início › percurso`."""
+    marca_feito: str
+    marca_tentado: str
+    marca_acima: str
+    marca_por_fazer: str
+    logo: tuple[str, ...] = ()
+    """As linhas do logótipo, ou vazio para não desenhar nenhum."""
+    icones: dict[str, str] = field(default_factory=dict)
+    """Dois caracteres por trilho, para a vista bater certo em qualquer fonte."""
+
+    @property
+    def tem_logo(self) -> bool:
+        return bool(self.logo)
+
+
+SIMPLES = Tema(
+    nome="simples",
+    regua="═",
+    regua_fina="─",
+    seta="›",
+    marca_feito="✔",
+    marca_tentado="…",
+    marca_acima="↑",
+    marca_por_fazer="·",
+)
+
+#: O logótipo em traço pesado. Quatro glifos — f, t, 4, 2 — em três linhas.
+#: Tudo largura um, sem depender de fonte nenhuma.
+LOGO = (
+    "┏━╸╺┳╸╻ ╻┏━┓",
+    "┣╸  ┃ ┗━┫ ━┫",
+    "╹   ╹   ╹┗━┛",
+)
+
+NERD = Tema(
+    nome="nerd",
+    regua="━",
+    regua_fina="╌",
+    seta="▸",
+    marca_feito="✔",
+    marca_tentado="◐",
+    marca_acima="▲",
+    marca_por_fazer="◦",
+    logo=LOGO,
+    icones={
+        "shell": "$_",
+        "make": "=>",
+        "exame": "{}",
+        "python": ">>",
+        "percurso": "::",
+        "biblioteca": "[]",
+        "projetos": "##",
+        "cronometro": "()",
+        "progresso": "%%",
+        "lingua": "ab",
+        "aspecto": "<>",
+    },
+)
+
+TEMAS = {"simples": SIMPLES, "nerd": NERD}
+
+
+def tema_guardado(default: str = "simples") -> str:
+    """O tema escolhido, ou o sóbrio. Um ficheiro de uma linha basta."""
+    do_ambiente = os.environ.get("FT42_TEMA", "").strip()
+    if do_ambiente in TEMAS:
+        return do_ambiente
+    try:
+        valor = CONFIG.read_text(encoding="utf-8").strip()
+    except OSError:
+        return default
+    return valor if valor in TEMAS else default
+
+
+def guarda_tema(nome: str) -> None:
+    if nome not in TEMAS:
+        raise ValueError(f"tema desconhecido: {nome}")
+    try:
+        CONFIG.parent.mkdir(parents=True, exist_ok=True)
+        CONFIG.write_text(nome + "\n", encoding="utf-8")
+    except OSError:
+        #: Não poder guardar a preferência não é razão para o programa parar.
+        pass
+
+
+def carrega(nome: str | None = None) -> Tema:
+    return TEMAS.get(nome or tema_guardado(), SIMPLES)

@@ -112,7 +112,7 @@ level = 3
 filename = "struct_contador.c"
 rank = "rank01"
 teaches = ["struct", "ponteiro"]
-requires = ["struct"]
+requires = ["malloc"]
 allowed = []
 statement = """
 Assignment name  : struct_contador
@@ -224,7 +224,7 @@ level = 3
 filename = "struct_pilha.c"
 rank = "rank01"
 teaches = ["struct", "array", "ponteiro"]
-requires = ["struct"]
+requires = ["malloc"]
 allowed = []
 statement = """
 Assignment name  : struct_pilha
@@ -342,7 +342,7 @@ level = 3
 filename = "cria_no.c"
 rank = "rank01"
 teaches = ["lista-ligada", "malloc", "struct"]
-requires = ["struct"]
+requires = ["malloc"]
 allowed = ["malloc"]
 statement = """
 Assignment name  : cria_no
@@ -440,7 +440,7 @@ level = 3
 filename = "conta_nos.c"
 rank = "rank01"
 teaches = ["lista-ligada", "ciclo"]
-requires = ["lista-ligada"]
+requires = ["malloc"]
 allowed = []
 statement = """
 Assignment name  : conta_nos
@@ -539,7 +539,7 @@ level = 3
 filename = "ultimo_no.c"
 rank = "rank01"
 teaches = ["lista-ligada", "ciclo"]
-requires = ["lista-ligada"]
+requires = ["malloc"]
 allowed = []
 statement = """
 Assignment name  : ultimo_no
@@ -634,7 +634,7 @@ level = 3
 filename = "acrescenta_a_frente.c"
 rank = "rank01"
 teaches = ["lista-ligada", "ponteiro-ponteiro"]
-requires = ["lista-ligada"]
+requires = ["malloc"]
 allowed = []
 statement = """
 Assignment name  : acrescenta_a_frente
@@ -736,7 +736,7 @@ level = 3
 filename = "acrescenta_ao_fim.c"
 rank = "rank01"
 teaches = ["lista-ligada", "ponteiro-ponteiro"]
-requires = ["lista-ligada"]
+requires = ["malloc"]
 allowed = []
 statement = """
 Assignment name  : acrescenta_ao_fim
@@ -848,7 +848,7 @@ level = 3
 filename = "liberta_lista.c"
 rank = "rank01"
 teaches = ["lista-ligada", "leak", "malloc"]
-requires = ["lista-ligada"]
+requires = ["malloc"]
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : liberta_lista
@@ -972,7 +972,7 @@ level = 3
 filename = "soma_lista.c"
 rank = "rank01"
 teaches = ["lista-ligada", "ponteiro"]
-requires = ["lista-ligada"]
+requires = ["malloc"]
 allowed = []
 statement = """
 Assignment name  : soma_lista
@@ -1074,7 +1074,7 @@ level = 3
 filename = "procura_na_lista.c"
 rank = "rank01"
 teaches = ["lista-ligada", "condicao"]
-requires = ["lista-ligada"]
+requires = ["malloc"]
 allowed = []
 statement = """
 Assignment name  : procura_na_lista
@@ -1169,7 +1169,7 @@ level = 3
 filename = "remove_primeiro.c"
 rank = "rank01"
 teaches = ["lista-ligada", "ponteiro-ponteiro", "leak"]
-requires = ["lista-ligada"]
+requires = ["malloc"]
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : remove_primeiro
@@ -1284,7 +1284,7 @@ level = 3
 filename = "inverte_lista.c"
 rank = "rank01"
 teaches = ["lista-ligada", "ponteiro"]
-requires = ["lista-ligada"]
+requires = ["malloc"]
 allowed = []
 statement = """
 Assignment name  : inverte_lista
@@ -1397,7 +1397,7 @@ level = 3
 filename = "lista_de_argv.c"
 rank = "rank01"
 teaches = ["lista-ligada", "malloc", "argumentos", "leak"]
-requires = ["lista-ligada"]
+requires = ["malloc"]
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : lista_de_argv
@@ -1536,7 +1536,7 @@ level = 3
 filename = "lista_para_array.c"
 rank = "rank01"
 teaches = ["lista-ligada", "malloc", "array"]
-requires = ["lista-ligada"]
+requires = ["malloc"]
 allowed = ["malloc"]
 statement = """
 Assignment name  : lista_para_array
@@ -1671,7 +1671,7 @@ level = 3
 filename = "ordena_lista.c"
 rank = "rank01"
 teaches = ["lista-ligada", "ponteiro-ponteiro"]
-requires = ["lista-ligada"]
+requires = ["malloc"]
 allowed = []
 statement = """
 Assignment name  : ordena_lista

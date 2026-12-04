@@ -13,6 +13,8 @@ import sys
 import textwrap
 import unicodedata
 
+from .tema import SIMPLES, Tema
+
 MIN_WIDTH = 40
 MAX_WIDTH = 78
 
@@ -324,9 +326,17 @@ class Canvas:
     tudo contra a mesma largura.
     """
 
-    def __init__(self, palette: Palette | None = None, width: int | None = None) -> None:
+    def __init__(
+        self,
+        palette: Palette | None = None,
+        width: int | None = None,
+        tema: "Tema | None" = None,
+    ) -> None:
         self.palette = palette or Palette()
         self.width = width or terminal_width()
+        #: O aspecto é dados: réguas, setas, marcas e ícones. Um ecrã desenha-se
+        #: igual nos dois temas e sai diferente, sem um `if` pelo meio.
+        self.tema = tema or SIMPLES
         self.lines: list[str] = []
 
     # -- blocos ------------------------------------------------------------
@@ -339,7 +349,10 @@ class Canvas:
         self.lines.append(line)
         return self
 
-    def rule(self, char: str = "─") -> "Canvas":
+    def rule(self, char: str | None = None) -> "Canvas":
+        return self._rule(char if char is not None else self.tema.regua_fina)
+
+    def _rule(self, char: str) -> "Canvas":
         self.lines.append(self.palette.grey(char * self.width))
         return self
 
@@ -512,6 +525,21 @@ class Canvas:
             self.lines.append(self.palette.grey(parte))
         return self
 
+    def logo(self) -> "Canvas":
+        """O logótipo, se o tema tiver um e couber.
+
+        A 40 colunas ainda cabe (tem 12); abaixo disso não se desenha, porque
+        um logótipo cortado é pior do que nenhum.
+        """
+        if not self.tema.tem_logo:
+            return self
+        largura = max(display_width(linha) for linha in self.tema.logo)
+        if largura + 2 > self.width:
+            return self
+        for linha in self.tema.logo:
+            self.lines.append(" " + self.palette.amber(linha))
+        return self
+
     def header(self, status: str, crumbs: list[str]) -> "Canvas":
         """Cabeçalho fixo: quem sou e como vou, depois onde estou."""
         name = self.palette.amber(self.palette.bold("ft42"))
@@ -522,14 +550,14 @@ class Canvas:
         if crumbs:
             trail = crumbs[:-1]
             here = crumbs[-1]
-            prefix = "".join(f"{c} › " for c in trail)
+            prefix = "".join(f"{c} {self.tema.seta} " for c in trail)
             line = truncate(prefix + here, self.width - 2)
             if trail and prefix in line:
                 shown = self.palette.grey(prefix) + line[len(prefix):]
             else:
                 shown = line
             self.lines.append(" " + shown)
-        self.rule("═")
+        self._rule(self.tema.regua)
         return self
 
     def keybar(self, entries: list[tuple[str, str]]) -> "Canvas":

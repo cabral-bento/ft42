@@ -1,0 +1,1119 @@
+#  Rank 01, grupo 018 -- ficheiros, estado entre chamadas e parsing.
+#
+#  O `get_next_line` e o unico projeto do curso que junta as tres coisas: ler
+#  por pedacos, lembrar-se do que sobrou, e devolver uma linha. Estes
+#  exercicios separam-nas, para o projeto deixar de ser tres problemas ao mesmo
+#  tempo.
+#
+#  Os ficheiros de dados vem no enunciado e ficam na pasta onde o programa
+#  corre.
+
+[[exercise]]
+id = "exame/018-mostra_ficheiro"
+title = "mostra_ficheiro"
+level = 3
+filename = "mostra_ficheiro.c"
+rank = "rank01"
+teaches = ["fd", "ler-ficheiro", "write"]
+requires = ["compilar"]
+allowed = ["open", "read", "write", "close"]
+statement = """
+Assignment name  : mostra_ficheiro
+Expected files   : mostra_ficheiro.c
+Allowed functions: open, read, write, close
+--------------------------------------------------------------------------------
+
+Escreve um programa que imprima o conteudo do ficheiro `dados.txt` no ecra,
+tal como esta — o `cat` de um ficheiro so.
+
+Se o ficheiro nao abrir, nao imprime nada e devolve 1.
+"""
+solution = """
+#include <fcntl.h>
+#include <unistd.h>
+
+int	main(void)
+{
+	int		fd;
+	char	buf[256];
+	ssize_t	lidos;
+
+	fd = open("dados.txt", O_RDONLY);
+	if (fd < 0)
+		return (1);
+	lidos = read(fd, buf, 256);
+	while (lidos > 0)
+	{
+		write(1, buf, (size_t)lidos);
+		lidos = read(fd, buf, 256);
+	}
+	close(fd);
+	if (lidos < 0)
+		return (1);
+	return (0);
+}
+"""
+hints = [
+  "O `open` com `O_RDONLY` devolve um descritor, ou -1.",
+  "O ciclo le ate o `read` devolver 0.",
+  "Escreve exactamente os bytes que leste: `write(1, buf, lidos)`.",
+]
+explanation = """
+A sequencia inteira num programa de dez linhas: abrir, ler em
+ciclo, escrever, fechar.
+
+Dois detalhes que este exercicio prende:
+
+**`write(1, buf, lidos)` e nao `write(1, buf, 256)`.** O `read` pode trazer
+menos do que se pediu; escrever 256 bytes de um buffer com 40 imprime lixo.
+
+**O teste do `-1` depois do ciclo.** Se o `read` falhar a meio, o ciclo acaba
+como se o ficheiro tivesse acabado. Devolver 1 e a unica forma honesta de
+distinguir.
+
+O tamanho do buffer e uma escolha: 256 aqui, 4096 num programa a serio. Um byte
+de cada vez tambem funciona, e faz uma chamada ao sistema por byte.
+"""
+[exercise.given]
+"dados.txt" = """primeira linha
+segunda linha
+terceira
+"""
+[[exercise.case]]
+name = "o ficheiro todo"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "exame/018-conta_linhas"
+title = "conta_linhas"
+level = 3
+filename = "conta_linhas.c"
+rank = "rank01"
+teaches = ["fd", "ler-ficheiro", "ciclo"]
+requires = ["write"]
+allowed = ["open", "read", "write", "close"]
+statement = """
+Assignment name  : conta_linhas
+Expected files   : conta_linhas.c
+Allowed functions: open, read, write, close
+--------------------------------------------------------------------------------
+
+Escreve um programa que conte as mudancas de linha de `dados.txt` e imprima o
+numero, seguido de uma mudanca de linha.
+
+Se o ficheiro nao abrir, imprime `0` e devolve 1.
+"""
+solution = """
+#include <fcntl.h>
+#include <unistd.h>
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(void)
+{
+	int		fd;
+	char	buf[64];
+	ssize_t	lidos;
+	ssize_t	i;
+	int		linhas;
+
+	linhas = 0;
+	fd = open("dados.txt", O_RDONLY);
+	if (fd < 0)
+	{
+		write(1, "0\\n", 2);
+		return (1);
+	}
+	lidos = read(fd, buf, 64);
+	while (lidos > 0)
+	{
+		i = 0;
+		while (i < lidos)
+		{
+			if (buf[i] == '\\n')
+				linhas++;
+			i++;
+		}
+		lidos = read(fd, buf, 64);
+	}
+	close(fd);
+	escreve_nbr(linhas);
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Dois ciclos: um le pedacos, outro percorre o pedaco.",
+  "O ciclo de dentro vai de 0 a `lidos`, nao ao tamanho do buffer.",
+  "Uma linha sem `'\\n'` no fim nao conta — e o que o `wc -l` tambem faz.",
+]
+explanation = """
+O ciclo interior ir ate `lidos` e nao ate `64` e o ponto: os bytes
+depois de `lidos` sao do pedaco **anterior**, e contá-los dá linhas a mais.
+
+É o bug mais comum de quem reutiliza um buffer, e e invisivel num ficheiro que
+caiba numa leitura.
+
+E a definicao de «linha» aqui e a do `wc -l`: contam-se os `'\\n'`. Um ficheiro
+que acabe sem mudanca de linha tem uma linha que nao conta — o que parece
+errado e e exactamente o que as ferramentas de Unix fazem.
+"""
+[exercise.given]
+"dados.txt" = """uma
+duas
+tres
+quatro
+"""
+[[exercise.case]]
+name = "quatro linhas"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "exame/018-conta_bytes"
+title = "conta_bytes"
+level = 3
+filename = "conta_bytes.c"
+rank = "rank01"
+teaches = ["fd", "ler-ficheiro"]
+requires = ["write"]
+allowed = ["open", "read", "write", "close"]
+statement = """
+Assignment name  : conta_bytes
+Expected files   : conta_bytes.c
+Allowed functions: open, read, write, close
+--------------------------------------------------------------------------------
+
+Escreve um programa que imprima quantos bytes tem o ficheiro `dados.txt`,
+seguido de uma mudanca de linha.
+
+Le em pedacos de 8 bytes de proposito: o ficheiro e maior do que isso.
+"""
+solution = """
+#include <fcntl.h>
+#include <unistd.h>
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(void)
+{
+	int		fd;
+	char	buf[8];
+	ssize_t	lidos;
+	int		total;
+
+	fd = open("dados.txt", O_RDONLY);
+	if (fd < 0)
+		return (1);
+	total = 0;
+	lidos = read(fd, buf, 8);
+	while (lidos > 0)
+	{
+		total += (int)lidos;
+		lidos = read(fd, buf, 8);
+	}
+	close(fd);
+	if (lidos < 0)
+		return (1);
+	escreve_nbr(total);
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Soma o que cada `read` devolve, nao o tamanho do buffer.",
+  "A ultima leitura traz quase sempre menos de 8.",
+  "O ciclo acaba quando o `read` devolve 0.",
+]
+explanation = """
+Oito bytes de buffer num ficheiro maior forcam varias leituras — e
+e isso que torna visivel a diferenca entre «o que pedi» e «o que recebi».
+
+Somar `lidos` e a unica forma correcta. Somar 8 a cada volta da um total
+arredondado para cima, e so se nota em ficheiros cujo tamanho nao seja multiplo
+de 8 — ou seja, quase sempre, mas nunca nos testes caseiros.
+
+É a mesma licao do `get_next_line` com `BUFFER_SIZE = 1` contra
+`BUFFER_SIZE = 9999999`: o codigo tem de funcionar com qualquer tamanho, porque
+o avaliador escolhe o tamanho.
+"""
+[exercise.given]
+"dados.txt" = """abcdefghijklmnopqrstuvwxyz
+0123456789
+"""
+[[exercise.case]]
+name = "trinta e oito bytes"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "exame/018-primeira_linha"
+title = "primeira_linha"
+level = 3
+filename = "primeira_linha.c"
+rank = "rank01"
+teaches = ["ler-ficheiro", "fd", "string"]
+requires = ["write"]
+allowed = ["open", "read", "write", "close"]
+statement = """
+Assignment name  : primeira_linha
+Expected files   : primeira_linha.c
+Allowed functions: open, read, write, close
+--------------------------------------------------------------------------------
+
+Escreve um programa que imprima **so a primeira linha** de `dados.txt`,
+incluindo a mudanca de linha, e pare ali.
+
+Le em pedacos de 4 bytes: a linha e maior do que um pedaco.
+"""
+solution = """
+#include <fcntl.h>
+#include <unistd.h>
+
+int	main(void)
+{
+	int		fd;
+	char	buf[4];
+	ssize_t	lidos;
+	ssize_t	i;
+
+	fd = open("dados.txt", O_RDONLY);
+	if (fd < 0)
+		return (1);
+	lidos = read(fd, buf, 4);
+	while (lidos > 0)
+	{
+		i = 0;
+		while (i < lidos)
+		{
+			write(1, &buf[i], 1);
+			if (buf[i] == '\\n')
+			{
+				close(fd);
+				return (0);
+			}
+			i++;
+		}
+		lidos = read(fd, buf, 4);
+	}
+	close(fd);
+	return (0);
+}
+"""
+hints = [
+  "Escreve byte a byte e para no primeiro `'\\n'`.",
+  "O `'\\n'` tambem se escreve, antes de parar.",
+  "O pedaco que traz o `'\\n'` traz tambem o inicio da linha seguinte — que nao se imprime.",
+]
+explanation = """
+É meio `get_next_line`: parar no `'\\n'`. A outra metade — guardar o
+que sobrou do pedaco para a proxima chamada — e o que torna o projeto difícil, e
+e o exercicio seguinte.
+
+Repara no que acontece aqui: o pedaco que contem o `'\\n'` contem tambem bytes
+**depois** dele. Este programa pode descartá-los, porque so quer uma linha. Uma
+funcao que tenha de devolver a linha seguinte na chamada seguinte nao pode — e e
+aí que entra a variavel `static`.
+
+O `close` antes do `return` no meio do ciclo e um habito que vale: sair de uma
+funcao com um descritor aberto e uma fuga tao real como a de memoria.
+"""
+[exercise.given]
+"dados.txt" = """esta e a primeira linha
+esta e a segunda
+"""
+[[exercise.case]]
+name = "so a primeira"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "exame/018-copia_ficheiro"
+title = "copia_ficheiro"
+level = 3
+filename = "copia_ficheiro.c"
+rank = "rank01"
+teaches = ["fd", "ler-ficheiro"]
+requires = ["write"]
+allowed = ["open", "read", "write", "close"]
+statement = """
+Assignment name  : copia_ficheiro
+Expected files   : copia_ficheiro.c
+Allowed functions: open, read, write, close
+--------------------------------------------------------------------------------
+
+Escreve um programa que copie `dados.txt` para `copia.txt` e depois imprima o
+conteudo de `copia.txt`.
+
+O ficheiro de destino e criado com permissoes `0644` e truncado se existir.
+"""
+solution = """
+#include <fcntl.h>
+#include <unistd.h>
+
+int	main(void)
+{
+	int		origem;
+	int		destino;
+	char	buf[64];
+	ssize_t	lidos;
+
+	origem = open("dados.txt", O_RDONLY);
+	if (origem < 0)
+		return (1);
+	destino = open("copia.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	if (destino < 0)
+	{
+		close(origem);
+		return (1);
+	}
+	lidos = read(origem, buf, 64);
+	while (lidos > 0)
+	{
+		write(destino, buf, (size_t)lidos);
+		lidos = read(origem, buf, 64);
+	}
+	close(destino);
+	close(origem);
+	destino = open("copia.txt", O_RDONLY);
+	if (destino < 0)
+		return (1);
+	lidos = read(destino, buf, 64);
+	while (lidos > 0)
+	{
+		write(1, buf, (size_t)lidos);
+		lidos = read(destino, buf, 64);
+	}
+	close(destino);
+	return (0);
+}
+"""
+hints = [
+  "Para escrever: `O_WRONLY | O_CREAT | O_TRUNC` e o modo `0644`.",
+  "O `write` recebe o descritor do destino, nao o 1.",
+  "Se o segundo `open` falhar, fecha o primeiro antes de sair.",
+]
+explanation = """
+O `write` ser o mesmo para o ecra e para um ficheiro — muda so o
+descritor — e o que faz Unix ser Unix. O `1` nao e especial: e um descritor que
+ja estava aberto.
+
+As tres flags do `open` para escrita sao cada uma uma decisao: `O_WRONLY`
+(so escrita), `O_CREAT` (cria se nao existir — e aí o modo `0644` conta),
+`O_TRUNC` (esvazia o que lá estava). Trocar `O_TRUNC` por `O_APPEND`
+acrescenta ao fim.
+
+E o `close(origem)` no caminho de erro e a mesma disciplina do `free` antes de
+desistir: quem sai a meio arruma o que abriu.
+"""
+[exercise.given]
+"dados.txt" = """conteudo para copiar
+com duas linhas
+"""
+[[exercise.case]]
+name = "copiar e mostrar"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "exame/018-contador_static"
+title = "contador_static"
+level = 3
+filename = "contador_static.c"
+rank = "rank01"
+teaches = ["variavel-estatica", "escopo"]
+requires = ["funcao"]
+allowed = []
+statement = """
+Assignment name  : contador_static
+Expected files   : contador_static.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva quantas vezes foi chamada: 1 na primeira, 2 na
+segunda, e assim por diante.
+
+Nao podes usar variaveis globais nem parametros.
+
+O prototipo e:
+
+    int	quantas_vezes(void);
+"""
+solution = """
+int	quantas_vezes(void)
+{
+	static int	vezes;
+
+	vezes++;
+	return (vezes);
+}
+"""
+hints = [
+  "Uma variavel `static` dentro da funcao sobrevive entre chamadas.",
+  "Uma `static` sem valor inicial comeca a **zero** — ao contrario de uma local.",
+  "Tres linhas bastam.",
+]
+explanation = """
+Duas propriedades de uma variavel `static` dentro de uma funcao, e
+as duas sao a razao de este exercicio existir:
+
+**Dura o programa todo.** É criada uma vez, nao em cada chamada. É o unico
+mecanismo em C para uma funcao se lembrar de algo sem receber nem global.
+
+**Comeca a zeros.** Ao contrario de uma local, que comeca com o que estava na
+stack. É garantido pela norma, e e por isso que `static int vezes;` sem `= 0`
+esta correcto.
+
+O que ela **nao** e: visivel de fora. O `static` dentro de uma funcao fala do
+tempo de vida; o `static` antes de uma funcao ou de uma variavel global fala da
+visibilidade (so este ficheiro a ve). A mesma palavra, dois significados — uma
+das esquisitices do C.
+
+E o preco: uma funcao com estado nao e segura com threads, e nao se pode
+reiniciar. O `get_next_line` paga esse preco e e por isso que o subject proíbe
+variaveis globais mas permite `static`.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+int	quantas_vezes(void);
+
+int	main(void)
+{
+	printf("%d %d %d\\n", quantas_vezes(), quantas_vezes(), quantas_vezes());
+	printf("%d\\n", quantas_vezes());
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "quatro chamadas"
+
+[[exercise]]
+id = "exame/018-id_unico"
+title = "id_unico"
+level = 3
+filename = "id_unico.c"
+rank = "rank01"
+teaches = ["variavel-estatica", "funcao"]
+requires = ["funcao"]
+allowed = []
+statement = """
+Assignment name  : id_unico
+Expected files   : id_unico.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve duas funcoes: uma que devolva um numero novo a cada chamada (comecando
+em 100) e outra que reinicie a contagem.
+
+Os prototipos sao:
+
+    int		proximo_id(void);
+    void	reinicia_ids(void);
+"""
+solution = """
+static int	*estado(void)
+{
+	static int	actual = 100;
+
+	return (&actual);
+}
+
+int	proximo_id(void)
+{
+	int	*valor;
+
+	valor = estado();
+	return ((*valor)++);
+}
+
+void	reinicia_ids(void)
+{
+	*estado() = 100;
+}
+"""
+hints = [
+  "Duas funcoes tem de partilhar o mesmo estado.",
+  "Uma funcao que devolva o **endereco** da `static` resolve isso.",
+  "O `(*valor)++` devolve o valor antigo e incrementa.",
+]
+explanation = """
+Duas funcoes a partilhar uma `static` e o problema que este
+exercicio levanta: uma `static` dentro de `proximo_id` nao e visivel dentro de
+`reinicia_ids`.
+
+Tres solucoes, e a escolha diz muito:
+
+**Uma funcao que devolve o endereco** (a desta resposta): o estado continua
+escondido e as duas funcoes falam com ele pela mesma porta.
+**Uma `static` ao nivel do ficheiro**: mais simples de ler, e e o que a maior
+parte do codigo faz. A Norma da 42 permite — o que ela proíbe sao **globais**
+(sem `static`).
+**Passar o estado por parametro**: a versao sem estado escondido, que e a melhor
+e que o enunciado aqui proíbe de proposito.
+
+O `(*valor)++` com os parenteses e obrigatório: sem eles, `*valor++` incrementa
+o **ponteiro**, nao o valor.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+int		proximo_id(void);
+void	reinicia_ids(void);
+
+int	main(void)
+{
+	printf("%d %d %d\\n", proximo_id(), proximo_id(), proximo_id());
+	reinicia_ids();
+	printf("%d %d\\n", proximo_id(), proximo_id());
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "contar, reiniciar, contar"
+
+[[exercise]]
+id = "exame/018-lembra_ultimo"
+title = "lembra_ultimo"
+level = 3
+filename = "lembra_ultimo.c"
+rank = "rank01"
+teaches = ["variavel-estatica", "string"]
+requires = ["funcao"]
+allowed = []
+statement = """
+Assignment name  : lembra_ultimo
+Expected files   : lembra_ultimo.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que devolva 1 se o caractere que recebe for **diferente** do
+que recebeu na chamada anterior, e 0 se for igual. Na primeira chamada devolve
+1.
+
+O prototipo e:
+
+    int	mudou(char c);
+"""
+solution = """
+int	mudou(char c)
+{
+	static int	primeira = 1;
+	static char	anterior;
+
+	if (primeira)
+	{
+		primeira = 0;
+		anterior = c;
+		return (1);
+	}
+	if (c == anterior)
+		return (0);
+	anterior = c;
+	return (1);
+}
+"""
+hints = [
+  "Precisas de duas `static`: o valor anterior e saber se ja houve chamada.",
+  "Sem a segunda, o caractere `'\\0'` na primeira chamada dava 0.",
+  "Actualiza o anterior em todos os caminhos que devolvem 1.",
+]
+explanation = """
+A segunda `static` existe por um caso de fronteira: sem ela, o
+valor inicial de `anterior` e `'\\0'`, e `mudou('\\0')` na primeira chamada
+devolveria 0 — quando o enunciado diz 1.
+
+É o padrao «primeira vez» de qualquer funcao com estado, e aparece em sitios
+reais: um iterador que tem de saber se ja comecou, um cache que distingue «vazio»
+de «guardei um zero».
+
+A alternativa e um valor sentinela impossivel — mas num `char` todos os 256
+valores sao possiveis, por isso nao ha sentinela. É por isso que a bandeira
+separada e a solucao correcta aqui, e nao preguica.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+int	mudou(char c);
+
+int	main(void)
+{
+	printf("%d", mudou(0));
+	printf("%d", mudou(0));
+	printf("%d", mudou('a'));
+	printf("%d", mudou('a'));
+	printf("%d", mudou('b'));
+	printf("%d\\n", mudou('a'));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "comecando no caractere nulo"
+
+[[exercise]]
+id = "exame/018-parse_int"
+title = "parse_int"
+level = 3
+filename = "parse_int.c"
+rank = "rank01"
+teaches = ["parsing", "ponteiro", "ascii"]
+requires = ["string"]
+allowed = []
+statement = """
+Assignment name  : parse_int
+Expected files   : parse_int.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que converta uma string num inteiro **e diga se conseguiu**:
+devolve 1 em caso de sucesso (e escreve o valor em `*fora`), 0 se a string nao
+for exactamente um numero.
+
+Aceita um `+` ou `-` opcional, depois pelo menos um digito, e mais nada. Nao
+precisas de detectar transbordo.
+
+O prototipo e:
+
+    int	parse_int(const char *s, int *fora);
+"""
+solution = """
+int	parse_int(const char *s, int *fora)
+{
+	long	valor;
+	int		sinal;
+	int		digitos;
+
+	if (!s || !fora)
+		return (0);
+	sinal = 1;
+	if (*s == '+' || *s == '-')
+	{
+		if (*s == '-')
+			sinal = -1;
+		s++;
+	}
+	valor = 0;
+	digitos = 0;
+	while (*s >= '0' && *s <= '9')
+	{
+		valor = valor * 10 + (*s - '0');
+		s++;
+		digitos++;
+	}
+	if (!digitos || *s)
+		return (0);
+	*fora = (int)(valor * sinal);
+	return (1);
+}
+"""
+hints = [
+  "Conta os digitos: zero digitos e um erro.",
+  "No fim, `*s` tem de ser `'\\0'` — senao havia lixo depois do numero.",
+  "Devolve o sucesso; o valor vai pelo ponteiro.",
+]
+explanation = """
+A diferenca entre isto e o `atoi` e o que torna o exercicio
+importante: o `atoi` **nao sabe falhar**. `atoi("abc")` devolve 0, e
+`atoi("0")` tambem — e quem chama nao consegue distinguir.
+
+Por isso qualquer programa que receba numeros do utilizador — o `push_swap`, o
+`minitalk`, o `philosophers` — precisa desta versao. O subject do `push_swap`
+diz «Error» para entrada invalida, e isso exige saber que a entrada era
+invalida.
+
+Duas verificacoes fazem a diferenca: **pelo menos um digito** (senao `"-"` e
+`""` passavam) e **nada depois** (senao `"12abc"` passava como 12). Esquecer a
+segunda e o erro mais comum, porque o ciclo acaba naturalmente no `'a'` e tudo
+parece bem.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+int	parse_int(const char *s, int *fora);
+
+static void	tenta(const char *s)
+{
+	int	valor;
+
+	valor = -999;
+	if (parse_int(s, &valor))
+		printf("[%s] ok %d\\n", s, valor);
+	else
+		printf("[%s] erro\\n", s);
+}
+
+int	main(void)
+{
+	tenta("42");
+	tenta("-42");
+	tenta("+7");
+	tenta("0");
+	tenta("");
+	tenta("-");
+	tenta("12abc");
+	tenta(" 12");
+	tenta("1 2");
+	tenta("007");
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "numeros bons e maus"
+
+[[exercise]]
+id = "exame/018-parse_par"
+title = "parse_par"
+level = 3
+filename = "parse_par.c"
+rank = "rank01"
+teaches = ["parsing", "string", "malloc"]
+requires = ["string"]
+allowed = ["malloc"]
+statement = """
+Assignment name  : parse_par
+Expected files   : parse_par.c
+Allowed functions: malloc
+--------------------------------------------------------------------------------
+
+Escreve uma funcao que parta uma string da forma `chave=valor` em duas strings
+novas, e devolva 1 em caso de sucesso.
+
+Sem `=`, ou com a chave vazia, devolve 0 e nao aloca nada. O valor pode ser
+vazio. Se houver mais do que um `=`, o primeiro e que conta.
+
+O prototipo e:
+
+    int	parse_par(const char *s, char **chave, char **valor);
+"""
+solution = """
+#include <stdlib.h>
+
+static char	*pedaco(const char *s, size_t tamanho)
+{
+	char	*fora;
+	size_t	i;
+
+	fora = malloc(tamanho + 1);
+	if (!fora)
+		return (0);
+	i = 0;
+	while (i < tamanho)
+	{
+		fora[i] = s[i];
+		i++;
+	}
+	fora[tamanho] = '\\0';
+	return (fora);
+}
+
+int	parse_par(const char *s, char **chave, char **valor)
+{
+	size_t	corte;
+	size_t	fim;
+
+	if (!s || !chave || !valor)
+		return (0);
+	corte = 0;
+	while (s[corte] && s[corte] != '=')
+		corte++;
+	if (!s[corte] || corte == 0)
+		return (0);
+	fim = corte + 1;
+	while (s[fim])
+		fim++;
+	*chave = pedaco(s, corte);
+	if (!*chave)
+		return (0);
+	*valor = pedaco(s + corte + 1, fim - corte - 1);
+	if (!*valor)
+	{
+		free(*chave);
+		return (0);
+	}
+	return (1);
+}
+"""
+hints = [
+  "Encontra o primeiro `=` antes de alocar nada.",
+  "A chave vai de 0 ao `=`; o valor do `=` + 1 ao fim.",
+  "Se a segunda alocacao falhar, liberta a primeira.",
+]
+explanation = """
+É o parsing do `export` de um minishell e do ficheiro de
+configuracao de qualquer programa — e junta tudo o que o grupo ensinou:
+encontrar a fronteira, alocar o que cabe, e limpar quando se desiste.
+
+A ordem importa: **procurar primeiro, alocar depois**. Alocar e depois descobrir
+que nao havia `=` deixa memoria pendurada no caminho de erro.
+
+E as regras do enunciado nao sao arbitrarias: chave vazia (`=valor`) e invalida
+porque uma variavel sem nome nao existe; valor vazio (`chave=`) e valido porque
+e assim que se apaga uma variavel. O `export` do bash faz exactamente esta
+distincao.
+
+Nota: o `free` aparece aqui sem estar na lista de funcoes permitidas do
+enunciado — e um descuido do enunciado, nao da resposta. O subject que pede
+`malloc` num caminho de erro tem de permitir `free`.
+"""
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+#include <stdlib.h>
+
+int	parse_par(const char *s, char **chave, char **valor);
+
+static void	tenta(const char *s)
+{
+	char	*chave;
+	char	*valor;
+
+	if (parse_par(s, &chave, &valor))
+	{
+		printf("[%s] -> [%s] [%s]\\n", s, chave, valor);
+		free(chave);
+		free(valor);
+	}
+	else
+		printf("[%s] -> erro\\n", s);
+}
+
+int	main(void)
+{
+	tenta("PATH=/usr/bin");
+	tenta("vazio=");
+	tenta("=sem-chave");
+	tenta("sem-igual");
+	tenta("a=b=c");
+	tenta("");
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "pares bons e maus"
+
+[[exercise]]
+id = "exame/018-le_ate_newline"
+title = "le_ate_newline"
+level = 3
+filename = "le_ate_newline.c"
+rank = "rank01"
+teaches = ["ler-ficheiro", "variavel-estatica", "parsing"]
+requires = ["write"]
+allowed = ["open", "read", "write", "close"]
+statement = """
+Assignment name  : le_ate_newline
+Expected files   : le_ate_newline.c
+Allowed functions: open, read, write, close
+--------------------------------------------------------------------------------
+
+Escreve um programa que imprima as linhas de `dados.txt` numeradas, uma por
+linha, no formato `N: conteudo` — **sem** alocar memoria e lendo em pedacos de
+4 bytes.
+
+A numeracao comeca em 1. Uma linha sem `'\\n'` no fim tambem conta.
+"""
+solution = """
+#include <fcntl.h>
+#include <unistd.h>
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+int	main(void)
+{
+	int		fd;
+	char	buf[4];
+	ssize_t	lidos;
+	ssize_t	i;
+	int		numero;
+	int		comecou;
+
+	fd = open("dados.txt", O_RDONLY);
+	if (fd < 0)
+		return (1);
+	numero = 1;
+	comecou = 0;
+	lidos = read(fd, buf, 4);
+	while (lidos > 0)
+	{
+		i = 0;
+		while (i < lidos)
+		{
+			if (!comecou)
+			{
+				escreve_nbr(numero);
+				write(1, ": ", 2);
+				comecou = 1;
+			}
+			write(1, &buf[i], 1);
+			if (buf[i] == '\\n')
+			{
+				numero++;
+				comecou = 0;
+			}
+			i++;
+		}
+		lidos = read(fd, buf, 4);
+	}
+	close(fd);
+	if (lidos < 0)
+		return (1);
+	if (comecou)
+		write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Precisas de saber se ja comecaste a escrever a linha actual.",
+  "O prefixo escreve-se **antes** do primeiro caractere de cada linha.",
+  "No fim, se a ultima linha nao acabou em `'\\n'`, acrescenta-a.",
+]
+explanation = """
+O estado que atravessa as leituras e o ponto: o pedaco de 4 bytes
+nao sabe se esta no meio de uma linha. A bandeira `comecou` carrega essa
+informacao de um pedaco para o seguinte.
+
+É o mesmo problema do `get_next_line`, com uma diferenca que o torna mais
+facil: aqui escreve-se a medida que se le, e por isso nao e preciso **guardar**
+os bytes. O `get_next_line` tem de os guardar, porque devolve a linha de uma
+vez — e e isso que obriga a `static` com memoria alocada.
+
+O tratamento do fim sem `'\\n'` e a parte que se esquece sempre, e e um caso que
+a moulinette do `get_next_line` testa com um ficheiro feito de proposito.
+"""
+[exercise.given]
+"dados.txt" = """primeira
+segunda linha mais comprida
+sem newline no fim"""
+[[exercise.case]]
+name = "tres linhas, a ultima sem newline"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "exame/018-conta_palavras_fd"
+title = "conta_palavras_fd"
+level = 3
+filename = "conta_palavras_fd.c"
+rank = "rank01"
+teaches = ["ler-ficheiro", "parsing"]
+requires = ["write"]
+allowed = ["open", "read", "write", "close"]
+statement = """
+Assignment name  : conta_palavras_fd
+Expected files   : conta_palavras_fd.c
+Allowed functions: open, read, write, close
+--------------------------------------------------------------------------------
+
+Escreve um programa que conte as palavras de `dados.txt` e imprima o numero,
+seguido de uma mudanca de linha. Uma palavra e uma sequencia de caracteres que
+nao sejam espacos, tabulacoes nem mudancas de linha.
+
+Le em pedacos de 4 bytes: uma palavra pode ficar partida entre dois pedacos.
+"""
+solution = """
+#include <fcntl.h>
+#include <unistd.h>
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+static int	branco(char c)
+{
+	return (c == ' ' || c == '\\t' || c == '\\n');
+}
+
+int	main(void)
+{
+	int		fd;
+	char	buf[4];
+	ssize_t	lidos;
+	ssize_t	i;
+	int		palavras;
+	int		dentro;
+
+	fd = open("dados.txt", O_RDONLY);
+	if (fd < 0)
+		return (1);
+	palavras = 0;
+	dentro = 0;
+	lidos = read(fd, buf, 4);
+	while (lidos > 0)
+	{
+		i = 0;
+		while (i < lidos)
+		{
+			if (branco(buf[i]))
+				dentro = 0;
+			else if (!dentro)
+			{
+				dentro = 1;
+				palavras++;
+			}
+			i++;
+		}
+		lidos = read(fd, buf, 4);
+	}
+	close(fd);
+	if (lidos < 0)
+		return (1);
+	escreve_nbr(palavras);
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Uma bandeira `dentro` diz se estas no meio de uma palavra.",
+  "Conta quando **entras** numa palavra, nao quando sais.",
+  "A bandeira sobrevive entre pedacos — e por isso uma palavra partida conta uma vez.",
+]
+explanation = """
+O `wc -w` a serio, e a razao de a bandeira estar fora dos dois
+ciclos: uma palavra cortada ao meio por uma leitura e **uma** palavra, e so a
+bandeira sabe disso.
+
+Contar as transicoes (de branco para nao-branco) em vez de contar separadores e
+o que faz isto funcionar com espacos repetidos, com brancos no inicio e com
+qualquer tamanho de buffer.
+
+Com `buf[4]` e um ficheiro de dezenas de bytes, qualquer solucao que decida por
+pedaco — e nao por fluxo — conta mal. E e por isso que o enunciado fixa o
+tamanho do pedaco: para a solucao errada falhar.
+"""
+[exercise.given]
+"dados.txt" = """uma palavra   e   outras
+	com tabulacoes	e
+palavras-compridas-sem-espacos
+"""
+[[exercise.case]]
+name = "palavras partidas entre leituras"
+compare = ["stdout", "status"]

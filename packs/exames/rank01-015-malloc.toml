@@ -124,7 +124,7 @@ level = 3
 filename = "ft_strndup.c"
 rank = "rank01"
 teaches = ["malloc", "string"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc"]
 statement = """
 Assignment name  : ft_strndup
@@ -225,7 +225,7 @@ level = 3
 filename = "arrdup.c"
 rank = "rank01"
 teaches = ["malloc", "array"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc"]
 statement = """
 Assignment name  : arrdup
@@ -326,7 +326,7 @@ level = 3
 filename = "join3.c"
 rank = "rank01"
 teaches = ["malloc", "string"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc"]
 statement = """
 Assignment name  : join3
@@ -449,7 +449,7 @@ level = 3
 filename = "liberta_tab.c"
 rank = "rank01"
 teaches = ["leak", "ponteiro-ponteiro", "malloc"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : liberta_tab
@@ -564,7 +564,7 @@ level = 3
 filename = "copia_argv.c"
 rank = "rank01"
 teaches = ["malloc", "ponteiro-ponteiro", "leak"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : copia_argv
@@ -723,7 +723,7 @@ level = 3
 filename = "split_espacos.c"
 rank = "rank01"
 teaches = ["malloc", "ponteiro-ponteiro", "string", "leak"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : split_espacos
@@ -893,7 +893,7 @@ level = 3
 filename = "matriz.c"
 rank = "rank01"
 teaches = ["malloc", "ponteiro-ponteiro", "leak"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : matriz
@@ -1025,7 +1025,7 @@ level = 3
 filename = "cresce_array.c"
 rank = "rank01"
 teaches = ["malloc", "leak", "array"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : cresce_array
@@ -1133,7 +1133,7 @@ level = 3
 filename = "sem_fuga_no_erro.c"
 rank = "rank01"
 teaches = ["leak", "malloc"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : sem_fuga_no_erro
@@ -1241,7 +1241,7 @@ level = 3
 filename = "trim_novo.c"
 rank = "rank01"
 teaches = ["malloc", "string"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc"]
 statement = """
 Assignment name  : trim_novo
@@ -1354,7 +1354,7 @@ level = 3
 filename = "repete_str.c"
 rank = "rank01"
 teaches = ["malloc", "string"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc"]
 statement = """
 Assignment name  : repete_str
@@ -1464,7 +1464,7 @@ level = 3
 filename = "inverte_novo.c"
 rank = "rank01"
 teaches = ["malloc", "string"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc"]
 statement = """
 Assignment name  : inverte_novo
@@ -1564,7 +1564,7 @@ level = 3
 filename = "primeiros_n.c"
 rank = "rank01"
 teaches = ["malloc", "array"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc"]
 statement = """
 Assignment name  : primeiros_n
@@ -1677,7 +1677,7 @@ level = 3
 filename = "tabela_quadrados.c"
 rank = "rank01"
 teaches = ["malloc", "array", "operadores"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc"]
 statement = """
 Assignment name  : tabela_quadrados
@@ -1773,7 +1773,7 @@ level = 3
 filename = "junta_argv.c"
 rank = "rank01"
 teaches = ["malloc", "argumentos", "ponteiro-ponteiro"]
-requires = ["malloc"]
+requires = ["ponteiro"]
 allowed = ["malloc", "write"]
 statement = """
 Assignment name  : junta_argv

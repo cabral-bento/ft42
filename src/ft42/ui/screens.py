@@ -40,7 +40,7 @@ class Language(nav.Base):
     precisamente quem pode não ler a primeira.
     """
 
-    crumb = "língua"
+    crumb = "crumb.lingua"
 
     def __init__(self, primeira: bool = False) -> None:
         self.primeira = primeira
@@ -99,6 +99,46 @@ class Language(nav.Base):
         return nav.STAY
 
 
+class Aspecto(nav.Base):
+    """Escolher o aspecto. Dois, e vê-se a diferença no próprio ecrã.
+
+    A fonte do terminal não é nossa — quem a escolhe é o emulador. O que esta
+    ferramenta escolhe é o que desenha com ela: as réguas, as setas, as marcas
+    de estado e o logótipo.
+    """
+
+    crumb = "crumb.aspecto"
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        from .tema import NOMES, TEMAS
+
+        canvas.logo()
+        canvas.label(ctx.t("aspecto.titulo"))
+        rows = []
+        for numero, nome in enumerate(NOMES, 1):
+            tema = TEMAS[nome]
+            detalhe = ctx.t(f"aspecto.{nome}")
+            marca = (ctx.palette.green("•") if nome == ctx.tema.nome
+                     else ctx.palette.grey("·"))
+            rows.append((marca, str(numero), tema.nome, detalhe, False))
+        canvas.options(rows)
+        canvas.blank()
+        canvas.text(ctx.t("aspecto.nota"), indent="  ")
+
+    def on_key(self, ctx, action):
+        from .tema import NOMES
+
+        if isinstance(action, int):
+            if not 1 <= action <= len(NOMES):
+                return nav.stay("Esse número não está na lista.")
+            nome = NOMES[action - 1]
+            ctx.set_tema(nome)
+            return nav.Step(nav.Outcome.POP, None, f"Aspecto: {nome}.")
+        if action is keys.Act.DEFAULT:
+            return nav.POP
+        return nav.STAY
+
+
 # ===========================================================================
 #  Início
 # ===========================================================================
@@ -129,13 +169,13 @@ class Home(nav.Base):
     primeira coisa que a ferramenta devia perguntar.
     """
 
-    crumb = "início"
+    crumb = "crumb.inicio"
 
     def __init__(self) -> None:
         self.page: Page | None = None
 
     def extra_keys(self):
-        return (keys.Key("", keys.Act.DEFAULT, "continuar onde ficaste"),)
+        return (keys.Key("", keys.Act.DEFAULT, "tecla.continuar_onde"),)
 
     def paginated(self) -> bool:
         return self.page.many if self.page else False
@@ -150,36 +190,51 @@ class Home(nav.Base):
         from ..core.project import load_subjects
 
         rows = []
+        #: O percurso vem primeiro porque é a pergunta que se faz ao abrir:
+        #: «onde estou e o que faço agora». Os trilhos são a matéria-prima
+        #: dele.
+        onde = ctx.onde_estou()
+        if onde is not None:
+            plano = ctx.caminho(onde)
+            detalhe = (f"{ctx.t('percurso.milestone')} "
+                       f"{onde.milestone:02d} · {onde.etiqueta} · "
+                       f"{plano.resolvidos(ctx.progress)}/"
+                       f"{plano.total_exercicios}")
+            rows.append(("percurso", ctx.t("menu.percurso"), detalhe, True))
         for name, title, detail in TRACK_SPECS:
             items = ctx.track(name)
             solved = sum(1 for e in items if ctx.progress.stats(e.id).solved)
-            rows.append((name, title, f"{solved}/{len(items)} · {detail}", True))
+            rows.append((name, ctx.t(title),
+                         f"{solved}/{len(items)} · {ctx.t(detail)}", True))
 
         paginas = [c for c in ctx.curriculum.concepts if ctx.library.has(c)]
         feitas, total = ctx.library.coverage(paginas)[ctx.lang]
         rows.append((
-            "cronometro", "Exame cronometrado",
-            f"{DURACAO_EXAME} minutos com relógio, como o real", True,
+            "cronometro", ctx.t("menu.cronometro"),
+            ctx.t("menu.detalhe.cronometro", minutos=DURACAO_EXAME), True,
         ))
         rows.append((
-            "biblioteca", "Biblioteca",
-            f"{feitas}/{total} páginas · ler sobre um conceito", True,
+            "biblioteca", ctx.t("menu.biblioteca"),
+            ctx.t("menu.detalhe.biblioteca", feitas=feitas, total=total), True,
         ))
         rows.append((
-            "projetos", "Projetos",
-            f"{len(load_subjects())} contratos · avaliar o que vais entregar",
-            True,
+            "projetos", ctx.t("menu.projetos"),
+            ctx.t("menu.detalhe.projetos", quantos=len(load_subjects())), True,
         ))
         rows.append((
-            "progresso", "Progresso",
-            "o que já fizeste, e onde tropeças mais", True,
+            "progresso", ctx.t("menu.progresso"),
+            ctx.t("menu.detalhe.progresso"), True,
         ))
         from ..core.library import LANG_NAMES
 
         rows.append((
-            "lingua", "Língua",
-            f"a biblioteca em {LANG_NAMES.get(ctx.lang, ctx.lang)} · "
-            "muda quando quiseres", True,
+            "aspecto", ctx.t("menu.aspecto"),
+            ctx.t("menu.detalhe.aspecto", tema=ctx.tema.nome), True,
+        ))
+        rows.append((
+            "lingua", ctx.t("menu.lingua"),
+            ctx.t("menu.detalhe.lingua",
+                  nome=LANG_NAMES.get(ctx.lang, ctx.lang)), True,
         ))
         rows += [(k, t, d, False) for k, t, d in PLANNED]
         return rows
@@ -190,29 +245,37 @@ class Home(nav.Base):
         else:
             self.page.replace(self._rows(ctx))
 
-        canvas.label("o que queres fazer")
+        canvas.logo()
+        canvas.label(ctx.t("menu.titulo"))
         rows = []
-        for number, (_, title, detail, ready) in enumerate(self.page.visible, 1):
-            mark = (ctx.palette.green("•") if ready else ctx.palette.grey("·"))
+        for number, (chave, title, detail, ready) in enumerate(
+            self.page.visible, 1
+        ):
+            #: No tema `nerd` a marca é o ícone do trilho; no sóbrio é um
+            #: ponto. O ícone diz o que a linha é antes de se ler o título.
+            icone = ctx.tema.icones.get(chave, "")
+            if icone:
+                mark = (ctx.palette.amber(icone) if ready
+                        else ctx.palette.grey(icone))
+            else:
+                mark = (ctx.palette.green("•") if ready
+                        else ctx.palette.grey("·"))
             rows.append((mark, str(number), title,
-                         detail if ready else f"{detail} · por construir",
+                         detail if ready
+                         else f"{detail} · {ctx.t('menu.por_construir')}",
                          not ready))
         canvas.options(rows)
 
         canvas.blank()
-        canvas.text(
-            "Escreve o **número**. **Nada está trancado**: a ordem é uma "
-            "sugestão, e qualquer exercício abre-se a qualquer momento.",
-            indent="  ",
-        )
+        canvas.text(ctx.t("menu.ajuda"), indent="  ")
 
         #: E o caminho guiado, para quem não quer escolher nada: continua de
         #: onde ficou. Deixou de ser o ecrã inteiro e passou a ser uma linha.
         nxt = ctx.next_exercise()
         if nxt is not None:
             canvas.blank()
-            canvas.entry("enter", f"continuar onde ficaste — **{nxt.title}** "
-                                  f"`{nxt.id}`")
+            canvas.entry("enter", f"{ctx.t('tecla.continuar_onde')} — "
+                                  f"**{nxt.title}** `{nxt.id}`")
 
         done = total_conceitos = 0
         for _, (d, t) in ctx.curriculum.progress_by_level(
@@ -223,8 +286,8 @@ class Home(nav.Base):
         resolvidos = ctx.progress.summary()["exercises_solved"]
         canvas.blank()
         canvas.segments([
-            f"conceitos dominados: **{done}/{total_conceitos}**",
-            f"exercícios resolvidos: **{resolvidos}/{ctx.total}**",
+            f"{ctx.t('menu.conceitos')}: **{done}/{total_conceitos}**",
+            f"{ctx.t('menu.resolvidos')}: **{resolvidos}/{ctx.total}**",
         ])
 
     def on_key(self, ctx, action):
@@ -237,6 +300,8 @@ class Home(nav.Base):
             name, title, _, ready = chosen
             if not ready:
                 return nav.stay(f"O trilho {title} ainda não existe.")
+            if name == "percurso":
+                return nav.push(Percurso())
             if name == "cronometro":
                 return nav.push(ExamSetup())
             if name == "biblioteca":
@@ -245,6 +310,8 @@ class Home(nav.Base):
                 return nav.push(Projects())
             if name == "progresso":
                 return nav.push(ProgressScreen())
+            if name == "aspecto":
+                return nav.push(Aspecto())
             if name == "lingua":
                 return nav.push(Language())
             return nav.push(Track(name, title))
@@ -288,8 +355,8 @@ class Track(nav.Base):
 
     def extra_keys(self):
         return (
-            keys.Key("", keys.Act.DEFAULT, "continuar"),
-            keys.Key("f", keys.Act.SETTINGS, "filtro"),
+            keys.Key("", keys.Act.DEFAULT, "tecla.continuar"),
+            keys.Key("f", keys.Act.SETTINGS, "tecla.filtro"),
         )
 
     def paginated(self) -> bool:
@@ -380,7 +447,7 @@ class ExamSetup(nav.Base):
     existe para quem já sabe que existe não conta.
     """
 
-    crumb = "exame cronometrado"
+    crumb = "crumb.cronometro"
 
     def __init__(self, minutos: int = DURACAO_EXAME) -> None:
         self.minutos = minutos
@@ -467,12 +534,12 @@ class Exercise(nav.Base):
 
     def extra_keys(self):
         return (
-            keys.Key("", keys.Act.DEFAULT, "escrever"),
-            keys.Key("p", keys.Act.HINT, "pista"),
-            keys.Key("s", keys.Act.SOLUTION, "solução"),
-            keys.Key("b", keys.Act.LIBRARY, "biblioteca"),
-            keys.Key("j", keys.Act.DECLARE, "já sei isto"),
-            keys.Key("l", keys.Act.SKIP, "saltar"),
+            keys.Key("", keys.Act.DEFAULT, "tecla.escrever"),
+            keys.Key("p", keys.Act.HINT, "tecla.pista"),
+            keys.Key("s", keys.Act.SOLUTION, "tecla.solucao"),
+            keys.Key("b", keys.Act.LIBRARY, "tecla.biblioteca"),
+            keys.Key("j", keys.Act.DECLARE, "tecla.declarar"),
+            keys.Key("l", keys.Act.SKIP, "tecla.saltar"),
         )
 
     def wants_text(self) -> bool:
@@ -766,7 +833,7 @@ def _draw_report(ctx, canvas: Canvas, report: Report) -> None:
 
 
 class ProgressScreen(nav.Base):
-    crumb = "progresso"
+    crumb = "crumb.progresso"
 
     def draw(self, ctx, canvas: Canvas) -> None:
         summary = ctx.progress.summary()
@@ -874,7 +941,7 @@ class ConceptScreen(nav.Base):
         self.crumb = concept_id
 
     def extra_keys(self):
-        return (keys.Key("b", keys.Act.LIBRARY, "ler a página"),)
+        return (keys.Key("b", keys.Act.LIBRARY, "tecla.ler_pagina"),)
 
     def draw(self, ctx, canvas: Canvas) -> None:
         concept = ctx.curriculum.concepts.get(self.concept_id)
@@ -973,6 +1040,209 @@ class LibraryPage(nav.Base):
         return nav.STAY
 
 
+class Percurso(nav.Base):
+    """O Common Core por milestone: a espinha da ferramenta.
+
+    O conteúdo está organizado por trilho porque é assim que se escreve. Quem
+    aprende não entra por trilho — entra por onde está. Este ecrã é a resposta
+    à pergunta «o que faço a seguir», e é o que torna isto um percurso em vez
+    de quatro listas de exercícios.
+    """
+
+    crumb = "crumb.percurso"
+
+    def __init__(self) -> None:
+        self.page: Page | None = None
+
+    def extra_keys(self):
+        return (keys.Key("", keys.Act.DEFAULT, "tecla.onde_estas"),)
+
+    def _rows(self, ctx) -> list:
+        linhas = []
+        for milestone, projetos in ctx.milestones().items():
+            linhas.append((None, f"— {ctx.t('percurso.milestone')} "
+                           f"{milestone:02d}", ""))
+            for projeto in projetos:
+                plano = ctx.caminho(projeto)
+                feitos = plano.resolvidos(ctx.progress)
+                total = plano.total_exercicios
+                partes = [projeto.lingua or "—", f"v{projeto.versao}"]
+                if total:
+                    partes.append(f"{feitos}/{total} "
+                                  f"{ctx.t('percurso.exercicios')}")
+                if projeto.contrato:
+                    partes.append(ctx.t("percurso.avaliavel"))
+                linhas.append((projeto, projeto.etiqueta, " · ".join(partes)))
+        return linhas
+
+    def _refresh(self, ctx) -> None:
+        linhas = self._rows(ctx)
+        if self.page is None:
+            self.page = Page(linhas)
+        else:
+            self.page.replace(linhas)
+
+    def paginated(self) -> bool:
+        return self.page.many if self.page else False
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        self._refresh(ctx)
+        canvas.text(ctx.t("percurso.intro", quantos=len(ctx.projetos)),
+                    indent="  ")
+        canvas.blank()
+        numero = 0
+        rows = []
+        for projeto, titulo, detalhe in self.page.visible:
+            if projeto is None:
+                rows.append(("", "", ctx.palette.grey(titulo)))
+                continue
+            numero += 1
+            plano = ctx.caminho(projeto)
+            total = plano.total_exercicios
+            feitos = plano.resolvidos(ctx.progress)
+            if total and feitos >= total:
+                marca = ctx.palette.green(ctx.tema.marca_feito)
+            elif feitos:
+                marca = ctx.palette.amber(ctx.tema.marca_tentado)
+            else:
+                marca = ctx.palette.grey(ctx.tema.marca_por_fazer)
+            rows.append((marca, str(numero), f"{titulo}  "
+                         + ctx.palette.grey(detalhe)))
+        canvas.rows(rows)
+        canvas.blank()
+        canvas.segments([ctx.t("percurso.legenda.feito"),
+                         ctx.t("percurso.legenda.comecado"),
+                         ctx.t("percurso.legenda.avaliavel")])
+
+    def _escolhido(self, numero: int):
+        visto = 0
+        for projeto, _, _ in self.page.visible:
+            if projeto is None:
+                continue
+            visto += 1
+            if visto == numero:
+                return projeto
+        return None
+
+    def on_key(self, ctx, action):
+        self._refresh(ctx)
+        if isinstance(action, int):
+            projeto = self._escolhido(action)
+            if projeto is None:
+                return nav.stay(ctx.t("msg.numero_pagina"))
+            return nav.push(ProjetoCaminho(projeto))
+        if action is keys.Act.DEFAULT:
+            onde = ctx.onde_estou()
+            if onde is None:
+                return nav.stay(ctx.t("msg.indice_vazio"))
+            return nav.push(ProjetoCaminho(onde))
+        if action is keys.Act.NEXT_PAGE:
+            self.page.next()
+            return nav.STAY
+        if action is keys.Act.PREV_PAGE:
+            self.page.prev()
+            return nav.STAY
+        return nav.STAY
+
+
+class ProjetoCaminho(nav.Base):
+    """O caminho de um projeto: o manual, os exercícios, e o teste.
+
+    As etapas não são escritas à mão: saem dos conceitos que o subject
+    pressupõe, ordenados pela escada, com os exercícios que os treinam. Por
+    isso melhoram quando o conteúdo cresce.
+    """
+
+    def __init__(self, projeto) -> None:
+        self.projeto = projeto
+        self.crumb = projeto.nome.lower()
+
+    def extra_keys(self):
+        teclas = [keys.Key("", keys.Act.DEFAULT, "tecla.caminho")]
+        if self.projeto.contrato:
+            teclas.append(keys.Key("t", keys.Act.SETTINGS, "tecla.como_testar"))
+        return tuple(teclas)
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        plano = ctx.caminho(self.projeto)
+        projeto = self.projeto
+        cabeca = [f"{ctx.t('percurso.milestone')} {projeto.milestone:02d}",
+                  f"{ctx.t('percurso.versao')} {projeto.versao}"]
+        if projeto.lingua:
+            cabeca.append(projeto.lingua)
+        if projeto.produz:
+            cabeca.append(f"{ctx.t('percurso.produz')} `{projeto.produz}`")
+        canvas.segments([f"*{parte}*" for parte in cabeca])
+        if projeto.nota:
+            canvas.blank()
+            canvas.text(projeto.nota, indent="  ")
+        if projeto.exercicios:
+            canvas.blank()
+            canvas.text(ctx.t("percurso.subject_exercicios",
+                              quantos=projeto.exercicios), indent="  ")
+        canvas.blank()
+        canvas.label(ctx.t("percurso.pressupoe"))
+        rows = []
+        for numero, etapa in enumerate(plano.etapas, 1):
+            feitos = sum(1 for i in etapa.exercicios
+                         if ctx.progress.stats(i).solved)
+            total = len(etapa.exercicios)
+            if total and feitos >= total:
+                marca = ctx.palette.green(ctx.tema.marca_feito)
+            elif feitos:
+                marca = ctx.palette.amber(ctx.tema.marca_tentado)
+            else:
+                marca = ctx.palette.grey(ctx.tema.marca_por_fazer)
+            detalhe = []
+            if etapa.pagina:
+                detalhe.append(ctx.t("percurso.pagina"))
+            if total:
+                detalhe.append(f"{feitos}/{total}")
+            if not detalhe:
+                detalhe.append(ctx.t("percurso.sem_material"))
+            rows.append((marca, str(numero), f"{etapa.nome}  "
+                         + ctx.palette.grey(" · ".join(detalhe))))
+        canvas.rows(rows)
+        if plano.desconhecidos:
+            canvas.blank()
+            canvas.text("Conceitos citados que a escada não conhece: "
+                        + ", ".join(f"`{c}`" for c in plano.desconhecidos),
+                        indent="  ")
+        canvas.blank()
+        feitos = plano.resolvidos(ctx.progress)
+        canvas.segments([
+            f"{ctx.t('percurso.caminho')}: "
+            f"**{feitos}/{plano.total_exercicios}** "
+            f"{ctx.t('percurso.exercicios')}",
+            ctx.t("percurso.manual", quantas=plano.total_paginas),
+        ])
+        canvas.blank()
+        canvas.text(ctx.t("percurso.ajuda"), indent="  ")
+
+    def on_key(self, ctx, action):
+        plano = ctx.caminho(self.projeto)
+        if isinstance(action, int):
+            if not 1 <= action <= len(plano.etapas):
+                return nav.stay(ctx.t("msg.numero_pagina"))
+            etapa = plano.etapas[action - 1]
+            if etapa.pagina:
+                return nav.push(LibraryPage(etapa.conceito))
+            for ident in etapa.exercicios:
+                if not ctx.progress.stats(ident).solved:
+                    return nav.push(Exercise(ctx.by_id[ident]))
+            if etapa.exercicios:
+                return nav.push(Exercise(ctx.by_id[etapa.exercicios[0]]))
+            return nav.stay(ctx.t("msg.sem_material", nome=etapa.nome))
+        if action is keys.Act.DEFAULT:
+            seguinte = plano.proximo(ctx.progress)
+            if seguinte is None:
+                return nav.stay(ctx.t("msg.tudo_feito"))
+            return nav.push(Exercise(ctx.by_id[seguinte]))
+        if action is keys.Act.SETTINGS and self.projeto.contrato:
+            return nav.push(Projects())
+        return nav.STAY
+
+
 class Projects(nav.Base):
     """Os contratos de projeto, e como se corre a avaliação.
 
@@ -981,7 +1251,7 @@ class Projects(nav.Base):
     navegação, uma parte que só existe se já souberes que existe não conta.
     """
 
-    crumb = "projetos"
+    crumb = "crumb.projetos"
 
     def draw(self, ctx, canvas: Canvas) -> None:
         from ..core.project import audit_script, load_subjects
@@ -1033,7 +1303,7 @@ class Projects(nav.Base):
 class LibraryIndex(nav.Base):
     """A biblioteca, navegável pela escada de conceitos."""
 
-    crumb = "biblioteca"
+    crumb = "crumb.biblioteca"
 
     def __init__(self) -> None:
         self.page: Page | None = None
@@ -1042,7 +1312,7 @@ class LibraryIndex(nav.Base):
         #: A língua estava **escrita** no topo deste ecrã e só se mudava pela
         #: linha de comandos: quem lê em francês tinha de sair da ferramenta
         #: para o dizer.
-        return (keys.Key("l", keys.Act.SETTINGS, "língua"),)
+        return (keys.Key("l", keys.Act.SETTINGS, "tecla.lingua"),)
 
     def paginated(self) -> bool:
         return self.page.many if self.page else False
@@ -1113,7 +1383,7 @@ class LibraryIndex(nav.Base):
 
 
 class Help(nav.Base):
-    crumb = "ajuda"
+    crumb = "crumb.ajuda"
 
     def __init__(self, about: nav.Screen) -> None:
         self.about = about

@@ -70,7 +70,7 @@ def cmd_doctor(ctx: app.Context) -> int:
     #: Derivado dos trilhos, para um trilho novo entrar aqui sem se mexer nisto.
     #: A primeira versão tinha os três nomes escritos à mão, e o de Python ficou
     #: de fora do sumário sem ninguém notar.
-    partes = [f"{len(ctx.track(nome))} de {rotulo}"
+    partes = [f"{len(ctx.track(nome))} de {ctx.t(rotulo)}"
               for nome, rotulo, _ in app.TRACK_SPECS]
     canvas.entry("conteúdo  ", " + ".join(partes))
     from .core.library import LANGS
@@ -474,6 +474,80 @@ def cmd_projeto(ctx: app.Context, path: Path, auditoria: bool = False) -> int:
     return report.exit_code
 
 
+def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
+    """O Common Core por milestone, ou o caminho de um projeto.
+
+    `ft42 percurso` mostra o mapa; `ft42 percurso libft` mostra o que o libft
+    pressupõe que saibas, com as páginas e os exercícios que o treinam.
+    """
+    canvas = ctx.canvas()
+    if not ctx.projetos:
+        canvas.raw(" o índice dos projetos está vazio").blank().show(clear=False)
+        return 1
+
+    if projeto:
+        alvo = next((p for p in ctx.projetos
+                     if projeto.lower() in (p.id, p.nome.lower(), p.pasta)), None)
+        if alvo is None:
+            canvas.raw(f" não conheço o projeto {ctx.palette.bold(projeto)}")
+            canvas.raw(" " + ctx.palette.grey(
+                "`ft42 percurso` lista os que conheço"))
+            canvas.blank().show(clear=False)
+            return 1
+        plano = ctx.caminho(alvo)
+        canvas.raw(f" {ctx.palette.bold(alvo.etiqueta)}  "
+                   + ctx.palette.grey(f"milestone {alvo.milestone:02d} · "
+                                      f"versão {alvo.versao}"
+                                      + (f" · produz {alvo.produz}"
+                                         if alvo.produz else "")))
+        if alvo.nota:
+            canvas.raw(" " + ctx.palette.grey(alvo.nota))
+        canvas.blank().label("o que pressupõe que saibas")
+        for etapa in plano.etapas:
+            feitos = sum(1 for i in etapa.exercicios
+                         if ctx.progress.stats(i).solved)
+            detalhe = []
+            if etapa.pagina:
+                detalhe.append("página")
+            if etapa.exercicios:
+                detalhe.append(f"{feitos}/{len(etapa.exercicios)}")
+            if not detalhe:
+                detalhe.append("sem material ainda")
+            canvas.entry(f"nível {int(etapa.nivel)}",
+                         f"{etapa.nome}  "
+                         + ctx.palette.grey(" · ".join(detalhe)))
+        seguinte = plano.proximo(ctx.progress)
+        canvas.blank()
+        canvas.raw(f" {ctx.palette.grey('caminho')} "
+                   f"{ctx.palette.green(str(plano.resolvidos(ctx.progress)))}"
+                   f"/{plano.total_exercicios}"
+                   f"   {ctx.palette.grey('manual')} {plano.total_paginas}")
+        if seguinte is not None:
+            canvas.raw(" " + ctx.palette.grey("a seguir: ")
+                       + ctx.palette.amber(seguinte))
+        canvas.blank().show(clear=False)
+        return 0
+
+    for milestone, projetos in ctx.milestones().items():
+        canvas.blank().raw(" " + ctx.palette.grey(f"milestone {milestone:02d}"))
+        for alvo in projetos:
+            plano = ctx.caminho(alvo)
+            feitos = plano.resolvidos(ctx.progress)
+            total = plano.total_exercicios
+            partes = [alvo.lingua or "—", f"v{alvo.versao}"]
+            if total:
+                partes.append(f"{feitos}/{total}")
+            if alvo.contrato:
+                partes.append("avaliável")
+            canvas.entry(f"  {alvo.id}", ctx.palette.grey(" · ".join(partes)))
+    canvas.blank()
+    canvas.raw(" " + ctx.palette.grey(
+        "`ft42 percurso <projeto>` mostra o caminho de um deles"))
+    canvas.blank()
+    canvas.show(clear=False)
+    return 0
+
+
 def cmd_reset(ctx: app.Context, token: str) -> int:
     exercise = ctx.resolve(token)
     if exercise is None:
@@ -514,6 +588,10 @@ def build_parser() -> argparse.ArgumentParser:
     shell_parser = subparsers.add_parser(
         "shell", help="abrir um exercício de shell (número, id ou título)")
     shell_parser.add_argument("exercise", nargs="?")
+    percurso_parser = subparsers.add_parser(
+        "percurso", help="o Common Core por milestone, ou um projeto")
+    percurso_parser.add_argument("projeto", nargs="?", default="",
+                                 help="id, nome ou pasta (ex. libft, py00)")
     subparsers.add_parser("list", help="listar todos os exercícios")
     subparsers.add_parser("next", help="o nível e o que fazer a seguir")
     subparsers.add_parser("progress", help="progresso detalhado")
@@ -655,6 +733,8 @@ def main(argv: list[str] | None = None) -> int:
             if args.ci:
                 return cmd_conteudo(ctx)
             return cmd_doctor(ctx)
+        if args.command == "percurso":
+            return cmd_percurso(ctx, args.projeto)
         if args.command == "list":
             return cmd_list(ctx)
         if args.command == "next":

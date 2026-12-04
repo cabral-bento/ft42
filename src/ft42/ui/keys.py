@@ -54,19 +54,22 @@ class Key:
 
 
 #: Teclas que funcionam em qualquer ecrã. A ordem é a da barra.
+#: As etiquetas são **chaves do catálogo**, não palavras. A barra de teclas
+#: aparece em todos os ecrãs; deixá-la em português fazia da escolha da língua
+#: uma meia-escolha. Quem desenha traduz na altura de desenhar.
 GLOBAL: tuple[Key, ...] = (
     Key("", Act.DEFAULT, ""),          # Enter sozinho: a acção óbvia do ecrã
-    Key("v", Act.BACK, "voltar"),
-    Key("i", Act.HOME, "início"),
-    Key("/", Act.SEARCH, "procurar"),
-    Key("?", Act.HELP, "ajuda"),
-    Key("q", Act.QUIT, "sair"),
+    Key("v", Act.BACK, "tecla.voltar"),
+    Key("i", Act.HOME, "tecla.inicio"),
+    Key("/", Act.SEARCH, "tecla.procurar"),
+    Key("?", Act.HELP, "tecla.ajuda"),
+    Key("q", Act.QUIT, "tecla.sair"),
 )
 
 #: Teclas de paginação, acrescentadas só quando há mais de uma página.
 PAGING: tuple[Key, ...] = (
-    Key("n", Act.NEXT_PAGE, "próxima"),
-    Key("a", Act.PREV_PAGE, "anterior"),
+    Key("n", Act.NEXT_PAGE, "tecla.proxima"),
+    Key("a", Act.PREV_PAGE, "tecla.anterior"),
 )
 
 GLOBAL_KEYS = frozenset(k.key for k in GLOBAL if k.key)
@@ -95,17 +98,30 @@ def resolve(key: str, extra: tuple[Key, ...] = ()) -> Act | int | None:
     return None
 
 
-def bar(extra: tuple[Key, ...] = (), paging: bool = False) -> list[tuple[str, str]]:
-    """O que a barra mostra neste ecrã: primeiro o específico, depois o global."""
+def bar(
+    extra: tuple[Key, ...] = (),
+    paging: bool = False,
+    traduz=None,
+) -> list[tuple[str, str]]:
+    """O que a barra mostra neste ecrã: primeiro o específico, depois o global.
+
+    `traduz` é uma função etiqueta -> texto. Sem ela, as etiquetas saem como
+    estão — que é o que os testes de teclas querem, e o que mantém este módulo
+    sem saber nada de línguas.
+    """
+    if traduz is None:
+        def traduz(etiqueta: str) -> str:
+            return etiqueta
+
     entries: list[tuple[str, str]] = []
     for candidate in extra:
         if candidate.shown:
-            entries.append((candidate.key or "enter", candidate.label))
+            entries.append((candidate.key or "enter", traduz(candidate.label)))
     if paging:
-        entries += [(k.key, k.label) for k in PAGING]
+        entries += [(k.key, traduz(k.label)) for k in PAGING]
     for candidate in GLOBAL:
         if candidate.shown:
-            entries.append((candidate.key, candidate.label))
+            entries.append((candidate.key, traduz(candidate.label)))
     return entries
 
 

@@ -18,6 +18,9 @@ from .core.cpack import as_items as c_items, load_c_pack
 from .core.pyex import PyRunner, as_items as py_items, load_py_pack
 from .core.curriculum import Curriculum, Learner
 from .core.library import LANGS, Library
+from .core.percurso import Caminho, caminho, load_projetos, por_milestone
+from .ui.tema import TEMAS, carrega as carrega_tema, guarda_tema
+from .core.idioma import t as texto, talvez
 from .core.makeex import MakeRunner
 from .core.makepack import as_items as make_items, load_make_pack
 from .core.progress import Progress
@@ -29,11 +32,13 @@ from .ui.screen import Canvas, Palette
 
 #: Os trilhos de exercícios. Acrescentar um pack é acrescentar uma linha aqui.
 #: O resto — procura, progresso, escada, ecrãs — passa a funcionar sem alteração.
+#: Trilho, chave do título, chave do detalhe. As duas últimas são **chaves do
+#: catálogo** e não palavras: a escolha da língua vale para o menu também.
 TRACK_SPECS = (
-    ("shell", "Shell", "o terminal, de pwd a scripts"),
-    ("make", "Makefile", "de um alvo ao Makefile do libft"),
-    ("exame", "Exames", "rank 02 a 06, importados e corrigidos"),
-    ("python", "Python", "a linguagem e a disciplina de testes"),
+    ("shell", "menu.shell", "menu.detalhe.shell"),
+    ("make", "menu.make", "menu.detalhe.make"),
+    ("exame", "menu.exame", "menu.detalhe.exame"),
+    ("python", "menu.python", "menu.detalhe.python"),
 )
 
 #: Onde fica a preferência de língua. Fora do repositório, como o progresso.
@@ -110,11 +115,19 @@ class Context:
             declared={"terminal", *self.progress.declarations()},
         )
         self.library = Library.load()
+        #: O mapa do Common Core. Os exercícios organizam-se por trilho porque
+        #: é assim que se escrevem; quem aprende entra por onde está, que é um
+        #: milestone e um projeto.
+        self.projetos = load_projetos()
+        self._caminhos: dict[str, object] = {}
         self.lang = lang if lang in LANGS else saved_lang()
         self.index = search.build(
             self.exercises, self.concepts, self.library.for_lang(self.lang)
         )
         self.palette = palette or Palette()
+        #: O aspecto, como a língua, é uma escolha que fica. Guardado em
+        #: `~/.ft42/tema` e respeitado por todos os ecrãs.
+        self.tema = carrega_tema()
         self.width = width
         self.message = ""
         """Uma linha a mostrar no próximo desenho, depois esquecida."""
@@ -134,8 +147,31 @@ class Context:
 
     # -- consultas usadas por vários ecrãs ---------------------------------
 
+    def t(self, chave: str, **params) -> str:
+        """Uma palavra da interface, na língua escolhida.
+
+        Todos os ecrãs passam por aqui. A escolha da língua deixou de valer só
+        para a biblioteca: vale para o que se lê em qualquer sítio.
+        """
+        return texto(chave, self.lang, **params)
+
+    def etiqueta(self, chave: str) -> str:
+        """Traduz uma etiqueta de tecla, se ela for uma chave do catálogo."""
+        return talvez(chave, self.lang)
+
+    def rotulo_nivel(self, nivel) -> str:
+        """O nome de um nível, traduzido."""
+        return self.t(f"nivel.{int(nivel)}")
+
     def canvas(self) -> Canvas:
-        return Canvas(self.palette, self.width)
+        return Canvas(self.palette, self.width, tema=self.tema)
+
+    def set_tema(self, nome: str) -> None:
+        """Troca o aspecto e guarda a escolha."""
+        if nome not in TEMAS:
+            return
+        self.tema = carrega_tema(nome)
+        guarda_tema(nome)
 
     @property
     def solved(self) -> int:
@@ -176,8 +212,9 @@ class Context:
     def status(self) -> str:
         level = self.learner.level
         partes = [
-            f"nível {level.value} {level.label}",
-            f"{self.solved}/{self.total} exercícios",
+            self.t("estado.nivel", nivel=level.value,
+                   rotulo=self.rotulo_nivel(level.value),
+                   resolvidos=self.solved, total=self.total),
         ]
         if self.deadline is not None:
             partes.append(self.clock())
@@ -268,6 +305,29 @@ class Context:
             if not self.progress.stats(e.id).solved and self.learner.can_do(e.id)
         ]
 
+    def caminho(self, projeto) -> "Caminho":
+        """O caminho de um projeto, calculado uma vez por sessão."""
+        guardado = self._caminhos.get(projeto.id)
+        if guardado is None:
+            guardado = caminho(projeto, self.curriculum, self.library.has)
+            self._caminhos[projeto.id] = guardado
+        return guardado
+
+    def milestones(self) -> dict:
+        return por_milestone(self.projetos)
+
+    def onde_estou(self):
+        """O primeiro projeto cujo caminho ainda não está todo feito.
+
+        É o equivalente ao «dia» de uma piscine: não tranca nada, mas responde
+        à pergunta que toda a gente faz ao abrir a ferramenta.
+        """
+        for projeto in self.projetos:
+            plano = self.caminho(projeto)
+            if plano.total_exercicios and plano.proximo(self.progress):
+                return projeto
+        return self.projetos[0] if self.projetos else None
+
     def next_exercise(self, track: str | None = None):
         """O que propor a seguir. Uma sugestão, nunca uma condição.
 
@@ -323,12 +383,12 @@ class Context:
         """
         stats = self.progress.stats(exercise.id)
         if stats.solved:
-            return self.palette.green("✔")
+            return self.palette.green(self.tema.marca_feito)
         if stats.attempts:
-            return self.palette.amber("…")
+            return self.palette.amber(self.tema.marca_tentado)
         if not self.learner.can_do(exercise.id):
-            return self.palette.grey("↑")
-        return self.palette.grey("·")
+            return self.palette.grey(self.tema.marca_acima)
+        return self.palette.grey(self.tema.marca_por_fazer)
 
 
 # ---------------------------------------------------------------------------
@@ -372,7 +432,8 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
             return 0
 
         canvas = ctx.canvas()
-        canvas.header(ctx.status(), stack.crumbs)
+        canvas.header(ctx.status(),
+                      [ctx.etiqueta(c) for c in stack.crumbs])
         canvas.blank()
         screen.draw(ctx, canvas)
         if ctx.message:
@@ -384,7 +445,7 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
                 ctx.palette.cyan("›") + " " + ctx.message, indent=" ")
             ctx.message = ""
         canvas.blank()
-        canvas.keybar(keys.bar(extra, screen.paginated()))
+        canvas.keybar(keys.bar(extra, screen.paginated(), ctx.etiqueta))
         canvas.show(clear=clear)
 
         typed = ask("  > ", ctx.palette)

@@ -237,6 +237,10 @@ def test_todos_os_ecras_sao_alcancaveis_e_tem_saida():
                 screens.Home(),
                 screens.ExamSetup(),
                 screens.Projects(),
+                screens.Percurso(),
+                screens.ProjetoCaminho(ctx.projetos[0]),
+                screens.ProjetoCaminho(
+                    next(p for p in ctx.projetos if p.lingua == "python")),
                 screens.LibraryIndex(),
                 screens.Track(),
                 screens.ProgressScreen(),
@@ -817,6 +821,11 @@ def test_nenhum_ecra_transborda_em_nenhuma_largura(tmp_path):
                 screens.ExamSetup(),
                 screens.Track(),
                 screens.Projects(),
+                screens.Percurso(),
+                #: O caminho de um projeto com nota longa e muitas etapas: é o
+                #: ecrã mais fácil de estourar a 40 colunas.
+                screens.ProjetoCaminho(
+                    next(p for p in ctx.projetos if p.id == "libft")),
                 screens.LibraryIndex(),
                 screens.ProgressScreen(),
                 screens.Exercise(ctx.by_id["make/030"]),

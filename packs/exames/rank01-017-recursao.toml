@@ -79,7 +79,7 @@ level = 3
 filename = "potencia_recursiva.c"
 rank = "rank01"
 teaches = ["recursao", "operadores"]
-requires = ["recursao"]
+requires = ["funcao"]
 allowed = []
 statement = """
 Assignment name  : potencia_recursiva
@@ -151,7 +151,7 @@ level = 3
 filename = "fibonacci_recursivo.c"
 rank = "rank01"
 teaches = ["recursao"]
-requires = ["recursao"]
+requires = ["funcao"]
 allowed = []
 statement = """
 Assignment name  : fibonacci_recursivo
@@ -229,7 +229,7 @@ level = 3
 filename = "inverte_recursivo.c"
 rank = "rank01"
 teaches = ["recursao", "write", "string"]
-requires = ["recursao"]
+requires = ["funcao"]
 allowed = ["write"]
 statement = """
 Assignment name  : inverte_recursivo
@@ -305,7 +305,7 @@ level = 3
 filename = "palindromo_recursivo.c"
 rank = "rank01"
 teaches = ["recursao", "string"]
-requires = ["recursao"]
+requires = ["funcao"]
 allowed = []
 statement = """
 Assignment name  : palindromo_recursivo
@@ -391,7 +391,7 @@ level = 3
 filename = "mdc_recursivo.c"
 rank = "rank01"
 teaches = ["recursao", "operadores"]
-requires = ["recursao"]
+requires = ["funcao"]
 allowed = []
 statement = """
 Assignment name  : mdc_recursivo
@@ -466,7 +466,7 @@ level = 3
 filename = "torres_hanoi.c"
 rank = "rank01"
 teaches = ["recursao"]
-requires = ["recursao"]
+requires = ["funcao"]
 allowed = []
 statement = """
 Assignment name  : torres_hanoi
@@ -642,7 +642,7 @@ level = 3
 filename = "conta_se.c"
 rank = "rank01"
 teaches = ["ponteiro-funcao", "array"]
-requires = ["ponteiro-funcao"]
+requires = ["funcao"]
 allowed = []
 statement = """
 Assignment name  : conta_se
@@ -740,7 +740,7 @@ level = 3
 filename = "tabela_de_operacoes.c"
 rank = "rank01"
 teaches = ["ponteiro-funcao", "array"]
-requires = ["ponteiro-funcao"]
+requires = ["funcao"]
 allowed = []
 statement = """
 Assignment name  : tabela_de_operacoes
@@ -838,7 +838,7 @@ level = 3
 filename = "ordena_com_cmp.c"
 rank = "rank01"
 teaches = ["ponteiro-funcao", "array"]
-requires = ["ponteiro-funcao"]
+requires = ["funcao"]
 allowed = []
 statement = """
 Assignment name  : ordena_com_cmp
@@ -956,7 +956,7 @@ level = 3
 filename = "mapeia_str.c"
 rank = "rank01"
 teaches = ["ponteiro-funcao", "string", "malloc"]
-requires = ["ponteiro-funcao"]
+requires = ["funcao"]
 allowed = ["malloc"]
 statement = """
 Assignment name  : mapeia_str

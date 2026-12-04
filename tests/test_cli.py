@@ -15,6 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from ft42.core.idioma import t as texto
 from ft42.cli import main  # noqa: E402
 
 
@@ -104,7 +105,7 @@ def test_doctor(db, capsys):
     from ft42.ui.screen import Palette
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
         esperado = " + ".join(
-            f"{len(ctx.track(nome))} de {rotulo}"
+            f"{len(ctx.track(nome))} de {ctx.t(rotulo)}"
             for nome, rotulo, _ in app.TRACK_SPECS
         )
     assert esperado in out
@@ -266,8 +267,10 @@ def test_os_trilhos_aparecem_todos(db, capsys, monkeypatch):
     typing(monkeypatch)
     run(db)
     out = capsys.readouterr().out
+    #: Os rótulos são chaves do catálogo desde que a interface passou a falar
+    #: três línguas; o que aparece no ecrã é a tradução.
     for _, rotulo, _ in app.TRACK_SPECS:
-        assert rotulo in out, rotulo
+        assert texto(rotulo) in out, rotulo
     for nome in ("Exame cronometrado", "Biblioteca", "Projetos", "Progresso"):
         assert nome in out, nome
 
@@ -302,6 +305,56 @@ def test_biblioteca_abre_do_inicio(db, capsys, monkeypatch):
     out = capsys.readouterr().out
     assert "biblioteca" in out
     assert "traduzidas" in out
+
+
+def test_percurso_lista_os_milestones(db, capsys):
+    assert run(db, "percurso") == 0
+    out = capsys.readouterr().out
+    assert "milestone 00" in out
+    assert "libft" in out
+    assert "growing_code" in out
+    assert "avaliável" in out
+
+
+def test_percurso_de_um_projeto_mostra_o_caminho(db, capsys):
+    assert run(db, "percurso", "libft") == 0
+    out = capsys.readouterr().out
+    assert "Libft" in out
+    assert "19.3" in out
+    assert "O QUE PRESSUPÕE QUE SAIBAS" in out
+    assert "a seguir:" in out
+
+
+def test_percurso_aceita_a_pasta_do_subject(db, capsys):
+    """O `py00` é como a pessoa chama o Growing Code."""
+    assert run(db, "percurso", "py00") == 0
+    out = capsys.readouterr().out
+    assert "Growing Code" in out
+
+
+def test_percurso_de_um_projeto_que_nao_existe(db, capsys):
+    assert run(db, "percurso", "minishell") == 1
+    out = capsys.readouterr().out
+    assert "não conheço" in out
+    assert "lista os que conheço" in out
+
+
+def test_o_menu_abre_o_percurso(db, capsys, monkeypatch):
+    """A primeira opção do início é o percurso, e leva ao mapa."""
+    typing(monkeypatch, menu(db, "percurso"))
+    run(db)
+    out = capsys.readouterr().out
+    assert "início › percurso" in out
+    assert "projetos, do libft ao Agent Smith" in out
+
+
+def test_do_percurso_entra_se_num_projeto(db, capsys, monkeypatch):
+    typing(monkeypatch, menu(db, "percurso"), "1")
+    run(db)
+    out = capsys.readouterr().out
+    assert "início › percurso › libft" in out
+    assert "O QUE ISTO PRESSUPÕE QUE SAIBAS" in out
+    assert "produz" in out
 
 
 def test_trilho_de_exames_abre(db, capsys, monkeypatch):
@@ -382,7 +435,7 @@ def test_o_menu_nao_diz_que_os_projetos_faltam(db, capsys, monkeypatch):
 
 
 def test_lista_de_shell_pagina(db, capsys, monkeypatch):
-    typing(monkeypatch, "1")
+    typing(monkeypatch, menu(db, "shell"))
     run(db)
     out = capsys.readouterr().out
     assert "página 1/" in out
@@ -390,13 +443,13 @@ def test_lista_de_shell_pagina(db, capsys, monkeypatch):
 
 
 def test_proxima_pagina(db, capsys, monkeypatch):
-    typing(monkeypatch, "1", "n")
+    typing(monkeypatch, menu(db, "shell"), "n")
     run(db)
     assert "página 2/" in capsys.readouterr().out
 
 
 def test_filtro_roda(db, capsys, monkeypatch):
-    typing(monkeypatch, "1", "f")
+    typing(monkeypatch, menu(db, "shell"), "f")
     run(db)
     out = capsys.readouterr().out
     assert "por fazer" in out
@@ -408,7 +461,7 @@ def test_um_exercicio_acima_do_nivel_abre_e_avisa(db, capsys, monkeypatch):
     Havia um ecrã à frente, e um ecrã à frente é uma porta: quem entrava para
     fazer outra coisa não conseguia. O aviso passou para dentro do exercício.
     """
-    typing(monkeypatch, "1", "n", "n", "1")
+    typing(monkeypatch, menu(db, "shell"), "n", "n", "1")
     run(db)
     out = capsys.readouterr().out
     assert "aviso" in out
@@ -726,13 +779,22 @@ def test_instalador_tem_sintaxe_valida():
     assert result.returncode == 0, result.stderr
 
 
-def test_instalador_nao_copia_nada():
-    """Cria um alias para onde o repositório está, para um `git pull`
-    actualizar a ferramenta e não haver duas cópias a divergir."""
+def test_instalador_liga_em_vez_de_copiar():
+    """Uma ligação para onde o repositório está, não uma cópia nem um alias.
+
+    Era um alias no `.bashrc`, e isso falhou de duas formas ao mesmo tempo:
+    não existe no fish (nem em scripts, nem num Makefile), e **ganha ao PATH**
+    — quando o repositório mudou de pasta, o alias ficou a apontar para um
+    caminho apagado e o comando deixou de funcionar com a ligação correcta
+    instalada. Por isso o instalador liga, e tira o alias velho se o encontrar.
+    """
     raiz = Path(__file__).resolve().parents[1]
     texto = (raiz / "instalar.sh").read_text()
-    assert "alias ft42=" in texto
+    assert "ln -s" in texto
     assert "cp -r" not in texto
+    assert 'ALIAS=' not in texto, "não voltar a escrever um alias"
+    assert "alias ft42=" in texto, "mas tem de o saber apagar"
+    assert "fish_add_path" in texto
 
 
 # ===========================================================================
@@ -902,8 +964,10 @@ def test_o_inicio_oferece_todos_os_caminhos_desde_a_primeira_vez(
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert "O QUE QUERES FAZER" in out
+    #: Os rótulos são chaves do catálogo desde que a interface passou a falar
+    #: três línguas; o que aparece no ecrã é a tradução.
     for _, rotulo, _ in app.TRACK_SPECS:
-        assert rotulo in out, rotulo
+        assert texto(rotulo) in out, rotulo
     for nome in ("Exame cronometrado", "Biblioteca", "Projetos"):
         assert nome in out, nome
     #: O caminho guiado continua a existir — como **uma** das opções.
@@ -947,8 +1011,10 @@ def test_o_menu_nao_muda_de_forma_com_o_progresso(db, capsys, monkeypatch):
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
+    #: Os rótulos são chaves do catálogo desde que a interface passou a falar
+    #: três línguas; o que aparece no ecrã é a tradução.
     for _, rotulo, _ in app.TRACK_SPECS:
-        assert rotulo in out, rotulo
+        assert texto(rotulo) in out, rotulo
     #: E as contagens mostram o trilho inteiro feito.
     assert f"{quantos}/{quantos}" in out
 
@@ -1211,7 +1277,10 @@ def test_escolher_a_lingua_leva_ao_menu_e_fica_guardada(
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert "English" in out
-    assert "O QUE QUERES FAZER" in out
+    #: E o menu vem **em inglês**. A escolha da língua valia só para a
+    #: biblioteca; agora vale para a interface, e é isso que se verifica aqui.
+    assert texto("menu.titulo", "en").upper() in out
+    assert "O QUE QUERES FAZER" not in out.split("English")[-1]
     assert config.read_text().strip() == "en"
 
 
@@ -1248,7 +1317,7 @@ def test_lang_na_linha_de_comandos_nao_pergunta(
     main(["--db", str(db), "--no-color", "--no-clear", "--lang", "fr"])
     out = capsys.readouterr().out
     assert "CHOOSE YOUR LANGUAGE" not in out
-    assert "O QUE QUERES FAZER" in out
+    assert texto("menu.titulo", "fr").upper() in out
 
 
 def test_a_lingua_muda_tambem_pelo_menu(db, capsys, monkeypatch,
@@ -1258,8 +1327,10 @@ def test_a_lingua_muda_tambem_pelo_menu(db, capsys, monkeypatch,
     out = capsys.readouterr().out
     assert "français" in out
     assert lingua_ja_escolhida.read_text().strip() == "fr"
-    #: E volta ao menu, em vez de ficar na escolha.
-    assert out.count("O QUE QUERES FAZER") >= 2
+    #: E volta ao menu, em vez de ficar na escolha — o primeiro em português,
+    #: o segundo já em francês.
+    assert "O QUE QUERES FAZER" in out
+    assert texto("menu.titulo", "fr").upper() in out
 
 
 # ===========================================================================

@@ -103,7 +103,7 @@ class Screen(Protocol):
 class Base:
     """Implementação comum, para um ecrã só escrever o que lhe é próprio."""
 
-    crumb = "ecrã"
+    crumb = "crumb.ecra"
 
     def extra_keys(self) -> tuple[keys.Key, ...]:
         return ()
