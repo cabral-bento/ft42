@@ -305,11 +305,13 @@ def test_biblioteca_abre_do_inicio(db, capsys, monkeypatch):
 
 
 def test_trilho_de_exames_abre(db, capsys, monkeypatch):
+    from ft42.core.cpack import load_c_pack
+
     typing(monkeypatch, menu(db, "exame"))
     run(db)
     out = capsys.readouterr().out
     assert "início › exames" in out
-    assert "de 70" in out
+    assert f"de {len(load_c_pack())}" in out
 
 
 def test_tecla_b_salta_do_exercicio_para_a_pagina(db, capsys, monkeypatch):
@@ -967,7 +969,13 @@ def test_o_exame_cronometrado_arranca_do_menu(db, capsys, monkeypatch):
 
 
 def test_escolher_o_rank_poe_o_relogio_a_contar(db, capsys, monkeypatch):
-    typing(monkeypatch, menu(db, "cronometro"), "1")
+    from ft42.core.cpack import load_c_pack
+
+    #: O rank escolhe-se pela posição na lista, e a lista cresceu quando o
+    #: rank 01 entrou. Derivar a posição do conteúdo é o que impede o teste de
+    #: passar a testar outro rank sem ninguém notar.
+    ranks = sorted({e.id.split("/")[1][:2] for e in load_c_pack()})
+    typing(monkeypatch, menu(db, "cronometro"), str(ranks.index("02") + 1))
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert "⏱" in out

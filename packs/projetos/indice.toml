@@ -1,0 +1,302 @@
+#  O mapa do Common Core, por milestone.
+#
+#  Lido dos 29 subjects com o `tools/ler_subject.py`. Os enunciados **não**
+#  estao aqui nem no repositorio: ficam na maquina de quem os descarregou. O que
+#  entra sao factos -- nome, versao, lingua, produto, limites -- e o que o ft42
+#  precisa para planear o estudo.
+#
+#  Este e o cursus **novo** (milestones 00 a 06 com Python, LLM e redes), nao o
+#  classico (minishell, philosophers, cub3d, webserv). Foi lido dos subjects
+#  reais em 2026-12-04, e e isso que faz esta lista valer mais do que a memoria
+#  de quem ja passou por outro percurso.
+#
+#  `conceitos` e o que o subject pressupoe que a pessoa saiba, mapeado para a
+#  escada do ft42. Vazio quer dizer "ainda nao mapeado", nao "nao precisa".
+
+[[projeto]]
+id = "libft"
+nome = "Libft"
+versao = "19.3"
+milestone = 0
+lingua = "c"
+produz = "libft.a"
+contrato = true
+conceitos = ["ponteiro", "aritmetica-ponteiros", "string", "ascii", "array",
+  "malloc", "leak", "struct", "lista-ligada", "ponteiro-funcao", "header",
+  "biblioteca-estatica", "makefile", "norma"]
+nota = "20 das 34 funcoes trazem a lista de funcoes externas permitidas por funcao"
+
+[[projeto]]
+id = "ft_printf"
+nome = "ft_printf"
+versao = "12.1"
+milestone = 1
+lingua = "c"
+produz = "libftprintf.a"
+contrato = true
+conceitos = ["variadicos", "string", "ascii", "bases-numericas", "write",
+  "biblioteca-estatica", "makefile", "norma"]
+
+[[projeto]]
+id = "get_next_line"
+nome = "Get Next Line"
+versao = "14.3"
+milestone = 1
+lingua = "c"
+produz = ""
+contrato = true
+conceitos = ["fd", "ler-ficheiro", "variavel-estatica", "malloc", "leak",
+  "string", "norma"]
+nota = "o unico projeto cujo codigo nao compila sem um -D BUFFER_SIZE de fora"
+
+[[projeto]]
+id = "push_swap"
+nome = "Push_swap"
+versao = "1.2"
+milestone = 1
+lingua = "c"
+produz = "push_swap"
+contrato = true
+conceitos = ["lista-ligada", "ordenacao", "argumentos", "parsing", "malloc",
+  "leak", "norma"]
+nota = "nesta versao e um projeto de dois; o README tem de dizer o que cada um fez"
+
+[[projeto]]
+id = "born2beroot"
+nome = "Born2beRoot"
+versao = "5.2"
+milestone = 2
+lingua = "shell"
+produz = ""
+contrato = true
+conceitos = ["terminal", "navegar", "permissoes", "script-shell", "variavel-shell",
+  "shell-guiao", "shell-robusto"]
+
+[[projeto]]
+id = "a_maze_ing"
+nome = "A-Maze-ing"
+versao = "2.3"
+milestone = 2
+lingua = "c"
+produz = ""
+contrato = false
+conceitos = ["malloc", "leak", "ler-ficheiro", "parsing", "makefile", "norma"]
+nota = "grafico, com a MiniLibX (mlx-2.2 vem nos anexos)"
+
+[[projeto]]
+id = "growing_code"
+nome = "Growing Code"
+versao = "3.0"
+milestone = 2
+lingua = "python"
+pasta = "py00"
+contrato = false
+exercicios = 8
+conceitos = ["python-base", "python-tipos", "python-controlo", "python-funcoes",
+  "recursao"]
+nota = "flake8, Python 3.10+, uma funcao por ficheiro; o subject traz doctests"
+
+[[projeto]]
+id = "data_quest"
+nome = "Data Quest"
+versao = "3.1"
+milestone = 2
+lingua = "python"
+contrato = false
+exercicios = 7
+conceitos = ["python-colecoes", "python-controlo", "python-funcoes", "argumentos"]
+
+[[projeto]]
+id = "code_cultivation"
+nome = "Code Cultivation"
+versao = "3.2"
+milestone = 2
+lingua = "python"
+contrato = false
+exercicios = 7
+conceitos = ["python-classes", "python-funcoes", "python-excecoes"]
+
+[[projeto]]
+id = "garden_guardian"
+nome = "Garden Guardian"
+versao = "3.0"
+milestone = 2
+lingua = "python"
+contrato = false
+exercicios = 5
+conceitos = ["python-ficheiros", "python-colecoes", "python-excecoes"]
+
+[[projeto]]
+id = "data_archivist"
+nome = "Data Archivist"
+versao = "3.0"
+milestone = 2
+lingua = "python"
+contrato = false
+exercicios = 4
+conceitos = ["python-ficheiros", "python-modulos", "python-excecoes"]
+
+[[projeto]]
+id = "code_nexus"
+nome = "Code Nexus"
+versao = "3.1"
+milestone = 2
+lingua = "python"
+contrato = false
+exercicios = 3
+conceitos = ["python-classes", "python-modulos"]
+nota = "ha duas versoes deste subject nos anexos (1.0 e 3.1)"
+
+[[projeto]]
+id = "datadeck"
+nome = "DataDeck"
+versao = "3.0"
+milestone = 2
+lingua = "python"
+contrato = false
+exercicios = 3
+conceitos = ["python-classes", "python-colecoes"]
+
+[[projeto]]
+id = "the_codex"
+nome = "The Codex"
+versao = "2.0"
+milestone = 2
+lingua = "python"
+contrato = false
+conceitos = ["python-modulos", "python-ambiente"]
+nota = "sobre imports e pacotes; o leitor nao encontrou caixas de exercicio"
+
+[[projeto]]
+id = "the_matrix"
+nome = "The Matrix"
+versao = "3.2"
+milestone = 2
+lingua = "python"
+contrato = false
+exercicios = 3
+conceitos = ["python-colecoes", "python-compreensoes", "python-ficheiros"]
+
+[[projeto]]
+id = "cosmic_data"
+nome = "Cosmic Data"
+versao = "3.0"
+milestone = 2
+lingua = "python"
+pasta = "py09"
+contrato = false
+exercicios = 3
+conceitos = ["python-classes", "python-modulos", "python-excecoes"]
+nota = "Pydantic: modelos e validacao"
+
+[[projeto]]
+id = "funcmage"
+nome = "FuncMage"
+versao = "3.2"
+milestone = 2
+lingua = "python"
+pasta = "py10"
+contrato = false
+exercicios = 5
+conceitos = ["python-compreensoes", "python-funcoes"]
+nota = "programacao funcional: map, filter, sorted, lambda, typing"
+
+[[projeto]]
+id = "codexion"
+nome = "Codexion"
+versao = "1.5"
+milestone = 3
+lingua = "c"
+contrato = false
+conceitos = []
+nota = "corrida por recursos com prazo"
+
+[[projeto]]
+id = "fly_in"
+nome = "Fly-in"
+versao = "3.1"
+milestone = 3
+lingua = "python"
+contrato = false
+conceitos = []
+nota = "drones; os mapas vem nos anexos"
+
+[[projeto]]
+id = "call_me_maybe"
+nome = "call me maybe"
+versao = "1.7"
+milestone = 3
+lingua = "python"
+contrato = false
+conceitos = ["python-modulos", "python-excecoes"]
+nota = "chamada de funcoes em LLMs; traz um llm_sdk e dados nos anexos"
+
+[[projeto]]
+id = "netpractice"
+nome = "NetPractice"
+versao = "6.3"
+milestone = 4
+lingua = ""
+contrato = false
+conceitos = []
+nota = "sem codigo para entregar: resolve-se no simulador que vem nos anexos"
+
+[[projeto]]
+id = "pacman"
+nome = "Pacman"
+versao = "1.5"
+milestone = 4
+lingua = "python"
+contrato = false
+conceitos = []
+nota = "gerador de labirintos nos anexos"
+
+[[projeto]]
+id = "rag_against_the_machine"
+nome = "RAG against the machine"
+versao = "2.0"
+milestone = 4
+lingua = "python"
+contrato = false
+conceitos = ["python-modulos", "python-ficheiros"]
+nota = "RAG com vllm; traz moulinette e datasets nos anexos"
+
+[[projeto]]
+id = "agent_smith"
+nome = "Agent Smith"
+versao = "1.1"
+milestone = 5
+lingua = "python"
+contrato = false
+conceitos = ["python-modulos", "python-excecoes", "python-concorrencia"]
+nota = "raciocinio autonomo e geracao de codigo; traz moulinette"
+
+[[projeto]]
+id = "inception"
+nome = "Inception"
+versao = "5.4"
+milestone = 5
+lingua = "shell"
+contrato = false
+conceitos = ["shell-guiao", "shell-robusto", "permissoes"]
+nota = "administracao de sistemas, com contentores"
+
+[[projeto]]
+id = "tap"
+nome = "TAP"
+versao = "1.4"
+milestone = 5
+lingua = ""
+contrato = false
+conceitos = []
+nota = "aventura de texto em mundo partilhado; a RFC vem nos anexos"
+
+[[projeto]]
+id = "treenity"
+nome = "treenity"
+versao = "2.0"
+milestone = 5
+lingua = ""
+contrato = false
+conceitos = []
+nota = "sistema de filas de mensagens; ha um guia de git workflow (2.0) ao lado"

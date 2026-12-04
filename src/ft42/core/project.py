@@ -44,7 +44,7 @@ class Prototype:
 
     name: str
     declaration: str
-    """A linha exacta do subject, ex. `int ft_lstsize(t_list *lst);`"""
+    """A linha exacta do subject, ex. `unsigned int ft_lstsize(t_list *lst);`"""
 
     @property
     def normalized(self) -> str:
@@ -127,6 +127,14 @@ class Subject:
     bonus_rule: bool = False
     bonus_prototypes: tuple[Prototype, ...] = ()
     detect_files: tuple[str, ...] = ()
+    readme: bool = False
+    """O subject exige um `README.md` na raiz.
+
+    Entrou nas versões recentes (libft 19.3, ft_printf 12.1, push_swap 1.2) e
+    é **verificado à parte** dos ficheiros obrigatórios de propósito: faltar um
+    README não é razão para parar de compilar, e tratá-lo como entregável
+    impedia o motor de reconhecer o projeto para lhe dizer o que falta.
+    """
     """Ficheiros que **identificam** o projeto sem serem obrigatórios.
 
     Serve para reconhecer um projeto a que falta precisamente o entregável. O
@@ -200,6 +208,7 @@ def load_subject(path: Path) -> Subject:
         prototypes=protos("prototypes"),
         header=text("header", required=False),
         detect_files=strings("detect_files"),
+        readme=bool(block.get("readme", False)),
         audit_only=bool(block.get("audit_only", False)),
         bonus_rule=bool(block.get("bonus_rule", False)),
         bonus_prototypes=protos("bonus_prototypes"),
@@ -315,6 +324,46 @@ def check_deliverables(ctx: Context) -> bool:
                     "com `git rm --cached`.",
                 subject_ref=ctx.subject.version,
             ))
+    return True
+
+
+def check_readme(ctx: Context) -> bool:
+    """Fase: o `README.md` que os subjects recentes exigem na raiz.
+
+    Não bloqueia. Duas verificações, e a segunda é a que ninguém faz: a
+    primeira linha tem de estar em itálico e dizer que o projeto faz parte do
+    currículo da 42. O subject escreve-a por extenso, e a avaliação olha.
+    """
+    if not ctx.subject.readme:
+        return True
+    readme = ctx.work / "README.md"
+    if not readme.is_file():
+        ctx.report.add(Finding(
+            severity=Severity.BLOCKER,
+            title="Falta o README.md na raiz",
+            why="Os subjects recentes exigem um README.md que explique o "
+                "projeto a quem não o conhece.",
+            fix="Cria `README.md` com a primeira linha em itálico "
+                "(*This project has been created as part of the 42 curriculum "
+                "by <login>.*) e secções «Description» e «Instructions».",
+            subject_ref=ctx.subject.version,
+        ))
+        return False
+    linhas = [linha.strip() for linha in
+              readme.read_text(errors="replace").splitlines() if linha.strip()]
+    primeira = linhas[0] if linhas else ""
+    italico = (primeira.startswith(("*", "_")) and primeira.endswith(("*", "_")))
+    if not italico or "42" not in primeira:
+        ctx.report.add(Finding(
+            severity=Severity.WARN,
+            title="A primeira linha do README.md não é a que o subject pede",
+            why="O subject pede, em itálico e como primeira linha: This "
+                "project has been created as part of the 42 curriculum by "
+                "<login>.",
+            fix="Põe essa frase entre asteriscos na primeira linha.",
+            subject_ref=ctx.subject.version,
+        ))
+        return False
     return True
 
 
@@ -676,9 +725,16 @@ def check_forbidden(ctx: Context) -> bool:
 def check_prototypes(ctx: Context) -> bool:
     """Fase 5: as assinaturas no header são as que o subject exige.
 
-    Esta fase existe por um caso real: o `libft.h` deste repositório declarava
-    `unsigned int ft_lstsize(t_list *lst);` quando o subject pede `int`. O
-    norminette apanhou o desalinhamento mas não o tipo — e a moulinette rejeita.
+    Esta fase existe por um caso real, e a história dele mudou de lado quando
+    o subject foi lido a sério: o `libft.h` deste repositório declara
+    `unsigned int ft_lstsize(t_list *lst);`, este contrato dizia `int`, e o
+    motor acusava um protótipo errado. O subject **19.3 pede `unsigned int`** —
+    quem estava errado era o contrato, não o aluno.
+
+    A fase continua a ser necessária (um tipo de retorno trocado passa pelo
+    norminette e é rejeitado pela moulinette), e ganhou uma lição: um contrato
+    escrito de memória acusa gente inocente. Os factos vêm do subject, pelo
+    `tools/ler_subject.py`, com a versão registada em `version`.
     """
     if not ctx.subject.prototypes or not ctx.subject.header:
         return True
@@ -697,7 +753,7 @@ def check_prototypes(ctx: Context) -> bool:
     wanted = list(ctx.subject.prototypes)
     # Os de bónus verificam-se quando **estão declarados**, mesmo sem regra
     # `bonus`. Se o header os declara, têm de estar certos — e era assim que o
-    # `unsigned int ft_lstsize` deste repositório passava sem ser visto.
+    # um tipo de retorno trocado passava sem ser visto.
     wanted += [
         p for p in ctx.subject.bonus_prototypes
         if ctx.bonus or p.name in declared
@@ -1167,6 +1223,7 @@ def check_program(ctx: Context) -> bool:
 PIPELINE = (
     ("entregáveis", check_deliverables, True),
     ("ficheiros a mais", check_strays, False),
+    ("readme", check_readme, False),
     ("norma", check_norm, False),
     ("build", check_build, True),
     ("funções proibidas", check_forbidden, False),

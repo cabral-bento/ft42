@@ -176,6 +176,14 @@ def _fake_libft(root: Path) -> Path:
         "\tsize_t\ti;\n\n\ti = 0;\n\twhile (s[i])\n\t\ti++;\n"
         "\treturn (i);\n}\n"
     )
+    #  O subject 19.3 exige um README.md na raiz. Sem ele, a fase dos ficheiros
+    #  obrigatórios bloqueia e as fases seguintes nem correm — que é o
+    #  comportamento certo, e tornava mudos os testes que vêm a seguir.
+    (root / "README.md").write_text(
+        "*This project has been created as part of the 42 curriculum by "
+        "um-login.*\n\n## Description\n\nUm libft mínimo para os testes.\n\n"
+        "## Instructions\n\n`make`\n"
+    )
     return root
 
 
@@ -250,6 +258,43 @@ def test_apanha_ficheiro_obrigatorio_em_falta(libft):
     assert not report.ok
 
 
+def test_apanha_readme_em_falta_sem_parar_o_pipeline(libft):
+    """Faltar o README é grave e **não** é razão para parar de compilar.
+
+    A distinção existe porque tratá-lo como entregável obrigatório tinha dois
+    efeitos maus: o motor deixava de reconhecer o projeto (a detecção conta
+    ficheiros obrigatórios) e as fases seguintes nem corriam — ou seja, quem
+    não tinha README não ficava a saber mais nada sobre o seu código.
+    """
+    (libft / "README.md").unlink()
+    report = evaluate(libft, load_subjects()["libft"])
+    falta = next((f for f in report.findings
+                  if "README.md" in f.title and "Falta" in f.title), None)
+    assert falta is not None, [f.title for f in report.findings]
+    assert int(falta.severity) >= 50
+    assert falta.fault.blames_student
+    #  e o pipeline continuou: a fase do build correu e não se queixou
+    assert not any("não correu" in f.title for f in report.findings)
+    assert not any("make all" in f.title for f in report.findings)
+
+
+def test_apanha_a_primeira_linha_do_readme(libft):
+    """O subject escreve a frase por extenso, em itálico, como primeira linha."""
+    (libft / "README.md").write_text("# Libft\n\nA minha biblioteca.\n")
+    report = evaluate(libft, load_subjects()["libft"])
+    achado = next((f for f in report.findings
+                   if "primeira linha do README" in f.title), None)
+    assert achado is not None, [f.title for f in report.findings]
+    assert int(achado.severity) < 50, "não é motivo de zero, é um aviso"
+    assert "42 curriculum" in achado.why
+
+
+def test_o_readme_certo_nao_da_achado(libft):
+    report = evaluate(libft, load_subjects()["libft"])
+    assert not any("README" in f.title for f in report.findings), \
+        [f.title for f in report.findings]
+
+
 def test_apanha_ficheiros_proibidos(libft):
     """A sandbox descarta `.o` e `.a` por desenho — é o que impede um artefacto
     esquecido de fazer o teste passar. Por isso esta verificação tem de olhar
@@ -296,10 +341,11 @@ def test_apanha_relink(libft):
 
 
 def test_apanha_prototipo_errado(libft):
-    """O caso real deste repositório: `unsigned int ft_lstsize`.
+    """Um tipo de retorno trocado num protótipo de bónus.
 
-    Usa-se um protótipo de **bónus** declarado com o tipo errado: só declarado,
-    o projeto continua a compilar, e a fase dos protótipos chega a correr. Um
+    O subject 19.3 pede `unsigned int ft_lstsize`; aqui declara-se `int`, que
+    é o erro. Usa-se um protótipo de **bónus** de propósito: só declarado, o
+    projeto continua a compilar e a fase dos protótipos chega a correr. Um
     protótipo obrigatório com o tipo errado faz o build falhar primeiro — o que
     também é correcto, mas testa outra coisa.
     """
@@ -308,7 +354,7 @@ def test_apanha_prototipo_errado(libft):
         "typedef struct s_list\n{\n\tvoid\t\t\t*content;\n"
         "\tstruct s_list\t*next;\n}\t\t\t\t\tt_list;\n"
         "size_t\tft_strlen(const char *s);\n"
-        "unsigned int\tft_lstsize(t_list *lst);\n"
+        "int\tft_lstsize(t_list *lst);\n"
         "#endif\n"
     )
     report = evaluate(libft, load_subjects()["libft"])
@@ -397,6 +443,29 @@ def test_uma_fase_que_rebenta_nao_mata_o_relatorio(libft, monkeypatch):
 # ===========================================================================
 
 REPO = Path("/home/cabral/Desktop/42-School")
+
+
+def projeto_real(*candidatos: str) -> Path | None:
+    """O primeiro candidato que é um projeto a sério — não uma casca vazia.
+
+    Os projetos desta máquina mudam de sítio. O `Push_Swap2.0` passou de
+    `milestone01/` para dentro de `milestone01/Push_Swap/` depois de um
+    checkout lhe ter levado as fontes e de a cópia ter voltado de outro sítio;
+    a pasta antiga ficou lá, vazia. Um teste que fixe o caminho falha por isso
+    e não por um defeito do motor: procura-se, e exige-se que haja fontes e
+    Makefile antes de chamar àquilo um projeto.
+    """
+    for nome in candidatos:
+        alvo = REPO / nome
+        if not alvo.is_dir():
+            continue
+        if any(alvo.rglob("*.c")) and (alvo / "Makefile").is_file():
+            return alvo
+    return None
+
+
+PUSH_SWAP_REAL = ("milestone01/Push_Swap/Push_Swap2.0",
+                  "milestone01/Push_Swap2.0")
 real = pytest.mark.skipif(
     not (REPO / "milestone00" / "Libft").is_dir(),
     reason="os projetos reais não estão nesta máquina",
@@ -404,20 +473,25 @@ real = pytest.mark.skipif(
 
 
 @real
-def test_apanha_o_bug_real_do_libft_deste_repositorio():
-    """O `libft.h` declara `unsigned int ft_lstsize` e o subject pede `int`.
+def test_nao_acusa_o_ft_lstsize_do_libft_real():
+    """O contrário do que este teste dizia antes, e é o ponto.
 
-    O norminette apanha o desalinhamento mas não o tipo, e a moulinette
-    rejeita. É o achado que motivou a fase dos protótipos.
+    O `libft.h` deste repositório declara `unsigned int ft_lstsize`, o contrato
+    do ft42 dizia `int`, e o motor acusava um protótipo errado. Lido o subject
+    (19.3), quem estava errado era o contrato. Este teste passou a guardar a
+    ausência da acusação: um falso positivo contra código correcto é o pior
+    defeito que esta ferramenta pode ter.
     """
     alvo = REPO / "milestone00" / "Libft"
+    if not alvo.is_dir():
+        pytest.skip("não está nesta máquina")
     report = evaluate(alvo, detect(alvo, load_subjects()))
-    achado = next(
-        (f for f in report.findings if "ft_lstsize" in f.title), None
-    )
-    assert achado is not None
-    assert "unsigned int" in achado.why
-    assert int(achado.severity) >= 50
+    acusacoes = [f for f in report.findings
+                 if "ft_lstsize" in f.title and "Protótipo" in f.title]
+    assert acusacoes == [], [f.title for f in report.findings]
+    exigido = next(p for p in load_subjects()["libft"].bonus_prototypes
+                   if p.name == "ft_lstsize")
+    assert "unsigned int" in exigido.declaration
 
 
 @real
@@ -704,8 +778,8 @@ def test_o_ft_printf_real_deste_repositorio_passa():
 
 @real
 def test_o_push_swap_real_e_reconhecido():
-    alvo = REPO / "milestone01" / "Push_Swap2.0"
-    if not alvo.is_dir():
+    alvo = projeto_real(*PUSH_SWAP_REAL)
+    if alvo is None:
         pytest.skip("não está nesta máquina")
     subject = detect(alvo, load_subjects())
     assert subject is not None and subject.id == "push_swap"
@@ -1020,8 +1094,8 @@ def test_o_verificador_exige_error_no_stderr(tmp_path):
 
 @real
 def test_o_push_swap_real_passa_o_verificador():
-    alvo = REPO / "milestone01" / "Push_Swap2.0"
-    if not alvo.is_dir():
+    alvo = projeto_real(*PUSH_SWAP_REAL)
+    if alvo is None:
         pytest.skip("não está nesta máquina")
     report = evaluate(alvo, load_subjects()["push_swap"])
     falhas = [f for f in report.findings if int(f.severity) == 40]
@@ -1380,8 +1454,8 @@ def test_um_push_swap_lento_e_correcto_recebe_a_nota(tmp_path):
 
 @real
 def test_o_push_swap_real_tem_nota_maxima():
-    alvo = REPO / "milestone01" / "Push_Swap2.0"
-    if not alvo.is_dir():
+    alvo = projeto_real(*PUSH_SWAP_REAL)
+    if alvo is None:
         pytest.skip("não está nesta máquina")
     report = evaluate(alvo, load_subjects()["push_swap"])
     desempenho = [f for f in report.findings
@@ -1552,11 +1626,14 @@ def test_nenhuma_fase_rebenta(libft):
 @real
 @pytest.mark.parametrize(
     "projeto", ["milestone00/Libft", "milestone01/ft_printf/entregavel",
-                "milestone01/Push_Swap2.0"]
+                "push_swap"]
 )
 def test_nenhuma_fase_rebenta_nos_projetos_reais(projeto):
-    alvo = REPO / projeto
-    if not alvo.is_dir():
+    if projeto == "push_swap":
+        alvo = projeto_real(*PUSH_SWAP_REAL)
+    else:
+        alvo = projeto_real(projeto)
+    if alvo is None:
         pytest.skip("não está nesta máquina")
     subject = detect(alvo, load_subjects())
     assert subject is not None

@@ -8,13 +8,17 @@
 [subject]
 id = "libft"
 name = "Libft"
-version = "v15 (2024)"
+version = "19.3"
 produces = "libft.a"
 header = "libft.h"
 norm = true
 bonus_rule = true
 
 required_files = ["Makefile", "libft.h"]
+
+#  A 19.3 exige um README.md na raiz. Verificado à parte: faltar um README
+#  não é razão para o motor parar de compilar.
+readme = true
 
 #  A moulinette rejeita objectos e bibliotecas no repositório.
 forbidden_files = ["*.o", "*.a", "a.out"]
@@ -29,6 +33,14 @@ allowed = ["malloc", "free", "write"]
 notes = """
 Confirma no teu subject se o bónus vai no mesmo libft.a ou num separado, e se a
 regra se chama `bonus`. É a parte que mais muda entre versões.
+
+Na 19.3 o README.md passou a ser obrigatório na raiz, com a primeira linha em
+itálico: *This project has been created as part of the 42 curriculum by <login>*,
+e com secções «Description» e «Instructions». O ft42 verifica que o ficheiro
+existe; o conteúdo é contigo.
+
+O `ft_lstsize` devolve `unsigned int` nesta versão — não `int`. É a armadilha
+mais silenciosa do projeto, porque o código compila e funciona nos dois casos.
 """
 
 prototypes = [
@@ -71,7 +83,7 @@ prototypes = [
 bonus_prototypes = [
   "t_list *ft_lstnew(void *content);",
   "void ft_lstadd_front(t_list **lst, t_list *new);",
-  "int ft_lstsize(t_list *lst);",
+  "unsigned int ft_lstsize(t_list *lst);",
   "t_list *ft_lstlast(t_list *lst);",
   "void ft_lstadd_back(t_list **lst, t_list *new);",
   "void ft_lstdelone(t_list *lst, void (*del)(void *));",

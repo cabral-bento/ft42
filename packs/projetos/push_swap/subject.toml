@@ -3,12 +3,13 @@
 [subject]
 id = "push_swap"
 name = "push_swap"
-version = "v6 (2024)"
+version = "1.2"
 produces = "push_swap"
 norm = true
 bonus_rule = true
 
 required_files = ["Makefile"]
+readme = true
 forbidden_files = ["*.o", "*.a", "a.out"]
 
 make_rules = ["all", "clean", "fclean", "re"]

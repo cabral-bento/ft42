@@ -3,13 +3,14 @@
 [subject]
 id = "ft_printf"
 name = "ft_printf"
-version = "v9 (2024)"
+version = "12.1"
 produces = "libftprintf.a"
 header = "ft_printf.h"
 norm = true
 bonus_rule = true
 
 required_files = ["Makefile", "ft_printf.h"]
+readme = true
 forbidden_files = ["*.o", "*.a", "a.out"]
 
 make_rules = ["all", "clean", "fclean", "re"]

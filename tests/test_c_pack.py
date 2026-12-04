@@ -22,9 +22,17 @@ from ft42.core.curriculum import Level  # noqa: E402
 from ft42.ui.screen import Palette  # noqa: E402
 
 
+#  Carregado ao nível do módulo porque os testes parametrizados precisam do
+#  tamanho do pack **antes** de as fixtures existirem. É também o que impede
+#  que uma contagem fique escrita à mão e desactualizada quando o trilho
+#  cresce: aconteceu, e os testes passaram a contar 70 exercícios durante
+#  horas em que já eram 164.
+PACK = load_c_pack()
+
+
 @pytest.fixture(scope="module")
 def pack():
-    return load_c_pack()
+    return PACK
 
 
 @pytest.fixture(scope="module")
@@ -37,8 +45,13 @@ def strlen(pack):
 # ===========================================================================
 
 
-def test_setenta_exercicios(pack):
-    assert len(pack) == 70
+def test_tem_exercicios_dos_dois_lados(pack):
+    """Os importados dos exames e os do rank 01, escritos para o ft42."""
+    importados = [e for e in pack if not e.id.startswith("exame/01")]
+    proprios = [e for e in pack if e.id.startswith("exame/01")]
+    assert len(importados) == 70, "os 70 importados do 42_examshell"
+    assert len(proprios) >= 60, f"só {len(proprios)} no rank 01"
+    assert len(pack) == len(importados) + len(proprios)
 
 
 def test_centenas_de_casos(pack):
@@ -56,6 +69,7 @@ def test_todos_tem_enunciado_e_referencia(pack):
 def test_cobre_os_cinco_ranks(pack):
     ids = {e.id.split("/")[1][:2] for e in pack}
     assert {"02", "03", "04", "05", "06"} <= ids
+    assert "01" in ids, "o rank 01 são os fundamentos que os exames pressupõem"
 
 
 def test_niveis_sao_validos(pack):
@@ -76,7 +90,7 @@ def test_os_que_dao_main_tem_main(pack):
 # ===========================================================================
 
 
-@pytest.mark.parametrize("index", range(70))
+@pytest.mark.parametrize("index", range(len(PACK)))
 def test_referencia_passa(pack, index):
     """O teste que importa: a referência passa o seu próprio teste.
 
