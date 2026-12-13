@@ -20,8 +20,17 @@ referência, como o resto do ft42 — casos, funções permitidas, sanitizer. Pa
 parabéns, a explicação, e o exercício seguinte aparece em `subject/`. Falha: o
 que se esperava e o que veio, e o mesmo exercício fica à espera.
 
-`ft42 rendu --grade` corrige uma vez e sai, com o código de saída a dizer se
-passou: dá para usar de dentro do editor (`:!ft42 rendu --grade` no vim).
+Os modos dizem **que** exercício vem a seguir:
+
+- por ordem (por omissão), ou ao acaso com `--random`;
+- `--exam`: como o exame real — um exercício sorteado por nível, só se sobe
+  quando passa, e com relógio (`--minutes`, 180 por omissão);
+- `--review`: os que já se resolveram há uns dias, começando pelos que
+  custaram mais — é o que fixa o que se aprendeu;
+- `--weak`: exercícios por fazer dos conceitos onde mais se falha.
+
+`--watch` corrige sozinho cada vez que o ficheiro é gravado no editor, e
+`--grade` corrige uma vez e sai (`:!ft42 rendu --grade` no vim).
 """
 
 from __future__ import annotations
@@ -41,6 +50,12 @@ PASTA = Path.home() / "ft42-rendu"
 #: Os trilhos que se fazem num ficheiro. O shell responde-se com um comando,
 #: e para isso o ecrã do exercício já serve.
 TRILHOS = ("exame", "make", "python")
+
+#: Ao fim de quantos dias um exercício resolvido volta na revisão.
+DIAS_REVISAO = 3
+
+#: A duração do modo exame, como a do exame real.
+MINUTOS_EXAME = 180
 
 
 def add_parser(subparsers) -> argparse.ArgumentParser:
@@ -65,17 +80,47 @@ def add_parser(subparsers) -> argparse.ArgumentParser:
                    help=L(f"a pasta da sessão (por omissão {PASTA})",
                           f"the session folder (default {PASTA})",
                           f"le dossier de la session (par défaut {PASTA})"))
-    p.add_argument("--random", action="store_true",
-                   help=L("o próximo exercício ao acaso, como no exame real",
-                          "pick the next exercise at random, like the real "
-                          "exam",
-                          "l'exercice suivant au hasard, comme à l'examen"))
+    modo = p.add_mutually_exclusive_group()
+    modo.add_argument("--random", action="store_true",
+                      help=L("o próximo exercício ao acaso",
+                             "pick the next exercise at random",
+                             "l'exercice suivant au hasard"))
+    modo.add_argument("--exam", action="store_true",
+                      help=L("como o exame real: um sorteado por nível, só "
+                             "sobe quando passa, com relógio",
+                             "like the real exam: one drawn per level, you "
+                             "only go up when you pass, with a clock",
+                             "comme le vrai examen : un tiré par niveau, on "
+                             "ne monte qu'en réussissant, avec chrono"))
+    modo.add_argument("--review", action="store_true",
+                      help=L(f"rever o que resolveste há mais de "
+                             f"{DIAS_REVISAO} dias",
+                             f"review what you solved more than "
+                             f"{DIAS_REVISAO} days ago",
+                             f"revoir ce que tu as résolu il y a plus de "
+                             f"{DIAS_REVISAO} jours"))
+    modo.add_argument("--weak", action="store_true",
+                      help=L("exercícios dos conceitos onde mais falhas",
+                             "exercises from the concepts you fail most",
+                             "des exercices des notions où tu échoues le "
+                             "plus"))
+    p.add_argument("--minutes", type=int, default=None,
+                   help=L(f"a duração no modo --exam (por omissão "
+                          f"{MINUTOS_EXAME})",
+                          f"the length in --exam mode (default "
+                          f"{MINUTOS_EXAME})",
+                          f"la durée en mode --exam (par défaut "
+                          f"{MINUTOS_EXAME})"))
     accao = p.add_mutually_exclusive_group()
     accao.add_argument("--grade", action="store_true",
                        help=L("corrige uma vez e sai (0 passou, 1 falhou)",
                               "grade once and exit (0 passed, 1 failed)",
                               "corrige une fois et quitte (0 réussi, 1 "
                               "échoué)"))
+    accao.add_argument("--watch", action="store_true",
+                       help=L("corrige sozinho cada vez que gravas o ficheiro",
+                              "grade by itself every time you save the file",
+                              "corrige tout seul à chaque enregistrement"))
     accao.add_argument("--next", action="store_true",
                        help=L("salta para o exercício seguinte e sai",
                               "skip to the next exercise and exit",
@@ -93,7 +138,7 @@ def add_parser(subparsers) -> argparse.ArgumentParser:
 
 
 class Sessao:
-    """O que está em `.sessao.json`: o trilho, o rank e o exercício actual."""
+    """O que está em `.sessao.json`: o trilho, o modo e onde se vai."""
 
     def __init__(self, pasta: Path) -> None:
         self.pasta = pasta
@@ -107,14 +152,23 @@ class Sessao:
         self.trilho: str = dados.get("trilho", "")
         self.rank: str = dados.get("rank", "")
         self.actual: str = dados.get("actual", "")
-        self.aleatorio: bool = dados.get("aleatorio", False)
+        self.modo: str = dados.get("modo", "ordem")
+        self.nivel: int = int(dados.get("nivel", 0))
+        """No modo exame, em que nível se vai (índice)."""
+        self.fim: float = float(dados.get("fim", 0))
+        """No modo exame, quando acaba o tempo (epoch). 0 = sem relógio."""
 
     def guarda(self) -> None:
         self.pasta.mkdir(parents=True, exist_ok=True)
         self.ficheiro.write_text(json.dumps({
-            "trilho": self.trilho, "rank": self.rank,
-            "actual": self.actual, "aleatorio": self.aleatorio,
+            "trilho": self.trilho, "rank": self.rank, "actual": self.actual,
+            "modo": self.modo, "nivel": self.nivel, "fim": self.fim,
         }, indent=1) + "\n")
+
+    @property
+    def restam(self) -> float | None:
+        """Segundos até ao fim do tempo, ou `None` sem relógio."""
+        return self.fim - time.time() if self.fim else None
 
 
 def _normaliza_rank(rank: str | None) -> str:
@@ -135,13 +189,57 @@ def _nome(exercicio) -> str:
     return exercicio.id.replace("/", "-")
 
 
-def _escolhe(ctx, conjunto: list, depois_de=None, aleatorio=False):
-    """O próximo por resolver: a seguir ao actual, ou ao acaso."""
-    por_fazer = [e for e in conjunto if not ctx.progress.stats(e.id).solved
-                 and (depois_de is None or e.id != depois_de.id)]
+def _nivel(exercicio) -> int:
+    nivel = exercicio.level
+    return int(getattr(nivel, "value", nivel))
+
+
+def _niveis(conjunto: list) -> list[int]:
+    return sorted({_nivel(e) for e in conjunto})
+
+
+def _resolvido(ctx, exercicio) -> bool:
+    return ctx.progress.stats(exercicio.id).solved
+
+
+def proximo(ctx, sessao: Sessao, conjunto: list, depois_de=None):
+    """O exercício seguinte, conforme o modo. `None` quando não há mais."""
+    fora = {depois_de.id} if depois_de is not None else set()
+
+    if sessao.modo == "exame":
+        niveis = _niveis(conjunto)
+        if sessao.nivel >= len(niveis):
+            return None
+        deste = [e for e in conjunto if _nivel(e) == niveis[sessao.nivel]
+                 and e.id not in fora]
+        por_fazer = [e for e in deste if not _resolvido(ctx, e)]
+        escolha = por_fazer or deste
+        return random.choice(escolha) if escolha else None
+
+    if sessao.modo == "revisao":
+        limite = time.time() - DIAS_REVISAO * 86400
+        candidatos = []
+        for e in conjunto:
+            quando = ctx.progress.last_pass(e.id)
+            if quando is not None and quando < limite and e.id not in fora:
+                stats = ctx.progress.stats(e.id)
+                candidatos.append((-stats.failures, quando, e.id, e))
+        return min(candidatos)[3] if candidatos else None
+
+    if sessao.modo == "fraquezas":
+        ids = [e.id for e in conjunto]
+        fracos = {s.exercise for s in ctx.progress.weakest(10, ids)}
+        conceitos = {c for e in conjunto if e.id in fracos for c in e.teaches}
+        candidatos = [e for e in conjunto
+                      if set(e.teaches) & conceitos
+                      and not _resolvido(ctx, e) and e.id not in fora]
+        return candidatos[0] if candidatos else None
+
+    por_fazer = [e for e in conjunto
+                 if not _resolvido(ctx, e) and e.id not in fora]
     if not por_fazer:
         return None
-    if aleatorio:
+    if sessao.modo == "aleatorio":
         return random.choice(por_fazer)
     if depois_de is not None:
         seguintes = [e for e in por_fazer if e.id > depois_de.id]
@@ -162,7 +260,9 @@ def resposta(pasta: Path, exercicio) -> Path:
 def prepara(ctx, pasta: Path, exercicio) -> Path:
     """Põe o exercício em `subject/` e cria a pasta da resposta.
 
-    `subject/` é refeito a cada exercício; `rendu/` nunca se apaga.
+    `subject/` é refeito a cada exercício; `rendu/` nunca se apaga. Quando o
+    exercício traz um ficheiro de partida (o código partido do `broken_gnl`),
+    ele vai para a resposta — só se ainda lá não houver nada.
     """
     subject = pasta / "subject"
     shutil.rmtree(subject, ignore_errors=True)
@@ -193,12 +293,29 @@ def prepara(ctx, pasta: Path, exercicio) -> Path:
         destino.parent.mkdir(parents=True, exist_ok=True)
         destino.write_text(conteudo)
     alvo.parent.mkdir(parents=True, exist_ok=True)
+    partida = getattr(exercicio, "starter", "")
+    if partida and not alvo.exists():
+        alvo.write_text(partida if partida.endswith("\n") else partida + "\n")
     return alvo
 
 
 # ---------------------------------------------------------------------------
 #  Corrigir
 # ---------------------------------------------------------------------------
+
+
+def _tempo_acabou(ctx, sessao: Sessao) -> bool:
+    restam = sessao.restam
+    if restam is None or restam > 0:
+        return False
+    print(" " + ctx.palette.red(ctx.palette.bold(L(
+        "⏱ O tempo acabou. No exame real seria o fim; aqui, o que fizeste "
+        "ficou guardado.",
+        "⏱ Time is up. In the real exam this would be the end; here, what "
+        "you did is saved.",
+        "⏱ Le temps est écoulé. À l'examen ce serait la fin ; ici, ce que tu "
+        "as fait est enregistré."))))
+    return True
 
 
 def corrige(ctx, pasta: Path, exercicio, inicio: float) -> bool | None:
@@ -246,14 +363,25 @@ def corrige(ctx, pasta: Path, exercicio, inicio: float) -> bool | None:
     return passou
 
 
-def _anuncia(ctx, pasta: Path, exercicio, conjunto: list) -> None:
-    feitos = sum(1 for e in conjunto if ctx.progress.stats(e.id).solved)
+def _anuncia(ctx, sessao: Sessao, exercicio, conjunto: list) -> None:
     canvas = ctx.canvas()
-    canvas.title(f"{exercicio.title}  ·  {feitos}/{len(conjunto)}")
+    if sessao.modo == "exame":
+        niveis = _niveis(conjunto)
+        cabeca = L(f"nível {sessao.nivel + 1}/{len(niveis)}",
+                   f"level {sessao.nivel + 1}/{len(niveis)}",
+                   f"niveau {sessao.nivel + 1}/{len(niveis)}")
+    else:
+        feitos = sum(1 for e in conjunto if _resolvido(ctx, e))
+        cabeca = f"{feitos}/{len(conjunto)}"
+    restam = sessao.restam
+    if restam is not None:
+        cabeca += f"  ·  ⏱ {max(0, int(restam)) // 60}:" \
+                  f"{max(0, int(restam)) % 60:02d}"
+    canvas.title(f"{exercicio.title}  ·  {cabeca}")
     canvas.entry(L("enunciado", "subject", "sujet"),
-                 str(pasta / "subject" / "subject.txt"))
+                 str(sessao.pasta / "subject" / "subject.txt"))
     canvas.entry(L("resposta", "answer", "réponse"),
-                 str(resposta(pasta, exercicio)))
+                 str(resposta(sessao.pasta, exercicio)))
     canvas.blank()
     canvas.show(clear=False)
 
@@ -270,9 +398,110 @@ def _ajuda(ctx) -> None:
     canvas.show(clear=False)
 
 
+def _acabou(ctx) -> None:
+    print(" " + ctx.palette.green(L(
+        "Não há mais exercícios nesta sessão: está completa.",
+        "There are no more exercises in this session: it is complete.",
+        "Il n'y a plus d'exercices dans cette session : elle est "
+        "complète.")))
+
+
 # ---------------------------------------------------------------------------
 #  O comando
 # ---------------------------------------------------------------------------
+
+
+def _modo_pedido(args) -> str | None:
+    if args.exam:
+        return "exame"
+    if args.review:
+        return "revisao"
+    if args.weak:
+        return "fraquezas"
+    if args.random:
+        return "aleatorio"
+    return None
+
+
+class _Corrida:
+    """A sessão a correr: o exercício actual e como se passa ao seguinte."""
+
+    def __init__(self, ctx, sessao: Sessao, conjunto: list, actual) -> None:
+        self.ctx = ctx
+        self.sessao = sessao
+        self.conjunto = conjunto
+        self.actual = actual
+        self.inicio = time.monotonic()
+
+    def muda_para(self, exercicio) -> None:
+        self.actual = exercicio
+        self.sessao.actual = exercicio.id
+        self.sessao.guarda()
+        prepara(self.ctx, self.sessao.pasta, exercicio)
+        self.inicio = time.monotonic()
+
+    def avanca(self, passou: bool) -> bool:
+        """Depois de corrigir: passa ao seguinte se passou. Falso no fim."""
+        if not passou:
+            return True
+        if self.sessao.modo == "exame":
+            self.sessao.nivel += 1
+        seguinte = proximo(self.ctx, self.sessao, self.conjunto,
+                           depois_de=self.actual)
+        if seguinte is None:
+            self.sessao.guarda()
+            _acabou(self.ctx)
+            return False
+        self.muda_para(seguinte)
+        _anuncia(self.ctx, self.sessao, self.actual, self.conjunto)
+        return True
+
+    def corrige(self) -> bool | None:
+        if _tempo_acabou(self.ctx, self.sessao):
+            return False
+        return corrige(self.ctx, self.sessao.pasta, self.actual, self.inicio)
+
+
+def vigia(corrida: _Corrida, pausa: float = 1.0,
+          voltas: int | None = None) -> int:
+    """Corrige cada vez que o ficheiro da resposta muda. Ctrl-C sai.
+
+    Só se olha para a data de modificação, com `stat`: nada de dependências
+    nem de serviços do sistema.
+    """
+    ctx = corrida.ctx
+
+    def assinatura():
+        alvo = resposta(corrida.sessao.pasta, corrida.actual)
+        try:
+            info = alvo.stat()
+        except OSError:
+            return None
+        return (info.st_mtime_ns, info.st_size)
+
+    print("  " + ctx.palette.grey(L(
+        "à espera que graves o ficheiro… (Ctrl-C para sair)",
+        "waiting for you to save the file… (Ctrl-C to exit)",
+        "en attente de l'enregistrement du fichier… (Ctrl-C pour quitter)")))
+    vista = assinatura()
+    volta = 0
+    try:
+        while voltas is None or volta < voltas:
+            volta += 1
+            time.sleep(pausa)
+            agora = assinatura()
+            if agora is None or agora == vista:
+                continue
+            vista = agora
+            passou = corrida.corrige()
+            if not corrida.avanca(bool(passou)):
+                return 0
+            vista = assinatura()
+            if _tempo_acabou(ctx, corrida.sessao):
+                return 0
+    except KeyboardInterrupt:
+        print()
+    return 0
 
 
 def cmd_rendu(ctx, args) -> int:
@@ -291,58 +520,73 @@ def cmd_rendu(ctx, args) -> int:
             f"il n'y a pas d'exercices du rank {rank}")))
         return 1
 
-    nova = (trilho, rank) != (sessao.trilho, sessao.rank)
+    pedido = _modo_pedido(args)
+    nova = (trilho, rank) != (sessao.trilho, sessao.rank) \
+        or (pedido is not None and pedido != sessao.modo)
     sessao.trilho, sessao.rank = trilho, rank
-    if args.random:
-        sessao.aleatorio = True
+    if nova:
+        sessao.modo = pedido or "ordem"
+        sessao.nivel = 0
+        sessao.fim = 0
+        if sessao.modo == "exame":
+            minutos = args.minutes or MINUTOS_EXAME
+            sessao.fim = time.time() + minutos * 60
+
     actual = None if nova else ctx.by_id.get(sessao.actual)
     if actual is None or actual not in conjunto:
-        actual = _escolhe(ctx, conjunto, aleatorio=sessao.aleatorio)
+        actual = proximo(ctx, sessao, conjunto)
     if actual is None:
-        print(" " + ctx.palette.green(L(
-            "Resolveste todos os exercícios desta sessão.",
-            "You have solved every exercise in this session.",
-            "Tu as résolu tous les exercices de cette session.")))
+        if sessao.modo == "revisao":
+            print(" " + L(
+                f"Nada para rever: volta depois de resolveres exercícios há "
+                f"mais de {DIAS_REVISAO} dias.",
+                f"Nothing to review: come back once you have exercises "
+                f"solved more than {DIAS_REVISAO} days ago.",
+                f"Rien à revoir : reviens quand tu auras des exercices "
+                f"résolus il y a plus de {DIAS_REVISAO} jours."))
+        elif sessao.modo == "fraquezas":
+            print(" " + L(
+                "Ainda não há falhas suficientes para saber onde custa mais.",
+                "There are not enough failures yet to know what is hardest.",
+                "Pas encore assez d'échecs pour savoir ce qui coûte le "
+                "plus."))
+        else:
+            _acabou(ctx)
         return 0
 
-    def muda_para(exercicio) -> None:
-        sessao.actual = exercicio.id
-        sessao.guarda()
-        prepara(ctx, pasta, exercicio)
-
+    corrida = _Corrida(ctx, sessao, conjunto, actual)
     if nova or sessao.actual != actual.id \
             or not (pasta / "subject" / "subject.txt").exists():
-        muda_para(actual)
+        corrida.muda_para(actual)
+    else:
+        sessao.guarda()
 
     if args.status:
-        _anuncia(ctx, pasta, actual, conjunto)
+        _anuncia(ctx, sessao, actual, conjunto)
         return 0
 
     if args.next:
-        seguinte = _escolhe(ctx, conjunto, depois_de=actual,
-                            aleatorio=sessao.aleatorio)
+        seguinte = proximo(ctx, sessao, conjunto, depois_de=actual)
         if seguinte is None:
             print(" " + L("Não há outro por resolver.",
                           "There is no other one left to solve.",
                           "Il n'en reste pas d'autre à résoudre."))
             return 0
-        muda_para(seguinte)
-        _anuncia(ctx, pasta, seguinte, conjunto)
+        corrida.muda_para(seguinte)
+        _anuncia(ctx, sessao, seguinte, conjunto)
         return 0
 
-    inicio = time.monotonic()
     if args.grade:
-        passou = corrige(ctx, pasta, actual, inicio)
+        passou = corrida.corrige()
         if passou:
-            seguinte = _escolhe(ctx, conjunto, depois_de=actual,
-                                aleatorio=sessao.aleatorio)
-            if seguinte is not None:
-                muda_para(seguinte)
-                _anuncia(ctx, pasta, seguinte, conjunto)
+            corrida.avanca(True)
         return 0 if passou else (2 if passou is None else 1)
 
+    _anuncia(ctx, sessao, actual, conjunto)
+    if args.watch:
+        return vigia(corrida)
+
     # A sessão interactiva, como a do examshell.
-    _anuncia(ctx, pasta, actual, conjunto)
     _ajuda(ctx)
     while True:
         try:
@@ -353,33 +597,23 @@ def cmd_rendu(ctx, args) -> int:
         if linha in ("q", "quit", "exit", "sair"):
             return 0
         if linha in ("", "g", "grademe", "grade"):
-            if corrige(ctx, pasta, actual, inicio):
-                seguinte = _escolhe(ctx, conjunto, depois_de=actual,
-                                    aleatorio=sessao.aleatorio)
-                if seguinte is None:
-                    print(" " + ctx.palette.green(L(
-                        "E era o último: a sessão está completa.",
-                        "And that was the last one: the session is complete.",
-                        "Et c'était le dernier : la session est complète.")))
-                    return 0
-                actual = seguinte
-                muda_para(actual)
-                inicio = time.monotonic()
-                _anuncia(ctx, pasta, actual, conjunto)
+            passou = corrida.corrige()
+            if _tempo_acabou(ctx, sessao):
+                return 0
+            if not corrida.avanca(bool(passou)):
+                return 0
             continue
         if linha in ("n", "next", "seguinte"):
-            seguinte = _escolhe(ctx, conjunto, depois_de=actual,
-                                aleatorio=sessao.aleatorio)
+            seguinte = proximo(ctx, sessao, conjunto,
+                               depois_de=corrida.actual)
             if seguinte is not None:
-                actual = seguinte
-                muda_para(actual)
-                inicio = time.monotonic()
-            _anuncia(ctx, pasta, actual, conjunto)
+                corrida.muda_para(seguinte)
+            _anuncia(ctx, sessao, corrida.actual, conjunto)
             continue
         if linha in ("s", "subject", "enunciado"):
             print((pasta / "subject" / "subject.txt").read_text())
             continue
-        if linha in ("status",):
-            _anuncia(ctx, pasta, actual, conjunto)
+        if linha == "status":
+            _anuncia(ctx, sessao, corrida.actual, conjunto)
             continue
         _ajuda(ctx)

@@ -742,7 +742,12 @@ class Canvas:
     # -- saída -------------------------------------------------------------
 
     def render(self) -> str:
-        return "\n".join(self.lines)
+        texto = "\n".join(self.lines)
+        if getattr(self.tema, "so_ascii", False):
+            from .tema import ASCII
+
+            texto = texto.translate(ASCII)
+        return texto
 
     def show(self, clear: bool = True) -> None:
         #  Limpa também sem cores quando há um terminal: no ecrã de aplicação,

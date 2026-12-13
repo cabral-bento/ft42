@@ -268,3 +268,67 @@ class Progress:
             "total_attempts": int(row["attempts"] or 0),
             "total_passes": int(row["passes"] or 0),
         }
+
+    # -- levar o progresso para outra máquina ------------------------------
+
+    #: A versão do formato de exportação, para um import futuro saber o que lê.
+    FORMATO = 1
+
+    def export(self) -> dict:
+        """Tudo o que está na base, num dicionário que se grava em JSON.
+
+        Quem pratica no cluster e em casa tinha duas bases sem forma de as
+        juntar. Exporta-se numa, importa-se na outra.
+        """
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("SELECT exercise, passed, seconds, at, detail"
+                        " FROM attempts ORDER BY at")
+            tentativas = [dict(r) for r in cur.fetchall()]
+            cur.execute("SELECT exercise, at FROM revealed")
+            reveladas = [dict(r) for r in cur.fetchall()]
+            cur.execute("SELECT concept, at FROM declared")
+            declarados = [dict(r) for r in cur.fetchall()]
+        return {"ft42": self.FORMATO, "attempts": tentativas,
+                "revealed": reveladas, "declared": declarados}
+
+    def import_(self, dados: dict) -> int:
+        """Junta uma exportação a esta base. Devolve as tentativas novas.
+
+        Junta e não substitui: importar duas vezes a mesma exportação não
+        duplica nada, porque uma tentativa é a mesma se tiver o mesmo
+        exercício, o mesmo instante e o mesmo resultado.
+        """
+        if not isinstance(dados, dict) or dados.get("ft42") != self.FORMATO:
+            raise ValueError("not an ft42 progress export")
+        novas = 0
+        with closing(self._conn.cursor()) as cur:
+            for t in dados.get("attempts", []):
+                cur.execute(
+                    "SELECT 1 FROM attempts WHERE exercise = ? AND at = ?"
+                    " AND passed = ?",
+                    (t["exercise"], t["at"], int(t["passed"])))
+                if cur.fetchone():
+                    continue
+                cur.execute(
+                    "INSERT INTO attempts (exercise, passed, seconds, at,"
+                    " detail) VALUES (?, ?, ?, ?, ?)",
+                    (t["exercise"], int(t["passed"]),
+                     float(t.get("seconds", 0)), float(t["at"]),
+                     t.get("detail", "")))
+                novas += 1
+            for r in dados.get("revealed", []):
+                cur.execute("INSERT OR IGNORE INTO revealed (exercise, at)"
+                            " VALUES (?, ?)", (r["exercise"], r["at"]))
+            for d in dados.get("declared", []):
+                cur.execute("INSERT OR IGNORE INTO declared (concept, at)"
+                            " VALUES (?, ?)", (d["concept"], d["at"]))
+        self._conn.commit()
+        return novas
+
+    def last_pass(self, exercise: str) -> float | None:
+        """Quando foi resolvido pela última vez (epoch), para a revisão."""
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("SELECT MAX(at) FROM attempts"
+                        " WHERE exercise = ? AND passed = 1", (exercise,))
+            valor = cur.fetchone()[0]
+        return float(valor) if valor is not None else None

@@ -141,3 +141,53 @@ def em_falta(exercicios, lang: str) -> list[str]:
         if any(nomes) and len(t.get("cases", ())) != len(nomes):
             falta.append(f"{e.id}:cases")
     return falta
+
+
+# ---------------------------------------------------------------------------
+#  Traduções que envelhecem
+# ---------------------------------------------------------------------------
+
+#: Ao lado de cada língua, a impressão digital do original de que cada
+#: tradução partiu. Quando o português muda, a impressão deixa de bater e o
+#: `test_traducao` diz qual — antes, a tradução ficava velha sem ninguém saber.
+CARIMBOS = "carimbos.json"
+
+
+def impressao(exercicio) -> str:
+    """Uma impressão curta do texto original que se traduz."""
+    import hashlib
+
+    partes = [getattr(exercicio, c, "") or "" for c in CAMPOS]
+    partes += list(getattr(exercicio, "hints", ()) or ())
+    partes += [c.name for c in getattr(exercicio, "cases", ()) if c.name]
+    return hashlib.sha1("\x1f".join(partes).encode()).hexdigest()[:12]
+
+
+def carimbos(lang: str, raiz: Path = PASTA) -> dict[str, str]:
+    ficheiro = raiz / lang / CARIMBOS
+    if not ficheiro.exists():
+        return {}
+    import json
+
+    return json.loads(ficheiro.read_text(encoding="utf-8"))
+
+
+def carimba(exercicios, lang: str, raiz: Path = PASTA) -> int:
+    """Regista o original actual de cada tradução. Devolve quantos mudaram."""
+    import json
+
+    traducoes = carrega(lang, raiz)
+    antes = carimbos(lang, raiz)
+    novos = {e.id: impressao(e) for e in exercicios
+             if e.id in traducoes and not traducoes[e.id].get("original")}
+    (raiz / lang / CARIMBOS).write_text(
+        json.dumps(dict(sorted(novos.items())), indent=0) + "\n",
+        encoding="utf-8")
+    return sum(1 for k, v in novos.items() if antes.get(k) != v)
+
+
+def desactualizadas(exercicios, lang: str, raiz: Path = PASTA) -> list[str]:
+    """As traduções cujo original mudou desde que foram feitas."""
+    registados = carimbos(lang, raiz)
+    return [e.id for e in exercicios
+            if e.id in registados and registados[e.id] != impressao(e)]

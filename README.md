@@ -36,6 +36,10 @@ ft42
 | `ft42 exame --minutos 180` | sessão de exame cronometrada, como a real |
 | `ft42 rendu` | pratica os exames como no examshell: o enunciado em `~/ft42-rendu/subject/`, a resposta em `~/ft42-rendu/rendu/<exercício>/`, no teu editor; `grademe` corrige |
 | `ft42 rendu --grade` | corrige uma vez e sai (0 passou, 1 falhou) — dá para usar de dentro do vim |
+| `ft42 rendu --watch` | corrige sozinho cada vez que gravas o ficheiro |
+| `ft42 rendu --exam` | como o exame real: um sorteado por nível, só sobe quando passa, com relógio |
+| `ft42 rendu --review` / `--weak` | rever o que resolveste há dias / treinar os conceitos onde mais falhas |
+| `ft42 progress --export p.json` | leva o progresso para outra máquina (`--import` junta-o lá, sem duplicar) |
 | `ft42 next` | o teu nível e o que fazer a seguir |
 | `ft42 progress` | escada de conceitos e onde tropeças mais |
 | `ft42 declarar makefile` | já sabes isto: destranca o que dele depende |
@@ -79,7 +83,20 @@ e o obtido — e o mesmo exercício fica à espera.
 A pasta é permanente: o que se escreve nunca é apagado, e quem falha corrige
 o que falta em vez de reescrever tudo. `--rank 03` escolhe o rank, `--track
 make` ou `--track python` os outros trilhos de ficheiro, `--random` sorteia o
-próximo como o exame real, `--next` salta e `--dir` muda a pasta.
+próximo, `--next` salta e `--dir` muda a pasta.
+
+`--watch` vigia o ficheiro e corrige a cada gravação, sem trocar de janela.
+`--exam` é o simulador: sorteia um exercício por nível, só sobe quando passa e
+conta o tempo (`--minutes`, 180 por omissão). `--review` traz de volta o que se
+resolveu há mais de três dias, primeiro o que custou mais; `--weak` monta a
+sessão com exercícios dos conceitos onde mais se falha. Quando o exercício é
+«repara este código» (o `broken_gnl`), o ficheiro partido já está à espera em
+`rendu/`.
+
+Os comandos que nasceram em português têm nome inglês também: `path`,
+`read`, `language`, `declare`, `exam`, e `--level`, `--forget`, `--all`,
+`--minutes`, `--version`. Os dois funcionam sempre. Para terminais que desenham
+mal os símbolos há um terceiro aspecto, `ascii`.
 
 ### `ft42 project`
 

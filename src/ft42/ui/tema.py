@@ -25,7 +25,7 @@ from pathlib import Path
 #: Onde fica a preferência. Ao lado da língua, fora do repositório.
 CONFIG = Path.home() / ".ft42" / "tema"
 
-NOMES = ("simples", "nerd")
+NOMES = ("simples", "nerd", "ascii")
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +47,8 @@ class Tema:
     """As linhas do logótipo, ou vazio para não desenhar nenhum."""
     icones: dict[str, str] = field(default_factory=dict)
     """Dois caracteres por trilho, para a vista bater certo em qualquer fonte."""
+    so_ascii: bool = False
+    """Trocar no fim todos os símbolos fora do ASCII (ver `ASCII`)."""
 
     @property
     def tem_logo(self) -> bool:
@@ -97,7 +99,34 @@ NERD = Tema(
     },
 )
 
-TEMAS = {"simples": SIMPLES, "nerd": NERD}
+#: Para os terminais que desenham mal as réguas e as marcas — o `screen`
+#: antigo, algumas consolas das máquinas da 42. Os temas só cobrem as réguas
+#: e as marcas, mas há símbolos espalhados pelo código (`✘`, `⚠`, as barras do
+#: progresso): em vez de os caçar um a um, o `Canvas` traduz tudo no fim.
+#: Cada símbolo passa a **um** carácter, para os alinhamentos não mudarem.
+ASCII = str.maketrans({
+    "═": "=", "━": "=", "─": "-", "╌": "-", "›": ">", "▸": ">", "→": ">",
+    "✔": "+", "✘": "x", "…": "~", "◐": "~", "↑": "^", "▲": "^", "·": ".",
+    "•": "*", "◦": "o", "⚠": "!", "█": "#", "░": ".", "—": "-", "–": "-",
+    "⏱": "T", "«": '"', "»": '"', "“": '"', "”": '"', "‘": "'", "’": "'",
+    "≡": "=", "×": "x", "✓": "+", "│": "|", "┃": "|", "┏": "+", "┓": "+",
+    "┗": "+", "┛": "+", "┣": "+", "┫": "+", "┳": "+", "┻": "+", "╸": "-",
+    "╺": "-", "╹": "'", "╻": ".",
+})
+
+ASCII_TEMA = Tema(
+    nome="ascii",
+    regua="=",
+    regua_fina="-",
+    seta=">",
+    marca_feito="+",
+    marca_tentado="~",
+    marca_acima="^",
+    marca_por_fazer=".",
+    so_ascii=True,
+)
+
+TEMAS = {"simples": SIMPLES, "nerd": NERD, "ascii": ASCII_TEMA}
 
 
 def tema_guardado(default: str = "simples") -> str:

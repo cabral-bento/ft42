@@ -34,7 +34,7 @@ from pathlib import Path
 #: importador leia. Reimportar por cima perde esse trabalho: compara antes.
 CORRIGIDOS_A_MAO = (
     "broken_gnl", "filter", "n_queens", "permutations", "powerset", "rip",
-    "tsp", "argo", "vbc", "bsq", "life",
+    "tsp", "argo", "vbc", "bsq", "life", "max",
 )
 
 #: `./out1 "a" "b" > out1.txt` — a linha que corre a referência.

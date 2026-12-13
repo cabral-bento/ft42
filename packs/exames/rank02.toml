@@ -1304,6 +1304,8 @@ args = ["hereIsACamelCaseString"]
 args = ["helloWorld"]
 [[exercise.case]]
 args = ["testWith", "multipleArguments", "aAaAaAaAaAaAa"]
+[[exercise.case]]
+args = ["Z"]
 
 [[exercise]]
 id = "exame/021-do_op"
@@ -1461,6 +1463,10 @@ args = ["13268!"]
 args = ["-13268!"]
 [[exercise.case]]
 args = ["+13268!"]
+[[exercise.case]]
+args = ["9"]
+[[exercise.case]]
+args = ["10"]
 
 [[exercise]]
 id = "exame/021-ft_strcmp"
@@ -2033,6 +2039,8 @@ args = ["  lorem,ipsum  "]
 args = [""]
 [[exercise.case]]
 args = []
+[[exercise.case]]
+args = ["~ !"]
 
 [[exercise]]
 id = "exame/021-max"
@@ -2102,40 +2110,27 @@ int main(int argc, char **argv)
 }
 
 """
+#: Corrigido à mão: o importador tinha copiado os casos do first_word, frases
+#: que o `atoi` lê como comprimento 0 — o `max` só era testado com 0. O
+#: primeiro argumento é o comprimento, os outros os números.
 [[exercise.case]]
-args = ["L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification."]
+args = ["4", "1", "42", "-3", "7"]
 [[exercise.case]]
-args = ["S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  "]
+args = ["3", "-1", "-2", "-3"]
 [[exercise.case]]
-args = ["3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot"]
+args = ["1", "-5"]
 [[exercise.case]]
-args = ["Papache est un sabre", "a", "o"]
+args = ["2", "9", "9"]
 [[exercise.case]]
-args = ["zaz", "art", "zul"]
+args = ["5", "1", "2", "3", "4", "5"]
 [[exercise.case]]
-args = ["zaz", "r", "u"]
+args = ["5", "5", "4", "3", "2", "1"]
 [[exercise.case]]
-args = ["jacob", "a", "b", "c", "e"]
+args = ["2", "1", "2", "99"]
 [[exercise.case]]
-args = ["ZoZ eT Dovid oiME le METol.", "o", "a"]
+args = ["0", "8"]
 [[exercise.case]]
-args = ["wNcOre Un ExEmPle Pas Facilw a Ecrirw ", "w", "e"]
-[[exercise.case]]
-args = ["AkjhZ zLKIJz , 23y "]
-[[exercise.case]]
-args = ["FOR PONY"]
-[[exercise.case]]
-args = ["this        ...       is sparta, then again, maybe    not"]
-[[exercise.case]]
-args = ["   "]
-[[exercise.case]]
-args = ["a", "b"]
-[[exercise.case]]
-args = ["  lorem,ipsum  "]
-[[exercise.case]]
-args = [""]
-[[exercise.case]]
-args = []
+args = ["3", "-2147483648", "2147483647", "0"]
 
 [[exercise]]
 id = "exame/021-print_bits"
@@ -2680,6 +2675,12 @@ args = ["5"]
 args = ["Too", "Many", "Arguments"]
 [[exercise.case]]
 args = ["7"]
+[[exercise.case]]
+args = ["9"]
+[[exercise.case]]
+args = ["10"]
+[[exercise.case]]
+args = ["11"]
 
 [[exercise]]
 id = "exame/022-epur_str"
@@ -3009,6 +3010,12 @@ args = ["Ceci permet de decouvrir le fonctionnement de ton ft_atoi_base.", "16"]
 args = ["13268!", "16"]
 [[exercise.case]]
 args = ["-13268!", "10"]
+[[exercise.case]]
+args = ["A", "11"]
+[[exercise.case]]
+args = ["1", "z"]
+[[exercise.case]]
+args = ["a", "10"]
 
 [[exercise]]
 id = "exame/022-ft_list_size"
@@ -3203,6 +3210,8 @@ args = ["-1", "2932"]
 args = ["-13", "2932"]
 [[exercise.case]]
 args = ["0", "2932"]
+[[exercise.case]]
+args = ["2147483647", "2147483647"]
 
 [[exercise]]
 id = "exame/022-ft_rrange"
@@ -3690,6 +3699,8 @@ args = ["98"]
 args = ["42"]
 [[exercise.case]]
 args = ["10"]
+[[exercise.case]]
+args = ["256"]
 
 [[exercise]]
 id = "exame/022-rstr_capitalizer"
@@ -3786,6 +3797,8 @@ args = ["SecONd teST A LITtle BiT   Moar comPLEX", "   But... This iS not THAT C
 args = ["Okay i thing you got it!!! "]
 [[exercise.case]]
 args = ["10"]
+[[exercise.case]]
+args = ["z"]
 
 [[exercise]]
 id = "exame/022-str_capitalizer"
@@ -3886,6 +3899,8 @@ args = ["SecONd teST A LITtle BiT   Moar comPLEX", "   But... This iS not THAT C
 args = ["Okay i thing you got it!!! "]
 [[exercise.case]]
 args = ["10"]
+[[exercise.case]]
+args = ["z"]
 
 [[exercise]]
 id = "exame/022-tab_mult"
@@ -4002,6 +4017,8 @@ args = ["1"]
 args = ["4"]
 [[exercise.case]]
 args = ["0"]
+[[exercise.case]]
+args = ["10"]
 
 [[exercise]]
 id = "exame/023-flood_fill"
@@ -4442,6 +4459,8 @@ args = ["13268"]
 args = ["-13268"]
 [[exercise.case]]
 args = ["0"]
+[[exercise.case]]
+args = ["9"]
 
 [[exercise]]
 id = "exame/023-ft_list_foreach"

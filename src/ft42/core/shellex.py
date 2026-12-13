@@ -19,6 +19,7 @@ Isso importa por três razões:
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import stat
 import tempfile
@@ -168,6 +169,41 @@ def _run_side(answer: str, case: Case, workdir: Path) -> _Side:
     )
     return _Side(result=result, tree=_snapshot(workdir),
                  modes=_modos(workdir))
+
+
+def _conselho_do_codigo(codigo: int, stderr: str) -> str:
+    """O que o código de saída quer dizer, e a primeira linha do stderr.
+
+    O relatório dizia só «confirma o nome do comando», e o stderr — que diz
+    exactamente o que correu mal — ficava escondido na evidência, que o ecrã
+    não mostra.
+    """
+    if codigo == 127:
+        texto = L("127 quer dizer «comando não encontrado»: o nome está mal "
+                  "escrito, ou o programa não existe aqui.",
+                  "127 means \"command not found\": the name is misspelt, or "
+                  "the program does not exist here.",
+                  "127 veut dire « commande introuvable » : le nom est mal "
+                  "écrit, ou le programme n'existe pas ici.")
+    elif codigo == 126:
+        texto = L("126 quer dizer que o ficheiro existe mas não se pode "
+                  "executar: falta o `chmod +x`?",
+                  "126 means the file exists but cannot be executed: is "
+                  "`chmod +x` missing?",
+                  "126 veut dire que le fichier existe mais ne peut pas être "
+                  "exécuté : il manque `chmod +x` ?")
+    else:
+        texto = L("Confirma o nome do comando e as opções que lhe deste.",
+                  "Check the command name and the options you gave it.",
+                  "Vérifie le nom de la commande et ses options.")
+    primeira = next((l.strip() for l in stderr.splitlines() if l.strip()), "")
+    if primeira:
+        #: O caminho do guião temporário não interessa a ninguém.
+        primeira = re.sub(r"^\S*resposta\.sh: (line|linha) \d+: ", "",
+                          primeira)
+        texto += " " + L("O erro foi: ", "The error was: ",
+                         "L'erreur était : ") + f"`{primeira[:120]}`"
+    return texto
 
 
 def _tree_diff(reference: dict[str, str], student: dict[str, str]) -> list[str]:
@@ -372,8 +408,8 @@ class ShellRunner:
                         f"Expected {reference.result.status}, got {student.result.status}."
                         " A non-zero code means the command failed.")
                 ),
-                fix=L("Confirma o nome do comando e as opções que lhe deste.",
-                    "Check the command name and the options you gave it."),
+                fix=_conselho_do_codigo(student.result.status,
+                                        student.result.stderr),
                 evidence=student.result.stderr.strip(),
             )
 

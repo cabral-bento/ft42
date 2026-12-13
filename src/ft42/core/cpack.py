@@ -88,6 +88,7 @@ def load_exercises(path: Path) -> list[CExercise]:
                 filename=_text(entry, "filename", where),
                 given=dict(given),
                 explanation=_text(entry, "explanation", where, required=False),
+                starter=_text(entry, "starter", where, required=False),
                 cases=tuple(
                     CCase(
                         args=_tuple(c, "args", where),

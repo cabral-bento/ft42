@@ -160,7 +160,9 @@ def cmd_next(ctx: app.Context) -> int:
                                               "nothing pending",
                                               "rien en attente")))
     for item in steps:
-        canvas.raw(f"   {ctx.palette.amber(item.id.split('/')[1])}  {item.title}")
+        #: O id inteiro: `001 Where am I?` e `001 The first target` lado a lado
+        #: não diziam de que trilho era cada um.
+        canvas.raw(f"   {ctx.palette.amber(item.id)}  {item.title}")
     gaps = ctx.learner.gaps()
     if gaps:
         canvas.blank().label(L("lacunas atrás", "gaps behind",
@@ -241,7 +243,10 @@ def cmd_declarar(ctx: app.Context, args) -> int:
 
     antes = len([e for e in ctx.exercises if ctx.learner.can_do(e.id)])
     novos = ctx.progress.declare(*sorted(fecho))
-    depois_ctx = app.Context(ctx.progress.path, palette=palette)
+    #: Na mesma língua: sem `lang`, o contexto novo lia a guardada e mudava
+    #: a do programa a meio — `--lang pt declarar` respondia em inglês.
+    depois_ctx = app.Context(ctx.progress.path, palette=palette,
+                             lang=ctx.lang)
     try:
         depois = len([e for e in depois_ctx.exercises
                       if depois_ctx.learner.can_do(e.id)])
@@ -655,6 +660,37 @@ def _lingua_antes_de_ler(argv: list[str]) -> str:
     return app.saved_lang()
 
 
+#: Os comandos que nasceram em português têm também um nome inglês. Os dois
+#: funcionam sempre; a ajuda mostra primeiro o da língua activa. Por dentro,
+#: tudo é tratado pelo nome português (`ALIASES` traduz).
+NOMES = {
+    "percurso": "path",
+    "ler": "read",
+    "lingua": "language",
+    "declarar": "declare",
+    "exame": "exam",
+}
+ALIASES = {en: pt for pt, en in NOMES.items()}
+
+
+def _comando(subparsers, nome: str, **kw):
+    """Um subcomando com o nome nas duas línguas, o da activa primeiro."""
+    from .core import idioma
+
+    ingles = NOMES[nome]
+    if idioma.ATUAL == "pt":
+        return subparsers.add_parser(nome, aliases=[ingles], **kw)
+    return subparsers.add_parser(ingles, aliases=[nome], **kw)
+
+
+def _opcao(parser, pt: str, en: str, **kw):
+    """Uma opção com o nome nas duas línguas, o da activa primeiro."""
+    from .core import idioma
+
+    nomes = (pt, en) if idioma.ATUAL == "pt" else (en, pt)
+    return parser.add_argument(*nomes, dest=pt.lstrip("-"), **kw)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = Parser(
         prog="ft42",
@@ -673,7 +709,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help=L("forçar a largura, para testar o desenho", "force the width, to test the drawing"))
     parser.add_argument("--lang", choices=("pt", "en", "fr"), default=None,
                         help=L("língua da biblioteca nesta execução", "the language for this run"))
-    parser.add_argument("--versao", action="store_true",
+    _opcao(parser, "--versao", "--version", action="store_true",
                         help=L("mostrar a versão e o que mudou", "show the version and what changed"))
     parser.add_argument("--ci", action="store_true",
                         help=L("modo não interativo: avalia, imprime e sai", "non-interactive mode: evaluate, print and exit"))
@@ -684,37 +720,49 @@ def build_parser() -> argparse.ArgumentParser:
     shell_parser = subparsers.add_parser(
         "shell", help=L("abrir um exercício de shell (número, id ou título)", "open a shell exercise (number, id or title)"))
     shell_parser.add_argument("exercise", nargs="?")
-    percurso_parser = subparsers.add_parser(
-        "percurso", help=L("o Common Core por milestone, ou um projeto", "the Common Core by milestone, or one project"))
+    percurso_parser = _comando(
+        subparsers, "percurso", help=L("o Common Core por milestone, ou um projeto", "the Common Core by milestone, or one project"))
     percurso_parser.add_argument("projeto", nargs="?", default="",
                                  help=L("id, nome ou pasta (ex. libft, py00)", "id, name or folder (e.g. libft, py00)"))
     subparsers.add_parser("list", help=L("listar todos os exercícios", "list every exercise"))
     subparsers.add_parser("next", help=L("o nível e o que fazer a seguir", "your level and what to do next"))
-    subparsers.add_parser("progress", help=L("progresso detalhado", "detailed progress"))
+    prog = subparsers.add_parser("progress", help=L("progresso detalhado", "detailed progress"))
+    prog_accao = prog.add_mutually_exclusive_group()
+    prog_accao.add_argument(
+        "--export", type=Path, metavar="FILE",
+        help=L("grava o progresso num JSON, para o levar para outra máquina",
+               "save your progress to a JSON file, to take to another machine",
+               "enregistre la progression dans un JSON, pour une autre "
+               "machine"))
+    prog_accao.add_argument(
+        "--import", dest="importar", type=Path, metavar="FILE",
+        help=L("junta um progresso exportado a este (não duplica)",
+               "merge an exported progress into this one (no duplicates)",
+               "fusionne une progression exportée (sans doublons)"))
     subparsers.add_parser(
         "doctor",
         help=L("ferramentas, segurança e conteúdo (com --ci valida os packs)", "tools, safety and content (with --ci, validates the packs)"))
-    lib_parser = subparsers.add_parser(
-        "ler", help=L("abrir uma página da biblioteca (conceito ou parte do nome)", "open a library page (concept or part of its name)"))
+    lib_parser = _comando(
+        subparsers, "ler", help=L("abrir uma página da biblioteca (conceito ou parte do nome)", "open a library page (concept or part of its name)"))
     lib_parser.add_argument("concept", nargs="?")
-    lang_parser = subparsers.add_parser(
-        "lingua", help=L("escolher a língua da biblioteca", "choose the language"))
+    lang_parser = _comando(
+        subparsers, "lingua", help=L("escolher a língua da biblioteca", "choose the language"))
     lang_parser.add_argument("lang", choices=("pt", "en", "fr"))
-    decl = subparsers.add_parser(
-        "declarar",
+    decl = _comando(
+        subparsers, "declarar",
         help=L("dizer que já sabes um conceito, e destrancar o que dele depende", "say you already know a concept, and open what depends on it"))
     decl.add_argument("conceito", nargs="*",
                       help=L("ids ou nomes de conceitos (ver `ft42 progress`)", "concept ids or names (see `ft42 progress`)"))
-    decl.add_argument("--nivel", type=int, metavar="N",
+    _opcao(decl, "--nivel", "--level", type=int, metavar="N",
                       help=L("declara tudo até ao nível N (0 a 5)", "declare everything up to level N (0 to 5)"))
-    decl.add_argument("--esquecer", action="store_true",
+    _opcao(decl, "--esquecer", "--forget", action="store_true",
                       help=L("retira a declaração em vez de a fazer", "remove the declaration instead of making it"))
-    decl.add_argument("--tudo", action="store_true",
+    _opcao(decl, "--tudo", "--all", action="store_true",
                       help=L("com --esquecer, apaga todas as declarações", "with --esquecer, remove every declaration"))
 
-    exam_parser = subparsers.add_parser(
-        "exame", help=L("sessão de exame cronometrada, como a real", "a timed exam session, like the real one"))
-    exam_parser.add_argument("--minutos", type=int, default=180,
+    exam_parser = _comando(
+        subparsers, "exame", help=L("sessão de exame cronometrada, como a real", "a timed exam session, like the real one"))
+    _opcao(exam_parser, "--minutos", "--minutes", type=int, default=180,
                              help=L("duração da sessão (por omissão 180)", "session length (180 by default)"))
     exam_parser.add_argument("--rank", default="02",
                              help=L("de que rank praticar (02 a 06)", "which rank to practise (02 to 06)"))
@@ -724,6 +772,36 @@ def build_parser() -> argparse.ArgumentParser:
         "reset", help=L("apagar o histórico de um exercício", "erase the history of an exercise"))
     reset_parser.add_argument("exercise")
     return parser
+
+
+def cmd_progress_ficheiro(ctx: app.Context, args) -> int:
+    """`ft42 progress --export` e `--import`: o progresso entre máquinas."""
+    import json
+
+    if args.export:
+        dados = ctx.progress.export()
+        args.export.write_text(json.dumps(dados, indent=1) + "\n")
+        print(" " + L(f"{len(dados['attempts'])} tentativa(s) gravadas em "
+                      f"{args.export}",
+                      f"{len(dados['attempts'])} attempt(s) saved to "
+                      f"{args.export}",
+                      f"{len(dados['attempts'])} tentative(s) enregistrées "
+                      f"dans {args.export}"))
+        return 0
+    try:
+        dados = json.loads(args.importar.read_text())
+        novas = ctx.progress.import_(dados)
+    except (OSError, ValueError) as exc:
+        print(" " + ctx.palette.red(L(
+            f"não consegui importar {args.importar}: {exc}",
+            f"could not import {args.importar}: {exc}",
+            f"impossible d'importer {args.importar} : {exc}")),
+            file=sys.stderr)
+        return 1
+    print(" " + L(f"{novas} tentativa(s) nova(s) importada(s)",
+                  f"{novas} new attempt(s) imported",
+                  f"{novas} nouvelle(s) tentative(s) importée(s)"))
+    return 0
 
 
 def cmd_versao(ctx: app.Context) -> int:
@@ -839,6 +917,8 @@ def main(argv: list[str] | None = None) -> int:
     #: A ajuda do argparse e os erros de argumentos já saem na língua certa.
     idioma.define(_lingua_antes_de_ler(Parser.argv))
     args = build_parser().parse_args(argv)
+    if getattr(args, "command", None) in ALIASES:
+        args.command = ALIASES[args.command]
     try:
         return _main(args)
     except KeyboardInterrupt:
@@ -939,6 +1019,8 @@ def _main(args) -> int:
             return app.run(ctx, screens.LibraryIndex(), clear=clear)
 
         if args.command == "progress":
+            if args.export or args.importar:
+                return cmd_progress_ficheiro(ctx, args)
             return app.run(ctx, screens.ProgressScreen(), clear=clear)
 
         if args.command == "shell":

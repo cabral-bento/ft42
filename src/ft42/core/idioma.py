@@ -281,6 +281,11 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "plain, works in any terminal",
         "sobre, marche dans n'importe quel terminal",
     ),
+    "aspecto.ascii": (
+        "só ASCII, para terminais que desenham mal os símbolos",
+        "ASCII only, for terminals that draw symbols badly",
+        "ASCII seulement, pour les terminaux qui dessinent mal les symboles",
+    ),
     "aspecto.nerd": (
         "traços pesados, logótipo e ícones por trilho",
         "heavy lines, a logo and per-track icons",

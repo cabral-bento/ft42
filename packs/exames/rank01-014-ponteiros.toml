@@ -1319,6 +1319,10 @@ args = [""]
 args = ["a"]
 [[exercise.case]]
 args = ["uma frase com espacos", "e outra"]
+[[exercise.case]]
+args = ["2147483647"]
+[[exercise.case]]
+args = ["z", "Zz Aa 09"]
 
 [[exercise]]
 id = "exame/014-swap_pointers"

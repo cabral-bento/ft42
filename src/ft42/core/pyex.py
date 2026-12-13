@@ -97,6 +97,8 @@ class PyExercise:
     cumprir o mesmo contrato que os outros três, e agora há um teste que
     compara os campos.
     """
+    starter: str = ""
+    """O ficheiro com que se começa no `ft42 rendu`, se o exercício der um."""
 
     @property
     def has_main(self) -> bool:
@@ -460,6 +462,7 @@ def _one(bloco: dict) -> PyExercise:
         given=dict(bloco.get("given", {})),
         hints=lista("hints"),
         explanation=texto("explanation", obrigatorio=False),
+        starter=texto("starter", obrigatorio=False),
         requires=lista("requires"),
         teaches=lista("teaches"),
         allowed_imports=(

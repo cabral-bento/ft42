@@ -69,3 +69,30 @@ def test_localiza_muda_o_texto_e_nao_a_solucao(exercicios):
 def test_portugues_fica_como_estava(exercicios):
     for e in exercicios[:50]:
         assert traducao.localiza(e, "pt") is e
+
+
+def test_nenhuma_traducao_ficou_para_tras():
+    """Quando o português muda, a tradução tem de ser revista.
+
+    A impressão do original fica em `packs/i18n/en/carimbos.json`. Depois de
+    rever a tradução: `python3 tools/carimba_traducoes.py`.
+    """
+    todos = [*load_shell_pack(), *load_make_pack(), *load_c_pack(),
+             *load_py_pack()]
+    velhas = traducao.desactualizadas(todos, "en")
+    assert not velhas, (
+        f"o original mudou e a tradução não: {velhas[:10]} — revê-as e corre "
+        "tools/carimba_traducoes.py")
+
+
+def test_um_original_mudado_e_apanhado(tmp_path):
+    import dataclasses
+    import shutil
+
+    shutil.copytree(traducao.PASTA, tmp_path / "i18n")
+    raiz = tmp_path / "i18n"
+    shell = load_shell_pack()
+    traducao.carimba(shell, "en", raiz)
+    assert traducao.desactualizadas(shell, "en", raiz) == []
+    mudado = [dataclasses.replace(shell[0], statement=shell[0].statement + "!")]
+    assert traducao.desactualizadas(mudado, "en", raiz) == [shell[0].id]

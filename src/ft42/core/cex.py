@@ -84,6 +84,10 @@ class CExercise:
     é permitida. É o caso mais estrito, e é o do `ft_strlen` — tratá-lo como
     "sem verificação" deixava passar um `return (strlen(s));`.
     """
+    starter: str = ""
+    """O ficheiro com que se começa, quando o exercício dá um: o código partido
+    do `broken_gnl`, as «partes aborrecidas» do `tsp`. O `ft42 rendu` põe-no
+    na pasta da resposta na primeira vez — nunca por cima do que lá está."""
 
     def __post_init__(self) -> None:
         if not self.cases:

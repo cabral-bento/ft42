@@ -116,3 +116,89 @@ def test_a_sessao_interactiva(capsys, tmp_path, pasta, monkeypatch):
     assert codigo == 0
     assert "Assignment name" in out
     assert "Well done" in out
+
+
+def test_o_broken_gnl_comeca_com_o_ficheiro_partido(capsys, tmp_path, pasta):
+    _corre(capsys, tmp_path, pasta, "--rank", "3", "--status")
+    sessao = json.loads((pasta / ".sessao.json").read_text())
+    assert sessao["actual"] == "exame/031-broken_gnl"
+    alvo = pasta / "rendu" / "broken_gnl" / "broken_gnl.c"
+    partido = alvo.read_text()
+    assert "BROKEN_GNL" in partido
+    #: E nunca por cima do que a pessoa já escreveu.
+    alvo.write_text("/* meu */\n")
+    _corre(capsys, tmp_path, pasta, "--rank", "3", "--next")
+    _corre(capsys, tmp_path, pasta, "--rank", "3", "--next")
+    assert alvo.read_text() == "/* meu */\n"
+
+
+def test_o_modo_exame_tem_relogio_e_sobe_por_nivel(capsys, tmp_path, pasta):
+    codigo, out = _corre(capsys, tmp_path, pasta, "--exam", "--minutes", "30",
+                         "--status")
+    assert codigo == 0 and "level 1/2" in out and "⏱ 29:" in out
+    sessao = json.loads((pasta / ".sessao.json").read_text())
+    assert sessao["modo"] == "exame" and sessao["fim"] > 0
+    eid = sessao["actual"]
+    nome = eid.split("-", 1)[1]
+    from ft42.core.cpack import load_c_pack
+
+    exercicio = {e.id: e for e in load_c_pack()}[eid]
+    (pasta / "rendu" / nome / exercicio.filename).write_text(exercicio.solution)
+    codigo, out = _corre(capsys, tmp_path, pasta, "--grade")
+    assert codigo == 0
+    sessao = json.loads((pasta / ".sessao.json").read_text())
+    assert sessao["nivel"] == 1
+    _, out = _corre(capsys, tmp_path, pasta, "--status")
+    assert "level 2/2" in out
+
+
+def test_o_tempo_acaba(capsys, tmp_path, pasta):
+    _corre(capsys, tmp_path, pasta, "--exam", "--status")
+    sessao = json.loads((pasta / ".sessao.json").read_text())
+    sessao["fim"] = 1.0
+    (pasta / ".sessao.json").write_text(json.dumps(sessao))
+    codigo, out = _corre(capsys, tmp_path, pasta, "--grade")
+    assert codigo == 1 and "Time is up" in out
+
+
+def test_a_revisao_traz_o_que_foi_resolvido_ha_dias(capsys, tmp_path, pasta):
+    import time
+
+    from ft42.core.progress import Progress
+
+    _, out = _corre(capsys, tmp_path, pasta, "--review", "--status")
+    assert "Nothing to review" in out
+    with Progress(tmp_path / "p.db") as p:
+        p.record("exame/020-fizzbuzz", passed=False)
+        p.record("exame/020-fizzbuzz", passed=True)
+        p._conn.execute("UPDATE attempts SET at = ?", (time.time() - 9 * 86400,))
+        p._conn.commit()
+    codigo, out = _corre(capsys, tmp_path, pasta, "--review", "--status")
+    assert codigo == 0 and "fizzbuzz" in out
+
+
+def test_watch_corrige_quando_o_ficheiro_muda(capsys, tmp_path, pasta,
+                                              monkeypatch):
+    from ft42 import app, rendu
+
+    _corre(capsys, tmp_path, pasta, "--status")
+    alvo = pasta / "rendu" / "first_word" / "first_word.c"
+    gravacoes = iter([_solucao("exame/020-first_word")])
+
+    def dorme(_):
+        #: A pessoa grava no editor entre duas voltas.
+        texto = next(gravacoes, None)
+        if texto is not None:
+            alvo.write_text(texto)
+
+    monkeypatch.setattr(rendu.time, "sleep", dorme)
+    with app.Context(tmp_path / "p.db", lang="en") as ctx:
+        sessao = rendu.Sessao(pasta)
+        conjunto = rendu._conjunto(ctx, "exame", "02")
+        corrida = rendu._Corrida(ctx, sessao, conjunto,
+                                 ctx.by_id[sessao.actual])
+        assert rendu.vigia(corrida, pausa=0, voltas=3) == 0
+    out = capsys.readouterr().out
+    assert "Well done" in out
+    assert json.loads((pasta / ".sessao.json").read_text())["actual"] \
+        != "exame/020-first_word"

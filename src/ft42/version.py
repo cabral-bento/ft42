@@ -3,11 +3,15 @@
 Uma só fonte de verdade: o `ft42 --versao`, o `doctor` e o README leem daqui.
 """
 
-VERSION = "1.12.0"
+VERSION = "1.13.0"
 
 #: O que mudou, do mais recente para o mais antigo. Cada linha é uma fase do
 #: plano em docs/PLANO.md.
 CHANGELOG = (
+    ("1.13.0", "o rendu ganha --watch, --exam com relogio, --review e --weak, "
+               "e ficheiros de partida; comandos com nome ingles; progresso "
+               "entre maquinas; aspecto ascii; e casos de fronteira nos "
+               "exames dos ranks 01 e 02"),
     ("1.12.0", "tudo em ingles por omissao, com o portugues intacto; `ft42 "
                "rendu` pratica os exames como no examshell, numa pasta e no "
                "teu editor; e os exames dos ranks 03 a 05 passaram a ter "
@@ -65,6 +69,10 @@ CHANGELOG = (
 #: O changelog em inglês, pela versão. O português fica no `CHANGELOG`, que é
 #: o original; o francês recua para o inglês.
 CHANGELOG_EN = {
+    "1.13.0": "rendu gains --watch, --exam with a clock, --review and --weak, "
+              "and starter files; English command names; progress across "
+              "machines; an ascii look; and boundary cases in the rank 01 and "
+              "02 exams",
     "1.12.0": "everything in English by default, with Portuguese intact; "
               "`ft42 rendu` practises the exams like the examshell, in a "
               "folder and in your editor; and the rank 03 to 05 exams now "
