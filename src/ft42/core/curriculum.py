@@ -17,6 +17,8 @@ dizer *porque* é que algo está trancado e o que estudar para o destrancar.
 
 from __future__ import annotations
 
+from .idioma import L
+
 import enum
 import heapq
 from collections import defaultdict
@@ -41,14 +43,10 @@ class Level(enum.IntEnum):
 
     @property
     def label(self) -> str:
-        return {
-            Level.ZERO: "começar do zero",
-            Level.INICIANTE: "iniciante",
-            Level.BASE: "base",
-            Level.INTERMEDIO: "intermédio",
-            Level.AVANCADO: "avançado",
-            Level.PERITO: "perito",
-        }[self]
+        """O nome do nível na língua actual (as traduções estão no catálogo)."""
+        from .idioma import ATUAL, t
+
+        return t(f"nivel.{int(self)}", ATUAL)
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,7 +63,8 @@ class Concept:
 
     def __post_init__(self) -> None:
         if not self.id:
-            raise ValueError("um conceito precisa de id")
+            raise ValueError(L("um conceito precisa de id",
+                "a concept needs an id"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,7 +84,8 @@ class Item:
 
     def __post_init__(self) -> None:
         if not self.id:
-            raise ValueError("um item precisa de id")
+            raise ValueError(L("um item precisa de id",
+                "an item needs an id"))
 
 
 class CurriculumError(ValueError):
@@ -128,19 +128,24 @@ class Curriculum:
             for required in concept.requires:
                 if required not in self.concepts:
                     raise CurriculumError(
-                        f"conceito '{concept.id}' exige '{required}', que não existe"
+                        L(f"conceito '{concept.id}' exige '{required}', que não existe",
+                            f"concept '{concept.id}' requires '{required}', which does not exist")
                     )
                 if self.concepts[required].level > concept.level:
                     raise CurriculumError(
-                        f"conceito '{concept.id}' ({concept.level.name}) exige "
+                        L(f"conceito '{concept.id}' ({concept.level.name}) exige "
                         f"'{required}' ({self.concepts[required].level.name}), "
-                        "que é de nível mais alto"
+                        "que é de nível mais alto",
+                            f"concept '{concept.id}' ({concept.level.name}) requires "
+                            f"'{required}' ({self.concepts[required].level.name}), "
+                            "which is a higher level")
                     )
         for item in self.items.values():
             for ref in (*item.requires, *item.teaches):
                 if ref not in self.concepts:
                     raise CurriculumError(
-                        f"item '{item.id}' refere o conceito '{ref}', que não existe"
+                        L(f"item '{item.id}' refere o conceito '{ref}', que não existe",
+                            f"item '{item.id}' refers to the concept '{ref}', which does not exist")
                     )
         self.concept_order()  # levanta se houver ciclo
 
@@ -180,7 +185,8 @@ class Curriculum:
 
         if len(order) != len(self.concepts):
             stuck = sorted(set(self.concepts) - set(order))
-            raise CurriculumError(f"dependência circular entre conceitos: {stuck}")
+            raise CurriculumError(L(f"dependência circular entre conceitos: {stuck}",
+                f"circular dependency between concepts: {stuck}"))
         return order
 
     # -- travamento --------------------------------------------------------
@@ -200,8 +206,10 @@ class Curriculum:
             return ""
         names = [self.concepts[c].name for c in missing]
         if len(names) == 1:
-            return f"Falta dominar: {names[0]}."
-        return "Falta dominar: " + ", ".join(names[:-1]) + f" e {names[-1]}."
+            return L(f"Falta dominar: {names[0]}.",
+                f"Still to master: {names[0]}.")
+        return L("Falta dominar: " + ", ".join(names[:-1]) + f" e {names[-1]}.",
+            "Still to master: " + ", ".join(names[:-1]) + f" and {names[-1]}.")
 
     def prerequisite_path_for_concept(
         self, concept_id: str, mastered: set[str]

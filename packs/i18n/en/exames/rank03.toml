@@ -1,0 +1,29 @@
+#  packs/exames/rank03.toml: imported from 42_examshell, already in English.
+
+[[exercise]]
+id = "exame/031-broken_gnl"
+original = true
+
+[[exercise]]
+id = "exame/031-filter"
+original = true
+
+[[exercise]]
+id = "exame/032-n_queens"
+original = true
+
+[[exercise]]
+id = "exame/032-permutations"
+original = true
+
+[[exercise]]
+id = "exame/032-powerset"
+original = true
+
+[[exercise]]
+id = "exame/032-rip"
+original = true
+
+[[exercise]]
+id = "exame/032-tsp"
+original = true

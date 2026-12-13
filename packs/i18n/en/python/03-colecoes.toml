@@ -1,0 +1,571 @@
+#  English text for packs/python/03-colecoes.toml.
+
+[[exercise]]
+id = "python/031"
+title = '''The first and the last'''
+statement = '''
+Read a line with space-separated words and print two lines: the first word and
+the last.
+
+    ana bo cid
+    -> ana
+       cid
+
+`split()` breaks the line into a list.'''
+hints = ['''`input().split()` returns a list of words.''', '''The first element is `[0]`.''', '''The last is `[-1]` — you do not need `len`.''']
+explanation = '''
+`[-1]` counts from the end: it is the last one, without computing anything. In C
+you would write `palavras[n - 1]` and there would have to be a correct `n`; here
+the negative index is part of the language.
+
+`split()` with no arguments splits on any number of spaces and ignores those at
+the ends, so `"  a   b "` gives `['a', 'b']`.'''
+
+[[exercise]]
+id = "python/032"
+title = '''Counting from the end'''
+statement = '''
+Read a line with words and print the **second to last** element.
+
+If the line has only one word, print that word.'''
+hints = ['''The second to last is `[-2]`.''', '''With only one word, `[-2]` raises `IndexError`.''', '''Test `len(palavras) == 1` first.''']
+explanation = '''
+The negative index protects against nothing: `[-2]` on a one-element list gives
+`IndexError` exactly like `[1]`. The safety net belongs to slices, not to
+indices.
+
+In C, the same mistake would read memory outside the array and probably not
+complain — it is the difference between a program that stops and a program that
+lies.'''
+
+[[exercise]]
+id = "python/033"
+title = '''A slice'''
+statement = '''
+Read a line with words and print, separated by spaces, all of them **except the
+first and the last**.
+
+    a b c d e
+    -> b c d
+
+With two words or fewer, print an empty line.'''
+hints = ['''The slice `[1:-1]` drops the first and the last.''', '''`" ".join(list)` joins the list with spaces.''', '''An impossible slice gives an empty list, and `join` of an empty list gives an empty text.''']
+explanation = '''
+The slice needs no special cases: `[1:-1]` of a two-element list gives `[]`, and
+`join` of that gives `""`. No `if` was needed.
+
+It is the difference that saves the most code compared with C, where the same
+operation is a loop with two indices and a test for the degenerate case.'''
+
+[[exercise]]
+id = "python/034"
+title = '''Backwards'''
+statement = '''
+Read a line with words and print two lines:
+
+1. the words in reverse order, separated by spaces
+2. the original line with the characters reversed
+
+    ab cd
+    -> cd ab
+       dc ba'''
+hints = ['''A slice with step `-1` reverses: `lista[::-1]`.''', '''It works the same on a text: `linha[::-1]`.''', '''Keep the line before splitting it: you need both forms.''']
+explanation = '''
+`[::-1]` is "from start to end, back to front". It works for lists, texts and
+tuples, because the slice belongs to the sequence, not to the list.
+
+Reversing a string in C is a loop with two indices closing in — and it is a rank
+02 exercise. Here it is eight characters.'''
+
+[[exercise]]
+id = "python/035"
+title = '''Adding to the list'''
+statement = '''
+Read three lines, each with one word, add them to an empty list and print two
+lines: the list (as Python shows it) and how many elements it has.'''
+hints = ['''Start with `lista = []`.''', '''`append` adds **one** element to the end.''', '''`print(lista)` shows it with square brackets and commas.''']
+explanation = '''
+`append` grows the list without thinking about sizes: there is no `malloc`, no
+`realloc`, no capacity to manage. Underneath there is exactly that, done by the
+interpreter.
+
+And notice `print(lista)`: it prints the list's **representation**, with quotes
+around the texts. To print the contents without decoration, you use `join`.'''
+
+[[exercise]]
+id = "python/036"
+title = '''append is not extend'''
+statement = '''
+Start from `base = [1, 2]` and `extra = [3, 4]` and print two lines:
+
+1. what `base + extra` gives with `append`
+2. what `base + extra` gives with `extend`
+
+Use a copy of the base for each one, so you do not mix the two results.'''
+hints = ['''`append` adds **one** element — and a list is one element.''', '''`extend` adds the elements **inside** it.''', '''Copy the base with `base[:]` before each operation.''']
+explanation = '''
+`append(extra)` gives `[1, 2, [3, 4]]`: a list with three elements, the third
+being a list. `extend(extra)` gives `[1, 2, 3, 4]`.
+
+Mixing them up is the most common list mistake, and the symptom shows up far
+away: a loop that expected numbers gets a list and raises `TypeError` on a line
+that has nothing wrong with it.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/037"
+title = '''insert and pop'''
+statement = '''
+Start from `lista = [1, 2, 3]` and print **three lines**:
+
+1. the list after inserting `0` at the start
+2. the element that `pop()` with no arguments removes
+3. the list after that `pop`'''
+hints = ['''`insert(position, value)` puts it before that position.''', '''`pop()` with no arguments removes **from the end** and returns what it removed.''', '''Keep what `pop` returned in a variable before printing the list.''']
+explanation = '''
+`append` and `pop()` together make a stack, and it is push_swap's structure.
+`insert(0, x)` and `pop(0)` make a queue — but they are expensive, because they
+shift every element.
+
+In C, the stack would be an array with a top index, or a linked list. Here it is
+already made, and `pop()` returns the value instead of leaving it behind.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/038"
+title = '''Deleting by value and by position'''
+statement = '''
+Read a line with words and a second line with **one** word. Print the list of the
+first line's words without the second line's word — and delete only the
+**first** occurrence.
+
+If the word is not there, print the list as it is.'''
+hints = ['''`remove(value)` deletes the first occurrence of that value.''', '''If the value does not exist, `remove` raises `ValueError`.''', '''Test with `if alvo in palavras:` before removing.''']
+explanation = '''
+`remove` works by **value** and deletes only the first occurrence; `del lista[i]`
+and `pop(i)` work by **position**.
+
+The `in` before `remove` is the "look before you leap" pattern (LBYL). The
+alternative — trying and catching the `ValueError` — is the "ask forgiveness, not
+permission" pattern (EAFP), and it is the one Python prefers. It is left for the
+exceptions concept.'''
+
+[[exercise]]
+id = "python/039"
+title = '''Does it belong?'''
+statement = '''
+Read a line with words and a second line with one word. Print `sim` if the second
+is in the first, and `nao` if it is not.'''
+hints = ['''The operator is called `in`.''', '''`alvo in palavras` returns `True` or `False`.''', '''`if alvo in palavras: print("sim")` else `print("nao")`.''']
+explanation = '''
+`in` over a list walks it until it finds a match: it is linear, like the loop you
+would write in C. Over a **set** or a **dictionary** it is immediate, because the
+hash goes straight to the spot.
+
+With ten elements you do not notice. With a hundred thousand, the difference is
+between instant and unusable — and it is the reason sets exist.'''
+
+[[exercise]]
+id = "python/040"
+title = '''sorted is not sort'''
+statement = '''
+Read a line with words and print **three lines**:
+
+1. the sorted list, with `sorted`
+2. the original list, right after (to show it did not change)
+3. the list after `.sort()`'''
+hints = ['''`sorted(list)` returns a **new** list.''', '''`list.sort()` changes the list and returns `None`.''', '''Print `sorted` first, then the original, and only sort at the end.''']
+explanation = '''
+`sorted` returns; `sort` changes. The trap is writing `lista = lista.sort()`,
+which puts `None` in the variable — because the methods that change a collection
+in Python return `None` on purpose, so they are not confused with those that
+return a copy.
+
+The same rule holds for `reverse()` and `reversed()`, and for `append` (which
+does not return the list).'''
+
+[[exercise]]
+id = "python/041"
+title = '''Sorting backwards, and by length'''
+statement = '''
+Read a line with words and print two lines:
+
+1. the words in reverse alphabetical order
+2. the words by length, from shortest to longest
+
+Print the lists as Python shows them.'''
+hints = ['''`sorted` accepts `reverse=True`.''', '''And it accepts `key=`, a function applied to each element before comparing.''', '''To sort by length, the function is `len`: `sorted(p, key=len)`.''']
+explanation = '''
+`key=` is the idea that replaces `qsort` with a comparison function: instead of
+saying "how to compare two", you say "by which value to sort". It is less code
+and there is no way to flip the sign of the result.
+
+Sorting is **stable**: elements with the same key stay in the order they were.
+So sorting by length keeps the alphabetical order within each length, if you sort
+alphabetically first.'''
+
+[[exercise]]
+id = "python/042"
+title = '''Adding and repeating lists'''
+statement = '''
+Print **three lines**, without reading anything:
+
+1. `[1, 2] + [3]`
+2. `[0] * 4`
+3. `len([0] * 4 + [1, 2])`'''
+hints = ['''`+` between lists concatenates.''', '''`*` between a list and an integer repeats.''', '''Three `print`s with the statement's three expressions.''']
+explanation = '''
+`[0] * n` is the way to create a list of known size — the equivalent of a
+`calloc` of `n` zeros.
+
+But careful with lists inside lists: `[[0] * 3] * 2` creates **two references to
+the same list**, and changing `m[0][0]` changes `m[1][0]`. For a real matrix you
+use a comprehension, which is the next concept.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/043"
+title = '''A matrix is a list of lists'''
+statement = '''
+Start from this matrix:
+
+    m = [[1, 2, 3], [4, 5, 6]]
+
+Print **three lines**: the number of rows, the number of columns, and the element
+in the second row and third column.'''
+hints = ['''`len(m)` gives the number of rows.''', '''The number of columns is the length of a row: `len(m[0])`.''', '''Indices count from zero: the second row is `m[1]`, the third column is `[2]`.''']
+explanation = '''
+There are no matrices in Python: there are lists of lists, and each row can even
+have a different length. That is why the number of columns is measured on a
+specific row.
+
+In C, `int m[2][3]` is a contiguous block and the compiler knows both dimensions.
+Here, `m` is a list of two pointers to two lists — which is exactly the `char **`
+that `ft_split` returns.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/044"
+title = '''The tuple does not change'''
+statement = '''
+Start from `t = (1, 2, 3)` and print **three lines**: the first element, the
+length, and the tuple converted into a list.'''
+hints = ['''Indices and `len` work the same as for a list.''', '''`list()` converts any sequence into a list.''', '''`print(t[0])`, `print(len(t))`, `print(list(t))`.''']
+explanation = '''
+A tuple is a list that does not change: it has no `append`, no `sort`, and trying
+`t[0] = 9` raises `TypeError`.
+
+It serves for what is a single block — a pair of coordinates, a row of a table —
+and to be a dictionary key, something a list cannot be, precisely because it
+could change after going in.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/045"
+title = '''Unpacking and swapping'''
+statement = '''
+Read two lines, `a` and `b`. Print them swapped, one per line, using **a single**
+swap instruction and no helper variable.'''
+hints = ['''You can assign to two variables at once: `x, y = 1, 2`.''', '''The right-hand side is evaluated **entirely** before any assignment.''', '''The swap is `a, b = b, a`.''']
+explanation = '''
+The right-hand side builds a tuple `(b, a)` and only then unpacks it into the two
+variables — that is why no `tmp` is needed, and why it works.
+
+In C, `a = b; b = a;` loses the value of `a`, and the honest swap needs three
+lines or an XOR trick. This is the one line of Python that people coming from C
+never forget.'''
+
+[[exercise]]
+id = "python/046"
+title = '''A dictionary'''
+statement = '''
+Start from `idades = {"ana": 30, "bo": 25}` and print **three lines**: `ana`'s
+age, the dictionary after adding `cid` with 40, and how many people it has.'''
+hints = ['''You read it with `idades["ana"]`.''', '''You add by writing to a key that does not exist yet.''', '''The `len` of a dictionary is the number of pairs.''']
+explanation = '''
+Writing to a key that does not exist **creates** the pair; in C it would be a
+memory error. Reading a key that does not exist raises `KeyError`, which is the
+other half of the story.
+
+The print order is insertion order — guaranteed since Python 3.7. In C, the
+equivalent is a hand-written hash table, which is the `ft_hashmap` project nobody
+asks for and everyone ends up writing.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/047"
+title = '''get, for when the key may not exist'''
+statement = '''
+Start from `idades = {"ana": 30}`. Read a line with a name and print that
+person's age, or `0` if they are not in the dictionary.
+
+Do not use `if`: use `get`.'''
+hints = ['''`get` accepts a second argument: the default value.''', '''`idades.get(nome, 0)` returns `0` when the key does not exist.''', '''`print(idades.get(nome, 0))`.''']
+explanation = '''
+`d[k]` says "it has to be there" and raises `KeyError` if it is not.
+`d.get(k, default)` says "if it is not there, I use this". Choosing wrong is the
+most common dictionary mistake: a `KeyError` in production is usually a missing
+`get`.
+
+And `get` without a second argument returns `None`, which is different from `0`
+— in a counter, `None + 1` blows up.'''
+
+[[exercise]]
+id = "python/048"
+title = '''Counting occurrences'''
+statement = '''
+Read a line with words and print, one per line and **in alphabetical order**,
+each different word and how many times it appears, separated by a space.
+
+    a b a
+    -> a 2
+       b 1'''
+hints = ['''A dictionary from word to count, built in a `for`.''', '''`get(palavra, 0) + 1` handles the first encounter and the following ones.''', '''To print in order: `for p in sorted(contagem):`.''']
+explanation = '''
+It is the idiom that replaces the shell's `sort | uniq -c`, and it is the same in
+any language with dictionaries.
+
+`sorted(contagem)` goes through the **keys** — iterating a dictionary gives the
+keys, not the pairs. For the pairs, `contagem.items()`.
+
+`print(a, b)` with two arguments puts a space between them. No f-string needed.'''
+
+[[exercise]]
+id = "python/049"
+title = '''Going through the pairs'''
+statement = '''
+Start from `precos = {"pao": 1, "leite": 2, "ovos": 3}` and print one line per
+pair, in the format `chave=valor`, **in alphabetical order of the key**.
+
+    leite=2
+    ovos=3
+    pao=1'''
+hints = ['''`.items()` gives the pairs, and a `for` can unpack them into two variables.''', '''`sorted` on pairs sorts by the first element of each pair.''', '''`for chave, valor in sorted(precos.items()):`''']
+explanation = '''
+`items()` gives `(key, value)` tuples, and `for chave, valor in ...` unpacks them
+— it is the same unpacking as the variable swap.
+
+`sorted` over tuples compares element by element: first the key and, on a tie,
+the value. It is lexicographic order, the same as the shell's `sort`.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/050"
+title = '''Keys and values'''
+statement = '''
+Start from `precos = {"pao": 1, "leite": 2}` and print **three lines**: the keys
+sorted (as a list), the sum of the values, and `sim` or `nao` for the question
+"does the key `ovos` exist?"'''
+hints = ['''`.keys()` gives the keys and `.values()` the values.''', '''`sum` accepts the values directly: `sum(precos.values())`.''', '''`in` on a dictionary asks about the **keys**.''']
+explanation = '''
+`in` on a dictionary looks at the keys, never at the values — and it is
+immediate, because that is what hashing solves. To search the values,
+`in precos.values()`, which is already linear.
+
+`sorted(precos.keys())` and `sorted(precos)` give the same: iterating a dictionary
+is iterating the keys. The explicit `.keys()` is clearer when read aloud.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/051"
+title = '''Without repeats'''
+statement = '''
+Read a line with words and print two lines:
+
+1. how many different words there are
+2. the different words, **in alphabetical order**, separated by spaces'''
+hints = ['''`set(list)` drops the repeats.''', '''The `len` of the set gives how many different elements there are.''', '''Sort before printing: a set has no order.''']
+explanation = '''
+A set has **no** order at all, and the order in which Python goes through it can
+change from run to run: text hashing is seeded when the process starts. Printing
+a set directly gives different results on different runs, and that is why this
+exercise asks for `sorted`.
+
+That is also the reason this track never prints raw sets: the grader runs the
+reference and your answer in different processes, and comparing them would need
+the order to be stable.'''
+
+[[exercise]]
+id = "python/052"
+title = '''Intersection and difference'''
+statement = '''
+Read two lines with words. Print **three lines**, each sorted and separated by
+spaces:
+
+1. the words that are in both
+2. those that are only in the first
+3. all of them, without repeats'''
+hints = ['''Convert both lines into sets.''', '''`a & b` is the intersection, `a - b` the difference, `a | b` the union.''', '''Sort each result before joining it with spaces.''']
+explanation = '''
+Three operations, three characters, and each would be a double loop in C. It is
+the argument for choosing the right structure before writing the algorithm.
+
+The operators are the bitwise ones (`&`, `|`, `-`) because the idea is the same:
+a set is a membership vector, and the intersection is a logical AND element by
+element.'''
+
+[[exercise]]
+id = "python/053"
+title = '''Two variables, one list'''
+statement = '''
+Write exactly this and print the two lists, one per line:
+
+    a = [1, 2]
+    b = a
+    b.append(3)
+
+Before running it, bet on what will come out.'''
+hints = ['''`b = a` copies nothing.''', '''The two variables are two names for the same list.''', '''So the two lines will be the same.''']
+explanation = '''
+`b = a` copies the **reference**, not the list. It is the same as two C pointers
+to the same block — with the difference that in C there is a `*` to warn you and
+here there is nothing.
+
+This is not a defect: it is what makes passing a list to a function cheap. It is
+also the reason the next exercise exists.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/054"
+title = '''Copying for real'''
+statement = '''
+Start from `a = [1, 2]`. Make an independent copy, add `3` to it, and print both
+lists — the original first.
+
+The original must still have two elements.'''
+hints = ['''A slice of everything creates a new list: `a[:]`.''', '''`list(a)` does the same.''', '''Then add to `b` and print both.''']
+explanation = '''
+`a[:]`, `list(a)` and `a.copy()` do the same: a new list with the **same
+references** inside. It is called a shallow copy.
+
+With numbers and texts that is enough, because they do not change. With lists
+inside lists it is not: the inner lists are still shared, and that is what
+`copy.deepcopy` is for — which is the next exercise.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/055"
+title = '''Shallow copy and deep copy'''
+statement = '''
+Start from `m = [[1, 2], [3, 4]]`.
+
+Make a shallow copy (`m[:]`) and a deep one (`copy.deepcopy(m)`). In each, change
+the first element of the first row to `9`. Print **three lines**: the original
+matrix after both changes, the shallow copy and the deep copy.'''
+hints = ['''`copy.deepcopy` needs `import copy`.''', '''The shallow copy shares the inner lists: changing it changes the original.''', '''The deep one shares nothing, so the original does not see the change.''']
+explanation = '''
+The shallow copy copied the outer list and **not** the inner ones:
+`superficial[0]` is the same list as `m[0]`, so the original also got the `9`.
+
+`deepcopy` goes down recursively and copies everything. It is more expensive, and
+it is what you want when the structure has levels.
+
+In C the distinction is the same and has well-known names: copying the `char **`
+or also copying each `char *`. Whoever copies only the outer one and frees the
+original is left with dangling pointers.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/056"
+title = '''A function can change the list it receives'''
+statement = '''
+Write a function `juntar(lista)` that adds `99` to the list it receives and
+returns nothing. Call it with `[1, 2]` stored in a variable and print the
+variable after the call.'''
+hints = ['''The function receives the list's reference, not a copy.''', '''An `append` inside the function changes the outer list.''', '''Define with `def juntar(lista):`, call, and print the variable.''']
+explanation = '''
+Passing a list to a function is passing the reference: the function touches the
+caller's list. It is C's `int *`, without the `&`.
+
+The rule that avoids surprises: either the function **changes** what it receives
+and returns nothing, or it **returns** something new and does not touch what it
+received. Doing both is how libft functions become hard to use.
+
+With numbers and texts there is no doubt at all: they are immutable, and `n += 1`
+inside the function is not seen outside.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/057"
+title = '''Minimum, maximum and average'''
+statement = '''
+Read a line with space-separated integers and print **three lines**: the
+smallest, the largest and the average with two decimal places.
+
+    1 2 3 4
+    -> 1
+       4
+       2.50'''
+hints = ['''Convert each word into an integer before comparing: `int(x)`.''', '''`min` and `max` accept a list directly.''', '''The average is `sum(numeros) / len(numeros)`, formatted with `:.2f`.''']
+explanation = '''
+Without the conversion, `min(["10", "9"])` would give `"10"`: comparing texts is
+comparing character by character, and `"1"` comes before `"9"`.
+
+`[int(x) for x in ...]` is a list comprehension — it shows up here in passing and
+has its own concept next. It reads "an `int(x)` for each `x`".'''
+
+[[exercise]]
+id = "python/058"
+title = '''How many meet the condition'''
+statement = '''
+Read a line with space-separated integers and print two lines: how many are even
+and how many are negative.'''
+hints = ['''Two counters at zero before the loop.''', '''A number is even when `n % 2 == 0`.''', '''The two `if`s are independent: a number can count in both.''']
+explanation = '''
+Two separate `if`s, not an `if/else`: the two conditions do not exclude each
+other, and `-4` counts in both. Putting an `elif` here is the classic mistake, and
+the symptom is a count that is wrong only with negative even numbers.
+
+Notice that `-4 % 2` is `0` in Python **and** in C: the difference in the
+remainder's sign only shows up with divisors that do not divide exactly.'''
+
+[[exercise]]
+id = "python/059"
+title = '''Flattening a list of lists'''
+statement = '''
+Start from `m = [[1, 2], [3], [], [4, 5]]` and print a single list, with all the
+elements in the same order:
+
+    [1, 2, 3, 4, 5]'''
+hints = ['''Start with an empty list and go through the rows.''', '''For each row, you want the elements **inside**.''', '''It is `extend`, not `append`.''']
+explanation = '''
+Here the difference between `append` and `extend` stops being theory: with
+`append` the result would be `[[1, 2], [3], [], [4, 5]]` again.
+
+The empty list needs no special case: `extend([])` does nothing. Once again, the
+degenerate case sorts itself out.
+
+With comprehensions this is written in one line, and it is one of the next
+concept's exercises.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/060"
+title = '''An inventory'''
+statement = '''
+Read lines in the format `categoria:artigo` until the end of input. Print the
+categories **in alphabetical order** and, on each line, the category followed by
+a colon and that category's items in input order, separated by comma and space.
+
+    fruta:maca
+    peixe:atum
+    fruta:pera
+    -> fruta: maca, pera
+       peixe: atum
+
+Read with a loop over `sys.stdin` — do not use `input()`, which blows up at the
+end of input.'''
+hints = ['''`for linha in sys.stdin:` goes through every line and stops at the end.''', '''`split(":", 1)` splits only on the first colon and gives two parts.''', '''If the category does not exist yet, create an empty list for it before the `append`.''']
+explanation = '''
+A dictionary of lists is the structure for "group by". The step people forget is
+creating the list the first time — hence the `if categoria not in inventario`.
+`collections.defaultdict` does that on its own, and it shows up in the modules
+concept.
+
+The `split(":", 1)` with a limit is deliberate: an item with a colon in its name
+does not split the line into three. Reading `split`'s limit is what separates a
+parser that works from one that works on the examples.
+
+And `for linha in sys.stdin` is the way to read to the end: `input()` raises
+`EOFError` when input runs out, and a program that reads an unknown number of
+lines cannot depend on that.'''

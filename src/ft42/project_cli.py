@@ -1,0 +1,479 @@
+"""`ft42 project`: avaliar o projeto de uma pasta, com as opções que o afinam.
+
+Antes chamava-se `ft42 projeto` e tinha uma opção. Agora tem as que se pedem
+a um tester a sério: ver os testes a correr um a um (`--verbose`), só o
+veredito (`--quiet`), escolher fases (`--only`, `--skip`), parar na primeira
+falha (`--fail-fast`), forçar o contrato (`--subject`), filtrar por gravidade
+(`--min`), e uma saída para máquinas (`--json`).
+
+O relatório é sempre o mesmo objecto; as opções só mudam o que se mostra e
+quando. O motor (`core/project.py`) não sabe nada de terminais: avisa um
+ouvinte, e é aqui que se decide o que fazer com cada aviso.
+"""
+
+from __future__ import annotations
+
+import argparse
+import difflib
+import json
+import sys
+from pathlib import Path
+
+from .core.idioma import L
+from .ui.screen import display_width, reflow, truncate
+
+#: As gravidades pelo nome, para o `--min`.
+NIVEIS = {"hint": 10, "warn": 20, "leak": 30, "fail": 40, "blocker": 50}
+
+
+def add_parser(subparsers) -> argparse.ArgumentParser:
+    p = subparsers.add_parser(
+        "project",
+        help=L("avalia um projeto (por omissão, a pasta actual)",
+                               "evaluate a project (the current folder by default)"),
+        description="Evaluate the project in a folder, on an isolated copy. "
+                    "Nothing in the original is touched.",
+    )
+    p.add_argument("path", nargs="?", default=".",
+                   help=L("a pasta do projeto (por omissão, a actual)",
+                               "the project folder (default: the current one)"))
+    mostrar = p.add_argument_group("what to show")
+    modo = mostrar.add_mutually_exclusive_group()
+    modo.add_argument(
+        "-v", "--verbose", "--live", dest="verbose", action="store_true",
+        help=L("mostra cada fase e cada teste à medida que corre, com a "
+               "dica e os detalhes de cada erro",
+               "show every phase and every test as it runs, with the hint "
+               "and the details of each error"))
+    modo.add_argument("-q", "--quiet", action="store_true",
+                      help=L("só a linha do veredito (e o código de saída)",
+                               "only the verdict line (and the exit code)"))
+    modo.add_argument("--json", action="store_true",
+                      help=L("o relatório inteiro em JSON, para scripts e CI",
+                          "the whole report as JSON, for scripts and CI"))
+    mostrar.add_argument(
+        "--failures", action="store_true",
+        help=L("com --verbose, mostra só os testes que falham",
+                               "with --verbose, show only the tests that fail"))
+    mostrar.add_argument(
+        "--min", choices=tuple(NIVEIS), default="hint", metavar="LEVEL",
+        help=L("esconde achados abaixo deste nível: ",
+               "hide findings below this level: ") + ", ".join(NIVEIS))
+    mostrar.add_argument(
+        "--evidence", type=int, default=6, metavar="N",
+        help=L("linhas de prova por achado (6 por omissão, 0 esconde)",
+                               "lines of raw evidence per finding (default 6, 0 hides it)"))
+    mostrar.add_argument("--no-hints", action="store_true",
+                         help=L("esconde a dica do que fazer em cada achado",
+                          "hide the hint of what to do about each finding"))
+    mostrar.add_argument("--brief", action="store_true",
+                         help=L("só os títulos: sem porquê, dica nem prova",
+                               "titles only: no why, hint or evidence"))
+    mostrar.add_argument("--no-notes", action="store_true",
+                         help=L("esconde a nota sobre o subject no fim",
+                               "hide the note on the subject at the end"))
+
+    correr = p.add_argument_group("what to run")
+    correr.add_argument("--only", metavar="PHASES", default="",
+                        help=L("corre só estas fases (separadas por vírgulas)",
+                               "run only these phases (comma separated)"))
+    correr.add_argument("--skip", metavar="PHASES", default="",
+                        help=L("salta estas fases (separadas por vírgulas)",
+                               "skip these phases (comma separated)"))
+    correr.add_argument("--fail-fast", action="store_true",
+                        help=L("pára na primeira fase que deixar uma falha",
+                               "stop at the first phase that leaves a failure"))
+    correr.add_argument("--subject", metavar="ID",
+                        help=L("usa este contrato em vez de o detectar",
+                               "use this contract instead of detecting it"))
+    correr.add_argument("--list-phases", action="store_true",
+                        help=L("lista as fases e o que cada uma verifica",
+                               "list the phases and what each one checks"))
+    correr.add_argument(
+        "--audit", "--auditoria", dest="audit", action="store_true",
+        help=L("mostra o script de auditoria de um projeto que se avalia "
+               "dentro de uma VM (Born2beroot)",
+               "print the audit script of a project audited inside a VM "
+               "(Born2beroot)"))
+    return p
+
+
+def _sugere(nome: str, opcoes) -> str:
+    perto = difflib.get_close_matches(nome, list(opcoes), n=1, cutoff=0.5)
+    return perto[0] if perto else ""
+
+
+def _erro(ctx, linhas: list[str]) -> int:
+    """Uma mensagem curta e uma dica. Nada de traceback."""
+    palette = ctx.palette
+    primeira, *dicas = linhas
+    print(palette.red(" " + primeira), file=sys.stderr)
+    for dica in dicas:
+        print(palette.grey("   " + dica), file=sys.stderr)
+    return 2
+
+
+def _fases(texto: str) -> set[str]:
+    return {f.strip() for f in texto.split(",") if f.strip()}
+
+
+def cmd_project(ctx, args) -> int:
+    from .core.project import (
+        PHASE_HELP, PIPELINE, audit_script, detect, evaluate, load_subjects,
+        phase_help,
+        phase_id,
+    )
+
+    t = ctx.t
+    palette = ctx.palette
+
+    if args.list_phases:
+        bloqueantes = {phase_id(n) for n, _, b in PIPELINE if b}
+        largura = max(len(i) for i in PHASE_HELP) + 1
+        ecra = ctx.canvas().width
+        print(" " + palette.bold(t("proj.fases")))
+        for nome, _, _ in PIPELINE:
+            ident = phase_id(nome)
+            marca = "*" if ident in bloqueantes else " "
+            texto = reflow(phase_help(ident), ecra - largura - 4,
+                           "") or [""]
+            print(f"  {palette.cyan((ident + marca).ljust(largura))}  "
+                  f"{texto[0]}")
+            for resto in texto[1:]:
+                print(" " * (largura + 4) + resto)
+        print(palette.grey(f"  * {t('proj.bloqueante')}"))
+        return 0
+
+    conhecidas = set(PHASE_HELP)
+    for fase in _fases(args.only) | _fases(args.skip):
+        if fase not in conhecidas:
+            sugestao = _sugere(fase, conhecidas)
+            return _erro(ctx, [
+                t("proj.fase_desconhecida", nome=fase),
+                *([t("erro.talvez", sugestao=sugestao)] if sugestao else []),
+                t("proj.dica_fases"),
+            ])
+
+    path = Path(args.path).expanduser()
+    if not path.exists():
+        return _erro(ctx, [t("proj.pasta_nao_existe", caminho=path),
+                           t("proj.dica_pasta")])
+    if not path.is_dir():
+        return _erro(ctx, [t("proj.nao_e_pasta", caminho=path),
+                           t("proj.dica_pasta")])
+    path = path.resolve()
+
+    subjects = load_subjects()
+    if not subjects:
+        return _erro(ctx, [t("proj.sem_contratos")])
+    lista = ", ".join(sorted(subjects))
+
+    if args.subject:
+        subject = subjects.get(args.subject.lower())
+        if subject is None:
+            sugestao = _sugere(args.subject.lower(), subjects)
+            return _erro(ctx, [
+                t("proj.subject_desconhecido", nome=args.subject),
+                *([t("erro.talvez", sugestao=sugestao)] if sugestao else []),
+                t("proj.contratos", lista=lista),
+            ])
+    else:
+        subject = detect(path, subjects)
+        if subject is None:
+            return _erro(ctx, [t("proj.nao_reconheci", caminho=path),
+                               t("proj.contratos", lista=lista),
+                               t("proj.dica_subject")])
+
+    if args.audit:
+        script = audit_script(subject)
+        if script is None:
+            return _erro(ctx, [t("proj.sem_auditoria", nome=subject.name),
+                               t("proj.so_vm")])
+        print(script)
+        return 0
+
+    only = _fases(args.only) or None
+    skip = _fases(args.skip)
+
+    if args.json:
+        report = evaluate(path, subject, only=only, skip=skip,
+                          fail_fast=args.fail_fast)
+        print(json.dumps(_como_json(report, subject, path), indent=2,
+                         ensure_ascii=False))
+        return report.exit_code
+
+    if not args.quiet:
+        _cabecalho(ctx, subject, path)
+
+    if args.verbose:
+        ao_vivo = AoVivo(ctx, args)
+        report = evaluate(path, subject, only=only, skip=skip,
+                          fail_fast=args.fail_fast, listener=ao_vivo)
+    elif args.quiet or not sys.stdout.isatty():
+        report = evaluate(path, subject, only=only, skip=skip,
+                          fail_fast=args.fail_fast)
+    else:
+        progresso = Progresso(ctx)
+        try:
+            report = evaluate(path, subject, only=only, skip=skip,
+                              fail_fast=args.fail_fast, listener=progresso)
+        finally:
+            progresso.apaga()
+
+    if not args.quiet and not args.verbose:
+        _achados(ctx, report, args)
+    _veredito(ctx, report, args)
+    if not args.quiet and not args.no_notes and subject.notas.strip():
+        canvas = ctx.canvas()
+        canvas.blank().label(t("proj.nota"))
+        canvas.text(subject.notas, indent="  ")
+        canvas.blank()
+        canvas.show(clear=False)
+    return report.exit_code
+
+
+# ---------------------------------------------------------------------------
+#  Desenho
+# ---------------------------------------------------------------------------
+
+
+def _marca(palette, severidade: int) -> tuple[str, object]:
+    return {
+        50: ("✘", palette.red),
+        40: ("✘", palette.red),
+        30: ("✘", palette.red),
+        20: ("⚠", palette.amber),
+        10: ("·", palette.cyan),
+    }[severidade]
+
+
+def _cabecalho(ctx, subject, path: Path) -> None:
+    t = ctx.t
+    canvas = ctx.canvas()
+    canvas.title(f"{subject.name}  —  {path.name}")
+    canvas.raw(" " + ctx.palette.grey(
+        t("proj.contrato", versao=subject.version) + " · "
+        + (t("proj.na_vm") if subject.audit_only else t("proj.isolada"))))
+    canvas.blank()
+    canvas.show(clear=False)
+
+
+def _detalhe(ctx, finding, args, recuo: str) -> list[str]:
+    """As linhas de baixo de um achado: onde, porquê, dica, prova."""
+    palette = ctx.palette
+    largura = ctx.canvas().width
+    linhas: list[str] = []
+    if args.brief:
+        return linhas
+    onde = finding.location
+    if onde and onde not in finding.title:
+        linhas.append(recuo + palette.cyan(onde))
+    if finding.why:
+        for parte in finding.why.splitlines():
+            linhas += reflow(parte, largura, recuo) or [""]
+    if finding.fix and not args.no_hints:
+        #  A dica leva uma seta, e as linhas seguintes alinham depois dela.
+        for i, linha in enumerate(reflow(finding.fix, largura - 2, recuo)):
+            texto = palette.grey(linha[len(recuo):])
+            linhas.append(recuo + (palette.cyan("→ ") if i == 0 else "  ")
+                          + texto)
+    if finding.evidence and args.evidence > 0:
+        for linha in finding.evidence.splitlines()[:args.evidence]:
+            linhas.append(palette.grey(
+                recuo + "│ " + truncate(linha, largura - len(recuo) - 3)))
+    return linhas
+
+
+def _achados(ctx, report, args) -> None:
+    palette = ctx.palette
+    minimo = NIVEIS[args.min]
+    canvas = ctx.canvas()
+    visiveis = [f for f in report.sorted_findings()
+                if int(f.severity) >= minimo]
+    if not report.findings:
+        canvas.raw("  " + palette.green(palette.bold(
+            "✔ " + ctx.t("proj.nada"))))
+    for finding in visiveis:
+        mark, cor = _marca(palette, int(finding.severity))
+        canvas.raw("  " + cor(palette.bold(f"{mark} {finding.title}")))
+        for linha in _detalhe(ctx, finding, args, "    "):
+            canvas.raw(linha)
+        if not args.brief:
+            canvas.blank()
+    escondidos = len(report.findings) - len(visiveis)
+    if escondidos:
+        canvas.raw("  " + palette.grey(ctx.t("proj.escondidos", n=escondidos)))
+        canvas.blank()
+    canvas.show(clear=False)
+
+
+def _veredito(ctx, report, args) -> None:
+    t = ctx.t
+    palette = ctx.palette
+    severidades = [int(f.severity) for f in report.findings]
+    contas = [
+        t("proj.bloqueiam", n=n) if n else "" for n in
+        [sum(1 for s in severidades if s >= 50)]
+    ] + [
+        t("proj.falham", n=sum(1 for s in severidades if 30 <= s < 50)),
+        t("proj.avisos", n=severidades.count(20)),
+        t("proj.dicas", n=severidades.count(10)),
+    ]
+    contas = [c for c in contas if c and not c.startswith("0 ")]
+    if report.total_cases:
+        contas.append(t("proj.casos", passados=report.passed_cases,
+                        total=report.total_cases))
+    veredito = (palette.green(palette.bold(t("proj.aceitaria"))) if report.ok
+                else palette.red(palette.bold(t("proj.rejeitaria"))))
+    if args.quiet:
+        print(" " + veredito + palette.grey("   " + " · ".join(contas)))
+        return
+    canvas = ctx.canvas()
+    canvas.rule()
+    canvas.raw(" " + veredito + palette.grey("   " + " · ".join(contas)))
+    canvas.show(clear=False)
+
+
+def _como_json(report, subject, path: Path) -> dict:
+    return {
+        "subject": subject.id,
+        "version": subject.version,
+        "path": str(path),
+        "ok": report.ok,
+        "exit_code": report.exit_code,
+        "cases": {"passed": report.passed_cases, "total": report.total_cases},
+        "findings": [
+            {
+                "severity": f.severity.name.lower(),
+                "title": f.title,
+                "fault": f.fault.name.lower(),
+                "why": f.why,
+                "fix": f.fix,
+                "file": f.file,
+                "line": f.line,
+                "evidence": f.evidence,
+            }
+            for f in report.sorted_findings()
+        ],
+    }
+
+
+class Progresso:
+    """Sem `--verbose`, num terminal: uma linha que diz que fase está a
+    correr, reescrita no sítio, e apagada no fim. Um projeto demora segundos a
+    avaliar, e um ecrã parado parece um programa pendurado."""
+
+    def __init__(self, ctx) -> None:
+        self.ctx = ctx
+        self.casos = 0
+
+    def __call__(self, evento: str, *dados) -> None:
+        if evento == "phase":
+            self.fase = dados[0]
+            self.casos = 0
+        elif evento == "case":
+            self.casos += 1
+        else:
+            return
+        texto = self.ctx.t("proj.a_correr", fase=self.fase)
+        if self.casos:
+            texto += f" · {self.casos}"
+        sys.stdout.write("\r\x1b[2K  " + self.ctx.palette.grey(texto))
+        sys.stdout.flush()
+
+    def apaga(self) -> None:
+        sys.stdout.write("\r\x1b[2K")
+        sys.stdout.flush()
+
+
+class AoVivo:
+    """`--verbose`: cada fase e cada teste, no momento em que acontecem.
+
+    Um teste que passa é uma linha. Um que falha leva por baixo o porquê, a
+    dica do que fazer e as primeiras linhas da prova. Os achados que não vêm
+    de um teste (a Norma, o build, o desempenho) aparecem quando a fase os
+    encontra.
+
+    O verificador de um projeto junta os casos repetidos num achado só, com a
+    contagem; esse achado chega no fim da fase e diria outra vez o que os
+    casos já disseram. Por isso se lembra dos achados que já saíram num caso.
+    """
+
+    def __init__(self, ctx, args) -> None:
+        self.ctx = ctx
+        self.args = args
+        self.minimo = NIVEIS[args.min]
+        self.ja_ditos: set[str] = set()
+        self.casos_na_fase = 0
+        self.falhas_na_fase = 0
+        self.fase = ""
+        self.aberta = False
+
+    def _escreve(self, linha: str = "") -> None:
+        print(linha, flush=True)
+
+    def __call__(self, evento: str, *dados) -> None:
+        palette = self.ctx.palette
+        if evento == "phase":
+            #  O título da fase só sai quando a fase tiver algo a dizer; uma
+            #  fase calada fica numa linha só, no fim.
+            self.fase = dados[0]
+            self.aberta = False
+            self.casos_na_fase = self.falhas_na_fase = 0
+            return
+        if evento == "phase_end":
+            ident, ok, segundos = dados
+            marca = palette.green("✔") if ok and not self.falhas_na_fase \
+                else palette.red("✘")
+            resumo = f"{segundos:.1f}s"
+            if self.casos_na_fase:
+                passaram = self.casos_na_fase - self.falhas_na_fase
+                resumo = self.ctx.t("proj.casos", passados=passaram,
+                                    total=self.casos_na_fase) + " · " + resumo
+            if self.aberta:
+                self._escreve(f"   {marca} " + palette.grey(resumo))
+                self._escreve()
+            else:
+                self._escreve(f" {marca} {ident}  " + palette.grey(resumo))
+            return
+        if not self.aberta:
+            self.aberta = True
+            self._escreve(" " + palette.bold(palette.cyan("▸ " + self.fase)))
+        if evento == "case":
+            nome, passou, detalhe, achado = dados
+            self.casos_na_fase += 1
+            if not passou:
+                self.falhas_na_fase += 1
+            if passou and self.args.failures:
+                return
+            largura = self.ctx.canvas().width
+            if passou:
+                linha = f"   {palette.green('✔')} {nome}"
+                if detalhe:
+                    espaco = largura - display_width(f"   ✔ {nome}") - 3
+                    if espaco > 6:
+                        linha += "  " + palette.grey(truncate(detalhe, espaco))
+                self._escreve(linha)
+                if achado is not None:
+                    #  Passou, mas com um aviso: vai por baixo.
+                    self.ja_ditos.add(achado.title)
+                    self._escreve("     " + palette.amber("⚠ " + achado.title))
+                return
+            self._escreve(f"   {palette.red('✘')} "
+                          + palette.bold(truncate(nome, largura - 6)))
+            if achado is not None:
+                self.ja_ditos.add(achado.title)
+                if achado.title != nome:
+                    self._escreve("     " + palette.red(achado.title))
+                for linha in _detalhe(self.ctx, achado, self.args, "     "):
+                    self._escreve(linha)
+        elif evento == "finding":
+            achado = dados[0]
+            titulo = achado.title.split(" (e mais ")[0]
+            if titulo in self.ja_ditos or int(achado.severity) < self.minimo:
+                return
+            mark, cor = _marca(palette, int(achado.severity))
+            self._escreve("   " + cor(palette.bold(f"{mark} {achado.title}")))
+            for linha in _detalhe(self.ctx, achado, self.args, "     "):
+                self._escreve(linha)
+

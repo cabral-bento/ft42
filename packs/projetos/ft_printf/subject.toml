@@ -42,3 +42,16 @@ processo. O `write` não tem buffer e o `printf` tem, por isso os blocos saem
 trocados e a comparação dá falso-negativo. Cada um tem de correr no seu
 processo, ou chama-se `fflush(stdout)` antes de cada `write`.
 """
+notes_en = """
+Two things the moulinette tests that are easy to forget.
+
+The return value must be the number of characters printed, and -1 on a write
+error. Add up what each `write` returns.
+
+The mandatory conversions are `cspdiuxX%`. Check your subject for more.
+
+And one trap: do not compare your `ft_printf` with the real `printf` in the same
+process. `write` has no buffer and `printf` does, so the blocks come out
+swapped and the comparison gives a false negative. Each must run in its own
+process, or call `fflush(stdout)` before each `write`.
+"""

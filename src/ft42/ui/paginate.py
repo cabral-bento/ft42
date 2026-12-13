@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
+from ..core.idioma import L
+
 T = TypeVar("T")
 
 PER_PAGE = 12
@@ -60,12 +62,14 @@ class Page(Generic[T]):
     @property
     def caption(self) -> str:
         if not self.items:
-            return "nada a mostrar"
+            return L("nada a mostrar", "nothing to show", "rien à afficher")
         if not self.many:
-            return f"{self.total} no total"
+            return f"{self.total} " + L("no total", "in total", "au total")
         first = self.start + 1
         last = min(self.start + self.per_page, self.total)
-        return f"{first}–{last} de {self.total} · página {self.index + 1}/{self.pages}"
+        return (f"{first}–{last} " + L("de", "of", "sur") + f" {self.total} · "
+                + L("página", "page", "page")
+                + f" {self.index + 1}/{self.pages}")
 
     # -- movimento ---------------------------------------------------------
 

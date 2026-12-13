@@ -123,5 +123,18 @@ def guarda_tema(nome: str) -> None:
         pass
 
 
+def rotulo(nome: str) -> str:
+    """O nome de um aspecto como se mostra, na língua activa.
+
+    O `nome` é o que se guarda em `~/.ft42/tema` e não muda com a língua;
+    `simples` aparecia assim no menu inglês.
+    """
+    from ..core.idioma import L
+
+    if nome == "simples":
+        return L("simples", "simple", "simple")
+    return nome
+
+
 def carrega(nome: str | None = None) -> Tema:
     return TEMAS.get(nome or tema_guardado(), SIMPLES)

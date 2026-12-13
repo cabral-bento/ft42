@@ -1,0 +1,317 @@
+#  English text for packs/shell/02-redirecao-e-pipes.toml.
+
+[[exercise]]
+id = "shell/013"
+title = '''Writing on the screen'''
+statement = '''
+**Print exactly the text `Ola, mundo` on the screen.**'''
+hints = ['''Four letters. It is the command that repeats what you give it.''']
+explanation = '''
+`echo` prints its arguments and adds a newline at the end.
+
+Quotes matter when the text has spaces. Without them, `echo Ola, mundo` gets two
+separate arguments and prints them with a space between them — here it gives
+the same result, but in many cases it does not.
+
+To leave out the final newline, you use `echo -n`.'''
+
+[[exercise]]
+id = "shell/014"
+title = '''Saving the output to a file'''
+statement = '''
+**Write the text `primeira linha` into a new file called `registo.txt`**,
+instead of printing it on the screen.
+
+Nothing should appear on the screen.'''
+hints = ['''There is a symbol that sends a command's output to a file.''', '''It is the greater-than sign: `>`''']
+explanation = '''
+`>` redirects the output: instead of going to the screen, it goes to the file.
+
+It is called *output redirection*. Every command writes, by default, to a
+channel called **standard output** (stdout), which is normally connected to the
+screen. `>` connects it to a file.
+
+Careful: `>` **erases** the file's previous contents. If `registo.txt` already
+had text, it is lost. To add without erasing, see the next exercise.'''
+
+[[exercise]]
+id = "shell/015"
+title = '''Appending without erasing'''
+statement = '''
+The file `registo.txt` already has the line `primeira linha`.
+
+**Add the line `segunda linha` to the end of the file, without erasing the one
+already there.**
+
+At the end, the file must have two lines.'''
+hints = ['''`>` erases. You need another similar symbol.''', '''Double the sign: `>>`''']
+explanation = '''
+`>>` appends to the end, instead of replacing.
+
+The difference between the two is the cause of a lot of lost work:
+
+- `>` opens the file and truncates it to zero bytes before writing;
+- `>>` opens it and puts the cursor at the end.
+
+A useful habit: when you are building a command with `>`, try it first with no
+redirection at all, to see on screen what was going to be written.'''
+
+[[exercise]]
+id = "shell/016"
+title = '''Reading from input'''
+statement = '''
+There is a file `dados.txt` with three lines.
+
+You already know `cat dados.txt`. But many commands read from a channel called
+**standard input** (stdin), and `<` connects that channel to a file.
+
+**Show the contents of `dados.txt` using `cat` reading from standard input**,
+that is, without giving it the file name as an argument.'''
+hints = ['''If `>` sends output to a file, there is a symbol that does the opposite.''', '''It is the less-than sign: `cat < dados.txt`''']
+explanation = '''
+`<` redirects the input: the command reads from the file as if someone were
+typing it on the keyboard.
+
+Here the result is the same as `cat dados.txt`, but the mechanics are
+different, and the difference matters:
+
+- `cat dados.txt` — `cat` gets a name and opens the file itself;
+- `cat < dados.txt` — the *shell* opens the file and hands it, already open, to
+  `cat`, which does not even know its name.
+
+The second form works with any command that reads from standard input, even the
+ones that do not accept file names.'''
+
+[[exercise]]
+id = "shell/017"
+title = '''Counting lines'''
+statement = '''
+The file `lista.txt` has several lines.
+
+**Print only the number of lines in the file** — only the number, without the
+file name next to it.'''
+hints = ['''The counting command is called `wc` ("word count"), and it has an option for lines.''', '''`wc -l lista.txt` prints the number AND the name. For only the number, use input redirection.''']
+explanation = '''
+`wc` counts. `-l` counts **l**ines, `-w` words, `-c` characters.
+
+The detail in this exercise is why `wc -l < lista.txt` prints only the number,
+while `wc -l lista.txt` prints `3 lista.txt`.
+
+The reason ties into the previous exercise: when you give `wc` the name, it
+knows the name and shows it, because it may be counting several files at once.
+When you redirect with `<`, `wc` gets an anonymous channel and has no name to
+show.
+
+It is the difference between "the command opens the file" and "the shell opens
+the file".'''
+cases = ['''''', '''file with one line''']
+
+[[exercise]]
+id = "shell/018"
+title = '''The first pipe'''
+statement = '''
+The folder has five files.
+
+**Count how many lines `ls` produces**, connecting the output of `ls` to the
+input of `wc -l` — without using intermediate files.'''
+hints = ['''There is a symbol that connects the output of one command to the input of the next.''', '''It is the vertical bar: `|`''']
+explanation = '''
+`|` is called a **pipe** and it is the most important idea in the shell.
+
+`ls | wc -l` runs both commands at the same time and connects them: everything
+`ls` writes to standard output goes straight into the standard input of `wc`.
+No file is created.
+
+This is what makes the shell powerful: each command does one simple thing, and
+pipes combine them. Instead of one giant program that does everything, you
+chain small ones that do little.
+
+Notice that `ls` detects that its output is not a terminal and switches to
+printing one name per line, which is exactly what `wc -l` needs.'''
+
+[[exercise]]
+id = "shell/019"
+title = '''The first lines'''
+statement = '''
+The file `numeros.txt` has 100 lines, with the numbers from 1 to 100.
+
+**Print only the first 3 lines.**'''
+hints = ['''The command is the English word for the top of your body.''', '''`head -3 file`, or `head -n 3 file`.''']
+explanation = '''
+`head` shows the beginning. With no options, it shows the first 10 lines.
+
+`head -3` and `head -n 3` are the same.
+
+It is especially useful for peeking at a huge file without filling the screen,
+and at the end of a pipe to see only the start of a large result.'''
+
+[[exercise]]
+id = "shell/020"
+title = '''The last lines'''
+statement = '''
+The same file `numeros.txt`, with the numbers from 1 to 100.
+
+**Print only the last 2 lines.**'''
+hints = ['''If the beginning is "head", the end is...''']
+explanation = '''
+`tail` shows the end. By default, the last 10 lines.
+
+The option you will use most in real life is `tail -f` (follow): it keeps
+following a file in real time and prints new lines as they appear. That is how
+you watch an error log while a program runs.'''
+
+[[exercise]]
+id = "shell/021"
+title = '''Sorting'''
+statement = '''
+The file `nomes.txt` has names in random order.
+
+**Print the names in alphabetical order.**'''
+hints = ['''The command has the obvious English name.''']
+explanation = '''
+`sort` sorts lines alphabetically.
+
+Options you will need:
+
+- `sort -n` sorts **numerically**. Without it, `10` comes before `9`, because
+  the comparison is text and `1` is less than `9`.
+- `sort -r` reverses the order.
+- `sort -u` sorts and removes duplicates in one go.
+
+`sort` is almost always the step before `uniq`, which comes next.'''
+cases = ['''''', '''numeric sorting is different''']
+
+[[exercise]]
+id = "shell/022"
+title = '''Removing repeats'''
+statement = '''
+The file `votos.txt` has repeated names, in random order.
+
+**Print each name only once, in alphabetical order.**'''
+hints = ['''The command that removes repeats is called `uniq`.''', '''But `uniq` only removes repeats that are *next to each other*. What do you have to do first?''']
+explanation = '''
+`uniq` removes repeated lines — but only when they are **next to each other**.
+
+It is the classic trap: `uniq votos.txt` on its own solves nothing if the
+repeats are scattered. So you sort first, to bring them together:
+
+    sort votos.txt | uniq
+
+It looks like a limitation, but it is a design decision: this way `uniq`
+processes one line at a time and works with files larger than memory.
+
+Two very useful options:
+
+- `uniq -c` counts how many times each line appears;
+- `uniq -d` shows only the ones that are repeated.
+
+`sort | uniq -c | sort -rn` is the recipe for "what shows up most often".'''
+
+[[exercise]]
+id = "shell/023"
+title = '''Making a file executable'''
+statement = '''
+There is a file `correr.sh` with a script inside, but without execute
+permission.
+
+**Give it execute permission.**
+
+You do not need to run it; only change the permissions.'''
+hints = ['''The command that changes permissions is called `chmod` ("change mode").''', '''`chmod +x file` adds the execute permission.''']
+explanation = '''
+Every file has three permissions — read (`r`), write (`w`) and execute (`x`) —
+for three groups: the owner, the group and others. `ls -l` shows them like
+this:
+
+    -rw-r--r--   read and write only for the owner
+    -rwxr-xr-x   and executable by everyone
+
+Two notations for `chmod`:
+
+- **symbolic**: `chmod +x f` adds execute, `chmod -w f` removes write,
+  `chmod u+x f` only for the owner;
+- **octal**: `chmod 755 f`, where each digit is the sum of 4 (read) + 2 (write)
+  + 1 (execute). `755` = owner 7 (rwx), group 5 (r-x), others 5 (r-x).
+
+`755` for programs and `644` for data files cover almost everything.'''
+cases = ['''''', '''check with ls -l''']
+
+[[exercise]]
+id = "shell/024"
+title = '''Environment variables'''
+statement = '''
+The shell keeps information in **environment variables**. One of them, `HOME`,
+holds the path of your home folder.
+
+**Print the value of the `HOME` variable.**'''
+hints = ['''To read a variable's value, you put a symbol before the name.''', '''It is the dollar sign: `echo $HOME`''']
+explanation = '''
+`$NAME` is replaced by the variable's value before the command runs.
+
+Variables you will come across: `HOME` (home folder), `USER` (your user name),
+`PATH` (where the shell looks for programs), `PWD` (current folder).
+
+To see them all: `env`.
+
+To create one of your own: `name=value` — **no spaces around the `=`**.
+`name = value` does not work, because the shell reads that as the command
+`name` with two arguments.
+
+And always put variables in quotes: `echo "$HOME"`. If the value has spaces,
+without quotes the shell splits it into several arguments. It is the source of
+a huge number of bugs in scripts.'''
+
+[[exercise]]
+id = "shell/025"
+title = '''Separating errors from normal output'''
+statement = '''
+The folder has the file `existe.txt`. If you run `cat existe.txt naoexiste.txt`,
+`cat` prints the contents of the first one and an error message about the
+second.
+
+The error message does **not** go through standard output: it goes through a
+separate channel, called standard error (stderr).
+
+**Run that command saving the error message in the file `erros.txt`**, so that
+only the contents of `existe.txt` appear on the screen.'''
+hints = ['''The channels have numbers: 0 input, 1 normal output, 2 errors.''', '''Put the number before the `>`: `2> erros.txt`''']
+explanation = '''
+Every process is born with three open channels:
+
+| number | name | what it is for |
+|---|---|---|
+| 0 | stdin | input |
+| 1 | stdout | results |
+| 2 | stderr | error messages |
+
+`>` on its own is short for `1>`. For errors, you write `2>`.
+
+The separation exists for a practical reason: in a pipe, only stdout travels.
+That way you can process the results without the error messages getting mixed
+in — and you still see them on screen.
+
+To put both in the same place: `command > all.txt 2>&1`. `2>&1` says "send
+channel 2 wherever channel 1 is already going".'''
+
+[[exercise]]
+id = "shell/026"
+title = '''The black hole'''
+statement = '''
+Same situation: `existe.txt` exists, `naoexiste.txt` does not.
+
+This time **you do not want to keep the error message: you want to throw it
+away.**
+
+Run `cat existe.txt naoexiste.txt` discarding the error messages completely,
+without creating any file.'''
+hints = ['''There is a special file on the system that swallows everything written to it.''', '''It is at `/dev/null`.''']
+explanation = '''
+`/dev/null` is a special file that discards everything it receives and gives
+back nothing when read. It is often called the system's black hole.
+
+`2> /dev/null` is one of the things you will write most: it silences a
+command's errors without creating files.
+
+But use it wisely. Silencing errors is hiding information, and when a script
+does not work and does not say why, it is usually because someone put a
+`2> /dev/null` where they should not have.'''

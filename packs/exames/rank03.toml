@@ -1,6 +1,15 @@
 #  Exercícios de exame, importados do 42_examshell.
 #
 #  Gerado por tools/importar_exames.py — não editar à mão.
+#
+#  EXCEPÇÃO, corrigida à mão: os testers destes ranks no upstream não correm
+#  `./out1 <args>`, e o importador não lhes encontrava argumentos — punha um
+#  caso vazio, que quase nada testava. Os casos de broken_gnl, filter,
+#  n_queens, permutations, powerset, rip, tsp, argo, vbc, bsq e life foram
+#  escritos a partir dos exemplos de cada enunciado, e as referências de
+#  broken_gnl (era o ficheiro partido), tsp (era o esqueleto), vbc («end of
+#  file» em vez de «end of input») e powerset (o alvo 0) foram corrigidas.
+#  Reimportar apaga isto: ver CORRIGIDOS_A_MAO no importador.
 #  O que se aproveitou foram os ARGUMENTOS de teste; o tester.sh
 #  original foi descartado, porque não verificava a compilação, nem
 #  detectava sinais, nem distinguia um crash de um output vazio.
@@ -64,102 +73,105 @@ Finally, we consider that get_next_line has undefined behavior when reading
 from a binary file.
 --------------------------------------------------------------------------------
 """
-solution = """
-/*
- * EXERCISE: BROKEN_GNL (Get Next Line)
- * 
- * DESCRIPTION:
- * Implement get_next_line that reads line by line from a file descriptor.
- * This version may contain special cases or intentional "bugs".
-*/
-
+solution = '''
 #include "get_next_line.h"
 
-char *ft_strchr(char *s, int c)
+/*
+** A versão reparada. O que estava partido no ficheiro do exame:
+** - ft_strchr não parava no fim da string quando o carácter não existia;
+** - ft_memcpy com `--n > 0` copiava um byte a menos (e nada com n == 1);
+** - ft_memmove chamava-se a si própria para sempre quando dest > src, e o
+**   `size_t i >= 0` é sempre verdadeiro;
+** - get_next_line não guardava o resto do buffer depois do '\n', e com
+**   `ret` a NULL o primeiro ft_strlen rebentava.
+*/
+
+static size_t	gnl_strlen(const char *s)
 {
-  int i = 0;
-  while(s[i] != c)
-    i++;
-  if (s[i] == c)
-    return s + i;
-  else
-    return NULL;
+	size_t	n;
+
+	n = 0;
+	while (s && s[n])
+		n++;
+	return (n);
 }
 
-void *ft_memcpy(void *dest, const void *src, size_t n)
+static char	*gnl_junta(char *linha, const char *buf, size_t n)
 {
-  while(--n > 0)
-    ((char *)dest)[n - 1] = ((char *)src)[n - 1];
-  return dest;
+	size_t	tamanho;
+	size_t	i;
+	char	*nova;
+
+	tamanho = gnl_strlen(linha);
+	nova = malloc(tamanho + n + 1);
+	if (!nova)
+	{
+		free(linha);
+		return (NULL);
+	}
+	i = 0;
+	while (i < tamanho)
+	{
+		nova[i] = linha[i];
+		i++;
+	}
+	i = 0;
+	while (i < n)
+	{
+		nova[tamanho + i] = buf[i];
+		i++;
+	}
+	nova[tamanho + n] = '\0';
+	free(linha);
+	return (nova);
 }
 
-size_t ft_strlen(char *s)
+char	*get_next_line(int fd)
 {
-  size_t res = 0;
-  while (*s)
-  {
-    s++;
-    res++;
-  }
-  return res;
-}
+	static char	buf[BUFFER_SIZE + 1];
+	char		*linha;
+	ssize_t		lidos;
+	size_t		ate;
+	size_t		j;
 
-int str_append_mem(char **s1, char *s2, size_t size2)
-{
-  size_t size1 = ft_strlen(*s1);
-  char *tmp = malloc(size2 + size1 + 1);
-  if (!tmp)
-    return 0;
-  ft_memcpy(tmp, *s1, size1);
-  ft_memcpy(tmp + size1, s2, size2);
-  tmp[size1 + size2] = '\\0';
-  free(*s1);
-  *s1 = tmp;
-  return 1; 
+	linha = NULL;
+	if (fd < 0 || BUFFER_SIZE <= 0)
+		return (NULL);
+	while (1)
+	{
+		if (!buf[0])
+		{
+			lidos = read(fd, buf, BUFFER_SIZE);
+			if (lidos < 0)
+			{
+				free(linha);
+				buf[0] = '\0';
+				return (NULL);
+			}
+			if (lidos == 0)
+				return (linha);
+			buf[lidos] = '\0';
+		}
+		ate = 0;
+		while (buf[ate] && buf[ate] != '\n')
+			ate++;
+		if (buf[ate] == '\n')
+			ate++;
+		linha = gnl_junta(linha, buf, ate);
+		if (!linha)
+			return (NULL);
+		j = 0;
+		while (buf[ate + j])
+		{
+			buf[j] = buf[ate + j];
+			j++;
+		}
+		buf[j] = '\0';
+		if (linha[gnl_strlen(linha) - 1] == '\n')
+			return (linha);
+	}
 }
-
-int str_append_str(char **s1, char *s2)
-{
-  return str_append_mem(s1, s2, ft_strlen(s2));
-}
-
-void *ft_memmove(void *dest, const void *src, size_t n)
-{
-  if (dest > src)
-    return ft_memmove(dest, src, n);
-  else if (dest == src)
-    return dest;
-  size_t i = ft_strlen((char *)src) - 1;
-  while (i >= 0)
-  {
-    ((char *)dest)[i] = ((char *)src)[i];
-    i--;
-  }
-  return dest;
-}
-
-char *get_next_line(int fd)
-{
-  static char b[BUFFER_SIZE + 1] = "";
-  char *ret = NULL;
-  char *tmp = ft_strchr(b, '\\n');
-  while(!tmp)
-  {
-    if (!str_append_str(&ret, b))
-      return (NULL);
-    int read_ret = read(fd, b, BUFFER_SIZE);
-    if (read_ret == -1)
-      return (NULL);
-    b[read_ret] = 0;
-  }
-  if (!str_append_mem(&ret, b, tmp - b + 1))
-  {
-    free(ret);
-    return NULL;
-  }
-  return ret;
-}
-"""
+'''
 [exercise.given]
 "get_next_line.h" = """
 #ifndef GNL
@@ -180,8 +192,59 @@ char    *get_next_line(int fd);
 
 #endif
 """
+"main.c" = '''
+#include "get_next_line.h"
+
+/* Lê a entrada linha a linha e mostra cada uma entre parênteses rectos, para
+** se ver se o '\n' veio com ela. No fim, quantas linhas foram. */
+int	main(void)
+{
+	char	*linha;
+	int		n;
+
+	n = 0;
+	linha = get_next_line(0);
+	while (linha)
+	{
+		n++;
+		printf("[%s]\n", linha);
+		free(linha);
+		linha = get_next_line(0);
+	}
+	printf("%d\n", n);
+	return (0);
+}
+'''
 [[exercise.case]]
 args = []
+stdin = "Line 1\nLine 2\nLine 3\n"
+
+[[exercise.case]]
+args = []
+stdin = "Single line\n"
+
+[[exercise.case]]
+args = []
+stdin = "Empty\n\nLines\n"
+
+[[exercise.case]]
+args = []
+stdin = "No newline at end"
+
+[[exercise.case]]
+args = []
+
+[[exercise.case]]
+args = []
+stdin = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nyyyyyyyyyyyyyyyyyyyyyyyyy"
+
+[[exercise.case]]
+args = []
+stdin = "\n\n\n"
+
+[[exercise.case]]
+args = []
+stdin = "a\nbb\nccc\ndddd\neeeee\nffffff\nggggggg\nhhhhhhhh\niiiiiiiii\njjjjjjjjjj\nkkkkkkkkkkk\n"
 
 [[exercise]]
 id = "exame/031-filter"
@@ -407,7 +470,43 @@ int main(int argc, char **argv)
  */
 """
 [[exercise.case]]
+args = ["abc"]
+stdin = "abcdefaaaabcdeabcabcdabc\n"
+
+[[exercise.case]]
+args = ["ababc"]
+stdin = "ababcabababc\n"
+
+[[exercise.case]]
+args = ["xyz"]
+stdin = "nada para trocar aqui\n"
+
+[[exercise.case]]
+args = ["a"]
+stdin = "banana\nabacate\n"
+
+[[exercise.case]]
+args = ["aa"]
+stdin = "aaaaa\n"
+
+[[exercise.case]]
+args = ["fim"]
+stdin = "sem newline no fim"
+
+[[exercise.case]]
 args = []
+stdin = "abc\n"
+compare = ["status"]
+
+[[exercise.case]]
+args = [""]
+stdin = "abc\n"
+compare = ["status"]
+
+[[exercise.case]]
+args = ["a", "b"]
+stdin = "abc\n"
+compare = ["status"]
 
 [[exercise]]
 id = "exame/032-n_queens"
@@ -540,7 +639,36 @@ int	main(int ac, char **av)
 
 """
 [[exercise.case]]
-args = []
+args = ["1"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["2"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["3"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["4"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["5"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["6"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["7"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["8"]
+compare = ["lines", "status"]
 
 [[exercise]]
 id = "exame/032-permutations"
@@ -838,7 +966,25 @@ void heap_permute(char *str, int size)
  */
 """
 [[exercise.case]]
-args = []
+args = ["a"]
+
+[[exercise.case]]
+args = ["ab"]
+
+[[exercise.case]]
+args = ["abc"]
+
+[[exercise.case]]
+args = ["cba"]
+
+[[exercise.case]]
+args = ["abcd"]
+
+[[exercise.case]]
+args = ["zyx"]
+
+[[exercise.case]]
+args = ["dacb"]
 
 [[exercise]]
 id = "exame/032-powerset"
@@ -1058,12 +1204,11 @@ int main(int argc, char **argv)
      * - Argumentos inválidos: Retornar error
      */
     
-    // Caso especial: target = 0, imprimir línea vacía y salir
-    if (argc == 1 || (argc >= 2 && argv[1][0] == '0' && argv[1][1] == '\\0'))
-    {
-        printf("\\n");
-        return 0;
-    }
+    // Sin argumentos no hay conjunto. (El atajo que había aquí para el
+    // target 0 imprimía sólo la línea vacía y se perdía "1 -1" en
+    // `./powerset 0 1 -1`.)
+    if (argc == 1)
+        return 1;
 
     // Validar argumentos
     if (!check_args(argc, argv))
@@ -1101,9 +1246,9 @@ int main(int argc, char **argv)
     // Iniciar backtracking
     backtrack(set, subset, set_size, 0, 0, 0, target, &found);
     
-    // Si no se encontró ninguna solución, imprimir línea vacía
-    if (!found)
-        printf("\\n");
+    // Si no hay solución, no se imprime nada: `./powerset 7 3 8 2` no
+    // muestra salida en el enunciado.
+    (void)found;
 
     free(set);
     free(subset);
@@ -1194,7 +1339,40 @@ int main(int argc, char **argv)
  */
 """
 [[exercise.case]]
-args = []
+args = ["3", "1", "0", "2", "4", "5", "3"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["12", "5", "2", "1", "8", "4", "3", "7", "11"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["0", "1", "-1"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["7", "3", "8", "2"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["-1", "1", "2", "3", "4", "5", "-10"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["0", "-1", "1", "2", "3", "-2"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["13", "65", "23", "3", "4", "6", "7", "1", "2"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["10", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["5", "5"]
+compare = ["lines", "status"]
 
 [[exercise]]
 id = "exame/032-rip"
@@ -1505,7 +1683,36 @@ int main(int argc, char **argv)
  */
 """
 [[exercise.case]]
-args = []
+args = ["(()"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["((()()())())"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["()())()"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["(()(()("]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = [")("]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["()"]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["(("]
+compare = ["lines", "status"]
+
+[[exercise.case]]
+args = ["())(()"]
+compare = ["lines", "status"]
 
 [[exercise]]
 id = "exame/032-tsp"
@@ -1582,69 +1789,120 @@ $> ./tsp < square.txt | cat -e
 
 Hint : in order to use sqrtf , add -lm at the end of your compilation command
 """
-solution = """
+solution = '''
 #include <stdio.h>
-#include <stdlib.h>
 #include <math.h>
 #include <float.h>
 
 typedef struct s_city
 {
-	float x;
-	float y;
+	float	x;
+	float	y;
 }	t_city;
 
 /*
-** You must implement this function
-** It should return the Euclidean distance between 2 cities
+** A distância euclidiana entre duas cidades.
 */
-float	distance(t_city a, t_city b);
+float	distance(t_city a, t_city b)
+{
+	return (sqrtf((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)));
+}
 
 /*
-** You must implement this function
-** It should compute total distance of the path
-** including the return to the starting city
+** O comprimento do caminho fechado: de cidade em cidade, e de volta à primeira.
 */
-float	total_distance(t_city *cities, int *path, int n);
+float	total_distance(t_city *cities, int *path, int n)
+{
+	float	total;
+	int		i;
+
+	total = 0;
+	i = 0;
+	while (i < n - 1)
+	{
+		total += distance(cities[path[i]], cities[path[i + 1]]);
+		i++;
+	}
+	total += distance(cities[path[n - 1]], cities[path[0]]);
+	return (total);
+}
 
 /*
-** You must implement this function
-** Use backtracking to try all permutations
+** Todas as ordens das cidades de `pos` em diante, por backtracking. A primeira
+** fica fixa: um caminho fechado é o mesmo começando em qualquer ponto dele.
 */
-void	solve(t_city *cities, int *path, int n, int pos, float *min);
+void	solve(t_city *cities, int *path, int n, int pos, float *min)
+{
+	float	d;
+	int		i;
+	int		tmp;
+
+	if (pos == n)
+	{
+		d = total_distance(cities, path, n);
+		if (d < *min)
+			*min = d;
+		return ;
+	}
+	i = pos;
+	while (i < n)
+	{
+		tmp = path[pos];
+		path[pos] = path[i];
+		path[i] = tmp;
+		solve(cities, path, n, pos + 1, min);
+		tmp = path[pos];
+		path[pos] = path[i];
+		path[i] = tmp;
+		i++;
+	}
+}
 
 int	main(void)
 {
 	t_city	cities[11];
-	int		n = 0;
+	int		path[11];
+	int		n;
+	int		i;
+	float	min;
 
-	// Read input from stdin
+	n = 0;
 	while (n < 11 && fscanf(stdin, "%f, %f", &cities[n].x, &cities[n].y) == 2)
 		n++;
-
-	// If less than 2 cities → distance = 0
 	if (n < 2)
 	{
-		printf("0.00\\n");
+		printf("0.00\n");
 		return (0);
 	}
-
-	// Initialize path: [0,1,2,...]
-	int path[11];
-	for (int i = 0; i < n; i++)
+	i = 0;
+	while (i < n)
+	{
 		path[i] = i;
-
-	float min = FLT_MAX;
-
-	/*
-	** Optimization:
-	** Fix first city → start from pos = 1
-	*/
+		i++;
+	}
+	min = FLT_MAX;
 	solve(cities, path, n, 1, &min);
-
-	printf("%.2f\\n", min);
+	printf("%.2f\n", min);
 	return (0);
 }
-"""
+'''
 [[exercise.case]]
 args = []
+stdin = "1, 1\n0, 1\n1, 0\n0, 0\n"
+
+[[exercise.case]]
+args = []
+stdin = "0, 0\n1, 0\n2, 0\n0, 1\n1, 1\n2, 1\n1, 2\n2, 2\n"
+
+[[exercise.case]]
+args = []
+stdin = "0, 0\n3, 0\n0, 4\n"
+
+[[exercise.case]]
+args = []
+stdin = "5, 5\n"
+
+[[exercise.case]]
+args = []
+stdin = "0, 0\n10, 0\n10, 10\n0, 10\n5, 5\n2, 8\n"
+

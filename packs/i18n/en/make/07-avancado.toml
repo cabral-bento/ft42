@@ -1,0 +1,754 @@
+#  English text for packs/make/07-avancado.toml.
+
+[[exercise]]
+id = "make/121"
+title = '''The folder as a dependency: the problem'''
+statement = '''
+The folder has `a.c` and `b.c`.
+
+**Write a Makefile in which the objects go to `obj/` and the folder is created
+with a `mkdir -p $(@D)` inside the object's recipe** — without declaring it as a
+dependency.
+
+The steps run `make` twice: the second must not rebuild anything.'''
+hints = ['''`$(@D)` is the folder of the target being built.''', '''`mkdir -p` does not fail if the folder already exists — and it is the first line of the recipe.''']
+explanation = '''
+`$(@D)` is the target's folder: for `obj/a.o`, it is `obj`. With `mkdir -p` in the
+recipe, the folder is created when needed and is not a dependency of anything.
+
+It is the simple form, and it has one advantage over the elegant one: it works
+with objects at any depth, because `$(@D)` follows along.
+
+The elegant form — declaring the folder as a dependency — has a trap that the
+next exercise shows.'''
+
+[[exercise]]
+id = "make/122"
+title = '''Order-only prerequisite'''
+statement = '''
+The folder has `a.c` and `b.c`.
+
+**Write a Makefile in which `obj/` is an **order-only** dependency of the
+objects** — `$(OBJS): | obj` — with its own rule to create it.
+
+The steps run `make`, `make` and `touch a.c && make`: the second rebuilds
+nothing, and the third rebuilds **only** `obj/a.o` and `all`.'''
+hints = ['''`|` separates normal dependencies from those that only count for **order**.''', '''`$(OBJS): | obj` — the folder has to exist first, and its date does not count.''']
+explanation = '''
+Without the `|`, this would be wrong in a way that is hard to see: a folder's date
+changes with every file created inside it. When compiling `obj/a.o`, the folder
+becomes newer than `obj/b.o` — and make, on the next run, would recompile `b.o`
+because of that. And then `a.o`. Forever.
+
+The `|` says "this has to exist first, but do not look at the date". It is the
+only correct way to have a folder as a dependency.
+
+This exercise's third run proves it is right: touching `a.c` rebuilds **one**
+object, not both.'''
+
+[[exercise]]
+id = "make/123"
+title = '''A static pattern rule'''
+statement = '''
+The folder has `src/a.c` and `src/b.c`.
+
+**Write a Makefile with a **static** pattern rule — `$(OBJS): obj/%.o: src/%.c` —
+that compiles the objects into `obj/`.**
+
+The steps run `make` twice.'''
+hints = ['''The form is `LIST: target-pattern: dependency-pattern`.''', '''`$(OBJS): obj/%.o: src/%.c` applies **only** to the targets in the list.''']
+explanation = '''
+A normal pattern rule (`obj/%.o: src/%.c`) applies to **any** target that fits
+the pattern. A static one applies only to the targets in the list you give it.
+
+The difference matters in a project with several source folders: with normal
+pattern rules, make may try to build `obj/anything.o` from `src/anything.c` even
+if that file is not part of the project — and the error message is confusing.
+
+And it gives a better message when a source is missing: with the static rule,
+make says exactly which target in the list it cannot build.'''
+
+[[exercise]]
+id = "make/124"
+title = '''Deleting the target when the recipe fails'''
+statement = '''
+The folder has `dados.txt`.
+
+**Write a Makefile with `.DELETE_ON_ERROR:` and a target `saida.txt` whose recipe
+writes half the file and then fails** (`echo metade > $@` followed by `false`).
+
+The steps run `make` (which fails) and then an `ls`: `saida.txt` must **not**
+exist.'''
+hints = ['''`.DELETE_ON_ERROR:` is a line on its own, with no dependencies.''', '''The recipe writes and then runs `false`, which fails.''']
+explanation = '''
+Without `.DELETE_ON_ERROR`, this Makefile leaves a `saida.txt` with half the
+content — and, worse, **newer** than `dados.txt`. The next `make` looks at the
+dates, concludes it is up to date, and nobody ever finds out the file is
+corrupt.
+
+With the line, make deletes the target when the recipe fails. It is one line, it
+applies to the whole Makefile, and it should be in all of them.
+
+The real case this catches: an `ar rcs` or a `cc -o` interrupted halfway (disk
+full, `Ctrl-C`, process killed) leaves a truncated `.a` or binary that looks
+finished.'''
+
+[[exercise]]
+id = "make/125"
+title = '''The whole recipe in one shell'''
+statement = '''
+**Write a Makefile with `.ONESHELL:` and a target `mostrar` whose recipe sets a
+shell variable on one line and uses it on the next.**
+
+The output is `ola`. Without `.ONESHELL`, the second line would print empty.'''
+hints = ['''By default, each recipe line runs in a new shell.''', '''`.ONESHELL:` makes the whole recipe run in just one.''']
+explanation = '''
+By default, each recipe line is a process: an `x=ola` on one line and an
+`echo $$x` on the next print empty, because they are two different shells. It is
+the reason so many recipes have `&&` and `\` at the end of the lines.
+
+`.ONESHELL` solves it and has a cost: make stops checking the exit code of each
+line and only looks at the end. An error in the middle does not stop the recipe,
+unless there is `set -e` on the first line.
+
+It is not portable to BSD `make`, and it is one of the reasons 42 Makefiles keep
+using `&&`.'''
+
+[[exercise]]
+id = "make/126"
+title = '''Silencing everything'''
+statement = '''
+**Write a Makefile with `.SILENT:` and a target `mostrar` whose recipe has two
+`echo`s **without** `@`.**
+
+The output is the two lines — not the commands.'''
+hints = ['''`@` silences one line; `.SILENT:` silences them all.''', '''It is a line on its own, like `.DELETE_ON_ERROR`.''']
+explanation = '''
+`.SILENT:` is `@` applied to everything. It has the advantage of not repeating
+`@` on forty lines, and the disadvantage of hiding what is running when
+something fails.
+
+The usual choice in 42 Makefiles is the opposite: let make show the compile lines
+(useful information when it fails) and use `@` only on the progress messages.
+
+And there is `make -s`, which silences from the outside without touching the
+Makefile — which is better for the user, because it is the caller's choice and
+not the author's.'''
+
+[[exercise]]
+id = "make/127"
+title = '''The stem of a pattern rule'''
+statement = '''
+The folder has `a.txt` and `b.txt`.
+
+**Write a Makefile with a rule `%.out: %.txt` whose recipe writes into the target
+the name `%` matched** (`echo $* > $@`), and an `all` target that builds `a.out`
+and `b.out`.
+
+Then print both with `cat`.'''
+hints = ['''`$*` is what `%` matched — the rule's *stem*.''', '''For `a.out`, `$*` is `a`.''']
+explanation = '''
+`$*` is the missing piece for a pattern rule to do more than compile: it gives
+access to the name without the extension, which lets you build other names.
+
+It is what makes a rule like this possible:
+
+    %.test: %.c
+    →   $(CC) $< -o $*_bin && ./$*_bin
+
+Outside a pattern rule, `$*` is empty (or, worse, follows an old suffix rule). It
+is specific to rules with `%`.'''
+
+[[exercise]]
+id = "make/128"
+title = '''The target's folder and name'''
+statement = '''
+**Write a Makefile with a target `obj/sub/ficheiro.txt` whose recipe prints the
+target's folder (`$(@D)`) and name (`$(@F)`) and then creates it** with
+`mkdir -p $(@D)` and `touch $@`.
+
+The output is two lines: `obj/sub` and `ficheiro.txt`.'''
+hints = ['''`$(@D)` is the target's folder and `$(@F)` is the name without the folder.''', '''`mkdir -p $(@D)` creates the whole tree at once.''']
+explanation = '''
+Every automatic variable has both forms: `$(@D)` and `$(@F)`, `$(<D)` and
+`$(<F)`. They are `dirname` and `basename` applied to the variable.
+
+`mkdir -p $(@D)` is the idiom that solves, in one go, creating object folders at
+any depth — and it is what exercise 121 used without explaining.
+
+With objects that mirror a source tree (`src/a/b/c.c` → `obj/a/b/c.o`), it is the
+only practical way: declaring each folder as a dependency would be a list growing
+on its own.'''
+
+[[exercise]]
+id = "make/129"
+title = '''Only the new dependencies'''
+statement = '''
+The folder has `a.txt`, `b.txt` and a `tudo.txt` that is **newer** than `a.txt`
+and older than `b.txt`.
+
+**Write a Makefile with a target `tudo.txt` that depends on both and whose recipe
+prints `$?`** (the dependencies newer than the target) and then touches the
+target.
+
+The output is `b.txt`.'''
+hints = ['''`$?` is only the dependencies **newer** than the target.''', '''`$^` would be all of them; `$?` is the subset that changed.''']
+explanation = '''
+`$?` is the automatic variable nobody uses and which has one exact use: updating
+an archive without rebuilding all of it.
+
+    $(NAME): $(OBJS)
+    →   ar rcs $@ $?
+
+`ar` knows how to replace members, so passing it only the objects that changed is
+faster than passing all of them — and gives the same result.
+
+In 42 projects you barely notice (there are few files), and it is worth knowing
+because it explains `$^` by contrast: `$^` is "everything", `$?` is "what
+changed", `$<` is "the first".'''
+
+[[exercise]]
+id = "make/130"
+title = '''Linking without passing the headers'''
+statement = '''
+The folder has `main.c` and `util.h`.
+
+**Write a Makefile in which `$(NAME)` depends on the objects **and** the header,
+but in which the link line only gets the `.o` files** — with
+`$(filter %.o,$^)`.
+
+The steps run `make`, `make` and `touch util.h && make`.'''
+hints = ['''`$^` brings **all** the dependencies, including the `.h`.''', '''`$(filter %.o,$^)` keeps only the objects.''']
+explanation = '''
+Passing a `.h` to the linker gives a confusing error — or, worse, with some
+versions of `cc`, a warning and a strange binary.
+
+`$(filter %.o,$^)` solves it and keeps the header as a dependency, which is what
+makes make relink when it changes.
+
+The alternative is not to put the header in the `$(NAME)` rule — and then
+changing a header does not relink. With recompiled objects, there is no need to
+relink... except when the header changes a `struct` and the objects are
+recompiled: then `$(NAME)` depends on the objects, which are newer, and relinks
+anyway.
+
+The `filter` version is the one that does not depend on reasoning like that.'''
+
+[[exercise]]
+id = "make/131"
+title = '''Compiling in parallel'''
+statement = '''
+The folder has `a.c`, `b.c`, `c.c` and `main.c`.
+
+**Write a Makefile with all the dependencies properly declared** that builds
+`programa`.
+
+The steps run `make -j4` and then `make -j4` again: the second must not rebuild
+anything.'''
+hints = ['''There is nothing special to do: a correct Makefile already works with `-j`.''', '''Each object depends only on its source, so all four can run at the same time.''']
+explanation = '''
+There is no option to add: a Makefile with properly declared dependencies is
+**already** parallel. `-j4` is the caller's choice.
+
+And that is why `-j` is the best test of a Makefile. Serially, a forgotten
+dependency works by accident: the order in which the rules are written saves it.
+With `-j4`, two recipes run at the same time and the one that needed the other
+fails — sometimes.
+
+The practical rule: if `make -j4` fails and `make` does not, a dependency is
+missing. It is a bug even if nobody ever uses `-j`.'''
+
+[[exercise]]
+id = "make/132"
+title = '''Flags for every run'''
+statement = '''
+**Write a Makefile that adds `--no-print-directory` to `MAKEFLAGS`** and that has
+an `all` target which calls the make of a subfolder `lib` (which prints
+`na lib`).
+
+The output is only `na lib`: without the "Entering directory" lines.'''
+hints = ['''`MAKEFLAGS += option` adds an option to every run, including the sub-makes.''', '''With it, you do not need to repeat `--no-print-directory` on each call.''']
+explanation = '''
+`MAKEFLAGS` is the variable through which options pass to the sub-makes — and
+adding an option there is the same as having written it on the command line, for
+this make and for every one it calls.
+
+The two worth having in a project with subfolders:
+
+    MAKEFLAGS += --no-print-directory --no-builtin-rules
+
+The first silences the noise; the second turns off the implicit rules, which in a
+serious project only create surprises.
+
+And it is the reason `make -j4` works in a recursive project: `-j` travels in
+`MAKEFLAGS` down to the children.'''
+
+[[exercise]]
+id = "make/133"
+title = '''Looking without doing'''
+statement = '''
+The folder has `main.c`.
+
+**Write a normal Makefile that builds `programa`** — and the steps run `make -n`
+(which shows the commands without running them) and then an `ls`.
+
+No file may be created by `make -n`.'''
+hints = ['''There is nothing special in the Makefile: `-n` belongs to make.''', '''`make -n` prints the recipes and does not execute them.''']
+explanation = '''
+`make -n` (or `--dry-run`) is the way to understand what a Makefile is going to do
+before letting it do it. It shows the recipes with the variables already
+expanded, which answers half of all debugging questions.
+
+Two traps:
+
+**`@` still silences.** With `-n`, a silenced recipe does not show — so `make -n`
+on a Makefile full of `@` shows little.
+
+**`$(shell ...)` really runs.** It is evaluated when the Makefile is read, not in
+the recipe. A `$(shell rm -rf x)` in a Makefile really deletes, `-n` and all.
+
+And recursive recipes are only simulated if they use `$(MAKE)`: with a
+hand-written `make`, the sub-make runs for real.'''
+
+[[exercise]]
+id = "make/134"
+title = '''Forcing a rebuild'''
+statement = '''
+The folder has `main.c`.
+
+**Write a normal Makefile** — and the steps run `make`, `make` (nothing to do)
+and `make -B` (which rebuilds everything, regardless of dates).'''
+hints = ['''`-B` (or `--always-make`) ignores dates and rebuilds everything.''', '''The Makefile is the normal one: the option belongs to the caller.''']
+explanation = '''
+`-B` is "pretend everything is out of date". It is useful when make's decision is
+wrong for a reason it cannot know: you changed compiler, you changed a flag, or a
+file was copied with an old date.
+
+It is different from `make re`: `re` deletes and rebuilds (so the result is
+clean), `-B` rebuilds on top. In a project with generated files, `re` is safer.
+
+And it is different from `touch`: `make -t` **marks** the targets as up to date
+without building them, which is the inverse operation and serves to tell make
+"this is already done, trust me".'''
+
+[[exercise]]
+id = "make/135"
+title = '''The question without action'''
+statement = '''
+The folder has `main.c`.
+
+**Write a normal Makefile** — and the steps run `make`, then
+`make -q all && echo actualizado`, then `touch main.c` and the same question
+again (which fails).
+
+`-q` does nothing: it answers through the exit code.'''
+hints = ['''`make -q target` returns 0 if the target is up to date and 1 if not.''', '''It neither prints nor builds anything.''']
+explanation = '''
+`-q` (*question*) is how a script asks make "does this need rebuilding?" without
+rebuilding. It answers through the code: `0` up to date, `1` out of date, `2`
+error.
+
+It is what an editor or an integration tool uses to decide whether running the
+build is worth it — and it is the reason make has a mode that does nothing.
+
+With `.PHONY`, `-q` always returns `1`: a phony target is never up to date, by
+definition.'''
+
+[[exercise]]
+id = "make/136"
+title = '''The relink, found'''
+statement = '''
+The folder has `main.c`.
+
+**Write a Makefile in which the target `programa` depends on the object and
+produces exactly one file with that name** (no relink).
+
+The steps run `make` three times: the second and third must do nothing.'''
+hints = ['''`-o $@` guarantees the produced file has the target's name.''', '''`all` has to be `.PHONY`, otherwise make looks for a file called `all`.''']
+explanation = '''
+Relink is make linking the program again when nothing changed, and it has three
+causes, all avoidable:
+
+**The target does not match the file produced.** A `$(NAME)` target with a recipe
+that writes to another name means make never sees the file created. `-o $@`
+removes the whole class.
+
+**`all` is not `.PHONY`.** Without it make looks for a file called `all`; it does
+not find it and always runs the recipe. In this Makefile there is no recipe on
+`all`, so you do not notice — in one with a recipe, you do.
+
+**A dependency that changes date on its own.** A folder (exercise 122), a file
+generated by another rule, or a `.PHONY` as a dependency of a real target.
+
+It is the first thing the moulinette checks, and so does this oracle: running
+`make` twice and demanding that the second does nothing.'''
+
+[[exercise]]
+id = "make/137"
+title = '''A .PHONY as a dependency causes relink'''
+statement = '''
+The folder has `main.c` and a subfolder `libft` with a Makefile that builds
+`libft.a`.
+
+**Write the main Makefile in which `$(NAME)` depends on the file
+`libft/libft.a` — and not on a phony target.**
+
+The steps run `make` twice: the second must not relink.'''
+hints = ['''The dependency is the **file** `libft/libft.a`, with its own rule.''', '''If it were a `.PHONY` target called `libft`, make would always relink.''']
+explanation = '''
+It is the most common mistake in Makefiles with libraries:
+
+    $(NAME): $(OBJS) libft        # libft é .PHONY
+    libft:
+    →   $(MAKE) -C libft
+
+A phony target is **always** out of date, by definition — so `$(NAME)` relinks on
+every `make`. It is guaranteed relink, and the moulinette catches it.
+
+The right form is to depend on the **file** the library produces. The sub-make
+still runs every time (make does not know whether the library is up to date
+without asking it), but linking only happens when the `.a` actually changes.'''
+
+[[exercise]]
+id = "make/138"
+title = '''A three-step chain'''
+statement = '''
+The folder has `dados.txt`.
+
+**Write a Makefile with two pattern rules that build a chain**: `%.limpo: %.txt`
+(which copies while removing empty lines with `grep -v '^$$'`) and
+`%.final: %.limpo` (which numbers with `cat -n`), and an `all` that builds
+`dados.final`.
+
+Then print the result. `clean` deletes the intermediates and the final one.'''
+hints = ['''Two pattern rules, each with its own input and output extension.''', '''`^$$` is a `^$` for the shell: `$$` is a literal `$`.''', '''make chains them on its own to get from `.txt` to `.final`.''']
+explanation = '''
+make chains pattern rules on its own: to make `dados.final`, it works out it
+needs `dados.limpo`, and that this is made from `dados.txt`. Neither rule knows
+about the other.
+
+It is what makes make useful for more than compiling: image conversions,
+documentation generation, data pipelines.
+
+A note on the files in the middle: make considers `dados.limpo` an
+**intermediate** file and, in a chain it deduces itself, deletes it at the end.
+With `.SECONDARY: dados.limpo` or by declaring it explicitly (as here, in
+`clean`), it stays.
+
+And the `^$$`: make eats the first `$`, the shell receives `^$` — the empty-line
+pattern. With a single `$`, make would look for a variable called `(` or an empty
+one.'''
+
+[[exercise]]
+id = "make/139"
+title = '''Keeping the files in the middle'''
+statement = '''
+With the same chain as the previous exercise, **write the Makefile with
+`.SECONDARY:` so that `dados.limpo` is not deleted** — and the steps run `make`
+and then an `ls` that shows both files.'''
+hints = ['''`.SECONDARY:` with no arguments protects **all** intermediates.''', '''With arguments, it protects only the ones you give it.''']
+explanation = '''
+When make deduces a chain of pattern rules, it considers the files in the middle
+**intermediate** and deletes them at the end — the logic is that nobody asked
+for that file, it was only needed to reach the target.
+
+In practice this is bad twice over: work is lost (the next run rebuilds the
+intermediate) and so is the chance to inspect it when something goes wrong.
+
+An empty `.SECONDARY:` protects everything. `.PRECIOUS:` goes further: it
+protects even when make is interrupted halfway — which is the opposite of
+`.DELETE_ON_ERROR`, and that is why the two never go together.'''
+
+[[exercise]]
+id = "make/140"
+title = '''Turning off the implicit rules'''
+statement = '''
+The folder has `main.c` and **no** rule to compile it.
+
+**Write a Makefile with `MAKEFLAGS += --no-builtin-rules` and `.SUFFIXES:` and an
+`all` target that prints `ok`** — and the steps run `make all` and then
+`make main`, which has to **fail** because there is no implicit rule any more.'''
+hints = ['''By default, make knows how to compile a `.c` without any rule written.''', '''`--no-builtin-rules` and an empty `.SUFFIXES:` turn off that magic.''']
+explanation = '''
+make ships with dozens of implicit rules: it knows how to make a `.o` from a
+`.c`, an executable from a `.o`, and even straight from a `.c`. In a project with
+no Makefile, `make main` compiles `main.c` — and that is why exercise 019 was
+possible.
+
+In serious projects this gets in the way: a target with a name that fits an
+implicit rule is built in an unexpected way, and debugging is hard because the
+rule is not written anywhere.
+
+The two lines turn everything off: `--no-builtin-rules` the implicit pattern
+rules, and the empty `.SUFFIXES:` the old suffix rules (`.c.o:`), which are an
+earlier mechanism that `--no-builtin-rules` does not catch.
+
+You gain predictability and a much shorter `make -p`.'''
+
+[[exercise]]
+id = "make/141"
+title = '''Generating rules with eval'''
+statement = '''
+**Write a Makefile that generates, with `define`, `call`, `foreach` and `eval`,
+one target for each name in `COISAS = um dois`** — each target prints
+`feito: <nome>`.
+
+And an `all` that depends on both.'''
+hints = ['''`define`/`endef` stores the rule's text, with `$(1)` in place of the name.''', '''`$(eval ...)` makes make **read** that text as if it were written in the file.''', '''`foreach` runs `eval` once per name.''']
+explanation = '''
+`eval` is make's last tool: its argument is read as if it were Makefile text.
+With `define` + `call` + `foreach`, whole rules are generated from a list.
+
+It is indispensable when there are N components with the same shape — five
+libraries, three platforms, ten modules — and it is the point where a Makefile
+stops being readable to anyone who did not write it.
+
+The common-sense rule: if the list has two or three elements, write the rules by
+hand. `eval` pays off from five upwards, and the price is that the error message
+starts pointing at a line that does not exist in the file.
+
+In a 42 project, it is almost never needed — and knowing it is what lets you read
+a big project's Makefile without giving up.'''
+
+[[exercise]]
+id = "make/142"
+title = '''VPATH: looking for the sources elsewhere'''
+statement = '''
+The folder has `src/a.c` and `src/b.c`, and the Makefile at the root.
+
+**Write a Makefile that uses `vpath %.c src` to find the sources** and that
+compiles the objects at the root, with a rule `%.o: %.c`.
+
+The steps run `make` twice.'''
+hints = ['''`vpath %.c src` says "look for `.c` files in the `src` folder".''', '''The source list becomes just the names, without the folder.''']
+explanation = '''
+`vpath pattern folder` (and `VPATH = folder`, older and without a pattern) tells
+make where to look for dependencies that are not in the current folder.
+
+With it, the sources are `a.c` and not `src/a.c` — and `$<` in the recipe carries
+the full path make found.
+
+It is the classic form, and it fell out of use for one reason: it hides where the
+files are. With two folders in `vpath` and two files with the same name, make
+picks one and nobody knows which. The modern alternative — full paths in the
+lists and `patsubst` to derive — is more verbose and has no ambiguity.
+
+It is worth knowing because it shows up in old Makefiles and in GNU projects.'''
+
+[[exercise]]
+id = "make/143"
+title = '''Archive updated only with what changed'''
+statement = '''
+The folder has `a.c` and `b.c`.
+
+**Write a Makefile that builds `libteste.a` with `ar rcs $@ $?`** — only the
+dependencies newer than the archive.
+
+The steps run `make`, `touch a.c && make`, and `make`.'''
+hints = ['''`$?` is the dependencies newer than the target.''', '''`ar` knows how to replace members, so passing only the changed ones is enough.''']
+explanation = '''
+`ar rcs $@ $?` is the classic idiom for archives: `ar` replaces the members you
+give it and leaves the others, so passing it only the objects that changed is
+enough **and** faster.
+
+On the first run, `$?` is all of them (the archive does not exist). On the
+second, only what changed.
+
+The risk: if the archive is deleted by hand and the objects stay, a following
+run with an empty `$?` would create an **empty** archive. That is why many
+Makefiles use `$^` — slower, always complete — and it is the reason 42's libft
+does not use `$?`.'''
+
+[[exercise]]
+id = "make/144"
+title = '''A target that cannot be parallelised'''
+statement = '''
+**Write a Makefile with `.NOTPARALLEL:` and three targets (`um`, `dois`,
+`tres`) that each write a file**, and an `all` that depends on all three in
+order.
+
+The steps run `make -j4`: with `.NOTPARALLEL`, they run serially.'''
+hints = ['''`.NOTPARALLEL:` is a line on its own and turns off `-j` in this Makefile.''', '''The three targets are `.PHONY`, because they do not have the names of the files they create.''']
+explanation = '''
+`.NOTPARALLEL:` is an admission that the dependencies are not all declared — and
+so it is a patch, not a solution.
+
+There are two cases where it is honest: when the recipes compete for an external
+resource (a network port, a shared log file) and when the Makefile calls a tool
+that is not safe in parallel.
+
+Otherwise, what is missing is declaring the order. `.NOTPARALLEL` hides the
+problem and takes away the user's ability to speed things up.
+
+Notice the `.PHONY`s: the targets are called `um` and create `um.txt`. Without
+`.PHONY`, make would look for a file called `um`, would not find it, and would
+always run the recipe — which happens to be what you want here, but by
+accident.'''
+
+[[exercise]]
+id = "make/145"
+title = '''The problem with recursive make'''
+statement = '''
+The folder has `main.c` and a subfolder `libft` (with its libft).
+
+**Write the main Makefile in which the library rule is `.PHONY`** — so the
+sub-make always runs — but in which `$(NAME)` depends on the **file**
+`libft/libft.a`, so it does not relink.
+
+Tip: declare the phony target `libft-sempre` and make the library depend on it…
+or understand why that **also** causes relink, and write the simple version.'''
+hints = ['''Making the library depend on a phony target leaves the `.a` always out of date — and the program relinks.''', '''The simple version: `all` asks for the library first, and `$(NAME)` depends on the file.''']
+explanation = '''
+The dilemma of recursive make: make **does not know** whether the library in
+another folder is up to date, and the only way to know is to call the sub-make.
+But calling it every time means the library target is always being "built" — and
+if the program depends on a phony target, it always relinks.
+
+The compromise solution is this: the rule for the `.a` file runs the sub-make
+(which, if nothing changed, does nothing), and the program depends on the
+**file**. The sub-make runs on every `make`; linking only happens when the `.a`
+actually changes.
+
+The no-compromise solution is not to have recursive Makefiles — a single
+Makefile that knows every source, including the library's. It is what the
+industry did after reading "Recursive Make Considered Harmful", and it is
+incompatible with the structure 42 subjects require.'''
+
+[[exercise]]
+id = "make/146"
+title = '''Objects in mirrored folders'''
+statement = '''
+The folder has `src/a.c` and `src/parse/b.c`.
+
+**Write a Makefile in which the objects mirror the source tree** — `obj/a.o` and
+`obj/parse/b.o` — with the folders created by `mkdir -p $(@D)`.
+
+The steps run `make` twice and a `clean`.'''
+hints = ['''`patsubst src/%.c,obj/%.o` keeps the structure: `%` matches `parse/b`.''', '''`mkdir -p $(@D)` creates each object's folder, at any depth.''']
+explanation = '''
+Mirroring the tree is the right choice when there are files with the same name
+in different folders: `src/a/util.c` and `src/b/util.c` give `obj/a/util.o` and
+`obj/b/util.o`, and they do not collide.
+
+The alternative — `addprefix obj/` with `notdir` — puts everything in one folder
+and collapses equal names, with one object overwriting the other. The symptom is
+a missing symbol when linking, and the cause is invisible in the Makefile.
+
+`patsubst`'s `%` matches **everything** between the prefix and the suffix,
+including slashes. That is what makes mirroring work with one line.'''
+
+[[exercise]]
+id = "make/147"
+title = '''Progress messages'''
+statement = '''
+The folder has `a.c` and `b.c`.
+
+**Write a Makefile whose object rule prints `[compilar] <ficheiro>` before
+compiling** (with `@echo` and `$<`), and whose link step prints
+`[ligar] <alvo>`.
+
+The steps run `make` and `make fclean`.'''
+hints = ['''`@echo` prints without showing the command.''', '''`$<` is the source and `$@` is the target.''']
+explanation = '''
+Silencing the commands with `@` and printing your own messages is the aesthetic
+choice of 42 Makefiles — and it has a real cost: when compilation fails, you do
+not see the command line that failed.
+
+The honest compromise is to show the line **when it fails**, which make already
+does: the compiler's error message appears, even with `@`. What is lost is the
+full line with the flags, which is precisely what you want to see when the error
+is "the flag is not there".
+
+To get it back without touching the Makefile: `make -n` shows the recipes with
+the variables expanded — but lines with `@` do not show, and that is why
+`make V=1` (with `$(if $(V),,@)` in front of the commands) is a common pattern
+in big projects.
+
+A note on the grader: it compares the effect and the exit code, not the text of
+these messages. Any format of yours is fine as long as the Makefile does what it
+should.'''
+
+[[exercise]]
+id = "make/148"
+title = '''Optional silence'''
+statement = '''
+**Write a Makefile with a variable `Q` that is `@` by default and empty when `V`
+is defined**, and a target `mostrar` whose recipe uses `$(Q)echo ola`.
+
+Run `make V=1 mostrar`: the output has the command **and** `ola`.'''
+hints = ['''`$(if $(V),,@)` returns empty when `V` has a value, and `@` when it does not.''', '''The variable goes in front of the command, with no space: `$(Q)echo ola`.''']
+explanation = '''
+It is the `V=1` pattern of the Linux kernel and half the world: silence by
+default, verbosity when asked.
+
+The trick is that `@` is part of the **line**, not a command: a variable that
+expands to `@` silences, and one that expands to empty does not. Since make
+expands before handing over to the shell, it works.
+
+It is the answer to the previous exercise's compromise: pretty messages for
+whoever compiles every day, and the full command line for whoever is hunting a
+flag problem.'''
+
+[[exercise]]
+id = "make/149"
+title = '''A target that checks the project'''
+statement = '''
+The folder has `main.c` and does **not** have `author`.
+
+**Write a Makefile with a target `verificar` that fails (code 1) with the message
+`falta o author` when the file `author` does not exist**, and that prints `ok`
+when it does.
+
+Run `make verificar` — which fails.'''
+hints = ['''The condition is the **shell**'s, inside the recipe, because it depends on the disk.''', '''The lines continue with `\` at the end, so they are a single shell.''', '''`exit 1` in the recipe makes make fail.''']
+explanation = '''
+A checking target is where a Makefile stops being only about building:
+`make verificar` before handing in, and the exit code says whether you can.
+
+Two technical details:
+
+**The condition is the shell's, not make's.** An `ifeq` would be evaluated when
+the Makefile is read; here what matters is the state of the disk at the moment of
+checking.
+
+**The backslashes at the end of the lines** put everything in one shell. Without
+them, the `if` on one line and the `fi` on another are two shells and give a
+syntax error.
+
+And the message goes to stderr with `>&2`, because it is not data — the same
+discipline as exercise 177 of the shell track.'''
+
+[[exercise]]
+id = "make/150"
+title = '''The industrial Makefile'''
+statement = '''
+The folder has `src/main.c` (which includes `util.h`), `src/util.c` and
+`inc/util.h`.
+
+**Write the complete Makefile with everything this concept taught:**
+
+- `.DELETE_ON_ERROR:` and `MAKEFLAGS += --no-print-directory`
+- sources discovered with `find`, objects mirrored in `obj/`
+- `-MMD -MP` with `-include` of the `.d` files
+- folder created with `mkdir -p $(@D)`
+- `all`, `clean`, `fclean`, `re`, `.PHONY`
+
+The steps run `make`, `make`, `touch inc/util.h && make`, `make -j4` and
+`make fclean`.'''
+hints = ['''`-MMD -MP` in `CFLAGS` and `-include $(DEPS)` at the end.''', '''`.DELETE_ON_ERROR:` and `MAKEFLAGS +=` at the top, at the margin.''', '''The `.d` files live inside `obj/`, so the `clean` that deletes the folder deletes them.''']
+explanation = '''
+It is the Makefile you write once you have been bitten by every problem once:
+
+**`.DELETE_ON_ERROR`** — no corrupted target survives a failure.
+**`-MMD -MP` + `-include`** — changing a header recompiles what depends on it,
+and deleting a header breaks nothing.
+**Objects mirrored in `obj/`** — the root stays clean and there are no name
+collisions.
+**`mkdir -p $(@D)`** — folders appear at any depth.
+**`find` with `:=`** — the sources are discovered once.
+**No relink** — the second `make` does nothing, and `-j4` gives the same result.
+
+What it does **not** have, and a 42 subject would require: the source list
+written by hand. It is the last tension of this track — a Makefile that maintains
+itself versus a Makefile that compiles exactly what is declared — and now you
+know how to write both.'''

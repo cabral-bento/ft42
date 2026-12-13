@@ -29,9 +29,13 @@ from pathlib import Path
 
 from . import jail, runner
 from .attribution import Attributor, findings_from_memory_output
+from .idioma import L
 from .verdict import Fault, Finding, Report, Severity
 
-COMPARABLE = ("stdout", "stderr", "status")
+#: `lines` é o stdout como um conjunto de linhas, sem ordem: os enunciados do
+#: `n_queens`, do `rip` e do `powerset` dizem «a ordem das soluções não
+#: importa», e comparar o stdout à letra reprovava quem acertava noutra ordem.
+COMPARABLE = ("stdout", "stderr", "status", "lines")
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,7 +51,8 @@ class CCase:
     def __post_init__(self) -> None:
         unknown = [c for c in self.compare if c not in COMPARABLE]
         if unknown:
-            raise ValueError(f"não sei comparar {unknown}; use {COMPARABLE}")
+            raise ValueError(L(f"não sei comparar {unknown}; use {COMPARABLE}",
+                f"I do not know how to compare {unknown}; use {COMPARABLE}"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,11 +87,14 @@ class CExercise:
 
     def __post_init__(self) -> None:
         if not self.cases:
-            raise ValueError(f"{self.id}: precisa de pelo menos um caso")
+            raise ValueError(L(f"{self.id}: precisa de pelo menos um caso",
+                f"{self.id}: needs at least one case"))
         if not self.solution.strip():
-            raise ValueError(f"{self.id}: falta a solução de referência")
+            raise ValueError(L(f"{self.id}: falta a solução de referência",
+                f"{self.id}: the reference solution is missing"))
         if not self.filename.endswith(".c"):
-            raise ValueError(f"{self.id}: o filename tem de acabar em .c")
+            raise ValueError(L(f"{self.id}: o filename tem de acabar em .c",
+                f"{self.id}: the filename must end in .c"))
         if self.given is None:
             object.__setattr__(self, "given", {})
 
@@ -113,11 +121,15 @@ def _build(code: str, exercise: CExercise, workdir: Path) -> runner.Compilation:
     if exercise.has_main:
         sources.append(workdir / "main.c")
 
+    #: `-lm` no fim, sempre: o enunciado do `tsp` manda usar `sqrtf` «com -lm
+    #: no fim da linha de compilação», e sem ele a ligação falhava. Ligar a
+    #: libm a um programa que não a usa não muda nada.
     return runner.compile_c(
         sources,
         workdir / "prog",
         cwd=workdir,
         include_dirs=[workdir],
+        libs=["-lm"],
     )
 
 
@@ -173,10 +185,14 @@ class CRunner:
         if not code.strip():
             report.add(Finding(
                 severity=Severity.BLOCKER,
-                title="Ficheiro vazio",
-                why="Não escreveste nada.",
-                fix=f"Escreve a função que o enunciado pede, em "
+                title=L("Ficheiro vazio",
+                    "Empty file"),
+                why=L("Não escreveste nada.",
+                    "You did not write anything."),
+                fix=L(f"Escreve a função que o enunciado pede, em "
                     f"`{self.exercise.filename}`.",
+                    f"Write the function the statement asks for, in "
+                    f"`{self.exercise.filename}`."),
             ))
             return report
 
@@ -195,10 +211,13 @@ class CRunner:
         if not reference.ok:
             report.add(Finding(
                 severity=Severity.BLOCKER,
-                title="A solução de referência não compila",
+                title=L("A solução de referência não compila",
+                    "The reference solution does not compile"),
                 fault=Fault.EXERCISE,
-                why="O exercício está mal configurado.",
-                fix="Isto é um bug do ft42. O teu código não foi avaliado.",
+                why=L("O exercício está mal configurado.",
+                    "The exercise is misconfigured."),
+                fix=L("Isto é um bug do ft42. O teu código não foi avaliado.",
+                    "This is a bug in ft42. Your code was not evaluated."),
                 evidence=reference.log[:1200],
             ))
             return report
@@ -211,10 +230,13 @@ class CRunner:
         if not student.ok:
             report.add(Finding(
                 severity=Severity.BLOCKER,
-                title="O teu código não compila",
-                why=f"Com as flags do exame: {' '.join(runner.CFLAGS)}",
-                fix="Lê o primeiro erro do compilador; os outros costumam ser "
+                title=L("O teu código não compila",
+                    "Your code does not compile"),
+                why=L(f"Com as flags do exame: {' '.join(runner.CFLAGS)}",
+                    f"With the exam flags: {' '.join(runner.CFLAGS)}"),
+                fix=L("Lê o primeiro erro do compilador; os outros costumam ser "
                     "consequência dele.",
+                    "Read the compiler's first error; the others usually follow from it."),
                 evidence=student.log[:1500],
             ))
             return report
@@ -222,9 +244,12 @@ class CRunner:
         if student.has_warnings:
             report.add(Finding(
                 severity=Severity.WARN,
-                title="O compilador deixou avisos",
-                why="Com `-Werror` isto seria um erro. Vale a pena corrigir.",
-                fix="Cada aviso é quase sempre um bug a avisar com antecedência.",
+                title=L("O compilador deixou avisos",
+                    "The compiler left warnings"),
+                why=L("Com `-Werror` isto seria um erro. Vale a pena corrigir.",
+                    "With `-Werror` this would be an error. It is worth fixing."),
+                fix=L("Cada aviso é quase sempre um bug a avisar com antecedência.",
+                    "Each warning is almost always a bug announced in advance."),
                 evidence=student.log[:800],
             ))
 
@@ -235,7 +260,8 @@ class CRunner:
 
         report.total_cases = len(self.exercise.cases)
         for index, case in enumerate(self.exercise.cases, start=1):
-            label = case.name or f"caso {index}"
+            label = case.name or L(f"caso {index}",
+                f"case {index}")
             finding = self._check_case(
                 case, label, reference.binary, student.binary
             )
@@ -287,10 +313,14 @@ class CRunner:
                 severity=Severity.FAIL,
                 title=achado.title,
                 fault=achado.fault,
-                why="A saída estava certa, mas o programa acede a memória que "
+                why=L("A saída estava certa, mas o programa acede a memória que "
                     "não é dele. Não rebentou porque esse byte pertence a "
                     "outra coisa do mesmo programa — na moulinette, pertence a "
                     "outra.",
+                    "The output was right, but the program touches memory that is not "
+                    "its own. It did not crash because that byte belongs to something "
+                    "else in the same program — on the moulinette, it belongs to "
+                    "something else."),
                 fix=achado.fix,
                 evidence=achado.evidence,
             ))
@@ -324,6 +354,7 @@ class CRunner:
         compiled = runner.compile_c(
             sources, asan_dir / "prog", cwd=asan_dir,
             include_dirs=[asan_dir], sanitize=True, timeout=90.0,
+            libs=["-lm"],
         )
         if not compiled.ok:
             #: Não compilar **com** o sanitizer não é um achado contra o aluno:
@@ -349,7 +380,8 @@ class CRunner:
                 env={"ASAN_OPTIONS": "detect_leaks=0:abort_on_error=0"},
             )
             saida = result.stdout + result.stderr
-            label = case.name or f"caso {index}"
+            label = case.name or L(f"caso {index}",
+                f"case {index}")
             for achado in findings_from_memory_output(saida, attributor):
                 if achado.title in vistos:
                     continue
@@ -428,13 +460,18 @@ class CRunner:
         )
         return Finding(
             severity=Severity.BLOCKER,
-            title="Função não permitida: " + ", ".join(extra),
+            title=L("Função não permitida: " + ", ".join(extra),
+                "Function not allowed: " + ", ".join(extra)),
             why=(
-                "O enunciado permite apenas: "
+                L("O enunciado permite apenas: "
                 + (", ".join(declared) or "nenhuma função externa")
-                + "."
+                + ".",
+                    "The statement allows only: "
+                    + (", ".join(declared) or "no external function")
+                    + ".")
             ),
-            fix="Escreve tu o que precisas, em vez de chamar a função da libc.",
+            fix=L("Escreve tu o que precisas, em vez de chamar a função da libc.",
+                "Write what you need yourself, instead of calling the libc function."),
         )
 
     def _check_case(
@@ -444,10 +481,12 @@ class CRunner:
         if expected.crashed or expected.timed_out:
             return Finding(
                 severity=Severity.BLOCKER,
-                title=f"{label}: a referência rebentou",
+                title=L(f"{label}: a referência rebentou",
+                    f"{label}: the reference crashed"),
                 fault=Fault.EXERCISE,
                 why=expected.diagnosis,
-                fix="Isto é um bug do ft42.",
+                fix=L("Isto é um bug do ft42.",
+                    "This is a bug in ft42."),
             )
 
         got = self._execute(usr, case)
@@ -455,20 +494,26 @@ class CRunner:
         if got.timed_out:
             return Finding(
                 severity=Severity.FAIL,
-                title=f"{label}: o teu programa não terminou",
+                title=L(f"{label}: o teu programa não terminou",
+                    f"{label}: your program did not finish"),
                 why=got.diagnosis,
-                fix="Procura um ciclo cuja condição nunca fica falsa.",
+                fix=L("Procura um ciclo cuja condição nunca fica falsa.",
+                    "Look for a loop whose condition never becomes false."),
                 evidence=self._args(case),
             )
         if got.crashed:
             return Finding(
                 severity=Severity.FAIL,
-                title=f"{label}: o teu programa foi terminado por "
+                title=L(f"{label}: o teu programa foi terminado por "
                       f"SIG{got.signal_name}",
+                    f"{label}: your program was killed by "
+                    f"SIG{got.signal_name}"),
                 why=got.diagnosis,
                 fix=(
-                    "Compila com `-fsanitize=address -g` e corre outra vez: "
-                    "o sanitizer diz a linha exacta."
+                    L("Compila com `-fsanitize=address -g` e corre outra vez: "
+                    "o sanitizer diz a linha exacta.",
+                        "Compile with `-fsanitize=address -g` and run it again: "
+                        "the sanitizer gives the exact line.")
                 ),
                 evidence=self._args(case),
             )
@@ -476,9 +521,46 @@ class CRunner:
         if "stdout" in case.compare and got.stdout != expected.stdout:
             return Finding(
                 severity=Severity.FAIL,
-                title=f"{label}: saída diferente do esperado",
+                title=L(f"{label}: saída diferente do esperado",
+                    f"{label}: output differs from what was expected"),
                 why=_first_difference(expected.stdout, got.stdout),
-                fix="Compara as duas saídas linha a linha.",
+                fix=L("Compara as duas saídas linha a linha.",
+                    "Compare the two outputs line by line."),
+                evidence=(
+                    f"{self._args(case)}\n"
+                    f"esperado:\n{expected.stdout}\n"
+                    f"--- obtido:\n{got.stdout}"
+                ),
+            )
+        if "lines" in case.compare and sorted(got.stdout.splitlines()) \
+                != sorted(expected.stdout.splitlines()):
+            faltam = sorted(set(expected.stdout.splitlines())
+                            - set(got.stdout.splitlines()))
+            sobram = sorted(set(got.stdout.splitlines())
+                            - set(expected.stdout.splitlines()))
+            n_esp = len(expected.stdout.splitlines())
+            n_obt = len(got.stdout.splitlines())
+            return Finding(
+                severity=Severity.FAIL,
+                title=L(f"{label}: as soluções não são as esperadas",
+                        f"{label}: the solutions are not the expected ones",
+                        f"{label} : les solutions ne sont pas celles "
+                        "attendues"),
+                why=L(f"Esperava {n_esp} linha(s), vieram {n_obt}. A ordem "
+                      "não conta; conta cada linha estar lá uma vez.",
+                      f"Expected {n_esp} line(s), got {n_obt}. The order "
+                      "does not matter; each line being there once does.",
+                      f"{n_esp} ligne(s) attendue(s), {n_obt} obtenue(s). "
+                      "L'ordre ne compte pas ; chaque ligne présente une "
+                      "fois, si."),
+                fix=(L("Falta, por exemplo: ", "Missing, for example: ",
+                       "Il manque, par exemple : ") + repr(faltam[0])
+                     if faltam else
+                     L("A mais, por exemplo: ", "Extra, for example: ",
+                       "En trop, par exemple : ") + repr(sobram[0])
+                     if sobram else
+                     L("Há linhas repetidas.", "Some lines are repeated.",
+                       "Des lignes sont répétées.")),
                 evidence=(
                     f"{self._args(case)}\n"
                     f"esperado:\n{expected.stdout}\n"
@@ -488,18 +570,23 @@ class CRunner:
         if "stderr" in case.compare and got.stderr != expected.stderr:
             return Finding(
                 severity=Severity.FAIL,
-                title=f"{label}: mensagens de erro diferentes",
+                title=L(f"{label}: mensagens de erro diferentes",
+                    f"{label}: different error messages"),
                 why=_first_difference(expected.stderr, got.stderr),
-                fix="O enunciado pede uma mensagem específica.",
+                fix=L("O enunciado pede uma mensagem específica.",
+                    "The statement asks for a specific message."),
                 evidence=(f"esperado:\n{expected.stderr}\n"
                           f"--- obtido:\n{got.stderr}"),
             )
         if "status" in case.compare and got.status != expected.status:
             return Finding(
                 severity=Severity.FAIL,
-                title=f"{label}: código de saída errado",
-                why=f"Esperava {expected.status}, veio {got.status}.",
-                fix="O valor que o `main` devolve é o código de saída.",
+                title=L(f"{label}: código de saída errado",
+                    f"{label}: wrong exit code"),
+                why=L(f"Esperava {expected.status}, veio {got.status}.",
+                    f"Expected {expected.status}, got {got.status}."),
+                fix=L("O valor que o `main` devolve é o código de saída.",
+                    "The value `main` returns is the exit code."),
                 evidence=self._args(case),
             )
         return None
@@ -520,8 +607,19 @@ class CRunner:
     @staticmethod
     def _args(case: CCase) -> str:
         if not case.args:
-            return "sem argumentos"
-        return "argumentos: " + " ".join(f'"{a}"' for a in case.args)
+            texto = L("sem argumentos", "no arguments", "sans arguments")
+        else:
+            texto = L("argumentos: ", "arguments: ", "arguments : ") \
+                + " ".join(f'"{a}"' for a in case.args)
+        if case.stdin:
+            #: Desde que os exames dos ranks 03 a 05 passaram a ler da
+            #: entrada, a entrada faz parte do que se tem de saber para
+            #: repetir o caso à mão.
+            entrada = case.stdin if len(case.stdin) <= 60 \
+                else case.stdin[:57] + "..."
+            texto += "; " + L("entrada: ", "input: ", "entrée : ") \
+                + repr(entrada)
+        return texto
 
 
 def _first_difference(expected: str, got: str) -> str:
@@ -537,14 +635,20 @@ def _first_difference(expected: str, got: str) -> str:
 
     def visible(text: str, position: int) -> str:
         if position >= len(text):
-            return "fim do texto"
+            return L("fim do texto",
+                "end of text")
         return {
-            " ": "um espaço", "\t": "um tab", "\n": "uma mudança de linha",
+            " ": L("um espaço",
+                "a space"), "\t": L("um tab",
+                "a tab"), "\n": L("uma mudança de linha",
+                "a newline"),
         }.get(text[position], repr(text[position]))
 
     if index == limit and len(expected) == len(got):
         return ""
     return (
-        f"primeira diferença no caractere {index + 1}: "
-        f"esperava {visible(expected, index)}, veio {visible(got, index)}"
+        L(f"primeira diferença no caractere {index + 1}: "
+        f"esperava {visible(expected, index)}, veio {visible(got, index)}",
+            f"first difference at character {index + 1}: "
+            f"expected {visible(expected, index)}, got {visible(got, index)}")
     )

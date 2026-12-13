@@ -15,6 +15,8 @@ listar: um plano escrito à mão fica velho na primeira semana.
 
 from __future__ import annotations
 
+from .idioma import L
+
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -67,6 +69,14 @@ class Projeto:
     exercicios: int = 0
     """Quantos exercícios o próprio subject tem, quando os declara."""
     nota: str = ""
+    nota_en: str = ""
+
+    @property
+    def nota_lida(self) -> str:
+        """A nota na língua actual; o português é o original."""
+        from .idioma import L
+
+        return L(self.nota, self.nota_en or self.nota)
 
     @property
     def etiqueta(self) -> str:
@@ -91,12 +101,14 @@ def load_projetos(path: Path | None = None) -> tuple[Projeto, ...]:
     for bruto in dados.get("projeto", []):
         ident = str(bruto.get("id", "")).strip()
         if not ident:
-            raise PercursoError(f"{alvo.name}: um projeto sem id")
+            raise PercursoError(L(f"{alvo.name}: um projeto sem id",
+                f"{alvo.name}: a project with no id"))
         if ident in vistos:
             raise PercursoError(f"{alvo.name}: projeto duplicado: {ident}")
         vistos.add(ident)
         if "milestone" not in bruto:
-            raise PercursoError(f"{alvo.name}: {ident} sem milestone")
+            raise PercursoError(L(f"{alvo.name}: {ident} sem milestone",
+                f"{alvo.name}: {ident} with no milestone"))
         projetos.append(Projeto(
             id=ident,
             nome=str(bruto.get("nome", ident)),
@@ -109,6 +121,7 @@ def load_projetos(path: Path | None = None) -> tuple[Projeto, ...]:
             pasta=str(bruto.get("pasta", "")),
             exercicios=int(bruto.get("exercicios", 0)),
             nota=str(bruto.get("nota", "")),
+            nota_en=str(bruto.get("nota_en", "")),
         ))
     return tuple(projetos)
 

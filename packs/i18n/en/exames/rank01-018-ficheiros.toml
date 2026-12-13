@@ -1,0 +1,374 @@
+#  English text for packs/exames/rank01-018-ficheiros.toml.
+
+[[exercise]]
+id = "exame/018-mostra_ficheiro"
+title = '''mostra_ficheiro'''
+statement = '''
+Assignment name  : mostra_ficheiro
+Expected files   : mostra_ficheiro.c
+Allowed functions: open, read, write, close
+--------------------------------------------------------------------------------
+
+Write a program that prints the contents of the file `dados.txt` on the screen, as
+it is — `cat` for a single file.
+
+If the file does not open, print nothing and return 1.'''
+hints = ['''`open` with `O_RDONLY` returns a descriptor, or -1.''', '''The loop reads until `read` returns 0.''', '''Write exactly the bytes you read: `write(1, buf, lidos)`.''']
+explanation = '''
+The whole sequence in a ten-line program: open, read in a loop, write, close.
+
+Two details this exercise pins down:
+
+**`write(1, buf, lidos)` and not `write(1, buf, 256)`.** `read` may bring fewer
+bytes than you asked for; writing 256 bytes of a buffer holding 40 prints garbage.
+
+**The `-1` test after the loop.** If `read` fails halfway, the loop ends as if the
+file had ended. Returning 1 is the only honest way to tell them apart.
+
+The buffer size is a choice: 256 here, 4096 in a real program. One byte at a time
+also works, and makes one system call per byte.'''
+cases = ['''the whole file''']
+
+[[exercise]]
+id = "exame/018-conta_linhas"
+title = '''conta_linhas'''
+statement = '''
+Assignment name  : conta_linhas
+Expected files   : conta_linhas.c
+Allowed functions: open, read, write, close
+--------------------------------------------------------------------------------
+
+Write a program that counts the newlines in `dados.txt` and prints the number,
+followed by a newline.
+
+If the file does not open, print `0` and return 1.'''
+hints = ['''Two loops: one reads chunks, the other walks the chunk.''', '''The inner loop goes from 0 to `lidos`, not to the buffer's size.''', '''A line without a `'\n'` at the end does not count — that is what `wc -l` does too.''']
+explanation = '''
+The inner loop going up to `lidos` and not up to `64` is the point: the bytes
+after `lidos` belong to the **previous** chunk, and counting them gives extra
+lines.
+
+It is the most common bug of whoever reuses a buffer, and it is invisible on a
+file that fits in one read.
+
+And the definition of "line" here is `wc -l`'s: the `'\n'`s are counted. A file
+ending without a newline has a line that does not count — which looks wrong and
+is exactly what the Unix tools do.'''
+cases = ['''four lines''']
+
+[[exercise]]
+id = "exame/018-conta_bytes"
+title = '''conta_bytes'''
+statement = '''
+Assignment name  : conta_bytes
+Expected files   : conta_bytes.c
+Allowed functions: open, read, write, close
+--------------------------------------------------------------------------------
+
+Write a program that prints how many bytes the file `dados.txt` has, followed by a
+newline.
+
+Read in chunks of 8 bytes on purpose: the file is larger than that.'''
+hints = ['''Add up what each `read` returns, not the buffer's size.''', '''The last read almost always brings fewer than 8.''', '''The loop ends when `read` returns 0.''']
+explanation = '''
+Eight bytes of buffer on a larger file force several reads — and that is what
+makes the difference between "what I asked for" and "what I got" visible.
+
+Adding up `lidos` is the only correct way. Adding 8 on every turn gives a total
+rounded up, and it only shows on files whose size is not a multiple of 8 — that
+is, almost always, but never in home-made tests.
+
+It is the same lesson as `get_next_line` with `BUFFER_SIZE = 1` against
+`BUFFER_SIZE = 9999999`: the code has to work with any size, because the grader
+picks the size.'''
+cases = ['''thirty-eight bytes''']
+
+[[exercise]]
+id = "exame/018-primeira_linha"
+title = '''primeira_linha'''
+statement = '''
+Assignment name  : primeira_linha
+Expected files   : primeira_linha.c
+Allowed functions: open, read, write, close
+--------------------------------------------------------------------------------
+
+Write a program that prints **only the first line** of `dados.txt`, including the
+newline, and stops there.
+
+Read in chunks of 4 bytes: the line is longer than one chunk.'''
+hints = ['''Write byte by byte and stop at the first `'\n'`.''', '''The `'\n'` is also written, before stopping.''', '''The chunk that brings the `'\n'` also brings the start of the next line — which is not printed.''']
+explanation = '''
+It is half of `get_next_line`: stopping at the `'\n'`. The other half — keeping
+what was left of the chunk for the next call — is what makes the project hard,
+and it is the next exercise.
+
+Notice what happens here: the chunk containing the `'\n'` also contains bytes
+**after** it. This program can drop them, because it only wants one line. A
+function that has to return the next line on the next call cannot — and that is
+where the `static` variable comes in.
+
+The `close` before the `return` in the middle of the loop is a good habit: leaving
+a function with a descriptor open is a leak as real as a memory one.'''
+cases = ['''only the first''']
+
+[[exercise]]
+id = "exame/018-copia_ficheiro"
+title = '''copia_ficheiro'''
+statement = '''
+Assignment name  : copia_ficheiro
+Expected files   : copia_ficheiro.c
+Allowed functions: open, read, write, close
+--------------------------------------------------------------------------------
+
+Write a program that copies `dados.txt` to `copia.txt` and then prints the
+contents of `copia.txt`.
+
+The destination file is created with permissions `0644` and truncated if it
+exists.'''
+hints = ['''To write: `O_WRONLY | O_CREAT | O_TRUNC` and mode `0644`.''', '''`write` receives the destination's descriptor, not 1.''', '''If the second `open` fails, close the first before leaving.''']
+explanation = '''
+`write` being the same for the screen and for a file — only the descriptor
+changes — is what makes Unix Unix. `1` is not special: it is a descriptor that was
+already open.
+
+The three `open` flags for writing are each a decision: `O_WRONLY` (write only),
+`O_CREAT` (create if it does not exist — and then the `0644` mode counts),
+`O_TRUNC` (empty what was there). Swapping `O_TRUNC` for `O_APPEND` adds to the
+end.
+
+And the `close(origem)` on the error path is the same discipline as the `free`
+before giving up: whoever leaves halfway tidies up what they opened.'''
+cases = ['''copy and show''']
+
+[[exercise]]
+id = "exame/018-contador_static"
+title = '''contador_static'''
+statement = '''
+Assignment name  : contador_static
+Expected files   : contador_static.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that returns how many times it has been called: 1 on the first,
+2 on the second, and so on.
+
+You cannot use global variables or parameters.
+
+The prototype is:
+
+    int	quantas_vezes(void);'''
+hints = ['''A `static` variable inside the function survives between calls.''', '''A `static` without an initial value starts at **zero** — unlike a local.''', '''Three lines are enough.''']
+explanation = '''
+Two properties of a `static` variable inside a function, and both are why this
+exercise exists:
+
+**It lasts the whole program.** It is created once, not on every call. It is the
+only mechanism in C for a function to remember something without a parameter or a
+global.
+
+**It starts at zero.** Unlike a local, which starts with whatever was on the
+stack. It is guaranteed by the standard, and that is why `static int vezes;`
+without `= 0` is correct.
+
+What it is **not**: visible from outside. `static` inside a function is about
+lifetime; `static` before a function or a global variable is about visibility
+(only this file sees it). The same word, two meanings — one of C's oddities.
+
+And the price: a function with state is not thread-safe, and it cannot be reset.
+`get_next_line` pays that price, and that is why the subject forbids global
+variables but allows `static`.'''
+cases = ['''four calls''']
+
+[[exercise]]
+id = "exame/018-id_unico"
+title = '''id_unico'''
+statement = '''
+Assignment name  : id_unico
+Expected files   : id_unico.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write two functions: one that returns a new number on each call (starting at 100)
+and another that resets the count.
+
+The prototypes are:
+
+    int		proximo_id(void);
+    void	reinicia_ids(void);'''
+hints = ['''Two functions have to share the same state.''', '''A function that returns the `static`'s **address** solves that.''', '''`(*valor)++` returns the old value and increments.''']
+explanation = '''
+Two functions sharing a `static` is the problem this exercise raises: a `static`
+inside `proximo_id` is not visible inside `reinicia_ids`.
+
+Three solutions, and the choice says a lot:
+
+**A function that returns the address** (the one in this answer): the state stays
+hidden and both functions talk to it through the same door.
+**A file-level `static`**: simpler to read, and it is what most code does. 42's
+Norm allows it — what it forbids are **globals** (without `static`).
+**Passing the state as a parameter**: the version with no hidden state, which is
+the best one and which the statement forbids here on purpose.
+
+The parentheses in `(*valor)++` are mandatory: without them, `*valor++`
+increments the **pointer**, not the value.'''
+cases = ['''count, reset, count''']
+
+[[exercise]]
+id = "exame/018-lembra_ultimo"
+title = '''lembra_ultimo'''
+statement = '''
+Assignment name  : lembra_ultimo
+Expected files   : lembra_ultimo.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that returns 1 if the character it receives is **different** from
+the one it received on the previous call, and 0 if it is the same. On the first
+call it returns 1.
+
+The prototype is:
+
+    int	mudou(char c);'''
+hints = ['''You need two `static`s: the previous value and whether there has been a call yet.''', '''Without the second, the character `'\0'` on the first call would give 0.''', '''Update the previous value on every path that returns 1.''']
+explanation = '''
+The second `static` exists because of a boundary case: without it, the initial
+value of `anterior` is `'\0'`, and `mudou('\0')` on the first call would return 0
+— when the statement says 1.
+
+It is the "first time" pattern of any function with state, and it shows up in real
+places: an iterator that has to know whether it has started, a cache that tells
+"empty" apart from "I stored a zero".
+
+The alternative is an impossible sentinel value — but in a `char` all 256 values
+are possible, so there is no sentinel. That is why the separate flag is the
+correct solution here, and not laziness.'''
+cases = ['''starting at the null character''']
+
+[[exercise]]
+id = "exame/018-parse_int"
+title = '''parse_int'''
+statement = '''
+Assignment name  : parse_int
+Expected files   : parse_int.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that converts a string into an integer **and says whether it
+succeeded**: return 1 on success (and write the value to `*fora`), 0 if the string
+is not exactly a number.
+
+Accept an optional `+` or `-`, then at least one digit, and nothing else. You do
+not need to detect overflow.
+
+The prototype is:
+
+    int	parse_int(const char *s, int *fora);'''
+hints = ['''Count the digits: zero digits is an error.''', '''At the end, `*s` has to be `'\0'` — otherwise there was junk after the number.''', '''Return the success; the value goes through the pointer.''']
+explanation = '''
+The difference between this and `atoi` is what makes the exercise important:
+`atoi` **cannot fail**. `atoi("abc")` returns 0, and so does `atoi("0")` — and the
+caller cannot tell them apart.
+
+That is why any program that receives numbers from the user — `push_swap`,
+`minitalk`, `philosophers` — needs this version. The `push_swap` subject says
+"Error" for invalid input, and that requires knowing the input was invalid.
+
+Two checks make the difference: **at least one digit** (otherwise `"-"` and `""`
+would pass) and **nothing after** (otherwise `"12abc"` would pass as 12).
+Forgetting the second is the most common mistake, because the loop ends naturally
+at the `'a'` and everything looks fine.'''
+cases = ['''good and bad numbers''']
+
+[[exercise]]
+id = "exame/018-parse_par"
+title = '''parse_par'''
+statement = '''
+Assignment name  : parse_par
+Expected files   : parse_par.c
+Allowed functions: malloc
+--------------------------------------------------------------------------------
+
+Write a function that splits a string of the form `chave=valor` into two new
+strings, and returns 1 on success.
+
+Without `=`, or with an empty key, return 0 and allocate nothing. The value may be
+empty. If there is more than one `=`, the first one counts.
+
+The prototype is:
+
+    int	parse_par(const char *s, char **chave, char **valor);'''
+hints = ['''Find the first `=` before allocating anything.''', '''The key goes from 0 to the `=`; the value from `=` + 1 to the end.''', '''If the second allocation fails, free the first.''']
+explanation = '''
+It is the parsing of a minishell's `export` and of any program's configuration
+file — and it brings together everything the group taught: find the boundary,
+allocate what fits, and clean up when giving up.
+
+The order matters: **search first, allocate afterwards**. Allocating and then
+finding out there was no `=` leaves memory hanging on the error path.
+
+And the statement's rules are not arbitrary: an empty key (`=valor`) is invalid
+because a variable without a name does not exist; an empty value (`chave=`) is
+valid because that is how a variable is cleared. bash's `export` makes exactly
+this distinction.
+
+Note: `free` appears here without being in the statement's list of allowed
+functions — it is an oversight of the statement, not of the answer. A subject that
+asks for `malloc` on an error path has to allow `free`.'''
+cases = ['''good and bad pairs''']
+
+[[exercise]]
+id = "exame/018-le_ate_newline"
+title = '''le_ate_newline'''
+statement = '''
+Assignment name  : le_ate_newline
+Expected files   : le_ate_newline.c
+Allowed functions: open, read, write, close
+--------------------------------------------------------------------------------
+
+Write a program that prints the lines of `dados.txt` numbered, one per line, in
+the format `N: conteudo` — **without** allocating memory and reading in chunks of
+4 bytes.
+
+Numbering starts at 1. A line without a `'\n'` at the end also counts.'''
+hints = ['''You need to know whether you have already started writing the current line.''', '''The prefix is written **before** the first character of each line.''', '''At the end, if the last line did not end in `'\n'`, add it.''']
+explanation = '''
+The state that crosses the reads is the point: the 4-byte chunk does not know
+whether it is in the middle of a line. The `comecou` flag carries that information
+from one chunk to the next.
+
+It is the same problem as `get_next_line`, with one difference that makes it
+easier: here you write as you read, so there is no need to **keep** the bytes.
+`get_next_line` has to keep them, because it returns the line at once — and that
+is what forces the `static` with allocated memory.
+
+Handling the end without a `'\n'` is the part always forgotten, and it is a case
+`get_next_line`'s moulinette tests with a file made on purpose.'''
+cases = ['''three lines, the last without a newline''']
+
+[[exercise]]
+id = "exame/018-conta_palavras_fd"
+title = '''conta_palavras_fd'''
+statement = '''
+Assignment name  : conta_palavras_fd
+Expected files   : conta_palavras_fd.c
+Allowed functions: open, read, write, close
+--------------------------------------------------------------------------------
+
+Write a program that counts the words in `dados.txt` and prints the number,
+followed by a newline. A word is a sequence of characters that are not spaces,
+tabs or newlines.
+
+Read in chunks of 4 bytes: a word may be split between two chunks.'''
+hints = ['''A `dentro` flag says whether you are in the middle of a word.''', '''Count when you **enter** a word, not when you leave it.''', '''The flag survives between chunks — so a split word counts once.''']
+explanation = '''
+The real `wc -w`, and the reason the flag lives outside both loops: a word cut in
+half by a read is **one** word, and only the flag knows that.
+
+Counting transitions (from blank to non-blank) instead of counting separators is
+what makes this work with repeated spaces, with blanks at the start and with any
+buffer size.
+
+With `buf[4]` and a file of dozens of bytes, any solution that decides per chunk —
+and not per stream — counts wrong. And that is why the statement fixes the chunk
+size: so that the wrong solution fails.'''
+cases = ['''words split between reads''']

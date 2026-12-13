@@ -1,0 +1,662 @@
+#  English text for packs/shell/07-ficheiros.toml.
+
+[[exercise]]
+id = "shell/111"
+title = '''Finding by extension'''
+statement = '''
+The folder has `a.c`, `b.h`, and a subfolder `src` with `c.c`.
+
+**Write the command that prints the paths of every `.c` file, starting from the
+current folder**, including those in subfolders.
+
+The pattern has to go in quotes.'''
+hints = ['''`find` takes the place to start from and the tests to apply.''', '''The name test is `-name`, and it accepts a glob.''', '''`find . -name '*.c'` — the quotes stop the shell from expanding `*.c`.''']
+explanation = '''
+The quotes are the detail that decides everything. Without them, the **shell**
+expands `*.c` with the files of the current folder before `find` starts, and
+`find` gets `find . -name a.c` — which only finds that one and does not even go
+down into subfolders the way you expected.
+
+It is the number one `find` mistake, and the symptom is treacherous: in a folder
+with no `.c` at all, the glob does not expand and the command works by
+accident.'''
+cases = ['''two .c files on two levels''']
+
+[[exercise]]
+id = "shell/112"
+title = '''Only files, only folders'''
+statement = '''
+The folder has files and subfolders.
+
+**Write the command that prints only the paths of the *folders*, starting from
+the current folder.**'''
+hints = ['''The type test is `-type`.''', '''`f` is a file, `d` is a folder (*directory*), `l` is a link.''', '''`find . -type d`''']
+explanation = '''
+`-type d` are folders, `-type f` are regular files, `-type l` are symbolic
+links. The starting folder — the `.` — also shows up, because it is itself a
+folder.
+
+It combines with the rest: `find . -type f -name '*.c'` is "regular files whose
+name ends in .c", and it excludes a folder that happened to be called
+`teste.c`.'''
+cases = ['''two subfolders''']
+
+[[exercise]]
+id = "shell/113"
+title = '''Without going down'''
+statement = '''
+**Write the command that prints the `.txt` files of the current folder, without
+going into the subfolders.**'''
+hints = ['''There is a test that limits how deep it goes.''', '''Depth 1 is "the current folder and nothing else".''', '''`find . -maxdepth 1 -name '*.txt'`''']
+explanation = '''
+`-maxdepth 1` is the starting folder and its direct children; `-maxdepth 0` is
+only the starting folder itself. There is also `-mindepth`, to skip the first
+levels.
+
+It is the option that turns `find` into an `ls` with tests — and the one that
+saves you waiting ten minutes on a `find /` that only needed to look at one
+folder.
+
+A note on order: `-maxdepth` has to come **before** the other tests, otherwise
+`find` warns. It is one of the few `find` options that are positional.'''
+cases = ['''txt inside and outside''']
+
+[[exercise]]
+id = "shell/114"
+title = '''By size'''
+statement = '''
+The folder has an empty file and another with more than a thousand characters.
+
+**Write the command that prints the files larger than 1 KiB**, starting from the
+current folder.'''
+hints = ['''The test is `-size`, and `+` means "more than".''', '''The units: `c` bytes, `k` KiB, `M` MiB.''', '''`find . -size +1k`''']
+explanation = '''
+`-size +1k` is "more than one KiB", `-size -1k` is "less", and `-size 1k` is
+**exactly** one KiB — after rounding up, which makes the exact form almost
+useless. It is always used with `+` or `-`.
+
+With no unit, the unit is the 512-byte block, which is a legacy of magnetic
+tapes and a source of surprises. Always write the unit.'''
+cases = ['''one empty and one large''']
+
+[[exercise]]
+id = "shell/115"
+title = '''Deleting what was found'''
+statement = '''
+The folder has `.c` sources and `.o` objects, on two levels.
+
+**Write the command that deletes every `.o` file** and leaves the rest intact.
+It prints nothing.'''
+hints = ['''`find` has an action that deletes what it found.''', '''It is called `-delete` and goes at the end.''', '''`find . -name '*.o' -delete`''']
+explanation = '''
+`-delete` deletes what the tests approved. It is safer than `find ... | xargs
+rm` because it does not go through names as text: there is no way for a name
+with spaces or a leading `-` to cause damage.
+
+The mandatory discipline: run it **first** without `-delete`, look at the list,
+and only then add it. A wrong `-name` with `-delete` deletes the project, and
+there is no way back.
+
+It is what `make clean` does in 42 projects, and the reason the `clean` target
+deletes `*.o` and not `*`.'''
+cases = ['''deletes the .o files on both levels''']
+
+[[exercise]]
+id = "shell/116"
+title = '''Running a command per file'''
+statement = '''
+The folder has three `.txt` files with different contents.
+
+**Write the command that prints the number of lines of each `.txt`**, using
+`find` and `wc -l` in one call per file.
+
+The form is `-exec comando {} \;`.'''
+hints = ['''The `-exec` action runs a command with the file found.''', '''`{}` is where the file name goes in.''', '''`\;` closes the `-exec`, and the backslash is so the shell does not eat it.''']
+explanation = '''
+`-exec cmd {} \;` runs the command **once per file**. `{}` is replaced by the
+path, and `;` marks the end of the command — escaped, because the shell also
+wants it to separate commands.
+
+With `+` instead of `\;`, `find` gathers all the files into a single call:
+`-exec wc -l {} +` runs `wc` once with three arguments. It is much faster, and it
+changes the output — `wc` with several files adds a total line.'''
+cases = ['''three files''']
+
+[[exercise]]
+id = "shell/117"
+title = '''One call for all of them'''
+statement = '''
+With the same three files, **write the command that runs `wc -l` only once, with
+all the files at once.**
+
+The difference is in what closes the `-exec`.'''
+hints = ['''`\;` runs once per file; there is another way to close it.''', '''It is `+`, and it gathers the files into a single command line.''', '''`find . -name '*.txt' -exec wc -l {} +`''']
+explanation = '''
+`+` gathers the results into one call (or a few, if there are many files and the
+command line exceeds the system limit). With a thousand files, it is the
+difference between a thousand processes and one.
+
+And it changes the output: `wc -l` with several arguments prints the name of
+each file and a `total` line at the end. It is the same command giving different
+answers depending on how it is called — and the reason this exercise and the
+previous one are two.
+
+The order of the names comes from `find`, which walks the tree in the file
+system's order. For stable output, `| sort`.'''
+cases = ['''three files, one call''']
+
+[[exercise]]
+id = "shell/118"
+title = '''Names with spaces'''
+statement = '''
+The folder has a file called `o meu ficheiro.txt`, with spaces in the name.
+
+**Write the pipeline that counts the lines of each `.txt` with `xargs`, safe
+against spaces in names** — sorted, so the output is stable.
+
+The safe form uses the null separator on both sides.'''
+hints = ['''`xargs` splits on spaces: a name with spaces breaks into two arguments.''', '''`find -print0` separates with a null byte, and `xargs -0` expects that separator.''', '''`find . -name '*.txt' -print0 | xargs -0 wc -l | sort`''']
+explanation = '''
+`\0` is the only byte that **cannot** appear in a file name — so it is the only
+safe separator. Hence the `-print0` / `-0` pair.
+
+Without it, `o meu ficheiro.txt` reaches `wc` as three arguments (`o`, `meu`,
+`ficheiro.txt`), and `wc` complains about three files that do not exist.
+
+It is not an academic case: names with spaces are normal outside the terminal,
+and a script that cannot handle them fails on the first file that comes from a
+downloads folder.'''
+cases = ['''a name with spaces''']
+
+[[exercise]]
+id = "shell/119"
+title = '''One argument at a time'''
+statement = '''
+**Write the pipeline that prints each word of `palavras.txt` on a line, using
+`xargs` with `echo`** — one argument per call.
+
+The file has several words per line.'''
+hints = ['''`xargs` reads words from stdin and builds command lines.''', '''The option that limits the number of arguments per call is `-n`.''', '''`xargs -n1 echo < palavras.txt`''']
+explanation = '''
+`-n1` calls the command once per argument. Without it, `xargs` packs in as many
+arguments as fit on a command line — and a single `echo` would print everything
+on the same line.
+
+It is the way to turn "many words per line" into "one per line" without `tr`,
+and the way to run a command that only accepts one argument at a time.
+
+`-I{}` goes further: `xargs -I{} cp {} /dest/` puts the argument **in the
+middle** of the command, and implies `-n1`.'''
+cases = ['''two lines with several words''']
+
+[[exercise]]
+id = "shell/120"
+title = '''The argument in the middle'''
+statement = '''
+The folder has `a.txt` and `b.txt`.
+
+**Write the pipeline that creates a copy of each with the suffix `.bak`**
+(`a.txt.bak`, `b.txt.bak`), using `find`, `xargs` and `cp`.
+
+The file name has to appear **twice** in the command.'''
+hints = ['''`-I{}` defines a marker that is replaced by the argument.''', '''And it can appear more than once in the command.''', '''`... | xargs -0 -I{} cp {} {}.bak`''']
+explanation = '''
+`-I{}` is what lets you use the argument in the middle, at the end, or twice.
+The marker does not have to be `{}` — `-I%` works the same — but `{}` is the
+convention, by symmetry with `find`'s `-exec`.
+
+`-I` implies `-n1`: one argument per call, always. With a thousand files that is
+a thousand processes, and then `-exec {} +` or a `for` loop is better.
+
+The `-maxdepth 1` is here for a practical reason: without it, a second run would
+also find the `.bak` files… if they ended in `.txt`. They do not — but the
+discipline of limiting the reach of a `find` that **writes** is always worth
+it.'''
+cases = ['''two copies''']
+
+[[exercise]]
+id = "shell/121"
+title = '''Permissions as a number'''
+statement = '''
+The folder has `script.sh`.
+
+**Write the command that gives it the permissions `755` and then shows the first
+column of `ls -l` for that file** — two commands, separated by `&&`.
+
+Tip: `ls -l script.sh | cut -d' ' -f1`.'''
+hints = ['''`chmod` accepts the three-digit number directly.''', '''`ls -l` shows the permissions in the first column.''', '''`chmod 755 script.sh && ls -l script.sh | cut -d' ' -f1`''']
+explanation = '''
+Each digit is a group of three bits: read (4), write (2), execute (1). `7` is
+`4+2+1` (everything), `5` is `4+1` (read and execute), `6` is `4+2`.
+
+Hence the two numbers used for real: **644** for files (the owner writes, others
+read) and **755** for executables and folders (others go in and run, but do not
+write).
+
+`777` is not "fixing the problem": it is giving write access to everyone. In a
+42 project nothing happens; on a server, this is what an incident is called.'''
+cases = ['''755''']
+
+[[exercise]]
+id = "shell/122"
+title = '''Permissions as symbols'''
+statement = '''
+**Write the command that adds execute permission to `script.sh` for the owner
+only, without touching the rest, and shows the first column of `ls -l`.**
+
+The symbolic form is `quem+o-quê` (who+what).'''
+hints = ['''`u` is the owner (*user*), `g` is the group, `o` is others, `a` is all.''', '''`+` adds, `-` removes, `=` sets exactly.''', '''`chmod u+x script.sh && ls -l script.sh | cut -d' ' -f1`''']
+explanation = '''
+The symbolic form is relative: `u+x` adds one bit and leaves the others as they
+are. The numeric form is absolute: `chmod 755` writes all nine bits at once.
+
+When you want "make this executable", the symbolic form is safer — `chmod +x`
+does not spoil read permissions that were already right. When you want "set it
+exactly like this", the numeric form is clearer.
+
+`chmod +x` without the `u` is `a+x` limited by the `umask`, which in practice
+usually gives execute to everyone. If it matters, say which.'''
+cases = ['''u+x''']
+
+[[exercise]]
+id = "shell/123"
+title = '''A symbolic link'''
+statement = '''
+The folder has `original.txt`.
+
+**Write the command that creates a symbolic link called `atalho.txt` pointing to
+it, and then prints the contents through the link.**'''
+hints = ['''`ln -s target name` creates the link.''', '''The order is the same as `cp`: first what already exists, then the new name.''', '''`ln -s original.txt atalho.txt && cat atalho.txt`''']
+explanation = '''
+A symbolic link is a tiny file that holds a **path**. Reading the link is
+reading the target; deleting the link does not delete the target; deleting the
+target leaves the link dangling, pointing at nothing.
+
+`ln -s` stores the path **as you gave it**: with a relative path, the link
+breaks if you move it to another folder. For links that travel, use an absolute
+path.
+
+It is what `/usr/bin/python3` is on most systems, and what `ft42` installs in
+your `PATH`.'''
+cases = ['''link and read''']
+
+[[exercise]]
+id = "shell/124"
+title = '''How many names the same content has'''
+statement = '''
+The folder has `a.txt`.
+
+**Write the command that creates a hard link called `b.txt` and then prints the
+number of links of `a.txt`**, with `stat -c '%h' a.txt`.
+
+The output is `2`.'''
+hints = ['''Without `-s`, `ln` creates a **hard** link.''', '''`stat -c '%h'` prints the file's number of links.''', '''`ln a.txt b.txt && stat -c '%h' a.txt`''']
+explanation = '''
+A hard link is another **name** for the same content: the two names are equal in
+standing, and the content only disappears when the last name is deleted. The
+counter `stat -c '%h'` shows is exactly that.
+
+The practical difference from a symbolic link: deleting `a.txt` does not affect
+`b.txt`, because there is no "original". And hard links cannot cross file
+systems or point to folders.
+
+`stat -c` is the way to read metadata in a format you choose: `%s` size, `%h`
+links, `%a` permissions in octal, `%n` name. It is `ls -l` without having to cut
+columns.'''
+cases = ['''two links''']
+
+[[exercise]]
+id = "shell/125"
+title = '''Archiving a folder'''
+statement = '''
+The folder has a subfolder `projeto` with two files.
+
+**Write the command that creates the archive `copia.tar` with the `projeto`
+folder inside and then lists what ended up in the archive.**'''
+hints = ['''`-c` creates and `-f` gives the name of the archive file.''', '''`-t` lists the contents of an archive.''', '''`tar -cf copia.tar projeto && tar -tf copia.tar`''']
+explanation = '''
+The three `tar` operations are `-c` (create), `-t` (list) and `-x` (extract),
+and `-f` always says which file it is. The order of the paths inside the archive
+is the walk order, so the folder appears before what is inside it.
+
+`tar` does **not** compress: that is `gzip`. `-z` joins the two
+(`tar -czf a.tar.gz folder`), and that is where the double extension comes from.
+
+The golden rule: `tar -tf` **before** `tar -xf`. A badly made archive scatters
+files across the current folder instead of putting them in a subfolder, and
+cleaning that up by hand is one of the worst half hours you can have.'''
+cases = ['''folder with two files''']
+
+[[exercise]]
+id = "shell/126"
+title = '''Extracting somewhere else'''
+statement = '''
+The folder has `copia.tar`, with a `projeto` folder inside, and an empty folder
+`destino`.
+
+**Write the command that extracts the archive into `destino`** and prints
+nothing.
+
+The option that picks the destination folder is `-C`.'''
+hints = ['''`-x` extracts.''', '''`-C folder` goes into that folder before extracting.''', '''`tar -xf copia.tar -C destino`''']
+explanation = '''
+`-C` is "change to this folder first". Without it, `tar` extracts into the
+current folder — and an archive whose paths do not start with a common folder
+scatters everything where you are.
+
+It is the same option as `make -C`, with the same meaning. It is worth
+recognising the pattern: in many Unix tools, `-C` is "work over there".'''
+cases = ['''extracts into destino''']
+
+[[exercise]]
+id = "shell/127"
+title = '''Compressing and decompressing'''
+statement = '''
+The folder has `texto.txt`.
+
+**Write the command that compresses it with `gzip` and then prints the contents
+of the compressed file without decompressing it to disk.**
+
+`gzip -c -d` (or `zcat`) writes the contents to stdout.'''
+hints = ['''`gzip file` replaces it with `file.gz`.''', '''`-d` decompresses and `-c` writes to stdout instead of to disk.''', '''`gzip texto.txt && gzip -cd texto.txt.gz`''']
+explanation = '''
+`gzip` **replaces** the file with the compressed one: the original disappears.
+It is what most surprises people coming from graphical interfaces, where
+compressing leaves both.
+
+`-c` changes that: it writes to stdout and touches nothing. It is what makes
+`gzip` chainable — `tar -cf - folder | gzip -c > a.tar.gz` is exactly what
+`tar -czf` does inside.
+
+`zcat`, `zgrep` and `zless` are the same commands decompressing on the way, and
+they save the step of decompressing in order to read.'''
+cases = ['''compresses and reads''']
+
+[[exercise]]
+id = "shell/128"
+title = '''What changed'''
+statement = '''
+The folder has `antes.txt` and `depois.txt`, almost the same.
+
+**Write the command that shows the differences in unified format** — the format
+of patches and of `git`.'''
+hints = ['''The command is `diff`.''', '''The unified format option is `-u`.''', '''`diff -u antes.txt depois.txt`''']
+explanation = '''
+In the unified format, lines with `-` go out, lines with `+` come in, unmarked
+lines are context, and `@@ -1,3 +1,4 @@` says on which lines this happens. It is
+the format `git diff` shows and `patch` applies.
+
+`diff`'s exit code tells the result: `0` if the files are the same, `1` if they
+differ, `2` if there was an error. That is what allows
+`diff -q a b && echo same`, and how an automated test compares two outputs — it
+is exactly what this exercise's oracle does with you.'''
+cases = ['''one line changed''']
+
+[[exercise]]
+id = "shell/129"
+title = '''Same or not'''
+statement = '''
+The folder has `a.txt` and `b.txt`, with the **same** content, and `c.txt`,
+different.
+
+**Write the command that prints `iguais` if `a.txt` and `b.txt` are identical
+byte for byte, using `cmp` silently and `&&`.**'''
+hints = ['''`cmp` compares byte by byte and `-s` silences the output.''', '''What is left is the exit code: `0` for identical.''', '''`cmp -s a.txt b.txt && echo iguais`''']
+explanation = '''
+`cmp -s` prints nothing: it answers with its **exit code**. `&&` runs the next
+command only if the previous one succeeded, and that is how a test is used in
+the shell.
+
+It is the difference between `diff`, which is for people to read, and `cmp`,
+which is for scripts to decide. And between the two of them and `md5sum`, which
+answers the same question without having both files on the same machine.'''
+cases = ['''two identical''']
+
+[[exercise]]
+id = "shell/130"
+title = '''The fingerprint'''
+statement = '''
+**Write the command that prints the MD5 sum of `texto.txt`, only the code,
+without the file name.**
+
+Tip: `md5sum` prints `codigo  nome`.'''
+hints = ['''`md5sum file` prints the code and the name.''', '''To keep only the code, cut the first field.''', '''`md5sum texto.txt | cut -d' ' -f1`''']
+explanation = '''
+A checksum is a fingerprint of the content: the same content always gives the
+same code, and different contents (almost) always give different codes.
+
+It is used to compare files between machines without transferring them, and to
+detect accidental changes — a truncated download, a faulty disk.
+
+For integrity **against an attacker** MD5 is no longer good enough: people know
+how to build two different files with the same MD5. There you use `sha256sum`.'''
+cases = ['''one file''']
+
+[[exercise]]
+id = "shell/131"
+title = '''The size of a file'''
+statement = '''
+**Write the command that prints only the size in bytes of `texto.txt`**, using
+`stat`.'''
+hints = ['''`stat` shows a file's metadata.''', '''`-c` chooses the format, and `%s` is the size.''', '''`stat -c '%s' texto.txt`''']
+explanation = '''
+`stat -c` gives access to the metadata in a format you choose: `%s` size, `%n`
+name, `%a` permissions in octal, `%h` links, `%U` owner, `%y` date of last
+modification.
+
+It is more reliable than cutting columns from `ls -l`, whose output changes with
+the language, the date and the length of the names.
+
+Portability note: `-c` is GNU. On macOS it is `stat -f '%z'`, and a script that
+needs both has to test which one exists. It is one of the places where
+`Born2beroot` and a Mac disagree.'''
+cases = ['''known size''']
+
+[[exercise]]
+id = "shell/132"
+title = '''How much the folder takes up'''
+statement = '''
+The folder has two subfolders with files.
+
+**Write the command that prints the total each subfolder takes up, sorted from
+the one that takes least to the one that takes most** — with the numbers in a
+readable format.
+
+Tip: `du -sh */ | sort -h`.'''
+hints = ['''`du -s` gives the total of each argument and `-h` puts it in KiB/MiB.''', '''`*/` are the subfolders of the current folder.''', '''`sort -h` sorts numbers with a suffix (`4K` before `1M`).''']
+explanation = '''
+`du` adds up the space **on disk**, which is not the sum of the sizes: a one-byte
+file takes a whole block, so a thousand empty files take megabytes.
+
+`-h` prints `4,0K` and `1,2M`, which `sort -n` would sort badly — `sort`'s `-h`
+exists exactly for this, and it is the pair everyone uses without thinking:
+`du -sh * | sort -h`.
+
+It is the first command to run when a disk fills up, starting at `/` and going
+down through the largest.'''
+cases = ['''two subfolders''']
+
+[[exercise]]
+id = "shell/133"
+title = '''The name and the folder'''
+statement = '''
+**Write the two commands, separated by `&&`, that print the file name and the
+folder of the path `/home/ana/projeto/main.c`** — in that order, one line each.
+
+The path does not need to exist.'''
+hints = ['''They are two commands with obvious names: the one for the name and the one for the folder.''', '''`basename` gives the last part, `dirname` gives the rest.''', '''`basename PATH && dirname PATH`''']
+explanation = '''
+`basename` and `dirname` work on the **text** of the path: they do not need the
+file to exist and they do not touch the disk.
+
+`basename` accepts a suffix to remove: `basename main.c .c` gives `main`, which
+is what a Makefile does with `$(basename)` — and, confusingly, `make`'s
+`$(basename)` does what the shell's `basename ... .ext` does, not what
+`basename` alone does.
+
+The modern bash form is parameter expansion: `${path##*/}` instead of `basename`
+and `${path%/*}` instead of `dirname`, without starting processes.'''
+cases = ['''one path''']
+
+[[exercise]]
+id = "shell/134"
+title = '''Copying a whole folder'''
+statement = '''
+The folder has a subfolder `projeto` with files on two levels.
+
+**Write the command that copies all of it to `copia`**, with everything inside.
+It prints nothing.'''
+hints = ['''`cp` on its own refuses to copy a folder.''', '''The option is the initial of *recursive*.''', '''`cp -r projeto copia`''']
+explanation = '''
+`-r` goes down through the tree. There is a difference that catches everyone: if
+the destination **already exists** as a folder, `cp -r projeto copia` puts
+`projeto` **inside** `copia`; if it does not exist, it creates it with that
+name.
+
+The trailing slash also changes the meaning in some commands (`rsync` is the
+classic example). The way not to get it wrong is to look at the result with
+`find copia` after copying.
+
+`-a` (*archive*) is `-r` plus permissions, dates and links preserved — it is
+what you use for a real backup.'''
+cases = ['''two levels''']
+
+[[exercise]]
+id = "shell/135"
+title = '''Moving carefully'''
+statement = '''
+The folder has a file called `o meu relatorio.txt`.
+
+**Write the command that renames it to `relatorio.txt`**, with no spaces in the
+name.
+
+Careful with the quotes.'''
+hints = ['''Without quotes, the shell sees three arguments and `mv` gets three paths.''', '''Single quotes keep the whole name as one argument.''', '''`mv 'o meu relatorio.txt' relatorio.txt`''']
+explanation = '''
+The shell splits the line on spaces **before** calling the command.
+`mv o meu relatorio.txt relatorio.txt` is five words: `mv` gets four sources and
+one destination, and refuses.
+
+Quotes are the way to say "this is a single argument". Single (`'...'`) protect
+everything; double (`"..."`) protect the spaces and let `$` through.
+
+The rule that saves scripts: **every** variable that may hold a path goes in
+double quotes — `mv "$source" "$dest"`. Without them, the first file with a
+space in its name ruins everything.'''
+cases = ['''name with spaces''']
+
+[[exercise]]
+id = "shell/136"
+title = '''Deleting a tree'''
+statement = '''
+The folder has `temporario`, with files and subfolders inside.
+
+**Write the command that deletes all of it**, without asking anything and
+without printing anything.'''
+hints = ['''`rmdir` only deletes empty folders.''', '''`rm` needs `-r` to go down and `-f` to not ask.''', '''`rm -rf temporario`''']
+explanation = '''
+`rm -rf` is the most dangerous tool in the shell: it deletes without asking,
+without a recycle bin and without a way back. Three disciplines that make it
+safe:
+
+**Never with an unprotected variable.** `rm -rf $FOLDER/` with the variable empty
+is `rm -rf /`. The safe form is `rm -rf "${FOLDER:?FOLDER is empty}"`, which
+refuses when the variable is not set.
+
+**Never with a glob you have not seen.** Running `ls` with the same pattern first
+costs two seconds.
+
+**Never in a hurry.** Most disasters happen to people who have done it a
+thousand times.'''
+cases = ['''the whole tree''']
+
+[[exercise]]
+id = "shell/137"
+title = '''Finding and counting'''
+statement = '''
+The folder has `.c` sources on two levels.
+
+**Write the pipeline that prints how many `.c` files exist below the current
+folder** — only the number.'''
+hints = ['''`find` prints one path per line.''', '''Counting lines is `wc -l`.''', '''`find . -name '*.c' | wc -l`''']
+explanation = '''
+One path per line is what makes `find`'s output chainable with everything that
+counts, filters or sorts lines.
+
+And it is also its limit: a file name **can** contain a newline, and in that case
+this count gives one too many. That is why `-print0` exists, and why
+`find | wc -l` is good enough for a human and not for a script that deletes
+things.'''
+cases = ['''three .c files''']
+
+[[exercise]]
+id = "shell/138"
+title = '''The most recent file'''
+statement = '''
+The folder has three files with different modification dates, set with
+`touch -t`.
+
+**Write the command that prints the name of the most recent one**, only the
+name.
+
+Tip: `ls -t` sorts by date, most recent first.'''
+hints = ['''`ls -t` sorts by modification date, most recent first.''', '''`head -1` keeps the first line.''', '''`ls -t | head -1`''']
+explanation = '''
+`ls -t` is the quick way to answer "what did I touch last", and `ls -tr` reverses
+it — useful to see the oldest. `ls`'s `-1` (one per line) is implied when the
+output is a pipe, and that is why this works.
+
+To do it properly, with subfolders and strange names, it is `find` with
+`-printf '%T@ %p\n' | sort -n | tail -1`. As almost always: the short version is
+for looking, the long one for automating.'''
+cases = ['''three dates''']
+
+[[exercise]]
+id = "shell/139"
+title = '''Cleaning up what make left'''
+statement = '''
+The folder looks like a project halfway through: it has `.c`, `.h`, `.o`, an
+executable `programa` and a `Makefile`.
+
+**Write the command that deletes the `.o` files and `programa`, and leaves
+everything else** — without printing anything.
+
+It is a Makefile's `fclean`, done by hand.'''
+hints = ['''`rm -f` does not complain about what does not exist.''', '''You can give it a glob and a name on the same line.''', '''`rm -f *.o programa`''']
+explanation = '''
+It is what the `fclean` target of any 42 Makefile does: delete the objects
+**and** the final product, leaving the sources.
+
+`-f` has a concrete reason here: in an already clean project, `rm *.o` would fail
+("no such file"), the command would return an error, and in a Makefile that
+would stop the rule. `-f` makes the operation idempotent — running it twice
+gives the same result — and that is why Makefiles' `clean` always uses it.
+
+A known danger: in a folder with no `.o`, the shell lets `*.o` through literally
+and `rm` gets a name that does not exist. With `set -u` and `nullglob` this
+changes, and it is the subject of the robust scripts concept.'''
+cases = ['''project halfway through''']
+
+[[exercise]]
+id = "shell/140"
+title = '''A backup'''
+statement = '''
+The folder has `projeto`, with sources and objects.
+
+**Write the command that creates `copia.tar` with the `projeto` folder inside,
+but *without* the `.o` files, and then lists the contents of the archive.**
+
+`tar` has an option to exclude patterns.'''
+hints = ['''The option is called `--exclude` and takes a pattern, in quotes.''', '''It has to come **before** `-cf` in some versions: put it at the start.''', '''`tar --exclude='*.o' -cf copia.tar projeto && tar -tf copia.tar`''']
+explanation = '''
+`--exclude` accepts a glob, and can be repeated. The quotes are mandatory for the
+usual reason: the pattern is for `tar`, not for the shell.
+
+The position matters in some versions of `tar` — GNU accepts it anywhere, BSD
+requires it before the names. Putting it at the start works on both.
+
+It is what makes a backup useful: keeping the sources and leaving out what a
+`make` rebuilds. An archive with `.o` files inside is bigger, slower to copy, and
+useless on another machine — the objects belong to the architecture they were
+compiled for.'''
+cases = ['''without the objects''']

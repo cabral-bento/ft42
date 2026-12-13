@@ -29,6 +29,7 @@ from pathlib import Path
 from . import jail, runner
 from .content import DEFAULT_PACKS
 from .curriculum import Item, Level
+from .idioma import L
 from .verdict import Fault, Finding, Report, Severity
 
 #: Tempo por caso. Generoso: um ciclo mal feito deve dar timeout, não um
@@ -57,7 +58,8 @@ class PyCase:
         if self.stdin:
             primeira = self.stdin.splitlines()[0] if self.stdin.strip() else ""
             partes.append(f"stdin: {primeira[:30]}")
-        return " · ".join(partes) or "sem argumentos"
+        return " · ".join(partes) or L("sem argumentos",
+            "no arguments")
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,7 +118,8 @@ def syntax_error(source: str) -> str:
     try:
         ast.parse(source)
     except SyntaxError as exc:
-        linha = f"linha {exc.lineno}" if exc.lineno else "?"
+        linha = L(f"linha {exc.lineno}",
+            f"line {exc.lineno}") if exc.lineno else "?"
         texto = (exc.text or "").rstrip()
         aponta = ""
         if exc.text and exc.offset:
@@ -181,9 +184,12 @@ class PyRunner:
         if not answer.strip():
             report.add(Finding(
                 severity=Severity.BLOCKER,
-                title="O ficheiro está vazio",
-                why="Não há nada para avaliar.",
-                fix="Escreve o exercício e submete outra vez.",
+                title=L("O ficheiro está vazio",
+                    "The file is empty"),
+                why=L("Não há nada para avaliar.",
+                    "There is nothing to evaluate."),
+                fix=L("Escreve o exercício e submete outra vez.",
+                    "Write the exercise and submit again."),
             ))
             return report
 
@@ -191,11 +197,16 @@ class PyRunner:
         if erro:
             report.add(Finding(
                 severity=Severity.BLOCKER,
-                title="Não é Python válido",
-                why="O interpretador não consegue ler o ficheiro.",
-                fix="A mensagem diz a linha. Erros de sintaxe apontam muitas "
+                title=L("Não é Python válido",
+                    "It is not valid Python"),
+                why=L("O interpretador não consegue ler o ficheiro.",
+                    "The interpreter cannot read the file."),
+                fix=L("A mensagem diz a linha. Erros de sintaxe apontam muitas "
                     "vezes para a linha **seguinte** à do problema real: um "
                     "parêntesis que não fechou só dá erro mais à frente.",
+                    "The message gives the line. Syntax errors often point to the "
+                    "line **after** the real problem: a bracket that was not closed "
+                    "only errors further down."),
                 evidence=erro,
             ))
             return report
@@ -204,12 +215,16 @@ class PyRunner:
         if proibido:
             report.add(Finding(
                 severity=Severity.BLOCKER,
-                title=f"Módulo não permitido: {', '.join(sorted(proibido))}",
-                why="Este exercício existe para escreveres a lógica, não para a "
+                title=L(f"Módulo não permitido: {', '.join(sorted(proibido))}",
+                    f"Module not allowed: {', '.join(sorted(proibido))}"),
+                why=L("Este exercício existe para escreveres a lógica, não para a "
                     "importares.",
-                fix=("Módulos permitidos: " + ", ".join(ex.allowed_imports))
-                    if ex.allowed_imports else "Este exercício não permite "
+                    "This exercise exists for you to write the logic, not to import it."),
+                fix=(L("Módulos permitidos: " + ", ".join(ex.allowed_imports),
+                    "Allowed modules: " + ", ".join(ex.allowed_imports)))
+                    if ex.allowed_imports else L("Este exercício não permite "
                     "nenhum import.",
+                        "This exercise allows no import."),
             ))
             return report
 
@@ -252,10 +267,13 @@ class PyRunner:
             if esperado is None:
                 report.add(Finding(
                     severity=Severity.BLOCKER,
-                    title=f"A referência não corre: {caso.label()}",
+                    title=L(f"A referência não corre: {caso.label()}",
+                        f"The reference does not run: {caso.label()}"),
                     fault=Fault.EXERCISE,
-                    why="Isto é um bug do exercício, não do teu código.",
-                    fix="Não conta contra ti.",
+                    why=L("Isto é um bug do exercício, não do teu código.",
+                        "This is a bug in the exercise, not in your code."),
+                    fix=L("Não conta contra ti.",
+                        "It does not count against you."),
                 ))
                 return report
 
@@ -263,11 +281,15 @@ class PyRunner:
             if obtido is None:
                 report.add(Finding(
                     severity=Severity.FAIL,
-                    title=f"Não terminou: {caso.label()}",
-                    why="Um ciclo infinito, ou um `input()` à espera de "
+                    title=L(f"Não terminou: {caso.label()}",
+                        f"It did not finish: {caso.label()}"),
+                    why=L("Um ciclo infinito, ou um `input()` à espera de "
                         "entrada que não existe.",
-                    fix="Confirma que a variável do ciclo muda em todos os "
+                        "An infinite loop, or an `input()` waiting for input that does "
+                        "not exist."),
+                    fix=L("Confirma que a variável do ciclo muda em todos os "
                         "caminhos.",
+                        "Check that the loop variable changes on every path."),
                 ))
                 return report
 
@@ -278,8 +300,10 @@ class PyRunner:
                     severity=Severity.FAIL,
                     title=f"{titulo}: {caso.label()}",
                     why=porque,
-                    fix="Corre o teu ficheiro à mão com estes argumentos e "
+                    fix=L("Corre o teu ficheiro à mão com estes argumentos e "
                         "compara linha a linha.",
+                        "Run your file by hand with these arguments and compare line by "
+                        "line."),
                     evidence=prova,
                 ))
                 return report
@@ -309,16 +333,21 @@ class PyRunner:
     ) -> tuple[str, str, str] | None:
         if esperado.stdout != obtido.stdout:
             return (
-                "Saída diferente",
-                "O que imprimes não é o que se espera.",
+                L("Saída diferente",
+                    "Different output"),
+                L("O que imprimes não é o que se espera.",
+                    "What you print is not what is expected."),
                 f"esperado:\n{self._mostra(esperado.stdout)}\n"
                 f"obtido:\n{self._mostra(obtido.stdout)}",
             )
         if esperado.status != obtido.status:
             return (
-                "Código de saída diferente",
-                f"esperado {esperado.status}, obtido {obtido.status}. "
+                L("Código de saída diferente",
+                    "Different exit code"),
+                L(f"esperado {esperado.status}, obtido {obtido.status}. "
                 "Um erro tem de sair com código diferente de zero.",
+                    f"expected {esperado.status}, got {obtido.status}. "
+                    "An error must exit with a non-zero code."),
                 (obtido.stderr or "").strip()[:400],
             )
         #: O stderr compara-se por **vazio ou não vazio**, não pelo texto: as
@@ -327,15 +356,21 @@ class PyRunner:
         if bool(esperado.stderr.strip()) != bool(obtido.stderr.strip()):
             if esperado.stderr.strip():
                 return (
-                    "Falta a mensagem de erro",
-                    "A referência escreve no stderr neste caso e o teu código "
+                    L("Falta a mensagem de erro",
+                        "The error message is missing"),
+                    L("A referência escreve no stderr neste caso e o teu código "
                     "não.",
-                    f"a referência escreveu: "
+                        "The reference writes to stderr in this case and your code does not."),
+                    L(f"a referência escreveu: "
                     f"{esperado.stderr.strip()[:200]!r}",
+                        f"the reference wrote: "
+                        f"{esperado.stderr.strip()[:200]!r}"),
                 )
             return (
-                "Mensagem de erro a mais",
-                "A referência não escreve nada no stderr neste caso.",
+                L("Mensagem de erro a mais",
+                    "Extra error message"),
+                L("A referência não escreve nada no stderr neste caso.",
+                    "The reference writes nothing to stderr in this case."),
                 f"escreveste: {obtido.stderr.strip()[:200]!r}",
             )
         return None
@@ -343,7 +378,8 @@ class PyRunner:
     @staticmethod
     def _mostra(texto: str) -> str:
         if not texto:
-            return "  (nada)"
+            return L("  (nada)",
+                "  (nothing)")
         linhas = texto.splitlines()[:10]
         return "\n".join(f"  {linha!r}" for linha in linhas)
 
@@ -363,7 +399,8 @@ def load_exercises(path: Path) -> list[PyExercise]:
         try:
             encontrados.append(_one(bloco))
         except PyPackError as exc:
-            raise PyPackError(f"{path.name}, exercício {ident!r}: {exc}") from exc
+            raise PyPackError(L(f"{path.name}, exercício {ident!r}: {exc}",
+                f"{path.name}, exercise {ident!r}: {exc}")) from exc
     return encontrados
 
 
@@ -371,29 +408,35 @@ def _one(bloco: dict) -> PyExercise:
     def texto(chave: str, obrigatorio: bool = True) -> str:
         valor = bloco.get(chave, "")
         if not isinstance(valor, str):
-            raise PyPackError(f"'{chave}' tem de ser texto")
+            raise PyPackError(L(f"'{chave}' tem de ser texto",
+                f"'{chave}' must be text"))
         if obrigatorio and not valor.strip():
-            raise PyPackError(f"falta '{chave}'")
+            raise PyPackError(L(f"falta '{chave}'",
+                f"'{chave}' is missing"))
         return valor
 
     def lista(chave: str) -> tuple[str, ...]:
         valor = bloco.get(chave, [])
         if not isinstance(valor, list) or not all(
                 isinstance(x, str) for x in valor):
-            raise PyPackError(f"'{chave}' tem de ser uma lista de texto")
+            raise PyPackError(L(f"'{chave}' tem de ser uma lista de texto",
+                f"'{chave}' must be a list of text"))
         return tuple(valor)
 
     cru = bloco.get("level")
     if isinstance(cru, bool) or not isinstance(cru, int):
-        raise PyPackError("'level' tem de ser um inteiro 0..5")
+        raise PyPackError(L("'level' tem de ser um inteiro 0..5",
+            "'level' must be an integer 0..5"))
     try:
         nivel = Level(cru)
     except ValueError as exc:
-        raise PyPackError(f"nível {cru} não existe") from exc
+        raise PyPackError(L(f"nível {cru} não existe",
+            f"level {cru} does not exist")) from exc
 
     ficheiro = texto("filename")
     if not ficheiro.endswith(".py"):
-        raise PyPackError("o 'filename' tem de acabar em .py")
+        raise PyPackError(L("o 'filename' tem de acabar em .py",
+            "the 'filename' must end in .py"))
 
     casos: list[PyCase] = []
     for c in bloco.get("case", []):
@@ -403,7 +446,8 @@ def _one(bloco: dict) -> PyExercise:
             name=c.get("name", ""),
         ))
     if not casos:
-        raise PyPackError("precisa de pelo menos um caso")
+        raise PyPackError(L("precisa de pelo menos um caso",
+            "needs at least one case"))
 
     return PyExercise(
         id=texto("id"),

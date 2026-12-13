@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .idioma import L
+
 import tomllib
 from pathlib import Path
 
@@ -18,9 +20,11 @@ class CPackError(ValueError):
 def _text(entry: dict, key: str, where: str, required: bool = True) -> str:
     value = entry.get(key, "")
     if not isinstance(value, str):
-        raise CPackError(f"{where}: '{key}' tem de ser texto")
+        raise CPackError(L(f"{where}: '{key}' tem de ser texto",
+            f"{where}: '{key}' must be text"))
     if required and not value.strip():
-        raise CPackError(f"{where}: falta '{key}'")
+        raise CPackError(L(f"{where}: falta '{key}'",
+            f"{where}: '{key}' is missing"))
     return value
 
 
@@ -29,7 +33,8 @@ def _tuple(entry: dict, key: str, where: str, default: tuple = ()) -> tuple[str,
     if value is None:
         return default
     if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
-        raise CPackError(f"{where}: '{key}' tem de ser uma lista de texto")
+        raise CPackError(L(f"{where}: '{key}' tem de ser uma lista de texto",
+            f"{where}: '{key}' must be a list of text"))
     return tuple(value)
 
 
@@ -39,31 +44,39 @@ def load_exercises(path: Path) -> list[CExercise]:
 
     entries = data.get("exercise", [])
     if not isinstance(entries, list):
-        raise CPackError(f"{path.name}: 'exercise' tem de ser uma lista")
+        raise CPackError(L(f"{path.name}: 'exercise' tem de ser uma lista",
+            f"{path.name}: 'exercise' must be a list"))
 
     exercises: list[CExercise] = []
     for position, entry in enumerate(entries, start=1):
-        where = f"{path.name}, exercício #{position}"
+        where = L(f"{path.name}, exercício #{position}",
+            f"{path.name}, exercise #{position}")
         identifier = entry.get("id")
         if not isinstance(identifier, str) or not identifier:
-            raise CPackError(f"{where}: falta o 'id'")
-        where = f"{path.name}, exercício '{identifier}'"
+            raise CPackError(L(f"{where}: falta o 'id'",
+                f"{where}: 'id' is missing"))
+        where = L(f"{path.name}, exercício '{identifier}'",
+            f"{path.name}, exercise '{identifier}'")
 
         raw_level = entry.get("level")
         if isinstance(raw_level, bool) or not isinstance(raw_level, int):
-            raise CPackError(f"{where}: 'level' tem de ser um inteiro 0..5")
+            raise CPackError(L(f"{where}: 'level' tem de ser um inteiro 0..5",
+                f"{where}: 'level' must be an integer 0..5"))
         try:
             level = Level(raw_level)
         except ValueError as exc:
-            raise CPackError(f"{where}: nível {raw_level} não existe") from exc
+            raise CPackError(L(f"{where}: nível {raw_level} não existe",
+                f"{where}: level {raw_level} does not exist")) from exc
 
         raw_cases = entry.get("case", [])
         if not isinstance(raw_cases, list) or not raw_cases:
-            raise CPackError(f"{where}: precisa de pelo menos um caso")
+            raise CPackError(L(f"{where}: precisa de pelo menos um caso",
+                f"{where}: needs at least one case"))
 
         given = entry.get("given", {})
         if not isinstance(given, dict):
-            raise CPackError(f"{where}: 'given' tem de ser uma tabela")
+            raise CPackError(L(f"{where}: 'given' tem de ser uma tabela",
+                f"{where}: 'given' must be a table"))
 
         try:
             exercises.append(CExercise(
@@ -110,7 +123,8 @@ def load_c_pack(root: Path | None = None) -> list[CExercise]:
     for toml_file in sorted(directory.glob("*.toml")):
         for exercise in load_exercises(toml_file):
             if exercise.id in seen:
-                raise CPackError(f"exercício duplicado: {exercise.id}")
+                raise CPackError(L(f"exercício duplicado: {exercise.id}",
+                    f"duplicate exercise: {exercise.id}"))
             seen.add(exercise.id)
             exercises.append(exercise)
     return sorted(exercises, key=lambda e: e.id)

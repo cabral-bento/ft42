@@ -42,6 +42,20 @@ existe; o conteúdo é contigo.
 O `ft_lstsize` devolve `unsigned int` nesta versão — não `int`. É a armadilha
 mais silenciosa do projeto, porque o código compila e funciona nos dois casos.
 """
+notes_en = """
+Check your subject for whether the bonus goes in the same libft.a or a
+separate one, and whether the rule is called `bonus`. It is the part that
+changes most between versions.
+
+In 19.3, README.md became mandatory at the root, with the first line in
+italics: *This project has been created as part of the 42 curriculum by <login>*,
+and with «Description» and «Instructions» sections. ft42 checks that the file
+exists; the content is up to you.
+
+`ft_lstsize` returns `unsigned int` in this version — not `int`. It is the
+quietest trap in the project, because the code compiles and works in both
+cases.
+"""
 
 prototypes = [
   "int ft_isalpha(int c);",

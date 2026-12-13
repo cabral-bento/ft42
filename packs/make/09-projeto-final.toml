@@ -1154,7 +1154,7 @@ Faltam as que precisam de correr coisas: o relink (`make` duas vezes), a norma
 (`norminette`), e as funções proibidas (`nm -u`). Juntar as seis num alvo
 `verificar` é a diferença entre esperar pela avaliação e saber antes dela.
 
-É também, exactamente, o que o `ft42 projeto` faz — com a diferença de que ele
+É também, exactamente, o que o `ft42 project` faz — com a diferença de que ele
 corre numa cópia isolada e atribui a culpa de cada falha.
 """
 [[exercise.case]]

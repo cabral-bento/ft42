@@ -1,0 +1,9 @@
+#  packs/exames/rank05.toml: imported from 42_examshell, already in English.
+
+[[exercise]]
+id = "exame/052-bsq"
+original = true
+
+[[exercise]]
+id = "exame/052-life"
+original = true

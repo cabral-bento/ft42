@@ -1,0 +1,393 @@
+#  English text for packs/exames/rank01-017-recursao.toml.
+
+[[exercise]]
+id = "exame/017-soma_recursiva"
+title = '''soma_recursiva'''
+statement = '''
+Assignment name  : soma_recursiva
+Expected files   : soma_recursiva.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a **recursive** function that returns the sum from 1 to `n`. You cannot use
+loops.
+
+For `n` less than 1, return 0.
+
+The prototype is:
+
+    int	soma_recursiva(int n);'''
+hints = ['''The base case is `n < 1`: it returns 0 and does not call itself.''', '''The recursive case is `n` plus the sum up to `n - 1`.''', '''Two lines are enough.''']
+explanation = '''
+The canonical shape of a recursive function: an `if` that stops, and a `return`
+that moves towards the base case.
+
+The `n - 1` is the part that makes this finite. With `soma_recursiva(n)` inside
+itself, the function would call itself forever with the same value — and the
+program dies with `SIGSEGV` from exhausting the stack, not from a visible logic
+error.
+
+This version uses `n` stack frames. For `n` equal to 100 000 it overflows (the
+stack is a few megabytes); the equivalent loop uses one frame and never
+overflows. That is why recursion is a choice of clarity, not of power.'''
+cases = ['''sums and the base case''']
+
+[[exercise]]
+id = "exame/017-potencia_recursiva"
+title = '''potencia_recursiva'''
+statement = '''
+Assignment name  : potencia_recursiva
+Expected files   : potencia_recursiva.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a recursive function that returns `base` raised to `expoente`, without
+loops.
+
+A negative exponent returns 0. Any base raised to 0 gives 1.
+
+The prototype is:
+
+    int	potencia_recursiva(int base, int expoente);'''
+hints = ['''Two base cases: the negative exponent and the zero exponent.''', '''The recursive case multiplies the base by the power of `expoente - 1`.''', '''`expoente == 0` returning 1 is what makes the multiplication end well.''']
+explanation = '''
+Two base cases, and it is worth seeing why: the negative one is a rule from the
+statement, zero is the natural end of the recursion.
+
+Swapping the two `if`s changes nothing here — but if the first were
+`expoente == 0` and the statement asked for 1 for `-0`… in C there is no `-0` for
+integers, so it is safe. In floating point there would be, and the order would
+start to matter.
+
+There is an `O(log n)` version of this function: `x^8 = (x^4)²`. Halving the
+exponent at each step makes 3 calls instead of 8 — and it is what every
+cryptography library uses, where exponents have hundreds of digits.'''
+cases = ['''powers with both base cases''']
+
+[[exercise]]
+id = "exame/017-fibonacci_recursivo"
+title = '''fibonacci_recursivo'''
+statement = '''
+Assignment name  : fibonacci_recursivo
+Expected files   : fibonacci_recursivo.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a recursive function that returns the `n`-th Fibonacci term, counting
+`fib(0) = 0` and `fib(1) = 1`.
+
+For negative `n`, return -1.
+
+The prototype is:
+
+    int	fibonacci_recursivo(int n);'''
+hints = ['''Two base cases in a single `if`: `n < 2` returns `n`.''', '''The recursive case calls itself **twice**.''', '''Do not test with a large `n`: this version is slow on purpose.''']
+explanation = '''
+The most taught recursive function in the world, and also the most honest example
+of the cost of naive recursion.
+
+Two calls per level give `2^n` calls: `fib(30)` is more than two million,
+`fib(40)` more than three hundred million — seconds of waiting for a number an
+iterative version gives instantly. The reason is that `fib(n-2)` is recomputed in
+each branch, millions of times.
+
+Two well-known fixes: **memoisation** (storing results already computed, which
+makes the tree linear) or **iteration** (two values and a loop). The second is the
+one the recursion page shows.
+
+`ft42` times each case, so a test with `n = 45` would show up as a timeout — and
+that is information, not a defect of the test.'''
+cases = ['''from -1 to 15''']
+
+[[exercise]]
+id = "exame/017-inverte_recursivo"
+title = '''inverte_recursivo'''
+statement = '''
+Assignment name  : inverte_recursivo
+Expected files   : inverte_recursivo.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a recursive function that prints a string backwards, without loops and
+without allocating anything.
+
+The prototype is:
+
+    void	inverte_recursivo(const char *s);
+
+It does not print a newline: the `main` handles that.'''
+hints = ['''Call yourself first for the rest of the string, and **then** write the character.''', '''The base case is the empty string.''', '''`s + 1` is the string without its first character.''']
+explanation = '''
+The order of the two lines is the whole exercise. Writing before calling prints the
+string in normal order; calling before writing prints it backwards — because each
+level's `write` only happens **on the way back up**.
+
+It is the same mechanism as `ft_putnbr`, and the best demonstration that the stack
+is a stack: the first character is the last to be written.
+
+And notice the `s + 1`: instead of an index, the pointer moves forward. It is the
+natural form in recursion, because each call receives "the rest" without needing
+to know where it started.'''
+cases = ['''printing backwards, without loops''']
+
+[[exercise]]
+id = "exame/017-palindromo_recursivo"
+title = '''palindromo_recursivo'''
+statement = '''
+Assignment name  : palindromo_recursivo
+Expected files   : palindromo_recursivo.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a recursive function that returns 1 if the string is a palindrome and 0 if
+it is not. The comparison is byte by byte. The empty string is a palindrome.
+
+You cannot use loops. You may write helper functions.
+
+The prototype is:
+
+    int	palindromo_recursivo(const char *s);'''
+hints = ['''You need a helper that receives the two indices.''', '''The base case is the indices crossing.''', '''The length is also computed recursively.''']
+explanation = '''
+The public function has the signature the statement asks for; the recursion needs
+more state than that. It is the most common pattern of real recursion: **an entry
+function and a helper with the real parameters**.
+
+The helpers are `static` because they are not part of the interface: nobody
+outside this file needs them, and they should not appear in the object's symbols.
+
+And notice that `esquerda >= direita` covers both endings: they crossed
+(even-length string) or met in the middle (odd-length string). An `==` would cover
+only one of them — and it is the kind of mistake that passes the even-length tests
+and fails the odd ones.'''
+cases = ['''even, odd and empty''']
+
+[[exercise]]
+id = "exame/017-mdc_recursivo"
+title = '''mdc_recursivo'''
+statement = '''
+Assignment name  : mdc_recursivo
+Expected files   : mdc_recursivo.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a recursive function that returns the greatest common divisor of two
+positive numbers, by Euclid's algorithm: `mdc(a, b) = mdc(b, a % b)` until `b` is
+zero.
+
+If either number is negative or both are zero, return 0.
+
+The prototype is:
+
+    int	mdc_recursivo(int a, int b);'''
+hints = ['''The base case is `b == 0`: return `a`.''', '''The recursive case swaps the arguments and uses the remainder.''', '''Handle the invalid ones first, otherwise `a % b` with negatives gets complicated.''']
+explanation = '''
+Euclid's algorithm is 2300 years old and fits in three lines of recursion — and it
+is one of the few cases where the recursive version is also the fastest to write
+**and** to run: each step shrinks the problem by more than half, so there are
+`O(log n)` calls.
+
+The swap `mdc(b, a % b)` is what makes it converge: the second argument always
+decreases, and `a % b` is always smaller than `b`.
+
+Notice there is no need to order the arguments: `mdc(4, 18)` calls `mdc(18, 4)` on
+the first step and carries on. The first iteration sorts the order out by
+itself.'''
+cases = ['''Euclid, with the invalid ones''']
+
+[[exercise]]
+id = "exame/017-torres_hanoi"
+title = '''torres_hanoi'''
+statement = '''
+Assignment name  : torres_hanoi
+Expected files   : torres_hanoi.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a recursive function that returns how many moves are needed to move `n`
+discs in the Towers of Hanoi: moving `n` discs is moving `n - 1`, moving one, and
+moving the `n - 1` again.
+
+For `n` less than 1, return 0.
+
+The prototype is:
+
+    int	torres_hanoi(int n);'''
+hints = ['''The relation is `2 * f(n - 1) + 1`.''', '''The base case returns 0 — zero discs, zero moves.''', '''The result is `2^n - 1`, and it is worth checking with n = 3: 7.''']
+explanation = '''
+Recursion here is not a technique, it is **the problem's definition**: moving n
+discs is, by construction, moving n-1, moving one, and moving n-1. The function is
+the direct translation of the sentence.
+
+The closed form is `2^n - 1`, and with 64 discs (the legend of Brahma's temple) it
+is 18 446 744 073 709 551 615 moves — more than half a trillion years at one move
+per second. In an `int`, everything above n=31 overflows.
+
+It is the cleanest example of exponential growth that fits in one line of code,
+and that is why it appears in every book before complexity is discussed.'''
+cases = ['''the moves from 0 to 10''']
+
+[[exercise]]
+id = "exame/017-aplica_a_cada"
+title = '''aplica_a_cada'''
+statement = '''
+Assignment name  : aplica_a_cada
+Expected files   : aplica_a_cada.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that applies `f` to each element of an array, replacing the value
+with the result.
+
+Do nothing if the array or the function is `NULL`, or if `n` is not positive.
+
+The prototype is:
+
+    void	aplica_a_cada(int *tab, int n, int (*f)(int));'''
+hints = ['''`f` is called like any function: `f(tab[i])`.''', '''Also check whether `f` is `NULL`: calling a null pointer is a jump to address 0.''', '''The result goes back to the same place.''']
+explanation = '''
+The first exercise where a function receives **behaviour**. `int (*f)(int)` is a
+parameter like any other: it holds an address, and it is called with parentheses.
+
+The `if (!f)` is not paranoia. Calling a null function pointer jumps to address 0
+and the program dies with `SIGSEGV` — and the message does not say "the function
+was missing", it says "segmentation fault", which is much less useful.
+
+It is any functional language's `map`, written in C. And it is exactly the design
+of libft's `ft_striteri`, which applies a function to each character of a string
+with the index alongside.'''
+cases = ['''applying two functions and the null cases''']
+
+[[exercise]]
+id = "exame/017-conta_se"
+title = '''conta_se'''
+statement = '''
+Assignment name  : conta_se
+Expected files   : conta_se.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that counts how many elements of the array satisfy a given test —
+a function that receives an `int` and returns 1 or 0.
+
+Return 0 if the array or the test is `NULL`.
+
+The prototype is:
+
+    int	conta_se(int *tab, int n, int (*teste)(int));'''
+hints = ['''`teste` is used inside an `if`: `if (teste(tab[i]))`.''', '''Count — do not leave at the first match.''', '''Any value other than zero counts as true.''']
+explanation = '''
+A **predicate** passed in from outside: the same function counts evens, negatives
+or primes without changing a line. It is other languages' `filter` and
+`count_if`.
+
+What makes it possible is C treating any non-zero value as true: `teste` can
+return 1, 42 or -1 and the `if` works. By convention you return 1 or 0, and libc's
+`is*` functions do just that — but glibc's `isdigit` in practice returns some
+other non-zero number.
+
+That is why comparing a predicate's return with `== 1` is a mistake: compare with
+zero, or do not compare at all.'''
+cases = ['''two predicates and the nulls''']
+
+[[exercise]]
+id = "exame/017-tabela_de_operacoes"
+title = '''tabela_de_operacoes'''
+statement = '''
+Assignment name  : tabela_de_operacoes
+Expected files   : tabela_de_operacoes.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that receives an operator (`'+'`, `'-'`, `'*'`) and two numbers,
+and returns the result — choosing the operation from a **table of function
+pointers**, without a chain of `if`s.
+
+For an unknown operator, return 0.
+
+The prototype is:
+
+    int	calcula(char operador, int a, int b);'''
+hints = ['''A string with the operators and an array of pointers in the same order.''', '''The index that finds the operator is the same one that picks the function.''', '''`int (*operacoes[3])(int, int);` declares the array.''']
+explanation = '''
+Two parallel tables — the symbols and the functions — tied together by the index.
+It is the pattern that replaces an `if`/`else if` chain and makes adding an
+operation a matter of two lines.
+
+It is exactly how a minishell dispatches its builtins (`cd`, `echo`, `export`…)
+and how `ft_printf` chooses what to do with each conversion.
+
+The price is discipline: the two tables have to stay in the same order, and
+nothing in the compiler checks that. The safer version uses **one** table of
+structs (`{char simbolo; t_op funcao;}`), and then the pair always travels
+together. It is what real code does, and an exercise worth doing after this
+one.'''
+cases = ['''three operations and an unknown one''']
+
+[[exercise]]
+id = "exame/017-ordena_com_cmp"
+title = '''ordena_com_cmp'''
+statement = '''
+Assignment name  : ordena_com_cmp
+Expected files   : ordena_com_cmp.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that sorts an array of integers using a given comparison
+function: `cmp(a, b)` returns a negative number if `a` comes before `b`, zero if
+they are equivalent, and positive if it comes after.
+
+Do nothing if the array or the comparator is `NULL`.
+
+The prototype is:
+
+    void	ordena_com_cmp(int *tab, int n, int (*cmp)(int, int));'''
+hints = ['''The comparison is `cmp(a, b) > 0` to say "a comes after".''', '''An insertion sort is enough and is stable.''', '''The same function sorts backwards if `cmp` swaps its arguments.''']
+explanation = '''
+It is libc's `qsort` in miniature, and the lesson is that **the policy comes from
+outside**: the algorithm knows how to sort, `cmp` knows what "before" means.
+
+The comparator's contract (negative, zero, positive) is an old and practical
+convention: it lets you write `return (a - b)` for increasing order… and that line
+has a well-known bug, because `a - b` overflows with large values.
+`return ((a > b) - (a < b))` does not overflow.
+
+Insertion sort is **stable** — equivalent elements keep their relative order — and
+that is why `cmp` returning zero matters. With integers you do not notice; with
+structs sorted by one field, it is the difference between a predictable list and
+an arbitrary one.'''
+cases = ['''increasing, decreasing and the nulls''']
+
+[[exercise]]
+id = "exame/017-mapeia_str"
+title = '''mapeia_str'''
+statement = '''
+Assignment name  : mapeia_str
+Expected files   : mapeia_str.c
+Allowed functions: malloc
+--------------------------------------------------------------------------------
+
+Write a function that returns a **new** string where each character is the result
+of `f(indice, caractere)` (index, character).
+
+Return `NULL` if the string or the function is `NULL`, or if the allocation fails.
+It is libft's `ft_strmapi`.
+
+The prototype is:
+
+    char	*mapeia_str(const char *s, char (*f)(unsigned int, char));'''
+hints = ['''The function receives the **index** and the character, in that order.''', '''The index is `unsigned int` — copy the subject's signature exactly as it is.''', '''The terminator is added by hand at the end.''']
+explanation = '''
+It is the libft subject's `ft_strmapi`, and the signature has a detail the
+statement picks on purpose: the index is `unsigned int`, not `size_t` nor `int`.
+Whoever writes `int` has a different prototype from the one the subject asks for
+— and `ft42`'s prototype phase catches it.
+
+It brings together the group's two ideas: it receives behaviour (the `f`) **and**
+returns new memory (the caller frees it). The two questions of a library
+function, in the same place.
+
+And the difference from `ft_striteri`: this one creates a new string, the other
+changes the one it receives. The subject gives both on purpose, so the distinction
+is clear.'''
+cases = ['''two functions, the empty one and the nulls''']

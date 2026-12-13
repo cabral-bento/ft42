@@ -1,0 +1,323 @@
+#  English text for packs/make/04-o-makefile-da-42.toml.
+
+[[exercise]]
+id = "make/043"
+title = '''The libft Makefile'''
+statement = '''
+Now the real one. The folder has `libft.h` and five sources: `ft_strlen.c`,
+`ft_strdup.c`, `ft_memset.c`, `ft_isalpha.c` and `ft_atoi.c`.
+
+**Write libft's Makefile:**
+
+- `NAME = libft.a`, `CC`, `CFLAGS`
+- `SRCS` with the five files, derived `OBJS`
+- `all` depending on `$(NAME)`
+- `$(NAME)` archiving the objects with `ar rcs`
+- a pattern rule in which each `.o` depends on its `.c` and on `libft.h`
+- `clean`, `fclean`, `re` and `.PHONY`
+
+We will run `make` twice, touch a `.c`, run it again, and finally
+`make fclean`.'''
+hints = ['''It is the structure of exercise 030, but with `ar rcs` instead of linking.''', '''For the long list, use continuation with `\\` at the end of each line.''', '''`%.o: %.c $(HEADER)` so the header goes into the dependencies.''']
+explanation = '''
+This is the Makefile you hand in with libft. It is worth keeping: the structure
+repeats in almost every project of the course, changing only `NAME`, `SRCS` and
+the final line (`ar rcs` for libraries, `$(CC) ... -o $@` for executables).
+
+The checklist before handing in:
+
+| check | how |
+|---|---|
+| compiles with the right flags | `-Wall -Wextra -Werror` present |
+| no relink | `make && make` — the second time does nothing |
+| `clean` deletes the objects | `make clean && ls *.o` gives nothing |
+| `fclean` cleans everything | `make && make fclean && git status` clean |
+| `re` works | `make re` rebuilds from scratch |
+| `.PHONY` declared | `all clean fclean re` (and `bonus`, if there is one) |
+| no `wildcard` | the sources are listed by hand |
+
+The `\` continuation has to be the **last** character on the line. One space
+after it and make no longer recognises it — and the error it gives does not
+point to the cause.'''
+
+[[exercise]]
+id = "make/044"
+title = '''The bonus rule'''
+statement = '''
+Some projects have a bonus part that **cannot** go into the mandatory part: the
+moulinette grades the two separately, and if the bonus is in `all`, the
+mandatory part is graded with extra code.
+
+The folder has `libft.h`, two mandatory sources (`ft_strlen.c`, `ft_atoi.c`) and
+two bonus ones (`ft_lstnew.c`, `ft_lstsize.c`).
+
+**Write a Makefile in which:**
+
+- `all` builds `libft.a` **only** with the mandatory sources
+- `bonus` builds `libft.a` with the mandatory **and** the bonus sources
+- `clean` deletes the objects of all the sources
+- `.PHONY` includes `bonus`
+
+We will run `make`, `make fclean` and `make bonus`.'''
+hints = ['''Two source lists and two object lists.''', '''`bonus` archives both lists; `$(NAME)` archives only the mandatory ones.''', '''`clean` has to delete the objects of both lists.''']
+explanation = '''
+Two separate lists, and `bonus` as a target of its own outside `all`.
+
+The reason is practical: the moulinette runs `make` to grade the mandatory part.
+If the bonus went into `all`, you would be handing in extra functions — and in
+libft, for example, the list functions use a `struct` that the mandatory part's
+header should not need to declare.
+
+Notice that `clean` deletes the objects of **both** lists. It is a common slip:
+you run `make bonus`, then `make clean`, and the bonus `.o` files are left
+behind, which dirties `git status` and can make `fclean` look incomplete.
+
+A note on the subject: the exact form the bonus should take changes between
+versions. Always check in the subject whether the bonus goes in the same `.a` or
+a separate one — this exercise follows the most common form, the same `.a` with
+more objects.'''
+
+[[exercise]]
+id = "make/045"
+title = '''A project that uses libft'''
+statement = '''
+From ft_printf onwards, your projects use libft as a subproject. The folder has
+`main.c`, `ft_printf.c`, `ft_printf.h` and a subfolder `libft/` **with its own
+Makefile**.
+
+**Write a Makefile that:**
+
+- sets `LIBFT = libft/libft.a`
+- has `all` depending on `$(NAME)`
+- builds `$(LIBFT)` by calling the subfolder's make: `$(MAKE) -C libft`
+- links `$(NAME)` against its objects and the library
+- in `clean` and `fclean`, also calls the subfolder's make
+
+We will run `make` twice and then `make fclean`.'''
+hints = ['''`$(MAKE) -C libft` runs make inside the subfolder.''', '''Use `$(MAKE)` and not `make` — the solution explains why.''', '''`clean` and `fclean` have two lines each: the local one and the subfolder's.''']
+explanation = '''
+    $(LIBFT):
+    →   $(MAKE) -C libft
+
+**`-C folder`** goes into the folder and runs make there. Better than `cd libft
+&& make`, because each recipe line is a new shell and the `cd` does not persist.
+
+**`$(MAKE)` and not `make`.** It is a variable make sets to its own path, and
+using it has two advantages: it respects the right executable when there are
+several, and it passes the parent make's options to the child — in particular
+the `-j` for parallelism. With a literal `make`, a `make -j8` would lose the
+parallelism in the subfolders.
+
+**An honest note on link order:** `$(LIBFT)` appears after the objects, as in
+exercise 026. Not the other way round.
+
+**A real limitation:** the `$(LIBFT)` target has no dependencies, so make only
+builds it if the `.a` does not exist. If you change a `.c` inside `libft/`, the
+outer project's make does not notice. The usual way to solve it is to declare
+the target as `.PHONY`, letting the inner make decide — at the cost of always
+relinking. It is a known trade-off and there is no perfect solution without
+generating dependencies.'''
+
+[[exercise]]
+id = "make/046"
+title = '''Avoiding relink with a subfolder'''
+statement = '''
+In the previous exercise, running `make` twice did nothing — good. But if the
+library's target is `.PHONY`, it starts relinking every time.
+
+Same structure: `main.c`, `ft_printf.c`, `ft_printf.h` and `libft/`.
+
+**Write a Makefile in which the library is built by a `.PHONY` target called
+`libft_build`, but `$(NAME)` still depends on the file `$(LIBFT)`** — so there is
+no relink.
+
+Tip: make `$(LIBFT)` depend on `libft_build`, with `|` marking it as an
+order-only dependency.'''
+hints = ['''`|` separates normal dependencies from order-only ones.''', '''`$(LIBFT): | libft_build` — no recipe.''', '''`libft_build` goes into `.PHONY`.''']
+explanation = '''
+    $(LIBFT): | libft_build
+
+`|` introduces **order-only dependencies**. make guarantees they are built first,
+but does **not** compare their dates to decide whether to rebuild the target.
+
+It is exactly what solves the conflict:
+
+- without `|`, `$(LIBFT)` depends on a phony target, which is never up to date,
+  so `$(LIBFT)` is always rebuilt — and `$(NAME)` with it. Guaranteed relink.
+- with `|`, make runs `libft_build` (which delegates to the inner make, and that
+  one knows whether there is anything to do), but the decision to relink
+  `$(NAME)` still depends only on the real date of the `.a`.
+
+The same technique works for folders: `obj/%.o: %.c | obj` guarantees the folder
+exists without its date — which changes whenever something is written inside it
+— triggering recompilations.
+
+It is one of the least known parts of make and one of the most useful.'''
+
+[[exercise]]
+id = "make/047"
+title = '''Automatic dependencies'''
+statement = '''
+Declaring headers by hand drifts. The compiler knows how to generate the list:
+`-MMD` writes, next to each `.o`, a `.d` file with the real dependencies.
+
+Then those `.d` files are included in the Makefile with `-include`.
+
+The folder has `main.c`, `a.c`, `um.h` and `dois.h`. `main.c` includes `um.h`;
+`a.c` includes `dois.h`.
+
+**Write a Makefile that uses `-MMD` and `-include $(DEPS)`**, where `DEPS` is the
+`.o` files with the extension swapped for `.d`. `clean` also has to delete the
+`.d` files.
+
+We will touch **only** `dois.h`: only `a.o` should be recompiled.'''
+hints = ['''Add `-MMD` to `CFLAGS`.''', '''`DEPS = $(OBJS:.o=.d)` and `-include $(DEPS)` outside any rule.''', '''`-include` with a hyphen does not fail when the `.d` files do not exist yet.''']
+explanation = '''
+    CFLAGS = -Wall -Wextra -Werror -MMD
+    DEPS = $(OBJS:.o=.d)
+    ...
+    -include $(DEPS)
+
+How it works: when compiling `main.c`, `-MMD` writes a `main.d` with the content
+
+    main.o: main.c um.h
+
+which is a real make rule. `-include` brings those rules into the Makefile,
+adding the dependencies to the ones you already declared.
+
+**The hyphen in `-include` is essential.** On the first compilation the `.d`
+files do not exist yet; with `include` make would fail, with `-include` it
+ignores them silently.
+
+This is the difference between recompiling **everything** when you touch any
+header and recompiling **only** what really includes it. Touching `dois.h`
+recompiles `a.o` and leaves `main.o` alone — that is what this exercise checks.
+
+It is worth knowing it is `-MMD` and not `-MD`: `-MD` also includes the system
+headers, which fills the `.d` files with hundreds of useless lines.'''
+
+[[exercise]]
+id = "make/048"
+title = '''Variables coming from outside'''
+statement = '''
+A variable set on the command line takes precedence over the Makefile — unless
+the Makefile uses `override`.
+
+The folder has `main.c`.
+
+**Write a Makefile that guarantees `-Wall -Wextra -Werror` are always used, even
+if someone runs `make CFLAGS=`**, using `override` on a variable called
+`CFLAGS`.
+
+We will run `make`, `make fclean` and `make CFLAGS=` — all of them have to
+compile.'''
+hints = ['''The keyword is `override`, before the variable's name.''', '''`override CFLAGS += -Wall -Wextra -Werror`''']
+explanation = '''
+    override CFLAGS += -Wall -Wextra -Werror
+
+The order of precedence of make variables, from strongest to weakest:
+
+1. `override` in the Makefile
+2. the command line (`make CFLAGS=...`)
+3. the Makefile
+4. the environment
+5. make's built-in values
+
+Without `override`, `make CFLAGS=` would wipe the flags and the code would
+compile without warnings — which is precisely what you do not want in a project
+that has to pass with `-Werror`.
+
+Use it sparingly. `override` breaks the expectations of whoever uses your
+Makefile, and for 42 it is not needed: the moulinette does not change your flags.
+It is worth having as a tool you know exists, and for the case where some flag is
+genuinely mandatory.'''
+
+[[exercise]]
+id = "make/049"
+title = '''An optional debug mode'''
+statement = '''
+Hunting a memory bug is much easier with sanitizers, but they should not be on
+by default.
+
+The folder has `main.c`.
+
+**Write a Makefile in which `make DEBUG=1` adds `-g` to `CFLAGS`, and a normal
+`make` does not.**
+
+Use `ifdef`.
+
+We will run `make`, `make fclean`, `make DEBUG=1`. Both have to build the
+executable.'''
+hints = ['''`ifdef DEBUG` ... `endif`, with the `CFLAGS +=` in between.''', '''`ifdef` takes no tab and is not a recipe: it is a make directive.''']
+explanation = '''
+    ifdef DEBUG
+        CFLAGS += -g
+    endif
+
+make's conditional directives — `ifdef`, `ifndef`, `ifeq`, `ifneq` — are
+evaluated when the Makefile is read, not when the recipes run. They take no tab,
+because they are not recipes.
+
+For hunting memory bugs, the combination worth having:
+
+    ifdef DEBUG
+        CFLAGS += -g -fsanitize=address,undefined
+        LDFLAGS += -fsanitize=address,undefined
+    endif
+
+Notice the sanitizers have to be in both the **compile and link** flags. It is a
+common mistake to put them in only one and get missing-symbol errors.
+
+A warning: if you switch mode, run `make re`. The `.o` files compiled without
+`-g` are not recompiled just because you changed the variable — make compares
+file dates, not variable values. It is a trap that takes time to figure out.
+
+For handing in, check in the subject whether extra flags are allowed. `-g` is
+harmless; sanitizers change the binary and may not be accepted.'''
+
+[[exercise]]
+id = "make/050"
+title = '''The complete Makefile'''
+statement = '''
+Last exercise: everything together, as in a real project.
+
+The folder has `main.c`, a subfolder `src/` with `parse.c` and `print.c`, a
+subfolder `includes/` with `projeto.h`, and a subfolder `libft/` with its own
+Makefile.
+
+**Write the complete Makefile:**
+
+- `NAME = programa`, `CC`, `CFLAGS` with `-MMD`, `INCLUDES = -I includes -I libft`
+- `SRCS = main.c src/parse.c src/print.c`, derived `OBJS` and `DEPS`
+- `LIBFT = libft/libft.a`, built with `$(MAKE) -C libft`
+- a pattern rule with `$<` and `$@`
+- `-include $(DEPS)`
+- `all`, `clean` (objects, deps and the subfolder), `fclean`, `re`, `.PHONY`
+
+We will run `make` three times (the last two must do nothing), touch
+`projeto.h`, run `make`, and finally `make fclean`.'''
+hints = ['''Combine what you did in exercises 045, 047 and 033.''', '''`-MMD` handles the header on its own: you do not need to declare it in the dependencies.''', '''`clean` has three things to delete: objects, deps, and the subfolder.''']
+explanation = '''
+This is the Makefile you will write from ft_printf onwards, and it holds up for
+much bigger projects.
+
+Why there is no mention of `projeto.h` in the dependencies, and yet touching it
+recompiles what includes it: it is `-MMD` doing the work. The generated `.d`
+files carry the real dependencies, and `-include` brings them in. Declaring
+headers by hand is no longer necessary — and there is no longer any chance of
+forgetting one.
+
+The final checklist, before any hand-in:
+
+| | |
+|---|---|
+| `make` builds | and with `-Wall -Wextra -Werror` |
+| `make && make` | the second time does nothing |
+| `make clean` | deletes objects and `.d`, leaves the target |
+| `make fclean` | leaves `git status` clean |
+| `make re` | rebuilds from scratch |
+| `.PHONY` | `all clean fclean re` and `bonus` if there is one |
+| subfolders | `clean` and `fclean` go down into them |
+| sources | listed by hand, no `wildcard` |
+
+If this passes, your Makefile will not be a problem in the defence.'''

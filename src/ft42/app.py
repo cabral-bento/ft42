@@ -8,6 +8,8 @@ todos sem cada ecrã fazer nada.
 
 from __future__ import annotations
 
+import dataclasses
+
 import time
 from pathlib import Path
 
@@ -20,7 +22,7 @@ from .core.curriculum import Curriculum, Learner
 from .core.library import LANGS, Library
 from .core.percurso import Caminho, caminho, load_projetos, por_milestone
 from .ui.tema import TEMAS, carrega as carrega_tema, guarda_tema
-from .core.idioma import t as texto, talvez
+from .core.idioma import L, t as texto, talvez
 from .core.makeex import MakeRunner
 from .core.makepack import as_items as make_items, load_make_pack
 from .core.progress import Progress
@@ -45,8 +47,13 @@ TRACK_SPECS = (
 CONFIG = Path.home() / ".ft42" / "lang"
 
 
-def saved_lang(default: str = "pt") -> str:
-    """A língua escolhida, ou o português. Um ficheiro de uma linha basta."""
+#: A língua de quem ainda não escolheu: inglês. É a que mais gente lê, e é a
+#: dos subjects da 42.
+DEFAULT_LANG = "en"
+
+
+def saved_lang(default: str = DEFAULT_LANG) -> str:
+    """A língua escolhida, ou o inglês. Um ficheiro de uma linha basta."""
     try:
         value = CONFIG.read_text().strip()
     except OSError:
@@ -57,8 +64,8 @@ def saved_lang(default: str = "pt") -> str:
 def lang_chosen() -> bool:
     """Se alguém já **escolheu** a língua, em vez de ficar com a de omissão.
 
-    O `saved_lang` recua para português quando o ficheiro não existe, por isso
-    não distingue «escolhi português» de «nunca me perguntaram». A primeira
+    O `saved_lang` recua para inglês quando o ficheiro não existe, por isso
+    não distingue «escolhi inglês» de «nunca me perguntaram». A primeira
     coisa que a ferramenta mostra a quem chega é essa pergunta, e para isso
     tem de saber a diferença.
     """
@@ -85,25 +92,17 @@ class Context:
         width: int | None = None,
         lang: str | None = None,
     ) -> None:
-        self.shell = load_shell_pack()
-        self.make = load_make_pack()
-        self.exame = load_c_pack()
-        self.python = load_py_pack()
-        #: Todos os exercícios de todos os packs, por id.
-        self.exercises = [*self.shell, *self.make, *self.exame,
-                          *self.python]
-        self.by_id = {e.id: e for e in self.exercises}
-
-        self.concepts = load_concepts(DEFAULT_PACKS / "curriculum.toml")
-        self.curriculum = Curriculum.build(
-            self.concepts,
-            [
-                *shell_items(self.shell),
-                *make_items(self.make),
-                *c_items(self.exame),
-                *py_items(self.python),
-            ],
-        )
+        #: Os packs como estão escritos, em português. O que se mostra é a
+        #: versão na língua escolhida (`_aplica_lingua`), feita a partir daqui.
+        self._originais = {
+            "shell": load_shell_pack(),
+            "make": load_make_pack(),
+            "exame": load_c_pack(),
+            "python": load_py_pack(),
+        }
+        self._conceitos = load_concepts(DEFAULT_PACKS / "curriculum.toml")
+        self.lang = lang if lang in LANGS else saved_lang()
+        self._aplica_lingua()
         self.progress = Progress(db)
         #: O `terminal` vem de graça — abriste um para chegar aqui. O resto vem
         #: do que a pessoa declarou saber, que agora é guardado em disco: sem
@@ -120,7 +119,6 @@ class Context:
         #: milestone e um projeto.
         self.projetos = load_projetos()
         self._caminhos: dict[str, object] = {}
-        self.lang = lang if lang in LANGS else saved_lang()
         self.index = search.build(
             self.exercises, self.concepts, self.library.for_lang(self.lang)
         )
@@ -133,6 +131,45 @@ class Context:
         """Uma linha a mostrar no próximo desenho, depois esquecida."""
         self.deadline: float | None = None
         """Quando o tempo acaba, no modo cronometrado. `None` = sem limite."""
+
+    def _aplica_lingua(self) -> None:
+        """Exercícios, conceitos e currículo na língua actual.
+
+        O texto vem da tradução, quando há (`core/traducao.py`); o resto vem
+        do original. Também acerta a língua das mensagens do código.
+        """
+        from .core import idioma, traducao
+
+        idioma.define(self.lang)
+        loc = [traducao.localiza]
+        self.shell = [loc[0](e, self.lang) for e in self._originais["shell"]]
+        self.make = [loc[0](e, self.lang) for e in self._originais["make"]]
+        self.exame = [loc[0](e, self.lang) for e in self._originais["exame"]]
+        self.python = [loc[0](e, self.lang)
+                       for e in self._originais["python"]]
+        #: Todos os exercícios de todos os packs, por id.
+        self.exercises = [*self.shell, *self.make, *self.exame,
+                          *self.python]
+        self.by_id = {e.id: e for e in self.exercises}
+
+        alvo = traducao.lingua_do_conteudo(self.lang)
+        nomes = (traducao.textos(alvo).get("curriculum", {}).get("nomes", {})
+                 if alvo else {})
+        self.concepts = [
+            dataclasses.replace(c, name=nomes[c.id]) if c.id in nomes else c
+            for c in self._conceitos
+        ]
+        self.curriculum = Curriculum.build(
+            self.concepts,
+            [
+                *shell_items(self.shell),
+                *make_items(self.make),
+                *c_items(self.exame),
+                *py_items(self.python),
+            ],
+        )
+        if hasattr(self, "progress"):
+            self.reload_learner()
 
     # -- ciclo de vida -----------------------------------------------------
 
@@ -205,6 +242,8 @@ class Context:
             raise ValueError(lang)
         self.lang = lang
         save_lang(lang)
+        self._aplica_lingua()
+        self._caminhos = {}
         self.index = search.build(
             self.exercises, self.concepts, self.library.for_lang(lang)
         )
@@ -397,19 +436,35 @@ class Context:
 
 
 def ask(prompt: str, palette: Palette) -> str | None:
-    """Lê uma linha. `None` quando a pessoa interrompe."""
-    try:
-        return input(palette.amber(prompt))
-    except (EOFError, KeyboardInterrupt):
-        print()
-        return None
+    """Lê uma linha. `None` quando a pessoa interrompe.
+
+    Com setas: o `readline` move o cursor e percorre o histórico."""
+    from .ui import terminal
+
+    return terminal.le(palette.amber(prompt))
 
 
 def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
-    """Desenha, lê, traduz, aplica. Igual para qualquer ecrã."""
+    """Desenha, lê, traduz, aplica. Igual para qualquer ecrã.
+
+    Num terminal a sério, corre no ecrã alternativo: abre como uma aplicação e,
+    ao sair, o terminal volta como estava.
+    """
+    from .ui import terminal
+
+    with terminal.Ecra(clear and terminal.interativo()) as ecra:
+        try:
+            return _run(ctx, root, clear, ecra.ativo)
+        except KeyboardInterrupt:
+            return 0
+
+
+def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
+    from .ui import terminal
     from .ui.screens import Help, Search
 
     stack = nav.Stack(root)
+    janela = terminal.Janela()
 
     while True:
         screen = stack.current
@@ -420,11 +475,15 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
             canvas = ctx.canvas()
             canvas.blank()
             canvas.raw(" " + ctx.palette.red(ctx.palette.bold(
-                "⏱ O tempo acabou.")))
+                L("⏱ O tempo acabou.", "⏱ Time is up.",
+                  "⏱ Le temps est écoulé."))))
             canvas.blank()
             canvas.text(
-                "No exame real seria o fim. Aqui, o progresso ficou guardado: "
-                "corre `ft42 progress` para ver o que fizeste.",
+                L("No exame real seria o fim. Aqui, o progresso ficou "
+                  "guardado: corre `ft42 progress` para ver o que fizeste.",
+                  "In the real exam this would be the end. Here, your "
+                  "progress is saved: run `ft42 progress` to see what you "
+                  "did."),
                 indent="  ",
             )
             canvas.blank()
@@ -435,7 +494,9 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
         canvas.header(ctx.status(),
                       [ctx.etiqueta(c) for c in stack.crumbs])
         canvas.blank()
+        topo = len(canvas.lines)
         screen.draw(ctx, canvas)
+        fim_do_corpo = len(canvas.lines)
         if ctx.message:
             #: O `raw` não dobra, e uma mensagem comprida transbordava num
             #: terminal estreito — o que desalinha tudo o que vem depois. As
@@ -445,7 +506,25 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
                 ctx.palette.cyan("›") + " " + ctx.message, indent=" ")
             ctx.message = ""
         canvas.blank()
-        canvas.keybar(keys.bar(extra, screen.paginated(), ctx.etiqueta))
+        #  Num ecrã de aplicação, o que não cabe na altura é cortado, e `n`/`a`
+        #  mostram o resto. A barra de teclas vem depois do corte, para
+        #  poder mostrar essas duas teclas quando são precisas.
+        cortado = False
+        if ecra:
+            corpo = canvas.lines[topo:fim_do_corpo]
+            resto = canvas.lines[fim_do_corpo:]
+            barra = ctx.canvas()
+            barra.keybar(keys.bar(extra, True, ctx.etiqueta))
+            cabem = (terminal.altura() - topo - len(resto)
+                     - len(barra.lines) - 1)
+            fatia, cortado = janela.corta(
+                id(screen), corpo, cabem,
+                lambda a, b, n: " " + ctx.palette.grey(
+                    ctx.t("janela.indicador", primeira=a, ultima=b,
+                          total=n)))
+            canvas.lines[topo:fim_do_corpo] = fatia
+        canvas.keybar(keys.bar(extra, screen.paginated() or cortado,
+                               ctx.etiqueta))
         canvas.show(clear=clear)
 
         typed = ask("  > ", ctx.palette)
@@ -468,11 +547,33 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
                 return 0
             continue
 
+        #  `/ponteiros` de uma vez é uma procura, como no `less` e no `vim`.
+        if stripped.startswith("/") and len(stripped) > 1 \
+                and not screen.wants_text():
+            stack.push(Search(stripped[1:].strip()))
+            continue
+
         action = keys.resolve(typed, extra)
+        #  Com o ecrã cortado, `n` mostra primeiro o resto do que está cortado
+        #  e só depois passa à página seguinte da lista; `a` ao contrário.
+        if cortado and action is keys.Act.NEXT_PAGE \
+                and not janela.no_fim(id(screen)):
+            janela.avanca(id(screen), max(1, terminal.altura() // 2))
+            continue
+        if cortado and action is keys.Act.PREV_PAGE \
+                and not janela.no_topo(id(screen)):
+            janela.recua(id(screen), max(1, terminal.altura() // 2))
+            continue
+        if action in (keys.Act.NEXT_PAGE, keys.Act.PREV_PAGE):
+            janela.inicio.pop(id(screen), None)
+            if not screen.paginated():
+                continue
         if action is None:
-            ctx.message = (
-                f"Não conheço {stripped!r}. Carrega ? para a ajuda."
-            )
+            #  Uma dica curta, que diz o que se pode escrever aqui. Uma palavra
+            #  num ecrã que só aceita teclas é o engano mais comum: alguém que
+            #  escreve um comando antes de abrir o exercício.
+            chave = "erro.texto_aqui" if len(stripped) > 1 else "erro.tecla"
+            ctx.message = ctx.t(chave, nome=stripped)
             continue
 
         # As globais são tratadas aqui, uma vez, para nenhum ecrã as reimplementar.
@@ -490,7 +591,7 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
             stack.push(Help(screen))
             continue
         if action is keys.Act.SEARCH:
-            typed_query = ask("  procurar: ", ctx.palette)
+            typed_query = ask(f"  {ctx.t('tecla.procurar')}: ", ctx.palette)
             if typed_query and typed_query.strip():
                 stack.push(Search(typed_query.strip()))
             continue

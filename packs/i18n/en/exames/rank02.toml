@@ -1,0 +1,221 @@
+#  packs/exames/rank02.toml: imported from 42_examshell, already in English.
+
+[[exercise]]
+id = "exame/020-first_word"
+original = true
+
+[[exercise]]
+id = "exame/020-fizzbuzz"
+original = true
+
+[[exercise]]
+id = "exame/020-ft_putstr"
+original = true
+
+[[exercise]]
+id = "exame/020-ft_strcpy"
+original = true
+
+[[exercise]]
+id = "exame/020-ft_strlen"
+original = true
+
+[[exercise]]
+id = "exame/020-ft_swap"
+original = true
+
+[[exercise]]
+id = "exame/020-repeat_alpha"
+original = true
+
+[[exercise]]
+id = "exame/020-rev_print"
+original = true
+
+[[exercise]]
+id = "exame/020-rot_13"
+original = true
+
+[[exercise]]
+id = "exame/020-rotone"
+original = true
+
+[[exercise]]
+id = "exame/020-search_and_replace"
+original = true
+
+[[exercise]]
+id = "exame/020-ulstr"
+original = true
+
+[[exercise]]
+id = "exame/021-alpha_mirror"
+original = true
+
+[[exercise]]
+id = "exame/021-camel_to_snake"
+original = true
+
+[[exercise]]
+id = "exame/021-do_op"
+original = true
+
+[[exercise]]
+id = "exame/021-ft_atoi"
+original = true
+
+[[exercise]]
+id = "exame/021-ft_strcmp"
+original = true
+
+[[exercise]]
+id = "exame/021-ft_strcspn"
+original = true
+
+[[exercise]]
+id = "exame/021-ft_strdup"
+original = true
+
+[[exercise]]
+id = "exame/021-ft_strrev"
+original = true
+
+[[exercise]]
+id = "exame/021-inter"
+original = true
+
+[[exercise]]
+id = "exame/021-is_power_of_2"
+original = true
+
+[[exercise]]
+id = "exame/021-last_word"
+original = true
+
+[[exercise]]
+id = "exame/021-max"
+original = true
+
+[[exercise]]
+id = "exame/021-print_bits"
+original = true
+
+[[exercise]]
+id = "exame/021-reverse_bits"
+original = true
+
+[[exercise]]
+id = "exame/021-snake_to_camel"
+original = true
+
+[[exercise]]
+id = "exame/021-swap_bits"
+original = true
+
+[[exercise]]
+id = "exame/021-union"
+original = true
+
+[[exercise]]
+id = "exame/021-wdmatch"
+original = true
+
+[[exercise]]
+id = "exame/022-add_prime_sum"
+original = true
+
+[[exercise]]
+id = "exame/022-epur_str"
+original = true
+
+[[exercise]]
+id = "exame/022-expand_str"
+original = true
+
+[[exercise]]
+id = "exame/022-ft_atoi_base"
+original = true
+
+[[exercise]]
+id = "exame/022-ft_list_size"
+original = true
+
+[[exercise]]
+id = "exame/022-ft_range"
+original = true
+
+[[exercise]]
+id = "exame/022-ft_rrange"
+original = true
+
+[[exercise]]
+id = "exame/022-hidenp"
+original = true
+
+[[exercise]]
+id = "exame/022-lcm"
+original = true
+
+[[exercise]]
+id = "exame/022-paramsum"
+original = true
+
+[[exercise]]
+id = "exame/022-pgcd"
+original = true
+
+[[exercise]]
+id = "exame/022-print_hex"
+original = true
+
+[[exercise]]
+id = "exame/022-rstr_capitalizer"
+original = true
+
+[[exercise]]
+id = "exame/022-str_capitalizer"
+original = true
+
+[[exercise]]
+id = "exame/022-tab_mult"
+original = true
+
+[[exercise]]
+id = "exame/023-flood_fill"
+original = true
+
+[[exercise]]
+id = "exame/023-fprime"
+original = true
+
+[[exercise]]
+id = "exame/023-ft_itoa"
+original = true
+
+[[exercise]]
+id = "exame/023-ft_list_foreach"
+original = true
+
+[[exercise]]
+id = "exame/023-ft_list_remove_if"
+original = true
+
+[[exercise]]
+id = "exame/023-ft_split"
+original = true
+
+[[exercise]]
+id = "exame/023-rev_wstr"
+original = true
+
+[[exercise]]
+id = "exame/023-rostring"
+original = true
+
+[[exercise]]
+id = "exame/023-sort_int_tab"
+original = true
+
+[[exercise]]
+id = "exame/023-sort_list"
+original = true

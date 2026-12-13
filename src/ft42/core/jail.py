@@ -19,6 +19,8 @@ assim de propósito, porque uma falsa sensação de segurança é pior do que ne
 
 from __future__ import annotations
 
+from .idioma import L
+
 import re
 import shutil
 from dataclasses import dataclass
@@ -81,21 +83,28 @@ def screen(answer: str) -> Refusal | None:
     """
     if _FORK_BOMB.search(answer):
         return Refusal(
-            reason="Isto parece uma fork bomb.",
-            fix="Nenhum exercício precisa disso. Escreve a resposta ao enunciado.",
+            reason=L("Isto parece uma fork bomb.",
+                "This looks like a fork bomb."),
+            fix=L("Nenhum exercício precisa disso. Escreve a resposta ao enunciado.",
+                "No exercise needs that. Write the answer to the statement."),
         )
     match = _DANGEROUS.search(answer)
     if match:
         return Refusal(
             reason=(
-                f"A tua resposta mexe em caminhos fora da pasta do exercício "
-                f"({match.group(0).strip()!r})."
+                L(f"A tua resposta mexe em caminhos fora da pasta do exercício "
+                f"({match.group(0).strip()!r}).",
+                    f"Your answer touches paths outside the exercise folder "
+                    f"({match.group(0).strip()!r}).")
             ),
             fix=(
-                "Os exercícios trabalham sempre na pasta actual. Usa nomes "
+                L("Os exercícios trabalham sempre na pasta actual. Usa nomes "
                 "relativos, sem `/` no início e sem `~`. "
                 "Instala o `bubblewrap` para o ft42 isolar a execução de verdade "
-                "e deixar de precisar desta verificação."
+                "e deixar de precisar desta verificação.",
+                    "Exercises always work in the current folder. Use relative "
+                    "names, with no leading `/` and no `~`. Install `bubblewrap` so "
+                    "ft42 truly isolates execution and no longer needs this check.")
             ),
         )
     return None
@@ -169,8 +178,11 @@ def describe() -> str:
     """Uma linha para o `ft42 doctor`."""
     mode = available()
     if mode.is_real:
-        return "execução isolada pelo kernel (bwrap): o teu sistema está protegido"
+        return L("execução isolada pelo kernel (bwrap): o teu sistema está protegido",
+            "execution isolated by the kernel (bwrap): your system is protected")
     return (
-        "execução NÃO isolada: instala o `bubblewrap` "
-        "(`sudo apt install bubblewrap`) para o ft42 proteger o teu sistema"
+        L("execução NÃO isolada: instala o `bubblewrap` "
+        "(`sudo apt install bubblewrap`) para o ft42 proteger o teu sistema",
+            "execution NOT isolated: install `bubblewrap` "
+            "(`sudo apt install bubblewrap`) so ft42 can protect your system")
     )

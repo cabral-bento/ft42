@@ -1,0 +1,580 @@
+#  English text for packs/python/04-controlo.toml.
+
+[[exercise]]
+id = "python/061"
+title = '''Even or odd'''
+statement = '''
+Read an integer and print `par` or `impar`.'''
+hints = ['''A number is even when the remainder of dividing by 2 is zero.''', '''The remainder is the `%` operator.''', '''`if n % 2 == 0:` print `par`, else `impar`.''']
+explanation = '''
+`if` takes a colon at the end and the block is indented — four spaces, always.
+There are no parentheses around the condition and no braces.
+
+Indentation is not style: it is syntax. One line more or less changes the
+program, and that is why Python does not have the brace-less `if` bug that in C
+leaves a line out without anyone noticing.'''
+
+[[exercise]]
+id = "python/062"
+title = '''The sign of a number'''
+statement = '''
+Read an integer and print `positivo`, `negativo` or `zero`.'''
+hints = ['''There are three cases, and only one can happen.''', '''The middle word is `elif`, not `else if`.''', '''The final `else` catches what is left: zero.''']
+explanation = '''
+`elif` is a single word. It is the chain that replaces `switch`, which does not
+exist in Python — and notice there is no `break` to forget, because only one of
+the branches runs.
+
+The final `else` is what catches everything that was not foreseen. Leaving it out
+is like writing a `switch` without `default`: the program does not complain, it
+simply does nothing.'''
+
+[[exercise]]
+id = "python/063"
+title = '''Counting with while'''
+statement = '''
+Read an integer `n` and print the numbers from `1` to `n`, one per line, using a
+`while`.
+
+If `n` is less than 1, print nothing.'''
+hints = ['''You need a variable before the loop, and to increase it inside.''', '''The condition is `i <= n`.''', '''The `i += 1` has to be **inside** the loop, otherwise it never ends.''']
+explanation = '''
+`while` is the loop for when you do not know how many turns it will take. The
+price is the `i += 1` by hand: forgetting it gives an infinite loop, and the grader
+answers with "did not finish" instead of waiting forever.
+
+With `n < 1` the loop does not run even once — the condition is tested **before**
+the first turn. It is the difference between `while` and C's `do...while`, which
+always runs once.'''
+
+[[exercise]]
+id = "python/064"
+title = '''Adding from 1 to n'''
+statement = '''
+Read an integer `n` and print the sum of all integers from 1 to `n`, with a `for`
+and a `range`.
+
+    4
+    -> 10'''
+hints = ['''`range(1, n)` stops at `n - 1`: the end is not included.''', '''To include `n`, write `range(1, n + 1)`.''', '''Accumulate into a variable that starts at zero.''']
+explanation = '''
+`range(a, b)` goes from `a` to `b - 1`. It is the same convention as slices, and
+it has a reason: `range(0, n)` has exactly `n` values, and `range(a, b)` has
+`b - a`. With the end included, every calculation would have a `+ 1`.
+
+The `+ 1` written here is the price of asking for "up to n inclusive" from a
+convention made for "up to n exclusive".'''
+
+[[exercise]]
+id = "python/065"
+title = '''range with a step'''
+statement = '''
+Read an integer `n` and print, on one line and separated by spaces, all the even
+numbers from `0` to `n` inclusive.
+
+    7
+    -> 0 2 4 6
+
+Use the `range` step, not an `if` inside the loop.'''
+hints = ['''`range` accepts three arguments: start, end and step.''', '''For the even numbers, the step is 2: `range(0, n + 1, 2)`.''', '''Join with `" ".join(...)` — and `join` needs texts, not numbers.''']
+explanation = '''
+The `range` step replaces `if i % 2 == 0` and says better what you want: "two at
+a time". One less condition per turn and one less thing to read.
+
+The `str(i)` in the `append` is mandatory: `join` only joins texts, and with
+numbers it raises `TypeError`. It is the explicit conversion Python prefers over
+guessing.'''
+
+[[exercise]]
+id = "python/066"
+title = '''Counting backwards'''
+statement = '''
+Read an integer `n` and print the numbers from `n` down to `1`, one per line,
+with a `range` with a negative step.'''
+hints = ['''The step can be negative.''', '''The end still is not included: to reach 1, the end is 0.''', '''`range(n, 0, -1)`.''']
+explanation = '''
+`range(n, 0, -1)` starts at `n` and stops before `0`, so the last value is `1`.
+With a negative step, "the end is not included" still holds — only the side
+changes.
+
+The symmetric mistake is `range(n, 1, -1)`, which stops at `2` and leaves `1` out.
+It is the same boundary mistake that in C is made with `>=` and `>`.'''
+
+[[exercise]]
+id = "python/067"
+title = '''Stopping at the first one'''
+statement = '''
+Read a line with space-separated integers and print the **first** negative
+number. Stop the loop as soon as you find it.
+
+If there is none, print `nenhum`.'''
+hints = ['''`break` leaves the loop immediately.''', '''Keep what you found in a variable that starts as `None`.''', '''After the loop, `if encontrado is None:` decides what to print.''']
+explanation = '''
+`break` is what makes the search cheap: in a list of a million numbers, finding
+the first negative at the start costs one turn.
+
+The variable set to `None` before the loop is the way to tell "did not find" from
+"found zero" — if you used `0` as the initial value, a `0` in the list would be
+indistinguishable from nothing. Exercise 069 shows the way to do it without any
+variable.'''
+
+[[exercise]]
+id = "python/068"
+title = '''Skipping some'''
+statement = '''
+Read a line with integers and print, one per line, only those that are **not**
+multiples of 3. Use `continue`.'''
+hints = ['''`continue` skips the rest of the turn and moves to the next one.''', '''Test for the multiple of 3 first and skip.''', '''After the `continue`, the `print` only runs for the others.''']
+explanation = '''
+`continue` is for getting the uninteresting case out of the way and leaving the
+rest of the loop without extra indentation. With two or three cases to exclude,
+it is the difference between a flat loop and a pyramid of `if`s.
+
+It is the same idea as "guard clauses" in a function: handle the trivial case
+first, and leave.'''
+
+[[exercise]]
+id = "python/069"
+title = '''The else of a loop'''
+statement = '''
+Read a line with integers. If any is negative, print `tem negativo` and stop. If
+none is, print `todos positivos`.
+
+Do it with `for ... else`, without a flag variable.'''
+hints = ['''A `for` can have an `else`, aligned with the `for`.''', '''That `else` runs when the loop finished **without** a `break`.''', '''Put the `print("tem negativo")` and the `break` inside the `if`.''']
+explanation = '''
+A loop's `else` runs when there was no `break`. It reads better as "otherwise, if
+there was no interruption" — and it is the exact answer to "I searched and did
+not find".
+
+Without it, the honest way is the flag variable of exercise 067. With it, there is
+no state to forget to update.
+
+It is a construct practically only Python has, and it is why many people who have
+written Python for years have never seen it.'''
+
+[[exercise]]
+id = "python/070"
+title = '''Reading up to a sentinel'''
+statement = '''
+Read lines and print each one in upper case, until you get the line `fim`. The
+`fim` is not printed.
+
+We guarantee `fim` is always there.'''
+hints = ['''You do not know how many lines there are: it is a `while True`.''', '''The sentinel test is done **after** reading, with a `break`.''', '''`.upper()` returns the text in upper case.''']
+explanation = '''
+This is the `do...while` Python does not have: `while True` with the `break` in
+the middle. The exit condition stays where it is tested, which is clearer than
+repeating the read before the loop.
+
+`input()` raises `EOFError` if input ends without the sentinel. That is why a
+program that does not control its input reads with `for linha in sys.stdin`,
+which ends on its own — and it is what exercise 060 does.'''
+
+[[exercise]]
+id = "python/071"
+title = '''Nested loops'''
+statement = '''
+Read an integer `n` and print the times table from `1` to `n`: one line for each
+`i`, with the products `i * j` for `j` from 1 to `n`, separated by spaces.
+
+    3
+    -> 1 2 3
+       2 4 6
+       3 6 9'''
+hints = ['''Two `for`s, one inside the other.''', '''The outer one controls the lines; the inner one builds each line.''', '''Gather each line's products in a list and print with `join`.''']
+explanation = '''
+The outer loop is the row, the inner one is the column. The intermediate list
+exists because `print` adds a newline: without it, each product would come out on
+its own line.
+
+The alternative is `print(valor, end=" ")` and an empty `print()` at the end of
+each line — it works, but it leaves an extra space at the end of each line, and
+that matters when the output is compared character by character.'''
+
+[[exercise]]
+id = "python/072"
+title = '''Index and value'''
+statement = '''
+Read a line with words and print one line per word, in the format
+`índice: palavra`, with the index starting at `1`.
+
+    ana bo
+    -> 1: ana
+       2: bo'''
+hints = ['''`enumerate` gives the index and the value at once.''', '''It accepts a second argument: where to start counting.''', '''`for i, palavra in enumerate(lista, 1):`''']
+explanation = '''
+`enumerate(lista, 1)` is the way to number from 1 without writing `i + 1` all
+over the loop body.
+
+The alternative `for i in range(len(lista))` followed by `lista[i]` works and is
+what people coming from C write first. It is longer, easier to get wrong at the
+boundary, and it does not work on things that have no index — like a file or a
+generator.'''
+
+[[exercise]]
+id = "python/073"
+title = '''Two lists side by side'''
+statement = '''
+Read two lines: the first with names, the second with numbers, both separated by
+spaces. Print one line per pair, in the format `nome=numero`.
+
+    ana bo
+    30 25
+    -> ana=30
+       bo=25'''
+hints = ['''`zip` goes through two collections at the same time.''', '''Each turn gives a pair, which unpacks into two variables.''', '''`for nome, numero in zip(nomes, numeros):`''']
+explanation = '''
+`zip` is the answer to "two indices in parallel" without any indices. In C, it
+would be a loop with an `i` and two arrays, and the responsibility of not going
+past the end of the shorter one.
+
+`zip` stops at the end of the **shorter** one and does not complain — which is
+convenient and dangerous at the same time, and it is the next exercise.'''
+
+[[exercise]]
+id = "python/074"
+title = '''zip stops at the shorter one'''
+statement = '''
+Read two lines with words, which may have different lengths. Print **two lines**:
+how many pairs `zip` produces, and the difference in length between the two lists
+(as an absolute value).'''
+hints = ['''`list(zip(a, b))` materialises the pairs into a list.''', '''The number of pairs is the length of the shorter one.''', '''The difference is `abs(len(a) - len(b))`.''']
+explanation = '''
+`zip` stops at the shorter one and drops the rest **without warning**. Most of
+the time that is what you want; when it is not, the silence hides lost data.
+
+To never lose anything there are two ways out: check the lengths first, as this
+exercise does, or use `itertools.zip_longest`, which fills in what is missing.
+
+It is the same kind of trap as `strncpy` in C: it does what it says, and what it
+says is not what most people expect.'''
+
+[[exercise]]
+id = "python/075"
+title = '''any and all'''
+statement = '''
+Read a line with integers and print two lines: `True` or `False` for "is any
+negative?" and for "are they all even?".'''
+hints = ['''`any(...)` is true if **any** element is true.''', '''`all(...)` is true if **all** of them are.''', '''Inside the parentheses goes one condition per element: `n < 0 for n in numeros`.''']
+explanation = '''
+`any` and `all` replace a loop with a `break` and a flag, and they say out loud
+what is being asked.
+
+Both stop at the first element that decides: `any` at the first true one, `all` at
+the first false one. On a huge list, that is the difference between one turn and
+a million.
+
+And notice the empty case: `any([])` is `False` and `all([])` is `True`. "All" of
+no elements is true — it is the convention of logic, and it has caught a lot of
+empty-form validation.'''
+
+[[exercise]]
+id = "python/076"
+title = '''FizzBuzz'''
+statement = '''
+Read an integer `n` and print the numbers from 1 to `n`, one per line, with these
+substitutions: multiples of 3 print `Fizz`, multiples of 5 print `Buzz`, and
+multiples of both print `FizzBuzz`.'''
+hints = ['''The order of the tests matters: the case of both has to come first.''', '''A multiple of 3 and of 5 is a multiple of 15.''', '''Four branches: 15, 3, 5, and the number.''']
+explanation = '''
+The exercise is about the **order** of the branches. Testing 3 first makes 15
+print `Fizz` and never reach `FizzBuzz`, and the program seems to work: the first
+fourteen numbers all come out right.
+
+That is why it is the most used interview question in the world — not because of
+the `%`, but because it shows whether the writer thinks about overlapping
+cases.'''
+
+[[exercise]]
+id = "python/077"
+title = '''Adding the rows of a matrix'''
+statement = '''
+Read lines with space-separated integers, until the end of input, and print the
+sum of each line, one per line.
+
+    1 2 3
+    10 20
+    -> 6
+       30
+
+Read with `for linha in sys.stdin`.'''
+hints = ['''`for linha in sys.stdin:` gives each line, with the newline included.''', '''`split()` deals with the newline and the spaces at once.''', '''Add into an accumulator and print at the end of each line.''']
+explanation = '''
+Two nested structures, but of different natures: the outer loop goes through the
+**input** (it does not know how many lines there are) and the inner one goes
+through a list (it knows exactly).
+
+The `if not valores: continue` protects against empty lines, which real input
+always has. A program that blows up on an empty line at the end of the file is
+the test case nobody writes and that always happens.'''
+
+[[exercise]]
+id = "python/078"
+title = '''Transposing a matrix'''
+statement = '''
+Start from `m = [[1, 2, 3], [4, 5, 6]]`, which has 2 rows and 3 columns. Print the
+transpose — 3 rows and 2 columns — one row per line, with the values separated by
+spaces.
+
+    1 4
+    2 5
+    3 6
+
+With two loops and indices.'''
+hints = ['''Row `j` of the transpose is column `j` of the original.''', '''The outer loop walks the columns, the inner one the rows.''', '''The element is `m[i][j]`, with `i` varying inside.''']
+explanation = '''
+Transposing is swapping the roles of the two indices, and it is the exercise that
+forces you to be clear about which is which: `m[i][j]` is row `i`, column `j`,
+and no symmetry will save whoever swaps them.
+
+In C, with `int m[2][3]`, swapping the indices reads valid memory and gives a
+wrong result with no warning. Here, `m[2]` would give `IndexError` — the error
+shows up where it was made.
+
+With comprehensions and `zip`, this is one line: `list(zip(*m))`. It is left for
+the next concept.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/079"
+title = '''The maximum, by hand'''
+statement = '''
+Read a line with integers and print the largest, **without using** `max`.
+
+Start with the first element as the candidate.'''
+hints = ['''Do not start with zero: with all numbers negative, zero would win.''', '''Start with the first element of the list.''', '''Go through the rest and swap when you find a larger one.''']
+explanation = '''
+The initial value is the only decision in this algorithm, and it is where the
+classic bug lives: starting at `0` gives `0` for the list `[-5, -3]`.
+
+Starting with the first element is correct and has a price: the empty list gives
+`IndexError`. Python's `max([])` raises `ValueError` for the same reason — the
+largest of no numbers does not exist, and inventing a value would be worse.'''
+
+[[exercise]]
+id = "python/080"
+title = '''Reversing a list, by hand'''
+statement = '''
+Read a line with words and print them in reverse order, separated by spaces,
+**without using** `[::-1]`, `reverse` or `reversed`.
+
+Swap the elements two at a time, with two indices closing in.'''
+hints = ['''One index at the start, another at the end.''', '''The swap is `a[i], a[j] = a[j], a[i]`.''', '''The loop runs while `i < j`: in the middle, they stop.''']
+explanation = '''
+It is the `ft_strrev` algorithm, with the swap in one line instead of three. The
+condition is `i < j` and not `i <= j`: with `i == j` the swap is with itself, and
+with `<=` the middle element would be swapped for no reason.
+
+Do the count for a list of 4 elements: two swaps (0-3 and 1-2). For 5 elements:
+also two, and the middle one stays still. It is the mental test that catches this
+kind of loop.'''
+
+[[exercise]]
+id = "python/081"
+title = '''How many digits it has'''
+statement = '''
+Read a **non-negative** integer and print how many digits it has, using a `while`
+and divisions by 10. Do not use `str` or `len`.
+
+`0` has one digit.'''
+hints = ['''Dividing by 10 removes a digit: `n //= 10`.''', '''Count the divisions until `n` reaches zero.''', '''`0` never enters the loop: handle it separately.''']
+explanation = '''
+It is the algorithm `ft_putnbr` uses inside, and zero is always the case that
+fails: with `n = 0` the loop does not run and the counter stays at zero.
+
+In C, the same algorithm has one more case to handle — `INT_MIN`, which has no
+opposite — and that is exactly why there is a rank 02 exercise just for it. In
+Python the integer has no limit and that case disappears.'''
+
+[[exercise]]
+id = "python/082"
+title = '''An aligned table'''
+statement = '''
+Read an integer `n` and print the times table from 1 to `n` with each number
+right-aligned in **four** columns, with no extra space at the end of the line.
+
+    2
+    ->    1   2
+          2   4'''
+hints = ['''`:4d` in an f-string right-aligns an integer in 4 columns.''', '''Build each cell already formatted and join them with no separator.''', '''`"".join(celulas)` — no spaces, because the alignment already adds them.''']
+explanation = '''
+`:4d` is `printf`'s `%4d`: minimum width, right-aligned. It is what makes a table
+look like a table without counting spaces by hand.
+
+The `join` with no separator is deliberate: if each cell already takes four
+columns, adding spaces between them would misalign everything — and an extra
+space at the end of the line is the difference that makes an automatic comparison
+fail.'''
+
+[[exercise]]
+id = "python/083"
+title = '''A triangle'''
+statement = '''
+Read an integer `n` and print a right-aligned triangle of asterisks, with `n`
+lines:
+
+    3
+    ->   *
+        **
+       ***
+
+The first line has `n - 1` spaces and one asterisk; the last has `n` asterisks and
+no spaces.'''
+hints = ['''`" " * k` repeats the space `k` times.''', '''On line `i`, there are `n - i` spaces and `i` asterisks.''', '''A single line: `print(" " * (n - i) + "*" * i)`.''']
+explanation = '''
+Multiplying texts does away with the inner loop: what in C is two nested loops and
+two `putchar`s is here one expression.
+
+The hard part is the `n - i` count, and the way to get it right is to write the
+first three lines on paper with `n = 3`. It holds for every drawing exercise, and
+there are some in every exam rank.'''
+
+[[exercise]]
+id = "python/084"
+title = '''Sorting by hand'''
+statement = '''
+Read a line with integers and print them sorted from smallest to largest,
+separated by spaces, **without using** `sort` or `sorted`.
+
+Use whichever method you like — selection, insertion or bubble.'''
+hints = ['''Selection sort: find the smallest of the rest and put it at position `i`.''', '''The inner loop starts at `i + 1` and keeps the **index** of the smallest.''', '''At the end of each turn, swap `numeros[i]` with `numeros[menor]`.''']
+explanation = '''
+Selection keeps the **index** of the smallest, not the value: it is the index that
+makes the swap possible. Keeping the value is the most common mistake, and the
+symptom is a list with repeated elements and others missing.
+
+It is `n²/2` comparisons. For ten numbers you do not notice; for ten thousand, it
+is 50 million comparisons against the 130 thousand of `sorted`, which uses
+Timsort.
+
+This is the `push_swap` algorithm without the restrictions on operations — and
+doing it here, with no pointers, shows that the hard part of push_swap is not
+sorting.'''
+
+[[exercise]]
+id = "python/085"
+title = '''Binary search'''
+statement = '''
+Read a line with **already sorted** integers and a second line with an integer to
+look for. Print the index where it is (counting from zero), or `-1` if it is not
+there.
+
+Use binary search, not a linear loop.'''
+hints = ['''Two bounds, `baixo` and `alto`, and the middle is `(baixo + alto) // 2`.''', '''If the middle is less than the target, the target is to the right: `baixo = meio + 1`.''', '''The loop condition is `baixo <= alto` — with `<` you would miss the last element.''']
+explanation = '''
+Three decisions, and each one has a classic mistake: the `<=` in the condition
+(with `<`, a one-element list is never tested), the `meio + 1` and `meio - 1`
+(without them, an infinite loop), and `//` instead of `/` (which would give a real
+index and `TypeError`).
+
+In C there is a fourth mistake, which does not exist here: `(baixo + alto)` can
+overflow an `int`, and the correct form is `baixo + (alto - baixo) / 2`. With
+unbounded integers, the problem disappears.
+
+It is `log₂(n)` comparisons: twenty turns for a million elements.'''
+
+[[exercise]]
+id = "python/086"
+title = '''Sum with a condition'''
+statement = '''
+Read an integer `n` and print two lines: the sum of the even numbers from 1 to
+`n`, and the sum of the odd ones.'''
+hints = ['''Two accumulators, both at zero before the loop.''', '''Inside the loop, an `if/else` decides which one to add to.''', '''Print both at the end, even first.''']
+explanation = '''
+Here the `if/else` is correct — a number is even **or** odd, never both — unlike
+exercise 058, where the conditions overlapped and two separate `if`s were
+mandatory.
+
+Knowing when the cases are exclusive and when they are not is the difference
+between `elif` and a repeated `if`, and it is the mistake that most often survives
+a code review.'''
+
+[[exercise]]
+id = "python/087"
+title = '''Greatest common divisor'''
+statement = '''
+Read two positive integers and print the greatest common divisor, with Euclid's
+algorithm: while `b` is not zero, `a, b = b, a % b`.
+
+    12
+    18
+    -> 6'''
+hints = ['''The loop runs while `b` is not zero.''', '''Inside, the swap is `a, b = b, a % b`, in one line.''', '''At the end, the answer is `a`.''']
+explanation = '''
+Three lines for a 2300-year-old algorithm. The simultaneous swap is what makes it
+so short: without it, you would need a `tmp` so as not to lose `b` before
+computing `a % b`.
+
+In C it is five lines and a `tmp`. The algorithm is the same; the only difference
+is the swap syntax — and that is why this exercise appears here and not in the C
+track.'''
+
+[[exercise]]
+id = "python/088"
+title = '''The primes up to n'''
+statement = '''
+Read an integer `n` and print all the prime numbers from 2 to `n`, separated by
+spaces, on one line.
+
+    10
+    -> 2 3 5 7
+
+With `n < 2`, print an empty line.'''
+hints = ['''For each candidate, look for a divisor starting at 2.''', '''It is enough to test up to the root: `while divisor * divisor <= candidato`.''', '''A `primo` flag and a `break` when you find a divisor.''']
+explanation = '''
+Stopping at the square root is not an optional optimisation: it is what makes the
+algorithm usable. If `candidato = a * b`, one of the two does not exceed the
+root, so testing above it is repeated work.
+
+`divisor * divisor <= candidato` avoids the square root and all the reals — and so
+there is no `float` imprecision deciding whether a number is prime.'''
+
+[[exercise]]
+id = "python/089"
+title = '''Fibonacci'''
+statement = '''
+Read an integer `n` and print the first `n` Fibonacci numbers, separated by
+spaces, starting with `0 1`.
+
+    7
+    -> 0 1 1 2 3 5 8
+
+With `n = 0`, print an empty line.'''
+hints = ['''Two variables, `a = 0` and `b = 1`.''', '''Each turn prints `a` and moves on: `a, b = b, a + b`.''', '''`_` is the name given to a loop variable that is not used.''']
+explanation = '''
+The simultaneous swap again, and here it is essential: with `a = b` and then
+`b = a + b`, the new `b` would be computed with `a` already changed.
+
+The recursive version — `fib(n) = fib(n-1) + fib(n-2)` — is pretty and unusable:
+it recomputes the same values in a tree and, for `n = 40`, makes more than 300
+million calls. This one makes `n`.
+
+`_` is a convention, not a reserved word: it is an ordinary variable, with a name
+that says "I do not care".'''
+
+[[exercise]]
+id = "python/090"
+title = '''A command loop'''
+statement = '''
+Read lines until the end of input. Each line is a command:
+
+- `soma N` — adds `N` to the total
+- `tira N` — subtracts `N` from the total
+- `mostra` — prints the current total
+- anything else — prints `comando desconhecido`
+
+The total starts at zero. Read with `for linha in sys.stdin`.'''
+hints = ['''Split each line into words: the first is the command.''', '''Check the number of words, not just the name: `soma` without a number is invalid.''', '''The last `else` catches everything that does not fit.''']
+explanation = '''
+It brings everything together: a loop over the input, a chain of decisions, an
+accumulator and conversion. It is the shape of a command interpreter, and the same
+structure as ft42's own loop.
+
+Checking the number of words is what separates a parser from a demo: `soma` on
+its own would raise `IndexError` on `partes[1]`, and the program would die on the
+wrong line.
+
+The final `else` is mandatory in anything that reads commands from outside. A
+program that ignores what it does not understand is a program that hides errors
+from whoever uses it.'''

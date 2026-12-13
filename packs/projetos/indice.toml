@@ -25,6 +25,7 @@ conceitos = ["ponteiro", "aritmetica-ponteiros", "string", "ascii", "array",
   "malloc", "leak", "struct", "lista-ligada", "ponteiro-funcao", "header",
   "biblioteca-estatica", "makefile", "norma"]
 nota = "20 das 34 funcoes trazem a lista de funcoes externas permitidas por funcao"
+nota_en = "20 of the 34 functions come with the list of external functions allowed per function"
 
 [[projeto]]
 id = "ft_printf"
@@ -48,6 +49,7 @@ contrato = true
 conceitos = ["fd", "ler-ficheiro", "variavel-estatica", "malloc", "leak",
   "string", "norma"]
 nota = "o unico projeto cujo codigo nao compila sem um -D BUFFER_SIZE de fora"
+nota_en = "the only project whose code does not compile without a -D BUFFER_SIZE from outside"
 
 [[projeto]]
 id = "push_swap"
@@ -60,6 +62,7 @@ contrato = true
 conceitos = ["lista-ligada", "ordenacao", "argumentos", "parsing", "malloc",
   "leak", "norma"]
 nota = "nesta versao e um projeto de dois; o README tem de dizer o que cada um fez"
+nota_en = "in this version it is a project for two; the README must say what each one did"
 
 [[projeto]]
 id = "born2beroot"
@@ -82,6 +85,7 @@ produz = ""
 contrato = false
 conceitos = ["malloc", "leak", "ler-ficheiro", "parsing", "makefile", "norma"]
 nota = "grafico, com a MiniLibX (mlx-2.2 vem nos anexos)"
+nota_en = "graphical, with the MiniLibX (mlx-2.2 is in the attachments)"
 
 [[projeto]]
 id = "growing_code"
@@ -95,6 +99,7 @@ exercicios = 8
 conceitos = ["python-base", "python-tipos", "python-controlo", "python-funcoes",
   "recursao"]
 nota = "flake8, Python 3.10+, uma funcao por ficheiro; o subject traz doctests"
+nota_en = "flake8, Python 3.10+, one function per file; the subject comes with doctests"
 
 [[projeto]]
 id = "data_quest"
@@ -146,6 +151,7 @@ contrato = false
 exercicios = 3
 conceitos = ["python-classes", "python-modulos"]
 nota = "ha duas versoes deste subject nos anexos (1.0 e 3.1)"
+nota_en = "there are two versions of this subject in the attachments (1.0 and 3.1)"
 
 [[projeto]]
 id = "datadeck"
@@ -166,6 +172,7 @@ lingua = "python"
 contrato = false
 conceitos = ["python-modulos", "python-ambiente"]
 nota = "sobre imports e pacotes; o leitor nao encontrou caixas de exercicio"
+nota_en = "about imports and packages; the reader found no exercise boxes"
 
 [[projeto]]
 id = "the_matrix"
@@ -188,6 +195,7 @@ contrato = false
 exercicios = 3
 conceitos = ["python-classes", "python-modulos", "python-excecoes"]
 nota = "Pydantic: modelos e validacao"
+nota_en = "Pydantic: models and validation"
 
 [[projeto]]
 id = "funcmage"
@@ -200,6 +208,7 @@ contrato = false
 exercicios = 5
 conceitos = ["python-compreensoes", "python-funcoes"]
 nota = "programacao funcional: map, filter, sorted, lambda, typing"
+nota_en = "functional programming: map, filter, sorted, lambda, typing"
 
 [[projeto]]
 id = "codexion"
@@ -210,6 +219,7 @@ lingua = "c"
 contrato = false
 conceitos = []
 nota = "corrida por recursos com prazo"
+nota_en = "a race for resources with a deadline"
 
 [[projeto]]
 id = "fly_in"
@@ -220,6 +230,7 @@ lingua = "python"
 contrato = false
 conceitos = []
 nota = "drones; os mapas vem nos anexos"
+nota_en = "drones; the maps are in the attachments"
 
 [[projeto]]
 id = "call_me_maybe"
@@ -230,6 +241,7 @@ lingua = "python"
 contrato = false
 conceitos = ["python-modulos", "python-excecoes"]
 nota = "chamada de funcoes em LLMs; traz um llm_sdk e dados nos anexos"
+nota_en = "function calling in LLMs; comes with an llm_sdk and data in the attachments"
 
 [[projeto]]
 id = "netpractice"
@@ -240,6 +252,7 @@ lingua = ""
 contrato = false
 conceitos = []
 nota = "sem codigo para entregar: resolve-se no simulador que vem nos anexos"
+nota_en = "no code to hand in: it is solved in the simulator in the attachments"
 
 [[projeto]]
 id = "pacman"
@@ -250,6 +263,7 @@ lingua = "python"
 contrato = false
 conceitos = []
 nota = "gerador de labirintos nos anexos"
+nota_en = "maze generator in the attachments"
 
 [[projeto]]
 id = "rag_against_the_machine"
@@ -260,6 +274,7 @@ lingua = "python"
 contrato = false
 conceitos = ["python-modulos", "python-ficheiros"]
 nota = "RAG com vllm; traz moulinette e datasets nos anexos"
+nota_en = "RAG with vllm; comes with a moulinette and datasets in the attachments"
 
 [[projeto]]
 id = "agent_smith"
@@ -270,6 +285,7 @@ lingua = "python"
 contrato = false
 conceitos = ["python-modulos", "python-excecoes", "python-concorrencia"]
 nota = "raciocinio autonomo e geracao de codigo; traz moulinette"
+nota_en = "autonomous reasoning and code generation; comes with a moulinette"
 
 [[projeto]]
 id = "inception"
@@ -280,6 +296,7 @@ lingua = "shell"
 contrato = false
 conceitos = ["shell-guiao", "shell-robusto", "permissoes"]
 nota = "administracao de sistemas, com contentores"
+nota_en = "system administration, with containers"
 
 [[projeto]]
 id = "tap"
@@ -290,6 +307,7 @@ lingua = ""
 contrato = false
 conceitos = []
 nota = "aventura de texto em mundo partilhado; a RFC vem nos anexos"
+nota_en = "a text adventure in a shared world; the RFC is in the attachments"
 
 [[projeto]]
 id = "treenity"
@@ -300,3 +318,4 @@ lingua = ""
 contrato = false
 conceitos = []
 nota = "sistema de filas de mensagens; ha um guia de git workflow (2.0) ao lado"
+nota_en = "a message queue system; there is a git workflow guide (2.0) next to it"

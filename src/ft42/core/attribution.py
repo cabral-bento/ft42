@@ -19,6 +19,8 @@ primeiro frame que pertence a codigo do aluno e atribui a culpa em funcao disso.
 
 from __future__ import annotations
 
+from .idioma import L
+
 import re
 from dataclasses import dataclass
 from pathlib import Path, PurePath
@@ -281,31 +283,47 @@ class Attributor:
 #: que aparecem de facto a avaliar codigo da 42.
 _PORQUE_DO_ERRO = {
     "heap-buffer-overflow":
-        "Leste ou escreveste fora do bloco que o malloc te deu. Quase sempre e "
+        ("Leste ou escreveste fora do bloco que o malloc te deu. Quase sempre e "
         "um byte: o `+ 1` do terminador que falta no tamanho.",
+            "You read or wrote outside the block malloc gave you. It is almost "
+            "always one byte: the `+ 1` for the terminator missing from the size."),
     "stack-buffer-overflow":
-        "Leste ou escreveste fora de um array local. O indice passou do "
+        ("Leste ou escreveste fora de um array local. O indice passou do "
         "tamanho declarado.",
+            "You read or wrote outside a local array. The index went past the "
+            "declared size."),
     "global-buffer-overflow":
-        "Leste ou escreveste fora de uma variavel global ou de uma string "
+        ("Leste ou escreveste fora de uma variavel global ou de uma string "
         "literal.",
+            "You read or wrote outside a global variable or a string literal."),
     "heap-use-after-free":
-        "Usaste memoria depois do free. O ponteiro continua a ter o endereco, "
+        ("Usaste memoria depois do free. O ponteiro continua a ter o endereco, "
         "mas a memoria ja nao e tua: poe-o a NULL depois de libertar.",
+            "You used memory after free. The pointer still holds the address, "
+            "but the memory is no longer yours: set it to NULL after freeing."),
     "double-free":
-        "Libertaste o mesmo bloco duas vezes. Poe o ponteiro a NULL depois do "
+        ("Libertaste o mesmo bloco duas vezes. Poe o ponteiro a NULL depois do "
         "free: o `free(NULL)` e seguro e nao faz nada.",
+            "You freed the same block twice. Set the pointer to NULL after the "
+            "free: `free(NULL)` is safe and does nothing."),
     "attempting-free-on-address-which-was-not-malloc":
-        "Libertaste algo que nao veio do malloc -- um array local, ou um "
+        ("Libertaste algo que nao veio do malloc -- um array local, ou um "
         "ponteiro que ja andou.",
+            "You freed something that did not come from malloc -- a local array, "
+            "or a pointer that has already moved."),
     "SEGV":
-        "Seguiste um ponteiro invalido, quase sempre NULL. Verifica antes de "
+        ("Seguiste um ponteiro invalido, quase sempre NULL. Verifica antes de "
         "usar: `if (!s) return (NULL);`",
+            "You followed an invalid pointer, almost always NULL. Check before "
+            "using it: `if (!s) return (NULL);`"),
     "stack-overflow":
-        "A pilha encheu. Normalmente e recursao sem caso de parada.",
+        ("A pilha encheu. Normalmente e recursao sem caso de parada.",
+            "The stack filled up. Usually recursion with no stopping case."),
     "signed-integer-overflow":
-        "Uma soma ou multiplicacao passou do limite do tipo. Em C com tipos "
+        ("Uma soma ou multiplicacao passou do limite do tipo. Em C com tipos "
         "com sinal isso e comportamento indefinido, nao da a volta.",
+            "A sum or product went past the type's limit. In C, with signed "
+            "types, that is undefined behaviour, it does not wrap around."),
 }
 
 
@@ -358,7 +376,8 @@ def findings_from_memory_output(
             severity = Severity.LEAK
         else:
             kind = error.group("kind")
-            title = f"Erro de memoria: {kind}"
+            title = L(f"Erro de memoria: {kind}",
+                f"Memory error: {kind}")
             severity = Severity.LEAK
 
         key = (title, frame.file if frame else "", fault)
@@ -371,21 +390,29 @@ def findings_from_memory_output(
         #: free" a quem tinha um buffer overflow.
         if fault is Fault.STUDENT:
             if leak:
-                why = "Alocaste memoria que nunca e libertada."
+                why = L("Alocaste memoria que nunca e libertada.",
+                    "You allocated memory that is never freed.")
                 fix = (
-                    "Procura o malloc/calloc correspondente e garante um free "
+                    L("Procura o malloc/calloc correspondente e garante um free "
                     "em todos os caminhos de saida, incluindo os de erro: e "
-                    "o `return (NULL)` do meio que se esquece."
+                    "o `return (NULL)` do meio que se esquece.",
+                        "Find the matching malloc/calloc and make sure there is a free on "
+                        "every exit path, including the error ones: it is the "
+                        "`return (NULL)` in the middle that gets forgotten.")
                 )
             else:
-                why = _PORQUE_DO_ERRO.get(
-                    kind,
-                    "O programa acede a memoria que nao lhe pertence.",
-                )
+                porque = _PORQUE_DO_ERRO.get(kind)
+                why = (L(*porque) if porque else
+                       L("O programa acede a memoria que nao lhe pertence.",
+                         "The program touches memory that does not belong "
+                         "to it."))
                 fix = (
-                    "A stack trace diz a linha. Confirma os limites do ciclo e "
+                    L("A stack trace diz a linha. Confirma os limites do ciclo e "
                     "o tamanho que pediste ao malloc -- o `+ 1` do terminador "
-                    "e o que falta mais vezes."
+                    "e o que falta mais vezes.",
+                        "The stack trace gives the line. Check the loop bounds and the "
+                        "size you asked malloc for -- the `+ 1` for the terminator is what "
+                        "is missing most often.")
                 )
         elif fault is Fault.HARNESS:
             #: "Esta fuga" e "Este erro": o genero concorda, senao sai "Este
@@ -393,16 +420,22 @@ def findings_from_memory_output(
             #: o le, que e precisamente o que este modulo existe para ganhar.
             o_que = "Esta fuga" if leak else "Este erro"
             why = (
-                f"{o_que} vem do codigo de teste, nao do teu. Medimos este "
+                L(f"{o_que} vem do codigo de teste, nao do teu. Medimos este "
                 "caso real: o harness do war-machine faz malloc(15) no proprio "
-                "main.c e nunca liberta."
+                "main.c e nunca liberta.",
+                    f"{o_que} comes from the test code, not yours. We measured this "
+                    "real case: the war-machine harness does malloc(15) in its own "
+                    "main.c and never frees it.")
             )
-            fix = "Ignora este achado. O teu codigo nao foi posto em causa por aqui."
+            fix = L("Ignora este achado. O teu codigo nao foi posto em causa por aqui.",
+                "Ignore this finding. Your code was not called into question here.")
         else:
             why = (
-                "Nao foi possivel determinar a origem desta fuga."
+                L("Nao foi possivel determinar a origem desta fuga.",
+                    "The origin of this leak could not be determined.")
                 if leak else
-                "Nao foi possivel determinar a origem deste erro."
+                L("Nao foi possivel determinar a origem deste erro.",
+                    "The origin of this error could not be determined.")
             )
             fix = "A stack trace completa esta na evidencia deste achado."
 

@@ -1,6 +1,15 @@
 #  Exercícios de exame, importados do 42_examshell.
 #
 #  Gerado por tools/importar_exames.py — não editar à mão.
+#
+#  EXCEPÇÃO, corrigida à mão: os testers destes ranks no upstream não correm
+#  `./out1 <args>`, e o importador não lhes encontrava argumentos — punha um
+#  caso vazio, que quase nada testava. Os casos de broken_gnl, filter,
+#  n_queens, permutations, powerset, rip, tsp, argo, vbc, bsq e life foram
+#  escritos a partir dos exemplos de cada enunciado, e as referências de
+#  broken_gnl (era o ficheiro partido), tsp (era o esqueleto), vbc («end of
+#  file» em vez de «end of input») e powerset (o alvo 0) foram corrigidas.
+#  Reimportar apaga isto: ver CORRIGIDOS_A_MAO no importador.
 #  O que se aproveitou foram os ARGUMENTOS de teste; o tester.sh
 #  original foi descartado, porque não verificava a compilação, nem
 #  detectava sinais, nem distinguia um crash de um output vazio.
@@ -409,6 +418,38 @@ int main(int argc, char* argv[])
 """
 [[exercise.case]]
 args = []
+stdin = "9 . o x\n...........................\n....o......................\n............o..............\n...........................\n....o......................\n...............o...........\n...........................\n......o..............o.....\n..o.......o................\n"
+compare = ["stdout", "stderr", "status"]
+
+[[exercise.case]]
+args = []
+stdin = "3 . o x\n...\n.o.\n...\n"
+compare = ["stdout", "stderr", "status"]
+
+[[exercise.case]]
+args = []
+stdin = "1 . o x\no\n"
+compare = ["stdout", "stderr", "status"]
+
+[[exercise.case]]
+args = []
+stdin = "4 a b c\naaaa\naaaa\naaaa\naaaa\n"
+compare = ["stdout", "stderr", "status"]
+
+[[exercise.case]]
+args = []
+stdin = "2 . o x\n..\n.\n"
+compare = ["stdout", "stderr", "status"]
+
+[[exercise.case]]
+args = []
+stdin = "1 . . x\n.\n"
+compare = ["stdout", "stderr", "status"]
+
+[[exercise.case]]
+args = []
+stdin = "2 . o x\n..\n.z\n"
+compare = ["stdout", "stderr", "status"]
 
 [[exercise]]
 id = "exame/052-life"
@@ -685,4 +726,42 @@ void free_board(t_game* game);
 
 """
 [[exercise.case]]
-args = []
+args = ["5", "5", "0"]
+stdin = "sdxddssaaww\n"
+
+[[exercise.case]]
+args = ["10", "6", "0"]
+stdin = "sdxssdswdxdddxsaddawxwdxwaa\n"
+
+[[exercise.case]]
+args = ["3", "3", "0"]
+stdin = "dxss\n"
+
+[[exercise.case]]
+args = ["3", "3", "1"]
+stdin = "dxss\n"
+
+[[exercise.case]]
+args = ["3", "3", "2"]
+stdin = "dxss\n"
+
+[[exercise.case]]
+args = ["5", "5", "1"]
+stdin = "sdxddssaaww\n"
+
+[[exercise.case]]
+args = ["10", "6", "5"]
+stdin = "sdxssdswdxdddxsaddawxwdxwaa\n"
+
+[[exercise.case]]
+args = ["6", "6", "4"]
+stdin = "dxsxsxdxdxwx\n"
+
+[[exercise.case]]
+args = ["4", "4", "0"]
+stdin = "ssssssxddddddx\n"
+
+[[exercise.case]]
+args = ["4", "4", "1"]
+stdin = "sssssxwxddddddx\n"
+

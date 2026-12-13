@@ -1,0 +1,401 @@
+#  English text for packs/shell/03-procurar-e-filtrar.toml.
+
+[[exercise]]
+id = "shell/027"
+title = '''Searching for text in a file'''
+statement = '''
+The file `alunos.txt` has one line per student.
+
+**Print only the lines that contain the word `aprovado`.**'''
+hints = ['''The text-search command has four letters and starts with `g`.''', '''`grep <pattern> <file>`''']
+explanation = '''
+`grep` prints the lines that match a pattern.
+
+The name comes from the `ed` editor, from the command `g/re/p` — **g**lobally
+search for a **r**egular **e**xpression and **p**rint. It is one of the most used
+commands in all of Unix.
+
+The basic form is `grep pattern file`. It also reads from a pipe, and that is
+where it shines: `ls | grep .txt` filters the listing.'''
+cases = ['''''', '''no match''']
+
+[[exercise]]
+id = "shell/028"
+title = '''Searching regardless of case'''
+statement = '''
+The file `cidades.txt` has names written inconsistently: `Lisboa`, `lisboa`,
+`LISBOA`.
+
+**Print every line that contains `lisboa`, regardless of upper or lower
+case.**'''
+hints = ['''`grep` has an option to ignore the difference between upper and lower case.''', '''It is the first letter of "ignore-case": `-i`''']
+explanation = '''
+`grep -i` ignores the difference between upper and lower case.
+
+The `grep` options worth knowing by heart:
+
+- `-i` ignores upper/lower case
+- `-v` inverts: shows the lines that do **not** match
+- `-n` shows the line number
+- `-c` counts the matching lines instead of showing them
+- `-w` only matches whole words
+- `-r` goes down recursively through subfolders'''
+
+[[exercise]]
+id = "shell/029"
+title = '''Searching for what does NOT match'''
+statement = '''
+The file `config.txt` has configuration lines and comment lines. Comments start
+with `#`.
+
+**Print only the lines that are NOT comments.**'''
+hints = ['''`grep` has an option to invert the selection.''', '''It is `-v`. And to say "starts with #", the pattern is `^#`.''']
+explanation = '''
+`grep -v` inverts: it shows what does not match.
+
+The `^` in the pattern means **start of the line**. `^#` matches lines that
+start with `#`, and not lines that have a `#` in the middle — which matters,
+because `porta=80 # comentário` is configuration, not a comment.
+
+This is your first regular expression. The essential symbols:
+
+| symbol | meaning |
+|---|---|
+| `^` | start of the line |
+| `$` | end of the line |
+| `.` | any one character |
+| `*` | zero or more of the previous one |
+| `[abc]` | one of the characters a, b or c |
+
+Put the pattern in single quotes, otherwise the shell tries to interpret the
+symbols before `grep` sees them.'''
+
+[[exercise]]
+id = "shell/030"
+title = '''Searching in every subfolder'''
+statement = '''
+There is a folder `src` with files in several subfolders. Some contain the word
+`TODO`.
+
+**Search for `TODO` in every file inside `src`, including subfolders, showing
+the file name and the line.**'''
+hints = ['''`grep` has an option to go down into subfolders.''', '''It is the first letter of "recursive": `grep -r TODO src`''']
+explanation = '''
+`grep -r pattern folder` goes down recursively through the whole tree.
+
+When `grep` searches more than one file, it prefixes each line with the file
+name — that is what makes `-r` useful: it tells you right away where each
+occurrence is.
+
+A combination used every day: `grep -rn TODO .` searches everything from the
+current folder and shows the file and line number, so you can jump straight
+there in the editor.'''
+
+[[exercise]]
+id = "shell/031"
+title = '''Finding files by name'''
+statement = '''
+There are files scattered across several subfolders. Some end in `.txt`.
+
+**Find every file ending in `.txt` starting from the current folder.**
+
+Note: the order in which they appear must be the same as in the reference
+solution, so sort the result.'''
+hints = ['''The command is called `find`. The form is `find <where> -name <pattern>`.''', '''`find . -name '*.txt'` — the dot means "starting from here".''', '''Then pass the result through `sort`.''']
+explanation = '''
+`find` searches for **files**; `grep` searches **inside** files. It is the
+distinction that confuses most at the start.
+
+`find . -name '*.txt'`:
+
+- `.` — where to start searching
+- `-name '*.txt'` — the name must match this pattern
+
+The quotes are mandatory. Without them, the shell expands `*.txt` before `find`
+gets it, and the result is different.
+
+Since `find` walks the tree in the order the file system answers, the order is
+not guaranteed. That is why you add `| sort` when the result has to be
+predictable.'''
+
+[[exercise]]
+id = "shell/032"
+title = '''Finding only folders'''
+statement = '''
+The current folder has subfolders and files mixed together.
+
+**Find only the folders, starting from the current folder, sorted.**'''
+hints = ['''`find` has an option to filter by type.''', '''`-type d` for folders ("directory"), `-type f` for files.''']
+explanation = '''
+`-type` filters by the kind of entry:
+
+- `-type f` regular file
+- `-type d` folder
+- `-type l` symbolic link
+
+Notice that the result includes `.`, the current folder itself — it is a folder
+too. If you do not want it, `find . -mindepth 1 -type d`.
+
+Other very useful `find` filters:
+
+- `-size +1M` larger than 1 megabyte
+- `-mtime -7` modified in the last 7 days
+- `-empty` empty'''
+
+[[exercise]]
+id = "shell/033"
+title = '''Patterns with an asterisk'''
+statement = '''
+The folder has `a.txt`, `b.txt`, `c.md` and `d.png`.
+
+**List only the files ending in `.txt`**, using a pattern on the command line
+itself (not `find`, not `grep`).'''
+hints = ['''The shell itself knows how to expand patterns, before the command runs.''', '''`*` stands for any sequence of characters: `ls *.txt`''']
+explanation = '''
+`*` is expanded **by the shell**, not by the command. It is called *globbing*.
+
+When you type `ls *.txt`, the shell looks at the folder, finds `a.txt` and
+`b.txt`, and actually runs `ls a.txt b.txt`. `ls` never sees the asterisk.
+
+This explains two things that confuse people at the start:
+
+- if no file matches, the shell leaves `*.txt` as it is and the command
+  complains about a file called `*.txt`;
+- that is why the `find` pattern needs quotes: there we want `find` to get the
+  asterisk instead of the shell expanding it.'''
+
+[[exercise]]
+id = "shell/034"
+title = '''More precise patterns'''
+statement = '''
+The folder has `log1.txt`, `log2.txt`, `log10.txt` and `logA.txt`.
+
+**List only the ones with exactly one digit after `log`** — that is,
+`log1.txt` and `log2.txt`, but not `log10.txt` or `logA.txt`.'''
+hints = ['''`?` stands for exactly one character of any kind; `[...]` stands for one from a set.''', '''You need "one digit", not "any character": `[0-9]`''']
+explanation = '''
+Besides `*`, the shell knows:
+
+| pattern | matches |
+|---|---|
+| `?` | exactly one character of any kind |
+| `[0-9]` | one digit |
+| `[a-z]` | one lowercase letter |
+| `[abc]` | one of `a`, `b` or `c` |
+| `[!abc]` | any one **except** those |
+
+`log?.txt` would also solve this exercise, but it would include `logA.txt`.
+`[0-9]` is more precise, and precision is what stops you deleting the wrong
+file.'''
+
+[[exercise]]
+id = "shell/035"
+title = '''Cutting columns'''
+statement = '''
+The file `notas.csv` has lines in the format `nome,disciplina,nota`:
+
+    ana,matematica,18
+    bruno,fisica,12
+
+**Print only the first column** (the names).'''
+hints = ['''The command is called `cut`. It needs to know which separator and which field.''', '''`-d` sets the separator ("delimiter"), `-f` picks the field.''', '''`cut -d, -f1 notas.csv`''']
+explanation = '''
+`cut` extracts columns.
+
+- `-d,` says the separator is the comma. By default it is the tab.
+- `-f1` picks the first field. `-f1,3` picks the first and the third; `-f2-`
+  from the second to the end.
+
+`cut` is simple and fast, but rigid: it treats every occurrence of the
+separator as a boundary, so it does not cope well with variable-width fields
+separated by several spaces. For those cases you use `awk`, which comes later.'''
+cases = ['''''', '''third column too''']
+
+[[exercise]]
+id = "shell/036"
+title = '''Swapping characters'''
+statement = '''
+The file `texto.txt` has text in lowercase.
+
+**Print the whole content in UPPERCASE.**'''
+hints = ['''The command is called `tr` ("translate"). It takes two sets of characters.''', '''`tr 'a-z' 'A-Z'`. And `tr` only reads from standard input, it does not accept a file name.''']
+explanation = '''
+`tr set1 set2` replaces each character of the first set with the character in
+the same position of the second.
+
+Important detail: `tr` **does not accept** a file name as an argument. It only
+reads from standard input. So it is `tr 'a-z' 'A-Z' < texto.txt` or
+`cat texto.txt | tr 'a-z' 'A-Z'`.
+
+Common uses:
+
+- `tr -d ' '` deletes every space (`-d` for delete)
+- `tr -s ' '` squeezes repeated spaces into one (`-s` for squeeze)
+- `tr '\n' ' '` turns lines into a single line'''
+
+[[exercise]]
+id = "shell/037"
+title = '''Replacing text'''
+statement = '''
+The file `receita.txt` has the word `açucar` written three times (without the
+cedilla: `acucar`).
+
+**Print the contents with every occurrence of `acucar` replaced by `mel`.** The
+file itself must not change.'''
+hints = ['''The command is called `sed` ("stream editor").''', '''The substitution syntax is `s/old/new/`.''', '''To replace every occurrence on each line, and not just the first, add `g` at the end.''']
+explanation = '''
+`sed 's/old/new/g'` replaces text.
+
+Read it as: **s**ubstitute `old` with `new`, **g**lobally (every occurrence on
+the line). Without the `g`, it only replaces the first one on each line.
+
+`sed` prints the result and does not touch the file. To change the file in
+place, you use `sed -i`, and then it is worth keeping a copy first — a badly
+written `sed -i` ruins the file with no way back.
+
+The separator does not have to be `/`. When the text has slashes, it is more
+readable to use another one: `sed 's|/usr/local|/opt|g'`.'''
+
+[[exercise]]
+id = "shell/038"
+title = '''Picking fields with awk'''
+statement = '''
+The file `pessoas.txt` has a name and an age separated by **several spaces**, of
+irregular width:
+
+    ana      25
+    bruno       31
+
+**Print only the second column** (the ages).
+
+`cut` does not work well here, because the number of spaces varies.'''
+hints = ['''The command is `awk`. By default, it splits each line on spaces.''', '''Inside the program, `$1` is the first field, `$2` the second.''', '''`awk '{print $2}' file`''']
+explanation = '''
+`awk '{print $2}'` prints the second field of each line.
+
+`awk` is a small programming language, made for text in columns. What is
+between `{ }` runs once for each line of input.
+
+Why it is better than `cut` here: `awk` treats **any sequence** of spaces or
+tabs as a single separator. `cut -d' '` would count each space as a boundary and
+return empty fields.
+
+The essentials for everyday use:
+
+- `$0` the whole line, `$1` the first field, `$NF` the last
+- `awk -F,` changes the separator to a comma
+- `awk '$2 > 30 {print $1}'` prints the name only when the age is over 30'''
+cases = ['''''', '''with tabs in between''']
+
+[[exercise]]
+id = "shell/039"
+title = '''Counting and sorting by frequency'''
+statement = '''
+The file `acessos.txt` has one city per line, repeated several times.
+
+**Print each city once, preceded by the number of times it appears, sorted from
+most to least frequent.**
+
+The format is what `uniq -c` produces.'''
+hints = ['''You need three steps connected by pipes: bring equal ones together, count them, sort by the count.''', '''`sort` brings equal ones together; `uniq -c` counts; what is left is sorting by the number.''', '''To sort by number and from largest to smallest: `sort -rn`''']
+explanation = '''
+    sort acessos.txt | uniq -c | sort -rn
+
+This three-step recipe is one of the most used in the whole shell. It is worth
+understanding each step:
+
+1. `sort` puts equal lines together, because `uniq` only sees repeats that are
+   next to each other;
+2. `uniq -c` collapses each group into one line, prefixed by the count;
+3. `sort -rn` sorts **n**umerically and in **r**everse, putting the largest
+   first.
+
+The `-n` is essential: without it the sorting is alphabetical and `9` comes
+after `10`.
+
+Add `| head -3` and you have "the three most frequent".'''
+
+[[exercise]]
+id = "shell/040"
+title = '''Joining commands with xargs'''
+statement = '''
+There are several `.log` files in subfolders. You want the total number of lines
+of all of them together.
+
+`find` gives you the list of names, but `wc` needs to get them as
+**arguments**, not through standard input.
+
+**Count the total number of lines in every `.log` file, printing only the total
+number.**'''
+hints = ['''`xargs` turns input lines into arguments of a command.''', '''`find ... | xargs cat` joins the contents of all of them.''', '''Then all that is left is to count the lines with `wc -l`.''']
+explanation = '''
+`xargs` solves a very common mismatch: some commands read from standard input,
+others only accept arguments. `xargs` turns one into the other.
+
+`find . -name '*.log' | xargs cat` builds and runs
+`cat ./a.log ./b/c.log ...`.
+
+Two practical notes:
+
+- `wc -l` with several files prints one line per file plus a total. By going
+  through `cat` first, `wc` sees a single stream and gives only the number.
+- Names with spaces break `xargs`. The safe form is
+  `find . -name '*.log' -print0 | xargs -0 cat`, which uses the zero byte as
+  the separator instead of the space.'''
+
+[[exercise]]
+id = "shell/041"
+title = '''Keeping the result in a variable'''
+statement = '''
+The folder has four files.
+
+**Save the number of files in a variable called `total` and then print the
+sentence `Ha N ficheiros`**, where `N` is that number.'''
+hints = ['''To capture a command's output in a variable, you use `$( )`.''', '''`total=$(ls | wc -l)` — no spaces around the `=`.''', '''Then `echo "Ha $total ficheiros"`.''']
+explanation = '''
+`$(command)` runs the command and replaces the expression with its output. It is
+called *command substitution*.
+
+    total=$(ls | wc -l)
+
+Three rules you cannot forget:
+
+- **no spaces** around the `=`. `total = 5` is read as the command `total`;
+- `$(...)` removes the trailing newlines, which is convenient here;
+- use **double quotes** when expanding: `"$total"`. With single quotes,
+  `'$total'` prints `$total` literally, because single quotes expand nothing.
+
+You will see the old form `` `command` `` in old scripts. It does the same, but
+it cannot be nested and is easy to confuse with quotes. Use `$( )`.'''
+
+[[exercise]]
+id = "shell/042"
+title = '''Chaining several filters'''
+statement = '''
+The file `registo.txt` has lines like:
+
+    2026-01-05 ERRO base de dados
+    2026-01-05 INFO arranque
+    2026-01-06 ERRO rede
+
+**Print the 2 most frequent dates among the lines that contain `ERRO`**, in the
+`uniq -c` format and from most to least frequent.'''
+hints = ['''There are five steps: filter the error lines, extract the date, count, sort, limit.''', '''The date is the first space-separated field: `cut -d' ' -f1`.''', '''At the end, `| head -2` to keep the first two.''']
+explanation = '''
+    grep ERRO registo.txt | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -2
+
+Six commands, each with one job:
+
+1. `grep ERRO` — keeps only the lines that matter
+2. `cut -d' ' -f1` — extracts the date
+3. `sort` — brings equal dates together
+4. `uniq -c` — counts each group
+5. `sort -rn` — sorts by the count, largest first
+6. `head -2` — keeps the first two
+
+That is the Unix philosophy: each program does one thing well, and they are
+combined.
+
+The best way to build a pipeline like this is **in parts**: run the first
+command, look at the result, add the second, look again. Writing all six at
+once and trying to work out what is wrong is much harder.'''

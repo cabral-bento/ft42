@@ -8,8 +8,11 @@ harness da francinette dava FAIL a codigo correcto por vazar memoria ele proprio
 
 from __future__ import annotations
 
+from .idioma import L
+
 import enum
 from dataclasses import dataclass, field
+from typing import Callable
 
 
 class Severity(enum.IntEnum):
@@ -48,6 +51,21 @@ class Fault(enum.Enum):
     def blames_student(self) -> bool:
         return self is Fault.STUDENT
 
+    @property
+    def rotulo(self) -> str:
+        """De quem é a culpa, na língua actual."""
+        from .idioma import L
+
+        return {
+            Fault.STUDENT: L("código do aluno", "your code", "ton code"),
+            Fault.HARNESS: L("harness de teste", "test harness",
+                             "harness de test"),
+            Fault.EXERCISE: L("exercício", "the exercise", "l'exercice"),
+            Fault.ENVIRONMENT: L("ambiente", "the environment",
+                                 "l'environnement"),
+            Fault.UNKNOWN: L("indeterminado", "unknown", "indéterminé"),
+        }[self]
+
 
 @dataclass(frozen=True, slots=True)
 class Finding:
@@ -69,7 +87,8 @@ class Finding:
 
     def __post_init__(self) -> None:
         if not self.title:
-            raise ValueError("um Finding precisa de titulo")
+            raise ValueError(L("um Finding precisa de titulo",
+                "a Finding needs a title"))
 
     @property
     def counts_against_student(self) -> bool:
@@ -93,12 +112,38 @@ class Report:
     passed_cases: int = 0
     total_cases: int = 0
 
+    listener: "Callable[..., None] | None" = field(
+        default=None, repr=False, compare=False)
+    """Quem quer saber de cada coisa no momento em que acontece.
+
+    O `ft42 project --verbose` mostra os testes a sair à medida que correm. Para
+    isso o relatório avisa: `listener("finding", achado)` a cada achado e
+    `listener("case", nome, passou, detalhe, achado)` a cada caso. Sem ouvinte, nada
+    muda: o relatório continua a ser só a lista do fim.
+    """
+
     def add(self, finding: Finding) -> Finding:
         self.findings.append(finding)
+        if self.listener is not None:
+            self.listener("finding", finding)
         return finding
 
     def extend(self, findings: list[Finding]) -> None:
-        self.findings.extend(findings)
+        for finding in findings:
+            self.add(finding)
+
+    def case(self, name: str, passed: bool, detail: str = "",
+             finding: Finding | None = None) -> None:
+        """Um caso de teste que correu, passasse ou não.
+
+        Os achados só dizem o que falhou, e juntam os repetidos; quem vê os
+        testes a correr quer ver também os que passam, um a um.
+        """
+        self.total_cases += 1
+        if passed:
+            self.passed_cases += 1
+        if self.listener is not None:
+            self.listener("case", name, passed, detail, finding)
 
     @property
     def student_failures(self) -> list[Finding]:

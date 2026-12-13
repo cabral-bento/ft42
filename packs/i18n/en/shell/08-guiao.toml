@@ -1,0 +1,756 @@
+#  English text for packs/shell/08-guiao.toml.
+
+[[exercise]]
+id = "shell/141"
+title = '''A variable, with quotes'''
+statement = '''
+**Write two lines: one that stores `o meu ficheiro` in a variable called `nome`,
+and another that prints it with `echo`.**
+
+The output must be `o meu ficheiro`, on one line.'''
+hints = ['''An assignment has no spaces around the `=`.''', '''The value has spaces: it has to go in quotes.''', '''And so does the expansion: `echo "$nome"`.''']
+explanation = '''
+Two rules, one line each. `nome = "x"` with spaces is a command called `nome`;
+`nome="x"` is an assignment.
+
+And `echo $nome` without quotes would print the same **by accident**, because
+`echo` joins its arguments with spaces. With `rm $nome` it would be three files,
+and then the accident is no longer harmless. The rule is mechanical: `"$var"`,
+always.'''
+cases = ['''name with spaces''']
+
+[[exercise]]
+id = "shell/142"
+title = '''Single and double quotes'''
+statement = '''
+With `nome=ana` already set, **print two lines**: the first with `ola ana` using
+double quotes, the second with `ola $nome` **literally** using single quotes.'''
+hints = ['''Double quotes expand variables; single quotes expand nothing.''', '''The second line has to print `$nome` as it is.''', '''`echo "ola $nome"` and `echo 'ola $nome'`.''']
+explanation = '''
+**Double** quotes: expand `$var`, `$(command)` and `\`; protect spaces and
+globs. **Single** quotes: expand nothing, and do not even accept a single quote
+inside.
+
+The practical rule: double by default, single when the text has a `$` you do not
+want expanded — a `sed` pattern, an `awk` program, a password with `$`.'''
+cases = ['''two forms''']
+
+[[exercise]]
+id = "shell/143"
+title = '''How many arguments'''
+statement = '''
+**Create a script `conta.sh` that prints how many arguments it received and run
+it with three arguments** — `a`, `b` and `c`.
+
+The output is `3`.'''
+hints = ['''The number of arguments is in a one-character special variable.''', '''It is `$#`.''', '''`echo "$#"` inside the script, and then `./conta.sh a b c`.''']
+explanation = '''
+`$#` is how many arguments arrived, not counting the script's name. It is the
+first thing a serious script checks: if the number is wrong, it prints how to
+use it and exits with a non-zero code.
+
+`$0` is the script's name — useful exactly for that usage message.'''
+cases = ['''three arguments''']
+
+[[exercise]]
+id = "shell/144"
+title = '''Going through the arguments'''
+statement = '''
+**Create `lista.sh` that prints each argument on a line, preceded by `arg: `,
+and run it with `um`, `dois tres` (in quotes) and `quatro`.**
+
+The output has three lines: the second argument must come out whole.'''
+hints = ['''`for a in "$@"` goes through the arguments, each one whole.''', '''Without the quotes on `$@`, the argument with a space splits in two.''', '''Run it with `./lista.sh um "dois tres" quatro`.''']
+explanation = '''
+`"$@"` is the only correct way to pass arguments on. Without quotes (`$@`), the
+shell splits each one on spaces and `dois tres` gives two lines. With `"$*"`, the
+three would merge into one and give one line.
+
+It is the difference that breaks scripts that call other programs: `command $@`
+works until the first path with a space, and `command "$@"` always works.'''
+cases = ['''an argument with a space''']
+
+[[exercise]]
+id = "shell/145"
+title = '''The last command's code'''
+statement = '''
+**Run a command that fails — `ls naoexiste` — send the errors to `/dev/null`,
+and print the exit code it returned.**
+
+The output is the code number, on one line.'''
+hints = ['''The last command's code is in a special variable.''', '''It is `$?`, and it has to be read **right** after the command.''', '''`ls naoexiste 2>/dev/null` and then `echo "$?"`.''']
+explanation = '''
+`0` is success; any other number is an error, and each program chooses its own.
+`$?` holds the code of the last command **that finished** — and it is lost on
+the next command, including an `echo`.
+
+So, when you need it twice, you save it: `code=$?`.
+
+The `2>/dev/null` is here because `ls`'s error message would go to stderr and
+make the output depend on the text of the message — which changes with the
+system language.'''
+cases = ['''a command that fails''']
+
+[[exercise]]
+id = "shell/146"
+title = '''Exiting with a code'''
+statement = '''
+**Create `falha.sh` that prints `a falhar` and exits with code 3. Run it
+(letting it fail) and print the code it exited with.**
+
+The output has two lines: `a falhar` and `3`.'''
+hints = ['''`exit N` ends the script with code `N`.''', '''After running it, `$?` holds that code.''', '''Careful: the `echo` of the code has to come right after running the script.''']
+explanation = '''
+The exit code is how a script **communicates** with whoever called it. A script
+that fails and exits with `0` is lying — and a `Makefile` or a continuous
+integration system that calls it has no way of knowing.
+
+The convention: `0` success, `1` generic error, `2` usage error (wrong
+arguments), and the rest up to the program. `ft42` uses `2` for "the failure is
+not yours", and that is why a broken harness does not count against anyone.'''
+cases = ['''code 3''']
+
+[[exercise]]
+id = "shell/147"
+title = '''Comparing text'''
+statement = '''
+With `a=ola` and `b=ola`, **print `iguais` if the two variables have the same
+text and `diferentes` if not.**
+
+Use `if [ ... ]` — with all the spaces.'''
+hints = ['''`[` is a **command**: it needs spaces after it and before the `]`.''', '''Text comparison is a single `=`.''', '''`if [ "$a" = "$b" ]; then ... else ... fi`''']
+explanation = '''
+`[` is a program (and also a builtin), not syntax. Hence the mandatory spaces:
+`[$a = $b]` makes the shell look for a command called `[ola`.
+
+And hence the quotes: with `$a` empty and no quotes, `[` would get two arguments
+instead of three and give a syntax error. It is the oldest bug in the shell, and
+quotes are the vaccine.
+
+The `;` before `then` exists because `if` expects a terminated list of
+commands — the alternative is to put `then` on the next line.'''
+cases = ['''two equal''']
+
+[[exercise]]
+id = "shell/148"
+title = '''Comparing numbers'''
+statement = '''
+With `n=7`, **print `grande` if the number is greater than 5 and `pequeno` if
+not.**
+
+Number comparison has its own operators.'''
+hints = ['''For numbers, `[` uses `-eq`, `-ne`, `-lt`, `-le`, `-gt`, `-ge`.''', '''"Greater than" is `-gt`.''', '''`if [ "$n" -gt 5 ]; then`''']
+explanation = '''
+Two sets of operators for two different things: `=` and `!=` compare **text**,
+`-eq` and friends compare **numbers**.
+
+Using the wrong one gives wrong results without warning: `[ 10 \> 9 ]` compares
+text and gives false, because `"1"` comes before `"9"`. And `[ "$n" = 10 ]` with
+`n=010` gives false, while `-eq` would give true.
+
+The rule: if it is a number, a number operator.'''
+cases = ['''seven against five''']
+
+[[exercise]]
+id = "shell/149"
+title = '''Testing files'''
+statement = '''
+The folder has a file `existe.txt` and a folder `pasta`.
+
+**Print three lines**, with `sim` or `nao` for each test, in this order: is
+`existe.txt` a file? Is `pasta` a folder? Does `ausente.txt` exist?'''
+hints = ['''The file tests: `-f` regular file, `-d` folder, `-e` exists.''', '''There are more: `-r` readable, `-w` writable, `-x` executable, `-s` not empty.''', '''Three `if`s, one per line, separated by `;`.''']
+explanation = '''
+File tests are what make a script able to decide: "if the configuration file
+exists, read it; if not, use the default values".
+
+`-e` is "exists, whatever it is"; `-f` is "exists and is a regular file" — a
+folder fails `-f`. The distinction matters in any script that is going to write:
+a `> "$dest"` where the destination is a folder fails in a confusing way.
+
+And there is `!` to negate: `if [ ! -f "$f" ]; then`, which is the test most
+scripts do first.'''
+cases = ['''a file, a folder, a missing one''']
+
+[[exercise]]
+id = "shell/150"
+title = '''Three paths'''
+statement = '''
+With `n=0`, **print `positivo`, `negativo` or `zero`** depending on the value,
+using `if`, `elif` and `else`.'''
+hints = ['''The middle word is `elif`, not `else if`.''', '''Each branch has its own `[ ... ]`.''', '''The final `else` catches the rest: the zero.''']
+explanation = '''
+`elif` is one word, and the block always closes with `fi` — which is `if`
+backwards, as `esac` is `case`. It is a convention of the shell and of no other
+language.
+
+Without the `else`, an unexpected value passes silently. In a script that
+decides what to do with someone else's input, the `else` is mandatory.'''
+cases = ['''zero''']
+
+[[exercise]]
+id = "shell/151"
+title = '''And, or, instead of if'''
+statement = '''
+The folder has `existe.txt`.
+
+**Write two lines:** one that prints `ha` if the file exists, another that
+prints `falta` if `ausente.txt` does **not** exist — both without `if`, using
+`&&` and `||`.'''
+hints = ['''`&&` runs the second command only if the first succeeds.''', '''`||` runs the second only if the first **fails**.''', '''`[ -f x ] && echo ha` and `[ -f y ] || echo falta`.''']
+explanation = '''
+`a && b` is "if `a` goes well, run `b`"; `a || b` is "if `a` fails, run `b`".
+It is short-circuiting, as in C — and it is the idiomatic form of a one-line
+`if`.
+
+The most used idiom of all is `command || exit 1`: "if this fails, give up".
+And `mkdir -p x && cd x`, which does not go into the folder if creating it
+failed.
+
+Careful with mixing: `a && b || c` is **not** an if/else. If `b` fails, `c` runs
+too.'''
+cases = ['''one exists, the other does not''']
+
+[[exercise]]
+id = "shell/152"
+title = '''Repeating over a list'''
+statement = '''
+**Print `ola ana`, `ola bo` and `ola cid`, one line each, with a `for` over the
+three names.**'''
+hints = ['''The form is `for variable in list; do ... done`.''', '''The list is just the three names separated by spaces.''', '''`for n in ana bo cid; do echo "ola $n"; done`''']
+explanation = '''
+The shell's `for` goes through **words**, not numbers. For numbers there is `seq`
+(`for i in $(seq 5)`) or, in bash, `{1..5}` — which is faster because it does not
+start a process, and does not exist in `sh`.
+
+And `for` with no `in` goes through `"$@"`: `for a; do` is the same as
+`for a in "$@"; do`, and it is the shortest idiom for going through the
+arguments.'''
+cases = ['''three names''']
+
+[[exercise]]
+id = "shell/153"
+title = '''Repeating over files'''
+statement = '''
+The folder has `a.txt`, `b.txt` and `c.log`.
+
+**Print, for each `.txt`, the name and the number of lines**, in the format
+`nome: N`, with a `for` over the glob.'''
+hints = ['''`for f in *.txt` uses the shell's globbing, which already handles the names.''', '''`wc -l < "$f"` gives the number without the file name.''', '''`for f in *.txt; do echo "$f: $(wc -l < "$f")"; done`''']
+explanation = '''
+`for f in *.txt` is the safe form. The temptation — `for f in $(ls *.txt)` — is
+wrong for two reasons: it splits names with spaces, and it expands again any
+globs inside the names.
+
+`wc -l < "$f"` instead of `wc -l "$f"` is so the output does not repeat the
+name. It is the same trick as exercise 068.
+
+What is missing here is a protection a real script has: in a folder with **no**
+`.txt`, the glob does not expand and the loop runs once with the literal text
+`*.txt`. Hence `[ -e "$f" ] || continue` as the first line of the body.'''
+cases = ['''two txt and one log''']
+
+[[exercise]]
+id = "shell/154"
+title = '''Repeating over a command's output'''
+statement = '''
+**Print the numbers from 1 to 3, each preceded by `n=`**, with a `for` over
+`$(seq 3)`.'''
+hints = ['''`$(command)` is replaced by the command's output.''', '''`seq 3` prints 1, 2 and 3.''', '''`for i in $(seq 3); do echo "n=$i"; done`''']
+explanation = '''
+Command substitution — `$(...)` — puts the output in the middle of the line. Here
+it is safe, because numbers have no spaces or globs.
+
+With file names it stops being safe: `for f in $(ls)` is the classic mistake.
+The rule that separates the two cases: `$(...)` in a `for` is only safe when you
+know the output has no spaces or special characters.
+
+The old form used backticks (`` `command` ``); `$(...)` nests inside itself and
+reads better.'''
+cases = ['''one to three''']
+
+[[exercise]]
+id = "shell/155"
+title = '''Reading line by line'''
+statement = '''
+The file `dados.txt` has lines with spaces at the start and at the end.
+
+**Print each line between square brackets**, as it is — without losing the
+spaces.
+
+The form is `while IFS= read -r linha; do ... done < ficheiro`.'''
+hints = ['''`read` without `-r` interprets backslashes.''', '''`IFS=` before `read` stops the spaces at the ends being trimmed.''', '''The redirection goes after `done`: `done < dados.txt`.''']
+explanation = '''
+Three parts, and each one solves a problem:
+
+**`IFS=`** — without it, `read` trims spaces and tabs from the start and end.
+**`-r`** — without it, a backslash in the line is interpreted and disappears.
+**`< file` after `done`** — redirects the input of the whole loop.
+
+It is the canonical form, and worth memorising: `while IFS= read -r line`.
+Everything else loses data in some case.
+
+And the last line of a file **without** a final newline? `read` returns it and
+then fails, so the loop stops and loses it. The bulletproof version is
+`while IFS= read -r line || [ -n "$line" ]; do`.'''
+cases = ['''lines with spaces''']
+
+[[exercise]]
+id = "shell/156"
+title = '''Until'''
+statement = '''
+**Print the numbers from 1 to 3, one per line, with an `until` loop** — which
+runs *until* the condition is true.'''
+hints = ['''`until` is the opposite of `while`: it runs while the condition is **false**.''', '''The stopping condition is `i > 3`.''', '''The increment is `i=$((i + 1))`.''']
+explanation = '''
+`until cond` is `while ! cond`. It exists for the cases where the natural
+condition is the **stopping** one — "until the file appears", "until the server
+answers" — and in those it reads better.
+
+`$((...))` is arithmetic: inside it you do not need the `$` on variables, and
+spaces are free. It is the only way to add in the shell without starting a
+process.'''
+cases = ['''one to three''']
+
+[[exercise]]
+id = "shell/157"
+title = '''Choosing between cases'''
+statement = '''
+**Create `servico.sh` that, depending on the first argument, prints:**
+
+- `a arrancar` for `start`
+- `a parar` for `stop`
+- `uso: ./servico.sh {start|stop}` on stderr and exits with 1 for anything else
+
+**Run it with `start`.**'''
+hints = ['''The form is `case "$1" in pattern) commands ;; esac`.''', '''Each case ends in `;;` and the block closes with `esac`.''', '''`*)` is the case that catches everything else.''']
+explanation = '''
+`case` compares with **globs**, not exact text: `*.c)` matches any name ending in
+`.c`, and `a|b)` matches both. It is more powerful than C's `switch`, which only
+compares integer constants.
+
+The `*)` at the end is the safety net: without it, an unknown argument does
+nothing and the script exits with `0`, saying it went well.
+
+And notice the `>&2`: the usage message goes to **stderr**, because it is not
+data. That is what lets `./servico.sh > saida.txt` still show the errors on
+screen.'''
+cases = ['''start''']
+
+[[exercise]]
+id = "shell/158"
+title = '''A function'''
+statement = '''
+**Define a function `saudar` that takes a name and prints `ola, <nome>`, and
+call it twice** — with `ana` and with `bo`.'''
+hints = ['''The form is `name() { commands; }`.''', '''Inside the function, the arguments are `$1`, `$2`, … as in a script.''', '''You call it without parentheses: `saudar ana`.''']
+explanation = '''
+A function has its own `$1`, `$2` and `$#` — the script's are hidden while it
+runs. `$0` is not: it is still the script's name.
+
+And you call it like a command, without parentheses and without commas:
+`saudar ana bo`. That is why a shell function fits into a pipeline like any
+other command.'''
+cases = ['''two calls''']
+
+[[exercise]]
+id = "shell/159"
+title = '''A function that decides'''
+statement = '''
+**Define a function `e_par` that returns success (code 0) if the argument is
+even and failure if it is odd, and use it in two `if`s** to print `4 par` and
+`7 impar`.'''
+hints = ['''The function's exit code is that of the last command it runs.''', '''`[ ... ]` already returns 0 or 1: it can be the function's last line.''', '''In the `if`, the function is used like a command: `if e_par 4; then`.''']
+explanation = '''
+A shell function returns a **code**, not a value — and the code is that of the
+last command. So a `[ ... ]` at the end is a complete predicate function, with no
+`return` at all.
+
+`return N` exists and only accepts 0–255. To return text, you print it and the
+caller captures it with `$(function)`:
+
+    nome=$(primeiro_nome "ana maria")
+
+Mixing the two up — `return "$text"` — gives a confusing error or a wrong
+code.'''
+cases = ['''even and odd''']
+
+[[exercise]]
+id = "shell/160"
+title = '''Local variables'''
+statement = '''
+With `x=fora` set beforehand, **define a function that puts `x=dentro` in a
+`local` variable and prints its value; call it and then print the outer `x`.**
+
+The output is `dentro` and then `fora`.'''
+hints = ['''Without `local`, the function spoils the outer variable.''', '''The declaration is `local x=dentro`, inside the function.''', '''After the call, the outer `x` must still be `fora`.''']
+explanation = '''
+Shell variables are **global** by default: a function that uses `i` as a counter
+spoils the `i` of whoever called it, and the bug shows up later, somewhere else.
+
+`local` solves it, and the discipline is mechanical: **every** variable inside a
+function is `local`, with no exceptions and no thinking.
+
+`local` is from bash and ksh, not POSIX `sh`. In a script with `#!/bin/sh` there
+is no clean way to do it, and it is one of the reasons to write `#!/bin/bash`.'''
+cases = ['''inside and outside''']
+
+[[exercise]]
+id = "shell/161"
+title = '''Reading from stdin'''
+statement = '''
+**Read a line from stdin into a variable called `nome` and print
+`ola, <nome>`.**
+
+The input is given to your command by the grader.'''
+hints = ['''`read variable` reads a line from stdin.''', '''With `-r` and `IFS=`, as in the line-reading loop.''', '''`IFS= read -r nome` and then `echo "ola, $nome"`.''']
+explanation = '''
+`read` is the input of an interactive script, and it is also the way to consume
+one line from a pipe.
+
+With `-p` it shows a prompt first (`read -p "name: " name`), and with `-t` it
+gives up after N seconds — which avoids a script waiting forever on a machine
+with nobody in front of it.
+
+Careful with `read` inside a pipe: `cat f | read x` puts `read` in a subshell,
+and `x` does not exist afterwards. It is one of the most frustrating mistakes in
+the shell, and the way out is redirection (`read x < f`) or a here-string.'''
+cases = ['''reads a name''']
+
+[[exercise]]
+id = "shell/162"
+title = '''Consuming arguments'''
+statement = '''
+**Create `primeiro.sh` that prints the first argument, then does `shift`, and
+prints the new first argument and how many are left.** Run it with `a b c`.
+
+The output is `a`, `b` and `2`.'''
+hints = ['''`shift` discards `$1` and moves the others to the left.''', '''After `shift`, `$2` becomes `$1` and `$#` goes down.''', '''Three `echo`s and a `shift` in between.''']
+explanation = '''
+`shift` is how you consume arguments one by one: it removes the first and pulls
+the rest along. It is the basis of any hand-written option parsing:
+
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            -v) verboso=1; shift ;;
+            -n) nome="$2"; shift 2 ;;
+            *) break ;;
+        esac
+    done
+
+`shift 2` removes two at once — it is what an option with a value needs. And a
+`shift` with no arguments when `$#` is zero fails, which under `set -e` stops
+the script.'''
+cases = ['''three arguments''']
+
+[[exercise]]
+id = "shell/163"
+title = '''Options with getopts'''
+statement = '''
+**Create `opcoes.sh` that accepts `-v` (no value) and `-n NOME` (with a value),
+and prints `verboso=1` and `nome=ana` according to what it got. Run it with
+`-v -n ana`.**
+
+The output is two lines: `verboso=1` and `nome=ana`.'''
+hints = ['''`getopts "vn:" opt` reads one option per turn; the colon marks the one that takes a value.''', '''The option's value ends up in `$OPTARG`.''', '''A `case` inside the `while` handles each letter.''']
+explanation = '''
+`getopts` is the correct way to handle options: it accepts `-vn ana` joined
+together, accepts `--` to mark the end, and complains about what it does not
+know.
+
+The colons in the string say which ones take a value: in `"vn:"`, `v` is a flag
+and `n` needs an argument, which shows up in `$OPTARG`.
+
+At the end, `shift $((OPTIND - 1))` discards the options and leaves the
+remaining arguments in `$1`, `$2`… It is the step missing from almost every
+hastily written script.
+
+What `getopts` does **not** do: long options (`--verbose`). For that there is
+`getopt` (another program, confusingly similar) or handling it by hand with
+`shift`.'''
+cases = ['''v and n''']
+
+[[exercise]]
+id = "shell/164"
+title = '''A block of text'''
+statement = '''
+**Write a file `config.txt` with these three exact lines, using a here-document,
+and then print it:**
+
+    nome=ana
+    debug=$VERDADE
+    fim
+
+`$VERDADE` must appear **literally**, without being expanded.'''
+hints = ['''The form is `cat > file <<'FIM' ... FIM`.''', '''With the marker in single quotes (`<<'FIM'`), nothing is expanded.''', '''The final marker has to be alone on its line, with no spaces before it.''']
+explanation = '''
+A here-document is the way to put a block of text inside a script. With the
+marker **in quotes** (`<<'FIM'`), the text goes in literally; without quotes
+(`<<FIM`), variables and `$(commands)` are expanded.
+
+The choice is not one of style: a configuration file with `$PATH` in it has to
+use `<<'FIM'`, otherwise `$PATH` is replaced by the value on the machine where
+the script ran.
+
+`<<-FIM` lets you indent the final marker with **tabs** (not spaces), so the
+block does not have to be stuck to the margin inside an `if`.'''
+cases = ['''three literal lines''']
+
+[[exercise]]
+id = "shell/165"
+title = '''One line for stdin'''
+statement = '''
+**Count the words of the text `uma duas tres` by passing it to `wc -w` with a
+here-string** — without `echo` and without a pipe.
+
+The form is `comando <<< "texto"`.'''
+hints = ['''The here-string is three less-than signs.''', '''`command <<< "text"` sends the text to the command's stdin.''', '''`wc -w <<< "uma duas tres"`''']
+explanation = '''
+The here-string is a one-line here-document. `wc -w <<< "$x"` is shorter and
+faster than `echo "$x" | wc -w`: it starts no process and sets up no pipe.
+
+It is from bash — it does not exist in `sh`, where you write
+`printf '%s\n' "$x" |`.
+
+And it solves the `read`-in-a-pipe trap: `read x <<< "$line"` works, while
+`echo "$line" | read x` leaves nothing in `x`.'''
+cases = ['''three words''']
+
+[[exercise]]
+id = "shell/166"
+title = '''A list of values'''
+statement = '''
+**Create an array with `ana`, `bo` and `cid`; print how many elements it has,
+the second element, and then all of them, one per line.**
+
+The output is `3`, `bo`, and the three lines.'''
+hints = ['''An array is declared with parentheses: `names=(a b c)`.''', '''The length is `${#names[@]}` and an element is `${names[1]}` — counting from 0.''', '''You go through it with `for n in "${names[@]}"`.''']
+explanation = '''
+bash arrays solve what a variable with spaces cannot: keeping a list of things
+that may **have** spaces.
+
+The syntax is ugly and has one rule worth memorising: `"${array[@]}"` with quotes
+and with `@` is the correct way to go through it. With `*` instead of `@`,
+everything merges into one text; without quotes, elements with spaces split.
+
+They do not exist in `sh`. In a POSIX script, the alternative is to keep the
+values in the arguments (`set -- a b c`) and use `"$@"`.'''
+cases = ['''three names''']
+
+[[exercise]]
+id = "shell/167"
+title = '''A default value'''
+statement = '''
+With the variable `nome` **not set**, **print two lines**: the value of `nome`
+with `mundo` as the default, and the same after assigning it `ana`.
+
+The output is `mundo` and `ana`.'''
+hints = ['''The expansion is `${var:-value}`: it uses the value if the variable is empty or not set.''', '''It assigns nothing — it only returns.''', '''To assign at the same time, there is `${var:=value}`.''']
+explanation = '''
+`${var:-default}` is the way to give default values without an `if`. There is a
+whole family:
+
+| form | does |
+|---|---|
+| `${var:-x}` | uses `x` if empty; does not assign |
+| `${var:=x}` | uses `x` **and** assigns |
+| `${var:?message}` | fails with the message if empty |
+| `${var:+x}` | uses `x` **only if** `var` has a value |
+
+`${var:?}` is what makes `rm -rf "${FOLDER:?FOLDER is empty}/"` safe: with the
+variable empty, the script stops instead of deleting the root.'''
+cases = ['''without and with a value''']
+
+[[exercise]]
+id = "shell/168"
+title = '''Cutting the start and the end'''
+statement = '''
+With `f="src/main.c"`, **print four lines**: the file name without the folder,
+the folder without the name, the name with the extension changed to `.o`, and
+the length of the path.
+
+    main.c
+    src
+    src/main.o
+    10'''
+hints = ['''`#` cuts from the start and `%` cuts from the end; doubled they mean "as much as possible".''', '''`${f##*/}` removes everything up to the last slash — it is `basename`.''', '''`${#f}` is the length.''']
+explanation = '''
+Four operations that save four processes. The rule for which side is which: on
+the keyboard, `#` is **before** `$` and cuts the start; `%` is **after** and
+cuts the end.
+
+| form | does | equivalent |
+|---|---|---|
+| `${f##*/}` | removes up to the last `/` | `basename` |
+| `${f%/*}` | removes from the last `/` onwards | `dirname` |
+| `${f%.c}` | removes the `.c` suffix | `basename f .c` |
+| `${#f}` | length | `echo -n "$f" \| wc -c` |
+
+In a loop over a thousand files, the difference between this and calling
+`basename` a thousand times is seconds against milliseconds.'''
+cases = ['''one path''']
+
+[[exercise]]
+id = "shell/169"
+title = '''Replacing inside a variable'''
+statement = '''
+With `s="a-b-c"`, **print two lines**: the text with the **first** `-` replaced
+by `_`, and with **every** `-` replaced by `_`.
+
+    a_b-c
+    a_b_c'''
+hints = ['''The form is `${var/what/with-what}`.''', '''With one slash, it replaces the first; with two, all of them.''', '''`${s/-/_}` and `${s//-/_}`.''']
+explanation = '''
+It is `sed 's/a/b/'` and `sed 's/a/b/g'` without starting a process — and the
+rule is the same: once or all.
+
+The left side is a **glob**, not a regular expression: `${s//[0-9]/}` does not
+work as you would expect, and for regex it really is `sed`.
+
+And the family goes on: `${s^^}` puts everything in uppercase, `${s,,}` in
+lowercase — both from bash, both useful for normalising an answer of
+`sim/Sim/SIM`.'''
+cases = ['''one and all''']
+
+[[exercise]]
+id = "shell/170"
+title = '''Arithmetic'''
+statement = '''
+With `a=7` and `b=2`, **print three lines**: the sum, the integer division and
+the remainder — all with `$(( ))`.
+
+    9
+    3
+    1'''
+hints = ['''Inside `$(( ))` you do not need the `$` on variables.''', '''The operators are C's: `+ - * / %`.''', '''`echo "$(( a + b ))"`''']
+explanation = '''
+`$(( ))` is the shell's arithmetic: integers, C operators, and no process
+started. Inside it, `a` is already the variable's value — the `$` is optional
+and usually left out.
+
+It only handles **integers**: `$(( 7 / 2 ))` gives `3`, and there is no floating
+point. For that there is `bc -l` or `awk`, and it is one of the signs the script
+should be a program.
+
+The old form, `expr 7 + 2`, starts a process and requires escaping the `*`.
+There is no reason to use it today.'''
+cases = ['''three sums''']
+
+[[exercise]]
+id = "shell/171"
+title = '''Counting in a variable'''
+statement = '''
+The folder has three `.txt` files.
+
+**Count how many `.txt` files there are using a loop and a counter, and print
+the total** — without using `ls` or `find`.'''
+hints = ['''A counter at zero before the loop.''', '''Inside, `total=$(( total + 1 ))`.''', '''`for f in *.txt` already gives one file per turn.''']
+explanation = '''
+The counter has to be initialised: an unset variable is worth `0` in an
+arithmetic context, but relying on that is fragile — and with `set -u` the script
+stops.
+
+There is a shortcut: `(( total++ ))` is shorter and is from bash. And careful
+with it under `set -e`: `(( total++ ))` returns **failure** when the result is
+zero, so `(( i++ ))` with `i=0` stops the script. It is one of the most obscure
+traps in bash.'''
+cases = ['''three txt''']
+
+[[exercise]]
+id = "shell/172"
+title = '''Subshell or grouping'''
+statement = '''
+With `x=fora`, **print two lines**: the value of `x` after changing it inside a
+**subshell** `( x=dentro )`, and the value after changing it inside a grouping
+`{ x=dentro; }`.
+
+The output is `fora` and `dentro`.'''
+hints = ['''Parentheses create a **child process**: what changes there does not come out.''', '''Braces group commands in the same shell.''', '''Braces need spaces and a `;` before the closing one.''']
+explanation = '''
+`( ... )` runs in a subshell: variables, `cd` and redirections do not come out of
+it. `{ ...; }` groups in the current shell: everything that happens there stays.
+
+It is the difference that explains the `cd` that "does not work":
+`( cd /tmp && ls )` leaves you where you were, and that is precisely why it is
+used — a temporary `cd` without having to go back.
+
+And it explains the `while read` in a pipe trap: `|` creates a subshell, so the
+variables the loop sets disappear at the end. The way out is redirection, which
+creates no subshell at all.'''
+cases = ['''subshell and braces''']
+
+[[exercise]]
+id = "shell/173"
+title = '''A script that validates'''
+statement = '''
+**Create `copiar.sh` that takes two arguments — source and destination — and:**
+
+- prints `uso: ./copiar.sh <origem> <destino>` on stderr and exits with 1 if it
+  does not get exactly two;
+- prints `./copiar.sh: <origem> nao existe` on stderr and exits with 1 if the
+  source does not exist;
+- copies and prints `copiado` if everything is fine.
+
+The folder has `a.txt`. **Run it with `a.txt b.txt`.**'''
+hints = ['''Two guard `if`s before doing anything, each with `exit 1`.''', '''Error messages go to stderr with `>&2`.''', '''`$0` is the script's name, and it is what the usage message should use.''']
+explanation = '''
+The shape of any script that deserves to be called a tool: **validate first, act
+after**. The two guards exit before touching anything, so there is no half-done
+state to clean up.
+
+Three details that separate this from a draft:
+
+**The messages go to stderr.** An error on stdout contaminates the data of
+whoever is at the end of the pipe.
+
+**The exit code is non-zero.** That is how `make` and an integration system know
+it failed.
+
+**The usage message uses `$0`.** If someone renames the script, the message
+follows.'''
+cases = ['''two valid arguments''']
+
+[[exercise]]
+id = "shell/174"
+title = '''The same script, failing'''
+statement = '''
+**Create the same `copiar.sh` as in the previous exercise and run it with no
+arguments**, letting it fail. Then print the code it exited with.
+
+Stdout must have only the code: the usage message goes to stderr.'''
+hints = ['''It is the same script: run it with no arguments.''', '''`2>/dev/null` sends the usage message to the black hole.''', '''Then, `echo "$?"` shows the code.''']
+explanation = '''
+The same script, seen from the other side: whoever calls it gets `1` and nothing
+on stdout. That is what allows `./copiar.sh a b || echo failed`.
+
+The `2>/dev/null` in this exercise is not advice: it is the way to make the
+output comparable, because the usage message contains the script's name and the
+grader compares stdout character by character. In real use, the error message is
+precisely what you want to see.'''
+cases = ['''no arguments''']
+
+[[exercise]]
+id = "shell/175"
+title = '''Lines per extension'''
+statement = '''
+The folder has `.c` and `.h` files on two levels.
+
+**Create `contar.sh` that prints, for each extension (`c` and `h`), the total
+lines of every file with that extension**, in the format `c: N` and `h: N`, in
+that order. Run it.
+
+Use a `for` over the two extensions and a `find` inside.'''
+hints = ['''A `for` over `c h`, and inside it a counter at zero.''', '''`find . -name "*.$ext"` needs **double** quotes, so that `$ext` expands.''', '''`done < <(command)` feeds the loop with the command's output, without a subshell.''']
+explanation = '''
+It brings almost everything together: loop, counter, arithmetic, command
+substitution, and **process** substitution `< <(...)`.
+
+`< <(find ...)` is the way to feed a `while read` without the pipe — and without
+the pipe there is no subshell, so `total` survives the end of the loop. With
+`find | while read`, the counter would go back to zero and the `echo` would print
+`0`. It is the trap of exercise 172, in the place where it really happens.
+
+The **double** quotes in `-name "*.$ext"` are mandatory: the shell needs to
+expand `$ext` and **not** expand `*`. Single quotes would expand nothing; with
+no quotes, `*` would be expanded by the shell.'''
+cases = ['''c and h on two levels''']

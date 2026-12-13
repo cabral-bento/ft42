@@ -6,7 +6,7 @@
 #
 #  Por isso o ft42 não consegue avaliá-lo de fora. O que faz é gerar um script
 #  de auditoria para correres **dentro** da VM, e uma checklist para a defesa.
-#  Está declarado como contrato para o `ft42 projeto` o reconhecer e explicar
+#  Está declarado como contrato para o `ft42 project` o reconhecer e explicar
 #  isso, em vez de dizer "não reconheço nenhum projeto".
 
 [subject]
@@ -24,8 +24,8 @@ required_files = ["signature.txt"]
 detect_files = ["monitoring.sh", "signature.txt", "Born2beroot.pdf"]
 
 notes = """
-Este projeto não se testa de fora. O `ft42 projeto` gera-te um script de
-auditoria para correres dentro da VM — `ft42 projeto --auditoria` — e a
+Este projeto não se testa de fora. O `ft42 project` gera-te um script de
+auditoria para correres dentro da VM — `ft42 project --audit` — e a
 checklist da defesa.
 
 O que a avaliação verifica, por ordem de peso:
@@ -57,4 +57,39 @@ registo em `/var/log/sudo/`, TTY obrigatório, e `secure_path` definido.
 **O `monitoring.sh`**, a correr de 10 em 10 minutos por cron, com os dez campos
 que o subject lista. Tens de saber explicar **cada comando** que usaste nele —
 é a pergunta mais frequente da defesa.
+"""
+notes_en = """
+This project is not tested from outside. `ft42 project` generates an
+audit script for you to run inside the VM — `ft42 project --audit` — and the
+defence checklist.
+
+What the evaluation checks, by weight:
+
+**The signature.** `signature.txt` must hold the SHA-1 hash of the virtual
+disk, and that hash **changes if you start the VM after generating it**. It is
+the most common mistake: the hash is generated, the machine is started to check
+something, and the signature stops matching. Generate it last.
+
+**Debian or Rocky, with no graphical environment.** The subject recommends
+Debian because it is simpler to defend.
+
+**LVM with at least two partitions.** `lsblk` must show it.
+
+**SSH on port 4242, and only there.** No root access over SSH.
+
+**UFW active**, with port 4242 open.
+
+**Password policy**, the longest part: expires every 30 days, at least 2 days
+between changes, a warning 7 days before, 10 characters, one uppercase, one
+lowercase, one digit, at most 3 identical characters in a row, must not contain
+the user name, and 7 characters different from the previous one.
+
+**A user of your own** in the `sudo` and `user42` groups.
+
+**sudo rules**: at most 3 attempts, a custom error message, logging to
+`/var/log/sudo/`, TTY required, and `secure_path` set.
+
+**`monitoring.sh`**, running every 10 minutes from cron, with the ten fields
+the subject lists. You must be able to explain **every command** you used in
+it — it is the most frequent question in the defence.
 """

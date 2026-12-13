@@ -12,6 +12,8 @@ editável por quem escreve conteúdo sem ser programador.
 
 from __future__ import annotations
 
+from .idioma import L
+
 import tomllib
 from pathlib import Path
 
@@ -22,18 +24,21 @@ DEFAULT_PACKS = Path(__file__).resolve().parents[3] / "packs"
 
 def _level(raw: object, where: str) -> Level:
     if isinstance(raw, bool) or not isinstance(raw, int):
-        raise CurriculumError(f"{where}: 'level' tem de ser um inteiro 0..5, não {raw!r}")
+        raise CurriculumError(L(f"{where}: 'level' tem de ser um inteiro 0..5, não {raw!r}",
+            f"{where}: 'level' must be an integer 0..5, not {raw!r}"))
     try:
         return Level(raw)
     except ValueError as exc:
-        raise CurriculumError(f"{where}: nível {raw} não existe (use 0..5)") from exc
+        raise CurriculumError(L(f"{where}: nível {raw} não existe (use 0..5)",
+            f"{where}: level {raw} does not exist (use 0..5)")) from exc
 
 
 def _strings(raw: object, where: str, field: str) -> tuple[str, ...]:
     if raw is None:
         return ()
     if not isinstance(raw, list) or not all(isinstance(x, str) for x in raw):
-        raise CurriculumError(f"{where}: '{field}' tem de ser uma lista de texto")
+        raise CurriculumError(L(f"{where}: '{field}' tem de ser uma lista de texto",
+            f"{where}: '{field}' must be a list of text"))
     return tuple(raw)
 
 
@@ -44,18 +49,21 @@ def load_concepts(path: Path) -> list[Concept]:
 
     entries = data.get("concept", [])
     if not isinstance(entries, list):
-        raise CurriculumError(f"{path.name}: 'concept' tem de ser uma lista de tabelas")
+        raise CurriculumError(L(f"{path.name}: 'concept' tem de ser uma lista de tabelas",
+            f"{path.name}: 'concept' must be a list of tables"))
 
     concepts: list[Concept] = []
     for index, entry in enumerate(entries, start=1):
         where = f"{path.name}, conceito #{index}"
         cid = entry.get("id")
         if not isinstance(cid, str) or not cid:
-            raise CurriculumError(f"{where}: falta o 'id'")
+            raise CurriculumError(L(f"{where}: falta o 'id'",
+                f"{where}: 'id' is missing"))
         where = f"{path.name}, conceito '{cid}'"
         name = entry.get("name")
         if not isinstance(name, str) or not name:
-            raise CurriculumError(f"{where}: falta o 'name'")
+            raise CurriculumError(L(f"{where}: falta o 'name'",
+                f"{where}: 'name' is missing"))
         concepts.append(
             Concept(
                 id=cid,
@@ -74,22 +82,26 @@ def load_items(path: Path) -> list[Item]:
 
     entries = data.get("item", [])
     if not isinstance(entries, list):
-        raise CurriculumError(f"{path.name}: 'item' tem de ser uma lista de tabelas")
+        raise CurriculumError(L(f"{path.name}: 'item' tem de ser uma lista de tabelas",
+            f"{path.name}: 'item' must be a list of tables"))
 
     items: list[Item] = []
     for index, entry in enumerate(entries, start=1):
         where = f"{path.name}, item #{index}"
         iid = entry.get("id")
         if not isinstance(iid, str) or not iid:
-            raise CurriculumError(f"{where}: falta o 'id'")
+            raise CurriculumError(L(f"{where}: falta o 'id'",
+                f"{where}: 'id' is missing"))
         where = f"{path.name}, item '{iid}'"
         title = entry.get("title")
         if not isinstance(title, str) or not title:
-            raise CurriculumError(f"{where}: falta o 'title'")
+            raise CurriculumError(L(f"{where}: falta o 'title'",
+                f"{where}: 'title' is missing"))
 
         reveal = entry.get("reveal_after", 3)
         if isinstance(reveal, bool) or not isinstance(reveal, int):
-            raise CurriculumError(f"{where}: 'reveal_after' tem de ser um inteiro")
+            raise CurriculumError(L(f"{where}: 'reveal_after' tem de ser um inteiro",
+                f"{where}: 'reveal_after' must be an integer"))
 
         items.append(
             Item(
@@ -114,7 +126,8 @@ def load_curriculum(packs: Path | None = None) -> Curriculum:
     root = Path(packs) if packs else DEFAULT_PACKS
     concepts_file = root / "curriculum.toml"
     if not concepts_file.exists():
-        raise CurriculumError(f"não encontrei {concepts_file}")
+        raise CurriculumError(L(f"não encontrei {concepts_file}",
+            f"I did not find {concepts_file}"))
 
     concepts = load_concepts(concepts_file)
     items: list[Item] = []

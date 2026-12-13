@@ -13,6 +13,8 @@ conflito falha a suite em vez de confundir alguém no meio de um exercício.
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+from ..core.idioma import L
 from enum import Enum
 
 
@@ -159,12 +161,19 @@ def describe(extra: tuple[Key, ...] = (), paging: bool = False) -> list[tuple[st
     #: a linha genérica aparecia a seguir e dizia a mesma coisa duas vezes.
     ja_explicado = any(k == "enter" for k, _ in rows)
     rows += [
-        *([] if ja_explicado else [("enter", "a acção principal deste ecrã")]),
-        ("v", "voltar um nível"),
-        ("i", "voltar ao início"),
-        ("/", "procurar exercícios, conceitos e páginas"),
-        ("?", "esta ajuda"),
-        ("q", "sair do ft42"),
-        ("1-9", "escolher da lista"),
+        *([] if ja_explicado else [("enter", L(
+            "a acção principal deste ecrã", "this screen's main action",
+            "l'action principale de cet écran"))]),
+        ("v", L("voltar um nível", "go back one level",
+                "revenir d'un niveau")),
+        ("i", L("voltar ao início", "back to the home screen",
+                "retour à l'accueil")),
+        ("/", L("procurar exercícios, conceitos e páginas",
+                "search exercises, concepts and pages",
+                "chercher exercices, concepts et pages")),
+        ("?", L("esta ajuda", "this help", "cette aide")),
+        ("q", L("sair do ft42", "quit ft42", "quitter ft42")),
+        ("1-9", L("escolher da lista", "pick from the list",
+                  "choisir dans la liste")),
     ]
     return rows

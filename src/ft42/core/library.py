@@ -18,6 +18,8 @@ talvez não leia na sua língua do que nenhuma página.
 
 from __future__ import annotations
 
+from .idioma import L
+
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -65,15 +67,18 @@ def parse(text: str, concept: str, lang: str) -> Page:
     lines = text.strip().split("\n")
     if not lines or not lines[0].startswith("# "):
         raise LibraryError(
-            f"{concept}.{lang}: a primeira linha tem de ser o título, com `# `"
+            L(f"{concept}.{lang}: a primeira linha tem de ser o título, com `# `",
+                f"{concept}.{lang}: the first line must be the title, with `# `")
         )
     title = lines[0][2:].strip()
     if not title:
-        raise LibraryError(f"{concept}.{lang}: o título está vazio")
+        raise LibraryError(L(f"{concept}.{lang}: o título está vazio",
+            f"{concept}.{lang}: the title is empty"))
 
     body = "\n".join(lines[1:]).strip()
     if not body:
-        raise LibraryError(f"{concept}.{lang}: a página não tem corpo")
+        raise LibraryError(L(f"{concept}.{lang}: a página não tem corpo",
+            f"{concept}.{lang}: the page has no body"))
 
     sections = tuple(
         line[3:].strip()
@@ -103,15 +108,19 @@ class Library:
             match = _FILENAME.match(path.name)
             if match is None:
                 raise LibraryError(
-                    f"{path.name}: o nome tem de ser "
-                    "<conceito>.<lingua>.md, em minúsculas"
+                    L(f"{path.name}: o nome tem de ser "
+                    "<conceito>.<lingua>.md, em minúsculas",
+                        f"{path.name}: the name must be "
+                        "<concept>.<language>.md, in lowercase")
                 )
             concept = match.group("concept")
             lang = match.group("lang")
             if lang not in LANGS:
                 raise LibraryError(
-                    f"{path.name}: língua {lang!r} desconhecida; "
-                    f"use uma de {LANGS}"
+                    L(f"{path.name}: língua {lang!r} desconhecida; "
+                    f"use uma de {LANGS}",
+                        f"{path.name}: unknown language {lang!r}; "
+                        f"use one of {LANGS}")
                 )
             library.pages[(concept, lang)] = parse(
                 path.read_text(), concept, lang
@@ -176,7 +185,8 @@ class Library:
             reference = self.pages.get((concept, LANGS[0]))
             if reference is None:
                 problems.append(
-                    f"{concept}: existe tradução mas falta a página portuguesa"
+                    L(f"{concept}: existe tradução mas falta a página portuguesa",
+                        f"{concept}: a translation exists but the Portuguese page is missing")
                 )
                 continue
             for lang in LANGS[1:]:
@@ -185,7 +195,9 @@ class Library:
                     continue
                 if len(page.sections) != len(reference.sections):
                     problems.append(
-                        f"{concept}.{lang}: {len(page.sections)} secções, "
-                        f"mas a portuguesa tem {len(reference.sections)}"
+                        L(f"{concept}.{lang}: {len(page.sections)} secções, "
+                        f"mas a portuguesa tem {len(reference.sections)}",
+                            f"{concept}.{lang}: {len(page.sections)} sections, "
+                            f"but the Portuguese one has {len(reference.sections)}")
                     )
         return problems

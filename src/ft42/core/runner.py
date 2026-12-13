@@ -17,6 +17,8 @@ todas vindas de bugs medidos:
 
 from __future__ import annotations
 
+from .idioma import L
+
 import os
 import shutil
 import signal
@@ -63,13 +65,16 @@ class Result:
     def diagnosis(self) -> str:
         """Explicacao humana do que aconteceu, vazia se correu bem."""
         if self.timed_out:
-            return "Nao terminou dentro do tempo limite. Normalmente e um loop infinito."
+            return L("Nao terminou dentro do tempo limite. Normalmente e um loop infinito.",
+                "It did not finish within the time limit. Usually an infinite loop.")
         if self.signal_name == "SEGV":
             return "Segmentation fault: acesso a memoria invalida."
         if self.signal_name == "ABRT":
-            return "Abort: tipicamente um free() invalido, double free, ou assert."
+            return L("Abort: tipicamente um free() invalido, double free, ou assert.",
+                "Abort: typically an invalid free(), a double free, or an assert.")
         if self.signal_name == "FPE":
-            return "Erro aritmetico: divisao por zero?"
+            return L("Erro aritmetico: divisao por zero?",
+                "Arithmetic error: division by zero?")
         if self.signal_name == "BUS":
             return "Bus error: acesso desalinhado."
         if self.signal_name:

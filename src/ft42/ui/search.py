@@ -11,6 +11,8 @@ procura é uma forma gratuita de não encontrar nada. É o risco N8.
 from __future__ import annotations
 
 import unicodedata
+
+from ..core.idioma import L
 from dataclasses import dataclass, field
 
 
@@ -42,10 +44,12 @@ class Hit:
 
     @property
     def badge(self) -> str:
+        from ..core.idioma import L
+
         return {
-            "exercise": "exercício",
-            "concept": "conceito",
-            "page": "página",
+            "exercise": L("exercício", "exercise", "exercice"),
+            "concept": L("conceito", "concept", "concept"),
+            "page": L("página", "page", "page"),
         }.get(self.kind, self.kind)
 
 
@@ -115,7 +119,7 @@ def build(exercises, concepts, pages=()) -> Index:
     for exercise in exercises:
         index.add(
             Hit("exercise", exercise.id, exercise.title,
-                f"nível {int(exercise.level)}"),
+                L("nível", "level", "niveau") + f" {int(exercise.level)}"),
             exercise.id,
             exercise.title,
             exercise.statement,
@@ -124,7 +128,7 @@ def build(exercises, concepts, pages=()) -> Index:
     for concept in concepts:
         index.add(
             Hit("concept", concept.id, concept.name,
-                f"nível {int(concept.level)}"),
+                L("nível", "level", "niveau") + f" {int(concept.level)}"),
             concept.id,
             concept.name,
         )

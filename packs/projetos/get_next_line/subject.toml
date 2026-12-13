@@ -51,3 +51,19 @@ e `nm -u` mostra o `lseek` se o usares.
 Confirma no teu subject se `libft` é permitido: em algumas versões não é, e
 tens de escrever as funções auxiliares no `get_next_line_utils.c`.
 """
+notes_en = """
+Three things the moulinette tests that make you fail.
+
+**The returned line includes the `\\n`**, except for the last line of a file
+that does not end in a newline. At the end, it returns NULL.
+
+**A `static` variable to keep what was left over** from the previous read. It
+is the whole point of the exercise, and it is also where the memory leak shows
+up: at the end of the file, what is kept must be freed.
+
+**No `lseek`, and no reading the whole file at once.** The subject forbids
+both, and `nm -u` shows `lseek` if you use it.
+
+Check your subject for whether `libft` is allowed: in some versions it is not,
+and you have to write the helper functions in `get_next_line_utils.c`.
+"""

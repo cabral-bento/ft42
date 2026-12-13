@@ -161,7 +161,7 @@ def test_lingua_guardada_e_relida(tmp_path, monkeypatch):
     from ft42 import app
 
     monkeypatch.setattr(app, "CONFIG", tmp_path / "lang")
-    assert app.saved_lang() == "pt"
+    assert app.saved_lang() == "en", "sem escolha, a interface é em inglês"
     app.save_lang("fr")
     assert app.saved_lang() == "fr"
 
@@ -180,7 +180,7 @@ def test_ficheiro_de_lingua_corrompido_recua(tmp_path, monkeypatch):
     config = tmp_path / "lang"
     config.write_text("klingon\n")
     monkeypatch.setattr(app, "CONFIG", config)
-    assert app.saved_lang() == "pt"
+    assert app.saved_lang() == "en"
 
 
 # ===========================================================================

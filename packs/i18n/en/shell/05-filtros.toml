@@ -1,0 +1,611 @@
+#  English text for packs/shell/05-filtros.toml.
+
+[[exercise]]
+id = "shell/051"
+title = '''Counting the lines that match'''
+statement = '''
+The file `registo.txt` has log lines, some with `ERRO` and others with `INFO`.
+
+**Write the command that prints how many lines contain `ERRO`** — only the
+number, without the lines.
+
+Do not use a pipe: `grep` knows how to count.'''
+hints = ['''`grep` has an option that counts instead of showing.''', '''It is the initial of *count*.''', '''`grep -c ERRO registo.txt`''']
+explanation = '''
+`-c` counts **lines**, not occurrences: a line with two `ERRO` counts once. To
+count occurrences, `grep -o ERRO f | wc -l`.
+
+`grep -c` is better than `grep ERRO f | wc -l` for two reasons: it is one
+process instead of two, and it is not fooled by a last line with no newline —
+`wc -l` counts newlines, and a file that does not end in `\n` loses one.'''
+cases = ['''there are three errors''', '''there are none''']
+
+[[exercise]]
+id = "shell/052"
+title = '''Only the part that matches'''
+statement = '''
+The file `texto.txt` has numbers in the middle of sentences.
+
+**Write the command that prints every number in the file, one per line**,
+without the rest of the text.
+
+The pattern for "one or more digits" is `[0-9]\+`.'''
+hints = ['''There is a `grep` option that shows only the part that matched.''', '''It is the initial of *only matching*.''', '''`grep -o '[0-9]\+' texto.txt`''']
+explanation = '''
+`-o` changes what comes out: instead of the whole line, only the piece that
+matched — and one piece per line, even when there were two on the same line. It
+is what turns `grep` from a filter into an **extractor**.
+
+The single quotes around the pattern are not decoration: without them, the
+shell would try to expand `[0-9]` as a file-name glob, and the pattern that
+reaches `grep` would depend on what is in the folder.'''
+cases = ['''numbers in the middle of the text''', '''two on the same line''']
+
+[[exercise]]
+id = "shell/053"
+title = '''Whole word'''
+statement = '''
+The file `nomes.txt` has `ana`, `banana` and `ana maria`.
+
+**Write the command that prints only the lines where `ana` appears as a whole
+word** — the `banana` line must not come out.'''
+hints = ['''`grep ana` matches `banana`, because it looks for the piece of text.''', '''The option that requires a whole word is the initial of *word*.''', '''`grep -w ana nomes.txt`''']
+explanation = '''
+`-w` requires that what comes before and after is not a letter, digit or
+underscore. It is the difference between searching for text and searching for a
+word, and it is the option missing from half the searches that return too much.
+
+The alternative without `-w` is a pattern with boundaries: `grep '\bana\b'`.
+`-w` is shorter and says what it means.'''
+cases = ['''ana, banana, ana maria''']
+
+[[exercise]]
+id = "shell/054"
+title = '''With the line number'''
+statement = '''
+**Write the command that prints the lines of `codigo.c` that contain `malloc`,
+each one preceded by its line number.**
+
+It is what an editor does when it searches, and it lets you jump straight
+there.'''
+hints = ['''The option is the initial of *number*.''', '''The output format is `number:line`.''', '''`grep -n malloc codigo.c`''']
+explanation = '''
+`-n` puts `number:` before each line. The colon format is not a coincidence: it
+is what `vim`, `emacs` and modern editors know how to read to jump to the line —
+which is why `grep -n` is the way to produce a list of places to visit.
+
+With `-r` across several folders, the format becomes `file:number:line`, and it
+is exactly what `grep -rn` over a whole project returns.'''
+cases = ['''two calls to malloc''']
+
+[[exercise]]
+id = "shell/055"
+title = '''Two words at once'''
+statement = '''
+**Write the command that prints the lines of `registo.txt` that contain `ERRO`
+or `AVISO`.**
+
+With an extended regular expression, the alternative is written with `|`.'''
+hints = ['''The `-E` option turns on extended regular expressions.''', '''In them, `a|b` means "a or b".''', '''`grep -E 'ERRO|AVISO' registo.txt`''']
+explanation = '''
+Without `-E`, `|` is an ordinary character and `grep` looks literally for
+`ERRO|AVISO`. With it, it is an alternative.
+
+The single quotes are mandatory: without them, the **shell** sees the `|` first
+and builds a pipe — the command would become "search for ERRO and send the
+result to the program AVISO", which does not exist.
+
+The other two ways to do it: `grep -e ERRO -e AVISO f` (no regex) and `egrep`,
+which is `grep -E` under another name and is obsolete.'''
+cases = ['''errors and warnings''']
+
+[[exercise]]
+id = "shell/056"
+title = '''What comes after the error'''
+statement = '''
+**Write the command that prints the lines with `ERRO` from `registo.txt` and,
+with each one, the two lines that follow.**
+
+That is how you read a log: the error rarely explains itself.'''
+hints = ['''There are options to show context: before, after, or on both sides.''', '''`-A` is *after* and takes the number of lines.''', '''`grep -A2 ERRO registo.txt`''']
+explanation = '''
+Three context options: `-A2` (two after), `-B2` (two before) and `-C2` (two on
+each side). Between separate blocks, `grep` prints a line with `--`.
+
+It is the option that turns `grep` into a log reader: the error message is one
+line and the cause is in the following ones — the call stack, the file path,
+the value that failed.'''
+cases = ['''context after the error''']
+
+[[exercise]]
+id = "shell/057"
+title = '''Which files contain it'''
+statement = '''
+The folder has `a.c`, `b.c` and a subfolder `src` with `c.c`. Two of them use
+`malloc`.
+
+**Write the command that prints only the *names* of the files that contain
+`malloc`, below the current folder** — not the lines.'''
+hints = ['''`-r` goes down through subfolders.''', '''And there is an option that shows only the file name: *files with matches*.''', '''`grep -rl malloc .`''']
+explanation = '''
+`-l` (lowercase L, for *files with matches*) changes the output to a list of
+names, one per line, and stops reading each file at the first hit — so it is
+faster than showing the lines.
+
+It is the way to answer "where is this used?" in a project, and what you pass
+to `xargs` to open them all at once. The opposite is `-L`, which lists the ones
+that do **not** contain it.'''
+cases = ['''two of three files''']
+
+[[exercise]]
+id = "shell/058"
+title = '''Sorting numbers'''
+statement = '''
+The file `numeros.txt` has one number per line: `9`, `10`, `2`, `100`.
+
+**Write the command that prints them sorted from smallest to largest.**
+
+`sort` on its own does not work: alphabetically, `10` comes before `9`.'''
+hints = ['''`sort` compares text by default.''', '''The option that makes it compare values is the initial of *numeric*.''', '''`sort -n numeros.txt`''']
+explanation = '''
+Alphabetically, `100` comes before `2`, because `1` comes before `2` in the
+first character. `-n` compares the value.
+
+It is the most common mistake in any counting pipeline: `sort | uniq -c | sort
+-r` sorts the counts as text, and puts `9` above `10`. The right form is
+`sort -rn`.
+
+For numbers with decimals and thousands separators there are `-g` and `-h`
+("human", which understands `2K` and `3M`) — `-h` is what makes `du -h | sort
+-h` give what you expect.'''
+cases = ['''nine, ten, two, a hundred''', '''with negatives''']
+
+[[exercise]]
+id = "shell/059"
+title = '''Sorting by a column'''
+statement = '''
+The file `notas.csv` has lines `nome,nota`.
+
+**Write the command that prints it sorted by the grade, from lowest to
+highest.**
+
+The separator is the comma and the grade is the second field.'''
+hints = ['''`-t` says what the field separator is.''', '''`-k` says which field to sort by, counting from 1.''', '''`sort -t, -k2 -n notas.csv`''']
+explanation = '''
+Three options that go together: `-t,` for the separator, `-k2` for the field
+and `-n` to compare values.
+
+Without `-t`, the separator is "whitespace" and the line `ana,15` is **one**
+field only — `-k2` would have nothing to compare and the sorting would come out
+alphabetical by the whole line.
+
+`-k` accepts ranges: `-k2,2` is "only field 2" and `-k2` is "from field 2 to the
+end of the line". With data where the next field also counts, the difference
+shows.'''
+cases = ['''three students''', '''with a tie''']
+
+[[exercise]]
+id = "shell/060"
+title = '''Sorting and dropping repeats'''
+statement = '''
+The file `palavras.txt` has repeated words, out of order.
+
+**Write the command that prints each word only once, in alphabetical order** —
+with a single command, no pipe.'''
+hints = ['''`sort | uniq` does this in two steps.''', '''`sort` has an option that does it alone: the initial of *unique*.''', '''`sort -u palavras.txt`''']
+explanation = '''
+`sort -u` is `sort | uniq` in one process. It makes a difference on large files,
+and it is one less thing to type.
+
+What it does **not** do is count: for that it is still `sort | uniq -c`. And
+uniqueness is by the sort keys, not by the line: with `-k2 -u`, two different
+lines with the same field 2 count as repeats, and one of them disappears. It is
+an unpleasant surprise worth knowing in advance.'''
+cases = ['''repeated words''']
+
+[[exercise]]
+id = "shell/061"
+title = '''Only the ones that repeat'''
+statement = '''
+The file `emails.txt` has addresses, some repeated.
+
+**Write the command that prints only the addresses that appear more than once,
+each one only once.**
+
+`uniq` only sees repeats that are next to each other — so there is a step
+before it.'''
+hints = ['''`uniq` has an option to show only the repeats: the initial of *duplicate*.''', '''But it only compares lines **next to each other**.''', '''`sort emails.txt | uniq -d`''']
+explanation = '''
+`uniq -d` prints one line per group with more than one element. `-u` does the
+opposite: only the ones that appear once.
+
+The `sort` before it is not optional, and it is the `uniq` trap: it compares
+each line with the **previous** one, so on an unsorted file it sees nothing. It
+is also what makes it fast and able to process a file of any size without
+keeping it in memory.'''
+cases = ['''two repeated''', '''none repeated''']
+
+[[exercise]]
+id = "shell/062"
+title = '''Only the ones that appear once'''
+statement = '''
+With the same `emails.txt`, **write the command that prints only the addresses
+that appear exactly once.**'''
+hints = ['''It is the mirror option of the previous exercise.''', '''The initial of *unique*, in `uniq`.''', '''`sort emails.txt | uniq -u`''']
+explanation = '''
+Three options that get confused and do different things:
+
+- `uniq` — one line per group (every value, without repeats);
+- `uniq -d` — only the values that repeat;
+- `uniq -u` — only the values that do **not** repeat.
+
+And one that is not from `uniq`: `sort -u`, which does the same as `uniq` on
+its own. Knowing which of the four answers the question is half the work of
+cleaning a list.'''
+cases = ['''two unique''']
+
+[[exercise]]
+id = "shell/063"
+title = '''Cutting by position'''
+statement = '''
+The file `datas.txt` has dates in the format `2024-01-15`, one per line.
+
+**Write the command that prints only the year of each one** — the first four
+characters.'''
+hints = ['''`cut` cuts by fields **or** by characters.''', '''The character option is the initial of *characters*, and it accepts a range.''', '''`cut -c1-4 datas.txt`''']
+explanation = '''
+`-c` counts characters starting from 1, and `1-4` is a range closed on both
+sides — unlike Python slices, which exclude the end.
+
+Ranges accept open forms: `-c5-` is "from the fifth to the end" and `-c-4` is
+"up to the fourth". And they accept lists: `-c1,3,5`.
+
+Cutting by position only works with fixed-width data. With data separated by a
+character, it is the `-d` and `-f` of the next exercise.'''
+cases = ['''three dates''']
+
+[[exercise]]
+id = "shell/064"
+title = '''Cutting two fields'''
+statement = '''
+The file `pessoas.csv` has lines `nome,idade,cidade`.
+
+**Write the command that prints only the name and the city of each line**,
+separated by a comma, in the order they are in.'''
+hints = ['''`-d` sets the separator and `-f` picks the fields.''', '''You can ask for several fields separated by commas: `-f1,3`.''', '''`cut -d, -f1,3 pessoas.csv`''']
+explanation = '''
+`-f` accepts lists (`1,3`) and ranges (`2-4`, `3-`). The **output** separator is
+the same as the input one, unless you change it with `--output-delimiter`.
+
+Two limitations that lead to `awk`: `cut` does not reorder fields (`-f3,1`
+gives the same as `-f1,3`) and it does not understand quoted fields in a CSV
+(`"Silva, Ana",30` splits in two wrong places).
+
+And the default that catches everyone: without `-d`, the separator is the
+**tab**, not the space.'''
+cases = ['''three people''']
+
+[[exercise]]
+id = "shell/065"
+title = '''Deleting characters'''
+statement = '''
+The file `numeros.txt` has numbers with dots separating the thousands: `1.234`,
+`56.789`.
+
+**Write the command that prints the numbers without the dots.**'''
+hints = ['''`tr` has an option to delete instead of swap: the initial of *delete*.''', '''`tr` only reads from stdin: you need `<` or a pipe.''', '''`tr -d . < numeros.txt`''']
+explanation = '''
+`tr` is the only one of these filters that does **not** accept a file name: it
+always reads from stdin. Hence the `<`, which is shell redirection and not an
+option of the command.
+
+`-d` deletes every character in the set. With larger sets: `tr -d '0-9'`
+deletes the digits, `tr -d '[:punct:]'` deletes all punctuation.
+
+And do not confuse it with `sed`: `tr` works **character by character**, so
+`tr -d ab` deletes every `a` and every `b`, not the sequence `ab`.'''
+cases = ['''thousands with a dot''']
+
+[[exercise]]
+id = "shell/066"
+title = '''Squeezing repeats'''
+statement = '''
+The file `texto.txt` has extra spaces between the words.
+
+**Write the command that prints the text with each run of spaces reduced to a
+single one.**'''
+hints = ['''The option is the initial of *squeeze*.''', '''It takes the set of characters to squeeze: `' '`.''', '''`tr -s ' ' < texto.txt`''']
+explanation = '''
+`-s` replaces each run of repeated characters from the set with a single one.
+It is the shortest way to normalise spacing before splitting a line into
+fields.
+
+It combines with swapping: `tr -s ' ' '\n'` squeezes the spaces **and** swaps
+them for newlines — which turns a text into a list of words, and is the first
+step of the word-counting recipe.'''
+cases = ['''extra spaces''']
+
+[[exercise]]
+id = "shell/067"
+title = '''A text, one word per line'''
+statement = '''
+**Write the command that prints each word of `texto.txt` on a line of its own**,
+with no empty lines.
+
+Use `tr` to squeeze and swap the spaces in one go.'''
+hints = ['''`tr` swaps the first set for the second, character by character.''', '''You want to swap the space for a newline, and squeeze the repeats.''', '''`tr -s ' ' '\n' < texto.txt`''']
+explanation = '''
+`tr -s ' ' '\n'` does two things at once: it swaps space for newline and
+squeezes the repeats, which avoids the empty lines that `tr ' ' '\n'` on its own
+would leave where there were two spaces.
+
+It is the first step of the shell's most used recipe:
+
+    tr -s ' ' '\n' < texto | sort | uniq -c | sort -rn | head
+
+One word per line, sort, count, sort by the count, keep the first ones.'''
+cases = ['''two lines of text''']
+
+[[exercise]]
+id = "shell/068"
+title = '''The three counts'''
+statement = '''
+**Write the command that prints, with numbers only and in the order
+lines-words-bytes, the three counts of `texto.txt`** — what `wc` gives by
+default, but without the file name at the end.
+
+Tip: `wc` does not print the name when it reads from stdin.'''
+hints = ['''`wc` on its own gives the three counts.''', '''The file name only appears when you give it the file name.''', '''`wc < texto.txt` — the redirection makes `wc` read from stdin.''']
+explanation = '''
+The difference between `wc f` and `wc < f` is the name: in the first case `wc`
+knows the name and prints it, in the second it gets an anonymous stream.
+
+It looks like a detail and it is the reason half the counting pipelines have a
+useless `cat` in front — `cat f | wc -l` exists to remove the name from the
+output, and `< f` does the same without the extra process.
+
+And the third count is **bytes**, not characters: in a file with accents,
+`wc -c` and `wc -m` give different numbers.'''
+cases = ['''two lines''']
+
+[[exercise]]
+id = "shell/069"
+title = '''From the third line to the end'''
+statement = '''
+The file `dados.csv` has two header lines before the data.
+
+**Write the command that prints the file from the third line on**, without the
+header.'''
+hints = ['''`tail -3` gives the last three: that is not it.''', '''With a `+` before the number, `tail` counts from the start.''', '''`tail -n +3 dados.csv`''']
+explanation = '''
+`tail -n +3` is "from line 3 on", and `tail -n 3` is "the last 3". The `+`
+changes the direction of the count, and it is one of the least obvious syntaxes
+of the Unix tools.
+
+It is the idiom for skipping headers before processing a CSV, and it combines
+with `head` to take a window from the middle: `tail -n +10 f | head -5` gives
+lines 10 to 14.'''
+cases = ['''two header lines''']
+
+[[exercise]]
+id = "shell/070"
+title = '''Seeing and saving at the same time'''
+statement = '''
+**Write the command that sorts `palavras.txt`, saves the sorted result in
+`ordenado.txt` and at the same time prints it on screen.**
+
+A single command, with a pipe. The file must end up created.'''
+hints = ['''There is a command that writes to a file **and** lets through what it got.''', '''It is named after the T-shaped piece of a pipe.''', '''`sort palavras.txt | tee ordenado.txt`''']
+explanation = '''
+`tee` writes to the file and passes everything on to stdout, so it can sit in
+the middle of a pipeline without interrupting it. It is the pipeline debugging
+tool: `a | tee seen | b` shows what `b` received.
+
+With `-a` it appends instead of truncating. And `sudo tee` solves the classic
+problem of `sudo echo x > /protected/file` not working — because the
+redirection is done by the shell, which is not root.'''
+cases = ['''sorts and saves''']
+
+[[exercise]]
+id = "shell/071"
+title = '''Side by side'''
+statement = '''
+The folder has `nomes.txt` and `notas.txt`, with the same number of lines.
+
+**Write the command that prints the two columns side by side**, separated by a
+tab: the name and the grade on the same line.'''
+hints = ['''There is a command that joins files by columns instead of concatenating them.''', '''`cat` joins underneath; this one joins alongside.''', '''`paste nomes.txt notas.txt`''']
+explanation = '''
+`paste` joins line by line, with a tab between the columns (change it with
+`-d`). `cat` joins one file after the other; `paste` joins one next to the
+other.
+
+And it has a useful trick: `paste -d, - -` reads stdin **twice** and joins the
+lines two by two — the shortest way to turn a list of lines into pairs.'''
+cases = ['''names and grades''']
+
+[[exercise]]
+id = "shell/072"
+title = '''What is in both'''
+statement = '''
+The folder has `ontem.txt` and `hoje.txt`, both **already sorted**, with user
+names.
+
+**Write the command that prints only the names that are in both files**, one
+per line and with no leading spaces.'''
+hints = ['''There is a command to compare two sorted files, column by column.''', '''It gives three columns: only in the first, only in the second, in both. The options **suppress** columns.''', '''`comm -12 ontem.txt hoje.txt` — suppresses columns 1 and 2, leaving the 3rd.''']
+explanation = '''
+`comm` prints three columns: what is only in the first, only in the second, and
+in both. The options `-1`, `-2` and `-3` **suppress** the matching column — so
+`-12` leaves only "in both".
+
+The three questions and the three answers:
+
+- what is in both: `comm -12 a b`
+- what is only in `a`: `comm -23 a b`
+- what is only in `b`: `comm -13 a b`
+
+And the condition: both files **must** be sorted. With unsorted files `comm`
+gives wrong results and warns on stderr.'''
+cases = ['''two in common''']
+
+[[exercise]]
+id = "shell/073"
+title = '''What disappeared'''
+statement = '''
+With the same `ontem.txt` and `hoje.txt`, **write the command that prints the
+names that were there yesterday and are no longer there today.**'''
+hints = ['''You want the first column: what is only in the first file.''', '''Suppress the other two.''', '''`comm -23 ontem.txt hoje.txt`''']
+explanation = '''
+It is the question "what left?", and the mirror one — `comm -13` — is "what
+came in?". Two sorted lists and one command line answer what a program with two
+nested loops would do.
+
+It is also the way to compare two states of a system: yesterday's file list
+against today's, the package list before and after an install, the ids a test
+produced against the ones it produces now.'''
+cases = ['''one disappeared''']
+
+[[exercise]]
+id = "shell/074"
+title = '''Joining by a common field'''
+statement = '''
+The folder has `idades.txt` (`nome idade`) and `cidades.txt` (`nome cidade`),
+both sorted by name.
+
+**Write the command that prints `nome idade cidade` for the names that appear
+in both files.**'''
+hints = ['''There is a command that does what a database calls a *join*.''', '''By default, it joins on the first field of each file.''', '''`join idades.txt cidades.txt`''']
+explanation = '''
+`join` joins two tables on a common field — the central operation of any
+database, in one shell command.
+
+By default: field 1 on each side, "whitespace" as the separator, and only the
+lines that match on both sides. With `-1 2 -2 3` you pick other fields, with
+`-t,` the separator, and with `-a1` you also include the lines of the first
+file with no match (the *left join*).
+
+And the condition again: both files must be **sorted by the join field**. It is
+the reason almost every real `join` is preceded by two `sort`s.'''
+cases = ['''three names in common''', '''one with no match''']
+
+[[exercise]]
+id = "shell/075"
+title = '''Numbering the lines'''
+statement = '''
+**Write the command that prints `texto.txt` with each line numbered**, using
+`cat`.
+
+It is the equivalent of `cat -n`, and it is what you use to talk about a
+specific line with someone else.'''
+hints = ['''`cat` has an option that numbers.''', '''It is the initial of *number*.''', '''`cat -n texto.txt`''']
+explanation = '''
+`cat -n` numbers **every** line; `cat -b` numbers only the non-empty ones. `nl`
+does the same with more control (`-w` for the width, `-s` for the separator,
+`-ba` to number everything) and it is what you use when the numbering is part
+of the output and not just for reading.
+
+Both number the stream, not the file: `cat a b | cat -n` numbers from 1 to the
+end of both, and `cat -n a b` does the same — but `grep -n` starts again in each
+file.'''
+cases = ['''three lines''']
+
+[[exercise]]
+id = "shell/076"
+title = '''Backwards'''
+statement = '''
+**Write the command that prints the lines of `texto.txt` in reverse order** —
+the last one first.'''
+hints = ['''The command's name is `cat` backwards.''', '''It is not `rev`: that one reverses the characters of each line.''', '''`tac texto.txt`''']
+explanation = '''
+`tac` reverses the order of the **lines**; `rev` reverses the **characters** of
+each line. Two similar commands that answer different questions, and mixing
+them up gives output that looks only slightly wrong.
+
+`tac` is useful in logs, where the most recent is at the end: `tac registo.txt
+| head -5` gives the last five entries, most recent first — the reverse of what
+`tail -5` gives.'''
+cases = ['''three lines''']
+
+[[exercise]]
+id = "shell/077"
+title = '''Aligning in columns'''
+statement = '''
+The file `tabela.txt` has lines with fields separated by spaces, of different
+widths.
+
+**Write the command that prints it with the columns aligned.**'''
+hints = ['''There is a command whose name is "column".''', '''The `-t` option builds a table from the fields.''', '''`column -t tabela.txt`''']
+explanation = '''
+`column -t` reads the whole input, measures the widest column and only then
+writes — there is no other way to align. It is the reason you cannot align an
+endless stream.
+
+With `-s` you choose the input separator (`column -t -s,` for CSV) and with `-o`
+the output one. It is the finishing touch of any report built with filters, and
+it replaces counting spaces by hand in a `printf`.'''
+cases = ['''three misaligned lines''']
+
+[[exercise]]
+id = "shell/078"
+title = '''Generating a sequence'''
+statement = '''
+**Write the command that prints the numbers from 1 to 10, one per line**,
+without writing any of them by hand.'''
+hints = ['''There is a command that generates sequences of numbers.''', '''The name is short for *sequence*.''', '''`seq 10`''']
+explanation = '''
+`seq 10` gives 1 to 10; `seq 2 10` gives 2 to 10; `seq 0 2 10` goes in steps of
+two. It is the way to generate data to test a pipeline without creating files.
+
+It is also the honest way to repeat a command N times in a POSIX shell:
+`for i in $(seq 5); do ...; done`. bash has `{1..5}`, which is faster because it
+does not start a process — but it does not exist in `sh`, and a script with the
+shebang `#!/bin/sh` that uses `{1..5}` gets literally `{1..5}`.'''
+cases = ['''one to ten''']
+
+[[exercise]]
+id = "shell/079"
+title = '''The order in the pipeline matters'''
+statement = '''
+The file `registo.txt` has many lines, few of them with `ERRO`.
+
+**Write the pipeline that prints, sorted, only the lines with `ERRO`** —
+filtering **before** sorting.
+
+The result is the same in both orders; the cost is not.'''
+hints = ['''Two steps: pick the lines and sort them.''', '''Filter first: sorting the whole file to then throw almost everything away is wasted work.''', '''`grep ERRO registo.txt | sort`''']
+explanation = '''
+The two orders give the same result and have different costs: `grep | sort`
+sorts the few lines that matter, `sort | grep` sorts **all** of them. On a
+one-gigabyte log, it is the difference between instant and unusable.
+
+The general rule of any pipeline: **reduce first**. Filter, cut columns, and
+only then sort, count or join.
+
+It is the same rule as a database's query plans, and the reason `WHERE` comes
+before `ORDER BY`.'''
+cases = ['''few errors in many lines''']
+
+[[exercise]]
+id = "shell/080"
+title = '''What shows up most often'''
+statement = '''
+The file `acessos.txt` has one IP address per line, repeated.
+
+**Write the pipeline that prints the three most frequent addresses, from most to
+least frequent**, with the count in front of each — the format `uniq -c` gives.'''
+hints = ['''There are four steps: sort, count, sort by the count, cut.''', '''`uniq -c` only counts repeats next to each other — so `sort` comes first.''', '''`sort f | uniq -c | sort -rn | head -3`''']
+explanation = '''
+It is the most used recipe in the shell, and worth knowing by heart:
+
+    sort | uniq -c | sort -rn | head
+
+**`sort`** brings equal ones together, because `uniq` only sees repeats that
+are next to each other. **`uniq -c`** counts each group. **`sort -rn`** sorts by
+the count, largest first — and `-n` is essential, otherwise `9` comes after
+`10`. **`head`** keeps the first ones.
+
+It answers "who accessed most", "which error shows up most", "what is the most
+frequent word", "which file changes most often" — all with the same four
+steps.'''
+cases = ['''three most frequent ips''']

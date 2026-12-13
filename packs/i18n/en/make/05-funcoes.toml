@@ -1,0 +1,890 @@
+#  English text for packs/make/05-funcoes.toml.
+
+[[exercise]]
+id = "make/051"
+title = '''subst: replacing text'''
+statement = '''
+The function `$(subst velho,novo,texto)` replaces every occurrence.
+
+**Write a Makefile with `SRCS = main.c util.c` and a target `mostrar` that
+prints the sources with `.c` replaced by `.o`, using `subst`.**
+
+The recipe is `@echo $(OBJS)`, and the target is `.PHONY`.'''
+hints = ['''The form is `$(subst from,to,text)` — with no spaces after the commas.''', '''`OBJS = $(subst .c,.o,$(SRCS))`''']
+explanation = '''
+`subst` replaces text everywhere, without looking at patterns: it would replace
+the `.c` in the middle of a name like `main.config`. It is the simplest function
+and the least precise.
+
+Spaces after the commas **count**: `$(subst .c, .o, $(SRCS))` replaces `.c` with
+` .o` (with a leading space) and searches inside ` $(SRCS)`. It is the number one
+mistake with make functions, and the result is a list with extra spaces that
+only causes problems three rules later.'''
+
+[[exercise]]
+id = "make/052"
+title = '''patsubst: replacing by pattern'''
+statement = '''
+`patsubst` replaces by **pattern**, with `%` matching anything.
+
+**With `SRCS = main.c util.c`, write a target `mostrar` that prints the derived
+objects with `$(patsubst %.c,%.o,$(SRCS))`.**'''
+hints = ['''The form is `$(patsubst pattern,replacement,text)`.''', '''`OBJS = $(patsubst %.c,%.o,$(SRCS))`''']
+explanation = '''
+`%` matches anything and **reappears** on the other side: `%.c` → `%.o` keeps the
+name and swaps the extension.
+
+The difference from `subst`: `patsubst` works word by word and anchors the
+pattern to the whole word. `$(patsubst %.c,%.o,main.config)` changes nothing,
+while `subst` would ruin the name.
+
+It is the function that does the work in every 42 Makefile.'''
+
+[[exercise]]
+id = "make/053"
+title = '''The short form'''
+statement = '''
+There is a shorthand for `patsubst` to swap suffixes: `$(VAR:.c=.o)`.
+
+**With `SRCS = main.c util.c parse.c`, write a target `mostrar` that prints the
+objects using that short form.**'''
+hints = ['''The form is `$(VARIABLE:old-suffix=new-suffix)`.''', '''`OBJS = $(SRCS:.c=.o)`''']
+explanation = '''
+`$(SRCS:.c=.o)` is `patsubst` in disguise, and it is the form you see in 99% of
+Makefiles — because it is short and because swapping the extension is the only
+case that comes up every day.
+
+What it does **not** do: change folder. `$(SRCS:.c=obj/%.o)` does not work — the
+short form only knows how to swap the end. For `src/main.c → obj/main.o` it
+really is the full `patsubst`, and that is exercise 063.'''
+
+[[exercise]]
+id = "make/054"
+title = '''addprefix'''
+statement = '''
+**With `NAMES = main util`, write a target `mostrar` that prints the names with
+`obj/` in front of each one**, using `addprefix`.
+
+The output is `obj/main obj/util`.'''
+hints = ['''The form is `$(addprefix prefix,list)`.''', '''No space after the comma: `$(addprefix obj/,$(NAMES))`.''']
+explanation = '''
+`addprefix` puts the prefix on **each** word, which is different from sticking
+it in front of the whole text.
+
+The space after the comma is the trap: `$(addprefix obj/, $(NAMES))` gives
+`obj/ main obj/ util` — with the space inside the prefix. Since the result is
+just text, make does not complain; the complaint comes from the compiler, three
+rules later, saying it cannot find a file called `obj/`.'''
+
+[[exercise]]
+id = "make/055"
+title = '''addsuffix'''
+statement = '''
+**With `NAMES = main util`, print the names with `.o` at the end of each one**,
+using `addsuffix`, in a target `mostrar`.
+
+The output is `main.o util.o`.'''
+hints = ['''The form is `$(addsuffix suffix,list)`.''', '''`OBJS = $(addsuffix .o,$(NAMES))`''']
+explanation = '''
+`addsuffix` is the mirror of `addprefix`. Together, they build paths from names:
+
+    OBJS = $(addprefix obj/,$(addsuffix .o,$(NAMES)))
+
+It reads from the inside out: first the suffix, then the prefix. It is the way to
+have a list of **names** in the Makefile (which is what reads well) and derive
+from it the paths of the sources and the objects.'''
+
+[[exercise]]
+id = "make/056"
+title = '''notdir: just the name'''
+statement = '''
+**With `SRCS = src/main.c src/parse/util.c`, print only the file names, without
+the folders**, using `notdir`.
+
+The output is `main.c util.c`.'''
+hints = ['''The function is called `notdir` — "not the directory".''', '''`NOMES = $(notdir $(SRCS))`''']
+explanation = '''
+`notdir` is the shell's `basename`, applied to each word. It serves the most
+common pattern of a project with subfolders:
+
+    OBJS = $(addprefix obj/,$(notdir $(SRCS:.c=.o)))
+
+Sources spread across several folders, objects all in one.
+
+It has a known danger: two files with the same name in different folders
+(`src/a/util.c` and `src/b/util.c`) collapse into the same `obj/util.o`, and one
+overwrites the other. It is one of the hardest bugs to see in a big Makefile.'''
+
+[[exercise]]
+id = "make/057"
+title = '''dir: just the folder'''
+statement = '''
+**With `SRCS = src/main.c lib/util.c`, print the folder of each one**, using
+`dir`.
+
+The output is `src/ lib/` — with the trailing slash.'''
+hints = ['''The function is `dir`, and it is the mirror of `notdir`.''', '''`PASTAS = $(dir $(SRCS))`''']
+explanation = '''
+`dir` leaves the trailing slash — `src/`, not `src`. That is deliberate: it lets
+you join with `$(dir $(X))obj/` without thinking about the slash.
+
+And for a file with no folder, `dir` returns `./`. One more reason not to compare
+the result with fixed text: `$(dir main.c)` is `./`, not empty.
+
+The function used with it most is `sort`, for the list of folders to create:
+`$(sort $(dir $(OBJS)))` gives each folder only once.'''
+
+[[exercise]]
+id = "make/058"
+title = '''basename and suffix'''
+statement = '''
+**With `F = src/main.c`, print two lines**: the path without the extension
+(`$(basename ...)`) and the extension (`$(suffix ...)`).
+
+The output is `src/main` and `.c`.'''
+hints = ['''**make**'s `basename` removes the extension and keeps the folder.''', '''Two `@echo`s, one per line.''']
+explanation = '''
+Watch out for the naming trap: **make**'s `basename` is not the **shell**'s
+`basename`.
+
+| function | `src/main.c` gives |
+|---|---|
+| make's `$(basename ...)` | `src/main` |
+| the shell's `basename` | `main.c` |
+| make's `$(notdir ...)` | `main.c` |
+
+make's `basename` is "remove the extension"; the shell's is "remove the folder".
+Anyone who uses both in the same project mixes them up once a week.'''
+
+[[exercise]]
+id = "make/059"
+title = '''filter: keeping only some'''
+statement = '''
+**With `FILES = main.c util.h parse.c libft.a`, print only the `.c` files**,
+using `filter`.
+
+The output is `main.c parse.c`.'''
+hints = ['''The form is `$(filter pattern,list)`.''', '''`FONTES = $(filter %.c,$(FILES))`''']
+explanation = '''
+`filter` keeps the words that match the pattern; it accepts several patterns
+separated by spaces: `$(filter %.c %.h,$(FILES))`.
+
+It is the function that sorts out the dependency list of a rule that receives
+everything: `$(filter %.o,$^)` gives only the objects in `$^`, leaving out the
+library and the headers — and that is exactly what a link rule needs.'''
+
+[[exercise]]
+id = "make/060"
+title = '''filter-out: removing some'''
+statement = '''
+**With `SRCS = main.c util.c parse.c`, print the sources **without** `main.c`**,
+using `filter-out`.
+
+The output is `util.c parse.c`.'''
+hints = ['''`filter-out` is the mirror of `filter`.''', '''`LIB_SRCS = $(filter-out main.c,$(SRCS))`''']
+explanation = '''
+It is the function that lets you have **one** list of sources and two uses: the
+program uses all of them, the test library uses them without `main.c` — because
+two `main`s in the same executable do not link.
+
+That is how a project with unit tests is organised without duplicating the
+source list in two places, which is where the two lists stop matching.'''
+
+[[exercise]]
+id = "make/061"
+title = '''sort: sorting and deduplicating'''
+statement = '''
+**With `LISTA = pera maca pera uva`, print the list sorted and without
+repeats**, using `sort`.
+
+The output is `maca pera uva`.'''
+hints = ['''The function is `sort`, and it does both things at once.''', '''`LIMPA = $(sort $(LISTA))`''']
+explanation = '''
+make's `sort` sorts **and** removes repeats — unlike the shell's `sort`, which
+needs `-u`.
+
+The real use is deduplication: `$(sort $(dir $(OBJS)))` gives the list of
+folders to create, each once, even if there are twenty objects in each.
+
+The side effect of sorting almost never matters — and when it does (the order of
+the sources can change the link order), it is better not to use `sort`.'''
+
+[[exercise]]
+id = "make/062"
+title = '''words and word'''
+statement = '''
+**With `SRCS = a.c b.c c.c`, print three lines**: how many words there are
+(`words`), the second (`word 2`), and the first (`firstword`).
+
+The output is `3`, `b.c` and `a.c`.'''
+hints = ['''`words` counts, `word N,list` picks, `firstword` is the first.''', '''`word` counts from **1**, not 0.''']
+explanation = '''
+`word` counts from 1 — unlike practically every programming language, and it is
+one of make's small inconsistencies.
+
+`words` is useful in a progress message:
+
+    $(info a compilar $(words $(SRCS)) ficheiros)
+
+And `firstword` shows up in tricks like `$(firstword $(wildcard a b c))`, which
+is "the first of these that exists" — the way to look for a file in several
+places.'''
+
+[[exercise]]
+id = "make/063"
+title = '''Objects in another folder'''
+statement = '''
+**With `SRCS = src/main.c src/util.c`, print the objects in `obj/`** —
+`obj/main.o obj/util.o` — using a `patsubst` with a folder on both sides.'''
+hints = ['''`%` matches the middle part: `src/%.c` → `obj/%.o`.''', '''The short form `$(SRCS:.c=.o)` will not do: it only swaps the end.''']
+explanation = '''
+It is `patsubst` doing what the short form cannot: changing the folder and the
+extension at once.
+
+`%` matches `main` and `util` — the part between the prefix and the suffix — and
+reappears on the other side. It is the same idea as pattern rules, and that is
+why the rule that builds these objects is `obj/%.o: src/%.c`.
+
+With sources in **several** folders, `patsubst` with a fixed prefix is not
+enough, and the form is `addprefix` with the `notdir` from exercise 056.'''
+
+[[exercise]]
+id = "make/064"
+title = '''wildcard: what exists'''
+statement = '''
+The folder has `a.c`, `b.c` and `c.h`.
+
+**Write a target `mostrar` that prints the `.c` sources discovered with
+`wildcard`, sorted.**
+
+The output is `a.c b.c`.'''
+hints = ['''`$(wildcard *.c)` gives the files that exist.''', '''`wildcard`'s order is not guaranteed: wrap it in `$(sort ...)`.''']
+explanation = '''
+`wildcard` looks at the **disk**, at the moment make reads the Makefile. It is the
+opposite of `patsubst`, which only touches text.
+
+Two practical consequences:
+
+**The order is not guaranteed.** It comes from the file system. Hence `sort`,
+whenever the output is compared or the link order matters.
+
+**A file created by the build itself does not show up.** The Makefile has
+already been read. That is why `$(wildcard *.o)` to list objects is wrong — they
+do not exist yet — and the right list is derived from the sources.'''
+
+[[exercise]]
+id = "make/065"
+title = '''foreach: a loop over text'''
+statement = '''
+**With `DIRS = src lib`, print `src/main.c lib/main.c`** using `foreach` — which
+runs an expression for each word in the list.
+
+The form is `$(foreach variavel,lista,expressao)`.'''
+hints = ['''The loop variable is used like any other: `$(d)`.''', '''`CAMINHOS = $(foreach d,$(DIRS),$(d)/main.c)`''']
+explanation = '''
+`foreach` is make's loop, and it returns **text**: the result of each turn is
+joined with a space.
+
+The use worth knowing is discovering sources in several folders:
+
+    DIRS = src src/parse src/exec
+    SRCS = $(foreach d,$(DIRS),$(wildcard $(d)/*.c))
+
+Three folders, one line, and no source written by hand.
+
+The loop variable (`d`) exists only inside the `foreach` — and if there is a
+global variable with the same name, the outer one is not touched.'''
+
+[[exercise]]
+id = "make/066"
+title = '''Sources in several folders'''
+statement = '''
+The folder has `src/a.c`, `src/parse/b.c` and a `README` in each.
+
+**With `DIRS = src src/parse`, print every `.c` source from the two folders,
+sorted**, using `foreach` with `wildcard`.
+
+The output is `src/a.c src/parse/b.c` — in alphabetical order.'''
+hints = ['''`foreach` gives the folder, and `wildcard` discovers what is inside.''', '''The outer `sort` guarantees a predictable order.''']
+explanation = '''
+It is the idiom of any project with structure: the folders are written by hand
+(there are few and they change little), the sources are discovered (there are
+many and they change all the time).
+
+The alternative is `$(shell find src -name '*.c')`, which goes down through every
+subfolder without listing them — shorter, at the cost of starting a process
+every time the Makefile is read.
+
+The outer `sort` is not cosmetic: without it, the order depends on how the file
+system returns the names, and `make` on two machines could link the objects in
+different orders.'''
+
+[[exercise]]
+id = "make/067"
+title = '''shell: a command's output'''
+statement = '''
+The folder has `src/a.c` and `src/sub/b.c`.
+
+**Print every `.c` source below `src`, sorted, discovered with
+`$(shell find ...)`.**
+
+The output is `src/a.c src/sub/b.c`.'''
+hints = ['''`$(shell command)` is replaced by the command's output.''', '''Use `:=` and not `=`: otherwise `find` runs every time the variable is used.''']
+explanation = '''
+`$(shell ...)` runs the command when make **reads** the Makefile, and the output
+comes in as text (with newlines turned into spaces).
+
+The `:=` is not a matter of style. With `=`, the variable is recursive and `find`
+runs **every time the variable is used** — in a Makefile that uses it in five
+places, that is five `find`s per `make`.
+
+And `find` goes down through every subfolder without listing them, which is the
+advantage over `wildcard`. The price is a process, and that is why the two
+coexist.'''
+
+[[exercise]]
+id = "make/068"
+title = '''= is not :='''
+statement = '''
+**Write a Makefile that shows the difference between `=` and `:=`:**
+
+    A = $(C)
+    B := $(C)
+    C = valor
+
+**Print two lines: `A` and `B`.**
+
+The output is `valor` and an empty line.'''
+hints = ['''`=` is recursive: it is only evaluated when the variable is **used**.''', '''`:=` is evaluated on the line where it is — and there `C` does not exist yet.''']
+explanation = '''
+`=` is **recursive**: it stores the text `$(C)` and expands it when someone uses
+it — by then `C` already exists, and it gives `valor`.
+
+`:=` is **simple**: it expands right there, on the line where it is. `C` has not
+been defined yet, so `B` is empty.
+
+The practical rule:
+
+- `:=` for everything that comes from `$(shell ...)`, `$(wildcard ...)` or from
+  computations — it evaluates once and there are no surprises;
+- `=` when the value **has** to depend on something else defined further down,
+  which is rare and should be deliberate.
+
+The order of lines in a Makefile only matters because of this.'''
+
+[[exercise]]
+id = "make/069"
+title = '''if: choosing a value'''
+statement = '''
+**Write a Makefile in which `FLAGS` is `-O2` when `DEBUG` is empty, using
+`$(if ...)`, and print it.**
+
+The output is `-O2`. (With `make DEBUG=1 mostrar` it would be `-g`.)'''
+hints = ['''The form is `$(if condition,then,else)`.''', '''In make, "false" is **empty text**: anything else is true.''']
+explanation = '''
+In make, truth is simple: **empty text is false, everything else is true**. There
+is no `0` or `false` — `DEBUG=0` is true, because `0` is text.
+
+`$(if ...)` is a function and returns text, so it fits inside a variable. For
+blocks of lines — different rules, different variables — it is
+`ifeq`/`ifdef`, which is syntax and not a function, and it is the next concept.
+
+That is how you get a debug mode without duplicating the Makefile:
+`make DEBUG=1` changes the flags and nothing else.'''
+
+[[exercise]]
+id = "make/070"
+title = '''info: speaking while reading'''
+statement = '''
+**Write a Makefile that, when read, prints `fontes: 2` (with the number of
+sources computed by `words`), and that has a target `mostrar` which prints
+`pronto`.**
+
+With `SRCS = a.c b.c`. The output has both lines.'''
+hints = ['''`$(info text)` writes when make **reads** that line.''', '''Put it at the Makefile level, not inside a recipe.''']
+explanation = '''
+`$(info ...)` writes to stdout the moment make reads the line — before any recipe
+runs. It is the way to give context ("compiling in debug mode", "42 files") and
+to debug the Makefile itself.
+
+The three siblings:
+
+| function | does |
+|---|---|
+| `$(info ...)` | writes, and carries on |
+| `$(warning ...)` | writes with file and line, and carries on |
+| `$(error ...)` | writes and **stops** make |
+
+None of them is used inside a recipe: there, the lines are shell commands, and
+the message is an `echo`.'''
+
+[[exercise]]
+id = "make/071"
+title = '''Deriving objects and compiling'''
+statement = '''
+The folder has `main.c` and `util.c`.
+
+**Write a complete Makefile that: derives `OBJS` from `SRCS` with the short
+form, compiles each object with a pattern rule, and links `programa`.** With
+`all`, `clean`, `fclean`, `re` and `.PHONY`.'''
+hints = ['''`OBJS = $(SRCS:.c=.o)` derives the list.''', '''The pattern rule `%.o: %.c` serves every object.''']
+explanation = '''
+It is the minimal Makefile of any 42 project, and the point is that the source
+list appears **once**. Adding a file is adding a word to `SRCS`.
+
+What the functions did: they replaced the hand-written object list. In a version
+without them, adding `parse.c` meant touching two places — and the second is the
+one that gets forgotten, giving an object that `clean` never deletes.'''
+
+[[exercise]]
+id = "make/072"
+title = '''Objects in obj/, sources in src/'''
+statement = '''
+The folder has `src/main.c` and `src/util.c`.
+
+**Write a Makefile that compiles the objects into `obj/` and links
+`programa`.** The `obj/` folder has to be created by the recipe (`mkdir -p`),
+and `clean` deletes the objects.
+
+Use `$(patsubst src/%.c,obj/%.o,$(SRCS))` and a rule `obj/%.o: src/%.c`.'''
+hints = ['''The pattern rule has both folders: `obj/%.o: src/%.c`.''', '''`mkdir -p obj` in the recipe avoids the folder-does-not-exist error.''']
+explanation = '''
+Separating sources from objects is what keeps the project root clean — and it is
+mandatory in many 42 subjects.
+
+`mkdir -p` in the recipe is the simple form and it works. The elegant form is an
+**order-only** prerequisite:
+
+    obj/%.o: src/%.c | obj
+    obj:
+    →   mkdir -p obj
+
+The `|` says "the folder has to exist, but do not look at its date" — without it,
+each new object would change the folder's date and force everything to
+recompile. It is a topic for the advanced concept.'''
+
+[[exercise]]
+id = "make/073"
+title = '''Discovering the sources and compiling'''
+statement = '''
+The folder has `a.c`, `b.c` and `main.c`.
+
+**Write a Makefile that discovers the sources with `wildcard` (sorted), derives
+the objects and builds `programa`**, with `clean` and `fclean`.'''
+hints = ['''`SRCS = $(sort $(wildcard *.c))` discovers and sorts.''', '''The rest is the same as the Makefile in exercise 071.''']
+explanation = '''
+Discovering the sources is convenient and carries a risk worth knowing: a `.c`
+file forgotten in the folder — a test, an experiment, a renamed backup
+`main.c.old` — goes into the build without anyone noticing.
+
+42 subjects usually forbid this, and for a practical reason: the moulinette
+grades what **git** tracks, and a `wildcard` can pick up files that are not in
+the repository. With the list written by hand, what gets compiled is what is
+written.
+
+Knowing how to do both is what lets you choose.'''
+
+[[exercise]]
+id = "make/074"
+title = '''A library without main'''
+statement = '''
+The folder has `main.c`, `a.c` and `b.c`.
+
+**Write a Makefile that builds `libteste.a` with every source **except**
+`main.c`**, and an `all` target that builds it. With `clean` and `fclean`.
+
+Use `filter-out`.'''
+hints = ['''`filter-out main.c,$(SRCS)` takes `main.c` out of the list.''', '''The library is made with `ar rcs $@ $(OBJS)`.''']
+explanation = '''
+A library with a `main` inside gives a duplicate symbol error when someone links
+it into a program that also has `main`. That is why `filter-out` shows up in any
+project that has a library **and** an executable.
+
+And notice that `clean` deletes `$(OBJS)`, which is already the list **without**
+`main.o` — because `main.o` is never created. Derived lists stay consistent on
+their own, which is the argument for never writing a list twice.'''
+
+[[exercise]]
+id = "make/075"
+title = '''A message with the count'''
+statement = '''
+The folder has `a.c` and `b.c`.
+
+**Write a Makefile that, when read, announces how many sources it is going to
+compile with `$(info ...)` and `$(words ...)`, and that builds `libteste.a`.**
+
+The first line of output is `2 fontes`.'''
+hints = ['''`$(info ...)` goes at the Makefile level, after the variables.''', '''`$(info $(words $(SRCS)) fontes)`''']
+explanation = '''
+`info` runs when make reads the line, so it appears **before** any compilation —
+and it also appears on a `make clean`, because the Makefile is read either way.
+
+That is what makes it useful for debugging: `$(info SRCS = $(SRCS))` on one line
+shows what the variable really holds, which is almost always different from what
+you thought.
+
+And it is the same mechanism as the progress messages of the pretty 42 Makefiles
+— with the difference that those are `@echo` inside the recipes, and appear as
+each file compiles.'''
+
+[[exercise]]
+id = "make/076"
+title = '''The error that stops make'''
+statement = '''
+**Write a Makefile that stops with the message `o NAME nao esta definido` when
+the variable `NAME` is empty**, using `ifndef` and `$(error ...)`, and that has
+an `all` target which prints `ok`.
+
+Run it without setting `NAME`: make fails.'''
+hints = ['''`ifndef VAR` / `endif` surrounds the error line.''', '''`$(error ...)` has to be at the margin, with no TAB in front.''']
+explanation = '''
+`$(error ...)` stops make immediately, when it **reads** the line — so it is the
+way to check preconditions before anything happens.
+
+Two details that catch everyone:
+
+**No TAB.** A line with a TAB is a recipe, and the `$(error)` inside it would only
+fire when the rule ran.
+
+**Without an `if`, it always fires.** `$(error)` is not a conditional command: it
+is a function that stops. It has to be inside an `ifndef`/`ifeq`.
+
+It is what a Makefile that needs an outside variable does — and it is better than
+compiling half the project and failing at the end.'''
+
+[[exercise]]
+id = "make/077"
+title = '''One folder per object, without repeats'''
+statement = '''
+**With `OBJS = obj/a.o obj/b.o obj/sub/c.o`, print the list of folders to
+create, each once**, using `sort` and `dir`.
+
+The output is `obj/ obj/sub/`.'''
+hints = ['''`dir` gives each object's folder — with repeats.''', '''`sort` removes the repeats and sorts.''']
+explanation = '''
+It is the idiom for creating the objects' folders all at once:
+
+    $(OBJS): | $(sort $(dir $(OBJS)))
+
+    $(sort $(dir $(OBJS))):
+    →   mkdir -p $@
+
+`sort` is what stops make from trying to create the same folder ten times, and
+`|` is the order-only prerequisite — without it, the folder's date would count
+and every object would be rebuilt whenever one of them changed.
+
+In small projects, a `mkdir -p` in the recipe is simpler and just as correct.'''
+
+[[exercise]]
+id = "make/078"
+title = '''Headers from several folders'''
+statement = '''
+The folder has `inc/a.h` and `inc/sub/b.h`.
+
+**Print the include flags for the header folders**, in the format
+`-Iinc/ -Iinc/sub/`, derived with `wildcard`, `dir`, `sort` and `addprefix`.
+
+Use `$(shell find inc -name '*.h')` to find them on both levels.'''
+hints = ['''First the headers, then their folders with `dir`, then `sort`.''', '''`addprefix -I,...` puts the flag on each folder.''']
+explanation = '''
+Four nested functions, read from the inside out: find the headers, take their
+folders, deduplicate, put `-I` in front of each one.
+
+It is what saves you writing `-Iinc -Iinc/sub -Iinc/other` by hand and forgetting
+one when the project grows — the symptom is a `fatal error: b.h: No such file or
+directory` in a file that compiled yesterday.
+
+Notice the `:=` on `HEADERS`: with `=`, `find` would run every time `INCLUDES` was
+used, and it is used in every compilation of every object.'''
+
+[[exercise]]
+id = "make/079"
+title = '''Compiling with the derived includes'''
+statement = '''
+The folder has `src/main.c`, which includes `"util.h"`, and `inc/util.h`.
+
+**Write a Makefile that compiles `programa` with `-Iinc` derived from the header
+folders** (not written by hand), and that recompiles when a header changes.'''
+hints = ['''`INCLUDES` goes on the object's compile line.''', '''The headers go as a dependency of the rule: `%.o: %.c $(HEADERS)`.''']
+explanation = '''
+Two things that go together and that many people separate:
+
+**`-I` tells the compiler where to look.** Without it, `#include "util.h"` does
+not find the file in a folder different from the source.
+
+**Headers as a dependency tell make when to recompile.** Without them, changing
+a `.h` recompiles nothing, and the program keeps old code — the most confusing
+bug in a C project, because the code in front of you is correct.
+
+The industrial version does this automatically with `-MMD -MP`, and it is one of
+the advanced concept's exercises. This version — every object depends on every
+header — recompiles more than necessary and never less, which is the right side
+to err on.'''
+
+[[exercise]]
+id = "make/080"
+title = '''Variables separated by purpose'''
+statement = '''
+**Write a Makefile with the flags split into three variables** — `CFLAGS`
+(warnings), `DEPFLAGS` (empty for now) and `INCLUDES` (`-Iinc`) — and a target
+`mostrar` that prints the full compile line it would use:
+`cc -Wall -Wextra -Werror -Iinc`.
+
+With `CC = cc`.'''
+hints = ['''Four variables and an `@echo` that uses them all.''', '''An empty variable expands to nothing, and leaves no extra space in the output.''']
+explanation = '''
+Splitting the flags by **purpose** — warnings, dependencies, includes, libraries
+— is what lets you change one without touching the others. It is what
+distinguishes a maintainable Makefile from one with a 200-character line.
+
+And notice what make does with the empty variable: `$(DEPFLAGS)` disappears
+without leaving two spaces in a row, because `echo` normalises. On a compile line
+that makes no difference; in a text comparison, it does — and that is why this
+exercise compares `echo`'s output and not the raw line.
+
+The names `CC` and `CFLAGS` are not arbitrary: they are the ones make knows and
+uses in its implicit rules.'''
+
+[[exercise]]
+id = "make/081"
+title = '''Adding flags conditionally'''
+statement = '''
+**Write a Makefile in which `CFLAGS` starts with the three warnings and appends
+`-g` with `+=` only when `DEBUG` is not empty** (with `$(if ...)`), and print the
+result.
+
+Without `DEBUG`, the output is `-Wall -Wextra -Werror`.'''
+hints = ['''`+=` appends to what the variable already holds.''', '''`$(if cond,then)` without the third argument returns empty when false.''']
+explanation = '''
+`$(if cond,then)` without the third argument returns empty text when the
+condition is false — so `+=` appends nothing.
+
+It is the shortest form of optional flags, and it avoids a four-line
+`ifeq`/`endif` for a single thing.
+
+With several optional flags, the `ifdef` form reads better:
+
+    ifdef DEBUG
+        CFLAGS += -g -fsanitize=address
+        LDFLAGS += -fsanitize=address
+    endif
+
+It is the next concept, and the rule is the usual one: the function for an
+expression, the syntax for a block.'''
+
+[[exercise]]
+id = "make/082"
+title = '''A target that prints the variables'''
+statement = '''
+**Write a Makefile with `SRCS = a.c b.c` and a target `vars` that prints three
+lines**: `SRCS = a.c b.c`, `OBJS = a.o b.o` and `N = 2`.
+
+It is the debugging target every big Makefile ends up having.'''
+hints = ['''Three `@echo`s, each with quoted text and the variable inside.''', '''The quotes belong to the **shell**: they protect the spaces, and make expands the variable first.''']
+explanation = '''
+A target that prints the variables is the most used debugging tool in big
+Makefiles: when a rule does not run, the question is almost always "what does
+this variable actually hold?".
+
+The quotes belong to the shell, and make expands `$(SRCS)` **before** the shell
+sees the line. That is why a variable with a special character can break the
+recipe — and why `@echo "$(SRCS)"` is safer than without quotes.
+
+To see **everything**, `make -p` prints make's complete database: every variable,
+every rule, including the implicit ones.'''
+
+[[exercise]]
+id = "make/083"
+title = '''The shell's $$'''
+statement = '''
+**Write a target `mostrar` whose recipe sets a **shell** variable `x=ola` and
+prints it** — not a make variable.
+
+The output is `ola`. Tip: in a recipe, a shell variable is written with `$$`.'''
+hints = ['''make expands `$` first: for the shell to receive a `$`, you write two.''', '''And both instructions go on the **same** line, with `;` — each line is a new shell.''']
+explanation = '''
+Two make rules in a recipe:
+
+**`$$` is a literal `$`.** make eats the first; the shell receives the second.
+With a single `$`, make would try to expand `$x` as **its own** variable — which
+does not exist — and the shell would receive `echo`.
+
+**Each recipe line is a new shell.** An `x=ola` on one line and an `echo $$x` on
+the next print empty, because they are two different processes. To share state,
+join them with `;` or `&&` on the same line, or use `\` to continue.
+
+It is the cause of half of all "the command works in the terminal and not in the
+Makefile".'''
+
+[[exercise]]
+id = "make/084"
+title = '''A shell loop in a recipe'''
+statement = '''
+The folder has `a.txt` and `b.txt`.
+
+**Write a target `contar` whose recipe runs a shell loop over `$(FILES)` and
+prints `nome: N` for each file**, with `FILES = a.txt b.txt`.
+
+The output has two lines. The loop is the shell's: `for f in ...; do ...; done`.'''
+hints = ['''`$(FILES)` is expanded by make; `$$f` is the shell's variable.''', '''The whole loop goes on a single line, because each line is a new shell.''']
+explanation = '''
+The recipe mixes the two languages: make expands `$(FILES)` to `a.txt b.txt`, and
+the shell receives a normal `for`.
+
+The `$$`s all belong to the shell: `$$f` is the loop variable and
+`$$(wc -l < $$f)` is a command substitution. With a single `$`, make would try to
+expand them and the recipe would become unrecognisable.
+
+And the loop on a single line is mandatory — or with `\` at the end of each line.
+It is ugly, and it is the reason serious logic in a Makefile is a sign it should
+be a script called by the Makefile.'''
+
+[[exercise]]
+id = "make/085"
+title = '''A multi-line variable'''
+statement = '''
+**Write a Makefile with a two-line variable `AJUDA`, defined with
+`define`/`endef`, and a target `ajuda` that prints it.**
+
+The two lines are `uso: make [all|clean]` and `all constroi o programa`.
+
+Tip: `@echo "$$AJUDA"` — the variable is exported to the shell with `export`.'''
+hints = ['''`define NAME` / `endef` stores several lines in a variable.''', '''`export NAME` puts it in the environment, and the recipe reads it with `$$NAME`.''']
+explanation = '''
+`define`/`endef` is the only way to store several lines in a make variable. With
+`=` it cannot be done: the definition ends at the end of the line.
+
+And the `export` + `"$$AJUDA"` pair is the trick to print it with the newlines
+intact: `export` puts the variable in the shell's **environment**, and the quotes
+stop the shell from splitting it into words.
+
+Without `export`, `@echo "$(AJUDA)"` would pass the two lines straight into the
+recipe — and the second line would have no TAB, which make refuses.
+
+That is how you write a decent `help` target, which is the first sign of a
+Makefile made for other people.'''
+
+[[exercise]]
+id = "make/086"
+title = '''call: a function of your own'''
+statement = '''
+**Define a variable `OBJETO` that takes a name and returns `obj/<nome>.o`, and
+use it with `$(call ...)` to print `obj/main.o obj/util.o`.**
+
+Inside `OBJETO`, the first argument is `$(1)`.'''
+hints = ['''Inside the variable, the arguments are `$(1)`, `$(2)`, …''', '''It is called with `$(call NAME,argument)`.''']
+explanation = '''
+`call` is make's user-defined function: a normal variable where `$(1)`, `$(2)`
+are the arguments.
+
+It is the tool for anyone with the same block of rules for three libraries or
+five platforms — with `eval` on top, whole rules are generated:
+
+    define REGRA_BIBLIOTECA
+    $(1)/$(1).a:
+    →   $(MAKE) -C $(1)
+    endef
+
+    $(foreach lib,$(LIBS),$(eval $(call REGRA_BIBLIOTECA,$(lib))))
+
+It is powerful and it is the point where a Makefile stops being readable. In a 42
+project, it is almost never needed — and knowing it exists is what lets you read
+other people's Makefiles.'''
+
+[[exercise]]
+id = "make/087"
+title = '''strip: removing extra spaces'''
+statement = '''
+**With `X =   a   b   ` (extra spaces around and in the middle), print two
+lines**: the list's length with `$(words $(X))` and the cleaned list with
+`$(strip $(X))`.
+
+The output is `2` and `a b`.'''
+hints = ['''`words` already ignores the extra spaces: the answer is 2.''', '''`strip` normalises the text: one space between words, none at the ends.''']
+explanation = '''
+For list functions, extra spaces are invisible: `words` counts 2 either way.
+
+Where they show up is in **comparison** and **concatenation**. An
+`ifeq ($(X),a b)` fails if `X` has extra spaces, and that is exactly where `strip`
+is mandatory:
+
+    ifeq ($(strip $(X)),a b)
+
+It is one of the places where a Makefile behaves mysteriously: the variable
+"looks" the same and the condition does not match.'''
+
+[[exercise]]
+id = "make/088"
+title = '''Libraries and link flags'''
+statement = '''
+**With `LIBS = ft m`, print the link flags in the format `-lft -lm`**, using
+`addprefix`.'''
+hints = ['''`-l` is the prefix of each library.''', '''`LDLIBS = $(addprefix -l,$(LIBS))`''']
+explanation = '''
+The same `addprefix` as for `-I`, now for `-l`. Keeping the library list as
+**names** and deriving the flags is what lets you use them twice — in the flags
+and in a message, for example.
+
+And remember the rule that is not make's but decides whether the program links:
+**libraries go at the end of the line**. The linker reads from left to right, and
+a library that appears before the objects that use it is discarded.
+
+    $(CC) $(CFLAGS) $(OBJS) -o $@ $(LDLIBS)'''
+
+[[exercise]]
+id = "make/089"
+title = '''One target per file, with foreach'''
+statement = '''
+The folder has `a.txt` and `b.txt`.
+
+**Write a Makefile that, with `FILES = a.txt b.txt`, has a target `copiar` that
+creates `a.bak` and `b.bak`** — with a `foreach` generating the list of copies
+and a pattern rule `%.bak: %.txt`.'''
+hints = ['''The list of copies derives from the files: `$(FILES:.txt=.bak)`.''', '''The `copiar` target depends on that list, and the pattern rule makes each one.''']
+explanation = '''
+It is make's most useful pattern and the most forgotten: a target that
+**depends** on a derived list, and a pattern rule that knows how to make one
+element of that list.
+
+make does the rest: it works out that `a.bak` is made from `a.txt`, looks at the
+dates, and redoes only what is needed. With `make copiar` twice, the second does
+nothing.
+
+It is exactly the shape of objects — `$(NAME): $(OBJS)` and `%.o: %.c` — applied
+to something else. Recognising the shape is what lets you use make for more than
+compiling: generating documentation, converting images, building a database.'''
+
+[[exercise]]
+id = "make/090"
+title = '''The Makefile that discovers itself'''
+statement = '''
+The folder has `src/main.c`, `src/util.c`, `src/parse/arg.c` and `inc/util.h`.
+
+**Write a Makefile that:**
+
+- discovers the sources below `src` with `shell find` (and `:=`);
+- derives the objects into `obj/`, keeping the folder structure;
+- derives the `-I` flags from the header folders;
+- builds `programa`, with `all`, `clean`, `fclean`, `re` and `.PHONY`.
+
+No list of files written by hand.'''
+hints = ['''`patsubst src/%.c,obj/%.o` keeps the structure: `src/parse/arg.c` → `obj/parse/arg.o`.''', '''`mkdir -p $(dir $@)` creates each object's subfolder.''', '''The headers go as a dependency of the pattern rule, so a new `.h` recompiles.''']
+explanation = '''
+The end of the concept: a Makefile where **no** file name is written by hand.
+
+Three decisions that make it work:
+
+**`patsubst src/%.c,obj/%.o`** keeps the folder structure, so `src/parse/arg.c`
+gives `obj/parse/arg.o` — and two files with the same name in different folders
+do not collide, unlike what `notdir` would do.
+
+**`mkdir -p $(dir $@)`** creates each object's folder, at whatever level.
+`$(dir $@)` is the folder of the target being built.
+
+**Headers as a dependency** guarantee recompilation when a `.h` changes. It is
+overkill — every object depends on every header — and it is the right side to err
+on. The fine-grained version is with `-MMD -MP`, in the advanced concept.
+
+It lacks one thing a 42 subject would ask for: the explicit source list. It is
+the tension between a Makefile that maintains itself and a Makefile that compiles
+exactly what is written — and knowing how to do both is what lets you choose.'''

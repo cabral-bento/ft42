@@ -1,4 +1,9 @@
 #  Contrato do push_swap.
+#
+#  O subject 1.2 desta versão é o das quatro estratégias: --simple, --medium,
+#  --complex e --adaptive, a métrica de desordem e o modo --bench. O número da
+#  versão é o mesmo do subject anterior, mas o conteúdo não: confirma que o teu
+#  PDF tem o capítulo «Algorithm requirements».
 
 [subject]
 id = "push_swap"
@@ -15,23 +20,71 @@ forbidden_files = ["*.o", "*.a", "a.out"]
 make_rules = ["all", "clean", "fclean", "re"]
 phony = ["all", "clean", "fclean", "re", "bonus"]
 
-#  O subject permite estas e a libft. Como a libft entra no arquivo, as suas
-#  funções aparecem como definidas e não como externas.
+#  O subject permite estas, a libft e um ft_printf teu. Como entram no
+#  arquivo, as suas funções aparecem como definidas e não como externas.
 allowed = ["read", "write", "malloc", "free", "exit"]
 
 notes = """
-O que a moulinette avalia, por ordem de peso.
+O que a avaliação olha, por ordem de peso.
 
 **Correcção.** As operações impressas, aplicadas à pilha inicial, têm de a
-deixar ordenada e a pilha B vazia. Uma entrada já ordenada não deve imprimir
-nada.
+deixar ordenada e a pilha B vazia. Uma entrada já ordenada não imprime nada.
+Só operações, separadas por `\\n`, e mais nada no stdout.
 
-**Erros.** Entrada inválida — não-número, duplicado, fora do `int` — escreve
-`Error` seguido de uma mudança de linha **no stderr**, e sai com código
-diferente de zero. Sem argumentos, não escreve nada e sai com zero.
+**Quatro estratégias.** `--simple` O(n²), `--medium` O(n√n), `--complex`
+O(n log n), e `--adaptive` (o que corre sem flag), que escolhe pela desordem:
+< 0.2 um método O(n²), < 0.5 um O(n√n), o resto O(n log n). Qualquer flag
+tem de ordenar qualquer entrada, de qualquer tamanho.
 
-**Número de operações.** Os limites habituais são menos de 700 para 100 números
-e menos de 5500 para 500. Confirma no teu subject.
+**Desordem.** Pares (i, j) com i acima de j e a[i] > a[j], sobre o total de
+pares. Mede-se **antes** de qualquer operação.
 
-O `checker` é um binário que a 42 fornece; o bónus é escreveres o teu.
+**--bench.** No stderr, e só com a flag: a desordem em % com duas casas, a
+estratégia e a sua classe, o total de operações e a contagem de cada uma das
+onze.
+
+**Erros.** Não-número, duplicado, fora do `int`: `Error` e `\\n` **no
+stderr**. Sem argumentos, não escreve nada.
+
+**Desempenho.** 100 números: < 700 excelente, < 1500 bom, < 2000 passa.
+500 números: < 5500 excelente, < 8000 bom, < 12000 passa. O bónus só é
+avaliado com a parte obrigatória perfeita, e isso inclui os benchmarks.
+
+**README.** Os dois logins, Description, Instructions, Resources (com o uso
+de IA), e a justificação dos algoritmos e dos limiares do adaptativo.
+
+**Bónus.** O teu `checker`: lê operações do stdin, `OK` ou `KO` no stdout,
+`Error` no stderr para argumentos ou instruções inválidas.
+"""
+notes_en = """
+What the evaluation looks at, by weight.
+
+**Correctness.** The printed operations, applied to the initial stack, must
+leave it sorted and stack B empty. An input already sorted prints nothing.
+Only operations, separated by `\\n`, and nothing else on stdout.
+
+**Four strategies.** `--simple` O(n²), `--medium` O(n√n), `--complex`
+O(n log n), and `--adaptive` (what runs with no flag), which picks by
+disorder: < 0.2 an O(n²) method, < 0.5 an O(n√n) one, the rest O(n log n).
+Any flag must sort any input, of any size.
+
+**Disorder.** Pairs (i, j) with i above j and a[i] > a[j], over the total
+number of pairs. It is measured **before** any operation.
+
+**--bench.** On stderr, and only with the flag: the disorder in % with two
+decimals, the strategy and its class, the total number of operations and the
+count of each of the eleven.
+
+**Errors.** Non-number, duplicate, outside `int`: `Error` and `\\n` **on
+stderr**. With no arguments, it writes nothing.
+
+**Performance.** 100 numbers: < 700 excellent, < 1500 good, < 2000 pass.
+500 numbers: < 5500 excellent, < 8000 good, < 12000 pass. The bonus is only
+graded with a perfect mandatory part, and that includes the benchmarks.
+
+**README.** Both logins, Description, Instructions, Resources (with the use
+of AI), and the reasoning for the algorithms and the adaptive thresholds.
+
+**Bonus.** Your `checker`: reads operations from stdin, `OK` or `KO` on
+stdout, `Error` on stderr for invalid arguments or instructions.
 """

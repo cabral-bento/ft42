@@ -1,0 +1,635 @@
+#  English text for packs/make/08-projeto.toml.
+
+[[exercise]]
+id = "make/151"
+title = '''libft'''
+statement = '''
+The folder has `ft_strlen.c` and `ft_strdup.c`, and `libft.h`.
+
+**Write libft's Makefile**: `NAME = libft.a`, built with `ar rcs`, with the five
+mandatory rules (`all`, `$(NAME)`, `clean`, `fclean`, `re`) and `.PHONY`.
+
+The steps run `make`, `make` (no relink), `make clean`, `make fclean` and
+`make re`.'''
+hints = ['''A static library is made with `ar rcs $(NAME) $(OBJS)`.''', '''The header goes in as a dependency of the pattern rule, so a new `.h` recompiles.''']
+explanation = '''
+It is the first graded Makefile of the course, and the rules are those of every
+other: `all`, `$(NAME)`, `clean`, `fclean`, `re`, `.PHONY`.
+
+`ar rcs` is three options: `r` replaces the members, `c` creates the archive if
+it does not exist, `s` writes the symbol index (what `ranlib` used to do
+separately, and which is indispensable for the linker to find the functions).
+
+And the header as a dependency is not optional: without it, changing a prototype
+in `libft.h` recompiles nothing, and the library keeps old code.'''
+
+[[exercise]]
+id = "make/152"
+title = '''libft with bonus'''
+statement = '''
+The folder has `ft_strlen.c` (mandatory) and `ft_lstnew.c` (bonus), with
+`libft.h`.
+
+**Write the Makefile with a `bonus` target that builds the library with the
+mandatory *and* the bonus sources**, and in which `clean` deletes the objects of
+both.
+
+The steps run `make`, `make bonus`, `make clean` and `make fclean`.'''
+hints = ['''Two lists: `SRCS` and `BONUS_SRCS`, and two derived object lists.''', '''`clean` deletes the objects of both, otherwise it leaves rubbish in the repository.''']
+explanation = '''
+libft's bonus is the list functions, and the rule is that the library with bonus
+includes **everything**.
+
+The `clean` trap: a `clean` that only deletes `$(OBJS)` leaves the `ft_lst*.o`
+files behind after a `make bonus`. The moulinette checks that the repository is
+left clean, and this is the error that most often fails a project that compiles
+fine.
+
+And notice that `bonus` rebuilds the archive with both lists: `ar rcs` with
+`$(OBJS) $(BONUS_OBJS)`. A `bonus` that only adds the bonus objects to an archive
+already made also works — but fails if the archive does not exist yet.'''
+
+[[exercise]]
+id = "make/153"
+title = '''ft_printf'''
+statement = '''
+The folder has `ft_printf.c` and `ft_putchar.c`, with `ft_printf.h`.
+
+**Write the Makefile that builds `libftprintf.a`** — the exact name the subject
+asks for — with the five rules and `.PHONY`.
+
+The steps run `make`, `make` and `make fclean`.'''
+hints = ['''The name is `libftprintf.a` — exactly as the subject says.''', '''The rest is the same as libft's Makefile.''']
+explanation = '''
+The product's name is part of the contract. `libftprintf.a` and not
+`libft_printf.a` nor `printf.a`: the moulinette looks for the file with the exact
+name, and a wrong name is zero even with perfect code.
+
+That is why `ft42` has a `subject.toml` per project, with the `produces` field:
+the first thing it checks is whether the right file appeared.
+
+And it is why `-o $@` in recipes is more than elegance: it guarantees the
+produced file has the target's name, which is the name that was declared.'''
+
+[[exercise]]
+id = "make/154"
+title = '''get_next_line and -D'''
+statement = '''
+The folder has `get_next_line.c` and `get_next_line.h`.
+
+**Write the Makefile that sets `BUFFER_SIZE` with `-D BUFFER_SIZE=42` in
+`CFLAGS`** and builds `libgnl.a`.
+
+The steps run `make`, `make` and `make fclean`.'''
+hints = ['''`-D NAME=value` defines a macro on the compile line.''', '''It goes in `CFLAGS`, because it is the objects' compilation that needs it.''']
+explanation = '''
+`get_next_line` is the only Common Core project whose code **does not compile
+without a macro from outside**: `BUFFER_SIZE` is not defined in any file.
+
+It is deliberate: the grader compiles with different values — `1`, `42`, `10000`,
+`9999999` — to see whether the function works when it reads one byte at a time
+and when it reads the whole file at once.
+
+And that is why `get_next_line`'s `subject.toml` in `ft42` has a list of
+`defines`: it compiles the project once per value, and code that only works with
+`42` fails.'''
+
+[[exercise]]
+id = "make/155"
+title = '''The BUFFER_SIZE that comes from outside'''
+statement = '''
+With the same `get_next_line`:
+
+**Write the Makefile in which `BUFFER_SIZE` is `42` by default but can come from
+the command line**, with `?=`.
+
+The steps run `make`, `make fclean` and `make BUFFER_SIZE=1`.'''
+hints = ['''`BUFFER_SIZE ?= 42` gives the default value.''', '''And `CFLAGS` uses the variable: `-D BUFFER_SIZE=$(BUFFER_SIZE)`.''']
+explanation = '''
+`?=` is what makes the Makefile usable by the grader: `make BUFFER_SIZE=1`
+compiles with a one-byte buffer, without touching the file.
+
+It is the difference between a Makefile that works for you and one that works
+for whoever grades you — and it is the same reason `CC ?= cc` exists.
+
+Note: changing the value does **not** recompile anything, because the dates did
+not change. The grader runs `make fclean` between values, and that is why
+`fclean` has to be correct for the tests to be honest. `ft42` does exactly
+that.'''
+
+[[exercise]]
+id = "make/156"
+title = '''A program that uses libft'''
+statement = '''
+The folder has `main.c` and a subfolder `libft` with its libft and its Makefile.
+
+**Write the Makefile for the program `push_swap`**: it compiles `main.c`, builds
+libft by calling the subfolder's make, and links the two — with the library at
+the **end** of the line.
+
+`clean` and `fclean` also clean the subfolder.
+
+The steps run `make`, `make` (no relink) and `make fclean`.'''
+hints = ['''The library is a dependency: `$(NAME): $(OBJS) $(LIBFT)`.''', '''And it goes **after** the objects on the link line.''', '''`clean` and `fclean` call the subfolder's.''']
+explanation = '''
+It is the shape of every project from `push_swap` onwards, and it has three
+things the moulinette checks:
+
+**The link order.** `$(OBJS) $(LIBFT)` — the library at the end. The other way
+round, the linker discards it and gives "undefined reference" to a function that
+is there.
+
+**The recursive `clean`.** A `make fclean` that leaves `libft/*.o` in the
+repository is an incomplete `fclean`.
+
+**No relink.** `$(NAME)` depends on the **file** `libft/libft.a`, not on a phony
+target. The sub-make always runs (it is the price of the recursive Makefile), but
+linking only happens when the `.a` changes.'''
+
+[[exercise]]
+id = "make/157"
+title = '''Two binaries'''
+statement = '''
+The folder has `client.c` and `server.c`, each with its own `main`.
+
+**Write `minitalk`'s Makefile**: two binaries, `client` and `server`, built by
+`all`, and an `fclean` that deletes both.
+
+The steps run `make`, `make` and `make fclean`.'''
+hints = ['''`all` depends on both binaries.''', '''Each has its own rule and object, because each has a `main`.''']
+explanation = '''
+Two `main`s cannot go in the same executable: each binary links only its own
+object. It is what `minitalk` and `pipex` with bonus ask for.
+
+What changes compared with a one-binary project: `all` has two dependencies,
+`fclean` deletes two files, and there are two link rules.
+
+And a temptation to avoid: a library with the common code, so as not to compile
+what is shared twice. It is right — and, with two files, more complicated than
+the problem.'''
+
+[[exercise]]
+id = "make/158"
+title = '''With pthreads'''
+statement = '''
+The folder has `philo.c`, which uses `pthread_create`.
+
+**Write `philo`'s Makefile** with `-lpthread` on the **link** line.
+
+The steps run `make`, `make` and `make fclean`.'''
+hints = ['''`-lpthread` is a **link** flag, not a compile flag.''', '''And it goes at the end of the line, after the objects.''']
+explanation = '''
+`-lpthread` in the compilation of an object does nothing: libraries only count at
+link time. Putting it in `CFLAGS` works by accident — `CFLAGS` also appears on the
+link line — and hides the distinction.
+
+Separating `CFLAGS` from `LDFLAGS` is the habit that avoids the symmetric error: a
+`-fsanitize=address` that is on only one of the two lines gives a missing-symbols
+error that explains nothing.
+
+In `philosophers`, `-lpthread` is mandatory on Linux. On macOS, pthreads are in
+libc and the flag is ignored — which makes a project that compiles on the Mac
+fail on Linux, and is the reason to always check on both.'''
+
+[[exercise]]
+id = "make/159"
+title = '''An external library'''
+statement = '''
+The folder has `main.c` and a folder `mlx` with `libmlx.a` and `mlx.h` (a fake
+MiniLibX, with the same shape).
+
+**Write `so_long`'s Makefile** that compiles with `-Imlx` and links with
+`-Lmlx -lmlx`, and that chooses the system flags with `uname`:
+`-lXext -lX11 -lm -lz` on Linux, `-framework OpenGL -framework AppKit` on
+Darwin.
+
+On this machine (Linux), `-lm` is what matters.'''
+hints = ['''`-Imlx` at compilation (for `mlx.h`) and `-Lmlx -lmlx` at linking.''', '''`-L` says where to look for the library and `-l` says which one.''', '''The system flags come from an `ifeq` on `uname`.''']
+explanation = '''
+Three different flags, each in its place:
+
+**`-Imlx`** — where `mlx.h` is, at **compilation**.
+**`-Lmlx`** — where `libmlx.a` is, at **linking**.
+**`-lmlx`** — which library: the `lib` and the `.a` are implied.
+
+It is the part of `so_long` that eats the most time, and the reason is that all
+three are needed and the errors differ: without `-I`, "mlx.h not found" at
+compilation; without `-L`, "cannot find -lmlx" at linking; without `-l`,
+"undefined reference" to every MLX function.
+
+On Linux, MiniLibX needs X11: `-lXext -lX11`, and usually `-lm` and `-lz`. On Mac,
+two frameworks. Without the `ifeq`, the project only compiles on one of the two
+machines — and the evaluation is on the other.'''
+
+[[exercise]]
+id = "make/160"
+title = '''Two libraries of your own'''
+statement = '''
+The folder has `main.c` and two subfolders — `libft` and `ft_printf` — each with
+its own Makefile and library.
+
+**Write the Makefile that builds both and links the program with both**, in the
+right order, and whose `clean`/`fclean` clean both subfolders.
+
+The steps run `make`, `make` and `make fclean`.'''
+hints = ['''Two dependencies, two rules with `$(MAKE) -C`.''', '''When linking, the one that **uses** the other comes first: `ft_printf` uses libft.''']
+explanation = '''
+The order between two libraries matters for the same reason as the order between
+objects and libraries: the linker reads from left to right, and resolves missing
+symbols with what comes **after**.
+
+If `ft_printf` uses functions from `libft`, it has to appear **before** it:
+
+    $(OBJS) $(PRINTF) $(LIBFT)
+
+The other way round, `libft` is read first, the linker does not know yet that it
+needs `ft_strlen`, discards it, and then fails.
+
+With circular dependencies between libraries, you repeat one of them on the line
+— or use `-Wl,--start-group`. It is a sign the libraries are badly split.'''
+
+[[exercise]]
+id = "make/161"
+title = '''A C++ module'''
+statement = '''
+The folder has `main.cpp` and `Zombie.cpp`, with `Zombie.hpp`.
+
+**Write the Makefile of a C++ module**: compiler `c++`, flags
+`-Wall -Wextra -Werror -std=c++98`, and the binary `zombie`.
+
+The steps run `make`, `make` and `make fclean`.'''
+hints = ['''The compiler is `c++` and the flags go in `CXXFLAGS`.''', '''`-std=c++98` is mandatory in the modules.''', '''The pattern rule is `%.o: %.cpp`.''']
+explanation = '''
+Three differences from a C project, and all of them are subject rules:
+
+**`c++` and not `g++`.** `c++` is the generic name and points to the system's
+compiler. A Makefile with `g++` fails on a Mac without GCC installed.
+
+**`CXX` and `CXXFLAGS` and not `CC`/`CFLAGS`.** They are the names make knows for
+C++, and using them makes the implicit rules work.
+
+**`-std=c++98`.** Mandatory in 42's C++ modules, and it is what makes `auto`,
+`nullptr`, `for (auto x : v)` and list constructors fail to compile. It is
+deliberate: the goal is to learn what the language did before it had sugar.'''
+
+[[exercise]]
+id = "make/162"
+title = '''Several exercises in the same module'''
+statement = '''
+The folder has `ex00/main.cpp` and `ex01/main.cpp`.
+
+**Write a Makefile at the root that builds both binaries** — `ex00/ex00` and
+`ex01/ex01` — each from its own `main.cpp`, with `c++ -std=c++98`.
+
+The steps run `make`, `make` and `make fclean`.'''
+hints = ['''Two targets with a path: `ex00/ex00` and `ex01/ex01`.''', '''Each one compiles and links in a single call, straight from the `.cpp`.''']
+explanation = '''
+In 42's C++ modules, each exercise is a folder with its own Makefile — and a
+Makefile at the root that calls the others is practical for whoever is working on
+both.
+
+Compiling and linking in one call (`c++ main.cpp -o bin`) is legitimate when
+there is only one file: there are no objects to reuse, and separate compilation
+gains nothing.
+
+With two or more files per exercise, objects come back — and then each folder's
+Makefile is clearer than one at the root trying to serve them all.'''
+
+[[exercise]]
+id = "make/163"
+title = '''Sources and headers in folders'''
+statement = '''
+The folder has `src/main.c`, `src/parse.c` and `inc/minishell.h`.
+
+**Write `minishell`'s Makefile** with the sources listed by hand (with the path),
+`-Iinc` at compilation, and the objects next to the sources.
+
+The steps run `make`, `make` and `make fclean`.'''
+hints = ['''The sources include the path: `src/main.c`.''', '''`$(SRCS:.c=.o)` keeps the folder: `src/main.o`.''', '''`-Iinc` is what makes `#include "minishell.h"` find the header.''']
+explanation = '''
+The `src/` + `inc/` structure is what the bigger subjects ask for, and the
+simplest form is this one: objects next to the sources.
+
+`$(SRCS:.c=.o)` keeps the path — `src/main.c` gives `src/main.o` — and the pattern
+rule `%.o: %.c` works unchanged, because `%` matches `src/main`.
+
+The alternative (objects in `obj/`) is cleaner and needs `patsubst` with both
+folders and `mkdir -p`. It is the next exercise.
+
+And `-Iinc` is not optional: without it, an `#include "minishell.h"` in a file
+inside `src/` finds nothing.'''
+
+[[exercise]]
+id = "make/164"
+title = '''Objects in obj/, in a real project'''
+statement = '''
+With the same structure (`src/`, `inc/`):
+
+**Write the Makefile in which the objects go to `obj/`, mirroring the structure
+of `src/`**, and in which `clean` deletes the whole `obj` folder.
+
+The steps run `make`, `make`, `touch inc/minishell.h && make` and
+`make fclean`.'''
+hints = ['''`patsubst src/%.c,obj/%.o` swaps the folder and the extension.''', '''`mkdir -p $(@D)` creates the object's folder.''', '''`clean` deletes the whole folder with `rm -rf obj`.''']
+explanation = '''
+It is the form most big projects use, and it has two concrete advantages: the
+root and `src/` stay clean, and `clean` is an `rm -rf` of one folder instead of a
+list of files.
+
+`rm -rf obj` is safe **here** because the name is fixed. With a variable
+(`rm -rf $(OBJDIR)`), a Makefile with the variable empty would delete the current
+folder — it is the same danger as the shell's `rm -rf "$FOLDER/"`, and the
+defence is the same: never `rm -rf` with a variable that may be empty.
+
+And notice the header as a dependency of the pattern rule: it is what makes the
+third step's `touch inc/minishell.h` recompile both objects.'''
+
+[[exercise]]
+id = "make/165"
+title = '''The relink that fails you'''
+statement = '''
+The folder has `main.c`.
+
+This Makefile relinks, because `all` is **not** `.PHONY` and has a recipe:
+
+    all:
+    →   cc -Wall -Wextra -Werror main.c -o programa
+
+**Write the correct version**: the target is `$(NAME)`, with the object as a
+dependency and `-o $@`, and `all` is `.PHONY`.
+
+The steps run `make` three times: only the first does something.'''
+hints = ['''A target with a recipe and no file of the same name **always** runs.''', '''The fix is to have the real target (`$(NAME)`) with dependencies, and `all` only pointing to it.''']
+explanation = '''
+The error has two halves and both are the same idea: **a target should be the
+file it produces**.
+
+`all:` with a recipe that produces `programa` is a target that never exists as a
+file — so make runs the recipe every time. And the compiler redoes everything
+because it was not told what is already done.
+
+The correct version tells the truth: `programa` is made from `main.o`, which is
+made from `main.c`. make compares the dates and does nothing when nothing
+changed.
+
+It is the first thing the moulinette tests — running `make` twice — and it is the
+error that most often fails a project whose code is right.'''
+
+[[exercise]]
+id = "make/166"
+title = '''The incomplete clean'''
+statement = '''
+The folder has `main.c` and a subfolder `libft` with its library.
+
+**Write the Makefile in which `clean` deletes the objects on both sides and
+`fclean` also deletes the binary and the library.**
+
+The steps run `make`, `make fclean` and a `find . -name '*.o'` — which must find
+nothing.'''
+hints = ['''`clean` has to call the subfolder's `clean`.''', '''And `fclean` its `fclean`, which also deletes the `.a`.''']
+explanation = '''
+An `fclean` that leaves `libft/*.o` and `libft/libft.a` in the repository is an
+incomplete `fclean` — and it is grounds for failing, because what is handed in has
+to be only code.
+
+The mental rule: after an `fclean`, `git status` has to be clean and a
+`find . -name '*.o'` must find nothing.
+
+It is also the reason a 42 project has a `.gitignore`: it stops a forgotten `.o`
+from reaching the repository, and `fclean` stops it from staying in the working
+folder.'''
+
+[[exercise]]
+id = "make/167"
+title = '''The link order'''
+statement = '''
+The folder has `main.c`, which calls a function from `libft`, and the subfolder
+`libft`.
+
+**Write the Makefile with the link line in the right order** — objects first,
+library after.
+
+(The other way round, the linker discards the library and gives "undefined
+reference".)'''
+hints = ['''The linker reads the line from left to right.''', '''A library before the objects that use it is discarded.''', '''The order is `$(OBJS) $(LIBFT) -o $@`.''']
+explanation = '''
+The linker goes through the line once. When it reaches a library, it takes from
+it **only** the members that resolve symbols already missing. If the library
+comes first, nothing is missing yet — and it is discarded entirely.
+
+The error is "undefined reference to ft_strlen", for a function that really is
+inside `libft.a`. It is the most confusing link error there is, because the file
+is there and the message says it is not.
+
+The rule: **objects first, libraries after, and between libraries the user before
+the used.**
+
+It is one of the rules `ft42` enforces in its own pipeline, and it is on the list
+of "rules the engine enforces, each one from a measured bug".'''
+
+[[exercise]]
+id = "make/168"
+title = '''A file called all'''
+statement = '''
+The folder has `main.c` **and a file called `all`**.
+
+**Write a Makefile that works anyway** — with `.PHONY: all` — and that builds
+`programa`.
+
+Without `.PHONY`, make would say "all is up to date" and do nothing.'''
+hints = ['''`.PHONY` tells make the target is **not** a file.''', '''With a file called `all` in the folder and no `.PHONY`, make thinks it is done.''']
+explanation = '''
+It is the exercise that explains what `.PHONY` is for, and the case is not
+academic: a file called `clean` (a note, a script, a test file) makes `make clean`
+do nothing — and the person is left staring at objects that do not go away.
+
+`.PHONY` declares that that name is an **action**, not a file. Without it, make
+compares the target's date with those of the dependencies; with it, it always
+runs.
+
+The mandatory list in a 42 project: `all`, `clean`, `fclean`, `re`, and `bonus` if
+it exists. They are all actions, none is a file.'''
+
+[[exercise]]
+id = "make/169"
+title = '''The mandatory flags'''
+statement = '''
+The folder has `main.c` with an **unused** variable — which `-Wextra -Werror`
+refuses.
+
+**Write a Makefile with the three mandatory flags.** `make` has to **fail**: that
+is the point.
+
+The steps run `make` (which fails) and an `ls`.'''
+hints = ['''The three are `-Wall -Wextra -Werror`, in `CFLAGS`.''', '''`-Werror` turns any warning into an error: the compilation fails.''']
+explanation = '''
+The three flags are mandatory in every 42 project, and they are not decoration:
+
+**`-Wall`** turns on the useful warnings. **`-Wextra`** turns on more, including
+the unused variable one. **`-Werror`** turns any warning into an error.
+
+Together, they mean "the code compiles without a single warning". It is a high
+bar and the reason 42 code rarely has trivial bugs: most of them start as an
+ignored warning.
+
+And that is why a Makefile with the flags only on **linking** is a Makefile that
+lies: warnings happen when compiling the objects, and without the flags there
+none appear.'''
+
+[[exercise]]
+id = "make/170"
+title = '''The bonus that rebuilds'''
+statement = '''
+The folder has `ft_strlen.c` and `ft_lstnew.c` (bonus), with `libft.h`.
+
+**Write the Makefile in which `bonus` depends on `fclean`** — so the library is
+rebuilt with both lists, and not merely relinked.
+
+The steps run `make`, `make bonus` and `make fclean`.'''
+hints = ['''Without `fclean`, a `make bonus` after a `make` reuses the archive already made.''', '''`bonus: fclean $(OBJS) $(BONUS_OBJS)` guarantees everything is rebuilt.''']
+explanation = '''
+The problem this solves: after a `make`, the library exists and is "up to date".
+A `make bonus` that only depends on the objects rebuilds the archive — but if the
+archive is considered up to date, it may not even get to run the recipe.
+
+Depending on `fclean` is the simple, honest way: delete everything and build with
+both lists.
+
+It has a cost: `make bonus` recompiles everything, even what did not change. The
+elegant alternative is a marker file (`.bonus`) that tells the two builds apart —
+more code, and a hidden file that `fclean` also has to delete.
+
+With `-j`, careful: `bonus: fclean $(OBJS)` may run `fclean` **at the same time**
+as the compilations, and delete objects halfway. With parallelism, this needs an
+explicit order.'''
+
+[[exercise]]
+id = "make/171"
+title = '''Tests that do not go into the project'''
+statement = '''
+The folder has `main.c`, `util.c` and `teste_util.c` (a test with its own
+`main`).
+
+**Write the Makefile in which `programa` uses the sources **without** the test,
+and in which a `test` target builds and runs the test binary** — with
+`filter-out`.
+
+The steps run `make`, `make test` and `make fclean`.'''
+hints = ['''One list with everything, and two derived with `filter-out`.''', '''The test binary takes `util.c` and `teste_util.c`, but not `main.c`.''']
+explanation = '''
+Two `main`s cannot go in the same executable — so the two lists are exclusive:
+the program has `main.c` and not the test; the test has its own `main` and not
+the program's. The common code (`util.c`) is in both.
+
+`filter-out` over a single list is what stops the two lists from diverging:
+adding a file to `TODAS` puts it in both places.
+
+A practical note: 42 subjects forbid extra files in the hand-in. A `teste_util.c`
+in the repository can be grounds for failing — so tests live in a separate
+repository, or in a folder `.gitignore` excludes.'''
+
+[[exercise]]
+id = "make/172"
+title = '''A target that runs the norm'''
+statement = '''
+The folder has `main.c` (with a line over 80 columns) and `libft.h`.
+
+**Write a Makefile with a `norm` target that lists the files with lines over 80
+columns** (with `awk 'length > 80 {print FILENAME; exit}'` per file) and that
+fails if it finds any.
+
+`norminette` is not installed here: this is its first rule, by hand.'''
+hints = ['''The `norm` target is a shell loop over `$(SRCS) $(HEADERS)`.''', '''`awk 'length > 80 { exit 1 }'` exits with 1 when it finds a long line.''', '''The `exit $$erro` at the end makes the target fail if there was any problem.''']
+explanation = '''
+A `norm` target is the first sign of a Makefile made for working with: `make norm`
+before handing in saves the surprise at evaluation.
+
+In a real project, the recipe is one line: `norminette $(SRCS) $(HEADERS)`. Here
+`norminette` does not exist, so its first rule is implemented — no line over 80
+columns — which is also the one that fails most often.
+
+Three shell details inside a Makefile: the `$$` for shell variables, the
+backslashes at the end to join the lines into one shell, and the `exit $$erro`
+that makes the target fail — because a checking target that does not fail is
+useless in an automated system.'''
+
+[[exercise]]
+id = "make/173"
+title = '''A target with a sanitizer'''
+statement = '''
+The folder has `main.c`.
+
+**Write a Makefile with a `sanitize` target that rebuilds the program with
+`-fsanitize=address` on **both** lines** — compilation and linking — using a
+target-specific variable and `re`.
+
+The steps run `make`, `make sanitize` and `make fclean`.'''
+hints = ['''`-fsanitize=address` has to be at compilation **and** at linking.''', '''Two target-specific variables, and `sanitize: re` to rebuild.''']
+explanation = '''
+`-fsanitize=address` only in the compile flags gives a missing-symbols error at
+linking (`__asan_init` and friends). Only at linking, it instruments nothing and
+the program runs with no checking at all — the worst of both worlds, because it
+seems to work.
+
+It is one of the errors `ft42` catches in the memory phase, and the reason it
+compiles the answer from scratch with the flags on both lines.
+
+The two target-specific variables and `re` are what make this safe: switching
+mode without rebuilding would leave normal objects linked with the sanitizer, and
+the result is a binary that detects nothing.'''
+
+[[exercise]]
+id = "make/174"
+title = '''A target that explains the project'''
+statement = '''
+**Write a Makefile with a `vars` target that prints three lines** —
+`NAME = programa`, `SRCS = main.c util.c` and `OBJS = main.o util.o` — and that
+also has the five mandatory rules (the recipes can be empty, with `@true`).
+
+It is the debugging target of any big Makefile.'''
+hints = ['''Three `@echo`s with the variable's name as text and the expanded value.''', '''`@true` is a recipe that does nothing and returns success.''']
+explanation = '''
+When a rule does not run and you do not know why, the question is always the
+same: "what does this variable actually hold?". A `vars` target answers in two
+seconds.
+
+make's own alternatives: `make -p` prints the complete database (variables,
+rules, implicit ones included) and `$(info ...)` prints while reading. The `vars`
+target is tidier because it shows only what matters.
+
+`@true` exists because a rule with no recipe at all is legitimate but confusing —
+and because a `.PHONY` target with no recipe makes make say "nothing to be done",
+which looks like an error.'''
+
+[[exercise]]
+id = "make/175"
+title = '''libft's Makefile, complete'''
+statement = '''
+The folder has `ft_strlen.c`, `ft_strdup.c`, `ft_lstnew.c` (bonus) and
+`libft.h`.
+
+**Write libft's final Makefile**, with everything this concept taught:
+
+- `NAME = libft.a`, built with `ar rcs`
+- the five mandatory rules, plus `bonus`
+- the header as a dependency
+- a `norm` target that checks the 80 columns
+- `.PHONY` with every phony target
+
+The steps run `make`, `make`, `make bonus`, `make norm`, `make clean`,
+`make fclean` and `make re`.'''
+hints = ['''`clean` deletes the objects of both lists.''', '''`bonus` depends on `fclean` to rebuild with everything.''', '''`norm` goes through the sources **and** the headers.''']
+explanation = '''
+It is the Makefile you hand in, and each line of it answers something the
+moulinette checks:
+
+**The five rules** exist and do what their names say.
+**No relink:** `$(NAME)` depends on the objects, and `make` twice does nothing the
+second time.
+**`clean` cleans everything**, including the bonus objects.
+**The header is a dependency**, so changing a prototype recompiles.
+**The flags are at compilation**, where warnings appear.
+**`.PHONY`** protects against a file called `clean` in the folder.
+
+And `norm` is the extra that is not graded and that saves the evaluation: run it
+before handing in.'''

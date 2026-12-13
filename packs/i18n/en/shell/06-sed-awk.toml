@@ -1,0 +1,601 @@
+#  English text for packs/shell/06-sed-awk.toml.
+
+[[exercise]]
+id = "shell/081"
+title = '''Replacing text'''
+statement = '''
+The file `texto.txt` has the word `erro` in lowercase, once per line.
+
+**Write the command that prints the file with `erro` replaced by `ERRO`.**
+
+The file does not change: only the output.'''
+hints = ['''The command is called `sed` and the substitution operation is `s`.''', '''The form is `s/what/with-what/`, in single quotes.''', '''`sed 's/erro/ERRO/' texto.txt`''']
+explanation = '''
+`s/a/b/` is the most used operation in the shell after `grep`. The single quotes
+protect the slashes and everything else from the shell.
+
+`sed` reads a line, applies, writes, forgets. It does not change the file — for
+that there is `-i`, which comes later and has no way back.'''
+cases = ['''one per line''']
+
+[[exercise]]
+id = "shell/082"
+title = '''Replacing every one on the line'''
+statement = '''
+The file `texto.txt` has lines with `a` several times.
+
+**Write the command that prints the file with every `a` replaced by `@`** — not
+just the first on each line.'''
+hints = ['''With nothing else, `sed` only replaces the first occurrence **on each line**.''', '''The flag that replaces all of them is a letter at the end: `s/a/b/?`.''', '''`sed 's/a/@/g' texto.txt`''']
+explanation = '''
+`g` is *global*, and global means "on this line", not "in the file" — `sed`
+already runs on every line by default.
+
+Forgetting the `g` is the most common `sed` mistake, and the symptom is
+treacherous: the output looks right, because most lines only have one
+occurrence.
+
+There are more flags: `s/a/b/2` replaces only the **second** occurrence,
+`s/a/b/gi` ignores case.'''
+cases = ['''several a's per line''']
+
+[[exercise]]
+id = "shell/083"
+title = '''Replacing a path'''
+statement = '''
+The file `config.txt` has paths that start with `/usr/bin`.
+
+**Write the command that prints the file with `/usr/bin` replaced by
+`/opt/bin`**, without escaping a single slash.
+
+Tip: the `s` delimiter does not have to be `/`.'''
+hints = ['''With `/` as the delimiter, every slash in the path has to be escaped.''', '''The character after the `s` **is** the delimiter: it can be `|`, `#`, `,`…''', '''`sed 's|/usr/bin|/opt/bin|' config.txt`''']
+explanation = '''
+`sed` accepts any character as the delimiter: whatever comes after the `s` is
+what it uses. With paths, `|` or `#` spare you the forest of `\/`.
+
+The escaped alternative — `sed 's/\/usr\/bin/\/opt\/bin/'` — does the same and
+is unreadable. Unreadable code is code with bugs nobody sees.'''
+cases = ['''three paths''']
+
+[[exercise]]
+id = "shell/084"
+title = '''Deleting lines that match'''
+statement = '''
+**Write the command that prints `registo.txt` without the lines that contain
+`DEBUG`.**
+
+With `sed` — the delete command is `d`.'''
+hints = ['''`sed` accepts an **address** before the command: `/pattern/command`.''', '''The delete command is the initial of *delete*.''', '''`sed '/DEBUG/d' registo.txt`''']
+explanation = '''
+`/pattern/d` reads as "on the lines that match, delete". Deleting in `sed` means
+"do not print": the file is not touched.
+
+It does the same as `grep -v DEBUG`, and the choice is one of style — until the
+moment you want to delete **and** replace in the same pass, and then only `sed`
+will do: `sed '/DEBUG/d; s/erro/ERRO/'`.'''
+cases = ['''three log levels''']
+
+[[exercise]]
+id = "shell/085"
+title = '''Only what matches, with sed'''
+statement = '''
+**Write the command that prints only the lines of `registo.txt` that contain
+`ERRO`, using `sed`** — not `grep`.
+
+You need to silence the automatic printing and ask to print only what
+matches.'''
+hints = ['''`-n` silences the automatic printing of each line.''', '''The `p` command prints.''', '''`sed -n '/ERRO/p' registo.txt`''']
+explanation = '''
+By default `sed` prints each line after processing it. `-n` turns that off, and
+`p` prints whatever you want — it is the pair that turns `sed` into a selective
+filter.
+
+Without `-n`, `sed '/ERRO/p'` would print **everything**, and the lines with
+`ERRO` twice: once from `p` and once from the automatic printing. It is a
+classic mistake and the symptom is unmistakable.'''
+cases = ['''two errors''']
+
+[[exercise]]
+id = "shell/086"
+title = '''Just one line'''
+statement = '''
+**Write the command that prints only the third line of `texto.txt`**, with
+`sed`.'''
+hints = ['''The address can also be a line number.''', '''With `-n` and `p`, as in the previous exercise.''', '''`sed -n '3p' texto.txt`''']
+explanation = '''
+The address of a `sed` command can be a number (`3`), a pattern (`/x/`), the end
+of the file (`$`) or a range (`2,4`).
+
+It is more direct than `head -3 | tail -1`, and much faster on large files with
+`3q` at the end — `sed -n '3{p;q}'` stops reading the file after printing,
+instead of going through all of it.'''
+cases = ['''five lines''']
+
+[[exercise]]
+id = "shell/087"
+title = '''Deleting a range'''
+statement = '''
+**Write the command that prints `texto.txt` without lines 2 to 4.**'''
+hints = ['''A range is written `start,end`.''', '''The command is still `d`.''', '''`sed '2,4d' texto.txt`''']
+explanation = '''
+`2,4d` deletes from line 2 to 4, inclusive. Ranges accept patterns at both
+ends: `/start/,/end/d` deletes everything between two marks, which is the way to
+take a block out of a configuration file.
+
+And they accept `$` for the last line: `sed '2,$d'` leaves only the first.'''
+cases = ['''five lines''']
+
+[[exercise]]
+id = "shell/088"
+title = '''Cleaning out empty lines'''
+statement = '''
+**Write the command that prints `texto.txt` without any empty line.**
+
+The pattern for "empty line" is `^$`: start followed by end.'''
+hints = ['''You need a pattern address and the delete command.''', '''The empty-line pattern is `^$`.''', '''`sed '/^$/d' texto.txt`''']
+explanation = '''
+`^` is the start of the line and `$` is the end; together and with nothing in
+between they describe a line with no characters. A line with a space does
+**not** match — for those, `/^[[:space:]]*$/d`.
+
+It is the idiom for cleaning a program's output before processing it, and it
+goes well with the rest: `sed '1d;/^$/d'` removes the header and the empty ones
+at once. The `;` separates `sed` commands.'''
+cases = ['''with empty lines and with spaces''']
+
+[[exercise]]
+id = "shell/089"
+title = '''Putting something at the start of every line'''
+statement = '''
+**Write the command that prints each line of `mensagem.txt` preceded by `> `** —
+as if you were quoting a message.
+
+Replace the **start** of the line with the text.'''
+hints = ['''`^` matches the start of the line — a position, not a character.''', '''Replacing an empty position is inserting.''', '''`sed 's/^/> /' mensagem.txt`''']
+explanation = '''
+`^` matches a **position**, not a character, and replacing an empty position
+with text is inserting. The mirror — `s/$/;/` — appends at the end of each line,
+and it is the way to put a semicolon on a list.
+
+On an empty file it does nothing: `sed` processes lines, and with no lines there
+is nowhere to insert.'''
+cases = ['''three lines''']
+
+[[exercise]]
+id = "shell/090"
+title = '''Changing the file, not the output'''
+statement = '''
+**Write the command that replaces, inside the file `config.txt`, every `yes`
+with `no`** — the file must end up changed, and the command prints nothing.'''
+hints = ['''There is an option that edits the file in place: the initial of *in place*.''', '''With it, `sed` prints nothing.''', '''`sed -i 's/yes/no/g' config.txt`''']
+explanation = '''
+`-i` writes the result back into the file. It is convenient and it is the only
+`sed` operation that **has no way back**: a wrong pattern ruins the file and
+there is no copy.
+
+The discipline: run it first **without** `-i`, look at the output, and only then
+add it. Or use `-i.bak`, which keeps the original in `config.txt.bak`.
+
+Portability note: on macOS `-i` requires an argument (`sed -i '' ...`), and a
+script that uses `sed -i` without the `''` fails there. It is the difference
+between GNU `sed` and BSD `sed`.'''
+cases = ['''the file ends up changed''']
+
+[[exercise]]
+id = "shell/091"
+title = '''Swapping the order with groups'''
+statement = '''
+The file `pares.txt` has lines `nome,numero`.
+
+**Write the command that prints each line with the two fields swapped**:
+`numero,nome`.
+
+With groups: `\(...\)` captures, and `\1` and `\2` refer to what was captured.'''
+hints = ['''You capture with `\(` and `\)`, and refer back with `\1`, `\2`.''', '''The pattern is "everything up to the comma, comma, everything after".''', '''`sed 's/\(.*\),\(.*\)/\2,\1/' pares.txt`''']
+explanation = '''
+Groups are what make `sed` able to **reorder** and not just replace. On the
+right-hand side, `\1` is the first group and `&` is everything that matched.
+
+In basic `sed` the parentheses have to be escaped (`\(`); with `-E` they are
+written plain (`(`), as in `grep -E` and in almost every language. The two
+syntaxes exist for historical reasons and are a constant source of confusion.
+
+Notice the greedy `.*`: on a line with two commas, the first group eats up to
+the **last** one. It is the "longest possible" rule, and it is what makes
+`a,b,c` give `c,a,b` instead of `b,c,a`.'''
+cases = ['''three pairs''']
+
+[[exercise]]
+id = "shell/092"
+title = '''The last line'''
+statement = '''
+**Write the command that prints `texto.txt` without the last line**, with
+`sed`.'''
+hints = ['''The address of the last line is a single character.''', '''It is the same one that marks the end of a line in a regular expression.''', '''`sed '$d' texto.txt`''']
+explanation = '''
+`$` as an address is "the last line"; as a pattern, inside `/.../`, it is "end
+of line". The same character with two meanings, depending on where it is.
+
+It does what `head -n -1` does, and it works in any `sed` — `head -n -1` is a GNU
+extension and does not exist on BSD.'''
+cases = ['''three lines''']
+
+[[exercise]]
+id = "shell/093"
+title = '''One field, with awk'''
+statement = '''
+The file `pessoas.txt` has lines `nome idade cidade`, separated by spaces.
+
+**Write the command that prints only the age of each line**, with `awk`.'''
+hints = ['''The `awk` program goes in single quotes and braces: `'{...}'`.''', '''The fields are `$1`, `$2`, …''', '''`awk '{print $2}' pessoas.txt`''']
+explanation = '''
+`awk` splits each line into fields and names them: `$1`, `$2`, and `$0` for the
+whole line.
+
+The **single** quotes are not optional: with double quotes, the shell would
+expand `$2` before `awk` saw it — and the shell's `$2` is the second argument,
+which is probably empty. The program that would reach `awk` would be
+`{print }`.
+
+It is the reason half of everyone's first `awk` commands print empty lines.'''
+cases = ['''three people''']
+
+[[exercise]]
+id = "shell/094"
+title = '''The last field'''
+statement = '''
+The file `linhas.txt` has lines with different numbers of fields.
+
+**Write the command that prints the last field of each line**, whether it is the
+second or the fifth.'''
+hints = ['''`awk` has a variable with the number of fields on the line.''', '''It is called `NF`, and `$NF` is the field at that number.''', '''`awk '{print $NF}' linhas.txt`''']
+explanation = '''
+`NF` is how many fields the line has; `$NF` is the last one. And `$(NF-1)` is
+the one before last — with the parentheses, because `$NF-1` would be "the last
+field, minus one", a subtraction.
+
+It is the way to read the last column of variable-width output, like the path at
+the end of an `ls -l` line.'''
+cases = ['''lines of different lengths''']
+
+[[exercise]]
+id = "shell/095"
+title = '''Numbering with awk'''
+statement = '''
+**Write the command that prints each line of `texto.txt` preceded by its number
+and a space**, with `awk`.
+
+    1 um
+    2 dois'''
+hints = ['''`NR` is the current line number.''', '''`$0` is the whole line.''', '''`print a, b` puts a space between the two: `awk '{print NR, $0}'`.''']
+explanation = '''
+`NR` is *number of records* — the current line, counted from the start.
+`print a, b` separates the arguments with `OFS`, which by default is a space;
+without the comma, `print NR $0` would glue the two together.
+
+`cat -n` does the same with a tab and alignment. `awk` is for when the numbering
+is only part of what you want to do.'''
+cases = ['''three lines''']
+
+[[exercise]]
+id = "shell/096"
+title = '''Another separator'''
+statement = '''
+The file `contas.txt` has lines `nome:uid:shell`, separated by colons.
+
+**Write the command that prints only the name on each line.**'''
+hints = ['''The field separator is chosen with an option.''', '''It is `-F`, followed by the character.''', '''`awk -F: '{print $1}' contas.txt`''']
+explanation = '''
+`-F` sets the input separator. It accepts a character (`-F:`), a set
+(`-F'[,;]'`) or a regular expression.
+
+It is the equivalent of `cut`'s `-d`, with a difference that matters: `awk` also
+knows what to do **after** splitting — conditions, sums, grouping — and `cut`
+does not.
+
+Inside the program, the same is done with `BEGIN {FS=":"}`, which is what you
+use when the separator depends on a condition.'''
+cases = ['''three accounts''']
+
+[[exercise]]
+id = "shell/097"
+title = '''Only the lines that qualify'''
+statement = '''
+The file `notas.txt` has lines `nome nota`.
+
+**Write the command that prints the whole lines of those with a grade greater
+than or equal to 10.**
+
+In `awk`, a pattern with no action prints the line.'''
+hints = ['''The `awk` program is `pattern { action }` — and either one can be missing.''', '''With no action, `awk` prints the line that matches the pattern.''', '''`awk '$2 >= 10' notas.txt`''']
+explanation = '''
+With no action, `awk` prints the line — so `awk '$2 >= 10'` is a complete
+filter. With no pattern, it runs on every line. That is what makes `awk` short
+for simple things and capable for complicated ones.
+
+And the comparison is **numeric** because the field looks like a number: `awk`
+decides by the content. With `$2 >= "10"` it would be alphabetical, and `9`
+would become greater than `10`.'''
+cases = ['''passed and failed''']
+
+[[exercise]]
+id = "shell/098"
+title = '''Adding up a column'''
+statement = '''
+**Write the command that prints the sum of the grades in `notas.txt`** — only the
+number, on one line.
+
+The sum builds up line by line and is printed at the end.'''
+hints = ['''A variable accumulates: `s += $2`. You do not need to declare it.''', '''The `END { }` block runs after the last line.''', '''`awk '{s += $2} END {print s}' notas.txt`''']
+explanation = '''
+This is where `awk` stops being a better `cut`: it has state. The variable `s`
+starts empty (which in a numeric context is `0`) and survives from line to line;
+`END` runs once, at the end.
+
+Without `END`, the `print` inside the braces would print the running sum on
+every line — which is another useful thing, and how you watch a total grow.
+
+`sed` cannot do this at all: it keeps nothing between lines.'''
+cases = ['''four grades''']
+
+[[exercise]]
+id = "shell/099"
+title = '''The average'''
+statement = '''
+**Write the command that prints the average of the grades in `notas.txt`**, with
+two decimal places.
+
+`awk`'s `printf` is the same as C's.'''
+hints = ['''The average is the sum divided by the number of lines, which is `NR` in `END`.''', '''For the two places, `awk`'s `printf`: `printf "%.2f\n", x`.''', '''`awk '{s += $2} END {printf "%.2f\n", s / NR}' notas.txt`''']
+explanation = '''
+In `END`, `NR` holds the total number of lines read — the count for free.
+
+`awk`'s `printf` is C's, with the same `%d`, `%s`, `%5.2f` and `%-10s`. And with
+the same obligation: the `\n` is up to you, unlike `print`.
+
+Watch out for the empty file: `s / NR` with `NR` equal to zero is a division by
+zero. In a real `awk`, `END` starts with `if (NR == 0) exit`.'''
+cases = ['''four grades''']
+
+[[exercise]]
+id = "shell/100"
+title = '''The maximum'''
+statement = '''
+**Write the command that prints the highest grade in `notas.txt`** — only the
+number.'''
+hints = ['''Keep the largest seen so far in a variable.''', '''The pattern can be the comparison itself: `$2 > m { m = $2 }`.''', '''`awk '$2 > m {m = $2} END {print m}' notas.txt`''']
+explanation = '''
+On the first line, `m` is empty — and empty compared with a number is zero, so
+any positive grade gets in. With **negative** grades, this would be wrong: the
+largest of `-5` and `-3` would come out as `0`.
+
+The honest version treats the first line separately:
+`NR == 1 {m = $2} $2 > m {m = $2}`. It is the same care as in Python exercise
+079 — the initial value is the only decision in this algorithm, and it is where
+the bug is.'''
+cases = ['''four grades''']
+
+[[exercise]]
+id = "shell/101"
+title = '''A header and a total'''
+statement = '''
+**Write the command that prints, from `notas.txt`:**
+
+1. the line `nome nota`
+2. the lines of the file, as they are
+3. the line `total` followed by the sum of the grades
+
+`BEGIN` runs before the first line.'''
+hints = ['''`BEGIN { }` runs before reading the first line.''', '''`print` on its own prints the whole line.''', '''`awk 'BEGIN {print "nome nota"} {print; s += $2} END {print "total", s}'`''']
+explanation = '''
+Three blocks, three moments: `BEGIN` before everything, the middle block for
+each line, `END` after everything. It is the structure of any report.
+
+`print` on its own is `print $0`. And `;` separates statements inside the same
+block, as in C.
+
+Notice that `BEGIN` runs even if the file is empty — it is where you put headers,
+default values and `FS`.'''
+cases = ['''four grades''']
+
+[[exercise]]
+id = "shell/102"
+title = '''Counting by key'''
+statement = '''
+The file `acessos.txt` has one IP address per line, repeated.
+
+**Write the command that prints the count and the address of each one, sorted
+from most to least frequent** — in the format `contagem endereco`.
+
+With an `awk` array, and a `sort` at the end.'''
+hints = ['''`awk` arrays are associative: `c[$1]++` counts by key.''', '''In `END`, you go through it with `for (k in c)`.''', '''The order of `for (k in c)` is not guaranteed: sort at the end with `sort -rn`.''']
+explanation = '''
+`c[$1]++` is `sort | uniq -c` in a single pass over the file, without sorting
+anything — and on a large file that is the difference between seconds and
+minutes.
+
+The price: the order of `for (k in c)` is **not defined**. So the `sort -rn` at
+the end is not cosmetic — without it, the output changes from run to run, and
+that is precisely the kind of thing that makes a test fail now and then.
+
+With arrays `awk` solves groupings that in plain shell would need a temporary
+file per key.'''
+cases = ['''four ips''']
+
+[[exercise]]
+id = "shell/103"
+title = '''Aligning with awk's printf'''
+statement = '''
+**Write the command that prints `notas.txt` with the name left-aligned in 10
+columns and the grade right-aligned in 3**, one line per student.
+
+The format is `%-10s%3d` and the newline is up to you.'''
+hints = ['''`awk`'s `printf` is C's: format first, values after.''', '''`%-10s` left-aligns in 10 and `%3d` right-aligns in 3.''', '''`awk '{printf "%-10s%3d\n", $1, $2}' notas.txt`''']
+explanation = '''
+It is C's `printf`, with the same specifiers — and so this exercise is also
+practice for `ft_printf`.
+
+The difference from `print`: `printf` adds no newline and no separators. In
+return, it gives full control over the width, the alignment and the decimal
+places.
+
+`%d` converts the field to an integer, so a grade `8.7` would come out as `8`.
+With `%s`, it would come out as it is.'''
+cases = ['''four grades''']
+
+[[exercise]]
+id = "shell/104"
+title = '''Pattern and action'''
+statement = '''
+The file `registo.txt` has lines `data nivel mensagem`.
+
+**Write the command that prints only the date of the lines that contain
+`ERRO`.**
+
+The pattern can be a regular expression between slashes.'''
+hints = ['''The pattern between slashes — `/ERRO/` — matches the whole line.''', '''The action goes in the braces that follow.''', '''`awk '/ERRO/ {print $1}' registo.txt`''']
+explanation = '''
+`/pattern/ { action }` reads as "on the lines that match, do this". It is `grep`
+and `cut` in one command, without the pipe between them.
+
+To match on a single field, `$2 ~ /ERRO/` — `~` is "matches" and `!~` is "does
+not match". The difference counts: `/ERRO/` would hit a line whose **message**
+mentioned the word, and `$2 ~ /ERRO/` only looks at the level.'''
+cases = ['''two errors''']
+
+[[exercise]]
+id = "shell/105"
+title = '''Two blocks, two patterns'''
+statement = '''
+With the same `registo.txt`, **write the command that prints `erro: <data>` for
+the error lines and `info: <data>` for the information ones.**
+
+Two pattern-action pairs in the same program.'''
+hints = ['''You can put several `pattern { action }` pairs one after another.''', '''Each line goes through all of them, in the order they are written.''', '''`awk '/ERRO/ {print "erro:", $1} /INFO/ {print "info:", $1}'`''']
+explanation = '''
+An `awk` program is a list of rules, and **each line goes through all of them**,
+in order. That is what lets you count, filter and transform in the same pass.
+
+It is also why `awk '{s += $1} /x/ {print}'` does both things: the blocks are
+not alternatives, they are independent rules.
+
+For real alternatives, `if/else` inside a block — and then it is already a
+program, with everything that implies.'''
+cases = ['''errors and infos''']
+
+[[exercise]]
+id = "shell/106"
+title = '''A variable from outside'''
+statement = '''
+**Write the command that prints field number 2 of `dados.txt`, with the field
+number passed to `awk` in a variable called `n`.**
+
+The option is `-v`.'''
+hints = ['''`-v name=value` sets a variable before the program runs.''', '''Inside the program, `$n` is the field whose number is in `n`.''', '''`awk -v n=2 '{print $n}' dados.txt`''']
+explanation = '''
+`-v` is the right way to pass values to `awk`. The wrong — and tempting — way is
+to interpolate in the shell with double quotes: `awk "{print \$$n}"`, which
+works until the value has a space, a slash or a quote.
+
+It is the same principle as any injection: data is passed **as data**, not glued
+into the program. In SQL it is called a parameterised query; here it is called
+`-v`.'''
+cases = ['''three fields''']
+
+[[exercise]]
+id = "shell/107"
+title = '''When cut will not do'''
+statement = '''
+The file `alinhado.txt` has columns separated by **several** spaces, of
+different widths.
+
+**Write the command that prints the second column of each line.**
+
+`cut -d' ' -f2` will not do: each extra space counts as an empty field.'''
+hints = ['''`awk` treats a run of spaces as **one** separator.''', '''You do not need `-F`: it is the default behaviour.''', '''`awk '{print $2}' alinhado.txt`''']
+explanation = '''
+It is the practical difference between `cut` and `awk`. `cut -d' '` counts each
+space as a separator, so two columns separated by three spaces give two empty
+fields in between. `awk`, by default, splits on "whitespace" and ignores
+repeats — exactly what you want on aligned output.
+
+That is why `ls -l | awk '{print $9}'` works and `ls -l | cut -d' ' -f9` does
+not.
+
+With `-F' '` `awk` starts counting every space, like `cut`. The default is what
+makes it useful here.'''
+cases = ['''columns with extra spaces''']
+
+[[exercise]]
+id = "shell/108"
+title = '''sed and awk in the same pipeline'''
+statement = '''
+The file `dados.csv` has a header line and then lines `nome,nota`.
+
+**Write the pipeline that prints the sum of the grades**, first removing the
+header with `sed` and adding up with `awk`.'''
+hints = ['''`sed '1d'` deletes the first line.''', '''`awk -F,` splits on the comma.''', '''`sed '1d' dados.csv | awk -F, '{s += $2} END {print s}'`''']
+explanation = '''
+Each tool does what it knows: `sed` cuts the line that is not data, `awk` does
+the sum.
+
+You could do it all in `awk` — `awk -F, 'NR > 1 {s += $2} END {print s}'` — and
+that is what you do when the pipeline is meant to stay. The two-command version
+is easier to build in parts, which is how you build a pipeline: run the first,
+look, add the second, look.
+
+`NR > 1` is `awk`'s way of saying "except the header", and it is worth knowing
+both.'''
+cases = ['''with a header''']
+
+[[exercise]]
+id = "shell/109"
+title = '''A grouped report'''
+statement = '''
+The file `vendas.txt` has lines `vendedor produto valor`.
+
+**Write the command that prints, for each seller, the name and the total sold,
+sorted alphabetically by name** — in the format `nome total`.'''
+hints = ['''An array indexed by the seller accumulates the value: `t[$1] += $3`.''', '''In `END`, you go through the array with `for (k in t)`.''', '''The order of the `for` is not guaranteed: `| sort` at the end.''']
+explanation = '''
+It is a database's `GROUP BY`, in thirty characters: an associative array
+accumulates by key and `END` prints.
+
+The `| sort` at the end is mandatory for the output to be predictable, for the
+same reason as in exercise 102 — the iteration order of an `awk` array is not
+defined, and relying on it is the kind of bug that only shows up on another
+machine.
+
+To sum **and** count at the same time, two arrays: `t[$1] += $3; n[$1]++`, and
+in `END` the average is `t[k] / n[k]`.'''
+cases = ['''three sellers''']
+
+[[exercise]]
+id = "shell/110"
+title = '''Choosing the tool'''
+statement = '''
+The file `registo.csv` has lines `data,nivel,mensagem`, with a header line.
+
+**Write the pipeline that prints, sorted alphabetically, the messages of the
+lines with level `ERRO`** — only the message, without the date or the level.
+
+Three steps: remove the header, pick the lines and the field, sort.'''
+hints = ['''`awk` can do the first two steps at once.''', '''The pattern can have two conditions with `&&`, and one of them is `NR > 1`.''', '''`awk -F, 'NR > 1 && $2 == "ERRO" {print $3}' registo.csv | sort`''']
+explanation = '''
+The exercise is choosing the tool. The three possible answers:
+
+**`grep ERRO | cut -d, -f3`** — short and **wrong**: `grep` hits any line that
+mentions `ERRO`, including a message that talks about errors.
+
+**`sed`** — it can delete the header and can extract with groups, but it does
+not compare fields.
+
+**`awk`** — splits on the comma, compares the right field (`$2 == "ERRO"`, not
+"the line contains"), skips the header with `NR > 1`, and prints only the field
+asked for.
+
+The rule to keep: if it is searching, `grep`; if it is replacing text, `sed`; if
+it has fields, conditions or sums, `awk`. And when you need real data
+structures, it is already Python.'''
+cases = ['''two errors among other lines''']

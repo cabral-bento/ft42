@@ -1,0 +1,496 @@
+#  English text for packs/python/05-strings.toml.
+
+[[exercise]]
+id = "python/091"
+title = '''The first f-string'''
+statement = '''
+Read two lines — a name and an age — and print `<nome> tem <idade> anos` on a
+single line, with an f-string.
+
+    ana
+    30
+    -> ana tem 30 anos'''
+hints = ['''An f-string is a text with an `f` before the first quote.''', '''What is inside braces is evaluated: `f"{nome}"`.''', '''`print(f"{nome} tem {idade} anos")`.''']
+explanation = '''
+The f-string puts the expression where it is read, instead of leaving it in a
+separate argument like C's `printf` or Python's old `%`.
+
+It is not just shorter: with three or four values, the order of the arguments
+stops being something to get right. The mistake of swapping two `printf` `%d`s
+disappears.'''
+
+[[exercise]]
+id = "python/092"
+title = '''Joining is not formatting'''
+statement = '''
+Read a name and a number. Print **two lines** with the same result —
+`<nome>: <numero>` — one made with `+` and the other with an f-string.
+
+With `+`, do not forget that you cannot join text with a number.'''
+hints = ['''`+` between text and a number raises `TypeError`.''', '''Convert the number with `str(numero)` before joining it.''', '''The f-string converts on its own: `f"{nome}: {numero}"`.''']
+explanation = '''
+The f-string calls `str()` for you on each field. That is why it is harder to get
+wrong: `+` requires the conversion and warns with `TypeError`, but in a loop with
+ten joins there are ten places to forget.
+
+With many pieces, there is another difference: each `+` creates a new text, and
+the f-string builds the result at once.'''
+
+[[exercise]]
+id = "python/093"
+title = '''Upper and lower case'''
+statement = '''
+Read a line and print **four lines**: all upper case, all lower case, the first
+letter of each word in upper case, and only the first letter of the sentence in
+upper case.
+
+    ola mundo
+    -> OLA MUNDO
+       ola mundo
+       Ola Mundo
+       Ola mundo'''
+hints = ['''There are four methods: `upper`, `lower`, `title` and `capitalize`.''', '''`title` handles each word; `capitalize` handles the sentence.''', '''Each one **returns** a new text: print the result, not `linha`.''']
+explanation = '''
+None of these changes `linha`: they all return a new text. It is immutability at
+work, and the symmetric mistake — `linha.upper()` alone on a line, expecting
+`linha` to change — is the most common one of all with text.
+
+`capitalize` also lowers the rest: `"OLA".capitalize()` gives `"Ola"`. `title`
+splits words on anything that is not a letter, so `"d'agua"` becomes `"D'Agua"`
+— which is rarely what you want.'''
+
+[[exercise]]
+id = "python/094"
+title = '''Cleaning the ends'''
+statement = '''
+Read a line and print **three lines**, each between `[` and `]` so you can see
+where it ends: the line without spaces at both ends, without spaces only on the
+left, and without spaces only on the right.
+
+With `"  ola  "`, the first line is `[ola]`.'''
+hints = ['''`strip()` removes from both ends, `lstrip()` from the left, `rstrip()` from the right.''', '''The square brackets go into the f-string as ordinary text.''', '''`f"[{linha.strip()}]"`.''']
+explanation = '''
+`strip()` is the first thing to do to any line read from outside: it removes the
+newline **and** the spaces at once.
+
+But it only touches the ends. `"a b".strip()` still has the space in the middle,
+and whoever expects `strip` to clean everything gets a bug that only shows up with
+odd input.
+
+And it accepts an argument: `strip(".,")` removes dots and commas from the ends,
+for as long as there are any. It is not a `replace` — and mixing them up gives the
+classic mistake of `"ficheiro.c".strip(".c")` returning `"fihero"`.'''
+
+[[exercise]]
+id = "python/095"
+title = '''Replacing'''
+statement = '''
+Read three lines: a text, what to look for and what to put in its place. Print
+**two lines**: the text with **all** occurrences replaced, and the text with only
+the **first** one replaced.'''
+hints = ['''`replace(old, new)` swaps every occurrence.''', '''A third argument limits the number of swaps.''', '''`texto.replace(velho, novo, 1)` swaps only the first.''']
+explanation = '''
+`replace` with no limit swaps everything; with `1`, it swaps the first. It is the
+same pattern as `split`, which also accepts a limit — and knowing the limit exists
+is what separates a `replace` that does what you want from one that wrecks the
+middle of the text.
+
+None of this touches the original: `texto` is unchanged after both calls, which is
+exactly what this exercise shows by printing both variants from the same
+variable.'''
+
+[[exercise]]
+id = "python/096"
+title = '''Splitting on a separator'''
+statement = '''
+Read a line with comma-separated fields and print each field on its own line,
+without spaces at the ends.
+
+    ana , bo,cid
+    -> ana
+       bo
+       cid'''
+hints = ['''`split(",")` splits exactly at the commas.''', '''Each field may have spaces around it.''', '''`for campo in input().split(","): print(campo.strip())`''']
+explanation = '''
+`split(",")` is different from `split()` with no argument: it splits at **every**
+comma, even if there are two in a row, and it does not clean spaces. Hence the
+`strip()` on each field.
+
+It is the difference between reading a list of words (where `split()` is enough)
+and reading a CSV file (where each field may be empty and must count). `"a,,b"`
+gives three fields, and the middle one is empty — if your code drops them without
+thinking, it has lost a column.'''
+
+[[exercise]]
+id = "python/097"
+title = '''Building with join'''
+statement = '''
+Read a line with words and print **three lines**: the words separated by comma
+and space, separated by `-`, and stuck to each other with nothing in between.'''
+hints = ['''The separator is the one with the method: `", ".join(lista)`.''', '''To join with nothing, the separator is the empty text.''', '''Three `join`s with three different separators.''']
+explanation = '''
+The form `separator.join(list)` looks inside out and has a logic to it: the
+method belongs to `str`, and the list is the argument. It reads "join this list
+with this separator".
+
+`join` only accepts texts. With numbers, `TypeError` — and the fix is
+`", ".join(str(n) for n in numeros)`.
+
+And it is the right way to build text in a loop: it goes through once and
+allocates once, instead of creating a new text for each `+=`.'''
+
+[[exercise]]
+id = "python/098"
+title = '''Searching inside the text'''
+statement = '''
+Read two lines: a text and a part to look for. Print the index where the part
+starts, or `-1` if it is not there.
+
+    ficheiro.c
+    .
+    -> 8'''
+hints = ['''The method is called `find`.''', '''It returns the index of the first occurrence.''', '''And it returns `-1` when it does not find it — already what the statement asks for.''']
+explanation = '''
+`find` returns `-1` when it does not find it; `index`, which does the same, raises
+`ValueError`. It is the same choice as `get` against `[]` on dictionaries: "may
+not be there" against "must be there".
+
+`-1` has a trap: in an `if`, `-1` is **true**. Whoever writes
+`if texto.find(parte):` gets it right by accident when the index is 0 and wrong in
+every other case. The correct test is `if texto.find(parte) != -1:`, or, better,
+`if parte in texto:`.'''
+
+[[exercise]]
+id = "python/099"
+title = '''Starts with, ends with'''
+statement = '''
+Read a file name and print:
+
+- `fonte` if it ends in `.c`
+- `cabecalho` if it ends in `.h`
+- `oculto` if it starts with `.`
+- `outro` in any other case
+
+Test the hidden one **first**.'''
+hints = ['''`startswith` and `endswith` return `True` or `False`.''', '''The order matters: `.gitignore` starts with a dot and does not end in `.c`.''', '''Four branches, with the hidden one first.''']
+explanation = '''
+`endswith` is the honest way to test an extension. The slice alternative —
+`nome[-2:] == ".c"` — works and forces you to count characters; with `.tar.gz`
+nobody gets it right the first time.
+
+And it accepts a tuple: `nome.endswith((".c", ".h"))` answers both at once. It is
+the way to write the extension test the Makefile does with `%.c`.'''
+
+[[exercise]]
+id = "python/100"
+title = '''Counting occurrences in a text'''
+statement = '''
+Read a text and a character. Print how many times that character appears in the
+text.
+
+    banana
+    a
+    -> 3'''
+hints = ['''There is a method that counts: `count`.''', '''It works with one character or with a piece of text.''', '''`print(texto.count(alvo))`.''']
+explanation = '''
+`count` counts **non-overlapping** occurrences: `"aaa".count("aa")` gives `1`, not
+`2`, because after finding the first it continues from its end.
+
+With a hand-written loop, the temptation is to count overlaps and get `2`. Which
+of the two is "right" depends on the problem — what matters is knowing which one
+`count` does before trusting it.'''
+
+[[exercise]]
+id = "python/101"
+title = '''Text slices'''
+statement = '''
+Read a line and print **four lines**: the first three characters, the last three,
+everything but the first, and the text backwards.
+
+Texts with fewer than three characters are not a problem: slices do not blow up.'''
+hints = ['''`texto[:3]` is the first three; `texto[-3:]` the last three.''', '''`texto[1:]` is everything but the first.''', '''`texto[::-1]` reverses.''']
+explanation = '''
+Slices of a text work like those of a list, because both are sequences. And they
+forgive: `"ab"[:3]` gives `"ab"` instead of an error.
+
+In C, each of these four lines is a loop with `malloc`, a copy and a `'\0'` at
+the end — and libft's `ft_substr` exists precisely for this. What here is a pair
+of colons is there a function with three error cases.'''
+
+[[exercise]]
+id = "python/102"
+title = '''Palindrome'''
+statement = '''
+Read a line and print `sim` if it is a palindrome and `nao` if it is not. Ignore
+case and spaces.
+
+    Ana nana
+    -> sim'''
+hints = ['''Normalise first: lower case and no spaces.''', '''A palindrome is equal to its reverse.''', '''`if texto == texto[::-1]:`''']
+explanation = '''
+Normalising before comparing is the step people forget, and it is half the
+problem: `"Ana"` is not equal to `"anA"` reversed if case counts.
+
+The comparison itself is one line because the reverse is a slice. In C, the same
+exercise — and it is a rank 02 exercise — is two indices closing in, with the
+stop condition in the middle. The algorithm is that of exercise 080.'''
+
+[[exercise]]
+id = "python/103"
+title = '''What kind of characters they are'''
+statement = '''
+Read a line and print **three lines**, with `True` or `False`: are they all
+digits? are they all letters? are they all spaces?'''
+hints = ['''The three methods start with `is`.''', '''They are `isdigit`, `isalpha` and `isspace`.''', '''Each one answers about the **whole** text.''']
+explanation = '''
+These methods ask about the whole text, not about one character:
+`"12a".isdigit()` is `False`. It is `ft_isdigit` applied to every character at
+once.
+
+And watch the empty text: `"".isdigit()` is `False`, for all three. An empty text
+is neither "all digits" nor "all letters" — which is defensible and is why many
+validations accidentally accept the empty line when the programmer assumes the
+opposite.'''
+
+[[exercise]]
+id = "python/104"
+title = '''Aligning text'''
+statement = '''
+Read a word and print **three lines** with it in 10 columns, between `|`:
+left-aligned, right-aligned and centred.
+
+    ola
+    -> |ola       |
+       |       ola|
+       |   ola    |'''
+hints = ['''Inside the braces, after the colon, go the alignment and the width.''', '''`<` is left, `>` is right, `^` is centre.''', '''`f"|{palavra:<10}|"`.''']
+explanation = '''
+The same mini-language as `printf`: `%-10s` is `:<10` and `%10s` is `:>10`. The
+centre (`^`) is the only one `printf` does not have.
+
+The methods `ljust`, `rjust` and `center` do the same and accept the fill
+character: `palavra.center(10, "-")`. In the f-string, the fill comes before the
+alignment: `f"{palavra:-^10}"`.'''
+
+[[exercise]]
+id = "python/105"
+title = '''Leading zeros'''
+statement = '''
+Read an integer and print **two lines**: the number with five digits, padded with
+zeros on the left, made with an f-string and made with `zfill`.
+
+    42
+    -> 00042
+       00042'''
+hints = ['''In the f-string, the zero comes before the width: `:05d`.''', '''`zfill` is a method of the **text**, not the number.''', '''`str(n).zfill(5)`.''']
+explanation = '''
+`:05d` is `printf`'s `%05d`. `zfill` does the same with one useful difference: it
+handles the sign, putting the zeros **after** it (`"-42".zfill(5)` gives
+`"-0042"`).
+
+It is the formatting of this track's exercise names: `shell/001` instead of
+`shell/1`, so that alphabetical order matches numerical order.'''
+
+[[exercise]]
+id = "python/106"
+title = '''Several lines in one text'''
+statement = '''
+Start from this text:
+
+    texto = "um\ndois\ntres"
+
+Print **two lines**: how many lines it has, and the list of lines as Python shows
+it.'''
+hints = ['''`\n` inside a text is a newline, not two characters.''', '''`splitlines()` splits at the newlines.''', '''`print(len(linhas))` and `print(linhas)`.''']
+explanation = '''
+`splitlines()` differs from `split("\n")` in a point that matters: a text that
+ends in a newline gives a list **without** the final empty field.
+`"a\n".split("\n")` gives `['a', '']`; `"a\n".splitlines()` gives `['a']`.
+
+Since almost every file ends in a newline, it is the difference between processing
+the lines that exist and processing one extra empty line.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/107"
+title = '''Numbers with decimals and width'''
+statement = '''
+Read a real number (it may have decimals) and print **three lines** between `|`:
+with two decimal places, with two places in 10 columns right-aligned, and with two
+places padded with zeros in 10 columns.
+
+    3.14159
+    -> |3.14|
+       |      3.14|
+       |0000003.14|'''
+hints = ['''The format is `width.places` and ends in `f`: `:10.2f`.''', '''The zero before the width pads with zeros: `:010.2f`.''', '''The `|`s are ordinary text inside the f-string.''']
+explanation = '''
+`:010.2f` reads from right to left: real (`f`), with two places (`.2`), in ten
+columns (`10`), padded with zeros (`0`). It is exactly `printf`'s `%010.2f`, and
+it is the part of `ft_printf` most people leave for last.
+
+The width is a **minimum**: a number that does not fit is not cut, and the column
+stretches. That is why a table with an unexpectedly large value goes out of
+alignment instead of lying.'''
+
+[[exercise]]
+id = "python/108"
+title = '''Thousands separator'''
+statement = '''
+Read an integer and print **two lines**: the number with `,` separating the
+thousands, and the same with `_`.
+
+    1234567
+    -> 1,234,567
+       1_234_567'''
+hints = ['''The format is just the comma: `:,`.''', '''The underscore works the same: `:_`.''', '''`print(f"{n:,}")`.''']
+explanation = '''
+Two lines of formatting for something that in C is a loop counting digits three at
+a time and inserting by hand.
+
+`_` exists because numbers can also be **written** that way in code: `1_000_000`
+is a valid literal and reads better than `1000000`. The interpreter ignores the
+underscores.'''
+
+[[exercise]]
+id = "python/109"
+title = '''Escapes'''
+statement = '''
+Print, without reading anything, **three lines**:
+
+1. `a` and `b` separated by a tab
+2. a single backslash
+3. a line with double quotes around the word `ola`'''
+hints = ['''The tab is `\t`.''', '''A backslash is written with two: `"\\"`.''', '''Quotes inside double quotes need `\"`, or use single quotes.''']
+explanation = '''
+The escapes are the same as in C, with the same rule: the backslash is the escape
+character, and to print it you have to escape it itself.
+
+The honest way out of quoting problems is to use the other kind: `'ola "assim"'`
+needs no escape. Python accepts both, and that is what having two is for.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/110"
+title = '''Raw text'''
+statement = '''
+Make **two `print`s**: the first with the text `c:\novo` written as it is (the
+`\n` will count as a newline, and the output ends up on two lines), the second
+with the same text written so that the backslash and the `n` appear literally.
+
+The last line of the output must be exactly `c:\novo`.'''
+hints = ['''In the first, `\n` does what it always does: starts a new line.''', '''An `r` before the quote turns escapes off: `r"..."`.''', '''`print(r"c:\novo")`.''']
+explanation = '''
+The `r` for *raw* turns escapes off: what is between the quotes is what you see.
+It serves for Windows paths and, above all, for regular expressions, where `\d`
+and `\b` have their own meaning and must not be interpreted by Python before they
+reach the regex engine.
+
+Without the `r`, every backslash has to be written twice — and a regex pattern
+written that way is unreadable.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/111"
+title = '''Text does not change'''
+statement = '''
+Read a line and print it with the **first** letter in upper case and the rest
+exactly as it was — without using `capitalize` or `title`.
+
+Build a new text: you cannot assign to `texto[0]`.
+
+With the empty line, print an empty line.'''
+hints = ['''`texto[0] = "A"` raises `TypeError`: a `str` does not change.''', '''Build it: the first letter in upper case, plus the rest.''', '''`texto[0].upper() + texto[1:]`, careful with the empty text.''']
+explanation = '''
+Immutability forces you to build instead of change, and the slice `texto[1:]` is
+what makes that cheap to write.
+
+The empty case has to be handled because `texto[0]` blows up — while `texto[1:]`
+does not. It is the asymmetry of exercise 032 again: the slice forgives, the index
+does not.
+
+In C, `s[0] = toupper(s[0])` works and changes the text in place — and crashes if
+the text is a literal, because those are read-only. Python's protection is the
+same idea, applied to everything.'''
+
+[[exercise]]
+id = "python/112"
+title = '''Counting vowels'''
+statement = '''
+Read a line and print how many vowels it has, ignoring case. Count only
+`a e i o u` without accents.'''
+hints = ['''A `for` over a text gives one character per turn.''', '''`in` over a text asks "is it contained?": `c in "aeiou"`.''', '''Normalise with `.lower()` before the loop.''']
+explanation = '''
+`for c in texto` goes through characters — a text is a sequence, like a list. And
+`c in "aeiou"` replaces five comparisons with `or`.
+
+In C, the same thing is `strchr("aeiou", c) != NULL` or five comparisons by hand,
+and you have to remember that `c` is an `int` and that `tolower` with negative
+values is undefined behaviour — one of the mistakes the C track goes after on
+purpose.'''
+
+[[exercise]]
+id = "python/113"
+title = '''Only the first letter of each word'''
+statement = '''
+Read a line with words and print the initials in upper case, stuck together.
+
+    joao maria da silva
+    -> JMDS'''
+hints = ['''Split the line into words and keep the first character of each.''', '''`palavra[0].upper()` gives the initial in upper case.''', '''Join everything with `"".join(...)`.''']
+explanation = '''
+`split()` with no argument is what makes this safe: it ignores repeated spaces and
+those at the ends, so no "word" is empty and `palavra[0]` never blows up.
+
+With `split(" ")`, a line with two spaces in a row would give an empty word and an
+`IndexError` — the difference between the two ways of splitting decides whether
+this program works with real input.'''
+
+[[exercise]]
+id = "python/114"
+title = '''Masking a number'''
+statement = '''
+Read a line with a card number (digits only) and print it with every digit
+replaced by `*`, except the **last four**.
+
+    1234567890123456
+    -> ************3456
+
+With four digits or fewer, print the number as it is.'''
+hints = ['''`"*" * n` repeats the asterisk `n` times.''', '''The last four are `numero[-4:]`.''', '''How many asterisks? `len(numero) - 4`.''']
+explanation = '''
+The slice `[-4:]` handles the last four without counting anything, and text
+multiplication handles the padding.
+
+The short case has to be handled: with three digits, `len - 4` is `-1`, and
+`"*" * -1` gives empty text — the program would not blow up, but it would print
+the whole number with no mask at all. A mistake that does not blow up is the one
+that reaches production.'''
+
+[[exercise]]
+id = "python/115"
+title = '''A table with the right widths'''
+statement = '''
+Read lines in the format `nome:quantidade` until the end of input and print a
+table with two columns: the name left-aligned and the quantity right-aligned, with
+the widths **computed** from the data and one space between the columns.
+
+    pao:2
+    leite:10
+    -> pao    2
+       leite 10
+
+The name column has the width of the longest name; the quantity column, that of
+the longest number. No line ends in a space.
+
+Read with `for linha in sys.stdin`.'''
+hints = ['''Store the pairs first: the widths are only known after reading everything.''', '''Each column's width is the `max` of the lengths.''', '''The width can be a variable: `f"{nome:<{largura_nome}}"`.''']
+explanation = '''
+The width inside braces — `{nome:<{largura}}` — is what lets you format without
+knowing the numbers when writing the code. It is `printf`'s `%*s`, with the
+asterisk replaced by something you can read.
+
+And notice the mandatory order: the widths depend on **all** the data, so there
+are two passes — read everything, compute, print. A program that prints as it
+reads cannot align columns, and that is why the shell's `column -t` also reads all
+its input before writing the first line.'''

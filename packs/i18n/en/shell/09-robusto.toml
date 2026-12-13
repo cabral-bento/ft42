@@ -1,0 +1,609 @@
+#  English text for packs/shell/09-robusto.toml.
+
+[[exercise]]
+id = "shell/176"
+title = '''Stopping at the first error'''
+statement = '''
+**Create `parar.sh` with `set -e`, which tries `cd /nao-existe` (with errors
+silenced), and prints `continuei` afterwards. Run it (it will fail) and print
+the code it exited with.**
+
+With `set -e`, `continuei` does **not** appear. The output is only the code.'''
+hints = ['''`set -e` makes the script stop at the first command that fails.''', '''A `cd` to a folder that does not exist fails.''', '''After running the script, `echo "$?"` shows the code.''']
+explanation = '''
+Without `set -e`, a script carries on after an error — and the next command runs
+in the wrong world. The classic case:
+
+    cd "$destino"
+    rm -rf *
+
+If the `cd` fails, `rm -rf *` deletes the folder you were in. With `set -e`, the
+script stops at the first line.
+
+The limits worth knowing: `set -e` does **not** fire inside an `if`, nor on the
+left of an `&&`, nor in a command whose value is being tested. That is what lets
+`if ! command; then` keep working.'''
+cases = ['''stops at the cd''']
+
+[[exercise]]
+id = "shell/177"
+title = '''Refusing empty variables'''
+statement = '''
+**Create `seguro.sh` with `set -u` that tries to print `$NAO_DEFINIDA` (with
+errors silenced) and then `cheguei`. Run it and print the code.**
+
+With `set -u`, the script stops before `cheguei`.'''
+hints = ['''`set -u` turns "variable not set" into an error.''', '''Without it, the variable expands to empty text and the script carries on.''', '''`2>/dev/null` silences the message, so the output is only the code.''']
+explanation = '''
+Without `set -u`, a misspelled variable expands to **empty** and the script
+carries on as if nothing happened. That is how the shell's most famous accident
+is born:
+
+    rm -rf "$PREFIXO/usr"
+
+With `PREFIXO` empty — because someone wrote `PREFIX` on one line and `PREFIXO`
+on another — that is `rm -rf /usr`.
+
+`set -u` costs one line and catches this whole class of errors. When a variable
+may legitimately not exist, you say so: `${VAR:-}` (empty is acceptable) or
+`${VAR:?mensagem}` (fail with an explanation).'''
+cases = ['''stops at the variable''']
+
+[[exercise]]
+id = "shell/178"
+title = '''A pipe that fails'''
+statement = '''
+**Print two lines**: the exit code of `ls /nao-existe 2>/dev/null | wc -l`
+**without** `pipefail`, and the same **with** `set -o pipefail` turned on.
+
+The first is `0` and the second is not.'''
+hints = ['''A pipe's code is, by default, that of the **last** command.''', '''`wc -l` runs fine, so the pipe returns 0 even with `ls` failing.''', '''`set -o pipefail` makes the pipe return the code of the first failure.''']
+explanation = '''
+By default, a pipe's code is that of the **last** command. So
+`command_that_fails | tee log.txt` returns zero: `tee` ran fine.
+
+It is the reason continuous integration scripts go "green" with failed tests —
+the pattern `run_tests | tee result.txt` hides the exit code.
+
+`pipefail` fixes it: the pipe returns the code of the first command that failed.
+It is part of the `set -euo pipefail` trio, and it is the member most people do
+not know.'''
+cases = ['''without and with pipefail''']
+
+[[exercise]]
+id = "shell/179"
+title = '''The three lines of defence'''
+statement = '''
+**Create `defesa.sh` that starts with the three protections on one line
+(`set -euo pipefail`), prints `pronto`, and run it.**
+
+The output is `pronto` — the protections change nothing when all is well.'''
+hints = ['''The three combine into a single option: `set -euo pipefail`.''', '''`e` is stop on error, `u` is refuse empty variables, `o pipefail` is the pipe.''', '''The line goes right after the shebang.''']
+explanation = '''
+`set -euo pipefail` is the line you write **without thinking** at the top of any
+script that will be run by someone else, by a `cron` or by an integration
+system.
+
+It changes nothing when everything goes well — and that is precisely where its
+value lies: the cost is zero and the return is not discovering an error three
+steps after it happened.
+
+Many scripts add `IFS=$'\n\t'` on the next line, so loops go through lines
+instead of words. That is the next exercise.'''
+cases = ['''all well''']
+
+[[exercise]]
+id = "shell/180"
+title = '''IFS and words'''
+statement = '''
+With `linha="a b c"`, **print the result of `for x in $linha` (without quotes)
+twice, one line per element**: the first time with the normal `IFS`, the second
+with `IFS=$'\n'`.
+
+The first gives three lines; the second gives one.'''
+hints = ['''Without quotes, the shell splits the variable on the characters of `IFS`.''', '''By default `IFS` has space, tab and newline.''', '''With `IFS=$'\n'`, the space no longer separates.''']
+explanation = '''
+`IFS` (*internal field separator*) is what the shell uses to split the result of
+an **unquoted** expansion. By default it is space, tab and newline — and that is
+why `for x in $linha` goes round three times.
+
+Putting `IFS=$'\n\t'` at the top of a script is a defensive habit: it makes loops
+go through lines, which is almost always what you want with file names and with
+command output.
+
+And the rule that makes it almost irrelevant: **with quotes, `IFS` does not
+apply**. `for x in "$linha"` always goes round once, with the whole value.'''
+cases = ['''with and without space in IFS''']
+
+[[exercise]]
+id = "shell/181"
+title = '''Files with awkward names'''
+statement = '''
+The folder has three files, one of them called `o meu ficheiro.txt`.
+
+**Print the name of each `.txt` between square brackets, one per line, sorted**
+— with a `for` over the glob, not over `ls`.'''
+hints = ['''`for f in *.txt` gives each name whole, even with spaces.''', '''A `for` over `$(ls)` would split the name with spaces in two.''', '''`| sort` at the end makes the order predictable.''']
+explanation = '''
+The shell's globbing returns **one name per element**, spaces and all. It is
+`for f in $(ls)` that breaks things: command substitution returns text, and the
+text is split by `IFS`.
+
+The glob order is alphabetical according to the system locale, which can vary
+between machines — hence `| sort` when order matters.
+
+And the case left to handle: in a folder with **no** `.txt`, the glob does not
+expand and the loop runs once with the literal text `*.txt`. The first line of
+the body of a `for` over globs should be `[ -e "$f" ] || continue`.'''
+cases = ['''a name with spaces''']
+
+[[exercise]]
+id = "shell/182"
+title = '''Passing arguments on'''
+statement = '''
+**Create `repassar.sh` that defines a function `mostrar` which prints each
+argument on a line, and calls it with `"$@"`. Run it with `um`, `"dois tres"`
+and `quatro`.**
+
+The output has three lines: the argument with a space must arrive whole.'''
+hints = ['''The function gets the arguments with `mostrar "$@"`.''', '''And inside it, `for a in "$@"` goes through its own.''', '''The quotes are mandatory in both places.''']
+explanation = '''
+`"$@"` crosses the boundary twice — from the script to the function, and from
+the function to the loop — and the quotes are mandatory at both. Without them, in
+either place, `dois tres` splits.
+
+The rule: **`"$@"` with quotes, always.** It is the only shell expansion that
+preserves the separation between arguments, and it is the difference between a
+script that can wrap another command and one that cannot.
+
+With `"$*"`, the three arguments would merge into a single text, and the loop
+would go round once.'''
+cases = ['''an argument with a space''']
+
+[[exercise]]
+id = "shell/183"
+title = '''Cleaning up on exit'''
+statement = '''
+**Create `limpar.sh` that creates a file `temporario.txt`, registers a `trap`
+that deletes it on exit, prints `a trabalhar`, and exits. Run it and then print
+`existe` or `limpo` depending on whether the file was left behind.**
+
+The output is `a trabalhar` and `limpo`.'''
+hints = ['''`trap 'commands' EXIT` runs the commands when the script ends.''', '''Register it **after** creating what is going to be cleaned up.''', '''After running, test with `[ -e temporario.txt ]`.''']
+explanation = '''
+`trap ... EXIT` runs when the script ends — well, badly, or through an `exit` in
+the middle. It is Python's `finally` and Go's `defer`, and it is the only way to
+guarantee the rubbish gets cleaned up.
+
+Without it, a script that fails halfway leaves temporary files behind, and after
+a week of failures `/tmp` is full.
+
+The most used signals: `EXIT` (always), `INT` (Ctrl-C), `TERM` (a `kill`).
+`KILL` **cannot** be caught — it is the system's guarantee that it can kill any
+process.'''
+cases = ['''really cleans up''']
+
+[[exercise]]
+id = "shell/184"
+title = '''Cleaning up even when it fails'''
+statement = '''
+**Create `falha-limpa.sh` that creates `temporario.txt`, registers the cleanup
+`trap`, prints `a meio` and then exits with `exit 1`. Run it, print the code, and
+then `limpo` or `existe`.**
+
+The output is `a meio`, `1` and `limpo`.'''
+hints = ['''The same `trap` as the previous exercise.''', '''The `exit 1` at the end of the script makes it fail.''', '''`trap EXIT` runs **also** in that case — that is the point of the exercise.''']
+explanation = '''
+This is where `trap` proves its worth: the script failed, and the cleanup
+happened anyway.
+
+Without `trap`, the cleanup would have to be before every `exit` — and in a
+script with ten possible exits, one of them will end up without it. With `trap`,
+it is written once.
+
+Note: `trap EXIT` runs with the exit code already decided. If you need it inside
+the trap, save it: `trap 'codigo=$?; rm -f x; exit $codigo' EXIT`.'''
+cases = ['''fails and cleans up''']
+
+[[exercise]]
+id = "shell/185"
+title = '''A proper temporary file'''
+statement = '''
+**Create a temporary file with `mktemp`, write `ola` into it, print the
+contents, and delete it** — without printing the name, which is random.
+
+The output is `ola`, and the folder must be left as it was.'''
+hints = ['''`mktemp` prints the name of the file it created: keep it in a variable.''', '''Then it is used like any other file, always in quotes.''', '''Do not print the name: it is different on every run.''']
+explanation = '''
+`mktemp` creates a file with a unique name and permissions `600` — only the
+owner reads it. Writing to `/tmp/my-file` has two problems: two processes at the
+same time collide, and an attacker may have created a link with that name
+beforehand, pointing somewhere else.
+
+The name is unpredictable on purpose, and that is why this exercise does not
+print it: the output has to be the same on every run.
+
+For a folder, `mktemp -d`. And, in either case, a `trap` right after — which is
+the next exercise.'''
+cases = ['''creates, reads, deletes''']
+
+[[exercise]]
+id = "shell/186"
+title = '''A temporary folder that cleans itself up'''
+statement = '''
+**Create `trabalhar.sh` that: creates a temporary folder with `mktemp -d`,
+registers the cleanup `trap`, writes two files inside it, prints how many files
+the folder has, and ends. Run it.**
+
+The output is `2`, and nothing is left behind.'''
+hints = ['''`mktemp -d` creates a folder and prints the path.''', '''`trap 'rm -rf "$tmp"' EXIT` right after.''', '''`ls "$tmp" | wc -l` counts the files.''']
+explanation = '''
+This is the complete pattern, and it is worth knowing by heart:
+
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+
+Two lines, and the script gains a private workspace that disappears on its own.
+It is how `ft42` grades anything: each answer runs in a new folder, and nothing
+that happens there survives.
+
+The quotes around `"$tmp"` inside the `trap` are mandatory, and for an extra
+reason: `trap` stores the **text** of the command and only runs it at the end.
+With single quotes around it, the variable is expanded at that moment, with
+whatever value it has — which is what you want.'''
+cases = ['''two files and nothing left behind''']
+
+[[exercise]]
+id = "shell/187"
+title = '''Running twice without breaking'''
+statement = '''
+**Create `instalar.sh` that creates the folder `destino`, deletes inside it an
+`antigo.txt` that may not exist, copies `fonte.txt` there, and prints `feito`.
+Run it twice.**
+
+The output is `feito` twice: running twice must not give an error.'''
+hints = ['''`mkdir -p` does not fail if the folder already exists.''', '''`rm -f` does not fail if the file does not exist.''', '''With `set -e`, a `mkdir` without `-p` would stop the script on the second run.''']
+explanation = '''
+An **idempotent** script gives the same result when it runs twice. It is not
+elegance: it is what lets you run it again after a failure halfway through,
+without cleaning anything up by hand.
+
+The two tools are `mkdir`'s `-p` and `rm`'s `-f`. With `set -e` and without
+them, the second run stops at the first line — and a script that only works once
+is a script nobody runs again with confidence.
+
+It is also the reason a Makefile's `clean` always uses `rm -f`.'''
+cases = ['''two runs''']
+
+[[exercise]]
+id = "shell/188"
+title = '''Redirecting the whole script'''
+statement = '''
+**Create `registar.sh` that, with an `exec`, sends everything it writes (output
+and errors) to `registo.txt`, prints two lines — one normal and one error — and
+ends. Run it and then show `registo.txt`.**
+
+The script writes nothing to the screen; it is the final `cat` that shows the
+two lines.'''
+hints = ['''`exec > file 2>&1` with no command redirects the **rest of the script**.''', '''Order matters: first stdout to the file, then stderr to where stdout is.''', '''After running, `cat registo.txt`.''']
+explanation = '''
+An `exec` **with no command** only changes the redirections of the current
+process: everything the script writes from then on goes to the file. It is the
+way to give a script a log without putting `>> log.txt` on every line.
+
+The order of `> f 2>&1` is not arbitrary: `2>&1` says "send stderr to where
+stdout is **now**". The other way round (`2>&1 > f`), stderr stays on the screen
+and only stdout goes to the file — it is the most common mistake with
+redirections, and it is silent.
+
+To see **and** keep at the same time: `exec > >(tee registo.txt) 2>&1`.'''
+cases = ['''output and error in the log''']
+
+[[exercise]]
+id = "shell/189"
+title = '''A descriptor of your own'''
+statement = '''
+**Open descriptor 3 writing to `relatorio.txt`, write two lines to it with
+`>&3`, close it, and print the file.**
+
+The two lines are `linha um` and `linha dois`.'''
+hints = ['''`exec 3> file` opens descriptor 3 for writing.''', '''You write to it with `>&3`.''', '''`exec 3>&-` closes it.''']
+explanation = '''
+Descriptors 0, 1 and 2 are stdin, stdout and stderr. From 3 onwards they are
+yours, and they serve to have a **third** channel: data on stdout, messages on
+stderr, and a structured report on 3.
+
+It is what a program does when it has to write two different things without
+mixing them. `ft42` uses the same principle when comparing: stdout is what gets
+compared character by character, stderr is only "was there a message or not".
+
+Closing is not mandatory in a short script — the process closes everything when
+it exits — but it is the right habit when the file is going to be read next.'''
+cases = ['''two lines on descriptor 3''']
+
+[[exercise]]
+id = "shell/190"
+title = '''Swapping output and errors'''
+statement = '''
+**Run a command that writes `dados` to stdout and `aviso` to stderr, so that
+stdout goes to `/dev/null` and stderr appears on the screen.**
+
+The output is only `aviso`.
+
+Tip: use `{ echo dados; echo aviso >&2; }` as the command.'''
+hints = ['''The order of redirections is read from left to right.''', '''`2>&1` first points stderr to where stdout is (the screen).''', '''Only then does `>/dev/null` change stdout — and stderr stays on the screen.''']
+explanation = '''
+`2>&1 >/dev/null` and `>/dev/null 2>&1` do **opposite** things, and the reason is
+that a redirection copies the destination at the moment it is read:
+
+**`2>&1 >/dev/null`** — stderr now points to the screen (where stdout is at that
+instant), and then stdout goes to the black hole. stderr remains.
+
+**`>/dev/null 2>&1`** — stdout goes to the black hole, and then stderr points to
+where stdout is: the black hole. Silence remains.
+
+It is the oldest confusion in the shell, and the way not to get it wrong is to
+read from left to right, as the shell does.'''
+cases = ['''only the warning''']
+
+[[exercise]]
+id = "shell/191"
+title = '''Waiting for the children'''
+statement = '''
+**Put three commands in the background — each one writes a file (`a`, `b`, `c`)
+— wait for all of them, and print how many files exist.**
+
+The output is `3`.'''
+hints = ['''`&` at the end puts the command in the background.''', '''`wait` waits for all the children.''', '''Without `wait`, `ls` runs before the files exist.''']
+explanation = '''
+`&` does not wait: it launches and moves on. That is how you do things at the
+same time — and the reason `wait` exists.
+
+Without `wait`, the count is a **race**: sometimes it gives 3, sometimes 1, and
+it depends on the machine and the load. It is the worst kind of bug, and it is
+exactly the same problem as the two threads in Python exercise 198.
+
+To wait for just one, `wait $pid`, with the PID that `$!` gives right after the
+`&`. And to limit how many run at the same time, `xargs -P4`.'''
+cases = ['''three files''']
+
+[[exercise]]
+id = "shell/192"
+title = '''Not waiting forever'''
+statement = '''
+**Print two lines**: the exit code of `timeout 1 sleep 5`, and that of
+`timeout 5 true`.
+
+The first is `124` (`timeout` killed it) and the second is `0`.'''
+hints = ['''`timeout N command` kills the command after N seconds.''', '''When it kills, it returns code `124`.''', '''When the command finishes in time, it returns the command's own code.''']
+explanation = '''
+`timeout` is what stops a script from hanging forever. It returns `124` when it
+has to kill, and the command's code when the command finishes in time — which
+lets you tell "failed" from "took too long".
+
+It is indispensable in anything that talks to the network, to another program or
+to someone else's code. `ft42` uses it in every exercise: an infinite loop in
+your answer gives "did not finish", not a hung session.
+
+With `-s` you choose the signal, and with `-k` you send a `KILL` after a grace
+period — for programs that ignore `TERM`.'''
+cases = ['''kills and lets finish''']
+
+[[exercise]]
+id = "shell/193"
+title = '''Four at the same time'''
+statement = '''
+The folder has four `.txt` files.
+
+**Count the lines of each one with `xargs` running four processes in parallel,
+and sort the output** — so the result does not depend on who finished first.'''
+hints = ['''`-P4` tells `xargs` to run four processes at the same time.''', '''`-n1` gives one file to each call.''', '''The order of arrival is unpredictable: `| sort` at the end.''']
+explanation = '''
+`-P` is the easiest way to use all the cores: `-P4` runs four at a time, `-P0`
+runs as many as possible.
+
+And it brings the usual problem: the order of arrival now depends on who
+finished first. Without `sort`, the output changes from run to run — which is
+unacceptable in a test and irritating in a report.
+
+It is the same principle as `make -j`: parallelising requires that the result
+not depend on order. A Makefile with badly declared dependencies works serially
+and fails with `-j4`, and that is precisely what the Makefile track tests.'''
+cases = ['''four files''']
+
+[[exercise]]
+id = "shell/194"
+title = '''A mandatory variable'''
+statement = '''
+**Create `precisa.sh` that requires the environment variable `DESTINO` with
+`: "${DESTINO:?falta o DESTINO}"` and prints `destino: $DESTINO`. Run it
+twice**: once without the variable (with errors silenced) and once with
+`DESTINO=/tmp`.
+
+The output is two lines: the code `1` and then `destino: /tmp`.'''
+hints = ['''`${VAR:?message}` fails with that message when the variable is empty.''', '''`:` on its own is a command that does nothing — it only serves to evaluate the expansion.''', '''`DESTINO=/tmp ./precisa.sh` sets the variable only for that call.''']
+explanation = '''
+`: "${VAR:?mensagem}"` is the idiom for "this variable is mandatory". `:` is the
+null command: it does nothing, but its arguments are expanded — and it is the
+expansion that fails.
+
+It is better than an `if [ -z "$VAR" ]` for two reasons: it is one line, and the
+error message includes the variable's name automatically.
+
+And `VAR=value command` sets the variable **only** for that command, without
+exporting it to the rest of the session. It is how you pass configuration to a
+program on one line.'''
+cases = ['''without and with the variable''']
+
+[[exercise]]
+id = "shell/195"
+title = '''A script with help'''
+statement = '''
+**Create `ferramenta.sh` that, with `-h` or `--help`, prints two lines of help
+and exits with `0`; with no arguments, prints `a trabalhar`. Run it with
+`--help` and then with no arguments.**
+
+The help is:
+
+    uso: ./ferramenta.sh [-h]
+    faz uma coisa util'''
+hints = ['''`case "${1:-}" in` handles the case of there being no argument at all.''', '''`-h|--help)` catches both forms.''', '''The help exits with `exit 0`: asking for help is not an error.''']
+explanation = '''
+Three things that make the difference between a script and a tool:
+
+**`${1:-}`** — with `set -u`, a `"$1"` with no arguments would stop the script.
+`:-` gives the empty value by default.
+
+**`-h|--help`** — both forms, because people try both.
+
+**`exit 0`** — asking for help is not an error. A script that exits with `1`
+after showing the help breaks any `command --help && echo ok`.
+
+And the help goes to **stdout** when it is asked for, and to **stderr** when it
+is a usage message because of an error. The distinction looks pedantic and it is
+what allows `command --help | less`.'''
+cases = ['''help and work''']
+
+[[exercise]]
+id = "shell/196"
+title = '''A log analyser'''
+statement = '''
+The folder has `registo.txt`, with lines `data nivel mensagem`.
+
+**Create `analisar.sh` that prints, in decreasing order of frequency, each level
+and how many times it appears**, in the format `N nivel` — and nothing else. Run
+it.'''
+hints = ['''The level is the second field: count it in an `awk` array.''', '''In `END`, print the count and the key.''', '''`| sort -rn` sorts by count, largest first.''']
+explanation = '''
+It is the tool you write first when a system misbehaves: how many errors, of what
+kind, and which is the most frequent.
+
+Choosing `awk` over `cut | sort | uniq -c` is because of the field: `awk` splits
+on repeated spaces and goes straight to the second field, while `cut -d' '` would
+count each space.
+
+And the `sort -rn` at the end is mandatory, not cosmetic: the order of an `awk`
+array is not defined, and without it the output would change from run to run.'''
+cases = ['''three levels''']
+
+[[exercise]]
+id = "shell/197"
+title = '''A safe renamer'''
+statement = '''
+The folder has three `.txt` files, one with spaces in its name.
+
+**Create `renomear.sh` that changes the extension of every `.txt` to `.md`,
+without breaking names with spaces, and prints `N renomeados`. Run it.**
+
+The output is `3 renomeados`.'''
+hints = ['''`for f in *.txt` already handles the spaces; the quotes on `mv` are what many people miss.''', '''The extension is changed with `${f%.txt}.md`.''', '''`[ -e "$f" ] || continue` protects against there being no `.txt` at all.''']
+explanation = '''
+Four protections in a single function:
+
+**`for f in *.txt`** and not `$(ls)`, so spaces do not split the names.
+
+**`[ -e "$f" ] || continue`**, because in a folder with no `.txt` the glob does
+not expand and the loop would run once with the literal text `*.txt`.
+
+**`mv -- "$f"`**, because a file called `-r.txt` would be read as an `mv`
+option. `--` marks the end of the options.
+
+**`${f%.txt}.md`** instead of `sed`, because it starts no process and interprets
+nothing in the name as a pattern.
+
+None of them is paranoia: they are the four ways a renamer destroys real data.'''
+cases = ['''three files, one with spaces''']
+
+[[exercise]]
+id = "shell/198"
+title = '''Lines over 80 columns'''
+statement = '''
+The folder has `main.c`, with a line of more than 80 columns.
+
+**Create `norma.sh` that prints `ficheiro:linha` for each line over 80 columns in
+any `.c` or `.h` in the folder, and exits with `1` if it finds any and `0` if
+not. Run it and print the code.**
+
+It is the first rule of the 42 Norm, checked by hand.'''
+hints = ['''`awk 'length > 80 {print FNR}'` gives the numbers of the long lines.''', '''`done < <(command)` feeds the loop without creating a subshell — `achou` has to survive.''', '''`exit "$achou"` exits with 1 when it found any.''']
+explanation = '''
+It is `norminette` reduced to its first rule, and it shows the shape of any
+checker: go through, report, and exit with a code that says whether it passed.
+
+Two technical decisions:
+
+**`< <(...)` and not `| while`.** With the pipe, the loop runs in a subshell and
+`achou=1` does not survive — the script would always exit with `0`. It is the
+trap of exercise 172, and here it would change the verdict.
+
+**`length` and not `wc -L`.** `awk`'s `length` counts the characters of the
+current line, and `FNR` is the line number within **that** file (`NR` would keep
+counting across files).
+
+And `set -e` is **not** here on purpose: the script wants to carry on after
+finding problems, not stop at the first.'''
+cases = ['''one long line''']
+
+[[exercise]]
+id = "shell/199"
+title = '''Forbidden functions'''
+statement = '''
+The folder has two `.c` files, one of them with a call to `printf`.
+
+**Create `proibidas.sh` that searches for `printf` and `malloc` in every `.c` and
+prints `ficheiro: funcao` for each occurrence found, sorted. Run it.**
+
+Use `grep -l` for each name.'''
+hints = ['''A `for` over the function names, and one `grep -l` for each.''', '''`grep`'s `\b` marks a word boundary: `printf` and not `ft_printf`.''', '''`| sort` at the end, so the order does not depend on the file system.''']
+explanation = '''
+It is what `ft42` does in a project's forbidden functions phase — and it shows
+why it does **not** do it this way.
+
+This version searches the **text**: it hits a comment that mentions `printf`, a
+string literal, and the name of your own function if the `\b` fails. The honest
+version reads the symbols the compiled object **needs** (`nm -u`), which is the
+only way to know what the program actually calls.
+
+The general lesson: searching the text is easy and approximate; looking at the
+compiled artefact is harder and true. It is the same difference as between
+`grep` and `ast.parse` for Python imports.'''
+cases = ['''one file with printf''']
+
+[[exercise]]
+id = "shell/200"
+title = '''The project doctor'''
+statement = '''
+The folder looks like a 42 project: it has `Makefile`, `main.c`, `libft.h`, and
+does **not** have `author`.
+
+**Create `doctor.sh` that checks three things and prints one line for each, in
+the format `ok: <coisa>` or `falta: <coisa>`:**
+
+1. `Makefile` exists
+2. `author` exists
+3. no `.o` was left behind (`ok` if there are none)
+
+**At the end, print `problemas: N` with how many failed, and exit with `0` if N
+is zero and `1` if not. Run it and print the code.**'''
+hints = ['''A function that takes a test's code and the name, and prints `ok:` or `falta:`.''', '''The counter has to be updated inside the function — and shell functions share the script's variables.''', '''The script's last line is a test: its exit code becomes the script's.''']
+explanation = '''
+The last exercise of the track is a real tool: the shape of any project checker,
+including `ft42 doctor`.
+
+Three things that make the exercise worthwhile:
+
+**The function that reports.** Writing `ok:`/`falta:` in a single place
+guarantees the three lines have the same format — and a stable format is what
+allows `./doctor.sh | grep falta`.
+
+**The counter works because variables are shared.** It is the useful side of
+what exercise 160 showed as dangerous: here we really do want the function to
+touch the script's `problemas`.
+
+**The last line decides the exit code.** `[ "$problemas" -eq 0 ]` as the last
+instruction makes the script exit with `0` or `1` without an explicit `exit`,
+because a script's exit code is that of its last command.
+
+And `! ls *.o` with errors silenced is the way to turn "there are no files" into
+success — the negation of a test is a test.'''
+cases = ['''author is missing''']

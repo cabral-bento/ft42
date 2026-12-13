@@ -1,0 +1,537 @@
+#  English text for packs/exames/rank01-012-numeros.toml.
+
+[[exercise]]
+id = "exame/012-print_countdown"
+title = '''print_countdown'''
+statement = '''
+Assignment name  : print_countdown
+Expected files   : print_countdown.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that takes a number between 1 and 9 and prints the countdown from
+that number to 1, with no separators, followed by a newline.
+
+If the number of arguments is not 1, or if the argument is not a digit from 1 to
+9, just print a newline.
+
+Examples:
+
+$> ./print_countdown 5 | cat -e
+54321$
+$> ./print_countdown 1 | cat -e
+1$
+$> ./print_countdown 0 | cat -e
+$
+$>'''
+hints = ['''With a single digit, you need to convert nothing: the character goes down.''', '''The loop condition is `c >= '1'`.''', '''Also check `av[1][1] == '\\0'`, otherwise `12` gets through.''']
+explanation = '''
+The exercise has a simplification worth noting: since the statement guarantees a
+digit, the counter can be the **character**. There is no conversion at all, and
+the loop goes down from `'5'` to `'1'`.
+
+And it has the check that is always forgotten: `av[1][1] == '\0'`. Without it,
+`./print_countdown 12` sees the `'1'` and prints `1` — which is wrong, because
+`12` is not a digit.
+
+The rule: when a statement says "a digit", the check has **three** parts — the
+range, and the fact that there is nothing after it.'''
+
+[[exercise]]
+id = "exame/012-sum_to_n"
+title = '''sum_to_n'''
+statement = '''
+Assignment name  : sum_to_n
+Expected files   : sum_to_n.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that returns the sum of all numbers from 1 to `n`.
+
+If `n` is less than 1, return 0.
+
+The prototype is:
+
+    int	sum_to_n(int n);'''
+hints = ['''An accumulator starting at zero and a loop from 1 to `n`.''', '''The `n < 1` case returns zero, before the loop.''', '''There is a closed formula — `n * (n + 1) / 2` — and it works too.''']
+explanation = '''
+Two correct solutions, and the difference between them is why the exercise
+exists.
+
+**The loop** does `n` additions. **The formula** `n * (n + 1) / 2` does three
+operations, whether `n` is 10 or a billion.
+
+The formula has a risk the loop does not: `n * (n + 1)` overflows an `int` long
+before `n` reaches the maximum — with `n = 100000`, the product no longer fits.
+The loop overflows **too**, but in the result, not in the middle.
+
+The lesson is that of the whole course: the faster solution has to be looked at
+with more suspicion, not less.'''
+cases = ['''sums and the boundary cases''']
+
+[[exercise]]
+id = "exame/012-factorial"
+title = '''factorial'''
+statement = '''
+Assignment name  : factorial
+Expected files   : factorial.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that returns the factorial of `n`, computed with a loop (not
+with recursion).
+
+If `n` is negative, return 0. The factorial of 0 is 1.
+
+The prototype is:
+
+    int	factorial(int n);'''
+hints = ['''The accumulator starts at **1**, not zero: it is a multiplication.''', '''The factorial of 0 and of 1 are both 1 — the loop does not even run.''', '''Start `i` at 2: multiplying by 1 does nothing.''']
+explanation = '''
+The accumulator at 1 is the detail: with zero, every factorial gives zero.
+
+And `0! = 1` comes for free — the loop does not run once and returns the initial
+value. It is not a special case in the code, it is just the definition working.
+
+A limit the statement does not mention: `13!` no longer fits in an `int` (it is
+6 227 020 800, above 2 147 483 647). The result overflows silently, with undefined
+behaviour. That is why the real version returns `long long` or refuses values
+above 12 — and it is why an exam's test cases stop at 12.'''
+cases = ['''from -1 to 12''']
+
+[[exercise]]
+id = "exame/012-power"
+title = '''power'''
+statement = '''
+Assignment name  : power
+Expected files   : power.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that returns `base` raised to `expoente`.
+
+If the exponent is negative, return 0. Any base raised to 0 gives 1.
+
+The prototype is:
+
+    int	power(int base, int expoente);'''
+hints = ['''The accumulator starts at 1 and is multiplied `expoente` times.''', '''With a zero exponent, the loop does not run and returns 1.''', '''A negative exponent has no integer answer: return 0, as the statement says.''']
+explanation = '''
+The same skeleton as factorial, and with the same gift: `x^0 = 1` comes from the
+initial value, with no special case.
+
+A negative exponent is not a maths error — `2^-1` is `0.5` — but an `int` cannot
+represent it. Returning 0 is the convention the statement chooses, and it is the
+kind of decision a subject **has** to make and a programmer cannot invent.
+
+And `0^0`? This version returns 1, because the loop does not run. In maths the
+answer is "it depends on the context"; in C, it returns whatever the code says —
+one more reason for the statement to be explicit.'''
+cases = ['''powers, zero and negatives''']
+
+[[exercise]]
+id = "exame/012-count_digits"
+title = '''count_digits'''
+statement = '''
+Assignment name  : count_digits
+Expected files   : count_digits.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that returns how many digits an integer has. The sign does not
+count.
+
+The number 0 has one digit. It must work with `-2147483648`.
+
+The prototype is:
+
+    int	count_digits(int n);'''
+hints = ['''Divide by 10 until one digit is left, counting the divisions.''', '''The counter starts at **1**: zero has one digit.''', '''`-2147483648` has no opposite in an `int`: use a `long`.''']
+explanation = '''
+The counter at 1 handles zero: with a `while (valor > 0)` loop and the counter at
+zero, `count_digits(0)` would give 0 — and 0 is written with one digit.
+
+And the `long` handles `INT_MIN`. `-2147483648` is the smallest `int`, and
+`-valor` on an `int` is undefined behaviour: the value simply does not exist in
+that type. Promoting to `long` before flipping the sign is the pattern, and it is
+the same as in `ft_putnbr` and `ft_itoa`.
+
+Two lines, two boundary cases. It is exactly what an exam's test cases will go
+after.'''
+cases = ['''from zero to the limits''']
+
+[[exercise]]
+id = "exame/012-sum_digits"
+title = '''sum_digits'''
+statement = '''
+Assignment name  : sum_digits
+Expected files   : sum_digits.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that returns the sum of a number's digits. The sign does not
+count: the sum of the digits of `-123` is 6.
+
+The prototype is:
+
+    int	sum_digits(int n);'''
+hints = ['''`% 10` gives the last digit and `/ 10` cuts it off.''', '''Here the accumulator starts at zero and the condition is `valor > 0`.''', '''With zero, the loop does not run and the sum is zero — which is right.''']
+explanation = '''
+The pair `% 10` and `/ 10` is the engine of half the number exercises: one gives
+the last digit, the other removes it.
+
+Notice that here the condition is `valor > 0` and the accumulator starts at zero —
+unlike `count_digits`. The difference is the right answer for zero: zero digits
+added give zero, but the number zero has **one** digit.
+
+And once again the `long` because of `INT_MIN`. It is a pattern: any function that
+flips the sign of an `int` needs it.'''
+cases = ['''digit sums''']
+
+[[exercise]]
+id = "exame/012-reverse_number"
+title = '''reverse_number'''
+statement = '''
+Assignment name  : reverse_number
+Expected files   : reverse_number.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that returns the number with its digits reversed. The sign is
+kept: `-123` gives `-321`.
+
+You may assume the result fits in an `int`.
+
+The prototype is:
+
+    int	reverse_number(int n);'''
+hints = ['''Take the last digit with `% 10` and add it to the result with `* 10 +`.''', '''Store the sign in a variable before removing it.''', '''Trailing zeros disappear: `100` gives `1`. That is right.''']
+explanation = '''
+The line `resultado = resultado * 10 + digito` is the inverse of `atoi`, and it is
+the same: shift what you already have one place to the left and add the new
+digit.
+
+Trailing zeros disappear, and it is not a bug: `100` backwards is `001`, which as
+a number **is** 1. The only way to keep them would be returning a string — and
+that would be another exercise.
+
+The statement says "you may assume it fits", and that hides a real problem:
+`2147483647` backwards is `7463847412`, which does not fit in an `int`. In a real
+function, that has to be detected before it happens — the trick is to check
+`resultado > (INT_MAX - digito) / 10` **before** multiplying.'''
+cases = ['''numbers backwards''']
+
+[[exercise]]
+id = "exame/012-is_prime"
+title = '''is_prime'''
+statement = '''
+Assignment name  : is_prime
+Expected files   : is_prime.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that returns 1 if the number is prime and 0 if it is not.
+
+Numbers less than 2 are not prime.
+
+The prototype is:
+
+    int	is_prime(int n);'''
+hints = ['''It is enough to test divisors up to the square root: `i * i <= n`.''', '''Numbers below 2 are not prime — handle them before the loop.''', '''`i * i` overflows with a large `n` if `i` is an `int`: use `long`.''']
+explanation = '''
+The condition `i * i <= n` instead of `i <= n / 2` is what makes this fast: to
+test 2 147 483 647, 46 341 divisions are enough instead of a billion. The reason
+is simple — if `n = a * b`, one of the two is less than or equal to the square
+root of `n`.
+
+The `long` on `i` is not decoration. With `n` near the maximum of an `int`,
+`i * i` overflows before the condition fails, and the behaviour is undefined: in
+practice, the loop may never end or give the wrong answer.
+
+And the `n < 2` test comes first because 0 and 1 are not prime by definition, and
+neither are the negatives. Without it, `is_prime(1)` would return 1 — the loop
+does not run and the function says "prime".'''
+cases = ['''primes and non-primes''']
+
+[[exercise]]
+id = "exame/012-min_of_three"
+title = '''min_of_three'''
+statement = '''
+Assignment name  : min_of_three
+Expected files   : min_of_three.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that returns the smallest of three numbers.
+
+The prototype is:
+
+    int	min_of_three(int a, int b, int c);'''
+hints = ['''Start by assuming the first is the smallest.''', '''Then compare with the other two, one by one.''', '''Two independent `if`s are enough — no `else` needed.''']
+explanation = '''
+The pattern "assume the first and compare with the rest" is the one that scales:
+with three numbers you could write a chain of nested `if`s, but with ten it would
+be unbearable — and with an array, this code becomes a loop without changing its
+idea.
+
+Here the two `if`s **can** be independent, because `menor` is updated in the
+first before the second reads it. That is the difference from `swap_case`, where
+the two tests exclude each other and need `else if`.
+
+And watch the ties: with `a == b`, `b < menor` is false and `a` stays. Since the
+values are equal, you do not notice — but when sorting structures, which of the
+two stays is **exactly** the difference between a stable and an unstable sort.'''
+cases = ['''the smallest of three''']
+
+[[exercise]]
+id = "exame/012-abs_value"
+title = '''abs_value'''
+statement = '''
+Assignment name  : abs_value
+Expected files   : abs_value.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that returns the absolute value of a number, in a `long`.
+
+The prototype is:
+
+    long	abs_value(int n);
+
+The return type is `long` on purpose: think of `-2147483648`.'''
+hints = ['''Convert to `long` **before** flipping the sign.''', '''The opposite of `-2147483648` does not fit in an `int`.''', '''In a (64-bit) `long` it fits, and that is why the return is `long`.''']
+explanation = '''
+The exercise exists because of one line of code that looks obvious and is wrong:
+
+    int	abs_value(int n) { if (n < 0) return (-n); return (n); }
+
+With `n = -2147483648`, `-n` is **undefined** behaviour: the value `2147483648`
+does not exist in a 32-bit `int`. In practice, the result is `-2147483648` again —
+a negative absolute value.
+
+It is the same bug as libc's `abs`, which has it written in the manual: "if the
+result cannot be represented, the behaviour is undefined". It is not carelessness
+on libc's part; it is a consequence of two's complement having one more negative
+than positives.
+
+The fix is the signature: convert to a wider type **before** the operation. It is
+the lesson of the whole course about types — the type is not a detail, it is where
+the fix lives.'''
+cases = ['''the absolute value, including INT_MIN''']
+
+[[exercise]]
+id = "exame/012-even_or_odd"
+title = '''even_or_odd'''
+statement = '''
+Assignment name  : even_or_odd
+Expected files   : even_or_odd.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that takes a number (which may be negative) and prints `par` or
+`impar`, followed by a newline.
+
+If the number of arguments is not 1, just print a newline. You may assume the
+argument is a valid number.
+
+Examples:
+
+$> ./even_or_odd 4 | cat -e
+par$
+$> ./even_or_odd -3 | cat -e
+impar$
+$>'''
+hints = ['''You can only use `write`: you have to write the `atoi` yourself.''', '''The test is `n % 2 == 0`.''', '''With negatives, `n % 2` gives `-1` and not `1`: compare with zero, not with 1.''']
+explanation = '''
+The detail that makes half the attempts fail: in C, the remainder of a negative
+number is **negative**. `-3 % 2` gives `-1`, not `1`.
+
+So `if (n % 2 == 1)` says `-3` is even. The safe form is to compare with zero:
+`n % 2 == 0` works for positives and negatives.
+
+The language rule: since C99, integer division truncates towards zero and the
+remainder takes the sign of the **dividend**. In other languages (Python, for
+example) the remainder takes the sign of the divisor, and `-3 % 2` gives `1` — the
+same expression, another answer.'''
+
+[[exercise]]
+id = "exame/012-print_square"
+title = '''print_square'''
+statement = '''
+Assignment name  : print_square
+Expected files   : print_square.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that takes a digit from 1 to 9 and prints a square of that size
+made of `*`, one line per row.
+
+If the number of arguments is not 1, or if the argument is not a digit from 1 to
+9, print nothing.
+
+Example:
+
+$> ./print_square 3 | cat -e
+***$
+***$
+***$
+$>'''
+hints = ['''Two loops: one for the rows, another for the columns.''', '''The column counter has to be **reset** inside the row loop.''', '''The newline goes at the end of each row, in the outer loop.''']
+explanation = '''
+The first exercise with nested loops, and the classic mistake is declaring
+`coluna = 0` outside: the second row starts with the counter already at the end
+and prints nothing.
+
+The rule: the state of an inner loop belongs **inside** the outer one.
+
+And the early exit (`return (0)` right at the start) is a pattern worth having:
+handling the invalid case first and leaving keeps the rest of the code free of
+nesting. The alternative — putting everything inside a giant `if` — is what makes
+code grow to the right.'''
+
+[[exercise]]
+id = "exame/012-print_triangle"
+title = '''print_triangle'''
+statement = '''
+Assignment name  : print_triangle
+Expected files   : print_triangle.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that takes a digit from 1 to 9 and prints a growing triangle of
+`*`: the first line with one, the second with two, and so on.
+
+If the number of arguments is not 1, or if the argument is not a digit from 1 to
+9, print nothing.
+
+Example:
+
+$> ./print_triangle 4 | cat -e
+*$
+**$
+***$
+****$
+$>'''
+hints = ['''The inner loop's limit depends on the outer loop's **counter**.''', '''Start the rows at 1 and go up to `altura`, or start at 0 and use `linha + 1`.''', '''It is the same skeleton as the square, with `coluna < linha` instead of `coluna < lado`.''']
+explanation = '''
+The difference from the square is one word: `coluna < linha` instead of
+`coluna < lado`. And that is what makes the exercise interesting — the inner loop
+depends on the outer one's state.
+
+It is the mechanism of every exam drawing: diamonds, pyramids, frames. The only
+thing that changes is the expression deciding how many characters go on a line,
+and at what position.
+
+Starting `linha` at 1 instead of 0 is a choice: with 0, the condition would be
+`coluna <= linha` and the limit `linha < altura`. Both versions work, and mixing
+the conventions halfway is the most common cause of an off-by-one error.'''
+
+[[exercise]]
+id = "exame/012-print_multiples"
+title = '''print_multiples'''
+statement = '''
+Assignment name  : print_multiples
+Expected files   : print_multiples.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that takes a digit from 1 to 9 and prints the multiples of that
+number up to 100, separated by spaces, followed by a newline.
+
+If the number of arguments is not 1, or if the argument is not a digit from 1 to
+9, just print a newline.
+
+Example:
+
+$> ./print_multiples 7 | cat -e
+7 14 21 28 35 42 49 56 63 70 77 84 91 98$
+$>'''
+hints = ['''Start at the number itself and add it at each step.''', '''The separator goes **before** each number except the first — or after each one except the last.''', '''You need the function that prints a number digit by digit.''']
+explanation = '''
+The separator problem shows up in every exercise that prints lists, and it has
+two clean solutions and one dirty one.
+
+**Before each one except the first** — that is what is here, with the condition
+`n != passo`.
+
+**After each one except the last** — testing whether there is a next one.
+
+The dirty one is to always print the separator and live with an extra space at the
+end. In exams, it fails: the output is compared byte by byte, and the statement's
+`cat -e` shows exactly where the extra space is.'''
+
+[[exercise]]
+id = "exame/012-collatz_steps"
+title = '''collatz_steps'''
+statement = '''
+Assignment name  : collatz_steps
+Expected files   : collatz_steps.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that counts how many steps it takes to reach 1 by the Collatz
+rule: if the number is even, divide it by two; if it is odd, multiply it by three
+and add one.
+
+For `n` less than 1, return -1. For `n` equal to 1, return 0.
+
+The prototype is:
+
+    int	collatz_steps(int n);'''
+hints = ['''A `while (valor != 1)` loop with an `if`/`else` inside.''', '''`valor * 3 + 1` grows a lot: store it in a `long`.''', '''`n == 1` returns 0 because the loop does not run even once.''']
+explanation = '''
+The first loop in the course whose **termination nobody knows how to prove**. The
+Collatz conjecture says every number reaches 1, and for 90 years nobody has proved
+it or found a counterexample.
+
+In practice: for any `int`, it ends. For `n = 27` it is 111 steps and the value
+climbs to 9232.
+
+The `long` is not paranoia: starting at 1 819 999 999, `valor * 3 + 1` goes past
+5 billion — far above an `int`. With `int`, the overflow would make the value
+negative and the loop would never reach 1: an infinite loop.
+
+And `ft42` can tell that apart from a wrong answer. A program that does not end is
+reported as an infinite loop, with the time it took, and not as "different
+output" — because the cause is different and so is the fix.'''
+cases = ['''the Collatz steps''']
+
+[[exercise]]
+id = "exame/012-print_fibonacci"
+title = '''print_fibonacci'''
+statement = '''
+Assignment name  : print_fibonacci
+Expected files   : print_fibonacci.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that takes a digit from 1 to 9 and prints the first terms of the
+Fibonacci sequence, starting at 0 and 1, separated by spaces and followed by a
+newline.
+
+If the number of arguments is not 1, or if the argument is not a digit from 1 to
+9, just print a newline.
+
+Example:
+
+$> ./print_fibonacci 7 | cat -e
+0 1 1 2 3 5 8$
+$>'''
+hints = ['''Keep **two** values and move both forward at each step.''', '''You need a third variable so as not to lose one of them.''', '''Print `anterior` and only then move forward.''']
+explanation = '''
+The exercise is about one thing: swapping two values without losing either. The
+sequence
+
+    seguinte = anterior + actual;
+    anterior = actual;
+    actual = seguinte;
+
+has to be in this order. Without the temporary variable, `anterior = actual` wipes
+the value the next addition needed.
+
+It is the same problem as `ft_swap` with pointers, and as reversing a string. The
+rule: to swap two values in C, you always need a third place.
+
+The recursive version of Fibonacci (`fib(n-1) + fib(n-2)`) is pretty and it is a
+trap: for `n = 40` it makes more than a billion calls. This iterative version
+makes `n` steps.'''

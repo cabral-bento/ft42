@@ -69,8 +69,10 @@ def test_uma_chave_que_nao_existe_levanta():
         t("nao.existe")
 
 
-def test_lingua_desconhecida_cai_no_portugues():
-    assert t("tecla.sair", "xx") == t("tecla.sair", "pt")
+def test_lingua_desconhecida_cai_no_ingles():
+    """O inglês é a língua de omissão da interface."""
+    assert t("tecla.sair", "xx") == t("tecla.sair", "en") == "quit"
+    assert t("tecla.sair") == "quit"
 
 
 def test_talvez_deixa_passar_o_que_nao_e_chave():

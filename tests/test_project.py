@@ -464,7 +464,12 @@ def projeto_real(*candidatos: str) -> Path | None:
     return None
 
 
-PUSH_SWAP_REAL = ("milestone01/Push_Swap/Push_Swap2.0",
+#: O primeiro é o da versão das quatro estratégias, fora do `42-School`: um
+#: caminho absoluto sobrepõe-se ao `REPO` na junção. Só se lê: o `evaluate`
+#: trabalha numa cópia.
+PUSH_SWAP_REAL = ("/home/cabral/Desktop/ps/Push_Swap",
+                  "milestone01/Push_Swap",
+                  "milestone01/Push_Swap/Push_Swap2.0",
                   "milestone01/Push_Swap2.0")
 real = pytest.mark.skipif(
     not (REPO / "milestone00" / "Libft").is_dir(),
@@ -1066,8 +1071,11 @@ def test_o_verificador_apanha_um_programa_errado(tmp_path):
 
     report = Report(target="x")
     assert v.verificar(falso, report) is False
-    assert len(report.findings) > 10
-    assert any("não ordenam" in f.title for f in report.findings)
+    #: Os casos repetidos juntam-se num achado com a contagem: são poucos
+    #: achados, mas cada um diz quantos casos falharam.
+    assert len(report.findings) >= 5
+    assert any("não ordenam" in f.title and "e mais" in f.title
+               for f in report.findings)
     assert any("já ordenada" in f.title for f in report.findings)
 
 
@@ -1368,25 +1376,27 @@ def test_uma_fuga_do_harness_nao_conta_contra_o_aluno(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "tamanho,operacoes,pontos",
+    "tamanho,operacoes,faixa",
     [
-        (100, 600, 5), (100, 699, 5), (100, 700, 4), (100, 899, 4),
-        (100, 900, 3), (100, 1499, 1), (100, 1500, 0),
-        (500, 5000, 5), (500, 5500, 4), (500, 11499, 1), (500, 11500, 0),
+        (100, 600, "excelente"), (100, 699, "excelente"), (100, 700, "bom"),
+        (100, 1499, "bom"), (100, 1500, "passa"), (100, 1999, "passa"),
+        (100, 2000, "chumba"),
+        (500, 5499, "excelente"), (500, 5500, "bom"), (500, 7999, "bom"),
+        (500, 8000, "passa"), (500, 11999, "passa"), (500, 12000, "chumba"),
     ],
 )
-def test_as_faixas_de_nota_do_push_swap(tamanho, operacoes, pontos):
-    """O push_swap é o único projeto do Common Core em que o desempenho **é** a
-    nota. Dizer "acima do limite habitual" não diz a nota."""
+def test_as_faixas_do_push_swap(tamanho, operacoes, faixa):
+    """As faixas da secção «Performance Benchmark» do subject das quatro
+    estratégias: os limites são estritos («less than»)."""
     v = _verificador("push_swap")
-    assert v.nota(tamanho, operacoes)[0] == pontos
+    assert v.nota(tamanho, operacoes)[0] == faixa
 
 
 def test_a_faixa_acima_diz_o_alvo():
     v = _verificador("push_swap")
-    pontos, alvo = v.nota(100, 850)
-    assert (pontos, alvo) == (4, 700)
-    # Com nota máxima não há faixa acima.
+    assert v.nota(100, 850) == ("bom", 700)
+    assert v.nota(500, 13000) == ("chumba", 12000)
+    # Na melhor faixa não há faixa acima.
     assert v.nota(100, 600)[1] is None
 
 
@@ -1400,10 +1410,9 @@ def test_varias_amostras_por_tamanho():
         "as sementes têm de ser fixas: uma falha que não se repete não se corrige"
 
 
-def test_um_push_swap_lento_e_correcto_recebe_a_nota(tmp_path):
-    """Correcto mas ineficiente: as operações ordenam, e a nota é zero.
-
-    Valida o caminho que importa — um aviso graduado em vez de binário.
+def test_um_push_swap_lento_e_correcto_chumba_no_desempenho(tmp_path):
+    """Correcto mas ineficiente: as operações ordenam, e fica abaixo de
+    «passa». Aceita as flags e ignora-as: o que se testa é o desempenho.
     """
     from ft42.core.verdict import Report
 
@@ -1411,7 +1420,8 @@ def test_um_push_swap_lento_e_correcto_recebe_a_nota(tmp_path):
     lento = tmp_path / "lento.py"
     lento.write_text(
         "import sys\n"
-        "args = sys.argv[1:]\n"
+        "args = [a for a in sys.argv[1:] if a not in (\n"
+        "    '--simple', '--medium', '--complex', '--adaptive', '--bench')]\n"
         "if not args:\n    sys.exit(0)\n"
         "try:\n    vals = [int(a) for a in args]\n"
         "except ValueError:\n"
@@ -1443,27 +1453,351 @@ def test_um_push_swap_lento_e_correcto_recebe_a_nota(tmp_path):
     #: Ordena correctamente: nenhuma falha de correcção.
     assert not any("não ordenam" in f.title for f in report.findings)
 
-    desempenho = [f for f in report.findings if "pontos" in f.title]
+    desempenho = [f for f in report.findings if "acima do mínimo" in f.title]
     assert len(desempenho) == 2, [f.title for f in report.findings]
     for achado in desempenho:
-        assert "0/5 pontos" in achado.title
         assert "amostras" in achado.why
+        assert "Faixas do subject" in achado.why
         assert "operações a menos" in achado.fix
-        assert int(achado.severity) == 20, "é um aviso, não uma falha"
+        assert int(achado.severity) == 40, "abaixo de «passa» não valida"
 
 
 @real
-def test_o_push_swap_real_tem_nota_maxima():
+def test_o_push_swap_real_e_excelente():
     alvo = projeto_real(*PUSH_SWAP_REAL)
     if alvo is None:
         pytest.skip("não está nesta máquina")
     report = evaluate(alvo, load_subjects()["push_swap"])
     desempenho = [f for f in report.findings
-                  if "operações" in f.title and "nota" in f.title]
+                  if "números:" in f.title and "operações" in f.title]
     assert len(desempenho) == 2, [f.title for f in report.findings]
     for achado in desempenho:
-        assert "nota máxima" in achado.title
-        assert int(achado.severity) == 10, "nota máxima é uma dica, não um aviso"
+        assert "excelente" in achado.title
+        assert int(achado.severity) == 10, "excelente é uma dica, não um aviso"
+
+
+# ===========================================================================
+#  push_swap: as quatro estratégias, a desordem, o --bench e o checker
+# ===========================================================================
+
+#: Um push_swap falso e correcto, em Python: ordena por selecção, aceita as
+#: flags e escreve o --bench como o subject pede. Os erros plantados nos
+#: testes trocam uma linha dele, para cada teste ter um só defeito.
+_PS_FALSO = """
+import itertools, sys
+FLAGS = {'--simple': ('Simple', 'O(n^2)'), '--medium': ('Medium', 'O(n√n)'),
+         '--complex': ('Complex', 'O(n log n)'), '--adaptive': None}
+args, estrategia, bench = sys.argv[1:], '--adaptive', False
+while args and (args[0] in FLAGS or args[0] == '--bench'):
+    if args[0] == '--bench':
+        bench = True
+    else:
+        estrategia = args[0]
+    args = args[1:]
+if not args:
+    sys.exit(0)
+try:
+    vals = [int(a) for a in args]
+except ValueError:
+    print('Error', file=sys.stderr); sys.exit(1)
+if len(set(vals)) != len(vals) or any(
+        v < -2**31 or v > 2**31 - 1 for v in vals):
+    print('Error', file=sys.stderr); sys.exit(1)
+pares = len(vals) * (len(vals) - 1) // 2
+erros = sum(1 for i, j in itertools.combinations(range(len(vals)), 2)
+            if vals[i] > vals[j])
+d = erros / pares if pares else 0.0
+a, b, ops = list(vals), [], []
+def op(n):
+    ops.append(n)
+    if n == 'ra' and len(a) >= 2: a.append(a.pop(0))
+    elif n == 'rra' and len(a) >= 2: a.insert(0, a.pop())
+    elif n == 'pb' and a: b.insert(0, a.pop(0))
+    elif n == 'pa' and b: a.insert(0, b.pop(0))
+if a != sorted(a):
+    while a:
+        i = a.index(min(a))
+        if i <= len(a) // 2:
+            for _ in range(i): op('ra')
+        else:
+            for _ in range(len(a) - i): op('rra')
+        op('pb')
+    while b: op('pa')
+sys.stdout.write(''.join(o + '\\n' for o in ops))
+if bench:
+    if FLAGS[estrategia]:
+        nome, classe = FLAGS[estrategia]
+    else:
+        nome = 'Adaptive'
+        classe = 'O(n^2)' if d < 0.2 else 'O(n√n)' if d < 0.5 else 'O(n log n)'
+    DESORDEM = d
+    TOTAL = len(ops)
+    sys.stderr.write(f'[bench] disorder: {DESORDEM * 100:.2f}%\\n')
+    sys.stderr.write(f'[bench] strategy: {nome} / {classe}\\n')
+    sys.stderr.write(f'[bench] total_ops: {TOTAL}\\n[bench]')
+    for o in ('sa','sb','ss','pa','pb','ra','rb','rr','rra','rrb','rrr'):
+        sys.stderr.write(f' {o}: {ops.count(o)}')
+    sys.stderr.write('\\n')
+"""
+
+
+def _push_swap_falso(pasta: Path, troca: tuple[str, str] | None = None,
+                     nome: str = "push_swap") -> Path:
+    fonte = _PS_FALSO
+    if troca:
+        assert troca[0] in fonte, troca[0]
+        fonte = fonte.replace(troca[0], troca[1])
+    script = pasta / f"{nome}.py"
+    script.write_text(fonte)
+    binario = pasta / nome
+    binario.write_text(f'#!/bin/bash\nexec python3 "{script}" "$@"\n')
+    binario.chmod(0o755)
+    return binario
+
+
+def test_ler_bench_no_formato_do_projeto_real():
+    v = _verificador("push_swap")
+    bench = v.ler_bench(
+        "[bench] disorder: 53.41%\n"
+        "[bench] strategy: Medium / O(n√n)\n"
+        "[bench] total_ops: 548\n"
+        "[bench] sa: 20 sb: 0 ss: 0 pa: 100 pb: 100\n"
+        "[bench] ra: 105 rb: 96 rr: 19 rra: 0 rrb: 108 rrr: 0\n")
+    assert bench.desordem == 53.41 and bench.duas_casas
+    assert bench.classes == {"O(n√n)"}
+    assert bench.total == 548
+    assert bench.contagens == {"sa": 20, "sb": 0, "ss": 0, "pa": 100,
+                               "pb": 100, "ra": 105, "rb": 96, "rr": 19,
+                               "rra": 0, "rrb": 108, "rrr": 0}
+
+
+def test_ler_bench_noutro_formato():
+    """O subject diz o que mostrar, não como: uma linha por operação, `=` em
+    vez de `:`, e o `ra` não pode casar dentro do `rra`."""
+    v = _verificador("push_swap")
+    texto = ("Disorder = 7.5 %\nStrategy: adaptive, O(n * log(n))\n"
+             "Total operations = 12\n"
+             + "".join(f"{o} = {i}\n" for i, o in enumerate(
+                 ("rra", "rrb", "rrr", "sa", "sb", "ss", "pa", "pb", "ra",
+                  "rb", "rr"))))
+    bench = v.ler_bench(texto)
+    assert bench.desordem == 7.5 and not bench.duas_casas
+    assert bench.classes == {"O(n log n)"}
+    assert bench.total == 12
+    assert bench.contagens["rra"] == 0 and bench.contagens["ra"] == 8
+    assert bench.contagens["rr"] == 10 and bench.contagens["rrr"] == 2
+
+
+@pytest.mark.parametrize("texto,classe", [
+    ("O(n^2)", "O(n²)"), ("O(n²)", "O(n²)"), ("O(n*n)", "O(n²)"),
+    ("O(n√n)", "O(n√n)"), ("O(n sqrt n)", "O(n√n)"),
+    ("O(n * sqrt(n))", "O(n√n)"), ("O(n^1.5)", "O(n√n)"),
+    ("O(n log n)", "O(n log n)"), ("O(nlog(n))", "O(n log n)"),
+    ("O(n)", None),
+])
+def test_as_grafias_das_classes(texto, classe):
+    v = _verificador("push_swap")
+    bench = v.ler_bench(texto)
+    assert bench.classes == ({classe} if classe else set())
+
+
+def test_a_desordem_e_os_regimes_do_subject():
+    v = _verificador("push_swap")
+    assert v.desordem([1, 2, 3]) == 0
+    assert v.desordem([3, 2, 1]) == 1
+    assert v.desordem([2, 1, 3]) == pytest.approx(1 / 3)
+    assert v.desordem([7]) == 0
+    assert v.regime(0.199) == "O(n²)"
+    assert v.regime(0.2) == "O(n√n)"
+    assert v.regime(0.499) == "O(n√n)"
+    assert v.regime(0.5) == "O(n log n)"
+
+
+@pytest.mark.parametrize("minimo,maximo", [(0.05, 0.15), (0.28, 0.42),
+                                           (0.6, 0.85)])
+def test_entradas_com_a_desordem_pedida(minimo, maximo):
+    import random as _random
+
+    v = _verificador("push_swap")
+    valores = v.com_desordem(100, minimo, maximo, _random.Random(3))
+    assert minimo <= v.desordem(valores) <= maximo
+    assert len(set(valores)) == 100
+
+
+@pytest.mark.parametrize("saida,certo", [
+    ("", True), ("sa\n", True), ("sa\npb\nrra\n", True),
+    ("sa", False), ("sa \n", False), ("sa\n\npb\n", False),
+    ("sa pb\n", False), ("ok\n", False),
+])
+def test_o_formato_da_saida(saida, certo):
+    """«Operations must be separated by a \\n and nothing else.»"""
+    v = _verificador("push_swap")
+    assert (v.formato_valido(saida) == "") is certo
+
+
+def test_um_push_swap_correcto_passa_o_bench(tmp_path):
+    from ft42.core.verdict import Report
+
+    v = _verificador("push_swap")
+    report = Report(target="x")
+    assert v._bench(_push_swap_falso(tmp_path), report), \
+        [f"{f.title}: {f.why}" for f in report.findings]
+    assert not [f for f in report.findings if int(f.severity) >= 20]
+
+
+@pytest.mark.parametrize("troca,procura", [
+    (("TOTAL = len(ops)", "TOTAL = len(ops) + 1"), "o bench diz"),
+    (("DESORDEM = d", "DESORDEM = 0.0"), "devia ser"),
+    (("{DESORDEM * 100:.2f}%", "{DESORDEM * 100:.1f}%"), "duas casas"),
+    (("for o in ('sa','sb',", "for o in ('sb',"), "falta a contagem de sa"),
+    (("'--complex': ('Complex', 'O(n log n)')",
+      "'--complex': ('Complex', 'O(n^2)')"), "esperava O(n log n)"),
+    (("classe = 'O(n^2)' if d < 0.2", "classe = 'O(n log n)' if d < 0.2"),
+     "esperava O(n²)"),
+    (("if bench:", "if False:"), "o stderr está vazio"),
+])
+def test_o_bench_apanha_cada_defeito(tmp_path, troca, procura):
+    """Um defeito plantado de cada vez, num push_swap que de resto está
+    certo: cada um tem de ser apanhado, e pelo achado certo."""
+    from ft42.core.verdict import Report
+
+    v = _verificador("push_swap")
+    report = Report(target="x")
+    v._bench(_push_swap_falso(tmp_path, troca), report)
+    assert any(procura in f.title for f in report.findings), \
+        [f.title for f in report.findings]
+
+
+def test_uma_flag_que_nao_ordena_e_apanhada(tmp_path):
+    """«Any selector flag should work regardless of input size or disorder.»
+    Aqui o --medium devolve a pilha por ordenar."""
+    from ft42.core.verdict import Report
+
+    v = _verificador("push_swap")
+    falso = _push_swap_falso(tmp_path, ("if a != sorted(a):",
+                                        "if a != sorted(a) and estrategia "
+                                        "!= '--medium':"))
+    report = Report(target="x")
+    ok, _ = v._estrategias(falso, report)
+    assert not ok
+    titulos = [f.title for f in report.findings]
+    assert any(t.startswith("--medium:") and "não ordenam" in t
+               for t in titulos), titulos
+    assert not any(t.startswith(("--simple", "--complex", "--adaptive"))
+                   for t in titulos), titulos
+
+
+def test_o_crescimento_denuncia_um_chunk_sort_de_largura_fixa():
+    """Medido no projeto real com a janela fixa em 8: ×55.7 de 100 para 1000,
+    contra ×31.6 de O(n√n). O verdadeiro deu ×23, e o quick sort ×15.7 —
+    acima dos ×15 teóricos, e por isso a margem."""
+    from ft42.core.verdict import Report
+
+    v = _verificador("push_swap")
+    report = Report(target="x")
+    v._crescimento({
+        "--medium": {100: [566], 1000: [31511]},
+        "--complex": {100: [599], 1000: [9403]},
+        "--simple": {100: [576], 1000: [14215]},
+    }, report)
+    assert [f.title.split(":")[0] for f in report.findings] == ["--medium"]
+    assert int(report.findings[0].severity) == 20
+
+
+_CHECKER_FALSO = """
+import sys
+OPS = {'sa','sb','ss','pa','pb','ra','rb','rr','rra','rrb','rrr'}
+args = sys.argv[1:]
+if not args:
+    sys.exit(0)
+try:
+    a = [int(x) for x in args]
+    assert len(set(a)) == len(a) and all(-2**31 <= x < 2**31 for x in a)
+except (ValueError, AssertionError):
+    print('Error', file=sys.stderr); sys.exit(1)
+linhas = sys.stdin.read().split('\\n')
+if linhas[-1] == '':
+    linhas.pop()
+b = []
+for op in linhas:
+    if op not in OPS:
+        print('Error', file=sys.stderr); sys.exit(1)
+    if op in ('sa', 'ss') and len(a) > 1: a[0], a[1] = a[1], a[0]
+    if op in ('sb', 'ss') and len(b) > 1: b[0], b[1] = b[1], b[0]
+    if op == 'pa' and b: a.insert(0, b.pop(0))
+    if op == 'pb' and a: b.insert(0, a.pop(0))
+    if op in ('ra', 'rr') and len(a) > 1: a.append(a.pop(0))
+    if op in ('rb', 'rr') and len(b) > 1: b.append(b.pop(0))
+    if op in ('rra', 'rrr') and len(a) > 1: a.insert(0, a.pop())
+    if op in ('rrb', 'rrr') and len(b) > 1: b.insert(0, b.pop())
+print('OK' if not b and a == sorted(a) else 'KO')
+"""
+
+
+def _checker_falso(pasta: Path, troca: tuple[str, str] | None = None) -> Path:
+    fonte = _CHECKER_FALSO
+    if troca:
+        assert troca[0] in fonte, troca[0]
+        fonte = fonte.replace(troca[0], troca[1])
+    script = pasta / "checker.py"
+    script.write_text(fonte)
+    binario = pasta / "checker"
+    binario.write_text(f'#!/bin/bash\nexec python3 "{script}" "$@"\n')
+    binario.chmod(0o755)
+    return binario
+
+
+def test_um_checker_correcto_passa(tmp_path):
+    from ft42.core.verdict import Report
+
+    v = _verificador("push_swap")
+    report = Report(target="x")
+    assert v._checker(_checker_falso(tmp_path), _push_swap_falso(tmp_path),
+                      report), [f"{f.title}: {f.why}" for f in report.findings]
+
+
+@pytest.mark.parametrize("troca,procura", [
+    (("'OK' if not b and a == sorted(a) else 'KO'", "'OK'"), "esperava KO"),
+    (("'OK' if not b and", "'OK' if"), "B não vazia"),
+    (("if op not in OPS:", "if op.strip() not in OPS:"),
+     "instrução com espaço"),
+    (("if not args:\n    sys.exit(0)", "if not args:\n    print('KO')"),
+     "devia não mostrar nada"),
+])
+def test_um_checker_errado_e_apanhado(tmp_path, troca, procura):
+    from ft42.core.verdict import Report
+
+    v = _verificador("push_swap")
+    report = Report(target="x")
+    assert not v._checker(_checker_falso(tmp_path, troca),
+                          _push_swap_falso(tmp_path), report)
+    assert any(procura in f.title for f in report.findings), \
+        [f.title for f in report.findings]
+
+
+def test_o_readme_do_push_swap(tmp_path):
+    from ft42.core.verdict import Report
+
+    v = _verificador("push_swap")
+    (tmp_path / "README.md").write_text(
+        "*This project has been created as part of the 42 curriculum by "
+        "alguem.*\n\n# push_swap\n\n## Description\n\nOrdena.\n")
+    report = Report(target="x")
+    v._readme(tmp_path, report)
+    titulos = " | ".join(f.title for f in report.findings)
+    assert "Instructions, Resources" in titulos
+    assert "um só login" in titulos
+    assert "limiares" in titulos
+    assert "IA" in titulos
+
+    (tmp_path / "README.md").write_text(
+        "*This project has been created as part of the 42 curriculum by "
+        "um, dois.*\n\n## Description\n\nThe disorder thresholds are "
+        "0.2 and 0.5.\n\n## Instructions\n\n`make`\n\n## Resources\n\n"
+        "AI was used to review the README.\n")
+    report = Report(target="x")
+    v._readme(tmp_path, report)
+    assert report.findings == [], [f.title for f in report.findings]
 
 
 def test_sem_sanitizer_a_fase_avisa_em_vez_de_passar(tmp_path, monkeypatch):
@@ -1553,7 +1887,7 @@ def test_o_relatorio_imprime_a_localizacao(capsys, tmp_path):
         (projeto / "libft.h").read_text() + "\nint  mal_alinhado(void);\n"
     )
     main(["--db", str(tmp_path / "p.db"), "--no-color", "--no-clear",
-          "projeto", str(projeto)])
+          "project", str(projeto)])
     out = capsys.readouterr().out
     if "Norma:" not in out:
         pytest.skip("o norminette não acusou este ficheiro")
@@ -1567,7 +1901,7 @@ def test_o_libft_real_mostra_a_linha_do_erro_de_norma(capsys):
     alvo = REPO / "milestone00" / "Libft"
     if not alvo.is_dir():
         pytest.skip("não está nesta máquina")
-    main(["--no-color", "--no-clear", "projeto", str(alvo)])
+    main(["--no-color", "--no-clear", "project", str(alvo)])
     out = capsys.readouterr().out
     assert "libft.h:63" in out, "o `ft_lstsize` está na linha 63"
 

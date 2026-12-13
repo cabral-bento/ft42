@@ -1,0 +1,363 @@
+#  English text for packs/make/01-o-primeiro-makefile.toml.
+
+[[exercise]]
+id = "make/001"
+title = '''The first target'''
+statement = '''
+A Makefile is a list of **targets**. Each target has a name, a colon, and below
+it a **recipe** — the commands that build it.
+
+    alvo:
+    <TAB>comando
+
+**Write a Makefile with a target called `ola` whose recipe creates a file called
+`ola.txt` with the word `ola` inside.**
+
+We will run `make ola`.'''
+hints = ['''The form is `name:` on one line, and the command on the next line.''', '''The command line has to start with a TAB, not spaces.''', '''`echo ola > ola.txt` is the command that creates the file.''']
+explanation = '''
+    ola:
+    →   echo ola > ola.txt
+
+(the `→` is a tab)
+
+Three things to remember:
+
+**The tab is not negotiable.** Every recipe line starts with a tab. If you use
+spaces, make answers `missing separator` — one of the most confusing error
+messages there is, and one that says nothing about tabs. It is make's oldest and
+most surprising rule, and it dates from 1976.
+
+**The target's name is normally the file it produces.** Here we called it `ola`
+but the file is `ola.txt`, which works but is not good practice — you will see
+why in exercise 004.
+
+**`make ola` runs the `ola` target.** With no arguments, make runs the first
+target in the file, which is the next exercise.'''
+
+[[exercise]]
+id = "make/002"
+title = '''The default target'''
+statement = '''
+When you type `make` with no arguments, make runs **the first target in the
+file** — not a target with a special name.
+
+**Write a Makefile with two targets, in this order:**
+
+1. `primeiro`, which creates `a.txt` with the text `a`
+2. `segundo`, which creates `b.txt` with the text `b`
+
+We will run `make` with no arguments, and then `make segundo`.'''
+hints = ['''They are two blocks, one per target, separated by a blank line.''', '''The order in the file is what decides which is the default target.''']
+explanation = '''
+The first target that appears in the file is the default target. There is
+nothing special about the name.
+
+That is why practically every 42 Makefile starts with `all`: not because `all`
+is magic, but because it comes **first**. If you put `clean` in front, `make` on
+its own starts cleaning — and that has already ruined plenty of people's work.
+
+Practical rule: always put the target that builds the project first.'''
+cases = ['''plain make runs the first one''', '''and a target asked for by name''']
+
+[[exercise]]
+id = "make/003"
+title = '''Compiling a program'''
+statement = '''
+The folder has a file `main.c` that prints a line.
+
+**Write a Makefile whose first target is called `programa` and compiles `main.c`
+into an executable called `programa`.**
+
+Use `cc -Wall -Wextra -Werror`.'''
+hints = ['''The target is called `programa` and the recipe is the compile line.''', '''`cc -Wall -Wextra -Werror main.c -o programa`''']
+explanation = '''
+Now the target's name is **the same** as the file it produces. This is not
+cosmetic: it is what makes make really work, as you will see in the next
+exercise.
+
+The three flags are mandatory in every 42 project:
+
+- `-Wall` turns on the common warnings
+- `-Wextra` turns on some more
+- `-Werror` turns any warning into an error, which forces you to fix them
+
+The moulinette compiles with them. A project that only compiles without them
+fails.'''
+
+[[exercise]]
+id = "make/004"
+title = '''Dependencies: the central idea'''
+statement = '''
+In the previous exercise, running `make` twice compiled twice — wasted work.
+
+make knows how to avoid that, but it needs you to tell it **which files the
+target is made from**. They go after the colon:
+
+    alvo: ficheiro1 ficheiro2
+    <TAB>comando
+
+With that, make compares dates: if the target is newer than everything it
+depends on, it does nothing.
+
+**Write a Makefile whose target `programa` depends on `main.c` and compiles it.**
+
+We will run `make`, then `make` again (which should do nothing), then change
+`main.c` and run `make` once more (which **has** to recompile).'''
+hints = ['''Add `main.c` after the colon, on the same line as the target.''', '''`programa: main.c`''']
+explanation = '''
+    programa: main.c
+    →   cc -Wall -Wextra -Werror main.c -o programa
+
+This is **the** idea of make, and everything else is detail.
+
+make looks at modification dates. If `programa` exists and is more recent than
+`main.c`, there is nothing to do and it says
+`make: 'programa' is up to date.`
+
+Two things follow from this that you will use all the time:
+
+- the target's name **has to be** the file the recipe creates, otherwise make
+  does not find it to compare the date, and always recompiles;
+- without declared dependencies, make only builds the target if the file does
+  not exist — and never updates it again when the source changes. It is a silent
+  error: it compiles the first time and then ignores all your changes.
+- running `make` twice in a row without changing anything **must do nothing**.
+  When it does something, it is called *relink*, and it is grounds for failing
+  the defence.'''
+
+[[exercise]]
+id = "make/005"
+title = '''Two sources'''
+statement = '''
+The folder has `main.c` and `util.c`, and a `util.h`.
+
+**Write a Makefile whose target `programa` depends on both `.c` files and
+compiles them together into an executable `programa`.**
+
+We will run `make` twice.'''
+hints = ['''Dependencies are separated by spaces: `programa: main.c util.c`''', '''And the recipe compiles both at once.''']
+explanation = '''
+Dependencies are a space-separated list. make checks the date of **all** of
+them: if any one is more recent than the target, it rebuilds.
+
+Try it in your head: you change only `util.c`, run `make`, and it recompiles.
+Correct — but it recompiles **both files**, because the recipe says to compile
+everything at once.
+
+In a project with 40 files, changing one line would recompile all 40. That is
+the problem separate objects solve, from exercise 013 onwards.'''
+
+[[exercise]]
+id = "make/006"
+title = '''A target that depends on another target'''
+statement = '''
+Dependencies do not have to be source files: they can be **other targets**.
+make builds the dependencies first, and only then the target.
+
+**Write a Makefile with two targets:**
+
+- `dados.txt`, which creates the file `dados.txt` with the text `1`
+- `relatorio.txt`, which **depends** on `dados.txt` and creates `relatorio.txt`
+  with the text `pronto`
+
+`relatorio.txt` has to be the first target in the file.'''
+hints = ['''`relatorio.txt` comes first and has `dados.txt` as a dependency.''', '''make works out the order on its own: it builds `dados.txt` first.''']
+explanation = '''
+make builds a **graph** of dependencies and walks it from the bottom up. You
+declare the relationships; it works out the order of execution.
+
+Notice that in the file `relatorio.txt` comes **before** `dados.txt`, but when it
+runs `dados.txt` is built first. The order in the file only decides which is the
+default target; the build order comes from the dependencies.
+
+That is what lets you write `all: $(NAME)` at the top and have the rest below in
+any order.'''
+
+[[exercise]]
+id = "make/007"
+title = '''The all target'''
+statement = '''
+By convention, the first target of a Makefile is called `all` and has no recipe
+of its own: it only depends on what there is to build.
+
+The folder has `main.c`.
+
+**Write a Makefile with:**
+
+- `all` first, depending on `programa` and with no recipe
+- `programa`, depending on `main.c` and compiling it'''
+hints = ['''`all` has dependencies but no recipe line below it.''', '''`all: programa` and nothing else in that rule.''']
+explanation = '''
+    all: programa
+
+A target with no recipe is perfectly valid: its job is only to gather
+dependencies. make builds `programa` and considers `all` done.
+
+Why this is the convention in every 42 project:
+
+- `all` comes first, so it is what `make` on its own does;
+- it gives a stable name to "build everything", even if the real target changes
+  name;
+- with a bonus, it becomes `all: $(NAME)` and `bonus: $(NAME_BONUS)`, and each
+  builds its own.
+
+Note: `all` is not a file, and that brings a problem you will see in exercise
+019.'''
+
+[[exercise]]
+id = "make/008"
+title = '''The first variable'''
+statement = '''
+Repeating the executable's name in three places is asking for trouble. make has
+variables:
+
+    NOME = valor
+
+and they are used with `$(NOME)`.
+
+The folder has `main.c`.
+
+**Write a Makefile that:**
+
+- defines a variable `NAME` with the value `programa`
+- has `all` depending on `$(NAME)`
+- has `$(NAME)` depending on `main.c` and compiling it into `$(NAME)`'''
+hints = ['''`NAME = programa` at the top, with no tab.''', '''Then use `$(NAME)` everywhere `programa` would appear.''']
+explanation = '''
+    NAME = programa
+    ...
+    $(NAME): main.c
+    →   cc -Wall -Wextra -Werror main.c -o $(NAME)
+
+Two syntax rules:
+
+- the definition does **not** start with a tab. Tabs are only for recipes;
+- it is read with `$(NAME)`. The parentheses are mandatory for names longer than
+  one letter — `$NAME` is read as `$(N)AME`, which is not what you wanted.
+
+Unlike the shell, here spaces around the `=` are allowed and usual.
+
+Changing the executable's name becomes one line instead of three, and three
+places that someone forgets to change is exactly where Makefile bugs come
+from.'''
+
+[[exercise]]
+id = "make/009"
+title = '''Compiler and flags in variables'''
+statement = '''
+The compile flags repeat in every recipe, so they go into variables too. By
+convention they are called `CC` and `CFLAGS`.
+
+The folder has `main.c`.
+
+**Write a Makefile that defines `NAME`, `CC` (value `cc`) and `CFLAGS` (value
+`-Wall -Wextra -Werror`), and uses all three to compile.**
+
+`all` has to be the first target.'''
+hints = ['''Three variables at the top, one per line.''', '''The recipe becomes `$(CC) $(CFLAGS) main.c -o $(NAME)`.''']
+explanation = '''
+`CC` and `CFLAGS` are conventional names, and it is worth using them: tools and
+people expect to find them.
+
+A variable can contain spaces without quotes — `CFLAGS = -Wall -Wextra -Werror`
+is a single variable with three words inside, and `$(CFLAGS)` expands to all
+three.
+
+A convention you will always see:
+
+| variable | what it is for |
+|---|---|
+| `CC` | the compiler |
+| `CFLAGS` | compile flags |
+| `NAME` | the name of what is produced |
+| `SRCS` | the source files |
+| `OBJS` | the objects |'''
+
+[[exercise]]
+id = "make/010"
+title = '''Silencing the recipe'''
+statement = '''
+By default, make prints each command before running it. An `@` at the start of
+the recipe line tells it to keep quiet — the command runs, but does not show.
+
+**Write a Makefile with a single target `aviso` that prints exactly
+`a compilar` on the screen, without showing the `echo` command.**
+
+We will compare what appears on the screen.'''
+hints = ['''The recipe is `echo a compilar`.''', '''Put an `@` right before the command, after the tab.''']
+explanation = '''
+    aviso:
+    →   @echo a compilar
+
+Without the `@`, make would print:
+
+    echo a compilar
+    a compilar
+
+With the `@`, only the second line.
+
+Use it wisely. A Makefile that silences everything hides the compile commands,
+and when something fails you can no longer see which flags it was compiled with.
+The healthy habit is to silence the messages **you** write and leave the
+compiler in view.
+
+There is also `-`, which tells make to carry on even if the command fails. Use it
+only where failure is expected, like `-rm` in a `clean`.'''
+
+[[exercise]]
+id = "make/011"
+title = '''When the dependency does not exist'''
+statement = '''
+If a target depends on a file that does not exist and there is no rule to create
+it, make stops with an error — and that is good: it is better to fail than to
+build something wrong.
+
+The folder has `main.c`, but does **not** have `falta.c`.
+
+**Write a Makefile whose target `programa` depends on `main.c` and on
+`falta.c`.**
+
+The recipe can be the normal compilation; it will never run. `make` has to fail.'''
+hints = ['''Declare both dependencies, even knowing one does not exist.''', '''`programa: main.c falta.c`''']
+explanation = '''
+make answers:
+
+    make: *** No rule to make target 'falta.c', needed by 'programa'.  Stop.
+
+And it exits with a non-zero code, which is the right behaviour: a script that
+runs `make && ./programa` will not run an old binary by mistake.
+
+The message is one of make's most useful, because it says both things: **what is
+missing** (`falta.c`) and **who needs it** (`programa`). When you see it in a big
+project, it is usually a misspelled name in the source list.'''
+
+[[exercise]]
+id = "make/012"
+title = '''Looking without doing'''
+statement = '''
+`make -n` shows the commands make **would** run, without running them. It is the
+way to understand a Makefile without taking risks.
+
+The folder has `main.c`.
+
+**Write the normal Makefile** — `all`, `$(NAME)` depending on `main.c`, with
+`NAME`, `CC` and `CFLAGS`.
+
+We will run `make -n` (which must create nothing) and only then `make`.'''
+hints = ['''It is the same Makefile as exercise 009.''']
+explanation = '''
+`make -n`, also written `make --dry-run`, prints the recipes and executes
+nothing. No file is created — and that is what this exercise checks.
+
+Three make options that are worth their weight in gold when something does not
+work:
+
+| option | what it does |
+|---|---|
+| `-n` | shows what it would do, without doing it |
+| `-p` | dumps every rule and variable make knows |
+| `-d` | explains **why** it decided to rebuild each target |
+
+`-d` is verbose but it is the right tool for the question "why does this keep
+recompiling?".'''

@@ -1,0 +1,493 @@
+#  English text for packs/make/03-automaticas-e-padroes.toml.
+
+[[exercise]]
+id = "make/027"
+title = '''$@ — the target's name'''
+statement = '''
+Inside a recipe, make offers **automatic variables**. The first is `$@`: the name
+of the target being built.
+
+The folder has `main.c`.
+
+**Write a Makefile in which the recipe for `$(NAME)` uses `-o $@` instead of
+repeating the name.**'''
+hints = ['''Swap `-o $(NAME)` for `-o $@`.''', '''make expands `$@` to the name of this rule's target.''']
+explanation = '''
+    $(NAME): main.c
+    →   $(CC) $(CFLAGS) main.c -o $@
+
+`$@` is the target's name — here, `programa`.
+
+Why it is better than `$(NAME)`, even though it gives the same result: in a
+pattern rule, which serves many different targets, there is no fixed name to
+write. `$@` is the only way to say "what I am building now". Getting used to it
+right away saves you rewriting everything in exercise 030.
+
+And it removes, once and for all, the number one cause of relink: the target
+being called one thing and the recipe producing another. With `-o $@` that is
+impossible.'''
+
+[[exercise]]
+id = "make/028"
+title = '''$< — the first dependency'''
+statement = '''
+`$<` is the **first** dependency of the rule.
+
+The folder has `main.c` and `util.h`. The object's rule will depend on both, and
+the compilation only needs the `.c` — which is the first.
+
+**Write a Makefile whose `main.o` rule depends on `main.c util.h` and compiles
+using `$<` and `$@`, without writing any file name in the recipe.**'''
+hints = ['''`-c $< -o $@`''', '''`$<` is the first dependency, so the `.c` has to come before the `.h`.''']
+explanation = '''
+    main.o: main.c util.h
+    →   $(CC) $(CFLAGS) -c $< -o $@
+
+`$<` is the first dependency: `main.c`. `util.h` is in the list so make knows when
+to recompile, but it does not go on the compile line — and it should not; a
+header is not compiled.
+
+That is why **the order of dependencies matters** in this rule: the `.c` has to
+come first. `main.o: util.h main.c` would compile the header, which gives an
+error.
+
+The three you will always use:
+
+| variable | is |
+|---|---|
+| `$@` | the target's name |
+| `$<` | the first dependency |
+| `$^` | all dependencies, without repeats |'''
+
+[[exercise]]
+id = "make/029"
+title = '''$^ — all the dependencies'''
+statement = '''
+`$^` is the full list of dependencies. It is what you use for linking.
+
+The folder has `main.c`, `a.c` and `b.c`.
+
+**Write a Makefile in which the link recipe uses `$^` and `$@`**, without writing
+any object name. The object rules can use `$<`.'''
+hints = ['''Linking becomes `$(CC) $^ -o $@`.''', '''`$^` expands to `main.o a.o b.o`.''']
+explanation = '''
+    $(NAME): main.o a.o b.o
+    →   $(CC) $^ -o $@
+
+`$^` is all the dependencies separated by spaces, with duplicates removed.
+
+**Careful with one thing:** if the link rule also lists headers or libraries as
+dependencies, `$^` includes them. For linking that usually does no harm with
+`.a` files, but with `.h` files it gives an error.
+
+When you need the list with duplicates, there is `$+`. And when you need only the
+dependencies that are **out of date**, there is `$?` — rare, but it exists.'''
+
+[[exercise]]
+id = "make/030"
+title = '''The pattern rule'''
+statement = '''
+Here is what erases all the repetition. A **pattern rule** describes how to build
+any file of one form from another:
+
+    %.o: %.c
+    <TAB>receita
+
+`%` matches any name, and it matches the same name on both sides.
+
+The folder has `a.c`, `b.c`, `c.c` and `main.c`.
+
+**Write a Makefile with `SRCS`, derived `OBJS`, linking with `$^`, and a single
+pattern rule `%.o: %.c` for all the objects.**'''
+hints = ['''A single rule: `%.o: %.c` with the recipe that uses `$<` and `$@`.''', '''Delete the individual rules for each object.''']
+explanation = '''
+    %.o: %.c
+    →   $(CC) $(CFLAGS) -c $< -o $@
+
+Four lines that replace forty rules. This is the Makefile you will write for the
+rest of the course.
+
+How it works: when make needs `a.o` and finds no explicit rule, it looks for a
+pattern rule that fits. `%.o` fits `a.o` with `%` being `a`, and so the
+dependency `%.c` becomes `a.c`.
+
+This is where `$<` and `$@` go from convenience to necessity: in a rule that
+serves any name, there is no fixed name to write.
+
+A note: make already ships with a pattern rule for `%.o: %.c`, so a minimal
+Makefile would even work without it. But the built-in rule uses its own flags,
+not yours, and a 42 project **has** to compile with `-Wall -Wextra -Werror`.
+Always write your own.'''
+
+[[exercise]]
+id = "make/031"
+title = '''The header in the pattern rule'''
+statement = '''
+The pattern rule also accepts fixed dependencies, besides `%.c`. That is how you
+declare the header for all the objects at once.
+
+The folder has `main.c`, `a.c` and `projeto.h`, and both `.c` files include the
+header.
+
+**Write a Makefile with a variable `HEADER = projeto.h`, and a pattern rule in
+which each `.o` depends on its `.c` **and** on the header.**
+
+Touching the header has to recompile both objects.'''
+hints = ['''`%.o: %.c $(HEADER)` — the fixed dependency comes after the pattern.''', '''`$<` is still the `.c`, because it is the first dependency.''']
+explanation = '''
+    %.o: %.c $(HEADER)
+    →   $(CC) $(CFLAGS) -c $< -o $@
+
+`$<` is still the `.c`: it is the first dependency, and the header comes after.
+If you reversed the order, you would compile the header.
+
+This is the usual form at 42 and it has an honest limitation: it declares that
+**every** object depends on **every** header. In a project with three headers,
+changing one recompiles everything, even the files that do not include it.
+
+It is conservative and correct — it never compiles against an old header — but it
+recompiles more than necessary. The exact solution needs the compiler to generate
+the dependencies, and it is exercise 047.'''
+
+[[exercise]]
+id = "make/032"
+title = '''Flags in separate variables'''
+statement = '''
+Compile flags and link flags are not the same. By convention they are kept
+apart: `CFLAGS` for compiling, `LDFLAGS` and `LDLIBS` for linking.
+
+The folder has `main.c` and `mat.c`, and `mat.c` uses `sqrt` from `<math.h>` —
+which requires linking with `-lm`.
+
+**Write a Makefile with `CFLAGS = -Wall -Wextra -Werror` and `LDLIBS = -lm`,
+using each in its place.**'''
+hints = ['''`LDLIBS` goes on the link line, not the compile line.''', '''And it goes at the **end** of the line: `$(CC) $^ -o $@ $(LDLIBS)`''']
+explanation = '''
+    $(NAME): $(OBJS)
+    →   $(CC) $^ -o $@ $(LDLIBS)
+
+**Libraries go at the end of the line.** It is the same reason as exercise 026:
+the linker reads from left to right and only takes from a library the symbols
+still missing. `cc -lm main.o` fails with `undefined reference to sqrt`, even
+though `-lm` is there.
+
+The naming convention:
+
+| variable | what it is for |
+|---|---|
+| `CFLAGS` | compile flags (`-Wall`, `-I`, `-g`) |
+| `LDFLAGS` | where to look for libraries (`-L/path`) |
+| `LDLIBS` | which libraries to use (`-lm`, `-lpthread`) |
+
+Many people put everything in `CFLAGS` and it works in most cases, because
+unknown flags are passed on to the linker. Separating them is more correct and
+avoids surprises when you compile without linking.'''
+
+[[exercise]]
+id = "make/033"
+title = '''Headers in a subfolder'''
+statement = '''
+The folder has `main.c` and a subfolder `includes/` with `projeto.h`. `main.c`
+does `#include "projeto.h"` — without the path.
+
+For the compiler to find it, it needs `-I includes`.
+
+**Write a Makefile with `INCLUDES = -I includes` added to the compile flags.**'''
+hints = ['''`INCLUDES = -I includes` and then use it in the compile rule.''', '''`$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@`''']
+explanation = '''
+    INCLUDES = -I includes
+    ...
+    →   $(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+`-I folder` adds a folder to the list where the compiler looks for the headers
+of `#include "..."`.
+
+It is also written without a space: `-Iincludes`. Both forms work; with a space
+it is more readable.
+
+This is what lets you write `#include "libft.h"` instead of
+`#include "../../includes/libft.h"` — and it is the difference between a project
+that can be reorganised and one that cannot.
+
+For `#include <...>`, the compiler looks in the system folders. `-I` mostly
+affects the quoted form, although it also adds to the search for the angled
+ones.'''
+
+[[exercise]]
+id = "make/034"
+title = '''Objects in a subfolder'''
+statement = '''
+Filling the project root with `.o` files is messy. They go in a subfolder.
+
+The folder has `main.c` and `a.c`.
+
+**Write a Makefile that puts the objects in `obj/`:**
+
+- `OBJS = $(SRCS:%.c=obj/%.o)`
+- a pattern rule `obj/%.o: %.c` that creates the folder before compiling
+- `clean` that deletes the `obj` folder'''
+hints = ['''The substitution with a pattern is `$(SRCS:%.c=obj/%.o)`.''', '''The rule has to create the folder: `@mkdir -p obj` before compiling.''', '''`clean` deletes the whole folder with `rm -rf obj`.''']
+explanation = '''
+Two new things.
+
+**Substitution with a pattern.** `$(SRCS:.c=.o)` only swaps the suffix. To change
+the path as well you need the form with `%`:
+
+    $(SRCS:%.c=obj/%.o)
+
+`%` captures the name and appears again on the other side.
+
+**The folder has to exist.** The compiler does not create folders: `-o
+obj/main.o` fails with `No such file or directory` if `obj` does not exist. Hence
+the `mkdir -p` in the recipe, with `@` so as not to clutter the screen and `-p`
+so it does not fail when it already exists.
+
+Some people declare the folder as a dependency (`obj/%.o: %.c | obj`). It works
+and is more elegant, but a folder's date changes whenever something is written
+inside it, and without the `|` — which marks the dependency as "order-only" —
+that causes relink. The `mkdir` in the recipe avoids the trap.'''
+
+[[exercise]]
+id = "make/035"
+title = '''wildcard: discovering the sources'''
+statement = '''
+Instead of listing the sources by hand, make can discover them:
+
+    SRCS = $(wildcard *.c)
+
+The folder has `main.c`, `a.c` and `b.c`.
+
+**Write a Makefile that discovers the sources with `wildcard` instead of listing
+them.**'''
+hints = ['''`SRCS = $(wildcard *.c)`''', '''The rest of the Makefile stays the same: `OBJS` derives from `SRCS` as always.''']
+explanation = '''
+    SRCS = $(wildcard *.c)
+
+`$(wildcard pattern)` returns the files that exist and match the pattern.
+
+It is convenient and has a cost worth knowing: **you no longer control what goes
+into the build**. A forgotten scratch file `teste.c` in the folder gets built. A
+file that should be there and is missing gives no error — it simply disappears
+from `SRCS`, and you get an `undefined reference` that is hard to trace to the
+cause.
+
+For 42, the recommendation is to **list the sources by hand**. It is more work
+and gives you an explicit list of what the project contains, which is exactly
+what you want in the defence. `wildcard` is useful for personal projects and for
+exploring.'''
+
+[[exercise]]
+id = "make/036"
+title = '''?= only sets it if it does not exist yet'''
+statement = '''
+`?=` sets a variable **only if it does not have a value yet**. It is for giving a
+default value that whoever uses the Makefile can override.
+
+The folder has `main.c`.
+
+**Write a Makefile that sets `CC ?= cc`** and compiles normally.
+
+We will run `make` and then `make CC=cc`, which has to give the same result.'''
+hints = ['''`CC ?= cc` instead of `CC = cc`.''']
+explanation = '''
+make's assignment operators:
+
+| operator | what it does |
+|---|---|
+| `=` | assigns, expanding late (when the variable is used) |
+| `:=` | assigns, expanding immediately |
+| `?=` | assigns only if it does not have a value yet |
+| `+=` | appends to the current value |
+
+The difference between `=` and `:=` bites when one variable refers to another:
+
+    A = 1
+    B = $(A)
+    A = 2          # agora $(B) vale 2, porque o = expande tarde
+
+    A = 1
+    B := $(A)
+    A = 2          # $(B) continua a valer 1
+
+A variable passed on the command line — `make CC=gcc` — takes precedence over `=`
+**and** over `?=`. `?=` is mainly useful for respecting environment variables
+that are already set.'''
+
+[[exercise]]
+id = "make/037"
+title = '''+= to append flags'''
+statement = '''
+`+=` appends to a variable's value, separating with a space. It is how flags are
+added conditionally.
+
+The folder has `main.c` and a subfolder `includes/` with `projeto.h`.
+
+**Write a Makefile that sets `CFLAGS = -Wall -Wextra -Werror` and then appends
+`-I includes` with `+=`.**'''
+hints = ['''Two lines: first `CFLAGS = ...`, then `CFLAGS += -I includes`.''']
+explanation = '''
+    CFLAGS = -Wall -Wextra -Werror
+    CFLAGS += -I includes
+
+`+=` appends with a space in between. It is equivalent to writing everything on
+one line, but it separates the mandatory flags from the project-specific ones,
+which makes it clear what cannot be removed.
+
+It also serves for conditional flags:
+
+    ifdef DEBUG
+        CFLAGS += -g -fsanitize=address
+    endif
+
+And then `make DEBUG=1` compiles with sanitizers, without changing the Makefile.
+It is very useful while hunting a memory bug — and it is optional at 42, so use
+it in your work and take it out before handing in if the subject does not allow
+it.'''
+
+[[exercise]]
+id = "make/038"
+title = '''Sources in subfolders'''
+statement = '''
+Real projects organise sources in folders. The folder has `main.c` and a
+subfolder `src/` with `a.c` and `b.c`.
+
+**Write a Makefile whose `SRCS` includes `main.c src/a.c src/b.c`, with the
+objects next to the sources** (that is, `src/a.o` stays in `src/`).
+
+The pattern rule `%.o: %.c` handles this on its own — `%` captures the path too.'''
+hints = ['''Put the paths in `SRCS`: `main.c src/a.c src/b.c`.''', '''The `%.o: %.c` rule already works, because `%` catches the whole `src/a`.''']
+explanation = '''
+A pattern rule's `%` captures **the whole path**, not only the name. To build
+`src/a.o`, `%` is `src/a`, and the dependency `%.c` becomes `src/a.c`. You do not
+need one rule per folder.
+
+That is also why the substitution `$(SRCS:.c=.o)` keeps working: it only swaps
+the suffix and leaves the path alone.
+
+This layout — objects next to the sources — is the simplest and the one that
+needs the least Makefile. The alternative, everything in `obj/`, keeps the source
+tree clean but needs the `%` form from exercise 034 and, if there are repeated
+names in different folders, they collide.'''
+
+[[exercise]]
+id = "make/039"
+title = '''Printing a progress message'''
+statement = '''
+Many projects print a line saying what they are doing, instead of dumping the
+compile commands.
+
+The folder has `main.c`.
+
+**Write a Makefile that, when building `$(NAME)`, prints exactly
+`A compilar programa` before linking** — and shows no command.
+
+Use `@` in every recipe.'''
+hints = ['''A recipe can have several lines: first the `echo`, then the compilation.''', '''Use `$@` in the message so as not to repeat the name.''', '''Every line needs `@` so nothing appears besides the message.''']
+explanation = '''
+    $(NAME): $(OBJS)
+    →   @echo A compilar $@
+    →   @$(CC) $^ -o $@
+
+A recipe can have as many lines as you want; each starts with a tab. make runs
+each line in a **separate** shell, which has an important consequence:
+
+    →   cd outra_pasta
+    →   pwd              # continua na pasta original!
+
+To chain them, join with `&&` on the same line:
+
+    →   cd outra_pasta && pwd
+
+About `@`: it is convenient but it hides information. A Makefile that silences
+everything leaves you not knowing which flags it compiled with when something
+goes wrong. The reasonable middle ground is to silence the messages **you** write
+and leave the compiler in view — against what this exercise does, which is the
+extreme.'''
+
+[[exercise]]
+id = "make/040"
+title = '''When the recipe fails'''
+statement = '''
+If a command in the recipe fails, make stops immediately and does not carry on.
+That avoids building on top of an error.
+
+The folder has `main.c` with a **compile error** (a missing semicolon) and
+`bom.c`, which compiles fine.
+
+**Write the normal Makefile** with `SRCS = bom.c main.c`, a pattern rule and
+linking.
+
+`make` has to fail, and the executable must **not** be created.'''
+hints = ['''It is the usual Makefile; the error is in the code, not in the Makefile.''', '''`bom.c` comes first in `SRCS`, so it is compiled before the error appears.''']
+explanation = '''
+make stops at the first recipe that fails and exits with a non-zero code. Notice
+the effect: `bom.o` **was** created, because its recipe ran fine before the
+error. `main.o` and `programa` do not exist.
+
+That is important to understand: a failed `make` leaves the folder halfway.
+Running `make` again picks up where it stopped, which is what you want — but it
+means the presence of some `.o` files does not mean the build went well.
+
+Two options for when you need to control this:
+
+- `make -k` (*keep going*) carries on despite errors, to see **all** the files
+  with problems at once. Very useful after a big change.
+- a `-` before the command makes make ignore that line's failure. Use it only
+  where failure is expected, like `-rm` in a `clean`.'''
+
+[[exercise]]
+id = "make/041"
+title = '''Rebuilding after deleting an object'''
+statement = '''
+A robustness test of the dependency graph.
+
+The folder has `main.c`, `a.c` and `b.c`.
+
+**Write the complete Makefile** with a pattern rule, `clean`, `fclean`, `re` and
+`.PHONY`.
+
+We will run `make`, delete **only** `a.o` by hand, and run `make` again. Only
+`a.o` and `programa` should be rebuilt.'''
+hints = ['''It is the Makefile from exercise 030.''', '''If `b.o` is recompiled, there is an extra dependency somewhere.''']
+explanation = '''
+make treats a missing file as infinitely old: it has to be built. But only that
+one.
+
+After rebuilding `a.o`, it is newer than `programa`, which forces a relink.
+Result: two files touched, and `b.o` and `main.o` intact.
+
+This is the property that makes make useful in big projects, and it is also a
+good test of your Makefile: delete an object at random, run `make`, and confirm
+only that one comes back. If they all come back, you have extra dependencies
+somewhere — typically a target that depends on `$(SRCS)` when it should depend
+on `$(OBJS)`.'''
+
+[[exercise]]
+id = "make/042"
+title = '''Two targets in the same Makefile'''
+statement = '''
+A Makefile can produce more than one thing. The folder has `main.c`, `comum.c`
+and `teste.c`.
+
+**Write a Makefile with:**
+
+- `all` depending only on `programa`
+- `programa`, from `main.o` and `comum.o`
+- `teste`, from `teste.o` and `comum.o`
+- `clean` that deletes all the objects, `fclean` that also deletes both
+  executables
+
+We will run `make`, then `make teste`, and then `make fclean`.'''
+hints = ['''There are two link targets, each with its own dependencies.''', '''`comum.o` is a dependency of both — and it is compiled only once.''', '''`teste` does not go into `all`.''']
+explanation = '''
+`comum.o` is a dependency of both executables and is compiled **only once**: make
+builds each target at most once per run, even if several things depend on it.
+
+Notice that `teste` does not go into `all`. That is deliberate and it is the
+right pattern for auxiliary targets: `make` builds the project, and whoever wants
+the tests asks for `make teste`. If `teste` were in `all`, the moulinette would
+compile your tests — and would fail if they used something the subject does not
+allow.
+
+That is also how `bonus` works at 42: a second target, outside `all`, asked for
+by name. It is exercise 044.'''

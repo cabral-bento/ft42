@@ -29,6 +29,14 @@ import shlex
 import sys
 from pathlib import Path
 
+#: Exercícios cujos casos (e, nalguns, a referência) foram escritos à mão
+#: depois de importar, porque o upstream não os dava numa forma que este
+#: importador leia. Reimportar por cima perde esse trabalho: compara antes.
+CORRIGIDOS_A_MAO = (
+    "broken_gnl", "filter", "n_queens", "permutations", "powerset", "rip",
+    "tsp", "argo", "vbc", "bsq", "life",
+)
+
 #: `./out1 "a" "b" > out1.txt` — a linha que corre a referência.
 RUN = re.compile(r"^\s*\./out1\b(?P<args>[^>|\n]*)")
 
@@ -137,7 +145,17 @@ def collect(root: Path) -> list[dict]:
 
         statement, allowed = parse_subject(sub)
         cases = extract_args(folder / "tester.sh")
+        if folder.name in CORRIGIDOS_A_MAO:
+            print(f"  aviso: {folder.name} foi corrigido à mão no pack; "
+                  "reimportar perde os casos e a referência corrigida",
+                  file=sys.stderr)
         if not cases:
+            #: Era um `[[]]` silencioso: um caso sem argumentos nem entrada,
+            #: que deixou onze exercícios dos ranks 03 a 05 praticamente sem
+            #: teste. Continua a ser preciso um caso para o pack carregar, mas
+            #: agora diz-se em voz alta.
+            print(f"  aviso: {folder.name}: o tester.sh não tem `./out1 <args>`"
+                  " — escreve os casos à mão", file=sys.stderr)
             cases = [[]]
 
         given: dict[str, str] = {}

@@ -20,12 +20,14 @@ o que o plano pedia:
 from __future__ import annotations
 
 import hashlib
+import re
 import shutil
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import jail, runner
+from .idioma import L
 from .verdict import Fault, Finding, Report, Severity
 
 COMPARABLE = ("effect", "status", "stdout", "tree")
@@ -49,9 +51,11 @@ class MakeCase:
     def __post_init__(self) -> None:
         unknown = [c for c in self.compare if c not in COMPARABLE]
         if unknown:
-            raise ValueError(f"não sei comparar {unknown}; use {COMPARABLE}")
+            raise ValueError(L(f"não sei comparar {unknown}; use {COMPARABLE}",
+                f"I do not know how to compare {unknown}; use {COMPARABLE}"))
         if not self.steps:
-            raise ValueError("um caso precisa de pelo menos um passo")
+            raise ValueError(L("um caso precisa de pelo menos um passo",
+                "a case needs at least one step"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,9 +82,11 @@ class MakeExercise:
 
     def __post_init__(self) -> None:
         if not self.cases:
-            raise ValueError(f"{self.id}: precisa de pelo menos um caso")
+            raise ValueError(L(f"{self.id}: precisa de pelo menos um caso",
+                f"{self.id}: needs at least one case"))
         if not self.solution.strip():
-            raise ValueError(f"{self.id}: falta o Makefile de referência")
+            raise ValueError(L(f"{self.id}: falta o Makefile de referência",
+                f"{self.id}: the reference Makefile is missing"))
 
 
 # ---------------------------------------------------------------------------
@@ -104,7 +110,8 @@ class Snapshot:
             relative = str(path.relative_to(root))
             try:
                 if path.is_dir():
-                    found[relative] = ("<pasta>", 0)
+                    found[relative] = (L("<pasta>",
+                        "<folder>"), 0)
                 else:
                     data = path.read_bytes()
                     found[relative] = (
@@ -112,7 +119,8 @@ class Snapshot:
                         path.stat().st_mtime_ns,
                     )
             except OSError:
-                found[relative] = ("<ilegível>", 0)
+                found[relative] = (L("<ilegível>",
+                    "<unreadable>"), 0)
         return cls(found)
 
     @property
@@ -131,6 +139,26 @@ class StepResult:
     removed: tuple[str, ...]
     stdout: str = ""
     signal: str | None = None
+    stderr: str = ""
+
+    @property
+    def motivo(self) -> tuple[str, ...]:
+        """Porque é que o make parou, sem o que muda de Makefile para Makefile.
+
+        Um exercício que pede ao make para **falhar** comparava só o código de
+        saída e o efeito — e um Makefile partido (`all` sem os dois pontos)
+        também falha com 2 sem criar nada: passava. O que distingue as duas
+        falhas é a mensagem. Tiram-se os números de linha (`Makefile:5:`), que
+        dependem de onde cada um escreveu a regra, e o `[N]` dos sub-makes.
+        """
+        linhas = []
+        for linha in self.stderr.splitlines():
+            linha = re.sub(r"\bmake(\[\d+\])?:", "make:", linha)
+            linha = re.sub(r"\[Makefile:\d+: ", "[", linha)
+            linha = re.sub(r"^Makefile:\d+: ", "", linha)
+            if linha.strip():
+                linhas.append(linha.strip())
+        return tuple(linhas)
 
     @property
     def effect(self) -> tuple:
@@ -144,15 +172,20 @@ class StepResult:
     def describe(self) -> str:
         parts = []
         if self.created:
-            parts.append("criou " + ", ".join(self.created))
+            parts.append(L("criou ", "created ", "a créé ")
+                         + ", ".join(self.created))
         if self.changed:
-            parts.append("refez " + ", ".join(self.changed))
+            parts.append(L("refez ", "rebuilt ", "a refait ")
+                         + ", ".join(self.changed))
         if self.removed:
-            parts.append("apagou " + ", ".join(self.removed))
+            parts.append(L("apagou ", "removed ", "a supprimé ")
+                         + ", ".join(self.removed))
         if not parts:
-            parts.append("não mexeu em nada")
+            parts.append(L("não mexeu em nada",
+                "touched nothing"))
         if self.status != 0:
-            parts.append(f"saiu com {self.status}")
+            parts.append(L(f"saiu com {self.status}",
+                f"exited with {self.status}"))
         return "; ".join(parts)
 
 
@@ -182,7 +215,8 @@ def _run_steps(
                           timeout=case.timeout)
         if not prep.ok:
             raise RuntimeError(
-                f"o setup falhou (status {prep.status}): {prep.stderr.strip()}"
+                L(f"o setup falhou (status {prep.status}): {prep.stderr.strip()}",
+                    f"the setup failed (status {prep.status}): {prep.stderr.strip()}")
             )
 
     (workdir / "Makefile").write_text(
@@ -207,6 +241,7 @@ def _run_steps(
                 removed=removed,
                 stdout=result.stdout,
                 signal=result.signal_name,
+                stderr=result.stderr,
             )
         )
     return transcript
@@ -223,9 +258,11 @@ class MakeRunner:
         if not answer.strip():
             report.add(Finding(
                 severity=Severity.BLOCKER,
-                title="Makefile vazio",
-                why="Não escreveste nada.",
-                fix="Escreve as regras que o enunciado pede.",
+                title=L("Makefile vazio", "empty Makefile", "Makefile vide"),
+                why=L("Não escreveste nada.",
+                    "You did not write anything."),
+                fix=L("Escreve as regras que o enunciado pede.",
+                    "Write the rules the statement asks for."),
             ))
             return report
 
@@ -234,14 +271,19 @@ class MakeRunner:
             # confusas que existem. Vale a pena dizê-lo em português.
             report.add(Finding(
                 severity=Severity.BLOCKER,
-                title="Indentação com espaços",
+                title=L("Indentação com espaços",
+                    "Indentation with spaces"),
                 why=(
-                    "As receitas de um Makefile têm de começar por um TAB, não "
+                    L("As receitas de um Makefile têm de começar por um TAB, não "
                     "por espaços. É a regra mais antiga e mais surpreendente do "
                     "make, e a mensagem dele — "
-                    "'missing separator' — não ajuda nada."
+                    "'missing separator' — não ajuda nada.",
+                        "The recipes of a Makefile must start with a TAB, not with "
+                        "spaces. It is make's oldest and most surprising rule, and its "
+                        "message — 'missing separator' — does not help at all.")
                 ),
-                fix="Troca os espaços do início das receitas por um tab.",
+                fix=L("Troca os espaços do início das receitas por um tab.",
+                    "Replace the spaces at the start of the recipes with a tab."),
             ))
             return report
 
@@ -250,7 +292,8 @@ class MakeRunner:
             if refusal is not None:
                 report.add(Finding(
                     severity=Severity.BLOCKER,
-                    title="Makefile recusado por segurança",
+                    title=L("Makefile recusado por segurança",
+                        "Makefile refused for safety"),
                     fault=Fault.ENVIRONMENT,
                     why=refusal.reason,
                     fix=refusal.fix,
@@ -259,7 +302,8 @@ class MakeRunner:
 
         report.total_cases = len(self.exercise.cases)
         for index, case in enumerate(self.exercise.cases, start=1):
-            label = case.name or f"caso {index}"
+            label = case.name or L(f"caso {index}",
+                f"case {index}")
             finding = self._check_case(answer, case, label)
             if finding is None:
                 report.passed_cases += 1
@@ -279,10 +323,12 @@ class MakeRunner:
             except RuntimeError as exc:
                 return Finding(
                     severity=Severity.BLOCKER,
-                    title=f"{label}: o exercício está mal configurado",
+                    title=L(f"{label}: o exercício está mal configurado",
+                        f"{label}: the exercise is misconfigured"),
                     fault=Fault.EXERCISE,
                     why=str(exc),
-                    fix="Isto é um bug do ft42. O teu Makefile não foi avaliado.",
+                    fix=L("Isto é um bug do ft42. O teu Makefile não foi avaliado.",
+                        "This is a bug in ft42. Your Makefile was not evaluated."),
                 )
 
             broken = next(
@@ -291,10 +337,13 @@ class MakeRunner:
             if broken is not None:
                 return Finding(
                     severity=Severity.BLOCKER,
-                    title=f"{label}: a referência rebentou em `{broken.command}`",
+                    title=L(f"{label}: a referência rebentou em `{broken.command}`",
+                        f"{label}: the reference crashed on `{broken.command}`"),
                     fault=Fault.EXERCISE,
-                    why=f"sinal {broken.signal}",
-                    fix="Isto é um bug do ft42.",
+                    why=L(f"sinal {broken.signal}", f"signal {broken.signal}",
+                          f"signal {broken.signal}"),
+                    fix=L("Isto é um bug do ft42.",
+                        "This is a bug in ft42."),
                 )
 
             shutil.rmtree(workdir, ignore_errors=True)
@@ -304,10 +353,12 @@ class MakeRunner:
             except RuntimeError as exc:
                 return Finding(
                     severity=Severity.BLOCKER,
-                    title=f"{label}: o exercício está mal configurado",
+                    title=L(f"{label}: o exercício está mal configurado",
+                        f"{label}: the exercise is misconfigured"),
                     fault=Fault.EXERCISE,
                     why=str(exc),
-                    fix="Isto é um bug do ft42.",
+                    fix=L("Isto é um bug do ft42.",
+                        "This is a bug in ft42."),
                 )
 
             return self._compare(case, label, reference, student)
@@ -322,32 +373,72 @@ class MakeRunner:
         student: list[StepResult],
     ) -> Finding | None:
         for step, (want, got) in enumerate(zip(reference, student), start=1):
-            where = f"{label}, passo {step} (`{got.command}`)"
+            where = L(f"{label}, passo {step} (`{got.command}`)",
+                      f"{label}, step {step} (`{got.command}`)",
+                      f"{label}, étape {step} (`{got.command}`)")
 
             if got.signal is not None:
                 return Finding(
                     severity=Severity.FAIL,
-                    title=f"{where}: o make não terminou bem",
+                    title=L(f"{where}: o make não terminou bem",
+                        f"{where}: make did not end cleanly"),
                     why=(
-                        "Não terminou dentro do tempo limite — um alvo que "
-                        "depende de si próprio costuma ser a causa."
+                        L("Não terminou dentro do tempo limite — um alvo que "
+                        "depende de si próprio costuma ser a causa.",
+                            "It did not finish within the time limit — a target that "
+                            "depends on itself is the usual cause.")
                         if got.signal == "TIMEOUT"
-                        else f"Terminou pelo sinal SIG{got.signal}."
+                        else L(f"Terminou pelo sinal SIG{got.signal}.",
+                            f"It ended by signal SIG{got.signal}.")
                     ),
-                    fix="Procura dependências circulares entre os teus alvos.",
+                    fix=L("Procura dependências circulares entre os teus alvos.",
+                        "Look for circular dependencies between your targets."),
                 )
 
             if "status" in case.compare and got.status != want.status:
                 return Finding(
                     severity=Severity.FAIL,
-                    title=f"{where}: código de saída errado",
+                    title=L(f"{where}: código de saída errado",
+                        f"{where}: wrong exit code"),
                     why=(
-                        f"Esperava {want.status}, veio {got.status}. "
+                        L(f"Esperava {want.status}, veio {got.status}. "
                         + ("O make falhou." if got.status else
-                           "O make devia ter falhado e não falhou.")
+                           "O make devia ter falhado e não falhou."),
+                            f"Expected {want.status}, got {got.status}. "
+                            + ("make failed." if got.status else
+                            "make should have failed and did not."))
                     ),
-                    fix="Lê a mensagem do make; ela diz qual a regra em falta.",
+                    fix=L("Lê a mensagem do make; ela diz qual a regra em falta.",
+                        "Read make's message; it says which rule is missing."),
                     evidence=got.stdout.strip()[:800],
+                )
+
+            if ("status" in case.compare and want.status != 0
+                    and got.motivo != want.motivo):
+                return Finding(
+                    severity=Severity.FAIL,
+                    title=L(f"{where}: o make falhou, mas por outra razão",
+                            f"{where}: make failed, but for another reason",
+                            f"{where}: make a échoué, mais pour une autre "
+                            "raison"),
+                    why=L("O enunciado pede que o make pare, e parou — mas a "
+                          "mensagem não é a que se espera. Um Makefile com "
+                          "um erro de sintaxe também pára.",
+                          "The statement asks make to stop, and it did — but "
+                          "not with the message expected. A Makefile with a "
+                          "syntax error stops too.",
+                          "L'énoncé demande que make s'arrête, et il s'est "
+                          "arrêté — mais pas avec le message attendu. Un "
+                          "Makefile avec une erreur de syntaxe s'arrête "
+                          "aussi."),
+                    fix=L("Compara a mensagem do make com a que o enunciado "
+                          "pede.",
+                          "Compare make's message with the one the statement "
+                          "asks for.",
+                          "Compare le message de make avec celui que "
+                          "l'énoncé demande."),
+                    evidence=("esperado:\n" + "\n".join(want.motivo)
+                              + "\n--- obtido:\n" + "\n".join(got.motivo)),
                 )
 
             if "effect" in case.compare and got.effect != want.effect:
@@ -355,8 +446,10 @@ class MakeRunner:
                     severity=Severity.FAIL,
                     title=f"{where}: {_headline(want, got)}",
                     why=(
-                        f"Esperava que {want.describe()}.\n"
-                        f"O teu Makefile {got.describe()}."
+                        L(f"Esperava que {want.describe()}.\n"
+                        f"O teu Makefile {got.describe()}.",
+                            f"Expected that it {want.describe()}.\n"
+                            f"Your Makefile {got.describe()}.")
                     ),
                     fix=_advice(want, got),
                     evidence=got.stdout.strip()[:800],
@@ -365,9 +458,13 @@ class MakeRunner:
             if "stdout" in case.compare and got.stdout != want.stdout:
                 return Finding(
                     severity=Severity.FAIL,
-                    title=f"{where}: output diferente",
-                    why="O enunciado pede um output específico.",
-                    fix="Compara linha a linha.",
+                    title=L(f"{where}: output diferente",
+                            f"{where}: different output",
+                            f"{where}: sortie différente"),
+                    why=L("O enunciado pede um output específico.",
+                        "The statement asks for a specific output."),
+                    fix=L("Compara linha a linha.",
+                        "Compare line by line."),
                     evidence=(f"esperado:\n{want.stdout}\n"
                               f"--- obtido:\n{got.stdout}"),
                 )
@@ -377,9 +474,13 @@ class MakeRunner:
                 if missing:
                     return Finding(
                         severity=Severity.FAIL,
-                        title=f"{where}: faltam ficheiros",
-                        why="Não foi criado: " + ", ".join(missing),
-                        fix="Verifica os nomes dos alvos e das dependências.",
+                        title=L(f"{where}: faltam ficheiros",
+                                f"{where}: files are missing",
+                                f"{where}: il manque des fichiers"),
+                        why=L("Não foi criado: " + ", ".join(missing),
+                            "Not created: " + ", ".join(missing)),
+                        fix=L("Verifica os nomes dos alvos e das dependências.",
+                            "Check the names of the targets and the dependencies."),
                     )
         return None
 
@@ -387,25 +488,34 @@ class MakeRunner:
 def _headline(want: StepResult, got: StepResult) -> str:
     """Um título que diga logo qual é o problema, em vez de 'efeito diferente'."""
     if want.touched_nothing and not got.touched_nothing:
-        return "refez trabalho que já estava feito (relink)"
+        return L("refez trabalho que já estava feito (relink)",
+            "redid work that was already done (relink)")
     if got.touched_nothing and not want.touched_nothing:
-        return "não fez nada quando devia ter construído"
+        return L("não fez nada quando devia ter construído",
+            "did nothing when it should have built")
     if set(got.changed) > set(want.changed):
-        return "recompilou mais do que era preciso"
+        return L("recompilou mais do que era preciso",
+            "recompiled more than was needed")
     if set(want.removed) - set(got.removed):
-        return "não apagou tudo o que devia"
+        return L("não apagou tudo o que devia",
+            "did not remove everything it should")
     if set(got.removed) - set(want.removed):
-        return "apagou mais do que devia"
-    return "o efeito não é o esperado"
+        return L("apagou mais do que devia",
+            "removed more than it should")
+    return L("o efeito não é o esperado",
+        "the effect is not the expected one")
 
 
 def _advice(want: StepResult, got: StepResult) -> str:
     """O conselho certo para cada tipo de divergência."""
     if want.touched_nothing and not got.touched_nothing:
         return (
-            "Correr `make` duas vezes seguidas não deve refazer nada. Se refaz, "
+            L("Correr `make` duas vezes seguidas não deve refazer nada. Se refaz, "
             "falta uma dependência: o alvo tem de depender dos ficheiros de que "
-            "é feito, para o make poder comparar as datas."
+            "é feito, para o make poder comparar as datas.",
+                "Running `make` twice in a row must not redo anything. If it does, "
+                "a dependency is missing: the target must depend on the files it "
+                "is made from, so make can compare the dates.")
         )
     if got.touched_nothing and not want.touched_nothing:
         if want.changed and not want.created:
@@ -413,23 +523,32 @@ def _advice(want: StepResult, got: StepResult) -> str:
             # não reagiu. É sempre uma dependência que falta — e é um erro
             # silencioso, porque compila à primeira e depois ignora tudo.
             return (
-                "A fonte mudou e o teu alvo não reagiu. Falta declará-la como "
+                L("A fonte mudou e o teu alvo não reagiu. Falta declará-la como "
                 "dependência, depois dos dois pontos: sem isso o make só "
                 "constrói o alvo quando o ficheiro não existe, e nunca mais o "
-                "actualiza."
+                "actualiza.",
+                    "The source changed and your target did not react. It is missing "
+                    "as a dependency, after the colon: without that, make only builds "
+                    "the target when the file does not exist, and never updates it.")
             )
         return (
-            "O make não encontrou nada para fazer. Confirma que o primeiro alvo "
-            "do ficheiro é o que querias, e que os nomes batem."
+            L("O make não encontrou nada para fazer. Confirma que o primeiro alvo "
+            "do ficheiro é o que querias, e que os nomes batem.",
+                "make found nothing to do. Check that the file's first target is "
+                "the one you wanted, and that the names match.")
         )
     if set(got.changed) > set(want.changed):
         return (
-            "Recompilaste ficheiros que não mudaram. Cada `.o` deve depender "
-            "apenas do seu `.c`, não de todos."
+            L("Recompilaste ficheiros que não mudaram. Cada `.o` deve depender "
+            "apenas do seu `.c`, não de todos.",
+                "You recompiled files that did not change. Each `.o` must depend "
+                "only on its own `.c`, not on all of them.")
         )
     if set(want.removed) - set(got.removed):
-        return "Confirma o que cada regra de limpeza tem de apagar."
-    return "Compara o que cada regra tem de produzir."
+        return L("Confirma o que cada regra de limpeza tem de apagar.",
+            "Check what each clean rule has to remove.")
+    return L("Compara o que cada regra tem de produzir.",
+        "Compare what each rule has to produce.")
 
 
 def _uses_spaces_for_indent(makefile: str) -> bool:

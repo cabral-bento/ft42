@@ -34,20 +34,74 @@ ft42
 | `ft42 shell make/030` | abre um exercício de outro trilho |
 | `ft42 list` | os 670 exercícios, com ✔ feitos e ↑ acima do teu nível |
 | `ft42 exame --minutos 180` | sessão de exame cronometrada, como a real |
+| `ft42 rendu` | pratica os exames como no examshell: o enunciado em `~/ft42-rendu/subject/`, a resposta em `~/ft42-rendu/rendu/<exercício>/`, no teu editor; `grademe` corrige |
+| `ft42 rendu --grade` | corrige uma vez e sai (0 passou, 1 falhou) — dá para usar de dentro do vim |
 | `ft42 next` | o teu nível e o que fazer a seguir |
 | `ft42 progress` | escada de conceitos e onde tropeças mais |
 | `ft42 declarar makefile` | já sabes isto: destranca o que dele depende |
 | `ft42 declarar --nivel 2` | já sabes tudo até ao nível 2 |
 | `ft42 ler ponteiros` | abre uma página — tolera plurais, acentos e nomes parciais |
 | `ft42 lingua pt` | escolhe a língua da biblioteca |
-| `ft42 projeto` | avalia o projeto na pasta actual |
-| `ft42 projeto --auditoria` | o script a correr dentro da VM (Born2beroot) |
+| `ft42 project` | avalia o projeto na pasta actual |
+| `ft42 project -v` | o mesmo, com cada fase e cada teste a sair à medida que corre |
+| `ft42 project --audit` | o script a correr dentro da VM (Born2beroot) |
 | `ft42 doctor` | ferramentas, segurança e conteúdo |
 | `ft42 --ci doctor` | valida todos os packs — para automação |
 | `ft42 --versao` | versão e registo de alterações |
 
-Teclas iguais em todos os ecrãs: `enter`, `v` voltar, `i` início, `/` procurar,
-`?` ajuda, `q` sair, números para escolher, `n`/`a` para paginar.
+Teclas iguais em todos os ecrãs: `enter`, `v` voltar, `i` início, `/` procurar
+(ou `/palavra` de uma vez), `?` ajuda, `q` sair, números para escolher, `n`/`a`
+para paginar.
+
+**Abre como uma aplicação.** Num terminal, o `ft42` usa o ecrã alternativo,
+como o `vim` ou o `htop`: um ecrã só, sem histórico para onde rolar, e ao sair
+o terminal volta como estava. O que não cabe na altura da janela é cortado, e
+`n`/`a` mostram o resto. As setas funcionam ao escrever: para os lados mexem o
+cursor, para cima e para baixo percorrem o que já escreveste (guardado em
+`~/.ft42/historico`, sem as teclas de uma letra).
+
+**Os enganos dão uma dica, não um traceback.** Um comando ou uma opção mal
+escritos dizem o que não se percebeu e propõem o mais parecido
+(`ft42 projet` → *did you mean project?*). Ctrl-C sai em silêncio. Um erro
+inesperado é uma linha; `--debug` mostra o resto.
+
+### `ft42 rendu`: os exames numa pasta, como no examshell
+
+Escrever um programa de C dentro do ecrã não é prático. O `ft42 rendu` faz o
+que o examshell faz: põe o exercício em `~/ft42-rendu/subject/` (o
+`subject.txt` e os ficheiros que o enunciado dá) e espera a resposta em
+`~/ft42-rendu/rendu/<exercício>/`, que se abre no vim, no VS Code ou no que
+for. `grademe` (ou enter) compila e corre a resposta contra a referência, com
+os mesmos casos, funções permitidas e sanitizer do resto do ft42: passa, e
+vêm os parabéns e o exercício seguinte; falha, e vêm os argumentos, o esperado
+e o obtido — e o mesmo exercício fica à espera.
+
+A pasta é permanente: o que se escreve nunca é apagado, e quem falha corrige
+o que falta em vez de reescrever tudo. `--rank 03` escolhe o rank, `--track
+make` ou `--track python` os outros trilhos de ficheiro, `--random` sorteia o
+próximo como o exame real, `--next` salta e `--dir` muda a pasta.
+
+### `ft42 project`
+
+| Opção | O que faz |
+|---|---|
+| `-v`, `--verbose`, `--live` | cada fase e cada teste à medida que correm; um que falhe leva o porquê, a dica (`→`) e as linhas da prova (`│`) |
+| `--failures` | com `-v`, só os testes que falham |
+| `-q`, `--quiet` | só a linha do veredito |
+| `--json` | o relatório inteiro em JSON, para scripts e CI |
+| `--min LEVEL` | esconde o que está abaixo de `hint`, `warn`, `leak`, `fail` ou `blocker` |
+| `--evidence N` | linhas de prova por achado (6 por omissão; 0 esconde) |
+| `--no-hints` | sem as dicas do que fazer |
+| `--brief` | só os títulos |
+| `--no-notes` | sem a nota sobre o subject no fim |
+| `--only F1,F2` / `--skip F1,F2` | escolher fases (`deliverables` e `build` correm sempre) |
+| `--list-phases` | as fases e o que cada uma verifica |
+| `--fail-fast` | parar na primeira fase que deixe uma falha |
+| `--subject ID` | usar este contrato em vez de o detectar |
+| `--audit` | o script de auditoria (Born2beroot) |
+
+O código de saída é 0 se a moulinette aceitaria, 1 se rejeitaria, 2 num engano
+de uso.
 
 **Tudo cabe de 40 a 120 colunas.** Uma linha que transborda não é só feia: o
 terminal dobra-a sozinho e desalinha tudo o que vem depois, o que num ecrã de
@@ -326,7 +380,7 @@ para a portuguesa em vez de mostrar um ecrã vazio.
 
 ### Projetos — 5 contratos
 
-`ft42 projeto` corre onze fases sobre uma **cópia isolada**: entregáveis,
+`ft42 project` corre doze fases sobre uma **cópia isolada**: entregáveis,
 ficheiros a mais, norma, build, funções proibidas, protótipos, símbolos, funções,
 **memória**, programa e limpeza.
 

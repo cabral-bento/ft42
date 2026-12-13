@@ -1,0 +1,300 @@
+#  English text for packs/python/07-funcoes.toml.
+
+[[exercise]]
+id = "python/136"
+title = '''The first function'''
+statement = '''
+Write a function `soma(a, b)` that returns the sum of its two arguments. Read two
+integers from stdin, call the function and print the result.'''
+hints = ['''The definition is `def soma(a, b):` and the body is indented.''', '''`return` gives the value back to the caller.''', '''After the definition, read the numbers and print `soma(a, b)`.''']
+explanation = '''
+There is no return type to declare and no prototype: the function exists from the
+line where it is defined, and it has to be defined **before** it is called at run
+time — not earlier in the file, but earlier in time.
+
+The two blank lines between the function and the rest are the convention (PEP 8),
+and it is what `flake8` expects. It is not 42's Norm, but it is the norm here.'''
+
+[[exercise]]
+id = "python/137"
+title = '''Without return it gives None'''
+statement = '''
+Write two functions: `com(x)` that returns `x * 2`, and `sem(x)` that computes
+`x * 2` and returns **nothing**. Print the result of both, called with `5`.
+
+The second line will be `None`.'''
+hints = ['''The second function computes and has no `return`.''', '''A function without `return` returns `None`.''', '''`print(sem(5))` prints `None`.''']
+explanation = '''
+`None` is the value of "there is no value", and a function without `return`
+always returns it. It is not an error — and that is precisely why it is dangerous.
+
+The typical symptom shows up far away: `total = total + calcular(x)` blows up with
+`TypeError: unsupported operand type(s) for +: 'int' and 'NoneType'`, and the line
+pointed at is the addition, not the function missing its `return`.
+
+A `return` missing **on a single path** is the hard variant: the function works in
+almost every case and returns `None` in one of them.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/138"
+title = '''Default argument'''
+statement = '''
+Write `saudar(nome, saudacao="ola")` that returns `<saudacao>, <nome>`. Print
+**two lines**: the call with only the name `ana`, and the call with `ana` and
+`bom dia`.'''
+hints = ['''The default value is written in the definition itself: `saudacao="ola"`.''', '''Arguments with defaults come **after** the required ones.''', '''Call first with one argument and then with two.''']
+explanation = '''
+The default argument replaces the two functions that in C would be `saudar` and
+`saudar_com_saudacao`. It is what lets you add an option to a function already in
+use without changing its callers.
+
+The order is mandatory: parameters without defaults first. `def f(a=1, b)` is a
+`SyntaxError`, because there would be no way to pass `b` alone.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/139"
+title = '''The mutable argument trap'''
+statement = '''
+Write two functions that add an item to a list and return it:
+
+- `mal(item, lista=[])` — with the empty list as the default value
+- `bem(item, lista=None)` — with `None` and the list created inside
+
+Call each one **twice**, always without passing the list (`mal(1)`, `mal(2)`,
+`bem(1)`, `bem(2)`), and print the four results, one per line.'''
+hints = ['''The default value is created **once**, when the function is defined.''', '''So `mal` accumulates: the second call sees the first call's item.''', '''`bem` creates the list inside, on every call: `if lista is None: lista = []`.''']
+explanation = '''
+The default value is evaluated at **definition**, not on each call. `mal`'s list
+is a single one, created when the `def` ran, and it survives between calls: the
+second call returns `[1, 2]`.
+
+It is Python's best-known mistake and it survives reviews because the code looks
+innocent and the bug only shows up on the second call. Every static analyser flags
+it.
+
+The rule with no exceptions: default values must be immutable — numbers, texts,
+tuples, `None`.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/140"
+title = '''As many arguments as you like'''
+statement = '''
+Write `total(*numeros)` that returns the sum of all the arguments — and `0` when
+there are none. Print **three lines**: `total(1, 2, 3)`, `total()` and
+`total(*[4, 5])`.'''
+hints = ['''`*numeros` gathers all the arguments into a **tuple**.''', '''The `sum` of an empty tuple is `0`, so you need no special case.''', '''In the call, `*` does the reverse: it spreads the list over the arguments.''']
+explanation = '''
+`*` has two symmetric roles: in the definition it **gathers**, in the call it
+**spreads**. It is the same idea as C's `...` with `va_list` — without
+`va_start`, without `va_end`, and without having to say how many there are.
+
+`ft_printf` exists because of this: in C, a variadic function does not know how
+many arguments it got nor of what type, and it is the format that tells it. Here,
+the tuple has a length and each element knows what it is.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/141"
+title = '''Named arguments'''
+statement = '''
+Write `configurar(**opcoes)` that returns the list of options received in the
+format `nome=valor`, **in alphabetical order of the name**. Print the result of
+`configurar(cor="azul", tamanho=3)`, one option per line.'''
+hints = ['''`**opcoes` gathers the named arguments into a **dictionary**.''', '''`sorted(opcoes)` gives the keys in order.''', '''Each line is an f-string `f"{nome}={opcoes[nome]}"`.''']
+explanation = '''
+`**` gathers name-value pairs into a dictionary, and in the call it spreads a
+dictionary over named arguments. It is what lets you write functions that receive
+options without declaring them all.
+
+The order is insertion order, but a program should not depend on the order in
+which someone wrote the arguments — hence the `sorted`, which makes the output
+predictable.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/142"
+title = '''Forcing the name'''
+statement = '''
+Write `cortar(texto, *, limite=5)` — with a lone `*` before `limite` — that
+returns the first `limite` characters of the text.
+
+Print **two lines**: `cortar("abcdefgh")` and `cortar("abcdefgh", limite=3)`.'''
+hints = ['''The lone `*` in the parameter list receives nothing.''', '''It forces everything after it to be passed **by name**.''', '''`cortar("abcdefgh", 3)` would give `TypeError`.''']
+explanation = '''
+The lone `*` is the way to make a parameter keyword-only. It serves for what does
+not read well in the call: `cortar(texto, 3)` does not say what the `3` is, and
+`cortar(texto, limite=3)` does.
+
+It is the same reason a function with three booleans in a row is unreadable:
+`criar(True, False, True)` cannot be understood without looking at the definition.
+With `keyword-only`, the call explains itself.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/143"
+title = '''Returning two values'''
+statement = '''
+Write `dividir(a, b)` that returns the integer quotient **and** the remainder.
+Read two integers, call the function unpacking the result into two variables, and
+print each one on a line.'''
+hints = ['''`return a // b, a % b` returns a tuple with both.''', '''The caller unpacks: `quociente, resto = dividir(a, b)`.''', '''Then print both, one per line.''']
+explanation = '''
+Returning several values is returning a tuple, and the unpacking on the caller's
+side does the rest. It is the same mechanism as the swap `a, b = b, a`.
+
+In C, a function returns **one** value: to return two, you pass a pointer for the
+second (`int *resto`) or return a `struct`. It is why so many libc functions
+return a code and write the result through a pointer.'''
+
+[[exercise]]
+id = "python/144"
+title = '''Documenting the function'''
+statement = '''
+Write `area(lado)` that returns the square of the side, with a one-line docstring
+saying `Area de um quadrado.`
+
+Print **two lines**: the result of `area(3)` and the function's docstring.'''
+hints = ['''The docstring is the **first** thing in the body, between triple quotes.''', '''It is stored in `area.__doc__`.''', '''`print(area.__doc__)`.''']
+explanation = '''
+The docstring is not a comment: it is a value the program loads and that `help()`,
+editors and documentation tools read.
+
+A `#` comment disappears at run time; the docstring stays. That is why the
+convention is to document the function with a docstring and to explain the
+**why** with comments — two different things, for different readers.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/145"
+title = '''Recursion: factorial'''
+statement = '''
+Write a **recursive** `factorial(n)` — one that calls itself — and print the
+factorial of the number read from stdin.
+
+    5
+    -> 120
+
+The factorial of `0` is `1`.'''
+hints = ['''A recursive function needs a stopping case.''', '''The stopping case is `n <= 1`, which returns `1`.''', '''The general case is `n * factorial(n - 1)`.''']
+explanation = '''
+The stopping case comes **first** and is not optional: without it, the recursion
+goes down forever and Python raises `RecursionError` when it reaches about a
+thousand nested calls.
+
+That limit is deliberate — it protects the stack. In C there is no limit at all:
+recursion with no stop writes to the end of the stack and gives a *segmentation
+fault*, without saying why.
+
+And notice what Python allows here: `factorial(100)` is exact, with 158 digits. In
+C, `factorial(21)` has already overflowed.'''
+
+[[exercise]]
+id = "python/146"
+title = '''Recursion over a list'''
+statement = '''
+Write a recursive `soma(lista)` that returns the sum of the elements without using
+`sum` or loops. Read a line with integers and print the sum.
+
+The empty list sums to `0`.'''
+hints = ['''The stopping case is the empty list: `if not lista: return 0`.''', '''The general case is the first element plus the sum of the rest.''', '''The rest is the slice `lista[1:]`.''']
+explanation = '''
+Recursion over lists uses the slice `[1:]` as "the rest", and it is the direct
+translation of "head and tail" — the way a linked list is walked in C.
+
+It has a price that does not exist in C: each slice **copies** the rest of the
+list, so adding a thousand elements copies half a million. For real data, the loop
+is the answer; recursion is the way to see the algorithm.'''
+
+[[exercise]]
+id = "python/147"
+title = '''A function as an argument'''
+statement = '''
+Write `aplicar(funcao, dados)` that returns the list with the function applied to
+each element. Print **two lines**: `aplicar` with `abs` over `[-1, 2, -3]`, and
+`aplicar` with `str` over `[1, 2]`.'''
+hints = ['''You pass the function's **name**, without parentheses: `aplicar(abs, ...)`.''', '''Inside, you call it with parentheses: `funcao(x)`.''', '''The expression is a list comprehension.''']
+explanation = '''
+`abs` is the function; `abs(-1)` is calling it. Passing the name without
+parentheses is what makes `sorted(key=len)`, `map`, and decorators possible.
+
+In C, the equivalent is a function pointer — and the declaration is
+`int (*f)(int)`, which is precisely the syntax the libft subject writes as
+`int (*cmp)()` and that forces this project to compile with `-std=gnu17`.
+
+Here, a function is a value like any other.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/148"
+title = '''A function with memory'''
+statement = '''
+Write `contador()` that returns a function. Each call of that function returns 1,
+2, 3, … Print the first three calls, one per line.
+
+Use `nonlocal` so the inner function can change the outer variable.'''
+hints = ['''The inner function sees the outer variable, but to **change** it it needs `nonlocal`.''', '''`contador` returns the inner function, without calling it: `return incrementar`.''', '''Then, `c = contador()` and `c()` three times.''']
+explanation = '''
+The inner function "closes" over the outer variable — hence the name *closure* —
+and that variable survives after `contador` has returned. It is not a global
+variable: each call of `contador()` creates its own.
+
+Without `nonlocal`, `total += 1` would create a **local** variable and raise
+`UnboundLocalError`, because it reads before writing.
+
+In C, the equivalent is a `static` variable inside the function — but that one is
+a single one for the whole program, and this one is one per closure.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/149"
+title = '''A decorator'''
+statement = '''
+Write a decorator `duplicado` that makes any function return double its result.
+Apply it with `@duplicado` to a function `cinco()` that returns `5`, and print the
+result of `cinco()`.
+
+The output is `10`.'''
+hints = ['''A decorator is a function that receives a function and returns another.''', '''The inner function calls the original and changes the result.''', '''`@duplicado` before the `def` is the same as `cinco = duplicado(cinco)`.''']
+explanation = '''
+`@duplicado` is sugar for `cinco = duplicado(cinco)`: the original function is
+wrapped and the name now points to the wrapper.
+
+The `*args, **kwargs` in the wrapper is what makes the decorator usable with any
+function, whatever arguments it has.
+
+It is how `@property`, `@staticmethod`, and the routes of any web framework work.
+And it is why `functools.wraps` exists: without it, the wrapper steals the original
+function's name and docstring.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/150"
+title = '''Change or return, not both'''
+statement = '''
+Write two functions over a list of integers:
+
+- `ordenada(lista)` — returns a **new** sorted list and does not touch the
+  original
+- `ordenar(lista)` — sorts the original and returns `None`
+
+Start from `dados = [3, 1, 2]`. Print **four lines**: the result of
+`ordenada(dados)`, `dados` right after, the result of `ordenar(dados)`, and
+`dados` again.'''
+hints = ['''`sorted` returns a new list; `.sort()` changes the one it received.''', '''The function that changes has no `return`: it returns `None`.''', '''Print `dados` after each call to see the difference.''']
+explanation = '''
+Both are legitimate; what is not legitimate is a function that does both. Whoever
+uses it never knows whether they can trust the original after the call — and it is
+a mistake that does not blow up: it gives wrong results in distant places.
+
+The standard library follows the rule out loud: `sorted` returns and `sort`
+changes, `reversed` returns and `reverse` changes. And the ones that change return
+`None` **on purpose**, so that `lista = lista.sort()` fails fast instead of seeming
+to work.
+
+It is the same discipline libft needs: `ft_strtrim` returns a new string and
+`ft_striteri` changes the one it received — and mixing them is what makes a
+project hard to use.'''
+cases = ['''no input''']

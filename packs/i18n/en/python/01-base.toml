@@ -1,0 +1,227 @@
+#  English text for packs/python/01-base.toml.
+
+[[exercise]]
+id = "python/001"
+title = '''Printing a line'''
+statement = '''
+Write a program that prints `ola` and a newline.
+
+In Python you print with `print`, which already adds the newline.'''
+hints = ['''`print` is a function: it takes parentheses.''', '''Quotes mark the text: `print("ola")`.''', '''The whole file is one line: `print("ola")`''']
+explanation = '''
+`print` adds the newline by default, unlike `write` in C. To remove it:
+`print("ola", end="")`.
+
+There is no `main`, no `#include`, no compilation. The file is the program, and
+it runs with `python3 ola.py`.'''
+
+[[exercise]]
+id = "python/002"
+title = '''Reading from input and giving it back'''
+statement = '''
+Read a line from stdin and print it as it is.
+
+`input()` reads a line and returns it **without** the newline.'''
+hints = ['''`input()` returns what it read.''', '''You can nest: the result of `input()` goes into `print`.''', '''The answer is `print(input())`''']
+explanation = '''
+`input()` strips the newline and `print` puts it back, so the result is identical
+to the input.
+
+If stdin ends without any line, `input()` raises `EOFError`. It is the difference
+between "empty line" and "no more lines".'''
+
+[[exercise]]
+id = "python/003"
+title = '''Adding the arguments'''
+statement = '''
+Add up all the command-line arguments and print the result.
+
+    $ python3 soma.py 1 2 3
+    6
+
+With no arguments, print `0`.
+
+The arguments are in `sys.argv`, and `sys.argv[0]` is the program's name — like
+`argv[0]` in C.'''
+hints = ['''`sys.argv[1:]` gives the arguments without the program's name.''', '''`int()` converts text into a number: `int("42")`.''', '''Accumulate into a variable inside a `for` and print at the end.''']
+explanation = '''
+Three things C makes you do by hand and here you do not:
+
+**There is no `argc`.** `len(sys.argv)` gives it if you need it, but the `for`
+over the list is the idiom.
+
+**The slice `[1:]`** makes a new list starting at index 1. In C it would be
+pointer arithmetic.
+
+**`int()` raises an exception** on text that is not a number, instead of
+returning 0 like `atoi`. That is better: a silent error is worse than a noisy
+one.'''
+
+[[exercise]]
+id = "python/004"
+title = '''Counting words'''
+statement = '''
+Read all of stdin and print how many words it has.
+
+Words are separated by any whitespace. Empty lines count zero.'''
+hints = ['''`sys.stdin.read()` reads everything at once.''', '''`.split()` with no arguments splits on any whitespace and discards empty ones.''', '''`len()` counts the elements of a list.''']
+explanation = '''
+`.split()` **with no arguments** is different from `.split(" ")`:
+
+    "a  b".split()       → ['a', 'b']
+    "a  b".split(" ")    → ['a', '', 'b']
+
+With no arguments, it splits on any whitespace and discards the empty fields. It
+is almost always what you want, and it is what makes this one-line program
+correct in all the cases above.'''
+
+[[exercise]]
+id = "python/005"
+title = '''A list and a dictionary'''
+statement = '''
+Read words from stdin and print each distinct word with its count, **one per
+line**, in alphabetical order:
+
+    $ echo "b a b" | python3 freq.py
+    a 1
+    b 2
+
+It is the `sort | uniq -c | sort` you did in shell, now with data structures.'''
+hints = ['''A dictionary maps keys to values: `d["a"] = 1`.''', '''`.get(key, 0)` returns 0 when the key does not exist yet, instead of raising `KeyError`.''', '''`sorted(d)` gives the keys in order.''']
+explanation = '''
+`print(a, b)` puts a space between the arguments. There is no need to build the
+string.
+
+`.get(key, 0)` is the idiom that avoids `if key in d`. The standard library's
+alternative is `collections.Counter`, which does all of this in one line — but
+the point of the exercise is to see the mechanics.
+
+Notice that `sorted(contagem)` sorts the **keys**: iterating a dictionary gives
+the keys, not the pairs.'''
+
+[[exercise]]
+id = "python/006"
+title = '''Exiting with an error code'''
+statement = '''
+Take exactly one argument and print it.
+
+If the number of arguments is not one, write `uso: prog <texto>` **to stderr**
+and exit with code `1`.
+
+It is the same convention as C: errors to stderr, a non-zero code.'''
+hints = ['''`file=sys.stderr` sends `print` to channel 2.''', '''`sys.exit(1)` ends the program with code 1.''', '''Validate `len(sys.argv)` before touching `sys.argv[1]`.''']
+explanation = '''
+Two things people get wrong:
+
+**`print` writes to stdout by default**, even error messages. `file=sys.stderr`
+is mandatory, and without it whoever redirects the output loses the errors — or
+worse, gets them mixed in with the data.
+
+**`sys.exit(1)` raises an exception** (`SystemExit`), it is not a `return`. A
+`try/except Exception` does not catch it, because it does not inherit from
+`Exception` — it was designed that way on purpose.'''
+
+[[exercise]]
+id = "python/007"
+title = '''Opening a file safely'''
+statement = '''
+Take a file name as an argument and print its contents.
+
+If the file does not exist, write `erro: nao existe` to stderr and exit with `1`.
+
+There is a file `dados.txt` in the folder, with three lines.'''
+hints = ['''`with open(...) as f:` closes the file even if there is an error.''', '''`try/except OSError` catches a missing file and one without permission.''', '''`end=""` in `print` avoids an extra newline, because the contents already end with one.''']
+explanation = '''
+`with` is Python's answer to the problem that in C is solved with `free` on every
+error path: it closes the file when the block ends, **including** when an
+exception interrupts it.
+
+`OSError` is the parent class: `FileNotFoundError` and `PermissionError` inherit
+from it. Catching the parent covers both.
+
+And `end=""` is the detail that separates a correct program from an almost
+correct one: the file's contents already end in `\n`, and `print` would add
+another.'''
+
+[[exercise]]
+id = "python/008"
+title = '''A function and its test'''
+statement = '''
+Write a function `dobro(n)` that returns double `n`, and a program that calls it
+with each command-line argument, printing one result per line.
+
+    $ python3 dobro.py 1 2 3
+    2
+    4
+    6
+
+Notice the structure: the function first, and the part that runs inside
+`if __name__ == "__main__":`. It is what lets you **import** the function in a
+test without the program running.'''
+hints = ['''`if __name__ == "__main__":` is true when the file runs directly, and false when it is imported.''', '''Define the function at the top, with `def dobro(n):`.''', '''The body of the `if` loops over `sys.argv[1:]`.''']
+explanation = '''
+`if __name__ == "__main__":` is the part you do not understand until you need it.
+
+When you run `python3 dobro.py`, the variable `__name__` is `"__main__"` and the
+block runs. When a test does `from dobro import dobro`, `__name__` is `"dobro"`
+and the block does **not** run — so importing the function does not launch the
+program.
+
+Without it, a `pytest` that imported your module would run the whole program
+while collecting the tests. It is the equivalent of having `main` in a `.h`.'''
+
+[[exercise]]
+id = "python/009"
+title = '''A test that fails first'''
+statement = '''
+Write a function `eh_par(n)` that returns `True` if `n` is even.
+
+The program reads a number from stdin and prints `par` or `impar`.
+
+    $ echo 4 | python3 par.py
+    par
+
+Careful with zero and with negatives.'''
+hints = ['''`%` gives the remainder, as in C.''', '''A number is even when `n % 2 == 0`.''', '''In Python, `-3 % 2` gives **1**, not -1 as in C.''']
+explanation = '''
+Here is a real difference between Python and C that the `-3` case catches:
+
+    em C:       -3 % 2  →  -1
+    em Python:  -3 % 2  →   1
+
+In Python the remainder has the sign of the **divisor**; in C it has the sign of
+the dividend. The comparison `n % 2 == 0` works in both, but `n % 2 == 1` only
+works in Python.
+
+It is the kind of thing a test with a negative catches and a test with `4` and
+`3` would never catch. Hence the discipline of writing the hard case first.'''
+
+[[exercise]]
+id = "python/010"
+title = '''A module with tests running'''
+statement = '''
+Write a function `mediana(numeros)` that returns the median of a list of numbers.
+
+With an odd number of elements, it is the middle one. With an even number, it is
+the average of the two in the middle. With the empty list, return `None`.
+
+The program reads numbers from stdin (one per line) and prints the median.
+
+    $ printf '3\n1\n2\n' | python3 mediana.py
+    2
+
+There is a `test_mediana.py` in the folder. Run `python3 -m pytest` to see it.'''
+hints = ['''`sorted(list)` returns a **new** list; `list.sort()` changes the original. The test `test_nao_altera_a_lista` requires the first.''', '''Integer division is `//`. `len(l) // 2` gives the middle index.''', '''With an even number of elements, the median is the average of `ordenados[meio - 1]` and `ordenados[meio]`.''']
+explanation = '''
+Two lessons, and the second is the one that matters.
+
+**`sorted()` returns a new list; `.sort()` changes the one it received.** A
+function that sorts the caller's list surprises them — and
+`test_nao_altera_a_lista` exists for that. In C it would be the difference
+between receiving a `const char *` and writing into it.
+
+**The tests were written before your function.** You read them, and they told you
+what the function has to do, including the cases that were not in the statement.
+
+That is what a test is: a statement you can execute. And that is why `pytest`
+exists — `assert mediana([1,2,3]) == 2` is a sentence, not a program.'''

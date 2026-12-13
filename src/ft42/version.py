@@ -3,11 +3,15 @@
 Uma só fonte de verdade: o `ft42 --versao`, o `doctor` e o README leem daqui.
 """
 
-VERSION = "1.11.0"
+VERSION = "1.12.0"
 
 #: O que mudou, do mais recente para o mais antigo. Cada linha é uma fase do
 #: plano em docs/PLANO.md.
 CHANGELOG = (
+    ("1.12.0", "tudo em ingles por omissao, com o portugues intacto; `ft42 "
+               "rendu` pratica os exames como no examshell, numa pasta e no "
+               "teu editor; e os exames dos ranks 03 a 05 passaram a ter "
+               "testes a serio"),
     ("1.11.0", "o trilho de Makefile esta completo: 200 exercicios, do "
                "primeiro alvo ao Makefile que se entrega"),
     ("1.10.0", "70 exercicios de Makefile: as funcoes de texto e as "
@@ -57,3 +61,59 @@ CHANGELOG = (
     ("0.0.1", "motor: atribuição de culpa, sandbox, escada de conceitos, "
               "50 exercícios de shell"),
 )
+
+#: O changelog em inglês, pela versão. O português fica no `CHANGELOG`, que é
+#: o original; o francês recua para o inglês.
+CHANGELOG_EN = {
+    "1.12.0": "everything in English by default, with Portuguese intact; "
+              "`ft42 rendu` practises the exams like the examshell, in a "
+              "folder and in your editor; and the rank 03 to 05 exams now "
+              "have real tests",
+    "1.11.0": "the Makefile track is complete: 200 exercises, from the first "
+              "target to the Makefile you hand in",
+    "1.10.0": "70 Makefile exercises: text functions and conditionals, with "
+              "automatic dependencies explained piece by piece -- 120 of 200",
+    "1.9.0": "the shell track is complete: 200 exercises, from `pwd` to a "
+             "project doctor with an exit code",
+    "1.8.0": "60 shell exercises: sed and awk, and finding/archiving/comparing "
+             "files -- 140 of 200",
+    "1.7.0": "30 text-filter exercises in the shell track (80 of 200), and the "
+             "suite now checks the reference of EVERY exercise instead of the "
+             "first ten",
+    "1.6.0": "getting it right moves on to the next exercise, with the "
+             "explanation of what you just solved -- which used to show only "
+             "to those who failed three times",
+    "1.5.0": "the Python track is complete: 200 exercises in 12 concepts, "
+             "from print to asyncio, with 36 library pages in man format",
+    "1.4.0": "content: the Python track went from 10 to 115 exercises in four "
+             "new concepts, and the library gained 12 pages in simplified man "
+             "format",
+    "1.3.0": "nothing is locked: any exercise opens at any time and the "
+             "warning goes inside it; and the first question for a newcomer "
+             "is the language",
+    "1.2.0": "the home screen is a menu of choices and not the next exercise: "
+             "tracks, timed exam, library, projects and progress, one number "
+             "each; and the language changes from inside the library",
+    "1.1.0": "freedom: a locked item can be done anyway (`f`), you declare "
+             "what you already know (`j`, or `ft42 declarar`), and the home "
+             "screen shows every open track",
+    "1.0.0": "memory safety really switched on (ASan with blame assigned by "
+             "ownership) and the push_swap benchmark giving the grade, not a "
+             "warning",
+    "0.9.0": "Python track: an oracle with static analysis by AST, 10 "
+             "exercises and 9 pages — 180 exercises in four tracks",
+    "0.8.0": "the library complete in three languages: 129 pages, and `ler` "
+             "now tolerates plurals, accents and partial names",
+    "0.7.0": "five project contracts, the five shapes Common Core projects "
+             "take; libft and get_next_line bonus",
+    "0.6.0": "timed exam mode, and functional tests for ft_printf (70 cases) "
+             "and push_swap (23 cases)",
+    "0.5.0": "project testers: a 7-phase pipeline, the libft contract and a "
+             "15-function harness",
+    "0.4.0": "70 exam exercises imported from 42_examshell and corrected",
+    "0.3.0": "a library with 43 pages in Portuguese, browsable by concept",
+    "0.2.0": "50 Makefile exercises, graded by the effect of running make",
+    "0.1.0": "navigation with a stack, a key bar, pagination and search",
+    "0.0.1": "engine: blame assignment, sandbox, concept ladder, 50 shell "
+             "exercises",
+}

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .idioma import L
+
 import tomllib
 from pathlib import Path
 
@@ -18,9 +20,11 @@ class MakePackError(ValueError):
 def _text(entry: dict, key: str, where: str, required: bool = True) -> str:
     value = entry.get(key, "")
     if not isinstance(value, str):
-        raise MakePackError(f"{where}: '{key}' tem de ser texto")
+        raise MakePackError(L(f"{where}: '{key}' tem de ser texto",
+            f"{where}: '{key}' must be text"))
     if required and not value.strip():
-        raise MakePackError(f"{where}: falta '{key}'")
+        raise MakePackError(L(f"{where}: falta '{key}'",
+            f"{where}: '{key}' is missing"))
     return value
 
 
@@ -29,12 +33,14 @@ def _tuple(entry: dict, key: str, where: str, default: tuple = ()) -> tuple[str,
     if value is None:
         return default
     if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
-        raise MakePackError(f"{where}: '{key}' tem de ser uma lista de texto")
+        raise MakePackError(L(f"{where}: '{key}' tem de ser uma lista de texto",
+            f"{where}: '{key}' must be a list of text"))
     return tuple(value)
 
 
 def _case(entry: dict, where: str, index: int) -> MakeCase:
-    place = f"{where}, caso #{index}"
+    place = L(f"{where}, caso #{index}",
+        f"{where}, case #{index}")
     try:
         return MakeCase(
             setup=_text(entry, "setup", place, required=False),
@@ -53,27 +59,34 @@ def load_exercises(path: Path) -> list[MakeExercise]:
 
     entries = data.get("exercise", [])
     if not isinstance(entries, list):
-        raise MakePackError(f"{path.name}: 'exercise' tem de ser uma lista de tabelas")
+        raise MakePackError(L(f"{path.name}: 'exercise' tem de ser uma lista de tabelas",
+            f"{path.name}: 'exercise' must be a list of tables"))
 
     exercises: list[MakeExercise] = []
     for position, entry in enumerate(entries, start=1):
-        where = f"{path.name}, exercício #{position}"
+        where = L(f"{path.name}, exercício #{position}",
+            f"{path.name}, exercise #{position}")
         identifier = entry.get("id")
         if not isinstance(identifier, str) or not identifier:
-            raise MakePackError(f"{where}: falta o 'id'")
-        where = f"{path.name}, exercício '{identifier}'"
+            raise MakePackError(L(f"{where}: falta o 'id'",
+                f"{where}: 'id' is missing"))
+        where = L(f"{path.name}, exercício '{identifier}'",
+            f"{path.name}, exercise '{identifier}'")
 
         raw_level = entry.get("level")
         if isinstance(raw_level, bool) or not isinstance(raw_level, int):
-            raise MakePackError(f"{where}: 'level' tem de ser um inteiro 0..5")
+            raise MakePackError(L(f"{where}: 'level' tem de ser um inteiro 0..5",
+                f"{where}: 'level' must be an integer 0..5"))
         try:
             level = Level(raw_level)
         except ValueError as exc:
-            raise MakePackError(f"{where}: nível {raw_level} não existe") from exc
+            raise MakePackError(L(f"{where}: nível {raw_level} não existe",
+                f"{where}: level {raw_level} does not exist")) from exc
 
         raw_cases = entry.get("case", [])
         if not isinstance(raw_cases, list) or not raw_cases:
-            raise MakePackError(f"{where}: precisa de pelo menos um [[exercise.case]]")
+            raise MakePackError(L(f"{where}: precisa de pelo menos um [[exercise.case]]",
+                f"{where}: needs at least one [[exercise.case]]"))
 
         try:
             exercises.append(MakeExercise(
@@ -106,7 +119,8 @@ def load_make_pack(root: Path | None = None) -> list[MakeExercise]:
     for toml_file in sorted(directory.glob("*.toml")):
         for exercise in load_exercises(toml_file):
             if exercise.id in seen:
-                raise MakePackError(f"exercício duplicado: {exercise.id}")
+                raise MakePackError(L(f"exercício duplicado: {exercise.id}",
+                    f"duplicate exercise: {exercise.id}"))
             seen.add(exercise.id)
             exercises.append(exercise)
     return sorted(exercises, key=lambda e: e.id)

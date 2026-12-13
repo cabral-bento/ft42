@@ -10,6 +10,7 @@ from __future__ import annotations
 import time
 
 from ..core import jail
+from ..core.idioma import L
 from ..core.curriculum import Level
 from ..core.shellex import guidance_for
 from ..core.verdict import Report
@@ -58,8 +59,8 @@ class Language(nav.Base):
             rows.append((
                 ctx.palette.green("•") if activa else ctx.palette.grey("·"),
                 str(number), LANG_NAMES.get(code, code),
-                f"{feitas}/{total} páginas da biblioteca"
-                + (" · activa" if activa else ""),
+                ctx.t("lingua.paginas", feitas=feitas, total=total)
+                + (" · " + ctx.t("lingua.activa") if activa else ""),
                 not activa,
             ))
         canvas.options(rows)
@@ -70,29 +71,26 @@ class Language(nav.Base):
         )
         canvas.blank()
         #: Honestidade: os enunciados são em português. Prometer três línguas
-        #: para tudo e entregar uma é pior do que dizer o que há.
-        canvas.text(
-            "A **biblioteca** está nas três línguas. Os **enunciados** dos "
-            "exercícios estão em português. Podes mudar sempre: a opção "
-            "*Língua* no início, ou `l` na biblioteca.",
-            indent="  ",
-        )
+        #: para tudo e entregar uma é pior do que dizer o que há. Vem na
+        #: língua activa — na primeira vez, a de omissão, inglês.
+        canvas.text(ctx.t("lingua.nota"), indent="  ")
 
     def on_key(self, ctx, action):
         from ..core.library import LANG_NAMES, LANGS
 
         if isinstance(action, int):
             if not 1 <= action <= len(LANGS):
-                return nav.stay("Esse número não está na lista.")
+                return nav.stay(ctx.t("lingua.fora"))
             code = LANGS[action - 1]
             ctx.set_lang(code)
             nome = LANG_NAMES.get(code, code)
+            aviso = ctx.t("lingua.escolhida", nome=nome)
             if self.primeira:
-                return nav.replace(Home(), f"Biblioteca em {nome}.")
-            return nav.Step(nav.Outcome.POP, None, f"Biblioteca em {nome}.")
+                return nav.replace(Home(), aviso)
+            return nav.Step(nav.Outcome.POP, None, aviso)
         if action is keys.Act.DEFAULT:
-            #: Enter sem escolher: fica com a que já está. Quem só quer começar
-            #: não deve ter de decidir isto.
+            #: Enter sem escolher: fica com a que já está — na primeira vez, o
+            #: inglês. Quem só quer começar não deve ter de decidir isto.
             if self.primeira:
                 return nav.replace(Home())
             return nav.POP
@@ -110,30 +108,30 @@ class Aspecto(nav.Base):
     crumb = "crumb.aspecto"
 
     def draw(self, ctx, canvas: Canvas) -> None:
-        from .tema import NOMES, TEMAS
+        from .tema import NOMES, rotulo
 
         canvas.logo()
         canvas.label(ctx.t("aspecto.titulo"))
         rows = []
         for numero, nome in enumerate(NOMES, 1):
-            tema = TEMAS[nome]
             detalhe = ctx.t(f"aspecto.{nome}")
             marca = (ctx.palette.green("•") if nome == ctx.tema.nome
                      else ctx.palette.grey("·"))
-            rows.append((marca, str(numero), tema.nome, detalhe, False))
+            rows.append((marca, str(numero), rotulo(nome), detalhe, False))
         canvas.options(rows)
         canvas.blank()
         canvas.text(ctx.t("aspecto.nota"), indent="  ")
 
     def on_key(self, ctx, action):
-        from .tema import NOMES
+        from .tema import NOMES, rotulo
 
         if isinstance(action, int):
             if not 1 <= action <= len(NOMES):
-                return nav.stay("Esse número não está na lista.")
+                return nav.stay(L("Esse número não está na lista.", "That number is not on the list.", "Ce numéro n'est pas dans la liste."))
             nome = NOMES[action - 1]
             ctx.set_tema(nome)
-            return nav.Step(nav.Outcome.POP, None, f"Aspecto: {nome}.")
+            nome = rotulo(nome)
+            return nav.Step(nav.Outcome.POP, None, L(f"Aspecto: {nome}.", f"Look: {nome}.", f"Apparence : {nome}."))
         if action is keys.Act.DEFAULT:
             return nav.POP
         return nav.STAY
@@ -226,10 +224,11 @@ class Home(nav.Base):
             ctx.t("menu.detalhe.progresso"), True,
         ))
         from ..core.library import LANG_NAMES
+        from .tema import rotulo
 
         rows.append((
             "aspecto", ctx.t("menu.aspecto"),
-            ctx.t("menu.detalhe.aspecto", tema=ctx.tema.nome), True,
+            ctx.t("menu.detalhe.aspecto", tema=rotulo(ctx.tema.nome)), True,
         ))
         rows.append((
             "lingua", ctx.t("menu.lingua"),
@@ -296,10 +295,10 @@ class Home(nav.Base):
         if isinstance(action, int):
             chosen = self.page.pick(action)
             if chosen is None:
-                return nav.stay("Esse número não está na lista.")
+                return nav.stay(L("Esse número não está na lista.", "That number is not on the list.", "Ce numéro n'est pas dans la liste."))
             name, title, _, ready = chosen
             if not ready:
-                return nav.stay(f"O trilho {title} ainda não existe.")
+                return nav.stay(L(f"O trilho {title} ainda não existe.", f"The {title} track does not exist yet."))
             if name == "percurso":
                 return nav.push(Percurso())
             if name == "cronometro":
@@ -318,10 +317,11 @@ class Home(nav.Base):
         if action is keys.Act.DEFAULT:
             nxt = ctx.next_exercise()
             if nxt is None:
-                return nav.stay(
+                return nav.stay(L(
                     "Resolveste tudo o que está destrancado. Escolhe um número "
-                    "para ires a outro trilho, ou à biblioteca."
-                )
+                    "para ires a outro trilho, ou à biblioteca.",
+                    "You have solved everything that is open. Pick a number "
+                    "to go to another track, or to the library."))
             return nav.push(Exercise(nxt))
         if action is keys.Act.NEXT_PAGE:
             self.page.next()
@@ -337,10 +337,11 @@ class Home(nav.Base):
 # ===========================================================================
 
 FILTERS = [
-    ("todos", lambda ctx, e: True),
-    ("por fazer", lambda ctx, e: not ctx.progress.stats(e.id).solved),
-    ("falhados", lambda ctx, e: ctx.progress.stats(e.id).failures > 0),
-    ("feitos", lambda ctx, e: ctx.progress.stats(e.id).solved),
+    (("todos", "all"), lambda ctx, e: True),
+    (("por fazer", "to do"), lambda ctx, e: not ctx.progress.stats(e.id).solved),
+    (("falhados", "failed"),
+     lambda ctx, e: ctx.progress.stats(e.id).failures > 0),
+    (("feitos", "done"), lambda ctx, e: ctx.progress.stats(e.id).solved),
 ]
 
 
@@ -372,8 +373,9 @@ class Track(nav.Base):
 
     def draw(self, ctx, canvas: Canvas) -> None:
         self._refresh(ctx)
-        name, _ = FILTERS[self.filter]
-        canvas.raw(f" {ctx.palette.grey('filtro:')} {ctx.palette.bold(name)}"
+        name = L(*FILTERS[self.filter][0])
+        canvas.raw(f" {ctx.palette.grey(L('filtro:', 'filter:', 'filtre :'))} "
+                   f"{ctx.palette.bold(name)}"
                    f"   {ctx.palette.grey(self.page.caption)}")
         canvas.blank()
 
@@ -383,7 +385,8 @@ class Track(nav.Base):
             if exercise.level != level:
                 level = exercise.level
                 rows.append(("", "", ctx.palette.grey(
-                    f"— nível {level.value}, {level.label}")))
+                    L("— nível", "— level", "— niveau")
+                    + f" {level.value}, {nivel_rotulo(level)}")))
             locked = not ctx.learner.can_do(exercise.id)
             title = (ctx.palette.grey(exercise.title) if locked
                      else exercise.title)
@@ -391,15 +394,22 @@ class Track(nav.Base):
         canvas.rows(rows)
 
         if not self.page.visible:
-            canvas.blank().text("Nada com este filtro. Carrega **f** para mudar.",
-                                indent="  ")
+            canvas.blank().text(L(
+                "Nada com este filtro. Carrega **f** para mudar.",
+                "Nothing with this filter. Press **f** to change it.",
+                "Rien avec ce filtre. Appuie sur **f** pour le changer."),
+                indent="  ")
 
         #: A legenda das marcas. O `↑` substituiu o cadeado: nada está
         #: trancado, e um cadeado dizia o contrário.
         canvas.blank()
         canvas.segments([
-            "*✔ feito*", "*… tentado*", "*↑ acima de onde estás*",
-            "*nada está trancado*",
+            L("*✔ feito*", "*✔ done*", "*✔ fait*"),
+            L("*… tentado*", "*… tried*", "*… essayé*"),
+            L("*↑ acima de onde estás*", "*↑ above where you are*",
+              "*↑ au-dessus de ton niveau*"),
+            L("*nada está trancado*", "*nothing is locked*",
+              "*rien n'est verrouillé*"),
         ])
 
     def on_key(self, ctx, action):
@@ -407,14 +417,16 @@ class Track(nav.Base):
         if isinstance(action, int):
             exercise = self.page.pick(action)
             if exercise is None:
-                return nav.stay("Esse número não está nesta página.")
+                return nav.stay(L("Esse número não está nesta página.", "That number is not on this page.", "Ce numéro n'est pas sur cette page."))
             #: Nada está trancado. Entrar num exercício acima do nível é
             #: uma escolha legítima; o aviso vai dentro dele.
             return nav.push(Exercise(exercise))
         if action is keys.Act.DEFAULT:
             nxt = ctx.next_exercise(self.name)
             if nxt is None:
-                return nav.stay("Já resolveste tudo o que está destrancado aqui.")
+                return nav.stay(L(
+                    "Já resolveste tudo o que está destrancado aqui.",
+                    "You have already solved everything open here."))
             self.page.focus(nxt)
             return nav.push(Exercise(nxt))
         if action is keys.Act.SETTINGS:
@@ -471,25 +483,32 @@ class ExamSetup(nav.Base):
         else:
             self.page.replace(self._rows(ctx))
 
-        canvas.text(
+        canvas.text(L(
             f"Uma sessão de **{self.minutos} minutos**. O cronómetro aparece no "
             "cabeçalho e, quando o tempo acabar, a sessão termina — como no "
             "exame real. O progresso fica guardado de qualquer forma.",
+            f"A **{self.minutos}-minute** session. The clock shows in the header "
+            "and, when time runs out, the session ends — like the real exam. "
+            "Your progress is saved either way."),
             indent="  ",
         )
-        canvas.blank().label("de que rank")
+        canvas.blank().label(L("de que rank", "which rank", "quel rang"))
         rows = []
         for number, (rank, total, livres) in enumerate(self.page.visible, 1):
-            plural = "exercício" if total == 1 else "exercícios"
+            plural = (L("exercício", "exercise") if total == 1
+                      else L("exercícios", "exercises"))
             rows.append((
                 ctx.palette.grey("·"), str(number), f"rank {rank}",
-                f"{total} {plural} · {livres} ao teu alcance", False,
+                f"{total} {plural} · {livres} "
+                + L("ao teu alcance", "within your reach"), False,
             ))
         canvas.options(rows)
         canvas.blank()
-        canvas.text(
+        canvas.text(L(
             "Escreve o número do rank. Na linha de comandos é "
             "`ft42 exame --rank 03 --minutos 120`.",
+            "Type the number of the rank. On the command line it is "
+            "`ft42 exame --rank 03 --minutos 120`."),
             indent="  ",
         )
 
@@ -499,17 +518,19 @@ class ExamSetup(nav.Base):
         if isinstance(action, int):
             escolhido = self.page.pick(action)
             if escolhido is None:
-                return nav.stay("Esse número não está na lista.")
+                return nav.stay(L("Esse número não está na lista.", "That number is not on the list.", "Ce numéro n'est pas dans la liste."))
             rank, _, livres = escolhido
             ctx.start_clock(self.minutos)
             #: Um rank inteiro acima do nível não é motivo para recusar — e
             #: já não é motivo para nada: nada está trancado. Diz-se o que é,
             #: e entra-se.
-            aviso = ("" if livres else
+            aviso = ("" if livres else L(
                      "Estes exercícios vêm acima de onde estás. Entra "
-                     "mesmo assim: cada um avisa do que exige.")
+                     "mesmo assim: cada um avisa do que exige.",
+                     "These exercises come above where you are. Go in "
+                     "anyway: each one tells you what it needs."))
             return nav.Step(nav.Outcome.PUSH,
-                            Track(f"exame/{rank}", f"exame {rank}"), aviso)
+                            Track(f"exame/{rank}", L("exame", "exam", "examen") + f" {rank}"), aviso)
         if action is keys.Act.NEXT_PAGE:
             self.page.next()
             return nav.STAY
@@ -560,13 +581,21 @@ class Exercise(nav.Base):
 
     def draw(self, ctx, canvas: Canvas) -> None:
         stats = ctx.progress.stats(self.exercise.id)
-        meta = f"nível {self.exercise.level.value} · {stats.attempts} tentativa(s)"
+        meta = L(f"nível {self.exercise.level.value} · {stats.attempts} "
+                 "tentativa(s)",
+                 f"level {self.exercise.level.value} · {stats.attempts} "
+                 "attempt(s)")
         if stats.solved:
-            meta += " · " + ctx.palette.green("resolvido")
-        canvas.raw(" " + ctx.palette.grey(meta))
+            meta += " · " + ctx.palette.green(L("resolvido", "solved", "résolu"))
+        #: Dobram como o resto: num terminal estreito, `escreve o ficheiro
+        #: palindromo_recursivo.c` passava da margem.
+        for linha in reflow(meta, canvas.width, " "):
+            canvas.raw(ctx.palette.grey(linha))
         if getattr(self.exercise, "filename", None):
-            canvas.raw(" " + ctx.palette.grey(
-                f"escreve o ficheiro {self.exercise.filename}"))
+            for linha in reflow(
+                    L("escreve o ficheiro", "write the file", "écris le fichier")
+                    + f" {self.exercise.filename}", canvas.width, " "):
+                canvas.raw(ctx.palette.grey(linha))
         #: O aviso, quando isto vem acima de onde a pessoa está.
         #:
         #: Era um **ecrã** à frente do exercício, e um ecrã à frente é uma
@@ -578,13 +607,17 @@ class Exercise(nav.Base):
         if falta and not ctx.progress.stats(self.exercise.id).solved:
             nomes = ", ".join(c.name for c in falta[:3])
             if len(falta) > 3:
-                nomes += f", e mais {len(falta) - 3}"
+                nomes += L(f", e mais {len(falta) - 3}",
+                           f", and {len(falta) - 3} more")
             canvas.blank()
             canvas.entry(
-                "↑ aviso",
-                f"isto costuma vir depois de: {nomes}. **b** abre a página do "
-                "conceito, **j** diz que já sabes — e ninguém te impede de o "
-                "fazer agora.",
+                L("↑ aviso", "↑ note", "↑ note"),
+                L(f"isto costuma vir depois de: {nomes}. **b** abre a página "
+                  "do conceito, **j** diz que já sabes — e ninguém te impede "
+                  "de o fazer agora.",
+                  f"this usually comes after: {nomes}. **b** opens the "
+                  "concept's page, **j** says you already know it — and "
+                  "nothing stops you from doing it now."),
             )
 
         canvas.blank()
@@ -597,7 +630,7 @@ class Exercise(nav.Base):
         if self.revealed:
             guia = guidance_for(self.exercise, ctx.progress)
             if guia.reveals_solution:
-                canvas.blank().label("solução")
+                canvas.blank().label(L("solução", "solution", "solution"))
                 for line in guia.solution.splitlines():
                     canvas.raw("    " + ctx.palette.amber(line))
                 canvas.blank()
@@ -605,12 +638,18 @@ class Exercise(nav.Base):
 
         canvas.blank()
         if self.whole_file:
-            canvas.text(
+            canvas.text(L(
                 f"Escreve o ficheiro. Uma linha com só **{END}** submete.",
+                f"Write the file. A line with only **{END}** submits it.",
+                f"Écris le fichier. Une ligne avec seulement **{END}** le "
+                "soumet."),
                 indent="  ",
             )
         else:
-            canvas.text("Escreve a resposta e carrega enter.", indent="  ")
+            canvas.text(L("Escreve a resposta e carrega enter.",
+                          "Type your answer and press enter.",
+                          "Écris ta réponse et appuie sur entrée."),
+                        indent="  ")
 
     def on_key(self, ctx, action):
         if action is keys.Act.SKIP:
@@ -621,46 +660,60 @@ class Exercise(nav.Base):
             #: escada e muda o que o `enter` propõe a seguir.
             falta = ctx.learner.study_path(self.exercise.id)
             if not falta:
-                return nav.stay("Já não falta nada para este exercício.")
+                return nav.stay(L("Já não falta nada para este exercício.",
+                                  "Nothing is missing for this exercise any "
+                                  "more."))
             ctx.progress.declare(*[c.id for c in falta])
             ctx.reload_learner()
-            return nav.stay(
-                f"Declarado: {', '.join(c.name for c in falta[:3])}"
-                f"{' e mais ' + str(len(falta) - 3) if len(falta) > 3 else ''}."
-                " Não conta como conquistado."
-            )
+            nomes = ", ".join(c.name for c in falta[:3])
+            mais = len(falta) - 3
+            return nav.stay(L(
+                f"Declarado: {nomes}"
+                f"{' e mais ' + str(mais) if mais > 0 else ''}."
+                " Não conta como conquistado.",
+                f"Declared: {nomes}"
+                f"{' and ' + str(mais) + ' more' if mais > 0 else ''}."
+                " It does not count as earned."))
 
         if action is keys.Act.LIBRARY:
             cid = ctx.page_concept(self.exercise)
             if cid is None:
-                return nav.stay("Este exercício ainda não tem página associada.")
+                return nav.stay(L(
+                    "Este exercício ainda não tem página associada.",
+                    "This exercise has no library page yet."))
             return nav.push(LibraryPage(cid))
 
         if action is keys.Act.HINT:
             guia = guidance_for(self.exercise, ctx.progress)
             if guia.hint:
-                return nav.stay("pista: " + guia.hint)
+                return nav.stay(L("pista: ", "hint: ", "indice : ")
+                                + guia.hint)
             if guia.reveals_solution:
                 self.revealed = True
                 return nav.STAY
-            return nav.stay("Sem mais pistas. Experimenta uma resposta.")
+            return nav.stay(L("Sem mais pistas. Experimenta uma resposta.",
+                              "No more hints. Try an answer.",
+                              "Plus d'indices. Essaie une réponse."))
 
         if action is keys.Act.SOLUTION:
             guia = guidance_for(self.exercise, ctx.progress)
             if guia.reveals_solution:
                 self.revealed = True
                 return nav.STAY
-            return nav.stay(
+            return nav.stay(L(
                 f"A solução aparece depois de {guia.attempts_left} "
-                "tentativa(s) falhada(s)."
-            )
+                "tentativa(s) falhada(s).",
+                f"The solution shows after {guia.attempts_left} more failed "
+                "attempt(s)."))
 
         if action is keys.Act.DEFAULT:
             # Enter sozinho: para quem quer escrever uma resposta de várias
             # linhas sem a primeira já contar.
             extra = _read_lines(ctx, always=self.whole_file)
             if extra is None or not extra.strip():
-                return nav.stay("Não escreveste nada.")
+                return nav.stay(L("Não escreveste nada.",
+                                  "You did not write anything.",
+                                  "Tu n'as rien écrit."))
             return self._submit(ctx, extra)
 
         return nav.STAY
@@ -669,7 +722,8 @@ class Exercise(nav.Base):
         """A primeira linha já escrita; continua a ler até uma linha vazia."""
         rest = _read_lines(ctx, first=text, always=self.whole_file)
         if rest is None:
-            return nav.stay("Resposta cancelada.")
+            return nav.stay(L("Resposta cancelada.", "Answer cancelled.",
+                              "Réponse annulée."))
         return self._submit(ctx, rest)
 
     def _submit(self, ctx, answer: str) -> nav.Step:
@@ -711,23 +765,37 @@ class Exercise(nav.Base):
         primeiro = " ".join(primeiro.split())
         #: O tempo só aparece quando diz alguma coisa: «resolvido em 0s» é
         #: ruído, e quem leva três minutos num exercício quer saber.
-        quanto = f" em {elapsed:.0f}s" if elapsed >= 5 else ""
+        quanto = L(f" em {elapsed:.0f}s", f" in {elapsed:.0f}s") \
+            if elapsed >= 5 else ""
         casos = ""
         if self.report is not None and self.report.total_cases:
             casos = (f", {self.report.passed_cases}/"
-                     f"{self.report.total_cases} casos")
-        feito = (f"✔ correcto — **{self.exercise.title}** "
-                 f"resolvido{quanto}{casos}.")
+                     f"{self.report.total_cases} " + L("casos", "cases"))
+        feito = L(f"✔ correcto — **{self.exercise.title}** "
+                  f"resolvido{quanto}{casos}.",
+                  f"✔ correct — **{self.exercise.title}** "
+                  f"solved{quanto}{casos}.")
         seguinte = ctx.next_after(self.exercise)
         if seguinte is None:
             return nav.stay(
-                f"{feito} E acabaste tudo o que havia. {primeiro}"
+                f"{feito} " + L("E acabaste tudo o que havia.",
+                                "And you finished everything there was.")
+                + f" {primeiro}"
             )
         numero = seguinte.id.split("/")[1]
         return nav.replace(
             Exercise(seguinte),
-            f"{feito} {primeiro}\n\nA seguir: `{numero}` {seguinte.title}.",
+            f"{feito} {primeiro}\n\n" + L("A seguir:", "Next:", "Ensuite :")
+            + f" `{numero}` {seguinte.title}.",
         )
+
+
+def nivel_rotulo(level) -> str:
+    return level.label
+
+
+def culpa(fault) -> str:
+    return fault.rotulo
 
 
 def _is_c_exercise(exercise) -> bool:
@@ -757,12 +825,13 @@ def _read_lines(ctx, first: str = "", always: bool = False) -> str | None:
     if lines and not always and not _wants_more(lines[-1]):
         return lines[0]
     if always:
-        print(ctx.palette.grey(
-            f"  (escreve o ficheiro; uma linha com só «{END}» submete)"))
+        print(ctx.palette.grey(L(
+            f"  (escreve o ficheiro; uma linha com só «{END}» submete)",
+            f"  (write the file; a line with only «{END}» submits it)")))
 
     while True:
         try:
-            line = input(ctx.palette.amber("  . " if lines else "  $ "))
+            line = _le_linha(ctx.palette.amber("  . " if lines else "  $ "))
         except (EOFError, KeyboardInterrupt):
             print()
             return None
@@ -782,6 +851,15 @@ def _read_lines(ctx, first: str = "", always: bool = False) -> str | None:
 _HEREDOC = ("<<", "<<-")
 
 
+def _le_linha(prompt: str) -> str:
+    """Uma linha de uma resposta com várias, com as setas do `readline`.
+
+    Deixa sair o `EOFError` e o `KeyboardInterrupt`: quem chama decide."""
+    from .terminal import interativo, prompt_para_readline
+
+    return input(prompt_para_readline(prompt) if interativo() else prompt)
+
+
 def _wants_more(line: str) -> bool:
     """Se a linha deixa claro que a resposta continua.
 
@@ -797,10 +875,16 @@ def _wants_more(line: str) -> bool:
 
 
 def _draw_report(ctx, canvas: Canvas, report: Report) -> None:
-    if report.ok:
-        canvas.raw("  " + ctx.palette.green(ctx.palette.bold("✔ correcto"))
+    #: `resolvido` e não `ok`: com a referência a não compilar, o `ok` é
+    #: verdadeiro (nada culpa o aluno) e o ecrã dizia «✔ correcto 0/0 casos»
+    #: a quem nem tinha sido avaliado. O achado do exercício é que tem de
+    #: aparecer — e aparece, no ciclo de baixo, com a culpa entre parênteses.
+    if report.resolvido:
+        canvas.raw("  " + ctx.palette.green(ctx.palette.bold(
+            L("✔ correcto", "✔ correct", "✔ correct")))
                    + ctx.palette.grey(f"   {report.passed_cases}/"
-                                      f"{report.total_cases} casos"))
+                                      f"{report.total_cases} "
+                                      + L("casos", "cases", "cas")))
         return
 
     for finding in report.sorted_findings():
@@ -809,7 +893,7 @@ def _draw_report(ctx, canvas: Canvas, report: Report) -> None:
         else:
             canvas.raw("  " + ctx.palette.amber(
                 ctx.palette.bold("⚠ " + finding.title))
-                + ctx.palette.grey(f"  [{finding.fault.value}]"))
+                + ctx.palette.grey(f"  [{culpa(finding.fault)}]"))
         if finding.why:
             canvas.text(finding.why, indent="    ")
         if finding.fix:
@@ -817,11 +901,22 @@ def _draw_report(ctx, canvas: Canvas, report: Report) -> None:
                 canvas.raw(ctx.palette.grey(line))
         if "--- obtido:" in finding.evidence:
             expected, _, got = finding.evidence.partition("--- obtido:")
-            canvas.raw("    " + ctx.palette.grey("esperado:"))
+            #: O que vem antes de `esperado:` é como se correu o caso
+            #: (argumentos, entrada). Aparecia dentro do bloco do esperado,
+            #: como se fosse saída do programa.
+            contexto, marca, resto = expected.partition("esperado:")
+            if marca:
+                expected = resto
+                for line in reflow(contexto.strip(), canvas.width, "    "):
+                    canvas.raw(ctx.palette.grey(line))
+            canvas.raw("    " + ctx.palette.grey(L("esperado:", "expected:",
+                                                   "attendu :")))
             for line in expected.replace("esperado:", "").strip().splitlines()[:5]:
                 canvas.raw("      " + ctx.palette.green(line))
-            canvas.raw("    " + ctx.palette.grey("obtido:"))
-            shown = got.strip().splitlines()[:5] or ["(nada)"]
+            canvas.raw("    " + ctx.palette.grey(L("obtido:", "got:",
+                                                   "obtenu :")))
+            shown = got.strip().splitlines()[:5] or [L("(nada)", "(nothing)",
+                                                       "(rien)")]
             for line in shown:
                 canvas.raw("      " + ctx.palette.red(line))
         break  # um erro de cada vez; mais não ajuda a aprender
@@ -837,32 +932,42 @@ class ProgressScreen(nav.Base):
 
     def draw(self, ctx, canvas: Canvas) -> None:
         summary = ctx.progress.summary()
-        canvas.label("exercícios")
-        canvas.raw(f"  resolvidos  {ctx.palette.green(str(summary['exercises_solved']))}"
-                   f" de {ctx.total}")
-        canvas.raw(f"  tentados    {summary['exercises_tried']}")
-        canvas.raw(f"  tentativas  {summary['total_attempts']}")
+        canvas.label(L("exercícios", "exercises", "exercices"))
+        canvas.raw("  " + L("resolvidos ", "solved     ", "résolus    ")
+                   + f" {ctx.palette.green(str(summary['exercises_solved']))}"
+                   + L(" de ", " of ", " sur ") + f"{ctx.total}")
+        canvas.raw("  " + L("tentados   ", "tried      ", "essayés    ")
+                   + f" {summary['exercises_tried']}")
+        canvas.raw("  " + L("tentativas ", "attempts   ", "tentatives ")
+                   + f" {summary['total_attempts']}")
 
-        canvas.blank().label("escada de conceitos")
+        canvas.blank().label(L("escada de conceitos", "concept ladder",
+                               "échelle des concepts"))
         for level, (done, total) in ctx.curriculum.progress_by_level(
             ctx.learner.mastered
         ).items():
-            canvas.meter(str(level.value), level.label, done, total)
+            canvas.meter(str(level.value), nivel_rotulo(level), done, total)
 
         gaps = ctx.learner.gaps()
         if gaps:
-            canvas.blank().label("lacunas que deixaste atrás")
+            canvas.blank().label(L("lacunas que deixaste atrás",
+                                   "gaps you left behind",
+                                   "lacunes laissées derrière toi"))
             for concept in gaps[:5]:
                 canvas.raw(f"  {ctx.palette.grey('·')} {concept.name}")
 
         weakest = ctx.progress.weakest(limit=5)
         if weakest:
-            canvas.blank().label("onde tropeças mais")
+            canvas.blank().label(L("onde tropeças mais",
+                                   "where you trip the most",
+                                   "là où tu trébuches le plus"))
             for stats in weakest:
                 exercise = ctx.by_id.get(stats.exercise)
                 title = exercise.title if exercise else stats.exercise
                 canvas.raw(f"  {stats.exercise.split('/')[-1]}  {title}"
-                           f"  {ctx.palette.grey(f'{stats.failures} falha(s)')}")
+                           "  " + ctx.palette.grey(
+                               f"{stats.failures} "
+                               + L("falha(s)", "failure(s)", "échec(s)")))
 
 
 # ===========================================================================
@@ -873,7 +978,7 @@ class ProgressScreen(nav.Base):
 class Search(nav.Base):
     def __init__(self, query: str) -> None:
         self.query = query
-        self.crumb = f"procura: {query}"
+        self.crumb = L("procura: ", "search: ", "recherche : ") + query
         self.page: Page | None = None
 
     def paginated(self) -> bool:
@@ -884,9 +989,13 @@ class Search(nav.Base):
             self.page = Page(ctx.index.query(self.query, limit=60))
 
         if not self.page.items:
-            canvas.text(
+            canvas.text(L(
                 f"Nada encontrado para **{self.query}**. A procura ignora "
                 "acentos e maiúsculas, por isso tenta outra palavra.",
+                f"Nothing found for **{self.query}**. The search ignores "
+                "accents and case, so try another word.",
+                f"Rien trouvé pour **{self.query}**. La recherche ignore les "
+                "accents et la casse : essaie un autre mot."),
                 indent="  ",
             )
             return
@@ -911,7 +1020,7 @@ class Search(nav.Base):
         if isinstance(action, int):
             hit = self.page.pick(action)
             if hit is None:
-                return nav.stay("Esse número não está nesta página.")
+                return nav.stay(L("Esse número não está nesta página.", "That number is not on this page.", "Ce numéro n'est pas sur cette page."))
             if hit.kind == "exercise" and hit.id in ctx.by_id:
                 return nav.push(Exercise(ctx.by_id[hit.id]))
             return nav.push(ConceptScreen(hit.id))
@@ -946,18 +1055,22 @@ class ConceptScreen(nav.Base):
     def draw(self, ctx, canvas: Canvas) -> None:
         concept = ctx.curriculum.concepts.get(self.concept_id)
         if concept is None:
-            canvas.text("Esse conceito não existe.", indent="  ")
+            canvas.text(L("Esse conceito não existe.",
+                          "That concept does not exist.",
+                          "Ce concept n'existe pas."), indent="  ")
             return
 
         self.crumb = concept.name
         canvas.title(concept.name)
         canvas.raw(" " + ctx.palette.grey(
-            f"nível {concept.level.value}, {concept.level.label}"
-            + ("  ·  dominado" if self.concept_id in ctx.learner.mastered else "")
+            L("nível", "level", "niveau")
+            + f" {concept.level.value}, {nivel_rotulo(concept.level)}"
+            + ("  ·  " + L("dominado", "mastered", "maîtrisé")
+               if self.concept_id in ctx.learner.mastered else "")
         ))
 
         if concept.requires:
-            canvas.blank().label("precisa de")
+            canvas.blank().label(L("precisa de", "needs", "a besoin de"))
             for required in concept.requires:
                 other = ctx.curriculum.concepts[required]
                 got = "✔" if required in ctx.learner.mastered else "·"
@@ -968,14 +1081,17 @@ class ConceptScreen(nav.Base):
                 self.concept_id, ctx.learner.mastered
             )
             if len(path) > 1:
-                canvas.blank().label("caminho de estudo")
+                canvas.blank().label(L("caminho de estudo", "study path",
+                                       "chemin d'étude"))
                 for step in path:
                     canvas.raw(f"  {ctx.palette.grey('→')} "
                                f"{ctx.curriculum.concepts[step].name}")
 
         exercises = [e for e in ctx.exercises if self.concept_id in e.teaches]
         if exercises:
-            canvas.blank().label("exercícios que o ensinam")
+            canvas.blank().label(L("exercícios que o ensinam",
+                                   "exercises that teach it",
+                                   "exercices qui l'enseignent"))
             canvas.rows([
                 (ctx.mark(e), str(n), e.title)
                 for n, e in enumerate(exercises, 1)
@@ -984,21 +1100,24 @@ class ConceptScreen(nav.Base):
         else:
             self._exercises = []
             canvas.blank()
-            canvas.text(
+            canvas.text(L(
                 "Ainda não há exercícios para este conceito. Vão aparecer com "
                 "os trilhos de Makefile e de projetos.",
+                "There are no exercises for this concept yet. They will come "
+                "with the Makefile and project tracks."),
                 indent="  ",
             )
 
     def on_key(self, ctx, action):
         if action is keys.Act.LIBRARY:
             if not ctx.library.has(self.concept_id):
-                return nav.stay("Ainda não há página para este conceito.")
+                return nav.stay(L("Ainda não há página para este conceito.",
+                                  "There is no page for this concept yet."))
             return nav.push(LibraryPage(self.concept_id))
         if isinstance(action, int) and getattr(self, "_exercises", None):
             if 1 <= action <= len(self._exercises):
                 return nav.push(Exercise(self._exercises[action - 1]))
-            return nav.stay("Esse número não está na lista.")
+            return nav.stay(L("Esse número não está na lista.", "That number is not on the list.", "Ce numéro n'est pas dans la liste."))
         return nav.STAY
 
 
@@ -1017,21 +1136,26 @@ class LibraryPage(nav.Base):
     def draw(self, ctx, canvas: Canvas) -> None:
         page = ctx.page_for(self.concept)
         if page is None:
-            canvas.text(
+            canvas.text(L(
                 "Ainda não há página para este conceito. As páginas nascem "
                 "puxadas pelos exercícios, por isso aparecem com os trilhos "
                 "novos.",
+                "There is no page for this concept yet. Pages are written "
+                "when exercises need them, so they come with new tracks."),
                 indent="  ",
             )
             return
 
         self.crumb = page.title
         canvas.title(page.title)
-        meta = f"conceito: {self.concept}"
+        meta = L("conceito: ", "concept: ", "concept : ") + self.concept
         if not ctx.library.is_translated(self.concept, ctx.lang):
             from ..core.library import LANG_NAMES
-            meta += (f"  ·  sem tradução em {LANG_NAMES.get(ctx.lang, ctx.lang)}"
-                     f", a mostrar em português")
+            nome = LANG_NAMES.get(ctx.lang, ctx.lang)
+            meta += L(f"  ·  sem tradução em {nome}, a mostrar em português",
+                      f"  ·  no {nome} translation, showing Portuguese",
+                      f"  ·  pas de traduction en {nome}, affiché en "
+                      "portugais")
         canvas.raw(" " + ctx.palette.grey(meta))
         canvas.blank()
         canvas.text(page.body, indent=" ")
@@ -1175,7 +1299,7 @@ class ProjetoCaminho(nav.Base):
         canvas.segments([f"*{parte}*" for parte in cabeca])
         if projeto.nota:
             canvas.blank()
-            canvas.text(projeto.nota, indent="  ")
+            canvas.text(projeto.nota_lida, indent="  ")
         if projeto.exercicios:
             canvas.blank()
             canvas.text(ctx.t("percurso.subject_exercicios",
@@ -1205,7 +1329,8 @@ class ProjetoCaminho(nav.Base):
         canvas.rows(rows)
         if plano.desconhecidos:
             canvas.blank()
-            canvas.text("Conceitos citados que a escada não conhece: "
+            canvas.text(L("Conceitos citados que a escada não conhece: ",
+                          "Concepts cited that the ladder does not know: ")
                         + ", ".join(f"`{c}`" for c in plano.desconhecidos),
                         indent="  ")
         canvas.blank()
@@ -1247,7 +1372,7 @@ class Projects(nav.Base):
     """Os contratos de projeto, e como se corre a avaliação.
 
     Os cinco contratos existiam e **não eram alcançáveis pelo menu** — só pelo
-    comando `ft42 projeto`. Numa ferramenta cuja primeira prioridade é a
+    comando `ft42 project`. Numa ferramenta cuja primeira prioridade é a
     navegação, uma parte que só existe se já souberes que existe não conta.
     """
 
@@ -1257,39 +1382,65 @@ class Projects(nav.Base):
         from ..core.project import audit_script, load_subjects
 
         contratos = load_subjects()
-        canvas.text(
+        canvas.text(L(
             "Avalia um projeto numa **cópia isolada**: nunca escreve no teu. "
             "Corre na pasta do projeto, ou dá-lhe o caminho.",
+            "Evaluates a project on an **isolated copy**: it never writes to "
+            "yours. Run it in the project folder, or give it the path.",
+            "Évalue un projet sur une **copie isolée** : il n'écrit jamais "
+            "dans le tien. Lance-le dans le dossier du projet, ou donne le "
+            "chemin."),
             indent="  ",
         )
         canvas.blank()
-        canvas.raw("  " + ctx.palette.bold("ft42 projeto"))
-        canvas.raw("  " + ctx.palette.grey("ft42 projeto ~/caminho/para/o/libft"))
+        canvas.raw("  " + ctx.palette.bold("ft42 project"))
+        canvas.raw("  " + ctx.palette.grey(L(
+            "ft42 project ~/caminho/para/o/libft",
+            "ft42 project ~/path/to/libft", "ft42 project ~/chemin/vers/libft")))
         canvas.blank()
-        canvas.label("contratos")
+        canvas.entry("project -v", L("cada teste à medida que corre",
+                                     "every test as it runs",
+                                     "chaque test pendant qu'il tourne"))
+        canvas.blank()
+        canvas.label(L("contratos", "contracts", "contrats"))
         for subject in sorted(contratos.values(), key=lambda s: s.name.lower()):
             if subject.audit_only:
-                forma = "auditoria dentro de uma VM"
+                forma = L("auditoria dentro de uma VM", "audit inside a VM",
+                          "audit dans une VM")
             elif not subject.produces:
-                forma = "sem Makefile, compilado com -D"
+                forma = L("sem Makefile, compilado com -D",
+                          "no Makefile, compiled with -D",
+                          "sans Makefile, compilé avec -D")
             elif subject.produces.endswith(".a"):
-                forma = f"biblioteca · {subject.produces}"
+                forma = L("biblioteca", "library", "bibliothèque") \
+                    + f" · {subject.produces}"
             else:
-                forma = f"programa · {subject.produces}"
-            canvas.entry(subject.name, f"{forma} · contrato {subject.version}")
+                forma = L("programa", "program", "programme") \
+                    + f" · {subject.produces}"
+            canvas.entry(subject.name, f"{forma} · "
+                         + L("contrato", "contract", "contrat")
+                         + f" {subject.version}")
         canvas.blank()
 
         auditorias = [s for s in contratos.values() if audit_script(s)]
         if auditorias:
-            canvas.text(
+            canvas.text(L(
                 "Um projeto que se avalia **dentro** de uma máquina tem um "
-                "script de auditoria: `ft42 projeto --auditoria` diz onde está.",
+                "script de auditoria: `ft42 project --audit` diz onde está.",
+                "A project evaluated **inside** a machine has an audit "
+                "script: `ft42 project --audit` tells you where it is.",
+                "Un projet évalué **dans** une machine a un script d'audit : "
+                "`ft42 project --audit` te dit où il est."),
                 indent="  ",
             )
             canvas.blank()
-        canvas.text(
+        canvas.text(L(
             "O relatório diz o que falta, porque falta, e **de quem é a "
             "culpa** — uma falha do harness não conta contra ti.",
+            "The report says what is missing, why, and **whose fault it "
+            "is** — a failure of the harness does not count against you.",
+            "Le rapport dit ce qui manque, pourquoi, et **à qui la faute** — "
+            "un échec du harness ne compte pas contre toi."),
             indent="  ",
         )
 
@@ -1333,8 +1484,9 @@ class LibraryIndex(nav.Base):
         #: Juntam-se enquanto couberem, e o que não couber desce para a linha
         #: seguinte — em vez de passar da margem e desalinhar o resto.
         canvas.segments([
-            f"língua: **{LANG_NAMES.get(ctx.lang, ctx.lang)}**",
-            f"{feitas}/{total} traduzidas",
+            L("língua", "language", "langue")
+            + f": **{LANG_NAMES.get(ctx.lang, ctx.lang)}**",
+            f"{feitas}/{total} " + L("traduzidas", "translated", "traduites"),
             self.page.caption,
         ])
         canvas.blank()
@@ -1346,7 +1498,8 @@ class LibraryIndex(nav.Base):
             if concept.level != level:
                 level = concept.level
                 rows.append(("", "", ctx.palette.grey(
-                    f"— nível {level.value}, {level.label}")))
+                    L("— nível", "— level", "— niveau")
+                    + f" {level.value}, {nivel_rotulo(level)}")))
             mark = (ctx.palette.green("✔") if cid in ctx.learner.mastered
                     else ctx.palette.grey("·"))
             rows.append((mark, str(number), concept.name))
@@ -1358,16 +1511,15 @@ class LibraryIndex(nav.Base):
         if isinstance(action, int):
             cid = self.page.pick(action)
             if cid is None:
-                return nav.stay("Esse número não está nesta página.")
+                return nav.stay(L("Esse número não está nesta página.", "That number is not on this page.", "Ce numéro n'est pas sur cette page."))
             return nav.push(LibraryPage(cid))
         if action is keys.Act.SETTINGS:
             from ..core.library import LANG_NAMES, LANGS
 
             seguinte = LANGS[(LANGS.index(ctx.lang) + 1) % len(LANGS)]
             ctx.set_lang(seguinte)
-            return nav.stay(
-                f"Biblioteca em {LANG_NAMES.get(seguinte, seguinte)}."
-            )
+            return nav.stay(ctx.t("lingua.escolhida",
+                              nome=LANG_NAMES.get(seguinte, seguinte)))
         if action is keys.Act.NEXT_PAGE:
             self.page.next()
             return nav.STAY
@@ -1393,24 +1545,36 @@ class Help(nav.Base):
         #: Quantas são globais, derivado da tabela. Era "as seis últimas"
         #: escrito à mão, e uma mudança na tabela tornava a frase falsa sem
         #: nada falhar.
-        canvas.text(
-            f"Teclas válidas em **{self.about.crumb}**. "
+        onde = ctx.etiqueta(self.about.crumb)
+        canvas.text(L(
+            f"Teclas válidas em **{onde}**. "
             f"As últimas {keys.GLOBAL_ROWS} funcionam em qualquer ecrã.",
+            f"Keys that work in **{onde}**. "
+            f"The last {keys.GLOBAL_ROWS} work on every screen.",
+            f"Touches valables dans **{onde}**. "
+            f"Les {keys.GLOBAL_ROWS} dernières marchent sur tous les écrans."),
             indent="  ",
         )
         canvas.blank()
-        canvas.rows([(ctx.palette.amber(k), "", label) for k, label in rows])
+        canvas.rows([(ctx.palette.amber(k), "", ctx.etiqueta(label))
+                     for k, label in rows])
         canvas.blank()
         #: O terminador é um `.` sozinho e não uma linha vazia, porque a Norma
         #: da 42 exige uma linha vazia depois das declarações — com a linha
         #: vazia a submeter, três linhas de uma função de oito iam sozinhas.
         #: A ajuda continuou a dizer "linha vazia" durante todo esse tempo, e
         #: uma ajuda que diz a tecla errada é pior que nenhuma.
-        canvas.text(
+        canvas.text(L(
             f"Num exercício que pede um **ficheiro**, a resposta tem várias "
             f"linhas: escreve `{END}` sozinho numa linha para submeter. "
             f"Num que pede um **comando**, basta o enter.",
+            f"In an exercise that asks for a **file**, the answer has several "
+            f"lines: type `{END}` alone on a line to submit. "
+            f"In one that asks for a **command**, enter is enough.",
+            f"Dans un exercice qui demande un **fichier**, la réponse a "
+            f"plusieurs lignes : écris `{END}` seul sur une ligne pour "
+            f"soumettre. Dans un qui demande une **commande**, entrée suffit."),
             indent="  ",
         )
-        canvas.blank().label("segurança")
+        canvas.blank().label(L("segurança", "safety", "sécurité"))
         canvas.text(jail.describe(), indent="  ")

@@ -383,7 +383,7 @@ compare = ["status"]
 [[exercise.case]]
 name = "confirmar com ls -l"
 setup = "echo '#!/bin/bash' > correr.sh && chmod 644 correr.sh"
-compare = ["status", "tree"]
+compare = ["status", "tree", "modes"]
 
 
 [[exercise]]

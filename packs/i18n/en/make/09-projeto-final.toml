@@ -1,0 +1,649 @@
+#  English text for packs/make/09-projeto-final.toml.
+
+[[exercise]]
+id = "make/176"
+title = '''pipex, with bonus'''
+statement = '''
+The folder has `pipex.c` (mandatory), `pipex_bonus.c` (bonus) and `pipex.h`.
+
+**Write the Makefile in which `all` builds `pipex` with the mandatory part and
+`bonus` builds `pipex_bonus` with the other source** — two different binaries,
+each with its own `main`.
+
+The steps run `make`, `make bonus` and `make fclean`.'''
+hints = ['''Here the bonus is a **different binary**, not more files in the same one.''', '''`fclean` deletes both binaries.''']
+explanation = '''
+The bonus takes two forms in 42 subjects, and it is worth knowing the
+difference:
+
+**More files in the same product** — libft: the library with bonus includes the
+list functions. There `bonus` rebuilds the same `libft.a` with both lists.
+
+**A different product** — pipex: the bonus is a separate binary, with its own
+`main`. There `bonus` builds another target, and `fclean` deletes both.
+
+In neither case may `bonus` leave the mandatory product broken — the moulinette
+grades the mandatory part first, and if it does not build, the bonus is not
+graded.'''
+
+[[exercise]]
+id = "make/177"
+title = '''cub3d: external library, obj/ and inc/'''
+statement = '''
+The folder has `src/main.c`, `inc/cub3d.h` and `mlx/` (with `libmlx.a` and
+`mlx.h`).
+
+**Write the Makefile** with: objects in `obj/`, `-Iinc -Imlx` at compilation,
+`-Lmlx -lmlx -lm` at linking, and the five rules.
+
+The steps run `make`, `make` and `make fclean`.'''
+hints = ['''Two `-I`s: one for your headers, another for the library's.''', '''The MLX flags go at the **end** of the link line.''']
+explanation = '''
+It is the shape of the graphics projects, and it brings together everything that
+came before: mirrored objects, two `-I`s, an external library with `-L` and `-l`,
+and the system flags at the end.
+
+`-lm` at the end is not optional on Linux: the `math.h` functions (`sin`, `cos`,
+`sqrt`) are in a library separate from libc, and a raycasting project uses them
+for every pixel. On macOS they are in libc and the flag is ignored — which makes
+a `cub3d` compile on the Mac and fail at link time on Linux.
+
+And the order again: `$(OBJS) -o $@ $(MLX)`. With MLX before the objects, the
+linker discards it and every `mlx_*` function goes missing.'''
+
+[[exercise]]
+id = "make/178"
+title = '''C++ with automatic dependencies'''
+statement = '''
+The folder has `src/main.cpp`, `src/Dog.cpp` and `inc/Dog.hpp`.
+
+**Write the C++ Makefile** with objects in `obj/`, `-std=c++98`, `-MMD -MP` and
+`-include` of the `.d` files.
+
+The steps run `make`, `make`, `touch inc/Dog.hpp && make` and `make fclean`.'''
+hints = ['''`-MMD -MP` works the same in C++, in `CXXFLAGS`.''', '''The pattern rule is `obj/%.o: src/%.cpp`.''']
+explanation = '''
+Automatic dependencies are **more** important in C++ than in C: a `.hpp` with a
+class is included by half a dozen files, and changing a declaration without
+recompiling everything gives link errors or, worse, undefined behaviour (the
+*one definition rule*).
+
+The mechanism is the same: the compiler writes the `.d`, make reads it with
+`-include`, `-MP` protects against a deleted header.
+
+And `-std=c++98` is still mandatory. In a module with `auto` or `nullptr`, the
+project does not compile — and that is deliberate.'''
+
+[[exercise]]
+id = "make/179"
+title = '''Sources in three folders'''
+statement = '''
+The folder has `src/main.c`, `src/parse/arg.c` and `src/exec/run.c`, with
+`inc/shell.h`.
+
+**Write the Makefile with the sources discovered by a `foreach` over the three
+folders** and the objects mirrored in `obj/`.
+
+The steps run `make`, `make` and `make fclean`.'''
+hints = ['''`foreach` over the folders, with a `wildcard` inside.''', '''`patsubst src/%.c,obj/%.o` mirrors the structure, including the subfolders.''']
+explanation = '''
+The folders are written by hand (there are few and they change little), the
+sources are discovered (there are many and they change all the time). It is the
+balance that makes a big project's Makefile sustainable.
+
+`patsubst` with `%` matching `parse/arg` is what keeps the structure: each object
+lands in the matching subfolder, and two files with the same name in different
+folders do not collide.
+
+A note for the hand-in: many subjects forbid `wildcard`. In that case, the list
+is written by hand — and `patsubst` and the rest of the Makefile do not change at
+all. One more reason to derive everything from the source list instead of
+repeating names.'''
+
+[[exercise]]
+id = "make/180"
+title = '''Installing the binary'''
+statement = '''
+The folder has `main.c`.
+
+**Write a Makefile with an `install` target that copies the binary to
+`$(PREFIX)/bin`**, with `PREFIX ?= destino`, creating the folder if it does not
+exist.
+
+The steps run `make`, `make install` and an `ls destino/bin`.'''
+hints = ['''`install` depends on `$(NAME)`: you do not install what does not exist.''', '''`PREFIX ?= destino` allows `make install PREFIX=/opt`.''']
+explanation = '''
+`install` is the convention of any Unix project: `make && make install`, with
+`PREFIX` deciding where. The real default value is `/usr/local`, and here it is a
+local folder so the exercise runs without permissions.
+
+Two things make it correct: **it depends on the target** (installing without
+building makes no sense) and **it creates the folder** (a `cp` into a folder that
+does not exist fails).
+
+42 projects do not have it — there is nothing to install — and it is worth
+knowing because every project outside school has it.'''
+
+[[exercise]]
+id = "make/181"
+title = '''Packaging the sources'''
+statement = '''
+The folder has `main.c`, `util.c` and `libft.h`.
+
+**Write a Makefile with a `dist` target that creates `fontes.tar` with the
+sources and headers** — and **only** that, no objects or binary — and then lists
+the archive's contents.
+
+The steps run `make`, `make dist` and `tar -tf fontes.tar`.'''
+hints = ['''`tar -cf` takes the list of files to archive.''', '''The variables already hold that list: `$(SRCS) $(HEADERS) Makefile`.''']
+explanation = '''
+`dist` shows the value of having the lists in variables: the archive contains
+exactly what the project **is**, not what is in the folder.
+
+A `tar -cf fontes.tar *` would take objects, binaries, temporary files and
+`.git`. With the variables, the archive has the sources, the headers and the
+Makefile — and nothing else.
+
+It is the same principle as the `clean` that deletes `$(OBJS)` instead of `*.o`:
+the Makefile knows what belongs to the project, and using that information is
+safer than a glob.'''
+
+[[exercise]]
+id = "make/182"
+title = '''Counting the project'''
+statement = '''
+The folder has `main.c` (4 lines) and `util.c` (4 lines), with `libft.h` (3
+lines).
+
+**Write a Makefile with a `count` target that prints the total lines of the
+sources and headers** — only the number.
+
+The output is `11`.'''
+hints = ['''`cat` all the files, piped into `wc -l`.''', '''With `cat`, `wc` does not print each file's name.''']
+explanation = '''
+`cat $(SRCS) | wc -l` gives a single number; `wc -l $(SRCS)` would give one line
+per file and a total. The choice depends on what it is for.
+
+It is the simplest target there is and it shows up in many projects, for two
+reasons: it gives a sense of size (and 42 subjects have limits — 25 lines per
+function, 5 functions per file) and it serves as a thermometer during the week.
+
+To count only lines of code, without comments or blank lines, you put a `grep -v`
+in the middle — and then it is already a script, not a target.'''
+
+[[exercise]]
+id = "make/183"
+title = '''Looking for forbidden functions'''
+statement = '''
+The folder has `main.c`, which uses `printf`, and `libft.h`.
+
+**Write a Makefile with a `proibidas` target that fails when it finds `printf` or
+`malloc` in the sources**, printing `proibida: <funcao>` for each one it finds.
+
+`make proibidas` has to fail.'''
+hints = ['''A shell loop over the forbidden names, with a `grep -q` for each.''', '''`\\b` marks a word boundary: `printf` and not `ft_printf`.''', '''`exit $$erro` makes the target fail.''']
+explanation = '''
+It is the most useful check before handing in — and the one that shows the limit
+of doing it with `grep`.
+
+This version searches the **text**: it hits a comment that mentions `printf`, a
+string literal, and misses a call made through a function pointer. `\b` reduces
+the false positives from your own names (`ft_printf`) and does not solve the
+rest.
+
+The honest way is to look at what the compiled object **needs**:
+
+    nm -u main.o | grep -w printf
+
+An object's undefined symbols are exactly the functions it calls, with no
+comments and no strings. It is what `ft42` does in the forbidden functions phase,
+and the reason it compiles before checking.'''
+
+[[exercise]]
+id = "make/184"
+title = '''Checking what is missing before compiling'''
+statement = '''
+The folder has `main.c` and does **not** have the file `author`.
+
+**Write a Makefile that stops when read, with `$(error falta o author)`, if the
+file `author` does not exist** — using `$(wildcard author)` in the condition.
+
+`make` has to fail without compiling anything.'''
+hints = ['''`$(wildcard author)` is empty when the file does not exist.''', '''`ifeq ($(wildcard author),)` is "the file does not exist".''']
+explanation = '''
+`wildcard` is the way to test whether a file exists **while reading** the
+Makefile — and it is the only one, because `ifeq` cannot look at the disk any
+other way.
+
+The difference from an `if [ -f author ]` in a recipe: this one stops before any
+compilation. A project missing a mandatory file should not compile halfway and
+fail at the end.
+
+`author` is real: some old 42 projects required it with your login inside, and
+the evaluation started by checking it was there.'''
+
+[[exercise]]
+id = "make/185"
+title = '''Three modes in one Makefile'''
+statement = '''
+The folder has `main.c`.
+
+**Write a Makefile with three targets** — `all` (normal), `debug` (`-g3`) and
+`sanitize` (`-g3 -fsanitize=address` on both lines) — each of the last two
+forcing a rebuild with `re`.
+
+The steps run `make`, `make debug`, `make sanitize` and `make fclean`.'''
+hints = ['''Each mode is a target with target-specific variables and an `re`.''', '''`sanitize` needs the flag in **both** variables.''']
+explanation = '''
+Three modes, one Makefile, no duplicated recipes. It is the pattern that replaces
+having three Makefiles or commenting lines out by hand.
+
+The `re` in each mode is not optional: target-specific variables change the
+flags, but not the files' dates. Without rebuilding, `make sanitize` after a
+`make` would relink uninstrumented objects — and the result is a binary that
+detects nothing, which is worse than having no sanitizer.
+
+To avoid the `re` (and the full recompilation), the way out is exercise 114's: one
+object folder per mode.'''
+
+[[exercise]]
+id = "make/186"
+title = '''A portable Makefile'''
+statement = '''
+The folder has `main.c`.
+
+**Write a Makefile that respects the environment**: `CC ?= cc`,
+`CFLAGS ?= -Wall -Wextra -Werror` appended with `override` so the mandatory flags
+are not lost, and `uname` to decide whether to add `-lm`.
+
+The steps run `make` and `make CC=cc`.'''
+hints = ['''`?=` respects whoever already set it; `override +=` always appends.''', '''`uname` decides the system libraries.''']
+explanation = '''
+Three decisions that make a Makefile usable by other people:
+
+**`CC ?= cc`** — whoever has a preferred compiler in the environment is
+respected.
+
+**`override CFLAGS += -Wall -Wextra -Werror`** — the mandatory flags always go
+in, even if someone passes `make CFLAGS=-O0`. It is the tension between respecting
+the caller and complying with the subject, resolved: respect what they asked for
+**and** add what is mandatory.
+
+**`uname`** — the same Makefile compiles on both machines.
+
+None of them is visible when things go well. All of them show when the project
+changes machine.'''
+
+[[exercise]]
+id = "make/187"
+title = '''A program's Makefile, complete'''
+statement = '''
+The folder has `src/main.c`, `inc/prog.h` and `libft/` (with its library and
+Makefile).
+
+**Write a program's final Makefile**: objects in `obj/`, `-Iinc -Ilibft`, libft
+built by the sub-make and linked at the end, `-MMD -MP` with `-include`,
+`.DELETE_ON_ERROR`, and the five rules with a recursive `clean`.
+
+The steps run `make`, `make`, `touch inc/prog.h && make`, `make -j4` and
+`make fclean`.'''
+hints = ['''The `.d` files live inside `obj/`, so `rm -rf obj` deletes them.''', '''libft is a dependency and goes at the end of linking.''', '''`-include $(DEPS)` goes at the end, after the rules.''']
+explanation = '''
+It is the Makefile that serves most Common Core projects, and each piece is there
+because of a bug that cost someone an afternoon:
+
+**`.DELETE_ON_ERROR`** — no corrupted binary passing as up to date.
+**`-MMD -MP` + `-include`** — changing a header recompiles what is needed, and
+deleting one breaks nothing.
+**`obj/` with `mkdir -p $(@D)`** — a clean root, no name collisions.
+**libft as a file, at the end of linking** — no relink and no "undefined
+reference".
+**Recursive `clean`** — the repository is left clean.
+**No relink** — the second `make` does nothing, and `-j4` gives the same result.
+
+The only thing a subject would add is the source list by hand instead of derived
+— and here it is already by hand.'''
+
+[[exercise]]
+id = "make/188"
+title = '''A two-binary Makefile, complete'''
+statement = '''
+The folder has `src/client.c`, `src/server.c`, `src/comum.c` and
+`inc/minitalk.h`.
+
+**Write `minitalk`'s final Makefile**: two binaries, `comum.c` in both, objects
+in `obj/`, `-MMD -MP`, and an `fclean` that deletes both.
+
+The steps run `make`, `make` and `make fclean`.'''
+hints = ['''Two source lists, both with `comum.c`.''', '''`obj/comum.o` is compiled once and used by both.''']
+explanation = '''
+The common file appears in both lists and is compiled **once**: make sees that
+`obj/comum.o` is the same dependency in both targets and does not duplicate it.
+It is one of the things make does well without being told.
+
+The alternative — a library with the common code — only pays off when the common
+part is big. With one file, this is simpler and just as correct.
+
+And `DEPS` joins both lists of `.d` files, because `obj/comum.d` appears in both:
+`-include` with a repeated file does not complain.'''
+
+[[exercise]]
+id = "make/189"
+title = '''The C++ Makefile, complete'''
+statement = '''
+The folder has `src/main.cpp`, `src/Animal.cpp`, `src/Dog.cpp` and
+`inc/Animal.hpp`, `inc/Dog.hpp`.
+
+**Write a C++ module's final Makefile**: `c++ -std=c++98`, objects in `obj/`,
+`-MMD -MP`, `.DELETE_ON_ERROR`, five rules.
+
+The steps run `make`, `make`, `touch inc/Animal.hpp && make` and
+`make fclean`.'''
+hints = ['''It is the same skeleton as the C Makefile, with `CXX`, `CXXFLAGS` and `.cpp`.''', '''`-std=c++98` and `-Iinc` in `CXXFLAGS`.''']
+explanation = '''
+The C++ Makefile is the C one with three names swapped — and that is what makes
+it easy once you understand the C one.
+
+The part that is **not** the same is the importance of automatic dependencies. In
+C++, a `.hpp` with a class is included by every file that uses it, and a change
+to the declaration without recompiling gives link errors or undefined behaviour.
+`-MMD -MP` stops being a convenience and becomes a necessity.
+
+And `-std=c++98` in the modules is mandatory. In a later project (`ft_irc`,
+`webserv`) it is `-std=c++98` too — 42 stayed on that standard on purpose, so the
+language is taught without the modern abstractions.'''
+
+[[exercise]]
+id = "make/190"
+title = '''A library with bonus, used by a program'''
+statement = '''
+The folder has `main.c` (which uses a bonus function from libft) and `libft/`
+with a libft that has a `bonus` target.
+
+**Write the main Makefile in which libft is built with `make bonus`** — because
+the program needs the list functions — and linked at the end.
+
+The steps run `make`, `make` and `make fclean`.'''
+hints = ['''The sub-make receives the target: `$(MAKE) -C libft bonus`.''', '''Without it, the library is built without the list functions and linking fails.''']
+explanation = '''
+Passing a target to the sub-make is the way to say "build yourself this way".
+Here it is mandatory: a `make -C libft` with no arguments builds `all`, which does
+not include the bonus functions — and linking fails with "undefined reference to
+ft_lstnew".
+
+It is an error specific to projects that use libft's bonus (`push_swap` does,
+`minishell` does) and it is confusing because everything compiles: only linking
+fails, on a function that is in libft's code but not in the archive.
+
+The alternative is for libft to include everything in `all`. Subjects forbid it:
+`all` has to build exactly the mandatory part.'''
+
+[[exercise]]
+id = "make/191"
+title = '''One Makefile for three projects'''
+statement = '''
+The folder has `a.c` and `b.c`, each with its own `main`.
+
+**Write a Makefile in which the binary's name and the source come from outside**
+— `NAME ?= a` and `SRC ?= $(NAME).c` — and which builds `$(NAME)` from
+`$(SRC)`.
+
+The steps run `make`, `make NAME=b` and `make fclean NAME=b`.'''
+hints = ['''`NAME ?= a` allows `make NAME=b`.''', '''`SRC ?= $(NAME).c` derives the source from the name.''']
+explanation = '''
+A parameterised Makefile is useful in two cases: a module with several similar
+exercises, and a project that generates several variants of the same binary.
+
+`?=` is what makes it possible, and `$(NAME).c` shows that the dependency between
+variables works — even with `?=`, because the value is expanded when it is used.
+
+The risk: a `make fclean` **without** `NAME` deletes `a` and leaves `b`. That is
+why this exercise's third step passes `NAME` too — and it is the reason
+parameterised Makefiles need a `clean-all`.'''
+
+[[exercise]]
+id = "make/192"
+title = '''The moulinette's checklist'''
+statement = '''
+The folder has `main.c`, `util.c` and `libft.h`.
+
+**Write a Makefile with a `verificar` target that confirms three things and
+prints `ok:` or `falta:` for each one:** the sources exist, the header exists,
+and there is no `.o` in the folder.
+
+At the end it prints `problemas: N` and exits with `0` if N is zero.
+
+Run it after a `make fclean`.'''
+hints = ['''A shell loop over `$(SRCS) $(HEADERS)` with a `[ -f ]` for each.''', '''`ls *.o` with errors silenced answers "are there objects?" through its exit code.''', '''The last line is a test: its code becomes the target's.''']
+explanation = '''
+It is the project's `doctor`, inside the Makefile — and it is the same as exercise
+200 of the shell track, here in the place where it is used.
+
+Three things the moulinette checks and this target covers: the declared files
+exist, the header is there, and the repository has no objects.
+
+Missing are those that need to run things: relink (`make` twice), the norm
+(`norminette`), and forbidden functions (`nm -u`). Putting all six in a
+`verificar` target is the difference between waiting for the evaluation and
+knowing before it.
+
+It is also exactly what `ft42 project` does — with the difference that it runs on
+an isolated copy and assigns the blame for each failure.'''
+
+[[exercise]]
+id = "make/193"
+title = '''Objects per mode, without recompiling everything'''
+statement = '''
+The folder has `main.c`.
+
+**Write a Makefile in which the objects go to `obj/release` or `obj/debug`
+depending on `DEBUG`**, and in which switching mode does **not** recompile the
+other.
+
+The steps run `make`, `make DEBUG=1`, `make` (nothing to do) and `make fclean`.'''
+hints = ['''The objects' folder depends on the mode.''', '''The third step must not recompile: the normal mode's objects are still there.''']
+explanation = '''
+The third step is the point: after a `make DEBUG=1`, a normal `make` does **not**
+recompile — because the normal mode's objects are still in `obj/release`, with
+the right date.
+
+What still happens is a relink: the `$(NAME)` binary is a single one, and the
+last `make` that ran left it in debug mode. To solve it completely, the binary's
+name would also have to depend on the mode — and then the 42 subject complains,
+because the name has to be exact.
+
+It is this track's final compromise: the technically better structure against the
+contract the evaluation imposes. In a graded project, the contract wins.'''
+
+[[exercise]]
+id = "make/194"
+title = '''Two projects, one main Makefile'''
+statement = '''
+The folder has two subfolders, `um` and `dois`, each with its own Makefile and
+program.
+
+**Write the root Makefile that builds both, and whose `clean` and `fclean` clean
+both** — with a `foreach` or with two lines.
+
+The steps run `make`, `make` and `make fclean`.'''
+hints = ['''A shell loop over the subfolders, with `$(MAKE) -C $$d`.''', '''`$$d` is the shell's variable; `$(MAKE)` is make's variable.''']
+explanation = '''
+It is the top-level Makefile of a repository with several projects — and the
+pattern shows up in any monorepo.
+
+The loop is the shell's and not a make `foreach`, for one reason: `foreach`
+builds **text**, and here what you want is to run one command per folder. The
+`foreach` version would be `$(foreach d,$(SUBS),$(MAKE) -C $(d);)`, which works
+and is less readable.
+
+What is missing to make it a serious Makefile: stopping at the first error. The
+shell loop carries on after a subfolder fails, unless you add `|| exit 1`. It is
+the difference between an error report and a lying "it went fine".'''
+
+[[exercise]]
+id = "make/195"
+title = '''Stopping at a loop's first error'''
+statement = '''
+The folder has two subfolders: `boa` (which compiles) and `ma` (whose Makefile
+fails).
+
+**Write the root Makefile whose `all` stops at the first error** — with
+`|| exit 1` inside the loop.
+
+`make` has to fail.'''
+hints = ['''`|| exit 1` inside the loop exits the loop and the recipe.''', '''Without it, the loop carries on and the recipe ends with the code of the **last** command.''']
+explanation = '''
+A shell loop in a recipe hides errors: the recipe's exit code is that of the
+loop's last command, so a failure in the middle disappears if the last folder
+compiles.
+
+`|| exit 1` is the minimal fix. In a real script it would be `set -e`, which does
+not work here because each recipe line is a new shell and `set -e` would have to
+be on the same line.
+
+It is the same problem as the shell's `pipefail`: a pipeline (or a loop) returns
+the code of one part only, and unless you say so explicitly the failure slips
+through.
+
+And it is the reason `ft42` compares the **exit code** of each Makefile step, not
+only the effect on the files.'''
+
+[[exercise]]
+id = "make/196"
+title = '''A target that runs the tests'''
+statement = '''
+The folder has `util.c` (with a function `dobro`) and `teste.c` (with a `main`
+that checks and exits with `0` or `1`).
+
+**Write a Makefile with a `test` target that builds and runs the test**, and that
+fails if the test fails.
+
+The steps run `make test` and `make fclean`.'''
+hints = ['''`test` depends on the test binary and runs it.''', '''The exit code of `./$(TESTE)` becomes the target's: a failing test makes make fail.''']
+explanation = '''
+A `test` target that runs the binary is the simplest way to have tests in a C
+project — and it works because make propagates the recipe's exit code.
+
+The test's contract is that of any Unix program: **exit with zero if it
+passed**. A test that prints "FAILED" and exits with zero is useless in an
+automated system, and it is a mistake seen in many home-made testers.
+
+It is also exactly the reason `ft42` compares each case's exit code: `0` is the
+only honest way for a program to say "it went well".'''
+
+[[exercise]]
+id = "make/197"
+title = '''A test that fails'''
+statement = '''
+The same structure, but `util.c` is **wrong** (it returns `n * 3`).
+
+**Write the same Makefile with the `test` target** — and `make test` has to
+fail.'''
+hints = ['''The Makefile is the same: what changes is the code, which now fails the test.''', '''make stops when the recipe returns non-zero.''']
+explanation = '''
+It is the same Makefile and the result is different — and that is the point of
+having tests: the Makefile does not change when the code is wrong, and the
+failure shows up.
+
+make prints `make: *** [Makefile:5: test] Error 1` and exits with a non-zero
+code. In continuous integration, that is what makes the test useful.
+
+And notice that the previous exercise and this one have the **same** right
+answer: what changes is the setup. It is how this track's oracle checks that the
+Makefile propagates the failure, and not only that it builds.'''
+
+[[exercise]]
+id = "make/198"
+title = '''Rebuilding when the Makefile changes'''
+statement = '''
+The folder has `main.c`.
+
+**Write a Makefile in which the objects also depend on the `Makefile` itself** —
+so that changing the flags recompiles everything.
+
+The steps run `make`, `make`, `touch Makefile && make` and `make fclean`.'''
+hints = ['''`Makefile` is a file: it can be a dependency like any other.''', '''`%.o: %.c Makefile` — changing the Makefile recompiles the objects.''']
+explanation = '''
+It is the trick that solves the modes problem: changing a flag in the Makefile
+recompiles everything, because the Makefile is newer than the objects.
+
+It also solves the whole class of "I changed `-O2` to `-O0` and nothing
+happened", without target-specific variables or per-mode folders.
+
+The cost is recompiling everything for any change to the Makefile — including a
+comment or a new target that does not affect compilation. In small projects it
+is irrelevant; in big projects, it is irritating.
+
+The fine-grained version stores the flags in a file and depends on **it**:
+
+    .flags: force
+    →   echo '$(CFLAGS)' | cmp -s - $@ || echo '$(CFLAGS)' > $@
+
+Then it only recompiles when the flags actually change.'''
+
+[[exercise]]
+id = "make/199"
+title = '''A Makefile with everything, in parallel'''
+statement = '''
+The folder has `src/a.c`, `src/b.c`, `src/c.c`, `src/main.c` and `inc/prog.h`.
+
+**Write the final Makefile**: objects in `obj/`, `-MMD -MP`, `.DELETE_ON_ERROR`,
+`MAKEFLAGS += --no-print-directory`, five rules.
+
+The steps run `make -j4`, `make`, `touch inc/prog.h && make -j4` and
+`make fclean`.'''
+hints = ['''There is nothing special for `-j4`: a correct Makefile is already parallel.''', '''`mkdir -p $(@D)` in four recipes at the same time is safe, because of the `-p`.''']
+explanation = '''
+`-j4` with four recipes running at the same time does four `mkdir -p obj` — and
+that is safe **because of the `-p`**: it does not fail when the folder already
+exists, nor when another process creates it at the same instant.
+
+With `mkdir` without `-p`, three of the four recipes would fail, at random. It is
+one of the few places where parallelism exposes a race condition in a Makefile
+that is correct in everything else.
+
+And it is the reason the order-only prerequisite form (`| obj`) is more robust:
+the folder is created **once**, before any compilation.'''
+
+[[exercise]]
+id = "make/200"
+title = '''The Makefile you hand in'''
+statement = '''
+The folder has `src/main.c`, `src/util.c`, `inc/prog.h` and `libft/` (with
+`all`, `bonus`, `clean`, `fclean`).
+
+**Write the course's final Makefile**, with everything:
+
+- source list **by hand**, objects mirrored in `obj/`
+- `-Wall -Wextra -Werror`, `-Iinc -Ilibft`, `-MMD -MP` with `-include`
+- libft built with `bonus` by the sub-make and linked **at the end**
+- `.DELETE_ON_ERROR:` and `MAKEFLAGS += --no-print-directory`
+- `all`, `clean` (recursive), `fclean` (recursive), `re`, `.PHONY`
+- a `norm` target that checks the 80 columns of the sources and headers
+
+The steps run `make`, `make`, `touch inc/prog.h && make`, `make norm`,
+`make -j4`, `make clean`, `make fclean` and `make re`.'''
+hints = ['''It is the sum of exercises 150, 175, 187 and 190.''', '''libft is built with `bonus`, because the program uses the list functions.''', '''`norm` goes through the sources **and** the headers, and fails if it finds anything.''']
+explanation = '''
+The last exercise of the track. Two hundred exercises ago, the first one was a
+target with an `echo`.
+
+What this Makefile guarantees, and each guarantee cost an exercise:
+
+| guarantee | what gives it |
+|---|---|
+| no relink | targets that are files, `-o $@`, `.PHONY` |
+| recompiles when a header changes | `-MMD -MP` + `-include` |
+| does not break when a header is deleted | `-MP` |
+| no corrupted target | `.DELETE_ON_ERROR` |
+| safe with `-j4` | every dependency declared |
+| clean repository | recursive `clean`/`fclean` |
+| libft with what the program needs | sub-make with `bonus` |
+| actually links | libraries at the end |
+| the norm checked before handing in | `norm` target |
+
+The source list is by hand on purpose: it is what the subjects require, and the
+rest of the Makefile derives everything from it. Adding a file is adding a word.
+
+It is the Makefile you copy into the next project — and now you know why every
+line of it is there.'''

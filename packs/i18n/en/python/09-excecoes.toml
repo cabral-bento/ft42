@@ -1,0 +1,288 @@
+#  English text for packs/python/09-excecoes.toml.
+
+[[exercise]]
+id = "python/166"
+title = '''Catching the failed conversion'''
+statement = '''
+Read a line. If it is an integer, print double it. If it is not, print
+`invalido`.
+
+Use `try`/`except ValueError` — do not validate with `isdigit`.'''
+hints = ['''`int("ola")` raises `ValueError`.''', '''The form is `try:` with the conversion, and `except ValueError:` with the message.''', '''The `try`'s `else` runs when there was no exception.''']
+explanation = '''
+Trying and handling the error (EAFP) is what Python prefers over checking first
+(LBYL). And it is more correct: `int()` accepts a sign, surrounding spaces and
+underscores, and no manual `isdigit` validation covers all of that — exercise 022
+showed it doing the opposite.
+
+`else` exists so that `n * 2` is not inside the `try`. If it were, an error in the
+multiplication would be caught by the same `except` and reported as "not a
+number", which would be a lie.'''
+
+[[exercise]]
+id = "python/167"
+title = '''The exception's message'''
+statement = '''
+Read a line, try to convert it into an integer and, if it fails, print **two
+lines**: the exception's class name and the message it carries.
+
+With `ola`, the first line is `ValueError`.
+
+If it does not fail, print just the number.'''
+hints = ['''`as erro` gives access to the exception object.''', '''`print(erro)` shows the message.''', '''The class name is `type(erro).__name__`.''']
+explanation = '''
+The exception is an object: it has a class, a message and may have more data. It
+is what makes it more useful than a return code — a `-1` does not say what went
+wrong.
+
+`int()`'s message is `invalid literal for int() with base 10: 'ola'`, and it
+includes the value that failed. It is exactly the kind of information your own
+error messages should give too: not "invalid value", but **which**.'''
+
+[[exercise]]
+id = "python/168"
+title = '''finally always runs'''
+statement = '''
+Read a line and try to convert it into an integer. Print:
+
+- `ok` if it worked
+- `falhou` if it did not
+- and `fim` **always**, last
+
+With `ola`, the output is `falhou` and then `fim`.'''
+hints = ['''There are four blocks: `try`, `except`, `else` and `finally`.''', '''`else` runs when there was **no** exception.''', '''`finally` runs in both cases, and is always last.''']
+explanation = '''
+`finally` runs with an exception, without one, and even when there is a `return`
+in the middle. It is where you release what you took — a file, a lock, a
+connection.
+
+`with` exists so that this does not have to be written by hand: `with open(...)`
+is a `try/finally` with the `close` in the `finally`, already done and impossible
+to forget.
+
+The order of the four blocks is fixed, and it is the order they run in — except
+`finally`, which always runs last.'''
+
+[[exercise]]
+id = "python/169"
+title = '''Raising an exception'''
+statement = '''
+Write `nota(valor)` that returns the value if it is between 0 and 20, and that
+raises `ValueError` with the message `nota fora do intervalo: <valor>` if it is
+not.
+
+Read an integer from stdin, call the function inside a `try`, and print the grade
+or the exception's message.'''
+hints = ['''`raise ValueError("...")` raises the exception with a message.''', '''The condition `0 <= valor <= 20` is a chain of comparisons.''', '''The caller catches with `except ValueError as erro:` and prints `erro`.''']
+explanation = '''
+The function does not decide what to do with the error — it raises and lets the
+caller decide. It is the difference between a reusable function and a function
+that prints things in the middle of a program that might be writing a report.
+
+The message includes the value. "Invalid grade" forces the reader to go and find
+out which one; "nota fora do intervalo: 50" already answers.
+
+Notice `int(input())` is inside the `try`, so input that is not a number is also
+caught — by the same `except`, and with `int`'s message. Both failures have the
+same type, and sometimes that is exactly what you want.'''
+
+[[exercise]]
+id = "python/170"
+title = '''An exception of your own'''
+statement = '''
+Define `class NotaInvalida(Exception)` and write `nota(valor)` that raises it when
+the value is not between 0 and 20.
+
+Read an integer and print **two lines**: `NotaInvalida` or `ok`, and the
+exception's message or the value.
+
+With `50`:
+
+    NotaInvalida
+    nota fora do intervalo: 50'''
+hints = ['''`class NotaInvalida(Exception): pass` is enough: it inherits everything it needs.''', '''`raise NotaInvalida("...")` works like `ValueError`.''', '''`except NotaInvalida as erro:` catches only this one, and not others.''']
+explanation = '''
+An exception of your own is a class that inherits from `Exception` — and `pass` is
+the whole body it needs. The value is in the name: the caller can catch **your**
+failure and let the others through.
+
+With `ValueError`, an `except ValueError` would also catch `int()`'s failed
+conversion, and the two errors would be indistinguishable. With your own class,
+they are not.
+
+It is the same reason this project has `LibraryError`, `PyPackError` and
+`KeyConflict`: each one says which part the problem came from.'''
+
+[[exercise]]
+id = "python/171"
+title = '''KeyError, or get'''
+statement = '''
+Start from `idades = {"ana": 30}`. Read a name and print **two lines**: the age
+with `d[chave]` inside a `try` (or `sem registo` if it raises), and the age with
+`get` and default `0`.'''
+hints = ['''`d[chave]` raises `KeyError` when the key does not exist.''', '''`get` never raises: it returns the default.''', '''First the `try`, then the `get`.''']
+explanation = '''
+They are the two forms, and the choice is about meaning: `d[k]` says "it has to be
+there" and fails loudly when it is not; `get` says "if it is not there, I use
+this".
+
+Using `get` where the key **had** to exist hides a bug: the program carries on
+with the default value and the error shows up later, far from its cause.
+
+And a `KeyError`'s message is just the missing key. It is little, but it is enough
+— and it is more than the `NULL` a hash table in C would return.'''
+
+[[exercise]]
+id = "python/172"
+title = '''Index outside the list'''
+statement = '''
+Read a line with words and a second line with a number. Print the word at that
+position (counting from zero), or `fora` if the position does not exist.
+
+Use `try`/`except IndexError`.'''
+hints = ['''An index outside the list raises `IndexError`.''', '''You do not need to compare with `len`: the `try` handles it.''', '''Careful: a large negative index also gives `IndexError`.''']
+explanation = '''
+`IndexError` is the safety net C does not have: `palavras[99]` in C reads someone
+else's memory and often does not complain, and that is the most expensive bug
+there is — the program carries on with made-up data.
+
+Notice a **negative** index is not an error: `-1` is the last one. Only `-99` on a
+list of three goes past the start. Validating with `0 <= i < len` would refuse
+`-1`, which is legitimate; the `try` accepts it.'''
+
+[[exercise]]
+id = "python/173"
+title = '''Division by zero'''
+statement = '''
+Read two integers and print the real division of the first by the second with two
+decimal places, or `divisao por zero` if the second is zero.
+
+Use `try`/`except ZeroDivisionError`.'''
+hints = ['''`a / 0` raises `ZeroDivisionError`.''', '''Put only the division inside the `try`.''', '''The `:.2f` formatting can be inside or outside: your choice.''']
+explanation = '''
+In C, dividing an integer by zero is **undefined behaviour**: the program may give
+a *segmentation fault*, may give any number, may carry on. With reals it gives
+`inf` or `nan`, which spread silently through every following calculation.
+
+In Python it is an exception, with the problem's name and the line. It is the
+difference between an error you read and one you investigate for an afternoon.
+
+The curious note: `0.0 / 0` also raises, but `float("inf")` exists and `1e400`
+gives `inf` without complaining.'''
+
+[[exercise]]
+id = "python/174"
+title = '''The file that does not exist'''
+statement = '''
+The folder has `existe.txt` and does not have `ausente.txt`. Read a file name from
+stdin and print its contents, or `sem ficheiro` if it does not exist.
+
+Use `try`/`except FileNotFoundError` — do not use `exists`.'''
+hints = ['''`open` on a missing file raises `FileNotFoundError`.''', '''The `with` goes inside the `try`.''', '''`print(f.read(), end="")` prints the contents without an extra line.''']
+explanation = '''
+This is EAFP against exercise 156's LBYL, and here the difference is one of
+principle: between `if p.exists()` and `open(p)` there is an instant in which the
+file can disappear. In a program running on its own it never happens; on a
+server, it does — and it is called a race condition.
+
+The `try` version has no such window: the question and the action are the same
+system operation.
+
+And it catches more cases for the price of one: a folder instead of a file,
+permission denied, an invalid name — each with its own exception, all subclasses
+of `OSError`.'''
+
+[[exercise]]
+id = "python/175"
+title = '''Two exceptions, one except'''
+statement = '''
+Read a line with space-separated integers and a second line with an index. Print
+`100 / numeros[indice]` with two decimal places, or `erro` if the index does not
+exist **or** if the number at that position is zero.
+
+Catch both exceptions in the same `except`.'''
+hints = ['''An `except` accepts a tuple of exceptions: `except (A, B):`.''', '''The two possible failures are the index and the division.''', '''The tuple's parentheses are mandatory.''']
+explanation = '''
+`except (A, B):` catches both and handles them the same. It is honest when the
+answer is the same; when it is not, they are two separate `except`s — and there
+can be as many as you like, tested in order.
+
+What you **do not** do is `except Exception:` to catch these two: that would also
+catch `int()`'s `ValueError`, a `KeyboardInterrupt`, and a programming mistake of
+yours. Catching too much hides the bug you wanted to see.'''
+
+[[exercise]]
+id = "python/176"
+title = '''assert is for the programmer'''
+statement = '''
+Write `media(valores)` that returns the average of a list of integers, with an
+`assert` guaranteeing the list is not empty.
+
+Print **two lines**: the average of `[2, 4]`, and the message of the
+`AssertionError` that the call `media([])` raises, caught in a `try`.
+
+The assertion's message is `a lista está vazia`.'''
+hints = ['''The form is `assert condition, "message"`.''', '''An empty list is false, so `assert valores` is enough.''', '''`AssertionError` is caught like any other exception.''']
+explanation = '''
+`assert` documents and checks an assumption: "here, this has to be true". It fails
+with `AssertionError` and the message you give it.
+
+And it disappears with `python -O`. That is why it is **never** used to validate
+user input: validation that disappears is not validation, and the optimised
+program starts accepting the empty list and blowing up on `len`.
+
+The rule: `assert` for programming errors (which should never happen), `raise` for
+data errors (which always happen).'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/177"
+title = '''Failing like a Unix program'''
+statement = '''
+Read a line. If it is an integer, print double it on stdout and exit with code
+`0`. If it is not, write a message to **stderr** and exit with code `1`.
+
+Nothing goes to stdout in the error case.'''
+hints = ['''`print(..., file=sys.stderr)` writes to stderr.''', '''`sys.exit(1)` ends the program with code 1.''', '''In the error case, stdout must stay empty.''']
+explanation = '''
+The three outputs of a Unix program: stdout is the **data**, stderr is the
+**messages**, and the exit code is the **verdict**. Whoever calls it — a shell, a
+Makefile, another program — depends on all three.
+
+That is why an error message on stdout is a bug: it pollutes the data of whoever
+is on the other side of the pipe. And that is why `ft42` compares stdout character
+by character and stderr only as empty or not empty.
+
+`sys.exit(1)` raises `SystemExit`, which is an exception like the others — but one
+that `except Exception` does **not** catch, on purpose.'''
+
+[[exercise]]
+id = "python/178"
+title = '''A complete validator'''
+statement = '''
+Read lines in the format `nome,nota` from stdin until the end of input.
+
+For each **valid** line — two fields, an integer grade between 0 and 20 — print
+`nome nota` on stdout. For each invalid line, write a message to stderr and carry
+on.
+
+At the end, print on stdout `validas: N` and `invalidas: M`. If any line was
+invalid, exit with code `1`; otherwise, with `0`.'''
+hints = ['''`split(",")` with the wrong number of fields raises `ValueError` when unpacking.''', '''Raise `ValueError` yourself when the grade is out of range: it falls into the same `except`.''', '''The `continue` after the `except` moves to the next line without stopping the program.''']
+explanation = '''
+It brings everything together: read from stdin, validate with exceptions, separate
+data from messages, count and choose the exit code.
+
+Three things this exercise teaches on purpose:
+
+**A failed unpacking is a `ValueError`.** `a, b = "x".split(",")` raises
+`ValueError: not enough values to unpack` — the same class `int()` uses, and that
+is why one `except ValueError` catches both problems.
+
+**Raising into your own `try`** is a legitimate idiom: the out-of-range grade is
+not a language exception, but treating it as one keeps the handling in a single
+place.
+
+**A program that processes many lines does not stop at the first failure.** It
+reports, counts, carries on, and says at the end how many failed — with an exit
+code its caller can test.'''

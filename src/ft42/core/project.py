@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import runner
+from .idioma import L
 from .sandbox import Sandbox
 from .attribution import Attributor, findings_from_memory_output
 from .verdict import Fault, Finding, Report, Severity
@@ -153,6 +154,13 @@ class Subject:
 
     norm: bool = True
     notes: str = ""
+    notes_en: str = ""
+    """As notas em inglês; o francês recua para elas."""
+
+    @property
+    def notas(self) -> str:
+        """As notas na língua actual (o português é o original)."""
+        return L(self.notes, self.notes_en or self.notes)
 
     @property
     def is_library(self) -> bool:
@@ -166,14 +174,17 @@ def load_subject(path: Path) -> Subject:
     where = path.name
     block = data.get("subject")
     if not isinstance(block, dict):
-        raise SubjectError(f"{where}: falta a tabela [subject]")
+        raise SubjectError(L(f"{where}: falta a tabela [subject]",
+            f"{where}: the [subject] table is missing"))
 
     def text(key: str, required: bool = True, default: str = "") -> str:
         value = block.get(key, default)
         if not isinstance(value, str):
-            raise SubjectError(f"{where}: '{key}' tem de ser texto")
+            raise SubjectError(L(f"{where}: '{key}' tem de ser texto",
+                f"{where}: '{key}' must be text"))
         if required and not value.strip():
-            raise SubjectError(f"{where}: falta '{key}'")
+            raise SubjectError(L(f"{where}: falta '{key}'",
+                f"{where}: '{key}' is missing"))
         return value
 
     def strings(key: str, default: tuple = ()) -> tuple[str, ...]:
@@ -181,7 +192,8 @@ def load_subject(path: Path) -> Subject:
         if value is None:
             return default
         if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
-            raise SubjectError(f"{where}: '{key}' tem de ser uma lista de texto")
+            raise SubjectError(L(f"{where}: '{key}' tem de ser uma lista de texto",
+                f"{where}: '{key}' must be a list of text"))
         return tuple(value)
 
     def protos(key: str) -> tuple[Prototype, ...]:
@@ -189,7 +201,8 @@ def load_subject(path: Path) -> Subject:
         for line in strings(key):
             match = re.search(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(", line)
             if match is None:
-                raise SubjectError(f"{where}: não reconheço o protótipo {line!r}")
+                raise SubjectError(L(f"{where}: não reconheço o protótipo {line!r}",
+                    f"{where}: I do not recognise the prototype {line!r}"))
             found.append(Prototype(match.group(1), line))
         return tuple(found)
 
@@ -214,6 +227,7 @@ def load_subject(path: Path) -> Subject:
         bonus_prototypes=protos("bonus_prototypes"),
         norm=bool(block.get("norm", True)),
         notes=text("notes", required=False),
+        notes_en=text("notes_en", required=False),
     )
 
 
@@ -289,9 +303,12 @@ def check_deliverables(ctx: Context) -> bool:
     if missing:
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
-            title="Ficheiros obrigatórios em falta: " + ", ".join(missing),
-            why="O subject exige estes ficheiros, e a moulinette não os encontra.",
-            fix="Confirma os nomes; maiúsculas contam.",
+            title=L("Ficheiros obrigatórios em falta: " + ", ".join(missing),
+                "Required files missing: " + ", ".join(missing)),
+            why=L("O subject exige estes ficheiros, e a moulinette não os encontra.",
+                "The subject requires these files, and the moulinette does not find them."),
+            fix=L("Confirma os nomes; maiúsculas contam.",
+                "Check the names; case matters."),
             subject_ref=ctx.subject.version,
         ))
         return False
@@ -317,11 +334,15 @@ def check_deliverables(ctx: Context) -> bool:
         if found:
             ctx.report.add(Finding(
                 severity=Severity.BLOCKER,
-                title="Ficheiros que não deviam ser entregues: "
+                title=L("Ficheiros que não deviam ser entregues: "
                       + ", ".join(found[:8]),
-                why=f"O subject proíbe `{pattern}`.",
-                fix="Acrescenta-os ao .gitignore e remove-os do repositório "
+                    "Files that should not be delivered: " + ", ".join(found[:8])),
+                why=L(f"O subject proíbe `{pattern}`.",
+                    f"The subject forbids `{pattern}`."),
+                fix=L("Acrescenta-os ao .gitignore e remove-os do repositório "
                     "com `git rm --cached`.",
+                    "Add them to .gitignore and remove them from the repository "
+                    "with `git rm --cached`."),
                 subject_ref=ctx.subject.version,
             ))
     return True
@@ -340,12 +361,18 @@ def check_readme(ctx: Context) -> bool:
     if not readme.is_file():
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
-            title="Falta o README.md na raiz",
-            why="Os subjects recentes exigem um README.md que explique o "
+            title=L("Falta o README.md na raiz",
+                "README.md is missing at the root"),
+            why=L("Os subjects recentes exigem um README.md que explique o "
                 "projeto a quem não o conhece.",
-            fix="Cria `README.md` com a primeira linha em itálico "
+                "Recent subjects require a README.md that explains the project "
+                "to someone who does not know it."),
+            fix=L("Cria `README.md` com a primeira linha em itálico "
                 "(*This project has been created as part of the 42 curriculum "
                 "by <login>.*) e secções «Description» e «Instructions».",
+                "Create `README.md` with the first line in italics "
+                "(*This project has been created as part of the 42 curriculum "
+                "by <login>.*) and «Description» and «Instructions» sections."),
             subject_ref=ctx.subject.version,
         ))
         return False
@@ -356,11 +383,16 @@ def check_readme(ctx: Context) -> bool:
     if not italico or "42" not in primeira:
         ctx.report.add(Finding(
             severity=Severity.WARN,
-            title="A primeira linha do README.md não é a que o subject pede",
-            why="O subject pede, em itálico e como primeira linha: This "
+            title=L("A primeira linha do README.md não é a que o subject pede",
+                "The first line of README.md is not the one the subject asks for"),
+            why=L("O subject pede, em itálico e como primeira linha: This "
                 "project has been created as part of the 42 curriculum by "
                 "<login>.",
-            fix="Põe essa frase entre asteriscos na primeira linha.",
+                "The subject asks, in italics and as the first line: This "
+                "project has been created as part of the 42 curriculum by "
+                "<login>."),
+            fix=L("Põe essa frase entre asteriscos na primeira linha.",
+                "Put that sentence between asterisks on the first line."),
             subject_ref=ctx.subject.version,
         ))
         return False
@@ -374,9 +406,11 @@ def check_norm(ctx: Context) -> bool:
     if not runner.tool_available("norminette"):
         ctx.report.add(Finding(
             severity=Severity.WARN,
-            title="norminette não está instalado",
+            title=L("norminette não está instalado",
+                "norminette is not installed"),
             fault=Fault.ENVIRONMENT,
-            why="Não foi possível verificar a Norma.",
+            why=L("Não foi possível verificar a Norma.",
+                "The Norm could not be checked."),
             fix="`pip install norminette`",
         ))
         return True
@@ -409,12 +443,14 @@ def check_norm(ctx: Context) -> bool:
         primeira = _linha_do_erro(errors[0]) if errors else None
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
-            title=f"Norma: {name}",
+            title=L(f"Norma: {name}", f"Norm: {name}"),
             #: A linha não se repete aqui: o relatório já a imprime a seguir
             #: ao título, em `ficheiro:linha`, que é a forma que se cola num
             #: editor.
-            why=f"{len(errors)} erro(s) de norma.",
-            fix="Corre `norminette` nesse ficheiro e corrige de cima para baixo.",
+            why=L(f"{len(errors)} erro(s) de norma.",
+                f"{len(errors)} norm error(s)."),
+            fix=L("Corre `norminette` nesse ficheiro e corrige de cima para baixo.",
+                "Run `norminette` on that file and fix it from top to bottom."),
             file=name,
             line=primeira,
             evidence="\n".join(errors[:12]),
@@ -511,14 +547,20 @@ def check_strays(ctx: Context) -> bool:
     if copies:
         ctx.report.add(Finding(
             severity=Severity.WARN,
-            title=f"{len(copies)} cópia(s) do projeto dentro do projeto",
+            title=L(f"{len(copies)} cópia(s) do projeto dentro do projeto",
+                f"{len(copies)} copy(ies) of the project inside the project"),
             why=(
-                "Estas pastas têm os ficheiros obrigatórios e um Makefile "
+                L("Estas pastas têm os ficheiros obrigatórios e um Makefile "
                 "próprio: " + ", ".join(copies[:4])
                 + ". A moulinette clona o repositório inteiro, por isso o "
-                "código delas também é avaliado."
+                "código delas também é avaliado.",
+                    "These folders have the required files and their own Makefile: "
+                    + ", ".join(copies[:4])
+                    + ". The moulinette clones the whole repository, so their code "
+                    "is evaluated too.")
             ),
-            fix="Guarda as entregas antigas noutro sítio, ou em branches.",
+            fix=L("Guarda as entregas antigas noutro sítio, ou em branches.",
+                "Keep old submissions somewhere else, or in branches."),
         ))
 
     extras = []
@@ -531,14 +573,19 @@ def check_strays(ctx: Context) -> bool:
     if extras:
         ctx.report.add(Finding(
             severity=Severity.HINT,
-            title=f"{len(extras)} ficheiro(s) de código em pastas escondidas",
+            title=L(f"{len(extras)} ficheiro(s) de código em pastas escondidas",
+                f"{len(extras)} code file(s) in hidden folders"),
             why=(
-                "A moulinette clona o repositório inteiro, incluindo pastas "
+                L("A moulinette clona o repositório inteiro, incluindo pastas "
                 "que começam por ponto. Exemplos: "
-                + ", ".join(extras[:4])
+                + ", ".join(extras[:4]),
+                    "The moulinette clones the whole repository, including folders "
+                    "that start with a dot. Examples: " + ", ".join(extras[:4]))
             ),
-            fix="Se são rascunhos, acrescenta-os ao .gitignore e remove-os do "
+            fix=L("Se são rascunhos, acrescenta-os ao .gitignore e remove-os do "
                 "repositório com `git rm -r --cached`.",
+                "If they are drafts, add them to .gitignore and remove them from "
+                "the repository with `git rm -r --cached`."),
         ))
     return True
 
@@ -551,9 +598,12 @@ def check_build(ctx: Context) -> bool:
     if not makefile.exists():
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
-            title="Não há Makefile",
-            why="Todos os projetos da 42 são entregues com um Makefile.",
-            fix="Escreve um com as regras all, clean, fclean e re.",
+            title=L("Não há Makefile",
+                "There is no Makefile"),
+            why=L("Todos os projetos da 42 são entregues com um Makefile.",
+                "Every 42 project is delivered with a Makefile."),
+            fix=L("Escreve um com as regras all, clean, fclean e re.",
+                "Write one with the rules all, clean, fclean and re."),
         ))
         return False
 
@@ -566,9 +616,12 @@ def check_build(ctx: Context) -> bool:
     if missing:
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
-            title="Regras em falta no Makefile: " + ", ".join(missing),
-            why="O subject exige estas regras.",
-            fix="Acrescenta-as. O `re` costuma ser `re: fclean all`.",
+            title=L("Regras em falta no Makefile: " + ", ".join(missing),
+                "Rules missing from the Makefile: " + ", ".join(missing)),
+            why=L("O subject exige estas regras.",
+                  "The subject requires these rules."),
+            fix=L("Acrescenta-as. O `re` costuma ser `re: fclean all`.",
+                "Add them. `re` is usually `re: fclean all`."),
             subject_ref=ctx.subject.version,
         ))
 
@@ -576,10 +629,14 @@ def check_build(ctx: Context) -> bool:
     if ctx.subject.bonus_rule and not ctx.bonus:
         ctx.report.add(Finding(
             severity=Severity.HINT,
-            title="Não há regra `bonus`",
-            why="O subject prevê uma parte bónus, construída por `make bonus`.",
-            fix="Se fizeste o bónus, separa-o: `all` só com a parte "
+            title=L("Não há regra `bonus`",
+                "There is no `bonus` rule"),
+            why=L("O subject prevê uma parte bónus, construída por `make bonus`.",
+                "The subject has a bonus part, built by `make bonus`."),
+            fix=L("Se fizeste o bónus, separa-o: `all` só com a parte "
                 "obrigatória, e `bonus` com as duas.",
+                "If you did the bonus, keep it apart: `all` with only the "
+                "mandatory part, and `bonus` with both."),
             subject_ref=ctx.subject.version,
         ))
 
@@ -591,8 +648,10 @@ def check_build(ctx: Context) -> bool:
     if falta_phony:
         ctx.report.add(Finding(
             severity=Severity.WARN,
-            title="Alvos sem .PHONY: " + ", ".join(falta_phony),
-            why="Se existir um ficheiro com o nome do alvo, a receita não corre.",
+            title=L("Alvos sem .PHONY: " + ", ".join(falta_phony),
+                "Targets without .PHONY: " + ", ".join(falta_phony)),
+            why=L("Se existir um ficheiro com o nome do alvo, a receita não corre.",
+                "If a file with the target's name exists, the recipe does not run."),
             fix=".PHONY: " + " ".join(sorted(ctx.subject.phony)),
         ))
 
@@ -602,11 +661,15 @@ def check_build(ctx: Context) -> bool:
     if not result.ok or not produced.exists():
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
-            title=f"`make {target}` não produziu {ctx.subject.produces}",
-            why=(f"O make saiu com {result.status}."
+            title=L(f"`make {target}` não produziu {ctx.subject.produces}",
+                f"`make {target}` did not produce {ctx.subject.produces}"),
+            why=(L(f"O make saiu com {result.status}.",
+                f"make exited with {result.status}.")
                  if not result.ok else
-                 f"O make correu bem mas o {ctx.subject.produces} não existe."),
-            fix="Confirma que o nome do alvo é o ficheiro que a receita cria.",
+                 L(f"O make correu bem mas o {ctx.subject.produces} não existe.",
+                     f"make succeeded but {ctx.subject.produces} does not exist.")),
+            fix=L("Confirma que o nome do alvo é o ficheiro que a receita cria.",
+                "Check that the target's name is the file the recipe creates."),
             evidence=(result.stdout + result.stderr)[-1500:],
         ))
         return False
@@ -615,12 +678,17 @@ def check_build(ctx: Context) -> bool:
     if runner.relinks_from(second):
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
-            title="O Makefile faz relink",
-            why="Correr `make` duas vezes seguidas refez trabalho já feito.",
+            title=L("O Makefile faz relink",
+                "The Makefile relinks"),
+            why=L("Correr `make` duas vezes seguidas refez trabalho já feito.",
+                "Running `make` twice in a row redid work already done."),
             fix=(
-                "Três causas, por ordem de frequência: o nome do alvo não é o "
+                L("Três causas, por ordem de frequência: o nome do alvo não é o "
                 "ficheiro que a receita cria (usa `-o $@`); uma dependência é "
-                "um alvo .PHONY; ou uma pasta é dependência sem o `|`."
+                "um alvo .PHONY; ou uma pasta é dependência sem o `|`.",
+                    "Three causes, most frequent first: the target's name is not the "
+                    "file the recipe creates (use `-o $@`); a dependency is a .PHONY "
+                    "target; or a folder is a dependency without the `|`.")
             ),
             evidence=(second.stdout + second.stderr)[-800:],
         ))
@@ -640,9 +708,12 @@ def check_build_without_make(ctx: Context) -> bool:
     if faltam:
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
-            title="Fontes em falta: " + ", ".join(faltam),
-            why="O subject exige estes ficheiros.",
-            fix="Confirma os nomes; maiúsculas contam.",
+            title=L("Fontes em falta: " + ", ".join(faltam),
+                "Missing sources: " + ", ".join(faltam)),
+            why=L("O subject exige estes ficheiros.",
+                  "The subject requires these files."),
+            fix=L("Confirma os nomes; maiúsculas contam.",
+                "Check the names; case matters."),
             subject_ref=ctx.subject.version,
         ))
         return False
@@ -666,11 +737,14 @@ def check_build_without_make(ctx: Context) -> bool:
             if not compiled.ok:
                 ctx.report.add(Finding(
                     severity=Severity.BLOCKER,
-                    title=f"{fonte.name} não compila com "
+                    title=L(f"{fonte.name} não compila com "
                           f"{define or 'as flags do subject'}",
+                        f"{fonte.name} does not compile with "
+                        f"{define or 'the subject flags'}"),
                     why=f"Flags: {' '.join(runner.CFLAGS)} {' '.join(flags)}",
-                    fix="Lê o primeiro erro; os outros costumam ser "
+                    fix=L("Lê o primeiro erro; os outros costumam ser "
                         "consequência dele.",
+                        "Read the first error; the others usually follow from it."),
                     evidence=compiled.log[-1200:],
                     subject_ref=ctx.subject.version,
                 ))
@@ -712,10 +786,14 @@ def check_forbidden(ctx: Context) -> bool:
     if extra:
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
-            title="Funções não permitidas: " + ", ".join(extra),
-            why="O subject permite apenas: "
-                + (", ".join(sorted(permitted)) or "nenhuma"),
-            fix="Verifica com `nm -u " + ctx.subject.produces + "`.",
+            title=L("Funções não permitidas: " + ", ".join(extra),
+                "Functions not allowed: " + ", ".join(extra)),
+            why=L("O subject permite apenas: "
+                  + (", ".join(sorted(permitted)) or "nenhuma"),
+                  "The subject allows only: "
+                  + (", ".join(sorted(permitted)) or "none")),
+            fix=L("Verifica com `nm -u " + ctx.subject.produces + "`.",
+                "Check with `nm -u " + ctx.subject.produces + "`."),
             subject_ref=ctx.subject.version,
         ))
         return False
@@ -742,9 +820,12 @@ def check_prototypes(ctx: Context) -> bool:
     if not header.exists():
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
-            title=f"Header em falta: {ctx.subject.header}",
-            why="O subject exige este ficheiro.",
-            fix="Cria-o com os protótipos e uma guarda de inclusão.",
+            title=L(f"Header em falta: {ctx.subject.header}",
+                f"Header missing: {ctx.subject.header}"),
+            why=L("O subject exige este ficheiro.",
+                "The subject requires this file."),
+            fix=L("Cria-o com os protótipos e uma guarda de inclusão.",
+                "Create it with the prototypes and an include guard."),
         ))
         return False
 
@@ -765,9 +846,12 @@ def check_prototypes(ctx: Context) -> bool:
         if found is None:
             ctx.report.add(Finding(
                 severity=Severity.BLOCKER,
-                title=f"Protótipo em falta: {proto.name}",
-                why=f"O subject exige `{proto.declaration}`.",
-                fix=f"Acrescenta-o ao {ctx.subject.header}.",
+                title=L(f"Protótipo em falta: {proto.name}",
+                    f"Prototype missing: {proto.name}"),
+                why=L(f"O subject exige `{proto.declaration}`.",
+                      f"The subject requires `{proto.declaration}`."),
+                fix=L(f"Acrescenta-o ao {ctx.subject.header}.",
+                      f"Add it to {ctx.subject.header}."),
                 file=ctx.subject.header,
                 subject_ref=ctx.subject.version,
             ))
@@ -776,11 +860,16 @@ def check_prototypes(ctx: Context) -> bool:
         if normalize_prototype(found) != proto.normalized:
             ctx.report.add(Finding(
                 severity=Severity.BLOCKER,
-                title=f"Protótipo diferente do subject: {proto.name}",
-                why=(f"O subject pede  `{proto.normalized}`\n"
-                     f"e o teu header tem `{normalize_prototype(found)}`"),
-                fix="A moulinette compila contra o protótipo do subject; "
+                title=L(f"Protótipo diferente do subject: {proto.name}",
+                    f"Prototype differs from the subject: {proto.name}"),
+                why=(L(f"O subject pede  `{proto.normalized}`\n"
+                     f"e o teu header tem `{normalize_prototype(found)}`",
+                    f"The subject asks for `{proto.normalized}`\n"
+                    f"and your header has    `{normalize_prototype(found)}`")),
+                fix=L("A moulinette compila contra o protótipo do subject; "
                     "qualquer diferença de tipo é rejeitada.",
+                    "The moulinette compiles against the subject's prototype; "
+                    "any type difference is rejected."),
                 file=ctx.subject.header,
                 subject_ref=ctx.subject.version,
             ))
@@ -851,10 +940,14 @@ def check_clean(ctx: Context) -> bool:
         if left:
             ctx.report.add(Finding(
                 severity=Severity.FAIL,
-                title="`make clean` não apagou todos os objectos",
-                why="Ficaram: " + ", ".join(p.name for p in left[:8]),
-                fix="O `clean` tem de apagar `$(OBJS)`, e descer às subpastas "
+                title=L("`make clean` não apagou todos os objectos",
+                    "`make clean` did not remove every object"),
+                why=L("Ficaram: ", "Left behind: ", "Restés : ")
+                + ", ".join(p.name for p in left[:8]),
+                fix=L("O `clean` tem de apagar `$(OBJS)`, e descer às subpastas "
                     "se houver.",
+                    "`clean` must remove `$(OBJS)`, and go into subfolders if "
+                    "there are any."),
             ))
 
     if "fclean" in ctx.subject.make_rules:
@@ -862,17 +955,24 @@ def check_clean(ctx: Context) -> bool:
         if produced.exists():
             ctx.report.add(Finding(
                 severity=Severity.FAIL,
-                title=f"`make fclean` não apagou o {ctx.subject.produces}",
-                why="Depois de `make fclean`, a pasta devia estar como estava.",
-                fix=f"`fclean: clean` e `rm -f {ctx.subject.produces}`.",
+                title=L(f"`make fclean` não apagou o {ctx.subject.produces}",
+                    f"`make fclean` did not remove {ctx.subject.produces}"),
+                why=L("Depois de `make fclean`, a pasta devia estar como estava.",
+                    "After `make fclean`, the folder should be as it was."),
+                fix=L(f"`fclean: clean` e `rm -f {ctx.subject.produces}`.",
+                      f"`fclean: clean` and `rm -f {ctx.subject.produces}`.",
+                      f"`fclean: clean` et `rm -f {ctx.subject.produces}`."),
             ))
         left = objetos_do_aluno(ctx.work)
         if left:
             ctx.report.add(Finding(
                 severity=Severity.FAIL,
-                title="`make fclean` deixou objectos atrás",
-                why="Ficaram: " + ", ".join(p.name for p in left[:8]),
-                fix="Confirma que o `fclean` depende do `clean`.",
+                title=L("`make fclean` deixou objectos atrás",
+                    "`make fclean` left objects behind"),
+                why=L("Ficaram: ", "Left behind: ", "Restés : ")
+                + ", ".join(p.name for p in left[:8]),
+                fix=L("Confirma que o `fclean` depende do `clean`.",
+                    "Check that `fclean` depends on `clean`."),
             ))
     _ = objects
     return True
@@ -927,9 +1027,12 @@ def check_functions(ctx: Context) -> bool:
             if nome not in opcionais:
                 ctx.report.add(Finding(
                     severity=Severity.HINT,
-                    title=f"{nome} não está no teu projeto",
-                    why="O subject exige esta função.",
-                    fix=f"Cria o {nome}.c e acrescenta-o ao SRCS do Makefile.",
+                    title=L(f"{nome} não está no teu projeto",
+                        f"{nome} is not in your project"),
+                    why=L("O subject exige esta função.",
+                        "The subject requires this function."),
+                    fix=L(f"Cria o {nome}.c e acrescenta-o ao SRCS do Makefile.",
+                        f"Create {nome}.c and add it to SRCS in the Makefile."),
                     subject_ref=ctx.subject.version,
                 ))
             continue
@@ -953,10 +1056,14 @@ def check_functions(ctx: Context) -> bool:
         if not compiled.ok:
             ctx.report.add(Finding(
                 severity=Severity.FAIL,
-                title=f"{nome}: o teste não compila contra o teu libft.a",
-                why="Normalmente é o protótipo no header a não bater com o "
+                title=L(f"{nome}: o teste não compila contra o teu libft.a",
+                    f"{nome}: the test does not compile against your libft.a"),
+                why=L("Normalmente é o protótipo no header a não bater com o "
                     "que o subject pede, ou a função não estar no arquivo.",
-                fix=f"Confirma a assinatura de {nome} no {ctx.subject.header}.",
+                    "Usually the prototype in the header does not match what the "
+                    "subject asks for, or the function is not in the archive."),
+                fix=L(f"Confirma a assinatura de {nome} no {ctx.subject.header}.",
+                    f"Check the signature of {nome} in {ctx.subject.header}."),
                 evidence=compiled.log[-900:],
             ))
             falhadas.append(nome)
@@ -966,18 +1073,23 @@ def check_functions(ctx: Context) -> bool:
         if result.crashed:
             ctx.report.add(Finding(
                 severity=Severity.FAIL,
-                title=f"{nome}: rebentou com SIG{result.signal_name}",
+                title=L(f"{nome}: rebentou com SIG{result.signal_name}",
+                    f"{nome}: crashed with SIG{result.signal_name}"),
                 why=result.diagnosis,
-                fix="Corre com `-fsanitize=address -g` para ter a linha exacta.",
+                fix=L("Corre com `-fsanitize=address -g` para ter a linha exacta.",
+                    "Run it with `-fsanitize=address -g` to get the exact line."),
                 evidence=result.stdout[-600:],
             ))
             falhadas.append(nome)
         elif result.timed_out:
             ctx.report.add(Finding(
                 severity=Severity.FAIL,
-                title=f"{nome}: não terminou em 30s",
-                why="Normalmente é um ciclo cuja condição nunca fica falsa.",
-                fix="Confirma que o índice avança em todos os caminhos.",
+                title=L(f"{nome}: não terminou em 30s",
+                    f"{nome}: did not finish in 30s"),
+                why=L("Normalmente é um ciclo cuja condição nunca fica falsa.",
+                    "Usually a loop whose condition never becomes false."),
+                fix=L("Confirma que o índice avança em todos os caminhos.",
+                    "Check that the index moves forward on every path."),
             ))
             falhadas.append(nome)
         elif result.status != 0:
@@ -985,10 +1097,14 @@ def check_functions(ctx: Context) -> bool:
             resumo = linhas[-1] if linhas else ""
             ctx.report.add(Finding(
                 severity=Severity.FAIL,
-                title=f"{nome}: {result.status} caso(s) falhado(s)  [{resumo}]",
-                why="Cada caso diz o que se esperava e o que veio.",
-                fix=f"`man 3 {nome.removeprefix('ft_')}` descreve o "
+                title=L(f"{nome}: {result.status} caso(s) falhado(s)  [{resumo}]",
+                    f"{nome}: {result.status} case(s) failed  [{resumo}]"),
+                why=L("Cada caso diz o que se esperava e o que veio.",
+                    "Each case says what was expected and what came."),
+                fix=L(f"`man 3 {nome.removeprefix('ft_')}` descreve o "
                     "comportamento exacto que tens de reproduzir.",
+                    f"`man 3 {nome.removeprefix('ft_')}` describes the exact "
+                    "behaviour you have to reproduce."),
                 evidence="\n".join(linhas[:-1][:14]),
             ))
             falhadas.append(nome)
@@ -1032,13 +1148,19 @@ def check_memory(ctx: Context) -> bool:
     if not runner.sanitizer_works():
         ctx.report.add(Finding(
             severity=Severity.WARN,
-            title="A verificação de memória não correu",
+            title=L("A verificação de memória não correu",
+                "The memory check did not run"),
             fault=Fault.ENVIRONMENT,
-            why="O `-fsanitize=address` não produz um binário que corra nesta "
+            why=L("O `-fsanitize=address` não produz um binário que corra nesta "
                 "máquina: falta a biblioteca de runtime do sanitizer.",
-            fix="`sudo apt install libasan8` (ou o pacote equivalente do teu "
+                "`-fsanitize=address` does not produce a binary that runs on this "
+                "machine: the sanitizer runtime library is missing."),
+            fix=L("`sudo apt install libasan8` (ou o pacote equivalente do teu "
                 "sistema). Até lá, **este relatório não diz nada sobre fugas** "
                 "— o silêncio aqui não é um passe.",
+                "`sudo apt install libasan8` (or your system's equivalent "
+                "package). Until then, **this report says nothing about leaks** "
+                "— silence here is not a pass."),
         ))
         return True
 
@@ -1174,10 +1296,14 @@ def check_symbols(ctx: Context) -> bool:
     if faltam:
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
-            title=f"{len(faltam)} função(ões) em falta no {ctx.subject.produces}",
-            why="Não estão no arquivo: " + ", ".join(faltam[:10])
+            title=L(f"{len(faltam)} função(ões) em falta no {ctx.subject.produces}",
+                f"{len(faltam)} function(s) missing from {ctx.subject.produces}"),
+            why=L("Não estão no arquivo: " + ", ".join(faltam[:10])
                 + ("…" if len(faltam) > 10 else ""),
-            fix="Confirma que estão todas no SRCS do Makefile.",
+                "Not in the archive: " + ", ".join(faltam[:10])
+                + ("…" if len(faltam) > 10 else "")),
+            fix=L("Confirma que estão todas no SRCS do Makefile.",
+                "Check that they are all in SRCS in the Makefile."),
             subject_ref=ctx.subject.version,
         ))
     return True
@@ -1236,6 +1362,64 @@ PIPELINE = (
 )
 
 
+#: O nome de cada fase na linha de comandos: `ft42 project --only build,program`.
+#: Em inglês e sem acentos, para se escrever sem pensar; o nome do PIPELINE
+#: continua a ser o que o relatório mostra.
+PHASE_IDS = {
+    "entregáveis": "deliverables",
+    "ficheiros a mais": "strays",
+    "readme": "readme",
+    "norma": "norm",
+    "build": "build",
+    "funções proibidas": "forbidden",
+    "protótipos": "prototypes",
+    "símbolos": "symbols",
+    "funções": "functions",
+    "memória": "memory",
+    "programa": "program",
+    "limpeza": "clean",
+}
+
+#: O que cada fase verifica, para o `--list-phases`, em (pt, en): a língua
+#: escolhe-se quando se mostra, não quando se importa.
+PHASE_HELP = {
+    "deliverables": ("os ficheiros obrigatórios estão lá",
+                    "required files are there"),
+    "strays": ("não se entregam objectos nem ficheiros a mais",
+              "no build artefacts or stray files delivered"),
+    "readme": ("README.md com a primeira linha que o subject pede",
+               "README.md with the first line the subject asks for"),
+    "norm": ("norminette em cada ficheiro entregue",
+            "norminette on every delivered file"),
+    "build": ("o Makefile compila, com as regras pedidas, sem relink",
+              "the Makefile builds, with the required rules, without "
+              "relinking"),
+    "forbidden": ("só as funções externas que o subject permite",
+                 "only the external functions the subject allows"),
+    "prototypes": ("o header declara os protótipos que o subject pede",
+                  "the header declares the prototypes the subject asks for"),
+    "symbols": ("os símbolos que o arquivo ou o binário exportam",
+               "the symbols the archive or binary exports"),
+    "functions": ("cada função contra a referência, caso a caso",
+                 "each function against the reference, case by case"),
+    "memory": ("fugas e acessos inválidos, com sanitizer ou valgrind",
+              "leaks and invalid accesses, with a sanitizer or valgrind"),
+    "program": ("o próprio programa, com o verificador do projeto",
+               "the program itself, with the project's own verifier"),
+    "clean": ("`make clean` e `make fclean` apagam o que devem",
+             "`make clean` and `make fclean` remove what they should"),
+}
+
+
+def phase_help(ident: str) -> str:
+    textos = PHASE_HELP.get(ident)
+    return L(*textos) if textos else ""
+
+
+def phase_id(name: str) -> str:
+    return PHASE_IDS.get(name, name)
+
+
 def audit_script(subject: Subject) -> Path | None:
     """O script de auditoria de um projeto, se houver.
 
@@ -1249,13 +1433,31 @@ def evaluate(
     source: Path,
     subject: Subject,
     extra_phases: tuple = (),
+    *,
+    only: set[str] | None = None,
+    skip: set[str] = frozenset(),
+    fail_fast: bool = False,
+    listener=None,
 ) -> Report:
     """Corre o pipeline sobre uma cópia isolada do projeto.
 
     Nunca escreve no original: é o que permite avaliar o projeto de um colega
     e correr dois testes ao mesmo tempo.
+
+    `only` e `skip` escolhem fases pelo id (`PHASE_IDS`). As que bloqueiam
+    (entregáveis e build) correm sempre: sem elas não há nada para testar.
+    `fail_fast` pára na primeira fase que deixe uma falha. O `listener` recebe
+    `("phase", id)` ao começar cada fase, `("phase_end", id, ok, segundos)` ao
+    acabar, e o que o relatório emitir pelo meio.
     """
-    report = Report(target=subject.id)
+    import time
+
+    report = Report(target=subject.id, listener=listener)
+
+    def avisa(*evento) -> None:
+        if listener is not None:
+            listener(*evento)
+
 
     #  Um projeto de auditoria não se avalia de fora. Em vez de correr um
     #  pipeline que não se aplica e devolver um relatório vazio -- que se leria
@@ -1264,14 +1466,21 @@ def evaluate(
         script = audit_script(subject)
         report.add(Finding(
             severity=Severity.HINT,
-            title=f"O {subject.name} não se avalia de fora",
+            title=L(f"O {subject.name} não se avalia de fora",
+                f"{subject.name} is not evaluated from outside"),
             fault=Fault.UNKNOWN,
-            why="O que se avalia é a configuração de uma máquina virtual, e essa "
+            why=L("O que se avalia é a configuração de uma máquina virtual, e essa "
                 "configuração está dentro da VM, não nesta pasta.",
-            fix=(f"Copia o `{script.name}` para a VM e corre lá dentro:\n"
+                "What is evaluated is the setup of a virtual machine, and that "
+                "setup is inside the VM, not in this folder."),
+            fix=(L(f"Copia o `{script.name}` para a VM e corre lá dentro:\n"
                  f"    sudo bash {script.name}\n"
-                 f"O caminho é: {script}")
-                if script else "Confere a checklist nas notas do subject.",
+                 f"O caminho é: {script}",
+                f"Copy `{script.name}` to the VM and run it in there:\n"
+                f"    sudo bash {script.name}\n"
+                f"The path is: {script}"))
+                if script else L("Confere a checklist nas notas do subject.",
+                    "Go through the checklist in the subject notes."),
             subject_ref=subject.version,
         ))
         falta = [f for f in subject.required_files
@@ -1279,11 +1488,16 @@ def evaluate(
         if falta:
             report.add(Finding(
                 severity=Severity.BLOCKER,
-                title="Entregável em falta: " + ", ".join(falta),
-                why="É o único ficheiro que a moulinette lê desta pasta.",
-                fix="O `signature.txt` leva o SHA-1 do disco virtual. Gera-o em "
+                title=L("Entregável em falta: " + ", ".join(falta),
+                    "Deliverable missing: " + ", ".join(falta)),
+                why=L("É o único ficheiro que a moulinette lê desta pasta.",
+                    "It is the only file the moulinette reads from this folder."),
+                fix=L("O `signature.txt` leva o SHA-1 do disco virtual. Gera-o em "
                     "ÚLTIMO lugar: ligar a VM depois muda o hash, e a assinatura "
                     "deixa de bater. É o erro que mais gente comete.",
+                    "`signature.txt` holds the SHA-1 of the virtual disk. Make it "
+                    "LAST: starting the VM afterwards changes the hash, and the "
+                    "signature stops matching. It is the most common mistake."),
                 subject_ref=subject.version,
             ))
         return report
@@ -1294,17 +1508,29 @@ def evaluate(
                       report=report,
                       harness=harness if harness.is_dir() else None)
         for name, phase, blocking in (*PIPELINE, *extra_phases):
+            ident = phase_id(name)
+            if not blocking and (ident in skip
+                                 or (only is not None and ident not in only)):
+                continue
+            avisa("phase", ident)
+            antes = len(report.student_failures)
+            inicio = time.monotonic()
             try:
                 ok = phase(ctx)
             except Exception as exc:  # noqa: BLE001
                 report.add(Finding(
                     severity=Severity.WARN,
-                    title=f"A fase «{name}» não correu",
+                    title=L(f"A fase «{name}» não correu",
+                        f"The «{phase_id(name)}» phase did not run"),
                     fault=Fault.ENVIRONMENT,
                     why=f"{type(exc).__name__}: {exc}",
-                    fix="Isto é um bug do ft42.",
+                    fix=L("Isto é um bug do ft42.",
+                        "This is a bug in ft42."),
                 ))
                 ok = not blocking
+            avisa("phase_end", ident, bool(ok), time.monotonic() - inicio)
             if blocking and not ok:
+                break
+            if fail_fast and len(report.student_failures) > antes:
                 break
     return report

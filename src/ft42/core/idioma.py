@@ -18,6 +18,11 @@ from __future__ import annotations
 
 IDIOMAS = ("pt", "en", "fr")
 
+#: A língua da interface quando não se pede nenhuma, ou se pede uma que não
+#: existe. O português continua a ser a língua **de origem** do conteúdo (é
+#: para ele que se recua quando falta uma tradução); a de omissão é o inglês.
+OMISSAO = "en"
+
 #: chave -> (pt, en, fr). A ordem é a de `IDIOMAS`.
 TEXTOS: dict[str, tuple[str, str, str]] = {
     # -- teclas ------------------------------------------------------------
@@ -54,6 +59,35 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     # -- caminhos (o rasto no cabeçalho) -----------------------------------
     "crumb.inicio": ("início", "home", "accueil"),
     "crumb.lingua": ("língua", "language", "langue"),
+    "lingua.paginas": (
+        "{feitas}/{total} páginas da biblioteca",
+        "{feitas}/{total} library pages",
+        "{feitas}/{total} pages de la bibliothèque",
+    ),
+    "lingua.activa": ("activa", "active", "active"),
+    "lingua.nota": (
+        "A **biblioteca** está nas três línguas. Os **enunciados** dos "
+        "exercícios estão em português e em inglês; em francês, aparecem em "
+        "inglês. Podes mudar sempre: a opção *Língua* no início, ou `l` na "
+        "biblioteca.",
+        "The **library** is in all three languages. Exercise **statements** "
+        "are in English and Portuguese; in French, they are shown in English. "
+        "You can always change: the *Language* option on the home screen, or "
+        "`l` in the library.",
+        "La **bibliothèque** est dans les trois langues. Les **énoncés** des "
+        "exercices existent en anglais et en portugais ; en français, ils "
+        "s'affichent en anglais. Tu peux toujours changer : l'option "
+        "*Langue* à l'accueil, ou `l` dans la bibliothèque.",
+    ),
+    "lingua.fora": (
+        "Esse número não está na lista.",
+        "That number is not on the list.",
+        "Ce numéro n'est pas dans la liste.",
+    ),
+    "lingua.escolhida": (
+        "Biblioteca em {nome}.", "Library in {nome}.",
+        "Bibliothèque en {nome}.",
+    ),
     "crumb.aspecto": ("aspecto", "look", "apparence"),
     "crumb.cronometro": (
         "exame cronometrado", "timed exam", "examen chronométré",
@@ -271,14 +305,216 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "L'énoncé de cet exercice n'existe encore qu'en portugais. "
         "L'interface et la bibliothèque sont en français.",
     ),
+    "janela.indicador": (
+        "linhas {primeira}–{ultima} de {total} · n mais · a para trás",
+        "lines {primeira}–{ultima} of {total} · n more · a back",
+        "lignes {primeira}–{ultima} sur {total} · n suite · a retour",
+    ),
+    "erro.tecla": (
+        "Não conheço '{nome}' aqui. Carrega ? para ver as teclas deste ecrã.",
+        "'{nome}' is not a key here. Press ? to see this screen's keys.",
+        "'{nome}' n'est pas une touche ici. Appuie sur ? pour voir les "
+        "touches de cet écran.",
+    ),
+    "erro.texto_aqui": (
+        "Não conheço '{nome}': aqui escreve-se um número ou uma tecla. "
+        "? mostra as teclas.",
+        "'{nome}' means nothing here: this screen takes a number or a key. "
+        "? shows the keys.",
+        "'{nome}' ne veut rien dire ici : cet écran attend un numéro ou une "
+        "touche. ? montre les touches.",
+    ),
+    # -- erros da linha de comandos -------------------------------------------
+    "erro.comando": (
+        "não conheço o comando '{nome}'",
+        "unknown command '{nome}'",
+        "commande inconnue '{nome}'",
+    ),
+    "erro.opcao": (
+        "não conheço a opção '{nome}'",
+        "unknown option '{nome}'",
+        "option inconnue '{nome}'",
+    ),
+    "erro.valor": (
+        "'{nome}' não é um dos valores possíveis: {validos}",
+        "'{nome}' is not one of the possible values: {validos}",
+        "'{nome}' n'est pas une des valeurs possibles : {validos}",
+    ),
+    "erro.valor_opcao": (
+        "'{nome}' não serve para {opcao}: tem de ser um número",
+        "'{nome}' does not work for {opcao}: it has to be a number",
+        "'{nome}' ne convient pas pour {opcao} : il faut un nombre",
+    ),
+    "erro.talvez": (
+        "querias dizer {sugestao}?",
+        "did you mean {sugestao}?",
+        "tu voulais dire {sugestao} ?",
+    ),
+    "erro.ajuda": (
+        "`ft42 --help` mostra os comandos; `ft42 <comando> --help`, as opções",
+        "`ft42 --help` lists the commands; `ft42 <command> --help`, the options",
+        "`ft42 --help` liste les commandes ; `ft42 <commande> --help`, les "
+        "options",
+    ),
+    "erro.argumentos": (
+        "argumentos que não percebi: {resto}",
+        "arguments I did not understand: {resto}",
+        "arguments que je n'ai pas compris : {resto}",
+    ),
+    "erro.interno": (
+        "algo correu mal: {erro}",
+        "something went wrong: {erro}",
+        "quelque chose s'est mal passé : {erro}",
+    ),
+    "erro.debug": (
+        "corre outra vez com --debug para ver os pormenores",
+        "run it again with --debug to see the details",
+        "relance avec --debug pour voir les détails",
+    ),
+    # -- ft42 project -----------------------------------------------------------
+    "proj.sem_contratos": (
+        "não há contratos de projeto em packs/projetos/",
+        "there are no project contracts in packs/projetos/",
+        "il n'y a pas de contrats de projet dans packs/projetos/",
+    ),
+    "proj.pasta_nao_existe": (
+        "a pasta {caminho} não existe",
+        "the folder {caminho} does not exist",
+        "le dossier {caminho} n'existe pas",
+    ),
+    "proj.nao_e_pasta": (
+        "{caminho} é um ficheiro, não uma pasta",
+        "{caminho} is a file, not a folder",
+        "{caminho} est un fichier, pas un dossier",
+    ),
+    "proj.dica_pasta": (
+        "corre dentro da pasta do projeto, ou dá o caminho: "
+        "ft42 project ~/caminho/para/o/libft",
+        "run it inside the project folder, or give the path: "
+        "ft42 project ~/path/to/libft",
+        "lance-le dans le dossier du projet, ou donne le chemin : "
+        "ft42 project ~/chemin/vers/libft",
+    ),
+    "proj.nao_reconheci": (
+        "não reconheci nenhum projeto em {caminho}",
+        "I did not recognise any project in {caminho}",
+        "je n'ai reconnu aucun projet dans {caminho}",
+    ),
+    "proj.contratos": (
+        "contratos disponíveis: {lista}",
+        "available contracts: {lista}",
+        "contrats disponibles : {lista}",
+    ),
+    "proj.dica_subject": (
+        "escolhe um à mão com --subject <id>",
+        "pick one by hand with --subject <id>",
+        "choisis-en un à la main avec --subject <id>",
+    ),
+    "proj.subject_desconhecido": (
+        "não há nenhum contrato chamado '{nome}'",
+        "there is no contract called '{nome}'",
+        "il n'y a pas de contrat appelé '{nome}'",
+    ),
+    "proj.fase_desconhecida": (
+        "não há nenhuma fase chamada '{nome}'",
+        "there is no phase called '{nome}'",
+        "il n'y a pas de phase appelée '{nome}'",
+    ),
+    "proj.dica_fases": (
+        "vê-as com ft42 project --list-phases",
+        "see them with ft42 project --list-phases",
+        "vois-les avec ft42 project --list-phases",
+    ),
+    "proj.sem_auditoria": (
+        "o {nome} não tem script de auditoria",
+        "{nome} has no audit script",
+        "{nome} n'a pas de script d'audit",
+    ),
+    "proj.so_vm": (
+        "só os projetos que se avaliam dentro de uma VM têm",
+        "only projects evaluated inside a VM have one",
+        "seuls les projets évalués dans une VM en ont un",
+    ),
+    "proj.contrato": ("contrato {versao}", "contract {versao}",
+                      "contrat {versao}"),
+    "proj.isolada": (
+        "avaliado numa cópia isolada",
+        "evaluated on an isolated copy",
+        "évalué sur une copie isolée",
+    ),
+    "proj.na_vm": ("auditoria dentro da VM", "audited inside the VM",
+                   "audit dans la VM"),
+    "proj.a_correr": ("a correr: {fase}", "running: {fase}",
+                      "en cours : {fase}"),
+    "proj.nada": ("nada a apontar", "nothing to point out", "rien à signaler"),
+    "proj.aceitaria": (
+        "a moulinette aceitaria", "the moulinette would accept",
+        "la moulinette accepterait",
+    ),
+    "proj.rejeitaria": (
+        "a moulinette rejeitaria", "the moulinette would reject",
+        "la moulinette refuserait",
+    ),
+    "proj.bloqueiam": ("{n} bloqueiam", "{n} blocking", "{n} bloquants"),
+    "proj.falham": ("{n} falham", "{n} failing", "{n} en échec"),
+    "proj.avisos": ("{n} avisos", "{n} warnings", "{n} avertissements"),
+    "proj.dicas": ("{n} dicas", "{n} hints", "{n} indices"),
+    "proj.casos": (
+        "{passados}/{total} casos passaram",
+        "{passados}/{total} cases passed",
+        "{passados}/{total} cas réussis",
+    ),
+    "proj.escondidos": (
+        "{n} achado(s) abaixo de --min escondido(s)",
+        "{n} finding(s) below --min hidden",
+        "{n} constat(s) sous --min masqué(s)",
+    ),
+    "proj.nota": ("nota sobre o subject", "note on the subject",
+                  "note sur le sujet"),
+    "proj.fases": ("fases", "phases", "phases"),
+    "proj.bloqueante": (
+        "corre sempre: sem ela não há nada para testar",
+        "always runs: without it there is nothing to test",
+        "tourne toujours : sans elle il n'y a rien à tester",
+    ),
+    "proj.dica": ("dica", "hint", "indice"),
+
 }
+
+
+#: A língua em que o código fala agora. O `Context` e o `main` acertam-na; os
+#: módulos de baixo (o tester de projeto, os verificadores, os runners) não
+#: recebem um contexto, por isso lêem-na daqui através do `L`.
+ATUAL = OMISSAO
+
+
+def define(lang: str) -> None:
+    """Muda a língua do código. Uma desconhecida fica a de omissão."""
+    global ATUAL
+    ATUAL = lang if lang in IDIOMAS else OMISSAO
+
+
+def L(pt: str, en: str, fr: str | None = None) -> str:
+    """Uma frase do código nas línguas que tem, escolhida pela actual.
+
+    O catálogo (`t`) serve a interface, com chaves e as três línguas. As
+    mensagens do tester e dos runners são muitas, levam parâmetros e só fazem
+    sentido ao pé do código que as produz; escrevê-las aqui ao lado, nas duas
+    línguas, é o que as mantém certas. O francês, quando não há, cai no
+    inglês — a língua de omissão.
+    """
+    if ATUAL == "pt":
+        return pt
+    if ATUAL == "fr" and fr:
+        return fr
+    return en
 
 
 class IdiomaError(KeyError):
     """Chave que não existe no catálogo. É um erro de programação."""
 
 
-def t(chave: str, lang: str = "pt", **params) -> str:
+def t(chave: str, lang: str = OMISSAO, **params) -> str:
     """O texto de uma chave, na língua pedida, com os parâmetros postos.
 
     Uma chave que não exista levanta erro em vez de devolver a chave: um ecrã
@@ -287,14 +523,14 @@ def t(chave: str, lang: str = "pt", **params) -> str:
     linha = TEXTOS.get(chave)
     if linha is None:
         raise IdiomaError(chave)
-    indice = IDIOMAS.index(lang) if lang in IDIOMAS else 0
+    indice = IDIOMAS.index(lang if lang in IDIOMAS else OMISSAO)
     texto = linha[indice] or linha[0]
     if params:
         return texto.format(**params)
     return texto
 
 
-def talvez(chave: str, lang: str = "pt") -> str:
+def talvez(chave: str, lang: str = OMISSAO) -> str:
     """O texto da chave, ou a própria string se não for uma chave.
 
     Serve as etiquetas das teclas enquanto há ecrãs com palavras escritas à

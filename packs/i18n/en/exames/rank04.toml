@@ -1,0 +1,21 @@
+#  packs/exames/rank04.toml: imported from 42_examshell, already in English.
+
+[[exercise]]
+id = "exame/041-ft_popen"
+original = true
+
+[[exercise]]
+id = "exame/041-picoshell"
+original = true
+
+[[exercise]]
+id = "exame/041-sandbox"
+original = true
+
+[[exercise]]
+id = "exame/042-argo"
+original = true
+
+[[exercise]]
+id = "exame/042-vbc"
+original = true

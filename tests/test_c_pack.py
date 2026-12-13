@@ -98,7 +98,11 @@ def test_referencia_passa(pack, index):
     """
     exercise = pack[index]
     report = CRunner(exercise).check(exercise.solution)
-    assert report.ok, (
+    #: `resolvido` e não `ok`. O `ok` só diz que nada culpa o aluno — e uma
+    #: referência que não compila não culpa ninguém: o broken_gnl (que tinha
+    #: como referência o ficheiro partido) e o tsp (que tinha o esqueleto)
+    #: passavam este teste há meses com «0/0 casos».
+    assert report.resolvido and report.total_cases, (
         f"{exercise.id}: "
         + "; ".join(f"{f.title}: {f.why}" for f in report.findings)
     )

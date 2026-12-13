@@ -1,0 +1,304 @@
+#  English text for packs/python/10-classes.toml.
+
+[[exercise]]
+id = "python/179"
+title = '''The first class'''
+statement = '''
+Define `class Ponto` with an `__init__(self, x, y)` that stores both values.
+Create `Ponto(1, 2)` and print **two lines**: `x` and `y`.'''
+hints = ['''The constructor is called `__init__` and the first parameter is `self`.''', '''Attributes are created by writing to them: `self.x = x`.''', '''Then, `p = Ponto(1, 2)` and you read with `p.x`.''']
+explanation = '''
+`__init__` is not the constructor that allocates — it is what **initialises** the
+already created object. And `self` is the object: `Ponto(1, 2)` calls
+`__init__(object, 1, 2)`.
+
+There is no attribute declaration: they come into existence when someone writes to
+them. It is C's `struct` without the declaration — with the freedom and the
+drawback that brings.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/180"
+title = '''A method'''
+statement = '''
+Add to the class `Ponto` a method `soma(self)` that returns `x + y`. Read two
+integers from stdin, create the point and print the method's result.'''
+hints = ['''A method is a function inside the class, with `self` as the first parameter.''', '''Inside the method, the attributes are `self.x` and `self.y`.''', '''You call it with `objecto.soma()` — without passing `self`.''']
+explanation = '''
+`p.soma()` is sugar for `Ponto.soma(p)`: the object goes in as the first argument.
+That is why `self` appears in the definition and disappears in the call.
+
+Forgetting `self` in the definition gives Python's most confusing message for
+beginners: `TypeError: soma() takes 0 positional arguments but 1 was given`. The
+"extra argument" is the object itself.'''
+
+[[exercise]]
+id = "python/181"
+title = '''What print shows'''
+statement = '''
+Define `Ponto` with `__str__` returning `(x, y)` — with the parentheses and the
+comma. Print **two lines**: the point `Ponto(1, 2)` and the point `Ponto(0, 0)`.
+
+    (1, 2)
+    (0, 0)'''
+hints = ['''`__str__` receives `self` and **returns** a text.''', '''`print` calls it on its own: you do not need `str(p)`.''', '''The f-string is `f"({self.x}, {self.y})"`.''']
+explanation = '''
+Without `__str__`, `print` of an object shows
+`<__main__.Ponto object at 0x7f3c...>` — the class name and the address. It is
+technically true and useless.
+
+`__str__` has to **return** a text, not print it. A `__str__` that calls `print`
+prints in the wrong place and returns `None`, which gives
+`TypeError: __str__ returned non-string`.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/182"
+title = '''str is for the reader, repr is for the programmer'''
+statement = '''
+Define `Ponto` with `__str__` returning `(1, 2)` and `__repr__` returning
+`Ponto(1, 2)`.
+
+Print **three lines**: the point, the point's `repr`, and a **list** with the
+point inside.
+
+    (1, 2)
+    Ponto(1, 2)
+    [Ponto(1, 2)]'''
+hints = ['''`print(p)` uses `__str__`; `repr(p)` uses `__repr__`.''', '''A list always shows its elements' `__repr__`.''', '''So the third line is `[Ponto(1, 2)]`.''']
+explanation = '''
+They are two audiences: `__str__` is the way to show it to whoever uses the
+program, and `__repr__` is the way to show it to whoever writes it — ideally, text
+you can copy to recreate the object.
+
+A list **always** uses its elements' `__repr__`, because a `[1, 2]` with `str`
+applied to each would be indistinguishable from `['1', '2']`.
+
+If you only define one, define `__repr__`: `print` falls back on it when there is
+no `__str__`.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/183"
+title = '''What == compares'''
+statement = '''
+Define `Ponto` **without** `__eq__` and print `Ponto(1, 2) == Ponto(1, 2)`. Then
+define `PontoIgual` the same but **with** an `__eq__` comparing both attributes,
+and print the same comparison.
+
+Two lines: `False` and `True`.'''
+hints = ['''Without `__eq__`, `==` compares **identity**: they are two different objects.''', '''`__eq__` receives `self` and the other object, and returns `True` or `False`.''', '''Compare both attributes at once with a tuple.''']
+explanation = '''
+By default, `==` between objects is the same as `is`: it asks whether they are
+the same object in memory. Two lists with the same content are equal because
+`list` defines `__eq__`; your class defines nothing until you do.
+
+Comparing tuples — `(self.x, self.y) == (outro.x, outro.y)` — is the idiom: it
+compares field by field and is one line, however many fields there are.
+
+And if you define `__eq__`, the object can no longer be a dictionary key until you
+also define `__hash__`. It is a language rule: equal things must have the same
+hash.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/184"
+title = '''Giving an object a size'''
+statement = '''
+Define `class Turma` that receives a list of students and responds to `len`. Print
+**two lines**: the `len` of a class with two students, and that of an empty
+class.'''
+hints = ['''`__len__` receives `self` and returns an integer.''', '''Delegate to the `len` of the list inside.''', '''`len(objecto)` calls it on its own.''']
+explanation = '''
+Defining `__len__` makes `len()` work — and does more: an object with `__len__` is
+**false** when the length is zero. A `Turma([])` becomes false in an `if`, like an
+empty list.
+
+It is what makes `if turma:` readable, and it is an example of how double
+underscore methods are not decoration: they fit your class into the language's
+rules.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/185"
+title = '''An object you can go through'''
+statement = '''
+Define `class Turma` with an `__iter__` that delegates to the list of students.
+Print each student of `Turma(["ana", "bo"])` on a line, with a `for` directly over
+the object.'''
+hints = ['''`__iter__` has to return an **iterator**.''', '''`iter(lista)` returns an iterator over the list.''', '''Then, `for aluno in turma:` works directly.''']
+explanation = '''
+`for` asks the object for `__iter__`, and what it gets back has to know how to
+answer `next()`. Delegating to the list's `iter()` is the shortest and most honest
+way: nothing is reimplemented.
+
+It is what makes your class work with everything that goes through collections —
+`list()`, `sum()`, `max()`, `in`, comprehensions, unpacking. One method, and the
+whole language knows how to work with it.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/186"
+title = '''A computed attribute'''
+statement = '''
+Define `class Rectangulo` with `largura` and `altura`, and a `@property area` that
+returns the product. Read two integers and print the area — accessing `r.area`
+**without** parentheses.'''
+hints = ['''`@property` goes on the line before the `def`.''', '''The method receives `self` and returns the value.''', '''You access it as an attribute: `r.area`, without `()`.''']
+explanation = '''
+`@property` is for what is computed but read as a value. The advantage is not
+cosmetic: it lets you start with an ordinary attribute (`self.area = ...`) and
+compute it later **without changing whoever uses it**.
+
+In C, the choice between a field and a function is final: changing `r.area` to
+`area(r)` forces you to touch all the code that used it.
+
+The symmetric mistake is writing `r.area()` with the `@property` defined — which
+gives `TypeError: 'int' object is not callable`, because `r.area` is already the
+number.'''
+
+[[exercise]]
+id = "python/187"
+title = '''Inheritance'''
+statement = '''
+Define `class Animal` with `__init__(self, nome)` and a method `fala(self)` that
+returns `...`. Define `class Cao(Animal)` that overrides `fala` to return `woof`.
+
+Print **three lines**: the `fala()` of an `Animal`, that of a `Cao`, and the
+`nome` of the `Cao` — which it inherited without writing anything.'''
+hints = ['''The subclass is declared with `class Cao(Animal):`.''', '''Overriding is defining a method with the same name.''', '''`__init__` is not redefined: `Cao` uses `Animal`'s.''']
+explanation = '''
+Inheritance gives you what you do not redefine. `Cao` does not write `__init__`
+and has one — `Animal`'s — and that is what makes `Cao("rex").nome` work.
+
+Overriding a method is defining it again with the same name. There is no
+`override` keyword, no `virtual`: in Python every method can be overridden, and
+the lookup always starts at the object's class.
+
+The rule for when to use inheritance: when the sentence "a Cao **is an** Animal"
+is true. If the right sentence is "has a", it is composition — an attribute.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/188"
+title = '''super, and the parent's state'''
+statement = '''
+Define `class Ponto` with `x` and `y`, and `class Circulo(Ponto)` that adds a
+`raio` — calling `super().__init__(x, y)` in its own `__init__`.
+
+Create `Circulo(1, 2, 5)` and print **three lines**: `x`, `y` and `raio`.'''
+hints = ['''`super()` gives access to the parent class.''', '''`super().__init__(x, y)` runs its constructor.''', '''Only then do you add the new attribute.''']
+explanation = '''
+When the subclass defines `__init__`, the parent's **stops running** — and
+`self.x` is never created. `super().__init__(x, y)` is what fixes that, and it
+has to come first, before the object is used.
+
+Forgetting it gives a half-built object: `raio` exists, `x` does not, and the
+error shows up in the first method that uses `x` — far from the cause, with
+`AttributeError: 'Circulo' object has no attribute 'x'`.
+
+`super()` with no arguments is the modern form. Calling
+`Ponto.__init__(self, x, y)` by hand also works and breaks when the hierarchy
+changes.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/189"
+title = '''Composition: having, instead of being'''
+statement = '''
+Define `class Aluno` with `nome` and `nota`, and `class Turma` that has a **list**
+of students, a method `media(self)` and a `__len__`.
+
+Create a class with `ana` (15) and `bo` (10) and print **two lines**: the number of
+students and the average with one decimal place.'''
+hints = ['''`Turma` **has** students: the list is an attribute.''', '''The average goes through the list: `sum(a.nota for a in self.alunos)`.''', '''Format with `:.1f` in the f-string.''']
+explanation = '''
+"A class **has** students" — so it is composition, an attribute, and not
+inheritance. The question that decides is always the same: "is a" or "has a".
+
+Notice what the generator expression does inside the method: `a.nota for a in
+self.alunos` reads "the grade of each student". The object hides the list and
+exposes two operations — the size and the average — which is precisely what a
+class is for.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/190"
+title = '''dataclass: the struct with everything done'''
+statement = '''
+With `@dataclass`, define `class Nota` with `aluno: str` and `valor: int = 0`.
+Print **three lines**: `Nota("ana", 15)`, the result of
+`Nota("ana", 15) == Nota("ana", 15)`, and `Nota("bo")` — which uses the default
+value.
+
+    Nota(aluno='ana', valor=15)
+    True
+    Nota(aluno='bo', valor=0)'''
+hints = ['''The decorator comes from `from dataclasses import dataclass`.''', '''Fields are declared with a type annotation: `aluno: str`.''', '''`__init__`, `__repr__` and `__eq__` come for free.''']
+explanation = '''
+`@dataclass` writes `__init__`, `__repr__` and `__eq__` for you from the declared
+fields. For a class that is mostly data, it is less code and fewer places to go
+wrong — and notice `print` already shows the field names.
+
+The annotations (`aluno: str`) are mandatory here: they are how `@dataclass` knows
+which fields there are. In ordinary Python, annotations are not checked at run
+time at all — they are for the reader and for tools like `mypy`.
+
+It is C's `struct` with `==` and printing. And with `frozen=True`, it is a constant
+`struct`.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/191"
+title = '''Sorting objects'''
+statement = '''
+Define `class Aluno` with `nome` and `nota`. Read `nome,nota` lines from stdin
+until the end of input, create one `Aluno` per line, and print `nome nota` sorted
+by decreasing grade and by name on a tie.'''
+hints = ['''Create one object per line and keep them in a list.''', '''`key` accesses the attributes: `lambda a: (-a.nota, a.nome)`.''', '''`-a.nota` sorts from largest to smallest.''']
+explanation = '''
+`key=` works the same with objects: only the way of reaching the value changes —
+`a.nota` instead of `p[1]`.
+
+The alternative is defining `__lt__` in the class, and then `sorted(alunos)` works
+without `key`. That is what you do when the class has a **natural** order (a
+date, a version); when the order depends on the context — by grade now, by name
+later — `key` is the right place.
+
+The `module`-level `import sys` followed by a class is the normal order: imports
+first, definitions next, code at the end.'''
+
+[[exercise]]
+id = "python/192"
+title = '''A bank account'''
+statement = '''
+Define `class SaldoInsuficiente(Exception)` and `class Conta` with:
+
+- `__init__(self, saldo=0)`
+- `depositar(self, valor)` — raises `ValueError` if the value is not positive
+- `retirar(self, valor)` — raises `SaldoInsuficiente` if there is not enough
+  balance
+- `__str__` returning `saldo: N`
+
+Read commands from stdin, one per line: `dep N`, `ret N` or `mostra`. Each invalid
+or refused command writes a message to **stderr** and carries on. At the end,
+print the balance in `__str__`'s format.'''
+hints = ['''The custom exception is `class SaldoInsuficiente(Exception): pass`.''', '''The methods that refuse **raise**; the caller decides what to do.''', '''In the loop, catch both exceptions together and write to stderr.''']
+explanation = '''
+It brings classes and exceptions together, which is how any domain model is
+written: the object guarantees its own rules and **refuses** what breaks them,
+instead of trusting whoever uses it.
+
+Three decisions this exercise shows:
+
+**The object validates.** `retirar` does not return `False` or print a warning: it
+raises. Returning `False` leaves the caller free to ignore it, and a silently
+negative balance is worse than a program that stops.
+
+**The custom exception distinguishes.** `SaldoInsuficiente` is not a
+`ValueError`: the caller can handle the business refusal differently from badly
+written input.
+
+**The state lives in one place.** The balance belongs to the object, and no
+outside function touches it. It is the difference between a program you can
+understand and a program with ten global variables.'''

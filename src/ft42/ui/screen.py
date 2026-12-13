@@ -182,24 +182,31 @@ _PARES = ("**", "`")
 
 
 def _abertura_pendente(linha: str, pares: tuple[str, ...]) -> str:
-    """Qual dos delimitadores fica aberto no fim desta linha, se algum.
+    """Que delimitadores ficam abertos no fim desta linha, pela ordem em que
+    abriram: `"**"`, `` "`" `` ou `` "**`" `` (código dentro de negrito).
 
-    Um só de cada vez: o conteúdo não encaixa ênfases, e dentro de um par de
-    backticks tudo o resto é literal.
+    Dentro de código tudo é literal — também o `**` de `` `**kwargs` ``. A
+    primeira versão só seguia um delimitador de cada vez e, dentro de um
+    negrito, não via os backticks: esse `**` fechava o negrito, e a página
+    `python-funcoes` mostrava `***args` e backticks soltos no ecrã.
     """
-    aberto = ""
+    codigo = negrito = False
     indice = 0
     while indice < len(linha):
-        token = next((p for p in pares if linha.startswith(p, indice)), "")
-        if not token:
+        if "`" in pares and linha[indice] == "`":
+            codigo = not codigo
             indice += 1
-            continue
-        if aberto == token:
-            aberto = ""
-        elif not aberto:
-            aberto = token
-        indice += len(token)
-    return aberto
+        elif (not codigo and "**" in pares
+              and linha.startswith("**", indice)):
+            negrito = not negrito
+            indice += 2
+        else:
+            indice += 1
+    return ("**" if negrito else "") + ("`" if codigo else "")
+
+
+def _fora_do_codigo(texto: str) -> str:
+    return re.sub(r"`[^`]*`", "", texto)
 
 
 def _equilibra(pedacos: list[str]) -> list[str]:
@@ -213,13 +220,13 @@ def _equilibra(pedacos: list[str]) -> list[str]:
 
     Só se mexe quando o parágrafo tem o delimitador **em número par**: assim um
     asterisco ou um backtick solto no texto fica como está, em vez de abrir um
-    par que nunca existiu.
+    par que nunca existiu. Os `**` contam-se fora do código.
     """
     texto = " ".join(pedacos)
-    pares = tuple(
-        par for par in _PARES
-        if texto.count(par) and texto.count(par) % 2 == 0
-    )
+    contagem = {"`": texto.count("`"),
+                "**": _fora_do_codigo(texto).count("**")}
+    pares = tuple(par for par in _PARES
+                  if contagem[par] and contagem[par] % 2 == 0)
     if not pares:
         return pedacos
     saida: list[str] = []
@@ -227,7 +234,10 @@ def _equilibra(pedacos: list[str]) -> list[str]:
     for pedaco in pedacos:
         linha = aberto + pedaco
         aberto = _abertura_pendente(linha, pares)
-        saida.append(linha + aberto)
+        #: Fecha-se ao contrário de como abriu: o código antes do negrito.
+        fecho = ("`" if aberto.endswith("`") else "") + \
+            ("**" if aberto.startswith("**") else "")
+        saida.append(linha + fecho)
     return saida
 
 
@@ -299,7 +309,13 @@ _CODE = re.compile(r"`([^`]+)`")
 
 
 #: `*assim*`, mas não um `*` solto nem o `**` do negrito, que já correu antes.
-_ITALIC = re.compile(r"(?<!\*)\*([^*\n]+)\*(?!\*)")
+#: Como no markdown, o asterisco de abertura cola-se à palavra seguinte e o de
+#: fecho à anterior: `2 * 3 * 4` numa frase não é itálico.
+_ITALIC = re.compile(r"(?<!\*)\*(?=[^\s*])([^*\n]+?)(?<=[^\s*])\*(?!\*)")
+
+#: Marca onde estava cada pedaço de código enquanto a ênfase corre à volta.
+_GUARDA = "\x00{}\x00"
+_GUARDADO = re.compile(r"\x00(\d+)\x00")
 
 
 def inline(text: str, palette: Palette) -> str:
@@ -313,10 +329,24 @@ def inline(text: str, palette: Palette) -> str:
     técnicos (`*globbing*`, `*double free*`, `*recursive*`) e os asteriscos
     apareciam em bruto no ecrã. O negrito corre **primeiro**, senão o `*` do
     itálico comia metade de cada `**`.
+
+    **O código fica de fora da ênfase.** Corria por último, e o itálico
+    via os asteriscos de dentro dele: `` `char *`, `p + 1` … `int *` `` perdia
+    os dois `*` e esmaecia o que estava no meio, `` `*p` `` ficava `p` e
+    `` `a*b*c` `` ficava `abc` — em C, o asterisco é metade do sentido. Agora
+    cada pedaço de código é posto de lado antes e volta no fim, intacto.
     """
+    guardados: list[str] = []
+
+    def guarda(m: re.Match) -> str:
+        guardados.append(m.group(1))
+        return _GUARDA.format(len(guardados) - 1)
+
+    text = _CODE.sub(guarda, text)
     text = _BOLD.sub(lambda m: palette.bold(m.group(1)), text)
     text = _ITALIC.sub(lambda m: palette.dim(m.group(1)), text)
-    return _CODE.sub(lambda m: palette.amber(m.group(1)), text)
+    return _GUARDADO.sub(
+        lambda m: palette.amber(guardados[int(m.group(1))]), text)
 
 
 class Canvas:
@@ -715,6 +745,10 @@ class Canvas:
         return "\n".join(self.lines)
 
     def show(self, clear: bool = True) -> None:
-        if clear and self.palette.enabled:
-            print("\x1b[2J\x1b[H", end="")
+        #  Limpa também sem cores quando há um terminal: no ecrã de aplicação,
+        #  um desenho que não limpa fica por cima do anterior.
+        from .terminal import LIMPAR, interativo
+
+        if clear and (self.palette.enabled or interativo()):
+            print(LIMPAR, end="")
         print(self.render())

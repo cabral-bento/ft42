@@ -1,0 +1,432 @@
+#  English text for packs/python/02-tipos.toml.
+
+[[exercise]]
+id = "python/011"
+title = '''Adding two integers'''
+statement = '''
+Read two lines from stdin, each with an integer, and print the sum.
+
+    1
+    2
+    -> 3
+
+`input()` returns **text**. `"1" + "2"` gives `"12"`, not `3`.'''
+hints = ['''`input()` returns text, even when the text is a number.''', '''`int()` converts text into an integer: `int("42")`.''', '''`a = int(input())`, again for `b`, and `print(a + b)`.''']
+explanation = '''
+The conversion is the step you cannot skip. `input()` always returns `str`, and
+`+` between texts joins them instead of adding them — so `"1" + "2"` is `"12"`.
+
+In C the conversion also exists (`atoi`), but the compiler warns when you forget
+it. Here there is no warning at all: the program runs and gives the wrong result,
+which is the worse of the two.'''
+
+[[exercise]]
+id = "python/012"
+title = '''The two divisions'''
+statement = '''
+Read two integers, `a` and `b`, and print **three lines**: the real division,
+the integer division and the remainder.
+
+    7
+    2
+    -> 3.5
+       3
+       1
+
+Use `/`, `//` and `%`, in that order, one per line.'''
+hints = ['''`/` always gives a real number, even when the division is exact.''', '''`//` is integer division and `%` is the remainder.''', '''Three `print`s, one per operator: `a / b`, `a // b`, `a % b`.''']
+explanation = '''
+They are three different operations and that is the difference from C, where `/`
+changes meaning depending on the operands' types.
+
+In Python `/` is always real — `4 / 2` gives `2.0`, with the `.0` showing — and
+`//` is always integer. There is no ambiguity and no silent type promotion.'''
+
+[[exercise]]
+id = "python/013"
+title = '''Integer division rounds down'''
+statement = '''
+Read an integer `n` (which may be negative) and print two lines: `n // 2` and
+`n % 2`.
+
+With `-7`, C would give `-3` and `-1`. Python gives something else — find out
+what, and understand why before reading the explanation.'''
+hints = ['''There is no trick: they are the same two operators as the previous exercise.''', '''The result for `-7` is not `-3`. Try it.''', '''`print(n // 2)` and `print(n % 2)`.''']
+explanation = '''
+`//` rounds **down**, not towards zero: `-7 // 2` is `-4`, because `-4` is the
+largest integer that does not exceed `-3.5`. C truncates towards zero and gives
+`-3`.
+
+The remainder follows from that: Python guarantees `a == (a // b) * b + a % b`,
+and with `-4 * 2` equal to `-8` the remainder has to be `1`. In C it is `-1`.
+
+This really matters for circular indices: `(i - 1) % n` in Python is never
+negative, and in C it is.'''
+
+[[exercise]]
+id = "python/014"
+title = '''Powers'''
+statement = '''
+Read two integers, `base` and `expoente`, and print the power.
+
+    2
+    10
+    -> 1024
+
+In Python the power has its own operator. You need no loop and no import.'''
+hints = ['''The operator has two characters.''', '''It is `**`, not `^` — `^` is bitwise exclusive or.''', '''`print(base ** expoente)`.''']
+explanation = '''
+`**` is power; `^` is bitwise XOR, as in C. Anyone who writes `2 ^ 10` expecting
+`1024` gets `8`, and the program does not complain.
+
+And notice what this can do: `2 ** 1000` gives an exact integer with 302 digits.
+In C you would need an arbitrary-precision library.'''
+
+[[exercise]]
+id = "python/015"
+title = '''Text to number, and back'''
+statement = '''
+Read a line with an integer and print **three lines**:
+
+1. the number plus 1
+2. the number as text, with a `!` stuck on the end
+3. the length of that text
+
+With `41`: `42`, `41!`, `3`.'''
+hints = ['''Keep the text in a variable before converting it: you need both.''', '''`str()` converts a number into text, and `+` joins texts.''', '''`len()` counts the characters of a text.''']
+explanation = '''
+The same information in two forms: `41` the number, which you do arithmetic
+with, and `"41"` the text, which you join and measure.
+
+`len()` of a number does not exist (`TypeError`): length is a property of text.
+To count a number's digits, you convert first: `len(str(n))`.'''
+
+[[exercise]]
+id = "python/016"
+title = '''Real numbers lie a little'''
+statement = '''
+Print **three lines**, without reading anything:
+
+1. the value of `0.1 + 0.2`
+2. the result of `0.1 + 0.2 == 0.3`
+3. the result of `abs(0.1 + 0.2 - 0.3) < 1e-9`
+
+The file is just three `print`s. What matters is what you see on the first
+line.'''
+hints = ['''There is no input: print the three expressions as they are in the statement.''', '''`==` returns `True` or `False`, and `print` shows it as it is.''', '''`print(0.1 + 0.2)`, `print(0.1 + 0.2 == 0.3)`, and the third with `abs`.''']
+explanation = '''
+`0.1` does not exist in binary, the same way `1/3` does not exist in decimal.
+What the computer stores is the nearest real, and the sum of two "nearest" values
+is off in the last bit: `0.30000000000000004`.
+
+It is not a Python defect — it is IEEE 754, the same in C, in Java and in the
+spreadsheet. The practical rule is the third line: compare with a margin
+(`1e-9`), never with `==`.
+
+For money, use an `int` of cents or the `decimal` module.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/017"
+title = '''Two decimal places'''
+statement = '''
+Read two integers, `a` and `b`, and print `a / b` with **exactly two decimal
+places**.
+
+    2
+    3
+    -> 0.67
+
+Use an f-string with `:.2f`.'''
+hints = ['''An f-string is a text with an `f` before it: `f"{x}"`.''', '''The format goes after a colon, inside the braces: `{x:.2f}`.''', '''`print(f"{a / b:.2f}")`.''']
+explanation = '''
+`:.2f` rounds to two places and **guarantees** two places: `2 / 2` comes out as
+`1.00`, not `1.0`. It is the equivalent of `printf`'s `%.2f`, with the
+expression inside the braces instead of in a separate argument.
+
+The rounding is banker's rounding (half to the nearest even), so
+`f"{2.675:.2f}"` gives `2.67`: the blame lies with the binary representation of
+`2.675`, not with the format.'''
+
+[[exercise]]
+id = "python/018"
+title = '''What is false in Python'''
+statement = '''
+Print one line for each of these values, with `True` if the value is true in an
+`if` and `False` if it is false, **in this order**:
+
+    0    1    -1    ""    "0"    []    [0]    None
+
+Eight lines. Use `bool(...)`.'''
+hints = ['''`bool()` answers exactly the question "is this true in an if?".''', '''You can put the eight values in a list and go through it with a `for`.''', '''`for v in [0, 1, -1, "", "0", [], [0], None]: print(bool(v))`''']
+explanation = '''
+The rule is "empty or zero is false": `False`, `None`, `0`, `0.0`, `""`, `[]`,
+`{}`, `()`. Everything else is true.
+
+The two that surprise: `"0"` is **true** (it is a text with one character inside)
+and so is `[0]` (it is a list with one element). What counts is being empty, not
+the content.
+
+That is why the idiom is `if lista:` and not `if len(lista) > 0:` — they say the
+same, and the first is what you read in all Python code.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/019"
+title = '''and, or and short-circuiting'''
+statement = '''
+Read two integers, `a` and `b`, and print **three lines**:
+
+1. `a and b`
+2. `a or b`
+3. `not a`
+
+Careful: `and` and `or` in Python do not return `True`/`False` — they return
+**one of the operands**. Try with `0` and `5`.'''
+hints = ['''Print the expressions directly, without `bool()` and without `if`.''', '''With `a = 0`, `a and b` does not even look at `b`.''', '''`print(a and b)`, `print(a or b)`, `print(not a)`.''']
+explanation = '''
+`and` returns the first false operand, or the last one if all are true. `or`
+returns the first true one, or the last one if all are false. Only `not` really
+returns a boolean.
+
+That is where the idiom `nome = entrada or "anónimo"` comes from: if the input is
+empty, the default value is used.
+
+And that is where short-circuiting comes from: in `a and b`, if `a` is false, `b`
+**is not evaluated**. It is what makes it safe to write `if lista and lista[0] ==
+1:` — with the list empty, the second test never runs.'''
+
+[[exercise]]
+id = "python/020"
+title = '''is is not =='''
+statement = '''
+Print **four lines**, without reading anything:
+
+1. `[1, 2] == [1, 2]`
+2. `[1, 2] is [1, 2]`
+3. `None == None`
+4. `None is None`
+
+Two lists with the same content are equal. They are not the same object.'''
+hints = ['''Four `print`s, with the four expressions exactly as written.''', '''`==` asks "do they have the same value?"; `is` asks "are they the same object?".''', '''The second line is the only one that gives `False`.''']
+explanation = '''
+`==` compares **content** and `is` compares **identity** — in C, it would be the
+difference between comparing `*a == *b` and comparing `a == b`, the pointers.
+
+Two lists written separately are two objects, so `is` gives `False` even with
+equal content.
+
+`None` is a unique object: there is **one** `None` in the whole program, and that
+is why you write `if x is None`. With small integers and short texts `is` may
+give `True` by chance, because the interpreter reuses objects — never rely on
+that.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/021"
+title = '''None is the absence of a value'''
+statement = '''
+Read a line. If it is empty, print `nada`. If it has text, print the text.
+
+Solve it with a variable that starts as `None`, and with `if x is None`. An empty
+line has to give `nada`, not an empty line.'''
+hints = ['''An empty line is false in an `if`: `if linha:` only goes in when it has text.''', '''Start with `valor = None` and only assign the line to it if it has text.''', '''At the end: `if valor is None: print("nada")` else `print(valor)`.''']
+explanation = '''
+`None` is not `0` nor `""`: it is "there is no value". The difference matters
+when `0` and `""` are legitimate answers — in an age field, `0` is an age and
+`None` is "did not answer".
+
+It is C's `NULL` without the dangerous part: using `None` where an object was
+expected gives `AttributeError` with the line pointed out, instead of a
+segfault.'''
+
+[[exercise]]
+id = "python/022"
+title = '''What type is this?'''
+statement = '''
+Read a line and print:
+
+- `inteiro` if the text is an integer (with or without a `-` sign)
+- `real` if it is a number with a decimal point
+- `texto` if it is neither
+
+With `42` -> `inteiro`. With `3.5` -> `real`. With `ola` -> `texto`.'''
+hints = ['''A text's `.isdigit()` says whether it is all digits.''', '''Remove the sign before testing: `linha.lstrip("-")`.''', '''For the real: remove **one** point with `.replace(".", "", 1)` and test the digits.''']
+explanation = '''
+There is no way to ask "does this convert?" without trying or looking at the
+characters. This version looks; the other way — trying and catching the
+`ValueError` — is the one used for real, and it shows up in the exceptions
+concept.
+
+Notice `isdigit()` on its own: it does not accept a sign, a point, or spaces.
+Whoever gives it `" 42"` gets `False`, and that is why `strip()` comes first.'''
+
+[[exercise]]
+id = "python/023"
+title = '''Characters are numbers'''
+statement = '''
+Read a line with **one** character and print two lines: its code and the next
+character in the alphabet.
+
+    A
+    -> 65
+       B
+
+With `ord()` and `chr()`.'''
+hints = ['''`ord()` gives a character's code and `chr()` does the reverse.''', '''The next character is `code + 1`, converted back.''', '''`print(ord(c))` and `print(chr(ord(c) + 1))`.''']
+explanation = '''
+It is the same as in C, where `'A'` **is** 65 and can be added to directly. The
+difference is that in Python a character is a text of length 1, not a number, so
+the conversion has to be explicit: `ord()` to go and `chr()` to come back.
+
+That is where the upper/lower case trick comes from: the distance between `'a'`
+and `'A'` is 32, in either language.'''
+
+[[exercise]]
+id = "python/024"
+title = '''Bases: binary, octal and hexadecimal'''
+statement = '''
+Read an integer and print **three lines**: the number in binary, in octal and in
+hexadecimal, with the prefixes Python adds.
+
+    255
+    -> 0b11111111
+       0o377
+       0xff'''
+hints = ['''There are three functions named after the base.''', '''They are `bin()`, `oct()` and `hex()`.''', '''Each one already returns the prefix: print the result as it comes.''']
+explanation = '''
+The prefixes are not decoration: `0b`, `0o` and `0x` are the way to write
+literals in those bases, and `int("ff", 16)` goes the other way.
+
+In C, `printf` does this with `%x` and `%o` — and has **no** `%b`. Converting to
+binary in C is a hand-written loop, which is precisely a rank 02 exercise.'''
+
+[[exercise]]
+id = "python/025"
+title = '''From hexadecimal to decimal'''
+statement = '''
+Read a line with a number in hexadecimal, **without** a prefix (for example
+`ff`), and print the value in decimal.
+
+    ff
+    -> 255
+
+`int()` takes a second argument: the base.'''
+hints = ['''`int()` accepts two arguments: the text and the base.''', '''The base of hexadecimal is 16.''', '''`print(int(input().strip(), 16))`.''']
+explanation = '''
+`int(text, base)` reads in any base from 2 to 36, and with `base=0` it deduces
+the base from the prefix: `int("0xff", 0)` gives 255.
+
+It is the equivalent of C's `strtol(text, NULL, 16)`, without `errno` and without
+the end pointer — in exchange, an invalid text raises `ValueError` instead of
+silently returning `0`.'''
+
+[[exercise]]
+id = "python/026"
+title = '''abs, min, max and sum'''
+statement = '''
+Read three integers, one per line, and print **four lines**: the smallest, the
+largest, the sum of the three, and the absolute value of the first.
+
+    -3
+    1
+    2
+    -> -3
+       2
+       0
+       3'''
+hints = ['''`min()` and `max()` accept several arguments at once.''', '''`sum()` accepts a **list**: `sum([a, b, c])`.''', '''The absolute value is `abs(a)`.''']
+explanation = '''
+These four come with the language — nothing is imported and nothing is written by
+hand. In C, `min` and `max` are macros everyone reinvents (and that evaluate
+their arguments twice, which gives bugs with `min(i++, n)`).
+
+`sum()` over an empty list gives `0`, and `min()` over an empty list gives
+`ValueError`: the sum of nothing is zero, but the smallest of nothing does not
+exist.'''
+
+[[exercise]]
+id = "python/027"
+title = '''Chained comparisons'''
+statement = '''
+Read three integers `a`, `b` and `c` and print `sim` if they are in increasing
+order (`a < b < c`), and `nao` if they are not.
+
+In Python you really write `a < b < c`, as a single condition.'''
+hints = ['''You do not need `and`: the condition is written in one go.''', '''`a < b < c` is a valid expression and means what it looks like.''', '''`if a < b < c: print("sim")` else `print("nao")`.''']
+explanation = '''
+The chain `a < b < c` is equivalent to `a < b and b < c`, with one important
+difference: `b` is evaluated **only once**. That matters when `b` is a function
+call.
+
+In C, `a < b < c` compiles and is always wrong: `a < b` gives `0` or `1`, and then
+that `0`/`1` is compared with `c`. It is one of the bugs `-Wall` does not catch,
+and that is why this is one of the differences worth remembering.'''
+
+[[exercise]]
+id = "python/028"
+title = '''Integers do not overflow'''
+statement = '''
+Read an integer `n` and print two lines: `2 ** n`, and the number of digits of
+that result.
+
+    100
+    -> 1267650600228229401496703205376
+       31
+
+No C `long long` could hold this.'''
+hints = ['''Power is `**`, as in exercise 014.''', '''To count digits, convert the number into text.''', '''`len(str(valor))` gives the number of digits.''']
+explanation = '''
+Python's `int`s have arbitrary precision: they grow up to the available memory.
+`2 ** 1000` is exact, and so is the `+ 1` of a thousand-digit number.
+
+In C, `2 << 100` on an `unsigned long long` is undefined behaviour and in
+practice gives zero. It is the reason big calculations are done in Python and the
+overflow exercises exist in the C track.'''
+
+[[exercise]]
+id = "python/029"
+title = '''divmod and compound assignment'''
+statement = '''
+Read a number of seconds and print it as `h:mm:ss`, with the minutes and seconds
+always two digits.
+
+    3725
+    -> 1:02:05
+
+`divmod(a, b)` returns the quotient and the remainder at once.'''
+hints = ['''`divmod(3725, 3600)` returns `(1, 125)`: the quotient and the remainder.''', '''You can receive both at once: `horas, resto = divmod(total, 3600)`.''', '''`:02d` in an f-string pads with zeros on the left to two digits.''']
+explanation = '''
+`divmod` does `//` and `%` in a single pass, and returns a tuple that unpacks into
+two variables. It is the idiom for converting units.
+
+`:02d` is `printf`'s `%02d`: width 2, padded with zeros. Without it, `1:2:5`,
+which is not a time.'''
+
+[[exercise]]
+id = "python/030"
+title = '''A converter with validation'''
+statement = '''
+Read a line with a temperature in Celsius (it may have decimals, it may have a
+sign) and print the same temperature in Fahrenheit, with **one** decimal place.
+
+    37
+    -> 98.6
+
+If the line is not a number, print `invalido` and nothing else.
+
+The formula is `F = C * 9 / 5 + 32`.'''
+hints = ['''Validate before converting: a `float("ola")` raises `ValueError`.''', '''A valid real has at most **one** point, and the rest are digits.''', '''At the end, `print(f"{celsius * 9 / 5 + 32:.1f}")`.''']
+explanation = '''
+It brings together everything that came before: conversion, real division,
+formatting and truth.
+
+Notice the order of `C * 9 / 5`: multiplying first keeps the precision. In C,
+with integers, `C * 9 / 5` and `C / 5 * 9` give different results — and the
+second is wrong. In Python `/` is real and both give the same, but the habit of
+multiplying first is what saves you when you go back to C.
+
+And notice what the validation does **not** do: it does not accept `1e3`, it does
+not accept `+5`, it does not accept spaces in the middle. Validating by hand is
+always like this; the honest way is to try converting and catch the error, which
+is the next concept.'''

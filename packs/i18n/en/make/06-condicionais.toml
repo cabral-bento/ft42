@@ -1,0 +1,704 @@
+#  English text for packs/make/06-condicionais.toml.
+
+[[exercise]]
+id = "make/091"
+title = '''ifeq: comparing text'''
+statement = '''
+**Write a Makefile in which `MODO` is `rapido` when the variable `O` is `2`, and
+`normal` in any other case**, with `ifeq`, and a target `mostrar` that prints
+it.
+
+Run with `make O=2 mostrar`: the output is `rapido`.'''
+hints = ['''The form is `ifeq ($(VAR),value)` … `else` … `endif`.''', '''`ifeq`, `else` and `endif` stay at the **margin**, with no TAB.''']
+explanation = '''
+`ifeq` compares text and lives at the margin: a line with a TAB is a recipe, and
+make would refuse it.
+
+It is evaluated when the Makefile is **read** — before any rule runs. So the
+condition cannot depend on anything the build produces, and that is why
+`make O=2` works: the command-line variable exists before the reading.
+
+No spaces after the comma: `ifeq ($(O), 2)` compares `$(O)` with ` 2`, and always
+fails.'''
+
+[[exercise]]
+id = "make/092"
+title = '''ifneq: empty or not'''
+statement = '''
+**Write a Makefile in which `FLAGS` appends `-g` when `DEBUG` is **not**
+empty**, with `ifneq`, and print the result.
+
+Run with `make DEBUG=1 mostrar`: the output is `-Wall -g`.'''
+hints = ['''`ifneq ($(DEBUG),)` is "DEBUG is not empty".''', '''The second argument is empty: nothing between the comma and the parenthesis.''']
+explanation = '''
+In make, the only notion of false is **empty text**. `ifneq ($(DEBUG),)` reads
+"if DEBUG holds anything".
+
+The consequence that catches everyone: `DEBUG=0` is **true**, because `0` is a
+one-character text. Whoever types `make DEBUG=0` expecting to turn debugging off
+turns it on.
+
+An honest Makefile documents this — or uses `ifeq ($(DEBUG),1)`, which compares
+with the exact value and refuses everything else.'''
+
+[[exercise]]
+id = "make/093"
+title = '''ifdef: exists or not'''
+statement = '''
+**Write a Makefile that prints `tem` when `X` is defined and `nao tem` when it is
+not**, using `ifdef`.
+
+Run with `make X=1 mostrar`: the output is `tem`.'''
+hints = ['''`ifdef VAR` takes no `$()` around the variable's name.''', '''`ifdef X` … `else` … `endif`.''']
+explanation = '''
+`ifdef` takes the variable's **name**, without `$()`. Writing `ifdef $(X)` would
+test whether a variable exists whose name is what is inside `X`, which is almost
+never what you want.
+
+And the difference from `ifneq`: `ifdef` asks whether the variable **exists**,
+even if empty. `make X= mostrar` — defined and empty — passes `ifdef` and fails
+`ifneq ($(X),)`.
+
+Which to use: `ifdef` for "it was mentioned", `ifneq` for "it has content".'''
+
+[[exercise]]
+id = "make/094"
+title = '''A mandatory variable'''
+statement = '''
+**Write a Makefile that stops with the message `define o DESTINO` when `DESTINO`
+is not defined**, and that has a target `instalar` which prints
+`a instalar em <destino>`.
+
+Run with `make DESTINO=/opt instalar`.'''
+hints = ['''`ifndef` is the opposite of `ifdef`.''', '''The `$(error ...)` inside it stops make when the condition holds.''']
+explanation = '''
+Checking preconditions while reading the Makefile is better than failing halfway
+through the build: the error appears before any file is written.
+
+`$(error ...)` prints the message with the Makefile's name and the line, and
+returns a non-zero code — which makes a continuous integration system stop, which
+is the point.
+
+And notice the message says what to **do**, not only what is wrong. A useful
+error message gives the way to fix it: `make instalar DESTINO=/opt`.'''
+
+[[exercise]]
+id = "make/095"
+title = '''A chain of conditions'''
+statement = '''
+**Write a Makefile in which `NIVEL` is `um` if `N` is `1`, `dois` if it is `2`,
+and `outro` in any other case**, with `ifeq`/`else ifeq`/`else`.
+
+Run with `make N=2 mostrar`: the output is `dois`.'''
+hints = ['''The form is `else ifeq (...)`, on a single line.''', '''One `endif` at the end closes the whole chain.''']
+explanation = '''
+`else ifeq` chains as many times as needed, and a single `endif` closes it all —
+contrary to what indentation suggests.
+
+It is make's `switch`. With many cases, an indexed variable reads better:
+
+    NIVEL_1 = um
+    NIVEL_2 = dois
+    NIVEL = $(or $(NIVEL_$(N)),outro)
+
+`$(NIVEL_$(N))` is double expansion: make expands `$(N)` first and then looks for
+the variable with that name. It is a powerful and hard-to-read idiom — and
+knowing it exists is what lets you understand someone else's Makefile.'''
+
+[[exercise]]
+id = "make/096"
+title = '''Comparing two variables'''
+statement = '''
+**With `A = x` in the Makefile, write a condition that prints `iguais` when `B`
+(coming from outside) equals `A`, and `diferentes` if not.**
+
+Run with `make B=x mostrar`: the output is `iguais`.'''
+hints = ['''Both sides of the comparison can be variables.''', '''`ifeq ($(A),$(B))` — no space after the comma.''']
+explanation = '''
+Both sides are expanded before comparing, so either one can be a variable, a
+function or text.
+
+There are two equivalent syntaxes: `ifeq ($(A),$(B))` and `ifeq "$(A)" "$(B)"`.
+The second is safer when the values may contain commas or parentheses — which
+happens with flag lists.
+
+And the comparison is of **text**, not value: `ifeq (1,01)` is false, and
+`ifeq (, )` is false because the second side has a space.'''
+
+[[exercise]]
+id = "make/097"
+title = '''strip before comparing'''
+statement = '''
+**With `A = x ` (with a trailing space), write a Makefile that prints `iguais`
+when comparing `A` with `x`** — using `strip`, because without it the comparison
+fails.'''
+hints = ['''The trailing space in the value enters the comparison.''', '''`ifeq ($(strip $(A)),x)` normalises before comparing.''']
+explanation = '''
+A space at the end of an assignment is part of the value, and invisible to the
+naked eye — it is the most frustrating of Makefile bugs, because the variable
+"looks" right and the condition does not match.
+
+`strip` solves it, and the discipline is to use it **always** when comparing
+variables that come from outside or from `$(shell ...)`: a command's output
+carries newlines, which make turns into spaces.
+
+To see the invisible spaces: `$(info [$(A)])` with the square brackets marking
+the ends.'''
+
+[[exercise]]
+id = "make/098"
+title = '''Debug mode'''
+statement = '''
+The folder has `main.c`.
+
+**Write a Makefile that appends `-g3` to `CFLAGS` when `DEBUG` is defined** and
+that builds `programa`. With `clean`, `fclean` and `.PHONY`.
+
+The steps run `make`, then `make fclean`, then `make DEBUG=1`.'''
+hints = ['''The `ifdef DEBUG` / `endif` block goes after the normal `CFLAGS`.''', '''Inside, `CFLAGS += -g3` appends without erasing the rest.''']
+explanation = '''
+It is the pattern of any project: one Makefile, two modes, no duplication. `make`
+compiles normally, `make DEBUG=1` compiles with symbols.
+
+In a real version, the block has more:
+
+    ifdef DEBUG
+        CFLAGS += -g3 -fsanitize=address
+        LDFLAGS += -fsanitize=address
+    endif
+
+`-fsanitize=address` has to appear **on both** lines — compilation and linking —
+and forgetting the second gives a missing-symbols error that does not say why. It
+is one of the errors `ft42` catches in the memory phase.
+
+And mind what this does **not** do: switching mode recompiles nothing, because
+the objects' dates have not changed. You need a `make fclean` in between, and
+that is why the next exercise exists.'''
+
+[[exercise]]
+id = "make/099"
+title = '''A debug target'''
+statement = '''
+The folder has `main.c`.
+
+**Write a Makefile with a `debug` target that appends `-g3` to `CFLAGS` only for
+it and that forces a rebuild** — with a target-specific variable
+(`debug: CFLAGS += -g3`) and `debug: re`.
+
+The steps run `make`, `make debug` and `make fclean`.'''
+hints = ['''A target-specific variable is written `target: VARIABLE += value`, outside any recipe.''', '''`debug: re` makes the target rebuild everything with the new flags.''']
+explanation = '''
+A target-specific variable applies to the rule **and to all its dependencies** —
+that is what makes `-g3` reach the object recipes, which are built because of
+`re`.
+
+And `debug: re` solves the previous exercise's problem: changing flags does not
+change file dates, so without a rebuild nothing would happen. `re` forces it.
+
+It is cleaner than `make DEBUG=1` for one reason: `make debug` is
+self-explanatory and there is no variable name to remember.'''
+
+[[exercise]]
+id = "make/100"
+title = '''?= does not beat whoever already decided'''
+statement = '''
+**Write a Makefile with `CC ?= cc` and a target `mostrar` that prints `CC`.**
+
+The steps run `make mostrar` and `make CC=clang mostrar`: the first output is
+`cc`, the second is `clang`.'''
+hints = ['''`?=` only sets the variable if it does not have a value yet.''', '''A command-line variable beats any assignment in the Makefile.''']
+explanation = '''
+A variable's value has four sources, with this priority:
+
+1. `make VAR=value` — the command line beats everything;
+2. the assignment in the Makefile;
+3. the environment variable;
+4. make's default value.
+
+`?=` is "give this value **if** nobody gave another" — and so it respects the
+environment, which is what you want for a `CC` or a `PREFIX`.
+
+With `=` instead of `?=`, the command line still wins: it is `override` that
+changes that, and it is used when a flag is mandatory (`override CFLAGS +=
+-Wall`).'''
+
+[[exercise]]
+id = "make/101"
+title = '''override: the Makefile insists'''
+statement = '''
+**Write a Makefile in which `CFLAGS` always has `-Wall`, even if someone passes
+another value on the command line**, using `override`, and print it.
+
+Run with `make CFLAGS=-O0 mostrar`: the output is `-O0 -Wall`.'''
+hints = ['''The word is `override`, before the assignment.''', '''With `+=`, it appends to what comes from outside instead of replacing it.''']
+explanation = '''
+`override` is how the Makefile beats the command line. It is used for flags that
+are not negotiable: a 42 project **has** to compile with `-Wall -Wextra -Werror`,
+and a `make CFLAGS=` should not be able to turn them off.
+
+With `+=`, the outside value is respected **and** the mandatory one is appended —
+which is better than ignoring it.
+
+It is also a warning: a Makefile that uses `override` is saying "I do not trust
+whoever calls me". It is worth it when the rule comes from the subject; not for
+preferences.'''
+
+[[exercise]]
+id = "make/102"
+title = '''Configuration in a separate file'''
+statement = '''
+The folder has `config.mk` with `CC = clang` and `OPT = -O2`.
+
+**Write a Makefile that includes it and prints `clang -O2`.**'''
+hints = ['''`include file` reads the contents at the place where it is written.''', '''What comes from there are normal variables.''']
+explanation = '''
+`include` inserts the other file's text at that point — and what comes from there
+can be anything a Makefile has: variables, rules, conditionals.
+
+That is how you separate **configuration** from **logic**: `config.mk` changes
+from machine to machine or from person to person, the Makefile does not. It is
+also what lets a big project have a ten-line Makefile and five `.mk` files.
+
+And where the `include` sits **matters**: the variables it defines only apply
+from there on, and a `?=` in the Makefile before the `include` has its default
+overridden by the file.'''
+
+[[exercise]]
+id = "make/103"
+title = '''When the included file does not exist'''
+statement = '''
+The folder does **not** have `opcional.mk`.
+
+**Write a Makefile that tries to include it without failing** and that prints
+`ok`.
+
+The difference is one character before `include`.'''
+hints = ['''`include` of a file that does not exist **stops** make.''', '''With a `-` in front, make ignores the missing file.''']
+explanation = '''
+`include` demands; `-include` tolerates. The difference exists because of one
+concrete case: automatic dependencies.
+
+On the first build, the `.d` files the compiler generates do not exist yet — an
+`include $(OBJS:.o=.d)` would stop make, and there would never be a first build.
+With `-include`, the first run ignores them and the following ones have them.
+
+The rule: `include` for what is mandatory (the project's configuration),
+`-include` for what is generated.'''
+
+[[exercise]]
+id = "make/104"
+title = '''Rules from another file'''
+statement = '''
+The folder has `regras.mk`, with a rule `extra:` that prints `vindo de fora`.
+
+**Write a Makefile that includes it and that has `extra` as the only dependency
+of an `all` target.**'''
+hints = ['''`include` brings **rules**, not just variables.''', '''`all: extra` depends on the target that came from the included file.''']
+explanation = '''
+What `include` brings is Makefile text, and that includes rules. It is the
+mechanism of any modular build system: one `.mk` per component, each with its
+own rules, and a main Makefile that includes them.
+
+The detail that catches people: the Makefile's **first** target is the default
+target, and a rule that comes from an `include` placed before it becomes the
+default target. That is why `include`s usually go at the end, or
+`.DEFAULT_GOAL := all` at the start.'''
+
+[[exercise]]
+id = "make/105"
+title = '''The compiler writes the dependencies'''
+statement = '''
+The folder has `main.c`, which includes `util.h`, and `util.h`.
+
+**Write a Makefile that compiles the object with `-MMD` in `CFLAGS`** and an
+`all` target that depends on the object. `clean` deletes the `.o` and the `.d`.
+
+After `make`, a `main.d` exists.'''
+hints = ['''`-MMD` goes in `CFLAGS` and makes the compiler write one `.d` per object.''', '''`clean` has to delete the `.d` files too: `$(OBJS:.o=.d)`.''']
+explanation = '''
+`-MMD` asks the compiler, when compiling `main.c`, to write a file `main.d` with a
+make rule inside:
+
+    main.o: main.c util.h
+
+It is information only the compiler has — it is the one that knows which headers
+the file includes, including those that come in through other headers.
+
+`-MMD` ignores the system headers; `-MD` includes them. For a project, `-MMD` is
+what you want: `stdio.h` does not change.
+
+On its own, the `.d` does nothing — it is a text file in the folder. make still
+has to read it, which is the next exercise.'''
+
+[[exercise]]
+id = "make/106"
+title = '''Automatic dependencies at work'''
+statement = '''
+With the same `main.c` and `util.h`:
+
+**Write the previous exercise's Makefile plus a `-include $(OBJS:.o=.d)`**, so
+that touching `util.h` recompiles the object.
+
+The steps are: `make`, `make` (nothing to do), `touch util.h`, `make`
+(recompiles).'''
+hints = ['''`-include $(OBJS:.o=.d)` reads the generated dependency files.''', '''It has to be `-include` and not `include`: on the first run the `.d` files do not exist.''']
+explanation = '''
+Three lines, and C's oldest problem in Makefiles goes away: changing a header now
+recompiles what depends on it.
+
+**`-MMD`** — the compiler writes `main.o: main.c util.h` into a `.d`.
+**`-include`** — make reads those rules and adds them to its own.
+**`-`** — on the first run the `.d` files do not exist, and without the `-` make
+would stop.
+
+Without this, there are two ways out and both are worse: declaring the headers by
+hand in each rule (and forgetting one) or making every object depend on every
+header (and always recompiling everything).
+
+One piece is missing, for the case where a header is **deleted** — it is `-MP`,
+in the next exercise.'''
+
+[[exercise]]
+id = "make/107"
+title = '''When a header disappears'''
+statement = '''
+With the same project, **write the Makefile with `-MMD -MP`** — and the steps
+delete `util.h` (and the line that includes it) and run `make` again.
+
+Without `-MP`, make would stop with "no rule to make target 'util.h'".'''
+hints = ['''`-MP` adds an empty rule for each header.''', '''It goes next to `-MMD`, in `CFLAGS`.''']
+explanation = '''
+The generated `.d` says `main.o: main.c util.h`. If `util.h` is deleted, make sees
+a dependency that does not exist and has no rule to build it — and stops with
+"no rule to make target".
+
+`-MP` adds an empty rule to the `.d` for each header:
+
+    util.h:
+
+A rule with no recipe and no dependencies: make accepts it as "this file exists by
+definition" and moves on, recompiling the object (because the `.c` changed).
+
+It is a line of defence against a case that always happens: renaming or deleting
+a header in the middle of a refactor.'''
+
+[[exercise]]
+id = "make/108"
+title = '''The operating system'''
+statement = '''
+**Write a Makefile that stores the result of `uname` in a variable with `:=` and
+prints `linux` when it is `Linux` and `outro` in any other case.**
+
+On this machine, the output is `linux`.'''
+hints = ['''`$(shell uname)` gives the system's name.''', '''With `:=`, the command runs once; with `=`, it would run on every use.''']
+explanation = '''
+It is the multi-platform Makefile in four lines, and it is exactly what 42's
+graphics projects need:
+
+    ifeq ($(UNAME),Darwin)
+        MLX = -framework OpenGL -framework AppKit
+    else
+        MLX = -lXext -lX11 -lm
+    endif
+
+MiniLibX links in completely different ways on Mac and Linux, and without this
+conditional the project only compiles on one of the two.
+
+The `:=` is not optional: with `=`, `uname` would run every time the variable was
+used — and in a conditional that is on every read of the Makefile.'''
+
+[[exercise]]
+id = "make/109"
+title = '''Passing a variable to the sub-make'''
+statement = '''
+The folder has a subfolder `lib` with a Makefile that prints the value of
+`$(VINDA)`.
+
+**Write the main Makefile that sets `VINDA = de cima`, exports it, and calls the
+subfolder's make** with `$(MAKE) -C lib`.
+
+The output includes `de cima`.'''
+hints = ['''`export VINDA` puts the variable in the sub-makes' environment.''', '''`$(MAKE) -C lib` runs make in the subfolder.''', '''`--no-print-directory` silences the "Entering directory" lines.''']
+explanation = '''
+Without `export`, the child Makefile does not see the variable: each `make` is a
+process, and make variables do **not** pass on by default.
+
+Three details:
+
+**`$(MAKE)` and not `make`.** `$(MAKE)` preserves the options (`-j`, `-n`) and
+avoids a warning. With a hand-written `make`, a `make -n` in the parent runs the
+child for real.
+
+**`-C lib`** goes into the folder before reading the Makefile — cleaner than
+`cd lib && make`.
+
+**`--no-print-directory`** silences the folder entry and exit lines, which
+clutter the output and say nothing.
+
+And the priority still holds: an assignment in the child Makefile beats the
+environment variable that `export` created. To force it, it is
+`$(MAKE) -C lib VINDA=...`.'''
+
+[[exercise]]
+id = "make/110"
+title = '''A library in another folder'''
+statement = '''
+The folder has `main.c` and a subfolder `libft` with `ft_zero.c` and a Makefile
+that builds `libft.a`.
+
+**Write the main Makefile that builds `programa`, linking `libft/libft.a`** — and
+that calls the subfolder's make to build it.
+
+With `all`, `clean` (which also cleans the subfolder) and `.PHONY`.'''
+hints = ['''The library is a **dependency** of the program: `$(NAME): $(OBJS) $(LIBFT)`.''', '''And it has its own rule, whose recipe is `$(MAKE) -C libft`.''', '''The library goes **after** the objects on the link line.''']
+explanation = '''
+It is the shape of every 42 project from `so_long` onwards: your code uses your
+libft, and the main Makefile delegates.
+
+Three things that have to be right:
+
+**The link order.** `$(OBJS) $(LIBFT)` and not the other way round: the linker
+reads from left to right, and a library before the objects that use it is
+discarded. It is the error that gives "undefined reference" to a function that
+really is in the library.
+
+**The library as a dependency.** Without it, make does not build it before
+linking.
+
+**The recursive `clean`.** A `make clean` that leaves the subfolder full of `.o`
+files is half a `clean` — and the moulinette checks.
+
+What this form does **not** solve: make does not know whether the library is up
+to date, so it always runs the sub-make. It is the price of the recursive
+Makefile, and it is a topic for the advanced concept.'''
+
+[[exercise]]
+id = "make/111"
+title = '''The source list depends on the condition'''
+statement = '''
+The folder has `base.c` and `extra.c`.
+
+**Write a Makefile in which `SRCS` has only `base.c` by default and also
+`extra.c` when `COM_EXTRA` is defined**, and a target `mostrar` that prints the
+list.
+
+Run with `make COM_EXTRA=1 mostrar`: the output is `base.c extra.c`.'''
+hints = ['''`+=` appends to the list that already exists.''', '''The `ifdef` / `endif` block goes between the assignment and the use.''']
+explanation = '''
+The conditional source list is the mechanism behind the **bonuses** of 42
+projects: `make bonus` compiles more files, with the same Makefile.
+
+The form subjects usually require is a target:
+
+    bonus: SRCS += $(BONUS_SRCS)
+    bonus: re
+
+And notice something this does **not** solve: the objects already compiled do
+not know the list changed. Without an `re`, a `make bonus` after a `make` links
+only what already existed. It is the same problem as debug mode, and the same
+solution.'''
+
+[[exercise]]
+id = "make/112"
+title = '''The default target is not the first one included'''
+statement = '''
+The folder has `regras.mk`, which defines a target `extra`.
+
+**Write a Makefile that includes `regras.mk` on the first line and that, in spite
+of that, has `all` as the default target** — with `.DEFAULT_GOAL`.
+
+`all` prints `o certo`. A `make` with no arguments has to run `all`.'''
+hints = ['''The default target is normally the **first** one make sees.''', '''`.DEFAULT_GOAL := all` says which it is, regardless of order.''']
+explanation = '''
+By default, the default target is the first one that appears — and an `include`
+at the top brings rules that appear before yours. The result is a `make` that
+runs the wrong target, and it takes a while to figure out why.
+
+`.DEFAULT_GOAL := all` solves it explicitly. It is also documentation: it tells
+the reader which is the Makefile's entry point.
+
+The traditional alternative is to put `all: ...` before any `include`, or to put
+the `include`s at the end. Both work; `.DEFAULT_GOAL` is the one that does not
+break when someone reorders the file.'''
+
+[[exercise]]
+id = "make/113"
+title = '''Conditional library flags'''
+statement = '''
+**Write a Makefile in which `LIBS` is `-lm` by default and `-lm -lpthread` when
+`THREADS` is defined**, and print it.
+
+Run with `make THREADS=1 mostrar`.'''
+hints = ['''It is the same pattern as the conditional `CFLAGS`.''', '''`LIBS += -lpthread` inside the `ifdef`.''']
+explanation = '''
+Link flags kept apart from compile flags is not pedantry: they are used in
+different places on the command line, and `-lpthread` in the `CFLAGS` of an
+object compilation does nothing (with a warning, at best).
+
+In `philosophers`, `-lpthread` is mandatory; in `minitalk`, it does not exist.
+Having it in a conditional variable is what allows a common Makefile across
+projects.
+
+And the order on the final line still matters: `$(CC) $(OBJS) -o $@ $(LIBS)`,
+with the libraries at the end.'''
+
+[[exercise]]
+id = "make/114"
+title = '''Two modes, two object folders'''
+statement = '''
+The folder has `main.c`.
+
+**Write a Makefile in which the objects go to `obj/release/` by default and to
+`obj/debug/` when `DEBUG` is defined**, and that builds `programa`.
+
+The steps run `make`, `make DEBUG=1` and `make fclean`.'''
+hints = ['''The objects' folder now depends on the mode: `OBJDIR = obj/$(MODO)`.''', '''The pattern rule uses the variable: `$(OBJDIR)/%.o: %.c`.''']
+explanation = '''
+Separating objects by mode solves the problem exercises 098 and 099 had: changing
+flags no longer needs an `fclean`, because each mode's objects live in different
+folders.
+
+It is what any serious build system does — and the reason `cmake` has a `build/`
+folder per configuration.
+
+The price is disk space and a pattern rule with a variable in the path, which is
+perfectly legitimate: make expands `$(OBJDIR)` before looking at the pattern.'''
+
+[[exercise]]
+id = "make/115"
+title = '''A variable that comes from the environment'''
+statement = '''
+**Write a Makefile with `CC ?= cc` and a target `mostrar`**, and run it twice:
+once normally and once with the environment variable `CC=clang` set in front of
+the command.
+
+The outputs are `cc` and `clang`.'''
+hints = ['''`?=` respects whoever already set it — including the environment.''', '''`CC=clang make mostrar` sets the variable only for that command.''']
+explanation = '''
+The environment variable is the third source in priority order: it loses to the
+command line and to the assignment in the Makefile, and beats the default value.
+
+That is why `?=` is the right form for `CC`, `CFLAGS` and `PREFIX` in a project
+that will be compiled by other people: whoever has a preference in the
+environment is respected, and whoever does not gets a sensible value.
+
+With `=` instead of `?=`, the environment is ignored — which sometimes is what
+you want (a subject's mandatory flags) and sometimes is rude.'''
+
+[[exercise]]
+id = "make/116"
+title = '''Warning without stopping'''
+statement = '''
+**Write a Makefile that warns with `$(warning sem DEBUG: a compilar em modo
+normal)` when `DEBUG` is not defined**, and that has an `all` target which
+prints `feito`.
+
+make does **not** stop: the output has the warning (on stderr) and `feito`.'''
+hints = ['''`$(warning ...)` writes and carries on; `$(error ...)` stops.''', '''It goes inside the `ifndef`, at the margin.''']
+explanation = '''
+`$(warning ...)` writes to **stderr** with the file name and line, and lets make
+carry on. It is the middle ground between `info` (which is only a message) and
+`error` (which stops).
+
+It serves to warn about an implicit choice: "you did not say anything, so I am
+using this". It is useful information and not an error.
+
+Since it goes to stderr, it does not contaminate the output of a `make -s` that
+is being piped — and that is why this exercise compares `stdout` and can tell the
+two apart.'''
+
+[[exercise]]
+id = "make/117"
+title = '''A conditional inside a recipe'''
+statement = '''
+**Write a target `verificar` whose recipe prints `existe` if the file
+`alvo.txt` exists and `falta` if not** — with a **shell** `if`, not make's.
+
+The folder does not have `alvo.txt`: the output is `falta`.'''
+hints = ['''Inside a recipe, conditions are the shell's: `if [ ... ]; then ... fi`.''', '''All on a single line, separated by `;` — each recipe line is a new shell.''']
+explanation = '''
+make's conditionals (`ifeq`) are evaluated when the Makefile is **read**; the
+shell's, when the recipe **runs**. They are different moments, and the choice is
+not one of style:
+
+**Does it depend on a variable?** make's `ifeq`.
+**Does it depend on the state of the disk during the build?** The shell's `if`.
+
+An `ifeq` cannot test a file the build itself has just created — when the
+Makefile was read, it did not exist.
+
+And the whole recipe on one line is mandatory: each line is a new process, and an
+`if` started on one line and closed on the next is a syntax error.'''
+
+[[exercise]]
+id = "make/118"
+title = '''All together: config, conditional and deps'''
+statement = '''
+The folder has `config.mk` (with `CC = cc`), `main.c` (which includes `util.h`)
+and `util.h`.
+
+**Write a Makefile that: includes `config.mk`, appends `-g3` with `ifdef DEBUG`,
+uses `-MMD -MP` with `-include` of the `.d` files, and builds `programa`.** With
+`clean`, `fclean` and `.PHONY`.'''
+hints = ['''`include config.mk` at the top brings `CC`.''', '''`-include $(DEPS)` goes at the end, after the rules.''', '''`clean` has to delete the `.d` files too.''']
+explanation = '''
+It is the Makefile of a real project, with the three missing pieces: separate
+configuration, a conditional mode, and dependencies the compiler computes.
+
+The order of lines matters in two places:
+
+**`include config.mk` before `CFLAGS`**, so that `CC` exists when it is used.
+
+**`-include $(DEPS)` after the rules.** The rules that come from the `.d` files
+have no recipe — they only add dependencies to rules that already exist — and so
+none of them may be the first in the file.
+
+And `clean` deletes the `.d` files: a `.d` left behind points to headers that may
+no longer exist, and without `-MP` that would break the next build.'''
+
+[[exercise]]
+id = "make/119"
+title = '''A project for two platforms'''
+statement = '''
+The folder has `main.c`.
+
+**Write a Makefile that detects the system with `uname` and chooses the link
+flags** — `-lm` on Linux, nothing elsewhere — and that builds `programa`.
+
+Also print, with `$(info ...)`, the line `sistema: <uname>`.'''
+hints = ['''`UNAME := $(shell uname)` stores the system.''', '''The libraries go at the **end** of the link line.''']
+explanation = '''
+It is how a project compiles on the school's Mac and on the Linux at home without
+two versions of the Makefile.
+
+The real cases at 42 are three: MiniLibX (frameworks on Mac, X11 on Linux), `-lm`
+(mandatory on Linux for `math.h` functions, included in the Mac's libc) and
+`sed -i` (which needs an empty argument on Mac).
+
+And notice `$(LIBS)` at the end of the line: the linker reads from left to right,
+and a library before the objects that use it is silently discarded. It is the
+number one cause of "undefined reference" to a function that really is there.'''
+
+[[exercise]]
+id = "make/120"
+title = '''The Makefile that explains how to use it'''
+statement = '''
+**Write a Makefile with a `help` target (and `.DEFAULT_GOAL := help`) that
+prints three lines:**
+
+    make all     constroi o programa
+    make clean   apaga os objectos
+    make DEBUG=1 compila com simbolos
+
+A `make` with no arguments has to show the help.'''
+hints = ['''`.DEFAULT_GOAL := help` makes a plain `make` show the help.''', '''Three `@echo`s with the lines in quotes.''']
+explanation = '''
+A `make` with no arguments that shows the help instead of compiling is a
+deliberate choice, and it is the one that makes sense in a project with many
+targets: nobody guesses there is a `make bonus` or a `make DEBUG=1`.
+
+In 42 projects it is **not** used, and for a concrete reason: the moulinette runs
+`make` and expects the project to be built. A default `help` would fail.
+
+Knowing the difference is the point: in a project graded by a machine, the
+default target is `all`; in a tool used by people, it is `help`.'''

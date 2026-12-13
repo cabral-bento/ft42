@@ -14,6 +14,8 @@ Duas regras:
 
 from __future__ import annotations
 
+from .idioma import L
+
 import shutil
 import subprocess
 import tempfile
@@ -59,7 +61,8 @@ class Sandbox:
     @property
     def root(self) -> Path:
         if self._root is None:
-            raise RuntimeError("a sandbox ainda nao foi criada; usa `with`")
+            raise RuntimeError(L("a sandbox ainda nao foi criada; usa `with`",
+                "the sandbox has not been created yet; use `with`"))
         return self._root
 
     def create(self) -> Path:

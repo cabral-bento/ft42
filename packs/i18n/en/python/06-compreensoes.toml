@@ -1,0 +1,396 @@
+#  English text for packs/python/06-compreensoes.toml.
+
+[[exercise]]
+id = "python/116"
+title = '''The first comprehension'''
+statement = '''
+Read a line with space-separated integers and print the list with each number
+doubled, in a list comprehension.
+
+    1 2 3
+    -> [2, 4, 6]'''
+hints = ['''The form is `[expression for item in collection]`.''', '''The expression is `n * 2`.''', '''`print([n * 2 for n in numeros])`.''']
+explanation = '''
+It reads from the middle outwards: "for each `n` in `numeros`, put `n * 2` in the
+list". The part written first is the one read second, and that inversion is what
+costs at the start.
+
+Notice you already used a comprehension to read the input:
+`[int(x) for x in input().split()]`. It is the idiom almost every program that
+reads numbers starts with.'''
+
+[[exercise]]
+id = "python/117"
+title = '''Filtering with if'''
+statement = '''
+Read a line with integers and print the list with only the positive ones.
+
+    1 -2 3
+    -> [1, 3]'''
+hints = ['''The `if` goes at the **end** of the comprehension.''', '''The expression is just `n`: you want the element as it is.''', '''`[n for n in numeros if n > 0]`.''']
+explanation = '''
+The `if` at the end **drops** elements: the list that comes out can be shorter
+than the one that went in.
+
+It is `filter` without the name, and it is the form that reads well. Compare with
+the equivalent loop: four lines, an empty list, an `append` and an `if`.'''
+
+[[exercise]]
+id = "python/118"
+title = '''Transforming and filtering at once'''
+statement = '''
+Read a line with integers and print the list of the squares of the even numbers
+**only**.
+
+    1 2 3 4
+    -> [4, 16]'''
+hints = ['''The transformation goes on the left, the filter on the right.''', '''The filter looks at the original `n`, not at the square.''', '''`[n * n for n in numeros if n % 2 == 0]`.''']
+explanation = '''
+The reading order is: go through, filter, transform. The `if` runs **before** the
+expression on the left, even though it is written after it — so the filter sees
+the original element.
+
+That matters when the transformation can blow up: `[1 / n for n in d if n != 0]`
+is correct, because the filter protects the division. Swapping the order is not
+possible, and that is good news.'''
+
+[[exercise]]
+id = "python/119"
+title = '''Comprehension over text'''
+statement = '''
+Read a line and print only the digits it has, stuck together in a text.
+
+    a1b2c3
+    -> 123
+
+If there are no digits, print an empty line.'''
+hints = ['''A `for` over a text gives one character per turn.''', '''Filter with `c.isdigit()`.''', '''Join the result with `"".join(...)`.''']
+explanation = '''
+The comprehension returns a **list** of characters; `join` turns it into text.
+There is no text comprehension: `""` with `join` is the way.
+
+It is the `ft_strfilter` libft does not have, in two operations without allocating
+anything by hand.'''
+
+[[exercise]]
+id = "python/120"
+title = '''Flattening, in one line'''
+statement = '''
+Start from `m = [[1, 2], [3], [], [4, 5]]` and print a single list with all the
+elements, in a comprehension with **two** `for`s.
+
+    [1, 2, 3, 4, 5]'''
+hints = ['''Two `for`s in the same comprehension, from left to right.''', '''The first goes through the rows, the second through each row's elements.''', '''`[x for linha in m for x in linha]`.''']
+explanation = '''
+The order of the two `for`s is the same they would have nested: the outer one
+first. Writing them the other way round gives `NameError`, because `linha` does
+not exist yet when the second `for` would use it.
+
+It is exercise 059 in one line. The `extend` version is still legitimate — and
+clearer if there are more than two levels.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/121"
+title = '''A matrix that does not get it wrong'''
+statement = '''
+Print **two lines**:
+
+1. a 2x3 matrix of zeros created with `[[0] * 3 for _ in range(2)]`, after
+   putting `9` in the first element of the first row
+2. the same with `[[0] * 3] * 2`, after the same change
+
+The two outputs are different, and that is the exercise.'''
+hints = ['''`*` on a list of lists copies the **reference**, not the list.''', '''The comprehension runs `[0] * 3` once per row: they are different lists.''', '''Change `[0][0]` in both and print both.''']
+explanation = '''
+`[[0] * 3] * 2` creates **one** list and points to it twice, so changing the
+first row changes the second. The comprehension evaluates `[0] * 3` on every turn
+and gives two independent lists.
+
+It is the aliasing of exercise 053, and here it shows up where it hurts: in a
+matrix. It is one of the hardest bugs to see, because the code looks symmetric and
+the result is not.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/122"
+title = '''Dictionary comprehension'''
+statement = '''
+Read a line with words and print a dictionary that maps each word to its length.
+
+    ana bo
+    -> {'ana': 3, 'bo': 2}'''
+hints = ['''The brackets are `{}` and the pair is written `key: value`.''', '''The key is the word, the value is `len(p)`.''', '''`{p: len(p) for p in palavras}`.''']
+explanation = '''
+The same syntax, with braces and a colon. It is the way to build an index — and an
+index is the structure that turns a linear search into an immediate lookup.
+
+If two words are the same, the second wins: a dictionary has no repeated keys. It
+is the shortest way to deduplicate **and** keep the last value of each key.'''
+
+[[exercise]]
+id = "python/123"
+title = '''Set comprehension'''
+statement = '''
+Read a line with words and print, sorted and separated by spaces, the
+**different** lengths the words have.
+
+    ana bo cid
+    -> 2 3'''
+hints = ['''With braces and no colon, the comprehension gives a **set**.''', '''A set has no repeats.''', '''Sort before printing, and convert each number into text.''']
+explanation = '''
+`{len(p) for p in palavras}` is a set: `{3, 2, 3}` becomes `{2, 3}`. With a colon
+it would be a dictionary, without braces it would be a list — three collections,
+one syntax, and the detail that tells them apart is small.
+
+The `str(t) for t in sorted(...)` inside the `join` is a **generator expression**:
+it builds no list at all, and `join` consumes it as it goes. It is exercise
+124.'''
+
+[[exercise]]
+id = "python/124"
+title = '''Adding without building the list'''
+statement = '''
+Read an integer `n` and print the sum of the squares from `1` to `n`, using a
+**generator expression** inside `sum` — with parentheses, not square brackets.
+
+    3
+    -> 14'''
+hints = ['''With parentheses instead of square brackets, no list is built.''', '''Inside a call, the function's parentheses are enough.''', '''`sum(x * x for x in range(1, n + 1))`.''']
+explanation = '''
+A generator produces one value at a time. With `n = 1000000`, the bracket version
+builds a million integers in memory and only then adds; this one adds as it goes
+and never keeps more than one.
+
+The same goes for `any`, `all`, `max`, `min` and `join`. The rule of thumb: if the
+result will be consumed **once**, use a generator.'''
+
+[[exercise]]
+id = "python/125"
+title = '''A generator runs out'''
+statement = '''
+Create a generator `g = (x for x in [1, 2, 3])` and print **two lines**: `sum(g)`
+and, right after, `sum(g)` again.
+
+The second is not 6, and that is the exercise.'''
+hints = ['''There is no trick: two sums of the same generator.''', '''The first `sum` consumes it to the end.''', '''The sum of nothing is zero.''']
+explanation = '''
+A generator is a **stream**, not a collection: going through it uses it up. The
+second `sum` gets an already exhausted generator and returns `0` — with no error
+at all, which is what makes this dangerous.
+
+The typical symptom is a function that receives "a list", goes through it twice
+and gives the right result in the tests (where they pass it a list) and the wrong
+one in production (where they pass it a generator). If you need to go through it
+twice: `dados = list(dados)`.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/126"
+title = '''any and all with generators'''
+statement = '''
+Read a line with words and print **two lines**: `True` or `False` for "does any
+have more than 5 letters?" and for "are they all lower case?"
+
+Use `any` and `all` with generator expressions.'''
+hints = ['''`any` and `all` accept a generator expression directly.''', '''`.islower()` says whether the text is all lower case.''', '''`any(len(p) > 5 for p in palavras)`.''']
+explanation = '''
+Both stop at the first element that decides — `any` at the first true one, `all`
+at the first false one — and with a generator that means the rest **are not even
+computed**.
+
+It is the difference between `any(caro(x) for x in d)` and
+`any([caro(x) for x in d])`: the second computes everything before answering. On a
+big list with a heavy function, it is the difference between instant and slow.'''
+
+[[exercise]]
+id = "python/127"
+title = '''map and filter, and why the comprehension won'''
+statement = '''
+Read a line with integers and print **two lines** with the same result — the list
+of the even numbers doubled:
+
+1. made with `map` and `filter`
+2. made with a comprehension'''
+hints = ['''`filter(function, data)` lets through what the function approves.''', '''`map(function, data)` applies the function to each element.''', '''Both return iterators: you need `list(...)` to print.''']
+explanation = '''
+The two lines do the same. The second reads from left to right; the first reads
+from the inside out and has two `lambda`s, two parentheses to close in the right
+place and a `list` on top.
+
+`map` and `filter` are still useful when the function already has a name —
+`map(int, linha.split())` is clean and idiomatic. It is with `lambda` that they
+get worse than the alternative.'''
+
+[[exercise]]
+id = "python/128"
+title = '''Sorting by a field'''
+statement = '''
+Read lines in the format `nome:idade` until the end of input and print
+`nome idade`, one per line, **sorted by age** from youngest to oldest.
+
+    ana:30
+    bo:25
+    -> bo 25
+       ana 30
+
+Read with `for linha in sys.stdin`.'''
+hints = ['''Store `(name, age)` pairs, with the age already converted to an integer.''', '''`key=` says which value to sort by: `lambda p: p[1]`.''', '''Without `int()`, `"9"` would come after `"30"`.''']
+explanation = '''
+`key=lambda p: p[1]` is "sort by the second element of each pair". It is `qsort`
+with a comparison function, without the part about returning -1, 0 or 1 — and
+without the chance of flipping the sign by accident.
+
+The conversion to integer is what decides the result: with text, the order is
+alphabetical and `"30"` comes before `"9"`.'''
+
+[[exercise]]
+id = "python/129"
+title = '''Sorting by two criteria'''
+statement = '''
+Read a line with words and print them, one per line, sorted by each word's count —
+**most frequent first** — and, on a tie, in alphabetical order. On each line,
+`palavra contagem`.
+
+    b a b c a b
+    -> b 3
+       a 2
+       c 1'''
+hints = ['''`key` can return a **tuple**: it sorts by the first, then by the second.''', '''For "largest first" on a number, use the negative: `-p[1]`.''', '''`key=lambda p: (-p[1], p[0])`.''']
+explanation = '''
+A tuple as the sort key handles multiple criteria without writing comparisons.
+And `-p[1]` is the trick to reverse **only** one of the criteria: `reverse=True`
+would reverse both, and ties would come out in reverse alphabetical order.
+
+It is exactly the shell's `sort | uniq -c | sort -rn`, with the tie-break
+`sort -rn` does not give.'''
+
+[[exercise]]
+id = "python/130"
+title = '''Dot product'''
+statement = '''
+Read two lines with the same number of integers and print the sum of the
+element-wise products.
+
+    1 2 3
+    4 5 6
+    -> 32
+
+(`1*4 + 2*5 + 3*6`)'''
+hints = ['''`zip` gives the pairs; the generator expression multiplies them.''', '''Inside the expression, the pair unpacks: `for x, y in zip(a, b)`.''', '''`sum(x * y for x, y in zip(a, b))`.''']
+explanation = '''
+One line for what in C is a loop, an accumulator and an index. And notice there is
+no index at all: `zip` gives the pairs and unpacking gives the names.
+
+It is the central operation of all linear algebra — and, in the real world, the
+reason libraries like NumPy exist, doing this in parallel over millions of
+elements.'''
+
+[[exercise]]
+id = "python/131"
+title = '''Numbering with a comprehension'''
+statement = '''
+Read a line with words and print a list of texts in the format `1:ana`, `2:bo`, …,
+built in a comprehension with `enumerate`.
+
+    ana bo
+    -> ['1:ana', '2:bo']'''
+hints = ['''`enumerate(palavras, 1)` gives `(index, word)` pairs starting at 1.''', '''The pair unpacks inside the comprehension: `for i, p in ...`.''', '''The expression is an f-string: `f"{i}:{p}"`.''']
+explanation = '''
+Unpacking inside a comprehension is what makes it usable with `enumerate`, `zip`
+and `dict.items()` — the three sources of pairs.
+
+Notice the result is a list of **texts**, and `print` shows it with quotes. To see
+it without decoration: `print("\n".join(...))`.'''
+
+[[exercise]]
+id = "python/132"
+title = '''Transposing with zip'''
+statement = '''
+Start from `m = [[1, 2, 3], [4, 5, 6]]` and print the transpose as a **list of
+lists**, using `zip(*m)`.
+
+    [[1, 4], [2, 5], [3, 6]]'''
+hints = ['''`*m` passes each row as a separate argument to `zip`.''', '''`zip` gives tuples: the transpose in tuples.''', '''Convert each tuple into a list with a comprehension.''']
+explanation = '''
+`*m` unpacks the list into the call's arguments: `zip(*m)` is `zip(m[0], m[1])`.
+`zip` joins the first elements, then the second ones — which **is** transposing.
+
+It is exercise 078 without any indices. The conversion to a list is only cosmetic:
+tuples would work the same in almost everything.
+
+And it does not work well with rows of different lengths: `zip` stops at the
+shorter one and silently loses data, as in exercise 074.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/133"
+title = '''Choosing inside the comprehension'''
+statement = '''
+Read a line with integers and print the list with the negatives replaced by `0`
+and the others as they are — **without** dropping any element.
+
+    1 -2 3
+    -> [1, 0, 3]'''
+hints = ['''Here you do not want to filter: the list must keep the same size.''', '''The choice goes **before** the `for`: `a if cond else b`.''', '''`[n if n > 0 else 0 for n in numeros]`.''']
+explanation = '''
+They are two different constructs with the same word:
+
+- `[n for n in d if cond]` — the `if` **at the end** filters, and the list
+  shrinks;
+- `[a if cond else b for n in d]` — the `if/else` **at the start** chooses, and
+  the list keeps its size.
+
+Swapping the places gives `SyntaxError` when you put `else` at the end, and a
+silently wrong result when you meant to filter and chose instead, or the other way
+round.'''
+
+[[exercise]]
+id = "python/134"
+title = '''Inverting a dictionary'''
+statement = '''
+Start from `precos = {"pao": 1, "leite": 2}` and print the inverted dictionary —
+value to key.
+
+    {1: 'pao', 2: 'leite'}'''
+hints = ['''`.items()` gives the `(key, value)` pairs.''', '''In the new dictionary, the key is the old value.''', '''`{valor: chave for chave, valor in precos.items()}`.''']
+explanation = '''
+Inverting a dictionary only works when the values are unique and immutable: with
+two equal prices, one of the keys disappears, and with a value that is a list,
+`TypeError`.
+
+It is a useful operation with a silent condition — and that is why the honest
+form, when values repeat, is a dictionary of **lists**, as in exercise 060.'''
+cases = ['''no input''']
+
+[[exercise]]
+id = "python/135"
+title = '''A complete pipeline'''
+statement = '''
+Read lines in the format `nome,nota` until the end of input. Consider only the
+lines with a grade **greater than or equal to 10**, and print, in decreasing order
+of grade (and alphabetical on a tie), one line per student:
+
+    NOME ... nota
+
+with the name in upper case, left-aligned to the width of the longest name that
+**was considered**, and the grade as two digits.
+
+    ana,15
+    bo,8
+    cid,15
+    -> ANA 15
+       CID 15
+
+If no line passes, print nothing. Read with `for linha in sys.stdin`.'''
+hints = ['''Filter as you read: only keep what passes 10.''', '''The width is the `max` of the names **kept**, not of all of them.''', '''`key=lambda p: (-p[1], p[0])` and `f"{nome:<{largura}} {nota:02d}"`.''']
+explanation = '''
+It brings the whole concept together: read, filter, transform, measure, sort by
+two criteria and format with a computed width.
+
+Two decisions the statement hides and the test catches: the width is that of the
+students who passed (a long name that failed must not widen the table), and the
+`max` of an empty list raises `ValueError` — hence the `if aprovados`.
+
+It is the shape of every program that processes data: one pass to collect, one
+calculation to decide the format, and one pass to write.'''

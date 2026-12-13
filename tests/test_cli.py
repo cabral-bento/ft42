@@ -270,7 +270,7 @@ def test_os_trilhos_aparecem_todos(db, capsys, monkeypatch):
     #: Os rótulos são chaves do catálogo desde que a interface passou a falar
     #: três línguas; o que aparece no ecrã é a tradução.
     for _, rotulo, _ in app.TRACK_SPECS:
-        assert texto(rotulo) in out, rotulo
+        assert texto(rotulo, "pt") in out, rotulo
     for nome in ("Exame cronometrado", "Biblioteca", "Projetos", "Progresso"):
         assert nome in out, nome
 
@@ -967,7 +967,7 @@ def test_o_inicio_oferece_todos_os_caminhos_desde_a_primeira_vez(
     #: Os rótulos são chaves do catálogo desde que a interface passou a falar
     #: três línguas; o que aparece no ecrã é a tradução.
     for _, rotulo, _ in app.TRACK_SPECS:
-        assert texto(rotulo) in out, rotulo
+        assert texto(rotulo, "pt") in out, rotulo
     for nome in ("Exame cronometrado", "Biblioteca", "Projetos"):
         assert nome in out, nome
     #: O caminho guiado continua a existir — como **uma** das opções.
@@ -1014,7 +1014,7 @@ def test_o_menu_nao_muda_de_forma_com_o_progresso(db, capsys, monkeypatch):
     #: Os rótulos são chaves do catálogo desde que a interface passou a falar
     #: três línguas; o que aparece no ecrã é a tradução.
     for _, rotulo, _ in app.TRACK_SPECS:
-        assert texto(rotulo) in out, rotulo
+        assert texto(rotulo, "pt") in out, rotulo
     #: E as contagens mostram o trilho inteiro feito.
     assert f"{quantos}/{quantos}" in out
 
@@ -1240,7 +1240,9 @@ def test_a_lingua_muda_de_dentro_da_biblioteca(db, capsys, monkeypatch,
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert "l língua" in out, "a tecla tem de aparecer na barra"
-    assert "Biblioteca em English" in out
+    #: A confirmação já vem na língua nova: a tecla muda a interface toda, e
+    #: não só a biblioteca, desde que as mensagens ficaram nas três línguas.
+    assert "Library in English" in out
     #: E fica guardada, como o comando `ft42 lingua`.
     assert lingua_ja_escolhida.read_text().strip() == "en"
 
@@ -1282,6 +1284,22 @@ def test_escolher_a_lingua_leva_ao_menu_e_fica_guardada(
     assert texto("menu.titulo", "en").upper() in out
     assert "O QUE QUERES FAZER" not in out.split("English")[-1]
     assert config.read_text().strip() == "en"
+
+
+def test_sem_escolher_a_interface_fica_em_ingles(
+    db, capsys, monkeypatch, tmp_path
+):
+    """Enter no primeiro ecrã, sem escolher: o menu vem em inglês, que é a
+    língua de omissão. E o ecrã da língua já fala inglês antes da escolha."""
+    from ft42 import app
+
+    monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
+    typing(monkeypatch, "")
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    out = capsys.readouterr().out
+    assert texto("lingua.nota", "en").split("**")[0] in out
+    assert texto("menu.titulo", "en").upper() in out
+    assert "O QUE QUERES FAZER" not in out
 
 
 def test_o_inicio_nao_volta_a_escolha_da_lingua(

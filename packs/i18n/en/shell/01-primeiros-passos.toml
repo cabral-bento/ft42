@@ -1,0 +1,261 @@
+#  English text for packs/shell/01-primeiros-passos.toml. Only what is read:
+#  file names and commands inside the text stay as in the original, because
+#  the cases create those exact files.
+
+[[exercise]]
+id = "shell/001"
+title = '''Where am I?'''
+statement = '''
+When you open a terminal, you are always *inside* a folder. It is called the
+current working directory.
+
+Before you can touch files, you need to know where you are. It is like looking
+at the street sign before asking for directions.
+
+**Write the command that prints the folder you are in.**'''
+hints = ['''The command has three letters and is an English abbreviation.''', '''"print working directory".''']
+explanation = '''
+`pwd` stands for **p**rint **w**orking **d**irectory.
+
+It prints the full path (called the *absolute path*) from the root of the
+system to where you are, for example `/home/cabral/Desktop`.
+
+The root of the system is `/`. Every absolute path starts with `/`, just as
+every postal address starts with the country.'''
+cases = ['''prints the current folder''', '''works in any folder''']
+
+[[exercise]]
+id = "shell/002"
+title = '''What is in here?'''
+statement = '''
+You already know where you are. Now you need to see what is in the folder.
+
+The working folder has three files: `notas.txt`, `lista.txt` and `foto.png`.
+
+**Write the command that lists the contents of the folder.**'''
+hints = ['''Two letters. It comes from "list".''']
+explanation = '''
+`ls` lists the contents of a folder: the names of the files and subfolders.
+
+With no arguments, it lists the folder you are in. With an argument, it lists
+the given folder: `ls /home` shows what is in `/home`.
+
+Notice that `ls` sorts the names alphabetically, and that it does not show files
+whose name starts with a dot — those are the next exercise.'''
+cases = ['''''', '''empty folder''']
+
+[[exercise]]
+id = "shell/003"
+title = '''Hidden files'''
+statement = '''
+Try it: this folder has a file called `.segredo` and another called
+`visivel.txt`. If you run `ls`, you only see one of them.
+
+Names that start with a dot are hidden by convention. It is where programs keep
+their settings — which is why your home folder is full of them.
+
+**List the contents of the folder including the hidden files.**'''
+hints = ['''The command is the same; you need to give it an option.''', '''Options start with `-`. This one is the first letter of "all".''']
+explanation = '''
+`ls -a` shows **a**ll — everything, including names that start with a dot.
+
+You will always see two strange entries: `.` and `..`
+
+- `.` is the folder you are in.
+- `..` is the folder above (the "parent folder").
+
+They are not tricks: they are real entries and you will use them a lot. `cd ..`
+goes up one level.'''
+cases = ['''''', '''several hidden ones''']
+
+[[exercise]]
+id = "shell/004"
+title = '''Going into a folder'''
+statement = '''
+There is a folder called `projetos` and, inside it, a file `leia-me.txt`.
+
+**Go into the `projetos` folder and then print where you are.**
+
+Write both commands, one per line.'''
+hints = ['''To change folder you use a two-letter command: "change directory".''', '''`cd projetos` goes in; then use the command from the first exercise.''']
+explanation = '''
+`cd` stands for **c**hange **d**irectory.
+
+Forms you will use every day:
+
+- `cd projetos` — goes into the `projetos` subfolder
+- `cd ..` — goes up one level
+- `cd` (on its own) — back to your home folder
+- `cd -` — back to the folder you were in before
+
+Unlike almost every command, `cd` prints nothing when it works. In the terminal,
+silence usually means success.'''
+
+[[exercise]]
+id = "shell/005"
+title = '''Reading a file'''
+statement = '''
+There is a file called `poema.txt` with three lines of text.
+
+**Write the command that shows the contents of the file on screen.**'''
+hints = ['''Three letters. It has nothing to do with cats.''', '''It comes from "concatenate". It is the command that dumps files on screen.''']
+explanation = '''
+`cat` is called that because it **concatenates**: give it several files and it
+dumps them one after the other.
+
+`cat a.txt b.txt` shows the contents of both, one after the other.
+
+For large files, `cat` fills the screen. In that case you use `less poema.txt`,
+which lets you move around (arrows to move, `q` to quit).'''
+cases = ['''''', '''one-line file''']
+
+[[exercise]]
+id = "shell/006"
+title = '''Creating a folder'''
+statement = '''
+The folder is empty.
+
+**Create a folder called `trabalhos`.**
+
+This exercise is graded by the effect on disk, not by what you print.'''
+hints = ['''Five letters: "make directory".''']
+explanation = '''
+`mkdir` stands for **m**a**k**e **dir**ectory.
+
+Two useful variants:
+
+- `mkdir -p a/b/c` creates the whole chain at once. Without `-p`, it fails if
+  `a` does not exist, because you cannot create `b` inside a folder that does
+  not exist.
+- `mkdir -p` also does not complain if the folder already exists, which makes
+  it safe in scripts.'''
+
+[[exercise]]
+id = "shell/007"
+title = '''Creating an empty file'''
+statement = '''
+**Create an empty file called `diario.txt`.**'''
+hints = ['''Five letters, an English word for what you do to a screen.''']
+explanation = '''
+`touch diario.txt` creates the file if it does not exist.
+
+The name comes from its original purpose: if the file **already** exists,
+`touch` deletes nothing — it only updates its modification date, as if you had
+"touched" it. Using `touch` on a file with content is safe.
+
+To create a file that already has text in it, you use redirection, which comes
+next.'''
+cases = ['''''', '''does not destroy an existing file''']
+
+[[exercise]]
+id = "shell/008"
+title = '''Copying'''
+statement = '''
+There is a file `original.txt` with text in it.
+
+**Make a copy of it called `copia.txt`.** The original must still be there.'''
+hints = ['''Two letters: "copy".''', '''The order is `cp <from where> <to where>`.''']
+explanation = '''
+`cp source destination` copies.
+
+The order matters and is always the same in all these commands: **from where**
+first, **to where** after.
+
+Careful: if the destination already exists, `cp` writes over it without
+warning. `cp -i` (interactive) asks first.
+
+To copy a whole folder you need `cp -r` (recursive), otherwise `cp` complains
+that the source is a folder.'''
+
+[[exercise]]
+id = "shell/009"
+title = '''Moving and renaming'''
+statement = '''
+There is a file called `rascunho.txt`.
+
+**Change its name to `final.txt`.**'''
+hints = ['''Two letters: "move".''', '''In the terminal, renaming and moving are the same operation.''']
+explanation = '''
+`mv` stands for **m**o**v**e, and it does both:
+
+- `mv a.txt b.txt` — renames (same folder, different name)
+- `mv a.txt pasta/` — moves (different folder, same name)
+- `mv a.txt pasta/b.txt` — both at the same time
+
+It makes sense: in the file system, a file's name is just an entry in a folder.
+Renaming changes that entry; moving changes it into another folder.
+
+Unlike `cp`, `mv` does not leave the original behind.'''
+cases = ['''''', '''moving into a folder''']
+
+[[exercise]]
+id = "shell/010"
+title = '''Deleting'''
+statement = '''
+The folder has two files: `manter.txt` and `lixo.txt`.
+
+**Delete `lixo.txt`.** The other one must stay.'''
+hints = ['''Two letters: "remove".''']
+explanation = '''
+`rm` stands for **r**e**m**ove.
+
+**There is no recycle bin.** What `rm` deletes is gone. There is no `Ctrl+Z`,
+no trash folder. This is the most important difference between the terminal and
+a graphical file manager.
+
+Three habits that will save you:
+
+- type the name carefully, and use Tab to complete it;
+- `rm -i` asks before each file;
+- before deleting with a pattern (`rm *.txt`), run `ls *.txt` first to see
+  exactly what is going to be deleted.'''
+
+[[exercise]]
+id = "shell/011"
+title = '''Deleting a folder'''
+statement = '''
+There is a folder `temporario` with two files inside. If you try `rm
+temporario`, the command refuses.
+
+**Delete the `temporario` folder and everything in it.**'''
+hints = ['''The command is `rm`, but it needs an option to go down into subfolders.''', '''The option is the first letter of "recursive".''']
+explanation = '''
+`rm -r temporario` deletes the folder and goes down **r**ecursively into
+everything inside it.
+
+This is the most dangerous command you will learn today. `rm -rf /` destroys a
+whole system, and `-f` (force) makes it not even complain.
+
+Rule of thumb: before typing `rm -r`, look at the path twice. In particular,
+never leave a space splitting what you meant to keep together — `rm -r / casa`
+is not the same thing as `rm -r /casa`.'''
+
+[[exercise]]
+id = "shell/012"
+title = '''Asking for help'''
+statement = '''
+Nobody memorises the options of every command. The system brings its manual
+with it.
+
+The `ls` command has an option that shows sizes in a human-readable format
+(`4.0K` instead of `4096`).
+
+**Find out which one it is and use it, together with the long listing (`-l`),
+in this folder.**
+
+To read the manual: `man ls`. To leave the manual: `q`.'''
+hints = ['''Run `man ls` and look for "human-readable".''', '''Inside `man`, you can search by typing `/human` and Enter.''', '''The option is `-h`. Join it to `-l`: one-letter options can be stuck together.''']
+explanation = '''
+Two ways to ask for help, and it is worth knowing both:
+
+- `man ls` opens the full **man**ual. Move with the arrows, search with
+  `/word`, leave with `q`.
+- `ls --help` prints a quick summary. Shorter, and it works on commands that
+  have no manual page.
+
+About joining options: `ls -l -h` and `ls -lh` are the same. One-letter options
+can be stuck together behind a single `-`. Full-name options, like `--help`,
+use two `-` and are not stuck together.
+
+Knowing how to read `man` is the difference between memorising commands and
+understanding the system.'''

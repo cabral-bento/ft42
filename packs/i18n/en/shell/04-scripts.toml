@@ -1,0 +1,283 @@
+#  English text for packs/shell/04-scripts.toml.
+
+[[exercise]]
+id = "shell/043"
+title = '''The first script'''
+statement = '''
+Until now you wrote loose commands. A script is a file with commands inside.
+
+**Create a file `ola.sh` that, when run, prints `Ola do script`.** Give it
+execute permission and run it.
+
+What your code prints on screen must be exactly `Ola do script`.'''
+hints = ['''You need three steps: create the file with the content, make it executable, run it.''', '''The first line of a script should be `#!/bin/bash`.''', '''To run a script in the current folder: `./ola.sh` — the `./` is mandatory.''']
+explanation = '''
+Three new things at once.
+
+**The shebang.** The first line `#!/bin/bash` tells the system which program
+should interpret the file. Without it, the behaviour depends on whoever calls
+it. The two characters `#!` must be the first in the file, with no space before.
+
+**The permission.** A text file is not executable by default. `chmod +x` fixes
+that.
+
+**The `./`.** To run `ola.sh` you type `./ola.sh`, not `ola.sh`. The shell only
+looks for programs in the folders listed in the `PATH` variable, and the
+current folder is not there — on purpose, for safety. `./` says explicitly
+"this file, here".
+
+The `cat > file <<'FIM' ... FIM` in the solution is called a *here-document* and
+it is the way to write several lines to a file in one go. It comes back in
+exercise 049.'''
+
+[[exercise]]
+id = "shell/044"
+title = '''Script arguments'''
+statement = '''
+**Create and run a script `saudar.sh` that takes a name as an argument and
+prints `Ola, <nome>`.**
+
+Your code will be run with the argument `Maria`, so it must print exactly
+`Ola, Maria`.'''
+hints = ['''Inside a script, the first argument is in the variable `$1`.''', '''`echo "Ola, $1"` — with double quotes, so the variable is expanded.''']
+explanation = '''
+Inside a script:
+
+| variable | meaning |
+|---|---|
+| `$0` | the name of the script itself |
+| `$1`, `$2`, ... | the first, second, ... argument |
+| `$#` | how many arguments were passed |
+| `$@` | all the arguments, each one separate |
+| `$*` | all the arguments, as a single word |
+
+The difference between `"$@"` and `"$*"` only shows when there are arguments
+with spaces, and it is almost always `"$@"` you want: it keeps each argument
+intact.
+
+Notice the **double quotes** in `echo "Ola, $1"`. If the name were
+`Maria Silva`, without quotes the shell would see two words.'''
+
+[[exercise]]
+id = "shell/045"
+title = '''Deciding in the script'''
+statement = '''
+**Create and run a script `verifica.sh` that takes the name of a file and
+prints:**
+
+- `existe` if the file exists,
+- `nao existe` if it does not.
+
+Your code will be run twice: with `presente.txt` (which exists) and with
+`ausente.txt` (which does not). It must print both answers, one per line.'''
+hints = ['''The structure is `if [ test ]; then ... else ... fi`.''', '''To test whether a file exists: `[ -f "$1" ]`''', '''The spaces inside the square brackets are mandatory.''']
+explanation = '''
+    if [ -f "$1" ]; then
+        echo 'existe'
+    else
+        echo 'nao existe'
+    fi
+
+**The spaces are mandatory.** `[` is not syntax: it is a **command**.
+`[ -f x ]` is the command `[` with the arguments `-f`, `x` and `]`. That is why
+`[-f "$1"]` gives "command not found" — it is the most common mistake of people
+starting to write scripts.
+
+File tests:
+
+- `-f` exists and is a regular file
+- `-d` exists and is a folder
+- `-e` exists, whatever it is
+- `-r`, `-w`, `-x` exists and is readable / writable / executable
+
+Text and number tests:
+
+- `[ "$a" = "$b" ]` equal texts
+- `[ "$a" -eq "$b" ]` equal numbers; also `-lt`, `-gt`, `-le`, `-ge`, `-ne`
+- `[ -z "$a" ]` empty, `[ -n "$a" ]` not empty
+
+And `fi` is `if` backwards. The same trick shows up elsewhere in the shell.'''
+
+[[exercise]]
+id = "shell/046"
+title = '''Repeating in the script'''
+statement = '''
+**Create and run a script `contar.sh` that prints the numbers from 1 to 5, one
+per line**, using a loop.'''
+hints = ['''The structure is `for variable in list; do ... done`.''', '''`for n in 1 2 3 4 5; do echo "$n"; done`''']
+explanation = '''
+    for n in 1 2 3 4 5; do
+        echo "$n"
+    done
+
+`for` goes through a list of words. The list can come from many places:
+
+- literal: `for n in 1 2 3`
+- from a pattern: `for f in *.txt`
+- from a command: `for f in $(ls)` — but prefer the pattern, which copes with
+  spaces
+- from a sequence: `for n in $(seq 1 5)`
+- from the arguments: `for arg in "$@"`
+
+There is also the arithmetic form, closer to C:
+
+    for ((n = 1; n <= 5; n++)); do echo "$n"; done
+
+`done` closes the loop, as `fi` closes the `if`.'''
+
+[[exercise]]
+id = "shell/047"
+title = '''Reading line by line'''
+statement = '''
+The file `cidades.txt` has one city per line.
+
+**Create and run a script `numerar.sh` that reads the file line by line and
+prints each line preceded by its number and a dot**, like this:
+
+    1. lisboa
+    2. porto
+    3. faro
+
+Read the file line by line with a loop, not with `cat`.'''
+hints = ['''The way to read line by line is `while read line; do ... done < file`.''', '''Use `while IFS= read -r line` — I explain why in the solution.''', '''To increment a number: `n=$((n + 1))`''']
+explanation = '''
+    while IFS= read -r linha; do
+        echo "$n. $linha"
+        n=$((n + 1))
+    done < cidades.txt
+
+Three details that look like decoration and are not:
+
+**`IFS=`** clears the field separator just for this command. Without it, `read`
+trims the spaces at the start and end of the line.
+
+**`-r`** stops `read` from interpreting the backslash. Without it, a line with
+`\n` in it is changed silently.
+
+**`done < file`** redirects the input of the whole loop. That is what feeds
+`read` on each turn.
+
+`$(( ))` is integer arithmetic: `$((n + 1))`, `$((a * b))`, `$((x % 2))`. The
+shell only does integer maths; for decimals you need `bc` or `awk`.
+
+`while IFS= read -r line` is an idiom: it is always written like that, and it
+is worth memorising.'''
+cases = ['''''', '''line with leading spaces''']
+
+[[exercise]]
+id = "shell/048"
+title = '''Exit codes and chaining'''
+statement = '''
+Every command returns a number when it finishes: `0` means success, anything
+else means failure. It is available in `$?`.
+
+**Write commands that:**
+
+1. run `ls` on a folder that exists (`boa`) and print `ok` only if it worked;
+2. run `ls` on a folder that does not exist (`ma`) and print `falhou` only if it
+   failed, without letting the error message appear on screen.
+
+The output must be exactly two lines: `ok` and `falhou`.'''
+hints = ['''`A && B` runs B only if A succeeded. `A || B` runs B only if A failed.''', '''To hide the output and the errors of `ls`: `> /dev/null 2>&1`''']
+explanation = '''
+`&&` and `||` chain commands depending on the result of the previous one:
+
+- `A && B` — runs B **only if** A succeeded (code 0)
+- `A || B` — runs B **only if** A failed (code other than 0)
+
+It is the short way to write an `if`. These two lines are the same:
+
+    comando && echo ok
+    if comando; then echo ok; fi
+
+Uses you will see everywhere:
+
+    mkdir -p pasta && cd pasta          # only goes in if it managed to create it
+    make && ./programa                  # only runs if it compiled
+    [ -f f.txt ] || echo 'falta o f.txt'
+
+And `> /dev/null 2>&1` sends normal output and errors to the black hole. The
+order matters: `2>&1` means "channel 2 goes wherever channel 1 is going **right
+now**", so it has to come **after** `> /dev/null`. The other way round, the
+errors would still go to the screen.'''
+
+[[exercise]]
+id = "shell/049"
+title = '''Writing several lines at once'''
+statement = '''
+You have already used `echo linha >> ficheiro` several times to build a file. There
+is a way to write a whole block in one go.
+
+**Create a file `config.ini` with exactly these three lines, using a
+here-document:**
+
+    [servidor]
+    porta=8080
+    host=localhost
+
+Then print the contents of the file.'''
+hints = ['''The syntax is `cat > file <<'MARK'`, then the lines, then `MARK` alone on a line.''', '''The mark can be any word. With single quotes, `<<'FIM'`, nothing is expanded.''']
+explanation = '''
+    cat > config.ini <<'FIM'
+    [servidor]
+    porta=8080
+    FIM
+
+A *here-document* hands several lines to a command through standard input. The
+final mark must be alone on its line, with no spaces before it.
+
+The difference between the two forms is important:
+
+- `<<'FIM'` — **nothing** is expanded. `$HOME` stays literally `$HOME`.
+- `<<FIM` — variables **are** expanded. `$HOME` becomes `/home/cabral`.
+
+Choose according to what you want. For configuration files with literal `$`,
+always use the quoted form, otherwise the shell eats them.
+
+There is also `<<-FIM`, which removes the tabs at the start of each line, so
+you can indent the block inside an `if` without the indentation showing in the
+result.'''
+
+[[exercise]]
+id = "shell/050"
+title = '''A robust script'''
+statement = '''
+Last exercise: put everything together in a script that behaves well.
+
+**Create and run a script `estatistica.sh` that:**
+
+1. if it does not get exactly one argument, prints `uso: estatistica.sh
+   <ficheiro>` to **standard error** and exits with code `1`;
+2. if the given file does not exist, prints `erro: <nome> nao existe` to
+   standard error and exits with code `2`;
+3. otherwise, prints `<nome>: N linhas`, where N is the number of lines.
+
+Your code will be run three times: with no arguments, with `nada.txt` (which
+does not exist), and with `dados.txt` (which exists and has 4 lines).
+
+Standard output and standard error are both compared.'''
+hints = ['''`$#` gives the number of arguments. `[ "$#" -ne 1 ]` tests whether it is not exactly one.''', '''To write to standard error: `echo 'message' >&2`''', '''`exit 1` ends the script with code 1. `!` negates a test: `[ ! -f "$1" ]`''']
+explanation = '''
+This script uses everything you have learned, and shows three habits that
+separate a script that works from a script you can trust.
+
+**Validate the arguments first.** `[ "$#" -ne 1 ]` checks the count before
+touching `$1`. A script that assumes it got what it expected fails in confusing
+ways.
+
+**Errors go to stderr, with `>&2`.** That way whoever uses your script can do
+`./estatistica.sh f.txt > resultado.txt` and still see the errors on screen,
+instead of finding them mixed into the file.
+
+**Different exit codes for different problems.** `1` for wrong usage, `2` for a
+missing file. Whoever calls the script can tell the cases apart with `$?`. `0`
+is reserved for success.
+
+Two extras worth adopting from now on:
+
+- quotes on **every** variable expansion: `"$1"`, `"$#"`, `"$linhas"`. Without
+  them, a file name with spaces breaks the script;
+- `set -euo pipefail` right after the shebang makes the script stop at the
+  first error (`-e`), refuse undefined variables (`-u`) and catch failures in
+  the middle of a pipe (`-o pipefail`). It turns silent failures into visible
+  ones.'''

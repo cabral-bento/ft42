@@ -1,6 +1,15 @@
 #  Exercícios de exame, importados do 42_examshell.
 #
 #  Gerado por tools/importar_exames.py — não editar à mão.
+#
+#  EXCEPÇÃO, corrigida à mão: os testers destes ranks no upstream não correm
+#  `./out1 <args>`, e o importador não lhes encontrava argumentos — punha um
+#  caso vazio, que quase nada testava. Os casos de broken_gnl, filter,
+#  n_queens, permutations, powerset, rip, tsp, argo, vbc, bsq e life foram
+#  escritos a partir dos exemplos de cada enunciado, e as referências de
+#  broken_gnl (era o ficheiro partido), tsp (era o esqueleto), vbc («end of
+#  file» em vez de «end of input») e powerset (o alvo 0) foram corrigidas.
+#  Reimportar apaga isto: ver CORRIGIDOS_A_MAO no importador.
 #  O que se aproveitou foram os ARGUMENTOS de teste; o tester.sh
 #  original foi descartado, porque não verificava a compilação, nem
 #  detectava sinais, nem distinguia um crash de um output vazio.
@@ -1334,7 +1343,48 @@ int	main(int argc, char **argv)
 
 """
 [[exercise.case]]
-args = []
+args = ["/dev/stdin"]
+stdin = "1"
+
+[[exercise.case]]
+args = ["/dev/stdin"]
+stdin = "\"bonjour\""
+
+[[exercise.case]]
+args = ["/dev/stdin"]
+stdin = "\"escape! \\\" \""
+
+[[exercise.case]]
+args = ["/dev/stdin"]
+stdin = "{\"tomatoes\":42,\"potatoes\":234}"
+
+[[exercise.case]]
+args = ["/dev/stdin"]
+stdin = "{\"recursion\":{\"recursion\":{\"recursion\":{\"recursion\":\"recursion\"}}}}"
+
+[[exercise.case]]
+args = ["/dev/stdin"]
+stdin = "\"unfinished string"
+
+[[exercise.case]]
+args = ["/dev/stdin"]
+stdin = "\"unfinished string 2\\\""
+
+[[exercise.case]]
+args = ["/dev/stdin"]
+stdin = "{\"no value?\":}"
+
+[[exercise.case]]
+args = ["/dev/stdin"]
+stdin = "{}"
+
+[[exercise.case]]
+args = ["/dev/stdin"]
+stdin = "{\"a\":1,}"
+
+[[exercise.case]]
+args = ["/dev/stdin"]
+stdin = "42"
 
 [[exercise]]
 id = "exame/042-vbc"
@@ -1395,99 +1445,107 @@ $> ./vbc '((6*6+7+5+8)*(1+0+4*8+7)+2)+4*(1+2)' | cat -e
 $> ./vbc '((1+3)*12+(3*(2+6))' | cat -e
 Unexpected token '2'$
 """
-solution = """
-#include "vbc.h"
+solution = '''
+#include <stdio.h>
+#include <ctype.h>
 
-char *s;
-
-void unexpected(char c)
+/*
+** Descida recursiva, um nível por precedência:
+**   soma    = produto { '+' produto }
+**   produto = fator   { '*' fator }
+**   fator   = dígito | '(' soma ')'
+** O primeiro erro fica registado e tudo o resto pára de consumir. Sem `exit`,
+** que não está nas funções permitidas.
+*/
+typedef struct s_parser
 {
-    if(c)
-        printf("Unexpected token '%c'\\n", c);
-    else
-        printf("Unexpected end of file\\n");
+	const char	*s;
+	int			erro;
+}	t_parser;
+
+static int	soma(t_parser *p);
+
+static void	inesperado(t_parser *p)
+{
+	if (p->erro)
+		return ;
+	p->erro = 1;
+	if (*p->s)
+		printf("Unexpected token '%c'\n", *p->s);
+	else
+		printf("Unexpected end of input\n");
 }
 
-int ft_product()
+static int	fator(t_parser *p)
 {
-    int a = ft_factor();
-    int b;
-    while(*s == '*')
-    {
-        s++;
-        b = ft_factor();
-        a = a * b;
-    }
-    return(a);
+	int	valor;
+
+	if (p->erro)
+		return (0);
+	if (isdigit((unsigned char)*p->s))
+		return (*p->s++ - '0');
+	if (*p->s == '(')
+	{
+		p->s++;
+		valor = soma(p);
+		if (p->erro)
+			return (0);
+		if (*p->s != ')')
+		{
+			inesperado(p);
+			return (0);
+		}
+		p->s++;
+		return (valor);
+	}
+	inesperado(p);
+	return (0);
 }
 
-int ft_sum()
+static int	produto(t_parser *p)
 {
-    int sum1 = ft_product();
-    int sum2;
-    while(*s == '+')
-    {
-        s++;
-        sum2 = ft_product();
-        sum1 = sum1 + sum2 ;
-    }
-    return(sum1);
-}
-int ft_factor()
-{
-    int n = 0;
-    if(isdigit(*s))
-        return(*s++ - '0');
-    while(*s == '(')
-    {
-        s++;
-        n = ft_sum();
-        s++;
-    }
-    return(n);
+	int	valor;
+
+	valor = fator(p);
+	while (!p->erro && *p->s == '*')
+	{
+		p->s++;
+		valor *= fator(p);
+	}
+	return (valor);
 }
 
-int check_input(char *str)
+static int	soma(t_parser *p)
 {
-    int par = 0;
-    int i = 0;
-    char last = 0;
-    while(str[i])
-    {
-        if(str[i] == '(')
-            par++;
-        else if(str[i] == ')')
-            par--;
-        else if (!isdigit(str[i]) && str[i] != '+' && str[i] != '*' && str[i] != '(' && str[i] != ')')
-            return (unexpected(str[i]), 1);
-        if(isdigit(str[i]) && isdigit(str[i+1]))
-            return(unexpected(str[i+1]), 1);
-        if(isdigit(str[i]) && isdigit(str[i+1]))
-            return(unexpected(str[i+1]), 1);
-        last = str[i];
-        i++;
-    }
-    if(par > 0)
-        return(unexpected('('), 1);
-    if(par < 0)
-        return(unexpected(')'), 1);
-    if(last == '+' || last == '*')
-        return(unexpected(0), 1);
-    return(0);
+	int	valor;
+
+	valor = produto(p);
+	while (!p->erro && *p->s == '+')
+	{
+		p->s++;
+		valor += produto(p);
+	}
+	return (valor);
 }
 
-int main(int argc, char **argv)
+int	main(int argc, char **argv)
 {
-    if(argc != 2)
-        return(1);
-    if(check_input(argv[1]))
-        return(1);
-    s = argv[1];
-    int res = ft_sum();
-    printf("%d\\n", res);
-}
+	t_parser	p;
+	int			valor;
 
-"""
+	if (argc != 2)
+		return (1);
+	p.s = argv[1];
+	p.erro = 0;
+	valor = soma(&p);
+	if (!p.erro && *p.s)
+		inesperado(&p);
+	if (p.erro)
+		return (1);
+	printf("%d\n", valor);
+	return (0);
+}
+'''
 [exercise.given]
 "vbc.h" = """
 #ifndef VBC_H
@@ -1510,4 +1568,50 @@ int check_input(char *str);
 
 """
 [[exercise.case]]
-args = []
+args = ["1"]
+
+[[exercise.case]]
+args = ["2+3"]
+
+[[exercise.case]]
+args = ["3*4+5"]
+
+[[exercise.case]]
+args = ["3+4*5"]
+
+[[exercise.case]]
+args = ["(3+4)*5"]
+
+[[exercise.case]]
+args = ["(((((2+2)*2+2)*2+2)*2+2)*2+2)*2"]
+
+[[exercise.case]]
+args = ["1+"]
+
+[[exercise.case]]
+args = ["1+2)"]
+
+[[exercise.case]]
+args = ["1+2+3+4+5"]
+
+[[exercise.case]]
+args = ["()"]
+
+[[exercise.case]]
+args = ["(1"]
+
+[[exercise.case]]
+args = ["12"]
+
+[[exercise.case]]
+args = ["2*(3+4)*5"]
+
+[[exercise.case]]
+args = [")"]
+
+[[exercise.case]]
+args = ["1++2"]
+
+[[exercise.case]]
+args = ["((((9))))"]
+

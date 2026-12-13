@@ -15,7 +15,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import app
+from . import app, project_cli, rendu
+from .core.idioma import L
 from .core import jail, runner
 from .ui import screens
 from .ui.screen import Palette, reflow
@@ -29,16 +30,19 @@ from .ui.screen import Palette, reflow
 def cmd_doctor(ctx: app.Context) -> int:
     canvas = ctx.canvas()
     palette = ctx.palette
-    canvas.label("ferramentas")
+    canvas.label(L("ferramentas", "tools", "outils"))
 
     needed = {
-        "bash": "correr os exercícios de shell",
-        "cc": "compilar C",
-        "make": "projetos com Makefile",
-        "norminette": "verificar a Norma",
-        "valgrind": "segunda opinião sobre fugas, à mão",
-        "git": "cópia que respeita o .gitignore",
-        "bwrap": "isolar a execução das respostas",
+        "bash": L("correr os exercícios de shell", "run the shell exercises"),
+        "cc": L("compilar C", "compile C"),
+        "make": L("projetos com Makefile", "projects with a Makefile"),
+        "norminette": L("verificar a Norma", "check the Norm"),
+        "valgrind": L("segunda opinião sobre fugas, à mão",
+                      "a second opinion on leaks, by hand"),
+        "git": L("cópia que respeita o .gitignore",
+                 "a copy that respects .gitignore"),
+        "bwrap": L("isolar a execução das respostas",
+                   "isolate the running of answers"),
     }
     missing = []
     largura = max(len(t) for t in needed)
@@ -54,25 +58,32 @@ def cmd_doctor(ctx: app.Context) -> int:
     #: memória ficava silenciosamente sem fazer nada — por isso sonda-se.
     if runner.sanitizer_works():
         canvas.entry(f"{palette.green('✔')} {'sanitizer'.ljust(largura)}",
-                     "detectar fugas e acessos inválidos (-fsanitize=address)")
+                     L("detectar fugas e acessos inválidos "
+                       "(-fsanitize=address)",
+                       "detect leaks and invalid accesses "
+                       "(-fsanitize=address)"))
     else:
         missing.append("libasan")
         canvas.entry(f"{palette.red('✘')} {'sanitizer'.ljust(largura)}",
-                     "sem a libasan, a fase de memória não corre: "
-                     "`sudo apt install libasan8`")
+                     L("sem a libasan, a fase de memória não corre: "
+                       "`sudo apt install libasan8`",
+                       "without libasan, the memory phase does not run: "
+                       "`sudo apt install libasan8`"))
 
-    canvas.blank().label("segurança")
+    canvas.blank().label(L("segurança", "safety", "sécurité"))
     mark = palette.green("✔") if jail.available().is_real else palette.amber("⚠")
     canvas.entry(mark, jail.describe())
 
-    canvas.blank().label("ambiente")
+    canvas.blank().label(L("ambiente", "environment", "environnement"))
     canvas.entry("python    ", sys.version.split()[0])
     #: Derivado dos trilhos, para um trilho novo entrar aqui sem se mexer nisto.
     #: A primeira versão tinha os três nomes escritos à mão, e o de Python ficou
     #: de fora do sumário sem ninguém notar.
-    partes = [f"{len(ctx.track(nome))} de {ctx.t(rotulo)}"
+    partes = [f"{len(ctx.track(nome))} " + L("de", "of", "de")
+              + f" {ctx.t(rotulo)}"
               for nome, rotulo, _ in app.TRACK_SPECS]
-    canvas.entry("conteúdo  ", " + ".join(partes))
+    canvas.entry(L("conteúdo  ", "content   ", "contenu   "),
+                 " + ".join(partes))
     from .core.library import LANGS
     from .version import VERSION
 
@@ -80,18 +91,25 @@ def cmd_doctor(ctx: app.Context) -> int:
         1 for c in ctx.library.concepts for lang in LANGS
         if ctx.library.is_translated(c, lang)
     )
-    canvas.entry("escada    ", f"{len(ctx.curriculum.concepts)} conceitos")
-    canvas.entry("biblioteca",
-                 f"{len(ctx.library.for_lang(ctx.lang))} páginas em "
-                 f"{ctx.lang}, {traduzidas} nas três línguas")
-    canvas.entry("versão    ", f"ft42 {VERSION}")
-    canvas.entry("progresso ", str(ctx.progress.path))
+    canvas.entry(L("escada    ", "ladder    ", "échelle   "),
+                 f"{len(ctx.curriculum.concepts)} "
+                 + L("conceitos", "concepts", "concepts"))
+    paginas = len(ctx.library.for_lang(ctx.lang))
+    canvas.entry(L("biblioteca", "library   ", "bibliothèque"),
+                 L(f"{paginas} páginas em {ctx.lang}, {traduzidas} nas três "
+                   "línguas",
+                   f"{paginas} pages in {ctx.lang}, {traduzidas} across the "
+                   "three languages"))
+    canvas.entry(L("versão    ", "version   ", "version   "), f"ft42 {VERSION}")
+    canvas.entry(L("progresso ", "progress  ", "progrès   "),
+                 str(ctx.progress.path))
 
     if missing:
         canvas.blank()
         canvas.text(
-            "Em falta: " + ", ".join(missing)
-            + ". Em Debian ou Ubuntu: `sudo apt install "
+            L("Em falta: ", "Missing: ", "Manquant : ") + ", ".join(missing)
+            + L(". Em Debian ou Ubuntu: ", ". On Debian or Ubuntu: ",
+                ". Sous Debian ou Ubuntu : ") + "`sudo apt install "
             + " ".join("bubblewrap" if m == "bwrap" else m for m in missing) + "`.",
             indent="  ",
         )
@@ -108,14 +126,15 @@ def cmd_list(ctx: app.Context) -> int:
         if exercise.level != level:
             level = exercise.level
             canvas.blank().raw(" " + ctx.palette.grey(
-                f"nível {level.value} — {level.label}"))
+                L("nível", "level", "niveau") + f" {level.value} — "
+                f"{level.label}"))
         number = exercise.id.split("/")[1]
         #: O `mark` já devolve o cadeado de um exercício trancado. Acrescentar
         #: outro no fim mostrava-o duas vezes na mesma linha, e o do fim nem
         #: ficava alinhado numa coluna.
         canvas.entry(f"{ctx.mark(exercise)} {number}", exercise.title, gap=2)
     canvas.blank()
-    canvas.raw(f" {ctx.palette.grey('resolvidos')} "
+    canvas.raw(f" {ctx.palette.grey(L('resolvidos', 'solved', 'résolus'))} "
                f"{ctx.palette.green(str(ctx.solved))}/{ctx.total}")
     canvas.blank()
     canvas.show(clear=False)
@@ -126,18 +145,26 @@ def cmd_next(ctx: app.Context) -> int:
     canvas = ctx.canvas()
     level = ctx.learner.level
     completed = ctx.learner.level_completed
-    canvas.raw(f" estás no nível {ctx.palette.bold(str(level.value))} — {level.label}")
+    canvas.raw(" " + L("estás no nível", "you are at level",
+                       "tu es au niveau")
+               + f" {ctx.palette.bold(str(level.value))} — {level.label}")
+    solido = completed.label if completed else L("nenhum ainda", "none yet",
+                                                 "aucun encore")
     canvas.raw(" " + ctx.palette.grey(
-        f"último nível sólido: {completed.label if completed else 'nenhum ainda'}"))
-    canvas.blank().label("a seguir")
+        L("último nível sólido: ", "last solid level: ",
+          "dernier niveau solide : ") + solido))
+    canvas.blank().label(L("a seguir", "next", "ensuite"))
     steps = ctx.learner.next_steps(limit=5, kind="exercise")
     if not steps:
-        canvas.raw(ctx.palette.grey("   nada pendente"))
+        canvas.raw(ctx.palette.grey("   " + L("nada pendente",
+                                              "nothing pending",
+                                              "rien en attente")))
     for item in steps:
         canvas.raw(f"   {ctx.palette.amber(item.id.split('/')[1])}  {item.title}")
     gaps = ctx.learner.gaps()
     if gaps:
-        canvas.blank().label("lacunas atrás")
+        canvas.blank().label(L("lacunas atrás", "gaps behind",
+                               "lacunes derrière"))
         for concept in gaps[:5]:
             canvas.raw(f"   {ctx.palette.grey('·')} {concept.name}")
     canvas.blank()
@@ -159,7 +186,8 @@ def cmd_declarar(ctx: app.Context, args) -> int:
 
     if args.esquecer and args.tudo:
         quantas = ctx.progress.forget_all()
-        print(f" {quantas} declaração(ões) apagada(s)")
+        print(" " + L(f"{quantas} declaração(ões) apagada(s)",
+                      f"{quantas} declaration(s) removed"))
         return 0
 
     alvos: list[str] = []
@@ -169,7 +197,9 @@ def cmd_declarar(ctx: app.Context, args) -> int:
         try:
             nivel = Level(args.nivel)
         except ValueError:
-            print(palette.red(f" o nível {args.nivel} não existe (0 a 5)"))
+            print(palette.red(" " + L(
+                f"o nível {args.nivel} não existe (0 a 5)",
+                f"level {args.nivel} does not exist (0 to 5)")))
             return 1
         alvos = [c.id for c in ctx.curriculum.concepts.values()
                  if c.level <= nivel]
@@ -177,9 +207,12 @@ def cmd_declarar(ctx: app.Context, args) -> int:
     for pedido in args.conceito:
         encontrado = resolver_conceito_qualquer(ctx, pedido)
         if encontrado is None:
-            print(palette.red(f" não reconheço o conceito {pedido!r}"))
-            print(palette.grey(
-                "   `ft42 progress` lista a escada; `/` procura pelo nome"))
+            print(palette.red(" " + L(
+                f"não reconheço o conceito {pedido!r}",
+                f"I do not recognise the concept {pedido!r}")))
+            print(palette.grey("   " + L(
+                "`ft42 progress` lista a escada; `/` procura pelo nome",
+                "`ft42 progress` lists the ladder; `/` searches by name")))
             return 1
         alvos.append(encontrado)
 
@@ -188,7 +221,8 @@ def cmd_declarar(ctx: app.Context, args) -> int:
 
     if args.esquecer:
         quantas = ctx.progress.forget(*alvos)
-        print(f" {quantas} de {len(alvos)} já não estão declarados")
+        print(" " + L(f"{quantas} de {len(alvos)} já não estão declarados",
+                      f"{quantas} of {len(alvos)} are no longer declared"))
         return 0
 
     #: Arrasta os pré-requisitos: quem diz saber ponteiros sabe variáveis, e
@@ -216,17 +250,21 @@ def cmd_declarar(ctx: app.Context, args) -> int:
 
     canvas = ctx.canvas()
     canvas.blank()
-    canvas.raw("  " + palette.green(
-        f"✔ {novos} conceito(s) declarado(s), com os pré-requisitos"))
+    canvas.raw("  " + palette.green(L(
+        f"✔ {novos} conceito(s) declarado(s), com os pré-requisitos",
+        f"✔ {novos} concept(s) declared, with their prerequisites")))
     canvas.blank()
-    canvas.text(
+    canvas.text(L(
         f"Exercícios ao teu alcance: **{antes}** → **{depois}**.",
+        f"Exercises within your reach: **{antes}** → **{depois}**."),
         indent="  ",
     )
     canvas.blank()
-    canvas.text(
+    canvas.text(L(
         "Para desfazer: `ft42 declarar --esquecer <conceito>`, ou "
         "`--esquecer --tudo`.",
+        "To undo: `ft42 declarar --esquecer <concept>`, or "
+        "`--esquecer --tudo`."),
         indent="  ",
     )
     canvas.blank()
@@ -239,25 +277,31 @@ def mostrar_declaracoes(ctx: app.Context) -> int:
     declaradas = sorted(ctx.progress.declarations())
     canvas = ctx.canvas()
     if not declaradas:
-        canvas.text(
+        canvas.text(L(
             "Não declaraste nada. Se já sabes uma parte, diz-lho e o que dela "
             "depende destranca:",
+            "You have declared nothing. If you already know a part, say so "
+            "and what depends on it opens up:"),
             indent="  ",
         )
         canvas.blank()
         canvas.raw("  " + ctx.palette.bold("ft42 declarar makefile"))
         canvas.raw("  " + ctx.palette.bold("ft42 declarar --nivel 2"))
         canvas.blank()
-        canvas.text(
+        canvas.text(L(
             "Isto não é batota: o que declaras não conta como conquistado nos "
             "números, e podes fazer os exercícios de qualquer forma.",
+            "This is not cheating: what you declare does not count as earned "
+            "in the numbers, and you can do the exercises anyway."),
             indent="  ",
         )
     else:
-        canvas.label(f"{len(declaradas)} conceito(s) declarado(s)")
+        canvas.label(L(f"{len(declaradas)} conceito(s) declarado(s)",
+                       f"{len(declaradas)} concept(s) declared"))
         for cid in declaradas:
             conceito = ctx.curriculum.concepts.get(cid)
-            canvas.entry(cid, conceito.name if conceito else "(desconhecido)")
+            canvas.entry(cid, conceito.name if conceito
+                         else L("(desconhecido)", "(unknown)", "(inconnu)"))
     canvas.blank()
     canvas.show(clear=False)
     return 0
@@ -296,11 +340,18 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int, clear: bool) -> int:
     O exame real é cronometrado, e praticar sem relógio treina a parte errada:
     saber resolver um exercício em vinte minutos é diferente de saber resolvê-lo.
     """
+    #: `--rank 2` é o rank 02: os ids têm dois dígitos, quem escreve não tem de
+    #: saber isso.
+    rank = rank.strip()
+    if rank.isdigit():
+        rank = f"{int(rank):02d}"
     pool = [e for e in ctx.exame if e.id.startswith(f"exame/{rank}")]
     if not pool:
         ranks = sorted({e.id.split("/")[1][:2] for e in ctx.exame})
-        print(ctx.palette.red(f" não há exercícios do rank {rank}"))
-        print(ctx.palette.grey("   disponíveis: " + ", ".join(ranks)))
+        print(ctx.palette.red(" " + L(f"não há exercícios do rank {rank}",
+                                      f"there are no rank {rank} exercises")))
+        print(ctx.palette.grey("   " + L("disponíveis: ", "available: ",
+                                         "disponibles : ") + ", ".join(ranks)))
         return 1
 
     #: Recusava quando nada estava ao alcance. Nada está trancado: avisa e
@@ -308,22 +359,31 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int, clear: bool) -> int:
     disponivel = [e for e in pool if ctx.learner.can_do(e.id)]
 
     canvas = ctx.canvas()
-    canvas.title(f"Exame rank {rank}  —  {minutos} minutos")
+    canvas.title(L(f"Exame rank {rank}  —  {minutos} minutos",
+                   f"Exam rank {rank}  —  {minutos} minutes"))
     canvas.blank()
-    quantos = (f"{len(disponivel)} exercício(s) ao teu alcance"
+    quantos = (L(f"{len(disponivel)} exercício(s) ao teu alcance",
+                 f"{len(disponivel)} exercise(s) within your reach")
                if disponivel else
-               f"Os {len(pool)} exercícios deste rank vêm acima de onde estás")
-    canvas.text(
+               L(f"Os {len(pool)} exercícios deste rank vêm acima de onde "
+                 "estás",
+                 f"The {len(pool)} exercises of this rank come above where "
+                 "you are"))
+    canvas.text(L(
         f"{quantos}. O cronómetro aparece no cabeçalho e, quando acabar, a "
         "sessão termina — como no exame real. O progresso fica guardado de "
         "qualquer forma.",
+        f"{quantos}. The clock shows in the header and, when it runs out, "
+        "the session ends — like the real exam. Your progress is saved "
+        "either way."),
         indent="  ",
     )
     canvas.blank()
     canvas.show(clear=False)
 
     ctx.start_clock(minutos)
-    return app.run(ctx, screens.Track(f"exame/{rank}", f"exame {rank}"),
+    return app.run(ctx, screens.Track(f"exame/{rank}",
+                                      L("exame", "exam") + f" {rank}"),
                    clear=clear)
 
 
@@ -348,8 +408,14 @@ def resolver_conceito(
     folded = _search.fold(alvo)
     conceitos = list(ctx.library.concepts)
 
-    def nome(c: str) -> str:
-        return _search.fold(ctx.curriculum.concepts[c].name)
+    #: Os nomes na língua activa **e** no original: em inglês o conceito
+    #: `ponteiro` chama-se "pointers", e `ler ponteiros` deixava de casar com
+    #: o nome e caía em `aritmetica-ponteiros`, que o tem no id.
+    originais = {c.id: c.name for c in getattr(ctx, "_conceitos", [])}
+
+    def nomes(c: str) -> list[str]:
+        return [_search.fold(n) for n in
+                {ctx.curriculum.concepts[c].name, originais.get(c, "")} if n]
 
     #: Da mais precisa para a mais tolerante:
     #: 1. o id exacto depois de normalizar;
@@ -369,10 +435,12 @@ def resolver_conceito(
     #: 6. um prefixo comum de pelo menos quatro letras.
     passagens = (
         [c for c in conceitos if _search.fold(c) == folded],
-        [c for c in conceitos if nome(c) == folded],
+        [c for c in conceitos if folded in nomes(c)],
         [c for c in conceitos
-         if _search.fold(c).startswith(folded) or nome(c).startswith(folded)],
-        [c for c in conceitos if folded in _search.fold(c) or folded in nome(c)],
+         if _search.fold(c).startswith(folded)
+         or any(n.startswith(folded) for n in nomes(c))],
+        [c for c in conceitos
+         if folded in _search.fold(c) or any(folded in n for n in nomes(c))],
         [c for c in conceitos if _search.fold(c) in folded],
         [c for c in conceitos
          if len(folded) >= 4 and _search.fold(c)[:4] == folded[:4]],
@@ -385,95 +453,6 @@ def resolver_conceito(
     return None, []
 
 
-def cmd_projeto(ctx: app.Context, path: Path, auditoria: bool = False) -> int:
-    """Avalia um projeto. Nunca escreve no original."""
-    from .core.project import audit_script, detect, evaluate, load_subjects
-
-    palette = ctx.palette
-    path = path.resolve()
-    subjects = load_subjects()
-    if not subjects:
-        print(palette.red(" não há contratos de projeto em packs/projetos/"))
-        return 1
-
-    subject = detect(path, subjects)
-    if subject is None:
-        print(palette.red(f" não reconheci nenhum projeto em {path}"))
-        print(palette.grey(
-            "   contratos disponíveis: " + ", ".join(sorted(subjects))))
-        return 1
-
-    if auditoria:
-        script = audit_script(subject)
-        if script is None:
-            print(palette.amber(
-                f" o {subject.name} não tem script de auditoria"))
-            print(palette.grey(
-                "   só os projetos que se avaliam dentro de uma VM têm"))
-            return 1
-        print(script)
-        return 0
-
-    canvas = ctx.canvas()
-    canvas.title(f"{subject.name}  —  {path.name}")
-    canvas.raw(" " + palette.grey(
-        f"contrato {subject.version} · "
-        + ("auditoria dentro da VM" if subject.audit_only
-           else "avaliado numa cópia isolada")))
-    canvas.blank()
-    canvas.show(clear=False)
-
-    report = evaluate(path, subject)
-
-    canvas = ctx.canvas()
-    if report.ok and not report.findings:
-        canvas.raw("  " + palette.green(palette.bold("✔ nada a apontar")))
-    for finding in report.sorted_findings():
-        mark, colour = {
-            50: ("✘", palette.red),
-            40: ("✘", palette.red),
-            30: ("✘", palette.red),
-            20: ("⚠", palette.amber),
-            10: ("·", palette.cyan),
-        }[int(finding.severity)]
-        canvas.raw("  " + colour(palette.bold(f"{mark} {finding.title}")))
-        #: O achado sabe o ficheiro e a linha, e nunca os imprimia: o relatório
-        #: dizia "Norma: libft.h" quando tinha "libft.h:63" na mão. Saber a
-        #: linha é a diferença entre corrigir e procurar.
-        onde = finding.location
-        if onde and onde not in finding.title:
-            canvas.raw("    " + palette.cyan(onde))
-        if finding.why:
-            canvas.text(finding.why, indent="    ", markup=False)
-        if finding.fix:
-            for line in reflow(finding.fix, canvas.width, "    "):
-                canvas.raw(palette.grey(line))
-        if finding.evidence:
-            for line in finding.evidence.splitlines()[:6]:
-                canvas.raw(palette.grey("      " + line[:canvas.width - 8]))
-        canvas.blank()
-
-    counts = {
-        "bloqueiam": sum(1 for f in report.findings
-                         if int(f.severity) >= 50),
-        "falham": sum(1 for f in report.findings
-                      if 30 <= int(f.severity) < 50),
-        "avisos": sum(1 for f in report.findings if int(f.severity) == 20),
-        "dicas": sum(1 for f in report.findings if int(f.severity) == 10),
-    }
-    canvas.rule()
-    veredito = (palette.green(palette.bold("a moulinette aceitaria")) if report.ok
-                else palette.red(palette.bold("a moulinette rejeitaria")))
-    canvas.raw(" " + veredito + palette.grey(
-        "   " + " · ".join(f"{v} {k}" for k, v in counts.items() if v)))
-    if subject.notes.strip():
-        canvas.blank().label("nota sobre o subject")
-        canvas.text(subject.notes, indent="  ")
-    canvas.blank()
-    canvas.show(clear=False)
-    return report.exit_code
-
-
 def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
     """O Common Core por milestone, ou o caminho de um projeto.
 
@@ -482,48 +461,60 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
     """
     canvas = ctx.canvas()
     if not ctx.projetos:
-        canvas.raw(" o índice dos projetos está vazio").blank().show(clear=False)
+        canvas.raw(" " + L("o índice dos projetos está vazio",
+                           "the project index is empty")).blank().show(
+                               clear=False)
         return 1
 
     if projeto:
         alvo = next((p for p in ctx.projetos
                      if projeto.lower() in (p.id, p.nome.lower(), p.pasta)), None)
         if alvo is None:
-            canvas.raw(f" não conheço o projeto {ctx.palette.bold(projeto)}")
-            canvas.raw(" " + ctx.palette.grey(
-                "`ft42 percurso` lista os que conheço"))
+            canvas.raw(" " + L("não conheço o projeto", "I do not know the "
+                               "project", "je ne connais pas le projet")
+                       + f" {ctx.palette.bold(projeto)}")
+            canvas.raw(" " + ctx.palette.grey(L(
+                "`ft42 percurso` lista os que conheço",
+                "`ft42 percurso` lists the ones I know")))
             canvas.blank().show(clear=False)
             return 1
         plano = ctx.caminho(alvo)
         canvas.raw(f" {ctx.palette.bold(alvo.etiqueta)}  "
                    + ctx.palette.grey(f"milestone {alvo.milestone:02d} · "
-                                      f"versão {alvo.versao}"
-                                      + (f" · produz {alvo.produz}"
+                                      + L("versão", "version") + f" "
+                                      f"{alvo.versao}"
+                                      + (" · " + L("produz", "produces")
+                                         + f" {alvo.produz}"
                                          if alvo.produz else "")))
         if alvo.nota:
-            canvas.raw(" " + ctx.palette.grey(alvo.nota))
-        canvas.blank().label("o que pressupõe que saibas")
+            canvas.raw(" " + ctx.palette.grey(alvo.nota_lida))
+        canvas.blank().label(L("o que pressupõe que saibas",
+                               "what it assumes you know",
+                               "ce qu'il suppose que tu saches"))
         for etapa in plano.etapas:
             feitos = sum(1 for i in etapa.exercicios
                          if ctx.progress.stats(i).solved)
             detalhe = []
             if etapa.pagina:
-                detalhe.append("página")
+                detalhe.append(L("página", "page", "page"))
             if etapa.exercicios:
                 detalhe.append(f"{feitos}/{len(etapa.exercicios)}")
             if not detalhe:
-                detalhe.append("sem material ainda")
-            canvas.entry(f"nível {int(etapa.nivel)}",
+                detalhe.append(L("sem material ainda", "no material yet",
+                                 "pas encore de matériel"))
+            canvas.entry(L("nível", "level", "niveau") + f" {int(etapa.nivel)}",
                          f"{etapa.nome}  "
                          + ctx.palette.grey(" · ".join(detalhe)))
         seguinte = plano.proximo(ctx.progress)
         canvas.blank()
-        canvas.raw(f" {ctx.palette.grey('caminho')} "
+        canvas.raw(f" {ctx.palette.grey(L('caminho', 'path', 'chemin'))} "
                    f"{ctx.palette.green(str(plano.resolvidos(ctx.progress)))}"
                    f"/{plano.total_exercicios}"
-                   f"   {ctx.palette.grey('manual')} {plano.total_paginas}")
+                   f"   {ctx.palette.grey(L('manual', 'manual'))} "
+                   f"{plano.total_paginas}")
         if seguinte is not None:
-            canvas.raw(" " + ctx.palette.grey("a seguir: ")
+            canvas.raw(" " + ctx.palette.grey(L("a seguir: ", "next: ",
+                                                "ensuite : "))
                        + ctx.palette.amber(seguinte))
         canvas.blank().show(clear=False)
         return 0
@@ -538,11 +529,12 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
             if total:
                 partes.append(f"{feitos}/{total}")
             if alvo.contrato:
-                partes.append("avaliável")
+                partes.append(L("avaliável", "testable", "évaluable"))
             canvas.entry(f"  {alvo.id}", ctx.palette.grey(" · ".join(partes)))
     canvas.blank()
-    canvas.raw(" " + ctx.palette.grey(
-        "`ft42 percurso <projeto>` mostra o caminho de um deles"))
+    canvas.raw(" " + ctx.palette.grey(L(
+        "`ft42 percurso <projeto>` mostra o caminho de um deles",
+        "`ft42 percurso <project>` shows the path to one of them")))
     canvas.blank()
     canvas.show(clear=False)
     return 0
@@ -551,10 +543,12 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
 def cmd_reset(ctx: app.Context, token: str) -> int:
     exercise = ctx.resolve(token)
     if exercise is None:
-        print(ctx.palette.red(f" não encontrei {token!r}"))
+        print(ctx.palette.red(" " + L(f"não encontrei {token!r}",
+                                      f"I did not find {token!r}")))
         return 1
     ctx.progress.reset(exercise.id)
-    print(f" histórico de {exercise.id} apagado")
+    print(" " + L(f"histórico de {exercise.id} apagado",
+                  f"history of {exercise.id} erased"))
     return 0
 
 
@@ -563,87 +557,183 @@ def cmd_reset(ctx: app.Context, token: str) -> int:
 # ---------------------------------------------------------------------------
 
 
+class Parser(argparse.ArgumentParser):
+    """O `argparse` com erros que ajudam.
+
+    O de origem imprime o uso inteiro e uma linha em inglês técnico
+    («invalid choice: 'projet' (choose from 'shell', 'percurso', …)»), e sai.
+    Este diz o que não percebeu, propõe o mais parecido que existe, e lembra
+    onde está a ajuda. Os subcomandos herdam-no: o `add_subparsers` cria-os
+    com a classe de quem os pede.
+    """
+
+    #: Os argumentos que se estão a ler. O `main` pode recebê-los de quem o
+    #: chama (os testes), por isso não se pode olhar para o `sys.argv`.
+    argv: list[str] = []
+
+    def error(self, message: str):  # noqa: D102
+        import difflib
+        import re
+
+        from .core.idioma import t
+
+        lang = _lingua_antes_de_ler(Parser.argv)
+        palavra = ""
+        opcoes: list[str] = []
+        linha = message
+        escolha = re.search(
+            r"argument ([^:]+): invalid choice: '([^']*)' \(choose from (.*)\)",
+            message)
+        if escolha:
+            argumento, palavra = escolha.group(1), escolha.group(2)
+            #  Entre aspas até ao Python 3.11, sem elas a partir do 3.12.
+            opcoes = [o.strip(" '") for o in escolha.group(3).split(",")]
+            if argumento != "command":
+                #: `ft42 lingua xx` dizia «não conheço o comando 'xx'» — o
+                #: comando existe, o valor é que não.
+                linha = t("erro.valor", lang, nome=palavra,
+                          validos=", ".join(opcoes))
+            else:
+                linha = t("erro.comando", lang, nome=palavra)
+                #: `ft42 --lnag en`: o argparse salta a opção que não conhece
+                #: e queixa-se do `en`, que fica no lugar do comando. O engano
+                #: é a opção, e é dela que se fala.
+                conhecidas = self._todas_as_opcoes()
+                errada = next(
+                    (a for a in Parser.argv
+                     if a.startswith("-") and a.split("=")[0] not in conhecidas),
+                    None)
+                if errada is not None:
+                    palavra = errada.split("=")[0]
+                    opcoes = conhecidas
+                    linha = t("erro.opcao", lang, nome=palavra)
+        tipo = re.search(r"argument ([^:]+): invalid \w+ value: '([^']*)'",
+                         message)
+        if tipo:
+            #: `ft42 declarar --nivel x`: a frase do argparse vinha crua, em
+            #: inglês técnico, em qualquer língua.
+            linha = t("erro.valor_opcao", lang, nome=tipo.group(2),
+                      opcao=tipo.group(1))
+        resto = re.search(r"unrecognized arguments: (.*)", message)
+        if resto:
+            palavra = resto.group(1).split()[0]
+            opcoes = self._todas_as_opcoes()
+            linha = (t("erro.opcao", lang, nome=palavra)
+                     if palavra.startswith("-")
+                     else t("erro.argumentos", lang, resto=resto.group(1)))
+        perto = difflib.get_close_matches(palavra, opcoes, n=1, cutoff=0.5) \
+            if palavra else []
+        print(f" ft42: {linha}", file=sys.stderr)
+        if perto:
+            print("   " + t("erro.talvez", lang, sugestao=perto[0]),
+                  file=sys.stderr)
+        print("   " + t("erro.ajuda", lang), file=sys.stderr)
+        raise SystemExit(2)
+
+
+    def _todas_as_opcoes(self) -> list[str]:
+        """As opções deste parser e as do subcomando que se escreveu.
+
+        Uma opção desconhecida de um subcomando chega aqui, ao de cima, que só
+        conhece as globais: `ft42 project --verbse` propunha `--versao`.
+        """
+        opcoes = list(self._option_string_actions)
+        sub = self._subparsers._group_actions[0].choices \
+            if self._subparsers else {}
+        usados = [a for a in Parser.argv if a in sub]
+        for nome in usados[:1]:
+            opcoes = list(sub[nome]._option_string_actions) + opcoes
+        return opcoes
+
+
+def _lingua_antes_de_ler(argv: list[str]) -> str:
+    """A língua para os erros de argumentos, que vêm antes de haver contexto."""
+    if "--lang" in argv:
+        i = argv.index("--lang")
+        if i + 1 < len(argv) and argv[i + 1] in app.LANGS:
+            return argv[i + 1]
+    return app.saved_lang()
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = Parser(
         prog="ft42",
-        description="Prática e testes para o percurso da 42. "
-                    "Sem argumentos, abre o início.",
+        description=L("Prática e testes para o percurso da 42. "
+                      "Sem argumentos, abre o início.",
+                      "Practice and testing for the 42 curriculum. "
+                      "With no arguments, opens the home screen."),
     )
     parser.add_argument("--db", type=Path, default=None,
-                        help="ficheiro de progresso alternativo")
+                        help=L("ficheiro de progresso alternativo", "an alternative progress file"))
     parser.add_argument("--no-color", action="store_true",
-                        help="desligar as cores")
+                        help=L("desligar as cores", "turn colours off"))
     parser.add_argument("--no-clear", action="store_true",
-                        help="não limpar o ecrã entre desenhos")
+                        help=L("não limpar o ecrã entre desenhos", "do not clear the screen between drawings"))
     parser.add_argument("--width", type=int, default=None,
-                        help="forçar a largura, para testar o desenho")
+                        help=L("forçar a largura, para testar o desenho", "force the width, to test the drawing"))
     parser.add_argument("--lang", choices=("pt", "en", "fr"), default=None,
-                        help="língua da biblioteca nesta execução")
+                        help=L("língua da biblioteca nesta execução", "the language for this run"))
     parser.add_argument("--versao", action="store_true",
-                        help="mostrar a versão e o que mudou")
+                        help=L("mostrar a versão e o que mudou", "show the version and what changed"))
     parser.add_argument("--ci", action="store_true",
-                        help="modo não interativo: avalia, imprime e sai")
+                        help=L("modo não interativo: avalia, imprime e sai", "non-interactive mode: evaluate, print and exit"))
+    parser.add_argument("--debug", action="store_true",
+                        help=L("mostrar o erro completo quando algo corre mal", "show the full error when something goes wrong"))
 
     subparsers = parser.add_subparsers(dest="command")
     shell_parser = subparsers.add_parser(
-        "shell", help="abrir um exercício de shell (número, id ou título)")
+        "shell", help=L("abrir um exercício de shell (número, id ou título)", "open a shell exercise (number, id or title)"))
     shell_parser.add_argument("exercise", nargs="?")
     percurso_parser = subparsers.add_parser(
-        "percurso", help="o Common Core por milestone, ou um projeto")
+        "percurso", help=L("o Common Core por milestone, ou um projeto", "the Common Core by milestone, or one project"))
     percurso_parser.add_argument("projeto", nargs="?", default="",
-                                 help="id, nome ou pasta (ex. libft, py00)")
-    subparsers.add_parser("list", help="listar todos os exercícios")
-    subparsers.add_parser("next", help="o nível e o que fazer a seguir")
-    subparsers.add_parser("progress", help="progresso detalhado")
+                                 help=L("id, nome ou pasta (ex. libft, py00)", "id, name or folder (e.g. libft, py00)"))
+    subparsers.add_parser("list", help=L("listar todos os exercícios", "list every exercise"))
+    subparsers.add_parser("next", help=L("o nível e o que fazer a seguir", "your level and what to do next"))
+    subparsers.add_parser("progress", help=L("progresso detalhado", "detailed progress"))
     subparsers.add_parser(
         "doctor",
-        help="ferramentas, segurança e conteúdo (com --ci valida os packs)")
+        help=L("ferramentas, segurança e conteúdo (com --ci valida os packs)", "tools, safety and content (with --ci, validates the packs)"))
     lib_parser = subparsers.add_parser(
-        "ler", help="abrir uma página da biblioteca (conceito ou parte do nome)")
+        "ler", help=L("abrir uma página da biblioteca (conceito ou parte do nome)", "open a library page (concept or part of its name)"))
     lib_parser.add_argument("concept", nargs="?")
     lang_parser = subparsers.add_parser(
-        "lingua", help="escolher a língua da biblioteca")
+        "lingua", help=L("escolher a língua da biblioteca", "choose the language"))
     lang_parser.add_argument("lang", choices=("pt", "en", "fr"))
     decl = subparsers.add_parser(
         "declarar",
-        help="dizer que já sabes um conceito, e destrancar o que dele depende")
+        help=L("dizer que já sabes um conceito, e destrancar o que dele depende", "say you already know a concept, and open what depends on it"))
     decl.add_argument("conceito", nargs="*",
-                      help="ids ou nomes de conceitos (ver `ft42 progress`)")
+                      help=L("ids ou nomes de conceitos (ver `ft42 progress`)", "concept ids or names (see `ft42 progress`)"))
     decl.add_argument("--nivel", type=int, metavar="N",
-                      help="declara tudo até ao nível N (0 a 5)")
+                      help=L("declara tudo até ao nível N (0 a 5)", "declare everything up to level N (0 to 5)"))
     decl.add_argument("--esquecer", action="store_true",
-                      help="retira a declaração em vez de a fazer")
+                      help=L("retira a declaração em vez de a fazer", "remove the declaration instead of making it"))
     decl.add_argument("--tudo", action="store_true",
-                      help="com --esquecer, apaga todas as declarações")
+                      help=L("com --esquecer, apaga todas as declarações", "with --esquecer, remove every declaration"))
 
     exam_parser = subparsers.add_parser(
-        "exame", help="sessão de exame cronometrada, como a real")
+        "exame", help=L("sessão de exame cronometrada, como a real", "a timed exam session, like the real one"))
     exam_parser.add_argument("--minutos", type=int, default=180,
-                             help="duração da sessão (por omissão 180)")
+                             help=L("duração da sessão (por omissão 180)", "session length (180 by default)"))
     exam_parser.add_argument("--rank", default="02",
-                             help="de que rank praticar (02 a 06)")
-    proj_parser_pre = None
-    proj_parser = subparsers.add_parser(
-        "projeto", help="avaliar um projeto (a pasta actual, por omissão)")
-    proj_parser.add_argument(
-        "--auditoria", action="store_true",
-        help="mostra o script de auditoria de um projeto que se audita dentro "
-             "de uma VM (Born2beroot)")
-    proj_parser.add_argument("path", nargs="?", default=".")
+                             help=L("de que rank praticar (02 a 06)", "which rank to practise (02 to 06)"))
+    project_cli.add_parser(subparsers)
+    rendu.add_parser(subparsers)
     reset_parser = subparsers.add_parser(
-        "reset", help="apagar o histórico de um exercício")
+        "reset", help=L("apagar o histórico de um exercício", "erase the history of an exercise"))
     reset_parser.add_argument("exercise")
     return parser
 
 
 def cmd_versao(ctx: app.Context) -> int:
-    from .version import CHANGELOG, VERSION
+    from .version import CHANGELOG, CHANGELOG_EN, VERSION
 
     canvas = ctx.canvas()
     canvas.title(f"ft42 {VERSION}")
-    canvas.blank().label("o que mudou")
+    canvas.blank().label(L("o que mudou", "what changed", "ce qui a changé"))
     for versao, texto in CHANGELOG:
-        canvas.entry(versao, texto)
+        canvas.entry(versao, L(texto, CHANGELOG_EN.get(versao, texto)))
     canvas.blank()
     canvas.show(clear=False)
     return 0
@@ -659,7 +749,8 @@ def cmd_conteudo(ctx: app.Context) -> int:
     from .core.shellex import ShellRunner
 
     canvas = ctx.canvas()
-    canvas.label("validação do conteúdo")
+    canvas.label(L("validação do conteúdo", "content validation",
+                   "validation du contenu"))
     problemas = 0
 
     for nome, pack, fabrica in (
@@ -671,55 +762,112 @@ def cmd_conteudo(ctx: app.Context) -> int:
         falhas = []
         for exercise in pack:
             report = fabrica(exercise).check(exercise.solution)
-            if not report.ok:
+            #: `resolvido` e não `ok`: uma referência que não compila não
+            #: culpa o aluno, e o `ok` deixava-a passar — o broken_gnl e o
+            #: tsp estiveram assim sem esta validação dar por nada.
+            if not report.resolvido:
                 falhas.append(exercise.id)
         problemas += len(falhas)
         marca = ctx.palette.green("✔") if not falhas else ctx.palette.red("✘")
         canvas.raw(f"  {marca} {nome:<8} {len(pack) - len(falhas)}/{len(pack)}"
-                   f" referências passam")
+                   + L(" referências passam", " references pass",
+                       " références passent"))
         for bad in falhas[:5]:
             canvas.raw(ctx.palette.red(f"      {bad}"))
+        #: Cada trilho leva minutos: mostra-se quando acaba, em vez de ficar
+        #: tudo calado até ao fim.
+        canvas.show(clear=False)
+        canvas.lines.clear()
 
     puxados = set()
     for exercise in ctx.exercises:
         puxados |= set(exercise.teaches) | set(exercise.requires)
     falta = ctx.library.missing(sorted(puxados), ctx.lang)
     marca = ctx.palette.green("✔") if not falta else ctx.palette.amber("⚠")
-    canvas.raw(f"  {marca} {'biblioteca':<8} "
-               f"{len(puxados) - len(falta)}/{len(puxados)} conceitos "
-               f"puxados têm página em {ctx.lang}")
+    canvas.raw(f"  {marca} {L('biblioteca', 'library'):<8} "
+               f"{len(puxados) - len(falta)}/{len(puxados)} "
+               + L(f"conceitos puxados têm página em {ctx.lang}",
+                   f"concepts in use have a page in {ctx.lang}"))
     for bad in falta[:5]:
         canvas.raw(ctx.palette.amber(f"      {bad}"))
 
     paridade = ctx.library.parity_problems()
     if paridade:
         problemas += len(paridade)
-        canvas.raw(f"  {ctx.palette.red('✘')} paridade entre traduções")
+        canvas.raw(f"  {ctx.palette.red('✘')} "
+                   + L("paridade entre traduções", "parity between "
+                       "translations"))
         for bad in paridade[:5]:
             canvas.raw(ctx.palette.red(f"      {bad}"))
 
     try:
         subjects = load_subjects()
-        canvas.raw(f"  {ctx.palette.green('✔')} {'projetos':<8} "
-                   f"{len(subjects)} contrato(s): " + ", ".join(sorted(subjects)))
+        canvas.raw(f"  {ctx.palette.green('✔')} "
+                   f"{L('projetos', 'projects'):<8} "
+                   f"{len(subjects)} " + L("contrato(s): ", "contract(s): ")
+                   + ", ".join(sorted(subjects)))
     except Exception as exc:  # noqa: BLE001
         problemas += 1
-        canvas.raw(f"  {ctx.palette.red('✘')} contratos: {exc}")
+        canvas.raw(f"  {ctx.palette.red('✘')} "
+                   + L("contratos: ", "contracts: ") + f"{exc}")
 
     canvas.blank().rule()
     if problemas:
-        canvas.raw(" " + ctx.palette.red(ctx.palette.bold(
-            f"{problemas} problema(s) no conteúdo")))
+        canvas.raw(" " + ctx.palette.red(ctx.palette.bold(L(
+            f"{problemas} problema(s) no conteúdo",
+            f"{problemas} problem(s) in the content"))))
     else:
-        canvas.raw(" " + ctx.palette.green(ctx.palette.bold(
-            "o conteúdo está consistente")))
+        canvas.raw(" " + ctx.palette.green(ctx.palette.bold(L(
+            "o conteúdo está consistente", "the content is consistent",
+            "le contenu est cohérent"))))
     canvas.blank()
     canvas.show(clear=False)
     return 1 if problemas else 0
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Lê os argumentos e corre, sem deixar sair um traceback.
+
+    Três finais que não são o normal, e nenhum deve parecer um programa
+    partido. Ctrl-C: sai em silêncio, como qualquer ferramenta de terminal.
+    A saída fechada a meio (`ft42 list | head`): também em silêncio. Um erro
+    que não se esperava: uma linha a dizer o quê, e como ver o resto.
+    """
+    from .core import idioma
+
+    Parser.argv = list(sys.argv[1:] if argv is None else argv)
+    #: A ajuda do argparse e os erros de argumentos já saem na língua certa.
+    idioma.define(_lingua_antes_de_ler(Parser.argv))
     args = build_parser().parse_args(argv)
+    try:
+        return _main(args)
+    except KeyboardInterrupt:
+        print(file=sys.stderr)
+        return 130
+    except BrokenPipeError:
+        #  Quem lia fechou: não há a quem dizer nada. Redirigir o stdout para
+        #  /dev/null evita o segundo erro do Python ao fechar.
+        import os
+
+        try:
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        except OSError:
+            pass
+        return 141
+    except Exception as exc:  # noqa: BLE001
+        if args.debug:
+            raise
+        from .core.idioma import t
+
+        lang = args.lang or app.saved_lang()
+        print(" ft42: " + t("erro.interno", lang,
+                            erro=f"{type(exc).__name__}: {exc}"),
+              file=sys.stderr)
+        print("   " + t("erro.debug", lang), file=sys.stderr)
+        return 1
+
+
+def _main(args) -> int:
     palette = Palette(enabled=False) if args.no_color else None
 
     with app.Context(args.db, palette=palette, width=args.width,
@@ -748,13 +896,18 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "exame":
             return cmd_exame(ctx, args.rank, args.minutos, clear)
 
-        if args.command == "projeto":
-            return cmd_projeto(ctx, Path(args.path), args.auditoria)
+        if args.command == "rendu":
+            return rendu.cmd_rendu(ctx, args)
+        if args.command == "project":
+            return project_cli.cmd_project(ctx, args)
 
         if args.command == "lingua":
             app.save_lang(args.lang)
+            from .core import idioma
             from .core.library import LANG_NAMES
-            print(f" língua da biblioteca: {LANG_NAMES[args.lang]}")
+            idioma.define(args.lang)
+            print(" " + L("língua", "language", "langue")
+                  + f": {LANG_NAMES[args.lang]}")
             return 0
 
         if args.command == "ler":
@@ -763,17 +916,24 @@ def main(argv: list[str] | None = None) -> int:
                 if alvo is None:
                     if varias:
                         print(ctx.palette.amber(
-                            f" {args.concept.strip()!r} dá para várias páginas:"))
+                            f" {args.concept.strip()!r} "
+                            + L("dá para várias páginas:",
+                                "matches several pages:",
+                                "correspond à plusieurs pages :")))
                         for c in varias:
                             print(ctx.palette.grey(
                                 f"   ft42 ler {c}"
                                 f"   ({ctx.curriculum.concepts[c].name})"))
                     else:
-                        print(ctx.palette.red(
-                            f" não encontrei uma página para "
-                            f"{args.concept.strip()!r}"))
-                        print(ctx.palette.grey(
-                            "   `ft42 ler` sem argumentos abre o índice"))
+                        print(ctx.palette.red(" " + L(
+                            "não encontrei uma página para",
+                            "I did not find a page for",
+                            "je n'ai pas trouvé de page pour")
+                            + f" {args.concept.strip()!r}"))
+                        print(ctx.palette.grey("   " + L(
+                            "`ft42 ler` sem argumentos abre o índice",
+                            "`ft42 ler` with no arguments opens the index",
+                            "`ft42 ler` sans argument ouvre l'index")))
                     return 1
                 return app.run(ctx, screens.LibraryPage(alvo), clear=clear)
             return app.run(ctx, screens.LibraryIndex(), clear=clear)
@@ -785,7 +945,9 @@ def main(argv: list[str] | None = None) -> int:
             if args.exercise:
                 exercise = ctx.resolve(args.exercise)
                 if exercise is None:
-                    print(ctx.palette.red(f" não encontrei {args.exercise!r}"))
+                    print(ctx.palette.red(" " + L(
+                        f"não encontrei {args.exercise!r}",
+                        f"I did not find {args.exercise!r}")))
                     return 1
                 #: Sem desvio por uma parede: `ft42 shell make/030` abre o
                 #: exercício, e o aviso vai dentro dele.

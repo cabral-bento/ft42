@@ -1,0 +1,432 @@
+#  English text for packs/exames/rank01-011-write.toml.
+
+[[exercise]]
+id = "exame/011-ft_putchar"
+title = '''ft_putchar'''
+statement = '''
+Assignment name  : ft_putchar
+Expected files   : ft_putchar.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a function that writes a character on the screen.
+
+The prototype is:
+
+    void	ft_putchar(char c);
+
+The `main.c` that comes with the exercise calls it; do not write it yourself.'''
+hints = ['''`write` takes a descriptor, an **address** and a size.''', '''The address of a variable is obtained with `&`.''', '''`write(1, &c, 1);`''']
+explanation = '''
+The first line of C you write at 42, and the most common mistake is
+`write(1, c, 1)`: `write` wants an **address**, and passing the value makes the
+kernel try to read memory at address 65 (if the character is `'A'`).
+
+Descriptor `1` is stdout. `2` is stderr, and that is where error messages go.
+
+And `write` returns how many bytes it wrote, or `-1`. In exams it is ignored; in a
+real program, a partial write is possible and has to be handled.'''
+cases = ['''three characters''']
+
+[[exercise]]
+id = "exame/011-print_alphabet"
+title = '''print_alphabet'''
+statement = '''
+Assignment name  : print_alphabet
+Expected files   : print_alphabet.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that prints the alphabet in lower case, on one line, followed by
+a newline.
+
+Example:
+
+$> ./print_alphabet | cat -e
+abcdefghijklmnopqrstuvwxyz$
+$>'''
+hints = ['''The lower-case letters are **consecutive** codes: from `'a'` to `'z'`.''', '''A `char` is incremented like a number: `c++`.''', '''The loop runs while `c <= 'z'`.''']
+explanation = '''
+The three ranges of the ASCII table are contiguous, and that is what makes this
+loop work: `'a'` is 97, `'z'` is 122, and everything in between is a letter.
+
+Notice the counter **is** the character: there is no conversion at all. A `char`
+in C is a small number, and it is incremented like any other.
+
+`write(1, "\n", 1)` passes the address of a literal, which is a two-byte array
+(`'\n'` and `'\0'`). **One** byte is written: the `'\0'` is not printed.'''
+cases = ['''the alphabet''']
+
+[[exercise]]
+id = "exame/011-print_reverse_alphabet"
+title = '''print_reverse_alphabet'''
+statement = '''
+Assignment name  : print_reverse_alphabet
+Expected files   : print_reverse_alphabet.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that prints the alphabet in lower case backwards, on one line,
+followed by a newline.
+
+Example:
+
+$> ./print_reverse_alphabet | cat -e
+zyxwvutsrqponmlkjihgfedcba$
+$>'''
+hints = ['''Start at `'z'` and go down.''', '''The condition is `c >= 'a'`.''', '''The decrement is `c--`.''']
+explanation = '''
+The mirror of the previous one, and it serves one purpose: the stopping
+condition. With `c > 'a'`, the `'a'` does not come out; with `c >= 'a'`, it does.
+
+And there is a type trap you do not see here that shows up with `unsigned char`: a
+loop that goes below zero never ends, because `unsigned` has no negatives. With
+`char` (which is signed) the loop stops; with `unsigned char`, `c--` at zero gives
+255 and the loop starts over.'''
+cases = ['''backwards''']
+
+[[exercise]]
+id = "exame/011-print_digits"
+title = '''print_digits'''
+statement = '''
+Assignment name  : print_digits
+Expected files   : print_digits.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that prints the digits from 0 to 9, on one line, followed by a
+newline.
+
+Example:
+
+$> ./print_digits | cat -e
+0123456789$
+$>'''
+hints = ['''The digit `7` and the character `'7'` are different things: 7 and 55.''', '''The conversion is `n + '0'`.''', '''Store the result in a `char` and write its address.''']
+explanation = '''
+The conversion `n + '0'` is the most used in C, and the reason is the ASCII table:
+the digits are ten consecutive codes starting at 48.
+
+The way back is `c - '0'`, and it is what `atoi` is written with.
+
+Notice you cannot write `write(1, &n, 1)`: `n` is a four-byte `int`, and writing
+one byte of it would give the least significant byte — which is the value `7`, an
+invisible control character, not `'7'`.'''
+cases = ['''the digits''']
+
+[[exercise]]
+id = "exame/011-is_negative"
+title = '''is_negative'''
+statement = '''
+Assignment name  : is_negative
+Expected files   : is_negative.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a function that prints `N` if the number it receives is negative and `P` if
+it is positive or zero.
+
+The prototype is:
+
+    void	ft_is_negative(int n);'''
+hints = ['''Zero counts as positive: the condition is `n < 0`.''', '''Two `write`s, one in each branch.''', '''You write no newline at all: the `main` already handles it.''']
+explanation = '''
+The exercise is about the boundary: zero. The statement says "positive or zero",
+so the condition is `n < 0` and not `n <= 0`.
+
+And the lesson that holds for the whole course: in an exam statement, every word
+counts. The test cases always go after zero, the negative and the maximum — and a
+program that gets the middle right and fails at the ends fails.'''
+cases = ['''negatives, zero and positives''']
+
+[[exercise]]
+id = "exame/011-ft_putnbr"
+title = '''ft_putnbr'''
+statement = '''
+Assignment name  : ft_putnbr
+Expected files   : ft_putnbr.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a function that prints an integer.
+
+The prototype is:
+
+    void	ft_putnbr(int n);
+
+It must work with negative numbers and with `-2147483648`.'''
+hints = ['''The digits come out backwards if you write them as you compute them.''', '''Recursion solves it: print `n / 10` **before** printing `n % 10`.''', '''`-2147483648` has no opposite in an `int`: store it in a `long` first.''']
+explanation = '''
+Two problems in one exercise, and both show up in every exam.
+
+**The order of the digits.** `n % 10` gives the **last** digit. Printing as you
+divide gives the number backwards. Recursion sorts it out: call first for
+`n / 10`, and only then print this call's digit.
+
+**`INT_MIN`.** `-2147483648` is the smallest `int`, and its opposite **does not
+fit** in an `int`: `-n` is undefined behaviour. Storing it in a `long` before
+flipping the sign solves it. The classic alternative is to handle that value
+separately, with a string literal.
+
+And the `static` on the helper function: it is not part of the interface, so it
+should not appear in the object's symbols. It is the same reason for `static` in C
+that `escopo` explains.'''
+cases = ['''zero, positive, negative and the limits''']
+
+[[exercise]]
+id = "exame/011-repeat_char"
+title = '''repeat_char'''
+statement = '''
+Assignment name  : repeat_char
+Expected files   : repeat_char.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that takes a character and a digit, and prints the character as
+many times as the digit says, followed by a newline.
+
+If the number of arguments is not 2, or if the second argument is not a digit,
+just print a newline.
+
+Examples:
+
+$> ./repeat_char a 3 | cat -e
+aaa$
+$> ./repeat_char z 0 | cat -e
+$
+$> ./repeat_char a | cat -e
+$
+$>'''
+hints = ['''`ac` counts the program's name: two arguments give `ac == 3`.''', '''"Is a digit" is `av[2][0] >= '0' && av[2][0] <= '9'` **and** the next character being `'\0'`.''', '''The value is `av[2][0] - '0'`.''']
+explanation = '''
+Three checks in one condition, and all three are needed:
+
+**`ac == 3`** — `ac` counts the program's name. Two arguments give three.
+
+**The digit range** — without it, `./repeat_char a x` would give an absurd number.
+
+**`av[2][1] == '\0'`** — without it, `./repeat_char a 42` would pass the test and
+print four times, because only the first character was looked at.
+
+The third is the one people forget, and it is precisely the one an exam's test
+cases go after.'''
+
+[[exercise]]
+id = "exame/011-count_chars"
+title = '''count_chars'''
+statement = '''
+Assignment name  : count_chars
+Expected files   : count_chars.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that takes a string and prints three numbers separated by a
+space: how many letters, how many digits and how many other characters it has.
+It ends with a newline.
+
+If the number of arguments is not 1, just print a newline.
+
+Example:
+
+$> ./count_chars "ab 12 !" | cat -e
+2 2 3$
+$>'''
+hints = ['''Three counters, and one `if`/`else if`/`else` per character.''', '''Letters are two ranges: lower case **or** upper case.''', '''You need a function to print a number, as in `ft_putnbr`.''']
+explanation = '''
+The `if`/`else if`/`else` chain is mandatory here: the three categories exclude
+each other, and with three independent `if`s a character could count twice.
+
+And the order matters: the final `else` catches everything that is neither letter
+nor digit — spaces, punctuation, and also accented characters, which in UTF-8 are
+two bytes and count **two**. It is not a bug in the program: a `char` is a byte,
+and the question "how many characters" has two different answers in a text with
+accents.'''
+
+[[exercise]]
+id = "exame/011-upper_case"
+title = '''upper_case'''
+statement = '''
+Assignment name  : upper_case
+Expected files   : upper_case.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that takes a string and prints it with every letter in upper case,
+followed by a newline.
+
+If the number of arguments is not 1, just print a newline.
+
+Example:
+
+$> ./upper_case "ola Mundo 42!" | cat -e
+OLA MUNDO 42!$
+$>'''
+hints = ['''Test the lower-case range before converting.''', '''The conversion is `c - 'a' + 'A'` — or `c - 32`.''', '''Store it in a variable: you cannot write to `av[1][i]`… or you can, and you should not.''']
+explanation = '''
+The conversion `c - 'a' + 'A'` reads: "this letter's distance from the start of
+the lower case, applied to the start of the upper case". It is clearer than
+`c - 32`, which depends on knowing the distance by heart.
+
+The range test is not optional: without it, a digit or a space would also be
+"converted" and control characters would come out.
+
+And `av[1][i]` **is** writable on most systems — `argv` lives in the process's
+memory — but changing `argv` is a practice that surprises the reader, and in
+exams it is not needed.'''
+
+[[exercise]]
+id = "exame/011-swap_case"
+title = '''swap_case'''
+statement = '''
+Assignment name  : swap_case
+Expected files   : swap_case.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that takes a string and prints it with each letter's case swapped
+— lower case becomes upper case and upper case becomes lower case — followed by a
+newline.
+
+If the number of arguments is not 1, just print a newline.
+
+Example:
+
+$> ./swap_case "Ola Mundo 42" | cat -e
+oLA mUNDO 42$
+$>'''
+hints = ['''Two range tests, in an `if`/`else if`.''', '''With two independent `if`s, a converted letter would be converted again.''', '''What is not a letter comes out as it is.''']
+explanation = '''
+The `else if` is mandatory and it is the point of the exercise: with two
+independent `if`s, an `'a'` would become `'A'` in the first and go back to `'a'`
+in the second.
+
+That is why the bit trick (`c ^ 32`) is tempting here: it swaps the case both
+ways at once, with no condition at all. But it applies to any character, and it
+would ruin the digits — so it still needs the range test.'''
+
+[[exercise]]
+id = "exame/011-only_digits"
+title = '''only_digits'''
+statement = '''
+Assignment name  : only_digits
+Expected files   : only_digits.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that takes a string and prints only the digits it contains,
+followed by a newline.
+
+If the number of arguments is not 1, just print a newline.
+
+Example:
+
+$> ./only_digits "a1b22c333" | cat -e
+122333$
+$>'''
+hints = ['''An `if` inside the loop: write only when the character is a digit.''', '''The character's address is `&av[1][i]`.''', '''The `i++` stays **outside** the `if`, otherwise the loop does not move on.''']
+explanation = '''
+The `i++` outside the `if` is the detail that catches people: inside it, a
+character that is not a digit never advances the index and the program is stuck
+in an infinite loop.
+
+And `&av[1][i]` is the way to write a character that is inside a string, without
+copying it into a variable. It works because `write` wants an address, and
+`&av[1][i]` is exactly the address of that byte.'''
+
+[[exercise]]
+id = "exame/011-no_spaces"
+title = '''no_spaces'''
+statement = '''
+Assignment name  : no_spaces
+Expected files   : no_spaces.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that takes a string and prints it without any space or tab,
+followed by a newline.
+
+If the number of arguments is not 1, just print a newline.
+
+Example:
+
+$> ./no_spaces "  ola   mundo  " | cat -e
+olamundo$
+$>'''
+hints = ['''"Blank" here is two characters: the space and the tab.''', '''The condition is `!= ' ' && != '\t'`.''', '''It is the same skeleton as `only_digits`, with another test.''']
+explanation = '''
+"Space" in an exam statement almost never means just `' '`: the statements say
+"spaces/tabs", and the test cases bring tabs.
+
+In other exercises the list is longer — `\n`, `\v`, `\f`, `\r` — and it is the
+same one libc's `isspace` uses. Reading the statement with attention to this word
+is the difference between passing and failing a case.'''
+
+[[exercise]]
+id = "exame/011-first_last"
+title = '''first_last'''
+statement = '''
+Assignment name  : first_last
+Expected files   : first_last.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that takes a string and prints its first and last characters,
+followed by a newline.
+
+If the number of arguments is not 1, or if the string is empty, just print a
+newline.
+
+Examples:
+
+$> ./first_last "ola" | cat -e
+oa$
+$> ./first_last "x" | cat -e
+xx$
+$>'''
+hints = ['''The last character is at index `length - 1`.''', '''To know the length, walk the string up to the `'\0'`.''', '''With a single character, the first and the last are the same — and both come out.''']
+explanation = '''
+Two boundary cases in a three-line exercise:
+
+**The empty string.** `av[1][0]` is `'\0'`, the length is zero, and `i - 1` is
+`-1` — a negative index that would read someone else's memory. The guard
+`av[1][0]` in the condition is what prevents it.
+
+**A single character.** The first and the last coincide, and the statement says
+both come out. It is not a special case in the code — it is a special case in the
+writer's reasoning, and that is why it appears in the statement's examples.'''
+
+[[exercise]]
+id = "exame/011-ascii_code"
+title = '''ascii_code'''
+statement = '''
+Assignment name  : ascii_code
+Expected files   : ascii_code.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that takes a string and prints the ASCII code of its first
+character, in decimal, followed by a newline.
+
+If the number of arguments is not 1, or if the string is empty, just print a
+newline.
+
+Examples:
+
+$> ./ascii_code "A" | cat -e
+65$
+$> ./ascii_code "ola" | cat -e
+111$
+$>'''
+hints = ['''A `char` converted to `int` is already the ASCII code.''', '''You need the function that prints a number, as in `ft_putnbr`.''', '''With an accented character, the `char` can be **negative**: convert to `unsigned char` first.''']
+explanation = '''
+The `(unsigned char)` before the `(int)` is the detail that separates this
+exercise from a curiosity.
+
+`char` is signed on most systems, so a byte above 127 — the first byte of an `á`
+in UTF-8, for example — is a **negative** number. Printing it as decimal would
+give `-61`, and the printing function does not even handle negatives.
+
+Converting to `unsigned char` first treats the byte as the number 0..255 it is.
+It is the same reason libc's functions (`isdigit`, `toupper`) take an `int` and
+require an unsigned value: passing them a negative `char` is undefined
+behaviour.'''
