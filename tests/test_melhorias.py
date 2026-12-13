@@ -105,9 +105,11 @@ def test_o_aspecto_ascii_nao_desenha_nada_fora_do_ascii(capsys, tmp_path,
 
     monkeypatch.setattr(tema, "CONFIG", tmp_path / "tema")
     (tmp_path / "tema").write_text("ascii")
-    for comando in (["progress"], ["list"], ["next"], ["read", "pointers"]):
+    for comando in (["progress"], ["list"], ["next"], ["read", "pointers"],
+                    ["read", "redirecao"], ["read", "argv"], ["path"]):
         _, out = _corre(capsys, tmp_path, "--lang", "en", *comando)
-        fora = {c for c in out if ord(c) > 127}
+        #: Letras acentuadas são texto; o que não pode haver são símbolos.
+        fora = {c for c in out if ord(c) > 127 and not c.isalpha()}
         assert not fora, (comando, fora)
 
 
@@ -120,3 +122,41 @@ def test_o_max_e_testado_com_numeros_e_nao_com_frases():
     assert all(c.args and c.args[0].lstrip("-").isdigit()
                for c in exercicio.cases)
     assert any(int(c.args[0]) > 1 for c in exercicio.cases)
+
+
+@pytest.mark.parametrize("conteudo", [
+    '{"ft42": 1, "attempts": [{"exercise": "x"}]}',
+    '{"ft42": 1, "attempts": 5}',
+    '{"ft42": 1, "attempts": [{"exercise": "a", "passed": true, "at": 1}, 7]}',
+])
+def test_importar_um_ficheiro_estragado_nao_importa_metade(capsys, tmp_path,
+                                                            conteudo):
+    from ft42.core.progress import Progress
+
+    ficheiro = tmp_path / "e.json"
+    ficheiro.write_text(conteudo)
+    codigo, out = _corre(capsys, tmp_path, "--lang", "en", "progress",
+                         "--import", str(ficheiro))
+    assert codigo == 1 and "damaged" in out
+    with Progress(tmp_path / "p.db") as p:
+        assert p.summary()["total_attempts"] == 0
+
+
+def test_exportar_para_uma_pasta_que_nao_existe(capsys, tmp_path):
+    codigo, out = _corre(capsys, tmp_path, "--lang", "en", "progress",
+                         "--export", str(tmp_path / "nao" / "existe.json"))
+    assert codigo == 1 and "could not write" in out
+
+
+@pytest.mark.parametrize("lang,sugestao", [("en", "--minutes"),
+                                           ("pt", "--minutos")])
+def test_a_sugestao_e_na_lingua_activa(capsys, tmp_path, lang, sugestao):
+    with pytest.raises(SystemExit):
+        main(["--lang", lang, "exam", "--minuts", "3"])
+    assert f"{sugestao}?" in capsys.readouterr().err
+
+
+def test_os_textos_em_ingles_mandam_para_os_comandos_ingleses(capsys,
+                                                               tmp_path):
+    _, out = _corre(capsys, tmp_path, "--lang", "en", "declare", "pipe")
+    assert "ft42 declare --forget" in out and "declarar" not in out

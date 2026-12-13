@@ -81,6 +81,13 @@ def add_parser(subparsers) -> argparse.ArgumentParser:
                           f"the session folder (default {PASTA})",
                           f"le dossier de la session (par défaut {PASTA})"))
     modo = p.add_mutually_exclusive_group()
+    modo.add_argument("--in-order", action="store_true",
+                      help=L("volta à ordem normal, depois de --random, "
+                             "--exam, --review ou --weak",
+                             "back to the normal order, after --random, "
+                             "--exam, --review or --weak",
+                             "revient à l'ordre normal, après --random, "
+                             "--exam, --review ou --weak"))
     modo.add_argument("--random", action="store_true",
                       help=L("o próximo exercício ao acaso",
                              "pick the next exercise at random",
@@ -412,6 +419,8 @@ def _acabou(ctx) -> None:
 
 
 def _modo_pedido(args) -> str | None:
+    if getattr(args, "in_order", False):
+        return "ordem"
     if args.exam:
         return "exame"
     if args.review:
@@ -432,6 +441,8 @@ class _Corrida:
         self.conjunto = conjunto
         self.actual = actual
         self.inicio = time.monotonic()
+        self.expirou = False
+        """O tempo do exame acabou (e o aviso já foi dado)."""
 
     def muda_para(self, exercicio) -> None:
         self.actual = exercicio
@@ -458,6 +469,7 @@ class _Corrida:
 
     def corrige(self) -> bool | None:
         if _tempo_acabou(self.ctx, self.sessao):
+            self.expirou = True
             return False
         return corrige(self.ctx, self.sessao.pasta, self.actual, self.inicio)
 
@@ -494,11 +506,9 @@ def vigia(corrida: _Corrida, pausa: float = 1.0,
                 continue
             vista = agora
             passou = corrida.corrige()
-            if not corrida.avanca(bool(passou)):
+            if corrida.expirou or not corrida.avanca(bool(passou)):
                 return 0
             vista = assinatura()
-            if _tempo_acabou(ctx, corrida.sessao):
-                return 0
     except KeyboardInterrupt:
         print()
     return 0
@@ -523,7 +533,35 @@ def cmd_rendu(ctx, args) -> int:
     pedido = _modo_pedido(args)
     nova = (trilho, rank) != (sessao.trilho, sessao.rank) \
         or (pedido is not None and pedido != sessao.modo)
+    acabado = sessao.modo == "exame" and (
+        (sessao.restam is not None and sessao.restam <= 0)
+        or sessao.nivel >= len(_niveis(conjunto)))
+    if pedido == "exame" and acabado:
+        #: Pedir `--exam` com o anterior terminado (no tempo ou nos níveis)
+        #: começa outro; sem isto, o relógio ficava a zero para sempre.
+        nova = True
+    elif acabado and not nova and not args.status:
+        if sessao.nivel >= len(_niveis(conjunto)):
+            _acabou(ctx)
+        else:
+            _tempo_acabou(ctx, sessao)
+        print("  " + ctx.palette.grey(L(
+            "`ft42 rendu --exam` começa outro exame; `--in-order` volta ao "
+            "treino normal.",
+            "`ft42 rendu --exam` starts another exam; `--in-order` goes back "
+            "to normal practice.",
+            "`ft42 rendu --exam` lance un autre examen ; `--in-order` revient "
+            "à l'entraînement normal.")))
+        return 0 if sessao.nivel >= len(_niveis(conjunto)) else 1
     sessao.trilho, sessao.rank = trilho, rank
+    if args.minutes is not None and pedido != "exame":
+        #: Sem `--exam` o relógio não existe: ignorar em silêncio fazia crer
+        #: que se estava a treinar contra o tempo.
+        print("  " + ctx.palette.amber(L(
+            "--minutes só conta com --exam; esta sessão não tem relógio.",
+            "--minutes only counts with --exam; this session has no clock.",
+            "--minutes ne compte qu'avec --exam ; cette session n'a pas de "
+            "chrono.")))
     if nova:
         sessao.modo = pedido or "ordem"
         sessao.nivel = 0
@@ -598,9 +636,7 @@ def cmd_rendu(ctx, args) -> int:
             return 0
         if linha in ("", "g", "grademe", "grade"):
             passou = corrida.corrige()
-            if _tempo_acabou(ctx, sessao):
-                return 0
-            if not corrida.avanca(bool(passou)):
+            if corrida.expirou or not corrida.avanca(bool(passou)):
                 return 0
             continue
         if linha in ("n", "next", "seguinte"):

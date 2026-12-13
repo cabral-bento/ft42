@@ -112,7 +112,34 @@ ASCII = str.maketrans({
     "≡": "=", "×": "x", "✓": "+", "│": "|", "┃": "|", "┏": "+", "┓": "+",
     "┗": "+", "┛": "+", "┣": "+", "┫": "+", "┳": "+", "┻": "+", "╸": "-",
     "╺": "-", "╹": "'", "╻": ".",
+    "└": "`", "├": "|", "┤": "|", "┌": "+", "┐": "+", "┘": "'", "┬": "+",
+    "┴": "+", "┼": "+", "╭": "+", "╮": "+", "╰": "`", "╯": "'", "║": "|",
+    "╔": "+", "╗": "+", "╚": "+", "╝": "+", "╠": "+", "╣": "+",
+    "←": "<", "↓": "v", "↔": "-", "⇒": ">", "▶": ">", "◀": "<", "▼": "v",
+    "■": "#", "□": "o", "●": "*", "○": "o", "★": "*", "☆": "*", "✗": "x",
+    "≠": "#", "≤": "<", "≥": ">", "±": "+", "÷": "/", "…": "~", "✅": "+", "❌": "x", "²": "2", "₂": "2",
+    "√": "V",
 })
+
+
+def so_ascii(texto: str) -> str:
+    """O texto no aspecto `ascii`: os símbolos conhecidos pela tabela, os
+    outros (emojis, por exemplo) por `?`. As letras acentuadas ficam — são
+    texto, e qualquer terminal UTF-8 as desenha; o problema eram os traços."""
+    import unicodedata
+
+    texto = texto.translate(ASCII)
+    if texto.isascii():
+        return texto
+    saida = []
+    for ch in texto:
+        if ch.isascii() or unicodedata.category(ch)[0] == "L":
+            saida.append(ch)
+        elif unicodedata.category(ch) in ("Mn", "Me", "Cf"):
+            continue  # selectores de variação, junções: não ocupam lugar
+        else:
+            saida.append("?")
+    return "".join(saida)
 
 ASCII_TEMA = Tema(
     nome="ascii",

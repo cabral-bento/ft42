@@ -268,8 +268,10 @@ def cmd_declarar(ctx: app.Context, args) -> int:
     canvas.text(L(
         "Para desfazer: `ft42 declarar --esquecer <conceito>`, ou "
         "`--esquecer --tudo`.",
-        "To undo: `ft42 declarar --esquecer <concept>`, or "
-        "`--esquecer --tudo`."),
+        "To undo: `ft42 declare --forget <concept>`, or "
+        "`--forget --all`.",
+        "Pour annuler : `ft42 declare --forget <notion>`, ou "
+        "`--forget --all`."),
         indent="  ",
     )
     canvas.blank()
@@ -290,8 +292,10 @@ def mostrar_declaracoes(ctx: app.Context) -> int:
             indent="  ",
         )
         canvas.blank()
-        canvas.raw("  " + ctx.palette.bold("ft42 declarar makefile"))
-        canvas.raw("  " + ctx.palette.bold("ft42 declarar --nivel 2"))
+        canvas.raw("  " + ctx.palette.bold(L("ft42 declarar makefile",
+                                             "ft42 declare makefile")))
+        canvas.raw("  " + ctx.palette.bold(L("ft42 declarar --nivel 2",
+                                             "ft42 declare --level 2")))
         canvas.blank()
         canvas.text(L(
             "Isto não é batota: o que declaras não conta como conquistado nos "
@@ -480,7 +484,8 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
                        + f" {ctx.palette.bold(projeto)}")
             canvas.raw(" " + ctx.palette.grey(L(
                 "`ft42 percurso` lista os que conheço",
-                "`ft42 percurso` lists the ones I know")))
+                "`ft42 path` lists the ones I know",
+                "`ft42 path` liste ceux que je connais")))
             canvas.blank().show(clear=False)
             return 1
         plano = ctx.caminho(alvo)
@@ -539,7 +544,8 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
     canvas.blank()
     canvas.raw(" " + ctx.palette.grey(L(
         "`ft42 percurso <projeto>` mostra o caminho de um deles",
-        "`ft42 percurso <project>` shows the path to one of them")))
+        "`ft42 path <project>` shows the path to one of them",
+        "`ft42 path <projet>` montre le chemin vers l'un d'eux")))
     canvas.blank()
     canvas.show(clear=False)
     return 0
@@ -626,8 +632,7 @@ class Parser(argparse.ArgumentParser):
             linha = (t("erro.opcao", lang, nome=palavra)
                      if palavra.startswith("-")
                      else t("erro.argumentos", lang, resto=resto.group(1)))
-        perto = difflib.get_close_matches(palavra, opcoes, n=1, cutoff=0.5) \
-            if palavra else []
+        perto = _mais_perto(palavra, opcoes) if palavra else []
         print(f" ft42: {linha}", file=sys.stderr)
         if perto:
             print("   " + t("erro.talvez", lang, sugestao=perto[0]),
@@ -649,6 +654,23 @@ class Parser(argparse.ArgumentParser):
         for nome in usados[:1]:
             opcoes = list(sub[nome]._option_string_actions) + opcoes
         return opcoes
+
+
+def _mais_perto(palavra: str, opcoes: list[str]) -> list[str]:
+    """A opção mais parecida; num empate, a que vem primeiro.
+
+    O `difflib.get_close_matches` desempata pelo texto: `--minuts` dava
+    `--minutos` em inglês, porque «o» vem depois de «e». As listas já vêm com
+    o nome da língua activa primeiro, por isso fica-se com o primeiro.
+    """
+    import difflib
+
+    melhor, nota = None, 0.5
+    for opcao in opcoes:
+        r = difflib.SequenceMatcher(None, palavra, opcao).ratio()
+        if r > nota or (melhor is None and r >= nota):
+            melhor, nota = opcao, r
+    return [melhor] if melhor else []
 
 
 def _lingua_antes_de_ler(argv: list[str]) -> str:
@@ -780,7 +802,15 @@ def cmd_progress_ficheiro(ctx: app.Context, args) -> int:
 
     if args.export:
         dados = ctx.progress.export()
-        args.export.write_text(json.dumps(dados, indent=1) + "\n")
+        try:
+            args.export.write_text(json.dumps(dados, indent=1) + "\n")
+        except OSError as exc:
+            print(" " + ctx.palette.red(L(
+                f"não consegui escrever {args.export}: {exc.strerror}",
+                f"could not write {args.export}: {exc.strerror}",
+                f"impossible d'écrire {args.export} : {exc.strerror}")),
+                file=sys.stderr)
+            return 1
         print(" " + L(f"{len(dados['attempts'])} tentativa(s) gravadas em "
                       f"{args.export}",
                       f"{len(dados['attempts'])} attempt(s) saved to "
@@ -1002,7 +1032,7 @@ def _main(args) -> int:
                                 "correspond à plusieurs pages :")))
                         for c in varias:
                             print(ctx.palette.grey(
-                                f"   ft42 ler {c}"
+                                f"   ft42 {L('ler', 'read')} {c}"
                                 f"   ({ctx.curriculum.concepts[c].name})"))
                     else:
                         print(ctx.palette.red(" " + L(
@@ -1012,8 +1042,8 @@ def _main(args) -> int:
                             + f" {args.concept.strip()!r}"))
                         print(ctx.palette.grey("   " + L(
                             "`ft42 ler` sem argumentos abre o índice",
-                            "`ft42 ler` with no arguments opens the index",
-                            "`ft42 ler` sans argument ouvre l'index")))
+                            "`ft42 read` with no arguments opens the index",
+                            "`ft42 read` sans argument ouvre l'index")))
                     return 1
                 return app.run(ctx, screens.LibraryPage(alvo), clear=clear)
             return app.run(ctx, screens.LibraryIndex(), clear=clear)

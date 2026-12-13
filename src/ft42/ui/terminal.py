@@ -178,3 +178,135 @@ class Janela:
 
     def recua(self, ecra_id: int, passo: int) -> None:
         self.inicio[ecra_id] = max(0, self.inicio.get(ecra_id, 0) - passo)
+
+    def mostra(self, ecra_id: int, linha: int, cabem: int) -> None:
+        """Rola o mínimo para a `linha` do corpo ficar à vista.
+
+        O cursor das setas pode descer abaixo do que cabe; sem isto, ficava
+        escondido debaixo do corte."""
+        visiveis = cabem - 1
+        if visiveis < 1:
+            return
+        inicio = self.inicio.get(ecra_id, 0)
+        if linha < inicio:
+            self.inicio[ecra_id] = linha
+        elif linha >= inicio + visiveis:
+            self.inicio[ecra_id] = linha - visiveis + 1
+
+
+# ---------------------------------------------------------------------------
+#  Setas
+# ---------------------------------------------------------------------------
+
+#: O que `le_tecla` devolve para as teclas que não são texto. São objectos
+#: próprios e não strings, para nenhum texto escrito se confundir com eles.
+class Seta(str):
+    __slots__ = ()
+
+
+CIMA, BAIXO = Seta("cima"), Seta("baixo")
+ESQUERDA, DIREITA = Seta("esquerda"), Seta("direita")
+PAG_CIMA, PAG_BAIXO = Seta("pag_cima"), Seta("pag_baixo")
+ESCAPE = Seta("escape")
+
+_SEQUENCIAS = {
+    "[A": CIMA, "[B": BAIXO, "[C": DIREITA, "[D": ESQUERDA,
+    "OA": CIMA, "OB": BAIXO, "OC": DIREITA, "OD": ESQUERDA,
+    "[5~": PAG_CIMA, "[6~": PAG_BAIXO,
+}
+
+
+def _resto_da_sequencia(fd: int) -> str:
+    """O que vem depois do ESC, se vier logo (uma seta chega toda de uma vez;
+    um ESC carregado à mão chega sozinho)."""
+    import os
+    import select
+
+    lido = ""
+    while select.select([fd], [], [], 0.03)[0]:
+        lido += os.read(fd, 1).decode("ascii", "replace")
+        if lido and (lido[-1].isalpha() or lido[-1] == "~") \
+                and len(lido) >= 2:
+            break
+    return lido
+
+
+def ha_setas() -> bool:
+    """Se se pode ler tecla a tecla: um terminal com `termios` (não no
+    Windows). Sem isso, tudo continua a ler-se linha a linha."""
+    try:
+        import termios  # noqa: F401
+        import tty  # noqa: F401
+    except ImportError:
+        return False
+    return interativo()
+
+
+def le_tecla(prompt: str) -> str | None:
+    """Lê uma tecla de cada vez: as setas chegam logo, o resto como linha.
+
+    Os ecrãs de menu respondem às setas sem enter; mas `12`, `/pipe` ou `v`
+    continuam a escrever-se e a terminar com enter, com eco e apagar, como
+    numa linha normal. Só num terminal a sério: fora dele, usa-se o `le`.
+    `None` quando a pessoa fecha a entrada (Ctrl-D numa linha vazia).
+    """
+    import codecs
+    import os
+    import termios
+    import tty
+
+    fd = sys.stdin.fileno()
+    antes = termios.tcgetattr(fd)
+    sys.stdout.write(prompt)
+    sys.stdout.flush()
+    texto = ""
+    decoder = codecs.getincrementaldecoder("utf-8")("replace")
+    try:
+        tty.setcbreak(fd)
+        while True:
+            byte = os.read(fd, 1)
+            if not byte:
+                return None
+            if byte == b"\x1b":
+                seq = _resto_da_sequencia(fd)
+                seta = _SEQUENCIAS.get(seq) if seq else ESCAPE
+                if seta is None:
+                    continue
+                if texto and seta is not ESCAPE:
+                    continue  # a meio de escrever, as setas não navegam
+                if seta is ESCAPE and texto:
+                    #: Esc a meio de escrever apaga o que se escreveu.
+                    sys.stdout.write("\b \b" * len(texto))
+                    texto = ""
+                    sys.stdout.flush()
+                    continue
+                sys.stdout.write("\n")
+                return seta
+            if byte in (b"\r", b"\n"):
+                sys.stdout.write("\n")
+                return texto
+            if byte in (b"\x7f", b"\x08"):
+                if texto:
+                    texto = texto[:-1]
+                    sys.stdout.write("\b \b")
+                    sys.stdout.flush()
+                continue
+            if byte == b"\x03":
+                raise KeyboardInterrupt
+            if byte == b"\x04":
+                if not texto:
+                    sys.stdout.write("\n")
+                    return None
+                continue
+            if byte == b"\x15":  # Ctrl-U: apaga a linha
+                sys.stdout.write("\b \b" * len(texto))
+                texto = ""
+                sys.stdout.flush()
+                continue
+            caracter = decoder.decode(byte)
+            if caracter and caracter.isprintable():
+                texto += caracter
+                sys.stdout.write(caracter)
+                sys.stdout.flush()
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, antes)

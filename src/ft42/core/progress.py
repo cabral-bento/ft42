@@ -300,28 +300,36 @@ class Progress:
         """
         if not isinstance(dados, dict) or dados.get("ft42") != self.FORMATO:
             raise ValueError("not an ft42 progress export")
+        #: Validar tudo antes de escrever: um ficheiro estragado a meio não
+        #: pode deixar metade importada.
+        try:
+            tentativas = [(str(t["exercise"]), int(bool(t["passed"])),
+                           float(t.get("seconds", 0)), float(t["at"]),
+                           str(t.get("detail", "")))
+                          for t in dados.get("attempts", [])]
+            reveladas = [(str(r["exercise"]), float(r["at"]))
+                         for r in dados.get("revealed", [])]
+            declarados = [(str(d["concept"]), float(d["at"]))
+                          for d in dados.get("declared", [])]
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise ValueError(f"damaged ft42 progress export ({exc!r})") from exc
         novas = 0
         with closing(self._conn.cursor()) as cur:
-            for t in dados.get("attempts", []):
+            for exercicio, passou, segundos, quando, detalhe in tentativas:
                 cur.execute(
                     "SELECT 1 FROM attempts WHERE exercise = ? AND at = ?"
-                    " AND passed = ?",
-                    (t["exercise"], t["at"], int(t["passed"])))
+                    " AND passed = ?", (exercicio, quando, passou))
                 if cur.fetchone():
                     continue
                 cur.execute(
                     "INSERT INTO attempts (exercise, passed, seconds, at,"
                     " detail) VALUES (?, ?, ?, ?, ?)",
-                    (t["exercise"], int(t["passed"]),
-                     float(t.get("seconds", 0)), float(t["at"]),
-                     t.get("detail", "")))
+                    (exercicio, passou, segundos, quando, detalhe))
                 novas += 1
-            for r in dados.get("revealed", []):
-                cur.execute("INSERT OR IGNORE INTO revealed (exercise, at)"
-                            " VALUES (?, ?)", (r["exercise"], r["at"]))
-            for d in dados.get("declared", []):
-                cur.execute("INSERT OR IGNORE INTO declared (concept, at)"
-                            " VALUES (?, ?)", (d["concept"], d["at"]))
+            cur.executemany("INSERT OR IGNORE INTO revealed (exercise, at)"
+                            " VALUES (?, ?)", reveladas)
+            cur.executemany("INSERT OR IGNORE INTO declared (concept, at)"
+                            " VALUES (?, ?)", declarados)
         self._conn.commit()
         return novas
 

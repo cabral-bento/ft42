@@ -31,6 +31,8 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "tecla.procurar": ("procurar", "search", "chercher"),
     "tecla.ajuda": ("ajuda", "help", "aide"),
     "tecla.sair": ("sair", "quit", "quitter"),
+    "tecla.setas": ("escolher", "choose", "choisir"),
+    "tecla.abrir": ("abrir", "open", "ouvrir"),
     "tecla.proxima": ("próxima", "next", "suivante"),
     "tecla.anterior": ("anterior", "previous", "précédente"),
     "tecla.continuar": ("continuar", "continue", "continuer"),

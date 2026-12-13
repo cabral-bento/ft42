@@ -368,6 +368,10 @@ class Canvas:
         #: igual nos dois temas e sai diferente, sem um `if` pelo meio.
         self.tema = tema or SIMPLES
         self.lines: list[str] = []
+        self.selecionaveis: list[tuple[str, int]] = []
+        """As linhas de lista que se podem escolher com as setas: a tecla que
+        as abre (o número) e o índice da linha. `rows` e `options` registam-nas
+        sozinhas, por isso qualquer lista numerada ganha cursor sem mais nada."""
 
     # -- blocos ------------------------------------------------------------
 
@@ -626,8 +630,24 @@ class Canvas:
         for mark, key, label in items:
             prefix = f"  {mark} {pad(key, key_width)}  "
             room = self.width - display_width(prefix)
+            if key:
+                self.selecionaveis.append((key, len(self.lines)))
             self.lines.append(prefix + truncate(label, max(room, 8)))
         return self
+
+    def destaca(self, indice: int) -> None:
+        """Marca a linha `indice` das selecionáveis com o cursor das setas.
+
+        As listas começam todas por dois espaços de margem; o cursor ocupa-os,
+        por isso nada se mexe de lugar quando ele passa.
+        """
+        if not 0 <= indice < len(self.selecionaveis):
+            return
+        _, n = self.selecionaveis[indice]
+        linha = self.lines[n]
+        cursor = self.palette.cyan(self.palette.bold(self.tema.seta)) + " "
+        self.lines[n] = cursor + (linha[2:] if linha.startswith("  ")
+                                  else linha)
 
     def options(
         self, items: list[tuple[str, str, str, str, bool]]
@@ -665,6 +685,8 @@ class Canvas:
 
         for mark, key, title, detail, dim in items:
             prefixo = prefixos[key]
+            if key:
+                self.selecionaveis.append((key, len(self.lines)))
             if not detail:
                 self.lines.append(
                     prefixo + estilo(truncate(title, self.width - margem), dim))
@@ -744,9 +766,9 @@ class Canvas:
     def render(self) -> str:
         texto = "\n".join(self.lines)
         if getattr(self.tema, "so_ascii", False):
-            from .tema import ASCII
+            from .tema import so_ascii
 
-            texto = texto.translate(ASCII)
+            texto = so_ascii(texto)
         return texto
 
     def show(self, clear: bool = True) -> None:

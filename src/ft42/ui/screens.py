@@ -508,7 +508,9 @@ class ExamSetup(nav.Base):
             "Escreve o número do rank. Na linha de comandos é "
             "`ft42 exame --rank 03 --minutos 120`.",
             "Type the number of the rank. On the command line it is "
-            "`ft42 exame --rank 03 --minutos 120`."),
+            "`ft42 exam --rank 03 --minutes 120`.",
+            "Tape le numéro du rank. En ligne de commande : "
+            "`ft42 exam --rank 03 --minutes 120`."),
             indent="  ",
         )
 
@@ -1558,6 +1560,19 @@ class Help(nav.Base):
         canvas.blank()
         canvas.rows([(ctx.palette.amber(k), "", ctx.etiqueta(label))
                      for k, label in rows])
+        canvas.blank()
+        canvas.text(L(
+            "**Setas:** ↑ e ↓ escolhem na lista e enter (ou →) abre; ← (ou "
+            "Esc) volta atrás; PgUp e PgDn mudam de página. Escrever o número "
+            "continua a funcionar.",
+            "**Arrows:** ↑ and ↓ choose in the list and enter (or →) opens; ← "
+            "(or Esc) goes back; PgUp and PgDn change page. Typing the number "
+            "still works.",
+            "**Flèches :** ↑ et ↓ choisissent dans la liste et entrée (ou →) "
+            "ouvre ; ← (ou Échap) revient ; PgUp et PgDn changent de page. "
+            "Taper le numéro marche toujours."),
+            indent="  ",
+        )
         canvas.blank()
         #: O terminador é um `.` sozinho e não uma linha vazia, porque a Norma
         #: da 42 exige uma linha vazia depois das declarações — com a linha

@@ -202,3 +202,24 @@ def test_watch_corrige_quando_o_ficheiro_muda(capsys, tmp_path, pasta,
     assert "Well done" in out
     assert json.loads((pasta / ".sessao.json").read_text())["actual"] \
         != "exame/020-first_word"
+
+
+def test_um_exame_acabado_diz_que_acabou_e_recomeca_com_exam(
+        capsys, tmp_path, pasta):
+    _corre(capsys, tmp_path, pasta, "--exam", "--status")
+    sessao = json.loads((pasta / ".sessao.json").read_text())
+    sessao["fim"] = 1.0
+    (pasta / ".sessao.json").write_text(json.dumps(sessao))
+    codigo, out = _corre(capsys, tmp_path, pasta)
+    assert codigo == 1 and out.count("Time is up") == 1
+    assert "--in-order" in out
+    codigo, out = _corre(capsys, tmp_path, pasta, "--exam", "--status")
+    assert codigo == 0 and "⏱ 179:" in out
+    codigo, out = _corre(capsys, tmp_path, pasta, "--in-order", "--status")
+    assert json.loads((pasta / ".sessao.json").read_text())["modo"] == "ordem"
+    assert "⏱" not in out
+
+
+def test_minutes_sem_exam_avisa(capsys, tmp_path, pasta):
+    _, out = _corre(capsys, tmp_path, pasta, "--minutes", "5", "--status")
+    assert "only counts with --exam" in out

@@ -10,8 +10,8 @@ VERSION = "1.13.0"
 CHANGELOG = (
     ("1.13.0", "o rendu ganha --watch, --exam com relogio, --review e --weak, "
                "e ficheiros de partida; comandos com nome ingles; progresso "
-               "entre maquinas; aspecto ascii; e casos de fronteira nos "
-               "exames dos ranks 01 e 02"),
+               "entre maquinas; aspecto ascii; casos de fronteira nos "
+               "exames dos ranks 01 e 02; e navegar com as setas"),
     ("1.12.0", "tudo em ingles por omissao, com o portugues intacto; `ft42 "
                "rendu` pratica os exames como no examshell, numa pasta e no "
                "teu editor; e os exames dos ranks 03 a 05 passaram a ter "
@@ -71,8 +71,8 @@ CHANGELOG = (
 CHANGELOG_EN = {
     "1.13.0": "rendu gains --watch, --exam with a clock, --review and --weak, "
               "and starter files; English command names; progress across "
-              "machines; an ascii look; and boundary cases in the rank 01 and "
-              "02 exams",
+              "machines; an ascii look; boundary cases in the rank 01 and "
+              "02 exams; and arrow-key navigation",
     "1.12.0": "everything in English by default, with Portuguese intact; "
               "`ft42 rendu` practises the exams like the examshell, in a "
               "folder and in your editor; and the rank 03 to 05 exams now "

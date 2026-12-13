@@ -435,6 +435,49 @@ class Context:
 # ---------------------------------------------------------------------------
 
 
+def _seta(seta, selecao: dict, sid: int, opcoes: list, screen, cortado: bool,
+          janela):
+    """O que uma seta faz neste ecrã: `(tecla, None)`, `(None, acção)`, ou
+    `(None, None)` quando só mexeu o cursor e basta redesenhar.
+
+    ↑/↓ movem o cursor pela lista; nas pontas de uma lista paginada mudam de
+    página. → abre o item marcado; ← e Esc voltam atrás. Num ecrã sem lista,
+    ↑/↓ rolam o texto que não coube.
+    """
+    from .ui import terminal
+
+    if seta in (terminal.ESQUERDA, terminal.ESCAPE):
+        return None, keys.Act.BACK
+    if seta is terminal.PAG_BAIXO:
+        return None, keys.Act.NEXT_PAGE
+    if seta is terminal.PAG_CIMA:
+        return None, keys.Act.PREV_PAGE
+    if seta is terminal.DIREITA:
+        if sid in selecao and opcoes:
+            return opcoes[selecao[sid]][0], None
+        return (None, keys.Act.NEXT_PAGE) if screen.paginated() \
+            else (None, None)
+    desce = seta is terminal.BAIXO
+    if not opcoes:
+        if cortado:
+            (janela.avanca if desce else janela.recua)(sid, 3)
+        return None, None
+    atual = selecao.get(sid)
+    if atual is None:
+        selecao[sid] = 0 if desce else len(opcoes) - 1
+    elif desce and atual + 1 < len(opcoes):
+        selecao[sid] = atual + 1
+    elif not desce and atual > 0:
+        selecao[sid] = atual - 1
+    elif screen.paginated():
+        selecao[sid] = 0 if desce else -1
+        return None, (keys.Act.NEXT_PAGE if desce else keys.Act.PREV_PAGE)
+    else:
+        #: Numa lista de uma página só, dá a volta.
+        selecao[sid] = 0 if desce else len(opcoes) - 1
+    return None, None
+
+
 def ask(prompt: str, palette: Palette) -> str | None:
     """Lê uma linha. `None` quando a pessoa interrompe.
 
@@ -465,11 +508,20 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
 
     stack = nav.Stack(root)
     janela = terminal.Janela()
+    #: Onde está o cursor das setas em cada ecrã da pilha (índice na lista
+    #: dele). Sem entrada, não há cursor: o enter faz a acção óbvia do ecrã.
+    #: Voltar a um ecrã volta ao item onde se estava.
+    selecao: dict[int, int] = {}
 
     while True:
         screen = stack.current
         extra = screen.extra_keys()
         keys.check(extra)
+        vivos = {id(s) for s in stack._stack}
+        for sid in [k for k in selecao if k not in vivos]:
+            del selecao[sid]
+        sid = id(screen)
+        setas = ecra and not screen.wants_text() and terminal.ha_setas()
 
         if ctx.expired:
             canvas = ctx.canvas()
@@ -497,6 +549,28 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
         topo = len(canvas.lines)
         screen.draw(ctx, canvas)
         fim_do_corpo = len(canvas.lines)
+        opcoes = [(k, n) for k, n in canvas.selecionaveis
+                  if topo <= n < fim_do_corpo] if setas else []
+        if sid in selecao and opcoes:
+            #: -1 é «a última»: é onde se chega ao recuar uma página.
+            atual = selecao[sid]
+            atual = len(opcoes) - 1 if atual < 0 else min(atual,
+                                                            len(opcoes) - 1)
+            selecao[sid] = atual
+            canvas.destaca(canvas.selecionaveis.index(opcoes[atual]))
+        else:
+            selecao.pop(sid, None)
+
+        def barra_de(paginas: bool) -> list[tuple[str, str]]:
+            entradas = keys.bar(extra, paginas, ctx.etiqueta)
+            if opcoes:
+                entradas.insert(0, ("↑↓", ctx.t("tecla.setas")))
+            if sid in selecao:
+                #: Com um item marcado, o enter abre-o — a barra não pode
+                #: continuar a prometer a acção de omissão do ecrã.
+                entradas = [e for e in entradas if e[0] != "enter"]
+                entradas.insert(1, ("enter", ctx.t("tecla.abrir")))
+            return entradas
         if ctx.message:
             #: O `raw` não dobra, e uma mensagem comprida transbordava num
             #: terminal estreito — o que desalinha tudo o que vem depois. As
@@ -514,22 +588,38 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
             corpo = canvas.lines[topo:fim_do_corpo]
             resto = canvas.lines[fim_do_corpo:]
             barra = ctx.canvas()
-            barra.keybar(keys.bar(extra, True, ctx.etiqueta))
+            barra.keybar(barra_de(True))
             cabem = (terminal.altura() - topo - len(resto)
                      - len(barra.lines) - 1)
+            if sid in selecao:
+                janela.mostra(sid, opcoes[selecao[sid]][1] - topo, cabem)
             fatia, cortado = janela.corta(
                 id(screen), corpo, cabem,
                 lambda a, b, n: " " + ctx.palette.grey(
                     ctx.t("janela.indicador", primeira=a, ultima=b,
                           total=n)))
             canvas.lines[topo:fim_do_corpo] = fatia
-        canvas.keybar(keys.bar(extra, screen.paginated() or cortado,
-                               ctx.etiqueta))
+        canvas.keybar(barra_de(screen.paginated() or cortado))
         canvas.show(clear=clear)
 
-        typed = ask("  > ", ctx.palette)
+        if setas:
+            typed = terminal.le_tecla(ctx.palette.amber("  > "))
+        else:
+            typed = ask("  > ", ctx.palette)
         if typed is None:
             return 0
+
+        #: As setas viram uma acção, ou a tecla do item marcado.
+        forcada = None
+        if isinstance(typed, terminal.Seta):
+            typed, forcada = _seta(typed, selecao, sid, opcoes, screen,
+                                   cortado, janela)
+            if typed is None and forcada is None:
+                continue
+            typed = typed or ""
+        elif setas and sid in selecao and not typed.strip():
+            #: Enter com um item marcado abre esse item.
+            typed = opcoes[selecao[sid]][0]
 
         # Num ecrã de exercício, o que se escreve **é** a resposta. Só um
         # caractere único que seja tecla conhecida conta como tecla.
@@ -553,14 +643,16 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
             stack.push(Search(stripped[1:].strip()))
             continue
 
-        action = keys.resolve(typed, extra)
+        action = forcada or keys.resolve(typed, extra)
         #  Com o ecrã cortado, `n` mostra primeiro o resto do que está cortado
         #  e só depois passa à página seguinte da lista; `a` ao contrário.
-        if cortado and action is keys.Act.NEXT_PAGE \
+        #: As setas já levam a janela até ao item; uma página pedida por elas
+        #: é mesmo a página seguinte da lista.
+        if cortado and action is keys.Act.NEXT_PAGE and forcada is None \
                 and not janela.no_fim(id(screen)):
             janela.avanca(id(screen), max(1, terminal.altura() // 2))
             continue
-        if cortado and action is keys.Act.PREV_PAGE \
+        if cortado and action is keys.Act.PREV_PAGE and forcada is None \
                 and not janela.no_topo(id(screen)):
             janela.recua(id(screen), max(1, terminal.altura() // 2))
             continue
@@ -581,6 +673,10 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
             return 0
         if action is keys.Act.BACK:
             if stack.at_root():
+                if forcada is not None:
+                    #: ← ou Esc no início não fecham a aplicação: é fácil
+                    #: carregar sem querer, e sair pede o `q` ou o `v`.
+                    continue
                 return 0
             stack.pop()
             continue
