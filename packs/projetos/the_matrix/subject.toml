@@ -1,0 +1,80 @@
+#  Contrato do The Matrix 3.2, gerado pelo
+#  `tools/contrato_py.py` a partir do subject. Os exemplos só têm de
+#  correr sem rebentar até alguém confirmar a saída e marcar
+#  `exato = true`.
+
+[subject]
+id = "the_matrix"
+name = "The Matrix"
+version = "3.2"
+linguagem = "python"
+docstrings = false
+#  O subject provoca erros do mypy de propósito.
+mypy_aviso = true
+
+notes = """
+**Cada exercício na sua pasta** (`ex0/`, `ex1/`, …), com os ficheiros pedidos
+e o nome exacto.
+
+**flake8 e mypy.** O código passa no `flake8` e tem anotações em todas as
+funções, verificadas com `mypy`.
+
+**Os exemplos** correm-se como no subject (`python3 ficheiro.py`); aqui só
+têm de correr sem rebentar, porque a redacção da saída é tua.
+
+O ex1 precisa de pandas, numpy, matplotlib e requests: sem eles instalados, o tester diz que é do ambiente, não teu. O subject aceita erros do flake8/mypy num dos exercícios.
+"""
+notes_en = """
+**Each exercise in its own folder** (`ex0/`, `ex1/`, …), with the requested
+files and the exact names.
+
+**flake8 and mypy.** The code passes `flake8` and has type hints on every
+function, checked with `mypy`.
+
+**The examples** are run as in the subject (`python3 file.py`); here they
+only have to run without crashing, because the output wording is yours.
+
+ex1 needs pandas, numpy, matplotlib and requests: without them installed, the tester says it is the environment, not you. The subject accepts flake8/mypy errors in one exercise.
+"""
+
+[[exercicio]]
+numero = 0
+nome = "Entering the Matrix"
+pasta = "ex0/"
+ficheiros = ["construct.py"]
+autorizadas = ["sys", "os", "site modules", "print()"]
+
+[[exercicio.caso]]
+comando = ["python3", "construct.py"]
+saida = '''
+# Should detect no virtual environment and provide instructions
+'''
+exato = false
+
+[[exercicio]]
+numero = 1
+nome = "Loading Programs"
+pasta = "ex1/"
+ficheiros = ["loading.py", "requirements.txt", "pyproject.toml"]
+autorizadas = ["pandas", "requests", "matplotlib", "numpy", "sys", "importlib"]
+
+[[exercicio.caso]]
+comando = ["python3", "loading.py"]
+saida = '''
+# Should show missing dependencies and installation instructions for pip and Poetry
+'''
+exato = false
+
+[[exercicio]]
+numero = 2
+nome = "Accessing the Mainframe"
+pasta = "ex2/"
+ficheiros = ["oracle.py", "requirements.txt", ".env.example", ".gitignore"]
+autorizadas = ["os", "sys", "python-dotenv modules", "file operations"]
+
+[[exercicio.caso]]
+comando = ["python3", "oracle.py"]
+saida = '''
+# Should show default/missing configuration warnings
+'''
+exato = false

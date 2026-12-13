@@ -1230,9 +1230,12 @@ def test_detect_files_nao_afeta_os_outros_projetos(tmp_path):
     assert detect(vazio, load_subjects()) is None
 
 
-def test_os_cinco_contratos_carregam():
-    assert set(load_subjects()) == {
+def test_os_contratos_carregam():
+    subjects = load_subjects()
+    em_c = {k for k, s in subjects.items() if s.linguagem != "python"}
+    assert em_c == {
         "libft", "ft_printf", "push_swap", "get_next_line", "born2beroot"}
+    assert len(subjects) - len(em_c) == 17
 
 
 # ===========================================================================

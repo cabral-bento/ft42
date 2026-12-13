@@ -70,6 +70,9 @@ class Projeto:
     """Quantos exercícios o próprio subject tem, quando os declara."""
     nota: str = ""
     nota_en: str = ""
+    variantes: tuple[str, ...] = ()
+    """Contratos de outras versões do mesmo subject (`code_nexus_abstract`,
+    a 1.0 do Code Nexus): avaliam-se com `--subject`, não são outro projeto."""
 
     @property
     def nota_lida(self) -> str:
@@ -122,6 +125,7 @@ def load_projetos(path: Path | None = None) -> tuple[Projeto, ...]:
             exercicios=int(bruto.get("exercicios", 0)),
             nota=str(bruto.get("nota", "")),
             nota_en=str(bruto.get("nota_en", "")),
+            variantes=tuple(bruto.get("variantes", ())),
         ))
     return tuple(projetos)
 

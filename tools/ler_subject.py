@@ -100,6 +100,8 @@ class Subject:
     permitidas: list[str] = field(default_factory=list)
     libft_autorizada: bool = False
     tarefas: list = field(default_factory=list)
+    exemplos: list = field(default_factory=list)
+    """Os `$> python3 …` de um subject sem exercícios numerados."""
     linguagem: str = "c"
     linter: str = ""
     imports: list[str] = field(default_factory=list)
@@ -234,10 +236,78 @@ def _lista(valor: str) -> list[str]:
     return [p.strip() for p in re.split(r"[,;]", valor) if p.strip()]
 
 
+def _ruido(linha: str) -> bool:
+    """O cabeçalho e o número de página que o PDF mete a meio de um exemplo."""
+    texto = linha.strip()
+    return (re.fullmatch(r"\d{1,3}", texto) is not None
+            or re.search(r"\S\s{12,}\S", linha) is not None)
+
+
+def le_exemplos(linhas: list[str]) -> list[str]:
+    """Os exemplos `$> …` de um subject inteiro, com a saída que mostram."""
+    exemplos: list[str] = []
+    actual: list[str] = []
+    for linha in linhas:
+        texto = linha.strip()
+        if texto.startswith("$>"):
+            if actual:
+                exemplos.append("\n".join(actual))
+            actual = [texto]
+        elif actual:
+            if not texto:
+                exemplos.append("\n".join(actual))
+                actual = []
+            elif not _ruido(linha):
+                actual.append(texto)
+    if actual:
+        exemplos.append("\n".join(actual))
+    return exemplos
+
+
+def _texto_toml(valor: str) -> str:
+    return '"' + valor.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def caso_toml(exemplo: str, prefixo: str) -> list[str]:
+    """Um exemplo como `[[...caso]]`: o comando (ou a função) e a saída.
+
+    Sai sempre com `exato = false`: o leitor não sabe se a saída depende do
+    acaso. Marca-se `exato = true` à mão, depois de confirmar no subject.
+    """
+    import shlex
+
+    primeira, *resto = exemplo.splitlines()
+    saida = "\n".join(resto)
+    linhas = ["", f"[[{prefixo}caso]]"]
+    if primeira.startswith(">>>"):
+        achado = re.fullmatch(r"([A-Za-z_]\w*)\(\)", primeira[3:].strip())
+        if not achado:
+            return []
+        linhas.append(f'funcao = "{achado.group(1)}"')
+    else:
+        try:
+            partes = shlex.split(primeira[2:].strip())
+        except ValueError:
+            return []
+        if not partes:
+            return []
+        linhas.append("comando = [" + ", ".join(_texto_toml(p) for p in partes)
+                      + "]")
+    if "'''" in saida:
+        return []
+    linhas.append("saida = '''\n" + saida + "\n'''")
+    linhas.append("exato = false")
+    return linhas
+
+
 def le_tarefas(linhas: list[str]) -> list[Tarefa]:
     tarefas: list[Tarefa] = []
     actual: Tarefa | None = None
     doctest: list[str] = []
+    #: O campo cuja lista acabou numa vírgula: a linha seguinte continua-o.
+    #: O PDF parte listas compridas em duas linhas, e a segunda perdia-se —
+    #: `set.intersection()` deixava de estar autorizado sem ninguém saber.
+    continua: str | None = None
 
     def fecha_doctest() -> None:
         if actual is not None and doctest:
@@ -255,6 +325,15 @@ def le_tarefas(linhas: list[str]) -> list[Tarefa]:
         if actual is None:
             continue
         campo = CAMPO_DOIS_PONTOS.match(linha)
+        if continua and not campo and linha.strip():
+            mais = _lista(linha.strip())
+            if continua == "files":
+                actual.ficheiros += mais
+            else:
+                actual.autorizadas += mais
+            continua = continua if linha.rstrip().endswith(",") else None
+            continue
+        continua = None
         if campo:
             fecha_doctest()
             etiqueta = campo.group(1).lower()
@@ -263,12 +342,16 @@ def le_tarefas(linhas: list[str]) -> list[Tarefa]:
                 actual.pasta = valor
             elif etiqueta.startswith("files"):
                 actual.ficheiros = _lista(valor)
+                continua = "files" if valor.endswith(",") else None
             elif etiqueta.startswith(("authorized", "authorised")):
                 actual.autorizadas = _lista(valor)
+                continua = "authorized" if valor.endswith(",") else None
             continue
-        if linha.strip().startswith(">>>"):
+        if linha.strip().startswith((">>>", "$>")):
             fecha_doctest()
             doctest.append(linha.strip())
+            continue
+        if doctest and _ruido(linha):
             continue
         if doctest:
             if linha.strip():
@@ -393,10 +476,11 @@ def toml_de(s: Subject) -> str:
         if tarefa.autorizadas:
             linhas.append("autorizadas = ["
                           + ", ".join(f'"{a}"' for a in tarefa.autorizadas) + "]")
-        for exemplo in tarefa.exemplos[:6]:
-            linhas.append('exemplos = ["""')
-            linhas.append(exemplo)
-            linhas.append('"""]')
+        for exemplo in tarefa.exemplos[:8]:
+            linhas += caso_toml(exemplo, "exercicio.")
+    if not s.tarefas:
+        for exemplo in s.exemplos[:20]:
+            linhas += caso_toml(exemplo, "")
 
     obrigatorias = [f for f in s.funcoes if f.prototipo]
     if obrigatorias:
@@ -431,6 +515,8 @@ def main() -> int:
             s.subtitulo = uteis[1]
     le_regras(texto, s)
     s.tarefas = le_tarefas(linhas)
+    if not s.tarefas:
+        s.exemplos = le_exemplos(linhas)
     caixas, s.avisos = le_funcoes(linhas)
     s.funcoes = [c for c in caixas if c.nome]
     for caixa in caixas:

@@ -1,0 +1,228 @@
+#  Contrato do Growing Code (módulo 00 de Python), lido do subject 3.0 com o
+#  `tools/ler_subject.py` e confirmado à mão: os exemplos são todos
+#  deterministas, por isso todos comparam a saída palavra por palavra.
+#
+#  Cada ficheiro tem só a função pedida; a avaliação importa-o e chama-a. O
+#  `input()` ecoa o que lê, como num terminal, para a saída ficar igual à do
+#  exemplo.
+
+[subject]
+id = "growing_code"
+name = "Growing Code"
+version = "3.0"
+linguagem = "python"
+#  Sem Makefile, README nem docstrings: «Advanced project management tools
+#  will be introduced in later projects.»
+docstrings = false
+anotacoes = true
+
+notes = """
+**Só a função.** Cada ficheiro tem apenas a função pedida, com o nome exacto
+— sem `main`, sem chamadas soltas. A avaliação importa o ficheiro e chama-a.
+
+**Anotações.** Opcionais do ex0 ao ex6, obrigatórias no ex7, com a assinatura
+exacta do subject: `def ft_seed_inventory(seed_type: str, quantity: int,
+unit: str) -> None:`.
+
+**flake8.** O código tem de passar sem avisos.
+
+**O ex6** entrega duas versões: uma iterativa e uma recursiva, cada uma no seu
+ficheiro.
+"""
+notes_en = """
+**Only the function.** Each file holds only the requested function, with the
+exact name — no `main`, no loose calls. The evaluation imports the file and
+calls it.
+
+**Type hints.** Optional from ex0 to ex6, required in ex7, with the exact
+signature from the subject: `def ft_seed_inventory(seed_type: str, quantity:
+int, unit: str) -> None:`.
+
+**flake8.** The code must pass with no warnings.
+
+**ex6** hands in two versions: an iterative and a recursive one, each in its
+own file.
+"""
+
+[[exercicio]]
+numero = 0
+nome = "Hello Garden"
+pasta = "ex0/"
+ficheiros = ["ft_hello_garden.py"]
+autorizadas = ["print()"]
+anotacoes = false
+
+[[exercicio.caso]]
+funcao = "ft_hello_garden"
+saida = "Hello, Garden Community!"
+exato = true
+
+[[exercicio]]
+numero = 1
+nome = "Garden Name"
+pasta = "ex1/"
+ficheiros = ["ft_garden_name.py"]
+autorizadas = ["input()", "print()"]
+anotacoes = false
+
+[[exercicio.caso]]
+funcao = "ft_garden_name"
+stdin = "Community Garden\n"
+saida = '''
+Enter garden name: Community Garden
+Garden: Community Garden
+Status: Growing well!
+'''
+exato = true
+
+[[exercicio]]
+numero = 2
+nome = "Garden Plot Area"
+pasta = "ex2/"
+ficheiros = ["ft_plot_area.py"]
+autorizadas = ["input()", "int()", "print()"]
+anotacoes = false
+
+[[exercicio.caso]]
+funcao = "ft_plot_area"
+stdin = "5\n3\n"
+saida = '''
+Enter length: 5
+Enter width: 3
+Plot area: 15
+'''
+exato = true
+
+[[exercicio]]
+numero = 3
+nome = "Harvest Total"
+pasta = "ex3/"
+ficheiros = ["ft_harvest_total.py"]
+autorizadas = ["input()", "int()", "print()"]
+anotacoes = false
+
+[[exercicio.caso]]
+funcao = "ft_harvest_total"
+stdin = "5\n8\n3\n"
+saida = '''
+Day 1 harvest: 5
+Day 2 harvest: 8
+Day 3 harvest: 3
+Total harvest: 16
+'''
+exato = true
+
+[[exercicio]]
+numero = 4
+nome = "Plant Age Check"
+pasta = "ex4/"
+ficheiros = ["ft_plant_age.py"]
+autorizadas = ["input()", "int()", "print()"]
+anotacoes = false
+
+[[exercicio.caso]]
+funcao = "ft_plant_age"
+stdin = "75\n"
+saida = '''
+Enter plant age in days: 75
+Plant is ready to harvest!
+'''
+exato = true
+
+[[exercicio.caso]]
+funcao = "ft_plant_age"
+stdin = "45\n"
+saida = '''
+Enter plant age in days: 45
+Plant needs more time to grow.
+'''
+exato = true
+
+[[exercicio]]
+numero = 5
+nome = "Water Reminder"
+pasta = "ex5/"
+ficheiros = ["ft_water_reminder.py"]
+autorizadas = ["input()", "int()", "print()"]
+anotacoes = false
+
+[[exercicio.caso]]
+funcao = "ft_water_reminder"
+stdin = "4\n"
+saida = '''
+Days since last watering: 4
+Water the plants!
+'''
+exato = true
+
+[[exercicio.caso]]
+funcao = "ft_water_reminder"
+stdin = "1\n"
+saida = '''
+Days since last watering: 1
+Plants are fine
+'''
+exato = true
+
+[[exercicio]]
+numero = 6
+nome = "Count to Harvest"
+pasta = "ex6/"
+ficheiros = ["ft_count_harvest_iterative.py", "ft_count_harvest_recursive.py"]
+autorizadas = ["input()", "int()", "print()", "range()"]
+anotacoes = false
+
+[[exercicio.caso]]
+funcao = "ft_count_harvest_iterative"
+stdin = "5\n"
+saida = '''
+Days until harvest: 5
+Day 1
+Day 2
+Day 3
+Day 4
+Day 5
+Harvest time!
+'''
+exato = true
+
+[[exercicio.caso]]
+funcao = "ft_count_harvest_recursive"
+stdin = "5\n"
+saida = '''
+Days until harvest: 5
+Day 1
+Day 2
+Day 3
+Day 4
+Day 5
+Harvest time!
+'''
+exato = true
+
+[[exercicio]]
+numero = 7
+nome = "Seed Inventory with Type Annotations"
+pasta = "ex7/"
+ficheiros = ["ft_seed_inventory.py"]
+#  «string methods» também: os métodos não se verificam, só as funções.
+autorizadas = ["print()"]
+anotacoes = true
+
+[[exercicio.caso]]
+funcao = "ft_seed_inventory"
+argumentos = ["tomato", 15, "packets"]
+saida = "Tomato seeds: 15 packets available"
+exato = true
+
+[[exercicio.caso]]
+funcao = "ft_seed_inventory"
+argumentos = ["carrot", 8, "grams"]
+saida = "Carrot seeds: 8 grams total"
+exato = true
+
+[[exercicio.caso]]
+funcao = "ft_seed_inventory"
+argumentos = ["lettuce", 12, "area"]
+saida = "Lettuce seeds: covers 12 square meters"
+exato = true

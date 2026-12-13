@@ -1,0 +1,93 @@
+#  Contrato do DataDeck 3.0, gerado pelo
+#  `tools/contrato_py.py` a partir do subject. Os exemplos só têm de
+#  correr sem rebentar até alguém confirmar a saída e marcar
+#  `exato = true`.
+
+[subject]
+id = "datadeck"
+name = "DataDeck"
+version = "3.0"
+linguagem = "python"
+docstrings = false
+
+notes = """
+**Cada exercício na sua pasta** (`ex0/`, `ex1/`, …), com os ficheiros pedidos
+e o nome exacto.
+
+**flake8 e mypy.** O código passa no `flake8` e tem anotações em todas as
+funções, verificadas com `mypy`.
+
+**Os exemplos** correm-se como no subject (`python3 ficheiro.py`); aqui só
+têm de correr sem rebentar, porque a redacção da saída é tua.
+
+O ex0, ex1 e ex2 entregam-se **como pacotes** (`__init__.py` incluído).
+"""
+notes_en = """
+**Each exercise in its own folder** (`ex0/`, `ex1/`, …), with the requested
+files and the exact names.
+
+**flake8 and mypy.** The code passes `flake8` and has type hints on every
+function, checked with `mypy`.
+
+**The examples** are run as in the subject (`python3 file.py`); here they
+only have to run without crashing, because the output wording is yours.
+
+ex0, ex1 and ex2 are handed in **as packages** (with `__init__.py`).
+"""
+
+[[exercicio]]
+numero = 0
+nome = "Creature Factory"
+pasta = "ex0/"
+ficheiros = ["battle.py"]
+autorizadas = ["builtins", "standard types", "import typing", "import abc"]
+
+[[exercicio.caso]]
+comando = ["python3", "battle.py"]
+saida = '''
+Testing factory
+Flameling is a Fire type Creature
+Flameling uses Ember!
+Pyrodon is a Fire/Flying type Creature
+Pyrodon uses Flamethrower!
+'''
+exato = false
+
+[[exercicio]]
+numero = 1
+nome = "Capabilities"
+pasta = "ex1/"
+ficheiros = ["capacitor.py"]
+autorizadas = ["builtins", "standard types", "import typing", "import abc"]
+
+[[exercicio.caso]]
+comando = ["python3", "capacitor.py"]
+saida = '''
+Testing Creature with healing capability
+base:
+Sproutling is a Grass type Creature
+Sproutling uses Vine Whip!
+Sproutling heals itself for a small amount
+evolved:
+Bloomelle is a Grass/Fairy type Creature
+Bloomelle uses Petal Dance!
+Bloomelle heals itself and others for a large amount
+'''
+exato = false
+
+[[exercicio]]
+numero = 2
+nome = "Abstract Strategy"
+pasta = "ex2/"
+ficheiros = ["tournament.py"]
+autorizadas = ["builtins", "standard types", "import typing", "import abc"]
+
+[[exercicio.caso]]
+comando = ["python3", "tournament.py"]
+saida = '''
+Tournament 0 (basic)
+[ (Flameling+Normal), (Healing+Defensive) ]
+*** Tournament ***
+2 opponents involved
+'''
+exato = false

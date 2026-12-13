@@ -82,7 +82,9 @@ def test_os_contratos_e_o_indice_concordam():
     contratos = set(load_subjects())
     diz_ter = {p.id for p in PROJETOS if p.contrato}
     assert diz_ter - contratos == set(), "diz ter contrato e não tem"
-    assert contratos - {p.id for p in PROJETOS} == set(), "contrato fora do mapa"
+    no_mapa = {p.id for p in PROJETOS} | {v for p in PROJETOS
+                                          for v in p.variantes}
+    assert contratos - no_mapa == set(), "contrato fora do mapa"
 
 def test_as_linguas_sao_conhecidas():
     assert {p.lingua for p in PROJETOS} <= {"", "c", "python", "shell"}

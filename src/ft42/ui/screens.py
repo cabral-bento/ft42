@@ -1406,7 +1406,15 @@ class Projects(nav.Base):
         canvas.blank()
         canvas.label(L("contratos", "contracts", "contrats"))
         for subject in sorted(contratos.values(), key=lambda s: s.name.lower()):
-            if subject.audit_only:
+            if subject.linguagem == "python":
+                n = len(subject.python.exercicios)
+                forma = "Python · " + (
+                    L(f"{n} exercícios", f"{n} exercises", f"{n} exercices")
+                    if n else L("projeto com Makefile", "project with a "
+                                "Makefile", "projet avec Makefile")
+                    if subject.python.makefile else L("módulos", "modules",
+                                                      "modules"))
+            elif subject.audit_only:
                 forma = L("auditoria dentro de uma VM", "audit inside a VM",
                           "audit dans une VM")
             elif not subject.produces:

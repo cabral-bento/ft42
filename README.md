@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**788 exercícios · 228 páginas de biblioteca · 5 contratos de projeto · 669 funções de teste**
+**788 exercícios · 228 páginas de biblioteca · 22 contratos de projeto · 700 funções de teste**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 
@@ -327,7 +327,7 @@ Agora o início pergunta **o que queres fazer** e lista tudo:
   • 4  Python               0/10 · a linguagem e a disciplina de testes
   • 5  Exame cronometrado  180 minutos com relógio, como o real
   • 6  Biblioteca        46/46 páginas · ler sobre um conceito
-  • 7  Projetos             5 contratos · avaliar o que vais entregar
+  • 7  Projetos            22 contratos · avaliar o que vais entregar
   • 8  Progresso            o que já fizeste, e onde tropeças mais
 
   enter  continuar onde ficaste — Pastas e caminhos `shell/004`
@@ -401,7 +401,7 @@ traduziu: paridade de estrutura, substância (≥180 palavras), não ser uma có
 português, e os títulos das secções serem traduzidos. Uma tradução em falta recua
 para a portuguesa em vez de mostrar um ecrã vazio.
 
-### Projetos — 5 contratos
+### Projetos — 22 contratos
 
 `ft42 project` corre doze fases sobre uma **cópia isolada**: entregáveis,
 ficheiros a mais, norma, build, funções proibidas, protótipos, símbolos, funções,
@@ -413,7 +413,7 @@ protótipos e as regras do Makefile — e o relatório é o diff entre o contrat
 realidade. É daí que saem as dicas do que falta. O contrato tem uma `version`,
 porque os subjects mudam.
 
-Os cinco contratos cobrem as **cinco formas diferentes** que os projetos do
+Os cinco contratos de C cobrem as **cinco formas diferentes** que os projetos do
 Common Core têm, e cada forma precisou de uma peça nova:
 
 | Projeto | A forma | O que exigiu |
@@ -423,6 +423,30 @@ Common Core têm, e cada forma precisou de uma peça nova:
 | **push_swap** | programa | não há saída certa: avalia-se **aplicando as operações** à pilha e vendo se fica ordenada |
 | **get_next_line** | sem Makefile | `produces` opcional; compila-se com cinco valores de `-D BUFFER_SIZE`, de 1 a 1 000 000 |
 | **Born2beroot** | configuração de uma VM | não se avalia de fora: gera um script de 38 verificações para correr **dentro** da máquina |
+
+#### Os projetos de Python — 17 contratos
+
+Os módulos de Python (Growing Code ao FuncMage) e os projetos grandes
+(A-Maze-ing, Fly-in, call me maybe, Pacman, RAG) têm um motor próprio,
+`core/pyprojeto.py`, com `linguagem = "python"` no contrato. As fases:
+entregáveis (e onde está o ficheiro, se estiver na pasta errada), lixo
+(`__pycache__`, venvs), sintaxe, **funções e módulos autorizados lidos da AST**,
+anotações e docstrings, `flake8` e `mypy` (com as flags do `make lint`),
+Makefile, README e `.gitignore`, e **os exemplos do subject**.
+
+Os contratos saíram dos subjects com o `tools/ler_subject.py` (factos, nunca o
+texto) e o `tools/contrato_py.py`. A regra é não acusar código certo:
+
+- um exemplo só compara a saída palavra por palavra (`exato = true`) depois de
+  confirmado à mão que é determinista — o Growing Code todo é;
+- quando só parte da saída está no subject (o que as funções do The Codex
+  devolvem), verifica-se essa parte (`contem`) e a frase à volta é tua;
+- um traceback pedido pelo subject (`ft_alembic_4`, `ft_kaboom_1`) não é falha;
+- um `ModuleNotFoundError` de pandas ou pydantic é do **ambiente**, não teu;
+- os erros do mypy que o subject provoca de propósito são avisos.
+
+Cada contrato tem uma solução de referência nos testes que tem de passar sem
+uma única falha.
 
 A lógica específica de um projeto não vive no núcleo: se existir
 `packs/projetos/<id>/verificar.py`, o pipeline chama-a.
@@ -474,16 +498,15 @@ está a aprender `rm`, experimentar podia destruir o próprio trabalho.
 | 2 Makefile | ✅ 200 exercícios |
 | 3 Biblioteca | ✅ 228 páginas: pt, en, fr |
 | 4 Exames (70 exercícios) | ✅ incluindo o modo cronometrado |
-| 5 Testers de projeto | ✅ 5 contratos, as cinco formas que os projetos têm |
-| 6 Python | ✅ 200 exercícios e 33 páginas; **faltam os nomes dos projetos** |
+| 5 Testers de projeto | ✅ 22 contratos: as cinco formas de C e 17 de Python |
+| 6 Python | ✅ 200 exercícios, 33 páginas e os testers dos projetos |
 | 7 Acabamento | ✅ |
 
 Plano completo, com o registo de riscos, em `docs/PLANO.md`.
 
-**Uma coisa está em falta e precisa de ti:** quais são os projetos de Python a
-partir do milestone 2. O motor está feito e testado; o que falta é o contrato de
-cada projeto — a lista de ficheiros, os imports proibidos, o comando de teste —
-que não dá para escrever sem saber quais são.
+**Ainda sem tester:** Codexion (C), Inception, NetPractice, TAP, treenity e
+Agent Smith — formas que pedem peças novas (uma VM, configuração de rede, um
+agente com LLM).
 
 ## Correr os testes
 
@@ -495,5 +518,5 @@ São **520 funções de teste** e leva alguns minutos, porque metade do que se t
 são compilações e execuções a sério. Para só o conteúdo, mais rápido:
 
 ```bash
-ft42 --ci doctor      # valida os 670 exercícios e os 5 contratos, ~1 min
+ft42 --ci doctor      # valida os exercícios e os 22 contratos, ~1 min
 ```

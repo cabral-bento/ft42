@@ -1,0 +1,126 @@
+#  Contrato do Code Nexus 1.0, gerado pelo
+#  `tools/contrato_py.py` a partir do subject. Os exemplos só têm de
+#  correr sem rebentar até alguém confirmar a saída e marcar
+#  `exato = true`.
+
+[subject]
+id = "code_nexus_abstract"
+name = "Code Nexus"
+version = "1.0"
+linguagem = "python"
+docstrings = false
+#  O subject provoca erros do mypy de propósito.
+mypy_aviso = true
+
+notes = """
+**Cada exercício na sua pasta** (`ex0/`, `ex1/`, …), com os ficheiros pedidos
+e o nome exacto.
+
+**flake8 e mypy.** O código passa no `flake8` e tem anotações em todas as
+funções, verificadas com `mypy`.
+
+**Os exemplos** correm-se como no subject (`python3 ficheiro.py`); aqui só
+têm de correr sem rebentar, porque a redacção da saída é tua.
+
+Esta é a versão 1.0 (cinco exercícios, com o battle/capacitor/tournament). Para a 3.1, usa `--subject code_nexus`.
+"""
+notes_en = """
+**Each exercise in its own folder** (`ex0/`, `ex1/`, …), with the requested
+files and the exact names.
+
+**flake8 and mypy.** The code passes `flake8` and has type hints on every
+function, checked with `mypy`.
+
+**The examples** are run as in the subject (`python3 file.py`); here they
+only have to run without crashing, because the output wording is yours.
+
+This is version 1.0 (five exercises, with battle/capacitor/tournament). For 3.1, use `--subject code_nexus`.
+"""
+
+[[exercicio]]
+numero = 0
+nome = "Data Processor"
+pasta = "ex0/"
+ficheiros = ["data_processor.py"]
+autorizadas = ["builtins", "standard types", "import typing", "import abc"]
+
+[[exercicio.caso]]
+comando = ["python3", "data_processor.py"]
+saida = '''
+=== Code Nexus - Data Processor ===
+'''
+exato = false
+
+[[exercicio]]
+numero = 1
+nome = "Polymorphic Processing"
+pasta = "ex1/"
+ficheiros = ["data_stream.py"]
+autorizadas = ["builtins", "standard types", "import typing", "import abc"]
+
+[[exercicio.caso]]
+comando = ["python3", "data_stream.py"]
+saida = '''
+=== Code Nexus - Data Stream ===
+'''
+exato = false
+
+[[exercicio]]
+numero = 2
+nome = "Data Pipeline"
+pasta = "ex2/"
+ficheiros = ["data_pipeline.py"]
+autorizadas = ["builtins", "standard types", "import typing", "import abc"]
+
+[[exercicio.caso]]
+comando = ["python3", "data_pipeline.py"]
+saida = '''
+=== Code Nexus - Data Pipeline ===
+'''
+exato = false
+
+[[exercicio]]
+numero = 3
+nome = "Entity Factories and"
+pasta = "ex3/"
+ficheiros = ["battle.py", "capacitor.py"]
+autorizadas = ["builtins", "standard types", "import typing", "import abc"]
+
+[[exercicio.caso]]
+comando = ["python3", "battle.py"]
+saida = '''
+Testing factory
+Flameling is a Fire type Creature
+Flameling uses Ember!
+Pyrodon is a Fire/Flying type Creature
+Pyrodon uses Flamethrower!
+'''
+exato = false
+
+[[exercicio.caso]]
+comando = ["python3", "capacitor.py"]
+saida = '''
+Testing Creature with transform capability
+base:
+Shiftling is a Normal type Creature
+Shiftling attacks normally.
+Shiftling shifts into a sharper form!
+'''
+exato = false
+
+[[exercicio]]
+numero = 4
+nome = "Abstract Strategy"
+pasta = "ex4/"
+ficheiros = ["tournament.py"]
+autorizadas = ["builtins", "standard types", "import typing", "import abc"]
+
+[[exercicio.caso]]
+comando = ["python3", "tournament.py"]
+saida = '''
+Tournament 0 (basic)
+[ (Flameling+Normal), (Shiftling+Aggressive) ]
+*** Tournament ***
+2 opponents involved
+'''
+exato = false

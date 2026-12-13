@@ -1,0 +1,42 @@
+#  Contrato do A-Maze-ing 2.3, escrito à mão a partir das regras comuns dos
+#  projetos de Python (capítulo III do subject): Makefile com install, run,
+#  debug, clean e lint (com as flags do mypy), docstrings PEP 257, anotações,
+#  flake8 e mypy sem erros, .gitignore e README.md na raiz.
+#
+#  O comportamento do programa não se testa aqui: depende de ficheiros de
+#  configuração e de janelas, e quem o avalia é a defesa.
+
+[subject]
+id = "a_maze_ing"
+name = "A-Maze-ing"
+version = "2.3"
+linguagem = "python"
+readme = true
+gitignore = true
+makefile = ["install", "run", "debug", "clean", "lint"]
+ficheiros = ["a_maze_ing.py"]
+detect_files = ["a_maze_ing.py"]
+notes = """
+**O Makefile é o primeiro a ser corrido.** `make install`, `make run`,
+`make debug` (com o pdb), `make clean` (caches) e `make lint`:
+`flake8 .` e `mypy . --warn-return-any --warn-unused-ignores
+--ignore-missing-imports --disallow-untyped-defs --check-untyped-defs`.
+
+**Docstrings e anotações** em todas as funções e classes; o mypy tem de
+passar sem erros.
+
+**README.md** na raiz, em inglês: primeira linha em itálico com os logins,
+Description, Instructions, Resources (incluindo o uso de IA).
+"""
+notes_en = """
+**The Makefile runs first.** `make install`, `make run`, `make debug`
+(with pdb), `make clean` (caches) and `make lint`: `flake8 .` and
+`mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports
+--disallow-untyped-defs --check-untyped-defs`.
+
+**Docstrings and type hints** on every function and class; mypy must pass
+with no errors.
+
+**README.md** at the root, in English: first line in italics with the
+logins, Description, Instructions, Resources (including the use of AI).
+"""

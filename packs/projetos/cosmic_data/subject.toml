@@ -1,0 +1,57 @@
+#  Contrato do Cosmic Data 3.0, gerado pelo
+#  `tools/contrato_py.py` a partir do subject. Os exemplos só têm de
+#  correr sem rebentar até alguém confirmar a saída e marcar
+#  `exato = true`.
+
+[subject]
+id = "cosmic_data"
+name = "Cosmic Data"
+version = "3.0"
+linguagem = "python"
+docstrings = false
+
+notes = """
+**Cada exercício na sua pasta** (`ex0/`, `ex1/`, …), com os ficheiros pedidos
+e o nome exacto.
+
+**flake8 e mypy.** O código passa no `flake8` e tem anotações em todas as
+funções, verificadas com `mypy`.
+
+**Os exemplos** correm-se como no subject (`python3 ficheiro.py`); aqui só
+têm de correr sem rebentar, porque a redacção da saída é tua.
+
+Pydantic: os exemplos dependem dele estar instalado, por isso aqui verifica-se a entrega, as anotações e o lint.
+"""
+notes_en = """
+**Each exercise in its own folder** (`ex0/`, `ex1/`, …), with the requested
+files and the exact names.
+
+**flake8 and mypy.** The code passes `flake8` and has type hints on every
+function, checked with `mypy`.
+
+**The examples** are run as in the subject (`python3 file.py`); here they
+only have to run without crashing, because the output wording is yours.
+
+Pydantic: the examples depend on it being installed, so here the delivery, type hints and lint are checked.
+"""
+
+[[exercicio]]
+numero = 0
+nome = "Space Station Data"
+pasta = "ex0/"
+ficheiros = ["space_station.py"]
+autorizadas = ["None"]
+
+[[exercicio]]
+numero = 1
+nome = "Alien Contact Logs"
+pasta = "ex1/"
+ficheiros = ["alien_contact.py"]
+autorizadas = ["None"]
+
+[[exercicio]]
+numero = 2
+nome = "Space Crew Management"
+pasta = "ex2/"
+ficheiros = ["space_crew.py"]
+autorizadas = ["None"]

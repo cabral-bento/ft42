@@ -1,0 +1,169 @@
+#  Contrato do Code Cultivation 3.2, gerado pelo
+#  `tools/contrato_py.py` a partir do subject. Os exemplos só têm de
+#  correr sem rebentar até alguém confirmar a saída e marcar
+#  `exato = true`.
+
+[subject]
+id = "code_cultivation"
+name = "Code Cultivation"
+version = "3.2"
+linguagem = "python"
+docstrings = false
+
+notes = """
+**Cada exercício na sua pasta** (`ex0/`, `ex1/`, …), com os ficheiros pedidos
+e o nome exacto.
+
+**flake8 e mypy.** O código passa no `flake8` e tem anotações em todas as
+funções, verificadas com `mypy`.
+
+**Os exemplos** correm-se como no subject (`python3 ficheiro.py`); aqui só
+têm de correr sem rebentar, porque a redacção da saída é tua.
+"""
+notes_en = """
+**Each exercise in its own folder** (`ex0/`, `ex1/`, …), with the requested
+files and the exact names.
+
+**flake8 and mypy.** The code passes `flake8` and has type hints on every
+function, checked with `mypy`.
+
+**The examples** are run as in the subject (`python3 file.py`); here they
+only have to run without crashing, because the output wording is yours.
+"""
+
+[[exercicio]]
+numero = 0
+nome = "Planting Your First Seed"
+pasta = "ex0/"
+ficheiros = ["ft_garden_intro.py"]
+autorizadas = ["print()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_garden_intro.py"]
+saida = '''
+=== Welcome to My Garden ===
+Plant: Rose
+Height: 25cm
+Age: 30 days
+'''
+exato = false
+
+[[exercicio]]
+numero = 1
+nome = "Garden Data Organizer"
+pasta = "ex1/"
+ficheiros = ["ft_garden_data.py"]
+autorizadas = ["print()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_garden_data.py"]
+saida = '''
+=== Garden Plant Registry ===
+Rose: 25cm, 30 days old
+Sunflower: 80cm, 45 days old
+Cactus: 15cm, 120 days old
+'''
+exato = false
+
+[[exercicio]]
+numero = 2
+nome = "Plant Growth Simulator"
+pasta = "ex2/"
+ficheiros = ["ft_plant_growth.py"]
+autorizadas = ["print()", "range()", "round()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_plant_growth.py"]
+saida = '''
+=== Garden Plant Growth ===
+Rose: 25.0cm, 30 days old
+=== Day 1 ===
+Rose: 25.8cm, 31 days old
+=== Day 2 ===
+Rose: 26.6cm, 32 days old
+=== Day 3 ===
+Rose: 27.4cm, 33 days old
+=== Day 4 ===
+Rose: 28.2cm, 34 days old
+=== Day 5 ===
+Rose: 29.0cm, 35 days old
+=== Day 6 ===
+Rose: 29.8cm, 36 days old
+=== Day 7 ===
+Rose: 30.6cm, 37 days old
+Growth this week: 5.6cm
+'''
+exato = false
+
+[[exercicio]]
+numero = 3
+nome = "Plant Factory"
+pasta = "ex3/"
+ficheiros = ["ft_plant_factory.py"]
+autorizadas = ["print()", "range()", "round()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_plant_factory.py"]
+saida = '''
+=== Plant Factory Output ===
+Created: Rose: 25.0cm, 30 days old
+Created: Oak: 200.0cm, 365 days old
+Created: Cactus: 5.0cm, 90 days old
+Created: Sunflower: 80.0cm, 45 days old
+Created: Fern: 15.0cm, 120 days old
+'''
+exato = false
+
+[[exercicio]]
+numero = 4
+nome = "Garden Security System"
+pasta = "ex4/"
+ficheiros = ["ft_garden_security.py"]
+autorizadas = ["print()", "range()", "round()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_garden_security.py"]
+saida = '''
+=== Garden Security System ===
+Plant created: Rose: 15.0cm, 10 days old
+'''
+exato = false
+
+[[exercicio]]
+numero = 5
+nome = "Specialized Plant Types"
+pasta = "ex5/"
+ficheiros = ["ft_plant_types.py"]
+autorizadas = ["super()", "print()", "range()", "round()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_plant_types.py"]
+saida = '''
+=== Garden Plant Types ===
+=== Flower
+Rose: 15.0cm, 10 days old
+Color: red
+Rose has not bloomed yet
+[asking the rose to bloom]
+Rose: 15.0cm, 10 days old
+Color: red
+Rose is blooming beautifully!
+'''
+exato = false
+
+[[exercicio]]
+numero = 6
+nome = "Garden Analytics"
+pasta = "ex6/"
+ficheiros = ["ft_garden_analytics.py"]
+autorizadas = ["super()", "print()", "range()", "round()", "staticmethod()", "classmethod()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_garden_analytics.py"]
+saida = '''
+=== Garden statistics ===
+=== Check year-old
+Is 30 days more than a year? -> False
+Is 400 days more than a year? -> True
+'''
+exato = false

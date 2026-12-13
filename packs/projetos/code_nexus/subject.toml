@@ -1,0 +1,80 @@
+#  Contrato do Code Nexus 3.1, gerado pelo
+#  `tools/contrato_py.py` a partir do subject. Os exemplos só têm de
+#  correr sem rebentar até alguém confirmar a saída e marcar
+#  `exato = true`.
+
+[subject]
+id = "code_nexus"
+name = "Code Nexus"
+version = "3.1"
+linguagem = "python"
+docstrings = false
+#  O subject provoca erros do mypy de propósito.
+mypy_aviso = true
+
+notes = """
+**Cada exercício na sua pasta** (`ex0/`, `ex1/`, …), com os ficheiros pedidos
+e o nome exacto.
+
+**flake8 e mypy.** O código passa no `flake8` e tem anotações em todas as
+funções, verificadas com `mypy`.
+
+**Os exemplos** correm-se como no subject (`python3 ficheiro.py`); aqui só
+têm de correr sem rebentar, porque a redacção da saída é tua.
+
+Classes abstractas com `abc`: o subject provoca um aviso do mypy de propósito, por isso aqui é aviso.
+"""
+notes_en = """
+**Each exercise in its own folder** (`ex0/`, `ex1/`, …), with the requested
+files and the exact names.
+
+**flake8 and mypy.** The code passes `flake8` and has type hints on every
+function, checked with `mypy`.
+
+**The examples** are run as in the subject (`python3 file.py`); here they
+only have to run without crashing, because the output wording is yours.
+
+Abstract classes with `abc`: the subject causes a mypy warning on purpose, so here it is a warning.
+"""
+
+[[exercicio]]
+numero = 0
+nome = "Data Processor"
+pasta = "ex0/"
+ficheiros = ["data_processor.py"]
+autorizadas = ["builtins", "standard types", "import typing", "import abc"]
+
+[[exercicio.caso]]
+comando = ["python3", "data_processor.py"]
+saida = '''
+=== Code Nexus - Data Processor ===
+'''
+exato = false
+
+[[exercicio]]
+numero = 1
+nome = "Polymorphic Processing"
+pasta = "ex1/"
+ficheiros = ["data_stream.py"]
+autorizadas = ["builtins", "standard types", "import typing", "import abc"]
+
+[[exercicio.caso]]
+comando = ["python3", "data_stream.py"]
+saida = '''
+=== Code Nexus - Data Stream ===
+'''
+exato = false
+
+[[exercicio]]
+numero = 2
+nome = "Data Pipeline"
+pasta = "ex2/"
+ficheiros = ["data_pipeline.py"]
+autorizadas = ["builtins", "standard types", "import typing", "import abc"]
+
+[[exercicio.caso]]
+comando = ["python3", "data_pipeline.py"]
+saida = '''
+=== Code Nexus - Data Pipeline ===
+'''
+exato = false

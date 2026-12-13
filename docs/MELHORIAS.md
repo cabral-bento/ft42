@@ -1,6 +1,6 @@
 # Ideias de melhoria
 
-> **Estado (1.13.0):** feitas todas menos a 11 (francês nos exercícios), que é
+> **Estado (1.13.0, ainda certo na 1.14.0):** feitas todas menos a 11 (francês nos exercícios), que é
 > trabalho de tradução — 788 enunciados — e não de código. Cada uma diz abaixo
 > onde ficou.
 

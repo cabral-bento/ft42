@@ -153,6 +153,10 @@ class Subject:
     """
 
     norm: bool = True
+    linguagem: str = "c"
+    """`python` muda o pipeline inteiro: ver `pyprojeto`."""
+    python: object = None
+    """O contrato de Python (`pyprojeto.ContratoPy`), quando a linguagem o é."""
     notes: str = ""
     notes_en: str = ""
     """As notas em inglês; o francês recua para elas."""
@@ -206,6 +210,22 @@ def load_subject(path: Path) -> Subject:
             found.append(Prototype(match.group(1), line))
         return tuple(found)
 
+    linguagem = text("linguagem", required=False, default="c") or "c"
+    python = None
+    if linguagem == "python":
+        from . import pyprojeto
+
+        python = pyprojeto.le_contrato(data)
+        #: Os ficheiros de cada exercício são os entregáveis — e também o que
+        #: reconhece o projeto, mesmo quando falta algum.
+        obrigatorios = pyprojeto.ficheiros_obrigatorios(python)
+        if "required_files" not in block:
+            block["required_files"] = list(obrigatorios)
+        if "detect_files" not in block:
+            block["detect_files"] = list(obrigatorios)
+        block.setdefault("make_rules", [])
+        block.setdefault("norm", False)
+
     return Subject(
         id=text("id"),
         name=text("name"),
@@ -226,6 +246,8 @@ def load_subject(path: Path) -> Subject:
         bonus_rule=bool(block.get("bonus_rule", False)),
         bonus_prototypes=protos("bonus_prototypes"),
         norm=bool(block.get("norm", True)),
+        linguagem=linguagem,
+        python=python,
         notes=text("notes", required=False),
         notes_en=text("notes_en", required=False),
     )
@@ -259,7 +281,7 @@ def detect(path: Path, subjects: dict[str, Subject]) -> Subject | None:
     """
     path = Path(path)
     best: Subject | None = None
-    best_score = 0
+    best_score = 0.0
     for subject in subjects.values():
         if not subject.required_files:
             continue
@@ -271,6 +293,13 @@ def detect(path: Path, subjects: dict[str, Subject]) -> Subject | None:
             if not pistas:
                 continue
             present = pistas
+        else:
+            #: Dois projetos com os mesmos entregáveis (o call me maybe e o
+            #: RAG são ambos `src/` + `pyproject.toml`): desempata quem tem
+            #: mais pistas próprias.
+            present += 0.1 * sum(1 for f in subject.detect_files
+                                 if f not in subject.required_files
+                                 and (path / f).exists())
         if present > best_score:
             best, best_score = subject, present
     return best
@@ -1412,7 +1441,9 @@ PHASE_HELP = {
 
 
 def phase_help(ident: str) -> str:
-    textos = PHASE_HELP.get(ident)
+    from .pyprojeto import PHASE_HELP as PY
+
+    textos = PHASE_HELP.get(ident) or PY.get(ident)
     return L(*textos) if textos else ""
 
 
@@ -1501,6 +1532,13 @@ def evaluate(
                 subject_ref=subject.version,
             ))
         return report
+
+    if subject.linguagem == "python":
+        from . import pyprojeto
+
+        return pyprojeto.avalia(Path(source), subject, report, subject.python,
+                                only=only, skip=skip, fail_fast=fail_fast,
+                                avisa=avisa)
 
     with Sandbox(Path(source)) as work:
         harness = (DEFAULT_PROJECTS / subject.id / "harness")

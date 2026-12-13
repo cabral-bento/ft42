@@ -1,0 +1,211 @@
+#  Contrato do Data Quest 3.1, gerado pelo
+#  `tools/contrato_py.py` a partir do subject. Os exemplos só têm de
+#  correr sem rebentar até alguém confirmar a saída e marcar
+#  `exato = true`.
+
+[subject]
+id = "data_quest"
+name = "Data Quest"
+version = "3.1"
+linguagem = "python"
+docstrings = false
+
+notes = """
+**Cada exercício na sua pasta** (`ex0/`, `ex1/`, …), com os ficheiros pedidos
+e o nome exacto.
+
+**flake8 e mypy.** O código passa no `flake8` e tem anotações em todas as
+funções, verificadas com `mypy`.
+
+**Os exemplos** correm-se como no subject (`python3 ficheiro.py`); aqui só
+têm de correr sem rebentar, porque a redacção da saída é tua.
+"""
+notes_en = """
+**Each exercise in its own folder** (`ex0/`, `ex1/`, …), with the requested
+files and the exact names.
+
+**flake8 and mypy.** The code passes `flake8` and has type hints on every
+function, checked with `mypy`.
+
+**The examples** are run as in the subject (`python3 file.py`); here they
+only have to run without crashing, because the output wording is yours.
+"""
+
+[[exercicio]]
+numero = 0
+nome = "Command Quest"
+pasta = "ex0/"
+ficheiros = ["ft_command_quest.py"]
+autorizadas = ["import sys", "sys.argv", "len()", "print()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_command_quest.py"]
+saida = '''
+=== Command Quest ===
+Program name: ft_command_quest.py
+No arguments provided!
+Total arguments: 1
+'''
+exato = false
+
+[[exercicio.caso]]
+comando = ["python3", "ft_command_quest.py", "hello", "world", "42"]
+saida = '''
+=== Command Quest ===
+Program name: ft_command_quest.py
+Arguments received: 3
+Argument 1: hello
+Argument 2: world
+Argument 3: 42
+Total arguments: 4
+'''
+exato = false
+
+[[exercicio.caso]]
+comando = ["python3", "ft_command_quest.py", "Data Quest"]
+saida = '''
+=== Command Quest ===
+Program name: ft_command_quest.py
+Arguments received: 1
+Argument 1: Data Quest
+Total arguments: 2
+'''
+exato = false
+
+[[exercicio]]
+numero = 1
+nome = "Score Cruncher"
+pasta = "ex1/"
+ficheiros = ["ft_score_analytics.py"]
+autorizadas = ["import sys", "sys.argv", "len()", "sum()", "max()", "min()", "print()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_score_analytics.py", "1500", "2300", "1800", "2100", "1950"]
+saida = '''
+=== Player Score Analytics ===
+Scores processed: [1500, 2300, 1800, 2100, 1950]
+Total players: 5
+Total score: 9650
+Average score: 1930.0
+High score: 2300
+Low score: 1500
+Score range: 800
+'''
+exato = false
+
+[[exercicio.caso]]
+comando = ["python3", "ft_score_analytics.py"]
+saida = '''
+=== Player Score Analytics ===
+No scores provided. Usage: python3 ft_score_analytics.py <score1> <score2> ...
+'''
+exato = false
+
+[[exercicio.caso]]
+comando = ["python3", "ft_score_analytics.py", "ab", "ac"]
+saida = '''
+=== Player Score Analytics ===
+Invalid parameter: 'ab'
+Invalid parameter: 'ac'
+No scores provided. Usage: python3 ft_score_analytics.py <score1> <score2> ...
+'''
+exato = false
+
+[[exercicio]]
+numero = 2
+nome = "Position Tracker"
+pasta = "ex2/"
+ficheiros = ["ft_coordinate_system.py"]
+autorizadas = ["import math", "math.sqrt()", "input()", "round()", "print()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_coordinate_system.py"]
+saida = '''
+=== Game Coordinate System ===
+'''
+exato = false
+
+[[exercicio]]
+numero = 3
+nome = "Achievement Hunter"
+pasta = "ex3/"
+ficheiros = ["ft_achievement_tracker.py"]
+autorizadas = ["len()", "print()", "import random", "random.*", "set()", "set.union()", "set.intersection()", "set.difference()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_achievement_tracker.py"]
+saida = '''
+=== Achievement Tracker System ===
+'''
+exato = false
+
+[[exercicio]]
+numero = 4
+nome = "Inventory Master"
+pasta = "ex4/"
+ficheiros = ["ft_inventory_system.py"]
+autorizadas = ["import sys", "sys.argv", "len()", "print()", "sum()", "list()", "round()", "dict.keys()", "dict.values()", "dict.update()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_inventory_system.py", "sword:1", "potion:5", "shield:2", "armor:3", "helmet:1", "sword:2", "hello", "key:value"]
+saida = '''
+=== Inventory System Analysis ===
+Redundant item 'sword' - discarding
+Error - invalid parameter 'hello'
+Quantity error for 'key': invalid literal for int() with base 10: 'value'
+Got inventory: {'sword': 1, 'potion': 5, 'shield': 2, 'armor': 3, 'helmet': 1}
+Item list: ['sword', 'potion', 'shield', 'armor', 'helmet']
+Total quantity of the 5 items: 12
+Item sword represents 8.3%
+Item potion represents 41.7%
+Item shield represents 16.7%
+Item armor represents 25.0%
+Item helmet represents 8.3%
+Item most abundant: potion with quantity 5
+Item least abundant: sword with quantity 1
+Updated inventory: {'sword': 1, 'potion': 5, 'shield': 2, 'armor': 3, 'helmet': 1, 'magic_item': 1}
+'''
+exato = false
+
+[[exercicio]]
+numero = 5
+nome = "Stream Wizard"
+pasta = "ex5/"
+ficheiros = ["ft_data_stream.py"]
+autorizadas = ["next()", "range()", "len()", "print()", "import typing", "typing.Generator", "import random", "random.*"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_data_stream.py"]
+saida = '''
+=== Game Data Stream Processor ===
+Event 0: Player bob did action run
+Event 1: Player alice did action eat
+Event 2: Player bob did action sleep
+Event 3: Player bob did action grab
+Event 4: Player dylan did action run
+Event 5: Player bob did action move
+Event 6: Player alice did action move
+Event 7: Player dylan did action move
+Event 8: Player alice did action climb
+Event 9: Player bob did action sleep
+Event 10: Player bob did action run
+Event 11: Player bob did action swim
+Event 12: Player dylan did action swim
+Event 13: Player charlie did action sleep
+Event 14: Player charlie did action sleep
+'''
+exato = false
+
+[[exercicio]]
+numero = 6
+nome = "Data Alchemist"
+pasta = "ex6/"
+ficheiros = ["ft_data_alchemist.py"]
+autorizadas = ["import random", "random.*", "print()", "len()", "sum()", "round()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_data_alchemist.py"]
+saida = '''
+=== Game Data Alchemist ===
+'''
+exato = false

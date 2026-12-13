@@ -1,0 +1,123 @@
+#  Contrato do The Codex 2.0 (os imports), escrito à mão a partir do subject.
+#
+#  O subject não tem exercícios numerados: tem quatro partes, e entrega-se a
+#  árvore inteira na raiz do repositório. O que cada função devolve está
+#  escrito no subject e verifica-se (`contem`); as frases à volta, como
+#  «Using: 'import ...' structure», são do aluno e não se impõem.
+
+[subject]
+id = "the_codex"
+name = "The Codex"
+version = "2.0"
+linguagem = "python"
+docstrings = false
+#  «A mypy error will also raise, again, on purpose.»
+mypy_aviso = true
+ficheiros = [
+  "elements.py",
+  "alchemy/__init__.py",
+  "alchemy/elements.py",
+  "alchemy/potions.py",
+  "alchemy/transmutation/recipes.py",
+  "alchemy/grimoire/light_spellbook.py",
+  "alchemy/grimoire/light_validator.py",
+  "alchemy/grimoire/dark_spellbook.py",
+  "alchemy/grimoire/dark_validator.py",
+  "ft_alembic_0.py", "ft_alembic_1.py", "ft_alembic_2.py",
+  "ft_alembic_3.py", "ft_alembic_4.py", "ft_alembic_5.py",
+  "ft_distillation_0.py", "ft_distillation_1.py",
+  "ft_transmutation_0.py", "ft_transmutation_1.py", "ft_transmutation_2.py",
+  "ft_kaboom_0.py", "ft_kaboom_1.py",
+]
+
+notes = """
+**A árvore na raiz.** `elements.py` e os `ft_*.py` na raiz; `alchemy/` com o
+`__init__.py`, `elements.py`, `potions.py`, `transmutation/recipes.py` e
+`grimoire/` (os spellbooks e validators, claro e escuro).
+
+**O `__init__.py` decide o que se vê.** O `ft_alembic_4` tem de mostrar que
+`create_earth` **não** está exposto pelo `alchemy` (e rebenta com
+`AttributeError`, de propósito); o `ft_distillation_1` usa o alias `heal()`.
+
+**Absoluto e relativo.** O `recipes.py` tem pelo menos um import absoluto e
+um relativo — e na avaliação pergunta-se quando usar cada um.
+
+**A explosão.** O `ft_kaboom_1` tem de rebentar com um import circular; o
+`ft_kaboom_0` evita-o (prepara-te para explicar como).
+"""
+notes_en = """
+**The tree at the root.** `elements.py` and the `ft_*.py` at the root;
+`alchemy/` with `__init__.py`, `elements.py`, `potions.py`,
+`transmutation/recipes.py` and `grimoire/` (the light and dark spellbooks and
+validators).
+
+**`__init__.py` decides what is visible.** `ft_alembic_4` must show that
+`create_earth` is **not** exposed by `alchemy` (and crash with
+`AttributeError`, on purpose); `ft_distillation_1` uses the `heal()` alias.
+
+**Absolute and relative.** `recipes.py` has at least one absolute and one
+relative import — and the evaluation asks when to use each.
+
+**The explosion.** `ft_kaboom_1` must crash with a circular import;
+`ft_kaboom_0` avoids it (be ready to explain how).
+"""
+
+[[caso]]
+comando = ["python3", "ft_alembic_0.py"]
+contem = ["Fire element created"]
+
+[[caso]]
+comando = ["python3", "ft_alembic_1.py"]
+contem = ["Water element created"]
+
+[[caso]]
+comando = ["python3", "ft_alembic_2.py"]
+contem = ["Earth element created"]
+
+[[caso]]
+comando = ["python3", "ft_alembic_3.py"]
+contem = ["Air element created"]
+
+[[caso]]
+comando = ["python3", "ft_alembic_4.py"]
+contem = ["Air element created", "has no attribute 'create_earth'"]
+traceback = true
+
+[[caso]]
+comando = ["python3", "ft_alembic_5.py"]
+contem = ["Air element created"]
+
+[[caso]]
+comando = ["python3", "ft_distillation_0.py"]
+contem = [
+  "Strength potion brewed with 'Fire element created' and 'Water element created'",
+  "Healing potion brewed with 'Earth element created' and 'Air element created'",
+]
+
+[[caso]]
+comando = ["python3", "ft_distillation_1.py"]
+contem = [
+  "Strength potion brewed with 'Fire element created' and 'Water element created'",
+  "Healing potion brewed with 'Earth element created' and 'Air element created'",
+]
+
+[[caso]]
+comando = ["python3", "ft_transmutation_0.py"]
+contem = ["Recipe transmuting Lead to Gold: brew 'Air element created' and 'Strength potion brewed with 'Fire element created' and 'Water element created'' mixed with 'Fire element created'"]
+
+[[caso]]
+comando = ["python3", "ft_transmutation_1.py"]
+contem = ["Recipe transmuting Lead to Gold: brew 'Air element created' and 'Strength potion brewed with 'Fire element created' and 'Water element created'' mixed with 'Fire element created'"]
+
+[[caso]]
+comando = ["python3", "ft_transmutation_2.py"]
+contem = ["Recipe transmuting Lead to Gold: brew 'Air element created' and 'Strength potion brewed with 'Fire element created' and 'Water element created'' mixed with 'Fire element created'"]
+
+[[caso]]
+comando = ["python3", "ft_kaboom_0.py"]
+contem = ["VALID"]
+
+[[caso]]
+comando = ["python3", "ft_kaboom_1.py"]
+contem = ["circular import"]
+traceback = true

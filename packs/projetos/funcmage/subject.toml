@@ -1,0 +1,119 @@
+#  Contrato do FuncMage 3.2, gerado pelo
+#  `tools/contrato_py.py` a partir do subject. Os exemplos só têm de
+#  correr sem rebentar até alguém confirmar a saída e marcar
+#  `exato = true`.
+
+[subject]
+id = "funcmage"
+name = "FuncMage"
+version = "3.2"
+linguagem = "python"
+docstrings = false
+#  «All built-in functions are authorized, but eval() and exec().» As listas
+#  de cada exercício são o que se soma a isso; functools e operator só onde
+#  o exercício os dá.
+autorizadas_comuns = ["builtins", "itertools", "collections"]
+proibidas = ["eval", "exec"]
+stdlib = true
+stdlib_excepto = ["functools", "operator"]
+
+notes = """
+**Cada exercício na sua pasta** (`ex0/`, `ex1/`, …), com os ficheiros pedidos
+e o nome exacto.
+
+**flake8 e mypy.** O código passa no `flake8` e tem anotações em todas as
+funções, verificadas com `mypy`.
+
+**Os exemplos** correm-se como no subject (`python3 ficheiro.py`); aqui só
+têm de correr sem rebentar, porque a redacção da saída é tua.
+
+Todas as funções embutidas são permitidas excepto `eval()` e `exec()`; `functools` e `operator` só onde o exercício os dá.
+"""
+notes_en = """
+**Each exercise in its own folder** (`ex0/`, `ex1/`, …), with the requested
+files and the exact names.
+
+**flake8 and mypy.** The code passes `flake8` and has type hints on every
+function, checked with `mypy`.
+
+**The examples** are run as in the subject (`python3 file.py`); here they
+only have to run without crashing, because the output wording is yours.
+
+Every built-in function is allowed except `eval()` and `exec()`; `functools` and `operator` only where the exercise gives them.
+"""
+
+[[exercicio]]
+numero = 0
+nome = "Lambda Sanctum"
+pasta = "ex0/"
+ficheiros = ["lambda_spells.py"]
+autorizadas = ["map", "filter", "sorted", "min", "max", "round", "sum", "len"]
+
+[[exercicio.caso]]
+comando = ["python3", "lambda_spells.py"]
+saida = '''
+
+'''
+exato = false
+
+[[exercicio]]
+numero = 1
+nome = "Higher Realm"
+pasta = "ex1/"
+ficheiros = ["higher_magic.py"]
+autorizadas = ["callable()", "Callable"]
+
+[[exercicio.caso]]
+comando = ["python3", "higher_magic.py"]
+saida = '''
+
+'''
+exato = false
+
+[[exercicio]]
+numero = 2
+nome = "Memory Depths"
+pasta = "ex2/"
+ficheiros = ["scope_mysteries.py"]
+autorizadas = ["nonlocal"]
+
+[[exercicio.caso]]
+comando = ["python3", "scope_mysteries.py"]
+saida = '''
+Testing mage counter...
+counter_a call 1: 1
+counter_a call 2: 2
+counter_b call 1: 1
+'''
+exato = false
+
+[[exercicio]]
+numero = 3
+nome = "Ancient Library"
+pasta = "ex3/"
+ficheiros = ["functools_artifacts.py"]
+autorizadas = ["functools", "operator"]
+
+[[exercicio.caso]]
+comando = ["python3", "functools_artifacts.py"]
+saida = '''
+
+'''
+exato = false
+
+[[exercicio]]
+numero = 4
+nome = "Master’s Tower"
+pasta = "ex4/"
+ficheiros = ["decorator_mastery.py"]
+autorizadas = ["functools.wraps", "staticmethod"]
+
+[[exercicio.caso]]
+comando = ["python3", "decorator_mastery.py"]
+saida = '''
+Testing spell timer...
+Casting fireball...
+Spell completed in 0.101 seconds
+Result: Fireball cast!
+'''
+exato = false

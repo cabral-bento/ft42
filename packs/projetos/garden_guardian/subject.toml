@@ -1,0 +1,118 @@
+#  Contrato do Garden Guardian 3.0, gerado pelo
+#  `tools/contrato_py.py` a partir do subject. Os exemplos só têm de
+#  correr sem rebentar até alguém confirmar a saída e marcar
+#  `exato = true`.
+
+[subject]
+id = "garden_guardian"
+name = "Garden Guardian"
+version = "3.0"
+linguagem = "python"
+docstrings = false
+#  O subject provoca erros do mypy de propósito.
+mypy_aviso = true
+
+notes = """
+**Cada exercício na sua pasta** (`ex0/`, `ex1/`, …), com os ficheiros pedidos
+e o nome exacto.
+
+**flake8 e mypy.** O código passa no `flake8` e tem anotações em todas as
+funções, verificadas com `mypy`.
+
+**Os exemplos** correm-se como no subject (`python3 ficheiro.py`); aqui só
+têm de correr sem rebentar, porque a redacção da saída é tua.
+
+O subject deixa código «defeituoso» de propósito: os erros do mypy aí são avisos, não falhas.
+"""
+notes_en = """
+**Each exercise in its own folder** (`ex0/`, `ex1/`, …), with the requested
+files and the exact names.
+
+**flake8 and mypy.** The code passes `flake8` and has type hints on every
+function, checked with `mypy`.
+
+**The examples** are run as in the subject (`python3 file.py`); here they
+only have to run without crashing, because the output wording is yours.
+
+The subject leaves «faulty» code on purpose: mypy errors there are warnings, not failures.
+"""
+
+[[exercicio]]
+numero = 0
+nome = "Agricultural Data"
+pasta = "ex0/"
+ficheiros = ["ft_first_exception.py"]
+autorizadas = ["int()", "print()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_first_exception.py"]
+saida = '''
+=== Garden Temperature ===
+'''
+exato = false
+
+[[exercicio]]
+numero = 1
+nome = "Agricultural Data"
+pasta = "ex1/"
+ficheiros = ["ft_raise_exception.py"]
+autorizadas = ["int()", "print()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_raise_exception.py"]
+saida = '''
+=== Garden Temperature Checker ===
+'''
+exato = false
+
+[[exercicio]]
+numero = 2
+nome = "Different Types of"
+pasta = "ex2/"
+ficheiros = ["ft_different_errors.py"]
+autorizadas = ["print()", "open()", "int()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_different_errors.py"]
+saida = '''
+=== Garden Error Types Demo ===
+Testing operation 0...
+Caught ValueError: invalid literal for int() with base 10: 'abc'
+Testing operation 1...
+Caught ZeroDivisionError: division by zero
+Testing operation 2...
+Caught FileNotFoundError: [Errno 2] No such file or directory: '/non/existent/file'
+Testing operation 3...
+Caught TypeError: can only concatenate str (not "int") to str
+Testing operation 4...
+Operation completed successfully
+'''
+exato = false
+
+[[exercicio]]
+numero = 3
+nome = "Making Your Own Error"
+pasta = "ex3/"
+ficheiros = ["ft_custom_errors.py"]
+autorizadas = ["print()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_custom_errors.py"]
+saida = '''
+=== Custom Garden Errors Demo ===
+'''
+exato = false
+
+[[exercicio]]
+numero = 4
+nome = "Finally Block - Always"
+pasta = "ex4/"
+ficheiros = ["ft_finally_block.py"]
+autorizadas = ["print()", "str.capitalize()"]
+
+[[exercicio.caso]]
+comando = ["python3", "ft_finally_block.py"]
+saida = '''
+=== Garden Watering System ===
+'''
+exato = false
