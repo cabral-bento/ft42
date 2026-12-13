@@ -1414,6 +1414,10 @@ class Projects(nav.Base):
                                 "Makefile", "projet avec Makefile")
                     if subject.python.makefile else L("módulos", "modules",
                                                       "modules"))
+            elif subject.linguagem == "docker":
+                forma = L("Docker · lido de fora, auditado na VM",
+                          "Docker · read from outside, audited in the VM",
+                          "Docker · lu de l'extérieur, audité dans la VM")
             elif subject.audit_only:
                 forma = L("auditoria dentro de uma VM", "audit inside a VM",
                           "audit dans une VM")

@@ -1232,10 +1232,12 @@ def test_detect_files_nao_afeta_os_outros_projetos(tmp_path):
 
 def test_os_contratos_carregam():
     subjects = load_subjects()
-    em_c = {k for k, s in subjects.items() if s.linguagem != "python"}
-    assert em_c == {
-        "libft", "ft_printf", "push_swap", "get_next_line", "born2beroot"}
-    assert len(subjects) - len(em_c) == 17
+    em_c = {k for k, s in subjects.items() if s.linguagem == "c"}
+    assert em_c == {"libft", "ft_printf", "push_swap", "get_next_line",
+                    "born2beroot", "codexion"}
+    assert sum(s.linguagem == "python" for s in subjects.values()) == 17
+    assert {k for k, s in subjects.items()
+            if s.linguagem == "docker"} == {"inception"}
 
 
 # ===========================================================================

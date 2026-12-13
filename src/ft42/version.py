@@ -3,11 +3,14 @@
 Uma só fonte de verdade: o `ft42 --versao`, o `doctor` e o README leem daqui.
 """
 
-VERSION = "1.14.0"
+VERSION = "1.15.0"
 
 #: O que mudou, do mais recente para o mais antigo. Cada linha é uma fase do
 #: plano em docs/PLANO.md.
 CHANGELOG = (
+    ("1.15.0", "testers do Codexion (12 simulacoes lidas pelo log, globais, "
+               "fugas) e do Inception (credenciais no git, Dockerfiles, "
+               "compose, TLS, e um script de auditoria para a VM)"),
     ("1.14.0", "testers para os projetos de Python, lidos dos subjects: os "
                "modulos do Growing Code ao FuncMage e os projetos grandes, "
                "com autorizadas pela AST, flake8, mypy, Makefile e os "
@@ -73,6 +76,9 @@ CHANGELOG = (
 #: O changelog em inglês, pela versão. O português fica no `CHANGELOG`, que é
 #: o original; o francês recua para o inglês.
 CHANGELOG_EN = {
+    "1.15.0": "testers for Codexion (12 simulations read through the log, "
+              "globals, leaks) and Inception (credentials in git, "
+              "Dockerfiles, compose, TLS, and an audit script for the VM)",
     "1.14.0": "testers for the Python projects, read from the subjects: the "
               "modules from Growing Code to FuncMage and the big projects, "
               "with authorized functions from the AST, flake8, mypy, the "

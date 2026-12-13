@@ -297,9 +297,14 @@ def detect(path: Path, subjects: dict[str, Subject]) -> Subject | None:
             #: Dois projetos com os mesmos entregáveis (o call me maybe e o
             #: RAG são ambos `src/` + `pyproject.toml`): desempata quem tem
             #: mais pistas próprias.
-            present += 0.1 * sum(1 for f in subject.detect_files
-                                 if f not in subject.required_files
-                                 and (path / f).exists())
+            proprias = [f for f in subject.detect_files
+                        if f not in subject.required_files]
+            achadas = sum(1 for f in proprias if (path / f).exists())
+            present += 0.1 * achadas
+            #: E o Codexion e o push_swap só exigem um Makefile: quem tem
+            #: pistas próprias e nenhuma está presente perde o empate.
+            if proprias and not achadas:
+                present -= 0.05
         if present > best_score:
             best, best_score = subject, present
     return best
@@ -794,6 +799,14 @@ def _expanded_targets(text: str) -> set[str]:
     return found
 
 
+#: O que o compilador pode pôr no lugar de uma função permitida.
+TROCAS_DO_COMPILADOR = {
+    "printf": {"puts", "putchar"},
+    "fprintf": {"fputs", "fputc", "fwrite"},
+    "dprintf": set(),
+}
+
+
 def check_forbidden(ctx: Context) -> bool:
     """Fase 4: funções externas contra a lista do subject, por `nm -u`."""
     if ctx.subject.allowed is None or not ctx.subject.produces:
@@ -805,6 +818,12 @@ def check_forbidden(ctx: Context) -> bool:
     from .cex import external_symbols
 
     permitted = {f.strip() for f in ctx.subject.allowed if f.strip()}
+    #: O compilador troca chamadas por outras equivalentes: um
+    #: `printf("x\n")` sai `puts`, um `fprintf(stderr, "Error\n")` sai
+    #: `fwrite`. Acusar isso seria acusar código certo.
+    for pedida, trocas in TROCAS_DO_COMPILADOR.items():
+        if pedida in permitted:
+            permitted |= trocas
     used = external_symbols(produced)
     extra = [
         s for s in used
@@ -1365,7 +1384,12 @@ def check_program(ctx: Context) -> bool:
     )
     if spec is None or spec.loader is None:
         return True
+    import sys
+
     carregado = importlib.util.module_from_spec(spec)
+    #: Registado antes de correr: um `@dataclass` no verificador procura o
+    #: seu módulo em `sys.modules`.
+    sys.modules[spec.name] = carregado
     spec.loader.exec_module(carregado)
     verificar = getattr(carregado, "verificar", None)
     if verificar is None:
@@ -1441,9 +1465,10 @@ PHASE_HELP = {
 
 
 def phase_help(ident: str) -> str:
+    from .composeprojeto import PHASE_HELP as DOCKER
     from .pyprojeto import PHASE_HELP as PY
 
-    textos = PHASE_HELP.get(ident) or PY.get(ident)
+    textos = PHASE_HELP.get(ident) or PY.get(ident) or DOCKER.get(ident)
     return L(*textos) if textos else ""
 
 
@@ -1532,6 +1557,13 @@ def evaluate(
                 subject_ref=subject.version,
             ))
         return report
+
+    if subject.linguagem == "docker":
+        from . import composeprojeto
+
+        return composeprojeto.avalia(Path(source), subject, report, only=only,
+                                     skip=skip, fail_fast=fail_fast,
+                                     avisa=avisa)
 
     if subject.linguagem == "python":
         from . import pyprojeto

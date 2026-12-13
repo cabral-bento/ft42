@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**788 exercícios · 228 páginas de biblioteca · 22 contratos de projeto · 700 funções de teste**
+**788 exercícios · 228 páginas de biblioteca · 24 contratos de projeto · 722 funções de teste**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 
@@ -327,7 +327,7 @@ Agora o início pergunta **o que queres fazer** e lista tudo:
   • 4  Python               0/10 · a linguagem e a disciplina de testes
   • 5  Exame cronometrado  180 minutos com relógio, como o real
   • 6  Biblioteca        46/46 páginas · ler sobre um conceito
-  • 7  Projetos            22 contratos · avaliar o que vais entregar
+  • 7  Projetos            24 contratos · avaliar o que vais entregar
   • 8  Progresso            o que já fizeste, e onde tropeças mais
 
   enter  continuar onde ficaste — Pastas e caminhos `shell/004`
@@ -401,7 +401,7 @@ traduziu: paridade de estrutura, substância (≥180 palavras), não ser uma có
 português, e os títulos das secções serem traduzidos. Uma tradução em falta recua
 para a portuguesa em vez de mostrar um ecrã vazio.
 
-### Projetos — 22 contratos
+### Projetos — 24 contratos
 
 `ft42 project` corre doze fases sobre uma **cópia isolada**: entregáveis,
 ficheiros a mais, norma, build, funções proibidas, protótipos, símbolos, funções,
@@ -423,6 +423,31 @@ Common Core têm, e cada forma precisou de uma peça nova:
 | **push_swap** | programa | não há saída certa: avalia-se **aplicando as operações** à pilha e vendo se fica ordenada |
 | **get_next_line** | sem Makefile | `produces` opcional; compila-se com cinco valores de `-D BUFFER_SIZE`, de 1 a 1 000 000 |
 | **Born2beroot** | configuração de uma VM | não se avalia de fora: gera um script de 38 verificações para correr **dentro** da máquina |
+
+#### Codexion — threads, com o log como oráculo
+
+O Codexion (o philosophers com dongles, cooldown e escalonador `fifo`/`edf`)
+usa o motor de C — entregáveis, norma, build, funções permitidas — e um
+`verificar.py` que corre 12 simulações (e 7 invocações inválidas) e lê o log
+de cada uma: o formato,
+dois dongles antes de compilar, vizinhos nunca a compilar juntos, o cooldown,
+o burnout anunciado até 10 ms depois, o fim quando todos compilaram, os
+argumentos inválidos recusados, as variáveis globais (pelo `nm`) e as fugas
+(pelo valgrind). Os tempos dependem da máquina, por isso as tolerâncias são
+largas e um burnout num caso viável só é falha se se repetir: com os CPUs
+todos ocupados, a referência dos testes continua sem uma falha.
+
+#### Inception — lido de fora, auditado dentro da VM
+
+O Inception tem um motor próprio (`core/composeprojeto.py`, `linguagem =
+"docker"`) que lê o repositório sem Docker: **credenciais no git** (o que um
+`git add .` levaria — o subject chumba por isso), `FROM` só Alpine/Debian com
+versão e nunca `latest`, passwords nos Dockerfiles, `tail -f`/`sleep
+infinity`/`while true`/`bash` como processo principal, o compose (build,
+imagem com o nome do serviço, `restart`, rede, volumes com nome em
+`/home/<login>/data`, só o nginx na 443), TLS só 1.2/1.3, o administrador sem
+«admin», e o README com as quatro comparações. O que só se vê com a stack a
+correr fica para o `auditoria.sh`, dentro da VM.
 
 #### Os projetos de Python — 17 contratos
 
@@ -498,15 +523,14 @@ está a aprender `rm`, experimentar podia destruir o próprio trabalho.
 | 2 Makefile | ✅ 200 exercícios |
 | 3 Biblioteca | ✅ 228 páginas: pt, en, fr |
 | 4 Exames (70 exercícios) | ✅ incluindo o modo cronometrado |
-| 5 Testers de projeto | ✅ 22 contratos: as cinco formas de C e 17 de Python |
+| 5 Testers de projeto | ✅ 24 contratos: C (com o Codexion), 17 de Python e o Inception |
 | 6 Python | ✅ 200 exercícios, 33 páginas e os testers dos projetos |
 | 7 Acabamento | ✅ |
 
 Plano completo, com o registo de riscos, em `docs/PLANO.md`.
 
-**Ainda sem tester:** Codexion (C), Inception, NetPractice, TAP, treenity e
-Agent Smith — formas que pedem peças novas (uma VM, configuração de rede, um
-agente com LLM).
+**Ainda sem tester:** NetPractice, TAP, treenity e Agent Smith — formas que
+pedem peças novas (configuração de rede, um agente com LLM).
 
 ## Correr os testes
 
@@ -518,5 +542,5 @@ São **520 funções de teste** e leva alguns minutos, porque metade do que se t
 são compilações e execuções a sério. Para só o conteúdo, mais rápido:
 
 ```bash
-ft42 --ci doctor      # valida os exercícios e os 22 contratos, ~1 min
+ft42 --ci doctor      # valida os exercícios e os 24 contratos, ~1 min
 ```

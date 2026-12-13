@@ -127,17 +127,19 @@ def cmd_project(ctx, args) -> int:
     t = ctx.t
     palette = ctx.palette
 
-    from .core import pyprojeto
+    from .core import composeprojeto, pyprojeto
 
     if args.list_phases:
         bloqueantes = {phase_id(n) for n, _, b in PIPELINE if b}
-        largura = max(len(i) for i in (*PHASE_HELP, *pyprojeto.PHASE_HELP)) + 1
+        largura = max(len(i) for i in (*PHASE_HELP, *pyprojeto.PHASE_HELP,
+                                        *composeprojeto.PHASE_HELP)) + 1
         ecra = ctx.canvas().width
         print(" " + palette.bold(t("proj.fases")))
         #: Os de Python têm fases próprias; as comuns aparecem uma vez.
         ids = [phase_id(n) for n, _, _ in PIPELINE]
-        ids += [pyprojeto.PHASE_IDS[n] for n, _, _ in pyprojeto.PIPELINE
-                if pyprojeto.PHASE_IDS[n] not in ids]
+        for motor in (pyprojeto, composeprojeto):
+            ids += [motor.PHASE_IDS[n] for n, _, _ in motor.PIPELINE
+                    if motor.PHASE_IDS[n] not in ids]
         for ident in ids:
             marca = "*" if ident in bloqueantes else " "
             texto = reflow(phase_help(ident), ecra - largura - 4,
@@ -149,7 +151,8 @@ def cmd_project(ctx, args) -> int:
         print(palette.grey(f"  * {t('proj.bloqueante')}"))
         return 0
 
-    conhecidas = set(PHASE_HELP) | set(pyprojeto.PHASE_HELP)
+    conhecidas = (set(PHASE_HELP) | set(pyprojeto.PHASE_HELP)
+                  | set(composeprojeto.PHASE_HELP))
     for fase in _fases(args.only) | _fases(args.skip):
         if fase not in conhecidas:
             sugestao = _sugere(fase, conhecidas)

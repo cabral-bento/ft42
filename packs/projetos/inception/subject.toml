@@ -1,0 +1,64 @@
+#  Contrato do Inception 5.4, escrito à mão a partir do subject.
+#
+#  Avalia-se em duas partes. De fora, sem Docker: o que está escrito no
+#  repositório (`core/composeprojeto.py`) — credenciais, Dockerfiles, compose,
+#  nginx, documentos. Dentro da VM, com a stack a correr: o `auditoria.sh`.
+
+[subject]
+id = "inception"
+name = "Inception"
+version = "5.4"
+linguagem = "docker"
+norm = false
+readme = true
+required_files = ["srcs/docker-compose.yml"]
+detect_files = ["srcs/docker-compose.yml", "srcs/requirements/nginx/Dockerfile",
+  "srcs/requirements/mariadb/Dockerfile"]
+
+notes = """
+**Credenciais fora do git.** Uma password no repositório (fora dos secrets
+bem configurados) chumba o projeto. `.env` e `secrets/` no `.gitignore`.
+
+**Três contentores, três Dockerfiles teus.** nginx (só TLSv1.2/TLSv1.3, só a
+porta 443), wordpress com php-fpm (sem nginx), mariadb (sem nginx). `FROM` a
+penúltima estável do Alpine ou do Debian; nunca `latest`, nunca imagens
+prontas. Cada imagem com o nome do serviço.
+
+**Sem remendos.** Nada de `tail -f`, `bash`, `sleep infinity` ou `while true`
+como processo principal, nem nos scripts de arranque: o serviço em primeiro
+plano, com `exec`.
+
+**Compose.** `restart` em todos, uma rede declarada (sem `network: host` nem
+`links`), dois volumes com nome (não bind mounts) com os dados em
+`/home/<login>/data`.
+
+**WordPress.** Dois utilizadores; o administrador sem «admin» no nome. O
+domínio é `<login>.42.fr`.
+
+**Documentos.** README (com as comparações VM/Docker, secrets/variáveis,
+rede Docker/host, volumes/bind mounts), USER_DOC.md e DEV_DOC.md.
+"""
+notes_en = """
+**Credentials out of git.** A password in the repository (outside properly
+configured secrets) fails the project. `.env` and `secrets/` in
+`.gitignore`.
+
+**Three containers, three Dockerfiles of your own.** nginx (TLSv1.2/TLSv1.3
+only, port 443 only), wordpress with php-fpm (no nginx), mariadb (no nginx).
+`FROM` the penultimate stable Alpine or Debian; never `latest`, never
+ready-made images. Each image named after its service.
+
+**No hacks.** No `tail -f`, `bash`, `sleep infinity` or `while true` as the
+main process, nor in the entrypoint scripts: the service in the foreground,
+with `exec`.
+
+**Compose.** `restart` everywhere, a declared network (no `network: host` or
+`links`), two named volumes (not bind mounts) with data in
+`/home/<login>/data`.
+
+**WordPress.** Two users; the administrator without «admin» in the name. The
+domain is `<login>.42.fr`.
+
+**Documents.** README (with the VM/Docker, secrets/variables, Docker/host
+network, volumes/bind mounts comparisons), USER_DOC.md and DEV_DOC.md.
+"""

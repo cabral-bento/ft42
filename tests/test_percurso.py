@@ -87,7 +87,8 @@ def test_os_contratos_e_o_indice_concordam():
     assert contratos - no_mapa == set(), "contrato fora do mapa"
 
 def test_as_linguas_sao_conhecidas():
-    assert {p.lingua for p in PROJETOS} <= {"", "c", "python", "shell"}
+    assert {p.lingua for p in PROJETOS} <= {"", "c", "python", "shell",
+                                           "docker"}
 
 # ===========================================================================
 #  A derivação

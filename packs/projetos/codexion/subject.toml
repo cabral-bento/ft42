@@ -1,0 +1,85 @@
+#  Contrato do Codexion 1.5, lido do subject com o `tools/ler_subject.py` e
+#  completado à mão. É o philosophers com outro nome e três regras novas: o
+#  cooldown dos dongles, o escalonador (`fifo` ou `edf`) e uma fila de
+#  prioridade (heap) escrita por ti.
+#
+#  O `verificar.py` lê o log de cada corrida e verifica o que vale para
+#  qualquer execução correcta, com tolerâncias largas para o escalonador do
+#  sistema: ver o cabeçalho dele.
+
+[subject]
+id = "codexion"
+name = "Codexion"
+version = "1.5"
+produces = "codexion"
+norm = true
+bonus_rule = false
+
+required_files = ["Makefile"]
+detect_files = ["Makefile", "codexion.h"]
+readme = true
+forbidden_files = ["*.o", "*.a", "a.out"]
+
+make_rules = ["all", "clean", "fclean", "re"]
+phony = ["all", "clean", "fclean", "re"]
+
+#  «External Function» do subject. Sem libft.
+allowed = [
+  "pthread_create", "pthread_join", "pthread_mutex_init", "pthread_mutex_lock",
+  "pthread_mutex_unlock", "pthread_mutex_destroy", "pthread_cond_init",
+  "pthread_cond_wait", "pthread_cond_timedwait", "pthread_cond_signal",
+  "pthread_cond_broadcast", "pthread_cond_destroy", "gettimeofday",
+  "clock_gettime", "usleep", "write", "malloc", "free", "printf", "fprintf",
+  "strcmp", "strlen", "atoi", "memset",
+]
+
+notes = """
+**Os argumentos**, todos obrigatórios: `number_of_coders time_to_burnout
+time_to_compile time_to_debug time_to_refactor number_of_compiles_required
+dongle_cooldown scheduler`. Negativos, não inteiros e um escalonador que não
+seja exactamente `fifo` ou `edf` são recusados.
+
+**O log**: `timestamp_in_ms X has taken a dongle` / `is compiling` / `is
+debugging` / `is refactoring` / `burned out`. Nunca duas mensagens na mesma
+linha (um mutex à volta da escrita). O burnout aparece até 10 ms depois de
+acontecer.
+
+**Os dongles**: um entre cada par de coders (um só se houver um coder), cada
+um com o seu mutex. Depois de largado, fica indisponível durante
+`dongle_cooldown` ms. Quando vários o pedem, decide o escalonador: `fifo` por
+ordem de chegada, `edf` pelo prazo mais cedo (`last_compile_start +
+time_to_burnout`), com um desempate determinista.
+
+**Obrigatório**: um thread por coder, um thread monitor separado, uma fila de
+prioridade (heap) tua, sem variáveis globais, sem fugas, compilado com
+`-Wall -Wextra -Werror -pthread`. Com `edf` e parâmetros viáveis, ninguém
+chega a burnout.
+
+**README**: além das secções de sempre, «Blocking cases handled» e «Thread
+synchronization mechanisms».
+"""
+notes_en = """
+**The arguments**, all mandatory: `number_of_coders time_to_burnout
+time_to_compile time_to_debug time_to_refactor number_of_compiles_required
+dongle_cooldown scheduler`. Negatives, non-integers and a scheduler that is
+not exactly `fifo` or `edf` are rejected.
+
+**The log**: `timestamp_in_ms X has taken a dongle` / `is compiling` / `is
+debugging` / `is refactoring` / `burned out`. Never two messages on one line
+(a mutex around the output). The burnout shows up at most 10 ms after it
+happens.
+
+**The dongles**: one between each pair of coders (only one if there is one
+coder), each with its own mutex. Once released, it is unavailable for
+`dongle_cooldown` ms. When several coders request it, the scheduler decides:
+`fifo` by arrival order, `edf` by earliest deadline (`last_compile_start +
+time_to_burnout`), with a deterministic tie-breaker.
+
+**Mandatory**: one thread per coder, a separate monitor thread, your own
+priority queue (heap), no global variables, no leaks, built with `-Wall
+-Wextra -Werror -pthread`. With `edf` and feasible parameters, nobody burns
+out.
+
+**README**: besides the usual sections, «Blocking cases handled» and «Thread
+synchronization mechanisms».
+"""
