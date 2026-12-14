@@ -744,9 +744,17 @@ def _corre_caso(ctx: Ctx, pasta: Path, caso: Caso, ficheiro: str | None):
     else:
         argv = [sys.executable if c in ("python3", "python") else c
                 for c in caso.comando]
+    import site
+
+    #: O código do aluno corre isolado: a cópia é a única pasta escrevível.
+    #: O Python e os pacotes instalados com `--user` (o pandas do The Matrix)
+    #: entram só de leitura, para um módulo instalado não parecer em falta.
     return runner.run(argv, cwd=pasta, stdin=caso.stdin, timeout=20,
                       env={"PYTHONDONTWRITEBYTECODE": "1",
-                           "PYTHONIOENCODING": "utf-8"})
+                           "PYTHONIOENCODING": "utf-8"},
+                      jaula=ctx.work,
+                      so_leitura=(Path(sys.prefix),
+                                  Path(site.getusersitepackages())))
 
 
 def _ficheiro_do_caso(ctx: Ctx, exercicio, caso: Caso) -> str | None:

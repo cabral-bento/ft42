@@ -1,0 +1,271 @@
+#  English text for packs/shell/10-seguranca.toml.
+
+[[exercise]]
+id = "shell/201"
+title = '''A real temporary file'''
+statement = '''
+**Create a temporary file with `mktemp`, write `dados` in it, print how many
+bytes it has (just the number), and delete it.**
+
+The output is `6`: five letters and the newline.'''
+hints = ['''`mktemp` creates the file and prints its name; keep it in a variable.''', '''`wc -c < file` gives only the number, without the name.''', '''Quotes around `"$tmp"`, always.''']
+explanation = '''
+`/tmp/dados.txt` looks like a good temporary name — and that is the problem. Any
+user on the machine can create that file before you, or worse, a link with that
+name pointing to a file of yours: when the script writes there, it writes to the
+file the other person chose.
+
+`mktemp` creates the file **atomically**, with a random name and permissions for
+you only, and tells you which one it was. There is no gap between choosing the
+name and creating the file, which is where the attack gets in.
+
+`mktemp -d` does the same for a folder.'''
+cases = ['''counts and deletes''']
+
+[[exercise]]
+id = "shell/202"
+title = '''Tidying up on the way out, with trap'''
+statement = '''
+**Create `limpa.sh` which: creates a temporary file with `mktemp`, registers with
+`trap` that it is deleted on exit, writes its name to `onde.txt`, and exits with
+code 3.** Then run it, print `codigo` and the code it exited with, and `limpo`
+if the temporary file no longer exists (or `ficou` if it does).
+
+The output is `codigo 3` and `limpo`.'''
+hints = ['''`trap 'command' EXIT` runs the command when the script ends — however it ends.''', '''Single quotes around the trap command: `$tmp` is only expanded on exit.''', '''The script's code is in `$?` right after running it.''']
+explanation = '''
+A script that creates a temporary file and deletes it on the last line leaves it
+behind whenever it exits early: an `exit` halfway, a `set -e` that fires, a
+Ctrl-C. That is how the `/tmp` of a shared machine fills up.
+
+`trap ... EXIT` runs on exit, whatever the exit, and **does not change the exit
+code**: the script still exits with 3, and whoever called it still knows it
+failed.
+
+The single quotes matter: with `trap "rm -f $tmp" EXIT` the name expands right
+away, which happens to work here — but breaks when the name has spaces, and is
+the wrong way to think about trap.'''
+cases = ['''cleans up even when exiting with an error''']
+
+[[exercise]]
+id = "shell/203"
+title = '''A file called -n'''
+statement = '''
+The folder has a file called `-n`.
+
+**Show its contents with `cat`.**'''
+hints = ['''`cat -n` reads `-n` as an option, not as a name.''', '''`--` tells the command the options are over.''', '''`./-n` also works: a name that starts with `./` is not an option.''']
+explanation = '''
+Commands decide what is an option by the first character: if it starts with `-`,
+it is an option. A file called `-n` therefore becomes an order.
+
+Two defences, both worth knowing by heart:
+
+    cat -- -n        # -- closes the options
+    cat ./-n         # a path, which no longer starts with -
+
+And this is why serious scripts write `rm -- "$file"` and `for f in ./*` instead
+of `for f in *`: a file called `-rf` in a folder is an attack that costs one
+`touch`.'''
+cases = ['''the hyphen is a name''']
+
+[[exercise]]
+id = "shell/204"
+title = '''Delete the file -rf, and only that one'''
+statement = '''
+The folder has `importante.txt` and a file called `-rf`.
+
+**Delete `-rf` and leave the rest.**'''
+hints = ['''A bare `rm -rf` deletes nothing — but only just.''', '''`--` again, or `./-rf`.''']
+explanation = '''
+`rm *` in this folder expands to `rm -rf importante.txt`: the file name turns
+into options, and `rm` deletes **recursively and without asking** everything
+that comes after. It is the classic example of why a glob should never touch a
+destructive command without `--` or `./`:
+
+    rm -- *
+    rm ./*
+
+`--` is a `getopt` convention, and almost every Unix command follows it.'''
+cases = ['''only -rf disappears''']
+
+[[exercise]]
+id = "shell/205"
+title = '''A pipe that hides the error'''
+statement = '''
+**With `set -o pipefail`, run `grep x nao-existe.txt | sort` (with errors
+silenced) and print the pipe's exit code.**
+
+The output is `2`, `grep`'s code when the file does not exist.'''
+hints = ['''Without `pipefail`, a pipe's code is the **last** command's — `sort`, which ran fine.''', '''With `pipefail`, it is the code of the last one that failed.''']
+explanation = '''
+`grep pattern file | sort > result` with the file missing: `grep` fails, `sort`
+successfully sorts nothing, and the pipe exits with 0. `set -e` does not fire,
+the `if` thinks it went well, and `result` ends up empty without anyone knowing
+why.
+
+`set -o pipefail` changes the rule: the pipe's code is the code of the last
+command that failed. That is why robust scripts start with
+
+    set -euo pipefail
+
+`PIPESTATUS` (an array with each command's code) is the alternative when you need
+to know **which** one failed.'''
+cases = ['''grep's error reaches the end''']
+
+[[exercise]]
+id = "shell/206"
+title = '''A secret that is born closed'''
+statement = '''
+**With `umask 077`, create `segredo.txt` containing `chave`, and print its
+permissions in octal with `stat -c %a`.**
+
+The output is `600`.'''
+hints = ['''`umask` says which permissions to **remove** from everything created.''', '''077 removes everything from group and others.''', '''`stat -c %a` prints the permissions in octal.''']
+explanation = '''
+`echo chave > segredo.txt` followed by `chmod 600 segredo.txt` has a gap: between
+the two lines the file exists with the default permissions (usually 644,
+readable by everyone). Whoever is waiting reads it in that gap.
+
+With `umask 077` first, the file is **born** with 600: there is no gap. It is the
+right way to create keys, tokens, and a project's `.env`.
+
+`umask` applies to the rest of the script (and to the processes it starts); in a
+subshell `( umask 077; ... )` it stays there.'''
+cases = ['''600 from the start''']
+
+[[exercise]]
+id = "shell/207"
+title = '''Reading without eating the backslashes'''
+statement = '''
+**Read a line from the input and print it exactly as it came.**
+
+The input is `C:\temp\novo`, with the backslashes.'''
+hints = ['''Without `-r`, `read` treats `\` as an escape and eats it.''', '''`printf '%s\n'` prints without interpreting anything.''']
+explanation = '''
+`read` without options does two things you almost never want:
+
+- it **eats backslashes**, treating them as escapes (`\t` becomes `t`);
+- it **trims spaces** at the start and end (because of `IFS`).
+
+`IFS= read -r line` turns both off and reads the line as it is. It is the form to
+always write, in a `while IFS= read -r line; do ... done < file` loop too.'''
+cases = ['''backslashes intact''']
+
+[[exercise]]
+id = "shell/208"
+title = '''The spaces at the ends count too'''
+statement = '''
+**Read a line from the input and print it between square brackets**, with the
+leading and trailing spaces intact.
+
+The input `   recuado  ` gives `[   recuado  ]`.'''
+hints = ['''An empty `IFS` stops `read` from trimming the ends.''']
+explanation = '''
+`read` splits the line by the characters in `IFS` (space, tab, newline) and,
+along the way, throws away the ones at the ends. In a configuration file or a
+Makefile, where indentation means something, that breaks what you read.
+
+`IFS=` before `read` applies to that command only: it does not change the `IFS`
+of the rest of the script.'''
+cases = ['''with the ends''']
+
+[[exercise]]
+id = "shell/209"
+title = '''When the argument is -n'''
+statement = '''
+**Print the first argument, as it is, on one line.**
+
+The tests pass arguments like `-n` and `-e \t`: they must show up in the output.'''
+hints = ['''`echo -n` does not print `-n`: it reads it as an option.''', '''`printf '%s\n'` prints the argument without interpreting it.''']
+explanation = '''
+`echo` takes options (`-n`, `-e`, `-E`) and has no `--`. So `echo "$text"` with
+a text that starts with `-n` does not print the text, and with `-e` it
+interprets escapes that came from outside.
+
+`printf '%s\n' "$text"` does not have that problem: the first argument is the
+format, and the text comes in through `%s`, without being read. Never pass the
+text as the format — `printf "$text"` interprets any `%` it brings.'''
+cases = ['''-n''', '''-e with an escape''', '''a normal text''']
+
+[[exercise]]
+id = "shell/210"
+title = '''A name with a newline in it'''
+statement = '''
+The folder has two `.txt` files, and one of the names has a newline in it.
+
+**Print how many `.txt` files there are.** The answer is `2`.'''
+hints = ['''`find ... | wc -l` counts lines — and a name with a newline counts twice.''', '''`-print0` separates names with the zero byte, which cannot appear in a name.''', '''Count the zeros: `tr -dc '\0'` keeps only those, and `wc -c` counts them.''']
+explanation = '''
+A file name in Unix can contain any byte except `/` and zero — including
+spaces, tabs and newlines. Everything that separates names by lines
+(`ls | ...`, `find | ...`, `for f in $(ls)`) breaks with them.
+
+The pair that does not break is `find -print0` with something that reads zeros:
+
+    find . -name '*.o' -print0 | xargs -0 rm --
+
+And inside a script, `find ... -exec command {} +` avoids the problem with no
+pipe at all.'''
+cases = ['''two, not three''']
+
+[[exercise]]
+id = "shell/211"
+title = '''Check the command exists before using it'''
+statement = '''
+**For each of `tar` and `ft42_nao_existe`, print `nome: sim` (with the command's name in place
+of `nome`) if the command exists and `nome: nao` if it does not.**
+
+The output is `tar: sim` and `ft42_nao_existe: nao`.'''
+hints = ['''`command -v name` prints the path and exits with 0 if the command exists.''', '''Silence its output: only the code matters.''']
+explanation = '''
+A script that needs `valgrind` and runs on a machine without it fails halfway,
+with a bash message that does not say what to do. Checking up front and saying
+"install valgrind" is the difference between a tool and a script.
+
+`command -v` is the POSIX way; `which` is not standard, and its exit code varies
+from system to system.'''
+cases = ['''one exists, the other does not''']
+
+[[exercise]]
+id = "shell/212"
+title = '''Validate a number before doing maths'''
+statement = '''
+**The script receives one argument. If it is an unsigned integer, print double
+it. If not, write `invalido` to stderr and exit with code 2.**'''
+hints = ['''`[[ text =~ regex ]]` tests a regular expression.''', '''`^[0-9]+$`: only digits, at least one, from start to end.''', '''Errors go to stderr: `>&2`.''']
+explanation = '''
+`$(( $1 * 2 ))` with an argument that came from outside is an open door: bash
+**evaluates** what is inside, and an argument like `a[$(rm -rf ~)]` runs the
+command. Even without malice, `12a` gives a confusing error halfway through the
+script.
+
+Validating first, with an expression that says exactly what is accepted, closes
+both. The rule is the same for any program: what comes from outside is hostile
+until proven otherwise.'''
+cases = ['''21 gives 42''', '''12a refused''', '''negative refused''', '''empty refused''']
+
+[[exercise]]
+id = "shell/213"
+title = '''A script that defends itself from everything'''
+statement = '''
+**The script receives a file name and prints how many lines it has.** But it
+defends itself:
+
+- without exactly one argument, it writes `uso: linhas FICHEIRO` to stderr and
+  exits with 2;
+- if the file does not exist or cannot be read, it writes `nao consigo ler` to
+  stderr and exits with 1.'''
+hints = ['''`$#` is the number of arguments.''', '''`[ -f ]` says whether it is a regular file; `[ -r ]`, whether it can be read.''', '''`wc -l < file` gives just the number.''']
+explanation = '''
+It is the skeleton of any script someone else will use:
+
+1. `set -euo pipefail` at the top;
+2. the arguments checked before anything else, with the usage message;
+3. the files checked before opening them;
+4. errors on stderr, and different codes for different errors (2 for "you used
+   it wrong", 1 for "I could not").
+
+`-f` on top of `-r` is not overkill: `linhas /` passed `-r` (a folder can be
+read) and `wc` failed with a message about folders.'''
+cases = ['''counts the lines''', '''no arguments''', '''two arguments''', '''does not exist''', '''is a folder''']

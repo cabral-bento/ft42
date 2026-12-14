@@ -51,6 +51,31 @@ _ASAN_LEAK_HEADER = re.compile(
     r"(?P<kind>Direct|Indirect) leak of (?P<bytes>\d+) byte\(s\) in (?P<blocks>\d+) object",
 )
 _ASAN_ERROR_HEADER = re.compile(r"ERROR: AddressSanitizer: (?P<kind>[\w-]+)")
+#: O UBSan nao abre blocos: escreve uma linha por ocorrencia, no formato do
+#: compilador, e o programa continua.
+_UBSAN = re.compile(
+    r"^(?P<loc>[^\s:]+:\d+(?::\d+)?): runtime error: (?P<msg>.+)$",
+    re.MULTILINE,
+)
+
+
+def _tipo_indefinido(mensagem: str) -> str:
+    """O nome curto de um comportamento indefinido, pela frase do UBSan."""
+    m = mensagem.lower()
+    if ("signed integer overflow" in m or "negation of" in m
+            or "cannot be represented in type" in m):
+        return "signed-integer-overflow"
+    if "shift" in m:
+        return "shift-out-of-bounds"
+    if "division by zero" in m:
+        return "division-by-zero"
+    if "null pointer" in m:
+        return "null-pointer"
+    if "misaligned" in m:
+        return "misaligned-access"
+    if "out of bounds" in m:
+        return "index-out-of-bounds"
+    return "undefined-behaviour"
 _VALGRIND_LEAK = re.compile(
     r"(?P<bytes>[\d,]+) bytes in (?P<blocks>[\d,]+) blocks are (?P<kind>definitely|indirectly|possibly) lost",
 )
@@ -451,4 +476,51 @@ def findings_from_memory_output(
                 evidence=block.strip(),
             )
         )
+    results.extend(_indefinidos(text, attributor))
     return results
+
+
+def _indefinidos(text: str, attributor: Attributor) -> list[Finding]:
+    """As linhas `runtime error:` do UBSan, como avisos.
+
+    Sao **avisos** e nao falhas: o comportamento indefinido e um bug a serio,
+    mas a moulinette nao compila com `-fsanitize=undefined`, e um `ft_atoi` que
+    transborda dentro de um harness nao reprova ninguem na 42. Quem quer que
+    conte como falha (os exercicios cujo assunto e precisamente evita-lo) sobe
+    a severidade do seu lado.
+    """
+    achados: list[Finding] = []
+    vistos: set[tuple[str, str]] = set()
+    for m in _UBSAN.finditer(text):
+        tipo = _tipo_indefinido(m.group("msg"))
+        local = m.group("loc")
+        if (tipo, local) in vistos:
+            continue
+        vistos.add((tipo, local))
+        fault = attributor.classify_path(local)
+        ficheiro, _, resto = local.partition(":")
+        linha = resto.split(":", 1)[0]
+        porque = _PORQUE_DO_ERRO.get(tipo)
+        achados.append(Finding(
+            severity=(Severity.HINT if fault is Fault.HARNESS
+                      else Severity.WARN),
+            title=L(f"Comportamento indefinido: {tipo}",
+                    f"Undefined behaviour: {tipo}"),
+            fault=fault,
+            why=(L(*porque) if porque else
+                 L("O C nao define o que acontece aqui: o programa funciona "
+                   "nesta maquina por acaso, e o compilador pode fazer outra "
+                   "coisa noutra.",
+                   "C does not define what happens here: the program works "
+                   "on this machine by chance, and the compiler may do "
+                   "something else on another.")),
+            fix=L("Reescreve a conta para que nunca saia do tipo: compara com "
+                  "o limite **antes** de a fazer, ou usa um tipo maior.",
+                  "Rewrite the computation so it never leaves the type: "
+                  "compare with the limit **before** doing it, or use a "
+                  "wider type."),
+            file=PurePath(ficheiro).name,
+            line=int(linha) if linha.isdigit() else None,
+            evidence=m.group(0),
+        ))
+    return achados

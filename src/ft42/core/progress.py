@@ -14,13 +14,27 @@ padrao, aguenta escrita concorrente e nao se corrompe com um Ctrl-C a meio.
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import time
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
-DEFAULT_DB = Path.home() / ".ft42" / "progress.db"
+#: `FT42_DIR` muda a pasta: para quem tem o HOME só de leitura, ou quer o
+#: progresso numa pen.
+DEFAULT_DB = (Path(os.environ["FT42_DIR"]).expanduser()
+              if os.environ.get("FT42_DIR") else Path.home() / ".ft42"
+              ) / "progress.db"
+
+
+#: A pasta de tudo o que o ft42 guarda: o progresso, a língua, o tema, o
+#: histórico. Uma só, para o `FT42_DIR` mudar tudo de uma vez.
+PASTA = DEFAULT_DB.parent
+
+
+class ProgressoIndisponivel(Exception):
+    """Não há onde guardar o progresso. A mensagem diz onde e o que fazer."""
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS attempts (
@@ -72,12 +86,59 @@ class Progress:
 
     def __init__(self, path: Path | None = None) -> None:
         self.path = Path(path) if path else DEFAULT_DB
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self._abre()
+        except sqlite3.DatabaseError as exc:
+            if isinstance(exc, sqlite3.OperationalError) and \
+                    "unable to open" in str(exc):
+                raise self._indisponivel(exc) from exc
+            #: Um ficheiro que não é uma base de dados (corrompido, ou
+            #: escrito por outra coisa). Sem isto, **todos** os comandos
+            #: falhavam até alguém o encontrar e apagar à mão. Guarda-se à
+            #: parte — pode ter conserto — e começa-se outro.
+            self._guarda_danificada()
+            self._abre()
+        except OSError as exc:
+            raise self._indisponivel(exc) from exc
+
+    def _abre(self) -> None:
         self._conn = sqlite3.connect(str(self.path))
         self._conn.row_factory = sqlite3.Row
-        with closing(self._conn.cursor()) as cur:
-            cur.executescript(_SCHEMA)
-        self._conn.commit()
+        try:
+            with closing(self._conn.cursor()) as cur:
+                cur.executescript(_SCHEMA)
+            self._conn.commit()
+        except sqlite3.DatabaseError:
+            self._conn.close()
+            raise
+
+    def _guarda_danificada(self) -> None:
+        import sys
+        import time
+
+        from .idioma import L
+
+        copia = self.path.with_name(
+            f"{self.path.name}.danificada-{time.strftime('%Y%m%d-%H%M%S')}")
+        self.path.rename(copia)
+        print(" ft42: " + L(
+            f"o ficheiro do progresso estava danificado; guardei-o em "
+            f"{copia} e comecei um novo.",
+            f"the progress file was damaged; I kept it as {copia} and "
+            f"started a new one."), file=sys.stderr)
+
+    def _indisponivel(self, exc: Exception) -> "ProgressoIndisponivel":
+        from .idioma import L
+
+        pasta = self.path.parent
+        return ProgressoIndisponivel(L(
+            f"não consigo guardar o progresso em {pasta} ({exc}).\n"
+            f"   Confirma que a pasta existe e tem escrita, ou escolhe outra: "
+            f"FT42_DIR=~/outra/pasta ft42",
+            f"I cannot store progress in {pasta} ({exc}).\n"
+            f"   Check the folder exists and is writable, or pick another: "
+            f"FT42_DIR=~/other/folder ft42"))
 
     # -- ciclo de vida -----------------------------------------------------
 

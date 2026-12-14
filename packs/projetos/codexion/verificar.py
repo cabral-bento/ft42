@@ -97,7 +97,8 @@ def correr(binario: Path, args: list[str], timeout: float = 20) -> Corrida:
     script = binario.parent / f".ft42-{binario.name}.sh"
     script.write_text(f'exec "{binario}" "$@"\n')
     argv, env = jail.build_command(script, binario.parent, tuple(args))
-    r = runner.run(argv, cwd=binario.parent, timeout=timeout, env=env)
+    r = runner.run(argv, cwd=binario.parent, timeout=timeout, env=env,
+                   limpo=True)
     corrida = Corrida(args=args, terminou=not r.timed_out,
                       codigo=getattr(r, "returncode", None),
                       stderr=r.stderr)

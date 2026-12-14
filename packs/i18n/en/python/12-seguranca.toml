@@ -1,0 +1,296 @@
+#  English text for packs/python/12-seguranca.toml.
+
+[[exercise]]
+id = "python/201"
+title = '''Validate before using'''
+statement = '''
+Read a line from the input. If it is an integer between 1 and 100 (inclusive),
+print double it. If it is not an integer, or it is out of range, write a message
+to **stderr** and exit with code 2.
+
+Surrounding spaces do not count: `  7  ` is 7.'''
+hints = ['''`int(text)` raises `ValueError` if the text is not an integer.''', '''A chained comparison says whether it is in range: `1 <= n <= 100`.''', '''Errors go to stderr: `print(..., file=sys.stderr)`.''']
+explanation = '''
+Two different validations, and both have to be there:
+
+- **the form**: is it a number? `int()` answers, with an exception;
+- **the value**: is it a number that makes sense here? Only the program knows.
+
+A program that only does the first accepts `-5` as an age, and one that only
+does the second crashes with a traceback for whoever types `abc`. The order
+matters too: form first, because you do not compare what is not a number yet.
+
+Code 2 is the Unix convention for "you used it wrong" — the same as `grep` and
+`bash` when they get options they do not know.'''
+
+[[exercise]]
+id = "python/202"
+title = '''A calculator without eval'''
+statement = '''
+Read a line with **three parts separated by spaces**: an integer, an operator
+(`+`, `-` or `*`) and another integer. Print the result.
+
+Anything else — another operator, too many or too few parts, something that is
+not an integer — writes `invalido` to stderr and exits with code 1.
+
+    6 * 7   ->  42
+    2+3     ->  invalido (not three parts)'''
+hints = ['''`eval` would solve this in one line — and run any code anyone typed.''', '''A dictionary from operator to function: `{"+": lambda a, b: a + b, ...}`.''', '''Check the three parts before converting.''']
+explanation = '''
+`print(eval(input()))` passes the first three tests. It also passes
+`__import__('os').system('rm -rf ~')`: `eval` runs **any** Python expression,
+with all of the program's powers. There is no safe way to use it with text from
+outside — not even with empty `globals`, which can be worked around.
+
+The alternative is to accept only what is expected: split the text, check each
+part, and map the operator to a function in a dictionary. What is not in the
+dictionary does not exist.
+
+The same rule applies to `exec`, to `pickle.loads` on outside data, and to
+`yaml.load` without `SafeLoader`.'''
+
+[[exercise]]
+id = "python/203"
+title = '''A path that does not escape the folder'''
+statement = '''
+The program serves files from the `dados` folder. Each input line is a requested
+name.
+
+**For each name, print `ok nome` (with the name in place of `nome`) if the
+final path stays inside `dados`, and `recusado nome` if it leaves it** — with `..`, with an absolute path, or any
+other way.
+
+The `dados` folder does not need to exist: the decision is made from the path
+alone.'''
+hints = ['''Join the name to the base and use `.resolve()`: it undoes the `..`.''', '''An absolute name (`/etc/passwd`) replaces the whole base when joined with `/`.''', '''`.is_relative_to(base)` says whether the path is inside the base.''']
+explanation = '''
+It is the **path traversal** attack, one of the oldest on the web: a server that
+does `open("dados/" + name)` hands `/etc/passwd` to whoever asks for
+`../../etc/passwd`.
+
+Looking for `..` in the text is not enough — `sub/../a.txt` is harmless and
+`/etc/passwd` has no `..` at all. What works is to **resolve** the final path and
+check where it ended up. `resolve()` also follows symbolic links, which are
+another way to escape.
+
+The same goes for extracting archives: a `.zip` may contain a file called
+`../../.bashrc`.'''
+
+[[exercise]]
+id = "python/204"
+title = '''Running a command without the shell'''
+statement = '''
+**Run the command `printf '%s\n'` with the program's first argument, and print
+what it wrote.** The argument must appear as it is, whatever its characters.
+
+The tests pass arguments like `ola; echo pirata` and `$(whoami)`.'''
+hints = ['''With `shell=True`, the string goes through the shell: `;` and `$( )` are executed.''', '''A **list** of arguments does not go through the shell: each element arrives whole.''', '''`capture_output=True, text=True` gives you stdout as text.''']
+explanation = '''
+`subprocess.run(f"printf '%s\n' {name}", shell=True)` is **command injection**:
+with the name `ola; rm -rf ~`, the shell runs both. It is the same problem as
+`system()` in C.
+
+With a list, Python calls the program directly, without a shell, and each
+element is one argument — the `;` is just a character. There is nothing to
+escape, because nobody is interpreting.
+
+When the shell really is needed (a pipe, a glob), `shlex.quote` protects each
+piece — that is exercise 211.'''
+
+[[exercise]]
+id = "python/205"
+title = '''A secret file that is born closed'''
+statement = '''
+**Create `segredo.txt` containing `chave`, with permissions 600 from the very
+first instant, and without overwriting it if it already exists.** Then:
+
+1. print the permissions in octal (`0o600`);
+2. try to create it again the same way and, since it exists, print
+   `ja existe`.'''
+hints = ['''A plain `open()` creates with the default permissions (644): a `chmod` afterwards is too late.''', '''`os.open(name, flags, 0o600)` creates it with the right permissions from the start.''', '''`os.O_EXCL` together with `O_CREAT` fails with `FileExistsError` if the file exists.''']
+explanation = '''
+Two doors that `open("segredo.txt", "w")` leaves open:
+
+- **the gap**: the file is born readable by everyone, and only becomes 600 at the
+  next `chmod`. Whoever is waiting reads it in between;
+- **the link**: if someone created a `segredo.txt` earlier that is a link to a
+  file of yours, `"w"` writes **there**.
+
+`os.open` with `O_CREAT | O_EXCL` and mode 0o600 closes both: it creates the file
+with the right permissions in one go, and refuses if anything already has that
+name — links included. It is what `mktemp` does underneath.'''
+cases = ['''creates once, refuses the second time''']
+
+[[exercise]]
+id = "python/206"
+title = '''Storing a password: a salted hash'''
+statement = '''
+Read two lines: a **salt** and a **password**.
+
+**Print, in hexadecimal, the PBKDF2 of the password with that salt**, using
+SHA-256 and 1000 iterations (`hashlib.pbkdf2_hmac`).'''
+hints = ['''`pbkdf2_hmac` takes bytes: `.encode()` on both strings.''', '''The argument order is: algorithm, password, salt, iterations.''', '''`.hex()` gives the result as text.''']
+explanation = '''
+A database with passwords in plain text hands them all over at once to whoever
+steals it. A simple hash (`sha256(password)`) does not get much further: common
+passwords are already in tables, and a computer computes billions of SHA-256 per
+second.
+
+That is why you use:
+
+- **a salt**, different per user, so the same password gives different hashes and
+  the tables stop working;
+- **a deliberately slow function** (PBKDF2, bcrypt, scrypt, argon2), with many
+  iterations, so that each attempt costs something.
+
+1000 iterations is to keep the test fast; the current recommendation for PBKDF2
+with SHA-256 is in the hundreds of thousands.'''
+
+[[exercise]]
+id = "python/207"
+title = '''Checking a password without revealing it'''
+statement = '''
+Read three lines: the **stored hash** (in hexadecimal), the **salt**, and the
+**attempt**.
+
+**Compute the PBKDF2 of the attempt as in the previous exercise and print
+`certa` if it equals the stored one, or `errada` if not.** Compare with
+`hmac.compare_digest`.'''
+hints = ['''A hash is not "undone": you compute the attempt's hash and compare.''', '''`==` between strings stops at the first different character.''', '''`hmac.compare_digest(a, b)` takes the same time whether they differ at the start or at the end.''']
+explanation = '''
+A hash cannot be inverted: to check, you compute the attempt's hash with the
+same salt and compare it with the stored one.
+
+And the comparison has a trap. `==` between strings stops at the first different
+character, so an attempt that gets the first ten right takes a few nanoseconds
+longer than one that fails at once. With enough measurements, an attacker
+discovers the value character by character — it is a **timing attack**, and it
+has been used against real systems.
+
+`hmac.compare_digest` compares everything, always, in the same time. The tests
+cannot see the difference; the attacker can.'''
+cases = ['''the right one''', '''one capital letter''', '''the wrong salt''']
+
+[[exercise]]
+id = "python/208"
+title = '''JSON that cannot be trusted'''
+statement = '''
+The input is a JSON document that should be an **object** with a `nome`
+(non-empty text) and an `idade` (an integer between 0 and 150).
+
+If it is, print `ok`, the name and the age, separated by spaces. If not —
+invalid JSON, another type, a missing field or one of the wrong type — write
+`invalido` to stderr and exit with code 1.
+
+Beware: in Python, `True` is an `int`. An age of `true` is invalid.'''
+hints = ['''`json.loads` raises `ValueError` (`JSONDecodeError` is one) if the text is not JSON.''', '''Valid JSON can be a list, a number, `null`: check it is a `dict`.''', '''`isinstance(True, int)` is `True`: exclude `bool` first.''']
+explanation = '''
+`json.loads` only guarantees the text is JSON — not that it has the shape the
+program expects. `data["idade"] + 1` crashes with a `TypeError` if the age comes
+as `"30"`, with a `KeyError` if it is missing, and with a different `TypeError` if
+the document is a list.
+
+Validating the whole shape **on the way in**, in one place, lets the rest of the
+program work with data it can trust. The `bool` case is the classic trap: in
+Python `bool` is a subclass of `int`, and `isinstance(True, int)` is `True`.
+
+In bigger projects this is done with a schema (`pydantic`, `jsonschema`) — but
+this is exactly what they do underneath.'''
+
+[[exercise]]
+id = "python/209"
+title = '''Not reading more than you can'''
+statement = '''
+**Read the input, but never more than 100 characters at once.** If the input
+has at most 100 characters, print how many it has. If it has more, write
+`grande` to stderr and exit with code 1.'''
+hints = ['''`read()` without an argument reads everything — even if it is gigabytes.''', '''`read(n)` reads at most `n`.''', '''Read **one more** than the limit: that is how you know it went over.''']
+explanation = '''
+`sys.stdin.read()` reads to the end, and the end may be gigabytes away: a server
+that reads a request body like that falls over at the first large request. It is
+a **denial of service** attack that needs no bug — just patience.
+
+Reading `LIMIT + 1` solves it without counting anything: if more than the limit
+arrives, the input was too large, and the program never held more than 101
+characters in memory.
+
+The same goes for files (`f.read(n)`), sockets (`recv(n)`) and network
+responses.'''
+cases = ['''''', '''exactly 100''', '''101''', '''empty''']
+
+[[exercise]]
+id = "python/210"
+title = '''A token nobody can guess'''
+statement = '''
+**Generate two 16-byte tokens in hexadecimal, with the `secrets` module,** and
+print, one per line:
+
+1. the length of the first;
+2. whether the two are different (`True` or `False`);
+3. whether the first has only lowercase hexadecimal characters.'''
+hints = ['''`secrets.token_hex(n)` gives `n` random bytes in hexadecimal: `2n` characters.''', '''`random` is not allowed here, and for good reason.''', '''`all(c in "0123456789abcdef" for c in a)` checks the alphabet.''']
+explanation = '''
+`random` is **predictable**: it is a pseudo-random generator (the Mersenne
+Twister) made for simulations, and whoever observes 624 consecutive numbers can
+compute all the following ones. Using it for session tokens, password reset
+links or invitation codes is handing them out.
+
+`secrets` uses the operating system's generator (the same as `os.urandom`),
+made to be unpredictable. The rule is simple: **if the value protects
+something, it comes from `secrets`**.'''
+cases = ['''length, difference and alphabet''']
+
+[[exercise]]
+id = "python/211"
+title = '''When the shell is needed: shlex.quote'''
+statement = '''
+Read a file name from the input.
+
+**Print the shell command `cat --` followed by the name, protected with
+`shlex.quote`,** so that the shell reads it as a single argument, whatever its
+characters.
+
+    notas.txt  ->  cat -- notas.txt
+    a b.txt    ->  cat -- 'a b.txt''''
+hints = ['''`shlex.quote` adds single quotes when needed, and handles any quotes already there.''', '''A name with no special characters stays as it is.''', '''The `--` before the name stops a `-rf` from being read as an option.''']
+explanation = '''
+Sometimes the shell really is needed: a command written into a script, sent over
+ssh, or using pipes. Then every piece that comes from outside has to be
+**quoted**, and quoting by hand (`f"'{name}'"`) breaks with the first name that
+has a single quote — which is exactly what an attacker types.
+
+`shlex.quote` does it the only safe way: single quotes around it, and each single
+quote inside closed, escaped and reopened (`'\''`). The `--` does the rest: a
+name starting with `-` is not read as an option.'''
+
+[[exercise]]
+id = "python/212"
+title = '''A configuration file that defends itself'''
+statement = '''
+The input is a configuration file with `chave=valor` lines. Empty lines and lines
+starting with `#` are ignored, and spaces around the key and the value do not
+count.
+
+The allowed keys are:
+
+- `porta`: an integer between 1 and 65535 — **required**;
+- `host`: non-empty text, without spaces;
+- `debug`: `true` or `false`.
+
+If everything is right, print the configuration sorted by key, in the format
+`chave=valor`. If any line is wrong (no `=`, unknown or repeated key, invalid
+value) or `porta` is missing, write the error to stderr, print nothing to
+stdout, and exit with code 1.'''
+hints = ['''`line.partition("=")` gives three parts, and the middle one says whether there was an `=`.''', '''Keep everything in a dictionary and only print at the end, after everything is validated.''', '''One function per key keeps the rules in a single place.''']
+explanation = '''
+It brings the whole group together: validating form and value, refusing the
+unknown (a key you do not know is a typo, not something to ignore), and **only
+acting after everything is validated**.
+
+That last point separates a validator from an optimistic parser: if the program
+printed each line as it read it, an error on the fifth would leave the first four
+on stdout, and whoever used the result would end up with half a configuration.
+
+`isascii()` before `isdigit()` is not overkill: `isdigit()` accepts digits from
+other scripts, such as `٣`, and `int()` converts them.'''
+cases = ['''complete''', '''just the port''', '''port zero''', '''port is not a number''', '''unknown key''', '''repeated''', '''no equals sign''', '''port missing''', '''host with a space''']

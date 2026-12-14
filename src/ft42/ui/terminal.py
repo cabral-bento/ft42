@@ -24,7 +24,9 @@ import shutil
 import sys
 from pathlib import Path
 
-HISTORICO = Path.home() / ".ft42" / "historico"
+from ..core.progress import PASTA as _PASTA  # noqa: E402
+
+HISTORICO = _PASTA / "historico"
 #: Quantas entradas se guardam. Chega para uma semana de exercícios.
 TAMANHO_HISTORICO = 1000
 
@@ -86,7 +88,7 @@ def _prepara_readline():
     readline.set_history_length(TAMANHO_HISTORICO)
     try:
         readline.read_history_file(HISTORICO)
-    except OSError:
+    except (OSError, ValueError):
         pass
     return readline
 

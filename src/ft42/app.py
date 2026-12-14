@@ -44,7 +44,9 @@ TRACK_SPECS = (
 )
 
 #: Onde fica a preferência de língua. Fora do repositório, como o progresso.
-CONFIG = Path.home() / ".ft42" / "lang"
+from .core.progress import PASTA as _PASTA  # noqa: E402
+
+CONFIG = _PASTA / "lang"
 
 
 #: A língua de quem ainda não escolheu: inglês. É a que mais gente lê, e é a
@@ -55,8 +57,8 @@ DEFAULT_LANG = "en"
 def saved_lang(default: str = DEFAULT_LANG) -> str:
     """A língua escolhida, ou o inglês. Um ficheiro de uma linha basta."""
     try:
-        value = CONFIG.read_text().strip()
-    except OSError:
+        value = CONFIG.read_text(errors="replace").strip()
+    except (OSError, ValueError):
         return default
     return value if value in LANGS else default
 
@@ -70,8 +72,8 @@ def lang_chosen() -> bool:
     tem de saber a diferença.
     """
     try:
-        return CONFIG.read_text().strip() in LANGS
-    except OSError:
+        return CONFIG.read_text(errors="replace").strip() in LANGS
+    except (OSError, ValueError):
         return False
 
 

@@ -229,7 +229,8 @@ def _run_steps(
         script = workdir.parent / "passo.sh"
         script.write_text(command + "\n")
         argv, env = jail.build_command(script, workdir)
-        result = runner.run(argv, cwd=workdir, timeout=case.timeout, env=env)
+        result = runner.run(argv, cwd=workdir, timeout=case.timeout,
+                            env=env, limpo=True)
         after = Snapshot.take(workdir)
         created, changed, removed = _diff(before, after)
         transcript.append(

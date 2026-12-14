@@ -1,0 +1,411 @@
+#  English text for packs/exames/rank01-019-defensivo.toml.
+
+[[exercise]]
+id = "exame/019-parse_int_seguro"
+title = '''parse_int_seguro'''
+statement = '''
+Assignment name  : parse_int_seguro
+Expected files   : parse_int_seguro.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that converts a string to an `int` and says whether it could:
+it returns 1 and writes the value into `*fora`, or returns 0 and leaves `*fora`
+untouched.
+
+The string is valid if it has an optional `+` or `-`, at least one digit, and
+nothing else — **and if the number fits in an `int`**. `2147483648` is invalid;
+`-2147483648` is valid.
+
+The prototype is:
+
+    int	parse_int_seguro(const char *s, int *fora);'''
+hints = ['''Accumulate in a `long`: any `int` times 10 plus 9 fits there.''', '''Test the limit **inside** the loop, at every digit: a 30-digit number overflows even a `long`.''', '''The sign goes into the comparison: the negative limit is one more than the positive.''']
+explanation = '''
+`atoi` returns garbage for `2147483648` — and the behaviour is not even
+defined. In push_swap, the subject asks for **Error** for an argument that does
+not fit in an `int`, and it is the first thing an evaluator tries.
+
+Two decisions this exercise pins down:
+
+**The test at every digit.** Testing only at the end is not enough: with enough
+digits the `long` itself overflows and the value wraps. Stopping at the first
+digit past the limit handles any length.
+
+**The asymmetry of two's complement.** An `int` goes from -2147483648 to
+2147483647. Comparing the signed value (`sinal * valor`) accepts the minimum and
+refuses the maximum plus one, with no special cases.'''
+cases = ['''the limits of int''']
+
+[[exercise]]
+id = "exame/019-soma_segura"
+title = '''soma_segura'''
+statement = '''
+Assignment name  : soma_segura
+Expected files   : soma_segura.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that adds two `int` **without overflowing**: if the sum fits in
+an `int`, write it into `*r` and return 1; if it does not, return 0 and leave
+`*r` untouched.
+
+You may not compute `a + b` before knowing it fits, nor use a wider type.
+
+The prototype is:
+
+    int	soma_segura(int a, int b, int *r);'''
+hints = ['''`a + b > INT_MAX` is never true: the sum has already overflowed when it is compared.''', '''Move `b` to the other side: `a > INT_MAX - b`, which does not overflow when `b` is positive.''', '''With a negative `b`, the limit is `INT_MIN`.''']
+explanation = '''
+`if (a + b > INT_MAX)` is the test everyone writes first, and it never works: an
+`int` is never greater than `INT_MAX`. Worse, overflowing a signed integer is
+**undefined behaviour** in C — the compiler may assume it does not happen and
+delete the whole test.
+
+The correct form rewrites the condition so that **no computation overflows**:
+`INT_MAX - b` with a positive `b` is always inside `int`, and the same holds for
+`INT_MIN - b` with a negative `b`.
+
+This exercise's sanitizer runs with `-fsanitize=undefined`: a sum that overflows
+is caught even if the output is right.'''
+cases = ['''at the edges''']
+
+[[exercise]]
+id = "exame/019-mul_cabe"
+title = '''mul_cabe'''
+statement = '''
+Assignment name  : mul_cabe
+Expected files   : mul_cabe.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that says whether `a * b` fits in a `size_t`: it returns 1 if it
+fits, 0 if the product overflows.
+
+It is the test `calloc` must make before allocating `count * size` bytes.
+
+The prototype is:
+
+    int	mul_cabe(size_t a, size_t b);'''
+hints = ['''A `size_t` has no sign: a product that overflows wraps around and becomes **small**.''', '''Divide instead of multiplying: `a <= SIZE_MAX / b`.''', '''Watch out for `b == 0` before the division.''']
+explanation = '''
+A `calloc(count, size)` that does `malloc(count * size)` without checking has a
+classic security bug: with large `count` and `size`, the product wraps and
+becomes small, `malloc` allocates 16 bytes, and the program writes as if it had
+gigabytes. It is the origin of several real flaws in image libraries.
+
+Overflow of an **unsigned** type is defined (it wraps), so the compiler does not
+delete it — but it does not warn either. Division is the way to ask "does it
+fit?" without doing the computation that overflows.
+
+`SIZE_MAX` is in `<stdint.h>`.'''
+cases = ['''products that fit and that do not''']
+
+[[exercise]]
+id = "exame/019-media_segura"
+title = '''media_segura'''
+statement = '''
+Assignment name  : media_segura
+Expected files   : media_segura.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that returns the average of two `int`, as if the computation
+had no limits, rounded towards zero (like C's integer division).
+
+`media_segura(INT_MAX, INT_MAX)` is `INT_MAX`; `media_segura(-3, 0)` is `-1`.
+
+The prototype is:
+
+    int	media_segura(int a, int b);'''
+hints = ['''`(a + b) / 2` overflows before dividing.''', '''Do the sum in a wider type: `(long long)a + b`.''', '''The result always fits in an `int`: the average lies between the two.''']
+explanation = '''
+`(a + b) / 2` is the most famous binary search bug: it sat in Java's library for
+nine years, and only showed up when arrays went past a billion elements.
+
+There are two ways out:
+
+- **a wider type** for the sum, as here: simple and exact;
+- **`a + (b - a) / 2`**, which works when both have the same sign (array
+  indices) but **overflows** with opposite signs — `b - a` with `INT_MAX` and
+  `INT_MIN` does not fit.
+
+The given main tests both cases, and the undefined behaviour sanitizer catches
+the computation that overflows.'''
+cases = ['''at the edges''']
+
+[[exercise]]
+id = "exame/019-abs_sem_sinal"
+title = '''abs_sem_sinal'''
+statement = '''
+Assignment name  : abs_sem_sinal
+Expected files   : abs_sem_sinal.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that returns the absolute value of an `int` as an
+`unsigned int` — **including** that of `INT_MIN`, which does not fit in an
+`int`.
+
+The prototype is:
+
+    unsigned int	abs_sem_sinal(int n);'''
+hints = ['''`-n` with `n == INT_MIN` overflows: the positive does not exist in an `int`.''', '''Convert to `unsigned int` first, and only then flip the sign.''', '''In an unsigned type, `0u - x` is defined.''']
+explanation = '''
+`ft_putnbr` and `ft_itoa` always have the same special case: `-2147483648`. The
+reason is that `-INT_MIN` does not fit in an `int`, and the library's `abs`
+returns... `INT_MIN`, negative.
+
+The clean way out is to change type **before** changing sign. Converting a
+negative `int` to `unsigned int` is defined (it gives `n + 2^32`), and unsigned
+subtraction is too. `0u - (unsigned int)INT_MIN` gives exactly 2147483648.
+
+With this function, `ft_putnbr` no longer has a special case.'''
+cases = ['''with INT_MIN''']
+
+[[exercise]]
+id = "exame/019-ft_strlcpy"
+title = '''ft_strlcpy'''
+statement = '''
+Assignment name  : ft_strlcpy
+Expected files   : ft_strlcpy.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Reproduce the behaviour of the `strlcpy` function (BSD).
+
+Copy `src` into `dst`, writing **at most** `size` bytes including the
+terminator, and always terminate `dst` with `'\0'` if `size` is greater than 0.
+With `size` equal to 0, write nothing.
+
+Return the length of `src`: if it is `>= size`, the copy was truncated.
+
+The prototype is:
+
+    size_t	ft_strlcpy(char *dst, const char *src, size_t size);'''
+hints = ['''`size - 1` characters fit, plus the terminator.''', '''With `size == 0`, `size - 1` wraps to a huge number: handle it first.''', '''Return the length of the whole `src`, not what you copied.''']
+explanation = '''
+`strcpy` does not know the destination's size, and `strncpy` knows it but does
+not terminate the string when it truncates — two buffer overflows waiting to
+happen. `strlcpy` was designed in OpenBSD to close both: it truncates, always
+terminates, and tells you if it truncated.
+
+The return value is what makes it useful: `if (ft_strlcpy(d, s, n) >= n)` is the
+"did not fit" test. And `size == 0` is the case that catches everyone, because
+`size - 1` in a `size_t` is `SIZE_MAX`.
+
+It is one of the libft functions: this exercise is practice for the defence.'''
+cases = ['''truncates, terminates and tells''']
+
+[[exercise]]
+id = "exame/019-ft_strlcat"
+title = '''ft_strlcat'''
+statement = '''
+Assignment name  : ft_strlcat
+Expected files   : ft_strlcat.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Reproduce the behaviour of the `strlcat` function (BSD).
+
+Append `src` to the end of `dst`, in a buffer of `size` bytes in total, and
+always terminate with `'\0'` if there is room for it.
+
+Return the initial length of `dst` plus that of `src`. If `dst` has no `'\0'` in
+its first `size` bytes, the length of `dst` counts as `size` and nothing is
+written.
+
+The prototype is:
+
+    size_t	ft_strlcat(char *dst, const char *src, size_t size);'''
+hints = ['''Measure `dst` without going past `size`: it may have no terminator inside the buffer.''', '''If `dst` already fills the whole buffer, return `size + strlen(src)` and write nothing.''', '''Copy while `dlen + i < size - 1`.''']
+explanation = '''
+`strlcat` has the strangest return value in libft, and the reason is the same as
+`strlcpy`'s: returning the size the string **would have**, so the `>= size`
+test tells you whether it truncated.
+
+The case the moulinette tests and that almost everyone fails: `size` smaller
+than the current length of `dst`. Then `dst` is not touched, and the return is
+`size + strlen(src)` — not `strlen(dst) + strlen(src)`. Measuring `dst` with a
+plain `strlen` also reads past the buffer when there is no terminator, and the
+sanitizer catches it.'''
+cases = ['''fits, truncates, and the full dst''']
+
+[[exercise]]
+id = "exame/019-ft_strnlen"
+title = '''ft_strnlen'''
+statement = '''
+Assignment name  : ft_strnlen
+Expected files   : ft_strnlen.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that returns the length of `s`, but **without reading more than
+`max` bytes**: if there is no `'\0'` in the first `max`, return `max`.
+
+The buffer may have no terminator: reading byte `max` is an error.
+
+The prototype is:
+
+    size_t	ft_strnlen(const char *s, size_t max);'''
+hints = ['''The order of the condition matters: `i < max` **before** `s[i]`.''', '''`&&` stops at the first false: `s[max]` is never read.''']
+explanation = '''
+`while (s[i] && i < max)` and `while (i < max && s[i])` look the same and are
+not. The first one reads `s[max]` before seeing it has already reached the limit
+— one byte outside the buffer. Most of the time that byte exists and the
+program works; the sanitizer always catches it.
+
+C's `&&` evaluates left to right and stops at the first false: putting the limit
+test first, the read only happens when it is safe. It is the same pattern as
+`if (ptr && ptr->field)`.'''
+cases = ['''without going past the limit''']
+
+[[exercise]]
+id = "exame/019-ft_memmove"
+title = '''ft_memmove'''
+statement = '''
+Assignment name  : ft_memmove
+Expected files   : ft_memmove.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Reproduce the behaviour of the `memmove` function.
+
+Copy `n` bytes from `src` to `dst`, **even if the two areas overlap**: the result
+is that of first copying to a separate place. Return `dst`.
+
+The prototype is:
+
+    void	*ft_memmove(void *dst, const void *src, size_t n);'''
+hints = ['''Copying front to back spoils the source when the destination is ahead of it.''', '''If `dst` is after `src`, copy back to front.''', '''Work with `unsigned char *`: a `void *` cannot be dereferenced.''']
+explanation = '''
+`memcpy` copies front to back and assumes the areas do not touch. With `dst`
+inside `src` and ahead of it, each copied byte writes over one still to be read,
+and the result repeats the beginning: `"12345"` copied two places forward gives
+`"121212..."`.
+
+`memmove` solves it by choosing the direction: if the destination is **before**
+the source, front to back is safe; if it is **after**, back to front. It needs no
+auxiliary buffer.
+
+It is one of the libft functions that fails most often at the moulinette, almost
+always in the back-to-front direction.'''
+cases = ['''forward and backward''']
+
+[[exercise]]
+id = "exame/019-itoa_buf"
+title = '''itoa_buf'''
+statement = '''
+Assignment name  : itoa_buf
+Expected files   : itoa_buf.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that writes `n` in decimal into the buffer `buf`, of `size`
+bytes, terminated with `'\0'`, **only if it fits**.
+
+If it fits, return the number of characters written (without the terminator).
+If it does not, return -1, and if `size` is greater than 0 leave `buf` empty
+(`""`).
+
+The prototype is:
+
+    int	itoa_buf(int n, char *buf, size_t size);'''
+hints = ['''Count the digits **before** writing: only then do you know if it fits.''', '''The sign takes one place, and the terminator another.''', '''For `INT_MIN`, work in an `unsigned int`.''']
+explanation = '''
+libft's `ft_itoa` allocates the right size, and so never overflows. When the
+buffer belongs to the caller — a log line, a fixed-size field — writing first and
+checking afterwards is already too late.
+
+This exercise combines three things from the group: counting before writing,
+`INT_MIN` as unsigned, and an answer that says whether it worked. It is the
+design of `snprintf`, which returns the size it needed.'''
+cases = ['''fits or does not fit''']
+
+[[exercise]]
+id = "exame/019-obtem"
+title = '''obtem'''
+statement = '''
+Assignment name  : obtem
+Expected files   : obtem.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Write a function that reads `tab[i]` **only if the index is valid**: if `tab` is
+not `NULL` and `i` is between 0 and `tamanho - 1`, write the value into `*fora`
+and return 1. Otherwise, return 0 and leave `*fora` untouched.
+
+The prototype is:
+
+    int	obtem(const int *tab, size_t tamanho, long i, int *fora);'''
+hints = ['''Three things to refuse: `NULL`, negative, and `>= tamanho`.''', '''Test for negative before converting to `size_t`: `-1` becomes a huge number.''']
+explanation = '''
+C does not check indices: `tab[3]` in an array of 3 reads whatever comes next in
+memory, and `tab[-1]` whatever comes before. The program does the checking, and
+the check has a trap: comparing a negative `long` with a `size_t` converts it to
+unsigned, and `-1` becomes `SIZE_MAX` — which happens to be refused, but by luck,
+not by design.
+
+Testing `i < 0` first makes the conversion safe, and the intent clear.'''
+cases = ['''inside and outside''']
+
+[[exercise]]
+id = "exame/019-valida_args"
+title = '''valida_args'''
+statement = '''
+Assignment name  : valida_args
+Expected files   : valida_args.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that validates its arguments like push_swap: each must be an
+`int` (an optional `+` or `-`, digits, and fit in an `int`), and no two may have
+the same value.
+
+- If all are valid, write `OK` and a newline.
+- If any is not, write `Error` and a newline **to stderr**, and return 1.
+- With no arguments, write nothing and return 0.
+
+`+1` and `1` have the same value; so do `-0` and `0`.'''
+hints = ['''Reuse this group's `parse_int_seguro`.''', '''Compare **values**, not strings: `+1` and `1` are duplicates.''', '''`Error` goes to descriptor 2.''']
+explanation = '''
+It is push_swap's parsing on its own, without the stacks. The subject asks for
+`Error` for three things, and evaluators test all three:
+
+- **not a number**: `12a`, `-`, an empty string;
+- **does not fit in an `int`**: `2147483648`;
+- **duplicates**: this is where you compare by value, because `+1` and `1` are
+  the same number spelled differently.
+
+Comparing the strings with `ft_strcmp` lets `+1 1` and `-0 0` through, and is
+one of the most common mistakes at defence.'''
+cases = ['''all valid''', '''the accepted limits''', '''duplicate''', '''duplicate with sign''', '''-0 and 0''', '''overflows''', '''not a number''', '''empty string''', '''just the sign''', '''no arguments''']
+
+[[exercise]]
+id = "exame/019-le_limitado"
+title = '''le_limitado'''
+statement = '''
+Assignment name  : le_limitado
+Expected files   : le_limitado.c
+Allowed functions: read, write
+--------------------------------------------------------------------------------
+
+Write a program that reads **one** line from the input (up to `'\n'` or the end
+of the input), with at most 10 characters, and prints it followed by `'\n'`.
+
+If the line has more than 10 characters, write `longa` and a newline, and return
+1.
+
+The buffer where you keep the line must be **exactly** 10 bytes.'''
+hints = ['''Check there is room **before** writing into the buffer, not after.''', '''A 10-character line fits; it is the 11th character that makes it long.''', '''One byte at a time: read one, decide, store.''']
+explanation = '''
+`gets` was removed from the C language because of this: it reads into a buffer
+without knowing its size, and a long line writes over whatever follows — on the
+stack, that includes the function's return address. That is how the first
+internet worm spread, in 1988.
+
+The rule is to check the room **before** every write. With a buffer of 10 and
+the `n == 10` test before `linha[n] = c`, the eleventh character never gets in. A
+test with `n > 10`, or done afterwards, writes `linha[10]` — and the sanitizer
+catches it even when the output is right.'''
+cases = ['''short''', '''exactly 10''', '''11 is long''', '''only the first line''', '''no newline at the end''', '''empty''', '''very long without a newline''']

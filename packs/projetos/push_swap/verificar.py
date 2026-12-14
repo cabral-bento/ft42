@@ -246,7 +246,7 @@ def correr(binario: Path, args: list[str],
     script.write_text(f'exec "{binario}" "$@"\n')
     argv, env = jail.build_command(script, binario.parent, tuple(args))
     return runner.run(argv, cwd=binario.parent, stdin=stdin, timeout=20,
-                      env=env)
+                      env=env, limpo=True)
 
 
 def formato_valido(stdout: str) -> str:

@@ -1,0 +1,831 @@
+#  Exercicios 201-212 -- Python que se defende.
+#
+#  O que vem de fora (argumentos, stdin, ficheiros, JSON) e hostil ate prova em
+#  contrario. Estes doze ensinam a validar antes de usar, a nunca dar texto de
+#  fora a quem o executa (eval, a shell), a guardar segredos como deve ser, e a
+#  escolher o modulo certo quando o acaso tem de ser imprevisivel.
+#
+#  Os `allowed_imports` fazem parte da licao: no exercicio dos tokens, por
+#  exemplo, o `random` fica de fora.
+
+[[exercise]]
+id = "python/201"
+title = "Validar antes de usar"
+level = 4
+filename = "valida.py"
+requires = ["python-excecoes"]
+teaches = ["python-excecoes"]
+allowed_imports = ["sys"]
+statement = """
+Lê uma linha da entrada. Se for um inteiro entre 1 e 100 (inclusive), imprime
+o dobro. Se não for um inteiro, ou estiver fora do intervalo, escreve uma
+mensagem no **stderr** e sai com o código 2.
+
+Os espaços à volta não contam: `  7  ` é o 7."""
+solution = """
+import sys
+
+texto = input().strip()
+try:
+    n = int(texto)
+except ValueError:
+    print("invalido", file=sys.stderr)
+    sys.exit(2)
+if not 1 <= n <= 100:
+    print("fora do intervalo", file=sys.stderr)
+    sys.exit(2)
+print(n * 2)
+"""
+hints = [
+  "O `int(texto)` levanta `ValueError` se o texto não for um inteiro.",
+  "Uma comparação em cadeia diz se está no intervalo: `1 <= n <= 100`.",
+  "Os erros vão para o stderr: `print(..., file=sys.stderr)`.",
+]
+explanation = """
+Duas validações diferentes, e as duas precisam de lá estar:
+
+- **a forma**: é um número? O `int()` responde, com uma excepção;
+- **o valor**: é um número que faz sentido aqui? Só o programa sabe.
+
+Um programa que só faz a primeira aceita `-5` como idade, e um que só faz a
+segunda rebenta com um traceback a quem escreve `abc`. A ordem também conta:
+primeiro a forma, porque não se compara o que ainda não é um número.
+
+O código 2 é a convenção de Unix para «usaste mal» — o mesmo do `grep` e do
+`bash` quando recebem opções que não conhecem."""
+[[exercise.case]]
+stdin = """
+21
+"""
+[[exercise.case]]
+stdin = """
+  7
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+[[exercise.case]]
+stdin = """
+101
+"""
+[[exercise.case]]
+stdin = """
+abc
+"""
+[[exercise.case]]
+stdin = """
+3.5
+"""
+[[exercise.case]]
+stdin = """
+
+"""
+
+[[exercise]]
+id = "python/202"
+title = "Uma calculadora sem eval"
+level = 4
+filename = "calcula.py"
+requires = ["python-excecoes", "python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = ["sys"]
+statement = """
+Lê uma linha com **três partes separadas por espaços**: um inteiro, um
+operador (`+`, `-` ou `*`) e outro inteiro. Imprime o resultado.
+
+Qualquer outra coisa — outro operador, partes a mais ou a menos, algo que não
+seja um inteiro — escreve `invalido` no stderr e sai com o código 1.
+
+    6 * 7   ->  42
+    2+3     ->  invalido (não são três partes)"""
+solution = """
+import sys
+
+OPERACOES = {
+    "+": lambda a, b: a + b,
+    "-": lambda a, b: a - b,
+    "*": lambda a, b: a * b,
+}
+
+partes = input().split()
+if len(partes) != 3 or partes[1] not in OPERACOES:
+    print("invalido", file=sys.stderr)
+    sys.exit(1)
+try:
+    a = int(partes[0])
+    b = int(partes[2])
+except ValueError:
+    print("invalido", file=sys.stderr)
+    sys.exit(1)
+print(OPERACOES[partes[1]](a, b))
+"""
+hints = [
+  "O `eval` resolvia isto numa linha — e corria qualquer código que alguém escrevesse.",
+  "Um dicionário de operador para função: `{\"+\": lambda a, b: a + b, ...}`.",
+  "Verifica as três partes antes de converter.",
+]
+explanation = """
+`print(eval(input()))` passa nos três primeiros testes. E passa também
+`__import__('os').system('rm -rf ~')`: o `eval` corre **qualquer** expressão de
+Python, com todos os poderes do programa. Não há forma segura de o usar com
+texto que vem de fora — nem com `globals` vazios, que se contornam.
+
+A alternativa é aceitar só o que se espera: partir o texto, verificar cada
+parte, e mapear o operador para uma função num dicionário. O que não está no
+dicionário não existe.
+
+A mesma regra vale para o `exec`, para o `pickle.loads` de dados de fora, e
+para o `yaml.load` sem `SafeLoader`."""
+[[exercise.case]]
+stdin = """
+6 * 7
+"""
+[[exercise.case]]
+stdin = """
+10 - 20
+"""
+[[exercise.case]]
+stdin = """
+2 + 3
+"""
+[[exercise.case]]
+stdin = """
+2 / 3
+"""
+[[exercise.case]]
+stdin = """
+2+3
+"""
+[[exercise.case]]
+stdin = """
+abs(-3)
+"""
+[[exercise.case]]
+stdin = """
+__import__('os').getcwd()
+"""
+[[exercise.case]]
+stdin = """
+dois + 3
+"""
+
+[[exercise]]
+id = "python/203"
+title = "Um caminho que não foge da pasta"
+level = 4
+filename = "caminhos.py"
+requires = ["python-ficheiros"]
+teaches = ["python-ficheiros"]
+allowed_imports = ["pathlib", "sys"]
+statement = """
+O programa serve ficheiros da pasta `dados`. Cada linha da entrada é um nome
+pedido.
+
+**Para cada nome, imprime `ok nome` se o caminho final ficar dentro de
+`dados`, e `recusado nome` se sair de lá** — com `..`, com um caminho absoluto,
+ou de qualquer outra forma.
+
+A pasta `dados` não precisa de existir: decide-se só pelo caminho."""
+solution = """
+import sys
+from pathlib import Path
+
+base = Path("dados").resolve()
+for linha in sys.stdin:
+    nome = linha.rstrip("\\n")
+    alvo = (base / nome).resolve()
+    if alvo.is_relative_to(base):
+        print("ok", nome)
+    else:
+        print("recusado", nome)
+"""
+hints = [
+  "Junta o nome à base e usa o `.resolve()`: ele desfaz os `..`.",
+  "Um nome absoluto (`/etc/passwd`) substitui a base inteira quando se junta com `/`.",
+  "O `.is_relative_to(base)` diz se o caminho está dentro da base.",
+]
+explanation = """
+É o ataque de **path traversal**, e é um dos mais antigos da web: um servidor
+que faz `open("dados/" + nome)` entrega o `/etc/passwd` a quem pedir
+`../../etc/passwd`.
+
+Procurar `..` no texto não chega — `sub/../a.txt` é inofensivo e
+`/etc/passwd` não tem `..` nenhum. O que funciona é **resolver** o caminho
+final e verificar onde ele ficou. O `resolve()` também segue links
+simbólicos, que é outra forma de fugir.
+
+O mesmo vale para descomprimir arquivos: um `.zip` pode trazer um ficheiro
+chamado `../../.bashrc`."""
+[[exercise.case]]
+stdin = """
+notas.txt
+sub/a.txt
+sub/../b.txt
+../segredo
+sub/../../x
+/etc/passwd
+"""
+
+[[exercise]]
+id = "python/204"
+title = "Correr um comando sem a shell"
+level = 4
+filename = "sem_shell.py"
+requires = ["python-modulos"]
+teaches = ["python-modulos"]
+allowed_imports = ["subprocess", "sys"]
+statement = """
+**Corre o comando `printf '%s\\n'` com o primeiro argumento do programa, e
+imprime o que ele escreveu.** O argumento tem de aparecer tal e qual, sejam
+quais forem os caracteres.
+
+Os testes passam argumentos como `ola; echo pirata` e `$(whoami)`."""
+solution = """
+import subprocess
+import sys
+
+resultado = subprocess.run(
+    ["printf", "%s\\n", sys.argv[1]],
+    capture_output=True, text=True, check=True,
+)
+print(resultado.stdout, end="")
+"""
+hints = [
+  "Com `shell=True`, a string passa pela shell: o `;` e o `$( )` são executados.",
+  "Uma **lista** de argumentos não passa pela shell: cada elemento chega inteiro.",
+  "O `capture_output=True, text=True` dá-te o stdout como texto.",
+]
+explanation = """
+`subprocess.run(f"printf '%s\\n' {nome}", shell=True)` é **injecção de
+comandos**: com o nome `ola; rm -rf ~`, a shell corre os dois. É o mesmo
+problema do `system()` em C.
+
+Com uma lista, o Python chama o programa directamente, sem shell, e cada
+elemento é um argumento — o `;` é só um caractere. Não há nada para escapar,
+porque não há ninguém a interpretar.
+
+Quando a shell é mesmo precisa (um pipe, um glob), o `shlex.quote` protege cada
+pedaço — é o exercício 211."""
+[[exercise.case]]
+args = ["ola"]
+[[exercise.case]]
+args = ["ola; echo pirata"]
+[[exercise.case]]
+args = ["$(whoami)"]
+[[exercise.case]]
+args = ["-n"]
+[[exercise.case]]
+args = ["a  b   c"]
+
+[[exercise]]
+id = "python/205"
+title = "Um ficheiro secreto que nasce fechado"
+level = 4
+filename = "secreto.py"
+requires = ["python-ficheiros"]
+teaches = ["python-ficheiros"]
+allowed_imports = ["os", "stat"]
+statement = """
+**Cria `segredo.txt` com o texto `chave`, com permissões 600 desde o
+primeiro instante, e sem escrever por cima se já existir.** Depois:
+
+1. imprime as permissões em octal (`0o600`);
+2. tenta criá-lo outra vez da mesma forma e, como já existe, imprime
+   `ja existe`."""
+solution = """
+import os
+import stat
+
+MODO = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+
+fd = os.open("segredo.txt", MODO, 0o600)
+with os.fdopen(fd, "w") as ficheiro:
+    ficheiro.write("chave\\n")
+print(oct(stat.S_IMODE(os.stat("segredo.txt").st_mode)))
+try:
+    os.open("segredo.txt", MODO, 0o600)
+except FileExistsError:
+    print("ja existe")
+"""
+hints = [
+  "O `open()` normal cria com as permissões por omissão (644): um `chmod` depois chega tarde.",
+  "O `os.open(nome, flags, 0o600)` cria já com as permissões certas.",
+  "O `os.O_EXCL` com o `O_CREAT` falha com `FileExistsError` se o ficheiro existir.",
+]
+explanation = """
+Duas portas que o `open("segredo.txt", "w")` deixa abertas:
+
+- **o intervalo**: o ficheiro nasce legível por todos, e só fica 600 no
+  `chmod` seguinte. Quem estiver à espera lê-o no meio;
+- **o link**: se alguém criou antes um `segredo.txt` que é um link para um
+  ficheiro teu, o `"w"` escreve **lá**.
+
+O `os.open` com `O_CREAT | O_EXCL` e o modo 0o600 fecha as duas: cria o
+ficheiro com as permissões certas de uma vez, e recusa se já existir alguma
+coisa com aquele nome — link incluído. É o que o `mktemp` faz por baixo."""
+[[exercise.case]]
+name = "cria uma vez, recusa a segunda"
+
+[[exercise]]
+id = "python/206"
+title = "Guardar uma palavra-passe: hash com sal"
+level = 4
+filename = "hash_senha.py"
+requires = ["python-modulos"]
+teaches = ["python-modulos"]
+allowed_imports = ["hashlib"]
+statement = """
+Lê duas linhas: um **sal** e uma **palavra-passe**.
+
+**Imprime, em hexadecimal, o PBKDF2 da palavra-passe com esse sal**,
+usando SHA-256 e 1000 iterações (`hashlib.pbkdf2_hmac`)."""
+solution = """
+import hashlib
+
+sal = input()
+senha = input()
+chave = hashlib.pbkdf2_hmac("sha256", senha.encode(), sal.encode(), 1000)
+print(chave.hex())
+"""
+hints = [
+  "O `pbkdf2_hmac` recebe bytes: `.encode()` nas duas strings.",
+  "A ordem dos argumentos é: algoritmo, palavra-passe, sal, iterações.",
+  "O `.hex()` dá o resultado em texto.",
+]
+explanation = """
+Uma base de dados com palavras-passe em claro entrega todas de uma vez a quem
+a roubar. Um hash simples (`sha256(senha)`) não chega muito mais longe: as
+palavras-passe comuns já estão em tabelas, e um computador calcula milhares de
+milhões de SHA-256 por segundo.
+
+Por isso se usa:
+
+- **um sal** diferente por utilizador, para a mesma palavra-passe dar hashes
+  diferentes e as tabelas deixarem de servir;
+- **uma função lenta de propósito** (PBKDF2, bcrypt, scrypt, argon2), com
+  muitas iterações, para cada tentativa custar.
+
+1000 iterações é para o teste ser rápido; a recomendação actual para o PBKDF2
+com SHA-256 anda pelas centenas de milhar."""
+[[exercise.case]]
+stdin = """
+sal42
+abacate
+"""
+[[exercise.case]]
+stdin = """
+outro-sal
+abacate
+"""
+[[exercise.case]]
+stdin = """
+sal42
+abacatE
+"""
+
+[[exercise]]
+id = "python/207"
+title = "Verificar uma palavra-passe sem a revelar"
+level = 5
+filename = "verifica_senha.py"
+requires = ["python-modulos"]
+teaches = ["python-modulos"]
+allowed_imports = ["hashlib", "hmac"]
+statement = """
+Lê três linhas: o **hash guardado** (em hexadecimal), o **sal**, e a
+**tentativa**.
+
+**Calcula o PBKDF2 da tentativa como no exercício anterior e imprime
+`certa` se for igual ao guardado, ou `errada` se não for.** Compara com o
+`hmac.compare_digest`."""
+solution = """
+import hashlib
+import hmac
+
+guardado = input()
+sal = input()
+tentativa = input()
+calculado = hashlib.pbkdf2_hmac(
+    "sha256", tentativa.encode(), sal.encode(), 1000).hex()
+print("certa" if hmac.compare_digest(calculado, guardado) else "errada")
+"""
+hints = [
+  "Não se \"desfaz\" um hash: calcula-se o da tentativa e compara-se.",
+  "O `==` entre strings pára no primeiro caractere diferente.",
+  "O `hmac.compare_digest(a, b)` demora o mesmo tempo quer difiram no início quer no fim.",
+]
+explanation = """
+Um hash não se inverte: para verificar, calcula-se o hash da tentativa com o
+mesmo sal e compara-se com o guardado.
+
+E a comparação tem uma armadilha. O `==` entre strings pára no primeiro
+caractere diferente, por isso uma tentativa que acerta nos primeiros dez
+demora uns nanossegundos a mais do que uma que falha logo. Com medições
+suficientes, um atacante descobre o valor caractere a caractere — é um
+**ataque de temporização**, e já foi usado contra sistemas reais.
+
+O `hmac.compare_digest` compara tudo, sempre, no mesmo tempo. Os testes não
+conseguem ver a diferença; o atacante consegue."""
+[[exercise.case]]
+name = "a certa"
+stdin = """
+3d0ab7abe0d5f0c2f55a31ac2acf730e3c3ad98806f6a5b54be706d253fe456b
+sal42
+abacate
+"""
+[[exercise.case]]
+name = "uma maiúscula"
+stdin = """
+3d0ab7abe0d5f0c2f55a31ac2acf730e3c3ad98806f6a5b54be706d253fe456b
+sal42
+Abacate
+"""
+[[exercise.case]]
+name = "o sal errado"
+stdin = """
+3d0ab7abe0d5f0c2f55a31ac2acf730e3c3ad98806f6a5b54be706d253fe456b
+sal43
+abacate
+"""
+
+[[exercise]]
+id = "python/208"
+title = "JSON que não é de confiança"
+level = 4
+filename = "valida_json.py"
+requires = ["python-excecoes", "python-modulos"]
+teaches = ["python-excecoes"]
+allowed_imports = ["json", "sys"]
+statement = """
+A entrada é um documento JSON que devia ser um **objecto** com um `nome`
+(texto não vazio) e uma `idade` (inteiro entre 0 e 150).
+
+Se for, imprime `ok`, o nome e a idade, separados por espaços. Se não for — JSON
+inválido, outro tipo, um campo em falta ou do tipo errado — escreve
+`invalido` no stderr e sai com o código 1.
+
+Atenção: em Python, `True` é um `int`. Uma idade `true` é inválida."""
+solution = """
+import json
+import sys
+
+
+def valido(dados):
+    if not isinstance(dados, dict):
+        return False
+    nome = dados.get("nome")
+    idade = dados.get("idade")
+    if not isinstance(nome, str) or not nome:
+        return False
+    if isinstance(idade, bool) or not isinstance(idade, int):
+        return False
+    return 0 <= idade <= 150
+
+
+try:
+    dados = json.loads(sys.stdin.read())
+except ValueError:
+    dados = None
+if valido(dados):
+    print("ok", dados["nome"], dados["idade"])
+else:
+    print("invalido", file=sys.stderr)
+    sys.exit(1)
+"""
+hints = [
+  "O `json.loads` levanta `ValueError` (o `JSONDecodeError` é um) se o texto não for JSON.",
+  "JSON válido pode ser uma lista, um número, `null`: verifica que é um `dict`.",
+  "O `isinstance(True, int)` é `True`: exclui os `bool` primeiro.",
+]
+explanation = """
+O `json.loads` só garante que o texto é JSON — não que tem a forma que o
+programa espera. `dados["idade"] + 1` rebenta com um `TypeError` se a idade
+vier como `"30"`, com um `KeyError` se faltar, e com um `TypeError` diferente
+se o documento for uma lista.
+
+Validar a forma inteira **à entrada**, num sítio só, deixa o resto do programa
+trabalhar com dados em que pode confiar. O caso do `bool` é a armadilha
+clássica: em Python o `bool` é uma subclasse do `int`, e `isinstance(True,
+int)` dá `True`.
+
+Em projectos maiores, isto faz-se com um esquema (`pydantic`, `jsonschema`) —
+mas é exactamente isto que eles fazem por baixo."""
+[[exercise.case]]
+stdin = """
+{"nome": "Ana", "idade": 30}
+"""
+[[exercise.case]]
+stdin = """
+{"nome": "Ana", "idade": "30"}
+"""
+[[exercise.case]]
+stdin = """
+{"nome": "Ana", "idade": true}
+"""
+[[exercise.case]]
+stdin = """
+{"nome": "Ana"}
+"""
+[[exercise.case]]
+stdin = """
+{"nome": "", "idade": 3}
+"""
+[[exercise.case]]
+stdin = """
+{"nome": "Ana", "idade": -1}
+"""
+[[exercise.case]]
+stdin = """
+[1, 2, 3]
+"""
+[[exercise.case]]
+stdin = """
+{nome: Ana}
+"""
+
+[[exercise]]
+id = "python/209"
+title = "Não ler mais do que se pode"
+level = 4
+filename = "limite.py"
+requires = ["python-ficheiros"]
+teaches = ["python-ficheiros"]
+allowed_imports = ["sys"]
+statement = """
+**Lê a entrada, mas nunca mais de 100 caracteres de uma vez.** Se a entrada
+tiver no máximo 100 caracteres, imprime quantos tem. Se tiver mais, escreve
+`grande` no stderr e sai com o código 1."""
+solution = """
+import sys
+
+LIMITE = 100
+dados = sys.stdin.read(LIMITE + 1)
+if len(dados) > LIMITE:
+    print("grande", file=sys.stderr)
+    sys.exit(1)
+print(len(dados))
+"""
+hints = [
+  "O `read()` sem argumento lê tudo — mesmo que sejam gigabytes.",
+  "O `read(n)` lê no máximo `n`.",
+  "Lê **um a mais** do que o limite: é assim que sabes que passou.",
+]
+explanation = """
+`sys.stdin.read()` lê até ao fim, e o fim pode estar a vários gigabytes: um
+servidor que lê o corpo de um pedido assim cai com o primeiro pedido grande.
+É um **ataque de negação de serviço** que não precisa de nenhum bug — só de
+paciência.
+
+O truque de ler `LIMITE + 1` resolve sem contar nada: se vierem mais do que o
+limite, a entrada era grande demais, e o programa nunca teve mais de 101
+caracteres na memória.
+
+O mesmo vale para ficheiros (`f.read(n)`), sockets (`recv(n)`) e respostas de
+rede."""
+[[exercise.case]]
+stdin = """
+abc
+"""
+[[exercise.case]]
+name = "exactamente 100"
+stdin = """
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+"""
+[[exercise.case]]
+name = "101"
+stdin = """
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+"""
+[[exercise.case]]
+name = "vazia"
+stdin = ""
+
+[[exercise]]
+id = "python/210"
+title = "Um token que ninguém adivinha"
+level = 4
+filename = "token.py"
+requires = ["python-modulos"]
+teaches = ["python-modulos"]
+allowed_imports = ["secrets"]
+statement = """
+**Gera dois tokens de 16 bytes em hexadecimal, com o módulo `secrets`,** e
+imprime, uma por linha:
+
+1. o comprimento do primeiro;
+2. se os dois são diferentes (`True` ou `False`);
+3. se o primeiro só tem caracteres hexadecimais em minúsculas."""
+solution = """
+import secrets
+
+a = secrets.token_hex(16)
+b = secrets.token_hex(16)
+print(len(a))
+print(a != b)
+print(all(c in "0123456789abcdef" for c in a))
+"""
+hints = [
+  "O `secrets.token_hex(n)` dá `n` bytes ao acaso, em hexadecimal: `2n` caracteres.",
+  "O `random` não é permitido aqui, e com razão.",
+  "O `all(c in \"0123456789abcdef\" for c in a)` verifica o alfabeto.",
+]
+explanation = """
+O `random` é **previsível**: é um gerador pseudo-aleatório (o Mersenne
+Twister) feito para simulações, e quem observar 624 números seguidos consegue
+calcular todos os seguintes. Usá-lo para tokens de sessão, links de
+recuperação de palavra-passe ou códigos de convite é entregá-los.
+
+O `secrets` usa o gerador do sistema operativo (o mesmo do `os.urandom`),
+feito para não se poder prever. A regra é simples: **se o valor protege
+alguma coisa, vem do `secrets`**."""
+[[exercise.case]]
+name = "comprimento, diferença e alfabeto"
+
+[[exercise]]
+id = "python/211"
+title = "Quando a shell é precisa: shlex.quote"
+level = 4
+filename = "citar.py"
+requires = ["python-modulos", "python-strings"]
+teaches = ["python-modulos"]
+allowed_imports = ["shlex"]
+statement = """
+Lê um nome de ficheiro da entrada.
+
+**Imprime o comando de shell `cat --` seguido do nome, protegido com o
+`shlex.quote`,** de forma que a shell o leia como um único argumento, sejam
+quais forem os caracteres.
+
+    notas.txt  ->  cat -- notas.txt
+    a b.txt    ->  cat -- 'a b.txt'"""
+solution = """
+import shlex
+
+nome = input()
+print("cat --", shlex.quote(nome))
+"""
+hints = [
+  "O `shlex.quote` põe aspas simples quando são precisas, e trata das aspas que já lá estão.",
+  "Um nome sem caracteres especiais fica como está.",
+  "O `--` antes do nome impede que um `-rf` seja lido como opção.",
+]
+explanation = """
+Às vezes a shell é mesmo precisa: um comando que se escreve num script, que se
+manda por ssh, ou que usa pipes. Aí cada pedaço que vem de fora tem de ser
+**citado**, e citar à mão (`f"'{nome}'"`) parte com o primeiro nome que tenha
+uma aspa simples — que é exactamente o que um atacante escreve.
+
+O `shlex.quote` faz a única forma segura: aspas simples à volta, e cada aspa
+simples de dentro fechada, escapada e reaberta (`'\\''`). O `--` faz o resto: um
+nome que comece por `-` não é lido como opção."""
+[[exercise.case]]
+stdin = """
+notas.txt
+"""
+[[exercise.case]]
+stdin = """
+a b.txt
+"""
+[[exercise.case]]
+stdin = """
+x'; rm -rf ~
+"""
+[[exercise.case]]
+stdin = """
+$(whoami)
+"""
+[[exercise.case]]
+stdin = """
+-rf
+"""
+
+[[exercise]]
+id = "python/212"
+title = "Um ficheiro de configuração que se defende"
+level = 5
+filename = "config.py"
+requires = ["python-excecoes", "python-strings"]
+teaches = ["python-excecoes"]
+allowed_imports = ["sys"]
+statement = """
+A entrada é um ficheiro de configuração com linhas `chave=valor`. As linhas
+vazias e as que começam por `#` ignoram-se, e os espaços à volta da chave e do
+valor não contam.
+
+As chaves permitidas são:
+
+- `porta`: um inteiro entre 1 e 65535 — **obrigatória**;
+- `host`: texto não vazio, sem espaços;
+- `debug`: `true` ou `false`.
+
+Se tudo estiver certo, imprime a configuração ordenada pela chave, no formato
+`chave=valor`. Se alguma linha estiver errada (sem `=`, chave desconhecida ou
+repetida, valor inválido) ou faltar a `porta`, escreve o erro no stderr, não
+imprime nada no stdout, e sai com o código 1."""
+solution = """
+import sys
+
+
+def erro(mensagem):
+    print(mensagem, file=sys.stderr)
+    sys.exit(1)
+
+
+def valida(chave, valor):
+    if chave == "porta":
+        return (valor.isascii() and valor.isdigit()
+                and 1 <= int(valor) <= 65535)
+    if chave == "host":
+        return bool(valor) and " " not in valor
+    if chave == "debug":
+        return valor in ("true", "false")
+    return False
+
+
+config = {}
+for numero, linha in enumerate(sys.stdin, start=1):
+    linha = linha.strip()
+    if not linha or linha.startswith("#"):
+        continue
+    chave, igual, valor = linha.partition("=")
+    chave = chave.strip()
+    valor = valor.strip()
+    if not igual or chave in config or not valida(chave, valor):
+        erro(f"erro na linha {numero}")
+    config[chave] = valor
+if "porta" not in config:
+    erro("falta a porta")
+for chave in sorted(config):
+    print(f"{chave}={config[chave]}")
+"""
+hints = [
+  "O `linha.partition(\"=\")` dá três partes, e a do meio diz se havia `=`.",
+  "Guarda tudo num dicionário e só imprime no fim, depois de tudo validado.",
+  "Uma função por chave mantém as regras num sítio só.",
+]
+explanation = """
+Junta o grupo inteiro: validar a forma e o valor, recusar o desconhecido (uma
+chave que não se conhece é um erro de escrita, não uma coisa a ignorar), e
+**só agir depois de tudo validado**.
+
+Este último ponto é o que separa um validador de um parser optimista: se o
+programa imprimisse cada linha à medida que a lê, um erro na quinta deixava as
+quatro primeiras no stdout, e quem usasse o resultado ficava com uma
+configuração pela metade.
+
+O `isascii()` antes do `isdigit()` não é zelo: o `isdigit()` aceita algarismos
+de outras escritas, como `٣`, e o `int()` converte-os."""
+[[exercise.case]]
+name = "completa"
+stdin = """
+# o servidor
+porta = 8080
+host=localhost
+
+debug=false
+"""
+[[exercise.case]]
+name = "só a porta"
+stdin = """
+porta=443
+"""
+[[exercise.case]]
+name = "porta zero"
+stdin = """
+porta=0
+"""
+[[exercise.case]]
+name = "porta não é número"
+stdin = """
+porta=oitenta
+"""
+[[exercise.case]]
+name = "chave desconhecida"
+stdin = """
+porta=80
+cor=azul
+"""
+[[exercise.case]]
+name = "repetida"
+stdin = """
+porta=80
+porta=81
+"""
+[[exercise.case]]
+name = "sem igual"
+stdin = """
+porta=80
+debug
+"""
+[[exercise.case]]
+name = "falta a porta"
+stdin = """
+host=localhost
+"""
+[[exercise.case]]
+name = "host com espaço"
+stdin = """
+porta=80
+host=local host
+"""

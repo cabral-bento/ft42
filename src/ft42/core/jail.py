@@ -174,6 +174,61 @@ def build_command(
     return command, env
 
 
+def envolve(
+    argv: list[str],
+    gravavel: Path,
+    so_leitura: tuple[Path, ...] = (),
+    mode: Isolation | None = None,
+) -> tuple[list[str], dict[str, str]]:
+    """Qualquer comando (não só um script de bash), isolado.
+
+    É o que corre o `make` de um projeto, os binários dos testes e os
+    exemplos de Python: código que pode ser de outra pessoa. O sistema entra
+    só de leitura, sem rede, e `gravavel` (a cópia do projeto) é a única
+    pasta escrevível. `so_leitura` acrescenta pastas para ler (os pacotes de
+    Python instalados com `--user`, por exemplo).
+
+    Sem `bwrap`, fica o que há: o ambiente limpo e o `HOME` dentro da cópia.
+    """
+    mode = mode or available()
+    gravavel = Path(gravavel).resolve()
+    env = {
+        "LC_ALL": "C.UTF-8",
+        "LANG": "C.UTF-8",
+        "TERM": "dumb",
+        "NO_COLOR": "1",
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+        "HOME": str(gravavel),
+        "TMPDIR": str(gravavel),
+    }
+    if mode is Isolation.REDIRECTED:
+        return list(argv), env
+
+    command = ["bwrap"]
+    for path in _SYSTEM_PATHS:
+        source = Path(path)
+        if not source.exists():
+            continue
+        if source.is_symlink():
+            command += ["--symlink", str(source.readlink()), path]
+        else:
+            command += ["--ro-bind", path, path]
+    command += ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]
+    for extra in so_leitura:
+        extra = Path(extra).resolve()
+        if extra.exists() and not str(extra).startswith(_SYSTEM_PATHS):
+            command += ["--ro-bind", str(extra), str(extra)]
+    command += [
+        "--bind", str(gravavel), str(gravavel),
+        "--chdir", str(gravavel),
+        "--unshare-all",
+        "--die-with-parent",
+        "--new-session",
+        *argv,
+    ]
+    return command, env
+
+
 def describe() -> str:
     """Uma linha para o `ft42 doctor`."""
     mode = available()

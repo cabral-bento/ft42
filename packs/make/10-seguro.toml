@@ -1,0 +1,631 @@
+#  Exercicios 201-212 -- Makefiles que nao mentem.
+#
+#  O conceito e `make-projeto`, nivel 4. Um Makefile que funciona na primeira
+#  vez pode mentir na segunda: deixar um ficheiro meio escrito que passa por
+#  actualizado, apagar a pasta errada com uma variavel vazia, reconstruir tudo
+#  porque uma pasta mudou de data. Estes doze fecham essas portas, e acabam num
+#  Makefile que junta todas as defesas.
+
+[[exercise]]
+id = "make/201"
+title = "Um ficheiro meio escrito não está actualizado"
+level = 4
+teaches = ["make-projeto"]
+requires = ["make-projeto"]
+statement = """
+`relatorio.txt` faz-se de `dados.txt` com duas linhas:
+
+    sort dados.txt > $@
+    grep -q FIM $@
+
+A segunda falha (os dados não têm `FIM`), mas a primeira já escreveu o
+ficheiro.
+
+**Escreve o Makefile com esta regra, de forma que uma receita que falhe não
+deixe o `relatorio.txt` para trás.** Os passos correm `make` duas vezes: as
+duas têm de falhar.
+"""
+solution = """.DELETE_ON_ERROR:
+
+relatorio.txt: dados.txt
+\tsort dados.txt > $@
+\tgrep -q FIM $@"""
+hints = [
+  "Sem nada, o `relatorio.txt` fica, mais novo do que os dados — e o segundo `make` acha que está feito.",
+  "Há um alvo especial que manda o make apagar o alvo quando a receita falha.",
+  "`.DELETE_ON_ERROR:`, numa linha, em qualquer sítio do Makefile.",
+]
+explanation = """
+O make decide pelas datas. Uma receita que falha a meio deixa um ficheiro
+**mais novo** do que as dependências, e o próximo `make` diz «nada a fazer» —
+com um ficheiro errado lá dentro. O erro desaparece, e o resultado errado fica.
+
+O `.DELETE_ON_ERROR:` manda apagar o alvo de uma receita que falhou. O manual
+do GNU make diz que devia ser o comportamento por omissão e só não é por
+compatibilidade: vale a pena pô-lo em todos os Makefiles.
+"""
+[[exercise.case]]
+name = "falha as duas vezes"
+setup = """printf 'b\\na\\n' > dados.txt"""
+steps = ["make", "make"]
+compare = ["effect", "status"]
+
+[[exercise]]
+id = "make/202"
+title = "Um clean que não apaga o disco"
+level = 4
+teaches = ["make-projeto"]
+requires = ["make-projeto"]
+statement = """
+Os objectos ficam na pasta `$(OBJ_DIR)` (por omissão `obj`), que se pode mudar
+na linha de comandos.
+
+**Escreve o Makefile com `OBJ_DIR = obj`, uma regra `prepara` que cria
+`$(OBJ_DIR)/a.o` (vazio), e um `clean` que apaga a pasta — mas que, se o
+`OBJ_DIR` vier vazio, recusa com um erro em vez de apagar.**
+
+Os passos: `make prepara`, `make clean OBJ_DIR=` (tem de falhar) e
+`make clean` (apaga `obj`).
+"""
+solution = """OBJ_DIR = obj
+
+prepara:
+\tmkdir -p $(OBJ_DIR)
+\ttouch $(OBJ_DIR)/a.o
+
+clean:
+\t$(if $(strip $(OBJ_DIR)),,$(error OBJ_DIR vazio: recuso apagar))
+\trm -rf -- $(OBJ_DIR)
+
+.PHONY: prepara clean"""
+hints = [
+  "Com o `OBJ_DIR` vazio, `rm -rf $(OBJ_DIR)/*` vira `rm -rf /*`.",
+  "O `$(error texto)` pára o make com o texto e um código de erro.",
+  "O `$(if condição,então,senão)` só avalia o ramo escolhido.",
+]
+explanation = """
+É um dos bugs mais caros que há: `rm -rf $(BUILD)/` com o `BUILD` vazio, por
+um erro de escrita ou um `make BUILD=` de quem não sabia, apaga a partir da
+raiz. Aconteceu a projectos a sério (o instalador do Steam, em 2015, com
+`rm -rf "$STEAMROOT/"*`).
+
+Duas defesas, as duas aqui:
+
+- **recusar o vazio** antes do `rm`: o `$(error)` pára o make;
+- **não pôr `/*` no fim**: `rm -rf -- $(OBJ_DIR)` com o `OBJ_DIR` vazio é só
+  `rm -rf --`, que não faz nada.
+
+O `$(error)` dentro da receita só é avaliado quando a regra corre: um
+`make prepara OBJ_DIR=` não é recusado, porque não apaga nada.
+"""
+[[exercise.case]]
+name = "recusa o vazio, apaga o certo"
+steps = ["make prepara", "make clean OBJ_DIR=", "make clean"]
+compare = ["effect", "status"]
+
+[[exercise]]
+id = "make/203"
+title = "A pasta não é uma dependência como as outras"
+level = 4
+teaches = ["make-projeto"]
+requires = ["make-projeto"]
+statement = """
+A pasta tem `main.c` e `util.c`.
+
+**Escreve o Makefile que compila os objectos em `obj/` e liga o programa
+`prog`**, criando a pasta `obj` com uma regra própria — de forma que criar
+um ficheiro dentro de `obj/` não faça o make reconstruir nada.
+
+Os passos: `make`, criar `obj/notas.txt`, e `make` outra vez.
+"""
+solution = """NAME = prog
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+OBJS = obj/main.o obj/util.o
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+obj/%.o: %.c | obj
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+obj:
+\tmkdir -p obj
+
+.PHONY: all"""
+hints = [
+  "Uma pasta muda de data sempre que lá se cria ou apaga um ficheiro.",
+  "Com `obj` como dependência normal, cada mudança dentro dela reconstrói tudo.",
+  "O que vem depois de `|` só tem de existir: a data não conta.",
+]
+explanation = """
+`obj/%.o: %.c obj` parece certo e funciona na primeira vez. Mas a data de uma
+pasta é a da última mudança **dentro** dela: compilar `obj/util.o` torna a
+pasta mais nova do que `obj/main.o`, e o make recompila o `main.o` na vez
+seguinte. Qualquer ficheiro que lá apareça repete a história.
+
+Os pré-requisitos **só de ordem**, depois de `|`, resolvem isto: o make
+garante que a pasta existe antes, e ignora a data. É a forma certa para pastas
+de objectos em qualquer Makefile.
+"""
+[[exercise.case]]
+name = "a pasta não reconstrói"
+setup = """printf 'int\\tutil(void);\\n\\nint\\tmain(void)\\n{\\n\\treturn (util());\\n}\\n' > main.c
+printf 'int\\tutil(void)\\n{\\n\\treturn (0);\\n}\\n' > util.c"""
+steps = ["make", "sleep 1 && touch obj/notas.txt", "make"]
+compare = ["effect", "status"]
+
+[[exercise]]
+id = "make/204"
+title = "vpath: as fontes moram noutra pasta"
+level = 4
+teaches = ["make-projeto"]
+requires = ["make-projeto"]
+statement = """
+As fontes estão em `src/` (`main.c` e `soma.c`), e os objectos ficam ao lado
+do Makefile.
+
+**Escreve o Makefile com `vpath %.c src`, objectos `main.o` e `soma.o` sem
+prefixo, e o programa `prog`.** A regra de padrão é `%.o: %.c`.
+
+Os passos: `make`, `make`, mudar `src/soma.c`, e `make`.
+"""
+solution = """NAME = prog
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+OBJS = main.o soma.o
+
+vpath %.c src
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+%.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+.PHONY: all"""
+hints = [
+  "O `vpath padrão pasta` diz onde procurar os ficheiros que casam com o padrão.",
+  "Na receita, o `$<` já vem com o caminho encontrado (`src/soma.c`).",
+  "Nunca escrevas o caminho à mão na receita: usa o `$<`.",
+]
+explanation = """
+O `vpath` diz ao make onde procurar dependências que não estão na pasta
+actual. Com ele, `soma.o: soma.c` encontra `src/soma.c`, e o `$<` passa a valer
+`src/soma.c` — é por isso que a receita tem de usar `$<` e não `$*.c`.
+
+É uma alternativa a `obj/%.o: src/%.c`. Tem um risco a conhecer: se existir um
+`soma.c` **na pasta actual**, o make usa esse e ignora o de `src/`.
+"""
+[[exercise.case]]
+name = "encontra as fontes e recompila só o que mudou"
+setup = """mkdir -p src
+printf 'int\\tsoma(int a, int b);\\n\\nint\\tmain(void)\\n{\\n\\treturn (soma(1, -1));\\n}\\n' > src/main.c
+printf 'int\\tsoma(int a, int b)\\n{\\n\\treturn (a + b);\\n}\\n' > src/soma.c"""
+steps = ["make", "make", "sleep 1 && touch src/soma.c", "make"]
+compare = ["effect", "status"]
+
+[[exercise]]
+id = "make/205"
+title = "Uma regra de padrão só para quem se diz"
+level = 4
+teaches = ["make-projeto"]
+requires = ["make-projeto"]
+statement = """
+A pasta tem `a.c`, `b.c` e `rascunho.c` (que não compila).
+
+**Escreve o Makefile com uma regra de padrão estática que se aplique só a
+`a.o` e `b.o`**, e um alvo `all` que os faça. O `rascunho.c` nunca é tocado.
+"""
+solution = """CC = cc
+CFLAGS = -Wall -Wextra -Werror
+OBJS = a.o b.o
+
+all: $(OBJS)
+
+$(OBJS): %.o: %.c
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+.PHONY: all"""
+hints = [
+  "A forma é `alvos: padrão-do-alvo: padrão-da-dependência`.",
+  "Uma regra estática vale só para a lista à esquerda.",
+]
+explanation = """
+Uma regra de padrão normal (`%.o: %.c`) aplica-se a **qualquer** `.o` que o make
+precise. Uma regra estática (`$(OBJS): %.o: %.c`) aplica-se só aos alvos da
+lista, e o make queixa-se se um deles não casar com o padrão.
+
+A diferença vê-se quando algo corre mal: um `rascunho.o` pedido por engano
+compila com a regra geral, e com a estática dá erro de «não sei fazer». É mais
+explícito — e é o que se quer quando há ficheiros na pasta que não são do
+projeto.
+"""
+[[exercise.case]]
+name = "só a.o e b.o"
+setup = """printf 'int\\ta(void)\\n{\\n\\treturn (1);\\n}\\n' > a.c
+printf 'int\\tb(void)\\n{\\n\\treturn (2);\\n}\\n' > b.c
+printf 'isto nao compila\\n' > rascunho.c"""
+steps = ["make", "make"]
+compare = ["effect", "status"]
+
+[[exercise]]
+id = "make/206"
+title = "Instalar sem tocar no sistema: DESTDIR"
+level = 4
+teaches = ["make-projeto"]
+requires = ["make-projeto"]
+statement = """
+O programa `ola` faz-se de `ola.c`.
+
+**Escreve o Makefile com `PREFIX ?= /usr/local` e uma regra `install` que
+copie o `ola` para `$(DESTDIR)$(PREFIX)/bin`, com permissões 755**, criando a
+pasta se faltar.
+
+Os testes instalam numa pasta da sandbox: `make install DESTDIR=$PWD/pacote`.
+"""
+solution = """NAME = ola
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+PREFIX ?= /usr/local
+
+all: $(NAME)
+
+$(NAME): ola.c
+\t$(CC) $(CFLAGS) ola.c -o $@
+
+install: $(NAME)
+\tinstall -d $(DESTDIR)$(PREFIX)/bin
+\tinstall -m 755 $(NAME) $(DESTDIR)$(PREFIX)/bin/$(NAME)
+
+.PHONY: all install"""
+hints = [
+  "O `DESTDIR` não tem valor no Makefile: vem da linha de comandos, ou fica vazio.",
+  "O `install -d` cria a pasta; o `install -m 755` copia e acerta as permissões.",
+  "Junta os dois sem barra no meio: `$(DESTDIR)$(PREFIX)`.",
+]
+explanation = """
+O `PREFIX` diz **onde o programa vai viver** (`/usr/local`); o `DESTDIR` diz
+**onde o escrever agora**. Na maior parte das vezes o `DESTDIR` está vazio e
+instala-se no sítio. Mas quem faz um pacote (ou um teste) instala numa pasta
+à parte, com a mesma árvore por baixo, sem precisar de root e sem tocar no
+sistema.
+
+O `install` é melhor do que `cp` + `chmod`: faz as duas coisas de uma vez e
+substitui o ficheiro em vez de escrever por cima de um programa que pode estar
+a correr.
+"""
+[[exercise.case]]
+name = "instala numa pasta à parte"
+setup = """printf '#include <unistd.h>\\n\\nint\\tmain(void)\\n{\\n\\twrite(1, "ola\\\\n", 4);\\n\\treturn (0);\\n}\\n' > ola.c"""
+steps = ["make install DESTDIR=$PWD/pacote", "test -x pacote/usr/local/bin/ola && ./pacote/usr/local/bin/ola"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/207"
+title = "Desinstalar só o que se instalou"
+level = 4
+teaches = ["make-projeto"]
+requires = ["make-projeto"]
+statement = """
+O Makefile tem `PREFIX ?= /usr/local` e uma regra `install` que copia o
+`ola.sh` para `$(DESTDIR)$(PREFIX)/bin/ola`.
+
+**Escreve o Makefile com essa regra e um `uninstall` que apague só o
+`$(DESTDIR)$(PREFIX)/bin/ola`.** A pasta `bin` fica: pode ter outros
+programas.
+
+Os passos instalam, põem lá outro programa, e desinstalam.
+"""
+solution = """PREFIX ?= /usr/local
+
+install:
+\tinstall -d $(DESTDIR)$(PREFIX)/bin
+\tinstall -m 755 ola.sh $(DESTDIR)$(PREFIX)/bin/ola
+
+uninstall:
+\trm -f -- $(DESTDIR)$(PREFIX)/bin/ola
+
+.PHONY: install uninstall"""
+hints = [
+  "Apaga o ficheiro, não a pasta.",
+  "O `rm -f` não falha se o ficheiro já não existir.",
+]
+explanation = """
+`rm -rf $(DESTDIR)$(PREFIX)/bin` desinstalava o programa — e todos os outros
+que estivessem em `/usr/local/bin`. O `uninstall` apaga exactamente o que o
+`install` criou, e mais nada.
+
+O `-f` faz do `uninstall` uma operação que se pode repetir: correr duas vezes
+não dá erro.
+"""
+[[exercise.case]]
+name = "o vizinho fica"
+setup = """printf '#!/bin/sh\\necho ola\\n' > ola.sh"""
+steps = [
+  "make install DESTDIR=$PWD/pacote",
+  "touch pacote/usr/local/bin/outro",
+  "make uninstall DESTDIR=$PWD/pacote",
+  "make uninstall DESTDIR=$PWD/pacote",
+]
+compare = ["effect", "status"]
+
+[[exercise]]
+id = "make/208"
+title = "Guardar os ficheiros intermédios"
+level = 4
+teaches = ["make-projeto"]
+requires = ["make-projeto"]
+statement = """
+`texto.out` faz-se de `texto.tmp`, que se faz de `texto.in`:
+
+    %.tmp: %.in   →  tr a-z A-Z < $< > $@
+    %.out: %.tmp  →  rev < $< > $@
+
+**Escreve o Makefile com as duas regras, um `all` que faça o `texto.out`, e
+de forma que o `texto.tmp` não seja apagado no fim.**
+"""
+solution = """all: texto.out
+
+%.tmp: %.in
+\ttr a-z A-Z < $< > $@
+
+%.out: %.tmp
+\trev < $< > $@
+
+.SECONDARY:
+
+.PHONY: all"""
+hints = [
+  "Um ficheiro feito por uma regra de padrão e que ninguém pede pelo nome é «intermédio».",
+  "O make apaga os intermédios quando acaba.",
+  "O `.SECONDARY:` sem dependências diz-lhe para os guardar todos.",
+]
+explanation = """
+O make considera **intermédio** um ficheiro que só existe para fazer outro e
+que nenhuma regra nomeia — aqui, o `texto.tmp`. Apaga-o no fim, e na vez
+seguinte, se o `texto.out` estiver em dia, nem o refaz.
+
+Na maior parte das vezes é o que se quer. Quando o intermédio é caro de fazer,
+ou é preciso para depurar, o `.SECONDARY:` guarda-os. Para um só ficheiro, o
+`.PRECIOUS: texto.tmp` também serve.
+"""
+[[exercise.case]]
+name = "o tmp fica"
+setup = """printf 'ola\\n' > texto.in"""
+steps = ["make", "make"]
+compare = ["effect", "status"]
+
+[[exercise]]
+id = "make/209"
+title = "Uma receita de várias linhas que pára no erro"
+level = 4
+teaches = ["make-projeto"]
+requires = ["make-projeto"]
+statement = """
+**Escreve o Makefile com `.ONESHELL:` e uma regra `pacote` cuja receita
+corre numa só shell:**
+
+    mkdir -p pacote
+    cd pacote
+    false
+    touch feito
+
+A receita tem de **parar** no `false`: o `pacote/feito` nunca aparece, e o
+make sai com erro.
+"""
+solution = """.ONESHELL:
+.SHELLFLAGS := -ec
+
+pacote:
+\tmkdir -p pacote
+\tcd pacote
+\tfalse
+\ttouch feito
+
+.PHONY: pacote"""
+hints = [
+  "Com o `.ONESHELL`, as linhas correm todas na mesma shell — e o `cd` passa a valer para as seguintes.",
+  "Mas o make só olha para o código da shell no fim: um erro a meio passa.",
+  "O `.SHELLFLAGS := -ec` corre a shell com `-e`.",
+]
+explanation = """
+Sem `.ONESHELL`, cada linha da receita corre numa shell nova e o make pára na
+primeira que falhe. Com ele, as linhas são um guião só — o `cd` deixa de se
+perder — mas o make vê apenas o código do **fim** do guião: um `false` no meio
+é ignorado, e o `touch feito` corre como se nada fosse.
+
+O `.SHELLFLAGS := -ec` devolve a garantia: a shell corre com `-e` e pára no
+primeiro erro. O `-c` tem de lá estar, porque é ele que diz à shell para ler o
+comando do argumento.
+"""
+[[exercise.case]]
+name = "pára no false"
+steps = ["make pacote"]
+compare = ["effect", "status"]
+
+[[exercise]]
+id = "make/210"
+title = "Um header gerado é uma dependência"
+level = 4
+teaches = ["make-projeto"]
+requires = ["make-projeto"]
+statement = """
+O ficheiro `VERSAO` tem um número. O `main.c` inclui `versao.h`, que se gera
+dele:
+
+    echo "#define VERSAO $$(cat VERSAO)" > versao.h
+
+**Escreve o Makefile que gera o `versao.h` e compila o `prog`, de forma que
+mudar o `VERSAO` refaça o header e o programa.**
+"""
+solution = """NAME = prog
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+
+all: $(NAME)
+
+versao.h: VERSAO
+\techo "#define VERSAO $$(cat VERSAO)" > $@
+
+main.o: main.c versao.h
+\t$(CC) $(CFLAGS) -c main.c -o $@
+
+$(NAME): main.o
+\t$(CC) $(CFLAGS) main.o -o $@
+
+.PHONY: all"""
+hints = [
+  "O header depende do `VERSAO`; o objecto depende do header.",
+  "Sem o `versao.h` na linha do `main.o`, o make não sabe que o tem de fazer primeiro.",
+  "O `$$` passa um `$` à shell.",
+]
+explanation = """
+Um ficheiro gerado é um alvo como outro qualquer: tem dependências (o
+`VERSAO`) e quem dependa dele (o `main.o`) tem de o dizer. Se faltar a segunda
+parte, duas coisas correm mal:
+
+- numa pasta limpa, o `main.c` compila **antes** de o header existir, e falha;
+- depois de mudar o `VERSAO`, o header refaz-se mas o programa fica com o
+  número velho.
+
+As dependências automáticas (`-MMD`) não resolvem a primeira: só existem
+depois da primeira compilação, e nessa altura o header já tinha de lá estar.
+"""
+[[exercise.case]]
+name = "mudar a versão refaz tudo"
+setup = """printf '1\\n' > VERSAO
+printf '#include "versao.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn (VERSAO - 1);\\n}\\n' > main.c"""
+steps = ["make", "make", "sleep 1 && echo 2 > VERSAO", "make", "./prog; echo $?"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise]]
+id = "make/211"
+title = "Falhar cedo se o compilador não existe"
+level = 4
+teaches = ["make-projeto"]
+requires = ["make-condicionais"]
+statement = """
+**Escreve o Makefile com `CC ?= cc` que, se o comando `$(CC)` não existir,
+pare com um erro antes de fazer seja o que for.** Senão, compila `prog` de
+`main.c`.
+
+Os passos: `make CC=ft42_sem_compilador` (falha) e `make` (compila).
+"""
+solution = """CC ?= cc
+CFLAGS = -Wall -Wextra -Werror
+
+ifeq ($(shell command -v $(CC)),)
+$(error não encontro o compilador $(CC))
+endif
+
+prog: main.c
+\t$(CC) $(CFLAGS) main.c -o $@"""
+hints = [
+  "O `$(shell command -v nome)` fica vazio se o comando não existir.",
+  "O `$(error)` fora de uma receita pára ao ler o Makefile.",
+]
+explanation = """
+Sem a verificação, o make corre a receita e a shell diz
+`ft42_sem_compilador: command not found` — a meio, com um código 127 que não
+diz o que instalar. Com ela, o Makefile recusa à cabeça, com uma frase que se
+percebe.
+
+O `$(error)` **fora** de uma receita é avaliado quando o Makefile é lido: nada
+corre. Dentro de uma receita, só quando a regra corresse.
+"""
+[[exercise.case]]
+name = "recusa sem compilador"
+setup = """printf 'int\\tmain(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make CC=ft42_sem_compilador", "make"]
+compare = ["effect", "status"]
+
+[[exercise]]
+id = "make/212"
+title = "O Makefile que não mente"
+level = 4
+teaches = ["make-projeto"]
+requires = ["make-projeto"]
+statement = """
+`src/` tem `main.c` e `util.c`; `inc/` tem `util.h`.
+
+**Escreve o Makefile do `prog` com todas as defesas:**
+
+- objectos em `obj/`, com a pasta como pré-requisito só de ordem;
+- dependências automáticas (`-MMD -MP`) incluídas com `-include`;
+- `.DELETE_ON_ERROR:`;
+- um `clean` que recusa um `OBJ_DIR` vazio;
+- `all`, `clean`, `fclean` e `re`, e o `.PHONY`.
+
+Os passos correm `make`, `make`, mudar o header, `make`, `make clean
+OBJ_DIR=`, e `make fclean`.
+"""
+solution = """NAME = prog
+CC = cc
+CFLAGS = -Wall -Wextra -Werror -MMD -MP -Iinc
+OBJ_DIR = obj
+SRCS = src/main.c src/util.c
+OBJS = $(SRCS:src/%.c=$(OBJ_DIR)/%.o)
+DEPS = $(OBJS:.o=.d)
+
+.DELETE_ON_ERROR:
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+\t$(CC) $(CFLAGS) $(OBJS) -o $@
+
+$(OBJ_DIR)/%.o: src/%.c | $(OBJ_DIR)
+\t$(CC) $(CFLAGS) -c $< -o $@
+
+$(OBJ_DIR):
+\tmkdir -p $@
+
+clean:
+\t$(if $(strip $(OBJ_DIR)),,$(error OBJ_DIR vazio: recuso apagar))
+\trm -rf -- $(OBJ_DIR)
+
+fclean: clean
+\trm -f $(NAME)
+
+re: fclean all
+
+-include $(DEPS)
+
+.PHONY: all clean fclean re"""
+hints = [
+  "Junta os exercícios anteriores: `|` para a pasta, `$(error)` no `clean`.",
+  "O `-include` não falha quando os `.d` ainda não existem.",
+  "O `-MP` acrescenta regras vazias para os headers: apagar um não parte o make.",
+]
+explanation = """
+É o Makefile de um projeto da 42 com as portas fechadas:
+
+- **não reconstrói sem razão** (o relink, a data da pasta);
+- **reconstrói quando deve** (o header mudou, graças às dependências
+  automáticas);
+- **não deixa ficheiros meio feitos** a passar por bons;
+- **não apaga o que não é seu**, nem com uma variável vazia.
+
+Nada disto se vê na primeira compilação. Vê-se na defesa, quando o avaliador
+corre `make` duas vezes, toca num header, e lê o `clean`.
+"""
+[[exercise.case]]
+name = "todas as defesas"
+setup = """mkdir -p src inc
+printf '#ifndef UTIL_H\\n# define UTIL_H\\n\\nint\\tutil(void);\\n\\n#endif\\n' > inc/util.h
+printf '#include "util.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn (util());\\n}\\n' > src/main.c
+printf '#include "util.h"\\n\\nint\\tutil(void)\\n{\\n\\treturn (0);\\n}\\n' > src/util.c"""
+steps = [
+  "make",
+  "make",
+  "sleep 1 && touch inc/util.h",
+  "make",
+  "make clean OBJ_DIR=",
+  "make fclean",
+]
+compare = ["effect", "status"]

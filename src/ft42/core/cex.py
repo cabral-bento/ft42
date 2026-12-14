@@ -84,6 +84,11 @@ class CExercise:
     é permitida. É o caso mais estrito, e é o do `ft_strlen` — tratá-lo como
     "sem verificação" deixava passar um `return (strlen(s));`.
     """
+    undefined_fails: bool = False
+    """Se o comportamento indefinido (o UBSan) conta como falha.
+
+    Por omissao e um aviso: a moulinette nao o ve. Nos exercicios em que
+    evita-lo e o exercicio — `soma_segura`, `abs_sem_sinal` — passa a falha."""
     starter: str = ""
     """O ficheiro com que se começa, quando o exercício dá um: o código partido
     do `broken_gnl`, as «partes aborrecidas» do `tsp`. O `ft42 rendu` põe-no
@@ -313,8 +318,14 @@ class CRunner:
         for achado in do_aluno:
             if achado.title in da_referencia:
                 continue
+            #: O comportamento indefinido chega como aviso; so conta como
+            #: falha nos exercicios cujo assunto e evita-lo.
+            if achado.severity.is_failure or self.exercise.undefined_fails:
+                gravidade = Severity.FAIL
+            else:
+                gravidade = achado.severity
             report.add(Finding(
-                severity=Severity.FAIL,
+                severity=gravidade,
                 title=achado.title,
                 fault=achado.fault,
                 why=L("A saída estava certa, mas o programa acede a memória que "
@@ -605,7 +616,7 @@ class CRunner:
             cwd=binary.parent,
             stdin=case.stdin or None,
             timeout=case.timeout,
-            env=env,
+            env=env, limpo=True,
         )
 
     @staticmethod

@@ -3,7 +3,7 @@
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
-**788 exercícios · 228 páginas de biblioteca · 24 contratos de projeto · 722 funções de teste**
+**838 exercícios · 228 páginas de biblioteca · 24 contratos de projeto · 739 funções de teste**
 
 Nasce da junção de duas ferramentas existentes, **não** da cópia delas:
 
@@ -32,7 +32,7 @@ ft42
 | `ft42` | o menu: escolhe o que queres fazer; `enter` continua onde ficaste |
 | `ft42 shell 22` | abre o exercício 22 de shell |
 | `ft42 shell make/030` | abre um exercício de outro trilho |
-| `ft42 list` | os 788 exercícios, com ✔ feitos e ↑ acima do teu nível |
+| `ft42 list` | os 838 exercícios, com ✔ feitos e ↑ acima do teu nível |
 | `ft42 exame --minutos 180` | sessão de exame cronometrada, como a real |
 | `ft42 rendu` | pratica os exames como no examshell: o enunciado em `~/ft42-rendu/subject/`, a resposta em `~/ft42-rendu/rendu/<exercício>/`, no teu editor; `grademe` corrige |
 | `ft42 rendu --grade` | corrige uma vez e sai (0 passou, 1 falhou) — dá para usar de dentro do vim |
@@ -129,7 +129,7 @@ de uso.
 **Tudo cabe de 40 a 120 colunas.** Uma linha que transborda não é só feia: o
 terminal dobra-a sozinho e desalinha tudo o que vem depois, o que num ecrã de
 exercício faz o diagnóstico parecer outro. Um teste desenha as 228 páginas da
-biblioteca, a lista dos 788 exercícios e o changelog inteiro em quatro larguras,
+biblioteca, a lista dos 838 exercícios e o changelog inteiro em quatro larguras,
 e falha se **uma** linha de prosa transbordar.
 
 As linhas de **código** ficam de fora de propósito: dobrá-las ou cortá-las
@@ -350,14 +350,14 @@ sair da ferramenta para o dizer.
 
 ## O conteúdo
 
-### Exercícios — 788
+### Exercícios — 838
 
 | Trilho | Quantos | Nível | Como é avaliado |
 |---|---|---|---|
-| **shell** | 200 | 0–4 | oráculo: a resposta e a referência correm na mesma pasta, e comparam-se stdout, stderr, status e a árvore de ficheiros |
-| **Makefile** | 200 | 1–4 | transcrito: para cada passo, que ficheiros nasceram, mudaram ou desapareceram — cobre relink, recompilação selectiva e `clean`/`fclean`/`re` |
-| **exames** | 188 | 2–5 | oráculo de C: o teu `.c` compilado com o mesmo `main` da referência, funções proibidas por `nm -u`, e uma passagem com **sanitizer** depois de os casos passarem |
-| **Python** | 200 | 4–5 | oráculo em processos separados; sintaxe verificada com `ast.parse` antes de correr, e `import` proibidos pela **estrutura** e não por `grep` |
+| **shell** | 213 | 0–4 | oráculo: a resposta e a referência correm na mesma pasta, e comparam-se stdout, stderr, status e a árvore de ficheiros |
+| **Makefile** | 212 | 1–4 | transcrito: para cada passo, que ficheiros nasceram, mudaram ou desapareceram — cobre relink, recompilação selectiva e `clean`/`fclean`/`re` |
+| **exames** | 201 | 2–5 | oráculo de C: o teu `.c` compilado com o mesmo `main` da referência, funções proibidas por `nm -u`, e uma passagem com **sanitizer** depois de os casos passarem |
+| **Python** | 212 | 4–5 | oráculo em processos separados; sintaxe verificada com `ast.parse` antes de correr, e `import` proibidos pela **estrutura** e não por `grep` |
 
 Cada exercício traz enunciado, solução de referência, pistas que ficam mais
 concretas a cada falha, e uma explicação que ensina o conceito. **A solução
@@ -513,6 +513,23 @@ Medimos porque isto importa: antes, uma resposta apagava ficheiros fora da
 sandbox e `$HOME` apontava para a pasta pessoal real. Numa ferramenta para quem
 está a aprender `rm`, experimentar podia destruir o próprio trabalho.
 
+A mesma jaula vale para os **projetos**: o `make` do teu Makefile, os binários
+de teste, a passagem com sanitizer e os casos dos projetos de Python correm
+dentro dela, com o projeto copiado. Um Makefile que tente escrever na pasta
+pessoal, ler o `~/.bashrc` ou ver as tuas variáveis de ambiente não consegue
+fazer nenhuma das três.
+
+E mais três barreiras, para o que corre mal sem malícia:
+
+- **saída limitada a 8 MiB** por processo: um `while (1) printf(...)` é parado
+  e explicado, em vez de encher a memória até a máquina cair;
+- **ambiente limpo**: o que corre não herda as tuas variáveis (tokens, chaves
+  de API), só um `PATH` e o essencial;
+- **o progresso sobrevive a um disco estragado**: uma base de dados danificada
+  é guardada à parte (`progress.db.danificada-<data>`) e começa-se outra, e
+  uma pasta sem escrita dá uma frase que diz o que fazer, não um traceback.
+  `FT42_DIR=/outra/pasta` muda o sítio dos dados.
+
 ---
 
 ## Estado e plano
@@ -520,11 +537,11 @@ está a aprender `rm`, experimentar podia destruir o próprio trabalho.
 | Fase | Estado |
 |---|---|
 | 1 Navegação | ✅ |
-| 2 Makefile | ✅ 200 exercícios |
+| 2 Makefile | ✅ 212 exercícios |
 | 3 Biblioteca | ✅ 228 páginas: pt, en, fr |
 | 4 Exames (70 exercícios) | ✅ incluindo o modo cronometrado |
 | 5 Testers de projeto | ✅ 24 contratos: C (com o Codexion), 17 de Python e o Inception |
-| 6 Python | ✅ 200 exercícios, 33 páginas e os testers dos projetos |
+| 6 Python | ✅ 212 exercícios, 33 páginas e os testers dos projetos |
 | 7 Acabamento | ✅ |
 
 Plano completo, com o registo de riscos, em `docs/PLANO.md`.

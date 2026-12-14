@@ -165,7 +165,7 @@ def _run_side(answer: str, case: Case, workdir: Path) -> _Side:
         cwd=workdir,
         stdin=case.stdin or None,
         timeout=case.timeout,
-        env=env,
+        env=env, limpo=True,
     )
     return _Side(result=result, tree=_snapshot(workdir),
                  modes=_modos(workdir))

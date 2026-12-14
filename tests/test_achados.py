@@ -1,7 +1,7 @@
 """O que uma travessia completa da aplicação encontrou, para não voltar.
 
 A travessia abriu todos os ecrãs alcançáveis a partir do início (922, nas três
-línguas e em 40, 80 e 120 colunas), submeteu a cada um dos 788 exercícios a
+línguas e em 40, 80 e 120 colunas), submeteu a cada um dos 838 exercícios a
 resposta certa e três erradas, correu cada comando da linha de comandos, e
 mutou as referências de exame para ver que alterações os testes deixavam
 passar. Cada teste aqui é um achado dessa travessia.

@@ -8,7 +8,7 @@ pede `ctx.t("menu.titulo")` e não sabe em que língua está. Há um teste que
 exige as três línguas em todas as chaves, por isso uma chave nova sem tradução
 não passa — é a única forma de isto não apodrecer.
 
-O que **ainda** não está traduzido são os enunciados dos 788 exercícios, que
+O que **ainda** não está traduzido são os enunciados dos 838 exercícios, que
 vivem nos packs em português. O mecanismo está aqui (`campo_traduzido`) e os
 packs podem trazer `statement_en`; enquanto não trouxerem, mostra-se o
 português com um aviso, em vez de se finged que está traduzido.

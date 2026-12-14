@@ -23,7 +23,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 #: Onde fica a preferência. Ao lado da língua, fora do repositório.
-CONFIG = Path.home() / ".ft42" / "tema"
+from ..core.progress import PASTA as _PASTA  # noqa: E402
+
+CONFIG = _PASTA / "tema"
 
 NOMES = ("simples", "nerd", "ascii")
 
@@ -162,8 +164,8 @@ def tema_guardado(default: str = "simples") -> str:
     if do_ambiente in TEMAS:
         return do_ambiente
     try:
-        valor = CONFIG.read_text(encoding="utf-8").strip()
-    except OSError:
+        valor = CONFIG.read_text(encoding="utf-8", errors="replace").strip()
+    except (OSError, ValueError):
         return default
     return valor if valor in TEMAS else default
 

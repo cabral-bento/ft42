@@ -89,6 +89,7 @@ def load_exercises(path: Path) -> list[CExercise]:
                 given=dict(given),
                 explanation=_text(entry, "explanation", where, required=False),
                 starter=_text(entry, "starter", where, required=False),
+                undefined_fails=bool(entry.get("undefined_fails", False)),
                 cases=tuple(
                     CCase(
                         args=_tuple(c, "args", where),

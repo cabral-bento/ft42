@@ -3,11 +3,17 @@
 Uma só fonte de verdade: o `ft42 --versao`, o `doctor` e o README leem daqui.
 """
 
-VERSION = "1.15.0"
+VERSION = "1.16.0"
 
 #: O que mudou, do mais recente para o mais antigo. Cada linha é uma fase do
 #: plano em docs/PLANO.md.
 CHANGELOG = (
+    ("1.16.0", "50 exercicios novos sobre codigo que se defende (13 de "
+               "shell, 12 de Makefile, 13 de exame em C, 12 de Python); o "
+               "make e os binarios dos projetos correm na jaula; saida "
+               "limitada, ambiente limpo, o comportamento indefinido "
+               "passa a ser visto, e cada caso de Python corre numa pasta "
+               "limpa, com os argumentos sem passar pela shell"),
     ("1.15.0", "testers do Codexion (12 simulacoes lidas pelo log, globais, "
                "fugas) e do Inception (credenciais no git, Dockerfiles, "
                "compose, TLS, e um script de auditoria para a VM)"),
@@ -76,6 +82,12 @@ CHANGELOG = (
 #: O changelog em inglês, pela versão. O português fica no `CHANGELOG`, que é
 #: o original; o francês recua para o inglês.
 CHANGELOG_EN = {
+    "1.16.0": "50 new exercises on code that defends itself (13 shell, "
+               "12 Makefile, 13 C exam, 12 Python); projects' make and "
+               "binaries run inside the jail; capped output, a clean "
+               "environment, undefined behaviour is now seen, and each "
+               "Python case runs in a clean folder, with its arguments "
+               "kept away from the shell",
     "1.15.0": "testers for Codexion (12 simulations read through the log, "
               "globals, leaks) and Inception (credentials in git, "
               "Dockerfiles, compose, TLS, and an audit script for the VM)",

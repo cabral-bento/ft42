@@ -20,6 +20,7 @@ A mesma ideia do `cex.py`, com três diferenças que vêm da linguagem:
 from __future__ import annotations
 
 import ast
+import shlex
 import shutil
 import tempfile
 import tomllib
@@ -256,16 +257,8 @@ class PyRunner:
         self, ex: PyExercise, answer: str, work: Path, report: Report
     ) -> Report:
         passados = 0
-        for nome, conteudo in ex.given.items():
-            (work / nome).write_text(conteudo)
-
-        referencia = work / f"ref_{ex.filename}"
-        resposta = work / ex.filename
-        referencia.write_text(ex.solution)
-        resposta.write_text(answer)
-
         for caso in ex.cases:
-            esperado = self._run(referencia, caso, work)
+            esperado = self._run(ex.solution, caso, work)
             if esperado is None:
                 report.add(Finding(
                     severity=Severity.BLOCKER,
@@ -279,7 +272,7 @@ class PyRunner:
                 ))
                 return report
 
-            obtido = self._run(resposta, caso, work)
+            obtido = self._run(answer, caso, work)
             if obtido is None:
                 report.add(Finding(
                     severity=Severity.FAIL,
@@ -316,15 +309,36 @@ class PyRunner:
         return report
 
     def _run(
-        self, script: Path, caso: PyCase, work: Path
+        self, codigo: str, caso: PyCase, work: Path
     ) -> runner.Result | None:
-        lanca = work / f".ft42-{script.stem}.sh"
-        citado = " ".join(f'"{a}"' for a in caso.args)
-        lanca.write_text(f'exec python3 "{script}" {citado}\n')
-        argv, env = jail.build_command(lanca, work)
+        """Corre um programa numa pasta acabada de preparar.
+
+        A referência e a resposta correm **no mesmo caminho**, mas cada uma
+        numa pasta refeita do zero: antes partilhavam a pasta, e um exercício
+        que cria um ficheiro com `O_EXCL` (ou que acrescenta a um) dava à
+        resposta o que a referência tinha deixado. O caminho igual mantém
+        certos os exercícios que imprimem a pasta onde estão.
+
+        O lançador fica **fora** da pasta: um `os.listdir()` do aluno não o
+        vê, nem vê a referência.
+        """
+        pasta = work / "caso"
+        shutil.rmtree(pasta, ignore_errors=True)
+        pasta.mkdir()
+        for nome, conteudo in self.exercise.given.items():
+            (pasta / nome).write_text(conteudo)
+        script = pasta / self.exercise.filename
+        script.write_text(codigo)
+        lanca = work / "lanca.sh"
+        #: Aspas simples da shell, e não duplas: com `"$(whoami)"` a bash
+        #: corria o comando antes de o Python ver o argumento.
+        citado = " ".join(shlex.quote(a) for a in caso.args)
+        lanca.write_text(
+            f"exec python3 {shlex.quote(str(script))} {citado}\n")
+        argv, env = jail.build_command(lanca, pasta)
         resultado = runner.run(
-            argv, cwd=work, stdin=caso.stdin,
-            timeout=CASE_TIMEOUT, env=env,
+            argv, cwd=pasta, stdin=caso.stdin,
+            timeout=CASE_TIMEOUT, env=env, limpo=True,
         )
         if resultado.timed_out or resultado.crashed:
             return None

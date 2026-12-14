@@ -28,6 +28,12 @@ from pathlib import Path
 
 DEFAULT_TIMEOUT = 10.0
 
+#: O máximo que se guarda de cada canal (stdout, stderr). Um `while (1)
+#: printf(...)` escreve centenas de MiB por segundo; sem limite, o ft42
+#: acumulava-os na memória até ao timeout e podia levar a máquina atrás.
+#: Quem passa disto é morto, e a saída fica cortada.
+LIMITE_SAIDA = 8 * 1024 * 1024
+
 # As flags reais do exame. `-std=gnu17` e deliberado: vários exercicios seguem o
 # subject oficial, que declara callbacks como `int (*cmp)()`. Ate ao C17 isso
 # significa "parametros nao especificados"; do C23 em diante (omissao do gcc 14+)
@@ -48,6 +54,8 @@ class Result:
     stderr: str
     signal_name: str | None = None
     """Nome do sinal (SEGV, ABRT, ...) ou "TIMEOUT". None se terminou normalmente."""
+    excedeu: bool = False
+    """Escreveu mais do que `LIMITE_SAIDA` e foi parado."""
 
     @property
     def timed_out(self) -> bool:
@@ -64,6 +72,11 @@ class Result:
     @property
     def diagnosis(self) -> str:
         """Explicacao humana do que aconteceu, vazia se correu bem."""
+        if self.excedeu:
+            return L(f"Escreveu mais de {LIMITE_SAIDA // 2**20} MiB e foi "
+                     "parado. Normalmente é um ciclo infinito a imprimir.",
+                     f"It wrote more than {LIMITE_SAIDA // 2**20} MiB and was "
+                     "stopped. Usually an infinite loop that prints.")
         if self.timed_out:
             return L("Nao terminou dentro do tempo limite. Normalmente e um loop infinito.",
                 "It did not finish within the time limit. Usually an infinite loop.")
@@ -119,15 +132,31 @@ def run(
     stdin: str | None = None,
     timeout: float = DEFAULT_TIMEOUT,
     env: dict[str, str] | None = None,
+    limpo: bool = False,
+    jaula: Path | None = None,
+    so_leitura: tuple[Path, ...] = (),
 ) -> Result:
     """Corre um comando com timeout, capturando stdout, stderr e sinal.
 
     O processo arranca numa sessao propria (`start_new_session`) para que o
     timeout possa matar o **grupo** inteiro. O `level_base.sh` do examshell fazia
     `kill $pid` no subshell e deixava o binario do aluno orfao a consumir CPU.
+
+    `limpo` não herda o ambiente de quem corre o ft42: o código de um aluno
+    (ou de um colega) não precisa de ver os tokens e as chaves que estejam nas
+    variáveis de ambiente. `jaula` corre o comando isolado (`jail.envolve`),
+    com essa pasta como a única escrevível — e implica `limpo`.
     """
     command = [str(a) for a in argv]
-    full_env = {**os.environ, **(env or {})}
+    if jaula is not None:
+        from . import jail
+
+        command, base = jail.envolve(command, Path(jaula), so_leitura)
+        env = {**base, **(env or {})}
+        limpo = True
+    full_env = dict(env or {}) if limpo else {**os.environ, **(env or {})}
+    if limpo and "PATH" not in full_env:
+        full_env["PATH"] = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
     try:
         process = subprocess.Popen(
@@ -136,31 +165,89 @@ def run(
             stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True,
-            errors="replace",
             env=full_env,
             start_new_session=True,
         )
     except (OSError, FileNotFoundError) as exc:
         return Result(status=127, stdout="", stderr=str(exc))
 
-    try:
-        out, err = process.communicate(input=stdin, timeout=timeout)
-        return Result(
-            status=process.returncode,
-            stdout=out or "",
-            stderr=err or "",
-            signal_name=_signal_name(process.returncode),
-        )
-    except subprocess.TimeoutExpired:
+    return _espera(process, stdin, timeout)
+
+
+def _espera(process: subprocess.Popen, stdin: str | None,
+            timeout: float) -> Result:
+    """Lê os dois canais com limite, e mata o grupo no timeout ou no excesso.
+
+    Em vez do `communicate()`, que guarda tudo: duas threads lêem aos bocados
+    e param de guardar no `LIMITE_SAIDA`. Passar do limite mata o grupo, como
+    o timeout.
+    """
+    import threading
+    import time
+
+    partes: dict[str, list[bytes]] = {"out": [], "err": []}
+    tamanhos = {"out": 0, "err": 0}
+    excedeu = threading.Event()
+
+    def le(nome: str, canal) -> None:
+        while True:
+            bloco = canal.read1(65536) if hasattr(canal, "read1") \
+                else canal.read(65536)
+            if not bloco:
+                break
+            if tamanhos[nome] < LIMITE_SAIDA:
+                cabe = LIMITE_SAIDA - tamanhos[nome]
+                partes[nome].append(bloco[:cabe])
+                tamanhos[nome] += min(len(bloco), cabe)
+            if len(bloco) and tamanhos[nome] >= LIMITE_SAIDA:
+                excedeu.set()
+                break
+
+    leitores = [threading.Thread(target=le, args=(n, c), daemon=True)
+                for n, c in (("out", process.stdout), ("err", process.stderr))]
+    for t in leitores:
+        t.start()
+    if stdin is not None:
+        def escreve() -> None:
+            try:
+                process.stdin.write(stdin.encode("utf-8", "replace"))
+                process.stdin.close()
+            except (BrokenPipeError, OSError, ValueError):
+                pass
+        threading.Thread(target=escreve, daemon=True).start()
+
+    limite = time.monotonic() + timeout
+    expirou = False
+    while process.poll() is None:
+        if excedeu.is_set():
+            break
+        if time.monotonic() >= limite:
+            expirou = True
+            break
+        time.sleep(0.005)
+    if process.poll() is None:
         _kill_group(process)
-        out, err = process.communicate()
-        return Result(
-            status=124,
-            stdout=out or "",
-            stderr=err or "",
-            signal_name="TIMEOUT",
-        )
+    for t in leitores:
+        t.join(timeout=5)
+    for canal in (process.stdout, process.stderr):
+        try:
+            canal.close()
+        except OSError:
+            pass
+
+    def texto(nome: str) -> str:
+        return b"".join(partes[nome]).decode("utf-8", "replace")
+
+    if expirou:
+        return Result(status=124, stdout=texto("out"), stderr=texto("err"),
+                      signal_name="TIMEOUT")
+    if excedeu.is_set():
+        #: Morto por nós, não por um erro dele: nem crash nem timeout.
+        return Result(status=125, stdout=texto("out"), stderr=texto("err"),
+                      excedeu=True)
+    status = process.returncode if process.returncode is not None else 124
+    return Result(status=status, stdout=texto("out"), stderr=texto("err"),
+                  signal_name=_signal_name(status))
 
 
 def _kill_group(process: subprocess.Popen) -> None:
@@ -270,8 +357,14 @@ def make(
     *,
     cwd: Path,
     timeout: float = 120.0,
+    jaula: bool = True,
 ) -> Result:
-    return run(["make", target], cwd=cwd, timeout=timeout)
+    """`make alvo`, isolado: um Makefile é um programa, e pode ser de outro.
+
+    A pasta onde corre (a cópia do projeto) é a única escrevível.
+    """
+    return run(["make", target], cwd=cwd, timeout=timeout,
+               jaula=cwd if jaula else None)
 
 
 #: O que o make diz quando nao ha nada a fazer. As duas formas aparecem: a

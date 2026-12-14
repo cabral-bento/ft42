@@ -933,6 +933,9 @@ def cmd_conteudo(ctx: app.Context) -> int:
     return 1 if problemas else 0
 
 
+from .core.progress import ProgressoIndisponivel  # noqa: E402
+
+
 def main(argv: list[str] | None = None) -> int:
     """Lê os argumentos e corre, sem deixar sair um traceback.
 
@@ -954,6 +957,24 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         print(file=sys.stderr)
         return 130
+    except ProgressoIndisponivel as exc:
+        print(f" ft42: {exc}", file=sys.stderr)
+        return 1
+    except OSError as exc:
+        #: Uma pasta sem escrita, um disco cheio, um ficheiro que desapareceu:
+        #: não é um bug do ft42, é o sistema a dizer não. Diz-se o quê e onde.
+        if args.debug:
+            raise
+        from .core.idioma import L
+
+        if not getattr(exc, "filename", None):
+            return _erro_interno(args, exc)
+
+        print(" ft42: " + L(f"não consegui usar {exc.filename}: "
+                            f"{exc.strerror or exc}",
+                            f"could not use {exc.filename}: "
+                            f"{exc.strerror or exc}"), file=sys.stderr)
+        return 1
     except BrokenPipeError:
         #  Quem lia fechou: não há a quem dizer nada. Redirigir o stdout para
         #  /dev/null evita o segundo erro do Python ao fechar.
@@ -967,14 +988,18 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:  # noqa: BLE001
         if args.debug:
             raise
-        from .core.idioma import t
+        return _erro_interno(args, exc)
 
-        lang = args.lang or app.saved_lang()
-        print(" ft42: " + t("erro.interno", lang,
-                            erro=f"{type(exc).__name__}: {exc}"),
-              file=sys.stderr)
-        print("   " + t("erro.debug", lang), file=sys.stderr)
-        return 1
+
+def _erro_interno(args, exc: BaseException) -> int:
+    from .core.idioma import t
+
+    lang = args.lang or app.saved_lang()
+    print(" ft42: " + t("erro.interno", lang,
+                        erro=f"{type(exc).__name__}: {exc}"),
+          file=sys.stderr)
+    print("   " + t("erro.debug", lang), file=sys.stderr)
+    return 1
 
 
 def _main(args) -> int:

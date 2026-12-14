@@ -1117,7 +1117,7 @@ def check_functions(ctx: Context) -> bool:
             falhadas.append(nome)
             continue
 
-        result = runner.run([alvo], cwd=build, timeout=30)
+        result = runner.run([alvo], cwd=build, timeout=30, jaula=ctx.work)
         if result.crashed:
             ctx.report.add(Finding(
                 severity=Severity.FAIL,
@@ -1290,7 +1290,7 @@ def check_memory(ctx: Context) -> bool:
         #: `abort_on_error=0` deixa o programa acabar para se verem **todas** as
         #: fugas e não só a primeira.
         result = runner.run(
-            [build / f"asan_{nome}"], cwd=build, timeout=60,
+            [build / f"asan_{nome}"], cwd=build, timeout=60, jaula=ctx.work,
             env={"ASAN_OPTIONS": "detect_leaks=1:abort_on_error=0",
                  "UBSAN_OPTIONS": "print_stacktrace=1"},
         )

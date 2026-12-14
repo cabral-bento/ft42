@@ -156,13 +156,28 @@ class Sessao:
                 dados = json.loads(self.ficheiro.read_text())
             except (OSError, ValueError):
                 dados = {}
-        self.trilho: str = dados.get("trilho", "")
-        self.rank: str = dados.get("rank", "")
-        self.actual: str = dados.get("actual", "")
-        self.modo: str = dados.get("modo", "ordem")
-        self.nivel: int = int(dados.get("nivel", 0))
+        #: Um ficheiro editado à mão (ou de outra versão) pode ser JSON
+        #: válido com a forma errada: o que não se percebe volta ao início.
+        if not isinstance(dados, dict):
+            dados = {}
+
+        def texto(chave: str, omissao: str = "") -> str:
+            valor = dados.get(chave, omissao)
+            return valor if isinstance(valor, str) else omissao
+
+        def numero(chave: str, tipo):
+            try:
+                return tipo(dados.get(chave, 0))
+            except (TypeError, ValueError):
+                return tipo(0)
+
+        self.trilho: str = texto("trilho")
+        self.rank: str = texto("rank")
+        self.actual: str = texto("actual")
+        self.modo: str = texto("modo", "ordem")
+        self.nivel: int = max(0, numero("nivel", int))
         """No modo exame, em que nível se vai (índice)."""
-        self.fim: float = float(dados.get("fim", 0))
+        self.fim: float = numero("fim", float)
         """No modo exame, quando acaba o tempo (epoch). 0 = sem relógio."""
 
     def guarda(self) -> None:

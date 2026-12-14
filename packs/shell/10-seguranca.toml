@@ -1,0 +1,514 @@
+#  Exercicios 201-213 -- guioes que se defendem.
+#
+#  O conceito e `shell-robusto`, nivel 4. O `09-robusto` ensinou o guiao a
+#  parar no primeiro erro; estes treze ensinam-no a nao ser enganado: nomes de
+#  ficheiros hostis (hifens, espacos, quebras de linha), entradas que nao sao o
+#  que prometem, ficheiros temporarios que ficam para tras, e segredos que
+#  nascem legiveis por todos.
+#
+#  Determinismo: os ficheiros temporarios tem nomes ao acaso, por isso os
+#  exercicios que os criam comparam o stdout e o codigo, nao a arvore.
+
+[[exercise]]
+id = "shell/201"
+title = "Um ficheiro temporário a sério"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Cria um ficheiro temporário com `mktemp`, escreve lá `dados`, imprime
+quantos bytes tem (só o número), e apaga-o.**
+
+A saída é `6`: cinco letras e a quebra de linha.
+"""
+solution = """tmp=$(mktemp)
+echo dados > "$tmp"
+wc -c < "$tmp"
+rm -f "$tmp\""""
+hints = [
+  "O `mktemp` cria o ficheiro e imprime o nome; guarda-o numa variável.",
+  "O `wc -c < ficheiro` dá só o número, sem o nome.",
+  "Aspas à volta de `\"$tmp\"`, sempre.",
+]
+explanation = """
+`/tmp/dados.txt` parece um bom nome temporário — e é o problema. Qualquer
+utilizador da máquina pode criar esse ficheiro antes de ti, ou pior, um link
+com esse nome a apontar para um ficheiro teu: quando o guião escrever lá, está a
+escrever no ficheiro que o outro escolheu.
+
+O `mktemp` cria o ficheiro **de forma atómica**, com um nome ao acaso e
+permissões só para ti, e diz-te qual foi. Não há intervalo entre escolher o nome
+e criar o ficheiro, que é onde o ataque entra.
+
+O `mktemp -d` faz o mesmo para uma pasta.
+"""
+[[exercise.case]]
+name = "conta e apaga"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "shell/202"
+title = "Arrumar a casa ao sair, com trap"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Cria `limpa.sh` que: crie um temporário com `mktemp`, registe com
+`trap` que o apaga à saída, escreva o nome dele em `onde.txt`, e saia com o
+código 3.** Depois corre-o, imprime `codigo` e o código com que saiu, e
+`limpo` se o temporário já não existir (ou `ficou` se existir).
+
+A saída é `codigo 3` e `limpo`.
+"""
+solution = """cat > limpa.sh <<'FIM'
+#!/bin/bash
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+echo "$tmp" > onde.txt
+exit 3
+FIM
+bash limpa.sh
+echo "codigo $?"
+if [ -e "$(cat onde.txt)" ]; then echo ficou; else echo limpo; fi"""
+hints = [
+  "`trap 'comando' EXIT` corre o comando quando o guião acaba — de qualquer maneira.",
+  "Aspas simples à volta do comando do trap: o `$tmp` só se expande à saída.",
+  "O código do guião fica em `$?` logo a seguir a corrê-lo.",
+]
+explanation = """
+Um guião que cria um temporário e apaga-o na última linha deixa-o para trás
+sempre que sai mais cedo: um `exit` a meio, um `set -e` que dispara, um Ctrl-C.
+O `/tmp` de uma máquina partilhada enche-se assim.
+
+O `trap ... EXIT` corre na saída, seja ela qual for, e **não muda o código de
+saída**: o guião continua a sair com 3, e quem o chamou continua a saber que
+falhou.
+
+As aspas simples importam: com `trap "rm -f $tmp" EXIT` o nome expande-se logo,
+o que aqui até funciona — mas parte quando o nome tem espaços, e é a forma
+errada de pensar no trap.
+"""
+[[exercise.case]]
+name = "limpa mesmo a sair com erro"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "shell/203"
+title = "Um ficheiro que se chama -n"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+Na pasta há um ficheiro chamado `-n`.
+
+**Mostra o conteúdo dele com o `cat`.**
+"""
+solution = """cat -- -n"""
+hints = [
+  "O `cat -n` lê o `-n` como uma opção, não como um nome.",
+  "O `--` diz ao comando que acabaram as opções.",
+  "`./-n` também funciona: um nome que começa por `./` não é uma opção.",
+]
+explanation = """
+Os comandos decidem o que é opção pelo primeiro caractere: começa por `-`, é
+opção. Um ficheiro chamado `-n` passa por isso a ser uma ordem.
+
+Duas defesas, as duas a saber de cor:
+
+    cat -- -n        # o -- fecha as opções
+    cat ./-n         # um caminho, que já não começa por -
+
+E é por isto que guiões a sério escrevem `rm -- "$ficheiro"` e `for f in ./*`
+em vez de `for f in *`: um ficheiro chamado `-rf` numa pasta é um ataque que
+custa um `touch`.
+"""
+[[exercise.case]]
+name = "o hífen é um nome"
+setup = """printf 'ola\\n' > ./-n"""
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "shell/204"
+title = "Apagar o ficheiro -rf, e só esse"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+Na pasta há `importante.txt` e um ficheiro chamado `-rf`.
+
+**Apaga o `-rf` e deixa o resto.**
+"""
+solution = """rm -- -rf"""
+hints = [
+  "Um `rm -rf` sozinho não apaga nada — mas é por pouco.",
+  "O `--` outra vez, ou `./-rf`.",
+]
+explanation = """
+`rm *` nesta pasta expande para `rm -rf importante.txt`: o nome do ficheiro
+vira opções, e o `rm` apaga **recursivamente e sem perguntar** tudo o que vier a
+seguir. É o exemplo clássico de porque o glob nunca deve encostar a um comando
+destrutivo sem `--` ou `./`:
+
+    rm -- *
+    rm ./*
+
+O `--` é uma convenção do `getopt`, e quase todos os comandos de Unix a seguem.
+"""
+[[exercise.case]]
+name = "só o -rf desaparece"
+setup = """printf 'nao me apagues\\n' > importante.txt && touch ./-rf"""
+compare = ["tree", "status"]
+
+[[exercise]]
+id = "shell/205"
+title = "Um pipe que esconde o erro"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**Com `set -o pipefail`, corre `grep x nao-existe.txt | sort` (com os
+erros calados) e imprime o código de saída do pipe.**
+
+A saída é `2`, o código do `grep` quando o ficheiro não existe.
+"""
+solution = """set -o pipefail
+grep x nao-existe.txt 2>/dev/null | sort
+echo "$?\""""
+hints = [
+  "Sem `pipefail`, o código de um pipe é o do **último** comando — o `sort`, que correu bem.",
+  "Com `pipefail`, é o do último que falhou.",
+]
+explanation = """
+`grep padrão ficheiro | sort > resultado` com o ficheiro em falta: o `grep`
+falha, o `sort` ordena nada com sucesso, e o pipe sai com 0. O `set -e` não
+dispara, o `if` acha que correu bem, e o `resultado` fica vazio sem ninguém
+saber porquê.
+
+O `set -o pipefail` muda a regra: o código do pipe é o do último comando que
+falhou. É por isso que os guiões robustos começam por
+
+    set -euo pipefail
+
+O `PIPESTATUS` (um array com o código de cada comando) é a alternativa quando
+é preciso saber **qual** falhou.
+"""
+[[exercise.case]]
+name = "o erro do grep chega ao fim"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "shell/206"
+title = "Um segredo que nasce fechado"
+level = 4
+teaches = ["shell-robusto", "permissoes"]
+requires = ["shell-robusto"]
+statement = """
+**Com `umask 077`, cria `segredo.txt` com o texto `chave`, e imprime as
+permissões dele em octal com `stat -c %a`.**
+
+A saída é `600`.
+"""
+solution = """umask 077
+echo chave > segredo.txt
+stat -c %a segredo.txt"""
+hints = [
+  "O `umask` diz que permissões **tirar** a tudo o que se cria.",
+  "077 tira tudo ao grupo e aos outros.",
+  "O `stat -c %a` imprime as permissões em octal.",
+]
+explanation = """
+`echo chave > segredo.txt` seguido de `chmod 600 segredo.txt` tem um intervalo:
+entre as duas linhas, o ficheiro existe com as permissões por omissão
+(normalmente 644, legível por todos). Quem estiver à espera lê-o nesse
+intervalo.
+
+Com o `umask 077` antes, o ficheiro **nasce** com 600: não há intervalo. É a
+forma certa de criar chaves, tokens, e o `.env` de um projeto.
+
+O `umask` vale para o resto do guião (e para os processos que ele lança); numa
+subshell `( umask 077; ... )` fica só ali.
+"""
+[[exercise.case]]
+name = "600 desde o início"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "shell/207"
+title = "Ler sem comer as barras"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-guiao"]
+statement = """
+**Lê uma linha da entrada e imprime-a exactamente como veio.**
+
+A entrada é `C:\\temp\\novo`, com as barras.
+"""
+solution = """IFS= read -r linha
+printf '%s\\n' "$linha\""""
+hints = [
+  "Sem `-r`, o `read` trata `\\` como escape e come-as.",
+  "O `printf '%s\\n'` imprime sem interpretar nada.",
+]
+explanation = """
+O `read` sem opções faz duas coisas que quase nunca se querem:
+
+- **come as barras invertidas**, tratando-as como escapes (`\\t` vira `t`);
+- **corta os espaços** do princípio e do fim (por causa do `IFS`).
+
+`IFS= read -r linha` desliga as duas e lê a linha tal e qual. É a forma que se
+escreve sempre, num ciclo `while IFS= read -r linha; do ... done < ficheiro`
+também.
+"""
+[[exercise.case]]
+name = "barras intactas"
+stdin = "C:\\temp\\novo\n"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "shell/208"
+title = "Os espaços das pontas também contam"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-guiao"]
+statement = """
+**Lê uma linha da entrada e imprime-a entre parênteses rectos**, com
+os espaços do princípio e do fim intactos.
+
+A entrada `   recuado  ` dá `[   recuado  ]`.
+"""
+solution = """IFS= read -r linha
+printf '[%s]\\n' "$linha\""""
+hints = [
+  "O `IFS` vazio impede o `read` de cortar as pontas.",
+]
+explanation = """
+O `read` separa a linha pelos caracteres do `IFS` (espaço, tab, quebra de
+linha) e, de caminho, deita fora os das pontas. Num ficheiro de configuração ou
+num Makefile, onde a indentação tem significado, isso estraga o que se lê.
+
+`IFS=` antes do `read` vale só para esse comando: não muda o `IFS` do resto do
+guião.
+"""
+[[exercise.case]]
+name = "com as pontas"
+stdin = "   recuado  \n"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "shell/209"
+title = "Quando o argumento é -n"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-guiao"]
+statement = """
+**Imprime o primeiro argumento, tal como é, numa linha.**
+
+Os testes passam argumentos como `-n` e `-e \\t`: têm de aparecer na saída.
+"""
+solution = """printf '%s\\n' "$1\""""
+hints = [
+  "O `echo -n` não imprime `-n`: lê-o como opção.",
+  "O `printf '%s\\n'` imprime o argumento sem o interpretar.",
+]
+explanation = """
+O `echo` aceita opções (`-n`, `-e`, `-E`) e não tem `--`. Por isso
+`echo "$texto"` com um texto que começa por `-n` não imprime o texto, e com
+`-e` interpreta escapes que vieram de fora.
+
+O `printf '%s\\n' "$texto"` não tem esse problema: o primeiro argumento é o
+formato, e o texto entra pelo `%s`, sem ser lido. Nunca se passa o texto como
+formato — `printf "$texto"` interpreta os `%` que ele trouxer.
+"""
+[[exercise.case]]
+name = "-n"
+args = ["-n"]
+compare = ["stdout", "status"]
+[[exercise.case]]
+name = "-e com escape"
+args = ["-e a\\tb"]
+compare = ["stdout", "status"]
+[[exercise.case]]
+name = "um texto normal"
+args = ["ola mundo"]
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "shell/210"
+title = "Um nome com uma quebra de linha"
+level = 4
+teaches = ["shell-robusto", "shell-ficheiros"]
+requires = ["shell-ficheiros"]
+statement = """
+A pasta tem dois ficheiros `.txt`, e o nome de um deles tem uma quebra de
+linha lá dentro.
+
+**Imprime quantos ficheiros `.txt` há.** A resposta é `2`.
+"""
+solution = """find . -name '*.txt' -print0 | tr -dc '\\0' | wc -c"""
+hints = [
+  "`find ... | wc -l` conta linhas — e um nome com quebra de linha conta duas vezes.",
+  "O `-print0` separa os nomes pelo byte zero, que não pode aparecer num nome.",
+  "Conta os zeros: `tr -dc '\\0'` deixa só esses, e o `wc -c` conta-os.",
+]
+explanation = """
+Um nome de ficheiro em Unix pode ter qualquer byte menos `/` e o zero —
+incluindo espaços, tabs e quebras de linha. Tudo o que separa nomes por linhas
+(`ls | ...`, `find | ...`, `for f in $(ls)`) parte com eles.
+
+O par que não parte é `find -print0` com quem saiba ler zeros:
+
+    find . -name '*.o' -print0 | xargs -0 rm --
+
+E dentro de um guião, `find ... -exec comando {} +` evita o problema sem pipe
+nenhum.
+"""
+[[exercise.case]]
+name = "dois, não três"
+setup = """touch "$(printf 'um\\nnome.txt')" outro.txt"""
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "shell/211"
+title = "Ver se o comando existe antes de o usar"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-guiao"]
+statement = """
+**Para cada um de `tar` e `ft42_nao_existe`, imprime `nome: sim` se o
+comando existir e `nome: nao` se não existir.**
+
+A saída é `tar: sim` e `ft42_nao_existe: nao`.
+"""
+solution = """for c in tar ft42_nao_existe; do
+  if command -v "$c" >/dev/null 2>&1; then
+    echo "$c: sim"
+  else
+    echo "$c: nao"
+  fi
+done"""
+hints = [
+  "O `command -v nome` imprime o caminho e sai com 0 se o comando existir.",
+  "Cala a saída dele: só o código interessa.",
+]
+explanation = """
+Um guião que precisa do `valgrind` e corre numa máquina sem ele falha a meio,
+com uma mensagem do bash que não diz o que fazer. Verificar à cabeça e dizer
+«instala o valgrind» é a diferença entre uma ferramenta e um guião.
+
+O `command -v` é a forma do POSIX; o `which` não é padrão, e o seu código de
+saída varia de sistema para sistema.
+"""
+[[exercise.case]]
+name = "um existe, outro não"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "shell/212"
+title = "Validar um número antes de fazer contas"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-guiao"]
+statement = """
+**O guião recebe um argumento. Se for um inteiro sem sinal, imprime o
+dobro. Se não for, escreve `invalido` no stderr e sai com o código 2.**
+"""
+solution = """if [[ $1 =~ ^[0-9]+$ ]]; then
+  echo $(( $1 * 2 ))
+else
+  echo invalido >&2
+  exit 2
+fi"""
+hints = [
+  "O `[[ texto =~ regex ]]` testa uma expressão regular.",
+  "`^[0-9]+$`: só algarismos, pelo menos um, do princípio ao fim.",
+  "Os erros vão para o stderr: `>&2`.",
+]
+explanation = """
+`$(( $1 * 2 ))` com um argumento que veio de fora é uma porta aberta: o bash
+**avalia** o que está dentro, e um argumento como `a[$(rm -rf ~)]` corre o
+comando. Mesmo sem malícia, `12a` dá um erro confuso a meio do guião.
+
+Validar primeiro, com uma expressão que diz exactamente o que se aceita, fecha
+as duas coisas. A regra é a de qualquer programa: o que vem de fora é hostil
+até prova em contrário.
+"""
+[[exercise.case]]
+name = "21 dá 42"
+args = ["21"]
+compare = ["stdout", "status"]
+[[exercise.case]]
+name = "12a recusado"
+args = ["12a"]
+compare = ["stdout", "status"]
+[[exercise.case]]
+name = "negativo recusado"
+args = ["-3"]
+compare = ["stdout", "status"]
+[[exercise.case]]
+name = "vazio recusado"
+args = [""]
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "shell/213"
+title = "Um guião que se defende de tudo"
+level = 4
+teaches = ["shell-robusto"]
+requires = ["shell-robusto"]
+statement = """
+**O guião recebe o nome de um ficheiro e imprime quantas linhas tem.**
+Mas defende-se:
+
+- sem exactamente um argumento, escreve `uso: linhas FICHEIRO` no stderr e sai
+  com 2;
+- se o ficheiro não existir ou não se puder ler, escreve `nao consigo ler` no
+  stderr e sai com 1.
+"""
+solution = """set -euo pipefail
+if [ "$#" -ne 1 ]; then
+  echo "uso: linhas FICHEIRO" >&2
+  exit 2
+fi
+if [ ! -r "$1" ] || [ ! -f "$1" ]; then
+  echo "nao consigo ler" >&2
+  exit 1
+fi
+wc -l < "$1\""""
+hints = [
+  "O `$#` é o número de argumentos.",
+  "O `[ -f ]` diz se é um ficheiro normal; o `[ -r ]`, se se pode ler.",
+  "O `wc -l < ficheiro` dá só o número.",
+]
+explanation = """
+É o esqueleto de qualquer guião que outra pessoa vai usar:
+
+1. `set -euo pipefail` à cabeça;
+2. os argumentos verificados antes de tudo, com a mensagem de uso;
+3. os ficheiros verificados antes de os abrir;
+4. erros no stderr, e códigos diferentes para erros diferentes (2 para «usaste
+   mal», 1 para «não consegui»).
+
+O `-f` além do `-r` não é zelo: `linhas /` passava no `-r` (uma pasta lê-se) e
+o `wc` falhava com uma mensagem sobre pastas.
+"""
+[[exercise.case]]
+name = "conta as linhas"
+setup = """printf 'a\\nb\\nc\\n' > dados.txt"""
+args = ["dados.txt"]
+compare = ["stdout", "status"]
+[[exercise.case]]
+name = "sem argumentos"
+compare = ["stdout", "status"]
+[[exercise.case]]
+name = "dois argumentos"
+args = ["a", "b"]
+compare = ["stdout", "status"]
+[[exercise.case]]
+name = "não existe"
+args = ["nao.txt"]
+compare = ["stdout", "status"]
+[[exercise.case]]
+name = "é uma pasta"
+setup = """mkdir pasta"""
+args = ["pasta"]
+compare = ["stdout", "status"]
