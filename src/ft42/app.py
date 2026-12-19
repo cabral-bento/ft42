@@ -1,9 +1,9 @@
-"""Contexto da aplicação e o laço principal.
+"""The application context and the main loop.
 
-O contexto é carregado uma vez e passado a todos os ecrãs. O laço é o mesmo para
-qualquer ecrã: desenha, lê uma tecla, traduz, aplica o passo. Nenhum ecrã lê do
-teclado por sua conta, e é por isso que `v`, `i`, `/`, `?` e `q` funcionam em
-todos sem cada ecrã fazer nada.
+The context is loaded once and passed to every screen. The loop is the same for
+any screen: draw, read a key, translate, apply the step. No screen reads from
+the keyboard on its own, and that is why `v`, `i`, `/`, `?` and `q` work in all
+of them without each screen doing anything.
 """
 
 from __future__ import annotations
@@ -32,10 +32,10 @@ from .ui import keys, nav, search
 from .ui.screen import Canvas, Palette
 
 
-#: Os trilhos de exercícios. Acrescentar um pack é acrescentar uma linha aqui.
-#: O resto — procura, progresso, escada, ecrãs — passa a funcionar sem alteração.
-#: Trilho, chave do título, chave do detalhe. As duas últimas são **chaves do
-#: catálogo** e não palavras: a escolha da língua vale para o menu também.
+#: The exercise tracks. Adding a pack means adding a line here. The rest —
+#: search, progress, ladder, screens — just works without change.
+#: Track, title key, detail key. The last two are **catalogue keys** and not
+#: words: the language choice applies to the menu too.
 TRACK_SPECS = (
     ("shell", "menu.shell", "menu.detalhe.shell"),
     ("make", "menu.make", "menu.detalhe.make"),
@@ -43,19 +43,19 @@ TRACK_SPECS = (
     ("python", "menu.python", "menu.detalhe.python"),
 )
 
-#: Onde fica a preferência de língua. Fora do repositório, como o progresso.
+#: Where the language preference lives. Outside the repository, like progress.
 from .core.progress import PASTA as _PASTA  # noqa: E402
 
 CONFIG = _PASTA / "lang"
 
 
-#: A língua de quem ainda não escolheu: inglês. É a que mais gente lê, e é a
-#: dos subjects da 42.
+#: The language of whoever has not chosen yet: English. It is the one most
+#: people read, and it is the one of the 42 subjects.
 DEFAULT_LANG = "en"
 
 
 def saved_lang(default: str = DEFAULT_LANG) -> str:
-    """A língua escolhida, ou o inglês. Um ficheiro de uma linha basta."""
+    """The chosen language, or English. A one-line file is enough."""
     try:
         value = CONFIG.read_text(errors="replace").strip()
     except (OSError, ValueError):
@@ -64,12 +64,12 @@ def saved_lang(default: str = DEFAULT_LANG) -> str:
 
 
 def lang_chosen() -> bool:
-    """Se alguém já **escolheu** a língua, em vez de ficar com a de omissão.
+    """Whether someone has already **chosen** the language, instead of keeping the default.
 
-    O `saved_lang` recua para inglês quando o ficheiro não existe, por isso
-    não distingue «escolhi inglês» de «nunca me perguntaram». A primeira
-    coisa que a ferramenta mostra a quem chega é essa pergunta, e para isso
-    tem de saber a diferença.
+    `saved_lang` falls back to English when the file does not exist, so it does
+    not tell «I chose English» from «they never asked me». The first thing the
+    tool shows a newcomer is that question, and for that it has to know the
+    difference.
     """
     try:
         return CONFIG.read_text(errors="replace").strip() in LANGS
@@ -85,7 +85,7 @@ def save_lang(lang: str) -> None:
 
 
 class Context:
-    """Tudo o que os ecrãs precisam, carregado uma vez."""
+    """Everything the screens need, loaded once."""
 
     def __init__(
         self,
@@ -94,8 +94,8 @@ class Context:
         width: int | None = None,
         lang: str | None = None,
     ) -> None:
-        #: Os packs como estão escritos, em português. O que se mostra é a
-        #: versão na língua escolhida (`_aplica_lingua`), feita a partir daqui.
+        #: The packs as they are written, in Portuguese. What is shown is the
+        #: version in the chosen language (`_aplica_lingua`), built from here.
         self._originais = {
             "shell": load_shell_pack(),
             "make": load_make_pack(),
@@ -106,39 +106,40 @@ class Context:
         self.lang = lang if lang in LANGS else saved_lang()
         self._aplica_lingua()
         self.progress = Progress(db)
-        #: O `terminal` vem de graça — abriste um para chegar aqui. O resto vem
-        #: do que a pessoa declarou saber, que agora é guardado em disco: sem
-        #: isso a escada, que existe para orientar quem começa, era uma jaula
-        #: para quem já sabe.
+        #: `terminal` comes for free — you opened one to get here. The rest comes
+        #: from what the person declared they know, which is now saved to disk:
+        #: without that the ladder, which exists to guide beginners, was a cage
+        #: for whoever already knows.
         self.learner = Learner.from_progress(
             self.curriculum,
             self.progress,
             declared={"terminal", *self.progress.declarations()},
         )
         self.library = Library.load()
-        #: O mapa do Common Core. Os exercícios organizam-se por trilho porque
-        #: é assim que se escrevem; quem aprende entra por onde está, que é um
-        #: milestone e um projeto.
+        #: The map of the Common Core. The exercises are organized by track
+        #: because that is how they are written; the learner enters where they
+        #: are, which is a milestone and a project.
         self.projetos = load_projetos()
         self._caminhos: dict[str, object] = {}
         self.index = search.build(
             self.exercises, self.concepts, self.library.for_lang(self.lang)
         )
         self.palette = palette or Palette()
-        #: O aspecto, como a língua, é uma escolha que fica. Guardado em
-        #: `~/.ft42/tema` e respeitado por todos os ecrãs.
+        #: The look, like the language, is a choice that stays. Saved in
+        #: `~/.ft42/tema` and respected by every screen.
         self.tema = carrega_tema()
         self.width = width
         self.message = ""
-        """Uma linha a mostrar no próximo desenho, depois esquecida."""
+        """A line to show on the next draw, then forgotten."""
         self.deadline: float | None = None
-        """Quando o tempo acaba, no modo cronometrado. `None` = sem limite."""
+        """When the time runs out, in timed mode. `None` = no limit."""
 
     def _aplica_lingua(self) -> None:
-        """Exercícios, conceitos e currículo na língua actual.
+        """Exercises, concepts and curriculum in the current language.
 
-        O texto vem da tradução, quando há (`core/traducao.py`); o resto vem
-        do original. Também acerta a língua das mensagens do código.
+        The text comes from the translation, when there is one
+        (`core/traducao.py`); the rest comes from the original. It also sets the
+        language of the code's messages.
         """
         from .core import idioma, traducao
 
@@ -149,7 +150,7 @@ class Context:
         self.exame = [loc[0](e, self.lang) for e in self._originais["exame"]]
         self.python = [loc[0](e, self.lang)
                        for e in self._originais["python"]]
-        #: Todos os exercícios de todos os packs, por id.
+        #: All exercises of all packs, by id.
         self.exercises = [*self.shell, *self.make, *self.exame,
                           *self.python]
         self.by_id = {e.id: e for e in self.exercises}
@@ -173,7 +174,7 @@ class Context:
         if hasattr(self, "progress"):
             self.reload_learner()
 
-    # -- ciclo de vida -----------------------------------------------------
+    # -- lifecycle ---------------------------------------------------------
 
     def close(self) -> None:
         self.progress.close()
@@ -184,29 +185,29 @@ class Context:
     def __exit__(self, *_exc) -> None:
         self.close()
 
-    # -- consultas usadas por vários ecrãs ---------------------------------
+    # -- queries used by several screens -----------------------------------
 
     def t(self, chave: str, **params) -> str:
-        """Uma palavra da interface, na língua escolhida.
+        """A word of the interface, in the chosen language.
 
-        Todos os ecrãs passam por aqui. A escolha da língua deixou de valer só
-        para a biblioteca: vale para o que se lê em qualquer sítio.
+        Every screen goes through here. The language choice stopped counting
+        only for the library: it counts for what is read anywhere.
         """
         return texto(chave, self.lang, **params)
 
     def etiqueta(self, chave: str) -> str:
-        """Traduz uma etiqueta de tecla, se ela for uma chave do catálogo."""
+        """Translates a key label, if it is a catalogue key."""
         return talvez(chave, self.lang)
 
     def rotulo_nivel(self, nivel) -> str:
-        """O nome de um nível, traduzido."""
+        """A level's name, translated."""
         return self.t(f"nivel.{int(nivel)}")
 
     def canvas(self) -> Canvas:
         return Canvas(self.palette, self.width, tema=self.tema)
 
     def set_tema(self, nome: str) -> None:
-        """Troca o aspecto e guarda a escolha."""
+        """Swaps the look and saves the choice."""
         if nome not in TEMAS:
             return
         self.tema = carrega_tema(nome)
@@ -221,10 +222,10 @@ class Context:
         return len(self.exercises)
 
     def reload_learner(self) -> None:
-        """Reconstrói o aprendiz depois de uma declaração nova.
+        """Rebuilds the learner after a new declaration.
 
-        O domínio é derivado — dos itens passados e do que está declarado — por
-        isso uma declaração feita no meio de uma sessão só se vê depois disto.
+        The domain is derived — from the items passed and from what is declared —
+        so a declaration made in the middle of a session is only seen after this.
         """
         self.learner = Learner.from_progress(
             self.curriculum,
@@ -233,12 +234,12 @@ class Context:
         )
 
     def set_lang(self, lang: str) -> None:
-        """Troca a língua da biblioteca a meio de uma sessão, e guarda-a.
+        """Swaps the library's language mid-session, and saves it.
 
-        O índice de procura é construído para uma língua, por isso trocá-la
-        obriga a reconstruí-lo. Era por isso que só se podia escolher a língua
-        pela linha de comandos — e quem lê a biblioteca em francês tinha de
-        sair da ferramenta para o dizer.
+        The search index is built for one language, so swapping it forces a
+        rebuild. That is why the language could only be chosen on the command
+        line — and whoever reads the library in French had to leave the tool to
+        say so.
         """
         if lang not in LANGS:
             raise ValueError(lang)
@@ -261,10 +262,10 @@ class Context:
             partes.append(self.clock())
         return " · ".join(partes)
 
-    # -- cronómetro --------------------------------------------------------
+    # -- stopwatch ---------------------------------------------------------
 
     def start_clock(self, minutes: int) -> None:
-        """Arranca o cronómetro. O exame real é cronometrado."""
+        """Starts the stopwatch. The real exam is timed."""
         self.deadline = time.monotonic() + minutes * 60
 
     @property
@@ -278,31 +279,32 @@ class Context:
         return self.deadline is not None and self.remaining <= 0
 
     def clock(self) -> str:
-        """O tempo que falta, em mm:ss. Vazio sem cronómetro."""
+        """The time left, in mm:ss. Empty with no stopwatch."""
         if self.deadline is None:
             return ""
         restante = int(self.remaining)
         return f"⏱ {restante // 60:02d}:{restante % 60:02d}"
 
     def track(self, name: str) -> list:
-        """Os exercícios de um trilho, em ordem.
+        """A track's exercises, in order.
 
-        O nome pode ser um prefixo mais fino que o trilho — `exame/02` dá só os
-        do rank 02, que é o que a sessão de exame cronometrada usa.
+        The name can be a prefix finer than the track — `exame/02` gives only
+        the rank 02 ones, which is what the timed exam session uses.
         """
         if "/" in name:
             return [e for e in self.exercises if e.id.startswith(name)]
         return [e for e in self.exercises if e.id.startswith(name + "/")]
 
     def page_for(self, concept: str):
-        """A página da biblioteca para um conceito, na língua activa."""
+        """The library page for a concept, in the active language."""
         return self.library.get(concept, self.lang)
 
     def page_concept(self, exercise) -> str | None:
-        """O conceito cuja página melhor explica este exercício.
+        """The concept whose page best explains this exercise.
 
-        O primeiro que o exercício ensina e tem página; senão o primeiro que
-        exige. É o que a tecla `b` abre, para a pessoa não ter de escolher.
+        The first one the exercise teaches and has a page; otherwise the first
+        it requires. It is what the `b` key opens, so the person does not have
+        to choose.
         """
         for cid in (*exercise.teaches, *exercise.requires):
             if self.library.has(cid):
@@ -310,10 +312,10 @@ class Context:
         return None
 
     def runner_for(self, exercise):
-        """O avaliador certo para o trilho do exercício.
+        """The right evaluator for the exercise's track.
 
-        É isto que permite a um ecrã de exercício servir shell e Makefile sem
-        saber a diferença.
+        It is this that lets an exercise screen serve shell and Makefile without
+        knowing the difference.
         """
         if exercise.id.startswith("make/"):
             return MakeRunner(exercise)
@@ -324,7 +326,7 @@ class Context:
         return ShellRunner(exercise)
 
     def resolve(self, token: str, track: str = "shell"):
-        """Aceita `22`, `022`, `shell/022`, `make/003` ou parte do título."""
+        """Accepts `22`, `022`, `shell/022`, `make/003` or part of the title."""
         token = token.strip()
         if not token:
             return None
@@ -339,7 +341,7 @@ class Context:
         return matches[0] if len(matches) == 1 else None
 
     def pending(self, track: str | None = None) -> list:
-        """Exercícios por resolver que já estão destrancados."""
+        """Unsolved exercises that are already unlocked."""
         pool = self.track(track) if track else self.exercises
         return [
             e for e in pool
@@ -347,7 +349,7 @@ class Context:
         ]
 
     def caminho(self, projeto) -> "Caminho":
-        """O caminho de um projeto, calculado uma vez por sessão."""
+        """A project's path, computed once per session."""
         guardado = self._caminhos.get(projeto.id)
         if guardado is None:
             guardado = caminho(projeto, self.curriculum, self.library.has)
@@ -358,10 +360,10 @@ class Context:
         return por_milestone(self.projetos)
 
     def onde_estou(self):
-        """O primeiro projeto cujo caminho ainda não está todo feito.
+        """The first project whose path is not yet all done.
 
-        É o equivalente ao «dia» de uma piscine: não tranca nada, mas responde
-        à pergunta que toda a gente faz ao abrir a ferramenta.
+        It is the equivalent of a piscine's «day»: it locks nothing, but answers
+        the question everyone asks on opening the tool.
         """
         for projeto in self.projetos:
             plano = self.caminho(projeto)
@@ -370,13 +372,13 @@ class Context:
         return self.projetos[0] if self.projetos else None
 
     def next_exercise(self, track: str | None = None):
-        """O que propor a seguir. Uma sugestão, nunca uma condição.
+        """What to propose next. A suggestion, never a condition.
 
-        Prefere o que está ao alcance da escada. Quando não há nada ao alcance
-        — um trilho cujo primeiro exercício ainda ensina conceitos que ainda
-        não viste, como os exames no nível 0 — devolve o primeiro por resolver
-        mesmo assim. Dizer «já fizeste tudo» a quem não fez nada é uma
-        mentira, e um menu que oferece um caminho tem de o abrir.
+        It prefers what is within the ladder's reach. When there is nothing
+        within reach — a track whose first exercise still teaches concepts you
+        have not seen yet, like the exams at level 0 — it returns the first
+        unsolved one anyway. Telling «you have done everything» to someone who
+        has done nothing is a lie, and a menu that offers a path has to open it.
         """
         candidates = self.pending(track)
         if candidates:
@@ -387,20 +389,20 @@ class Context:
         return restantes[0] if restantes else None
 
     def next_after(self, exercise):
-        """O exercício que vem depois deste, para o avanço automático.
+        """The exercise that comes after this one, for automatic advance.
 
-        Fica no **mesmo trilho** — e, nos exames, no mesmo rank — porque é onde
-        a pessoa está a trabalhar. Procura para a frente a partir do actual, e
-        só depois dá a volta ao início: quem salta o 003 e resolve o 004 não
-        deve ser mandado para trás a cada acerto, mas também não deve ficar sem
-        o 003 quando o trilho acabar.
+        It stays in the **same track** — and, in the exams, the same rank —
+        because it is where the person is working. It searches forward from the
+        current one, and only then wraps to the start: whoever skips 003 and
+        solves 004 must not be sent back at every correct answer, but must also
+        not be left without 003 when the track ends.
 
-        Quando o trilho está todo resolvido, salta para o primeiro por resolver
-        de qualquer trilho. Devolve `None` quando não há mais nada.
+        When the track is all solved, it jumps to the first unsolved one of any
+        track. Returns `None` when there is nothing left.
         """
         trilho, _, numero = exercise.id.partition("/")
-        #: Num exame, o rank é o que importa: uma sessão cronometrada do rank
-        #: 02 não deve atirar a pessoa para o 05 a meio.
+        #: In an exam, the rank is what matters: a timed rank 02 session must
+        #: not throw the person to 05 midway.
         alvos = [f"exame/{numero[:2]}", trilho] if trilho == "exame" else [trilho]
         for alvo in alvos:
             itens = self.track(alvo)
@@ -415,12 +417,12 @@ class Context:
         return self.next_exercise()
 
     def mark(self, exercise) -> str:
-        """Marca de estado de um exercício. Símbolo, nunca só cor.
+        """An exercise's status mark. A symbol, never just colour.
 
-        O cadeado saiu. Nada está trancado — entra-se em qualquer exercício a
-        qualquer momento — e um cadeado a dizer o contrário era uma parede
-        desenhada onde já não havia parede. A seta para cima diz o que é
-        verdade: isto vem **acima** de onde estás, e podes ir lá agora.
+        The padlock is gone. Nothing is locked — you enter any exercise at any
+        moment — and a padlock saying otherwise was a wall drawn where there was
+        no longer a wall. The up arrow says what is true: this comes **above**
+        where you are, and you can go there now.
         """
         stats = self.progress.stats(exercise.id)
         if stats.solved:
@@ -433,18 +435,18 @@ class Context:
 
 
 # ---------------------------------------------------------------------------
-#  Laço principal
+#  Main loop
 # ---------------------------------------------------------------------------
 
 
 def _seta(seta, selecao: dict, sid: int, opcoes: list, screen, cortado: bool,
           janela):
-    """O que uma seta faz neste ecrã: `(tecla, None)`, `(None, acção)`, ou
-    `(None, None)` quando só mexeu o cursor e basta redesenhar.
+    """What an arrow does on this screen: `(key, None)`, `(None, action)`, or
+    `(None, None)` when only the cursor moved and a redraw is enough.
 
-    ↑/↓ movem o cursor pela lista; nas pontas de uma lista paginada mudam de
-    página. → abre o item marcado; ← e Esc voltam atrás. Num ecrã sem lista,
-    ↑/↓ rolam o texto que não coube.
+    ↑/↓ move the cursor through the list; at the ends of a paginated list they
+    change page. → opens the marked item; ← and Esc go back. On a screen with
+    no list, ↑/↓ scroll the text that did not fit.
     """
     from .ui import terminal
 
@@ -475,25 +477,25 @@ def _seta(seta, selecao: dict, sid: int, opcoes: list, screen, cortado: bool,
         selecao[sid] = 0 if desce else -1
         return None, (keys.Act.NEXT_PAGE if desce else keys.Act.PREV_PAGE)
     else:
-        #: Numa lista de uma página só, dá a volta.
+        #: In a single-page list, it wraps around.
         selecao[sid] = 0 if desce else len(opcoes) - 1
     return None, None
 
 
 def ask(prompt: str, palette: Palette) -> str | None:
-    """Lê uma linha. `None` quando a pessoa interrompe.
+    """Reads a line. `None` when the person interrupts.
 
-    Com setas: o `readline` move o cursor e percorre o histórico."""
+    With arrows: `readline` moves the cursor and walks the history."""
     from .ui import terminal
 
     return terminal.le(palette.amber(prompt))
 
 
 def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
-    """Desenha, lê, traduz, aplica. Igual para qualquer ecrã.
+    """Draw, read, translate, apply. The same for any screen.
 
-    Num terminal a sério, corre no ecrã alternativo: abre como uma aplicação e,
-    ao sair, o terminal volta como estava.
+    On a real terminal, it runs on the alternate screen: it opens like an
+    application and, on exit, the terminal comes back as it was.
     """
     from .ui import terminal
 
@@ -510,9 +512,9 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
 
     stack = nav.Stack(root)
     janela = terminal.Janela()
-    #: Onde está o cursor das setas em cada ecrã da pilha (índice na lista
-    #: dele). Sem entrada, não há cursor: o enter faz a acção óbvia do ecrã.
-    #: Voltar a um ecrã volta ao item onde se estava.
+    #: Where the arrow cursor is on each screen of the stack (index in its
+    #: list). With no entry, there is no cursor: enter does the screen's obvious
+    #: action. Returning to a screen returns to the item you were on.
     selecao: dict[int, int] = {}
 
     while True:
@@ -554,7 +556,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
         opcoes = [(k, n) for k, n in canvas.selecionaveis
                   if topo <= n < fim_do_corpo] if setas else []
         if sid in selecao and opcoes:
-            #: -1 é «a última»: é onde se chega ao recuar uma página.
+            #: -1 is «the last one»: it is where you land when going back a page.
             atual = selecao[sid]
             atual = len(opcoes) - 1 if atual < 0 else min(atual,
                                                             len(opcoes) - 1)
@@ -568,23 +570,23 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
             if opcoes:
                 entradas.insert(0, ("↑↓", ctx.t("tecla.setas")))
             if sid in selecao:
-                #: Com um item marcado, o enter abre-o — a barra não pode
-                #: continuar a prometer a acção de omissão do ecrã.
+                #: With an item marked, enter opens it — the bar cannot keep
+                #: promising the screen's default action.
                 entradas = [e for e in entradas if e[0] != "enter"]
                 entradas.insert(1, ("enter", ctx.t("tecla.abrir")))
             return entradas
         if ctx.message:
-            #: O `raw` não dobra, e uma mensagem comprida transbordava num
-            #: terminal estreito — o que desalinha tudo o que vem depois. As
-            #: mensagens são escritas em markdown leve como o resto, por isso
-            #: passam pelo `text`, que reflui e renderiza a ênfase.
+            #: `raw` does not wrap, and a long message overflowed in a narrow
+            #: terminal — which misaligns everything that comes after. The
+            #: messages are written in light markdown like the rest, so they go
+            #: through `text`, which reflows and renders the emphasis.
             canvas.blank().text(
                 ctx.palette.cyan("›") + " " + ctx.message, indent=" ")
             ctx.message = ""
         canvas.blank()
-        #  Num ecrã de aplicação, o que não cabe na altura é cortado, e `n`/`a`
-        #  mostram o resto. A barra de teclas vem depois do corte, para
-        #  poder mostrar essas duas teclas quando são precisas.
+        #  On an application screen, what does not fit in the height is cut, and
+        #  `n`/`a` show the rest. The key bar comes after the cut, so it can
+        #  show those two keys when they are needed.
         cortado = False
         if ecra:
             corpo = canvas.lines[topo:fim_do_corpo]
@@ -611,7 +613,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
         if typed is None:
             return 0
 
-        #: As setas viram uma acção, ou a tecla do item marcado.
+        #: The arrows turn into an action, or the marked item's key.
         forcada = None
         if isinstance(typed, terminal.Seta):
             typed, forcada = _seta(typed, selecao, sid, opcoes, screen,
@@ -620,16 +622,16 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
                 continue
             typed = typed or ""
         elif setas and sid in selecao and not typed.strip():
-            #: Enter com um item marcado abre esse item.
+            #: Enter with an item marked opens that item.
             typed = opcoes[selecao[sid]][0]
 
-        # Num ecrã de exercício, o que se escreve **é** a resposta. Só um
-        # caractere único que seja tecla conhecida conta como tecla.
+        # On an exercise screen, what is typed **is** the answer. Only a single
+        # character that is a known key counts as a key.
         #
-        # A primeira versão exigia carregar enter e só depois escrever, o que
-        # criava dois modos invisíveis: numa travessia de teste, `ls` — resposta
-        # válida ao exercício 002 — foi lido como tecla desconhecida. Nenhum
-        # comando de shell tem uma letra só, por isso a regra não é ambígua.
+        # The first version required pressing enter and only then typing, which
+        # created two invisible modes: in a test traversal, `ls` — a valid
+        # answer to exercise 002 — was read as an unknown key. No shell command
+        # has a single letter, so the rule is not ambiguous.
         stripped = typed.strip()
         if screen.wants_text() and len(stripped) > 1:
             step = screen.on_text(ctx, typed)
@@ -639,17 +641,17 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
                 return 0
             continue
 
-        #  `/ponteiros` de uma vez é uma procura, como no `less` e no `vim`.
+        #  `/ponteiros` in one go is a search, like in `less` and `vim`.
         if stripped.startswith("/") and len(stripped) > 1 \
                 and not screen.wants_text():
             stack.push(Search(stripped[1:].strip()))
             continue
 
         action = forcada or keys.resolve(typed, extra)
-        #  Com o ecrã cortado, `n` mostra primeiro o resto do que está cortado
-        #  e só depois passa à página seguinte da lista; `a` ao contrário.
-        #: As setas já levam a janela até ao item; uma página pedida por elas
-        #: é mesmo a página seguinte da lista.
+        #  With the screen cut, `n` first shows the rest of what is cut and only
+        #  then moves to the next page of the list; `a` the other way around.
+        #: The arrows already carry the window to the item; a page asked by them
+        #: is really the next page of the list.
         if cortado and action is keys.Act.NEXT_PAGE and forcada is None \
                 and not janela.no_fim(id(screen)):
             janela.avanca(id(screen), max(1, terminal.altura() // 2))
@@ -663,21 +665,21 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
             if not screen.paginated():
                 continue
         if action is None:
-            #  Uma dica curta, que diz o que se pode escrever aqui. Uma palavra
-            #  num ecrã que só aceita teclas é o engano mais comum: alguém que
-            #  escreve um comando antes de abrir o exercício.
+            #  A short hint, saying what can be typed here. A word on a screen
+            #  that only accepts keys is the most common mistake: someone typing
+            #  a command before opening the exercise.
             chave = "erro.texto_aqui" if len(stripped) > 1 else "erro.tecla"
             ctx.message = ctx.t(chave, nome=stripped)
             continue
 
-        # As globais são tratadas aqui, uma vez, para nenhum ecrã as reimplementar.
+        # The globals are handled here, once, so no screen reimplements them.
         if action is keys.Act.QUIT:
             return 0
         if action is keys.Act.BACK:
             if stack.at_root():
                 if forcada is not None:
-                    #: ← ou Esc no início não fecham a aplicação: é fácil
-                    #: carregar sem querer, e sair pede o `q` ou o `v`.
+                    #: ← or Esc at the start does not close the application: it
+                    #: is easy to press by accident, and exiting asks for `q` or `v`.
                     continue
                 return 0
             stack.pop()
