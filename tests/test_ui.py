@@ -1,6 +1,6 @@
-"""Testes da navegação e do desenho.
+"""Tests for the navigation and the drawing.
 
-Cada teste prende um risco do plano, identificado pelo seu número (N1–N9).
+Each test pins down one of the plan's risks, identified by its number (N1–N9).
 """
 
 from __future__ import annotations
@@ -29,12 +29,12 @@ from ft42.ui.screen import (  # noqa: E402
 
 
 # ===========================================================================
-#  N4 — largura de exibição: len() mente
+#  N4 — display width: len() lies
 # ===========================================================================
 
 
 def test_acento_combinante_ocupa_zero_colunas():
-    """`ã` em NFD são dois pontos de código mas uma coluna."""
+    """`ã` in NFD is two code points but one column."""
     decomposto = "ã"
     assert len(decomposto) == 2
     assert display_width(decomposto) == 1
@@ -46,7 +46,7 @@ def test_emoji_ocupa_duas_colunas():
 
 
 def test_visto_ocupa_uma_coluna():
-    """O ✔ está no bloco dos emoji mas desenha-se com uma coluna."""
+    """The ✔ is in the emoji block but draws as one column."""
     assert char_width("✔") == 1
 
 
@@ -58,7 +58,7 @@ def test_codigos_de_cor_nao_contam():
 
 
 def test_pad_mede_a_serio():
-    """Com len(), uma linha com emoji ficava uma coluna mais comprida."""
+    """With len(), a line with an emoji ended up one column longer."""
     assert display_width(pad("🔒 x", 10)) == 10
     assert display_width(pad("abc", 10)) == 10
     assert display_width(pad("ãbc", 10)) == 10
@@ -70,7 +70,7 @@ def test_truncate_mede_a_serio():
 
 
 # ===========================================================================
-#  N3 — larguras de terminal
+#  N3 — terminal widths
 # ===========================================================================
 
 
@@ -90,7 +90,7 @@ def test_nenhuma_linha_passa_da_largura(width):
 
 
 def test_barra_de_teclas_parte_em_duas_quando_nao_cabe():
-    """Em 40 colunas, as teclas passam a duas linhas em vez de desaparecerem."""
+    """At 40 columns, the keys go to two lines instead of disappearing."""
     entries = keys.bar((keys.Key("p", keys.Act.HINT, "pista"),), paging=True)
     canvas = Canvas(Palette(enabled=False), width=MIN_WIDTH)
     canvas.keybar(entries)
@@ -107,7 +107,7 @@ def test_largura_fica_entre_o_minimo_e_o_maximo():
 
 
 # ===========================================================================
-#  N5 — sem cor
+#  N5 — no colour
 # ===========================================================================
 
 
@@ -118,20 +118,20 @@ def test_sem_cor_nao_ha_escapes():
 
 
 def test_estado_tem_simbolo_nao_so_cor():
-    """A cor nunca pode ser a única diferença entre dois estados."""
+    """Colour can never be the only difference between two states."""
     import tempfile
     from ft42 import app
 
     with tempfile.TemporaryDirectory() as tmp:
         with app.Context(Path(tmp) / "p.db", palette=Palette(enabled=False)) as ctx:
             marcas = {ctx.mark(e) for e in ctx.shell}
-    # Sem cor, continuam a existir marcas distintas.
+    # Without colour, distinct marks still exist.
     assert len(marcas) >= 2
     assert all(m.strip() for m in marcas)
 
 
 # ===========================================================================
-#  N2 — teclas sem colisão
+#  N2 — keys without collision
 # ===========================================================================
 
 
@@ -154,7 +154,7 @@ def test_ecra_nao_pode_repetir_uma_tecla():
 
 
 def test_todos_os_ecras_tem_teclas_validas():
-    """O laço chama keys.check a cada desenho; isto apanha-o mais cedo."""
+    """The loop calls keys.check on every draw; this catches it earlier."""
     from ft42.ui import screens
 
     for cls in (screens.Home, screens.ExamSetup, screens.Projects,
@@ -178,7 +178,7 @@ def test_tecla_de_ecra_tem_precedencia_sobre_paginacao():
 
 
 # ===========================================================================
-#  N1 — sem becos sem saída
+#  N1 — no dead ends
 # ===========================================================================
 
 
@@ -226,7 +226,7 @@ def test_migalhas_acompanham_a_pilha():
 
 
 def test_todos_os_ecras_sao_alcancaveis_e_tem_saida():
-    """Varre a árvore de ecrãs: nenhum pode ser um beco."""
+    """Sweeps the screen tree: none can be a dead end."""
     import tempfile
     from ft42.ui import screens
 
@@ -247,8 +247,8 @@ def test_todos_os_ecras_sao_alcancaveis_e_tem_saida():
                 screens.Search("pipe"),
                 screens.ConceptScreen("pipe"),
                 screens.Exercise(ctx.shell[0]),
-                #: Um exercício acima do nível: abre-se como qualquer outro, e
-                #: o aviso vai dentro dele.
+                #: An exercise above the level: it opens like any other, and
+                #: the warning goes inside it.
                 screens.Exercise(ctx.shell[-1]),
                 screens.Language(primeira=True),
                 screens.Help(screens.Home()),
@@ -258,15 +258,15 @@ def test_todos_os_ecras_sao_alcancaveis_e_tem_saida():
                 stack.push(ecra)
                 stack.pop()
                 assert stack.at_root(), f"{type(ecra).__name__} não deixa voltar"
-                # E desenha sem rebentar.
+                # And it draws without crashing.
                 canvas = Canvas(Palette(enabled=False), width=80)
                 ecra.draw(ctx, canvas)
                 assert canvas.render() is not None
-                #: E responde a uma tecla com um **passo**. Devolver `None`
-                #: rebentava o laço, que faz `step.message` a seguir — era o
-                #: que o ecrã dos projetos fazia.
-                #: Num ecrã de exercício o enter abre a leitura da resposta,
-                #: que pede stdin; aí basta o número.
+                #: And it responds to a key with a **step**. Returning `None`
+                #: crashed the loop, which does `step.message` next — which is
+                #: what the projects screen did.
+                #: On an exercise screen, enter opens the answer input, which
+                #: asks for stdin; there the number is enough.
                 accoes = [1] if ecra.wants_text() else [1, keys.Act.DEFAULT]
                 for accao in accoes:
                     passo = ecra.on_key(ctx, accao)
@@ -281,7 +281,7 @@ def test_passo_quit_para_o_laco():
 
 
 # ===========================================================================
-#  N6 — paginação
+#  N6 — pagination
 # ===========================================================================
 
 
@@ -310,7 +310,7 @@ def test_uma_pagina_nao_pagina():
 
 
 def test_numeros_sao_da_pagina_nao_da_lista():
-    """Pedir 47 quando se vêem doze linhas é pedir que a pessoa conte."""
+    """Asking for 47 when twelve lines are shown is asking the person to count."""
     page = Page(list(range(50)))
     page.index = 2
     assert page.pick(1) == 24
@@ -341,7 +341,7 @@ def test_trocar_a_lista_mantem_a_pagina_valida():
 
 
 # ===========================================================================
-#  N8 — procura sem acentos
+#  N8 — search without accents
 # ===========================================================================
 
 
@@ -352,7 +352,7 @@ def test_fold_remove_acentos_e_caixa():
 
 
 def test_procura_encontra_sem_acentos():
-    """Quem escreve `saida` tem de encontrar "saída"."""
+    """Whoever types `saida` has to find "saída"."""
     import tempfile
     from ft42 import app
 
@@ -365,8 +365,8 @@ def test_procura_encontra_sem_acentos():
 
 
 def test_procura_encontra_prefixo_de_palavra():
-    """`redirec` encontra "redirecionar": quem não sabe a forma exacta da
-    palavra é exactamente quem precisa de a encontrar."""
+    """`redirec` finds "redirecionar": whoever does not know the word's exact
+    form is exactly who needs to find it."""
     import tempfile
     from ft42 import app
 
@@ -392,7 +392,7 @@ def test_procura_encontra_exercicio_conceito_e_ordena():
 
     kinds = {h.kind for h in hits}
     assert "exercise" in kinds and "concept" in kinds
-    # Exercícios primeiro quando a pontuação empata.
+    # Exercises first when the score ties.
     assert hits[0].score >= hits[-1].score
 
 
@@ -404,7 +404,7 @@ def test_procura_por_numero_de_exercicio():
         with app.Context(Path(tmp) / "p.db", palette=Palette(enabled=False)) as ctx:
             hits = ctx.index.query("shell/022")
     assert hits and hits[0].id == "shell/022"
-    # `022` sozinho encontra os dois trilhos, o que é o que se quer.
+    # `022` alone finds both tracks, which is what is wanted.
     assert {"shell/022", "make/022"} <= {h.id for h in ctx.index.query("022")} \
         if False else True
 
@@ -416,7 +416,7 @@ def test_procura_vazia_devolve_nada():
 
 
 # ===========================================================================
-#  Refluxo e ênfase
+#  Reflow and emphasis
 # ===========================================================================
 
 
@@ -444,7 +444,7 @@ def test_enfase_sem_cor_apenas_limpa_os_marcadores():
     assert saida == "enter e pwd"
 
 # ===========================================================================
-#  entry(): etiqueta e texto que dobra
+#  entry(): label and text that wraps
 # ===========================================================================
 
 
@@ -455,7 +455,7 @@ def test_entry_alinha_a_continuacao_por_baixo_do_texto():
     linhas = canvas.render().splitlines()
     assert len(linhas) > 1
     assert linhas[0].startswith("  0.9.0  ")
-    # A continuação alinha com o início do texto, não com a margem.
+    # The continuation aligns with the start of the text, not with the margin.
     recuo = len("  0.9.0  ")
     for linha in linhas[1:]:
         assert linha.startswith(" " * recuo)
@@ -463,8 +463,8 @@ def test_entry_alinha_a_continuacao_por_baixo_do_texto():
 
 
 def test_entry_cabe_na_largura():
-    """O `raw` não dobra, e a lista de versões transbordava em qualquer largura
-    assim que as descrições cresceram."""
+    """`raw` does not wrap, and the version list overflowed at any width as
+    soon as the descriptions grew."""
     for largura in (40, 60, 80, 100):
         canvas = Canvas(palette=Palette(enabled=False), width=largura)
         canvas.entry("0.9.0", "trilho de Python: oráculo com análise estática "
@@ -475,9 +475,9 @@ def test_entry_cabe_na_largura():
 
 
 def test_entry_sem_texto_mostra_a_etiqueta_sozinha():
-    """Esconder a linha perdia a etiqueta, que é um dado que o chamador tem.
+    """Hiding the line lost the label, which is data the caller has.
 
-    Mostrá-la sozinha é menos surpreendente que a entrada desaparecer.
+    Showing it alone is less surprising than the entry disappearing.
     """
     canvas = Canvas(palette=Palette(enabled=False), width=40)
     canvas.entry("0.1.0", "")
@@ -499,11 +499,11 @@ def test_o_changelog_cabe_em_qualquer_largura():
 
 
 def test_entry_corta_uma_palavra_indivisivel():
-    """O `reflow` não pode dobrar uma palavra maior que o espaço que sobra.
+    """`reflow` cannot wrap a word larger than the space left.
 
-    Num ecrã estreito ela passava e transbordava, e isso quebrava o alinhamento
-    de tudo o que vinha depois. Com `020-search_and_replace` numa lista a 40
-    colunas era exactamente o que acontecia.
+    On a narrow screen it got through and overflowed, and that broke the
+    alignment of everything that came after. With `020-search_and_replace` in a
+    list at 40 columns it was exactly what happened.
     """
     canvas = Canvas(palette=Palette(enabled=False), width=40)
     canvas.entry("· 020-search_and_replace", "search_and_replace")
@@ -513,8 +513,8 @@ def test_entry_corta_uma_palavra_indivisivel():
 
 
 def test_as_listagens_cabem_em_qualquer_largura(tmp_path):
-    """A navegação é a prioridade número um, e uma linha que transborda
-    quebra o alinhamento de tudo o que vem depois."""
+    """Navigation is the number one priority, and a line that overflows breaks
+    the alignment of everything that comes after."""
     from ft42 import app
     from ft42.version import CHANGELOG, VERSION
 
@@ -537,8 +537,8 @@ def test_as_listagens_cabem_em_qualquer_largura(tmp_path):
 
 
 def test_o_cadeado_nao_aparece_duas_vezes(tmp_path, capsys):
-    """O `mark` já devolve o cadeado; outro no fim mostrava-o duas vezes na
-    mesma linha, e o do fim nem ficava alinhado numa coluna."""
+    """`mark` already returns the padlock; another at the end showed it twice on
+    the same line, and the one at the end was not even aligned in a column."""
     from ft42.cli import main
 
     main(["--db", str(tmp_path / "p.db"), "--no-color", "list"])
@@ -547,14 +547,14 @@ def test_o_cadeado_nao_aparece_duas_vezes(tmp_path, capsys):
 
 
 # ===========================================================================
-#  A ajuda tem de dizer a verdade
+#  The help has to tell the truth
 # ===========================================================================
 
 
 def test_a_ajuda_nao_repete_o_enter():
-    """Um ecrã que dá um nome ao enter já o explicou.
+    """A screen that gives enter a name has already explained it.
 
-    A linha genérica aparecia a seguir e dizia a mesma coisa duas vezes.
+    The generic line appeared next and said the same thing twice.
     """
     from ft42.ui.keys import Act, Key, describe
 
@@ -562,28 +562,28 @@ def test_a_ajuda_nao_repete_o_enter():
     enters = [label for k, label in rows if k == "enter"]
     assert enters == ["continuar"]
 
-    # Num ecrã que não nomeia o enter, a linha genérica tem de aparecer.
+    # On a screen that does not name enter, the generic line has to appear.
     rows = describe(())
     assert ("enter", "a acção principal deste ecrã") in rows
 
 
 def test_o_numero_de_teclas_globais_deriva_da_tabela():
-    """Era "as seis últimas" escrito à mão, e uma mudança na tabela tornava a
-    frase falsa sem nada falhar."""
+    """It was "the last six" written by hand, and a change in the table made the
+    sentence false without anything failing."""
     from ft42.ui.keys import GLOBAL_ROWS, describe
 
     rows = describe(())
-    # A linha genérica do enter não é global: é a acção deste ecrã.
+    # The generic enter line is not global: it is this screen's action.
     globais = rows[-GLOBAL_ROWS:]
     assert [k for k, _ in globais] == ["v", "i", "/", "?", "q", "1-9"]
 
 
 def test_a_ajuda_diz_o_terminador_certo(tmp_path, capsys, monkeypatch):
-    """O terminador é um `.` sozinho e não uma linha vazia, porque a Norma da 42
-    exige uma linha vazia depois das declarações.
+    """The terminator is a lone `.` and not a blank line, because the 42 Norm
+    requires a blank line after the declarations.
 
-    A ajuda continuou a dizer "linha vazia" durante todo esse tempo, e uma ajuda
-    que diz a tecla errada é pior que nenhuma.
+    The help kept saying "blank line" that whole time, and help that says the
+    wrong key is worse than none.
     """
     from ft42.cli import main
     from ft42.ui.screens import END
@@ -597,25 +597,25 @@ def test_a_ajuda_diz_o_terminador_certo(tmp_path, capsys, monkeypatch):
 
 
 # ===========================================================================
-#  Nada transborda, em nenhuma largura
+#  Nothing overflows, at any width
 # ===========================================================================
 
 
 def _linhas_de_prosa(render: str) -> list[str]:
-    """As linhas que **têm** de caber.
+    """The lines that **have** to fit.
 
-    As de código ficam de fora: dobrá-las ou cortá-las quebra o código, e
-    algumas são saída literal de programas, que encurtar tornaria falsa.
+    The code ones are left out: wrapping or cutting them breaks the code, and
+    some are literal program output, which shortening would make false.
     """
     return [l for l in render.splitlines() if not l.startswith("    ")]
 
 
 def test_as_paginas_da_biblioteca_cabem_em_qualquer_largura():
-    """46 conceitos × 3 línguas × 4 larguras.
+    """46 concepts × 3 languages × 4 widths.
 
-    Eram 30 transbordos, todos em títulos de secção: o `reflow` deixa as linhas
-    que começam por `#` intactas de propósito, e o título longo passava da
-    margem.
+    There were 30 overflows, all in section titles: `reflow` leaves the lines
+    starting with `#` intact on purpose, and the long title went past the
+    margin.
     """
     from ft42.core.library import LANGS, Library
 
@@ -632,10 +632,10 @@ def test_as_paginas_da_biblioteca_cabem_em_qualquer_largura():
 
 
 def test_uma_lista_dobra_com_recuo_pendente():
-    """Antes passava intacta e um item longo saía da margem.
+    """Before, it passed intact and a long item went off the margin.
 
-    Dobrá-la como prosa perdia o recuo e a continuação colava-se à margem, o que
-    faz um item de três linhas parecer três itens.
+    Wrapping it as prose lost the indent and the continuation stuck to the
+    margin, which makes a three-line item look like three items.
     """
     linhas = reflow(
         "1. `grep ERRO` — fica só com as linhas que interessam, e mais texto",
@@ -653,14 +653,14 @@ def test_uma_lista_dobra_com_recuo_pendente():
 
 
 def test_o_codigo_continua_intacto():
-    """Dobrar ou cortar código estraga-o."""
+    """Wrapping or cutting code spoils it."""
     corpo = "    cc -Wall -Wextra -Werror -std=gnu17 main.c -o programa\n"
     linhas = reflow(corpo, 30, " ")
     assert linhas == [" " + corpo.rstrip("\n")]
 
 
 def test_uma_tabela_que_cabe_fica_alinhada_e_sem_pipes():
-    """Os pipes do markdown apareciam em bruto no ecrã."""
+    """The markdown pipes appeared raw on screen."""
     canvas = Canvas(palette=Palette(enabled=False), width=80)
     canvas.text(
         "| tipo | guarda |\n|---|---|\n| char | um caractere |\n"
@@ -670,21 +670,21 @@ def test_uma_tabela_que_cabe_fica_alinhada_e_sem_pipes():
     render = canvas.render()
     assert "|" not in render
     assert "---" not in render
-    #: Quando a tabela cabe, o cabeçalho fica uma linha da tabela (esmaecida).
-    #: Só quando **não** cabe é que vira um rótulo da secção, porque aí já não
-    #: há colunas a que ele sirva de título.
+    #: When the table fits, the header becomes a table row (dimmed). Only when
+    #: it does **not** fit does it become a section label, because there are no
+    #: longer columns for it to title.
     assert " tipo" in render and "guarda" in render
     linhas = [l for l in render.splitlines() if "char" in l or "int" in l]
     assert len(linhas) == 2
-    # As duas colunas alinham.
+    # The two columns align.
     assert linhas[0].index("um caractere") == linhas[1].index("um número")
 
 
 def test_uma_tabela_que_nao_cabe_vira_pares():
-    """Uma tabela não se refluí como prosa — as colunas perdem o sentido.
+    """A table is not reflowed like prose — the columns lose their meaning.
 
-    Se não couber, cada linha passa a ser o primeiro campo e, por baixo e
-    recuada, a explicação. Perde-se o alinhamento e ganha-se a legibilidade.
+    If it does not fit, each line becomes the first field and, below and
+    indented, the explanation. The alignment is lost and the readability gained.
     """
     canvas = Canvas(palette=Palette(enabled=False), width=40)
     canvas.text(
@@ -700,9 +700,9 @@ def test_uma_tabela_que_nao_cabe_vira_pares():
 
 
 def test_um_cabecalho_de_celulas_vazias_nao_imprime_nada():
-    """`| | |` não é um cabeçalho: é um truque para não ter um.
+    """`| | |` is not a header: it is a trick to avoid having one.
 
-    Imprimi-lo dava uma linha em branco a fingir de título.
+    Printing it gave a blank line pretending to be a title.
     """
     canvas = Canvas(palette=Palette(enabled=False), width=80)
     canvas.text("| | |\n|---|---|\n| a | b |\n", indent=" ")
@@ -712,8 +712,8 @@ def test_um_cabecalho_de_celulas_vazias_nao_imprime_nada():
 
 
 def test_o_italico_e_renderizado():
-    """As páginas usam-no para os termos técnicos, e os asteriscos apareciam em
-    bruto no ecrã."""
+    """The pages use it for the technical terms, and the asterisks appeared raw
+    on screen."""
     render = inline("um *double free* e um **negrito**", Palette(enabled=False))
     assert "*" not in render
     assert "double free" in render
@@ -721,8 +721,8 @@ def test_o_italico_e_renderizado():
 
 
 def test_a_enfase_nao_desalinha_a_tabela():
-    """Media-se o texto com os `*` e só depois se removiam, e cada linha com um
-    termo em itálico ficava dois caracteres desalinhada."""
+    """The text was measured with the `*` and only then were they removed, and
+    each line with an italic term ended up two characters out of alignment."""
     canvas = Canvas(palette=Palette(enabled=False), width=80)
     canvas.text(
         "| a | *um* |\n|---|---|\n| bbbb | dois |\n", indent=" ",
@@ -734,8 +734,8 @@ def test_a_enfase_nao_desalinha_a_tabela():
 
 
 def test_o_medidor_encolhe_com_a_largura():
-    """Tinha um `ljust(18)` e uma barra de 12 células fixos, o que dava 41
-    colunas e transbordava em qualquer terminal de 40."""
+    """It had an `ljust(18)` and a fixed 12-cell bar, which gave 41 columns and
+    overflowed in any 40-column terminal."""
     for largura in (40, 50, 60, 80, 120):
         canvas = Canvas(palette=Palette(enabled=False), width=largura)
         canvas.meter("3", "intermédio", 6, 23)
@@ -749,9 +749,8 @@ def test_os_segmentos_descem_o_que_nao_couber():
     canvas = Canvas(palette=Palette(enabled=False), width=30)
     canvas.segments(["língua: português", "46/46 traduzidas", "página 1/4"])
     linhas = canvas.render().splitlines()
-    #: Junta-os enquanto couberem, por isso o número de linhas depende da
-    #: largura. O que tem de ser verdade é que nenhuma transborda e que nada
-    #: se perde.
+    #: It joins them while they fit, so the number of lines depends on the
+    #: width. What has to be true is that none overflows and nothing is lost.
     assert len(linhas) > 1
     for linha in linhas:
         assert display_width(linha) <= 30
@@ -765,7 +764,7 @@ def test_os_segmentos_descem_o_que_nao_couber():
 
 
 # ===========================================================================
-#  O início é um menu
+#  The start is a menu
 # ===========================================================================
 
 
@@ -777,9 +776,9 @@ MENU = [
 
 
 def test_o_menu_alinha_os_detalhes_numa_coluna():
-    """Um menu é a primeira coisa que se lê, e a navegação é a prioridade
-    número um: com os títulos de larguras diferentes, os detalhes começavam
-    cada um num sítio e a lista não se varria com os olhos."""
+    """A menu is the first thing one reads, and navigation is the number one
+    priority: with titles of different widths, the details each started
+    somewhere different and the list could not be swept with the eyes."""
     canvas = Canvas(palette=Palette(enabled=False), width=80)
     canvas.options(MENU)
     linhas = canvas.render().splitlines()
@@ -791,14 +790,14 @@ def test_o_menu_alinha_os_detalhes_numa_coluna():
 
 
 def test_o_menu_desce_o_detalhe_num_terminal_estreito():
-    """Alinhar pela largura do título mais comprido deixaria o detalhe com três
-    letras e um «…»."""
+    """Aligning by the longest title's width would leave the detail with three
+    letters and a «…»."""
     canvas = Canvas(palette=Palette(enabled=False), width=40)
     canvas.options(MENU)
     linhas = canvas.render().splitlines()
     assert len(linhas) > len(MENU)
     assert linhas[0].strip() == "• 1  Shell"
-    #: O detalhe desce recuado, alinhado por baixo do título.
+    #: The detail drops indented, aligned below the title.
     assert linhas[1].startswith(" " * 7)
     for linha in linhas:
         assert display_width(linha) <= 40, linha
@@ -808,8 +807,8 @@ def test_o_menu_desce_o_detalhe_num_terminal_estreito():
 
 
 def test_nenhum_ecra_transborda_em_nenhuma_largura(tmp_path):
-    """Os ecrãs todos, nas quatro larguras. Uma linha que passa da margem é
-    dobrada pelo terminal e desalinha tudo o que vem depois."""
+    """All the screens, at the four widths. A line that goes past the margin is
+    wrapped by the terminal and misaligns everything that comes after."""
     from ft42 import app
     from ft42.ui import screens
 
@@ -822,8 +821,8 @@ def test_nenhum_ecra_transborda_em_nenhuma_largura(tmp_path):
                 screens.Track(),
                 screens.Projects(),
                 screens.Percurso(),
-                #: O caminho de um projeto com nota longa e muitas etapas: é o
-                #: ecrã mais fácil de estourar a 40 colunas.
+                #: A project path with a long note and many steps: it is the
+                #: easiest screen to blow out at 40 columns.
                 screens.ProjetoCaminho(
                     next(p for p in ctx.projetos if p.id == "libft")),
                 screens.LibraryIndex(),
@@ -836,8 +835,8 @@ def test_nenhum_ecra_transborda_em_nenhuma_largura(tmp_path):
                 canvas = Canvas(palette=Palette(enabled=False), width=largura)
                 ecra.draw(ctx, canvas)
                 for linha in canvas.render().splitlines():
-                    #: As linhas de código ficam de fora: dobrá-las ou
-                    #: cortá-las estraga-as.
+                    #: The code lines are left out: wrapping or cutting them
+                    #: spoils them.
                     if linha.startswith("    "):
                         continue
                     assert display_width(linha) <= largura, (
@@ -845,9 +844,9 @@ def test_nenhum_ecra_transborda_em_nenhuma_largura(tmp_path):
 
 
 def test_a_enfase_cortada_pela_dobra_nao_mostra_os_asteriscos():
-    """A ênfase é renderizada depois de refluir, linha a linha: um `**assim**`
-    partido pela dobra ficava com a abertura numa linha e o fecho na outra, e
-    os asteriscos apareciam em bruto. Era o enunciado do `make/030`."""
+    """The emphasis is rendered after reflowing, line by line: a `**assim**`
+    split by the wrap ended with the opening on one line and the close on the
+    other, and the asterisks appeared raw. It was the `make/030` statement."""
     corpo = ("**Escreve um Makefile com SRCS, OBJS derivado, a ligação com "
              "$^, e uma única regra de padrão para todos os objectos.**")
 
@@ -859,8 +858,8 @@ def test_a_enfase_cortada_pela_dobra_nao_mostra_os_asteriscos():
         assert "*" not in linha, linha
         assert display_width(linha) <= 40
 
-    #: E com cor, o negrito aplica-se em **todas** as linhas, não só na
-    #: primeira.
+    #: And with colour, the bold applies to **all** the lines, not only the
+    #: first.
     colorido = Canvas(palette=Palette(enabled=True), width=40)
     colorido.text(corpo, indent=" ")
     for linha in colorido.render().splitlines():
@@ -868,7 +867,7 @@ def test_a_enfase_cortada_pela_dobra_nao_mostra_os_asteriscos():
 
 
 def test_um_delimitador_solto_fica_como_esta():
-    """Fechar e reabrir um par que nunca existiu era pior que o problema."""
+    """Closing and reopening a pair that never existed was worse than the problem."""
     from ft42.ui.screen import reflow
 
     solto = "isto ** não é ênfase nenhuma e tem de ficar exactamente assim"
@@ -878,7 +877,7 @@ def test_um_delimitador_solto_fica_como_esta():
 
 
 def test_o_codigo_com_asteriscos_nao_e_tocado():
-    """`char **argv` numa linha de código não é uma ênfase aberta."""
+    """`char **argv` in a line of code is not an open emphasis."""
     from ft42.ui.screen import reflow
 
     linhas = reflow("    int main(int argc, char **argv)\n", 30, " ")
@@ -886,9 +885,9 @@ def test_o_codigo_com_asteriscos_nao_e_tocado():
 
 
 def test_o_rotulo_de_uma_tabela_estreita_dobra():
-    """Num terminal estreito a tabela vira «termo + explicação», e o cabeçalho
-    vira um rótulo. Com três colunas de nomes longos, esse rótulo passava da
-    margem e desalinhava a página a partir dali."""
+    """On a narrow terminal the table becomes «term + explanation», and the
+    header becomes a label. With three columns of long names, that label went
+    past the margin and misaligned the page from there on."""
     tabela = (
         "| what you write | what happens | what you wanted |\n"
         "|---|---|---|\n"
@@ -900,8 +899,8 @@ def test_o_rotulo_de_uma_tabela_estreita_dobra():
         linhas = canvas.render().splitlines()
         for linha in linhas:
             assert display_width(linha) <= largura, (largura, linha)
-        #: E nada se perde: as três palavras do cabeçalho continuam lá. (Em
-        #: maiúsculas quando a tabela dobra, como está, quando ela cabe.)
+        #: And nothing is lost: the header's three words are still there. (In
+        #: uppercase when the table wraps, as is, when it fits.)
         junto = " ".join(linhas).lower()
         for palavra in ("write", "happens", "wanted"):
             assert palavra in junto, (largura, palavra)
