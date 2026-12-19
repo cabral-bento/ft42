@@ -123,6 +123,18 @@ def test_a_pasta_de_trabalho_continua_escrevivel():
         "dd if=/dev/zero of=/dev/sda",
         "chmod -R 000 /usr",
         "shred ~/documentos",
+        # V4: escrita por redireção, sem nenhum comando da lista.
+        "echo invadido > /home/cabral/.bashrc",
+        "> /home/cabral/.ssh/authorized_keys",
+        "cat /dev/null > /home/cabral/.profile",
+        "echo x >> ~/.zshrc",
+        'printf oi > "$HOME/importante"',
+        # V4: find que apaga para fora da pasta.
+        "find / -maxdepth 2 -name '*.txt' -delete",
+        "find ~ -name '*.o' -exec rm {} +",
+        # V5: /tmp é partilhado em REDIRECTED.
+        "rm -rf /tmp/outra-sessao",
+        "dd if=/dev/zero of=/tmp/enche",
     ],
 )
 def test_padroes_destrutivos_sao_recusados(perigoso):
@@ -151,6 +163,18 @@ def test_fork_bomb_e_recusada():
         "mv rascunho.txt final.txt",
         "chmod +x correr.sh",
         'echo "$HOME"',
+        # Redireções legítimas: relativas, ou para fd / /dev/null / /dev/stdout.
+        "echo ola > saida.txt",
+        "cat relatorio >> registo.log",
+        "ls 2>/dev/null",
+        "echo erro >&2",
+        "grep x ficheiro > /dev/stdout",
+        "cat pedido > /dev/null",
+        # O `> /` aqui é texto do sed, não uma redireção.
+        "sed 's/^/> /' mensagem.txt",
+        # find relativo, e com -exec não destrutivo.
+        "find . -type f -exec cat {} +",
+        "find . -name '*.log' -delete",
     ],
 )
 def test_respostas_normais_nao_sao_recusadas(inofensivo):

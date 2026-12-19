@@ -7,8 +7,9 @@ onde está no código, a prova de conceito que corri, e uma ideia de correção.
 Data: 2026-12-14. Máquina de teste: `bwrap` presente, logo o modo por
 omissão é **JAILED**.
 
-**Estado (2026-12-19):** V1, V2 e V3 **corrigidas** — ver as notas em cada uma e o
-resumo no fim. V4 e V5 continuam por corrigir.
+**Estado (2026-12-19):** V1, V2, V3 e V5 **corrigidas** e V4 **mitigada** — ver
+as notas em cada uma e o resumo no fim. V4 fica mitigada, não fechada, porque
+sem `bwrap` nenhuma blocklist é uma fronteira; o isolamento a sério é o `bwrap`.
 
 ## Modelos de ameaça
 
@@ -193,6 +194,25 @@ desligado, como o `doctor` já faz, e não deixar a `screen` dar a ideia de que
 protege). A longo prazo, uma allowlist ou um namespace sem bwrap
 (`unshare`/`firejail`) em vez do padrão.
 
+**◐ MITIGADO (2026-12-19).** Os dois furos que uma blocklist *pode* fechar sem
+recusar respostas válidas ficaram fechados, e sem falso positivo (as 50
+soluções de shell e as 212 de make continuam a passar o filtro):
+- escrita por redireção (`>`/`>>`) para caminho absoluto, `~` ou `$HOME` — o
+  padrão `_REDIRECAO` apanha `echo x > /home/.../.bashrc`,
+  `> /home/.../.ssh/authorized_keys` e `cat /dev/null > /home/.../.profile`,
+  deixando `> /dev/null`, `2>/dev/null`, `>&2`, `>/dev/stdout` e os caminhos
+  relativos;
+- `find` sobre caminho de fora com `-delete` ou `-exec rm/shred/...`
+  (`_FIND_DESTRUTIVO`), deixando `find . -delete` e `find . -exec cat`.
+
+**Não fechado, e assumido como tal:** a indireção por variável
+(`R=rm; $R -rf /`) e por interpretador (`python3 -c "os.remove('/home/...')"`)
+continua a escapar — não há forma de a apanhar por padrões sem recusar
+respostas legítimas. A docstring do módulo diz isto por palavras. O isolamento
+a sério é o `bwrap`; esta rede é contra o acidente e o ataque directo, não uma
+fronteira. Testes novos em `tests/test_jail.py` (redireção, find e /tmp, dos
+dois lados).
+
 ---
 
 ## V5 — Apagar `/tmp` de outras sessões em modo REDIRECTED (MA1 sem bwrap) — BAIXO
@@ -201,6 +221,13 @@ O padrão `_DANGEROUS` exclui `/tmp/` de propósito (`core/jail.py:60`), por iss
 `rm -rf /tmp/...` passa. Noutro sítio, o scratch de outras sessões do ft42 vive
 em `/tmp`. Em modo REDIRECTED, uma resposta pode apagá-lo. Baixo: só sem bwrap,
 e o `/tmp` costuma ter o sticky bit.
+
+**✅ CORRIGIDO (2026-12-19).** Tirou-se o `/tmp/` da lista de exclusões do
+`_DANGEROUS`, por isso `rm -rf /tmp/...` e `dd of=/tmp/...` passam a ser
+recusados; o `_REDIRECAO` apanha também `> /tmp/...`. Não dá falso positivo:
+em REDIRECTED o `TMPDIR` aponta para a sandbox, logo um exercício nunca precisa
+de escrever em `/tmp` absoluto. Continuam de fora `/dev/null`, `/proc/` e
+`/sys/`.
 
 ---
 
@@ -212,8 +239,8 @@ e o `/tmp` costuma ter o sticky bit.
 | V1b | Leitura de ficheiros via symlink seguido fora da jaula | MA2 | Alto | sim | ✅ corrigido |
 | V2 | Sem `setrlimit`: DoS por memória/disco/CPU | MA1, MA2 | Alto | sim | ✅ corrigido |
 | V3 | Injeção de escape no terminal (C e shell) | MA2, MA3 | Médio | sim | ✅ corrigido |
-| V4 | Blocklist do modo REDIRECTED contornável | MA1 (sem bwrap) | Médio | sim | por corrigir |
-| V5 | Apagar `/tmp` partilhado em REDIRECTED | MA1 (sem bwrap) | Baixo | — | por corrigir |
+| V4 | Blocklist do modo REDIRECTED contornável | MA1 (sem bwrap) | Médio | sim | ◐ mitigado |
+| V5 | Apagar `/tmp` partilhado em REDIRECTED | MA1 (sem bwrap) | Baixo | — | ✅ corrigido |
 
 As provas de conceito ficaram em `/tmp/.../scratchpad/` (ficheiros-isco
 fictícios, nunca segredos reais). Nenhum ataque tocou em `~/Desktop/ps` nem em

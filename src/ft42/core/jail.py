@@ -12,9 +12,15 @@ só de leitura, a pasta de trabalho é a única coisa escrevível, `HOME` aponta
 lá, e não há rede. É isolamento a sério, garantido pelo kernel.
 
 **REDIRECTED** — sem `bwrap`. Redireciona `HOME` e `TMPDIR` para a sandbox e
-recusa respostas com padrões claramente destrutivos fora dela. É uma rede de
-segurança, **não** uma fronteira: quem quiser escapar, escapa. Está documentado
-assim de propósito, porque uma falsa sensação de segurança é pior do que nenhuma.
+recusa respostas com padrões claramente destrutivos fora dela: comandos como
+`rm`/`dd`/`chmod` sobre caminhos absolutos ou `~`, escrita por redireção
+(`echo x > /home/.../.bashrc`) e `find ... -delete` para fora da pasta. É uma
+rede de segurança, **não** uma fronteira: a indireção por variáveis
+(`R=rm; $R -rf /`) ou por um interpretador (`python3 -c "os.remove(...)"`)
+escapa, e não há forma de a apanhar por padrões sem recusar respostas válidas.
+Quem quiser escapar, escapa. Está documentado assim de propósito, porque uma
+falsa sensação de segurança é pior do que nenhuma — o isolamento a sério é o
+`bwrap`.
 """
 
 from __future__ import annotations
@@ -56,12 +62,36 @@ _DANGEROUS = re.compile(
     (?:
         # Caminho absoluto ou ~, precedido de espaço OU de `=`. O `=` é
         # necessário para apanhar `dd of=/dev/sda`, que escapava à primeira
-        # versão deste padrão — um teste apanhou-o.
-        [\s=](?:~|/(?!tmp/|dev/null|proc/|sys/))
+        # versão deste padrão — um teste apanhou-o. `/tmp/` já não está
+        # excluído: em REDIRECTED o /tmp é partilhado com outras sessões e um
+        # `rm -rf /tmp/...` apaga o scratch delas (V5 dos ataques).
+        [\s=](?:~|/(?!dev/null|proc/|sys/))
       | [\s=]\$HOME\b
     )
     """,
     re.VERBOSE,
+)
+
+# Escrita por redireção (`>`/`>>`) para um caminho absoluto ou ~, sem precisar
+# de nenhum comando da lista acima — era o pior furo da V4: um `echo x >
+# /home/.../.bashrc` ou `> /home/.../.ssh/authorized_keys` passava inteiro.
+# `> /dev/null`, `2>/dev/null`, `>&2` e `>/dev/stdout` ficam de fora.
+#: Exige-se que o alvo seja mesmo um caminho (ao menos um caractere a seguir),
+#: senão um `> /` literal dentro de um `sed 's/^/> /'` era tomado por redireção
+#: — um teste com as 50 soluções apanhou esse falso positivo.
+_REDIRECAO = re.compile(
+    r">>?\s*['\"]?"
+    r"(?:~[^\s;&|]|\$HOME\b"
+    r"|/(?!dev/(?:null|std(?:out|err)|fd/)|proc/|sys/)[^\s;&|'\"])"
+)
+
+# `find` sobre um caminho absoluto ou ~ que apaga ou corre algo destrutivo.
+# `find . -delete` (dentro da sandbox) e `find . -exec cat` não são apanhados:
+# exige-se caminho de fora e uma acção que estraga.
+_FIND_DESTRUTIVO = re.compile(
+    r"\bfind\b[^;&|\n]*?[\s](?:~|\$HOME\b|/(?!dev/|proc/|sys/))"
+    r"[^;&|\n]*?\s-(?:delete\b|exec(?:dir)?\s+"
+    r"(?:rm|rmdir|shred|mv|dd|truncate|chmod|chown)\b)"
 )
 
 _FORK_BOMB = re.compile(r":\s*\(\s*\)\s*\{.*\|.*&.*\}\s*;?\s*:")
@@ -75,11 +105,39 @@ class Refusal:
     fix: str
 
 
+def _recusa_fora_da_pasta(trecho: str) -> Refusal:
+    """A mesma recusa, venha ela de um comando, de uma redireção ou de um find."""
+    return Refusal(
+        reason=(
+            L(f"A tua resposta mexe em caminhos fora da pasta do exercício "
+            f"({trecho!r}).",
+                f"Your answer touches paths outside the exercise folder "
+                f"({trecho!r}).")
+        ),
+        fix=(
+            L("Os exercícios trabalham sempre na pasta actual. Usa nomes "
+            "relativos, sem `/` no início e sem `~`. "
+            "Instala o `bubblewrap` para o ft42 isolar a execução de verdade "
+            "e deixar de precisar desta verificação.",
+                "Exercises always work in the current folder. Use relative "
+                "names, with no leading `/` and no `~`. Install `bubblewrap` so "
+                "ft42 truly isolates execution and no longer needs this check.")
+        ),
+    )
+
+
 def screen(answer: str) -> Refusal | None:
     """Recusa o que é obviamente perigoso. Só usado em modo REDIRECTED.
 
     Deliberadamente conservador: prefere recusar algo inofensivo a deixar passar
     um `rm -rf ~`. Em troca, explica sempre o porquê, para não parecer arbitrário.
+
+    Não é uma fronteira, e não finge sê-lo: a indireção por variáveis
+    (`R=rm; $R -rf /`) ou por interpretadores (`python3 -c "os.remove(...)"`)
+    não é capturável por padrões sem recusar respostas válidas. O que fecha
+    isso é o `bwrap`. O que esta rede apanha é o acidente e o ataque directo:
+    comandos destrutivos, escrita por redireção e `find ... -delete` para fora
+    da pasta.
     """
     if _FORK_BOMB.search(answer):
         return Refusal(
@@ -88,25 +146,10 @@ def screen(answer: str) -> Refusal | None:
             fix=L("Nenhum exercício precisa disso. Escreve a resposta ao enunciado.",
                 "No exercise needs that. Write the answer to the statement."),
         )
-    match = _DANGEROUS.search(answer)
-    if match:
-        return Refusal(
-            reason=(
-                L(f"A tua resposta mexe em caminhos fora da pasta do exercício "
-                f"({match.group(0).strip()!r}).",
-                    f"Your answer touches paths outside the exercise folder "
-                    f"({match.group(0).strip()!r}).")
-            ),
-            fix=(
-                L("Os exercícios trabalham sempre na pasta actual. Usa nomes "
-                "relativos, sem `/` no início e sem `~`. "
-                "Instala o `bubblewrap` para o ft42 isolar a execução de verdade "
-                "e deixar de precisar desta verificação.",
-                    "Exercises always work in the current folder. Use relative "
-                    "names, with no leading `/` and no `~`. Install `bubblewrap` so "
-                    "ft42 truly isolates execution and no longer needs this check.")
-            ),
-        )
+    for padrao in (_DANGEROUS, _REDIRECAO, _FIND_DESTRUTIVO):
+        match = padrao.search(answer)
+        if match:
+            return _recusa_fora_da_pasta(match.group(0).strip())
     return None
 
 

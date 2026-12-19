@@ -3,11 +3,17 @@
 Uma só fonte de verdade: o `ft42 --versao`, o `doctor` e o README leem daqui.
 """
 
-VERSION = "1.18.0"
+VERSION = "1.19.0"
 
 #: O que mudou, do mais recente para o mais antigo. Cada linha é uma fase do
 #: plano em docs/PLANO.md.
 CHANGELOG = (
+    ("1.19.0", "seguranca no modo sem bwrap (V4 e V5): a rede de "
+               "seguranca passa a apanhar a escrita por redireccao para fora "
+               "da pasta (echo x > /home/.../.bashrc), o find ... -delete e o "
+               "/tmp partilhado; a indireccao por variaveis ou interpretadores "
+               "continua a escapar, e a docstring diz isso -- a fronteira a "
+               "serio e o bwrap"),
     ("1.18.0", "correcao de seguranca (V3): o output de um programa "
                "(ou de um projeto de outra pessoa) deixa de poder injectar "
                "sequencias de escape no terminal de quem avalia -- cada "
@@ -92,6 +98,11 @@ CHANGELOG = (
 #: O changelog em inglês, pela versão. O português fica no `CHANGELOG`, que é
 #: o original; o francês recua para o inglês.
 CHANGELOG_EN = {
+    "1.19.0": "security in the no-bwrap mode (V4 and V5): the safety "
+               "net now catches redirection writes outside the folder "
+               "(echo x > /home/.../.bashrc), find ... -delete and the shared "
+               "/tmp; indirection via variables or interpreters still escapes, "
+               "and the docstring says so -- the real boundary is bwrap",
     "1.18.0": "security fix (V3): a program's output (or someone "
                "else's project) can no longer inject escape sequences into "
                "the evaluator's terminal -- every control character is shown "
