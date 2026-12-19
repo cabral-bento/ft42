@@ -1,20 +1,22 @@
-"""Decide de quem e a culpa de um erro de memoria.
+"""Decides whose fault a memory error is.
 
-Motivacao medida, nao hipotetica. Em 2026-11-29 corremos a francinette sobre um
-Libft correcto. O suite `war-machine` reportou `Failed tests: strlcat`. Fomos ver:
+A measured motivation, not a hypothetical one. On 2026-11-29 we ran francinette
+on a correct Libft. The `war-machine` suite reported `Failed tests: strlcat`. We
+looked:
 
-  - o diff de output mostrava `Expected` e `Your result` byte a byte identicos;
-  - o AddressSanitizer acusava `15 byte(s) leaked in 1 allocation(s)` em
+  - the output diff showed `Expected` and `Your result` byte-for-byte identical;
+  - AddressSanitizer reported `15 byte(s) leaked in 1 allocation(s)` at
     `tests/Part1_functions/ft_strlcat/main.c:34`;
-  - essa linha e um `malloc(15)` no `main.c` **do proprio tester**, sem um unico
-    `free` no ficheiro.
+  - that line is a `malloc(15)` in the `main.c` **of the tester itself**, without
+    a single `free` in the file.
 
-A fuga era do harness e foi atribuida ao aluno. Comparamos depois a implementacao
-com o `strlcat` do libbsd em 65 combinacoes: zero divergencias. O codigo estava
-correcto e a ferramenta mandou a pessoa procurar um bug inexistente.
+The leak was the harness's and was attributed to the student. We then compared
+the implementation with libbsd's `strlcat` over 65 combinations: zero
+divergences. The code was correct and the tool sent the person hunting a
+non-existent bug.
 
-Este modulo existe para isso nao voltar a acontecer: le a stack trace, encontra o
-primeiro frame que pertence a codigo do aluno e atribui a culpa em funcao disso.
+This module exists so that does not happen again: it reads the stack trace, finds
+the first frame that belongs to the student's code and assigns blame based on that.
 """
 
 from __future__ import annotations
@@ -28,18 +30,18 @@ from pathlib import Path, PurePath
 from .verdict import Fault, Finding, Severity
 
 # ---------------------------------------------------------------------------
-#  Reconhecimento de frames
+#  Frame recognition
 # ---------------------------------------------------------------------------
 
 # AddressSanitizer / LeakSanitizer:
-#     #1 0x5aa54b72dc3c in main /caminho/para/main.c:34:23
+#     #1 0x5aa54b72dc3c in main /path/to/main.c:34:23
 _ASAN_FRAME = re.compile(
     r"^\s*#(?P<depth>\d+)\s+0x[0-9a-f]+\s+in\s+(?P<func>\S+)"
     r"(?:\s+(?P<file>[^\s:]+(?::\d+)*))?",
 )
 
-# Valgrind. Cada linha vem prefixada com o pid, por isso o `==\d+==` e obrigatorio
-# de tolerar:
+# Valgrind. Each line comes prefixed with the pid, so the `==\d+==` is mandatory
+# to tolerate:
 #     ==12345==    by 0x109201: main (main.c:34)
 #     ==12345==    at 0x4848899: malloc (vg_replace_malloc.c:446)
 _VALGRIND_FRAME = re.compile(
@@ -51,8 +53,8 @@ _ASAN_LEAK_HEADER = re.compile(
     r"(?P<kind>Direct|Indirect) leak of (?P<bytes>\d+) byte\(s\) in (?P<blocks>\d+) object",
 )
 _ASAN_ERROR_HEADER = re.compile(r"ERROR: AddressSanitizer: (?P<kind>[\w-]+)")
-#: O UBSan nao abre blocos: escreve uma linha por ocorrencia, no formato do
-#: compilador, e o programa continua.
+#: UBSan does not open blocks: it writes one line per occurrence, in the
+#: compiler's format, and the program continues.
 _UBSAN = re.compile(
     r"^(?P<loc>[^\s:]+:\d+(?::\d+)?): runtime error: (?P<msg>.+)$",
     re.MULTILINE,
@@ -60,7 +62,7 @@ _UBSAN = re.compile(
 
 
 def _tipo_indefinido(mensagem: str) -> str:
-    """O nome curto de um comportamento indefinido, pela frase do UBSan."""
+    """The short name of an undefined behaviour, from UBSan's phrasing."""
     m = mensagem.lower()
     if ("signed integer overflow" in m or "negation of" in m
             or "cannot be represented in type" in m):
@@ -80,7 +82,7 @@ _VALGRIND_LEAK = re.compile(
     r"(?P<bytes>[\d,]+) bytes in (?P<blocks>[\d,]+) blocks are (?P<kind>definitely|indirectly|possibly) lost",
 )
 
-# Ficheiros que nunca sao do aluno, mesmo que aparecam no caminho dele.
+# Files that are never the student's, even if they appear in their path.
 _RUNTIME_FILES = (
     "vg_replace_malloc.c",
     "libc_start_call_main.h",
@@ -104,12 +106,11 @@ class Frame:
 
 
 class Attributor:
-    """Sabe quais ficheiros sao do aluno e quais sao do harness.
+    """Knows which files are the student's and which are the harness's.
 
-    `student_roots` sao os diretorios cujo conteudo e codigo do aluno.
-    `harness_roots` sao os diretorios dos testes. Um caminho que nao caia em
-    nenhum dos dois fica `UNKNOWN`, nunca `STUDENT` — na duvida, nao se culpa
-    a pessoa.
+    `student_roots` are the directories whose content is the student's code.
+    `harness_roots` are the test directories. A path that falls in neither stays
+    `UNKNOWN`, never `STUDENT` — when in doubt, the person is not blamed.
     """
 
     def __init__(
@@ -122,40 +123,40 @@ class Attributor:
     ) -> None:
         self.student_roots = [Path(p).resolve() for p in (student_roots or [])]
         self.harness_roots = [Path(p).resolve() for p in (harness_roots or [])]
-        # Nomes base, para quando a trace so traz `main.c` sem caminho completo.
+        # Base names, for when the trace only brings `main.c` with no full path.
         self.student_files = {PurePath(f).name for f in (student_files or [])}
         self.harness_files = {PurePath(f).name for f in (harness_files or [])}
-        """Nomes que são **sempre** do harness, onde quer que estejam.
+        """Names that are **always** the harness's, wherever they are.
 
-        Nos exames, o `main.c` do enunciado e a resposta do aluno vivem na mesma
-        pasta, por isso a classificação por diretório punha os dois como código
-        do aluno. Dois casos reais apareceram logo: o `main.c` do `ft_split` lê
-        além do array que recebe, e o do `sandbox` rebenta **de propósito**,
-        porque o exercício é detectar que uma função rebenta.
+        In the exams, the statement's `main.c` and the student's answer live in
+        the same folder, so classification by directory put both as the
+        student's code. Two real cases showed up at once: `ft_split`'s `main.c`
+        reads past the array it receives, and `sandbox`'s bursts **on purpose**,
+        because the exercise is to detect that a function bursts.
         """
         self.trust_harness = trust_harness
-        """Se o harness está **provado** livre de fugas.
+        """Whether the harness is **proven** leak-free.
 
-        É a premissa que torna uma fuga atribuível. A pilha
-        `malloc ← ft_strdup ← teste` é a mesma em dois casos diferentes:
+        It is the premise that makes a leak attributable. The stack
+        `malloc ← ft_strdup ← test` is the same in two different cases:
 
-        1. o teste não libertou o que recebeu — culpa do harness;
-        2. o `ft_strdup` perdeu memória lá dentro — culpa do aluno.
+        1. the test did not free what it received — the harness's fault;
+        2. `ft_strdup` lost memory inside — the student's fault.
 
-        A pilha não os distingue. Mas se o harness **liberta sempre** o que
-        recebe, o caso 1 não existe, e o que sobra é o caso 2.
+        The stack does not tell them apart. But if the harness **always frees**
+        what it receives, case 1 does not exist, and what remains is case 2.
 
-        Isto não é uma suposição: é uma premissa verificada. O harness do ft42 é
-        nosso, e há um teste que o corre contra um libft real e falha se
-        aparecer **uma** fuga. Enquanto esse teste passar, pode confiar-se nele.
+        This is not an assumption: it is a verified premise. The ft42 harness is
+        ours, and there is a test that runs it against a real libft and fails if
+        **one** leak appears. While that test passes, it can be trusted.
 
-        Com `False` — um harness de outra pessoa, ou um que não se verificou —
-        volta-se a seguir a posse, e na dúvida não se culpa ninguém. Foi assim
-        que a francinette falhou: o harness dela tinha um `malloc(15)` sem `free`
-        no próprio `main.c`, e a fuga foi atribuída ao aluno.
+        With `False` — someone else's harness, or one not verified — we go back
+        to following ownership, and when in doubt blame nobody. That is how
+        francinette failed: its harness had a `malloc(15)` with no `free` in its
+        own `main.c`, and the leak was attributed to the student.
         """
 
-    # -- classificacao de um unico caminho ---------------------------------
+    # -- classification of a single path -----------------------------------
 
     def classify_path(self, raw: str) -> Fault:
         if not raw:
@@ -164,8 +165,8 @@ class Attributor:
         name = PurePath(path).name
         if any(marker in path for marker in _RUNTIME_FILES):
             return Fault.ENVIRONMENT
-        #: O nome vence o diretório: é a única forma de separar dois ficheiros
-        #: que a compilação põe lado a lado.
+        #: The name beats the directory: it is the only way to separate two
+        #: files that compilation places side by side.
         if name in self.harness_files:
             return Fault.HARNESS
 
@@ -175,8 +176,8 @@ class Attributor:
             resolved = None
 
         if resolved is not None:
-            # O harness e verificado primeiro: um tests/ dentro da arvore do
-            # aluno continua a ser harness.
+            # The harness is checked first: a tests/ inside the student's tree
+            # is still harness.
             for root in self.harness_roots:
                 if self._within(resolved, root):
                     return Fault.HARNESS
@@ -186,8 +187,8 @@ class Attributor:
 
         if name in self.student_files:
             return Fault.STUDENT
-        # Heuristica de ultimo recurso, so para o harness: um caminho que
-        # contenha um segmento `tests`/`test` nao e do aluno.
+        # Last-resort heuristic, only for the harness: a path containing a
+        # `tests`/`test` segment is not the student's.
         parts = {p.lower() for p in PurePath(path).parts}
         if parts & {"tests", "test", "tester", "harness"}:
             return Fault.HARNESS
@@ -197,7 +198,7 @@ class Attributor:
     def _within(path: Path, root: Path) -> bool:
         return path == root or root in path.parents
 
-    # -- parsing de traces -------------------------------------------------
+    # -- parsing traces ----------------------------------------------------
 
     def parse_frames(self, text: str) -> list[Frame]:
         frames: list[Frame] = []
@@ -221,12 +222,12 @@ class Attributor:
         return frames
 
     def blame(self, text: str) -> tuple[Fault, Frame | None]:
-        """Atribui a culpa de um bloco de erro.
+        """Assigns blame for an error block.
 
-        Percorre os frames de dentro para fora, ignorando o runtime, e devolve o
-        primeiro que seja atribuivel. Se existir qualquer frame do aluno, a culpa
-        e dele — o `malloc` interno da libc nao interessa. Se nao existir nenhum
-        e houver frames do harness, a culpa e do harness.
+        Walks the frames from inside out, ignoring the runtime, and returns the
+        first attributable one. If there is any student frame, the fault is
+        theirs — the libc's internal `malloc` does not matter. If there is none
+        and there are harness frames, the fault is the harness's.
         """
         frames = [f for f in self.parse_frames(text) if not f.is_runtime]
         if not frames:
@@ -245,28 +246,29 @@ class Attributor:
         return Fault.UNKNOWN, frames[0]
 
     def blame_leak(self, text: str) -> tuple[Fault, Frame | None]:
-        """Atribui a culpa de uma **fuga**, que segue a posse e não o acesso.
+        """Assigns blame for a **leak**, which follows ownership and not access.
 
-        A regra do `blame` — culpar o frame mais interno que seja atribuível —
-        está certa para um **erro**: quem desreferenciou o ponteiro inválido foi
-        quem o fez. Para uma **fuga** está ao contrário.
+        The `blame` rule — blame the innermost attributable frame — is right for
+        an **error**: whoever dereferenced the invalid pointer did it. For a
+        **leak** it is the other way around.
 
-        Uma função como o `ft_strdup` ou o `ft_lstnew` existe **para** alocar, e
-        o que ela faz é **entregar a posse** ao chamador. Se a memória se perdeu,
-        quem a perdeu foi quem a recebeu. Culpar o `ft_lstnew` por um `malloc`
-        que ele devolveu corretamente é culpar o aluno do que o teste não fez —
-        e é exactamente o falso-FAIL da francinette, um nível mais fundo do que
-        eu o tinha apanhado.
+        A function like `ft_strdup` or `ft_lstnew` exists **to** allocate, and
+        what it does is **hand ownership** to the caller. If the memory was
+        lost, whoever lost it is whoever received it. Blaming `ft_lstnew` for a
+        `malloc` it returned correctly is blaming the student for what the test
+        did not do — and it is exactly francinette's false FAIL, one level
+        deeper than I had caught it.
 
-        Por isso: encontra-se o frame onde a alocação aconteceu e olha-se para o
-        **chamador**. Se o chamador é o harness, a posse ficou com o harness.
+        So: we find the frame where the allocation happened and look at the
+        **caller**. If the caller is the harness, ownership stayed with the harness.
 
-        O que isto **não** resolve: com `malloc ← ft_lstnew ← ft_lstmap ← teste`,
-        a pilha não distingue "o ft_lstmap perdeu um nó" de "o teste não libertou
-        a lista que recebeu". Fica `STUDENT`, que é defensável porque a
-        transferência de posse mais funda visível é dentro do código do aluno —
-        e porque, com um harness que liberta o que recebe, uma fuga que sobra é
-        mesmo do aluno. É por isso que um harness com fugas não é um detalhe.
+        What this does **not** solve: with `malloc ← ft_lstnew ← ft_lstmap ← test`,
+        the stack does not tell "ft_lstmap lost a node" from "the test did not
+        free the list it received". It stays `STUDENT`, which is defensible
+        because the deepest visible ownership transfer is inside the student's
+        code — and because, with a harness that frees what it receives, a leak
+        that remains really is the student's. That is why a leaking harness is
+        not a detail.
         """
         frames = [f for f in self.parse_frames(text) if not f.is_runtime]
         if not frames:
@@ -283,16 +285,16 @@ class Attributor:
         if not atribuiveis:
             return self.blame(text)
 
-        #: O primeiro atribuível, de dentro para fora, é onde a alocação
-        #: aconteceu; o seguinte é quem o chamou.
+        #: The first attributable one, from inside out, is where the allocation
+        #: happened; the next is who called it.
         local, culpa_local = atribuiveis[0]
         if len(atribuiveis) == 1:
             return culpa_local, local
 
         chamador, culpa_chamador = atribuiveis[1]
         if culpa_local is Fault.STUDENT and culpa_chamador is Fault.HARNESS:
-            #: Com um harness provado limpo, o caso "o teste não libertou" está
-            #: excluído e o que sobra é o aluno a perder memória lá dentro.
+            #: With a harness proven clean, the case "the test did not free" is
+            #: excluded and what remains is the student losing memory inside.
             if self.trust_harness:
                 return Fault.STUDENT, local
             return Fault.HARNESS, chamador
@@ -300,12 +302,12 @@ class Attributor:
 
 
 # ---------------------------------------------------------------------------
-#  Conversao de saida de sanitizer / valgrind em Findings atribuidos
+#  Converting sanitizer / valgrind output into attributed Findings
 # ---------------------------------------------------------------------------
 
 
-#: O que cada erro do ASan quer dizer, em vez de repetir o nome dele. Sao os
-#: que aparecem de facto a avaliar codigo da 42.
+#: What each ASan error means, instead of repeating its name. They are the ones
+#: that actually appear when evaluating 42 code.
 _PORQUE_DO_ERRO = {
     "heap-buffer-overflow":
         ("Leste ou escreveste fora do bloco que o malloc te deu. Quase sempre e "
@@ -353,9 +355,9 @@ _PORQUE_DO_ERRO = {
 
 
 def _split_blocks(text: str) -> list[str]:
-    """Separa a saida em blocos de erro.
+    """Splits the output into error blocks.
 
-    O ASan separa por linhas de `===`; cada cabecalho de leak comeca um bloco.
+    ASan separates with `===` lines; each leak header begins a block.
     """
     blocks: list[str] = []
     current: list[str] = []
@@ -378,7 +380,7 @@ def findings_from_memory_output(
     text: str,
     attributor: Attributor,
 ) -> list[Finding]:
-    """Transforma saida de ASan/LSan/valgrind em Findings com culpa atribuida."""
+    """Turns ASan/LSan/valgrind output into Findings with blame assigned."""
     results: list[Finding] = []
     seen: set[tuple[str, str, Fault]] = set()
 
@@ -388,7 +390,7 @@ def findings_from_memory_output(
         if not leak and not error:
             continue
 
-        #: Uma fuga segue a **posse**; um erro segue o **acesso**.
+        #: A leak follows **ownership**; an error follows **access**.
         if leak:
             fault, frame = attributor.blame_leak(block)
         else:
@@ -410,9 +412,9 @@ def findings_from_memory_output(
             continue
         seen.add(key)
 
-        #: Uma fuga e um acesso invalido nao se corrigem da mesma forma, e a
-        #: primeira versao usava o texto da fuga nos dois: dizia "garante um
-        #: free" a quem tinha um buffer overflow.
+        #: A leak and an invalid access are not fixed the same way, and the
+        #: first version used the leak text for both: it said "make sure there
+        #: is a free" to someone with a buffer overflow.
         if fault is Fault.STUDENT:
             if leak:
                 why = L("Alocaste memoria que nunca e libertada.",
@@ -440,9 +442,10 @@ def findings_from_memory_output(
                         "is missing most often.")
                 )
         elif fault is Fault.HARNESS:
-            #: "Esta fuga" e "Este erro": o genero concorda, senao sai "Este
-            #: fuga" -- e um texto que nao se le bem perde a confianca de quem
-            #: o le, que e precisamente o que este modulo existe para ganhar.
+            #: "Esta fuga" and "Este erro": the gender agrees, otherwise it comes
+            #: out as "Este fuga" -- and text that does not read well loses the
+            #: trust of whoever reads it, which is precisely what this module
+            #: exists to earn.
             o_que = "Esta fuga" if leak else "Este erro"
             why = (
                 L(f"{o_que} vem do codigo de teste, nao do teu. Medimos este "
@@ -481,13 +484,13 @@ def findings_from_memory_output(
 
 
 def _indefinidos(text: str, attributor: Attributor) -> list[Finding]:
-    """As linhas `runtime error:` do UBSan, como avisos.
+    """UBSan's `runtime error:` lines, as warnings.
 
-    Sao **avisos** e nao falhas: o comportamento indefinido e um bug a serio,
-    mas a moulinette nao compila com `-fsanitize=undefined`, e um `ft_atoi` que
-    transborda dentro de um harness nao reprova ninguem na 42. Quem quer que
-    conte como falha (os exercicios cujo assunto e precisamente evita-lo) sobe
-    a severidade do seu lado.
+    They are **warnings** and not failures: undefined behaviour is a real bug,
+    but the moulinette does not compile with `-fsanitize=undefined`, and an
+    `ft_atoi` that overflows inside a harness fails nobody at 42. Whoever wants
+    it to count as a failure (the exercises whose very subject is avoiding it)
+    raises the severity on their side.
     """
     achados: list[Finding] = []
     vistos: set[tuple[str, str]] = set()

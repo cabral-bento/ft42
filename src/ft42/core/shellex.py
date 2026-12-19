@@ -1,19 +1,19 @@
-"""Exercícios de shell, avaliados por oráculo.
+"""Shell exercises, evaluated by oracle.
 
-A resposta do aluno e a solução de referência correm em **duas pastas idênticas e
-recém-criadas**, e compara-se o que saiu de cada lado. Nenhum resultado esperado é
-escrito à mão.
+The student's answer and the reference solution run in **two identical,
+freshly-created folders**, and what came out of each side is compared. No
+expected result is written by hand.
 
-Isso importa por três razões:
+That matters for three reasons:
 
-1. Com 50 exercícios, saídas escritas à mão desatualizam-se e ficam erradas em
-   silêncio. Os testers do examshell tinham exactamente esse problema: o do
-   `ft_strlen` passava argumentos copiados do `search_and_replace`.
-2. Muitos exercícios de shell não têm uma única resposta certa. `ls | wc -l` e
-   `ls -1 | wc -l` resolvem o mesmo problema. Comparar com o oráculo aceita
-   qualquer resposta que produza o efeito correcto.
-3. Há exercícios cujo efeito é no sistema de ficheiros, não no ecrã. Comparar as
-   duas árvores resultantes trata-os sem código especial.
+1. With 50 exercises, hand-written outputs go stale and become silently wrong.
+   examshell's testers had exactly that problem: the `ft_strlen` one passed
+   arguments copied from `search_and_replace`.
+2. Many shell exercises do not have a single right answer. `ls | wc -l` and
+   `ls -1 | wc -l` solve the same problem. Comparing with the oracle accepts any
+   answer that produces the correct effect.
+3. Some exercises have their effect on the filesystem, not on the screen.
+   Comparing the two resulting trees handles them with no special code.
 """
 
 from __future__ import annotations
@@ -30,19 +30,19 @@ from . import jail, runner
 from .idioma import L
 from .verdict import Fault, Finding, Report, Severity
 
-#: O que se compara entre o lado do aluno e o lado da referência.
-#: `modes` são as permissões de cada ficheiro (`-rwxr-xr-x`). Não entram na
-#: `tree` de propósito: os exercícios de guiões aceitam `bash x.sh` sem
-#: `chmod`, e passariam a exigi-lo. Pede-se onde o enunciado é sobre isso.
+#: What is compared between the student's side and the reference's side.
+#: `modes` are each file's permissions (`-rwxr-xr-x`). They are not part of
+#: `tree` on purpose: script exercises accept `bash x.sh` without a `chmod`,
+#: and would start requiring it. It is asked where the statement is about that.
 COMPARABLE = ("stdout", "stderr", "status", "tree", "modes")
 
 
 @dataclass(frozen=True, slots=True)
 class Case:
-    """Um cenário de teste de um exercício."""
+    """A test scenario for an exercise."""
 
     setup: str = ""
-    """Shell que prepara a pasta antes de a resposta correr. Igual nos dois lados."""
+    """Shell that prepares the folder before the answer runs. The same on both sides."""
     args: tuple[str, ...] = ()
     stdin: str = ""
     compare: tuple[str, ...] = ("stdout", "status")
@@ -58,14 +58,14 @@ class Case:
 
 @dataclass(frozen=True, slots=True)
 class ShellExercise:
-    """Um exercício de shell: enunciado, solução de referência e cenários."""
+    """A shell exercise: statement, reference solution and scenarios."""
 
     id: str
     title: str
     level: int
     statement: str
     solution: str
-    """A resposta de referência. É o oráculo, nunca mostrada antes de 3 falhas."""
+    """The reference answer. It is the oracle, never shown before 3 failures."""
     explanation: str = ""
     cases: tuple[Case, ...] = ()
     teaches: tuple[str, ...] = ()
@@ -83,13 +83,13 @@ class ShellExercise:
 
 
 # ---------------------------------------------------------------------------
-#  Execução
+#  Execution
 # ---------------------------------------------------------------------------
 
 
 @dataclass(slots=True)
 class _Side:
-    """Um lado da comparação, já corrido."""
+    """One side of the comparison, already run."""
 
     result: runner.Result
     tree: dict[str, str]
@@ -97,18 +97,18 @@ class _Side:
 
 
 def _modos(root: Path) -> dict[str, str]:
-    """As permissões do dono de cada ficheiro e pasta, como o `ls -l` as mostra.
+    """The owner permissions of each file and folder, as `ls -l` shows them.
 
-    Sem isto, o `shell/023` («dá-lhe permissão de execução») passava com
-    `echo errado`: o ficheiro ficava igual em nome e conteúdo, e a árvore não
-    via mais nada.
+    Without this, `shell/023` («give it execute permission») passed with
+    `echo wrong`: the file was the same in name and content, and the tree saw
+    nothing more.
     """
     modos: dict[str, str] = {}
     for path in sorted(root.rglob("*")):
         try:
-            #: Só o tipo e o dono (`-rwx`): «dá-lhe permissão de execução»
-            #: aceita `chmod +x`, `u+x` e `755`. Onde o número exacto importa
-            #: (shell/121, 122), o exercício compara o `ls -l` no output.
+            #: Only the type and the owner (`-rwx`): «give it execute
+            #: permission» accepts `chmod +x`, `u+x` and `755`. Where the exact
+            #: number matters (shell/121, 122), the exercise compares `ls -l` in the output.
             modos[str(path.relative_to(root))] = stat.filemode(
                 path.lstat().st_mode)[:4]
         except OSError:
@@ -117,10 +117,10 @@ def _modos(root: Path) -> dict[str, str]:
 
 
 def _snapshot(root: Path) -> dict[str, str]:
-    """Árvore de ficheiros como dicionário caminho -> conteúdo.
+    """File tree as a path -> content dictionary.
 
-    Pastas aparecem com valor `"<pasta>"`, para que criar uma pasta vazia conte.
-    Binários aparecem pelo tamanho, para não encher o diff.
+    Folders appear with the value `"<pasta>"`, so creating an empty folder
+    counts. Binaries appear by size, so as not to fill the diff.
     """
     snapshot: dict[str, str] = {}
     for path in sorted(root.rglob("*")):
@@ -142,7 +142,7 @@ def _snapshot(root: Path) -> dict[str, str]:
 
 
 def _run_side(answer: str, case: Case, workdir: Path) -> _Side:
-    """Prepara a pasta, corre a resposta, e fotografa o resultado."""
+    """Prepares the folder, runs the answer, and snapshots the result."""
     if case.setup.strip():
         prep = runner.run(
             ["bash", "-c", case.setup],
@@ -155,7 +155,7 @@ def _run_side(answer: str, case: Case, workdir: Path) -> _Side:
                     f"the case setup failed (status {prep.status}): {prep.stderr.strip()}")
             )
 
-    # O script vive fora da pasta de trabalho, senão aparecia na árvore comparada.
+    # The script lives outside the working folder, or it would show in the compared tree.
     script = workdir.parent / "resposta.sh"
     script.write_text(answer if answer.endswith("\n") else answer + "\n")
 
@@ -172,11 +172,11 @@ def _run_side(answer: str, case: Case, workdir: Path) -> _Side:
 
 
 def _conselho_do_codigo(codigo: int, stderr: str) -> str:
-    """O que o código de saída quer dizer, e a primeira linha do stderr.
+    """What the exit code means, and the first line of stderr.
 
-    O relatório dizia só «confirma o nome do comando», e o stderr — que diz
-    exactamente o que correu mal — ficava escondido na evidência, que o ecrã
-    não mostra.
+    The report only said «check the command name», and the stderr — which says
+    exactly what went wrong — was hidden in the evidence, which the screen does
+    not show.
     """
     if codigo == 127:
         texto = L("127 quer dizer «comando não encontrado»: o nome está mal "
@@ -198,7 +198,7 @@ def _conselho_do_codigo(codigo: int, stderr: str) -> str:
                   "Vérifie le nom de la commande et ses options.")
     primeira = next((l.strip() for l in stderr.splitlines() if l.strip()), "")
     if primeira:
-        #: O caminho do guião temporário não interessa a ninguém.
+        #: The temporary script's path is of no interest to anyone.
         primeira = re.sub(r"^\S*resposta\.sh: (line|linha) \d+: ", "",
                           primeira)
         texto += " " + L("O erro foi: ", "The error was: ",
@@ -207,7 +207,7 @@ def _conselho_do_codigo(codigo: int, stderr: str) -> str:
 
 
 def _tree_diff(reference: dict[str, str], student: dict[str, str]) -> list[str]:
-    """Diferenças entre as duas árvores, em linguagem humana."""
+    """Differences between the two trees, in human language."""
     problems: list[str] = []
     for path in sorted(set(reference) - set(student)):
         problems.append(L(f"falta: {path}",
@@ -227,10 +227,10 @@ def _tree_diff(reference: dict[str, str], student: dict[str, str]) -> list[str]:
 
 
 def first_difference(expected: str, got: str) -> str:
-    """Onde os dois textos divergem, com os invisíveis à vista.
+    """Where the two texts diverge, with the invisibles made visible.
 
-    Com strings longas, "esperado X, obtido Y" não diz onde está a diferença — e
-    a diferença costuma ser um espaço ou um newline a mais.
+    With long strings, "expected X, got Y" does not say where the difference is —
+    and the difference is usually an extra space or newline.
     """
     limit = min(len(expected), len(got))
     index = 0
@@ -260,7 +260,7 @@ def first_difference(expected: str, got: str) -> str:
 
 
 class ShellRunner:
-    """Avalia a resposta de um aluno a um exercício de shell."""
+    """Evaluates a student's answer to a shell exercise."""
 
     def __init__(self, exercise: ShellExercise) -> None:
         self.exercise = exercise
@@ -280,8 +280,8 @@ class ShellRunner:
             )
             return report
 
-        # Sem isolamento do kernel, recusa-se o que é obviamente destrutivo antes
-        # de correr. Com `bwrap`, não é preciso: a resposta não alcança nada.
+        # Without kernel isolation, what is obviously destructive is refused
+        # before running. With `bwrap`, it is not needed: the answer reaches nothing.
         if not jail.available().is_real:
             refusal = jail.screen(answer)
             if refusal is not None:
@@ -306,24 +306,24 @@ class ShellRunner:
                 report.passed_cases += 1
             else:
                 report.add(finding)
-                break  # pára no primeiro erro: mais erros não ajudam a aprender
+                break  # stop at the first error: more errors do not help learning
         return report
 
     def _check_case(self, answer: str, case: Case, label: str) -> Finding | None:
         root = Path(tempfile.mkdtemp(prefix="ft42-shell-"))
         try:
-            # Os dois lados correm SEQUENCIALMENTE no mesmo caminho absoluto, não
-            # em paralelo em caminhos diferentes. A primeira versão usava `ref/` e
-            # `usr/` lado a lado, e então qualquer exercício cuja saída contivesse
-            # o caminho — o `pwd`, logo o primeiro de todos — falhava sempre,
-            # porque "ref" e "usr" diferem. Apanhado ao validar o pack.
+            # The two sides run SEQUENTIALLY on the same absolute path, not in
+            # parallel on different paths. The first version used `ref/` and
+            # `usr/` side by side, and then any exercise whose output contained
+            # the path — `pwd`, the very first of all — failed always, because
+            # "ref" and "usr" differ. Caught while validating the pack.
             workdir = root / "trabalho"
 
             workdir.mkdir(parents=True)
             try:
                 reference = _run_side(self.exercise.solution, case, workdir)
             except RuntimeError as exc:
-                # O exercício está mal feito. Não é culpa de quem o está a resolver.
+                # The exercise is badly made. Not the fault of whoever is solving it.
                 return Finding(
                     severity=Severity.BLOCKER,
                     title=L(f"{label}: o exercício está mal configurado",
@@ -334,12 +334,11 @@ class ShellRunner:
                         "This is a bug in ft42. Your answer was not evaluated."),
                 )
 
-            # Só rebentar conta como exercício quebrado. Um código de saída
-            # diferente de zero é perfeitamente normal e muitas vezes é o próprio
-            # objectivo do exercício: `cat ficheiro-que-falta` sai com 1, e
-            # `grep` sem correspondência também. A primeira versão tratava
-            # qualquer status != 0 como bug do exercício e invalidava três
-            # exercícios válidos; os testes apanharam-no.
+            # Only crashing counts as a broken exercise. A non-zero exit code
+            # is perfectly normal and is often the exercise's very goal:
+            # `cat missing-file` exits with 1, and `grep` with no match does
+            # too. The first version treated any status != 0 as an exercise bug
+            # and invalidated three valid exercises; the tests caught it.
             if reference.result.crashed or reference.result.timed_out:
                 return Finding(
                     severity=Severity.BLOCKER,
@@ -352,8 +351,8 @@ class ShellRunner:
                     evidence=reference.result.stderr.strip(),
                 )
 
-            # Apaga e recria a mesma pasta, para o aluno partir exactamente do
-            # mesmo estado e no mesmo caminho.
+            # Deletes and recreates the same folder, so the student starts from
+            # exactly the same state and on the same path.
             shutil.rmtree(workdir, ignore_errors=True)
             workdir.mkdir(parents=True)
             try:
@@ -376,7 +375,7 @@ class ShellRunner:
     def _compare(
         self, case: Case, label: str, reference: _Side, student: _Side
     ) -> Finding | None:
-        # Antes de comparar saídas: a resposta rebentou?
+        # Before comparing outputs: did the answer burst?
         if student.result.timed_out:
             return Finding(
                 severity=Severity.FAIL,
@@ -397,7 +396,7 @@ class ShellRunner:
             )
 
         if "status" in case.compare and student.result.status != reference.result.status:
-            # Um status diferente com stdout igual quase sempre é comando errado.
+            # A different status with equal stdout is almost always a wrong command.
             return Finding(
                 severity=Severity.FAIL,
                 title=L(f"{label}: código de saída errado",
@@ -489,7 +488,7 @@ class ShellRunner:
 
 @dataclass(slots=True)
 class Guidance:
-    """O que mostrar à pessoa depois de uma tentativa falhada."""
+    """What to show the person after a failed attempt."""
 
     attempts_left: int
     hint: str = ""
@@ -505,10 +504,10 @@ def guidance_for(
     exercise: ShellExercise,
     progress,
 ) -> Guidance:
-    """Pista agora, solução só depois de esgotar as tentativas.
+    """A hint now, the solution only after the attempts are used up.
 
-    As pistas vão subindo de concretude à medida que as tentativas se gastam, para
-    a primeira falha não entregar logo tudo.
+    The hints grow more concrete as the attempts are spent, so the first
+    failure does not hand over everything at once.
     """
     failed = progress.failed_attempts(exercise.id)
     if progress.may_reveal_solution(exercise.id, exercise.reveal_after):
