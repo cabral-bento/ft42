@@ -1,7 +1,7 @@
-"""Testes dos 50 exercícios de Makefile.
+"""Tests for the 50 Makefile exercises.
 
-O mesmo contrato do pack de shell: cada referência passa o seu próprio teste,
-as respostas erradas são apanhadas, e os conceitos ligam-se à escada.
+The same contract as the shell pack: each reference passes its own test, wrong
+answers are caught, and the concepts connect to the ladder.
 """
 
 from __future__ import annotations
@@ -24,8 +24,8 @@ from ft42.core.makepack import (  # noqa: E402
 )
 
 
-#: Carregado ao importar: o `parametrize` precisa do numero antes de a
-#: fixture existir, e a suite tem de correr a referencia de **todos**.
+#: Loaded at import time: `parametrize` needs the number before the fixture
+#: exists, and the suite has to run the reference of **all** of them.
 PACK = load_make_pack()
 
 
@@ -45,12 +45,12 @@ def curriculum(pack):
 
 
 # ===========================================================================
-#  O pack está completo
+#  The pack is complete
 # ===========================================================================
 
 
 def test_o_pack_so_cresce(pack):
-    """O alvo é 200 (docs/CONTEUDO.md); o que não pode regredir é o que já há."""
+    """The target is 200 (docs/CONTENT.md); what cannot regress is what is already there."""
     assert len(pack) >= 50
 
 
@@ -67,8 +67,8 @@ def test_dificuldade_nao_anda_para_tras(pack):
 
 
 def test_nenhum_nivel_fica_com_um_exercicio_solitario(pack):
-    """Derivado do conteúdo: era uma contagem exacta por nível, e cada lote
-    novo obrigava a editar os números em vez de verificar a invariante."""
+    """Derived from the content: it was an exact count per level, and each new
+    batch forced editing the numbers instead of checking the invariant."""
     from collections import Counter
 
     contagem = Counter(e.level for e in pack)
@@ -87,13 +87,13 @@ def test_todos_tem_enunciado_solucao_explicacao_e_pistas(pack):
 
 
 def test_solucoes_usam_tab_nao_espacos(pack):
-    """Um Makefile de referência indentado com espaços não funcionaria."""
+    """A reference Makefile indented with spaces would not work."""
     for exercise in pack:
         assert not _uses_spaces_for_indent(exercise.solution), exercise.id
 
 
 # ===========================================================================
-#  O oráculo está correcto
+#  The oracle is correct
 # ===========================================================================
 
 
@@ -115,7 +115,7 @@ def test_makefile_vazio_e_recusado(pack):
 
 
 def test_indentacao_com_espacos_e_explicada(pack):
-    """A mensagem do make — 'missing separator' — não ajuda nada."""
+    """make's message — 'missing separator' — does not help at all."""
     report = MakeRunner(pack[0]).check("ola:\n    echo ola > ola.txt")
     assert not report.ok
     finding = report.findings[0]
@@ -126,20 +126,20 @@ def test_indentacao_com_espacos_e_explicada(pack):
 def test_deteta_espacos_so_quando_nao_ha_tabs():
     assert _uses_spaces_for_indent("a:\n    cmd")
     assert not _uses_spaces_for_indent("a:\n\tcmd")
-    # Um Makefile que mistura, mas com tabs nas receitas, funciona.
+    # A Makefile that mixes, but with tabs in the recipes, works.
     assert not _uses_spaces_for_indent("a:\n\tcmd \\\n    continuado")
     assert not _uses_spaces_for_indent("VAR = 1\n\na:\n\tcmd")
 
 
 # ===========================================================================
-#  Erros típicos são apanhados, com a explicação certa
+#  Typical errors are caught, with the right explanation
 # ===========================================================================
 
 
 def test_apanha_dependencia_em_falta(pack):
-    """Sem dependência, o alvo nunca reage a uma alteração da fonte.
+    """Without a dependency, the target never reacts to a change in the source.
 
-    É um erro silencioso: compila à primeira e depois ignora tudo.
+    It is a silent error: it compiles the first time and then ignores everything.
     """
     exercise = next(e for e in pack if e.id == "make/004")
     report = MakeRunner(exercise).check(
@@ -151,10 +151,10 @@ def test_apanha_dependencia_em_falta(pack):
 
 
 def test_apanha_relink(pack):
-    """O nome do alvo diferente do ficheiro criado é a causa número um.
+    """The target name differing from the created file is the number one cause.
 
-    O exercício 004 é onde isto aparece isolado: o alvo chama-se `prog` mas a
-    receita produz `programa`, por isso o make nunca o encontra e refaz sempre.
+    Exercise 004 is where this appears isolated: the target is called `prog` but
+    the recipe produces `programa`, so make never finds it and rebuilds every time.
     """
     exercise = next(e for e in pack if e.id == "make/004")
     report = MakeRunner(exercise).check(
@@ -166,7 +166,7 @@ def test_apanha_relink(pack):
 
 
 def test_apanha_objectos_em_falta(pack):
-    """Compilar tudo de uma vez em vez de objectos separados é outro efeito."""
+    """Compiling everything at once instead of separate objects is another effect."""
     exercise = next(e for e in pack if e.id == "make/022")
     report = MakeRunner(exercise).check(
         "all: programa\n\n"
@@ -177,7 +177,7 @@ def test_apanha_objectos_em_falta(pack):
 
 
 def test_apanha_recompilacao_a_mais(pack):
-    """Cada .o deve depender apenas do seu .c."""
+    """Each .o should depend only on its own .c."""
     exercise = next(e for e in pack if e.id == "make/015")
     report = MakeRunner(exercise).check(
         "all: programa\n\n"
@@ -190,7 +190,7 @@ def test_apanha_recompilacao_a_mais(pack):
 
 
 def test_apanha_phony_em_falta(pack):
-    """Com um ficheiro chamado `clean`, a receita não corre sem .PHONY."""
+    """With a file called `clean`, the recipe does not run without .PHONY."""
     exercise = next(e for e in pack if e.id == "make/019")
     report = MakeRunner(exercise).check(
         "all: programa\n\n"
@@ -216,7 +216,7 @@ def test_apanha_fclean_incompleto(pack):
 
 
 def test_apanha_ordem_dos_alvos(pack):
-    """O primeiro alvo do ficheiro é o que `make` sozinho faz."""
+    """The first target in the file is what `make` alone builds."""
     exercise = next(e for e in pack if e.id == "make/002")
     report = MakeRunner(exercise).check(
         "segundo:\n\techo b > b.txt\n\nprimeiro:\n\techo a > a.txt\n"
@@ -225,7 +225,7 @@ def test_apanha_ordem_dos_alvos(pack):
 
 
 def test_aceita_solucao_alternativa_com_o_mesmo_efeito(pack):
-    """Sem variáveis, mas o efeito é igual: tem de passar."""
+    """Without variables, but the effect is the same: it has to pass."""
     exercise = next(e for e in pack if e.id == "make/008")
     report = MakeRunner(exercise).check(
         "all: programa\n\n"
@@ -235,23 +235,23 @@ def test_aceita_solucao_alternativa_com_o_mesmo_efeito(pack):
 
 
 # ===========================================================================
-#  Integração com a escada
+#  Integration with the ladder
 # ===========================================================================
 
 
 def test_conceitos_existem(curriculum, pack):
-    """Derivado do conteúdo: o currículo deste teste é construído com os itens
-    de shell **e** de Makefile, e os dois trilhos crescem."""
+    """Derived from the content: this test's curriculum is built with the shell
+    **and** Makefile items, and both tracks grow."""
     from ft42.core.shellpack import load_shell_pack
 
     assert len(curriculum.items) == len(pack) + len(load_shell_pack())
 
 
 def test_os_cinquenta_sao_alcancaveis_por_ordem(curriculum, pack):
-    """Fazendo-os de 1 a 50, cada um está destrancado quando chega a sua vez.
+    """Doing them from 1 to 50, each is unlocked when its turn comes.
 
-    O trilho de Makefile parte do `compilar`, que vem do trilho de shell, por
-    isso declara-se esse primeiro — é o que a pessoa teria feito.
+    The Makefile track starts from `compilar`, which comes from the shell track,
+    so that one is declared first — it is what the person would have done.
     """
     aprendiz = Learner(curriculum)
     aprendiz.declare("compilar")
@@ -279,7 +279,7 @@ def test_fazer_os_cinquenta_cobre_os_conceitos_de_make(curriculum, pack):
 
 
 def test_o_trilho_certo_avalia_o_exercicio(tmp_path):
-    """Um exercício de Makefile tem de ser avaliado pelo MakeRunner."""
+    """A Makefile exercise has to be evaluated by the MakeRunner."""
     from ft42 import app
     from ft42.core.makeex import MakeRunner as MR
     from ft42.core.shellex import ShellRunner as SR
@@ -291,7 +291,7 @@ def test_o_trilho_certo_avalia_o_exercicio(tmp_path):
 
 
 # ===========================================================================
-#  Erros de conteúdo
+#  Content errors
 # ===========================================================================
 
 
