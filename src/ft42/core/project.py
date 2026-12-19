@@ -1,17 +1,17 @@
-"""Testers de projeto: descoberta, contrato e pipeline.
+"""Project testers: discovery, contract and pipeline.
 
-Um projeto da 42 não é um exercício: é uma pasta com um Makefile, vários
-ficheiros, e um subject que diz o que tem de estar lá. Avaliá-lo é correr um
-pipeline, e é isso que este módulo faz.
+A 42 project is not an exercise: it is a folder with a Makefile, several files,
+and a subject that says what has to be there. Evaluating it is running a
+pipeline, and that is what this module does.
 
-A ideia que torna tudo isto possível é **o subject como dados**. Cada projeto
-tem um `subject.toml` que declara os ficheiros obrigatórios, as funções
-externas permitidas, os protótipos esperados e as regras do Makefile. O
-relatório é o diff entre a realidade e esse contrato — e é daí que saem as
-dicas do que falta.
+The idea that makes all this possible is **the subject as data**. Each project
+has a `subject.toml` that declares the required files, the allowed external
+functions, the expected prototypes and the Makefile rules. The report is the
+diff between reality and that contract — and that is where the hints of what is
+missing come from.
 
-O pipeline é o de uma avaliação real, com fail-fast ordenado: não vale a pena
-testar funções se o projeto não compila.
+The pipeline is a real evaluation's, with ordered fail-fast: there is no point
+testing functions if the project does not compile.
 """
 
 from __future__ import annotations
@@ -31,43 +31,43 @@ DEFAULT_PROJECTS = Path(__file__).resolve().parents[3] / "packs" / "projetos"
 
 
 class SubjectError(ValueError):
-    """Erro no contrato de um projeto, não no código do aluno."""
+    """An error in a project's contract, not in the student's code."""
 
 
 # ---------------------------------------------------------------------------
-#  O contrato
+#  The contract
 # ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
 class Prototype:
-    """Um protótipo que o subject exige, tal como o declara."""
+    """A prototype the subject requires, as it declares it."""
 
     name: str
     declaration: str
-    """A linha exacta do subject, ex. `unsigned int ft_lstsize(t_list *lst);`"""
+    """The exact line from the subject, e.g. `unsigned int ft_lstsize(t_list *lst);`"""
 
     @property
     def normalized(self) -> str:
-        """Sem espaços a mais, para comparar com o que está no header."""
+        """Without extra spaces, to compare with what is in the header."""
         return normalize_prototype(self.declaration)
 
 
 def normalize_prototype(text: str) -> str:
-    """Reduz um protótipo à sua forma comparável.
+    """Reduces a prototype to its comparable form.
 
-    Remove espaços redundantes e o `;` final, junta o `*` ao tipo, e descarta os
-    nomes dos parâmetros — que não fazem parte da assinatura. Assim
-    `char *ft_strdup(const char *s)` e `char   *ft_strdup(const char *str)`
-    comparam como iguais, mas `unsigned int ft_lstsize(t_list *)` e
-    `int ft_lstsize(t_list *)` não.
+    Removes redundant spaces and the trailing `;`, joins the `*` to the type,
+    and drops the parameter names — which are not part of the signature. So
+    `char *ft_strdup(const char *s)` and `char   *ft_strdup(const char *str)`
+    compare as equal, but `unsigned int ft_lstsize(t_list *)` and
+    `int ft_lstsize(t_list *)` do not.
     """
     text = text.strip().rstrip(";").strip()
     text = re.sub(r"\s+", " ", text)
     head, _, rest = text.partition("(")
     args, _, _ = rest.rpartition(")")
 
-    # Nome da função: a última palavra da cabeça, sem asteriscos.
+    # The function's name: the last word of the head, without asterisks.
     head = head.replace("*", " * ")
     pieces = [p for p in head.split() if p]
     if not pieces:
@@ -83,8 +83,8 @@ def normalize_prototype(text: str) -> str:
         if arg == "void":
             cleaned.append("void")
             continue
-        # Descarta o nome do parâmetro: a última palavra, se for um identificador
-        # simples e não fizer parte do tipo.
+        # Drops the parameter's name: the last word, if it is a simple
+        # identifier and not part of the type.
         arg = re.sub(r"\s+", " ", arg).replace(" *", "*").replace("* ", "*")
         tokens = re.findall(r"[A-Za-z_][A-Za-z0-9_]*|\*+|\[\]|\(|\)", arg)
         if len(tokens) > 1 and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", tokens[-1]):
@@ -99,25 +99,25 @@ def normalize_prototype(text: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class Subject:
-    """O contrato de um projeto, lido de um `subject.toml`."""
+    """A project's contract, read from a `subject.toml`."""
 
     id: str
     name: str
     version: str
-    """Que versão do subject este contrato descreve. Os subjects mudam."""
+    """Which version of the subject this contract describes. The subjects change."""
     produces: str = ""
-    """O que o `make` tem de produzir: `libft.a`, `push_swap`, …
+    """What `make` has to produce: `libft.a`, `push_swap`, …
 
-    **Vazio** quando o projeto não leva Makefile. O get_next_line é assim: a
-    moulinette compila as fontes com um `main` próprio e um `-D BUFFER_SIZE`,
-    e as fases de build e limpeza não se aplicam.
+    **Empty** when the project has no Makefile. get_next_line is like that: the
+    moulinette compiles the sources with its own `main` and a `-D BUFFER_SIZE`,
+    and the build and clean phases do not apply.
     """
 
     sources: tuple[str, ...] = ()
-    """Fontes a compilar quando não há Makefile."""
+    """Sources to compile when there is no Makefile."""
 
     defines: tuple[str, ...] = ()
-    """Valores a passar com `-D`, um build por cada. Ex. `BUFFER_SIZE=1`."""
+    """Values to pass with `-D`, one build each. E.g. `BUFFER_SIZE=1`."""
     required_files: tuple[str, ...] = ()
     forbidden_files: tuple[str, ...] = ()
     make_rules: tuple[str, ...] = ("all", "clean", "fclean", "re")
@@ -129,41 +129,41 @@ class Subject:
     bonus_prototypes: tuple[Prototype, ...] = ()
     detect_files: tuple[str, ...] = ()
     readme: bool = False
-    """O subject exige um `README.md` na raiz.
+    """The subject requires a `README.md` at the root.
 
-    Entrou nas versões recentes (libft 19.3, ft_printf 12.1, push_swap 1.2) e
-    é **verificado à parte** dos ficheiros obrigatórios de propósito: faltar um
-    README não é razão para parar de compilar, e tratá-lo como entregável
-    impedia o motor de reconhecer o projeto para lhe dizer o que falta.
+    It entered in the recent versions (libft 19.3, ft_printf 12.1, push_swap
+    1.2) and is **checked apart** from the required files on purpose: a missing
+    README is no reason to stop compiling, and treating it as a deliverable
+    stopped the engine from recognizing the project to tell it what is missing.
     """
-    """Ficheiros que **identificam** o projeto sem serem obrigatórios.
+    """Files that **identify** the project without being required.
 
-    Serve para reconhecer um projeto a que falta precisamente o entregável. O
-    Born2beroot entrega só o `signature.txt`: sem isto, uma pasta sem ele daria
-    "não reconheci nenhum projeto" em vez de "falta o signature.txt", que é a
-    coisa útil a dizer.
+    It serves to recognize a project that is missing precisely the deliverable.
+    Born2beroot delivers only `signature.txt`: without this, a folder without it
+    would give "I recognised no project" instead of "signature.txt is missing",
+    which is the useful thing to say.
     """
 
     audit_only: bool = False
-    """O projeto não se avalia de fora.
+    """The project is not evaluated from outside.
 
-    O Born2beroot é assim: não há código para compilar, o que se avalia é a
-    configuração de uma máquina virtual — e essa configuração está dentro da VM,
-    não nesta pasta. O ft42 gera um script de auditoria para correr lá dentro.
+    Born2beroot is like that: there is no code to compile, what is evaluated is
+    a virtual machine's setup — and that setup is inside the VM, not in this
+    folder. ft42 generates an audit script to run in there.
     """
 
     norm: bool = True
     linguagem: str = "c"
-    """`python` muda o pipeline inteiro: ver `pyprojeto`."""
+    """`python` changes the whole pipeline: see `pyprojeto`."""
     python: object = None
-    """O contrato de Python (`pyprojeto.ContratoPy`), quando a linguagem o é."""
+    """The Python contract (`pyprojeto.ContratoPy`), when the language is it."""
     notes: str = ""
     notes_en: str = ""
-    """As notas em inglês; o francês recua para elas."""
+    """The notes in English; French falls back to them."""
 
     @property
     def notas(self) -> str:
-        """As notas na língua actual (o português é o original)."""
+        """The notes in the current language (Portuguese is the original)."""
         return L(self.notes, self.notes_en or self.notes)
 
     @property
@@ -216,8 +216,8 @@ def load_subject(path: Path) -> Subject:
         from . import pyprojeto
 
         python = pyprojeto.le_contrato(data)
-        #: Os ficheiros de cada exercício são os entregáveis — e também o que
-        #: reconhece o projeto, mesmo quando falta algum.
+        #: Each exercise's files are the deliverables — and also what
+        #: recognizes the project, even when one is missing.
         obrigatorios = pyprojeto.ficheiros_obrigatorios(python)
         if "required_files" not in block:
             block["required_files"] = list(obrigatorios)
@@ -267,17 +267,17 @@ def load_subjects(root: Path | None = None) -> dict[str, Subject]:
 
 
 # ---------------------------------------------------------------------------
-#  Descoberta
+#  Discovery
 # ---------------------------------------------------------------------------
 
 
 def detect(path: Path, subjects: dict[str, Subject]) -> Subject | None:
-    """Qual projeto está nesta pasta.
+    """Which project is in this folder.
 
-    Pela presença dos ficheiros obrigatórios, não pelo nome da pasta: o teu
-    libft pode estar em `milestone00/Libft` e o de um colega em `Adm/ppoco`.
-    Escolhe o contrato com mais correspondências, para um projeto que inclui
-    outro (o ft_printf tem um `libft/`) não ser confundido.
+    By the presence of the required files, not by the folder's name: your libft
+    may be in `milestone00/Libft` and a classmate's in `Adm/ppoco`. It picks
+    the contract with the most matches, so a project that includes another
+    (ft_printf has a `libft/`) is not confused.
     """
     path = Path(path)
     best: Subject | None = None
@@ -287,22 +287,22 @@ def detect(path: Path, subjects: dict[str, Subject]) -> Subject | None:
             continue
         present = sum(1 for f in subject.required_files if (path / f).exists())
         if present != len(subject.required_files):
-            # Pode faltar justamente o entregável. Nesse caso reconhece-se o
-            # projeto por outro sinal, para se poder dizer o que falta.
+            # The deliverable itself may be missing. In that case the project
+            # is recognized by another sign, so what is missing can be said.
             pistas = sum(1 for f in subject.detect_files if (path / f).exists())
             if not pistas:
                 continue
             present = pistas
         else:
-            #: Dois projetos com os mesmos entregáveis (o call me maybe e o
-            #: RAG são ambos `src/` + `pyproject.toml`): desempata quem tem
-            #: mais pistas próprias.
+            #: Two projects with the same deliverables (call me maybe and RAG
+            #: are both `src/` + `pyproject.toml`): the tie goes to whoever has
+            #: more of its own clues.
             proprias = [f for f in subject.detect_files
                         if f not in subject.required_files]
             achadas = sum(1 for f in proprias if (path / f).exists())
             present += 0.1 * achadas
-            #: E o Codexion e o push_swap só exigem um Makefile: quem tem
-            #: pistas próprias e nenhuma está presente perde o empate.
+            #: And Codexion and push_swap only require a Makefile: whoever has
+            #: its own clues and none is present loses the tie.
             if proprias and not achadas:
                 present -= 0.05
         if present > best_score:
@@ -317,7 +317,7 @@ def detect(path: Path, subjects: dict[str, Subject]) -> Subject | None:
 
 @dataclass(slots=True)
 class Context:
-    """O que as fases partilham."""
+    """What the phases share."""
 
     subject: Subject
     source: Path
@@ -325,13 +325,13 @@ class Context:
     report: Report
     bonus: bool = False
     functions: list[str] = field(default_factory=list)
-    """Funções que o projeto realmente define."""
+    """Functions the project actually defines."""
     harness: Path | None = None
-    """Pasta com os testes de função deste projeto."""
+    """Folder with this project's function tests."""
 
 
 def check_deliverables(ctx: Context) -> bool:
-    """Fase 1: os ficheiros obrigatórios estão lá? E os proibidos, fora?"""
+    """Phase 1: are the required files there? And the forbidden ones, out?"""
     missing = [f for f in ctx.subject.required_files
                if not (ctx.work / f).exists()]
     if missing:
@@ -347,14 +347,14 @@ def check_deliverables(ctx: Context) -> bool:
         ))
         return False
 
-    # Olha para o ORIGINAL, não para a cópia: a sandbox descarta `.o` e `.a`
-    # por desenho — é o que impede um artefacto esquecido de fazer o teste
-    # passar — e por isso a cópia nunca os teria.
+    # Look at the ORIGINAL, not the copy: the sandbox discards `.o` and `.a` by
+    # design — it is what stops a forgotten artefact from making the test pass —
+    # and so the copy would never have them.
     #
-    # E só conta os ficheiros que o git **segue**. Um `.o` ignorado pelo
-    # .gitignore não é entregue, e acusá-lo é um falso positivo: aconteceu com
-    # o ft_printf e o push_swap, onde os objectos estavam em disco de uma
-    # compilação e devidamente ignorados.
+    # And it only counts the files git **tracks**. A `.o` ignored by .gitignore
+    # is not delivered, and accusing it is a false positive: it happened with
+    # ft_printf and push_swap, where the objects were on disk from a compilation
+    # and duly ignored.
     tracked = tracked_files(ctx.source)
     for pattern in ctx.subject.forbidden_files:
         if tracked is None:
@@ -383,11 +383,11 @@ def check_deliverables(ctx: Context) -> bool:
 
 
 def check_readme(ctx: Context) -> bool:
-    """Fase: o `README.md` que os subjects recentes exigem na raiz.
+    """Phase: the `README.md` that recent subjects require at the root.
 
-    Não bloqueia. Duas verificações, e a segunda é a que ninguém faz: a
-    primeira linha tem de estar em itálico e dizer que o projeto faz parte do
-    currículo da 42. O subject escreve-a por extenso, e a avaliação olha.
+    It does not block. Two checks, and the second is the one no one does: the
+    first line has to be in italics and say the project is part of the 42
+    curriculum. The subject writes it in full, and the evaluation looks.
     """
     if not ctx.subject.readme:
         return True
@@ -434,7 +434,7 @@ def check_readme(ctx: Context) -> bool:
 
 
 def check_norm(ctx: Context) -> bool:
-    """Fase 2: norminette. Falhar a norma é zero na moulinette."""
+    """Phase 2: norminette. Failing the Norm is zero on the moulinette."""
     if not ctx.subject.norm:
         return True
     if not runner.tool_available("norminette"):
@@ -452,11 +452,10 @@ def check_norm(ctx: Context) -> bool:
     sources = delivered_sources(ctx.work, ctx.subject.required_files)
     if not sources:
         return True
-    # Caminhos RELATIVOS, de propósito: o norminette imprime o nome tal como o
-    # recebe, e com caminhos absolutos dois `libft.h` em pastas diferentes
-    # apareciam como o mesmo ficheiro — o relatório dizia 41 erros num ficheiro
-    # que tem 1. Apanhado ao correr contra um libft com uma cópia de entrega
-    # antiga lá dentro.
+    # RELATIVE paths, on purpose: norminette prints the name as it receives it,
+    # and with absolute paths two `libft.h` in different folders appeared as the
+    # same file — the report said 41 errors in a file that has 1. Caught by
+    # running against a libft with an old submission copy inside it.
     relative = [str(s.relative_to(ctx.work)) for s in sources]
     result = runner.run(
         ["norminette", *relative], cwd=ctx.work, timeout=240
@@ -471,16 +470,15 @@ def check_norm(ctx: Context) -> bool:
             bad[current].append(line.strip())
 
     for name, errors in bad.items():
-        #: A linha do primeiro erro, que o norminette diz e que o relatório
-        #: deitava fora. "Norma: libft.h" quando tinha "libft.h:63" na mão —
-        #: saber a linha é a diferença entre corrigir e procurar.
+        #: The line of the first error, which norminette gives and the report
+        #: threw away. "Norm: libft.h" when it had "libft.h:63" in hand —
+        #: knowing the line is the difference between fixing and searching.
         primeira = _linha_do_erro(errors[0]) if errors else None
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
             title=L(f"Norma: {name}", f"Norm: {name}"),
-            #: A linha não se repete aqui: o relatório já a imprime a seguir
-            #: ao título, em `ficheiro:linha`, que é a forma que se cola num
-            #: editor.
+            #: The line is not repeated here: the report already prints it after
+            #: the title, as `file:line`, which is the form you paste into an editor.
             why=L(f"{len(errors)} erro(s) de norma.",
                 f"{len(errors)} norm error(s)."),
             fix=L("Corre `norminette` nesse ficheiro e corrige de cima para baixo.",
@@ -493,19 +491,19 @@ def check_norm(ctx: Context) -> bool:
 
 
 def _linha_do_erro(erro: str) -> int | None:
-    """O número de linha que o norminette põe numa mensagem de erro.
+    """The line number norminette puts in an error message.
 
-    A forma é `Error: NOME  (line:  63, col:  25): descrição`.
+    The form is `Error: NOME  (line:  63, col:  25): descrição`.
     """
     achado = re.search(r"line:\s*(\d+)", erro)
     return int(achado.group(1)) if achado else None
 
 
 def tracked_files(root: Path) -> list[Path] | None:
-    """Ficheiros que o git segue, relativos à raiz. `None` fora de um repo.
+    """Files git tracks, relative to the root. `None` outside a repo.
 
-    É esta a lista que a moulinette vê: o que está em disco mas ignorado não é
-    entregue.
+    It is this list the moulinette sees: what is on disk but ignored is not
+    delivered.
     """
     result = runner.run(["git", "-C", str(root), "ls-files", "-z"], timeout=60)
     if not result.ok or not result.stdout:
@@ -514,15 +512,15 @@ def tracked_files(root: Path) -> list[Path] | None:
 
 
 def project_copies(root: Path, required: tuple[str, ...]) -> list[Path]:
-    """Subpastas que são elas próprias cópias do projeto.
+    """Subfolders that are themselves copies of the project.
 
-    Têm Makefile e os ficheiros obrigatórios. Uma entrega antiga guardada em
-    `pronto/entrega_2/` é o caso típico.
+    They have a Makefile and the required files. An old submission kept in
+    `pronto/entrega_2/` is the typical case.
     """
-    # Com um contrato que exige só o Makefile, qualquer subpasta com um
-    # Makefile contaria como cópia — e o push_swap, que tem Makefiles em
-    # subpastas de testes, dava seis falsos positivos. Por isso exige-se mais
-    # do que um ficheiro para a correspondência valer.
+    # With a contract that requires only the Makefile, any subfolder with a
+    # Makefile would count as a copy — and push_swap, which has Makefiles in
+    # test subfolders, gave six false positives. So more than one file is
+    # required for the match to count.
     if len(required) < 2:
         return []
     found: list[Path] = []
@@ -537,21 +535,21 @@ def project_copies(root: Path, required: tuple[str, ...]) -> list[Path]:
 
 
 def delivered_sources(root: Path, required: tuple[str, ...] = ()) -> list[Path]:
-    """Os ficheiros que o projeto entrega, para a norma e para o relatório.
+    """The files the project delivers, for the Norm and for the report.
 
-    Exclui as pastas que começam por ponto. Num libft real encontrámos um
-    `.lixo/` com rascunhos antigos, e varrer tudo dava 119 ficheiros em vez dos
-    44 do projeto — a norma passava a falar de código que ninguém entrega.
+    Excludes the folders starting with a dot. In a real libft we found a
+    `.lixo/` with old drafts, and sweeping everything gave 119 files instead of
+    the project's 44 — the Norm started talking about code no one delivers.
 
-    Exclui também as **cópias do projeto** em subpastas. O norminette imprime
-    só o nome base do ficheiro, por isso dois `libft.h` em pastas diferentes
-    apareciam como o mesmo e o relatório somava os erros dos dois: dizia 41
-    erros num ficheiro que tem 1.
+    It also excludes the **copies of the project** in subfolders. norminette
+    prints only the file's base name, so two `libft.h` in different folders
+    appeared as the same and the report summed the errors of both: it said 41
+    errors in a file that has 1.
 
-    Isto não é só cosmético: a moulinette clona o repositório inteiro, por isso
-    ficheiros a mais são um problema a sério. Mas é um problema **diferente** de
-    "o teu código não passa a norma", e o relatório diz as duas coisas em
-    separado.
+    This is not just cosmetic: the moulinette clones the whole repository, so
+    extra files are a serious problem. But it is a **different** problem from
+    "your code does not pass the Norm", and the report says the two things
+    separately.
     """
     excluded = [p for p in project_copies(root, required)]
     found: list[Path] = []
@@ -566,13 +564,12 @@ def delivered_sources(root: Path, required: tuple[str, ...] = ()) -> list[Path]:
 
 
 def check_strays(ctx: Context) -> bool:
-    """Fontes em pastas que o projeto não devia entregar.
+    """Sources in folders the project should not deliver.
 
-    Duas coisas diferentes, e as duas aparecem no relatório em separado:
-    rascunhos em pastas escondidas, e **cópias do próprio projeto** em
-    subpastas. A segunda é mais traiçoeira: uma entrega antiga em
-    `pronto/entrega_2/` tem o seu próprio `libft.h` que também falha a norma, e
-    a moulinette clona tudo.
+    Two different things, and both appear in the report separately: drafts in
+    hidden folders, and **copies of the project itself** in subfolders. The
+    second is more treacherous: an old submission in `pronto/entrega_2/` has its
+    own `libft.h` that also fails the Norm, and the moulinette clones everything.
     """
     copies = [
         str(p.relative_to(ctx.work))
@@ -625,7 +622,7 @@ def check_strays(ctx: Context) -> bool:
 
 
 def check_build(ctx: Context) -> bool:
-    """Fase 3: compila, não faz relink, e as regras existem."""
+    """Phase 3: it compiles, does not relink, and the rules exist."""
     if not ctx.subject.produces:
         return check_build_without_make(ctx)
     makefile = ctx.work / "Makefile"
@@ -730,12 +727,12 @@ def check_build(ctx: Context) -> bool:
 
 
 def check_build_without_make(ctx: Context) -> bool:
-    """Compila as fontes à mão, uma vez por valor de `-D`.
+    """Compiles the sources by hand, once per `-D` value.
 
-    É o que a moulinette faz num projeto sem Makefile: junta as tuas fontes a um
-    `main` dela e compila com as flags e os defines do subject. O
-    get_next_line é testado com vários `BUFFER_SIZE` precisamente porque o
-    tamanho do buffer é onde os bugs se esondem.
+    It is what the moulinette does in a project without a Makefile: it joins
+    your sources to a `main` of its own and compiles with the subject's flags
+    and defines. get_next_line is tested with several `BUFFER_SIZE` precisely
+    because the buffer size is where the bugs hide.
     """
     sources = [ctx.work / f for f in ctx.subject.sources]
     faltam = [f for f, p in zip(ctx.subject.sources, sources) if not p.exists()]
@@ -752,9 +749,9 @@ def check_build_without_make(ctx: Context) -> bool:
         ))
         return False
 
-    # Um objecto por fonte. `cc -c a.c b.c -o algo` é inválido: não se pode dar
-    # `-o` com `-c` e vários ficheiros ao mesmo tempo, e a primeira versão disto
-    # reportava "não compila" em código perfeitamente correcto.
+    # One object per source. `cc -c a.c b.c -o algo` is invalid: you cannot give
+    # `-o` with `-c` and several files at the same time, and the first version
+    # of this reported "does not compile" on perfectly correct code.
     build = ctx.work / ".ft42-build"
     build.mkdir(exist_ok=True)
     defines = list(ctx.subject.defines) or [""]
@@ -788,7 +785,7 @@ def check_build_without_make(ctx: Context) -> bool:
 
 
 def _expanded_targets(text: str) -> set[str]:
-    """Alvos escritos como `$(NAME):`, resolvendo a variável."""
+    """Targets written as `$(NAME):`, resolving the variable."""
     variables = dict(
         re.findall(r"^\s*([A-Za-z_]\w*)\s*[:?+]?=\s*(.*)$", text, re.MULTILINE)
     )
@@ -800,7 +797,7 @@ def _expanded_targets(text: str) -> set[str]:
     return found
 
 
-#: O que o compilador pode pôr no lugar de uma função permitida.
+#: What the compiler may put in place of an allowed function.
 TROCAS_DO_COMPILADOR = {
     "printf": {"puts", "putchar"},
     "fprintf": {"fputs", "fputc", "fwrite"},
@@ -809,7 +806,7 @@ TROCAS_DO_COMPILADOR = {
 
 
 def check_forbidden(ctx: Context) -> bool:
-    """Fase 4: funções externas contra a lista do subject, por `nm -u`."""
+    """Phase 4: external functions against the subject's list, via `nm -u`."""
     if ctx.subject.allowed is None or not ctx.subject.produces:
         return True
     produced = ctx.work / ctx.subject.produces
@@ -819,9 +816,9 @@ def check_forbidden(ctx: Context) -> bool:
     from .cex import external_symbols
 
     permitted = {f.strip() for f in ctx.subject.allowed if f.strip()}
-    #: O compilador troca chamadas por outras equivalentes: um
-    #: `printf("x\n")` sai `puts`, um `fprintf(stderr, "Error\n")` sai
-    #: `fwrite`. Acusar isso seria acusar código certo.
+    #: The compiler swaps calls for equivalent ones: a `printf("x\n")` comes
+    #: out `puts`, an `fprintf(stderr, "Error\n")` comes out `fwrite`. Accusing
+    #: that would be accusing correct code.
     for pedida, trocas in TROCAS_DO_COMPILADOR.items():
         if pedida in permitted:
             permitted |= trocas
@@ -830,7 +827,7 @@ def check_forbidden(ctx: Context) -> bool:
         s for s in used
         if s not in permitted
         and not s.startswith(("__", "_GLOBAL"))
-        and s not in {"memcpy", "memset"}  # o compilador pode gerá-las
+        and s not in {"memcpy", "memset"}  # the compiler may generate them
     ]
     if extra:
         ctx.report.add(Finding(
@@ -850,18 +847,18 @@ def check_forbidden(ctx: Context) -> bool:
 
 
 def check_prototypes(ctx: Context) -> bool:
-    """Fase 5: as assinaturas no header são as que o subject exige.
+    """Phase 5: the signatures in the header are the ones the subject requires.
 
-    Esta fase existe por um caso real, e a história dele mudou de lado quando
-    o subject foi lido a sério: o `libft.h` deste repositório declara
-    `unsigned int ft_lstsize(t_list *lst);`, este contrato dizia `int`, e o
-    motor acusava um protótipo errado. O subject **19.3 pede `unsigned int`** —
-    quem estava errado era o contrato, não o aluno.
+    This phase exists because of a real case, and its story switched sides when
+    the subject was read seriously: this repository's `libft.h` declares
+    `unsigned int ft_lstsize(t_list *lst);`, this contract said `int`, and the
+    engine accused a wrong prototype. The subject **19.3 asks for `unsigned
+    int`** — the one who was wrong was the contract, not the student.
 
-    A fase continua a ser necessária (um tipo de retorno trocado passa pelo
-    norminette e é rejeitado pela moulinette), e ganhou uma lição: um contrato
-    escrito de memória acusa gente inocente. Os factos vêm do subject, pelo
-    `tools/ler_subject.py`, com a versão registada em `version`.
+    The phase is still needed (a swapped return type passes norminette and is
+    rejected by the moulinette), and it gained a lesson: a contract written from
+    memory accuses innocent people. The facts come from the subject, through
+    `tools/ler_subject.py`, with the version recorded in `version`.
     """
     if not ctx.subject.prototypes or not ctx.subject.header:
         return True
@@ -881,9 +878,9 @@ def check_prototypes(ctx: Context) -> bool:
     declared = header_prototypes(header.read_text(errors="replace"))
 
     wanted = list(ctx.subject.prototypes)
-    # Os de bónus verificam-se quando **estão declarados**, mesmo sem regra
-    # `bonus`. Se o header os declara, têm de estar certos — e era assim que o
-    # um tipo de retorno trocado passava sem ser visto.
+    # The bonus ones are checked when they are **declared**, even without a
+    # `bonus` rule. If the header declares them, they have to be right — and
+    # that was how a swapped return type passed unnoticed.
     wanted += [
         p for p in ctx.subject.bonus_prototypes
         if ctx.bonus or p.name in declared
@@ -927,14 +924,14 @@ def check_prototypes(ctx: Context) -> bool:
 
 
 def header_prototypes(text: str) -> dict[str, str]:
-    """Os protótipos declarados num header, por nome de função.
+    """The prototypes declared in a header, by function name.
 
-    A primeira versão usava uma expressão regular com `DOTALL`, e o `.` passou a
-    corresponder a mudanças de linha — o resultado foi engolir o header inteiro
-    como se fosse um protótipo só. Apanhado ao correr contra um libft real.
+    The first version used a regular expression with `DOTALL`, and `.` started
+    matching newlines — the result was swallowing the whole header as if it were
+    a single prototype. Caught by running against a real libft.
 
-    Agora: tira comentários e linhas de pré-processador, junta as continuações,
-    e divide por `;`. Cada pedaço que tenha parêntesis é um protótipo.
+    Now: it strips comments and preprocessor lines, joins the continuations, and
+    splits on `;`. Each piece with parentheses is a prototype.
     """
     text = re.sub(r"/\*.*?\*/", " ", text, flags=re.DOTALL)
     text = re.sub(r"//[^\n]*", " ", text)
@@ -952,7 +949,7 @@ def header_prototypes(text: str) -> dict[str, str]:
             continue
         if chunk.startswith(("typedef", "struct", "union", "enum")):
             continue
-        # O nome é o identificador imediatamente antes do primeiro parêntesis.
+        # The name is the identifier immediately before the first parenthesis.
         match = re.search(r"([A-Za-z_]\w*)\s*\(", chunk)
         if match is None:
             continue
@@ -960,24 +957,24 @@ def header_prototypes(text: str) -> dict[str, str]:
     return found
 
 
-#: As pastas que o ft42 cria dentro da cópia: o harness compilado e os objectos
-#: com sanitizer. **Não são do aluno**, e contá-las fazia o `make clean` dele
-#: parecer errado — um falso-FAIL que a própria ferramenta introduzia.
+#: The folders ft42 creates inside the copy: the compiled harness and the
+#: sanitizer objects. **They are not the student's**, and counting them made
+#: their `make clean` look wrong — a false FAIL the tool itself introduced.
 _NOSSAS = ".ft42-"
 
 
 def nossos(path: Path) -> bool:
-    """Se este caminho está numa pasta de trabalho do ft42."""
+    """Whether this path is in an ft42 work folder."""
     return any(parte.startswith(_NOSSAS) for parte in path.parts)
 
 
 def objetos_do_aluno(root: Path) -> list[Path]:
-    """Os `.o` que o projeto deixou, sem contar os nossos."""
+    """The `.o` the project left, not counting ours."""
     return [p for p in root.rglob("*.o") if not nossos(p.relative_to(root))]
 
 
 def check_clean(ctx: Context) -> bool:
-    """Fase 6: `clean` e `fclean` fazem o que dizem."""
+    """Phase 6: `clean` and `fclean` do what they say."""
     if not ctx.subject.produces:
         return True
     produced = ctx.work / ctx.subject.produces
@@ -1028,14 +1025,14 @@ def check_clean(ctx: Context) -> bool:
 
 
 def check_functions(ctx: Context) -> bool:
-    """Fase 7: cada função comparada com a sua referência.
+    """Phase 7: each function compared with its reference.
 
-    Cada função corre no **seu processo**. Um `ft_strdup` que rebenta não pode
-    levar consigo os testes das outras 42 — é o mesmo princípio da atribuição:
-    um problema num sítio não deve esconder o estado dos outros.
+    Each function runs in **its own process**. An `ft_strdup` that crashes
+    cannot take the other 42's tests with it — it is the same principle as
+    attribution: a problem in one place must not hide the state of the others.
 
-    Os testes vivem em `packs/projetos/<projeto>/harness/teste_<nome>.c` e são
-    compilados contra o `libft.a` do aluno.
+    The tests live in `packs/projetos/<project>/harness/teste_<name>.c` and are
+    compiled against the student's `libft.a`.
     """
     harness = ctx.harness
     if harness is None or not harness.is_dir():
@@ -1051,17 +1048,17 @@ def check_functions(ctx: Context) -> bool:
     if not testes:
         return True
 
-    #: As de bónus são opcionais: se não estiverem no projeto, não se aponta
-    #: nada. Só as obrigatórias é que geram a dica do que falta.
+    #: The bonus ones are optional: if they are not in the project, nothing is
+    #: flagged. Only the required ones generate the hint of what is missing.
     opcionais = {p.name for p in ctx.subject.bonus_prototypes}
-    #: Nomes de função que o subject exige. Um ficheiro de teste cujo nome não
-    #: esteja aqui agrupa casos (`teste_ft_printf_ptr.c`) e corre sempre.
+    #: Function names the subject requires. A test file whose name is not here
+    #: groups cases (`teste_ft_printf_ptr.c`) and always runs.
     exigidas = {p.name for p in ctx.subject.prototypes} | opcionais
 
     build = ctx.work / ".ft42-harness"
     build.mkdir(exist_ok=True)
-    # A infraestrutura é partilhada por todos os projetos; os `teste_*.c` são
-    # de cada um. Antes estava duplicada por projeto.
+    # The infrastructure is shared by every project; the `teste_*.c` are each
+    # one's own. Before it was duplicated per project.
     for pasta in (DEFAULT_PROJECTS / "comum", harness):
         for extra in ("ft42.h", "main.c"):
             origem = pasta / extra
@@ -1094,11 +1091,11 @@ def check_functions(ctx: Context) -> bool:
             alvo,
             cwd=build,
             include_dirs=[build, ctx.work],
-            # O harness testa casos que o compilador recusa avisar sobre, como
-            # `%s` com NULL: é comportamento indefinido pela norma, mas a
-            # moulinette testa-o e o glibc imprime `(null)`. Estas duas flags
-            # valem **só para o harness**; o código do aluno continua a ser
-            # compilado com `-Wall -Wextra -Werror` inteiros.
+            # The harness tests cases the compiler refuses to warn about, like
+            # `%s` with NULL: it is undefined behaviour by the standard, but the
+            # moulinette tests it and glibc prints `(null)`. These two flags
+            # apply **only to the harness**; the student's code is still
+            # compiled with the full `-Wall -Wextra -Werror`.
             extra_flags=["-Wno-format-overflow", "-Wno-format-truncation"],
             libs=[str(produced), *extra_libs],
             jaula=ctx.work,
@@ -1166,21 +1163,22 @@ def check_functions(ctx: Context) -> bool:
 
 
 def check_memory(ctx: Context) -> bool:
-    """Fase 8: memory safety, com a culpa atribuída.
+    """Phase 8: memory safety, with the fault attributed.
 
-    Era o buraco maior da ferramenta: as flags do sanitizer existiam em
-    `runner.SANITIZE`, o módulo que atribui a culpa existia e estava testado, e
-    **nada chamava nenhum dos dois**. Memory safety é um dos quatro requisitos
-    declarados deste projeto, e o pipeline só dizia ao aluno para correr o
-    sanitizer ele próprio.
+    It was the tool's biggest hole: the sanitizer flags existed in
+    `runner.SANITIZE`, the module that attributes the fault existed and was
+    tested, and **nothing called either of the two**. Memory safety is one of
+    this project's four declared requirements, and the pipeline only told the
+    student to run the sanitizer themselves.
 
-    Recompila-se o harness com `-fsanitize=address,undefined`, corre-se, e a
-    saída passa pelo `Attributor`. **É aqui que a atribuição ganha sentido:** o
-    `main.c` do harness pode ter a sua própria fuga, e culpar o aluno por ela é
-    exactamente o falso-FAIL da francinette que motivou este projeto inteiro.
+    The harness is recompiled with `-fsanitize=address,undefined`, run, and the
+    output goes through the `Attributor`. **It is here that attribution makes
+    sense:** the harness's `main.c` may have its own leak, and blaming the
+    student for it is exactly the francinette false FAIL that motivated this
+    whole project.
 
-    Uma fuga do harness sai como `Fault.HARNESS` e **não conta contra a pessoa**
-    (`Report.exit_code == 2`, não 1).
+    A harness leak comes out as `Fault.HARNESS` and **does not count against the
+    person** (`Report.exit_code == 2`, not 1).
     """
     harness = ctx.harness
     if harness is None or not harness.is_dir() or not ctx.subject.produces:
@@ -1192,9 +1190,9 @@ def check_memory(ctx: Context) -> bool:
     if not testes:
         return True
 
-    #: Sem a `libasan` o `-fsanitize=address` falha a ligar, e esta fase ficava
-    #: silenciosamente sem fazer nada. Um teste que não corre tem de o dizer:
-    #: senão lê-se como "não há fugas".
+    #: Without `libasan` the `-fsanitize=address` fails to link, and this phase
+    #: silently did nothing. A test that does not run has to say so: otherwise
+    #: it reads as "there are no leaks".
     if not runner.sanitizer_works():
         ctx.report.add(Finding(
             severity=Severity.WARN,
@@ -1222,10 +1220,10 @@ def check_memory(ctx: Context) -> bool:
             if origem.exists():
                 (build / extra).write_text(origem.read_text())
 
-    #: O `.a` do aluno foi compilado **sem** sanitizer, e o ASan consegue
-    #: instrumentar só o que vê. Para apanhar as fugas do código do aluno é
-    #: preciso recompilar as fontes dele com o sanitizer, em vez de ligar o
-    #: arquivo já feito.
+    #: The student's `.a` was compiled **without** a sanitizer, and ASan can
+    #: only instrument what it sees. To catch the leaks in the student's code
+    #: their sources must be recompiled with the sanitizer, instead of linking
+    #: the already-built archive.
     fontes = [
         f for f in sorted(ctx.work.glob("*.c"))
         if not f.name.startswith(("main", "test"))
@@ -1237,17 +1235,17 @@ def check_memory(ctx: Context) -> bool:
         student_roots=[ctx.work],
         harness_roots=[build, DEFAULT_PROJECTS],
         student_files=[f.name for f in fontes],
-        #: O harness é nosso e há um teste que o prova livre de fugas contra um
-        #: libft real. É essa premissa que torna uma fuga atribuível: sem ela,
-        #: `malloc ← ft_strdup ← teste` não se distingue de "o teste não
-        #: libertou", e não se podia culpar ninguém.
+        #: The harness is ours and there is a test that proves it leak-free
+        #: against a real libft. It is that premise that makes a leak
+        #: attributable: without it, `malloc ← ft_strdup ← teste` is not
+        #: distinguishable from "the test did not free", and no one could be blamed.
         trust_harness=True,
     )
 
-    #: As fontes do aluno compilam-se **uma vez**. A primeira versão
-    #: recompilava-as por cada um dos 43 testes, e a avaliação do libft levava
-    #: 67 segundos em vez de 25 — numa ferramenta que se corre antes de cada
-    #: entrega, isso é tempo que se paga muitas vezes.
+    #: The student's sources are compiled **once**. The first version
+    #: recompiled them for each of the 43 tests, and the libft evaluation took
+    #: 67 seconds instead of 25 — in a tool run before every submission, that is
+    #: time paid many times over.
     objetos: list[Path] = []
     for fonte in fontes:
         objeto = build / (fonte.stem + ".asan.o")
@@ -1256,8 +1254,8 @@ def check_memory(ctx: Context) -> bool:
             extra_flags=["-c"], sanitize=True, timeout=120.0, jaula=ctx.work,
         )
         if not compilado.ok:
-            #: Não compilar com sanitizer não é um achado contra o aluno: a
-            #: fase das funções já compilou sem ele e reportou o que houvesse.
+            #: Not compiling with the sanitizer is not a finding against the
+            #: student: the functions phase already compiled without it and reported anything there was.
             return True
         objetos.append(objeto)
 
@@ -1285,16 +1283,16 @@ def check_memory(ctx: Context) -> bool:
             jaula=ctx.work,
         )
         if not compiled.ok:
-            #: Não compilar com sanitizer não é um achado contra o aluno: a
-            #: fase das funções já compilou sem ele e reportou o que houvesse.
+            #: Not compiling with the sanitizer is not a finding against the
+            #: student: the functions phase already compiled without it and reported anything there was.
             continue
 
-        #: `detect_leaks=1` é o padrão no Linux, mas vale declará-lo; o
-        #: `abort_on_error=0` deixa o programa acabar para se verem **todas** as
-        #: fugas e não só a primeira.
+        #: `detect_leaks=1` is the default on Linux, but it is worth declaring;
+        #: `abort_on_error=0` lets the program finish so **all** the leaks are
+        #: seen and not just the first.
         result = runner.run(
             [build / f"asan_{nome}"], cwd=build, timeout=60, jaula=ctx.work,
-            #: Sem RLIMIT_AS (o ASan reserva TB); o teto é o hard_rss_limit_mb.
+            #: No RLIMIT_AS (ASan reserves TB); the cap is hard_rss_limit_mb.
             limites=runner.SEM_LIMITE_DE_MEMORIA,
             env={"ASAN_OPTIONS":
                  "detect_leaks=1:abort_on_error=0:hard_rss_limit_mb=2048",
@@ -1317,7 +1315,7 @@ def check_memory(ctx: Context) -> bool:
     if not corridos:
         return True
 
-    #: Dedupe: a mesma fuga aparece em todos os testes que chamam a função.
+    #: Dedupe: the same leak appears in every test that calls the function.
     vistos: set[tuple] = set()
     limpo = True
     for achado in achados:
@@ -1336,7 +1334,7 @@ def _has_libbsd() -> bool:
 
 
 def check_symbols(ctx: Context) -> bool:
-    """Que funções o projeto realmente define. Alimenta a fase das funções."""
+    """Which functions the project actually defines. It feeds the functions phase."""
     if not ctx.subject.produces:
         return True
     produced = ctx.work / ctx.subject.produces
@@ -1364,15 +1362,15 @@ def check_symbols(ctx: Context) -> bool:
 
 
 def check_program(ctx: Context) -> bool:
-    """Fase 8: verificador próprio do projeto, quando existe.
+    """Phase 8: the project's own verifier, when it exists.
 
-    Alguns projetos produzem um **programa**, não uma biblioteca, e a sua
-    correcção não se verifica função a função: o push_swap avalia-se aplicando
-    as operações que imprime à pilha inicial e vendo se fica ordenada.
+    Some projects produce a **program**, not a library, and their correctness is
+    not checked function by function: push_swap is evaluated by applying the
+    operations it prints to the initial stack and seeing if it ends up sorted.
 
-    Essa lógica é específica de cada projeto e não pertence ao núcleo. Por isso,
-    se existir `packs/projetos/<id>/verificar.py` com uma função
-    `verificar(binario, report)`, é chamada aqui.
+    That logic is specific to each project and does not belong in the core. So,
+    if `packs/projetos/<id>/verificar.py` exists with a `verificar(binario,
+    report)` function, it is called here.
     """
     if not ctx.subject.produces:
         return True
@@ -1393,8 +1391,8 @@ def check_program(ctx: Context) -> bool:
     import sys
 
     carregado = importlib.util.module_from_spec(spec)
-    #: Registado antes de correr: um `@dataclass` no verificador procura o
-    #: seu módulo em `sys.modules`.
+    #: Registered before running: a `@dataclass` in the verifier looks for its
+    #: module in `sys.modules`.
     sys.modules[spec.name] = carregado
     spec.loader.exec_module(carregado)
     verificar = getattr(carregado, "verificar", None)
@@ -1403,8 +1401,8 @@ def check_program(ctx: Context) -> bool:
     return bool(verificar(produced, ctx.report))
 
 
-#: O pipeline, em ordem. Uma fase que devolve False pára o resto: não vale a
-#: pena testar funções se o projeto não compila.
+#: The pipeline, in order. A phase that returns False stops the rest: there is
+#: no point testing functions if the project does not compile.
 PIPELINE = (
     ("entregáveis", check_deliverables, True),
     ("ficheiros a mais", check_strays, False),
@@ -1421,9 +1419,9 @@ PIPELINE = (
 )
 
 
-#: O nome de cada fase na linha de comandos: `ft42 project --only build,program`.
-#: Em inglês e sem acentos, para se escrever sem pensar; o nome do PIPELINE
-#: continua a ser o que o relatório mostra.
+#: Each phase's name on the command line: `ft42 project --only build,program`.
+#: In English and without accents, to type without thinking; the PIPELINE name
+#: is still what the report shows.
 PHASE_IDS = {
     "entregáveis": "deliverables",
     "ficheiros a mais": "strays",
@@ -1439,8 +1437,8 @@ PHASE_IDS = {
     "limpeza": "clean",
 }
 
-#: O que cada fase verifica, para o `--list-phases`, em (pt, en): a língua
-#: escolhe-se quando se mostra, não quando se importa.
+#: What each phase checks, for `--list-phases`, in (pt, en): the language is
+#: chosen when shown, not when imported.
 PHASE_HELP = {
     "deliverables": ("os ficheiros obrigatórios estão lá",
                     "required files are there"),
@@ -1483,9 +1481,9 @@ def phase_id(name: str) -> str:
 
 
 def audit_script(subject: Subject) -> Path | None:
-    """O script de auditoria de um projeto, se houver.
+    """A project's audit script, if there is one.
 
-    Só os projetos que se avaliam **dentro** de uma máquina têm um.
+    Only the projects evaluated **inside** a machine have one.
     """
     caminho = DEFAULT_PROJECTS / subject.id / "auditoria.sh"
     return caminho if caminho.exists() else None
@@ -1501,16 +1499,16 @@ def evaluate(
     fail_fast: bool = False,
     listener=None,
 ) -> Report:
-    """Corre o pipeline sobre uma cópia isolada do projeto.
+    """Runs the pipeline over an isolated copy of the project.
 
-    Nunca escreve no original: é o que permite avaliar o projeto de um colega
-    e correr dois testes ao mesmo tempo.
+    It never writes to the original: it is what lets you evaluate a classmate's
+    project and run two tests at the same time.
 
-    `only` e `skip` escolhem fases pelo id (`PHASE_IDS`). As que bloqueiam
-    (entregáveis e build) correm sempre: sem elas não há nada para testar.
-    `fail_fast` pára na primeira fase que deixe uma falha. O `listener` recebe
-    `("phase", id)` ao começar cada fase, `("phase_end", id, ok, segundos)` ao
-    acabar, e o que o relatório emitir pelo meio.
+    `only` and `skip` choose phases by id (`PHASE_IDS`). The blocking ones
+    (deliverables and build) always run: without them there is nothing to test.
+    `fail_fast` stops at the first phase that leaves a failure. The `listener`
+    receives `("phase", id)` at the start of each phase, `("phase_end", id, ok,
+    seconds)` at the end, and whatever the report emits in between.
     """
     import time
 
@@ -1521,9 +1519,9 @@ def evaluate(
             listener(*evento)
 
 
-    #  Um projeto de auditoria não se avalia de fora. Em vez de correr um
-    #  pipeline que não se aplica e devolver um relatório vazio -- que se leria
-    #  como "está tudo bem" -- diz-se o que é preciso fazer.
+    #  An audit project is not evaluated from outside. Instead of running a
+    #  pipeline that does not apply and returning an empty report -- which would
+    #  read as "all is well" -- what needs doing is said.
     if subject.audit_only:
         script = audit_script(subject)
         report.add(Finding(
