@@ -1,8 +1,8 @@
-"""O conteúdo noutras línguas, por cima do original em português.
+"""The content in other languages, on top of the Portuguese original.
 
-Os packs foram escritos em português e continuam a ser a fonte: é lá que se
-acrescentam exercícios, casos e soluções. As traduções vivem à parte, em
-`packs/i18n/<língua>/`, com o mesmo `id` e só o texto que se lê:
+The packs were written in Portuguese and remain the source: that is where
+exercises, cases and solutions are added. The translations live apart, in
+`packs/i18n/<language>/`, with the same `id` and only the text that is read:
 
     [[exercise]]
     id = "shell/001"
@@ -12,12 +12,12 @@ acrescentam exercícios, casos e soluções. As traduções vivem à parte, em
     explanation = \"\"\"...\"\"\"
     cases = ["prints the current folder"]
 
-Ao carregar, a tradução substitui esses campos no exercício; tudo o resto (a
-solução, os casos, o nível) vem do original. Com `pt` não se aplica nada, e o
-português fica exactamente como estava.
+On loading, the translation replaces those fields in the exercise; everything
+else (the solution, the cases, the level) comes from the original. With `pt`
+nothing is applied, and the Portuguese stays exactly as it was.
 
-O que não tem tradução fica em português, e `em_falta` diz o quê: há um teste
-que exige que não falte nada em inglês.
+What has no translation stays in Portuguese, and `em_falta` says what: there is
+a test that requires nothing to be missing in English.
 """
 
 from __future__ import annotations
@@ -31,22 +31,22 @@ from pathlib import Path
 
 PASTA = Path(__file__).resolve().parents[3] / "packs" / "i18n"
 
-#: Os campos de texto que uma tradução pode trazer.
+#: The text fields a translation may bring.
 CAMPOS = ("title", "statement", "explanation")
 
-#: Para que língua se recua quando a pedida não tem tradução. O francês não
-#: tem enunciados; o inglês lê-se melhor do que o português para quem o
-#: escolheu.
+#: Which language to fall back to when the requested one has no translation.
+#: French has no statements; English reads better than Portuguese for whoever
+#: chose it.
 RECUO = {"fr": "en"}
 
 
 class TraducaoError(ValueError):
-    """Uma tradução que não bate com o original. Erro de conteúdo."""
+    """A translation that does not match the original. A content error."""
 
 
 @lru_cache(maxsize=None)
 def carrega(lang: str, raiz: Path = PASTA) -> dict[str, dict]:
-    """Todas as traduções de exercícios de uma língua, por id."""
+    """All a language's exercise translations, by id."""
     pasta = raiz / lang
     if not pasta.is_dir():
         return {}
@@ -69,10 +69,10 @@ def carrega(lang: str, raiz: Path = PASTA) -> dict[str, dict]:
 
 @lru_cache(maxsize=None)
 def textos(lang: str, raiz: Path = PASTA) -> dict:
-    """Os outros textos de conteúdo: conceitos, projetos, notas dos subjects.
+    """The other content texts: concepts, projects, subject notes.
 
-    `packs/i18n/<língua>/curriculum.toml` (nomes e descrições dos conceitos) e
-    `textos.toml` (o resto), lidos como estão.
+    `packs/i18n/<language>/curriculum.toml` (concept names and descriptions) and
+    `textos.toml` (the rest), read as they are.
     """
     juntos: dict = {}
     for nome in ("curriculum.toml", "textos.toml"):
@@ -84,7 +84,7 @@ def textos(lang: str, raiz: Path = PASTA) -> dict:
 
 
 def lingua_do_conteudo(lang: str) -> str | None:
-    """A língua cujas traduções se aplicam, ou `None` para o original."""
+    """The language whose translations apply, or `None` for the original."""
     if lang == "pt":
         return None
     if carrega(lang):
@@ -94,7 +94,7 @@ def lingua_do_conteudo(lang: str) -> str | None:
 
 
 def localiza(exercicio, lang: str):
-    """O exercício com o texto na língua pedida, se houver tradução."""
+    """The exercise with the text in the requested language, if there is a translation."""
     alvo = lingua_do_conteudo(lang)
     if alvo is None:
         return exercicio
@@ -120,7 +120,7 @@ def localiza(exercicio, lang: str):
 
 
 def em_falta(exercicios, lang: str) -> list[str]:
-    """O que ainda não está traduzido: `id` ou `id:campo`."""
+    """What is not translated yet: `id` or `id:field`."""
     traducoes = carrega(lang)
     falta: list[str] = []
     for e in exercicios:
@@ -129,8 +129,8 @@ def em_falta(exercicios, lang: str) -> list[str]:
             falta.append(e.id)
             continue
         if t.get("original"):
-            # O texto original já está nesta língua (os exames importados do
-            # 42_examshell): não há nada a traduzir.
+            # The original text is already in this language (the exams imported
+            # from 42_examshell): there is nothing to translate.
             continue
         for campo in CAMPOS:
             if getattr(e, campo, "") and not t.get(campo):
@@ -144,17 +144,18 @@ def em_falta(exercicios, lang: str) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-#  Traduções que envelhecem
+#  Translations that go stale
 # ---------------------------------------------------------------------------
 
-#: Ao lado de cada língua, a impressão digital do original de que cada
-#: tradução partiu. Quando o português muda, a impressão deixa de bater e o
-#: `test_traducao` diz qual — antes, a tradução ficava velha sem ninguém saber.
+#: Beside each language, the fingerprint of the original each translation
+#: started from. When the Portuguese changes, the fingerprint stops matching and
+#: `test_traducao` says which one — before, a translation went stale with nobody
+#: knowing.
 CARIMBOS = "carimbos.json"
 
 
 def impressao(exercicio) -> str:
-    """Uma impressão curta do texto original que se traduz."""
+    """A short fingerprint of the original text being translated."""
     import hashlib
 
     partes = [getattr(exercicio, c, "") or "" for c in CAMPOS]
@@ -173,7 +174,7 @@ def carimbos(lang: str, raiz: Path = PASTA) -> dict[str, str]:
 
 
 def carimba(exercicios, lang: str, raiz: Path = PASTA) -> int:
-    """Regista o original actual de cada tradução. Devolve quantos mudaram."""
+    """Records the current original of each translation. Returns how many changed."""
     import json
 
     traducoes = carrega(lang, raiz)
@@ -187,7 +188,7 @@ def carimba(exercicios, lang: str, raiz: Path = PASTA) -> int:
 
 
 def desactualizadas(exercicios, lang: str, raiz: Path = PASTA) -> list[str]:
-    """As traduções cujo original mudou desde que foram feitas."""
+    """The translations whose original changed since they were made."""
     registados = carimbos(lang, raiz)
     return [e.id for e in exercicios
             if e.id in registados and registados[e.id] != impressao(e)]

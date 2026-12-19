@@ -1,4 +1,4 @@
-"""Carregamento dos exercícios de Makefile."""
+"""Loading the Makefile exercises."""
 
 from __future__ import annotations
 

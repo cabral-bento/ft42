@@ -1,18 +1,18 @@
-"""Progressão: de quem nunca tocou num terminal a quem já sabe muito.
+"""Progression: from someone who never touched a terminal to someone who already knows a lot.
 
-O requisito é que a ferramenta sirva os dois extremos e **suba** com a pessoa.
-Isso não se resolve com uma etiqueta de dificuldade em cada exercício. Resolve-se
-com um grafo de conceitos:
+The requirement is that the tool serve both extremes and **rise** with the
+person. That is not solved with a difficulty label on each exercise. It is
+solved with a concept graph:
 
-- cada **conceito** (um ponteiro, um pipe, um alvo de Makefile) tem pré-requisitos;
-- cada **item** (exercício, projeto, página da biblioteca) exercita conceitos;
-- um conceito fica **dominado** quando passas um item que o ensina, ou quando o
-  declaras dominado (para quem já sabe não ter de repetir o básico);
-- o que te é mostrado são só os itens cujos pré-requisitos já dominas.
+- each **concept** (a pointer, a pipe, a Makefile target) has prerequisites;
+- each **item** (exercise, project, library page) exercises concepts;
+- a concept becomes **mastered** when you pass an item that teaches it, or when
+  you declare it mastered (so whoever already knows does not have to repeat the basics);
+- what you are shown are only the items whose prerequisites you already master.
 
-Daí saem de graça as três coisas que interessam: nunca aparece algo que não podes
-entender ainda, nunca te obrigam a repetir o que já sabes, e a ferramenta consegue
-dizer *porque* é que algo está trancado e o que estudar para o destrancar.
+From that the three things that matter come for free: something you cannot
+understand yet never shows up, you are never forced to repeat what you already
+know, and the tool can say *why* something is locked and what to study to unlock it.
 """
 
 from __future__ import annotations
@@ -26,24 +26,24 @@ from dataclasses import dataclass, field
 
 
 class Level(enum.IntEnum):
-    """Degraus da escada. Ordenada, logo comparável."""
+    """Rungs of the ladder. Ordered, hence comparable."""
 
     ZERO = 0
-    """Nunca programou. O que é um terminal, um ficheiro, um comando."""
+    """Never programmed. What a terminal, a file, a command is."""
     INICIANTE = 1
-    """Sintaxe básica: variáveis, condições, ciclos, imprimir no ecrã."""
+    """Basic syntax: variables, conditions, loops, printing to the screen."""
     BASE = 2
-    """Funções, arrays, strings, primeiros ponteiros. Nível Piscine."""
+    """Functions, arrays, strings, first pointers. Piscine level."""
     INTERMEDIO = 3
-    """Ponteiros a sério, memória dinâmica, structs, Makefile. Libft, ft_printf."""
+    """Real pointers, dynamic memory, structs, Makefile. Libft, ft_printf."""
     AVANCADO = 4
-    """Processos, descritores, concorrência, redes. Pipex, Philosophers, minishell."""
+    """Processes, descriptors, concurrency, networks. Pipex, Philosophers, minishell."""
     PERITO = 5
-    """Arquitetura, desempenho, C++ avançado, sistemas. Webserv, transcendence."""
+    """Architecture, performance, advanced C++, systems. Webserv, transcendence."""
 
     @property
     def label(self) -> str:
-        """O nome do nível na língua actual (as traduções estão no catálogo)."""
+        """The level's name in the active language (the translations are in the catalog)."""
         from .idioma import ATUAL, t
 
         return t(f"nivel.{int(self)}", ATUAL)
@@ -51,15 +51,15 @@ class Level(enum.IntEnum):
 
 @dataclass(frozen=True, slots=True)
 class Concept:
-    """Uma ideia que se pode dominar."""
+    """An idea that can be mastered."""
 
     id: str
     name: str
     level: Level
     requires: tuple[str, ...] = ()
-    """Conceitos que têm de estar dominados antes deste fazer sentido."""
+    """Concepts that must be mastered before this one makes sense."""
     pages: tuple[str, ...] = ()
-    """Páginas da biblioteca que o explicam, por língua resolvida mais tarde."""
+    """Library pages that explain it, by language resolved later."""
 
     def __post_init__(self) -> None:
         if not self.id:
@@ -69,15 +69,15 @@ class Concept:
 
 @dataclass(frozen=True, slots=True)
 class Item:
-    """Algo que se faz: exercício, projeto, ou capítulo da biblioteca."""
+    """Something you do: an exercise, a project, or a library chapter."""
 
     id: str
     title: str
     level: Level
     teaches: tuple[str, ...] = ()
-    """Conceitos que passar este item dá por dominados."""
+    """Concepts that passing this item marks as mastered."""
     requires: tuple[str, ...] = ()
-    """Conceitos exigidos para o item fazer sentido."""
+    """Concepts required for the item to make sense."""
     kind: str = "exercise"
     """exercise | project | page"""
     reveal_after: int = 3
@@ -89,18 +89,18 @@ class Item:
 
 
 class CurriculumError(ValueError):
-    """Erro de definição do currículo, não do utilizador."""
+    """A curriculum-definition error, not a user error."""
 
 
 @dataclass(slots=True)
 class Curriculum:
-    """O grafo completo. Validado à construção, para um erro de conteúdo não
-    aparecer só quando um aluno tropeça nele."""
+    """The complete graph. Validated at construction, so a content error does not
+    show up only when a student trips over it."""
 
     concepts: dict[str, Concept] = field(default_factory=dict)
     items: dict[str, Item] = field(default_factory=dict)
 
-    # -- construção --------------------------------------------------------
+    # -- construction ------------------------------------------------------
 
     def add_concept(self, concept: Concept) -> None:
         if concept.id in self.concepts:
@@ -123,7 +123,7 @@ class Curriculum:
         return curriculum
 
     def validate(self) -> None:
-        """Referências existem, não há ciclos, e os níveis não andam para trás."""
+        """References exist, there are no cycles, and the levels do not go backwards."""
         for concept in self.concepts.values():
             for required in concept.requires:
                 if required not in self.concepts:
@@ -147,15 +147,15 @@ class Curriculum:
                         L(f"item '{item.id}' refere o conceito '{ref}', que não existe",
                             f"item '{item.id}' refers to the concept '{ref}', which does not exist")
                     )
-        self.concept_order()  # levanta se houver ciclo
+        self.concept_order()  # raises if there is a cycle
 
-    # -- ordenação ---------------------------------------------------------
+    # -- ordering ----------------------------------------------------------
 
     def concept_order(self) -> list[str]:
-        """Ordem topológica dos conceitos. Levanta se houver dependência circular.
+        """Topological order of the concepts. Raises if there is a circular dependency.
 
-        Desempata por (nível, id) para a ordem ser estável entre execuções — um
-        currículo que muda de ordem a cada arranque é impossível de depurar.
+        Ties break by (level, id) so the order is stable across runs — a
+        curriculum that changes order on every start is impossible to debug.
         """
         incoming: dict[str, int] = {cid: 0 for cid in self.concepts}
         dependents: dict[str, list[str]] = defaultdict(list)
@@ -167,11 +167,11 @@ class Curriculum:
         def sort_key(cid: str) -> tuple[int, str]:
             return (int(self.concepts[cid].level), cid)
 
-        # Fila de PRIORIDADE, não FIFO. Com uma fila FIFO a ordem continuava
-        # topologicamente válida, mas um conceito de nível 5 que ficasse
-        # destrancado cedo saía à frente de conceitos de nível 3 ainda na fila —
-        # e então "dominar até malloc" aparecia como nível perito. Apanhado numa
-        # demonstração. Com heap, a cada passo sai sempre o mais baixo possível.
+        # A PRIORITY queue, not FIFO. With a FIFO queue the order was still
+        # topologically valid, but a level-5 concept unlocked early came out
+        # ahead of level-3 concepts still in the queue — and then "master up to
+        # malloc" appeared as expert level. Caught in a demo. With a heap, at
+        # each step the lowest possible one always comes out.
         heap = [sort_key(c) + (c,) for c, n in incoming.items() if n == 0]
         heapq.heapify(heap)
         order: list[str] = []
@@ -189,10 +189,10 @@ class Curriculum:
                 f"circular dependency between concepts: {stuck}"))
         return order
 
-    # -- travamento --------------------------------------------------------
+    # -- locking -----------------------------------------------------------
 
     def missing_for(self, item_id: str, mastered: set[str]) -> list[str]:
-        """Conceitos que faltam para o item estar disponível."""
+        """Concepts still missing for the item to be available."""
         item = self.items[item_id]
         return [c for c in item.requires if c not in mastered]
 
@@ -200,7 +200,7 @@ class Curriculum:
         return not self.missing_for(item_id, mastered)
 
     def locked_reason(self, item_id: str, mastered: set[str]) -> str:
-        """Explicação do porquê, com o que estudar. Nunca um 'não podes' seco."""
+        """An explanation of why, with what to study. Never a blunt 'you cannot'."""
         missing = self.missing_for(item_id, mastered)
         if not missing:
             return ""
@@ -214,10 +214,10 @@ class Curriculum:
     def prerequisite_path_for_concept(
         self, concept_id: str, mastered: set[str]
     ) -> list[str]:
-        """Caminho de estudo até um conceito, em ordem de aprendizagem.
+        """Study path to a concept, in learning order.
 
-        Responde a "como chego a HTTP?" sem precisar de um exercício associado.
-        Inclui o próprio conceito no fim.
+        Answers "how do I get to HTTP?" without needing an associated exercise.
+        Includes the concept itself at the end.
         """
         if concept_id not in self.concepts:
             raise KeyError(concept_id)
@@ -234,10 +234,10 @@ class Curriculum:
         return [cid for cid in self.concept_order() if cid in needed]
 
     def prerequisite_path(self, item_id: str, mastered: set[str]) -> list[str]:
-        """Caminho mínimo de conceitos a dominar, já em ordem de estudo.
+        """Minimal path of concepts to master, already in study order.
 
-        Expande recursivamente: se falta 'ponteiros' e 'ponteiros' exige
-        'variáveis', ambos entram, e 'variáveis' vem primeiro.
+        Expands recursively: if 'pointers' is missing and 'pointers' requires
+        'variables', both enter, and 'variables' comes first.
         """
         needed: set[str] = set()
         stack = list(self.missing_for(item_id, mastered))
@@ -252,10 +252,10 @@ class Curriculum:
         order = self.concept_order()
         return [cid for cid in order if cid in needed]
 
-    # -- recomendação ------------------------------------------------------
+    # -- recommendation ----------------------------------------------------
 
     def available(self, mastered: set[str], kind: str | None = None) -> list[Item]:
-        """Itens que a pessoa pode fazer agora, do mais fácil ao mais difícil."""
+        """Items the person can do now, from easiest to hardest."""
         found = [
             item
             for item in self.items.values()
@@ -270,10 +270,11 @@ class Curriculum:
         limit: int = 5,
         kind: str | None = None,
     ) -> list[Item]:
-        """O que fazer a seguir: disponível e que ainda ensina algo novo.
+        """What to do next: available and still teaching something new.
 
-        Um item cujos conceitos já estão todos dominados não é um passo seguinte —
-        é revisão. É isto que impede quem já sabe muito de ser arrastado pelo básico.
+        An item whose concepts are all already mastered is not a next step — it
+        is review. This is what stops someone who knows a lot from being dragged
+        through the basics.
         """
         fresh = [
             item
@@ -283,7 +284,7 @@ class Curriculum:
         return fresh[:limit]
 
     def frontier(self, mastered: set[str]) -> list[Concept]:
-        """Conceitos destrancados e ainda não dominados: a fronteira de estudo."""
+        """Unlocked and not-yet-mastered concepts: the study frontier."""
         found = [
             concept
             for concept in self.concepts.values()
@@ -292,18 +293,18 @@ class Curriculum:
         ]
         return sorted(found, key=lambda c: (int(c.level), c.id))
 
-    # -- onde a pessoa está ------------------------------------------------
+    # -- where the person is -----------------------------------------------
 
     def level_reached(self, mastered: set[str]) -> Level:
-        """Até onde a pessoa chegou: nível mais alto com algum conceito dominado.
+        """How far the person has reached: the highest level with any concept mastered.
 
-        É este o número que se mostra. A primeira versão deste método exigia o
-        nível completo e andava para trás de forma absurda: quem dominava
-        ponteiros e memória dinâmica aparecia como nível ZERO só por nunca ter
-        feito o exercício de "ficheiros e pastas". Um teste apanhou-o.
+        This is the number that is shown. The first version of this method
+        required the full level and went backwards absurdly: whoever mastered
+        pointers and dynamic memory appeared as level ZERO just for never having
+        done the "files and folders" exercise. A test caught it.
 
-        Mostrar "até onde chegou" não engana ninguém porque vem sempre acompanhado
-        do `progress_by_level`, que expõe os buracos.
+        Showing "how far they reached" fools nobody because it always comes with
+        `progress_by_level`, which exposes the gaps.
         """
         levels = [
             self.concepts[cid].level for cid in mastered if cid in self.concepts
@@ -311,10 +312,10 @@ class Curriculum:
         return max(levels, default=Level.ZERO)
 
     def level_completed(self, mastered: set[str]) -> Level | None:
-        """O degrau sólido: nível mais alto totalmente dominado, sem buracos abaixo.
+        """The solid rung: the highest fully-mastered level, with no gaps below.
 
-        `None` quando nem o primeiro nível está completo. É a medida estrita, para
-        decidir se vale a pena propor um projeto grande.
+        `None` when not even the first level is complete. It is the strict
+        measure, for deciding whether a big project is worth proposing.
         """
         best: Level | None = None
         for level in Level:
@@ -327,12 +328,12 @@ class Curriculum:
                 break
         return best
 
-    # Mantido como nome antigo para não quebrar chamadas existentes.
+    # Kept under the old name so as not to break existing calls.
     def gaps(self, mastered: set[str]) -> list[Concept]:
-        """Conceitos não dominados abaixo do nível já alcançado.
+        """Unmastered concepts below the level already reached.
 
-        Lacunas que a pessoa saltou. Não trancam nada, mas vale a pena apontá-las:
-        é normal chegar aos ponteiros com um buraco em ciclos.
+        Gaps the person skipped. They lock nothing, but they are worth pointing
+        out: it is normal to reach pointers with a gap in loops.
         """
         reached = self.level_reached(mastered)
         found = [
@@ -343,7 +344,7 @@ class Curriculum:
         return sorted(found, key=lambda c: (int(c.level), c.id))
 
     def progress_by_level(self, mastered: set[str]) -> dict[Level, tuple[int, int]]:
-        """Por nível: (dominados, total). Para mostrar a escada toda."""
+        """Per level: (mastered, total). To show the whole ladder."""
         result: dict[Level, tuple[int, int]] = {}
         for level in Level:
             at_level = [c.id for c in self.concepts.values() if c.level == level]
@@ -355,21 +356,21 @@ class Curriculum:
 
 
 # ---------------------------------------------------------------------------
-#  Estado do aprendiz
+#  Learner state
 # ---------------------------------------------------------------------------
 
 
 class Learner:
-    """O que esta pessoa domina.
+    """What this person masters.
 
-    Duas origens de domínio, de propósito:
+    Two sources of mastery, on purpose:
 
-    - **conquistado**: passou um item que ensina o conceito;
-    - **declarado**: disse que já sabe, ou passou um teste de colocação.
+    - **earned**: passed an item that teaches the concept;
+    - **declared**: said they already know, or passed a placement test.
 
-    A segunda existe porque o requisito é servir também quem já sabe muito. Sem
-    ela, quem chega a meio do percurso teria de passar por exercícios de nível
-    ZERO para destrancar o que já domina há anos.
+    The second exists because the requirement is to also serve whoever already
+    knows a lot. Without it, someone arriving mid-path would have to go through
+    level-ZERO exercises to unlock what they have mastered for years.
     """
 
     def __init__(self, curriculum: Curriculum) -> None:
@@ -377,14 +378,14 @@ class Learner:
         self._earned: set[str] = set()
         self._declared: set[str] = set()
 
-    # -- domínio -----------------------------------------------------------
+    # -- mastery -----------------------------------------------------------
 
     @property
     def mastered(self) -> set[str]:
         return self._earned | self._declared
 
     def record_pass(self, item_id: str) -> set[str]:
-        """Passou um item. Devolve os conceitos novos que isso destrancou."""
+        """Passed an item. Returns the new concepts that unlocked."""
         item = self.curriculum.items.get(item_id)
         if item is None:
             raise KeyError(item_id)
@@ -393,10 +394,10 @@ class Learner:
         return new
 
     def declare(self, *concept_ids: str, with_prerequisites: bool = True) -> set[str]:
-        """Declara conceitos como dominados.
+        """Declares concepts as mastered.
 
-        Por omissão arrasta os pré-requisitos: quem diz saber ponteiros sabe
-        variáveis, e obrigá-lo a declarar as duas coisas é burocracia.
+        By default it pulls in the prerequisites: whoever says they know
+        pointers knows variables, and forcing them to declare both is bureaucracy.
         """
         added: set[str] = set()
         stack = list(concept_ids)
@@ -413,7 +414,7 @@ class Learner:
         return added
 
     def declare_level(self, level: Level) -> set[str]:
-        """Atalho honesto para quem já sabe: domina tudo até este nível."""
+        """An honest shortcut for whoever already knows: master everything up to this level."""
         ids = [
             c.id for c in self.curriculum.concepts.values() if c.level <= level
         ]
@@ -424,11 +425,11 @@ class Learner:
             self._earned.discard(cid)
             self._declared.discard(cid)
 
-    # -- leitura -----------------------------------------------------------
+    # -- reading -----------------------------------------------------------
 
     @property
     def level(self) -> Level:
-        """Até onde chegou. Para a medida estrita, ver `level_completed`."""
+        """How far they reached. For the strict measure, see `level_completed`."""
         return self.curriculum.level_reached(self.mastered)
 
     @property
@@ -451,7 +452,7 @@ class Learner:
         return self.curriculum.locked_reason(item_id, self.mastered)
 
     def study_path(self, item_id: str) -> list[Concept]:
-        """Por onde começar para chegar a um item trancado."""
+        """Where to start to reach a locked item."""
         return [
             self.curriculum.concepts[cid]
             for cid in self.curriculum.prerequisite_path(item_id, self.mastered)
@@ -464,10 +465,10 @@ class Learner:
         progress,
         declared: set[str] | None = None,
     ) -> "Learner":
-        """Reconstrói o estado a partir do histórico em disco.
+        """Reconstructs the state from the on-disk history.
 
-        O domínio não é guardado: é derivado dos itens passados. Assim nunca fica
-        dessincronizado do que a pessoa realmente fez.
+        Mastery is not saved: it is derived from the passed items. That way it
+        never drifts out of sync with what the person actually did.
         """
         learner = cls(curriculum)
         for item_id in curriculum.items:

@@ -1,16 +1,16 @@
-"""O percurso: o Common Core por milestone e por projeto.
+"""The path: the Common Core by milestone and by project.
 
-Os exercícios estão organizados por trilho (shell, make, C, Python) porque é
-assim que se escreve conteúdo. Quem está a aprender não entra por trilho: entra
-por onde está — «estou no milestone 02, no Growing Code». Este módulo faz a
-ponte.
+The exercises are organized by track (shell, make, C, Python) because that is
+how content is written. A learner does not come in by track: they come in by
+where they are — «I am at milestone 02, in Growing Code». This module bridges
+that.
 
-O caminho de cada projeto **não é escrito à mão**: é derivado do índice
-(`packs/projetos/indice.toml`, que diz quais conceitos o projeto pressupõe), da
-escada (que os ordena) e dos próprios exercícios (que declaram o que ensinam).
-Acrescentar exercícios a um conceito melhora o caminho de todos os projetos que
-o pedem, sem tocar em nada. Foi por isso que se escolheu derivar em vez de
-listar: um plano escrito à mão fica velho na primeira semana.
+Each project's path **is not written by hand**: it is derived from the index
+(`packs/projetos/indice.toml`, which says which concepts the project assumes),
+the ladder (which orders them) and the exercises themselves (which declare what
+they teach). Adding exercises to a concept improves the path of every project
+that asks for it, without touching anything. That is why deriving was chosen
+over listing: a plan written by hand goes stale in the first week.
 """
 
 from __future__ import annotations
@@ -26,9 +26,9 @@ from .curriculum import Curriculum, Level
 
 DEFAULT_INDICE = DEFAULT_PACKS / "projetos" / "indice.toml"
 
-#: A que língua pertence cada trilho de exercícios. Serve para o caminho de um
-#: projeto de Python propor exercícios de Python quando há escolha: a `recursao`
-#: é ensinada em C e em Python, e quem está no py00 não quer `ft_putnbr`.
+#: Which language each exercise track belongs to. It lets a Python project's
+#: path propose Python exercises when there is a choice: `recursao` is taught in
+#: C and in Python, and someone in py00 does not want `ft_putnbr`.
 LINGUA_DO_TRILHO = {
     "shell": "shell",
     "make": "make",
@@ -38,22 +38,22 @@ LINGUA_DO_TRILHO = {
 
 
 def lingua_de(ident: str) -> str:
-    """A língua de um exercício, pelo trilho de onde vem."""
+    """An exercise's language, by the track it comes from."""
     return LINGUA_DO_TRILHO.get(ident.split("/")[0], "")
 
 
 class PercursoError(ValueError):
-    """Erro no índice dos projetos, não do utilizador."""
+    """An error in the projects index, not a user error."""
 
 
 # ---------------------------------------------------------------------------
-#  Os projetos
+#  The projects
 # ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
 class Projeto:
-    """Um projeto do Common Core, como o índice o descreve."""
+    """A Common Core project, as the index describes it."""
 
     id: str
     nome: str
@@ -62,35 +62,35 @@ class Projeto:
     lingua: str = ""
     produz: str = ""
     contrato: bool = False
-    """Há um `subject.toml` e o motor sabe avaliar este projeto."""
+    """There is a `subject.toml` and the engine can evaluate this project."""
     conceitos: tuple[str, ...] = ()
     pasta: str = ""
-    """Como o subject chama a pasta, quando é diferente do nome (`py00`)."""
+    """What the subject calls the folder, when it differs from the name (`py00`)."""
     exercicios: int = 0
-    """Quantos exercícios o próprio subject tem, quando os declara."""
+    """How many exercises the subject itself has, when it declares them."""
     nota: str = ""
     nota_en: str = ""
     variantes: tuple[str, ...] = ()
-    """Contratos de outras versões do mesmo subject (`code_nexus_abstract`,
-    a 1.0 do Code Nexus): avaliam-se com `--subject`, não são outro projeto."""
+    """Contracts for other versions of the same subject (`code_nexus_abstract`,
+    Code Nexus 1.0): evaluated with `--subject`, they are not another project."""
 
     @property
     def nota_lida(self) -> str:
-        """A nota na língua actual; o português é o original."""
+        """The note in the active language; Portuguese is the original."""
         from .idioma import L
 
         return L(self.nota, self.nota_en or self.nota)
 
     @property
     def etiqueta(self) -> str:
-        """`Growing Code (py00)` — o nome como a pessoa o reconhece."""
+        """`Growing Code (py00)` — the name as the person recognizes it."""
         if self.pasta:
             return f"{self.nome} ({self.pasta})"
         return self.nome
 
 
 def load_projetos(path: Path | None = None) -> tuple[Projeto, ...]:
-    """Lê o índice. Valida à leitura: um índice errado é um erro de conteúdo."""
+    """Reads the index. Validates on read: a wrong index is a content error."""
     alvo = Path(path) if path else DEFAULT_INDICE
     if not alvo.is_file():
         return ()
@@ -133,7 +133,7 @@ def load_projetos(path: Path | None = None) -> tuple[Projeto, ...]:
 def por_milestone(
     projetos: tuple[Projeto, ...] | list[Projeto],
 ) -> dict[int, tuple[Projeto, ...]]:
-    """Os projetos agrupados, pela ordem em que o índice os escreve."""
+    """The projects grouped, in the order the index writes them."""
     grupos: dict[int, list[Projeto]] = {}
     for projeto in projetos:
         grupos.setdefault(projeto.milestone, []).append(projeto)
@@ -141,45 +141,45 @@ def por_milestone(
 
 
 # ---------------------------------------------------------------------------
-#  O caminho de um projeto
+#  A project's path
 # ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
 class Etapa:
-    """Um conceito do projeto, com a página e os exercícios que o treinam."""
+    """A project concept, with the page and the exercises that train it."""
 
     conceito: str
     nome: str
     nivel: Level
     pagina: bool
-    """Há página de biblioteca para este conceito, na língua escolhida."""
+    """There is a library page for this concept, in the chosen language."""
     exercicios: tuple[str, ...] = ()
 
     @property
     def vazia(self) -> bool:
-        """Sem página nem exercícios: o conceito está mapeado e não coberto."""
+        """No page and no exercises: the concept is mapped but not covered."""
         return not self.pagina and not self.exercicios
 
 
 @dataclass(frozen=True, slots=True)
 class Caminho:
-    """O que fazer antes e durante um projeto, por ordem."""
+    """What to do before and during a project, in order."""
 
     projeto: Projeto
     etapas: tuple[Etapa, ...] = ()
     desconhecidos: tuple[str, ...] = field(default=())
-    """Conceitos que o índice cita e a escada não conhece."""
+    """Concepts the index cites and the ladder does not know."""
 
     @property
     def ids(self) -> tuple[str, ...]:
-        """Os exercícios do caminho, **sem repetições**, pela ordem das etapas.
+        """The path's exercises, **without repeats**, in the order of the steps.
 
-        Um exercício pode ensinar dois conceitos do mesmo projeto — o
-        `ft_strlen` ensina `string` e `array` — e aparecer nas duas etapas. Isso
-        é certo na lista de cada etapa e errado nos totais: contava duas vezes,
-        e o caminho do libft dizia 276 exercícios quando eram 236. Apanhado por
-        um teste que gravou um exercício e viu o contador subir dois.
+        An exercise can teach two concepts of the same project — `ft_strlen`
+        teaches `string` and `array` — and appear in both steps. That is right
+        in each step's list and wrong in the totals: it counted twice, and the
+        libft path said 276 exercises when it was 236. Caught by a test that
+        recorded an exercise and saw the counter go up by two.
         """
         vistos: dict[str, None] = {}
         for etapa in self.etapas:
@@ -196,11 +196,11 @@ class Caminho:
         return sum(1 for e in self.etapas if e.pagina)
 
     def resolvidos(self, progress) -> int:
-        """Quantos dos exercícios do caminho já estão resolvidos."""
+        """How many of the path's exercises are already solved."""
         return sum(1 for ident in self.ids if progress.stats(ident).solved)
 
     def proximo(self, progress) -> str | None:
-        """O primeiro exercício não resolvido, pela ordem do caminho."""
+        """The first unsolved exercise, in the order of the path."""
         for ident in self.ids:
             if not progress.stats(ident).solved:
                 return ident
@@ -212,14 +212,14 @@ def caminho(
     curriculum: Curriculum,
     tem_pagina=None,
 ) -> Caminho:
-    """Deriva o caminho de um projeto.
+    """Derives a project's path.
 
-    `tem_pagina` é uma função `conceito -> bool` (normalmente
-    `library.has`), para o caminho saber o que está explicado e o que não.
+    `tem_pagina` is a `concept -> bool` function (usually `library.has`), so the
+    path knows what is explained and what is not.
 
-    Os conceitos vêm ordenados por nível e, dentro do nível, pela ordem em que
-    o índice os escreveu: quem escreve o índice está a dizer por onde começar,
-    e a escada diz o que depende de quê.
+    The concepts come ordered by level and, within a level, in the order the
+    index wrote them: whoever writes the index is saying where to start, and the
+    ladder says what depends on what.
     """
     if tem_pagina is None:
         def tem_pagina(_c: str) -> bool:
@@ -237,9 +237,8 @@ def caminho(
         if definicao is None:
             desconhecidos.append(conceito)
             continue
-        #: Na língua do projeto primeiro, e dentro disso por id. O projeto
-        #: manda: um conceito partilhado treina-se na linguagem em que se vai
-        #: usar.
+        #: The project's language first, and within that by id. The project
+        #: rules: a shared concept is trained in the language it will be used in.
         def prioridade(ident: str) -> tuple[int, str]:
             propria = lingua_de(ident) == projeto.lingua
             return (0 if propria else 1, ident)

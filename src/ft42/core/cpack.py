@@ -1,4 +1,4 @@
-"""Carregamento dos exercícios de C (exames)."""
+"""Loading the C (exam) exercises."""
 
 from __future__ import annotations
 
