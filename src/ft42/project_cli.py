@@ -1,14 +1,14 @@
-"""`ft42 project`: avaliar o projeto de uma pasta, com as opções que o afinam.
+"""`ft42 project`: evaluate the project in a folder, with the options that tune it.
 
-Antes chamava-se `ft42 projeto` e tinha uma opção. Agora tem as que se pedem
-a um tester a sério: ver os testes a correr um a um (`--verbose`), só o
-veredito (`--quiet`), escolher fases (`--only`, `--skip`), parar na primeira
-falha (`--fail-fast`), forçar o contrato (`--subject`), filtrar por gravidade
-(`--min`), e uma saída para máquinas (`--json`).
+It used to be called `ft42 projeto` and had one option. Now it has the ones a
+serious tester asks for: see the tests run one by one (`--verbose`), only the
+verdict (`--quiet`), choose phases (`--only`, `--skip`), stop at the first
+failure (`--fail-fast`), force the contract (`--subject`), filter by severity
+(`--min`), and a machine output (`--json`).
 
-O relatório é sempre o mesmo objecto; as opções só mudam o que se mostra e
-quando. O motor (`core/project.py`) não sabe nada de terminais: avisa um
-ouvinte, e é aqui que se decide o que fazer com cada aviso.
+The report is always the same object; the options only change what is shown and
+when. The engine (`core/project.py`) knows nothing about terminals: it notifies
+a listener, and it is here that what to do with each notification is decided.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from pathlib import Path
 from .core.idioma import L
 from .ui.screen import display_width, reflow, torna_visivel, truncate
 
-#: As gravidades pelo nome, para o `--min`.
+#: The severities by name, for `--min`.
 NIVEIS = {"hint": 10, "warn": 20, "leak": 30, "fail": 40, "blocker": 50}
 
 
@@ -104,7 +104,7 @@ def _sugere(nome: str, opcoes) -> str:
 
 
 def _erro(ctx, linhas: list[str]) -> int:
-    """Uma mensagem curta e uma dica. Nada de traceback."""
+    """A short message and a hint. No traceback."""
     palette = ctx.palette
     primeira, *dicas = linhas
     print(palette.red(" " + primeira), file=sys.stderr)
@@ -135,7 +135,7 @@ def cmd_project(ctx, args) -> int:
                                         *composeprojeto.PHASE_HELP)) + 1
         ecra = ctx.canvas().width
         print(" " + palette.bold(t("proj.fases")))
-        #: Os de Python têm fases próprias; as comuns aparecem uma vez.
+        #: The Python ones have their own phases; the common ones appear once.
         ids = [phase_id(n) for n, _, _ in PIPELINE]
         for motor in (pyprojeto, composeprojeto):
             ids += [motor.PHASE_IDS[n] for n, _, _ in motor.PIPELINE
@@ -241,7 +241,7 @@ def cmd_project(ctx, args) -> int:
 
 
 # ---------------------------------------------------------------------------
-#  Desenho
+#  Drawing
 # ---------------------------------------------------------------------------
 
 
@@ -267,7 +267,7 @@ def _cabecalho(ctx, subject, path: Path) -> None:
 
 
 def _detalhe(ctx, finding, args, recuo: str) -> list[str]:
-    """As linhas de baixo de um achado: onde, porquê, dica, prova."""
+    """A finding's lower lines: where, why, hint, evidence."""
     palette = ctx.palette
     largura = ctx.canvas().width
     linhas: list[str] = []
@@ -280,14 +280,14 @@ def _detalhe(ctx, finding, args, recuo: str) -> list[str]:
         for parte in finding.why.splitlines():
             linhas += reflow(parte, largura, recuo) or [""]
     if finding.fix and not args.no_hints:
-        #  A dica leva uma seta, e as linhas seguintes alinham depois dela.
+        #  The hint carries an arrow, and the following lines align after it.
         for i, linha in enumerate(reflow(finding.fix, largura - 2, recuo)):
             texto = palette.grey(linha[len(recuo):])
             linhas.append(recuo + (palette.cyan("→ ") if i == 0 else "  ")
                           + texto)
     if finding.evidence and args.evidence > 0:
-        #: A evidência traz logs e output de código de outra pessoa: as
-        #: sequências de escape são neutralizadas antes de ir ao terminal (V3).
+        #: The evidence carries logs and output from someone else's code: the
+        #: escape sequences are neutralized before going to the terminal (V3).
         for linha in torna_visivel(finding.evidence).splitlines()[:args.evidence]:
             linhas.append(palette.grey(
                 recuo + "│ " + truncate(linha, largura - len(recuo) - 3)))
@@ -370,9 +370,9 @@ def _como_json(report, subject, path: Path) -> dict:
 
 
 class Progresso:
-    """Sem `--verbose`, num terminal: uma linha que diz que fase está a
-    correr, reescrita no sítio, e apagada no fim. Um projeto demora segundos a
-    avaliar, e um ecrã parado parece um programa pendurado."""
+    """Without `--verbose`, in a terminal: one line saying which phase is
+    running, rewritten in place, and erased at the end. A project takes seconds
+    to evaluate, and a frozen screen looks like a hung program."""
 
     def __init__(self, ctx) -> None:
         self.ctx = ctx
@@ -398,16 +398,16 @@ class Progresso:
 
 
 class AoVivo:
-    """`--verbose`: cada fase e cada teste, no momento em que acontecem.
+    """`--verbose`: every phase and every test, at the moment they happen.
 
-    Um teste que passa é uma linha. Um que falha leva por baixo o porquê, a
-    dica do que fazer e as primeiras linhas da prova. Os achados que não vêm
-    de um teste (a Norma, o build, o desempenho) aparecem quando a fase os
-    encontra.
+    A test that passes is one line. One that fails carries below it the why, the
+    hint of what to do and the first lines of the evidence. The findings that do
+    not come from a test (the Norm, the build, performance) appear when the
+    phase finds them.
 
-    O verificador de um projeto junta os casos repetidos num achado só, com a
-    contagem; esse achado chega no fim da fase e diria outra vez o que os
-    casos já disseram. Por isso se lembra dos achados que já saíram num caso.
+    A project's checker merges the repeated cases into a single finding, with the
+    count; that finding arrives at the end of the phase and would say again what
+    the cases already said. So it remembers the findings already emitted in a case.
     """
 
     def __init__(self, ctx, args) -> None:
@@ -426,8 +426,8 @@ class AoVivo:
     def __call__(self, evento: str, *dados) -> None:
         palette = self.ctx.palette
         if evento == "phase":
-            #  O título da fase só sai quando a fase tiver algo a dizer; uma
-            #  fase calada fica numa linha só, no fim.
+            #  The phase title is only emitted when the phase has something to
+            #  say; a quiet phase stays on a single line, at the end.
             self.fase = dados[0]
             self.aberta = False
             self.casos_na_fase = self.falhas_na_fase = 0
@@ -466,7 +466,7 @@ class AoVivo:
                         linha += "  " + palette.grey(truncate(detalhe, espaco))
                 self._escreve(linha)
                 if achado is not None:
-                    #  Passou, mas com um aviso: vai por baixo.
+                    #  Passed, but with a warning: goes below.
                     self.ja_ditos.add(achado.title)
                     self._escreve("     " + palette.amber("⚠ " + achado.title))
                 return

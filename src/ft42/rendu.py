@@ -1,36 +1,36 @@
-"""`ft42 rendu`: praticar como no examshell, com os ficheiros numa pasta.
+"""`ft42 rendu`: practise like the examshell, with the files in a folder.
 
-Escrever um programa de C dentro do ecrã do ft42 não é prático: não há editor,
-e cada tentativa recomeça do zero. O examshell resolve isto com duas pastas, e
-é isso que este modo faz:
+Writing a C program inside ft42's screen is not practical: there is no editor,
+and each attempt starts over from scratch. The examshell solves this with two
+folders, and that is what this mode does:
 
     ~/ft42-rendu/
-        subject/                 o exercício actual: subject.txt e os ficheiros
-                                 que o enunciado dá (main.c, headers)
-        rendu/<exercício>/       onde se escreve a resposta — no vim, no VS Code,
-                                 no que for
-        .sessao.json             onde se vai, para retomar
+        subject/                 the current exercise: subject.txt and the files
+                                 the statement gives (main.c, headers)
+        rendu/<exercício>/       where the answer is written — in vim, in VS Code,
+                                 whatever
+        .sessao.json             where you are, to resume
 
-A pasta é **permanente**: o que se escreve em `rendu/` nunca é apagado. Quem
-falha corrige o que falta, em vez de reescrever tudo; quem sai e volta amanhã
-continua onde estava.
+The folder is **permanent**: what is written in `rendu/` is never deleted.
+Whoever fails fixes what is missing, instead of rewriting everything; whoever
+leaves and comes back tomorrow carries on where they were.
 
-Corrigir (`grademe`, ou só enter) compila e corre a resposta contra a
-referência, como o resto do ft42 — casos, funções permitidas, sanitizer. Passa:
-parabéns, a explicação, e o exercício seguinte aparece em `subject/`. Falha: o
-que se esperava e o que veio, e o mesmo exercício fica à espera.
+Grading (`grademe`, or just enter) compiles and runs the answer against the
+reference, like the rest of ft42 — cases, allowed functions, sanitizer. Pass:
+congratulations, the explanation, and the next exercise appears in `subject/`.
+Fail: what was expected and what came, and the same exercise stays waiting.
 
-Os modos dizem **que** exercício vem a seguir:
+The modes say **which** exercise comes next:
 
-- por ordem (por omissão), ou ao acaso com `--random`;
-- `--exam`: como o exame real — um exercício sorteado por nível, só se sobe
-  quando passa, e com relógio (`--minutes`, 180 por omissão);
-- `--review`: os que já se resolveram há uns dias, começando pelos que
-  custaram mais — é o que fixa o que se aprendeu;
-- `--weak`: exercícios por fazer dos conceitos onde mais se falha.
+- in order (default), or at random with `--random`;
+- `--exam`: like the real exam — one exercise drawn per level, you only go up
+  when you pass, and with a clock (`--minutes`, 180 by default);
+- `--review`: the ones already solved some days ago, starting with the ones
+  that cost most — it is what fixes what was learned;
+- `--weak`: undone exercises from the concepts you fail most.
 
-`--watch` corrige sozinho cada vez que o ficheiro é gravado no editor, e
-`--grade` corrige uma vez e sai (`:!ft42 rendu --grade` no vim).
+`--watch` grades by itself every time the file is saved in the editor, and
+`--grade` grades once and exits (`:!ft42 rendu --grade` in vim).
 """
 
 from __future__ import annotations
@@ -44,17 +44,17 @@ from pathlib import Path
 
 from .core.idioma import L
 
-#: Onde fica a pasta quando não se diz outra.
+#: Where the folder lives when no other is given.
 PASTA = Path.home() / "ft42-rendu"
 
-#: Os trilhos que se fazem num ficheiro. O shell responde-se com um comando,
-#: e para isso o ecrã do exercício já serve.
+#: The tracks done in a file. Shell is answered with a command, and for that
+#: the exercise's screen already serves.
 TRILHOS = ("exame", "make", "python")
 
-#: Ao fim de quantos dias um exercício resolvido volta na revisão.
+#: After how many days a solved exercise comes back in review.
 DIAS_REVISAO = 3
 
-#: A duração do modo exame, como a do exame real.
+#: The length of exam mode, like that of the real exam.
 MINUTOS_EXAME = 180
 
 
@@ -140,12 +140,12 @@ def add_parser(subparsers) -> argparse.ArgumentParser:
 
 
 # ---------------------------------------------------------------------------
-#  A sessão
+#  The session
 # ---------------------------------------------------------------------------
 
 
 class Sessao:
-    """O que está em `.sessao.json`: o trilho, o modo e onde se vai."""
+    """What is in `.sessao.json`: the track, the mode and where you are."""
 
     def __init__(self, pasta: Path) -> None:
         self.pasta = pasta
@@ -156,8 +156,8 @@ class Sessao:
                 dados = json.loads(self.ficheiro.read_text())
             except (OSError, ValueError):
                 dados = {}
-        #: Um ficheiro editado à mão (ou de outra versão) pode ser JSON
-        #: válido com a forma errada: o que não se percebe volta ao início.
+        #: A hand-edited file (or one from another version) can be valid JSON
+        #: with the wrong shape: what is not understood goes back to the start.
         if not isinstance(dados, dict):
             dados = {}
 
@@ -176,9 +176,9 @@ class Sessao:
         self.actual: str = texto("actual")
         self.modo: str = texto("modo", "ordem")
         self.nivel: int = max(0, numero("nivel", int))
-        """No modo exame, em que nível se vai (índice)."""
+        """In exam mode, which level you are on (index)."""
         self.fim: float = numero("fim", float)
-        """No modo exame, quando acaba o tempo (epoch). 0 = sem relógio."""
+        """In exam mode, when the time runs out (epoch). 0 = no clock."""
 
     def guarda(self) -> None:
         self.pasta.mkdir(parents=True, exist_ok=True)
@@ -189,7 +189,7 @@ class Sessao:
 
     @property
     def restam(self) -> float | None:
-        """Segundos até ao fim do tempo, ou `None` sem relógio."""
+        """Seconds until the time runs out, or `None` with no clock."""
         return self.fim - time.time() if self.fim else None
 
 
@@ -205,7 +205,7 @@ def _conjunto(ctx, trilho: str, rank: str) -> list:
 
 
 def _nome(exercicio) -> str:
-    """O nome da pasta em `rendu/`: o do exame, como no examshell."""
+    """The folder's name in `rendu/`: the exam's, as in the examshell."""
     if exercicio.id.startswith("exame/"):
         return exercicio.title
     return exercicio.id.replace("/", "-")
@@ -225,7 +225,7 @@ def _resolvido(ctx, exercicio) -> bool:
 
 
 def proximo(ctx, sessao: Sessao, conjunto: list, depois_de=None):
-    """O exercício seguinte, conforme o modo. `None` quando não há mais."""
+    """The next exercise, according to the mode. `None` when there are no more."""
     fora = {depois_de.id} if depois_de is not None else set()
 
     if sessao.modo == "exame":
@@ -271,7 +271,7 @@ def proximo(ctx, sessao: Sessao, conjunto: list, depois_de=None):
 
 
 # ---------------------------------------------------------------------------
-#  As pastas
+#  The folders
 # ---------------------------------------------------------------------------
 
 
@@ -280,11 +280,11 @@ def resposta(pasta: Path, exercicio) -> Path:
 
 
 def prepara(ctx, pasta: Path, exercicio) -> Path:
-    """Põe o exercício em `subject/` e cria a pasta da resposta.
+    """Puts the exercise in `subject/` and creates the answer folder.
 
-    `subject/` é refeito a cada exercício; `rendu/` nunca se apaga. Quando o
-    exercício traz um ficheiro de partida (o código partido do `broken_gnl`),
-    ele vai para a resposta — só se ainda lá não houver nada.
+    `subject/` is remade for each exercise; `rendu/` is never deleted. When the
+    exercise carries a starter file (the broken code of `broken_gnl`), it goes
+    into the answer — only if there is nothing there yet.
     """
     subject = pasta / "subject"
     shutil.rmtree(subject, ignore_errors=True)
@@ -322,7 +322,7 @@ def prepara(ctx, pasta: Path, exercicio) -> Path:
 
 
 # ---------------------------------------------------------------------------
-#  Corrigir
+#  Grading
 # ---------------------------------------------------------------------------
 
 
@@ -341,7 +341,7 @@ def _tempo_acabou(ctx, sessao: Sessao) -> bool:
 
 
 def corrige(ctx, pasta: Path, exercicio, inicio: float) -> bool | None:
-    """Corrige a resposta que está em `rendu/`. `None` se ainda não existe."""
+    """Grades the answer that is in `rendu/`. `None` if it does not exist yet."""
     from .core.shellex import guidance_for
     from .ui import screens
 
@@ -429,7 +429,7 @@ def _acabou(ctx) -> None:
 
 
 # ---------------------------------------------------------------------------
-#  O comando
+#  The command
 # ---------------------------------------------------------------------------
 
 
@@ -448,7 +448,7 @@ def _modo_pedido(args) -> str | None:
 
 
 class _Corrida:
-    """A sessão a correr: o exercício actual e como se passa ao seguinte."""
+    """The running session: the current exercise and how you move to the next."""
 
     def __init__(self, ctx, sessao: Sessao, conjunto: list, actual) -> None:
         self.ctx = ctx
@@ -457,7 +457,7 @@ class _Corrida:
         self.actual = actual
         self.inicio = time.monotonic()
         self.expirou = False
-        """O tempo do exame acabou (e o aviso já foi dado)."""
+        """The exam time ran out (and the warning was already given)."""
 
     def muda_para(self, exercicio) -> None:
         self.actual = exercicio
@@ -467,7 +467,7 @@ class _Corrida:
         self.inicio = time.monotonic()
 
     def avanca(self, passou: bool) -> bool:
-        """Depois de corrigir: passa ao seguinte se passou. Falso no fim."""
+        """After grading: move to the next if it passed. False at the end."""
         if not passou:
             return True
         if self.sessao.modo == "exame":
@@ -491,10 +491,10 @@ class _Corrida:
 
 def vigia(corrida: _Corrida, pausa: float = 1.0,
           voltas: int | None = None) -> int:
-    """Corrige cada vez que o ficheiro da resposta muda. Ctrl-C sai.
+    """Grades each time the answer file changes. Ctrl-C exits.
 
-    Só se olha para a data de modificação, com `stat`: nada de dependências
-    nem de serviços do sistema.
+    Only the modification time is looked at, with `stat`: no dependencies and no
+    system services.
     """
     ctx = corrida.ctx
 
@@ -552,8 +552,8 @@ def cmd_rendu(ctx, args) -> int:
         (sessao.restam is not None and sessao.restam <= 0)
         or sessao.nivel >= len(_niveis(conjunto)))
     if pedido == "exame" and acabado:
-        #: Pedir `--exam` com o anterior terminado (no tempo ou nos níveis)
-        #: começa outro; sem isto, o relógio ficava a zero para sempre.
+        #: Asking `--exam` with the previous one finished (on time or on
+        #: levels) starts another; without this, the clock stayed at zero forever.
         nova = True
     elif acabado and not nova and not args.status:
         if sessao.nivel >= len(_niveis(conjunto)):
@@ -570,8 +570,8 @@ def cmd_rendu(ctx, args) -> int:
         return 0 if sessao.nivel >= len(_niveis(conjunto)) else 1
     sessao.trilho, sessao.rank = trilho, rank
     if args.minutes is not None and pedido != "exame":
-        #: Sem `--exam` o relógio não existe: ignorar em silêncio fazia crer
-        #: que se estava a treinar contra o tempo.
+        #: Without `--exam` the clock does not exist: ignoring it silently made
+        #: one believe they were practising against the clock.
         print("  " + ctx.palette.amber(L(
             "--minutes só conta com --exam; esta sessão não tem relógio.",
             "--minutes only counts with --exam; this session has no clock.",
@@ -639,7 +639,7 @@ def cmd_rendu(ctx, args) -> int:
     if args.watch:
         return vigia(corrida)
 
-    # A sessão interactiva, como a do examshell.
+    # The interactive session, like the examshell's.
     _ajuda(ctx)
     while True:
         try:
