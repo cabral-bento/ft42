@@ -1,11 +1,11 @@
-"""Procura em tudo: exercícios, conceitos e páginas da biblioteca.
+"""Search over everything: exercises, concepts and library pages.
 
-Um índice só, para `/pipe` encontrar o exercício de pipes, o conceito de pipes e
-a página que o explica — sem a pessoa ter de saber em que trilho procurar.
+A single index, so `/pipe` finds the pipes exercise, the pipes concept and the
+page that explains it — without the person having to know which track to search.
 
-A parte que importa para ser fácil: **acentos não contam**. Quem escreve
-`redirecao` tem de encontrar "redireção". Exigir acentos certos numa caixa de
-procura é uma forma gratuita de não encontrar nada. É o risco N8.
+The part that matters for ease: **accents do not count**. Whoever types
+`redirecao` has to find "redireção". Requiring correct accents in a search box
+is a gratuitous way to find nothing. It is risk N8.
 """
 
 from __future__ import annotations
@@ -17,16 +17,16 @@ from dataclasses import dataclass, field
 
 
 def fold(text: str) -> str:
-    """Normaliza para comparar: sem acentos, sem caixa, sem pontuação a mais."""
+    """Normalizes for comparison: no accents, no case, no extra punctuation."""
     decomposed = unicodedata.normalize("NFD", text.lower())
     stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
     return " ".join(stripped.replace("_", " ").replace("-", " ").split())
 
 
 def _word_prefix(needle: str, haystack: str, minimum: int = 4) -> bool:
-    """Se `needle` é o começo de alguma palavra de `haystack`.
+    """Whether `needle` is the start of some word in `haystack`.
 
-    Exige pelo menos quatro letras, senão "a" corresponderia a tudo.
+    Requires at least four letters, otherwise "a" would match everything.
     """
     if len(needle) < minimum:
         return False
@@ -55,20 +55,20 @@ class Hit:
 
 @dataclass(slots=True)
 class Index:
-    """Índice de procura. Construído uma vez ao arrancar."""
+    """Search index. Built once at startup."""
 
     entries: list[tuple[Hit, str]] = field(default_factory=list)
-    """Pares (resultado, texto já normalizado onde se procura)."""
+    """Pairs of (hit, already-normalized text to search in)."""
 
     def add(self, hit: Hit, *haystacks: str) -> None:
         self.entries.append((hit, fold(" ".join(h for h in haystacks if h))))
 
     def query(self, text: str, limit: int = 20) -> list[Hit]:
-        """Resultados ordenados por relevância.
+        """Results ordered by relevance.
 
-        Pontuação simples e previsível, que é melhor do que uma esperta e
-        surpreendente: identificador exacto primeiro, depois começo do título,
-        depois palavra inteira, depois qualquer sítio.
+        A simple, predictable score, which is better than a clever, surprising
+        one: exact identifier first, then start of the title, then whole word,
+        then anywhere.
         """
         needle = fold(text)
         if not needle:
@@ -91,9 +91,9 @@ class Index:
             elif needle in folded_title:
                 score = 40
             elif _word_prefix(needle, folded_title):
-                # "redirec" encontra "redirecionar". Sem isto, quem não sabe a
-                # forma exacta da palavra não encontra nada — e saber a forma
-                # exacta é precisamente o que ainda não sabe.
+                # "redirec" finds "redirecionar". Without this, whoever does
+                # not know the exact form of the word finds nothing — and
+                # knowing the exact form is precisely what they do not yet know.
                 score = 35
             elif f" {needle} " in f" {haystack} ":
                 score = 25
@@ -107,14 +107,14 @@ class Index:
                     Hit(hit.kind, hit.id, hit.title, hit.detail, score)
                 )
 
-        # Desempate estável: pontuação, depois tipo, depois id.
+        # Stable tie-break: score, then kind, then id.
         order = {"exercise": 0, "concept": 1, "page": 2}
         found.sort(key=lambda h: (-h.score, order.get(h.kind, 9), h.id))
         return found[:limit]
 
 
 def build(exercises, concepts, pages=()) -> Index:
-    """Monta o índice a partir do conteúdo carregado."""
+    """Builds the index from the loaded content."""
     index = Index()
     for exercise in exercises:
         index.add(

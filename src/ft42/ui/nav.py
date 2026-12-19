@@ -1,12 +1,11 @@
-"""Pilha de navegação.
+"""Navigation stack.
 
-O CLI antigo não tinha "voltar": sair de um exercício terminava a sessão. Aqui a
-navegação é uma pilha, por isso `v` funciona de qualquer profundidade e `i`
-volta ao início — e nenhum ecrã pode ser um beco sem saída.
+The old CLI had no "back": leaving an exercise ended the session. Here navigation
+is a stack, so `v` works from any depth and `i` goes back home — and no screen
+can be a dead end.
 
-O invariante que importa, e que um teste verifica a partir de cada ecrã: a
-partir de qualquer sítio, carregar `v` o número de vezes necessário chega sempre
-ao início.
+The invariant that matters, and that a test checks from each screen: from
+anywhere, pressing `v` as many times as needed always reaches home.
 """
 
 from __future__ import annotations
@@ -23,23 +22,23 @@ if TYPE_CHECKING:  # pragma: no cover
 
 
 class Outcome(Enum):
-    """O que fazer depois de uma tecla."""
+    """What to do after a key."""
 
     STAY = auto()
-    """Redesenhar o mesmo ecrã."""
+    """Redraw the same screen."""
     PUSH = auto()
-    """Entrar num ecrã novo."""
+    """Enter a new screen."""
     POP = auto()
-    """Voltar um nível."""
+    """Go back one level."""
     REPLACE = auto()
-    """Trocar o ecrã actual por outro, sem crescer a pilha.
+    """Replace the current screen with another, without growing the stack.
 
-    É o que a escolha da língua precisa: ela é o **primeiro** ecrã de quem
-    chega, e depois de escolher não deve continuar debaixo do menu — senão o
-    `i` (início) voltava à escolha da língua para sempre.
+    It is what the language choice needs: it is the **first** screen for a
+    newcomer, and after choosing it should not stay beneath the menu — otherwise
+    `i` (home) went back to the language choice forever.
     """
     HOME = auto()
-    """Voltar ao início, esvaziando a pilha."""
+    """Go back home, emptying the stack."""
     QUIT = auto()
 
 
@@ -48,7 +47,7 @@ class Step:
     outcome: Outcome
     screen: "Screen | None" = None
     message: str = ""
-    """Uma linha a mostrar no ecrã seguinte, para confirmar o que aconteceu."""
+    """A line to show on the next screen, to confirm what happened."""
 
 
 STAY = Step(Outcome.STAY)
@@ -70,38 +69,38 @@ def stay(message: str = "") -> Step:
 
 
 class Screen(Protocol):
-    """Contrato de um ecrã. Todos têm a mesma assinatura, de propósito."""
+    """A screen's contract. They all have the same signature, on purpose."""
 
     crumb: str
-    """O nome deste ecrã nas migalhas."""
+    """This screen's name in the breadcrumbs."""
 
     def extra_keys(self) -> tuple[keys.Key, ...]:
-        """Teclas específicas deste ecrã, além das globais."""
+        """Keys specific to this screen, beyond the global ones."""
         ...
 
     def paginated(self) -> bool:
-        """Se a barra deve mostrar as teclas de página."""
+        """Whether the bar should show the page keys."""
         ...
 
     def wants_text(self) -> bool:
-        """Se o que se escreve neste ecrã é conteúdo, não uma tecla."""
+        """Whether what you type on this screen is content, not a key."""
         ...
 
     def draw(self, ctx: "Context", canvas: Canvas) -> None:
-        """Escreve o corpo do ecrã no canvas."""
+        """Writes the screen's body to the canvas."""
         ...
 
     def on_key(self, ctx: "Context", action: keys.Act | int) -> Step:
-        """Responde a uma tecla já traduzida."""
+        """Responds to an already-translated key."""
         ...
 
     def on_text(self, ctx: "Context", text: str) -> Step:
-        """Recebe texto escrito, quando `wants_text` é verdadeiro."""
+        """Receives typed text, when `wants_text` is true."""
         ...
 
 
 class Base:
-    """Implementação comum, para um ecrã só escrever o que lhe é próprio."""
+    """Common implementation, so a screen only writes what is its own."""
 
     crumb = "crumb.ecra"
 
@@ -125,7 +124,7 @@ class Base:
 
 
 class Stack:
-    """A pilha. O fundo é sempre o início e nunca se remove."""
+    """The stack. The bottom is always home and is never removed."""
 
     def __init__(self, root: Screen) -> None:
         self._stack: list[Screen] = [root]
@@ -146,12 +145,12 @@ class Stack:
         self._stack.append(screen)
 
     def pop(self) -> None:
-        """Volta um nível. No início, não faz nada — nunca esvazia a pilha."""
+        """Goes back one level. At home, does nothing — never empties the stack."""
         if len(self._stack) > 1:
             self._stack.pop()
 
     def replace(self, screen: Screen) -> None:
-        """Troca o ecrã do topo. A pilha não cresce nem esvazia."""
+        """Replaces the top screen. The stack neither grows nor empties."""
         self._stack[-1] = screen
 
     def home(self) -> None:
@@ -161,7 +160,7 @@ class Stack:
         return len(self._stack) == 1
 
     def apply(self, step: Step) -> bool:
-        """Aplica um passo. Devolve False quando é para sair."""
+        """Applies a step. Returns False when it is time to quit."""
         if step.outcome is Outcome.QUIT:
             return False
         if step.outcome is Outcome.PUSH and step.screen is not None:

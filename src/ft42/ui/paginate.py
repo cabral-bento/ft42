@@ -1,8 +1,8 @@
-"""Paginação.
+"""Pagination.
 
-Cinquenta itens não cabem num ecrã, e com os packs de Makefile, exames e
-projetos serão centenas. O `ft42 list` antigo imprimia os 50 de uma vez e
-perdia-se o início.
+Fifty items do not fit on a screen, and with the Makefile, exam and project
+packs there will be hundreds. The old `ft42 list` printed all 50 at once and
+the start was lost.
 """
 
 from __future__ import annotations
@@ -15,27 +15,27 @@ from ..core.idioma import L
 T = TypeVar("T")
 
 PER_PAGE = 12
-"""Doze cabe num terminal de 24 linhas com cabeçalho, barra e folga."""
+"""Twelve fits a 24-line terminal with a header, a bar and some slack."""
 
 
 @dataclass(slots=True)
 class Page(Generic[T]):
-    """Uma janela sobre uma lista, com a posição guardada.
+    """A window over a list, with the position saved.
 
-    A posição vive aqui e não no ecrã, para que voltar a um trilho reabra na
-    página onde se estava.
+    The position lives here and not on the screen, so returning to a track
+    reopens on the page you were on.
     """
 
     items: list[T]
     per_page: int = PER_PAGE
     index: int = 0
-    """Índice da página actual, a começar em zero."""
+    """Index of the current page, starting at zero."""
 
     def __post_init__(self) -> None:
         self.per_page = max(1, self.per_page)
         self.clamp()
 
-    # -- estado ------------------------------------------------------------
+    # -- state -------------------------------------------------------------
 
     @property
     def total(self) -> int:
@@ -71,13 +71,13 @@ class Page(Generic[T]):
                 + L("página", "page", "page")
                 + f" {self.index + 1}/{self.pages}")
 
-    # -- movimento ---------------------------------------------------------
+    # -- movement ----------------------------------------------------------
 
     def clamp(self) -> None:
         self.index = max(0, min(self.index, self.pages - 1))
 
     def next(self) -> bool:
-        """Avança. Dá a volta ao fim, para `n` nunca ser uma tecla morta."""
+        """Advances. Wraps around at the end, so `n` is never a dead key."""
         if not self.many:
             return False
         self.index = (self.index + 1) % self.pages
@@ -90,17 +90,17 @@ class Page(Generic[T]):
         return True
 
     def pick(self, number: int) -> T | None:
-        """Traduz um número visível no item correspondente.
+        """Translates a visible number into the matching item.
 
-        Os números são **da página**, de 1 a 12, não da lista inteira: pedir à
-        pessoa para escrever `47` quando vê doze linhas é pedir-lhe que conte.
+        The numbers are **the page's**, 1 to 12, not the whole list's: asking
+        someone to type `47` when they see twelve lines is asking them to count.
         """
         if 1 <= number <= len(self.visible):
             return self.visible[number - 1]
         return None
 
     def focus(self, item: T) -> None:
-        """Salta para a página que contém este item."""
+        """Jumps to the page that contains this item."""
         try:
             position = self.items.index(item)
         except ValueError:
@@ -108,6 +108,6 @@ class Page(Generic[T]):
         self.index = position // self.per_page
 
     def replace(self, items: list[T]) -> None:
-        """Troca a lista mantendo a página, para um filtro não saltar ao início."""
+        """Swaps the list keeping the page, so a filter does not jump to the start."""
         self.items = items
         self.clamp()

@@ -1,13 +1,13 @@
-"""Carregamento do conteúdo a partir de ficheiros TOML.
+"""Loading the content from TOML files.
 
-O conteúdo é dados, nunca código. Isso é o que permite acrescentar um exercício,
-um conceito ou uma tradução sem tocar no motor — e é o que faltava nas duas
-ferramentas de origem, onde as listas de exercícios estavam escritas à mão dentro
-dos scripts (o `level_base.sh` do examshell tinha os arrays duplicados a par dos
-diretórios que já existiam em disco).
+The content is data, never code. That is what lets you add an exercise, a
+concept or a translation without touching the engine — and it is what was
+missing in the two source tools, where the exercise lists were written by hand
+inside the scripts (examshell's `level_base.sh` had the arrays duplicated
+alongside the directories that already existed on disk).
 
-TOML porque `tomllib` vem na biblioteca padrão desde o Python 3.11 e porque é
-editável por quem escreve conteúdo sem ser programador.
+TOML because `tomllib` has come in the standard library since Python 3.11 and
+because it is editable by whoever writes content without being a programmer.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ def _strings(raw: object, where: str, field: str) -> tuple[str, ...]:
 
 
 def load_concepts(path: Path) -> list[Concept]:
-    """Lê os conceitos de um TOML, com erros que dizem onde está o problema."""
+    """Reads the concepts from a TOML, with errors that say where the problem is."""
     with open(path, "rb") as handle:
         data = tomllib.load(handle)
 
@@ -118,10 +118,10 @@ def load_items(path: Path) -> list[Item]:
 
 
 def load_curriculum(packs: Path | None = None) -> Curriculum:
-    """Monta o currículo completo a partir de `packs/`.
+    """Assembles the full curriculum from `packs/`.
 
-    `curriculum.toml` traz os conceitos; qualquer `*/items.toml` traz itens, para
-    que cada pack (exames, shell, make, projetos) possa ser acrescentado sozinho.
+    `curriculum.toml` brings the concepts; any `*/items.toml` brings items, so
+    that each pack (exams, shell, make, projects) can be added on its own.
     """
     root = Path(packs) if packs else DEFAULT_PACKS
     concepts_file = root / "curriculum.toml"

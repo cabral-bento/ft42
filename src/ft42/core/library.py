@@ -1,19 +1,19 @@
-"""A biblioteca: uma página por conceito, em português, inglês e francês.
+"""The library: one page per concept, in Portuguese, English and French.
 
-As páginas vivem em `packs/library/<conceito>.<lingua>.md` e são markdown leve —
-o mesmo subconjunto que os enunciados usam, porque é o que o `ui/screen.py` sabe
-renderizar.
+The pages live in `packs/library/<concept>.<language>.md` and are light markdown
+— the same subset the statements use, because it is what `ui/screen.py` knows how
+to render.
 
-Duas decisões que moldam tudo:
+Two decisions that shape everything:
 
-**Só nasce a página que um exercício referencia.** O currículo tem 87 conceitos,
-mas os 100 exercícios referenciam 26 e, com os pré-requisitos, 37. São esses que
-têm página. Escrever as outras 50 seria escrever teoria que ninguém abre — e é
-assim que uma biblioteca nunca fica pronta.
+**Only the page an exercise references is born.** The curriculum has 87 concepts,
+but the 100 exercises reference 26 and, with prerequisites, 37. Those are the ones
+with a page. Writing the other 50 would be writing theory nobody opens — and that
+is how a library never gets done.
 
-**O português é a língua de recuo.** Uma tradução em falta mostra a página
-portuguesa com um aviso, em vez de um ecrã vazio. Melhor uma página que a pessoa
-talvez não leia na sua língua do que nenhuma página.
+**Portuguese is the fallback language.** A missing translation shows the
+Portuguese page with a warning, instead of an empty screen. Better a page the
+person may not read in their language than no page.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from pathlib import Path
 
 DEFAULT_LIBRARY = Path(__file__).resolve().parents[3] / "packs" / "library"
 
-#: Línguas suportadas. A primeira é a de recuo.
+#: Supported languages. The first is the fallback.
 LANGS = ("pt", "en", "fr")
 
 LANG_NAMES = {
@@ -39,19 +39,19 @@ _FILENAME = re.compile(r"^(?P<concept>[a-z0-9-]+)\.(?P<lang>[a-z]{2})\.md$")
 
 
 class LibraryError(ValueError):
-    """Erro de definição de conteúdo, não do utilizador."""
+    """A content-definition error, not a user error."""
 
 
 @dataclass(frozen=True, slots=True)
 class Page:
-    """Uma página da biblioteca."""
+    """A library page."""
 
     concept: str
     lang: str
     title: str
     body: str
     sections: tuple[str, ...] = ()
-    """Os títulos de nível 2, por ordem. Usados no teste de paridade."""
+    """The level-2 titles, in order. Used in the parity test."""
 
     @property
     def id(self) -> str:
@@ -63,7 +63,7 @@ class Page:
 
 
 def parse(text: str, concept: str, lang: str) -> Page:
-    """Lê uma página. O título é o primeiro `#`; as secções são os `##`."""
+    """Reads a page. The title is the first `#`; the sections are the `##`."""
     lines = text.strip().split("\n")
     if not lines or not lines[0].startswith("# "):
         raise LibraryError(
@@ -95,7 +95,7 @@ class Library:
 
     pages: dict[tuple[str, str], Page] = field(default_factory=dict)
 
-    # -- carregamento ------------------------------------------------------
+    # -- loading -----------------------------------------------------------
 
     @classmethod
     def load(cls, root: Path | None = None) -> "Library":
@@ -127,10 +127,10 @@ class Library:
             )
         return library
 
-    # -- consulta ----------------------------------------------------------
+    # -- query -------------------------------------------------------------
 
     def get(self, concept: str, lang: str = "pt") -> Page | None:
-        """A página na língua pedida, recuando para português."""
+        """The page in the requested language, falling back to Portuguese."""
         page = self.pages.get((concept, lang))
         if page is not None:
             return page
@@ -142,7 +142,7 @@ class Library:
         return (concept, lang) in self.pages
 
     def is_translated(self, concept: str, lang: str) -> bool:
-        """Se existe mesmo nesta língua, em vez de ser um recuo."""
+        """Whether it really exists in this language, rather than being a fallback."""
         return (concept, lang) in self.pages
 
     @property
@@ -156,11 +156,11 @@ class Library:
         )
 
     def missing(self, concepts: list[str], lang: str = "pt") -> list[str]:
-        """Conceitos sem página nesta língua. Vazio é o objectivo."""
+        """Concepts with no page in this language. Empty is the goal."""
         return [c for c in concepts if not self.is_translated(c, lang)]
 
     def coverage(self, concepts: list[str]) -> dict[str, tuple[int, int]]:
-        """Por língua: (traduzidos, total). Para o ecrã de progresso."""
+        """Per language: (translated, total). For the progress screen."""
         return {
             lang: (
                 sum(1 for c in concepts if self.is_translated(c, lang)),
@@ -169,16 +169,16 @@ class Library:
             for lang in LANGS
         }
 
-    # -- paridade ----------------------------------------------------------
+    # -- parity ------------------------------------------------------------
 
     def parity_problems(self) -> list[str]:
-        """Onde as traduções divergiram da página portuguesa.
+        """Where the translations diverged from the Portuguese page.
 
-        Compara o número de secções e os seus títulos não — os títulos são
-        traduzidos, logo diferem por natureza. O que tem de bater é a
-        **estrutura**: o mesmo número de secções, pela mesma ordem. Se uma
-        tradução perder uma secção, a pessoa que lê nessa língua fica sem uma
-        parte da explicação e nunca o sabe.
+        Compares the number of sections and not their titles — the titles are
+        translated, so they differ by nature. What has to match is the
+        **structure**: the same number of sections, in the same order. If a
+        translation loses a section, whoever reads in that language is left
+        without part of the explanation and never knows.
         """
         problems: list[str] = []
         for concept in self.concepts:

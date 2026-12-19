@@ -1,12 +1,13 @@
-"""Versão do ft42.
+"""ft42 version.
 
-Uma só fonte de verdade: o `ft42 --versao`, o `doctor` e o README leem daqui.
+A single source of truth: `ft42 --versao`, `doctor` and the README read from here.
 """
 
 VERSION = "1.19.0"
 
-#: O que mudou, do mais recente para o mais antigo. Cada linha é uma fase do
-#: plano em docs/PLANO.md.
+#: What changed, from newest to oldest. Each line is a phase of the plan in
+#: docs/ROADMAP.md. The strings themselves are the Portuguese changelog shown to
+#: the user (CHANGELOG_EN below is the English one), so they are product content.
 CHANGELOG = (
     ("1.19.0", "seguranca no modo sem bwrap (V4 e V5): a rede de "
                "seguranca passa a apanhar a escrita por redireccao para fora "
@@ -95,8 +96,8 @@ CHANGELOG = (
               "50 exercícios de shell"),
 )
 
-#: O changelog em inglês, pela versão. O português fica no `CHANGELOG`, que é
-#: o original; o francês recua para o inglês.
+#: The English changelog, by version. Portuguese stays in `CHANGELOG`, which is
+#: the original; French falls back to English.
 CHANGELOG_EN = {
     "1.19.0": "security in the no-bwrap mode (V4 and V5): the safety "
                "net now catches redirection writes outside the folder "

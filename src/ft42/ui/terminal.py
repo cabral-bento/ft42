@@ -1,20 +1,21 @@
-"""O terminal como ecrã de aplicação, e não como rolo de papel.
+"""The terminal as an application screen, not as a paper roll.
 
-Antes, cada ecrã era impresso a seguir ao anterior com um «limpar» pelo meio:
-o terminal guardava tudo no histórico, a roda do rato trazia os ecrãs antigos
-de volta, e as setas escreviam `^[[A` em vez de voltar ao comando anterior.
+Before, each screen was printed after the previous one with a «clear» in between:
+the terminal kept everything in the scrollback, the mouse wheel brought the old
+screens back, and the arrows wrote `^[[A` instead of returning to the previous
+command.
 
-Três coisas mudam isso, e só quando se está mesmo num terminal (numa pipe ou
-num teste, tudo continua como estava):
+Three things change that, and only when you really are in a terminal (in a pipe
+or a test, everything stays as it was):
 
-- **O ecrã alternativo** (`\\x1b[?1049h`), o mesmo do `vim`, do `less` e do
-  `htop`. Abre-se ao entrar e fecha-se ao sair, e o terminal volta exactamente
-  como estava. Não há histórico para onde rolar: o que passou, passou.
-- **O `readline`**: setas para os lados mexem o cursor dentro do que se está a
-  escrever, setas para cima e para baixo percorrem o que já se escreveu. O
-  histórico fica em `~/.ft42/historico`, entre sessões.
-- **A altura**: um ecrã que não cabe na janela é cortado, e `n`/`a` mostram o
-  resto. Sem isto, o que passasse da altura rolava para fora do topo.
+- **The alternate screen** (`\\x1b[?1049h`), the same as `vim`, `less` and
+  `htop`. It opens on entry and closes on exit, and the terminal comes back
+  exactly as it was. There is no scrollback to scroll to: what is gone is gone.
+- **`readline`**: the side arrows move the cursor within what you are
+  typing, the up and down arrows go through what you have already typed. The
+  history lives in `~/.ft42/historico`, between sessions.
+- **The height**: a screen that does not fit the window is cut, and `n`/`a`
+  show the rest. Without this, anything past the height scrolled off the top.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from pathlib import Path
 from ..core.progress import PASTA as _PASTA  # noqa: E402
 
 HISTORICO = _PASTA / "historico"
-#: Quantas entradas se guardam. Chega para uma semana de exercícios.
+#: How many entries are kept. Enough for a week of exercises.
 TAMANHO_HISTORICO = 1000
 
 ENTRAR = "\x1b[?1049h\x1b[H"
@@ -38,7 +39,7 @@ _ANSI = re.compile(r"(\x1b\[[0-9;]*m)")
 
 
 def interativo() -> bool:
-    """Se há uma pessoa do outro lado: entrada e saída num terminal."""
+    """Whether there is a person on the other side: input and output on a terminal."""
     try:
         return sys.stdin.isatty() and sys.stdout.isatty()
     except (AttributeError, ValueError):
@@ -50,10 +51,10 @@ def altura() -> int:
 
 
 class Ecra:
-    """Abre e fecha o ecrã de aplicação. Usa-se com `with`.
+    """Opens and closes the application screen. Used with `with`.
 
-    O `__exit__` corre sempre — Ctrl-C, erro, ou sair normal — por isso o
-    terminal nunca fica preso no ecrã alternativo.
+    The `__exit__` always runs — Ctrl-C, an error, or a normal exit — so the
+    terminal never gets stuck in the alternate screen.
     """
 
     def __init__(self, ativo: bool) -> None:
@@ -80,7 +81,7 @@ class Ecra:
 
 
 def _prepara_readline():
-    """Liga as setas e o histórico. Sem `readline` (Windows), segue sem eles."""
+    """Wires up the arrows and the history. Without `readline` (Windows), carries on without them."""
     try:
         import readline
     except ImportError:
@@ -94,22 +95,21 @@ def _prepara_readline():
 
 
 def prompt_para_readline(prompt: str) -> str:
-    """Marca as cores do prompt como invisíveis para o `readline`.
+    """Marks the prompt's colours as invisible to `readline`.
 
-    O `readline` conta cada byte do prompt como uma coluna. Os códigos de cor
-    ocupam bytes e zero colunas, e sem estas marcas (`\\001`…`\\002`) o cursor
-    ficava desalinhado: a seta para a esquerda parava no sítio errado, e uma
-    linha longa reescrevia-se por cima do prompt.
+    `readline` counts each byte of the prompt as a column. The colour codes
+    take bytes and zero columns, and without these markers (`\\001`…`\\002`) the cursor
+    was misaligned: the left arrow stopped in the wrong place, and a long
+    line rewrote itself over the prompt.
     """
     return _ANSI.sub("\x01\\1\x02", prompt)
 
 
 def esquece_teclas(texto: str) -> None:
-    """Uma tecla de uma letra (`v`, `1`, `n`) não vai para o histórico.
+    """A single-letter key (`v`, `1`, `n`) does not go to the history.
 
-    A seta para cima serve para voltar a uma resposta ou a uma procura, não
-    para percorrer cinquenta `v` e `enter`. Também não se guarda duas vezes
-    seguidas a mesma linha.
+    The up arrow is for going back to an answer or a search, not for scrolling
+    through fifty `v` and `enter`. Nor is the same line saved twice in a row.
     """
     try:
         import readline
@@ -126,7 +126,7 @@ def esquece_teclas(texto: str) -> None:
 
 
 def le(prompt: str) -> str | None:
-    """Lê uma linha. `None` quando a pessoa interrompe (Ctrl-C ou Ctrl-D)."""
+    """Reads a line. `None` when the person interrupts (Ctrl-C or Ctrl-D)."""
     try:
         texto = input(prompt_para_readline(prompt) if interativo() else prompt)
     except (EOFError, KeyboardInterrupt):
@@ -137,11 +137,11 @@ def le(prompt: str) -> str | None:
 
 
 class Janela:
-    """Corta o corpo de um ecrã à altura do terminal.
+    """Cuts a screen's body to the terminal's height.
 
-    O cabeçalho e a barra de teclas ficam sempre; o meio mostra uma fatia, e
-    uma linha diz que fatia é e como ver o resto. A posição guarda-se por ecrã:
-    voltar a um ecrã volta ao sítio onde se estava.
+    The header and the key bar always stay; the middle shows a slice, and a
+    line says which slice it is and how to see the rest. The position is saved
+    per screen: returning to a screen returns to where you were.
     """
 
     def __init__(self) -> None:
@@ -150,10 +150,10 @@ class Janela:
 
     def corta(self, ecra_id: int, corpo: list[str], cabem: int,
               indicador) -> tuple[list[str], bool]:
-        """A fatia do corpo que cabe, e se havia mais do que isso.
+        """The slice of the body that fits, and whether there was more than that.
 
-        `indicador(primeira, ultima, total)` devolve a linha que diz onde se
-        está; ocupa uma das linhas que cabem.
+        `indicador(first, last, total)` returns the line that says where you
+        are; it takes one of the lines that fit.
         """
         if cabem < 3 or len(corpo) <= cabem:
             self.inicio.pop(ecra_id, None)
@@ -169,7 +169,7 @@ class Janela:
         return fatia + [indicador(inicio + 1, fim, len(corpo))], True
 
     def no_fim(self, ecra_id: int) -> bool:
-        """Se a fatia mostrada já é a última (ou se não houve corte)."""
+        """Whether the shown slice is already the last (or there was no cut)."""
         return self.fim.get(ecra_id, True)
 
     def no_topo(self, ecra_id: int) -> bool:
@@ -182,10 +182,10 @@ class Janela:
         self.inicio[ecra_id] = max(0, self.inicio.get(ecra_id, 0) - passo)
 
     def mostra(self, ecra_id: int, linha: int, cabem: int) -> None:
-        """Rola o mínimo para a `linha` do corpo ficar à vista.
+        """Scrolls the minimum for the body's `linha` to come into view.
 
-        O cursor das setas pode descer abaixo do que cabe; sem isto, ficava
-        escondido debaixo do corte."""
+        The arrow cursor can go below what fits; without this, it stayed
+        hidden beneath the cut."""
         visiveis = cabem - 1
         if visiveis < 1:
             return
@@ -197,11 +197,11 @@ class Janela:
 
 
 # ---------------------------------------------------------------------------
-#  Setas
+#  Arrows
 # ---------------------------------------------------------------------------
 
-#: O que `le_tecla` devolve para as teclas que não são texto. São objectos
-#: próprios e não strings, para nenhum texto escrito se confundir com eles.
+#: What `le_tecla` returns for keys that are not text. They are their own
+#: objects and not strings, so no typed text is confused with them.
 class Seta(str):
     __slots__ = ()
 
@@ -219,8 +219,8 @@ _SEQUENCIAS = {
 
 
 def _resto_da_sequencia(fd: int) -> str:
-    """O que vem depois do ESC, se vier logo (uma seta chega toda de uma vez;
-    um ESC carregado à mão chega sozinho)."""
+    """What comes after the ESC, if it comes right away (an arrow arrives all at
+    once; an ESC pressed by hand arrives alone)."""
     import os
     import select
 
@@ -234,8 +234,8 @@ def _resto_da_sequencia(fd: int) -> str:
 
 
 def ha_setas() -> bool:
-    """Se se pode ler tecla a tecla: um terminal com `termios` (não no
-    Windows). Sem isso, tudo continua a ler-se linha a linha."""
+    """Whether keys can be read one by one: a terminal with `termios` (not on
+    Windows). Without that, everything is still read line by line."""
     try:
         import termios  # noqa: F401
         import tty  # noqa: F401
@@ -245,12 +245,12 @@ def ha_setas() -> bool:
 
 
 def le_tecla(prompt: str) -> str | None:
-    """Lê uma tecla de cada vez: as setas chegam logo, o resto como linha.
+    """Reads one key at a time: the arrows come right away, the rest as a line.
 
-    Os ecrãs de menu respondem às setas sem enter; mas `12`, `/pipe` ou `v`
-    continuam a escrever-se e a terminar com enter, com eco e apagar, como
-    numa linha normal. Só num terminal a sério: fora dele, usa-se o `le`.
-    `None` quando a pessoa fecha a entrada (Ctrl-D numa linha vazia).
+    The menu screens respond to the arrows without enter; but `12`, `/pipe` or
+    `v` are still typed and ended with enter, with echo and backspace, as on a
+    normal line. Only on a real terminal: outside one, `le` is used.
+    `None` when the person closes the input (Ctrl-D on an empty line).
     """
     import codecs
     import os
@@ -275,9 +275,9 @@ def le_tecla(prompt: str) -> str | None:
                 if seta is None:
                     continue
                 if texto and seta is not ESCAPE:
-                    continue  # a meio de escrever, as setas não navegam
+                    continue  # mid-typing, the arrows do not navigate
                 if seta is ESCAPE and texto:
-                    #: Esc a meio de escrever apaga o que se escreveu.
+                    #: Esc mid-typing erases what was typed.
                     sys.stdout.write("\b \b" * len(texto))
                     texto = ""
                     sys.stdout.flush()
@@ -300,7 +300,7 @@ def le_tecla(prompt: str) -> str | None:
                     sys.stdout.write("\n")
                     return None
                 continue
-            if byte == b"\x15":  # Ctrl-U: apaga a linha
+            if byte == b"\x15":  # Ctrl-U: erase the line
                 sys.stdout.write("\b \b" * len(texto))
                 texto = ""
                 sys.stdout.flush()

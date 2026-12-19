@@ -1,7 +1,7 @@
-"""Carregamento dos exercícios de shell a partir de TOML.
+"""Loading the shell exercises from TOML.
 
-Um erro no conteúdo tem de estourar aqui, com o id do exercício na mensagem, e
-nunca quando alguém o está a tentar resolver.
+A content error has to blow up here, with the exercise id in the message, and
+never while someone is trying to solve it.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ DEFAULT_SHELL_PACK = Path(__file__).resolve().parents[3] / "packs" / "shell"
 
 
 class ShellPackError(ValueError):
-    """Erro de definição de um exercício, não do utilizador."""
+    """An exercise-definition error, not a user error."""
 
 
 def _text(entry: dict, key: str, where: str, required: bool = True) -> str:
@@ -117,10 +117,10 @@ def load_exercises(path: Path) -> list[ShellExercise]:
 
 
 def load_shell_pack(root: Path | None = None) -> list[ShellExercise]:
-    """Todos os exercícios de shell, ordenados pelo id.
+    """All the shell exercises, ordered by id.
 
-    Os ficheiros são temáticos (`01-navegacao.toml`, ...) para serem editáveis, mas
-    os ids dão a ordem real de estudo.
+    The files are thematic (`01-navegacao.toml`, ...) to be editable, but the
+    ids give the real order of study.
     """
     directory = Path(root) if root else DEFAULT_SHELL_PACK
     if not directory.is_dir():
@@ -140,7 +140,7 @@ def load_shell_pack(root: Path | None = None) -> list[ShellExercise]:
 
 
 def as_items(exercises: list[ShellExercise]) -> list[Item]:
-    """Converte para itens do currículo, para entrarem na escada de progressão."""
+    """Converts to curriculum items, so they enter the progression ladder."""
     return [
         Item(
             id=exercise.id,

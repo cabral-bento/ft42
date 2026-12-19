@@ -1,9 +1,10 @@
-"""Modelo de resultado do ft42.
+"""ft42's result model.
 
-A ideia central: um veredito nunca diz apenas "falhou". Diz **de quem e a culpa**
-(`Fault`), **porque** falhou e **o que fazer**. As duas ferramentas de que partimos
-erravam justamente aqui — o examshell dava PASS a codigo que nao compilava, e um
-harness da francinette dava FAIL a codigo correcto por vazar memoria ele proprio.
+The central idea: a verdict never just says "failed". It says **whose fault it
+is** (`Fault`), **why** it failed and **what to do**. The two tools we started
+from went wrong exactly here — examshell gave PASS to code that did not compile,
+and a francinette harness gave FAIL to correct code because it leaked memory
+itself.
 """
 
 from __future__ import annotations
@@ -16,18 +17,18 @@ from typing import Callable
 
 
 class Severity(enum.IntEnum):
-    """Ordenada de propositado: comparar por gravidade e ordenar listas."""
+    """Ordered on purpose: compare by severity and sort lists."""
 
     HINT = 10
-    """O que falta fazer ou o que se espera a seguir. Nao e uma falha."""
+    """What is left to do or what is expected next. Not a failure."""
     WARN = 20
-    """Risco, comportamento indefinido, ou divergencia fora do subject."""
+    """A risk, undefined behaviour, or a divergence outside the subject."""
     LEAK = 30
-    """Memoria perdida ou acesso invalido."""
+    """Lost memory or an invalid access."""
     FAIL = 40
-    """Bug funcional: o resultado difere do oraculo."""
+    """A functional bug: the result differs from the oracle."""
     BLOCKER = 50
-    """A moulinette daria zero: nao compila, norma, funcao proibida, ficheiro a faltar."""
+    """The moulinette would give zero: does not compile, norm, forbidden function, a missing file."""
 
     @property
     def is_failure(self) -> bool:
@@ -35,10 +36,10 @@ class Severity(enum.IntEnum):
 
 
 class Fault(enum.Enum):
-    """De quem e a culpa.
+    """Whose fault it is.
 
-    Sem isto nao se consegue distinguir "o teu codigo vaza" de "o harness vaza",
-    que foi exactamente o falso FAIL que medimos no war-machine/ft_strlcat.
+    Without this you cannot tell "your code leaks" from "the harness leaks",
+    which was exactly the false FAIL we measured in war-machine/ft_strlcat.
     """
 
     STUDENT = "codigo do aluno"
@@ -53,7 +54,7 @@ class Fault(enum.Enum):
 
     @property
     def rotulo(self) -> str:
-        """De quem é a culpa, na língua actual."""
+        """Whose fault it is, in the active language."""
         from .idioma import L
 
         return {
@@ -69,21 +70,21 @@ class Fault(enum.Enum):
 
 @dataclass(frozen=True, slots=True)
 class Finding:
-    """Um achado. Imutavel, para poder ser agregado sem surpresas."""
+    """A finding. Immutable, so it can be aggregated without surprises."""
 
     severity: Severity
     title: str
     fault: Fault = Fault.STUDENT
     why: str = ""
-    """Porque isto esta errado, em linguagem humana."""
+    """Why this is wrong, in human language."""
     fix: str = ""
-    """O que fazer a seguir. E isto que transforma o tester em professor."""
+    """What to do next. It is this that turns the tester into a teacher."""
     subject_ref: str = ""
-    """Citacao do subject que justifica o achado, quando existe."""
+    """A subject quote that justifies the finding, when it exists."""
     file: str | None = None
     line: int | None = None
     evidence: str = ""
-    """Prova crua: saida do compilador, diff, stack trace."""
+    """Raw proof: compiler output, a diff, a stack trace."""
 
     def __post_init__(self) -> None:
         if not self.title:
@@ -92,7 +93,7 @@ class Finding:
 
     @property
     def counts_against_student(self) -> bool:
-        """Só conta como falha do aluno se for falha E a culpa for dele."""
+        """Only counts as a student failure if it is a failure AND the fault is theirs."""
         return self.severity.is_failure and self.fault.blames_student
 
     @property
@@ -104,22 +105,22 @@ class Finding:
 
 @dataclass(slots=True)
 class Report:
-    """Conjunto de achados de uma execucao, com o veredito agregado."""
+    """The set of findings from one run, with the aggregated verdict."""
 
     target: str
-    """O que foi avaliado: nome do projeto ou id do exercicio."""
+    """What was evaluated: the project name or the exercise id."""
     findings: list[Finding] = field(default_factory=list)
     passed_cases: int = 0
     total_cases: int = 0
 
     listener: "Callable[..., None] | None" = field(
         default=None, repr=False, compare=False)
-    """Quem quer saber de cada coisa no momento em que acontece.
+    """Whoever wants to know of each thing the moment it happens.
 
-    O `ft42 project --verbose` mostra os testes a sair à medida que correm. Para
-    isso o relatório avisa: `listener("finding", achado)` a cada achado e
-    `listener("case", nome, passou, detalhe, achado)` a cada caso. Sem ouvinte, nada
-    muda: o relatório continua a ser só a lista do fim.
+    `ft42 project --verbose` shows the tests coming out as they run. For that
+    the report notifies: `listener("finding", finding)` on each finding and
+    `listener("case", name, passed, detail, finding)` on each case. Without a
+    listener, nothing changes: the report is still just the list at the end.
     """
 
     def add(self, finding: Finding) -> Finding:
@@ -134,10 +135,10 @@ class Report:
 
     def case(self, name: str, passed: bool, detail: str = "",
              finding: Finding | None = None) -> None:
-        """Um caso de teste que correu, passasse ou não.
+        """A test case that ran, whether it passed or not.
 
-        Os achados só dizem o que falhou, e juntam os repetidos; quem vê os
-        testes a correr quer ver também os que passam, um a um.
+        The findings only say what failed, and merge the repeats; whoever
+        watches the tests run wants to see the passing ones too, one by one.
         """
         self.total_cases += 1
         if passed:
@@ -151,10 +152,10 @@ class Report:
 
     @property
     def not_student_fault(self) -> list[Finding]:
-        """Achados que sao falhas mas nao sao culpa do aluno.
+        """Findings that are failures but are not the student's fault.
 
-        Mostrados em separado: a pessoa precisa de saber que aquilo nao e dela,
-        senao vai caçar um bug que nao existe.
+        Shown separately: the person needs to know it is not theirs, otherwise
+        they will hunt a bug that does not exist.
         """
         return [
             f for f in self.findings
@@ -167,19 +168,18 @@ class Report:
 
     @property
     def ok(self) -> bool:
-        """Passou se nao ha nenhuma falha atribuida ao aluno."""
+        """Passed if there is no failure attributed to the student."""
         return not self.student_failures
 
     @property
     def resolvido(self) -> bool:
-        """Passou **e** correu tudo: e so isto conta como resolver.
+        """Passed **and** ran everything: only this counts as solving.
 
-        O `ok` responde a outra pergunta -- «ha alguma falha do aluno?» -- e
-        um exercicio mal configurado nao tem nenhuma: o `ok` dava `True` com
-        metade dos casos sem correr. Isso bastava enquanto o ecra so mostrava o
-        veredito; com o avanco automatico, um exercicio estragado passava a
-        contar como resolvido e a pessoa seguia para o seguinte sem ter feito
-        nada.
+        `ok` answers a different question -- «is there any student failure?» --
+        and a misconfigured exercise has none: `ok` gave `True` with half the
+        cases not run. That was enough while the screen only showed the verdict;
+        with the automatic advance, a broken exercise started counting as solved
+        and the person moved on to the next without having done anything.
         """
         if not self.ok or self.not_student_fault:
             return False
@@ -194,7 +194,7 @@ class Report:
 
     @property
     def exit_code(self) -> int:
-        """0 passou, 1 falha do aluno, 2 problema que nao e do aluno."""
+        """0 passed, 1 a student failure, 2 a problem that is not the student's."""
         if self.student_failures:
             return 1
         if self.not_student_fault:
@@ -202,7 +202,7 @@ class Report:
         return 0
 
     def sorted_findings(self) -> list[Finding]:
-        """Mais grave primeiro; dentro da mesma gravidade, culpa do aluno primeiro."""
+        """Most severe first; within the same severity, the student's fault first."""
         return sorted(
             self.findings,
             key=lambda f: (-f.severity, not f.fault.blames_student, f.title),
