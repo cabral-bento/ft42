@@ -138,6 +138,7 @@ def _build(code: str, exercise: CExercise, workdir: Path) -> runner.Compilation:
         workdir / "prog",
         cwd=workdir,
         include_dirs=[workdir],
+        jaula=workdir,
         libs=["-lm"],
     )
 
@@ -369,7 +370,7 @@ class CRunner:
         compiled = runner.compile_c(
             sources, asan_dir / "prog", cwd=asan_dir,
             include_dirs=[asan_dir], sanitize=True, timeout=90.0,
-            libs=["-lm"],
+            libs=["-lm"], jaula=asan_dir,
         )
         if not compiled.ok:
             #: Não compilar **com** o sanitizer não é um achado contra o aluno:
@@ -392,7 +393,11 @@ class CRunner:
             result = runner.run(
                 [asan_dir / "prog", *case.args], cwd=asan_dir,
                 stdin=case.stdin or None, timeout=case.timeout,
-                env={"ASAN_OPTIONS": "detect_leaks=0:abort_on_error=0"},
+                #: Sem RLIMIT_AS (o ASan reserva TB de espaço de endereços e
+                #: morreria); o teto de memória é o `hard_rss_limit_mb`.
+                jaula=asan_dir, limites=runner.SEM_LIMITE_DE_MEMORIA,
+                env={"ASAN_OPTIONS":
+                     "detect_leaks=0:abort_on_error=0:hard_rss_limit_mb=2048"},
             )
             saida = result.stdout + result.stderr
             label = case.name or L(f"caso {index}",

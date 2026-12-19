@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from .idioma import L
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -78,6 +79,17 @@ class Sandbox:
                     skip.add(name)
                     continue
                 full = base / name
+                #: Um symlink que aponta para FORA da árvore é uma porta para
+                #: os ficheiros de quem avalia: a cópia preservava-o (copytree
+                #: com symlinks=True) e as fases que correm fora da jaula
+                #: (norma, protótipos, leitura) seguiam-no até à `/home` do
+                #: avaliador. Deixa-se de fora. Os symlinks internos ficam.
+                if full.is_symlink():
+                    alvo = Path(os.path.realpath(full))
+                    if not alvo.is_relative_to(self.source):
+                        skip.add(name)
+                        self.skipped.append(full.relative_to(self.source))
+                        continue
                 try:
                     relative = full.resolve().relative_to(self.source)
                 except ValueError:

@@ -20,6 +20,7 @@ from __future__ import annotations
 from .idioma import L
 
 import os
+import resource
 import shutil
 import signal
 import subprocess
@@ -27,6 +28,40 @@ from dataclasses import dataclass
 from pathlib import Path
 
 DEFAULT_TIMEOUT = 10.0
+
+_GiB = 1024 ** 3
+_MiB = 1024 ** 2
+
+
+@dataclass(frozen=True, slots=True)
+class Limites:
+    """Limites de recursos do processo filho, aplicados com `setrlimit`.
+
+    O teto de saída (`LIMITE_SAIDA`) só cobre o stdout/stderr. Sem isto, uma
+    resposta que faça `malloc` em ciclo esgota a RAM da máquina, e um `dd`
+    enche o disco — os dois antes do timeout. Medido: um filho alocava 400 MiB
+    em 0,2 s sem ser parado.
+
+    `memoria` fica a `None` para os binários com AddressSanitizer: o ASan
+    reserva um espaço de endereços enorme (dezenas de TB) e morreria com um
+    `RLIMIT_AS` baixo. Para esses, o teto de memória faz-se com
+    `hard_rss_limit_mb` nas `ASAN_OPTIONS`.
+    """
+
+    memoria: int | None = _GiB
+    """RLIMIT_AS (espaço de endereços), em bytes. `None` não limita."""
+    ficheiro: int | None = 256 * _MiB
+    """RLIMIT_FSIZE (tamanho de um ficheiro), em bytes. `None` não limita."""
+
+
+#: O perfil normal: 1 GiB de memória, 256 MiB por ficheiro. Nenhum exercício
+#: ou projeto do curso chega perto disto; um ataque de esgotamento, sim.
+PADRAO = Limites()
+
+#: Para correr um binário compilado com AddressSanitizer: sem limite de
+#: espaço de endereços (senão o ASan nem arranca), mas o ficheiro continua
+#: limitado. O teto de memória vem das `ASAN_OPTIONS` (`hard_rss_limit_mb`).
+SEM_LIMITE_DE_MEMORIA = Limites(memoria=None)
 
 #: O máximo que se guarda de cada canal (stdout, stderr). Um `while (1)
 #: printf(...)` escreve centenas de MiB por segundo; sem limite, o ft42
@@ -125,6 +160,27 @@ def _signal_name(status: int) -> str | None:
     return None
 
 
+def _aplica_limites(limites: Limites | None):
+    """Devolve um `preexec_fn` que põe os limites no filho, ou `None`.
+
+    Corre no processo filho, depois do fork e antes do exec, por isso os
+    limites são herdados pelo programa real — incluindo o que o `bwrap` lança
+    lá dentro. Só chama `setrlimit`, que é um único syscall.
+    """
+    if limites is None or (limites.memoria is None and limites.ficheiro is None):
+        return None
+
+    def aplica() -> None:
+        if limites.memoria is not None:
+            resource.setrlimit(
+                resource.RLIMIT_AS, (limites.memoria, limites.memoria))
+        if limites.ficheiro is not None:
+            resource.setrlimit(
+                resource.RLIMIT_FSIZE, (limites.ficheiro, limites.ficheiro))
+
+    return aplica
+
+
 def run(
     argv: list[str] | list[Path],
     *,
@@ -135,6 +191,7 @@ def run(
     limpo: bool = False,
     jaula: Path | None = None,
     so_leitura: tuple[Path, ...] = (),
+    limites: Limites | None = PADRAO,
 ) -> Result:
     """Corre um comando com timeout, capturando stdout, stderr e sinal.
 
@@ -146,6 +203,11 @@ def run(
     (ou de um colega) não precisa de ver os tokens e as chaves que estejam nas
     variáveis de ambiente. `jaula` corre o comando isolado (`jail.envolve`),
     com essa pasta como a única escrevível — e implica `limpo`.
+
+    `limites` põe um teto de memória e de tamanho de ficheiro no filho (ver
+    `Limites`). O padrão serve tudo o que o curso precisa; passa-se
+    `SEM_LIMITE_DE_MEMORIA` para correr um binário com AddressSanitizer, e
+    `None` para não limitar nada.
     """
     command = [str(a) for a in argv]
     if jaula is not None:
@@ -167,6 +229,7 @@ def run(
             stderr=subprocess.PIPE,
             env=full_env,
             start_new_session=True,
+            preexec_fn=_aplica_limites(limites),
         )
     except (OSError, FileNotFoundError) as exc:
         return Result(status=127, stdout="", stderr=str(exc))
@@ -280,8 +343,16 @@ def compile_c(
     compiler: str = "cc",
     timeout: float = 60.0,
     base_flags: tuple[str, ...] = CFLAGS,
+    jaula: Path | None = None,
+    so_leitura: tuple[Path, ...] = (),
 ) -> Compilation:
     """Compila C com as flags do exame, verificando sempre o codigo de saida.
+
+    `jaula` corre o **compilador** isolado nessa pasta: o `cc` deixa de ver a
+    `/home`, por isso um `#include "/home/.../id_rsa"` numa fonte de outra
+    pessoa falha em vez de ecoar o segredo no erro. As fontes, o destino e os
+    `include_dirs` têm de viver dentro da jaula (é o caso: são tudo caminhos
+    dentro da cópia do projeto ou da pasta de trabalho do exame).
 
     `libs` vai no **fim** da linha, depois das fontes. Nao e cosmetico: o
     linker le a linha da esquerda para a direita e, quando encontra uma
@@ -308,7 +379,8 @@ def compile_c(
         "-o", str(output),
         *(libs or []),
     ]
-    result = run(command, cwd=cwd, timeout=timeout)
+    result = run(command, cwd=cwd, timeout=timeout,
+                 jaula=jaula, so_leitura=so_leitura)
     log = (result.stdout + result.stderr).strip()
 
     if result.status != 0 or not output.exists():
@@ -423,7 +495,11 @@ def sanitizer_works() -> bool:
         )
         if not compiled.ok:
             return False
-        return run([root / "sonda"], cwd=root, timeout=20).ok
+        #: O binário com ASan reserva TB de espaço de endereços: corre sem
+        #: RLIMIT_AS, senão a própria sonda falhava e o ft42 concluía — a
+        #: mentir — que o sanitizer não existe, desligando a fase de memória.
+        return run([root / "sonda"], cwd=root, timeout=20,
+                   limites=SEM_LIMITE_DE_MEMORIA).ok
 
 
 def tool_available(name: str) -> bool:

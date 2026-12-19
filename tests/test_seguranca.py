@@ -82,6 +82,79 @@ def test_ambiente_limpo_nao_herda_segredos(monkeypatch):
 
 
 # ===========================================================================
+#  V2 — limites de recursos (memória e tamanho de ficheiro)
+# ===========================================================================
+
+
+def test_memoria_tem_teto():
+    """Alocar acima do RLIMIT_AS falha, em vez de esgotar a RAM da máquina.
+
+    Sem este limite, um filho alocava gigabytes e derrubava a ferramenta — a
+    razão de a sessão que escreveu isto ter caído duas vezes.
+    """
+    prog = "a = bytearray(1536 * 1024 * 1024); print('ALOCOU', len(a))"
+    r = runner.run(["python3", "-c", prog], timeout=20)
+    assert not r.ok
+    assert "ALOCOU" not in r.stdout
+
+
+def test_ficheiro_tem_teto(tmp_path):
+    """Escrever acima do RLIMIT_FSIZE é cortado, em vez de encher o disco."""
+    pequeno = runner.Limites(memoria=None, ficheiro=1024 * 1024)
+    runner.run(
+        ["bash", "-c", "dd if=/dev/zero of=f bs=1M count=50 2>/dev/null"],
+        cwd=tmp_path, limites=pequeno, timeout=15)
+    assert (tmp_path / "f").stat().st_size <= 1024 * 1024
+
+
+def test_asan_corre_sem_teto_de_memoria():
+    """O perfil para o AddressSanitizer não põe RLIMIT_AS (senão nem arranca),
+    e a sonda do `sanitizer_works` corre debaixo dele."""
+    assert runner.SEM_LIMITE_DE_MEMORIA.memoria is None
+    assert runner.SEM_LIMITE_DE_MEMORIA.ficheiro is not None
+    assert runner.sanitizer_works()
+
+
+# ===========================================================================
+#  V1 — ler ficheiros do avaliador ao testar um projeto hostil
+# ===========================================================================
+
+
+@jailed
+def test_compilador_jaulado_nao_le_ficheiros_de_fora(tmp_path):
+    """Um `#include` de um caminho fora da jaula falha, sem ecoar o conteúdo."""
+    segredo = tmp_path / "segredo.txt"
+    segredo.write_text("CHAVE-SECRETA-NUNCA-VISIVEL\n")
+    work = tmp_path / "w"
+    work.mkdir()
+    (work / "a.c").write_text(
+        f'#include "{segredo}"\nint main(void){{return 0;}}\n')
+    c = runner.compile_c([work / "a.c"], work / "a.out", cwd=work,
+                         include_dirs=[work], jaula=work)
+    assert not c.ok
+    assert "CHAVE-SECRETA" not in c.log
+
+
+def test_sandbox_descarta_symlink_para_fora(tmp_path):
+    """A cópia não segue um symlink que aponte para fora da árvore; mantém os
+    internos."""
+    from ft42.core.sandbox import Sandbox
+
+    segredo = tmp_path / "segredo.txt"
+    segredo.write_text("SEGREDO\n")
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / "Makefile").write_text("all:\n\t:\n")
+    (proj / "roubado.h").symlink_to(segredo)      # externo: cai
+    (proj / "real.c").write_text("int x;\n")
+    (proj / "interno.h").symlink_to("real.c")     # interno: fica
+    with Sandbox(proj, respect_gitignore=False) as copia:
+        assert not (copia / "roubado.h").exists()
+        assert not (copia / "roubado.h").is_symlink()
+        assert (copia / "interno.h").is_symlink()
+
+
+# ===========================================================================
 #  A jaula
 # ===========================================================================
 

@@ -3,11 +3,16 @@
 Uma só fonte de verdade: o `ft42 --versao`, o `doctor` e o README leem daqui.
 """
 
-VERSION = "1.16.0"
+VERSION = "1.17.0"
 
 #: O que mudou, do mais recente para o mais antigo. Cada linha é uma fase do
 #: plano em docs/PLANO.md.
 CHANGELOG = (
+    ("1.17.0", "correcoes de seguranca (V1 e V2 dos ataques ao proprio "
+               "ft42): o compilador corre dentro da jaula e nao le a /home "
+               "ao avaliar um projeto de outra pessoa, a copia descarta "
+               "symlinks que saem da arvore, e cada processo tem teto de "
+               "memoria e de tamanho de ficheiro"),
     ("1.16.0", "50 exercicios novos sobre codigo que se defende (13 de "
                "shell, 12 de Makefile, 13 de exame em C, 12 de Python); o "
                "make e os binarios dos projetos correm na jaula; saida "
@@ -82,6 +87,11 @@ CHANGELOG = (
 #: O changelog em inglês, pela versão. O português fica no `CHANGELOG`, que é
 #: o original; o francês recua para o inglês.
 CHANGELOG_EN = {
+    "1.17.0": "security fixes (V1 and V2 from the attacks on ft42 "
+               "itself): the compiler runs inside the jail and no longer "
+               "reads /home when evaluating someone else's project, the copy "
+               "drops symlinks that leave the tree, and every process has a "
+               "memory and file-size cap",
     "1.16.0": "50 new exercises on code that defends itself (13 shell, "
                "12 Makefile, 13 C exam, 12 Python); projects' make and "
                "binaries run inside the jail; capped output, a clean "

@@ -767,6 +767,7 @@ def check_build_without_make(ctx: Context) -> bool:
                 cwd=ctx.work,
                 include_dirs=[ctx.work],
                 extra_flags=[*flags, "-c"],
+                jaula=ctx.work,
             )
             if not compiled.ok:
                 ctx.report.add(Finding(
@@ -1100,6 +1101,7 @@ def check_functions(ctx: Context) -> bool:
             # compilado com `-Wall -Wextra -Werror` inteiros.
             extra_flags=["-Wno-format-overflow", "-Wno-format-truncation"],
             libs=[str(produced), *extra_libs],
+            jaula=ctx.work,
         )
         if not compiled.ok:
             ctx.report.add(Finding(
@@ -1251,7 +1253,7 @@ def check_memory(ctx: Context) -> bool:
         objeto = build / (fonte.stem + ".asan.o")
         compilado = runner.compile_c(
             [fonte], objeto, cwd=build, include_dirs=[build, ctx.work],
-            extra_flags=["-c"], sanitize=True, timeout=120.0,
+            extra_flags=["-c"], sanitize=True, timeout=120.0, jaula=ctx.work,
         )
         if not compilado.ok:
             #: Não compilar com sanitizer não é um achado contra o aluno: a
@@ -1280,6 +1282,7 @@ def check_memory(ctx: Context) -> bool:
             libs=extra_libs,
             sanitize=True,
             timeout=120.0,
+            jaula=ctx.work,
         )
         if not compiled.ok:
             #: Não compilar com sanitizer não é um achado contra o aluno: a
@@ -1291,7 +1294,10 @@ def check_memory(ctx: Context) -> bool:
         #: fugas e não só a primeira.
         result = runner.run(
             [build / f"asan_{nome}"], cwd=build, timeout=60, jaula=ctx.work,
-            env={"ASAN_OPTIONS": "detect_leaks=1:abort_on_error=0",
+            #: Sem RLIMIT_AS (o ASan reserva TB); o teto é o hard_rss_limit_mb.
+            limites=runner.SEM_LIMITE_DE_MEMORIA,
+            env={"ASAN_OPTIONS":
+                 "detect_leaks=1:abort_on_error=0:hard_rss_limit_mb=2048",
                  "UBSAN_OPTIONS": "print_stacktrace=1"},
         )
         corridos += 1
