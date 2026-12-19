@@ -1,8 +1,8 @@
-"""Os ecrãs.
+"""The screens.
 
-Todos herdam de `nav.Base` e implementam a mesma assinatura: que teclas
-acrescentam, o que desenham, e o que fazem com uma tecla. Nenhum lê do teclado
-nem trata de `v`, `i`, `/`, `?` ou `q` — isso é do laço, uma vez só.
+They all inherit from `nav.Base` and implement the same signature: which keys
+they add, what they draw, and what they do with a key. None reads from the
+keyboard nor handles `v`, `i`, `/`, `?` or `q` — that is the loop's, once only.
 """
 
 from __future__ import annotations
@@ -20,25 +20,25 @@ from .screen import Canvas, reflow, torna_visivel
 
 
 # ===========================================================================
-#  A primeira pergunta: a língua
+#  The first question: the language
 # ===========================================================================
 
 
 class Language(nav.Base):
-    """A primeira coisa que a ferramenta pergunta a quem chega.
+    """The first thing the tool asks a newcomer.
 
-    A biblioteca existe em três línguas e a escolha estava escondida em dois
-    sítios: um comando (`ft42 lingua fr`) e, mais tarde, uma tecla dentro da
-    biblioteca. Quem abre a ferramenta pela primeira vez não conhece nenhum dos
-    dois, e lê tudo na língua que alguém decidiu por ele.
+    The library exists in three languages and the choice was hidden in two
+    places: a command (`ft42 lingua fr`) and, later, a key inside the library.
+    Whoever opens the tool for the first time knows neither of the two, and
+    reads everything in the language someone decided for them.
 
-    Por isso este ecrã é o primeiro, uma vez só: depois de escolher, troca-se
-    pelo menu (`nav.replace`) para não ficar debaixo dele — senão o `i` voltava
-    aqui para sempre. Muda-se outra vez pela opção **Língua** do menu ou pelo
-    `l` da biblioteca.
+    So this screen is the first, once only: after choosing, it is swapped for
+    the menu (`nav.replace`) so as not to stay under it — otherwise `i` came
+    back here forever. It is changed again through the menu's **Language**
+    option or the library's `l`.
 
-    O rótulo está nas três línguas de propósito: quem precisa deste ecrã é
-    precisamente quem pode não ler a primeira.
+    The label is in the three languages on purpose: whoever needs this screen is
+    precisely whoever may not read the first one.
     """
 
     crumb = "crumb.lingua"
@@ -70,9 +70,9 @@ class Language(nav.Base):
             indent="  ",
         )
         canvas.blank()
-        #: Honestidade: os enunciados são em português. Prometer três línguas
-        #: para tudo e entregar uma é pior do que dizer o que há. Vem na
-        #: língua activa — na primeira vez, a de omissão, inglês.
+        #: Honesty: the statements are in Portuguese. Promising three languages
+        #: for everything and delivering one is worse than saying what there is.
+        #: It comes in the active language — the first time, the default, English.
         canvas.text(ctx.t("lingua.nota"), indent="  ")
 
     def on_key(self, ctx, action):
@@ -89,8 +89,8 @@ class Language(nav.Base):
                 return nav.replace(Home(), aviso)
             return nav.Step(nav.Outcome.POP, None, aviso)
         if action is keys.Act.DEFAULT:
-            #: Enter sem escolher: fica com a que já está — na primeira vez, o
-            #: inglês. Quem só quer começar não deve ter de decidir isto.
+            #: Enter without choosing: keeps the one already set — the first
+            #: time, English. Whoever just wants to start should not have to decide this.
             if self.primeira:
                 return nav.replace(Home())
             return nav.POP
@@ -98,11 +98,11 @@ class Language(nav.Base):
 
 
 class Aspecto(nav.Base):
-    """Escolher o aspecto. Dois, e vê-se a diferença no próprio ecrã.
+    """Choose the look. Two of them, and the difference shows on the screen itself.
 
-    A fonte do terminal não é nossa — quem a escolhe é o emulador. O que esta
-    ferramenta escolhe é o que desenha com ela: as réguas, as setas, as marcas
-    de estado e o logótipo.
+    The terminal's font is not ours — the emulator chooses it. What this tool
+    chooses is what it draws with it: the rules, the arrows, the status marks
+    and the logo.
     """
 
     crumb = "crumb.aspecto"
@@ -138,33 +138,34 @@ class Aspecto(nav.Base):
 
 
 # ===========================================================================
-#  Início
+#  Home
 # ===========================================================================
 
 
-#: Trilhos por construir. Aparecem no menu de propósito: esconder o que falta
-#: faz a ferramenta parecer menor do que é e deixa a pessoa sem saber o que vem.
+#: Tracks still to be built. They appear in the menu on purpose: hiding what is
+#: missing makes the tool look smaller than it is and leaves the person not
+#: knowing what is coming.
 #:
-#: Está vazia: os projetos deixaram de estar por construir quando os cinco
-#: contratos ficaram prontos, e o menu continuou a dizer que faltavam. A lista
-#: fica aqui porque a próxima coisa a anunciar volta a entrar nela.
+#: It is empty: the projects stopped being to-be-built when the five contracts
+#: were ready, and the menu kept saying they were missing. The list stays here
+#: because the next thing to announce enters it again.
 PLANNED: list[tuple[str, str, str]] = []
 
 
 class Home(nav.Base):
-    """O início é um menu de escolhas, não o exercício seguinte.
+    """The home screen is a menu of choices, not the next exercise.
 
-    A primeira versão abria com «a seguir» e **um** exercício. Esse exercício é
-    sempre o primeiro destrancado do nível mais baixo — shell — e por isso quem
-    abria a ferramenta via shell e mais nada. A pergunta foi exactamente essa:
-    «porque é que aquilo só me aparece shell?». A resposta honesta era: porque o
-    início decidia por ti e escondia os outros seis caminhos atrás de uma tecla
-    que não se via.
+    The first version opened with «next» and **one** exercise. That exercise is
+    always the first unlocked one of the lowest level — shell — and so whoever
+    opened the tool saw shell and nothing else. The question was exactly that:
+    «why does it only show me shell?». The honest answer was: because the home
+    screen decided for you and hid the other six paths behind a key you could
+    not see.
 
-    Agora o início é a lista do que há para fazer — os trilhos, a biblioteca, os
-    projetos, o progresso — e o exercício seguinte é **uma** das opções, no
-    enter, para quem quer continuar sem pensar. Escolher não é um extra; é a
-    primeira coisa que a ferramenta devia perguntar.
+    Now the home screen is the list of what there is to do — the tracks, the
+    library, the projects, progress — and the next exercise is **one** of the
+    options, on enter, for whoever wants to carry on without thinking. Choosing
+    is not an extra; it is the first thing the tool should ask.
     """
 
     crumb = "crumb.inicio"
@@ -179,18 +180,17 @@ class Home(nav.Base):
         return self.page.many if self.page else False
 
     def _rows(self, ctx) -> list:
-        """As opções: chave, título, detalhe, pronta.
+        """The options: key, title, detail, ready.
 
-        Deriva de `TRACK_SPECS` e do conteúdo instalado. Um trilho novo entra no
-        menu por acrescentar uma linha lá, não por se mexer aqui.
+        Derived from `TRACK_SPECS` and the installed content. A new track enters
+        the menu by adding a line there, not by touching here.
         """
         from ..app import TRACK_SPECS
         from ..core.project import load_subjects
 
         rows = []
-        #: O percurso vem primeiro porque é a pergunta que se faz ao abrir:
-        #: «onde estou e o que faço agora». Os trilhos são a matéria-prima
-        #: dele.
+        #: The path comes first because it is the question asked on opening:
+        #: «where am I and what do I do now». The tracks are its raw material.
         onde = ctx.onde_estou()
         if onde is not None:
             plano = ctx.caminho(onde)
@@ -250,8 +250,8 @@ class Home(nav.Base):
         for number, (chave, title, detail, ready) in enumerate(
             self.page.visible, 1
         ):
-            #: No tema `nerd` a marca é o ícone do trilho; no sóbrio é um
-            #: ponto. O ícone diz o que a linha é antes de se ler o título.
+            #: In the `nerd` theme the mark is the track's icon; in the plain
+            #: one it is a dot. The icon says what the line is before the title is read.
             icone = ctx.tema.icones.get(chave, "")
             if icone:
                 mark = (ctx.palette.amber(icone) if ready
@@ -268,8 +268,9 @@ class Home(nav.Base):
         canvas.blank()
         canvas.text(ctx.t("menu.ajuda"), indent="  ")
 
-        #: E o caminho guiado, para quem não quer escolher nada: continua de
-        #: onde ficou. Deixou de ser o ecrã inteiro e passou a ser uma linha.
+        #: And the guided path, for whoever does not want to choose anything:
+        #: it carries on from where it left off. It stopped being the whole
+        #: screen and became a single line.
         nxt = ctx.next_exercise()
         if nxt is not None:
             canvas.blank()
@@ -333,7 +334,7 @@ class Home(nav.Base):
 
 
 # ===========================================================================
-#  Trilho de shell
+#  Shell track
 # ===========================================================================
 
 FILTERS = [
@@ -346,7 +347,7 @@ FILTERS = [
 
 
 class Track(nav.Base):
-    """Lista de um trilho. Serve qualquer pack sem saber qual é."""
+    """A track's list. It serves any pack without knowing which it is."""
 
     def __init__(self, name: str = "shell", title: str = "shell") -> None:
         self.name = name
@@ -400,8 +401,8 @@ class Track(nav.Base):
                 "Rien avec ce filtre. Appuie sur **f** pour le changer."),
                 indent="  ")
 
-        #: A legenda das marcas. O `↑` substituiu o cadeado: nada está
-        #: trancado, e um cadeado dizia o contrário.
+        #: The legend of the marks. The `↑` replaced the padlock: nothing is
+        #: locked, and a padlock said otherwise.
         canvas.blank()
         canvas.segments([
             L("*✔ feito*", "*✔ done*", "*✔ fait*"),
@@ -418,8 +419,8 @@ class Track(nav.Base):
             exercise = self.page.pick(action)
             if exercise is None:
                 return nav.stay(L("Esse número não está nesta página.", "That number is not on this page.", "Ce numéro n'est pas sur cette page."))
-            #: Nada está trancado. Entrar num exercício acima do nível é
-            #: uma escolha legítima; o aviso vai dentro dele.
+            #: Nothing is locked. Entering an exercise above the level is a
+            #: legitimate choice; the warning goes inside it.
             return nav.push(Exercise(exercise))
         if action is keys.Act.DEFAULT:
             nxt = ctx.next_exercise(self.name)
@@ -443,20 +444,20 @@ class Track(nav.Base):
 
 
 # ===========================================================================
-#  Exame cronometrado
+#  Timed exam
 # ===========================================================================
 
-#: Quanto dura uma sessão de exame. O exame real do rank 02 dá três horas.
+#: How long an exam session lasts. The real rank 02 exam gives three hours.
 DURACAO_EXAME = 180
 
 
 class ExamSetup(nav.Base):
-    """Arrancar uma sessão cronometrada a partir do menu.
+    """Start a timed session from the menu.
 
-    O modo de exame existe desde a 0.6.0 e só se chegava lá pelo comando
-    `ft42 exame`: quem nunca lesse o README não sabia que a ferramenta o tinha.
-    Numa ferramenta cuja primeira prioridade é a navegação, uma parte que só
-    existe para quem já sabe que existe não conta.
+    The exam mode has existed since 0.6.0 and could only be reached through the
+    `ft42 exame` command: whoever never read the README did not know the tool
+    had it. In a tool whose first priority is navigation, a part that only
+    exists for whoever already knows it exists does not count.
     """
 
     crumb = "crumb.cronometro"
@@ -523,9 +524,9 @@ class ExamSetup(nav.Base):
                 return nav.stay(L("Esse número não está na lista.", "That number is not on the list.", "Ce numéro n'est pas dans la liste."))
             rank, _, livres = escolhido
             ctx.start_clock(self.minutos)
-            #: Um rank inteiro acima do nível não é motivo para recusar — e
-            #: já não é motivo para nada: nada está trancado. Diz-se o que é,
-            #: e entra-se.
+            #: A whole rank above the level is no reason to refuse — and it is
+            #: no longer a reason for anything: nothing is locked. What it is
+            #: gets said, and in you go.
             aviso = ("" if livres else L(
                      "Estes exercícios vêm acima de onde estás. Entra "
                      "mesmo assim: cada um avisa do que exige.",
@@ -543,7 +544,7 @@ class ExamSetup(nav.Base):
 
 
 # ===========================================================================
-#  Exercício
+#  Exercise
 # ===========================================================================
 
 
@@ -566,18 +567,18 @@ class Exercise(nav.Base):
         )
 
     def wants_text(self) -> bool:
-        """Aqui o que se escreve é a resposta, não uma tecla."""
+        """Here what is typed is the answer, not a key."""
         return True
 
     @property
     def whole_file(self) -> bool:
-        """Se a resposta é um ficheiro inteiro, em vez de um comando.
+        """Whether the answer is a whole file, rather than a command.
 
-        Decide-se por **ter um `filename`**, e não por uma lista de prefixos de
-        trilho: um exercício que pede um ficheiro diz como ele se chama, e um
-        que pede um comando não. A primeira versão tinha a lista, o trilho de
-        Python não entrou nela, e cada linha da resposta era submetida como se
-        fosse um programa completo.
+        It is decided by **having a `filename`**, and not by a list of track
+        prefixes: an exercise that asks for a file says what it is called, and
+        one that asks for a command does not. The first version had the list,
+        the Python track did not make it in, and each line of the answer was
+        submitted as if it were a whole program.
         """
         return bool(getattr(self.exercise, "filename", ""))
 
@@ -589,8 +590,8 @@ class Exercise(nav.Base):
                  "attempt(s)")
         if stats.solved:
             meta += " · " + ctx.palette.green(L("resolvido", "solved", "résolu"))
-        #: Dobram como o resto: num terminal estreito, `escreve o ficheiro
-        #: palindromo_recursivo.c` passava da margem.
+        #: They wrap like the rest: in a narrow terminal, `write the file
+        #: palindromo_recursivo.c` ran off the margin.
         for linha in reflow(meta, canvas.width, " "):
             canvas.raw(ctx.palette.grey(linha))
         if getattr(self.exercise, "filename", None):
@@ -598,13 +599,13 @@ class Exercise(nav.Base):
                     L("escreve o ficheiro", "write the file", "écris le fichier")
                     + f" {self.exercise.filename}", canvas.width, " "):
                 canvas.raw(ctx.palette.grey(linha))
-        #: O aviso, quando isto vem acima de onde a pessoa está.
+        #: The warning, when this comes above where the person is.
         #:
-        #: Era um **ecrã** à frente do exercício, e um ecrã à frente é uma
-        #: porta: quem entrava para fazer outra coisa não conseguia. A
-        #: informação é útil — isto exige coisas que ainda não viste, e saber
-        #: isso antes de bater com a cabeça poupa tempo — mas é um aviso, e um
-        #: aviso lê-se ao lado do trabalho, não em vez dele.
+        #: It used to be a **screen** in front of the exercise, and a screen in
+        #: front is a door: whoever came in to do something else could not. The
+        #: information is useful — this needs things you have not seen yet, and
+        #: knowing that before hitting your head saves time — but it is a
+        #: warning, and a warning is read beside the work, not instead of it.
         falta = ctx.learner.study_path(self.exercise.id)
         if falta and not ctx.progress.stats(self.exercise.id).solved:
             nomes = ", ".join(c.name for c in falta[:3])
@@ -658,8 +659,8 @@ class Exercise(nav.Base):
             return nav.POP
 
         if action is keys.Act.DECLARE:
-            #: Não destranca nada — nada está trancado. Tira o aviso, acerta a
-            #: escada e muda o que o `enter` propõe a seguir.
+            #: It unlocks nothing — nothing is locked. It removes the warning,
+            #: adjusts the ladder and changes what `enter` proposes next.
             falta = ctx.learner.study_path(self.exercise.id)
             if not falta:
                 return nav.stay(L("Já não falta nada para este exercício.",
@@ -709,8 +710,8 @@ class Exercise(nav.Base):
                 "attempt(s)."))
 
         if action is keys.Act.DEFAULT:
-            # Enter sozinho: para quem quer escrever uma resposta de várias
-            # linhas sem a primeira já contar.
+            # Enter on its own: for whoever wants to write a multi-line answer
+            # without the first line already counting.
             extra = _read_lines(ctx, always=self.whole_file)
             if extra is None or not extra.strip():
                 return nav.stay(L("Não escreveste nada.",
@@ -721,7 +722,7 @@ class Exercise(nav.Base):
         return nav.STAY
 
     def on_text(self, ctx, text: str) -> nav.Step:
-        """A primeira linha já escrita; continua a ler até uma linha vazia."""
+        """The first line already written; keeps reading until an empty line."""
         rest = _read_lines(ctx, first=text, always=self.whole_file)
         if rest is None:
             return nav.stay(L("Resposta cancelada.", "Answer cancelled.",
@@ -731,10 +732,10 @@ class Exercise(nav.Base):
     def _submit(self, ctx, answer: str) -> nav.Step:
         elapsed = time.monotonic() - self.started
         self.report = ctx.runner_for(self.exercise).check(answer)
-        #: `resolvido` e nao `ok`: o `ok` diz «nada te culpa», e um exercicio
-        #: mal configurado tambem nao culpa ninguem. Resolver e passar todos
-        #: os casos -- senao, um exercicio estragado contava como feito e o
-        #: avanco automatico levava a pessoa para o seguinte.
+        #: `resolvido` and not `ok`: `ok` says «nothing blames you», and a
+        #: misconfigured exercise also blames no one. Solving is passing all the
+        #: cases -- otherwise, a broken exercise counted as done and the
+        #: automatic advance carried the person to the next one.
         passou = self.report.resolvido
         ctx.progress.record(
             self.exercise.id, passed=passou, seconds=elapsed
@@ -750,23 +751,23 @@ class Exercise(nav.Base):
         return nav.STAY
 
     def _avanca(self, ctx, elapsed: float) -> nav.Step:
-        """Acertou: segue para o seguinte, com a explicação por cima.
+        """Got it right: moves to the next one, with the explanation on top.
 
-        Antes, uma resposta certa mostrava «✔ correcto» e ficava ali: para
-        continuar, era preciso voltar à lista e escolher o próximo. Quem está a
-        fazer vinte exercícios de seguida fazia vinte vezes esse desvio.
+        Before, a correct answer showed «✔ correct» and stayed there: to carry
+        on, you had to go back to the list and choose the next one. Whoever is
+        doing twenty exercises in a row made that detour twenty times.
 
-        **A explicação vem na mensagem**, e não é um extra: até aqui, o texto
-        que ensina o conceito só aparecia a quem falhasse três vezes. Quem
-        acertava à primeira nunca o lia.
+        **The explanation comes in the message**, and it is not an extra: until
+        now, the text that teaches the concept only appeared to whoever failed
+        three times. Whoever got it right the first time never read it.
 
-        É um `replace` e não um `push`: resolver trinta exercícios de seguida
-        não deve deixar uma pilha de trinta ecrãs atrás.
+        It is a `replace` and not a `push`: solving thirty exercises in a row
+        must not leave a stack of thirty screens behind.
         """
         primeiro = (self.exercise.explanation or "").strip().split("\n\n")[0]
         primeiro = " ".join(primeiro.split())
-        #: O tempo só aparece quando diz alguma coisa: «resolvido em 0s» é
-        #: ruído, e quem leva três minutos num exercício quer saber.
+        #: The time only appears when it says something: «solved in 0s» is
+        #: noise, and whoever takes three minutes on an exercise wants to know.
         quanto = L(f" em {elapsed:.0f}s", f" in {elapsed:.0f}s") \
             if elapsed >= 5 else ""
         casos = ""
@@ -804,24 +805,24 @@ def _is_c_exercise(exercise) -> bool:
     return exercise.id.startswith("exame/")
 
 
-#: Termina um ficheiro escrito à mão. Um ponto sozinho nunca é uma linha de C
-#: nem de Makefile, e a linha vazia não serve: o código tem-nas por convenção —
-#: a Norma da 42 até exige uma depois das declarações. A primeira versão usava a
-#: linha vazia e submetia três linhas de uma função de oito.
+#: Ends a hand-written file. A dot on its own is never a line of C or of
+#: Makefile, and the empty line does not work: code has them by convention —
+#: 42's Norm even requires one after the declarations. The first version used
+#: the empty line and submitted three lines of an eight-line function.
 END = "."
 
 
 def _read_lines(ctx, first: str = "", always: bool = False) -> str | None:
-    """Continua a ler linhas até uma vazia. `None` se a pessoa cancelar.
+    """Keeps reading lines until an empty one. `None` if the person cancels.
 
-    Uma resposta de uma linha — o caso normal na shell — submete-se logo, sem
-    exigir a linha vazia: quem escreve `pwd` e carrega enter espera que aconteça
-    algo. Só se a linha terminar em `\\` ou abrir um here-document é que se
-    continua a ler.
+    A one-line answer — the normal case in the shell — is submitted at once,
+    without requiring the empty line: whoever types `pwd` and presses enter
+    expects something to happen. Only if the line ends in `\\` or opens a
+    here-document is reading continued.
 
-    Com `always`, lê sempre até uma linha vazia. É o que os exercícios de C e de
-    Makefile precisam: ali escreve-se um ficheiro inteiro, e uma linha só nunca
-    é uma resposta completa.
+    With `always`, it always reads until an empty line. It is what the C and
+    Makefile exercises need: there a whole file is written, and a single line is
+    never a complete answer.
     """
     lines = [first] if first else []
     if lines and not always and not _wants_more(lines[-1]):
@@ -838,7 +839,7 @@ def _read_lines(ctx, first: str = "", always: bool = False) -> str | None:
             print()
             return None
         if always:
-            # Aqui a linha vazia faz parte do ficheiro.
+            # Here the empty line is part of the file.
             if line.strip() == END:
                 return "\n".join(lines)
             lines.append(line)
@@ -854,19 +855,19 @@ _HEREDOC = ("<<", "<<-")
 
 
 def _le_linha(prompt: str) -> str:
-    """Uma linha de uma resposta com várias, com as setas do `readline`.
+    """One line of a multi-line answer, with `readline`'s arrows.
 
-    Deixa sair o `EOFError` e o `KeyboardInterrupt`: quem chama decide."""
+    It lets `EOFError` and `KeyboardInterrupt` out: the caller decides."""
     from .terminal import interativo, prompt_para_readline
 
     return input(prompt_para_readline(prompt) if interativo() else prompt)
 
 
 def _wants_more(line: str) -> bool:
-    """Se a linha deixa claro que a resposta continua.
+    """Whether the line makes it clear the answer continues.
 
-    Evita pedir uma linha vazia a quem respondeu `pwd`, mas continua a aceitar
-    scripts de várias linhas, que os exercícios 043 em diante exigem.
+    Avoids asking an empty line of whoever answered `pwd`, but still accepts
+    multi-line scripts, which exercises 043 onward require.
     """
     stripped = line.rstrip()
     return (
@@ -877,10 +878,10 @@ def _wants_more(line: str) -> bool:
 
 
 def _draw_report(ctx, canvas: Canvas, report: Report) -> None:
-    #: `resolvido` e não `ok`: com a referência a não compilar, o `ok` é
-    #: verdadeiro (nada culpa o aluno) e o ecrã dizia «✔ correcto 0/0 casos»
-    #: a quem nem tinha sido avaliado. O achado do exercício é que tem de
-    #: aparecer — e aparece, no ciclo de baixo, com a culpa entre parênteses.
+    #: `resolvido` and not `ok`: with the reference not compiling, `ok` is true
+    #: (nothing blames the student) and the screen said «✔ correct 0/0 cases»
+    #: to someone who had not even been evaluated. It is the exercise's finding
+    #: that has to appear — and it does, in the loop below, with the fault in parentheses.
     if report.resolvido:
         canvas.raw("  " + ctx.palette.green(ctx.palette.bold(
             L("✔ correcto", "✔ correct", "✔ correct")))
@@ -903,13 +904,12 @@ def _draw_report(ctx, canvas: Canvas, report: Report) -> None:
             for line in reflow(finding.fix, canvas.width, "    "):
                 canvas.raw(ctx.palette.grey(line))
         if "--- obtido:" in finding.evidence:
-            #: A evidência traz output de um programa: neutralizam-se as
-            #: sequências de escape antes de ir para o terminal (ver V3).
+            #: The evidence carries a program's output: the escape sequences are
+            #: neutralized before going to the terminal (see V3).
             expected, _, got = torna_visivel(
                 finding.evidence).partition("--- obtido:")
-            #: O que vem antes de `esperado:` é como se correu o caso
-            #: (argumentos, entrada). Aparecia dentro do bloco do esperado,
-            #: como se fosse saída do programa.
+            #: What comes before `esperado:` is how the case was run (arguments,
+            #: input). It appeared inside the expected block, as if it were the program's output.
             contexto, marca, resto = expected.partition("esperado:")
             if marca:
                 expected = resto
@@ -925,11 +925,11 @@ def _draw_report(ctx, canvas: Canvas, report: Report) -> None:
                                                        "(rien)")]
             for line in shown:
                 canvas.raw("      " + ctx.palette.red(line))
-        break  # um erro de cada vez; mais não ajuda a aprender
+        break  # one error at a time; more does not help learning
 
 
 # ===========================================================================
-#  Progresso
+#  Progress
 # ===========================================================================
 
 
@@ -977,7 +977,7 @@ class ProgressScreen(nav.Base):
 
 
 # ===========================================================================
-#  Procura
+#  Search
 # ===========================================================================
 
 
@@ -1040,15 +1040,15 @@ class Search(nav.Base):
 
 
 # ===========================================================================
-#  Conceito
+#  Concept
 # ===========================================================================
 
 
 class ConceptScreen(nav.Base):
-    """Um conceito: o que é, o que exige, e o caminho até lá.
+    """A concept: what it is, what it needs, and the path to it.
 
-    Faz o lugar da biblioteca até a fase 3 existir, e já responde à pergunta
-    "como chego a isto?".
+    It stands in for the library until phase 3 exists, and already answers the
+    question "how do I get to this?".
     """
 
     def __init__(self, concept_id: str) -> None:
@@ -1128,12 +1128,12 @@ class ConceptScreen(nav.Base):
 
 
 # ===========================================================================
-#  Biblioteca
+#  Library
 # ===========================================================================
 
 
 class LibraryPage(nav.Base):
-    """Uma página da biblioteca."""
+    """A library page."""
 
     def __init__(self, concept: str) -> None:
         self.concept = concept
@@ -1171,12 +1171,12 @@ class LibraryPage(nav.Base):
 
 
 class Percurso(nav.Base):
-    """O Common Core por milestone: a espinha da ferramenta.
+    """The Common Core by milestone: the tool's spine.
 
-    O conteúdo está organizado por trilho porque é assim que se escreve. Quem
-    aprende não entra por trilho — entra por onde está. Este ecrã é a resposta
-    à pergunta «o que faço a seguir», e é o que torna isto um percurso em vez
-    de quatro listas de exercícios.
+    The content is organized by track because that is how it is written. The
+    learner does not enter by track — they enter by where they are. This screen
+    is the answer to the question «what do I do next», and it is what makes this
+    a path instead of four lists of exercises.
     """
 
     crumb = "crumb.percurso"
@@ -1276,11 +1276,11 @@ class Percurso(nav.Base):
 
 
 class ProjetoCaminho(nav.Base):
-    """O caminho de um projeto: o manual, os exercícios, e o teste.
+    """A project's path: the manual, the exercises, and the test.
 
-    As etapas não são escritas à mão: saem dos conceitos que o subject
-    pressupõe, ordenados pela escada, com os exercícios que os treinam. Por
-    isso melhoram quando o conteúdo cresce.
+    The steps are not written by hand: they come from the concepts the subject
+    assumes, ordered by the ladder, with the exercises that train them. So they
+    improve when the content grows.
     """
 
     def __init__(self, projeto) -> None:
@@ -1375,11 +1375,11 @@ class ProjetoCaminho(nav.Base):
 
 
 class Projects(nav.Base):
-    """Os contratos de projeto, e como se corre a avaliação.
+    """The project contracts, and how the evaluation is run.
 
-    Os cinco contratos existiam e **não eram alcançáveis pelo menu** — só pelo
-    comando `ft42 project`. Numa ferramenta cuja primeira prioridade é a
-    navegação, uma parte que só existe se já souberes que existe não conta.
+    The five contracts existed and were **not reachable from the menu** — only
+    through the `ft42 project` command. In a tool whose first priority is
+    navigation, a part that only exists if you already know it exists does not count.
     """
 
     crumb = "crumb.projetos"
@@ -1463,14 +1463,14 @@ class Projects(nav.Base):
         )
 
     def on_key(self, ctx, action):
-        #: Devolvia `None`, e o laço faz `step.message` a seguir: escrever um
-        #: número neste ecrã rebentava a ferramenta com um AttributeError. Um
-        #: ecrã tem de devolver sempre um passo, mesmo quando não faz nada.
+        #: It used to return `None`, and the loop does `step.message` next:
+        #: typing a number on this screen crashed the tool with an
+        #: AttributeError. A screen must always return a step, even when it does nothing.
         return nav.STAY
 
 
 class LibraryIndex(nav.Base):
-    """A biblioteca, navegável pela escada de conceitos."""
+    """The library, navigable by the concept ladder."""
 
     crumb = "crumb.biblioteca"
 
@@ -1478,9 +1478,9 @@ class LibraryIndex(nav.Base):
         self.page: Page | None = None
 
     def extra_keys(self):
-        #: A língua estava **escrita** no topo deste ecrã e só se mudava pela
-        #: linha de comandos: quem lê em francês tinha de sair da ferramenta
-        #: para o dizer.
+        #: The language was **written** at the top of this screen and could
+        #: only be changed from the command line: whoever reads in French had to
+        #: leave the tool to say so.
         return (keys.Key("l", keys.Act.SETTINGS, "tecla.lingua"),)
 
     def paginated(self) -> bool:
@@ -1498,9 +1498,9 @@ class LibraryIndex(nav.Base):
 
         from ..core.library import LANG_NAMES
         feitas, total = ctx.library.coverage(self._items(ctx))[ctx.lang]
-        #: Três segmentos numa linha só transbordavam num terminal estreito.
-        #: Juntam-se enquanto couberem, e o que não couber desce para a linha
-        #: seguinte — em vez de passar da margem e desalinhar o resto.
+        #: Three segments on a single line overflowed in a narrow terminal.
+        #: They join while they fit, and what does not fit drops to the next
+        #: line — instead of running off the margin and misaligning the rest.
         canvas.segments([
             L("língua", "language", "langue")
             + f": **{LANG_NAMES.get(ctx.lang, ctx.lang)}**",
@@ -1548,7 +1548,7 @@ class LibraryIndex(nav.Base):
 
 
 # ===========================================================================
-#  Ajuda
+#  Help
 # ===========================================================================
 
 
@@ -1560,9 +1560,9 @@ class Help(nav.Base):
 
     def draw(self, ctx, canvas: Canvas) -> None:
         rows = keys.describe(self.about.extra_keys(), self.about.paginated())
-        #: Quantas são globais, derivado da tabela. Era "as seis últimas"
-        #: escrito à mão, e uma mudança na tabela tornava a frase falsa sem
-        #: nada falhar.
+        #: How many are global, derived from the table. It was "the last six"
+        #: written by hand, and a change in the table made the sentence false
+        #: with nothing failing.
         onde = ctx.etiqueta(self.about.crumb)
         canvas.text(L(
             f"Teclas válidas em **{onde}**. "
@@ -1590,11 +1590,11 @@ class Help(nav.Base):
             indent="  ",
         )
         canvas.blank()
-        #: O terminador é um `.` sozinho e não uma linha vazia, porque a Norma
-        #: da 42 exige uma linha vazia depois das declarações — com a linha
-        #: vazia a submeter, três linhas de uma função de oito iam sozinhas.
-        #: A ajuda continuou a dizer "linha vazia" durante todo esse tempo, e
-        #: uma ajuda que diz a tecla errada é pior que nenhuma.
+        #: The terminator is a `.` on its own and not an empty line, because
+        #: 42's Norm requires an empty line after the declarations — with the
+        #: empty line submitting, three lines of an eight-line function went on
+        #: their own. The help kept saying "empty line" all that time, and a
+        #: help that gives the wrong key is worse than none.
         canvas.text(L(
             f"Num exercício que pede um **ficheiro**, a resposta tem várias "
             f"linhas: escreve `{END}` sozinho numa linha para submeter. "
