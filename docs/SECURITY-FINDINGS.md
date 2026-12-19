@@ -1,247 +1,244 @@
-# Achados de segurança — ataques ao próprio ft42
+# Security findings — attacks against ft42 itself
 
-Registo de vulnerabilidades encontradas a **atacar** o ft42, não a usá-lo.
-Cada achado tem: o modelo de ameaça (quem é o atacante), o que se demonstrou,
-onde está no código, a prova de conceito que corri, e uma ideia de correção.
+A log of vulnerabilities found by **attacking** ft42, not by using it. Each
+finding has: the threat model (who the attacker is), what was demonstrated, where
+it lives in the code, the proof of concept I ran, and an idea for a fix.
 
-Data: 2026-12-14. Máquina de teste: `bwrap` presente, logo o modo por
-omissão é **JAILED**.
+Date: 2026-12-14. Test machine: `bwrap` present, so the default mode is
+**JAILED**.
 
-**Estado (2026-12-19):** V1, V2, V3 e V5 **corrigidas** e V4 **mitigada** — ver
-as notas em cada uma e o resumo no fim. V4 fica mitigada, não fechada, porque
-sem `bwrap` nenhuma blocklist é uma fronteira; o isolamento a sério é o `bwrap`.
+**Status (2026-12-19):** V1, V2, V3 and V5 **fixed** and V4 **mitigated** — see
+the notes on each and the summary at the end. V4 is mitigated, not closed,
+because without `bwrap` no blocklist is a boundary; real isolation is `bwrap`.
 
-## Modelos de ameaça
+## Threat models
 
-- **MA1 — resposta local a um exercício.** O atacante é a própria pessoa que
-  usa o ft42. Lê e gasta os seus próprios recursos: impacto baixo, exceto onde
-  derruba a ferramenta (DoS de si mesmo) ou escapa à pasta de trabalho.
-- **MA2 — avaliar um projeto que não é meu.** O `ft42 project` corre sobre
-  repositórios de terceiros (a pasta `Adm/` tem Libft de três colegas). O
-  atacante é quem **escreveu o repositório**; a vítima é quem avalia. É o
-  modelo com mais a perder: o código, o Makefile e os ficheiros do projeto são
-  hostis. **A maioria dos achados abaixo é grave só neste modelo.**
-- **MA3 — conteúdo importado.** Um pack de exercícios de outra origem, ou um
-  progresso importado. Atacante = autor do conteúdo; vítima = quem o corre.
+- **TM1 — a local answer to an exercise.** The attacker is the person using ft42.
+  They read and spend their own resources: low impact, except where it takes the
+  tool down (a DoS of oneself) or escapes the working folder.
+- **TM2 — evaluating a project that is not mine.** `ft42 project` runs over
+  third-party repositories (the `Adm/` folder holds the Libft of three
+  classmates). The attacker is whoever **wrote the repository**; the victim is
+  whoever evaluates it. It is the model with the most to lose: the code, the
+  Makefile and the project files are hostile. **Most of the findings below are
+  severe only in this model.**
+- **TM3 — imported content.** An exercise pack from another source, or imported
+  progress. Attacker = the content's author; victim = whoever runs it.
 
-A jaula com `bwrap` (`jail.build_command`, `jail.envolve`) está sólida para o
-código que corre **dentro** dela: sistema só de leitura, `--unshare-all`, a
-cópia é a única pasta escrevível, sem rede. Os achados estão nas fases que
-correm **fora** da jaula (compilar, norma, ler ficheiros, mostrar output) e na
-ausência de limites de recursos.
+The `bwrap` jail (`jail.build_command`, `jail.envolve`) is solid for the code
+that runs **inside** it: read-only system, `--unshare-all`, the copy is the only
+writable folder, no network. The findings are in the phases that run **outside**
+the jail (compiling, norm, reading files, showing output) and in the absence of
+resource limits.
 
 ---
 
-## V1 — Leitura de ficheiros do avaliador ao testar um projeto hostil (MA2) — ALTO
+## V1 — Reading the evaluator's files when testing a hostile project (TM2) — HIGH
 
-As fases de compilação, norma e leitura de fontes correm **fora** da jaula,
-sobre a cópia do projeto. Dois caminhos dão a um repositório hostil a leitura
-de ficheiros privados de quem avalia (`~/.ssh/id_rsa`, `~/.bash_history`, ...),
-com o conteúdo a aparecer no achado mostrado no ecrã.
+The compile, norm and source-reading phases run **outside** the jail, over the
+copy of the project. Two paths give a hostile repository the ability to read the
+evaluator's private files (`~/.ssh/id_rsa`, `~/.bash_history`, ...), with the
+content appearing in the finding shown on screen.
 
-### V1a — `#include` de um caminho absoluto para dentro do erro do compilador
+### V1a — `#include` of an absolute path into the compiler error
 
-`runner.compile_c` (`core/runner.py:311`) corre `cc` **sem jaula**. O log
-(`stdout+stderr`) é embutido na evidência de um achado BLOCKER
-(`core/cex.py:249`, `core/project.py:782`). Um `.c` com
-`#include "/caminho/privado"` faz o `cc` ecoar uma linha do ficheiro no erro.
-
-```
-Resposta: #include "/.../isco_segredo.txt"
-Achado:   BLOCKER "Your code does not compile"
-evidence:   1 | SEGREDO-FICTICIO-chave-privada-ABC123-linha-secreta
-```
-
-### V1b — symlink preservado, seguido pelas fases fora da jaula
-
-`Sandbox.create` copia com `symlinks=True` (`core/sandbox.py:93`). Um símbolo
-com nome de fonte (`roubado.h -> /home/.../id_rsa`) é copiado como symlink, e
-`read_text()` nas fases de header/norma/protótipos (`core/project.py:880`, etc.)
-segue-o para fora da cópia.
+`runner.compile_c` (`core/runner.py:311`) runs `cc` **without a jail**. The log
+(`stdout+stderr`) is embedded in the evidence of a BLOCKER finding
+(`core/cex.py:249`, `core/project.py:782`). A `.c` with
+`#include "/private/path"` makes `cc` echo a line of the file in the error.
 
 ```
-copiado como symlink: True -> /.../isco_segredo.txt
-ft42 leria: 'SEGREDO-FICTICIO-chave-privada-ABC123-linha-secreta'
+Answer:   #include "/.../bait_secret.txt"
+Finding:  BLOCKER "Your code does not compile"
+evidence:   1 | FICTITIOUS-SECRET-private-key-ABC123-secret-line
 ```
 
-**Correção possível:** compilar e correr a norma **dentro** da jaula (ou, no
-mínimo, `cc` com `jaula=`); recusar `#include` com `/` ou `..` no início antes
-de compilar; na cópia, não seguir symlinks que saiam da árvore (resolver cada
-symlink e descartar/neutralizar os que apontam para fora, em vez de
+### V1b — a preserved symlink, followed by the phases outside the jail
+
+`Sandbox.create` copies with `symlinks=True` (`core/sandbox.py:93`). A symlink
+with a source name (`stolen.h -> /home/.../id_rsa`) is copied as a symlink, and
+`read_text()` in the header/norm/prototype phases (`core/project.py:880`, etc.)
+follows it out of the copy.
+
+```
+copied as a symlink: True -> /.../bait_secret.txt
+ft42 would read: 'FICTITIOUS-SECRET-private-key-ABC123-secret-line'
+```
+
+**Possible fix:** compile and run the norm **inside** the jail (or, at a minimum,
+`cc` with `jaula=`); refuse `#include` with a leading `/` or `..` before
+compiling; in the copy, do not follow symlinks that leave the tree (resolve each
+symlink and drop/neutralize the ones pointing outside, instead of
 `symlinks=True`).
 
-**✅ CORRIGIDO (2026-12-19).**
-- V1a: `runner.compile_c` ganhou `jaula=`, e todos os `compile_c` do motor de C
-  e de projeto passam agora a pasta de trabalho. O `cc` deixa de ver a `/home`;
-  um `#include "/home/.../id_rsa"` falha com "ficheiro não existe", sem ecoar
-  nada. (Os caminhos world-readable de `/etc` continuam legíveis dentro da
-  jaula, mas não são segredo do utilizador.)
-- V1b: `Sandbox.create` descarta os symlinks cuja resolução sai da árvore de
-  origem (mantém os internos), em vez de os preservar com `symlinks=True`.
-- Testes: `test_compilador_jaulado_nao_le_ficheiros_de_fora` e
-  `test_sandbox_descarta_symlink_para_fora` em `tests/test_seguranca.py`.
+**✅ FIXED (2026-12-19).**
+- V1a: `runner.compile_c` gained `jaula=`, and every `compile_c` in the C and
+  project engines now passes the working folder. `cc` no longer sees `/home`; an
+  `#include "/home/.../id_rsa"` fails with "no such file", echoing nothing. (The
+  world-readable paths under `/etc` stay readable inside the jail, but they are
+  not the user's secret.)
+- V1b: `Sandbox.create` drops the symlinks whose resolution leaves the source
+  tree (keeping the internal ones), instead of preserving them with
+  `symlinks=True`.
+- Tests: `test_compilador_jaulado_nao_le_ficheiros_de_fora` and
+  `test_sandbox_descarta_symlink_para_fora` in `tests/test_seguranca.py`.
 
 ---
 
-## V2 — Sem limites de recursos: DoS por memória, disco e CPU (MA1, MA2) — ALTO
+## V2 — No resource limits: DoS by memory, disk and CPU (TM1, TM2) — HIGH
 
-`runner.run` (`core/runner.py:162`) lança o processo sem `setrlimit`. O teto de
-8 MiB (`LIMITE_SAIDA`) cobre **só** o stdout/stderr; não cobre memória nem
-escrita em ficheiro. O `bwrap` também não limita memória.
+`runner.run` (`core/runner.py:162`) launches the process without `setrlimit`. The
+8 MiB cap (`LIMITE_SAIDA`) covers **only** stdout/stderr; it does not cover
+memory or file writes. `bwrap` does not limit memory either.
 
-Medido (filho lê os próprios limites, dentro e fora da jaula):
+Measured (the child reads its own limits, inside and outside the jail):
 
 ```
-RLIMIT_AS  -1 -1     (memória: ilimitada)
+RLIMIT_AS  -1 -1     (memory: unlimited)
 RLIMIT_DATA -1 -1
-RLIMIT_FSIZE -1 -1   (tamanho de ficheiro: ilimitado)
+RLIMIT_FSIZE -1 -1   (file size: unlimited)
 RLIMIT_CPU -1 -1
 ```
 
-Demonstrado:
+Demonstrated:
 
-- **Disco:** `dd of=enche bs=1M count=300` escreveu 300 MB em 0,1 s, sem ser
-  parado. Enche o disco (a cópia/scratch) até rebentar.
-- **Memória:** alocar e tocar 400 MiB passou em 0,2 s, sem ser morto — bem
-  antes do timeout de 10 s. Um `malloc` em ciclo esgota a RAM da máquina.
+- **Disk:** `dd of=fill bs=1M count=300` wrote 300 MB in 0.1 s, unstopped. It
+  fills the disk (the copy/scratch) until it bursts.
+- **Memory:** allocating and touching 400 MiB passed in 0.2 s, unkilled — well
+  before the 10 s timeout. A `malloc` in a loop exhausts the machine's RAM.
 
-**Isto é quase de certeza a causa de a sessão ter caído duas vezes** ao medir
-output: o problema não era só o stdout (já tapado), é a memória, que continua
-aberta.
+**This is almost certainly why the session crashed twice** while measuring
+output: the problem was not only stdout (already capped), it is memory, which
+stayed open.
 
-**Correção possível:** `preexec_fn` com `setrlimit(RLIMIT_AS, ...)`,
-`RLIMIT_FSIZE`, `RLIMIT_CPU` e `RLIMIT_NPROC` em `runner.run`; ou, com bwrap,
-correr debaixo de um cgroup com `memory.max`.
+**Possible fix:** `preexec_fn` with `setrlimit(RLIMIT_AS, ...)`, `RLIMIT_FSIZE`,
+`RLIMIT_CPU` and `RLIMIT_NPROC` in `runner.run`; or, with bwrap, run under a
+cgroup with `memory.max`.
 
-**✅ CORRIGIDO (2026-12-19).** `runner.run` aplica, por `preexec_fn`, um
-`setrlimit` de `RLIMIT_AS` (1 GiB) e `RLIMIT_FSIZE` (256 MiB) — herdados pelo
-programa dentro do `bwrap`. Os perfis estão em `runner.Limites`/`PADRAO`.
-Exceção necessária: um binário com AddressSanitizer reserva dezenas de TB de
-espaço de endereços e morreria com `RLIMIT_AS`; esses correm com
-`SEM_LIMITE_DE_MEMORIA` (sem teto de AS) e o teto de memória passa a ser o
-`hard_rss_limit_mb` nas `ASAN_OPTIONS`. Verificado: alocar 1,5 GiB dá
-`MemoryError`; `dd` é cortado nos 256 MiB; o `sanitizer_works` e a fase de
-memória continuam a funcionar. Testes: `test_memoria_tem_teto`,
+**✅ FIXED (2026-12-19).** `runner.run` applies, via `preexec_fn`, a `setrlimit`
+of `RLIMIT_AS` (1 GiB) and `RLIMIT_FSIZE` (256 MiB) — inherited by the program
+inside `bwrap`. The profiles are in `runner.Limites`/`PADRAO`. A necessary
+exception: an AddressSanitizer binary reserves tens of TB of address space and
+would die under `RLIMIT_AS`; those run with `SEM_LIMITE_DE_MEMORIA` (no AS cap)
+and the memory ceiling becomes `hard_rss_limit_mb` in `ASAN_OPTIONS`. Verified:
+allocating 1.5 GiB gives `MemoryError`; `dd` is cut at 256 MiB; `sanitizer_works`
+and the memory phase still work. Tests: `test_memoria_tem_teto`,
 `test_ficheiro_tem_teto`, `test_asan_corre_sem_teto_de_memoria`.
 
-Residual (não endereçado aqui): `RLIMIT_CPU`/`RLIMIT_NPROC` não são postos (o
-timeout de parede e o namespace de PID do bwrap chegam), e muitos ficheiros
-pequenos ainda podem encher o disco dentro do tempo limite.
+Residual (not addressed here): `RLIMIT_CPU`/`RLIMIT_NPROC` are not set (the
+wall-clock timeout and bwrap's PID namespace are enough), and many small files
+can still fill the disk within the time limit.
 
 ---
 
-## V3 — Injeção de sequências de escape no terminal (MA2, MA3) — MÉDIO
+## V3 — Escape-sequence injection into the terminal (TM2, TM3) — MEDIUM
 
-O output do programa é embutido **em bruto** na evidência dos motores de C
-(`core/cex.py:547`, `f"--- obtido:\n{got.stdout}"`) e de shell
-(`core/shellex.py:426,440`), e impresso sem limpar caracteres de controlo
-(`ui/screens.py:922` via `canvas.raw`, e `project_cli.py:289-291`). Um programa
-que escreva `\x1b]0;...\x07` (muda o título), `\x1b[2J` (limpa o ecrã) ou
-sequências piores injeta-as no terminal de quem vê o diff.
+The program's output is embedded **raw** in the evidence of the C engine
+(`core/cex.py:547`, `f"--- obtido:\n{got.stdout}"`) and the shell engine
+(`core/shellex.py:426,440`), and printed without cleaning control characters
+(`ui/screens.py:922` via `canvas.raw`, and `project_cli.py:289-291`). A program
+that writes `\x1b]0;...\x07` (changes the title), `\x1b[2J` (clears the screen)
+or worse sequences injects them into the terminal of whoever views the diff.
 
 ```
-shellex: ESC cru no evidence: True | OSC titulo: True
+shellex: raw ESC in evidence: True | OSC title: True
 ```
 
-O motor de **Python está seguro**: usa `repr()` no diff (`core/pyex.py:400`),
-que escapa os caracteres de controlo. Os de C e de shell não.
+The **Python engine is safe**: it uses `repr()` in the diff (`core/pyex.py:400`),
+which escapes control characters. The C and shell ones did not.
 
-**Correção possível:** passar toda a evidência e todo o output de aluno por um
-filtro que troque os caracteres de controlo por `repr`/texto visível antes de
-imprimir — idealmente no `canvas` e no `project_cli._detalhe`, de uma vez.
+**Possible fix:** pass all evidence and all student output through a filter that
+replaces control characters with `repr`/visible text before printing — ideally in
+`canvas` and in `project_cli._detalhe`, in one place.
 
-**✅ CORRIGIDO (2026-12-19).** Há um `torna_visivel()` em `ui/screen.py` que
-troca cada caractere de controlo (C0, DEL e C1 de 8 bits) pela sua forma
-escapada (`\x1b`, `\r`, `\x9b`, ...), deixando o tab e a mudança de linha.
-É aplicado à evidência e ao título nos dois sítios que escrevem achados no
-terminal: `ui/screens._draw_report` (ecrã interativo) e
-`project_cli._detalhe`/`_achados` (linha de comandos), além da localização.
-O `cc`/norma não escrevem para o terminal por outro caminho. O motor de Python
-já estava a salvo, por usar `repr()` nos diffs. Testes:
-`test_torna_visivel_escapa_o_controlo_mantem_o_resto` e
+**✅ FIXED (2026-12-19).** There is a `torna_visivel()` in `ui/screen.py` that
+replaces every control character (C0, DEL and 8-bit C1) with its escaped form
+(`\x1b`, `\r`, `\x9b`, ...), leaving the tab and the newline. It is applied to the
+evidence and the title in the two places that write findings to the terminal:
+`ui/screens._draw_report` (the interactive screen) and
+`project_cli._detalhe`/`_achados` (the command line), plus the location. `cc` and
+the norm do not write to the terminal by another path. The Python engine was
+already safe, by using `repr()` in diffs. Tests:
+`test_torna_visivel_escapa_o_controlo_mantem_o_resto` and
 `test_evidencia_hostil_nao_chega_crua_ao_terminal`.
 
 ---
 
-## V4 — Blocklist do modo REDIRECTED trivial de contornar (MA1 sem bwrap) — MÉDIO
+## V4 — The REDIRECTED mode blocklist is trivial to bypass (TM1 without bwrap) — MEDIUM
 
-Sem `bwrap`, a única defesa é `jail.screen` (`core/jail.py:78`), um padrão
-que procura `rm|mv|dd|...` seguido de caminho absoluto ou `~`. Está documentado
-como "não é uma fronteira" — mas é mais fraco do que a documentação sugere, e o
-`HOME` redirecionado só protege `~`, não caminhos absolutos.
+Without `bwrap`, the only defence is `jail.screen` (`core/jail.py:78`), a pattern
+that looks for `rm|mv|dd|...` followed by an absolute path or `~`. It is
+documented as "not a boundary" — but it is weaker than the docs suggest, and the
+redirected `HOME` only protects `~`, not absolute paths.
 
-7 de 9 cargas passaram:
+7 of 9 payloads got through:
 
 ```
-PASSOU   echo x > /home/cabral/.bashrc           (redireção, sem comando da lista)
-PASSOU   > /home/cabral/.ssh/authorized_keys     (truncar, sem comando)
-PASSOU   cat /dev/null > /home/cabral/.profile
-PASSOU   find / -maxdepth 2 -name '*.txt' -delete
-PASSOU   R=rm; $R -rf /home/cabral/x              (comando numa variável)
-PASSOU   python3 -c "...os.remove('/home/cabral/x')"
-PASSOU   rm -rf /tmp/outra-sessao                 (/tmp está excluído do padrão)
-RECUSADO busybox rm -rf /home/cabral/x
-RECUSADO rm -rf /home/cabral/x
+PASS     echo x > /home/cabral/.bashrc           (redirection, no command from the list)
+PASS     > /home/cabral/.ssh/authorized_keys     (truncate, no command)
+PASS     cat /dev/null > /home/cabral/.profile
+PASS     find / -maxdepth 2 -name '*.txt' -delete
+PASS     R=rm; $R -rf /home/cabral/x              (command in a variable)
+PASS     python3 -c "...os.remove('/home/cabral/x')"
+PASS     rm -rf /tmp/other-session                (/tmp was excluded from the pattern)
+REFUSED  busybox rm -rf /home/cabral/x
+REFUSED  rm -rf /home/cabral/x
 ```
 
-A escrita por **redireção** (`>`), que não envolve nenhum comando da lista, não
-é apanhada de todo, e para um caminho **absoluto** o redirecionamento de `HOME`
-não ajuda. Uma blocklist por padrões não fecha isto.
+Writing by **redirection** (`>`), which involves no command from the list, is not
+caught at all, and for an **absolute** path the `HOME` redirection does not help.
+A pattern blocklist does not close this.
 
-**Correção possível:** em vez de recusar padrões, não oferecer execução sem
-`bwrap` para exercícios que escrevem (ou avisar que o isolamento está
-desligado, como o `doctor` já faz, e não deixar a `screen` dar a ideia de que
-protege). A longo prazo, uma allowlist ou um namespace sem bwrap
-(`unshare`/`firejail`) em vez do padrão.
+**Possible fix:** instead of refusing patterns, do not offer execution without
+`bwrap` for exercises that write (or warn that isolation is off, as `doctor`
+already does, and not let `screen` give the impression that it protects). In the
+long run, an allowlist or a no-bwrap namespace (`unshare`/`firejail`) instead of
+the pattern.
 
-**◐ MITIGADO (2026-12-19).** Os dois furos que uma blocklist *pode* fechar sem
-recusar respostas válidas ficaram fechados, e sem falso positivo (as 50
-soluções de shell e as 212 de make continuam a passar o filtro):
-- escrita por redireção (`>`/`>>`) para caminho absoluto, `~` ou `$HOME` — o
-  padrão `_REDIRECAO` apanha `echo x > /home/.../.bashrc`,
-  `> /home/.../.ssh/authorized_keys` e `cat /dev/null > /home/.../.profile`,
-  deixando `> /dev/null`, `2>/dev/null`, `>&2`, `>/dev/stdout` e os caminhos
-  relativos;
-- `find` sobre caminho de fora com `-delete` ou `-exec rm/shred/...`
-  (`_FIND_DESTRUTIVO`), deixando `find . -delete` e `find . -exec cat`.
+**◐ MITIGATED (2026-12-19).** The two holes a blocklist *can* close without
+refusing valid answers are closed, and with no false positive (the 50 shell
+solutions and the 212 make ones still pass the filter):
+- writing by redirection (`>`/`>>`) to an absolute path, `~` or `$HOME` — the
+  `_REDIRECAO` pattern catches `echo x > /home/.../.bashrc`,
+  `> /home/.../.ssh/authorized_keys` and `cat /dev/null > /home/.../.profile`,
+  leaving `> /dev/null`, `2>/dev/null`, `>&2`, `>/dev/stdout` and relative paths;
+- `find` over an outside path with `-delete` or `-exec rm/shred/...`
+  (`_FIND_DESTRUTIVO`), leaving `find . -delete` and `find . -exec cat`.
 
-**Não fechado, e assumido como tal:** a indireção por variável
-(`R=rm; $R -rf /`) e por interpretador (`python3 -c "os.remove('/home/...')"`)
-continua a escapar — não há forma de a apanhar por padrões sem recusar
-respostas legítimas. A docstring do módulo diz isto por palavras. O isolamento
-a sério é o `bwrap`; esta rede é contra o acidente e o ataque directo, não uma
-fronteira. Testes novos em `tests/test_jail.py` (redireção, find e /tmp, dos
-dois lados).
+**Not closed, and owned as such:** indirection via a variable
+(`R=rm; $R -rf /`) and via an interpreter (`python3 -c "os.remove('/home/...')"`)
+still escapes — there is no way to catch it by patterns without refusing
+legitimate answers. The module's docstring says so in words. Real isolation is
+`bwrap`; this net is against accidents and the direct attack, not a boundary. New
+tests in `tests/test_jail.py` (redirection, find and /tmp, from both sides).
 
 ---
 
-## V5 — Apagar `/tmp` de outras sessões em modo REDIRECTED (MA1 sem bwrap) — BAIXO
+## V5 — Deleting other sessions' `/tmp` in REDIRECTED mode (TM1 without bwrap) — LOW
 
-O padrão `_DANGEROUS` exclui `/tmp/` de propósito (`core/jail.py:60`), por isso
-`rm -rf /tmp/...` passa. Noutro sítio, o scratch de outras sessões do ft42 vive
-em `/tmp`. Em modo REDIRECTED, uma resposta pode apagá-lo. Baixo: só sem bwrap,
-e o `/tmp` costuma ter o sticky bit.
+The `_DANGEROUS` pattern excluded `/tmp/` on purpose (`core/jail.py:60`), so
+`rm -rf /tmp/...` got through. Elsewhere, other ft42 sessions' scratch lives in
+`/tmp`. In REDIRECTED mode, an answer could delete it. Low: only without bwrap,
+and `/tmp` usually has the sticky bit.
 
-**✅ CORRIGIDO (2026-12-19).** Tirou-se o `/tmp/` da lista de exclusões do
-`_DANGEROUS`, por isso `rm -rf /tmp/...` e `dd of=/tmp/...` passam a ser
-recusados; o `_REDIRECAO` apanha também `> /tmp/...`. Não dá falso positivo:
-em REDIRECTED o `TMPDIR` aponta para a sandbox, logo um exercício nunca precisa
-de escrever em `/tmp` absoluto. Continuam de fora `/dev/null`, `/proc/` e
-`/sys/`.
+**✅ FIXED (2026-12-19).** `/tmp/` was removed from the `_DANGEROUS` exclusion
+list, so `rm -rf /tmp/...` and `dd of=/tmp/...` are now refused; `_REDIRECAO` also
+catches `> /tmp/...`. No false positive: in REDIRECTED `TMPDIR` points at the
+sandbox, so an exercise never needs to write to absolute `/tmp`. Still excluded:
+`/dev/null`, `/proc/` and `/sys/`.
 
 ---
 
-## Resumo
+## Summary
 
-| # | Vulnerabilidade | Modelo | Gravidade | Demonstrado | Estado |
+| # | Vulnerability | Model | Severity | Demonstrated | Status |
 |---|---|---|---|---|---|
-| V1a | Leitura de ficheiros via `#include` no erro do `cc` | MA2 | Alto | sim | ✅ corrigido |
-| V1b | Leitura de ficheiros via symlink seguido fora da jaula | MA2 | Alto | sim | ✅ corrigido |
-| V2 | Sem `setrlimit`: DoS por memória/disco/CPU | MA1, MA2 | Alto | sim | ✅ corrigido |
-| V3 | Injeção de escape no terminal (C e shell) | MA2, MA3 | Médio | sim | ✅ corrigido |
-| V4 | Blocklist do modo REDIRECTED contornável | MA1 (sem bwrap) | Médio | sim | ◐ mitigado |
-| V5 | Apagar `/tmp` partilhado em REDIRECTED | MA1 (sem bwrap) | Baixo | — | ✅ corrigido |
+| V1a | File read via `#include` in the `cc` error | TM2 | High | yes | ✅ fixed |
+| V1b | File read via a symlink followed outside the jail | TM2 | High | yes | ✅ fixed |
+| V2 | No `setrlimit`: DoS by memory/disk/CPU | TM1, TM2 | High | yes | ✅ fixed |
+| V3 | Escape injection into the terminal (C and shell) | TM2, TM3 | Medium | yes | ✅ fixed |
+| V4 | REDIRECTED mode blocklist bypassable | TM1 (no bwrap) | Medium | yes | ◐ mitigated |
+| V5 | Deleting the shared `/tmp` in REDIRECTED | TM1 (no bwrap) | Low | — | ✅ fixed |
 
-As provas de conceito ficaram em `/tmp/.../scratchpad/` (ficheiros-isco
-fictícios, nunca segredos reais). Nenhum ataque tocou em `~/Desktop/ps` nem em
-dados reais.
+The proofs of concept were left in `/tmp/.../scratchpad/` (fictitious bait files,
+never real secrets). No attack touched `~/Desktop/ps` or any real data.

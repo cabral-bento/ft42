@@ -1,159 +1,161 @@
-# Plano de conteúdo: 200 exercícios por trilho, e a biblioteca como um man
+# Content plan: 200 exercises per track, and the library as a man page
 
-> «vamos precisar de 200 exercícios para todo o python que engloba tudo mas de
-> uma forma progressiva em questão à dificuldade delas»
+> "we're going to need 200 exercises for all of Python, covering everything but
+> in a way that is progressive in terms of difficulty"
 >
-> «o mesmo tem que servir para todos os outros, shell makefile e c, com os
-> conceitos na biblioteca bem explicado como um man mas só que
-> simplificadamente melhor»
+> "the same has to hold for all the others, shell, makefile and c, with the
+> concepts in the library well explained like a man page, only simplified and
+> better"
 
-Este é o documento de trabalho da expansão. Vive aqui, e não na cabeça de
-ninguém, porque é trabalho de muitas sessões: o que está feito está marcado, e
-o que falta está na ordem em que se faz.
+This is the working document for the expansion. It lives here, not in anyone's
+head, because it is the work of many sessions: what is done is marked, and what
+is left is in the order it gets done.
 
-## O tamanho real
+## The real size
 
-| trilho | agora | alvo | falta |
+| track | now | target | left |
 |---|---|---|---|
 | shell | **200** | 200 | **0** |
 | make | **200** | 200 | **0** |
-| exames (C) | 70 | 200 | 130 |
+| exams (C) | 70 | 200 | 130 |
 | python | **200** | 200 | **0** |
-| **exercícios** | **670** | **800** | **130** |
-| conceitos na escada | 107 | ~120 | ~13 |
-| páginas de biblioteca | 198 | ~360 | ~162 |
+| **exercises** | **670** | **800** | **130** |
+| concepts on the ladder | 107 | ~120 | ~13 |
+| library pages | 198 | ~360 | ~162 |
 
-Nenhum número destes é negociável para baixo, mas também não se cumpre num
-empurrão: cada lote tem de passar a suite, e a suite corre **a solução de
-referência de cada exercício contra o próprio oráculo**. Conteúdo mau não
-chega ao fim do lote.
+None of these numbers is negotiable downwards, but none is met in one push
+either: each batch has to pass the suite, and the suite runs **each exercise's
+reference solution against its own oracle**. Bad content does not reach the end
+of the batch.
 
-## A regra que torna isto possível
+## The rule that makes this possible
 
-Um exercício novo custa pouco. Um **conceito** novo custa três páginas de
-biblioteca (pt, en, fr), porque dois testes se seguram um ao outro:
+A new exercise costs little. A new **concept** costs three library pages (pt, en,
+fr), because two tests hold each other up:
 
-- `test_paginas_cobrem_tudo_o_que_e_puxado` — todo o conceito que um exercício
-  exige ou ensina tem de ter página;
-- `test_nao_ha_paginas_que_ninguem_puxa` — nenhuma página existe sem um
-  exercício que a puxe.
+- `test_paginas_cobrem_tudo_o_que_e_puxado` — every concept an exercise requires
+  or teaches must have a page;
+- `test_nao_ha_paginas_que_ninguem_puxa` — no page exists without an exercise
+  that pulls it.
 
-Daí a escolha de **conceitos largos**: 12 para todo o Python em vez de 26.
-Menos páginas, cada uma com mais substância — que é exactamente o que um man
-bem feito é.
+Hence the choice of **broad concepts**: 12 for all of Python instead of 26. Fewer
+pages, each with more substance — which is exactly what a well-made man page is.
 
-## O formato de página: um man simplificado, e melhor
+## The page format: a simplified man page, and better
 
-Um man é a melhor forma já inventada de responder «o que é isto e como se
-usa» — e a pior de ensinar. O que se aproveita é a **estrutura**: saber sempre
-onde está a resposta. O que se corrige é o resto: o man assume que já sabes.
+A man page is the best form ever invented for answering "what is this and how do
+I use it" — and the worst for teaching. What we keep is the **structure**: always
+knowing where the answer is. What we fix is the rest: the man page assumes you
+already know.
 
-Cada página passa a ter, por esta ordem:
+Each page now has, in this order:
 
 ```markdown
-# <título legível>
+# <readable title>
 
-## o que é
-Uma frase. A definição que se guarda de cabeça.
+## what it is
+One sentence. The definition you keep in your head.
 
-## como se escreve
-    a forma, ou as formas, em bloco de código
+## how you write it
+    the form, or the forms, in a code block
 
-## como funciona
-A explicação de verdade — o corpo que estas páginas já têm.
+## how it works
+The real explanation — the body these pages already have.
 
-## exemplos
-Do mais simples ao que se usa a sério, com a saída à vista.
+## examples
+From the simplest to the one really used, with the output in view.
 
-## erros comuns
-| o que se escreve | o que acontece | o que se queria |
+## common mistakes
+| what you write | what happens | what you meant |
 
-## ver também
-Os conceitos vizinhos, pelos nomes que a escada lhes dá.
+## see also
+The neighbouring concepts, by the names the ladder gives them.
 ```
 
-As três línguas têm as **secções traduzidas** (já há um teste para isso) e os
-blocos de código **idênticos** (também já há).
+The three languages have the **section titles translated** (there is already a
+test for that) and the code blocks **identical** (there is one for that too).
 
-## Ordem de trabalho
+## Order of work
 
-1. **Formato e testes que o obrigam** — o teste que exige as secções de man em
-   todas as páginas, nas três línguas. Sem ele, o formato é uma intenção.
-2. **Python 10 → 200**, por lotes de ~20, cada lote com os conceitos que
-   introduz e as páginas desses conceitos.
-3. **Shell 50 → 200**, idem.
-4. **Makefile 50 → 200**, idem.
-5. **C/exames 70 → 200**, idem.
-6. **Retrofitar o formato de man** às 138 páginas que já existem.
+1. **The format and the tests that enforce it** — the test requiring the man
+   sections on every page, in all three languages. Without it, the format is an
+   intention.
+2. **Python 10 → 200**, in batches of ~20, each batch with the concepts it
+   introduces and the pages for those concepts.
+3. **Shell 50 → 200**, likewise.
+4. **Makefile 50 → 200**, likewise.
+5. **C/exams 70 → 200**, likewise.
+6. **Retrofit the man format** onto the 138 pages that already exist.
 
-O 6 vem no fim de propósito: as páginas que existem já ensinam bem, e o que
-lhes falta é a estrutura. As que nascem agora nascem com ela.
+Step 6 comes last on purpose: the pages that exist already teach well, and what
+they lack is the structure. The ones born now are born with it.
 
-## O mapa do Python (200)
+## The Python map (200)
 
-Doze conceitos largos, e os exercícios por conceito. A progressão é a ordem
-dos ids: o `python/001` é `print("ola")` e o `python/200` é um servidor
-assíncrono.
+Twelve broad concepts, and the exercises per concept. The progression is the
+order of the ids: `python/001` is `print("hello")` and `python/200` is an async
+server.
 
-| ids | conceito | o que entra |
+| ids | concept | what enters |
 |---|---|---|
-| 001–010 | `python-base` *(feito)* | print, input, argv, listas, dicionários, ficheiros, funções, testes |
-| 011–030 | `python-tipos` | int/float/str/bool/None, conversões, `//` e `/`, módulo, `is` vs `==`, verdade e falsidade, `chr`/`ord`, imprecisão do float |
-| 031–060 | `python-colecoes` | índices e fatias, métodos de lista, tuplos e desempacotamento, dicionários, conjuntos, aliasing e cópias, mutabilidade |
-| 061–090 | `python-controlo` | if/elif, while, for, `range`, `enumerate`, `zip`, break/continue/else, ciclos encaixados, matrizes, `any`/`all` |
-| 091–115 | `python-strings` | f-strings, `format`, métodos, `split`/`join`, fatias de texto, `bytes` vs `str`, imutabilidade |
-| 116–135 | `python-compreensoes` | compreensões de lista/dicionário/conjunto, expressões geradoras, `map`/`filter`, `lambda`, `sorted(key=)` |
-| 136–150 | `python-funcoes` | argumentos por omissão e a armadilha do mutável, `*args`/`**kwargs`, escopo, closures, decoradores, anotações de tipo |
-| 151–165 | `python-ficheiros` | `open`/`with`, modos, linhas, `pathlib`, `csv`, `json`, codificações |
-| 166–178 | `python-excecoes` | try/except/else/finally, `raise`, excepções próprias, EAFP vs LBYL, `assert` |
-| 179–192 | `python-classes` | `__init__`, métodos, `__str__`/`__repr__`/`__eq__`/`__len__`, propriedades, herança, `dataclass` |
-| 193–197 | `python-modulos` | `import`, `__name__`, pacotes, `re`, `collections`, `itertools` |
-| 198–200 | `python-concorrencia` *(nível 5)* | `threading`, `asyncio`, sockets |
+| 001–010 | `python-base` *(done)* | print, input, argv, lists, dictionaries, files, functions, tests |
+| 011–030 | `python-tipos` | int/float/str/bool/None, conversions, `//` and `/`, modulo, `is` vs `==`, truthiness, `chr`/`ord`, float imprecision |
+| 031–060 | `python-colecoes` | indices and slices, list methods, tuples and unpacking, dictionaries, sets, aliasing and copies, mutability |
+| 061–090 | `python-controlo` | if/elif, while, for, `range`, `enumerate`, `zip`, break/continue/else, nested loops, matrices, `any`/`all` |
+| 091–115 | `python-strings` | f-strings, `format`, methods, `split`/`join`, text slices, `bytes` vs `str`, immutability |
+| 116–135 | `python-compreensoes` | list/dict/set comprehensions, generator expressions, `map`/`filter`, `lambda`, `sorted(key=)` |
+| 136–150 | `python-funcoes` | default arguments and the mutable trap, `*args`/`**kwargs`, scope, closures, decorators, type annotations |
+| 151–165 | `python-ficheiros` | `open`/`with`, modes, lines, `pathlib`, `csv`, `json`, encodings |
+| 166–178 | `python-excecoes` | try/except/else/finally, `raise`, custom exceptions, EAFP vs LBYL, `assert` |
+| 179–192 | `python-classes` | `__init__`, methods, `__str__`/`__repr__`/`__eq__`/`__len__`, properties, inheritance, `dataclass` |
+| 193–197 | `python-modulos` | `import`, `__name__`, packages, `re`, `collections`, `itertools` |
+| 198–200 | `python-concorrencia` *(level 5)* | `threading`, `asyncio`, sockets |
 
-Os dois conceitos que já existem — `python-ambiente` e `python-testes` —
-ficam onde estão: o ambiente e os testes atravessam tudo, e cada lote novo
-acrescenta-lhes exercícios em vez de lhes dar um bloco só.
+The two concepts that already exist — `python-ambiente` and `python-testes` —
+stay where they are: the environment and the tests cut across everything, and
+each new batch adds exercises to them instead of giving them a block of their
+own.
 
-## O mapa do shell (200)
+## The shell map (200)
 
-| ids | o que entra |
+| ids | what enters |
 |---|---|
-| 001–030 | o terminal: `pwd`, `ls`, `cd`, criar, copiar, mover, apagar, ver, `man`, globbing, nomes com espaços |
-| 031–070 | redirecção e pipes: `>`, `>>`, `<`, `2>`, `/dev/null`, `tee`, `grep`, `sort`, `uniq`, `cut`, `tr`, `wc`, `head`/`tail` |
-| 071–120 | texto e ficheiros a sério: `sed`, `awk`, `find`, `xargs`, permissões, links, `tar`, `diff`, `stat`, datas |
-| 121–170 | guiões: shebang, variáveis, citações, `$(...)`, aritmética, `test`, if/for/while/case, funções, `$?`, `getopts`, here-doc, arrays, expansão de parâmetros |
-| 171–200 | robustez e ferramentas: `set -euo pipefail`, `IFS`, `find -print0 \| xargs -0`, sinais, processos, `trap`, descritores, `mktemp`, e guiões compostos de verdade |
+| 001–030 | the terminal: `pwd`, `ls`, `cd`, create, copy, move, delete, view, `man`, globbing, names with spaces |
+| 031–070 | redirection and pipes: `>`, `>>`, `<`, `2>`, `/dev/null`, `tee`, `grep`, `sort`, `uniq`, `cut`, `tr`, `wc`, `head`/`tail` |
+| 071–120 | text and files for real: `sed`, `awk`, `find`, `xargs`, permissions, links, `tar`, `diff`, `stat`, dates |
+| 121–170 | scripts: shebang, variables, quoting, `$(...)`, arithmetic, `test`, if/for/while/case, functions, `$?`, `getopts`, here-doc, arrays, parameter expansion |
+| 171–200 | robustness and tools: `set -euo pipefail`, `IFS`, `find -print0 \| xargs -0`, signals, processes, `trap`, descriptors, `mktemp`, and genuinely composed scripts |
 
-## O mapa do Makefile (200)
+## The Makefile map (200)
 
-| ids | o que entra |
+| ids | what enters |
 |---|---|
-| 001–040 | regras, alvos, pré-requisitos, o TAB, `@`, `.PHONY`, `clean`/`fclean`/`re`, variáveis `=` `:=` `?=` `+=` |
-| 041–090 | automáticas `$@ $< $^ $?`, regras de padrão, funções de texto (`wildcard`, `patsubst`, `subst`, `addprefix`, `notdir`) |
-| 091–140 | condicionais, `include`, `-include`, `foreach`, `call`, `shell`, pré-requisitos só de ordem, `VPATH`, bibliotecas e `ar` |
-| 141–180 | dependências automáticas `-MMD -MP`, paralelismo `-j`, recursividade e `-C`, relink, alvos de norma e de sanitizer |
-| 181–200 | o Makefile completo de cada projeto do Common Core, com as restrições que a moulinette impõe |
+| 001–040 | rules, targets, prerequisites, the TAB, `@`, `.PHONY`, `clean`/`fclean`/`re`, variables `=` `:=` `?=` `+=` |
+| 041–090 | automatic `$@ $< $^ $?`, pattern rules, text functions (`wildcard`, `patsubst`, `subst`, `addprefix`, `notdir`) |
+| 091–140 | conditionals, `include`, `-include`, `foreach`, `call`, `shell`, order-only prerequisites, `VPATH`, libraries and `ar` |
+| 141–180 | automatic dependencies `-MMD -MP`, parallelism `-j`, recursion and `-C`, relink, norm and sanitizer targets |
+| 181–200 | the full Makefile of each Common Core project, with the constraints the moulinette imposes |
 
-## O mapa do C (200)
+## The C map (200)
 
-Os 70 importados do 42_examshell ficam (ranks 02 a 06). Os 130 novos cobrem o
-C que os exames pressupõem e não ensinam:
+The 70 imported from 42_examshell stay (ranks 02 to 06). The 130 new ones cover
+the C the exams assume and do not teach:
 
-| ids | o que entra |
+| ids | what enters |
 |---|---|
-| 100–139 | `write`, ciclos, condições, caracteres, conversões, `argc`/`argv` |
-| 140–179 | ponteiros, aritmética de ponteiros, arrays, strings à mão, `const` |
-| 180–219 | `malloc`/`free`, matrizes, strings dinâmicas, posse da memória |
-| 220–259 | `struct`, listas ligadas, ponteiros para função, recursão |
-| 260–299 | bits, ficheiros, `read`/`write`, parsing, ordenação, complexidade |
+| 100–139 | `write`, loops, conditions, characters, conversions, `argc`/`argv` |
+| 140–179 | pointers, pointer arithmetic, arrays, strings by hand, `const` |
+| 180–219 | `malloc`/`free`, matrices, dynamic strings, memory ownership |
+| 220–259 | `struct`, linked lists, function pointers, recursion |
+| 260–299 | bits, files, `read`/`write`, parsing, sorting, complexity |
 
-Os ids dos exames importados começam em `exame/02...`; os novos entram num
-espaço de ids próprio para não colidirem com o que o examshell numerou.
+The ids of the imported exams start at `exame/02...`; the new ones go into their
+own id space so they do not collide with what examshell numbered.
 
-## Estado
+## Status
 
-- [x] Formato de página definido (este documento)
-- [x] Teste que obriga as secções de man (`tests/test_library.py`, `MAN`)
+- [x] Page format defined (this document)
+- [x] Test enforcing the man sections (`tests/test_library.py`, `MAN`)
 - [x] Python 011–030 · `python-tipos`
 - [x] Python 031–060 · `python-colecoes`
 - [x] Python 061–090 · `python-controlo`
@@ -164,17 +166,17 @@ espaço de ids próprio para não colidirem com o que o examshell numerou.
 - [x] Python 166–178 · `python-excecoes`
 - [x] Python 179–192 · `python-classes`
 - [x] Python 193–200 · `python-modulos`, `python-concorrencia`
-- [x] **Python completo: 200 exercícios, 471 casos, 12 conceitos, 36 páginas**
+- [x] **Python complete: 200 exercises, 471 cases, 12 concepts, 36 pages**
 - [x] Shell 051–080 · `shell-filtros`
 - [x] Shell 081–110 · `shell-sed-awk`
 - [x] Shell 111–140 · `shell-ficheiros`
 - [x] Shell 141–175 · `shell-guiao`
 - [x] Shell 176–200 · `shell-robusto`
-- [x] **Shell completo: 200 exercícios, 5 conceitos novos, 15 páginas**
+- [x] **Shell complete: 200 exercises, 5 new concepts, 15 pages**
 - [x] Makefile 051–090 · `make-funcoes`
 - [x] Makefile 091–120 · `make-condicionais`
 - [x] Makefile 121–150 · `make-avancado`
 - [x] Makefile 151–200 · `make-projeto`
-- [x] **Makefile completo: 200 exercícios, 4 conceitos novos, 12 páginas**
+- [x] **Makefile complete: 200 exercises, 4 new concepts, 12 pages**
 - [ ] C 100–299
-- [ ] Retrofit do formato de man às 138 páginas antigas
+- [ ] Retrofit the man format onto the 138 old pages
