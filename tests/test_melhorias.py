@@ -1,4 +1,4 @@
-"""As melhorias de docs/MELHORIAS.md que não são do `rendu`."""
+"""The improvements from docs/IMPROVEMENTS.md that are not the `rendu`'s."""
 
 from __future__ import annotations
 
@@ -34,8 +34,8 @@ def test_os_comandos_tem_nome_ingles(capsys, tmp_path, ingles, portugues):
     (tmp_path / "b").mkdir()
     a = _corre(capsys, tmp_path / "a", "--lang", "en", *ingles)
     b = _corre(capsys, tmp_path / "b", "--lang", "en", *portugues)
-    #: O `read` sem terminal sai com 1 nos dois casos: o que importa é
-    #: que os dois nomes façam exactamente o mesmo.
+    #: `read` without a terminal exits with 1 in both cases: what matters is
+    #: that the two names do exactly the same thing.
     assert a == b and a[1].strip()
 
 
@@ -108,14 +108,14 @@ def test_o_aspecto_ascii_nao_desenha_nada_fora_do_ascii(capsys, tmp_path,
     for comando in (["progress"], ["list"], ["next"], ["read", "pointers"],
                     ["read", "redirecao"], ["read", "argv"], ["path"]):
         _, out = _corre(capsys, tmp_path, "--lang", "en", *comando)
-        #: Letras acentuadas são texto; o que não pode haver são símbolos.
+        #: Accented letters are text; what there cannot be are symbols.
         fora = {c for c in out if ord(c) > 127 and not c.isalpha()}
         assert not fora, (comando, fora)
 
 
 def test_o_max_e_testado_com_numeros_e_nao_com_frases():
-    """O importador tinha dado ao `max` os casos do `first_word`: frases que o
-    `atoi` lê como comprimento 0. Qualquer `max` que devolvesse 0 passava."""
+    """The importer had given `max` the `first_word` cases: phrases that `atoi`
+    reads as length 0. Any `max` that returned 0 passed."""
     from ft42.core.cpack import load_c_pack
 
     exercicio = {e.id: e for e in load_c_pack()}["exame/021-max"]

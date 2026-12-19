@@ -1,6 +1,6 @@
-"""Testes do currículo real em packs/curriculum.toml.
+"""Tests for the real curriculum in packs/curriculum.toml.
 
-Um erro no conteúdo tem de aparecer aqui, não quando um aluno tropeça nele.
+An error in the content has to appear here, not when a student trips over it.
 """
 
 from __future__ import annotations
@@ -24,12 +24,12 @@ def real() -> Curriculum:
 
 
 # ===========================================================================
-#  O currículo real é coerente
+#  The real curriculum is coherent
 # ===========================================================================
 
 
 def test_curriculo_real_carrega_e_valida(real):
-    """Valida referências, ciclos e níveis. Se isto passa, a escada é coerente."""
+    """Validates references, cycles and levels. If this passes, the ladder is coherent."""
     assert len(real.concepts) > 60
 
 
@@ -45,13 +45,13 @@ def test_todos_os_niveis_estao_povoados(real):
 
 
 def test_existe_ponto_de_entrada_para_quem_nao_sabe_nada(real):
-    """Pelo menos um conceito sem pré-requisitos, senão ninguém consegue começar."""
+    """At least one concept with no prerequisites, otherwise no one can start."""
     raiz = [c.id for c in real.concepts.values() if not c.requires]
     assert "terminal" in raiz
 
 
 def test_tudo_e_alcancavel_a_partir_do_zero(real):
-    """Nenhum conceito pode ficar órfão numa ilha inalcançável."""
+    """No concept can be left orphaned on an unreachable island."""
     ordem = real.concept_order()
     assert len(ordem) == len(real.concepts)
 
@@ -67,12 +67,12 @@ def test_tudo_e_alcancavel_a_partir_do_zero(real):
 
 
 def test_ordem_topologica_nunca_salta_niveis(real):
-    """Regressão de um bug encontrado numa demonstração.
+    """Regression of a bug found in a demo.
 
-    A ordem usava uma fila FIFO: continuava topologicamente válida, mas um
-    conceito de nível 5 destrancado cedo saía à frente de conceitos de nível 3
-    ainda na fila. Resultado: quem dominava "até malloc" aparecia como perito.
-    Com fila de prioridade, a ordem é monótona por nível.
+    The order used a FIFO queue: it stayed topologically valid, but a level-5
+    concept unlocked early came out ahead of level-3 concepts still in the
+    queue. Result: someone who mastered "up to malloc" appeared as an expert.
+    With a priority queue, the order is monotonic by level.
     """
     niveis = [real.concepts[cid].level for cid in real.concept_order()]
     assert all(a <= b for a, b in zip(niveis, niveis[1:])), \
@@ -80,7 +80,7 @@ def test_ordem_topologica_nunca_salta_niveis(real):
 
 
 def test_dominar_ate_malloc_e_intermedio_nao_perito(real):
-    """O caso concreto que expôs o bug acima."""
+    """The concrete case that exposed the bug above."""
     aprendiz = Learner(real)
     for cid in real.concept_order():
         aprendiz.declare(cid, with_prerequisites=False)
@@ -101,12 +101,12 @@ def test_ids_e_nomes_sao_unicos_e_limpos(real):
 
 
 # ===========================================================================
-#  Os dois extremos do requisito
+#  The two ends of the requirement
 # ===========================================================================
 
 
 def test_quem_nao_sabe_nada_tem_uma_fronteira_pequena(real):
-    """Não se atira uma lista de 80 conceitos a quem acabou de chegar."""
+    """You do not throw a list of 80 concepts at someone who just arrived."""
     aprendiz = Learner(real)
     assert aprendiz.level is Level.ZERO
     fronteira = aprendiz.frontier()
@@ -132,7 +132,7 @@ def test_quem_ja_sabe_muito_salta_direito_ao_avancado(real):
 
 
 def test_caminho_do_zero_a_um_conceito_de_perito(real):
-    """A pessoa pergunta 'como chego a HTTP?' e recebe a escada toda, em ordem."""
+    """The person asks 'how do I get to HTTP?' and gets the whole ladder, in order."""
     caminho = real.prerequisite_path_for_concept("http", set())
 
     assert caminho[0] == "terminal", "tem de começar pelo princípio"
@@ -150,7 +150,7 @@ def test_caminho_do_zero_a_um_conceito_de_perito(real):
 
 
 def test_caminho_encurta_para_quem_ja_sabe(real):
-    """Quem já domina o intermédio não é mandado estudar o terminal."""
+    """Someone who already masters the intermediate level is not sent to study the terminal."""
     ja_sabe = {
         c.id for c in real.concepts.values() if c.level <= Level.INTERMEDIO
     }
@@ -168,14 +168,14 @@ def test_conceito_inexistente_no_caminho(real):
 
 
 def test_niveis_nunca_andam_para_tras(real):
-    """Já validado na construção, mas vale prender explicitamente."""
+    """Already validated at build time, but worth pinning down explicitly."""
     for concept in real.concepts.values():
         for required in concept.requires:
             assert real.concepts[required].level <= concept.level
 
 
 # ===========================================================================
-#  Erros de conteúdo são apanhados com mensagem útil
+#  Content errors are caught with a useful message
 # ===========================================================================
 
 

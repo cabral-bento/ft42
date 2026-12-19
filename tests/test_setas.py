@@ -1,4 +1,4 @@
-"""Navegar com as setas: o cursor, as páginas e o que nunca pode acontecer."""
+"""Navigating with the arrows: the cursor, the pages and what must never happen."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def test_numa_lista_paginada_as_pontas_mudam_de_pagina():
     sel = {1: 0}
     assert app._seta(terminal.CIMA, sel, 1, OPCOES, _Ecra(True), False,
                      terminal.Janela()) == (None, keys.Act.PREV_PAGE)
-    assert sel[1] == -1  # a última da página anterior
+    assert sel[1] == -1  # the last one of the previous page
 
 
 def test_direita_abre_o_marcado_e_esquerda_volta():
@@ -75,7 +75,7 @@ def test_as_listas_registam_as_linhas_que_se_escolhem(metodo):
     canvas.destaca(1)
     linha = canvas.lines[n]
     assert linha.startswith("› ") and "dois" in linha
-    #: O cursor ocupa a margem: a largura da linha não muda.
+    #: The cursor takes the margin: the line width does not change.
     assert len(linha) == len(antes)
 
 

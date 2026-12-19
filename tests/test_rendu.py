@@ -1,4 +1,4 @@
-"""`ft42 rendu`: o exercício numa pasta, a resposta no editor, como no examshell."""
+"""`ft42 rendu`: the exercise in a folder, the answer in the editor, as in examshell."""
 
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ def test_uma_resposta_errada_fica_e_mostra_o_esperado(capsys, tmp_path, pasta):
     assert codigo == 1
     assert "expected:" in out and "got:" in out
     assert "arguments:" in out.split("expected:")[0]
-    #: O exercício não muda, e o ficheiro continua lá para ser corrigido.
+    #: The exercise does not change, and the file stays there to be graded.
     assert json.loads((pasta / ".sessao.json").read_text())["actual"] \
         == "exame/020-first_word"
     assert alvo.is_file()
@@ -80,7 +80,7 @@ def test_uma_resposta_certa_da_os_parabens_e_passa_ao_seguinte(
     sessao = json.loads((pasta / ".sessao.json").read_text())
     assert sessao["actual"] != "exame/020-first_word"
     assert "first_word" not in (pasta / "subject" / "subject.txt").read_text()[:40]
-    #: A resposta antiga fica: a pasta é permanente.
+    #: The old answer stays: the folder is permanent.
     assert alvo.read_text() == _solucao("exame/020-first_word")
 
 
@@ -125,7 +125,7 @@ def test_o_broken_gnl_comeca_com_o_ficheiro_partido(capsys, tmp_path, pasta):
     alvo = pasta / "rendu" / "broken_gnl" / "broken_gnl.c"
     partido = alvo.read_text()
     assert "BROKEN_GNL" in partido
-    #: E nunca por cima do que a pessoa já escreveu.
+    #: And never over what the person has already written.
     alvo.write_text("/* meu */\n")
     _corre(capsys, tmp_path, pasta, "--rank", "3", "--next")
     _corre(capsys, tmp_path, pasta, "--rank", "3", "--next")
@@ -186,7 +186,7 @@ def test_watch_corrige_quando_o_ficheiro_muda(capsys, tmp_path, pasta,
     gravacoes = iter([_solucao("exame/020-first_word")])
 
     def dorme(_):
-        #: A pessoa grava no editor entre duas voltas.
+        #: The person saves in the editor between two rounds.
         texto = next(gravacoes, None)
         if texto is not None:
             alvo.write_text(texto)

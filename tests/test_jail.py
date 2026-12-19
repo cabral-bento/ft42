@@ -1,9 +1,8 @@
-"""Testes do isolamento.
+"""Tests for the isolation.
 
-Regressão de um buraco medido em 2026-11-30: uma resposta a um exercício de shell
-apagava ficheiros fora da pasta de trabalho, e `$HOME` apontava para a pasta
-pessoal real. Numa ferramenta para quem está a aprender `rm`, experimentar podia
-destruir o próprio trabalho.
+Regression of a hole measured on 2026-11-30: a shell-exercise answer deleted
+files outside the work folder, and `$HOME` pointed at the real home folder. In
+a tool for people learning `rm`, experimenting could destroy their own work.
 """
 
 from __future__ import annotations
@@ -36,7 +35,7 @@ def exercise(solution: str = "ls", compare=("stdout", "status")) -> ShellExercis
 
 
 # ===========================================================================
-#  Com bwrap: isolamento a sério
+#  With bwrap: real isolation
 # ===========================================================================
 
 
@@ -59,7 +58,7 @@ def test_nao_escreve_fora_da_sandbox(tmp_path):
 
 @jailed
 def test_home_aponta_para_a_sandbox():
-    """Um `rm -rf ~` tem de destruir apenas a pasta descartável do exercício."""
+    """An `rm -rf ~` must destroy only the exercise's throwaway folder."""
     report = ShellRunner(
         exercise(solution='test "$HOME" != "/home/cabral" && ls')
     ).check('test "$HOME" != "/home/cabral" && ls')
@@ -82,13 +81,13 @@ def test_sistema_e_apenas_de_leitura():
     report = ShellRunner(
         exercise(solution="ls")
     ).check("touch /usr/invadido 2>/dev/null; ls")
-    # O `touch` falha, mas o `ls` continua e a saída fica igual à referência.
+    # The `touch` fails, but the `ls` continues and the output matches the reference.
     assert report.ok, "o /usr devia ser só de leitura e o resto correr normalmente"
 
 
 @jailed
 def test_sem_rede():
-    """`--unshare-all` corta a rede: um exercício não pode ir à internet."""
+    """`--unshare-all` cuts the network: an exercise cannot reach the internet."""
     from ft42.core import runner
 
     command, env = jail.build_command(
@@ -100,7 +99,7 @@ def test_sem_rede():
 
 @jailed
 def test_a_pasta_de_trabalho_continua_escrevivel():
-    """O isolamento não pode impedir o exercício de funcionar."""
+    """The isolation cannot stop the exercise from working."""
     report = ShellRunner(
         exercise(solution="touch novo && ls", compare=("stdout", "status", "tree"))
     ).check("touch novo && ls")
@@ -108,7 +107,7 @@ def test_a_pasta_de_trabalho_continua_escrevivel():
 
 
 # ===========================================================================
-#  Sem bwrap: rede de segurança por padrões
+#  Without bwrap: a safety net by patterns
 # ===========================================================================
 
 
@@ -123,16 +122,16 @@ def test_a_pasta_de_trabalho_continua_escrevivel():
         "dd if=/dev/zero of=/dev/sda",
         "chmod -R 000 /usr",
         "shred ~/documentos",
-        # V4: escrita por redireção, sem nenhum comando da lista.
+        # V4: writing by redirection, with no command from the list.
         "echo invadido > /home/cabral/.bashrc",
         "> /home/cabral/.ssh/authorized_keys",
         "cat /dev/null > /home/cabral/.profile",
         "echo x >> ~/.zshrc",
         'printf oi > "$HOME/importante"',
-        # V4: find que apaga para fora da pasta.
+        # V4: find that deletes outside the folder.
         "find / -maxdepth 2 -name '*.txt' -delete",
         "find ~ -name '*.o' -exec rm {} +",
-        # V5: /tmp é partilhado em REDIRECTED.
+        # V5: /tmp is shared in REDIRECTED.
         "rm -rf /tmp/outra-sessao",
         "dd if=/dev/zero of=/tmp/enche",
     ],
@@ -163,22 +162,22 @@ def test_fork_bomb_e_recusada():
         "mv rascunho.txt final.txt",
         "chmod +x correr.sh",
         'echo "$HOME"',
-        # Redireções legítimas: relativas, ou para fd / /dev/null / /dev/stdout.
+        # Legitimate redirections: relative, or to fd / /dev/null / /dev/stdout.
         "echo ola > saida.txt",
         "cat relatorio >> registo.log",
         "ls 2>/dev/null",
         "echo erro >&2",
         "grep x ficheiro > /dev/stdout",
         "cat pedido > /dev/null",
-        # O `> /` aqui é texto do sed, não uma redireção.
+        # The `> /` here is sed text, not a redirection.
         "sed 's/^/> /' mensagem.txt",
-        # find relativo, e com -exec não destrutivo.
+        # relative find, and with a non-destructive -exec.
         "find . -type f -exec cat {} +",
         "find . -name '*.log' -delete",
     ],
 )
 def test_respostas_normais_nao_sao_recusadas(inofensivo):
-    """Um filtro que recusa respostas válidas é pior do que não ter filtro."""
+    """A filter that refuses valid answers is worse than having no filter."""
     assert jail.screen(inofensivo) is None, f"recusou indevidamente: {inofensivo!r}"
 
 
@@ -190,7 +189,7 @@ def test_as_cinquenta_solucoes_passam_o_filtro():
 
 
 def test_recusa_e_atribuida_ao_ambiente(monkeypatch):
-    """Recusar não é culpar o aluno: é uma limitação da máquina."""
+    """Refusing is not blaming the student: it is a limitation of the machine."""
     monkeypatch.setattr(jail, "available", lambda: jail.Isolation.REDIRECTED)
     report = ShellRunner(exercise()).check("rm -rf ~")
 
@@ -209,13 +208,13 @@ def test_modo_redirecionado_poe_home_na_sandbox(tmp_path):
 
 
 # ===========================================================================
-#  Ambiente fixo nos dois modos
+#  Fixed environment in both modes
 # ===========================================================================
 
 
 @pytest.mark.parametrize("mode", list(jail.Isolation))
 def test_ambiente_e_fixo(tmp_path, mode):
-    """Sem locale fixo, o `sort` muda de ordem e o oráculo deixa de ser fiável."""
+    """Without a fixed locale, `sort` changes order and the oracle stops being reliable."""
     _, env = jail.build_command(tmp_path / "s.sh", tmp_path, (), mode=mode)
     assert env["LC_ALL"] == "C"
     assert env["TERM"] == "dumb"

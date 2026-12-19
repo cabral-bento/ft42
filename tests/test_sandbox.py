@@ -1,4 +1,4 @@
-"""Testes da sandbox."""
+"""Tests for the sandbox."""
 
 from __future__ import annotations
 
@@ -12,14 +12,14 @@ from ft42.core.sandbox import Sandbox, tracked_sources  # noqa: E402
 
 
 def _git_project(root: Path) -> Path:
-    """Projeto minimo com git e .gitignore, como um projeto real da 42."""
+    """Minimal project with git and .gitignore, like a real 42 project."""
     root.mkdir(parents=True, exist_ok=True)
     (root / "ft_strlen.c").write_text("int ft_strlen(char *s){(void)s;return 0;}\n")
     (root / "libft.h").write_text("int ft_strlen(char *s);\n")
     (root / "Makefile").write_text("all:\n\t@true\n")
     (root / ".gitignore").write_text("*.o\n*.a\nsegredo/\n")
 
-    # Artefactos que nao deviam viajar para a sandbox.
+    # Artefacts that should not travel to the sandbox.
     (root / "ft_strlen.o").write_bytes(b"\x7fELF obsoleto")
     (root / "libft.a").write_bytes(b"!<arch> obsoleto")
     (root / "segredo").mkdir()
@@ -56,7 +56,7 @@ def test_copia_as_fontes(tmp_path):
 
 
 def test_deixa_de_fora_o_que_o_gitignore_ignora(tmp_path):
-    """Um `libft.a` esquecido na pasta nao pode fazer o teste passar."""
+    """A `libft.a` forgotten in the folder cannot make the test pass."""
     project = _git_project(tmp_path / "libft")
     with Sandbox(project) as copy:
         assert not (copy / "ft_strlen.o").exists()
@@ -99,12 +99,12 @@ def test_funciona_sem_repositorio_git(tmp_path):
 
     with Sandbox(plain) as copy:
         assert (copy / "main.c").exists()
-        # Sem git nao ha .gitignore a consultar, mas artefactos saem por sufixo.
+        # Without git there is no .gitignore to consult, but artefacts are dropped by suffix.
         assert not (copy / "main.o").exists()
 
 
 def test_duas_sandboxes_sao_independentes(tmp_path):
-    """Necessario para correr testes em paralelo."""
+    """Needed to run tests in parallel."""
     project = _git_project(tmp_path / "libft")
     with Sandbox(project) as a, Sandbox(project) as b:
         assert a != b
