@@ -258,7 +258,7 @@ def _equilibra(pedacos: list[str]) -> list[str]:
     for pedaco in pedacos:
         linha = aberto + pedaco
         aberto = _abertura_pendente(linha, pares)
-        #: Fecha-se ao contrário de como abriu: o código antes do negrito.
+        #: It is closed in the reverse order of how it opened: the code before the bold.
         fecho = ("`" if aberto.endswith("`") else "") + \
             ("**" if aberto.startswith("**") else "")
         saida.append(linha + fecho)
@@ -528,7 +528,7 @@ class Canvas:
                 self.lines.append(line)
                 continue
             stripped = line.lstrip()
-            # The library pages' sections are `## Título`. Without this they
+            # The library pages' sections are `## Title`. Without this they
             # appeared literally, with the hashes in view.
             #: `reflow` leaves the lines starting with `#` intact, on purpose —
             #: it does not want to chop them. But a long title ran off the
