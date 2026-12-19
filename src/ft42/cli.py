@@ -1,12 +1,12 @@
-"""Linha de comandos do ft42.
+"""ft42's command line.
 
-Depois da fase 1, este ficheiro só arranca e encaminha. Antes tinha 491 linhas
-com desenho, leitura de teclado e lógica de ecrã misturados; agora o desenho
-está em `ui/screen.py`, as teclas em `ui/keys.py`, a navegação em `ui/nav.py` e
-os ecrãs em `ui/screens.py`.
+After phase 1, this file only starts up and routes. Before it had 491 lines
+with drawing, keyboard reading and screen logic mixed together; now the drawing
+is in `ui/screen.py`, the keys in `ui/keys.py`, the navigation in `ui/nav.py`
+and the screens in `ui/screens.py`.
 
-Os subcomandos continuam a existir para quem já sabe o que quer, mas nenhum é
-necessário: `ft42` sozinho abre o início, e `enter` começa a trabalhar.
+The subcommands still exist for whoever already knows what they want, but none
+is required: `ft42` alone opens the home screen, and `enter` starts working.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from .ui.screen import Palette, reflow
 
 
 # ---------------------------------------------------------------------------
-#  Comandos de consulta, que não entram no laço interativo
+#  Query commands, which do not enter the interactive loop
 # ---------------------------------------------------------------------------
 
 
@@ -53,9 +53,9 @@ def cmd_doctor(ctx: app.Context) -> int:
         marca = palette.green("✔") if tem else palette.red("✘")
         canvas.entry(f"{marca} {tool.ljust(largura)}", why)
 
-    #: O ASan não é um binário no PATH: é uma capacidade do compilador mais a
-    #: `libasan`. Sem ela o `-fsanitize=address` falha a ligar e a fase de
-    #: memória ficava silenciosamente sem fazer nada — por isso sonda-se.
+    #: ASan is not a binary on the PATH: it is a compiler capability plus
+    #: `libasan`. Without it `-fsanitize=address` fails to link and the memory
+    #: phase silently did nothing — so it is probed.
     if runner.sanitizer_works():
         canvas.entry(f"{palette.green('✔')} {'sanitizer'.ljust(largura)}",
                      L("detectar fugas e acessos inválidos "
@@ -76,9 +76,9 @@ def cmd_doctor(ctx: app.Context) -> int:
 
     canvas.blank().label(L("ambiente", "environment", "environnement"))
     canvas.entry("python    ", sys.version.split()[0])
-    #: Derivado dos trilhos, para um trilho novo entrar aqui sem se mexer nisto.
-    #: A primeira versão tinha os três nomes escritos à mão, e o de Python ficou
-    #: de fora do sumário sem ninguém notar.
+    #: Derived from the tracks, so a new track enters here without touching
+    #: this. The first version had the three names written by hand, and the
+    #: Python one was left out of the summary without anyone noticing.
     partes = [f"{len(ctx.track(nome))} " + L("de", "of", "de")
               + f" {ctx.t(rotulo)}"
               for nome, rotulo, _ in app.TRACK_SPECS]
@@ -119,7 +119,7 @@ def cmd_doctor(ctx: app.Context) -> int:
 
 
 def cmd_list(ctx: app.Context) -> int:
-    """Listagem completa, para quem quer ver tudo de uma vez ou canalizar."""
+    """A full listing, for whoever wants to see it all at once or pipe it."""
     canvas = ctx.canvas()
     level = None
     for exercise in ctx.exercises:
@@ -129,9 +129,9 @@ def cmd_list(ctx: app.Context) -> int:
                 L("nível", "level", "niveau") + f" {level.value} — "
                 f"{level.label}"))
         number = exercise.id.split("/")[1]
-        #: O `mark` já devolve o cadeado de um exercício trancado. Acrescentar
-        #: outro no fim mostrava-o duas vezes na mesma linha, e o do fim nem
-        #: ficava alinhado numa coluna.
+        #: `mark` already returns the padlock of a locked exercise. Adding
+        #: another at the end showed it twice on the same line, and the one at
+        #: the end was not even aligned in a column.
         canvas.entry(f"{ctx.mark(exercise)} {number}", exercise.title, gap=2)
     canvas.blank()
     canvas.raw(f" {ctx.palette.grey(L('resolvidos', 'solved', 'résolus'))} "
@@ -160,8 +160,8 @@ def cmd_next(ctx: app.Context) -> int:
                                               "nothing pending",
                                               "rien en attente")))
     for item in steps:
-        #: O id inteiro: `001 Where am I?` e `001 The first target` lado a lado
-        #: não diziam de que trilho era cada um.
+        #: The whole id: `001 Where am I?` and `001 The first target` side by
+        #: side did not say which track each was from.
         canvas.raw(f"   {ctx.palette.amber(item.id)}  {item.title}")
     gaps = ctx.learner.gaps()
     if gaps:
@@ -175,14 +175,15 @@ def cmd_next(ctx: app.Context) -> int:
 
 
 def cmd_declarar(ctx: app.Context, args) -> int:
-    """Declarar o que já se sabe, e destrancar o que disso depende.
+    """Declare what you already know, and unlock what depends on it.
 
-    A escada existe para quem começa ver **um** passo seguinte. Para quem já
-    sabe, era uma jaula: o motor sempre soube declarar conceitos e não havia
-    forma de o fazer, nem nada que guardasse a declaração.
+    The ladder exists so that a beginner sees **one** next step. For whoever
+    already knows, it was a cage: the engine always knew how to declare
+    concepts and there was no way to do it, nor anything that stored the
+    declaration.
 
-    Isto não é uma batota: o que se declara não conta como conquistado nos
-    números do progresso, e um exercício declarado continua a poder ser feito.
+    This is not cheating: what is declared does not count as earned in the
+    progress numbers, and a declared exercise can still be done.
     """
     palette = ctx.palette
 
@@ -227,8 +228,8 @@ def cmd_declarar(ctx: app.Context, args) -> int:
                       f"{quantas} of {len(alvos)} are no longer declared"))
         return 0
 
-    #: Arrasta os pré-requisitos: quem diz saber ponteiros sabe variáveis, e
-    #: obrigá-lo a declarar as duas coisas é burocracia.
+    #: It drags the prerequisites along: whoever says they know pointers knows
+    #: variables, and forcing them to declare both is bureaucracy.
     fecho = set(alvos)
     pilha = list(alvos)
     while pilha:
@@ -243,8 +244,8 @@ def cmd_declarar(ctx: app.Context, args) -> int:
 
     antes = len([e for e in ctx.exercises if ctx.learner.can_do(e.id)])
     novos = ctx.progress.declare(*sorted(fecho))
-    #: Na mesma língua: sem `lang`, o contexto novo lia a guardada e mudava
-    #: a do programa a meio — `--lang pt declarar` respondia em inglês.
+    #: In the same language: without `lang`, the new context read the saved one
+    #: and changed the program's mid-way — `--lang pt declarar` answered in English.
     depois_ctx = app.Context(ctx.progress.path, palette=palette,
                              lang=ctx.lang)
     try:
@@ -280,7 +281,7 @@ def cmd_declarar(ctx: app.Context, args) -> int:
 
 
 def mostrar_declaracoes(ctx: app.Context) -> int:
-    """O que está declarado, quando não se pede nada."""
+    """What is declared, when nothing is asked for."""
     declaradas = sorted(ctx.progress.declarations())
     canvas = ctx.canvas()
     if not declaradas:
@@ -317,10 +318,10 @@ def mostrar_declaracoes(ctx: app.Context) -> int:
 
 
 def resolver_conceito_qualquer(ctx: app.Context, pedido: str) -> str | None:
-    """Um conceito da escada, com ou sem página de biblioteca.
+    """A ladder concept, with or without a library page.
 
-    O `ler` só resolve conceitos **com página**; aqui qualquer um serve, porque
-    declarar o que se sabe não depende de haver teoria escrita.
+    `ler` only resolves concepts **with a page**; here any one serves, because
+    declaring what you know does not depend on there being written theory.
     """
     from .ui import search as _search
 
@@ -344,13 +345,14 @@ def resolver_conceito_qualquer(ctx: app.Context, pedido: str) -> str | None:
 
 
 def cmd_exame(ctx: app.Context, rank: str, minutos: int, clear: bool) -> int:
-    """Sessão de exame cronometrada.
+    """A timed exam session.
 
-    O exame real é cronometrado, e praticar sem relógio treina a parte errada:
-    saber resolver um exercício em vinte minutos é diferente de saber resolvê-lo.
+    The real exam is timed, and practising without a clock trains the wrong
+    part: knowing how to solve an exercise in twenty minutes is different from
+    knowing how to solve it.
     """
-    #: `--rank 2` é o rank 02: os ids têm dois dígitos, quem escreve não tem de
-    #: saber isso.
+    #: `--rank 2` is rank 02: the ids have two digits, whoever types does not
+    #: have to know that.
     rank = rank.strip()
     if rank.isdigit():
         rank = f"{int(rank):02d}"
@@ -363,8 +365,8 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int, clear: bool) -> int:
                                          "disponibles : ") + ", ".join(ranks)))
         return 1
 
-    #: Recusava quando nada estava ao alcance. Nada está trancado: avisa e
-    #: deixa entrar, que é o que o menu também faz.
+    #: It used to refuse when nothing was within reach. Nothing is locked: it
+    #: warns and lets you in, which is what the menu also does.
     disponivel = [e for e in pool if ctx.learner.can_do(e.id)]
 
     canvas = ctx.canvas()
@@ -399,14 +401,14 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int, clear: bool) -> int:
 def resolver_conceito(
     ctx: app.Context, pedido: str
 ) -> tuple[str | None, list[str]]:
-    """Que página o utilizador quis abrir.
+    """Which page the user meant to open.
 
-    Em quatro passagens, da mais precisa para a mais tolerante. A tolerância não
-    é um extra: `ft42 ler ponteiros` tem de abrir a página `ponteiro`, e o
-    próprio README deste projeto dava esse exemplo enquanto o comando falhava.
+    In four passes, from the most precise to the most tolerant. The tolerance is
+    not an extra: `ft42 ler ponteiros` has to open the `ponteiro` page, and this
+    project's own README gave that example while the command failed.
 
-    Devolve `(conceito, [])` quando é inequívoco, e `(None, candidatos)` quando
-    há mais do que um — para se poder mostrar as opções em vez de só recusar.
+    Returns `(concept, [])` when it is unambiguous, and `(None, candidates)`
+    when there is more than one — so the options can be shown instead of just refusing.
     """
     from .ui import search as _search
 
@@ -417,31 +419,31 @@ def resolver_conceito(
     folded = _search.fold(alvo)
     conceitos = list(ctx.library.concepts)
 
-    #: Os nomes na língua activa **e** no original: em inglês o conceito
-    #: `ponteiro` chama-se "pointers", e `ler ponteiros` deixava de casar com
-    #: o nome e caía em `aritmetica-ponteiros`, que o tem no id.
+    #: The names in the active language **and** in the original: in English the
+    #: `ponteiro` concept is called "pointers", and `ler ponteiros` stopped
+    #: matching the name and fell into `aritmetica-ponteiros`, which has it in the id.
     originais = {c.id: c.name for c in getattr(ctx, "_conceitos", [])}
 
     def nomes(c: str) -> list[str]:
         return [_search.fold(n) for n in
                 {ctx.curriculum.concepts[c].name, originais.get(c, "")} if n]
 
-    #: Da mais precisa para a mais tolerante:
-    #: 1. o id exacto depois de normalizar;
-    #: 2. o **nome** exacto -- é o que faz `ler ponteiros` abrir o conceito
-    #:    `ponteiro`, cujo nome é literalmente "ponteiros". Sem esta passagem,
-    #:    o pedido caía na seguinte e dava três candidatos, porque "ponteiros"
-    #:    também está em "aritmética de ponteiros" e em "ponteiros para
-    #:    ponteiros";
-    #: 3. o id ou o nome **começam** pelo pedido -- é o que distingue a
-    #:    página *de* um assunto das que o mencionam. `ler ciclos` abria
-    #:    "ciclos (while, for)" até o trilho de Python trazer um conceito
-    #:    chamado "Python: condições e ciclos": o pedido passou a dar dois
-    #:    candidatos e o comando deixou de resolver. Quem pergunta por um
-    #:    assunto quer a página que começa por ele;
-    #: 4. o pedido está no id ou no nome;
-    #: 5. o id está no pedido (apanha outros plurais);
-    #: 6. um prefixo comum de pelo menos quatro letras.
+    #: From the most precise to the most tolerant:
+    #: 1. the exact id after normalizing;
+    #: 2. the exact **name** -- it is what makes `ler ponteiros` open the
+    #:    `ponteiro` concept, whose name is literally "ponteiros". Without this
+    #:    pass, the request fell to the next and gave three candidates, because
+    #:    "ponteiros" is also in "aritmética de ponteiros" and in "ponteiros
+    #:    para ponteiros";
+    #: 3. the id or the name **start** with the request -- it is what tells the
+    #:    page *about* a subject from the ones that mention it. `ler ciclos`
+    #:    opened "ciclos (while, for)" until the Python track brought a concept
+    #:    called "Python: condições e ciclos": the request started giving two
+    #:    candidates and the command stopped resolving. Whoever asks about a
+    #:    subject wants the page that starts with it;
+    #: 4. the request is in the id or in the name;
+    #: 5. the id is in the request (catches other plurals);
+    #: 6. a common prefix of at least four letters.
     passagens = (
         [c for c in conceitos if _search.fold(c) == folded],
         [c for c in conceitos if folded in nomes(c)],
@@ -463,10 +465,10 @@ def resolver_conceito(
 
 
 def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
-    """O Common Core por milestone, ou o caminho de um projeto.
+    """The Common Core by milestone, or a project's path.
 
-    `ft42 percurso` mostra o mapa; `ft42 percurso libft` mostra o que o libft
-    pressupõe que saibas, com as páginas e os exercícios que o treinam.
+    `ft42 percurso` shows the map; `ft42 percurso libft` shows what libft
+    assumes you know, with the pages and the exercises that train it.
     """
     canvas = ctx.canvas()
     if not ctx.projetos:
@@ -564,22 +566,22 @@ def cmd_reset(ctx: app.Context, token: str) -> int:
 
 
 # ---------------------------------------------------------------------------
-#  Arrancador
+#  Launcher
 # ---------------------------------------------------------------------------
 
 
 class Parser(argparse.ArgumentParser):
-    """O `argparse` com erros que ajudam.
+    """`argparse` with errors that help.
 
-    O de origem imprime o uso inteiro e uma linha em inglês técnico
-    («invalid choice: 'projet' (choose from 'shell', 'percurso', …)»), e sai.
-    Este diz o que não percebeu, propõe o mais parecido que existe, e lembra
-    onde está a ajuda. Os subcomandos herdam-no: o `add_subparsers` cria-os
-    com a classe de quem os pede.
+    The original prints the whole usage and one line of technical English
+    («invalid choice: 'projet' (choose from 'shell', 'percurso', …)»), and
+    exits. This one says what it did not understand, proposes the closest one
+    that exists, and reminds where the help is. The subcommands inherit it:
+    `add_subparsers` creates them with the class of whoever asks for them.
     """
 
-    #: Os argumentos que se estão a ler. O `main` pode recebê-los de quem o
-    #: chama (os testes), por isso não se pode olhar para o `sys.argv`.
+    #: The arguments being read. `main` may receive them from its caller (the
+    #: tests), so one cannot look at `sys.argv`.
     argv: list[str] = []
 
     def error(self, message: str):  # noqa: D102
@@ -597,18 +599,18 @@ class Parser(argparse.ArgumentParser):
             message)
         if escolha:
             argumento, palavra = escolha.group(1), escolha.group(2)
-            #  Entre aspas até ao Python 3.11, sem elas a partir do 3.12.
+            #  Quoted up to Python 3.11, unquoted from 3.12 on.
             opcoes = [o.strip(" '") for o in escolha.group(3).split(",")]
             if argumento != "command":
-                #: `ft42 lingua xx` dizia «não conheço o comando 'xx'» — o
-                #: comando existe, o valor é que não.
+                #: `ft42 lingua xx` said «I do not know the command 'xx'» — the
+                #: command exists, it is the value that does not.
                 linha = t("erro.valor", lang, nome=palavra,
                           validos=", ".join(opcoes))
             else:
                 linha = t("erro.comando", lang, nome=palavra)
-                #: `ft42 --lnag en`: o argparse salta a opção que não conhece
-                #: e queixa-se do `en`, que fica no lugar do comando. O engano
-                #: é a opção, e é dela que se fala.
+                #: `ft42 --lnag en`: argparse skips the option it does not know
+                #: and complains about `en`, which lands in the command's place.
+                #: The mistake is the option, and it is the one spoken of.
                 conhecidas = self._todas_as_opcoes()
                 errada = next(
                     (a for a in Parser.argv
@@ -621,8 +623,8 @@ class Parser(argparse.ArgumentParser):
         tipo = re.search(r"argument ([^:]+): invalid \w+ value: '([^']*)'",
                          message)
         if tipo:
-            #: `ft42 declarar --nivel x`: a frase do argparse vinha crua, em
-            #: inglês técnico, em qualquer língua.
+            #: `ft42 declarar --nivel x`: argparse's sentence came raw, in
+            #: technical English, in any language.
             linha = t("erro.valor_opcao", lang, nome=tipo.group(2),
                       opcao=tipo.group(1))
         resto = re.search(r"unrecognized arguments: (.*)", message)
@@ -642,10 +644,10 @@ class Parser(argparse.ArgumentParser):
 
 
     def _todas_as_opcoes(self) -> list[str]:
-        """As opções deste parser e as do subcomando que se escreveu.
+        """This parser's options and those of the subcommand that was typed.
 
-        Uma opção desconhecida de um subcomando chega aqui, ao de cima, que só
-        conhece as globais: `ft42 project --verbse` propunha `--versao`.
+        An unknown option of a subcommand arrives here, at the top one, which
+        only knows the globals: `ft42 project --verbse` proposed `--versao`.
         """
         opcoes = list(self._option_string_actions)
         sub = self._subparsers._group_actions[0].choices \
@@ -657,11 +659,11 @@ class Parser(argparse.ArgumentParser):
 
 
 def _mais_perto(palavra: str, opcoes: list[str]) -> list[str]:
-    """A opção mais parecida; num empate, a que vem primeiro.
+    """The most similar option; in a tie, the one that comes first.
 
-    O `difflib.get_close_matches` desempata pelo texto: `--minuts` dava
-    `--minutos` em inglês, porque «o» vem depois de «e». As listas já vêm com
-    o nome da língua activa primeiro, por isso fica-se com o primeiro.
+    `difflib.get_close_matches` breaks ties by text: `--minuts` gave `--minutos`
+    in English, because «o» comes after «e». The lists already come with the
+    active language's name first, so the first one is kept.
     """
     import difflib
 
@@ -674,7 +676,7 @@ def _mais_perto(palavra: str, opcoes: list[str]) -> list[str]:
 
 
 def _lingua_antes_de_ler(argv: list[str]) -> str:
-    """A língua para os erros de argumentos, que vêm antes de haver contexto."""
+    """The language for the argument errors, which come before there is a context."""
     if "--lang" in argv:
         i = argv.index("--lang")
         if i + 1 < len(argv) and argv[i + 1] in app.LANGS:
@@ -682,9 +684,9 @@ def _lingua_antes_de_ler(argv: list[str]) -> str:
     return app.saved_lang()
 
 
-#: Os comandos que nasceram em português têm também um nome inglês. Os dois
-#: funcionam sempre; a ajuda mostra primeiro o da língua activa. Por dentro,
-#: tudo é tratado pelo nome português (`ALIASES` traduz).
+#: The commands born in Portuguese also have an English name. Both always
+#: work; the help shows the active language's first. Inside, everything is
+#: handled by the Portuguese name (`ALIASES` translates).
 NOMES = {
     "percurso": "path",
     "ler": "read",
@@ -696,7 +698,7 @@ ALIASES = {en: pt for pt, en in NOMES.items()}
 
 
 def _comando(subparsers, nome: str, **kw):
-    """Um subcomando com o nome nas duas línguas, o da activa primeiro."""
+    """A subcommand with the name in both languages, the active one's first."""
     from .core import idioma
 
     ingles = NOMES[nome]
@@ -706,7 +708,7 @@ def _comando(subparsers, nome: str, **kw):
 
 
 def _opcao(parser, pt: str, en: str, **kw):
-    """Uma opção com o nome nas duas línguas, o da activa primeiro."""
+    """An option with the name in both languages, the active one's first."""
     from .core import idioma
 
     nomes = (pt, en) if idioma.ATUAL == "pt" else (en, pt)
@@ -797,7 +799,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def cmd_progress_ficheiro(ctx: app.Context, args) -> int:
-    """`ft42 progress --export` e `--import`: o progresso entre máquinas."""
+    """`ft42 progress --export` and `--import`: progress between machines."""
     import json
 
     if args.export:
@@ -848,8 +850,8 @@ def cmd_versao(ctx: app.Context) -> int:
 
 
 def cmd_conteudo(ctx: app.Context) -> int:
-    """Valida todos os packs de uma vez. É o que uma máquina corre antes de
-    confiar numa versão nova do conteúdo."""
+    """Validates all the packs at once. It is what a machine runs before trusting
+    a new version of the content."""
     from .core.cex import CRunner
     from .core.makeex import MakeRunner
     from .core.project import load_subjects
@@ -870,9 +872,9 @@ def cmd_conteudo(ctx: app.Context) -> int:
         falhas = []
         for exercise in pack:
             report = fabrica(exercise).check(exercise.solution)
-            #: `resolvido` e não `ok`: uma referência que não compila não
-            #: culpa o aluno, e o `ok` deixava-a passar — o broken_gnl e o
-            #: tsp estiveram assim sem esta validação dar por nada.
+            #: `resolvido` and not `ok`: a reference that does not compile does
+            #: not blame the student, and `ok` let it through — broken_gnl and
+            #: tsp were like that without this validation noticing anything.
             if not report.resolvido:
                 falhas.append(exercise.id)
         problemas += len(falhas)
@@ -882,8 +884,8 @@ def cmd_conteudo(ctx: app.Context) -> int:
                        " références passent"))
         for bad in falhas[:5]:
             canvas.raw(ctx.palette.red(f"      {bad}"))
-        #: Cada trilho leva minutos: mostra-se quando acaba, em vez de ficar
-        #: tudo calado até ao fim.
+        #: Each track takes minutes: it is shown when it finishes, instead of
+        #: everything staying quiet until the end.
         canvas.show(clear=False)
         canvas.lines.clear()
 
@@ -937,17 +939,17 @@ from .core.progress import ProgressoIndisponivel  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Lê os argumentos e corre, sem deixar sair um traceback.
+    """Reads the arguments and runs, without letting a traceback out.
 
-    Três finais que não são o normal, e nenhum deve parecer um programa
-    partido. Ctrl-C: sai em silêncio, como qualquer ferramenta de terminal.
-    A saída fechada a meio (`ft42 list | head`): também em silêncio. Um erro
-    que não se esperava: uma linha a dizer o quê, e como ver o resto.
+    Three endings that are not the normal one, and none should look like a
+    broken program. Ctrl-C: exits silently, like any terminal tool. Output
+    closed midway (`ft42 list | head`): silently too. An unexpected error: one
+    line saying what, and how to see the rest.
     """
     from .core import idioma
 
     Parser.argv = list(sys.argv[1:] if argv is None else argv)
-    #: A ajuda do argparse e os erros de argumentos já saem na língua certa.
+    #: argparse's help and the argument errors already come out in the right language.
     idioma.define(_lingua_antes_de_ler(Parser.argv))
     args = build_parser().parse_args(argv)
     if getattr(args, "command", None) in ALIASES:
@@ -961,8 +963,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f" ft42: {exc}", file=sys.stderr)
         return 1
     except OSError as exc:
-        #: Uma pasta sem escrita, um disco cheio, um ficheiro que desapareceu:
-        #: não é um bug do ft42, é o sistema a dizer não. Diz-se o quê e onde.
+        #: A non-writable folder, a full disk, a file that vanished: it is not
+        #: a bug in ft42, it is the system saying no. What and where is said.
         if args.debug:
             raise
         from .core.idioma import L
@@ -976,8 +978,8 @@ def main(argv: list[str] | None = None) -> int:
                             f"{exc.strerror or exc}"), file=sys.stderr)
         return 1
     except BrokenPipeError:
-        #  Quem lia fechou: não há a quem dizer nada. Redirigir o stdout para
-        #  /dev/null evita o segundo erro do Python ao fechar.
+        #  The reader closed: there is no one to tell anything. Redirecting
+        #  stdout to /dev/null avoids Python's second error on closing.
         import os
 
         try:
@@ -1086,20 +1088,20 @@ def _main(args) -> int:
                         f"não encontrei {args.exercise!r}",
                         f"I did not find {args.exercise!r}")))
                     return 1
-                #: Sem desvio por uma parede: `ft42 shell make/030` abre o
-                #: exercício, e o aviso vai dentro dele.
+                #: No detour around a wall: `ft42 shell make/030` opens the
+                #: exercise, and the warning goes inside it.
                 return app.run(ctx, screens.Exercise(exercise), clear=clear)
-            #: Sem argumento, a lista do trilho de shell — não o menu, que
-            #: é o que o início já é.
+            #: With no argument, the shell track's list — not the menu, which
+            #: is what the home screen already is.
             return app.run(ctx, screens.Track("shell", "Shell"), clear=clear)
 
-        #: A primeira coisa que a ferramenta pergunta a quem chega é a língua.
-        #: A escolha estava num comando (`ft42 lingua fr`) e, mais tarde, numa
-        #: tecla dentro da biblioteca: quem abre pela primeira vez não conhece
-        #: nenhum dos dois e lê tudo na língua que alguém decidiu por ele.
+        #: The first thing the tool asks a newcomer is the language. The choice
+        #: was in a command (`ft42 lingua fr`) and, later, in a key inside the
+        #: library: whoever opens it for the first time knows neither of the two
+        #: and reads everything in the language someone decided for them.
         #:
-        #: Uma vez só. Quem já escolheu cai direito no menu, e quem passa
-        #: `--lang` já disse o que queria.
+        #: Once only. Whoever has already chosen lands straight in the menu, and
+        #: whoever passes `--lang` has already said what they wanted.
         if args.lang is None and not app.lang_chosen():
             return app.run(ctx, screens.Language(primeira=True), clear=clear)
         return app.run(ctx, screens.Home(), clear=clear)
