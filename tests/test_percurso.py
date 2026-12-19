@@ -1,10 +1,10 @@
-"""O percurso: o Common Core por milestone, derivado e não escrito à mão.
+"""The path: the Common Core by milestone, derived and not hand-written.
 
-O que estes testes prendem é a **derivação**: o caminho de um projeto sai do
-índice (quais conceitos pressupõe), da escada (que os ordena) e dos exercícios
-(que declaram o que ensinam). Se alguém escrever um plano à mão em vez de o
-derivar, estes testes continuam a passar — e é por isso que há também um que
-verifica que os dois lados do índice e dos contratos se correspondem.
+What these tests pin down is the **derivation**: a project's path comes from the
+index (which concepts it presupposes), the ladder (which orders them) and the
+exercises (which declare what they teach). If someone writes a plan by hand
+instead of deriving it, these tests still pass — and that is why there is also
+one that checks the two sides of the index and the contracts correspond.
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ def library():
     return Library.load()
 
 # ===========================================================================
-#  O índice
+#  The index
 # ===========================================================================
 
 def test_o_indice_tem_o_common_core():
@@ -61,7 +61,7 @@ def test_o_indice_tem_o_common_core():
     assert len(ids) == len(set(ids)), "ids repetidos"
 
 def test_os_milestones_sao_seguidos():
-    """De 0 ao máximo, sem buracos: um buraco é um milestone esquecido."""
+    """From 0 to the maximum, with no holes: a hole is a forgotten milestone."""
     grupos = por_milestone(PROJETOS)
     assert list(grupos) == list(range(min(grupos), max(grupos) + 1))
     assert min(grupos) == 0
@@ -72,13 +72,13 @@ def test_cada_projeto_tem_versao_e_nome():
         assert projeto.versao, f"{projeto.id} sem versão do subject"
 
 def test_todos_os_conceitos_citados_existem(curriculum):
-    """Um conceito citado e inexistente é um caminho que não leva a nada."""
+    """A cited and non-existent concept is a path that leads nowhere."""
     citados = {c for p in PROJETOS for c in p.conceitos}
     assert citados, "nenhum projeto cita conceitos"
     assert sorted(citados - set(curriculum.concepts)) == []
 
 def test_os_contratos_e_o_indice_concordam():
-    """Os dois lados: quem diz ter contrato tem-no, e quem o tem está no mapa."""
+    """Both sides: whoever says it has a contract has one, and whoever has one is on the map."""
     contratos = set(load_subjects())
     diz_ter = {p.id for p in PROJETOS if p.contrato}
     assert diz_ter - contratos == set(), "diz ter contrato e não tem"
@@ -91,7 +91,7 @@ def test_as_linguas_sao_conhecidas():
                                            "docker"}
 
 # ===========================================================================
-#  A derivação
+#  The derivation
 # ===========================================================================
 
 @pytest.mark.parametrize("indice", range(len(PROJETOS)))
@@ -105,20 +105,20 @@ def test_cada_caminho_se_deriva(indice, curriculum, library):
 
 @pytest.mark.parametrize("indice", range(len(PROJETOS)))
 def test_as_etapas_sobem_de_nivel(indice, curriculum, library):
-    """O caminho vai do mais básico ao mais avançado, sempre."""
+    """The path goes from the most basic to the most advanced, always."""
     plano = caminho(PROJETOS[indice], curriculum, library.has)
     niveis = [int(e.nivel) for e in plano.etapas]
     assert niveis == sorted(niveis), niveis
 
-#: Conceitos que os projetos pressupõem e que ainda não têm página nem
-#: exercícios. É dívida declarada, não um erro: o índice cita-os porque os
-#: subjects os exigem, e escondê-los faria o mapa mentir.
+#: Concepts the projects presuppose and that do not yet have a page or
+#: exercises. It is declared debt, not an error: the index cites them because
+#: the subjects require them, and hiding them would make the map lie.
 #:
-#: Esta lista só pode **encolher**. O teste abaixo falha se aparecer um conceito
-#: novo sem material — e falha também quando um destes passa a ter material e
-#: ninguém o riscou daqui.
+#: This list can only **shrink**. The test below fails if a new concept appears
+#: without material — and also fails when one of these gets material and no one
+#: crossed it off here.
 SEM_MATERIAL_AINDA = frozenset({
-    "norma",               # a Norma da 42: todos os projetos de C
+    "norma",               # the 42 Norm: every C project
     "variadicos",          # ft_printf
     "bases-numericas",     # ft_printf
     "ordenacao",           # push_swap
@@ -126,11 +126,11 @@ SEM_MATERIAL_AINDA = frozenset({
 
 
 def test_so_falta_material_no_que_esta_declarado(curriculum, library):
-    """Conceito mapeado sem página nem exercício é uma promessa vazia.
+    """A mapped concept with no page or exercise is an empty promise.
 
-    A dívida é conhecida e está em `SEM_MATERIAL_AINDA`. O que este teste
-    impede é dívida **nova**: acrescentar um conceito a um projeto sem nada que
-    o ensine passaria sem ninguém notar.
+    The debt is known and is in `SEM_MATERIAL_AINDA`. What this test prevents
+    is **new** debt: adding a concept to a project with nothing that teaches it
+    would pass without anyone noticing.
     """
     vazias = set()
     for projeto in PROJETOS:
@@ -150,10 +150,10 @@ def test_os_exercicios_do_caminho_existem(curriculum, library):
                 assert ident in curriculum.items, f"{projeto.id}: {ident}"
 
 def test_o_caminho_de_um_projeto_de_python_comeca_em_python(curriculum, library):
-    """A `recursao` ensina-se em C e em Python; o py00 não quer `ft_putnbr`.
+    """`recursao` is taught in C and in Python; py00 does not want `ft_putnbr`.
 
-    Foi um defeito real: o caminho do Growing Code propunha um exercício de C
-    porque era o primeiro por ordem alfabética. O projeto manda.
+    It was a real defect: the Growing Code path proposed a C exercise because it
+    was the first in alphabetical order. The project rules.
     """
     py00 = next(p for p in PROJETOS if p.id == "growing_code")
     plano = caminho(py00, curriculum, library.has)
@@ -166,7 +166,7 @@ def test_o_caminho_de_um_projeto_de_c_comeca_em_c(curriculum, library):
     assert lingua_de(plano.etapas[0].exercicios[0]) == "c"
 
 def test_o_libft_pressupoe_o_essencial(curriculum, library):
-    """Um caminho sem ponteiros nem malloc não é o caminho do libft."""
+    """A path without pointers or malloc is not the libft path."""
     plano = caminho(next(p for p in PROJETOS if p.id == "libft"),
                     curriculum, library.has)
     conceitos = {e.conceito for e in plano.etapas}
@@ -175,7 +175,7 @@ def test_o_libft_pressupoe_o_essencial(curriculum, library):
     assert plano.total_paginas >= 10
 
 # ===========================================================================
-#  O progresso
+#  The progress
 # ===========================================================================
 
 def test_o_proximo_respeita_o_que_ja_esta_feito(tmp_path, curriculum, library):
@@ -200,7 +200,7 @@ def test_um_caminho_todo_feito_nao_tem_proximo(tmp_path, curriculum, library):
     assert plano.resolvidos(progress) == plano.total_exercicios
 
 # ===========================================================================
-#  Erros de conteúdo aparecem à leitura
+#  Content errors appear at read time
 # ===========================================================================
 
 def test_indice_que_nao_existe_da_vazio(tmp_path):

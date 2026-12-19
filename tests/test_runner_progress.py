@@ -1,7 +1,7 @@
-"""Testes do executor e do progresso.
+"""Tests for the executor and the progress.
 
-Cada teste do executor corresponde a um bug real que medimos nas duas ferramentas
-de origem; os comentarios dizem qual.
+Each executor test matches a real bug we measured in the two source tools; the
+comments say which.
 """
 
 from __future__ import annotations
@@ -37,8 +37,8 @@ def test_stdin_e_entregue():
 
 
 def test_segfault_e_identificado_como_sinal():
-    """No examshell um segfault aparecia como `Your Output: ""`, indistinguivel
-    de um bug de logica."""
+    """In examshell a segfault appeared as `Your Output: ""`, indistinguishable
+    from a logic bug."""
     res = runner.run(["sh", "-c", "kill -SEGV $$"])
     assert res.crashed
     assert res.signal_name == "SEGV"
@@ -52,11 +52,11 @@ def test_abort_e_identificado():
 
 
 def test_timeout_termina_e_nao_deixa_orfao(tmp_path):
-    """O `kill $pid` do examshell matava o subshell e deixava o binario do aluno
-    orfao a consumir CPU. Aqui mata-se o grupo inteiro."""
+    """examshell's `kill $pid` killed the subshell and left the student's binary
+    orphaned, consuming CPU. Here the whole group is killed."""
     marker = tmp_path / "ainda_vivo"
     script = tmp_path / "loop.sh"
-    # O filho escreve no ficheiro em ciclo: se sobreviver, o mtime continua a subir.
+    # The child writes to the file in a loop: if it survives, the mtime keeps rising.
     script.write_text(
         f"#!/bin/sh\n"
         f"sh -c 'while true; do echo x > {marker}; sleep 0.1; done' &\n"
@@ -83,7 +83,7 @@ def test_comando_inexistente_nao_levanta():
 
 
 # ===========================================================================
-#  Compilacao
+#  Compilation
 # ===========================================================================
 
 
@@ -99,7 +99,7 @@ def test_compila_codigo_valido(tmp_path):
 
 
 def test_falha_de_compilacao_e_detectada(tmp_path):
-    """56 dos 76 testers do examshell nunca verificavam o exit code do cc."""
+    """56 of examshell's 76 testers never checked cc's exit code."""
     src = _write(tmp_path / "mau.c", "int main(void){int i\nreturn 0;}\n")
     comp = runner.compile_c([src], tmp_path / "mau")
     assert not comp.ok
@@ -114,11 +114,11 @@ def test_warning_e_erro_porque_werror(tmp_path):
 
 
 def test_binario_obsoleto_e_apagado_antes_de_compilar(tmp_path):
-    """O falso PASS do examshell, reproduzido.
+    """examshell's false PASS, reproduced.
 
-    Compila-se algo valido, estraga-se a fonte e volta-se a compilar. Se o binario
-    antigo sobrevivesse, o teste a seguir corre-lo-ia e daria PASS a codigo que
-    nao compila.
+    Something valid is compiled, the source is broken and it is compiled again.
+    If the old binary survived, the next test would run it and give PASS to code
+    that does not compile.
     """
     src = tmp_path / "p.c"
     out = tmp_path / "p"
@@ -134,8 +134,8 @@ def test_binario_obsoleto_e_apagado_antes_de_compilar(tmp_path):
 
 
 def test_std_gnu17_permite_parametros_nao_especificados(tmp_path):
-    """O `ft_list_remove_if` do examshell nao compilava em gcc 14+ porque o
-    subject oficial declara `int (*cmp)()` e no C23 `()` passou a ser `(void)`."""
+    """examshell's `ft_list_remove_if` did not compile on gcc 14+ because the
+    official subject declares `int (*cmp)()` and in C23 `()` became `(void)`."""
     src = _write(
         tmp_path / "legacy.c",
         "int apply(int (*cmp)());\n"
@@ -148,10 +148,10 @@ def test_std_gnu17_permite_parametros_nao_especificados(tmp_path):
 
 
 def test_processos_separados_na_comparacao(tmp_path):
-    """A armadilha do buffer: `write()` nao tem buffer, `printf` tem.
+    """The buffer trap: `write()` has no buffer, `printf` does.
 
-    No mesmo processo os blocos saem trocados. Em processos separados, cada saida
-    vem inteira e na ordem certa.
+    In the same process the blocks come out swapped. In separate processes, each
+    output comes whole and in the right order.
     """
     src = _write(
         tmp_path / "mix.c",
@@ -160,12 +160,12 @@ def test_processos_separados_na_comparacao(tmp_path):
     )
     comp = runner.compile_c([src], tmp_path / "mix")
     assert comp.ok
-    # Dentro de um processo, o stdio adia o A e o C: sai "BAC".
+    # Within one process, stdio delays A and C: it outputs "BAC".
     assert runner.run([comp.binary]).stdout == "BAC"
 
 
 # ===========================================================================
-#  Progresso e revelacao da solucao
+#  Progress and solution reveal
 # ===========================================================================
 
 
@@ -198,7 +198,7 @@ def test_solucao_revelada_a_terceira_falha(progress):
 
 
 def test_contador_reinicia_depois_de_passar(progress):
-    """Quem resolve e depois estraga volta a ter as suas tres tentativas."""
+    """Whoever solves and then breaks it gets their three attempts back."""
     ex = "make/007"
     progress.record(ex, passed=False)
     progress.record(ex, passed=False)
@@ -216,7 +216,7 @@ def test_revelacao_e_permanente(progress):
         progress.record(ex, passed=False)
     progress.mark_revealed(ex)
     progress.record(ex, passed=True)
-    # Ja viu a solucao; nao faz sentido voltar a esconde-la.
+    # They have already seen the solution; it makes no sense to hide it again.
     assert progress.was_revealed(ex)
     assert progress.may_reveal_solution(ex)
 
@@ -281,15 +281,15 @@ def test_sumario_global(progress):
 
 
 # ===========================================================================
-#  Conhecimento que vale guardar, e por isso vale testar
+#  Knowledge worth keeping, and so worth testing
 # ===========================================================================
 
 
 def test_uma_so_copia_do_que_o_make_diz_quando_nao_ha_nada_a_fazer():
-    """O pipeline de projeto tinha a sua cópia, com as mesmas duas strings
-    escritas outra vez.
+    """The project pipeline had its own copy, with the same two strings written
+    again.
 
-    Duas cópias de uma coisa assim significam corrigir uma e esquecer a outra.
+    Two copies of something like this mean fixing one and forgetting the other.
     """
     import inspect
 
@@ -306,8 +306,8 @@ def test_uma_so_copia_do_que_o_make_diz_quando_nao_ha_nada_a_fazer():
 
 
 def test_quem_ja_correu_o_make_nao_paga_uma_terceira_compilacao():
-    """O `relinks()` corre o `make` duas vezes. O pipeline já o correu uma, por
-    isso usa o `relinks_from` sobre a saída que tem."""
+    """`relinks()` runs `make` twice. The pipeline already ran it once, so it
+    uses `relinks_from` over the output it has."""
     from ft42.core.runner import Result
 
     refez = Result(status=0, stdout="cc -c a.c\ncc a.o -o prog\n", stderr="")
@@ -317,27 +317,27 @@ def test_quem_ja_correu_o_make_nao_paga_uma_terceira_compilacao():
 
 
 def test_relinks_deteta_um_makefile_que_refaz(tmp_path):
-    """O erro clássico: o nome do alvo não é o ficheiro que a receita cria."""
+    """The classic error: the target name is not the file the recipe creates."""
     (tmp_path / "a.c").write_text("int main(void){return (0);}\n")
 
     makefile = tmp_path / "Makefile"
     makefile.write_text("prog: a.c\n\tcc a.c -o prog\n")
     assert not runner.relinks(tmp_path, "prog")
 
-    #: O alvo chama-se `prog` e a receita cria `outro`: o make nunca encontra
-    #: `prog` para comparar a data, e refaz sempre.
+    #: The target is called `prog` and the recipe creates `outro`: make never
+    #: finds `prog` to compare the date, and rebuilds every time.
     #:
-    #: O `prog` da primeira metade tem de desaparecer, senão o make diz que
-    #: está actualizado e o teste media a coisa errada — foi o que aconteceu.
+    #: The `prog` from the first half has to disappear, otherwise make says it
+    #: is up to date and the test measured the wrong thing — which is what happened.
     (tmp_path / "prog").unlink()
     makefile.write_text("prog: a.c\n\tcc a.c -o outro\n")
     assert runner.relinks(tmp_path, "prog")
 
 
 def test_compile_cpp_usa_o_std_dos_modulos_da_42(tmp_path):
-    """Os módulos CPP da 42 exigem `-std=c++98`, e é esse o conhecimento que
-    esta função guarda — ainda não há contratos de C++, mas o padrão certo não
-    se adivinha quando chegarem."""
+    """The 42 CPP modules require `-std=c++98`, and that is the knowledge this
+    function keeps — there are no C++ contracts yet, but the right standard is
+    not something to guess when they arrive."""
     fonte = tmp_path / "a.cpp"
     fonte.write_text(
         "#include <iostream>\n"
@@ -352,14 +352,14 @@ def test_compile_cpp_usa_o_std_dos_modulos_da_42(tmp_path):
 
 
 # ===========================================================================
-#  Resolver é passar tudo, não «não ter culpa»
+#  Solving is passing everything, not «not being at fault»
 # ===========================================================================
 
 
 def test_um_exercicio_estragado_nao_conta_como_resolvido():
-    """O `ok` responde «há alguma falha do aluno?» — e um exercício mal
-    configurado não tem nenhuma. Com o avanço automático, isso bastava para o
-    marcar como feito e seguir para o seguinte."""
+    """`ok` answers «is there any student failure?» — and a misconfigured
+    exercise has none. With the automatic advance, that was enough to mark it
+    as done and move to the next."""
     from ft42.core.verdict import Fault, Finding, Report, Severity
 
     report = Report(target="shell/058", passed_cases=1, total_cases=2)
@@ -378,5 +378,5 @@ def test_passar_todos_os_casos_e_resolver():
 
     assert Report(target="x", passed_cases=3, total_cases=3).resolvido
     assert not Report(target="x", passed_cases=2, total_cases=3).resolvido
-    #: Um relatório sem casos (uma auditoria, um projeto) conta pelo `ok`.
+    #: A report with no cases (an audit, a project) counts by `ok`.
     assert Report(target="x").resolvido
