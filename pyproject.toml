@@ -1,18 +1,18 @@
 [build-system]
-# >=77 para aceitar a expressão SPDX em `license` (PEP 639).
+# >=77 to accept the SPDX expression in `license` (PEP 639).
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ft42"
-description = "Ferramenta única para o percurso da 42: testar projetos, praticar exames, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core."
+description = "A terminal tool for the 42 curriculum: test projects, practise exams, train shell and Makefile, and learn — from the Piscine to the end of Common Core."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 authors = [{ name = "Desejado Cabral" }]
 keywords = ["42", "école42", "libft", "norminette", "examshell", "piscine"]
 dynamic = ["version"]
-# Sem dependências de execução: só a biblioteca padrão do Python.
+# No runtime dependencies: Python standard library only.
 dependencies = []
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -35,7 +35,7 @@ Repository = "https://github.com/cabral-bento/ft42"
 Issues = "https://github.com/cabral-bento/ft42/issues"
 
 [project.optional-dependencies]
-# Ferramentas que alguns testes usam quando estão presentes.
+# Tools some tests use when they are present.
 dev = ["pytest>=7", "ruff>=0.4", "norminette"]
 
 [project.scripts]
@@ -52,7 +52,7 @@ version = { attr = "ft42.version.VERSION" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Os testes adaptam-se à máquina e saltam-se quando falta uma ferramenta.
+# Tests adapt to the machine and skip themselves when a tool is missing.
 addopts = "-q"
 
 [tool.ruff]

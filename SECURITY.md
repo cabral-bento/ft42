@@ -1,41 +1,41 @@
-# Política de segurança
+# Security policy
 
-O ft42 corre código — respostas de exercícios e projetos que podem ser de
-outra pessoa — por isso o isolamento é levado a sério. Esta página diz como
-reportar um problema e o que já se sabe.
+ft42 runs code — exercise answers and projects that may belong to someone else —
+so isolation is taken seriously. This page explains how to report a problem and
+what is already known.
 
-## Reportar uma vulnerabilidade
+## Reporting a vulnerability
 
-Se encontrares uma forma de o ft42 escrever, ler ou correr algo fora da pasta
-de trabalho, ou de manipular o terminal de quem avalia, **não abras uma issue
-pública**. Usa antes o canal privado do GitHub:
+If you find a way for ft42 to write, read or run something outside the working
+folder, or to manipulate the terminal of whoever is grading, **do not open a
+public issue**. Use GitHub's private channel instead:
 
-- **Security advisories** → *Report a vulnerability*, em
+- **Security advisories** → *Report a vulnerability*, at
   <https://github.com/cabral-bento/ft42/security/advisories/new>
 
-Inclui, se puderes:
+Include, if you can:
 
-- o que conseguiste fazer (ler um ficheiro, escrever fora da pasta, etc.);
-- o modo em que aconteceu (`ft42 doctor` diz se estás em **JAILED** com
-  `bwrap` ou em **REDIRECTED** sem ele);
-- um exemplo mínimo que o reproduza, com ficheiros-isco fictícios — **nunca
-  segredos reais**.
+- what you managed to do (read a file, write outside the folder, etc.);
+- the mode it happened in (`ft42 doctor` tells you whether you are **JAILED**
+  with `bwrap` or **REDIRECTED** without it);
+- a minimal example that reproduces it, using fictitious bait files — **never
+  real secrets**.
 
-Resposta esperada: um reconhecimento em poucos dias e uma correção ou
-explicação assim que o problema estiver confirmado.
+Expected response: an acknowledgement within a few days and a fix or an
+explanation once the problem is confirmed.
 
-## Modelo de ameaça, em duas linhas
+## Threat model, in two lines
 
-- **Com `bwrap` (JAILED):** o sistema entra só de leitura, só a pasta de
-  trabalho é escrevível, sem rede. É isolamento garantido pelo kernel.
-- **Sem `bwrap` (REDIRECTED):** há uma rede de segurança por padrões, mas
-  **não é uma fronteira** — quem quiser escapar, escapa. Instala o
-  `bubblewrap` para ter isolamento a sério.
+- **With `bwrap` (JAILED):** the system is read-only, only the working folder is
+  writable, no network. This is isolation guaranteed by the kernel.
+- **Without `bwrap` (REDIRECTED):** there is a pattern-based safety net, but it
+  **is not a boundary** — whoever wants to escape, escapes. Install
+  `bubblewrap` for real isolation.
 
-O registo dos ataques já feitos ao próprio ft42, e do que foi corrigido, está
-em [`docs/ACHADOS-SEGURANCA.md`](docs/ACHADOS-SEGURANCA.md).
+The log of attacks already carried out against ft42 itself, and of what was
+fixed, is in [`docs/SECURITY-FINDINGS.md`](docs/SECURITY-FINDINGS.md).
 
-## O que o ft42 nunca faz
+## What ft42 never does
 
-- Não envia nada para fora da tua máquina: não há telemetria nem rede.
-- O teu progresso vive em `~/.ft42/`, nunca no repositório.
+- It sends nothing off your machine: there is no telemetry and no network.
+- Your progress lives in `~/.ft42/`, never in the repository.

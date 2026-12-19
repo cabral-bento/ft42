@@ -1,4 +1,4 @@
-name: testes
+name: tests
 
 on:
   push:
@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Instalar as ferramentas que os testes usam
+      - name: Install the tools the tests use
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -23,14 +23,14 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Instalar o pytest e o norminette
+      - name: Install pytest and norminette
         run: python -m pip install --upgrade pip pytest norminette
 
-      - name: doctor (ambiente)
+      - name: doctor (environment)
         run: python bin/ft42 doctor || true
 
-      - name: Correr a suíte
-        # A suíte é pesada (compila e corre código a sério) e valida também os
-        # packs; leva vários minutos. Os testes que precisam de ferramentas ou
-        # de projetos locais ausentes saltam-se sozinhos.
+      - name: Run the suite
+        # The suite is heavy (it compiles and runs real code) and also validates
+        # the packs; it takes several minutes. Tests that need a missing tool or
+        # absent local projects skip themselves.
         run: python -m pytest

@@ -1,76 +1,70 @@
-# Contribuir para o ft42
+# Contributing to ft42
 
-Obrigado pelo interesse. O ft42 é uma ferramenta para quem faz o percurso da
-42, e cresce com quem o usa. Esta página diz como pôr o projeto a correr, como
-testá-lo e o que se espera de um pull request.
+Thanks for your interest. ft42 is a tool for people going through the 42
+curriculum, and it grows with the people who use it. This page explains how to
+get the project running, how to test it, and what is expected of a pull request.
 
-## Pôr a correr
+## Getting it running
 
-Só precisas da biblioteca padrão do **Python 3.11+**. Não há dependências de
-execução.
+You only need the **Python 3.11+** standard library. There are no runtime
+dependencies.
 
 ```bash
 git clone https://github.com/cabral-bento/ft42.git
 cd ft42
-./instalar.sh        # cria um alias `ft42`; não copia nada
-ft42 doctor          # diz o que tens e o que falta (bwrap, cc, make, ...)
+./instalar.sh        # creates an `ft42` alias; copies nothing
+ft42 doctor          # tells you what you have and what is missing (bwrap, cc, make, ...)
 ```
 
-Em alternativa, para desenvolvimento, uma instalação editável com `pip`:
+Alternatively, for development, an editable install with `pip`:
 
 ```bash
-pip install -e .     # instala o comando `ft42` a apontar para esta pasta
+pip install -e .     # installs the `ft42` command pointing at this folder
 ```
 
-> Nota: usa a instalação **editável** (`-e`). Os packs de conteúdo vivem em
-> `packs/`, ao lado do código, e são encontrados a partir da pasta do
-> repositório — um `pip install .` normal (não editável) ainda não os leva
-> consigo. Ver a issue aberta sobre empacotamento.
+> Note: use the **editable** install (`-e`). The content packs live in `packs/`,
+> next to the code, and are found relative to the repository folder — a plain
+> `pip install .` (non-editable) does not yet bundle them. See the open
+> packaging issue.
 
-## Correr os testes
+## Running the tests
 
-A suíte usa só o `pytest`:
+The suite uses only `pytest`:
 
 ```bash
-python3 -m pytest                 # tudo
-python3 -m pytest tests/test_jail.py -q    # um ficheiro
+python3 -m pytest                 # everything
+python3 -m pytest tests/test_jail.py -q    # a single file
 ```
 
-Muitos testes adaptam-se à máquina e **saltam-se** sozinhos quando falta uma
-ferramenta (`bwrap`, `valgrind`, `norminette`) ou um projeto real local — isso
-é esperado e não é uma falha. Para o máximo de cobertura, tem instalados:
+Many tests adapt to the machine and **skip themselves** when a tool is missing
+(`bwrap`, `valgrind`, `norminette`) or a local real project is absent — that is
+expected and not a failure. For maximum coverage, have installed:
 
-- `gcc`/`g++`, `make`, `git` — compilar e avaliar;
-- `bubblewrap` — isolamento a sério (sem ele, os testes da jaula saltam);
-- `valgrind` — fase de memória do codexion;
-- `norminette` (`pip install norminette`) — testes da norma.
+- `gcc`/`g++`, `make`, `git` — compiling and evaluating;
+- `bubblewrap` — real isolation (without it, the jail tests skip);
+- `valgrind` — the Codexion memory phase;
+- `norminette` (`pip install norminette`) — the norm tests.
 
-Antes de um PR, valida também os packs de conteúdo:
+## What is expected of a pull request
 
-```bash
-ft42 --ci doctor
-```
+- **Tests.** New code comes with tests. A fix comes with the test that failed
+  before and passes after.
+- **No false positives.** The golden rule of a grader: accusing correct code is
+  the worst defect it can have. If a test or check could reject a valid answer,
+  it does not go in.
+- **Standard library only.** No new runtime dependencies.
+- **Original content.** Exercises and pages written from scratch. **Never** the
+  text of official 42 subjects or subject PDFs in the repository — only facts.
+- **Three languages.** The interface and the library exist in pt/en/fr; a new
+  page or exercise should carry all three (or make room for someone to add them).
+- **Commit messages** that explain the *why*, not just the *what*.
 
-## O que se espera de um pull request
+## Security
 
-- **Testes.** Código novo traz testes. Uma correção traz o teste que falhava
-  antes e passa depois.
-- **Sem falsos positivos.** A regra de ouro de um corretor: acusar código
-  correto é o pior defeito que pode ter. Se um teste ou verificação pode
-  recusar uma resposta válida, não entra.
-- **Só biblioteca padrão.** Nada de dependências de execução novas.
-- **Conteúdo próprio.** Exercícios e páginas escritos de raiz. **Nunca** texto
-  de enunciados oficiais da 42 nem PDFs de subjects no repositório — só factos.
-- **Três línguas.** A interface e a biblioteca existem em pt/en/fr; uma página
-  ou exercício novo deve trazer as três (ou abrir a porta a quem as acrescente).
-- **Mensagens de commit** que expliquem o *porquê*, não só o *o quê*.
+Found a way to escape the isolation? Read [SECURITY.md](SECURITY.md) — report it
+privately, not in a public issue.
 
-## Segurança
+## License
 
-Encontraste uma forma de fugir ao isolamento? Lê [`SECURITY.md`](SECURITY.md) —
-reporta em privado, não numa issue pública.
-
-## Licença
-
-Ao contribuir, aceitas que a tua contribuição fique sob a
-[Apache License 2.0](LICENSE), como o resto do projeto.
+By contributing, you agree that your contribution is licensed under the
+[Apache License 2.0](LICENSE), like the rest of the project.

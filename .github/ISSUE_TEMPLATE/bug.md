@@ -1,29 +1,29 @@
 ---
-name: Erro
-about: Algo que não funciona como devia
+name: Bug
+about: Something that does not work as it should
 title: ""
 labels: bug
 ---
 
-## O que aconteceu
+## What happened
 
 
 
-## O que esperavas
+## What you expected
 
 
 
-## Como reproduzir
+## How to reproduce
 
 1.
 2.
 
-## Ambiente
+## Environment
 
-<!-- Cola a saída de `ft42 doctor` e de `ft42 --versao`. -->
+<!-- Paste the output of `ft42 doctor` and `ft42 --versao`. -->
 
 ```
 ```
 
-> Se for uma falha de **segurança** (fugir ao isolamento), não a reportes aqui:
-> lê o SECURITY.md e usa o canal privado.
+> If this is a **security** issue (escaping the isolation), do not report it
+> here: read SECURITY.md and use the private channel.

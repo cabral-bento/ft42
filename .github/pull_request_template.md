@@ -1,17 +1,17 @@
-<!-- Obrigado pela contribuição! Preenche o que fizer sentido. -->
+<!-- Thanks for contributing! Fill in what makes sense. -->
 
-## O que muda e porquê
+## What changes and why
 
 
 
-## Como testaste
+## How you tested it
 
-- [ ] `python3 -m pytest` passa
-- [ ] trouxe testes para o que mudei
-- [ ] `ft42 --ci doctor` valida os packs
+- [ ] `python3 -m pytest` passes
+- [ ] added tests for what I changed
+- [ ] `ft42 --ci doctor` validates the packs
 
 ## Checklist
 
-- [ ] sem dependências de execução novas (só biblioteca padrão)
-- [ ] nada de texto de enunciados oficiais nem PDFs de subjects
-- [ ] sem risco de recusar/acusar código correto (falsos positivos)
+- [ ] no new runtime dependencies (standard library only)
+- [ ] no text from official subjects or subject PDFs
+- [ ] no risk of rejecting/accusing correct code (false positives)

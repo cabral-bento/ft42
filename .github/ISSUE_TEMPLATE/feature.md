@@ -1,19 +1,19 @@
 ---
-name: Ideia ou melhoria
-about: Um exercício novo, uma página, um comando, uma afinação
+name: Idea or improvement
+about: A new exercise, a page, a command, a refinement
 title: ""
 labels: enhancement
 ---
 
-## O que gostavas de ter
+## What you would like
 
 
 
-## Porquê — que problema resolve
+## Why — what problem it solves
 
 
 
-## Notas
+## Notes
 
-<!-- Se for conteúdo novo (exercício/página), lembra-te: próprio, de raiz,
-     sem texto de subjects oficiais. Idealmente nas três línguas (pt/en/fr). -->
+<!-- If this is new content (exercise/page), remember: original, from scratch,
+     no text from official subjects. Ideally in all three languages (pt/en/fr). -->

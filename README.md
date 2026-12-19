@@ -1,158 +1,157 @@
 # ft42
 
-[![testes](https://github.com/cabral-bento/ft42/actions/workflows/ci.yml/badge.svg)](https://github.com/cabral-bento/ft42/actions/workflows/ci.yml)
-[![licença: Apache-2.0](https://img.shields.io/badge/licen%C3%A7a-Apache--2.0-blue.svg)](LICENSE)
+[![tests](https://github.com/cabral-bento/ft42/actions/workflows/ci.yml/badge.svg)](https://github.com/cabral-bento/ft42/actions/workflows/ci.yml)
+[![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![python: 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 
-> Uma ferramenta de terminal para o percurso da [42](https://42.fr): testar
-> projetos, praticar exames e treinar shell, Makefile e Python — da Piscine ao
-> fim do Common Core.
+> A terminal tool for the [42](https://42.fr) curriculum: test projects, practice
+> exams and train shell, Makefile and Python — from the Piscine to the end of
+> Common Core.
 
-O ft42 corre num só comando, sem dependências além da biblioteca padrão do
-Python, e com uma ideia no centro: **nunca acusar código correto**. Cada
-veredito diz de quem é a culpa — do teu código, do teste, do enunciado ou do
-ambiente — e nunca a atribui a ti quando o problema não é teu.
+ft42 runs from a single command, with no dependencies beyond the Python standard
+library, and with one idea at its core: **never blame correct code**. Every
+verdict says whose fault it is — your code, the test, the exercise or the
+environment — and never pins it on you when the problem is not yours.
 
-**838 exercícios · 228 páginas de biblioteca em 3 línguas · 24 contratos de projeto · 746 testes**
+**838 exercises · 228 library pages in 3 languages · 24 project contracts · 746 tests**
 
-## Destaques
+## Highlights
 
-- **Quatro trilhos de prática** — shell, Makefile, exames de C e Python —, cada
-  um corrigido por um oráculo e com dica, solução e explicação.
-- **Testers de 24 projetos** do Common Core, da libft ao Inception, sobre uma
-  cópia isolada do teu trabalho.
-- **Verificação de memória** com AddressSanitizer e valgrind, com a culpa
-  atribuída à stack trace certa.
-- **Biblioteca** de 228 páginas (uma por conceito) em português, inglês e
-  francês.
-- **Isolamento por `bubblewrap`**: o que corre não escreve fora da pasta de
-  trabalho, não vê a tua `HOME` e não tem rede.
-- **Aplicação de terminal** completa: menu, navegação por teclas e setas,
-  progresso guardado, três línguas na interface.
+- **Four practice tracks** — shell, Makefile, C exams and Python — each graded by
+  an oracle, with a hint, a reference solution and an explanation.
+- **Testers for 24 Common Core projects**, from libft to Inception, run against
+  an isolated copy of your work.
+- **Memory checking** with AddressSanitizer and valgrind, with blame assigned to
+  the right stack frame.
+- **A library** of 228 pages (one per concept) in Portuguese, English and French.
+- **Isolation via `bubblewrap`**: whatever runs cannot write outside the working
+  folder, cannot see your `HOME`, and has no network.
+- **A full terminal application**: menu, key and arrow navigation, saved
+  progress, three interface languages.
 
-## Instalação
+## Installation
 
-Precisas de **Python 3.11+** e, para o isolamento a sério, do `bubblewrap`.
+You need **Python 3.11+** and, for real isolation, `bubblewrap`.
 
 ```bash
 git clone https://github.com/cabral-bento/ft42.git
 cd ft42
-./instalar.sh     # cria um alias `ft42`; não copia nada
-ft42 doctor       # mostra o que tens e o que falta
+./instalar.sh     # creates an `ft42` alias; copies nothing
+ft42 doctor       # shows what you have and what is missing
 ```
 
-Para desenvolvimento, uma instalação editável com `pip`:
+For development, an editable install with `pip`:
 
 ```bash
 pip install -e .
 ```
 
-## Começar
+## Getting started
 
 ```bash
-ft42                  # o menu: escolhe o que fazer; enter continua onde ficaste
-ft42 shell 22         # abre o exercício 22 de shell
-ft42 rendu --exam     # simulador de exame, como o real
-ft42 project          # avalia o projeto da pasta atual
-ft42 list             # todos os exercícios, com ✔ feitos
+ft42                  # the menu: pick what to do; enter resumes where you left off
+ft42 shell 22         # open shell exercise 22
+ft42 rendu --exam     # exam simulator, like the real one
+ft42 project          # evaluate the project in the current folder
+ft42 list             # every exercise, with ✔ for the ones you have done
 ```
 
-Em qualquer ecrã: `enter` segue, `v` volta, `/` procura, `?` ajuda, `q` sai,
-setas e números navegam.
+On any screen: `enter` continues, `v` goes back, `/` searches, `?` helps, `q`
+quits; arrows and numbers navigate.
 
-## Comandos
+## Commands
 
-| Comando | O que faz |
+| Command | What it does |
 |---|---|
-| `ft42` | o menu principal |
-| `ft42 shell 22` · `ft42 shell make/030` | abre um exercício de um trilho |
-| `ft42 list` | todos os exercícios, com ✔ feitos e ↑ acima do teu nível |
-| `ft42 rendu` | pratica exames numa pasta (enunciado + resposta no teu editor) |
-| `ft42 rendu --exam` · `--watch` · `--review` · `--weak` | simulador · corrigir ao gravar · rever · treinar fraquezas |
-| `ft42 exame --minutos 180` | sessão de exame cronometrada |
-| `ft42 project [-v] [--json]` | avalia um projeto (verboso · relatório JSON) |
-| `ft42 project --audit` | gera o script de auditoria (Born2beroot) |
-| `ft42 ler ponteiros` | abre uma página da biblioteca |
-| `ft42 next` · `ft42 progress` | o que fazer a seguir · a tua escada de conceitos |
-| `ft42 declarar makefile` · `--nivel 2` | declara o que já sabes |
-| `ft42 progress --export p.json` | leva o progresso para outra máquina |
-| `ft42 lingua pt` · `ft42 doctor` · `ft42 --versao` | língua · diagnóstico · versão |
+| `ft42` | the main menu |
+| `ft42 shell 22` · `ft42 shell make/030` | open an exercise from a track |
+| `ft42 list` | every exercise, with ✔ done and ↑ above your level |
+| `ft42 rendu` | practise exams in a folder (statement + answer in your editor) |
+| `ft42 rendu --exam` · `--watch` · `--review` · `--weak` | simulator · grade on save · review · train weaknesses |
+| `ft42 exame --minutos 180` | timed exam session |
+| `ft42 project [-v] [--json]` | evaluate a project (verbose · JSON report) |
+| `ft42 project --audit` | generate the audit script (Born2beroot) |
+| `ft42 read ponteiros` | open a library page (concept names are the page slugs) |
+| `ft42 next` · `ft42 progress` | what to do next · your ladder of concepts |
+| `ft42 declarar makefile` · `--nivel 2` | declare what you already know |
+| `ft42 progress --export p.json` | carry progress to another machine |
+| `ft42 lingua en` · `ft42 doctor` · `ft42 --versao` | language · diagnostics · version |
 
-Os comandos têm nome em português e inglês (`read`/`ler`, `exam`/`exame`,
-`--level`/`--nivel`): os dois funcionam.
+Commands have Portuguese and English names (`read`/`ler`, `exam`/`exame`,
+`--level`/`--nivel`): both work.
 
-## Conteúdo
+## Content
 
-| Trilho | Exercícios | Nível | Como é avaliado |
+| Track | Exercises | Level | How it is graded |
 |---|---|---|---|
-| **shell** | 213 | 0–4 | oráculo: resposta e referência na mesma pasta; comparam-se stdout, stderr, status e a árvore de ficheiros |
-| **Makefile** | 212 | 1–4 | transcrito: que ficheiros nasceram, mudaram ou desapareceram em cada passo (relink, `clean`/`fclean`/`re`) |
-| **exames** | 201 | 2–5 | oráculo de C: o teu `.c` com o `main` da referência, funções proibidas por `nm`, e uma passagem com **sanitizer** |
-| **Python** | 212 | 4–5 | oráculo em processos separados; sintaxe por `ast.parse`, `import` proibidos pela estrutura |
+| **shell** | 213 | 0–4 | oracle: answer and reference run in the same folder; stdout, stderr, status and the file tree are compared |
+| **Makefile** | 212 | 1–4 | transcript: which files were born, changed or vanished at each step (relink, `clean`/`fclean`/`re`) |
+| **exams** | 201 | 2–5 | C oracle: your `.c` built with the reference's `main`, forbidden functions via `nm`, and a **sanitizer** pass |
+| **Python** | 212 | 4–5 | oracle in separate processes; syntax via `ast.parse`, forbidden imports by structure |
 
-Cada exercício traz enunciado, solução de referência, pistas que ficam mais
-concretas a cada falha, e uma explicação. A solução aparece depois de três
-tentativas falhadas.
+Each exercise carries a statement, a reference solution, hints that grow more
+concrete on each failure, and an explanation. The solution appears after three
+failed attempts.
 
-Os **24 contratos de projeto** cobrem as cinco formas dos projetos de C (libft,
-ft_printf, push_swap, get_next_line, Born2beroot), o Codexion (threads, com o
-log como oráculo), o Inception (lido sem Docker) e 17 projetos de Python. O
-detalhe de cada um está em [docs/COMO-FUNCIONA.md](docs/COMO-FUNCIONA.md).
+The **24 project contracts** cover the five shapes of the C projects (libft,
+ft_printf, push_swap, get_next_line, Born2beroot), Codexion (threads, with the
+log as oracle), Inception (read without Docker) and 17 Python projects. Each one
+is detailed in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
 
-## Como funciona
+## How it works
 
-- **Atribuição.** `core/attribution.py` lê a stack trace do ASan ou do valgrind
-  e encontra o primeiro frame atribuível. Se só há frames do teste, não conta
-  contra ti. Uma fuga segue a *posse*, não o acesso.
-- **O subject como dados.** Cada projeto declara num `subject.toml` os ficheiros,
-  as funções permitidas e os protótipos; o relatório é o diff entre o contrato e
-  a realidade.
-- **A escada.** 87 conceitos em seis níveis respondem a «o que faço agora?» —
-  mas nada está trancado: qualquer exercício abre a qualquer momento.
-- **Regras nascidas de bugs medidos** — o binário é apagado antes de compilar, a
-  comparação é em processos separados, nunca se compara com comportamento
-  indefinido.
+- **Attribution.** `core/attribution.py` reads the ASan or valgrind stack trace
+  and finds the first attributable frame. If only test frames are present, it
+  does not count against you. A leak follows *ownership*, not access.
+- **The subject as data.** Each project declares its files, allowed functions and
+  prototypes in a `subject.toml`; the report is the diff between the contract and
+  reality.
+- **The ladder.** 87 concepts across six levels answer "what do I do now?" — but
+  nothing is locked: any exercise opens at any time.
+- **Rules born from measured bugs** — the binary is deleted before compiling,
+  comparison runs in separate processes, and nothing is compared against
+  undefined behaviour.
 
-As decisões por trás de tudo isto, e os falsos PASS/FAIL que motivaram o
-projeto, estão em **[docs/COMO-FUNCIONA.md](docs/COMO-FUNCIONA.md)**.
+The decisions behind all of this, and the false PASS/FAIL results that motivated
+the project, are in **[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)**.
 
-## Segurança
+## Security
 
-As respostas e os projetos correm isolados por `bubblewrap`: sistema só de
-leitura, só a pasta de trabalho escrevível, sem rede. Sem `bwrap`, há um modo
-degradado que recusa padrões destrutivos — e que **diz que não é uma fronteira
-de segurança**.
+Answers and projects run isolated by `bubblewrap`: read-only system, only the
+working folder writable, no network. Without `bwrap`, there is a degraded mode
+that refuses destructive patterns — and that **says it is not a security
+boundary**.
 
-Reporta uma falha de isolamento em privado — ver [SECURITY.md](SECURITY.md). O
-registo dos ataques feitos ao próprio ft42 está em
-[docs/ACHADOS-SEGURANCA.md](docs/ACHADOS-SEGURANCA.md).
+Report an isolation escape privately — see [SECURITY.md](SECURITY.md). The log of
+attacks carried out against ft42 itself is in
+[docs/SECURITY-FINDINGS.md](docs/SECURITY-FINDINGS.md).
 
-## Documentação
+## Documentation
 
-- [docs/COMO-FUNCIONA.md](docs/COMO-FUNCIONA.md) — design, atribuição e os
-  testers por dentro.
-- [docs/CONTEUDO.md](docs/CONTEUDO.md) — o plano de conteúdo por lotes.
-- [docs/PLANO.md](docs/PLANO.md) — plano geral e registo de riscos.
-- [docs/ACHADOS-SEGURANCA.md](docs/ACHADOS-SEGURANCA.md) — ataques e correções.
+- [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) — design, attribution and the
+  testers from the inside.
+- [docs/CONTENT.md](docs/CONTENT.md) — the content plan, batch by batch.
+- [docs/ROADMAP.md](docs/ROADMAP.md) — overall plan and risk log.
+- [docs/SECURITY-FINDINGS.md](docs/SECURITY-FINDINGS.md) — attacks and fixes.
 
-## Desenvolvimento
+## Development
 
 ```bash
-python3 -m pytest        # a suíte inteira (leva alguns minutos)
+python3 -m pytest        # the whole suite (takes a few minutes)
 python3 -m pytest tests/test_jail.py -q
 ```
 
-São 746 testes; metade compila e corre código a sério. Os que precisam de uma
-ferramenta ausente (`bwrap`, `valgrind`, `norminette`) ou de projetos locais
-saltam-se sozinhos. Ver [CONTRIBUTING.md](CONTRIBUTING.md).
+There are 746 tests; half compile and run real code. The ones that need a missing
+tool (`bwrap`, `valgrind`, `norminette`) or local projects skip themselves. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Contribuir
+## Contributing
 
-Ideias, exercícios e correções são bem-vindos. O
-[CONTRIBUTING.md](CONTRIBUTING.md) diz como pôr a correr, testar e abrir um PR.
+Ideas, exercises and fixes are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains
+how to get it running, test it and open a PR.
 
-## Licença
+## License
 
-[Apache License 2.0](LICENSE). O conteúdo de teste — exercícios, casos e páginas
-— é próprio, escrito de raiz; o ft42 inspirou-se na francinette e no
-42_examshell sem copiar o seu código (ver o [NOTICE](NOTICE)).
+[Apache License 2.0](LICENSE). The test content — exercises, cases and pages — is
+original, written from scratch; ft42 drew inspiration from francinette and
+42_examshell without copying their code (see [NOTICE](NOTICE)).

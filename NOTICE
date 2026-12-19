@@ -1,11 +1,11 @@
 ft42
 Copyright 2026 Desejado Cabral
 
-Este produto inclui software desenvolvido por Desejado Cabral.
+This product includes software developed by Desejado Cabral.
 
-Licenciado sob a Apache License, Version 2.0. Ver o ficheiro LICENSE.
+Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-O ft42 nasceu inspirado por duas ferramentas anteriores, sem copiar o seu
-código: a francinette (motor de testes da 42, abandonada pelo autor) e o
-42_examshell (modelo de prática de exame). O conteúdo de teste do ft42 — os
-exercícios, os casos e as páginas da biblioteca — é próprio, escrito de raiz.
+ft42 was inspired by two earlier tools, without copying their code: francinette
+(a 42 testing engine, abandoned by its author) and 42_examshell (an exam
+practice model). ft42's test content — the exercises, the cases and the library
+pages — is original, written from scratch.
