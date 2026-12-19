@@ -1,9 +1,9 @@
-"""Testes do trilho de Python.
+"""Tests for the Python track.
 
-Os três conceitos de Python estavam na escada sem nada que os ensinasse:
-declaráveis mas nunca conquistáveis. Este trilho fecha esse beco, e não depende
-de saber quais são os projetos de Python do curso — ensina a linguagem e a
-disciplina de testes, que é o que qualquer projeto vai usar.
+The three Python concepts were on the ladder with nothing to teach them:
+declarable but never conquerable. This track closes that dead end, and does not
+depend on knowing which the course's Python projects are — it teaches the
+language and the testing discipline, which is what any project will use.
 """
 
 from __future__ import annotations
@@ -30,10 +30,10 @@ from ft42.core.pyex import (  # noqa: E402
 from ft42.ui.screen import Palette  # noqa: E402
 
 
-#: Carregado ao importar: o `parametrize` precisa do número antes de a
-#: fixture existir, e a suite tem de correr a referência de **todos** os
-#: exercícios. Era um `range(10)` escrito à mão — com 200 exercícios, 190
-#: ficavam com o oráculo por verificar.
+#: Loaded at import time: `parametrize` needs the number before the fixture
+#: exists, and the suite has to run the reference of **all** the exercises. It
+#: was a hand-written `range(10)` — with 200 exercises, 190 would have the
+#: oracle unverified.
 PACK = load_py_pack()
 
 
@@ -48,7 +48,7 @@ def soma(pack):
 
 
 # ===========================================================================
-#  Análise estática: o `ast` e não expressões regulares
+#  Static analysis: the `ast` and not regular expressions
 # ===========================================================================
 
 
@@ -64,7 +64,7 @@ def test_sintaxe_invalida_diz_a_linha():
 
 
 def test_ficheiro_vazio_e_sintaxe_valida():
-    """Um ficheiro vazio é Python válido. A recusa vem de outro sítio."""
+    """An empty file is valid Python. The refusal comes from somewhere else."""
     assert syntax_error("") == ""
 
 
@@ -72,17 +72,17 @@ def test_ficheiro_vazio_e_sintaxe_valida():
     "codigo,esperado",
     [
         ("import json", {"json"}),
-        # De `import a.b` fica `a`: proibir o `os` tem de proibir o `os.path`.
+        # From `import a.b` you get `a`: forbidding `os` has to forbid `os.path`.
         ("import os.path", {"os"}),
         ("from json import loads", {"json"}),
         ("from os.path import join", {"os"}),
         ("import json, sys", {"json", "sys"}),
-        # As duas que um grep erraria por excesso.
+        # The two a grep would get wrong by excess.
         ("# import json", set()),
         ('s = "import json"', set()),
-        # E a que erraria por omissão.
+        # And the one it would get wrong by omission.
         ('__import__("json")', {"json"}),
-        # Um import relativo não é um módulo externo.
+        # A relative import is not an external module.
         ("from . import algo", set()),
         ("from .outro import x", set()),
     ],
@@ -96,13 +96,13 @@ def test_imports_de_codigo_invalido_nao_rebentam():
 
 
 # ===========================================================================
-#  O pack carregou bem
+#  The pack loaded well
 # ===========================================================================
 
 
 def test_tem_exercicios(pack):
-    """O alvo é 200 (docs/CONTEUDO.md). Aqui verifica-se o que não pode
-    regredir: cada exercício tem casos, e o trilho só cresce."""
+    """The target is 200 (docs/CONTENT.md). Here what cannot regress is
+    checked: each exercise has cases, and the track only grows."""
     assert len(pack) >= 30
     assert sum(len(e.cases) for e in pack) >= 3 * len(pack) - len(pack)
     assert all(e.cases for e in pack)
@@ -113,8 +113,8 @@ def test_todos_tem_enunciado_pistas_e_explicacao(pack):
         assert len(e.statement.strip()) > 40, e.id
         assert e.solution.strip(), e.id
         assert e.filename.endswith(".py"), e.id
-        # A solução aparece depois de três falhas, e as pistas são o que vem
-        # antes: três, uma por tentativa.
+        # The solution appears after three failures, and the hints are what
+        # comes before: three, one per attempt.
         assert len(e.hints) == 3, f"{e.id}: {len(e.hints)} pistas"
         assert len(e.explanation.strip()) > 80, e.id
 
@@ -125,18 +125,18 @@ def test_niveis_sao_validos(pack):
 
 
 def test_ensinam_conceitos_do_curriculo(pack):
-    """Derivado do currículo: o trilho cresce por lotes, e cada lote traz o
-    conceito que ensina. Um conjunto escrito à mão aqui obrigava a editar o
-    teste a cada lote em vez de verificar a invariante — que é esta: tudo o
-    que se ensina existe na escada, e é Python.
+    """Derived from the curriculum: the track grows in batches, and each batch
+    brings the concept it teaches. A hand-written set here forced editing the
+    test at every batch instead of checking the invariant — which is this:
+    everything taught exists on the ladder, and is Python.
     """
     from ft42.core.content import load_concepts
     from ft42.core.content import DEFAULT_PACKS
 
-    #: Conceitos partilhados que um exercício de Python ensina de facto. A
-    #: `recursao` é a única por agora: é a mesma ideia nas duas linguagens, e
-    #: sem isto o caminho do py00 propunha `ft_putnbr` **em C** para treinar
-    #: recursão — o projeto é de Python e deve treinar-se em Python.
+    #: Shared concepts a Python exercise actually teaches. `recursao` is the
+    #: only one for now: it is the same idea in both languages, and without this
+    #: the py00 path proposed `ft_putnbr` **in C** to practise recursion — the
+    #: project is Python and should be practised in Python.
     PARTILHADOS = {"recursao"}
 
     escada = {c.id for c in load_concepts(DEFAULT_PACKS / "curriculum.toml")}
@@ -149,10 +149,10 @@ def test_ensinam_conceitos_do_curriculo(pack):
 
 
 def test_nenhum_exige_o_que_ensina(pack):
-    """O bug estrutural que os exames tiveram, e que o `python/007` repetiu.
+    """The structural bug the exams had, and that `python/007` repeated.
 
-    Um exercício que exige o conceito que ele próprio ensina fica trancado para
-    sempre, se nada antes dele o ensinar.
+    An exercise that requires the concept it itself teaches stays locked
+    forever, if nothing before it teaches it.
     """
     ensinado_antes: set[str] = set()
     for e in pack:
@@ -165,15 +165,15 @@ def test_nenhum_exige_o_que_ensina(pack):
 
 
 # ===========================================================================
-#  O oráculo está correcto
+#  The oracle is correct
 # ===========================================================================
 
 
 @pytest.mark.parametrize("index", range(len(PACK)))
 def test_referencia_passa(pack, index):
-    """O teste que importa: a referência passa o seu próprio teste.
+    """The test that matters: the reference passes its own test.
 
-    Se falhar, o exercício reprova quem acerta.
+    If it fails, the exercise fails whoever gets it right.
     """
     e = pack[index]
     report = PyRunner(e).check(e.solution)
@@ -215,13 +215,13 @@ def test_ciclo_infinito_da_timeout(soma):
 
 
 def test_input_pendurado_nao_bloqueia_o_avaliador(soma):
-    """Um `input()` sem entrada não pode levar o avaliador consigo."""
+    """An `input()` with no input cannot take the evaluator with it."""
     report = PyRunner(soma).check("input()\nprint(0)\n")
     assert not report.ok
 
 
 def test_import_proibido(soma):
-    """O exercício permite `sys`; um `json` não passa."""
+    """The exercise allows `sys`; a `json` does not pass."""
     assert soma.allowed_imports == ("sys",)
     report = PyRunner(soma).check(
         "import sys\nimport json\nprint(sum(int(a) for a in sys.argv[1:]))\n"
@@ -242,8 +242,8 @@ def test_import_escondido_tambem_e_apanhado(soma):
 
 
 def test_o_que_a_referencia_importa_e_sempre_permitido(pack):
-    """Se a solução precisa do `sys`, exigir que o aluno não o use é exigir o
-    impossível."""
+    """If the solution needs `sys`, requiring the student not to use it is
+    requiring the impossible."""
     for e in pack:
         if e.allowed_imports is None:
             continue
@@ -285,21 +285,21 @@ def test_referencia_que_rebenta_nao_e_culpa_do_aluno():
     achado = report.findings[0]
     assert achado.fault is Fault.EXERCISE
     assert not achado.counts_against_student
-    #: `Report.ok` significa "nada é culpa do aluno", e é por isso que aqui é
-    #: verdadeiro apesar do bloqueio. O que distingue os dois casos é o código
-    #: de saída: 2 quer dizer "não foi possível avaliar", não "reprovaste".
+    #: `Report.ok` means "nothing is the student's fault", which is why it is
+    #: true here despite the block. What tells the two cases apart is the exit
+    #: code: 2 means "could not evaluate", not "you failed".
     assert report.ok
     assert report.exit_code == 2
 
 
 def test_o_stderr_compara_se_por_vazio_ou_nao_vazio(pack):
-    """As mensagens de erro são escolha de quem escreve.
+    """The error messages are the writer's choice.
 
-    Exigir a frase exacta transformava o exercício num jogo de adivinhar — mas
-    *haver* ou *não haver* mensagem é parte do contrato.
+    Requiring the exact phrase turned the exercise into a guessing game — but
+    *having* or *not having* a message is part of the contract.
     """
     uso = next(e for e in pack if e.id == "python/006")
-    # Uma mensagem diferente da referência, mas no sítio certo: passa.
+    # A message different from the reference, but in the right place: passes.
     report = PyRunner(uso).check(
         "import sys\n\nif len(sys.argv) != 2:\n"
         '    print("outra mensagem", file=sys.stderr)\n'
@@ -307,7 +307,7 @@ def test_o_stderr_compara_se_por_vazio_ou_nao_vazio(pack):
     )
     assert report.ok, [f.title for f in report.findings]
 
-    # No stdout em vez do stderr: falha.
+    # On stdout instead of stderr: fails.
     report = PyRunner(uso).check(
         "import sys\n\nif len(sys.argv) != 2:\n"
         '    print("uso: prog <texto>")\n'
@@ -317,7 +317,7 @@ def test_o_stderr_compara_se_por_vazio_ou_nao_vazio(pack):
 
 
 # ===========================================================================
-#  Erros de conteúdo
+#  Content errors
 # ===========================================================================
 
 
@@ -354,7 +354,7 @@ def test_erro_identifica_o_exercicio(tmp_path):
 
 
 # ===========================================================================
-#  Integração
+#  Integration
 # ===========================================================================
 
 
@@ -384,8 +384,8 @@ def test_cada_exercicio_de_python_tem_pagina(tmp_path):
 
 
 def test_os_conceitos_de_python_deixaram_de_ser_becos(tmp_path):
-    """Estavam na escada sem nada que os ensinasse: declaráveis mas nunca
-    conquistáveis."""
+    """They were on the ladder with nothing to teach them: declarable but never
+    conquerable."""
     from ft42 import app
     from ft42.core.curriculum import Learner
 
@@ -399,7 +399,7 @@ def test_os_conceitos_de_python_deixaram_de_ser_becos(tmp_path):
 
 
 def test_os_quatro_trilhos_sao_percorriveis_de_ponta_a_ponta():
-    """Parte de "abri o terminal", como alguém que acaba de chegar."""
+    """Starts from "I opened the terminal", like someone who has just arrived."""
     from ft42.core.content import DEFAULT_PACKS, load_concepts
     from ft42.core.cpack import as_items as c_items, load_c_pack
     from ft42.core.curriculum import Curriculum, Learner
@@ -425,22 +425,22 @@ def test_os_quatro_trilhos_sao_percorriveis_de_ponta_a_ponta():
 
 
 # ===========================================================================
-#  O contrato que um trilho novo tem de cumprir
+#  The contract a new track has to meet
 # ===========================================================================
 
 
 def test_tem_os_campos_que_os_ecras_leem(pack):
-    """Um trilho novo tem de cumprir o mesmo contrato que os outros três.
+    """A new track has to meet the same contract as the other three.
 
-    Faltava o `reveal_after`, e o primeiro exercício de Python submetido na
-    aplicação real rebentou com `AttributeError` — não nos testes, porque
-    nenhum deles passava por `guidance_for`.
+    `reveal_after` was missing, and the first Python exercise submitted in the
+    real application crashed with `AttributeError` — not in the tests, because
+    none of them went through `guidance_for`.
     """
     from ft42.core.cex import CExercise
 
     campos_de_c = {f for f in CExercise.__dataclass_fields__}
     campos_de_py = {f for f in PyExercise.__dataclass_fields__}
-    #: O que é específico de cada linguagem pode faltar; o resto não.
+    #: What is specific to each language may be missing; the rest may not.
     especificos = {"allowed", "allowed_imports", "undefined_fails"}
     em_falta = campos_de_c - campos_de_py - especificos
     assert em_falta == set(), f"o PyExercise não tem: {sorted(em_falta)}"
@@ -450,23 +450,23 @@ def test_tem_os_campos_que_os_ecras_leem(pack):
 
 
 def test_o_nivel_e_um_Level_e_nao_um_int(pack):
-    """Os ecrãs fazem `exercise.level.value`.
+    """The screens do `exercise.level.value`.
 
-    Guardar um `int` rebentava ao abrir o exercício, e os testes não o apanhavam
-    porque `Level.BASE <= 4` é verdadeiro para um `int`.
+    Storing an `int` crashed when opening the exercise, and the tests did not
+    catch it because `Level.BASE <= 4` is true for an `int`.
     """
     for e in pack:
         assert isinstance(e.level, Level), f"{e.id}: {type(e.level).__name__}"
-        #: Python começa no milestone 2 — nível 4 — e os três últimos
-        #: exercícios (concorrência e assincronia) são de perito.
+        #: Python starts at milestone 2 — level 4 — and the last three
+        #: exercises (concurrency and asynchrony) are expert-level.
         assert e.level in (Level.AVANCADO, Level.PERITO), e.id
 
 
 def test_a_resposta_e_um_ficheiro_inteiro(pack, tmp_path):
-    """Decide-se por ter um `filename`, não por uma lista de prefixos.
+    """It is decided by having a `filename`, not by a list of prefixes.
 
-    A primeira versão tinha a lista de trilhos, o Python não entrou nela, e cada
-    linha da resposta era submetida como se fosse um programa completo.
+    The first version had the list of tracks, Python did not make it in, and
+    each line of the answer was submitted as if it were a complete program.
     """
     from ft42 import app
     from ft42.ui import screens
@@ -475,7 +475,7 @@ def test_a_resposta_e_um_ficheiro_inteiro(pack, tmp_path):
         for trilho in (ctx.python, ctx.exame, ctx.make):
             ecra = screens.Exercise(trilho[0])
             assert ecra.whole_file, trilho[0].id
-        # Na shell escreve-se um comando, não um ficheiro.
+        # In the shell you write a command, not a file.
         assert not screens.Exercise(ctx.shell[0]).whole_file
 
 
