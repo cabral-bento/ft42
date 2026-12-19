@@ -1,1226 +1,1218 @@
-# ft42 — Plano de execução
+# ft42 — Execution plan
 
-Estado em 2026-11-30: **225 testes a passar**. Motor completo, 50 exercícios de
-shell, CLI funcional. Falta a navegação a sério, três packs de conteúdo, a
-biblioteca e os testers de projeto.
+Status on 2026-11-30: **225 tests passing**. Engine complete, 50 shell exercises,
+a working CLI. Still missing: real navigation, three content packs, the library
+and the project testers.
 
-Este documento tem três partes: **o desenho da navegação** (a prioridade que
-definiste), **as fases de execução passo a passo**, e **o registo de riscos** —
-tudo o que pode correr mal e como evitar cada coisa.
+This document has three parts: **the navigation design** (the priority you set),
+**the execution phases step by step**, and **the risk log** — everything that can
+go wrong and how each thing is avoided.
 
 ---
 
-## Parte 1 — Navegação
+## Part 1 — Navigation
 
-### O problema com o que existe hoje
+### The problem with what exists today
 
-O CLI actual funciona mas não se navega. Problemas concretos, medidos a usá-lo:
+The current CLI works but does not navigate. Concrete problems, measured by using
+it:
 
-| Problema | Consequência |
+| Problem | Consequence |
 |---|---|
-| `ft42 list` imprime 50 linhas de uma vez | não cabe no ecrã, perde-se o início |
-| O menu tem 5 opções e nenhuma hierarquia | quando houver 5 packs e a biblioteca, não escala |
-| Dentro de um exercício usam-se `:pista`; no menu usam-se números | duas gramáticas diferentes para a mesma ferramenta |
-| Não há "voltar" | sair de um exercício termina a sessão inteira |
-| Não há procura | para achar o exercício de pipes é preciso ler os 50 |
-| Nada diz onde estás | depois de três ecrãs, perde-se o fio |
+| `ft42 list` prints 50 lines at once | does not fit the screen, the start is lost |
+| The menu has 5 options and no hierarchy | with 5 packs and the library, it does not scale |
+| Inside an exercise you use `:hint`; in the menu you use numbers | two different grammars for the same tool |
+| There is no "back" | leaving an exercise ends the whole session |
+| There is no search | to find the pipes exercise you have to read all 50 |
+| Nothing says where you are | after three screens, you lose the thread |
 
-### O modelo: pilha + barra fixa
+### The model: stack + fixed bar
 
-Duas regras que resolvem tudo o resto:
+Two rules that solve everything else:
 
-1. **A pessoa nunca tem de decorar nada.** As teclas válidas estão sempre
-   visíveis no fundo do ecrã.
-2. **A pessoa nunca fica sem saída.** `v` (voltar) funciona em qualquer ecrã,
-   porque a navegação é uma pilha; `i` vai ao início de qualquer profundidade.
+1. **The person never has to memorize anything.** The valid keys are always
+   visible at the bottom of the screen.
+2. **The person is never stuck.** `v` (back) works on any screen, because
+   navigation is a stack; `i` goes home from any depth.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ ft42                                        nível 2 · 23/50 · 00:14  │
-│ início › shell › nível 1 › 022 Remover repetidos                     │
+│ ft42                                        level 2 · 23/50 · 00:14  │
+│ home › shell › level 1 › 022 Remove duplicates                       │
 ├──────────────────────────────────────────────────────────────────────┤
 │                                                                      │
-│  O ficheiro `votos.txt` tem nomes repetidos, por ordem aleatória.    │
+│  The file `votes.txt` has repeated names, in random order.           │
 │                                                                      │
-│  Imprime cada nome uma só vez, por ordem alfabética.                 │
+│  Print each name once, in alphabetical order.                        │
 │                                                                      │
-│  > sort votos.txt | uniq_                                            │
+│  > sort votes.txt | uniq_                                            │
 │                                                                      │
 ├──────────────────────────────────────────────────────────────────────┤
-│ enter submeter   p pista   b biblioteca   v voltar   ? ajuda   q sair│
+│ enter submit   p hint   b library   v back   ? help   q quit        │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-A linha de cima diz **quem sou e como vou**. A segunda diz **onde estou**. A de
-baixo diz **o que posso fazer aqui**. O meio é o conteúdo. Isto não muda nunca,
-em nenhum ecrã.
+The top line says **who I am and how I'm doing**. The second says **where I am**.
+The bottom says **what I can do here**. The middle is the content. This never
+changes, on any screen.
 
-### Teclas: as mesmas em todo o sítio
+### Keys: the same everywhere
 
-| Tecla | Em qualquer ecrã |
+| Key | On any screen |
 |---|---|
-| `enter` | a acção óbvia deste ecrã (continuar, submeter, abrir) |
-| `v` | voltar um nível |
-| `i` | início |
-| `/` | procurar em tudo |
-| `?` | ajuda do ecrã onde estás |
-| `q` | sair (pergunta se estiveres a meio de um exercício) |
-| `1`-`9` | escolher da lista visível |
-| `n` / `a` | página seguinte / anterior |
+| `enter` | the obvious action for this screen (continue, submit, open) |
+| `v` | back one level |
+| `i` | home |
+| `/` | search everything |
+| `?` | help for the screen you are on |
+| `q` | quit (asks if you are in the middle of an exercise) |
+| `1`-`9` | pick from the visible list |
+| `n` / `a` | next / previous page |
 
-Sete teclas. Nada mais. Um exercício acrescenta `p` (pista), `s` (solução) e
-`b` (biblioteca), e esses três aparecem na barra só nesse ecrã.
+Seven keys. Nothing more. An exercise adds `p` (hint), `s` (solution) and `b`
+(library), and those three appear on the bar only on that screen.
 
-### Os ecrãs
+### The screens
 
 ```
-início
-├── continuar            ← enter: vai direto ao próximo exercício
-├── trilhos
-│   ├── shell            50 exercícios
-│   ├── makefile         50 exercícios      (fase 2)
-│   ├── exames           rank 02–06         (fase 4)
-│   └── projetos         libft, printf, …   (fase 5)
-├── biblioteca           navegável por conceito   (fase 3)
-├── progresso            escada + onde tropeças
-└── ajustes              língua, nível declarado, isolamento
+home
+├── continue            ← enter: goes straight to the next exercise
+├── tracks
+│   ├── shell            50 exercises
+│   ├── makefile         50 exercises      (phase 2)
+│   ├── exams            rank 02–06         (phase 4)
+│   └── projects         libft, printf, …   (phase 5)
+├── library             browsable by concept   (phase 3)
+├── progress            ladder + where you stumble
+└── settings            language, declared level, isolation
 ```
 
-Dentro de um trilho: lista paginada de 12, com filtros (`todos`, `por fazer`,
-`falhados`, `por nível`). Dentro de um exercício: o enunciado e a resposta.
+Inside a track: a paginated list of 12, with filters (`all`, `to do`, `failed`,
+`by level`). Inside an exercise: the statement and the answer.
 
-### A decisão que mais importa para a facilidade
+### The decision that matters most for ease
 
-**`enter` no início resolve o caso comum sem uma única decisão.** Quem abre o
-ft42 para praticar carrega `enter` e está a trabalhar. Os menus existem para
-quem quer escolher, não para obrigar a escolher.
+**`enter` at home solves the common case with not a single decision.** Someone
+who opens ft42 to practise hits `enter` and is working. The menus exist for
+whoever wants to choose, not to force a choice.
 
-### O que é preciso construir
+### What needs building
 
-| # | Peça | O que faz |
+| # | Piece | What it does |
 |---|---|---|
-| 1.1 | `ui/screen.py` | cabeçalho, migalhas, barra de teclas, moldura, largura |
-| 1.2 | `ui/keys.py` | tabela única de teclas; uma tecla só pode ter um significado |
-| 1.3 | `ui/nav.py` | pilha de navegação: `push`, `pop`, `home` |
-| 1.4 | `ui/paginate.py` | listas de qualquer tamanho em páginas |
-| 1.5 | `ui/search.py` | índice único de exercícios, conceitos e páginas |
-| 1.6 | `ui/screens/*.py` | um ficheiro por ecrã, todos com a mesma assinatura |
-| 1.7 | reescrever `cli.py` | passa a ser só o arrancador e o encaminhamento |
-| 1.8 | testes de navegação | invariantes: sem becos, teclas consistentes, larguras |
+| 1.1 | `ui/screen.py` | header, breadcrumbs, key bar, frame, width |
+| 1.2 | `ui/keys.py` | single key table; a key can only have one meaning |
+| 1.3 | `ui/nav.py` | navigation stack: `push`, `pop`, `home` |
+| 1.4 | `ui/paginate.py` | lists of any size in pages |
+| 1.5 | `ui/search.py` | single index of exercises, concepts and pages |
+| 1.6 | `ui/screens/*.py` | one file per screen, all with the same signature |
+| 1.7 | rewrite `cli.py` | becomes just the launcher and the routing |
+| 1.8 | navigation tests | invariants: no dead ends, consistent keys, widths |
 
 ---
 
-## Parte 2 — Fases de execução
-
-Cada fase termina com algo utilizável. Não há fase que deixe o projeto pior do
-que estava.
-
-### ✅ Fase 1 — Navegação (concluída 2026-11-30)
-
-**Porquê primeiro:** três packs e uma biblioteca em cima da navegação actual
-tornam-na inutilizável, e reescrevê-la depois obriga a refazer os ecrãs todos.
-
-**Passos:**
-
-1. `ui/screen.py` com medição de largura real (não `len()` — emoji e acentos
-   ocupam mais de uma coluna).
-2. `ui/keys.py` com a tabela, e um teste que falha se duas acções no mesmo ecrã
-   partilharem uma tecla.
-3. `ui/nav.py` com a pilha, e um teste que, partindo de cada ecrã, chega ao
-   início só com `v`.
-4. `ui/paginate.py`, e a lista de 50 passa a 12 por página.
-5. `ui/search.py` sobre os 50 exercícios e 79 conceitos; `/pipe` encontra.
-6. Os ecrãs, um a um, do início para as folhas.
-7. `cli.py` reduzido a arrancador.
-8. Testes a 40, 80 e 200 colunas, com e sem cor.
-
-**Pronto quando:** alguém que nunca viu a ferramenta chega a um exercício, falha,
-pede pista, vai à biblioteca, volta e resolve — sem instruções e sem decorar
-teclas.
-
-**Feito.** `ui/screen.py` (largura real, cores, moldura, ênfase), `ui/keys.py`
-(tabela única com teste de colisão), `ui/nav.py` (pilha), `ui/paginate.py`,
-`ui/search.py` (sem acentos e por prefixo de palavra), `ui/screens.py` (9 ecrãs)
-e `app.py` (laço único). O `cli.py` desceu de 491 linhas de tudo-misturado a 200
-de arranque e encaminhamento. **291 testes.**
-
-Quatro bugs apanhados pelos próprios testes e pela travessia:
-- a listagem passava uma coluna (subtraía 4 em vez de 5 do molde da linha);
-- a barra de teclas partia em duas metades e a 40 colunas ainda passava — passou
-  a empacotar em quantas linhas forem precisas, porque uma tecla cortada fora é
-  uma tecla que a pessoa tem de decorar;
-- a procura não encontrava prefixos de palavra: `redirec` não achava
-  "redirecionar", e quem não sabe a forma exacta é exactamente quem precisa;
-- **o exercício tinha dois modos invisíveis**: era preciso carregar enter e só
-  depois escrever. Numa travessia, `ls` — resposta válida ao exercício 002 — foi
-  lido como tecla desconhecida. Agora o que se escreve **é** a resposta; só um
-  caractere único conta como tecla, e nenhum comando de shell tem uma letra só.
-
-### ✅ Fase 2 — Pack de Makefile (concluída 2026-11-30)
-
-**Passos:**
-
-1. `core/makeex.py`: mesma avaliação por oráculo, mas o que se compara é o efeito
-   de correr `make` — ficheiros gerados, ordem de compilação, recompilação
-   selectiva, `clean`/`fclean`/`re`, e se faz *relink*.
-2. Os 50, em quatro ficheiros temáticos:
-   - 001–012 nível 1: primeiro alvo, dependências, `all`, variáveis
-   - 013–026 nível 2: `.o` a partir de `.c`, `clean`, `fclean`, `re`, `.PHONY`
-   - 027–042 nível 3: regras automáticas, `$@`/`$<`/`$^`, wildcards, subpastas
-   - 043–050 nível 3: bibliotecas estáticas, recursão, flags, erros comuns
-3. Teste: cada solução de referência passa; cada resposta errada típica falha.
-4. Ligar os conceitos `makefile`, `makefile-variaveis` e `biblioteca-estatica`
-   que já existem no currículo.
-
-**Pronto quando:** fazer os 50 domina os três conceitos de Makefile e um
-Makefile de libft escrito do zero passa à primeira.
-
-**Feito.** `core/makeex.py` compara o **transcrito** de uma sequência de
-comandos — para cada passo, o código de saída e que ficheiros nasceram, mudaram
-ou desapareceram. Comparar o output do `make` não serviria: as linhas de
-compilação dependem das flags e duas soluções correctas imprimem coisas
-diferentes. O transcrito cobre de uma vez o relink, a recompilação selectiva e
-o `clean`/`fclean`/`re`.
-
-50 exercícios em 4 ficheiros (12 nível 1, 14 nível 2, 24 nível 3), 11 conceitos
-novos na escada, e os ecrãs generalizados para servir qualquer trilho sem saber
-qual é. **366 testes.**
-
-Três achados ao construir:
-- o exercício 004 **não testava a sua própria lição**: um alvo sem dependências
-  também não faz relink, e o problema real é nunca recompilar quando a fonte
-  muda. O caso passou a tocar na fonte e a exigir a recompilação;
-- a cadeia de conceitos estava invertida — `makefile` vinha antes das variáveis,
-  o que deixava o exercício 032 a exigir o conceito que ele próprio ensina. A
-  ordem passou a seguir a de ensino: variáveis → automáticas → padrão → projeto;
-- a indentação com espaços ganhou veredito próprio, porque a mensagem do make
-  (`missing separator`) não diz nada sobre tabs.
-
-### ✅ Fase 3 — Biblioteca (concluída 2026-11-30) (português feito 2026-11-30; en e fr pendentes)
-
-A maior peça, e a única que é escrita de conteúdo em vez de engenharia.
-
-**Passos:**
-
-1. `core/library.py`: páginas em markdown, uma por conceito, resolvidas por
-   língua com recuo para português quando a tradução falta.
-2. Estrutura: `packs/library/<conceito>.<lingua>.md`.
-3. Escrever as páginas **puxadas pelos exercícios**: só nasce a página que um
-   exercício já referencia. Nunca se escreve teoria que ninguém usa.
-4. Ecrã de biblioteca navegável pela escada de conceitos, com `b` a saltar do
-   exercício para a página certa.
-5. Teste de paridade: se existe `x.pt.md`, os títulos de secção têm de bater com
-   `x.en.md` e `x.fr.md` — senão as traduções divergem em silêncio.
-6. Tradução em duas vagas: primeiro os 79 conceitos em português, depois en e fr.
-
-**Pronto quando:** qualquer exercício falhado tem uma página que o explica, e a
-pessoa não precisa de abrir o navegador.
-
-**Primeira vaga feita.** `core/library.py`, `ui/screens.py` com `LibraryIndex` e
-`LibraryPage`, a tecla `b` a saltar do exercício para a página certa, e os
-comandos `ft42 ler <conceito>` e `ft42 lingua <pt|en|fr>`.
-
-**37 páginas em português, ~15 000 palavras.** A cobertura é exacta: os 100
-exercícios referenciam 26 conceitos e, com os pré-requisitos, 37 — e são
-exactamente esses que têm página. Dois testes prendem as duas pontas: nenhuma
-página puxada falta, e nenhuma página existe sem um exercício que a puxe. É o
-que impede a biblioteca de crescer sem fim.
-
-O português é a língua de recuo: uma tradução em falta mostra a página
-portuguesa com um aviso, em vez de um ecrã vazio.
-
-**Falta:** as traduções para inglês e francês (74 páginas). O mecanismo está
-pronto e testado — `coverage()` já reporta `en` e `fr` a zero, e o teste de
-paridade apanha uma secção perdida numa tradução.
-
-**Decisão de ordem:** a segunda vaga passa para depois das fases 4, 5 e 7. A
-razão é que essas fases acrescentam exercícios que puxam conceitos novos, logo
-páginas novas — traduzir antes seria traduzir duas vezes. Traduz-se uma vez,
-quando o conjunto de páginas estiver estável.
-
-### ✅ Fase 4 — Exames (concluída 2026-11-30, incluindo o modo cronometrado)
-
-**Passos:**
-
-1. Importar os 76 exercícios do fork já corrigido em `~/Documents/42_examshell`.
-2. Converter os `tester.sh` para o formato de casos do ft42, aproveitando o
-   trabalho da Fase 1 do examshell (compilação verificada, sinais, timeout).
-3. Acrescentar o modo cronometrado, como no exame real.
-4. Marcar os exercícios extra como opcionais, com um filtro na lista.
-
-**Feito.** `core/cex.py` (oráculo de C), `core/cpack.py`, e
-`tools/importar_exames.py`, que se guarda para reimportar quando o upstream
-acrescentar exercícios.
-
-**70 exercícios, 439 casos de teste.** O que se importou foram os **argumentos**
-— centenas de casos pensados por quem escreveu os exercícios, e a única coisa
-difícil de recriar. O `tester.sh` original foi descartado, porque era
-precisamente a parte errada: não verificava a compilação, descartava o stderr e
-não distinguia um crash de um output vazio. Cinco exercícios ficaram de fora por
-não terem solução de referência (`scanf`, `tsp`, `vbc`, `argo`, `mini_serv`
-parcialmente) — sem referência não há oráculo.
-
-Acrescentou-se a verificação de **funções proibidas** por `nm -u`, que o
-examshell nunca fazia, e seis páginas novas de biblioteca sobre ponteiros e
-memória, que os exames passaram a puxar (43 páginas no total).
-
-Quatro achados, dois deles estruturais:
-
-- **os exames estavam trancados para sempre.** Exigiam conceitos de C que
-  nenhum trilho ensinava, e o trilho de Makefile exigia `compilar` sem ninguém o
-  ensinar — os testes de cada pack mascaravam-no porque declaravam o conceito
-  antes de começar. Agora os exames **ensinam** o C que exercitam, e há um teste
-  que percorre os três trilhos partindo só de "abri o terminal";
-- **a linha vazia não pode submeter um ficheiro de código.** A Norma da 42 exige
-  uma linha em branco depois das declarações, e a primeira versão submetia três
-  linhas de uma função de oito. O terminador passou a ser um `.` sozinho;
-- `Allowed functions:` **vazio** num subject significa "nenhuma função externa",
-  o caso mais estrito. Tratá-lo como "sem verificação" deixava passar um
-  `return (strlen(s));` dentro do `ft_strlen`;
-- o compilador substitui `printf("x\n")` por `puts` e `printf("%c")` por
-  `putchar`, e a verificação acusava o aluno de usar algo que nunca escreveu —
-  em 10 dos 70. O conjunto permitido passou a ser a união da lista do subject
-  com o que a própria referência usa.
-
-**Modo cronometrado feito.** `ft42 exame --minutos 180 --rank 02` arranca uma
-sessão com relógio no cabeçalho; quando o tempo acaba a sessão termina, como no
-exame real, e o progresso fica guardado. Praticar sem relógio treina a parte
-errada: saber resolver um exercício em vinte minutos é diferente de saber
-resolvê-lo.
-
-**O passo 4 não se aplica.** Marcar os exercícios extra como opcionais pressupõe
-que acrescentámos exercícios além dos do examshell — e não acrescentámos. O
-filtro `f` do trilho já separa por fazer, falhados e feitos.
-
-### ✅ Fase 5 — Testers de projeto (concluída 2026-11-30) (pipeline e libft feitos 2026-11-30)
-
-Ordem pelo teu percurso, não por dificuldade:
-
-1. **push_swap** — já tens um tester bom; é integrar.
-2. **libft** — corpus próprio, função a função, com a atribuição a proteger-te.
-3. **ft_printf** — processos separados, que já está resolvido no motor.
-4. **get_next_line** — onde mais gente vaza memória.
-5. **Born2beroot** — auditoria por checklist dentro da VM.
-6. Rank 02 e seguintes, à medida que chegares lá.
-
-**Pipeline e contrato do libft feitos.** `core/project.py` com seis fases —
-entregáveis, ficheiros a mais, norma, build, funções proibidas, protótipos e
-limpeza — e `packs/projetos/libft/subject.toml` com os 34 protótipos
-obrigatórios e os 9 de bónus. Comando: `ft42 projeto [pasta]`.
-
-A ideia que torna isto possível é **o subject como dados**: o relatório é o diff
-entre o contrato e a realidade, e é daí que saem as dicas. O contrato tem uma
-`version`, porque os subjects mudam e o relatório tem de dizer contra que versão
-avaliou.
-
-**Corre sobre o teu Libft real e apanha cinco coisas**, incluindo o bug que
-motivou esta fase: `unsigned int ft_lstsize` quando o subject pede `int`. O
-norminette apanha o desalinhamento mas não o tipo, e a moulinette rejeita.
-Também apanha uma cópia de entrega antiga dentro do projeto e 31 ficheiros de
-código em pastas escondidas — que a moulinette clonaria.
-
-Testado nos três libfts de colegas em `Adm/`, sem lhes tocar.
-
-Cinco bugs meus apanhados por correr contra código real:
-
-- num `.a`, o `nm -u` lista o que falta em **cada membro**, e um membro pode
-  precisar de algo que outro membro do mesmo arquivo define. Sem subtrair o que
-  o arquivo define, o relatório acusava o aluno de usar 11 funções proibidas que
-  eram as dele próprias;
-- a expressão regular dos protótipos usava `DOTALL` e engoliu o header inteiro
-  como se fosse um protótipo só;
-- os protótipos de bónus eram ignorados sem regra `bonus` — e era assim que o
-  `ft_lstsize` passava sem ser visto. Agora verificam-se quando estão
-  **declarados**;
-- o norminette imprime só o nome base, por isso dois `libft.h` em pastas
-  diferentes apareciam como o mesmo e os erros somavam-se: dizia 41 erros num
-  ficheiro que tem 1;
-- a verificação de ficheiros proibidos olhava para a cópia, e a sandbox descarta
-  `.o` e `.a` por desenho. Passou a olhar para o original.
-
-**Corpus funcional feito para 15 funções.** `packs/projetos/libft/harness/` com
-`ft42.h` (macros de comparação) e um `teste_<nome>.c` por função. Cada função
-corre no **seu processo**: um `ft_strdup` que rebenta não pode levar consigo os
-testes das outras 42.
-
-Duas decisões que valem a pena registar:
-
-- **`MESMO_SINAL` e não `IGUAL_INT` para o `ft_strncmp` e o `ft_memcmp`.** A
-  norma C diz apenas "menor, igual ou maior que zero", e o valor exacto varia
-  entre implementações. Exigir o valor exacto reprova código correcto — e é um
-  erro que vários testers da comunidade cometem;
-- **referências próprias para as funções BSD.** O `strnstr` não existe no glibc,
-  e o libbsd não está em todas as máquinas. Cada teste traz a sua referência,
-  escrita da descrição do subject — há um teste que falha se algum voltar a
-  depender do `<bsd/string.h>`.
-
-Validado contra o Libft real: **as 15 passam**. E validado ao contrário, com os
-três erros clássicos escritos de propósito — `strlcpy` a devolver o copiado em
-vez do comprimento da origem, `strncmp` a comparar como `char` com sinal, e
-`memmove` a ignorar a sobreposição. Os três são apanhados com o caso, o
-esperado e o obtido.
-
-Um bug meu apanhado aqui, e é irónico: o `compile_c` punha a biblioteca **antes**
-das fontes, e o linker descartava-a — exactamente o erro que a página
-`biblioteca-estatica.pt.md` explica. `undefined reference to ft_strlen` com o
-`libft.a` na linha de comandos.
-
-**As 34 funções obrigatórias do libft têm teste**, e as 34 passam contra o
-Libft real. Contratos escritos para **libft, ft_printf e push_swap**.
-
-Mais um par de lições sobre o que **não** se compara:
-
-- as funções `is*`, o `toupper` e o `tolower` da libc com valores **negativos**
-  são comportamento indefinido — o glibc indexa uma tabela e devolve qualquer
-  coisa. Comparar com isso reprovava código correcto em 127 de 384 casos. A
-  referência tem de ser a definição do subject, e há um teste que falha se algum
-  destes voltar a incluir `<ctype.h>`;
-- a verificação de ficheiros proibidos passou a contar só o que o **git segue**.
-  Um `.o` em disco mas ignorado pelo `.gitignore` não é entregue, e acusá-lo é um
-  falso positivo — aconteceu com o ft_printf e o push_swap;
-- a detecção de cópias do projeto exige agora mais do que um ficheiro para a
-  correspondência valer: com um contrato que só pede `Makefile`, o push_swap dava
-  seis falsos positivos pelas subpastas de testes.
-
-Resultado nos três projetos reais: o **ft_printf de `entregavel/` passa sem
-bloqueios**, o libft tem cinco achados genuínos, e o push_swap tem erros de norma
-nos seus próprios ficheiros de teste — que estão no repositório e a moulinette
-veria.
-
-**Bónus do libft e get_next_line feitos.** As 43 funções do libft têm teste — 34
-obrigatórias e 9 de bónus — e as 43 passam contra o Libft real. As de bónus são
-opcionais: a sua ausência não gera dica.
-
-O `produces` do contrato passou a ser **opcional**, para o get_next_line, que não
-leva Makefile: a moulinette junta as fontes a um `main` dela e compila com
-`-D BUFFER_SIZE=n`. O contrato declara as fontes e cinco valores de
-`BUFFER_SIZE`, de 1 a 1 000 000 — é ali que os bugs se escondem, e há um teste
-que prova que um `[BUFFER_SIZE - 2]` passa com 42 e falha com 1.
-
-Mais dois bugs meus:
-
-- **`cc -c a.c b.c -o algo` é inválido** — não se pode dar `-o` com `-c` e vários
-  ficheiros, e a primeira versão reportava "não compila" em código correcto.
-  Passou a compilar um objecto por fonte;
-- o teste do `ft_lstmap` exigia que um `f` que devolve NULL fosse um erro. **O
-  subject não diz que é**, e um conteúdo NULL é válido — o próprio `ft_lstnew` o
-  aceita. Reprovava código correcto, e é a terceira vez que a mesma lição
-  aparece: não se compara com comportamento que a norma não define. O caminho que
-  o subject realmente implica — o `malloc` a falhar a meio — exigiria interpor o
-  `malloc`, e isso está documentado no teste como limitação.
-
-**Testes funcionais do ft_printf feitos.** 70 casos que comparam o output **e** o
-valor devolvido com o `printf` real, cobrindo as nove conversões obrigatórias,
-`INT_MIN`, `UINT_MAX`, `%s` com NULL e `%p`.
-
-A infraestrutura do harness (`ft42.h`, `main.c`) passou para
-`packs/projetos/comum/`, partilhada por todos os projetos — antes estava
-duplicada, e há um teste que falha se algum projeto a voltar a duplicar.
-
-A macro `CAPTURA_STDOUT` existe por causa da primeira armadilha que medimos neste
-projeto: o `printf` acumula num buffer e o `write` não, por isso sem `fflush`
-entre os dois lados os blocos saem trocados e a comparação dá falso-negativo.
-
-O teu ft_printf de `entregavel/` **passa os 70 casos**. E validado ao contrário:
-um `ft_print_char` que devolve 0 em vez de 1 perde o contador em 6 casos, e um
-`ft_print_nbr` que nega o `INT_MIN` imprime `-18446744071562067968`.
-
-Duas notas de implementação:
-
-- o harness compila com `-Wno-format-overflow`, porque o compilador recusa
-  `printf("%s", NULL)` — é comportamento indefinido pela norma, mas a moulinette
-  testa-o e o glibc imprime `(null)`. A flag vale **só para o harness**; o código
-  do aluno continua a ser compilado com `-Wall -Wextra -Werror` inteiros;
-- um ficheiro de teste cujo nome não seja uma função do subject (como
-  `teste_ft_printf_ptr.c`) agrupa casos e corre sempre, em vez de gerar a dica
-  "não está no teu projeto".
-
-**Verificador do push_swap feito.** Um projeto que produz um **programa** não se
-verifica função a função: o push_swap avalia-se **aplicando as operações que
-imprime** à pilha inicial e vendo se fica ordenada, com a pilha B vazia. É o
-único oráculo possível, porque não há uma saída certa — há muitas sequências
-válidas para a mesma entrada.
-
-Essa lógica é específica de cada projeto e não pertence ao núcleo, por isso há
-agora um mecanismo de extensão: se existir `packs/projetos/<id>/verificar.py` com
-uma função `verificar(binario, report)`, o pipeline chama-a. É opcional, e um
-projeto sem ela não é afectado.
-
-São 23 casos: entradas válidas de 1 a 500 números, entradas inválidas (não-número,
-duplicado, fora do `int`, só o sinal, vazio), e o caso sem argumentos. Verifica o
-`Error` **no stderr** e o stdout vazio, que é onde muita gente se engana.
-
-O teu push_swap **passa os 23**. Validado ao contrário com um programa que imprime
-`sa sa` sempre: 23 achados.
-
-**Born2beroot feito, e é a forma mais diferente de todas:** não há código para
-compilar. O que se avalia é a **configuração de uma máquina virtual**, e essa
-configuração não está na pasta — está dentro da VM.
-
-Por isso o contrato declara `audit_only`, e em vez de correr um pipeline que não
-se aplica (o que devolveria um relatório vazio, que se leria como "está tudo
-bem"), o ft42 diz o que é preciso fazer e gera um script de auditoria para
-correres **dentro** da VM: `ft42 projeto --auditoria`.
-
-O script verifica 38 coisas — distribuição, sem ambiente gráfico, LVM, SSH na
-4242, root sem SSH, UFW, as onze regras da política de senhas, os grupos `sudo` e
-`user42`, as sete regras do sudo, e os dez campos do `monitoring.sh` — e tem uma
-secção **«o que este script não consegue verificar»**, porque uma auditoria que
-não distingue "está certo" de "não sei" mente.
-
-Dois detalhes que valeram a pena:
-
-- o contrato ganhou `detect_files`: ficheiros que **identificam** o projeto sem
-  serem obrigatórios. Sem isso, uma pasta à qual falta precisamente o
-  `signature.txt` dava "não reconheci nenhum projeto" em vez de "falta o
-  signature.txt", que é a coisa útil a dizer;
-- a procura do `monitoring.sh` era um `find /`, que apanhava qualquer
-  `monitoring.sh` em `/tmp` e levava segundos numa VM. Agora procura primeiro no
-  crontab, que é onde ele tem de estar agendado: 0,17 s.
-
-Há um teste que corre o script nesta máquina — que **não** é uma VM do
-Born2beroot — e exige que chegue ao fim e diga o que falta, em vez de rebentar a
-meio. Um script de auditoria que rebenta é pior que nenhum.
-
-**A Fase 5 está completa:** cinco contratos, as cinco formas diferentes que os
-projetos do Common Core têm.
-
-### 🔶 Fase 6 — Python  *(motor feito; faltam os nomes dos projetos)*
-
-**O motor não dependia da tua resposta, e está feito.** O que falta é só a
-camada que precisa de saber *quais* são os projetos.
-
-Isto veio de uma coisa que descobri ao medir: os três conceitos de Python
-estavam na escada **sem nada que os ensinasse**. Declaráveis, mas nunca
-conquistáveis — becos sem saída, a mesma classe de bug estrutural que os exames
-tinham. Fechá-los não precisa de saber os projetos: precisa de ensinar a
-linguagem.
-
-**`core/pyex.py`**, o oráculo, com três diferenças em relação ao de C que vêm da
-linguagem:
-
-- **não há compilação, mas há sintaxe.** Verifica-se com `ast.parse` antes de
-  correr, para distinguir "não é Python válido" de "corre e dá o resultado
-  errado" — e sem correr o ficheiro, que com um `input()` bloquearia;
-- **os `import` proibidos verificam-se com o `ast`, não com expressões
-  regulares.** Um `grep` por `import json` apanha a palavra num comentário e
-  numa string, e **não** apanha `from json import loads` nem
-  `__import__("json")`. Há um teste com os dez casos, incluindo os três que um
-  `grep` erraria;
-- **o stderr compara-se por vazio ou não vazio**, não pelo texto: as mensagens
-  de erro são escolha de quem escreve, e exigir a frase exacta transformava o
-  exercício num jogo de adivinhar. Mas *haver* ou *não haver* mensagem é parte
-  do contrato.
-
-**Dez exercícios** que ensinam os três conceitos, 39 casos, e **nove páginas de
-biblioteca** (3 conceitos × 3 línguas), porque a invariante «só nasce a página que
-um exercício referencia» obriga a isso — e o `doctor` apanhou-o.
-
-São 180 exercícios e quatro trilhos.
-
-Três bugs meus, todos apanhados a **percorrer o trilho na aplicação real** e
-nenhum pelos testes que tinha escrito:
-
-1. **o `python/007` exigia o conceito que ele próprio ensina** — trancado para
-   sempre. Exactamente o bug dos exames, repetido num pack novo. Agora há um
-   teste que verifica, exercício a exercício, que nada exige o que nada antes
-   dele ensinou;
-2. **o `level` era um `int` e não um `Level`.** Os ecrãs fazem
-   `exercise.level.value`, e isto rebentava ao abrir o exercício. Os testes não o
-   apanhavam porque `Level.BASE <= 4` é verdadeiro para um `int`;
-3. **faltava o `reveal_after`.** O primeiro exercício submetido rebentou com
-   `AttributeError` dentro do `guidance_for`. Agora há um teste que **compara os
-   campos** do `PyExercise` com os do `CExercise` e falha se o trilho novo não
-   cumprir o mesmo contrato.
-
-E um quarto, que vinha de trás e só apareceu agora: **a decisão de "a resposta é
-um ficheiro inteiro" era uma lista de prefixos de trilho** (`exame/`, `make/`).
-O Python não entrou na lista, e cada linha da resposta era submetida como se
-fosse um programa completo. Passou a decidir-se por **ter um `filename`**, que é
-o invariante real — e o `MakeExercise` ganhou `filename = "Makefile"`, que é
-simplesmente verdade. O próximo trilho não precisa de ser acrescentado a lista
-nenhuma.
-
-**Dois arranjos de navegação** que vieram à superfície por causa disto, e que
-valem para toda a ferramenta:
-
-- **as linhas de lista e de changelog não dobravam.** O `canvas.raw` escreve o
-  que lhe dão, e assim que as descrições cresceram transbordaram em qualquer
-  largura. Há agora um `canvas.entry(etiqueta, texto)` que reflui o texto no
-  espaço que sobra e alinha a continuação por baixo da primeira linha. E uma
-  palavra **indivisível** maior que esse espaço é cortada, porque o `reflow`
-  deixava-a passar e uma linha que transborda quebra o alinhamento de tudo o que
-  vem depois — com `020-search_and_replace` numa lista a 40 colunas era
-  exactamente o que acontecia;
-- **o cadeado aparecia duas vezes** na mesma linha da listagem, e o do fim nem
-  ficava alinhado numa coluna.
-
-Há um teste que desenha a lista dos 180 exercícios e o changelog inteiro a 40,
-60, 80 e 120 colunas e falha se **uma** linha transbordar.
-
-**Oito testes falharam ao acrescentar o trilho**, e o que falhou diz mais do que
-o trilho em si:
-
-- **dois testes abriam o menu por número.** Entrou um quarto trilho, a numeração
-  deslocou-se, e os dois passaram a abrir a coisa errada — sem que o número
-  deixasse de existir, que é a pior forma de um teste falhar. Agora derivam a
-  posição de `len(TRACK_SPECS)`;
-- **três fixavam contagens** (43 páginas, 170 exercícios). Passaram a derivar-se
-  do conteúdo, para verificarem a invariante em vez de um número;
-- **a fixture que calcula "o que os exercícios puxam" não carregava o pack
-  novo**, e as três páginas de Python pareciam órfãs;
-- **e uma falha genuína:** o `struct` entrou nos conceitos puxados e não tem
-  página. A causa era uma declaração minha errada — o `python-base` dizia
-  depender de `struct`, e **Python não tem structs**. A ponte conceptual para as
-  suas estruturas de dados são o `array` (→ lista) e a `string`. Estava ali por
-  inércia, e foi a invariante «tudo o que é puxado tem página» que o apanhou.
-
-A lição não é sobre Python: **sete dos oito testes falharam por fixarem um
-número ou uma posição em vez de verificarem uma invariante.** Todos passaram a
-derivar-se do conteúdo, e um trilho novo deixa de obrigar a editá-los.
-
-### Os projetos estavam escondidos
-
-A percorrer o menu no fim, encontrei isto: a entrada **Projetos** dizia «por
-construir». Os cinco contratos estavam prontos e a funcionar — e só eram
-alcançáveis por quem já soubesse que o comando `ft42 projeto` existe.
-
-Numa ferramenta cuja primeira prioridade declarada é a navegação, uma parte que
-só existe se já souberes que existe não conta. Os projetos passaram a ser uma
-entrada real do menu, com um ecrã que mostra os cinco contratos, **a forma de
-cada um** (biblioteca, programa, sem Makefile, auditoria numa VM) e os dois
-comandos que se usam.
-
-A lista `PLANNED` ficou vazia, e o teste que a verificava passou a injectar uma
-entrada: o que se verifica é o mecanismo de anunciar o que falta, não o conteúdo
-de hoje.
-
-### E a ajuda estava a mentir
-
-No mesmo percurso: o ecrã de ajuda dizia que uma resposta de várias linhas se
-submete **com uma linha vazia**. Não é verdade desde que mudei o terminador para
-um `.` sozinho — precisamente porque a Norma da 42 exige uma linha vazia depois
-das declarações, e com a linha vazia a submeter iam três linhas de uma função de
-oito.
-
-A ajuda continuou a dizer a tecla errada durante todo esse tempo, e **uma ajuda
-que diz a tecla errada é pior que nenhuma**: manda a pessoa procurar o problema
-no seu código.
-
-Mais duas coisas no mesmo ecrã:
-
-- o **`enter` aparecia duas vezes** — uma com o nome que o ecrã lhe dá
-  (`continuar`, `escrever`) e outra na linha genérica a seguir;
-- **«as seis últimas funcionam em qualquer ecrã»** era um número escrito à mão. É
-  derivado da tabela de teclas, porque uma mudança na tabela tornava a frase
-  falsa sem nada falhar.
-
-### Nada transborda, em nenhuma largura
-
-A percorrer a ferramenta toda a 40, 60, 80 e 120 colunas encontrei **42 linhas**
-que passavam da margem. Uma linha que transborda não é só feia: o terminal
-dobra-a sozinho e **desalinha tudo o que vem depois**, o que num ecrã de
-exercício faz o diagnóstico parecer outro.
-
-Cinco causas, e cada uma precisou de uma peça:
-
-| onde | o que era | o que é |
+## Part 2 — Execution phases
+
+Each phase ends with something usable. No phase leaves the project worse than it
+was.
+
+### ✅ Phase 1 — Navigation (completed 2026-11-30)
+
+**Why first:** three packs and a library on top of the current navigation make it
+unusable, and rewriting it later forces redoing all the screens.
+
+**Steps:**
+
+1. `ui/screen.py` with real width measurement (not `len()` — emoji and accents
+   take more than one column).
+2. `ui/keys.py` with the table, and a test that fails if two actions on the same
+   screen share a key.
+3. `ui/nav.py` with the stack, and a test that, starting from each screen, reaches
+   home with `v` alone.
+4. `ui/paginate.py`, and the list of 50 becomes 12 per page.
+5. `ui/search.py` over the 50 exercises and 79 concepts; `/pipe` finds it.
+6. The screens, one by one, from home to the leaves.
+7. `cli.py` reduced to a launcher.
+8. Tests at 40, 80 and 200 columns, with and without colour.
+
+**Done when:** someone who has never seen the tool reaches an exercise, fails,
+asks for a hint, goes to the library, comes back and solves it — with no
+instructions and without memorizing keys.
+
+**Done.** `ui/screen.py` (real width, colours, frame, emphasis), `ui/keys.py`
+(single table with a collision test), `ui/nav.py` (stack), `ui/paginate.py`,
+`ui/search.py` (accent-insensitive and by word prefix), `ui/screens.py` (9
+screens) and `app.py` (single loop). `cli.py` dropped from 491 lines of
+everything-mixed to 200 of launch and routing. **291 tests.**
+
+Four bugs caught by the tests themselves and by the walkthrough:
+- the listing was one column off (it subtracted 4 instead of 5 from the line
+  template);
+- the key bar split into two halves and still overflowed at 40 columns — it now
+  packs into as many lines as needed, because a key cut off is a key the person
+  has to memorize;
+- search did not find word prefixes: `redirec` did not find "redirecionar", and
+  whoever does not know the exact form is exactly who needs it;
+- **the exercise had two invisible modes**: you had to press enter and only then
+  type. In a walkthrough, `ls` — a valid answer to exercise 002 — was read as an
+  unknown key. Now what you type **is** the answer; only a single character counts
+  as a key, and no shell command is a single letter.
+
+### ✅ Phase 2 — Makefile pack (completed 2026-11-30)
+
+**Steps:**
+
+1. `core/makeex.py`: the same oracle evaluation, but what is compared is the
+   effect of running `make` — generated files, compilation order, selective
+   recompilation, `clean`/`fclean`/`re`, and whether it *relinks*.
+2. The 50, in four thematic files:
+   - 001–012 level 1: first target, dependencies, `all`, variables
+   - 013–026 level 2: `.o` from `.c`, `clean`, `fclean`, `re`, `.PHONY`
+   - 027–042 level 3: automatic rules, `$@`/`$<`/`$^`, wildcards, subfolders
+   - 043–050 level 3: static libraries, recursion, flags, common mistakes
+3. Test: each reference solution passes; each typical wrong answer fails.
+4. Wire in the `makefile`, `makefile-variaveis` and `biblioteca-estatica`
+   concepts already in the curriculum.
+
+**Done when:** doing the 50 masters the three Makefile concepts and a libft
+Makefile written from scratch passes on the first try.
+
+**Done.** `core/makeex.py` compares the **transcript** of a command sequence —
+for each step, the exit code and which files were born, changed or vanished.
+Comparing `make`'s output would not work: the compile lines depend on the flags
+and two correct solutions print different things. The transcript covers relink,
+selective recompilation and `clean`/`fclean`/`re` all at once.
+
+50 exercises in 4 files (12 level 1, 14 level 2, 24 level 3), 11 new concepts on
+the ladder, and the screens generalized to serve any track without knowing which.
+**366 tests.**
+
+Three findings while building:
+- exercise 004 **did not test its own lesson**: a target with no dependencies
+  also does not relink, and the real problem is never recompiling when the source
+  changes. The case now touches the source and requires the recompilation;
+- the concept chain was inverted — `makefile` came before variables, which left
+  exercise 032 requiring the concept it itself teaches. The order now follows the
+  teaching order: variables → automatic → pattern → project;
+- indentation with spaces got its own verdict, because make's message
+  (`missing separator`) says nothing about tabs.
+
+### ✅ Phase 3 — Library (completed 2026-11-30) (Portuguese done 2026-11-30; en and fr pending)
+
+The biggest piece, and the only one that is content writing instead of
+engineering.
+
+**Steps:**
+
+1. `core/library.py`: markdown pages, one per concept, resolved by language with
+   a fallback to Portuguese when the translation is missing.
+2. Structure: `packs/library/<concept>.<language>.md`.
+3. Write the pages **pulled by the exercises**: only the page an exercise already
+   references is born. Theory nobody uses is never written.
+4. A library screen browsable by the concept ladder, with `b` jumping from the
+   exercise to the right page.
+5. A parity test: if `x.pt.md` exists, the section titles must match `x.en.md`
+   and `x.fr.md` — otherwise the translations diverge silently.
+6. Translation in two waves: first the 79 concepts in Portuguese, then en and fr.
+
+**Done when:** any failed exercise has a page that explains it, and the person
+does not need to open the browser.
+
+**First wave done.** `core/library.py`, `ui/screens.py` with `LibraryIndex` and
+`LibraryPage`, the `b` key jumping from the exercise to the right page, and the
+commands `ft42 ler <concept>` and `ft42 lingua <pt|en|fr>`.
+
+**37 pages in Portuguese, ~15,000 words.** The coverage is exact: the 100
+exercises reference 26 concepts and, with the prerequisites, 37 — and those are
+exactly the ones with a page. Two tests hold both ends: no pulled page is
+missing, and no page exists without an exercise that pulls it. It is what keeps
+the library from growing without end.
+
+Portuguese is the fallback language: a missing translation shows the Portuguese
+page with a warning, instead of an empty screen.
+
+**Missing:** the English and French translations (74 pages). The mechanism is
+ready and tested — `coverage()` already reports `en` and `fr` at zero, and the
+parity test catches a section lost in a translation.
+
+**Ordering decision:** the second wave moves to after phases 4, 5 and 7. The
+reason is that those phases add exercises that pull new concepts, hence new pages
+— translating before would be translating twice. We translate once, when the set
+of pages is stable.
+
+### ✅ Phase 4 — Exams (completed 2026-11-30, including the timed mode)
+
+**Steps:**
+
+1. Import the 76 exercises from the already-fixed fork in
+   `~/Documents/42_examshell`.
+2. Convert the `tester.sh` scripts to ft42's case format, reusing the work from
+   examshell's Phase 1 (verified compilation, signals, timeout).
+3. Add the timed mode, as in the real exam.
+4. Mark the extra exercises as optional, with a filter in the list.
+
+**Done.** `core/cex.py` (the C oracle), `core/cpack.py`, and
+`tools/importar_exames.py`, kept for reimporting when the upstream adds exercises.
+
+**70 exercises, 439 test cases.** What was imported were the **arguments** —
+hundreds of cases thought up by whoever wrote the exercises, and the only thing
+hard to recreate. The original `tester.sh` was discarded, because it was
+precisely the wrong part: it did not check compilation, dropped stderr and did
+not tell a crash from empty output. Five exercises were left out for lacking a
+reference solution (`scanf`, `tsp`, `vbc`, `argo`, `mini_serv` partially) —
+without a reference there is no oracle.
+
+A check for **forbidden functions** via `nm -u` was added, which examshell never
+did, and six new library pages about pointers and memory, which the exams started
+to pull (43 pages in total).
+
+Four findings, two of them structural:
+
+- **the exams were locked forever.** They required C concepts no track taught, and
+  the Makefile track required `compilar` with nobody teaching it — each pack's
+  tests masked it because they declared the concept before starting. Now the exams
+  **teach** the C they exercise, and there is a test that walks the three tracks
+  starting only from "I opened the terminal";
+- **the blank line cannot submit a code file.** The 42 Norm requires a blank line
+  after declarations, and the first version submitted three lines of an
+  eight-line function. The terminator became a lone `.`;
+- `Allowed functions:` **empty** in a subject means "no external function", the
+  strictest case. Treating it as "no check" let a `return (strlen(s));` through
+  inside `ft_strlen`;
+- the compiler replaces `printf("x\n")` with `puts` and `printf("%c")` with
+  `putchar`, and the check accused the student of using something they never wrote
+  — in 10 of the 70. The allowed set became the union of the subject's list with
+  what the reference itself uses.
+
+**Timed mode done.** `ft42 exame --minutos 180 --rank 02` starts a session with a
+clock in the header; when time runs out the session ends, as in the real exam,
+and progress is saved. Practising without a clock trains the wrong part: knowing
+how to solve an exercise in twenty minutes is different from knowing how to solve
+it.
+
+**Step 4 does not apply.** Marking the extra exercises as optional assumes we
+added exercises beyond examshell's — and we did not. The track's `f` filter
+already separates to-do, failed and done.
+
+### ✅ Phase 5 — Project testers (completed 2026-11-30) (pipeline and libft done 2026-11-30)
+
+Ordered by your path, not by difficulty:
+
+1. **push_swap** — you already have a good tester; it is integration.
+2. **libft** — own corpus, function by function, with attribution protecting you.
+3. **ft_printf** — separate processes, already solved in the engine.
+4. **get_next_line** — where most people leak memory.
+5. **Born2beroot** — checklist audit inside the VM.
+6. Rank 02 onwards, as you get there.
+
+**Pipeline and libft contract done.** `core/project.py` with six phases —
+deliverables, extra files, norm, build, forbidden functions, prototypes and
+cleanup — and `packs/projetos/libft/subject.toml` with the 34 mandatory
+prototypes and the 9 bonus ones. Command: `ft42 projeto [folder]`.
+
+The idea that makes this possible is **the subject as data**: the report is the
+diff between the contract and reality, and that is where the hints come from. The
+contract has a `version`, because subjects change and the report has to say which
+version it evaluated against.
+
+**It runs over your real Libft and catches five things**, including the bug that
+motivated this phase: `unsigned int ft_lstsize` when the subject asks for `int`.
+norminette catches the misalignment but not the type, and the moulinette rejects
+it. It also catches an old submission copy inside the project and 31 code files in
+hidden folders — which the moulinette would clone.
+
+Tested on the three classmates' libfts in `Adm/`, without touching them.
+
+Five bugs of mine caught by running against real code:
+
+- in a `.a`, `nm -u` lists what is missing in **each member**, and a member may
+  need something another member of the same archive defines. Without subtracting
+  what the archive defines, the report accused the student of using 11 forbidden
+  functions that were their own;
+- the prototypes' regex used `DOTALL` and swallowed the whole header as if it were
+  a single prototype;
+- bonus prototypes were ignored without a `bonus` rule — and that is how
+  `ft_lstsize` passed unseen. They are now checked when **declared**;
+- norminette prints only the base name, so two `libft.h` in different folders
+  appeared as the same and the errors added up: it said 41 errors in a file that
+  has 1;
+- the forbidden-files check looked at the copy, and the sandbox drops `.o` and
+  `.a` by design. It now looks at the original.
+
+**Functional corpus done for 15 functions.** `packs/projetos/libft/harness/` with
+`ft42.h` (comparison macros) and a `teste_<name>.c` per function. Each function
+runs in **its own process**: an `ft_strdup` that crashes cannot take the other
+42's tests down with it.
+
+Two decisions worth recording:
+
+- **`MESMO_SINAL` and not `IGUAL_INT` for `ft_strncmp` and `ft_memcmp`.** The C
+  standard only says "less than, equal to or greater than zero", and the exact
+  value varies between implementations. Requiring the exact value fails correct
+  code — and it is a mistake several community testers make;
+- **own references for the BSD functions.** `strnstr` does not exist in glibc, and
+  libbsd is not on every machine. Each test carries its reference, written from the
+  subject's description — there is a test that fails if any goes back to depending
+  on `<bsd/string.h>`.
+
+Validated against the real Libft: **the 15 pass**. And validated in reverse, with
+the three classic mistakes written on purpose — `strlcpy` returning the copied
+length instead of the source length, `strncmp` comparing as signed `char`, and
+`memmove` ignoring overlap. All three are caught with the case, the expected and
+the obtained.
+
+A bug of mine caught here, and it is ironic: `compile_c` put the library
+**before** the sources, and the linker discarded it — exactly the mistake the
+`biblioteca-estatica.pt.md` page explains. `undefined reference to ft_strlen` with
+the `libft.a` on the command line.
+
+**The libft's 34 mandatory functions have a test**, and the 34 pass against the
+real Libft. Contracts written for **libft, ft_printf and push_swap**.
+
+A couple more lessons about what is **not** compared:
+
+- the libc `is*`, `toupper` and `tolower` functions with **negative** values are
+  undefined behaviour — glibc indexes a table and returns anything. Comparing
+  against that failed correct code in 127 of 384 cases. The reference has to be the
+  subject's definition, and there is a test that fails if any of these goes back to
+  including `<ctype.h>`;
+- the forbidden-files check now counts only what **git tracks**. A `.o` on disk but
+  ignored by `.gitignore` is not submitted, and accusing it is a false positive —
+  it happened with ft_printf and push_swap;
+- the project-copy detection now requires more than one file for the match to
+  count: with a contract that only asks for `Makefile`, push_swap gave six false
+  positives from its test subfolders.
+
+Result on the three real projects: the **ft_printf in `entregavel/` passes with no
+blockers**, the libft has five genuine findings, and push_swap has norm errors in
+its own test files — which are in the repository and the moulinette would see.
+
+**libft bonus and get_next_line done.** The libft's 43 functions have a test — 34
+mandatory and 9 bonus — and the 43 pass against the real Libft. The bonus ones are
+optional: their absence generates no hint.
+
+The contract's `produces` became **optional**, for get_next_line, which carries no
+Makefile: the moulinette joins the sources to a `main` of its own and compiles
+with `-D BUFFER_SIZE=n`. The contract declares the sources and five `BUFFER_SIZE`
+values, from 1 to 1,000,000 — that is where the bugs hide, and there is a test
+that proves a `[BUFFER_SIZE - 2]` passes with 42 and fails with 1.
+
+Two more bugs of mine:
+
+- **`cc -c a.c b.c -o something` is invalid** — you cannot give `-o` with `-c` and
+  several files, and the first version reported "does not compile" on correct code.
+  It now compiles one object per source;
+- the `ft_lstmap` test required an `f` returning NULL to be an error. **The subject
+  does not say it is**, and a NULL content is valid — `ft_lstnew` itself accepts
+  it. It failed correct code, and it is the third time the same lesson appears: do
+  not compare against behaviour the standard does not define. The path the subject
+  really implies — `malloc` failing partway — would require interposing `malloc`,
+  and that is documented in the test as a limitation.
+
+**ft_printf functional tests done.** 70 cases that compare the output **and** the
+return value with the real `printf`, covering the nine mandatory conversions,
+`INT_MIN`, `UINT_MAX`, `%s` with NULL and `%p`.
+
+The harness infrastructure (`ft42.h`, `main.c`) moved to
+`packs/projetos/comum/`, shared by all projects — it used to be duplicated, and
+there is a test that fails if any project duplicates it again.
+
+The `CAPTURA_STDOUT` macro exists because of the first trap we measured in this
+project: `printf` accumulates in a buffer and `write` does not, so without a
+`fflush` between the two sides the blocks come out interleaved and the comparison
+gives a false negative.
+
+Your ft_printf in `entregavel/` **passes the 70 cases**. And validated in
+reverse: an `ft_print_char` returning 0 instead of 1 loses the counter in 6 cases,
+and an `ft_print_nbr` negating `INT_MIN` prints `-18446744071562067968`.
+
+Two implementation notes:
+
+- the harness compiles with `-Wno-format-overflow`, because the compiler refuses
+  `printf("%s", NULL)` — it is undefined behaviour by the standard, but the
+  moulinette tests it and glibc prints `(null)`. The flag is **only for the
+  harness**; the student's code is still compiled with full `-Wall -Wextra
+  -Werror`;
+- a test file whose name is not a subject function (like `teste_ft_printf_ptr.c`)
+  groups cases and always runs, instead of generating the "not in your project"
+  hint.
+
+**push_swap checker done.** A project that produces a **program** is not verified
+function by function: push_swap is evaluated by **applying the operations it
+prints** to the initial stack and checking it ends up sorted, with stack B empty.
+It is the only possible oracle, because there is no single right output — there
+are many valid sequences for the same input.
+
+That logic is specific to each project and does not belong in the core, so there
+is now an extension mechanism: if `packs/projetos/<id>/verificar.py` exists with a
+`verificar(binario, report)` function, the pipeline calls it. It is optional, and
+a project without it is unaffected.
+
+There are 23 cases: valid inputs from 1 to 500 numbers, invalid inputs
+(non-number, duplicate, out of `int` range, sign only, empty), and the no-argument
+case. It checks for `Error` **on stderr** and an empty stdout, which is where many
+people slip.
+
+Your push_swap **passes the 23**. Validated in reverse with a program that always
+prints `sa sa`: 23 findings.
+
+**Born2beroot done, and it is the most different shape of all:** there is no code
+to compile. What is evaluated is the **configuration of a virtual machine**, and
+that configuration is not in the folder — it is inside the VM.
+
+So the contract declares `audit_only`, and instead of running a pipeline that does
+not apply (which would return an empty report, read as "all good"), ft42 says what
+needs doing and generates an audit script to run **inside** the VM: `ft42 projeto
+--auditoria`.
+
+The script checks 38 things — distribution, no graphical environment, LVM, SSH on
+4242, no root over SSH, UFW, the eleven password-policy rules, the `sudo` and
+`user42` groups, the seven sudo rules, and the ten `monitoring.sh` fields — and it
+has a section **"what this script cannot check"**, because an audit that does not
+tell "it is right" from "I do not know" lies.
+
+Two details worth the trouble:
+
+- the contract gained `detect_files`: files that **identify** the project without
+  being mandatory. Without it, a folder missing precisely the `signature.txt` gave
+  "I did not recognize any project" instead of "the signature.txt is missing",
+  which is the useful thing to say;
+- the search for `monitoring.sh` was a `find /`, which caught any `monitoring.sh`
+  in `/tmp` and took seconds on a VM. It now looks first in the crontab, which is
+  where it has to be scheduled: 0.17 s.
+
+There is a test that runs the script on this machine — which is **not** a
+Born2beroot VM — and requires it to reach the end and say what is missing, instead
+of bursting partway. An audit script that bursts is worse than none.
+
+**Phase 5 is complete:** five contracts, the five different shapes the Common Core
+projects take.
+
+### 🔶 Phase 6 — Python  *(engine done; the project names are missing)*
+
+**The engine did not depend on your answer, and it is done.** What is missing is
+only the layer that needs to know *which* projects.
+
+This came from something I found while measuring: the three Python concepts were
+on the ladder **with nothing to teach them**. Declarable, but never earnable —
+dead ends, the same class of structural bug the exams had. Closing them does not
+need to know the projects: it needs to teach the language.
+
+**`core/pyex.py`**, the oracle, with three differences from the C one that come
+from the language:
+
+- **there is no compilation, but there is syntax.** It is checked with `ast.parse`
+  before running, to tell "not valid Python" from "runs and gives the wrong
+  result" — and without running the file, which with an `input()` would block;
+- **forbidden imports are checked with the `ast`, not with regular expressions.** A
+  `grep` for `import json` catches the word in a comment and in a string, and does
+  **not** catch `from json import loads` nor `__import__("json")`. There is a test
+  with the ten cases, including the three a `grep` would get wrong;
+- **stderr is compared by empty or non-empty**, not by text: the error messages are
+  the writer's choice, and requiring the exact phrase turned the exercise into a
+  guessing game. But *having* or *not having* a message is part of the contract.
+
+**Ten exercises** that teach the three concepts, 39 cases, and **nine library
+pages** (3 concepts × 3 languages), because the invariant "only the page an
+exercise references is born" forces it — and `doctor` caught it.
+
+That is 180 exercises and four tracks.
+
+Three bugs of mine, all caught by **walking the track in the real app** and none
+by the tests I had written:
+
+1. **`python/007` required the concept it itself teaches** — locked forever.
+   Exactly the exams' bug, repeated in a new pack. There is now a test that checks,
+   exercise by exercise, that nothing requires what nothing before it taught;
+2. **`level` was an `int` and not a `Level`.** The screens do
+   `exercise.level.value`, and this burst on opening the exercise. The tests did not
+   catch it because `Level.BASE <= 4` is true for an `int`;
+3. **`reveal_after` was missing.** The first submitted exercise burst with
+   `AttributeError` inside `guidance_for`. There is now a test that **compares the
+   fields** of `PyExercise` with those of `CExercise` and fails if the new track does
+   not meet the same contract.
+
+And a fourth, which came from before and only surfaced now: **the "the answer is a
+whole file" decision was a list of track prefixes** (`exame/`, `make/`). Python was
+not on the list, and each line of the answer was submitted as if it were a complete
+program. It now decides by **having a `filename`**, which is the real invariant —
+and `MakeExercise` gained `filename = "Makefile"`, which is simply true. The next
+track does not need to be added to any list.
+
+**Two navigation fixes** that surfaced because of this, and that apply to the whole
+tool:
+
+- **the list and changelog lines did not wrap.** `canvas.raw` writes what it is
+  given, and as soon as the descriptions grew they overflowed at any width. There
+  is now a `canvas.entry(label, text)` that reflows the text in the remaining space
+  and aligns the continuation beneath the first line. And an **unbreakable** word
+  larger than that space is cut, because `reflow` let it through and a line that
+  overflows breaks the alignment of everything after it — with
+  `020-search_and_replace` in a list at 40 columns that was exactly what happened;
+- **the padlock appeared twice** on the same listing line, and the one at the end
+  did not even align to a column.
+
+There is a test that draws the list of 180 exercises and the whole changelog at 40,
+60, 80 and 120 columns and fails if **one** line overflows.
+
+**Eight tests failed when adding the track**, and what failed says more than the
+track itself:
+
+- **two tests opened the menu by number.** A fourth track came in, the numbering
+  shifted, and the two started opening the wrong thing — without the number ceasing
+  to exist, which is the worst way for a test to fail. They now derive the position
+  from `len(TRACK_SPECS)`;
+- **three fixed counts** (43 pages, 170 exercises). They now derive from the
+  content, to check the invariant instead of a number;
+- **the fixture that computes "what the exercises pull" did not load the new
+  pack**, and the three Python pages looked orphaned;
+- **and a genuine failure:** `struct` entered the pulled concepts and has no page.
+  The cause was a wrong declaration of mine — `python-base` said it depended on
+  `struct`, and **Python has no structs**. The conceptual bridge to its data
+  structures is the `array` (→ list) and the `string`. It was there out of inertia,
+  and it was the "everything pulled has a page" invariant that caught it.
+
+The lesson is not about Python: **seven of the eight tests failed by fixing a
+number or a position instead of checking an invariant.** All now derive from the
+content, and a new track no longer forces editing them.
+
+### The projects were hidden
+
+Walking the menu at the end, I found this: the **Projects** entry said "to be
+built". The five contracts were ready and working — and only reachable by whoever
+already knew the `ft42 projeto` command exists.
+
+In a tool whose first declared priority is navigation, a part that only exists if
+you already know it exists does not count. The projects became a real menu entry,
+with a screen that shows the five contracts, **each one's shape** (library,
+program, no Makefile, audit on a VM) and the two commands used.
+
+The `PLANNED` list ended up empty, and the test that checked it now injects an
+entry: what is checked is the mechanism of announcing what is missing, not today's
+content.
+
+### And the help was lying
+
+On the same walkthrough: the help screen said a multi-line answer is submitted
+**with a blank line**. That has not been true since I changed the terminator to a
+lone `.` — precisely because the 42 Norm requires a blank line after declarations,
+and with the blank line submitting, three lines of an eight-line function went in.
+
+The help kept saying the wrong key all that time, and **help that says the wrong
+key is worse than none**: it sends the person to look for the problem in their own
+code.
+
+Two more things on the same screen:
+
+- `enter` **appeared twice** — once with the name the screen gives it (`continue`,
+  `write`) and once on the generic line after;
+- **"the last six work on any screen"** was a hand-written number. It is derived
+  from the key table, because a change to the table made the sentence false without
+  anything failing.
+
+### Nothing overflows, at any width
+
+Walking the whole tool at 40, 60, 80 and 120 columns I found **42 lines** that ran
+past the margin. A line that overflows is not just ugly: the terminal wraps it
+itself and **misaligns everything after it**, which on an exercise screen makes the
+diagnosis look like a different one.
+
+Five causes, and each needed a piece:
+
+| where | what it was | what it is |
 |---|---|---|
-| barras de nível | `ljust(18)` e 12 células fixos, 41 colunas | `canvas.meter()`, que encolhe o rótulo e a barra |
-| linha de estado da biblioteca | três segmentos com espaços fixos | `canvas.segments()`, que desce o que não couber |
-| lista do `doctor` | `{tool:<12}` e a razão ao lado | `canvas.entry()`, que dobra com recuo pendente |
-| títulos de secção e de página | o `reflow` deixa-os intactos de propósito | dobram-se depois de se saber que são títulos |
-| listas numeradas e com pontos | passavam intactas | dobram com **recuo pendente**, para um item de três linhas não parecer três itens |
+| level bars | `ljust(18)` and 12 fixed cells, 41 columns | `canvas.meter()`, which shrinks the label and the bar |
+| the library status line | three segments with fixed spaces | `canvas.segments()`, which drops what does not fit |
+| the `doctor` list | `{tool:<12}` and the reason beside it | `canvas.entry()`, which wraps with a hanging indent |
+| section and page titles | `reflow` leaves them intact on purpose | they wrap once we know they are titles |
+| numbered and bulleted lists | passed through intact | they wrap with a **hanging indent**, so a three-line item does not look like three items |
 
-E as **tabelas**, que são metade do valor das páginas:
+And the **tables**, which are half the pages' value:
 
-- **quando cabem**, ficam agora alinhadas em colunas e **sem os pipes** — eram
-  markdown em bruto a aparecer no ecrã;
-- **quando não cabem**, cada linha passa a ser o primeiro campo e, por baixo e
-  recuada, a explicação. Uma tabela não se reflui como prosa (as colunas perdem o
-  sentido), mas nada se perde do conteúdo;
-- um cabeçalho de células vazias (`| | |`) deixou de imprimir uma linha em branco
-  a fingir de título.
+- **when they fit**, they are now aligned in columns and **without the pipes** —
+  they were raw markdown showing on the screen;
+- **when they do not fit**, each line becomes the first field and, beneath it and
+  indented, the explanation. A table does not reflow like prose (the columns lose
+  their meaning), but nothing of the content is lost;
+- a header of empty cells (`| | |`) stopped printing a blank line pretending to be
+  a title.
 
-O **itálico** passou a ser renderizado: as páginas usam-no para os termos
-técnicos (`*globbing*`, `*double free*`) e os asteriscos apareciam em bruto. E a
-ênfase é renderizada **antes** de medir a tabela — media-se o texto com os `*` e
-cada linha com um termo em itálico ficava dois caracteres desalinhada.
+**Italic** is now rendered: the pages use it for technical terms (`*globbing*`,
+`*double free*`) and the asterisks showed raw. And the emphasis is rendered
+**before** measuring the table — it used to measure the text with the `*` and each
+line with an italic term ended up two characters out of alignment.
 
-**O código fica de fora, de propósito.** Dobrá-lo ou cortá-lo estraga-o, e
-algumas linhas são saída literal de programas (`make: *** No rule to make
-target…`) que encurtar tornaria falsa. Dez linhas de código gratuitamente longas
-— comentários empurrados para a direita — foram encurtadas nas três línguas; as
-85 que ficam são código e saída a sério.
+**The code is left out, on purpose.** Wrapping or cutting it breaks it, and some
+lines are literal program output (`make: *** No rule to make target…`) that
+shortening would make false. Ten gratuitously long code lines — comments pushed to
+the right — were shortened in all three languages; the 85 that remain are real code
+and output.
 
-Há um teste que desenha **as 138 páginas em quatro larguras** e falha se uma
-linha de prosa transbordar.
+There is a test that draws **the 138 pages at four widths** and fails if a line of
+prose overflows.
 
-**O que falta, e só isto:** os contratos dos projetos de Python. Precisa que me
-digas quais são. O resto da toolchain (`pytest` está instalado; `ruff` e `mypy`
-não estão nesta máquina) liga-se da mesma forma que o `norminette`.
+**What is missing, and only this:** the Python project contracts. It needs you to
+tell me which they are. The rest of the toolchain (`pytest` is installed; `ruff`
+and `mypy` are not on this machine) wires in the same way as `norminette`.
 
-### ✅ Fase 7 — Acabamento (concluída 2026-11-30)
+### ✅ Phase 7 — Finishing (completed 2026-11-30)
 
-1. `ft42 --versao` e registo de alterações.
-2. Instalador de uma linha, com o alias.
-3. Modo `--ci` não interativo, para automação.
-4. Verificação de integridade: `ft42 doctor --conteudo` valida os packs todos.
+1. `ft42 --versao` and a changelog.
+2. A one-line installer, with the alias.
+3. A non-interactive `--ci` mode, for automation.
+4. An integrity check: `ft42 doctor --conteudo` validates all the packs.
 
 ---
 
-## Parte 3 — Riscos: tudo o que pode correr mal
+## Part 3 — Risks: everything that can go wrong
 
-Aqui está o que pediste: as possibilidades, e como se evita cada uma. Os riscos
-marcados **medido** já aconteceram nesta máquina.
+Here is what you asked for: the possibilities, and how each is avoided. Risks
+marked **measured** have already happened on this machine.
 
-### Navegação e interface
+### Navigation and interface
 
-| # | Risco | Como se evita |
+| # | Risk | How it is avoided |
 |---|---|---|
-| N1 | Beco sem saída: um ecrã de onde não se volta | Pilha de navegação, e um teste que de cada ecrã chega ao início só com `v` |
-| N2 | A mesma tecla com dois significados em ecrãs diferentes | Tabela única em `ui/keys.py`, com teste de colisão |
-| N3 | Terminal estreito ou redimensionado parte a moldura | Medir a largura a cada desenho; mínimo 40 colunas; testes a 40/80/200 |
-| N4 | **medido** Acentos e emoji desalinham as colunas | Medir largura de exibição, não `len()`; alternativa ASCII quando o terminal não suporta |
-| N5 | Sem cor (pipe, `NO_COLOR`, terminal pobre) fica ilegível | Já resolvido e testado; nunca usar cor como única diferença |
-| N6 | 50 itens não cabem no ecrã | Paginação de 12 + procura `/` |
-| N7 | Ctrl+C a meio perde a tentativa | A tentativa é registada antes de mostrar o veredito; SQLite com WAL |
-| N8 | Quem escreve sem acentos não encontra nada na procura | Normalizar acentos na indexação e na consulta |
-| N9 | A pessoa não sabe o que fazer quando chega | `enter` no início vai direto ao próximo exercício, sem decisões |
+| N1 | Dead end: a screen you cannot come back from | Navigation stack, and a test that from each screen reaches home with `v` alone |
+| N2 | The same key with two meanings on different screens | A single table in `ui/keys.py`, with a collision test |
+| N3 | A narrow or resized terminal breaks the frame | Measure the width on every draw; minimum 40 columns; tests at 40/80/200 |
+| N4 | **measured** Accents and emoji misalign the columns | Measure display width, not `len()`; an ASCII alternative when the terminal does not support it |
+| N5 | No colour (pipe, `NO_COLOR`, poor terminal) becomes unreadable | Already solved and tested; never use colour as the only difference |
+| N6 | 50 items do not fit the screen | Pagination of 12 + `/` search |
+| N7 | Ctrl+C partway loses the attempt | The attempt is recorded before showing the verdict; SQLite with WAL |
+| N8 | Someone who types without accents finds nothing in search | Normalize accents on indexing and on querying |
+| N9 | The person does not know what to do when they arrive | `enter` at home goes straight to the next exercise, no decisions |
 
-### Segurança
+### Security
 
-| # | Risco | Como se evita |
+| # | Risk | How it is avoided |
 |---|---|---|
-| S1 | **medido e corrigido** Uma resposta apagava ficheiros fora da sandbox | `bwrap` com o sistema só de leitura e só a pasta de trabalho escrevível; canário em teste |
-| S2 | **medido e corrigido** `$HOME` apontava para a pasta pessoal real; `rm -rf ~` destruía trabalho | `HOME` e `TMPDIR` passam a apontar para a sandbox nos dois modos |
-| S3 | Máquina sem `bwrap` fica desprotegida | Modo degradado que recusa padrões destrutivos, **e diz que não é uma fronteira de segurança**; o `doctor` avisa e manda instalar |
-| S4 | O filtro de padrões recusa respostas válidas | 13 respostas normais e as 50 soluções de referência testadas contra o filtro |
-| S5 | Fork bomb trava a máquina | Padrão recusado; `--unshare-all` dá namespace de pids próprio; timeout mata o grupo |
-| S6 | Resposta enche o disco | Timeout curto; a sandbox é apagada sempre; considerar quota na Fase 7 |
-| S7 | Resposta vai à internet | `--unshare-all` corta a rede |
-| S8 | Alguém publica o repositório com o progresso dentro | Progresso vive em `~/.ft42/`, nunca no repositório |
+| S1 | **measured and fixed** An answer deleted files outside the sandbox | `bwrap` with a read-only system and only the working folder writable; a canary in a test |
+| S2 | **measured and fixed** `$HOME` pointed at the real home folder; `rm -rf ~` destroyed work | `HOME` and `TMPDIR` now point at the sandbox in both modes |
+| S3 | A machine without `bwrap` is unprotected | A degraded mode that refuses destructive patterns, **and says it is not a security boundary**; `doctor` warns and tells you to install it |
+| S4 | The pattern filter refuses valid answers | 13 normal answers and the 50 reference solutions tested against the filter |
+| S5 | A fork bomb freezes the machine | Pattern refused; `--unshare-all` gives its own pid namespace; the timeout kills the group |
+| S6 | An answer fills the disk | Short timeout; the sandbox is always deleted; consider a quota in Phase 7 |
+| S7 | An answer goes to the internet | `--unshare-all` cuts the network |
+| S8 | Someone publishes the repository with the progress inside | Progress lives in `~/.ft42/`, never in the repository |
 
-### Conteúdo
+### Content
 
-| # | Risco | Como se evita |
+| # | Risk | How it is avoided |
 |---|---|---|
-| C1 | **medido no examshell** Exercício impossível porque falta um ficheiro que o enunciado promete | Teste: a solução de referência passa sempre; se o setup estiver incompleto, falha aqui e não com o aluno |
-| C2 | **medido no examshell** A referência deixa de compilar com um compilador novo | `-std=gnu17` fixo; os testes correm a referência em todos os exercícios |
-| C3 | **medido no examshell** Enunciados copiados do exercício errado | Cada exercício tem casos próprios, e respostas erradas típicas testadas |
-| C4 | Dificuldade fora de ordem | Teste de monotonia por nível, já activo |
-| C5 | Explicação fina que não ensina nada | Mínimo de 80 caracteres em teste; mas a qualidade real só se vê a usar — por isso a tua utilização é parte do plano |
-| C6 | Traduções divergem (pt actualizado, en e fr não) | Teste de paridade de secções entre as três línguas |
-| C7 | Conteúdo desalinha do motor depois de uma mudança | Validação de esquema ao carregar, com o id do exercício na mensagem |
-| C8 | A biblioteca cresce sem fim e nunca fica pronta | Só nasce página que um exercício referencia |
-| C9 | Exercício depende de uma ferramenta que a máquina não tem | `doctor` verifica; o exercício declara o que precisa e é saltado com explicação |
+| C1 | **measured in examshell** An impossible exercise because a file the statement promises is missing | Test: the reference solution always passes; if the setup is incomplete, it fails here and not on the student |
+| C2 | **measured in examshell** The reference stops compiling with a new compiler | `-std=gnu17` fixed; the tests run the reference on every exercise |
+| C3 | **measured in examshell** Statements copied from the wrong exercise | Each exercise has its own cases, and typical wrong answers are tested |
+| C4 | Difficulty out of order | A per-level monotonicity test, already active |
+| C5 | A thin explanation that teaches nothing | A minimum of 80 characters in a test; but real quality only shows in use — hence your usage is part of the plan |
+| C6 | Translations diverge (pt updated, en and fr not) | A section-parity test across the three languages |
+| C7 | Content drifts from the engine after a change | Schema validation on loading, with the exercise id in the message |
+| C8 | The library grows without end and is never done | Only the page an exercise references is born |
+| C9 | An exercise depends on a tool the machine does not have | `doctor` checks; the exercise declares what it needs and is skipped with an explanation |
 
-### Motor
+### Engine
 
-| # | Risco | Como se evita |
+| # | Risk | How it is avoided |
 |---|---|---|
-| M1 | **medido e corrigido** Falso PASS por binário obsoleto | O destino é apagado antes de compilar; teste de regressão |
-| M2 | **medido e corrigido** Falso FAIL por fuga do próprio harness | `core/attribution.py` com a saída real do LeakSanitizer em teste |
-| M3 | **medido e corrigido** Comparar saída com buffers diferentes dá falso negativo | Sempre em processos separados |
-| M4 | **medido e corrigido** Caminho absoluto na saída difere entre os dois lados | Os dois correm sequencialmente no mesmo caminho |
-| M5 | **medido e corrigido** Saída não-zero da referência tratada como exercício quebrado | Só crash ou timeout contam; `grep` sem correspondência é normal |
-| M6 | Locale ou versão de ferramenta muda o resultado | Ambiente fixo (`LC_ALL=C`); `doctor` mostra versões |
-| M7 | Timeout curto numa máquina lenta | Configurável por exercício e por variável; medir antes de fixar |
-| M8 | Processo pendurado sobrevive ao timeout | Mata o grupo, não o filho; teste com neto a escrever num ficheiro |
-| M9 | Base de dados de progresso corrompida | SQLite com WAL; nunca escrever a meio de uma transacção |
-| M10 | Versão de Python diferente | Declarar 3.11+; `tomllib` exige isso; `doctor` verifica |
+| M1 | **measured and fixed** False PASS from a stale binary | The target is deleted before compiling; a regression test |
+| M2 | **measured and fixed** False FAIL from the harness's own leak | `core/attribution.py` with the real LeakSanitizer output in a test |
+| M3 | **measured and fixed** Comparing output with different buffers gives a false negative | Always in separate processes |
+| M4 | **measured and fixed** An absolute path in the output differs between the two sides | Both run sequentially on the same path |
+| M5 | **measured and fixed** A non-zero output from the reference treated as a broken exercise | Only a crash or timeout counts; a `grep` with no match is normal |
+| M6 | A locale or tool version changes the result | A fixed environment (`LC_ALL=C`); `doctor` shows versions |
+| M7 | A short timeout on a slow machine | Configurable per exercise and by variable; measure before fixing |
+| M8 | A hung process survives the timeout | Kill the group, not the child; a test with a grandchild writing to a file |
+| M9 | A corrupted progress database | SQLite with WAL; never write in the middle of a transaction |
+| M10 | A different Python version | Declare 3.11+; `tomllib` requires it; `doctor` checks |
 
-### Projeto
+### Project
 
-| # | Risco | Como se evita |
+| # | Risk | How it is avoided |
 |---|---|---|
-| P1 | Escopo infinito e nunca se termina | Sete fases, cada uma utilizável sozinha; nenhuma precisa da seguinte |
-| P2 | Manutenção sozinho torna-se insustentável | Conteúdo como dados, não código; 225 testes como rede |
-| P3 | Fases 3 e 5 são longas e desmotivam | Ambas entregam por partes: cada página e cada tester vale por si |
-| P4 | Projetos de Python desconhecidos travam a Fase 6 | Isolada no fim; nada depende dela |
-| P5 | Updates do examshell original entram em conflito com o fork | Decidir a política antes da Fase 4: ou se segue o upstream, ou se assume o fork |
-| P6 | Perder trabalho por não commitar | ✅ **fechado.** O fork do examshell está em `9b2f537` com a árvore limpa, e o ft42 tem 16 commits |
+| P1 | Infinite scope and it never ends | Seven phases, each usable on its own; none needs the next |
+| P2 | Maintenance alone becomes unsustainable | Content as data, not code; 225 tests as a net |
+| P3 | Phases 3 and 5 are long and demotivate | Both deliver in pieces: each page and each tester is worth something on its own |
+| P4 | Unknown Python projects block Phase 6 | Isolated at the end; nothing depends on it |
+| P5 | Updates to the original examshell conflict with the fork | Decide the policy before Phase 4: either follow upstream, or own the fork |
+| P6 | Losing work by not committing | ✅ **closed.** The examshell fork is at `9b2f537` with a clean tree, and ft42 has 16 commits |
 
 ---
 
-## Melhorias depois do plano
+## Improvements after the plan
 
-Com o plano percorrido, auditei a ferramenta contra os **quatro requisitos que
-foram declarados no início** — corretude funcional, memory safety, Norma 42 e
-benchmark. Dois estavam ligados; dois não.
+With the plan walked, I audited the tool against the **four requirements declared
+at the start** — functional correctness, memory safety, 42 Norm and benchmark. Two
+were wired in; two were not.
 
-### Memory safety não era verificado em sítio nenhum
+### Memory safety was verified nowhere
 
-Era o maior buraco. As flags do sanitizer existiam em `runner.SANITIZE`, o módulo
-que atribui a culpa existia com 271 linhas e testes a passar, e **nada chamava
-nenhum dos dois**. `Severity.LEAK` só era produzida dentro do módulo que ninguém
-usava. O pipeline limitava-se a dizer ao aluno para correr o sanitizer ele
-próprio.
+It was the biggest hole. The sanitizer flags existed in `runner.SANITIZE`, the
+module that assigns blame existed with 271 lines and passing tests, and **nothing
+called either**. `Severity.LEAK` was only produced inside the module nobody used.
+The pipeline merely told the student to run the sanitizer themselves.
 
-Há agora uma fase `memória` que recompila o harness com
-`-fsanitize=address,undefined`, **recompilando as fontes do aluno** (o `.a` já
-feito não é instrumentável), e passa a saída pelo `Attributor`.
+There is now a `memory` phase that recompiles the harness with
+`-fsanitize=address,undefined`, **recompiling the student's sources** (the
+already-built `.a` is not instrumentable), and passes the output through the
+`Attributor`.
 
-### Uma fuga segue a posse, não o acesso
+### A leak follows ownership, not access
 
-Ao correr a fase pela primeira vez contra o Libft real, apanhei duas coisas.
+Running the phase for the first time against the real Libft, I caught two things.
 
-**A primeira era minha:** o `teste_ft_lstmap.c` passava `NULL` como `del` ao
-`ft_lstclear`. O subject não define esse caso, e a implementação do repositório
-faz `if (!lst || !del) return;` — que não liberta nada. O harness leakava, e o
-sanitizer reportava a fuga no `ft_lstnew` do aluno: **o falso-FAIL da francinette,
-reproduzido por mim**, com a mesma forma e pelo mesmo motivo.
+**The first was mine:** `teste_ft_lstmap.c` passed `NULL` as `del` to
+`ft_lstclear`. The subject does not define that case, and the repository's
+implementation does `if (!lst || !del) return;` — which frees nothing. The harness
+leaked, and the sanitizer reported the leak in the student's `ft_lstnew`:
+**francinette's false FAIL, reproduced by me**, with the same shape and for the
+same reason.
 
-**A segunda era a regra de atribuição.** "Culpar o frame mais interno" está certa
-para um **erro** — quem desreferenciou o ponteiro foi quem o fez. Para uma
-**fuga** está ao contrário: o `ft_strdup` existe *para* alocar, e o que faz é
-entregar a posse ao chamador.
+**The second was the attribution rule.** "Blame the innermost frame" is right for
+an **error** — whoever dereferenced the pointer is the one who did it. For a
+**leak** it is the other way around: `ft_strdup` exists *to* allocate, and what it
+does is hand ownership to the caller.
 
-    malloc ← ft_strdup(aluno) ← teste(harness)
+    malloc ← ft_strdup(student) ← test(harness)
 
-Esta pilha é a mesma em dois casos: o teste não libertou o que recebeu, ou o
-`ft_strdup` perdeu memória lá dentro. **A pilha não os distingue.**
+This stack is the same in two cases: the test did not free what it received, or
+`ft_strdup` lost memory inside. **The stack does not tell them apart.**
 
-Segui a posse — e a fase deixou de apanhar uma sabotagem real (um `malloc(32)`
-perdido dentro do `ft_strdup` passou a sair como culpa do harness). Trocar um
-falso-positivo por um falso-negativo não é resolver.
+I followed ownership — and the phase stopped catching a real sabotage (a lost
+`malloc(32)` inside `ft_strdup` started coming out as the harness's fault). Trading
+a false positive for a false negative is not a solution.
 
-**A resolução é uma premissa verificada.** Se o harness liberta sempre o que
-recebe, o primeiro caso não existe e o que sobra é o aluno. Isso não é uma
-suposição: o harness é nosso, e há agora um teste que o corre inteiro contra o
-Libft real e falha se aparecer **uma** fuga. É esse teste que torna o
-`trust_harness=True` legítimo — e com `False`, para um harness de outra pessoa,
-volta-se a seguir a posse e na dúvida não se culpa ninguém.
+**The resolution is a verified premise.** If the harness always frees what it
+receives, the first case does not exist and what remains is the student. That is
+not an assumption: the harness is ours, and there is now a test that runs it whole
+against the real Libft and fails if **one** leak appears. It is that test that makes
+`trust_harness=True` legitimate — and with `False`, for someone else's harness, we
+go back to following ownership and, when in doubt, blaming nobody.
 
-Validado nas duas direções: o Libft do repositório dá **zero** achados de
-memória e 43/43 funções; um `ft_strdup` que perde 32 bytes lá dentro é apanhado
-e atribuído ao aluno.
+Validated in both directions: the repository's Libft gives **zero** memory
+findings and 43/43 functions; an `ft_strdup` that loses 32 bytes inside is caught
+and attributed to the student.
 
-### E os 70 exames também não verificavam memória
+### And the 70 exams did not check memory either
 
-O mesmo buraco, noutro sítio. Há agora uma passagem com sanitizer que corre
-**depois** de todos os casos passarem — não vale sanitizar código que já se sabe
-que dá a saída errada.
+The same hole, elsewhere. There is now a sanitizer pass that runs **after** all the
+cases pass — it is not worth sanitizing code already known to give the wrong
+output.
 
-E apanha o que importa: **`malloc(strlen(s))` sem o `+1`**, o bug nº1 do libft e
-dos exames. Dá a saída certa (o `'\0'` escrito no byte a mais quase sempre
-pertence a outra coisa do mesmo programa) e não rebenta — passava os 17 casos do
-`ft_strdup` sem uma única queixa. Na moulinette, esse byte pertence a outra
-coisa.
+And it catches what matters: **`malloc(strlen(s))` without the `+1`**, bug #1 of
+the libft and the exams. It gives the right output (the `'\0'` written in the extra
+byte almost always belongs to something else in the same program) and does not
+crash — it passed the 17 `ft_strdup` cases without a single complaint. On the
+moulinette, that byte belongs to something else.
 
-E ao verificar que as 70 referências continuavam a passar — **duas falharam**, o
-que é a verificação que importa, porque uma referência que falha o seu próprio
-teste reprovaria quem acerta:
+And when checking that the 70 references still passed — **two failed**, which is the
+check that matters, because a reference that fails its own test would fail whoever
+gets it right:
 
-- o `main.c` do `ft_split` lê além do array que recebe;
-- o `sandbox` rebenta **de propósito**, porque o exercício é detectar que uma
-  função rebenta.
+- the `ft_split` `main.c` reads past the array it receives;
+- the `sandbox` bursts **on purpose**, because the exercise is to detect that a
+  function bursts.
 
-Ambos no `main.c` do exercício, e ambos atribuídos ao aluno, porque a
-classificação era por **diretório** e a resposta e o `main.c` vivem na mesma
-pasta. Duas correções:
+Both in the exercise's `main.c`, and both attributed to the student, because the
+classification was by **directory** and the answer and the `main.c` live in the
+same folder. Two fixes:
 
-1. o `Attributor` ganhou `harness_files` — **o nome vence o diretório**, que é a
-   única forma de separar dois ficheiros que a compilação põe lado a lado;
-2. a passagem passou a ser **diferencial**: corre-se o sanitizer também sobre a
-   referência e subtrai-se o que ela produz. Um achado que a referência também
-   tem é da natureza do exercício, não do código do aluno. É o mesmo princípio
-   do resto do ft42 — nunca uma expectativa escrita à mão, sempre a diferença
-   contra uma referência no mesmo ambiente.
+1. the `Attributor` gained `harness_files` — **the name beats the directory**,
+   which is the only way to separate two files the compilation places side by side;
+2. the pass became **differential**: the sanitizer is run on the reference too and
+   what it produces is subtracted. A finding the reference also has is of the
+   exercise's nature, not the student's code. It is the same principle as the rest
+   of ft42 — never a hand-written expectation, always the difference against a
+   reference in the same environment.
 
-Depois disto: **0 de 70 referências falham**, e o `malloc` sem o `+1` continua a
-ser apanhado.
+After this: **0 of 70 references fail**, and the `malloc` without the `+1` is still
+caught.
 
-### E depois foi preciso pagar a conta do tempo
+### And then the time bill had to be paid
 
-A passagem com sanitizer quadruplicou a suíte: **200s para 800s**. Compilava e
-corria tudo duas vezes sob ASan, por cada exercício.
+The sanitizer pass quadrupled the suite: **200s to 800s**. It compiled and ran
+everything twice under ASan, per exercise.
 
-Duas medidas, nenhuma delas a enfraquecer a deteção:
+Two measures, neither weakening detection:
 
-- **a referência só corre se o aluno tiver achados.** Se não houver nada para
-  subtrair, não há nada a subtrair — e o caso comum é código limpo. Isto sozinho
-  tirou metade do custo;
-- **as fontes do aluno compilam-se uma vez**, na fase de memória dos projetos. A
-  primeira versão recompilava-as por cada um dos 43 testes do libft, e a
-  avaliação levava **67 segundos em vez de 15**. Numa ferramenta que se corre
-  antes de cada entrega, isso é tempo que se paga muitas vezes.
+- **the reference only runs if the student has findings.** If there is nothing to
+  subtract, there is nothing to subtract — and the common case is clean code. This
+  alone removed half the cost;
+- **the student's sources compile once**, in the projects' memory phase. The first
+  version recompiled them for each of the libft's 43 tests, and the evaluation took
+  **67 seconds instead of 15**. In a tool run before every submission, that is time
+  paid many times over.
 
-Há um teste que mede a avaliação do libft e falha se passar de 45 segundos — o
-que se prende é a ordem de grandeza, não o número.
+There is a test that measures the libft evaluation and fails if it goes past 45
+seconds — what is pinned is the order of magnitude, not the number.
 
-### Código morto, e o que ele esconde
+### Dead code, and what it hides
 
-Procurei funções públicas definidas e nunca referenciadas: **seis**. Quatro eram
-mesmo mortas e saíram:
+I looked for public functions defined and never referenced: **six**. Four were
+really dead and left:
 
-- **`level_of`** era um alias de uma linha para o `level_reached` que a
-  substituiu. Era a função que eu tinha documentado como **errada** — exigia um
-  nível completo — e deixar o nome antigo apontado para o novo é uma armadilha:
-  o nome sugere "o nível em que estás" e alguém ia chamá-lo;
-- **`missing_tools`** e **`consecutive_struggle`** eram ajudantes que o código
-  que os devia usar faz à mão ou de outra forma.
+- **`level_of`** was a one-line alias for the `level_reached` that replaced it. It
+  was the function I had documented as **wrong** — it required a complete level —
+  and leaving the old name pointed at the new one is a trap: the name suggests "the
+  level you are on" and someone would call it;
+- **`missing_tools`** and **`consecutive_struggle`** were helpers the code that
+  should use them does by hand or otherwise.
 
-E duas guardavam conhecimento real, por isso ganharam testes em vez de saírem. **A
-`compile_cpp` nunca tinha funcionado:**
+And two held real knowledge, so they gained tests instead of leaving. **`compile_cpp`
+had never worked:**
 
     cc1plus: error: command-line option '-std=gnu17' is valid for C/ObjC
              but not for C++ [-Werror]
 
-Delegava no `compile_c`, que começa sempre pelas `CFLAGS`. O comentário dizia "as
-CXXFLAGS já trazem um `-std`; o último ganha" — e não há último, porque o
-`-std=gnu17` é **rejeitado antes** de o outro contar. Era código morto e errado ao
-mesmo tempo, que é o que acontece a código que ninguém corre. Os módulos CPP da 42
-exigem `-std=c++98`, e isso é conhecimento que vale guardar — agora guardado e
-provado a compilar e a correr.
+It delegated to `compile_c`, which always starts with the `CFLAGS`. The comment
+said "the CXXFLAGS already carry a `-std`; the last one wins" — and there is no
+last one, because `-std=gnu17` is **rejected before** the other counts. It was dead
+and wrong code at the same time, which is what happens to code nobody runs. The 42
+CPP modules require `-std=c++98`, and that is knowledge worth keeping — now kept and
+proven to compile and run.
 
-A **`relinks`** fica, com a sua lógica extraída: o pipeline tinha a sua própria
-cópia das duas strings do make (`Nothing to be done`, `is up to date`), e duas
-cópias de uma coisa assim significam corrigir uma e esquecer a outra. Há agora um
-`says_nothing_to_do`, e um `relinks_from` para quem já correu o `make` e não deve
-pagar uma terceira compilação.
+**`relinks`** stays, with its logic extracted: the pipeline had its own copy of the
+two make strings (`Nothing to be done`, `is up to date`), and two copies of
+something like that mean fixing one and forgetting the other. There is now a
+`says_nothing_to_do`, and a `relinks_from` for whoever has already run `make` and
+should not pay for a third compilation.
 
-### E a própria ferramenta introduziu um falso-FAIL
+### And the tool itself introduced a false FAIL
 
-O pior tipo de bug, neste projeto. A fase de memória compila
-`ft_strlen.asan.o` dentro de `.ft42-asan/`, e o `check_clean` contava-o: dizia ao
-aluno que o `make clean` dele **não tinha apagado tudo**, quando o que ficou era
-nosso. Com a fase ligada, todos os projetos passaram a ser acusados disso.
+The worst kind of bug, in this project. The memory phase compiles
+`ft_strlen.asan.o` inside `.ft42-asan/`, and `check_clean` counted it: it told the
+student their `make clean` **had not deleted everything**, when what remained was
+ours. With the phase on, every project started being accused of this.
 
-Apanhado por um teste que já existia — `test_um_projeto_que_compila_passa_a_fase_de_build`
-— e que foi escrito precisamente para prender isto. As pastas que começam por
-`.ft42-` deixaram de contar como código do aluno, em todas as fases que procuram
-ficheiros.
+Caught by a test that already existed —
+`test_um_projeto_que_compila_passa_a_fase_de_build` — written precisely to pin
+this. Folders starting with `.ft42-` stopped counting as the student's code, in
+every phase that looks for files.
 
-### E uma fase que rebenta tem de falhar alto
+### And a phase that bursts has to fail loud
 
-A extracção do `says_nothing_to_do` deixou uma variável órfã, e o `NameError`
-**degradou a fase de build em silêncio**: o pipeline apanha excepções e
-reporta-as como aviso de ambiente — o que está certo para quem usa a ferramenta,
-porque um bug meu não deve contar contra o aluno, mas esconde-o de mim.
+Extracting `says_nothing_to_do` left an orphaned variable, and the `NameError`
+**degraded the build phase silently**: the pipeline catches exceptions and reports
+them as an environment warning — which is right for whoever uses the tool, because
+a bug of mine should not count against the student, but it hides it from me.
 
-Só foi apanhado porque outro teste procurava um achado que deixou de aparecer.
-Há agora uma invariante explícita: **nenhuma fase reporta "não correu"**, nem no
-fixture nem nos três projetos reais do repositório.
+It was only caught because another test looked for a finding that stopped
+appearing. There is now an explicit invariant: **no phase reports "did not run"**,
+neither in the fixture nor in the three real projects of the repository.
 
-### O relatório sabia a linha e não a dizia
+### The report knew the line and did not say it
 
-Os achados têm `file` e `line`, e o `Finding.location` que os formata **nunca era
-chamado**. O relatório dizia `Norma: libft.h` quando tinha `libft.h:63` na mão.
-Saber a linha é a diferença entre corrigir e procurar.
+The findings have `file` and `line`, and the `Finding.location` that formats them
+**was never called**. The report said `Norm: libft.h` when it had `libft.h:63` in
+hand. Knowing the line is the difference between fixing and searching.
 
-### E as mensagens tinham de servir o erro que aconteceu
+### And the messages had to serve the error that happened
 
-A primeira versão usava o texto da fuga para tudo. Dizia **"garante um `free` em
-todos os caminhos de saída"** a quem tinha um buffer overflow — uma instrução que
-não resolve nada e manda procurar no sítio errado.
+The first version used the leak text for everything. It said **"make sure there is
+a `free` on every exit path"** to someone with a buffer overflow — an instruction
+that solves nothing and sends them to look in the wrong place.
 
-Cada tipo de erro passou a ter a sua explicação, e são os que aparecem de facto a
-avaliar código da 42: `heap-buffer-overflow` ("quase sempre é um byte: o `+ 1` do
-terminador que falta"), `heap-use-after-free` ("põe o ponteiro a NULL depois de
-libertar"), `double-free`, `SEGV`, `signed-integer-overflow`. Repetir o nome do
-erro não explica nada a quem não o conhece.
+Each error type got its explanation, and they are the ones that actually appear
+when evaluating 42 code: `heap-buffer-overflow` ("it is almost always one byte: the
+missing `+ 1` of the terminator"), `heap-use-after-free` ("set the pointer to NULL
+after freeing"), `double-free`, `SEGV`, `signed-integer-overflow`. Repeating the
+error name explains nothing to whoever does not know it.
 
-E o género concorda: saía **"Este fuga vem do código de teste"**. Um texto que não
-se lê bem perde a confiança de quem o lê, que é precisamente o que este módulo
-existe para ganhar.
+And the gender agrees: it said **"Este fuga vem do código de teste"** (wrong gender
+in Portuguese). Text that does not read well loses the trust of whoever reads it,
+which is precisely what this module exists to earn.
 
-Uma limitação honesta que encontrei a tentar provar isto: os `main.c` dos
-exercícios vieram do examshell e usam buffers folgados — o do `ft_strcpy` aloca
-100 bytes para strings curtas. **Um off-by-one que caia dentro desse buffer não é
-um acesso inválido e o sanitizer não tem nada para apontar.** Apertar os buffers
-tornaria o ft42 mais estrito que o exame, o que é a direcção do falso-FAIL, e por
-isso não se faz. O que a passagem apanha é o que é mesmo inválido: fora do bloco
-alocado, depois do `free`, e o comportamento indefinido que o UBSan vê.
+An honest limitation I found trying to prove this: the exercises' `main.c` came
+from examshell and use generous buffers — the `ft_strcpy` one allocates 100 bytes
+for short strings. **An off-by-one that falls inside that buffer is not an invalid
+access and the sanitizer has nothing to point at.** Tightening the buffers would
+make ft42 stricter than the exam, which is the direction of the false FAIL, so it
+is not done. What the pass catches is what is really invalid: outside the allocated
+block, after the `free`, and the undefined behaviour the UBSan sees.
 
-### O doctor mentia sobre memória
+### The doctor lied about memory
 
-Verificava o `valgrind` com a legenda "detectar fugas de memória", e a ferramenta
-não usa valgrind — usa o ASan, que **não é um binário no PATH**: é uma capacidade
-do compilador mais a `libasan`. Num sistema sem ela, o `-fsanitize=address`
-compila e falha a ligar.
+It checked `valgrind` with the caption "detect memory leaks", and the tool does not
+use valgrind — it uses ASan, which **is not a binary on the PATH**: it is a
+compiler capability plus `libasan`. On a system without it, `-fsanitize=address`
+compiles and fails to link.
 
-O doctor passou a **sondá-la**: compila um programa de três linhas e corre-o.
-Custa 0,09 s e é a única forma honesta de responder. E a fase de memória, quando
-o sanitizer não funciona, **diz que não correu** em vez de passar em silêncio —
-um teste que não corre tem de o dizer, senão lê-se como "não há fugas".
+The doctor now **probes it**: it compiles a three-line program and runs it. It
+costs 0.09 s and is the only honest way to answer. And the memory phase, when the
+sanitizer does not work, **says it did not run** instead of passing silently — a
+test that does not run has to say so, otherwise it reads as "no leaks".
 
-### Benchmark era um aviso binário
+### Benchmark was a binary warning
 
-O push_swap é o único projeto do Common Core em que **o desempenho é a nota**, e
-o verificador dizia só "acima do limite habitual de 700" — o que não diz a nota.
+push_swap is the only Common Core project where **performance is the grade**, and
+the checker only said "above the usual limit of 700" — which does not give the
+grade.
 
-Agora corre **cinco amostras por tamanho**, com sementes fixas (uma falha que não
-se repete não se corrige), e reporta a **pior**, porque uma só amostra diz da
-sorte daquela permutação e não do algoritmo. O relatório dá os pontos da faixa, o
-alvo da faixa seguinte e quantas operações faltam.
+It now runs **five samples per size**, with fixed seeds (a failure that does not
+repeat is not fixed), and reports the **worst**, because a single sample tells of
+that permutation's luck and not of the algorithm. The report gives the band's
+points, the next band's target and how many operations are missing.
 
-O push_swap do repositório tira **nota máxima nas duas faixas**: pior de cinco
-amostras, 637 operações a 100 números (limite 700) e 5302 a 500 (limite 5500).
-Validado ao contrário com um push_swap correcto mas ineficiente: 3060 e 67212
-operações, 0/5 nos dois.
+The repository's push_swap gets **full marks in both bands**: worst of five
+samples, 637 operations at 100 numbers (limit 700) and 5302 at 500 (limit 5500).
+Validated in reverse with a correct but inefficient push_swap: 3060 and 67212
+operations, 0/5 in both.
 
 ---
 
-## Liberdade: a escada orientava e aprisionava
+## Freedom: the ladder guided and imprisoned
 
-O teste de uso disse-o em duas perguntas tuas. A primeira — «porque é que só me
-aparece shell» — era o ecrã inicial. A segunda — «a pessoa deve ter a opção de
-escolher o que quer aprender, LIBERDADE» — era o desenho.
+The usage test said it in two questions of yours. The first — "why do I only see
+shell" — was the start screen. The second — "the person must have the option to
+choose what they want to learn, FREEDOM" — was the design.
 
-### «Só me aparece shell»
+### "I only see shell"
 
-O «a seguir» escolhia **um** exercício, globalmente, e no nível 0 é sempre shell.
-O trilho de Makefile estava aberto **desde o primeiro arranque** — o `make/001`
-só exige saber o que é um terminal — e nada no ecrã o dizia.
+"Next" chose **one** exercise, globally, and at level 0 it is always shell. The
+Makefile track was open **from the first launch** — `make/001` only requires
+knowing what a terminal is — and nothing on the screen said so.
 
-O início mostra agora os outros trilhos que já estão ao alcance, com o id de cada
-um. E o `python/001` deixou de ser oferecido no nível 0: exigia só o terminal, por
-isso aparecia a seguir aos três primeiros exercícios de shell, **marcado «nível 4,
-avançado»**. Isso é incoerente, e contradiz o curso — o Python só começa no
-milestone 2. Passou a exigir `funcao` e `string`.
+The start now shows the other tracks already within reach, with each one's id. And
+`python/001` stopped being offered at level 0: it required only the terminal, so it
+appeared right after the first three shell exercises, **marked "level 4,
+advanced"**. That is incoherent, and contradicts the course — Python only starts at
+milestone 2. It now requires `funcao` and `string`.
 
-### O cadeado era uma parede
+### The padlock was a wall
 
-O ecrã de trancado tinha **uma** saída: «faz o que eu te deixo». E o motor sempre
-soube declarar conceitos — o `Learner.declare` existia e estava testado — mas não
-havia forma de o chamar, e **nada guardava a declaração**: perdia-se ao sair.
+The locked screen had **one** exit: "do what I let you". And the engine always knew
+how to declare concepts — `Learner.declare` existed and was tested — but there was
+no way to call it, and **nothing saved the declaration**: it was lost on exit.
 
-Construí a progressão e esqueci-me da liberdade. O cadeado fica, porque a
-informação é útil — «isto exige coisas que ainda não viste» poupa tempo antes de
-se bater com a cabeça. O que faltava era a porta:
+I built the progression and forgot the freedom. The padlock stays, because the
+information is useful — "this requires things you have not seen yet" saves time
+before you bang your head. What was missing was the door:
 
-| onde | tecla / comando | faz |
+| where | key / command | does |
 |---|---|---|
-| item trancado | `f` | faz este exercício mesmo assim |
-| item trancado | `j` | declara o que falta e destranca o que dele depende |
-| linha de comandos | `ft42 declarar makefile` | 3 → 79 exercícios ao alcance |
-| linha de comandos | `ft42 declarar --nivel 2` | 79 → 147 |
-| linha de comandos | `ft42 declarar --esquecer --tudo` | desfaz |
+| a locked item | `f` | do this exercise anyway |
+| a locked item | `j` | declare what is missing and unlock what depends on it |
+| the command line | `ft42 declarar makefile` | 3 → 79 exercises in reach |
+| the command line | `ft42 declarar --nivel 2` | 79 → 147 |
+| the command line | `ft42 declarar --esquecer --tudo` | undoes it |
 
-As declarações são guardadas numa tabela nova do progresso, arrastam os
-pré-requisitos (quem diz saber ponteiros sabe variáveis, e obrigá-lo a declarar
-as duas coisas é burocracia) e **não contam como conquistado** nos números — o
-texto diz isso em voz alta, porque uma ferramenta que parece deixar fazer batota
-perde a confiança de quem a usa.
+Declarations are saved in a new progress table, pull in prerequisites (declaring
+pointers implies variables, and forcing you to declare both is bureaucracy) and
+**do not count as earned** in the numbers — the text says so out loud, because a
+tool that seems to let you cheat loses the trust of whoever uses it.
 
-**A biblioteca já era livre**, e isso estava certo: as 138 páginas abertas desde o
-primeiro arranque, em qualquer das três línguas.
+**The library was already free**, and that was right: the 138 pages open from the
+first launch, in any of the three languages.
 
-### E um bug de renderização que isto revelou
+### And a rendering bug this revealed
 
-A mensagem «para desfazer: `ft42 declarar --esquecer <conceito>`, ou
-`--esquecer --tudo`» mostrava os backticks do segundo par. A ênfase é renderizada
-**depois** de refluir — os códigos ANSI contam zero colunas e enganariam a medição
-— por isso um `` `código com espaços` `` cortado pela dobra deixava de casar.
+The message "to undo: `ft42 declarar --esquecer <concept>`, or `--esquecer --tudo`"
+showed the backticks of the second pair. The emphasis is rendered **after**
+reflowing — the ANSI codes count zero columns and would fool the measurement — so a
+`` `code with spaces` `` cut by the wrap stopped matching.
 
-Os espaços dentro de um par de backticks passaram a ser espaços que o `textwrap`
-não corta. Vale para as 138 páginas e para todas as mensagens da ferramenta.
+The spaces inside a pair of backticks became spaces `textwrap` does not cut. It
+holds for the 138 pages and for all the tool's messages.
 
 ---
 
-## O início era do shell; passou a ser das escolhas
+## The start belonged to shell; it became the choices
 
-> «a pagina inicial nao tem que ser do shell mas das opcoes do que a pessoa
-> quer fazer»
+> "the start page does not have to be shell's but the options of what the person
+> wants to do"
 
-O ecrã inicial abria com **um** exercício, debaixo do rótulo «a seguir». Esse
-exercício é o primeiro destrancado do nível mais baixo, e o nível mais baixo é
-shell — por isso a ferramenta apresentava-se como um curso de shell. A correção
-anterior juntou-lhe um bloco «também podes começar» por baixo, e isso tratou o
-sintoma: o início continuava a decidir, com as escolhas em letra pequena.
+The start screen opened with **one** exercise, under the label "next". That
+exercise is the first unlocked one at the lowest level, and the lowest level is
+shell — so the tool presented itself as a shell course. The earlier fix added a
+"you can also start" block beneath it, and that treated the symptom: the start
+still decided, with the choices in small print.
 
-O início é agora a pergunta, e a lista inteira:
+The start is now the question, and the whole list:
 
-| nº | opção | o que é |
+| no | option | what it is |
 |---|---|---|
-| 1–4 | os quatro trilhos | shell, Makefile, exames, Python — com as contagens |
-| 5 | exame cronometrado | escolhe o rank e o relógio arranca |
-| 6 | biblioteca | ler sobre um conceito, sempre livre |
-| 7 | projetos | avaliar o que vais entregar |
-| 8 | progresso | o que já fizeste, e onde tropeças |
+| 1–4 | the four tracks | shell, Makefile, exams, Python — with the counts |
+| 5 | timed exam | pick the rank and the clock starts |
+| 6 | library | read about a concept, always free |
+| 7 | projects | evaluate what you are going to submit |
+| 8 | progress | what you have done, and where you stumble |
 
-O `enter` continua a levar ao exercício seguinte, como **uma** das opções, para
-quem não quer escolher nada. O menu não se reorganiza com o progresso — só as
-contagens mudam — porque um menu que muda de forma obriga a reaprender a
-navegação a cada passo, e a navegação é a prioridade número um.
+`enter` still goes to the next exercise, as **one** of the options, for whoever
+does not want to choose anything. The menu does not reorganize with progress — only
+the counts change — because a menu that changes shape forces you to relearn
+navigation at every step, and navigation is priority number one.
 
-As linhas derivam de `TRACK_SPECS` e do conteúdo instalado, e os testes
-perguntam ao menu qual é o número de cada opção em vez de o escreverem à mão:
-quando entrou o quarto trilho, um número fixo num teste passou a abrir outra
-coisa.
+The lines derive from `TRACK_SPECS` and the installed content, and the tests ask
+the menu what each option's number is instead of writing it by hand: when the
+fourth track came in, a number fixed in a test started opening something else.
 
-### Dois ecrãs que só existiam para quem já sabia que existiam
+### Two screens that only existed for whoever already knew they existed
 
-O **modo de exame cronometrado** estava pronto desde a 0.6.0 e só se chegava lá
-pelo comando `ft42 exame`. Tem agora uma opção no menu, que lista os ranks com
-quantos exercícios tem cada um e quantos estão ao alcance. E, ao contrário do
-comando — que recusava um rank todo trancado —, avisa e deixa passar: o cadeado
-é um aviso, não uma parede, e o `f` de cada exercício faz o resto.
+The **timed exam mode** was ready since 0.6.0 and only reachable through the
+`ft42 exame` command. It now has a menu option, which lists the ranks with how many
+exercises each has and how many are in reach. And, unlike the command — which
+refused a fully-locked rank — it warns and lets you through: the padlock is a
+warning, not a wall, and each exercise's `f` does the rest.
 
-O ecrã dos **projetos** devolvia `None` em vez de um passo de navegação, e o
-laço faz `step.message` logo a seguir: escrever um número ali rebentava a
-ferramenta com um `AttributeError`. Um teste varre agora todos os ecrãs e exige
-um `nav.Step` de cada um.
+The **projects** screen returned `None` instead of a navigation step, and the loop
+does `step.message` right after: typing a number there burst the tool with an
+`AttributeError`. A test now sweeps every screen and requires a `nav.Step` from
+each.
 
-### E a língua da biblioteca só se mudava de fora
+### And the library's language could only be changed from outside
 
-O índice da biblioteca **escrevia** a língua activa no topo e não tinha tecla
-para a mudar: a única forma era sair e correr `ft42 lingua fr`. Agora `l` roda
-entre as três, reconstrói o índice de procura (que é construído por língua) e
-guarda a escolha, como o comando.
+The library index **wrote** the active language at the top and had no key to change
+it: the only way was to leave and run `ft42 lingua fr`. Now `l` rotates among the
+three, rebuilds the search index (which is built per language) and saves the
+choice, like the command.
 
-### E a mensagem de confirmação não dobrava
+### And the confirmation message did not wrap
 
-A linha que confirma o que aconteceu («Esse número não está na lista», «Tudo
-trancado neste rank») era escrita com `raw`, que não dobra: uma mensagem
-comprida transbordava num terminal estreito e desalinhava tudo o que vinha
-depois. Passou a ser refluída e com a ênfase renderizada, como o resto.
+The line confirming what happened ("That number is not in the list", "Everything
+locked in this rank") was written with `raw`, which does not wrap: a long message
+overflowed on a narrow terminal and misaligned everything after it. It became
+reflowed and with the emphasis rendered, like the rest.
 
 ---
 
-## Nada está trancado, e a primeira pergunta é a língua
+## Nothing is locked, and the first question is the language
 
-> «quando entro para fazer qualquer outra coisa não consigo, nada tem que
-> estar bloqueado pra começo de conversa»
+> "when I go in to do anything else I cannot, nothing has to be blocked to begin
+> with"
 >
-> «a inicial tem que ser a da escolha dos idiomas»
+> "the first one has to be the language choice"
 
-### A porta que ficou de pé
+### The door that was left standing
 
-A versão anterior tirou a parede do ecrã de trancado e deixou-lhe uma saída
-(`f`, fazer mesmo assim). Continuava errado: **um ecrã à frente do exercício é
-uma porta.** Quem escolhia o `make/030` da lista, ou corria
-`ft42 shell make/030`, não ia para o exercício — ia para um ecrã que explicava
-porque é que não devia ir.
+The previous version removed the wall from the locked screen and left it an exit
+(`f`, do it anyway). It was still wrong: **a screen in front of the exercise is a
+door.** Whoever picked `make/030` from the list, or ran `ft42 shell make/030`, did
+not go to the exercise — they went to a screen explaining why they should not go.
 
-Agora não há ecrã nenhum à frente. A classe `Locked` desapareceu, e com ela a
-tecla `f`: não é preciso pedir licença. O aviso mudou de sítio, não de
-conteúdo — passou para dentro do exercício, ao lado do enunciado:
+Now there is no screen in front at all. The `Locked` class disappeared, and with it
+the `f` key: there is no need to ask permission. The warning moved place, not
+content — it went inside the exercise, next to the statement:
 
 ```
-  ↑ aviso  isto costuma vir depois de: pedir ajuda ao sistema, caminhos,
-           navegar entre pastas, e mais 7. b abre a página do conceito, j diz
-           que já sabes — e ninguém te impede de o fazer agora.
+  ↑ warning  this usually comes after: asking the system for help, paths,
+             navigating between folders, and 7 more. b opens the concept page, j
+             says you already know — and nobody stops you from doing it now.
 ```
 
-O que mudou por arrasto:
+What changed by knock-on:
 
-| antes | agora |
+| before | now |
 |---|---|
-| `🔒` nas listagens | `↑` — «vem acima de onde estás», com legenda no trilho |
-| a lista empurrava o ecrã de trancado | entra no exercício, sempre |
-| `ft42 shell make/030` abria a parede | abre o exercício |
-| `ft42 exame --rank 02` recusava com código 1 | avisa e arranca |
-| `next_exercise` dava `None` sem nada destrancado | recua para o primeiro por resolver |
+| `🔒` in the listings | `↑` — "comes above where you are", with a caption on the track |
+| the list pushed the locked screen | enters the exercise, always |
+| `ft42 shell make/030` opened the wall | opens the exercise |
+| `ft42 exame --rank 02` refused with code 1 | warns and starts |
+| `next_exercise` gave `None` with nothing unlocked | falls back to the first unsolved |
 
-A última linha era uma mentira pequena com efeito grande: o menu oferecia o
-trilho de Exames com `0/70`, e o `enter` respondia «já resolveste tudo o que
-está destrancado aqui». Um menu que oferece um caminho tem de o abrir.
+The last line was a small lie with a big effect: the menu offered the Exams track
+with `0/70`, and `enter` answered "you have already solved everything unlocked
+here". A menu that offers a path has to open it.
 
-O `j` sobreviveu, com outro trabalho: já não destranca nada — nada está
-trancado — mas tira o aviso, acerta a escada e muda o que o `enter` propõe a
-seguir. Continua a não contar como conquistado.
+`j` survived, with another job: it no longer unlocks anything — nothing is locked —
+but removes the warning, adjusts the ladder and changes what `enter` suggests next.
+It still does not count as earned.
 
-### A língua é a primeira pergunta
+### The language is the first question
 
-A biblioteca está em três línguas e a escolha vivia num comando
-(`ft42 lingua fr`) que quem chega não conhece — e, desde a versão anterior,
-também numa tecla dentro da biblioteca, que também não conhece. Quem abria a
-ferramenta lia tudo na língua que alguém decidiu por ele.
+The library is in three languages and the choice lived in a command
+(`ft42 lingua fr`) that newcomers do not know — and, since the previous version,
+also in a key inside the library, which they also do not know. Whoever opened the
+tool read everything in the language someone decided for them.
 
-O primeiro ecrã passou a ser a escolha, com o rótulo nas três línguas, porque
-quem precisa deste ecrã é precisamente quem pode não ler a primeira. Uma vez
-só: depois de escolher, o ecrã **troca-se** pelo menu (`nav.replace`, novo) em
-vez de ficar debaixo dele — senão o `i` (início) voltava à escolha da língua
-para sempre.
+The first screen became the choice, with the label in all three languages, because
+whoever needs this screen is precisely whoever may not read the first one. Once
+only: after choosing, the screen is **replaced** by the menu (`nav.replace`, new)
+instead of staying beneath it — otherwise `i` (home) went back to the language
+choice forever.
 
-E diz a verdade sobre o que há: a biblioteca está nas três línguas, os
-enunciados dos exercícios estão em português.
+And it tells the truth about what exists: the library is in three languages, the
+exercise statements are in Portuguese.
 
-### E um bug de renderização, outra vez na dobra
+### And a rendering bug, again at the wrap
 
-O enunciado do `make/030` mostrava os asteriscos do negrito. A ênfase é
-renderizada **depois** de refluir (os códigos ANSI contam zero colunas e
-enganariam a medição) e é renderizada linha a linha: um `**assim**` partido
-pela dobra ficava com a abertura numa linha e o fecho na outra, e nenhuma das
-duas casava.
+The `make/030` statement showed the bold's asterisks. The emphasis is rendered
+**after** reflowing (the ANSI codes count zero columns and would fool the
+measurement) and is rendered line by line: a `**like this**` split by the wrap
+ended up with the opening on one line and the closing on the other, and neither
+matched.
 
-A dobra passou a fechar e a reabrir o par que corta. Só quando o parágrafo tem
-o delimitador em número **par**, para um asterisco solto numa frase («2 * 3»)
-não abrir um par que nunca existiu; e nunca em linhas de código, onde
-`char **argv` não é ênfase nenhuma.
+The wrap now closes and reopens the pair it cuts. Only when the paragraph has the
+delimiter in an **even** number, so a loose asterisk in a sentence ("2 * 3") does
+not open a pair that never existed; and never in code lines, where `char **argv` is
+no emphasis at all.
 
 ---
 
-## Acertar segue para o seguinte
+## Getting it right goes to the next one
 
-> «e fazendo os exercícios quando a mesma estiver correcta o programa passa
-> automaticamente para o próximo exercício»
+> "and doing the exercises, when it is correct the program automatically goes to
+> the next exercise"
 
-Uma resposta certa mostrava `✔ correcto` e ficava ali. Para continuar era
-preciso `v` para voltar à lista e escolher o número seguinte — vinte exercícios
-de seguida eram vinte desvios pelo mesmo caminho.
+A correct answer showed `✔ correct` and stayed there. To continue you needed `v` to
+go back to the list and pick the next number — twenty exercises in a row were twenty
+detours down the same path.
 
-Agora a resposta certa **troca** o ecrã pelo exercício seguinte, com a
-confirmação e a explicação por cima:
+Now the correct answer **replaces** the screen with the next exercise, with the
+confirmation and the explanation on top:
 
 ```
- › ✔ correcto — Onde estou? resolvido, 2/2 casos. pwd significa print
- working directory.
+ › ✔ correct — Where am I? solved, 2/2 cases. pwd means print working directory.
 
- A seguir: 002 O que está aqui dentro?.
+ Next: 002 What is in here?.
 ```
 
-Quatro decisões dentro disto:
+Four decisions inside this:
 
-**A explicação vem na mensagem**, e não é um extra. Até aqui, o texto que ensina
-o conceito só aparecia a quem falhasse três vezes: quem acertava à primeira
-nunca o lia. É a parte deste trabalho que ensina mais, e estava escondida atrás
-do erro.
+**The explanation comes in the message**, and is not an extra. Until now, the text
+that teaches the concept only appeared to whoever failed three times: whoever got
+it right first never read it. It is the part of this work that teaches the most, and
+it was hidden behind the error.
 
-**É um `replace`, não um `push`.** Resolver trinta exercícios de seguida não
-deve deixar trinta ecrãs na pilha — e o `v` tem de voltar à lista, não ao
-exercício que acabou de ser resolvido.
+**It is a `replace`, not a `push`.** Solving thirty exercises in a row should not
+leave thirty screens on the stack — and `v` has to go back to the list, not to the
+exercise just solved.
 
-**O seguinte fica no mesmo trilho**, e nos exames no mesmo **rank**: uma sessão
-cronometrada do rank 02 não pode atirar a pessoa para o 05 a meio.
+**The next one stays on the same track**, and in exams on the same **rank**: a timed
+rank-02 session cannot throw the person into 05 partway.
 
-**O avanço procura para a frente e depois dá a volta.** Quem salta o 003 e
-resolve o 004 não deve ser mandado para trás a cada acerto; mas também não deve
-ficar sem o 003 quando o trilho chegar ao fim.
+**The advance searches forward and then wraps around.** Whoever skips 003 and solves
+004 should not be sent back on every correct answer; but neither should they be left
+without 003 when the track reaches the end.
 
-E o tempo só aparece quando diz alguma coisa: «resolvido em 0s» é ruído, e quem
-levou três minutos num exercício quer saber.
+And the time only appears when it says something: "solved in 0s" is noise, and
+whoever spent three minutes on an exercise wants to know.
 
 ---
 
-## O que fazer agora
+## What to do now
 
-**Uma coisa, e só uma:** dizer-me quais são os projetos de Python a partir do
-milestone 2.
+**One thing, and only one:** tell me which the Python projects from milestone 2 are.
 
-Tudo o resto está feito. O motor de Python está construído e testado — o oráculo,
-o trilho de dez exercícios, as nove páginas de biblioteca — porque nada disso
-dependia da resposta. O que depende é o **contrato de cada projeto**: a lista de
-ficheiros obrigatórios, os imports proibidos, o comando que corre os testes. Essa
-parte não dá para escrever sem saber quais são os projetos, da mesma forma que o
-contrato do libft não daria para escrever sem saber que funções o subject pede.
+Everything else is done. The Python engine is built and tested — the oracle, the
+ten-exercise track, the nine library pages — because none of that depended on the
+answer. What depends is **each project's contract**: the list of mandatory files,
+the forbidden imports, the command that runs the tests. That part cannot be written
+without knowing which the projects are, the same way the libft contract could not be
+written without knowing which functions the subject asks for.
 
-Quando disseres os nomes, cada contrato é um `subject.toml` como os outros cinco.
+When you say the names, each contract is a `subject.toml` like the other five.
 
-### O que ficou feito
+### What got done
 
-| Fase | Estado |
+| Phase | Status |
 |---|---|
-| 1 Navegação | ✅ |
-| 2 Makefile, 50 exercícios | ✅ |
-| 3 Biblioteca, 138 páginas em pt/en/fr | ✅ |
-| 4 Exames, 70 exercícios e modo cronometrado | ✅ |
-| 5 Cinco contratos de projeto | ✅ |
-| 6 Python | 🔶 motor feito; faltam os nomes dos projetos |
-| 7 Acabamento | ✅ |
+| 1 Navigation | ✅ |
+| 2 Makefile, 50 exercises | ✅ |
+| 3 Library, 138 pages in pt/en/fr | ✅ |
+| 4 Exams, 70 exercises and timed mode | ✅ |
+| 5 Five project contracts | ✅ |
+| 6 Python | 🔶 engine done; the project names are missing |
+| 7 Finishing | ✅ |
 
-180 exercícios em quatro trilhos (592 casos), 87 conceitos na escada, 138 páginas
-de biblioteca em três línguas, 5 contratos de projeto, e 508 funções de teste —
-783 casos contando os parametrizados.
+180 exercises in four tracks (592 cases), 87 concepts on the ladder, 138 library
+pages in three languages, 5 project contracts, and 508 test functions —
+783 cases counting the parametrized ones.
