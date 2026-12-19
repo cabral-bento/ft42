@@ -1,8 +1,7 @@
-"""Testes do comando e do laço de navegação.
+"""Tests for the command and the navigation loop.
 
-O laço é o mesmo para qualquer ecrã, por isso testá-lo uma vez cobre as teclas
-globais em todos: `v`, `i`, `/`, `?` e `q` não são reimplementadas por ecrã
-nenhum.
+The loop is the same for any screen, so testing it once covers the global keys
+on all of them: `v`, `i`, `/`, `?` and `q` are not reimplemented by any screen.
 """
 
 from __future__ import annotations
@@ -26,12 +25,12 @@ def db(tmp_path) -> Path:
 
 @pytest.fixture(autouse=True)
 def lingua_ja_escolhida(tmp_path, monkeypatch) -> Path:
-    """Por omissão, os testes correm como quem já escolheu a língua.
+    """By default, the tests run as someone who has already chosen the language.
 
-    O primeiro ecrã de quem chega é a escolha da língua, e sem isto cada teste
-    dependia do ficheiro `~/.ft42/lang` **da máquina**: metade da suite
-    passava ou falhava conforme quem a corria. E nenhum teste escreve na
-    configuração de verdade.
+    The first screen for a newcomer is the language choice, and without this
+    each test depended on the **machine's** `~/.ft42/lang` file: half the suite
+    passed or failed depending on who ran it. And no test writes to the real
+    config.
     """
     from ft42 import app
 
@@ -46,11 +45,11 @@ def run(db: Path, *args: str) -> int:
 
 
 def unlock(db: Path, upto: int) -> None:
-    """Marca os exercícios anteriores como resolvidos, para destrancar o alvo.
+    """Marks the earlier exercises as solved, to unlock the target.
 
-    Sem isto, `shell 22` abre o ecrã de trancado em vez do exercício — o que é
-    o comportamento certo para quem acaba de chegar, mas não é o que se quer
-    testar aqui.
+    Without this, `shell 22` opens the locked screen instead of the exercise —
+    which is the right behaviour for a newcomer, but not what we want to test
+    here.
     """
     from ft42.core.progress import Progress
 
@@ -60,7 +59,7 @@ def unlock(db: Path, upto: int) -> None:
 
 
 def typing(monkeypatch, *respostas: str) -> None:
-    """Encadeia respostas ao `input`, acabando sempre em sair."""
+    """Chains answers to `input`, always ending in quit."""
     fila = iter([*respostas, "q"])
 
     def fake(_prompt=""):
@@ -72,11 +71,11 @@ def typing(monkeypatch, *respostas: str) -> None:
 
 
 def menu(db: Path, chave: str) -> str:
-    """O número de uma opção do início, derivado do menu.
+    """The number of a start option, derived from the menu.
 
-    Escrever o número à mão prende o teste à posição: quando entrou o quarto
-    trilho, um número escrito à mão passou a abrir outra coisa. O menu é dados,
-    por isso pergunta-se-lhe.
+    Writing the number by hand ties the test to the position: when the fourth
+    track came in, a hand-written number started opening something else. The
+    menu is data, so it is asked.
     """
     from ft42 import app
     from ft42.ui import screens
@@ -91,7 +90,7 @@ def menu(db: Path, chave: str) -> str:
 
 
 # ===========================================================================
-#  Comandos de consulta
+#  Query commands
 # ===========================================================================
 
 
@@ -99,8 +98,8 @@ def test_doctor(db, capsys):
     code = run(db, "doctor")
     out = capsys.readouterr().out
     assert code == 0, "faltam ferramentas nesta máquina"
-    #: Derivado dos trilhos: o sumário do doctor é construído a partir deles,
-    #: e os números crescem com cada lote de conteúdo.
+    #: Derived from the tracks: the doctor's summary is built from them, and the
+    #: numbers grow with each batch of content.
     from ft42 import app
     from ft42.ui.screen import Palette
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
@@ -109,8 +108,8 @@ def test_doctor(db, capsys):
             for nome, rotulo, _ in app.TRACK_SPECS
         )
     assert esperado in out
-    #: Derivado da escada: um conceito novo entra com cada lote de conteúdo,
-    #: e um 87 escrito à mão obrigava a editar o teste em vez de verificar.
+    #: Derived from the ladder: a new concept comes in with each batch of
+    #: content, and a hand-written 87 forced editing the test instead of checking.
     from ft42.core.content import load_concepts
     from ft42.core.content import DEFAULT_PACKS
     quantos = len(load_concepts(DEFAULT_PACKS / "curriculum.toml"))
@@ -131,10 +130,10 @@ def test_list_mostra_os_dois_trilhos(db, capsys):
 
 
 def test_list_marca_o_que_vem_acima_do_nivel(db, capsys):
-    """Sem cadeado: nada está trancado, e um cadeado dizia o contrário.
+    """No padlock: nothing is locked, and a padlock said the opposite.
 
-    A seta diz o que é verdade — isto vem acima de onde estás — e não impede
-    nada.
+    The arrow says what is true — this comes above where you are — and stops
+    nothing.
     """
     run(db, "list")
     out = capsys.readouterr().out
@@ -160,7 +159,7 @@ def test_shell_com_exercicio_inexistente(db, capsys):
 
 
 # ===========================================================================
-#  O laço: as teclas globais
+#  The loop: the global keys
 # ===========================================================================
 
 
@@ -173,7 +172,7 @@ def test_inicio_desenha_e_sai(db, capsys, monkeypatch):
 
 
 def test_enter_no_inicio_abre_o_proximo_exercicio(db, capsys, monkeypatch):
-    """N9: o caso comum não exige uma única decisão."""
+    """N9: the common case does not require a single decision."""
     typing(monkeypatch, "")
     run(db)
     out = capsys.readouterr().out
@@ -184,7 +183,7 @@ def test_voltar_regressa_ao_inicio(db, capsys, monkeypatch):
     typing(monkeypatch, "", "v")
     run(db)
     out = capsys.readouterr().out
-    # O último ecrã desenhado antes de sair é o início outra vez.
+    # The last screen drawn before quitting is the start again.
     assert out.count("O QUE QUERES FAZER") >= 2
 
 
@@ -224,7 +223,7 @@ def test_interrupcao_sai_limpo(db, monkeypatch):
 
 
 # ===========================================================================
-#  Procura
+#  Search
 # ===========================================================================
 
 
@@ -252,23 +251,23 @@ def test_resultado_da_procura_abre_o_exercicio(db, capsys, monkeypatch):
 
 
 # ===========================================================================
-#  Trilhos e listas
+#  Tracks and lists
 # ===========================================================================
 
 
 def test_os_trilhos_aparecem_todos(db, capsys, monkeypatch):
-    """E aparecem **no início**, sem se carregar em nada.
+    """And they appear **at the start**, without pressing anything.
 
-    Derivado de `TRACK_SPECS`: um trilho novo entra no menu por acrescentar
-    uma linha lá, e este teste cobre-o sem se mexer aqui.
+    Derived from `TRACK_SPECS`: a new track enters the menu by adding a line
+    there, and this test covers it without touching here.
     """
     from ft42 import app
 
     typing(monkeypatch)
     run(db)
     out = capsys.readouterr().out
-    #: Os rótulos são chaves do catálogo desde que a interface passou a falar
-    #: três línguas; o que aparece no ecrã é a tradução.
+    #: The labels are catalogue keys since the interface started speaking three
+    #: languages; what appears on screen is the translation.
     for _, rotulo, _ in app.TRACK_SPECS:
         assert texto(rotulo, "pt") in out, rotulo
     for nome in ("Exame cronometrado", "Biblioteca", "Projetos", "Progresso"):
@@ -276,11 +275,11 @@ def test_os_trilhos_aparecem_todos(db, capsys, monkeypatch):
 
 
 def test_o_que_falta_aparece_marcado_como_tal(db, capsys, monkeypatch):
-    """Esconder o que falta faz a ferramenta parecer menor do que é e deixa a
-    pessoa sem saber o que vem.
+    """Hiding what is missing makes the tool look smaller than it is and leaves
+    the person not knowing what comes.
 
-    A lista `PLANNED` está vazia hoje, por isso o teste injecta uma entrada: o
-    que se verifica é o mecanismo, não o conteúdo de agora.
+    The `PLANNED` list is empty today, so the test injects an entry: what is
+    checked is the mechanism, not today's content.
     """
     from ft42.ui import screens
 
@@ -295,10 +294,10 @@ def test_o_que_falta_aparece_marcado_como_tal(db, capsys, monkeypatch):
 
 
 def test_biblioteca_abre_do_inicio(db, capsys, monkeypatch):
-    """A biblioteca é uma das opções do início, como tudo o resto.
+    """The library is one of the start options, like everything else.
 
-    O número era escrito à mão, e ao entrar um quarto trilho este teste passou a
-    abrir o trilho de Python em vez da biblioteca.
+    The number was hand-written, and when a fourth track came in this test
+    started opening the Python track instead of the library.
     """
     typing(monkeypatch, menu(db, "biblioteca"))
     run(db)
@@ -326,7 +325,7 @@ def test_percurso_de_um_projeto_mostra_o_caminho(db, capsys):
 
 
 def test_percurso_aceita_a_pasta_do_subject(db, capsys):
-    """O `py00` é como a pessoa chama o Growing Code."""
+    """`py00` is what the person calls the Growing Code."""
     assert run(db, "percurso", "py00") == 0
     out = capsys.readouterr().out
     assert "Growing Code" in out
@@ -340,7 +339,7 @@ def test_percurso_de_um_projeto_que_nao_existe(db, capsys):
 
 
 def test_o_menu_abre_o_percurso(db, capsys, monkeypatch):
-    """A primeira opção do início é o percurso, e leva ao mapa."""
+    """The first start option is the path, and it leads to the map."""
     typing(monkeypatch, menu(db, "percurso"))
     run(db)
     out = capsys.readouterr().out
@@ -407,17 +406,17 @@ def test_um_trilho_por_construir_avisa(db, capsys, monkeypatch):
 
 
 def test_os_projetos_sao_alcancaveis_pelo_menu(db, capsys, monkeypatch):
-    """Os cinco contratos existiam e só eram alcançáveis pelo comando.
+    """The five contracts existed and were only reachable by the command.
 
-    Numa ferramenta cuja primeira prioridade é a navegação, uma parte que só
-    existe se já souberes que existe não conta.
+    In a tool whose first priority is navigation, a part that only exists if you
+    already know it exists does not count.
     """
     typing(monkeypatch, menu(db, "projetos"))
     run(db)
     out = capsys.readouterr().out
     assert "projetos" in out
     assert "CONTRATOS" in out
-    # As cinco formas diferentes que os projetos do Common Core têm.
+    # The five different shapes the Common Core projects have.
     for nome in ("Libft", "ft_printf", "push_swap", "get_next_line",
                  "Born2beroot"):
         assert nome in out, nome
@@ -456,10 +455,10 @@ def test_filtro_roda(db, capsys, monkeypatch):
 
 
 def test_um_exercicio_acima_do_nivel_abre_e_avisa(db, capsys, monkeypatch):
-    """Escolher um exercício da lista **entra** nele, sempre.
+    """Choosing an exercise from the list **enters** it, always.
 
-    Havia um ecrã à frente, e um ecrã à frente é uma porta: quem entrava para
-    fazer outra coisa não conseguia. O aviso passou para dentro do exercício.
+    There was a screen in front, and a screen in front is a door: whoever came
+    in to do something else could not. The warning moved inside the exercise.
     """
     typing(monkeypatch, menu(db, "shell"), "n", "n", "1")
     run(db)
@@ -467,12 +466,12 @@ def test_um_exercicio_acima_do_nivel_abre_e_avisa(db, capsys, monkeypatch):
     assert "aviso" in out
     assert "costuma vir depois de" in out
     assert "ninguém te impede" in out
-    #: E o enunciado está lá: entrou no exercício, não numa parede.
+    #: And the statement is there: it entered the exercise, not a wall.
     assert "Escreve a resposta" in out or "Escreve o ficheiro" in out
 
 
 # ===========================================================================
-#  Resolver um exercício
+#  Solving an exercise
 # ===========================================================================
 
 
@@ -540,7 +539,7 @@ def test_saltar_volta_a_lista(db, monkeypatch):
 
 
 def test_resposta_de_varias_linhas(db, capsys, monkeypatch):
-    """Os exercícios 043 em diante precisam de várias linhas."""
+    """Exercises 043 onward need several lines."""
     unlock(db, 43)
     typing(
         monkeypatch,
@@ -563,9 +562,9 @@ def test_cancelar_a_resposta_nao_conta_tentativa(db, capsys, monkeypatch):
     def fake(_p=""):
         chamadas["n"] += 1
         if chamadas["n"] == 1:
-            return ""          # enter: começa a responder
+            return ""          # enter: starts answering
         if chamadas["n"] == 2:
-            raise KeyboardInterrupt  # cancela a resposta
+            raise KeyboardInterrupt  # cancels the answer
         return "q"
 
     monkeypatch.setattr("builtins.input", fake)
@@ -577,7 +576,7 @@ def test_cancelar_a_resposta_nao_conta_tentativa(db, capsys, monkeypatch):
 
 
 # ===========================================================================
-#  Conceitos
+#  Concepts
 # ===========================================================================
 
 
@@ -597,16 +596,16 @@ def test_progress_desenha_a_escada(db, capsys, monkeypatch):
 
 
 # ===========================================================================
-#  Escrever a resposta sem mudar de modo
+#  Writing the answer without changing mode
 # ===========================================================================
 
 
 def test_resposta_de_uma_linha_submete_logo(db, capsys, monkeypatch):
-    """Quem escreve `pwd` e carrega enter espera que algo aconteça.
+    """Whoever types `pwd` and presses enter expects something to happen.
 
-    A primeira versão exigia carregar enter primeiro e só depois escrever, o
-    que criava dois modos invisíveis: numa travessia de teste, `ls` — resposta
-    válida ao exercício 002 — foi lido como tecla desconhecida.
+    The first version required pressing enter first and only then typing, which
+    created two invisible modes: in a test traversal, `ls` — a valid answer to
+    exercise 002 — was read as an unknown key.
     """
     typing(monkeypatch, "pwd")
     run(db, "shell", "1")
@@ -623,7 +622,7 @@ def test_resposta_de_duas_letras_nao_e_lida_como_tecla(db, capsys, monkeypatch):
 
 
 def test_tecla_de_uma_letra_continua_a_ser_tecla(db, capsys, monkeypatch):
-    """Nenhum comando de shell tem uma letra só, por isso `p` é sempre pista."""
+    """No shell command has a single letter, so `p` is always a hint."""
     typing(monkeypatch, "p")
     run(db, "shell", "1")
     assert "pista:" in capsys.readouterr().out
@@ -657,7 +656,7 @@ def test_linha_que_acaba_em_pipe_continua(db, monkeypatch):
 
 
 # ===========================================================================
-#  Exercícios que são um ficheiro inteiro
+#  Exercises that are a whole file
 # ===========================================================================
 
 
@@ -671,10 +670,10 @@ def unlock_all_but_exams(db: Path) -> None:
 
 
 def test_ficheiro_de_c_aceita_linhas_em_branco(db, capsys, monkeypatch):
-    """A Norma da 42 exige uma linha em branco depois das declarações.
+    """The 42 Norm requires a blank line after the declarations.
 
-    A primeira versão usava a linha vazia para submeter, e por isso submetia
-    três linhas de uma função de oito — e dizia que o código não compilava.
+    The first version used the blank line to submit, and so it submitted three
+    lines of an eight-line function — and said the code did not compile.
     """
     unlock_all_but_exams(db)
     typing(
@@ -682,13 +681,13 @@ def test_ficheiro_de_c_aceita_linhas_em_branco(db, capsys, monkeypatch):
         "int\tft_strlen(char *str)",
         "{",
         "\tint\ti;",
-        "",                       # a linha em branco faz parte do ficheiro
+        "",                       # the blank line is part of the file
         "\ti = 0;",
         "\twhile (str[i])",
         "\t\ti++;",
         "\treturn (i);",
         "}",
-        ".",                      # o ponto sozinho é que submete
+        ".",                      # the lone dot is what submits
     )
     run(db, "shell", "exame/020-ft_strlen")
     out = capsys.readouterr().out
@@ -723,7 +722,7 @@ def test_exame_diz_que_ficheiro_escrever(db, capsys, monkeypatch):
 
 
 # ===========================================================================
-#  Versão, validação de conteúdo e instalador
+#  Version, content validation and installer
 # ===========================================================================
 
 
@@ -746,12 +745,12 @@ def test_changelog_esta_ordenado():
 
 
 def test_doctor_ci_valida_o_conteudo(db, capsys):
-    """É o que uma máquina corre antes de confiar numa versão nova."""
+    """It is what a machine runs before trusting a new version."""
     code = main(["--db", str(db), "--no-color", "--ci", "doctor"])
     out = capsys.readouterr().out
     assert "VALIDAÇÃO DO CONTEÚDO" in out
-    #: Derivado dos trilhos: o `--ci` valida cada pack e escreve
-    #: `feitos/total`, e os totais crescem com cada lote de conteúdo.
+    #: Derived from the tracks: `--ci` validates each pack and writes
+    #: `done/total`, and the totals grow with each batch of content.
     from ft42 import app
     from ft42.ui.screen import Palette
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
@@ -780,13 +779,13 @@ def test_instalador_tem_sintaxe_valida():
 
 
 def test_instalador_liga_em_vez_de_copiar():
-    """Uma ligação para onde o repositório está, não uma cópia nem um alias.
+    """A link to where the repository is, not a copy nor an alias.
 
-    Era um alias no `.bashrc`, e isso falhou de duas formas ao mesmo tempo:
-    não existe no fish (nem em scripts, nem num Makefile), e **ganha ao PATH**
-    — quando o repositório mudou de pasta, o alias ficou a apontar para um
-    caminho apagado e o comando deixou de funcionar com a ligação correcta
-    instalada. Por isso o instalador liga, e tira o alias velho se o encontrar.
+    It was an alias in `.bashrc`, and that failed in two ways at once: it does
+    not exist in fish (nor in scripts, nor in a Makefile), and it **wins over
+    PATH** — when the repository changed folder, the alias ended up pointing at
+    a deleted path and the command stopped working with the correct link
+    installed. So the installer links, and removes the old alias if it finds it.
     """
     raiz = Path(__file__).resolve().parents[1]
     texto = (raiz / "instalar.sh").read_text()
@@ -798,14 +797,14 @@ def test_instalador_liga_em_vez_de_copiar():
 
 
 # ===========================================================================
-#  Sessão de exame cronometrada
+#  Timed exam session
 # ===========================================================================
 
 
 def test_exame_cronometrado_mostra_o_relogio(db, capsys, monkeypatch):
-    """O exame real é cronometrado, e praticar sem relógio treina a parte
-    errada: saber resolver um exercício em vinte minutos é diferente de saber
-    resolvê-lo."""
+    """The real exam is timed, and practising without a clock trains the wrong
+    part: knowing how to solve an exercise in twenty minutes is different from
+    knowing how to solve it."""
     unlock_all_but_exams(db)
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear",
@@ -835,7 +834,7 @@ def test_rank_inexistente_lista_os_que_ha(db, capsys):
 
 
 def test_exame_acima_do_nivel_avisa_e_deixa_entrar(db, capsys, monkeypatch):
-    """Recusava quando nada estava ao alcance. Nada está trancado: avisa."""
+    """It refused when nothing was within reach. Nothing is locked: it warns."""
     typing(monkeypatch)
     assert main(["--db", str(db), "--no-color", "--no-clear",
                  "exame", "--rank", "02"]) == 0
@@ -865,7 +864,7 @@ def test_o_relogio_conta_para_baixo(tmp_path):
 
 
 def test_o_trilho_aceita_um_prefixo_de_rank(tmp_path):
-    """`exame/02` dá só os do rank 02, que é o que a sessão cronometrada usa."""
+    """`exame/02` gives only the rank 02 ones, which is what the timed session uses."""
     from ft42 import app
     from ft42.ui.screen import Palette
 
@@ -877,7 +876,7 @@ def test_o_trilho_aceita_um_prefixo_de_rank(tmp_path):
 
 
 # ===========================================================================
-#  `ft42 ler` tem de ser tolerante
+#  `ft42 ler` has to be tolerant
 # ===========================================================================
 
 
@@ -894,9 +893,9 @@ def _resolver(db, pedido):
     "pedido,esperado",
     [
         ("ponteiro", "ponteiro"),
-        # O nome do conceito `ponteiro` é literalmente "ponteiros". Sem a
-        # passagem pelo nome exacto, isto dava três candidatos -- e o README
-        # deste projeto dava `ft42 ler ponteiros` como exemplo.
+        # The `ponteiro` concept's name is literally "ponteiros". Without the
+        # pass by exact name, this gave three candidates -- and this project's
+        # README gave `ft42 ler ponteiros` as an example.
         ("ponteiros", "ponteiro"),
         ("  ponteiro  ", "ponteiro"),
         ("PONTEIRO", "ponteiro"),
@@ -904,9 +903,9 @@ def _resolver(db, pedido):
         ("aritmética", "aritmetica-ponteiros"),
         ("ponteiros para ponteiros", "ponteiro-ponteiro"),
         ("malloc", "malloc"),
-        # A página **de** um assunto ganha às que o mencionam: desde que o
-        # trilho de Python trouxe "Python: condições e ciclos", `ler ciclos`
-        # tinha dois candidatos e não resolvia nenhum.
+        # The page **about** a subject wins over those that mention it: since
+        # the Python track brought "Python: condições e ciclos", `ler ciclos`
+        # had two candidates and resolved none.
         ("ciclos", "ciclo"),
         ("condicoes", "condicao"),
         ("strings", "string"),
@@ -921,8 +920,8 @@ def test_ler_resolve(db, pedido, esperado):
 
 
 def test_ler_ambiguo_mostra_as_opcoes(db, capsys):
-    """`make` dá para dez páginas. Mostrar a lista é a resposta certa;
-    recusar sem dizer nada não é."""
+    """`make` maps to ten pages. Showing the list is the right answer; refusing
+    without saying anything is not."""
     alvo, varias = _resolver(db, "make")
     assert alvo is None
     assert len(varias) > 5
@@ -941,22 +940,22 @@ def test_ler_inexistente_aponta_para_o_indice(db, capsys):
 
 
 # ===========================================================================
-#  «só me aparece shell» — o início é um menu de escolhas
+#  «only shell shows up» — the start is a menu of choices
 # ===========================================================================
 
 
 def test_o_inicio_oferece_todos_os_caminhos_desde_a_primeira_vez(
     db, capsys, monkeypatch
 ):
-    """Numa base **vazia**, o início mostra tudo o que há para fazer.
+    """On an **empty** database, the start shows everything there is to do.
 
-    A primeira versão abria com «a seguir» e **um** exercício: sempre o
-    primeiro destrancado do nível mais baixo, que é shell. Quem abria a
-    ferramenta via shell e mais nada — e a pergunta foi exactamente essa.
+    The first version opened with «next» and **one** exercise: always the first
+    unlocked one of the lowest level, which is shell. Whoever opened the tool
+    saw shell and nothing else — and that was exactly the question.
 
-    O remendo de então acrescentou um bloco «também podes começar» por baixo do
-    exercício. Continuava errado de origem: o início decidia, e as escolhas
-    eram a nota de pé de página. Agora é ao contrário.
+    The patch of the time added a «you can also start» block below the
+    exercise. It was still wrong at the root: the start decided, and the
+    choices were the footnote. Now it is the other way round.
     """
     from ft42 import app
 
@@ -964,18 +963,18 @@ def test_o_inicio_oferece_todos_os_caminhos_desde_a_primeira_vez(
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert "O QUE QUERES FAZER" in out
-    #: Os rótulos são chaves do catálogo desde que a interface passou a falar
-    #: três línguas; o que aparece no ecrã é a tradução.
+    #: The labels are catalogue keys since the interface started speaking three
+    #: languages; what appears on screen is the translation.
     for _, rotulo, _ in app.TRACK_SPECS:
         assert texto(rotulo, "pt") in out, rotulo
     for nome in ("Exame cronometrado", "Biblioteca", "Projetos"):
         assert nome in out, nome
-    #: O caminho guiado continua a existir — como **uma** das opções.
+    #: The guided path still exists — as **one** of the options.
     assert "continuar onde ficaste" in out
 
 
 def test_o_enter_continua_de_onde_se_ficou(db, capsys, monkeypatch):
-    """A linha do enter segue o progresso em vez de ser o ecrã inteiro."""
+    """The enter line follows the progress instead of being the whole screen."""
     from ft42.core.progress import Progress
 
     with Progress(db) as progresso:
@@ -989,18 +988,18 @@ def test_o_enter_continua_de_onde_se_ficou(db, capsys, monkeypatch):
 
 
 def test_o_menu_nao_muda_de_forma_com_o_progresso(db, capsys, monkeypatch):
-    """Com shell e Makefile inteiros, os caminhos são os mesmos.
+    """With shell and Makefile fully done, the paths are the same.
 
-    O que muda são as contagens. Um menu que se reorganiza conforme o
-    progresso obriga a reaprender a navegação a cada passo, e a navegação é a
-    prioridade número um.
+    What changes are the counts. A menu that reorganizes with the progress
+    forces relearning the navigation at every step, and navigation is the
+    number one priority.
     """
     from ft42 import app
     from ft42.core.progress import Progress
     from ft42.ui.screen import Palette
 
-    #: Os dois trilhos inteiros, derivados do conteúdo: um `range(1, 51)`
-    #: escrito à mão resolvia 50 de 200 e o menu mostrava `50/200`.
+    #: The two full tracks, derived from the content: a hand-written
+    #: `range(1, 51)` solved 50 of 200 and the menu showed `50/200`.
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
         feitos = [e.id for e in ctx.track("shell") + ctx.track("make")]
         quantos = len(ctx.track("shell"))
@@ -1011,19 +1010,19 @@ def test_o_menu_nao_muda_de_forma_com_o_progresso(db, capsys, monkeypatch):
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
-    #: Os rótulos são chaves do catálogo desde que a interface passou a falar
-    #: três línguas; o que aparece no ecrã é a tradução.
+    #: The labels are catalogue keys since the interface started speaking three
+    #: languages; what appears on screen is the translation.
     for _, rotulo, _ in app.TRACK_SPECS:
         assert texto(rotulo, "pt") in out, rotulo
-    #: E as contagens mostram o trilho inteiro feito.
+    #: And the counts show the whole track done.
     assert f"{quantos}/{quantos}" in out
 
 
 def test_o_exame_cronometrado_arranca_do_menu(db, capsys, monkeypatch):
-    """O modo de exame existia desde a 0.6.0 e só se chegava lá pelo comando.
+    """The exam mode existed since 0.6.0 and was only reachable by the command.
 
-    Numa ferramenta cuja primeira prioridade é a navegação, uma parte que só
-    existe para quem já sabe que existe não conta.
+    In a tool whose first priority is navigation, a part that only exists for
+    whoever already knows it exists does not count.
     """
     typing(monkeypatch, menu(db, "cronometro"))
     main(["--db", str(db), "--no-color", "--no-clear"])
@@ -1037,34 +1036,34 @@ def test_o_exame_cronometrado_arranca_do_menu(db, capsys, monkeypatch):
 def test_escolher_o_rank_poe_o_relogio_a_contar(db, capsys, monkeypatch):
     from ft42.core.cpack import load_c_pack
 
-    #: O rank escolhe-se pela posição na lista, e a lista cresceu quando o
-    #: rank 01 entrou. Derivar a posição do conteúdo é o que impede o teste de
-    #: passar a testar outro rank sem ninguém notar.
+    #: The rank is chosen by position in the list, and the list grew when rank
+    #: 01 came in. Deriving the position from the content is what stops the test
+    #: from testing another rank without anyone noticing.
     ranks = sorted({e.id.split("/")[1][:2] for e in load_c_pack()})
     typing(monkeypatch, menu(db, "cronometro"), str(ranks.index("02") + 1))
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert "⏱" in out
     assert "exame 02" in out
-    #: Um rank inteiro acima do nível avisa e deixa entrar. O comando
-    #: recusava, e era a mesma parede.
+    #: A whole rank above the level warns and lets you in. The command refused,
+    #: and it was the same wall.
     assert "acima de onde estás" in out
     assert "mesmo assim" in out
 
 
 def test_um_numero_num_ecra_sem_lista_nao_rebenta(db, capsys, monkeypatch):
-    """O ecrã dos projetos devolvia `None` em vez de um passo, e o laço faz
-    `step.message` a seguir: escrever um número ali rebentava a ferramenta."""
+    """The projects screen returned `None` instead of a step, and the loop does
+    `step.message` next: typing a number there crashed the tool."""
     typing(monkeypatch, menu(db, "projetos"), "1")
     assert main(["--db", str(db), "--no-color", "--no-clear"]) == 0
 
 
 def test_o_python_nao_e_oferecido_antes_do_c(db, capsys, monkeypatch):
-    """Um exercício marcado «nível 4 avançado» oferecido a quem está no nível 0
-    é incoerente, e era o que acontecia: o ecrã inicial propunha o
-    `python/001` a seguir aos três primeiros exercícios de shell.
+    """An exercise marked «level 4 advanced» offered to someone at level 0 is
+    incoherent, and that is what happened: the start screen proposed
+    `python/001` right after the first three shell exercises.
 
-    O Python só começa no milestone 2, depois do C.
+    Python only starts at milestone 2, after C.
     """
     from ft42.core.progress import Progress
 
@@ -1078,15 +1077,15 @@ def test_o_python_nao_e_oferecido_antes_do_c(db, capsys, monkeypatch):
 
 
 # ===========================================================================
-#  Liberdade: a escada orienta, não aprisiona
+#  Freedom: the ladder guides, it does not imprison
 # ===========================================================================
 
 
 def test_qualquer_exercicio_abre_a_primeira_vez(db, capsys, monkeypatch):
-    """Nada está trancado para começo de conversa.
+    """Nothing is locked to begin with.
 
-    `ft42 shell make/030` numa base vazia abria um ecrã de trancado, e quem
-    entrava para fazer aquilo não conseguia. Agora abre o exercício e avisa.
+    `ft42 shell make/030` on an empty database opened a locked screen, and
+    whoever came in to do that could not. Now it opens the exercise and warns.
     """
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear", "shell", "make/030"])
@@ -1097,8 +1096,8 @@ def test_qualquer_exercicio_abre_a_primeira_vez(db, capsys, monkeypatch):
 
 
 def test_j_declara_de_dentro_do_exercicio(db, monkeypatch, capsys):
-    """O `j` sobreviveu à parede: já não destranca nada (nada está trancado),
-    acerta a escada e tira o aviso."""
+    """The `j` survived the wall: it no longer unlocks anything (nothing is
+    locked), it adjusts the ladder and removes the warning."""
     from ft42 import app
     from ft42.ui.screen import Palette
 
@@ -1117,8 +1116,8 @@ def test_j_declara_de_dentro_do_exercicio(db, monkeypatch, capsys):
 
 
 def test_as_declaracoes_sobrevivem_ao_fechar(tmp_path):
-    """O motor sempre soube declarar conceitos; **nada o guardava**, por isso a
-    declaração perdia-se ao sair."""
+    """The engine always knew how to declare concepts; **nothing saved it**, so
+    the declaration was lost on exit."""
     from ft42.core.progress import Progress
 
     base = tmp_path / "p.db"
@@ -1143,8 +1142,8 @@ def test_declarar_sem_argumentos_explica(db, capsys):
 
 
 def test_declarar_um_conceito_arrasta_os_prerequisitos(db, capsys):
-    """Quem diz saber ponteiros sabe variáveis, e obrigá-lo a declarar as duas
-    coisas é burocracia."""
+    """Whoever says they know pointers knows variables, and forcing them to
+    declare both things is bureaucracy."""
     from ft42 import app
     from ft42.ui.screen import Palette
 
@@ -1206,15 +1205,15 @@ def test_esquecer_tudo(db, capsys):
 
 
 def test_declarar_por_nome_e_nao_so_por_id(db, capsys):
-    """`ft42 declarar "regras de padrão"` tem de funcionar como o id."""
+    """`ft42 declarar "regras de padrão"` has to work like the id."""
     from ft42 import app
     from ft42.cli import resolver_conceito_qualquer
     from ft42.ui.screen import Palette
 
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
         assert resolver_conceito_qualquer(ctx, "make-padrao") == "make-padrao"
-        #: E um conceito **sem** página de biblioteca também: declarar o que se
-        #: sabe não depende de haver teoria escrita.
+        #: And a concept **without** a library page too: declaring what you know
+        #: does not depend on there being written theory.
         sem_pagina = next(
             c for c in ctx.curriculum.concepts
             if not ctx.library.has(c)
@@ -1223,7 +1222,7 @@ def test_declarar_por_nome_e_nao_so_por_id(db, capsys):
 
 
 def test_a_biblioteca_e_sempre_livre(db, capsys, monkeypatch):
-    """As 138 páginas estão sempre abertas — ler nunca depende de progresso."""
+    """The 138 pages are always open — reading never depends on progress."""
     typing(monkeypatch)
     assert main(["--db", str(db), "--no-color", "--no-clear",
                  "ler", "python-testes"]) == 0
@@ -1234,28 +1233,28 @@ def test_a_biblioteca_e_sempre_livre(db, capsys, monkeypatch):
 
 def test_a_lingua_muda_de_dentro_da_biblioteca(db, capsys, monkeypatch,
                                                lingua_ja_escolhida):
-    """A língua estava escrita no topo do índice e só se mudava pela linha de
-    comandos: quem lê em francês tinha de sair da ferramenta para o dizer."""
+    """The language was written at the top of the index and only changed via the
+    command line: whoever reads in French had to leave the tool to say so."""
     typing(monkeypatch, menu(db, "biblioteca"), "l")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert "l língua" in out, "a tecla tem de aparecer na barra"
-    #: A confirmação já vem na língua nova: a tecla muda a interface toda, e
-    #: não só a biblioteca, desde que as mensagens ficaram nas três línguas.
+    #: The confirmation already comes in the new language: the key changes the
+    #: whole interface, not just the library, since the messages are in three languages.
     assert "Library in English" in out
-    #: E fica guardada, como o comando `ft42 lingua`.
+    #: And it stays saved, like the `ft42 lingua` command.
     assert lingua_ja_escolhida.read_text().strip() == "en"
 
 
 # ===========================================================================
-#  A primeira pergunta é a língua
+#  The first question is the language
 # ===========================================================================
 
 
 def test_a_primeira_coisa_que_aparece_e_a_escolha_da_lingua(
     db, capsys, monkeypatch, tmp_path
 ):
-    """A biblioteca existe em três línguas e a escolha estava escondida."""
+    """The library exists in three languages and the choice was hidden."""
     from ft42 import app
 
     monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
@@ -1279,8 +1278,8 @@ def test_escolher_a_lingua_leva_ao_menu_e_fica_guardada(
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert "English" in out
-    #: E o menu vem **em inglês**. A escolha da língua valia só para a
-    #: biblioteca; agora vale para a interface, e é isso que se verifica aqui.
+    #: And the menu comes **in English**. The language choice counted only for
+    #: the library; now it counts for the interface, and that is what is checked here.
     assert texto("menu.titulo", "en").upper() in out
     assert "O QUE QUERES FAZER" not in out.split("English")[-1]
     assert config.read_text().strip() == "en"
@@ -1289,8 +1288,8 @@ def test_escolher_a_lingua_leva_ao_menu_e_fica_guardada(
 def test_sem_escolher_a_interface_fica_em_ingles(
     db, capsys, monkeypatch, tmp_path
 ):
-    """Enter no primeiro ecrã, sem escolher: o menu vem em inglês, que é a
-    língua de omissão. E o ecrã da língua já fala inglês antes da escolha."""
+    """Enter on the first screen, without choosing: the menu comes in English,
+    which is the default language. And the language screen already speaks English before the choice."""
     from ft42 import app
 
     monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
@@ -1305,8 +1304,8 @@ def test_sem_escolher_a_interface_fica_em_ingles(
 def test_o_inicio_nao_volta_a_escolha_da_lingua(
     db, capsys, monkeypatch, tmp_path
 ):
-    """Depois de escolher, a escolha **troca-se** pelo menu em vez de ficar
-    debaixo dele: senão o `i` voltava aqui para sempre."""
+    """After choosing, the choice is **swapped** for the menu instead of staying
+    beneath it: otherwise `i` came back here forever."""
     from ft42 import app
 
     monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
@@ -1345,43 +1344,43 @@ def test_a_lingua_muda_tambem_pelo_menu(db, capsys, monkeypatch,
     out = capsys.readouterr().out
     assert "français" in out
     assert lingua_ja_escolhida.read_text().strip() == "fr"
-    #: E volta ao menu, em vez de ficar na escolha — o primeiro em português,
-    #: o segundo já em francês.
+    #: And it returns to the menu, instead of staying on the choice — the first
+    #: in Portuguese, the second already in French.
     assert "O QUE QUERES FAZER" in out
     assert texto("menu.titulo", "fr").upper() in out
 
 
 # ===========================================================================
-#  Acertar segue para o seguinte
+#  Getting it right moves to the next
 # ===========================================================================
 
 
 def test_acertar_abre_o_exercicio_seguinte(db, capsys, monkeypatch):
-    """Antes, uma resposta certa mostrava «✔ correcto» e ficava ali: para
-    continuar era preciso voltar à lista e escolher o próximo."""
+    """Before, a right answer showed «✔ correcto» and stayed there: to continue
+    you had to go back to the list and choose the next one."""
     typing(monkeypatch, "", "pwd", "")
     run(db, "shell", "1")
     out = capsys.readouterr().out
     assert "correcto" in out
-    #: E o ecrã seguinte é o 002, com o enunciado dele.
+    #: And the next screen is 002, with its statement.
     assert "002 O que está aqui dentro?" in out
     assert "lista o conteúdo da pasta" in out
 
 
 def test_a_explicacao_aparece_a_quem_acerta(db, capsys, monkeypatch):
-    """O texto que ensina o conceito só aparecia a quem falhasse três vezes.
-    Quem acertava à primeira nunca o lia."""
+    """The text that teaches the concept only appeared to those who failed three
+    times. Whoever got it right the first time never read it."""
     typing(monkeypatch, "", "pwd", "")
     run(db, "shell", "1")
-    #: A mensagem dobra na largura do terminal, por isso compara-se com os
-    #: espaços normalizados — senão o teste prende-se à largura.
+    #: The message wraps at the terminal width, so it is compared with
+    #: normalized spaces — otherwise the test ties itself to the width.
     junto = " ".join(capsys.readouterr().out.split())
     assert "print working directory" in junto
 
 
 def test_o_avanco_nao_empilha_ecras(db, capsys, monkeypatch):
-    """Trinta exercícios de seguida não devem deixar trinta ecrãs atrás: o
-    avanço é um `replace`, por isso o `v` volta à lista e não ao resolvido."""
+    """Thirty exercises in a row should not leave thirty screens behind: the
+    advance is a `replace`, so `v` returns to the list and not to the solved one."""
     from ft42.ui import nav, screens
     from ft42 import app
     from ft42.ui.screen import Palette
@@ -1400,8 +1399,8 @@ def test_o_avanco_nao_empilha_ecras(db, capsys, monkeypatch):
 
 
 def test_o_seguinte_fica_no_mesmo_trilho(tmp_path):
-    """E, nos exames, no mesmo rank: uma sessão cronometrada do rank 02 não
-    deve atirar a pessoa para o 05 a meio."""
+    """And, in the exams, in the same rank: a timed rank 02 session should not
+    throw the person into rank 05 midway."""
     from ft42 import app
     from ft42.ui.screen import Palette
 
@@ -1417,8 +1416,8 @@ def test_o_seguinte_fica_no_mesmo_trilho(tmp_path):
 
 
 def test_o_seguinte_da_a_volta_quando_falta_um_atras(tmp_path):
-    """Quem salta o 003 e resolve o 004 não deve ser mandado para trás a cada
-    acerto — mas também não deve ficar sem o 003 quando o trilho acabar."""
+    """Whoever skips 003 and solves 004 should not be sent back on every
+    success — but should also not be left without 003 when the track ends."""
     from ft42 import app
     from ft42.core.progress import Progress
     from ft42.ui.screen import Palette
@@ -1427,7 +1426,7 @@ def test_o_seguinte_da_a_volta_quando_falta_um_atras(tmp_path):
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
         trilho = [e.id for e in ctx.track("shell")]
     with Progress(db) as progresso:
-        #: Tudo resolvido menos o 003.
+        #: Everything solved except 003.
         for ident in trilho:
             if ident != "shell/003":
                 progresso.record(ident, passed=True, seconds=1)
@@ -1438,7 +1437,7 @@ def test_o_seguinte_da_a_volta_quando_falta_um_atras(tmp_path):
 
 
 def test_resolver_o_ultimo_nao_rebenta(tmp_path, capsys, monkeypatch):
-    """Com tudo resolvido, o avanço não tem para onde ir."""
+    """With everything solved, the advance has nowhere to go."""
     from ft42 import app
     from ft42.core.progress import Progress
     from ft42.ui.screen import Palette
