@@ -1,7 +1,7 @@
-"""Testes da progressão.
+"""Tests for the progression.
 
-O requisito: servir quem não sabe nada e quem sabe muito, subindo com a pessoa.
-Cada teste prende um lado desse requisito.
+The requirement: serve someone who knows nothing and someone who knows a lot,
+rising with the person. Each test pins down one side of that requirement.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from ft42.core.progress import Progress  # noqa: E402
 
 
 def demo() -> Curriculum:
-    """Fatia realista da escada, do terminal aos ponteiros."""
+    """A realistic slice of the ladder, from the terminal to pointers."""
     concepts = [
         Concept("terminal", "usar o terminal", Level.ZERO),
         Concept("ficheiros", "ficheiros e pastas", Level.ZERO, ("terminal",)),
@@ -61,7 +61,7 @@ def demo() -> Curriculum:
 
 
 # ===========================================================================
-#  Quem não sabe nada
+#  Someone who knows nothing
 # ===========================================================================
 
 
@@ -72,7 +72,7 @@ def test_quem_nao_sabe_nada_comeca_no_zero():
 
 
 def test_quem_nao_sabe_nada_so_ve_o_primeiro_passo():
-    """Não lhe podem aparecer ponteiros à frente. Só o que não exige nada."""
+    """Pointers cannot appear ahead of them. Only what requires nothing."""
     learner = Learner(demo())
     steps = learner.next_steps()
     assert [i.id for i in steps] == ["sh/001"]
@@ -83,12 +83,12 @@ def test_itens_avancados_estao_trancados_com_explicacao():
     assert not learner.can_do("proj/pipex")
     reason = learner.why_locked("proj/pipex")
     assert "memória dinâmica" in reason
-    # Nunca um "não podes" seco: diz o que falta.
+    # Never a flat "you cannot": it says what is missing.
     assert reason.startswith("Falta dominar")
 
 
 def test_caminho_de_estudo_vem_em_ordem_de_aprendizagem():
-    """A pessoa pergunta 'como chego ao pipex?' e recebe a escada pela ordem certa."""
+    """The person asks 'how do I get to pipex?' and gets the ladder in the right order."""
     learner = Learner(demo())
     path = [c.id for c in learner.study_path("proj/pipex")]
 
@@ -106,7 +106,7 @@ def test_caminho_de_estudo_vem_em_ordem_de_aprendizagem():
 
 
 # ===========================================================================
-#  A escada sobe
+#  The ladder rises
 # ===========================================================================
 
 
@@ -131,10 +131,10 @@ def test_a_escada_sobe_passo_a_passo_ate_ao_avancado():
 
 
 def test_nivel_alcancado_vs_completado():
-    """Duas medidas diferentes, ambas honestas.
+    """Two different measures, both honest.
 
-    `level` diz até onde chegou — é o que se mostra. `level_completed` diz qual o
-    último degrau sólido, sem buracos abaixo.
+    `level` says how far they got — it is what is shown. `level_completed` says
+    the last solid rung, with no holes below.
     """
     learner = Learner(demo())
     learner.record_pass("sh/001")       # terminal, mas não ficheiros
@@ -146,8 +146,8 @@ def test_nivel_alcancado_vs_completado():
 
 
 def test_lacunas_abaixo_do_nivel_alcancado_sao_apontadas():
-    """Chegar aos ponteiros com um buraco em 'ficheiros' é normal e não tranca
-    nada — mas a ferramenta diz."""
+    """Reaching pointers with a hole in 'ficheiros' is normal and locks
+    nothing — but the tool says so."""
     learner = Learner(demo())
     for item in ("sh/001", "c/001", "c/002", "c/003", "c/010", "c/020"):
         learner.record_pass(item)
@@ -158,9 +158,9 @@ def test_lacunas_abaixo_do_nivel_alcancado_sao_apontadas():
 
 
 def test_itens_so_de_revisao_nao_sao_proximo_passo():
-    """Quem já domina tudo o que um item ensina não tem nada a ganhar nele.
+    """Someone who already masters all an item teaches has nothing to gain from it.
 
-    É isto que impede quem sabe muito de ser arrastado pelo básico.
+    This is what stops someone who knows a lot from being dragged through the basics.
     """
     learner = Learner(demo())
     learner.record_pass("sh/001")
@@ -179,7 +179,7 @@ def test_fronteira_mostra_o_que_esta_ao_alcance():
 
 
 # ===========================================================================
-#  Quem já sabe muito
+#  Someone who already knows a lot
 # ===========================================================================
 
 
@@ -187,7 +187,7 @@ def test_quem_ja_sabe_declara_e_salta_o_basico():
     learner = Learner(demo())
     learner.declare("ponteiro")
 
-    # Declarar ponteiros arrasta variáveis, ciclos, funções, arrays, terminal.
+    # Declaring pointers drags in variables, loops, functions, arrays, terminal.
     assert {"terminal", "variavel", "ciclo", "funcao", "array"} <= learner.mastered
     assert learner.can_do("proj/libft")
     assert "sh/001" not in [i.id for i in learner.next_steps()]
@@ -223,7 +223,7 @@ def test_conceito_desconhecido_e_erro_claro():
 
 
 def test_esquecer_volta_a_trancar():
-    """Se alguém declarou a mais, tem de poder desfazer."""
+    """If someone over-declared, they have to be able to undo it."""
     learner = Learner(demo())
     learner.declare("ponteiro")
     assert learner.can_do("proj/libft")
@@ -233,7 +233,7 @@ def test_esquecer_volta_a_trancar():
 
 
 # ===========================================================================
-#  Filtrar por tipo
+#  Filter by kind
 # ===========================================================================
 
 
@@ -261,7 +261,7 @@ def test_progresso_por_nivel_mostra_a_escada_toda():
 
 
 # ===========================================================================
-#  Erros de definição do currículo: apanhados à construção, não pelo aluno
+#  Curriculum definition errors: caught at build time, not by the student
 # ===========================================================================
 
 
@@ -285,7 +285,7 @@ def test_dependencia_circular():
 
 
 def test_prerequisito_de_nivel_mais_alto_e_erro():
-    """Um conceito básico não pode exigir um avançado: a escada ficava invertida."""
+    """A basic concept cannot require an advanced one: the ladder would be inverted."""
     with pytest.raises(CurriculumError, match="nível mais alto"):
         Curriculum.build(
             [
@@ -310,13 +310,13 @@ def test_ordem_dos_conceitos_e_estavel():
 
 
 # ===========================================================================
-#  Integração com o progresso em disco
+#  Integration with the on-disk progress
 # ===========================================================================
 
 
 def test_estado_reconstruido_do_historico(tmp_path):
-    """O domínio é derivado do que a pessoa fez, nunca guardado em paralelo —
-    assim não pode dessincronizar."""
+    """Mastery is derived from what the person did, never stored in parallel —
+    so it cannot desync."""
     curriculum = demo()
     with Progress(tmp_path / "p.db") as progress:
         progress.record("sh/001", passed=False)

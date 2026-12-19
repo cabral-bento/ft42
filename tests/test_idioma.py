@@ -1,9 +1,9 @@
-"""A língua escolhida vale para a interface, não só para a biblioteca.
+"""The chosen language applies to the interface, not only to the library.
 
-A escolha era uma meia-escolha: a biblioteca vinha em três línguas e os menus,
-as teclas e as mensagens vinham em português. Estes testes prendem as duas
-coisas que mantêm isso corrigido — o catálogo completo nas três línguas, e os
-ecrãs sem palavras portuguesas quando a língua é outra.
+The choice was a half-choice: the library came in three languages and the
+menus, keys and messages came in Portuguese. These tests pin down the two
+things that keep that fixed — the full catalogue in the three languages, and
+the screens with no Portuguese words when the language is another.
 """
 
 from __future__ import annotations
@@ -30,12 +30,12 @@ from ft42.ui.tema import NOMES, SIMPLES, TEMAS, carrega  # noqa: E402
 
 
 # ===========================================================================
-#  O catálogo
+#  The catalogue
 # ===========================================================================
 
 
 def test_tres_linguas_em_todas_as_chaves():
-    """Uma chave nova sem tradução não passa. É o que impede isto de apodrecer."""
+    """A new key with no translation does not pass. It is what stops this from rotting."""
     incompletas = [
         chave for chave, valores in TEXTOS.items()
         if len(valores) != len(IDIOMAS)
@@ -44,7 +44,7 @@ def test_tres_linguas_em_todas_as_chaves():
 
 
 def test_nenhuma_traducao_vazia():
-    """Excepto o aviso que só existe para quem não lê português."""
+    """Except the warning that exists only for those who do not read Portuguese."""
     vazias = [
         f"{chave}[{IDIOMAS[i]}]"
         for chave, valores in TEXTOS.items()
@@ -55,7 +55,7 @@ def test_nenhuma_traducao_vazia():
 
 
 def test_as_chaves_com_parametros_tem_os_mesmos_nos_tres():
-    """`{minutos}` em português e `{minutes}` em inglês rebentava ao formatar."""
+    """`{minutos}` in Portuguese and `{minutes}` in English crashed when formatting."""
     import re
 
     for chave, valores in TEXTOS.items():
@@ -64,13 +64,13 @@ def test_as_chaves_com_parametros_tem_os_mesmos_nos_tres():
 
 
 def test_uma_chave_que_nao_existe_levanta():
-    """Mostrar `menu.titulo` a alguém é pior do que falhar um teste."""
+    """Showing someone `menu.titulo` is worse than failing a test."""
     with pytest.raises(IdiomaError):
         t("nao.existe")
 
 
 def test_lingua_desconhecida_cai_no_ingles():
-    """O inglês é a língua de omissão da interface."""
+    """English is the interface's default language."""
     assert t("tecla.sair", "xx") == t("tecla.sair", "en") == "quit"
     assert t("tecla.sair") == "quit"
 
@@ -88,7 +88,7 @@ def test_campo_traduzido_diz_quando_nao_esta_traduzido():
 
 
 # ===========================================================================
-#  Os ecrãs
+#  The screens
 # ===========================================================================
 
 
@@ -101,7 +101,7 @@ PALAVRAS_PORTUGUESAS = (
 
 @pytest.fixture
 def contextos(tmp_path):
-    """Um contexto por língua, com o mesmo progresso."""
+    """One context per language, with the same progress."""
     feitos = {}
     for lang in IDIOMAS:
         feitos[lang] = app.Context(
@@ -131,7 +131,7 @@ def test_o_inicio_nao_tem_portugues(contextos, lang):
 @pytest.mark.parametrize("lang", ["en", "fr"])
 def test_o_percurso_nao_tem_portugues(contextos, lang):
     saida = _desenha(contextos[lang], screens.Percurso()).lower()
-    #: Os nomes dos projetos ficam como são — `Push_swap` não se traduz.
+    #: The project names stay as they are — `Push_swap` is not translated.
     for palavra in ("o que queres fazer", "avaliável", "exercícios"):
         assert palavra not in saida, palavra
 
@@ -155,10 +155,10 @@ def test_a_barra_de_teclas_muda_de_lingua(contextos):
 
 
 def test_as_teclas_dos_ecras_sao_chaves_do_catalogo():
-    """Uma etiqueta escrita à mão aparece em português em qualquer língua.
+    """A hand-written label appears in Portuguese in any language.
 
-    Este teste é a rede: quem acrescentar uma tecla nova com uma palavra em
-    vez de uma chave falha aqui, e não num ecrã em inglês a dizer «dica».
+    This test is the net: whoever adds a new key with a word instead of a
+    catalogue key fails here, and not on an English screen saying «dica».
     """
     import tempfile
 
@@ -181,7 +181,7 @@ def test_as_teclas_dos_ecras_sao_chaves_do_catalogo():
 
 
 # ===========================================================================
-#  O aspecto
+#  The appearance
 # ===========================================================================
 
 
@@ -213,10 +213,10 @@ def test_o_tema_muda_as_reguas_e_as_marcas():
 
 
 def test_o_tema_nerd_nao_usa_glifos_de_nerd_font():
-    """Os glifos das Nerd Fonts estão na Zona de Uso Privado do Unicode.
+    """The Nerd Fonts glyphs are in Unicode's Private Use Area.
 
-    Sem a fonte instalada aparecem caixas vazias, e um ecrã de caixas é pior
-    do que um ecrã sóbrio. Tudo o que o tema desenha tem de ser Unicode normal.
+    Without the font installed they show as empty boxes, and a screen of boxes
+    is worse than a plain screen. Everything the theme draws has to be normal Unicode.
     """
     nerd = TEMAS["nerd"]
     desenhado = "".join(nerd.logo) + "".join(nerd.icones.values()) + (
@@ -229,7 +229,7 @@ def test_o_tema_nerd_nao_usa_glifos_de_nerd_font():
 
 
 def test_os_icones_tem_todos_a_mesma_largura():
-    """Larguras diferentes desalinhavam a coluna dos números."""
+    """Different widths misaligned the numbers column."""
     from ft42.ui.screen import display_width
 
     larguras = {display_width(i) for i in TEMAS["nerd"].icones.values()}

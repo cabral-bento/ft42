@@ -1,7 +1,7 @@
-"""Testes da atribuicao de culpa.
+"""Tests for fault attribution.
 
-Os dois primeiros usam saida REAL capturada em 2026-11-29 ao correr a francinette
-sobre um Libft correcto. Sao a razao de este modulo existir.
+The first two use REAL output captured on 2026-11-29 running francinette over a
+correct Libft. They are the reason this module exists.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from ft42.core.attribution import Attributor, findings_from_memory_output  # noqa: E402
 from ft42.core.verdict import Fault, Report, Severity  # noqa: E402
 
-# Saida literal do LeakSanitizer, apanhada em
+# Literal LeakSanitizer output, caught in
 # francinette/temp/libft/war-machine/errors.log
 WAR_MACHINE_LEAK = """\
 =================================================================
@@ -54,7 +54,7 @@ VALGRIND_STUDENT = """\
 
 
 def _attributor() -> Attributor:
-    """Como seria montado numa execucao real da francinette."""
+    """How it would be assembled in a real francinette run."""
     base = Path("/home/cabral/francinette/temp/libft")
     return Attributor(
         student_roots=[base / "__my_srcs"],
@@ -64,7 +64,7 @@ def _attributor() -> Attributor:
 
 
 # ---------------------------------------------------------------------------
-#  O falso FAIL que motivou o modulo
+#  The false FAIL that motivated the module
 # ---------------------------------------------------------------------------
 
 
@@ -82,7 +82,7 @@ def test_fuga_do_harness_nao_reprova_o_aluno():
 
     assert finding.severity is Severity.LEAK
     assert finding.fault is Fault.HARNESS
-    # O ponto todo: e uma falha, mas nao conta contra a pessoa.
+    # The whole point: it is a failure, but it does not count against the person.
     assert not finding.counts_against_student
 
     report = Report(target="libft")
@@ -94,7 +94,7 @@ def test_fuga_do_harness_nao_reprova_o_aluno():
 
 
 # ---------------------------------------------------------------------------
-#  O caso oposto: uma fuga verdadeira tem de reprovar
+#  The opposite case: a real leak has to fail the student
 # ---------------------------------------------------------------------------
 
 
@@ -108,13 +108,13 @@ def test_fuga_do_aluno_e_culpa_do_aluno():
     assert frame is not None and "ft_split.c" in frame.file
 
 
-#: `malloc ← ft_split ← main`, com o `main` do harness: uma função que aloca e
-#: **devolve** a posse ao chamador. A pilha não distingue "o ft_split perdeu uma
-#: substring" de "o main não libertou o array que recebeu".
+#: `malloc ← ft_split ← main`, with the harness's `main`: a function that
+#: allocates and **returns** ownership to the caller. The stack does not
+#: distinguish "ft_split lost a substring" from "main did not free the array it received".
 AMBIGUO = STUDENT_LEAK
 
-#: `malloc ← ft_strdup ← ft_split ← main`: dois frames do aluno seguidos. Aqui a
-#: posse foi transferida **dentro** do código do aluno, e perdeu-se lá.
+#: `malloc ← ft_strdup ← ft_split ← main`: two student frames in a row. Here
+#: ownership was transferred **within** the student's code, and lost there.
 FUGA_ANINHADA = """\
 =================================================================
 ==99999==ERROR: LeakSanitizer: detected memory leaks
@@ -130,11 +130,11 @@ SUMMARY: AddressSanitizer: 42 byte(s) leaked in 2 allocation(s).
 
 
 def test_uma_fuga_segue_a_posse_e_nao_o_acesso():
-    """Uma função que aloca existe **para** entregar a posse ao chamador.
+    """A function that allocates exists **to** hand ownership to the caller.
 
-    Culpar o `ft_split` por um `malloc` que ele devolveu corretamente é culpar o
-    aluno do que o teste não fez. A regra de "frame mais interno" está certa
-    para um **erro** e ao contrário para uma **fuga**.
+    Blaming `ft_split` for a `malloc` it returned correctly is blaming the
+    student for what the test did not do. The "innermost frame" rule is right
+    for an **error** and backwards for a **leak**.
     """
     attributor = Attributor(
         student_roots=[Path("/tmp/aluno")],
@@ -146,18 +146,18 @@ def test_uma_fuga_segue_a_posse_e_nao_o_acesso():
 
     report = Report(target="libft")
     report.extend(findings)
-    #: Não conta contra a pessoa: 2 é "não foi possível avaliar", não
-    #: "reprovaste".
+    #: It does not count against the person: 2 is "could not evaluate", not
+    #: "you failed".
     assert report.ok
     assert report.exit_code == 2
 
 
 def test_uma_fuga_dentro_do_codigo_do_aluno_reprova():
-    """Dois frames do aluno seguidos: a posse foi transferida lá dentro.
+    """Two student frames in a row: ownership was transferred in there.
 
-    É o caso que importa apanhar — um `ft_split` que perde uma substring — e é
-    por isso que a regra nova não desliga a deteção de fugas: desliga-a só onde
-    a pilha não podia dizer de quem era a culpa.
+    It is the case that matters to catch — an `ft_split` that loses a substring
+    — and it is why the new rule does not turn off leak detection: it turns it
+    off only where the stack could not say whose fault it was.
     """
     attributor = Attributor(
         student_roots=[Path("/tmp/aluno")],
@@ -175,10 +175,11 @@ def test_uma_fuga_dentro_do_codigo_do_aluno_reprova():
 
 
 def test_frame_do_aluno_vence_frame_do_harness():
-    """A trace tem main() no harness E ft_split() no aluno.
+    """The trace has main() in the harness AND ft_split() in the student.
 
-    O frame mais interno atribuivel manda: a culpa e do aluno, apesar de o main
-    pertencer ao harness. O contrario mandaria a pessoa ignorar uma fuga real.
+    The innermost attributable frame wins: the fault is the student's, even
+    though main belongs to the harness. The reverse would tell the person to
+    ignore a real leak.
     """
     attributor = Attributor(
         student_roots=[Path("/tmp/aluno")],
@@ -189,7 +190,7 @@ def test_frame_do_aluno_vence_frame_do_harness():
 
 
 # ---------------------------------------------------------------------------
-#  Valgrind, nao so ASan
+#  Valgrind, not only ASan
 # ---------------------------------------------------------------------------
 
 
@@ -202,7 +203,7 @@ def test_valgrind_tambem_e_atribuido():
 
 
 def test_frame_do_runtime_e_ignorado():
-    """O malloc da libc nunca pode ser o culpado."""
+    """libc's malloc can never be the culprit."""
     attributor = Attributor(student_files=["ft_strdup.c"])
     frames = attributor.parse_frames(VALGRIND_STUDENT)
     runtime = [f for f in frames if f.is_runtime]
@@ -213,7 +214,7 @@ def test_frame_do_runtime_e_ignorado():
 
 
 # ---------------------------------------------------------------------------
-#  Na duvida, nao se culpa
+#  When in doubt, no one is blamed
 # ---------------------------------------------------------------------------
 
 
@@ -240,7 +241,7 @@ def test_saida_limpa_nao_produz_achados():
 
 
 # ===========================================================================
-#  A mensagem tem de servir o erro que aconteceu
+#  The message has to serve the error that happened
 # ===========================================================================
 
 
@@ -255,10 +256,10 @@ def _um(texto: str):
 
 
 def test_uma_fuga_e_um_acesso_invalido_nao_se_corrigem_igual():
-    """A primeira versão usava o texto da fuga nos dois.
+    """The first version used the leak text for both.
 
-    Dizia "garante um `free`" a quem tinha um buffer overflow — uma instrução
-    que não resolve nada e manda procurar no sítio errado.
+    It told someone with a buffer overflow to "make sure of a `free`" — an
+    instruction that solves nothing and sends them looking in the wrong place.
     """
     fuga = _um(
         "Direct leak of 16 byte(s) in 1 object(s) allocated from:\n"
@@ -289,7 +290,7 @@ def test_uma_fuga_e_um_acesso_invalido_nao_se_corrigem_igual():
     ],
 )
 def test_cada_erro_diz_o_que_e(kind, pedaco):
-    """Repetir o nome do erro não explica nada a quem não o conhece."""
+    """Repeating the error's name explains nothing to someone who does not know it."""
     achado = _um(
         f"==1==ERROR: AddressSanitizer: {kind} on address 0x1\n"
         "    #0 0x1 in f /tmp/aluno/a.c:9\n"
@@ -312,9 +313,8 @@ def test_o_harness_distingue_fuga_de_erro_na_mensagem():
         "    #0 0x1 in malloc x\n"
         "    #1 0x2 in teste /tmp/harness/t.c:9\n"
     )
-    #: "Esta fuga" e "Este erro": o género concorda. Um texto que não se lê bem
-    #: perde a confiança de quem o lê, que é o que este módulo existe para
-    #: ganhar.
+    #: "Esta fuga" and "Este erro": the gender agrees. A text that does not read
+    #: well loses the reader's trust, which is what this module exists to win.
     assert "Esta fuga vem do codigo de teste" in fuga.why
     assert "Este fuga" not in fuga.why
 

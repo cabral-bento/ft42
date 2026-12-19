@@ -1,10 +1,10 @@
-"""Testes dos exercícios de exame importados do 42_examshell.
+"""Tests for the exam exercises imported from 42_examshell.
 
-O que se importou foram os **argumentos** de teste: centenas de casos pensados
-por quem escreveu os exercícios, e a única coisa difícil de recriar. O
-`tester.sh` original foi descartado, porque era precisamente a parte errada — não
-verificava a compilação, descartava o stderr e não distinguia um crash de um
-output vazio.
+What was imported were the test **arguments**: hundreds of cases thought up by
+whoever wrote the exercises, and the one thing hard to recreate. The original
+`tester.sh` was discarded, because it was precisely the wrong part — it did not
+check compilation, threw away stderr and did not tell a crash from an empty
+output.
 """
 
 from __future__ import annotations
@@ -22,11 +22,10 @@ from ft42.core.curriculum import Level  # noqa: E402
 from ft42.ui.screen import Palette  # noqa: E402
 
 
-#  Carregado ao nível do módulo porque os testes parametrizados precisam do
-#  tamanho do pack **antes** de as fixtures existirem. É também o que impede
-#  que uma contagem fique escrita à mão e desactualizada quando o trilho
-#  cresce: aconteceu, e os testes passaram a contar 70 exercícios durante
-#  horas em que já eram 164.
+#  Loaded at module level because the parametrized tests need the pack's size
+#  **before** the fixtures exist. It is also what stops a count from being
+#  hand-written and going stale when the track grows: it happened, and the
+#  tests counted 70 exercises for hours when there were already 164.
 PACK = load_c_pack()
 
 
@@ -41,12 +40,12 @@ def strlen(pack):
 
 
 # ===========================================================================
-#  O pack importou bem
+#  The pack imported well
 # ===========================================================================
 
 
 def test_tem_exercicios_dos_dois_lados(pack):
-    """Os importados dos exames e os do rank 01, escritos para o ft42."""
+    """The ones imported from the exams and the rank 01 ones, written for ft42."""
     importados = [e for e in pack if not e.id.startswith("exame/01")]
     proprios = [e for e in pack if e.id.startswith("exame/01")]
     assert len(importados) == 70, "os 70 importados do 42_examshell"
@@ -81,27 +80,27 @@ def test_os_que_dao_main_tem_main(pack):
     com_main = [e for e in pack if e.has_main]
     assert com_main, "nenhum exercício traz main.c — a importação falhou"
     for exercise in com_main:
-        # O main.c dos exames usa `int\tmain(void)`, com tab.
+        # The exams' main.c uses `int\tmain(void)`, with a tab.
         assert "main(" in exercise.given["main.c"], exercise.id
 
 
 # ===========================================================================
-#  O oráculo está correcto
+#  The oracle is correct
 # ===========================================================================
 
 
 @pytest.mark.parametrize("index", range(len(PACK)))
 def test_referencia_passa(pack, index):
-    """O teste que importa: a referência passa o seu próprio teste.
+    """The test that matters: the reference passes its own test.
 
-    Se falhar, o exercício reprova quem acerta.
+    If it fails, the exercise fails whoever gets it right.
     """
     exercise = pack[index]
     report = CRunner(exercise).check(exercise.solution)
-    #: `resolvido` e não `ok`. O `ok` só diz que nada culpa o aluno — e uma
-    #: referência que não compila não culpa ninguém: o broken_gnl (que tinha
-    #: como referência o ficheiro partido) e o tsp (que tinha o esqueleto)
-    #: passavam este teste há meses com «0/0 casos».
+    #: `resolvido` and not `ok`. `ok` only says nothing blames the student — and
+    #: a reference that does not compile blames no one: broken_gnl (whose
+    #: reference was the broken file) and tsp (which had the skeleton) passed
+    #: this test for months with «0/0 cases».
     assert report.resolvido and report.total_cases, (
         f"{exercise.id}: "
         + "; ".join(f"{f.title}: {f.why}" for f in report.findings)
@@ -132,7 +131,7 @@ def test_bug_de_logica(strlen):
 
 
 def test_segfault_e_reportado_como_crash(strlen):
-    """No examshell um segfault aparecia como output vazio."""
+    """In examshell a segfault appeared as empty output."""
     report = CRunner(strlen).check(
         "int\tft_strlen(char *s){int *p;(void)s;p = 0;return (*p);}"
     )
@@ -159,15 +158,15 @@ def test_resposta_correcta_passa(strlen):
 
 
 # ===========================================================================
-#  Funções proibidas
+#  Forbidden functions
 # ===========================================================================
 
 
 def test_allowed_vazio_significa_nenhuma(strlen):
-    """`Allowed functions:` sem nada é o caso mais estrito, não o mais solto.
+    """`Allowed functions:` with nothing is the strictest case, not the loosest.
 
-    A primeira versão tratava a lista vazia como "sem verificação", o que
-    deixava passar um `return (strlen(s));` dentro do `ft_strlen`.
+    The first version treated the empty list as "no check", which let a
+    `return (strlen(s));` through inside `ft_strlen`.
     """
     assert strlen.allowed == ()
     report = CRunner(strlen).check(
@@ -191,9 +190,9 @@ def test_allowed_ausente_nao_verifica():
 
 
 def test_substituicao_do_compilador_nao_e_acusacao(pack):
-    """O compilador torna `printf("x\\n")` em `puts`, e `printf("%c")` em
-    `putchar`. Acusar o aluno de usar `puts` quando ele escreveu `printf` é
-    acusá-lo de algo que não fez — e era isso que acontecia em 10 dos 70."""
+    """The compiler turns `printf("x\\n")` into `puts`, and `printf("%c")` into
+    `putchar`. Accusing the student of using `puts` when they wrote `printf` is
+    accusing them of something they did not do — and that happened in 10 of the 70."""
     candidatos = [
         e for e in pack
         if e.allowed and "printf" in e.allowed
@@ -216,7 +215,7 @@ def test_nm_le_os_simbolos_externos(tmp_path):
 
 
 # ===========================================================================
-#  Integração
+#  Integration
 # ===========================================================================
 
 
@@ -226,9 +225,9 @@ def test_o_trilho_certo_avalia(tmp_path):
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
         exercise = next(e for e in ctx.exame)
         assert isinstance(ctx.runner_for(exercise), CRunner)
-        #: Derivado dos trilhos. Um 170 fixo aqui obrigava a editar o teste
-        #: sempre que um trilho novo entrasse, em vez de verificar a
-        #: invariante: tudo o que está nos packs está na aplicação.
+        #: Derived from the tracks. A fixed 170 here forced editing the test
+        #: every time a new track came in, instead of checking the invariant:
+        #: everything in the packs is in the application.
         assert len(ctx.exercises) == sum(
             len(ctx.track(nome)) for nome, _, _ in app.TRACK_SPECS
         )
@@ -250,7 +249,7 @@ def test_cada_exame_tem_pagina_de_biblioteca(tmp_path):
 
 
 # ===========================================================================
-#  Erros de conteúdo
+#  Content errors
 # ===========================================================================
 
 
@@ -293,14 +292,14 @@ def test_as_items_converte(pack):
 
 
 def test_os_tres_trilhos_sao_percorriveis_de_ponta_a_ponta():
-    """O teste que apanhou a falha estrutural.
+    """The test that caught the structural flaw.
 
-    Os exames exigiam conceitos de C que **nenhum** trilho ensinava, por isso
-    ficavam trancados para sempre. E o trilho de Makefile exigia `compilar`, que
-    também ninguém ensinava — os testes de cada pack mascaravam-no porque
-    declaravam o conceito antes de começar.
+    The exams required C concepts that **no** track taught, so they stayed
+    locked forever. And the Makefile track required `compilar`, which no one
+    taught either — each pack's tests masked it because they declared the
+    concept before starting.
 
-    Este parte só de "abri o terminal", como alguém que acaba de chegar.
+    This one starts only from "I opened the terminal", like someone who has just arrived.
     """
     from ft42.core.content import DEFAULT_PACKS, load_concepts
     from ft42.core.curriculum import Curriculum, Learner
@@ -348,25 +347,26 @@ def test_fazer_tudo_cobre_os_conceitos_de_c():
 
 
 # ===========================================================================
-#  Memory safety nos exames
+#  Memory safety in the exams
 # ===========================================================================
 
 
 def test_o_malloc_sem_o_mais_um_e_apanhado(pack):
-    """O bug nº1 do libft e dos exames, e era invisível.
+    """The #1 bug of libft and of the exams, and it was invisible.
 
-    `malloc(strlen(s))` sem o `+1` dá a **saída certa** — o `'\\0'` escrito no
-    byte a mais quase sempre pertence a outra coisa do mesmo programa — e não
-    rebenta. Passava os 17 casos do `ft_strdup` sem uma única queixa.
+    `malloc(strlen(s))` without the `+1` gives the **right output** — the `'\\0'`
+    written in the extra byte almost always belongs to something else in the
+    same program — and does not crash. It passed ft_strdup's 17 cases without a
+    single complaint.
 
-    Na moulinette, esse byte pertence a outra coisa.
+    On the moulinette, that byte belongs to something else.
     """
     strdup = next(e for e in pack if e.id.endswith("021-ft_strdup"))
     report = CRunner(strdup).check(
         "#include <stdlib.h>\n\n"
         "char\t*ft_strdup(char *src)\n{\n\tchar\t*copia;\n\tint\t\ti;\n\n"
         "\ti = 0;\n\twhile (src[i])\n\t\ti++;\n"
-        "\tcopia = malloc(sizeof(char) * i);\n"  # falta o + 1
+        "\tcopia = malloc(sizeof(char) * i);\n"  # missing the + 1
         "\tif (!copia)\n\t\treturn (0);\n\ti = 0;\n\twhile (src[i])\n\t{\n"
         "\t\tcopia[i] = src[i];\n\t\ti++;\n\t}\n\tcopia[i] = '\\0';\n"
         "\treturn (copia);\n}\n"
@@ -380,8 +380,8 @@ def test_o_malloc_sem_o_mais_um_e_apanhado(pack):
 
 
 def test_o_sanitizer_so_corre_depois_de_os_casos_passarem(pack):
-    """Não vale correr o sanitizer sobre código que já se sabe que dá a saída
-    errada: a primeira mensagem tem de ser a que importa."""
+    """No point running the sanitizer over code already known to give the wrong
+    output: the first message has to be the one that matters."""
     strlen = next(e for e in pack if e.id.endswith("ft_strlen"))
     report = CRunner(strlen).check(
         "int\tft_strlen(char *s){int i;i=0;while(s[i])i++;return (i + 1);}"
@@ -404,8 +404,8 @@ def test_a_passagem_do_sanitizer_existe():
 
 
 def test_nao_compilar_com_sanitizer_nao_acusa_ninguem(pack, monkeypatch):
-    """A compilação normal já passou e os casos já correram: se o build com
-    sanitizer falhar, o problema é do ambiente, não do aluno."""
+    """The normal compilation already passed and the cases already ran: if the
+    sanitizer build fails, the problem is the environment's, not the student's."""
     from ft42.core import cex
 
     original = cex.runner.compile_c
@@ -428,11 +428,11 @@ def test_nao_compilar_com_sanitizer_nao_acusa_ninguem(pack, monkeypatch):
 
 
 def test_os_ficheiros_dados_entram_como_harness(pack):
-    """O `main.c` do exercício e a resposta vivem na mesma pasta.
+    """The exercise's `main.c` and the answer live in the same folder.
 
-    Distinguem-se pelo **nome do ficheiro**, senão um frame do `main.c` do
-    enunciado seria atribuído ao aluno — e foi o que aconteceu com o `ft_split`
-    e o `sandbox`.
+    They are told apart by the **file name**, otherwise a frame of the
+    statement's `main.c` would be attributed to the student — and that is what
+    happened with `ft_split` and `sandbox`.
     """
     import inspect
 
@@ -443,14 +443,14 @@ def test_os_ficheiros_dados_entram_como_harness(pack):
 
 
 def test_a_passagem_do_sanitizer_e_diferencial():
-    """Um achado que a referência também produz é da natureza do exercício.
+    """A finding the reference also produces is in the nature of the exercise.
 
-    Dois casos reais, dos 70: o `main.c` do `ft_split` lê além do array que
-    recebe, e o `sandbox` rebenta **de propósito**, porque o exercício é
-    detectar que uma função rebenta. Ambos reprovavam a própria referência.
+    Two real cases, of the 70: ft_split's `main.c` reads past the array it
+    receives, and `sandbox` crashes **on purpose**, because the exercise is to
+    detect that a function crashes. Both failed the reference itself.
 
-    É o mesmo princípio do resto do ft42: nunca uma expectativa escrita à mão,
-    sempre a diferença contra uma referência no mesmo ambiente.
+    It is the same principle as the rest of ft42: never a hand-written
+    expectation, always the difference against a reference in the same environment.
     """
     import inspect
 
@@ -469,8 +469,8 @@ def test_as_duas_referencias_que_o_sanitizer_reprovava(pack, alvo):
 
 
 def test_o_main_do_exercicio_e_sempre_do_harness():
-    """O `main.c` do enunciado e a resposta vivem na mesma pasta, por isso a
-    classificação por diretório punha os dois como código do aluno."""
+    """The statement's `main.c` and the answer live in the same folder, so
+    classifying by directory put both as the student's code."""
     from pathlib import Path
 
     from ft42.core.attribution import Attributor
@@ -486,18 +486,18 @@ def test_o_main_do_exercicio_e_sempre_do_harness():
 
 
 def test_a_referencia_so_corre_sob_sanitizer_se_houver_o_que_subtrair():
-    """Nada para subtrair, nada a correr.
+    """Nothing to subtract, nothing to run.
 
-    Correr a referência sob sanitizer **sempre** duplicava o custo, e o caso
-    comum — código limpo — não precisa dela. A suíte inteira ia de 200s para
-    800s por causa disto.
+    Running the reference under the sanitizer **always** doubled the cost, and
+    the common case — clean code — does not need it. The whole suite went from
+    200s to 800s because of this.
     """
     import inspect
 
     from ft42.core.cex import CRunner as R
 
     fonte = inspect.getsource(R._check_memory)
-    #: O lado do aluno primeiro, e a saída antecipada antes da referência.
+    #: The student's side first, and the early return before the reference.
     assert fonte.index("do_aluno = self._memory_findings") < \
         fonte.index("da_referencia = self._memory_titles")
     assert "if not do_aluno:" in fonte
