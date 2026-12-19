@@ -1,20 +1,20 @@
-"""Oráculo de exercícios de Python.
+"""Oracle for Python exercises.
 
-A mesma ideia do `cex.py`, com três diferenças que vêm da linguagem:
+The same idea as `cex.py`, with three differences that come from the language:
 
-1. **Não há compilação, mas há sintaxe.** Um `.py` com erro de sintaxe só falha
-   quando é lido, e a mensagem do interpretador é mais útil que qualquer coisa
-   que eu escrevesse. Por isso verifica-se primeiro com `ast.parse`, para
-   distinguir "não é Python válido" de "corre e dá o resultado errado".
+1. **There is no compilation, but there is syntax.** A `.py` with a syntax error
+   only fails when read, and the interpreter's message is more useful than
+   anything I could write. So it is checked first with `ast.parse`, to tell
+   "not valid Python" from "runs and gives the wrong result".
 
-2. **Os `import` proibidos verificam-se com o `ast`, não com expressões
-   regulares.** Um `grep` por `import json` apanha a palavra num comentário ou
-   numa string, e não apanha `__import__("json")` nem
-   `from json import loads`. O `ast` vê a estrutura real.
+2. **Forbidden `import`s are checked with the `ast`, not with regular
+   expressions.** A `grep` for `import json` catches the word in a comment or a
+   string, and does not catch `__import__("json")` nor
+   `from json import loads`. The `ast` sees the real structure.
 
-3. **Cada lado corre no seu processo**, como no resto do ft42 — aqui não por
-   causa de buffers, mas porque um `sys.exit()` ou um `input()` pendurado na
-   resposta do aluno não pode levar o avaliador consigo.
+3. **Each side runs in its own process**, as in the rest of ft42 — here not
+   because of buffers, but because a `sys.exit()` or an `input()` hung in the
+   student's answer cannot take the evaluator down with it.
 """
 
 from __future__ import annotations
@@ -33,18 +33,18 @@ from .curriculum import Item, Level
 from .idioma import L
 from .verdict import Fault, Finding, Report, Severity
 
-#: Tempo por caso. Generoso: um ciclo mal feito deve dar timeout, não um
-#: exercício legítimo numa máquina lenta.
+#: Time per case. Generous: a badly-written loop should time out, not a
+#: legitimate exercise on a slow machine.
 CASE_TIMEOUT = 10.0
 
 
 class PyPackError(Exception):
-    """Erro no conteúdo de um pack de Python."""
+    """An error in a Python pack's content."""
 
 
 @dataclass(frozen=True, slots=True)
 class PyCase:
-    """Um caso de teste: argumentos e entrada."""
+    """A test case: arguments and input."""
 
     args: tuple[str, ...] = ()
     stdin: str = ""
@@ -65,17 +65,17 @@ class PyCase:
 
 @dataclass(frozen=True, slots=True)
 class PyExercise:
-    """Um exercício de Python."""
+    """A Python exercise."""
 
     id: str
     title: str
     level: Level
-    """O nível, como `Level` e não como `int`.
+    """The level, as a `Level` and not as an `int`.
 
-    Os ecrãs fazem `exercise.level.value`, e guardar um `int` aqui rebentava com
-    `AttributeError` ao abrir o exercício -- apanhado a percorrer o trilho na
-    aplicação real, não nos testes, porque os testes comparavam `Level.BASE <=
-    nivel` e um `int` satisfaz isso.
+    The screens do `exercise.level.value`, and storing an `int` here burst with
+    `AttributeError` on opening the exercise -- caught by walking the track in
+    the real app, not in the tests, because the tests compared `Level.BASE <=
+    nivel` and an `int` satisfies that.
     """
     statement: str
     solution: str
@@ -87,19 +87,18 @@ class PyExercise:
     requires: tuple[str, ...] = ()
     teaches: tuple[str, ...] = ()
     allowed_imports: tuple[str, ...] | None = None
-    """Módulos permitidos. `None` = sem verificação; `()` = nenhum."""
+    """Allowed modules. `None` = no check; `()` = none."""
 
     reveal_after: int = 3
-    """Falhas antes de a solução aparecer. `0` desliga a revelação.
+    """Failures before the solution appears. `0` turns off revealing.
 
-    Os ecrãs e o `guidance_for` leem este campo em qualquer exercício, de
-    qualquer trilho. Faltava aqui, e o primeiro exercício de Python submetido na
-    aplicação real rebentou com `AttributeError` -- um trilho novo tem de
-    cumprir o mesmo contrato que os outros três, e agora há um teste que
-    compara os campos.
+    The screens and `guidance_for` read this field on any exercise, from any
+    track. It was missing here, and the first Python exercise submitted in the
+    real app burst with `AttributeError` -- a new track has to meet the same
+    contract as the other three, and there is now a test that compares the fields.
     """
     starter: str = ""
-    """O ficheiro com que se começa no `ft42 rendu`, se o exercício der um."""
+    """The file you start with in `ft42 rendu`, if the exercise provides one."""
 
     @property
     def has_main(self) -> bool:
@@ -107,16 +106,16 @@ class PyExercise:
 
 
 # ---------------------------------------------------------------------------
-#  Análise estática
+#  Static analysis
 # ---------------------------------------------------------------------------
 
 
 def syntax_error(source: str) -> str:
-    """A mensagem do interpretador, ou vazio se o código é válido.
+    """The interpreter's message, or empty if the code is valid.
 
-    O `ast.parse` dá o mesmo diagnóstico que correr o ficheiro daria, mas sem o
-    correr — e isso importa, porque um exercício com `input()` sem entrada
-    bloquearia.
+    `ast.parse` gives the same diagnosis running the file would, but without
+    running it — and that matters, because an exercise with `input()` and no
+    input would block.
     """
     try:
         ast.parse(source)
@@ -129,20 +128,20 @@ def syntax_error(source: str) -> str:
             aponta = "\n" + " " * (exc.offset - 1) + "^"
         return f"{exc.msg} ({linha})\n  {texto}{aponta}"
     except ValueError as exc:
-        # Um ficheiro com bytes nulos, por exemplo.
+        # A file with null bytes, for example.
         return str(exc)
     return ""
 
 
 def imported_modules(source: str) -> set[str]:
-    """Que módulos o código importa, pela estrutura e não pelo texto.
+    """Which modules the code imports, by structure and not by text.
 
-    Apanha as quatro formas: `import x`, `import x.y`, `from x import y`, e
-    `__import__("x")`. Um `grep` apanhava a primeira e falhava as outras três —
-    e apanhava a palavra dentro de um comentário.
+    Catches the four forms: `import x`, `import x.y`, `from x import y`, and
+    `__import__("x")`. A `grep` caught the first and missed the other three —
+    and caught the word inside a comment.
 
-    De `import a.b` fica `a`, que é o que interessa: proibir o `os` tem de
-    proibir o `os.path`.
+    From `import a.b` it keeps `a`, which is what matters: forbidding `os` has to
+    forbid `os.path`.
     """
     try:
         arvore = ast.parse(source)
@@ -156,7 +155,7 @@ def imported_modules(source: str) -> set[str]:
                 encontrados.add(alias.name.split(".")[0])
         elif isinstance(no, ast.ImportFrom):
             if no.level:
-                continue  # import relativo: não é um módulo externo
+                continue  # relative import: not an external module
             if no.module:
                 encontrados.add(no.module.split(".")[0])
         elif isinstance(no, ast.Call):
@@ -170,12 +169,12 @@ def imported_modules(source: str) -> set[str]:
 
 
 # ---------------------------------------------------------------------------
-#  Avaliação
+#  Evaluation
 # ---------------------------------------------------------------------------
 
 
 class PyRunner:
-    """Avalia uma resposta contra a solução de referência."""
+    """Evaluates an answer against the reference solution."""
 
     def __init__(self, exercise: PyExercise) -> None:
         self.exercise = exercise
@@ -233,14 +232,14 @@ class PyRunner:
 
         return self._compare(answer, report)
 
-    # -- partes ----------------------------------------------------------
+    # -- parts -------------------------------------------------------------
 
     def _forbidden(self, answer: str) -> set[str]:
         ex = self.exercise
         if ex.allowed_imports is None:
             return set()
-        #: O que a própria referência importa é sempre permitido: se a solução
-        #: precisa do `sys`, exigir que o aluno não o use é exigir o impossível.
+        #: What the reference itself imports is always allowed: if the solution
+        #: needs `sys`, requiring the student not to use it is requiring the impossible.
         permitido = set(ex.allowed_imports) | imported_modules(ex.solution)
         return imported_modules(answer) - permitido
 
@@ -311,16 +310,16 @@ class PyRunner:
     def _run(
         self, codigo: str, caso: PyCase, work: Path
     ) -> runner.Result | None:
-        """Corre um programa numa pasta acabada de preparar.
+        """Runs a program in a freshly-prepared folder.
 
-        A referência e a resposta correm **no mesmo caminho**, mas cada uma
-        numa pasta refeita do zero: antes partilhavam a pasta, e um exercício
-        que cria um ficheiro com `O_EXCL` (ou que acrescenta a um) dava à
-        resposta o que a referência tinha deixado. O caminho igual mantém
-        certos os exercícios que imprimem a pasta onde estão.
+        The reference and the answer run **on the same path**, but each in a
+        folder remade from scratch: before they shared the folder, and an
+        exercise that creates a file with `O_EXCL` (or appends to one) gave the
+        answer what the reference had left. The identical path keeps correct the
+        exercises that print the folder they are in.
 
-        O lançador fica **fora** da pasta: um `os.listdir()` do aluno não o
-        vê, nem vê a referência.
+        The launcher stays **outside** the folder: a student's `os.listdir()`
+        does not see it, nor does it see the reference.
         """
         pasta = work / "caso"
         shutil.rmtree(pasta, ignore_errors=True)
@@ -330,8 +329,8 @@ class PyRunner:
         script = pasta / self.exercise.filename
         script.write_text(codigo)
         lanca = work / "lanca.sh"
-        #: Aspas simples da shell, e não duplas: com `"$(whoami)"` a bash
-        #: corria o comando antes de o Python ver o argumento.
+        #: Single shell quotes, not double: with `"$(whoami)"` bash ran the
+        #: command before Python saw the argument.
         citado = " ".join(shlex.quote(a) for a in caso.args)
         lanca.write_text(
             f"exec python3 {shlex.quote(str(script))} {citado}\n")
@@ -366,9 +365,9 @@ class PyRunner:
                     "An error must exit with a non-zero code."),
                 (obtido.stderr or "").strip()[:400],
             )
-        #: O stderr compara-se por **vazio ou não vazio**, não pelo texto: as
-        #: mensagens de erro são escolha de quem escreve, e exigir a frase
-        #: exacta transformaria o exercício num jogo de adivinhar.
+        #: stderr is compared by **empty or non-empty**, not by text: the error
+        #: messages are the writer's choice, and requiring the exact phrase
+        #: would turn the exercise into a guessing game.
         if bool(esperado.stderr.strip()) != bool(obtido.stderr.strip()):
             if esperado.stderr.strip():
                 return (
@@ -401,7 +400,7 @@ class PyRunner:
 
 
 # ---------------------------------------------------------------------------
-#  Carregar os packs
+#  Loading the packs
 # ---------------------------------------------------------------------------
 
 

@@ -1,25 +1,25 @@
-"""Isolamento da execução de respostas.
+"""Isolation of answer execution.
 
-Porque existe: medimos, em 2026-11-30, que uma resposta a um exercício de shell
-conseguia apagar um ficheiro fora da pasta de trabalho, e que `$HOME` apontava
-para a pasta pessoal real. Numa ferramenta feita para quem está a aprender `rm`,
-isso significa que experimentar podia destruir o trabalho da própria pessoa.
+Why it exists: we measured, on 2026-11-30, that an answer to a shell exercise
+could delete a file outside the working folder, and that `$HOME` pointed at the
+real home folder. In a tool made for people learning `rm`, that means
+experimenting could destroy the person's own work.
 
-Dois níveis, escolhidos automaticamente:
+Two levels, chosen automatically:
 
-**JAILED** — com `bubblewrap` (`bwrap`), que funciona sem root. O sistema entra
-só de leitura, a pasta de trabalho é a única coisa escrevível, `HOME` aponta para
-lá, e não há rede. É isolamento a sério, garantido pelo kernel.
+**JAILED** — with `bubblewrap` (`bwrap`), which works without root. The system
+comes in read-only, the working folder is the only writable thing, `HOME` points
+there, and there is no network. It is real isolation, guaranteed by the kernel.
 
-**REDIRECTED** — sem `bwrap`. Redireciona `HOME` e `TMPDIR` para a sandbox e
-recusa respostas com padrões claramente destrutivos fora dela: comandos como
-`rm`/`dd`/`chmod` sobre caminhos absolutos ou `~`, escrita por redireção
-(`echo x > /home/.../.bashrc`) e `find ... -delete` para fora da pasta. É uma
-rede de segurança, **não** uma fronteira: a indireção por variáveis
-(`R=rm; $R -rf /`) ou por um interpretador (`python3 -c "os.remove(...)"`)
-escapa, e não há forma de a apanhar por padrões sem recusar respostas válidas.
-Quem quiser escapar, escapa. Está documentado assim de propósito, porque uma
-falsa sensação de segurança é pior do que nenhuma — o isolamento a sério é o
+**REDIRECTED** — without `bwrap`. It redirects `HOME` and `TMPDIR` to the
+sandbox and refuses answers with clearly destructive patterns outside it:
+commands like `rm`/`dd`/`chmod` over absolute paths or `~`, redirection writes
+(`echo x > /home/.../.bashrc`) and `find ... -delete` outside the folder. It is
+a safety net, **not** a boundary: indirection through variables
+(`R=rm; $R -rf /`) or through an interpreter (`python3 -c "os.remove(...)"`)
+escapes, and there is no way to catch it by patterns without refusing valid
+answers. Whoever wants to escape, escapes. It is documented this way on purpose,
+because a false sense of security is worse than none — the real isolation is
 `bwrap`.
 """
 
@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-#: Caminhos do sistema que a resposta precisa de ver, só de leitura.
+#: System paths the answer needs to see, read-only.
 _SYSTEM_PATHS = ("/usr", "/etc", "/bin", "/sbin", "/lib", "/lib32", "/lib64")
 
 
@@ -51,20 +51,20 @@ def available() -> Isolation:
 
 
 # ---------------------------------------------------------------------------
-#  Rede de segurança para quando não há bwrap
+#  Safety net for when there is no bwrap
 # ---------------------------------------------------------------------------
 
-# Comandos destrutivos apontados a um caminho absoluto ou ao ~.
+# Destructive commands pointed at an absolute path or at ~.
 _DANGEROUS = re.compile(
     r"""
-    \b(rm|rmdir|mv|dd|shred|truncate|chmod|chown|mkfs|ln)\b   # comando
-    [^;&|\n]*?                                                 # opções
+    \b(rm|rmdir|mv|dd|shred|truncate|chmod|chown|mkfs|ln)\b   # command
+    [^;&|\n]*?                                                 # options
     (?:
-        # Caminho absoluto ou ~, precedido de espaço OU de `=`. O `=` é
-        # necessário para apanhar `dd of=/dev/sda`, que escapava à primeira
-        # versão deste padrão — um teste apanhou-o. `/tmp/` já não está
-        # excluído: em REDIRECTED o /tmp é partilhado com outras sessões e um
-        # `rm -rf /tmp/...` apaga o scratch delas (V5 dos ataques).
+        # An absolute path or ~, preceded by a space OR a `=`. The `=` is
+        # needed to catch `dd of=/dev/sda`, which escaped the first version of
+        # this pattern — a test caught it. `/tmp/` is no longer excluded: in
+        # REDIRECTED the /tmp is shared with other sessions and an
+        # `rm -rf /tmp/...` deletes their scratch (V5 of the attacks).
         [\s=](?:~|/(?!dev/null|proc/|sys/))
       | [\s=]\$HOME\b
     )
@@ -72,22 +72,22 @@ _DANGEROUS = re.compile(
     re.VERBOSE,
 )
 
-# Escrita por redireção (`>`/`>>`) para um caminho absoluto ou ~, sem precisar
-# de nenhum comando da lista acima — era o pior furo da V4: um `echo x >
-# /home/.../.bashrc` ou `> /home/.../.ssh/authorized_keys` passava inteiro.
-# `> /dev/null`, `2>/dev/null`, `>&2` e `>/dev/stdout` ficam de fora.
-#: Exige-se que o alvo seja mesmo um caminho (ao menos um caractere a seguir),
-#: senão um `> /` literal dentro de um `sed 's/^/> /'` era tomado por redireção
-#: — um teste com as 50 soluções apanhou esse falso positivo.
+# A redirection write (`>`/`>>`) to an absolute path or ~, needing none of the
+# commands in the list above — it was V4's worst hole: an `echo x >
+# /home/.../.bashrc` or `> /home/.../.ssh/authorized_keys` passed whole.
+# `> /dev/null`, `2>/dev/null`, `>&2` and `>/dev/stdout` are left out.
+#: The target is required to really be a path (at least one character after),
+#: otherwise a literal `> /` inside a `sed 's/^/> /'` was taken for a redirection
+#: — a test with the 50 solutions caught that false positive.
 _REDIRECAO = re.compile(
     r">>?\s*['\"]?"
     r"(?:~[^\s;&|]|\$HOME\b"
     r"|/(?!dev/(?:null|std(?:out|err)|fd/)|proc/|sys/)[^\s;&|'\"])"
 )
 
-# `find` sobre um caminho absoluto ou ~ que apaga ou corre algo destrutivo.
-# `find . -delete` (dentro da sandbox) e `find . -exec cat` não são apanhados:
-# exige-se caminho de fora e uma acção que estraga.
+# `find` over an absolute path or ~ that deletes or runs something destructive.
+# `find . -delete` (inside the sandbox) and `find . -exec cat` are not caught:
+# a path from outside and a damaging action are required.
 _FIND_DESTRUTIVO = re.compile(
     r"\bfind\b[^;&|\n]*?[\s](?:~|\$HOME\b|/(?!dev/|proc/|sys/))"
     r"[^;&|\n]*?\s-(?:delete\b|exec(?:dir)?\s+"
@@ -99,14 +99,14 @@ _FORK_BOMB = re.compile(r":\s*\(\s*\)\s*\{.*\|.*&.*\}\s*;?\s*:")
 
 @dataclass(frozen=True, slots=True)
 class Refusal:
-    """A resposta foi recusada antes de correr."""
+    """The answer was refused before running."""
 
     reason: str
     fix: str
 
 
 def _recusa_fora_da_pasta(trecho: str) -> Refusal:
-    """A mesma recusa, venha ela de um comando, de uma redireção ou de um find."""
+    """The same refusal, whether it comes from a command, a redirection or a find."""
     return Refusal(
         reason=(
             L(f"A tua resposta mexe em caminhos fora da pasta do exercício "
@@ -127,17 +127,18 @@ def _recusa_fora_da_pasta(trecho: str) -> Refusal:
 
 
 def screen(answer: str) -> Refusal | None:
-    """Recusa o que é obviamente perigoso. Só usado em modo REDIRECTED.
+    """Refuses what is obviously dangerous. Only used in REDIRECTED mode.
 
-    Deliberadamente conservador: prefere recusar algo inofensivo a deixar passar
-    um `rm -rf ~`. Em troca, explica sempre o porquê, para não parecer arbitrário.
+    Deliberately conservative: it prefers refusing something harmless to letting
+    an `rm -rf ~` through. In return, it always explains why, so as not to seem
+    arbitrary.
 
-    Não é uma fronteira, e não finge sê-lo: a indireção por variáveis
-    (`R=rm; $R -rf /`) ou por interpretadores (`python3 -c "os.remove(...)"`)
-    não é capturável por padrões sem recusar respostas válidas. O que fecha
-    isso é o `bwrap`. O que esta rede apanha é o acidente e o ataque directo:
-    comandos destrutivos, escrita por redireção e `find ... -delete` para fora
-    da pasta.
+    It is not a boundary, and does not pretend to be one: indirection through
+    variables (`R=rm; $R -rf /`) or through interpreters
+    (`python3 -c "os.remove(...)"`) is not catchable by patterns without
+    refusing valid answers. What closes that is `bwrap`. What this net catches
+    is the accident and the direct attack: destructive commands, redirection
+    writes and `find ... -delete` outside the folder.
     """
     if _FORK_BOMB.search(answer):
         return Refusal(
@@ -154,7 +155,7 @@ def screen(answer: str) -> Refusal | None:
 
 
 # ---------------------------------------------------------------------------
-#  Construção do comando
+#  Building the command
 # ---------------------------------------------------------------------------
 
 
@@ -164,11 +165,11 @@ def build_command(
     args: tuple[str, ...] = (),
     mode: Isolation | None = None,
 ) -> tuple[list[str], dict[str, str]]:
-    """Comando e ambiente para correr `script` com `workdir` como pasta de trabalho.
+    """Command and environment to run `script` with `workdir` as the working folder.
 
-    O ambiente é fixo nos dois modos. Sem isso, o `ls` muda de formato com as
-    cores e o `sort` muda de ordem com o locale, e a comparação com o oráculo
-    deixa de ser fiável.
+    The environment is fixed in both modes. Without that, `ls` changes format
+    with colours and `sort` changes order with the locale, and the comparison
+    with the oracle stops being reliable.
     """
     mode = mode or available()
     env = {
@@ -181,8 +182,8 @@ def build_command(
     }
 
     if mode is Isolation.REDIRECTED:
-        # `~` e `$HOME` passam a apontar para dentro da sandbox, por isso um
-        # `rm -rf ~` destrói apenas a pasta descartável do exercício.
+        # `~` and `$HOME` now point inside the sandbox, so an `rm -rf ~`
+        # destroys only the exercise's disposable folder.
         env["HOME"] = str(workdir)
         env["TMPDIR"] = str(workdir)
         return ["bash", str(script), *args], env
@@ -193,8 +194,8 @@ def build_command(
         if not source.exists():
             continue
         if source.is_symlink():
-            # Em Ubuntu, /bin e /lib são links para dentro de /usr. Montá-los
-            # como pastas falha; recria-se o link.
+            # On Ubuntu, /bin and /lib are links into /usr. Mounting them as
+            # folders fails; the link is recreated.
             command += ["--symlink", str(source.readlink()), path]
         else:
             command += ["--ro-bind", path, path]
@@ -203,15 +204,15 @@ def build_command(
         "--proc", "/proc",
         "--dev", "/dev",
         "--tmpfs", "/tmp",
-        # A pasta de trabalho é a ÚNICA coisa escrevível.
+        # The working folder is the ONLY writable thing.
         "--bind", str(workdir), str(workdir),
         "--ro-bind", str(script), "/tmp/resposta.sh",
         "--chdir", str(workdir),
         "--setenv", "HOME", str(workdir),
         "--setenv", "TMPDIR", str(workdir),
-        "--unshare-all",       # sem rede, sem pids, sem IPC do sistema
-        "--die-with-parent",   # o ft42 morre, isto morre com ele
-        "--new-session",       # impede truques com o terminal
+        "--unshare-all",       # no network, no pids, no system IPC
+        "--die-with-parent",   # ft42 dies, this dies with it
+        "--new-session",       # prevents terminal tricks
         "bash", "/tmp/resposta.sh", *args,
     ]
     return command, env
@@ -223,15 +224,16 @@ def envolve(
     so_leitura: tuple[Path, ...] = (),
     mode: Isolation | None = None,
 ) -> tuple[list[str], dict[str, str]]:
-    """Qualquer comando (não só um script de bash), isolado.
+    """Any command (not just a bash script), isolated.
 
-    É o que corre o `make` de um projeto, os binários dos testes e os
-    exemplos de Python: código que pode ser de outra pessoa. O sistema entra
-    só de leitura, sem rede, e `gravavel` (a cópia do projeto) é a única
-    pasta escrevível. `so_leitura` acrescenta pastas para ler (os pacotes de
-    Python instalados com `--user`, por exemplo).
+    It is what runs a project's `make`, the test binaries and the Python
+    examples: code that may be someone else's. The system comes in read-only,
+    with no network, and `gravavel` (the project copy) is the only writable
+    folder. `so_leitura` adds folders to read (the Python packages installed
+    with `--user`, for example).
 
-    Sem `bwrap`, fica o que há: o ambiente limpo e o `HOME` dentro da cópia.
+    Without `bwrap`, what is left is what there is: the clean environment and
+    `HOME` inside the copy.
     """
     mode = mode or available()
     gravavel = Path(gravavel).resolve()
@@ -273,7 +275,7 @@ def envolve(
 
 
 def describe() -> str:
-    """Uma linha para o `ft42 doctor`."""
+    """A single line for `ft42 doctor`."""
     mode = available()
     if mode.is_real:
         return L("execução isolada pelo kernel (bwrap): o teu sistema está protegido",

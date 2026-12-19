@@ -1,18 +1,20 @@
-"""Execucao de processos e compilacao.
+"""Process execution and compilation.
 
-Porta para Python as primitivas que validamos em bash no examshell
-(`.resources/main/run.sh`, 53 exercicios a passar). As regras que nao se negociam,
-todas vindas de bugs medidos:
+Ports to Python the primitives we validated in bash in the examshell
+(`.resources/main/run.sh`, 53 exercises passing). The non-negotiable rules, all
+coming from measured bugs:
 
-1. O binario de destino e apagado ANTES de compilar. Um `cc` que falha nao escreve
-   o output; se sobrar um binario de uma execucao anterior, o teste corre o binario
-   velho e da PASS a codigo que nao compila. Foi o falso PASS do examshell.
-2. O codigo de saida do compilador e sempre verificado. 56 dos 76 testers do
-   examshell nunca o verificavam.
-3. Nunca se compara saida de dois programas no mesmo processo. O `ft_printf` usa
-   `write()` sem buffer e o `printf` usa o buffer do stdio, por isso os blocos saem
-   trocados e a comparacao da falso-negativo. Medido em 2026-11-29.
-4. Timeout mata o processo de verdade, com o grupo inteiro.
+1. The target binary is deleted BEFORE compiling. A `cc` that fails does not
+   write the output; if a binary from a previous run is left over, the test runs
+   the old binary and gives PASS to code that does not compile. It was
+   examshell's false PASS.
+2. The compiler's exit code is always checked. 56 of examshell's 76 testers
+   never checked it.
+3. The output of two programs is never compared in the same process. `ft_printf`
+   uses unbuffered `write()` and `printf` uses the stdio buffer, so the blocks
+   come out interleaved and the comparison gives a false negative. Measured on
+   2026-11-29.
+4. A timeout really kills the process, with the whole group.
 """
 
 from __future__ import annotations
@@ -35,45 +37,44 @@ _MiB = 1024 ** 2
 
 @dataclass(frozen=True, slots=True)
 class Limites:
-    """Limites de recursos do processo filho, aplicados com `setrlimit`.
+    """Resource limits for the child process, applied with `setrlimit`.
 
-    O teto de saída (`LIMITE_SAIDA`) só cobre o stdout/stderr. Sem isto, uma
-    resposta que faça `malloc` em ciclo esgota a RAM da máquina, e um `dd`
-    enche o disco — os dois antes do timeout. Medido: um filho alocava 400 MiB
-    em 0,2 s sem ser parado.
+    The output cap (`LIMITE_SAIDA`) only covers stdout/stderr. Without this, an
+    answer that does `malloc` in a loop exhausts the machine's RAM, and a `dd`
+    fills the disk — both before the timeout. Measured: a child allocated
+    400 MiB in 0.2 s without being stopped.
 
-    `memoria` fica a `None` para os binários com AddressSanitizer: o ASan
-    reserva um espaço de endereços enorme (dezenas de TB) e morreria com um
-    `RLIMIT_AS` baixo. Para esses, o teto de memória faz-se com
-    `hard_rss_limit_mb` nas `ASAN_OPTIONS`.
+    `memoria` stays `None` for AddressSanitizer binaries: ASan reserves a huge
+    address space (tens of TB) and would die under a low `RLIMIT_AS`. For those,
+    the memory cap is done with `hard_rss_limit_mb` in the `ASAN_OPTIONS`.
     """
 
     memoria: int | None = _GiB
-    """RLIMIT_AS (espaço de endereços), em bytes. `None` não limita."""
+    """RLIMIT_AS (address space), in bytes. `None` does not limit."""
     ficheiro: int | None = 256 * _MiB
-    """RLIMIT_FSIZE (tamanho de um ficheiro), em bytes. `None` não limita."""
+    """RLIMIT_FSIZE (a file's size), in bytes. `None` does not limit."""
 
 
-#: O perfil normal: 1 GiB de memória, 256 MiB por ficheiro. Nenhum exercício
-#: ou projeto do curso chega perto disto; um ataque de esgotamento, sim.
+#: The normal profile: 1 GiB of memory, 256 MiB per file. No course exercise or
+#: project comes close to this; an exhaustion attack does.
 PADRAO = Limites()
 
-#: Para correr um binário compilado com AddressSanitizer: sem limite de
-#: espaço de endereços (senão o ASan nem arranca), mas o ficheiro continua
-#: limitado. O teto de memória vem das `ASAN_OPTIONS` (`hard_rss_limit_mb`).
+#: For running a binary compiled with AddressSanitizer: no address-space limit
+#: (otherwise ASan does not even start), but the file stays limited. The memory
+#: cap comes from the `ASAN_OPTIONS` (`hard_rss_limit_mb`).
 SEM_LIMITE_DE_MEMORIA = Limites(memoria=None)
 
-#: O máximo que se guarda de cada canal (stdout, stderr). Um `while (1)
-#: printf(...)` escreve centenas de MiB por segundo; sem limite, o ft42
-#: acumulava-os na memória até ao timeout e podia levar a máquina atrás.
-#: Quem passa disto é morto, e a saída fica cortada.
+#: The most that is kept from each channel (stdout, stderr). A `while (1)
+#: printf(...)` writes hundreds of MiB per second; without a limit, ft42
+#: accumulated them in memory until the timeout and could take the machine down.
+#: Whoever passes this is killed, and the output is cut.
 LIMITE_SAIDA = 8 * 1024 * 1024
 
-# As flags reais do exame. `-std=gnu17` e deliberado: vários exercicios seguem o
-# subject oficial, que declara callbacks como `int (*cmp)()`. Ate ao C17 isso
-# significa "parametros nao especificados"; do C23 em diante (omissao do gcc 14+)
-# passou a significar `(void)`, e os exercicios de listas ligadas deixaram de
-# compilar, mesmo a solucao de referencia.
+# The real exam flags. `-std=gnu17` is deliberate: several exercises follow the
+# official subject, which declares callbacks as `int (*cmp)()`. Up to C17 that
+# means "unspecified parameters"; from C23 on (the gcc 14+ default) it came to
+# mean `(void)`, and the linked-list exercises stopped compiling, even the
+# reference solution.
 CFLAGS = ("-Wall", "-Wextra", "-Werror", "-std=gnu17")
 CXXFLAGS = ("-Wall", "-Wextra", "-Werror", "-std=c++98")
 
@@ -82,15 +83,15 @@ SANITIZE = ("-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-g")
 
 @dataclass(frozen=True, slots=True)
 class Result:
-    """Resultado de uma execucao."""
+    """The result of one execution."""
 
     status: int
     stdout: str
     stderr: str
     signal_name: str | None = None
-    """Nome do sinal (SEGV, ABRT, ...) ou "TIMEOUT". None se terminou normalmente."""
+    """The signal name (SEGV, ABRT, ...) or "TIMEOUT". None if it ended normally."""
     excedeu: bool = False
-    """Escreveu mais do que `LIMITE_SAIDA` e foi parado."""
+    """It wrote more than `LIMITE_SAIDA` and was stopped."""
 
     @property
     def timed_out(self) -> bool:
@@ -106,7 +107,7 @@ class Result:
 
     @property
     def diagnosis(self) -> str:
-        """Explicacao humana do que aconteceu, vazia se correu bem."""
+        """A human explanation of what happened, empty if it went fine."""
         if self.excedeu:
             return L(f"Escreveu mais de {LIMITE_SAIDA // 2**20} MiB e foi "
                      "parado. Normalmente é um ciclo infinito a imprimir.",
@@ -132,7 +133,7 @@ class Result:
 
 @dataclass(frozen=True, slots=True)
 class Compilation:
-    """Resultado de uma compilacao."""
+    """The result of one compilation."""
 
     ok: bool
     log: str
@@ -161,11 +162,11 @@ def _signal_name(status: int) -> str | None:
 
 
 def _aplica_limites(limites: Limites | None):
-    """Devolve um `preexec_fn` que põe os limites no filho, ou `None`.
+    """Returns a `preexec_fn` that sets the limits on the child, or `None`.
 
-    Corre no processo filho, depois do fork e antes do exec, por isso os
-    limites são herdados pelo programa real — incluindo o que o `bwrap` lança
-    lá dentro. Só chama `setrlimit`, que é um único syscall.
+    It runs in the child process, after the fork and before the exec, so the
+    limits are inherited by the real program — including what `bwrap` launches
+    inside. It only calls `setrlimit`, which is a single syscall.
     """
     if limites is None or (limites.memoria is None and limites.ficheiro is None):
         return None
@@ -193,21 +194,21 @@ def run(
     so_leitura: tuple[Path, ...] = (),
     limites: Limites | None = PADRAO,
 ) -> Result:
-    """Corre um comando com timeout, capturando stdout, stderr e sinal.
+    """Runs a command with a timeout, capturing stdout, stderr and the signal.
 
-    O processo arranca numa sessao propria (`start_new_session`) para que o
-    timeout possa matar o **grupo** inteiro. O `level_base.sh` do examshell fazia
-    `kill $pid` no subshell e deixava o binario do aluno orfao a consumir CPU.
+    The process starts in its own session (`start_new_session`) so the timeout
+    can kill the whole **group**. examshell's `level_base.sh` did `kill $pid` on
+    the subshell and left the student's binary orphaned, eating CPU.
 
-    `limpo` não herda o ambiente de quem corre o ft42: o código de um aluno
-    (ou de um colega) não precisa de ver os tokens e as chaves que estejam nas
-    variáveis de ambiente. `jaula` corre o comando isolado (`jail.envolve`),
-    com essa pasta como a única escrevível — e implica `limpo`.
+    `limpo` does not inherit the environment of whoever runs ft42: a student's
+    (or a classmate's) code does not need to see the tokens and keys that may be
+    in the environment variables. `jaula` runs the command isolated
+    (`jail.envolve`), with that folder as the only writable one — and implies
+    `limpo`.
 
-    `limites` põe um teto de memória e de tamanho de ficheiro no filho (ver
-    `Limites`). O padrão serve tudo o que o curso precisa; passa-se
-    `SEM_LIMITE_DE_MEMORIA` para correr um binário com AddressSanitizer, e
-    `None` para não limitar nada.
+    `limites` puts a memory and file-size cap on the child (see `Limites`). The
+    default serves everything the course needs; `SEM_LIMITE_DE_MEMORIA` is
+    passed to run a binary with AddressSanitizer, and `None` to limit nothing.
     """
     command = [str(a) for a in argv]
     if jaula is not None:
@@ -239,11 +240,11 @@ def run(
 
 def _espera(process: subprocess.Popen, stdin: str | None,
             timeout: float) -> Result:
-    """Lê os dois canais com limite, e mata o grupo no timeout ou no excesso.
+    """Reads both channels with a cap, and kills the group on timeout or overflow.
 
-    Em vez do `communicate()`, que guarda tudo: duas threads lêem aos bocados
-    e param de guardar no `LIMITE_SAIDA`. Passar do limite mata o grupo, como
-    o timeout.
+    Instead of `communicate()`, which keeps everything: two threads read in
+    chunks and stop keeping at `LIMITE_SAIDA`. Passing the limit kills the
+    group, like the timeout.
     """
     import threading
     import time
@@ -305,7 +306,7 @@ def _espera(process: subprocess.Popen, stdin: str | None,
         return Result(status=124, stdout=texto("out"), stderr=texto("err"),
                       signal_name="TIMEOUT")
     if excedeu.is_set():
-        #: Morto por nós, não por um erro dele: nem crash nem timeout.
+        #: Killed by us, not by an error of its own: neither crash nor timeout.
         return Result(status=125, stdout=texto("out"), stderr=texto("err"),
                       excedeu=True)
     status = process.returncode if process.returncode is not None else 124
@@ -314,7 +315,7 @@ def _espera(process: subprocess.Popen, stdin: str | None,
 
 
 def _kill_group(process: subprocess.Popen) -> None:
-    """Mata o grupo de processos, nao apenas o filho directo."""
+    """Kills the process group, not just the direct child."""
     try:
         pgid = os.getpgid(process.pid)
     except ProcessLookupError:
@@ -346,19 +347,19 @@ def compile_c(
     jaula: Path | None = None,
     so_leitura: tuple[Path, ...] = (),
 ) -> Compilation:
-    """Compila C com as flags do exame, verificando sempre o codigo de saida.
+    """Compiles C with the exam flags, always checking the exit code.
 
-    `jaula` corre o **compilador** isolado nessa pasta: o `cc` deixa de ver a
-    `/home`, por isso um `#include "/home/.../id_rsa"` numa fonte de outra
-    pessoa falha em vez de ecoar o segredo no erro. As fontes, o destino e os
-    `include_dirs` têm de viver dentro da jaula (é o caso: são tudo caminhos
-    dentro da cópia do projeto ou da pasta de trabalho do exame).
+    `jaula` runs the **compiler** isolated in that folder: `cc` no longer sees
+    `/home`, so an `#include "/home/.../id_rsa"` in someone else's source fails
+    instead of echoing the secret in the error. The sources, the target and the
+    `include_dirs` have to live inside the jail (which is the case: they are all
+    paths inside the project copy or the exam's working folder).
 
-    `libs` vai no **fim** da linha, depois das fontes. Nao e cosmetico: o
-    linker le a linha da esquerda para a direita e, quando encontra uma
-    biblioteca, so retira dela os simbolos ainda em falta. Uma biblioteca antes
-    das fontes e descartada, e recebe-se `undefined reference` a funcoes que
-    estao claramente lá dentro. Aconteceu ao ligar o harness do libft.
+    `libs` goes at the **end** of the line, after the sources. It is not
+    cosmetic: the linker reads the line left to right and, when it meets a
+    library, only pulls from it the symbols still missing. A library before the
+    sources is discarded, and you get `undefined reference` to functions that
+    are clearly in it. It happened when linking the libft harness.
     """
     flags = list(base_flags)
     if sanitize:
@@ -367,7 +368,7 @@ def compile_c(
         flags += ["-I", str(directory)]
     flags += extra_flags or []
 
-    # Regra 1: apagar o destino antes de compilar.
+    # Rule 1: delete the target before compiling.
     try:
         output.unlink(missing_ok=True)
     except OSError:
@@ -395,21 +396,21 @@ def compile_cpp(
     std: str = "c++98",
     **kwargs,
 ) -> Compilation:
-    """Compila C++ com as flags dos modulos CPP da 42.
+    """Compiles C++ with the flags of the 42 CPP modules.
 
-    Esta funcao **nunca tinha funcionado**. Delegava no `compile_c`, que
-    comecava sempre pelas `CFLAGS` -- e com `-std=gnu17` o compilador de C++
-    recusa logo:
+    This function **had never worked**. It delegated to `compile_c`, which
+    always started with the `CFLAGS` -- and with `-std=gnu17` the C++ compiler
+    refuses right away:
 
         cc1plus: error: command-line option '-std=gnu17' is valid for C/ObjC
                  but not for C++ [-Werror]
 
-    O comentario dizia "as CXXFLAGS ja trazem um -std; o ultimo ganha". Nao ha
-    ultimo: o `-std=gnu17` e rejeitado antes de o outro contar. Era codigo morto
-    e errado ao mesmo tempo, que e exactamente o que acontece a codigo que
-    ninguem corre.
+    The comment said "the CXXFLAGS already carry a -std; the last one wins". There
+    is no last one: `-std=gnu17` is rejected before the other counts. It was dead
+    and wrong code at the same time, which is exactly what happens to code nobody
+    runs.
 
-    Agora passa as `CXXFLAGS` como base, e o `-std` pedido substitui o delas.
+    Now it passes the `CXXFLAGS` as the base, and the requested `-std` replaces theirs.
     """
     extra = list(kwargs.pop("extra_flags", None) or [])
     base = tuple(f for f in CXXFLAGS if not f.startswith("-std="))
@@ -431,42 +432,42 @@ def make(
     timeout: float = 120.0,
     jaula: bool = True,
 ) -> Result:
-    """`make alvo`, isolado: um Makefile é um programa, e pode ser de outro.
+    """`make target`, isolated: a Makefile is a program, and it may be someone else's.
 
-    A pasta onde corre (a cópia do projeto) é a única escrevível.
+    The folder where it runs (the project copy) is the only writable one.
     """
     return run(["make", target], cwd=cwd, timeout=timeout,
                jaula=cwd if jaula else None)
 
 
-#: O que o make diz quando nao ha nada a fazer. As duas formas aparecem: a
-#: primeira para um alvo phony, a segunda para um ficheiro.
+#: What make says when there is nothing to do. Both forms appear: the first for
+#: a phony target, the second for a file.
 _NADA_A_FAZER = ("Nothing to be done", "is up to date")
 
 
 def says_nothing_to_do(output: str) -> bool:
-    """Se esta saida do make quer dizer "nao havia nada a fazer".
+    """Whether this make output means "there was nothing to do".
 
-    Esta aqui para haver **uma** copia do conhecimento. O pipeline de projeto
-    tinha a sua, com as mesmas duas strings escritas outra vez, e duas copias de
-    uma coisa assim significam corrigir uma e esquecer a outra.
+    It is here so there is **one** copy of the knowledge. The project pipeline
+    had its own, with the same two strings written again, and two copies of
+    something like this mean fixing one and forgetting the other.
     """
     return any(frase in output for frase in _NADA_A_FAZER)
 
 
 def relinks_from(result: Result) -> bool:
-    """Se esta saida de `make` indica relink. Para quem ja o correu."""
+    """Whether this `make` output indicates a relink. For whoever already ran it."""
     return not says_nothing_to_do(result.stdout + result.stderr)
 
 
 def relinks(cwd: Path, target: str = "all") -> bool:
-    """Deteta relink: correr `make` duas vezes nao deve refazer nada.
+    """Detects relinking: running `make` twice should remake nothing.
 
-    Erro classico de Makefile e motivo de reprovacao na defesa.
+    A classic Makefile mistake and grounds for failing the defence.
 
-    Corre o `make` **duas** vezes. Quem ja o correu uma deve usar o
-    `says_nothing_to_do` sobre a segunda saida, em vez de chamar isto e pagar
-    uma terceira compilacao.
+    Runs `make` **twice**. Whoever already ran it once should use
+    `says_nothing_to_do` on the second output, instead of calling this and
+    paying for a third compilation.
     """
     make(target, cwd=cwd)
     second = make(target, cwd=cwd)
@@ -474,15 +475,15 @@ def relinks(cwd: Path, target: str = "all") -> bool:
 
 
 def sanitizer_works() -> bool:
-    """Se o `-fsanitize=address` produz de facto um binário que corre.
+    """Whether `-fsanitize=address` actually produces a binary that runs.
 
-    Não é um `which`: o ASan não é um programa no PATH, é uma capacidade do
-    compilador mais a biblioteca de runtime (`libasan`). Num sistema sem ela, o
-    `cc -fsanitize=address` compila e **falha a ligar**, e a fase de memória
-    ficava silenciosamente sem fazer nada.
+    It is not a `which`: ASan is not a program on the PATH, it is a compiler
+    capability plus the runtime library (`libasan`). On a system without it,
+    `cc -fsanitize=address` compiles and **fails to link**, and the memory phase
+    silently did nothing.
 
-    Sonda-se compilando um programa de três linhas. Custa uma fracção de
-    segundo e é a única forma honesta de responder.
+    It is probed by compiling a three-line program. It costs a fraction of a
+    second and is the only honest way to answer.
     """
     import tempfile
 
@@ -495,9 +496,9 @@ def sanitizer_works() -> bool:
         )
         if not compiled.ok:
             return False
-        #: O binário com ASan reserva TB de espaço de endereços: corre sem
-        #: RLIMIT_AS, senão a própria sonda falhava e o ft42 concluía — a
-        #: mentir — que o sanitizer não existe, desligando a fase de memória.
+        #: The ASan binary reserves TB of address space: it runs without
+        #: RLIMIT_AS, otherwise the probe itself failed and ft42 concluded — a
+        #: lie — that the sanitizer does not exist, turning off the memory phase.
         return run([root / "sonda"], cwd=root, timeout=20,
                    limites=SEM_LIMITE_DE_MEMORIA).ok
 
