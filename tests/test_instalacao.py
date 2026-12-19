@@ -1,14 +1,13 @@
-"""Instalado, o comando tem de funcionar de qualquer pasta.
+"""Installed, the command has to work from any folder.
 
-O arrancador resolve o seu próprio caminho, por isso não precisa de
-`PYTHONPATH` nem de se estar na raiz do repositório. O que estes testes prendem
-é isso — incluindo através de uma ligação simbólica, que é como o instalador o
-põe no `PATH`.
+The launcher resolves its own path, so it needs neither `PYTHONPATH` nor to be
+at the repository root. What these tests pin down is that — including through a
+symbolic link, which is how the installer puts it on the `PATH`.
 
-Porque é que não é um alias: um alias só existe numa shell interactiva de bash
-ou zsh. O instalador punha um alias no `.bashrc`, e quem usa fish instalava e
-não tinha comando nenhum. Uma ligação em `~/.local/bin` funciona em qualquer
-shell, em scripts, em Makefiles e noutro terminal.
+Why it is not an alias: an alias only exists in an interactive bash or zsh
+shell. The installer put an alias in `.bashrc`, and whoever uses fish installed
+and had no command at all. A link in `~/.local/bin` works in any shell, in
+scripts, in Makefiles and in another terminal.
 """
 
 from __future__ import annotations
@@ -32,7 +31,7 @@ def corre(comando, cwd=None, env=None, timeout=120):
 
 
 # ===========================================================================
-#  O arrancador
+#  The launcher
 # ===========================================================================
 
 
@@ -44,7 +43,7 @@ def test_o_arrancador_existe_e_e_executavel():
 
 @pytest.mark.parametrize("de_onde", ["raiz", "tmp", "lar"])
 def test_corre_de_qualquer_pasta(tmp_path, de_onde):
-    """A pasta de onde se chama não pode mudar nada."""
+    """The folder it is called from cannot change anything."""
     cwd = {"raiz": RAIZ, "tmp": tmp_path, "lar": Path.home()}[de_onde]
     r = corre([ARRANCADOR, "--no-color", "--no-clear", "--versao"], cwd=cwd)
     assert r.returncode == 0, r.stderr
@@ -52,17 +51,17 @@ def test_corre_de_qualquer_pasta(tmp_path, de_onde):
 
 
 def test_corre_sem_pythonpath(tmp_path):
-    """Sem `PYTHONPATH`: o arrancador resolve o `src/` pela sua localização."""
+    """Without `PYTHONPATH`: the launcher resolves `src/` by its own location."""
     r = corre([ARRANCADOR, "--no-color", "--no-clear", "--versao"],
               cwd=tmp_path, env={"PYTHONPATH": ""})
     assert r.returncode == 0, r.stderr
 
 
 def test_corre_atraves_de_uma_ligacao(tmp_path):
-    """É assim que ele fica no `PATH`, por isso é assim que tem de funcionar.
+    """This is how it ends up on the `PATH`, so this is how it has to work.
 
-    O `Path(__file__).resolve()` segue a ligação até ao ficheiro verdadeiro —
-    sem isso, o `src/` seria procurado ao lado da ligação e não existiria.
+    `Path(__file__).resolve()` follows the link to the real file — without it,
+    `src/` would be looked for next to the link and would not exist.
     """
     ligacao = tmp_path / "ft42"
     ligacao.symlink_to(ARRANCADOR)
@@ -72,7 +71,7 @@ def test_corre_atraves_de_uma_ligacao(tmp_path):
 
 
 def test_encontra_os_packs_de_outra_pasta(tmp_path):
-    """O conteúdo vem do pacote, não da pasta onde se está."""
+    """The content comes from the package, not from the folder you are in."""
     r = corre([ARRANCADOR, "--no-color", "--no-clear", "percurso"],
               cwd=tmp_path)
     assert r.returncode == 0, r.stderr
@@ -81,7 +80,7 @@ def test_encontra_os_packs_de_outra_pasta(tmp_path):
 
 
 def test_o_progresso_nao_depende_da_pasta(tmp_path):
-    """Duas chamadas de pastas diferentes vêem o mesmo progresso."""
+    """Two calls from different folders see the same progress."""
     db = tmp_path / "p.db"
     outra = tmp_path / "outra"
     outra.mkdir()
@@ -94,7 +93,7 @@ def test_o_progresso_nao_depende_da_pasta(tmp_path):
 
 
 # ===========================================================================
-#  O instalador
+#  The installer
 # ===========================================================================
 
 
@@ -122,7 +121,7 @@ def test_o_instalador_corre_duas_vezes_sem_estragar(tmp_path):
 
 
 def test_o_instalador_repara_uma_ligacao_velha(tmp_path):
-    """O projeto mudou de pasta uma vez; a ligação velha ficou pendurada."""
+    """The project changed folder once; the old link was left dangling."""
     destino = tmp_path / "bin"
     destino.mkdir()
     (destino / "ft42").symlink_to(tmp_path / "um-sitio-que-nao-existe")
@@ -143,7 +142,7 @@ def test_o_instalador_nao_pisa_um_ficheiro_que_nao_e_dele(tmp_path):
 
 
 def test_o_instalador_diz_como_por_no_path_em_cada_shell(tmp_path):
-    """Incluindo o fish, que foi precisamente o que faltava."""
+    """Including fish, which was precisely what was missing."""
     r = corre(["bash", INSTALADOR], env={"FT42_BINDIR": str(tmp_path / "bin"),
                                          "PATH": "/usr/bin:/bin"})
     assert "fish_add_path" in r.stdout

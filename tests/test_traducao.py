@@ -1,8 +1,8 @@
-"""As traduções dos exercícios: o inglês não pode ter buracos.
+"""The exercises' translations: English cannot have holes.
 
-O inglês é a língua por omissão, por isso um exercício sem tradução apareceria
-em português a quem nunca escolheu português. Estes testes garantem que não
-falta nada e que a tradução não estraga o que o avaliador compara.
+English is the default language, so an exercise with no translation would
+appear in Portuguese to someone who never chose Portuguese. These tests ensure
+nothing is missing and that the translation does not spoil what the evaluator compares.
 """
 
 from __future__ import annotations
@@ -36,14 +36,14 @@ def test_nenhuma_traducao_sem_original(exercicios):
 
 
 def _codigo(texto: str) -> set[str]:
-    """Os pedaços entre crases, com os espaços normalizados (a tradução pode
-    partir a linha noutro sítio)."""
+    """The pieces between backticks, with spaces normalized (the translation may
+    break the line somewhere else)."""
     texto = re.sub(r"```.*?```", "", texto or "", flags=re.S)
     return {" ".join(m.split()) for m in re.findall(r"`([^`]+)`", texto)}
 
 
 def test_o_codigo_do_enunciado_sobrevive(exercicios):
-    """O que está entre crases no enunciado é código ou saída esperada."""
+    """What is between backticks in the statement is code or expected output."""
     perdidos = []
     for e in exercicios:
         en = traducao.localiza(e, "en")
@@ -72,10 +72,10 @@ def test_portugues_fica_como_estava(exercicios):
 
 
 def test_nenhuma_traducao_ficou_para_tras():
-    """Quando o português muda, a tradução tem de ser revista.
+    """When the Portuguese changes, the translation has to be revised.
 
-    A impressão do original fica em `packs/i18n/en/carimbos.json`. Depois de
-    rever a tradução: `python3 tools/carimba_traducoes.py`.
+    The original's fingerprint lives in `packs/i18n/en/carimbos.json`. After
+    revising the translation: `python3 tools/carimba_traducoes.py`.
     """
     todos = [*load_shell_pack(), *load_make_pack(), *load_c_pack(),
              *load_py_pack()]

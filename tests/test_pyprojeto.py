@@ -1,4 +1,4 @@
-"""Os testers dos projetos de Python: o motor e o contrato do Growing Code."""
+"""The Python project testers: the engine and the Growing Code contract."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from ft42.core import pyprojeto
 from ft42.core.project import evaluate, load_subjects
 from ft42.core.verdict import Severity
 
-#: Uma solução certa do Growing Code 3.0, escrita a partir do subject.
+#: A correct Growing Code 3.0 solution, written from the subject.
 CERTA = {
     "ex0/ft_hello_garden.py": '''
         def ft_hello_garden():
@@ -104,8 +104,8 @@ def contrato():
 
 
 def _avalia(raiz, subject, **kw):
-    #: Sem flake8/mypy: a máquina de testes pode não os ter, e não é isso que
-    #: estes testes verificam.
+    #: Without flake8/mypy: the test machine may not have them, and that is not
+    #: what these tests check.
     return evaluate(raiz, subject, skip={"lint"}, **kw)
 
 
@@ -130,7 +130,7 @@ def test_a_saida_errada_e_apanhada_com_o_esperado(tmp_path, contrato):
     falha = [f for f in report.findings if f.severity >= Severity.FAIL]
     assert len(falha) == 1 and "ft_plant_age" in falha[0].title
     assert "Plant is ready to harvest!" in falha[0].evidence
-    #: O caso dos 45 dias continua a passar: só o dos 75 falha.
+    #: The 45-day case still passes: only the 75-day one fails.
     assert (report.passed_cases, report.total_cases) == (12, 13)
 
 
@@ -165,7 +165,7 @@ def test_um_erro_de_sintaxe_nao_rebenta_o_tester(tmp_path, contrato):
     report = _avalia(raiz, contrato)
     assert any("ex2/ft_plot_area.py" in f.title and "sintaxe" in f.title
                or "syntax" in f.title for f in report.findings)
-    #: Os outros exercícios continuam a ser avaliados.
+    #: The other exercises are still evaluated.
     assert (report.passed_cases, report.total_cases) == (12, 12)
 
 
@@ -198,8 +198,8 @@ def test_lixo_entregue_e_aviso(tmp_path, contrato):
     (raiz / "ex0" / "__pycache__").mkdir()
     (raiz / "ex0" / "__pycache__" / "x.pyc").write_bytes(b"")
     report = evaluate(raiz, contrato, skip={"lint", "examples"})
-    #: O sandbox deixa caches de fora, por isso o aviso nem sempre aparece;
-    #: o que não pode acontecer é ser uma falha.
+    #: The sandbox leaves caches out, so the warning does not always appear;
+    #: what cannot happen is for it to be a failure.
     assert not [f for f in report.findings
                 if f.severity >= Severity.FAIL]
 
@@ -232,7 +232,7 @@ def test_le_as_autorizadas_como_os_subjects_as_escrevem(lista, funcoes,
     assert modulos <= regra.modulos or not modulos
 
 
-#: Uma solução certa do The Codex 2.0 — a árvore de imports inteira.
+#: A correct The Codex 2.0 solution — the whole import tree.
 CODEX = {
     "elements.py": '''
         def create_fire() -> str:
@@ -470,11 +470,11 @@ lint:
 """
 
 MAZE = '''\
-"""Gera um labirinto."""
+"""Generates a maze."""
 
 
 def main() -> None:
-    """Ponto de entrada."""
+    """Entry point."""
     print("maze")
 
 
