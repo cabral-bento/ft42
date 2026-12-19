@@ -1,28 +1,28 @@
-"""O motor dos projetos de Docker: o Inception.
+"""The engine of the Docker projects: Inception.
 
-O Inception avalia-se com os contentores a correr dentro de uma VM, e isso o
-ft42 não faz de fora. Mas metade das regras do subject está **no texto** do
-repositório e lê-se sem Docker nenhum:
+Inception is evaluated with the containers running inside a VM, and that ft42
+does not do from the outside. But half of the subject's rules are **in the
+text** of the repository and read without any Docker:
 
-- os entregáveis: o Makefile, o `srcs/docker-compose.yml`, um Dockerfile por
-  serviço, o README, o USER_DOC.md e o DEV_DOC.md;
-- **as credenciais**: o subject chumba o projeto com uma password no
-  repositório, e é a regra mais fácil de partir sem dar por isso;
-- os Dockerfiles: `FROM` só Alpine ou Debian, com versão e nunca `latest`,
-  nada de imagens prontas, nada de passwords, nada de `tail -f`, `sleep
-  infinity`, `while true` ou `bash` como processo principal;
-- o compose: os três serviços com `build`, imagem com o nome do serviço,
-  `restart`, uma rede declarada, sem `network: host` nem `links`, dois volumes
-  com nome (não bind mounts) a guardar em `/home/<login>/data`, e só o nginx
-  a abrir portas, só a 443;
-- o nginx só com TLSv1.2 ou TLSv1.3;
-- o administrador do WordPress sem «admin» no nome.
+- the deliverables: the Makefile, the `srcs/docker-compose.yml`, one Dockerfile
+  per service, the README, the USER_DOC.md and the DEV_DOC.md;
+- **the credentials**: the subject fails the project over a password in the
+  repository, and it is the easiest rule to break without noticing;
+- the Dockerfiles: `FROM` only Alpine or Debian, with a version and never
+  `latest`, no ready-made images, no passwords, no `tail -f`, `sleep infinity`,
+  `while true` or `bash` as the main process;
+- the compose: the three services with `build`, an image with the service's
+  name, `restart`, a declared network, no `network: host` or `links`, two named
+  volumes (not bind mounts) storing in `/home/<login>/data`, and only nginx
+  opening ports, port 443 only;
+- nginx with TLSv1.2 or TLSv1.3 only;
+- the WordPress administrator without «admin» in the name.
 
-O resto — os contentores a arrancar, o certificado, o site a responder em
-`login.42.fr` — verifica-se **dentro** da VM, com o `auditoria.sh`.
+The rest — the containers starting, the certificate, the site answering at
+`login.42.fr` — is checked **inside** the VM, with `auditoria.sh`.
 
-Como sempre: na dúvida, aviso, não falha. Um compose escrito de uma forma que
-este leitor não conhece não é um compose errado.
+As always: when in doubt, a warning, not a failure. A compose written in a way
+this reader does not know is not a wrong compose.
 """
 
 from __future__ import annotations
@@ -39,15 +39,15 @@ from .verdict import Fault, Finding, Report, Severity
 
 OBRIGATORIOS = ("nginx", "wordpress", "mariadb")
 
-#: Debian: a estável e a penúltima, à data em que este contrato foi escrito
-#: (dezembro de 2026). Quando sair a 14 (forky), a penúltima passa a ser a 13.
+#: Debian: the stable and the penultimate, as of when this contract was
+#: written (December 2026). When 14 (forky) comes out, the penultimate becomes 13.
 DEBIAN_ESTAVEL = ("13", "trixie")
 DEBIAN_PENULTIMA = ("12", "bookworm")
 
-#: Nomes de variáveis que guardam segredos.
+#: Names of variables that hold secrets.
 SEGREDO = re.compile(r"(PASS|PWD|SECRET|TOKEN|API_?KEY|PRIVATE)", re.I)
 
-#: Os remendos que o subject proíbe para manter um contentor vivo.
+#: The hacks the subject forbids for keeping a container alive.
 REMENDOS = (
     (re.compile(r"\btail\s+-f\b"), "tail -f"),
     (re.compile(r"\bsleep\s+infinity\b"), "sleep infinity"),
@@ -58,7 +58,7 @@ REMENDOS = (
 
 
 # ---------------------------------------------------------------------------
-#  Um leitor de YAML mínimo: o que um docker-compose.yml usa
+#  A minimal YAML reader: what a docker-compose.yml uses
 # ---------------------------------------------------------------------------
 
 
@@ -191,7 +191,7 @@ def _lista(linhas, i, indent):
             continue
         kv = _chave_valor(resto)
         if kv is not None and not resto.startswith(("'", '"')):
-            #: `- chave: valor` abre um mapa dentro da lista.
+            #: `- chave: valor` opens a map inside the list.
             filho = indent + 2 + (len(linhas[i][1]) - 2
                                   - len(linhas[i][1][2:].lstrip()))
             sub = [(filho, resto)]
@@ -209,7 +209,7 @@ def _lista(linhas, i, indent):
 
 
 # ---------------------------------------------------------------------------
-#  O contexto
+#  The context
 # ---------------------------------------------------------------------------
 
 
@@ -222,8 +222,8 @@ class Ctx:
     compose: dict | None = None
     compose_caminho: str = ""
     no_repositorio: set[str] = field(default_factory=set)
-    """Os ficheiros que vão para o repositório: `git ls-files` se for um
-    repositório, ou o que o `.gitignore` não exclui."""
+    """The files that go into the repository: `git ls-files` if it is a
+    repository, or what `.gitignore` does not exclude."""
 
 
 def _rel(ctx: Ctx, p: Path) -> str:
@@ -240,12 +240,11 @@ def _git(*args: str) -> str | None:
 
 
 def _ficheiros_do_repositorio(source: Path, work: Path) -> set[str]:
-    """O que vai para o repositório: o que um `git add .` levaria.
+    """What goes into the repository: what a `git add .` would take.
 
-    Com repositório, pergunta-se ao git a partir da pasta avaliada (os
-    caminhos saem relativos a ela, mesmo numa subpasta). Sem repositório,
-    faz-se um na cópia isolada, para o `.gitignore` contar com as regras
-    todas do git.
+    With a repository, git is asked from the evaluated folder (the paths come
+    out relative to it, even in a subfolder). Without a repository, one is made
+    in the isolated copy, so `.gitignore` counts with all of git's rules.
     """
     pedido = ("ls-files", "--cached", "--others", "--exclude-standard")
     if _git("-C", str(source), "rev-parse", "--show-toplevel") is not None:
@@ -276,7 +275,7 @@ def _servicos(ctx: Ctx) -> dict:
 
 
 def _dockerfile(ctx: Ctx, servico: str) -> Path | None:
-    """O Dockerfile do serviço: pelo `build` do compose, ou pela pasta."""
+    """The service's Dockerfile: by the compose's `build`, or by the folder."""
     conf = _servicos(ctx).get(servico) or {}
     build = conf.get("build") if isinstance(conf, dict) else None
     base = _compose(ctx).parent if _compose(ctx) else ctx.work / "srcs"
@@ -294,7 +293,7 @@ def _dockerfile(ctx: Ctx, servico: str) -> Path | None:
 
 
 # ---------------------------------------------------------------------------
-#  As fases
+#  The phases
 # ---------------------------------------------------------------------------
 
 
@@ -348,7 +347,7 @@ def fase_entregaveis(ctx: Ctx) -> bool:
             fix=L("Segue a árvore de exemplo do subject.",
                   "Follow the subject's example tree."),
         ))
-    #: Sem compose nem Dockerfiles não há nada para ler.
+    #: Without a compose or Dockerfiles there is nothing to read.
     return compose is not None or any(
         _dockerfile(ctx, s) for s in OBRIGATORIOS)
 
@@ -366,14 +365,14 @@ def _valores_env(texto: str) -> dict[str, str]:
 
 
 def _e_literal(valor: str) -> bool:
-    """Um valor escrito tal e qual, e não uma referência a outra variável."""
+    """A value written literally, and not a reference to another variable."""
     valor = valor.strip().strip("'\"")
     return bool(valor) and not valor.startswith("$") and "${" not in valor \
         and not valor.startswith("/run/secrets")
 
 
 def fase_credenciais(ctx: Ctx) -> bool:
-    """Passwords no repositório: o subject chumba o projeto por isso."""
+    """Passwords in the repository: the subject fails the project over it."""
     ctx.no_repositorio = _ficheiros_do_repositorio(ctx.source, ctx.work)
     achados: list[tuple[str, str]] = []
     for rel in sorted(ctx.no_repositorio):
@@ -437,7 +436,7 @@ def fase_credenciais(ctx: Ctx) -> bool:
 
 
 def _instrucoes(texto: str) -> list[tuple[int, str, str]]:
-    """As instruções de um Dockerfile, com as linhas continuadas juntas."""
+    """A Dockerfile's instructions, with the continued lines joined."""
     saida, atual, inicio = [], "", 0
     for numero, linha in enumerate(texto.splitlines(), 1):
         if not atual:
@@ -491,8 +490,8 @@ def fase_dockerfiles(ctx: Ctx) -> bool:
                             file=rel, line=numero,
                         ))
             elif op in ("CMD", "ENTRYPOINT"):
-                #: `ENTRYPOINT ["bash"]` com um `CMD ["script.sh"]` corre o
-                #: script; só a shell sozinha é que é o remendo.
+                #: `ENTRYPOINT ["bash"]` with a `CMD ["script.sh"]` runs the
+                #: script; only the shell on its own is the hack.
                 outro = "CMD" if op == "ENTRYPOINT" else "ENTRYPOINT"
                 _processo_principal(ctx, rel, numero, op, args,
                                     acompanhado=outro in ops)
@@ -628,7 +627,7 @@ def _processo_principal(ctx: Ctx, rel: str, numero: int, op: str,
 
 
 def _scripts(ctx: Ctx) -> None:
-    """Os scripts de arranque: o subject proíbe os mesmos remendos lá."""
+    """The startup scripts: the subject forbids the same hacks there."""
     raiz = ctx.work / "srcs" / "requirements"
     if not raiz.is_dir():
         return
@@ -640,9 +639,8 @@ def _scripts(ctx: Ctx) -> None:
                 continue
             for padrao, nome in REMENDOS:
                 if padrao.search(linha):
-                    #: Um `while true` com `break` lá dentro é uma espera
-                    #: (pela base de dados, por exemplo), não um ciclo
-                    #: infinito. Fica aviso.
+                    #: A `while true` with a `break` inside is a wait (for the
+                    #: database, for example), not an infinite loop. It stays a warning.
                     corpo = "\n".join(linhas[numero:numero + 20])
                     espera = nome == "while true" and re.search(
                         r"\b(break|exit|return)\b", corpo)
@@ -908,7 +906,7 @@ def fase_nginx(ctx: Ctx) -> bool:
 
 
 def fase_admin(ctx: Ctx) -> bool:
-    """O administrador do WordPress sem «admin» no nome."""
+    """The WordPress administrator without «admin» in the name."""
     fontes = [p for p in (ctx.source / "srcs" / ".env",
                           ctx.source / "secrets" / "credentials.txt")
               if p.is_file()]
@@ -968,7 +966,7 @@ def fase_admin(ctx: Ctx) -> bool:
     return True
 
 
-#: O que o README do Inception tem de comparar, além das secções de sempre.
+#: What Inception's README must compare, besides the usual sections.
 COMPARACOES = (
     (("virtual machine", "docker"), "Virtual Machines vs Docker"),
     (("secret", "environment variable"), "Secrets vs Environment Variables"),
