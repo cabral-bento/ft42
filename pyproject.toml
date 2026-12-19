@@ -1,0 +1,61 @@
+[build-system]
+# >=77 para aceitar a expressão SPDX em `license` (PEP 639).
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ft42"
+description = "Ferramenta única para o percurso da 42: testar projetos, praticar exames, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+authors = [{ name = "Desejado Cabral" }]
+keywords = ["42", "école42", "libft", "norminette", "examshell", "piscine"]
+dynamic = ["version"]
+# Sem dependências de execução: só a biblioteca padrão do Python.
+dependencies = []
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Education",
+    "Natural Language :: Portuguese",
+    "Natural Language :: English",
+    "Natural Language :: French",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Education :: Testing",
+    "Operating System :: POSIX :: Linux",
+]
+
+[project.urls]
+Homepage = "https://github.com/cabral-bento/ft42"
+Repository = "https://github.com/cabral-bento/ft42"
+Issues = "https://github.com/cabral-bento/ft42/issues"
+
+[project.optional-dependencies]
+# Ferramentas que alguns testes usam quando estão presentes.
+dev = ["pytest>=7", "ruff>=0.4", "norminette"]
+
+[project.scripts]
+ft42 = "ft42.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = { attr = "ft42.version.VERSION" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Os testes adaptam-se à máquina e saltam-se quando falta uma ferramenta.
+addopts = "-q"
+
+[tool.ruff]
+line-length = 90
+target-version = "py311"
+src = ["src"]

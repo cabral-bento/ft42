@@ -1,5 +1,9 @@
 # ft42
 
+[![testes](https://github.com/cabral-bento/ft42/actions/workflows/ci.yml/badge.svg)](https://github.com/cabral-bento/ft42/actions/workflows/ci.yml)
+[![licença: Apache-2.0](https://img.shields.io/badge/licen%C3%A7a-Apache--2.0-blue.svg)](LICENSE)
+[![python: 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
+
 Ferramenta única para o percurso da 42: testar projetos, praticar exercícios de
 exame, treinar shell e Makefile, e aprender — da Piscine ao fim do Common Core.
 
@@ -561,3 +565,15 @@ são compilações e execuções a sério. Para só o conteúdo, mais rápido:
 ```bash
 ft42 --ci doctor      # valida os exercícios e os 24 contratos, ~1 min
 ```
+
+## Contribuir
+
+Ideias, exercícios e correções são bem-vindos. Vê o
+[CONTRIBUTING.md](CONTRIBUTING.md) para pôr a correr, testar e abrir um PR. Uma
+falha de segurança reporta-se em privado — ver [SECURITY.md](SECURITY.md).
+
+## Licença
+
+[Apache License 2.0](LICENSE). O conteúdo de teste (exercícios, casos e páginas
+da biblioteca) é próprio, escrito de raiz; o ft42 inspirou-se na francinette e
+no 42_examshell sem copiar o seu código — ver o [NOTICE](NOTICE).

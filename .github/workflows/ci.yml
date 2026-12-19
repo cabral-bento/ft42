@@ -1,0 +1,36 @@
+name: testes
+
+on:
+  push:
+    branches: ["main", "ingles-e-rendu"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar as ferramentas que os testes usam
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bubblewrap valgrind gcc g++ make
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar o pytest e o norminette
+        run: python -m pip install --upgrade pip pytest norminette
+
+      - name: doctor (ambiente)
+        run: python bin/ft42 doctor || true
+
+      - name: Validar os packs de conteúdo
+        run: python bin/ft42 --ci doctor
+
+      - name: Correr a suíte
+        run: python -m pytest
