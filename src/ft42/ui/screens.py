@@ -16,7 +16,7 @@ from ..core.shellex import guidance_for
 from ..core.verdict import Report
 from . import keys, nav
 from .paginate import Page
-from .screen import Canvas, reflow
+from .screen import Canvas, reflow, torna_visivel
 
 
 # ===========================================================================
@@ -890,11 +890,12 @@ def _draw_report(ctx, canvas: Canvas, report: Report) -> None:
         return
 
     for finding in report.sorted_findings():
+        titulo = torna_visivel(finding.title)
         if finding.fault.blames_student:
-            canvas.raw("  " + ctx.palette.red(ctx.palette.bold("✘ " + finding.title)))
+            canvas.raw("  " + ctx.palette.red(ctx.palette.bold("✘ " + titulo)))
         else:
             canvas.raw("  " + ctx.palette.amber(
-                ctx.palette.bold("⚠ " + finding.title))
+                ctx.palette.bold("⚠ " + titulo))
                 + ctx.palette.grey(f"  [{culpa(finding.fault)}]"))
         if finding.why:
             canvas.text(finding.why, indent="    ")
@@ -902,7 +903,10 @@ def _draw_report(ctx, canvas: Canvas, report: Report) -> None:
             for line in reflow(finding.fix, canvas.width, "    "):
                 canvas.raw(ctx.palette.grey(line))
         if "--- obtido:" in finding.evidence:
-            expected, _, got = finding.evidence.partition("--- obtido:")
+            #: A evidência traz output de um programa: neutralizam-se as
+            #: sequências de escape antes de ir para o terminal (ver V3).
+            expected, _, got = torna_visivel(
+                finding.evidence).partition("--- obtido:")
             #: O que vem antes de `esperado:` é como se correu o caso
             #: (argumentos, entrada). Aparecia dentro do bloco do esperado,
             #: como se fosse saída do programa.

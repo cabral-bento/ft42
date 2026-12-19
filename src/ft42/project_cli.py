@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 from .core.idioma import L
-from .ui.screen import display_width, reflow, truncate
+from .ui.screen import display_width, reflow, torna_visivel, truncate
 
 #: As gravidades pelo nome, para o `--min`.
 NIVEIS = {"hint": 10, "warn": 20, "leak": 30, "fail": 40, "blocker": 50}
@@ -273,8 +273,8 @@ def _detalhe(ctx, finding, args, recuo: str) -> list[str]:
     linhas: list[str] = []
     if args.brief:
         return linhas
-    onde = finding.location
-    if onde and onde not in finding.title:
+    onde = torna_visivel(finding.location)
+    if onde and onde not in torna_visivel(finding.title):
         linhas.append(recuo + palette.cyan(onde))
     if finding.why:
         for parte in finding.why.splitlines():
@@ -286,7 +286,9 @@ def _detalhe(ctx, finding, args, recuo: str) -> list[str]:
             linhas.append(recuo + (palette.cyan("→ ") if i == 0 else "  ")
                           + texto)
     if finding.evidence and args.evidence > 0:
-        for linha in finding.evidence.splitlines()[:args.evidence]:
+        #: A evidência traz logs e output de código de outra pessoa: as
+        #: sequências de escape são neutralizadas antes de ir ao terminal (V3).
+        for linha in torna_visivel(finding.evidence).splitlines()[:args.evidence]:
             linhas.append(palette.grey(
                 recuo + "│ " + truncate(linha, largura - len(recuo) - 3)))
     return linhas
@@ -303,7 +305,8 @@ def _achados(ctx, report, args) -> None:
             "✔ " + ctx.t("proj.nada"))))
     for finding in visiveis:
         mark, cor = _marca(palette, int(finding.severity))
-        canvas.raw("  " + cor(palette.bold(f"{mark} {finding.title}")))
+        titulo = torna_visivel(finding.title)
+        canvas.raw("  " + cor(palette.bold(f"{mark} {titulo}")))
         for linha in _detalhe(ctx, finding, args, "    "):
             canvas.raw(linha)
         if not args.brief:

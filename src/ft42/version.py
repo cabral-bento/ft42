@@ -3,11 +3,16 @@
 Uma só fonte de verdade: o `ft42 --versao`, o `doctor` e o README leem daqui.
 """
 
-VERSION = "1.17.0"
+VERSION = "1.18.0"
 
 #: O que mudou, do mais recente para o mais antigo. Cada linha é uma fase do
 #: plano em docs/PLANO.md.
 CHANGELOG = (
+    ("1.18.0", "correcao de seguranca (V3): o output de um programa "
+               "(ou de um projeto de outra pessoa) deixa de poder injectar "
+               "sequencias de escape no terminal de quem avalia -- cada "
+               "caractere de controlo e mostrado escapado, como o motor de "
+               "Python ja fazia"),
     ("1.17.0", "correcoes de seguranca (V1 e V2 dos ataques ao proprio "
                "ft42): o compilador corre dentro da jaula e nao le a /home "
                "ao avaliar um projeto de outra pessoa, a copia descarta "
@@ -87,6 +92,10 @@ CHANGELOG = (
 #: O changelog em inglês, pela versão. O português fica no `CHANGELOG`, que é
 #: o original; o francês recua para o inglês.
 CHANGELOG_EN = {
+    "1.18.0": "security fix (V3): a program's output (or someone "
+               "else's project) can no longer inject escape sequences into "
+               "the evaluator's terminal -- every control character is shown "
+               "escaped, as the Python engine already did",
     "1.17.0": "security fixes (V1 and V2 from the attacks on ft42 "
                "itself): the compiler runs inside the jail and no longer "
                "reads /home when evaluating someone else's project, the copy "

@@ -75,6 +75,29 @@ def display_width(text: str) -> int:
     return total
 
 
+def torna_visivel(texto: str) -> str:
+    """Troca caracteres de controlo pela sua forma escapada, à parte do tab.
+
+    O output de um aluno (ou de um projeto de outra pessoa) é embutido na
+    evidência de um achado e escrito no terminal. Um `\\x1b[2J` limpava o
+    ecrã, um `\\x1b]0;...` mudava o título, um `\\r` reescrevia a linha: um
+    programa de teste injectava sequências no terminal de quem via o diff.
+    Aqui, cada caractere de controlo (C0, DEL e C1) vira texto visível
+    (`\\x1b`, `\\r`, ...), como o `repr` já fazia no motor de Python. O tab
+    fica, que é inofensivo e ajuda a ler.
+    """
+    saida: list[str] = []
+    for ch in texto:
+        codigo = ord(ch)
+        if ch == "\t" or ch == "\n":
+            saida.append(ch)
+        elif codigo < 0x20 or codigo == 0x7F or 0x80 <= codigo <= 0x9F:
+            saida.append(repr(ch)[1:-1])
+        else:
+            saida.append(ch)
+    return "".join(saida)
+
+
 def truncate(text: str, limit: int, ellipsis: str = "…") -> str:
     """Corta o texto a `limit` colunas, medindo a sério."""
     if display_width(text) <= limit:

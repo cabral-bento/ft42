@@ -155,6 +155,56 @@ def test_sandbox_descarta_symlink_para_fora(tmp_path):
 
 
 # ===========================================================================
+#  V3 — injeção de sequências de escape no terminal de quem avalia
+# ===========================================================================
+
+
+def test_torna_visivel_escapa_o_controlo_mantem_o_resto():
+    from ft42.ui.screen import torna_visivel
+
+    assert torna_visivel("ola") == "ola"
+    assert torna_visivel("\x1b]0;dono\x07") == "\\x1b]0;dono\\x07"
+    assert torna_visivel("linha\rfalsa") == "linha\\rfalsa"
+    assert torna_visivel("\x9b2J") == "\\x9b2J"      # CSI de 8 bits
+    assert torna_visivel("a\tb\nc") == "a\tb\nc"     # tab e newline ficam
+    assert torna_visivel("acentuação é ✔") == "acentuação é ✔"
+
+
+def test_evidencia_hostil_nao_chega_crua_ao_terminal():
+    """Um achado cuja evidência traz `\\x1b]0;…`, `\\x1b[2J` e `\\r` é
+    desenhado sem essas sequências crutas — o terminal de quem avalia não é
+    manipulado."""
+    from ft42.ui import screens
+    from ft42.ui.screen import Canvas, Palette
+    from ft42.core.verdict import Fault, Finding, Severity
+
+    ataque = ("esperado:\n  ola\n--- obtido:\n"
+              "\x1b]0;DONO\x07\x1b[2Jpwned\r  ")
+    achado = Finding(severity=Severity.FAIL, title="saída \x1b[31mdiferente",
+                     fault=Fault.STUDENT, evidence=ataque)
+
+    class _Rel:
+        resolvido = False
+        passed_cases = total_cases = 0
+
+        def sorted_findings(self):
+            return [achado]
+
+    class _Ctx:
+        palette = Palette(enabled=False)
+
+    canvas = Canvas(palette=Palette(enabled=False), width=80)
+    screens._draw_report(_Ctx(), canvas, _Rel())
+    desenho = "\n".join(canvas.lines)
+
+    assert "\x1b" not in desenho          # nenhum ESC cru, nem no título
+    assert "\r" not in desenho
+    assert "\x1b]0;DONO" not in desenho   # o OSC não passou
+    assert "]0;DONO" in desenho           # mas o texto continua visível
+    assert "pwned" in desenho
+
+
+# ===========================================================================
 #  A jaula
 # ===========================================================================
 

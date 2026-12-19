@@ -7,8 +7,8 @@ onde está no código, a prova de conceito que corri, e uma ideia de correção.
 Data: 2026-12-14. Máquina de teste: `bwrap` presente, logo o modo por
 omissão é **JAILED**.
 
-**Estado (2026-12-19):** V1 e V2 **corrigidas** — ver as notas em cada uma e o
-resumo no fim. V3, V4 e V5 continuam por corrigir.
+**Estado (2026-12-19):** V1, V2 e V3 **corrigidas** — ver as notas em cada uma e o
+resumo no fim. V4 e V5 continuam por corrigir.
 
 ## Modelos de ameaça
 
@@ -149,6 +149,17 @@ que escapa os caracteres de controlo. Os de C e de shell não.
 filtro que troque os caracteres de controlo por `repr`/texto visível antes de
 imprimir — idealmente no `canvas` e no `project_cli._detalhe`, de uma vez.
 
+**✅ CORRIGIDO (2026-12-19).** Há um `torna_visivel()` em `ui/screen.py` que
+troca cada caractere de controlo (C0, DEL e C1 de 8 bits) pela sua forma
+escapada (`\x1b`, `\r`, `\x9b`, ...), deixando o tab e a mudança de linha.
+É aplicado à evidência e ao título nos dois sítios que escrevem achados no
+terminal: `ui/screens._draw_report` (ecrã interativo) e
+`project_cli._detalhe`/`_achados` (linha de comandos), além da localização.
+O `cc`/norma não escrevem para o terminal por outro caminho. O motor de Python
+já estava a salvo, por usar `repr()` nos diffs. Testes:
+`test_torna_visivel_escapa_o_controlo_mantem_o_resto` e
+`test_evidencia_hostil_nao_chega_crua_ao_terminal`.
+
 ---
 
 ## V4 — Blocklist do modo REDIRECTED trivial de contornar (MA1 sem bwrap) — MÉDIO
@@ -200,7 +211,7 @@ e o `/tmp` costuma ter o sticky bit.
 | V1a | Leitura de ficheiros via `#include` no erro do `cc` | MA2 | Alto | sim | ✅ corrigido |
 | V1b | Leitura de ficheiros via symlink seguido fora da jaula | MA2 | Alto | sim | ✅ corrigido |
 | V2 | Sem `setrlimit`: DoS por memória/disco/CPU | MA1, MA2 | Alto | sim | ✅ corrigido |
-| V3 | Injeção de escape no terminal (C e shell) | MA2, MA3 | Médio | sim | por corrigir |
+| V3 | Injeção de escape no terminal (C e shell) | MA2, MA3 | Médio | sim | ✅ corrigido |
 | V4 | Blocklist do modo REDIRECTED contornável | MA1 (sem bwrap) | Médio | sim | por corrigir |
 | V5 | Apagar `/tmp` partilhado em REDIRECTED | MA1 (sem bwrap) | Baixo | — | por corrigir |
 
