@@ -1,23 +1,23 @@
-"""Exercícios de C, avaliados por oráculo.
+"""C exercises, evaluated by oracle.
 
-A pessoa escreve um ficheiro `.c`; nós compilamo-lo com o mesmo `main` que a
-solução de referência, corremos os dois com os mesmos argumentos, e comparamos.
+The person writes a `.c` file; we compile it with the same `main` as the
+reference solution, run both with the same arguments, and compare.
 
-É o modelo dos exercícios de exame da 42, e é também onde o 42_examshell se
-partia. As regras aqui vêm todas de bugs que medimos nele:
+It is the model of the 42 exam exercises, and it is also where the 42_examshell
+broke. The rules here all come from bugs we measured in it:
 
-- o binário de destino é apagado **antes** de compilar, e o código de saída do
-  compilador é sempre verificado. No examshell, 56 dos 76 testers não o
-  verificavam, e um binário obsoleto que sobrevivia ao timeout dava `PASSED` a
-  código que não compilava;
-- `-std=gnu17`, porque vários subjects declaram callbacks como `int (*cmp)()` e
-  do C23 em diante `()` passou a significar `(void)` — o que fazia exercícios
-  inteiros não compilarem nem na própria referência;
-- os ficheiros do enunciado (headers, `main.c`) são copiados para a pasta de
-  trabalho. No examshell não eram, e os quatro exercícios de listas ligadas eram
-  **impossíveis**: o subject manda escrever `#include "ft_list.h"` e o ficheiro
-  não estava lá;
-- um crash é reportado como crash, não como "output vazio".
+- the target binary is deleted **before** compiling, and the compiler's exit
+  code is always checked. In examshell, 56 of the 76 testers did not check it,
+  and a stale binary that survived the timeout gave `PASSED` to code that did
+  not compile;
+- `-std=gnu17`, because several subjects declare callbacks as `int (*cmp)()` and
+  from C23 on `()` came to mean `(void)` — which made whole exercises not
+  compile even in the reference itself;
+- the statement's files (headers, `main.c`) are copied into the working folder.
+  In examshell they were not, and the four linked-list exercises were
+  **impossible**: the subject says to write `#include "ft_list.h"` and the file
+  was not there;
+- a crash is reported as a crash, not as "empty output".
 """
 
 from __future__ import annotations
@@ -32,15 +32,15 @@ from .attribution import Attributor, findings_from_memory_output
 from .idioma import L
 from .verdict import Fault, Finding, Report, Severity
 
-#: `lines` é o stdout como um conjunto de linhas, sem ordem: os enunciados do
-#: `n_queens`, do `rip` e do `powerset` dizem «a ordem das soluções não
-#: importa», e comparar o stdout à letra reprovava quem acertava noutra ordem.
+#: `lines` is the stdout as a set of lines, unordered: the statements of
+#: `n_queens`, `rip` and `powerset` say «the order of the solutions does not
+#: matter», and comparing the stdout verbatim failed whoever got it right in another order.
 COMPARABLE = ("stdout", "stderr", "status", "lines")
 
 
 @dataclass(frozen=True, slots=True)
 class CCase:
-    """Um cenário: argumentos, entrada, e o que comparar."""
+    """A scenario: arguments, input, and what to compare."""
 
     args: tuple[str, ...] = ()
     stdin: str = ""
@@ -57,18 +57,18 @@ class CCase:
 
 @dataclass(frozen=True, slots=True)
 class CExercise:
-    """Um exercício de C: o enunciado, a referência, e os ficheiros dados."""
+    """A C exercise: the statement, the reference, and the given files."""
 
     id: str
     title: str
     level: int
     statement: str
     solution: str
-    """O conteúdo do `.c` de referência."""
+    """The content of the reference `.c`."""
     filename: str
-    """Como se chama o ficheiro que a pessoa escreve, ex. `ft_strlen.c`."""
+    """What the file the person writes is called, e.g. `ft_strlen.c`."""
     given: dict[str, str] = None
-    """Ficheiros que o enunciado dá: `main.c`, headers. Nome -> conteúdo."""
+    """Files the statement provides: `main.c`, headers. Name -> content."""
     explanation: str = ""
     cases: tuple[CCase, ...] = ()
     teaches: tuple[str, ...] = ()
@@ -76,23 +76,23 @@ class CExercise:
     hints: tuple[str, ...] = ()
     reveal_after: int = 3
     allowed: tuple[str, ...] | None = None
-    """Funções externas permitidas, como o subject as declara.
+    """Allowed external functions, as the subject declares them.
 
-    `None` significa que o enunciado não declara nada e não se verifica.
-    Uma tupla **vazia** é diferente: significa que o subject diz
-    `Allowed functions:` sem nada a seguir, ou seja **nenhuma** função externa
-    é permitida. É o caso mais estrito, e é o do `ft_strlen` — tratá-lo como
-    "sem verificação" deixava passar um `return (strlen(s));`.
+    `None` means the statement declares nothing and nothing is checked.
+    An **empty** tuple is different: it means the subject says
+    `Allowed functions:` with nothing after it, i.e. **no** external function
+    is allowed. It is the strictest case, and it is `ft_strlen`'s — treating it
+    as "no check" let a `return (strlen(s));` through.
     """
     undefined_fails: bool = False
-    """Se o comportamento indefinido (o UBSan) conta como falha.
+    """Whether undefined behaviour (UBSan) counts as a failure.
 
-    Por omissao e um aviso: a moulinette nao o ve. Nos exercicios em que
-    evita-lo e o exercicio — `soma_segura`, `abs_sem_sinal` — passa a falha."""
+    By default it is a warning: the moulinette does not see it. In the exercises
+    where avoiding it is the exercise — `soma_segura`, `abs_sem_sinal` — it becomes a failure."""
     starter: str = ""
-    """O ficheiro com que se começa, quando o exercício dá um: o código partido
-    do `broken_gnl`, as «partes aborrecidas» do `tsp`. O `ft42 rendu` põe-no
-    na pasta da resposta na primeira vez — nunca por cima do que lá está."""
+    """The file you start with, when the exercise provides one: the broken code
+    of `broken_gnl`, the «boring parts» of `tsp`. `ft42 rendu` puts it in the
+    answer folder the first time — never over what is already there."""
 
     def __post_init__(self) -> None:
         if not self.cases:
@@ -109,17 +109,17 @@ class CExercise:
 
     @property
     def has_main(self) -> bool:
-        """Se o enunciado dá o `main`, ou se a pessoa tem de o escrever."""
+        """Whether the statement provides the `main`, or the person has to write it."""
         return "main.c" in (self.given or {})
 
 
 # ---------------------------------------------------------------------------
-#  Execução
+#  Execution
 # ---------------------------------------------------------------------------
 
 
 def _build(code: str, exercise: CExercise, workdir: Path) -> runner.Compilation:
-    """Escreve os ficheiros e compila. O destino é apagado antes, sempre."""
+    """Writes the files and compiles. The target is deleted first, always."""
     for name, content in (exercise.given or {}).items():
         (workdir / name).write_text(content)
     (workdir / exercise.filename).write_text(
@@ -130,9 +130,9 @@ def _build(code: str, exercise: CExercise, workdir: Path) -> runner.Compilation:
     if exercise.has_main:
         sources.append(workdir / "main.c")
 
-    #: `-lm` no fim, sempre: o enunciado do `tsp` manda usar `sqrtf` «com -lm
-    #: no fim da linha de compilação», e sem ele a ligação falhava. Ligar a
-    #: libm a um programa que não a usa não muda nada.
+    #: `-lm` at the end, always: the `tsp` statement says to use `sqrtf` «with -lm
+    #: at the end of the compile line», and without it the link failed. Linking
+    #: libm to a program that does not use it changes nothing.
     return runner.compile_c(
         sources,
         workdir / "prog",
@@ -144,7 +144,7 @@ def _build(code: str, exercise: CExercise, workdir: Path) -> runner.Compilation:
 
 
 def defined_symbols(objeto: Path) -> list[str]:
-    """Símbolos que o objecto ou arquivo **define**."""
+    """Symbols the object or archive **defines**."""
     result = runner.run(
         ["nm", "--defined-only", "--extern-only", str(objeto)], timeout=30
     )
@@ -159,16 +159,16 @@ def defined_symbols(objeto: Path) -> list[str]:
 
 
 def external_symbols(objeto: Path) -> list[str]:
-    """Funções que o objecto precisa de **fora de si**.
+    """Functions the object needs from **outside itself**.
 
-    É o `nm -u`, que o examshell nunca usava — e é a única forma de saber se
-    alguém usou uma função proibida.
+    It is `nm -u`, which examshell never used — and it is the only way to know
+    whether someone used a forbidden function.
 
-    Num arquivo `.a`, o `nm -u` lista o que falta em **cada membro**, e um
-    membro pode precisar de algo que outro membro do mesmo arquivo define: o
-    `ft_strdup.o` chama `ft_strlen`, que está no `ft_strlen.o`. Sem subtrair o
-    que o arquivo define, o relatório acusava o aluno de usar 11 funções
-    proibidas que eram as dele próprias. Apanhado ao correr contra um libft real.
+    In a `.a` archive, `nm -u` lists what is missing in **each member**, and a
+    member may need something another member of the same archive defines:
+    `ft_strdup.o` calls `ft_strlen`, which is in `ft_strlen.o`. Without
+    subtracting what the archive defines, the report accused the student of
+    using 11 forbidden functions that were their own. Caught by running against a real libft.
     """
     result = runner.run(["nm", "-u", str(objeto)], timeout=30)
     if not result.ok:
@@ -185,7 +185,7 @@ def external_symbols(objeto: Path) -> list[str]:
 
 
 class CRunner:
-    """Avalia o `.c` de um aluno."""
+    """Evaluates a student's `.c`."""
 
     def __init__(self, exercise: CExercise) -> None:
         self.exercise = exercise
@@ -213,8 +213,8 @@ class CRunner:
             shutil.rmtree(root, ignore_errors=True)
 
     def _run(self, code: str, root: Path, report: Report) -> Report:
-        # A referência primeiro: se ela não compilar, o exercício está quebrado
-        # e o código do aluno não foi posto em causa.
+        # The reference first: if it does not compile, the exercise is broken
+        # and the student's code was not called into question.
         ref_dir = root / "ref"
         ref_dir.mkdir(parents=True)
         reference = _build(self.exercise.solution, self.exercise, ref_dir)
@@ -281,46 +281,46 @@ class CRunner:
                 report.add(finding)
                 break
 
-        #: Só depois de passar: não vale correr o sanitizer sobre código que já
-        #: se sabe que dá a saída errada.
+        #: Only after passing: it is not worth running the sanitizer over code
+        #: already known to give the wrong output.
         if report.passed_cases == report.total_cases:
             self._check_memory(code, root, report)
         return report
 
     def _memory_titles(self, code: str, root: Path, nome: str) -> set[str]:
-        """Os achados de memória de um código, como conjunto de títulos."""
+        """A code's memory findings, as a set of titles."""
         achados = self._memory_findings(code, root, nome)
         return {a.title for a in achados}
 
     def _check_memory(self, code: str, root: Path, report: Report) -> None:
-        """Compara os achados do aluno com os da **referência**.
+        """Compares the student's findings with the **reference's**.
 
-        Um achado que a referência também produz é da natureza do exercício, não
-        do código do aluno. Dois casos reais, dos 70:
+        A finding the reference also produces is of the exercise's nature, not
+        the student's code. Two real cases, of the 70:
 
-        - o `main.c` do `ft_split` lê além do array que recebe;
-        - o `sandbox` rebenta **de propósito**, porque o exercício é detectar
-          que uma função rebenta.
+        - `ft_split`'s `main.c` reads past the array it receives;
+        - `sandbox` bursts **on purpose**, because the exercise is to detect
+          that a function bursts.
 
-        É o mesmo princípio do resto do ft42: nunca uma expectativa escrita à
-        mão, sempre a diferença contra uma referência no mesmo ambiente.
+        It is the same principle as the rest of ft42: never a hand-written
+        expectation, always the difference against a reference in the same environment.
         """
         if not runner.sanitizer_works():
             return
         do_aluno = self._memory_findings(code, root, "asan-usr")
         if not do_aluno:
-            #: Nada para subtrair. Correr a referência sob sanitizer também
-            #: duplicava o custo **sempre**, e o caso comum — código limpo — não
-            #: precisa dela. A suíte inteira ia de 200s para 800s por causa
-            #: disto.
+            #: Nothing to subtract. Running the reference under the sanitizer
+            #: also doubled the cost **always**, and the common case — clean
+            #: code — does not need it. The whole suite went from 200s to 800s
+            #: because of this.
             return
         da_referencia = self._memory_titles(
             self.exercise.solution, root, "asan-ref")
         for achado in do_aluno:
             if achado.title in da_referencia:
                 continue
-            #: O comportamento indefinido chega como aviso; so conta como
-            #: falha nos exercicios cujo assunto e evita-lo.
+            #: Undefined behaviour arrives as a warning; it only counts as a
+            #: failure in the exercises whose very subject is avoiding it.
             if achado.severity.is_failure or self.exercise.undefined_fails:
                 gravidade = Severity.FAIL
             else:
@@ -345,17 +345,17 @@ class CRunner:
     def _memory_findings(
         self, code: str, root: Path, pasta: str
     ) -> list[Finding]:
-        """Acessos inválidos que não chegam a rebentar.
+        """Invalid accesses that do not actually crash.
 
-        Um `ft_strcpy` que escreve um byte além do buffer passa a comparação
-        funcional — a saída está certa — e não rebenta, porque esse byte quase
-        sempre pertence a outra coisa do mesmo programa. Passar um exercício
-        assim não ensina nada, e na moulinette o mesmo código falha na máquina
-        de outra pessoa.
+        An `ft_strcpy` that writes one byte past the buffer passes the
+        functional comparison — the output is right — and does not crash,
+        because that byte almost always belongs to something else in the same
+        program. Passing an exercise like that teaches nothing, and on the
+        moulinette the same code fails on someone else's machine.
 
-        Compila-se outra vez com `-fsanitize=address,undefined` e corre-se cada
-        caso. O `main.c` é do exercício e a resposta é do aluno, por isso a
-        atribuição distingue um erro no código dele de um bug no enunciado.
+        It is compiled again with `-fsanitize=address,undefined` and each case
+        is run. The `main.c` is the exercise's and the answer is the student's,
+        so attribution tells an error in their code from a bug in the statement.
         """
         asan_dir = root / pasta
         asan_dir.mkdir(parents=True, exist_ok=True)
@@ -373,16 +373,16 @@ class CRunner:
             libs=["-lm"], jaula=asan_dir,
         )
         if not compiled.ok:
-            #: Não compilar **com** o sanitizer não é um achado contra o aluno:
-            #: a compilação normal já passou e os casos já correram.
+            #: Not compiling **with** the sanitizer is not a finding against the
+            #: student: the normal compilation already passed and the cases already ran.
             return []
 
         attributor = Attributor(
             student_roots=[asan_dir],
             student_files=[self.exercise.filename],
-            #: O `main.c` e os outros ficheiros dados vivem na mesma pasta que a
-            #: resposta, por isso a classificação por diretório punha-os como
-            #: código do aluno. O nome vence.
+            #: The `main.c` and the other given files live in the same folder as
+            #: the answer, so classification by directory put them as the
+            #: student's code. The name wins.
             harness_files=list(self.exercise.given or {}),
             trust_harness=True,
         )
@@ -393,8 +393,8 @@ class CRunner:
             result = runner.run(
                 [asan_dir / "prog", *case.args], cwd=asan_dir,
                 stdin=case.stdin or None, timeout=case.timeout,
-                #: Sem RLIMIT_AS (o ASan reserva TB de espaço de endereços e
-                #: morreria); o teto de memória é o `hard_rss_limit_mb`.
+                #: No RLIMIT_AS (ASan reserves TB of address space and would
+                #: die); the memory cap is the `hard_rss_limit_mb`.
                 jaula=asan_dir, limites=runner.SEM_LIMITE_DE_MEMORIA,
                 env={"ASAN_OPTIONS":
                      "detect_leaks=0:abort_on_error=0:hard_rss_limit_mb=2048"},
@@ -417,24 +417,25 @@ class CRunner:
         return encontrados
 
     def _permitted(self, workdir: Path) -> set[str] | None:
-        """O conjunto de símbolos que se aceitam neste exercício.
+        """The set of symbols accepted in this exercise.
 
-        É a união de duas coisas, e as duas são necessárias:
+        It is the union of two things, and both are necessary:
 
-        **A lista do subject.** O que o enunciado declara.
+        **The subject's list.** What the statement declares.
 
-        **O que a própria referência usa.** Se a solução de referência chama
-        uma função, ela não pode estar proibida neste exercício. Isto cobre dois
-        casos reais que medimos ao importar os exames:
+        **What the reference itself uses.** If the reference solution calls a
+        function, it cannot be forbidden in this exercise. This covers two real
+        cases we measured while importing the exams:
 
-        - o compilador **substitui** chamadas: `printf("texto\\n")` torna-se
-          `puts`, e `printf("%c")` torna-se `putchar`. Acusar o aluno de usar
-          `puts` quando ele escreveu `printf` é acusá-lo de algo que não fez —
-          e era isso que acontecia em 10 dos 70 exercícios importados;
-        - a linha `Allowed functions` de alguns `sub.txt` está incompleta.
+        - the compiler **replaces** calls: `printf("texto\\n")` becomes
+          `puts`, and `printf("%c")` becomes `putchar`. Accusing the student of
+          using `puts` when they wrote `printf` is accusing them of something
+          they did not do — and that is what happened in 10 of the 70 imported
+          exercises;
+        - the `Allowed functions` line of some `sub.txt` is incomplete.
 
-        Assim a verificação continua a apanhar o que importa — usar `strlen`
-        dentro do `ft_strlen` — sem produzir acusações falsas.
+        This way the check still catches what matters — using `strlen` inside
+        `ft_strlen` — without producing false accusations.
         """
         if self.exercise.allowed is None:
             return None
@@ -454,7 +455,7 @@ class CRunner:
     def _check_allowed(
         self, workdir: Path, permitted: set[str] | None
     ) -> Finding | None:
-        """Verifica as funções externas do aluno contra o conjunto aceite."""
+        """Checks the student's external functions against the accepted set."""
         if permitted is None:
             return None
         objeto = workdir / "objeto.o"
@@ -632,9 +633,8 @@ class CRunner:
             texto = L("argumentos: ", "arguments: ", "arguments : ") \
                 + " ".join(f'"{a}"' for a in case.args)
         if case.stdin:
-            #: Desde que os exames dos ranks 03 a 05 passaram a ler da
-            #: entrada, a entrada faz parte do que se tem de saber para
-            #: repetir o caso à mão.
+            #: Since the rank 03 to 05 exams started reading from input, the
+            #: input is part of what you need to know to repeat the case by hand.
             entrada = case.stdin if len(case.stdin) <= 60 \
                 else case.stdin[:57] + "..."
             texto += "; " + L("entrada: ", "input: ", "entrée : ") \
@@ -643,10 +643,10 @@ class CRunner:
 
 
 def _first_difference(expected: str, got: str) -> str:
-    """Onde divergem, com os invisíveis à vista.
+    """Where they diverge, with the invisibles made visible.
 
-    A diferença costuma ser um espaço ou uma mudança de linha, e "esperado X,
-    obtido Y" não a mostra.
+    The difference is usually a space or a newline, and "expected X, got Y" does
+    not show it.
     """
     limit = min(len(expected), len(got))
     index = 0

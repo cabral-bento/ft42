@@ -1,20 +1,20 @@
-"""Exercícios de Makefile, avaliados pelo efeito de correr `make`.
+"""Makefile exercises, evaluated by the effect of running `make`.
 
-A pessoa escreve um Makefile; nós corremos uma **sequência** de comandos contra
-ele e contra a referência, e comparamos o que aconteceu em cada passo.
+The person writes a Makefile; we run a **sequence** of commands against it and
+against the reference, and compare what happened at each step.
 
-Comparar o output do `make` não serve: as linhas de compilação dependem das
-flags e da ordem, e duas soluções corretas imprimem coisas diferentes. O que
-interessa é o efeito — e é também o que o subject avalia.
+Comparing `make`'s output does not work: the compile lines depend on the flags
+and the order, and two correct solutions print different things. What matters is
+the effect — and it is also what the subject evaluates.
 
-Por isso o que se compara é um **transcrito**: para cada passo, o código de saída
-e que ficheiros nasceram, mudaram ou desapareceram. Isso cobre de uma vez tudo
-o que o plano pedia:
+So what is compared is a **transcript**: for each step, the exit code and which
+files were born, changed or vanished. That covers at once everything the plan
+asked for:
 
-- `make` constrói o que devia construir;
-- `make` outra vez **não** reconstrói nada (o temido *relink*);
-- tocar num `.c` reconstrói só o `.o` dele, e não a biblioteca toda;
-- `clean` apaga os objectos, `fclean` apaga também o alvo, `re` reconstrói.
+- `make` builds what it should build;
+- `make` again rebuilds **nothing** (the dreaded *relink*);
+- touching a `.c` rebuilds only its `.o`, and not the whole library;
+- `clean` removes the objects, `fclean` removes the target too, `re` rebuilds.
 """
 
 from __future__ import annotations
@@ -32,18 +32,18 @@ from .verdict import Fault, Finding, Report, Severity
 
 COMPARABLE = ("effect", "status", "stdout", "tree")
 
-#: Ficheiros que nunca entram na comparação: são ruído do sistema de build.
+#: Files that never enter the comparison: they are build-system noise.
 _NOISE = {".DS_Store"}
 
 
 @dataclass(frozen=True, slots=True)
 class MakeCase:
-    """Um cenário: ficheiros de partida e a sequência de comandos a correr."""
+    """A scenario: starting files and the sequence of commands to run."""
 
     setup: str = ""
-    """Shell que cria os ficheiros de partida. Igual nos dois lados."""
+    """Shell that creates the starting files. The same on both sides."""
     steps: tuple[str, ...] = ("make",)
-    """Comandos a correr, em ordem. Normalmente `make`, `make`, `make clean`…"""
+    """Commands to run, in order. Usually `make`, `make`, `make clean`…"""
     compare: tuple[str, ...] = ("effect", "status")
     name: str = ""
     timeout: float = 30.0
@@ -65,7 +65,7 @@ class MakeExercise:
     level: int
     statement: str
     solution: str
-    """O Makefile de referência."""
+    """The reference Makefile."""
     explanation: str = ""
     cases: tuple[MakeCase, ...] = ()
     teaches: tuple[str, ...] = ()
@@ -73,11 +73,11 @@ class MakeExercise:
     hints: tuple[str, ...] = ()
     reveal_after: int = 3
     filename: str = "Makefile"
-    """Como se chama o ficheiro que a resposta é.
+    """What the file the answer is called.
 
-    Num exercício de Makefile é sempre `Makefile` — o `make` não aceita outro
-    nome sem o `-f`. Está declarado porque é o que diz aos ecrãs que a resposta
-    é um ficheiro inteiro e não um comando de uma linha.
+    In a Makefile exercise it is always `Makefile` — make does not accept
+    another name without `-f`. It is declared because it is what tells the
+    screens the answer is a whole file and not a one-line command.
     """
 
     def __post_init__(self) -> None:
@@ -90,13 +90,13 @@ class MakeExercise:
 
 
 # ---------------------------------------------------------------------------
-#  Fotografia e transcrito
+#  Snapshot and transcript
 # ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
 class Snapshot:
-    """Estado da pasta: caminho -> (impressão do conteúdo, mtime em ns)."""
+    """The folder's state: path -> (content fingerprint, mtime in ns)."""
 
     entries: dict[str, tuple[str, int]]
 
@@ -130,7 +130,7 @@ class Snapshot:
 
 @dataclass(frozen=True, slots=True)
 class StepResult:
-    """O que um passo fez. É isto que se compara, não o output."""
+    """What a step did. It is this that is compared, not the output."""
 
     command: str
     status: int
@@ -143,13 +143,14 @@ class StepResult:
 
     @property
     def motivo(self) -> tuple[str, ...]:
-        """Porque é que o make parou, sem o que muda de Makefile para Makefile.
+        """Why make stopped, without what changes from Makefile to Makefile.
 
-        Um exercício que pede ao make para **falhar** comparava só o código de
-        saída e o efeito — e um Makefile partido (`all` sem os dois pontos)
-        também falha com 2 sem criar nada: passava. O que distingue as duas
-        falhas é a mensagem. Tiram-se os números de linha (`Makefile:5:`), que
-        dependem de onde cada um escreveu a regra, e o `[N]` dos sub-makes.
+        An exercise that asks make to **fail** compared only the exit code and
+        the effect — and a broken Makefile (`all` without the colon) also fails
+        with 2 without creating anything: it passed. What distinguishes the two
+        failures is the message. The line numbers (`Makefile:5:`) are stripped,
+        since they depend on where each one wrote the rule, and the `[N]` of the
+        sub-makes.
         """
         linhas = []
         for linha in self.stderr.splitlines():
@@ -162,7 +163,7 @@ class StepResult:
 
     @property
     def effect(self) -> tuple:
-        """A assinatura do efeito, sem o output nem o tempo."""
+        """The effect's signature, without the output or the time."""
         return (self.status, self.created, self.changed, self.removed)
 
     @property
@@ -200,7 +201,7 @@ def _diff(before: Snapshot, after: Snapshot) -> tuple[tuple, tuple, tuple]:
 
 
 # ---------------------------------------------------------------------------
-#  Execução
+#  Execution
 # ---------------------------------------------------------------------------
 
 
@@ -209,7 +210,7 @@ def _run_steps(
     case: MakeCase,
     workdir: Path,
 ) -> list[StepResult]:
-    """Prepara a pasta, escreve o Makefile, corre os passos e grava o efeito."""
+    """Prepares the folder, writes the Makefile, runs the steps and records the effect."""
     if case.setup.strip():
         prep = runner.run(["bash", "-c", case.setup], cwd=workdir,
                           timeout=case.timeout)
@@ -249,7 +250,7 @@ def _run_steps(
 
 
 class MakeRunner:
-    """Avalia o Makefile de um aluno."""
+    """Evaluates a student's Makefile."""
 
     def __init__(self, exercise: MakeExercise) -> None:
         self.exercise = exercise
@@ -268,8 +269,8 @@ class MakeRunner:
             return report
 
         if _uses_spaces_for_indent(answer):
-            # O erro número um de quem começa, e a mensagem do make é das mais
-            # confusas que existem. Vale a pena dizê-lo em português.
+            # The number-one mistake for beginners, and make's message is one of
+            # the most confusing there is. It is worth spelling it out.
             report.add(Finding(
                 severity=Severity.BLOCKER,
                 title=L("Indentação com espaços",
@@ -487,7 +488,7 @@ class MakeRunner:
 
 
 def _headline(want: StepResult, got: StepResult) -> str:
-    """Um título que diga logo qual é o problema, em vez de 'efeito diferente'."""
+    """A title that says right away what the problem is, instead of 'different effect'."""
     if want.touched_nothing and not got.touched_nothing:
         return L("refez trabalho que já estava feito (relink)",
             "redid work that was already done (relink)")
@@ -508,7 +509,7 @@ def _headline(want: StepResult, got: StepResult) -> str:
 
 
 def _advice(want: StepResult, got: StepResult) -> str:
-    """O conselho certo para cada tipo de divergência."""
+    """The right advice for each kind of divergence."""
     if want.touched_nothing and not got.touched_nothing:
         return (
             L("Correr `make` duas vezes seguidas não deve refazer nada. Se refaz, "
@@ -520,9 +521,10 @@ def _advice(want: StepResult, got: StepResult) -> str:
         )
     if got.touched_nothing and not want.touched_nothing:
         if want.changed and not want.created:
-            # A referência **refez** algo e o aluno não: a fonte mudou e o alvo
-            # não reagiu. É sempre uma dependência que falta — e é um erro
-            # silencioso, porque compila à primeira e depois ignora tudo.
+            # The reference **rebuilt** something and the student did not: the
+            # source changed and the target did not react. It is always a missing
+            # dependency — and it is a silent error, because it compiles the first
+            # time and then ignores everything.
             return (
                 L("A fonte mudou e o teu alvo não reagiu. Falta declará-la como "
                 "dependência, depois dos dois pontos: sem isso o make só "
@@ -553,10 +555,10 @@ def _advice(want: StepResult, got: StepResult) -> str:
 
 
 def _uses_spaces_for_indent(makefile: str) -> bool:
-    """Receita indentada com espaços — o erro clássico do make.
+    """A recipe indented with spaces — make's classic mistake.
 
-    Só conta como erro se **nenhuma** linha de receita usar tab: um Makefile
-    que mistura (por exemplo numa continuação alinhada) continua a funcionar.
+    It only counts as an error if **no** recipe line uses a tab: a Makefile that
+    mixes them (for example in an aligned continuation) still works.
     """
     suspicious = False
     for line in makefile.splitlines():
