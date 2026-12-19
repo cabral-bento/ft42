@@ -1,30 +1,31 @@
-"""Os projetos de Python do Common Core: os módulos (`ex0/` … `exN/`) e os
-projetos grandes (A-Maze-ing, Fly-in, call me maybe, Pacman, …).
+"""The Common Core's Python projects: the modules (`ex0/` … `exN/`) and the
+big projects (A-Maze-ing, Fly-in, call me maybe, Pacman, …).
 
-O motor de C (`project.py`) vive de Makefile, Norma, `nm` e sanitizer — nada
-disso se aplica aqui. O que os subjects de Python pedem é outra coisa, e é
-quase sempre a mesma em todos:
+The C engine (`project.py`) lives on Makefile, Norm, `nm` and sanitizer — none
+of that applies here. What the Python subjects ask for is another thing, and it
+is almost always the same across them all:
 
-- os ficheiros na pasta certa (`ex3/ft_harvest_total.py`);
-- Python 3.10 ou mais recente;
-- só as funções e os módulos que o exercício autoriza;
-- anotações de tipo e docstrings (PEP 257);
-- `flake8` e `mypy` sem erros;
-- nos projetos, um Makefile com `install`, `run`, `debug`, `clean` e `lint`,
-  um README e um `.gitignore`;
-- e o comportamento que os exemplos do subject mostram.
+- the files in the right folder (`ex3/ft_harvest_total.py`);
+- Python 3.10 or newer;
+- only the functions and modules the exercise authorizes;
+- type hints and docstrings (PEP 257);
+- `flake8` and `mypy` with no errors;
+- in the projects, a Makefile with `install`, `run`, `debug`, `clean` and
+  `lint`, a README and a `.gitignore`;
+- and the behaviour the subject's examples show.
 
-**Nenhum falso positivo.** Um tester que acusa código certo é pior do que
-nenhum. Por isso:
+**No false positives.** A tester that accuses correct code is worse than none.
+So:
 
-- uma função do Python fora da lista de autorizadas é um **aviso**, não uma
-  falha: os subjects listam `len(), print()` e raramente o `range` ou o `str`
-  — só quem avalia decide;
-- `Authorized: None` não se verifica (é ambíguo);
-- um exemplo cuja saída depende do acaso só tem de correr sem rebentar; a
-  comparação exacta é só para os casos marcados `exato = true`, que foram
-  confirmados à mão contra o subject;
-- sem `flake8` ou `mypy` instalados, a fase diz como os instalar e não acusa.
+- a Python function outside the authorized list is a **warning**, not a
+  failure: the subjects list `len(), print()` and rarely `range` or `str` —
+  only the evaluator decides;
+- `Authorized: None` is not checked (it is ambiguous);
+- an example whose output depends on chance only has to run without crashing;
+  the exact comparison is only for the cases marked `exato = true`, which were
+  confirmed by hand against the subject;
+- without `flake8` or `mypy` installed, the phase says how to install them and
+  does not accuse.
 """
 
 from __future__ import annotations
@@ -42,26 +43,26 @@ from pathlib import Path
 from .idioma import L
 from .verdict import Fault, Finding, Report, Severity
 
-#: O que nunca se entrega num projeto de Python.
+#: What is never handed in in a Python project.
 LIXO = ("__pycache__", "*.pyc", ".mypy_cache", ".pytest_cache", "*.egg-info",
         ".venv", "venv")
 
-#: As flags do `make lint` que os subjects pedem, palavra por palavra.
+#: The `make lint` flags the subjects ask for, word for word.
 MYPY_FLAGS = ("--warn-return-any", "--warn-unused-ignores",
               "--ignore-missing-imports", "--disallow-untyped-defs",
               "--check-untyped-defs")
 
-#: Funções do Python que nunca se contam como «não autorizadas»: são sintaxe
-#: disfarçada (`super()` numa classe), ou tão básicas que nenhum subject as
-#: lista e nenhuma avaliação as recusa.
+#: Python functions never counted as «unauthorized»: they are syntax in
+#: disguise (`super()` in a class), or so basic that no subject lists them and
+#: no evaluation refuses them.
 SEMPRE = {"super", "isinstance", "type", "object", "NotImplemented",
           "__import__", "Exception", "BaseException", "print"}
 
-#: Módulos que servem para escrever anotações — que os subjects exigem. Um
-#: `from typing import Any` nunca é uma batota.
+#: Modules used for writing annotations — which the subjects require. A
+#: `from typing import Any` is never cheating.
 MODULOS_SEMPRE = {"typing", "collections", "__future__", "typing_extensions"}
 
-#: Os nomes das funções que o Python traz (as excepções não contam).
+#: The names of the functions Python ships with (the exceptions do not count).
 FUNCOES_DO_PYTHON = {
     nome for nome in dir(builtins)
     if callable(getattr(builtins, nome)) and not nome.startswith("_")
@@ -71,31 +72,31 @@ FUNCOES_DO_PYTHON = {
 
 
 # ---------------------------------------------------------------------------
-#  O contrato
+#  The contract
 # ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
 class Caso:
-    """Um exemplo do subject, para correr."""
+    """An example from the subject, to run."""
 
     comando: tuple[str, ...] = ()
-    """`["python3", "ft_x.py", "arg"]`, corrido na pasta do exercício."""
+    """`["python3", "ft_x.py", "arg"]`, run in the exercise's folder."""
     funcao: str = ""
-    """Em vez de um comando: importar o ficheiro e chamar esta função — os
-    exercícios que entregam só uma função, sem `if __name__ == "__main__"`."""
+    """Instead of a command: import the file and call this function — the
+    exercises that hand in only a function, with no `if __name__ == "__main__"`."""
     argumentos: tuple = ()
-    """Os argumentos da `funcao`, como no subject: `("tomato", 15, "packets")`."""
+    """The `funcao`'s arguments, as in the subject: `("tomato", 15, "packets")`."""
     stdin: str = ""
     saida: str = ""
     exato: bool = False
-    """Comparar o stdout palavra por palavra. Só nos casos confirmados à mão:
-    os outros só têm de correr sem rebentar."""
+    """Compare the stdout word for word. Only in the hand-confirmed cases:
+    the others just have to run without crashing."""
     traceback: bool = False
-    """O exemplo mostra um traceback de propósito (o `ft_alembic_4`)."""
+    """The example shows a traceback on purpose (the `ft_alembic_4`)."""
     contem: tuple[str, ...] = ()
-    """Textos que têm de aparecer na saída, sem impor o resto: o que as
-    funções devolvem está no subject, as frases à volta são do aluno."""
+    """Texts that must appear in the output, without imposing the rest: what
+    the functions return is in the subject, the wording around is the student's."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,8 +108,8 @@ class Exercicio:
     autorizadas: tuple[str, ...] = ()
     casos: tuple[Caso, ...] = ()
     anotacoes: bool | None = None
-    """Sobrepõe-se ao do contrato: no Growing Code são opcionais do ex0 ao
-    ex6 e obrigatórias no ex7."""
+    """Overrides the contract's: in Growing Code they are optional from ex0 to
+    ex6 and required in ex7."""
 
     @property
     def caminhos(self) -> tuple[str, ...]:
@@ -120,35 +121,35 @@ class Exercicio:
 class ContratoPy:
     exercicios: tuple[Exercicio, ...] = ()
     ficheiros: tuple[str, ...] = ()
-    """Os ficheiros de um projeto grande (fora dos exercícios)."""
+    """The files of a big project (outside the exercises)."""
     makefile: tuple[str, ...] = ()
-    """As regras que o Makefile tem de ter. Vazio: não se pede Makefile."""
+    """The rules the Makefile must have. Empty: no Makefile is required."""
     gitignore: bool = False
     autorizadas_comuns: tuple[str, ...] = ()
-    """Valem em todos os exercícios, somadas às de cada um (o FuncMage:
+    """Apply in every exercise, added to each one's (FuncMage:
     «All built-in functions are authorized, but eval() and exec()»)."""
     proibidas: tuple[str, ...] = ()
-    """Funções cujo uso é falha, mesmo com tudo o resto livre."""
+    """Functions whose use is a failure, even with everything else free."""
     stdlib: bool = False
-    """Qualquer módulo da biblioteca padrão está autorizado…"""
+    """Any standard-library module is authorized…"""
     stdlib_excepto: tuple[str, ...] = ()
-    """…menos estes, a não ser que o exercício os liste."""
+    """…except these, unless the exercise lists them."""
     anotacoes: bool = True
     docstrings: bool = True
     flake8: bool = True
     mypy: bool = True
     mypy_aviso: bool = False
-    """Os erros do mypy são avisos: o subject provoca alguns de propósito
-    (o `ft_alembic_4` do The Codex, o código «defeituoso» do Garden Guardian)."""
+    """mypy's errors are warnings: the subject provokes some on purpose
+    (The Codex's `ft_alembic_4`, Garden Guardian's «faulty» code)."""
     mypy_flags: tuple[str, ...] = ()
-    """As flags do mypy. Nos projetos, as do `make lint`; nos módulos, nada —
-    os subjects dizem «check using mypy .»."""
+    """mypy's flags. In the projects, those of `make lint`; in the modules,
+    nothing — the subjects say «check using mypy .»."""
     casos: tuple[Caso, ...] = ()
-    """Os exemplos de um projeto grande, corridos na raiz."""
+    """The examples of a big project, run at the root."""
 
 
 def le_contrato(dados: dict) -> ContratoPy:
-    """O que o `subject.toml` diz sobre a parte de Python."""
+    """What `subject.toml` says about the Python part."""
     bloco = dados.get("subject", {})
 
     def casos(lista) -> tuple[Caso, ...]:
@@ -198,7 +199,7 @@ def ficheiros_obrigatorios(contrato: ContratoPy) -> tuple[str, ...]:
 
 
 # ---------------------------------------------------------------------------
-#  As funções autorizadas
+#  The authorized functions
 # ---------------------------------------------------------------------------
 
 
@@ -207,17 +208,17 @@ class Autorizadas:
     funcoes: frozenset[str]
     modulos: frozenset[str]
     livre: bool
-    """Nada a verificar: `Authorized: None`, ou nenhuma lista."""
+    """Nothing to check: `Authorized: None`, or no list."""
 
 
 def le_autorizadas(lista: tuple[str, ...]) -> Autorizadas:
-    """`import sys, sys.argv, len(), print()` em nomes que se comparam.
+    """`import sys, sys.argv, len(), print()` into names that can be compared.
 
-    Os subjects escrevem a lista de várias maneiras: `print()`, `map`,
+    The subjects write the list in various ways: `print()`, `map`,
     `import math`, `math.sqrt()`, `random.*`, `functools`, `sys, os, site
-    modules`, `python-dotenv modules`. Um nome com ponto autoriza o módulo
-    da esquerda; um nome que é uma função do Python autoriza a função; o
-    resto é um módulo.
+    modules`, `python-dotenv modules`. A name with a dot authorizes the module
+    on the left; a name that is a Python function authorizes the function; the
+    rest is a module.
     """
     if not lista or [a.strip().lower() for a in lista] in (["none"], ["any"]):
         return Autorizadas(frozenset(), frozenset(), True)
@@ -242,8 +243,8 @@ def le_autorizadas(lista: tuple[str, ...]) -> Autorizadas:
             if "." in nome:
                 modulos.add(nome.split(".")[0])
                 if nome.split(".")[0] in FUNCOES_DO_PYTHON:
-                    # `dict.keys()`, `set.union()`: métodos de tipos, não
-                    # módulos — autorizam o próprio tipo.
+                    # `dict.keys()`, `set.union()`: methods of types, not
+                    # modules — they authorize the type itself.
                     funcoes.add(nome.split(".")[0])
                 continue
             if nome in FUNCOES_DO_PYTHON:
@@ -254,7 +255,7 @@ def le_autorizadas(lista: tuple[str, ...]) -> Autorizadas:
 
 
 def _usos(arvore: ast.AST) -> tuple[dict[str, int], dict[str, int]]:
-    """As funções do Python chamadas e os módulos importados, com a linha."""
+    """The Python functions called and the modules imported, with the line."""
     definidos = {n.name for n in ast.walk(arvore)
                  if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef,
                                    ast.ClassDef))}
@@ -277,7 +278,7 @@ def _usos(arvore: ast.AST) -> tuple[dict[str, int], dict[str, int]]:
 
 
 # ---------------------------------------------------------------------------
-#  As fases
+#  The phases
 # ---------------------------------------------------------------------------
 
 
@@ -288,7 +289,7 @@ class Ctx:
     work: Path
     report: Report
     arvores: dict[str, ast.Module] = field(default_factory=dict)
-    """Os ficheiros que se leram sem erro de sintaxe, pelo caminho relativo."""
+    """The files parsed without a syntax error, by relative path."""
 
 
 def _python_entregue(ctx: Ctx) -> list[Path]:
@@ -304,7 +305,7 @@ def fase_entregaveis(ctx: Ctx) -> bool:
         perdidos = [c for c in exercicio.caminhos if c in falta]
         if not perdidos:
             continue
-        #: O ficheiro existe, mas noutra pasta? É o engano mais comum.
+        #: The file exists, but in another folder? It is the most common mistake.
         noutro = []
         for caminho in perdidos:
             nome = Path(caminho).name
@@ -343,7 +344,7 @@ def fase_entregaveis(ctx: Ctx) -> bool:
             fix=L("Cria-os com estes nomes exactos.",
                   "Create them with these exact names."),
         ))
-    #: Só pára tudo quando não há nada para avaliar.
+    #: It only stops everything when there is nothing to evaluate.
     return len(falta) < len(obrigatorios) or not obrigatorios
 
 
@@ -377,7 +378,7 @@ def fase_lixo(ctx: Ctx) -> bool:
 
 
 def fase_sintaxe(ctx: Ctx) -> bool:
-    """Lê cada ficheiro como Python 3.10: o que não se lê não se avalia."""
+    """Parses each file as Python 3.10: what does not parse is not evaluated."""
     for caminho in _python_entregue(ctx):
         rel = str(caminho.relative_to(ctx.work))
         try:
@@ -419,9 +420,9 @@ def fase_autorizadas(ctx: Ctx) -> bool:
             continue
         pasta = exercicio.pasta.strip("/")
         base = ctx.work / pasta
-        #: Os módulos do próprio aluno: ficheiros e pacotes da pasta do
-        #: exercício (o DataDeck pede cada exercício «como um pacote»), e as
-        #: pastas de topo do repositório (o `alchemy/` do The Codex).
+        #: The student's own modules: files and packages of the exercise's
+        #: folder (DataDeck asks for each exercise «as a package»), and the
+        #: repository's top-level folders (The Codex's `alchemy/`).
         meus = {p.stem for p in base.glob("*.py")} | {
             p.name for p in base.iterdir() if p.is_dir()} if base.is_dir() \
             else set()
@@ -479,7 +480,7 @@ def fase_autorizadas(ctx: Ctx) -> bool:
 
 
 def _proibidas(ctx: Ctx, exercicio: Exercicio) -> None:
-    """O que o subject proíbe sempre (`eval`, `exec`) é falha, não aviso."""
+    """What the subject always forbids (`eval`, `exec`) is a failure, not a warning."""
     if not ctx.contrato.proibidas:
         return
     for caminho in exercicio.caminhos:
@@ -504,7 +505,7 @@ def _proibidas(ctx: Ctx, exercicio: Exercicio) -> None:
 
 
 def fase_estilo(ctx: Ctx) -> bool:
-    """Anotações de tipo e docstrings, como os subjects pedem."""
+    """Type hints and docstrings, as the subjects ask."""
     sem_tipos: list[tuple[str, int, str]] = []
     sem_doc: list[tuple[str, int, str]] = []
     opcionais = {c for e in ctx.contrato.exercicios if e.anotacoes is False
@@ -561,7 +562,7 @@ def fase_estilo(ctx: Ctx) -> bool:
 
 
 def _ferramenta(modulo: str) -> list[str] | None:
-    """Como correr `flake8` ou `mypy`, se estiverem instalados."""
+    """How to run `flake8` or `mypy`, if they are installed."""
     caminho = shutil.which(modulo)
     if caminho:
         return [caminho]
@@ -628,7 +629,7 @@ def fase_lint(ctx: Ctx) -> bool:
 
 
 def fase_projeto(ctx: Ctx) -> bool:
-    """Makefile com as regras pedidas, README e `.gitignore`."""
+    """Makefile with the required rules, README and `.gitignore`."""
     regras = ctx.contrato.makefile
     if regras:
         makefile = ctx.work / "Makefile"
@@ -667,8 +668,8 @@ def fase_projeto(ctx: Ctx) -> bool:
                 ))
             if "lint" in regras and "lint" in alvos:
                 bloco = texto.split("lint:", 1)[1].split("\n\n", 1)[0]
-                #: As flags podem estar numa variável (`MYPY_FLAGS = ...`) no
-                #: topo: procuram-se no Makefile todo, não só na regra.
+                #: The flags may be in a variable (`MYPY_FLAGS = ...`) at the
+                #: top: they are searched in the whole Makefile, not just the rule.
                 faltam = [f for f in MYPY_FLAGS if f not in texto]
                 if "mypy" in bloco and faltam:
                     ctx.report.add(Finding(
@@ -708,12 +709,12 @@ def fase_projeto(ctx: Ctx) -> bool:
 
 
 # ---------------------------------------------------------------------------
-#  Os exemplos
+#  The examples
 # ---------------------------------------------------------------------------
 
-#: Corre uma função de um ficheiro, com o `input()` a ecoar o que lê —
-#: como num terminal, onde o que se escreve aparece a seguir à pergunta. É o
-#: que torna a saída igual, letra a letra, à do exemplo do subject.
+#: Runs a function from a file, with `input()` echoing what it reads — like in
+#: a terminal, where what you type appears after the question. It is what makes
+#: the output match, letter for letter, the subject's example.
 _CHAMA = """
 import builtins, importlib.util, json, sys
 _le = builtins.input
@@ -746,9 +747,9 @@ def _corre_caso(ctx: Ctx, pasta: Path, caso: Caso, ficheiro: str | None):
                 for c in caso.comando]
     import site
 
-    #: O código do aluno corre isolado: a cópia é a única pasta escrevível.
-    #: O Python e os pacotes instalados com `--user` (o pandas do The Matrix)
-    #: entram só de leitura, para um módulo instalado não parecer em falta.
+    #: The student's code runs isolated: the copy is the only writable folder.
+    #: Python and the packages installed with `--user` (The Matrix's pandas)
+    #: enter read-only, so an installed module does not look missing.
     return runner.run(argv, cwd=pasta, stdin=caso.stdin, timeout=20,
                       env={"PYTHONDONTWRITEBYTECODE": "1",
                            "PYTHONIOENCODING": "utf-8"},
@@ -758,8 +759,8 @@ def _corre_caso(ctx: Ctx, pasta: Path, caso: Caso, ficheiro: str | None):
 
 
 def _ficheiro_do_caso(ctx: Ctx, exercicio, caso: Caso) -> str | None:
-    """O ficheiro que o caso corre: o que tem o nome da função, ou o do
-    comando, ou o primeiro do exercício (o ex6 do Growing Code tem dois)."""
+    """The file the case runs: the one with the function's name, or the
+    command's, or the exercise's first (Growing Code's ex6 has two)."""
     if exercicio is None:
         nomes = [c for c in caso.comando if c.endswith(".py")]
         return str(ctx.work / nomes[0]) if nomes else None
@@ -780,7 +781,7 @@ def _le_do_teclado(ctx: Ctx, ficheiro: str) -> bool:
 
 
 def _e_do_aluno(ctx: Ctx, pasta: Path, modulo: str) -> bool:
-    """Se o módulo em falta devia ser um ficheiro do aluno (e então é dele)."""
+    """Whether the missing module should be a student's file (and so is theirs)."""
     raiz = modulo.split(".")[0]
     return any((p / f"{raiz}.py").exists() or (p / raiz).is_dir()
                for p in (pasta, ctx.work)) or raiz.startswith("ft_")
@@ -795,12 +796,12 @@ def fase_exemplos(ctx: Ctx) -> bool:
     for rotulo, pasta, exercicio, casos in grupos:
         if exercicio is not None and any(
                 c not in ctx.arvores for c in exercicio.caminhos):
-            continue  # já se disse que falta, ou que não se lê
+            continue  # already said it is missing, or does not parse
         for caso in casos:
             ficheiro = _ficheiro_do_caso(ctx, exercicio, caso)
             if not caso.stdin and ficheiro and _le_do_teclado(ctx, ficheiro):
-                #: Sem a entrada do exemplo, um `input()` dava `EOFError` — e
-                #: isso seria acusar código certo. Só corre com `stdin`.
+                #: Without the example's input, an `input()` gave `EOFError` —
+                #: and that would be accusing correct code. It only runs with `stdin`.
                 continue
             ctx.report.total_cases += 1
             descricao = (f"{caso.funcao}("
@@ -904,7 +905,7 @@ def fase_exemplos(ctx: Ctx) -> bool:
     return True
 
 
-#: O pipeline de Python. Só a primeira bloqueia, e só quando não há nada.
+#: The Python pipeline. Only the first blocks, and only when there is nothing.
 PIPELINE = (
     ("entregáveis", fase_entregaveis, True),
     ("ficheiros a mais", fase_lixo, False),
@@ -946,7 +947,7 @@ PHASE_HELP = {
 
 def avalia(source: Path, subject, report: Report, contrato: ContratoPy, *,
            only=None, skip=frozenset(), fail_fast=False, avisa=None) -> Report:
-    """Corre o pipeline de Python numa cópia isolada do projeto."""
+    """Runs the Python pipeline on an isolated copy of the project."""
     from .sandbox import Sandbox
 
     with Sandbox(Path(source)) as work:
