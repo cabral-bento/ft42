@@ -1,31 +1,31 @@
-"""As palavras da interface, nas três línguas.
+"""The interface words, in the three languages.
 
-A biblioteca sempre teve três línguas; a interface não. Quem escolhia inglês
-navegava em português, o que faz da escolha uma meia-escolha.
+The library always had three languages; the interface did not. Whoever chose
+English navigated in Portuguese, which makes the choice a half-choice.
 
-O catálogo é **dados**: um dicionário de chaves para as três traduções. Um ecrã
-pede `ctx.t("menu.titulo")` e não sabe em que língua está. Há um teste que
-exige as três línguas em todas as chaves, por isso uma chave nova sem tradução
-não passa — é a única forma de isto não apodrecer.
+The catalog is **data**: a dictionary of keys to the three translations. A
+screen asks `ctx.t("menu.titulo")` and does not know which language it is in.
+There is a test that requires all three languages on every key, so a new key
+with no translation does not pass — it is the only way to keep this from rotting.
 
-O que **ainda** não está traduzido são os enunciados dos 838 exercícios, que
-vivem nos packs em português. O mecanismo está aqui (`campo_traduzido`) e os
-packs podem trazer `statement_en`; enquanto não trouxerem, mostra-se o
-português com um aviso, em vez de se finged que está traduzido.
+What is **not yet** translated are the statements of the 838 exercises, which
+live in the packs in Portuguese. The mechanism is here (`campo_traduzido`) and
+the packs can bring `statement_en`; until they do, the Portuguese is shown with
+a warning, instead of pretending it is translated.
 """
 
 from __future__ import annotations
 
 IDIOMAS = ("pt", "en", "fr")
 
-#: A língua da interface quando não se pede nenhuma, ou se pede uma que não
-#: existe. O português continua a ser a língua **de origem** do conteúdo (é
-#: para ele que se recua quando falta uma tradução); a de omissão é o inglês.
+#: The interface language when none is requested, or one that does not exist is
+#: requested. Portuguese remains the content's **source** language (it is what
+#: we fall back to when a translation is missing); the default is English.
 OMISSAO = "en"
 
-#: chave -> (pt, en, fr). A ordem é a de `IDIOMAS`.
+#: key -> (pt, en, fr). The order is that of `IDIOMAS`.
 TEXTOS: dict[str, tuple[str, str, str]] = {
-    # -- teclas ------------------------------------------------------------
+    # -- keys --------------------------------------------------------------
     "tecla.voltar": ("voltar", "back", "retour"),
     "tecla.inicio": ("início", "home", "accueil"),
     "tecla.procurar": ("procurar", "search", "chercher"),
@@ -58,7 +58,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "tecla.escrever": ("escrever", "write", "écrire"),
     "tecla.pista": ("pista", "hint", "indice"),
     "tecla.ler_pagina": ("ler a página", "read the page", "lire la page"),
-    # -- caminhos (o rasto no cabeçalho) -----------------------------------
+    # -- breadcrumbs (the trail in the header) -----------------------------
     "crumb.inicio": ("início", "home", "accueil"),
     "crumb.lingua": ("língua", "language", "langue"),
     "lingua.paginas": (
@@ -101,7 +101,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "crumb.ajuda": ("ajuda", "help", "aide"),
     "crumb.procurar": ("procurar", "search", "chercher"),
     "crumb.ecra": ("ecrã", "screen", "écran"),
-    # -- início ------------------------------------------------------------
+    # -- home --------------------------------------------------------------
     "menu.titulo": (
         "o que queres fazer", "what do you want to do", "que veux-tu faire",
     ),
@@ -181,7 +181,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "exercícios resolvidos", "exercises solved", "exercices résolus",
     ),
     "menu.por_construir": ("por construir", "not built yet", "à construire"),
-    # -- percurso ----------------------------------------------------------
+    # -- path --------------------------------------------------------------
     "percurso.intro": (
         "**{quantos} projetos**, do libft ao Agent Smith. Entra por onde "
         "estás; nada aqui tranca nada.",
@@ -235,7 +235,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "Le sujet a **{quantos} exercices** à lui ; ceux d'ici en sont "
         "l'entraînement.",
     ),
-    # -- níveis ------------------------------------------------------------
+    # -- levels ------------------------------------------------------------
     "nivel.0": ("começar do zero", "starting from zero", "partir de zéro"),
     "nivel.1": ("iniciante", "beginner", "débutant"),
     "nivel.2": ("base", "basics", "bases"),
@@ -247,7 +247,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "level {nivel} {rotulo} · {resolvidos}/{total} exercises",
         "niveau {nivel} {rotulo} · {resolvidos}/{total} exercices",
     ),
-    # -- mensagens ---------------------------------------------------------
+    # -- messages ----------------------------------------------------------
     "msg.numero_fora": (
         "Esse número não está na lista.", "That number is not on the list.",
         "Ce numéro n'est pas dans la liste.",
@@ -274,7 +274,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "O índice dos projetos está vazio.", "The project index is empty.",
         "L'index des projets est vide.",
     ),
-    # -- aspecto -----------------------------------------------------------
+    # -- look --------------------------------------------------------------
     "aspecto.titulo": (
         "escolhe o aspecto", "choose the look", "choisis l'apparence",
     ),
@@ -304,7 +304,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "avec elle. Rien ici n'utilise de glyphes Nerd Font : sans la bonne "
         "police, on verrait des carrés vides.",
     ),
-    # -- conteúdo ainda só em português ------------------------------------
+    # -- content still only in Portuguese ----------------------------------
     "aviso.so_portugues": (
         "",
         "This exercise's text is still only in Portuguese. The interface and "
@@ -331,7 +331,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "'{nome}' ne veut rien dire ici : cet écran attend un numéro ou une "
         "touche. ? montre les touches.",
     ),
-    # -- erros da linha de comandos -------------------------------------------
+    # -- command-line errors --------------------------------------------------
     "erro.comando": (
         "não conheço o comando '{nome}'",
         "unknown command '{nome}'",
@@ -489,26 +489,26 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
 }
 
 
-#: A língua em que o código fala agora. O `Context` e o `main` acertam-na; os
-#: módulos de baixo (o tester de projeto, os verificadores, os runners) não
-#: recebem um contexto, por isso lêem-na daqui através do `L`.
+#: The language the code speaks right now. `Context` and `main` set it; the
+#: lower modules (the project tester, the checkers, the runners) do not receive
+#: a context, so they read it from here through `L`.
 ATUAL = OMISSAO
 
 
 def define(lang: str) -> None:
-    """Muda a língua do código. Uma desconhecida fica a de omissão."""
+    """Changes the code's language. An unknown one falls back to the default."""
     global ATUAL
     ATUAL = lang if lang in IDIOMAS else OMISSAO
 
 
 def L(pt: str, en: str, fr: str | None = None) -> str:
-    """Uma frase do código nas línguas que tem, escolhida pela actual.
+    """A code sentence in the languages it has, chosen by the current one.
 
-    O catálogo (`t`) serve a interface, com chaves e as três línguas. As
-    mensagens do tester e dos runners são muitas, levam parâmetros e só fazem
-    sentido ao pé do código que as produz; escrevê-las aqui ao lado, nas duas
-    línguas, é o que as mantém certas. O francês, quando não há, cai no
-    inglês — a língua de omissão.
+    The catalog (`t`) serves the interface, with keys and the three languages.
+    The tester's and runners' messages are many, take parameters and only make
+    sense next to the code that produces them; writing them right there, in the
+    two languages, is what keeps them correct. French, when absent, falls back
+    to English — the default language.
     """
     if ATUAL == "pt":
         return pt
@@ -518,14 +518,14 @@ def L(pt: str, en: str, fr: str | None = None) -> str:
 
 
 class IdiomaError(KeyError):
-    """Chave que não existe no catálogo. É um erro de programação."""
+    """A key that does not exist in the catalog. A programming error."""
 
 
 def t(chave: str, lang: str = OMISSAO, **params) -> str:
-    """O texto de uma chave, na língua pedida, com os parâmetros postos.
+    """A key's text, in the requested language, with the parameters filled in.
 
-    Uma chave que não exista levanta erro em vez de devolver a chave: um ecrã
-    a mostrar `menu.titulo` ao utilizador é pior do que um teste a falhar.
+    A key that does not exist raises an error instead of returning the key: a
+    screen showing `menu.titulo` to the user is worse than a failing test.
     """
     linha = TEXTOS.get(chave)
     if linha is None:
@@ -538,11 +538,12 @@ def t(chave: str, lang: str = OMISSAO, **params) -> str:
 
 
 def talvez(chave: str, lang: str = OMISSAO) -> str:
-    """O texto da chave, ou a própria string se não for uma chave.
+    """The key's text, or the string itself if it is not a key.
 
-    Serve as etiquetas das teclas enquanto há ecrãs com palavras escritas à
-    mão: uma etiqueta que esteja no catálogo é traduzida, uma que não esteja
-    passa como está. Assim a tradução entra ecrã a ecrã sem partir nenhum.
+    It serves the key labels while there are screens with hand-written words: a
+    label that is in the catalog is translated, one that is not passes through
+    as it is. That way the translation enters screen by screen without breaking
+    any.
     """
     if chave in TEXTOS:
         return t(chave, lang)
@@ -550,12 +551,11 @@ def talvez(chave: str, lang: str = OMISSAO) -> str:
 
 
 def campo_traduzido(dados: dict, campo: str, lang: str) -> tuple[str, bool]:
-    """Um campo de conteúdo na língua pedida, e se foi traduzido.
+    """A content field in the requested language, and whether it was translated.
 
-    Os packs podem trazer `statement_en` ou `statement_fr` ao lado do
-    `statement`. Enquanto não trouxerem, devolve-se o português e um `False`,
-    para quem mostra poder dizer que ainda não está traduzido — em vez de o
-    esconder.
+    The packs can bring `statement_en` or `statement_fr` alongside the
+    `statement`. Until they do, the Portuguese and a `False` are returned, so
+    whoever displays it can say it is not translated yet — instead of hiding it.
     """
     if lang != "pt":
         valor = dados.get(f"{campo}_{lang}")

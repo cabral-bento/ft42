@@ -1,15 +1,15 @@
-"""Progresso persistente: tentativas, tempos e taxa de falha.
+"""Persistent progress: attempts, times and failure rate.
 
-E isto que permite tres coisas que nenhuma das duas ferramentas de origem tinha:
+It is this that enables three things neither source tool had:
 
-1. **Mostrar a solucao apos N tentativas falhadas.** O contador vive aqui, nao no
-   exercicio, por isso vale para os exercicios de exame, de shell e de Makefile
-   sem uma linha nova em cada um.
-2. **Treinar os pontos fracos**: escolher exercicios por maior taxa de falha.
-3. **Saber onde se esta**: o examshell apagava o `rendu` ao sair e nao guardava nada.
+1. **Show the solution after N failed attempts.** The counter lives here, not in
+   the exercise, so it holds for the exam, shell and Makefile exercises without a
+   new line in each one.
+2. **Train the weak spots**: pick exercises by highest failure rate.
+3. **Know where you are**: examshell deleted the `rendu` on exit and kept nothing.
 
-Guardado em SQLite em `~/.ft42/progress.db`. SQLite porque vem na biblioteca
-padrao, aguenta escrita concorrente e nao se corrompe com um Ctrl-C a meio.
+Stored in SQLite at `~/.ft42/progress.db`. SQLite because it comes in the
+standard library, handles concurrent writes and does not corrupt on a Ctrl-C partway.
 """
 
 from __future__ import annotations
@@ -21,20 +21,20 @@ from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
-#: `FT42_DIR` muda a pasta: para quem tem o HOME só de leitura, ou quer o
-#: progresso numa pen.
+#: `FT42_DIR` changes the folder: for whoever has a read-only HOME, or wants
+#: progress on a USB stick.
 DEFAULT_DB = (Path(os.environ["FT42_DIR"]).expanduser()
               if os.environ.get("FT42_DIR") else Path.home() / ".ft42"
               ) / "progress.db"
 
 
-#: A pasta de tudo o que o ft42 guarda: o progresso, a língua, o tema, o
-#: histórico. Uma só, para o `FT42_DIR` mudar tudo de uma vez.
+#: The folder for everything ft42 stores: the progress, the language, the theme,
+#: the history. A single one, so `FT42_DIR` changes it all at once.
 PASTA = DEFAULT_DB.parent
 
 
 class ProgressoIndisponivel(Exception):
-    """Não há onde guardar o progresso. A mensagem diz onde e o que fazer."""
+    """There is nowhere to store progress. The message says where and what to do."""
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS attempts (
@@ -52,10 +52,10 @@ CREATE TABLE IF NOT EXISTS revealed (
     at          REAL NOT NULL
 );
 
---  Conceitos que a pessoa declarou saber, sem os ter conquistado num
---  exercicio. O motor sempre soube declarar; nada o guardava, por isso a
---  declaracao perdia-se ao sair -- e a escada, que existe para orientar quem
---  comeca, ficava uma jaula para quem ja sabe.
+--  Concepts the person declared they know, without having earned them in an
+--  exercise. The engine always knew how to declare; nothing saved it, so the
+--  declaration was lost on exit -- and the ladder, which exists to guide the
+--  newcomer, became a cage for whoever already knows.
 CREATE TABLE IF NOT EXISTS declared (
     concept     TEXT PRIMARY KEY,
     at          REAL NOT NULL
@@ -82,7 +82,7 @@ class Stats:
 
 
 class Progress:
-    """Acesso ao historico. Seguro para usar com `with`."""
+    """Access to the history. Safe to use with `with`."""
 
     def __init__(self, path: Path | None = None) -> None:
         self.path = Path(path) if path else DEFAULT_DB
@@ -93,10 +93,10 @@ class Progress:
             if isinstance(exc, sqlite3.OperationalError) and \
                     "unable to open" in str(exc):
                 raise self._indisponivel(exc) from exc
-            #: Um ficheiro que não é uma base de dados (corrompido, ou
-            #: escrito por outra coisa). Sem isto, **todos** os comandos
-            #: falhavam até alguém o encontrar e apagar à mão. Guarda-se à
-            #: parte — pode ter conserto — e começa-se outro.
+            #: A file that is not a database (corrupted, or written by
+            #: something else). Without this, **every** command failed until
+            #: someone found it and deleted it by hand. It is kept aside — it
+            #: may be repairable — and another is started.
             self._guarda_danificada()
             self._abre()
         except OSError as exc:
@@ -140,7 +140,7 @@ class Progress:
             f"   Check the folder exists and is writable, or pick another: "
             f"FT42_DIR=~/other/folder ft42"))
 
-    # -- ciclo de vida -----------------------------------------------------
+    # -- lifecycle ---------------------------------------------------------
 
     def close(self) -> None:
         self._conn.close()
@@ -151,7 +151,7 @@ class Progress:
     def __exit__(self, *_exc) -> None:
         self.close()
 
-    # -- escrita -----------------------------------------------------------
+    # -- writing -----------------------------------------------------------
 
     def record(
         self,
@@ -183,13 +183,13 @@ class Progress:
             cur.execute("DELETE FROM revealed WHERE exercise = ?", (exercise,))
         self._conn.commit()
 
-    # -- leitura -----------------------------------------------------------
+    # -- reading -----------------------------------------------------------
 
     def failed_attempts(self, exercise: str) -> int:
-        """Tentativas falhadas desde a ultima vez que passou.
+        """Failed attempts since the last time it passed.
 
-        Conta desde a ultima passagem de proposito: quem resolve e depois estraga
-        volta a ter as suas tres tentativas antes de ver a solucao.
+        Counts from the last pass on purpose: whoever solves it and then breaks
+        it gets their three attempts back before seeing the solution.
         """
         with closing(self._conn.cursor()) as cur:
             cur.execute(
@@ -206,9 +206,9 @@ class Progress:
             return int(cur.fetchone()[0])
 
     def may_reveal_solution(self, exercise: str, reveal_after: int = 3) -> bool:
-        """A solucao so aparece depois de a pessoa tentar a serio.
+        """The solution only appears after the person tries for real.
 
-        `reveal_after <= 0` desliga a revelacao para esse exercicio.
+        `reveal_after <= 0` turns off revealing for that exercise.
         """
         if reveal_after <= 0:
             return False
@@ -216,10 +216,10 @@ class Progress:
             return True
         return self.failed_attempts(exercise) >= reveal_after
 
-    # -- conceitos declarados ---------------------------------------------
+    # -- declared concepts -------------------------------------------------
 
     def declare(self, *concepts: str) -> int:
-        """Guarda conceitos como declarados. Devolve quantos eram novos."""
+        """Saves concepts as declared. Returns how many were new."""
         agora = time.time()
         novos = [c for c in concepts if c not in self.declarations()]
         with closing(self._conn.cursor()) as cur:
@@ -231,7 +231,7 @@ class Progress:
         return len(novos)
 
     def forget(self, *concepts: str) -> int:
-        """Retira declaracoes. Devolve quantas existiam."""
+        """Removes declarations. Returns how many existed."""
         existentes = [c for c in concepts if c in self.declarations()]
         with closing(self._conn.cursor()) as cur:
             cur.executemany(
@@ -292,11 +292,11 @@ class Progress:
         )
 
     def weakest(self, limit: int = 10, candidates: list[str] | None = None) -> list[Stats]:
-        """Exercicios por maior dificuldade, para o modo "treinar os fracos".
+        """Exercises by greatest difficulty, for the "train the weak" mode.
 
-        Ordena por nunca-resolvido primeiro, depois por taxa de falha, depois por
-        numero de falhas. Exercicios nunca tentados nao entram: nao ha dados que
-        digam que sao fracos.
+        Orders by never-solved first, then by failure rate, then by number of
+        failures. Never-attempted exercises do not enter: there is no data
+        saying they are weak.
         """
         with closing(self._conn.cursor()) as cur:
             cur.execute("SELECT DISTINCT exercise FROM attempts")
@@ -330,16 +330,16 @@ class Progress:
             "total_passes": int(row["passes"] or 0),
         }
 
-    # -- levar o progresso para outra máquina ------------------------------
+    # -- taking the progress to another machine ----------------------------
 
-    #: A versão do formato de exportação, para um import futuro saber o que lê.
+    #: The export format version, so a future import knows what it reads.
     FORMATO = 1
 
     def export(self) -> dict:
-        """Tudo o que está na base, num dicionário que se grava em JSON.
+        """Everything in the database, in a dictionary saved as JSON.
 
-        Quem pratica no cluster e em casa tinha duas bases sem forma de as
-        juntar. Exporta-se numa, importa-se na outra.
+        Whoever practises at the cluster and at home had two databases with no
+        way to merge them. You export from one, import into the other.
         """
         with closing(self._conn.cursor()) as cur:
             cur.execute("SELECT exercise, passed, seconds, at, detail"
@@ -353,16 +353,16 @@ class Progress:
                 "revealed": reveladas, "declared": declarados}
 
     def import_(self, dados: dict) -> int:
-        """Junta uma exportação a esta base. Devolve as tentativas novas.
+        """Merges an export into this database. Returns the new attempts.
 
-        Junta e não substitui: importar duas vezes a mesma exportação não
-        duplica nada, porque uma tentativa é a mesma se tiver o mesmo
-        exercício, o mesmo instante e o mesmo resultado.
+        Merges and does not replace: importing the same export twice duplicates
+        nothing, because an attempt is the same if it has the same exercise, the
+        same instant and the same result.
         """
         if not isinstance(dados, dict) or dados.get("ft42") != self.FORMATO:
             raise ValueError("not an ft42 progress export")
-        #: Validar tudo antes de escrever: um ficheiro estragado a meio não
-        #: pode deixar metade importada.
+        #: Validate everything before writing: a file broken partway cannot
+        #: leave half of it imported.
         try:
             tentativas = [(str(t["exercise"]), int(bool(t["passed"])),
                            float(t.get("seconds", 0)), float(t["at"]),
@@ -395,7 +395,7 @@ class Progress:
         return novas
 
     def last_pass(self, exercise: str) -> float | None:
-        """Quando foi resolvido pela última vez (epoch), para a revisão."""
+        """When it was last solved (epoch), for review."""
         with closing(self._conn.cursor()) as cur:
             cur.execute("SELECT MAX(at) FROM attempts"
                         " WHERE exercise = ? AND passed = 1", (exercise,))
