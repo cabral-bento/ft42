@@ -1,7 +1,7 @@
-"""Testes da biblioteca.
+"""Tests for the library.
 
-O critério do plano: **qualquer exercício falhado tem uma página que o explica**,
-e a pessoa não precisa de abrir o navegador. É isso que estes testes prendem.
+The plan's criterion: **any failed exercise has a page that explains it**, and
+the person does not need to open a browser. That is what these tests pin down.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ def library() -> Library:
 
 @pytest.fixture(scope="module")
 def pulled() -> set[str]:
-    """Os conceitos que os exercícios referenciam, com os pré-requisitos."""
+    """The concepts the exercises reference, with the prerequisites."""
     curriculum = load_curriculum()
     wanted: set[str] = set()
     for exercise in (*load_shell_pack(), *load_make_pack(),
@@ -53,7 +53,7 @@ def pulled() -> set[str]:
 
 
 # ===========================================================================
-#  O critério do plano
+#  The plan's criterion
 # ===========================================================================
 
 
@@ -63,14 +63,14 @@ def test_toda_a_pagina_puxada_existe(library, pulled):
 
 
 def test_nao_ha_paginas_que_ninguem_puxa(library, pulled):
-    """Escrever teoria que nenhum exercício referencia é como uma biblioteca
-    nunca fica pronta."""
+    """Writing theory that no exercise references is how a library never gets
+    finished."""
     extra = [c for c in library.concepts if c not in pulled]
     assert extra == [], f"páginas sem exercício que as puxe: {extra}"
 
 
 def test_cada_exercicio_tem_uma_pagina_para_oferecer(tmp_path):
-    """A tecla `b` tem de ter sempre para onde ir."""
+    """The `b` key always has to have somewhere to go."""
     from ft42 import app
 
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
@@ -79,13 +79,13 @@ def test_cada_exercicio_tem_uma_pagina_para_oferecer(tmp_path):
 
 
 def test_paginas_cobrem_tudo_o_que_e_puxado(library, pulled):
-    """O número cresce com os packs novos; o que tem de ser exacto é a
-    correspondência com o que os exercícios puxam."""
+    """The number grows with the new packs; what has to be exact is the match
+    with what the exercises pull."""
     assert len(library.for_lang("pt")) == len(pulled)
 
 
 # ===========================================================================
-#  As páginas estão bem formadas
+#  The pages are well formed
 # ===========================================================================
 
 
@@ -114,16 +114,16 @@ def test_sem_problemas_de_paridade(library):
 
 
 # ===========================================================================
-#  Línguas e recuo
+#  Languages and fallback
 # ===========================================================================
 
 
 def test_recuo_para_portugues(tmp_path):
-    """Uma tradução em falta mostra a portuguesa, não um ecrã vazio.
+    """A missing translation shows the Portuguese one, not an empty screen.
 
-    As 43 páginas estão traduzidas nas três línguas, por isso este teste
-    constrói uma biblioteca com um buraco: o mecanismo tem de continuar a
-    funcionar para a próxima língua que se acrescente.
+    The 43 pages are translated into the three languages, so this test builds a
+    library with a hole: the mechanism has to keep working for the next
+    language that is added.
     """
     (tmp_path / "x.pt.md").write_text("# T\n\n## S\n\ncorpo\n")
     (tmp_path / "x.en.md").write_text("# T\n\n## S\n\nbody\n")
@@ -151,7 +151,7 @@ def test_conceito_sem_pagina_devolve_nada(library):
 def test_cobertura_por_lingua(library, pulled):
     cobertura = library.coverage(sorted(pulled))
     assert set(cobertura) == set(LANGS)
-    # As três línguas estão completas: tudo o que é puxado tem página.
+    # The three languages are complete: everything pulled has a page.
     for lang in LANGS:
         feitas, puxadas = cobertura[lang]
         assert feitas == puxadas, f"{lang}: {feitas}/{puxadas}"
@@ -184,7 +184,7 @@ def test_ficheiro_de_lingua_corrompido_recua(tmp_path, monkeypatch):
 
 
 # ===========================================================================
-#  Erros de conteúdo
+#  Content errors
 # ===========================================================================
 
 
@@ -235,16 +235,16 @@ def test_pasta_inexistente_devolve_biblioteca_vazia(tmp_path):
 
 
 # ===========================================================================
-#  As três línguas
+#  The three languages
 # ===========================================================================
 
 
 def test_as_tres_linguas_estao_completas(library):
     from ft42.core.library import LANGS
 
-    #: Derivado do número de conceitos com página, e não escrito à mão: o
-    #: número cresce sempre que um trilho novo puxa um conceito novo, e um 43
-    #: fixo aqui obrigava a editar o teste em vez de verificar a invariante.
+    #: Derived from the number of concepts with a page, and not hand-written:
+    #: the number grows whenever a new track pulls a new concept, and a fixed 43
+    #: here forced editing the test instead of checking the invariant.
     total = len(library.concepts)
     assert total >= 43
     for lang in LANGS:
@@ -253,18 +253,18 @@ def test_as_tres_linguas_estao_completas(library):
 
 
 def test_cada_pagina_tem_substancia(library):
-    """Uma tradução de duas linhas passa a paridade e não ensina nada."""
+    """A two-line translation passes the parity check and teaches nothing."""
     for (concept, lang), page in library.pages.items():
         palavras = len(page.body.split())
         assert palavras >= 180, f"{concept}.{lang}: só {palavras} palavras"
 
 
 def test_as_traducoes_nao_sao_a_pagina_portuguesa(library):
-    """Uma cópia do português passa todos os outros testes.
+    """A copy of the Portuguese one passes all the other tests.
 
-    O **corpo** é que tem de ser diferente. O título pode coincidir — "Arrays"
-    é "Arrays" em inglês, "Makefile" é "Makefile" em todas as línguas — e exigir
-    que fosse diferente só obrigava a traduções piores.
+    It is the **body** that has to be different. The title may coincide —
+    "Arrays" is "Arrays" in English, "Makefile" is "Makefile" in every language
+    — and requiring it to be different only forced worse translations.
     """
     from ft42.core.library import LANGS
 
@@ -277,12 +277,12 @@ def test_as_traducoes_nao_sao_a_pagina_portuguesa(library):
                 continue
             assert outra.body != pt.body, f"{concept}.{lang} é uma cópia"
             iguais += outra.title == pt.title
-    # Algumas coincidências são reais; 86 iguais seriam 86 cópias.
+    # Some coincidences are real; 86 identical ones would be 86 copies.
     assert iguais < 10, f"{iguais} títulos idênticos ao português"
 
 
 def test_os_titulos_das_seccoes_sao_traduzidos(library):
-    """Se os títulos forem iguais aos portugueses, não houve tradução."""
+    """If the titles are the same as the Portuguese ones, there was no translation."""
     from ft42.core.library import LANGS
 
     for concept in library.concepts:
@@ -291,20 +291,20 @@ def test_os_titulos_das_seccoes_sao_traduzidos(library):
             outra = library.pages.get((concept, lang))
             if pt is None or outra is None:
                 continue
-            #: `a.title == b.title` comparava dois **métodos** de `str` —
-            #: `str.title` existe — e dois métodos nunca são iguais, por isso
-            #: a contagem era sempre zero e o teste passava sem testar nada.
+            #: `a.title == b.title` compared two **methods** of `str` —
+            #: `str.title` exists — and two methods are never equal, so the
+            #: count was always zero and the test passed without testing anything.
             iguais = sum(
                 1 for a, b in zip(pt.sections, outra.sections) if a == b
             )
-            # Alguns títulos são nomes de comandos (`cat`, `## clean`) e são
-            # iguais de propósito. Mais de metade iguais é que é suspeito.
+            # Some titles are command names (`cat`, `## clean`) and are equal
+            # on purpose. More than half equal is what is suspicious.
             assert iguais <= len(pt.sections) // 2, \
                 f"{concept}.{lang}: {iguais}/{len(pt.sections)} títulos iguais"
 
 
 def test_os_exemplos_de_codigo_sobrevivem_a_traducao(library):
-    """O código não se traduz, e as páginas que o têm têm de o manter."""
+    """Code is not translated, and the pages that have it have to keep it."""
     from ft42.core.library import LANGS
 
     marcadores = {
@@ -326,13 +326,13 @@ def test_os_exemplos_de_codigo_sobrevivem_a_traducao(library):
 
 
 # ===========================================================================
-#  O formato de man (docs/CONTEUDO.md)
+#  The man format (docs/CONTENT.md)
 # ===========================================================================
 
-#: As secções de uma página em formato man, por língua e por ordem. Um man é a
-#: melhor forma já inventada de responder «o que é isto e como se usa» — e a
-#: pior de ensinar. Aproveita-se a estrutura (saber sempre onde está a
-#: resposta) e corrige-se o resto.
+#: The sections of a man-format page, by language and in order. A man page is
+#: the best way yet invented to answer «what is this and how do you use it» —
+#: and the worst for teaching. The structure is kept (always knowing where the
+#: answer is) and the rest is fixed.
 MAN = {
     "pt": ("o que é", "como se escreve", "como funciona", "exemplos",
            "erros comuns", "ver também"),
@@ -348,19 +348,19 @@ def _em_man(page) -> bool:
 
 
 def test_uma_pagina_em_formato_man_tem_as_secoes_todas(library):
-    """Meio formato é pior que nenhum: quem aprende a procurar a secção «erros
-    comuns» tem de a encontrar em todas as páginas que prometem o formato."""
+    """Half the format is worse than none: whoever learns to look for the
+    «common mistakes» section has to find it on every page that promises the format."""
     for (concept, lang), page in library.pages.items():
         if not page.sections or page.sections[0] != MAN[lang][0]:
-            continue  # página no formato antigo, ainda por converter
+            continue  # page in the old format, not yet converted
         assert page.sections == MAN[lang], (
             f"{concept}.{lang}: {list(page.sections)}"
         )
 
 
 def test_o_formato_man_vale_para_as_tres_linguas(library):
-    """Uma página em man em português e em prosa livre em francês daria duas
-    bibliotecas diferentes."""
+    """A page in man format in Portuguese and free prose in French would give
+    two different libraries."""
     for concept in library.concepts:
         pt = library.pages.get((concept, "pt"))
         if pt is None or not _em_man(pt):
@@ -375,7 +375,7 @@ def test_o_formato_man_vale_para_as_tres_linguas(library):
 
 
 def test_o_formato_man_nao_anda_para_tras(library):
-    """Um chão, não um alvo: o retrofit das 138 páginas antigas é o último
-    passo do plano, e este número sobe com cada lote."""
+    """A floor, not a target: retrofitting the 138 old pages is the last step
+    of the plan, and this number rises with each batch."""
     em_man = sum(1 for page in library.pages.values() if _em_man(page))
     assert em_man >= 3, f"só {em_man} páginas em formato man"
