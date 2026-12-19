@@ -1,8 +1,8 @@
-"""Os testers do Codexion (threads, em C) e do Inception (Docker).
+"""The Codexion (threads, in C) and Inception (Docker) testers.
 
-Cada um tem uma solução de referência em `tests/dados/` que tem de passar sem
-uma única falha — é a prova de que o tester não acusa código certo — e
-mutantes com um erro cada, que têm de ser apanhados.
+Each has a reference solution in `tests/dados/` that has to pass without a
+single failure — it is the proof that the tester does not accuse correct code —
+and mutants with one error each, which have to be caught.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ def _avisos(report):
 
 
 # ===========================================================================
-#  Codexion: o verificador, com logs escritos à mão
+#  Codexion: the verifier, with hand-written logs
 # ===========================================================================
 
 
@@ -106,8 +106,8 @@ def test_vizinhos_a_compilar_juntos(cx):
 
 
 def test_poucos_ms_de_sobreposicao_sao_do_escalonador(cx):
-    """Largar o dongle e escrever `is debugging` não é atómico: um vizinho
-    pode escrever `is compiling` 2 ms antes. Isso não é acusado."""
+    """Dropping the dongle and writing `is debugging` is not atomic: a neighbour
+    can write `is compiling` 2 ms earlier. That is not accused."""
     c = _corrida(cx, "2 800 200 200 200 3 0 fifo", """
         0 1 has taken a dongle
         0 1 has taken a dongle
@@ -169,10 +169,10 @@ def test_as_globais_vem_do_binario(cx, tmp_path):
 
 
 # ===========================================================================
-#  Codexion: a referência e os mutantes, de ponta a ponta
+#  Codexion: the reference and the mutants, end to end
 # ===========================================================================
 
-#: O tester demora ~15 s por avaliação: as simulações correm em tempo real.
+#: The tester takes ~15 s per evaluation: the simulations run in real time.
 codexion_real = pytest.mark.skipif(
     shutil.which("cc") is None or shutil.which("make") is None,
     reason="sem cc/make")
@@ -192,8 +192,8 @@ def test_os_mutantes_do_codexion_sao_apanhados(tmp_path):
     shutil.copytree(DADOS / "codexion", alvo)
     main = alvo / "main.c"
     texto = main.read_text()
-    #: Três erros de uma vez: uma global, o escalonador sem distinguir
-    #: maiúsculas, e o cooldown esquecido.
+    #: Three errors at once: a global, the scheduler not distinguishing case,
+    #: and the forgotten cooldown.
     texto = texto.replace("static int\tparse", "int g_contador;\n\nstatic int\tparse")
     texto = texto.replace('strcmp(av[8], "edf")))', 'strcasecmp(av[8], "edf")))')
     texto = texto.replace("#include <string.h>",
@@ -261,7 +261,7 @@ def test_a_referencia_do_inception_passa_sem_falhas(tmp_path, inception):
 
 
 def test_a_referencia_num_repositorio_git_tambem(tmp_path, inception):
-    """Com git, conta o que um `git add .` levaria: o `.gitignore` manda."""
+    """With git, it counts what a `git add .` would take: the `.gitignore` rules."""
     if shutil.which("git") is None:
         pytest.skip("sem git")
     alvo = _inception(tmp_path)
@@ -337,8 +337,8 @@ def test_cada_regra_do_inception_e_apanhada(tmp_path, inception, nome,
 
 
 def test_segredos_no_repositorio_chumbam(tmp_path, inception):
-    """Sem `.gitignore`, o `.env` com uma password e a pasta `secrets/` iam
-    para o repositório."""
+    """Without a `.gitignore`, the `.env` with a password and the `secrets/`
+    folder would go into the repository."""
     alvo = _inception(tmp_path, {".gitignore": None})
     (alvo / "srcs" / ".env").write_text("DOMAIN_NAME=wil.42.fr\n"
                                         "MYSQL_PASSWORD=abc123\n")

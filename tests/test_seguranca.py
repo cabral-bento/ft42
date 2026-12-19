@@ -1,14 +1,14 @@
-"""As defesas do próprio ft42: contra o código que corre, e contra o disco.
+"""ft42's own defences: against the code it runs, and against the disk.
 
-Cada teste aqui fecha uma porta que estava aberta antes da 1.16:
+Each test here closes a door that was open before 1.16:
 
-- um programa que escreve sem parar enchia a memória até a máquina cair (e foi
-  assim que a sessão que escreveu isto caiu, duas vezes);
-- o que corria herdava as variáveis de ambiente de quem o chamava;
-- o `make` e os binários dos projetos corriam fora da jaula;
-- um `progress.db` estragado, uma pasta sem escrita ou um ficheiro de
-  configuração com lixo davam um traceback em vez de uma frase;
-- o comportamento indefinido que o UBSan reportava era ignorado.
+- a program that wrote without stopping filled memory until the machine fell
+  (and that is how the session that wrote this fell, twice);
+- what ran inherited the environment variables of whoever called it;
+- `make` and the projects' binaries ran outside the jail;
+- a corrupt `progress.db`, an unwritable folder or a config file full of junk
+  gave a traceback instead of a sentence;
+- the undefined behaviour UBSan reported was ignored.
 """
 
 from __future__ import annotations
@@ -40,12 +40,12 @@ jailed = pytest.mark.skipif(
 
 
 # ===========================================================================
-#  O runner
+#  The runner
 # ===========================================================================
 
 
 def test_saida_sem_fim_e_cortada_e_explicada():
-    """O `yes` escreve para sempre: pára-se no limite, depressa, e diz-se."""
+    """`yes` writes forever: it is stopped at the limit, quickly, and said so."""
     inicio = time.monotonic()
     r = runner.run(["yes"], timeout=30)
     assert time.monotonic() - inicio < 10
@@ -82,15 +82,15 @@ def test_ambiente_limpo_nao_herda_segredos(monkeypatch):
 
 
 # ===========================================================================
-#  V2 — limites de recursos (memória e tamanho de ficheiro)
+#  V2 — resource limits (memory and file size)
 # ===========================================================================
 
 
 def test_memoria_tem_teto():
-    """Alocar acima do RLIMIT_AS falha, em vez de esgotar a RAM da máquina.
+    """Allocating above RLIMIT_AS fails, instead of exhausting the machine's RAM.
 
-    Sem este limite, um filho alocava gigabytes e derrubava a ferramenta — a
-    razão de a sessão que escreveu isto ter caído duas vezes.
+    Without this limit, a child allocated gigabytes and took down the tool — the
+    reason the session that wrote this fell twice.
     """
     prog = "a = bytearray(1536 * 1024 * 1024); print('ALOCOU', len(a))"
     r = runner.run(["python3", "-c", prog], timeout=20)
@@ -99,7 +99,7 @@ def test_memoria_tem_teto():
 
 
 def test_ficheiro_tem_teto(tmp_path):
-    """Escrever acima do RLIMIT_FSIZE é cortado, em vez de encher o disco."""
+    """Writing above RLIMIT_FSIZE is cut off, instead of filling the disk."""
     pequeno = runner.Limites(memoria=None, ficheiro=1024 * 1024)
     runner.run(
         ["bash", "-c", "dd if=/dev/zero of=f bs=1M count=50 2>/dev/null"],
@@ -108,21 +108,21 @@ def test_ficheiro_tem_teto(tmp_path):
 
 
 def test_asan_corre_sem_teto_de_memoria():
-    """O perfil para o AddressSanitizer não põe RLIMIT_AS (senão nem arranca),
-    e a sonda do `sanitizer_works` corre debaixo dele."""
+    """The AddressSanitizer profile does not set RLIMIT_AS (otherwise it will not
+    even start), and the `sanitizer_works` probe runs under it."""
     assert runner.SEM_LIMITE_DE_MEMORIA.memoria is None
     assert runner.SEM_LIMITE_DE_MEMORIA.ficheiro is not None
     assert runner.sanitizer_works()
 
 
 # ===========================================================================
-#  V1 — ler ficheiros do avaliador ao testar um projeto hostil
+#  V1 — reading the evaluator's files when testing a hostile project
 # ===========================================================================
 
 
 @jailed
 def test_compilador_jaulado_nao_le_ficheiros_de_fora(tmp_path):
-    """Um `#include` de um caminho fora da jaula falha, sem ecoar o conteúdo."""
+    """An `#include` of a path outside the jail fails, without echoing the content."""
     segredo = tmp_path / "segredo.txt"
     segredo.write_text("CHAVE-SECRETA-NUNCA-VISIVEL\n")
     work = tmp_path / "w"
@@ -136,8 +136,8 @@ def test_compilador_jaulado_nao_le_ficheiros_de_fora(tmp_path):
 
 
 def test_sandbox_descarta_symlink_para_fora(tmp_path):
-    """A cópia não segue um symlink que aponte para fora da árvore; mantém os
-    internos."""
+    """The copy does not follow a symlink pointing outside the tree; it keeps the
+    internal ones."""
     from ft42.core.sandbox import Sandbox
 
     segredo = tmp_path / "segredo.txt"
@@ -145,9 +145,9 @@ def test_sandbox_descarta_symlink_para_fora(tmp_path):
     proj = tmp_path / "proj"
     proj.mkdir()
     (proj / "Makefile").write_text("all:\n\t:\n")
-    (proj / "roubado.h").symlink_to(segredo)      # externo: cai
+    (proj / "roubado.h").symlink_to(segredo)      # external: dropped
     (proj / "real.c").write_text("int x;\n")
-    (proj / "interno.h").symlink_to("real.c")     # interno: fica
+    (proj / "interno.h").symlink_to("real.c")     # internal: kept
     with Sandbox(proj, respect_gitignore=False) as copia:
         assert not (copia / "roubado.h").exists()
         assert not (copia / "roubado.h").is_symlink()
@@ -155,7 +155,7 @@ def test_sandbox_descarta_symlink_para_fora(tmp_path):
 
 
 # ===========================================================================
-#  V3 — injeção de sequências de escape no terminal de quem avalia
+#  V3 — injection of escape sequences into the evaluator's terminal
 # ===========================================================================
 
 
@@ -165,15 +165,15 @@ def test_torna_visivel_escapa_o_controlo_mantem_o_resto():
     assert torna_visivel("ola") == "ola"
     assert torna_visivel("\x1b]0;dono\x07") == "\\x1b]0;dono\\x07"
     assert torna_visivel("linha\rfalsa") == "linha\\rfalsa"
-    assert torna_visivel("\x9b2J") == "\\x9b2J"      # CSI de 8 bits
-    assert torna_visivel("a\tb\nc") == "a\tb\nc"     # tab e newline ficam
+    assert torna_visivel("\x9b2J") == "\\x9b2J"      # 8-bit CSI
+    assert torna_visivel("a\tb\nc") == "a\tb\nc"     # tab and newline stay
     assert torna_visivel("acentuação é ✔") == "acentuação é ✔"
 
 
 def test_evidencia_hostil_nao_chega_crua_ao_terminal():
-    """Um achado cuja evidência traz `\\x1b]0;…`, `\\x1b[2J` e `\\r` é
-    desenhado sem essas sequências crutas — o terminal de quem avalia não é
-    manipulado."""
+    """A finding whose evidence carries `\\x1b]0;…`, `\\x1b[2J` and `\\r` is
+    drawn without those raw sequences — the evaluator's terminal is not
+    manipulated."""
     from ft42.ui import screens
     from ft42.ui.screen import Canvas, Palette
     from ft42.core.verdict import Fault, Finding, Severity
@@ -197,15 +197,15 @@ def test_evidencia_hostil_nao_chega_crua_ao_terminal():
     screens._draw_report(_Ctx(), canvas, _Rel())
     desenho = "\n".join(canvas.lines)
 
-    assert "\x1b" not in desenho          # nenhum ESC cru, nem no título
+    assert "\x1b" not in desenho          # no raw ESC, not even in the title
     assert "\r" not in desenho
-    assert "\x1b]0;DONO" not in desenho   # o OSC não passou
-    assert "]0;DONO" in desenho           # mas o texto continua visível
+    assert "\x1b]0;DONO" not in desenho   # the OSC did not get through
+    assert "]0;DONO" in desenho           # but the text stays visible
     assert "pwned" in desenho
 
 
 # ===========================================================================
-#  A jaula
+#  The jail
 # ===========================================================================
 
 
@@ -228,7 +228,7 @@ def test_jaula_nao_escreve_fora_nem_ve_a_casa(tmp_path):
 
 @jailed
 def test_make_dos_projetos_corre_na_jaula(tmp_path):
-    """Um Makefile não lê a pasta pessoal nem escreve fora da cópia."""
+    """A Makefile neither reads the home folder nor writes outside the copy."""
     (tmp_path / "Makefile").write_text(
         f"all:\n\t-touch {tmp_path.parent}/ft42-fuga\n"
         f"\t-ls {Path.home()} > visto.txt 2>&1\n"
@@ -242,7 +242,7 @@ def test_make_dos_projetos_corre_na_jaula(tmp_path):
 
 
 # ===========================================================================
-#  O progresso e os ficheiros de configuração
+#  The progress and the config files
 # ===========================================================================
 
 
@@ -332,7 +332,7 @@ def test_pasta_do_rendu_sem_escrita_da_uma_frase(tmp_path):
 
 
 # ===========================================================================
-#  O comportamento indefinido
+#  Undefined behaviour
 # ===========================================================================
 
 _UBSAN = (
@@ -355,14 +355,14 @@ def test_ubsan_e_visto_e_atribuido():
 
 
 def test_ubsan_nao_reprova_sozinho():
-    """Um aviso não é uma falha: a moulinette não compila com UBSan."""
+    """A warning is not a failure: the moulinette does not compile with UBSan."""
     a = Attributor(student_files=["soma.c"])
     assert not any(f.severity.is_failure
                    for f in findings_from_memory_output(_UBSAN, a))
 
 
 def test_exercicio_estrito_reprova_o_transbordo():
-    """No `soma_segura`, evitar o transbordo é o exercício."""
+    """In `soma_segura`, avoiding the overflow is the exercise."""
     from ft42.core.cex import CRunner
     from ft42.core.cpack import load_c_pack
 
@@ -381,7 +381,7 @@ def test_exercicio_estrito_reprova_o_transbordo():
 
 
 def test_json_do_progresso_exportado_continua_valido(tmp_path):
-    """O export não mudou de forma com as defesas novas."""
+    """The export did not change shape with the new defences."""
     r = _ft42(tmp_path, "--lang", "en", "progress", "--export",
               str(tmp_path / "p.json"))
     if r.returncode != 0 and "unrecognized" in r.stderr:

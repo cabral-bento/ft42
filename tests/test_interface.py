@@ -1,9 +1,9 @@
-"""O terminal como aplicação, os erros que ajudam, e o `ft42 project`.
+"""The terminal as an application, the errors that help, and `ft42 project`.
 
-Três pedidos que vieram juntos: o programa tem de abrir como uma aplicação (um
-ecrã só, sem rolar para trás, com setas), um engano tem de dar uma dica curta
-em vez de um traceback ou de uma parede de texto, e o tester de projeto tem de
-se poder afinar por opções — a primeira, ver os testes a correr um a um.
+Three requests that came together: the program has to open as an application
+(one screen, no scrolling back, with arrows), a mistake has to give a short
+hint instead of a traceback or a wall of text, and the project tester has to be
+tunable by options — the first, watching the tests run one by one.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from ft42.ui import terminal  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def lingua_inglesa(tmp_path, monkeypatch):
-    """Como quem nunca escolheu: a interface vem em inglês."""
+    """Like someone who never chose: the interface comes in English."""
     from ft42 import app
 
     monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
@@ -36,7 +36,7 @@ def _corre(capsys, *args: str) -> tuple[int, str, str]:
 
 
 # ===========================================================================
-#  Erros da linha de comandos: uma linha, uma sugestão, onde está a ajuda
+#  Command-line errors: one line, a suggestion, where the help is
 # ===========================================================================
 
 
@@ -51,8 +51,8 @@ def test_um_comando_com_um_erro_de_escrita_tem_sugestao(capsys):
 
 
 def test_uma_opcao_do_subcomando_tem_sugestao_do_subcomando(capsys):
-    """A opção desconhecida chega ao parser de cima, que só conhece as
-    globais: `--verbse` propunha `--versao`."""
+    """The unknown option reaches the top parser, which only knows the
+    globals: `--verbse` suggested `--versao`."""
     codigo, _, err = _corre(capsys, "project", "--verbse")
     assert codigo == 2
     assert "unknown option '--verbse'" in err
@@ -108,7 +108,7 @@ def test_ctrl_c_sai_em_silencio(capsys, monkeypatch):
 
 
 # ===========================================================================
-#  O ecrã de aplicação
+#  The application screen
 # ===========================================================================
 
 
@@ -152,8 +152,8 @@ def test_cada_ecra_guarda_a_sua_posicao():
 
 
 def test_as_cores_do_prompt_ficam_invisiveis_para_o_readline():
-    """Sem as marcas, o readline conta os códigos de cor como colunas e o
-    cursor fica desalinhado ao usar as setas."""
+    """Without the markers, readline counts the colour codes as columns and the
+    cursor goes out of alignment when using the arrows."""
     cor = "\x1b[33m  > \x1b[0m"
     assert terminal.prompt_para_readline(cor) == \
         "\x01\x1b[33m\x02  > \x01\x1b[0m\x02"
@@ -236,7 +236,7 @@ def test_uma_pasta_sem_projeto_sugere_o_subject(capsys, tmp_path):
 
 
 def _push_swap_rapido(pasta: Path) -> Path:
-    """Um push_swap que só compila: chega para as fases de fora."""
+    """A push_swap that only compiles: enough for the outer phases."""
     pasta.mkdir()
     (pasta / "main.c").write_text("int main(void)\n{\n\treturn (0);\n}\n")
     (pasta / "Makefile").write_text(
@@ -289,7 +289,7 @@ def test_min_esconde_e_diz_quantos(capsys, tmp_path):
 
 
 # ===========================================================================
-#  O motor: fases escolhidas, paragem na primeira falha, eventos
+#  The engine: chosen phases, stop at the first failure, events
 # ===========================================================================
 
 
@@ -315,7 +315,7 @@ def test_fail_fast_para_na_primeira_fase_que_falha(tmp_path):
     fases = []
     evaluate(alvo, load_subjects()["push_swap"], fail_fast=True,
              listener=lambda *e: e[0] == "phase" and fases.append(e[1]))
-    #  Sem README, a fase readme deixa um bloqueio e pára ali.
+    #  Without a README, the readme phase leaves a block and stops there.
     assert fases[-1] == "readme", fases
 
 
