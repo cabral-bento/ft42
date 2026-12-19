@@ -9,7 +9,7 @@ on:
 jobs:
   pytest:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 
@@ -29,8 +29,8 @@ jobs:
       - name: doctor (ambiente)
         run: python bin/ft42 doctor || true
 
-      - name: Validar os packs de conteúdo
-        run: python bin/ft42 --ci doctor
-
       - name: Correr a suíte
+        # A suíte é pesada (compila e corre código a sério) e valida também os
+        # packs; leva vários minutos. Os testes que precisam de ferramentas ou
+        # de projetos locais ausentes saltam-se sozinhos.
         run: python -m pytest
