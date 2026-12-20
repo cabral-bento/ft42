@@ -17,7 +17,9 @@
 //!   ft42-packs make FILE      # Makefile exercises -> JSON array
 //!   ft42-packs concepts FILE  # curriculum concepts -> JSON array
 //!   ft42-packs items FILE     # curriculum items -> JSON array
+//!   ft42-packs library CONCEPT LANG   # a library page (text on stdin) -> JSON object
 
+use std::io::Read;
 use std::process::exit;
 
 use serde_json::{json, Value as J};
@@ -29,7 +31,30 @@ type R<X> = Result<X, String>;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let usage = "usage: ft42-packs <shell|c|make|concepts|items> FILE";
+    let usage = "usage: ft42-packs <shell|c|make|concepts|items> FILE\n       ft42-packs library CONCEPT LANG   (page text on stdin)";
+
+    // `library` is the odd one out: a single page, its text on stdin, concept
+    // and language as arguments, a JSON object out.
+    if args.first().map(String::as_str) == Some("library") {
+        let [_, concept, lang] = args.as_slice() else {
+            eprintln!("{usage}");
+            exit(2);
+        };
+        let mut text = String::new();
+        if std::io::stdin().read_to_string(&mut text).is_err() {
+            eprintln!("ft42-packs: could not read stdin");
+            exit(1);
+        }
+        match parse_library(&text, concept, lang) {
+            Ok(obj) => println!("{obj}"),
+            Err(e) => {
+                eprintln!("ft42-packs: {e}");
+                exit(1);
+            }
+        }
+        return;
+    }
+
     let [kind, file] = args.as_slice() else {
         eprintln!("{usage}");
         exit(2);
@@ -52,6 +77,38 @@ fn main() {
             exit(1);
         }
     }
+}
+
+/// A library page: first `# ` line is the title, `## ` lines are the sections,
+/// the rest is the body. Mirrors `ft42.core.library.parse`.
+fn parse_library(text: &str, concept: &str, lang: &str) -> R<J> {
+    let trimmed = text.trim();
+    let lines: Vec<&str> = trimmed.split('\n').collect();
+    let first = lines.first().copied().unwrap_or("");
+    if !first.starts_with("# ") {
+        return Err(format!("{concept}.{lang}: the first line must be the title, with `# `"));
+    }
+    let title = first[2..].trim();
+    if title.is_empty() {
+        return Err(format!("{concept}.{lang}: the title is empty"));
+    }
+    let body = lines[1..].join("\n");
+    let body = body.trim();
+    if body.is_empty() {
+        return Err(format!("{concept}.{lang}: the page has no body"));
+    }
+    let sections: Vec<String> = lines[1..]
+        .iter()
+        .filter(|l| l.starts_with("## "))
+        .map(|l| l[3..].trim().to_string())
+        .collect();
+    Ok(json!({
+        "concept": concept,
+        "lang": lang,
+        "title": title,
+        "body": body,
+        "sections": sections,
+    }))
 }
 
 /// Read and TOML-parse a file, then map it with `f`.

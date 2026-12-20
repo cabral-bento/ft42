@@ -60,3 +60,30 @@ def parse(kind: str, path: Path) -> list | None:
     except json.JSONDecodeError:
         return None
     return data if isinstance(data, list) else None
+
+
+def parse_library(text: str, concept: str, lang: str) -> dict | None:
+    """A library page as a dict (title, body, sections), or None to fall back.
+
+    The page text goes in on stdin; concept and lang are arguments. Never raises.
+    """
+    exe = binary()
+    if exe is None:
+        return None
+    try:
+        proc = subprocess.run(
+            [str(exe), "library", concept, lang],
+            input=text.encode("utf-8", "replace"),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode != 0:
+        return None
+    try:
+        data = json.loads(proc.stdout.decode("utf-8", "replace") or "null")
+    except json.JSONDecodeError:
+        return None
+    return data if isinstance(data, dict) else None

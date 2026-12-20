@@ -20,7 +20,14 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ft42.core import content, cpack, makepack, packsnative, shellpack  # noqa: E402
+from ft42.core import (  # noqa: E402
+    content,
+    cpack,
+    library,
+    makepack,
+    packsnative,
+    shellpack,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -177,3 +184,33 @@ def test_items_parity(monkeypatch, tmp_path):
 
     assert native == python
     assert [i.id for i in native] == ["x/01", "x/02"]
+
+
+LIB_FILES = sorted((ROOT / "src" / "ft42" / "packs" / "library").glob("*.md"))
+
+
+@needs_packs
+@pytest.mark.parametrize("md_file", LIB_FILES, ids=lambda p: p.name)
+def test_library_parity(md_file, monkeypatch):
+    """Native and Python parse the same library page, file by file."""
+    m = library._FILENAME.match(md_file.name)
+    assert m is not None, md_file.name
+    concept, lang = m.group("concept"), m.group("lang")
+    text = md_file.read_text()
+
+    monkeypatch.setenv("FT42_PACKS", str(PACKS))
+    monkeypatch.delenv("FT42_NO_PACKS", raising=False)
+    native = library.parse(text, concept, lang)
+
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    python = library.parse(text, concept, lang)
+
+    assert native == python
+
+
+@needs_packs
+def test_whole_library_parity(with_packs, monkeypatch):
+    native = library.Library.load()
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    python = library.Library.load()
+    assert native.pages == python.pages
