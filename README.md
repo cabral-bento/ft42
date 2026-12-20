@@ -13,7 +13,7 @@ library, and with one idea at its core: **never blame correct code**. Every
 verdict says whose fault it is — your code, the test, the exercise or the
 environment — and never pins it on you when the problem is not yours.
 
-**838 exercises · 228 library pages in 3 languages · 24 project contracts · 746 tests**
+**838 exercises · 228 library pages in 3 languages · 24 project contracts · 746 tests (1,864 cases)**
 
 ## Highlights
 
@@ -58,6 +58,35 @@ ft42 list             # every exercise, with ✔ for the ones you have done
 
 On any screen: `enter` continues, `v` goes back, `/` searches, `?` helps, `q`
 quits; arrows and numbers navigate.
+
+## What a verdict looks like
+
+`ft42 project`, run inside a project folder, evaluates an **isolated copy** of
+your work and reports the diff between the contract and reality:
+
+```text
+ Libft  —  lib
+ contract 19.3 · evaluated on an isolated copy
+
+  ✘ Functions not allowed: strlen
+    The subject allows only: free, malloc, write
+    → Check with `nm -u libft.a`.
+
+  ✘ Norm: ft_strlen.c
+    ft_strlen.c:1 · 1 norm error(s)
+    → Run `norminette` on that file and fix it from top to bottom.
+
+  ✘ Prototype missing: ft_atoi
+    The subject requires `int ft_atoi(const char *nptr);`.
+    → Add it to libft.h.
+```
+
+Every line is a diff between the declared contract (`subject.toml`) and your
+code, with the exact file, line and fix. A memory leak names the precise stack
+frame that owns it — and a leak that belongs to the test harness, not to you, is
+**never** counted against you. The exercises grade the same way, by an oracle:
+answer and reference run side by side and their stdout, status and file tree are
+compared.
 
 ## Commands
 
@@ -106,7 +135,7 @@ is detailed in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
 - **The subject as data.** Each project declares its files, allowed functions and
   prototypes in a `subject.toml`; the report is the diff between the contract and
   reality.
-- **The ladder.** 87 concepts across six levels answer "what do I do now?" — but
+- **The ladder.** 107 concepts across six levels answer "what do I do now?" — but
   nothing is locked: any exercise opens at any time.
 - **Rules born from measured bugs** — the binary is deleted before compiling,
   comparison runs in separate processes, and nothing is compared against
@@ -141,8 +170,9 @@ python3 -m pytest        # the whole suite (takes a few minutes)
 python3 -m pytest tests/test_jail.py -q
 ```
 
-There are 746 tests; half compile and run real code. The ones that need a missing
-tool (`bwrap`, `valgrind`, `norminette`) or local projects skip themselves. See
+There are 746 test functions (1,864 cases with parametrization); half compile and
+run real code. The ones that need a missing tool (`bwrap`, `valgrind`,
+`norminette`) or local projects skip themselves. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Contributing
