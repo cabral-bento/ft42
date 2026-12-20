@@ -1,0 +1,22 @@
+[package]
+name = "ft42-jail"
+version = "1.19.0"
+edition = "2021"
+rust-version = "1.70"
+description = "ft42's execution supervisor: resource limits, a timeout and output caps around one isolated run."
+license = "Apache-2.0"
+repository = "https://github.com/cabral-bento/ft42"
+
+[[bin]]
+name = "ft42-jail"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+panic = "abort"
+codegen-units = 1

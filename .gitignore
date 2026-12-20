@@ -8,6 +8,9 @@ __pycache__/
 build/
 dist/
 
+# Rust (the native helpers). Cargo.lock is committed: these are binaries.
+target/
+
 # The student's progress lives in ~/.ft42/, never here. This is only for anyone
 # experimenting with --db inside the folder.
 *.db

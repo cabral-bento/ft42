@@ -48,21 +48,37 @@ jobs:
           name: dist
           path: dist/*
 
+  native-linux:
+    # The ft42-jail supervisor (Rust). Linux x86_64; it is optional at runtime.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build ft42-jail (release)
+        run: cargo build --release --manifest-path rust/ft42-jail/Cargo.toml
+      - name: Name it by platform
+        run: |
+          mkdir -p native
+          cp rust/ft42-jail/target/release/ft42-jail native/ft42-jail-linux-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native
+          path: native/*
+
   github-release:
-    needs: build
+    needs: [build, native-linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: dist
-          path: dist
+          path: artifacts   # all artifacts: artifacts/dist/* and artifacts/native/*
 
       - name: Create the GitHub Release and attach the build
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: artifacts/**/*
           generate_release_notes: true
 
   pypi:
