@@ -27,6 +27,7 @@ from ft42.core import (  # noqa: E402
     makepack,
     packsnative,
     shellpack,
+    traducao,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -214,3 +215,34 @@ def test_whole_library_parity(with_packs, monkeypatch):
     monkeypatch.setenv("FT42_NO_PACKS", "1")
     python = library.Library.load()
     assert native.pages == python.pages
+
+
+I18N_LANGS = sorted(p.name for p in traducao.PASTA.iterdir() if p.is_dir())
+
+
+@needs_packs
+@pytest.mark.parametrize("lang", I18N_LANGS)
+def test_i18n_parity(lang, monkeypatch):
+    """Native and Python load the same translations for each language."""
+    monkeypatch.setenv("FT42_PACKS", str(PACKS))
+    monkeypatch.delenv("FT42_NO_PACKS", raising=False)
+    traducao.carrega.cache_clear()
+    native = traducao.carrega(lang)
+
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    traducao.carrega.cache_clear()
+    python = traducao.carrega(lang)
+
+    assert native == python
+    assert len(native) > 0
+    traducao.carrega.cache_clear()
+
+
+@needs_packs
+def test_i18n_missing_dir_is_empty(monkeypatch):
+    """A language with no folder is an empty dict, both ways — no fallback gap."""
+    monkeypatch.setenv("FT42_PACKS", str(PACKS))
+    monkeypatch.delenv("FT42_NO_PACKS", raising=False)
+    traducao.carrega.cache_clear()
+    assert traducao.carrega("nonexistent-lang") == {}
+    traducao.carrega.cache_clear()

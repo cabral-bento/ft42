@@ -41,9 +41,10 @@ ft42-packs make FILE      # Makefile exercises -> JSON array on stdout
 ft42-packs concepts FILE  # curriculum concepts -> JSON array on stdout
 ft42-packs items FILE     # curriculum items -> JSON array on stdout
 ft42-packs library CONCEPT LANG   # one page (text on stdin) -> JSON object
+ft42-packs i18n DIR       # a language's translations -> JSON object {id: entry}
 ```
 
-On success it prints JSON (an array, or a single object for `library`) and
-exits 0. On any problem it exits non-zero; the caller falls back to Python.
-`library` is the one subcommand that reads the page text from stdin rather than
-a file, since `library.parse` works on text.
+On success it prints JSON (an array, or a single object for `library` and
+`i18n`) and exits 0. On any problem it exits non-zero; the caller falls back to
+Python. `library` reads the page text from stdin rather than a file, since
+`library.parse` works on text; `i18n` takes a directory and walks it.

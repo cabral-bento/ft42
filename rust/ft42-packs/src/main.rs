@@ -18,8 +18,10 @@
 //!   ft42-packs concepts FILE  # curriculum concepts -> JSON array
 //!   ft42-packs items FILE     # curriculum items -> JSON array
 //!   ft42-packs library CONCEPT LANG   # a library page (text on stdin) -> JSON object
+//!   ft42-packs i18n DIR       # a language's translations -> JSON object {id: entry}
 
 use std::io::Read;
+use std::path::{Path, PathBuf};
 use std::process::exit;
 
 use serde_json::{json, Value as J};
@@ -46,6 +48,23 @@ fn main() {
             exit(1);
         }
         match parse_library(&text, concept, lang) {
+            Ok(obj) => println!("{obj}"),
+            Err(e) => {
+                eprintln!("ft42-packs: {e}");
+                exit(1);
+            }
+        }
+        return;
+    }
+
+    // `i18n` walks a language directory and merges every translation file into
+    // one JSON object, keyed by exercise id.
+    if args.first().map(String::as_str) == Some("i18n") {
+        let [_, dir] = args.as_slice() else {
+            eprintln!("{usage}");
+            exit(2);
+        };
+        match parse_i18n(dir) {
             Ok(obj) => println!("{obj}"),
             Err(e) => {
                 eprintln!("ft42-packs: {e}");
@@ -109,6 +128,64 @@ fn parse_library(text: &str, concept: &str, lang: &str) -> R<J> {
         "body": body,
         "sections": sections,
     }))
+}
+
+/// A language's exercise translations, merged into one object keyed by id.
+/// Mirrors `ft42.core.traducao.carrega`: every `*.toml` under the directory
+/// (sorted, but curriculum.toml and textos.toml skipped), each `[[exercise]]`
+/// stored whole; a missing id or a repeated one is an error. A directory that
+/// does not exist yields an empty object, as in Python.
+fn parse_i18n(dir: &str) -> R<J> {
+    let mut files: Vec<PathBuf> = Vec::new();
+    collect_toml(Path::new(dir), &mut files);
+    files.sort();
+
+    let mut map = serde_json::Map::new();
+    for file in files {
+        let name = file.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        if name == "curriculum.toml" || name == "textos.toml" {
+            continue;
+        }
+        let text = std::fs::read_to_string(&file)
+            .map_err(|e| format!("{}: {e}", file.display()))?;
+        let doc: T = text
+            .parse()
+            .map_err(|e| format!("{}: {e}", file.display()))?;
+        let entries = match doc.get("exercise") {
+            None => continue,
+            Some(T::Array(a)) => a,
+            Some(_) => return Err(format!("{name}: 'exercise' must be an array of tables")),
+        };
+        for entry in entries {
+            let e = entry.as_table().ok_or("exercise must be a table")?;
+            let id = match e.get("id") {
+                Some(T::String(s)) if !s.is_empty() => s.clone(),
+                _ => return Err(format!("{name}: entry with no id")),
+            };
+            if map.contains_key(&id) {
+                return Err(format!("{name}: {id} twice"));
+            }
+            map.insert(id, to_json(entry));
+        }
+    }
+    Ok(J::Object(map))
+}
+
+/// Collects every `*.toml` under `dir`, recursively. A path that cannot be read
+/// is simply skipped, so a missing directory yields nothing (as Python's
+/// `is_dir()` guard does).
+fn collect_toml(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_toml(&path, out);
+        } else if path.extension().and_then(|x| x.to_str()) == Some("toml") {
+            out.push(path);
+        }
+    }
 }
 
 /// Read and TOML-parse a file, then map it with `f`.

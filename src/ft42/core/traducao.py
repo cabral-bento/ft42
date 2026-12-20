@@ -29,6 +29,8 @@ import tomllib
 from functools import lru_cache
 from pathlib import Path
 
+from . import packsnative
+
 PASTA = Path(__file__).resolve().parents[1] / "packs" / "i18n"
 
 #: The text fields a translation may bring.
@@ -48,6 +50,10 @@ class TraducaoError(ValueError):
 def carrega(lang: str, raiz: Path = PASTA) -> dict[str, dict]:
     """All a language's exercise translations, by id."""
     pasta = raiz / lang
+    nativo = packsnative.parse_i18n(pasta)
+    if nativo is not None:
+        return nativo
+
     if not pasta.is_dir():
         return {}
     traducoes: dict[str, dict] = {}

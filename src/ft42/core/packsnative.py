@@ -9,6 +9,12 @@ which behaves identically. The binary is optional, like `ft42-jail`.
 Resolution order mirrors `runner._helper`: `FT42_PACKS` (an explicit path), a
 copy bundled at `ft42/bin/ft42-packs`, then the PATH. `FT42_NO_PACKS=1` forces
 the Python path.
+
+The subprocess runs **without** a timeout, on purpose. A timeout makes
+`subprocess` wait in a busy loop that calls `time.sleep`, and `rendu watch`
+replaces `time.sleep` to drive its own loop; the two then fight over it. The
+`tomllib` fallback has no timeout either, and the binary only reads a file or
+directory and exits, so it cannot hang the way a server would.
 """
 
 from __future__ import annotations
@@ -49,9 +55,8 @@ def parse(kind: str, path: Path) -> list | None:
             [str(exe), kind, str(path)],
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            timeout=30,
         )
-    except (OSError, subprocess.TimeoutExpired):
+    except OSError:
         return None
     if proc.returncode != 0:
         return None
@@ -76,9 +81,34 @@ def parse_library(text: str, concept: str, lang: str) -> dict | None:
             input=text.encode("utf-8", "replace"),
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            timeout=30,
         )
-    except (OSError, subprocess.TimeoutExpired):
+    except OSError:
+        return None
+    if proc.returncode != 0:
+        return None
+    try:
+        data = json.loads(proc.stdout.decode("utf-8", "replace") or "null")
+    except json.JSONDecodeError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def parse_i18n(directory) -> dict | None:
+    """A language's exercise translations, by id, or None to fall back.
+
+    `directory` is the language folder (e.g. packs/i18n/en). Never raises; a
+    folder that does not exist comes back as an empty dict, as in Python.
+    """
+    exe = binary()
+    if exe is None:
+        return None
+    try:
+        proc = subprocess.run(
+            [str(exe), "i18n", str(directory)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
         return None
     if proc.returncode != 0:
         return None
