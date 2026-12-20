@@ -36,8 +36,9 @@ FT42_PACKS=$(pwd)/target/release/ft42-packs python -m pytest tests/test_packs_na
 
 ```
 ft42-packs shell FILE     # shell exercises -> JSON array on stdout
+ft42-packs c FILE         # C (exam) exercises -> JSON array on stdout
 ```
 
 On success it prints a JSON array and exits 0. On any problem it exits non-zero;
-the caller falls back to Python. (The `c` and `make` schemas come in later
-phases; they are close to `shell`.)
+the caller falls back to Python. (The `make` schema comes in a later phase; it
+is close to these.)

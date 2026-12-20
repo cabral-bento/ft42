@@ -20,7 +20,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ft42.core import packsnative, shellpack  # noqa: E402
+from ft42.core import cpack, packsnative, shellpack  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -78,5 +78,31 @@ def test_whole_shell_pack_parity(with_packs, monkeypatch):
     native = shellpack.load_shell_pack()
     monkeypatch.setenv("FT42_NO_PACKS", "1")
     python = shellpack.load_shell_pack()
+    assert native == python
+    assert [e.id for e in native] == [e.id for e in python]
+
+
+C_FILES = sorted((ROOT / "src" / "ft42" / "packs" / "exames").glob("*.toml"))
+
+
+@needs_packs
+@pytest.mark.parametrize("toml_file", C_FILES, ids=lambda p: p.name)
+def test_c_parity(toml_file, monkeypatch):
+    """Native and Python load the same C exercises, file by file."""
+    monkeypatch.setenv("FT42_PACKS", str(PACKS))
+    monkeypatch.delenv("FT42_NO_PACKS", raising=False)
+    native = cpack.load_exercises(toml_file)
+
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    python = cpack.load_exercises(toml_file)
+
+    assert native == python
+
+
+@needs_packs
+def test_whole_c_pack_parity(with_packs, monkeypatch):
+    native = cpack.load_c_pack()
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    python = cpack.load_c_pack()
     assert native == python
     assert [e.id for e in native] == [e.id for e in python]

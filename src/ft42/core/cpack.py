@@ -7,6 +7,7 @@ from .idioma import L
 import tomllib
 from pathlib import Path
 
+from . import packsnative
 from .cex import CCase, CExercise
 from .curriculum import Item, Level
 
@@ -38,7 +39,50 @@ def _tuple(entry: dict, key: str, where: str, default: tuple = ()) -> tuple[str,
     return tuple(value)
 
 
+def _from_native(entries: list) -> list[CExercise]:
+    """Build the C exercises from the native parser's JSON. The dataclasses
+    re-validate (the `.c` filename, `given` defaulting), so a malformed payload
+    raises and the caller falls back to the `tomllib` path."""
+    return [
+        CExercise(
+            id=e["id"],
+            title=e["title"],
+            level=Level(e["level"]),
+            statement=e["statement"],
+            solution=e["solution"],
+            filename=e["filename"],
+            given=dict(e["given"]),
+            explanation=e["explanation"],
+            starter=e["starter"],
+            undefined_fails=bool(e["undefined_fails"]),
+            cases=tuple(
+                CCase(
+                    args=tuple(c["args"]),
+                    stdin=c["stdin"],
+                    compare=tuple(c["compare"]),
+                    name=c["name"],
+                    timeout=float(c["timeout"]),
+                )
+                for c in e["cases"]
+            ),
+            teaches=tuple(e["teaches"]),
+            requires=tuple(e["requires"]),
+            hints=tuple(e["hints"]),
+            allowed=None if e["allowed"] is None else tuple(e["allowed"]),
+            reveal_after=int(e["reveal_after"]),
+        )
+        for e in entries
+    ]
+
+
 def load_exercises(path: Path) -> list[CExercise]:
+    entries = packsnative.parse("c", path)
+    if entries is not None:
+        try:
+            return _from_native(entries)
+        except (ValueError, KeyError, TypeError):
+            pass  # fall back to the tomllib path, which reports the real error
+
     with open(path, "rb") as handle:
         data = tomllib.load(handle)
 

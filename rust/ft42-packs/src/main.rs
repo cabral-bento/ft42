@@ -13,8 +13,9 @@
 //!
 //! Usage:
 //!   ft42-packs shell FILE     # shell exercises -> JSON array
+//!   ft42-packs c FILE         # C (exam) exercises -> JSON array
 //!
-//! (c and make come in later phases; the schemas are close.)
+//! (make comes in a later phase; the schema is close.)
 
 use std::process::exit;
 
@@ -27,27 +28,32 @@ type R<X> = Result<X, String>;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    match args.as_slice() {
-        [kind, file] if kind == "shell" => match parse_shell_file(file) {
-            Ok(list) => {
-                println!("{}", J::Array(list));
-            }
-            Err(e) => {
-                eprintln!("ft42-packs: {e}");
-                exit(1);
-            }
-        },
+    let [kind, file] = args.as_slice() else {
+        eprintln!("usage: ft42-packs <shell|c> FILE");
+        exit(2);
+    };
+    let result = match kind.as_str() {
+        "shell" => parse_file(file, parse_shell),
+        "c" => parse_file(file, parse_c),
         _ => {
-            eprintln!("usage: ft42-packs shell FILE");
+            eprintln!("usage: ft42-packs <shell|c> FILE");
             exit(2);
+        }
+    };
+    match result {
+        Ok(list) => println!("{}", J::Array(list)),
+        Err(e) => {
+            eprintln!("ft42-packs: {e}");
+            exit(1);
         }
     }
 }
 
-fn parse_shell_file(path: &str) -> R<Vec<J>> {
+/// Read and TOML-parse a file, then map it with `f`.
+fn parse_file(path: &str, f: fn(&T) -> R<Vec<J>>) -> R<Vec<J>> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))?;
     let doc: T = text.parse::<T>().map_err(|e| format!("toml: {e}"))?;
-    parse_shell(&doc)
+    f(&doc)
 }
 
 fn parse_shell(doc: &T) -> R<Vec<J>> {
@@ -115,6 +121,98 @@ fn shell_case(c: &toml::Table) -> R<J> {
     }))
 }
 
+// --- C (exam) exercises ------------------------------------------------------
+
+fn parse_c(doc: &T) -> R<Vec<J>> {
+    let entries = match doc.get("exercise") {
+        None => return Ok(Vec::new()),
+        Some(T::Array(a)) => a,
+        Some(_) => return Err("'exercise' must be an array".into()),
+    };
+    let mut out = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let e = entry.as_table().ok_or("exercise must be a table")?;
+        out.push(c_exercise(e)?);
+    }
+    Ok(out)
+}
+
+fn c_exercise(e: &toml::Table) -> R<J> {
+    let id = match e.get("id") {
+        Some(T::String(s)) if !s.is_empty() => s.clone(),
+        _ => return Err("'id' is missing".into()),
+    };
+    let level = match e.get("level") {
+        Some(T::Integer(n)) if (0..=5).contains(n) => *n,
+        _ => return Err(format!("{id}: 'level' must be an integer 0..5")),
+    };
+    let raw_cases = match e.get("case") {
+        Some(T::Array(a)) if !a.is_empty() => a,
+        _ => return Err(format!("{id}: needs at least one case")),
+    };
+    let mut cases = Vec::with_capacity(raw_cases.len());
+    for c in raw_cases {
+        let ct = c.as_table().ok_or_else(|| format!("{id}: a case must be a table"))?;
+        cases.push(c_case(ct)?);
+    }
+    // given: absent -> {}; present must be a table (a map of filename -> text).
+    let given = match e.get("given") {
+        None => J::Object(serde_json::Map::new()),
+        Some(v @ T::Table(_)) => to_json(v),
+        Some(_) => return Err(format!("{id}: 'given' must be a table")),
+    };
+    // allowed: absent -> null (no restriction); present -> a list of strings.
+    let allowed = if e.contains_key("allowed") {
+        J::Array(str_list(e, "allowed", &[])?.into_iter().map(J::String).collect())
+    } else {
+        J::Null
+    };
+
+    Ok(json!({
+        "id": id,
+        "title": req_str(e, "title")?,
+        "level": level,
+        "statement": req_str(e, "statement")?,
+        "solution": req_str(e, "solution")?,
+        "filename": req_str(e, "filename")?,
+        "given": given,
+        "explanation": opt_str(e, "explanation")?,
+        "starter": opt_str(e, "starter")?,
+        "undefined_fails": opt_bool(e, "undefined_fails", false)?,
+        "cases": cases,
+        "teaches": str_list(e, "teaches", &[])?,
+        "requires": str_list(e, "requires", &[])?,
+        "hints": str_list(e, "hints", &[])?,
+        "allowed": allowed,
+        "reveal_after": opt_int(e, "reveal_after", 3)?,
+    }))
+}
+
+fn c_case(c: &toml::Table) -> R<J> {
+    Ok(json!({
+        "args": str_list(c, "args", &[])?,
+        "stdin": opt_str(c, "stdin")?,
+        "compare": str_list(c, "compare", &["stdout", "status"])?,
+        "name": opt_str(c, "name")?,
+        "timeout": opt_float(c, "timeout", 10.0)?,
+    }))
+}
+
+/// Generic TOML -> JSON, for the free-form `given` table (filename -> content).
+fn to_json(v: &T) -> J {
+    match v {
+        T::String(s) => J::String(s.clone()),
+        T::Integer(n) => J::from(*n),
+        T::Float(f) => J::from(*f),
+        T::Boolean(b) => J::Bool(*b),
+        T::Datetime(d) => J::String(d.to_string()),
+        T::Array(a) => J::Array(a.iter().map(to_json).collect()),
+        T::Table(t) => {
+            J::Object(t.iter().map(|(k, val)| (k.clone(), to_json(val))).collect())
+        }
+    }
+}
+
 // --- field helpers, mirroring shellpack._text / _tuple -----------------------
 
 /// A required string: present, a string, and non-empty after strip.
@@ -170,5 +268,14 @@ fn opt_float(t: &toml::Table, key: &str, default: f64) -> R<f64> {
         Some(T::Float(f)) => Ok(*f),
         Some(T::Integer(n)) => Ok(*n as f64),
         Some(_) => Err(format!("'{key}' must be a number")),
+    }
+}
+
+/// An optional boolean with a default.
+fn opt_bool(t: &toml::Table, key: &str, default: bool) -> R<bool> {
+    match t.get(key) {
+        None => Ok(default),
+        Some(T::Boolean(b)) => Ok(*b),
+        Some(_) => Err(format!("'{key}' must be true or false")),
     }
 }
