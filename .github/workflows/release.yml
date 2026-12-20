@@ -68,6 +68,7 @@ jobs:
         # real Python loaders.
         run: |
           sudo apt-get update && sudo apt-get install -y bubblewrap
+          python -m pip install --upgrade pip pytest
           FT42_JAIL="$PWD/rust/ft42-jail/target/release/ft42-jail" \
             python -m pytest tests/test_jail_helper.py -q
           FT42_PACKS="$PWD/rust/ft42-packs/target/release/ft42-packs" \
