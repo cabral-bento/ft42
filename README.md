@@ -8,6 +8,10 @@
 > exams and train shell, Makefile and Python — from the Piscine to the end of
 > Common Core.
 
+<p align="center">
+  <img src="docs/assets/ft42.svg" alt="ft42 home menu running in the terminal" width="760">
+</p>
+
 ft42 runs from a single command, with no dependencies beyond the Python standard
 library, and with one idea at its core: **never blame correct code**. Every
 verdict says whose fault it is — your code, the test, the exercise or the
