@@ -19,7 +19,7 @@ on one idea: **never blame correct code**. Every verdict says whose fault it is
 (your code, the test, the exercise or the environment) and never pins it on you
 when the problem is not yours.
 
-**838 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · 760 tests (1,904 cases)**
+**838 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · 762 tests (1,915 cases)**
 
 ## Contents
 
@@ -231,7 +231,7 @@ behaves the same. Linux only.
 | Binary | What it does |
 |---|---|
 | `ft42-jail` | runs each command with memory and file size limits (`RLIMIT_AS`, `RLIMIT_FSIZE`), a timeout that kills the whole process group, and an output cap; in jail mode it builds the `bubblewrap` sandbox itself (read-only system, a private `/tmp`, no network) |
-| `ft42-packs` | reads the shell and C exam packs and checks them the same way as the Python loaders, faster |
+| `ft42-packs` | reads the shell, C exam and Makefile packs and checks them the same way as the Python loaders, faster |
 
 The boundary itself is still `bubblewrap`: on modern Ubuntu only binaries with
 an AppArmor profile, like `bwrap`, may open a user namespace.
@@ -293,7 +293,7 @@ FT42_JAIL=$PWD/rust/ft42-jail/target/release/ft42-jail python3 -m pytest tests/t
 FT42_PACKS=$PWD/rust/ft42-packs/target/release/ft42-packs python3 -m pytest tests/test_packs_native.py
 ```
 
-There are 760 test functions (1,904 cases with parametrization); half of them
+There are 762 test functions (1,915 cases with parametrization); half of them
 compile and run real code. Tests that need a missing tool (`bwrap`, `valgrind`,
 `norminette`) or local projects skip themselves.
 
