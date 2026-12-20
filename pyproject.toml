@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ft42"
-description = "A terminal tool for the 42 curriculum: test projects, practise exams, train shell and Makefile, and learn — from the Piscine to the end of Common Core."
+description = "A terminal tool for the 42 curriculum: test projects, practise exams, and train shell, Makefile and Python — with verdicts that never blame correct code."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
