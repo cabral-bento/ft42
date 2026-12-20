@@ -180,9 +180,9 @@ void test_fd_leaks() {
     
     int after_loop_count = count_open_fds();
     if (after_loop_count <= initial_fd_count + 1) { // Allow for small variance
-        printf("✅ FD Leak Test 1 PASSED: No significant FD leaks detected\\n");
+        printf("[OK] FD Leak Test 1 PASSED: No significant FD leaks detected\\n");
     } else {
-        printf("❌ FD Leak Test 1 FAILED: Potential FD leak detected (%d -> %d)\\n", 
+        printf("[FAIL] FD Leak Test 1 FAILED: Potential FD leak detected (%d -> %d)\\n", 
                initial_fd_count, after_loop_count);
     }
     
@@ -197,9 +197,9 @@ void test_fd_leaks() {
     
     int after_error_tests = count_open_fds();
     if (after_error_tests <= before_error_tests + 1) {
-        printf("✅ FD Leak Test 2 PASSED: Error conditions don't leak FDs\\n");
+        printf("[OK] FD Leak Test 2 PASSED: Error conditions don't leak FDs\\n");
     } else {
-        printf("❌ FD Leak Test 2 FAILED: Error conditions leak FDs (%d -> %d)\\n",
+        printf("[FAIL] FD Leak Test 2 FAILED: Error conditions leak FDs (%d -> %d)\\n",
                before_error_tests, after_error_tests);
     }
 }
@@ -222,9 +222,9 @@ void test_child_process_cleanup() {
         int status;
         waitpid(test_pid, &status, 0);
         if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
-            printf("✅ Child Cleanup Test PASSED: Child process exited cleanly\\n");
+            printf("[OK] Child Cleanup Test PASSED: Child process exited cleanly\\n");
         } else {
-            printf("❌ Child Cleanup Test FAILED: Child process didn't exit cleanly\\n");
+            printf("[FAIL] Child Cleanup Test FAILED: Child process didn't exit cleanly\\n");
         }
     }
 }
@@ -240,27 +240,27 @@ void test_pipe_closure_on_errors() {
     
     if (fd != -1) {
         // Even with bad command, we should get a valid FD
-        printf("✅ Bad Command Test: Got valid FD (%d) for bad command\\n", fd);
+        printf("[OK] Bad Command Test: Got valid FD (%d) for bad command\\n", fd);
         close(fd);
         
         // Wait for child and check exit status
         int status;
         wait(&status);
         if (WIFEXITED(status) && WEXITSTATUS(status) == 1) {
-            printf("✅ Bad Command Test: Child exited with code 1 as expected\\n");
+            printf("[OK] Bad Command Test: Child exited with code 1 as expected\\n");
         } else {
-            printf("⚠️  Bad Command Test: Child exit status was %d (expected 1)\\n", 
+            printf("[!] Bad Command Test: Child exit status was %d (expected 1)\\n", 
                    WEXITSTATUS(status));
         }
     } else {
-        printf("❌ Bad Command Test: Should return valid FD even for bad command\\n");
+        printf("[FAIL] Bad Command Test: Should return valid FD even for bad command\\n");
     }
     
     int final_fd_count = count_open_fds();
     if (final_fd_count <= initial_fd_count + 1) {
-        printf("✅ Pipe Closure Test PASSED: No FD leaks with bad commands\\n");
+        printf("[OK] Pipe Closure Test PASSED: No FD leaks with bad commands\\n");
     } else {
-        printf("❌ Pipe Closure Test FAILED: FD leak detected with bad commands\\n");
+        printf("[FAIL] Pipe Closure Test FAILED: FD leak detected with bad commands\\n");
     }
 }
 
@@ -272,10 +272,10 @@ void test_dup2_failure_simulation() {
     
     printf("Note: dup2 failure is tested in your code with exit(1)\\n");
     printf("The current implementation correctly:\\n");
-    printf("✅ Checks dup2 return value for -1\\n");
-    printf("✅ Closes appropriate FD before exit\\n");
-    printf("✅ Exits with code 1 on dup2 failure\\n");
-    printf("✅ This was verified in the previous test runs\\n");
+    printf("[OK] Checks dup2 return value for -1\\n");
+    printf("[OK] Closes appropriate FD before exit\\n");
+    printf("[OK] Exits with code 1 on dup2 failure\\n");
+    printf("[OK] This was verified in the previous test runs\\n");
 }
 
 void test_stress_multiple_operations() {
@@ -290,7 +290,7 @@ void test_stress_multiple_operations() {
         char *args[] = {"echo", "stress test", NULL};
         fds[i] = ft_popen("echo", args, 'r');
         if (fds[i] == -1) {
-            printf("❌ Stress Test: Failed to create operation %d\\n", i);
+            printf("[FAIL] Stress Test: Failed to create operation %d\\n", i);
             return;
         }
     }
@@ -309,9 +309,9 @@ void test_stress_multiple_operations() {
     
     int final_fd_count = count_open_fds();
     if (final_fd_count <= initial_fd_count + 2) { // Allow small variance
-        printf("✅ Stress Test PASSED: Multiple operations handled correctly\\n");
+        printf("[OK] Stress Test PASSED: Multiple operations handled correctly\\n");
     } else {
-        printf("❌ Stress Test FAILED: FD leak in multiple operations (%d -> %d)\\n",
+        printf("[FAIL] Stress Test FAILED: FD leak in multiple operations (%d -> %d)\\n",
                initial_fd_count, final_fd_count);
     }
 }
@@ -322,10 +322,10 @@ void run_comprehensive_valgrind_test() {
     
     // Check if we're already running under valgrind
     if (getenv("VALGRIND_OPTS") != NULL) {
-        printf("✅ Already running under valgrind - performing comprehensive tests\\n");
+        printf("[OK] Already running under valgrind - performing comprehensive tests\\n");
         
         // Perform memory-intensive operations
-        printf("🔍 Testing memory allocation patterns...\\n");
+        printf("[..] Testing memory allocation patterns...\\n");
         
         // Test 1: Multiple allocations and frees (simulating complex operations)
         for (int i = 0; i < 5; i++) {
@@ -337,7 +337,7 @@ void run_comprehensive_valgrind_test() {
         }
         
         // Test 2: Multiple ft_popen operations with comprehensive tracking
-        printf("🔍 Testing ft_popen memory patterns...\\n");
+        printf("[..] Testing ft_popen memory patterns...\\n");
         for (int i = 0; i < 3; i++) {
             char *args[] = {"echo", "valgrind test", NULL};
             int fd = ft_popen("echo", args, 'r');
@@ -353,25 +353,25 @@ void run_comprehensive_valgrind_test() {
         }
         
         // Test 3: Error condition memory tracking
-        printf("🔍 Testing error condition memory patterns...\\n");
+        printf("[..] Testing error condition memory patterns...\\n");
         ft_popen(NULL, NULL, 'r');
         ft_popen("echo", NULL, 'w');
         ft_popen(NULL, (char*[]){"test", NULL}, 'x');
         
-        printf("✅ Comprehensive valgrind test patterns completed\\n");
-        printf("📊 Check valgrind output above for detailed memory analysis\\n");
+        printf("[OK] Comprehensive valgrind test patterns completed\\n");
+        printf("Check valgrind output above for detailed memory analysis\\n");
         
     } else {
-        printf("💡 To run comprehensive valgrind analysis, use:\\n");
+        printf("To run comprehensive valgrind analysis, use:\\n");
         printf("   valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes -s --track-fds=yes ./test_comprehensive\\n");
-        printf("\\n📋 Valgrind flags explanation:\\n");
+        printf("\\nValgrind flags explanation:\\n");
         printf("   --leak-check=full      : Check for all types of memory leaks\\n");
         printf("   --show-leak-kinds=all  : Show definite, indirect, possible, and reachable leaks\\n");
         printf("   --track-origins=yes    : Track origins of uninitialized values\\n");
         printf("   -s                     : Show error summary and suppressed errors\\n");
         printf("   --track-fds=yes        : Track file descriptor leaks\\n");
         
-        printf("\\n🚀 Executing comprehensive valgrind test now...\\n");
+        printf("\\nExecuting comprehensive valgrind test now...\\n");
         
         // Execute valgrind with comprehensive flags
         char command[512];
@@ -379,13 +379,13 @@ void run_comprehensive_valgrind_test() {
                 "valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes -s --track-fds=yes ./test_comprehensive");
         
         printf("Executing: %s\\n", command);
-        printf("⚠️  Note: This will create a recursive call, so we'll skip auto-execution.\\n");
-        printf("🔧 Please run the command above manually for full valgrind analysis.\\n");
+        printf("[!] Note: This will create a recursive call, so we'll skip auto-execution.\\n");
+        printf("Please run the command above manually for full valgrind analysis.\\n");
     }
 }
 
 int main() {
-    printf("🧪 Comprehensive ft_popen Testing (Memory & FD Management)\\n");
+    printf("Comprehensive ft_popen Testing (Memory & FD Management)\\n");
     printf("=========================================================\\n");
     
     test_fd_leaks();
@@ -395,7 +395,7 @@ int main() {
     test_stress_multiple_operations();
     run_comprehensive_valgrind_test();
     
-    printf("\\n🏁 Comprehensive testing completed!\\n");
+    printf("\\nComprehensive testing completed!\\n");
     
     return 0;
 }
@@ -673,19 +673,19 @@ int run_test(test_case_t *test) {
     
     // Check return value
     if (test->should_succeed == 1 && result != 0) {
-        printf("  ❌ Expected success (0) but got %d\\n", result);
+        printf("  [FAIL] Expected success (0) but got %d\\n", result);
         success = 0;
     } else if (test->should_succeed == 2 && (result != 0 && result != 1)) {
-        printf("  ❌ Expected success (0 or 1) but got %d\\n", result);
+        printf("  [FAIL] Expected success (0 or 1) but got %d\\n", result);
         success = 0;
     } else if (test->should_succeed == 0 && result == 0) {
-        printf("  ❌ Expected failure (non-zero) but got 0\\n");
+        printf("  [FAIL] Expected failure (non-zero) but got 0\\n");
         success = 0;
     }
     
     // Check output if expected
     if (test->expected_output && strcmp(output, test->expected_output) != 0) {
-        printf("  ❌ Output mismatch\\n");
+        printf("  [FAIL] Output mismatch\\n");
         printf("     Expected: '%s'\\n", test->expected_output);
         printf("     Got:      '%s'\\n", output);
         success = 0;
@@ -693,13 +693,13 @@ int run_test(test_case_t *test) {
     
     // Check for FD leaks
     if (fds_after != fds_before) {
-        printf("  ❌ File descriptor leak detected!\\n");
+        printf("  [FAIL] File descriptor leak detected!\\n");
         printf("     FDs before: %d, after: %d\\n", fds_before, fds_after);
         success = 0;
     }
     
     if (success) {
-        printf("  ✅ PASS\\n");
+        printf("  [OK] PASS\\n");
     }
     
     printf("\\n");
@@ -824,10 +824,10 @@ int main() {
     printf("Passed: %d/%d tests\\n", passed_tests, total_tests);
     
     if (passed_tests == total_tests) {
-        printf("🎉 ALL TESTS PASSED! No memory leaks or FD leaks detected.\\n");
+        printf("ALL TESTS PASSED! No memory leaks or FD leaks detected.\\n");
         return 0;
     } else {
-        printf("❌ Some tests failed.\\n");
+        printf("[FAIL] Some tests failed.\\n");
         return 1;
     }
 }
