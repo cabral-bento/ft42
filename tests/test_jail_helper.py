@@ -159,3 +159,40 @@ def test_jail_mode_isolates(with_helper, tmp_path):
     assert "Read-only file system" in r.stdout
     assert "NO-NET" in r.stdout
     assert (tmp_path / "dentro").exists()
+
+
+# ===========================================================================
+#  Phase 3: seccomp blocklist (opt-in, FT42_SECCOMP=1)
+# ===========================================================================
+
+
+@needs_jail
+def test_seccomp_flag_only_when_opted_in(with_helper, monkeypatch):
+    """The blocklist is added only when FT42_SECCOMP is set; off by default."""
+    monkeypatch.delenv("FT42_SECCOMP", raising=False)
+    off, _ = jail.build_command(Path("/x/s.sh"), Path("/tmp"), ())
+    assert "--seccomp-blocklist" not in off
+    monkeypatch.setenv("FT42_SECCOMP", "1")
+    on, _ = jail.build_command(Path("/x/s.sh"), Path("/tmp"), ())
+    assert on[1] == "--jail" and on[2] == "--seccomp-blocklist"
+
+
+@needs_jail
+def test_seccomp_blocks_without_false_positives(with_helper, monkeypatch, tmp_path):
+    """A blocked syscall returns EPERM; normal work is untouched (exit 0)."""
+    monkeypatch.setenv("FT42_SECCOMP", "1")
+    (tmp_path / "probe.py").write_text(
+        "import ctypes\n"
+        "libc = ctypes.CDLL(None, use_errno=True)\n"
+        "ctypes.set_errno(0)\n"
+        "r = libc.syscall(165, 0, 0, 0, 0, 0)\n"  # x86_64 mount
+        "print('mount', r, ctypes.get_errno())\n"
+        "print('sum', sum(range(1000)))\n"
+    )
+    script = tmp_path / "s.sh"
+    script.write_text("python3 probe.py\n")
+    argv, env = jail.build_command(script, tmp_path, ())
+    r = runner.run(argv, env=env, limpo=True, timeout=10)
+    assert r.ok, r.stderr
+    assert "mount -1 1" in r.stdout  # EPERM, not a kill
+    assert "sum 499500" in r.stdout  # normal work unaffected

@@ -27,6 +27,7 @@ from __future__ import annotations
 
 from .idioma import L
 
+import os
 import re
 import shutil
 from dataclasses import dataclass
@@ -35,6 +36,15 @@ from pathlib import Path
 
 #: System paths the answer needs to see, read-only.
 _SYSTEM_PATHS = ("/usr", "/etc", "/bin", "/sbin", "/lib", "/lib32", "/lib64")
+
+
+def _seccomp_on() -> bool:
+    """Whether to add the native jail's seccomp blocklist. Opt-in, off by
+    default: `FT42_SECCOMP=1`. It only applies on the native path (the compiled
+    `ft42-jail` builds the filter); the classic bwrap line and the pattern
+    screen ignore it. Defence in depth — it blocks a handful of syscalls no
+    exercise uses (ptrace, mount, kernel modules, …) with EPERM, not a kill."""
+    return os.environ.get("FT42_SECCOMP") not in (None, "", "0")
 
 
 class Isolation(Enum):
@@ -209,15 +219,19 @@ def build_command(
     native = _native()
     if native is not None:
         helper, bwrap = native
-        return [
-            helper, "--jail", "--bwrap", bwrap,
+        command = [helper, "--jail"]
+        if _seccomp_on():
+            command.append("--seccomp-blocklist")
+        command += [
+            "--bwrap", bwrap,
             "--rw", str(workdir),
             "--ro-at", str(script), "/tmp/resposta.sh",
             "--chdir", str(workdir),
             "--jsetenv", f"HOME={workdir}",
             "--jsetenv", f"TMPDIR={workdir}",
             "--", "bash", "/tmp/resposta.sh", *args,
-        ], env
+        ]
+        return command, env
 
     command = ["bwrap"]
     for path in _SYSTEM_PATHS:
@@ -283,7 +297,10 @@ def envolve(
     native = _native()
     if native is not None:
         helper, bwrap = native
-        command = [helper, "--jail", "--bwrap", bwrap]
+        command = [helper, "--jail"]
+        if _seccomp_on():
+            command.append("--seccomp-blocklist")
+        command += ["--bwrap", bwrap]
         for extra in so_leitura:
             extra = Path(extra).resolve()
             if extra.exists() and not str(extra).startswith(_SYSTEM_PATHS):

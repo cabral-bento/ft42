@@ -22,10 +22,17 @@ In normal use a supervise-mode process wraps a jail-mode one, so the limits and
 the sandbox are one pipeline:
 `ft42-jail(limits) -> ft42-jail(--jail) -> bwrap -> CMD`.
 
+**Phase 3 — seccomp (opt-in).** With `--seccomp-blocklist`, jail mode passes a
+classic-BPF filter to bwrap's `--seccomp`, applied to the sandboxed process
+only. It is a blocklist (default ALLOW) of a handful of syscalls no 42 exercise
+uses — ptrace, mount/umount2, pivot_root, swap, reboot, kernel modules,
+kexec, bpf, perf_event_open, keyrings, and setting the clock — returning
+`EPERM` rather than killing, to keep false positives out. Off by default; ft42
+turns it on only when `FT42_SECCOMP=1`.
+
 It is **optional**. When the binary is absent, ft42 uses its Python path, which
 behaves identically (it builds the `bwrap` line itself, or falls back to its
-pattern screen when there is no `bwrap`). Linux only. Seccomp is a later,
-opt-in phase.
+pattern screen when there is no `bwrap`). Linux only.
 
 ## Build
 
@@ -66,7 +73,7 @@ it, replacing itself. No output is captured and no JSON is printed — a
 supervise-mode parent does that.
 
 ```
-ft42-jail --jail [--bwrap PATH]
+ft42-jail --jail [--bwrap PATH] [--seccomp-blocklist]
           [--ro DIR]... [--ro-at SRC DST]... [--rw DIR]...
           [--chdir DIR] [--jsetenv K=V]... -- CMD ARGS...
 ```

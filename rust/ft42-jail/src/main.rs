@@ -29,9 +29,12 @@
 //! profile, which bwrap has), so re-implementing it would be a portability
 //! regression, not a gain.
 //!
-//!   ft42-jail --jail [--bwrap PATH]
+//!   ft42-jail --jail [--bwrap PATH] [--seccomp-blocklist]
 //!             [--ro DIR]... [--ro-at SRC DST]... [--rw DIR]...
 //!             [--chdir DIR] [--jsetenv K=V]... -- CMD ARGS...
+//!
+//! With `--seccomp-blocklist` it also hands bwrap a classic-BPF filter (opt-in,
+//! Phase 3) that denies a few syscalls no exercise needs. See the crate README.
 //!
 //! In normal use a supervise-mode ft42-jail wraps a jail-mode one, so one
 //! process applies the limits/timeout and the other (after exec: bwrap) is the
@@ -190,6 +193,120 @@ fn kill_group(child: &mut Child) {
     let _ = child.wait();
 }
 
+// --- seccomp (Phase 3, opt-in) ----------------------------------------------
+//
+// A classic-BPF blocklist, passed to bwrap's `--seccomp FD`. bwrap applies it to
+// the sandboxed process only (after its own mount/pivot_root setup), so it never
+// trips bwrap itself. Default action is ALLOW; a short list of syscalls that no
+// 42 exercise legitimately uses returns EPERM (it does NOT kill — a program that
+// probes the syscall sees the error and carries on, which keeps false positives
+// out). On a non-x86_64 arch the filter is a no-op (ALLOW), so it never misfires
+// on numbers that would mean something else.
+
+const BPF_LD_W_ABS: u16 = 0x00 | 0x00 | 0x20;
+const BPF_JEQ_K: u16 = 0x05 | 0x10 | 0x00;
+const BPF_RET_K: u16 = 0x06 | 0x00;
+const AUDIT_ARCH_X86_64: u32 = 0xC000_003E;
+const SECCOMP_RET_ALLOW: u32 = 0x7fff_0000;
+const SECCOMP_RET_ERRNO_EPERM: u32 = 0x0005_0000 | (libc::EPERM as u32 & 0xffff);
+
+/// One `struct sock_filter { u16 code; u8 jt; u8 jf; u32 k; }`, little-endian.
+fn insn(code: u16, jt: u8, jf: u8, k: u32) -> [u8; 8] {
+    let mut b = [0u8; 8];
+    b[0..2].copy_from_slice(&code.to_le_bytes());
+    b[2] = jt;
+    b[3] = jf;
+    b[4..8].copy_from_slice(&k.to_le_bytes());
+    b
+}
+
+/// The BPF program bytes for the blocklist.
+fn seccomp_program() -> Vec<u8> {
+    // Clearly-dangerous, never needed by a student's shell/C/Python answer:
+    // mounting, kernel modules, kexec, bpf/perf, keyrings, the clock.
+    //
+    // NOT ptrace: AddressSanitizer's LeakSanitizer uses PTRACE_ATTACH for its
+    // stop-the-world leak scan, and ft42 grades memory with ASan. Blocking it
+    // would make a leak go undetected — a false PASS, the one unacceptable
+    // outcome. The pid namespace already confines ptrace to the exercise's own
+    // processes, so there is nothing to gain by blocking it here.
+    let blocked: [libc::c_long; 19] = [
+        libc::SYS_mount,
+        libc::SYS_umount2,
+        libc::SYS_pivot_root,
+        libc::SYS_swapon,
+        libc::SYS_swapoff,
+        libc::SYS_reboot,
+        libc::SYS_init_module,
+        libc::SYS_finit_module,
+        libc::SYS_delete_module,
+        libc::SYS_kexec_load,
+        libc::SYS_kexec_file_load,
+        libc::SYS_bpf,
+        libc::SYS_perf_event_open,
+        libc::SYS_add_key,
+        libc::SYS_request_key,
+        libc::SYS_keyctl,
+        libc::SYS_settimeofday,
+        libc::SYS_clock_settime,
+        libc::SYS_adjtimex,
+    ];
+    let mut v: Vec<u8> = Vec::new();
+    let mut push = |x: [u8; 8]| v.extend_from_slice(&x);
+    // A = arch (offset 4 in struct seccomp_data); if not x86_64, allow everything.
+    push(insn(BPF_LD_W_ABS, 0, 0, 4));
+    push(insn(BPF_JEQ_K, 1, 0, AUDIT_ARCH_X86_64));
+    push(insn(BPF_RET_K, 0, 0, SECCOMP_RET_ALLOW));
+    // A = nr (offset 0).
+    push(insn(BPF_LD_W_ABS, 0, 0, 0));
+    for nr in blocked {
+        // if nr == blocked: fall through to the EPERM return; else skip it.
+        push(insn(BPF_JEQ_K, 0, 1, nr as u32));
+        push(insn(BPF_RET_K, 0, 0, SECCOMP_RET_ERRNO_EPERM));
+    }
+    push(insn(BPF_RET_K, 0, 0, SECCOMP_RET_ALLOW));
+    v
+}
+
+/// Write the BPF program to a pipe and return the read fd (with FD_CLOEXEC
+/// cleared, so it survives the exec into bwrap). bwrap reads the program from
+/// this fd. The program is ~170 bytes, well under the pipe buffer, so the write
+/// never blocks.
+fn seccomp_fd() -> libc::c_int {
+    let prog = seccomp_program();
+    let mut fds = [0 as libc::c_int; 2];
+    // SAFETY: fds is a valid 2-element array for pipe().
+    if unsafe { libc::pipe(fds.as_mut_ptr()) } != 0 {
+        fail("seccomp: pipe failed");
+    }
+    let (rfd, wfd) = (fds[0], fds[1]);
+    let mut off = 0usize;
+    while off < prog.len() {
+        // SAFETY: writing prog.len()-off bytes from a valid slice to wfd.
+        let n = unsafe {
+            libc::write(
+                wfd,
+                prog[off..].as_ptr() as *const libc::c_void,
+                prog.len() - off,
+            )
+        };
+        if n <= 0 {
+            fail("seccomp: write failed");
+        }
+        off += n as usize;
+    }
+    // SAFETY: closing the write end gives bwrap EOF after the program; clearing
+    // CLOEXEC on the read end keeps it open across exec.
+    unsafe {
+        libc::close(wfd);
+        let fl = libc::fcntl(rfd, libc::F_GETFD);
+        if fl >= 0 {
+            libc::fcntl(rfd, libc::F_SETFD, fl & !libc::FD_CLOEXEC);
+        }
+    }
+    rfd
+}
+
 /// Jail mode: build the `bwrap` isolation command around CMD and `exec` it.
 /// Never returns on success (the process image becomes bwrap). On failure to
 /// exec bwrap it exits 127, which the supervising parent reports as the child's
@@ -201,6 +318,7 @@ fn jail_exec() -> ! {
     let mut rw: Vec<String> = Vec::new();
     let mut chdir: Option<String> = None;
     let mut setenvs: Vec<(String, String)> = Vec::new();
+    let mut seccomp = false;
     let mut cmd: Vec<String> = Vec::new();
 
     let mut it = std::env::args().skip(1);
@@ -210,6 +328,7 @@ fn jail_exec() -> ! {
     while let Some(arg) = it.next() {
         match arg.as_str() {
             "--jail" => {}
+            "--seccomp-blocklist" => seccomp = true,
             "--bwrap" => bwrap = want(&mut it, "--bwrap"),
             "--ro" => ro.push(want(&mut it, "--ro")),
             "--ro-at" => {
@@ -294,6 +413,12 @@ fn jail_exec() -> ! {
     argv.push("--unshare-all".into()); // no network, no pids, no system IPC
     argv.push("--die-with-parent".into()); // the supervisor dies, this dies too
     argv.push("--new-session".into()); // prevents terminal injection tricks
+    if seccomp {
+        // bwrap applies the filter to the sandboxed process, after its own setup.
+        let fd = seccomp_fd();
+        argv.push("--seccomp".into());
+        argv.push(fd.to_string());
+    }
     argv.extend(cmd);
 
     // exec replaces this process with bwrap, keeping pid, pgid (the supervisor
