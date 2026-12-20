@@ -21,11 +21,13 @@ from __future__ import annotations
 
 from .idioma import L
 
+import json
 import os
 import resource
 import shutil
 import signal
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -182,6 +184,111 @@ def _aplica_limites(limites: Limites | None):
     return aplica
 
 
+class _HelperUnavailable(Exception):
+    """The native supervisor could not be used; fall back to the Python path."""
+
+
+def _helper() -> Path | None:
+    """The `ft42-jail` native supervisor, if present and runnable.
+
+    Resolution order: the `FT42_JAIL` env var (an explicit path), a copy bundled
+    next to the package (`ft42/bin/ft42-jail`, where the release drops it), then
+    the PATH. `FT42_NO_JAIL` forces the Python path. The binary is optional: when
+    it is absent, `run` behaves exactly as before.
+    """
+    if os.environ.get("FT42_NO_JAIL"):
+        return None
+    override = os.environ.get("FT42_JAIL")
+    if override:
+        p = Path(override)
+        return p if p.is_file() and os.access(p, os.X_OK) else None
+    bundled = Path(__file__).resolve().parents[1] / "bin" / "ft42-jail"
+    if bundled.is_file() and os.access(bundled, os.X_OK):
+        return bundled
+    found = shutil.which("ft42-jail")
+    return Path(found) if found else None
+
+
+def _run_via_helper(
+    helper: Path,
+    command: list[str],
+    cwd: Path | None,
+    stdin: str | None,
+    timeout: float,
+    limites: Limites | None,
+    full_env: dict[str, str],
+) -> Result:
+    """Delegates one run to `ft42-jail`, mapping its JSON back to a `Result`.
+
+    Same semantics as the in-process path: 124/TIMEOUT on the deadline, 125 with
+    `excedeu` on the output cap, 127 when the child cannot be spawned, otherwise
+    the child's exit code or terminating signal. Anything that shows the helper
+    itself could not run raises `_HelperUnavailable`, and `run` falls back.
+    """
+    with tempfile.TemporaryDirectory(prefix="ft42-jail-") as d:
+        out_f = os.path.join(d, "out")
+        err_f = os.path.join(d, "err")
+        hv: list[str] = [
+            str(helper),
+            "--timeout-ms", str(int(timeout * 1000)),
+            "--out-cap", str(LIMITE_SAIDA),
+            "--stdout", out_f,
+            "--stderr", err_f,
+        ]
+        if cwd is not None:
+            hv += ["--cwd", str(cwd)]
+        if limites is not None:
+            if limites.memoria is not None:
+                hv += ["--mem", str(limites.memoria)]
+            if limites.ficheiro is not None:
+                hv += ["--fsize", str(limites.ficheiro)]
+        hv += ["--", *command]
+        try:
+            proc = subprocess.run(
+                hv,
+                input=(stdin.encode("utf-8", "replace")
+                       if stdin is not None else b""),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                env=full_env,
+                #: The helper enforces the real timeout; this is only a net for
+                #: a helper that hangs, and then we fall back to Python.
+                timeout=timeout + 15,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise _HelperUnavailable from exc
+        if proc.returncode == 2:  # the helper's own usage/bug error
+            raise _HelperUnavailable
+        try:
+            info = json.loads(proc.stdout.decode("utf-8", "replace").strip()
+                              or "{}")
+        except json.JSONDecodeError as exc:
+            raise _HelperUnavailable from exc
+
+        def _read(path: str) -> str:
+            try:
+                return Path(path).read_bytes().decode("utf-8", "replace")
+            except OSError:
+                return ""
+
+        out, err = _read(out_f), _read(err_f)
+
+    if info.get("spawn_error"):
+        return Result(status=127, stdout="", stderr=err)
+    if info.get("timed_out"):
+        return Result(status=124, stdout=out, stderr=err, signal_name="TIMEOUT")
+    if info.get("overflow"):
+        return Result(status=125, stdout=out, stderr=err, excedeu=True)
+    sig = info.get("signal")
+    if sig is not None:
+        return Result(status=-int(sig), stdout=out, stderr=err,
+                      signal_name=_signal_name(-int(sig)))
+    code = info.get("exit")
+    code = int(code) if code is not None else 124
+    return Result(status=code, stdout=out, stderr=err,
+                  signal_name=_signal_name(code))
+
+
 def run(
     argv: list[str] | list[Path],
     *,
@@ -220,6 +327,17 @@ def run(
     full_env = dict(env or {}) if limpo else {**os.environ, **(env or {})}
     if limpo and "PATH" not in full_env:
         full_env["PATH"] = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+    #: The native supervisor runs the same command with the same limits. It is
+    #: optional: absent (or on any sign it could not run), the Python path below
+    #: takes over, so behaviour is identical either way.
+    helper = _helper()
+    if helper is not None:
+        try:
+            return _run_via_helper(
+                helper, command, cwd, stdin, timeout, limites, full_env)
+        except _HelperUnavailable:
+            pass
 
     try:
         process = subprocess.Popen(
