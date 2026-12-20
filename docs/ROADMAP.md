@@ -1102,7 +1102,7 @@ What changed by knock-on:
 
 | before | now |
 |---|---|
-| `🔒` in the listings | `↑` — "comes above where you are", with a caption on the track |
+| a lock icon in the listings | `↑` — "comes above where you are", with a caption on the track |
 | the list pushed the locked screen | enters the exercise, always |
 | `ft42 shell make/030` opened the wall | opens the exercise |
 | `ft42 exame --rank 02` refused with code 1 | warns and starts |
