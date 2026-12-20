@@ -31,7 +31,7 @@ def char_width(char: str) -> int:
 
     - a combining accent (the `~` of `ã` in NFD) is a code point but takes zero
       columns, because it is drawn over the previous letter;
-    - an emoji like `🔒` is a code point but takes two columns.
+    - a wide emoji (such as U+1F512, a lock) is one code point but takes two columns.
 
     With `len()`, any frame containing accents or emoji comes out crooked. It is
     the plan's N4 risk, and it had already shown up in practice.
