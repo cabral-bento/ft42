@@ -341,8 +341,15 @@ def describe() -> str:
     """A single line for `ft42 doctor`."""
     mode = available()
     if mode.is_real:
-        return L("execução isolada pelo kernel (bwrap): o teu sistema está protegido",
+        base = L("execução isolada pelo kernel (bwrap): o teu sistema está protegido",
             "execution isolated by the kernel (bwrap): your system is protected")
+        if _native() is not None:
+            extra = L(", supervisionada pelo núcleo nativo ft42-jail",
+                ", supervised by the native ft42-jail core")
+            if _seccomp_on():
+                extra += L(" com seccomp", " with seccomp")
+            return base + extra
+        return base
     return (
         L("execução NÃO isolada: instala o `bubblewrap` "
         "(`sudo apt install bubblewrap`) para o ft42 proteger o teu sistema",
