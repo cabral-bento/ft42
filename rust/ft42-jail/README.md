@@ -4,14 +4,28 @@ The native execution supervisor for ft42, written in Rust. First step of an
 incremental port of the program to Rust, starting with the part that matters
 most: the code that runs untrusted student code.
 
-**Phase 1 (this crate today):** run one command with resource limits
+**Phase 1 — supervise mode.** Run one command with resource limits
 (`RLIMIT_AS`, `RLIMIT_FSIZE`), a timeout, and an output cap, in its own session
-so the timeout kills the whole process group. It is a drop-in for the core of
-`ft42.core.runner.run`; isolation (namespaces, read-only mounts, seccomp) comes
-in later phases.
+so the timeout kills the whole process group. A drop-in for the core of
+`ft42.core.runner.run`.
+
+**Phase 2 — jail mode.** Build the kernel-isolation command around the child
+and `exec` it. The isolation invariants live here, in the compiled core, not in
+Python: read-only system paths, `/proc`, `/dev`, a `/tmp` tmpfs, `--unshare-all`
+(no network, pids or IPC), `--die-with-parent`, `--new-session`. The boundary
+itself is still `bwrap`, kept deliberately: on modern Ubuntu an arbitrary binary
+cannot open an unprivileged user namespace (AppArmor allows it only to binaries
+that ship a profile, which `bwrap` has), so re-implementing it would be a
+portability regression, not a gain.
+
+In normal use a supervise-mode process wraps a jail-mode one, so the limits and
+the sandbox are one pipeline:
+`ft42-jail(limits) -> ft42-jail(--jail) -> bwrap -> CMD`.
 
 It is **optional**. When the binary is absent, ft42 uses its Python path, which
-behaves identically. Linux only.
+behaves identically (it builds the `bwrap` line itself, or falls back to its
+pattern screen when there is no `bwrap`). Linux only. Seccomp is a later,
+opt-in phase.
 
 ## Build
 
@@ -32,6 +46,8 @@ FT42_JAIL=$(pwd)/target/release/ft42-jail python -m pytest tests/test_jail_helpe
 
 ## Contract
 
+Supervise mode (no `--jail`):
+
 ```
 ft42-jail --cwd DIR --timeout-ms N --out-cap BYTES
           [--mem BYTES] [--fsize BYTES]
@@ -44,3 +60,19 @@ ft42-jail --cwd DIR --timeout-ms N --out-cap BYTES
   written to the two files.
 - A single JSON object is printed to stdout:
   `{"exit":<int|null>,"signal":<int|null>,"timed_out":<bool>,"overflow":<bool>,"spawn_error":<bool>}`.
+
+Jail mode (first argument is `--jail`): builds the `bwrap` command and `exec`s
+it, replacing itself. No output is captured and no JSON is printed — a
+supervise-mode parent does that.
+
+```
+ft42-jail --jail [--bwrap PATH]
+          [--ro DIR]... [--ro-at SRC DST]... [--rw DIR]...
+          [--chdir DIR] [--jsetenv K=V]... -- CMD ARGS...
+```
+
+- `--ro DIR` binds `DIR` read-only at the same path; `--ro-at SRC DST` binds
+  `SRC` read-only at `DST`; `--rw DIR` is the only writable bind.
+- The read-only system paths, `/proc`, `/dev`, the `/tmp` tmpfs and the
+  `--unshare-all`/`--die-with-parent`/`--new-session` flags are added by the
+  core, not the caller.

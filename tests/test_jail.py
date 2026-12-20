@@ -87,14 +87,18 @@ def test_sistema_e_apenas_de_leitura():
 
 @jailed
 def test_sem_rede():
-    """`--unshare-all` cuts the network: an exercise cannot reach the internet."""
-    from ft42.core import runner
+    """The network is cut: an exercise cannot reach the internet.
 
-    command, env = jail.build_command(
-        Path("/dev/null"), Path("/tmp"), ()
-    )
-    assert "--unshare-all" in command
-    assert "--die-with-parent" in command
+    Classic path: the `--unshare-all`/`--die-with-parent` flags are on the
+    `bwrap` line built here. Native path: they are added by the compiled
+    `ft42-jail` (jail mode), so the command built here just invokes it.
+    """
+    command, _ = jail.build_command(Path("/dev/null"), Path("/tmp"), ())
+    if "--jail" in command:
+        assert command[1] == "--jail"
+    else:
+        assert "--unshare-all" in command
+        assert "--die-with-parent" in command
 
 
 @jailed

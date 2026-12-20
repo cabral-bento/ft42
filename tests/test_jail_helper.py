@@ -116,3 +116,46 @@ def test_native_memory_limit(with_helper):
     )
     #: Either Python raised MemoryError (exit 42) or the kernel killed it.
     assert not r.ok
+
+
+# ===========================================================================
+#  Phase 2: jail mode (the native binary builds the bwrap sandbox)
+# ===========================================================================
+
+from ft42.core import jail  # noqa: E402
+
+needs_jail = pytest.mark.skipif(
+    HELPER is None or jail.available() is not jail.Isolation.JAILED,
+    reason="needs both ft42-jail and bwrap",
+)
+
+
+@needs_jail
+def test_jail_mode_is_selected(with_helper):
+    """With the binary present, build_command emits the native jail wrapper
+    instead of assembling the bwrap line in Python."""
+    cmd, _ = jail.build_command(Path("/dev/null"), Path("/tmp"), ())
+    assert cmd[0] == str(HELPER)
+    assert cmd[1] == "--jail"
+    assert "--" in cmd and cmd[cmd.index("--") + 1] == "bash"
+
+
+@needs_jail
+def test_jail_mode_isolates(with_helper, tmp_path):
+    """The sandbox the core builds: workdir writable, system read-only, HOME
+    inside it, and no network — the same guarantees as the Python-built line."""
+    script = tmp_path / "s.sh"
+    script.write_text(
+        'echo "home=$HOME"\n'
+        "touch dentro && echo wrote-inside\n"
+        "touch /usr/invadido 2>&1 | head -1\n"
+        "getent hosts example.com >/dev/null 2>&1 && echo HAS-NET || echo NO-NET\n"
+    )
+    argv, env = jail.build_command(script, tmp_path, ())
+    r = runner.run(argv, env=env, limpo=True, timeout=10)
+    assert r.ok, r.stderr
+    assert f"home={tmp_path}" in r.stdout
+    assert "wrote-inside" in r.stdout
+    assert "Read-only file system" in r.stdout
+    assert "NO-NET" in r.stdout
+    assert (tmp_path / "dentro").exists()

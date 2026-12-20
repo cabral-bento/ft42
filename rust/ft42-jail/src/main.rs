@@ -1,15 +1,13 @@
-//! ft42-jail — Phase 1: the execution supervisor.
+//! ft42-jail — the execution core: supervisor (Phase 1) and sandbox builder
+//! (Phase 2).
 //!
-//! Runs ONE command with resource limits, a timeout and an output cap, in its
-//! own session so the timeout kills the whole process group. It is a drop-in
-//! for the core of `ft42.core.runner.run`: the Python caller still builds the
-//! command (including any `bwrap` wrapper), the environment and the stdin, and
-//! reads back the captured streams and the exit status.
+//! Two modes, chosen by whether `--jail` appears in the arguments:
 //!
-//! It does NOT isolate yet — namespaces, read-only mounts and seccomp are later
-//! phases. On a system without this binary, Python keeps using its own path.
+//! **Supervise mode** (no `--jail`). Runs ONE command with resource limits, a
+//! timeout and an output cap, in its own session so the timeout kills the whole
+//! process group. The Python caller builds the command, the environment and the
+//! stdin, and reads back the captured streams and the exit status.
 //!
-//! Contract:
 //!   ft42-jail --cwd DIR --timeout-ms N --out-cap BYTES
 //!             [--mem BYTES] [--fsize BYTES]
 //!             --stdout FILE --stderr FILE -- CMD ARGS...
@@ -20,14 +18,39 @@
 //!   - a single JSON object is printed to stdout:
 //!       {"exit":<int|null>,"signal":<int|null>,
 //!        "timed_out":<bool>,"overflow":<bool>,"spawn_error":<bool>}
+//!
+//! **Jail mode** (`--jail`). Builds the kernel-isolation command around CMD and
+//! `exec`s it, replacing itself. The isolation INVARIANTS live here, in the
+//! compiled core, not in Python: the read-only system paths, `/proc`, `/dev`, a
+//! `/tmp` tmpfs, `--unshare-all` (no network, pids or IPC), `--die-with-parent`
+//! and `--new-session`. Python only states the variable mounts. The boundary
+//! itself is still `bwrap`: on modern Ubuntu an arbitrary binary cannot open an
+//! unprivileged user namespace (AppArmor allows it only to binaries that ship a
+//! profile, which bwrap has), so re-implementing it would be a portability
+//! regression, not a gain.
+//!
+//!   ft42-jail --jail [--bwrap PATH]
+//!             [--ro DIR]... [--ro-at SRC DST]... [--rw DIR]...
+//!             [--chdir DIR] [--jsetenv K=V]... -- CMD ARGS...
+//!
+//! In normal use a supervise-mode ft42-jail wraps a jail-mode one, so one
+//! process applies the limits/timeout and the other (after exec: bwrap) is the
+//! sandbox: ft42-jail(limits) -> ft42-jail(--jail) -> bwrap -> CMD. On a system
+//! without this binary, Python keeps using its own path (it builds bwrap
+//! itself, or falls back to its pattern screen when there is no bwrap).
 
 use std::fs;
 use std::io::{Read, Write};
 use std::os::unix::process::{CommandExt, ExitStatusExt};
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+
+/// System paths the sandboxed command needs to see, read-only. Kept in step
+/// with `ft42.core.jail._SYSTEM_PATHS` (the Python fallback uses the same list).
+const SYSTEM_PATHS: [&str; 7] = ["/usr", "/etc", "/bin", "/sbin", "/lib", "/lib32", "/lib64"];
 
 struct Args {
     cwd: Option<String>,
@@ -167,7 +190,128 @@ fn kill_group(child: &mut Child) {
     let _ = child.wait();
 }
 
+/// Jail mode: build the `bwrap` isolation command around CMD and `exec` it.
+/// Never returns on success (the process image becomes bwrap). On failure to
+/// exec bwrap it exits 127, which the supervising parent reports as the child's
+/// exit code.
+fn jail_exec() -> ! {
+    let mut bwrap = String::from("bwrap");
+    let mut ro: Vec<String> = Vec::new();
+    let mut ro_at: Vec<(String, String)> = Vec::new();
+    let mut rw: Vec<String> = Vec::new();
+    let mut chdir: Option<String> = None;
+    let mut setenvs: Vec<(String, String)> = Vec::new();
+    let mut cmd: Vec<String> = Vec::new();
+
+    let mut it = std::env::args().skip(1);
+    let want = |it: &mut dyn Iterator<Item = String>, name: &str| -> String {
+        it.next().unwrap_or_else(|| fail(&format!("{name} needs a value")))
+    };
+    while let Some(arg) = it.next() {
+        match arg.as_str() {
+            "--jail" => {}
+            "--bwrap" => bwrap = want(&mut it, "--bwrap"),
+            "--ro" => ro.push(want(&mut it, "--ro")),
+            "--ro-at" => {
+                let src = want(&mut it, "--ro-at");
+                let dst = want(&mut it, "--ro-at");
+                ro_at.push((src, dst));
+            }
+            "--rw" => rw.push(want(&mut it, "--rw")),
+            "--chdir" => chdir = Some(want(&mut it, "--chdir")),
+            "--jsetenv" => {
+                let kv = want(&mut it, "--jsetenv");
+                match kv.split_once('=') {
+                    Some((k, v)) => setenvs.push((k.to_string(), v.to_string())),
+                    None => fail("--jsetenv needs K=V"),
+                }
+            }
+            "--" => {
+                cmd = it.by_ref().collect();
+                break;
+            }
+            other => fail(&format!("unknown jail argument: {other}")),
+        }
+    }
+    if cmd.is_empty() {
+        fail("no command after -- in jail mode");
+    }
+
+    let mut argv: Vec<String> = Vec::new();
+    // Read-only system. A symlink (e.g. /bin -> usr/bin on Ubuntu) is recreated
+    // as a symlink; a real directory is bound read-only. `exists()` follows the
+    // link, so a dangling one is skipped — same rule as the Python fallback.
+    for p in SYSTEM_PATHS {
+        let path = Path::new(p);
+        if !path.exists() {
+            continue;
+        }
+        let is_link = fs::symlink_metadata(path)
+            .map(|m| m.file_type().is_symlink())
+            .unwrap_or(false);
+        if is_link {
+            if let Ok(target) = fs::read_link(path) {
+                argv.push("--symlink".into());
+                argv.push(target.to_string_lossy().into_owned());
+                argv.push(p.to_string());
+            }
+        } else {
+            argv.push("--ro-bind".into());
+            argv.push(p.to_string());
+            argv.push(p.to_string());
+        }
+    }
+    argv.extend(["--proc".into(), "/proc".into()]);
+    argv.extend(["--dev".into(), "/dev".into()]);
+    // tmpfs on /tmp BEFORE any --ro-at that targets /tmp (e.g. the answer
+    // script bound to /tmp/resposta.sh), so the bind lands on the tmpfs.
+    argv.extend(["--tmpfs".into(), "/tmp".into()]);
+    for r in &ro {
+        argv.push("--ro-bind".into());
+        argv.push(r.clone());
+        argv.push(r.clone());
+    }
+    for (src, dst) in &ro_at {
+        argv.push("--ro-bind".into());
+        argv.push(src.clone());
+        argv.push(dst.clone());
+    }
+    // The ONLY writable things.
+    for w in &rw {
+        argv.push("--bind".into());
+        argv.push(w.clone());
+        argv.push(w.clone());
+    }
+    if let Some(d) = &chdir {
+        argv.push("--chdir".into());
+        argv.push(d.clone());
+    }
+    for (k, v) in &setenvs {
+        argv.push("--setenv".into());
+        argv.push(k.clone());
+        argv.push(v.clone());
+    }
+    argv.push("--unshare-all".into()); // no network, no pids, no system IPC
+    argv.push("--die-with-parent".into()); // the supervisor dies, this dies too
+    argv.push("--new-session".into()); // prevents terminal injection tricks
+    argv.extend(cmd);
+
+    // exec replaces this process with bwrap, keeping pid, pgid (the supervisor
+    // put us in our own session) and the inherited rlimits and environment.
+    let err = Command::new(&bwrap).args(&argv).exec();
+    eprintln!("ft42-jail: could not exec {bwrap}: {err}");
+    std::process::exit(127);
+}
+
 fn main() {
+    // Jail mode is a distinct, exec-only path; it never falls through to the
+    // supervisor below. It is selected by the FIRST argument being `--jail`, so
+    // a supervisor whose wrapped command happens to contain `--jail` (after its
+    // own `--`) is not mistaken for it.
+    if std::env::args().nth(1).as_deref() == Some("--jail") {
+        jail_exec();
+    }
+
     let a = parse();
 
     let mut cmd = Command::new(&a.cmd[0]);

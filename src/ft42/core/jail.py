@@ -50,6 +50,24 @@ def available() -> Isolation:
     return Isolation.JAILED if shutil.which("bwrap") else Isolation.REDIRECTED
 
 
+def _native() -> tuple[str, str] | None:
+    """`(ft42-jail path, bwrap path)` when both exist, else `None`.
+
+    When present, the sandbox command is built and `exec`ed by the compiled
+    `ft42-jail` (jail mode) instead of being assembled here: the isolation
+    invariants live in the core. `bwrap` stays the kernel boundary — it is the
+    binary AppArmor lets open an unprivileged user namespace. Absent either, we
+    fall back to assembling the `bwrap` line in Python.
+    """
+    bwrap = shutil.which("bwrap")
+    if not bwrap:
+        return None
+    from . import runner
+
+    helper = runner._helper()
+    return (str(helper), bwrap) if helper is not None else None
+
+
 # ---------------------------------------------------------------------------
 #  Safety net for when there is no bwrap
 # ---------------------------------------------------------------------------
@@ -188,6 +206,19 @@ def build_command(
         env["TMPDIR"] = str(workdir)
         return ["bash", str(script), *args], env
 
+    native = _native()
+    if native is not None:
+        helper, bwrap = native
+        return [
+            helper, "--jail", "--bwrap", bwrap,
+            "--rw", str(workdir),
+            "--ro-at", str(script), "/tmp/resposta.sh",
+            "--chdir", str(workdir),
+            "--jsetenv", f"HOME={workdir}",
+            "--jsetenv", f"TMPDIR={workdir}",
+            "--", "bash", "/tmp/resposta.sh", *args,
+        ], env
+
     command = ["bwrap"]
     for path in _SYSTEM_PATHS:
         source = Path(path)
@@ -248,6 +279,21 @@ def envolve(
     }
     if mode is Isolation.REDIRECTED:
         return list(argv), env
+
+    native = _native()
+    if native is not None:
+        helper, bwrap = native
+        command = [helper, "--jail", "--bwrap", bwrap]
+        for extra in so_leitura:
+            extra = Path(extra).resolve()
+            if extra.exists() and not str(extra).startswith(_SYSTEM_PATHS):
+                command += ["--ro", str(extra)]
+        command += [
+            "--rw", str(gravavel),
+            "--chdir", str(gravavel),
+            "--", *argv,
+        ]
+        return command, env
 
     command = ["bwrap"]
     for path in _SYSTEM_PATHS:
