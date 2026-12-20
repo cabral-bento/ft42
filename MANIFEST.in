@@ -1,0 +1,2 @@
+recursive-include src/ft42/packs *
+include README.md LICENSE NOTICE

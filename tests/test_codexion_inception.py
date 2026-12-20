@@ -38,7 +38,7 @@ def _avisos(report):
 
 @pytest.fixture(scope="module")
 def cx():
-    caminho = RAIZ / "packs" / "projetos" / "codexion" / "verificar.py"
+    caminho = RAIZ / "src" / "ft42" / "packs" / "projetos" / "codexion" / "verificar.py"
     spec = importlib.util.spec_from_file_location("ft42_cx_teste", caminho)
     modulo = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = modulo
@@ -376,7 +376,7 @@ def test_o_inception_e_reconhecido(tmp_path):
 
 
 def test_o_script_de_auditoria_e_bash_valido():
-    script = RAIZ / "packs" / "projetos" / "inception" / "auditoria.sh"
+    script = RAIZ / "src" / "ft42" / "packs" / "projetos" / "inception" / "auditoria.sh"
     subprocess.run(["bash", "-n", str(script)], check=True)
 
 

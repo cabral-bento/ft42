@@ -10,7 +10,7 @@ from pathlib import Path
 from .curriculum import Item, Level
 from .makeex import MakeCase, MakeExercise
 
-DEFAULT_MAKE_PACK = Path(__file__).resolve().parents[3] / "packs" / "make"
+DEFAULT_MAKE_PACK = Path(__file__).resolve().parents[1] / "packs" / "make"
 
 
 class MakePackError(ValueError):

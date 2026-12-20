@@ -27,7 +27,7 @@ from .sandbox import Sandbox
 from .attribution import Attributor, findings_from_memory_output
 from .verdict import Fault, Finding, Report, Severity
 
-DEFAULT_PROJECTS = Path(__file__).resolve().parents[3] / "packs" / "projetos"
+DEFAULT_PROJECTS = Path(__file__).resolve().parents[1] / "packs" / "projetos"
 
 
 class SubjectError(ValueError):

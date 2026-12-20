@@ -14,7 +14,7 @@ from pathlib import Path
 from .curriculum import Item, Level
 from .shellex import Case, ShellExercise
 
-DEFAULT_SHELL_PACK = Path(__file__).resolve().parents[3] / "packs" / "shell"
+DEFAULT_SHELL_PACK = Path(__file__).resolve().parents[1] / "packs" / "shell"
 
 
 class ShellPackError(ValueError):

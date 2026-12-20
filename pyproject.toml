@@ -43,9 +43,15 @@ ft42 = "ft42.cli:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
+include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# The content lives in src/ft42/packs/ so it ships inside the wheel: exercises,
+# library pages, project contracts and harnesses, in every file type they use.
+[tool.setuptools.package-data]
+ft42 = ["packs/**/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "ft42.version.VERSION" }

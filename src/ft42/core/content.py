@@ -19,7 +19,7 @@ from pathlib import Path
 
 from .curriculum import Concept, Curriculum, CurriculumError, Item, Level
 
-DEFAULT_PACKS = Path(__file__).resolve().parents[3] / "packs"
+DEFAULT_PACKS = Path(__file__).resolve().parents[1] / "packs"
 
 
 def _level(raw: object, where: str) -> Level:

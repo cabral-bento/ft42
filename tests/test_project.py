@@ -526,7 +526,7 @@ def test_avalia_projetos_de_colegas_sem_lhes_tocar():
 # ===========================================================================
 
 
-PROJETOS = Path(__file__).resolve().parents[1] / "packs" / "projetos"
+PROJETOS = Path(__file__).resolve().parents[1] / "src" / "ft42" / "packs" / "projetos"
 COMUM = PROJETOS / "comum"
 HARNESS = PROJETOS / "libft" / "harness"
 

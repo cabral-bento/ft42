@@ -24,7 +24,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-DEFAULT_LIBRARY = Path(__file__).resolve().parents[3] / "packs" / "library"
+DEFAULT_LIBRARY = Path(__file__).resolve().parents[1] / "packs" / "library"
 
 #: Supported languages. The first is the fallback.
 LANGS = ("pt", "en", "fr")

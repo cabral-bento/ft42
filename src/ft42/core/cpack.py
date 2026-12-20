@@ -10,7 +10,7 @@ from pathlib import Path
 from .cex import CCase, CExercise
 from .curriculum import Item, Level
 
-DEFAULT_C_PACK = Path(__file__).resolve().parents[3] / "packs" / "exames"
+DEFAULT_C_PACK = Path(__file__).resolve().parents[1] / "packs" / "exames"
 
 
 class CPackError(ValueError):

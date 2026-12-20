@@ -29,7 +29,7 @@ import tomllib
 from functools import lru_cache
 from pathlib import Path
 
-PASTA = Path(__file__).resolve().parents[3] / "packs" / "i18n"
+PASTA = Path(__file__).resolve().parents[1] / "packs" / "i18n"
 
 #: The text fields a translation may bring.
 CAMPOS = ("title", "statement", "explanation")

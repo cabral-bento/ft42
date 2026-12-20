@@ -5,12 +5,14 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 *.egg-info/
+build/
+dist/
 
-# O progresso do aluno vive em ~/.ft42/, nunca aqui. Isto é só para quem
-# experimentar com --db dentro da pasta.
+# The student's progress lives in ~/.ft42/, never here. This is only for anyone
+# experimenting with --db inside the folder.
 *.db
 *.db-wal
 *.db-shm
 
-# Sandboxes que sobrevivam a um crash
+# Sandboxes that outlive a crash
 ft42-shell-*/
