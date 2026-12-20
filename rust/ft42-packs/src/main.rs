@@ -14,8 +14,7 @@
 //! Usage:
 //!   ft42-packs shell FILE     # shell exercises -> JSON array
 //!   ft42-packs c FILE         # C (exam) exercises -> JSON array
-//!
-//! (make comes in a later phase; the schema is close.)
+//!   ft42-packs make FILE      # Makefile exercises -> JSON array
 
 use std::process::exit;
 
@@ -29,14 +28,15 @@ type R<X> = Result<X, String>;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [kind, file] = args.as_slice() else {
-        eprintln!("usage: ft42-packs <shell|c> FILE");
+        eprintln!("usage: ft42-packs <shell|c|make> FILE");
         exit(2);
     };
     let result = match kind.as_str() {
         "shell" => parse_file(file, parse_shell),
         "c" => parse_file(file, parse_c),
+        "make" => parse_file(file, parse_make),
         _ => {
-            eprintln!("usage: ft42-packs <shell|c> FILE");
+            eprintln!("usage: ft42-packs <shell|c|make> FILE");
             exit(2);
         }
     };
@@ -211,6 +211,66 @@ fn to_json(v: &T) -> J {
             J::Object(t.iter().map(|(k, val)| (k.clone(), to_json(val))).collect())
         }
     }
+}
+
+// --- Makefile exercises ------------------------------------------------------
+
+fn parse_make(doc: &T) -> R<Vec<J>> {
+    let entries = match doc.get("exercise") {
+        None => return Ok(Vec::new()),
+        Some(T::Array(a)) => a,
+        Some(_) => return Err("'exercise' must be an array of tables".into()),
+    };
+    let mut out = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let e = entry.as_table().ok_or("exercise must be a table")?;
+        out.push(make_exercise(e)?);
+    }
+    Ok(out)
+}
+
+fn make_exercise(e: &toml::Table) -> R<J> {
+    let id = match e.get("id") {
+        Some(T::String(s)) if !s.is_empty() => s.clone(),
+        _ => return Err("'id' is missing".into()),
+    };
+    let level = match e.get("level") {
+        Some(T::Integer(n)) if (0..=5).contains(n) => *n,
+        _ => return Err(format!("{id}: 'level' must be an integer 0..5")),
+    };
+    let raw_cases = match e.get("case") {
+        Some(T::Array(a)) if !a.is_empty() => a,
+        _ => return Err(format!("{id}: needs at least one [[exercise.case]]")),
+    };
+    let mut cases = Vec::with_capacity(raw_cases.len());
+    for c in raw_cases {
+        let ct = c.as_table().ok_or_else(|| format!("{id}: a case must be a table"))?;
+        cases.push(make_case(ct)?);
+    }
+    // No `filename`: makepack does not set it, so MakeExercise keeps its default.
+    Ok(json!({
+        "id": id,
+        "title": req_str(e, "title")?,
+        "level": level,
+        "statement": req_str(e, "statement")?,
+        "solution": req_str(e, "solution")?,
+        "explanation": opt_str(e, "explanation")?,
+        "cases": cases,
+        "teaches": str_list(e, "teaches", &[])?,
+        "requires": str_list(e, "requires", &[])?,
+        "hints": str_list(e, "hints", &[])?,
+        "reveal_after": opt_int(e, "reveal_after", 3)?,
+    }))
+}
+
+fn make_case(c: &toml::Table) -> R<J> {
+    Ok(json!({
+        "setup": opt_str(c, "setup")?,
+        "steps": str_list(c, "steps", &["make"])?,
+        "compare": str_list(c, "compare", &["effect", "status"])?,
+        "name": opt_str(c, "name")?,
+        "timeout": opt_float(c, "timeout", 30.0)?,
+    }))
 }
 
 // --- field helpers, mirroring shellpack._text / _tuple -----------------------

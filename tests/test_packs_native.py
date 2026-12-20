@@ -20,7 +20,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ft42.core import cpack, packsnative, shellpack  # noqa: E402
+from ft42.core import cpack, makepack, packsnative, shellpack  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -104,5 +104,31 @@ def test_whole_c_pack_parity(with_packs, monkeypatch):
     native = cpack.load_c_pack()
     monkeypatch.setenv("FT42_NO_PACKS", "1")
     python = cpack.load_c_pack()
+    assert native == python
+    assert [e.id for e in native] == [e.id for e in python]
+
+
+MAKE_FILES = sorted((ROOT / "src" / "ft42" / "packs" / "make").glob("*.toml"))
+
+
+@needs_packs
+@pytest.mark.parametrize("toml_file", MAKE_FILES, ids=lambda p: p.name)
+def test_make_parity(toml_file, monkeypatch):
+    """Native and Python load the same Makefile exercises, file by file."""
+    monkeypatch.setenv("FT42_PACKS", str(PACKS))
+    monkeypatch.delenv("FT42_NO_PACKS", raising=False)
+    native = makepack.load_exercises(toml_file)
+
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    python = makepack.load_exercises(toml_file)
+
+    assert native == python
+
+
+@needs_packs
+def test_whole_make_pack_parity(with_packs, monkeypatch):
+    native = makepack.load_make_pack()
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    python = makepack.load_make_pack()
     assert native == python
     assert [e.id for e in native] == [e.id for e in python]
