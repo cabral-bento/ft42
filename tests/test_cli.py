@@ -138,7 +138,7 @@ def test_list_marca_o_que_vem_acima_do_nivel(db, capsys):
     run(db, "list")
     out = capsys.readouterr().out
     assert "↑" in out
-    assert "🔒" not in out
+    assert "\U0001F512" not in out
 
 
 def test_next(db, capsys):
@@ -1228,7 +1228,7 @@ def test_a_biblioteca_e_sempre_livre(db, capsys, monkeypatch):
                  "ler", "python-testes"]) == 0
     out = capsys.readouterr().out
     assert "Python: testes automáticos" in out
-    assert "🔒" not in out
+    assert "\U0001F512" not in out
 
 
 def test_a_lingua_muda_de_dentro_da_biblioteca(db, capsys, monkeypatch,

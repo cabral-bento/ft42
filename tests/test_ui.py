@@ -41,8 +41,8 @@ def test_acento_combinante_ocupa_zero_colunas():
 
 
 def test_emoji_ocupa_duas_colunas():
-    assert char_width("🔒") == 2
-    assert display_width("🔒") == 2
+    assert char_width("\U0001F512") == 2
+    assert display_width("\U0001F512") == 2
 
 
 def test_visto_ocupa_uma_coluna():
@@ -59,13 +59,13 @@ def test_codigos_de_cor_nao_contam():
 
 def test_pad_mede_a_serio():
     """With len(), a line with an emoji ended up one column longer."""
-    assert display_width(pad("🔒 x", 10)) == 10
+    assert display_width(pad("\U0001F512 x", 10)) == 10
     assert display_width(pad("abc", 10)) == 10
     assert display_width(pad("ãbc", 10)) == 10
 
 
 def test_truncate_mede_a_serio():
-    assert display_width(truncate("🔒🔒🔒🔒🔒", 6)) <= 6
+    assert display_width(truncate("\U0001F512\U0001F512\U0001F512\U0001F512\U0001F512", 6)) <= 6
     assert truncate("curto", 20) == "curto"
 
 
@@ -543,7 +543,7 @@ def test_o_cadeado_nao_aparece_duas_vezes(tmp_path, capsys):
 
     main(["--db", str(tmp_path / "p.db"), "--no-color", "list"])
     for linha in capsys.readouterr().out.splitlines():
-        assert linha.count("🔒") <= 1, linha
+        assert linha.count("\U0001F512") <= 1, linha
 
 
 # ===========================================================================
