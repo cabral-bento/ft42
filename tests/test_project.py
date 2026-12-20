@@ -1,8 +1,8 @@
-"""Testes do tester de projeto.
+"""Tests for the project tester.
 
-A ideia que se está a prender: **o subject como dados**. O relatório é o diff
-entre o contrato declarado e a realidade do projeto, e é daí que saem as dicas
-do que falta.
+The idea being pinned down: **the subject as data**. The report is the diff
+between the declared contract and the project's reality, and that is where the
+hints about what is missing come from.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from ft42.core.project import (  # noqa: E402
 
 
 # ===========================================================================
-#  Normalização de protótipos
+#  Prototype normalization
 # ===========================================================================
 
 
@@ -49,7 +49,7 @@ def test_nomes_de_parametros_nao_contam(a, b):
 @pytest.mark.parametrize(
     "a,b",
     [
-        # O caso real: o subject pede int, o header tinha unsigned int.
+        # The real case: the subject asks for int, the header had unsigned int.
         ("int ft_lstsize(t_list *lst);", "unsigned int ft_lstsize(t_list *lst);"),
         ("char *ft_strdup(const char *s);", "char ft_strdup(const char *s);"),
         ("int ft_atoi(const char *s);", "int ft_atoi(char *s);"),
@@ -66,7 +66,7 @@ def test_ponteiros_de_funcao_sobrevivem():
 
 
 # ===========================================================================
-#  Leitura de headers
+#  Reading headers
 # ===========================================================================
 
 
@@ -92,8 +92,8 @@ char\t*ft_strdup(const char *s1);
 
 
 def test_nao_confunde_o_typedef_com_um_prototipo():
-    """A primeira versão usava DOTALL e engoliu o header inteiro como se fosse
-    um protótipo só."""
+    """The first version used DOTALL and swallowed the whole header as if it
+    were a single prototype."""
     header = "typedef struct s_list { void *c; } t_list;\nint f(int a);\n"
     found = header_prototypes(header)
     assert set(found) == {"f"}
@@ -105,7 +105,7 @@ def test_ignora_comentarios():
 
 
 # ===========================================================================
-#  Contratos
+#  Contracts
 # ===========================================================================
 
 
@@ -150,7 +150,7 @@ def test_prototipo_irreconhecivel(tmp_path):
 
 
 # ===========================================================================
-#  Descoberta
+#  Discovery
 # ===========================================================================
 
 
@@ -176,9 +176,9 @@ def _fake_libft(root: Path) -> Path:
         "\tsize_t\ti;\n\n\ti = 0;\n\twhile (s[i])\n\t\ti++;\n"
         "\treturn (i);\n}\n"
     )
-    #  O subject 19.3 exige um README.md na raiz. Sem ele, a fase dos ficheiros
-    #  obrigatórios bloqueia e as fases seguintes nem correm — que é o
-    #  comportamento certo, e tornava mudos os testes que vêm a seguir.
+    #  The 19.3 subject requires a README.md at the root. Without it, the
+    #  mandatory-files phase blocks and the following phases do not even run —
+    #  which is the right behaviour, and silenced the tests that come after.
     (root / "README.md").write_text(
         "*This project has been created as part of the 42 curriculum by "
         "um-login.*\n\n## Description\n\nUm libft mínimo para os testes.\n\n"
@@ -188,7 +188,7 @@ def _fake_libft(root: Path) -> Path:
 
 
 def test_detecta_pelos_ficheiros_nao_pelo_nome(tmp_path):
-    """O teu libft está em `milestone00/Libft` e o de um colega em `Adm/ppoco`."""
+    """Your libft is in `milestone00/Libft` and a colleague's in `Adm/ppoco`."""
     projeto = _fake_libft(tmp_path / "uma-pasta-com-nome-qualquer")
     subject = detect(projeto, load_subjects())
     assert subject is not None and subject.id == "libft"
@@ -208,8 +208,8 @@ def test_deteta_copias_do_projeto(tmp_path):
 
 
 def test_as_copias_saem_do_ambito_da_norma(tmp_path):
-    """O norminette imprime só o nome base, por isso dois `libft.h` em pastas
-    diferentes apareciam como o mesmo e os erros somavam-se."""
+    """The norminette prints only the base name, so two `libft.h` in different
+    folders appeared as the same one and the errors added up."""
     projeto = _fake_libft(tmp_path / "libft")
     _fake_libft(projeto / "pronto" / "entrega_2")
     fontes = delivered_sources(projeto, ("Makefile", "libft.h"))
@@ -226,7 +226,7 @@ def test_pastas_escondidas_saem_do_ambito(tmp_path):
 
 
 # ===========================================================================
-#  O pipeline
+#  The pipeline
 # ===========================================================================
 
 
@@ -236,8 +236,8 @@ def libft(tmp_path):
 
 
 def test_um_projeto_que_compila_passa_a_fase_de_build(libft):
-    """O fixture é mínimo — falha a norma por não ter o header da 42 e faltam-lhe
-    33 protótipos. O que este teste prende é que o **build** passa."""
+    """The fixture is minimal — it fails the norm for lacking the 42 header and
+    is missing 33 prototypes. What this test pins down is that the **build** passes."""
     report = evaluate(libft, load_subjects()["libft"])
     assert not any("make all" in f.title for f in report.findings)
     assert not any("relink" in f.title for f in report.findings)
@@ -259,12 +259,12 @@ def test_apanha_ficheiro_obrigatorio_em_falta(libft):
 
 
 def test_apanha_readme_em_falta_sem_parar_o_pipeline(libft):
-    """Faltar o README é grave e **não** é razão para parar de compilar.
+    """A missing README is serious and is **not** a reason to stop compiling.
 
-    A distinção existe porque tratá-lo como entregável obrigatório tinha dois
-    efeitos maus: o motor deixava de reconhecer o projeto (a detecção conta
-    ficheiros obrigatórios) e as fases seguintes nem corriam — ou seja, quem
-    não tinha README não ficava a saber mais nada sobre o seu código.
+    The distinction exists because treating it as a mandatory deliverable had
+    two bad effects: the engine stopped recognizing the project (detection
+    counts mandatory files) and the following phases did not even run — that is,
+    whoever had no README learned nothing more about their code.
     """
     (libft / "README.md").unlink()
     report = evaluate(libft, load_subjects()["libft"])
@@ -273,13 +273,13 @@ def test_apanha_readme_em_falta_sem_parar_o_pipeline(libft):
     assert falta is not None, [f.title for f in report.findings]
     assert int(falta.severity) >= 50
     assert falta.fault.blames_student
-    #  e o pipeline continuou: a fase do build correu e não se queixou
+    #  and the pipeline continued: the build phase ran and did not complain
     assert not any("não correu" in f.title for f in report.findings)
     assert not any("make all" in f.title for f in report.findings)
 
 
 def test_apanha_a_primeira_linha_do_readme(libft):
-    """O subject escreve a frase por extenso, em itálico, como primeira linha."""
+    """The subject writes the sentence out in full, in italics, as the first line."""
     (libft / "README.md").write_text("# Libft\n\nA minha biblioteca.\n")
     report = evaluate(libft, load_subjects()["libft"])
     achado = next((f for f in report.findings
@@ -296,9 +296,9 @@ def test_o_readme_certo_nao_da_achado(libft):
 
 
 def test_apanha_ficheiros_proibidos(libft):
-    """A sandbox descarta `.o` e `.a` por desenho — é o que impede um artefacto
-    esquecido de fazer o teste passar. Por isso esta verificação tem de olhar
-    para o **original**, e não para a cópia."""
+    """The sandbox discards `.o` and `.a` by design — it is what stops a
+    forgotten artifact from making the test pass. So this check has to look at
+    the **original**, and not at the copy."""
     (libft / "sobrou.o").write_bytes(b"obsoleto")
     (libft / "libft.a").write_bytes(b"!<arch>")
     report = evaluate(libft, load_subjects()["libft"])
@@ -319,10 +319,10 @@ def test_apanha_regra_em_falta(libft):
 
 
 def test_apanha_relink(libft):
-    """O `libft.a` depende de um alvo .PHONY, por isso nunca está actualizado.
+    """The `libft.a` depends on a .PHONY target, so it is never up to date.
 
-    É a segunda causa mais comum de relink: um alvo phony nunca está feito, logo
-    o ficheiro que dele depende também não.
+    It is the second most common cause of relinking: a phony target is never
+    made, so neither is the file that depends on it.
     """
     (libft / "Makefile").write_text(
         "all: libft.a\n\n"
@@ -341,13 +341,13 @@ def test_apanha_relink(libft):
 
 
 def test_apanha_prototipo_errado(libft):
-    """Um tipo de retorno trocado num protótipo de bónus.
+    """A swapped return type in a bonus prototype.
 
-    O subject 19.3 pede `unsigned int ft_lstsize`; aqui declara-se `int`, que
-    é o erro. Usa-se um protótipo de **bónus** de propósito: só declarado, o
-    projeto continua a compilar e a fase dos protótipos chega a correr. Um
-    protótipo obrigatório com o tipo errado faz o build falhar primeiro — o que
-    também é correcto, mas testa outra coisa.
+    The 19.3 subject asks for `unsigned int ft_lstsize`; here `int` is declared,
+    which is the error. A **bonus** prototype is used on purpose: merely
+    declared, the project still compiles and the prototypes phase gets to run. A
+    mandatory prototype with the wrong type makes the build fail first — which
+    is also correct, but tests something else.
     """
     (libft / "libft.h").write_text(
         "#ifndef LIBFT_H\n# define LIBFT_H\n# include <stddef.h>\n"
@@ -379,11 +379,11 @@ def test_apanha_funcao_proibida(libft):
 
 
 def test_nao_acusa_funcoes_internas_da_biblioteca(libft):
-    """Num `.a`, o `nm -u` lista o que falta em cada membro — e um membro pode
-    precisar de algo que outro membro do mesmo arquivo define.
+    """In a `.a`, `nm -u` lists what each member is missing — and a member may
+    need something another member of the same archive defines.
 
-    Sem subtrair o que o arquivo define, o relatório acusava o aluno de usar
-    11 funções proibidas que eram as dele próprias.
+    Without subtracting what the archive defines, the report accused the student
+    of using 11 forbidden functions that were their own.
     """
     (libft / "ft_strdup.c").write_text(
         '#include <stdlib.h>\n#include "libft.h"\n\n'
@@ -439,21 +439,21 @@ def test_uma_fase_que_rebenta_nao_mata_o_relatorio(libft, monkeypatch):
 
 
 # ===========================================================================
-#  Contra os projetos reais deste repositório
+#  Against this repository's real projects
 # ===========================================================================
 
 REPO = Path("/home/cabral/Desktop/42-School")
 
 
 def projeto_real(*candidatos: str) -> Path | None:
-    """O primeiro candidato que é um projeto a sério — não uma casca vazia.
+    """The first candidate that is a real project — not an empty shell.
 
-    Os projetos desta máquina mudam de sítio. O `Push_Swap2.0` passou de
-    `milestone01/` para dentro de `milestone01/Push_Swap/` depois de um
-    checkout lhe ter levado as fontes e de a cópia ter voltado de outro sítio;
-    a pasta antiga ficou lá, vazia. Um teste que fixe o caminho falha por isso
-    e não por um defeito do motor: procura-se, e exige-se que haja fontes e
-    Makefile antes de chamar àquilo um projeto.
+    This machine's projects move around. The `Push_Swap2.0` moved from
+    `milestone01/` into `milestone01/Push_Swap/` after a checkout took its
+    sources and the copy came back from somewhere else; the old folder stayed
+    there, empty. A test that fixes the path fails because of that and not
+    because of an engine defect: it searches, and requires there to be sources
+    and a Makefile before calling that a project.
     """
     for nome in candidatos:
         alvo = REPO / nome
@@ -464,9 +464,8 @@ def projeto_real(*candidatos: str) -> Path | None:
     return None
 
 
-#: O primeiro é o da versão das quatro estratégias, fora do `42-School`: um
-#: caminho absoluto sobrepõe-se ao `REPO` na junção. Só se lê: o `evaluate`
-#: trabalha numa cópia.
+#: The first is the four-strategy version's, outside `42-School`: an absolute
+#: path overrides `REPO` in the join. It is only read: `evaluate` works on a copy.
 PUSH_SWAP_REAL = ("/home/cabral/Desktop/ps/Push_Swap",
                   "milestone01/Push_Swap",
                   "milestone01/Push_Swap/Push_Swap2.0",
@@ -479,13 +478,13 @@ real = pytest.mark.skipif(
 
 @real
 def test_nao_acusa_o_ft_lstsize_do_libft_real():
-    """O contrário do que este teste dizia antes, e é o ponto.
+    """The opposite of what this test said before, and that is the point.
 
-    O `libft.h` deste repositório declara `unsigned int ft_lstsize`, o contrato
-    do ft42 dizia `int`, e o motor acusava um protótipo errado. Lido o subject
-    (19.3), quem estava errado era o contrato. Este teste passou a guardar a
-    ausência da acusação: um falso positivo contra código correcto é o pior
-    defeito que esta ferramenta pode ter.
+    This repository's `libft.h` declares `unsigned int ft_lstsize`, the ft42
+    contract said `int`, and the engine accused a wrong prototype. Having read
+    the subject (19.3), the one in the wrong was the contract. This test now
+    guards the absence of the accusation: a false positive against correct code
+    is the worst defect this tool can have.
     """
     alvo = REPO / "milestone00" / "Libft"
     if not alvo.is_dir():
@@ -501,7 +500,7 @@ def test_nao_acusa_o_ft_lstsize_do_libft_real():
 
 @real
 def test_avalia_projetos_de_colegas_sem_lhes_tocar():
-    """A pasta `Adm/` tem libfts de colegas, para avaliação."""
+    """The `Adm/` folder has colleagues' libfts, for evaluation."""
     import subprocess as sp
 
     subjects = load_subjects()
@@ -523,7 +522,7 @@ def test_avalia_projetos_de_colegas_sem_lhes_tocar():
 
 
 # ===========================================================================
-#  O harness de funções
+#  The function harness
 # ===========================================================================
 
 
@@ -533,8 +532,8 @@ HARNESS = PROJETOS / "libft" / "harness"
 
 
 def test_a_infraestrutura_e_partilhada():
-    """O `ft42.h` e o `main.c` são comuns a todos os projetos; os `teste_*.c`
-    são de cada um. Antes estavam duplicados por projeto."""
+    """The `ft42.h` and `main.c` are common to all projects; the `teste_*.c` are
+    per project. Before, they were duplicated per project."""
     assert (COMUM / "ft42.h").exists()
     assert (COMUM / "main.c").exists()
     for projeto in PROJETOS.iterdir():
@@ -555,11 +554,11 @@ def test_o_harness_cobre_as_43_funcoes():
 
 
 def test_o_lstmap_nao_exige_comportamento_indefinido():
-    """Um `f` que devolve NULL **não** é um erro.
+    """An `f` that returns NULL is **not** an error.
 
-    O subject não diz que é, e um conteúdo NULL é válido — o próprio
-    `ft_lstnew` o aceita. Uma versão anterior deste teste exigia que o
-    `ft_lstmap` devolvesse NULL nesse caso, e reprovava código correcto.
+    The subject does not say it is, and a NULL content is valid — `ft_lstnew`
+    itself accepts it. An earlier version of this test required `ft_lstmap` to
+    return NULL in that case, and failed correct code.
     """
     texto = (HARNESS / "teste_ft_lstmap.c").read_text()
     assert "NAO e um erro" in texto or "NÃO é um erro" in texto
@@ -567,7 +566,7 @@ def test_o_lstmap_nao_exige_comportamento_indefinido():
 
 
 def test_bonus_ausente_nao_gera_dica(tmp_path):
-    """As funções de bónus são opcionais: a sua ausência não se aponta."""
+    """The bonus functions are optional: their absence is not flagged."""
     projeto = _fake_libft(tmp_path / "libft")
     report = evaluate(projeto, load_subjects()["libft"])
     bonus = {p.name for p in load_subjects()["libft"].bonus_prototypes}
@@ -579,12 +578,12 @@ def test_bonus_ausente_nao_gera_dica(tmp_path):
 
 
 def test_nao_compara_com_comportamento_indefinido():
-    """As `is*`, o `toupper` e o `tolower` da libc com valores negativos são
-    comportamento indefinido: o glibc indexa uma tabela e devolve qualquer
-    coisa. Comparar com isso reprovava código correcto em 127 de 384 casos.
+    """The libc `is*`, `toupper` and `tolower` with negative values are
+    undefined behaviour: glibc indexes a table and returns anything. Comparing
+    against that failed correct code in 127 of 384 cases.
 
-    A referência tem de ser a **definição do subject**. É a mesma lição do
-    `MESMO_SINAL` no `ft_strncmp`.
+    The reference has to be the **subject's definition**. It is the same lesson
+    as `MESMO_SINAL` in `ft_strncmp`.
     """
     for nome in ("ft_isalpha", "ft_isdigit", "ft_isalnum", "ft_isprint",
                  "ft_isascii", "ft_toupper", "ft_tolower"):
@@ -605,9 +604,9 @@ def test_cada_teste_declara_a_funcao_que_testa():
 
 
 def test_nao_depende_de_libbsd():
-    """O `strnstr` é exclusivo do BSD e o libbsd não está em todas as máquinas.
+    """The `strnstr` is BSD-exclusive and libbsd is not on every machine.
 
-    Os testes têm de trazer a sua própria referência, senão não compilam.
+    The tests have to bring their own reference, otherwise they do not compile.
     """
     for teste in sorted(HARNESS.glob("teste_*.c")):
         assert "bsd/string.h" not in teste.read_text(), teste.name
@@ -660,7 +659,7 @@ def test_o_libft_real_passa_as_funcoes_testadas():
 )
 @real
 def test_apanha_os_erros_classicos_do_libft(tmp_path, ficheiro, codigo, nome):
-    """Erros reais, de cabeça, escritos sobre o libft deste repositório."""
+    """Real errors, from memory, written over this repository's libft."""
     import shutil
 
     alvo = tmp_path / "Libft"
@@ -691,15 +690,15 @@ def test_relatorio_diz_quantas_funcoes_passaram():
 
 
 # ===========================================================================
-#  O que o git segue é o que a moulinette vê
+#  What git tracks is what the moulinette sees
 # ===========================================================================
 
 
 def test_artefacto_ignorado_pelo_git_nao_e_acusado(tmp_path):
-    """Um `.o` em disco mas ignorado pelo .gitignore não é entregue.
+    """A `.o` on disk but ignored by .gitignore is not delivered.
 
-    Acusá-lo é um falso positivo, e aconteceu com o ft_printf e o push_swap:
-    os objectos estavam em disco de uma compilação e devidamente ignorados.
+    Accusing it is a false positive, and it happened with ft_printf and
+    push_swap: the objects were on disk from a build and properly ignored.
     """
     import subprocess as sp
 
@@ -717,7 +716,7 @@ def test_artefacto_ignorado_pelo_git_nao_e_acusado(tmp_path):
 
 
 def test_artefacto_seguido_pelo_git_e_acusado(tmp_path):
-    """Sem .gitignore, o `.o` entra no repositório e a moulinette vê-o."""
+    """Without .gitignore, the `.o` enters the repository and the moulinette sees it."""
     import subprocess as sp
 
     projeto = _fake_libft(tmp_path / "libft")
@@ -737,9 +736,9 @@ def test_artefacto_seguido_pelo_git_e_acusado(tmp_path):
 
 
 def test_contrato_com_um_ficheiro_nao_deteta_copias(tmp_path):
-    """Com um contrato que exige só o Makefile, qualquer subpasta com um
-    Makefile contaria como cópia — e o push_swap, que tem Makefiles em
-    subpastas de testes, dava seis falsos positivos."""
+    """With a contract that requires only the Makefile, any subfolder with a
+    Makefile would count as a copy — and push_swap, which has Makefiles in test
+    subfolders, gave six false positives."""
     projeto = tmp_path / "prog"
     projeto.mkdir()
     (projeto / "Makefile").write_text("all:\n\t@true\n")
@@ -750,7 +749,7 @@ def test_contrato_com_um_ficheiro_nao_deteta_copias(tmp_path):
 
 
 # ===========================================================================
-#  Os três contratos
+#  The three contracts
 # ===========================================================================
 
 
@@ -764,13 +763,13 @@ def test_todos_os_contratos_tem_versao_e_notas():
 def test_o_ft_printf_proibe_o_printf():
     subject = load_subjects()["ft_printf"]
     assert "printf" not in (subject.allowed or ())
-    # Sem as macros de stdarg não há funções variádicas.
+    # Without the stdarg macros there are no variadic functions.
     assert {"va_start", "va_arg", "va_end"} <= set(subject.allowed)
 
 
 @real
 def test_o_ft_printf_real_deste_repositorio_passa():
-    """A versão em `entregavel/` é a que está limpa; a da raiz é a de trabalho."""
+    """The version in `entregavel/` is the clean one; the root one is the working one."""
     alvo = REPO / "milestone01" / "ft_printf" / "entregavel"
     if not alvo.is_dir():
         pytest.skip("não está nesta máquina")
@@ -793,15 +792,15 @@ def test_o_push_swap_real_e_reconhecido():
 
 
 # ===========================================================================
-#  Projetos sem Makefile (get_next_line)
+#  Projects without a Makefile (get_next_line)
 # ===========================================================================
 
 
 def _cabecalho_42(nome: str) -> str:
-    """Um cabeçalho da 42 válido, para o fixture passar o norminette.
+    """A valid 42 header, so the fixture passes the norminette.
 
-    Copiado de um ficheiro real do repositório em vez de escrito à mão: o
-    alinhamento do cabeçalho é verificado ao caractere, e um feito à mão falha.
+    Copied from a real file in the repository instead of written by hand: the
+    header's alignment is checked to the character, and a hand-made one fails.
     """
     modelo = REPO / "milestone00" / "Libft" / "ft_strlen.c"
     if not modelo.exists():
@@ -842,7 +841,7 @@ def test_o_contrato_do_gnl_nao_leva_makefile():
     assert subject.produces == ""
     assert "Makefile" not in subject.required_files
     assert len(subject.sources) == 2
-    # O BUFFER_SIZE é onde os bugs se escondem; o 1 e o 1000000 são os extremos.
+    # BUFFER_SIZE is where the bugs hide; 1 and 1000000 are the extremes.
     assert "BUFFER_SIZE=1" in subject.defines
     assert any("1000000" in d for d in subject.defines)
 
@@ -861,8 +860,8 @@ def test_gnl_valido_passa(tmp_path):
 
 
 def test_gnl_apanha_erro_so_visivel_com_um_buffer_size(tmp_path):
-    """É por isto que se compila uma vez por `-D`: um `[BUFFER_SIZE - 1]`
-    compila com 42 e falha com 1."""
+    """This is why it compiles once per `-D`: a `[BUFFER_SIZE - 1]` compiles with
+    42 and fails with 1."""
     projeto = _fake_gnl(tmp_path / "gnl")
     (projeto / "get_next_line.c").write_text(
         _cabecalho_42("get_next_line.c")
@@ -889,9 +888,9 @@ def test_gnl_apanha_fonte_em_falta(tmp_path):
 
 
 def test_compila_cada_fonte_em_separado(tmp_path):
-    """`cc -c a.c b.c -o algo` é inválido: não se pode dar `-o` com `-c` e
-    vários ficheiros. A primeira versão disto reportava "não compila" em código
-    perfeitamente correcto."""
+    """`cc -c a.c b.c -o algo` is invalid: you cannot give `-o` with `-c` and
+    several files. The first version of this reported "does not compile" on
+    perfectly correct code."""
     projeto = _fake_gnl(tmp_path / "gnl")
     report = evaluate(projeto, load_subjects()["get_next_line"])
     assert not any("cannot specify" in (f.evidence or "")
@@ -901,7 +900,7 @@ def test_compila_cada_fonte_em_separado(tmp_path):
 
 
 # ===========================================================================
-#  O harness do ft_printf
+#  The ft_printf harness
 # ===========================================================================
 
 
@@ -912,18 +911,18 @@ def test_o_harness_do_printf_existe():
     testes = sorted(PRINTF_HARNESS.glob("teste_*.c"))
     assert len(testes) == 2
     texto = (PRINTF_HARNESS / "teste_ft_printf.c").read_text()
-    # As nove conversões obrigatórias.
+    # The nine mandatory conversions.
     for conversao in ("%c", "%s", "%d", "%i", "%u", "%x", "%X", "%%"):
         assert conversao in texto, f"não testa {conversao}"
     assert "%p" in (PRINTF_HARNESS / "teste_ft_printf_ptr.c").read_text()
 
 
 def test_o_harness_do_printf_compara_em_processos_separados():
-    """O `printf` acumula num buffer e o `write` não.
+    """The `printf` buffers and `write` does not.
 
-    Sem `fflush` entre os dois lados, os blocos saem trocados e a comparação dá
-    falso-negativo. É a armadilha que medimos na primeira sondagem deste
-    projeto, e o `CAPTURA_STDOUT` existe por causa dela.
+    Without `fflush` between the two sides, the blocks come out swapped and the
+    comparison gives a false negative. It is the trap we measured in this
+    project's first probe, and `CAPTURA_STDOUT` exists because of it.
     """
     comum = (COMUM / "ft42.h").read_text()
     assert "CAPTURA_STDOUT" in comum
@@ -997,12 +996,12 @@ def test_o_harness_do_printf_apanha_erros_classicos(
 
 
 # ===========================================================================
-#  O verificador do push_swap
+#  The push_swap verifier
 # ===========================================================================
 
 
 def _verificador(nome: str):
-    """Carrega o verificador de um projeto, como o pipeline o carrega."""
+    """Loads a project's verifier, the way the pipeline loads it."""
     import importlib.util
 
     caminho = PROJETOS / nome / "verificar.py"
@@ -1013,8 +1012,8 @@ def _verificador(nome: str):
 
 
 def test_o_replay_e_o_oraculo_do_push_swap():
-    """Não há uma saída certa: há muitas sequências válidas para a mesma
-    entrada. O que importa é o efeito de as aplicar."""
+    """There is no single right output: there are many valid sequences for the
+    same input. What matters is the effect of applying them."""
     v = _verificador("push_swap")
 
     certo, _ = v.replay([2, 1], ["sa"])
@@ -1029,7 +1028,7 @@ def test_o_replay_e_o_oraculo_do_push_swap():
     certo, porque = v.replay([2, 1], ["xx"])
     assert not certo and "desconhecida" in porque
 
-    # Uma sequência mais longa que também ordena.
+    # A longer sequence that also sorts.
     certo, _ = v.replay([3, 2, 1], ["sa", "rra"])
     assert certo
 
@@ -1048,7 +1047,7 @@ def test_o_replay_e_o_oraculo_do_push_swap():
         ("rra", ([1, 2, 3], []), ([3, 1, 2], [])),
         ("rrb", ([], [1, 2, 3]), ([], [3, 1, 2])),
         ("rrr", ([1, 2], [3, 4]), ([2, 1], [4, 3])),
-        # Numa pilha com menos de dois elementos, não fazem nada.
+        # On a stack with fewer than two elements, they do nothing.
         ("sa", ([1], []), ([1], [])),
         ("ra", ([1], []), ([1], [])),
         ("pa", ([1], []), ([1], [])),
@@ -1071,8 +1070,8 @@ def test_o_verificador_apanha_um_programa_errado(tmp_path):
 
     report = Report(target="x")
     assert v.verificar(falso, report) is False
-    #: Os casos repetidos juntam-se num achado com a contagem: são poucos
-    #: achados, mas cada um diz quantos casos falharam.
+    #: Repeated cases are grouped into one finding with the count: few findings,
+    #: but each says how many cases failed.
     assert len(report.findings) >= 5
     assert any("não ordenam" in f.title and "e mais" in f.title
                for f in report.findings)
@@ -1080,16 +1079,16 @@ def test_o_verificador_apanha_um_programa_errado(tmp_path):
 
 
 def test_o_verificador_exige_error_no_stderr(tmp_path):
-    """O subject pede `Error` no **stderr**, e stdout vazio."""
+    """The subject asks for `Error` on **stderr**, and empty stdout."""
     from ft42.core.verdict import Report
 
     v = _verificador("push_swap")
     falso = tmp_path / "push_swap"
-    # Ordena qualquer coisa mal, mas o que se testa aqui é o erro no stdout.
+    # Sorts something wrong, but what is tested here is the error on stdout.
     falso.write_text(
         "#!/bin/bash\n"
         'if [ "$#" -eq 0 ]; then exit 0; fi\n'
-        'echo Error\n'          # no stdout, e devia ser no stderr
+        'echo Error\n'          # on stdout, and it should be on stderr
         "exit 1\n"
     )
     falso.chmod(0o755)
@@ -1111,14 +1110,14 @@ def test_o_push_swap_real_passa_o_verificador():
 
 
 def test_o_mecanismo_de_verificador_e_opcional(tmp_path):
-    """Um projeto sem `verificar.py` não é afectado."""
+    """A project without `verificar.py` is not affected."""
     projeto = _fake_libft(tmp_path / "libft")
     report = evaluate(projeto, load_subjects()["libft"])
     assert not any("não ordenam" in f.title for f in report.findings)
 
 
 # ===========================================================================
-#  Born2beroot: um projeto que não se avalia de fora
+#  Born2beroot: a project that is not evaluated from the outside
 # ===========================================================================
 
 
@@ -1136,7 +1135,7 @@ def test_ha_um_script_de_auditoria():
     script = audit_script(load_subjects()["born2beroot"])
     assert script is not None and script.exists()
     texto = script.read_text()
-    # O que a defesa pergunta, por ordem de peso.
+    # What the defense asks, in order of weight.
     for esperado in (
         "4242", "PermitRootLogin", "lvm", "ufw",
         "PASS_MAX_DAYS", "minlen", "user42", "passwd_tries",
@@ -1155,17 +1154,17 @@ def test_o_script_de_auditoria_tem_sintaxe_valida():
 
 
 def test_o_script_de_auditoria_corre_de_facto(tmp_path):
-    """Corre-o nesta máquina, que não é uma VM do Born2beroot.
+    """Runs it on this machine, which is not a Born2beroot VM.
 
-    Não se espera que passe — espera-se que **corra até ao fim** e diga o que
-    falta, em vez de rebentar a meio. Um script de auditoria que rebenta é pior
-    que nenhum.
+    It is not expected to pass — it is expected to **run to the end** and say
+    what is missing, instead of crashing midway. An audit script that crashes is
+    worse than none.
     """
     from ft42.core import runner
     from ft42.core.project import audit_script
 
     original = audit_script(load_subjects()["born2beroot"]).read_text()
-    # Sem o travão do root, para percorrer todas as verificações.
+    # Without the root guard, to go through all the checks.
     copia = tmp_path / "auditoria.sh"
     copia.write_text(original.replace('if [ "$(id -u)" != "0" ]', "if false"))
 
@@ -1175,12 +1174,12 @@ def test_o_script_de_auditoria_corre_de_facto(tmp_path):
     assert "RESUMO" in resultado.stdout, "não chegou ao fim"
     assert "SISTEMA" in resultado.stdout
     assert "certo(s)" in resultado.stdout
-    # Nesta máquina há coisas por corrigir, por isso sai com erro.
+    # On this machine there are things to fix, so it exits with an error.
     assert resultado.status == 1
 
 
 def test_o_script_diz_o_que_nao_consegue_verificar():
-    """Uma auditoria que não distingue "está certo" de "não sei" mente."""
+    """An audit that does not distinguish "it is right" from "I do not know" lies."""
     from ft42.core.project import audit_script
 
     texto = audit_script(load_subjects()["born2beroot"]).read_text()
@@ -1189,7 +1188,7 @@ def test_o_script_diz_o_que_nao_consegue_verificar():
 
 
 def test_um_projeto_de_auditoria_nao_devolve_relatorio_vazio(tmp_path):
-    """Um relatório vazio leria-se como "está tudo bem"."""
+    """An empty report would read as "all is well"."""
     projeto = tmp_path / "b2br"
     projeto.mkdir()
     (projeto / "signature.txt").write_text("deadbeef\n")
@@ -1202,7 +1201,7 @@ def test_um_projeto_de_auditoria_nao_devolve_relatorio_vazio(tmp_path):
     dica = report.findings[0]
     assert "não se avalia de fora" in dica.title
     assert "auditoria.sh" in dica.fix
-    # Não é culpa do aluno: é uma limitação da ferramenta.
+    # It is not the student's fault: it is a limitation of the tool.
     assert not dica.counts_against_student
 
 
@@ -1222,8 +1221,8 @@ def test_falta_o_signature_txt(tmp_path):
 
 
 def test_detect_files_nao_afeta_os_outros_projetos(tmp_path):
-    """Reconhecer um projeto a que falta o entregável não pode tornar a deteção
-    permissiva nos outros."""
+    """Recognizing a project that is missing the deliverable cannot make the
+    detection permissive on the others."""
     vazio = tmp_path / "nada"
     vazio.mkdir()
     (vazio / "qualquer.c").write_text("int main(void){return (0);}\n")
@@ -1241,25 +1240,25 @@ def test_os_contratos_carregam():
 
 
 # ===========================================================================
-#  Memory safety, e a premissa que a torna atribuível
+#  Memory safety, and the premise that makes it attributable
 # ===========================================================================
 
 
 @real
 def test_o_harness_nao_tem_fugas():
-    """A premissa de que toda a atribuição de fugas depende.
+    """The premise that all leak attribution depends on.
 
-    A pilha `malloc ← ft_strdup ← teste` é a mesma em dois casos: o teste não
-    libertou o que recebeu, ou o `ft_strdup` perdeu memória lá dentro. Não os
-    distingue.
+    The `malloc ← ft_strdup ← teste` stack is the same in two cases: the test
+    did not free what it received, or `ft_strdup` lost memory inside. It does
+    not distinguish them.
 
-    Com um harness **provado** livre de fugas, o primeiro caso não existe e o
-    que sobra é o segundo — e só por isso se pode culpar o aluno. Este teste é
-    essa prova, e se falhar o `trust_harness=True` do pipeline deixa de ser
-    legítimo.
+    With a harness **proven** free of leaks, the first case does not exist and
+    what remains is the second — and only for that reason can the student be
+    blamed. This test is that proof, and if it fails the pipeline's
+    `trust_harness=True` stops being legitimate.
 
-    Foi assim que a francinette falhou: o harness dela tinha um `malloc(15)` sem
-    `free` no próprio `main.c`, e a fuga foi atribuída ao aluno.
+    This is how francinette failed: its harness had a `malloc(15)` without a
+    `free` in its own `main.c`, and the leak was attributed to the student.
     """
     alvo = REPO / "milestone00" / "Libft"
     if not alvo.is_dir():
@@ -1273,11 +1272,11 @@ def test_o_harness_nao_tem_fugas():
 
 
 def test_a_fase_de_memoria_esta_no_pipeline():
-    """As flags do sanitizer existiam, o módulo que atribui a culpa existia e
-    estava testado, e **nada chamava nenhum dos dois**.
+    """The sanitizer flags existed, the module that assigns blame existed and was
+    tested, and **nothing called either one**.
 
-    Memory safety é um dos quatro requisitos declarados do projeto, e o pipeline
-    só dizia ao aluno para correr o sanitizer ele próprio.
+    Memory safety is one of the project's four declared requirements, and the
+    pipeline only told the student to run the sanitizer themselves.
     """
     from ft42.core.project import PIPELINE, check_memory
 
@@ -1285,13 +1284,13 @@ def test_a_fase_de_memoria_esta_no_pipeline():
     assert "memória" in nomes
     fases = [fase for _, fase, _ in PIPELINE]
     assert check_memory in fases
-    #: Depois das funções: não vale correr o sanitizer sobre código que já se
-    #: sabe que não compila ou não passa.
+    #: After the functions: no point running the sanitizer over code already
+    #: known not to compile or not to pass.
     assert nomes.index("memória") > nomes.index("funções")
 
 
 def test_o_sanitizer_e_de_facto_usado():
-    """`runner.SANITIZE` era código morto: ninguém passava `sanitize=True`."""
+    """`runner.SANITIZE` was dead code: nobody passed `sanitize=True`."""
     import inspect
 
     from ft42.core import project
@@ -1343,8 +1342,8 @@ def test_apanha_uma_fuga_do_aluno(tmp_path, ficheiro, corpo, nome):
 
 
 def test_uma_fuga_do_harness_nao_conta_contra_o_aluno(tmp_path):
-    """Sem a premissa do harness provado, segue-se a posse: na dúvida, não se
-    culpa ninguém."""
+    """Without the proven-harness premise, ownership is followed: when in doubt,
+    nobody is blamed."""
     from ft42.core.attribution import Attributor, findings_from_memory_output
     from ft42.core.verdict import Fault
 
@@ -1364,7 +1363,7 @@ def test_uma_fuga_do_harness_nao_conta_contra_o_aluno(tmp_path):
     assert achado.fault is Fault.HARNESS
     assert not achado.counts_against_student
 
-    #: Com o harness provado limpo, o mesmo rastro é do aluno.
+    #: With the harness proven clean, the same trace is the student's.
     confiado = Attributor(
         student_roots=[Path("/tmp/aluno")],
         harness_roots=[Path("/tmp/harness")],
@@ -1376,7 +1375,7 @@ def test_uma_fuga_do_harness_nao_conta_contra_o_aluno(tmp_path):
 
 
 # ===========================================================================
-#  Desempenho: no push_swap, é a nota
+#  Performance: in push_swap, it is the grade
 # ===========================================================================
 
 
@@ -1391,8 +1390,8 @@ def test_uma_fuga_do_harness_nao_conta_contra_o_aluno(tmp_path):
     ],
 )
 def test_as_faixas_do_push_swap(tamanho, operacoes, faixa):
-    """As faixas da secção «Performance Benchmark» do subject das quatro
-    estratégias: os limites são estritos («less than»)."""
+    """The bands from the four-strategy subject's «Performance Benchmark»
+    section: the limits are strict («less than»)."""
     v = _verificador("push_swap")
     assert v.nota(tamanho, operacoes)[0] == faixa
 
@@ -1401,13 +1400,13 @@ def test_a_faixa_acima_diz_o_alvo():
     v = _verificador("push_swap")
     assert v.nota(100, 850) == ("bom", 700)
     assert v.nota(500, 13000) == ("chumba", 12000)
-    # Na melhor faixa não há faixa acima.
+    # In the best band there is no band above.
     assert v.nota(100, 600)[1] is None
 
 
 def test_varias_amostras_por_tamanho():
-    """Uma só amostra não diz nada sobre o algoritmo: diz sobre a sorte daquela
-    permutação. O que conta é a pior."""
+    """A single sample says nothing about the algorithm: it says about the luck
+    of that permutation. What counts is the worst."""
     v = _verificador("push_swap")
     assert v.AMOSTRAS >= 3
     fonte = (PROJETOS / "push_swap" / "verificar.py").read_text()
@@ -1416,8 +1415,8 @@ def test_varias_amostras_por_tamanho():
 
 
 def test_um_push_swap_lento_e_correcto_chumba_no_desempenho(tmp_path):
-    """Correcto mas ineficiente: as operações ordenam, e fica abaixo de
-    «passa». Aceita as flags e ignora-as: o que se testa é o desempenho.
+    """Correct but inefficient: the operations sort, and it stays below «passa».
+    It accepts the flags and ignores them: what is tested is performance.
     """
     from ft42.core.verdict import Report
 
@@ -1455,7 +1454,7 @@ def test_um_push_swap_lento_e_correcto_chumba_no_desempenho(tmp_path):
     report = Report(target="push_swap")
     assert v.verificar(falso, report) is False
 
-    #: Ordena correctamente: nenhuma falha de correcção.
+    #: Sorts correctly: no correctness failure.
     assert not any("não ordenam" in f.title for f in report.findings)
 
     desempenho = [f for f in report.findings if "acima do mínimo" in f.title]
@@ -1482,12 +1481,12 @@ def test_o_push_swap_real_e_excelente():
 
 
 # ===========================================================================
-#  push_swap: as quatro estratégias, a desordem, o --bench e o checker
+#  push_swap: the four strategies, the disorder, the --bench and the checker
 # ===========================================================================
 
-#: Um push_swap falso e correcto, em Python: ordena por selecção, aceita as
-#: flags e escreve o --bench como o subject pede. Os erros plantados nos
-#: testes trocam uma linha dele, para cada teste ter um só defeito.
+#: A fake and correct push_swap, in Python: it sorts by selection, accepts the
+#: flags and writes the --bench as the subject asks. The errors planted in the
+#: tests swap one line of it, so each test has a single defect.
 _PS_FALSO = """
 import itertools, sys
 FLAGS = {'--simple': ('Simple', 'O(n^2)'), '--medium': ('Medium', 'O(n√n)'),
@@ -1577,8 +1576,8 @@ def test_ler_bench_no_formato_do_projeto_real():
 
 
 def test_ler_bench_noutro_formato():
-    """O subject diz o que mostrar, não como: uma linha por operação, `=` em
-    vez de `:`, e o `ra` não pode casar dentro do `rra`."""
+    """The subject says what to show, not how: one line per operation, `=`
+    instead of `:`, and `ra` cannot match inside `rra`."""
     v = _verificador("push_swap")
     texto = ("Disorder = 7.5 %\nStrategy: adaptive, O(n * log(n))\n"
              "Total operations = 12\n"
@@ -1662,8 +1661,8 @@ def test_um_push_swap_correcto_passa_o_bench(tmp_path):
     (("if bench:", "if False:"), "o stderr está vazio"),
 ])
 def test_o_bench_apanha_cada_defeito(tmp_path, troca, procura):
-    """Um defeito plantado de cada vez, num push_swap que de resto está
-    certo: cada um tem de ser apanhado, e pelo achado certo."""
+    """One planted defect at a time, in a push_swap that is otherwise correct:
+    each one has to be caught, and by the right finding."""
     from ft42.core.verdict import Report
 
     v = _verificador("push_swap")
@@ -1675,7 +1674,7 @@ def test_o_bench_apanha_cada_defeito(tmp_path, troca, procura):
 
 def test_uma_flag_que_nao_ordena_e_apanhada(tmp_path):
     """«Any selector flag should work regardless of input size or disorder.»
-    Aqui o --medium devolve a pilha por ordenar."""
+    Here --medium returns the stack unsorted."""
     from ft42.core.verdict import Report
 
     v = _verificador("push_swap")
@@ -1693,9 +1692,9 @@ def test_uma_flag_que_nao_ordena_e_apanhada(tmp_path):
 
 
 def test_o_crescimento_denuncia_um_chunk_sort_de_largura_fixa():
-    """Medido no projeto real com a janela fixa em 8: ×55.7 de 100 para 1000,
-    contra ×31.6 de O(n√n). O verdadeiro deu ×23, e o quick sort ×15.7 —
-    acima dos ×15 teóricos, e por isso a margem."""
+    """Measured on the real project with the window fixed at 8: ×55.7 from 100 to
+    1000, against ×31.6 for O(n√n). The real one gave ×23, and quick sort ×15.7
+    — above the theoretical ×15, hence the margin."""
     from ft42.core.verdict import Report
 
     v = _verificador("push_swap")
@@ -1806,10 +1805,10 @@ def test_o_readme_do_push_swap(tmp_path):
 
 
 def test_sem_sanitizer_a_fase_avisa_em_vez_de_passar(tmp_path, monkeypatch):
-    """Um teste que não corre tem de o dizer.
+    """A test that does not run has to say so.
 
-    Sem a `libasan` o `-fsanitize=address` falha a ligar, e a fase ficava
-    silenciosamente sem fazer nada — o que se lê como "não há fugas".
+    Without `libasan`, `-fsanitize=address` fails to link, and the phase
+    silently did nothing — which reads as "there are no leaks".
     """
     from ft42.core import project
     from ft42.core.verdict import Fault
@@ -1828,12 +1827,12 @@ def test_sem_sanitizer_a_fase_avisa_em_vez_de_passar(tmp_path, monkeypatch):
 
 
 def test_o_doctor_sonda_o_sanitizer_em_vez_de_o_procurar_no_path(capsys):
-    """O ASan não é um binário no PATH: é uma capacidade do compilador mais a
+    """ASan is not a binary on the PATH: it is a compiler capability plus
     `libasan`."""
     from ft42.core import runner
 
     assert hasattr(runner, "sanitizer_works")
-    #: Tem de ser uma sonda real, não um `which`.
+    #: It has to be a real probe, not a `which`.
     import inspect
     fonte = inspect.getsource(runner.sanitizer_works)
     assert "sanitize=True" in fonte
@@ -1842,11 +1841,11 @@ def test_o_doctor_sonda_o_sanitizer_em_vez_de_o_procurar_no_path(capsys):
 
 @real
 def test_a_fase_de_memoria_nao_recompila_por_cada_teste():
-    """As fontes do aluno compilam-se **uma vez**.
+    """The student's sources are compiled **once**.
 
-    A primeira versão recompilava-as por cada um dos 43 testes, e a avaliação do
-    libft levava 67 segundos em vez de 15. Numa ferramenta que se corre antes de
-    cada entrega, isso é tempo que se paga muitas vezes.
+    The first version recompiled them for each of the 43 tests, and evaluating
+    the libft took 67 seconds instead of 15. In a tool run before each delivery,
+    that is time paid many times over.
     """
     import inspect
     import time
@@ -1854,7 +1853,7 @@ def test_a_fase_de_memoria_nao_recompila_por_cada_teste():
     from ft42.core import project
 
     fonte = inspect.getsource(project.check_memory)
-    #: Os objectos são construídos fora do ciclo dos testes.
+    #: The objects are built outside the test loop.
     assert "objetos: list[Path] = []" in fonte
     assert "*objetos]" in fonte
 
@@ -1864,16 +1863,16 @@ def test_a_fase_de_memoria_nao_recompila_por_cada_teste():
     inicio = time.perf_counter()
     evaluate(alvo, load_subjects()["libft"])
     gasto = time.perf_counter() - inicio
-    #: Margem larga: o que se prende é a ordem de grandeza, não o número.
+    #: Wide margin: what is pinned down is the order of magnitude, not the number.
     assert gasto < 45, f"{gasto:.0f}s — a fase de memória voltou a recompilar?"
 
 
 def test_o_relatorio_diz_a_linha_que_o_norminette_deu():
-    """Os achados têm `file` e `line`, e o `Finding.location` que os formata
-    **nunca era chamado**.
+    """The findings have `file` and `line`, and the `Finding.location` that
+    formats them **was never called**.
 
-    O relatório dizia `Norma: libft.h` quando tinha `libft.h:63` na mão. Saber a
-    linha é a diferença entre corrigir e procurar.
+    The report said `Norma: libft.h` when it had `libft.h:63` in hand. Knowing
+    the line is the difference between fixing and searching.
     """
     from ft42.core.project import _linha_do_erro
 
@@ -1887,7 +1886,7 @@ def test_o_relatorio_imprime_a_localizacao(capsys, tmp_path):
     from ft42.cli import main
 
     projeto = _fake_libft(tmp_path / "libft")
-    #: Um erro de norma com linha conhecida.
+    #: A norm error with a known line.
     (projeto / "libft.h").write_text(
         (projeto / "libft.h").read_text() + "\nint  mal_alinhado(void);\n"
     )
@@ -1912,11 +1911,11 @@ def test_o_libft_real_mostra_a_linha_do_erro_de_norma(capsys):
 
 
 def test_as_nossas_pastas_nao_contam_como_do_aluno(tmp_path):
-    """Um falso-FAIL que a própria ferramenta introduziu.
+    """A false FAIL that the tool itself introduced.
 
-    A fase de memória compila `ft_strlen.asan.o` dentro de `.ft42-asan/`, e o
-    `check_clean` contava-o: dizia ao aluno que o `make clean` dele não tinha
-    apagado tudo, quando o que ficou foi nosso.
+    The memory phase compiles `ft_strlen.asan.o` inside `.ft42-asan/`, and
+    `check_clean` counted it: it told the student that their `make clean` had
+    not deleted everything, when what was left was ours.
     """
     from ft42.core.project import nossos, objetos_do_aluno
 
@@ -1938,8 +1937,8 @@ def test_as_nossas_pastas_nao_contam_como_do_aluno(tmp_path):
 
 @real
 def test_o_libft_real_nao_e_acusado_de_clean_incompleto():
-    """O `make clean` do repositório funciona, e com a fase de memória ligada
-    passou a ser acusado de não funcionar."""
+    """The repository's `make clean` works, and with the memory phase enabled it
+    started being accused of not working."""
     alvo = REPO / "milestone00" / "Libft"
     if not alvo.is_dir():
         pytest.skip("não está nesta máquina")
@@ -1949,13 +1948,13 @@ def test_o_libft_real_nao_e_acusado_de_clean_incompleto():
 
 
 def test_nenhuma_fase_rebenta(libft):
-    """Uma fase que lança uma excepção é um bug do ft42.
+    """A phase that raises an exception is an ft42 bug.
 
-    O pipeline apanha-a e reporta-a como aviso de ambiente — o que está certo
-    para quem usa a ferramenta, porque um bug meu não deve contar contra o
-    aluno. Mas nos testes tem de falhar **alto**: um `NameError` que eu
-    introduzi degradou a fase de build em silêncio, e só foi apanhado porque
-    outro teste procurava um achado que deixou de aparecer.
+    The pipeline catches it and reports it as an environment warning — which is
+    right for whoever uses the tool, because a bug of mine should not count
+    against the student. But in the tests it has to fail **loud**: a `NameError`
+    I introduced degraded the build phase silently, and was only caught because
+    another test looked for a finding that stopped appearing.
     """
     report = evaluate(libft, load_subjects()["libft"])
     rebentadas = [f for f in report.findings if "não correu" in f.title]
