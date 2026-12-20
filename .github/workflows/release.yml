@@ -57,20 +57,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Build ft42-jail (release)
-        run: cargo build --release --manifest-path rust/ft42-jail/Cargo.toml
-      - name: Validate the binary before shipping it
-        # A broken supervisor/jail must never reach a Release. bwrap is needed
-        # for the jail-mode and seccomp tests; the parity tests exercise the
-        # supervisor, the sandbox and the seccomp blocklist against the real one.
+      - name: Build the native binaries (release)
+        run: |
+          cargo build --release --manifest-path rust/ft42-jail/Cargo.toml
+          cargo build --release --manifest-path rust/ft42-packs/Cargo.toml
+      - name: Validate the binaries before shipping them
+        # A broken core must never reach a Release. bwrap is needed for the
+        # jail-mode and seccomp tests; the parity tests exercise the supervisor,
+        # the sandbox and the seccomp blocklist, and the pack parser against the
+        # real Python loaders.
         run: |
           sudo apt-get update && sudo apt-get install -y bubblewrap
           FT42_JAIL="$PWD/rust/ft42-jail/target/release/ft42-jail" \
             python -m pytest tests/test_jail_helper.py -q
-      - name: Name it by platform
+          FT42_PACKS="$PWD/rust/ft42-packs/target/release/ft42-packs" \
+            python -m pytest tests/test_packs_native.py -q
+      - name: Name them by platform
         run: |
           mkdir -p native
           cp rust/ft42-jail/target/release/ft42-jail native/ft42-jail-linux-x86_64
+          cp rust/ft42-packs/target/release/ft42-packs native/ft42-packs-linux-x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: native

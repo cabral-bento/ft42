@@ -1,0 +1,62 @@
+"""Optional native pack parser (`ft42-packs`).
+
+The compiled parser reads an exercise TOML and prints the parsed entries as
+JSON. When it is present it replaces the `tomllib` read **and** the field
+mapping/validation of the Python loaders; when it is absent, or on any sign it
+could not run, `parse` returns None and the caller uses its own `tomllib` path,
+which behaves identically. The binary is optional, like `ft42-jail`.
+
+Resolution order mirrors `runner._helper`: `FT42_PACKS` (an explicit path), a
+copy bundled at `ft42/bin/ft42-packs`, then the PATH. `FT42_NO_PACKS=1` forces
+the Python path.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+
+def binary() -> Path | None:
+    if os.environ.get("FT42_NO_PACKS"):
+        return None
+    override = os.environ.get("FT42_PACKS")
+    if override:
+        p = Path(override)
+        return p if p.is_file() and os.access(p, os.X_OK) else None
+    bundled = Path(__file__).resolve().parents[1] / "bin" / "ft42-packs"
+    if bundled.is_file() and os.access(bundled, os.X_OK):
+        return bundled
+    found = shutil.which("ft42-packs")
+    return Path(found) if found else None
+
+
+def parse(kind: str, path: Path) -> list | None:
+    """The parsed entries as a list of plain dicts, or None to fall back.
+
+    None means "use the Python path": the binary is absent, could not run, or
+    rejected the file (so the Python loader will re-read it and raise the exact
+    author-facing error). It never raises.
+    """
+    exe = binary()
+    if exe is None:
+        return None
+    try:
+        proc = subprocess.run(
+            [str(exe), kind, str(path)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode != 0:
+        return None
+    try:
+        data = json.loads(proc.stdout.decode("utf-8", "replace") or "null")
+    except json.JSONDecodeError:
+        return None
+    return data if isinstance(data, list) else None

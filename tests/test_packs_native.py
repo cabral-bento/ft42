@@ -1,0 +1,82 @@
+"""The native pack parser (ft42-packs).
+
+These tests run only when the binary is built: set FT42_PACKS, put ft42-packs on
+the PATH, or build it at rust/ft42-packs/target/release/ft42-packs. Otherwise
+they skip — the binary is optional and the Python path is the fallback.
+
+The point is parity: the exercises the native parser yields must be identical to
+the ones the Python `tomllib` loader yields, for every shipped pack file. That
+guard also covers pack files added later.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from ft42.core import packsnative, shellpack  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _built_packs() -> Path | None:
+    override = os.environ.get("FT42_PACKS")
+    if override and Path(override).is_file():
+        return Path(override)
+    found = shutil.which("ft42-packs")
+    if found:
+        return Path(found)
+    cand = ROOT / "rust" / "ft42-packs" / "target" / "release" / "ft42-packs"
+    return cand if cand.is_file() else None
+
+
+PACKS = _built_packs()
+needs_packs = pytest.mark.skipif(PACKS is None, reason="ft42-packs is not built")
+
+
+@pytest.fixture()
+def with_packs(monkeypatch):
+    monkeypatch.setenv("FT42_PACKS", str(PACKS))
+    monkeypatch.delenv("FT42_NO_PACKS", raising=False)
+    assert packsnative.binary() == PACKS
+    return PACKS
+
+
+@needs_packs
+def test_binary_opt_out(monkeypatch):
+    monkeypatch.setenv("FT42_PACKS", str(PACKS))
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    assert packsnative.binary() is None
+
+
+SHELL_FILES = sorted((ROOT / "src" / "ft42" / "packs" / "shell").glob("*.toml"))
+
+
+@needs_packs
+@pytest.mark.parametrize("toml_file", SHELL_FILES, ids=lambda p: p.name)
+def test_shell_parity(toml_file, monkeypatch):
+    """Native and Python load the same exercises, file by file."""
+    monkeypatch.setenv("FT42_PACKS", str(PACKS))
+    monkeypatch.delenv("FT42_NO_PACKS", raising=False)
+    native = shellpack.load_exercises(toml_file)
+
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    python = shellpack.load_exercises(toml_file)
+
+    assert native == python
+
+
+@needs_packs
+def test_whole_shell_pack_parity(with_packs, monkeypatch):
+    """The assembled, de-duplicated, id-sorted pack matches too."""
+    native = shellpack.load_shell_pack()
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    python = shellpack.load_shell_pack()
+    assert native == python
+    assert [e.id for e in native] == [e.id for e in python]

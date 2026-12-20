@@ -11,6 +11,7 @@ from .idioma import L
 import tomllib
 from pathlib import Path
 
+from . import packsnative
 from .curriculum import Item, Level
 from .shellex import Case, ShellExercise
 
@@ -58,7 +59,46 @@ def _case(entry: dict, where: str, index: int) -> Case:
         raise ShellPackError(f"{place}: {exc}") from exc
 
 
+def _from_native(entries: list) -> list[ShellExercise]:
+    """Build the exercises from the native parser's JSON. The dataclasses
+    re-validate in `__post_init__`, so a malformed payload raises and the caller
+    falls back to the `tomllib` path."""
+    return [
+        ShellExercise(
+            id=e["id"],
+            title=e["title"],
+            level=Level(e["level"]),
+            statement=e["statement"],
+            solution=e["solution"],
+            explanation=e["explanation"],
+            cases=tuple(
+                Case(
+                    setup=c["setup"],
+                    args=tuple(c["args"]),
+                    stdin=c["stdin"],
+                    compare=tuple(c["compare"]),
+                    name=c["name"],
+                    timeout=float(c["timeout"]),
+                )
+                for c in e["cases"]
+            ),
+            teaches=tuple(e["teaches"]),
+            requires=tuple(e["requires"]),
+            hints=tuple(e["hints"]),
+            reveal_after=int(e["reveal_after"]),
+        )
+        for e in entries
+    ]
+
+
 def load_exercises(path: Path) -> list[ShellExercise]:
+    entries = packsnative.parse("shell", path)
+    if entries is not None:
+        try:
+            return _from_native(entries)
+        except (ValueError, KeyError, TypeError):
+            pass  # fall back to the tomllib path, which reports the real error
+
     with open(path, "rb") as handle:
         data = tomllib.load(handle)
 

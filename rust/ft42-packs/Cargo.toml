@@ -1,0 +1,20 @@
+[package]
+name = "ft42-packs"
+version = "1.19.0"
+edition = "2021"
+description = "Native pack parser for ft42: reads exercise TOML and emits JSON."
+license = "Apache-2.0"
+
+[[bin]]
+name = "ft42-packs"
+path = "src/main.rs"
+
+[dependencies]
+toml = "0.8"
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+panic = "abort"
