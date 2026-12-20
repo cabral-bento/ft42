@@ -19,7 +19,7 @@ on one idea: **never blame correct code**. Every verdict says whose fault it is
 (your code, the test, the exercise or the environment) and never pins it on you
 when the problem is not yours.
 
-**838 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · 751 tests (1,873 cases)**
+**838 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · 760 tests (1,904 cases)**
 
 ## Contents
 
@@ -61,7 +61,7 @@ when the problem is not yours.
 | `norminette` | the Norm check |
 | `valgrind` | a second opinion on leaks |
 | `git` | copying a project while respecting its `.gitignore` |
-| `ft42-jail` | optional native supervisor for runs (Linux x86_64); see [below](#the-native-supervisor-ft42-jail) |
+| `ft42-jail`, `ft42-packs` | optional native core in Rust (Linux x86_64); see [below](#the-native-core-rust) |
 
 On Debian or Ubuntu: `sudo apt install bubblewrap valgrind git`.
 
@@ -74,8 +74,9 @@ ft42 doctor       # shows what you have and what is missing
 
 Every [release](https://github.com/cabral-bento/ft42/releases) ships a wheel
 (`.whl`) and a source archive (`.tar.gz`); the content is inside the wheel.
-Releases after v1.19.0 also attach the native supervisor as
-`ft42-jail-linux-x86_64`.
+Releases after v1.19.0 also attach the native core as
+`ft42-jail-linux-x86_64` and `ft42-packs-linux-x86_64`. They are not inside the
+wheel, which stays pure Python.
 
 ### From source
 
@@ -220,27 +221,41 @@ working folder writable, no network. Without `bwrap` there is a degraded mode
 that refuses destructive patterns, and it **says it is not a security
 boundary**.
 
-### The native supervisor (`ft42-jail`)
+### The native core (Rust)
 
-`ft42-jail` is a small Rust binary that runs each command with memory and file
-size limits (`RLIMIT_AS`, `RLIMIT_FSIZE`), a timeout that kills the whole
-process group, and a cap on output. It is the first step of an incremental port
-to Rust, starting with the code that runs untrusted student code. Isolation
-itself (namespaces, read-only mounts) still comes from `bubblewrap`; moving it
-into `ft42-jail` is planned for later phases.
+Two optional Rust binaries take over parts of ft42. They are the first steps of
+an incremental port, starting with the code that runs untrusted student code.
+When a binary is absent, or fails in any way, ft42 uses its Python path, which
+behaves the same. Linux only.
 
-It is **optional**: when it is absent, ft42 uses its Python path, which behaves
-the same. ft42 looks for it in this order:
+| Binary | What it does |
+|---|---|
+| `ft42-jail` | runs each command with memory and file size limits (`RLIMIT_AS`, `RLIMIT_FSIZE`), a timeout that kills the whole process group, and an output cap; in jail mode it builds the `bubblewrap` sandbox itself (read-only system, a private `/tmp`, no network) |
+| `ft42-packs` | reads the shell and C exam packs and checks them the same way as the Python loaders, faster |
 
-1. the `FT42_JAIL` environment variable (a path to the binary);
-2. a copy bundled next to the package, at `ft42/bin/ft42-jail`;
-3. `ft42-jail` on the `PATH`.
+The boundary itself is still `bubblewrap`: on modern Ubuntu only binaries with
+an AppArmor profile, like `bwrap`, may open a user namespace.
 
-`FT42_NO_JAIL=1` forces the Python path. To use the release binary:
+ft42 looks for each binary in this order:
+
+1. an environment variable with its path: `FT42_JAIL` or `FT42_PACKS`;
+2. a copy next to the package: `ft42/bin/ft42-jail` or `ft42/bin/ft42-packs`;
+3. the binary on the `PATH`.
+
+| Variable | Effect |
+|---|---|
+| `FT42_NO_JAIL=1` | always use the Python runner |
+| `FT42_NO_PACKS=1` | always use the Python pack loaders |
+| `FT42_SECCOMP=1` | also block a few syscalls no exercise needs (`ptrace`, `mount`, `bpf`, ...) inside the sandbox; off by default |
+
+When `bwrap` is present, `ft42 doctor` says whether `ft42-jail` supervises the
+runs and whether seccomp is on.
+To use the release binaries:
 
 ```bash
-chmod +x ft42-jail-linux-x86_64
+chmod +x ft42-jail-linux-x86_64 ft42-packs-linux-x86_64
 mv ft42-jail-linux-x86_64 ~/.local/bin/ft42-jail
+mv ft42-packs-linux-x86_64 ~/.local/bin/ft42-packs
 ```
 
 ### Reporting
@@ -257,7 +272,8 @@ attacks carried out against ft42 itself is in
 | [docs/CONTENT.md](docs/CONTENT.md) | the content plan, batch by batch |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | overall plan and risk log |
 | [docs/SECURITY-FINDINGS.md](docs/SECURITY-FINDINGS.md) | attacks and fixes |
-| [rust/ft42-jail/README.md](rust/ft42-jail/README.md) | the native supervisor: build, use and contract |
+| [rust/ft42-jail/README.md](rust/ft42-jail/README.md) | the native supervisor and sandbox: build, use and contract |
+| [rust/ft42-packs/README.md](rust/ft42-packs/README.md) | the native pack parser |
 
 ## Development and contributing
 
@@ -267,15 +283,17 @@ python3 -m pytest                         # the whole suite (takes a few minutes
 python3 -m pytest tests/test_jail.py -q   # one file
 ```
 
-To build the native supervisor and run its parity tests (needs a Rust
-toolchain; without the binary those tests skip themselves):
+To build the native core and run its parity tests (needs a Rust toolchain;
+without the binaries those tests skip themselves):
 
 ```bash
 cargo build --release --manifest-path rust/ft42-jail/Cargo.toml
+cargo build --release --manifest-path rust/ft42-packs/Cargo.toml
 FT42_JAIL=$PWD/rust/ft42-jail/target/release/ft42-jail python3 -m pytest tests/test_jail_helper.py
+FT42_PACKS=$PWD/rust/ft42-packs/target/release/ft42-packs python3 -m pytest tests/test_packs_native.py
 ```
 
-There are 751 test functions (1,873 cases with parametrization); half of them
+There are 760 test functions (1,904 cases with parametrization); half of them
 compile and run real code. Tests that need a missing tool (`bwrap`, `valgrind`,
 `norminette`) or local projects skip themselves.
 
