@@ -550,9 +550,13 @@ comum espalha tudo onde estás.
 É a mesma opção do `make -C`, e com o mesmo significado. Vale a pena reconhecer
 o padrão: em muitas ferramentas de Unix, o `-C` é «trabalha ali».
 """
+#  The setup runs once per side (reference and answer). tar stores each file's
+#  mtime, so without the fixed `touch -t` the two copia.tar differ whenever the
+#  two setups land in different seconds (a loaded CI), and the tree compare
+#  fails a correct answer.
 [[exercise.case]]
 name = "extrai para destino"
-setup = """mkdir -p projeto destino && printf 'a\\n' > projeto/a.txt && tar -cf copia.tar projeto && rm -rf projeto"""
+setup = """mkdir -p projeto destino && printf 'a\\n' > projeto/a.txt && touch -t 200001010000 projeto/a.txt projeto && tar -cf copia.tar projeto && rm -rf projeto"""
 compare = ["stdout", "status", "tree"]
 
 [[exercise]]
