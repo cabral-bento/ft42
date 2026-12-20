@@ -57,7 +57,7 @@ fn parse() -> Args {
         cmd: Vec::new(),
     };
     let mut it = std::env::args().skip(1);
-    let mut want = |it: &mut dyn Iterator<Item = String>, name: &str| -> String {
+    let want = |it: &mut dyn Iterator<Item = String>, name: &str| -> String {
         it.next().unwrap_or_else(|| fail(&format!("{name} needs a value")))
     };
     while let Some(arg) = it.next() {
