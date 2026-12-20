@@ -71,7 +71,7 @@ compiling; in the copy, do not follow symlinks that leave the tree (resolve each
 symlink and drop/neutralize the ones pointing outside, instead of
 `symlinks=True`).
 
-**✅ FIXED (2026-12-19).**
+**FIXED (2026-12-19).**
 - V1a: `runner.compile_c` gained `jaula=`, and every `compile_c` in the C and
   project engines now passes the working folder. `cc` no longer sees `/home`; an
   `#include "/home/.../id_rsa"` fails with "no such file", echoing nothing. (The
@@ -115,7 +115,7 @@ stayed open.
 `RLIMIT_CPU` and `RLIMIT_NPROC` in `runner.run`; or, with bwrap, run under a
 cgroup with `memory.max`.
 
-**✅ FIXED (2026-12-19).** `runner.run` applies, via `preexec_fn`, a `setrlimit`
+**FIXED (2026-12-19).** `runner.run` applies, via `preexec_fn`, a `setrlimit`
 of `RLIMIT_AS` (1 GiB) and `RLIMIT_FSIZE` (256 MiB) — inherited by the program
 inside `bwrap`. The profiles are in `runner.Limites`/`PADRAO`. A necessary
 exception: an AddressSanitizer binary reserves tens of TB of address space and
@@ -151,7 +151,7 @@ which escapes control characters. The C and shell ones did not.
 replaces control characters with `repr`/visible text before printing — ideally in
 `canvas` and in `project_cli._detalhe`, in one place.
 
-**✅ FIXED (2026-12-19).** There is a `torna_visivel()` in `ui/screen.py` that
+**FIXED (2026-12-19).** There is a `torna_visivel()` in `ui/screen.py` that
 replaces every control character (C0, DEL and 8-bit C1) with its escaped form
 (`\x1b`, `\r`, `\x9b`, ...), leaving the tab and the newline. It is applied to the
 evidence and the title in the two places that write findings to the terminal:
@@ -221,7 +221,7 @@ The `_DANGEROUS` pattern excluded `/tmp/` on purpose (`core/jail.py:60`), so
 `/tmp`. In REDIRECTED mode, an answer could delete it. Low: only without bwrap,
 and `/tmp` usually has the sticky bit.
 
-**✅ FIXED (2026-12-19).** `/tmp/` was removed from the `_DANGEROUS` exclusion
+**FIXED (2026-12-19).** `/tmp/` was removed from the `_DANGEROUS` exclusion
 list, so `rm -rf /tmp/...` and `dd of=/tmp/...` are now refused; `_REDIRECAO` also
 catches `> /tmp/...`. No false positive: in REDIRECTED `TMPDIR` points at the
 sandbox, so an exercise never needs to write to absolute `/tmp`. Still excluded:
@@ -233,12 +233,12 @@ sandbox, so an exercise never needs to write to absolute `/tmp`. Still excluded:
 
 | # | Vulnerability | Model | Severity | Demonstrated | Status |
 |---|---|---|---|---|---|
-| V1a | File read via `#include` in the `cc` error | TM2 | High | yes | ✅ fixed |
-| V1b | File read via a symlink followed outside the jail | TM2 | High | yes | ✅ fixed |
-| V2 | No `setrlimit`: DoS by memory/disk/CPU | TM1, TM2 | High | yes | ✅ fixed |
-| V3 | Escape injection into the terminal (C and shell) | TM2, TM3 | Medium | yes | ✅ fixed |
+| V1a | File read via `#include` in the `cc` error | TM2 | High | yes | fixed |
+| V1b | File read via a symlink followed outside the jail | TM2 | High | yes | fixed |
+| V2 | No `setrlimit`: DoS by memory/disk/CPU | TM1, TM2 | High | yes | fixed |
+| V3 | Escape injection into the terminal (C and shell) | TM2, TM3 | Medium | yes | fixed |
 | V4 | REDIRECTED mode blocklist bypassable | TM1 (no bwrap) | Medium | yes | ◐ mitigated |
-| V5 | Deleting the shared `/tmp` in REDIRECTED | TM1 (no bwrap) | Low | — | ✅ fixed |
+| V5 | Deleting the shared `/tmp` in REDIRECTED | TM1 (no bwrap) | Low | — | fixed |
 
 The proofs of concept were left in `/tmp/.../scratchpad/` (fictitious bait files,
 never real secrets). No attack touched `~/Desktop/ps` or any real data.

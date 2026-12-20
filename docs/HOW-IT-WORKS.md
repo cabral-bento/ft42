@@ -21,7 +21,7 @@ directions.
 tester by timeout at 10 s, which leaves the `out1`/`out2` binaries behind. On the
 next run `gcc` fails and does not write `out2`; the stale binary survives, is
 executed, and every diff passes. Reproduced with an `ft_strlen.c` that has `int
-i` with no semicolon: `PASSED 🎉`, exit code 0. Root cause: 56 of the 76 testers
+i` with no semicolon: `PASSED` (with a party emoji), exit code 0. Root cause: 56 of the 76 testers
 never checked the compiler's exit code.
 
 **francinette gave FAIL to correct code.** It reported `Failed tests: strlcat`
@@ -166,9 +166,9 @@ else:
 
 ```
  ESCOLHE A LÍNGUA · CHOOSE YOUR LANGUAGE · CHOISIS TA LANGUE
-  • 1  português  46/46 library pages · active
-  · 2  English    46/46 library pages
-  · 3  français   46/46 library pages
+  • 1  português  76/76 library pages · active
+  · 2  English    76/76 library pages
+  · 3  français   76/76 library pages
 ```
 
 Once only: after choosing, the screen is **replaced** by the menu instead of

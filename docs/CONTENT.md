@@ -15,13 +15,13 @@ is left is in the order it gets done.
 
 | track | now | target | left |
 |---|---|---|---|
-| shell | **200** | 200 | **0** |
-| make | **200** | 200 | **0** |
-| exams (C) | 70 | 200 | 130 |
-| python | **200** | 200 | **0** |
-| **exercises** | **670** | **800** | **130** |
+| shell | **213** | 200 | **0** |
+| make | **212** | 200 | **0** |
+| exams (C) | **201** | 200 | **0** |
+| python | **212** | 200 | **0** |
+| **exercises** | **838** | **800** | **0** |
 | concepts on the ladder | 107 | ~120 | ~13 |
-| library pages | 198 | ~360 | ~162 |
+| library pages (76 per language) | 228 | ~360 | ~132 |
 
 None of these numbers is negotiable downwards, but none is met in one push
 either: each batch has to pass the suite, and the suite runs **each exercise's

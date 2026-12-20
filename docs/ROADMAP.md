@@ -116,7 +116,7 @@ whoever wants to choose, not to force a choice.
 Each phase ends with something usable. No phase leaves the project worse than it
 was.
 
-### ✅ Phase 1 — Navigation (completed 2026-11-30)
+### Phase 1 — Navigation (completed 2026-11-30)
 
 **Why first:** three packs and a library on top of the current navigation make it
 unusable, and rewriting it later forces redoing all the screens.
@@ -158,7 +158,7 @@ Four bugs caught by the tests themselves and by the walkthrough:
   unknown key. Now what you type **is** the answer; only a single character counts
   as a key, and no shell command is a single letter.
 
-### ✅ Phase 2 — Makefile pack (completed 2026-11-30)
+### Phase 2 — Makefile pack (completed 2026-11-30)
 
 **Steps:**
 
@@ -197,7 +197,7 @@ Three findings while building:
 - indentation with spaces got its own verdict, because make's message
   (`missing separator`) says nothing about tabs.
 
-### ✅ Phase 3 — Library (completed 2026-11-30) (Portuguese done 2026-11-30; en and fr pending)
+### Phase 3 — Library (completed 2026-11-30) (Portuguese done 2026-11-30; en and fr pending)
 
 The biggest piece, and the only one that is content writing instead of
 engineering.
@@ -240,7 +240,7 @@ reason is that those phases add exercises that pull new concepts, hence new page
 — translating before would be translating twice. We translate once, when the set
 of pages is stable.
 
-### ✅ Phase 4 — Exams (completed 2026-11-30, including the timed mode)
+### Phase 4 — Exams (completed 2026-11-30, including the timed mode)
 
 **Steps:**
 
@@ -294,7 +294,7 @@ it.
 added exercises beyond examshell's — and we did not. The track's `f` filter
 already separates to-do, failed and done.
 
-### ✅ Phase 5 — Project testers (completed 2026-11-30) (pipeline and libft done 2026-11-30)
+### Phase 5 — Project testers (completed 2026-11-30) (pipeline and libft done 2026-11-30)
 
 Ordered by your path, not by difficulty:
 
@@ -488,7 +488,7 @@ of bursting partway. An audit script that bursts is worse than none.
 **Phase 5 is complete:** five contracts, the five different shapes the Common Core
 projects take.
 
-### 🔶 Phase 6 — Python  *(engine done; the project names are missing)*
+### Phase 6 — Python  *(engine done; the project names are missing)*
 
 **The engine did not depend on your answer, and it is done.** What is missing is
 only the layer that needs to know *which* projects.
@@ -655,7 +655,7 @@ prose overflows.
 tell me which they are. The rest of the toolchain (`pytest` is installed; `ruff`
 and `mypy` are not on this machine) wires in the same way as `norminette`.
 
-### ✅ Phase 7 — Finishing (completed 2026-11-30)
+### Phase 7 — Finishing (completed 2026-11-30)
 
 1. `ft42 --versao` and a changelog.
 2. A one-line installer, with the alias.
@@ -734,7 +734,7 @@ marked **measured** have already happened on this machine.
 | P3 | Phases 3 and 5 are long and demotivate | Both deliver in pieces: each page and each tester is worth something on its own |
 | P4 | Unknown Python projects block Phase 6 | Isolated at the end; nothing depends on it |
 | P5 | Updates to the original examshell conflict with the fork | Decide the policy before Phase 4: either follow upstream, or own the fork |
-| P6 | Losing work by not committing | ✅ **closed.** The examshell fork is at `9b2f537` with a clean tree, and ft42 has 16 commits |
+| P6 | Losing work by not committing | **closed.** The examshell fork is at `9b2f537` with a clean tree, and ft42 has 16 commits |
 
 ---
 
@@ -1205,13 +1205,13 @@ When you say the names, each contract is a `subject.toml` like the other five.
 
 | Phase | Status |
 |---|---|
-| 1 Navigation | ✅ |
-| 2 Makefile, 50 exercises | ✅ |
-| 3 Library, 138 pages in pt/en/fr | ✅ |
-| 4 Exams, 70 exercises and timed mode | ✅ |
-| 5 Five project contracts | ✅ |
-| 6 Python | 🔶 engine done; the project names are missing |
-| 7 Finishing | ✅ |
+| 1 Navigation | done |
+| 2 Makefile, 50 exercises | done |
+| 3 Library, 138 pages in pt/en/fr | done |
+| 4 Exams, 70 exercises and timed mode | done |
+| 5 Five project contracts | done |
+| 6 Python | partly: engine done; the project names are missing |
+| 7 Finishing | done |
 
 180 exercises in four tracks (592 cases), 87 concepts on the ladder, 138 library
 pages in three languages, 5 project contracts, and 508 test functions —
