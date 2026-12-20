@@ -17,6 +17,7 @@ from .idioma import L
 import tomllib
 from pathlib import Path
 
+from . import packsnative
 from .curriculum import Concept, Curriculum, CurriculumError, Item, Level
 
 DEFAULT_PACKS = Path(__file__).resolve().parents[1] / "packs"
@@ -42,8 +43,28 @@ def _strings(raw: object, where: str, field: str) -> tuple[str, ...]:
     return tuple(raw)
 
 
+def _concepts_from_native(entries: list) -> list[Concept]:
+    return [
+        Concept(
+            id=e["id"],
+            name=e["name"],
+            level=Level(e["level"]),
+            requires=tuple(e["requires"]),
+            pages=tuple(e["pages"]),
+        )
+        for e in entries
+    ]
+
+
 def load_concepts(path: Path) -> list[Concept]:
     """Reads the concepts from a TOML, with errors that say where the problem is."""
+    entries = packsnative.parse("concepts", path)
+    if entries is not None:
+        try:
+            return _concepts_from_native(entries)
+        except (ValueError, KeyError, TypeError):
+            pass  # fall back to the tomllib path, which reports the real error
+
     with open(path, "rb") as handle:
         data = tomllib.load(handle)
 
@@ -76,7 +97,29 @@ def load_concepts(path: Path) -> list[Concept]:
     return concepts
 
 
+def _items_from_native(entries: list) -> list[Item]:
+    return [
+        Item(
+            id=e["id"],
+            title=e["title"],
+            level=Level(e["level"]),
+            teaches=tuple(e["teaches"]),
+            requires=tuple(e["requires"]),
+            kind=e["kind"],
+            reveal_after=e["reveal_after"],
+        )
+        for e in entries
+    ]
+
+
 def load_items(path: Path) -> list[Item]:
+    entries = packsnative.parse("items", path)
+    if entries is not None:
+        try:
+            return _items_from_native(entries)
+        except (ValueError, KeyError, TypeError):
+            pass  # fall back to the tomllib path, which reports the real error
+
     with open(path, "rb") as handle:
         data = tomllib.load(handle)
 

@@ -15,6 +15,8 @@
 //!   ft42-packs shell FILE     # shell exercises -> JSON array
 //!   ft42-packs c FILE         # C (exam) exercises -> JSON array
 //!   ft42-packs make FILE      # Makefile exercises -> JSON array
+//!   ft42-packs concepts FILE  # curriculum concepts -> JSON array
+//!   ft42-packs items FILE     # curriculum items -> JSON array
 
 use std::process::exit;
 
@@ -27,16 +29,19 @@ type R<X> = Result<X, String>;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    let usage = "usage: ft42-packs <shell|c|make|concepts|items> FILE";
     let [kind, file] = args.as_slice() else {
-        eprintln!("usage: ft42-packs <shell|c|make> FILE");
+        eprintln!("{usage}");
         exit(2);
     };
     let result = match kind.as_str() {
         "shell" => parse_file(file, parse_shell),
         "c" => parse_file(file, parse_c),
         "make" => parse_file(file, parse_make),
+        "concepts" => parse_file(file, parse_concepts),
+        "items" => parse_file(file, parse_items),
         _ => {
-            eprintln!("usage: ft42-packs <shell|c|make> FILE");
+            eprintln!("{usage}");
             exit(2);
         }
     };
@@ -273,7 +278,75 @@ fn make_case(c: &toml::Table) -> R<J> {
     }))
 }
 
+// --- curriculum: concepts and items ------------------------------------------
+
+fn parse_concepts(doc: &T) -> R<Vec<J>> {
+    let entries = match doc.get("concept") {
+        None => return Ok(Vec::new()),
+        Some(T::Array(a)) => a,
+        Some(_) => return Err("'concept' must be an array of tables".into()),
+    };
+    let mut out = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let e = entry.as_table().ok_or("concept must be a table")?;
+        let id = nonempty_str(e, "id")?;
+        out.push(json!({
+            "id": id,
+            "name": nonempty_str(e, "name")?,
+            "level": level(e)?,
+            "requires": str_list(e, "requires", &[])?,
+            "pages": str_list(e, "pages", &[])?,
+        }));
+    }
+    Ok(out)
+}
+
+fn parse_items(doc: &T) -> R<Vec<J>> {
+    let entries = match doc.get("item") {
+        None => return Ok(Vec::new()),
+        Some(T::Array(a)) => a,
+        Some(_) => return Err("'item' must be an array of tables".into()),
+    };
+    let mut out = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let e = entry.as_table().ok_or("item must be a table")?;
+        let id = nonempty_str(e, "id")?;
+        let kind = match e.get("kind") {
+            None => "exercise".to_string(),
+            Some(T::String(s)) => s.clone(),
+            Some(_) => return Err(format!("{id}: 'kind' must be text")),
+        };
+        out.push(json!({
+            "id": id,
+            "title": nonempty_str(e, "title")?,
+            "level": level(e)?,
+            "teaches": str_list(e, "teaches", &[])?,
+            "requires": str_list(e, "requires", &[])?,
+            "kind": kind,
+            "reveal_after": opt_int(e, "reveal_after", 3)?,
+        }));
+    }
+    Ok(out)
+}
+
 // --- field helpers, mirroring shellpack._text / _tuple -----------------------
+
+/// A present, non-empty string, NOT stripped (content's `not value` check, as
+/// opposed to the packs' `_text`, which strips).
+fn nonempty_str(t: &toml::Table, key: &str) -> R<String> {
+    match t.get(key) {
+        Some(T::String(s)) if !s.is_empty() => Ok(s.clone()),
+        _ => Err(format!("'{key}' is missing")),
+    }
+}
+
+/// An integer level 0..=5 at key "level" (content's `_level`).
+fn level(t: &toml::Table) -> R<i64> {
+    match t.get("level") {
+        Some(T::Integer(n)) if (0..=5).contains(n) => Ok(*n),
+        _ => Err("'level' must be an integer 0..5".into()),
+    }
+}
 
 /// A required string: present, a string, and non-empty after strip.
 fn req_str(t: &toml::Table, key: &str) -> R<String> {
