@@ -321,8 +321,8 @@ def run(
     if jaula is not None:
         from . import jail
 
-        command, base = jail.envolve(command, Path(jaula), so_leitura)
-        env = {**base, **(env or {})}
+        command, env = jail.envolve(command, Path(jaula), so_leitura,
+                                    extra_env=env)
         limpo = True
     full_env = dict(env or {}) if limpo else {**os.environ, **(env or {})}
     if limpo and "PATH" not in full_env:

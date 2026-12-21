@@ -313,6 +313,7 @@ def envolve(
     gravavel: Path,
     so_leitura: tuple[Path, ...] = (),
     mode: Isolation | None = None,
+    extra_env: dict[str, str] | None = None,
 ) -> tuple[list[str], dict[str, str]]:
     """Any command (not just a bash script), isolated.
 
@@ -324,6 +325,11 @@ def envolve(
 
     Without `bwrap`, what is left is what there is: the clean environment and
     `HOME` inside the copy.
+
+    `extra_env` are the caller's own variables (`ASAN_OPTIONS`, ...). With
+    `--clearenv` the sandbox only sees what is passed with `--setenv`, so they
+    must go through here: set on the outer process they never reach the
+    program, and ASan ran with its defaults (leak detection on, no memory cap).
     """
     mode = mode or available()
     gravavel = Path(gravavel).resolve()
@@ -336,6 +342,7 @@ def envolve(
         "HOME": str(gravavel),
         "TMPDIR": str(gravavel),
     }
+    env.update(extra_env or {})
     if mode is Isolation.REDIRECTED:
         return list(argv), env
 
