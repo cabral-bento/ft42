@@ -3,18 +3,21 @@
 A single source of truth: `ft42 --versao`, `doctor` and the README read from here.
 """
 
-VERSION = "1.21.0"
+VERSION = "2.0.0"
 
 #: What changed, from newest to oldest. Each line is a phase of the plan in
 #: docs/ROADMAP.md. The strings themselves are the Portuguese changelog shown to
 #: the user (CHANGELOG_EN below is the English one), so they are product content.
 CHANGELOG = (
-    ("1.21.0", "os comandos e as flags passam a ter so nome ingles -- os "
-               "aliases bilingues sairam, mas o conteudo e a ajuda continuam "
-               "nas tres linguas; o exame cronometrado deixa de se escrever "
-               "dentro da app e passa a correr como o drill, numa pasta e no "
-               "teu editor com o grademe a corrigir; e o ft42-packs passa a "
-               "ter binarios para macOS e Windows, alem do Linux"),
+    ("2.0.0", "os comandos passam a ter so nomes em ingles (drill, path, "
+              "read, language, declare, exam, --version, --level, "
+              "--minutes): os nomes antigos em portugues deixam de "
+              "funcionar. O ft42 exam usa a pasta e o teu editor, como o "
+              "drill. O ft42-packs tambem sai para macOS e Windows. "
+              "Corrigido: as variaveis do ft42 (ASAN_OPTIONS) voltam a "
+              "chegar a jaula, por isso os exames deixam de chumbar, as "
+              "vezes, referencias certas, e os projetos recuperam o teto "
+              "de memoria"),
     ("1.20.0", "nucleo nativo em Rust, opcional: o ft42-jail corre cada "
                "resposta com limites, timeout e um filtro seccomp ligado por "
                "omissao, e o ft42-packs le todo o conteudo; sem os binarios "
@@ -112,12 +115,14 @@ CHANGELOG = (
 #: The English changelog, by version. Portuguese stays in `CHANGELOG`, which is
 #: the original; French falls back to English.
 CHANGELOG_EN = {
-    "1.21.0": "commands and flags now have English names only -- the bilingual "
-              "aliases are gone, but the content and help stay in all three "
-              "languages; the timed exam is no longer typed inside the app and "
-              "runs like the drill, in a folder and in your editor with grademe "
-              "grading it; and ft42-packs now ships binaries for macOS and "
-              "Windows as well as Linux",
+    "2.0.0": "command and flag names are English only (drill, path, read, "
+             "language, declare, exam, --version, --level, --minutes): the "
+             "old Portuguese names no longer work. ft42 exam uses a folder "
+             "and your own editor, like drill. ft42-packs also ships for "
+             "macOS and Windows. Fixed: ft42's own variables "
+             "(ASAN_OPTIONS) reach the jail again, so exams no longer fail "
+             "correct references at random, and projects get their memory "
+             "cap back",
     "1.20.0": "an optional native core in Rust: ft42-jail runs each answer "
                "with limits, a timeout and a seccomp filter on by default, and "
                "ft42-packs reads all the content; without the binaries "
