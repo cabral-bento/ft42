@@ -45,14 +45,14 @@ def test_o_arrancador_existe_e_e_executavel():
 def test_corre_de_qualquer_pasta(tmp_path, de_onde):
     """The folder it is called from cannot change anything."""
     cwd = {"raiz": RAIZ, "tmp": tmp_path, "lar": Path.home()}[de_onde]
-    r = corre([ARRANCADOR, "--no-color", "--no-clear", "--versao"], cwd=cwd)
+    r = corre([ARRANCADOR, "--no-color", "--no-clear", "--version"], cwd=cwd)
     assert r.returncode == 0, r.stderr
     assert "ft42" in r.stdout
 
 
 def test_corre_sem_pythonpath(tmp_path):
     """Without `PYTHONPATH`: the launcher resolves `src/` by its own location."""
-    r = corre([ARRANCADOR, "--no-color", "--no-clear", "--versao"],
+    r = corre([ARRANCADOR, "--no-color", "--no-clear", "--version"],
               cwd=tmp_path, env={"PYTHONPATH": ""})
     assert r.returncode == 0, r.stderr
 
@@ -65,14 +65,14 @@ def test_corre_atraves_de_uma_ligacao(tmp_path):
     """
     ligacao = tmp_path / "ft42"
     ligacao.symlink_to(ARRANCADOR)
-    r = corre([ligacao, "--no-color", "--no-clear", "--versao"], cwd=tmp_path)
+    r = corre([ligacao, "--no-color", "--no-clear", "--version"], cwd=tmp_path)
     assert r.returncode == 0, r.stderr
     assert "ft42" in r.stdout
 
 
 def test_encontra_os_packs_de_outra_pasta(tmp_path):
     """The content comes from the package, not from the folder you are in."""
-    r = corre([ARRANCADOR, "--no-color", "--no-clear", "percurso"],
+    r = corre([ARRANCADOR, "--no-color", "--no-clear", "path"],
               cwd=tmp_path)
     assert r.returncode == 0, r.stderr
     assert "libft" in r.stdout

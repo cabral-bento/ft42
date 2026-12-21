@@ -147,11 +147,11 @@ exercise, next to the statement:
 The mark in the listings is `↑` ("comes above where you are"), not a padlock: a
 padlock would draw a wall where there is none.
 
-`j` — and, outside the app, `ft42 declarar makefile` or `ft42 declarar
---nivel 2` — declares what you already know: it removes the warning, adjusts the
+`j` — and, outside the app, `ft42 declare makefile` or `ft42 declare
+--level 2` — declares what you already know: it removes the warning, adjusts the
 ladder and changes what `enter` suggests next. Declarations are saved, pull in
 prerequisites (declaring pointers implies variables) and are undone with
-`--esquecer`.
+`--forget`.
 
 It is not cheating: what you declare does not count as earned in the numbers, and
 an exercise done out of order is evaluated in exactly the same way.

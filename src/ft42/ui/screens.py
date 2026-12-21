@@ -28,7 +28,7 @@ class Language(nav.Base):
     """The first thing the tool asks a newcomer.
 
     The library exists in three languages and the choice was hidden in two
-    places: a command (`ft42 lingua fr`) and, later, a key inside the library.
+    places: a command (`ft42 language fr`) and, later, a key inside the library.
     Whoever opens the tool for the first time knows neither of the two, and
     reads everything in the language someone decided for them.
 
@@ -198,7 +198,7 @@ class Home(nav.Base):
                        f"{onde.milestone:02d} · {onde.etiqueta} · "
                        f"{plano.resolvidos(ctx.progress)}/"
                        f"{plano.total_exercicios}")
-            rows.append(("percurso", ctx.t("menu.percurso"), detalhe, True))
+            rows.append(("path", ctx.t("menu.percurso"), detalhe, True))
         for name, title, detail in TRACK_SPECS:
             items = ctx.track(name)
             solved = sum(1 for e in items if ctx.progress.stats(e.id).solved)
@@ -231,7 +231,7 @@ class Home(nav.Base):
             ctx.t("menu.detalhe.aspecto", tema=rotulo(ctx.tema.nome)), True,
         ))
         rows.append((
-            "lingua", ctx.t("menu.lingua"),
+            "language", ctx.t("menu.lingua"),
             ctx.t("menu.detalhe.lingua",
                   nome=LANG_NAMES.get(ctx.lang, ctx.lang)), True,
         ))
@@ -300,7 +300,7 @@ class Home(nav.Base):
             name, title, _, ready = chosen
             if not ready:
                 return nav.stay(L(f"O trilho {title} ainda não existe.", f"The {title} track does not exist yet."))
-            if name == "percurso":
+            if name == "path":
                 return nav.push(Percurso())
             if name == "cronometro":
                 return nav.push(ExamSetup())
@@ -312,7 +312,7 @@ class Home(nav.Base):
                 return nav.push(ProgressScreen())
             if name == "aspecto":
                 return nav.push(Aspecto())
-            if name == "lingua":
+            if name == "language":
                 return nav.push(Language())
             return nav.push(Track(name, title))
         if action is keys.Act.DEFAULT:
@@ -455,7 +455,7 @@ class ExamSetup(nav.Base):
     """Start a timed session from the menu.
 
     The exam mode has existed since 0.6.0 and could only be reached through the
-    `ft42 exame` command: whoever never read the README did not know the tool
+    `ft42 exam` command: whoever never read the README did not know the tool
     had it. In a tool whose first priority is navigation, a part that only
     exists for whoever already knows it exists does not count.
     """
@@ -507,7 +507,7 @@ class ExamSetup(nav.Base):
         canvas.blank()
         canvas.text(L(
             "Escreve o número do rank. Na linha de comandos é "
-            "`ft42 exame --rank 03 --minutos 120`.",
+            "`ft42 exam --rank 03 --minutes 120`.",
             "Type the number of the rank. On the command line it is "
             "`ft42 exam --rank 03 --minutes 120`.",
             "Tape le numéro du rank. En ligne de commande : "

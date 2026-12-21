@@ -307,7 +307,7 @@ def test_biblioteca_abre_do_inicio(db, capsys, monkeypatch):
 
 
 def test_percurso_lista_os_milestones(db, capsys):
-    assert run(db, "percurso") == 0
+    assert run(db, "path") == 0
     out = capsys.readouterr().out
     assert "milestone 00" in out
     assert "libft" in out
@@ -316,7 +316,7 @@ def test_percurso_lista_os_milestones(db, capsys):
 
 
 def test_percurso_de_um_projeto_mostra_o_caminho(db, capsys):
-    assert run(db, "percurso", "libft") == 0
+    assert run(db, "path", "libft") == 0
     out = capsys.readouterr().out
     assert "Libft" in out
     assert "19.3" in out
@@ -326,13 +326,13 @@ def test_percurso_de_um_projeto_mostra_o_caminho(db, capsys):
 
 def test_percurso_aceita_a_pasta_do_subject(db, capsys):
     """`py00` is what the person calls the Growing Code."""
-    assert run(db, "percurso", "py00") == 0
+    assert run(db, "path", "py00") == 0
     out = capsys.readouterr().out
     assert "Growing Code" in out
 
 
 def test_percurso_de_um_projeto_que_nao_existe(db, capsys):
-    assert run(db, "percurso", "minishell") == 1
+    assert run(db, "path", "minishell") == 1
     out = capsys.readouterr().out
     assert "não conheço" in out
     assert "lista os que conheço" in out
@@ -340,7 +340,7 @@ def test_percurso_de_um_projeto_que_nao_existe(db, capsys):
 
 def test_o_menu_abre_o_percurso(db, capsys, monkeypatch):
     """The first start option is the path, and it leads to the map."""
-    typing(monkeypatch, menu(db, "percurso"))
+    typing(monkeypatch, menu(db, "path"))
     run(db)
     out = capsys.readouterr().out
     assert "início › percurso" in out
@@ -348,7 +348,7 @@ def test_o_menu_abre_o_percurso(db, capsys, monkeypatch):
 
 
 def test_do_percurso_entra_se_num_projeto(db, capsys, monkeypatch):
-    typing(monkeypatch, menu(db, "percurso"), "1")
+    typing(monkeypatch, menu(db, "path"), "1")
     run(db)
     out = capsys.readouterr().out
     assert "início › percurso › libft" in out
@@ -376,14 +376,14 @@ def test_tecla_b_salta_do_exercicio_para_a_pagina(db, capsys, monkeypatch):
 
 def test_ler_uma_pagina_pelo_nome(db, capsys, monkeypatch):
     typing(monkeypatch)
-    run(db, "ler", "pipe")
+    run(db, "read", "pipe")
     out = capsys.readouterr().out
     assert "Ligar comandos com pipes" in out
 
 
 def test_ler_conceito_inexistente(db, capsys, monkeypatch):
     typing(monkeypatch)
-    assert run(db, "ler", "telepatia") == 1
+    assert run(db, "read", "telepatia") == 1
     assert "não encontrei" in capsys.readouterr().out
 
 
@@ -729,7 +729,7 @@ def test_exame_diz_que_ficheiro_escrever(db, capsys, monkeypatch):
 def test_versao(db, capsys):
     from ft42.version import VERSION
 
-    assert main(["--db", str(db), "--no-color", "--versao"]) == 0
+    assert main(["--db", str(db), "--no-color", "--version"]) == 0
     out = capsys.readouterr().out
     assert VERSION in out
     assert "O QUE MUDOU" in out
@@ -808,7 +808,7 @@ def test_exame_cronometrado_mostra_o_relogio(db, capsys, monkeypatch):
     unlock_all_but_exams(db)
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear",
-          "exame", "--minutos", "180", "--rank", "02"])
+          "exam", "--minutes", "180", "--rank", "02"])
     out = capsys.readouterr().out
     assert "Exame rank 02" in out
     assert "180 minutos" in out
@@ -819,7 +819,7 @@ def test_fim_do_tempo_encerra_a_sessao(db, capsys, monkeypatch):
     unlock_all_but_exams(db)
     typing(monkeypatch, "")
     code = main(["--db", str(db), "--no-color", "--no-clear",
-                 "exame", "--minutos", "0", "--rank", "02"])
+                 "exam", "--minutes", "0", "--rank", "02"])
     out = capsys.readouterr().out
     assert code == 0
     assert "O tempo acabou" in out
@@ -827,7 +827,7 @@ def test_fim_do_tempo_encerra_a_sessao(db, capsys, monkeypatch):
 
 
 def test_rank_inexistente_lista_os_que_ha(db, capsys):
-    assert main(["--db", str(db), "--no-color", "exame", "--rank", "99"]) == 1
+    assert main(["--db", str(db), "--no-color", "exam", "--rank", "99"]) == 1
     out = capsys.readouterr().out
     assert "não há exercícios do rank 99" in out
     assert "disponíveis" in out
@@ -837,7 +837,7 @@ def test_exame_acima_do_nivel_avisa_e_deixa_entrar(db, capsys, monkeypatch):
     """It refused when nothing was within reach. Nothing is locked: it warns."""
     typing(monkeypatch)
     assert main(["--db", str(db), "--no-color", "--no-clear",
-                 "exame", "--rank", "02"]) == 0
+                 "exam", "--rank", "02"]) == 0
     out = capsys.readouterr().out
     assert "acima de onde estás" in out
     assert "⏱" in out
@@ -876,7 +876,7 @@ def test_o_trilho_aceita_um_prefixo_de_rank(tmp_path):
 
 
 # ===========================================================================
-#  `ft42 ler` has to be tolerant
+#  `ft42 read` has to be tolerant
 # ===========================================================================
 
 
@@ -895,7 +895,7 @@ def _resolver(db, pedido):
         ("ponteiro", "ponteiro"),
         # The `ponteiro` concept's name is literally "ponteiros". Without the
         # pass by exact name, this gave three candidates -- and this project's
-        # README gave `ft42 ler ponteiros` as an example.
+        # README gave `ft42 read ponteiros` as an example.
         ("ponteiros", "ponteiro"),
         ("  ponteiro  ", "ponteiro"),
         ("PONTEIRO", "ponteiro"),
@@ -926,14 +926,14 @@ def test_ler_ambiguo_mostra_as_opcoes(db, capsys):
     assert alvo is None
     assert len(varias) > 5
 
-    assert main(["--db", str(db), "--no-color", "ler", "make"]) == 1
+    assert main(["--db", str(db), "--no-color", "read", "make"]) == 1
     out = capsys.readouterr().out
     assert "dá para várias páginas" in out
-    assert "ft42 ler makefile" in out
+    assert "ft42 read makefile" in out
 
 
 def test_ler_inexistente_aponta_para_o_indice(db, capsys):
-    assert main(["--db", str(db), "--no-color", "ler", "xyzzy"]) == 1
+    assert main(["--db", str(db), "--no-color", "read", "xyzzy"]) == 1
     out = capsys.readouterr().out
     assert "não encontrei" in out
     assert "índice" in out
@@ -1134,10 +1134,10 @@ def test_as_declaracoes_sobrevivem_ao_fechar(tmp_path):
 
 
 def test_declarar_sem_argumentos_explica(db, capsys):
-    assert main(["--db", str(db), "--no-color", "declarar"]) == 0
+    assert main(["--db", str(db), "--no-color", "declare"]) == 0
     out = capsys.readouterr().out
     assert "Não declaraste nada" in out
-    assert "ft42 declarar --nivel 2" in out
+    assert "ft42 declare --level 2" in out
     assert "não é batota" in out
 
 
@@ -1147,7 +1147,7 @@ def test_declarar_um_conceito_arrasta_os_prerequisitos(db, capsys):
     from ft42 import app
     from ft42.ui.screen import Palette
 
-    assert main(["--db", str(db), "--no-color", "declarar", "makefile"]) == 0
+    assert main(["--db", str(db), "--no-color", "declare", "makefile"]) == 0
     out = capsys.readouterr().out
     assert "conceito(s) declarado(s)" in out
     assert "ao teu alcance" in out
@@ -1163,7 +1163,7 @@ def test_declarar_um_nivel(db, capsys):
     from ft42.core.curriculum import Level
     from ft42.ui.screen import Palette
 
-    assert main(["--db", str(db), "--no-color", "declarar", "--nivel", "2"]) == 0
+    assert main(["--db", str(db), "--no-color", "declare", "--level", "2"]) == 0
     capsys.readouterr()
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
         declaradas = ctx.progress.declarations()
@@ -1173,30 +1173,30 @@ def test_declarar_um_nivel(db, capsys):
 
 
 def test_declarar_um_nivel_que_nao_existe(db, capsys):
-    assert main(["--db", str(db), "--no-color", "declarar", "--nivel", "9"]) == 1
+    assert main(["--db", str(db), "--no-color", "declare", "--level", "9"]) == 1
     assert "não existe" in capsys.readouterr().out
 
 
 def test_declarar_um_conceito_que_nao_existe(db, capsys):
-    assert main(["--db", str(db), "--no-color", "declarar", "xyzzy"]) == 1
+    assert main(["--db", str(db), "--no-color", "declare", "xyzzy"]) == 1
     out = capsys.readouterr().out
     assert "não reconheço o conceito" in out
     assert "ft42 progress" in out
 
 
 def test_esquecer_uma_declaracao(db, capsys):
-    main(["--db", str(db), "--no-color", "declarar", "makefile"])
+    main(["--db", str(db), "--no-color", "declare", "makefile"])
     capsys.readouterr()
-    assert main(["--db", str(db), "--no-color", "declarar",
-                 "--esquecer", "makefile"]) == 0
+    assert main(["--db", str(db), "--no-color", "declare",
+                 "--forget", "makefile"]) == 0
     assert "já não estão declarados" in capsys.readouterr().out
 
 
 def test_esquecer_tudo(db, capsys):
-    main(["--db", str(db), "--no-color", "declarar", "--nivel", "2"])
+    main(["--db", str(db), "--no-color", "declare", "--level", "2"])
     capsys.readouterr()
-    assert main(["--db", str(db), "--no-color", "declarar",
-                 "--esquecer", "--tudo"]) == 0
+    assert main(["--db", str(db), "--no-color", "declare",
+                 "--forget", "--all"]) == 0
     assert "apagada" in capsys.readouterr().out
 
     from ft42.core.progress import Progress
@@ -1205,7 +1205,7 @@ def test_esquecer_tudo(db, capsys):
 
 
 def test_declarar_por_nome_e_nao_so_por_id(db, capsys):
-    """`ft42 declarar "regras de padrão"` has to work like the id."""
+    """`ft42 declare "regras de padrão"` has to work like the id."""
     from ft42 import app
     from ft42.cli import resolver_conceito_qualquer
     from ft42.ui.screen import Palette
@@ -1225,7 +1225,7 @@ def test_a_biblioteca_e_sempre_livre(db, capsys, monkeypatch):
     """The 138 pages are always open — reading never depends on progress."""
     typing(monkeypatch)
     assert main(["--db", str(db), "--no-color", "--no-clear",
-                 "ler", "python-testes"]) == 0
+                 "read", "python-testes"]) == 0
     out = capsys.readouterr().out
     assert "Python: testes automáticos" in out
     assert "\U0001F512" not in out
@@ -1242,7 +1242,7 @@ def test_a_lingua_muda_de_dentro_da_biblioteca(db, capsys, monkeypatch,
     #: The confirmation already comes in the new language: the key changes the
     #: whole interface, not just the library, since the messages are in three languages.
     assert "Library in English" in out
-    #: And it stays saved, like the `ft42 lingua` command.
+    #: And it stays saved, like the `ft42 language` command.
     assert lingua_ja_escolhida.read_text().strip() == "en"
 
 
@@ -1339,7 +1339,7 @@ def test_lang_na_linha_de_comandos_nao_pergunta(
 
 def test_a_lingua_muda_tambem_pelo_menu(db, capsys, monkeypatch,
                                         lingua_ja_escolhida):
-    typing(monkeypatch, menu(db, "lingua"), "3")
+    typing(monkeypatch, menu(db, "language"), "3")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert "français" in out

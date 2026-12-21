@@ -322,7 +322,7 @@ def test_pasta_do_rendu_sem_escrita_da_uma_frase(tmp_path):
     fechada.mkdir()
     fechada.chmod(0o500)
     try:
-        r = _ft42(tmp_path, "--lang", "en", "rendu", "--dir",
+        r = _ft42(tmp_path, "--lang", "en", "drill", "--dir",
                   str(fechada / "x"))
     finally:
         fechada.chmod(0o700)

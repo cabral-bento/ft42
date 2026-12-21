@@ -24,32 +24,40 @@ def _corre(capsys, tmp_path, *args):
     return codigo, cap.out + cap.err
 
 
-@pytest.mark.parametrize("ingles,portugues", [
-    (["read", "pointers"], ["ler", "ponteiros"]),
-    (["path", "libft"], ["percurso", "libft"]),
-    (["declare", "--level", "1"], ["declarar", "--nivel", "1"]),
+@pytest.mark.parametrize("args", [
+    ["read", "pointers"],
+    ["path", "libft"],
+    ["declare", "--level", "1"],
 ])
-def test_os_comandos_tem_nome_ingles(capsys, tmp_path, ingles, portugues):
+def test_os_comandos_e_flags_sao_em_ingles(capsys, tmp_path, args):
+    """The command and flag names are English only; they run and print."""
     (tmp_path / "a").mkdir()
-    (tmp_path / "b").mkdir()
-    a = _corre(capsys, tmp_path / "a", "--lang", "en", *ingles)
-    b = _corre(capsys, tmp_path / "b", "--lang", "en", *portugues)
-    #: `read` without a terminal exits with 1 in both cases: what matters is
-    #: that the two names do exactly the same thing.
-    assert a == b and a[1].strip()
+    _, saida = _corre(capsys, tmp_path / "a", "--lang", "en", *args)
+    assert saida.strip()
 
 
-def test_a_ajuda_mostra_primeiro_o_nome_da_lingua(capsys, tmp_path):
+@pytest.mark.parametrize("velho", [
+    ["ler", "ponteiros"], ["percurso", "libft"],
+    ["declarar", "--nivel", "1"], ["exame"], ["lingua", "en"],
+])
+def test_os_nomes_portugueses_foram_removidos(tmp_path, velho):
+    """The old Portuguese command names are gone, whatever the language."""
     with pytest.raises(SystemExit):
-        main(["--lang", "en", "--help"])
-    assert "path (percurso)" in capsys.readouterr().out
-    with pytest.raises(SystemExit):
-        main(["--lang", "pt", "--help"])
-    assert "percurso (path)" in capsys.readouterr().out
+        main(["--db", str(tmp_path / "p.db"), "--no-color", "--no-clear",
+              "--lang", "pt", *velho])
+
+
+def test_a_ajuda_mostra_os_comandos_em_ingles(capsys, tmp_path):
+    """Command names are English only, whatever the interface language."""
+    for lang in ("en", "pt"):
+        with pytest.raises(SystemExit):
+            main(["--lang", lang, "--help"])
+        out = capsys.readouterr().out
+        assert "path" in out and "drill" in out and "exam" in out
 
 
 def test_declarar_responde_na_lingua_pedida(capsys, tmp_path):
-    _, out = _corre(capsys, tmp_path, "--lang", "pt", "declarar", "--nivel", "1")
+    _, out = _corre(capsys, tmp_path, "--lang", "pt", "declare", "--level", "1")
     assert "conceito(s) declarado(s)" in out
 
 
@@ -148,12 +156,12 @@ def test_exportar_para_uma_pasta_que_nao_existe(capsys, tmp_path):
     assert codigo == 1 and "could not write" in out
 
 
-@pytest.mark.parametrize("lang,sugestao", [("en", "--minutes"),
-                                           ("pt", "--minutos")])
-def test_a_sugestao_e_na_lingua_activa(capsys, tmp_path, lang, sugestao):
+@pytest.mark.parametrize("lang", ["en", "pt"])
+def test_a_sugestao_de_flag_e_em_ingles(capsys, tmp_path, lang):
+    """Flag names are English, so argparse's "did you mean" hint is too."""
     with pytest.raises(SystemExit):
         main(["--lang", lang, "exam", "--minuts", "3"])
-    assert f"{sugestao}?" in capsys.readouterr().err
+    assert "--minutes?" in capsys.readouterr().err
 
 
 def test_os_textos_em_ingles_mandam_para_os_comandos_ingleses(capsys,

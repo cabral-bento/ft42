@@ -116,7 +116,7 @@ def test_exercicio_mal_configurado_nao_aparece_como_correcto(tmp_path):
 
 
 def test_um_valor_invalido_nao_e_um_comando_desconhecido(capsys):
-    codigo, _, err = _corre(capsys, "lingua", "xx")
+    codigo, _, err = _corre(capsys, "language", "xx")
     assert codigo == 2
     assert "unknown command" not in err
     assert "'xx' is not one of the possible values: pt, en, fr" in err
@@ -131,9 +131,9 @@ def test_uma_opcao_global_mal_escrita_e_apontada(capsys):
 
 
 def test_um_numero_invalido_vem_na_lingua_pedida(capsys):
-    _, _, err = _corre(capsys, "--lang", "pt", "declarar", "--nivel", "x")
+    _, _, err = _corre(capsys, "--lang", "pt", "declare", "--level", "x")
     assert "invalid int value" not in err
-    assert "'x' não serve para --nivel" in err
+    assert "'x' não serve para --level" in err
 
 
 def test_o_rank_aceita_um_digito(capsys, monkeypatch):
@@ -141,8 +141,8 @@ def test_o_rank_aceita_um_digito(capsys, monkeypatch):
 
     vistos = []
     monkeypatch.setattr(app, "run", lambda ctx, ecra, **_: vistos.append(ecra) or 0)
-    codigo, out, err = _corre(capsys, "--no-clear", "exame", "--rank", "2",
-                              "--minutos", "1")
+    codigo, out, err = _corre(capsys, "--no-clear", "exam", "--rank", "2",
+                              "--minutes", "1")
     assert codigo == 0, err
     assert "no rank 2" not in out + err
     assert vistos and vistos[0].name == "exame/02"

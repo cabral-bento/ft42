@@ -1,4 +1,4 @@
-"""`ft42 rendu`: practise like the examshell, with the files in a folder.
+"""`ft42 drill`: practise like the examshell, with the files in a folder.
 
 Writing a C program inside ft42's screen is not practical: there is no editor,
 and each attempt starts over from scratch. The examshell solves this with two
@@ -30,7 +30,7 @@ The modes say **which** exercise comes next:
 - `--weak`: undone exercises from the concepts you fail most.
 
 `--watch` grades by itself every time the file is saved in the editor, and
-`--grade` grades once and exits (`:!ft42 rendu --grade` in vim).
+`--grade` grades once and exits (`:!ft42 drill --grade` in vim).
 """
 
 from __future__ import annotations
@@ -60,7 +60,7 @@ MINUTOS_EXAME = 180
 
 def add_parser(subparsers) -> argparse.ArgumentParser:
     p = subparsers.add_parser(
-        "rendu",
+        "drill",
         help=L("praticar como no examshell: o exercício numa pasta, a "
                "resposta no teu editor",
                "practise like the examshell: the exercise in a folder, the "
@@ -301,12 +301,12 @@ def prepara(ctx, pasta: Path, exercicio) -> Path:
     if permitidas:
         rodape.append(L("Funções permitidas: ", "Allowed functions: ",
                         "Fonctions autorisées : ") + ", ".join(permitidas))
-    rodape.append(L("Para corrigir: `grademe` na sessão, ou `ft42 rendu "
+    rodape.append(L("Para corrigir: `grademe` na sessão, ou `ft42 drill "
                     "--grade`.",
-                    "To grade: `grademe` in the session, or `ft42 rendu "
+                    "To grade: `grademe` in the session, or `ft42 drill "
                     "--grade`.",
                     "Pour corriger : `grademe` dans la session, ou `ft42 "
-                    "rendu --grade`."))
+                    "drill --grade`."))
     (subject / "subject.txt").write_text(
         f"{exercicio.title}\n\n{exercicio.statement.strip()}\n"
         + "\n".join(rodape) + "\n")
@@ -561,11 +561,11 @@ def cmd_rendu(ctx, args) -> int:
         else:
             _tempo_acabou(ctx, sessao)
         print("  " + ctx.palette.grey(L(
-            "`ft42 rendu --exam` começa outro exame; `--in-order` volta ao "
+            "`ft42 drill --exam` começa outro exame; `--in-order` volta ao "
             "treino normal.",
-            "`ft42 rendu --exam` starts another exam; `--in-order` goes back "
+            "`ft42 drill --exam` starts another exam; `--in-order` goes back "
             "to normal practice.",
-            "`ft42 rendu --exam` lance un autre examen ; `--in-order` revient "
+            "`ft42 drill --exam` lance un autre examen ; `--in-order` revient "
             "à l'entraînement normal.")))
         return 0 if sessao.nivel >= len(_niveis(conjunto)) else 1
     sessao.trilho, sessao.rank = trilho, rank

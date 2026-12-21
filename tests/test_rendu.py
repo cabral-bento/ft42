@@ -1,4 +1,4 @@
-"""`ft42 rendu`: the exercise in a folder, the answer in the editor, as in examshell."""
+"""`ft42 drill`: the exercise in a folder, the answer in the editor, as in examshell."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def pasta(tmp_path):
 
 def _corre(capsys, tmp_path, pasta, *args):
     codigo = main(["--db", str(tmp_path / "p.db"), "--no-color",
-                   "rendu", "--dir", str(pasta), *args])
+                   "drill", "--dir", str(pasta), *args])
     return codigo, capsys.readouterr().out
 
 
@@ -33,6 +33,25 @@ def _solucao(eid):
     from ft42.core.cpack import load_c_pack
 
     return {e.id: e for e in load_c_pack()}[eid].solution
+
+
+def test_drill_e_o_nome_do_comando(tmp_path, monkeypatch):
+    """The command is `drill` (English only); it runs the practice flow."""
+    from ft42 import rendu
+
+    chamado = []
+    monkeypatch.setattr(rendu, "cmd_rendu",
+                        lambda ctx, args: chamado.append(True) or 0)
+    codigo = main(["--db", str(tmp_path / "p.db"), "--no-color", "drill", "--status"])
+    assert codigo == 0
+    assert chamado == [True]
+
+
+@pytest.mark.parametrize("velho", ["rendu", "treino"])
+def test_nomes_antigos_foram_removidos(velho, tmp_path):
+    """The old French/Portuguese names are gone: the CLI rejects them."""
+    with pytest.raises(SystemExit):
+        main(["--db", str(tmp_path / "p.db"), "--no-color", velho, "--status"])
 
 
 def test_comecar_cria_as_duas_pastas(capsys, tmp_path, pasta):

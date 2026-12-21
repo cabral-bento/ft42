@@ -220,7 +220,7 @@ does not need to open the browser.
 
 **First wave done.** `core/library.py`, `ui/screens.py` with `LibraryIndex` and
 `LibraryPage`, the `b` key jumping from the exercise to the right page, and the
-commands `ft42 ler <concept>` and `ft42 lingua <pt|en|fr>`.
+commands `ft42 read <concept>` and `ft42 language <pt|en|fr>`.
 
 **37 pages in Portuguese, ~15,000 words.** The coverage is exact: the 100
 exercises reference 26 concepts and, with the prerequisites, 37 — and those are
@@ -284,7 +284,7 @@ Four findings, two of them structural:
   — in 10 of the 70. The allowed set became the union of the subject's list with
   what the reference itself uses.
 
-**Timed mode done.** `ft42 exame --minutos 180 --rank 02` starts a session with a
+**Timed mode done.** `ft42 exam --minutes 180 --rank 02` starts a session with a
 clock in the header; when time runs out the session ends, as in the real exam,
 and progress is saved. Practising without a clock trains the wrong part: knowing
 how to solve an exercise in twenty minutes is different from knowing how to solve
@@ -991,9 +991,9 @@ before you bang your head. What was missing was the door:
 |---|---|---|
 | a locked item | `f` | do this exercise anyway |
 | a locked item | `j` | declare what is missing and unlock what depends on it |
-| the command line | `ft42 declarar makefile` | 3 → 79 exercises in reach |
-| the command line | `ft42 declarar --nivel 2` | 79 → 147 |
-| the command line | `ft42 declarar --esquecer --tudo` | undoes it |
+| the command line | `ft42 declare makefile` | 3 → 79 exercises in reach |
+| the command line | `ft42 declare --level 2` | 79 → 147 |
+| the command line | `ft42 declare --forget --all` | undoes it |
 
 Declarations are saved in a new progress table, pull in prerequisites (declaring
 pointers implies variables, and forcing you to declare both is bureaucracy) and
@@ -1005,7 +1005,7 @@ first launch, in any of the three languages.
 
 ### And a rendering bug this revealed
 
-The message "to undo: `ft42 declarar --esquecer <concept>`, or `--esquecer --tudo`"
+The message "to undo: `ft42 declare --forget <concept>`, or `--forget --all`"
 showed the backticks of the second pair. The emphasis is rendered **after**
 reflowing — the ANSI codes count zero columns and would fool the measurement — so a
 `` `code with spaces` `` cut by the wrap stopped matching.
@@ -1048,7 +1048,7 @@ fourth track came in, a number fixed in a test started opening something else.
 ### Two screens that only existed for whoever already knew they existed
 
 The **timed exam mode** was ready since 0.6.0 and only reachable through the
-`ft42 exame` command. It now has a menu option, which lists the ranks with how many
+`ft42 exam` command. It now has a menu option, which lists the ranks with how many
 exercises each has and how many are in reach. And, unlike the command — which
 refused a fully-locked rank — it warns and lets you through: the padlock is a
 warning, not a wall, and each exercise's `f` does the rest.
@@ -1061,7 +1061,7 @@ each.
 ### And the library's language could only be changed from outside
 
 The library index **wrote** the active language at the top and had no key to change
-it: the only way was to leave and run `ft42 lingua fr`. Now `l` rotates among the
+it: the only way was to leave and run `ft42 language fr`. Now `l` rotates among the
 three, rebuilds the search index (which is built per language) and saves the
 choice, like the command.
 
@@ -1105,7 +1105,7 @@ What changed by knock-on:
 | a lock icon in the listings | `↑` — "comes above where you are", with a caption on the track |
 | the list pushed the locked screen | enters the exercise, always |
 | `ft42 shell make/030` opened the wall | opens the exercise |
-| `ft42 exame --rank 02` refused with code 1 | warns and starts |
+| `ft42 exam --rank 02` refused with code 1 | warns and starts |
 | `next_exercise` gave `None` with nothing unlocked | falls back to the first unsolved |
 
 The last line was a small lie with a big effect: the menu offered the Exams track
@@ -1119,7 +1119,7 @@ It still does not count as earned.
 ### The language is the first question
 
 The library is in three languages and the choice lived in a command
-(`ft42 lingua fr`) that newcomers do not know — and, since the previous version,
+(`ft42 language fr`) that newcomers do not know — and, since the previous version,
 also in a key inside the library, which they also do not know. Whoever opened the
 tool read everything in the language someone decided for them.
 

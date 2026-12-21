@@ -267,8 +267,8 @@ def cmd_declarar(ctx: app.Context, args) -> int:
     )
     canvas.blank()
     canvas.text(L(
-        "Para desfazer: `ft42 declarar --esquecer <conceito>`, ou "
-        "`--esquecer --tudo`.",
+        "Para desfazer: `ft42 declare --forget <conceito>`, ou "
+        "`--forget --all`.",
         "To undo: `ft42 declare --forget <concept>`, or "
         "`--forget --all`.",
         "Pour annuler : `ft42 declare --forget <notion>`, ou "
@@ -293,9 +293,9 @@ def mostrar_declaracoes(ctx: app.Context) -> int:
             indent="  ",
         )
         canvas.blank()
-        canvas.raw("  " + ctx.palette.bold(L("ft42 declarar makefile",
+        canvas.raw("  " + ctx.palette.bold(L("ft42 declare makefile",
                                              "ft42 declare makefile")))
-        canvas.raw("  " + ctx.palette.bold(L("ft42 declarar --nivel 2",
+        canvas.raw("  " + ctx.palette.bold(L("ft42 declare --level 2",
                                              "ft42 declare --level 2")))
         canvas.blank()
         canvas.text(L(
@@ -404,7 +404,7 @@ def resolver_conceito(
     """Which page the user meant to open.
 
     In four passes, from the most precise to the most tolerant. The tolerance is
-    not an extra: `ft42 ler ponteiros` has to open the `ponteiro` page, and this
+    not an extra: `ft42 read ponteiros` has to open the `ponteiro` page, and this
     project's own README gave that example while the command failed.
 
     Returns `(concept, [])` when it is unambiguous, and `(None, candidates)`
@@ -467,7 +467,7 @@ def resolver_conceito(
 def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
     """The Common Core by milestone, or a project's path.
 
-    `ft42 percurso` shows the map; `ft42 percurso libft` shows what libft
+    `ft42 path` shows the map; `ft42 path libft` shows what libft
     assumes you know, with the pages and the exercises that train it.
     """
     canvas = ctx.canvas()
@@ -485,7 +485,7 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
                                "project", "je ne connais pas le projet")
                        + f" {ctx.palette.bold(projeto)}")
             canvas.raw(" " + ctx.palette.grey(L(
-                "`ft42 percurso` lista os que conheço",
+                "`ft42 path` lista os que conheço",
                 "`ft42 path` lists the ones I know",
                 "`ft42 path` liste ceux que je connais")))
             canvas.blank().show(clear=False)
@@ -545,7 +545,7 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
             canvas.entry(f"  {alvo.id}", ctx.palette.grey(" · ".join(partes)))
     canvas.blank()
     canvas.raw(" " + ctx.palette.grey(L(
-        "`ft42 percurso <projeto>` mostra o caminho de um deles",
+        "`ft42 path <projeto>` mostra o caminho de um deles",
         "`ft42 path <project>` shows the path to one of them",
         "`ft42 path <projet>` montre le chemin vers l'un d'eux")))
     canvas.blank()
@@ -602,7 +602,7 @@ class Parser(argparse.ArgumentParser):
             #  Quoted up to Python 3.11, unquoted from 3.12 on.
             opcoes = [o.strip(" '") for o in escolha.group(3).split(",")]
             if argumento != "command":
-                #: `ft42 lingua xx` said «I do not know the command 'xx'» — the
+                #: `ft42 language xx` said «I do not know the command 'xx'» — the
                 #: command exists, it is the value that does not.
                 linha = t("erro.valor", lang, nome=palavra,
                           validos=", ".join(opcoes))
@@ -623,7 +623,7 @@ class Parser(argparse.ArgumentParser):
         tipo = re.search(r"argument ([^:]+): invalid \w+ value: '([^']*)'",
                          message)
         if tipo:
-            #: `ft42 declarar --nivel x`: argparse's sentence came raw, in
+            #: `ft42 declare --level x`: argparse's sentence came raw, in
             #: technical English, in any language.
             linha = t("erro.valor_opcao", lang, nome=tipo.group(2),
                       opcao=tipo.group(1))
@@ -684,37 +684,10 @@ def _lingua_antes_de_ler(argv: list[str]) -> str:
     return app.saved_lang()
 
 
-#: The commands born in Portuguese also have an English name. Both always
-#: work; the help shows the active language's first. Inside, everything is
-#: handled by the Portuguese name (`ALIASES` translates).
-NOMES = {
-    "percurso": "path",
-    "ler": "read",
-    "lingua": "language",
-    "declarar": "declare",
-    "exame": "exam",
-}
-ALIASES = {en: pt for pt, en in NOMES.items()}
-
-
-def _comando(subparsers, nome: str, **kw):
-    """A subcommand with the name in both languages, the active one's first."""
-    from .core import idioma
-
-    ingles = NOMES[nome]
-    if idioma.ATUAL == "pt":
-        return subparsers.add_parser(nome, aliases=[ingles], **kw)
-    return subparsers.add_parser(ingles, aliases=[nome], **kw)
-
-
-def _opcao(parser, pt: str, en: str, **kw):
-    """An option with the name in both languages, the active one's first."""
-    from .core import idioma
-
-    nomes = (pt, en) if idioma.ATUAL == "pt" else (en, pt)
-    return parser.add_argument(*nomes, dest=pt.lstrip("-"), **kw)
-
-
+#: The user-facing command and flag names are English only. The help text and
+#: the library stay multilingual (pt/en/fr) through `L()` and `--lang`; a few
+#: internal `dest=` attributes keep their original Portuguese spelling, since
+#: they are code, not names the user types.
 def build_parser() -> argparse.ArgumentParser:
     parser = Parser(
         prog="ft42",
@@ -733,7 +706,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help=L("forçar a largura, para testar o desenho", "force the width, to test the drawing"))
     parser.add_argument("--lang", choices=("pt", "en", "fr"), default=None,
                         help=L("língua da biblioteca nesta execução", "the language for this run"))
-    _opcao(parser, "--versao", "--version", action="store_true",
+    parser.add_argument("--version", dest="versao", action="store_true",
                         help=L("mostrar a versão e o que mudou", "show the version and what changed"))
     parser.add_argument("--ci", action="store_true",
                         help=L("modo não interativo: avalia, imprime e sai", "non-interactive mode: evaluate, print and exit"))
@@ -744,10 +717,10 @@ def build_parser() -> argparse.ArgumentParser:
     shell_parser = subparsers.add_parser(
         "shell", help=L("abrir um exercício de shell (número, id ou título)", "open a shell exercise (number, id or title)"))
     shell_parser.add_argument("exercise", nargs="?")
-    percurso_parser = _comando(
-        subparsers, "percurso", help=L("o Common Core por milestone, ou um projeto", "the Common Core by milestone, or one project"))
-    percurso_parser.add_argument("projeto", nargs="?", default="",
-                                 help=L("id, nome ou pasta (ex. libft, py00)", "id, name or folder (e.g. libft, py00)"))
+    path_parser = subparsers.add_parser(
+        "path", help=L("o Common Core por milestone, ou um projeto", "the Common Core by milestone, or one project"))
+    path_parser.add_argument("projeto", nargs="?", default="", metavar="PROJECT",
+                             help=L("id, nome ou pasta (ex. libft, py00)", "id, name or folder (e.g. libft, py00)"))
     subparsers.add_parser("list", help=L("listar todos os exercícios", "list every exercise"))
     subparsers.add_parser("next", help=L("o nível e o que fazer a seguir", "your level and what to do next"))
     prog = subparsers.add_parser("progress", help=L("progresso detalhado", "detailed progress"))
@@ -766,27 +739,27 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser(
         "doctor",
         help=L("ferramentas, segurança e conteúdo (com --ci valida os packs)", "tools, safety and content (with --ci, validates the packs)"))
-    lib_parser = _comando(
-        subparsers, "ler", help=L("abrir uma página da biblioteca (conceito ou parte do nome)", "open a library page (concept or part of its name)"))
+    lib_parser = subparsers.add_parser(
+        "read", help=L("abrir uma página da biblioteca (conceito ou parte do nome)", "open a library page (concept or part of its name)"))
     lib_parser.add_argument("concept", nargs="?")
-    lang_parser = _comando(
-        subparsers, "lingua", help=L("escolher a língua da biblioteca", "choose the language"))
+    lang_parser = subparsers.add_parser(
+        "language", help=L("escolher a língua da biblioteca", "choose the language"))
     lang_parser.add_argument("lang", choices=("pt", "en", "fr"))
-    decl = _comando(
-        subparsers, "declarar",
+    decl = subparsers.add_parser(
+        "declare",
         help=L("dizer que já sabes um conceito, e destrancar o que dele depende", "say you already know a concept, and open what depends on it"))
-    decl.add_argument("conceito", nargs="*",
+    decl.add_argument("conceito", nargs="*", metavar="CONCEPT",
                       help=L("ids ou nomes de conceitos (ver `ft42 progress`)", "concept ids or names (see `ft42 progress`)"))
-    _opcao(decl, "--nivel", "--level", type=int, metavar="N",
+    decl.add_argument("--level", dest="nivel", type=int, metavar="N",
                       help=L("declara tudo até ao nível N (0 a 5)", "declare everything up to level N (0 to 5)"))
-    _opcao(decl, "--esquecer", "--forget", action="store_true",
+    decl.add_argument("--forget", dest="esquecer", action="store_true",
                       help=L("retira a declaração em vez de a fazer", "remove the declaration instead of making it"))
-    _opcao(decl, "--tudo", "--all", action="store_true",
-                      help=L("com --esquecer, apaga todas as declarações", "with --esquecer, remove every declaration"))
+    decl.add_argument("--all", dest="tudo", action="store_true",
+                      help=L("com --forget, apaga todas as declarações", "with --forget, remove every declaration"))
 
-    exam_parser = _comando(
-        subparsers, "exame", help=L("sessão de exame cronometrada, como a real", "a timed exam session, like the real one"))
-    _opcao(exam_parser, "--minutos", "--minutes", type=int, default=180,
+    exam_parser = subparsers.add_parser(
+        "exam", help=L("sessão de exame cronometrada, como a real", "a timed exam session, like the real one"))
+    exam_parser.add_argument("--minutes", dest="minutos", type=int, default=180,
                              help=L("duração da sessão (por omissão 180)", "session length (180 by default)"))
     exam_parser.add_argument("--rank", default="02",
                              help=L("de que rank praticar (02 a 06)", "which rank to practise (02 to 06)"))
@@ -952,8 +925,6 @@ def main(argv: list[str] | None = None) -> int:
     #: argparse's help and the argument errors already come out in the right language.
     idioma.define(_lingua_antes_de_ler(Parser.argv))
     args = build_parser().parse_args(argv)
-    if getattr(args, "command", None) in ALIASES:
-        args.command = ALIASES[args.command]
     try:
         return _main(args)
     except KeyboardInterrupt:
@@ -1018,7 +989,7 @@ def _main(args) -> int:
             if args.ci:
                 return cmd_conteudo(ctx)
             return cmd_doctor(ctx)
-        if args.command == "percurso":
+        if args.command == "path":
             return cmd_percurso(ctx, args.projeto)
         if args.command == "list":
             return cmd_list(ctx)
@@ -1027,18 +998,18 @@ def _main(args) -> int:
         if args.command == "reset":
             return cmd_reset(ctx, args.exercise)
 
-        if args.command == "declarar":
+        if args.command == "declare":
             return cmd_declarar(ctx, args)
 
-        if args.command == "exame":
+        if args.command == "exam":
             return cmd_exame(ctx, args.rank, args.minutos, clear)
 
-        if args.command == "rendu":
+        if args.command == "drill":
             return rendu.cmd_rendu(ctx, args)
         if args.command == "project":
             return project_cli.cmd_project(ctx, args)
 
-        if args.command == "lingua":
+        if args.command == "language":
             app.save_lang(args.lang)
             from .core import idioma
             from .core.library import LANG_NAMES
@@ -1047,7 +1018,7 @@ def _main(args) -> int:
                   + f": {LANG_NAMES[args.lang]}")
             return 0
 
-        if args.command == "ler":
+        if args.command == "read":
             if args.concept:
                 alvo, varias = resolver_conceito(ctx, args.concept)
                 if alvo is None:
@@ -1059,7 +1030,7 @@ def _main(args) -> int:
                                 "correspond à plusieurs pages :")))
                         for c in varias:
                             print(ctx.palette.grey(
-                                f"   ft42 {L('ler', 'read')} {c}"
+                                f"   ft42 read {c}"
                                 f"   ({ctx.curriculum.concepts[c].name})"))
                     else:
                         print(ctx.palette.red(" " + L(
@@ -1068,7 +1039,7 @@ def _main(args) -> int:
                             "je n'ai pas trouvé de page pour")
                             + f" {args.concept.strip()!r}"))
                         print(ctx.palette.grey("   " + L(
-                            "`ft42 ler` sem argumentos abre o índice",
+                            "`ft42 read` sem argumentos abre o índice",
                             "`ft42 read` with no arguments opens the index",
                             "`ft42 read` sans argument ouvre l'index")))
                     return 1
@@ -1096,7 +1067,7 @@ def _main(args) -> int:
             return app.run(ctx, screens.Track("shell", "Shell"), clear=clear)
 
         #: The first thing the tool asks a newcomer is the language. The choice
-        #: was in a command (`ft42 lingua fr`) and, later, in a key inside the
+        #: was in a command (`ft42 language fr`) and, later, in a key inside the
         #: library: whoever opens it for the first time knows neither of the two
         #: and reads everything in the language someone decided for them.
         #:

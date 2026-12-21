@@ -102,7 +102,7 @@ ft42 doctor       # tools, isolation and content: what you have and what is miss
 ```bash
 ft42                  # the menu; enter resumes where you left off
 ft42 shell 22         # open shell exercise 22
-ft42 rendu --exam     # exam simulator, like the real one
+ft42 drill --exam     # exam simulator, like the real one
 ft42 project          # evaluate the project in the current folder
 ft42 list             # every exercise, with ✔ for the ones you have done
 ```
@@ -139,10 +139,9 @@ you.
 
 ## Commands
 
-Commands born in Portuguese also have an English name, and both always work:
-`path`/`percurso`, `read`/`ler`, `language`/`lingua`, `declare`/`declarar`,
-`exam`/`exame`, and options such as `--level`/`--nivel` or
-`--version`/`--versao`.
+The command and flag names are English. The help text and the library are
+still multilingual (Portuguese, English and French), chosen with `--lang` or
+the `language` command.
 
 **Practice**
 
@@ -157,8 +156,8 @@ Commands born in Portuguese also have an English name, and both always work:
 
 | Command | What it does |
 |---|---|
-| `ft42 rendu` | practise exams in a folder (statement and answer in your editor) |
-| `ft42 rendu --exam` · `--watch` · `--review` · `--weak` | simulator · grade on save · review · train weak spots |
+| `ft42 drill` | practise exams in a folder, statement and answer in your editor |
+| `ft42 drill --exam` · `--watch` · `--review` · `--weak` | simulator · grade on save · review · train weak spots |
 | `ft42 exam --minutes 180 --rank 02` | timed exam session (ranks 02 to 06) |
 
 **Projects**
