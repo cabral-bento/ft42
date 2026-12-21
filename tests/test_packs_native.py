@@ -246,3 +246,81 @@ def test_i18n_missing_dir_is_empty(monkeypatch):
     traducao.carrega.cache_clear()
     assert traducao.carrega("nonexistent-lang") == {}
     traducao.carrega.cache_clear()
+
+
+# --- the curriculum graph: native validation + ordering ---------------------
+
+from ft42.core.cpack import as_items as _c_items, load_c_pack  # noqa: E402
+from ft42.core.curriculum import (  # noqa: E402
+    Concept,
+    Curriculum,
+    CurriculumError,
+    Item,
+    Level,
+)
+from ft42.core.makepack import as_items as _m_items, load_make_pack  # noqa: E402
+from ft42.core.pyex import as_items as _p_items, load_py_pack  # noqa: E402
+from ft42.core.shellpack import as_items as _s_items, load_shell_pack  # noqa: E402
+
+
+def _full_graph():
+    concepts = content.load_concepts(content.DEFAULT_PACKS / "curriculum.toml")
+    items = [
+        *_c_items(load_c_pack()),
+        *_s_items(load_shell_pack()),
+        *_m_items(load_make_pack()),
+        *_p_items(load_py_pack()),
+    ]
+    return concepts, items
+
+
+@needs_packs
+def test_curriculum_order_parity(monkeypatch):
+    """The full graph validates and orders identically, native vs Python."""
+    concepts, items = _full_graph()
+
+    monkeypatch.setenv("FT42_PACKS", str(PACKS))
+    monkeypatch.delenv("FT42_NO_PACKS", raising=False)
+    native = Curriculum.build(concepts, items)
+
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    python = Curriculum.build(concepts, items)
+
+    assert native.concept_order() == python.concept_order()
+    assert native._order is not None  # the native run cached it at validation
+    assert len(native.concept_order()) == len(concepts)
+
+
+INVALID_GRAPHS = {
+    "missing_requirement": (
+        [Concept("a", "A", Level(1), requires=("ghost",))], []),
+    "requirement_higher_level": (
+        [Concept("a", "A", Level(1), requires=("b",)),
+         Concept("b", "B", Level(2))], []),
+    "item_bad_reference": (
+        [Concept("a", "A", Level(1))],
+        [Item("x/1", "X", Level(1), requires=("ghost",))]),
+    "cycle": (
+        [Concept("a", "A", Level(1), requires=("b",)),
+         Concept("b", "B", Level(1), requires=("a",))], []),
+}
+
+
+@needs_packs
+@pytest.mark.parametrize("name", list(INVALID_GRAPHS))
+def test_curriculum_rejects_invalid_both_ways(name, monkeypatch):
+    """A broken graph is refused whether or not the native validator is present.
+
+    This closes the gap the native path opens: when the binary accepts a graph
+    the Python validator would reject, bad content would pass silently.
+    """
+    concepts, items = INVALID_GRAPHS[name]
+
+    monkeypatch.setenv("FT42_PACKS", str(PACKS))
+    monkeypatch.delenv("FT42_NO_PACKS", raising=False)
+    with pytest.raises(CurriculumError):
+        Curriculum.build(concepts, items)
+
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    with pytest.raises(CurriculumError):
+        Curriculum.build(concepts, items)

@@ -24,6 +24,8 @@ import heapq
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from . import packsnative
+
 
 class Level(enum.IntEnum):
     """Rungs of the ladder. Ordered, hence comparable."""
@@ -100,17 +102,23 @@ class Curriculum:
     concepts: dict[str, Concept] = field(default_factory=dict)
     items: dict[str, Item] = field(default_factory=dict)
 
+    #: The concept order, computed once (natively when available) and kept.
+    #: Not part of identity: two curricula with the same graph are equal.
+    _order: tuple[str, ...] | None = field(default=None, compare=False, repr=False)
+
     # -- construction ------------------------------------------------------
 
     def add_concept(self, concept: Concept) -> None:
         if concept.id in self.concepts:
             raise CurriculumError(f"conceito duplicado: {concept.id}")
         self.concepts[concept.id] = concept
+        self._order = None
 
     def add_item(self, item: Item) -> None:
         if item.id in self.items:
             raise CurriculumError(f"item duplicado: {item.id}")
         self.items[item.id] = item
+        self._order = None
 
     @classmethod
     def build(cls, concepts: list[Concept], items: list[Item]) -> "Curriculum":
@@ -122,8 +130,33 @@ class Curriculum:
         curriculum.validate()
         return curriculum
 
+    def _payload(self) -> dict:
+        """The graph as plain data for the native validator."""
+        return {
+            "concepts": [
+                {"id": c.id, "level": int(c.level), "requires": list(c.requires)}
+                for c in self.concepts.values()
+            ],
+            "items": [
+                {"id": i.id, "level": int(i.level),
+                 "requires": list(i.requires), "teaches": list(i.teaches)}
+                for i in self.items.values()
+            ],
+        }
+
     def validate(self) -> None:
         """References exist, there are no cycles, and the levels do not go backwards."""
+        native = packsnative.validate_curriculum(self._payload())
+        if native is not None:
+            order = native.get("order")
+            if (isinstance(order, list) and len(order) == len(self.concepts)
+                    and set(order) == set(self.concepts)):
+                # Rust validated the graph; trust it and keep the order it found.
+                self._order = tuple(order)
+                return
+            # A surprising answer: fall through to the Python path, which both
+            # validates and (via concept_order) computes the order itself.
+
         for concept in self.concepts.values():
             for required in concept.requires:
                 if required not in self.concepts:
@@ -156,7 +189,14 @@ class Curriculum:
 
         Ties break by (level, id) so the order is stable across runs — a
         curriculum that changes order on every start is impossible to debug.
+
+        Computed once (natively at validation when available) and kept, because
+        it is read repeatedly at runtime — recomputing it each time would be the
+        one cost that would make the native round-trip not worth it.
         """
+        if self._order is not None:
+            return list(self._order)
+
         incoming: dict[str, int] = {cid: 0 for cid in self.concepts}
         dependents: dict[str, list[str]] = defaultdict(list)
         for concept in self.concepts.values():
@@ -187,6 +227,7 @@ class Curriculum:
             stuck = sorted(set(self.concepts) - set(order))
             raise CurriculumError(L(f"dependência circular entre conceitos: {stuck}",
                 f"circular dependency between concepts: {stuck}"))
+        self._order = tuple(order)
         return order
 
     # -- locking -----------------------------------------------------------

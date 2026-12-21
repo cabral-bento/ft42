@@ -42,9 +42,15 @@ ft42-packs concepts FILE  # curriculum concepts -> JSON array on stdout
 ft42-packs items FILE     # curriculum items -> JSON array on stdout
 ft42-packs library CONCEPT LANG   # one page (text on stdin) -> JSON object
 ft42-packs i18n DIR       # a language's translations -> JSON object {id: entry}
+ft42-packs curriculum     # {concepts,items} JSON on stdin -> {order} (validated)
 ```
 
-On success it prints JSON (an array, or a single object for `library` and
-`i18n`) and exits 0. On any problem it exits non-zero; the caller falls back to
-Python. `library` reads the page text from stdin rather than a file, since
-`library.parse` works on text; `i18n` takes a directory and walks it.
+On success it prints JSON (an array, or a single object for `library`, `i18n`
+and `curriculum`) and exits 0. On any problem it exits non-zero; the caller
+falls back to Python. `library` reads the page text from stdin rather than a
+file, since `library.parse` works on text; `i18n` takes a directory and walks
+it. `curriculum` is the one that is not parsing at all: it reads an
+already-parsed `{concepts, items}` graph as JSON on stdin, validates it
+(references exist, no requirement of a higher level, item references exist, no
+cycles) and returns the stable concept order — so when it rejects a graph, the
+Python validator re-runs to raise the exact author-facing error.

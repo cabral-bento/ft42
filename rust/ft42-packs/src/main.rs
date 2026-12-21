@@ -19,7 +19,10 @@
 //!   ft42-packs items FILE     # curriculum items -> JSON array
 //!   ft42-packs library CONCEPT LANG   # a library page (text on stdin) -> JSON object
 //!   ft42-packs i18n DIR       # a language's translations -> JSON object {id: entry}
+//!   ft42-packs curriculum     # {concepts,items} JSON on stdin -> {order} (validated)
 
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::exit;
@@ -65,6 +68,25 @@ fn main() {
             exit(2);
         };
         match parse_i18n(dir) {
+            Ok(obj) => println!("{obj}"),
+            Err(e) => {
+                eprintln!("ft42-packs: {e}");
+                exit(1);
+            }
+        }
+        return;
+    }
+
+    // `curriculum` validates the concept/item graph and returns the concept
+    // order. Its input is a JSON object {concepts, items} on stdin, because the
+    // graph is already-parsed data, not a file.
+    if args.first().map(String::as_str) == Some("curriculum") {
+        let mut input = String::new();
+        if std::io::stdin().read_to_string(&mut input).is_err() {
+            eprintln!("ft42-packs: could not read stdin");
+            exit(1);
+        }
+        match parse_curriculum(&input) {
             Ok(obj) => println!("{obj}"),
             Err(e) => {
                 eprintln!("ft42-packs: {e}");
@@ -185,6 +207,101 @@ fn collect_toml(dir: &Path, out: &mut Vec<PathBuf>) {
         } else if path.extension().and_then(|x| x.to_str()) == Some("toml") {
             out.push(path);
         }
+    }
+}
+
+/// Validates the concept/item graph and returns the concept order. Mirrors
+/// `Curriculum.validate` + `Curriculum.concept_order`: references must exist, a
+/// concept may not require a higher level than its own, item references must
+/// exist, and there must be no cycle. Input is `{concepts, items}` JSON on
+/// stdin; concepts carry id/level/requires, items id/level/requires/teaches.
+/// On any violation this errors, and the Python side falls back to raise the
+/// exact author-facing message.
+fn parse_curriculum(input: &str) -> R<J> {
+    let v: J = serde_json::from_str(input).map_err(|e| format!("input json: {e}"))?;
+    let concepts = v.get("concepts").and_then(J::as_array).ok_or("'concepts' missing")?;
+    let items = v.get("items").and_then(J::as_array).ok_or("'items' missing")?;
+
+    // Concept levels (for the "not a higher level" check and the sort key) and
+    // requires, keeping input order for a stable, Python-matching walk.
+    let mut level: HashMap<String, i64> = HashMap::with_capacity(concepts.len());
+    let mut ids: Vec<String> = Vec::with_capacity(concepts.len());
+    let mut requires: HashMap<String, Vec<String>> = HashMap::with_capacity(concepts.len());
+    for c in concepts {
+        let id = c.get("id").and_then(J::as_str).ok_or("concept id missing")?.to_string();
+        let lvl = c.get("level").and_then(J::as_i64).ok_or("concept level missing")?;
+        let reqs = json_str_list(c.get("requires"));
+        level.insert(id.clone(), lvl);
+        requires.insert(id.clone(), reqs);
+        ids.push(id);
+    }
+
+    // References exist, and no requirement is of a higher level.
+    for id in &ids {
+        for req in &requires[id] {
+            let req_level = level
+                .get(req)
+                .ok_or_else(|| format!("concept '{id}' requires '{req}', which does not exist"))?;
+            if *req_level > level[id] {
+                return Err(format!(
+                    "concept '{id}' requires '{req}', which is a higher level"
+                ));
+            }
+        }
+    }
+
+    // Every concept an item refers to (requires or teaches) must exist.
+    for it in items {
+        let iid = it.get("id").and_then(J::as_str).unwrap_or("?");
+        for field in ["requires", "teaches"] {
+            for r in json_str_list(it.get(field)) {
+                if !level.contains_key(&r) {
+                    return Err(format!("item '{iid}' refers to the concept '{r}', which does not exist"));
+                }
+            }
+        }
+    }
+
+    // Stable topological order: a min-heap keyed by (level, id), as in Python.
+    let mut incoming: HashMap<String, i64> = ids.iter().map(|i| (i.clone(), 0)).collect();
+    let mut dependents: HashMap<String, Vec<String>> = HashMap::new();
+    for id in &ids {
+        for req in &requires[id] {
+            dependents.entry(req.clone()).or_default().push(id.clone());
+            *incoming.get_mut(id).unwrap() += 1;
+        }
+    }
+    let mut heap: BinaryHeap<Reverse<(i64, String)>> = ids
+        .iter()
+        .filter(|id| incoming[*id] == 0)
+        .map(|id| Reverse((level[id], id.clone())))
+        .collect();
+    let mut order: Vec<String> = Vec::with_capacity(ids.len());
+    while let Some(Reverse((_, current))) = heap.pop() {
+        if let Some(deps) = dependents.get(&current) {
+            for dep in deps.clone() {
+                let n = incoming.get_mut(&dep).unwrap();
+                *n -= 1;
+                if *n == 0 {
+                    heap.push(Reverse((level[&dep], dep)));
+                }
+            }
+        }
+        order.push(current);
+    }
+    if order.len() != ids.len() {
+        return Err("circular dependency between concepts".into());
+    }
+
+    Ok(json!({ "order": order }))
+}
+
+/// A JSON value's string array, or empty when absent/null (content's `_strings`
+/// already turned a missing list into `()` before it reached here).
+fn json_str_list(v: Option<&J>) -> Vec<String> {
+    match v.and_then(J::as_array) {
+        Some(a) => a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
+        None => Vec::new(),
     }
 }
 

@@ -117,3 +117,32 @@ def parse_i18n(directory) -> dict | None:
     except json.JSONDecodeError:
         return None
     return data if isinstance(data, dict) else None
+
+
+def validate_curriculum(payload: dict) -> dict | None:
+    """Validate a concept/item graph and get the concept order, or None.
+
+    `payload` is {"concepts": [...], "items": [...]} with id/level/requires (and
+    teaches for items). None means "use the Python path": binary absent, could
+    not run, or it rejected the graph (so the Python validator re-runs and raises
+    the exact author-facing error). Never raises.
+    """
+    exe = binary()
+    if exe is None:
+        return None
+    try:
+        proc = subprocess.run(
+            [str(exe), "curriculum"],
+            input=json.dumps(payload).encode("utf-8"),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return None
+    if proc.returncode != 0:
+        return None
+    try:
+        data = json.loads(proc.stdout.decode("utf-8", "replace") or "null")
+    except json.JSONDecodeError:
+        return None
+    return data if isinstance(data, dict) else None
