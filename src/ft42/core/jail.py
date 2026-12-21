@@ -41,12 +41,14 @@ _SYSTEM_PATHS = ("/usr", "/etc", "/bin", "/sbin", "/lib", "/lib32", "/lib64")
 
 
 def _seccomp_on() -> bool:
-    """Whether to add the native jail's seccomp blocklist. Opt-in, off by
-    default: `FT42_SECCOMP=1`. It only applies on the native path (the compiled
+    """Whether to add the native jail's seccomp blocklist. On by default now;
+    `FT42_SECCOMP=0` opts out. It only applies on the native path (the compiled
     `ft42-jail` builds the filter); the classic bwrap line and the pattern
-    screen ignore it. Defence in depth — it blocks a handful of syscalls no
-    exercise uses (ptrace, mount, kernel modules, …) with EPERM, not a kill."""
-    return os.environ.get("FT42_SECCOMP") not in (None, "", "0")
+    screen ignore it. Defence in depth — it denies a handful of syscalls no
+    exercise uses (mount, kernel modules, kexec, bpf, …) with EPERM, not a kill.
+    NOT ptrace, so AddressSanitizer's leak scan keeps working (a blocked ptrace
+    would hide a leak — a false PASS)."""
+    return os.environ.get("FT42_SECCOMP", "1") not in ("", "0")
 
 
 class Isolation(Enum):

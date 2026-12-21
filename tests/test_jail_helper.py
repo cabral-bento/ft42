@@ -162,25 +162,25 @@ def test_jail_mode_isolates(with_helper, tmp_path):
 
 
 # ===========================================================================
-#  Phase 3: seccomp blocklist (opt-in, FT42_SECCOMP=1)
+#  Phase 3: seccomp blocklist (on by default, FT42_SECCOMP=0 to opt out)
 # ===========================================================================
 
 
 @needs_jail
-def test_seccomp_flag_only_when_opted_in(with_helper, monkeypatch):
-    """The blocklist is added only when FT42_SECCOMP is set; off by default."""
+def test_seccomp_flag_on_by_default(with_helper, monkeypatch):
+    """The blocklist is added by default; FT42_SECCOMP=0 opts out."""
     monkeypatch.delenv("FT42_SECCOMP", raising=False)
-    off, _ = jail.build_command(Path("/x/s.sh"), Path("/tmp"), ())
-    assert "--seccomp-blocklist" not in off
-    monkeypatch.setenv("FT42_SECCOMP", "1")
     on, _ = jail.build_command(Path("/x/s.sh"), Path("/tmp"), ())
     assert on[1] == "--jail" and on[2] == "--seccomp-blocklist"
+    monkeypatch.setenv("FT42_SECCOMP", "0")
+    off, _ = jail.build_command(Path("/x/s.sh"), Path("/tmp"), ())
+    assert "--seccomp-blocklist" not in off
 
 
 @needs_jail
 def test_seccomp_blocks_without_false_positives(with_helper, monkeypatch, tmp_path):
     """A blocked syscall returns EPERM; normal work is untouched (exit 0)."""
-    monkeypatch.setenv("FT42_SECCOMP", "1")
+    monkeypatch.delenv("FT42_SECCOMP", raising=False)  # default on
     (tmp_path / "probe.py").write_text(
         "import ctypes\n"
         "libc = ctypes.CDLL(None, use_errno=True)\n"

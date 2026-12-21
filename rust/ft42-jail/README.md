@@ -22,13 +22,16 @@ In normal use a supervise-mode process wraps a jail-mode one, so the limits and
 the sandbox are one pipeline:
 `ft42-jail(limits) -> ft42-jail(--jail) -> bwrap -> CMD`.
 
-**Phase 3 — seccomp (opt-in).** With `--seccomp-blocklist`, jail mode passes a
-classic-BPF filter to bwrap's `--seccomp`, applied to the sandboxed process
-only. It is a blocklist (default ALLOW) of a handful of syscalls no 42 exercise
-uses — ptrace, mount/umount2, pivot_root, swap, reboot, kernel modules,
-kexec, bpf, perf_event_open, keyrings, and setting the clock — returning
-`EPERM` rather than killing, to keep false positives out. Off by default; ft42
-turns it on only when `FT42_SECCOMP=1`.
+**Phase 3 — seccomp (on by default).** With `--seccomp-blocklist`, jail mode
+passes a classic-BPF filter to bwrap's `--seccomp`, applied to the sandboxed
+process only. It is a blocklist (default ALLOW) of a handful of syscalls no 42
+exercise uses — mount/umount2, pivot_root, swap, reboot, kernel modules, kexec,
+bpf, perf_event_open, keyrings, and setting the clock — returning `EPERM`
+rather than killing, to keep false positives out. **Not ptrace**: Address­
+Sanitizer's LeakSanitizer uses `PTRACE_ATTACH` for its leak scan, so blocking it
+would hide a leak (a false PASS); the pid namespace already confines ptrace to
+the exercise's own processes. ft42 turns it on by default and `FT42_SECCOMP=0`
+opts out.
 
 It is **optional**. When the binary is absent, ft42 uses its Python path, which
 behaves identically (it builds the `bwrap` line itself, or falls back to its
@@ -73,13 +76,16 @@ it, replacing itself. No output is captured and no JSON is printed — a
 supervise-mode parent does that.
 
 ```
-ft42-jail --jail [--bwrap PATH] [--seccomp-blocklist]
+ft42-jail --jail [--bwrap PATH] [--seccomp-blocklist] [--clearenv]
           [--ro DIR]... [--ro-at SRC DST]... [--rw DIR]...
           [--chdir DIR] [--jsetenv K=V]... -- CMD ARGS...
 ```
 
 - `--ro DIR` binds `DIR` read-only at the same path; `--ro-at SRC DST` binds
   `SRC` read-only at `DST`; `--rw DIR` is the only writable bind.
+- `--clearenv` empties the sandbox environment before the `--jsetenv` variables
+  are set, so nothing from the caller (tokens, an SSH agent socket, LD_PRELOAD)
+  leaks in; ft42 always passes it.
 - The read-only system paths, `/proc`, `/dev`, the `/tmp` tmpfs and the
   `--unshare-all`/`--die-with-parent`/`--new-session` flags are added by the
   core, not the caller.

@@ -36,8 +36,9 @@
 //! With `--clearenv` the sandbox starts from an empty environment and gets only
 //! the `--jsetenv` variables, so nothing from the caller leaks in.
 //!
-//! With `--seccomp-blocklist` it also hands bwrap a classic-BPF filter (opt-in,
-//! Phase 3) that denies a few syscalls no exercise needs. See the crate README.
+//! With `--seccomp-blocklist` it also hands bwrap a classic-BPF filter (on by
+//! default from the Python side, `FT42_SECCOMP=0` opts out) that denies a few
+//! syscalls no exercise needs. See the crate README.
 //!
 //! In normal use a supervise-mode ft42-jail wraps a jail-mode one, so one
 //! process applies the limits/timeout and the other (after exec: bwrap) is the
@@ -196,7 +197,7 @@ fn kill_group(child: &mut Child) {
     let _ = child.wait();
 }
 
-// --- seccomp (Phase 3, opt-in) ----------------------------------------------
+// --- seccomp (on by default; FT42_SECCOMP=0 opts out) -----------------------
 //
 // A classic-BPF blocklist, passed to bwrap's `--seccomp FD`. bwrap applies it to
 // the sandboxed process only (after its own mount/pivot_root setup), so it never
