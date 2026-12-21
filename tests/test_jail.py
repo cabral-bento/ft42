@@ -231,3 +231,43 @@ def test_describe_diz_a_verdade_sobre_o_modo():
         assert "isolada" in texto
     else:
         assert "NÃO isolada" in texto and "bubblewrap" in texto
+
+
+# ===========================================================================
+#  bwrap present but unable to isolate (restricted user namespaces)
+# ===========================================================================
+
+
+def _bwrap_present_but_powerless(monkeypatch):
+    """bwrap is on PATH, but the probe says it cannot open the namespace."""
+    monkeypatch.setattr(
+        jail.shutil, "which",
+        lambda name: "/usr/bin/bwrap" if name == "bwrap" else None,
+    )
+    monkeypatch.setattr(jail, "_can_isolate", lambda bwrap: False)
+
+
+def test_bwrap_que_nao_isola_e_tratado_como_sem_isolamento(monkeypatch):
+    """The dangerous gap: installed-but-powerless must NOT read as JAILED.
+
+    If it did, the pattern screen (only run in REDIRECTED) would be skipped and
+    bwrap's start-up error would be mistaken for the answer failing.
+    """
+    _bwrap_present_but_powerless(monkeypatch)
+    assert jail.available() is jail.Isolation.REDIRECTED
+
+
+def test_build_command_sem_poder_de_isolar_nao_usa_bwrap(monkeypatch, tmp_path):
+    _bwrap_present_but_powerless(monkeypatch)
+    cmd, env = jail.build_command(tmp_path / "s.sh", tmp_path)
+    assert "bwrap" not in " ".join(cmd)
+    assert cmd[0] == "bash"
+    assert env["HOME"] == str(tmp_path)  # the REDIRECTED net
+
+
+def test_describe_distingue_instalado_mas_sem_isolar(monkeypatch):
+    """doctor must name the real cause, not say 'install bubblewrap'."""
+    _bwrap_present_but_powerless(monkeypatch)
+    texto = jail.describe()
+    assert "NÃO isolada" in texto or "NOT isolated" in texto
+    assert "namespace" in texto.lower()  # the capability message, not "install"

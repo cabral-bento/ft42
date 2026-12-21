@@ -30,8 +30,10 @@ from .idioma import L
 import os
 import re
 import shutil
+import subprocess
 from dataclasses import dataclass
 from enum import Enum
+from functools import lru_cache
 from pathlib import Path
 
 #: System paths the answer needs to see, read-only.
@@ -56,8 +58,39 @@ class Isolation(Enum):
         return self is Isolation.JAILED
 
 
+@lru_cache(maxsize=None)
+def _can_isolate(bwrap: str) -> bool:
+    """Whether `bwrap` can actually create the namespaces, not merely whether it
+    is installed.
+
+    On a system where unprivileged user namespaces are restricted (AppArmor on
+    Ubuntu 24 without the `bwrap-userns-restrict` profile, a hardened container,
+    a kernel with `userns` off), `bwrap` is present but fails at runtime to open
+    the namespace. Checking only for the binary would then claim an isolation we
+    do not have: `describe()` would tell the person they are protected, the
+    pattern screen would be skipped, and every correction would break on bwrap's
+    error — mistaken for the answer failing. So we probe once, with a trivial
+    run, and cache the answer. No timeout: a timeout makes `subprocess` wait in a
+    loop that calls `time.sleep`, which `rendu watch` swaps out for its own; the
+    probe runs `true` and returns at once anyway.
+    """
+    try:
+        proc = subprocess.run(
+            [bwrap, "--ro-bind", "/", "/", "--unshare-all",
+             "--die-with-parent", "true"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return False
+    return proc.returncode == 0
+
+
 def available() -> Isolation:
-    return Isolation.JAILED if shutil.which("bwrap") else Isolation.REDIRECTED
+    bwrap = shutil.which("bwrap")
+    if bwrap and _can_isolate(bwrap):
+        return Isolation.JAILED
+    return Isolation.REDIRECTED
 
 
 def _native() -> tuple[str, str] | None:
@@ -350,6 +383,23 @@ def describe() -> str:
                 extra += L(" com seccomp", " with seccomp")
             return base + extra
         return base
+    if shutil.which("bwrap"):
+        # The binary is there but the probe failed: isolation is really off,
+        # and saying otherwise would be the dangerous lie.
+        return (
+            L("execução NÃO isolada: o `bubblewrap` está instalado mas não "
+            "consegue isolar neste sistema (provavelmente os namespaces de "
+            "utilizador estão restritos — no Ubuntu pelo AppArmor). A rede de "
+            "segurança por padrões está activa, mas não é uma fronteira. Vê "
+            "`kernel.apparmor_restrict_unprivileged_userns` e o perfil "
+            "`bwrap-userns-restrict`.",
+                "execution NOT isolated: `bubblewrap` is installed but cannot "
+                "isolate on this system (unprivileged user namespaces are "
+                "likely restricted — on Ubuntu, by AppArmor). The pattern "
+                "safety net is active, but it is not a boundary. Check "
+                "`kernel.apparmor_restrict_unprivileged_userns` and the "
+                "`bwrap-userns-restrict` profile.")
+        )
     return (
         L("execução NÃO isolada: instala o `bubblewrap` "
         "(`sudo apt install bubblewrap`) para o ft42 proteger o teu sistema",
