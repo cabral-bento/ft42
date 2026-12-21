@@ -19,7 +19,7 @@ on one idea: **never blame correct code**. Every verdict says whose fault it is
 (your code, the test, the exercise or the environment) and never pins it on you
 when the problem is not yours.
 
-**838 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · 776 tests (2,159 cases)**
+**838 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · 779 tests (2,167 cases)**
 
 ## Contents
 
@@ -65,7 +65,7 @@ when the problem is not yours.
 | `norminette` | recommended | the Norm check |
 | `valgrind` | recommended | a second opinion on leaks |
 | `git` | recommended | copying a project while respecting its `.gitignore` |
-| `ft42-jail`, `ft42-packs` | optional | the [native core](#native-core-rust-optional) (Linux x86_64) |
+| `ft42-jail`, `ft42-packs` | optional | the [native core](#native-core-rust-optional): `ft42-jail` on Linux, `ft42-packs` on Linux, macOS and Windows |
 
 On Debian or Ubuntu: `sudo apt install bubblewrap valgrind git`.
 
@@ -258,7 +258,8 @@ ft42 is being ported to Rust step by step, starting with the code that runs
 untrusted student code. Two binaries take over parts of the work. They are
 **optional**: when a binary is absent, or fails in any way, ft42 uses its
 Python path, which behaves the same. Parity tests check this over every
-shipped file. Linux only.
+shipped file. `ft42-jail` is Linux only (`bwrap` and seccomp are Linux
+features); `ft42-packs` is portable and ships for Linux, macOS and Windows.
 
 | Binary | What it does |
 |---|---|
@@ -279,13 +280,18 @@ The isolation boundary is still `bubblewrap`; `ft42-jail` drives it.
 | `FT42_NO_PACKS=1` | always use the Python loaders |
 | `FT42_SECCOMP=0` | turn off the seccomp filter, which is on by default (see [Security](#security)) |
 
-**To install the release binaries:**
+**To install the release binaries** (Linux; on macOS use the `ft42-packs-darwin-*`
+file for your Mac, Intel `x86_64` or Apple Silicon `arm64`):
 
 ```bash
 chmod +x ft42-jail-linux-x86_64 ft42-packs-linux-x86_64
 mv ft42-jail-linux-x86_64 ~/.local/bin/ft42-jail
 mv ft42-packs-linux-x86_64 ~/.local/bin/ft42-packs
 ```
+
+On Windows, rename `ft42-packs-windows-x86_64.exe` to `ft42-packs.exe` and put
+it on your `PATH`. The macOS and Windows builds ship from the release after
+v1.20.0.
 
 When `bwrap` works, `ft42 doctor` says whether `ft42-jail` supervises the runs
 and whether seccomp is on. How to build them is under
@@ -310,7 +316,7 @@ python3 -m pytest                         # the whole suite (takes a few minutes
 python3 -m pytest tests/test_jail.py -q   # one file
 ```
 
-There are 776 test functions (2,159 cases with parametrization); half of them
+There are 779 test functions (2,167 cases with parametrization); half of them
 compile and run real code. Tests that need a missing tool (`bwrap`, `valgrind`,
 `norminette`) or local projects skip themselves.
 
