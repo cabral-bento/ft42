@@ -7,7 +7,8 @@ could not run, `parse` returns None and the caller uses its own `tomllib` path,
 which behaves identically. The binary is optional, like `ft42-jail`.
 
 Resolution order mirrors `runner._helper`: `FT42_PACKS` (an explicit path), a
-copy bundled at `ft42/bin/ft42-packs`, then the PATH. `FT42_NO_PACKS=1` forces
+copy bundled at `ft42/bin/ft42-packs` (`.exe` on Windows), then the PATH.
+`FT42_NO_PACKS=1` forces
 the Python path.
 
 The subprocess runs **without** a timeout, on purpose. A timeout makes
@@ -23,7 +24,11 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
+
+# The compiled parser is ft42-packs on Unix, ft42-packs.exe on Windows.
+_EXE = ".exe" if sys.platform == "win32" else ""
 
 
 def binary() -> Path | None:
@@ -33,10 +38,10 @@ def binary() -> Path | None:
     if override:
         p = Path(override)
         return p if p.is_file() and os.access(p, os.X_OK) else None
-    bundled = Path(__file__).resolve().parents[1] / "bin" / "ft42-packs"
+    bundled = Path(__file__).resolve().parents[1] / "bin" / f"ft42-packs{_EXE}"
     if bundled.is_file() and os.access(bundled, os.X_OK):
         return bundled
-    found = shutil.which("ft42-packs")
+    found = shutil.which(f"ft42-packs{_EXE}")
     return Path(found) if found else None
 
 

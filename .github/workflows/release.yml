@@ -80,11 +80,74 @@ jobs:
           cp rust/ft42-packs/target/release/ft42-packs native/ft42-packs-linux-x86_64
       - uses: actions/upload-artifact@v4
         with:
-          name: native
+          name: native-linux
+          path: native/*
+
+  native-macos:
+    # The ft42-packs parser (Rust) for macOS. It is pure and portable, so it is
+    # built and shipped here; ft42-jail is NOT -- its bwrap/seccomp isolation is
+    # Linux-only. Two native runners, Intel and Apple Silicon, each validating
+    # the binary it builds against the real Python loaders.
+    strategy:
+      matrix:
+        include:
+          - runner: macos-13   # Intel
+            asset: ft42-packs-darwin-x86_64
+          - runner: macos-14   # Apple Silicon
+            asset: ft42-packs-darwin-arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the pack parser (release)
+        run: cargo build --release --manifest-path rust/ft42-packs/Cargo.toml
+      - name: Validate it against the Python loaders before shipping it
+        run: |
+          python -m pip install --upgrade pip pytest
+          FT42_PACKS="$PWD/rust/ft42-packs/target/release/ft42-packs" \
+            python -m pytest tests/test_packs_native.py -q
+      - name: Name it by platform
+        run: |
+          mkdir -p native
+          cp rust/ft42-packs/target/release/ft42-packs native/${{ matrix.asset }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.asset }}
+          path: native/*
+
+  native-windows:
+    # The ft42-packs parser (Rust) for Windows x86_64. Pure/portable, like the
+    # macOS build; ft42-jail is Linux-only and not built here.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the pack parser (release)
+        run: cargo build --release --manifest-path rust/ft42-packs/Cargo.toml
+      - name: Validate it against the Python loaders before shipping it
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip pytest
+          FT42_PACKS="$PWD/rust/ft42-packs/target/release/ft42-packs.exe" \
+            python -m pytest tests/test_packs_native.py -q
+      - name: Name it by platform
+        shell: bash
+        run: |
+          mkdir -p native
+          cp rust/ft42-packs/target/release/ft42-packs.exe native/ft42-packs-windows-x86_64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-windows
           path: native/*
 
   github-release:
-    needs: [build, native-linux]
+    needs: [build, native-linux, native-macos, native-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
