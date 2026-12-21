@@ -29,9 +29,12 @@
 //! profile, which bwrap has), so re-implementing it would be a portability
 //! regression, not a gain.
 //!
-//!   ft42-jail --jail [--bwrap PATH] [--seccomp-blocklist]
+//!   ft42-jail --jail [--bwrap PATH] [--seccomp-blocklist] [--clearenv]
 //!             [--ro DIR]... [--ro-at SRC DST]... [--rw DIR]...
 //!             [--chdir DIR] [--jsetenv K=V]... -- CMD ARGS...
+//!
+//! With `--clearenv` the sandbox starts from an empty environment and gets only
+//! the `--jsetenv` variables, so nothing from the caller leaks in.
 //!
 //! With `--seccomp-blocklist` it also hands bwrap a classic-BPF filter (opt-in,
 //! Phase 3) that denies a few syscalls no exercise needs. See the crate README.
@@ -319,6 +322,7 @@ fn jail_exec() -> ! {
     let mut chdir: Option<String> = None;
     let mut setenvs: Vec<(String, String)> = Vec::new();
     let mut seccomp = false;
+    let mut clearenv = false;
     let mut cmd: Vec<String> = Vec::new();
 
     let mut it = std::env::args().skip(1);
@@ -329,6 +333,7 @@ fn jail_exec() -> ! {
         match arg.as_str() {
             "--jail" => {}
             "--seccomp-blocklist" => seccomp = true,
+            "--clearenv" => clearenv = true,
             "--bwrap" => bwrap = want(&mut it, "--bwrap"),
             "--ro" => ro.push(want(&mut it, "--ro")),
             "--ro-at" => {
@@ -404,6 +409,12 @@ fn jail_exec() -> ! {
     if let Some(d) = &chdir {
         argv.push("--chdir".into());
         argv.push(d.clone());
+    }
+    // Wipe the inherited environment BEFORE re-setting it, so nothing from the
+    // caller (tokens, LD_PRELOAD, an SSH agent socket) reaches the sandbox. The
+    // --setenv entries below are the whole environment the command gets.
+    if clearenv {
+        argv.push("--clearenv".into());
     }
     for (k, v) in &setenvs {
         argv.push("--setenv".into());

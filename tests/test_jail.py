@@ -14,7 +14,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ft42.core import jail  # noqa: E402
+from ft42.core import jail, runner  # noqa: E402
 from ft42.core.shellex import Case, ShellExercise, ShellRunner  # noqa: E402
 from ft42.core.verdict import Fault  # noqa: E402
 
@@ -271,3 +271,54 @@ def test_describe_distingue_instalado_mas_sem_isolar(monkeypatch):
     texto = jail.describe()
     assert "NÃO isolada" in texto or "NOT isolated" in texto
     assert "namespace" in texto.lower()  # the capability message, not "install"
+
+
+# ===========================================================================
+#  A clean environment is an invariant of the jail, not a caller's duty
+# ===========================================================================
+
+
+def test_comando_jaulado_limpa_o_ambiente_classico(monkeypatch, tmp_path):
+    """The classic bwrap line carries --clearenv and re-sets the whole env."""
+    monkeypatch.setattr(jail, "_native", lambda: None)
+    cmd, _ = jail.build_command(tmp_path / "s.sh", tmp_path,
+                                mode=jail.Isolation.JAILED)
+    assert "--clearenv" in cmd
+    joined = " ".join(cmd)
+    for key in ("HOME", "TMPDIR", "PATH", "LC_ALL"):
+        assert f"--setenv {key} " in joined
+
+
+def test_comando_jaulado_limpa_o_ambiente_nativo(monkeypatch, tmp_path):
+    """The native ft42-jail line carries --clearenv and --jsetenv for each var."""
+    monkeypatch.setattr(jail, "_native", lambda: ("/fake/ft42-jail", "/fake/bwrap"))
+    cmd, _ = jail.build_command(tmp_path / "s.sh", tmp_path,
+                                mode=jail.Isolation.JAILED)
+    assert "--clearenv" in cmd
+    assert f"HOME={tmp_path}" in cmd
+    assert any(a.startswith("PATH=") for a in cmd)
+
+
+@jailed
+def test_clearenv_impede_fuga_mesmo_sem_limpo(tmp_path, monkeypatch):
+    """Even if a caller forgets limpo=True, the host env must not reach the answer.
+
+    Regression for the leak measured on 2026-12-21: without --clearenv, running
+    the jailed command with limpo=False handed the whole evaluator environment
+    (SSH_AUTH_SOCK, tokens, LD_PRELOAD) to the sandboxed code.
+    """
+    monkeypatch.setenv("FT42_FAKE_SECRET", "leak-me-12345")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "also-leak-67890")
+    monkeypatch.setenv("LD_PRELOAD", "/tmp/evil.so")
+    script = tmp_path / "s.sh"
+    script.write_text("env\n")
+
+    cmd, env = jail.build_command(script, tmp_path)
+    result = runner.run(cmd, cwd=tmp_path, env=env, limpo=False)
+
+    assert "FT42_FAKE_SECRET" not in result.stdout
+    assert "AWS_SECRET_ACCESS_KEY" not in result.stdout
+    assert "LD_PRELOAD" not in result.stdout
+    # the declared environment is still fully present
+    assert "LC_ALL=C" in result.stdout
+    assert f"HOME={tmp_path}" in result.stdout

@@ -249,6 +249,12 @@ def build_command(
         env["TMPDIR"] = str(workdir)
         return ["bash", str(script), *args], env
 
+    # The environment the sandbox gets, in full. With `--clearenv` the jail
+    # starts empty and receives only these, so nothing from whoever launched
+    # ft42 (tokens, an SSH agent socket, LD_PRELOAD) can reach the answer —
+    # whether or not the caller remembered to run with a clean environment.
+    dentro = {**env, "HOME": str(workdir), "TMPDIR": str(workdir)}
+
     native = _native()
     if native is not None:
         helper, bwrap = native
@@ -257,13 +263,14 @@ def build_command(
             command.append("--seccomp-blocklist")
         command += [
             "--bwrap", bwrap,
+            "--clearenv",
             "--rw", str(workdir),
             "--ro-at", str(script), "/tmp/resposta.sh",
             "--chdir", str(workdir),
-            "--jsetenv", f"HOME={workdir}",
-            "--jsetenv", f"TMPDIR={workdir}",
-            "--", "bash", "/tmp/resposta.sh", *args,
         ]
+        for key, value in dentro.items():
+            command += ["--jsetenv", f"{key}={value}"]
+        command += ["--", "bash", "/tmp/resposta.sh", *args]
         return command, env
 
     command = ["bwrap"]
@@ -286,8 +293,11 @@ def build_command(
         "--bind", str(workdir), str(workdir),
         "--ro-bind", str(script), "/tmp/resposta.sh",
         "--chdir", str(workdir),
-        "--setenv", "HOME", str(workdir),
-        "--setenv", "TMPDIR", str(workdir),
+        "--clearenv",          # empty the environment, then set only `dentro`
+    ]
+    for key, value in dentro.items():
+        command += ["--setenv", key, value]
+    command += [
         "--unshare-all",       # no network, no pids, no system IPC
         "--die-with-parent",   # ft42 dies, this dies with it
         "--new-session",       # prevents terminal tricks
@@ -333,7 +343,9 @@ def envolve(
         command = [helper, "--jail"]
         if _seccomp_on():
             command.append("--seccomp-blocklist")
-        command += ["--bwrap", bwrap]
+        command += ["--bwrap", bwrap, "--clearenv"]
+        for key, value in env.items():
+            command += ["--jsetenv", f"{key}={value}"]
         for extra in so_leitura:
             extra = Path(extra).resolve()
             if extra.exists() and not str(extra).startswith(_SYSTEM_PATHS):
@@ -362,6 +374,11 @@ def envolve(
     command += [
         "--bind", str(gravavel), str(gravavel),
         "--chdir", str(gravavel),
+        "--clearenv",
+    ]
+    for key, value in env.items():
+        command += ["--setenv", key, value]
+    command += [
         "--unshare-all",
         "--die-with-parent",
         "--new-session",
