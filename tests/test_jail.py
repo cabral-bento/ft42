@@ -299,6 +299,39 @@ def test_comando_jaulado_limpa_o_ambiente_nativo(monkeypatch, tmp_path):
     assert any(a.startswith("PATH=") for a in cmd)
 
 
+@pytest.mark.parametrize("native", [None, ("/fake/ft42-jail", "/fake/bwrap")])
+def test_envolve_passa_o_ambiente_do_chamador(monkeypatch, tmp_path, native):
+    """The caller's variables must cross --clearenv, classic and native alike.
+
+    Regression for 2026-12-21: with --clearenv, the ASAN_OPTIONS the exams and
+    projects pass to runner.run() were set on the outer process only, so the
+    program ran ASan with its defaults. Leak detection came back on and the
+    harness's own unfreed malloc (exame/021-max) failed correct references at
+    random; projects also lost their hard_rss_limit_mb memory cap.
+    """
+    monkeypatch.setattr(jail, "_native", lambda: native)
+    asan = "detect_leaks=0:abort_on_error=0:hard_rss_limit_mb=2048"
+    cmd, env = jail.envolve(["./prog"], tmp_path, mode=jail.Isolation.JAILED,
+                            extra_env={"ASAN_OPTIONS": asan})
+    assert "--clearenv" in cmd
+    joined = " ".join(cmd)
+    if native is None:
+        assert f"--setenv ASAN_OPTIONS {asan}" in joined
+    else:
+        assert f"ASAN_OPTIONS={asan}" in cmd
+    assert env["ASAN_OPTIONS"] == asan
+    # the fixed variables are still there
+    assert env["HOME"] == str(tmp_path.resolve())
+
+
+@jailed
+def test_variavel_do_chamador_chega_ao_programa_jaulado(tmp_path):
+    """End to end: a variable passed to runner.run() is seen inside the jail."""
+    result = runner.run(["env"], cwd=tmp_path, jaula=tmp_path,
+                        env={"ASAN_OPTIONS": "detect_leaks=0"})
+    assert "ASAN_OPTIONS=detect_leaks=0" in result.stdout
+
+
 @jailed
 def test_clearenv_impede_fuga_mesmo_sem_limpo(tmp_path, monkeypatch):
     """Even if a caller forgets limpo=True, the host env must not reach the answer.
