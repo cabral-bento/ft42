@@ -91,9 +91,12 @@ jobs:
     strategy:
       matrix:
         include:
-          - runner: macos-13   # Intel
+          # macos-13 and macos-14 are retired: a job on them never gets a
+          # runner and would hold the whole release. macos-15-intel is the
+          # last x86_64 image GitHub publishes.
+          - runner: macos-15-intel   # Intel
             asset: ft42-packs-darwin-x86_64
-          - runner: macos-14   # Apple Silicon
+          - runner: macos-15         # Apple Silicon
             asset: ft42-packs-darwin-arm64
     runs-on: ${{ matrix.runner }}
     steps:
