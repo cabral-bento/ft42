@@ -3,12 +3,19 @@
 A single source of truth: `ft42 --versao`, `doctor` and the README read from here.
 """
 
-VERSION = "1.19.0"
+VERSION = "1.20.0"
 
 #: What changed, from newest to oldest. Each line is a phase of the plan in
 #: docs/ROADMAP.md. The strings themselves are the Portuguese changelog shown to
 #: the user (CHANGELOG_EN below is the English one), so they are product content.
 CHANGELOG = (
+    ("1.20.0", "nucleo nativo em Rust, opcional: o ft42-jail corre cada "
+               "resposta com limites, timeout e um filtro seccomp ligado por "
+               "omissao, e o ft42-packs le todo o conteudo; sem os binarios "
+               "tudo corre em Python como antes. A jaula comeca com o ambiente "
+               "vazio, e o doctor so diz que estas protegido quando o bwrap "
+               "consegue mesmo isolar. O shell/126 deixa de chumbar respostas "
+               "certas, e o README foi reorganizado"),
     ("1.19.0", "seguranca no modo sem bwrap (V4 e V5): a rede de "
                "seguranca passa a apanhar a escrita por redireccao para fora "
                "da pasta (echo x > /home/.../.bashrc), o find ... -delete e o "
@@ -99,6 +106,13 @@ CHANGELOG = (
 #: The English changelog, by version. Portuguese stays in `CHANGELOG`, which is
 #: the original; French falls back to English.
 CHANGELOG_EN = {
+    "1.20.0": "an optional native core in Rust: ft42-jail runs each answer "
+               "with limits, a timeout and a seccomp filter on by default, and "
+               "ft42-packs reads all the content; without the binaries "
+               "everything runs in Python as before. The jail starts from an "
+               "empty environment, and doctor only says you are protected when "
+               "bwrap can really isolate. shell/126 no longer fails correct "
+               "answers, and the README was reorganized",
     "1.19.0": "security in the no-bwrap mode (V4 and V5): the safety "
                "net now catches redirection writes outside the folder "
                "(echo x > /home/.../.bashrc), find ... -delete and the shared "
