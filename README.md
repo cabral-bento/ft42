@@ -72,7 +72,7 @@ On Debian or Ubuntu: `sudo apt install bubblewrap valgrind git`.
 ### From a release (pip)
 
 ```bash
-pip install https://github.com/cabral-bento/ft42/releases/download/v1.20.0/ft42-1.20.0-py3-none-any.whl
+pip install https://github.com/cabral-bento/ft42/releases/download/v2.0.0/ft42-2.0.0-py3-none-any.whl
 ```
 
 Every [release](https://github.com/cabral-bento/ft42/releases) ships a wheel
@@ -158,7 +158,7 @@ the `language` command.
 |---|---|
 | `ft42 drill` | practise exams in a folder, statement and answer in your editor |
 | `ft42 drill --exam` · `--watch` · `--review` · `--weak` | simulator · grade on save · review · train weak spots |
-| `ft42 exam --minutes 180 --rank 02` | timed exam session (ranks 02 to 06) |
+| `ft42 exam --minutes 180 --rank 02` | timed exam session, one exercise per level, answered in your editor (ranks 02 to 06) |
 
 **Projects**
 
@@ -290,8 +290,7 @@ mv ft42-packs-linux-x86_64 ~/.local/bin/ft42-packs
 ```
 
 On Windows, rename `ft42-packs-windows-x86_64.exe` to `ft42-packs.exe` and put
-it on your `PATH`. The macOS and Windows builds ship from the release after
-v1.20.0.
+it on your `PATH`. The macOS and Windows builds ship since v2.0.0.
 
 When `bwrap` works, `ft42 doctor` says whether `ft42-jail` supervises the runs
 and whether seccomp is on. How to build them is under
