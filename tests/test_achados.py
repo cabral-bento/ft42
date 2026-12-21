@@ -137,15 +137,18 @@ def test_um_numero_invalido_vem_na_lingua_pedida(capsys):
 
 
 def test_o_rank_aceita_um_digito(capsys, monkeypatch):
-    from ft42 import app, cli
+    from ft42 import rendu
 
+    #: The exam delegates to the drill's exam flow; `--rank 2` must reach it as
+    #: the two-digit "02" the ids use.
     vistos = []
-    monkeypatch.setattr(app, "run", lambda ctx, ecra, **_: vistos.append(ecra) or 0)
+    monkeypatch.setattr(rendu, "cmd_rendu",
+                        lambda ctx, args: vistos.append(args) or 0)
     codigo, out, err = _corre(capsys, "--no-clear", "exam", "--rank", "2",
                               "--minutes", "1")
     assert codigo == 0, err
     assert "no rank 2" not in out + err
-    assert vistos and vistos[0].name == "exame/02"
+    assert vistos and vistos[0].track == "exame" and vistos[0].rank == "02"
 
 
 @pytest.mark.parametrize("pedido, conceito", [

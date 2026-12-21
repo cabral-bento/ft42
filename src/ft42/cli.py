@@ -344,20 +344,20 @@ def resolver_conceito_qualquer(ctx: app.Context, pedido: str) -> str | None:
     return None
 
 
-def cmd_exame(ctx: app.Context, rank: str, minutos: int, clear: bool) -> int:
-    """A timed exam session.
+def cmd_exame(ctx: app.Context, rank: str, minutos: int) -> int:
+    """`ft42 exam`: a timed exam, run through the drill's folder + editor flow.
 
-    The real exam is timed, and practising without a clock trains the wrong
-    part: knowing how to solve an exercise in twenty minutes is different from
-    knowing how to solve it.
+    Typing a whole C file at a terminal prompt was a maze, so the exam reuses
+    `drill`'s exam mode: the exercise is written to a folder, you answer in your
+    own editor, and `grademe` compiles and runs the tests — one exercise per
+    level, against the clock.
     """
     #: `--rank 2` is rank 02: the ids have two digits, whoever types does not
     #: have to know that.
     rank = rank.strip()
     if rank.isdigit():
         rank = f"{int(rank):02d}"
-    pool = [e for e in ctx.exame if e.id.startswith(f"exame/{rank}")]
-    if not pool:
+    if not any(e.id.startswith(f"exame/{rank}") for e in ctx.exame):
         ranks = sorted({e.id.split("/")[1][:2] for e in ctx.exame})
         print(ctx.palette.red(" " + L(f"não há exercícios do rank {rank}",
                                       f"there are no rank {rank} exercises")))
@@ -365,37 +365,12 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int, clear: bool) -> int:
                                          "disponibles : ") + ", ".join(ranks)))
         return 1
 
-    #: It used to refuse when nothing was within reach. Nothing is locked: it
-    #: warns and lets you in, which is what the menu also does.
-    disponivel = [e for e in pool if ctx.learner.can_do(e.id)]
-
-    canvas = ctx.canvas()
-    canvas.title(L(f"Exame rank {rank}  —  {minutos} minutos",
-                   f"Exam rank {rank}  —  {minutos} minutes"))
-    canvas.blank()
-    quantos = (L(f"{len(disponivel)} exercício(s) ao teu alcance",
-                 f"{len(disponivel)} exercise(s) within your reach")
-               if disponivel else
-               L(f"Os {len(pool)} exercícios deste rank vêm acima de onde "
-                 "estás",
-                 f"The {len(pool)} exercises of this rank come above where "
-                 "you are"))
-    canvas.text(L(
-        f"{quantos}. O cronómetro aparece no cabeçalho e, quando acabar, a "
-        "sessão termina — como no exame real. O progresso fica guardado de "
-        "qualquer forma.",
-        f"{quantos}. The clock shows in the header and, when it runs out, "
-        "the session ends — like the real exam. Your progress is saved "
-        "either way."),
-        indent="  ",
-    )
-    canvas.blank()
-    canvas.show(clear=False)
-
-    ctx.start_clock(minutos)
-    return app.run(ctx, screens.Track(f"exame/{rank}",
-                                      L("exame", "exam") + f" {rank}"),
-                   clear=clear)
+    from argparse import Namespace
+    return rendu.cmd_rendu(ctx, Namespace(
+        dir=None, track="exame", rank=rank, minutes=minutos,
+        exam=True, review=False, weak=False, random=False, in_order=False,
+        status=False, next=False, grade=False, watch=False,
+    ))
 
 
 def resolver_conceito(
@@ -1002,7 +977,7 @@ def _main(args) -> int:
             return cmd_declarar(ctx, args)
 
         if args.command == "exam":
-            return cmd_exame(ctx, args.rank, args.minutos, clear)
+            return cmd_exame(ctx, args.rank, args.minutos)
 
         if args.command == "drill":
             return rendu.cmd_rendu(ctx, args)

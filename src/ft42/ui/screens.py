@@ -452,12 +452,12 @@ DURACAO_EXAME = 180
 
 
 class ExamSetup(nav.Base):
-    """Start a timed session from the menu.
+    """The exam entry in the menu — now a signpost, not the session itself.
 
-    The exam mode has existed since 0.6.0 and could only be reached through the
-    `ft42 exam` command: whoever never read the README did not know the tool
-    had it. In a tool whose first priority is navigation, a part that only
-    exists for whoever already knows it exists does not count.
+    Exams used to be typed inside the app, but writing a whole C file at a
+    prompt was a maze. They now run through `drill`'s folder + editor flow,
+    which does not live inside the TUI — so this screen explains the exam and
+    hands over the command (`ft42 exam`) instead of hosting the session.
     """
 
     crumb = "crumb.cronometro"
@@ -485,12 +485,16 @@ class ExamSetup(nav.Base):
             self.page.replace(self._rows(ctx))
 
         canvas.text(L(
-            f"Uma sessão de **{self.minutos} minutos**. O cronómetro aparece no "
-            "cabeçalho e, quando o tempo acabar, a sessão termina — como no "
-            "exame real. O progresso fica guardado de qualquer forma.",
-            f"A **{self.minutos}-minute** session. The clock shows in the header "
-            "and, when time runs out, the session ends — like the real exam. "
-            "Your progress is saved either way."),
+            "O exame corre numa **pasta com o teu editor**, como o exame real: "
+            "o enunciado fica num ficheiro, respondes no teu editor e `grademe` "
+            "compila e corre os testes — um por nível, contra o relógio.",
+            "The exam runs in a **folder with your editor**, like the real one: "
+            "the subject goes to a file, you answer in your editor and `grademe` "
+            "compiles and runs the tests — one per level, against the clock.",
+            "L'examen se déroule dans un **dossier avec ton éditeur**, comme le "
+            "vrai : l'énoncé va dans un fichier, tu réponds dans ton éditeur et "
+            "`grademe` compile et lance les tests — un par niveau, contre la "
+            "montre."),
             indent="  ",
         )
         canvas.blank().label(L("de que rank", "which rank", "quel rang"))
@@ -506,11 +510,11 @@ class ExamSetup(nav.Base):
         canvas.options(rows)
         canvas.blank()
         canvas.text(L(
-            "Escreve o número do rank. Na linha de comandos é "
+            "Sai (q) e corre na linha de comandos, por exemplo "
             "`ft42 exam --rank 03 --minutes 120`.",
-            "Type the number of the rank. On the command line it is "
+            "Quit (q) and run it on the command line, e.g. "
             "`ft42 exam --rank 03 --minutes 120`.",
-            "Tape le numéro du rank. En ligne de commande : "
+            "Quitte (q) et lance-le en ligne de commande, p. ex. "
             "`ft42 exam --rank 03 --minutes 120`."),
             indent="  ",
         )
@@ -522,18 +526,13 @@ class ExamSetup(nav.Base):
             escolhido = self.page.pick(action)
             if escolhido is None:
                 return nav.stay(L("Esse número não está na lista.", "That number is not on the list.", "Ce numéro n'est pas dans la liste."))
-            rank, _, livres = escolhido
-            ctx.start_clock(self.minutos)
-            #: A whole rank above the level is no reason to refuse — and it is
-            #: no longer a reason for anything: nothing is locked. What it is
-            #: gets said, and in you go.
-            aviso = ("" if livres else L(
-                     "Estes exercícios vêm acima de onde estás. Entra "
-                     "mesmo assim: cada um avisa do que exige.",
-                     "These exercises come above where you are. Go in "
-                     "anyway: each one tells you what it needs."))
-            return nav.Step(nav.Outcome.PUSH,
-                            Track(f"exame/{rank}", L("exame", "exam", "examen") + f" {rank}"), aviso)
+            rank, _, _ = escolhido
+            #: The exam is a folder+editor flow now, which does not live inside
+            #: the TUI; the screen hands over the exact command instead.
+            return nav.stay(L(
+                f"Para esse: sai (q) e corre `ft42 exam --rank {rank}`.",
+                f"For that one: quit (q) and run `ft42 exam --rank {rank}`.",
+                f"Pour celui-ci : quitte (q) et lance `ft42 exam --rank {rank}`."))
         if action is keys.Act.NEXT_PAGE:
             self.page.next()
             return nav.STAY

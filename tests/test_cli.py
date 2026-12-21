@@ -801,29 +801,30 @@ def test_instalador_liga_em_vez_de_copiar():
 # ===========================================================================
 
 
-def test_exame_cronometrado_mostra_o_relogio(db, capsys, monkeypatch):
-    """The real exam is timed, and practising without a clock trains the wrong
-    part: knowing how to solve an exercise in twenty minutes is different from
-    knowing how to solve it."""
+def test_exame_arranca_na_pasta_com_relogio(db, capsys, monkeypatch, tmp_path):
+    """`ft42 exam` runs the drill folder+editor flow: the subject is written to
+    a folder and the clock shows — no typing a C file at a prompt."""
     unlock_all_but_exams(db)
-    typing(monkeypatch)
+    monkeypatch.setattr("ft42.rendu.PASTA", tmp_path / "exam")
+    typing(monkeypatch)  # quit the drill prompt at once
     main(["--db", str(db), "--no-color", "--no-clear",
           "exam", "--minutes", "180", "--rank", "02"])
     out = capsys.readouterr().out
-    assert "Exame rank 02" in out
-    assert "180 minutos" in out
     assert "⏱" in out
+    assert "grademe" in out
+    assert (tmp_path / "exam" / "subject" / "subject.txt").exists()
 
 
-def test_fim_do_tempo_encerra_a_sessao(db, capsys, monkeypatch):
+def test_exame_passa_o_limite_de_tempo_ao_relogio(db, capsys, monkeypatch, tmp_path):
+    """`--minutes` sets the exam clock. Running the clock to zero is the drill's
+    job, covered by test_rendu's test_o_tempo_acaba."""
     unlock_all_but_exams(db)
-    typing(monkeypatch, "")
-    code = main(["--db", str(db), "--no-color", "--no-clear",
-                 "exam", "--minutes", "0", "--rank", "02"])
+    monkeypatch.setattr("ft42.rendu.PASTA", tmp_path / "exam")
+    typing(monkeypatch)
+    main(["--db", str(db), "--no-color", "--no-clear",
+          "exam", "--minutes", "5", "--rank", "02"])
     out = capsys.readouterr().out
-    assert code == 0
-    assert "O tempo acabou" in out
-    assert "progresso ficou guardado" in out
+    assert "⏱ 4:" in out  # a fresh 5-minute clock reads 4:59
 
 
 def test_rank_inexistente_lista_os_que_ha(db, capsys):
@@ -833,14 +834,13 @@ def test_rank_inexistente_lista_os_que_ha(db, capsys):
     assert "disponíveis" in out
 
 
-def test_exame_acima_do_nivel_avisa_e_deixa_entrar(db, capsys, monkeypatch):
-    """It refused when nothing was within reach. Nothing is locked: it warns."""
+def test_exame_entra_mesmo_acima_do_nivel(db, capsys, monkeypatch, tmp_path):
+    """Nothing is locked: the exam starts even with no progress at all."""
+    monkeypatch.setattr("ft42.rendu.PASTA", tmp_path / "exam")
     typing(monkeypatch)
     assert main(["--db", str(db), "--no-color", "--no-clear",
                  "exam", "--rank", "02"]) == 0
-    out = capsys.readouterr().out
-    assert "acima de onde estás" in out
-    assert "⏱" in out
+    assert (tmp_path / "exam" / "subject" / "subject.txt").exists()
 
 
 def test_sem_cronometro_nao_ha_relogio(db, capsys, monkeypatch):
@@ -1018,22 +1018,19 @@ def test_o_menu_nao_muda_de_forma_com_o_progresso(db, capsys, monkeypatch):
     assert f"{quantos}/{quantos}" in out
 
 
-def test_o_exame_cronometrado_arranca_do_menu(db, capsys, monkeypatch):
-    """The exam mode existed since 0.6.0 and was only reachable by the command.
-
-    In a tool whose first priority is navigation, a part that only exists for
-    whoever already knows it exists does not count.
+def test_o_exame_no_menu_aponta_para_o_comando(db, capsys, monkeypatch):
+    """The exam left the TUI: its menu entry explains the folder+editor flow
+    and hands over the command, instead of hosting the in-app session.
     """
     typing(monkeypatch, menu(db, "cronometro"))
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
-    assert "DE QUE RANK" in out
-    assert "180 minutos" in out
     assert "rank 02" in out
-    assert "⏱" not in out, "o relógio só arranca quando se escolhe o rank"
+    assert "ft42 exam" in out
+    assert "⏱" not in out, "the clock lives in the session now, not this screen"
 
 
-def test_escolher_o_rank_poe_o_relogio_a_contar(db, capsys, monkeypatch):
+def test_escolher_o_rank_no_menu_da_o_comando(db, capsys, monkeypatch):
     from ft42.core.cpack import load_c_pack
 
     #: The rank is chosen by position in the list, and the list grew when rank
@@ -1043,12 +1040,8 @@ def test_escolher_o_rank_poe_o_relogio_a_contar(db, capsys, monkeypatch):
     typing(monkeypatch, menu(db, "cronometro"), str(ranks.index("02") + 1))
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
-    assert "⏱" in out
-    assert "exame 02" in out
-    #: A whole rank above the level warns and lets you in. The command refused,
-    #: and it was the same wall.
-    assert "acima de onde estás" in out
-    assert "mesmo assim" in out
+    assert "ft42 exam --rank 02" in out
+    assert "⏱" not in out
 
 
 def test_um_numero_num_ecra_sem_lista_nao_rebenta(db, capsys, monkeypatch):
