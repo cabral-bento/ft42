@@ -72,13 +72,13 @@ On Debian or Ubuntu: `sudo apt install bubblewrap valgrind git`.
 ### From a release (pip)
 
 ```bash
-pip install https://github.com/cabral-bento/ft42/releases/download/v1.19.0/ft42-1.19.0-py3-none-any.whl
+pip install https://github.com/cabral-bento/ft42/releases/download/v1.20.0/ft42-1.20.0-py3-none-any.whl
 ```
 
 Every [release](https://github.com/cabral-bento/ft42/releases) ships a wheel
 (`.whl`) and a source archive (`.tar.gz`); the content is inside the wheel,
-which stays pure Python. Releases after v1.19.0 also attach the native core as
-separate files (see [Native core](#native-core-rust-optional)).
+which stays pure Python. Since v1.20.0, every release also attaches the native
+core as separate files (see [Native core](#native-core-rust-optional)).
 
 ### From source
 
