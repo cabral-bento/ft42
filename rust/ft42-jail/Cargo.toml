@@ -1,6 +1,6 @@
 [package]
 name = "ft42-jail"
-version = "1.20.0"
+version = "2.0.0"
 edition = "2021"
 rust-version = "1.70"
 description = "ft42's execution supervisor: resource limits, a timeout and output caps around one isolated run."
