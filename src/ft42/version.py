@@ -3,12 +3,18 @@
 A single source of truth: `ft42 --versao`, `doctor` and the README read from here.
 """
 
-VERSION = "1.20.0"
+VERSION = "1.21.0"
 
 #: What changed, from newest to oldest. Each line is a phase of the plan in
 #: docs/ROADMAP.md. The strings themselves are the Portuguese changelog shown to
 #: the user (CHANGELOG_EN below is the English one), so they are product content.
 CHANGELOG = (
+    ("1.21.0", "os comandos e as flags passam a ter so nome ingles -- os "
+               "aliases bilingues sairam, mas o conteudo e a ajuda continuam "
+               "nas tres linguas; o exame cronometrado deixa de se escrever "
+               "dentro da app e passa a correr como o drill, numa pasta e no "
+               "teu editor com o grademe a corrigir; e o ft42-packs passa a "
+               "ter binarios para macOS e Windows, alem do Linux"),
     ("1.20.0", "nucleo nativo em Rust, opcional: o ft42-jail corre cada "
                "resposta com limites, timeout e um filtro seccomp ligado por "
                "omissao, e o ft42-packs le todo o conteudo; sem os binarios "
@@ -106,6 +112,12 @@ CHANGELOG = (
 #: The English changelog, by version. Portuguese stays in `CHANGELOG`, which is
 #: the original; French falls back to English.
 CHANGELOG_EN = {
+    "1.21.0": "commands and flags now have English names only -- the bilingual "
+              "aliases are gone, but the content and help stay in all three "
+              "languages; the timed exam is no longer typed inside the app and "
+              "runs like the drill, in a folder and in your editor with grademe "
+              "grading it; and ft42-packs now ships binaries for macOS and "
+              "Windows as well as Linux",
     "1.20.0": "an optional native core in Rust: ft42-jail runs each answer "
                "with limits, a timeout and a seccomp filter on by default, and "
                "ft42-packs reads all the content; without the binaries "
