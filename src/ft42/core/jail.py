@@ -262,16 +262,16 @@ def build_command(
         helper, bwrap = native
         command = [helper, "--jail"]
         if _seccomp_on():
-            command.append("--seccomp-blocklist")
+            command.append("--seccomp")
         command += [
             "--bwrap", bwrap,
             "--clearenv",
             "--rw", str(workdir),
-            "--ro-at", str(script), "/tmp/resposta.sh",
+            "--ro-bind", str(script), "/tmp/resposta.sh",
             "--chdir", str(workdir),
         ]
         for key, value in dentro.items():
-            command += ["--jsetenv", f"{key}={value}"]
+            command += ["--setenv", f"{key}={value}"]
         command += ["--", "bash", "/tmp/resposta.sh", *args]
         return command, env
 
@@ -344,10 +344,10 @@ def envolve(
         helper, bwrap = native
         command = [helper, "--jail"]
         if _seccomp_on():
-            command.append("--seccomp-blocklist")
+            command.append("--seccomp")
         command += ["--bwrap", bwrap, "--clearenv"]
         for key, value in env.items():
-            command += ["--jsetenv", f"{key}={value}"]
+            command += ["--setenv", f"{key}={value}"]
         for extra in so_leitura:
             extra = Path(extra).resolve()
             if extra.exists() and not str(extra).startswith(_SYSTEM_PATHS):

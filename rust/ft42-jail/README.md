@@ -22,7 +22,7 @@ In normal use a supervise-mode process wraps a jail-mode one, so the limits and
 the sandbox are one pipeline:
 `ft42-jail(limits) -> ft42-jail(--jail) -> bwrap -> CMD`.
 
-**Phase 3 — seccomp (on by default).** With `--seccomp-blocklist`, jail mode
+**Phase 3 — seccomp (on by default).** With `--seccomp`, jail mode
 passes a classic-BPF filter to bwrap's `--seccomp`, applied to the sandboxed
 process only. It is a blocklist (default ALLOW) of a handful of syscalls no 42
 exercise uses — mount/umount2, pivot_root, swap, reboot, kernel modules, kexec,
@@ -59,14 +59,14 @@ FT42_JAIL=$(pwd)/target/release/ft42-jail python -m pytest tests/test_jail_helpe
 Supervise mode (no `--jail`):
 
 ```
-ft42-jail --cwd DIR --timeout-ms N --out-cap BYTES
-          [--mem BYTES] [--fsize BYTES]
-          --stdout FILE --stderr FILE -- CMD ARGS...
+ft42-jail --cwd DIR --timeout-ms N --max-output BYTES
+          [--max-memory BYTES] [--max-file-size BYTES]
+          --stdout-file FILE --stderr-file FILE -- CMD ARGS...
 ```
 
 - The child inherits this process's environment (the caller sets it) and this
   process's stdin.
-- The child's stdout/stderr are captured, each capped at `--out-cap`, and
+- The child's stdout/stderr are captured, each capped at `--max-output`, and
   written to the two files.
 - A single JSON object is printed to stdout:
   `{"exit":<int|null>,"signal":<int|null>,"timed_out":<bool>,"overflow":<bool>,"spawn_error":<bool>}`.
@@ -76,14 +76,14 @@ it, replacing itself. No output is captured and no JSON is printed — a
 supervise-mode parent does that.
 
 ```
-ft42-jail --jail [--bwrap PATH] [--seccomp-blocklist] [--clearenv]
-          [--ro DIR]... [--ro-at SRC DST]... [--rw DIR]...
-          [--chdir DIR] [--jsetenv K=V]... -- CMD ARGS...
+ft42-jail --jail [--bwrap PATH] [--seccomp] [--clearenv]
+          [--ro DIR]... [--ro-bind SRC DST]... [--rw DIR]...
+          [--chdir DIR] [--setenv K=V]... -- CMD ARGS...
 ```
 
-- `--ro DIR` binds `DIR` read-only at the same path; `--ro-at SRC DST` binds
+- `--ro DIR` binds `DIR` read-only at the same path; `--ro-bind SRC DST` binds
   `SRC` read-only at `DST`; `--rw DIR` is the only writable bind.
-- `--clearenv` empties the sandbox environment before the `--jsetenv` variables
+- `--clearenv` empties the sandbox environment before the `--setenv` variables
   are set, so nothing from the caller (tokens, an SSH agent socket, LD_PRELOAD)
   leaks in; ft42 always passes it.
 - The read-only system paths, `/proc`, `/dev`, the `/tmp` tmpfs and the

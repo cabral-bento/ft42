@@ -8,12 +8,12 @@
 //! process group. The Python caller builds the command, the environment and the
 //! stdin, and reads back the captured streams and the exit status.
 //!
-//!   ft42-jail --cwd DIR --timeout-ms N --out-cap BYTES
-//!             [--mem BYTES] [--fsize BYTES]
-//!             --stdout FILE --stderr FILE -- CMD ARGS...
+//!   ft42-jail --cwd DIR --timeout-ms N --max-output BYTES
+//!             [--max-memory BYTES] [--max-file-size BYTES]
+//!             --stdout-file FILE --stderr-file FILE -- CMD ARGS...
 //!   - the child inherits THIS process's environment (the caller sets it);
 //!   - this process's stdin is forwarded to the child;
-//!   - the child's stdout/stderr are captured, each capped at --out-cap, and
+//!   - the child's stdout/stderr are captured, each capped at --max-output, and
 //!     written to the two files;
 //!   - a single JSON object is printed to stdout:
 //!       {"exit":<int|null>,"signal":<int|null>,
@@ -29,14 +29,14 @@
 //! profile, which bwrap has), so re-implementing it would be a portability
 //! regression, not a gain.
 //!
-//!   ft42-jail --jail [--bwrap PATH] [--seccomp-blocklist] [--clearenv]
-//!             [--ro DIR]... [--ro-at SRC DST]... [--rw DIR]...
-//!             [--chdir DIR] [--jsetenv K=V]... -- CMD ARGS...
+//!   ft42-jail --jail [--bwrap PATH] [--seccomp] [--clearenv]
+//!             [--ro DIR]... [--ro-bind SRC DST]... [--rw DIR]...
+//!             [--chdir DIR] [--setenv K=V]... -- CMD ARGS...
 //!
 //! With `--clearenv` the sandbox starts from an empty environment and gets only
-//! the `--jsetenv` variables, so nothing from the caller leaks in.
+//! the `--setenv` variables, so nothing from the caller leaks in.
 //!
-//! With `--seccomp-blocklist` it also hands bwrap a classic-BPF filter (on by
+//! With `--seccomp` it also hands bwrap a classic-BPF filter (on by
 //! default from the Python side, `FT42_SECCOMP=0` opts out) that denies a few
 //! syscalls no exercise needs. See the crate README.
 //!
@@ -98,27 +98,27 @@ fn parse() -> Args {
                     .parse()
                     .unwrap_or_else(|_| fail("--timeout-ms must be an integer"))
             }
-            "--out-cap" => {
-                a.out_cap = want(&mut it, "--out-cap")
+            "--max-output" => {
+                a.out_cap = want(&mut it, "--max-output")
                     .parse()
-                    .unwrap_or_else(|_| fail("--out-cap must be an integer"))
+                    .unwrap_or_else(|_| fail("--max-output must be an integer"))
             }
-            "--mem" => {
+            "--max-memory" => {
                 a.mem = Some(
-                    want(&mut it, "--mem")
+                    want(&mut it, "--max-memory")
                         .parse()
-                        .unwrap_or_else(|_| fail("--mem must be an integer")),
+                        .unwrap_or_else(|_| fail("--max-memory must be an integer")),
                 )
             }
-            "--fsize" => {
+            "--max-file-size" => {
                 a.fsize = Some(
-                    want(&mut it, "--fsize")
+                    want(&mut it, "--max-file-size")
                         .parse()
-                        .unwrap_or_else(|_| fail("--fsize must be an integer")),
+                        .unwrap_or_else(|_| fail("--max-file-size must be an integer")),
                 )
             }
-            "--stdout" => a.stdout_file = want(&mut it, "--stdout"),
-            "--stderr" => a.stderr_file = want(&mut it, "--stderr"),
+            "--stdout-file" => a.stdout_file = want(&mut it, "--stdout-file"),
+            "--stderr-file" => a.stderr_file = want(&mut it, "--stderr-file"),
             "--" => {
                 a.cmd = it.by_ref().collect();
                 break;
@@ -130,7 +130,7 @@ fn parse() -> Args {
         fail("no command after --");
     }
     if a.stdout_file.is_empty() || a.stderr_file.is_empty() {
-        fail("--stdout and --stderr are required");
+        fail("--stdout-file and --stderr-file are required");
     }
     a
 }
@@ -333,22 +333,22 @@ fn jail_exec() -> ! {
     while let Some(arg) = it.next() {
         match arg.as_str() {
             "--jail" => {}
-            "--seccomp-blocklist" => seccomp = true,
+            "--seccomp" => seccomp = true,
             "--clearenv" => clearenv = true,
             "--bwrap" => bwrap = want(&mut it, "--bwrap"),
             "--ro" => ro.push(want(&mut it, "--ro")),
-            "--ro-at" => {
-                let src = want(&mut it, "--ro-at");
-                let dst = want(&mut it, "--ro-at");
+            "--ro-bind" => {
+                let src = want(&mut it, "--ro-bind");
+                let dst = want(&mut it, "--ro-bind");
                 ro_at.push((src, dst));
             }
             "--rw" => rw.push(want(&mut it, "--rw")),
             "--chdir" => chdir = Some(want(&mut it, "--chdir")),
-            "--jsetenv" => {
-                let kv = want(&mut it, "--jsetenv");
+            "--setenv" => {
+                let kv = want(&mut it, "--setenv");
                 match kv.split_once('=') {
                     Some((k, v)) => setenvs.push((k.to_string(), v.to_string())),
-                    None => fail("--jsetenv needs K=V"),
+                    None => fail("--setenv needs K=V"),
                 }
             }
             "--" => {
@@ -388,7 +388,7 @@ fn jail_exec() -> ! {
     }
     argv.extend(["--proc".into(), "/proc".into()]);
     argv.extend(["--dev".into(), "/dev".into()]);
-    // tmpfs on /tmp BEFORE any --ro-at that targets /tmp (e.g. the answer
+    // tmpfs on /tmp BEFORE any --ro-bind that targets /tmp (e.g. the answer
     // script bound to /tmp/resposta.sh), so the bind lands on the tmpfs.
     argv.extend(["--tmpfs".into(), "/tmp".into()]);
     for r in &ro {

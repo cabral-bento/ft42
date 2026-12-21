@@ -290,7 +290,7 @@ def test_comando_jaulado_limpa_o_ambiente_classico(monkeypatch, tmp_path):
 
 
 def test_comando_jaulado_limpa_o_ambiente_nativo(monkeypatch, tmp_path):
-    """The native ft42-jail line carries --clearenv and --jsetenv for each var."""
+    """The native ft42-jail line carries --clearenv and --setenv for each var."""
     monkeypatch.setattr(jail, "_native", lambda: ("/fake/ft42-jail", "/fake/bwrap"))
     cmd, _ = jail.build_command(tmp_path / "s.sh", tmp_path,
                                 mode=jail.Isolation.JAILED)

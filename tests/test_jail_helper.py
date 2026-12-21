@@ -171,10 +171,10 @@ def test_seccomp_flag_on_by_default(with_helper, monkeypatch):
     """The blocklist is added by default; FT42_SECCOMP=0 opts out."""
     monkeypatch.delenv("FT42_SECCOMP", raising=False)
     on, _ = jail.build_command(Path("/x/s.sh"), Path("/tmp"), ())
-    assert on[1] == "--jail" and on[2] == "--seccomp-blocklist"
+    assert on[1] == "--jail" and on[2] == "--seccomp"
     monkeypatch.setenv("FT42_SECCOMP", "0")
     off, _ = jail.build_command(Path("/x/s.sh"), Path("/tmp"), ())
-    assert "--seccomp-blocklist" not in off
+    assert "--seccomp" not in off
 
 
 @needs_jail

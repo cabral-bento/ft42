@@ -231,17 +231,17 @@ def _run_via_helper(
         hv: list[str] = [
             str(helper),
             "--timeout-ms", str(int(timeout * 1000)),
-            "--out-cap", str(LIMITE_SAIDA),
-            "--stdout", out_f,
-            "--stderr", err_f,
+            "--max-output", str(LIMITE_SAIDA),
+            "--stdout-file", out_f,
+            "--stderr-file", err_f,
         ]
         if cwd is not None:
             hv += ["--cwd", str(cwd)]
         if limites is not None:
             if limites.memoria is not None:
-                hv += ["--mem", str(limites.memoria)]
+                hv += ["--max-memory", str(limites.memoria)]
             if limites.ficheiro is not None:
-                hv += ["--fsize", str(limites.ficheiro)]
+                hv += ["--max-file-size", str(limites.ficheiro)]
         hv += ["--", *command]
         try:
             proc = subprocess.run(
