@@ -19,7 +19,7 @@ on one idea: **never blame correct code**. Every verdict says whose fault it is
 (your code, the test, the exercise or the environment) and never pins it on you
 when the problem is not yours.
 
-**838 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · 773 tests (2,156 cases)**
+**838 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · 776 tests (2,159 cases)**
 
 ## Contents
 
@@ -239,9 +239,15 @@ ft42 **says it is not a security boundary**. It never claims a protection it
 does not have, and a sandbox that fails to start is never mistaken for your
 answer failing.
 
-Inside the sandbox, `FT42_SECCOMP=1` also blocks a few syscalls no exercise
-needs (`ptrace`, `mount`, `bpf`, ...). It is off by default and needs the
-native [`ft42-jail`](#native-core-rust-optional).
+The sandbox starts from an **empty environment**: only the variables an exercise
+needs (`PATH`, `HOME`, `TMPDIR`, `LANG`, `TERM`, ...) are set, so nothing from
+your session (tokens, `SSH_AUTH_SOCK`, `LD_PRELOAD`) gets in.
+
+With the native [`ft42-jail`](#native-core-rust-optional), a **seccomp filter is
+on by default**: it denies about twenty privileged syscalls no exercise uses
+(`mount`, kernel modules, `kexec`, `bpf`, ...) with an error instead of a crash.
+`ptrace` is left allowed on purpose, so AddressSanitizer's leak check keeps
+working. `FT42_SECCOMP=0` turns the filter off.
 
 Report an isolation escape privately: see [SECURITY.md](SECURITY.md). The log of
 attacks carried out against ft42 itself is in
@@ -272,7 +278,7 @@ The isolation boundary is still `bubblewrap`; `ft42-jail` drives it.
 |---|---|
 | `FT42_NO_JAIL=1` | always use the Python runner |
 | `FT42_NO_PACKS=1` | always use the Python loaders |
-| `FT42_SECCOMP=1` | turn on the seccomp filter (see [Security](#security)) |
+| `FT42_SECCOMP=0` | turn off the seccomp filter, which is on by default (see [Security](#security)) |
 
 **To install the release binaries:**
 
@@ -305,7 +311,7 @@ python3 -m pytest                         # the whole suite (takes a few minutes
 python3 -m pytest tests/test_jail.py -q   # one file
 ```
 
-There are 773 test functions (2,156 cases with parametrization); half of them
+There are 776 test functions (2,159 cases with parametrization); half of them
 compile and run real code. Tests that need a missing tool (`bwrap`, `valgrind`,
 `norminette`) or local projects skip themselves.
 
