@@ -23,7 +23,6 @@ import ast
 import shlex
 import shutil
 import tempfile
-import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -31,6 +30,7 @@ from . import jail, runner
 from .content import DEFAULT_PACKS
 from .curriculum import Item, Level
 from .idioma import L
+from .toml import tomllib
 from .verdict import Fault, Finding, Report, Severity
 
 #: Time per case. Generous: a badly-written loop should time out, not a

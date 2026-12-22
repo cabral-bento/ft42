@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from .idioma import L
 
-import tomllib
 from pathlib import Path
 
 from . import packsnative
 from .curriculum import Item, Level
 from .makeex import MakeCase, MakeExercise
+from .toml import tomllib
 
 DEFAULT_MAKE_PACK = Path(__file__).resolve().parents[1] / "packs" / "make"
 

@@ -71,14 +71,14 @@ def test_corre_atraves_de_uma_ligacao(tmp_path):
 
 
 def test_um_python_antigo_diz_o_que_falta(tmp_path):
-    """It was a traceback ending in `No module named 'tomllib'`."""
-    programa = ("import sys, runpy; sys.version_info = (3, 10, 12, 'final', 0);"
+    """One line, instead of a traceback from the middle of an import."""
+    programa = ("import sys, runpy; sys.version_info = (3, 9, 12, 'final', 0);"
                 f"sys.argv = [{str(ARRANCADOR)!r}];"
                 f"runpy.run_path({str(ARRANCADOR)!r}, run_name='__main__')")
     r = corre([sys.executable, "-c", programa], cwd=tmp_path)
     assert r.returncode == 1
-    assert "needs Python 3.11 or newer" in r.stderr
-    assert "Python 3.10" in r.stderr
+    assert "needs Python 3.10 or newer" in r.stderr
+    assert "Python 3.9" in r.stderr
     assert "Traceback" not in r.stderr
 
 

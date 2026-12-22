@@ -6,19 +6,20 @@ missing in the two source tools, where the exercise lists were written by hand
 inside the scripts (examshell's `level_base.sh` had the arrays duplicated
 alongside the directories that already existed on disk).
 
-TOML because `tomllib` has come in the standard library since Python 3.11 and
-because it is editable by whoever writes content without being a programmer.
+TOML because Python reads it with nothing to install (`toml.py` says how, on
+Python 3.10) and because it is editable by whoever writes content without being
+a programmer.
 """
 
 from __future__ import annotations
 
 from .idioma import L
 
-import tomllib
 from pathlib import Path
 
 from . import packsnative
 from .curriculum import Concept, Curriculum, CurriculumError, Item, Level
+from .toml import tomllib
 
 DEFAULT_PACKS = Path(__file__).resolve().parents[1] / "packs"
 

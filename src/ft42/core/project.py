@@ -17,7 +17,6 @@ testing functions if the project does not compile.
 from __future__ import annotations
 
 import re
-import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -25,6 +24,7 @@ from . import runner
 from .idioma import L
 from .sandbox import Sandbox
 from .attribution import Attributor, findings_from_memory_output
+from .toml import tomllib
 from .verdict import Fault, Finding, Report, Severity
 
 DEFAULT_PROJECTS = Path(__file__).resolve().parents[1] / "packs" / "projetos"

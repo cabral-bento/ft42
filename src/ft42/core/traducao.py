@@ -25,11 +25,11 @@ from __future__ import annotations
 from .idioma import L
 
 import dataclasses
-import tomllib
 from functools import lru_cache
 from pathlib import Path
 
 from . import packsnative
+from .toml import tomllib
 
 PASTA = Path(__file__).resolve().parents[1] / "packs" / "i18n"
 

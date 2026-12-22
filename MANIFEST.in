@@ -1,2 +1,3 @@
 recursive-include src/ft42/packs *
+include src/ft42/vendor/tomli/LICENSE
 include README.md LICENSE NOTICE

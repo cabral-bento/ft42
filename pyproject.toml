@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 name = "ft42"
 description = "A terminal tool for the 42 curriculum: test projects, practise exams, and train shell, Makefile and Python — with verdicts that never blame correct code."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.10"
 license = "Apache-2.0"
 authors = [{ name = "Desejado Cabral" }]
 keywords = ["42", "école42", "libft", "norminette", "examshell", "piscine"]
@@ -22,6 +22,7 @@ classifiers = [
     "Natural Language :: English",
     "Natural Language :: French",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -52,6 +53,8 @@ where = ["src"]
 # library pages, project contracts and harnesses, in every file type they use.
 [tool.setuptools.package-data]
 ft42 = ["packs/**/*"]
+# The licence of the included TOML reader travels with it (see ft42/vendor).
+"ft42.vendor.tomli" = ["LICENSE"]
 
 [tool.setuptools.dynamic]
 version = { attr = "ft42.version.VERSION" }
@@ -63,5 +66,7 @@ addopts = "-q"
 
 [tool.ruff]
 line-length = 90
-target-version = "py311"
+target-version = "py310"
 src = ["src"]
+# Third-party code, kept exactly as published.
+extend-exclude = ["src/ft42/vendor"]

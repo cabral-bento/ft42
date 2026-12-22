@@ -8,12 +8,12 @@ from __future__ import annotations
 
 from .idioma import L
 
-import tomllib
 from pathlib import Path
 
 from . import packsnative
 from .curriculum import Item, Level
 from .shellex import Case, ShellExercise
+from .toml import tomllib
 
 DEFAULT_SHELL_PACK = Path(__file__).resolve().parents[1] / "packs" / "shell"
 

@@ -17,12 +17,12 @@ from __future__ import annotations
 
 from .idioma import L
 
-import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .content import DEFAULT_PACKS
 from .curriculum import Curriculum, Level
+from .toml import tomllib
 
 DEFAULT_INDICE = DEFAULT_PACKS / "projetos" / "indice.toml"
 

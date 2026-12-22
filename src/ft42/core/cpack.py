@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from .idioma import L
 
-import tomllib
 from pathlib import Path
 
 from . import packsnative
 from .cex import CCase, CExercise
 from .curriculum import Item, Level
+from .toml import tomllib
 
 DEFAULT_C_PACK = Path(__file__).resolve().parents[1] / "packs" / "exames"
 

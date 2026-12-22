@@ -31,9 +31,9 @@ if [ ${#falta[@]} -gt 0 ]; then
 	exit 1
 fi
 
-python3 - <<'PY' || { echo "ft42 needs Python 3.11 or newer (that is where tomllib comes from)."; exit 1; }
+python3 - <<'PY' || { echo "ft42 needs Python 3.10 or newer."; exit 1; }
 import sys
-raise SystemExit(0 if sys.version_info >= (3, 11) else 1)
+raise SystemExit(0 if sys.version_info >= (3, 10) else 1)
 PY
 
 recomendado=()
