@@ -230,6 +230,10 @@ class Sessao:
 
                 fcntl.ioctl(0, termios.TIOCSWINSZ,
                             struct.pack("HHHH", rows, cols, 0, 0))
+                #: A terminal hands them over like this. A suite started in the
+                #: background has them ignored, and the program would too.
+                for sinal in (signal.SIGINT, signal.SIGQUIT):
+                    signal.signal(sinal, signal.SIG_DFL)
                 if cwd is not None:
                     os.chdir(cwd)
                 os.execvpe(argv[0], argv, ambiente)
