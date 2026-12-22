@@ -310,9 +310,8 @@ def test_sessao_do_rendu_com_forma_errada(tmp_path):
                      "{nao json"):
         (tmp_path / ".sessao.json").write_text(conteudo)
         s = Sessao(tmp_path)
-        assert isinstance(s.nivel, int) and s.nivel >= 0
-        assert isinstance(s.fim, float)
-        assert isinstance(s.modo, str)
+        assert (s.trilho, s.rank, s.actual, s.modo) == ("", "", "", "ordem")
+        assert not s.era_exame
 
 
 def test_pasta_do_rendu_sem_escrita_da_uma_frase(tmp_path):

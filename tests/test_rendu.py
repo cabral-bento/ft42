@@ -29,6 +29,27 @@ def _corre(capsys, tmp_path, pasta, *args):
     return codigo, capsys.readouterr().out
 
 
+def comeca_exame(capsys, tmp_path, pasta, *args):
+    codigo, out = _corre(capsys, tmp_path, pasta, "--exam", *args, "--status")
+    assert codigo == 0
+    return out
+
+
+def _exame(pasta, **muda):
+    """The exam's file; with something in it changed, if asked."""
+    dados = json.loads((pasta / ".exame.json").read_text()) | muda
+    (pasta / ".exame.json").write_text(json.dumps(dados))
+    return dados
+
+
+def _responde(pasta):
+    """The right answer to the exercise the exam is at."""
+    exame = _exame(pasta)
+    eid = exame["exercicios"][exame["nivel"]]
+    nome = eid.split("-", 1)[1]
+    (pasta / exame["respostas"] / nome / f"{nome}.c").write_text(_solucao(eid))
+
+
 def _solucao(eid):
     from ft42.core.cpack import load_c_pack
 
@@ -152,47 +173,34 @@ def test_o_broken_gnl_comeca_com_o_ficheiro_partido(capsys, tmp_path, pasta):
 
 
 def test_o_modo_exame_tem_relogio_e_sobe_por_nivel(capsys, tmp_path, pasta):
-    codigo, out = _corre(capsys, tmp_path, pasta, "--exam", "--minutes", "30",
-                         "--status")
-    assert codigo == 0 and "level 1/2" in out and "⏱ 29:" in out
-    sessao = json.loads((pasta / ".sessao.json").read_text())
-    assert sessao["modo"] == "exame" and sessao["fim"] > 0
-    eid = sessao["actual"]
-    nome = eid.split("-", 1)[1]
-    from ft42.core.cpack import load_c_pack
-
-    exercicio = {e.id: e for e in load_c_pack()}[eid]
-    (pasta / "rendu" / nome / exercicio.filename).write_text(exercicio.solution)
+    out = comeca_exame(capsys, tmp_path, pasta, "--minutes", "30")
+    assert "level 1/4" in out and "⏱ 29:" in out
+    _responde(pasta)
     codigo, out = _corre(capsys, tmp_path, pasta, "--grade")
     assert codigo == 0
-    sessao = json.loads((pasta / ".sessao.json").read_text())
-    assert sessao["nivel"] == 1
+    assert _exame(pasta)["nivel"] == 1
     _, out = _corre(capsys, tmp_path, pasta, "--status")
-    assert "level 2/2" in out
+    assert "level 2/4" in out
 
 
 def test_o_tempo_acaba(capsys, tmp_path, pasta):
-    _corre(capsys, tmp_path, pasta, "--exam", "--status")
-    sessao = json.loads((pasta / ".sessao.json").read_text())
-    sessao["fim"] = 1.0
-    (pasta / ".sessao.json").write_text(json.dumps(sessao))
+    comeca_exame(capsys, tmp_path, pasta)
+    _responde(pasta)
+    _exame(pasta, fim=1.0)
     codigo, out = _corre(capsys, tmp_path, pasta, "--grade")
     assert codigo == 1 and "Time is up" in out
 
 
 def test_o_estado_de_um_exame_acabado(capsys, tmp_path, pasta):
     """`--status` said «level 3/2» once every level was passed."""
-    _corre(capsys, tmp_path, pasta, "--exam", "--status")
-    for _ in range(2):
-        sessao = json.loads((pasta / ".sessao.json").read_text())
-        nome = sessao["actual"].split("-", 1)[1]
-        (pasta / "rendu" / nome / f"{nome}.c").write_text(
-            _solucao(sessao["actual"]))
+    comeca_exame(capsys, tmp_path, pasta)
+    for _ in range(4):
+        _responde(pasta)
         codigo, _ = _corre(capsys, tmp_path, pasta, "--grade")
         assert codigo == 0
     codigo, out = _corre(capsys, tmp_path, pasta, "--status")
     assert codigo == 0
-    assert "it is complete" in out and "3/2" not in out
+    assert "Exam complete" in out and "5/4" not in out
 
 
 def test_a_revisao_traz_o_que_foi_resolvido_ha_dias(capsys, tmp_path, pasta):
@@ -240,15 +248,12 @@ def test_watch_corrige_quando_o_ficheiro_muda(capsys, tmp_path, pasta,
 
 def test_um_exame_acabado_diz_que_acabou_e_recomeca_com_exam(
         capsys, tmp_path, pasta):
-    _corre(capsys, tmp_path, pasta, "--exam", "--status")
-    sessao = json.loads((pasta / ".sessao.json").read_text())
-    sessao["fim"] = 1.0
-    (pasta / ".sessao.json").write_text(json.dumps(sessao))
+    comeca_exame(capsys, tmp_path, pasta)
+    _exame(pasta, fim=1.0)
     codigo, out = _corre(capsys, tmp_path, pasta)
     assert codigo == 1 and out.count("Time is up") == 1
-    assert "--in-order" in out
-    codigo, out = _corre(capsys, tmp_path, pasta, "--exam", "--status")
-    assert codigo == 0 and "⏱ 179:" in out
+    assert "ft42 drill --exam" in out
+    assert "⏱ 179:" in comeca_exame(capsys, tmp_path, pasta)
     codigo, out = _corre(capsys, tmp_path, pasta, "--in-order", "--status")
     assert json.loads((pasta / ".sessao.json").read_text())["modo"] == "ordem"
     assert "⏱" not in out

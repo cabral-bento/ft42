@@ -733,22 +733,23 @@ def test_escrever_num_exame_do_menu_diz_para_onde_vai_a_resposta(
 def test_abrir_um_exame_no_menu_nao_estraga_a_sessao_do_drill(
         db, capsys, monkeypatch):
     """The two share `subject/`: resuming puts back the session's statement."""
-    import json
-
     from ft42 import rendu
 
-    typing(monkeypatch)
-    run(db, "drill", "--exam", "--rank", "03")
-    sessao = (rendu.PASTA / ".sessao.json").read_text()
-    typing(monkeypatch, "")
-    run(db, "shell", "exame/020-ft_strlen")
     subject = rendu.PASTA / "subject" / "subject.txt"
-    assert subject.read_text().startswith("ft_strlen")
-    typing(monkeypatch)
-    run(db, "drill", "--exam", "--rank", "03")
-    assert (rendu.PASTA / ".sessao.json").read_text() == sessao
-    actual = json.loads(sessao)["actual"].split("-", 1)[1]
-    assert subject.read_text().startswith(actual)
+    #: Nor the exam in progress, which is another file.
+    for args, ficheiro in ((["drill", "--rank", "03"], ".sessao.json"),
+                           (["exam"], ".exame.json")):
+        typing(monkeypatch)
+        run(db, *args)
+        guardado = (rendu.PASTA / ficheiro).read_text()
+        do_antes = subject.read_text()
+        typing(monkeypatch, "")
+        run(db, "shell", "exame/020-ft_strlen")
+        assert subject.read_text().startswith("ft_strlen")
+        typing(monkeypatch)
+        run(db, *args)
+        assert (rendu.PASTA / ficheiro).read_text() == guardado
+        assert subject.read_text() == do_antes
 
 
 def test_o_enunciado_do_exame_guarda_as_linhas_dos_exemplos(
@@ -928,7 +929,9 @@ def test_retomar_um_exame_diz_que_o_tempo_nao_muda(db, capsys, monkeypatch):
     assert "a decorrer" not in capsys.readouterr().out, "ninguém pediu tempo"
 
     #: And the way out that the message gives does work.
-    run(db, "drill", "--in-order", "--status")
+    assert "finish duas vezes" in out
+    typing(monkeypatch, "finish", "finish")
+    run(db, "exam")
     typing(monkeypatch)
     run(db, "exam", "--rank", "02", "--minutes", "120")
     assert "⏱ 119:" in capsys.readouterr().out

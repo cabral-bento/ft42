@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import re
 import shlex
-import time
 from pathlib import Path
 
 import pytest
@@ -19,6 +18,7 @@ import pytest
 from ft42 import cli, rendu
 from ft42.cli import build_parser
 from ft42.core import ranks
+from ft42.prova import Prova
 from ft42.ui import screens
 from terminal24 import desenha, ft42
 from test_cartao import CERTO, abre_ctx, casa  # noqa: F401  two fixtures
@@ -368,9 +368,9 @@ def test_fazer_exame_da_o_comando_que_o_comeca(abre_ctx, casa, monkeypatch,
     assert (cli.cmd_exame(ctx, args.rank, args.minutos)
             if args.command == "exam" else rendu.cmd_rendu(ctx, args)) == 0
     assert "⏱" in capsys.readouterr().out
-    sessao = rendu.Sessao(casa / nome)
-    assert (sessao.modo, sessao.rank) == ("exame", "02")
-    assert 179 * 60 < sessao.restam <= ranks.do("02").minutos * 60
+    exame = Prova.le(casa / nome)
+    assert exame.a_decorrer and exame.rank == "02"
+    assert 179 * 60 < exame.restam <= ranks.do("02").minutos * 60
 
 
 def test_um_comando_comprido_nao_desarruma_o_ecra(abre_ctx, casa):
@@ -445,28 +445,6 @@ def test_so_o_rank_02_comeca_um_exame(abre_ctx, casa, capsys, monkeypatch):
         saiu = capsys.readouterr().out
         assert ("⏱" in saiu) == rank.exame == (rank.numero == "02")
         assert (f"RANK {rank.numero}" in saiu) != rank.exame
-
-
-@pytest.mark.parametrize("falta, continua", [(3600, True), (-5, False)])
-@pytest.mark.parametrize("eid, oferece", [
-    ("exame/011-ascii_code", "Treinar"), ("exame/031-broken_gnl",
-                                          "Treinar Python"), (MINI, "escreve /mini_serv")])
-def test_um_exame_a_meio_nao_se_perde(
-        abre_ctx, casa, capsys, monkeypatch, eid, oferece, falta, continua):
-    """Whoever was in one, from the version before, comes back to it."""
-    ctx = abre_ctx()
-    pasta = casa / "ft42-rendu"
-    pasta.mkdir()
-    fim = time.time() + falta
-    (pasta / ".sessao.json").write_text(json.dumps(
-        {"trilho": "exame", "rank": eid[6:8], "actual": eid,
-         "modo": "exame", "nivel": 0, "fim": fim}))
-    monkeypatch.setattr("builtins.input", lambda *_: "q")
-    assert cli.cmd_exame(ctx, eid[6:8], None, clear=False) == 0
-    saiu = capsys.readouterr().out
-    assert ("⏱" in saiu and ctx.by_id[eid].title in saiu) == continua
-    assert (oferece in saiu) != continua
-    assert rendu.Sessao(pasta).fim == fim
 
 
 # ===========================================================================

@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 from pathlib import Path
 
 from . import app, project_cli, rendu
 from .core.idioma import L
 from .core import jail, ranks, runner
+from .prova import em_curso
 from .ui import screens
 from .ui.screen import Palette, reflow
 
@@ -353,8 +355,8 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int | None,
               clear: bool = True) -> int:
     """`ft42 exam`: a timed exam, run through the drill's folder + editor flow.
 
-    Typing a whole C file at a terminal prompt was a maze, so the exam reuses
-    `drill`'s exam mode: the exercise is written to a folder, you answer in your
+    Typing a whole C file at a terminal prompt was a maze, so it is
+    `ft42 drill --exam`: the exercise is written to a folder, you answer in your
     own editor, and `grademe` compiles and runs the tests — one exercise per
     level, against the clock.
 
@@ -375,9 +377,9 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int | None,
 
     if not do_rank.exame:
         #: One already running is not taken away from whoever is in it.
-        sessao = rendu.Sessao(rendu.PASTA)
-        if (sessao.modo, sessao.rank) != ("exame", rank) \
-                or not (sessao.restam or 0) > 0:
+        prova = em_curso(ctx, rendu.PASTA)
+        if prova is None or prova.rank != rank:
+            ctx.message = rendu.Sessao(rendu.PASTA).deixa_o_exame()
             return app.run(ctx, screens.EcraRank(rank), clear=clear)
 
     from argparse import Namespace
@@ -924,6 +926,9 @@ def main(argv: list[str] | None = None) -> int:
     #: argparse's help and the argument errors already come out in the right language.
     idioma.define(_lingua_antes_de_ler(Parser.argv))
     args = build_parser().parse_args(argv)
+    #: An answer handed in before the exam's time is over counts, and loading
+    #: the exercises may take what was left.
+    args.chegou = time.time()
     try:
         return _main(args)
     except KeyboardInterrupt:
