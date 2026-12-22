@@ -64,4 +64,13 @@ jobs:
         # The suite is heavy (it compiles and runs real code) and also validates
         # the packs; it takes several minutes. Tests that need a missing tool or
         # absent local projects skip themselves.
-        run: python3 -m pytest
+        shell: bash   # with pipefail, so that `tee` does not hide a failure
+        run: python3 -m pytest 2>&1 | tee "$RUNNER_TEMP/suite.txt"
+
+      - name: Say which tests failed
+        # As annotations: anyone can read those, and the log needs an account.
+        if: failure()
+        run: |
+          touch "$RUNNER_TEMP/suite.txt"
+          grep -E '^(FAILED|ERROR) ' "$RUNNER_TEMP/suite.txt" | head -10 \
+            | sed 's/^/::error::/'
