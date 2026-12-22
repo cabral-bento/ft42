@@ -7,6 +7,7 @@ keyboard nor handles `v`, `i`, `/`, `?` or `q` — that is the loop's, once only
 
 from __future__ import annotations
 
+import dataclasses
 import re
 import textwrap
 import time
@@ -16,7 +17,6 @@ from .. import rendu
 from ..core import jail
 from ..core.idioma import L
 from ..core.curriculum import Level
-from ..core.shellex import guidance_for
 from ..core.verdict import Report
 from . import keys, nav
 from .paginate import Page
@@ -650,7 +650,7 @@ class Exercise(nav.Base):
             _draw_report(ctx, canvas, self.report)
 
         if self.revealed:
-            guia = guidance_for(self.exercise, ctx.progress)
+            guia = rendu.orienta(ctx, self.exercise)
             if guia.reveals_solution:
                 canvas.blank().label(L("solução", "solution", "solution"))
                 for line in guia.solution.splitlines():
@@ -661,7 +661,7 @@ class Exercise(nav.Base):
         canvas.blank()
         if self.no_editor:
             canvas.entry(L("resposta", "answer", "réponse"),
-                         f"`{_curto(rendu.resposta(rendu.PASTA, self.exercise))}`")
+                         f"`{_curto(rendu.resposta(ctx.pasta, self.exercise))}`")
             canvas.text(L(
                 "Escreve a resposta nesse ficheiro, no teu editor, e grava. "
                 "Aqui, **enter** corrige.",
@@ -718,7 +718,7 @@ class Exercise(nav.Base):
             return nav.push(LibraryPage(cid))
 
         if action is keys.Act.HINT:
-            guia = guidance_for(self.exercise, ctx.progress)
+            guia = rendu.orienta(ctx, self.exercise)
             if guia.hint:
                 return nav.stay(L("pista: ", "hint: ", "indice : ")
                                 + guia.hint)
@@ -730,7 +730,7 @@ class Exercise(nav.Base):
                               "Plus d'indices. Essaie une réponse."))
 
         if action is keys.Act.SOLUTION:
-            guia = guidance_for(self.exercise, ctx.progress)
+            guia = rendu.orienta(ctx, self.exercise)
             if guia.reveals_solution:
                 self.revealed = True
                 return nav.STAY
@@ -760,7 +760,7 @@ class Exercise(nav.Base):
         if self.no_editor:
             if text.strip().lower() in ("g", "grademe", "grade"):
                 return self._corrige_o_ficheiro(ctx)
-            alvo = _curto(rendu.resposta(rendu.PASTA, self.exercise))
+            alvo = _curto(rendu.resposta(ctx.pasta, self.exercise))
             return nav.stay(L(
                 f"A resposta não se escreve aqui: escreve-a em `{alvo}`, no "
                 "teu editor, e carrega enter para corrigir.",
@@ -780,16 +780,20 @@ class Exercise(nav.Base):
         The folder only appears on enter and not on opening the screen: whoever
         is just reading statements does not get a folder in their home.
         """
-        pasta = rendu.PASTA
+        pasta = ctx.pasta
         alvo = rendu.resposta(pasta, self.exercise)
+        onde = ""
         try:
             #: Before preparing: an exercise with a starter file creates the
             #: answer, and grading it at once would be a failure nobody wrote.
             havia = alvo.is_file()
             if not rendu.preparado(pasta, self.exercise):
-                rendu.prepara(ctx, pasta, self.exercise)
+                guardada = rendu.prepara(ctx, pasta, self.exercise)
+                if guardada is not None:
+                    onde = rendu.guardada(_curto(guardada))
             if havia:
-                return self._submit(ctx, alvo.read_text(errors="replace"))
+                return _junta(
+                    self._submit(ctx, alvo.read_text(errors="replace")), onde)
         except OSError as erro:
             return nav.stay(L(
                 f"Não consegui usar `{_curto(pasta)}`: {erro.strerror}.",
@@ -797,34 +801,28 @@ class Exercise(nav.Base):
                 f"Impossible d'utiliser `{_curto(pasta)}` : "
                 f"{erro.strerror}."))
         enunciado = _curto(pasta / "subject")
-        return nav.stay(L(
+        return _junta(nav.stay(L(
             f"Ainda não há resposta. Cria `{_curto(alvo)}` no teu editor e "
             f"carrega enter outra vez. O enunciado está em `{enunciado}`.",
             f"There is no answer yet. Create `{_curto(alvo)}` in your editor "
             f"and press enter again. The statement is in `{enunciado}`.",
             f"Pas encore de réponse. Crée `{_curto(alvo)}` dans ton éditeur et "
-            f"appuie encore sur entrée. L'énoncé est dans `{enunciado}`."))
+            f"appuie encore sur entrée. L'énoncé est dans `{enunciado}`.")),
+            onde)
 
     def _submit(self, ctx, answer: str) -> nav.Step:
         elapsed = time.monotonic() - self.started
-        self.report = ctx.runner_for(self.exercise).check(answer)
-        #: `resolvido` and not `ok`: `ok` says «nothing blames you», and a
-        #: misconfigured exercise also blames no one. Solving is passing all the
-        #: cases -- otherwise, a broken exercise counted as done and the
-        #: automatic advance carried the person to the next one.
-        passou = self.report.resolvido
-        ctx.progress.record(
-            self.exercise.id, passed=passou, seconds=elapsed
-        )
+        self.report, gravado = rendu.avalia(ctx, self.exercise, answer, elapsed)
         self.started = time.monotonic()
+        aviso = ("" if gravado
+                 else rendu.nao_gravou(_curto(ctx.progress.path)))
 
-        if passou:
-            ctx.learner.record_pass(self.exercise.id)
-            return self._avanca(ctx, elapsed)
+        if self.report.resolvido:
+            return _junta(self._avanca(ctx, elapsed), aviso)
 
-        if guidance_for(self.exercise, ctx.progress).reveals_solution:
+        if rendu.orienta(ctx, self.exercise).reveals_solution:
             self.revealed = True
-        return nav.STAY
+        return nav.stay(aviso)
 
     def _avanca(self, ctx, elapsed: float) -> nav.Step:
         """Got it right: moves to the next one, with the explanation on top.
@@ -875,6 +873,12 @@ def nivel_rotulo(level) -> str:
 
 def culpa(fault) -> str:
     return fault.rotulo
+
+
+def _junta(step: nav.Step, linha: str) -> nav.Step:
+    """The same step, with one more line to say."""
+    return dataclasses.replace(
+        step, message="\n\n".join(filter(None, (step.message, linha))))
 
 
 def _is_c_exercise(exercise) -> bool:

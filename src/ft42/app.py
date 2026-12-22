@@ -13,6 +13,7 @@ import dataclasses
 import time
 from pathlib import Path
 
+from . import rendu
 from .core import jail
 from .core.content import DEFAULT_PACKS, load_concepts
 from .core.cex import CRunner
@@ -131,6 +132,8 @@ class Context:
         self.width = width
         self.message = ""
         """A line to show on the next draw, then forgotten."""
+        self.pasta: Path = rendu.PASTA
+        """The practice folder: `--dir`, or `~/ft42-rendu`."""
         self.deadline: float | None = None
         """When the time runs out, in timed mode. `None` = no limit."""
 

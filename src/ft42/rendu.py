@@ -7,12 +7,15 @@ folders, and that is what this mode does:
     ~/ft42-rendu/
         subject/                 the current exercise: subject.txt and the files
                                  the statement gives (main.c, headers)
+        subject-<exercício>/     a previous one where something was changed
         rendu/<exercício>/       where the answer is written — in vim, in VS Code,
                                  whatever
         .sessao.json             where you are, to resume
 
-The folder is **permanent**: what is written in `rendu/` is never deleted.
-Whoever fails fixes what is missing, instead of rewriting everything; whoever
+The folder is **permanent**: what is written in it is never deleted, not even in
+`subject/`. ft42 notes down there what it wrote (`.ft42.json`), and only removes
+that, if it is still the same; otherwise the folder just changes name. Whoever
+fails fixes what is missing, instead of rewriting everything; whoever
 leaves and comes back tomorrow carries on where they were.
 
 Grading (`grademe`, or just enter) compiles and runs the answer against the
@@ -36,13 +39,22 @@ The modes say **which** exercise comes next:
 from __future__ import annotations
 
 import argparse
+import errno
+import hashlib
+import itertools
 import json
+import os
 import random
 import shutil
+import sqlite3
 import time
+from contextlib import suppress
 from pathlib import Path
 
+from .core.gravar import grava
 from .core.idioma import L
+from .core.shellex import Guidance, guidance_for
+from .core.verdict import Report
 
 #: Where the folder lives when no other is given.
 PASTA = Path.home() / "ft42-rendu"
@@ -50,6 +62,11 @@ PASTA = Path.home() / "ft42-rendu"
 #: The tracks done in a file. Shell is answered with a command, and for that
 #: the exercise's screen already serves.
 TRILHOS = ("exame", "make", "python")
+
+#: In `subject/`: which exercise it is, where its answer goes, and what ft42
+#: wrote there. The menu and `ft42 drill` share the folder, and this is how
+#: `--grade` grades the exercise the person is looking at.
+MARCADOR = ".ft42.json"
 
 #: After how many days a solved exercise comes back in review.
 DIAS_REVISAO = 3
@@ -194,7 +211,7 @@ class Sessao:
 
     def guarda(self) -> None:
         self.pasta.mkdir(parents=True, exist_ok=True)
-        self.ficheiro.write_text(json.dumps({
+        grava(self.ficheiro, json.dumps({
             "trilho": self.trilho, "rank": self.rank, "actual": self.actual,
             "modo": self.modo, "nivel": self.nivel, "fim": self.fim,
         }, indent=1) + "\n")
@@ -287,34 +304,44 @@ def proximo(ctx, sessao: Sessao, conjunto: list, depois_de=None):
 # ---------------------------------------------------------------------------
 
 
-def resposta(pasta: Path, exercicio) -> Path:
-    return pasta / "rendu" / _nome(exercicio) / exercicio.filename
+def resposta(pasta: Path, exercicio, respostas: str = "rendu") -> Path:
+    return pasta / respostas / _nome(exercicio) / exercicio.filename
 
 
-def preparado(pasta: Path, exercicio) -> bool:
-    """Whether `subject/` is this exercise's.
+def _marcador(subject: Path) -> dict:
+    """What ft42 noted down in this folder. Empty if it is missing or broken."""
+    try:
+        dados = json.loads((subject / MARCADOR).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return dados if isinstance(dados, dict) else {}
+
+
+def em_subject(pasta: Path) -> tuple[str, Path] | None:
+    """The exercise `subject/` shows: its id and where its answer goes."""
+    dados = _marcador(pasta / "subject")
+    eid, onde = dados.get("id"), dados.get("resposta")
+    if not (isinstance(eid, str) and isinstance(onde, str) and onde):
+        return None
+    if Path(onde).is_absolute() or ".." in Path(onde).parts:
+        return None
+    return eid, pasta / onde
+
+
+def preparado(pasta: Path, exercicio, alvo: Path | None = None) -> bool:
+    """Whether `subject/` is this exercise's, with the answer in this place.
 
     The menu and `ft42 drill` share the folder: opening an exam from the menu in
     the middle of a session changes `subject/`, and resuming has to notice.
     """
-    try:
-        texto = (pasta / "subject" / "subject.txt").read_text(errors="replace")
-    except OSError:
-        return False
-    return f"/{_nome(exercicio)}/{exercicio.filename}\n" in texto
+    alvo = alvo or resposta(pasta, exercicio)
+    return em_subject(pasta) == (exercicio.id, alvo) \
+        and (pasta / "subject" / "subject.txt").is_file() \
+        and alvo.parent.is_dir()
 
 
-def prepara(ctx, pasta: Path, exercicio) -> Path:
-    """Puts the exercise in `subject/` and creates the answer folder.
-
-    `subject/` is remade for each exercise; `rendu/` is never deleted. When the
-    exercise carries a starter file (the broken code of `broken_gnl`), it goes
-    into the answer — only if there is nothing there yet.
-    """
-    subject = pasta / "subject"
-    shutil.rmtree(subject, ignore_errors=True)
-    subject.mkdir(parents=True)
-    alvo = resposta(pasta, exercicio)
+def _enunciado(exercicio, alvo: Path) -> str:
+    """The text of `subject.txt`."""
     rodape = [
         "",
         "-" * 80,
@@ -332,18 +359,197 @@ def prepara(ctx, pasta: Path, exercicio) -> Path:
                     "--grade`.",
                     "Pour corriger : `grademe` dans la session, ou `ft42 "
                     "drill --grade`."))
-    (subject / "subject.txt").write_text(
-        f"{exercicio.title}\n\n{exercicio.statement.strip()}\n"
-        + "\n".join(rodape) + "\n")
-    for nome, conteudo in (getattr(exercicio, "given", None) or {}).items():
-        destino = subject / nome
-        destino.parent.mkdir(parents=True, exist_ok=True)
-        destino.write_text(conteudo)
-    alvo.parent.mkdir(parents=True, exist_ok=True)
+    return (f"{exercicio.title}\n\n{exercicio.statement.strip()}\n"
+            + "\n".join(rodape) + "\n")
+
+
+def prepara(ctx, pasta: Path, exercicio,
+            respostas: str = "rendu") -> Path | None:
+    """Puts the exercise in `subject/` and creates the answer folder.
+
+    Returns where the previous `subject/` was kept, if it had something ft42
+    did not write; `None` when there was nothing to keep. On an `OSError`,
+    `subject/` stays as it was.
+
+    The new folder is built aside and moved in whole, so that neither a full
+    disk nor another ft42 at the same time leaves half of one.
+    """
+    alvo = resposta(pasta, exercicio, respostas)
+    nova = pasta / f".subject.{os.getpid()}"
+    try:
+        pasta.mkdir(parents=True, exist_ok=True)
+        #: Of a process that died with this number. ft42 only builds here: no
+        #: folder of the person's ever has this name.
+        shutil.rmtree(nova, ignore_errors=True)
+        nova.mkdir()
+        escritos = {}
+        for nome, texto in {
+            "subject.txt": _enunciado(exercicio, alvo),
+            **(getattr(exercicio, "given", None) or {}),
+        }.items():
+            dados = texto.encode("utf-8", "surrogateescape")
+            destino = nova / nome
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            destino.write_bytes(dados)
+            escritos[nome] = hashlib.sha256(dados).hexdigest()
+        alvo.parent.mkdir(parents=True, exist_ok=True)
+        _poe_o_inicial(exercicio, alvo)
+        #: Last: a folder without it is one ft42 does not touch.
+        grava(nova / MARCADOR, json.dumps({
+            "id": exercicio.id,
+            "resposta": alvo.relative_to(pasta).as_posix(),
+            "escritos": escritos,
+        }, indent=1) + "\n")
+        return _troca(pasta, nova)
+    except OSError as erro:
+        if erro.filename is None:
+            erro.filename = str(pasta)
+        raise
+    finally:
+        shutil.rmtree(nova, ignore_errors=True)
+
+
+def _troca(pasta: Path, nova: Path) -> Path | None:
+    """Puts `nova` in the place of `subject/`, without deleting to make room.
+
+    The old one changes name first. Cut in the middle, that leaves a folder in
+    sight with everything in it, never a deleted one.
+    """
+    subject = pasta / "subject"
+    afastadas: list[Path] = []
+    try:
+        for _ in range(20):
+            velha = _afasta(pasta)
+            if velha is not None:
+                afastadas.append(velha)
+            try:
+                os.rename(nova, subject)
+                break
+            except OSError as erro:
+                #: Another ft42 put its own there in the meantime.
+                if erro.errno not in (errno.EEXIST, errno.ENOTEMPTY):
+                    raise
+        else:
+            raise OSError(errno.EBUSY, os.strerror(errno.EBUSY), str(subject))
+    except OSError:
+        if afastadas and not os.path.lexists(subject):
+            with suppress(OSError):
+                os.rename(afastadas[-1], subject)
+                afastadas.pop()
+        raise
+    finally:
+        guardadas = [p for p in afastadas if not _apaga_o_que_e_nosso(p)]
+    return guardadas[0] if guardadas else None
+
+
+def _afasta(pasta: Path) -> Path | None:
+    """Renames `subject/` to `subject-<exercício>`, or to the next free name."""
+    visto = em_subject(pasta)
+    nome = f"subject-{visto[1].parent.name}" if visto else "subject-old"
+    for n in itertools.count(1):
+        destino = pasta / (nome if n == 1 else f"{nome}-{n}")
+        if os.path.lexists(destino):
+            continue
+        try:
+            os.rename(pasta / "subject", destino)
+            return destino
+        except FileNotFoundError:
+            return None
+        except OSError as erro:
+            #: Another ft42 took the name between the two lines.
+            if erro.errno not in (errno.EEXIST, errno.ENOTEMPTY,
+                                  errno.ENOTDIR, errno.EISDIR):
+                raise
+
+
+def _apaga_o_que_e_nosso(velha: Path) -> bool:
+    """Deletes a `subject/` that is exactly as ft42 wrote it.
+
+    With one file changed or added, nothing is touched. And it goes file by
+    file, never `rmtree`: whatever appears there in the meantime makes the
+    last `rmdir` fail, and stays.
+    """
+    escritos = _marcador(velha).get("escritos")
+    if not isinstance(escritos, dict) or velha.is_symlink():
+        return False
+    ficheiros, pastas = [], []
+    for raiz, subpastas, nomes in os.walk(velha):
+        for nome in subpastas:
+            caminho = Path(raiz, nome)
+            dentro = caminho.relative_to(velha).as_posix() + "/"
+            if caminho.is_symlink() \
+                    or not any(e.startswith(dentro) for e in escritos):
+                return False
+            pastas.append(caminho)
+        for nome in nomes:
+            caminho = Path(raiz, nome)
+            if caminho != velha / MARCADOR and not _e_igual(
+                    caminho, escritos.get(
+                        caminho.relative_to(velha).as_posix())):
+                return False
+            ficheiros.append(caminho)
+    with suppress(OSError):
+        for caminho in ficheiros:
+            caminho.unlink()
+        for caminho in reversed(pastas):
+            caminho.rmdir()
+        velha.rmdir()
+    return not velha.exists()
+
+
+def _e_igual(caminho: Path, soma) -> bool:
+    if soma is None or caminho.is_symlink() or not caminho.is_file():
+        return False
+    try:
+        return hashlib.sha256(caminho.read_bytes()).hexdigest() == soma
+    except OSError:
+        return False
+
+
+def _inicial(exercicio) -> str:
+    """The file the exercise starts from (the broken code of `broken_gnl`)."""
     partida = getattr(exercicio, "starter", "")
-    if partida and not alvo.exists():
-        alvo.write_text(partida if partida.endswith("\n") else partida + "\n")
-    return alvo
+    return partida if not partida or partida.endswith("\n") else partida + "\n"
+
+
+def _poe_o_inicial(exercicio, alvo: Path) -> None:
+    """Puts the starter file in the answer, only if there is nothing there yet.
+
+    It appears whole and never over another: `link` refuses if, meanwhile, the
+    person or another ft42 created the file.
+    """
+    partida = _inicial(exercicio)
+    if not partida or os.path.lexists(alvo):
+        return
+    temporario = alvo.with_name(f".{alvo.name}.{os.getpid()}")
+    try:
+        grava(temporario, partida)
+        try:
+            os.link(temporario, alvo)
+        except FileExistsError:
+            pass
+        except OSError:
+            #: A filesystem without hard links.
+            if not os.path.lexists(alvo):
+                os.rename(temporario, alvo)
+    finally:
+        temporario.unlink(missing_ok=True)
+
+
+def intacto(exercicio, alvo: Path) -> bool:
+    """Whether the answer is still the starter file, with nothing written."""
+    partida = _inicial(exercicio)
+    try:
+        return bool(partida) and alvo.read_bytes() == partida.encode()
+    except OSError:
+        return False
+
+
+def guardada(onde: Path | str) -> str:
+    """The line that says where the previous `subject/` is."""
+    return L(f"O `subject/` anterior está em `{onde}`.",
+             f"The previous `subject/` is in `{onde}`.",
+             f"L'ancien `subject/` est dans `{onde}`.")
 
 
 # ---------------------------------------------------------------------------
@@ -365,26 +571,75 @@ def _tempo_acabou(ctx, sessao: Sessao) -> bool:
     return True
 
 
-def corrige(ctx, pasta: Path, exercicio, inicio: float) -> bool | None:
-    """Grades the answer that is in `rendu/`. `None` if it does not exist yet."""
-    from .core.shellex import guidance_for
+def avalia(ctx, exercicio, codigo: str,
+           segundos: float) -> tuple[Report, bool]:
+    """Grades and records the attempt: the only place that does both.
+
+    Returns the report and whether the attempt was recorded. A full disk does
+    not take the verdict away; whoever called says it was not stored.
+    """
+    relatorio = ctx.runner_for(exercicio).check(codigo)
+    #: `resolvido` and not `ok`: `ok` says «nothing blames you», and a
+    #: misconfigured exercise also blames no one. Solving is passing all the
+    #: cases -- otherwise, a broken exercise counted as done and the automatic
+    #: advance carried the person to the next one.
+    passou = relatorio.resolvido
+    try:
+        ctx.progress.record(exercicio.id, passed=passou, seconds=segundos)
+    except sqlite3.Error:
+        _larga_a_base(ctx)
+        return relatorio, False
+    if passou:
+        ctx.learner.record_pass(exercicio.id)
+    return relatorio, True
+
+
+def orienta(ctx, exercicio) -> Guidance:
+    """`guidance_for`, also with a database that cannot be written.
+
+    It notes down that the solution was shown, and failing to do that closed
+    the application on whoever asked for it.
+    """
+    try:
+        return guidance_for(exercicio, ctx.progress)
+    except sqlite3.Error:
+        _larga_a_base(ctx)
+        return Guidance(attempts_left=0, solution=exercicio.solution,
+                        explanation=exercicio.explanation)
+
+
+def _larga_a_base(ctx) -> None:
+    """Undoes the write that failed: left open, it locked the other ft42 out."""
+    with suppress(sqlite3.Error):
+        ctx.progress._conn.rollback()
+
+
+def nao_gravou(onde: Path | str) -> str:
+    return L(f"Mas o resultado não ficou registado: não consegui escrever em "
+             f"`{onde}`. Liberta espaço e corrige outra vez.",
+             f"But the result was not recorded: I could not write to "
+             f"`{onde}`. Free some space and grade it again.",
+             f"Mais le résultat n'est pas enregistré : impossible d'écrire "
+             f"dans `{onde}`. Libère de la place et corrige "
+             f"encore.")
+
+
+def corrige(ctx, alvo: Path, exercicio, inicio: float) -> bool | None:
+    """Grades the answer that is in `alvo`. `None` if it does not exist yet."""
     from .ui import screens
 
-    alvo = resposta(pasta, exercicio)
     if not alvo.is_file():
         print(" " + ctx.palette.amber(L(
             f"Ainda não há resposta: cria {alvo}",
             f"There is no answer yet: create {alvo}",
             f"Pas encore de réponse : crée {alvo}")))
         return None
-    codigo = alvo.read_text(errors="replace")
-    relatorio = ctx.runner_for(exercicio).check(codigo)
+    relatorio, gravado = avalia(ctx, exercicio,
+                                alvo.read_text(errors="replace"),
+                                time.monotonic() - inicio)
     passou = relatorio.resolvido
-    ctx.progress.record(exercicio.id, passed=passou,
-                        seconds=time.monotonic() - inicio)
     canvas = ctx.canvas()
     if passou:
-        ctx.learner.record_pass(exercicio.id)
         canvas.raw(" " + ctx.palette.green(ctx.palette.bold(L(
             f"✔ Parabéns — {exercicio.title} passou "
             f"{relatorio.passed_cases}/{relatorio.total_cases} casos.",
@@ -397,7 +652,7 @@ def corrige(ctx, pasta: Path, exercicio, inicio: float) -> bool | None:
             canvas.blank().text(" ".join(primeiro.split()), indent="  ")
     else:
         screens._draw_report(ctx, canvas, relatorio)
-        guia = guidance_for(exercicio, ctx.progress)
+        guia = orienta(ctx, exercicio)
         if guia.hint:
             canvas.blank().text(L("**pista:** ", "**hint:** ",
                                   "**indice :** ") + guia.hint, indent="  ")
@@ -405,6 +660,8 @@ def corrige(ctx, pasta: Path, exercicio, inicio: float) -> bool | None:
             f"Corrige `{alvo.name}` e volta a correr `grademe`.",
             f"Fix `{alvo.name}` and run `grademe` again.",
             f"Corrige `{alvo.name}` et relance `grademe`."), indent="  ")
+    if not gravado:
+        canvas.blank().text(nao_gravou(ctx.progress.path), indent="  ")
     canvas.blank()
     canvas.show(clear=False)
     return passou
@@ -412,7 +669,10 @@ def corrige(ctx, pasta: Path, exercicio, inicio: float) -> bool | None:
 
 def _anuncia(ctx, sessao: Sessao, exercicio, conjunto: list) -> None:
     canvas = ctx.canvas()
-    if sessao.modo == "exame":
+    da_sessao = exercicio.id == sessao.actual
+    if not da_sessao:
+        cabeca = exercicio.id
+    elif sessao.modo == "exame":
         niveis = _niveis(conjunto)
         cabeca = L(f"nível {sessao.nivel + 1}/{len(niveis)}",
                    f"level {sessao.nivel + 1}/{len(niveis)}",
@@ -421,7 +681,7 @@ def _anuncia(ctx, sessao: Sessao, exercicio, conjunto: list) -> None:
         feitos = sum(1 for e in conjunto if _resolvido(ctx, e))
         cabeca = f"{feitos}/{len(conjunto)}"
     restam = sessao.restam
-    if restam is not None:
+    if restam is not None and da_sessao:
         cabeca += f"  ·  ⏱ {max(0, int(restam)) // 60}:" \
                   f"{max(0, int(restam)) % 60:02d}"
     canvas.title(f"{exercicio.title}  ·  {cabeca}")
@@ -429,8 +689,16 @@ def _anuncia(ctx, sessao: Sessao, exercicio, conjunto: list) -> None:
                  str(sessao.pasta / "subject" / "subject.txt"))
     canvas.entry(L("resposta", "answer", "réponse"),
                  str(resposta(sessao.pasta, exercicio)))
+    if not da_sessao and sessao.actual:
+        canvas.blank().text(_continua(sessao), indent="  ")
     canvas.blank()
     canvas.show(clear=False)
+
+
+def _continua(sessao: Sessao) -> str:
+    return L(f"A sessão de `ft42 drill` continua em `{sessao.actual}`.",
+             f"The `ft42 drill` session is still at `{sessao.actual}`.",
+             f"La session `ft42 drill` en est toujours à `{sessao.actual}`.")
 
 
 def _ajuda(ctx) -> None:
@@ -473,7 +741,12 @@ def _modo_pedido(args) -> str | None:
 
 
 class _Corrida:
-    """The running session: the current exercise and how you move to the next."""
+    """The running session: the current exercise and how you move to the next.
+
+    `actual` can be one the session did not choose: `--grade` and `--watch`
+    follow what is in `subject/`, which the menu also changes. That one is
+    graded like the others, and does not move the session.
+    """
 
     def __init__(self, ctx, sessao: Sessao, conjunto: list, actual) -> None:
         self.ctx = ctx
@@ -484,21 +757,86 @@ class _Corrida:
         self.expirou = False
         """The exam time ran out (and the warning was already given)."""
 
+    @property
+    def da_sessao(self) -> bool:
+        return self.actual.id == self.sessao.actual
+
+    @property
+    def alvo(self) -> Path:
+        """Where the answer is: where the `subject.txt` in sight says."""
+        visto = em_subject(self.sessao.pasta)
+        if visto is not None and visto[0] == self.actual.id:
+            return visto[1]
+        return resposta(self.sessao.pasta, self.actual)
+
     def muda_para(self, exercicio) -> None:
-        self.actual = exercicio
+        """The session moves to this exercise."""
         self.sessao.actual = exercicio.id
         self.sessao.guarda()
-        prepara(self.ctx, self.sessao.pasta, exercicio)
+        self.abre(exercicio)
+
+    def abre(self, exercicio) -> None:
+        """Puts the exercise in `subject/`, if it is not there already."""
+        self.actual = exercicio
         self.inicio = time.monotonic()
+        pasta = self.sessao.pasta
+        if not preparado(pasta, exercicio):
+            onde = prepara(self.ctx, pasta, exercicio)
+            if onde is not None:
+                print(" " + self.ctx.palette.amber(guardada(onde)))
+
+    def _rele(self) -> None:
+        """The session may have moved on in another terminal (`--grade` in vim)."""
+        disco, minha = Sessao(self.sessao.pasta), self.sessao
+        if (disco.trilho, disco.rank, disco.modo) == (
+                minha.trilho, minha.rank, minha.modo) \
+                and disco.actual in {e.id for e in self.conjunto}:
+            minha.actual = disco.actual
+            minha.nivel, minha.fim = disco.nivel, disco.fim
+
+    def garante(self) -> None:
+        """Before showing or grading: `subject/` is this session's exercise.
+
+        The folder is shared. The menu may have opened another exercise there,
+        and `subject` showed that one's statement while grading this one.
+        """
+        self._rele()
+        if self.da_sessao:
+            self.abre(self.actual)
+        else:
+            self.abre(self.ctx.by_id[self.sessao.actual])
+            _anuncia(self.ctx, self.sessao, self.actual, self.conjunto)
+
+    def segue_o_subject(self) -> bool:
+        """Goes to the exercise in `subject/`. Whether it was another one."""
+        visto = em_subject(self.sessao.pasta)
+        if visto is None or visto[0] == self.actual.id \
+                or visto[0] not in self.ctx.by_id:
+            return False
+        self._rele()
+        self.actual = self.ctx.by_id[visto[0]]
+        self.inicio = time.monotonic()
+        return True
+
+    def seguinte(self):
+        """The one after this. `None` when there are no more."""
+        if self.da_sessao:
+            return proximo(self.ctx, self.sessao, self.conjunto,
+                           depois_de=self.actual)
+        depois = self.ctx.next_after(self.actual)
+        return depois if getattr(depois, "filename", "") else None
 
     def avanca(self, passou: bool) -> bool:
         """After grading: move to the next if it passed. False at the end."""
         if not passou:
             return True
+        if not self.da_sessao:
+            if self.sessao.actual:
+                print(" " + _continua(self.sessao))
+            return True
         if self.sessao.modo == "exame":
             self.sessao.nivel += 1
-        seguinte = proximo(self.ctx, self.sessao, self.conjunto,
-                           depois_de=self.actual)
+        seguinte = self.seguinte()
         if seguinte is None:
             self.sessao.guarda()
             _acabou(self.ctx)
@@ -508,10 +846,34 @@ class _Corrida:
         return True
 
     def corrige(self) -> bool | None:
-        if _tempo_acabou(self.ctx, self.sessao):
+        if self.da_sessao and _tempo_acabou(self.ctx, self.sessao):
             self.expirou = True
             return False
-        return corrige(self.ctx, self.sessao.pasta, self.actual, self.inicio)
+        return corrige(self.ctx, self.alvo, self.actual, self.inicio)
+
+
+def corrige_subject(ctx, pasta: Path, sessao: Sessao, conjunto: list) -> int:
+    """`--grade`: grades the exercise that `subject/` shows.
+
+    It is what its `subject.txt` promises, whoever opened it. The session only
+    moves on if the exercise is its own.
+    """
+    visto = em_subject(pasta)
+    actual = ctx.by_id.get(visto[0] if visto else sessao.actual)
+    if actual is None:
+        print(" " + ctx.palette.amber(L(
+            f"Não há nenhum exercício em {pasta / 'subject'}: `ft42 drill` "
+            "abre um.",
+            f"There is no exercise in {pasta / 'subject'}: `ft42 drill` opens "
+            "one.",
+            f"Il n'y a pas d'exercice dans {pasta / 'subject'} : `ft42 drill` "
+            "en ouvre un.")))
+        return 2
+    corrida = _Corrida(ctx, sessao, conjunto, actual)
+    passou = corrida.corrige()
+    if passou:
+        corrida.avanca(True)
+    return 0 if passou else (2 if passou is None else 1)
 
 
 def vigia(corrida: _Corrida, pausa: float = 1.0,
@@ -519,14 +881,14 @@ def vigia(corrida: _Corrida, pausa: float = 1.0,
     """Grades each time the answer file changes. Ctrl-C exits.
 
     Only the modification time is looked at, with `stat`: no dependencies and no
-    system services.
+    system services. It follows `subject/`: with another exercise opened there,
+    that one's file is the one to watch.
     """
     ctx = corrida.ctx
 
     def assinatura():
-        alvo = resposta(corrida.sessao.pasta, corrida.actual)
         try:
-            info = alvo.stat()
+            info = corrida.alvo.stat()
         except OSError:
             return None
         return (info.st_mtime_ns, info.st_size)
@@ -541,13 +903,22 @@ def vigia(corrida: _Corrida, pausa: float = 1.0,
         while voltas is None or volta < voltas:
             volta += 1
             time.sleep(pausa)
+            if corrida.segue_o_subject():
+                #: Another exercise is not a save: its file may be from
+                #: yesterday. The wait starts again from what is there.
+                vista = assinatura()
+                _anuncia(ctx, corrida.sessao, corrida.actual, corrida.conjunto)
+                continue
             agora = assinatura()
             if agora is None or agora == vista:
                 continue
             vista = agora
-            passou = corrida.corrige()
-            if corrida.expirou or not corrida.avanca(bool(passou)):
-                return 0
+            try:
+                passou = corrida.corrige()
+                if corrida.expirou or not corrida.avanca(bool(passou)):
+                    return 0
+            except OSError as erro:
+                print(" " + ctx.palette.amber(_sem_disco(erro)))
             vista = assinatura()
     except KeyboardInterrupt:
         print()
@@ -555,7 +926,7 @@ def vigia(corrida: _Corrida, pausa: float = 1.0,
 
 
 def cmd_rendu(ctx, args) -> int:
-    pasta = (args.dir or PASTA).expanduser()
+    pasta = ctx.pasta = (args.dir or PASTA).expanduser()
     sessao = Sessao(pasta)
     trilho = args.track or sessao.trilho or "exame"
     rank = _normaliza_rank(args.rank or (sessao.rank if trilho == "exame"
@@ -563,6 +934,16 @@ def cmd_rendu(ctx, args) -> int:
     if trilho != "exame":
         rank = ""
     conjunto = _conjunto(ctx, trilho, rank)
+
+    visto = em_subject(pasta)
+    if (args.grade or args.watch or args.status or args.next) \
+            and not (args.track or args.rank or _modo_pedido(args)) \
+            and visto is not None and visto[0] in ctx.by_id \
+            and visto[0] != sessao.actual:
+        #: Nobody asked for a track or a mode, and what is in `subject/` was
+        #: opened from the menu: it is what the person has in front of them.
+        return _faz(ctx, args, _Corrida(ctx, sessao, conjunto,
+                                        ctx.by_id[visto[0]]))
     if not conjunto:
         print(" " + ctx.palette.red(L(
             f"não há exercícios do rank {rank}",
@@ -655,31 +1036,10 @@ def cmd_rendu(ctx, args) -> int:
     else:
         sessao.guarda()
 
-    if args.status:
-        _anuncia(ctx, sessao, actual, conjunto)
-        return 0
-
-    if args.next:
-        seguinte = proximo(ctx, sessao, conjunto, depois_de=actual)
-        if seguinte is None:
-            print(" " + L("Não há outro por resolver.",
-                          "There is no other one left to solve.",
-                          "Il n'en reste pas d'autre à résoudre."))
-            return 0
-        corrida.muda_para(seguinte)
-        _anuncia(ctx, sessao, seguinte, conjunto)
-        return 0
-
-    if args.grade:
-        passou = corrida.corrige()
-        if passou:
-            corrida.avanca(True)
-        return 0 if passou else (2 if passou is None else 1)
+    if args.status or args.next or args.grade or args.watch:
+        return _faz(ctx, args, corrida)
 
     _anuncia(ctx, sessao, actual, conjunto)
-    if args.watch:
-        return vigia(corrida)
-
     # The interactive session, like the examshell's.
     _ajuda(ctx)
     while True:
@@ -690,22 +1050,63 @@ def cmd_rendu(ctx, args) -> int:
             return 0
         if linha in ("q", "quit", "exit", "sair"):
             return 0
-        if linha in ("", "g", "grademe", "grade"):
-            passou = corrida.corrige()
-            if corrida.expirou or not corrida.avanca(bool(passou)):
+        try:
+            if not _responde(ctx, corrida, linha):
                 return 0
-            continue
-        if linha in ("n", "next", "seguinte"):
-            seguinte = proximo(ctx, sessao, conjunto,
-                               depois_de=corrida.actual)
-            if seguinte is not None:
-                corrida.muda_para(seguinte)
+        except OSError as erro:
+            #: A full disk, a folder that is not writable: the session stays,
+            #: and the same command works again when there is space.
+            print(" " + ctx.palette.amber(_sem_disco(erro)))
+
+
+def _sem_disco(erro: OSError) -> str:
+    onde, porque = erro.filename, erro.strerror or erro
+    return L(f"Não consegui usar {onde}: {porque}.",
+             f"Could not use {onde}: {porque}.",
+             f"Impossible d'utiliser {onde} : {porque}.")
+
+
+def _responde(ctx, corrida: _Corrida, linha: str) -> bool:
+    """One command of the `rendu>` session. False when it is over."""
+    sessao, conjunto = corrida.sessao, corrida.conjunto
+    antes = corrida.actual
+    if linha in ("", "g", "grademe", "grade"):
+        corrida.garante()
+        passou = corrida.corrige()
+        return not corrida.expirou and corrida.avanca(bool(passou))
+    if linha in ("n", "next", "seguinte"):
+        corrida.garante()
+        if corrida.actual is not antes:
+            return True  # another terminal had already moved on, and it was said
+        seguinte = corrida.seguinte()
+        if seguinte is not None:
+            corrida.muda_para(seguinte)
+        _anuncia(ctx, sessao, corrida.actual, conjunto)
+    elif linha in ("s", "subject", "enunciado"):
+        corrida.garante()
+        print((sessao.pasta / "subject" / "subject.txt").read_text(
+            encoding="utf-8", errors="replace"))
+    elif linha == "status":
+        corrida.garante()
+        if corrida.actual is antes:
             _anuncia(ctx, sessao, corrida.actual, conjunto)
-            continue
-        if linha in ("s", "subject", "enunciado"):
-            print((pasta / "subject" / "subject.txt").read_text())
-            continue
-        if linha == "status":
-            _anuncia(ctx, sessao, corrida.actual, conjunto)
-            continue
+    else:
         _ajuda(ctx)
+    return True
+
+
+def _faz(ctx, args, corrida: _Corrida) -> int:
+    """What is done once and exits: `--status`, `--next`, `--grade`, `--watch`."""
+    sessao, conjunto = corrida.sessao, corrida.conjunto
+    if args.next:
+        seguinte = corrida.seguinte()
+        if seguinte is None:
+            print(" " + L("Não há outro por resolver.",
+                          "There is no other one left to solve.",
+                          "Il n'en reste pas d'autre à résoudre."))
+            return 0
+        (corrida.muda_para if corrida.da_sessao else corrida.abre)(seguinte)
+    if args.grade:
+        return corrige_subject(ctx, sessao.pasta, sessao, conjunto)
+    _anuncia(ctx, sessao, corrida.actual, conjunto)
+    return vigia(corrida) if args.watch else 0
