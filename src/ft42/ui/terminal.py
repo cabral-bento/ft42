@@ -50,6 +50,10 @@ def altura() -> int:
     return shutil.get_terminal_size((80, 24)).lines
 
 
+def colunas() -> int:
+    return shutil.get_terminal_size((80, 24)).columns
+
+
 class Ecra:
     """Opens and closes the application screen. Used with `with`.
 
@@ -125,6 +129,22 @@ def esquece_teclas(texto: str) -> None:
         readline.remove_history_item(n - 1)
 
 
+def descarta_teclas() -> None:
+    """Throws away what was typed and not read yet.
+
+    For after something slow: an impatient enter during a correction is not
+    another answer.
+    """
+    try:
+        import termios
+    except ImportError:
+        return
+    try:
+        termios.tcflush(sys.stdin.fileno(), termios.TCIFLUSH)
+    except (OSError, ValueError, AttributeError, termios.error):
+        pass  # the input is not a terminal
+
+
 def le(prompt: str) -> str | None:
     """Reads a line. `None` when the person interrupts (Ctrl-C or Ctrl-D)."""
     try:
@@ -136,17 +156,48 @@ def le(prompt: str) -> str | None:
     return texto
 
 
+def dobra(linha: str, colunas: int) -> list[str]:
+    """The rows a line takes on a terminal with this many columns.
+
+    Code does not reflow, and a line wider than the terminal takes two rows.
+    The cut counts lines: the rows nobody counted pushed the top of the screen
+    out of sight, and scrolling never showed them.
+    """
+    from .screen import char_width
+
+    partes, coluna = [""], 0
+    for pedaco in _ANSI.split(linha):
+        if pedaco.startswith("\x1b"):
+            partes[-1] += pedaco
+            continue
+        for ch in pedaco:
+            largura = char_width(ch)
+            if ch == "\t":
+                largura = min(8 - coluna % 8, max(1, colunas - coluna))
+                ch = " " * largura
+            if coluna + largura > colunas:
+                partes.append("")
+                coluna = 0
+            partes[-1] += ch
+            coluna += largura
+    return partes
+
+
 class Janela:
     """Cuts a screen's body to the terminal's height.
 
     The header and the key bar always stay; the middle shows a slice, and a
-    line says which slice it is and how to see the rest. The position is saved
-    per screen: returning to a screen returns to where you were.
+    line says which slice it is. The position is saved per screen: returning to
+    a screen returns to where you were.
     """
 
     def __init__(self) -> None:
         self.inicio: dict[int, int] = {}
-        self.fim: dict[int, bool] = {}
+        #: What was last shown: first line, the one after the last, and total.
+        self.vista: dict[int, tuple[int, int, int]] = {}
+        #: Where the next slice has to **end**, when going up. How many lines
+        #: fit is only known on drawing it: a message in the footer takes some.
+        self.acaba: dict[int, int] = {}
 
     def corta(self, ecra_id: int, corpo: list[str], cabem: int,
               indicador) -> tuple[list[str], bool]:
@@ -155,22 +206,25 @@ class Janela:
         `indicador(first, last, total)` returns the line that says where you
         are; it takes one of the lines that fit.
         """
-        if cabem < 3 or len(corpo) <= cabem:
+        acaba = self.acaba.pop(ecra_id, None)
+        total = len(corpo)
+        if cabem < 3 or total <= cabem:
             self.inicio.pop(ecra_id, None)
-            self.fim[ecra_id] = True
+            self.vista[ecra_id] = (0, total, total)
             return corpo, False
         visiveis = cabem - 1
-        inicio = self.inicio.get(ecra_id, 0)
-        inicio = max(0, min(inicio, len(corpo) - visiveis))
+        inicio = (self.inicio.get(ecra_id, 0) if acaba is None
+                  else acaba - visiveis)
+        inicio = max(0, min(inicio, total - visiveis))
+        fim = inicio + visiveis
         self.inicio[ecra_id] = inicio
-        fatia = corpo[inicio:inicio + visiveis]
-        fim = min(inicio + visiveis, len(corpo))
-        self.fim[ecra_id] = fim >= len(corpo)
-        return fatia + [indicador(inicio + 1, fim, len(corpo))], True
+        self.vista[ecra_id] = (inicio, fim, total)
+        return corpo[inicio:fim] + [indicador(inicio + 1, fim, total)], True
 
     def no_fim(self, ecra_id: int) -> bool:
         """Whether the shown slice is already the last (or there was no cut)."""
-        return self.fim.get(ecra_id, True)
+        _, fim, total = self.vista.get(ecra_id, (0, 0, 0))
+        return fim >= total
 
     def no_topo(self, ecra_id: int) -> bool:
         return self.inicio.get(ecra_id, 0) == 0
@@ -180,6 +234,31 @@ class Janela:
 
     def recua(self, ecra_id: int, passo: int) -> None:
         self.inicio[ecra_id] = max(0, self.inicio.get(ecra_id, 0) - passo)
+
+    def pagina_abaixo(self, ecra_id: int) -> None:
+        """The next slice starts on the line after the last one shown."""
+        self.inicio[ecra_id] = self.vista[ecra_id][1]
+
+    def pagina_acima(self, ecra_id: int) -> None:
+        """The next slice ends on the line before the first one shown."""
+        self.acaba[ecra_id] = self.vista[ecra_id][0]
+
+    def ao_topo(self, ecra_id: int) -> None:
+        self.inicio.pop(ecra_id, None)
+        self.acaba.pop(ecra_id, None)
+
+    def ao_fim(self, ecra_id: int) -> None:
+        self.acaba[ecra_id] = sys.maxsize
+
+    def esquece(self, vivos: set[int]) -> None:
+        """Drops the screens that left the stack.
+
+        The key is `id(screen)`, which Python gives again to another object: a
+        new screen opened where an old one had been left.
+        """
+        for guardado in (self.inicio, self.vista, self.acaba):
+            for ecra_id in guardado.keys() - vivos:
+                del guardado[ecra_id]
 
     def mostra(self, ecra_id: int, linha: int, cabem: int) -> None:
         """Scrolls the minimum for the body's `linha` to come into view.

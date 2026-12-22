@@ -440,27 +440,29 @@ class Context:
 
 
 def _seta(seta, selecao: dict, sid: int, opcoes: list, screen, cortado: bool,
-          janela):
+          janela, vistas=()):
     """What an arrow does on this screen: `(key, None)`, `(None, action)`, or
     `(None, None)` when only the cursor moved and a redraw is enough.
 
     ↑/↓ move the cursor through the list; at the ends of a paginated list they
     change page. → opens the marked item; ← and Esc go back. On a screen with
-    no list, ↑/↓ scroll the text that did not fit.
+    no list, ↑/↓ scroll the text that did not fit. PgDn and PgUp are `n` and `a`.
+
+    `vistas` are the options (by index) in sight: with no cursor yet, it starts
+    there, and not on one that scrolled away.
     """
     from .ui import terminal
 
     if seta in (terminal.ESQUERDA, terminal.ESCAPE):
         return None, keys.Act.BACK
     if seta is terminal.PAG_BAIXO:
-        return None, keys.Act.NEXT_PAGE
+        return "n", None
     if seta is terminal.PAG_CIMA:
-        return None, keys.Act.PREV_PAGE
+        return "a", None
     if seta is terminal.DIREITA:
         if sid in selecao and opcoes:
             return opcoes[selecao[sid]][0], None
-        return (None, keys.Act.NEXT_PAGE) if screen.paginated() \
-            else (None, None)
+        return ("n" if screen.paginated() else None), None
     desce = seta is terminal.BAIXO
     if not opcoes:
         if cortado:
@@ -468,7 +470,8 @@ def _seta(seta, selecao: dict, sid: int, opcoes: list, screen, cortado: bool,
         return None, None
     atual = selecao.get(sid)
     if atual is None:
-        selecao[sid] = 0 if desce else len(opcoes) - 1
+        vistas = vistas or range(len(opcoes))
+        selecao[sid] = vistas[0] if desce else vistas[-1]
     elif desce and atual + 1 < len(opcoes):
         selecao[sid] = atual + 1
     elif not desce and atual > 0:
@@ -480,6 +483,19 @@ def _seta(seta, selecao: dict, sid: int, opcoes: list, screen, cortado: bool,
         #: In a single-page list, it wraps around.
         selecao[sid] = 0 if desce else len(opcoes) - 1
     return None, None
+
+
+def _dobra_o_corpo(canvas: Canvas, topo: int, colunas: int) -> None:
+    """One line per terminal row, from `topo` down, so the cut counts right."""
+    from .ui import terminal
+
+    corpo, onde = canvas.lines[topo:], {}
+    del canvas.lines[topo:]
+    for n, linha in enumerate(corpo, topo):
+        onde[n] = len(canvas.lines)
+        canvas.lines += terminal.dobra(linha, colunas)
+    canvas.selecionaveis = [(k, onde.get(n, n))
+                            for k, n in canvas.selecionaveis]
 
 
 def ask(prompt: str, palette: Palette) -> str | None:
@@ -516,14 +532,35 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
     #: list). With no entry, there is no cursor: enter does the screen's obvious
     #: action. Returning to a screen returns to the item you were on.
     selecao: dict[int, int] = {}
+    #: The last screen that came to the top, to call `entra` once per arrival.
+    chegou: nav.Screen | None = None
+
+    def segue(step: nav.Step) -> bool:
+        """Applies what a screen answered. `False` when it is time to quit."""
+        if step.message:
+            #: Joined: what `entra` says does not erase what the key said.
+            ctx.message = "\n\n".join(filter(None, (ctx.message,
+                                                    step.message)))
+        fica = stack.apply(step)
+        if step.topo:
+            janela.ao_topo(id(stack.current))
+            selecao.pop(id(stack.current), None)
+        return fica
 
     while True:
         screen = stack.current
-        extra = screen.extra_keys()
-        keys.check(extra)
         vivos = {id(s) for s in stack._stack}
         for sid in [k for k in selecao if k not in vivos]:
             del selecao[sid]
+        janela.esquece(vivos)
+        if screen is not chegou:
+            chegou = screen
+            if not segue(screen.entra(ctx)):
+                return 0
+            if stack.current is not screen:
+                continue
+        extra = screen.extra_keys()
+        keys.check(extra)
         sid = id(screen)
         setas = ecra and not screen.wants_text() and terminal.ha_setas()
 
@@ -552,6 +589,8 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
         canvas.blank()
         topo = len(canvas.lines)
         screen.draw(ctx, canvas)
+        if ecra:
+            _dobra_o_corpo(canvas, topo, terminal.colunas())
         fim_do_corpo = len(canvas.lines)
         opcoes = [(k, n) for k, n in canvas.selecionaveis
                   if topo <= n < fim_do_corpo] if setas else []
@@ -565,8 +604,8 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
         else:
             selecao.pop(sid, None)
 
-        def barra_de(paginas: bool) -> list[tuple[str, str]]:
-            entradas = keys.bar(extra, paginas, ctx.etiqueta)
+        def barra_de(rolar: tuple[keys.Key, ...]) -> list[tuple[str, str]]:
+            entradas = keys.bar(extra, screen.paginated(), ctx.etiqueta, rolar)
             if opcoes:
                 entradas.insert(0, ("↑↓", ctx.t("tecla.setas")))
             if sid in selecao:
@@ -588,22 +627,37 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
         #  `n`/`a` show the rest. The key bar comes after the cut, so it can
         #  show those two keys when they are needed.
         cortado = False
+        rolar: list[keys.Key] = []
+        vistas: list[int] = []
         if ecra:
             corpo = canvas.lines[topo:fim_do_corpo]
             resto = canvas.lines[fim_do_corpo:]
             barra = ctx.canvas()
-            barra.keybar(barra_de(True))
+            #: Both keys, with the longest labels: the real bar can only be
+            #: shorter, and the height does not change while scrolling.
+            barra.keybar(barra_de(keys.ROLAR))
             cabem = (terminal.altura() - topo - len(resto)
                      - len(barra.lines) - 1)
             if sid in selecao:
                 janela.mostra(sid, opcoes[selecao[sid]][1] - topo, cabem)
             fatia, cortado = janela.corta(
-                id(screen), corpo, cabem,
+                sid, corpo, cabem,
                 lambda a, b, n: " " + ctx.palette.grey(
                     ctx.t("janela.indicador", primeira=a, ultima=b,
                           total=n)))
             canvas.lines[topo:fim_do_corpo] = fatia
-        canvas.keybar(barra_de(screen.paginated() or cortado))
+            inicio, fim, total = janela.vista[sid]
+            itens = [n - topo for _, n in opcoes]
+            vistas = [i for i, n in enumerate(itens) if inicio <= n < fim]
+            #: Each key only while it has something to show, with the name of
+            #: what is out of sight on its side.
+            if fim < total:
+                rolar.append((keys.PAGING if any(n >= fim for n in itens)
+                              else keys.ROLAR)[0])
+            if inicio > 0:
+                rolar.append((keys.PAGING if any(n < inicio for n in itens)
+                              else keys.ROLAR)[1])
+        canvas.keybar(barra_de(tuple(rolar)))
         canvas.show(clear=clear)
 
         if setas:
@@ -617,7 +671,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
         forcada = None
         if isinstance(typed, terminal.Seta):
             typed, forcada = _seta(typed, selecao, sid, opcoes, screen,
-                                   cortado, janela)
+                                   cortado, janela, vistas)
             if typed is None and forcada is None:
                 continue
             typed = typed or ""
@@ -634,10 +688,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
         # has a single letter, so the rule is not ambiguous.
         stripped = typed.strip()
         if screen.wants_text() and len(stripped) > 1:
-            step = screen.on_text(ctx, typed)
-            if step.message:
-                ctx.message = step.message
-            if not stack.apply(step):
+            if not segue(screen.on_text(ctx, typed)):
                 return 0
             continue
 
@@ -650,26 +701,33 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
         action = forcada or keys.resolve(typed, extra)
         #  With the screen cut, `n` first shows the rest of what is cut and only
         #  then moves to the next page of the list; `a` the other way around.
-        #: The arrows already carry the window to the item; a page asked by them
-        #: is really the next page of the list.
-        if cortado and action is keys.Act.NEXT_PAGE and forcada is None \
-                and not janela.no_fim(id(screen)):
-            janela.avanca(id(screen), max(1, terminal.altura() // 2))
-            continue
-        if cortado and action is keys.Act.PREV_PAGE and forcada is None \
-                and not janela.no_topo(id(screen)):
-            janela.recua(id(screen), max(1, terminal.altura() // 2))
-            continue
         if action in (keys.Act.NEXT_PAGE, keys.Act.PREV_PAGE):
-            janela.inicio.pop(id(screen), None)
-            if not screen.paginated():
+            desce = action is keys.Act.NEXT_PAGE
+            ha_mais = cortado and not (janela.no_fim(sid) if desce
+                                       else janela.no_topo(sid))
+            if not (ha_mais or screen.paginated()):
                 continue
+            #: The arrows already carry the window to the item; a page asked by
+            #: them is really the next page of the list, with its cursor. The
+            #: keys leave the cursor behind, or it would pull the window back.
+            if forcada is None:
+                selecao.pop(sid, None)
+                if ha_mais:
+                    (janela.pagina_abaixo if desce
+                     else janela.pagina_acima)(sid)
+                    continue
+            janela.ao_topo(sid)
+            if forcada is None and not desce:
+                janela.ao_fim(sid)
         if action is None:
             #  A short hint, saying what can be typed here. A word on a screen
             #  that only accepts keys is the most common mistake: someone typing
             #  a command before opening the exercise.
-            chave = "erro.texto_aqui" if len(stripped) > 1 else "erro.tecla"
-            ctx.message = ctx.t(chave, nome=stripped)
+            if len(stripped) > 1:
+                if not segue(screen.on_text(ctx, typed)):
+                    return 0
+            else:
+                ctx.message = ctx.t("erro.tecla", nome=stripped)
             continue
 
         # The globals are handled here, once, so no screen reimplements them.
@@ -696,8 +754,5 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
                 stack.push(Search(typed_query.strip()))
             continue
 
-        step = screen.on_key(ctx, action)
-        if step.message:
-            ctx.message = step.message
-        if not stack.apply(step):
+        if not segue(screen.on_key(ctx, action)):
             return 0

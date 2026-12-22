@@ -73,6 +73,13 @@ PAGING: tuple[Key, ...] = (
     Key("a", Act.PREV_PAGE, "tecla.anterior"),
 )
 
+#: The same two keys when what is out of sight is text and not a list: «next»
+#: read as «next exercise».
+ROLAR: tuple[Key, ...] = (
+    Key("n", Act.NEXT_PAGE, "tecla.mais_texto"),
+    Key("a", Act.PREV_PAGE, "tecla.texto_acima"),
+)
+
 GLOBAL_KEYS = frozenset(k.key for k in GLOBAL if k.key)
 RESERVED = GLOBAL_KEYS | frozenset(k.key for k in PAGING)
 
@@ -103,12 +110,16 @@ def bar(
     extra: tuple[Key, ...] = (),
     paging: bool = False,
     traduz=None,
+    rolar: tuple[Key, ...] = (),
 ) -> list[tuple[str, str]]:
     """What the bar shows on this screen: the specific keys first, then the global ones.
 
     `traduz` is a label -> text function. Without it, the labels come out as they
     are — which is what the key tests want, and what keeps this module knowing
     nothing about languages.
+
+    `rolar` are the keys that scroll a screen taller than the terminal. A
+    paginated list always shows its own instead.
     """
     if traduz is None:
         def traduz(etiqueta: str) -> str:
@@ -118,8 +129,7 @@ def bar(
     for candidate in extra:
         if candidate.shown:
             entries.append((candidate.key or "enter", traduz(candidate.label)))
-    if paging:
-        entries += [(k.key, traduz(k.label)) for k in PAGING]
+    entries += [(k.key, traduz(k.label)) for k in (PAGING if paging else rolar)]
     for candidate in GLOBAL:
         if candidate.shown:
             entries.append((candidate.key, traduz(candidate.label)))

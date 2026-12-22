@@ -48,6 +48,8 @@ class Step:
     screen: "Screen | None" = None
     message: str = ""
     """A line to show on the next screen, to confirm what happened."""
+    topo: bool = False
+    """Scroll back to the top before drawing: what is new is up there."""
 
 
 STAY = Step(Outcome.STAY)
@@ -95,7 +97,15 @@ class Screen(Protocol):
         ...
 
     def on_text(self, ctx: "Context", text: str) -> Step:
-        """Receives typed text, when `wants_text` is true."""
+        """Receives a word: the answer, or something that is not a key."""
+        ...
+
+    def entra(self, ctx: "Context") -> Step:
+        """Runs when the screen comes to the top of the stack.
+
+        On opening and on every return to it, and never on a redraw. What a
+        screen changes outside itself goes here: `draw` runs at every key.
+        """
         ...
 
 
@@ -119,7 +129,10 @@ class Base:
     def on_key(self, ctx: "Context", action: keys.Act | int) -> Step:
         return STAY
 
-    def on_text(self, ctx: "Context", text: str) -> Step:  # pragma: no cover
+    def on_text(self, ctx: "Context", text: str) -> Step:
+        return stay(ctx.t("erro.texto_aqui", nome=text.strip()))
+
+    def entra(self, ctx: "Context") -> Step:
         return STAY
 
 

@@ -35,6 +35,8 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "tecla.abrir": ("abrir", "open", "ouvrir"),
     "tecla.proxima": ("próxima", "next", "suivante"),
     "tecla.anterior": ("anterior", "previous", "précédente"),
+    "tecla.mais_texto": ("mais texto", "more text", "suite du texte"),
+    "tecla.texto_acima": ("texto acima", "text above", "texte au-dessus"),
     "tecla.continuar": ("continuar", "continue", "continuer"),
     "tecla.continuar_onde": (
         "continuar onde ficaste", "pick up where you left off",
@@ -313,10 +315,11 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "L'énoncé de cet exercice n'existe encore qu'en portugais. "
         "L'interface et la bibliothèque sont en français.",
     ),
+    #: Without the keys: the bar just below shows the ones that do something.
     "janela.indicador": (
-        "linhas {primeira}–{ultima} de {total} · n mais · a para trás",
-        "lines {primeira}–{ultima} of {total} · n more · a back",
-        "lignes {primeira}–{ultima} sur {total} · n suite · a retour",
+        "linhas {primeira}–{ultima} de {total}",
+        "lines {primeira}–{ultima} of {total}",
+        "lignes {primeira}–{ultima} sur {total}",
     ),
     "erro.tecla": (
         "Não conheço '{nome}' aqui. Carrega ? para ver as teclas deste ecrã.",
