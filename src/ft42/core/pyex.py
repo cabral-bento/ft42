@@ -35,7 +35,7 @@ from .content import DEFAULT_PACKS
 from .curriculum import Item, Level
 from .idioma import L
 from .toml import tomllib
-from .verdict import Fault, Finding, Report, Severity
+from .verdict import Fault, Finding, Report, Severity, comparacao
 
 #: Time per case. Generous: a badly-written loop should time out, not a
 #: legitimate exercise on a slow machine.
@@ -416,7 +416,7 @@ class PyRunner:
         passados = 0
         for caso in ex.cases:
             esperado = self._run(ex.solution, caso, work)
-            if esperado is None:
+            if esperado is None or esperado.excedeu:
                 report.add(Finding(
                     severity=Severity.BLOCKER,
                     title=L(f"A referência não corre: {caso.label()}",
@@ -442,6 +442,25 @@ class PyRunner:
                     fix=L("Confirma que a variável do ciclo muda em todos os "
                         "caminhos.",
                         "Check that the loop variable changes on every path."),
+                ))
+                return report
+
+            if obtido.excedeu:
+                canal = "stdout" if len(obtido.stdout) >= len(obtido.stderr) \
+                    else "stderr"
+                report.add(Finding(
+                    severity=Severity.FAIL,
+                    title=L(f"Não para de escrever: {caso.label()}",
+                        f"It never stops writing: {caso.label()}",
+                        f"N'arrête pas d'écrire : {caso.label()}"),
+                    why=obtido.diagnosis,
+                    fix=L("Confirma que a variável do ciclo muda em todos os "
+                        "caminhos.",
+                        "Check that the loop variable changes on every path.",
+                        "Vérifie que la variable de la boucle change sur tous "
+                        "les chemins."),
+                    evidence=comparacao(getattr(esperado, canal),
+                                        getattr(obtido, canal), crua=False),
                 ))
                 return report
 
@@ -517,8 +536,7 @@ class PyRunner:
                     "Different output"),
                 L("O que imprimes não é o que se espera.",
                     "What you print is not what is expected."),
-                f"esperado:\n{self._mostra(esperado.stdout)}\n"
-                f"--- obtido:\n{self._mostra(obtido.stdout)}",
+                comparacao(esperado.stdout, obtido.stdout, crua=False),
             )
         if esperado.status != obtido.status:
             return (
@@ -611,14 +629,6 @@ class PyRunner:
                 "d'erreur et la raison."),
             evidence="\n".join(linha[:400] for linha in prova),
         )
-
-    @staticmethod
-    def _mostra(texto: str) -> str:
-        if not texto:
-            return L("  (nada)",
-                "  (nothing)")
-        linhas = texto.splitlines()[:10]
-        return "\n".join(f"  {linha!r}" for linha in linhas)
 
 
 # ---------------------------------------------------------------------------

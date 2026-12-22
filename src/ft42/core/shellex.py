@@ -28,7 +28,7 @@ from pathlib import Path
 
 from . import jail, runner
 from .idioma import L
-from .verdict import Fault, Finding, Report, Severity
+from .verdict import Fault, Finding, Report, Severity, comparacao
 
 #: What is compared between the student's side and the reference's side.
 #: `modes` are each file's permissions (`-rwxr-xr-x`). They are not part of
@@ -339,7 +339,8 @@ class ShellRunner:
             # `cat missing-file` exits with 1, and `grep` with no match does
             # too. The first version treated any status != 0 as an exercise bug
             # and invalidated three valid exercises; the tests caught it.
-            if reference.result.crashed or reference.result.timed_out:
+            if reference.result.crashed or reference.result.timed_out \
+                    or reference.result.excedeu:
                 return Finding(
                     severity=Severity.BLOCKER,
                     title=L(f"{label}: a solução de referência rebentou",
@@ -395,6 +396,27 @@ class ShellRunner:
                     "Look at the command calmly; something killed it halfway."),
             )
 
+        #: Before the exit code: ft42 stopped it, and «expected 0, got 125»
+        #: spoke of a code the command never gave.
+        if student.result.excedeu:
+            canal = "stdout" if len(student.result.stdout) \
+                >= len(student.result.stderr) else "stderr"
+            return Finding(
+                severity=Severity.FAIL,
+                title=L(f"{label}: o teu comando não para de escrever",
+                    f"{label}: your command never stops writing",
+                    f"{label} : ta commande n'arrête pas d'écrire"),
+                why=student.result.diagnosis,
+                fix=L("Procura um ciclo sem fim, ou um comando que repete até "
+                    "alguém o parar (`yes`).",
+                    "Look for an endless loop, or a command that repeats until "
+                    "someone stops it (`yes`).",
+                    "Cherche une boucle sans fin, ou une commande qui se "
+                    "répète jusqu'à ce qu'on l'arrête (`yes`)."),
+                evidence=comparacao(getattr(reference.result, canal),
+                                    getattr(student.result, canal)),
+            )
+
         if "status" in case.compare and student.result.status != reference.result.status:
             # A different status with equal stdout is almost always a wrong command.
             return Finding(
@@ -420,10 +442,8 @@ class ShellRunner:
                 why=first_difference(reference.result.stdout, student.result.stdout),
                 fix=L("Compara as duas saídas linha a linha.",
                     "Compare the two outputs line by line."),
-                evidence=(
-                    f"esperado:\n{reference.result.stdout}\n"
-                    f"--- obtido:\n{student.result.stdout}"
-                ),
+                evidence=comparacao(reference.result.stdout,
+                                    student.result.stdout),
             )
 
         if "stderr" in case.compare and student.result.stderr != reference.result.stderr:
@@ -434,10 +454,8 @@ class ShellRunner:
                 why=first_difference(reference.result.stderr, student.result.stderr),
                 fix=L("O enunciado pede uma mensagem de erro específica.",
                     "The statement asks for a specific error message."),
-                evidence=(
-                    f"esperado:\n{reference.result.stderr}\n"
-                    f"--- obtido:\n{student.result.stderr}"
-                ),
+                evidence=comparacao(reference.result.stderr,
+                                    student.result.stderr),
             )
 
         if "tree" in case.compare:

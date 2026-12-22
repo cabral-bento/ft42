@@ -207,3 +207,94 @@ class Report:
             self.findings,
             key=lambda f: (-f.severity, not f.fault.blames_student, f.title),
         )
+
+
+# ---------------------------------------------------------------------------
+#  The evidence of two outputs that differ
+# ---------------------------------------------------------------------------
+
+#: What is kept of each output, to show it. The comparison always uses all of
+#: it: this is only what the person sees.
+LINHAS_DA_PROVA = 5
+COLUNAS_DA_PROVA = 160
+
+#: What is left before a difference far into a long line. It is less than half
+#: a terminal, so the difference falls on the first row of the screen.
+_ANTES = 40
+
+
+def comparacao(expected: str, got: str, contexto: str = "",
+               crua: bool = True) -> str:
+    """The evidence of two outputs that differ, cut around the first difference.
+
+    Cut from the start, a mistake on line 100 showed two equal blocks. Both
+    sides show the same lines and columns, under the marks `esperado:` and
+    `--- obtido:`, which the screens read. `contexto` goes before them: how the
+    case was run.
+
+    With `crua`, the text is shown as it is, unless the difference cannot be
+    seen that way (a space at the end, a tab, a missing newline): then each line
+    is shown as Python writes it, `'ab \\n'`. Without `crua`, always.
+    """
+    i, fim = 0, min(len(expected), len(got))
+    while i < fim and expected[i] == got[i]:
+        i += 1
+    crua = crua and _ve_se(expected, got, i)
+    cabeca = f"{contexto}\n" if contexto else ""
+    return (f"{cabeca}esperado:\n{_janela(expected, i, crua)}\n"
+            f"--- obtido:\n{_janela(got, i, crua)}")
+
+
+def _ve_se(expected: str, got: str, i: int) -> bool:
+    """Whether the difference at `i` is seen in the text shown as it is."""
+    def tem_forma(c: str) -> bool:
+        return bool(c.strip()) and c.isprintable()
+
+    a, b = expected[i:i + 1], got[i:i + 1]
+    #: Of the invisible ones, only the end of a line is noticed: what comes
+    #: after it is somewhere else.
+    if not (tem_forma(a) and (tem_forma(b) or b in ("", "\n"))
+            or tem_forma(b) and a in ("", "\n")):
+        return False
+    #: The screens strip each block: the spaces of the first line would go.
+    return not (expected[:1].isspace() or got[:1].isspace())
+
+
+def _janela(texto: str, i: int, crua: bool) -> str:
+    """Up to `LINHAS_DA_PROVA` lines of `texto`, with the one of position `i`."""
+    if not texto:
+        return L("(nada)", "(nothing)", "(rien)")
+    linha = texto.count("\n", 0, i)
+    da_diferenca = texto.rfind("\n", 0, i) + 1
+    inicio, saida = 0, []
+    if linha >= LINHAS_DA_PROVA:
+        inicio = da_diferenca
+        for _ in range(2):
+            inicio = texto.rfind("\n", 0, inicio - 1) + 1
+        saida.append(L(f"… (a partir da linha {linha - 1})",
+                       f"… (from line {linha - 1})",
+                       f"… (à partir de la ligne {linha - 1})"))
+    while len(saida) < LINHAS_DA_PROVA and inicio < len(texto):
+        fecha = texto.find("\n", inicio) + 1 or len(texto)
+        saida.append(_corta(texto, inicio, fecha,
+                            i if inicio == da_diferenca else inicio, crua))
+        inicio = fecha
+    return "\n".join(saida)
+
+
+def _corta(texto: str, inicio: int, fecha: int, i: int, crua: bool) -> str:
+    """One line, `texto[inicio:fecha]`, in `COLUNAS_DA_PROVA` columns with `i`."""
+    cabe = COLUNAS_DA_PROVA - 2  # the two `…`
+    a = inicio if i - inicio <= cabe // 2 else i - _ANTES
+    b = min(fecha, a + cabe)
+    if crua:
+        visto = texto[a:b].rstrip("\n")
+        corta = bool(texto[b:fecha].rstrip("\n"))
+    else:
+        #: `\x00` takes four columns: the difference has to stay inside.
+        while a < i and len(repr(texto[a:i])) > cabe // 2 + 2:
+            a += 1
+        while b > a + 1 and len(repr(texto[a:b])) > cabe:
+            b -= 1
+        visto, corta = repr(texto[a:b]), b < fecha
+    return ("…" if a > inicio else "") + visto + ("…" if corta else "")

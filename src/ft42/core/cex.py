@@ -30,7 +30,7 @@ from pathlib import Path
 from . import jail, runner
 from .attribution import Attributor, findings_from_memory_output
 from .idioma import L
-from .verdict import Fault, Finding, Report, Severity
+from .verdict import Fault, Finding, Report, Severity, comparacao
 
 #: `lines` is the stdout as a set of lines, unordered: the statements of
 #: `n_queens`, `rip` and `powerset` say «the order of the solutions does not
@@ -531,7 +531,7 @@ class CRunner:
         self, case: CCase, label: str, ref: Path, usr: Path
     ) -> Finding | None:
         expected = self._execute(ref, case)
-        if expected.crashed or expected.timed_out:
+        if expected.crashed or expected.timed_out or expected.excedeu:
             return Finding(
                 severity=Severity.BLOCKER,
                 title=L(f"{label}: a referência rebentou",
@@ -571,6 +571,24 @@ class CRunner:
                 evidence=self._args(case),
             )
 
+        #: Before comparing: what came out was cut, and «different output» did
+        #: not say that the program never stops.
+        if got.excedeu:
+            canal = "stdout" if len(got.stdout) >= len(got.stderr) else "stderr"
+            return Finding(
+                severity=Severity.FAIL,
+                title=L(f"{label}: o teu programa não para de escrever",
+                    f"{label}: your program never stops writing",
+                    f"{label} : ton programme n'arrête pas d'écrire"),
+                why=got.diagnosis,
+                fix=L("Procura um ciclo cuja condição nunca fica falsa.",
+                    "Look for a loop whose condition never becomes false.",
+                    "Cherche une boucle dont la condition ne devient jamais "
+                    "fausse."),
+                evidence=comparacao(getattr(expected, canal),
+                                    getattr(got, canal), self._args(case)),
+            )
+
         if "stdout" in case.compare and got.stdout != expected.stdout:
             return Finding(
                 severity=Severity.FAIL,
@@ -579,11 +597,8 @@ class CRunner:
                 why=_first_difference(expected.stdout, got.stdout),
                 fix=L("Compara as duas saídas linha a linha.",
                     "Compare the two outputs line by line."),
-                evidence=(
-                    f"{self._args(case)}\n"
-                    f"esperado:\n{expected.stdout}\n"
-                    f"--- obtido:\n{got.stdout}"
-                ),
+                evidence=comparacao(expected.stdout, got.stdout,
+                                    self._args(case)),
             )
         if "lines" in case.compare and sorted(got.stdout.splitlines()) \
                 != sorted(expected.stdout.splitlines()):
@@ -607,18 +622,21 @@ class CRunner:
                       "L'ordre ne compte pas ; chaque ligne présente une "
                       "fois, si."),
                 fix=(L("Falta, por exemplo: ", "Missing, for example: ",
-                       "Il manque, par exemple : ") + repr(faltam[0])
+                       "Il manque, par exemple : ") + repr(faltam[0][:160])
                      if faltam else
                      L("A mais, por exemplo: ", "Extra, for example: ",
-                       "En trop, par exemple : ") + repr(sobram[0])
+                       "En trop, par exemple : ") + repr(sobram[0][:160])
                      if sobram else
                      L("Há linhas repetidas.", "Some lines are repeated.",
                        "Des lignes sont répétées.")),
-                evidence=(
-                    f"{self._args(case)}\n"
-                    f"esperado:\n{expected.stdout}\n"
-                    f"--- obtido:\n{got.stdout}"
-                ),
+                #: Sorted, as they were compared: in the order they came out,
+                #: the first difference could be two right lines swapped.
+                evidence=comparacao(
+                    "\n".join(sorted(expected.stdout.splitlines())),
+                    "\n".join(sorted(got.stdout.splitlines())),
+                    self._args(case) + L("; linhas por ordem alfabética",
+                                         "; lines in alphabetical order",
+                                         " ; lignes par ordre alphabétique")),
             )
         if "stderr" in case.compare and got.stderr != expected.stderr:
             return Finding(
@@ -628,8 +646,7 @@ class CRunner:
                 why=_first_difference(expected.stderr, got.stderr),
                 fix=L("O enunciado pede uma mensagem específica.",
                     "The statement asks for a specific message."),
-                evidence=(f"esperado:\n{expected.stderr}\n"
-                          f"--- obtido:\n{got.stderr}"),
+                evidence=comparacao(expected.stderr, got.stderr),
             )
         if "status" in case.compare and got.status != expected.status:
             return Finding(
