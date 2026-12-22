@@ -5,7 +5,14 @@ This product includes software developed by Desejado Cabral.
 
 Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-ft42 was inspired by two earlier tools, without copying their code: francinette
-(a 42 testing engine, abandoned by its author) and 42_examshell (an exam
-practice model). ft42's test content — the exercises, the cases and the library
-pages — is original, written from scratch.
+ft42 was inspired by two earlier tools: francinette (a 42 testing engine,
+abandoned by its author), whose code was not copied, and 42_examshell (an exam
+practice model).
+
+The 70 exam exercises of ranks 02 to 06 are not original to ft42. They were
+imported from 42_examshell, including all the statements and most of the
+solutions, test programs and cases. We found no licence or authorisation
+covering them, and the Apache License above does not apply to them.
+
+The rest of the test content — the other exercises and cases, and the library
+pages — was written for ft42.

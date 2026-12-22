@@ -17,7 +17,7 @@ ALVO="$RAIZ/bin/ft42"
 DESTINO="${FT42_BINDIR:-$HOME/.local/bin}"
 LIGACAO="$DESTINO/ft42"
 
-echo "ft42 em $RAIZ"
+echo "ft42 in $RAIZ"
 echo
 
 # -- o que falta --------------------------------------------------------------
@@ -27,11 +27,11 @@ for ferramenta in bash cc make python3; do
 	command -v "$ferramenta" >/dev/null || falta+=("$ferramenta")
 done
 if [ ${#falta[@]} -gt 0 ]; then
-	echo "Em falta e necessário: ${falta[*]}"
+	echo "Missing and required: ${falta[*]}"
 	exit 1
 fi
 
-python3 - <<'PY' || { echo "O ft42 precisa de Python 3.11 ou mais recente (o tomllib vem de lá)."; exit 1; }
+python3 - <<'PY' || { echo "ft42 needs Python 3.11 or newer (that is where tomllib comes from)."; exit 1; }
 import sys
 raise SystemExit(0 if sys.version_info >= (3, 11) else 1)
 PY
@@ -41,10 +41,10 @@ for ferramenta in norminette valgrind bwrap git; do
 	command -v "$ferramenta" >/dev/null || recomendado+=("$ferramenta")
 done
 if [ ${#recomendado[@]} -gt 0 ]; then
-	echo "Recomendado mas não obrigatório: ${recomendado[*]}"
+	echo "Recommended, not required: ${recomendado[*]}"
 	echo "  sudo apt install $(printf '%s ' "${recomendado[@]}" | sed 's/bwrap/bubblewrap/')"
-	echo "  (o bubblewrap isola a execução das respostas: sem ele, um"
-	echo "   'rm -rf ~' num exercício alcança a tua pasta pessoal)"
+	echo "  (bubblewrap isolates the answers that run: without it, an"
+	echo "   'rm -rf ~' in an exercise reaches your home folder)"
 	echo
 fi
 
@@ -56,19 +56,19 @@ mkdir -p "$DESTINO"
 if [ -L "$LIGACAO" ]; then
 	antigo="$(readlink -f "$LIGACAO" 2>/dev/null || true)"
 	if [ "$antigo" = "$(readlink -f "$ALVO")" ]; then
-		echo "já estava ligado: $LIGACAO"
+		echo "already linked: $LIGACAO"
 	else
 		ln -sfn "$ALVO" "$LIGACAO"
-		echo "ligação actualizada: $LIGACAO"
-		echo "  (apontava para ${antigo:-um sítio que já não existe})"
+		echo "link updated: $LIGACAO"
+		echo "  (it pointed to ${antigo:-a place that no longer exists})"
 	fi
 elif [ -e "$LIGACAO" ]; then
-	echo "Há um ficheiro em $LIGACAO que não é uma ligação. Não lhe toco."
-	echo "Tira-o do caminho e corre isto outra vez."
+	echo "There is a file at $LIGACAO that is not a link. Leaving it alone."
+	echo "Move it out of the way and run this again."
 	exit 1
 else
 	ln -s "$ALVO" "$LIGACAO"
-	echo "ligado: $LIGACAO -> $ALVO"
+	echo "linked: $LIGACAO -> $ALVO"
 fi
 
 # -- o alias de antes ---------------------------------------------------------
@@ -104,9 +104,9 @@ while i < len(linhas):
     i += 1
 alvo.write_text("".join(fora))
 PY
-	echo "tirei o alias velho de $(basename "$ficheiro")"
-	echo "  (um alias ganha ao PATH, e aquele apontava para a pasta antiga)"
-	echo "  (cópia do ficheiro em $(basename "$ficheiro").ft42-antes)"
+	echo "removed the old alias from $(basename "$ficheiro")"
+	echo "  (an alias wins over PATH, and that one pointed to the old folder)"
+	echo "  (copy of the file in $(basename "$ficheiro").ft42-antes)"
 done
 
 # -- o PATH -------------------------------------------------------------------
@@ -123,14 +123,14 @@ esac
 
 echo
 if [ "$no_path" = 1 ]; then
-	echo "pronto: escreve  ft42  em qualquer pasta"
-	command -v ft42 >/dev/null || echo "  (abre um terminal novo para o PATH apanhar a ligação)"
+	echo "done: type  ft42  in any folder"
+	command -v ft42 >/dev/null || echo "  (open a new terminal so that PATH picks up the link)"
 else
-	echo "Falta pôr $DESTINO no PATH. Escolhe a tua shell:"
+	echo "$DESTINO is not on your PATH yet. Pick your shell:"
 	echo
 	echo "  bash   echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.bashrc"
 	echo "  zsh    echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.zshrc"
 	echo "  fish   fish_add_path ~/.local/bin"
 	echo
-	echo "Depois abre um terminal novo e escreve  ft42"
+	echo "Then open a new terminal and type  ft42"
 fi

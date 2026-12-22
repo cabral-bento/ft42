@@ -39,8 +39,8 @@ when the problem is not yours.
 ## Highlights
 
 - **Four practice tracks**: shell, Makefile, C exams and Python. Each one is
-  graded by an oracle and comes with hints, a reference solution and an
-  explanation.
+  graded by an oracle and comes with a reference solution; all but the 70 exam
+  exercises of ranks 02 to 06 also have hints and an explanation.
 - **Testers for 24 Common Core projects**, from libft to Inception, run against
   an isolated copy of your work.
 - **Memory checking** with AddressSanitizer and valgrind, with the blame put on
@@ -69,33 +69,41 @@ when the problem is not yours.
 
 On Debian or Ubuntu: `sudo apt install bubblewrap valgrind git`.
 
-### From a release (pip)
-
-```bash
-pip install https://github.com/cabral-bento/ft42/releases/download/v2.0.0/ft42-2.0.0-py3-none-any.whl
-```
-
-Every [release](https://github.com/cabral-bento/ft42/releases) ships a wheel
-(`.whl`) and a source archive (`.tar.gz`); the content is inside the wheel,
-which stays pure Python. Since v1.20.0, every release also attaches the native
-core as separate files (see [Native core](#native-core-rust-optional)).
-
-### From source
+### Get it and open it
 
 ```bash
 git clone https://github.com/cabral-bento/ft42.git
 cd ft42
+./bin/ft42        # opens the menu; installs nothing and needs no sudo
+```
+
+### Have `ft42` in every folder
+
+```bash
 ./instalar.sh     # links ~/.local/bin/ft42 to this folder; copies nothing
 ```
 
-Because it is a link and not a copy, a `git pull` updates the tool. Make sure
-`~/.local/bin` is on your `PATH`. To use another folder, set `FT42_BINDIR`.
+If `~/.local/bin` is not on your `PATH`, the installer prints the line to add
+for your shell. To use another folder, set `FT42_BINDIR`. Because it is a link
+and not a copy, a `git pull` updates the tool.
+
+The examples below use `ft42`; without the link, use `./bin/ft42`.
 
 ### Check your setup
 
 ```bash
 ft42 doctor       # tools, isolation and content: what you have and what is missing
 ```
+
+### From a release
+
+Every [release](https://github.com/cabral-bento/ft42/releases) ships a wheel
+(`.whl`) and a source archive (`.tar.gz`); the content is inside the wheel,
+which stays pure Python. Since v1.20.0, every release also attaches the native
+core as separate files (see [Native core](#native-core-rust-optional)).
+
+v2.0.0 is not published yet, and v1.20.0 does not have everything described
+here: until then, use the clone.
 
 ## Quick start
 
@@ -194,9 +202,9 @@ the `language` command.
 | **exams** | 201 | 2–5 | C oracle: your `.c` built with the reference's `main`, forbidden functions via `nm`, and a **sanitizer** pass |
 | **Python** | 212 | 4–5 | oracle in separate processes; syntax via `ast.parse`, forbidden imports by structure |
 
-Each exercise has a statement, a reference solution, hints that get more concrete
-after each failure, and an explanation. The solution appears after three failed
-attempts.
+Each exercise has a statement and a reference solution, which appears after three
+failed attempts. All but the 70 exam exercises of ranks 02 to 06 also have hints
+that get more concrete after each failure, and an explanation.
 
 The **24 project contracts** cover the five shapes of the C projects (libft,
 ft_printf, push_swap, get_next_line, Born2beroot), Codexion (threads, with the
@@ -290,7 +298,7 @@ mv ft42-packs-linux-x86_64 ~/.local/bin/ft42-packs
 ```
 
 On Windows, rename `ft42-packs-windows-x86_64.exe` to `ft42-packs.exe` and put
-it on your `PATH`. The macOS and Windows builds ship since v2.0.0.
+it on your `PATH`. The macOS and Windows builds will ship with v2.0.0.
 
 When `bwrap` works, `ft42 doctor` says whether `ft42-jail` supervises the runs
 and whether seccomp is on. How to build them is under
@@ -334,6 +342,6 @@ explains how to get it running, test it and open a PR.
 
 ## License
 
-[Apache License 2.0](LICENSE). The test content (exercises, cases and pages) is
-original and written from scratch. ft42 drew inspiration from francinette and
-42_examshell without copying their code (see [NOTICE](NOTICE)).
+[Apache License 2.0](LICENSE) for ft42's own work. The 70 exam exercises of ranks
+02 to 06 come from 42_examshell and are not ours; we found no licence for them
+(see [NOTICE](NOTICE)).

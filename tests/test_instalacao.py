@@ -70,6 +70,18 @@ def test_corre_atraves_de_uma_ligacao(tmp_path):
     assert "ft42" in r.stdout
 
 
+def test_um_python_antigo_diz_o_que_falta(tmp_path):
+    """It was a traceback ending in `No module named 'tomllib'`."""
+    programa = ("import sys, runpy; sys.version_info = (3, 10, 12, 'final', 0);"
+                f"sys.argv = [{str(ARRANCADOR)!r}];"
+                f"runpy.run_path({str(ARRANCADOR)!r}, run_name='__main__')")
+    r = corre([sys.executable, "-c", programa], cwd=tmp_path)
+    assert r.returncode == 1
+    assert "needs Python 3.11 or newer" in r.stderr
+    assert "Python 3.10" in r.stderr
+    assert "Traceback" not in r.stderr
+
+
 def test_encontra_os_packs_de_outra_pasta(tmp_path):
     """The content comes from the package, not from the folder you are in."""
     r = corre([ARRANCADOR, "--no-color", "--no-clear", "path"],
@@ -128,7 +140,7 @@ def test_o_instalador_repara_uma_ligacao_velha(tmp_path):
     r = corre(["bash", INSTALADOR], env={"FT42_BINDIR": str(destino)})
     assert r.returncode == 0, r.stderr
     assert (destino / "ft42").resolve() == ARRANCADOR.resolve()
-    assert "actualizada" in r.stdout
+    assert "link updated" in r.stdout
 
 
 def test_o_instalador_nao_pisa_um_ficheiro_que_nao_e_dele(tmp_path):
@@ -137,7 +149,7 @@ def test_o_instalador_nao_pisa_um_ficheiro_que_nao_e_dele(tmp_path):
     (destino / "ft42").write_text("um programa de outra pessoa\n")
     r = corre(["bash", INSTALADOR], env={"FT42_BINDIR": str(destino)})
     assert r.returncode != 0
-    assert "não é uma ligação" in r.stdout
+    assert "is not a link" in r.stdout
     assert (destino / "ft42").read_text() == "um programa de outra pessoa\n"
 
 

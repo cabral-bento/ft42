@@ -8,6 +8,14 @@ funcionar de qualquer pasta e sem instalação nem variáveis de ambiente.
 import sys
 from pathlib import Path
 
+#: Before importing ft42: an older Python stops at `import tomllib` with a
+#: traceback that does not say what is missing. Keep this readable by old ones.
+if sys.version_info < (3, 11):
+    sys.exit("ft42 needs Python 3.11 or newer, and %s is Python %d.%d.\n"
+             "If you have a newer one, use it: python3.12 %s"
+             % ((sys.executable,) + tuple(sys.version_info[:2])
+                + (sys.argv[0],)))
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ft42.cli import main  # noqa: E402
