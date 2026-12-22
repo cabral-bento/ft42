@@ -136,6 +136,8 @@ class Context:
         """The practice folder: `--dir`, or `~/ft42-rendu`."""
         self.ao_sair = ""
         """What stays on the terminal after closing: where the answer goes."""
+        self.saltou: tuple[float, str] | None = None
+        """When a skip was asked for, and the exercise it opened."""
         self.deadline: float | None = None
         """When the time runs out, in timed mode. `None` = no limit."""
 
@@ -400,15 +402,21 @@ class Context:
         `subject/`: whoever left to write the answer comes back to it. A shell
         one leaves nothing there, and counts from its last attempt. If it is
         solved, the one after it; with neither, what the ladder proposes.
+
+        A skip counts too, until ft42 closes: what was skipped is not proposed
+        again right away.
         """
         visto = rendu.em_subject(self.pasta)
-        ultimo = self.by_id.get(visto[0]) if visto else None
         eid, quando = self.progress.last_attempt() or ("", 0.0)
-        if eid.startswith("shell/") and eid in self.by_id and (
-                ultimo is None or quando > rendu.aberto_em(self.pasta)):
-            ultimo = self.by_id[eid]
-        if ultimo is None:
+        abertos = [(rendu.aberto_em(self.pasta), visto[0])] if visto else []
+        if eid.startswith("shell/"):
+            abertos.append((quando, eid))
+        if self.saltou:
+            abertos.append(self.saltou)
+        abertos = [a for a in abertos if a[1] in self.by_id]
+        if not abertos:
             return self.next_exercise()
+        ultimo = self.by_id[max(abertos, key=lambda a: a[0])[1]]
         if self.progress.stats(ultimo.id).solved:
             return self.next_after(ultimo)
         return ultimo
@@ -439,7 +447,11 @@ class Context:
             for candidato in ordem:
                 if not self.progress.stats(candidato.id).solved:
                     return candidato
-        return self.next_exercise()
+        #: Skipping the last one of a track must not give that same one back.
+        outros = [e for e in (*self.pending(), *self.exercises)
+                  if e.id != exercise.id
+                  and not self.progress.stats(e.id).solved]
+        return outros[0] if outros else None
 
     def mark(self, exercise) -> str:
         """An exercise's status mark. A symbol, never just colour.

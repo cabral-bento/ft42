@@ -43,6 +43,16 @@ def nada_na_home(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def editor_que_nada_faz(monkeypatch):
+    """The `e` key never opens the editor of whoever runs the suite.
+
+    A test that presses every key would sit there waiting for a `vim`.
+    """
+    monkeypatch.setenv("VISUAL", "true")
+    monkeypatch.delenv("EDITOR", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def codigo_em_portugues():
     from ft42.core import idioma
 

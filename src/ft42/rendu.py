@@ -360,9 +360,12 @@ def preparado(pasta: Path, exercicio, alvo: Path | None = None) -> bool:
         and alvo.parent.is_dir()
 
 
-def _enunciado(exercicio, alvo: Path) -> str:
+def _enunciado(exercicio, alvo: Path, pasta: Path) -> str:
     """The text of `subject.txt`."""
     onde = shlex.quote(str(alvo))
+    #: The command as it works: without `--dir` it grades the usual folder.
+    corrige = "ft42 drill --grade" + (
+        "" if pasta == PASTA else f" --dir {shlex.quote(str(pasta))}")
     rodape = [
         "",
         "-" * 80,
@@ -374,12 +377,10 @@ def _enunciado(exercicio, alvo: Path) -> str:
     if permitidas:
         rodape.append(L("Funções permitidas: ", "Allowed functions: ",
                         "Fonctions autorisées : ") + ", ".join(permitidas))
-    rodape.append(L("Para corrigir: `grademe` na sessão, ou `ft42 drill "
-                    "--grade`.",
-                    "To grade: `grademe` in the session, or `ft42 drill "
-                    "--grade`.",
-                    "Pour corriger : `grademe` dans la session, ou `ft42 "
-                    "drill --grade`."))
+    rodape.append(L(f"Para corrigir: `grademe` na sessão, ou `{corrige}`.",
+                    f"To grade: `grademe` in the session, or `{corrige}`.",
+                    f"Pour corriger : `grademe` dans la session, ou "
+                    f"`{corrige}`."))
     return (f"{exercicio.title}\n\n{exercicio.statement.strip()}\n"
             + "\n".join(rodape) + "\n")
 
@@ -405,7 +406,7 @@ def prepara(ctx, pasta: Path, exercicio,
         nova.mkdir()
         escritos = {}
         for nome, texto in {
-            "subject.txt": _enunciado(exercicio, alvo),
+            "subject.txt": _enunciado(exercicio, alvo, pasta),
             **(getattr(exercicio, "given", None) or {}),
         }.items():
             dados = texto.encode("utf-8", "surrogateescape")

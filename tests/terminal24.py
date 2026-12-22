@@ -41,8 +41,9 @@ _SEQUENCIA = re.compile(
 #: A sequence cut in half by the end of a read: the rest comes in the next one.
 _INCOMPLETA = re.compile(r"\x1b(?:\[[0-9;?]*|\][^\x07\x1b]*\x1b?|[()])?\Z")
 #: Modes that do not change what is drawn: cursor keys, blinking and hidden
-#: cursor, meta key, bracketed paste.
-_MODOS_SEM_EFEITO = {"?1", "?12", "?25", "?1034", "?2004"}
+#: cursor, meta key, mouse, bracketed paste.
+_MODOS_SEM_EFEITO = {"?1", "?12", "?25", "?1000", "?1002", "?1003", "?1006",
+                     "?1034", "?2004"}
 
 
 class Vt:
@@ -254,18 +255,22 @@ class Sessao:
         except termios.error:
             return False
 
-    def le(self, pronto=None, limite: float = 30) -> bool:
+    def le(self, pronto=None, limite: float = 30,
+           calma: float = 0.25) -> bool:
         """Reads until the prompt is back. `False` when the program ended.
 
         `pronto(vt)` says when the screen is complete; without it, it is when
         ft42's prompt is alone on the cursor's line. Never a fixed sleep.
+        `calma` is how long nothing else may come: 0 for what is only on the
+        screen for a moment.
         """
         pronto = pronto or (lambda vt: vt.linha_do_cursor() == PROMPT)
         fim = time.monotonic() + limite
         chegou = False
         while time.monotonic() < fim:
             ha = chegou and pronto(self.vt)
-            espera = 0.005 if ha and self._tecla_a_tecla() else 0.25
+            espera = (0.005 if ha and self._tecla_a_tecla()
+                      else calma if ha else 0.25)
             if not select.select([self.fd], [], [], espera)[0]:
                 if ha:
                     return True

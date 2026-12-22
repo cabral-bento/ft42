@@ -217,7 +217,7 @@ class Home(nav.Base):
         feitas, total = ctx.library.coverage(paginas)[ctx.lang]
         rows.append((
             "cronometro", ctx.t("menu.cronometro"),
-            ctx.t("menu.detalhe.cronometro", minutos=DURACAO_EXAME), True,
+            ctx.t("menu.detalhe.cronometro"), True,
         ))
         rows.append((
             "biblioteca", ctx.t("menu.biblioteca"),
@@ -622,12 +622,25 @@ class Exercise(nav.Base):
         return (
             keys.Key("", keys.Act.DEFAULT,
                      "tecla.corrigir" if self.whole_file else "tecla.escrever"),
+            *self._tecla_do_editor(),
             keys.Key("p", keys.Act.HINT, "tecla.pista"),
             keys.Key("s", keys.Act.SOLUTION, "tecla.solucao"),
             keys.Key("b", keys.Act.LIBRARY, "tecla.biblioteca"),
             keys.Key("j", keys.Act.DECLARE, "tecla.declarar"),
             keys.Key("l", keys.Act.SKIP, "tecla.saltar"),
         )
+
+    def _tecla_do_editor(self) -> tuple[keys.Key, ...]:
+        """`e`, with the editor's name: nobody should enter `vim` unawares.
+
+        With no editor it stays, and says what to install.
+        """
+        nome = _nome_do_editor() if self.whole_file else None
+        if nome is None:
+            return ()
+        return (keys.Key("e", keys.Act.EDIT, L(
+            f"abrir no {nome or 'editor'}", f"open in {nome or 'an editor'}",
+            f"ouvrir dans {nome or 'un éditeur'}")),)
 
     def wants_text(self) -> bool:
         """A command is typed here; a file is written in the editor."""
@@ -696,7 +709,15 @@ class Exercise(nav.Base):
         if self.sem_pasta:
             canvas.raw(" " + ctx.palette.red(
                 truncate("⚠ " + self.sem_pasta, canvas.width - 1)))
+        nome = _nome_do_editor()
         canvas.text(L(
+            f"**1.** Escreve a resposta: a tecla **e** abre o {nome}. Ou, "
+            "noutro terminal, com o teu editor, neste ficheiro:",
+            f"**1.** Write your answer: the **e** key opens {nome}. Or, in "
+            "another terminal, with your editor, in this file:",
+            f"**1.** Écris ta réponse : la touche **e** ouvre {nome}. Ou, "
+            "dans un autre terminal, avec ton éditeur, dans ce fichier :")
+            if nome else L(
             "**1.** Noutro terminal, escreve a resposta neste ficheiro, com o "
             "teu editor:",
             "**1.** In another terminal, write your answer in this file, with "
@@ -732,10 +753,14 @@ class Exercise(nav.Base):
                 "Écris une autre réponse ci-dessous et appuie sur "
                 "**entrée**."))
             return
+        #: Short, to stay on the same line.
+        tecla = L(" (tecla **e**)", " (**e** key)", " (touche **e**)") \
+            if _nome_do_editor() else ""
         canvas.text(L(
-            "Corrige neste ficheiro, grava e carrega **enter** outra vez:",
-            "Fix it in this file, save and press **enter** again:",
-            "Corrige dans ce fichier, enregistre et appuie encore sur "
+            f"Corrige neste ficheiro{tecla}, grava e carrega **enter** outra "
+            "vez:",
+            f"Fix it in this file{tecla}, save and press **enter** again:",
+            f"Corrige ici{tecla}, enregistre et appuie encore sur "
             "**entrée** :") if minha else L(
             "A culpa não é da tua resposta. **enter** tenta outra vez:",
             "It is not your answer's fault. **enter** tries again:",
@@ -814,7 +839,17 @@ class Exercise(nav.Base):
 
     def on_key(self, ctx, action):
         if action is keys.Act.SKIP:
-            return nav.POP
+            seguinte = ctx.next_after(self.exercise)
+            if seguinte is None:
+                return dataclasses.replace(nav.POP, message=L(
+                    "Não há outro exercício por resolver.",
+                    "There is no other exercise left to solve.",
+                    "Il n'y a pas d'autre exercice à résoudre."))
+            ctx.saltou = time.time(), seguinte.id
+            return nav.replace(abre(ctx, seguinte))
+
+        if action is keys.Act.EDIT:
+            return self._abre_no_editor(ctx)
 
         if action is keys.Act.DECLARE:
             #: It unlocks nothing — nothing is locked. It removes the warning,
@@ -935,6 +970,60 @@ class Exercise(nav.Base):
                 f"Não consegui usar {_curto(pasta)}: {motivo}.",
                 f"Could not use {_curto(pasta)}: {motivo}.",
                 f"Impossible d'utiliser {_curto(pasta)} : {motivo}.")
+
+    def _abre_no_editor(self, ctx) -> nav.Step:
+        """Lends the terminal to the person's editor, and comes back here.
+
+        It never grades: that is what enter is for.
+        """
+        antes = self.guardada
+        self._prepara(ctx)
+        onde = self.guardada if self.guardada != antes else ""
+        if self.sem_pasta:
+            return _ao_topo(onde)  # the card already says what is wrong
+        comando, nome = terminal.editor(), _nome_do_editor()
+        if comando is None:
+            return _ao_topo(L(
+                "Não encontrei nenhum editor. Instala o **vim** ou o **nano**, "
+                "ou põe o teu em `$EDITOR`.",
+                "No editor found. Install **vim** or **nano**, or put yours in "
+                "`$EDITOR`.",
+                "Aucun éditeur trouvé. Installe **vim** ou **nano**, ou mets "
+                "le tien dans `$EDITOR`."), onde)
+        alvo = rendu.resposta(ctx.pasta, self.exercise)
+        era, inicio = _conteudo(alvo), time.monotonic()
+        try:
+            codigo = terminal.edita(comando, alvo)
+        except OSError as erro:
+            motivo = erro.strerror or erro
+            return _ao_topo(L(f"Não consegui abrir o {nome}: {motivo}.",
+                              f"Could not open {nome}: {motivo}.",
+                              f"Impossible d'ouvrir {nome} : {motivo}."), onde)
+        mudou = _conteudo(alvo) != era
+        if mudou:
+            #: The error on the card is not this file's any more.
+            self.report = None
+        if codigo:
+            como = (L(f"foi morto pelo sinal {-codigo}",
+                      f"was killed by signal {-codigo}",
+                      f"a été tué par le signal {-codigo}") if codigo < 0
+                    else L(f"saiu com o código {codigo}",
+                           f"exited with code {codigo}",
+                           f"s'est terminé avec le code {codigo}"))
+            return _ao_topo(L(
+                f"O {nome} {como}. O ficheiro está como ficou gravado.",
+                f"{nome} {como}. The file is as it was last saved.",
+                f"{nome} {como}. Le fichier est tel qu'enregistré."), onde)
+        if not mudou and time.monotonic() - inicio < 1:
+            return _ao_topo(L(
+                f"O {nome} voltou logo. Abriu noutra janela? Grava lá e "
+                "carrega **enter** aqui.",
+                f"{nome} came back at once. Did it open another window? Save "
+                "there and press **enter** here.",
+                f"{nome} est revenu tout de suite. Il a ouvert une autre "
+                "fenêtre ? Enregistre là-bas et appuie sur **entrée** ici."),
+                onde)
+        return _ao_topo(onde)
 
     def _corrige_o_ficheiro(self, ctx) -> nav.Step:
         """Grades the file, if there is an answer in it."""
@@ -1059,6 +1148,24 @@ def _ao_topo(*linhas: str) -> nav.Step:
     """Stays on the screen, with the window back on the card."""
     return nav.Step(nav.Outcome.STAY, topo=True,
                     message="\n\n".join(filter(None, linhas)))
+
+
+def _nome_do_editor() -> str | None:
+    """What the editor of the `e` key is called; empty when there is none.
+
+    `None` where the key does not exist: with no terminal to lend.
+    """
+    if not terminal.ha_setas():
+        return None
+    comando = terminal.editor()
+    return truncate(torna_visivel(Path(comando[0]).name), 16) if comando else ""
+
+
+def _conteudo(alvo: Path) -> bytes | None:
+    try:
+        return alvo.read_bytes() if alvo.is_file() else None
+    except OSError:
+        return None
 
 
 def _curto(caminho) -> str:

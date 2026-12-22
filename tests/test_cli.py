@@ -270,7 +270,7 @@ def test_os_trilhos_aparecem_todos(db, capsys, monkeypatch):
     #: languages; what appears on screen is the translation.
     for _, rotulo, _ in app.TRACK_SPECS:
         assert texto(rotulo, "pt") in out, rotulo
-    for nome in ("Exame cronometrado", "Biblioteca", "Projetos", "Progresso"):
+    for nome in ("Exame por rank", "Biblioteca", "Projetos", "Progresso"):
         assert nome in out, nome
 
 
@@ -1072,7 +1072,7 @@ def test_o_inicio_oferece_todos_os_caminhos_desde_a_primeira_vez(
     #: languages; what appears on screen is the translation.
     for _, rotulo, _ in app.TRACK_SPECS:
         assert texto(rotulo, "pt") in out, rotulo
-    for nome in ("Exame cronometrado", "Biblioteca", "Projetos"):
+    for nome in ("Exame por rank", "Biblioteca", "Projetos"):
         assert nome in out, nome
     #: The guided path still exists — as **one** of the options.
     assert "continuar onde ficaste" in out

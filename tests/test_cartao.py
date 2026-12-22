@@ -351,7 +351,7 @@ def test_tres_enters_seguidos_sao_uma_tentativa(casa):
         alvo.write_text("int errado;\n")
         s.envia("\r")
         #: «A corrigir…» is on the screen: from here on, they are impatient.
-        s.le(pronto=lambda vt: vt.onde("a corrigir"))
+        s.le(pronto=lambda vt: vt.onde("a corrigir"), calma=0)
         s.envia("\r\r")
         s.le()
         assert s.vt.onde("✘")

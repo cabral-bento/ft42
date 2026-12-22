@@ -15,7 +15,7 @@ import pytest
 
 from ft42 import app, rendu
 from ft42.core import idioma
-from ft42.ui import nav, screens
+from ft42.ui import keys, nav, screens
 from ft42.ui.screen import Palette
 from terminal24 import desenha, ft42
 
@@ -69,6 +69,19 @@ def test_escolher_um_rank_abre_a_lista(abre_ctx, lang, rank):
     assert bool(lista.onde("Python")) == (rank in ("03", "04", "05"))
     for vt in (ranks, lista, exercicio):
         assert vt.rolou == 0
+
+
+@pytest.mark.parametrize("lang, nome", [
+    ("pt", "Exame por rank"), ("en", "Exam by rank"),
+    ("fr", "Examen par rank")])
+def test_o_menu_nao_promete_um_relogio(abre_ctx, lang, nome):
+    """Menu 6 opens a list to practise with: the clock is another command."""
+    menu, ranks = desenha(abre_ctx(lang), screens.Home(), ["6"])
+    linha = menu.linhas()[menu.onde(nome) - 1]
+    assert re.search(rf" 6 +{nome}  ", linha)
+    assert re.search("sem relógio|no clock|sans chrono", linha)
+    assert not re.search(r"\d\d|cronomet|timed|chronom", linha, re.I)
+    assert ranks.linhas()[1].endswith(f"› {nome.lower()}")
 
 
 def test_nenhum_ecra_e_um_beco(abre_ctx, monkeypatch):
@@ -165,6 +178,59 @@ def test_enter_no_inicio_volta_ao_ultimo(casa):
     with ft42("--lang", "pt", home=casa) as s:
         s.le()
         assert s.vt.onde(seguinte.id)
+
+
+@pytest.mark.parametrize("de, para", [
+    (C, "exame/020-ft_strcpy"), ("make/007", "make/008"),
+    ("shell/030", "shell/031")])
+def test_saltar_abre_o_seguinte(abre_ctx, de, para):
+    """From wherever it was opened, and enter at the start does not go back."""
+    ctx = abre_ctx()
+    e, seguinte = ctx.by_id[de], ctx.next_after(ctx.by_id[de])
+    trilho = de.split("/")[0]
+    ctx.progress.record(de, passed=False)
+    for origem in (screens.Home(), screens.Track(trilho, trilho),
+                   screens.Search(e.title), None):
+        ctx.saltou = None
+        time.sleep(0.01)
+        abre_e_sai(ctx, de)
+        pilha = nav.Stack(origem or screens.abre(ctx, e))
+        if origem:
+            pilha.push(screens.abre(ctx, e))
+        passo = pilha.current.on_key(ctx, keys.Act.SKIP)
+        assert pilha.apply(passo)
+        assert pilha.current.exercise.id == seguinte.id
+        assert pilha.depth == (2 if origem else 1)
+        assert ao_carregar_enter(ctx) == seguinte.id
+    #: Three in a row: the last one opened, and not the first one skipped.
+    *_, vt = desenha(ctx, screens.abre(ctx, e), ["l", "l", "l"])
+    terceiro = seguinte
+    for _ in range(2):
+        terceiro = ctx.next_after(terceiro)
+    assert vt.onde(f"{terceiro.id.split('/')[1]} {terceiro.title}"[:40])
+    assert ao_carregar_enter(ctx) == terceiro.id
+
+
+@pytest.mark.parametrize("lang, frase", [
+    ("pt", "Não há outro exercício"), ("en", "no other exercise"),
+    ("fr", "pas d'autre exercice")])
+def test_saltar_o_ultimo_volta_atras(abre_ctx, lang, frase):
+    ctx = abre_ctx(lang)
+    e, noutro = ctx.by_id[C], ctx.by_id["shell/200"]
+    for outro in ctx.exercises:
+        if outro not in (e, noutro):
+            ctx.progress.record(outro.id, passed=True)
+    #: Out of the track before saying there is nothing left.
+    *_, vt = desenha(ctx, screens.abre(ctx, noutro), ["l"])
+    assert vt.onde(e.title)
+    ctx.progress.record(noutro.id, passed=True)
+    *_, aberto, vt = desenha(ctx, screens.Track("exame/02", "rank 02"),
+                             ["", "l"])
+    assert aberto.linhas()[1].startswith(f" rank 02 › {C.split('/')[1]}"[:24])
+    assert vt.linhas()[1] == " rank 02" and vt.onde(frase)
+    #: Opened straight from the shell there is no list to go back to.
+    *_, vt = desenha(ctx, screens.abre(ctx, e), ["l"])
+    assert vt.onde(e.title) and vt.onde(frase)
 
 
 def test_continuar_segue_o_que_se_abriu(abre_ctx):

@@ -11,9 +11,12 @@ import contextlib
 import io
 import json
 import os
+import re
 import resource
+import shlex
 import signal
 import sqlite3
+import subprocess
 import sys
 import time
 
@@ -24,7 +27,7 @@ from ft42.cli import build_parser
 from ft42.core import idioma
 from ft42.ui import screens
 from ft42.ui.screen import Palette
-from terminal24 import desenha
+from terminal24 import RAIZ, desenha
 
 DA_SESSAO = "exame/020-first_word"
 #: One per track, none of them the first of the session.
@@ -122,6 +125,34 @@ def test_grade_corrige_o_que_o_subject_mostra(ctx, pasta, drill, eid):
     _, out = drill("--status")
     assert ctx.by_id[eid].title in out and eid in out
     assert arvore(pasta / "subject") == mostrado
+
+
+@pytest.mark.parametrize("nome", ["ft42-rendu", "treino", "os meus treinos"])
+def test_o_comando_do_subject_corrige_essa_pasta(ctx, pasta, capfd,
+                                                 monkeypatch, nome):
+    """`--dir` is part of it, or it graded another folder; typed as it is
+    shown, in a shell, with the spaces."""
+    onde = pasta.with_name(nome)
+    monkeypatch.chdir(pasta.parent)
+    corre(ctx, "--dir", nome, "--track", "make", "--status")
+    texto = (onde / "subject" / "subject.txt").read_text()
+    comando = re.search(r"or `(ft42 .*)`\.\n\Z", texto).group(1)
+    assert ("--dir" in comando) == (nome != "ft42-rendu")
+    eid, alvo = rendu.em_subject(onde)
+    alvo.write_text(ctx.by_id[eid].solution)
+
+    falso = pasta.parent / "bin"
+    falso.mkdir()
+    (falso / "ft42").write_text(
+        f'#!/bin/sh\nexec {shlex.quote(sys.executable)} '
+        f'{shlex.quote(str(RAIZ / "bin" / "ft42"))} "$@"\n')
+    (falso / "ft42").chmod(0o755)
+    fora = pasta.parent / "outra"
+    fora.mkdir()
+    feito = subprocess.run(
+        ["bash", "-c", comando], cwd=fora, capture_output=True, text=True,
+        timeout=60, env=dict(os.environ, PATH=f"{falso}:{os.environ['PATH']}"))
+    assert feito.returncode == 0, feito.stdout + feito.stderr
 
 
 def test_grade_de_outro_exercicio_nao_avanca_a_sessao(ctx, pasta, drill):

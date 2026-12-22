@@ -95,7 +95,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     ),
     "crumb.aspecto": ("aspecto", "look", "apparence"),
     "crumb.cronometro": (
-        "exame cronometrado", "timed exam", "examen chronométré",
+        "exame por rank", "exam by rank", "examen par rank",
     ),
     "crumb.progresso": ("progresso", "progress", "progression"),
     "crumb.percurso": ("percurso", "path", "parcours"),
@@ -114,7 +114,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "menu.exame": ("Exames", "Exams", "Examens"),
     "menu.python": ("Python", "Python", "Python"),
     "menu.cronometro": (
-        "Exame cronometrado", "Timed exam", "Examen chronométré",
+        "Exame por rank", "Exam by rank", "Examen par rank",
     ),
     "menu.biblioteca": ("Biblioteca", "Library", "Bibliothèque"),
     "menu.projetos": ("Projetos", "Projects", "Projets"),
@@ -141,9 +141,9 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "le langage et la discipline des tests",
     ),
     "menu.detalhe.cronometro": (
-        "{minutos} minutos com relógio, como o real",
-        "{minutos} minutes on the clock, like the real one",
-        "{minutos} minutes au chronomètre, comme le vrai",
+        "escolhes o rank e treinas, sem relógio",
+        "pick the rank and practise, with no clock",
+        "choisis le rank et entraîne-toi, sans chrono",
     ),
     "menu.detalhe.biblioteca": (
         "{feitas}/{total} páginas · ler sobre um conceito",

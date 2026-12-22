@@ -20,8 +20,12 @@ or a test, everything stays as it was):
 
 from __future__ import annotations
 
+import os
 import re
+import shlex
 import shutil
+import signal
+import subprocess
 import sys
 from pathlib import Path
 
@@ -34,6 +38,10 @@ TAMANHO_HISTORICO = 1000
 ENTRAR = "\x1b[?1049h\x1b[H"
 SAIR = "\x1b[?1049l"
 LIMPAR = "\x1b[H\x1b[2J"
+#: What a program that died halfway leaves behind: colours, a hidden cursor, and
+#: the mouse and the paste arriving as text.
+REPOR = ("\x1b[0m\x1b[?25h\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l"
+         "\x1b[?2004l")
 
 _ANSI = re.compile(r"(\x1b\[[0-9;]*m)")
 
@@ -61,6 +69,10 @@ class Ecra:
     terminal never gets stuck in the alternate screen.
     """
 
+    aberto = False
+    """Whether the alternate screen is open. Of the class: there is only one
+    terminal."""
+
     def __init__(self, ativo: bool) -> None:
         self.ativo = ativo
         self.readline = None
@@ -69,6 +81,7 @@ class Ecra:
         if self.ativo:
             sys.stdout.write(ENTRAR)
             sys.stdout.flush()
+            Ecra.aberto = True
         self.readline = _prepara_readline() if self.ativo else None
         return self
 
@@ -82,6 +95,7 @@ class Ecra:
         if self.ativo:
             sys.stdout.write(SAIR)
             sys.stdout.flush()
+            Ecra.aberto = False
 
 
 def _prepara_readline():
@@ -273,6 +287,86 @@ class Janela:
             self.inicio[ecra_id] = linha
         elif linha >= inicio + visiveis:
             self.inicio[ecra_id] = linha - visiveis + 1
+
+
+# ---------------------------------------------------------------------------
+#  The editor
+# ---------------------------------------------------------------------------
+
+
+def editor() -> tuple[str, ...] | None:
+    """The command of the person's editor, or `None` when there is not one.
+
+    `$VISUAL`, `$EDITOR`, and only then the usual ones. What does not exist or
+    does not read as a command is skipped: the key bar names the one that is
+    left, so a typo is seen before it matters.
+    """
+    for valor in (os.environ.get("VISUAL", ""), os.environ.get("EDITOR", ""),
+                  "vim", "nano", "vi"):
+        try:
+            partes = shlex.split(valor)
+        except ValueError:  # a quote that never closes
+            continue
+        caminho = shutil.which(partes[0]) if partes else None
+        if caminho:
+            #: Absolute: it runs in the answer's folder and not in this one.
+            return (os.path.abspath(caminho), *partes[1:])
+    return None
+
+
+def edita(comando: tuple[str, ...], alvo: Path) -> int:
+    """Lends the terminal to the editor and waits for it. Returns its exit code.
+
+    The editor stays in ft42's process group, so Ctrl-Z stops both and `fg`
+    brings both back. A Ctrl-C typed there also reaches ft42, which has to
+    outlive it: with a function that does nothing, because an ignored signal
+    would be ignored by the editor too.
+
+    An `OSError` is the editor not starting. Whatever happens, the terminal
+    comes back as it was lent.
+    """
+    modo = _modo()
+    antes = {s: signal.signal(s, lambda *_: None)
+             for s in (signal.SIGINT, signal.SIGQUIT)}
+    codigo = -1
+    try:
+        if Ecra.aberto:
+            sys.stdout.write(SAIR)
+        sys.stdout.flush()
+        #: The environment goes explicitly: `readline` puts the size of the
+        #: window in the inherited one, and `nano` believed it after a resize.
+        codigo = subprocess.call([*comando, str(alvo)], cwd=alvo.parent,
+                                 env=dict(os.environ))
+    finally:
+        _repoe_o_modo(modo)
+        #: An editor that died did not leave its own alternate screen.
+        sys.stdout.write((SAIR if codigo else "") + REPOR
+                         + (ENTRAR if Ecra.aberto else ""))
+        sys.stdout.flush()
+        for sinal, quem in antes.items():
+            signal.signal(sinal, quem or signal.SIG_DFL)
+    return codigo
+
+
+def _modo() -> list | None:
+    import termios
+
+    try:
+        return termios.tcgetattr(sys.stdin.fileno())
+    except (OSError, ValueError, AttributeError, termios.error):
+        return None  # the input is not a terminal
+
+
+def _repoe_o_modo(modo: list | None) -> None:
+    """Puts the mode back, and drops what was typed and nobody read."""
+    if modo is None:
+        return
+    import termios
+
+    try:
+        termios.tcsetattr(sys.stdin.fileno(), termios.TCSAFLUSH, modo)
+    except (OSError, ValueError, termios.error):
+        pass  # the terminal is gone
 
 
 # ---------------------------------------------------------------------------
