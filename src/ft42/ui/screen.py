@@ -516,6 +516,13 @@ class Canvas:
         i = 0
         while i < len(linhas):
             line = linhas[i]
+            #: Code goes as it was written: `int (*f)(int)` lost its asterisks
+            #: to the italic, and `# include` its hash to the titles. What a
+            #: list item wraps to is indented by three at the most.
+            if line[len(indent):].startswith("    "):
+                self.lines.append(line)
+                i += 1
+                continue
             if self._is_table_row(line):
                 bloco = []
                 while i < len(linhas) and self._is_table_row(linhas[i]):

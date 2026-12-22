@@ -657,6 +657,21 @@ def test_o_codigo_continua_intacto():
     assert linhas == [" " + corpo.rstrip("\n")]
 
 
+def test_o_codigo_nao_leva_enfase_nem_titulos():
+    """`# include` appeared as « include», and `(*f)(int)` as `(f)(int)`."""
+    codigo = ["    # include <stddef.h>", "    ## dois",
+              "    int\t(*f)(int);  /* recebe um int */", "    a = `x` ** 2 ** 3",
+              "    | wc -l |", "        *p = *q;"]
+    for recuo in ("", " ", "    "):
+        canvas = Canvas(palette=Palette(enabled=True), width=60)
+        canvas.text("Em *C*:\n\n" + "\n".join(codigo)
+                    + "\n\n1. um item comprido, que passa da linha e continua "
+                    "na seguinte com **realce**", indent=recuo)
+        for linha in codigo:
+            assert recuo + linha in canvas.lines
+        assert "*" not in canvas.lines[0] and "*" not in canvas.lines[-1]
+
+
 def test_uma_tabela_que_cabe_fica_alinhada_e_sem_pipes():
     """The markdown pipes appeared raw on screen."""
     canvas = Canvas(palette=Palette(enabled=False), width=80)

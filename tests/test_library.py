@@ -325,6 +325,29 @@ def test_os_exemplos_de_codigo_sobrevivem_a_traducao(library):
                 f"{concept}.{lang}: perdeu {marcador!r} na tradução"
 
 
+def test_o_codigo_aparece_como_foi_escrito(library, tmp_path):
+    """In every page and every exercise: it is there to be copied."""
+    from ft42 import app
+    from ft42.core.library import LANGS
+    from ft42.ui.screen import Canvas, Palette
+
+    textos = {page.body for page in library.pages.values()}
+    for lang in LANGS:
+        with app.Context(tmp_path / f"{lang}.db", lang=lang) as ctx:
+            for e in ctx.exercises:
+                textos |= {e.statement, e.explanation}
+    com_codigo = 0
+    for texto in textos:
+        codigo = [l for l in texto.split("\n") if l.startswith("    ")]
+        if not codigo:
+            continue
+        com_codigo += 1
+        canvas = Canvas(palette=Palette(enabled=False), width=80)
+        canvas.text(texto)
+        assert not {" " + l for l in codigo} - set(canvas.lines)
+    assert com_codigo > 500
+
+
 # ===========================================================================
 #  The man format (docs/CONTENT.md)
 # ===========================================================================
