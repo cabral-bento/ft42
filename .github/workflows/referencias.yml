@@ -1,7 +1,7 @@
 name: references
 
-# Every reference solution has to pass its own exercise, three times in a row
-# and with several gradings at once: one that fails now and then is a right
+# Every reference solution has to pass its own exercise, ten times in a row and
+# with several gradings at once: one that fails now and then is a right
 # answer refused. It is too slow for every push, so it runs once a week, on
 # request, and before every release (release.yml waits for it).
 
@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   referencias:
-    name: The references, three rounds
+    name: The references, ten rounds
     # The system's Python here is 3.10, the oldest one ft42 supports, and the
     # exercises always run with the system's. For how long this image exists,
     # and what comes after it, see ci.yml.
@@ -40,5 +40,6 @@ jobs:
 
       - name: Grade every reference
         # Eight at a time on four processors: it takes the same, and a race
-        # shows more often with the machine busy.
-        run: python3 tools/prova_referencias.py --voltas 3 --em-paralelo 8
+        # shows more often with the machine busy. A round takes about a minute;
+        # the race ft_popen had only showed in one of eight.
+        run: python3 tools/prova_referencias.py --voltas 10 --em-paralelo 8
