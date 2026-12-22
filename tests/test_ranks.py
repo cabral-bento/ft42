@@ -355,7 +355,8 @@ def test_fazer_exame_da_o_comando_que_o_comeca(abre_ctx, casa, monkeypatch,
     typed as it is, it starts the exam of rank 02 in the person's folder."""
     ctx = abre_ctx(lang)
     ctx.pasta = casa / nome
-    vt, dado = desenha(ctx, screens.EcraRank("02"), ["2"], cols=120)
+    #: Wide enough for the temporary folder, which may have a long name.
+    vt, dado = desenha(ctx, screens.EcraRank("02"), ["2"], cols=400)
     comando = next(l.strip() for l in dado.linhas() if "    ft42" in l)
     assert ctx.ao_sair.strip() == comando
     assert ("--dir" in comando) == (nome != "ft42-rendu")
