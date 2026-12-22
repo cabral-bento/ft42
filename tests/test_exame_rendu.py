@@ -328,7 +328,9 @@ def test_finish_duas_vezes_termina(abre_ctx, drill, pasta, relogio, lang):
     for titulo, comando in (("union", "ft42 exam --rank 02"),
                             (str(pasta / "exam-1"), "ft42 drill")):
         assert titulo in saiu and comando in saiu
-    assert "100" not in saiu and "%" not in saiu
+    #: No mark. The folder's name is not ours, and may have a number in it.
+    dito = saiu.replace(str(pasta), "")
+    assert "100" not in dito and "%" not in dito
 
     #: Over, and nothing brings it back or grades it.
     responde(ctx)
