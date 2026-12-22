@@ -445,7 +445,7 @@ class Track(nav.Base):
             #: legitimate choice; the warning goes inside it.
             return nav.push(abre(ctx, exercise))
         if action is keys.Act.DEFAULT:
-            nxt = ctx.next_exercise(self.name)
+            nxt = ctx.para_continuar(self.name)
             if nxt is None:
                 return nav.stay(L(
                     "Já resolveste tudo o que está destrancado aqui.",
@@ -991,9 +991,17 @@ class Exercise(nav.Base):
                 "Aucun éditeur trouvé. Installe **vim** ou **nano**, ou mets "
                 "le tien dans `$EDITOR`."), onde)
         alvo = rendu.resposta(ctx.pasta, self.exercise)
+        espera = ctx.canvas()
+        espera.blank().text(L(
+            f"A resposta está aberta no {nome}. O ft42 espera que o feches.",
+            f"Your answer is open in {nome}. ft42 waits until you close it.",
+            f"Ta réponse est ouverte dans {nome}. ft42 attend que tu le "
+            "fermes."))
+        espera.text(L("**Ctrl-C** volta já.", "**Ctrl-C** comes back now.",
+                      "**Ctrl-C** revient tout de suite."))
         era, inicio = _conteudo(alvo), time.monotonic()
         try:
-            codigo = terminal.edita(comando, alvo)
+            codigo = terminal.edita(comando, alvo, espera.render())
         except OSError as erro:
             motivo = erro.strerror or erro
             return _ao_topo(L(f"Não consegui abrir o {nome}: {motivo}.",

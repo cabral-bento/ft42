@@ -7,8 +7,10 @@ die or leave the terminal in a mess, and none waits for anybody.
 
 from __future__ import annotations
 
+import os
 import re
 import shlex
+import sys
 import termios
 from pathlib import Path
 
@@ -16,7 +18,7 @@ import pytest
 
 from ft42 import app
 from ft42.ui import screens, terminal
-from terminal24 import PROMPT, desenha, ft42
+from terminal24 import PROMPT, RAIZ, Sessao, desenha, ft42
 from test_cartao import (  # noqa: F401  the first two are fixtures
     abre_ctx, casa, ERRADO, LINGUAS, confere_a_falha, confere_ao_abrir,
     escreve, ficheiro)
@@ -121,9 +123,6 @@ def test_e_abre_o_ficheiro_certo_e_volta(casa, eid, alvo):
             ""]
         assert s.vt.onde(e.title) and s.vt.onde("0 tentativa(s)")
         assert s.vt.onde(f"~/{alvo}") and not no_fundo(s.vt)
-        #: The editor had the normal screen, and ft42 is on its own again.
-        idas = re.findall(r"\x1b\[\?1049([hl])", s.bruto)
-        assert idas == ["h", "l", "h"]
         s.linha("", limite=60)
         assert s.vt.onde(f"✔ correcto — {e.title}")
         s.linha("q")
@@ -186,6 +185,44 @@ def test_so_num_ficheiro_e_num_terminal(abre_ctx, monkeypatch):
     assert "e" in teclas(C) and "e" not in teclas("shell/001")
     monkeypatch.setattr(terminal, "interativo", lambda: False)
     assert "e" not in teclas(C)
+
+
+@pytest.mark.parametrize("lang, frase", [
+    ("pt", "A resposta está aberta no ed-falso. O ft42 espera"),
+    ("en", "Your answer is open in ed-falso. ft42 waits"),
+    ("fr", "Ta réponse est ouverte dans ed-falso. ft42 attend")])
+@pytest.mark.parametrize("janela", [True, False])
+def test_o_que_se_ve_enquanto_o_editor_esta_aberto(casa, lang, frase, janela):
+    """One that opens a window elsewhere, and one that takes the terminal over.
+
+    The first left the shell in sight, as if ft42 had closed. And neither leaves
+    anything behind: the terminal ends as if `e` had never been pressed.
+    """
+    abre, fecha = ("", "") if janela else (
+        r"\033[?1049h\033[H\033[2Jo meu ecra\n", r"\033[?1049l")
+    ed = programa(casa / "os meus", "ed-falso", f"printf '{abre}'", "read x",
+                  f"printf '{fecha}'")
+    no_fim = []
+    for teclas in ("e", ""):
+        with Sessao("sh", "-c", f"echo antes; {shlex.quote(sys.executable)} "
+                    f"{shlex.quote(str(RAIZ / 'bin' / 'ft42'))} --lang {lang} "
+                    f"shell {C}; echo depois; read x",
+                    env=dict(os.environ, HOME=str(casa), TERM="xterm-256color",
+                             VISUAL=shlex.quote(str(ed)))) as s:
+            s.le()
+            if teclas:
+                visto = frase if janela else "o meu ecra"
+                s.linha("e", pronto=lambda vt: vt.onde(visto), calma=0)
+                linhas = [l for l in s.vt.linhas() if l]
+                assert linhas[0].startswith(" " * janela + visto)
+                assert "Ctrl-C" in " ".join(linhas) or not janela
+                assert len(linhas) <= 2, linhas
+                s.linha("")
+                assert s.vt.onde("ft_strlen.c") and not s.vt.onde(visto)
+                assert s.vt._normal, "ft42 is on its own screen again"
+            s.linha("q", pronto=lambda vt: vt.onde("depois"), calma=0)
+            no_fim.append(s.vt.linhas())
+    assert no_fim[0] == no_fim[1] and no_fim[0][0] == "antes"
 
 
 # ===========================================================================

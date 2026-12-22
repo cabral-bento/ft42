@@ -314,13 +314,17 @@ def editor() -> tuple[str, ...] | None:
     return None
 
 
-def edita(comando: tuple[str, ...], alvo: Path) -> int:
+def edita(comando: tuple[str, ...], alvo: Path, aviso: str = "") -> int:
     """Lends the terminal to the editor and waits for it. Returns its exit code.
 
     The editor stays in ft42's process group, so Ctrl-Z stops both and `fg`
     brings both back. A Ctrl-C typed there also reaches ft42, which has to
     outlive it: with a function that does nothing, because an ignored signal
     would be ignored by the editor too.
+
+    `aviso` is what stays in sight while it is open, and it is for the ones that
+    open a window elsewhere: `vim` and `nano` draw over it. It goes on the
+    alternate screen, which stays open, so that nothing is left on the terminal.
 
     An `OSError` is the editor not starting. Whatever happens, the terminal
     comes back as it was lent.
@@ -330,8 +334,7 @@ def edita(comando: tuple[str, ...], alvo: Path) -> int:
              for s in (signal.SIGINT, signal.SIGQUIT)}
     codigo = -1
     try:
-        if Ecra.aberto:
-            sys.stdout.write(SAIR)
+        sys.stdout.write((LIMPAR if Ecra.aberto else "") + aviso + "\n")
         sys.stdout.flush()
         #: The environment goes explicitly: `readline` puts the size of the
         #: window in the inherited one, and `nano` believed it after a resize.

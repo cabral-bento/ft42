@@ -395,8 +395,10 @@ class Context:
                      if not self.progress.stats(e.id).solved]
         return restantes[0] if restantes else None
 
-    def para_continuar(self):
+    def para_continuar(self, track: str | None = None):
         """What enter opens at the start: the last exercise worked on.
+
+        In a list, `track` is the list's: the same answer, without leaving it.
 
         One with a file counts from when it was opened, by the marker in
         `subject/`: whoever left to write the answer comes back to it. A shell
@@ -413,12 +415,14 @@ class Context:
             abertos.append((quando, eid))
         if self.saltou:
             abertos.append(self.saltou)
-        abertos = [a for a in abertos if a[1] in self.by_id]
-        if not abertos:
-            return self.next_exercise()
-        ultimo = self.by_id[max(abertos, key=lambda a: a[0])[1]]
-        if self.progress.stats(ultimo.id).solved:
-            return self.next_after(ultimo)
+        daqui = {e.id: e for e in (self.track(track) if track
+                                   else self.exercises)}
+        abertos = [a for a in abertos if a[1] in daqui]
+        ultimo = daqui[max(abertos, key=lambda a: a[0])[1]] if abertos else None
+        if ultimo and self.progress.stats(ultimo.id).solved:
+            ultimo = self.next_after(ultimo)
+        if ultimo is None or ultimo.id not in daqui:
+            return self.next_exercise(track)
         return ultimo
 
     def next_after(self, exercise):

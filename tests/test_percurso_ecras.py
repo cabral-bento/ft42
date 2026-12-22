@@ -211,6 +211,36 @@ def test_saltar_abre_o_seguinte(abre_ctx, de, para):
     assert ao_carregar_enter(ctx) == terceiro.id
 
 
+@pytest.mark.parametrize("de, lista, outra", [
+    (C, "exame/02", "exame/01"), ("make/007", "make", "python"),
+    ("shell/030", "shell", "make")])
+def test_o_enter_da_lista_segue_o_do_inicio(abre_ctx, de, lista, outra):
+    """It offered again what had just been skipped. And it never leaves the
+    list: with nothing of its own left behind, the first one to solve."""
+    ctx = abre_ctx()
+    titulo = ctx.next_after(ctx.by_id[de]).title
+    ctx.progress.record(de, passed=False)
+    desenha(ctx, screens.abre(ctx, ctx.by_id[de]), ["l"])
+    _, aberto = desenha(ctx, screens.Track(lista, lista), [""])
+    assert titulo[:40] in aberto.linhas()[1]
+    assert ao_carregar_enter(ctx) == ctx.next_after(ctx.by_id[de]).id
+
+    _, aberto = desenha(ctx, screens.Track(outra, outra), [""])
+    primeiro = ctx.next_exercise(outra)
+    assert f"{primeiro.id.split('/')[1]} {primeiro.title}"[:40] \
+        in aberto.linhas()[1]
+    #: The last one of the list is solved: it is not the next track's turn.
+    itens = ctx.track(lista)
+    for e in itens[1:]:
+        ctx.progress.record(e.id, passed=True)
+    desenha(ctx, screens.abre(ctx, itens[-1]))
+    _, aberto = desenha(ctx, screens.Track(lista, lista), [""])
+    assert itens[0].title[:40] in aberto.linhas()[1]
+    ctx.progress.record(itens[0].id, passed=True)
+    *_, vt = desenha(ctx, screens.Track(lista, lista), [""])
+    assert vt.onde("Já resolveste tudo")
+
+
 @pytest.mark.parametrize("lang, frase", [
     ("pt", "Não há outro exercício"), ("en", "no other exercise"),
     ("fr", "pas d'autre exercice")])
