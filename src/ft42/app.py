@@ -395,10 +395,12 @@ class Context:
                      if not self.progress.stats(e.id).solved]
         return restantes[0] if restantes else None
 
-    def para_continuar(self, track: str | None = None):
+    def para_continuar(self, track: str | None = None,
+                       fila: tuple[str, ...] = ()):
         """What enter opens at the start: the last exercise worked on.
 
         In a list, `track` is the list's: the same answer, without leaving it.
+        While `fila` has something to solve, the list is `fila`.
 
         One with a file counts from when it was opened, by the marker in
         `subject/`: whoever left to write the answer comes back to it. A shell
@@ -415,17 +417,21 @@ class Context:
             abertos.append((quando, eid))
         if self.saltou:
             abertos.append(self.saltou)
-        daqui = {e.id: e for e in (self.track(track) if track
+        na_fila = [self.by_id[eid] for eid in fila]
+        por_fazer = [e for e in na_fila
+                     if not self.progress.stats(e.id).solved]
+        daqui = {e.id: e for e in (na_fila if por_fazer
+                                   else self.track(track) if track
                                    else self.exercises)}
         abertos = [a for a in abertos if a[1] in daqui]
         ultimo = daqui[max(abertos, key=lambda a: a[0])[1]] if abertos else None
         if ultimo and self.progress.stats(ultimo.id).solved:
-            ultimo = self.next_after(ultimo)
+            ultimo = self.next_after(ultimo, fila)
         if ultimo is None or ultimo.id not in daqui:
-            return self.next_exercise(track)
+            return por_fazer[0] if por_fazer else self.next_exercise(track)
         return ultimo
 
-    def next_after(self, exercise):
+    def next_after(self, exercise, fila: tuple[str, ...] = ()):
         """The exercise that comes after this one, for automatic advance.
 
         It stays in the **same track** — and, in the exams, the same rank —
@@ -436,7 +442,14 @@ class Context:
 
         When the track is all solved, it jumps to the first unsolved one of any
         track. Returns `None` when there is nothing left.
+
+        With a `fila`, the same inside it first, and then the track.
         """
+        if exercise.id in fila:
+            onde = fila.index(exercise.id)
+            for eid in (*fila[onde + 1:], *fila[:onde]):
+                if not self.progress.stats(eid).solved:
+                    return self.by_id[eid]
         trilho, _, numero = exercise.id.partition("/")
         #: In an exam, the rank is what matters: a timed rank 02 session must
         #: not throw the person to 05 midway.
@@ -669,6 +682,9 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
             canvas.blank().text(
                 ctx.palette.cyan("›") + " " + ctx.message, indent=" ")
             ctx.message = ""
+            if ecra:
+                #: A command in it does not reflow either.
+                _dobra_o_corpo(canvas, fim_do_corpo, terminal.colunas())
         canvas.blank()
         #  On an application screen, what does not fit in the height is cut, and
         #  `n`/`a` show the rest. The key bar comes after the cut, so it can

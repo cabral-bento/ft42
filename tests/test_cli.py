@@ -270,7 +270,7 @@ def test_os_trilhos_aparecem_todos(db, capsys, monkeypatch):
     #: languages; what appears on screen is the translation.
     for _, rotulo, _ in app.TRACK_SPECS:
         assert texto(rotulo, "pt") in out, rotulo
-    for nome in ("Exame por rank", "Biblioteca", "Projetos", "Progresso"):
+    for nome in ("Biblioteca", "Projetos", "Progresso"):
         assert nome in out, nome
 
 
@@ -359,11 +359,13 @@ def test_do_percurso_entra_se_num_projeto(db, capsys, monkeypatch):
 def test_trilho_de_exames_abre(db, capsys, monkeypatch):
     from ft42.core.cpack import load_c_pack
 
+    #: Six ranks and not one list of everything: who comes here comes for one.
     typing(monkeypatch, menu(db, "exame"))
     run(db)
     out = capsys.readouterr().out
     assert "início › exames" in out
-    assert f"de {len(load_c_pack())}" in out
+    for rank in {e.id[6:8] for e in load_c_pack()}:
+        assert f"Rank {rank}" in out
 
 
 def test_tecla_b_salta_do_exercicio_para_a_pagina(db, capsys, monkeypatch):
@@ -736,14 +738,14 @@ def test_abrir_um_exame_no_menu_nao_estraga_a_sessao_do_drill(
     from ft42 import rendu
 
     typing(monkeypatch)
-    run(db, "exam", "--rank", "03")
+    run(db, "drill", "--exam", "--rank", "03")
     sessao = (rendu.PASTA / ".sessao.json").read_text()
     typing(monkeypatch, "")
     run(db, "shell", "exame/020-ft_strlen")
     subject = rendu.PASTA / "subject" / "subject.txt"
     assert subject.read_text().startswith("ft_strlen")
     typing(monkeypatch)
-    run(db, "exam", "--rank", "03")
+    run(db, "drill", "--exam", "--rank", "03")
     assert (rendu.PASTA / ".sessao.json").read_text() == sessao
     actual = json.loads(sessao)["actual"].split("-", 1)[1]
     assert subject.read_text().startswith(actual)
@@ -1072,7 +1074,7 @@ def test_o_inicio_oferece_todos_os_caminhos_desde_a_primeira_vez(
     #: languages; what appears on screen is the translation.
     for _, rotulo, _ in app.TRACK_SPECS:
         assert texto(rotulo, "pt") in out, rotulo
-    for nome in ("Exame por rank", "Biblioteca", "Projetos"):
+    for nome in ("Biblioteca", "Projetos"):
         assert nome in out, nome
     #: The guided path still exists — as **one** of the options.
     assert "continuar onde ficaste" in out
@@ -1124,29 +1126,30 @@ def test_o_menu_nao_muda_de_forma_com_o_progresso(db, capsys, monkeypatch):
 
 
 def test_o_exame_no_menu_aponta_para_o_comando(db, capsys, monkeypatch):
-    """The exam left the TUI: its menu entry explains the folder+editor flow
-    and hands over the command, instead of hosting the in-app session.
+    """The exam with the clock is still a command: «take the exam» hands it
+    over, instead of hosting the in-app session.
     """
-    typing(monkeypatch, menu(db, "cronometro"))
+    typing(monkeypatch, menu(db, "exame"), "2", "2")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
-    assert "rank 02" in out
-    assert "ft42 exam" in out
+    assert "início › exames › rank 02" in out
+    assert "\n     ft42 exam --rank 02\n" in out
     assert "⏱" not in out, "the clock lives in the session now, not this screen"
 
 
 def test_escolher_o_rank_no_menu_da_o_comando(db, capsys, monkeypatch):
-    from ft42.core.cpack import load_c_pack
+    """And only in rank 02, the one with an exam."""
+    from ft42.core import ranks
 
-    #: The rank is chosen by position in the list, and the list grew when rank
-    #: 01 came in. Deriving the position from the content is what stops the test
-    #: from testing another rank without anyone noticing.
-    ranks = sorted({e.id.split("/")[1][:2] for e in load_c_pack()})
-    typing(monkeypatch, menu(db, "cronometro"), str(ranks.index("02") + 1))
-    main(["--db", str(db), "--no-color", "--no-clear"])
-    out = capsys.readouterr().out
-    assert "ft42 exam --rank 02" in out
-    assert "⏱" not in out
+    #: Derived from the table, so that it cannot test another rank without
+    #: anyone noticing.
+    for n, rank in enumerate(ranks.RANKS, 1):
+        typing(monkeypatch, menu(db, "exame"), str(n), "2")
+        main(["--db", str(db), "--no-color", "--no-clear"])
+        out = capsys.readouterr().out
+        assert f"› rank {rank.numero}" in out
+        assert ("ft42 exam --rank" in out) == rank.exame, rank.numero
+        assert "⏱" not in out
 
 
 def test_um_numero_num_ecra_sem_lista_nao_rebenta(db, capsys, monkeypatch):

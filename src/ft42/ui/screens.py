@@ -216,10 +216,6 @@ class Home(nav.Base):
         paginas = [c for c in ctx.curriculum.concepts if ctx.library.has(c)]
         feitas, total = ctx.library.coverage(paginas)[ctx.lang]
         rows.append((
-            "cronometro", ctx.t("menu.cronometro"),
-            ctx.t("menu.detalhe.cronometro"), True,
-        ))
-        rows.append((
             "biblioteca", ctx.t("menu.biblioteca"),
             ctx.t("menu.detalhe.biblioteca", feitas=feitas, total=total), True,
         ))
@@ -260,6 +256,10 @@ class Home(nav.Base):
         if nxt is not None:
             canvas.entry("enter", f"{ctx.t('tecla.continuar_onde')} — "
                                   f"**{nxt.title}** `{nxt.id}`")
+            marca = ranks.marca(nxt.id, ctx.lang)
+            if marca:
+                #: On its own line: at 80 columns the wrap split it in two.
+                canvas.entry(" " * len("enter"), marca)
             canvas.blank()
         canvas.label(ctx.t("menu.titulo"))
         rows = []
@@ -309,8 +309,8 @@ class Home(nav.Base):
                 return nav.stay(L(f"O trilho {title} ainda não existe.", f"The {title} track does not exist yet."))
             if name == "path":
                 return nav.push(Percurso())
-            if name == "cronometro":
-                return nav.push(ExamSetup())
+            if name == "exame":
+                return nav.push(Exames())
             if name == "biblioteca":
                 return nav.push(LibraryIndex())
             if name == "projetos":
@@ -347,11 +347,11 @@ class Home(nav.Base):
 # ===========================================================================
 
 FILTERS = [
-    (("todos", "all"), lambda ctx, e: True),
-    (("por fazer", "to do"), lambda ctx, e: not ctx.progress.stats(e.id).solved),
-    (("falhados", "failed"),
+    (("todos", "all", "tous"), lambda ctx, e: True),
+    (("por fazer", "to do", "à faire"), lambda ctx, e: not ctx.progress.stats(e.id).solved),
+    (("falhados", "failed", "ratés"),
      lambda ctx, e: ctx.progress.stats(e.id).failures > 0),
-    (("feitos", "done"), lambda ctx, e: ctx.progress.stats(e.id).solved),
+    (("feitos", "done", "faits"), lambda ctx, e: ctx.progress.stats(e.id).solved),
 ]
 
 
@@ -383,20 +383,6 @@ class Track(nav.Base):
 
     def draw(self, ctx, canvas: Canvas) -> None:
         self._refresh(ctx)
-        numero = self.name.partition("exame/")[2]
-        rank = ranks.do(numero)
-        if rank is not None and rank.lingua == "python":
-            canvas.text(L(
-                f"O exame do rank {numero} é em **Python** e estes exercícios "
-                "são em C. Os de Python estão no início (**i**), no trilho "
-                "Python.",
-                f"The rank {numero} exam is in **Python** and these exercises "
-                "are in C. The Python ones are at the start (**i**), in the "
-                "Python track.",
-                f"L'examen du rank {numero} est en **Python** et ces exercices "
-                "sont en C. Ceux de Python sont à l'accueil (**i**), dans la "
-                "piste Python."))
-            canvas.blank()
         name = L(*FILTERS[self.filter][0])
         canvas.raw(f" {ctx.palette.grey(L('filtro:', 'filter:', 'filtre :'))} "
                    f"{ctx.palette.bold(name)}"
@@ -468,99 +454,124 @@ class Track(nav.Base):
 
 
 # ===========================================================================
-#  Timed exam
+#  Exams
 # ===========================================================================
 
-#: How long an exam session lasts. The real rank 02 exam gives three hours.
-DURACAO_EXAME = 180
 
+class Exames(nav.Base):
+    """The ranks: the person comes for one, and not for a list of all."""
 
-class ExamSetup(nav.Base):
-    """The exam entry in the menu: choosing a rank opens its exercises.
-
-    It used to answer with a command to type outside, and whoever chose a rank
-    here was left with nowhere to go. The session with the clock still lives in
-    `ft42 exam`, and the screen says so.
-    """
-
-    crumb = "crumb.cronometro"
-
-    def __init__(self, minutos: int = DURACAO_EXAME) -> None:
-        self.minutos = minutos
-        self.page: Page | None = None
-
-    def paginated(self) -> bool:
-        return self.page.many if self.page else False
-
-    def _rows(self, ctx) -> list:
-        ranks = sorted({e.id.split("/")[1][:2] for e in ctx.exame})
-        rows = []
-        for rank in ranks:
-            pool = ctx.track(f"exame/{rank}")
-            livres = sum(1 for e in pool if ctx.learner.can_do(e.id))
-            rows.append((rank, len(pool), livres))
-        return rows
+    crumb = "crumb.exames"
 
     def draw(self, ctx, canvas: Canvas) -> None:
-        if self.page is None:
-            self.page = Page(self._rows(ctx))
-        else:
-            self.page.replace(self._rows(ctx))
-
-        canvas.text(L(
-            "Escolhe um rank para treinares, **sem relógio**. Respondes num "
-            "ficheiro, no teu editor: cada exercício diz qual é, e enter "
-            "corrige.",
-            "Choose a rank to practise, **with no clock**. You answer in a "
-            "file, in your editor: each exercise says which one, and enter "
-            "grades it.",
-            "Choisis un rank pour t'entraîner, **sans chrono**. Tu réponds "
-            "dans un fichier, dans ton éditeur : chaque exercice dit lequel, "
-            "et entrée corrige."),
-            indent="  ",
-        )
-        canvas.blank().label(L("de que rank", "which rank", "quel rang"))
+        canvas.label(ctx.t("rank.qual"))
         rows = []
-        for number, (rank, total, livres) in enumerate(self.page.visible, 1):
-            plural = (L("exercício", "exercise", "exercice") if total == 1
-                      else L("exercícios", "exercises", "exercices"))
-            rows.append((
-                ctx.palette.grey("·"), str(number), f"rank {rank}",
-                f"{total} {plural} · {livres} "
-                + L("ao teu alcance", "within your reach", "à ta portée"),
-                False,
-            ))
+        for n, rank in enumerate(ranks.RANKS, 1):
+            ids = rank.fila or [e.id for e in
+                                ctx.track(f"exame/{rank.numero}")]
+            detalhe = ctx.t(
+                "rank.detalhe." + ("exame" if rank.exame
+                                   else rank.lingua or "nenhuma"),
+                feitos=sum(ctx.progress.stats(i).solved for i in ids),
+                total=len(ids))
+            rows.append((ctx.palette.green("•"), str(n),
+                         f"Rank {rank.numero}", detalhe, False))
         canvas.options(rows)
-        canvas.blank()
-        canvas.text(L(
-            "**Com relógio**, como no exame, é um comando: corre "
-            "`ft42 exam --rank 02` noutro terminal. `--minutes 120` muda o "
-            "tempo.",
-            "**With the clock**, like the exam, it is a command: run "
-            "`ft42 exam --rank 02` in another terminal. `--minutes 120` "
-            "changes the time.",
-            "**Avec le chrono**, comme à l'examen, c'est une commande : lance "
-            "`ft42 exam --rank 02` dans un autre terminal. `--minutes 120` "
-            "change le temps."),
-            indent="  ",
-        )
 
     def on_key(self, ctx, action):
-        if self.page is None:
-            self.page = Page(self._rows(ctx))
-        if isinstance(action, int):
-            escolhido = self.page.pick(action)
-            if escolhido is None:
-                return nav.stay(L("Esse número não está na lista.", "That number is not on the list.", "Ce numéro n'est pas dans la liste."))
-            rank, _, _ = escolhido
-            return nav.push(Track(f"exame/{rank}", f"rank {rank}"))
-        if action is keys.Act.NEXT_PAGE:
-            self.page.next()
+        if not isinstance(action, int):
             return nav.STAY
-        if action is keys.Act.PREV_PAGE:
-            self.page.prev()
+        if not 0 < action <= len(ranks.RANKS):
+            return nav.stay(ctx.t("lingua.fora"))
+        return nav.push(EcraRank(ranks.RANKS[action - 1].numero))
+
+
+class EcraRank(nav.Base):
+    """What ft42 has for one rank. Practising is first, and is what enter does.
+
+    Rank 06 offers nothing: whoever trained there would believe it is an exam
+    they are getting ready for.
+    """
+
+    def __init__(self, numero: str) -> None:
+        self.rank = ranks.do(numero)
+        self.crumb = f"rank {numero}"
+
+    def extra_keys(self):
+        return (keys.Key("", keys.Act.DEFAULT, "tecla.treinar"),) \
+            if self.rank.lingua else ()
+
+    def _seguinte(self, ctx):
+        """What «Practise» opens."""
+        if self.rank.fila:
+            return ctx.para_continuar("python", self.rank.fila)
+        return ctx.para_continuar(f"exame/{self.rank.numero}")
+
+    def _opcoes(self, ctx) -> list:
+        """Title, detail and what each one does, in the order they show."""
+        rank = self.rank
+        if not rank.lingua:
+            return []
+        seguinte = self._seguinte(ctx)
+        treino = (ctx.t("rank.a_seguir", titulo=seguinte.title) if seguinte
+                  else ctx.t("rank.tudo_feito"))
+        total = len(ctx.track(f"exame/{rank.numero}"))
+        if rank.fila:
+            return [
+                (ctx.t("rank.treinar_python"), treino, self._treina),
+                (ctx.t("rank.lista_antiga"),
+                 ctx.t("rank.da_lista_antiga", total=total), self._lista),
+            ]
+        exame = [(ctx.t("rank.exame"),
+                  ctx.t("rank.do_exame", minutos=rank.minutos),
+                  self._exame)] if rank.exame else []
+        return [
+            (ctx.t("rank.treinar"),
+             f"{ctx.t('rank.sem_relogio')} · {treino}", self._treina),
+            *exame,
+            (ctx.t("rank.lista"), ctx.t("rank.da_lista", total=total),
+             self._lista),
+        ]
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        canvas.label(f"rank {self.rank.numero}")
+        aviso = ranks.aviso(self.rank, ctx.lang).splitlines()
+        for linha in aviso:
+            canvas.text(linha, indent="  ")
+        if aviso:
+            canvas.blank()
+        canvas.options([
+            (ctx.palette.green("•"), str(n), titulo, detalhe, False)
+            for n, (titulo, detalhe, _) in enumerate(self._opcoes(ctx), 1)])
+        if not self.rank.lingua:
+            canvas.text(ctx.t("rank.sem_treino"), indent="  ")
+
+    def on_key(self, ctx, action):
+        opcoes = self._opcoes(ctx)
+        if action is keys.Act.DEFAULT and opcoes:
+            return self._treina(ctx)
+        if not isinstance(action, int):
             return nav.STAY
-        return nav.STAY
+        if not 0 < action <= len(opcoes):
+            return nav.stay(ctx.t("lingua.fora"))
+        return opcoes[action - 1][2](ctx)
+
+    def _treina(self, ctx) -> nav.Step:
+        seguinte = self._seguinte(ctx)
+        if seguinte is None:
+            return nav.stay(ctx.t("rank.nada_para_treinar"))
+        return nav.push(abre(ctx, seguinte, fila=self.rank.fila))
+
+    def _exame(self, ctx) -> nav.Step:
+        """The exam. For now it is a command, and this is the only place that
+        knows it: when the exam has a screen, it opens from here."""
+        comando = rendu.comando_do_exame(self.rank.numero, ctx.pasta)
+        #: Whoever has a single terminal leaves to type it there.
+        ctx.ao_sair = f"  {comando}"
+        return nav.stay(ctx.t("rank.o_comando", comando=comando))
+
+    def _lista(self, ctx) -> nav.Step:
+        return nav.push(Track(f"exame/{self.rank.numero}", "crumb.lista"))
 
 
 # ===========================================================================
@@ -568,13 +579,15 @@ class ExamSetup(nav.Base):
 # ===========================================================================
 
 
-def abre(ctx, exercise, feito: str = "", explicacao: str = "") -> "Exercise":
+def abre(ctx, exercise, feito: str = "", explicacao: str = "",
+         fila: tuple[str, ...] = ()) -> "Exercise":
     """The only way to an exercise, whatever the screen it is opened from.
 
     `feito` is the line about the exercise that has just passed, and
     `explicacao` what there was to learn from it: the next screen shows both.
+    `fila` is what to solve first, before the rest of the track.
     """
-    return Exercise(exercise, feito, explicacao)
+    return Exercise(exercise, feito, explicacao, fila)
 
 
 class Exercise(nav.Base):
@@ -585,9 +598,10 @@ class Exercise(nav.Base):
     terminal of 24 lines without scrolling, so what can be long goes under it.
     """
 
-    def __init__(self, exercise, feito: str = "",
-                 explicacao: str = "") -> None:
+    def __init__(self, exercise, feito: str = "", explicacao: str = "",
+                 fila: tuple[str, ...] = ()) -> None:
         self.exercise = exercise
+        self.fila = fila
         self.crumb = f"{exercise.id.split('/')[1]} {exercise.title}"
         self.feito = feito
         self.explicacao = explicacao
@@ -841,14 +855,14 @@ class Exercise(nav.Base):
 
     def on_key(self, ctx, action):
         if action is keys.Act.SKIP:
-            seguinte = ctx.next_after(self.exercise)
+            seguinte = ctx.next_after(self.exercise, self.fila)
             if seguinte is None:
                 return dataclasses.replace(nav.POP, message=L(
                     "Não há outro exercício por resolver.",
                     "There is no other exercise left to solve.",
                     "Il n'y a pas d'autre exercice à résoudre."))
             ctx.saltou = time.time(), seguinte.id
-            return nav.replace(abre(ctx, seguinte))
+            return nav.replace(abre(ctx, seguinte, fila=self.fila))
 
         if action is keys.Act.EDIT:
             return self._abre_no_editor(ctx)
@@ -1132,12 +1146,12 @@ class Exercise(nav.Base):
                   f"✔ correct — {titulo} solved{quanto}{casos}.",
                   f"✔ correct — {titulo} résolu{quanto}{casos}.")
         explicacao = (self.exercise.explanation or "").strip()
-        seguinte = ctx.next_after(self.exercise)
+        seguinte = ctx.next_after(self.exercise, self.fila)
         if seguinte is None:
             self.feito, self.explicacao = feito, explicacao
             return _ao_topo()
         feito += L(" A seguir: ", " Next: ", " Ensuite : ") + seguinte.title
-        return nav.replace(abre(ctx, seguinte, feito, explicacao))
+        return nav.replace(abre(ctx, seguinte, feito, explicacao, self.fila))
 
 
 def _linhas_do(ctx, exercise, numero: str, rotulo: str) -> list:

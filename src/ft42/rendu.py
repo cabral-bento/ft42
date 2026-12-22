@@ -368,6 +368,12 @@ def _comando(resto: str, pasta: Path) -> str:
         "" if pasta == PASTA else f" --dir {shlex.quote(str(pasta))}")
 
 
+def comando_do_exame(rank: str, pasta: Path) -> str:
+    """What to type for the timed exam. `ft42 exam` has no `--dir`."""
+    return (f"ft42 exam --rank {rank}" if pasta == PASTA
+            else _comando(f"--exam --rank {rank}", pasta))
+
+
 def _enunciado(exercicio, alvo: Path, pasta: Path) -> str:
     """The text of `subject.txt`."""
     onde = shlex.quote(str(alvo))

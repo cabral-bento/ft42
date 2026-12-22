@@ -1,8 +1,8 @@
 """The way from the menu to an exercise, out, and back.
 
-The complaint that started this was «it looks like a maze»: menu 6, a rank, and
-the answer was to quit and type a command. Here every screen is walked with the
-keys it shows, on a 24x80 terminal.
+The complaint that started this was «it looks like a maze»: an entry for the
+exams, a rank, and the answer was to quit and type a command. Here every screen
+is walked with the keys it shows, on a 24x80 terminal.
 """
 
 from __future__ import annotations
@@ -51,37 +51,41 @@ def numero(vt, texto: str) -> str:
 # ===========================================================================
 
 
-@pytest.mark.parametrize("rank", ["01", "02", "03", "04", "05", "06"])
+@pytest.mark.parametrize("rank", ["01", "02", "03", "04", "05"])
 @pytest.mark.parametrize("lang", LINGUAS)
-def test_escolher_um_rank_abre_a_lista(abre_ctx, lang, rank):
+def test_do_menu_ao_exercicio_do_rank(abre_ctx, lang, rank):
+    """The exams, the rank, and enter: five keys. The list is one of them."""
     ctx = abre_ctx(lang)
     menu, = desenha(ctx, screens.Home())
-    entrada = numero(menu, re.escape(ctx.t("menu.cronometro")))
-    ranks = desenha(ctx, screens.Home(), [entrada])[-1]
-    assert ranks.onde("ft42 exam --rank"), "o exame com relógio não se vê"
-    teclas = [entrada, numero(ranks, f"rank {rank}")]
-    *_, lista, exercicio = desenha(ctx, screens.Home(), [*teclas, "1"])
+    exames = numero(menu, ctx.t("menu.exame"))
+    todos = desenha(ctx, screens.Home(), [exames])[-1]
+    teclas = [exames, numero(todos, f"Rank {rank}")]
+    *_, do_rank, exercicio = desenha(ctx, screens.Home(), [*teclas, ""])
+    python = rank in ("03", "04", "05")
+    primeiro = ctx.by_id["python/136"] if python \
+        else ctx.next_exercise(f"exame/{rank}")
+    assert do_rank.onde(primeiro.title), "antes de carregar, diz o que abre"
+    assert exercicio.linhas()[1].endswith(
+        f"› rank {rank} › {primeiro.id.split('/')[1]} {primeiro.title}")
+    assert exercicio.onde("~/ft42-rendu/rendu/")
 
-    primeiro = ctx.track(f"exame/{rank}")[0]
-    assert lista.onde(f"rank {rank}") and lista.onde(primeiro.title)
-    assert exercicio.onde(f"~/ft42-rendu/rendu/{primeiro.title}/")
-    #: The exams of these three are in Python, and the exercises are not.
-    assert bool(lista.onde("Python")) == (rank in ("03", "04", "05"))
-    for vt in (ranks, lista, exercicio):
+    ver = numero(do_rank, ctx.t("rank.lista_antiga" if python
+                                else "rank.lista"))
+    *_, lista = desenha(ctx, screens.Home(), [*teclas, ver])
+    assert lista.onde(ctx.track(f"exame/{rank}")[0].title)
+    for vt in (menu, todos, do_rank, exercicio, lista):
         assert vt.rolou == 0
 
 
-@pytest.mark.parametrize("lang, nome", [
-    ("pt", "Exame por rank"), ("en", "Exam by rank"),
-    ("fr", "Examen par rank")])
-def test_o_menu_nao_promete_um_relogio(abre_ctx, lang, nome):
-    """Menu 6 opens a list to practise with: the clock is another command."""
-    menu, ranks = desenha(abre_ctx(lang), screens.Home(), ["6"])
-    linha = menu.linhas()[menu.onde(nome) - 1]
-    assert re.search(rf" 6 +{nome}  ", linha)
-    assert re.search("sem relógio|no clock|sans chrono", linha)
-    assert not re.search(r"\d\d|cronomet|timed|chronom", linha, re.I)
-    assert ranks.linhas()[1].endswith(f"› {nome.lower()}")
+@pytest.mark.parametrize("lang", LINGUAS)
+def test_o_menu_tem_uma_so_entrada_para_os_exames(abre_ctx, lang):
+    """There were two, and it took opening both to know which was which."""
+    linhas = [vt.linhas() for vt in desenha(abre_ctx(lang), screens.Home(),
+                                            ["n"])]
+    opcoes = {l for tela in linhas for l in tela if re.search(r" \d+ +\w", l)}
+    assert len([l for l in opcoes if re.search(r"\d +Exam", l)]) == 1
+    assert not re.search("cronomet|timed|chrono|relógio|clock",
+                         " ".join(opcoes), re.I)
 
 
 def test_nenhum_ecra_e_um_beco(abre_ctx, monkeypatch):
@@ -97,7 +101,8 @@ def test_nenhum_ecra_e_um_beco(abre_ctx, monkeypatch):
     while por_ver:
         caminho = por_ver.pop()
         ecra = caminho[-1]
-        quem = (type(ecra).__name__, getattr(ecra, "name", ""))
+        quem = (type(ecra).__name__, getattr(ecra, "name", "") or (
+            ecra.crumb if isinstance(ecra, screens.EcraRank) else ""))
         if quem in vistos or isinstance(ecra, screens.Language):
             continue
         ecra.entra(ctx)
@@ -126,10 +131,12 @@ def test_nenhum_ecra_e_um_beco(abre_ctx, monkeypatch):
         assert pilha.at_root()
     assert not mudos, "há números que não abrem nada nem dizem porquê"
     nomes = {nome for nome, _ in vistos}
-    assert {"Home", "Track", "ExamSetup", "Exercise", "Percurso", "Projects",
-            "ProjetoCaminho", "LibraryIndex", "LibraryPage",
+    assert {"Home", "Track", "Exames", "EcraRank", "Exercise", "Percurso",
+            "Projects", "ProjetoCaminho", "LibraryIndex", "LibraryPage",
             "ProgressScreen"} <= nomes
-    assert {nome for _, nome in vistos} >= {f"exame/0{n}" for n in range(1, 7)}
+    assert {nome for _, nome in vistos} >= {
+        *(f"exame/0{n}" for n in range(1, 6)),
+        *(f"rank 0{n}" for n in range(1, 7))}
 
 
 # ===========================================================================

@@ -42,6 +42,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "continuar onde ficaste", "pick up where you left off",
         "reprendre où tu t'es arrêté",
     ),
+    "tecla.treinar": ("treinar", "practise", "s'entraîner"),
     "tecla.filtro": ("filtro", "filter", "filtre"),
     "tecla.dica": ("dica", "hint", "indice"),
     "tecla.solucao": ("solução", "solution", "solution"),
@@ -94,9 +95,8 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "Bibliothèque en {nome}.",
     ),
     "crumb.aspecto": ("aspecto", "look", "apparence"),
-    "crumb.cronometro": (
-        "exame por rank", "exam by rank", "examen par rank",
-    ),
+    "crumb.exames": ("exames", "exams", "examens"),
+    "crumb.lista": ("lista", "list", "liste"),
     "crumb.progresso": ("progresso", "progress", "progression"),
     "crumb.percurso": ("percurso", "path", "parcours"),
     "crumb.projetos": ("projetos", "projects", "projets"),
@@ -113,9 +113,6 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "menu.make": ("Makefile", "Makefile", "Makefile"),
     "menu.exame": ("Exames", "Exams", "Examens"),
     "menu.python": ("Python", "Python", "Python"),
-    "menu.cronometro": (
-        "Exame por rank", "Exam by rank", "Examen par rank",
-    ),
     "menu.biblioteca": ("Biblioteca", "Library", "Bibliothèque"),
     "menu.projetos": ("Projetos", "Projects", "Projets"),
     "menu.progresso": ("Progresso", "Progress", "Progression"),
@@ -139,11 +136,6 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "a linguagem e a disciplina de testes",
         "the language and the testing discipline",
         "le langage et la discipline des tests",
-    ),
-    "menu.detalhe.cronometro": (
-        "escolhes o rank e treinas, sem relógio",
-        "pick the rank and practise, with no clock",
-        "choisis le rank et entraîne-toi, sans chrono",
     ),
     "menu.detalhe.biblioteca": (
         "{feitas}/{total} páginas · ler sobre um conceito",
@@ -234,6 +226,85 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "only the call with no arguments is checked:",
         "Il y a un exercice, `mini_serv`, C · ancien cursus ; "
         "seul l'appel sans arguments est vérifié :",
+    ),
+    "rank.qual": (
+        "que exame vais fazer?", "which exam are you taking?",
+        "quel examen vas-tu passer ?",
+    ),
+    "rank.detalhe.c": (
+        "em C · {feitos}/{total} feitos · só treino",
+        "in C · {feitos}/{total} done · practice only",
+        "en C · {feitos}/{total} faits · entraînement seul",
+    ),
+    "rank.detalhe.exame": (
+        "em C · {feitos}/{total} feitos · treino e exame",
+        "in C · {feitos}/{total} done · practice and exam",
+        "en C · {feitos}/{total} faits · entraînement et examen",
+    ),
+    "rank.detalhe.python": (
+        "em Python · {feitos}/{total} dos primeiros exercícios",
+        "in Python · {feitos}/{total} of the first exercises",
+        "en Python · {feitos}/{total} des premiers exercices",
+    ),
+    "rank.detalhe.nenhuma": (
+        "o ft42 ainda não prepara este exame",
+        "ft42 does not prepare you for it yet",
+        "ft42 ne prépare pas encore cet examen",
+    ),
+    "rank.treinar": ("Treinar", "Practise", "S'entraîner"),
+    "rank.treinar_python": (
+        "Treinar Python", "Practise Python", "S'entraîner en Python",
+    ),
+    "rank.exame": ("Fazer exame", "Take the exam", "Passer l'examen"),
+    "rank.lista": ("Ver a lista", "See the list", "Voir la liste"),
+    "rank.lista_antiga": (
+        "Ver os exercícios em C", "See the C exercises",
+        "Voir les exercices en C",
+    ),
+    "rank.a_seguir": (
+        "a seguir: {titulo}", "next: {titulo}", "ensuite : {titulo}",
+    ),
+    "rank.tudo_feito": (
+        "está tudo resolvido", "everything is solved", "tout est résolu",
+    ),
+    "rank.sem_relogio": ("sem relógio", "no clock", "sans chrono"),
+    "rank.do_exame": (
+        "{minutos} minutos · só avanças quando passas",
+        "{minutos} minutes · you only move on when you pass",
+        "{minutos} minutes · tu n'avances que si tu réussis",
+    ),
+    "rank.da_lista": (
+        "os {total} exercícios deste rank", "this rank's {total} exercises",
+        "les {total} exercices de ce rank",
+    ),
+    "rank.da_lista_antiga": (
+        "{total}, do currículo antigo", "{total}, from the old curriculum",
+        "{total}, de l'ancien cursus",
+    ),
+    "rank.nada_para_treinar": (
+        "Já resolveste tudo o que havia para treinar aqui.",
+        "You have solved everything there was to practise here.",
+        "Tu as résolu tout ce qu'il y avait à travailler ici.",
+    ),
+    "rank.o_comando": (
+        "O exame com relógio corre noutro terminal, com este comando:\n\n"
+        "    {comando}\n\n"
+        "`--minutes 120` muda o tempo.",
+        "The timed exam runs in another terminal, with this command:\n\n"
+        "    {comando}\n\n"
+        "`--minutes 120` changes the time.",
+        "L'examen avec chrono se lance dans un autre terminal, avec cette "
+        "commande :\n\n"
+        "    {comando}\n\n"
+        "`--minutes 120` change le temps.",
+    ),
+    "rank.sem_treino": (
+        "Há um exercício antigo em C, `mini_serv`: escreve `/mini_serv` para "
+        "o veres. **v** volta aos outros ranks.",
+        "There is one old exercise in C, `mini_serv`: type `/mini_serv` to "
+        "see it. **v** goes back to the other ranks.",
+        "Il y a un ancien exercice en C, `mini_serv` : écris `/mini_serv` "
+        "pour le voir. **v** revient aux autres ranks.",
     ),
     # -- path --------------------------------------------------------------
     "percurso.intro": (

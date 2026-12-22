@@ -116,9 +116,9 @@ def test_o_cursor_das_setas_nao_prende_a_janela(ctx):
     vistos = desenha(ctx, screens.Home(), [terminal.BAIXO, "n", terminal.BAIXO])
     assert vistos[1].onde("› • 1"), vistos[1].linhas()
     fim = vistos[2]
-    assert fim.onde("linhas 6–19 de 19"), fim.linhas()
+    assert fim.onde("linhas 5–18 de 18"), fim.linhas()
     assert fim.onde("continuar onde ficaste"), "enter deixou de ser do marcado"
-    assert vistos[3].onde("linhas 6–19 de 19") and vistos[3].onde("abrir")
+    assert vistos[3].onde("linhas 5–18 de 18") and vistos[3].onde("abrir")
 
 
 @pytest.mark.parametrize("desce,sobe", [

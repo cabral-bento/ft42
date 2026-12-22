@@ -165,7 +165,9 @@ def cmd_next(ctx: app.Context) -> int:
     for item in steps:
         #: The whole id: `001 Where am I?` and `001 The first target` side by
         #: side did not say which track each was from.
-        canvas.raw(f"   {ctx.palette.amber(item.id)}  {item.title}")
+        marca = ranks.marca(item.id, ctx.lang)
+        canvas.raw(f"   {ctx.palette.amber(item.id)}  {item.title}"
+                   + (f"  {ctx.palette.grey(marca)}" if marca else ""))
     gaps = ctx.learner.gaps()
     if gaps:
         canvas.blank().label(L("lacunas atrás", "gaps behind",
@@ -347,24 +349,36 @@ def resolver_conceito_qualquer(ctx: app.Context, pedido: str) -> str | None:
     return None
 
 
-def cmd_exame(ctx: app.Context, rank: str, minutos: int | None) -> int:
+def cmd_exame(ctx: app.Context, rank: str, minutos: int | None,
+              clear: bool = True) -> int:
     """`ft42 exam`: a timed exam, run through the drill's folder + editor flow.
 
     Typing a whole C file at a terminal prompt was a maze, so the exam reuses
     `drill`'s exam mode: the exercise is written to a folder, you answer in your
     own editor, and `grademe` compiles and runs the tests — one exercise per
     level, against the clock.
+
+    Only rank 02 has an exam here. The others open their screen, which says so
+    and gives what there is to train.
     """
     #: `--rank 2` is rank 02: the ids have two digits, whoever types does not
     #: have to know that.
     rank = rendu._normaliza_rank(rank)
-    if not any(e.id.startswith(f"exame/{rank}") for e in ctx.exame):
-        ranks = sorted({e.id.split("/")[1][:2] for e in ctx.exame})
+    do_rank = ranks.do(rank)
+    if do_rank is None:
+        numeros = [r.numero for r in ranks.RANKS]
         print(ctx.palette.red(" " + L(f"não há exercícios do rank {rank}",
                                       f"there are no rank {rank} exercises")))
         print(ctx.palette.grey("   " + L("disponíveis: ", "available: ",
-                                         "disponibles : ") + ", ".join(ranks)))
+                                         "disponibles : ") + ", ".join(numeros)))
         return 1
+
+    if not do_rank.exame:
+        #: One already running is not taken away from whoever is in it.
+        sessao = rendu.Sessao(rendu.PASTA)
+        if (sessao.modo, sessao.rank) != ("exame", rank) \
+                or not (sessao.restam or 0) > 0:
+            return app.run(ctx, screens.EcraRank(rank), clear=clear)
 
     from argparse import Namespace
     return rendu.cmd_rendu(ctx, Namespace(
@@ -747,7 +761,7 @@ def build_parser() -> argparse.ArgumentParser:
                              default=None,
                              help=L("duração da sessão (por omissão 180)", "session length (180 by default)"))
     exam_parser.add_argument("--rank", default="02",
-                             help=L("de que rank praticar (01 a 06; por omissão 02)", "which rank to practise (01 to 06; 02 by default)"))
+                             help=L("de que rank (por omissão 02, o único com exame); os outros abrem o ecrã do rank", "which rank (02 by default, the only one with an exam); the others open the rank's screen", "quel rank (02 par défaut, le seul avec un examen) ; les autres ouvrent l'écran du rank"))
     project_cli.add_parser(subparsers)
     rendu.add_parser(subparsers)
     reset_parser = subparsers.add_parser(
@@ -987,7 +1001,7 @@ def _main(args) -> int:
             return cmd_declarar(ctx, args)
 
         if args.command == "exam":
-            return cmd_exame(ctx, args.rank, args.minutos)
+            return cmd_exame(ctx, args.rank, args.minutos, clear)
 
         if args.command == "drill":
             return rendu.cmd_rendu(ctx, args)

@@ -157,10 +157,11 @@ def test_todos_os_ecras_tem_teclas_validas():
     """The loop calls keys.check on every draw; this catches it earlier."""
     from ft42.ui import screens
 
-    for cls in (screens.Home, screens.ExamSetup, screens.Projects,
+    for cls in (screens.Home, screens.Exames, screens.Projects,
                 screens.LibraryIndex, screens.ProgressScreen,
                 screens.Language):
         keys.check(cls().extra_keys())
+    keys.check(screens.EcraRank("02").extra_keys())
     keys.check(screens.Track().extra_keys())
 
 
@@ -235,7 +236,8 @@ def test_todos_os_ecras_sao_alcancaveis_e_tem_saida():
         with app.Context(Path(tmp) / "p.db", palette=Palette(enabled=False)) as ctx:
             candidatos = [
                 screens.Home(),
-                screens.ExamSetup(),
+                screens.Exames(),
+                screens.EcraRank("02"),
                 screens.Projects(),
                 screens.Percurso(),
                 screens.ProjetoCaminho(ctx.projetos[0]),
@@ -830,7 +832,8 @@ def test_nenhum_ecra_transborda_em_nenhuma_largura(tmp_path):
                          width=largura) as ctx:
             ecras = [
                 screens.Home(),
-                screens.ExamSetup(),
+                screens.Exames(),
+                *(screens.EcraRank(f"0{n}") for n in range(1, 7)),
                 screens.Track(),
                 screens.Projects(),
                 screens.Percurso(),

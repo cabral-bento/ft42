@@ -24,10 +24,10 @@ def problema(onde, msg):
 
 def chave(s):
     t = type(s).__name__
-    for a in ("exercise", "concept_id", "concept", "projeto", "name", "query", "about", "primeira"):
+    for a in ("exercise", "concept_id", "concept", "projeto", "name", "query", "about", "primeira", "rank"):
         if hasattr(s, a):
             v = getattr(s, a)
-            v = getattr(v, "id", None) or getattr(v, "nome", None) or (type(v).__name__ if a == "about" else v)
+            v = getattr(v, "id", None) or getattr(v, "nome", None) or getattr(v, "numero", None) or (type(v).__name__ if a == "about" else v)
             return f"{t}:{v}"
     return t
 
@@ -118,8 +118,6 @@ with app.Context(Path(home) / "p.db", palette=Palette(enabled=False), width=widt
                         problema(onde, f"número {n} devolveu {p!r}"); continue
                     if p.screen is not None: destinos.append(p.screen)
                     elif p.message: inspecciona(onde + f" #{n}", p.message, medir=False)
-                    if tipo == "ExamSetup" and p.screen is not None:
-                        ctx.deadline = None
                 if not ecra.paginated(): break
                 antes = moldura(ctx, stack)
                 ecra.on_key(ctx, keys.Act.NEXT_PAGE)

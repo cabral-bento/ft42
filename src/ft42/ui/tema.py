@@ -95,7 +95,6 @@ NERD = Tema(
         "percurso": "::",
         "biblioteca": "[]",
         "projetos": "##",
-        "cronometro": "()",
         "progresso": "%%",
         "lingua": "ab",
         "aspecto": "<>",
