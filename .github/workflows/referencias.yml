@@ -1,0 +1,44 @@
+name: references
+
+# Every reference solution has to pass its own exercise, three times in a row
+# and with several gradings at once: one that fails now and then is a right
+# answer refused. It is too slow for every push, so it runs once a week, on
+# request, and before every release (release.yml waits for it).
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+  workflow_call:
+  push:   # when the check itself changes, to see it work
+    branches: ["main"]
+    paths:
+      - ".github/workflows/referencias.yml"
+      - "tools/prova_referencias.py"
+
+permissions:
+  contents: read
+
+jobs:
+  referencias:
+    name: The references, three rounds
+    # The system's Python here is 3.10, the oldest one ft42 supports, and the
+    # exercises always run with the system's. For how long this image exists,
+    # and what comes after it, see ci.yml.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the tools the exercises use
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap gcc g++ make
+
+      - name: The Python inside the box
+        run: python3 tools/conta_limpa.py --caixa 3.10
+
+      - name: Grade every reference
+        # Eight at a time on four processors: it takes the same, and a race
+        # shows more often with the machine busy.
+        run: python3 tools/prova_referencias.py --voltas 3 --em-paralelo 8
