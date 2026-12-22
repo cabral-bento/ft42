@@ -568,7 +568,8 @@ class Parser(argparse.ArgumentParser):
         opcoes: list[str] = []
         linha = message
         escolha = re.search(
-            r"argument ([^:]+): invalid choice: '([^']*)' \(choose from (.*)\)",
+            #  `.*?`: Python 3.15 puts «, maybe you meant …?» before the list.
+            r"argument ([^:]+): invalid choice: '([^']*)'.*? \(choose from (.*)\)",
             message)
         if escolha:
             argumento, palavra = escolha.group(1), escolha.group(2)

@@ -8,8 +8,25 @@ on:
 
 jobs:
   pytest:
-    runs-on: ubuntu-latest
+    name: Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 50
+    strategy:
+      fail-fast: false   # each version says what it has to say
+      matrix:
+        include:
+          # The box runs the exercises with the system's python3, whatever
+          # setup-python installs: only an image whose own Python is 3.10 proves
+          # them on 3.10. GitHub removes this one on 2027-04-17, and jobs on it
+          # already fail on some days from 2027-03-23 (actions/runner-images
+          # issue 14254). Then: a container whose system Python is 3.10.
+          - python: "3.10"
+            os: ubuntu-22.04
+            system: true
+          - python: "3.11"
+            os: ubuntu-latest
+          - python: "3.x"   # the newest stable one
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -17,20 +34,34 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            bubblewrap valgrind gcc g++ make
+            bubblewrap valgrind gcc g++ make python3-venv
 
       - uses: actions/setup-python@v5
+        if: ${{ !matrix.system }}
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
 
       - name: Install pytest and norminette
-        run: python -m pip install --upgrade pip pytest norminette
+        # The system's pip installs into ~/.local. setuptools is for the tests
+        # and the script that build the wheel.
+        run: |
+          python3 -m pip install --upgrade pip pytest norminette "setuptools>=77"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: doctor (environment)
-        run: python bin/ft42 doctor || true
+        run: python3 bin/ft42 doctor || true
+
+      - name: The Python inside the box
+        # On 3.10 it is required, and so is real isolation; on the others it is
+        # only printed.
+        run: python3 tools/conta_limpa.py --caixa ${{ matrix.system && matrix.python || '' }}
+
+      - name: A new student's account, from the README to the menu
+        if: ${{ matrix.system }}
+        run: python3 tools/conta_limpa.py
 
       - name: Run the suite
         # The suite is heavy (it compiles and runs real code) and also validates
         # the packs; it takes several minutes. Tests that need a missing tool or
         # absent local projects skip themselves.
-        run: python -m pytest
+        run: python3 -m pytest
