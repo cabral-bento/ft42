@@ -13,6 +13,8 @@
 #  written from the examples in each statement, and the references of
 #  broken_gnl (it was the broken file), tsp (it was the skeleton), vbc ("end of
 #  file" instead of "end of input") and powerset (target 0) were corrected.
+#  The main.c of ft_popen closed the pipe before waiting for the child, and
+#  failed right answers at random: it now closes it after.
 #  Reimporting erases this: see CORRIGIDOS_A_MAO in the importer.
 #
 #  The original tester.sh was discarded, because it did not check compilation,
@@ -245,11 +247,12 @@ void test_pipe_closure_on_errors() {
     if (fd != -1) {
         // Even with bad command, we should get a valid FD
         printf("[OK] Bad Command Test: Got valid FD (%d) for bad command\\n", fd);
-        close(fd);
         
-        // Wait for child and check exit status
+        // Wait for child and check exit status. Only then close the pipe: the
+        // child still writes to it as it exits, and would die of SIGPIPE.
         int status;
         wait(&status);
+        close(fd);
         if (WIFEXITED(status) && WEXITSTATUS(status) == 1) {
             printf("[OK] Bad Command Test: Child exited with code 1 as expected\\n");
         } else {

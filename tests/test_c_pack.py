@@ -173,6 +173,19 @@ def test_referencia_passa(pack, index):
     )
 
 
+def test_ft_popen_mais_lento_do_que_a_referencia_passa(pack):
+    """The `main.c` closed the pipe before waiting for the child, which still
+    writes to it as it exits: it died of SIGPIPE or not depending on who was
+    faster. With the machine busy, right answers failed at random. The loop
+    makes this answer always slower than the reference."""
+    exercicio, = (e for e in pack if e.id == "exame/041-ft_popen")
+    antes, no_filho, depois = exercicio.solution.partition("if(pid == 0)")
+    assert no_filho, exercicio.solution
+    espera = "for (volatile long i = 0; pid && i < 20000000; i++) ;\n    "
+    report = CRunner(exercicio).check(antes + espera + no_filho + depois)
+    assert report.resolvido, [f.evidence for f in report.findings]
+
+
 def test_ficheiro_vazio_e_recusado(strlen):
     report = CRunner(strlen).check("  \n ")
     assert not report.ok
