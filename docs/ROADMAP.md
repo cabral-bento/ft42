@@ -254,13 +254,14 @@ of pages is stable.
 **Done.** `core/cex.py` (the C oracle), `core/cpack.py`, and
 `tools/importar_exames.py`, kept for reimporting when the upstream adds exercises.
 
-**70 exercises, 439 test cases.** What was imported were the **arguments** —
-hundreds of cases thought up by whoever wrote the exercises, and the only thing
-hard to recreate. The original `tester.sh` was discarded, because it was
+**70 exercises, 439 test cases.** All the statements and most of the solutions,
+test programs and cases were imported. They are included with an authorisation
+that is for ft42 only, and remain the work of their authors (see
+[NOTICE](../NOTICE)). The original `tester.sh` was discarded, because it was
 precisely the wrong part: it did not check compilation, dropped stderr and did
 not tell a crash from empty output. Five exercises were left out for lacking a
-reference solution (`scanf`, `tsp`, `vbc`, `argo`, `mini_serv` partially) —
-without a reference there is no oracle.
+reference solution (`scanf`, `bigint`, `vect2`, `polyset`, `mini_db`) — without a
+reference there is no oracle.
 
 A check for **forbidden functions** via `nm -u` was added, which examshell never
 did, and six new library pages about pointers and memory, which the exams started
@@ -723,7 +724,7 @@ marked **measured** have already happened on this machine.
 | M7 | A short timeout on a slow machine | Configurable per exercise and by variable; measure before fixing |
 | M8 | A hung process survives the timeout | Kill the group, not the child; a test with a grandchild writing to a file |
 | M9 | A corrupted progress database | SQLite with WAL; never write in the middle of a transaction |
-| M10 | A different Python version | Declare 3.11+; `tomllib` requires it; `doctor` checks |
+| M10 | A different Python version | Declare 3.10+ and refuse older ones at start; `tomllib` only comes with 3.11, so 3.10 uses the bundled `tomli`; `doctor` shows the version |
 
 ### Project
 

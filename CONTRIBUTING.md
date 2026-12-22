@@ -6,7 +6,7 @@ get the project running, how to test it, and what is expected of a pull request.
 
 ## Getting it running
 
-You only need the **Python 3.11+** standard library. There are no runtime
+You only need the **Python 3.10+** standard library. There are no runtime
 dependencies.
 
 ```bash
@@ -52,7 +52,8 @@ expected and not a failure. For maximum coverage, have installed:
 - **No false positives.** The golden rule of a grader: accusing correct code is
   the worst defect it can have. If a test or check could reject a valid answer,
   it does not go in.
-- **Standard library only.** No new runtime dependencies.
+- **Standard library only.** No new runtime dependencies. The one bundled
+  exception is `tomli`, in `src/ft42/vendor/`, for Python 3.10.
 - **Original content.** Exercises and pages written from scratch. **Never** the
   text of official 42 subjects or subject PDFs in the repository — only facts.
 - **Three languages.** The interface and the library exist in pt/en/fr; a new
@@ -67,4 +68,7 @@ privately, not in a public issue.
 ## License
 
 By contributing, you agree that your contribution is licensed under the
-[Apache License 2.0](LICENSE), like the rest of the project.
+[Apache License 2.0](LICENSE), like the rest of ft42's own work. It does not
+cover the 70 exam exercises imported from 42_examshell: they remain the work of
+their authors, included with an authorisation that is for ft42 only (see
+[NOTICE](NOTICE)).

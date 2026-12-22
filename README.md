@@ -3,7 +3,7 @@
 [![tests](https://github.com/cabral-bento/ft42/actions/workflows/ci.yml/badge.svg)](https://github.com/cabral-bento/ft42/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/cabral-bento/ft42)](https://github.com/cabral-bento/ft42/releases/latest)
 [![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![python: 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
+[![python: 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 
 > A terminal tool for the [42](https://42.fr) curriculum: test projects, practise
 > exams, and train shell, Makefile and Python — with verdicts that never blame
@@ -60,7 +60,7 @@ when the problem is not yours.
 
 | Tool | Status | Needed for |
 |---|---|---|
-| Python 3.11+, `bash`, `cc`, `make` | required | running ft42 and the exercises |
+| Python 3.10+, `bash`, `cc`, `make` | required | running ft42 and the exercises |
 | `bubblewrap` (`bwrap`) | strongly recommended | real isolation of answers and projects (see [Security](#security)) |
 | `norminette` | recommended | the Norm check |
 | `valgrind` | recommended | a second opinion on leaks |

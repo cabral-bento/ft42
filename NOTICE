@@ -18,3 +18,7 @@ authors' permission.
 
 The rest of the test content — the other exercises and cases, and the library
 pages — was written for ft42.
+
+ft42 bundles tomli, a TOML parser, in src/ft42/vendor/tomli/, for Python versions
+without tomllib. Copyright (c) 2021 Taneli Hukkinen, MIT License: the full text
+is in src/ft42/vendor/tomli/LICENSE.

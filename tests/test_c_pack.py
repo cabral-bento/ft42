@@ -1,14 +1,15 @@
 """Tests for the exam exercises imported from 42_examshell.
 
-What was imported were the test **arguments**: hundreds of cases thought up by
-whoever wrote the exercises, and the one thing hard to recreate. The original
-`tester.sh` was discarded, because it was precisely the wrong part — it did not
-check compilation, threw away stderr and did not tell a crash from an empty
-output.
+All the statements and most of the solutions, test programs and cases were
+imported (see NOTICE). The original `tester.sh` was discarded, because it was
+precisely the wrong part — it did not check compilation, threw away stderr and
+did not tell a crash from an empty output.
 """
 
 from __future__ import annotations
 
+import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -82,6 +83,71 @@ def test_os_que_dao_main_tem_main(pack):
     for exercise in com_main:
         # The exams' main.c uses `int\tmain(void)`, with a tab.
         assert "main(" in exercise.given["main.c"], exercise.id
+
+
+# ===========================================================================
+#  Where the 70 came from
+# ===========================================================================
+
+RAIZ = Path(__file__).resolve().parents[1]
+
+#: The files that say where the 70 came from. Each one says it in full: who
+#: reads only that file must not take them for ft42's own work.
+DIZEM_A_ORIGEM = (
+    "NOTICE", "README.md", "CONTRIBUTING.md", "docs/HOW-IT-WORKS.md",
+    "docs/ROADMAP.md", "tools/importar_exames.py",
+    *(f"src/ft42/packs/exames/rank0{n}.toml" for n in range(2, 7)),
+)
+
+#: What this repository has already said, and is false: that the 70 are
+#: original, that only the arguments came, that they have no authorisation.
+NEGAM_A_ORIGEM = (
+    r"without copying (the|their) code",
+    r"sem copiar o seu código",
+    r"(?<!not )original to ft42",
+    r"is original, written from scratch",
+    r"(imported|aproveitou) (were|foram) (only )?(the |os )(test )?argum",
+    r"practice model and the test arguments",
+    r"(only|one) thing hard to recreate",
+    r"única coisa difícil de recriar",
+    r"no licen[cs]e or authori[sz]ation",
+    r"found no (licen[cs]e|authori[sz]ation)",
+)
+
+
+def _corrido(texto: str) -> str:
+    """The text on one line, without comment marks, emphasis or line breaks."""
+    return " ".join(re.sub(r"(?m)^\s*#+:?|[*`>\"]", " ", texto).lower().split())
+
+
+def _cabecalho_do_importador(tmp_path: Path) -> str:
+    """What the importer writes at the top of a pack, with no exercises."""
+    spec = importlib.util.spec_from_file_location(
+        "importar_exames", RAIZ / "tools" / "importar_exames.py")
+    importador = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(importador)
+    importador.emit([], tmp_path / "rank02.toml")
+    return (tmp_path / "rank02.toml").read_text(encoding="utf-8")
+
+
+def test_nenhum_ficheiro_nega_a_origem_dos_70(tmp_path):
+    """NOTICE was corrected, and other files went on saying the opposite."""
+    ficheiros = [RAIZ / "NOTICE", *RAIZ.glob("*.md"), *RAIZ.glob("docs/*.md"),
+                 *RAIZ.glob("tools/*.py"), *RAIZ.glob("src/ft42/**/*.py"),
+                 *RAIZ.glob("src/ft42/packs/**/exames/*.toml")]
+    textos = {str(f.relative_to(RAIZ)): _corrido(f.read_text(encoding="utf-8"))
+              for f in ficheiros}
+    importador = "what tools/importar_exames.py writes"
+    textos[importador] = _corrido(_cabecalho_do_importador(tmp_path))
+
+    negam = [f"{nome}: {achado.group()}" for nome, texto in textos.items()
+             for frase in NEGAM_A_ORIGEM if (achado := re.search(frase, texto))]
+    assert not negam, "\n".join(negam)
+
+    for nome in (*DIZEM_A_ORIGEM, importador):
+        for facto in ("42_examshell", "authorisation", "for ft42 only",
+                      "work of their authors"):
+            assert facto in textos[nome], f"{nome}: does not say «{facto}»"
 
 
 # ===========================================================================

@@ -6,13 +6,17 @@ is the quick view; this page is the why.
 
 ## Why we did not start from francinette or examshell
 
-ft42 drew inspiration from two tools, **without copying the code** of either:
+ft42 drew inspiration from two tools:
 
 - **francinette** — a 1174-line Python engine, abandoned by its author, only
-  tested on macOS. It gave us the good ideas: a copy that respects `.gitignore`,
-  automatic project detection, bonus detection from the Makefile.
+  tested on macOS. Its code was not copied. It gave us the good ideas: a copy that
+  respects `.gitignore`, automatic project detection, bonus detection from the
+  Makefile.
 - **42_examshell** — 76 exam exercises from ranks 02 to 06. It gave us the
-  practice model and the test arguments.
+  practice model and 70 of those exercises, imported with all the statements and
+  most of the solutions, test programs and cases. They are included with an
+  authorisation that is for ft42 only, and remain the work of their authors (see
+  [NOTICE](../NOTICE)).
 
 We measured both against real code and both break trust, in opposite
 directions.
