@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess as sp
+import sys
+import sysconfig
 import textwrap
+import warnings
 from pathlib import Path
 
 import pytest
 
-from ft42.core import pyprojeto
+from ft42.core import jail, pyprojeto, runner
 from ft42.core.project import evaluate, load_subjects
-from ft42.core.verdict import Severity
+from ft42.core.verdict import Fault, Report, Severity
 
 #: A correct Growing Code 3.0 solution, written from the subject.
 CERTA = {
@@ -539,3 +545,143 @@ def test_os_contratos_de_python_carregam_todos():
         contrato = subjects[ident].python
         assert contrato.exercicios or contrato.ficheiros \
             or contrato.makefile, ident
+
+
+# ===========================================================================
+#  A Python that does not live in /usr: `uv`, `pyenv`, no `sudo`
+# ===========================================================================
+
+caixa = pytest.mark.skipif(not jail.available().is_real,
+                           reason="bwrap não isola aqui")
+
+#: Runs `x.py` of a project with one exact example, with the Python under test
+#: as ft42's.
+AVALIA = """
+import json, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from ft42.core import pyprojeto
+from ft42.core.verdict import Report
+contrato = pyprojeto.ContratoPy(ficheiros=("x.py",), casos=(pyprojeto.Caso(
+    comando=("python3", "x.py"), saida=sys.argv[3], exato=True),))
+r = pyprojeto.avalia(Path(sys.argv[2]), None, Report("x"), contrato,
+                     only={"examples"})
+print(json.dumps([r.passed_cases, r.total_cases, r.ok,
+                  [f.title + f.evidence for f in r.findings]]))
+"""
+
+
+def _python_fora_de_usr(raiz: Path) -> Path:
+    """The folder of a Python installed outside /usr.
+
+    The one running the tests, if it already is one. Otherwise, the system's
+    executable in a folder of its own, which Python takes for its prefix.
+    """
+    base = Path(sys.base_prefix).resolve()
+    if not base.is_relative_to("/usr"):
+        return base
+    base = raiz / "python-3.x.y"
+    versao = f"python{sys.version_info[0]}.{sys.version_info[1]}"
+    (base / "bin").mkdir(parents=True)
+    (base / "lib").mkdir()
+    shutil.copy2(Path(sys.executable).resolve(), base / "bin" / "python3")
+    (base / "lib" / versao).symlink_to(
+        Path(sysconfig.get_path("stdlib")).resolve())
+    return base
+
+
+@caixa
+@pytest.mark.parametrize("instalado", ["venv", "venv por ligação",
+                                       "sem venv"])
+def test_um_python_fora_de_usr_corre_na_caixa(tmp_path, instalado):
+    """The sandbox only had `sys.prefix`: in a venv, the links to the base
+    Python pointed nowhere, and correct code failed."""
+    base = _python_fora_de_usr(tmp_path)
+    if instalado != "venv":
+        #: `uv` links the venv to `cpython-3.12-…`, itself a link to `3.12.15`.
+        (tmp_path / "python-3.x").symlink_to(base)
+        base = tmp_path / "python-3.x"
+
+    if instalado == "sem venv":
+        python = tmp_path / "bin" / "python3"
+        python.parent.mkdir()
+        python.symlink_to(base / "bin" / "python3")
+        importa, mostra = "", '"a caixa"'
+    else:
+        venv = tmp_path / "o meu venv"
+        python = venv / "bin" / "python3"
+        python.parent.mkdir(parents=True)
+        python.symlink_to(base / "bin" / "python3")
+        (venv / "pyvenv.cfg").write_text(
+            f"home = {base / 'bin'}\ninclude-system-site-packages = false\n")
+        pacotes = venv / "lib" / "python{}.{}".format(
+            *sys.version_info) / "site-packages"
+        pacotes.mkdir(parents=True)
+        (pacotes / "so_no_venv.py").write_text('NOME = "a caixa"\n')
+        importa, mostra = "import so_no_venv\n", "so_no_venv.NOME"
+
+    #: Next to Python, and none of the student's business.
+    (tmp_path / "segredo").write_text("x")
+    projeto = tmp_path / "projeto"
+    projeto.mkdir()
+    (projeto / "x.py").write_text(
+        f"import json\nimport os\n{importa}print({mostra})\n"
+        f"print(os.path.exists({str(tmp_path / 'segredo')!r}))\n")
+    r = sp.run([str(python), "-c", AVALIA,
+                str(Path(pyprojeto.__file__).resolve().parents[2]),
+                str(projeto), "a caixa\nFalse\n"],
+               capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == [1, 1, True, []]
+
+
+@caixa
+def test_a_home_nunca_entra_na_caixa(tmp_path, monkeypatch):
+    """A Python compiled with `--prefix=$HOME` has the home as its folder."""
+    casa = tmp_path / "casa"
+    for pasta in ("bin", "lib", ".ssh", "Desktop", "share"):
+        (casa / pasta).mkdir(parents=True)
+    monkeypatch.setattr(sys, "prefix", str(casa))
+    monkeypatch.setattr(sys, "base_prefix", str(casa))
+    dadas = []
+    monkeypatch.setattr(
+        runner, "run",
+        lambda argv, **kw: dadas.extend(kw["so_leitura"])
+        or runner.Result(0, "", ""))
+    ctx = pyprojeto.Ctx(subject=None, contrato=pyprojeto.ContratoPy(),
+                        work=tmp_path, report=Report("x"))
+    pyprojeto._corre_caso(ctx, tmp_path,
+                          pyprojeto.Caso(comando=("python3", "x.py")), None)
+    da_casa = {p.relative_to(casa).parts[:1] for p in dadas
+               if p.exists() and p.is_relative_to(casa)}
+    assert da_casa == {("bin",), ("lib",)}
+
+
+@caixa
+def test_um_python_que_nao_arranca_na_caixa_nao_e_culpa_do_aluno(
+        tmp_path, monkeypatch, contrato):
+    """One that needs files from outside its folder, like Homebrew's."""
+    python = tmp_path / "bin" / "python3"
+    python.parent.mkdir()
+    (tmp_path / "fora").symlink_to(sys.executable)
+    python.write_text(f'#!/bin/sh\nexec "{tmp_path}/fora" "$@"\n')
+    python.chmod(0o755)
+    monkeypatch.setattr(sys, "executable", str(python))
+    monkeypatch.setattr(sys, "_base_executable", str(python), raising=False)
+    report = _avalia(_projeto(tmp_path / "projeto"), contrato)
+    assert report.ok, [f.title for f in report.student_failures]
+    achado = next(f for f in report.findings
+                  if "Não corri os exemplos" in f.title)
+    assert achado.fault is Fault.ENVIRONMENT
+    assert report.total_cases == 0
+
+
+def test_o_ft42_nao_escreve_avisos_de_sintaxe(tmp_path, contrato):
+    raiz = _projeto(tmp_path, {
+        "ex0/ft_hello_garden.py": '"""\\d"""\n\n\n' + textwrap.dedent(
+            CERTA["ex0/ft_hello_garden.py"])})
+    with warnings.catch_warnings(record=True) as avisos:
+        warnings.simplefilter("always")
+        evaluate(raiz, contrato, skip={"lint", "examples"})
+    assert [str(a.message) for a in avisos
+            if "escape" in str(a.message)] == []

@@ -36,7 +36,10 @@ import fnmatch
 import re
 import shutil
 import sys
+import tempfile
 import time
+import warnings
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -383,8 +386,12 @@ def fase_sintaxe(ctx: Ctx) -> bool:
         rel = str(caminho.relative_to(ctx.work))
         try:
             texto = caminho.read_text(encoding="utf-8")
-            ctx.arvores[rel] = ast.parse(texto, filename=rel,
-                                         feature_version=(3, 10))
+            #: Without this, a `"\d"` in the student's file wrote a warning
+            #: over the report.
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                ctx.arvores[rel] = ast.parse(texto, filename=rel,
+                                             feature_version=(3, 10))
         except SyntaxError as exc:
             ctx.report.add(Finding(
                 severity=Severity.FAIL,
@@ -734,28 +741,122 @@ def _normaliza(texto: str) -> list[str]:
     return [linha.rstrip() for linha in texto.strip("\n").splitlines()]
 
 
-def _corre_caso(ctx: Ctx, pasta: Path, caso: Caso, ficheiro: str | None):
-    from . import runner
+#: What a Python needs from the folder it was installed in. Never the folder
+#: itself: with `./configure --prefix=$HOME`, that is the whole home.
+_DO_PYTHON = ("bin", "lib", "lib64", "share/terminfo", "share/zoneinfo")
 
-    if caso.funcao:
-        import json
 
-        argv = [sys.executable, "-c", _CHAMA, ficheiro or "", caso.funcao,
-                json.dumps(list(caso.argumentos))]
-    else:
-        argv = [sys.executable if c in ("python3", "python") else c
-                for c in caso.comando]
+def _executavel() -> Path:
+    """The base Python's own file, as the `venv` module takes it: in a venv made
+    with `--copies`, `sys.executable` is a copy that does not find its library."""
+    return Path(getattr(sys, "_base_executable", "")
+                or sys.executable).resolve()
+
+
+@contextmanager
+def _python_da_caixa():
+    """The Python that runs ft42, as it can start inside the sandbox.
+
+    Gives its path and the folders it reads. Without `sudo`, Python comes from
+    `uv` or `pyenv` and lives in the home, which the sandbox does not have; and
+    a venv holds only links to it, often through a folder that is itself a link
+    (`cpython-3.12-linux-…`). Mounting the venv alone, or the base alone, left
+    links to nowhere and correct code failed. So the base goes in by its real
+    path, and a venv is replaced by one with the same packages whose links are
+    all real paths.
+    """
+    from . import jail
+
+    if not jail.available().is_real:
+        yield sys.executable, ()
+        return
+
+    base = Path(sys.base_prefix).resolve()
+    executavel = _executavel()
+    leitura = [*(base / parte for parte in _DO_PYTHON), executavel]
+    if sys.prefix == sys.base_prefix:
+        yield str(executavel), tuple(leitura)
+        return
+
+    venv = Path(sys.prefix).resolve()
+    with tempfile.TemporaryDirectory(prefix="ft42-venv-") as pasta:
+        copia = Path(pasta).resolve() / venv.name
+        (copia / "bin").mkdir(parents=True)
+        (copia / "bin" / "python3").symlink_to(executavel)
+        for parte in ("lib", "lib64"):
+            if (venv / parte).exists():
+                real = (venv / parte).resolve()
+                (copia / parte).symlink_to(real)
+                leitura.append(real)
+        opcoes = (venv / "pyvenv.cfg").read_text().splitlines()
+        (copia / "pyvenv.cfg").write_text("\n".join(
+            [f"home = {base / 'bin'}",
+             *(o for o in opcoes if o.partition("=")[0].strip() != "home")])
+            + "\n")
+        yield str(copia / "bin" / "python3"), (*leitura, copia)
+
+
+def _corre_python(ctx: Ctx, argv: tuple[str, ...], pasta: Path,
+                  stdin: str = ""):
+    """Runs a command isolated; `python3` in it is the Python that runs ft42."""
     import site
+
+    from . import runner
 
     #: The student's code runs isolated: the copy is the only writable folder.
     #: Python and the packages installed with `--user` (The Matrix's pandas)
     #: enter read-only, so an installed module does not look missing.
-    return runner.run(argv, cwd=pasta, stdin=caso.stdin, timeout=20,
-                      env={"PYTHONDONTWRITEBYTECODE": "1",
-                           "PYTHONIOENCODING": "utf-8"},
-                      jaula=ctx.work,
-                      so_leitura=(Path(sys.prefix),
-                                  Path(site.getusersitepackages())))
+    with _python_da_caixa() as (python, leitura):
+        return runner.run(
+            [python if a in ("python3", "python") else a for a in argv],
+            cwd=pasta, stdin=stdin, timeout=20,
+            env={"PYTHONDONTWRITEBYTECODE": "1",
+                 "PYTHONIOENCODING": "utf-8"},
+            jaula=ctx.work,
+            so_leitura=(*leitura, Path(site.getusersitepackages())))
+
+
+def _corre_caso(ctx: Ctx, pasta: Path, caso: Caso, ficheiro: str | None):
+    if caso.funcao:
+        import json
+
+        return _corre_python(
+            ctx, ("python3", "-c", _CHAMA, ficheiro or "", caso.funcao,
+                  json.dumps(list(caso.argumentos))), pasta, caso.stdin)
+    return _corre_python(ctx, caso.comando, pasta, caso.stdin)
+
+
+def _python_arranca(ctx: Ctx) -> bool:
+    """Whether Python itself starts in the sandbox, before blaming the student.
+
+    A Homebrew one, for example, needs libraries from outside its folder. The
+    system's always starts, and is not tried.
+    """
+    if _executavel().is_relative_to("/usr"):
+        return True
+    r = _corre_python(ctx, ("python3", "-c", ""), ctx.work)
+    if r.ok:
+        return True
+    ctx.report.add(Finding(
+        severity=Severity.WARN,
+        title=L("Não corri os exemplos: este Python não arranca isolado",
+                "I did not run the examples: this Python does not start "
+                "isolated",
+                "Je n'ai pas lancé les exemples : ce Python ne démarre pas "
+                "isolé"),
+        fault=Fault.ENVIRONMENT,
+        why=L(f"Não é um erro teu. O ft42 corre com `{sys.executable}`, que "
+              "precisa de ficheiros fora da pasta dele.",
+              f"Not your mistake. ft42 runs with `{sys.executable}`, which "
+              "needs files from outside its folder.",
+              f"Ce n'est pas ton erreur. ft42 tourne avec `{sys.executable}`, "
+              "qui a besoin de fichiers hors de son dossier."),
+        fix=L("Corre o ft42 com o `python3` do sistema.",
+              "Run ft42 with the system's `python3`.",
+              "Lance ft42 avec le `python3` du système."),
+        evidence=r.stderr.strip()[-600:],
+    ))
+    return False
 
 
 def _ficheiro_do_caso(ctx: Ctx, exercicio, caso: Caso) -> str | None:
@@ -793,6 +894,8 @@ def fase_exemplos(ctx: Ctx) -> bool:
         for e in ctx.contrato.exercicios if e.casos]
     if ctx.contrato.casos:
         grupos.append(("", ctx.work, None, ctx.contrato.casos))
+    if grupos and not _python_arranca(ctx):
+        return True
     for rotulo, pasta, exercicio, casos in grupos:
         if exercicio is not None and any(
                 c not in ctx.arvores for c in exercicio.caminhos):
