@@ -503,6 +503,20 @@ def test_avalia_projetos_de_colegas_sem_lhes_tocar():
     """The `Adm/` folder has colleagues' libfts, for evaluation."""
     import subprocess as sp
 
+    def estado() -> str:
+        """What git sees in `Adm/`, content included.
+
+        Compared with **before**, and not with «clean»: whoever has work of
+        their own to commit in there failed this test without ft42 touching
+        anything.
+        """
+        return "".join(
+            sp.run(["git", "--no-optional-locks", *args, "--", "Adm/"],
+                   cwd=REPO, capture_output=True, text=True,
+                   errors="replace").stdout
+            for args in (["status", "--short"], ["diff"]))
+
+    antes = estado()
     subjects = load_subjects()
     avaliados = 0
     for nome in ("jesrodri", "ppoco", "ppoco2"):
@@ -516,9 +530,7 @@ def test_avalia_projetos_de_colegas_sem_lhes_tocar():
         avaliados += 1
     assert avaliados >= 1
 
-    sujo = sp.run(["git", "status", "--short", "Adm/"], cwd=REPO,
-                  capture_output=True, text=True).stdout
-    assert sujo.strip() == "", f"o original foi tocado: {sujo}"
+    assert estado() == antes, "o original foi tocado"
 
 
 # ===========================================================================

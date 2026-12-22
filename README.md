@@ -158,7 +158,7 @@ the `language` command.
 |---|---|
 | `ft42 drill` | practise exams in a folder, statement and answer in your editor |
 | `ft42 drill --exam` · `--watch` · `--review` · `--weak` | simulator · grade on save · review · train weak spots |
-| `ft42 exam --minutes 180 --rank 02` | timed exam session, one exercise per level, answered in your editor (ranks 02 to 06) |
+| `ft42 exam --minutes 180 --rank 02` | timed exam session, one exercise per level, answered in your editor (ranks 01 to 06) |
 
 **Projects**
 

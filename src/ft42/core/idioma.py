@@ -55,6 +55,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "continuar o caminho", "continue the path", "continuer le parcours",
     ),
     "tecla.como_testar": ("como testar", "how to test", "comment tester"),
+    "tecla.corrigir": ("corrigir", "grade", "corriger"),
     "tecla.escrever": ("escrever", "write", "écrire"),
     "tecla.pista": ("pista", "hint", "indice"),
     "tecla.ler_pagina": ("ler a página", "read the page", "lire la page"),
@@ -128,9 +129,9 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "d'une cible au Makefile du libft",
     ),
     "menu.detalhe.exame": (
-        "rank 02 a 06, importados e corrigidos",
-        "ranks 02 to 06, imported and fixed",
-        "rangs 02 à 06, importés et corrigés",
+        "rank 01 a 06, no teu editor",
+        "ranks 01 to 06, in your editor",
+        "rangs 01 à 06, dans ton éditeur",
     ),
     "menu.detalhe.python": (
         "a linguagem e a disciplina de testes",

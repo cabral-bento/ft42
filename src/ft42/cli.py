@@ -344,7 +344,7 @@ def resolver_conceito_qualquer(ctx: app.Context, pedido: str) -> str | None:
     return None
 
 
-def cmd_exame(ctx: app.Context, rank: str, minutos: int) -> int:
+def cmd_exame(ctx: app.Context, rank: str, minutos: int | None) -> int:
     """`ft42 exam`: a timed exam, run through the drill's folder + editor flow.
 
     Typing a whole C file at a terminal prompt was a maze, so the exam reuses
@@ -354,9 +354,7 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int) -> int:
     """
     #: `--rank 2` is rank 02: the ids have two digits, whoever types does not
     #: have to know that.
-    rank = rank.strip()
-    if rank.isdigit():
-        rank = f"{int(rank):02d}"
+    rank = rendu._normaliza_rank(rank)
     if not any(e.id.startswith(f"exame/{rank}") for e in ctx.exame):
         ranks = sorted({e.id.split("/")[1][:2] for e in ctx.exame})
         print(ctx.palette.red(" " + L(f"não há exercícios do rank {rank}",
@@ -609,6 +607,8 @@ class Parser(argparse.ArgumentParser):
             linha = (t("erro.opcao", lang, nome=palavra)
                      if palavra.startswith("-")
                      else t("erro.argumentos", lang, resto=resto.group(1)))
+        #: argparse prefixes its own messages with an English «argument».
+        linha = re.sub(r"^argument (-[^:]*): ", r"\1: ", linha)
         perto = _mais_perto(palavra, opcoes) if palavra else []
         print(f" ft42: {linha}", file=sys.stderr)
         if perto:
@@ -734,10 +734,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     exam_parser = subparsers.add_parser(
         "exam", help=L("sessão de exame cronometrada, como a real", "a timed exam session, like the real one"))
-    exam_parser.add_argument("--minutes", dest="minutos", type=int, default=180,
+    exam_parser.add_argument("--minutes", dest="minutos", type=rendu.duracao,
+                             default=None,
                              help=L("duração da sessão (por omissão 180)", "session length (180 by default)"))
     exam_parser.add_argument("--rank", default="02",
-                             help=L("de que rank praticar (02 a 06)", "which rank to practise (02 to 06)"))
+                             help=L("de que rank praticar (01 a 06; por omissão 02)", "which rank to practise (01 to 06; 02 by default)"))
     project_cli.add_parser(subparsers)
     rendu.add_parser(subparsers)
     reset_parser = subparsers.add_parser(

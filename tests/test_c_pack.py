@@ -214,6 +214,30 @@ def test_nm_le_os_simbolos_externos(tmp_path):
     assert "strlen" in external_symbols(objeto)
 
 
+def _proibidas(codigo: str, permitidas: list[str], referencia: str) -> str:
+    exercicio = CExercise(
+        id="x/1", title="t", level=2, statement="e" * 50, filename="x.c",
+        solution=referencia, allowed=tuple(permitidas), given={},
+        cases=(CCase(),))
+    achados = CRunner(exercicio).check(codigo).sorted_findings()
+    return achados[0].title if achados else ""
+
+
+ESCREVE = '#include <unistd.h>\nint main(void){write(1, "\\n", 1);return 0;}\n'
+IMPRIME = '#include <stdio.h>\nint main(void){printf("\\n");return 0;}\n'
+
+
+def test_a_funcao_proibida_tem_o_nome_que_esta_no_codigo():
+    """`printf("\\n")` compiles to `putchar`, and it accused of `putchar`."""
+    titulo = _proibidas(IMPRIME, ["write"], ESCREVE)
+    assert "printf" in titulo and "putchar" not in titulo
+
+
+def test_a_troca_do_compilador_nao_acusa_ninguem():
+    """With `printf` allowed, the `putchar` is the compiler's, not the student's."""
+    assert _proibidas(IMPRIME, ["printf"], ESCREVE) == ""
+
+
 # ===========================================================================
 #  Integration
 # ===========================================================================

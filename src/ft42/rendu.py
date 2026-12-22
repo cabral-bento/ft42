@@ -58,6 +58,18 @@ DIAS_REVISAO = 3
 MINUTOS_EXAME = 180
 
 
+def duracao(texto: str) -> int:
+    """The value of `--minutes`. Zero meant 180 and a negative one started an
+    exam already out of time: neither is a length."""
+    minutos = int(texto)
+    if minutos < 1:
+        raise argparse.ArgumentTypeError(L(
+            f"'{texto}' não serve: tem de ser pelo menos 1 minuto",
+            f"'{texto}' does not work: it has to be at least 1 minute",
+            f"'{texto}' ne convient pas : il faut au moins 1 minute"))
+    return minutos
+
+
 def add_parser(subparsers) -> argparse.ArgumentParser:
     p = subparsers.add_parser(
         "drill",
@@ -69,9 +81,9 @@ def add_parser(subparsers) -> argparse.ArgumentParser:
                "dossier, la réponse dans ton éditeur"),
     )
     p.add_argument("--rank", default=None,
-                   help=L("o rank do exame (02 a 06; por omissão 02)",
-                          "the exam rank (02 to 06; 02 by default)",
-                          "le rank d'examen (02 à 06 ; 02 par défaut)"))
+                   help=L("o rank do exame (01 a 06; por omissão 02)",
+                          "the exam rank (01 to 06; 02 by default)",
+                          "le rank d'examen (01 à 06 ; 02 par défaut)"))
     p.add_argument("--track", choices=TRILHOS, default=None,
                    help=L("o trilho: exame (por omissão), make ou python",
                           "the track: exame (default), make or python",
@@ -111,7 +123,7 @@ def add_parser(subparsers) -> argparse.ArgumentParser:
                              "exercises from the concepts you fail most",
                              "des exercices des notions où tu échoues le "
                              "plus"))
-    p.add_argument("--minutes", type=int, default=None,
+    p.add_argument("--minutes", type=duracao, default=None,
                    help=L(f"a duração no modo --exam (por omissão "
                           f"{MINUTOS_EXAME})",
                           f"the length in --exam mode (default "
@@ -195,7 +207,7 @@ class Sessao:
 
 def _normaliza_rank(rank: str | None) -> str:
     rank = (rank or "02").strip()
-    return f"{int(rank):02d}" if rank.isdigit() else rank
+    return f"{int(rank):02d}" if rank.isdecimal() else rank
 
 
 def _conjunto(ctx, trilho: str, rank: str) -> list:
@@ -277,6 +289,19 @@ def proximo(ctx, sessao: Sessao, conjunto: list, depois_de=None):
 
 def resposta(pasta: Path, exercicio) -> Path:
     return pasta / "rendu" / _nome(exercicio) / exercicio.filename
+
+
+def preparado(pasta: Path, exercicio) -> bool:
+    """Whether `subject/` is this exercise's.
+
+    The menu and `ft42 drill` share the folder: opening an exam from the menu in
+    the middle of a session changes `subject/`, and resuming has to notice.
+    """
+    try:
+        texto = (pasta / "subject" / "subject.txt").read_text(errors="replace")
+    except OSError:
+        return False
+    return f"/{_nome(exercicio)}/{exercicio.filename}\n" in texto
 
 
 def prepara(ctx, pasta: Path, exercicio) -> Path:
@@ -555,7 +580,10 @@ def cmd_rendu(ctx, args) -> int:
         #: Asking `--exam` with the previous one finished (on time or on
         #: levels) starts another; without this, the clock stayed at zero forever.
         nova = True
-    elif acabado and not nova and not args.status:
+    elif acabado and not nova and (
+            not args.status or sessao.nivel >= len(_niveis(conjunto))):
+        #: With every level passed there is no exercise to show: `--status`
+        #: said «level 3/2».
         if sessao.nivel >= len(_niveis(conjunto)):
             _acabou(ctx)
         else:
@@ -577,6 +605,19 @@ def cmd_rendu(ctx, args) -> int:
             "--minutes only counts with --exam; this session has no clock.",
             "--minutes ne compte qu'avec --exam ; cette session n'a pas de "
             "chrono.")))
+    elif args.minutes is not None and not nova:
+        #: Resuming keeps the clock, as leaving and coming back must not buy
+        #: time. What was wrong was not saying so.
+        print("  " + ctx.palette.amber(L(
+            "Já tens um exame a decorrer: --minutes não muda o tempo dele. "
+            "Para começar outro, corre `ft42 drill --in-order --status` e "
+            "volta a `ft42 exam`.",
+            "You already have an exam running: --minutes does not change its "
+            "time. To start another, run `ft42 drill --in-order --status` and "
+            "come back to `ft42 exam`.",
+            "Tu as déjà un examen en cours : --minutes ne change pas son "
+            "temps. Pour en commencer un autre, lance `ft42 drill --in-order "
+            "--status` puis reviens à `ft42 exam`.")))
     if nova:
         sessao.modo = pedido or "ordem"
         sessao.nivel = 0
@@ -609,7 +650,7 @@ def cmd_rendu(ctx, args) -> int:
 
     corrida = _Corrida(ctx, sessao, conjunto, actual)
     if nova or sessao.actual != actual.id \
-            or not (pasta / "subject" / "subject.txt").exists():
+            or not preparado(pasta, actual):
         corrida.muda_para(actual)
     else:
         sessao.guarda()

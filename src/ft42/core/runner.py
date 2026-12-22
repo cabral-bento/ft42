@@ -119,7 +119,9 @@ class Result:
             return L("Nao terminou dentro do tempo limite. Normalmente e um loop infinito.",
                 "It did not finish within the time limit. Usually an infinite loop.")
         if self.signal_name == "SEGV":
-            return "Segmentation fault: acesso a memoria invalida."
+            return L("Segmentation fault: acesso a memoria invalida.",
+                "Segmentation fault: access to invalid memory.",
+                "Segmentation fault : accès à une mémoire invalide.")
         if self.signal_name == "ABRT":
             return L("Abort: tipicamente um free() invalido, double free, ou assert.",
                 "Abort: typically an invalid free(), a double free, or an assert.")
@@ -127,9 +129,13 @@ class Result:
             return L("Erro aritmetico: divisao por zero?",
                 "Arithmetic error: division by zero?")
         if self.signal_name == "BUS":
-            return "Bus error: acesso desalinhado."
+            return L("Bus error: acesso desalinhado.",
+                "Bus error: misaligned access.",
+                "Bus error : accès désaligné.")
         if self.signal_name:
-            return f"Terminado pelo sinal SIG{self.signal_name}."
+            return L(f"Terminado pelo sinal SIG{self.signal_name}.",
+                f"Killed by signal SIG{self.signal_name}.",
+                f"Terminé par le signal SIG{self.signal_name}.")
         return ""
 
 

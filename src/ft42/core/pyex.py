@@ -125,7 +125,7 @@ def syntax_error(source: str) -> str:
         texto = (exc.text or "").rstrip()
         aponta = ""
         if exc.text and exc.offset:
-            aponta = "\n" + " " * (exc.offset - 1) + "^"
+            aponta = "\n  " + " " * (exc.offset - 1) + "^"
         return f"{exc.msg} ({linha})\n  {texto}{aponta}"
     except ValueError as exc:
         # A file with null bytes, for example.
@@ -353,7 +353,7 @@ class PyRunner:
                 L("O que imprimes não é o que se espera.",
                     "What you print is not what is expected."),
                 f"esperado:\n{self._mostra(esperado.stdout)}\n"
-                f"obtido:\n{self._mostra(obtido.stdout)}",
+                f"--- obtido:\n{self._mostra(obtido.stdout)}",
             )
         if esperado.status != obtido.status:
             return (
@@ -363,7 +363,9 @@ class PyRunner:
                 "Um erro tem de sair com código diferente de zero.",
                     f"expected {esperado.status}, got {obtido.status}. "
                     "An error must exit with a non-zero code."),
-                (obtido.stderr or "").strip()[:400],
+                #: The end and not the start: a traceback's last line is the one
+                #: that says what went wrong.
+                (obtido.stderr or "").strip()[-600:],
             )
         #: stderr is compared by **empty or non-empty**, not by text: the error
         #: messages are the writer's choice, and requiring the exact phrase
@@ -386,7 +388,8 @@ class PyRunner:
                     "Extra error message"),
                 L("A referência não escreve nada no stderr neste caso.",
                     "The reference writes nothing to stderr in this case."),
-                f"escreveste: {obtido.stderr.strip()[:200]!r}",
+                L(f"escreveste: {obtido.stderr.strip()[:200]!r}",
+                    f"you wrote: {obtido.stderr.strip()[:200]!r}"),
             )
         return None
 

@@ -7,12 +7,39 @@ como antes; os que verificam o inglês mudam-no eles mesmos.
 
 from __future__ import annotations
 
+import atexit
+import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+#: Everything ft42 stores (progress, language, look, history) goes here and not
+#: to the `~/.ft42` of whoever runs the suite. It has to be before the first
+#: import of ft42, which reads `FT42_DIR` once; and as an environment variable,
+#: so the tests that launch the real command inherit it.
+_CASA = Path(tempfile.mkdtemp(prefix="ft42-testes-"))
+os.environ["FT42_DIR"] = str(_CASA / ".ft42")
+atexit.register(shutil.rmtree, _CASA, ignore_errors=True)
+
+
+@pytest.fixture(autouse=True)
+def nada_na_home(monkeypatch):
+    """Each test starts with a clean ft42 folder and the language chosen.
+
+    One test wrote the language and another only passed because of it: alone, or
+    on a new machine, it found the language question instead of the menu.
+    """
+    from ft42 import rendu
+
+    shutil.rmtree(_CASA, ignore_errors=True)
+    (_CASA / ".ft42").mkdir(parents=True)
+    (_CASA / ".ft42" / "lang").write_text("pt\n")
+    monkeypatch.setattr(rendu, "PASTA", _CASA / "ft42-rendu")
 
 
 @pytest.fixture(autouse=True)

@@ -180,6 +180,21 @@ def test_o_tempo_acaba(capsys, tmp_path, pasta):
     assert codigo == 1 and "Time is up" in out
 
 
+def test_o_estado_de_um_exame_acabado(capsys, tmp_path, pasta):
+    """`--status` said «level 3/2» once every level was passed."""
+    _corre(capsys, tmp_path, pasta, "--exam", "--status")
+    for _ in range(2):
+        sessao = json.loads((pasta / ".sessao.json").read_text())
+        nome = sessao["actual"].split("-", 1)[1]
+        (pasta / "rendu" / nome / f"{nome}.c").write_text(
+            _solucao(sessao["actual"]))
+        codigo, _ = _corre(capsys, tmp_path, pasta, "--grade")
+        assert codigo == 0
+    codigo, out = _corre(capsys, tmp_path, pasta, "--status")
+    assert codigo == 0
+    assert "it is complete" in out and "3/2" not in out
+
+
 def test_a_revisao_traz_o_que_foi_resolvido_ha_dias(capsys, tmp_path, pasta):
     import time
 

@@ -7,8 +7,12 @@ keyboard nor handles `v`, `i`, `/`, `?` or `q` — that is the loop's, once only
 
 from __future__ import annotations
 
+import re
+import textwrap
 import time
+from pathlib import Path
 
+from .. import rendu
 from ..core import jail
 from ..core.idioma import L
 from ..core.curriculum import Level
@@ -16,7 +20,8 @@ from ..core.shellex import guidance_for
 from ..core.verdict import Report
 from . import keys, nav
 from .paginate import Page
-from .screen import Canvas, reflow, torna_visivel
+from .screen import (
+    Canvas, display_width, inline, reflow, torna_visivel, truncate)
 
 
 # ===========================================================================
@@ -557,7 +562,8 @@ class Exercise(nav.Base):
 
     def extra_keys(self):
         return (
-            keys.Key("", keys.Act.DEFAULT, "tecla.escrever"),
+            keys.Key("", keys.Act.DEFAULT,
+                     "tecla.corrigir" if self.no_editor else "tecla.escrever"),
             keys.Key("p", keys.Act.HINT, "tecla.pista"),
             keys.Key("s", keys.Act.SOLUTION, "tecla.solucao"),
             keys.Key("b", keys.Act.LIBRARY, "tecla.biblioteca"),
@@ -580,6 +586,17 @@ class Exercise(nav.Base):
         submitted as if it were a whole program.
         """
         return bool(getattr(self.exercise, "filename", ""))
+
+    @property
+    def no_editor(self) -> bool:
+        """Whether the answer is written in the person's editor, not here.
+
+        It is the exams: nobody writes a C program line by line at a prompt.
+        Whoever opened one from the menu looked for where to hand in the file
+        and found a screen asking for lines and a lone `.`. It is the same
+        folder as `ft42 drill`, so what is written in one is graded by the other.
+        """
+        return _is_c_exercise(self.exercise)
 
     def draw(self, ctx, canvas: Canvas) -> None:
         stats = ctx.progress.stats(self.exercise.id)
@@ -623,7 +640,10 @@ class Exercise(nav.Base):
             )
 
         canvas.blank()
-        canvas.text(self.exercise.statement, indent=" ")
+        if self.no_editor:
+            _draw_enunciado(canvas, self.exercise.statement)
+        else:
+            canvas.text(self.exercise.statement, indent=" ")
 
         if self.report is not None:
             canvas.blank()
@@ -639,7 +659,19 @@ class Exercise(nav.Base):
                 canvas.text(guia.explanation, indent="  ")
 
         canvas.blank()
-        if self.whole_file:
+        if self.no_editor:
+            canvas.entry(L("resposta", "answer", "réponse"),
+                         f"`{_curto(rendu.resposta(rendu.PASTA, self.exercise))}`")
+            canvas.text(L(
+                "Escreve a resposta nesse ficheiro, no teu editor, e grava. "
+                "Aqui, **enter** corrige.",
+                "Write your answer in that file, in your editor, and save it. "
+                "Here, **enter** grades it.",
+                "Écris ta réponse dans ce fichier, dans ton éditeur, et "
+                "enregistre. Ici, **entrée** corrige."),
+                indent="  ",
+            )
+        elif self.whole_file:
             canvas.text(L(
                 f"Escreve o ficheiro. Uma linha com só **{END}** submete.",
                 f"Write the file. A line with only **{END}** submits it.",
@@ -708,6 +740,9 @@ class Exercise(nav.Base):
                 f"The solution shows after {guia.attempts_left} more failed "
                 "attempt(s)."))
 
+        if action is keys.Act.DEFAULT and self.no_editor:
+            return self._corrige_o_ficheiro(ctx)
+
         if action is keys.Act.DEFAULT:
             # Enter on its own: for whoever wants to write a multi-line answer
             # without the first line already counting.
@@ -722,11 +757,53 @@ class Exercise(nav.Base):
 
     def on_text(self, ctx, text: str) -> nav.Step:
         """The first line already written; keeps reading until an empty line."""
+        if self.no_editor:
+            if text.strip().lower() in ("g", "grademe", "grade"):
+                return self._corrige_o_ficheiro(ctx)
+            alvo = _curto(rendu.resposta(rendu.PASTA, self.exercise))
+            return nav.stay(L(
+                f"A resposta não se escreve aqui: escreve-a em `{alvo}`, no "
+                "teu editor, e carrega enter para corrigir.",
+                f"The answer is not typed here: write it in `{alvo}`, in your "
+                "editor, and press enter to grade it.",
+                f"La réponse ne s'écrit pas ici : écris-la dans `{alvo}`, "
+                "dans ton éditeur, et appuie sur entrée pour corriger."))
         rest = _read_lines(ctx, first=text, always=self.whole_file)
         if rest is None:
             return nav.stay(L("Resposta cancelada.", "Answer cancelled.",
                               "Réponse annulée."))
         return self._submit(ctx, rest)
+
+    def _corrige_o_ficheiro(self, ctx) -> nav.Step:
+        """Grades the file in `rendu/`; the first time, it prepares the folder.
+
+        The folder only appears on enter and not on opening the screen: whoever
+        is just reading statements does not get a folder in their home.
+        """
+        pasta = rendu.PASTA
+        alvo = rendu.resposta(pasta, self.exercise)
+        try:
+            #: Before preparing: an exercise with a starter file creates the
+            #: answer, and grading it at once would be a failure nobody wrote.
+            havia = alvo.is_file()
+            if not rendu.preparado(pasta, self.exercise):
+                rendu.prepara(ctx, pasta, self.exercise)
+            if havia:
+                return self._submit(ctx, alvo.read_text(errors="replace"))
+        except OSError as erro:
+            return nav.stay(L(
+                f"Não consegui usar `{_curto(pasta)}`: {erro.strerror}.",
+                f"Could not use `{_curto(pasta)}`: {erro.strerror}.",
+                f"Impossible d'utiliser `{_curto(pasta)}` : "
+                f"{erro.strerror}."))
+        enunciado = _curto(pasta / "subject")
+        return nav.stay(L(
+            f"Ainda não há resposta. Cria `{_curto(alvo)}` no teu editor e "
+            f"carrega enter outra vez. O enunciado está em `{enunciado}`.",
+            f"There is no answer yet. Create `{_curto(alvo)}` in your editor "
+            f"and press enter again. The statement is in `{enunciado}`.",
+            f"Pas encore de réponse. Crée `{_curto(alvo)}` dans ton éditeur et "
+            f"appuie encore sur entrée. L'énoncé est dans `{enunciado}`."))
 
     def _submit(self, ctx, answer: str) -> nav.Step:
         elapsed = time.monotonic() - self.started
@@ -804,6 +881,39 @@ def _is_c_exercise(exercise) -> bool:
     return exercise.id.startswith("exame/")
 
 
+def _curto(caminho) -> str:
+    """A path with the home as `~`: it fits on a line, and the shell takes it."""
+    texto, casa = str(caminho), str(Path.home())
+    return "~" + texto[len(casa):] if texto.startswith(casa + "/") else texto
+
+
+def _draw_enunciado(canvas: Canvas, enunciado: str) -> None:
+    """An exam's statement, with its lines where `subject.txt` has them.
+
+    `canvas.text` joins the lines of each paragraph, which is right for prose
+    and ruined the rest: the header and the examples (`$> ./prog | cat -e` and
+    the output below) came out glued together on the same line.
+    """
+    for bloco in re.split(r"\n[ \t]*\n", enunciado.expandtabs(4).strip("\n")):
+        linhas = [linha.rstrip() for linha in bloco.splitlines()]
+        #: Prose cut by hand at 80 columns has every line full except the last.
+        prosa = all(len(linha) >= 55 for linha in linhas[:-1]) and not any(
+            linha.startswith(("$", " ", "|", "#")) for linha in linhas)
+        if prosa:
+            canvas.text(bloco, indent=" ")
+        else:
+            for linha in linhas:
+                if linha and not linha.strip("-"):
+                    linha = "-" * min(len(linha), canvas.width - 2)
+                recuo = " " * (1 + len(linha) - len(linha.lstrip()))
+                for parte in textwrap.wrap(
+                        linha, canvas.width - 1, initial_indent=" ",
+                        subsequent_indent=recuo) or [""]:
+                    canvas.raw(inline(parte, canvas.palette))
+        canvas.blank()
+    canvas.lines.pop()
+
+
 #: Ends a hand-written file. A dot on its own is never a line of C or of
 #: Makefile, and the empty line does not work: code has them by convention —
 #: 42's Norm even requires one after the declarations. The first version used
@@ -876,6 +986,39 @@ def _wants_more(line: str) -> bool:
     )
 
 
+#: The folder where the answer ran, in the compiler's errors and tracebacks.
+#: The student has a file with a name; the temporary path is only noise.
+_PASTA_DE_CORRER = re.compile(
+    r"[^\s\"'(:]*/ft42-[a-z]+-[^/\s]+/(?:(?:usr|trabalho)/)?")
+
+
+def _linhas_da_prova(finding, largura: int, limite: int = 10) -> list[str]:
+    """The evidence of a finding that is not a comparison of outputs.
+
+    It is the compiler's error, the interpreter's message, the arguments the
+    program crashed with. It was kept and never shown: the screen said «read the
+    compiler's first error» and there was no error to read.
+    """
+    texto = _PASTA_DE_CORRER.sub("", torna_visivel(finding.evidence))
+    linhas: list[str] = []
+    for linha in texto.expandtabs(4).splitlines():
+        if not linha.strip() or linha.strip() in finding.why:
+            continue
+        if linha[0] != " " and display_width(linha) > largura:
+            linhas += textwrap.wrap(linha, largura, subsequent_indent="  ")
+        else:
+            #: The source and the `^` under it: wrapping them would point at
+            #: the wrong place.
+            linhas.append(truncate(linha, largura))
+    if len(linhas) <= limite:
+        return linhas
+    #: The compiler's first error is the one that matters; in a traceback, it
+    #: is the last line.
+    if "Traceback" in texto:
+        return ["…"] + linhas[-limite:]
+    return linhas[:limite] + ["…"]
+
+
 def _draw_report(ctx, canvas: Canvas, report: Report) -> None:
     #: `resolvido` and not `ok`: with the reference not compiling, `ok` is true
     #: (nothing blames the student) and the screen said «✔ correct 0/0 cases»
@@ -923,6 +1066,9 @@ def _draw_report(ctx, canvas: Canvas, report: Report) -> None:
             shown = got.strip().splitlines()[:5] or [L("(nada)", "(nothing)",
                                                        "(rien)")]
             for line in shown:
+                canvas.raw("      " + ctx.palette.red(line))
+        elif finding.fault.blames_student:
+            for line in _linhas_da_prova(finding, canvas.width - 6):
                 canvas.raw("      " + ctx.palette.red(line))
         break  # one error at a time; more does not help learning
 
@@ -1595,15 +1741,21 @@ class Help(nav.Base):
         #: their own. The help kept saying "empty line" all that time, and a
         #: help that gives the wrong key is worse than none.
         canvas.text(L(
-            f"Num exercício que pede um **ficheiro**, a resposta tem várias "
-            f"linhas: escreve `{END}` sozinho numa linha para submeter. "
-            f"Num que pede um **comando**, basta o enter.",
-            f"In an exercise that asks for a **file**, the answer has several "
-            f"lines: type `{END}` alone on a line to submit. "
-            f"In one that asks for a **command**, enter is enough.",
-            f"Dans un exercice qui demande un **fichier**, la réponse a "
-            f"plusieurs lignes : écris `{END}` seul sur une ligne pour "
-            f"soumettre. Dans un qui demande une **commande**, entrée suffit."),
+            f"Num **exame**, respondes no teu editor: o ecrã diz em que "
+            f"ficheiro, e enter corrige. Num exercício de **Makefile** ou "
+            f"**Python**, a resposta tem várias linhas: escreve `{END}` "
+            f"sozinho numa linha para submeter. Num que pede um **comando**, "
+            f"basta o enter.",
+            f"In an **exam**, you answer in your editor: the screen says in "
+            f"which file, and enter grades it. In a **Makefile** or "
+            f"**Python** exercise, the answer has several lines: type `{END}` "
+            f"alone on a line to submit. In one that asks for a **command**, "
+            f"enter is enough.",
+            f"Dans un **examen**, tu réponds dans ton éditeur : l'écran dit "
+            f"dans quel fichier, et entrée corrige. Dans un exercice de "
+            f"**Makefile** ou de **Python**, la réponse a plusieurs lignes : "
+            f"écris `{END}` seul sur une ligne pour soumettre. Dans un qui "
+            f"demande une **commande**, entrée suffit."),
             indent="  ",
         )
         canvas.blank().label(L("segurança", "safety", "sécurité"))

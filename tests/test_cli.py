@@ -669,43 +669,114 @@ def unlock_all_but_exams(db: Path) -> None:
             progress.record(f"make/{n:03d}", passed=True, seconds=1)
 
 
-def test_ficheiro_de_c_aceita_linhas_em_branco(db, capsys, monkeypatch):
-    """The 42 Norm requires a blank line after the declarations.
+def escreve_no_editor(eid: str, codigo: str) -> Path:
+    """The answer to an exam, as whoever saves the file in their editor."""
+    from ft42 import rendu
+    from ft42.core.cpack import load_c_pack
 
-    The first version used the blank line to submit, and so it submitted three
-    lines of an eight-line function — and said the code did not compile.
-    """
+    alvo = rendu.resposta(
+        rendu.PASTA, next(e for e in load_c_pack() if e.id == eid))
+    alvo.parent.mkdir(parents=True, exist_ok=True)
+    alvo.write_text(codigo)
+    return alvo
+
+
+STRLEN = ("int\tft_strlen(char *str)\n{\n\tint\ti;\n\n\ti = 0;\n"
+          "\twhile (str[i])\n\t\ti++;\n\treturn (i);\n}\n")
+
+
+def test_exame_no_menu_corrige_o_ficheiro_do_editor(db, capsys, monkeypatch):
+    """Opened from the menu, an exam asked for the C program line by line and a
+    lone `.`: whoever wanted to hand in a file had nowhere to do it."""
     unlock_all_but_exams(db)
-    typing(
-        monkeypatch,
-        "int\tft_strlen(char *str)",
-        "{",
-        "\tint\ti;",
-        "",                       # the blank line is part of the file
-        "\ti = 0;",
-        "\twhile (str[i])",
-        "\t\ti++;",
-        "\treturn (i);",
-        "}",
-        ".",                      # the lone dot is what submits
-    )
+    escreve_no_editor("exame/020-ft_strlen", STRLEN)
+    typing(monkeypatch, "")
     run(db, "shell", "exame/020-ft_strlen")
     out = capsys.readouterr().out
     assert "correcto" in out
     assert "17/17" in out
 
 
+def test_exame_no_menu_prepara_a_pasta_e_diz_onde_escrever(
+        db, capsys, monkeypatch):
+    from ft42 import rendu
+    from ft42.core.progress import Progress
+
+    typing(monkeypatch)
+    run(db, "shell", "exame/020-ft_strlen")
+    assert "ft_strlen/ft_strlen.c" in capsys.readouterr().out
+    assert not rendu.PASTA.exists(), "ler um enunciado não cria pastas"
+
+    typing(monkeypatch, "")
+    run(db, "shell", "exame/020-ft_strlen")
+    assert "Ainda não há resposta" in capsys.readouterr().out
+    assert (rendu.PASTA / "subject" / "subject.txt").is_file()
+    assert (rendu.PASTA / "subject" / "main.c").is_file()
+    with Progress(db) as progress:
+        assert progress.stats("exame/020-ft_strlen").attempts == 0
+
+
+def test_escrever_num_exame_do_menu_diz_para_onde_vai_a_resposta(
+        db, capsys, monkeypatch):
+    """What someone really typed there: the path of the file to hand in."""
+    typing(monkeypatch, "~/libft/ft_atoi.c")
+    run(db, "shell", "exame/020-ft_strlen")
+    out = capsys.readouterr().out
+    assert "A resposta não se escreve aqui" in out
+    assert "uma linha com só" not in out
+
+
+def test_abrir_um_exame_no_menu_nao_estraga_a_sessao_do_drill(
+        db, capsys, monkeypatch):
+    """The two share `subject/`: resuming puts back the session's statement."""
+    import json
+
+    from ft42 import rendu
+
+    typing(monkeypatch)
+    run(db, "exam", "--rank", "03")
+    sessao = (rendu.PASTA / ".sessao.json").read_text()
+    typing(monkeypatch, "")
+    run(db, "shell", "exame/020-ft_strlen")
+    subject = rendu.PASTA / "subject" / "subject.txt"
+    assert subject.read_text().startswith("ft_strlen")
+    typing(monkeypatch)
+    run(db, "exam", "--rank", "03")
+    assert (rendu.PASTA / ".sessao.json").read_text() == sessao
+    actual = json.loads(sessao)["actual"].split("-", 1)[1]
+    assert subject.read_text().startswith(actual)
+
+
+def test_o_enunciado_do_exame_guarda_as_linhas_dos_exemplos(
+        db, capsys, monkeypatch):
+    """`$> ./ascii_code "A" | cat -e 65$ $> …` came out on a single line."""
+    typing(monkeypatch)
+    run(db, "shell", "exame/011-ascii_code")
+    linhas = [l.strip() for l in capsys.readouterr().out.splitlines()]
+    i = linhas.index('$> ./ascii_code "A" | cat -e')
+    assert linhas[i + 1] == "65$"
+    assert "Expected files   : ascii_code.c" in linhas
+
+
+def test_o_erro_do_compilador_aparece(db, capsys, monkeypatch):
+    """«Lê o primeiro erro do compilador», and there was no error to read."""
+    escreve_no_editor("exame/020-ft_strlen",
+                      STRLEN.replace("return (i);", "return (j);"))
+    typing(monkeypatch, "")
+    run(db, "shell", "exame/020-ft_strlen")
+    out = capsys.readouterr().out
+    assert "O teu código não compila" in out
+    assert "ft_strlen.c:8:" in out and "error:" in out
+    assert "ft42-c-" not in out, "a pasta temporária é ruído"
+
+
 def test_funcao_proibida_num_exame(db, capsys, monkeypatch):
     unlock_all_but_exams(db)
-    typing(
-        monkeypatch,
-        "#include <string.h>",
-        "int\tft_strlen(char *s)",
-        "{",
-        "\treturn ((int)strlen(s));",
-        "}",
-        ".",
-    )
+    escreve_no_editor(
+        "exame/020-ft_strlen",
+        "#include <string.h>\nint\tft_strlen(char *s)\n{\n"
+        "\treturn ((int)strlen(s));\n}\n")
+    typing(monkeypatch, "")
     run(db, "shell", "exame/020-ft_strlen")
     out = capsys.readouterr().out
     assert "não permitida" in out
@@ -718,7 +789,7 @@ def test_exame_diz_que_ficheiro_escrever(db, capsys, monkeypatch):
     run(db, "shell", "exame/020-ft_strlen")
     out = capsys.readouterr().out
     assert "escreve o ficheiro ft_strlen.c" in out
-    assert "submete" in out
+    assert "enter corrige" in " ".join(out.split())
 
 
 # ===========================================================================
@@ -825,6 +896,38 @@ def test_exame_passa_o_limite_de_tempo_ao_relogio(db, capsys, monkeypatch, tmp_p
           "exam", "--minutes", "5", "--rank", "02"])
     out = capsys.readouterr().out
     assert "⏱ 4:" in out  # a fresh 5-minute clock reads 4:59
+
+
+@pytest.mark.parametrize("comando", [["exam"], ["drill", "--exam"]])
+@pytest.mark.parametrize("minutos", ["0", "-5"])
+def test_minutos_que_nao_sao_uma_duracao(db, capsys, comando, minutos):
+    """`0` gave 180 minutes, and `-5` an exam that was over from the start."""
+    with pytest.raises(SystemExit) as saida:
+        run(db, *comando, "--minutes", minutos)
+    assert saida.value.code == 2
+    err = capsys.readouterr().err
+    assert "--minutes" in err and "pelo menos 1 minuto" in err
+    assert "argument" not in err
+
+
+def test_retomar_um_exame_diz_que_o_tempo_nao_muda(db, capsys, monkeypatch):
+    typing(monkeypatch)
+    run(db, "exam", "--rank", "02", "--minutes", "30")
+    assert "a decorrer" not in capsys.readouterr().out
+    typing(monkeypatch)
+    run(db, "exam", "--rank", "02", "--minutes", "120")
+    out = capsys.readouterr().out
+    assert "Já tens um exame a decorrer" in out
+    assert "⏱ 29:" in out
+    typing(monkeypatch)
+    run(db, "exam", "--rank", "02")
+    assert "a decorrer" not in capsys.readouterr().out, "ninguém pediu tempo"
+
+    #: And the way out that the message gives does work.
+    run(db, "drill", "--in-order", "--status")
+    typing(monkeypatch)
+    run(db, "exam", "--rank", "02", "--minutes", "120")
+    assert "⏱ 119:" in capsys.readouterr().out
 
 
 def test_rank_inexistente_lista_os_que_ha(db, capsys):

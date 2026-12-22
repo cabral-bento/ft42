@@ -263,7 +263,7 @@ class CRunner:
                 evidence=student.log[:800],
             ))
 
-        forbidden = self._check_allowed(usr_dir, permitted)
+        forbidden = self._check_allowed(usr_dir, permitted, ref_dir)
         if forbidden is not None:
             report.add(forbidden)
             return report
@@ -453,7 +453,7 @@ class CRunner:
         return permitted | set(external_symbols(objeto))
 
     def _check_allowed(
-        self, workdir: Path, permitted: set[str] | None
+        self, workdir: Path, permitted: set[str] | None, ref_dir: Path
     ) -> Finding | None:
         """Checks the student's external functions against the accepted set."""
         if permitted is None:
@@ -474,6 +474,8 @@ class CRunner:
             symbol for symbol in used
             if symbol not in permitted and not symbol.startswith("__")
         ]
+        if extra:
+            extra = self._como_foi_escrito(workdir, ref_dir, permitted, extra)
         if not extra:
             return None
         declared = sorted(
@@ -494,6 +496,36 @@ class CRunner:
             fix=L("Escreve tu o que precisas, em vez de chamar a função da libc.",
                 "Write what you need yourself, instead of calling the libc function."),
         )
+
+    def _como_foi_escrito(
+        self, workdir: Path, ref_dir: Path, permitted: set[str],
+        extra: list[str],
+    ) -> list[str]:
+        """The forbidden functions, with the names that are in the code.
+
+        `printf("\\n")` reaches the object file as `putchar`, and accusing of
+        `putchar` whoever wrote `printf` sends them looking for a call that does
+        not exist. With `-fno-builtin` the compiler replaces nothing. The
+        reference goes through the same, for the same reason as in `_permitted`;
+        and if nothing is left, the only thing outside the list was the
+        compiler's swap.
+        """
+        escritos: list[set[str]] = []
+        for pasta in (workdir, ref_dir):
+            objeto = pasta / "escrito.o"
+            compiled = runner.compile_c(
+                [pasta / self.exercise.filename],
+                objeto,
+                cwd=pasta,
+                include_dirs=[pasta],
+                extra_flags=["-c", "-fno-builtin"],
+            )
+            if not compiled.ok:
+                return extra
+            escritos.append(set(external_symbols(objeto)))
+        aluno, referencia = escritos
+        return sorted(s for s in aluno - referencia - permitted
+                      if not s.startswith("__"))
 
     def _check_case(
         self, case: CCase, label: str, ref: Path, usr: Path
