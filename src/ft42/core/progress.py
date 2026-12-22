@@ -394,6 +394,15 @@ class Progress:
         self._conn.commit()
         return novas
 
+    def last_attempt(self) -> tuple[str, float] | None:
+        """The last exercise answered, in any track, and when (epoch)."""
+        with closing(self._conn.cursor()) as cur:
+            #: By the hour and not by the `id`: an import adds old attempts.
+            cur.execute("SELECT exercise, at FROM attempts"
+                        " ORDER BY at DESC, id DESC LIMIT 1")
+            linha = cur.fetchone()
+        return (linha["exercise"], float(linha["at"])) if linha else None
+
     def last_pass(self, exercise: str) -> float | None:
         """When it was last solved (epoch), for review."""
         with closing(self._conn.cursor()) as cur:

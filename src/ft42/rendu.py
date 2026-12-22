@@ -45,6 +45,7 @@ import itertools
 import json
 import os
 import random
+import shlex
 import shutil
 import sqlite3
 import time
@@ -328,6 +329,25 @@ def em_subject(pasta: Path) -> tuple[str, Path] | None:
     return eid, pasta / onde
 
 
+def aberto_em(pasta: Path) -> float:
+    """When the exercise in `subject/` was last opened (epoch), or 0."""
+    try:
+        return (pasta / "subject" / MARCADOR).stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def abriu_agora(pasta: Path) -> None:
+    """Notes the hour, also when `subject/` was already this exercise's.
+
+    With this machine's clock, the one the attempts are stored with: a network
+    folder writes files with the server's.
+    """
+    agora = time.time()
+    with suppress(OSError):
+        os.utime(pasta / "subject" / MARCADOR, (agora, agora))
+
+
 def preparado(pasta: Path, exercicio, alvo: Path | None = None) -> bool:
     """Whether `subject/` is this exercise's, with the answer in this place.
 
@@ -342,12 +362,13 @@ def preparado(pasta: Path, exercicio, alvo: Path | None = None) -> bool:
 
 def _enunciado(exercicio, alvo: Path) -> str:
     """The text of `subject.txt`."""
+    onde = shlex.quote(str(alvo))
     rodape = [
         "",
         "-" * 80,
-        L(f"Escreve a resposta em: {alvo}",
-          f"Write your answer in: {alvo}",
-          f"Écris ta réponse dans : {alvo}"),
+        L(f"Escreve a resposta em: {onde}",
+          f"Write your answer in: {onde}",
+          f"Écris ta réponse dans : {onde}"),
     ]
     permitidas = getattr(exercicio, "allowed", None)
     if permitidas:
@@ -629,10 +650,11 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float) -> bool | None:
     from .ui import screens
 
     if not alvo.is_file():
+        onde = shlex.quote(str(alvo))
         print(" " + ctx.palette.amber(L(
-            f"Ainda não há resposta: cria {alvo}",
-            f"There is no answer yet: create {alvo}",
-            f"Pas encore de réponse : crée {alvo}")))
+            f"Ainda não há resposta: cria {onde}",
+            f"There is no answer yet: create {onde}",
+            f"Pas encore de réponse : crée {onde}")))
         return None
     relatorio, gravado = avalia(ctx, exercicio,
                                 alvo.read_text(errors="replace"),
@@ -685,10 +707,14 @@ def _anuncia(ctx, sessao: Sessao, exercicio, conjunto: list) -> None:
         cabeca += f"  ·  ⏱ {max(0, int(restam)) // 60}:" \
                   f"{max(0, int(restam)) % 60:02d}"
     canvas.title(f"{exercicio.title}  ·  {cabeca}")
-    canvas.entry(L("enunciado", "subject", "sujet"),
-                 str(sessao.pasta / "subject" / "subject.txt"))
-    canvas.entry(L("resposta", "answer", "réponse"),
-                 str(resposta(sessao.pasta, exercicio)))
+    #: Each path whole, on its own line: `entry` broke them at the hyphen of
+    #: `ft42-rendu`, and half a path opens nothing in the other terminal.
+    for nome, caminho in (
+            (L("enunciado", "subject", "sujet"),
+             sessao.pasta / "subject" / "subject.txt"),
+            (L("resposta", "answer", "réponse"),
+             resposta(sessao.pasta, exercicio))):
+        canvas.raw(f"  {ctx.palette.amber(nome)}  {shlex.quote(str(caminho))}")
     if not da_sessao and sessao.actual:
         canvas.blank().text(_continua(sessao), indent="  ")
     canvas.blank()
@@ -926,7 +952,9 @@ def vigia(corrida: _Corrida, pausa: float = 1.0,
 
 
 def cmd_rendu(ctx, args) -> int:
-    pasta = ctx.pasta = (args.dir or PASTA).expanduser()
+    #: Absolute: `--dir treino` was shown as it came, and in another terminal
+    #: that is another folder.
+    pasta = ctx.pasta = (args.dir or PASTA).expanduser().absolute()
     sessao = Sessao(pasta)
     trilho = args.track or sessao.trilho or "exame"
     rank = _normaliza_rank(args.rank or (sessao.rank if trilho == "exame"

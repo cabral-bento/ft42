@@ -1038,7 +1038,8 @@ def _main(args) -> int:
                     return 1
                 #: No detour around a wall: `ft42 shell make/030` opens the
                 #: exercise, and the warning goes inside it.
-                return app.run(ctx, screens.Exercise(exercise), clear=clear)
+                return app.run(ctx, screens.abre(ctx, exercise),
+                               clear=clear)
             #: With no argument, the shell track's list — not the menu, which
             #: is what the home screen already is.
             return app.run(ctx, screens.Track("shell", "Shell"), clear=clear)

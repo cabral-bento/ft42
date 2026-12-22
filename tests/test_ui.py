@@ -579,21 +579,19 @@ def test_o_numero_de_teclas_globais_deriva_da_tabela():
 
 
 def test_a_ajuda_diz_o_terminador_certo(tmp_path, capsys, monkeypatch):
-    """The terminator is a lone `.` and not a blank line, because the 42 Norm
-    requires a blank line after the declarations.
+    """There is none: a file is written in the editor, and enter grades it.
 
-    The help kept saying "blank line" that whole time, and help that says the
-    wrong key is worse than none.
+    The help once said "blank line" when it was a lone `.`, and help that says
+    the wrong key is worse than none.
     """
     from ft42.cli import main
-    from ft42.ui.screens import END
 
     respostas = iter(["?", "q"])
     monkeypatch.setattr("builtins.input", lambda *a: next(respostas))
     main(["--db", str(tmp_path / "p.db"), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
-    assert "linha vazia" not in out
-    assert f"escreve {END} sozinho numa linha" in out
+    assert "linha vazia" not in out and "sozinho numa linha" not in out
+    assert "respondes no teu editor" in " ".join(out.split())
 
 
 # ===========================================================================

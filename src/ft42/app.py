@@ -134,6 +134,8 @@ class Context:
         """A line to show on the next draw, then forgotten."""
         self.pasta: Path = rendu.PASTA
         """The practice folder: `--dir`, or `~/ft42-rendu`."""
+        self.ao_sair = ""
+        """What stays on the terminal after closing: where the answer goes."""
         self.deadline: float | None = None
         """When the time runs out, in timed mode. `None` = no limit."""
 
@@ -391,6 +393,26 @@ class Context:
                      if not self.progress.stats(e.id).solved]
         return restantes[0] if restantes else None
 
+    def para_continuar(self):
+        """What enter opens at the start: the last exercise worked on.
+
+        One with a file counts from when it was opened, by the marker in
+        `subject/`: whoever left to write the answer comes back to it. A shell
+        one leaves nothing there, and counts from its last attempt. If it is
+        solved, the one after it; with neither, what the ladder proposes.
+        """
+        visto = rendu.em_subject(self.pasta)
+        ultimo = self.by_id.get(visto[0]) if visto else None
+        eid, quando = self.progress.last_attempt() or ("", 0.0)
+        if eid.startswith("shell/") and eid in self.by_id and (
+                ultimo is None or quando > rendu.aberto_em(self.pasta)):
+            ultimo = self.by_id[eid]
+        if ultimo is None:
+            return self.next_exercise()
+        if self.progress.stats(ultimo.id).solved:
+            return self.next_after(ultimo)
+        return ultimo
+
     def next_after(self, exercise):
         """The exercise that comes after this one, for automatic advance.
 
@@ -519,10 +541,16 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
     from .ui import terminal
 
     with terminal.Ecra(clear and terminal.interativo()) as ecra:
+        ativo = ecra.ativo
         try:
-            return _run(ctx, root, clear, ecra.ativo)
+            codigo = _run(ctx, root, clear, ativo)
         except KeyboardInterrupt:
-            return 0
+            codigo = 0
+    if ativo and ctx.ao_sair:
+        #: The alternate screen takes the path away with it, and whoever has a
+        #: single terminal leaves precisely to go and write there.
+        print(ctx.ao_sair)
+    return codigo
 
 
 def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:

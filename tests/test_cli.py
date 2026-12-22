@@ -702,10 +702,12 @@ def test_exame_no_menu_prepara_a_pasta_e_diz_onde_escrever(
     from ft42 import rendu
     from ft42.core.progress import Progress
 
+    #: On opening, before any key: an editor cannot save in a folder that does
+    #: not exist, and only says so at the end.
     typing(monkeypatch)
     run(db, "shell", "exame/020-ft_strlen")
     assert "ft_strlen/ft_strlen.c" in capsys.readouterr().out
-    assert not rendu.PASTA.exists(), "ler um enunciado não cria pastas"
+    assert (rendu.PASTA / "rendu" / "ft_strlen").is_dir()
 
     typing(monkeypatch, "")
     run(db, "shell", "exame/020-ft_strlen")
@@ -788,8 +790,8 @@ def test_exame_diz_que_ficheiro_escrever(db, capsys, monkeypatch):
     typing(monkeypatch)
     run(db, "shell", "exame/020-ft_strlen")
     out = capsys.readouterr().out
-    assert "escreve o ficheiro ft_strlen.c" in out
-    assert "enter corrige" in " ".join(out.split())
+    assert "/rendu/ft_strlen/ft_strlen.c\n" in out
+    assert "carrega enter para corrigir" in " ".join(out.split())
 
 
 # ===========================================================================
