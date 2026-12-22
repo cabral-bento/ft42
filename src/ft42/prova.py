@@ -1,0 +1,254 @@
+"""The exam in progress: one file, `.exame.json`, and one owner. Prints nothing.
+
+It used to share `.sessao.json` with the training, and training erased it.
+
+The exercises of every level are drawn at the start. Going up is then the same
+gesture whoever makes it: two processes that pass the same exercise write the
+same level, so nobody skips one and nobody needs a lock (a forgotten lock would
+keep the person out of their own exam).
+
+Everything that writes raises `OSError` and leaves the file that was there.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+import re
+import time
+from contextlib import suppress
+from pathlib import Path
+
+from .core.gravar import grava
+
+FICHEIRO = ".exame.json"
+
+
+def nivel_do_exame(eid: str) -> int:
+    """The level in the exam: `exame/021-union` is of level 1 of rank 02.
+
+    Not `exercise.level`, which is the rung on the ladder of concepts.
+    """
+    return int(eid.partition("/")[2][2])
+
+
+class Prova:
+    """An exam: what was drawn, how far it got, and when the time runs out."""
+
+    def __init__(self, pasta: Path, *, rank: str, inicio: float, fim: float,
+                 respostas: str, exercicios: list[str], nivel: int = 0,
+                 acabou: float = 0) -> None:
+        self.pasta = pasta
+        self.rank = rank
+        self.inicio = inicio
+        self.fim = fim
+        self.respostas = respostas
+        """The name of the folder of this exam's answers: `exam-1`."""
+        self.exercicios = exercicios
+        self.nivel = nivel
+        """Which one it is at (index), and so how many have passed."""
+        self.acabou = acabou
+        """When it ended; 0 while it goes on, `fim` if the time ran out."""
+
+    # -- reading -----------------------------------------------------------
+
+    @classmethod
+    def le(cls, pasta: Path) -> Prova | None:
+        """The exam in the folder. `None` if there is none that can be read."""
+        try:
+            dados = json.loads((pasta / FICHEIRO).read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError):
+            return None
+        if not isinstance(dados, dict):
+            return None
+        horas = [dados.get(campo) for campo in ("inicio", "fim", "acabou")]
+        ids, nivel = dados.get("exercicios"), dados.get("nivel")
+        respostas, rank = dados.get("respostas"), dados.get("rank")
+        #: The whole shape, or nothing. `respostas` becomes a path where files
+        #: are written: only the names given here are accepted. And the limit
+        #: of the hours leaves out `NaN` and `Infinity`, which JSON reads.
+        if not (all(type(h) in (int, float) and 0 <= h < 1e18 for h in horas)
+                and isinstance(ids, list) and ids
+                and all(isinstance(i, str) for i in ids)
+                and type(nivel) is int and 0 <= nivel <= len(ids)
+                and isinstance(respostas, str)
+                and re.fullmatch(r"exam-[0-9]+", respostas)
+                and isinstance(rank, str)):
+            return None
+        inicio, fim, acabou = horas
+        return cls(pasta, rank=rank, inicio=inicio, fim=fim, acabou=acabou,
+                   respostas=respostas, exercicios=ids, nivel=nivel)
+
+    @property
+    def total(self) -> int:
+        return len(self.exercicios)
+
+    @property
+    def completo(self) -> bool:
+        return self.nivel >= self.total
+
+    @property
+    def actual(self) -> str:
+        """The id it is at; empty when all have passed."""
+        return "" if self.completo else self.exercicios[self.nivel]
+
+    @property
+    def a_decorrer(self) -> bool:
+        """Nobody has ended it. The time may be over with nobody noticing."""
+        return not self.acabou and not self.completo
+
+    @property
+    def restam(self) -> float:
+        """Seconds until the time runs out."""
+        return max(0.0, self.fim - time.time())
+
+    @property
+    def expirou(self) -> bool:
+        """The time ran out before the levels did, noted down or not."""
+        if self.completo:
+            return False
+        return self.acabou == self.fim if self.acabou else self.restam <= 0
+
+    def a_tempo(self, quando: float) -> bool:
+        """Whether an answer handed in at this hour counts.
+
+        Another process may have given the time as over since then. After an
+        exam is ended, nothing counts.
+        """
+        return quando < self.fim and self.acabou in (0, self.fim) \
+            and not self.completo
+
+    # -- writing -----------------------------------------------------------
+
+    @classmethod
+    def comeca(cls, ctx, pasta: Path, rank: str, minutos: float) -> Prova:
+        """Draws the exercises and starts the clock.
+
+        It takes the place of the one that was there: whoever calls has already
+        seen that it is over. Its answers stay, because each exam has a folder.
+        """
+        niveis = _por_nivel(ctx, rank)
+        if not niveis:
+            raise ValueError(f"no exercises for rank {rank}")
+        pasta.mkdir(parents=True, exist_ok=True)
+        respostas = _pasta_nova(pasta)
+        agora = time.time()
+        prova = cls(pasta, rank=rank, inicio=agora, fim=agora + minutos * 60,
+                    respostas=respostas.name,
+                    exercicios=[_sorteia(ctx, deste) for deste in niveis])
+        try:
+            prova._guarda()
+        except BaseException:
+            #: Just created, and empty: the next one gets the same number.
+            with suppress(OSError):
+                respostas.rmdir()
+            raise
+        return prova
+
+    def passa(self, eid: str) -> bool:
+        """`eid` was solved in time: up one level, if it is still at `eid`.
+
+        Also with the time given as over meanwhile, like `a_tempo`: grading may
+        take longer than what was left.
+        """
+        if not self._rele() or self.acabou not in (0, self.fim) \
+                or self.actual != eid:
+            return False
+        antes = self.nivel, self.acabou
+        self.nivel += 1
+        if self.completo and not self.acabou:
+            self.acabou = min(time.time(), self.fim)
+        self._guarda(antes)
+        return True
+
+    def termina(self) -> None:
+        """Ended by the person, before the time and the levels were over."""
+        self._acaba(min(time.time(), self.fim))
+
+    def esgota(self) -> None:
+        """The time ran out."""
+        self._acaba(self.fim)
+
+    def _acaba(self, quando: float) -> None:
+        if self._rele() and self.a_decorrer:
+            antes = self.nivel, self.acabou
+            self.acabou = quando
+            self._guarda(antes)
+
+    def _rele(self) -> bool:
+        """Takes how far it got from the disk, where another process may have
+        moved it on. False if the exam there is another one.
+
+        The rest does not change during an exam. With the file deleted or
+        broken, the exam is the one in memory, and it is written again.
+        """
+        disco = Prova.le(self.pasta)
+        if disco is None:
+            return True
+        if (disco.respostas, disco.inicio) != (self.respostas, self.inicio):
+            return False
+        self.nivel, self.acabou = disco.nivel, disco.acabou
+        return True
+
+    def _guarda(self, antes: tuple[int, float] | None = None) -> None:
+        """Writes it whole. If it cannot, goes back to `antes` and says so."""
+        try:
+            grava(self.pasta / FICHEIRO, json.dumps({
+                "rank": self.rank, "inicio": self.inicio, "fim": self.fim,
+                "respostas": self.respostas, "exercicios": self.exercicios,
+                "nivel": self.nivel, "acabou": self.acabou,
+            }, indent=1) + "\n")
+        except BaseException:
+            if antes is not None:
+                self.nivel, self.acabou = antes
+            raise
+
+
+def em_curso(ctx, pasta: Path, quando: float | None = None) -> Prova | None:
+    """The exam nobody has ended yet, with an exercise that exists.
+
+    Its time may be over: `expirou` says so, and `esgota` notes it down. With
+    `quando`, also one just given as over, if by that hour it was not.
+    """
+    prova = Prova.le(pasta)
+    if prova is None or not (
+            prova.a_decorrer
+            or quando is not None and prova.a_tempo(quando)):
+        return None
+    if prova.actual not in ctx.by_id:
+        #: ft42 was updated in the middle, and the exercise is gone: another
+        #: one of the same level.
+        niveis = _por_nivel(ctx, prova.rank)
+        if prova.nivel >= len(niveis):
+            return None
+        prova.exercicios[prova.nivel] = _sorteia(ctx, niveis[prova.nivel])
+        #: Not stored, it is still the one this process shows, and it counts.
+        with suppress(OSError):
+            prova._guarda()
+    return prova
+
+
+def _por_nivel(ctx, rank: str) -> list[list]:
+    """The rank's exercises, one list for each level, in order."""
+    niveis: dict[int, list] = {}
+    for exercicio in ctx.track(f"exame/{rank}"):
+        niveis.setdefault(nivel_do_exame(exercicio.id), []).append(exercicio)
+    return [deste for _, deste in sorted(niveis.items())]
+
+
+def _sorteia(ctx, deste: list) -> str:
+    """One of this level, by solving if there is any."""
+    por_fazer = [e for e in deste if not ctx.progress.stats(e.id).solved]
+    return random.choice(por_fazer or deste).id
+
+
+def _pasta_nova(pasta: Path) -> Path:
+    """`exam-1`, or the first number nobody has. Never one that was there."""
+    n = 1
+    while True:
+        nova = pasta / f"exam-{n}"
+        try:
+            nova.mkdir()
+            return nova
+        except FileExistsError:
+            n += 1
