@@ -343,5 +343,5 @@ explains how to get it running, test it and open a PR.
 ## License
 
 [Apache License 2.0](LICENSE) for ft42's own work. The 70 exam exercises of ranks
-02 to 06 come from 42_examshell, are included with authorisation, and remain the
-work of their authors (see [NOTICE](NOTICE)).
+02 to 06 come from 42_examshell and remain the work of their authors: they are
+included with an authorisation that is for ft42 only (see [NOTICE](NOTICE)).
