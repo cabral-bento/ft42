@@ -11,8 +11,9 @@ practice model).
 
 The 70 exam exercises of ranks 02 to 06 are not original to ft42. They were
 imported from 42_examshell, including all the statements and most of the
-solutions, test programs and cases. We found no licence or authorisation
-covering them, and the Apache License above does not apply to them.
+solutions, test programs and cases, and are included with authorisation. They
+remain the work of their authors: the Apache License above covers ft42's own
+work, not them.
 
 The rest of the test content — the other exercises and cases, and the library
 pages — was written for ft42.
