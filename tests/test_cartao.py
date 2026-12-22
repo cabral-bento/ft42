@@ -17,6 +17,7 @@ import contextlib
 import os
 import re
 import shlex
+import site
 import subprocess
 import sys
 
@@ -207,11 +208,14 @@ def test_os_625_num_terminal(casa, trilho):
         ordem = ctx.track(trilho)
     pasta = casa / "ft42-rendu"
     env = {k: v for k, v in os.environ.items() if k not in ("COLUMNS", "LINES")}
-    env.update(HOME=str(casa), TERM="xterm-256color")
+    #: It imports this file, and so pytest, which may be installed in the real
+    #: home: `pip install --user`, or the system's pip.
+    env.update(HOME=str(casa), TERM="xterm-256color",
+               PYTHONUSERBASE=site.getuserbase())
     programa = NO_TERMINAL.format(src=str(RAIZ / "src"),
                                   tests=str(RAIZ / "tests"), trilho=trilho)
     with Sessao(sys.executable, "-c", programa, env=env) as s:
-        assert s.le()
+        assert s.le(), s.bruto
         antes, e = None, ordem[0]
         for _ in ordem:
             por_abrir.pop(e.title, None)
