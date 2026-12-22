@@ -17,7 +17,7 @@ from pathlib import Path
 
 from . import app, project_cli, rendu
 from .core.idioma import L
-from .core import jail, runner
+from .core import jail, ranks, runner
 from .ui import screens
 from .ui.screen import Palette, reflow
 
@@ -132,7 +132,10 @@ def cmd_list(ctx: app.Context) -> int:
         #: `mark` already returns the padlock of a locked exercise. Adding
         #: another at the end showed it twice on the same line, and the one at
         #: the end was not even aligned in a column.
-        canvas.entry(f"{ctx.mark(exercise)} {number}", exercise.title, gap=2)
+        notas = (ranks.marca(exercise.id, ctx.lang),
+                 ranks.ressalva(exercise.id, ctx.lang))
+        canvas.entry(f"{ctx.mark(exercise)} {number}", "  ".join(
+            [exercise.title, *(ctx.palette.grey(n) for n in notas if n)]))
     canvas.blank()
     canvas.raw(f" {ctx.palette.grey(L('resolvidos', 'solved', 'résolus'))} "
                f"{ctx.palette.green(str(ctx.solved))}/{ctx.total}")
@@ -484,6 +487,9 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
                 detalhe.append(L("página", "page", "page"))
             if etapa.exercicios:
                 detalhe.append(f"{feitos}/{len(etapa.exercicios)}")
+            antigos = sum(map(ranks.antigo, etapa.exercicios))
+            if antigos:
+                detalhe.append(ctx.t("rank.antigos", quantos=antigos))
             if not detalhe:
                 detalhe.append(L("sem material ainda", "no material yet",
                                  "pas encore de matériel"))
@@ -498,9 +504,11 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
                    f"   {ctx.palette.grey(L('manual', 'manual'))} "
                    f"{plano.total_paginas}")
         if seguinte is not None:
+            marca = ranks.marca(seguinte, ctx.lang)
             canvas.raw(" " + ctx.palette.grey(L("a seguir: ", "next: ",
                                                 "ensuite : "))
-                       + ctx.palette.amber(seguinte))
+                       + ctx.palette.amber(seguinte)
+                       + (ctx.palette.grey("  " + marca) if marca else ""))
         canvas.blank().show(clear=False)
         return 0
 

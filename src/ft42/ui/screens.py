@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 
 from .. import rendu
-from ..core import jail
+from ..core import jail, ranks
 from ..core.idioma import L
 from ..core.curriculum import Level
 from ..core.verdict import Report
@@ -383,16 +383,17 @@ class Track(nav.Base):
 
     def draw(self, ctx, canvas: Canvas) -> None:
         self._refresh(ctx)
-        rank = self.name.partition("exame/")[2]
-        if rank in RANKS_EM_PYTHON:
+        numero = self.name.partition("exame/")[2]
+        rank = ranks.do(numero)
+        if rank is not None and rank.lingua == "python":
             canvas.text(L(
-                f"O exame do rank {rank} é em **Python** e estes exercícios "
+                f"O exame do rank {numero} é em **Python** e estes exercícios "
                 "são em C. Os de Python estão no início (**i**), no trilho "
                 "Python.",
-                f"The rank {rank} exam is in **Python** and these exercises "
+                f"The rank {numero} exam is in **Python** and these exercises "
                 "are in C. The Python ones are at the start (**i**), in the "
                 "Python track.",
-                f"L'examen du rank {rank} est en **Python** et ces exercices "
+                f"L'examen du rank {numero} est en **Python** et ces exercices "
                 "sont en C. Ceux de Python sont à l'accueil (**i**), dans la "
                 "piste Python."))
             canvas.blank()
@@ -413,7 +414,7 @@ class Track(nav.Base):
             locked = not ctx.learner.can_do(exercise.id)
             title = (ctx.palette.grey(exercise.title) if locked
                      else exercise.title)
-            rows.append((ctx.mark(exercise), str(number), title))
+            rows += _linhas_do(ctx, exercise, str(number), title)
         canvas.rows(rows)
 
         if not self.page.visible:
@@ -472,10 +473,6 @@ class Track(nav.Base):
 
 #: How long an exam session lasts. The real rank 02 exam gives three hours.
 DURACAO_EXAME = 180
-
-#: The ranks whose exam is in Python today. The exercises ft42 has for them
-#: are in C, and whoever trains for the exam has to know it.
-RANKS_EM_PYTHON = ("03", "04", "05")
 
 
 class ExamSetup(nav.Base):
@@ -791,12 +788,17 @@ class Exercise(nav.Base):
         meta = L(f"ENUNCIADO · nível {nivel} · {vezes} tentativa(s)",
                  f"STATEMENT · level {nivel} · {vezes} attempt(s)",
                  f"ÉNONCÉ · niveau {nivel} · {vezes} tentative(s)")
+        if ranks.antigo(self.exercise.id):
+            meta += " · " + ranks.marca(self.exercise.id, ctx.lang)
         if stats.solved:
             meta += " · " + ctx.palette.green(L("resolvido", "solved", "résolu"))
         canvas.blank()
         #: It wraps like the rest: in a narrow terminal it ran off the margin.
         for linha in reflow(meta, canvas.width, " "):
             canvas.raw(ctx.palette.grey(linha))
+        for linha in reflow(ranks.ressalva(self.exercise.id, ctx.lang),
+                            canvas.width, " "):
+            canvas.raw(ctx.palette.amber(linha))
         if self.exercise.id.startswith("exame/"):
             _draw_enunciado(canvas, self.exercise.statement)
         else:
@@ -1136,6 +1138,19 @@ class Exercise(nav.Base):
             return _ao_topo()
         feito += L(" A seguir: ", " Next: ", " Ensuite : ") + seguinte.title
         return nav.replace(abre(ctx, seguinte, feito, explicacao))
+
+
+def _linhas_do(ctx, exercise, numero: str, rotulo: str) -> list:
+    """An exercise's line in a list, with what there is to say about it."""
+    marca = ranks.marca(exercise.id, ctx.lang)
+    if marca:
+        rotulo += "  " + ctx.palette.grey(marca)
+    linhas = [(ctx.mark(exercise), numero, rotulo)]
+    ressalva = ranks.ressalva(exercise.id, ctx.lang)
+    if ressalva:
+        #: On its own line: next to the name, 80 columns cut it.
+        linhas.append((" ", "", ctx.palette.amber(ressalva)))
+    return linhas
 
 
 def nivel_rotulo(level) -> str:
@@ -1503,10 +1518,10 @@ class Search(nav.Base):
             label = f"{badge} {hit.title}"
             if hit.detail:
                 label += "  " + ctx.palette.grey(hit.detail)
-            mark = (ctx.mark(ctx.by_id[hit.id])
-                    if hit.kind == "exercise" and hit.id in ctx.by_id
-                    else ctx.palette.grey(" "))
-            rows.append((mark, str(number), label))
+            if hit.kind == "exercise" and hit.id in ctx.by_id:
+                rows += _linhas_do(ctx, ctx.by_id[hit.id], str(number), label)
+            else:
+                rows.append((ctx.palette.grey(" "), str(number), label))
         canvas.rows(rows)
 
     def on_key(self, ctx, action):
@@ -1588,8 +1603,8 @@ class ConceptScreen(nav.Base):
                                    "exercises that teach it",
                                    "exercices qui l'enseignent"))
             canvas.rows([
-                (ctx.mark(e), str(n), e.title)
-                for n, e in enumerate(exercises, 1)
+                linha for n, e in enumerate(exercises, 1)
+                for linha in _linhas_do(ctx, e, str(n), e.title)
             ])
             self._exercises = exercises
         else:
@@ -1821,6 +1836,10 @@ class ProjetoCaminho(nav.Base):
                 detalhe.append(ctx.t("percurso.sem_material"))
             rows.append((marca, str(numero), f"{etapa.nome}  "
                          + ctx.palette.grey(" · ".join(detalhe))))
+            antigos = sum(map(ranks.antigo, etapa.exercicios))
+            if antigos:
+                rows.append((" ", "", ctx.palette.grey(
+                    ctx.t("rank.antigos", quantos=antigos))))
         canvas.rows(rows)
         if plano.desconhecidos:
             canvas.blank()

@@ -52,6 +52,7 @@ import time
 from contextlib import suppress
 from pathlib import Path
 
+from .core import ranks
 from .core.gravar import grava
 from .core.idioma import L
 from .core.shellex import Guidance, guidance_for
@@ -360,12 +361,17 @@ def preparado(pasta: Path, exercicio, alvo: Path | None = None) -> bool:
         and alvo.parent.is_dir()
 
 
+def _comando(resto: str, pasta: Path) -> str:
+    """`ft42 drill …` as it works for this folder: with `--dir` if it is not
+    the usual one."""
+    return f"ft42 drill {resto}" + (
+        "" if pasta == PASTA else f" --dir {shlex.quote(str(pasta))}")
+
+
 def _enunciado(exercicio, alvo: Path, pasta: Path) -> str:
     """The text of `subject.txt`."""
     onde = shlex.quote(str(alvo))
-    #: The command as it works: without `--dir` it grades the usual folder.
-    corrige = "ft42 drill --grade" + (
-        "" if pasta == PASTA else f" --dir {shlex.quote(str(pasta))}")
+    corrige = _comando("--grade", pasta)
     rodape = [
         "",
         "-" * 80,
@@ -740,6 +746,23 @@ def _ajuda(ctx) -> None:
     canvas.show(clear=False)
 
 
+def _avisa_do_rank(ctx, pasta: Path, rank: ranks.Rank) -> None:
+    """What the exercises of ranks 03 to 06 are not, and where to go instead."""
+    canvas = ctx.canvas()
+    canvas.blank()
+    for linha in ranks.aviso(rank, ctx.lang).splitlines():
+        canvas.text(linha, indent="  ")
+    if rank.lingua:
+        canvas.text(ctx.t("rank.treina_python"), indent="  ")
+        comando = _comando("--track python", pasta)
+    else:
+        canvas.text(ctx.t("rank.so_o_mini_serv"), indent="  ")
+        comando = f"ft42 shell {ranks.MINI_SERV}"
+    #: Whole, on its own line: it is to be copied.
+    canvas.raw("    " + ctx.palette.amber(comando))
+    canvas.blank().show(clear=False)
+
+
 def _acabou(ctx) -> None:
     print(" " + ctx.palette.green(L(
         "Não há mais exercícios nesta sessão: está completa.",
@@ -1006,6 +1029,15 @@ def cmd_rendu(ctx, args) -> int:
             "`ft42 drill --exam` lance un autre examen ; `--in-order` revient "
             "à l'entraînement normal.")))
         return 0 if sessao.nivel >= len(_niveis(conjunto)) else 1
+    do_rank = ranks.do(rank)
+    if do_rank is not None and do_rank.lingua != "c":
+        #: With no language there is nothing to prepare: it does not start one.
+        #: A session that already exists goes on.
+        parado = nova and not do_rank.lingua
+        if parado or not (args.grade or args.watch or args.next):
+            _avisa_do_rank(ctx, pasta, do_rank)
+        if parado:
+            return 2 if args.grade else 1
     sessao.trilho, sessao.rank = trilho, rank
     if args.minutes is not None and pedido != "exame":
         #: Without `--exam` the clock does not exist: ignoring it silently made

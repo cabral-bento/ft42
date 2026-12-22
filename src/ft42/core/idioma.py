@@ -184,6 +184,57 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "exercícios resolvidos", "exercises solved", "exercices résolus",
     ),
     "menu.por_construir": ("por construir", "not built yet", "à construire"),
+    # -- ranks -------------------------------------------------------------
+    "rank.antigo": (
+        "C · currículo antigo", "C · old curriculum", "C · ancien cursus",
+    ),
+    "rank.antigos": (
+        "{quantos} destes: C · currículo antigo",
+        "{quantos} of these: C · old curriculum",
+        "{quantos} de ceux-ci : C · ancien cursus",
+    ),
+    "rank.mini_serv": (
+        "só se verifica a chamada sem argumentos",
+        "only the call with no arguments is checked",
+        "seul l'appel sans arguments est vérifié",
+    ),
+    "rank.aviso.01": (
+        "Preparação em C. O ft42 não tem exame para o rank 01.\n"
+        "Estes exercícios dão-te a base para o exame do rank 02.",
+        "C practice. ft42 has no exam for rank 01.\n"
+        "These exercises give you the basics for the rank 02 exam.",
+        "Préparation en C. ft42 n'a pas d'examen pour le rank 01.\n"
+        "Ces exercices te donnent les bases pour l'examen du rank 02.",
+    ),
+    "rank.aviso.python": (
+        "O exame deste rank é em Python, e o ft42 ainda não o tem.\n"
+        "O trilho de Python prepara a linguagem, não o formato.",
+        "This rank's exam is in Python, and ft42 does not have it yet.\n"
+        "The Python track teaches the language, not the exam format.",
+        "L'examen de ce rank est en Python, et ft42 ne l'a pas encore.\n"
+        "La piste Python prépare au langage, pas au format.",
+    ),
+    "rank.aviso.nenhuma": (
+        "O ft42 ainda não prepara este exame.\n"
+        "Confirma na tua escola em que linguagem é.",
+        "ft42 does not prepare you for this exam yet.\n"
+        "Check with your campus which language it uses.",
+        "ft42 ne prépare pas encore cet examen.\n"
+        "Vérifie auprès de ton campus dans quel langage il est.",
+    ),
+    "rank.treina_python": (
+        "Os daqui são C · currículo antigo. Para treinares Python:",
+        "The ones here are C · old curriculum. To practise Python:",
+        "Ceux d'ici sont C · ancien cursus. Pour t'entraîner en Python :",
+    ),
+    "rank.so_o_mini_serv": (
+        "Há um exercício, `mini_serv`, C · currículo antigo; "
+        "só se verifica a chamada sem argumentos:",
+        "There is one exercise, `mini_serv`, C · old curriculum; "
+        "only the call with no arguments is checked:",
+        "Il y a un exercice, `mini_serv`, C · ancien cursus ; "
+        "seul l'appel sans arguments est vérifié :",
+    ),
     # -- path --------------------------------------------------------------
     "percurso.intro": (
         "**{quantos} projetos**, do libft ao Agent Smith. Entra por onde "
