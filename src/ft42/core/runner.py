@@ -154,6 +154,12 @@ class Compilation:
 
 
 def _signal_name(status: int) -> str | None:
+    """The signal that ended the process, or `None` if it ended by itself.
+
+    The shell and `bwrap` say «killed by signal N» with the code 128 + N. A
+    code above 128 that matches no signal is the program's own: `exit(-1)`
+    gives 255, and was read as a crash by a «signal 127» that does not exist.
+    """
     if status == 124 or status == -signal.SIGKILL:
         return "TIMEOUT"
     if status < 0:
@@ -165,7 +171,7 @@ def _signal_name(status: int) -> str | None:
         try:
             return signal.Signals(status - 128).name.removeprefix("SIG")
         except ValueError:
-            return f"{status - 128}"
+            return None
     return None
 
 

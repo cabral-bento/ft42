@@ -82,6 +82,18 @@ def test_comando_inexistente_nao_levanta():
     assert not res.ok
 
 
+def test_sair_com_menos_um_nao_e_um_sinal():
+    """`exit(-1)` gives 255, which was read as «signal 127»: the program had
+    ended by itself and the report said it had not finished."""
+    res = runner.run(["sh", "-c", "exit 255"])
+    assert (res.status, res.signal_name, res.diagnosis) == (255, None, "")
+    assert not res.crashed and not res.timed_out and not res.ok
+
+    #: A real one keeps its name when it comes from the shell as 128 + N.
+    res = runner.run(["sh", "-c", "exit 139"])
+    assert res.crashed and res.signal_name == "SEGV"
+
+
 # ===========================================================================
 #  Compilation
 # ===========================================================================

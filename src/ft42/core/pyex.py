@@ -20,9 +20,13 @@ The same idea as `cex.py`, with three differences that come from the language:
 from __future__ import annotations
 
 import ast
+import re
 import shlex
 import shutil
 import tempfile
+import types
+import typing
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -36,6 +40,9 @@ from .verdict import Fault, Finding, Report, Severity
 #: Time per case. Generous: a badly-written loop should time out, not a
 #: legitimate exercise on a slow machine.
 CASE_TIMEOUT = 10.0
+
+#: Where an error happened, as the interpreter writes it.
+_ONDE = re.compile(r'^[ |]*File "(.+)", line (\d+)', re.M)
 
 
 class PyPackError(Exception):
@@ -110,6 +117,17 @@ class PyExercise:
 # ---------------------------------------------------------------------------
 
 
+def _le(source: str) -> ast.Module:
+    """`ast.parse`, without its warnings.
+
+    A `"\\d"` in a docstring is a `SyntaxWarning`, and `ast.parse` writes it on
+    the terminal of whoever runs ft42, over the screen.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return ast.parse(source)
+
+
 def syntax_error(source: str) -> str:
     """The interpreter's message, or empty if the code is valid.
 
@@ -118,7 +136,7 @@ def syntax_error(source: str) -> str:
     input would block.
     """
     try:
-        ast.parse(source)
+        _le(source)
     except SyntaxError as exc:
         linha = L(f"linha {exc.lineno}",
             f"line {exc.lineno}") if exc.lineno else "?"
@@ -144,7 +162,7 @@ def imported_modules(source: str) -> set[str]:
     forbid `os.path`.
     """
     try:
-        arvore = ast.parse(source)
+        arvore = _le(source)
     except (SyntaxError, ValueError):
         return set()
 
@@ -166,6 +184,117 @@ def imported_modules(source: str) -> set[str]:
                     if isinstance(valor, str):
                         encontrados.add(valor.split(".")[0])
     return encontrados
+
+
+#: Always allowed: they are for writing annotations, and solve no exercise.
+SEMPRE = frozenset({"__future__", "typing"})
+
+#: What `typing` hands over from another module. The first six are the
+#: `collections` classes themselves: `typing.Counter("aab")` counts. The others
+#: are the modules `typing.py` imports, in any Python from 3.10 on: the one that
+#: runs ft42 may not be the one that runs the answer.
+_PORTAS = {
+    **dict.fromkeys(("Counter", "OrderedDict", "DefaultDict", "Deque",
+                     "ChainMap", "defaultdict"), "collections"),
+    **{nome: nome for nome in (
+        "annotationlib", "collections", "contextlib", "copyreg", "functools",
+        "operator", "sys", "types", "warnings")},
+    "stdlib_re": "re",
+}
+
+
+def _atras_de(nome: str) -> str | None:
+    """The module that `typing.<nome>` gives access to, or `None`.
+
+    A name nobody knows gives `None`, and passes: the exercise's Python may be
+    newer than ft42's, and refusing correct code is the worst mistake.
+    """
+    objecto = vars(typing).get(nome)
+    if isinstance(objecto, types.ModuleType):
+        return objecto.__name__.split(".")[0]
+    return _PORTAS.get(nome)
+
+
+def portas_do_typing(source: str, permitidos: set[str]) -> set[str]:
+    """The names used through `typing` that bring in a module not allowed.
+
+    `typing` is for annotations, but `from typing import Counter` gives the
+    real `collections.Counter`. It sees `from typing import X`, `typing.X` under
+    any name the module was given, `getattr(typing, "X")` or
+    `vars(typing)["X"]`, and, after `from typing import *`, the names used.
+
+    A name the file also uses for something else (`import typing as t` and
+    `for t in tokens`) is not followed: there, `t.operator` is the student's.
+    """
+    try:
+        nos = list(ast.walk(_le(source)))
+    except (SyntaxError, ValueError):
+        return set()
+
+    modulos: set[str] = set()   # names `typing` goes by
+    outros: set[str] = set()    # names bound to anything else
+    usados: set[str] = set()
+    estrela = False
+
+    def e_typing(no: ast.AST | None) -> bool:
+        if isinstance(no, ast.NamedExpr):
+            return e_typing(no.value)
+        if isinstance(no, ast.Call) and isinstance(no.func, ast.Name):
+            return (no.func.id == "__import__" and bool(no.args)
+                    and isinstance(no.args[0], ast.Constant)
+                    and no.args[0].value == "typing")
+        return isinstance(no, ast.Name) and no.id in modulos
+
+    for no in nos:
+        if isinstance(no, ast.Import):
+            for alias in no.names:
+                nome = alias.asname or alias.name.split(".")[0]
+                (modulos if alias.name == "typing" else outros).add(nome)
+        elif isinstance(no, ast.ImportFrom):
+            nomes = {alias.name for alias in no.names}
+            if no.module == "typing" and not no.level:
+                usados |= nomes - {"*"}
+                estrela = estrela or "*" in nomes
+            else:
+                outros |= {alias.asname or alias.name for alias in no.names}
+        elif isinstance(no, ast.arg):
+            outros.add(no.arg)
+        elif not isinstance(no, ast.alias):
+            #: `def t`, `class t`, `except E as t`, `case x as t`, `case {**t}`.
+            outros |= {nome for nome in (getattr(no, "name", None),
+                                         getattr(no, "rest", None))
+                       if isinstance(nome, str)}
+
+    #: `t = typing` is one more name for the module, not another thing.
+    vistos: set[int] = set()
+    for no in nos:
+        if isinstance(no, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) \
+                and e_typing(no.value):
+            vistos.add(id(no.value))
+            for alvo in getattr(no, "targets", None) or [no.target]:
+                if isinstance(alvo, ast.Name):
+                    modulos.add(alvo.id)
+                    vistos.add(id(alvo))
+    outros |= {no.id for no in nos if isinstance(no, ast.Name)
+               and isinstance(no.ctx, ast.Store) and id(no) not in vistos}
+    modulos -= outros
+
+    for no in nos:
+        if isinstance(no, ast.Attribute) and e_typing(no.value):
+            usados.add(no.attr)
+            if no.attr != "__dict__":
+                vistos.add(id(no.value))
+        elif (estrela and isinstance(no, ast.Name)
+              and no.id in typing.__all__ and no.id not in outros):
+            usados.add(no.id)
+    if any(e_typing(no) and id(no) not in vistos for no in nos):
+        #: The module itself goes to someone: `getattr(typing, "Counter")`. The
+        #: name is then a string, wherever it is.
+        usados |= {no.value for no in nos if isinstance(no, ast.Constant)
+                   and isinstance(no.value, str)}
+
+    return {nome for nome in usados
+            if (modulo := _atras_de(nome)) and modulo not in permitidos}
 
 
 # ---------------------------------------------------------------------------
@@ -214,6 +343,32 @@ class PyRunner:
             return report
 
         proibido = self._forbidden(answer)
+        portas = sorted(n for n in proibido if n.startswith("typing."))
+        if portas and len(portas) == len(proibido):
+            nomes = ", ".join(portas)
+            modulo = _atras_de(portas[0].removeprefix("typing."))
+            report.add(Finding(
+                severity=Severity.BLOCKER,
+                title=L(f"Não permitido neste exercício: {nomes}",
+                    f"Not allowed in this exercise: {nomes}",
+                    f"Non autorisé dans cet exercice : {nomes}"),
+                why=L(f"O `typing` passa para escrever anotações, mas "
+                    f"`{portas[0]}` traz o módulo `{modulo}`, que este "
+                    f"exercício não permite.",
+                    f"`typing` is fine for writing annotations, but "
+                    f"`{portas[0]}` brings in the module `{modulo}`, which "
+                    f"this exercise does not allow.",
+                    f"`typing` est accepté pour écrire des annotations, mais "
+                    f"`{portas[0]}` apporte le module `{modulo}`, que cet "
+                    f"exercice n'autorise pas."),
+                fix=L("Tira-o e escreve essa parte. Para anotar, `dict` e "
+                    "`list` chegam.",
+                    "Remove it and write that part yourself. For annotations, "
+                    "`dict` and `list` are enough.",
+                    "Retire-le et écris cette partie. Pour annoter, `dict` et "
+                    "`list` suffisent."),
+            ))
+            return report
         if proibido:
             report.add(Finding(
                 severity=Severity.BLOCKER,
@@ -235,13 +390,16 @@ class PyRunner:
     # -- parts -------------------------------------------------------------
 
     def _forbidden(self, answer: str) -> set[str]:
+        """The modules it cannot import, and what it takes through `typing`
+        (as `typing.Counter`)."""
         ex = self.exercise
         if ex.allowed_imports is None:
             return set()
         #: What the reference itself imports is always allowed: if the solution
         #: needs `sys`, requiring the student not to use it is requiring the impossible.
         permitido = set(ex.allowed_imports) | imported_modules(ex.solution)
-        return imported_modules(answer) - permitido
+        return (imported_modules(answer) - permitido - SEMPRE) | {
+            f"typing.{nome}" for nome in portas_do_typing(answer, permitido)}
 
     def _compare(self, answer: str, report: Report) -> Report:
         ex = self.exercise
@@ -288,6 +446,10 @@ class PyRunner:
                 return report
 
             divergencia = self._diff(esperado, obtido)
+            if divergencia and self._rebentou(obtido) \
+                    and not self._rebentou(esperado):
+                report.add(self._excepcao(obtido, caso))
+                return report
             if divergencia:
                 titulo, porque, prova = divergencia
                 report.add(Finding(
@@ -332,8 +494,11 @@ class PyRunner:
         #: Single shell quotes, not double: with `"$(whoami)"` bash ran the
         #: command before Python saw the argument.
         citado = " ".join(shlex.quote(a) for a in caso.args)
+        #: Without the `-W`, a `"\d"` in a docstring wrote on stderr, and the
+        #: right answer failed with «extra error message».
         lanca.write_text(
-            f"exec python3 {shlex.quote(str(script))} {citado}\n")
+            f"exec python3 -W ignore::SyntaxWarning "
+            f"{shlex.quote(str(script))} {citado}\n")
         argv, env = jail.build_command(lanca, pasta)
         resultado = runner.run(
             argv, cwd=pasta, stdin=caso.stdin,
@@ -392,6 +557,60 @@ class PyRunner:
                     f"you wrote: {obtido.stderr.strip()[:200]!r}"),
             )
         return None
+
+    @staticmethod
+    def _rebentou(resultado: runner.Result) -> bool:
+        """Whether Python stopped the program: an exception nobody caught, or a
+        syntax error only seen on running (`return` outside a function)."""
+        return resultado.status == 1 and bool(_ONDE.search(resultado.stderr))
+
+    def _excepcao(self, obtido: runner.Result, caso: PyCase) -> Finding:
+        """The interpreter's error, instead of «different output: (nothing)».
+
+        It only explains a failure `_diff` already found: it never decides one.
+        """
+        ficheiro = self.exercise.filename
+        linhas = obtido.stderr.rstrip().splitlines()
+        onde = [(i, m) for i, linha in enumerate(linhas)
+                if (m := _ONDE.match(linha))]
+        #: From the last call on, the first line against the margin is the
+        #: error: `ValueError: ...`. An exception group has none.
+        fim = next((i for i in range(onde[-1][0], len(linhas))
+                    if linhas[i][:1].strip()), None)
+        dele = [(i, m) for i, m in onde if Path(m[1]).name == ficheiro]
+        if fim is None or not dele:
+            prova, numero = linhas[-10:], None
+        else:
+            #: The student's line and the error. What is between them is the
+            #: inside of the standard library.
+            inicio, visto = dele[-1]
+            numero = visto[2]
+            passo = next((i for i in range(inicio + 1, fim)
+                          if _ONDE.match(linhas[i])), fim)
+            prova = [f'  File "{ficheiro}", line {numero}'
+                     + linhas[inicio][visto.end():],
+                     *linhas[inicio + 1:min(passo, inicio + 4)],
+                     *linhas[fim:fim + 4]]
+        return Finding(
+            severity=Severity.FAIL,
+            title=L(f"O programa parou com um erro: {caso.label()}",
+                f"The program stopped with an error: {caso.label()}",
+                f"Le programme s'est arrêté sur une erreur : {caso.label()}"),
+            why=L(f"O Python parou na linha {numero} de `{ficheiro}`.",
+                f"Python stopped at line {numero} of `{ficheiro}`.",
+                f"Python s'est arrêté à la ligne {numero} de `{ficheiro}`.")
+                if numero else
+                L("O Python parou o programa a meio.",
+                    "Python stopped the program halfway.",
+                    "Python a arrêté le programme en cours de route."),
+            fix=L("A última linha é a mensagem do Python: o tipo do erro e a "
+                "razão.",
+                "The last line is Python's message: the kind of error and the "
+                "reason.",
+                "La dernière ligne est le message de Python : le type "
+                "d'erreur et la raison."),
+            evidence="\n".join(linha[:400] for linha in prova),
+        )
 
     @staticmethod
     def _mostra(texto: str) -> str:

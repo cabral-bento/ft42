@@ -25,6 +25,7 @@ from ft42.core.pyex import (  # noqa: E402
     imported_modules,
     load_exercises,
     load_py_pack,
+    portas_do_typing,
     syntax_error,
 )
 from ft42.ui.screen import Palette  # noqa: E402
@@ -314,6 +315,161 @@ def test_o_stderr_compara_se_por_vazio_ou_nao_vazio(pack):
         "    sys.exit(1)\nprint(sys.argv[1])\n"
     )
     assert not report.ok
+
+
+# ===========================================================================
+#  Correct code that used to fail: `__future__`, `typing` and `"\d"`
+# ===========================================================================
+
+#: The three at once, so each exercise only runs once more.
+ANOTADA = '"""Lê \\d dígitos."""\nfrom __future__ import annotations\n' \
+          "import typing\n"
+
+
+@pytest.mark.parametrize("index", range(len(PACK)))
+def test_future_typing_e_barra_d_passam_nos_212(pack, index):
+    e = pack[index]
+    report = PyRunner(e).check(ANOTADA + e.solution)
+    assert report.resolvido, (
+        f"{e.id}: " + "; ".join(f"{f.title}: {f.why}" for f in report.findings))
+
+
+@pytest.fixture(scope="module")
+def contar(pack):
+    """Counting words, with `collections` forbidden."""
+    return next(e for e in pack if e.id == "python/048")
+
+
+CONTA = "\nfor p, n in sorted({}(input().split()).items()):\n    print(p, n)\n"
+
+
+@pytest.mark.parametrize("importa,contador", [
+    ("from typing import Counter", "Counter"),
+    ("from typing import Counter as C", "C"),
+    ("import typing", "typing.Counter"),
+    ("import typing as t", "t.Counter"),
+    ("import typing\nt = typing\nu = t", "u.Counter"),
+    ("from typing import *", "Counter"),
+    ("import typing", "typing.collections.Counter"),
+    ("from typing import collections", "collections.Counter"),
+    ("import typing", 'getattr(typing, "Counter")'),
+    ("import typing", 'vars(typing)["Counter"]'),
+    ("import typing", 'typing.__dict__["Counter"]'),
+    ("import typing", "(t := typing).Counter"),
+    ("import typing\nt: object = typing", "t.Counter"),
+    ("", '__import__("typing").Counter'),
+])
+def test_typing_nao_e_porta_de_collections(contar, importa, contador):
+    report = PyRunner(contar).check(importa + CONTA.format(contador))
+    assert not report.ok
+    achado = report.findings[0]
+    assert "typing.Counter" in achado.title \
+        or "typing.collections" in achado.title
+    assert "`collections`" in achado.why
+
+
+@pytest.mark.parametrize("nome", [
+    "OrderedDict", "DefaultDict", "Deque", "ChainMap",
+    #: Not in the documentation, but it is there from Python 3.11 on.
+    "defaultdict",
+    "functools", "operator", "sys", "types", "stdlib_re"])
+def test_as_outras_portas_do_typing(nome):
+    codigo = f"import typing\nx = typing.{nome}\n"
+    assert portas_do_typing(codigo, set()) == {nome}
+    modulo = {"functools": "functools", "operator": "operator", "sys": "sys",
+              "types": "types", "stdlib_re": "re"}.get(nome, "collections")
+    assert portas_do_typing(codigo, {modulo}) == set()
+
+
+@pytest.mark.parametrize("codigo", [
+    "from typing import Any, Callable, Iterator, NamedTuple, Protocol\n",
+    "import typing as t\nx: t.Optional[t.List['int']] = None\n",
+    "from typing import *\nT = TypeVar('T')\nx: List[int] = []\n",
+    "import typing\nif typing.TYPE_CHECKING:\n    pass\n",
+    #: The names are the student's own, not `typing`'s.
+    "from typing import *\nclass Counter:\n    pass\nprint(Counter())\n",
+    "from typing import *\ndef Deque():\n    return []\nprint(Deque())\n",
+    "import typing as t\nfor t in fichas:\n    print(t.operator, t.types)\n",
+    "import typing as t\ndef f(t):\n    return t.sys\n",
+    "import typing as t\ntry:\n    f()\nexcept E as t:\n    print(t.types)\n",
+    "class typing:\n    Counter = dict\nprint(typing.Counter())\n",
+    'x = "typing.Counter"  # from typing import Counter\n',
+    "import typing as t\nx = 'sys'\ny: t.Any = t.cast(t.Any, x)\n",
+])
+def test_typing_em_anotacoes_passa_escrito_de_qualquer_maneira(codigo):
+    assert portas_do_typing(codigo, set()) == set()
+
+
+def test_um_nome_novo_de_typing_passa(contar):
+    """ft42's Python may be older than the exercise's: a name it does not know
+    is not a reason to refuse correct code."""
+    report = PyRunner(contar).check(
+        "import typing\n"
+        "try:\n    from typing import NomeDeUmPythonFuturo\n"
+        "except ImportError:\n    NomeDeUmPythonFuturo = None\n"
+        "x = getattr(typing, 'OutroNomeNovo', None)\n" + contar.solution)
+    assert report.resolvido, [f.title for f in report.findings]
+
+
+def test_o_ft42_nao_escreve_avisos_de_sintaxe(soma):
+    """`ast.parse` wrote a `SyntaxWarning` over the student's screen."""
+    import warnings
+
+    with warnings.catch_warnings(record=True) as avisos:
+        warnings.simplefilter("always")
+        assert PyRunner(soma).check('"""\\d"""\n' + soma.solution).resolvido
+    assert [str(a.message) for a in avisos] == []
+
+
+@pytest.mark.parametrize("codigo,linha,erro", [
+    ("x = 1\nprint(x / 0)\n", 2, "ZeroDivisionError: division by zero"),
+    ("input()\n", 1, "EOFError: EOF when reading a line"),
+    #: Inside the standard library: the line shown is still the student's.
+    ("import sys\n\nsys.stdin.reconfigure(encoding='xpto')\n", 3,
+     "LookupError: unknown encoding: xpto"),
+    #: `ast.parse` accepts it; only running it fails.
+    ("print(1)\nreturn 1\n", 2, "SyntaxError: 'return' outside function"),
+    #: Two errors, one while handling the other: the last one counts.
+    ("try:\n    1 / 0\nexcept ZeroDivisionError:\n    [][1]\n", 4,
+     "IndexError: list index out of range"),
+    ("raise ValueError('uma\\nduas')\n", 1, "ValueError: uma"),
+])
+def test_uma_excepcao_mostra_o_erro_do_python(soma, codigo, linha, erro):
+    """It said «Different output» and «(nothing)», and the error was lost."""
+    from ft42.ui import screens
+
+    report = PyRunner(soma).check(codigo)
+    assert not report.ok
+    achado = report.findings[0]
+    assert "parou com um erro" in achado.title
+    assert f"linha {linha} de `{soma.filename}`" in achado.why
+    vistas = screens._linhas_da_prova(achado, 74)
+    assert erro in vistas
+    assert "/ft42-py-" not in achado.evidence
+
+
+def test_um_grupo_de_excepcoes_tambem_se_ve(soma):
+    report = PyRunner(soma).check(
+        "import builtins\nG = getattr(builtins, 'ExceptionGroup', None)\n"
+        "raise G('varias', [ValueError('uma')]) if G else ValueError('uma')\n"
+        .replace("import builtins", "builtins = __builtins__"))
+    assert "parou com um erro" in report.findings[0].title
+    assert "ValueError: uma" in report.findings[0].evidence
+
+
+def test_explicar_a_excepcao_nao_muda_o_veredito(pack):
+    """The reference exits with 1 and a message: so does an exception."""
+    uso = next(e for e in pack if e.id == "python/006")
+    report = PyRunner(uso).check(
+        "import sys\n\nif len(sys.argv) != 2:\n"
+        "    raise ValueError('uso: prog <texto>')\nprint(sys.argv[1])\n")
+    assert report.resolvido, [f.title for f in report.findings]
+
+
+def test_sair_com_menos_um_diz_o_codigo_e_nao_que_nao_terminou(soma):
+    report = PyRunner(soma).check(soma.solution + "\nsys.exit(-1)\n")
+    assert "Código de saída diferente" in report.findings[0].title
+    assert "obtido 255" in report.findings[0].why
 
 
 # ===========================================================================
