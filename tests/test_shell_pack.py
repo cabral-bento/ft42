@@ -11,6 +11,7 @@ Three things have to be true for the pack to be usable:
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -262,6 +263,24 @@ def test_solucao_revelada_a_terceira_falha(pack, tmp_path):
         assert guia.solution == exercise.solution
         assert guia.explanation == exercise.explanation
         assert progress.was_revealed(exercise.id)
+
+
+@pytest.mark.parametrize("quantas", range(6))
+@pytest.mark.parametrize("falhas", [1, 2, 3, 5])
+def test_todas_as_pistas_se_veem_ate_a_solucao(pack, tmp_path, quantas,
+                                               falhas):
+    """In order, and the solution at the same failure as ever."""
+    pistas = tuple(f"pista {n}" for n in range(quantas))
+    exercise = replace(pack[0], hints=pistas, reveal_after=falhas)
+    vistas = []
+    with Progress(tmp_path / "p.db") as progress:
+        for n in range(1, falhas + 1):
+            progress.record(exercise.id, passed=False)
+            guia = guidance_for(exercise, progress)
+            assert guia.reveals_solution == (n == falhas)
+            vistas += [p for p in guia.hint.split("\n\n")
+                       if p and p not in vistas]
+    assert tuple(vistas) == pistas
 
 
 def test_quem_acerta_logo_nunca_ve_a_solucao(pack, tmp_path):

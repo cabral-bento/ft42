@@ -518,6 +518,21 @@ class Guidance:
         return bool(self.solution)
 
 
+def all_guidance(exercise: ShellExercise) -> Guidance:
+    """The solution, and the hints that no failure before it had shown.
+
+    One per failure, and the last failure is the one that gives the solution:
+    without this, the third hint of three was never seen.
+    """
+    shown = max(exercise.reveal_after - 1, 0)
+    return Guidance(
+        attempts_left=0,
+        hint="\n\n".join(exercise.hints[shown:]),
+        solution=exercise.solution,
+        explanation=exercise.explanation,
+    )
+
+
 def guidance_for(
     exercise: ShellExercise,
     progress,
@@ -525,16 +540,13 @@ def guidance_for(
     """A hint now, the solution only after the attempts are used up.
 
     The hints grow more concrete as the attempts are spent, so the first
-    failure does not hand over everything at once.
+    failure does not hand over everything at once. The ones that did not get
+    their turn come with the solution.
     """
     failed = progress.failed_attempts(exercise.id)
     if progress.may_reveal_solution(exercise.id, exercise.reveal_after):
         progress.mark_revealed(exercise.id)
-        return Guidance(
-            attempts_left=0,
-            solution=exercise.solution,
-            explanation=exercise.explanation,
-        )
+        return all_guidance(exercise)
 
     left = progress.attempts_until_reveal(exercise.id, exercise.reveal_after)
     hint = ""

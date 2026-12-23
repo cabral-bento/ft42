@@ -505,3 +505,52 @@ def test_disco_cheio_nao_fecha_a_aplicacao(ctx, pasta, monkeypatch, capsys):
     assert vistos[1].onde("✔ correct") and vistos[1].onde("not recorded")
     vistos = desenha(ctx, screens.Exercise(b), ["", "s", "n"])
     assert len(vistos) == 4 and vistos[1].onde("not recorded")
+
+
+# ===========================================================================
+#  The hints
+# ===========================================================================
+
+
+@pytest.mark.parametrize("pista", ["shell", "make", "exame", "python"])
+def test_a_terceira_pista_ve_se(ctx, pasta, capsys, pista):
+    """With three wrong answers, in the menu and in `drill`: one hint each, and
+    the solution at the third, as before."""
+    e = next(e for e in ctx.exercises
+             if e.id.startswith(pista + "/") and len(e.hints) == 3)
+    alvo = pasta / "resposta"
+    pasta.mkdir()
+    alvo.write_text("errado errado\n")
+    ditas = [f"hint: {' '.join(h.replace('**', '').split())}"
+             for h in e.hints]
+    for n in range(3):
+        capsys.readouterr()
+        assert rendu.corrige(ctx, alvo, e, 0) is False
+        disse = " ".join(capsys.readouterr().out.replace("`", "").split())
+        assert [d.replace("`", "") in disse for d in ditas] \
+            == [n == i for i in range(3)]
+        _, vt = desenha(ctx, screens.Exercise(e), ["p"])
+        fundo = " ".join(" ".join(vt.linhas()).replace("`", "").split())
+        assert ditas[n].replace("`", "") in fundo and vt.rolou == 0
+        _, vt = desenha(ctx, screens.Exercise(e), ["s"])
+        assert bool(vt.onde("SOLUTION")) == (n == 2)
+
+
+@pytest.mark.parametrize("quantas", [0, 1, 2])
+def test_com_menos_pistas_p_da_a_solucao(ctx, quantas):
+    """As before: with no hint left, `p` shows the solution."""
+    e = next(e for e in ctx.exercises if len(e.hints) == quantas)
+    for _ in range(3):
+        ctx.progress.record(e.id, passed=False)
+    _, vt = desenha(ctx, screens.Exercise(e), ["p"])
+    assert vt.onde("SOLUTION") and not vt.onde("hint: ")
+
+
+def test_a_terceira_pista_com_a_base_cheia(ctx):
+    """Noting down that the solution was shown fails; the hint still shows."""
+    e = next(e for e in ctx.exercises if len(e.hints) == 3)
+    for _ in range(3):
+        ctx.progress.record(e.id, passed=False)
+    ctx.progress._conn.execute("PRAGMA query_only = 1")
+    guia = rendu.orienta(ctx, e)
+    assert guia.solution == e.solution and guia.hint == e.hints[2]

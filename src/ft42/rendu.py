@@ -60,7 +60,7 @@ from pathlib import Path
 from .core import ranks
 from .core.gravar import grava
 from .core.idioma import L
-from .core.shellex import Guidance, guidance_for
+from .core.shellex import Guidance, all_guidance, guidance_for
 from .core.verdict import Report
 from .prova import Prova, em_curso
 
@@ -664,8 +664,7 @@ def orienta(ctx, exercicio) -> Guidance:
         return guidance_for(exercicio, ctx.progress)
     except sqlite3.Error:
         _larga_a_base(ctx)
-        return Guidance(attempts_left=0, solution=exercicio.solution,
-                        explanation=exercicio.explanation)
+        return all_guidance(exercicio)
 
 
 def _larga_a_base(ctx) -> None:
