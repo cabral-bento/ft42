@@ -33,7 +33,7 @@ MINI = "exame/060-mini_serv"
 
 def antigos(ctx) -> list:
     """Counted by the ids, and not asked of the code."""
-    return [e for e in ctx.exame if e.id[6:8] in ("03", "04", "05")]
+    return [e for e in ctx.track("exame") if e.id[6:8] in ("03", "04", "05")]
 
 
 def tudo(ctx, ecra) -> list[str]:
@@ -131,7 +131,7 @@ def test_mini_serv_diz_o_que_nao_verifica(abre_ctx, capsys, lang):
 
 def test_a_fila_de_python_existe_no_pack(abre_ctx):
     ctx = abre_ctx()
-    python = {e.id for e in ctx.python}
+    python = {e.id for e in ctx.track("python")}
     for rank in ranks.RANKS:
         assert ctx.track(f"exame/{rank.numero}"), rank
         if rank.lingua != "python":
@@ -142,7 +142,7 @@ def test_a_fila_de_python_existe_no_pack(abre_ctx):
     assert [r.numero for r in ranks.RANKS if r.lingua == "python"] == [
         "03", "04", "05"]
     assert [r.numero for r in ranks.RANKS if r.exame] == ["02"]
-    assert {e.id[6:8] for e in ctx.exame} == {r.numero for r in ranks.RANKS}
+    assert {e.id[6:8] for e in ctx.track("exame")} == {r.numero for r in ranks.RANKS}
 
 
 @COMO
@@ -306,7 +306,7 @@ def test_a_lista_do_rank_02_tem_55(abre_ctx):
         assert vt.linhas()[1].endswith("› rank 02 › lista")
         linhas |= {m.group(1) for l in vt.linhas()
                    if (m := re.fullmatch(r" +\S \d+ +(\w+)", l))}
-    assert linhas == {e.title for e in ctx.exame if e.id[6:8] == "02"}
+    assert linhas == {e.title for e in ctx.track("exame") if e.id[6:8] == "02"}
     assert len(linhas) == 55
 
 
@@ -372,7 +372,7 @@ def test_a_fila_de_python_e_depois_o_resto(abre_ctx):
     assert seguinte.id.startswith("python/") and seguinte.id not in fila
     assert aberto(depois) == titulo(ctx, seguinte.id)
     #: And with everything solved, it says so and stays.
-    resolve(ctx, *(e.id for e in ctx.python))
+    resolve(ctx, *(e.id for e in ctx.track("python")))
     assert "está tudo resolvido" in opcoes(desenha(ctx, ecra)[0])["1"]
     fica = desenha(ctx, ecra, [""])[-1]
     assert opcoes(fica) and fica.onde("Já resolveste tudo")
@@ -436,7 +436,7 @@ def test_o_que_se_propoe_leva_a_marca(abre_ctx, capsys, monkeypatch, lang):
     assert MARCA[lang] not in escreve(ctx, capsys, cli.cmd_next)
     #: Handed over: the ladder has always had others to put before these.
     monkeypatch.setattr(ctx.learner, "next_steps",
-                        lambda **_: [ctx.shell[0], *velhos[:2]])
+                        lambda **_: [ctx.track("shell")[0], *velhos[:2]])
     proximos = escreve(ctx, capsys, cli.cmd_next)
     assert proximos.count(MARCA[lang]) == 2
     assert f"{velhos[0].id} {velhos[0].title} {MARCA[lang]}" in proximos

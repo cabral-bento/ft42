@@ -64,6 +64,7 @@ from .core import ranks
 from .core.gravar import NaoSeLe, grava, le, le_texto
 from .core.idioma import L
 from .core.shellex import Guidance, all_guidance, guidance_for
+from .core.trilhos import TRILHOS
 from .core.verdict import Report
 from .prova import Prova, em_curso
 from .ui import keys
@@ -71,7 +72,7 @@ from .ui.screen import linhas_por_verificar
 
 #: The tracks done in a file. Shell is answered with a command, and for that
 #: the exercise's screen already serves.
-TRILHOS = ("exame", "make", "python")
+EM_FICHEIRO = tuple(sorted(t.nome for t in TRILHOS if t.em_ficheiro))
 
 #: In `subject/`: which exercise it is, where its answer goes, and what ft42
 #: wrote there. The menu and `ft42 drill` share the folder, and this is how
@@ -121,7 +122,7 @@ def add_parser(subparsers) -> argparse.ArgumentParser:
                    help=L("o rank do exame (01 a 06; por omissão 02)",
                           "the exam rank (01 to 06; 02 by default)",
                           "le rank d'examen (01 à 06 ; 02 par défaut)"))
-    p.add_argument("--track", choices=TRILHOS, default=None,
+    p.add_argument("--track", choices=EM_FICHEIRO, default=None,
                    help=L("o trilho: exame (por omissão), make ou python",
                           "the track: exame (default), make or python",
                           "la piste : exame (par défaut), make ou python"))
@@ -216,6 +217,8 @@ class Sessao:
             return valor if isinstance(valor, str) else omissao
 
         self.trilho: str = texto("trilho")
+        if self.trilho not in EM_FICHEIRO:
+            self.trilho = ""
         self.rank: str = texto("rank")
         self.actual: str = texto("actual")
         self.modo: str = texto("modo", "ordem")
@@ -266,8 +269,8 @@ def _normaliza_rank(rank: str | None) -> str:
 
 def _conjunto(ctx, trilho: str, rank: str) -> list:
     if trilho == "exame":
-        return [e for e in ctx.exame if e.id.startswith(f"exame/{rank}")]
-    return list(ctx.track(trilho))
+        return ctx.track(f"exame/{rank}")
+    return ctx.track(trilho)
 
 
 def _nome(exercicio) -> str:

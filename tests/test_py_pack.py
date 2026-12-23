@@ -524,10 +524,10 @@ def test_o_trilho_entra_na_aplicacao(tmp_path):
     from ft42 import app
 
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
-        assert len(ctx.python) == len(load_py_pack())
+        assert len(ctx.track("python")) == len(load_py_pack())
         assert len(ctx.exercises) == sum(
             len(ctx.track(nome)) for nome, _, _ in app.TRACK_SPECS)
-        assert isinstance(ctx.runner_for(ctx.python[0]), PyRunner)
+        assert isinstance(ctx.runner_for(ctx.track("python")[0]), PyRunner)
         assert "python" in [t[0] for t in app.TRACK_SPECS]
 
 
@@ -535,7 +535,7 @@ def test_cada_exercicio_de_python_tem_pagina(tmp_path):
     from ft42 import app
 
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
-        sem = [e.id for e in ctx.python if ctx.page_concept(e) is None]
+        sem = [e.id for e in ctx.track("python") if ctx.page_concept(e) is None]
     assert sem == [], f"sem página: {sem}"
 
 
@@ -629,11 +629,11 @@ def test_a_resposta_e_um_ficheiro_inteiro(pack, tmp_path):
     from ft42.ui import screens
 
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
-        for trilho in (ctx.python, ctx.exame, ctx.make):
+        for trilho in (ctx.track("python"), ctx.track("exame"), ctx.track("make")):
             ecra = screens.Exercise(trilho[0])
             assert ecra.whole_file, trilho[0].id
         # In the shell you write a command, not a file.
-        assert not screens.Exercise(ctx.shell[0]).whole_file
+        assert not screens.Exercise(ctx.track("shell")[0]).whole_file
 
 
 def test_guidance_for_funciona_num_exercicio_de_python(pack, tmp_path):

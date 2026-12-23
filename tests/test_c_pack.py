@@ -357,7 +357,7 @@ def test_o_trilho_certo_avalia(tmp_path):
     from ft42 import app
 
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
-        exercise = next(e for e in ctx.exame)
+        exercise = next(e for e in ctx.track("exame"))
         assert isinstance(ctx.runner_for(exercise), CRunner)
         #: Derived from the tracks. A fixed 170 here forced editing the test
         #: every time a new track came in, instead of checking the invariant:
@@ -378,7 +378,7 @@ def test_cada_exame_tem_pagina_de_biblioteca(tmp_path):
     from ft42 import app
 
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
-        sem = [e.id for e in ctx.exame if ctx.page_concept(e) is None]
+        sem = [e.id for e in ctx.track("exame") if ctx.page_concept(e) is None]
     assert sem == [], f"exames sem página associada: {sem}"
 
 

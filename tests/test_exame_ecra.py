@@ -24,6 +24,7 @@ import pytest
 
 from ft42 import app, cli, prova, rendu
 from ft42.cli import build_parser
+from ft42.core import cpack
 from ft42.ui import keys, nav, screens, terminal
 from ft42.ui.screen import display_width
 from terminal24 import PROMPT, desenha, ft42
@@ -459,9 +460,9 @@ def test_sem_ajuda_no_exercicio_em_curso(abre_ctx, casa, relogio,  # noqa: F811
                                          monkeypatch):
     """By no key, word, search, list or command, and not on passing; not even
     with three failures from before, that show the solution in the training."""
-    eid, carrega = PRIMEIROS[0], app.load_c_pack
+    eid, carrega = PRIMEIROS[0], cpack.load_c_pack
     #: In the pack, so that the search and the commands have them too.
-    monkeypatch.setattr(app, "load_c_pack", lambda: [
+    monkeypatch.setattr(cpack, "load_c_pack", lambda: [
         e if e.id != eid else replace(
             e, hints=("SENTINELA pista",) * 3, solution="SENTINELA solução",
             explanation="SENTINELA explicação") for e in carrega()])

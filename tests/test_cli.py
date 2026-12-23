@@ -1520,9 +1520,9 @@ def test_o_avanco_nao_empilha_ecras(db, capsys, monkeypatch):
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
         stack = nav.Stack(screens.Home())
         stack.push(screens.Track("shell", "Shell"))
-        stack.push(screens.Exercise(ctx.shell[0]))
+        stack.push(screens.Exercise(ctx.track("shell")[0]))
         fundo = stack.depth
-        passo = nav.replace(screens.Exercise(ctx.shell[1]))
+        passo = nav.replace(screens.Exercise(ctx.track("shell")[1]))
         stack.apply(passo)
         assert stack.depth == fundo, "o replace não pode crescer a pilha"
         assert stack.current.crumb.startswith("002")
@@ -1537,7 +1537,7 @@ def test_o_seguinte_fica_no_mesmo_trilho(tmp_path):
     from ft42.ui.screen import Palette
 
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
-        seguinte = ctx.next_after(ctx.shell[0])
+        seguinte = ctx.next_after(ctx.track("shell")[0])
         assert seguinte.id == "shell/002"
 
         primeiro_make = ctx.track("make")[0]
@@ -1585,4 +1585,4 @@ def test_resolver_o_ultimo_nao_rebenta(tmp_path, capsys, monkeypatch):
             progresso.record(ident, passed=True, seconds=1)
 
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
-        assert ctx.next_after(ctx.shell[0]) is None
+        assert ctx.next_after(ctx.track("shell")[0]) is None

@@ -17,13 +17,9 @@ from ft42.core import traducao  # noqa: E402
 
 
 def todos():
-    from ft42.core.cpack import load_c_pack
-    from ft42.core.makepack import load_make_pack
-    from ft42.core.pyex import load_py_pack
-    from ft42.core.shellpack import load_shell_pack
+    from ft42.core.trilhos import TRILHOS
 
-    return [*load_shell_pack(), *load_make_pack(), *load_c_pack(),
-            *load_py_pack()]
+    return [e for trilho in TRILHOS for e in trilho.carrega()]
 
 
 if __name__ == "__main__":

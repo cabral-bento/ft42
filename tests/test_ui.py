@@ -124,7 +124,7 @@ def test_estado_tem_simbolo_nao_so_cor():
 
     with tempfile.TemporaryDirectory() as tmp:
         with app.Context(Path(tmp) / "p.db", palette=Palette(enabled=False)) as ctx:
-            marcas = {ctx.mark(e) for e in ctx.shell}
+            marcas = {ctx.mark(e) for e in ctx.track("shell")}
     # Without colour, distinct marks still exist.
     assert len(marcas) >= 2
     assert all(m.strip() for m in marcas)
@@ -248,10 +248,10 @@ def test_todos_os_ecras_sao_alcancaveis_e_tem_saida():
                 screens.ProgressScreen(),
                 screens.Search("pipe"),
                 screens.ConceptScreen("pipe"),
-                screens.Exercise(ctx.shell[0]),
+                screens.Exercise(ctx.track("shell")[0]),
                 #: An exercise above the level: it opens like any other, and
                 #: the warning goes inside it.
-                screens.Exercise(ctx.shell[-1]),
+                screens.Exercise(ctx.track("shell")[-1]),
                 screens.Language(primeira=True),
                 screens.Help(screens.Home()),
             ]

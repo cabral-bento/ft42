@@ -24,6 +24,7 @@ from ..core import jail, ranks
 from ..core.gravar import NaoSeLe, le, le_texto
 from ..core.idioma import L
 from ..core.curriculum import Level
+from ..core.trilhos import do_id
 from ..core.verdict import Report
 from ..prova import Prova, em_curso
 from . import keys, nav, terminal
@@ -1365,9 +1366,9 @@ class Exercise(nav.Base):
 
     def _estado(self, ctx) -> str:
         """What `status` says: how far this list goes."""
-        trilho, _, resto = self.exercise.id.partition("/")
-        if trilho == "exame":
-            trilho += "/" + resto[:2]
+        trilho = do_id(self.exercise.id).nome
+        if self.exercise.id.startswith("exame/"):
+            trilho = self.exercise.id[:len("exame/02")]
         lista = ctx.track(trilho)
         feitos = sum(1 for e in lista if ctx.progress.stats(e.id).solved)
         return f"{self.exercise.title} · {trilho} · " \

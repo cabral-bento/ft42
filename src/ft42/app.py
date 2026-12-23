@@ -14,34 +14,22 @@ from pathlib import Path
 from . import rendu, trabalho
 from .core import jail
 from .core.content import DEFAULT_PACKS, load_concepts
-from .core.cex import CRunner
-from .core.cpack import as_items as c_items, load_c_pack
-from .core.pyex import PyRunner, as_items as py_items, load_py_pack
 from .core.curriculum import Curriculum, Learner
 from .core.library import LANGS, Library
 from .core.percurso import Caminho, caminho, load_projetos, por_milestone
 from .ui import tema as aspeto
 from .core.idioma import t as texto, talvez
-from .core.makeex import MakeRunner
-from .core.makepack import as_items as make_items, load_make_pack
 from .core.progress import Progress
-from .core.shellex import ShellRunner
-from .core.shellpack import as_items as shell_items, load_shell_pack
+from .core.trilhos import TRILHOS, do_id, do_nome
 from .prova import Prova, em_curso
 from .ui import keys, nav, search
 from .ui.screen import Canvas, Palette
 
 
-#: The exercise tracks. Adding a pack means adding a line here. The rest —
-#: search, progress, ladder, screens — just works without change.
-#: Track, title key, detail key. The last two are **catalogue keys** and not
-#: words: the language choice applies to the menu too.
-TRACK_SPECS = (
-    ("shell", "menu.shell", "menu.detalhe.shell"),
-    ("make", "menu.make", "menu.detalhe.make"),
-    ("exame", "menu.exame", "menu.detalhe.exame"),
-    ("python", "menu.python", "menu.detalhe.python"),
-)
+#: Track, title key, detail key, from the table in `core/trilhos.py`. The last
+#: two are **catalogue keys** and not words: the language choice applies to the
+#: menu too.
+TRACK_SPECS = tuple((t.nome, t.titulo, t.detalhe) for t in TRILHOS)
 
 #: Where the language preference lives. Outside the repository, like progress.
 from .core.progress import PASTA as _PASTA  # noqa: E402
@@ -96,12 +84,7 @@ class Context:
     ) -> None:
         #: The packs as they are written, in Portuguese. What is shown is the
         #: version in the chosen language (`_aplica_lingua`), built from here.
-        self._originais = {
-            "shell": load_shell_pack(),
-            "make": load_make_pack(),
-            "exame": load_c_pack(),
-            "python": load_py_pack(),
-        }
+        self._originais = {t.nome: t.carrega() for t in TRILHOS}
         self._conceitos = load_concepts(DEFAULT_PACKS / "curriculum.toml")
         self.lang = lang if lang in LANGS else saved_lang()
         self._aplica_lingua()
@@ -155,15 +138,11 @@ class Context:
         from .core import idioma, traducao
 
         idioma.define(self.lang)
-        loc = [traducao.localiza]
-        self.shell = [loc[0](e, self.lang) for e in self._originais["shell"]]
-        self.make = [loc[0](e, self.lang) for e in self._originais["make"]]
-        self.exame = [loc[0](e, self.lang) for e in self._originais["exame"]]
-        self.python = [loc[0](e, self.lang)
-                       for e in self._originais["python"]]
+        self._trilhos = {
+            nome: [traducao.localiza(e, self.lang) for e in exercicios]
+            for nome, exercicios in self._originais.items()}
         #: All exercises of all packs, by id.
-        self.exercises = [*self.shell, *self.make, *self.exame,
-                          *self.python]
+        self.exercises = [e for deste in self._trilhos.values() for e in deste]
         self.by_id = {e.id: e for e in self.exercises}
 
         alvo = traducao.lingua_do_conteudo(self.lang)
@@ -175,12 +154,7 @@ class Context:
         ]
         self.curriculum = Curriculum.build(
             self.concepts,
-            [
-                *shell_items(self.shell),
-                *make_items(self.make),
-                *c_items(self.exame),
-                *py_items(self.python),
-            ],
+            [item for t in TRILHOS for item in t.itens(self._trilhos[t.nome])],
         )
         if hasattr(self, "progress"):
             self.reload_learner()
@@ -316,12 +290,13 @@ class Context:
     def track(self, name: str) -> list:
         """A track's exercises, in order.
 
-        The name can be a prefix finer than the track — `exame/02` gives only
-        the rank 02 ones, which is what the timed exam session uses.
+        The name can be a prefix of the ids — `exame/02` gives only the rank 02
+        ones, which is what the timed exam session uses.
         """
         if "/" in name:
-            return [e for e in self.exercises if e.id.startswith(name)]
-        return [e for e in self.exercises if e.id.startswith(name + "/")]
+            return [e for e in self._trilhos[do_id(name).nome]
+                    if e.id.startswith(name)]
+        return list(self._trilhos[do_nome(name).nome])
 
     def page_for(self, concept: str):
         """The library page for a concept, in the active language."""
@@ -345,13 +320,7 @@ class Context:
         It is this that lets an exercise screen serve shell and Makefile without
         knowing the difference.
         """
-        if exercise.id.startswith("make/"):
-            return MakeRunner(exercise)
-        if exercise.id.startswith("exame/"):
-            return CRunner(exercise)
-        if exercise.id.startswith("python/"):
-            return PyRunner(exercise)
-        return ShellRunner(exercise)
+        return do_id(exercise.id).corrige(exercise)
 
     def resolve(self, token: str, track: str = "shell"):
         """Accepts `22`, `022`, `shell/022`, `make/003` or part of the title."""
@@ -447,7 +416,7 @@ class Context:
         visto = rendu.em_subject(self.pasta)
         eid, quando = self.progress.last_attempt() or ("", 0.0)
         abertos = [(rendu.aberto_em(self.pasta), visto[0])] if visto else []
-        if eid.startswith("shell/"):
+        if eid in self.by_id and not do_id(eid).em_ficheiro:
             abertos.append((quando, eid))
         if self.saltou:
             abertos.append(self.saltou)
@@ -486,10 +455,11 @@ class Context:
                 if not self.progress.stats(eid).solved:
                     return self.by_id[eid]
         no_exame = self.no_exame()
-        trilho, _, numero = exercise.id.partition("/")
-        #: In the exams, the rank is what matters: whoever trains rank 02 must
-        #: not be thrown to 05 midway.
-        alvos = [f"exame/{numero[:2]}", trilho] if trilho == "exame" else [trilho]
+        alvos = [do_id(exercise.id).nome]
+        if exercise.id.startswith("exame/"):
+            #: In the exams, the rank is what matters: whoever trains rank 02
+            #: must not be thrown to 05 midway.
+            alvos.insert(0, exercise.id[:len("exame/02")])
         for alvo in alvos:
             itens = self.track(alvo)
             try:

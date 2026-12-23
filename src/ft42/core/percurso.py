@@ -20,26 +20,23 @@ from .idioma import L
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import trilhos
 from .content import DEFAULT_PACKS
 from .curriculum import Curriculum, Level
 from .toml import tomllib
 
 DEFAULT_INDICE = DEFAULT_PACKS / "projetos" / "indice.toml"
 
-#: Which language each exercise track belongs to. It lets a Python project's
-#: path propose Python exercises when there is a choice: `recursao` is taught in
-#: C and in Python, and someone in py00 does not want `ft_putnbr`.
-LINGUA_DO_TRILHO = {
-    "shell": "shell",
-    "make": "make",
-    "exame": "c",
-    "python": "python",
-}
-
 
 def lingua_de(ident: str) -> str:
-    """An exercise's language, by the track it comes from."""
-    return LINGUA_DO_TRILHO.get(ident.split("/")[0], "")
+    """An exercise's language, by the track it comes from.
+
+    It lets a Python project's path propose Python exercises when there is a
+    choice: `recursao` is taught in C and in Python, and someone in py00 does
+    not want `ft_putnbr`.
+    """
+    trilho = trilhos.procura(ident)
+    return trilho.lingua if trilho else ""
 
 
 class PercursoError(ValueError):

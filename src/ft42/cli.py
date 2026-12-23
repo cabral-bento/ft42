@@ -834,26 +834,19 @@ def cmd_versao(ctx: app.Context) -> int:
 def cmd_conteudo(ctx: app.Context) -> int:
     """Validates all the packs at once. It is what a machine runs before trusting
     a new version of the content."""
-    from .core.cex import CRunner
-    from .core.makeex import MakeRunner
     from .core.project import load_subjects
-    from .core.pyex import PyRunner
-    from .core.shellex import ShellRunner
+    from .core.trilhos import TRILHOS
 
     canvas = ctx.canvas()
     canvas.label(L("validação do conteúdo", "content validation",
                    "validation du contenu"))
     problemas = 0
 
-    for nome, pack, fabrica in (
-        ("shell", ctx.shell, ShellRunner),
-        ("make", ctx.make, MakeRunner),
-        ("exame", ctx.exame, CRunner),
-        ("python", ctx.python, PyRunner),
-    ):
+    for trilho in TRILHOS:
+        nome, pack = trilho.nome, ctx.track(trilho.nome)
         falhas = []
         for exercise in pack:
-            report = fabrica(exercise).check(exercise.solution)
+            report = trilho.corrige(exercise).check(exercise.solution)
             #: `resolvido` and not `ok`: a reference that does not compile does
             #: not blame the student, and `ok` let it through — broken_gnl and
             #: tsp were like that without this validation noticing anything.

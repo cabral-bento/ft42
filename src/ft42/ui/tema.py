@@ -26,6 +26,7 @@ from pathlib import Path
 
 #: Where the preference lives. Next to the language, outside the repository.
 from ..core.progress import PASTA as _PASTA  # noqa: E402
+from ..core.trilhos import TRILHOS  # noqa: E402
 
 CONFIG = _PASTA / "tema"
 
@@ -107,10 +108,7 @@ NERD = Tema(
     marca_por_fazer="◦",
     logo=LOGO,
     icones={
-        "shell": "$_",
-        "make": "=>",
-        "exame": "{}",
-        "python": ">>",
+        **{t.nome: t.icone for t in TRILHOS},
         "path": "::",
         "biblioteca": "[]",
         "projetos": "##",

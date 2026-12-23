@@ -293,7 +293,7 @@ def test_num_terminal_estreito_o_caminho_dobra_nas_barras(abre_ctx, cols):
     ctx = abre_ctx()
     e = ctx.by_id["exame/016-dernier_mot_retour"] \
         if "exame/016-dernier_mot_retour" in ctx.by_id \
-        else max((e for e in ctx.exame), key=lambda e: len(caminho(e)))
+        else max((e for e in ctx.track("exame")), key=lambda e: len(caminho(e)))
     vt, = desenha(ctx, screens.abre(ctx, e), cols=cols, rows=30)
     partes, dentro = [], False
     for linha in vt.linhas():
@@ -339,7 +339,7 @@ def test_a_solucao_pedida_ve_se(abre_ctx):
 def test_a_explicacao_do_que_passou_le_se_inteira(abre_ctx):
     """It gives its space to the card, and scrolls whole after it."""
     ctx = abre_ctx()
-    e = max(ctx.make, key=lambda e: len(e.explanation))
+    e = max(ctx.track("make"), key=lambda e: len(e.explanation))
     escreve(ctx, e, CERTO)
     vistos = desenha(ctx, screens.abre(ctx, e), ["", *["n"] * 6])[1:]
     lido = "\n".join("\n".join(vt.linhas()[4:20]) for vt in vistos)
@@ -449,7 +449,7 @@ def test_pasta_so_de_leitura(abre_ctx, casa, lang, porque):
 def test_o_ecra_diz_onde_ficou_o_que_mudaste(abre_ctx, casa, lang):
     """Also with the longest name there is, and also after passing."""
     ctx = abre_ctx(lang)
-    longo = max(ctx.exame, key=lambda e: len(e.title))
+    longo = max(ctx.track("exame"), key=lambda e: len(e.title))
     seguinte = ctx.next_after(longo)
     desenha(ctx, screens.abre(ctx, longo))
     subject = ctx.pasta / "subject"
@@ -471,7 +471,7 @@ def test_uma_resposta_de_uma_linha_nao_pede_outra(abre_ctx):
                  "cat <<-'FIM' > f"):
         assert screens._wants_more(abre), abre
     ctx = abre_ctx()
-    for e in ctx.shell:
+    for e in ctx.track("shell"):
         if "\n" not in e.solution.strip():
             assert not screens._wants_more(e.solution), e.id
 
