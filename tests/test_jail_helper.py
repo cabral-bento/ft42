@@ -137,7 +137,8 @@ def test_jail_mode_is_selected(with_helper):
     cmd, _ = jail.build_command(Path("/dev/null"), Path("/tmp"), ())
     assert cmd[0] == str(HELPER)
     assert cmd[1] == "--jail"
-    assert "--" in cmd and cmd[cmd.index("--") + 1] == "bash"
+    #: Between the `--` and the command go the capped folders, for `bwrap`.
+    assert "--" in cmd and cmd[-2:] == ["bash", "/tmp/resposta.sh"]
 
 
 @needs_jail

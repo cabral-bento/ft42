@@ -33,6 +33,7 @@ from pathlib import Path
 from . import jail, runner
 from .content import DEFAULT_PACKS
 from .curriculum import Item, Level
+from .gravar import TETO
 from .idioma import L
 from .toml import tomllib
 from .verdict import Fault, Finding, Report, Severity, comparacao
@@ -136,6 +137,9 @@ def syntax_error(source: str) -> str:
     input would block.
     """
     try:
+        #: A list of three million numbers took a gigabyte to parse.
+        if len(source) > TETO:
+            raise MemoryError
         _le(source)
     except SyntaxError as exc:
         linha = L(f"linha {exc.lineno}",
@@ -148,6 +152,10 @@ def syntax_error(source: str) -> str:
     except ValueError as exc:
         # A file with null bytes, for example.
         return str(exc)
+    except (MemoryError, RecursionError):
+        return L("é grande ou complexo demais para o ft42 o ler",
+                 "it is too big or too complex for ft42 to read",
+                 "il est trop grand ou trop complexe pour que ft42 le lise")
     return ""
 
 
@@ -432,7 +440,7 @@ class PyRunner:
         passados = 0
         for caso in ex.cases:
             esperado = self._run(ex.solution, caso, work)
-            if esperado is None or esperado.excedeu:
+            if esperado is None or esperado.excedeu or esperado.encheu:
                 report.add(Finding(
                     severity=Severity.BLOCKER,
                     title=L(f"A referência não corre: {caso.label()}",
@@ -461,6 +469,10 @@ class PyRunner:
                 ))
                 return report
 
+            if obtido.encheu:
+                report.add(self._sem_espaco(obtido, caso))
+                return report
+
             if obtido.excedeu:
                 canal = "stdout" if len(obtido.stdout) >= len(obtido.stderr) \
                     else "stderr"
@@ -481,6 +493,10 @@ class PyRunner:
                 return report
 
             divergencia = self._diff(esperado, obtido)
+            if divergencia and obtido.queixa_se_do_espaco \
+                    and self._rebentou(obtido):
+                report.add(self._sem_espaco(obtido, caso))
+                return report
             if divergencia and self._rebentou(obtido) \
                     and not self._rebentou(esperado):
                 report.add(self._excepcao(obtido, caso))
@@ -539,7 +555,8 @@ class PyRunner:
             argv, cwd=pasta, stdin=caso.stdin,
             timeout=CASE_TIMEOUT, env=env, limpo=True,
         )
-        if resultado.timed_out or resultado.crashed:
+        if resultado.timed_out or (resultado.crashed
+                                   and not resultado.encheu):
             return None
         return resultado
 
@@ -597,6 +614,17 @@ class PyRunner:
         """Whether Python stopped the program: an exception nobody caught, or a
         syntax error only seen on running (`return` outside a function)."""
         return resultado.status == 1 and bool(_ONDE.search(resultado.stderr))
+
+    @staticmethod
+    def _sem_espaco(obtido: runner.Result, caso: PyCase) -> Finding:
+        porque, procura = runner.sobre_o_espaco()
+        return Finding(
+            severity=Severity.FAIL,
+            title=L(f"Passou o limite de espaço: {caso.label()}",
+                    f"Over the space limit: {caso.label()}",
+                    f"Limite d'espace dépassée : {caso.label()}"),
+            why=porque, fix=procura, evidence=obtido.stderr[-600:],
+        )
 
     def _excepcao(self, obtido: runner.Result, caso: PyCase) -> Finding:
         """The interpreter's error, instead of «different output: (nothing)».

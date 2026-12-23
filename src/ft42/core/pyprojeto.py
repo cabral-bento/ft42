@@ -46,6 +46,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
+from .gravar import NaoSeLe, le
 from .idioma import L
 from .verdict import NOT_ASKED, Fault, Finding, Report, Severity
 
@@ -394,7 +395,7 @@ def fase_sintaxe(ctx: Ctx) -> bool:
     for caminho in _python_entregue(ctx):
         rel = str(caminho.relative_to(ctx.work))
         try:
-            texto = caminho.read_text(encoding="utf-8")
+            texto = le(caminho).decode("utf-8")
             #: Without this, a `"\d"` in the student's file wrote a warning
             #: over the report.
             with warnings.catch_warnings():
@@ -416,6 +417,14 @@ def fase_sintaxe(ctx: Ctx) -> bool:
                       "newer than 3.10, the subject does not guarantee it."),
                 file=rel, line=exc.lineno,
             ))
+        except (NaoSeLe, MemoryError, RecursionError) as exc:
+            #: Not a mistake of the student's: it is ft42 that does not read it.
+            ctx.report.leave_out("syntax", rel, L(
+                "não o li: ", "I did not read it: ", "je ne l'ai pas lu : ")
+                + (exc.strerror if isinstance(exc, NaoSeLe) else L(
+                    "é complexo demais para analisar",
+                    "it is too complex to analyse",
+                    "il est trop complexe à analyser")))
         except UnicodeDecodeError:
             ctx.report.add(Finding(
                 severity=Severity.FAIL,
@@ -758,9 +767,9 @@ def fase_projeto(ctx: Ctx) -> bool | None:
                       "`mypy .` with the subject's flags."),
             ))
         else:
-            from .project import make_targets
+            from .project import _read, make_targets
 
-            texto = makefile.read_text(errors="replace")
+            texto = _read(makefile)
             alvos, _, certo = make_targets(ctx.work, corre=False)
             falta = [r for r in regras if r not in alvos]
             if falta and not certo:
@@ -1049,6 +1058,8 @@ def _e_do_aluno(ctx: Ctx, pasta: Path, modulo: str) -> bool:
 
 def fase_exemplos(ctx: Ctx) -> bool | None:
     """The subject's examples. `None` when not one output was compared."""
+    from . import runner
+
     grupos: list[tuple[str, Path, Exercicio | None, tuple[Caso, ...]]] = [
         (f"ex{e.numero}", ctx.work / e.pasta.strip("/"), e, e.casos)
         for e in ctx.contrato.exercicios if e.casos]
@@ -1118,6 +1129,19 @@ def fase_exemplos(ctx: Ctx) -> bool | None:
                           "for more than the example gives."),
                     fix=L("Corre-o à mão com a entrada do exemplo.",
                           "Run it by hand with the example's input."),
+                ))
+                continue
+            if r.encheu or (rebentou and not caso.traceback
+                            and r.queixa_se_do_espaco):
+                porque, procura = runner.sobre_o_espaco()
+                ctx.report.add(Finding(
+                    severity=Severity.FAIL,
+                    title=L(f"{prefixo}`{descricao}` passou o limite de "
+                            "espaço",
+                            f"{prefixo}`{descricao}` went over the space limit",
+                            f"{prefixo}`{descricao}` a dépassé la limite "
+                            "d'espace"),
+                    why=porque, fix=procura, evidence=r.stderr[-1500:],
                 ))
                 continue
             falta_mod = re.search(r"ModuleNotFoundError: No module named "
@@ -1279,7 +1303,9 @@ def avalia(source: Path, subject, report: Report, contrato: ContratoPy, *,
     from .project import run_phases
     from .sandbox import Sandbox
 
-    with Sandbox(Path(source)) as work:
+    caixa = Sandbox(Path(source))
+    with caixa as work:
+        caixa.explica(report)
         ctx = Ctx(subject=subject, contrato=contrato, work=work, report=report)
         run_phases(PIPELINE, PHASE_IDS, ctx, report, proof=PROOF, only=only,
                    skip=skip, fail_fast=fail_fast, avisa=avisa)

@@ -626,6 +626,15 @@ class CRunner:
 
         got = self._execute(usr, case)
 
+        if got.encheu:
+            porque, procura = runner.sobre_o_espaco()
+            return Finding(
+                severity=Severity.FAIL,
+                title=L(f"{label}: o teu programa passou o limite de espaço",
+                    f"{label}: your program went over the space limit",
+                    f"{label} : ton programme a dépassé la limite d'espace"),
+                why=porque, fix=procura, evidence=self._args(case),
+            )
         if got.timed_out:
             return Finding(
                 severity=Severity.FAIL,

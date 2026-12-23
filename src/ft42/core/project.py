@@ -1344,7 +1344,17 @@ def check_functions(ctx: Context) -> bool | None:
             continue
 
         result = runner.run([alvo], cwd=build, timeout=30, jaula=ctx.work)
-        if result.crashed:
+        if result.encheu:
+            porque, procura = runner.sobre_o_espaco()
+            ctx.report.add(Finding(
+                severity=Severity.FAIL,
+                title=L(f"{nome}: passou o limite de espaço",
+                    f"{nome}: went over the space limit",
+                    f"{nome} : limite d'espace dépassée"),
+                why=porque, fix=procura,
+            ))
+            falhadas.append(nome)
+        elif result.crashed:
             ctx.report.add(Finding(
                 severity=Severity.FAIL,
                 title=L(f"{nome}: rebentou com SIG{result.signal_name}",
@@ -1857,7 +1867,9 @@ def evaluate(
                                 only=only, skip=skip, fail_fast=fail_fast,
                                 avisa=avisa)
 
-    with Sandbox(Path(source)) as work:
+    caixa = Sandbox(Path(source))
+    with caixa as work:
+        caixa.explica(report)
         harness = (DEFAULT_PROJECTS / subject.id / "harness")
         ctx = Context(subject=subject, source=Path(source), work=work,
                       report=report,

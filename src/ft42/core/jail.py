@@ -99,6 +99,44 @@ def _can_isolate(bwrap: str) -> bool:
     return proc.returncode == 0
 
 
+#: What the box's own folders may hold. They are memory: with no size, an
+#: answer that wrote file after file in `/tmp` took half of the machine's.
+_TMP_BYTES = 256 * 1024 ** 2
+_SHM_BYTES = 64 * 1024 ** 2
+
+#: Everything in the box that is memory gets a cap, or is closed: the root and
+#: `/dev` are `tmpfs` of bwrap's own, and were writable. `/dev/shm` stays, for
+#: semaphores and shared memory.
+_TETO_PASTAS = ("--size", str(_TMP_BYTES), "--tmpfs", "/tmp",
+                "--size", str(_SHM_BYTES), "--tmpfs", "/dev/shm")
+_TETO_FECHA = ("--remount-ro", "/dev", "--remount-ro", "/")
+
+
+@lru_cache(maxsize=None)
+def _can_cap(bwrap: str) -> bool:
+    """Whether this `bwrap` knows `--size`. Without it, all is as before."""
+    try:
+        return subprocess.run(
+            [bwrap, "--ro-bind", "/", "/", "--dev", "/dev", *_TETO_PASTAS,
+             *_TETO_FECHA, "--unshare-all", "--die-with-parent", "true"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        ).returncode == 0
+    except OSError:
+        return False
+
+
+def _pastas(bwrap: str, montagens: list[str], *, nativo: bool) -> list[str]:
+    """The box's `/tmp`, with `montagens` (the binds) on top of it.
+
+    For `ft42-jail` these go after its `--`: it hands what is there to `bwrap`
+    as it comes, after its own, so the binaries already out there get the caps
+    too. Its `/tmp` stays under this one, and so the binds are made again.
+    """
+    if _can_cap(bwrap):
+        return [*_TETO_PASTAS, *montagens, *_TETO_FECHA]
+    return [] if nativo else ["--tmpfs", "/tmp", *montagens]
+
+
 def available() -> Isolation:
     bwrap = shutil.which("bwrap")
     if bwrap and _can_isolate(bwrap):
@@ -721,6 +759,9 @@ def build_command(
     # whether or not the caller remembered to run with a clean environment.
     dentro = {**env, "HOME": str(workdir), "TMPDIR": str(workdir)}
 
+    #: The working folder is the ONLY thing of the person's that is writable.
+    montagens = ["--bind", str(workdir), str(workdir),
+                 "--ro-bind", str(script), "/tmp/resposta.sh"]
     native = _native()
     if native is not None:
         helper, bwrap = native
@@ -736,7 +777,8 @@ def build_command(
         ]
         for key, value in dentro.items():
             command += ["--setenv", f"{key}={value}"]
-        command += ["--", "bash", "/tmp/resposta.sh", *args]
+        command += ["--", *_pastas(bwrap, montagens, nativo=True),
+                    "bash", "/tmp/resposta.sh", *args]
         return command, env
 
     command = ["bwrap"]
@@ -754,10 +796,8 @@ def build_command(
     command += [
         "--proc", "/proc",
         "--dev", "/dev",
-        "--tmpfs", "/tmp",
-        # The working folder is the ONLY writable thing.
-        "--bind", str(workdir), str(workdir),
-        "--ro-bind", str(script), "/tmp/resposta.sh",
+        *_pastas(shutil.which("bwrap") or "bwrap", montagens,
+                 nativo=False),
         "--chdir", str(workdir),
         "--clearenv",          # empty the environment, then set only `dentro`
     ]
@@ -819,6 +859,11 @@ def envolve(
     if mode is Isolation.REDIRECTED:
         return list(argv), env
 
+    leitura = [str(extra) for extra in (Path(e).resolve() for e in so_leitura)
+               if extra.exists() and not str(extra).startswith(_SYSTEM_PATHS)]
+    montagens = [parte for extra in leitura
+                 for parte in ("--ro-bind", extra, extra)]
+    montagens += ["--bind", str(gravavel), str(gravavel)]
     native = _native()
     if native is not None:
         helper, bwrap = native
@@ -828,14 +873,12 @@ def envolve(
         command += ["--bwrap", bwrap, "--clearenv"]
         for key, value in env.items():
             command += ["--setenv", f"{key}={value}"]
-        for extra in so_leitura:
-            extra = Path(extra).resolve()
-            if extra.exists() and not str(extra).startswith(_SYSTEM_PATHS):
-                command += ["--ro", str(extra)]
+        for extra in leitura:
+            command += ["--ro", extra]
         command += [
             "--rw", str(gravavel),
             "--chdir", str(onde),
-            "--", *argv,
+            "--", *_pastas(bwrap, montagens, nativo=True), *argv,
         ]
         return command, env
 
@@ -848,13 +891,10 @@ def envolve(
             command += ["--symlink", str(source.readlink()), path]
         else:
             command += ["--ro-bind", path, path]
-    command += ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]
-    for extra in so_leitura:
-        extra = Path(extra).resolve()
-        if extra.exists() and not str(extra).startswith(_SYSTEM_PATHS):
-            command += ["--ro-bind", str(extra), str(extra)]
+    command += ["--proc", "/proc", "--dev", "/dev",
+                *_pastas(shutil.which("bwrap") or "bwrap", montagens,
+                         nativo=False)]
     command += [
-        "--bind", str(gravavel), str(gravavel),
         "--chdir", str(onde),
         "--clearenv",
     ]
