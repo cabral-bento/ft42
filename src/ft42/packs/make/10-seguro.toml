@@ -100,8 +100,9 @@ O `$(error)` dentro da receita só é avaliado quando a regra corre: um
 """
 [[exercise.case]]
 name = "recusa o vazio, apaga o certo"
-steps = ["make prepara", "make clean OBJ_DIR=", "make clean",
-         "test ! -e obj"]
+# An `rm` that always works: only a guard makes `clean` stop.
+setup = """mkdir falso && printf '#!/bin/sh\\nexit 0\\n' > falso/rm && chmod +x falso/rm"""
+steps = ["make prepara", "! PATH=$PWD/falso:$PATH make clean OBJ_DIR=", "make clean", "test ! -e obj"]
 compare = ["effect", "status"]
 
 [[exercise]]
@@ -303,7 +304,7 @@ a correr.
 [[exercise.case]]
 name = "instala numa pasta à parte"
 setup = """printf '#include <unistd.h>\\n\\nint\\tmain(void)\\n{\\n\\twrite(1, "ola\\\\n", 4);\\n\\treturn (0);\\n}\\n' > ola.c"""
-steps = ["make install DESTDIR=$PWD/pacote", "test -x pacote/usr/local/bin/ola && ./pacote/usr/local/bin/ola"]
+steps = ["make -s install DESTDIR=$PWD/pacote", "test -x pacote/usr/local/bin/ola && ./pacote/usr/local/bin/ola"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -463,6 +464,8 @@ dele:
 
 **Escreve o Makefile que gera o `versao.h` e compila o `prog`, de forma que
 mudar o `VERSAO` refaça o header e o programa.**
+
+O `main.c` compila-se para `main.o`, que depois se liga no `prog`.
 """
 solution = """NAME = prog
 CC = cc
@@ -501,7 +504,7 @@ depois da primeira compilação, e nessa altura o header já tinha de lá estar.
 name = "mudar a versão refaz tudo"
 setup = """printf '1\\n' > VERSAO
 printf '#include "versao.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn (VERSAO - 1);\\n}\\n' > main.c"""
-steps = ["make", "make", "sleep 1 && echo 2 > VERSAO", "make", "./prog; echo $?"]
+steps = ["make -s", "make -s", "sleep 1 && echo 2 > VERSAO", "make -s", "./prog; echo $?"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -516,6 +519,8 @@ pare com um erro antes de fazer seja o que for.** Senão, compila `prog` de
 `main.c`.
 
 Os passos: `make CC=ft42_sem_compilador` (falha) e `make` (compila).
+
+A paragem é logo ao ler o Makefile, antes de correr qualquer receita.
 """
 solution = """CC ?= cc
 CFLAGS = -Wall -Wextra -Werror
@@ -617,16 +622,11 @@ corre `make` duas vezes, toca num header, e lê o `clean`.
 """
 [[exercise.case]]
 name = "todas as defesas"
+# An `rm` that always works: only a guard makes `clean` stop.
 setup = """mkdir -p src inc
+mkdir falso && printf '#!/bin/sh\\nexit 0\\n' > falso/rm && chmod +x falso/rm
 printf '#ifndef UTIL_H\\n# define UTIL_H\\n\\nint\\tutil(void);\\n\\n#endif\\n' > inc/util.h
 printf '#include "util.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn (util());\\n}\\n' > src/main.c
 printf '#include "util.h"\\n\\nint\\tutil(void)\\n{\\n\\treturn (0);\\n}\\n' > src/util.c"""
-steps = [
-  "make",
-  "make",
-  "sleep 1 && touch inc/util.h",
-  "make",
-  "make clean OBJ_DIR=",
-  "make fclean",
-]
+steps = ["make", "make", "sleep 1 && touch inc/util.h", "make", "! PATH=$PWD/falso:$PATH make clean OBJ_DIR=", "make fclean"]
 compare = ["effect", "status"]

@@ -29,7 +29,9 @@ statement = '''
 The folder has files and subfolders.
 
 **Write the command that prints only the paths of the *folders*, starting from
-the current folder.**'''
+the current folder.**
+
+The current folder itself (`.`) counts too, and the output is not sorted.'''
 hints = ['''The type test is `-type`.''', '''`f` is a file, `d` is a folder (*directory*), `l` is a link.''', '''`find . -type d`''']
 explanation = '''
 `-type d` are folders, `-type f` are regular files, `-type l` are symbolic
@@ -46,7 +48,10 @@ id = "shell/113"
 title = '''Without going down'''
 statement = '''
 **Write the command that prints the `.txt` files of the current folder, without
-going into the subfolders.**'''
+going into the subfolders.**
+
+Use `find` starting from `.`: the paths come out as `./a.txt`. The output is not
+sorted.'''
 hints = ['''There is a test that limits how deep it goes.''', '''Depth 1 is "the current folder and nothing else".''', '''`find . -maxdepth 1 -name '*.txt'`''']
 explanation = '''
 `-maxdepth 1` is the starting folder and its direct children; `-maxdepth 0` is
@@ -110,7 +115,9 @@ The folder has three `.txt` files with different contents.
 **Write the command that prints the number of lines of each `.txt`**, using
 `find` and `wc -l` in one call per file.
 
-The form is `-exec comando {} \;`.'''
+The form is `-exec comando {} \;`.
+
+`find` starts from `.`, and the output is not sorted.'''
 hints = ['''The `-exec` action runs a command with the file found.''', '''`{}` is where the file name goes in.''', '''`\;` closes the `-exec`, and the backslash is so the shell does not eat it.''']
 explanation = '''
 `-exec cmd {} \;` runs the command **once per file**. `{}` is replaced by the
@@ -129,7 +136,9 @@ statement = '''
 With the same three files, **write the command that runs `wc -l` only once, with
 all the files at once.**
 
-The difference is in what closes the `-exec`.'''
+The difference is in what closes the `-exec`.
+
+`find` starts from `.`, and the output is not sorted.'''
 hints = ['''`\;` runs once per file; there is another way to close it.''', '''It is `+`, and it gathers the files into a single command line.''', '''`find . -name '*.txt' -exec wc -l {} +`''']
 explanation = '''
 `+` gathers the results into one call (or a few, if there are many files and the
@@ -154,7 +163,12 @@ The folder has a file called `o meu ficheiro.txt`, with spaces in the name.
 **Write the pipeline that counts the lines of each `.txt` with `xargs`, safe
 against spaces in names** — sorted, so the output is stable.
 
-The safe form uses the null separator on both sides.'''
+The safe form uses the null separator on both sides.
+
+The files are searched from `.`, and the sorting comes last, once the counts are
+there.
+
+A single `wc` call counts them all, so the `total` line shows too.'''
 hints = ['''`xargs` splits on spaces: a name with spaces breaks into two arguments.''', '''`find -print0` separates with a null byte, and `xargs -0` expects that separator.''', '''`find . -name '*.txt' -print0 | xargs -0 wc -l | sort`''']
 explanation = '''
 `\0` is the only byte that **cannot** appear in a file name — so it is the only
@@ -312,7 +326,9 @@ statement = '''
 The folder has a subfolder `projeto` with two files.
 
 **Write the command that creates the archive `copia.tar` with the `projeto`
-folder inside and then lists what ended up in the archive.**'''
+folder inside and then lists what ended up in the archive.**
+
+The list has only the names, without dates or permissions.'''
 hints = ['''`-c` creates and `-f` gives the name of the archive file.''', '''`-t` lists the contents of an archive.''', '''`tar -cf copia.tar projeto && tar -tf copia.tar`''']
 explanation = '''
 The three `tar` operations are `-c` (create), `-t` (list) and `-x` (extract),
@@ -379,7 +395,9 @@ statement = '''
 The folder has `antes.txt` and `depois.txt`, almost the same.
 
 **Write the command that shows the differences in unified format** — the format
-of patches and of `git`.'''
+of patches and of `git`.
+
+The exit code is the one `diff` gives.'''
 hints = ['''The command is `diff`.''', '''The unified format option is `-u`.''', '''`diff -u antes.txt depois.txt`''']
 explanation = '''
 In the unified format, lines with `-` go out, lines with `+` come in, unmarked

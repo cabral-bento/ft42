@@ -23,11 +23,13 @@ from .idioma import L
 
 import json
 import os
+import re
 import resource
 import shutil
 import signal
 import subprocess
 import tempfile
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -72,6 +74,16 @@ SEM_LIMITE_DE_MEMORIA = Limites(memoria=None)
 #: Whoever passes this is killed, and the output is cut.
 LIMITE_SAIDA = 8 * 1024 * 1024
 
+#: The most the folder an answer writes in may hold. `RLIMIT_FSIZE` caps each
+#: file and not their sum: a loop that writes file after file grew until the
+#: deadline, and where `/tmp` is memory it was the machine's memory.
+LIMITE_PASTA = _GiB
+
+#: How the system says that the space ran out, in English because every answer
+#: runs with `LC_ALL=C`.
+_SEM_ESPACO = re.compile(
+    r"No space left on device|File too large|File size limit exceeded")
+
 # The real exam flags. `-std=gnu17` is deliberate: several exercises follow the
 # official subject, which declares callbacks as `int (*cmp)()`. Up to C17 that
 # means "unspecified parameters"; from C23 on (the gcc 14+ default) it came to
@@ -108,6 +120,19 @@ class Result:
         return self.status == 0 and self.signal_name is None
 
     @property
+    def encheu(self) -> bool:
+        """It was stopped for the space it took: one file, or the folder."""
+        return self.signal_name == "XFSZ"
+
+    @property
+    def queixa_se_do_espaco(self) -> bool:
+        """The system told it that the space ran out.
+
+        Only to explain a failure already found: any program can print this.
+        """
+        return self.encheu or bool(_SEM_ESPACO.search(self.stderr))
+
+    @property
     def diagnosis(self) -> str:
         """A human explanation of what happened, empty if it went fine."""
         if self.excedeu:
@@ -118,6 +143,8 @@ class Result:
         if self.timed_out:
             return L("Nao terminou dentro do tempo limite. Normalmente e um loop infinito.",
                 "It did not finish within the time limit. Usually an infinite loop.")
+        if self.encheu:
+            return sobre_o_espaco()[0]
         if self.signal_name == "SEGV":
             return L("Segmentation fault: acesso a memoria invalida.",
                 "Segmentation fault: access to invalid memory.",
@@ -137,6 +164,46 @@ class Result:
                 f"Killed by signal SIG{self.signal_name}.",
                 f"Terminé par le signal SIG{self.signal_name}.")
         return ""
+
+
+def sobre_o_espaco() -> tuple[str, str]:
+    """Why an answer that filled its space failed, and what to look for."""
+    return (
+        L("Passou o limite de espaço em disco: 256 MB por ficheiro, 1 GB na "
+          "pasta de trabalho, 256 MB em `/tmp`.",
+          "It went over the disk space limit: 256 MB per file, 1 GB in the "
+          "working folder, 256 MB in `/tmp`.",
+          "La limite d'espace disque est dépassée : 256 Mo par fichier, 1 Go "
+          "dans le dossier de travail, 256 Mo dans `/tmp`."),
+        L("Procura um ciclo que escreve em ficheiros sem parar.",
+          "Look for a loop that keeps writing to files.",
+          "Cherche une boucle qui écrit dans des fichiers sans s'arrêter."),
+    )
+
+
+def talvez_o_espaco(result: Result) -> str:
+    """What to add to a failure when only the program's own words speak of
+    space; empty when they do not, or when it is certain (`encheu`).
+
+    It is a guess: `/dev/full`, or an `echo` of the same words, says it too.
+    """
+    if result.encheu or not result.queixa_se_do_espaco:
+        return ""
+    return L("Pode ter passado o limite de espaço em disco: 256 MB por "
+             "ficheiro, 1 GB na pasta de trabalho, 256 MB em `/tmp`.",
+             "It may have gone over the disk space limit: 256 MB per file, "
+             "1 GB in the working folder, 256 MB in `/tmp`.",
+             "La limite d'espace disque a peut-être été dépassée : 256 Mo par "
+             "fichier, 1 Go dans le dossier de travail, 256 Mo dans `/tmp`.")
+
+
+def com_talvez(porque: str, result: Result) -> str:
+    """`porque`, the reason of a failure, with that guess after it, if any."""
+    talvez = talvez_o_espaco(result)
+    if not talvez or not porque:
+        return porque or talvez
+    ponto = "" if porque.rstrip().endswith((".", "!", "?")) else "."
+    return f"{porque.rstrip()}{ponto} {talvez}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -201,6 +268,119 @@ def _aplica_limites(limites: Limites | None, cerca=None):
     return aplica
 
 
+def _ocupado(pasta: Path, teto: int, para: threading.Event) -> int:
+    """The bytes `pasta` takes on disk; stops counting past `teto`.
+
+    What is really taken, so a file with a hole counts for little. Each entry
+    costs something too: a million empty files are not free.
+    """
+    total = 0
+    por_ver = [os.fspath(pasta)]
+    while por_ver and total <= teto and not para.is_set():
+        try:
+            with os.scandir(por_ver.pop()) as entradas:
+                for entrada in entradas:
+                    try:
+                        info = entrada.stat(follow_symlinks=False)
+                    except OSError:
+                        continue  # deleted meanwhile
+                    total += info.st_blocks * 512 + 1024
+                    if entrada.is_dir(follow_symlinks=False):
+                        por_ver.append(entrada.path)
+        except OSError:
+            continue
+    return total
+
+
+class _Vigia:
+    """Watches the folder an answer writes in, while the answer runs.
+
+    `cheia` is set when it holds more than `LIMITE_PASTA`, and `ao_encher` is
+    called once. The first look is only after `PASSO`, so an answer that ends
+    at once pays nothing; and looking takes at most a twentieth of the time.
+    """
+
+    PASSO = 0.1
+
+    def __init__(self, pasta: Path | None, ao_encher=None) -> None:
+        self.cheia = threading.Event()
+        self._fim = threading.Event()
+        self._pasta = pasta
+        self._ao_encher = ao_encher
+        self._fio = threading.Thread(target=self._vigia, daemon=True)
+
+    def __enter__(self) -> _Vigia:
+        if self._pasta is not None:
+            self._fio.start()
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self._fim.set()
+        if self._pasta is not None:
+            self._fio.join()
+
+    def _vigia(self) -> None:
+        import time
+
+        espera = self.PASSO
+        while not self._fim.wait(espera):
+            inicio = time.monotonic()
+            if _ocupado(self._pasta, LIMITE_PASTA, self._fim) > LIMITE_PASTA:
+                self.cheia.set()
+                if self._ao_encher is not None:
+                    self._ao_encher()
+                return
+            espera = max(self.PASSO, 20 * (time.monotonic() - inicio))
+
+
+def _parou_por_espaco(stdout: str, stderr: str) -> Result:
+    """The same as a program the kernel stops for a file that is too big.
+
+    The reason goes to stderr too, for whoever shows it and not `diagnosis`.
+    """
+    return Result(status=128 + signal.SIGXFSZ, stdout=stdout,
+                  stderr=f"{stderr}\nft42: {sobre_o_espaco()[0]}\n",
+                  signal_name="XFSZ")
+
+
+def _mata_grupo(lider: int) -> None:
+    """Kills at once the group that `lider` leads; if it leads none, nothing."""
+    try:
+        if lider > 1 and os.getpgid(lider) == lider != os.getpgrp():
+            os.killpg(lider, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def _mata_filho(supervisor: int) -> None:
+    """Kills the group of the answer that `ft42-jail` is running, and only it.
+
+    The binary puts the answer in a session of its own, so the child leads its
+    group. Anything that does not look like that is left alone: the deadline is
+    still there.
+    """
+    try:
+        filhos = Path(f"/proc/{supervisor}/task/{supervisor}/children"
+                      ).read_text().split()
+    except OSError:
+        return
+    for filho in map(int, filhos):
+        _mata_grupo(filho)
+
+
+def _abandona(supervisor: subprocess.Popen) -> None:
+    """Kills `ft42-jail` and the answer it runs, the answer first.
+
+    With the supervisor dead nobody knows whose the answer is: without `bwrap`
+    it went on writing, with no deadline. Stopped, it cannot start one now.
+    """
+    if supervisor.poll() is None:
+        supervisor.send_signal(signal.SIGSTOP)
+        _mata_filho(supervisor.pid)
+        _mata_grupo(supervisor.pid)
+        supervisor.kill()
+
+
 class _HelperUnavailable(Exception):
     """The native supervisor could not be used; fall back to the Python path."""
 
@@ -235,6 +415,7 @@ def _run_via_helper(
     limites: Limites | None,
     full_env: dict[str, str],
     cerca=None,
+    vigiada: Path | None = None,
 ) -> Result:
     """Delegates one run to `ft42-jail`, mapping its JSON back to a `Result`.
 
@@ -262,26 +443,38 @@ def _run_via_helper(
                 hv += ["--max-file-size", str(limites.ficheiro)]
         hv += ["--", *command]
         try:
-            proc = subprocess.run(
+            proc = subprocess.Popen(
                 hv,
-                input=(stdin.encode("utf-8", "replace")
-                       if stdin is not None else b""),
+                stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 env=full_env,
                 #: The helper inherits it and passes it on, so the binary does
                 #: not have to know about it.
                 preexec_fn=cerca,
+                #: The terminal gives a Ctrl-C to the whole group. The helper
+                #: died of it before ft42 could ask it which was the answer.
+                start_new_session=True,
+            )
+        except OSError as exc:
+            raise _HelperUnavailable from exc
+        with proc, _Vigia(vigiada, lambda: _mata_filho(proc.pid)) as vigia:
+            try:
                 #: The helper enforces the real timeout; this is only a net for
                 #: a helper that hangs, and then we fall back to Python.
-                timeout=timeout + 15,
-            )
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise _HelperUnavailable from exc
+                saida, _ = proc.communicate(
+                    stdin.encode("utf-8", "replace")
+                    if stdin is not None else b"", timeout=timeout + 15)
+            except subprocess.TimeoutExpired as exc:
+                _abandona(proc)
+                raise _HelperUnavailable from exc
+            except BaseException:  # Ctrl-C
+                _abandona(proc)
+                raise
         if proc.returncode == 2:  # the helper's own usage/bug error
             raise _HelperUnavailable
         try:
-            info = json.loads(proc.stdout.decode("utf-8", "replace").strip()
+            info = json.loads(saida.decode("utf-8", "replace").strip()
                               or "{}")
         except json.JSONDecodeError as exc:
             raise _HelperUnavailable from exc
@@ -294,6 +487,8 @@ def _run_via_helper(
 
         out, err = _read(out_f), _read(err_f)
 
+    if vigia.cheia.is_set():
+        return _parou_por_espaco(out, err)
     if info.get("spawn_error"):
         return Result(status=127, stdout="", stderr=err)
     if info.get("timed_out"):
@@ -337,6 +532,9 @@ def run(
     `limites` puts a memory and file-size cap on the child (see `Limites`). The
     default serves everything the course needs; `SEM_LIMITE_DE_MEMORIA` is
     passed to run a binary with AddressSanitizer, and `None` to limit nothing.
+
+    Someone's code also has its working folder watched: past `LIMITE_PASTA` it
+    is stopped, and `Result.encheu` says so.
     """
     command = [str(a) for a in argv]
     if jaula is not None:
@@ -348,6 +546,9 @@ def run(
     full_env = dict(env or {}) if limpo else {**os.environ, **(env or {})}
     if limpo and "PATH" not in full_env:
         full_env["PATH"] = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+    vigiada = (Path(jaula) if jaula is not None
+               else Path(cwd) if limpo and cwd is not None else None)
 
     #: Someone's code with no box around it: at least its signals stay inside.
     cerca = None
@@ -365,7 +566,7 @@ def run(
         try:
             return _run_via_helper(
                 helper, command, cwd, stdin, timeout, limites, full_env,
-                cerca)
+                cerca, vigiada)
         except _HelperUnavailable:
             pass
 
@@ -383,18 +584,25 @@ def run(
     except (OSError, FileNotFoundError) as exc:
         return Result(status=127, stdout="", stderr=str(exc))
 
-    return _espera(process, stdin, timeout)
+    try:
+        with _Vigia(vigiada) as vigia:
+            return _espera(process, stdin, timeout, vigia.cheia)
+    except BaseException:  # Ctrl-C: the answer has a session of its own
+        if process.poll() is None:
+            _mata_grupo(process.pid)
+            process.wait()
+        raise
 
 
 def _espera(process: subprocess.Popen, stdin: str | None,
-            timeout: float) -> Result:
-    """Reads both channels with a cap, and kills the group on timeout or overflow.
+            timeout: float, cheia: threading.Event) -> Result:
+    """Reads both channels with a cap, and kills the group on timeout, on
+    overflow, or when the folder is full (`cheia`).
 
     Instead of `communicate()`, which keeps everything: two threads read in
     chunks and stop keeping at `LIMITE_SAIDA`. Passing the limit kills the
     group, like the timeout.
     """
-    import threading
     import time
 
     partes: dict[str, list[bytes]] = {"out": [], "err": []}
@@ -431,7 +639,7 @@ def _espera(process: subprocess.Popen, stdin: str | None,
     limite = time.monotonic() + timeout
     expirou = False
     while process.poll() is None:
-        if excedeu.is_set():
+        if excedeu.is_set() or cheia.is_set():
             break
         if time.monotonic() >= limite:
             expirou = True
@@ -450,6 +658,8 @@ def _espera(process: subprocess.Popen, stdin: str | None,
     def texto(nome: str) -> str:
         return b"".join(partes[nome]).decode("utf-8", "replace")
 
+    if cheia.is_set():
+        return _parou_por_espaco(texto("out"), texto("err"))
     if expirou:
         return Result(status=124, stdout=texto("out"), stderr=texto("err"),
                       signal_name="TIMEOUT")

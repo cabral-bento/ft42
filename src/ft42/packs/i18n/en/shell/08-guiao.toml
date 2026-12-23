@@ -23,8 +23,10 @@ cases = ['''name with spaces''']
 id = "shell/142"
 title = '''Single and double quotes'''
 statement = '''
-With `nome=ana` already set, **print two lines**: the first with `ola ana` using
-double quotes, the second with `ola $nome` **literally** using single quotes.'''
+With `nome=ana`, **print two lines**: the first with `ola ana` using
+double quotes, the second with `ola $nome` **literally** using single quotes.
+
+Nothing is set for you: your answer starts with `nome=ana`.'''
 hints = ['''Double quotes expand variables; single quotes expand nothing.''', '''The second line has to print `$nome` as it is.''', '''`echo "ola $nome"` and `echo 'ola $nome'`.''']
 explanation = '''
 **Double** quotes: expand `$var`, `$(command)` and `\`; protect spaces and
@@ -117,7 +119,9 @@ statement = '''
 With `a=ola` and `b=ola`, **print `iguais` if the two variables have the same
 text and `diferentes` if not.**
 
-Use `if [ ... ]` — with all the spaces.'''
+Use `if [ ... ]` — with all the spaces.
+
+Nothing is set for you: your answer starts with `a=ola` and `b=ola`.'''
 hints = ['''`[` is a **command**: it needs spaces after it and before the `]`.''', '''Text comparison is a single `=`.''', '''`if [ "$a" = "$b" ]; then ... else ... fi`''']
 explanation = '''
 `[` is a program (and also a builtin), not syntax. Hence the mandatory spaces:
@@ -138,7 +142,9 @@ statement = '''
 With `n=7`, **print `grande` if the number is greater than 5 and `pequeno` if
 not.**
 
-Number comparison has its own operators.'''
+Number comparison has its own operators.
+
+Nothing is set for you: your answer starts with `n=7`.'''
 hints = ['''For numbers, `[` uses `-eq`, `-ne`, `-lt`, `-le`, `-gt`, `-ge`.''', '''"Greater than" is `-gt`.''', '''`if [ "$n" -gt 5 ]; then`''']
 explanation = '''
 Two sets of operators for two different things: `=` and `!=` compare **text**,
@@ -177,7 +183,9 @@ id = "shell/150"
 title = '''Three paths'''
 statement = '''
 With `n=0`, **print `positivo`, `negativo` or `zero`** depending on the value,
-using `if`, `elif` and `else`.'''
+using `if`, `elif` and `else`.
+
+Nothing is set for you: your answer starts with `n=0`.'''
 hints = ['''The middle word is `elif`, not `else if`.''', '''Each branch has its own `[ ... ]`.''', '''The final `else` catches the rest: the zero.''']
 explanation = '''
 `elif` is one word, and the block always closes with `fi` — which is `if`
@@ -382,7 +390,9 @@ statement = '''
 With `x=fora` set beforehand, **define a function that puts `x=dentro` in a
 `local` variable and prints its value; call it and then print the outer `x`.**
 
-The output is `dentro` and then `fora`.'''
+The output is `dentro` and then `fora`.
+
+Nothing is set for you: your answer starts with `x=fora`.'''
 hints = ['''Without `local`, the function spoils the outer variable.''', '''The declaration is `local x=dentro`, inside the function.''', '''After the call, the outer `x` must still be `fora`.''']
 explanation = '''
 Shell variables are **global** by default: a function that uses `i` as a counter
@@ -572,7 +582,9 @@ the length of the path.
     main.c
     src
     src/main.o
-    10'''
+    10
+
+Nothing is set for you: your answer starts with `f="src/main.c"`.'''
 hints = ['''`#` cuts from the start and `%` cuts from the end; doubled they mean "as much as possible".''', '''`${f##*/}` removes everything up to the last slash — it is `basename`.''', '''`${#f}` is the length.''']
 explanation = '''
 Four operations that save four processes. The rule for which side is which: on
@@ -598,7 +610,9 @@ With `s="a-b-c"`, **print two lines**: the text with the **first** `-` replaced
 by `_`, and with **every** `-` replaced by `_`.
 
     a_b-c
-    a_b_c'''
+    a_b_c
+
+Nothing is set for you: your answer starts with `s="a-b-c"`.'''
 hints = ['''The form is `${var/what/with-what}`.''', '''With one slash, it replaces the first; with two, all of them.''', '''`${s/-/_}` and `${s//-/_}`.''']
 explanation = '''
 It is `sed 's/a/b/'` and `sed 's/a/b/g'` without starting a process — and the
@@ -621,7 +635,9 @@ the remainder — all with `$(( ))`.
 
     9
     3
-    1'''
+    1
+
+Nothing is set for you: your answer starts with `a=7` and `b=2`.'''
 hints = ['''Inside `$(( ))` you do not need the `$` on variables.''', '''The operators are C's: `+ - * / %`.''', '''`echo "$(( a + b ))"`''']
 explanation = '''
 `$(( ))` is the shell's arithmetic: integers, C operators, and no process
@@ -664,7 +680,9 @@ With `x=fora`, **print two lines**: the value of `x` after changing it inside a
 **subshell** `( x=dentro )`, and the value after changing it inside a grouping
 `{ x=dentro; }`.
 
-The output is `fora` and `dentro`.'''
+The output is `fora` and `dentro`.
+
+Nothing is set for you: your answer starts with `x=fora`.'''
 hints = ['''Parentheses create a **child process**: what changes there does not come out.''', '''Braces group commands in the same shell.''', '''Braces need spaces and a `;` before the closing one.''']
 explanation = '''
 `( ... )` runs in a subshell: variables, `cd` and redirections do not come out of

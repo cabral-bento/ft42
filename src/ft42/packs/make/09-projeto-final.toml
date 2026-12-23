@@ -20,6 +20,8 @@ e o `bonus` constrói o `pipex_bonus` com a outra fonte** — dois binários
 diferentes, cada um com o seu `main`.
 
 Os passos correm `make`, `make bonus` e `make fclean`.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
 """
 solution = """NAME = pipex
 BONUS_NAME = pipex_bonus
@@ -90,8 +92,10 @@ A pasta tem `src/main.c`, `inc/cub3d.h` e `mlx/` (com `libmlx.a` e
 `-Lmlx -lmlx -lm` na ligação, e as cinco regras.
 
 Os passos correm `make`, `make` e `make fclean`.
+
+O programa chama-se `cub3D`.
 """
-solution = """NAME = cub3d
+solution = """NAME = cub3D
 CC = cc
 CFLAGS = -Wall -Wextra -Werror -Iinc -Imlx
 MLX = -Lmlx -lmlx -lm
@@ -156,8 +160,10 @@ A pasta tem `src/main.cpp`, `src/Dog.cpp` e `inc/Dog.hpp`.
 `-MMD -MP` e `-include` dos `.d`.
 
 Os passos correm `make`, `make`, `touch inc/Dog.hpp && make` e `make fclean`.
+
+O programa chama-se `programa`.
 """
-solution = """NAME = animais
+solution = """NAME = programa
 CXX = c++
 CXXFLAGS = -Wall -Wextra -Werror -std=c++98 -Iinc -MMD -MP
 SRCS = src/main.cpp src/Dog.cpp
@@ -221,6 +227,8 @@ A pasta tem `src/main.c`, `src/parse/arg.c` e `src/exec/run.c`, com
 pastas** e os objectos espelhados em `obj/`.
 
 Os passos correm `make`, `make` e `make fclean`.
+
+O programa chama-se `minishell`.
 """
 solution = """NAME = minishell
 CC = cc
@@ -286,6 +294,9 @@ A pasta tem `main.c`.
 `$(PREFIX)/bin`**, com `PREFIX ?= destino`, criando a pasta se não existir.
 
 Os passos correm `make`, `make install` e um `ls destino/bin`.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -332,7 +343,7 @@ qualquer projeto fora da escola o tem.
 """
 [[exercise.case]]
 setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
-steps = ["make", "make install", "ls destino/bin", "make fclean"]
+steps = ["make -s", "make -s install", "ls destino/bin"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -345,10 +356,13 @@ statement = """
 A pasta tem `main.c`, `util.c` e `libft.h`.
 
 **Escreve um Makefile com um alvo `dist` que crie `fontes.tar` com as fontes e
-os headers** — e **só** isso, sem objectos nem binário — e depois liste o
-conteúdo do arquivo.
+os headers** — sem objectos nem binário. Os nomes aparecem
+sem `./`, e o Makefile não entra.
 
-Os passos correm `make`, `make dist` e `tar -tf fontes.tar`.
+Os passos correm `make`, `make dist` e `tar -tf fontes.tar | sort`.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -363,7 +377,7 @@ $(NAME): $(OBJS)
 \t$(CC) $(CFLAGS) $(OBJS) -o $@
 
 dist:
-\ttar -cf fontes.tar $(SRCS) $(HEADERS) Makefile
+\ttar -cf fontes.tar $(SRCS) $(HEADERS)
 
 %.o: %.c $(HEADERS)
 \t$(CC) $(CFLAGS) -c $< -o $@
@@ -377,14 +391,14 @@ fclean: clean
 .PHONY: all dist clean fclean"""
 hints = [
   "O `tar -cf` recebe a lista de ficheiros a arquivar.",
-  "As variáveis já têm essa lista: `$(SRCS) $(HEADERS) Makefile`.",
+  "As variáveis já têm essa lista: `$(SRCS) $(HEADERS)`.",
 ]
 explanation = """
 O `dist` mostra o valor de ter as listas em variáveis: o arquivo
 inclui exactamente o que o projeto **é**, e não o que está na pasta.
 
 Um `tar -cf fontes.tar *` levaria objectos, binários, ficheiros temporários e o
-`.git`. Com as variáveis, o arquivo tem as fontes, os headers e o Makefile — e
+`.git`. Com as variáveis, o arquivo tem as fontes e os headers — e
 nada mais.
 
 É o mesmo princípio do `clean` que apaga `$(OBJS)` em vez de `*.o`: o Makefile
@@ -394,7 +408,7 @@ sabe o que é do projeto, e usar essa informação é mais seguro do que um glob
 setup = """printf '#ifndef LIBFT_H\\n# define LIBFT_H\\n\\nint\\tutil(void);\\n\\n#endif\\n' > libft.h
 printf '#include "libft.h"\\n\\nint\\tutil(void)\\n{\\n\\treturn (0);\\n}\\n' > util.c
 printf '#include "libft.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn (util());\\n}\\n' > main.c"""
-steps = ["make", "make dist", "tar -tf fontes.tar", "make fclean"]
+steps = ["make -s", "make -s dist > /dev/null", "tar -tf fontes.tar | sort"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -572,6 +586,9 @@ A pasta tem `main.c`.
 últimos a forçar a reconstrução com `re`.
 
 Os passos correm `make`, `make debug`, `make sanitize` e `make fclean`.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -638,6 +655,9 @@ A pasta tem `main.c`.
 obrigatórias não se perderem, e `uname` para decidir se acrescenta `-lm`.
 
 Os passos correm `make` e `make CC=cc`.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta. Os passos correm também `make fclean`.
 """
 solution = """CC ?= cc
 override CFLAGS += -Wall -Wextra -Werror
@@ -707,6 +727,8 @@ biblioteca e Makefile).
 
 Os passos correm `make`, `make`, `touch inc/prog.h && make`, `make -j4` e
 `make fclean`.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -882,6 +904,8 @@ A pasta tem `src/main.cpp`, `src/Animal.cpp`, `src/Dog.cpp` e
 
 Os passos correm `make`, `make`, `touch inc/Animal.hpp && make` e
 `make fclean`.
+
+O programa chama-se `animais`.
 """
 solution = """NAME = animais
 CXX = c++
@@ -952,6 +976,9 @@ A pasta tem `main.c` (que usa uma função de bónus da libft) e
 porque o programa precisa das funções de lista — e ligada no fim.
 
 Os passos correm `make`, `make` e `make fclean`.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -1028,7 +1055,7 @@ fclean: clean
 
 .PHONY: all bonus clean fclean
 FIM
-printf '#include "libft.h"\\n\\nint\\tmain(void)\\n{\\n\\tt_list\\t*no;\\n\\n\\tno = ft_lstnew(NULL);\\n\\tif (!no)\\n\\t\\treturn (1);\\n\\treturn (0);\\n}\\n' > main.c"""
+printf '#include "libft/libft.h"\\n\\nint\\tmain(void)\\n{\\n\\tt_list\\t*no;\\n\\n\\tno = ft_lstnew(NULL);\\n\\tif (!no)\\n\\t\\treturn (1);\\n\\treturn (0);\\n}\\n' > main.c"""
 steps = ["make", "make", "make fclean"]
 
 [[exercise]]
@@ -1045,6 +1072,9 @@ A pasta tem `a.c` e `b.c`, cada um com o seu `main`.
 `$(SRC)`.
 
 Os passos correm `make`, `make NAME=b` e `make fclean NAME=b`.
+
+O `$(SRC)` compila-se primeiro para um `.o`, que depois se liga. O `fclean`
+apaga o `.o` e o binário.
 """
 solution = """NAME ?= a
 SRC ?= $(NAME).c
@@ -1103,6 +1133,9 @@ não há `.o` na pasta.
 No fim imprime `problemas: N` e sai com `0` se N for zero.
 
 Corre-o depois de um `make fclean`.
+
+As três linhas acabam em `fontes`, `header` e `sem .o`, por esta ordem: a
+primeira é `ok: fontes` ou `falta: fontes`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1121,13 +1154,13 @@ $(NAME): $(OBJS)
 
 verificar:
 \t@problemas=0; \\
-\tfor f in $(SRCS) $(HEADERS); do \\
-\t\tif [ -f "$$f" ]; then echo "ok: $$f"; \\
-\t\telse echo "falta: $$f"; problemas=$$((problemas + 1)); fi; \\
-\tdone; \\
+\tif ls $(SRCS) >/dev/null 2>&1; then echo "ok: fontes"; \\
+\telse echo "falta: fontes"; problemas=$$((problemas + 1)); fi; \\
+\tif ls $(HEADERS) >/dev/null 2>&1; then echo "ok: header"; \\
+\telse echo "falta: header"; problemas=$$((problemas + 1)); fi; \\
 \tif ls *.o >/dev/null 2>&1; then \\
-\t\techo "falta: sem objectos"; problemas=$$((problemas + 1)); \\
-\telse echo "ok: sem objectos"; fi; \\
+\t\techo "falta: sem .o"; problemas=$$((problemas + 1)); \\
+\telse echo "ok: sem .o"; fi; \\
 \techo "problemas: $$problemas"; \\
 \t[ "$$problemas" -eq 0 ]
 
@@ -1139,7 +1172,7 @@ fclean: clean
 
 .PHONY: all verificar clean fclean"""
 hints = [
-  "Um ciclo de shell sobre `$(SRCS) $(HEADERS)` com um `[ -f ]` por cada.",
+  "O `ls $(SRCS)` com a saída calada só dá `0` se existirem todas; o `$(HEADERS)` verifica-se da mesma forma.",
   "O `ls *.o` com os erros calados responde «há objectos?» pelo código de saída.",
   "A última linha é um teste: o código dele passa a ser o do alvo.",
 ]
@@ -1178,6 +1211,8 @@ A pasta tem `main.c`.
 outro.
 
 Os passos correm `make`, `make DEBUG=1`, `make` (nada a fazer) e `make fclean`.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1378,10 +1413,13 @@ A pasta tem `util.c` (com uma função `dobro`) e `teste.c` (com um
 falhe se o teste falhar.
 
 Os passos correm `make test` e `make fclean`.
+
+O programa de teste chama-se `teste`. Cada `.c` dá um `.o` com o mesmo nome, na
+mesma pasta.
 """
 solution = """CC = cc
 CFLAGS = -Wall -Wextra -Werror
-TESTE = teste_bin
+TESTE = teste
 
 test: $(TESTE)
 \t./$(TESTE)
@@ -1432,10 +1470,13 @@ A mesma estrutura, mas o `util.c` está **errado** (devolve `n * 3`).
 
 **Escreve o mesmo Makefile com o alvo `test`** — e o `make test` tem de
 falhar.
+
+O programa de teste chama-se `teste`. Cada `.c` dá um `.o` com o mesmo nome, na
+mesma pasta.
 """
 solution = """CC = cc
 CFLAGS = -Wall -Wextra -Werror
-TESTE = teste_bin
+TESTE = teste
 
 test: $(TESTE)
 \t./$(TESTE)
@@ -1487,6 +1528,8 @@ A pasta tem `main.c`.
 `Makefile`** — para que mudar as flags recompile tudo.
 
 Os passos correm `make`, `make`, `touch Makefile && make` e `make fclean`.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1550,6 +1593,8 @@ A pasta tem `src/a.c`, `src/b.c`, `src/c.c`, `src/main.c` e
 
 Os passos correm `make -j4`, `make`, `touch inc/prog.h && make -j4` e
 `make fclean`.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1627,6 +1672,8 @@ A pasta tem `src/main.c`, `src/util.c`, `inc/prog.h` e `libft/`
 
 Os passos correm `make`, `make`, `touch inc/prog.h && make`, `make norm`,
 `make -j4`, `make clean`, `make fclean` e `make re`.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc

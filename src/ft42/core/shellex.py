@@ -628,6 +628,20 @@ class ShellRunner:
                 )
 
             finding = self._compare(case, label, reference, student)
+            if finding is not None and student.result.encheu:
+                porque, procura = runner.sobre_o_espaco()
+                finding = replace(
+                    finding, why=porque, fix=procura,
+                    title=L(f"{label}: o teu comando passou o limite de "
+                            "espaço",
+                            f"{label}: your command went over the space limit",
+                            f"{label} : ta commande a dépassé la limite "
+                            "d'espace"),
+                    evidence=student.result.stderr[-600:])
+            elif finding is not None:
+                #: It went on after that: what failed is still what failed.
+                finding = replace(finding, why=runner.com_talvez(
+                    finding.why, student.result))
             if finding is None and COUNTERPROOF \
                     and len(self.exercise.cases) == 1:
                 finding = self._counterproof(answer, case, label, workdir,

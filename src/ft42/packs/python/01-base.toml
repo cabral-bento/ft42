@@ -495,7 +495,8 @@ Com um número ímpar de elementos, é o do meio. Com um número par, é a médi
 dois do meio. Com a lista vazia, devolve `None`.
 
 O programa lê números do stdin (um por linha) e imprime a mediana. Sem nenhum
-número na entrada, imprime `vazio`.
+número na entrada, imprime `vazio`. Um resultado inteiro escreve-se sem `.0`: `2`, e
+não `2.0`.
 
     $ printf '3\\n1\\n2\\n' | python3 mediana.py
     2

@@ -158,6 +158,8 @@ class StepResult:
     stderr: str = ""
     excedeu: bool = False
     """It wrote without end, and ft42 stopped it."""
+    sem_espaco: str = ""
+    """What to say when the system told it that the space ran out."""
     built: dict[str, str] = field(default_factory=dict)
     """What each file is, for the ones a compiler or `ar` made."""
 
@@ -275,6 +277,7 @@ def _run_steps(
                 signal=result.signal_name,
                 stderr=result.stderr,
                 excedeu=result.excedeu,
+                sem_espaco=runner.talvez_o_espaco(result),
                 built=after.built,
             )
         )
@@ -422,159 +425,211 @@ class MakeRunner:
             where = L(f"{label}, passo {step} (`{got.command}`)",
                       f"{label}, step {step} (`{got.command}`)",
                       f"{label}, étape {step} (`{got.command}`)")
+            finding = self._compare_step(case, where, want, got, emptied)
+            if finding is not None and got.sem_espaco and got.signal is None:
+                #: It went on after that: what failed is still what failed.
+                finding = replace(finding, why=(
+                    f"{finding.why}\n{got.sem_espaco}").strip())
+            if finding is not None:
+                return finding
+        return None
 
-            if got.signal is not None:
+    def _compare_step(
+        self,
+        case: MakeCase,
+        where: str,
+        want: StepResult,
+        got: StepResult,
+        emptied: set[str],
+    ) -> Finding | None:
+        """`emptied` goes from step to step, and this adds to it."""
+        if got.signal == "XFSZ":
+            porque, procura = runner.sobre_o_espaco()
+            return Finding(
+                severity=Severity.FAIL,
+                title=L(f"{where}: passou o limite de espaço",
+                        f"{where}: it went over the space limit",
+                        f"{where} : la limite d'espace est dépassée"),
+                why=porque,
+                fix=procura,
+                evidence=got.saida,
+            )
+
+        if got.signal is not None:
+            return Finding(
+                severity=Severity.FAIL,
+                title=L(f"{where}: o make não terminou bem",
+                    f"{where}: make did not end cleanly"),
+                why=(
+                    L("Não terminou dentro do tempo limite — um alvo que "
+                    "depende de si próprio costuma ser a causa.",
+                        "It did not finish within the time limit — a target that "
+                        "depends on itself is the usual cause.")
+                    if got.signal == "TIMEOUT"
+                    else L(f"Terminou pelo sinal SIG{got.signal}.",
+                        f"It ended by signal SIG{got.signal}.")
+                ),
+                fix=L("Procura dependências circulares entre os teus alvos.",
+                    "Look for circular dependencies between your targets."),
+            )
+
+        #: Before the exit code, which is ours and not make's: «expected 0,
+        #: got 125» spoke of a code nobody wrote.
+        if got.excedeu:
+            canal = "stdout" if len(got.stdout) >= len(got.stderr) \
+                else "stderr"
+            return Finding(
+                severity=Severity.FAIL,
+                title=L(f"{where}: o teu Makefile não para de escrever",
+                        f"{where}: your Makefile never stops writing",
+                        f"{where} : ton Makefile n'arrête pas d'écrire"),
+                why=L(f"Escreveu mais de {runner.LIMITE_SAIDA // 2**20} "
+                      "MiB e foi parado.",
+                      f"It wrote more than {runner.LIMITE_SAIDA // 2**20} "
+                      "MiB and was stopped.",
+                      f"Il a écrit plus de {runner.LIMITE_SAIDA // 2**20} "
+                      "Mio et a été arrêté."),
+                fix=L("Procura um ciclo sem fim: um alvo que chama o "
+                      "`make` para ele próprio, ou um comando que repete "
+                      "até alguém o parar (`yes`).",
+                      "Look for an endless loop: a target that calls "
+                      "`make` for itself, or a command that repeats until "
+                      "someone stops it (`yes`).",
+                      "Cherche une boucle sans fin : une cible qui "
+                      "rappelle `make` pour elle-même, ou une commande "
+                      "qui se répète jusqu'à ce qu'on l'arrête (`yes`)."),
+                evidence=comparacao(getattr(want, canal),
+                                    getattr(got, canal)),
+            )
+
+        if ("status" in case.compare and got.status != want.status
+                and not _RUNS_MAKE.search(got.command)):
+            title, why, fix = _command_failed(want, got)
+            return Finding(
+                severity=Severity.FAIL,
+                title=f"{where}: {title}",
+                why=why,
+                fix=fix,
+                evidence=got.saida,
+            )
+
+        refuses = _HAS_TO_REFUSE.match(got.command.strip())
+        if ("status" in case.compare and refuses
+                and want.status == 0 != got.status):
+            return Finding(
+                severity=Severity.FAIL,
+                title=L(f"{where}: o make devia ter recusado",
+                        f"{where}: make should have refused",
+                        f"{where} : make aurait dû refuser"),
+                why=L(f"`{refuses[1]}` tinha de parar com um erro, e o make "
+                      "acabou sem erro nenhum.",
+                      f"`{refuses[1]}` had to stop with an error, and make "
+                      "ended without any.",
+                      f"`{refuses[1]}` devait s'arrêter avec une erreur, et "
+                      "make a fini sans aucune."),
+                fix=L("O enunciado diz quando o Makefile tem de recusar: "
+                      "`$(error texto)` pára o make.",
+                      "The statement says when the Makefile has to refuse: "
+                      "`$(error text)` stops make.",
+                      "L'énoncé dit quand le Makefile doit refuser : "
+                      "`$(error texte)` arrête make."),
+                evidence=got.saida,
+            )
+
+        if "status" in case.compare and got.status != want.status:
+            return Finding(
+                severity=Severity.FAIL,
+                title=L(f"{where}: código de saída errado",
+                    f"{where}: wrong exit code"),
+                why=(
+                    L(f"Esperava {want.status}, veio {got.status}. "
+                    + ("O make falhou." if got.status else
+                       "O make devia ter falhado e não falhou."),
+                        f"Expected {want.status}, got {got.status}. "
+                        + ("make failed." if got.status else
+                        "make should have failed and did not."))
+                ),
+                fix=L("Lê a mensagem do make; ela diz qual a regra em falta.",
+                    "Read make's message; it says which rule is missing."),
+                evidence=got.saida,
+            )
+
+        if ("status" in case.compare and want.status != 0
+                and not _same_reason(want, got,
+                                     self.exercise.statement)):
+            return Finding(
+                severity=Severity.FAIL,
+                title=L(f"{where}: o make falhou, mas por outra razão",
+                        f"{where}: make failed, but for another reason",
+                        f"{where}: make a échoué, mais pour une autre "
+                        "raison"),
+                why=L("O enunciado pede que o make pare, e parou — mas a "
+                      "mensagem não é a que se espera. Um Makefile com "
+                      "um erro de sintaxe também pára.",
+                      "The statement asks make to stop, and it did — but "
+                      "not with the message expected. A Makefile with a "
+                      "syntax error stops too.",
+                      "L'énoncé demande que make s'arrête, et il s'est "
+                      "arrêté — mais pas avec le message attendu. Un "
+                      "Makefile avec une erreur de syntaxe s'arrête "
+                      "aussi."),
+                fix=L("Compara a mensagem do make com a que o enunciado "
+                      "pede.",
+                      "Compare make's message with the one the statement "
+                      "asks for.",
+                      "Compare le message de make avec celui que "
+                      "l'énoncé demande."),
+                evidence=("esperado:\n" + "\n".join(want.motivo)
+                          + "\n--- obtido:\n" + "\n".join(got.motivo)),
+            )
+
+        got, kept = _without_empty_folders(want, got, emptied)
+        emptied |= kept
+        if "effect" in case.compare and got.effect != want.effect:
+            return Finding(
+                severity=Severity.FAIL,
+                title=f"{where}: {_headline(want, got)}",
+                why=(
+                    L(f"Esperava que {want.describe()}.\n"
+                    f"O teu Makefile {got.describe()}.",
+                        f"Expected that it {want.describe()}.\n"
+                        f"Your Makefile {got.describe()}.")
+                ),
+                fix=_advice(want, got),
+                evidence=got.saida,
+            )
+
+        if "effect" in case.compare or "tree" in case.compare:
+            finding = _not_built(where, want, got)
+            if finding is not None:
+                return finding
+
+        if "stdout" in case.compare and not self._same_output(want, got):
+            return Finding(
+                severity=Severity.FAIL,
+                title=L(f"{where}: output diferente",
+                        f"{where}: different output",
+                        f"{where}: sortie différente"),
+                why=L("O enunciado pede um output específico.",
+                    "The statement asks for a specific output."),
+                fix=L("Compara linha a linha.",
+                    "Compare line by line."),
+                evidence=comparacao(want.stdout, got.stdout),
+            )
+
+        if "tree" in case.compare:
+            missing = sorted(set(want.created) - set(got.created))
+            if missing:
                 return Finding(
                     severity=Severity.FAIL,
-                    title=L(f"{where}: o make não terminou bem",
-                        f"{where}: make did not end cleanly"),
-                    why=(
-                        L("Não terminou dentro do tempo limite — um alvo que "
-                        "depende de si próprio costuma ser a causa.",
-                            "It did not finish within the time limit — a target that "
-                            "depends on itself is the usual cause.")
-                        if got.signal == "TIMEOUT"
-                        else L(f"Terminou pelo sinal SIG{got.signal}.",
-                            f"It ended by signal SIG{got.signal}.")
-                    ),
-                    fix=L("Procura dependências circulares entre os teus alvos.",
-                        "Look for circular dependencies between your targets."),
+                    title=L(f"{where}: faltam ficheiros",
+                            f"{where}: files are missing",
+                            f"{where}: il manque des fichiers"),
+                    why=L("Não foi criado: " + ", ".join(missing),
+                        "Not created: " + ", ".join(missing)),
+                    fix=L("Verifica os nomes dos alvos e das dependências.",
+                        "Check the names of the targets and the dependencies."),
                 )
-
-            #: Before the exit code, which is ours and not make's: «expected 0,
-            #: got 125» spoke of a code nobody wrote.
-            if got.excedeu:
-                canal = "stdout" if len(got.stdout) >= len(got.stderr) \
-                    else "stderr"
-                return Finding(
-                    severity=Severity.FAIL,
-                    title=L(f"{where}: o teu Makefile não para de escrever",
-                            f"{where}: your Makefile never stops writing",
-                            f"{where} : ton Makefile n'arrête pas d'écrire"),
-                    why=L(f"Escreveu mais de {runner.LIMITE_SAIDA // 2**20} "
-                          "MiB e foi parado.",
-                          f"It wrote more than {runner.LIMITE_SAIDA // 2**20} "
-                          "MiB and was stopped.",
-                          f"Il a écrit plus de {runner.LIMITE_SAIDA // 2**20} "
-                          "Mio et a été arrêté."),
-                    fix=L("Procura um ciclo sem fim: um alvo que chama o "
-                          "`make` para ele próprio, ou um comando que repete "
-                          "até alguém o parar (`yes`).",
-                          "Look for an endless loop: a target that calls "
-                          "`make` for itself, or a command that repeats until "
-                          "someone stops it (`yes`).",
-                          "Cherche une boucle sans fin : une cible qui "
-                          "rappelle `make` pour elle-même, ou une commande "
-                          "qui se répète jusqu'à ce qu'on l'arrête (`yes`)."),
-                    evidence=comparacao(getattr(want, canal),
-                                        getattr(got, canal)),
-                )
-
-            if ("status" in case.compare and got.status != want.status
-                    and not _RUNS_MAKE.search(got.command)):
-                title, why, fix = _command_failed(want, got)
-                return Finding(
-                    severity=Severity.FAIL,
-                    title=f"{where}: {title}",
-                    why=why,
-                    fix=fix,
-                    evidence=got.saida,
-                )
-
-            if "status" in case.compare and got.status != want.status:
-                return Finding(
-                    severity=Severity.FAIL,
-                    title=L(f"{where}: código de saída errado",
-                        f"{where}: wrong exit code"),
-                    why=(
-                        L(f"Esperava {want.status}, veio {got.status}. "
-                        + ("O make falhou." if got.status else
-                           "O make devia ter falhado e não falhou."),
-                            f"Expected {want.status}, got {got.status}. "
-                            + ("make failed." if got.status else
-                            "make should have failed and did not."))
-                    ),
-                    fix=L("Lê a mensagem do make; ela diz qual a regra em falta.",
-                        "Read make's message; it says which rule is missing."),
-                    evidence=got.saida,
-                )
-
-            if ("status" in case.compare and want.status != 0
-                    and not _same_reason(want, got,
-                                         self.exercise.statement)):
-                return Finding(
-                    severity=Severity.FAIL,
-                    title=L(f"{where}: o make falhou, mas por outra razão",
-                            f"{where}: make failed, but for another reason",
-                            f"{where}: make a échoué, mais pour une autre "
-                            "raison"),
-                    why=L("O enunciado pede que o make pare, e parou — mas a "
-                          "mensagem não é a que se espera. Um Makefile com "
-                          "um erro de sintaxe também pára.",
-                          "The statement asks make to stop, and it did — but "
-                          "not with the message expected. A Makefile with a "
-                          "syntax error stops too.",
-                          "L'énoncé demande que make s'arrête, et il s'est "
-                          "arrêté — mais pas avec le message attendu. Un "
-                          "Makefile avec une erreur de syntaxe s'arrête "
-                          "aussi."),
-                    fix=L("Compara a mensagem do make com a que o enunciado "
-                          "pede.",
-                          "Compare make's message with the one the statement "
-                          "asks for.",
-                          "Compare le message de make avec celui que "
-                          "l'énoncé demande."),
-                    evidence=("esperado:\n" + "\n".join(want.motivo)
-                              + "\n--- obtido:\n" + "\n".join(got.motivo)),
-                )
-
-            got, kept = _without_empty_folders(want, got, emptied)
-            emptied |= kept
-            if "effect" in case.compare and got.effect != want.effect:
-                return Finding(
-                    severity=Severity.FAIL,
-                    title=f"{where}: {_headline(want, got)}",
-                    why=(
-                        L(f"Esperava que {want.describe()}.\n"
-                        f"O teu Makefile {got.describe()}.",
-                            f"Expected that it {want.describe()}.\n"
-                            f"Your Makefile {got.describe()}.")
-                    ),
-                    fix=_advice(want, got),
-                    evidence=got.saida,
-                )
-
-            if "effect" in case.compare or "tree" in case.compare:
-                finding = _not_built(where, want, got)
-                if finding is not None:
-                    return finding
-
-            if "stdout" in case.compare and not self._same_output(want, got):
-                return Finding(
-                    severity=Severity.FAIL,
-                    title=L(f"{where}: output diferente",
-                            f"{where}: different output",
-                            f"{where}: sortie différente"),
-                    why=L("O enunciado pede um output específico.",
-                        "The statement asks for a specific output."),
-                    fix=L("Compara linha a linha.",
-                        "Compare line by line."),
-                    evidence=comparacao(want.stdout, got.stdout),
-                )
-
-            if "tree" in case.compare:
-                missing = sorted(set(want.created) - set(got.created))
-                if missing:
-                    return Finding(
-                        severity=Severity.FAIL,
-                        title=L(f"{where}: faltam ficheiros",
-                                f"{where}: files are missing",
-                                f"{where}: il manque des fichiers"),
-                        why=L("Não foi criado: " + ", ".join(missing),
-                            "Not created: " + ", ".join(missing)),
-                        fix=L("Verifica os nomes dos alvos e das dependências.",
-                            "Check the names of the targets and the dependencies."),
-                    )
         return None
 
 
@@ -696,7 +751,10 @@ def _not_built(where: str, want: StepResult,
 
 
 #: `make`, `CC=clang make x`, `touch a.c && make`: the exit code may be make's.
-_RUNS_MAKE = re.compile(r"(?:^|&&|\|\||;)\s*(?:\w+=\S*\s+)*make(?:\s|$)")
+_RUNS_MAKE = re.compile(r"(?:^|&&|\|\||;)\s*(?:!\s+)?(?:\w+=\S*\s+)*make(?:\s|$)")
+
+#: `! make clean DIR=`: the step goes well when make refuses.
+_HAS_TO_REFUSE = re.compile(r"!\s+((?:\w+=\S*\s+)*make(?:\s[^;&|]*)?)$")
 
 #: The checks between two `make`, written as the pack writes them. This does
 #: not read shell: what is not here gets the message that serves any command.

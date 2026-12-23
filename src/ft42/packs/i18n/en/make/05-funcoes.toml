@@ -101,7 +101,9 @@ statement = '''
 **With `SRCS = src/main.c src/parse/util.c`, print only the file names, without
 the folders**, using `notdir`.
 
-The output is `main.c util.c`.'''
+The output is `main.c util.c`.
+
+The steps run `make mostrar`.'''
 hints = ['''The function is called `notdir` — "not the directory".''', '''`NOMES = $(notdir $(SRCS))`''']
 explanation = '''
 `notdir` is the shell's `basename`, applied to each word. It serves the most
@@ -122,7 +124,9 @@ statement = '''
 **With `SRCS = src/main.c lib/util.c`, print the folder of each one**, using
 `dir`.
 
-The output is `src/ lib/` — with the trailing slash.'''
+The output is `src/ lib/` — with the trailing slash.
+
+The steps run `make mostrar`.'''
 hints = ['''The function is `dir`, and it is the mirror of `notdir`.''', '''`PASTAS = $(dir $(SRCS))`''']
 explanation = '''
 `dir` leaves the trailing slash — `src/`, not `src`. That is deliberate: it lets
@@ -141,7 +145,9 @@ statement = '''
 **With `F = src/main.c`, print two lines**: the path without the extension
 (`$(basename ...)`) and the extension (`$(suffix ...)`).
 
-The output is `src/main` and `.c`.'''
+The output is `src/main` and `.c`.
+
+The steps run `make mostrar`.'''
 hints = ['''**make**'s `basename` removes the extension and keeps the folder.''', '''Two `@echo`s, one per line.''']
 explanation = '''
 Watch out for the naming trap: **make**'s `basename` is not the **shell**'s
@@ -163,7 +169,9 @@ statement = '''
 **With `FILES = main.c util.h parse.c libft.a`, print only the `.c` files**,
 using `filter`.
 
-The output is `main.c parse.c`.'''
+The output is `main.c parse.c`.
+
+The steps run `make mostrar`.'''
 hints = ['''The form is `$(filter pattern,list)`.''', '''`FONTES = $(filter %.c,$(FILES))`''']
 explanation = '''
 `filter` keeps the words that match the pattern; it accepts several patterns
@@ -180,7 +188,9 @@ statement = '''
 **With `SRCS = main.c util.c parse.c`, print the sources **without** `main.c`**,
 using `filter-out`.
 
-The output is `util.c parse.c`.'''
+The output is `util.c parse.c`.
+
+The steps run `make mostrar`.'''
 hints = ['''`filter-out` is the mirror of `filter`.''', '''`LIB_SRCS = $(filter-out main.c,$(SRCS))`''']
 explanation = '''
 It is the function that lets you have **one** list of sources and two uses: the
@@ -197,7 +207,9 @@ statement = '''
 **With `LISTA = pera maca pera uva`, print the list sorted and without
 repeats**, using `sort`.
 
-The output is `maca pera uva`.'''
+The output is `maca pera uva`.
+
+The steps run `make mostrar`.'''
 hints = ['''The function is `sort`, and it does both things at once.''', '''`LIMPA = $(sort $(LISTA))`''']
 explanation = '''
 make's `sort` sorts **and** removes repeats — unlike the shell's `sort`, which
@@ -216,7 +228,9 @@ statement = '''
 **With `SRCS = a.c b.c c.c`, print three lines**: how many words there are
 (`words`), the second (`word 2`), and the first (`firstword`).
 
-The output is `3`, `b.c` and `a.c`.'''
+The output is `3`, `b.c` and `a.c`.
+
+The steps run `make mostrar`.'''
 hints = ['''`words` counts, `word N,list` picks, `firstword` is the first.''', '''`word` counts from **1**, not 0.''']
 explanation = '''
 `word` counts from 1 — unlike practically every programming language, and it is
@@ -235,7 +249,9 @@ id = "make/063"
 title = '''Objects in another folder'''
 statement = '''
 **With `SRCS = src/main.c src/util.c`, print the objects in `obj/`** —
-`obj/main.o obj/util.o` — using a `patsubst` with a folder on both sides.'''
+`obj/main.o obj/util.o` — using a `patsubst` with a folder on both sides.
+
+The steps run `make mostrar`.'''
 hints = ['''`%` matches the middle part: `src/%.c` → `obj/%.o`.''', '''The short form `$(SRCS:.c=.o)` will not do: it only swaps the end.''']
 explanation = '''
 It is `patsubst` doing what the short form cannot: changing the folder and the
@@ -279,7 +295,9 @@ statement = '''
 **With `DIRS = src lib`, print `src/main.c lib/main.c`** using `foreach` — which
 runs an expression for each word in the list.
 
-The form is `$(foreach variavel,lista,expressao)`.'''
+The form is `$(foreach variavel,lista,expressao)`.
+
+The steps run `make mostrar`.'''
 hints = ['''The loop variable is used like any other: `$(d)`.''', '''`CAMINHOS = $(foreach d,$(DIRS),$(d)/main.c)`''']
 explanation = '''
 `foreach` is make's loop, and it returns **text**: the result of each turn is
@@ -304,7 +322,9 @@ The folder has `src/a.c`, `src/parse/b.c` and a `README` in each.
 **With `DIRS = src src/parse`, print every `.c` source from the two folders,
 sorted**, using `foreach` with `wildcard`.
 
-The output is `src/a.c src/parse/b.c` — in alphabetical order.'''
+The output is `src/a.c src/parse/b.c` — in alphabetical order.
+
+The steps run `make mostrar`.'''
 hints = ['''`foreach` gives the folder, and `wildcard` discovers what is inside.''', '''The outer `sort` guarantees a predictable order.''']
 explanation = '''
 It is the idiom of any project with structure: the folders are written by hand
@@ -328,7 +348,9 @@ The folder has `src/a.c` and `src/sub/b.c`.
 **Print every `.c` source below `src`, sorted, discovered with
 `$(shell find ...)`.**
 
-The output is `src/a.c src/sub/b.c`.'''
+The output is `src/a.c src/sub/b.c`.
+
+The steps run `make mostrar`.'''
 hints = ['''`$(shell command)` is replaced by the command's output.''', '''Use `:=` and not `=`: otherwise `find` runs every time the variable is used.''']
 explanation = '''
 `$(shell ...)` runs the command when make **reads** the Makefile, and the output
@@ -354,7 +376,9 @@ statement = '''
 
 **Print two lines: `A` and `B`.**
 
-The output is `valor` and an empty line.'''
+The output is `valor` and an empty line.
+
+The steps run `make mostrar`.'''
 hints = ['''`=` is recursive: it is only evaluated when the variable is **used**.''', '''`:=` is evaluated on the line where it is — and there `C` does not exist yet.''']
 explanation = '''
 `=` is **recursive**: it stores the text `$(C)` and expands it when someone uses
@@ -446,7 +470,9 @@ The folder has `src/main.c` and `src/util.c`.
 `programa`.** The `obj/` folder has to be created by the recipe (`mkdir -p`),
 and `clean` deletes the objects.
 
-Use `$(patsubst src/%.c,obj/%.o,$(SRCS))` and a rule `obj/%.o: src/%.c`.'''
+Use `$(patsubst src/%.c,obj/%.o,$(SRCS))` and a rule `obj/%.o: src/%.c`.
+
+The steps run `make`, `make`, `make clean` and `make re`.'''
 hints = ['''The pattern rule has both folders: `obj/%.o: src/%.c`.''', '''`mkdir -p obj` in the recipe avoids the folder-does-not-exist error.''']
 explanation = '''
 Separating sources from objects is what keeps the project root clean — and it is
@@ -493,7 +519,9 @@ The folder has `main.c`, `a.c` and `b.c`.
 **Write a Makefile that builds `libteste.a` with every source **except**
 `main.c`**, and an `all` target that builds it. With `clean` and `fclean`.
 
-Use `filter-out`.'''
+Use `filter-out`.
+
+Each `.c` gives a `.o` with the same name, in the same folder.'''
 hints = ['''`filter-out main.c,$(SRCS)` takes `main.c` out of the list.''', '''The library is made with `ar rcs $@ $(OBJS)`.''']
 explanation = '''
 A library with a `main` inside gives a duplicate symbol error when someone links
@@ -513,7 +541,10 @@ The folder has `a.c` and `b.c`.
 **Write a Makefile that, when read, announces how many sources it is going to
 compile with `$(info ...)` and `$(words ...)`, and that builds `libteste.a`.**
 
-The first line of output is `2 fontes`.'''
+The first line of output is `2 fontes`.
+
+Each `.c` gives a `.o` with the same name, in the same folder. The steps run
+`make` and `make clean`.'''
 hints = ['''`$(info ...)` goes at the Makefile level, after the variables.''', '''`$(info $(words $(SRCS)) fontes)`''']
 explanation = '''
 `info` runs when make reads the line, so it appears **before** any compilation —
@@ -559,7 +590,9 @@ statement = '''
 **With `OBJS = obj/a.o obj/b.o obj/sub/c.o`, print the list of folders to
 create, each once**, using `sort` and `dir`.
 
-The output is `obj/ obj/sub/`.'''
+The output is `obj/ obj/sub/`.
+
+The steps run `make mostrar`.'''
 hints = ['''`dir` gives each object's folder — with repeats.''', '''`sort` removes the repeats and sorts.''']
 explanation = '''
 It is the idiom for creating the objects' folders all at once:
@@ -584,7 +617,9 @@ The folder has `inc/a.h` and `inc/sub/b.h`.
 **Print the include flags for the header folders**, in the format
 `-Iinc/ -Iinc/sub/`, derived with `wildcard`, `dir`, `sort` and `addprefix`.
 
-Use `$(shell find inc -name '*.h')` to find them on both levels.'''
+Use `$(shell find inc -name '*.h')` to find them on both levels.
+
+The steps run `make mostrar`.'''
 hints = ['''First the headers, then their folders with `dir`, then `sort`.''', '''`addprefix -I,...` puts the flag on each folder.''']
 explanation = '''
 Four nested functions, read from the inside out: find the headers, take their
@@ -604,7 +639,10 @@ statement = '''
 The folder has `src/main.c`, which includes `"util.h"`, and `inc/util.h`.
 
 **Write a Makefile that compiles `programa` with `-Iinc` derived from the header
-folders** (not written by hand), and that recompiles when a header changes.'''
+folders** (not written by hand), and that recompiles when a header changes.
+
+Each `.c` gives a `.o` with the same name, in the same folder. The steps run
+`make`, `make`, `touch inc/util.h`, `make` and `make fclean`.'''
 hints = ['''`INCLUDES` goes on the object's compile line.''', '''The headers go as a dependency of the rule: `%.o: %.c $(HEADERS)`.''']
 explanation = '''
 Two things that go together and that many people separate:
@@ -653,7 +691,9 @@ statement = '''
 `-g` with `+=` only when `DEBUG` is not empty** (with `$(if ...)`), and print the
 result.
 
-Without `DEBUG`, the output is `-Wall -Wextra -Werror`.'''
+Without `DEBUG`, the output is `-Wall -Wextra -Werror`.
+
+The steps run `make mostrar`.'''
 hints = ['''`+=` appends to what the variable already holds.''', '''`$(if cond,then)` without the third argument returns empty when false.''']
 explanation = '''
 `$(if cond,then)` without the third argument returns empty text when the
@@ -771,7 +811,9 @@ statement = '''
 **Define a variable `OBJETO` that takes a name and returns `obj/<nome>.o`, and
 use it with `$(call ...)` to print `obj/main.o obj/util.o`.**
 
-Inside `OBJETO`, the first argument is `$(1)`.'''
+Inside `OBJETO`, the first argument is `$(1)`.
+
+The steps run `make mostrar`.'''
 hints = ['''Inside the variable, the arguments are `$(1)`, `$(2)`, …''', '''It is called with `$(call NAME,argument)`.''']
 explanation = '''
 `call` is make's user-defined function: a normal variable where `$(1)`, `$(2)`
@@ -799,7 +841,9 @@ statement = '''
 lines**: the list's length with `$(words $(X))` and the cleaned list with
 `$(strip $(X))`.
 
-The output is `2` and `a b`.'''
+The output is `2` and `a b`.
+
+The steps run `make mostrar`.'''
 hints = ['''`words` already ignores the extra spaces: the answer is 2.''', '''`strip` normalises the text: one space between words, none at the ends.''']
 explanation = '''
 For list functions, extra spaces are invisible: `words` counts 2 either way.
@@ -818,7 +862,9 @@ id = "make/088"
 title = '''Libraries and link flags'''
 statement = '''
 **With `LIBS = ft m`, print the link flags in the format `-lft -lm`**, using
-`addprefix`.'''
+`addprefix`.
+
+The steps run `make mostrar`.'''
 hints = ['''`-l` is the prefix of each library.''', '''`LDLIBS = $(addprefix -l,$(LIBS))`''']
 explanation = '''
 The same `addprefix` as for `-I`, now for `-l`. Keeping the library list as
@@ -839,7 +885,9 @@ The folder has `a.txt` and `b.txt`.
 
 **Write a Makefile that, with `FILES = a.txt b.txt`, has a target `copiar` that
 creates `a.bak` and `b.bak`** — with a `foreach` generating the list of copies
-and a pattern rule `%.bak: %.txt`.'''
+and a pattern rule `%.bak: %.txt`.
+
+The steps run `make copiar`, `make copiar` and `make clean`.'''
 hints = ['''The list of copies derives from the files: `$(FILES:.txt=.bak)`.''', '''The `copiar` target depends on that list, and the pattern rule makes each one.''']
 explanation = '''
 It is make's most useful pattern and the most forgotten: a target that

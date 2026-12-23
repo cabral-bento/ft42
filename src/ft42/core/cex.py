@@ -25,7 +25,7 @@ from __future__ import annotations
 import re
 import shutil
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -626,6 +626,15 @@ class CRunner:
 
         got = self._execute(usr, case)
 
+        if got.encheu:
+            porque, procura = runner.sobre_o_espaco()
+            return Finding(
+                severity=Severity.FAIL,
+                title=L(f"{label}: o teu programa passou o limite de espaço",
+                    f"{label}: your program went over the space limit",
+                    f"{label} : ton programme a dépassé la limite d'espace"),
+                why=porque, fix=procura, evidence=self._args(case),
+            )
         if got.timed_out:
             return Finding(
                 severity=Severity.FAIL,
@@ -671,6 +680,15 @@ class CRunner:
                                     getattr(got, canal), self._args(case)),
             )
 
+        finding = self._compare(case, label, expected, got)
+        if finding is not None:
+            finding = replace(finding, why=runner.com_talvez(finding.why, got))
+        return finding
+
+    def _compare(
+        self, case: CCase, label: str, expected: runner.Result,
+        got: runner.Result,
+    ) -> Finding | None:
         if "stdout" in case.compare and got.stdout != expected.stdout:
             return Finding(
                 severity=Severity.FAIL,

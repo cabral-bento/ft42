@@ -205,6 +205,8 @@ statement = """
 ficheiros, sem as pastas**, usando o `notdir`.
 
 A saída é `main.c util.c`.
+
+Os passos correm `make mostrar`.
 """
 solution = """SRCS = src/main.c src/parse/util.c
 NOMES = $(notdir $(SRCS))
@@ -244,6 +246,8 @@ statement = """
 um**, usando o `dir`.
 
 A saída é `src/ lib/` — com a barra no fim.
+
+Os passos correm `make mostrar`.
 """
 solution = """SRCS = src/main.c lib/util.c
 PASTAS = $(dir $(SRCS))
@@ -281,6 +285,8 @@ statement = """
 extensão (`$(basename ...)`) e a extensão (`$(suffix ...)`).
 
 A saída é `src/main` e `.c`.
+
+Os passos correm `make mostrar`.
 """
 solution = """F = src/main.c
 
@@ -321,6 +327,8 @@ statement = """
 usando o `filter`.
 
 A saída é `main.c parse.c`.
+
+Os passos correm `make mostrar`.
 """
 solution = """FILES = main.c util.h parse.c libft.a
 FONTES = $(filter %.c,$(FILES))
@@ -356,6 +364,8 @@ statement = """
 `main.c`**, usando o `filter-out`.
 
 A saída é `util.c parse.c`.
+
+Os passos correm `make mostrar`.
 """
 solution = """SRCS = main.c util.c parse.c
 LIB_SRCS = $(filter-out main.c,$(SRCS))
@@ -391,6 +401,8 @@ statement = """
 repetidos**, usando o `sort`.
 
 A saída é `maca pera uva`.
+
+Os passos correm `make mostrar`.
 """
 solution = """LISTA = pera maca pera uva
 LIMPA = $(sort $(LISTA))
@@ -428,6 +440,8 @@ statement = """
 há (`words`), a segunda (`word 2`), e a primeira (`firstword`).
 
 A saída é `3`, `b.c` e `a.c`.
+
+Os passos correm `make mostrar`.
 """
 solution = """SRCS = a.c b.c c.c
 
@@ -467,6 +481,8 @@ statement = """
 **Com `SRCS = src/main.c src/util.c`, imprime os objectos em
 `obj/`** — `obj/main.o obj/util.o` — usando um `patsubst` com pasta nos dois
 lados.
+
+Os passos correm `make mostrar`.
 """
 solution = """SRCS = src/main.c src/util.c
 OBJS = $(patsubst src/%.c,obj/%.o,$(SRCS))
@@ -547,6 +563,8 @@ statement = """
 `foreach` — que corre uma expressão por cada palavra da lista.
 
 A forma é `$(foreach variavel,lista,expressao)`.
+
+Os passos correm `make mostrar`.
 """
 solution = """DIRS = src lib
 CAMINHOS = $(foreach d,$(DIRS),$(d)/main.c)
@@ -590,6 +608,8 @@ A pasta tem `src/a.c`, `src/parse/b.c` e um `README` em cada.
 ordenadas**, usando `foreach` com `wildcard`.
 
 A saída é `src/a.c src/parse/b.c` — por ordem alfabética.
+
+Os passos correm `make mostrar`.
 """
 solution = """DIRS = src src/parse
 SRCS = $(sort $(foreach d,$(DIRS),$(wildcard $(d)/*.c)))
@@ -633,6 +653,8 @@ A pasta tem `src/a.c` e `src/sub/b.c`.
 `$(shell find ...)`.**
 
 A saída é `src/a.c src/sub/b.c`.
+
+Os passos correm `make mostrar`.
 """
 solution = """SRCS := $(sort $(shell find src -name '*.c'))
 
@@ -676,6 +698,8 @@ statement = """
 **Imprime duas linhas: o `A` e o `B`.**
 
 A saída é `valor` e uma linha vazia.
+
+Os passos correm `make mostrar`.
 """
 solution = """A = $(C)
 B := $(C)
@@ -873,6 +897,8 @@ A pasta tem `src/main.c` e `src/util.c`.
 `clean` apaga os objectos.
 
 Usa `$(patsubst src/%.c,obj/%.o,$(SRCS))` e uma regra `obj/%.o: src/%.c`.
+
+Os passos correm `make`, `make`, `make clean` e `make re`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1010,6 +1036,8 @@ A pasta tem `main.c`, `a.c` e `b.c`.
 o `main.c`**, e um alvo `all` que a construa. Com `clean` e `fclean`.
 
 Usa o `filter-out`.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
 """
 solution = """NAME = libteste.a
 CC = cc
@@ -1066,6 +1094,9 @@ A pasta tem `a.c` e `b.c`.
 `$(info ...)` e `$(words ...)`, e que construa `libteste.a`.**
 
 A primeira linha da saída é `2 fontes`.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta. Os passos correm `make` e
+`make clean`.
 """
 solution = """NAME = libteste.a
 CC = cc
@@ -1167,6 +1198,8 @@ statement = """
 pastas a criar, cada uma uma vez**, usando `sort` e `dir`.
 
 A saída é `obj/ obj/sub/`.
+
+Os passos correm `make mostrar`.
 """
 solution = """OBJS = obj/a.o obj/b.o obj/sub/c.o
 PASTAS = $(sort $(dir $(OBJS)))
@@ -1211,6 +1244,8 @@ A pasta tem `inc/a.h` e `inc/sub/b.h`.
 `-Iinc/ -Iinc/sub/`, derivadas com `wildcard`, `dir`, `sort` e `addprefix`.
 
 Usa `$(shell find inc -name '*.h')` para os encontrar nos dois níveis.
+
+Os passos correm `make mostrar`.
 """
 solution = """HEADERS := $(sort $(shell find inc -name '*.h'))
 INCLUDES = $(addprefix -I,$(sort $(dir $(HEADERS))))
@@ -1250,6 +1285,9 @@ A pasta tem `src/main.c`, que inclui `\"util.h\"`, e `inc/util.h`.
 
 **Escreve um Makefile que compile o `programa` com `-Iinc` derivado das pastas
 dos headers** (não escrito à mão), e que recompile quando um header mudar.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta. Os passos correm `make`,
+`make`, `touch inc/util.h`, `make` e `make fclean`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1374,6 +1412,8 @@ acrescenta `-g` com `+=` só quando `DEBUG` não está vazio** (com
 `$(if ...)`), e imprime o resultado.
 
 Sem `DEBUG`, a saída é `-Wall -Wextra -Werror`.
+
+Os passos correm `make mostrar`.
 """
 solution = """CFLAGS = -Wall -Wextra -Werror
 CFLAGS += $(if $(DEBUG),-g)
@@ -1586,6 +1626,8 @@ statement = """
 `obj/main.o obj/util.o`.**
 
 Dentro do `OBJETO`, o primeiro argumento é `$(1)`.
+
+Os passos correm `make mostrar`.
 """
 solution = """OBJETO = obj/$(1).o
 NOMES = main util
@@ -1633,6 +1675,8 @@ duas linhas**: o comprimento da lista com `$(words $(X))` e a lista limpa com
 `$(strip $(X))`.
 
 A saída é `2` e `a b`.
+
+Os passos correm `make mostrar`.
 """
 solution = """X =   a   b
 
@@ -1671,6 +1715,8 @@ requires = ["make-funcoes"]
 statement = """
 **Com `LIBS = ft m`, imprime as flags de ligação no formato
 `-lft -lm`**, usando o `addprefix`.
+
+Os passos correm `make mostrar`.
 """
 solution = """LIBS = ft m
 LDLIBS = $(addprefix -l,$(LIBS))
@@ -1710,6 +1756,8 @@ A pasta tem `a.txt` e `b.txt`.
 **Escreve um Makefile que, com `FILES = a.txt b.txt`, tenha um alvo `copiar`
 que crie `a.bak` e `b.bak`** — com um `foreach` a gerar a lista de cópias e uma
 regra de padrão `%.bak: %.txt`.
+
+Os passos correm `make copiar`, `make copiar` e `make clean`.
 """
 solution = """FILES = a.txt b.txt
 BAKS = $(FILES:.txt=.bak)

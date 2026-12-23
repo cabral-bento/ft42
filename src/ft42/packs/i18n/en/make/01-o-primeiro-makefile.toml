@@ -254,7 +254,9 @@ The folder has `main.c`.
 **Write a Makefile that defines `NAME`, `CC` (value `cc`) and `CFLAGS` (value
 `-Wall -Wextra -Werror`), and uses all three to compile.**
 
-`all` has to be the first target.'''
+`all` has to be the first target.
+
+The program is called `programa`.'''
 hints = ['''Three variables at the top, one per line.''', '''The recipe becomes `$(CC) $(CFLAGS) main.c -o $(NAME)`.''']
 explanation = '''
 `CC` and `CFLAGS` are conventional names, and it is worth using them: tools and
@@ -344,7 +346,9 @@ The folder has `main.c`.
 **Write the normal Makefile** — `all`, `$(NAME)` depending on `main.c`, with
 `NAME`, `CC` and `CFLAGS`.
 
-We will run `make -n` (which must create nothing) and only then `make`.'''
+We will run `make -n` (which must create nothing) and only then `make`.
+
+The program is called `programa`.'''
 hints = ['''It is the same Makefile as exercise 009.''']
 explanation = '''
 `make -n`, also written `make --dry-run`, prints the recipes and executes

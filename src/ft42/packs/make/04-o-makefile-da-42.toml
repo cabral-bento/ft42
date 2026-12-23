@@ -336,6 +336,8 @@ próprio Makefile**.
 - no `clean` e `fclean`, chama também o make da subpasta
 
 Vamos correr `make` duas vezes e depois `make fclean`.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -487,6 +489,9 @@ chamado `libft_build`, mas o `$(NAME)` continua a depender do ficheiro
 
 Dica: faz o `$(LIBFT)` depender de `libft_build`, com o `|` a marcá-lo como
 dependência só de ordem.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -638,6 +643,8 @@ A pasta tem `main.c`, `a.c`, `um.h` e `dois.h`. O `main.c` inclui o `um.h`; o
 os `.o` com a extensão trocada por `.d`. O `clean` tem de apagar também os `.d`.
 
 Vamos tocar **só** no `dois.h`: apenas o `a.o` deve ser recompilado.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -744,6 +751,9 @@ usadas, mesmo se alguém correr `make CFLAGS=`**, usando `override` numa variáv
 chamada `CFLAGS`.
 
 Vamos correr `make`, `make fclean` e `make CFLAGS=` — todos têm de compilar.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -822,6 +832,9 @@ Usa `ifdef`.
 
 Vamos correr `make`, `make fclean`, `make DEBUG=1`. Os dois têm de construir o
 executável.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = programa
 CC = cc

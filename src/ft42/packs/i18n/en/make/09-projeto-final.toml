@@ -10,7 +10,9 @@ The folder has `pipex.c` (mandatory), `pipex_bonus.c` (bonus) and `pipex.h`.
 `bonus` builds `pipex_bonus` with the other source** — two different binaries,
 each with its own `main`.
 
-The steps run `make`, `make bonus` and `make fclean`.'''
+The steps run `make`, `make bonus` and `make fclean`.
+
+Each `.c` gives a `.o` with the same name, in the same folder.'''
 hints = ['''Here the bonus is a **different binary**, not more files in the same one.''', '''`fclean` deletes both binaries.''']
 explanation = '''
 The bonus takes two forms in 42 subjects, and it is worth knowing the
@@ -36,7 +38,9 @@ The folder has `src/main.c`, `inc/cub3d.h` and `mlx/` (with `libmlx.a` and
 **Write the Makefile** with: objects in `obj/`, `-Iinc -Imlx` at compilation,
 `-Lmlx -lmlx -lm` at linking, and the five rules.
 
-The steps run `make`, `make` and `make fclean`.'''
+The steps run `make`, `make` and `make fclean`.
+
+The program is called `cub3D`.'''
 hints = ['''Two `-I`s: one for your headers, another for the library's.''', '''The MLX flags go at the **end** of the link line.''']
 explanation = '''
 It is the shape of the graphics projects, and it brings together everything that
@@ -60,7 +64,9 @@ The folder has `src/main.cpp`, `src/Dog.cpp` and `inc/Dog.hpp`.
 **Write the C++ Makefile** with objects in `obj/`, `-std=c++98`, `-MMD -MP` and
 `-include` of the `.d` files.
 
-The steps run `make`, `make`, `touch inc/Dog.hpp && make` and `make fclean`.'''
+The steps run `make`, `make`, `touch inc/Dog.hpp && make` and `make fclean`.
+
+The program is called `programa`.'''
 hints = ['''`-MMD -MP` works the same in C++, in `CXXFLAGS`.''', '''The pattern rule is `obj/%.o: src/%.cpp`.''']
 explanation = '''
 Automatic dependencies are **more** important in C++ than in C: a `.hpp` with a
@@ -84,7 +90,9 @@ The folder has `src/main.c`, `src/parse/arg.c` and `src/exec/run.c`, with
 **Write the Makefile with the sources discovered by a `foreach` over the three
 folders** and the objects mirrored in `obj/`.
 
-The steps run `make`, `make` and `make fclean`.'''
+The steps run `make`, `make` and `make fclean`.
+
+The program is called `minishell`.'''
 hints = ['''`foreach` over the folders, with a `wildcard` inside.''', '''`patsubst src/%.c,obj/%.o` mirrors the structure, including the subfolders.''']
 explanation = '''
 The folders are written by hand (there are few and they change little), the
@@ -110,7 +118,10 @@ The folder has `main.c`.
 `$(PREFIX)/bin`**, with `PREFIX ?= destino`, creating the folder if it does not
 exist.
 
-The steps run `make`, `make install` and an `ls destino/bin`.'''
+The steps run `make`, `make install` and an `ls destino/bin`.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''`install` depends on `$(NAME)`: you do not install what does not exist.''', '''`PREFIX ?= destino` allows `make install PREFIX=/opt`.''']
 explanation = '''
 `install` is the convention of any Unix project: `make && make install`, with
@@ -131,18 +142,21 @@ statement = '''
 The folder has `main.c`, `util.c` and `libft.h`.
 
 **Write a Makefile with a `dist` target that creates `fontes.tar` with the
-sources and headers** — and **only** that, no objects or binary — and then lists
-the archive's contents.
+sources and headers** — no objects or binary. Names appear without
+`./`, and the Makefile stays out.
 
-The steps run `make`, `make dist` and `tar -tf fontes.tar`.'''
-hints = ['''`tar -cf` takes the list of files to archive.''', '''The variables already hold that list: `$(SRCS) $(HEADERS) Makefile`.''']
+The steps run `make`, `make dist` and `tar -tf fontes.tar | sort`.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
+hints = ['''`tar -cf` takes the list of files to archive.''', '''The variables already hold that list: `$(SRCS) $(HEADERS)`.''']
 explanation = '''
 `dist` shows the value of having the lists in variables: the archive contains
 exactly what the project **is**, not what is in the folder.
 
 A `tar -cf fontes.tar *` would take objects, binaries, temporary files and
-`.git`. With the variables, the archive has the sources, the headers and the
-Makefile — and nothing else.
+`.git`. With the variables, the archive has the sources and the headers
+— and nothing else.
 
 It is the same principle as the `clean` that deletes `$(OBJS)` instead of `*.o`:
 the Makefile knows what belongs to the project, and using that information is
@@ -232,7 +246,10 @@ The folder has `main.c`.
 `sanitize` (`-g3 -fsanitize=address` on both lines) — each of the last two
 forcing a rebuild with `re`.
 
-The steps run `make`, `make debug`, `make sanitize` and `make fclean`.'''
+The steps run `make`, `make debug`, `make sanitize` and `make fclean`.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''Each mode is a target with target-specific variables and an `re`.''', '''`sanitize` needs the flag in **both** variables.''']
 explanation = '''
 Three modes, one Makefile, no duplicated recipes. It is the pattern that replaces
@@ -256,7 +273,10 @@ The folder has `main.c`.
 `CFLAGS ?= -Wall -Wextra -Werror` appended with `override` so the mandatory flags
 are not lost, and `uname` to decide whether to add `-lm`.
 
-The steps run `make` and `make CC=cc`.'''
+The steps run `make` and `make CC=cc`.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder. The steps also run `make fclean`.'''
 hints = ['''`?=` respects whoever already set it; `override +=` always appends.''', '''`uname` decides the system libraries.''']
 explanation = '''
 Three decisions that make a Makefile usable by other people:
@@ -286,7 +306,9 @@ built by the sub-make and linked at the end, `-MMD -MP` with `-include`,
 `.DELETE_ON_ERROR`, and the five rules with a recursive `clean`.
 
 The steps run `make`, `make`, `touch inc/prog.h && make`, `make -j4` and
-`make fclean`.'''
+`make fclean`.
+
+The program is called `programa`.'''
 hints = ['''The `.d` files live inside `obj/`, so `rm -rf obj` deletes them.''', '''libft is a dependency and goes at the end of linking.''', '''`-include $(DEPS)` goes at the end, after the rules.''']
 explanation = '''
 It is the Makefile that serves most Common Core projects, and each piece is there
@@ -338,7 +360,9 @@ The folder has `src/main.cpp`, `src/Animal.cpp`, `src/Dog.cpp` and
 `-MMD -MP`, `.DELETE_ON_ERROR`, five rules.
 
 The steps run `make`, `make`, `touch inc/Animal.hpp && make` and
-`make fclean`.'''
+`make fclean`.
+
+The program is called `animais`.'''
 hints = ['''It is the same skeleton as the C Makefile, with `CXX`, `CXXFLAGS` and `.cpp`.''', '''`-std=c++98` and `-Iinc` in `CXXFLAGS`.''']
 explanation = '''
 The C++ Makefile is the C one with three names swapped — and that is what makes
@@ -363,7 +387,10 @@ with a libft that has a `bonus` target.
 **Write the main Makefile in which libft is built with `make bonus`** — because
 the program needs the list functions — and linked at the end.
 
-The steps run `make`, `make` and `make fclean`.'''
+The steps run `make`, `make` and `make fclean`.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''The sub-make receives the target: `$(MAKE) -C libft bonus`.''', '''Without it, the library is built without the list functions and linking fails.''']
 explanation = '''
 Passing a target to the sub-make is the way to say "build yourself this way".
@@ -388,7 +415,10 @@ The folder has `a.c` and `b.c`, each with its own `main`.
 — `NAME ?= a` and `SRC ?= $(NAME).c` — and which builds `$(NAME)` from
 `$(SRC)`.
 
-The steps run `make`, `make NAME=b` and `make fclean NAME=b`.'''
+The steps run `make`, `make NAME=b` and `make fclean NAME=b`.
+
+`$(SRC)` is first compiled to a `.o`, which is then linked. `fclean` deletes the
+`.o` and the binary.'''
 hints = ['''`NAME ?= a` allows `make NAME=b`.''', '''`SRC ?= $(NAME).c` derives the source from the name.''']
 explanation = '''
 A parameterised Makefile is useful in two cases: a module with several similar
@@ -413,8 +443,11 @@ and there is no `.o` in the folder.
 
 At the end it prints `problemas: N` and exits with `0` if N is zero.
 
-Run it after a `make fclean`.'''
-hints = ['''A shell loop over `$(SRCS) $(HEADERS)` with a `[ -f ]` for each.''', '''`ls *.o` with errors silenced answers "are there objects?" through its exit code.''', '''The last line is a test: its code becomes the target's.''']
+Run it after a `make fclean`.
+
+The three lines end in `fontes`, `header` and `sem .o`, in this order: the first
+is `ok: fontes` or `falta: fontes`.'''
+hints = ['''`ls $(SRCS)` with its output silenced gives `0` only if they all exist; `$(HEADERS)` is checked the same way.''', '''`ls *.o` with errors silenced answers "are there objects?" through its exit code.''', '''The last line is a test: its code becomes the target's.''']
 explanation = '''
 It is the project's `doctor`, inside the Makefile — and it is the same as exercise
 200 of the shell track, here in the place where it is used.
@@ -440,7 +473,9 @@ The folder has `main.c`.
 depending on `DEBUG`**, and in which switching mode does **not** recompile the
 other.
 
-The steps run `make`, `make DEBUG=1`, `make` (nothing to do) and `make fclean`.'''
+The steps run `make`, `make DEBUG=1`, `make` (nothing to do) and `make fclean`.
+
+The program is called `programa`.'''
 hints = ['''The objects' folder depends on the mode.''', '''The third step must not recompile: the normal mode's objects are still there.''']
 explanation = '''
 The third step is the point: after a `make DEBUG=1`, a normal `make` does **not**
@@ -518,7 +553,10 @@ that checks and exits with `0` or `1`).
 **Write a Makefile with a `test` target that builds and runs the test**, and that
 fails if the test fails.
 
-The steps run `make test` and `make fclean`.'''
+The steps run `make test` and `make fclean`.
+
+The test program is called `teste`. Each `.c` gives a `.o` with the same name,
+in the same folder.'''
 hints = ['''`test` depends on the test binary and runs it.''', '''The exit code of `./$(TESTE)` becomes the target's: a failing test makes make fail.''']
 explanation = '''
 A `test` target that runs the binary is the simplest way to have tests in a C
@@ -538,7 +576,10 @@ statement = '''
 The same structure, but `util.c` is **wrong** (it returns `n * 3`).
 
 **Write the same Makefile with the `test` target** — and `make test` has to
-fail.'''
+fail.
+
+The test program is called `teste`. Each `.c` gives a `.o` with the same name,
+in the same folder.'''
 hints = ['''The Makefile is the same: what changes is the code, which now fails the test.''', '''make stops when the recipe returns non-zero.''']
 explanation = '''
 It is the same Makefile and the result is different — and that is the point of
@@ -561,7 +602,9 @@ The folder has `main.c`.
 **Write a Makefile in which the objects also depend on the `Makefile` itself** —
 so that changing the flags recompiles everything.
 
-The steps run `make`, `make`, `touch Makefile && make` and `make fclean`.'''
+The steps run `make`, `make`, `touch Makefile && make` and `make fclean`.
+
+The program is called `programa`.'''
 hints = ['''`Makefile` is a file: it can be a dependency like any other.''', '''`%.o: %.c Makefile` — changing the Makefile recompiles the objects.''']
 explanation = '''
 It is the trick that solves the modes problem: changing a flag in the Makefile
@@ -591,7 +634,9 @@ The folder has `src/a.c`, `src/b.c`, `src/c.c`, `src/main.c` and `inc/prog.h`.
 `MAKEFLAGS += --no-print-directory`, five rules.
 
 The steps run `make -j4`, `make`, `touch inc/prog.h && make -j4` and
-`make fclean`.'''
+`make fclean`.
+
+The program is called `programa`.'''
 hints = ['''There is nothing special for `-j4`: a correct Makefile is already parallel.''', '''`mkdir -p $(@D)` in four recipes at the same time is safe, because of the `-p`.''']
 explanation = '''
 `-j4` with four recipes running at the same time does four `mkdir -p obj` — and
@@ -622,7 +667,9 @@ The folder has `src/main.c`, `src/util.c`, `inc/prog.h` and `libft/` (with
 - a `norm` target that checks the 80 columns of the sources and headers
 
 The steps run `make`, `make`, `touch inc/prog.h && make`, `make norm`,
-`make -j4`, `make clean`, `make fclean` and `make re`.'''
+`make -j4`, `make clean`, `make fclean` and `make re`.
+
+The program is called `programa`.'''
 hints = ['''It is the sum of exercises 150, 175, 187 and 190.''', '''libft is built with `bonus`, because the program uses the list functions.''', '''`norm` goes through the sources **and** the headers, and fails if it finds anything.''']
 explanation = '''
 The last exercise of the track. Two hundred exercises ago, the first one was a

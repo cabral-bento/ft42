@@ -45,9 +45,11 @@ level = 3
 teaches = ["shell-guiao"]
 requires = ["shell-guiao"]
 statement = """
-Com `nome=ana` já definido, **imprime duas linhas**: a primeira com
+Com `nome=ana`, **imprime duas linhas**: a primeira com
 `ola ana` usando aspas duplas, a segunda com `ola $nome` **literal** usando
 aspas simples.
+
+Nada vem definido: a tua resposta começa por `nome=ana`.
 """
 solution = """nome=ana
 echo "ola $nome"
@@ -221,6 +223,8 @@ Com `a=ola` e `b=ola`, **imprime `iguais` se as duas variáveis
 tiverem o mesmo texto e `diferentes` se não.**
 
 Usa `if [ ... ]` — com os espaços todos.
+
+Nada vem definido: a tua resposta começa por `a=ola` e `b=ola`.
 """
 solution = """a=ola
 b=ola
@@ -260,6 +264,8 @@ Com `n=7`, **imprime `grande` se o número for maior que 5 e
 `pequeno` se não.**
 
 A comparação de números tem operadores próprios.
+
+Nada vem definido: a tua resposta começa por `n=7`.
 """
 solution = """n=7
 if [ "$n" -gt 5 ]; then
@@ -330,6 +336,8 @@ requires = ["shell-guiao"]
 statement = """
 Com `n=0`, **imprime `positivo`, `negativo` ou `zero`** conforme o
 valor, usando `if`, `elif` e `else`.
+
+Nada vem definido: a tua resposta começa por `n=0`.
 """
 solution = """n=0
 if [ "$n" -gt 0 ]; then
@@ -685,6 +693,8 @@ Com `x=fora` definido antes, **define uma função que ponha
 imprime o `x` de fora.**
 
 A saída é `dentro` e depois `fora`.
+
+Nada vem definido: a tua resposta começa por `x=fora`.
 """
 solution = """x=fora
 f() {
@@ -1011,6 +1021,8 @@ comprimento do caminho.
     src
     src/main.o
     10
+
+Nada vem definido: a tua resposta começa por `f="src/main.c"`.
 """
 solution = """f="src/main.c"
 echo "${f##*/}"
@@ -1052,6 +1064,8 @@ Com `s="a-b-c"`, **imprime duas linhas**: o texto com o **primeiro**
 
     a_b-c
     a_b_c
+
+Nada vem definido: a tua resposta começa por `s="a-b-c"`.
 """
 solution = """s="a-b-c"
 echo "${s/-/_}"
@@ -1087,6 +1101,8 @@ inteira e o resto — tudo com `$(( ))`.
     9
     3
     1
+
+Nada vem definido: a tua resposta começa por `a=7` e `b=2`.
 """
 solution = """a=7
 b=2
@@ -1161,6 +1177,8 @@ mudar dentro de um **subshell** `( x=dentro )`, e o valor depois de o mudar
 dentro de um agrupamento `{ x=dentro; }`.
 
 A saída é `fora` e `dentro`.
+
+Nada vem definido: a tua resposta começa por `x=fora`.
 """
 solution = """x=fora
 ( x=dentro )

@@ -127,6 +127,8 @@ Há uma pasta `src` com ficheiros em várias subpastas. Alguns contêm a palavra
 
 **Procura `TODO` em todos os ficheiros dentro de `src`, incluindo subpastas,
 mostrando o nome do ficheiro e a linha.**
+
+Da linha mostra-se o texto, sem o número dela.
 """
 solution = "grep -r TODO src"
 hints = [
@@ -199,6 +201,8 @@ statement = """
 A pasta actual tem subpastas e ficheiros misturados.
 
 **Encontra apenas as pastas, a partir da pasta actual, ordenadas.**
+
+A própria pasta actual (`.`) também conta.
 """
 solution = "find . -type d | sort"
 hints = [
@@ -237,6 +241,8 @@ A pasta tem `a.txt`, `b.txt`, `c.md` e `d.png`.
 
 **Lista apenas os ficheiros terminados em `.txt`**, usando um padrão na própria
 linha de comandos (não o `find`, não o `grep`).
+
+Sai um nome por linha.
 """
 solution = "ls *.txt"
 hints = [
@@ -621,4 +627,4 @@ uma vez e tentar perceber o que está mal é muito mais difícil.
 """
 
 [[exercise.case]]
-setup = """printf '2026-01-05 ERRO base\\n2026-01-05 INFO arranque\\n2026-01-06 ERRO rede\\n2026-01-05 ERRO disco\\n2026-01-07 INFO ok\\n2026-01-06 ERRO rede\\n' > registo.txt"""
+setup = """printf '2026-01-05 ERRO base\\n2026-01-05 INFO arranque\\n2026-01-06 ERRO rede\\n2026-01-05 ERRO disco\\n2026-01-07 INFO ok\\n2026-01-06 ERRO rede\\n2026-01-06 ERRO cabo\\n' > registo.txt"""

@@ -24,6 +24,8 @@ as cinco regras obrigatórias (`all`, `$(NAME)`, `clean`, `fclean`, `re`) e
 
 Os passos correm `make`, `make` (sem relink), `make clean`, `make fclean` e
 `make re`.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
 """
 solution = """NAME = libft.a
 CC = cc
@@ -84,6 +86,8 @@ fontes obrigatórias *e* as de bónus**, e em que o `clean` apaga os objectos do
 dois.
 
 Os passos correm `make`, `make bonus`, `make clean` e `make fclean`.
+
+A biblioteca chama-se `libft.a`.
 """
 solution = """NAME = libft.a
 CC = cc
@@ -149,6 +153,8 @@ A pasta tem `ft_printf.c` e `ft_putchar.c`, com `ft_printf.h`.
 subject pede — com as cinco regras e `.PHONY`.
 
 Os passos correm `make`, `make` e `make fclean`.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
 """
 solution = """NAME = libftprintf.a
 CC = cc
@@ -207,6 +213,8 @@ A pasta tem `get_next_line.c` e `get_next_line.h`.
 `CFLAGS`** e constrói `libgnl.a`.
 
 Os passos correm `make`, `make` e `make fclean`.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
 """
 solution = """NAME = libgnl.a
 CC = cc
@@ -266,6 +274,9 @@ Com o mesmo `get_next_line`:
 da linha de comandos**, com `?=`.
 
 Os passos correm `make`, `make fclean` e `make BUFFER_SIZE=1`.
+
+A biblioteca chama-se `libgnl.a`. Cada `.c` dá um `.o` com o mesmo nome, na
+mesma pasta.
 """
 solution = """NAME = libgnl.a
 CC = cc
@@ -328,6 +339,8 @@ libft chamando o make da subpasta, e liga as duas coisas — com a biblioteca no
 O `clean` e o `fclean` limpam também a subpasta.
 
 Os passos correm `make`, `make` (sem relink) e `make fclean`.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
 """
 solution = """NAME = push_swap
 CC = cc
@@ -406,7 +419,7 @@ re: fclean all
 
 .PHONY: all clean fclean re
 FIM
-printf '#include "libft.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn (ft_zero());\\n}\\n' > main.c"""
+printf '#include "libft/libft.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn (ft_zero());\\n}\\n' > main.c"""
 steps = ["make", "make", "make fclean"]
 
 [[exercise]]
@@ -422,6 +435,8 @@ A pasta tem `client.c` e `server.c`, cada um com o seu `main`.
 construídos pelo `all`, e um `fclean` que apaga os dois.
 
 Os passos correm `make`, `make` e `make fclean`.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
 """
 solution = """CLIENT = client
 SERVER = server
@@ -480,6 +495,8 @@ A pasta tem `philo.c`, que usa `pthread_create`.
 **Escreve o Makefile do `philo`** com o `-lpthread` na linha de **ligação**.
 
 Os passos correm `make`, `make` e `make fclean`.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
 """
 solution = """NAME = philo
 CC = cc
@@ -542,6 +559,9 @@ MiniLibX de mentira, com a mesma forma).
 Darwin.
 
 Nesta máquina (Linux), o `-lm` é o que importa.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta. Os passos correm `make`,
+`make` e `make fclean`.
 """
 solution = """NAME = so_long
 CC = cc
@@ -617,6 +637,11 @@ cada uma com o seu Makefile e a sua biblioteca.
 ordem certa, e cujos `clean`/`fclean` limpam as duas subpastas.
 
 Os passos correm `make`, `make` e `make fclean`.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
+
+As bibliotecas são `libft/libft.a` e `ft_printf/libftprintf.a`.
 """
 solution = """NAME = programa
 CC = cc
@@ -719,7 +744,7 @@ fclean: clean
 
 .PHONY: all clean fclean
 FIM
-printf '#include "ft_printf.h"\\n\\nint\\tmain(void)\\n{\\n\\tft_printf("");\\n\\treturn (0);\\n}\\n' > main.c"""
+printf '#include "ft_printf/ft_printf.h"\\n\\nint\\tmain(void)\\n{\\n\\tft_printf("");\\n\\treturn (0);\\n}\\n' > main.c"""
 steps = ["make", "make", "make fclean"]
 
 [[exercise]]
@@ -735,6 +760,8 @@ A pasta tem `main.cpp` e `Zombie.cpp`, com `Zombie.hpp`.
 `-Wall -Wextra -Werror -std=c++98`, e o binário `zombie`.
 
 Os passos correm `make`, `make` e `make fclean`.
+
+Cada `.cpp` dá um `.o` com o mesmo nome, na mesma pasta.
 """
 solution = """NAME = zombie
 CXX = c++
@@ -919,6 +946,8 @@ de `src/`**, e em que o `clean` apaga a pasta `obj` inteira.
 
 Os passos correm `make`, `make`, `touch inc/minishell.h && make`,
 `make fclean`, `make` e `make clean`. No fim, a pasta `obj` já não pode existir.
+
+O programa chama-se `minishell`.
 """
 solution = """NAME = minishell
 CC = cc
@@ -989,6 +1018,10 @@ Este Makefile tem relink, porque o `all` **não** é `.PHONY` e tem uma receita:
 dependência e `-o $@`, e o `all` é `.PHONY`.
 
 Os passos correm `make` três vezes: só a primeira faz algo.
+
+Os passos correm também `make fclean`.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1049,6 +1082,8 @@ A pasta tem `main.c` e uma subpasta `libft` com a sua biblioteca.
 
 Os passos correm `make`, `make fclean` e um `find . -name '*.o'` — que não pode
 encontrar nada.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1119,8 +1154,8 @@ fclean: clean
 
 .PHONY: all clean fclean
 FIM
-printf '#include "libft.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn (ft_zero());\\n}\\n' > main.c"""
-steps = ["make", "make fclean", "find . -name '*.o'"]
+printf '#include "libft/libft.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn (ft_zero());\\n}\\n' > main.c"""
+steps = ["make -s", "make -s fclean", "find . -name '*.o'"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -1137,6 +1172,8 @@ A pasta tem `main.c`, que chama uma função da `libft`, e a subpasta
 primeiro, biblioteca depois.
 
 (Ao contrário, o linker descarta a biblioteca e dá «undefined reference».)
+
+O programa chama-se `programa`. Os passos correm `make`, `make` e `make fclean`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1209,7 +1246,7 @@ fclean: clean
 
 .PHONY: all clean fclean
 FIM
-printf '#include "libft.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn ((int)ft_strlen("abc"));\\n}\\n' > main.c"""
+printf '#include "libft/libft.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn ((int)ft_strlen("abc"));\\n}\\n' > main.c"""
 steps = ["make", "make", "make fclean"]
 
 [[exercise]]
@@ -1219,12 +1256,15 @@ level = 4
 teaches = ["make-projeto"]
 requires = ["make-projeto"]
 statement = """
-A pasta tem `main.c` **e um ficheiro chamado `all`**.
+A pasta tem `main.c` **e dois ficheiros chamados `all` e `clean`**.
 
-**Escreve um Makefile que funcione mesmo assim** — com `.PHONY: all` — e que
-construa o `programa`.
+**Escreve um Makefile que funcione mesmo assim** — com os alvos falsos no
+`.PHONY` — e que construa o `programa`.
 
-Sem o `.PHONY`, o make diria «all is up to date» e não faria nada.
+Sem o `.PHONY`, o `make clean` diria «'clean' is up to date» e não apagava nada.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
+Os passos correm `make`, `make` e `make fclean`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1251,7 +1291,7 @@ re: fclean all
 .PHONY: all clean fclean re"""
 hints = [
   "O `.PHONY` diz ao make que o alvo **não** é um ficheiro.",
-  "Com um ficheiro chamado `all` na pasta e sem `.PHONY`, o make acha que está feito.",
+  "Com um ficheiro chamado `clean` na pasta e sem `.PHONY`, o make acha que está feito.",
 ]
 explanation = """
 É o exercício que explica para que serve o `.PHONY`, e o caso não é
@@ -1266,7 +1306,7 @@ A lista obrigatória num projeto da 42: `all`, `clean`, `fclean`, `re`, e `bonus
 se existir. Todos são acções, nenhum é um ficheiro.
 """
 [[exercise.case]]
-setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c && touch all"""
+setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c && touch all clean"""
 steps = ["make", "make", "make fclean"]
 
 [[exercise]]
@@ -1283,6 +1323,8 @@ A pasta tem `main.c` com uma variável **não usada** — o que o
 **falhar**: é esse o ponto.
 
 Os passos correm `make` (que falha) e um `ls`.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -1326,7 +1368,7 @@ aparece nenhum.
 """
 [[exercise.case]]
 setup = """printf 'int main(void)\\n{\\n\\tint\\tnao_usada;\\n\\n\\treturn (0);\\n}\\n' > main.c"""
-steps = ["make", "ls"]
+steps = ["make -s", "ls"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -1342,6 +1384,9 @@ A pasta tem `ft_strlen.c` e `ft_lstnew.c` (bónus), com `libft.h`.
 ser reconstruída com as duas listas, e não apenas religada.
 
 Os passos correm `make`, `make bonus` e `make fclean`.
+
+A biblioteca chama-se `libft.a`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = libft.a
 CC = cc
@@ -1412,6 +1457,9 @@ próprio `main`).
 um alvo `test` constrói e corre o binário de teste** — com `filter-out`.
 
 Os passos correm `make`, `make test` e `make fclean`.
+
+O binário de teste chama-se `teste`. Cada `.c` dá um `.o` com o mesmo nome, na
+mesma pasta.
 """
 solution = """NAME = programa
 TESTE = teste
@@ -1464,7 +1512,7 @@ vivem num repositório à parte, ou numa pasta que o `.gitignore` exclui.
 setup = """printf '#include <stdio.h>\\nint\\tutil(void);\\n\\nint\\tmain(void)\\n{\\n\\treturn (util());\\n}\\n' > main.c
 printf 'int\\tutil(void)\\n{\\n\\treturn (0);\\n}\\n' > util.c
 printf '#include <unistd.h>\\nint\\tutil(void);\\n\\nint\\tmain(void)\\n{\\n\\tif (util() == 0)\\n\\t\\twrite(1, "ok\\\\n", 3);\\n\\treturn (0);\\n}\\n' > teste_util.c"""
-steps = ["make", "make test", "make fclean"]
+steps = ["make -s", "make -s test", "make -s fclean"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -1554,6 +1602,9 @@ A pasta tem `main.c`.
 variável por alvo e o `re`.
 
 Os passos correm `make`, `make sanitize` e `make fclean`.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -1678,8 +1729,8 @@ A pasta tem `ft_strlen.c`, `ft_strdup.c`, `ft_lstnew.c` (bónus) e
 - um alvo `norm` que verifique as 80 colunas
 - `.PHONY` com todos os alvos falsos
 
-Os passos correm `make`, `make`, `make bonus`, `make norm`, `make clean`,
-`make fclean` e `make re`.
+Os passos correm `make`, `make`, `make fclean`, `make bonus`, `make norm`,
+`make clean`, `make fclean` e `make re`.
 """
 solution = """NAME = libft.a
 CC = cc
@@ -1745,4 +1796,4 @@ setup = """printf '#ifndef LIBFT_H\\n# define LIBFT_H\\n# include <stddef.h>\\n\
 printf '#include "libft.h"\\n\\nsize_t\\tft_strlen(const char *s)\\n{\\n\\tsize_t\\ti;\\n\\n\\ti = 0;\\n\\twhile (s[i])\\n\\t\\ti++;\\n\\treturn (i);\\n}\\n' > ft_strlen.c
 printf '#include "libft.h"\\n#include <stdlib.h>\\n\\nchar\\t*ft_strdup(const char *s)\\n{\\n\\tchar\\t*copia;\\n\\tsize_t\\ti;\\n\\n\\tcopia = malloc(ft_strlen(s) + 1);\\n\\tif (!copia)\\n\\t\\treturn (NULL);\\n\\ti = 0;\\n\\twhile (s[i])\\n\\t{\\n\\t\\tcopia[i] = s[i];\\n\\t\\ti++;\\n\\t}\\n\\tcopia[i] = 0;\\n\\treturn (copia);\\n}\\n' > ft_strdup.c
 printf '#include "libft.h"\\n#include <stdlib.h>\\n\\nt_list\\t*ft_lstnew(void *content)\\n{\\n\\tt_list\\t*no;\\n\\n\\tno = malloc(sizeof(t_list));\\n\\tif (!no)\\n\\t\\treturn (NULL);\\n\\tno->content = content;\\n\\tno->next = NULL;\\n\\treturn (no);\\n}\\n' > ft_lstnew.c"""
-steps = ["make", "make", "make bonus", "make norm", "make clean", "make fclean", "make re", "make fclean"]
+steps = ["make", "make", "make fclean", "make bonus", "make norm", "make clean", "make fclean", "make re", "make fclean"]

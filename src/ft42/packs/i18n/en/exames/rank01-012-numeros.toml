@@ -234,8 +234,8 @@ Write a function that returns 1 if the number is prime and 0 if it is not.
 
 Numbers less than 2 are not prime.
 
-The largest `int`, 2147483647, is tested too: dividing by every number up to it
-takes too long and counts as wrong.
+The largest `int`, 2147483647, is tested too: dividing by every number up to it,
+or up to half of it, takes too long and counts as wrong.
 
 The prototype is:
 

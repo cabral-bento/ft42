@@ -18,6 +18,7 @@ from .idioma import L
 
 import os
 import shutil
+import stat
 import subprocess
 import tempfile
 from pathlib import Path
@@ -31,6 +32,13 @@ _ALWAYS_SKIP = {
 
 # Build artefacts: they do not belong in a submission and can skew a test.
 _ARTEFACT_SUFFIXES = {".o", ".a", ".so", ".out", ".gcda", ".gcno", ".pyc"}
+
+
+#: The most a copy may hold. `/tmp` is often memory, and a file with a hole
+#: (`truncate -s 1G`) is written whole in the copy. No 42 project comes near it:
+#: maps, images and sounds go up to some tens of MB. Past it the biggest files
+#: stay out, one by one, so the sources are never the ones missing.
+TETO_COPIA = 512 * 1024 ** 2
 
 
 class Sandbox:
@@ -56,6 +64,10 @@ class Sandbox:
         self._root: Path | None = None
         self.skipped: list[Path] = []
         """Paths left out, relative to the source. Useful for explaining."""
+        self.grandes: list[Path] = []
+        """Those left out because the copy went over `TETO_COPIA`."""
+        self.especiais: list[Path] = []
+        """Those that are not files: a FIFO, a socket, a device."""
 
     # -- lifecycle ---------------------------------------------------------
 
@@ -102,8 +114,66 @@ class Sandbox:
                     self.skipped.append(relative)
             return skip
 
-        shutil.copytree(self.source, destination, ignore=ignore, symlinks=True)
+        fora = self._escolhe(ignore)
+        shutil.copytree(
+            self.source, destination, symlinks=True,
+            #: A folder made meanwhile was not measured, and is copied empty.
+            ignore=lambda pasta, nomes: fora.get(pasta, set(nomes)))
         return destination
+
+    def _escolhe(self, ignore) -> dict[str, set[str]]:
+        """What is not copied from each folder, decided before copying."""
+        fora: dict[str, set[str]] = {}
+        medidos: list[tuple[int, str, str]] = []
+        for pasta, pastas, ficheiros in os.walk(self.source):
+            saem = fora[pasta] = ignore(pasta, [*pastas, *ficheiros])
+            pastas[:] = [p for p in pastas if p not in saem]
+            for nome in ficheiros:
+                if nome in saem:
+                    continue
+                try:
+                    info = os.lstat(os.path.join(pasta, nome))
+                except OSError:
+                    continue
+                if stat.S_ISREG(info.st_mode):
+                    medidos.append((info.st_size, pasta, nome))
+                elif not stat.S_ISLNK(info.st_mode):
+                    saem.add(nome)
+                    self.especiais.append(self._relativo(pasta, nome))
+        total = sum(tamanho for tamanho, _, _ in medidos)
+        for tamanho, pasta, nome in sorted(medidos, reverse=True):
+            if total <= TETO_COPIA:
+                break
+            total -= tamanho
+            fora[pasta].add(nome)
+            self.grandes.append(self._relativo(pasta, nome))
+        self.skipped += [*self.especiais, *self.grandes]
+        return fora
+
+    def _relativo(self, pasta: str, nome: str) -> Path:
+        return (Path(pasta) / nome).relative_to(self.source)
+
+    def explica(self, report) -> None:
+        """Tells the person which of their files the evaluation did not see."""
+        for ficheiros, porque in (
+            (self.grandes, L(
+                f"o projeto passa os {TETO_COPIA // 2**20} MB que o ft42 "
+                "copia, e os maiores ficheiros ficaram de fora",
+                f"the project is over the {TETO_COPIA // 2**20} MB that ft42 "
+                "copies, and the biggest files stayed out",
+                f"le projet dépasse les {TETO_COPIA // 2**20} Mo que ft42 "
+                "copie, et les plus gros fichiers sont restés dehors")),
+            (self.especiais, L(
+                "não são ficheiros normais (FIFO, socket ou dispositivo)",
+                "they are not regular files (FIFO, socket or device)",
+                "ce ne sont pas des fichiers normaux (FIFO, socket ou "
+                "périphérique)")),
+        ):
+            if ficheiros:
+                nomes = ", ".join(str(f) for f in ficheiros[:5])
+                resto = len(ficheiros) - 5
+                report.leave_out(
+                    "", nomes + (f" (+{resto})" if resto > 0 else ""), porque)
 
     def destroy(self) -> None:
         if self._root is not None and self._root.exists():

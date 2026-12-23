@@ -1149,7 +1149,9 @@ def avalia(source: Path, subject, report: Report, *, only=None,
     from .project import run_phases
     from .sandbox import Sandbox
 
-    with Sandbox(Path(source)) as work:
+    caixa = Sandbox(Path(source))
+    with caixa as work:
+        caixa.explica(report)
         ctx = Ctx(subject=subject, source=Path(source), work=work,
                   report=report)
         run_phases(PIPELINE, PHASE_IDS, ctx, report, proof=PROOF, only=only,

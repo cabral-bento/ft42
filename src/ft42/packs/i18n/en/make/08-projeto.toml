@@ -10,7 +10,9 @@ The folder has `ft_strlen.c` and `ft_strdup.c`, and `libft.h`.
 mandatory rules (`all`, `$(NAME)`, `clean`, `fclean`, `re`) and `.PHONY`.
 
 The steps run `make`, `make` (no relink), `make clean`, `make fclean` and
-`make re`.'''
+`make re`.
+
+Each `.c` gives a `.o` with the same name, in the same folder.'''
 hints = ['''A static library is made with `ar rcs $(NAME) $(OBJS)`.''', '''The header goes in as a dependency of the pattern rule, so a new `.h` recompiles.''']
 explanation = '''
 It is the first graded Makefile of the course, and the rules are those of every
@@ -34,7 +36,9 @@ The folder has `ft_strlen.c` (mandatory) and `ft_lstnew.c` (bonus), with
 mandatory *and* the bonus sources**, and in which `clean` deletes the objects of
 both.
 
-The steps run `make`, `make bonus`, `make clean` and `make fclean`.'''
+The steps run `make`, `make bonus`, `make clean` and `make fclean`.
+
+The library is called `libft.a`.'''
 hints = ['''Two lists: `SRCS` and `BONUS_SRCS`, and two derived object lists.''', '''`clean` deletes the objects of both, otherwise it leaves rubbish in the repository.''']
 explanation = '''
 libft's bonus is the list functions, and the rule is that the library with bonus
@@ -58,7 +62,9 @@ The folder has `ft_printf.c` and `ft_putchar.c`, with `ft_printf.h`.
 **Write the Makefile that builds `libftprintf.a`** — the exact name the subject
 asks for — with the five rules and `.PHONY`.
 
-The steps run `make`, `make` and `make fclean`.'''
+The steps run `make`, `make` and `make fclean`.
+
+Each `.c` gives a `.o` with the same name, in the same folder.'''
 hints = ['''The name is `libftprintf.a` — exactly as the subject says.''', '''The rest is the same as libft's Makefile.''']
 explanation = '''
 The product's name is part of the contract. `libftprintf.a` and not
@@ -80,7 +86,9 @@ The folder has `get_next_line.c` and `get_next_line.h`.
 **Write the Makefile that sets `BUFFER_SIZE` with `-D BUFFER_SIZE=42` in
 `CFLAGS`** and builds `libgnl.a`.
 
-The steps run `make`, `make` and `make fclean`.'''
+The steps run `make`, `make` and `make fclean`.
+
+Each `.c` gives a `.o` with the same name, in the same folder.'''
 hints = ['''`-D NAME=value` defines a macro on the compile line.''', '''It goes in `CFLAGS`, because it is the objects' compilation that needs it.''']
 explanation = '''
 `get_next_line` is the only Common Core project whose code **does not compile
@@ -103,7 +111,10 @@ With the same `get_next_line`:
 **Write the Makefile in which `BUFFER_SIZE` is `42` by default but can come from
 the command line**, with `?=`.
 
-The steps run `make`, `make fclean` and `make BUFFER_SIZE=1`.'''
+The steps run `make`, `make fclean` and `make BUFFER_SIZE=1`.
+
+The library is called `libgnl.a`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''`BUFFER_SIZE ?= 42` gives the default value.''', '''And `CFLAGS` uses the variable: `-D BUFFER_SIZE=$(BUFFER_SIZE)`.''']
 explanation = '''
 `?=` is what makes the Makefile usable by the grader: `make BUFFER_SIZE=1`
@@ -129,7 +140,9 @@ the **end** of the line.
 
 `clean` and `fclean` also clean the subfolder.
 
-The steps run `make`, `make` (no relink) and `make fclean`.'''
+The steps run `make`, `make` (no relink) and `make fclean`.
+
+Each `.c` gives a `.o` with the same name, in the same folder.'''
 hints = ['''The library is a dependency: `$(NAME): $(OBJS) $(LIBFT)`.''', '''And it goes **after** the objects on the link line.''', '''`clean` and `fclean` call the subfolder's.''']
 explanation = '''
 It is the shape of every project from `push_swap` onwards, and it has three
@@ -155,7 +168,9 @@ The folder has `client.c` and `server.c`, each with its own `main`.
 **Write `minitalk`'s Makefile**: two binaries, `client` and `server`, built by
 `all`, and an `fclean` that deletes both.
 
-The steps run `make`, `make` and `make fclean`.'''
+The steps run `make`, `make` and `make fclean`.
+
+Each `.c` gives a `.o` with the same name, in the same folder.'''
 hints = ['''`all` depends on both binaries.''', '''Each has its own rule and object, because each has a `main`.''']
 explanation = '''
 Two `main`s cannot go in the same executable: each binary links only its own
@@ -176,7 +191,9 @@ The folder has `philo.c`, which uses `pthread_create`.
 
 **Write `philo`'s Makefile** with `-lpthread` on the **link** line.
 
-The steps run `make`, `make` and `make fclean`.'''
+The steps run `make`, `make` and `make fclean`.
+
+Each `.c` gives a `.o` with the same name, in the same folder.'''
 hints = ['''`-lpthread` is a **link** flag, not a compile flag.''', '''And it goes at the end of the line, after the objects.''']
 explanation = '''
 `-lpthread` in the compilation of an object does nothing: libraries only count at
@@ -203,7 +220,10 @@ MiniLibX, with the same shape).
 `-lXext -lX11 -lm -lz` on Linux, `-framework OpenGL -framework AppKit` on
 Darwin.
 
-On this machine (Linux), `-lm` is what matters.'''
+On this machine (Linux), `-lm` is what matters.
+
+Each `.c` gives a `.o` with the same name, in the same folder. The steps run
+`make`, `make` and `make fclean`.'''
 hints = ['''`-Imlx` at compilation (for `mlx.h`) and `-Lmlx -lmlx` at linking.''', '''`-L` says where to look for the library and `-l` says which one.''', '''The system flags come from an `ifeq` on `uname`.''']
 explanation = '''
 Three different flags, each in its place:
@@ -231,7 +251,12 @@ its own Makefile and library.
 **Write the Makefile that builds both and links the program with both**, in the
 right order, and whose `clean`/`fclean` clean both subfolders.
 
-The steps run `make`, `make` and `make fclean`.'''
+The steps run `make`, `make` and `make fclean`.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.
+
+The libraries are `libft/libft.a` and `ft_printf/libftprintf.a`.'''
 hints = ['''Two dependencies, two rules with `$(MAKE) -C`.''', '''When linking, the one that **uses** the other comes first: `ft_printf` uses libft.''']
 explanation = '''
 The order between two libraries matters for the same reason as the order between
@@ -257,7 +282,9 @@ The folder has `main.cpp` and `Zombie.cpp`, with `Zombie.hpp`.
 **Write the Makefile of a C++ module**: compiler `c++`, flags
 `-Wall -Wextra -Werror -std=c++98`, and the binary `zombie`.
 
-The steps run `make`, `make` and `make fclean`.'''
+The steps run `make`, `make` and `make fclean`.
+
+Each `.cpp` gives a `.o` with the same name, in the same folder.'''
 hints = ['''The compiler is `c++` and the flags go in `CXXFLAGS`.''', '''`-std=c++98` is mandatory in the modules.''', '''The pattern rule is `%.o: %.cpp`.''']
 explanation = '''
 Three differences from a C project, and all of them are subject rules:
@@ -329,7 +356,9 @@ With the same structure (`src/`, `inc/`):
 of `src/`**, and in which `clean` deletes the whole `obj` folder.
 
 The steps run `make`, `make`, `touch inc/minishell.h && make`, `make fclean`,
-`make` and `make clean`. At the end, the `obj` folder must no longer exist.'''
+`make` and `make clean`. At the end, the `obj` folder must no longer exist.
+
+The program is called `minishell`.'''
 hints = ['''`patsubst src/%.c,obj/%.o` swaps the folder and the extension.''', '''`mkdir -p $(@D)` creates the object's folder.''', '''`clean` deletes the whole folder with `rm -rf obj`.''']
 explanation = '''
 It is the form most big projects use, and it has two concrete advantages: the
@@ -358,7 +387,11 @@ This Makefile relinks, because `all` is **not** `.PHONY` and has a recipe:
 **Write the correct version**: the target is `$(NAME)`, with the object as a
 dependency and `-o $@`, and `all` is `.PHONY`.
 
-The steps run `make` three times: only the first does something.'''
+The steps run `make` three times: only the first does something.
+
+The steps also run `make fclean`.
+
+The program is called `programa`.'''
 hints = ['''A target with a recipe and no file of the same name **always** runs.''', '''The fix is to have the real target (`$(NAME)`) with dependencies, and `all` only pointing to it.''']
 explanation = '''
 The error has two halves and both are the same idea: **a target should be the
@@ -385,7 +418,9 @@ The folder has `main.c` and a subfolder `libft` with its library.
 `fclean` also deletes the binary and the library.**
 
 The steps run `make`, `make fclean` and a `find . -name '*.o'` — which must find
-nothing.'''
+nothing.
+
+The program is called `programa`.'''
 hints = ['''`clean` has to call the subfolder's `clean`.''', '''And `fclean` its `fclean`, which also deletes the `.a`.''']
 explanation = '''
 An `fclean` that leaves `libft/*.o` and `libft/libft.a` in the repository is an
@@ -410,7 +445,10 @@ The folder has `main.c`, which calls a function from `libft`, and the subfolder
 library after.
 
 (The other way round, the linker discards the library and gives "undefined
-reference".)'''
+reference".)
+
+The program is called `programa`. The steps run `make`, `make` and `make
+fclean`.'''
 hints = ['''The linker reads the line from left to right.''', '''A library before the objects that use it is discarded.''', '''The order is `$(OBJS) $(LIBFT) -o $@`.''']
 explanation = '''
 The linker goes through the line once. When it reaches a library, it takes from
@@ -431,13 +469,16 @@ of "rules the engine enforces, each one from a measured bug".'''
 id = "make/168"
 title = '''A file called all'''
 statement = '''
-The folder has `main.c` **and a file called `all`**.
+The folder has `main.c` **and two files called `all` and `clean`**.
 
-**Write a Makefile that works anyway** — with `.PHONY: all` — and that builds
-`programa`.
+**Write a Makefile that works anyway** — with the phony targets in
+`.PHONY` — and that builds `programa`.
 
-Without `.PHONY`, make would say "all is up to date" and do nothing.'''
-hints = ['''`.PHONY` tells make the target is **not** a file.''', '''With a file called `all` in the folder and no `.PHONY`, make thinks it is done.''']
+Without `.PHONY`, `make clean` would say "'clean' is up to date" and delete nothing.
+
+Each `.c` gives a `.o` with the same name, in the same folder.
+The steps run `make`, `make` and `make fclean`.'''
+hints = ['''`.PHONY` tells make the target is **not** a file.''', '''With a file called `clean` in the folder and no `.PHONY`, make thinks it is done.''']
 explanation = '''
 It is the exercise that explains what `.PHONY` is for, and the case is not
 academic: a file called `clean` (a note, a script, a test file) makes `make clean`
@@ -460,7 +501,9 @@ refuses.
 **Write a Makefile with the three mandatory flags.** `make` has to **fail**: that
 is the point.
 
-The steps run `make` (which fails) and an `ls`.'''
+The steps run `make` (which fails) and an `ls`.
+
+Each `.c` gives a `.o` with the same name, in the same folder.'''
 hints = ['''The three are `-Wall -Wextra -Werror`, in `CFLAGS`.''', '''`-Werror` turns any warning into an error: the compilation fails.''']
 explanation = '''
 The three flags are mandatory in every 42 project, and they are not decoration:
@@ -485,7 +528,10 @@ The folder has `ft_strlen.c` and `ft_lstnew.c` (bonus), with `libft.h`.
 **Write the Makefile in which `bonus` depends on `fclean`** — so the library is
 rebuilt with both lists, and not merely relinked.
 
-The steps run `make`, `make bonus` and `make fclean`.'''
+The steps run `make`, `make bonus` and `make fclean`.
+
+The library is called `libft.a`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''Without `fclean`, a `make bonus` after a `make` reuses the archive already made.''', '''`bonus: fclean $(OBJS) $(BONUS_OBJS)` guarantees everything is rebuilt.''']
 explanation = '''
 The problem this solves: after a `make`, the library exists and is "up to date".
@@ -514,7 +560,10 @@ The folder has `main.c`, `util.c` and `teste_util.c` (a test with its own
 and in which a `test` target builds and runs the test binary** — with
 `filter-out`.
 
-The steps run `make`, `make test` and `make fclean`.'''
+The steps run `make`, `make test` and `make fclean`.
+
+The test binary is called `teste`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''One list with everything, and two derived with `filter-out`.''', '''The test binary takes `util.c` and `teste_util.c`, but not `main.c`.''']
 explanation = '''
 Two `main`s cannot go in the same executable — so the two lists are exclusive:
@@ -563,7 +612,10 @@ The folder has `main.c`.
 `-fsanitize=address` on **both** lines** — compilation and linking — using a
 target-specific variable and `re`.
 
-The steps run `make`, `make sanitize` and `make fclean`.'''
+The steps run `make`, `make sanitize` and `make fclean`.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''`-fsanitize=address` has to be at compilation **and** at linking.''', '''Two target-specific variables, and `sanitize: re` to rebuild.''']
 explanation = '''
 `-fsanitize=address` only in the compile flags gives a missing-symbols error at
@@ -616,8 +668,8 @@ The folder has `ft_strlen.c`, `ft_strdup.c`, `ft_lstnew.c` (bonus) and
 - a `norm` target that checks the 80 columns
 - `.PHONY` with every phony target
 
-The steps run `make`, `make`, `make bonus`, `make norm`, `make clean`,
-`make fclean` and `make re`.'''
+The steps run `make`, `make`, `make fclean`, `make bonus`, `make norm`,
+`make clean`, `make fclean` and `make re`.'''
 hints = ['''`clean` deletes the objects of both lists.''', '''`bonus` depends on `fclean` to rebuild with everything.''', '''`norm` goes through the sources **and** the headers.''']
 explanation = '''
 It is the Makefile you hand in, and each line of it answers something the

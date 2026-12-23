@@ -126,8 +126,23 @@ and the memory phase still work. Tests: `test_memoria_tem_teto`,
 `test_ficheiro_tem_teto`, `test_asan_corre_sem_teto_de_memoria`.
 
 Residual (not addressed here): `RLIMIT_CPU`/`RLIMIT_NPROC` are not set (the
-wall-clock timeout and bwrap's PID namespace are enough), and many small files
-can still fill the disk within the time limit.
+wall-clock timeout and bwrap's PID namespace are enough).
+
+**The sum of the files (2026-12-23).** `RLIMIT_FSIZE` caps each file, not all of
+them: 1.3 GB in 100 MB files went through. Now, in total:
+
+- inside the box, `/tmp` holds 256 MB and `/dev/shm` 64 MB. bwrap's own root and
+  `/dev`, also `tmpfs` and until now writable, are remounted read-only. A `bwrap`
+  without `--size` runs as before, without these caps;
+- the working folder is watched while the answer runs, and past 1 GB its process
+  group is stopped (`runner._Vigia`). It looks ten times a second, so a fast
+  writer passes the limit by what it writes in between;
+- the copy of a project holds 512 MB, and only regular files.
+
+This is defence in depth, not an exact quota. What it does not cover: memory
+summed over several processes (each has its own `RLIMIT_AS`; only a cgroup would
+add them up), `memfd_create`, files deleted while still open, and, without
+`bwrap`, anything written outside the working folder. Tests: `test_espaco.py`.
 
 ---
 

@@ -10,7 +10,9 @@ of the target being built.
 The folder has `main.c`.
 
 **Write a Makefile in which the recipe for `$(NAME)` uses `-o $@` instead of
-repeating the name.**'''
+repeating the name.**
+
+The program is called `programa`.'''
 hints = ['''Swap `-o $(NAME)` for `-o $@`.''', '''make expands `$@` to the name of this rule's target.''']
 explanation = '''
     $(NAME): main.c
@@ -68,7 +70,9 @@ statement = '''
 The folder has `main.c`, `a.c` and `b.c`.
 
 **Write a Makefile in which the link recipe uses `$^` and `$@`**, without writing
-any object name. The object rules can use `$<`.'''
+any object name. The object rules can use `$<`.
+
+The program is called `programa`.'''
 hints = ['''Linking becomes `$(CC) $^ -o $@`.''', '''`$^` expands to `main.o a.o b.o`.''']
 explanation = '''
     $(NAME): main.o a.o b.o
@@ -98,7 +102,9 @@ any file of one form from another:
 The folder has `a.c`, `b.c`, `c.c` and `main.c`.
 
 **Write a Makefile with `SRCS`, derived `OBJS`, linking with `$^`, and a single
-pattern rule `%.o: %.c` for all the objects.**'''
+pattern rule `%.o: %.c` for all the objects.**
+
+The program is called `programa`.'''
 hints = ['''A single rule: `%.o: %.c` with the recipe that uses `$<` and `$@`.''', '''Delete the individual rules for each object.''']
 explanation = '''
     %.o: %.c
@@ -132,7 +138,9 @@ header.
 **Write a Makefile with a variable `HEADER = projeto.h`, and a pattern rule in
 which each `.o` depends on its `.c` **and** on the header.**
 
-Touching the header has to recompile both objects.'''
+Touching the header has to recompile both objects.
+
+The program is called `programa`.'''
 hints = ['''`%.o: %.c $(HEADER)` — the fixed dependency comes after the pattern.''', '''`$<` is still the `.c`, because it is the first dependency.''']
 explanation = '''
     %.o: %.c $(HEADER)
@@ -160,7 +168,10 @@ The folder has `main.c` and `mat.c`, and `mat.c` uses `sqrt` from `<math.h>` —
 which requires linking with `-lm`.
 
 **Write a Makefile with `CFLAGS = -Wall -Wextra -Werror` and `LDLIBS = -lm`,
-using each in its place.**'''
+using each in its place.**
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''`LDLIBS` goes on the link line, not the compile line.''', '''And it goes at the **end** of the line: `$(CC) $^ -o $@ $(LDLIBS)`''']
 explanation = '''
     $(NAME): $(OBJS)
@@ -192,7 +203,10 @@ does `#include "projeto.h"` — without the path.
 
 For the compiler to find it, it needs `-I includes`.
 
-**Write a Makefile with `INCLUDES = -I includes` added to the compile flags.**'''
+**Write a Makefile with `INCLUDES = -I includes` added to the compile flags.**
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''`INCLUDES = -I includes` and then use it in the compile rule.''', '''`$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@`''']
 explanation = '''
     INCLUDES = -I includes
@@ -225,7 +239,9 @@ The folder has `main.c` and `a.c`.
 
 - `OBJS = $(SRCS:%.c=obj/%.o)`
 - a pattern rule `obj/%.o: %.c` that creates the folder before compiling
-- `clean` that deletes the `obj` folder'''
+- `clean` that deletes the `obj` folder
+
+The program is called `programa`.'''
 hints = ['''The substitution with a pattern is `$(SRCS:%.c=obj/%.o)`.''', '''The rule has to create the folder: `@mkdir -p obj` before compiling.''', '''`clean` deletes the whole folder with `rm -rf obj`.''']
 explanation = '''
 Two new things.
@@ -258,7 +274,10 @@ Instead of listing the sources by hand, make can discover them:
 The folder has `main.c`, `a.c` and `b.c`.
 
 **Write a Makefile that discovers the sources with `wildcard` instead of listing
-them.**'''
+them.**
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''`SRCS = $(wildcard *.c)`''', '''The rest of the Makefile stays the same: `OBJS` derives from `SRCS` as always.''']
 explanation = '''
     SRCS = $(wildcard *.c)
@@ -287,7 +306,10 @@ The folder has `main.c`.
 
 **Write a Makefile that sets `CC ?= cc`** and compiles normally.
 
-We will run `make` and then `make CC=cc`, which has to give the same result.'''
+We will run `make` and then `make CC=cc`, which has to give the same result.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder. The steps run `make`, `make fclean` and `make CC=cc`.'''
 hints = ['''`CC ?= cc` instead of `CC = cc`.''']
 explanation = '''
 make's assignment operators:
@@ -323,7 +345,10 @@ added conditionally.
 The folder has `main.c` and a subfolder `includes/` with `projeto.h`.
 
 **Write a Makefile that sets `CFLAGS = -Wall -Wextra -Werror` and then appends
-`-I includes` with `+=`.**'''
+`-I includes` with `+=`.**
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''Two lines: first `CFLAGS = ...`, then `CFLAGS += -I includes`.''']
 explanation = '''
     CFLAGS = -Wall -Wextra -Werror
@@ -354,7 +379,9 @@ subfolder `src/` with `a.c` and `b.c`.
 **Write a Makefile whose `SRCS` includes `main.c src/a.c src/b.c`, with the
 objects next to the sources** (that is, `src/a.o` stays in `src/`).
 
-The pattern rule `%.o: %.c` handles this on its own — `%` captures the path too.'''
+The pattern rule `%.o: %.c` handles this on its own — `%` captures the path too.
+
+The program is called `programa`.'''
 hints = ['''Put the paths in `SRCS`: `main.c src/a.c src/b.c`.''', '''The `%.o: %.c` rule already works, because `%` catches the whole `src/a`.''']
 explanation = '''
 A pattern rule's `%` captures **the whole path**, not only the name. To build
@@ -381,7 +408,10 @@ The folder has `main.c`.
 **Write a Makefile that, when building `$(NAME)`, prints exactly
 `A compilar programa` before linking** — and shows no command.
 
-Use `@` in every recipe.'''
+Use `@` in every recipe.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''A recipe can have several lines: first the `echo`, then the compilation.''', '''Use `$@` in the message so as not to repeat the name.''', '''Every line needs `@` so nothing appears besides the message.''']
 explanation = '''
     $(NAME): $(OBJS)
@@ -417,7 +447,9 @@ The folder has `main.c` with a **compile error** (a missing semicolon) and
 **Write the normal Makefile** with `SRCS = bom.c main.c`, a pattern rule and
 linking.
 
-`make` has to fail, and the executable must **not** be created.'''
+`make` has to fail, and the executable must **not** be created.
+
+Each `.c` gives a `.o` with the same name, in the same folder.'''
 hints = ['''It is the usual Makefile; the error is in the code, not in the Makefile.''', '''`bom.c` comes first in `SRCS`, so it is compiled before the error appears.''']
 explanation = '''
 make stops at the first recipe that fails and exits with a non-zero code. Notice

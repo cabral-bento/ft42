@@ -294,6 +294,8 @@ strings, and returns 1 on success.
 Without `=`, or with an empty key, return 0 and allocate nothing. The value may be
 empty. If there is more than one `=`, the first one counts.
 
+If an allocation fails, free what was already created and return 0.
+
 The prototype is:
 
     int	parse_par(const char *s, char **chave, char **valor);'''

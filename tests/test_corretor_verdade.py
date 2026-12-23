@@ -727,11 +727,26 @@ def test_um_passo_com_make_continua_a_ser_do_make(passo):
     assert "O make falhou" in texto(report)
 
 
+@pytest.mark.parametrize("passo", [
+    "! make clean DIR=", "! DIR= make clean"])
+def test_um_make_que_devia_recusar_e_nao_recusou_diz_isso(passo):
+    recusa = "clean:\n\t$(if $(DIR),,$(error vazio))\n\t@true\n"
+    assert make(recusa, recusa.replace("vazio", "nao"), passo).resolvido
+    report = make(recusa, "clean:\n\t@true\n", passo)
+    [achado] = report.findings
+    assert "o make devia ter recusado" in achado.title, texto(report)
+    assert f"`{passo[2:]}` tinha de parar com um erro" in achado.why
+    dito = texto(report)
+    assert "não corre o make" not in dito and "O make falhou" not in dito
+
+
 # ===========================================================================
 #  Thousands of compilation errors
 # ===========================================================================
 
 def test_milhares_de_erros_nao_se_escrevem_todos(monkeypatch):
+    #: Other tests replace `runner.run`, and what `cc` is would stay as they left it.
+    cex._few_errors.cache_clear()
     registos = []
     compila = runner.compile_c
 

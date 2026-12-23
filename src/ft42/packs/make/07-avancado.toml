@@ -21,6 +21,8 @@ com um `mkdir -p $(@D)` dentro da receita do objecto** — sem a declarar como
 dependência.
 
 Os passos correm `make` duas vezes: a segunda não pode refazer nada.
+
+Os passos correm também `make clean`.
 """
 solution = """CC = cc
 CFLAGS = -Wall -Wextra -Werror
@@ -71,6 +73,8 @@ objectos** — `$(OBJS): | obj` — com uma regra própria para a criar.
 
 Os passos correm `make`, `make` e `touch a.c && make`: a segunda não refaz
 nada, e a terceira refaz **só** o `obj/a.o` e o `all`.
+
+Os passos correm também `make clean`.
 """
 solution = """CC = cc
 CFLAGS = -Wall -Wextra -Werror
@@ -125,6 +129,8 @@ A pasta tem `src/a.c` e `src/b.c`.
 `$(OBJS): obj/%.o: src/%.c` — que compile os objectos para `obj/`.**
 
 Os passos correm `make` duas vezes.
+
+Os passos correm também `make clean`.
 """
 solution = """CC = cc
 CFLAGS = -Wall -Wextra -Werror
@@ -208,7 +214,7 @@ parece pronto.
 """
 [[exercise.case]]
 setup = """printf 'dados\\n' > dados.txt"""
-steps = ["make", "ls"]
+steps = ["make -s", "ls"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -302,7 +308,7 @@ A pasta tem `a.txt` e `b.txt`.
 o nome que o `%` casou** (`echo $* > $@`), e um alvo `all` que construa
 `a.out` e `b.out`.
 
-Depois imprime os dois com `cat`.
+Um alvo `mostrar` constrói os dois e imprime-os com `cat`, e um `clean` apaga-os.
 """
 solution = """all: a.out b.out
 
@@ -335,7 +341,7 @@ sufixos). É específico das regras com `%`.
 """
 [[exercise.case]]
 setup = """printf 'a\\n' > a.txt && printf 'b\\n' > b.txt"""
-steps = ["make mostrar", "make clean"]
+steps = ["make -s mostrar", "make -s clean"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -379,7 +385,7 @@ Com objectos que espelham uma árvore de fontes (`src/a/b/c.c` →
 seria uma lista a crescer sozinha.
 """
 [[exercise.case]]
-steps = ["make", "make clean"]
+steps = ["make"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -440,6 +446,8 @@ mas em que a linha de ligação só recebe os `.o`** — com
 `$(filter %.o,$^)`.
 
 Os passos correm `make`, `make` e `touch util.h && make`.
+
+O programa chama-se `programa`. Os passos correm também `make fclean`.
 """
 solution = """NAME = programa
 CC = cc
@@ -500,6 +508,9 @@ construa o `programa`.
 
 Os passos correm `make -j4` e depois `make -j4` outra vez: a segunda não pode
 refazer nada.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta. Os passos correm também
+`make fclean`.
 """
 solution = """NAME = programa
 CC = cc
@@ -659,6 +670,9 @@ A pasta tem `main.c`.
 
 **Escreve um Makefile normal** — e os passos correm `make`, `make` (nada a
 fazer) e `make -B` (que refaz tudo, apesar das datas).
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta. Os passos correm também `make fclean`.
 """
 solution = """NAME = programa
 CC = cc
@@ -716,6 +730,9 @@ A pasta tem `main.c`.
 outra vez (que falha).
 
 O `-q` não faz nada: responde pelo código de saída.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta. Os passos correm também `make fclean`.
 """
 solution = """NAME = programa
 CC = cc
@@ -755,13 +772,7 @@ por definição.
 """
 [[exercise.case]]
 setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
-steps = [
-  "make",
-  "make -q all && echo actualizado",
-  "touch main.c",
-  "make -q all || echo desactualizado",
-  "make fclean",
-]
+steps = ["make -s", "make -q all && echo actualizado", "touch main.c", "make -q all || echo desactualizado", "make -s fclean"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -778,6 +789,8 @@ exactamente um ficheiro com esse nome** (sem relink).
 
 Os passos correm `make` três vezes: a segunda e a terceira não podem fazer
 nada.
+
+Os passos correm também `make fclean`.
 """
 solution = """NAME = programa
 CC = cc
@@ -841,6 +854,9 @@ constrói `libft.a`.
 `libft/libft.a` — e não de um alvo falso.**
 
 Os passos correm `make` duas vezes: a segunda não pode religar.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta. Os passos correm também `make fclean`.
 """
 solution = """NAME = programa
 CC = cc
@@ -927,7 +943,8 @@ A pasta tem `dados.txt`.
 `%.final: %.limpo` (que numera com `cat -n`), e um `all` que construa
 `dados.final`.
 
-Depois imprime o resultado. O `clean` apaga os intermédios e o final.
+Um alvo `mostrar` constrói tudo e imprime o `dados.final`. O `clean`
+apaga os intermédios e o final.
 """
 solution = """all: dados.final
 
@@ -967,7 +984,7 @@ vazia. Com um `$` só, o make procuraria uma variável chamada `(` ou vazia.
 """
 [[exercise.case]]
 setup = """printf 'um\\n\\ndois\\n\\ntres\\n' > dados.txt"""
-steps = ["make mostrar", "make clean"]
+steps = ["make -s mostrar", "make -s clean"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -980,6 +997,9 @@ statement = """
 Com a mesma cadeia do exercício anterior, **escreve o Makefile com
 `.SECONDARY:` para o `dados.limpo` não ser apagado** — e os passos correm
 `make` e depois um `ls` que mostra os dois ficheiros.
+
+O resultado chama-se `dados.final`. No fim corre `make clean`, que apaga os
+dois.
 """
 solution = """.SECONDARY:
 
@@ -1013,7 +1033,7 @@ mesmo quando o make é interrompido a meio — que é o oposto do
 """
 [[exercise.case]]
 setup = """printf 'um\\n\\ndois\\n' > dados.txt"""
-steps = ["make", "ls", "make clean"]
+steps = ["make -s", "ls", "make -s clean"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -1132,6 +1152,8 @@ A pasta tem `src/a.c` e `src/b.c`, e o Makefile na raiz.
 compile os objectos na raiz, com uma regra `%.o: %.c`.
 
 Os passos correm `make` duas vezes.
+
+Os passos correm também `make clean`.
 """
 solution = """CC = cc
 CFLAGS = -Wall -Wextra -Werror
@@ -1185,6 +1207,9 @@ A pasta tem `a.c` e `b.c`.
 dependências mais recentes que o arquivo.
 
 Os passos correm `make`, `touch a.c && make`, e `make`.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta. Os passos correm também
+`make fclean`.
 """
 solution = """CC = cc
 CFLAGS = -Wall -Wextra -Werror
@@ -1241,6 +1266,8 @@ statement = """
 dos três pela ordem.
 
 Os passos correm `make -j4`: com o `.NOTPARALLEL`, correm em série.
+
+Os ficheiros chamam-se `um.txt`, `dois.txt` e `tres.txt`, e um `clean` apaga-os.
 """
 solution = """.NOTPARALLEL:
 
@@ -1297,6 +1324,9 @@ o sub-make correr sempre — mas em que o `$(NAME)` depende do **ficheiro**
 
 Dica: declara o alvo falso `libft-sempre` e faz a biblioteca depender dele… ou
 percebe porque é que isso **também** causa relink, e escreve a versão simples.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta. Os passos correm `make`, `make` e `make fclean`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1435,6 +1465,8 @@ antes de compilar** (com `@echo` e `$<`), e cuja ligação imprima
 `[ligar] <alvo>`.
 
 Os passos correm `make` e `make fclean`.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1483,7 +1515,7 @@ destas mensagens. Qualquer formato teu está certo desde que o Makefile faça o
 que deve.
 """
 [[exercise.case]]
-setup = """printf 'int a(void);\\nint b(void);\\n\\nint main(void)\\n{\\n\\treturn (a() + b());\\n}\\n' > a.c
+setup = """printf 'int b(void);\\n\\nint main(void)\\n{\\n\\treturn (b());\\n}\\n' > a.c
 printf 'int b(void)\\n{\\n\\treturn (0);\\n}\\n' > b.c"""
 steps = ["make", "make fclean"]
 
@@ -1595,6 +1627,8 @@ A pasta tem `src/main.c` (que inclui `util.h`), `src/util.c` e
 
 Os passos correm `make`, `make`, `touch inc/util.h && make`, `make -j4` e
 `make fclean`.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
