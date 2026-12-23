@@ -67,8 +67,8 @@ The order of the four blocks is fixed, and it is the order they run in — excep
 id = "python/169"
 title = '''Raising an exception'''
 statement = '''
-Write `nota(valor)` that returns the value if it is between 0 and 20, and that
-raises `ValueError` with the message `nota fora do intervalo: <valor>` if it is
+Write `nota(valor)` that returns the value if it is between 0 and 20,
+inclusive, and that raises `ValueError` with the message `nota fora do intervalo: <valor>` if it is
 not.
 
 Read an integer from stdin, call the function inside a `try`, and print the grade
@@ -91,7 +91,7 @@ id = "python/170"
 title = '''An exception of your own'''
 statement = '''
 Define `class NotaInvalida(Exception)` and write `nota(valor)` that raises it when
-the value is not between 0 and 20.
+the value is not between 0 and 20, inclusive.
 
 Read an integer and print **two lines**: `NotaInvalida` or `ok`, and the
 exception's message or the value.
@@ -263,9 +263,9 @@ title = '''A complete validator'''
 statement = '''
 Read lines in the format `nome,nota` from stdin until the end of input.
 
-For each **valid** line — two fields, an integer grade between 0 and 20 — print
-`nome nota` on stdout. For each invalid line, write a message to stderr and carry
-on.
+For each **valid** line — two fields, an integer grade between 0 and 20,
+inclusive — print `nome nota` on stdout. For each invalid line, write a message
+to stderr and carry on.
 
 At the end, print on stdout `validas: N` and `invalidas: M`. If any line was
 invalid, exit with code `1`; otherwise, with `0`.'''

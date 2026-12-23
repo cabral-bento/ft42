@@ -81,6 +81,10 @@ stdin = """
 stdin = """
 
 """
+[[exercise.case]]
+stdin = "1\n"
+[[exercise.case]]
+stdin = "100\n"
 
 [[exercise]]
 id = "python/202"
@@ -459,7 +463,7 @@ teaches = ["python-excecoes"]
 allowed_imports = ["json", "sys"]
 statement = """
 A entrada é um documento JSON que devia ser um **objecto** com um `nome`
-(texto não vazio) e uma `idade` (inteiro entre 0 e 150).
+(texto não vazio) e uma `idade` (inteiro entre 0 e 150, inclusive).
 
 Se for, imprime `ok`, o nome e a idade, separados por espaços. Se não for — JSON
 inválido, outro tipo, um campo em falta ou do tipo errado — escreve
@@ -543,6 +547,12 @@ stdin = """
 stdin = """
 {nome: Ana}
 """
+[[exercise.case]]
+stdin = '{"nome": "Ana", "idade": 151}'
+[[exercise.case]]
+stdin = '{"nome": "Ana", "idade": 150}'
+[[exercise.case]]
+stdin = '{"nome": "Ana", "idade": 0}'
 
 [[exercise]]
 id = "python/209"
@@ -715,7 +725,7 @@ valor não contam.
 
 As chaves permitidas são:
 
-- `porta`: um inteiro entre 1 e 65535 — **obrigatória**;
+- `porta`: um inteiro entre 1 e 65535, inclusive — **obrigatória**;
 - `host`: texto não vazio, sem espaços;
 - `debug`: `true` ou `false`.
 
@@ -829,3 +839,9 @@ stdin = """
 porta=80
 host=local host
 """
+[[exercise.case]]
+name = "a última porta"
+stdin = "porta=65535\n"
+[[exercise.case]]
+name = "porta acima do limite"
+stdin = "porta=65536\n"

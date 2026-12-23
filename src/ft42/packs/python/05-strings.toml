@@ -192,6 +192,8 @@ ola
 stdin = """
 
 """
+[[exercise.case]]
+stdin = "  ola  \n"
 
 [[exercise]]
 id = "python/095"

@@ -842,6 +842,8 @@ stdin = """
 1
 2
 """
+[[exercise.case]]
+stdin = "1\n2\n2\n"
 
 [[exercise]]
 id = "python/028"
