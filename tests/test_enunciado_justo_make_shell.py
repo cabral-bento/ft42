@@ -799,7 +799,9 @@ COMANDOS_NO_ECRA = ("124", "127", "135", "138", "139", "166", "169", "171",
 DITO = {
     "make/094": ("logo ao ler o Makefile", "while still reading the Makefile"),
     "make/144": ("chamam-se `um.txt`", "are called `um.txt`"),
+    "make/160": ("`ft_printf/libftprintf.a`",) * 2,
     "make/177": ("chama-se `cub3D`", "is called `cub3D`"),
+    "make/181": ("o Makefile não entra", "the Makefile stays out"),
     "make/191": ("primeiro para um `.o`", "first compiled to a `.o`"),
     "make/192": ("`sem .o`, por esta ordem", "`sem .o`, in this order"),
     "make/210": ("compila-se para `main.o`", "is compiled to `main.o`"),
@@ -811,7 +813,7 @@ DITO = {
     "shell/113": ("saem como `./a.txt`", "come out as `./a.txt`"),
     "shell/116": ("a saída não se ordena", "the output is not sorted"),
     "shell/117": ("a saída não se ordena", "the output is not sorted"),
-    "shell/118": ("a ordenação é a última coisa", "the sorting comes last"),
+    "shell/118": ("Uma só chamada do `wc`", "A single `wc` call"),
     "shell/125": ("sem datas nem permissões", "without dates or permissions"),
     "shell/128": ("é o do `diff`", "the one `diff` gives"),
     "shell/142": ("começa por `nome=ana`", "starts with `nome=ana`"),
@@ -872,15 +874,45 @@ def test_esconder_os_comandos_nao_chumba(numero):
     assert report.resolvido and report.total_cases, _titulos(report)
 
 
-def test_a_recusa_do_212_pode_estar_na_receita():
-    ref = MAKE["212"].solution
-    recusa = re.search(r"(?m)^\t\$\(if \$\(strip.*\n", ref)[0]
-    certa = ref.replace(recusa, '\t@test -n "$(OBJ_DIR)" || exit 1\n')
-    report = MakeRunner(MAKE["212"]).check(certa)
+#: Three ways to refuse an empty OBJ_DIR, and what goes before `clean:`.
+GUARDAS = {
+    "error": ("", "\t$(if $(OBJ_DIR),,$(error sem pasta))\n"),
+    "ifeq": ("ifeq ($(strip $(OBJ_DIR)),)\n$(error sem pasta)\nendif\n", ""),
+    "shell": ("", '\t@test -n "$(OBJ_DIR)" || exit 1\n'),
+}
+
+#: With no guard, some of these stopped only because `rm` itself complained.
+APAGA = ("rm -rf -- $(OBJ_DIR)", "rm -r $(OBJ_DIR)", "rm -rf ./$(OBJ_DIR)",
+         "rm -rf $(OBJ_DIR)/")
+
+
+def _clean(numero, antes, guarda, apaga):
+    ref = MAKE[numero].solution
+    actual = re.search(r"(?m)^clean:\n\t\$\(if .*\n\trm -rf -- .*\n", ref)[0]
+    return ref.replace(actual, f"{antes}clean:\n{guarda}\t{apaga}\n")
+
+
+@pytest.mark.parametrize("guarda", GUARDAS)
+@pytest.mark.parametrize("numero", ("202", "212"))
+def test_qualquer_guarda_serve(numero, guarda):
+    certa = _clean(numero, *GUARDAS[guarda], "rm -rf $(OBJ_DIR)")
+    report = MakeRunner(MAKE[numero]).check(certa)
     assert report.resolvido and report.total_cases, _titulos(report)
-    for errada in (ref.replace(recusa, ""),
-                   ref.replace("-include", "#-include")):
-        assert not MakeRunner(MAKE["212"]).check(errada).resolvido
+
+
+@pytest.mark.parametrize("apaga", APAGA)
+@pytest.mark.parametrize("numero", ("202", "212"))
+def test_o_rm_nao_e_uma_guarda(numero, apaga):
+    report = MakeRunner(MAKE[numero]).check(_clean(numero, "", "", apaga))
+    assert not report.resolvido
+    assert any("devia ter recusado" in f.title or "should have refused"
+               in f.title for f in report.findings), _titulos(report)
+
+
+def test_o_212_inclui_as_dependencias():
+    ref = MAKE["212"].solution
+    errada = ref.replace("-include", "#-include")
+    assert not MakeRunner(MAKE["212"]).check(errada).resolvido
 
 
 @pytest.mark.parametrize("ident", DITO)

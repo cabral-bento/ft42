@@ -100,7 +100,9 @@ O `$(error)` dentro da receita só é avaliado quando a regra corre: um
 """
 [[exercise.case]]
 name = "recusa o vazio, apaga o certo"
-steps = ["make prepara", "! make clean OBJ_DIR=", "make clean", "test ! -e obj"]
+# An `rm` that always works: only a guard makes `clean` stop.
+setup = """mkdir falso && printf '#!/bin/sh\\nexit 0\\n' > falso/rm && chmod +x falso/rm"""
+steps = ["make prepara", "! PATH=$PWD/falso:$PATH make clean OBJ_DIR=", "make clean", "test ! -e obj"]
 compare = ["effect", "status"]
 
 [[exercise]]
@@ -620,9 +622,11 @@ corre `make` duas vezes, toca num header, e lê o `clean`.
 """
 [[exercise.case]]
 name = "todas as defesas"
+# An `rm` that always works: only a guard makes `clean` stop.
 setup = """mkdir -p src inc
+mkdir falso && printf '#!/bin/sh\\nexit 0\\n' > falso/rm && chmod +x falso/rm
 printf '#ifndef UTIL_H\\n# define UTIL_H\\n\\nint\\tutil(void);\\n\\n#endif\\n' > inc/util.h
 printf '#include "util.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn (util());\\n}\\n' > src/main.c
 printf '#include "util.h"\\n\\nint\\tutil(void)\\n{\\n\\treturn (0);\\n}\\n' > src/util.c"""
-steps = ["make", "make", "sleep 1 && touch inc/util.h", "make", "! make clean OBJ_DIR=", "make fclean"]
+steps = ["make", "make", "sleep 1 && touch inc/util.h", "make", "! PATH=$PWD/falso:$PATH make clean OBJ_DIR=", "make fclean"]
 compare = ["effect", "status"]

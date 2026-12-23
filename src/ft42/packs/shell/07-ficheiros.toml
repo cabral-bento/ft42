@@ -261,6 +261,8 @@ A forma segura usa o separador nulo nos dois lados.
 
 Os ficheiros procuram-se a partir de `.`, e a ordenação é a última coisa, já com
 as contagens.
+
+Uma só chamada do `wc` conta todos, por isso a linha `total` também aparece.
 """
 solution = "find . -name '*.txt' -print0 | xargs -0 wc -l | sort"
 hints = [

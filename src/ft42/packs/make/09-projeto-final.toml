@@ -356,7 +356,8 @@ statement = """
 A pasta tem `main.c`, `util.c` e `libft.h`.
 
 **Escreve um Makefile com um alvo `dist` que crie `fontes.tar` com as fontes e
-os headers** — e **só** isso, sem objectos nem binário.
+os headers** — sem objectos nem binário. Os nomes aparecem
+sem `./`, e o Makefile não entra.
 
 Os passos correm `make`, `make dist` e `tar -tf fontes.tar | sort`.
 

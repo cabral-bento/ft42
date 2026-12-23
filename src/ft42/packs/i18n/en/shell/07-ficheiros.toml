@@ -166,7 +166,9 @@ against spaces in names** — sorted, so the output is stable.
 The safe form uses the null separator on both sides.
 
 The files are searched from `.`, and the sorting comes last, once the counts are
-there.'''
+there.
+
+A single `wc` call counts them all, so the `total` line shows too.'''
 hints = ['''`xargs` splits on spaces: a name with spaces breaks into two arguments.''', '''`find -print0` separates with a null byte, and `xargs -0` expects that separator.''', '''`find . -name '*.txt' -print0 | xargs -0 wc -l | sort`''']
 explanation = '''
 `\0` is the only byte that **cannot** appear in a file name — so it is the only

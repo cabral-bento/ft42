@@ -142,7 +142,8 @@ statement = '''
 The folder has `main.c`, `util.c` and `libft.h`.
 
 **Write a Makefile with a `dist` target that creates `fontes.tar` with the
-sources and headers** — and **only** that, no objects or binary.
+sources and headers** — no objects or binary. Names appear without
+`./`, and the Makefile stays out.
 
 The steps run `make`, `make dist` and `tar -tf fontes.tar | sort`.
 

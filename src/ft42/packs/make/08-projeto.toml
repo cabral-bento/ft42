@@ -640,6 +640,8 @@ Os passos correm `make`, `make` e `make fclean`.
 
 O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
 pasta.
+
+As bibliotecas são `libft/libft.a` e `ft_printf/libftprintf.a`.
 """
 solution = """NAME = programa
 CC = cc

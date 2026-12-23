@@ -254,7 +254,9 @@ right order, and whose `clean`/`fclean` clean both subfolders.
 The steps run `make`, `make` and `make fclean`.
 
 The program is called `programa`. Each `.c` gives a `.o` with the same name, in
-the same folder.'''
+the same folder.
+
+The libraries are `libft/libft.a` and `ft_printf/libftprintf.a`.'''
 hints = ['''Two dependencies, two rules with `$(MAKE) -C`.''', '''When linking, the one that **uses** the other comes first: `ft_printf` uses libft.''']
 explanation = '''
 The order between two libraries matters for the same reason as the order between
