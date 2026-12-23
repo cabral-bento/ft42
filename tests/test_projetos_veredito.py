@@ -11,6 +11,9 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import site
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -172,6 +175,8 @@ def test_uma_regra_que_nao_existe_num_projeto_python(tmp_path):
     f"Makefile: x\n\ttouch CORREU\nx:\n\ttouch CORREU\n{REGRAS}:\n\t@:\n",
     f"{REGRAS}:\n\t+touch CORREU\n",
     f"%:\n\t+touch CORREU\n{REGRAS}:\n\t@:\n",
+    f".EXTRA_PREREQS = x\nx:\n\t+touch CORREU\n{REGRAS}:\n\t@:\n",
+    f".ft42-probe: x\nx:\n\t+touch CORREU\n{REGRAS}:\n\t@:\n",
 ])
 def test_perguntar_as_regras_nao_corre_nada_do_makefile(tmp_path, makefile):
     """The Makefile of a Python project is only read."""
@@ -249,6 +254,66 @@ def test_o_mypy_corre_na_raiz_como_o_make_lint(tmp_path, monkeypatch):
     report = evaluate(raiz, SUBJECTS["call_me_maybe"], only={"lint"})
     assert _titulos(report) == []
     assert report.outcome is Outcome.CLEAN
+
+
+def _diz(frase: str) -> str:
+    """A `mypy` or `flake8` that always finds one thing."""
+    return f"print('x.py:1: {frase}')\nraise SystemExit(1)\n"
+
+
+def _so_estes(monkeypatch, *pastas: Path) -> None:
+    """Only the tools of `pastas`: this machine's may be anywhere."""
+    procura = shutil.which
+
+    def which(nome, *resto, **mais):
+        if nome in ("mypy", "flake8"):
+            return procura(nome, path=os.pathsep.join(map(str, pastas)))
+        return procura(nome, *resto, **mais)
+
+    monkeypatch.setattr(shutil, "which", which)
+
+
+def test_corre_o_mypy_do_venv_ativo_e_nao_o_do_ft42(tmp_path, monkeypatch):
+    """The one `make lint` runs: only it sees the project's packages."""
+    venv = tmp_path / "venv"
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(venv)],
+                   check=True)
+    site_packages, = venv.glob("lib/python*/site-packages")
+    _escreve(site_packages, {
+        "mypy/__main__.py": "import so_no_venv\n" + _diz("do venv"),
+        "so_no_venv.py": "", "mypy/__init__.py": ""})
+    _escreve(venv, {"bin/mypy": f"#!{venv}/bin/python3\n"})
+    (venv / "bin" / "mypy").chmod(0o755)
+    monkeypatch.syspath_prepend(_escreve(tmp_path / "outro", {
+        "mypy/__init__.py": "", "mypy/__main__.py": _diz("do ft42")}))
+    _so_estes(monkeypatch, venv / "bin")
+    raiz = _call_me(tmp_path / "x", f"{REGRAS}:\n\t@:\n")
+    report = evaluate(raiz, SUBJECTS["call_me_maybe"], only={"lint"})
+    assert ["do venv" in f.evidence for f in report.findings] == [True]
+
+
+def test_corre_o_flake8_instalado_com_user(tmp_path, monkeypatch):
+    """`pip install --user`, with `~/.local/bin` out of the `PATH`."""
+    versao = "python{}.{}".format(*sys.version_info)
+    pacotes = _escreve(tmp_path / "local" / "lib" / versao / "site-packages", {
+        "flake8/__init__.py": "", "flake8/__main__.py": _diz("do user")})
+    monkeypatch.setattr(site, "USER_BASE", str(tmp_path / "local"))
+    monkeypatch.setattr(site, "USER_SITE", str(pacotes))
+    monkeypatch.syspath_prepend(pacotes)
+    _so_estes(monkeypatch)
+    raiz = _call_me(tmp_path / "x", f"{REGRAS}:\n\t@:\n")
+    report = evaluate(raiz, SUBJECTS["call_me_maybe"], only={"lint"})
+    assert ["do user" in f.evidence for f in report.findings] == [True]
+
+
+def test_so_a_fase_lint_num_projeto_de_modulos(tmp_path, monkeypatch):
+    """Without the syntax phase no file was read yet, and nothing ran."""
+    _escreve(tmp_path, {"bin/flake8": "#!/bin/sh\necho 'x.py:1: F401'\nexit 1\n",
+                        "x/ex0/ft_hello_garden.py": "import os\n"})
+    (tmp_path / "bin" / "flake8").chmod(0o755)
+    _so_estes(monkeypatch, tmp_path / "bin")
+    report = evaluate(tmp_path / "x", SUBJECTS["growing_code"], only={"lint"})
+    assert any("flake8" in t for t in _titulos(report))
 
 
 @pytest.mark.skipif(shutil.which("mypy") is None, reason="sem mypy")

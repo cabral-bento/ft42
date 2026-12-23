@@ -238,6 +238,7 @@ def _shell_commands(text: str) -> list[list[str]]:
     `echo "kill -9 -1"`. A Makefile goes through it too, recipes included.
     """
     commands: list[list[str]] = []
+    endless: list[str] = []
     size = len(text)
 
     def nested(i: int, depth: int) -> int:
@@ -310,10 +311,16 @@ def _shell_commands(text: str) -> list[list[str]]:
                 end_command()
                 i += 1
                 for mark in heredocs:
+                    #: Each one with no end is a search to the end of the text.
+                    if len(endless) == _MAX_DEPTH:
+                        break
                     body = re.compile(
                         rf"^[ \t]*{re.escape(mark)}[ \t]*$", re.M
                     ).search(text, i)
-                    i = body.end() if body else i
+                    if body:
+                        i = body.end()
+                    else:
+                        endless.append(mark)
                 heredocs.clear()
             elif c in "<>" or text.startswith("&>", i):
                 if word is not None and word.isdigit():
@@ -354,12 +361,13 @@ def _shell_commands(text: str) -> list[list[str]]:
 def _kill_all_in_words(words: list[str], depth: int) -> str:
     """The command, if it signals processes it did not start; else empty."""
     words = list(words)
-    head = ""
+    head, piped = "", False
     while words:
         head = words[0].lstrip("@-+")       # a recipe's `@`, `-` and `+`
         if not head or head in _KEYWORDS or re.match(r"\w+=.", head):
             words.pop(0)
         elif head in _WRAPPERS:
+            piped = piped or head == "xargs"
             words.pop(0)
             # `command -v pkill` asks where it is; it does not run it.
             while head != "command" and words and re.match(r"-|\d", words[0]):
@@ -388,10 +396,11 @@ def _kill_all_in_words(words: list[str], depth: int) -> str:
     elif name == "kill" and args and args[0] not in ("-l", "-L", "--list",
                                                      "--table"):
         # The first option is the signal: `kill -1 $pid` sends a HUP to one
-        # process, and only a -1 after it is «everyone».
+        # process, and only a -1 after it is «everyone». `xargs` adds the pids.
         if args[0] in ("-s", "-n", "--signal"):
             args = args[2:]
-        elif args[0].startswith("-") and args[0] != "--" and len(args) > 1:
+        elif args[0].startswith("-") and args[0] != "--" \
+                and (piped or len(args) > 1):
             args = args[1:]
         everyone = any(re.fullmatch(r"-0*1", a) for a in args)
     return " ".join([name, *words[1:]]) if everyone else ""

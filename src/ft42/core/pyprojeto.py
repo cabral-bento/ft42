@@ -44,6 +44,7 @@ import warnings
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NamedTuple
 
 from .idioma import L
 from .verdict import NOT_ASKED, Fault, Finding, Report, Severity
@@ -591,31 +592,47 @@ _MODULO = ("import runpy, sys; sys.path = [p for p in sys.path if p]; "
            "run_name='__main__')")
 
 
-def _ferramenta(modulo: str) -> tuple[tuple[str, ...], Path | None] | None:
-    """How to run `flake8` or `mypy`, and the folder it lives in, if it is
-    neither this Python's nor the system's (pipx)."""
+class _Ferramenta(NamedTuple):
+    comando: tuple[str, ...]
+    #: The venv it belongs to: a project's own, `pipx`'s or `uv tool`'s.
+    venv: Path | None = None
+    #: The `--user` folder it belongs to.
+    pasta: Path | None = None
+
+
+def _ferramenta(modulo: str) -> _Ferramenta | None:
+    """How to run the `flake8` or `mypy` that `make lint` would: the one on the
+    `PATH`. In the project's venv it is the only one that sees its packages."""
     import importlib.util
 
-    if importlib.util.find_spec(modulo) is not None:
-        return ("python3", "-c", _MODULO, modulo), None
     caminho = shutil.which(modulo)
-    if caminho is None:
-        return None
+    #: `pyenv` and `asdf` put there a script that looks for the real one, which
+    #: the sandbox does not have.
+    if caminho is None or Path(caminho).parent.name == "shims":
+        if importlib.util.find_spec(modulo) is not None:
+            return _Ferramenta(("python3", "-c", _MODULO, modulo))
+        if caminho is None:
+            return None
     real = Path(caminho).resolve()
-    return (str(real),), (None if real.is_relative_to("/usr")
-                          else real.parent.parent)
+    base = real.parent.parent
+    if (base / "pyvenv.cfg").is_file():
+        return _Ferramenta(("python3", "-c", _MODULO, modulo), venv=base)
+    return _Ferramenta((str(real),),
+                       pasta=None if real.is_relative_to("/usr") else base)
 
 
-def _corre_ferramenta(ctx: Ctx, ferramenta, argumentos, pasta: Path):
+def _corre_ferramenta(ctx: Ctx, ferramenta: _Ferramenta, argumentos,
+                      pasta: Path):
     """Isolated, because the project's configuration may name plugins, and a
     plugin is code."""
-    comando, base = ferramenta
+    import site
+
+    comando, venv, base = ferramenta
     return _corre_python(
-        ctx, (*comando, *argumentos), pasta, timeout=120,
+        ctx, (*comando, *argumentos), pasta, timeout=120, venv=venv,
         leitura=() if base is None else tuple(
-            p for p in (base / "bin", base / "lib", base / "pyvenv.cfg")
-            if p.exists()),
-        env={} if base is None else {"PYTHONUSERBASE": str(base)})
+            p for p in (base / "bin", base / "lib") if p.exists()),
+        env={"PYTHONUSERBASE": str(base or site.getuserbase())})
 
 
 def _problemas(r) -> list[str]:
@@ -654,7 +671,7 @@ def fase_lint(ctx: Ctx) -> bool | None:
     #: In the modules each exercise is a project of its own. Everywhere else
     #: it is at the root, where `make lint` runs and the configuration is.
     pastas = sorted({Path(c).parts[0] if len(Path(c).parts) > 1 else "."
-                     for c in ctx.arvores}) \
+                     for c in ctx.arvores}) or ["."] \
         if ctx.contrato.exercicios else ["."]
     pedidos = [(nome, extra) for nome, ligado, extra in (
         ("flake8", ctx.contrato.flake8, ["--jobs=1"]),
@@ -860,8 +877,8 @@ def _executavel() -> Path:
 
 
 @contextmanager
-def _python_da_caixa():
-    """The Python that runs ft42, as it can start inside the sandbox.
+def _python_da_caixa(venv: Path | None = None):
+    """The Python that runs ft42, or a venv's, as it can start in the sandbox.
 
     Gives its path and the folders it reads. Without `sudo`, Python comes from
     `uv` or `pyenv` and lives in the home, which the sandbox does not have; and
@@ -874,17 +891,22 @@ def _python_da_caixa():
     from . import jail
 
     if not jail.available().is_real:
-        yield sys.executable, ()
+        yield str(venv / "bin" / "python3") if venv else sys.executable, ()
         return
 
-    base = Path(sys.base_prefix).resolve()
-    executavel = _executavel()
+    if venv is None:
+        base = Path(sys.base_prefix).resolve()
+        executavel = _executavel()
+        if sys.prefix != sys.base_prefix:
+            venv = Path(sys.prefix).resolve()
+    else:
+        executavel = (venv / "bin" / "python3").resolve()
+        base = executavel.parent.parent
     leitura = [*(base / parte for parte in _DO_PYTHON), executavel]
-    if sys.prefix == sys.base_prefix:
+    if venv is None:
         yield str(executavel), tuple(leitura)
         return
 
-    venv = Path(sys.prefix).resolve()
     with tempfile.TemporaryDirectory(prefix="ft42-venv-") as pasta:
         copia = Path(pasta).resolve() / venv.name
         (copia / "bin").mkdir(parents=True)
@@ -904,8 +926,10 @@ def _python_da_caixa():
 
 def _corre_python(ctx: Ctx, argv: tuple[str, ...], pasta: Path,
                   stdin: str = "", timeout: float = 20,
-                  leitura: tuple[Path, ...] = (), env: dict | None = None):
-    """Runs a command isolated; `python3` in it is the Python that runs ft42."""
+                  leitura: tuple[Path, ...] = (), env: dict | None = None,
+                  venv: Path | None = None):
+    """Runs a command isolated; `python3` in it is the Python that runs ft42,
+    or the one of `venv`."""
     import site
 
     from . import runner
@@ -913,7 +937,7 @@ def _corre_python(ctx: Ctx, argv: tuple[str, ...], pasta: Path,
     #: The student's code runs isolated: the copy is the only writable folder.
     #: Python and the packages installed with `--user` (The Matrix's pandas)
     #: enter read-only, so an installed module does not look missing.
-    with _python_da_caixa() as (python, do_python):
+    with _python_da_caixa(venv) as (python, do_python):
         return runner.run(
             [python if a in ("python3", "python") else a for a in argv],
             cwd=pasta, stdin=stdin, timeout=timeout,

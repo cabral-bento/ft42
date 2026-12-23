@@ -8,6 +8,7 @@ a tool for people learning `rm`, experimenting could destroy their own work.
 from __future__ import annotations
 
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -403,6 +404,7 @@ def test_clearenv_impede_fuga_mesmo_sem_limpo(tmp_path, monkeypatch):
     "killall -9 bash",
     "command killall bash",
     "ps | xargs pkill -f x",
+    "ps | xargs kill -9 -1",
     # Makefile recipes.
     "all:\n\t@pkill -f server",
     "all:\n\t-kill -9 -1",
@@ -420,6 +422,7 @@ def test_sinais_a_todos_sao_recusados(texto):
     'kill "$pid"',
     "kill -0 $pid",
     "kill -1 $pid",             # a HUP to one process
+    "jobs -p | xargs kill -1",  # the same: `xargs` adds the pids
     "kill -9 $pid",
     "kill -TERM $!",
     "kill -s TERM -- -$pgid",   # one group
@@ -458,6 +461,17 @@ def test_sinais_a_todos_sao_recusados(texto):
 ])
 def test_kill_a_um_processo_e_texto_com_kill_passam(texto):
     assert jail.screen(texto) is None, f"recusou indevidamente: {texto!r}"
+
+
+@pytest.mark.parametrize("marcas", [
+    ["A"] * 8000, [f"A{n}" for n in range(8000)],
+], ids=["the same mark", "different marks"])
+def test_um_texto_estranho_nao_demora(marcas):
+    """Here-documents with no end, each a search to the end of the text."""
+    texto = " ".join(f"<<{m}" for m in marcas) + "\n" + "ola\n" * 8000 + "kill"
+    antes = time.process_time()
+    assert jail.screen(texto) is None
+    assert time.process_time() - antes < 1.5
 
 
 @pytest.mark.parametrize("codigo", [

@@ -836,6 +836,7 @@ def check_build_without_make(ctx: Context) -> bool:
 #: What makes `make` execute something while it only reads a Makefile.
 _EXECUTA_AO_LER = re.compile(
     r"\$[({]\s*(?:shell|eval|call|guile|file)\b|!=|MAKEFLAGS"
+    r"|EXTRA_PREREQS|\.ft42-probe"
     r"|^\s*[-s]?(?:include|load)\b", re.MULTILINE)
 _SONDA = ".ft42-probe"
 
