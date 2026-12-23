@@ -11,7 +11,7 @@ from __future__ import annotations
 import dataclasses
 from pathlib import Path
 
-from . import rendu
+from . import rendu, trabalho
 from .core import jail
 from .core.content import DEFAULT_PACKS, load_concepts
 from .core.cex import CRunner
@@ -131,8 +131,8 @@ class Context:
         self.width = width
         self.message = ""
         """A line to show on the next draw, then forgotten."""
-        self.pasta: Path = rendu.PASTA
-        """The practice folder: `--dir`, or `~/ft42-rendu`."""
+        self.dir: Path | None = None
+        """The practice folder of `--dir`, when there is one."""
         self.ao_sair = ""
         """What stays on the terminal after closing: where the answer goes."""
         self.volta_com = ""
@@ -181,6 +181,16 @@ class Context:
             self.reload_learner()
 
     # -- lifecycle ---------------------------------------------------------
+
+    @property
+    def pasta(self) -> Path:
+        """The practice folder. Asked each time, because another ft42 may have
+        changed it, or been the first to choose it, with this one open."""
+        return trabalho.onde(self.dir).pasta
+
+    @pasta.setter
+    def pasta(self, dada: Path) -> None:
+        self.dir = dada
 
     def close(self) -> None:
         self.progress.close()

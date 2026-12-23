@@ -19,7 +19,7 @@ import time
 from contextlib import suppress
 from pathlib import Path
 
-from .. import rendu
+from .. import rendu, trabalho
 from ..core import jail, ranks
 from ..core.gravar import NaoSeLe, le, le_texto
 from ..core.idioma import L
@@ -49,8 +49,7 @@ class Language(nav.Base):
 
     So this screen is the first, once only: after choosing, it is swapped for
     the menu (`nav.replace`) so as not to stay under it — otherwise going to
-    the menu came back here forever. It is changed again through the menu's
-    **Language** option.
+    the menu came back here forever. It is changed again in Settings.
 
     The label is in the three languages on purpose: whoever needs this screen is
     precisely whoever may not read the first one.
@@ -187,12 +186,23 @@ class Home(nav.Base):
 
     def __init__(self) -> None:
         self.page: Page | None = None
+        self.perguntou = False
 
     def extra_keys(self):
         return (keys.Key("", keys.Act.DEFAULT, "tecla.continuar_onde"),)
 
     def paginated(self) -> bool:
         return self.page.many if self.page else False
+
+    def entra(self, ctx) -> nav.Step:
+        """Asks what there is to ask about the folder: once each time ft42 is
+        opened, and not on every return to the menu."""
+        from .definicoes import ao_abrir
+
+        if self.perguntou:
+            return nav.STAY
+        self.perguntou = True
+        return ao_abrir(ctx)
 
     def _rows(self, ctx) -> list:
         """The options: key, title, detail, ready.
@@ -234,17 +244,9 @@ class Home(nav.Base):
             "progresso", ctx.t("menu.progresso"),
             ctx.t("menu.detalhe.progresso"), True,
         ))
-        from ..core.library import LANG_NAMES
-        from .tema import rotulo
-
         rows.append((
-            "aspecto", ctx.t("menu.aspecto"),
-            ctx.t("menu.detalhe.aspecto", tema=rotulo(ctx.tema.nome)), True,
-        ))
-        rows.append((
-            "language", ctx.t("menu.lingua"),
-            ctx.t("menu.detalhe.lingua",
-                  nome=LANG_NAMES.get(ctx.lang, ctx.lang)), True,
+            "definicoes", ctx.t("menu.definicoes"),
+            ctx.t("menu.detalhe.definicoes"), True,
         ))
         rows += [(k, t, d, False) for k, t, d in PLANNED]
         return rows
@@ -311,6 +313,8 @@ class Home(nav.Base):
         ])
 
     def on_key(self, ctx, action):
+        from .definicoes import Definicoes
+
         if self.page is None:
             self.page = Page(self._rows(ctx))
         if isinstance(action, int):
@@ -330,10 +334,8 @@ class Home(nav.Base):
                 return nav.push(Projects())
             if name == "progresso":
                 return nav.push(ProgressScreen())
-            if name == "aspecto":
-                return nav.push(Aspecto())
-            if name == "language":
-                return nav.push(Language())
+            if name == "definicoes":
+                return nav.push(Definicoes())
             return nav.push(Track(name, title))
         if action is keys.Act.DEFAULT:
             nxt = ctx.para_continuar()
@@ -940,7 +942,8 @@ class Exercise(nav.Base):
             keys.Key("", keys.Act.DEFAULT,
                      "tecla.corrigir" if self.whole_file else "tecla.escrever"),
             *self._tecla_do_editor(),
-            keys.tecla(Act.HINT, "tecla.pista"),
+            keys.tecla(Act.HINT, "tecla.fechar_solucao" if self.pedida
+                       else "tecla.pista"),
             keys.tecla(Act.SKIP, "tecla.saltar"),
             keys.tecla(Act.LIBRARY, "tecla.biblioteca"),
             #: Only with something to mark: the note under the statement says
@@ -1109,13 +1112,11 @@ class Exercise(nav.Base):
         _escreve_o_caminho(ctx, canvas, self._alvo(ctx))
 
     def _solucao(self, ctx, canvas: Canvas) -> None:
-        guia = rendu.orienta(ctx, self.exercise)
-        if guia.reveals_solution:
-            canvas.blank().label(L("solução", "solution", "solution"))
-            for line in guia.solution.splitlines():
-                canvas.raw("    " + ctx.palette.amber(line))
-            canvas.blank()
-            canvas.text(guia.explanation, indent="  ")
+        canvas.blank().label(L("solução", "solution", "solution"))
+        for line in self.exercise.solution.splitlines():
+            canvas.raw("    " + ctx.palette.amber(line))
+        canvas.blank()
+        canvas.text(self.exercise.explanation, indent="  ")
 
     def _sobre(self, ctx) -> str:
         """The line over the statement."""
@@ -1232,7 +1233,11 @@ class Exercise(nav.Base):
         return self._nao_e_aqui() if self.whole_file else nav.STAY
 
     def _pista(self, ctx) -> nav.Step:
-        """The hint; and the solution, when it is time, only if asked for."""
+        """The hint; and the solution, when it is time, only if asked for.
+        With it open, the same key closes it."""
+        if self.pedida:
+            self.pedida = False
+            return _ao_topo()
         guia = rendu.orienta(ctx, self.exercise)
         dita = L("pista: ", "hint: ", "indice : ") + guia.hint \
             if guia.hint else ""
@@ -1255,7 +1260,8 @@ class Exercise(nav.Base):
             "No more hints. Try an answer.",
             "Plus d'indices. Essaie une réponse."), quando)))
 
-    def _mostra_a_solucao(self, _ctx) -> nav.Step:
+    def _mostra_a_solucao(self, ctx) -> nav.Step:
+        rendu.viu_a_solucao(ctx, self.exercise)
         self.revealed = self.pedida = True
         return _ao_topo()
 
@@ -1352,7 +1358,14 @@ class Exercise(nav.Base):
                     self.guardada = rendu.guardada(_curto(onde))
             rendu.abriu_agora(pasta)
         except OSError as erro:
-            self.sem_pasta = _nao_usei(erro, pasta)
+            #: One line, cut at the width: the way out has to fit in it.
+            self.sem_pasta = L(
+                "A tua pasta de respostas não está lá. Menu, Definições, "
+                "Pasta.",
+                "Your answers' folder is not there. Menu, Settings, Folder.",
+                "Ton dossier de réponses n'est pas là. Menu, Réglages, "
+                "Dossier.") if trabalho.onde(ctx.dir).falta \
+                else _nao_usei(erro, pasta)
 
     def _abre_no_editor(self, ctx) -> nav.Step:
         """Lends the terminal to the person's editor, and comes back here.
@@ -1477,6 +1490,8 @@ class Exercise(nav.Base):
         if self.report.resolvido:
             return _junta(self._avanca(ctx, elapsed), aviso)
 
+        #: The solution too: after an answer it is asked for again.
+        self.pedida = False
         self.feito = self.explicacao = ""
         self.por_ver = ()
         return _ao_topo(aviso, self._falhou(ctx))
@@ -2619,7 +2634,7 @@ class LibraryIndex(nav.Base):
         """The library's key, already in it. It used to change the language."""
         if letra != LETRAS[Act.LIBRARY]:
             return ""
-        menu, lingua = LETRAS[Act.HOME], ctx.t("menu.lingua")
+        menu, lingua = LETRAS[Act.HOME], ctx.t("menu.definicoes")
         return L(f"Já estás na biblioteca. A língua muda-se no menu "
                  f"(**{menu}**), em *{lingua}*.",
                  f"You are in the library already. The language is changed in "

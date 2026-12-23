@@ -24,6 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 #: so the tests that launch the real command inherit it.
 _CASA = Path(tempfile.mkdtemp(prefix="ft42-testes-"))
 os.environ["FT42_DIR"] = str(_CASA / ".ft42")
+#: And the answers, or a test would write in the ones of whoever runs it.
+os.environ["FT42_WORK"] = str(_CASA / "ft42-rendu")
 atexit.register(shutil.rmtree, _CASA, ignore_errors=True)
 
 
@@ -34,12 +36,10 @@ def nada_na_home(monkeypatch):
     One test wrote the language and another only passed because of it: alone, or
     on a new machine, it found the language question instead of the menu.
     """
-    from ft42 import rendu
-
     shutil.rmtree(_CASA, ignore_errors=True)
     (_CASA / ".ft42").mkdir(parents=True)
     (_CASA / ".ft42" / "lang").write_text("pt\n")
-    monkeypatch.setattr(rendu, "PASTA", _CASA / "ft42-rendu")
+    monkeypatch.setenv("FT42_WORK", str(_CASA / "ft42-rendu"))
 
 
 @pytest.fixture(autouse=True)

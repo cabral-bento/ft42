@@ -222,14 +222,18 @@ def test_contador_reinicia_depois_de_passar(progress):
     assert progress.failed_attempts(ex) == 1
 
 
-def test_revelacao_e_permanente(progress):
+def test_a_solucao_vista_fecha_depois_de_resolver(progress):
+    """D20: it stayed open for ever, and coming back to it proved nothing."""
     ex = "exams/rank02/ft_split"
     for _ in range(3):
         progress.record(ex, passed=False)
     progress.mark_revealed(ex)
+    assert progress.may_reveal_solution(ex)
     progress.record(ex, passed=True)
-    # They have already seen the solution; it makes no sense to hide it again.
     assert progress.was_revealed(ex)
+    assert not progress.may_reveal_solution(ex)
+    for _ in range(3):
+        progress.record(ex, passed=False)
     assert progress.may_reveal_solution(ex)
 
 

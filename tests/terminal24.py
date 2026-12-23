@@ -325,9 +325,10 @@ class Sessao:
 def ft42(*args, home, extra: dict | None = None, **como) -> Sessao:
     """This repository's ft42 on a pseudo-terminal, with `home` as its home.
 
-    `FT42_DIR` leaves the environment so that everything it stores goes there.
+    `FT42_DIR` and `FT42_WORK` leave the environment, so that everything it
+    stores goes there.
     """
-    fora = ("COLUMNS", "LINES", "FT42_DIR", "NO_COLOR")
+    fora = ("COLUMNS", "LINES", "FT42_DIR", "FT42_WORK", "NO_COLOR")
     env = {k: v for k, v in os.environ.items() if k not in fora}
     env.update(HOME=str(home), TERM="xterm-256color",
                PYTHONDONTWRITEBYTECODE="1", **(extra or {}))

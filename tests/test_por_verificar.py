@@ -38,7 +38,7 @@ LINGUAS = tuple(DIZ)
 @pytest.fixture
 def abre_ctx(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setattr(rendu, "PASTA", tmp_path / "ft42-rendu")
+    monkeypatch.setenv("FT42_WORK", str(tmp_path / "ft42-rendu"))
     with contextlib.ExitStack() as pilha:
         def abre(lang="pt"):
             idioma.define(lang)

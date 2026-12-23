@@ -283,13 +283,23 @@ class Progress:
     def may_reveal_solution(self, exercise: str, reveal_after: int = 3) -> bool:
         """The solution only appears after the person tries for real.
 
-        `reveal_after <= 0` turns off revealing for that exercise.
+        `reveal_after <= 0` turns off revealing for that exercise. One that was
+        seen stays within reach until the exercise is solved, and then closes:
+        whoever comes back to it later tries on their own first.
         """
         if reveal_after <= 0:
             return False
-        if self.was_revealed(exercise):
+        if self.failed_attempts(exercise) >= reveal_after:
             return True
-        return self.failed_attempts(exercise) >= reveal_after
+        return self._seen_since_last_pass(exercise)
+
+    def _seen_since_last_pass(self, exercise: str) -> bool:
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("SELECT at FROM revealed WHERE exercise = ?",
+                        (exercise,))
+            row = cur.fetchone()
+        return row is not None \
+            and row["at"] > (self.last_pass(exercise) or 0)
 
     # -- declared concepts -------------------------------------------------
 

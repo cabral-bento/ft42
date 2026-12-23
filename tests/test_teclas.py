@@ -42,7 +42,7 @@ CITADA = re.compile(r"\*\*(finish|[a-z/?])\*\*")
 def abre(tmp_path, monkeypatch):
     """A context in a language, on a home of its own."""
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setattr(rendu, "PASTA", tmp_path / "ft42-rendu")
+    monkeypatch.setenv("FT42_WORK", str(tmp_path / "ft42-rendu"))
     with contextlib.ExitStack() as fechar:
         def faz(lang="pt"):
             return fechar.enter_context(app.Context(
@@ -72,8 +72,10 @@ def treino(ctx) -> dict:
     return {
         "menu": (None, []),
         "first question": (screens.Language(primeira=True), []),
-        "language": (screens.Home(), ["10"]),
-        "look": (screens.Home(), ["9"]),
+        "settings": (screens.Home(), ["9"]),
+        "language": (screens.Home(), ["9", "1"]),
+        "look": (screens.Home(), ["9", "2"]),
+        "folder": (screens.Home(), ["9", "3"]),
         "exams": (screens.Home(), ["4"]),
         "rank with an exam": (screens.Exames(), ["2"]),
         "rank with no practice": (screens.Exames(), ["6"]),

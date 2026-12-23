@@ -40,7 +40,7 @@ MODOS = {
 @pytest.fixture
 def ctx(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setattr(rendu, "PASTA", tmp_path / "ft42-rendu")
+    monkeypatch.setenv("FT42_WORK", str(tmp_path / "ft42-rendu"))
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False),
                      lang="pt") as contexto:
         yield contexto

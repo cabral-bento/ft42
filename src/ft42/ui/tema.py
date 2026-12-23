@@ -73,8 +73,8 @@ SIMPLES = Tema(
 #: All one column wide, depending on no font at all.
 LOGO = (
     "┏━╸╺┳╸╻ ╻┏━┓",
-    "┣╸  ┃ ┗━┫ ━┫",
-    "╹   ╹   ╹┗━┛",
+    "┣╸  ┃ ┗━┫┏━┛",
+    "╹   ╹   ╹┗━╸",
 )
 
 NERD = Tema(
@@ -92,12 +92,11 @@ NERD = Tema(
         "make": "=>",
         "exame": "{}",
         "python": ">>",
-        "percurso": "::",
+        "path": "::",
         "biblioteca": "[]",
         "projetos": "##",
         "progresso": "%%",
-        "lingua": "ab",
-        "aspecto": "<>",
+        "definicoes": "<>",
     },
 )
 

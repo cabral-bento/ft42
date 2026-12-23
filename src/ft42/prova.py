@@ -19,6 +19,7 @@ import time
 from contextlib import suppress
 from pathlib import Path
 
+from . import trabalho
 from .core.gravar import grava, le
 
 FICHEIRO = ".exame.json"
@@ -130,7 +131,7 @@ class Prova:
         niveis = _por_nivel(ctx, rank)
         if not niveis:
             raise ValueError(f"no exercises for rank {rank}")
-        pasta.mkdir(parents=True, exist_ok=True)
+        trabalho.cria(pasta)
         respostas = _pasta_nova(pasta)
         agora = time.time()
         prova = cls(pasta, rank=rank, inicio=agora, fim=agora + minutos * 60,

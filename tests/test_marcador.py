@@ -45,8 +45,8 @@ def em_ingles(tmp_path, monkeypatch):
 @pytest.fixture
 def pasta(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setattr(rendu, "PASTA", tmp_path / "ft42-rendu")
-    return rendu.PASTA
+    monkeypatch.setenv("FT42_WORK", str(tmp_path / "ft42-rendu"))
+    return tmp_path / "ft42-rendu"
 
 
 @pytest.fixture

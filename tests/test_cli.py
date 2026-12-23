@@ -679,11 +679,11 @@ def unlock_all_but_exams(db: Path) -> None:
 
 def escreve_no_editor(eid: str, codigo: str) -> Path:
     """The answer to an exam, as whoever saves the file in their editor."""
-    from ft42 import rendu
+    from ft42 import rendu, trabalho
     from ft42.core.cpack import load_c_pack
 
     alvo = rendu.resposta(
-        rendu.PASTA, next(e for e in load_c_pack() if e.id == eid))
+        trabalho.usual(), next(e for e in load_c_pack() if e.id == eid))
     alvo.parent.mkdir(parents=True, exist_ok=True)
     alvo.write_text(codigo)
     return alvo
@@ -707,7 +707,7 @@ def test_exame_no_menu_corrige_o_ficheiro_do_editor(db, capsys, monkeypatch):
 
 def test_exame_no_menu_prepara_a_pasta_e_diz_onde_escrever(
         db, capsys, monkeypatch):
-    from ft42 import rendu
+    from ft42 import trabalho
     from ft42.core.progress import Progress
 
     #: On opening, before any key: an editor cannot save in a folder that does
@@ -715,13 +715,13 @@ def test_exame_no_menu_prepara_a_pasta_e_diz_onde_escrever(
     typing(monkeypatch)
     run(db, "shell", "exame/020-ft_strlen")
     assert "ft_strlen/ft_strlen.c" in capsys.readouterr().out
-    assert (rendu.PASTA / "rendu" / "ft_strlen").is_dir()
+    assert (trabalho.usual() / "rendu" / "ft_strlen").is_dir()
 
     typing(monkeypatch, "")
     run(db, "shell", "exame/020-ft_strlen")
     assert "Ainda não há resposta" in capsys.readouterr().out
-    assert (rendu.PASTA / "subject" / "subject.txt").is_file()
-    assert (rendu.PASTA / "subject" / "main.c").is_file()
+    assert (trabalho.usual() / "subject" / "subject.txt").is_file()
+    assert (trabalho.usual() / "subject" / "main.c").is_file()
     with Progress(db) as progress:
         assert progress.stats("exame/020-ft_strlen").attempts == 0
 
@@ -739,9 +739,9 @@ def test_escrever_num_exame_do_menu_diz_para_onde_vai_a_resposta(
 def test_abrir_um_exame_no_menu_nao_estraga_a_sessao_do_drill(
         db, capsys, monkeypatch):
     """The two share `subject/`: resuming puts back the session's statement."""
-    from ft42 import rendu
+    from ft42 import trabalho
 
-    subject = rendu.PASTA / "subject" / "subject.txt"
+    subject = trabalho.usual() / "subject" / "subject.txt"
     #: Nor the exam in progress, which is another file.
     #: At `rendu>` nothing is typed; the exam's screen asks for an enter, to
     #: start it and to go back to it.
@@ -750,14 +750,14 @@ def test_abrir_um_exame_no_menu_nao_estraga_a_sessao_do_drill(
             (["exam"], ".exame.json", ("",))):
         typing(monkeypatch, *passos)
         run(db, *args)
-        guardado = (rendu.PASTA / ficheiro).read_text()
+        guardado = (trabalho.usual() / ficheiro).read_text()
         do_antes = subject.read_text()
         typing(monkeypatch, "")
         run(db, "shell", "exame/020-ft_strlen")
         assert subject.read_text().startswith("ft_strlen")
         typing(monkeypatch, *passos)
         run(db, *args)
-        assert (rendu.PASTA / ficheiro).read_text() == guardado
+        assert (trabalho.usual() / ficheiro).read_text() == guardado
         assert subject.read_text() == do_antes
 
 
@@ -890,7 +890,7 @@ def test_exame_arranca_na_pasta_com_relogio(db, capsys, monkeypatch, tmp_path):
     """`ft42 exam` opens the exam's screen: enter starts the clock and writes
     the subject to a folder — no typing a C file at a prompt."""
     unlock_all_but_exams(db)
-    monkeypatch.setattr("ft42.rendu.PASTA", tmp_path / "exam")
+    monkeypatch.setenv("FT42_WORK", str(tmp_path / "exam"))
     pedido = ["--db", str(db), "--no-color", "--no-clear",
               "exam", "--minutes", "180", "--rank", "02"]
     typing(monkeypatch)  # only looking does not start it
@@ -909,7 +909,7 @@ def test_exame_passa_o_limite_de_tempo_ao_relogio(db, capsys, monkeypatch, tmp_p
     """`--minutes` sets the exam clock. Running the clock to zero is covered by
     test_exame_ecra."""
     unlock_all_but_exams(db)
-    monkeypatch.setattr("ft42.rendu.PASTA", tmp_path / "exam")
+    monkeypatch.setenv("FT42_WORK", str(tmp_path / "exam"))
     typing(monkeypatch, "")
     main(["--db", str(db), "--no-color", "--no-clear",
           "exam", "--minutes", "5", "--rank", "02"])
@@ -958,7 +958,7 @@ def test_rank_inexistente_lista_os_que_ha(db, capsys):
 
 def test_exame_entra_mesmo_acima_do_nivel(db, capsys, monkeypatch, tmp_path):
     """Nothing is locked: the exam starts even with no progress at all."""
-    monkeypatch.setattr("ft42.rendu.PASTA", tmp_path / "exam")
+    monkeypatch.setenv("FT42_WORK", str(tmp_path / "exam"))
     typing(monkeypatch, "")
     assert main(["--db", str(db), "--no-color", "--no-clear",
                  "exam", "--rank", "02"]) == 0
@@ -1366,9 +1366,9 @@ def test_a_lingua_muda_no_menu_e_a_biblioteca_diz_onde(
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert "l língua" not in out
-    assert "A língua muda-se no menu (m), em Língua." in " ".join(out.split())
+    assert "A língua muda-se no menu (m), em Definições." in " ".join(out.split())
     assert lingua_ja_escolhida.read_text().strip() == "pt"
-    typing(monkeypatch, menu(db, "language"), "2")
+    typing(monkeypatch, menu(db, "definicoes"), "1", "2")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     #: The confirmation already comes in the new language: the key changes the
@@ -1471,12 +1471,12 @@ def test_lang_na_linha_de_comandos_nao_pergunta(
 
 def test_a_lingua_muda_tambem_pelo_menu(db, capsys, monkeypatch,
                                         lingua_ja_escolhida):
-    typing(monkeypatch, menu(db, "language"), "3")
+    typing(monkeypatch, menu(db, "definicoes"), "1", "3", "b")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert "français" in out
     assert lingua_ja_escolhida.read_text().strip() == "fr"
-    #: And it returns to the menu, instead of staying on the choice — the first
+    #: And going back is the menu, instead of staying on the choice — the first
     #: in Portuguese, the second already in French.
     assert "O QUE QUERES FAZER" in out
     assert texto("menu.titulo", "fr").upper() in out

@@ -53,6 +53,12 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "tecla.ver_solucao": (
         "ver a solução", "see the solution", "voir la solution",
     ),
+    "tecla.fechar_solucao": (
+        "fechar a solução", "close the solution", "fermer la solution",
+    ),
+    "tecla.mudar_pasta": (
+        "mudar de pasta", "change folder", "changer de dossier",
+    ),
     "tecla.onde_estas": (
         "ir para onde estás", "go to where you are", "aller où tu en es",
     ),
@@ -73,6 +79,8 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "tecla.ler_pagina": ("ler a página", "read the page", "lire la page"),
     # -- breadcrumbs (the trail in the header) -----------------------------
     "crumb.inicio": ("menu", "menu", "menu"),
+    "crumb.definicoes": ("definições", "settings", "réglages"),
+    "crumb.pasta": ("pasta", "folder", "dossier"),
     "crumb.lingua": ("língua", "language", "langue"),
     "lingua.paginas": (
         "{feitas}/{total} páginas da biblioteca",
@@ -83,14 +91,14 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "lingua.nota": (
         "A **biblioteca** está nas três línguas. Os **enunciados** dos "
         "exercícios estão em português e em inglês; em francês, aparecem em "
-        "inglês. Podes mudar sempre, na opção *Língua* do menu.",
+        "inglês. Podes mudar sempre, em *Definições*, no menu.",
         "The **library** is in all three languages. Exercise **statements** "
         "are in English and Portuguese; in French, they are shown in English. "
-        "You can always change it, in the menu's *Language* option.",
+        "You can always change it, in *Settings*, on the menu.",
         "La **bibliothèque** est dans les trois langues. Les **énoncés** des "
         "exercices existent en anglais et en portugais ; en français, ils "
-        "s'affichent en anglais. Tu peux toujours changer, avec l'option "
-        "*Langue* du menu.",
+        "s'affichent en anglais. Tu peux toujours changer, dans "
+        "*Réglages*, au menu.",
     ),
     "lingua.fora": (
         "Esse número não está na lista.",
@@ -125,6 +133,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "menu.biblioteca": ("Biblioteca", "Library", "Bibliothèque"),
     "menu.projetos": ("Projetos", "Projects", "Projets"),
     "menu.progresso": ("Progresso", "Progress", "Progression"),
+    "menu.definicoes": ("Definições", "Settings", "Réglages"),
     "menu.aspecto": ("Aspecto", "Look", "Apparence"),
     "menu.lingua": ("Língua", "Language", "Langue"),
     "menu.detalhe.shell": (
@@ -161,14 +170,10 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "what you have done, and where you trip most",
         "ce que tu as fait, et où tu trébuches le plus",
     ),
-    "menu.detalhe.aspecto": (
-        "{tema} · muda o que se desenha", "{tema} · changes what is drawn",
-        "{tema} · change ce qui est dessiné",
-    ),
-    "menu.detalhe.lingua": (
-        "tudo em {nome} · muda quando quiseres",
-        "everything in {nome} · change whenever you like",
-        "tout en {nome} · change quand tu veux",
+    "menu.detalhe.definicoes": (
+        "língua, aspecto e pasta das respostas",
+        "language, look and the folder of your answers",
+        "langue, apparence et dossier des réponses",
     ),
     "menu.ajuda": (
         "Escreve o **número**. **Nada está trancado**: a ordem é uma "

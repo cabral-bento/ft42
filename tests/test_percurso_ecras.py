@@ -26,7 +26,7 @@ C, OUTRO_C = "exame/020-ft_swap", "exame/020-ft_strlen"
 @pytest.fixture
 def casa(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setattr(rendu, "PASTA", tmp_path / "ft42-rendu")
+    monkeypatch.setenv("FT42_WORK", str(tmp_path / "ft42-rendu"))
     return tmp_path
 
 

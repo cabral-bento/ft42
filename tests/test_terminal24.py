@@ -84,7 +84,7 @@ def test_uma_sequencia_partida_entre_duas_leituras():
 def test_em_memoria_ve_se_o_mesmo_que_no_terminal(tmp_path, lingua):
     """`desenha` is only worth it if it shows what the real command shows.
 
-    The menu does not fit in 24 lines: after `n`, the first option is gone.
+    The menu does not fit in 24 lines: the nine options do, and `n` shows the rest.
     """
     from ft42 import app
     from ft42.ui import screens
@@ -104,5 +104,6 @@ def test_em_memoria_ve_se_o_mesmo_que_no_terminal(tmp_path, lingua):
 
     assert [vt.linhas() for vt in memoria] == [vt.linhas() for vt in terminal]
     assert [vt.rolou for vt in memoria] == [0, 0]
-    assert memoria[0].onde("• 1 ") and not memoria[1].onde("• 1 ")
+    assert memoria[0].onde("• 9 ")
+    assert memoria[0].linhas() != memoria[1].linhas()
     assert os.listdir(tmp_path / ".ft42"), "a home do teste não foi usada"

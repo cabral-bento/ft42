@@ -66,7 +66,7 @@ def cena(via: str, caso: str, lang: str) -> dict:
     from terminal24 import desenha
 
     casa = Path(os.environ["HOME"])
-    rendu.PASTA = casa / "ft42-rendu"
+    os.environ["FT42_WORK"] = str(casa / "ft42-rendu")
     lidas: list[str] = []
 
     class Corretor:

@@ -12,7 +12,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ft42.ui import keys, nav, search  # noqa: E402
+from ft42.ui import definicoes, keys, nav, search  # noqa: E402
 from ft42.ui.paginate import PER_PAGE, Page  # noqa: E402
 from ft42.ui.screen import (  # noqa: E402
     MAX_WIDTH,
@@ -847,6 +847,8 @@ def test_nenhum_ecra_transborda_em_nenhuma_largura(tmp_path):
                 screens.ProgressScreen(),
                 screens.Exercise(ctx.by_id["make/030"]),
                 screens.Language(),
+                definicoes.Definicoes(),
+                definicoes.EscolhePasta(),
                 screens.Help(screens.Home()),
             ]
             for ecra in ecras:

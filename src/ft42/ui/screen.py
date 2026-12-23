@@ -133,6 +133,10 @@ def pad(text: str, width: int, align: str = "left") -> str:
 # ---------------------------------------------------------------------------
 
 
+#: What an error starts with, and the rest of it.
+_MARCA = re.compile(r"(\s*[✘⚠⏱])?(.*)", re.DOTALL)
+
+
 class Palette:
     """Colours, which turn themselves off when there is no terminal.
 
@@ -158,7 +162,18 @@ class Palette:
         return self._wrap("32", t)
 
     def red(self, t: str) -> str:
-        return self._wrap("31", t)
+        """An error: the mark in red, and the words in bold.
+
+        Red on the background of most terminals is below the contrast that text
+        needs (2.1 to 3.5, for a minimum of 4.5), and what is wrong was the
+        hardest thing to read. Bold is in the colour the person reads with.
+        """
+        negrito, fim = "\x1b[1m", "\x1b[0m"
+        if t.startswith(negrito) and t.endswith(fim):
+            t = t[len(negrito):-len(fim)]
+        marca, palavras = _MARCA.match(t).groups()
+        return (self._wrap("31", marca) if marca else "") \
+            + (self._wrap("1", palavras) if palavras else "")
 
     def amber(self, t: str) -> str:
         return self._wrap("33", t)

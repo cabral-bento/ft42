@@ -19,3 +19,7 @@ target/
 
 # Sandboxes that outlive a crash
 ft42-shell-*/
+
+# The answers of whoever uses ft42 from this clone. It has a `.git` of its own, so
+# `git clean -fdx` leaves it alone too (src/ft42/trabalho.py).
+/work/
