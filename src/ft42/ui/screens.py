@@ -1248,18 +1248,21 @@ class Exercise(nav.Base):
         return _ao_topo()
 
     def _saltou(self, ctx) -> str:
-        """Skipping throws nothing away: it says so, and how to come back."""
+        """Skipping throws nothing away: it says so, and how to come back.
+
+        With an enter in between: where the answer is typed, `/name` is one.
+        """
         titulo, procura = self.exercise.title, LETRAS[Act.SEARCH]
         ha = self.whole_file and self._alvo(ctx).is_file() \
             and not rendu.intacto(self.exercise, self._alvo(ctx))
         guardada = L(" A tua resposta fica guardada.", " Your answer is kept.",
                      " Ta réponse est gardée.") if ha else ""
         return L(f"Saltaste {titulo}.{guardada} Para voltares a ele: "
-                 f"**{procura}** e o nome.",
+                 f"**{procura}**, enter, e o nome.",
                  f"You skipped {titulo}.{guardada} To come back to it: "
-                 f"**{procura}** and its name.",
+                 f"**{procura}**, enter, and its name.",
                  f"Tu as passé {titulo}.{guardada} Pour y revenir : "
-                 f"**{procura}** et son nom.")
+                 f"**{procura}**, entrée, et son nom.")
 
     def _pergunta_se_sabe(self, ctx) -> nav.Step:
         """Says what it is about to mark, and marks it only with a yes.
@@ -1280,13 +1283,16 @@ class Exercise(nav.Base):
             ctx.progress.declare(*[c.id for c in falta])
             ctx.reload_learner()
             self.falta = self._falta(ctx)
+            #: The question named them; here they are what the command needs.
+            desfaz = "`ft42 declare --forget " \
+                + " ".join(c.id for c in falta) + "`"
             return nav.stay(L(
-                f"Marcado como sabido: {nomes}. Não conta como conquistado. "
-                "`ft42 declare --forget` desfaz.",
-                f"Marked as known: {nomes}. It does not count as earned. "
-                "`ft42 declare --forget` undoes it.",
-                f"Marqué comme connu : {nomes}. Cela ne compte pas comme "
-                "acquis. `ft42 declare --forget` l'annule."))
+                "Marcado como sabido. Não conta como conquistado. "
+                f"Para desfazer: {desfaz}",
+                "Marked as known. It does not count as earned. "
+                f"To undo it: {desfaz}",
+                "Marqué comme connu. Cela ne compte pas comme acquis. "
+                f"Pour l'annuler : {desfaz}"))
 
         return nav.pergunta(L(
             f"Marcar como já sabido: {nomes}? **{sim}** marca; qualquer outra "

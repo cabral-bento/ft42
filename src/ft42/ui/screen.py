@@ -189,13 +189,20 @@ def terminal_width() -> int:
 #: codes count zero columns and would fool the measurement), so a pair of
 #: backticks split by the wrap stopped matching and the marks showed on screen.
 _NAO_CORTA = "\u00a0"
+#: And a hyphen: a command cut in the middle of a name cannot be copied.
+_HIFEN = "\ue02d"
 
 
-def _protege_codigo(texto: str) -> str:
-    """Replaces the spaces inside `` `...` `` with a space that is not broken."""
-    return _CODE.sub(
-        lambda m: "`" + m.group(1).replace(" ", _NAO_CORTA) + "`", texto
-    )
+def _protege_codigo(texto: str, largura: int) -> str:
+    """Replaces what `textwrap` breaks at inside `` `...` ``. What does not
+    fit on one line breaks at its spaces, or it would at any letter."""
+    def inteiro(m) -> str:
+        codigo = m.group(1).replace("-", _HIFEN)
+        if len(codigo) + 2 <= largura:
+            codigo = codigo.replace(" ", _NAO_CORTA)
+        return f"`{codigo}`"
+
+    return _CODE.sub(inteiro, texto)
 
 
 #: The delimiters worth rebalancing when the wrap cuts them. The italic `*` is
@@ -291,9 +298,9 @@ def reflow(text: str, width: int, indent: str = "") -> list[str]:
 
     def flush() -> None:
         if paragraph:
-            joined = _protege_codigo(" ".join(paragraph))
+            joined = _protege_codigo(" ".join(paragraph), room)
             out.extend(
-                indent + line.replace(_NAO_CORTA, " ")
+                indent + line.replace(_NAO_CORTA, " ").replace(_HIFEN, "-")
                 for line in _equilibra(textwrap.wrap(joined, room))
             )
             paragraph.clear()

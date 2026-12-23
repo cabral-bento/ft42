@@ -922,3 +922,24 @@ def test_o_rotulo_de_uma_tabela_estreita_dobra():
         junto = " ".join(linhas).lower()
         for palavra in ("write", "happens", "wanted"):
             assert palavra in junto, (largura, palavra)
+
+
+def test_um_comando_nunca_e_cortado_a_meio_de_um_nome():
+    """`criar-` at the end of a line and `apagar` on the next: copied, the
+    command names two things that do not exist."""
+    from ft42.ui.screen import reflow
+
+    nomes = "criar-apagar make-dependencia make-automaticas a-b-c-d-e-f"
+    for largura in range(30, 90):
+        linhas = reflow(f"Para desfazer: `ft42 declare --forget {nomes}`.",
+                        largura)
+        #: Without the backticks, that become a colour.
+        linhas = [linha.replace("`", "") for linha in linhas]
+        assert all(len(linha) <= largura for linha in linhas)
+        juntas = " ".join(linhas).split()
+        assert juntas == ("Para desfazer: ft42 declare --forget "
+                          f"{nomes}.").split()
+    #: One that fits stays on one line, as before.
+    assert "`make --no-print-directory`" in "\n".join(
+        reflow("Corre o alvo sem mais nada com `make --no-print-directory`.",
+               50)).splitlines()[-1]

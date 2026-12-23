@@ -214,7 +214,23 @@ def test_finish_so_pergunta(abre_ctx, relogio, pasta, lang):  # noqa: F811
                                  ["finish", *outra, "y", "finish"])
             assert no_fundo(tarde) != pergunta == no_fundo(vt), outra
             assert exame(pasta) == antes, outra
-    assert vistos[-1].linhas()[1].split(" › ")[-1].startswith("first_word")
+    #: Enter alone, the last of them, only takes the question away.
+    assert len(vistos) == 3 and not no_fundo(vistos[-1])
+    assert vistos[-1].linhas()[1] == vt.linhas()[1]
+
+
+def test_enter_a_uma_pergunta_nao_corrige(abre_ctx, relogio,  # noqa: F811
+                                          pasta):  # noqa: F811
+    """With a wrong answer in the file, it counted as a failed attempt."""
+    ctx = abre_ctx()
+    antes = comeca(ctx)
+    no_exame(ctx)
+    responde(ctx, "a meio\n")
+    *_, vt = no_exame(ctx, "finish", "")
+    assert not no_fundo(vt) and exame(pasta) == antes
+    assert ctx.progress.last_attempt() is None
+    no_exame(ctx, "finish", "", "")
+    assert ctx.progress.last_attempt() is not None, "o segundo já corrige"
 
 
 def pede(ctx, casa, como: str, teclas):  # noqa: F811

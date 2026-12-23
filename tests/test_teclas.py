@@ -358,11 +358,35 @@ def test_saltar_diz_que_a_resposta_ficou_e_como_voltar(abre):
         fundo = lido(tela)
         assert f"Saltaste {e.title}." in fundo
         assert ("A tua resposta fica guardada." in fundo) == bool(escrito)
-        assert "Para voltares a ele: / e o nome." in fundo
+        assert "Para voltares a ele: /, enter, e o nome." in fundo
     *_, volta = desenha(ctx, screens.abre(ctx, e),
                         ["s", f"/{e.title}", "1"])
     assert e.title in volta.linhas()[1]
     assert alvo.read_text() == "ola:\n\techo ola\n"
+
+
+def test_saltar_no_shell_nao_faz_do_caminho_de_volta_uma_resposta(abre):
+    """What is typed there is an answer, and `/name` was one."""
+    ctx = abre()
+    e = ctx.by_id["shell/001"]
+    *_, volta = desenha(ctx, screens.abre(ctx, e), ["s", "/", e.title, "1"])
+    assert e.title in volta.linhas()[1]
+    assert ctx.progress.last_attempt() is None
+
+
+@COMO
+def test_a_solucao_pergunta_e_enter_sozinho_so_fecha(abre, lang):
+    ctx = abre(lang)
+    e = ctx.by_id["make/001"]
+    falha(ctx, e.id, 3)
+    y = f"y {ctx.t('tecla.ver_solucao')}"
+    _, pergunta, fechada, tarde = desenha(
+        ctx, screens.abre(ctx, e), ["h", "", "y"])
+    assert ctx.t("tecla.ver_solucao") and pergunta.onde(y)
+    assert not fechada.onde(y)
+    assert not any(t.onde("echo ola > ola.txt") and t.onde("→")
+                   for t in (fechada, tarde))
+    assert ctx.progress.stats(e.id).attempts == 3
 
 
 # ---------------------------------------------------------------------------
@@ -371,7 +395,7 @@ def test_saltar_diz_que_a_resposta_ficou_e_como_voltar(abre):
 
 
 @COMO
-def test_ja_sei_isto_diz_o_que_marca_e_pergunta(abre, lang):
+def test_ja_sei_isto_diz_o_que_marca_e_pergunta(abre, lang, capsys):
     ctx = abre(lang)
     e = ctx.by_id[ACIMA]
     falta = ctx.learner.study_path(e.id)
@@ -384,7 +408,15 @@ def test_ja_sei_isto_diz_o_que_marca_e_pergunta(abre, lang):
     assert not ctx.progress.declarations()
     *_, sim, outra = desenha(ctx, screens.abre(ctx, e), ["k", "y", "k"])
     assert ctx.progress.declarations() == {c.id for c in falta}
-    assert "ft42 declare --forget" in lido(sim)
+    #: With their names, or the command undoes nothing.
+    comando = "ft42 declare --forget " + " ".join(c.id for c in falta)
+    assert comando in lido(sim)
+    nomes = comando.split()[3:]
+    assert main(["declare", *nomes]) == 0
+    capsys.readouterr()
+    assert main(comando.split()[1:]) == 0
+    assert re.search(rf"\b{len(nomes)}\b.*\b{len(nomes)}\b",
+                     capsys.readouterr().out)
     assert not sim.onde(f"k {ctx.t('tecla.declarar')}")
     assert outra.onde({"pt": "Já não falta nada", "en": "Nothing is missing",
                        "fr": "Il ne manque plus rien"}[lang])
@@ -430,7 +462,8 @@ def test_no_exame_nada_abre_a_biblioteca(abre, lang, monkeypatch, capsys):
     for args in (["read"], ["read", CONCEITO]):
         assert main(["--db", str(ctx.progress.path), "--no-color",
                      "--no-clear", "--lang", lang, *args]) == 0
-        assert frase in capsys.readouterr().out and not abertos
+        #: Said by the page that does not open and by the library under it.
+        assert capsys.readouterr().out.count(frase) == 1 and not abertos
 
     #: And when it is over it opens, by the same ways.
     prova.termina()

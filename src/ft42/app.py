@@ -635,7 +635,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         """Applies what a screen answered. `False` when it is time to quit."""
         nonlocal pergunta
         pergunta = step.pergunta
-        if step.message:
+        if step.message and step.message not in ctx.message:
             #: Joined: what `entra` says does not erase what the key said.
             ctx.message = "\n\n".join(filter(None, (ctx.message,
                                                     step.message)))
@@ -776,6 +776,11 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         #: And after reading: a key that comes after the time is not the
         #: exam's. On another screen it counts, and the result comes next.
         if isinstance(screen, ExercicioDeExame) and acabou_o_tempo():
+            continue
+
+        #: Any other key leaves things as they are, and enter alone is the one
+        #: pressed without thinking: it does not grade an answer on the way.
+        if respondida is not None and typed == "":
             continue
 
         #: The arrows turn into an action, or the marked item's key.
