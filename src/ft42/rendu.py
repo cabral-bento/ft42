@@ -218,7 +218,9 @@ class Sessao:
         self.revista: str = texto("revista")
         """The exercise that review opened with an empty file."""
         desde = dados.get("desde")
-        self.desde: float = desde if type(desde) in (int, float) else 0
+        #: In the future, by a clock that was wrong, the review would never end.
+        self.desde: float = (desde if type(desde) in (int, float)
+                             and desde <= time.time() else 0)
         """And when: solved after that, its review is over."""
         self.era_exame: bool = self.modo == "exame"
         """It was an exam of the version before, which kept it here. It is read

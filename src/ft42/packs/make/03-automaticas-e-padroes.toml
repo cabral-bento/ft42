@@ -72,6 +72,9 @@ compilação precisa só do `.c` — que é o primeiro.
 
 **Escreve um Makefile cuja regra `main.o` depende de `main.c util.h` e compila
 usando `$<` e `$@`, sem escrever nenhum nome de ficheiro na receita.**
+
+Os passos correm `make -r main.o`: o `-r` desliga as regras que o make já traz,
+para que seja a tua a trabalhar.
 """
 solution = """NAME = programa
 CC = cc
@@ -125,7 +128,8 @@ int main(void)
 \treturn (0);
 }
 FIM"""
-steps = ["make main.o", "make main.o"]
+# `-r`: without it make's own rule builds `main.o`, and any Makefile passed.
+steps = ["make -r main.o", "make -r main.o"]
 
 
 [[exercise]]

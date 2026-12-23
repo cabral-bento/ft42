@@ -639,3 +639,27 @@ def test_uma_home_sem_trincos_muda_na_mesma(casa, ctx, monkeypatch):
     monkeypatch.setattr(trabalho.fcntl, "flock", sem_trincos)
     trabalho.muda(ctx, casa / NOVA)
     assert Path(guardada(casa)) == casa / NOVA
+
+
+def test_sem_trincos_quem_desiste_nao_tira_o_que_esta_em_uso(casa, ctx,
+                                                             monkeypatch):
+    """The other one found the same files there, and moved before the Ctrl-C."""
+    def sem_trincos(*_):
+        raise OSError(errno.ENOLCK, "No locks available")
+
+    velha, copia, vezes = antiga(casa), shutil.copyfileobj, []
+    antes = foto(velha)
+    monkeypatch.setattr(trabalho.fcntl, "flock", sem_trincos)
+
+    def a_meio(de, para, *_):
+        copia(de, para)
+        vezes.append(1)
+        if len(vezes) == 4:
+            trabalho.muda(ctx, casa / NOVA)
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(shutil, "copyfileobj", a_meio)
+    with pytest.raises(KeyboardInterrupt):
+        trabalho.muda(ctx, casa / NOVA)
+    assert Path(guardada(casa)) == casa / NOVA
+    assert {n for n in antes if n not in foto(casa / NOVA)} == set()

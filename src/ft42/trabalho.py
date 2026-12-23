@@ -313,8 +313,8 @@ def _trinco() -> Iterator[None]:
         except BlockingIOError:
             raise JaAMudar from None
         except OSError as erro:
-            #: Some network homes have no locks. The copy is safe without it:
-            #: on an error it only takes away what it put itself.
+            #: Some network homes have no locks. The copy goes on without it:
+            #: on an error it takes nothing from a folder that is in use.
             if erro.errno not in (errno.ENOLCK, errno.EOPNOTSUPP,
                                   errno.ENOSYS):
                 raise
@@ -424,7 +424,10 @@ def copia(origem: Path, destino: Path) -> Copia:
                 return feito
         raise OSError(errno.EBUSY, os.strerror(errno.EBUSY), str(origem))
     except BaseException as erro:
-        _tira(novos, postos)
+        #: Another ft42 may have moved here meanwhile, where a home has no
+        #: locks: what was equal it took as its own, and it is in use.
+        if onde() != Onde(destino, "saved"):
+            _tira(novos, postos)
         if isinstance(erro, OSError) and erro.filename is None:
             erro.filename = str(destino)
         raise

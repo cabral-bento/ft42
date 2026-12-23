@@ -100,6 +100,20 @@ def passam_dias(casa: Path, dias: float = 10) -> None:
         sessao.write_text(json.dumps(dados))
 
 
+def test_um_relogio_adiantado_nao_deixa_a_revisao_aberta(casa):
+    """The clock was a year ahead when it started, and then was put right."""
+    alvo = passou_ha_dias(casa)
+    assert corre(casa, "drill", "--review", "--grade").returncode == 2
+    alvo.write_text(CERTO)
+    assert corre(casa, "drill", "--review", "--grade").returncode == 0
+    passam_dias(casa)
+    sessao = casa / "ft42-rendu" / ".sessao.json"
+    dados = json.loads(sessao.read_text())
+    dados["desde"] += 365 * 86400
+    sessao.write_text(json.dumps(dados))
+    assert corre(casa, "drill", "--review", "--grade").returncode == 2
+
+
 @pytest.mark.parametrize("onde", ["no drill", "no menu"])
 def test_rever_pela_segunda_vez_tambem_comeca_do_zero(casa, onde):
     """With the session still at that exercise, and solved wherever it was."""

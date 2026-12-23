@@ -39,7 +39,10 @@ The folder has `main.c` and `util.h`. The object's rule will depend on both, and
 the compilation only needs the `.c` — which is the first.
 
 **Write a Makefile whose `main.o` rule depends on `main.c util.h` and compiles
-using `$<` and `$@`, without writing any file name in the recipe.**'''
+using `$<` and `$@`, without writing any file name in the recipe.**
+
+The steps run `make -r main.o`: `-r` turns off the rules make already has, so
+that yours is the one at work.'''
 hints = ['''`-c $< -o $@`''', '''`$<` is the first dependency, so the `.c` has to come before the `.h`.''']
 explanation = '''
     main.o: main.c util.h

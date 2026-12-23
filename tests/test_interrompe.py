@@ -69,7 +69,9 @@ def test_o_ctrl_c_acaba_com_a_resposta(tmp_path, nucleo, caixa):
     escrito = tmp_path / "escrito"
     ft42 = subprocess.Popen(
         [sys.executable, "-c", FT42, str(RAIZ / "src"), str(tmp_path), caixa,
-         ESCREVE.format("escrito")], env=env, stderr=subprocess.DEVNULL)
+         ESCREVE.format("escrito")], env=env, stderr=subprocess.DEVNULL,
+        #: What runs in the background inherits Ctrl-C turned off.
+        preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
     try:
         assert _espera_por(escrito.exists)
         #: The terminal sends the Ctrl-C to the whole group of ft42: whoever

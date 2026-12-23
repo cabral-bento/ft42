@@ -7,6 +7,7 @@ the person reads, not the number.
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -106,7 +107,11 @@ def test_a_memoria_da_caixa_tem_teto(tmp_path, monkeypatch, nucleo):
 
 @com_caixa
 def test_a_caixa_deixa_usar_semaforos(tmp_path, nucleo):
-    r = runner.run([sys.executable, "-c",
+    #: The system's: the one running this may be where the box does not look.
+    python = shutil.which("python3", path="/usr/bin:/bin")
+    if python is None:
+        pytest.skip("no python3 in /usr/bin")
+    r = runner.run([python, "-c",
                     "import multiprocessing as m; m.Lock(); print('ok')"],
                    cwd=tmp_path, jaula=tmp_path)
     assert r.stdout == "ok\n", r.stderr
