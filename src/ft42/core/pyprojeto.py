@@ -700,7 +700,7 @@ def fase_lint(ctx: Ctx) -> bool | None:
         ferramenta = _ferramenta(nome)
         if ferramenta is None:
             ctx.report.leave_out("lint", L("o que o ", "what ", "ce que ")
-                                 + f"`make lint` "
+                                 + "`make lint` "
                                  + L("vê", "sees", "voit"),
                                  nao_instalado(nome),
                                  como_instalar(nome))

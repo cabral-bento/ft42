@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import re
 import shlex
-from pathlib import Path
 
 import pytest
 
@@ -92,7 +91,7 @@ def test_os_14_dizem_que_sao_antigos_em_todo_o_lado(abre_ctx, capsys, lang):
         no_ecra = " ".join(alto.linhas())
         escrito = escreve(ctx, capsys, cli.cmd_percurso, projeto.id)
         for texto in (no_ecra, escrito):
-            assert re.findall(rf"(\d+) (?:destes|of these|de ceux-ci) ?: "
+            assert re.findall(r"(\d+) (?:destes|of these|de ceux-ci) ?: "
                               + marca, texto) == [
                 str(n) for n in quantos if n], projeto.id
         caminhos += any(quantos)

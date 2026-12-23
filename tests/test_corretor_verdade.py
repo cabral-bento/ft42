@@ -20,7 +20,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from ft42.core import cex, makeex, project, runner, shellex
+from ft42.core import cex, project, runner, shellex
 from ft42.core.cex import CCase, CExercise, CRunner
 from ft42.core.curriculum import Level
 from ft42.core.makeex import MakeCase, MakeExercise, MakeRunner

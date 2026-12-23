@@ -12,7 +12,6 @@ import dataclasses
 from pathlib import Path
 
 from . import rendu, trabalho
-from .core import jail
 from .core.content import DEFAULT_PACKS, load_concepts
 from .core.curriculum import Curriculum, Learner
 from .core.library import LANGS, Library

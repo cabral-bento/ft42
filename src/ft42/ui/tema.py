@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field, replace
-from pathlib import Path
 
 #: Where the preference lives. Next to the language, outside the repository.
 from ..core.progress import PASTA as _PASTA  # noqa: E402
@@ -135,7 +134,7 @@ ASCII = str.maketrans({
     "╔": "+", "╗": "+", "╚": "+", "╝": "+", "╠": "+", "╣": "+",
     "←": "<", "↓": "v", "↔": "-", "⇒": ">", "▶": ">", "◀": "<", "▼": "v",
     "■": "#", "□": "o", "●": "*", "○": "o", "★": "*", "☆": "*", "✗": "x",
-    "≠": "#", "≤": "<", "≥": ">", "±": "+", "÷": "/", "…": "~", "\u2705": "+", "\u274c": "x", "²": "2", "₂": "2",
+    "≠": "#", "≤": "<", "≥": ">", "±": "+", "÷": "/", "\u2705": "+", "\u274c": "x", "²": "2", "₂": "2",
     "√": "V", "▀": "#", "▄": "#", "╴": "-", "╶": "-", "╷": ".", "╵": "'",
     "╦": "+", "╩": "+",
 })

@@ -75,6 +75,22 @@ jobs:
           grep -E '^(FAILED|ERROR) ' "$RUNNER_TEMP/suite.txt" | head -10 \
             | sed 's/^/::error::/'
 
+  ruff:
+    name: ruff
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Names that do not exist, imports nobody uses
+        # What it looks for is in pyproject.toml. The version is fixed: a new
+        # one must not turn a push red for what nobody touched.
+        run: |
+          python -m pip install ruff==0.17.8
+          python -m ruff check --output-format=github .
+
   windows:
     # Nothing runs there, but the packs are read, and a release ships
     # ft42-packs for it. This is what kept v2.0.0 from being published.

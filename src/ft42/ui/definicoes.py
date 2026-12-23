@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .. import trabalho
 from ..core.idioma import L
-from . import keys, nav, tema
+from . import nav, tema
 from .keys import LETRAS, Act
 from .screen import Canvas, torna_visivel
 from .screens import (

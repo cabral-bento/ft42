@@ -21,7 +21,7 @@ from .core.idioma import L
 from .core import jail, ranks, runner
 from .prova import em_curso
 from .ui import keys, screens
-from .ui.screen import Palette, reflow
+from .ui.screen import Palette
 
 
 # ---------------------------------------------------------------------------
@@ -589,7 +589,6 @@ class Parser(argparse.ArgumentParser):
     argv: list[str] = []
 
     def error(self, message: str):  # noqa: D102
-        import difflib
         import re
 
         from .core.idioma import t

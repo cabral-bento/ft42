@@ -54,7 +54,6 @@ def um(eid):
             rep = ctx.runner_for(e).check(codigo)
         except Exception:
             r["erro"] = traceback.format_exc()[-300:]; continue
-        culpa_aluno = any(f.fault.blames_student for f in rep.findings)
         if rep.resolvido:
             r["vivos"].append(f"{nome} @{linha}")
         r["mutantes"] += 1

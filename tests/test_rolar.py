@@ -16,7 +16,7 @@ import pytest
 
 from ft42 import app
 from ft42.core import idioma
-from ft42.ui import keys, nav, screens, terminal
+from ft42.ui import nav, screens, terminal
 from ft42.ui.screen import Palette
 from terminal24 import desenha, ft42
 

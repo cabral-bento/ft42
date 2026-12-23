@@ -23,7 +23,6 @@ from .. import rendu, trabalho
 from ..core import jail, ranks
 from ..core.gravar import NaoSeLe, le, le_texto
 from ..core.idioma import L
-from ..core.curriculum import Level
 from ..core.trilhos import do_id
 from ..core.verdict import Report
 from ..prova import Prova, em_curso

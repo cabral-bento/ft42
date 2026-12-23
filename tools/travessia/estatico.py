@@ -1,5 +1,5 @@
 """estatico.py — strings com português que não passam pelo L() nem pela tabela do idioma."""
-import ast, re, sys, pathlib
+import ast, re, pathlib
 PT = re.compile(r"[ãõçáéíóúâêôà]|\b(nao|não|caso|passo|esperado|obtido|ficheiro|ficheiros|faltam?|criou|refez|apagou|diferente|tentativa|resposta|erro|linha|linhas|correu|compila|devia|deveria|exercicio|enunciado|nada|sem|com|para|uma|um|de|do|da|que|por|mas|se|ou)\b", re.I)
 raiz = pathlib.Path(__file__).resolve().parents[2] / "src" / "ft42"
 for f in sorted(raiz.rglob("*.py")):

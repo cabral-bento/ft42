@@ -69,4 +69,14 @@ line-length = 90
 target-version = "py310"
 src = ["src"]
 # Third-party code, kept exactly as published.
-extend-exclude = ["src/ft42/vendor"]
+# And a learner's answers, as they wrote them.
+extend-exclude = ["src/ft42/vendor", "tests/dados"]
+
+# What is wrong whatever the style: syntax errors, names that do not exist,
+# imports nobody uses. CI runs this.
+[tool.ruff.lint]
+select = ["E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+# A pytest fixture from another file is imported, and then is also a parameter.
+"tests/*" = ["F811"]

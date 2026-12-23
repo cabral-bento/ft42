@@ -8,7 +8,6 @@ hints about what is missing come from.
 from __future__ import annotations
 
 import re
-import subprocess
 import sys
 from pathlib import Path
 

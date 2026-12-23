@@ -427,7 +427,6 @@ class PyRunner:
 
     def _compare(self, answer: str, report: Report) -> Report:
         ex = self.exercise
-        passados = 0
         work = Path(tempfile.mkdtemp(prefix="ft42-py-"))
         try:
             return self._run_cases(ex, answer, work, report)

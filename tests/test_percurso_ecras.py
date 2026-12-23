@@ -13,7 +13,7 @@ import time
 
 import pytest
 
-from ft42 import app, rendu
+from ft42 import app
 from ft42.core import idioma
 from ft42.ui import definicoes, keys, nav, screens
 from ft42.ui.screen import Palette

@@ -21,7 +21,7 @@ from ft42 import app, rendu
 from ft42.cli import main
 from ft42.core import idioma
 from ft42.prova import Prova
-from ft42.ui import keys, nav, screens
+from ft42.ui import nav, screens
 from ft42.ui.keys import LETRAS, Act
 from ft42.ui.screen import Canvas, Palette
 from terminal24 import desenha, ft42
