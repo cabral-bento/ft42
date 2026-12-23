@@ -21,16 +21,27 @@ escapes, and there is no way to catch it by patterns without refusing valid
 answers. Whoever wants to escape, escapes. It is documented this way on purpose,
 because a false sense of security is worse than none — the real isolation is
 `bwrap`.
+
+In this mode the answer could also end every process of the person (`kill -9
+-1`, `pkill`). The direct forms are refused by their text, and on Linux the
+kernel holds the signal however it is written (`signal_fence`). Files and
+network stay as open as before.
 """
 
 from __future__ import annotations
 
 from .idioma import L
 
+import ast
+import errno
 import os
 import re
 import shutil
+import struct
 import subprocess
+import sys
+import warnings
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 from functools import lru_cache
@@ -188,9 +199,331 @@ def _recusa_fora_da_pasta(trecho: str) -> Refusal:
         ),
     )
 
+# ---------------------------------------------------------------------------
+#  Signals that reach every process of the person
+# ---------------------------------------------------------------------------
+#
+# `kill -9 -1` and `pkill` end every process of the user, which closes the
+# whole session. Under `bwrap` they only see the box; without it there are two
+# nets, and neither is a boundary:
+#
+# - the **fence** (`signal_fence`), set by the kernel on the answer's process.
+#   It does not depend on how the signal is written, but it needs Linux;
+# - the **text** below, which explains the refusal before running. It reads the
+#   direct forms only. `K=kill; $K -9 -1`, a script the answer writes and then
+#   runs, `perl -e` or a C `pid` that happens to be -1 all get past it.
+#
+# The text errs towards letting through: a quoted sentence, a comment or
+# `kill $pid` being refused would be a wrong verdict on a right answer.
 
-def screen(answer: str) -> Refusal | None:
+_SHELLS = frozenset(("sh", "bash", "dash", "ksh", "zsh"))
+#: Words that can stand before a command without being one.
+_KEYWORDS = frozenset(("if", "then", "elif", "else", "do", "while", "until",
+                       "!", "{"))
+#: Commands that run the command they receive. `shell` is make's `$(shell …)`.
+_WRAPPERS = frozenset(("sudo", "exec", "command", "builtin", "env", "nohup",
+                       "nice", "setsid", "time", "timeout", "xargs", "shell"))
+#: Nested `$(…)`, quotes and `bash -c` are followed down to here.
+_MAX_DEPTH = 20
+
+_HEREDOC = re.compile(r"<<-?[ \t]*(?:\\|(['\"]))?([^\s'\"\\;|&<>()]+)\1?")
+_REDIRECT = re.compile(r"&?[<>]+[&|]?")
+
+
+def _shell_commands(text: str) -> list[list[str]]:
+    """The simple commands in `text`, each as its list of words.
+
+    A small reader and not a shell: it knows quotes, comments, here-documents,
+    redirections and `$(…)`, which is what tells `kill -9 -1` from
+    `echo "kill -9 -1"`. A Makefile goes through it too, recipes included.
+    """
+    commands: list[list[str]] = []
+    size = len(text)
+
+    def nested(i: int, depth: int) -> int:
+        """Where a `$(…)` or a backtick that starts at `i` ends, or `i`."""
+        if depth < _MAX_DEPTH:
+            if text.startswith("$(", i):
+                return read(i + 2, ")", depth + 1)
+            if text[i] == "`":
+                return read(i + 1, "`", depth + 1)
+        return i
+
+    def quoted(i: int, depth: int) -> tuple[str, int]:
+        """What is inside double quotes: text, except for the `$(…)`."""
+        piece = ""
+        while i < size and text[i] != '"':
+            end = nested(i, depth)
+            if end == i:
+                if text[i] == "\\":
+                    i += 1
+                end = i + 1
+            piece += text[i:end]
+            i = end
+        return piece, i + 1
+
+    def read(i: int, stop: str, depth: int, data: bool = False) -> int:
+        words: list[str] = []
+        word: str | None = None
+        target = False          # the next word is a redirection's file
+        heredocs: list[str] = []
+
+        def end_word() -> None:
+            nonlocal word, target
+            if word is not None:
+                if not target:
+                    words.append(word)
+                word, target = None, False
+
+        def end_command() -> None:
+            nonlocal target
+            end_word()
+            if words and not data:
+                commands.append(words[:])
+            words.clear()
+            target = False
+
+        while i < size:
+            c = text[i]
+            if c == stop:
+                end_command()
+                return i + 1
+            end = nested(i, depth)
+            if end > i:
+                word = (word or "") + text[i:end]
+                i = end
+            elif c == "\\":
+                if text[i + 1:i + 2] != "\n":
+                    word = (word or "") + text[i + 1:i + 2]
+                i += 2
+            elif c == "'" and text.find("'", i + 1) > 0:
+                end = text.find("'", i + 1)
+                word = (word or "") + text[i + 1:end]
+                i = end + 1
+            elif c == '"':
+                piece, i = quoted(i + 1, depth)
+                word = (word or "") + piece
+            elif c == "#" and word is None:
+                end = text.find("\n", i)
+                i = size if end < 0 else end
+            elif c == "\n":
+                end_command()
+                i += 1
+                for mark in heredocs:
+                    body = re.compile(
+                        rf"^[ \t]*{re.escape(mark)}[ \t]*$", re.M
+                    ).search(text, i)
+                    i = body.end() if body else i
+                heredocs.clear()
+            elif c in "<>" or text.startswith("&>", i):
+                if word is not None and word.isdigit():
+                    word = None     # the 2 of `2>`
+                end_word()
+                here = None if text.startswith("<<<", i) \
+                    else _HEREDOC.match(text, i)
+                if here:
+                    # Fed to a shell, the body is code and stays to be read.
+                    if not (words and words[0] in _SHELLS):
+                        heredocs.append(here[2])
+                    i = here.end()
+                else:
+                    i = _REDIRECT.match(text, i).end()
+                    target = True
+            elif c == "(" and depth < _MAX_DEPTH:
+                # `names=(kill pkill)` is a list of words, not a command.
+                array = word is not None and word.endswith("=")
+                if not array:
+                    end_command()
+                i = read(i + 1, ")", depth + 1, data=array)
+            elif c in ";|&()":
+                end_command()
+                i += 1
+            elif c.isspace():
+                end_word()
+                i += 1
+            else:
+                word = (word or "") + c
+                i += 1
+        end_command()
+        return size
+
+    read(0, "", 0)
+    return commands
+
+
+def _kill_all_in_words(words: list[str], depth: int) -> str:
+    """The command, if it signals processes it did not start; else empty."""
+    words = list(words)
+    head = ""
+    while words:
+        head = words[0].lstrip("@-+")       # a recipe's `@`, `-` and `+`
+        if not head or head in _KEYWORDS or re.match(r"\w+=.", head):
+            words.pop(0)
+        elif head in _WRAPPERS:
+            words.pop(0)
+            # `command -v pkill` asks where it is; it does not run it.
+            while head != "command" and words and re.match(r"-|\d", words[0]):
+                words.pop(0)
+        else:
+            break
+    if not words:
+        return ""
+    name, args = head.rsplit("/", 1)[-1], words[1:]
+
+    if name in _SHELLS:
+        for flag, code in zip(args, args[1:]):
+            if re.fullmatch(r"-\w*c", flag):
+                return _kill_all_in_shell(code, depth + 1)
+    elif name == "eval":
+        return _kill_all_in_shell(" ".join(args), depth + 1)
+    elif name == "trap":
+        return _kill_all_in_shell("".join(args[:1]), depth + 1)
+    elif re.fullmatch(r"python[\d.]*", name) and "-c" in args[:-1]:
+        return _kill_all_in_python(args[args.index("-c") + 1], depth + 1)
+
+    everyone = name == "killall5"
+    if name in ("pkill", "killall"):
+        everyone = bool(args) and args[0] not in (
+            "-l", "--list", "-V", "--version", "-h", "--help")
+    elif name == "kill" and args and args[0] not in ("-l", "-L", "--list",
+                                                     "--table"):
+        # The first option is the signal: `kill -1 $pid` sends a HUP to one
+        # process, and only a -1 after it is «everyone».
+        if args[0] in ("-s", "-n", "--signal"):
+            args = args[2:]
+        elif args[0].startswith("-") and args[0] != "--" and len(args) > 1:
+            args = args[1:]
+        everyone = any(re.fullmatch(r"-0*1", a) for a in args)
+    return " ".join([name, *words[1:]]) if everyone else ""
+
+
+def _kill_all_in_shell(text: str, depth: int = 0) -> str:
+    if depth > _MAX_DEPTH or "kill" not in text:
+        return ""
+    for words in _shell_commands(text):
+        found = _kill_all_in_words(words, depth)
+        if found:
+            return found
+    return ""
+
+
+_C_STRING = r'"(?:\\.|[^"\\\n])*"'
+_C_TOKEN = re.compile(
+    rf"//[^\n]*|/\*.*?(?:\*/|\Z)|{_C_STRING}|'(?:\\.|[^'\\\n])*'", re.S)
+_C_SHELL = re.compile(rf"\b(?:system|popen)\s*\(\s*({_C_STRING})")
+#: `killpg(1, …)` is `kill(-1, …)`: the library only changes the sign.
+_C_KILL = re.compile(
+    r"(?<![\w.>])(?:kill\s*\(\s*(?:\(\s*\w+\s*\)\s*)?\(?\s*-\s*1\s*\)?\s*,"
+    r"|killpg\s*\(\s*1\s*,"
+    r"|syscall\s*\(\s*(?:SYS|__NR)_kill\s*,\s*-\s*1\s*,)[^;\n]*")
+
+
+def _kill_all_in_c(code: str) -> str:
+    if "kill" not in code:
+        return ""
+    code = _C_TOKEN.sub(lambda m: " " if m[0][0] == "/" else m[0], code)
+    for call in _C_SHELL.finditer(code):
+        found = _kill_all_in_shell(re.sub(r"\\(.)", r"\1", call[1][1:-1]))
+        if found:
+            return found
+    match = _C_KILL.search(_C_TOKEN.sub('""', code))
+    return match[0].strip() if match else ""
+
+
+#: What each call receives: a pid, a group, or a command.
+_PY_KILL = {"os.kill": -1, "posix.kill": -1, "os.killpg": 1, "posix.killpg": 1}
+_PY_COMMAND = re.compile(
+    r"(?:os|posix)\.(?:system|popen)|subprocess\.(?:run|call|check_call"
+    r"|check_output|Popen|getoutput|getstatusoutput)")
+
+
+def _kill_all_in_python(code: str, depth: int = 0) -> str:
+    if depth > _MAX_DEPTH or "kill" not in code:
+        return ""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            nodes = list(ast.walk(ast.parse(code)))
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return ""       # it does not run either: Python says why
+    names: dict[str, str] = {}      # what each imported name stands for
+    for node in nodes:
+        if isinstance(node, ast.Import):
+            names.update((a.asname or a.name, a.name) for a in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            names.update((a.asname or a.name, f"{node.module}.{a.name}")
+                         for a in node.names)
+    for node in nodes:
+        if not isinstance(node, ast.Call) or not node.args:
+            continue
+        func = node.func
+        if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
+            called = f"{names.get(func.value.id)}.{func.attr}"
+        elif isinstance(func, ast.Name):
+            called = names.get(func.id, "")
+        else:
+            continue
+        try:
+            first = ast.literal_eval(node.args[0])
+        except (ValueError, TypeError, SyntaxError, RecursionError,
+                MemoryError):
+            continue
+        found = ""
+        if called in _PY_KILL and first == _PY_KILL[called]:
+            found = f"{called}({first}, …)"
+        elif _PY_COMMAND.fullmatch(called):
+            if isinstance(first, str):
+                found = _kill_all_in_shell(first, depth + 1)
+            elif isinstance(first, (list, tuple)):
+                found = _kill_all_in_words([str(w) for w in first], depth + 1)
+        if found:
+            return found
+    return ""
+
+
+def _how_to_isolate() -> str:
+    """What is missing for the answer to be evaluated on this machine."""
+    if shutil.which("bwrap"):
+        return L("O `bubblewrap` está instalado mas não consegue isolar neste "
+                 "sistema: o `ft42 doctor` diz porquê. Com ele a funcionar, a "
+                 "resposta corre isolada e é avaliada.",
+                 "`bubblewrap` is installed but cannot isolate on this system: "
+                 "`ft42 doctor` says why. Once it works, the answer runs "
+                 "isolated and is evaluated.",
+                 "`bubblewrap` est installé mais ne peut pas isoler sur ce "
+                 "système : `ft42 doctor` dit pourquoi. Une fois qu'il "
+                 "fonctionne, la réponse tourne isolée et est évaluée.")
+    return L("Instala o `bubblewrap` (`sudo apt install bubblewrap`) e "
+             "submete outra vez: com ele a resposta corre isolada e é "
+             "avaliada.",
+             "Install `bubblewrap` (`sudo apt install bubblewrap`) and submit "
+             "again: with it the answer runs isolated and is evaluated.",
+             "Installe `bubblewrap` (`sudo apt install bubblewrap`) et soumets "
+             "à nouveau : avec lui la réponse tourne isolée et est évaluée.")
+
+
+def _refuse_signal(found: str) -> Refusal:
+    if len(found) > 60:
+        found = found[:57] + "..."
+    return Refusal(
+        reason=L(f"A tua resposta não foi avaliada, e isto não é um chumbo: "
+                 f"`{found}` atinge processos que não são do exercício e, sem "
+                 f"isolamento, podia fechar-te a sessão.",
+                 f"Your answer was not evaluated, and this is not a fail: "
+                 f"`{found}` reaches processes outside the exercise and, "
+                 f"without isolation, could close your session.",
+                 f"Ta réponse n'a pas été évaluée, et ce n'est pas un échec : "
+                 f"`{found}` atteint des processus hors de l'exercice et, sans "
+                 f"isolation, pourrait fermer ta session."),
+        fix=_how_to_isolate(),
+    )
+
+
+def screen(answer: str, language: str = "shell") -> Refusal | None:
     """Refuses what is obviously dangerous. Only used in REDIRECTED mode.
+
+    `language` is "shell" (Makefiles included), "c" or "python". In the last
+    two only the signals are looked at: the other patterns are shell syntax.
 
     Deliberately conservative: it prefers refusing something harmless to letting
     an `rm -rf ~` through. In return, it always explains why, so as not to seem
@@ -201,8 +534,15 @@ def screen(answer: str) -> Refusal | None:
     (`python3 -c "os.remove(...)"`) is not catchable by patterns without
     refusing valid answers. What closes that is `bwrap`. What this net catches
     is the accident and the direct attack: destructive commands, redirection
-    writes and `find ... -delete` outside the folder.
+    writes and `find ... -delete` outside the folder, and signals to everyone.
     """
+    find = {"c": _kill_all_in_c, "python": _kill_all_in_python}.get(
+        language, _kill_all_in_shell)
+    found = find(answer)
+    if found:
+        return _refuse_signal(found)
+    if language != "shell":
+        return None
     if _FORK_BOMB.search(answer):
         return Refusal(
             reason=L("Isto parece uma fork bomb.",
@@ -215,6 +555,121 @@ def screen(answer: str) -> Refusal | None:
         if match:
             return _recusa_fora_da_pasta(match.group(0).strip())
     return None
+
+
+# ---------------------------------------------------------------------------
+#  The fence: the kernel, and not the text, holds the signals
+# ---------------------------------------------------------------------------
+
+#: By machine: the name the kernel gives a seccomp filter for the architecture,
+#: and the number of `kill`.
+_KILL_CALL = {"x86_64": (0xC000003E, 62), "aarch64": (0xC00000B7, 129)}
+_PR_SET_SECCOMP, _PR_SET_NO_NEW_PRIVS = 22, 38
+#: Landlock's calls have the same numbers on every architecture.
+_LANDLOCK_CREATE, _LANDLOCK_RESTRICT = 444, 446
+
+
+def _build_fence() -> Callable[[], bool] | None:
+    """The function that closes the fence on the process that calls it.
+
+    Everything is prepared here because it runs between the fork and the exec,
+    where it only makes the system calls. Two rules, which the answer's
+    children inherit and nobody can take off:
+
+    - seccomp: `kill(-1, …)` gives EPERM, whatever wrote it;
+    - Landlock, from Linux 6.12 on: signals only reach the answer's own
+      processes, so `pkill` finds the others and cannot touch them.
+
+    ptrace is left alone: LeakSanitizer needs it.
+    """
+    call = _KILL_CALL.get(os.uname().machine)
+    if not sys.platform.startswith("linux") or call is None:
+        return None
+    try:
+        import ctypes
+
+        libc = ctypes.CDLL(None)
+        prctl, syscall = libc.prctl, libc.syscall
+    except (ImportError, OSError, AttributeError):
+        return None
+    prctl.argtypes = [ctypes.c_int] + [ctypes.c_ulong] * 4
+    syscall.argtypes = [ctypes.c_long] + [ctypes.c_ulong] * 3
+    syscall.restype = ctypes.c_long
+
+    arch, kill = call
+    code = b"".join(struct.pack("=HBBI", *step) for step in (
+        (0x20, 0, 0, 4),                # the architecture
+        (0x15, 0, 5, arch),             # another one: allow
+        (0x20, 0, 0, 0),                # the call's number
+        (0x15, 0, 3, kill),             # not kill: allow
+        (0x20, 0, 0, 16),               # its pid (the low half; both are LE)
+        (0x15, 0, 1, 0xFFFFFFFF),       # not -1: allow
+        (0x06, 0, 0, 0x00050000 | errno.EPERM),
+        (0x06, 0, 0, 0x7FFF0000),       # allow
+    ))
+    steps = ctypes.create_string_buffer(code, len(code))
+    program = ctypes.create_string_buffer(
+        struct.pack("@HP", len(code) // 8, ctypes.addressof(steps)))
+    #: No file rules and no network rules; only «signals stay inside».
+    scope = ctypes.create_string_buffer(struct.pack("=QQQ", 0, 0, 1 << 1), 24)
+    scoped = syscall(_LANDLOCK_CREATE, 0, 0, 1) >= 6     # asks the version
+
+    def fence() -> bool:
+        prctl(_PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)
+        if scoped:
+            rules = syscall(_LANDLOCK_CREATE, ctypes.addressof(scope), 24, 0)
+            if rules >= 0:
+                syscall(_LANDLOCK_RESTRICT, rules, 0, 0)
+        # `steps` is named so that it lives as long as the pointer to it.
+        return bool(steps) and prctl(
+            _PR_SET_SECCOMP, 2, ctypes.addressof(program), 0, 0) == 0
+
+    return fence
+
+
+@lru_cache(maxsize=None)
+def signal_fence() -> Callable[[], bool] | None:
+    """The fence for `preexec_fn`, or `None` where the kernel does not have it.
+
+    Probed once, on a `true`, for the same reason as `_can_isolate`: an old
+    kernel or a container can refuse it, and then it must not be counted on.
+    """
+    fence = _build_fence()
+    if fence is None:
+        return None
+
+    def probe() -> None:
+        if not fence():
+            raise OSError
+
+    try:
+        subprocess.run(["true"], preexec_fn=probe, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return fence
+
+
+def unfenced_kill() -> Refusal | None:
+    """The refusal for a C exercise that allows `kill`, where nothing holds it.
+
+    Reading the source is not enough there: after a failed `fork`, an innocent
+    `kill(pid, SIGKILL)` is `kill(-1, SIGKILL)`.
+    """
+    if available().is_real or signal_fence() is not None:
+        return None
+    return Refusal(
+        reason=L("A tua resposta não foi avaliada, e isto não é um chumbo: "
+                 "este exercício usa `kill`, e aqui nada impede um `pid` a -1 "
+                 "de te fechar a sessão.",
+                 "Your answer was not evaluated, and this is not a fail: this "
+                 "exercise uses `kill`, and nothing here stops a `pid` of -1 "
+                 "from closing your session.",
+                 "Ta réponse n'a pas été évaluée, et ce n'est pas un échec : "
+                 "cet exercice utilise `kill`, et rien ici n'empêche un `pid` "
+                 "à -1 de fermer ta session."),
+        fix=_how_to_isolate(),
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -175,17 +175,22 @@ def _signal_name(status: int) -> str | None:
     return None
 
 
-def _aplica_limites(limites: Limites | None):
+def _aplica_limites(limites: Limites | None, cerca=None):
     """Returns a `preexec_fn` that sets the limits on the child, or `None`.
+
+    `cerca` is `jail.signal_fence()`, when the answer runs without `bwrap`. It
+    goes first: under a low `RLIMIT_AS` even `ctypes` can run out of memory.
 
     It runs in the child process, after the fork and before the exec, so the
     limits are inherited by the real program — including what `bwrap` launches
     inside. It only calls `setrlimit`, which is a single syscall.
     """
     if limites is None or (limites.memoria is None and limites.ficheiro is None):
-        return None
+        return cerca
 
     def aplica() -> None:
+        if cerca is not None:
+            cerca()
         if limites.memoria is not None:
             resource.setrlimit(
                 resource.RLIMIT_AS, (limites.memoria, limites.memoria))
@@ -229,6 +234,7 @@ def _run_via_helper(
     timeout: float,
     limites: Limites | None,
     full_env: dict[str, str],
+    cerca=None,
 ) -> Result:
     """Delegates one run to `ft42-jail`, mapping its JSON back to a `Result`.
 
@@ -263,6 +269,9 @@ def _run_via_helper(
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 env=full_env,
+                #: The helper inherits it and passes it on, so the binary does
+                #: not have to know about it.
+                preexec_fn=cerca,
                 #: The helper enforces the real timeout; this is only a net for
                 #: a helper that hangs, and then we fall back to Python.
                 timeout=timeout + 15,
@@ -340,6 +349,14 @@ def run(
     if limpo and "PATH" not in full_env:
         full_env["PATH"] = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
+    #: Someone's code with no box around it: at least its signals stay inside.
+    cerca = None
+    if limpo:
+        from . import jail
+
+        if not jail.available().is_real:
+            cerca = jail.signal_fence()
+
     #: The native supervisor runs the same command with the same limits. It is
     #: optional: absent (or on any sign it could not run), the Python path below
     #: takes over, so behaviour is identical either way.
@@ -347,7 +364,8 @@ def run(
     if helper is not None:
         try:
             return _run_via_helper(
-                helper, command, cwd, stdin, timeout, limites, full_env)
+                helper, command, cwd, stdin, timeout, limites, full_env,
+                cerca)
         except _HelperUnavailable:
             pass
 
@@ -360,7 +378,7 @@ def run(
             stderr=subprocess.PIPE,
             env=full_env,
             start_new_session=True,
-            preexec_fn=_aplica_limites(limites),
+            preexec_fn=_aplica_limites(limites, cerca),
         )
     except (OSError, FileNotFoundError) as exc:
         return Result(status=127, stdout="", stderr=str(exc))

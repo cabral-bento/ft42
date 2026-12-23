@@ -206,6 +206,24 @@ class CRunner:
             ))
             return report
 
+        # Without kernel isolation, a signal to every process would close the
+        # person's session. With `bwrap` it only reaches the box.
+        if not jail.available().is_real:
+            refusal = jail.screen(code, "c")
+            if refusal is None and "kill" in (self.exercise.allowed or ()):
+                refusal = jail.unfenced_kill()
+            if refusal is not None:
+                report.add(Finding(
+                    severity=Severity.BLOCKER,
+                    title=L("Resposta não avaliada, por segurança",
+                        "Answer not evaluated, for safety",
+                        "Réponse non évaluée, par sécurité"),
+                    fault=Fault.ENVIRONMENT,
+                    why=refusal.reason,
+                    fix=refusal.fix,
+                ))
+                return report
+
         root = Path(tempfile.mkdtemp(prefix="ft42-c-"))
         try:
             return self._run(code, root, report)

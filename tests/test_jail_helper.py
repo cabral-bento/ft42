@@ -196,3 +196,24 @@ def test_seccomp_blocks_without_false_positives(with_helper, monkeypatch, tmp_pa
     assert r.ok, r.stderr
     assert "mount -1 1" in r.stdout  # EPERM, not a kill
     assert "sum 499500" in r.stdout  # normal work unaffected
+
+
+# --- without bwrap: the signal fence goes through the helper too ----------
+
+@needs_helper
+@pytest.mark.skipif(jail.signal_fence() is None,
+                    reason="this kernel has no signal fence")
+def test_the_fence_is_inherited_through_the_helper(
+        with_helper, monkeypatch, tmp_path):
+    """The helper does not know about the fence; the answer still gets it."""
+    monkeypatch.setattr(jail, "available", lambda: jail.Isolation.REDIRECTED)
+    filters = ["grep", "-c", "^Seccomp:.*2$", "/proc/self/status"]
+    assert runner.run(filters, cwd=tmp_path, limpo=True).stdout == "1\n"
+
+    own = runner.run(
+        ["bash", "-c", "sleep 9 & kill $!; wait $!; echo $?"],
+        cwd=tmp_path, limpo=True)
+    assert own.stdout == "143\n"
+    late = runner.run(["bash", "-c", "sleep 30"], cwd=tmp_path, limpo=True,
+                      timeout=0.3)
+    assert late.timed_out
