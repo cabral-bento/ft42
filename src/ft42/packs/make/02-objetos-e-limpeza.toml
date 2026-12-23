@@ -348,6 +348,9 @@ que o estado da pasta está estranho.
 **Acrescenta um alvo `re` que faça `fclean` e depois `all`.**
 
 Declara-o como dependente dos dois, pela ordem certa.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """all: programa
 
@@ -557,6 +560,8 @@ A pasta tem `a.c`, `b.c` e `c.c`.
 
 **Escreve um Makefile com `SRCS`, `OBJS` derivado dela, uma regra por objecto,
 o `$(NAME)` a ligar `$(OBJS)`, e `clean` a apagar `$(OBJS)`.**
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -722,6 +727,8 @@ ser que lhe digas.
 
 Vamos correr `make`, tocar no `util.h`, e correr `make` outra vez — os dois
 objectos têm de ser refeitos.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc

@@ -69,7 +69,9 @@ statement = '''
 is not defined**, and that has a target `instalar` which prints
 `a instalar em <destino>`.
 
-Run with `make DESTINO=/opt instalar`.'''
+It stops while still reading the Makefile, before any recipe runs.
+
+The steps run `make DESTINO=/opt instalar` and `make instalar`, which has to stop.'''
 hints = ['''`ifndef` is the opposite of `ifdef`.''', '''The `$(error ...)` inside it stops make when the condition holds.''']
 explanation = '''
 Checking preconditions while reading the Makefile is better than failing halfway
@@ -131,7 +133,9 @@ title = '''strip before comparing'''
 statement = '''
 **With `A = x ` (with a trailing space), write a Makefile that prints `iguais`
 when comparing `A` with `x`** — using `strip`, because without it the comparison
-fails.'''
+fails.
+
+The steps run `make mostrar`.'''
 hints = ['''The trailing space in the value enters the comparison.''', '''`ifeq ($(strip $(A)),x)` normalises before comparing.''']
 explanation = '''
 A space at the end of an assignment is part of the value, and invisible to the
@@ -154,7 +158,9 @@ The folder has `main.c`.
 **Write a Makefile that appends `-g3` to `CFLAGS` when `DEBUG` is defined** and
 that builds `programa`. With `clean`, `fclean` and `.PHONY`.
 
-The steps run `make`, then `make fclean`, then `make DEBUG=1`.'''
+The steps run `make`, then `make fclean`, then `make DEBUG=1`.
+
+Each `.c` gives a `.o` with the same name, in the same folder.'''
 hints = ['''The `ifdef DEBUG` / `endif` block goes after the normal `CFLAGS`.''', '''Inside, `CFLAGS += -g3` appends without erasing the rest.''']
 explanation = '''
 It is the pattern of any project: one Makefile, two modes, no duplication. `make`
@@ -185,7 +191,10 @@ The folder has `main.c`.
 it and that forces a rebuild** — with a target-specific variable
 (`debug: CFLAGS += -g3`) and `debug: re`.
 
-The steps run `make`, `make debug` and `make fclean`.'''
+The steps run `make`, `make debug` and `make fclean`.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''A target-specific variable is written `target: VARIABLE += value`, outside any recipe.''', '''`debug: re` makes the target rebuild everything with the new flags.''']
 explanation = '''
 A target-specific variable applies to the rule **and to all its dependencies** —
@@ -249,7 +258,9 @@ title = '''Configuration in a separate file'''
 statement = '''
 The folder has `config.mk` with `CC = clang` and `OPT = -O2`.
 
-**Write a Makefile that includes it and prints `clang -O2`.**'''
+**Write a Makefile that includes it and prints `clang -O2`.**
+
+The steps run `make mostrar`.'''
 hints = ['''`include file` reads the contents at the place where it is written.''', '''What comes from there are normal variables.''']
 explanation = '''
 `include` inserts the other file's text at that point — and what comes from there
@@ -272,7 +283,9 @@ The folder does **not** have `opcional.mk`.
 **Write a Makefile that tries to include it without failing** and that prints
 `ok`.
 
-The difference is one character before `include`.'''
+The difference is one character before `include`.
+
+The steps run `make mostrar`.'''
 hints = ['''`include` of a file that does not exist **stops** make.''', '''With a `-` in front, make ignores the missing file.''']
 explanation = '''
 `include` demands; `-include` tolerates. The difference exists because of one
@@ -340,7 +353,9 @@ With the same `main.c` and `util.h`:
 that touching `util.h` recompiles the object.
 
 The steps are: `make`, `make` (nothing to do), `touch util.h`, `make`
-(recompiles).'''
+(recompiles).
+
+At the end `make clean` runs, and it deletes `main.o` and `main.d`.'''
 hints = ['''`-include $(OBJS:.o=.d)` reads the generated dependency files.''', '''It has to be `-include` and not `include`: on the first run the `.d` files do not exist.''']
 explanation = '''
 Three lines, and C's oldest problem in Makefiles goes away: changing a header now
@@ -365,7 +380,9 @@ statement = '''
 With the same project, **write the Makefile with `-MMD -MP`** — and the steps
 delete `util.h` (and the line that includes it) and run `make` again.
 
-Without `-MP`, make would stop with "no rule to make target 'util.h'".'''
+Without `-MP`, make would stop with "no rule to make target 'util.h'".
+
+At the end `make clean` runs, and it deletes `main.o` and `main.d`.'''
 hints = ['''`-MP` adds an empty rule for each header.''', '''It goes next to `-MMD`, in `CFLAGS`.''']
 explanation = '''
 The generated `.d` says `main.o: main.c util.h`. If `util.h` is deleted, make sees
@@ -389,7 +406,9 @@ statement = '''
 **Write a Makefile that stores the result of `uname` in a variable with `:=` and
 prints `linux` when it is `Linux` and `outro` in any other case.**
 
-On this machine, the output is `linux`.'''
+On this machine, the output is `linux`.
+
+The steps run `make mostrar`.'''
 hints = ['''`$(shell uname)` gives the system's name.''', '''With `:=`, the command runs once; with `=`, it would run on every use.''']
 explanation = '''
 It is the multi-platform Makefile in four lines, and it is exactly what 42's
@@ -449,7 +468,10 @@ that builds `libft.a`.
 **Write the main Makefile that builds `programa`, linking `libft/libft.a`** — and
 that calls the subfolder's make to build it.
 
-With `all`, `clean` (which also cleans the subfolder) and `.PHONY`.'''
+With `all`, `clean` (which also cleans the subfolder) and `.PHONY`.
+
+Each `.c` gives a `.o` with the same name, in the same folder. The steps run
+`make`, `make`, `make clean` and `make fclean`.'''
 hints = ['''The library is a **dependency** of the program: `$(NAME): $(OBJS) $(LIBFT)`.''', '''And it has its own rule, whose recipe is `$(MAKE) -C libft`.''', '''The library goes **after** the objects on the link line.''']
 explanation = '''
 It is the shape of every 42 project from `so_long` onwards: your code uses your
@@ -665,7 +687,10 @@ The folder has `main.c`.
 **Write a Makefile that detects the system with `uname` and chooses the link
 flags** — `-lm` on Linux, nothing elsewhere — and that builds `programa`.
 
-Also print, with `$(info ...)`, the line `sistema: <uname>`.'''
+Also print, with `$(info ...)`, the line `sistema: <uname>`.
+
+Each `.c` gives a `.o` with the same name, in the same folder. The steps run
+`make`, `make` and `make fclean`.'''
 hints = ['''`UNAME := $(shell uname)` stores the system.''', '''The libraries go at the **end** of the link line.''']
 explanation = '''
 It is how a project compiles on the school's Mac and on the Linux at home without

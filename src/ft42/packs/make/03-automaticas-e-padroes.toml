@@ -16,6 +16,8 @@ A pasta tem `main.c`.
 
 **Escreve um Makefile em que a receita do `$(NAME)` usa `-o $@` em vez de
 repetir o nome.**
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -123,7 +125,7 @@ int main(void)
 \treturn (0);
 }
 FIM"""
-steps = ["make", "make"]
+steps = ["make main.o", "make main.o"]
 
 
 [[exercise]]
@@ -139,6 +141,8 @@ A pasta tem `main.c`, `a.c` e `b.c`.
 
 **Escreve um Makefile em que a receita de ligação usa `$^` e `$@`**, sem
 escrever nenhum nome de objecto. As regras dos objectos podem usar `$<`.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -209,6 +213,8 @@ A pasta tem `a.c`, `b.c`, `c.c` e `main.c`.
 
 **Escreve um Makefile com `SRCS`, `OBJS` derivado, a ligação com `$^`, e uma
 única regra de padrão `%.o: %.c` para todos os objectos.**
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -284,6 +290,8 @@ A pasta tem `main.c`, `a.c` e `projeto.h`, e os dois `.c` incluem o header.
 padrão em que cada `.o` depende do seu `.c` **e** do header.**
 
 Tocar no header tem de recompilar os dois objectos.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -370,6 +378,9 @@ exige ligar com `-lm`.
 
 **Escreve um Makefile com `CFLAGS = -Wall -Wextra -Werror` e `LDLIBS = -lm`,
 usando cada um no seu lugar.**
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -455,6 +466,9 @@ Para o compilador o encontrar, precisa de `-I includes`.
 
 **Escreve um Makefile com `INCLUDES = -I includes` acrescentado às flags de
 compilação.**
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -538,6 +552,8 @@ A pasta tem `main.c` e `a.c`.
 - `OBJS = $(SRCS:%.c=obj/%.o)`
 - uma regra de padrão `obj/%.o: %.c` que cria a pasta antes de compilar
 - `clean` que apaga a pasta `obj`
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -614,6 +630,9 @@ A pasta tem `main.c`, `a.c` e `b.c`.
 
 **Escreve um Makefile que descobre as fontes com `wildcard` em vez de as
 listar.**
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -685,6 +704,9 @@ A pasta tem `main.c`.
 **Escreve um Makefile que define `CC ?= cc`** e compila normalmente.
 
 Vamos correr `make` e depois `make CC=cc`, que tem de dar o mesmo resultado.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta. Os passos correm `make`, `make fclean` e `make CC=cc`.
 """
 solution = """NAME = programa
 CC ?= cc
@@ -761,6 +783,9 @@ A pasta tem `main.c` e uma subpasta `includes/` com `projeto.h`.
 
 **Escreve um Makefile que define `CFLAGS = -Wall -Wextra -Werror` e depois
 acrescenta `-I includes` com `+=`.**
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -842,6 +867,8 @@ objectos ao lado das fontes** (ou seja, `src/a.o` fica em `src/`).
 
 A regra de padrão `%.o: %.c` lida com isto sozinha — o `%` captura o caminho
 também.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -913,6 +940,9 @@ A pasta tem `main.c`.
 `A compilar programa` antes de ligar** — e não mostra nenhum comando.
 
 Usa `@` em todas as receitas.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -992,6 +1022,8 @@ A pasta tem `main.c` com um **erro de compilação** (falta um ponto e vírgula)
 ligação.
 
 O `make` tem de falhar, e o executável **não** pode ser criado.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
 """
 solution = """NAME = programa
 CC = cc

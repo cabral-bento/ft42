@@ -141,7 +141,9 @@ statement = """
 quando o `DESTINO` não estiver definido**, e que tenha um alvo `instalar` que
 imprima `a instalar em <destino>`.
 
-Corre com `make DESTINO=/opt instalar`.
+A paragem é logo ao ler o Makefile, antes de correr qualquer receita.
+
+Os passos correm `make DESTINO=/opt instalar` e `make instalar`, que tem de parar.
 """
 solution = """ifndef DESTINO
 $(error define o DESTINO)
@@ -167,7 +169,7 @@ E repara que a mensagem diz o que **fazer**, não só o que está errado. Uma
 mensagem de erro útil dá a forma de a corrigir: `make instalar DESTINO=/opt`.
 """
 [[exercise.case]]
-steps = ["make DESTINO=/opt instalar"]
+steps = ["make DESTINO=/opt instalar", "make instalar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -270,6 +272,8 @@ statement = """
 **Com `A = x ` (com um espaço no fim), escreve um Makefile que
 imprima `iguais` ao comparar o `A` com `x`** — usando o `strip`, porque sem ele
 a comparação falha.
+
+Os passos correm `make mostrar`.
 """
 solution = """A = x
 
@@ -316,6 +320,8 @@ A pasta tem `main.c`.
 definido** e que construa o `programa`. Com `clean`, `fclean` e `.PHONY`.
 
 Os passos correm `make`, depois `make fclean`, depois `make DEBUG=1`.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -384,6 +390,9 @@ para ele e que force a reconstrução** — com uma variável por alvo
 (`debug: CFLAGS += -g3`) e `debug: re`.
 
 Os passos correm `make`, `make debug` e `make fclean`.
+
+O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
+pasta.
 """
 solution = """NAME = programa
 CC = cc
@@ -521,6 +530,8 @@ statement = """
 A pasta tem `config.mk` com `CC = clang` e `OPT = -O2`.
 
 **Escreve um Makefile que o inclua e imprima `clang -O2`.**
+
+Os passos correm `make mostrar`.
 """
 solution = """include config.mk
 
@@ -563,6 +574,8 @@ A pasta **não** tem `opcional.mk`.
 **Escreve um Makefile que o tente incluir sem falhar** e que imprima `ok`.
 
 A diferença é um caractere antes do `include`.
+
+Os passos correm `make mostrar`.
 """
 solution = """-include opcional.mk
 
@@ -693,6 +706,8 @@ para que tocar no `util.h` recompile o objecto.
 
 Os passos são: `make`, `make` (nada a fazer), `touch util.h`, `make`
 (recompila).
+
+No fim corre `make clean`, que apaga o `main.o` e o `main.d`.
 """
 solution = """CC = cc
 CFLAGS = -Wall -Wextra -Werror -MMD
@@ -746,6 +761,8 @@ e os passos apagam o `util.h` (e a linha que o inclui) e correm `make` outra
 vez.
 
 Sem o `-MP`, o make pararia com «no rule to make target 'util.h'».
+
+No fim corre `make clean`, que apaga o `main.o` e o `main.d`.
 """
 solution = """CC = cc
 CFLAGS = -Wall -Wextra -Werror -MMD -MP
@@ -805,6 +822,8 @@ variável com `:=` e imprima `linux` quando ele for `Linux` e `outro` em
 qualquer outro caso.**
 
 Nesta máquina, a saída é `linux`.
+
+Os passos correm `make mostrar`.
 """
 solution = """UNAME := $(shell uname)
 
@@ -906,6 +925,9 @@ Makefile que constrói `libft.a`.
 `libft/libft.a`** — e que chame o make da subpasta para a construir.
 
 Com `all`, `clean` (que também limpa a subpasta) e `.PHONY`.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta. Os passos correm `make`,
+`make`, `make clean` e `make fclean`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1390,6 +1412,9 @@ A pasta tem `main.c`.
 ligação** — `-lm` no Linux, nada no resto — e que construa o `programa`.
 
 Imprime também, com `$(info ...)`, a linha `sistema: <uname>`.
+
+Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta. Os passos correm `make`,
+`make` e `make fclean`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1488,5 +1513,5 @@ Saber a diferença é o ponto: num projeto avaliado por uma máquina, o alvo por
 omissão é `all`; numa ferramenta usada por pessoas, é o `help`.
 """
 [[exercise.case]]
-steps = ["make", "make all"]
+steps = ["make"]
 compare = ["effect", "status", "stdout"]

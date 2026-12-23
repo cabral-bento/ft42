@@ -108,6 +108,8 @@ statement = """
 `set -o pipefail` activado.
 
 A primeira é `0` e a segunda não.
+
+O que o `wc` escreve não aparece: só os dois códigos.
 """
 solution = """ls /nao-existe 2>/dev/null | wc -l > /dev/null
 echo "$?"
@@ -185,6 +187,8 @@ Com `linha="a b c"`, **imprime duas vezes o resultado de
 `IFS` normal, a segunda com `IFS=$'\\n'`.
 
 A primeira dá três linhas; a segunda dá uma.
+
+Nada vem definido: a tua resposta começa por `linha="a b c"`.
 """
 solution = """linha="a b c"
 for x in $linha; do echo "$x"; done
@@ -519,6 +523,8 @@ statement = """
 erro — e acabe. Corre-o e depois mostra o `registo.txt`.**
 
 O guião não escreve nada no ecrã; o `cat` final é que mostra as duas linhas.
+
+A linha normal é `normal` e a de erro é `erro`.
 """
 solution = """cat > registar.sh <<'FIM'
 #!/bin/bash
@@ -635,6 +641,8 @@ statement = """
 (`a`, `b`, `c`) — espera por todos, e imprime quantos ficheiros existem.**
 
 A saída é `3`.
+
+Os três ficheiros ficam vazios.
 """
 solution = """touch a &
 touch b &
@@ -709,6 +717,8 @@ A pasta tem quatro ficheiros `.txt`.
 **Conta as linhas de cada um com o `xargs` a correr quatro processos em
 paralelo, e ordena a saída** — para o resultado não depender de quem acabou
 primeiro.
+
+Procura-os com o `find` a partir de `.`: os nomes saem como `./a.txt`.
 """
 solution = "find . -name '*.txt' -print0 | xargs -0 -P4 -n1 wc -l | sort"
 hints = [
@@ -868,7 +878,7 @@ não é definida, e sem ele a saída mudaria de corrida para corrida.
 """
 [[exercise.case]]
 name = "tres niveis"
-setup = """printf '2024-01-01 ERRO disco\\n2024-01-02 INFO ok\\n2024-01-03 ERRO rede\\n2024-01-04 AVISO memoria\\n2024-01-05 ERRO disco\\n' > registo.txt"""
+setup = """printf '2024-01-01 ERRO disco\\n2024-01-02 INFO ok\\n2024-01-03 ERRO rede\\n2024-01-04 AVISO memoria\\n2024-01-05 ERRO disco\\n2024-01-06 INFO fim\\n' > registo.txt"""
 compare = ["stdout", "status", "tree"]
 
 [[exercise]]
@@ -1051,6 +1061,8 @@ formato `ok: <coisa>` ou `falta: <coisa>`:**
 
 **No fim, imprime `problemas: N` com quantos falharam, e sai com `0` se N for
 zero e `1` se não. Corre-o e imprime o código.**
+
+As três linhas acabam em `Makefile`, `author` e `.o`, por esta ordem.
 """
 solution = """cat > doctor.sh <<'FIM'
 #!/bin/bash
@@ -1068,7 +1080,7 @@ verificar() {
 
 [ -f Makefile ]; verificar "$?" "Makefile"
 [ -f author ]; verificar "$?" "author"
-! ls *.o >/dev/null 2>&1; verificar "$?" "sem objectos"
+! ls *.o >/dev/null 2>&1; verificar "$?" ".o"
 
 echo "problemas: $problemas"
 [ "$problemas" -eq 0 ]

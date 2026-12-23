@@ -52,6 +52,8 @@ A pasta tem ficheiros e subpastas.
 
 **Escreve o comando que imprime apenas os caminhos das *pastas*, a partir da
 pasta actual.**
+
+A própria pasta actual (`.`) também conta, e a saída não se ordena.
 """
 solution = "find . -type d"
 hints = [
@@ -80,6 +82,9 @@ requires = ["shell-ficheiros"]
 statement = """
 **Escreve o comando que imprime os ficheiros `.txt` da pasta
 actual, sem entrar nas subpastas.**
+
+Usa o `find` a partir de `.`: os caminhos saem como `./a.txt`. A saída não se
+ordena.
 """
 solution = "find . -maxdepth 1 -name '*.txt'"
 hints = [
@@ -180,6 +185,8 @@ A pasta tem três ficheiros `.txt` com conteúdos diferentes.
 `find` e o `wc -l` numa chamada só por ficheiro.
 
 A forma é `-exec comando {} \\;`.
+
+O `find` parte de `.`, e a saída não se ordena.
 """
 solution = "find . -name '*.txt' -exec wc -l {} \\;"
 hints = [
@@ -212,6 +219,8 @@ Com os mesmos três ficheiros, **escreve o comando que corre o
 `wc -l` uma só vez, com todos os ficheiros de uma vez.**
 
 A diferença está no que fecha o `-exec`.
+
+O `find` parte de `.`, e a saída não se ordena.
 """
 solution = "find . -name '*.txt' -exec wc -l {} +"
 hints = [
@@ -249,6 +258,9 @@ no nome.
 de espaços nos nomes** — ordenado, para a saída ser estável.
 
 A forma segura usa o separador nulo nos dois lados.
+
+Os ficheiros procuram-se a partir de `.`, e a ordenação é a última coisa, já com
+as contagens.
 """
 solution = "find . -name '*.txt' -print0 | xargs -0 wc -l | sort"
 hints = [
@@ -498,6 +510,8 @@ A pasta tem uma subpasta `projeto` com dois ficheiros.
 
 **Escreve o comando que cria o arquivo `copia.tar` com a pasta `projeto` lá
 dentro e depois lista o que ficou no arquivo.**
+
+A lista leva só os nomes, sem datas nem permissões.
 """
 solution = "tar -cf copia.tar projeto && tar -tf copia.tar"
 hints = [
@@ -606,6 +620,8 @@ A pasta tem `antes.txt` e `depois.txt`, quase iguais.
 
 **Escreve o comando que mostra as diferenças no formato unificado** — o dos
 patches e do `git`.
+
+O código de saída é o do `diff`.
 """
 solution = "diff -u antes.txt depois.txt"
 hints = [

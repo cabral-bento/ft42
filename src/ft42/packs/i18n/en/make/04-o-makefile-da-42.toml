@@ -93,7 +93,9 @@ Makefile**.
 - links `$(NAME)` against its objects and the library
 - in `clean` and `fclean`, also calls the subfolder's make
 
-We will run `make` twice and then `make fclean`.'''
+We will run `make` twice and then `make fclean`.
+
+The program is called `programa`.'''
 hints = ['''`$(MAKE) -C libft` runs make inside the subfolder.''', '''Use `$(MAKE)` and not `make` — the solution explains why.''', '''`clean` and `fclean` have two lines each: the local one and the subfolder's.''']
 explanation = '''
     $(LIBFT):
@@ -132,7 +134,10 @@ Same structure: `main.c`, `ft_printf.c`, `ft_printf.h` and `libft/`.
 no relink.
 
 Tip: make `$(LIBFT)` depend on `libft_build`, with `|` marking it as an
-order-only dependency.'''
+order-only dependency.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''`|` separates normal dependencies from order-only ones.''', '''`$(LIBFT): | libft_build` — no recipe.''', '''`libft_build` goes into `.PHONY`.''']
 explanation = '''
     $(LIBFT): | libft_build
@@ -170,7 +175,9 @@ The folder has `main.c`, `a.c`, `um.h` and `dois.h`. `main.c` includes `um.h`;
 `.o` files with the extension swapped for `.d`. `clean` also has to delete the
 `.d` files.
 
-We will touch **only** `dois.h`: only `a.o` should be recompiled.'''
+We will touch **only** `dois.h`: only `a.o` should be recompiled.
+
+The program is called `programa`.'''
 hints = ['''Add `-MMD` to `CFLAGS`.''', '''`DEPS = $(OBJS:.o=.d)` and `-include $(DEPS)` outside any rule.''', '''`-include` with a hyphen does not fail when the `.d` files do not exist yet.''']
 explanation = '''
     CFLAGS = -Wall -Wextra -Werror -MMD
@@ -210,7 +217,10 @@ if someone runs `make CFLAGS=`**, using `override` on a variable called
 `CFLAGS`.
 
 We will run `make`, `make fclean` and `make CFLAGS=` — all of them have to
-compile.'''
+compile.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''The keyword is `override`, before the variable's name.''', '''`override CFLAGS += -Wall -Wextra -Werror`''']
 explanation = '''
     override CFLAGS += -Wall -Wextra -Werror
@@ -247,7 +257,10 @@ The folder has `main.c`.
 Use `ifdef`.
 
 We will run `make`, `make fclean`, `make DEBUG=1`. Both have to build the
-executable.'''
+executable.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''`ifdef DEBUG` ... `endif`, with the `CFLAGS +=` in between.''', '''`ifdef` takes no tab and is not a recipe: it is a make directive.''']
 explanation = '''
     ifdef DEBUG
