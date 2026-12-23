@@ -1,0 +1,12 @@
+Compiling a program
+
+The folder has a file `main.c` that prints a line.
+
+**Write a Makefile whose first target is called `programa` and compiles `main.c`
+into an executable called `programa`.**
+
+Use `cc -Wall -Wextra -Werror`.
+
+--------------------------------------------------------------------------------
+Écris ta réponse dans : /home/ana/ft42-rendu/rendu/make-003/Makefile
+Pour corriger : `grademe` dans la session, ou `ft42 drill --grade`.

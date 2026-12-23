@@ -1,0 +1,290 @@
+{
+ "ft42": 1,
+ "attempts": [
+  {
+   "exercise": "shell/001",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1772442300.0,
+   "detail": ""
+  },
+  {
+   "exercise": "shell/002",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1772442600.0,
+   "detail": ""
+  },
+  {
+   "exercise": "shell/003",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1772442900.0,
+   "detail": ""
+  },
+  {
+   "exercise": "shell/004",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1772443200.0,
+   "detail": ""
+  },
+  {
+   "exercise": "shell/004",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1772443500.0,
+   "detail": ""
+  },
+  {
+   "exercise": "shell/004",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1772443800.0,
+   "detail": ""
+  },
+  {
+   "exercise": "shell/005",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1772444100.0,
+   "detail": ""
+  },
+  {
+   "exercise": "shell/005",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1772444400.0,
+   "detail": ""
+  },
+  {
+   "exercise": "shell/005",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1772444700.0,
+   "detail": ""
+  },
+  {
+   "exercise": "shell/006",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1772445000.0,
+   "detail": ""
+  },
+  {
+   "exercise": "shell/006",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1772445300.0,
+   "detail": ""
+  },
+  {
+   "exercise": "shell/006",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1772445600.0,
+   "detail": ""
+  },
+  {
+   "exercise": "shell/006",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1772445900.0,
+   "detail": ""
+  },
+  {
+   "exercise": "make/001",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1772633100.0,
+   "detail": ""
+  },
+  {
+   "exercise": "make/002",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1772633400.0,
+   "detail": ""
+  },
+  {
+   "exercise": "make/003",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1772633700.0,
+   "detail": ""
+  },
+  {
+   "exercise": "make/003",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1772634000.0,
+   "detail": ""
+  },
+  {
+   "exercise": "python/001",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1772705100.0,
+   "detail": ""
+  },
+  {
+   "exercise": "python/002",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1772705400.0,
+   "detail": ""
+  },
+  {
+   "exercise": "python/003",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1772705700.0,
+   "detail": ""
+  },
+  {
+   "exercise": "exame/011-ft_putchar",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1772813100.0,
+   "detail": ""
+  },
+  {
+   "exercise": "exame/011-ft_putchar",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1772813400.0,
+   "detail": ""
+  },
+  {
+   "exercise": "exame/020-first_word",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1772813700.0,
+   "detail": ""
+  },
+  {
+   "exercise": "exame/020-first_word",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1772993100.0,
+   "detail": ""
+  },
+  {
+   "exercise": "exame/020-ft_strlen",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1773165900.0,
+   "detail": ""
+  },
+  {
+   "exercise": "exame/021-ft_strcmp",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1773166200.0,
+   "detail": ""
+  },
+  {
+   "exercise": "exame/022-hidenp",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1773166500.0,
+   "detail": ""
+  }
+ ],
+ "revealed": [
+  {
+   "exercise": "shell/005",
+   "at": 1772444700.0
+  },
+  {
+   "exercise": "shell/006",
+   "at": 1772445600.0
+  }
+ ],
+ "declared": [
+  {
+   "concept": "ajuda",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "array",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "caminhos",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "ciclo",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "compilar",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "condicao",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "criar-apagar",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "depurar",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "editor",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "escopo",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "funcao",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "leak",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "main",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "malloc",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "navegar",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "operadores",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "ponteiro",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "recursao",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "stack-heap",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "terminal",
+   "at": 1772442000.0
+  },
+  {
+   "concept": "tipos",
+   "at": 1772442000.0
+  }
+ ]
+}

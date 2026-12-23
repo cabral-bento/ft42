@@ -1,0 +1,5 @@
+pwd
+ls
+ls -a
+mkdir -p a/b
+6

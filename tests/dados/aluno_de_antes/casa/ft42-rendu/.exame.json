@@ -1,0 +1,14 @@
+{
+ "rank": "02",
+ "inicio": 1773165600.0,
+ "fim": 1773169200.0,
+ "respostas": "exam-2",
+ "exercicios": [
+  "exame/020-ft_strlen",
+  "exame/021-ft_strcmp",
+  "exame/022-hidenp",
+  "exame/023-rostring"
+ ],
+ "nivel": 2,
+ "acabou": 0
+}
