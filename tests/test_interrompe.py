@@ -90,6 +90,42 @@ def test_o_ctrl_c_acaba_com_a_resposta(tmp_path, nucleo, caixa):
     assert os.getpgid(0) not in grupos
 
 
+CEDO = """
+import os, signal, subprocess
+lanca = subprocess.Popen
+def cedo(argv, *args, **kwargs):
+    processo = lanca(argv, *args, **kwargs)
+    if "while" in str(argv):
+        while not os.path.exists(os.path.join(sys.argv[2], "escrito")):
+            pass
+        os.kill(os.getpid(), signal.SIGINT)
+    return processo
+subprocess.Popen = cedo
+"""
+
+
+@pytest.mark.parametrize("caixa", ["bwrap", "sem bwrap"])
+@pytest.mark.parametrize("nucleo", ["python", "rust"])
+def test_o_ctrl_c_enquanto_a_resposta_arranca(tmp_path, nucleo, caixa):
+    """It runs already, and `Popen` has not said yet which process it is."""
+    if caixa == "bwrap" and not jail.available().is_real:
+        pytest.skip("bwrap não isola aqui")
+    if nucleo == "rust" and not AJUDANTE.is_file():
+        pytest.skip("ft42-jail is not built")
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("FT42_JAIL", "FT42_NO_JAIL")}
+    env |= ({"FT42_NO_JAIL": "1"} if nucleo == "python"
+            else {"FT42_JAIL": str(AJUDANTE)})
+    antes, corre = FT42.split("runner.run(")
+    feito = subprocess.run(
+        [sys.executable, "-c", f"{antes}{CEDO}runner.run({corre}",
+         str(RAIZ / "src"), str(tmp_path), caixa, ESCREVE.format("escrito")],
+        env=env, stderr=subprocess.PIPE, text=True, timeout=15,
+        preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+    assert "KeyboardInterrupt" in feito.stderr, feito.stderr[-600:]
+    assert _parou(tmp_path / "escrito"), "a resposta continua a escrever"
+
+
 def test_um_supervisor_preso_leva_a_resposta_com_ele(tmp_path, monkeypatch):
     """The safety deadline: the helper hangs, and what it ran does not stay."""
     escrito = tmp_path / "escrito"
