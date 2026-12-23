@@ -74,3 +74,29 @@ jobs:
           touch "$RUNNER_TEMP/suite.txt"
           grep -E '^(FAILED|ERROR) ' "$RUNNER_TEMP/suite.txt" | head -10 \
             | sed 's/^/::error::/'
+
+  windows:
+    # Nothing runs there, but the packs are read, and a release ships
+    # ft42-packs for it. This is what kept v2.0.0 from being published.
+    name: Windows, reading the packs
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the pack parser
+        run: cargo build --release --manifest-path rust/ft42-packs/Cargo.toml
+      - name: Compare it with the Python loaders
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip pytest
+          FT42_PACKS="$PWD/rust/ft42-packs/target/release/ft42-packs.exe" \
+            python -m pytest tests/test_packs_native.py -q 2>&1 | tee suite.txt
+      - name: Say which tests failed
+        if: failure()
+        shell: bash
+        run: |
+          touch suite.txt
+          grep -E '^(FAILED|ERROR|E  ) ' suite.txt | head -10 | sed 's/^/::error::/'

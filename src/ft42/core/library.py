@@ -138,7 +138,7 @@ class Library:
                         f"use one of {LANGS}")
                 )
             library.pages[(concept, lang)] = parse(
-                path.read_text(), concept, lang
+                path.read_text(encoding="utf-8"), concept, lang
             )
         return library
 
