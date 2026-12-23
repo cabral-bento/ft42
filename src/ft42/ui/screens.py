@@ -580,9 +580,32 @@ class EcraRank(nav.Base):
         return nav.push(Track(f"exame/{self.rank.numero}", "crumb.lista"))
 
 
+def _pergunta_se_termina(ecra, ctx, prova: Prova) -> nav.Step | None:
+    """The first `t` asks. `None`: this one came right after it, and ends it.
+
+    The same question on every screen that can end an exam.
+    """
+    perguntou, ecra.perguntou = ecra.perguntou, ctx.teclas
+    if perguntou == ctx.teclas - 1:
+        return None
+    feitos = f"{prova.nivel}/{prova.total}"
+    falta = rendu.tempo(prova.restam)
+    return nav.stay(L(
+        f"Terminar o exame? Passaste {feitos} e ainda tens {falta}. "
+        "Depois já não dá para voltar a ele. **t** outra vez termina; "
+        "qualquer outra tecla continua.",
+        f"End the exam? You passed {feitos} and still have {falta}. "
+        "You cannot go back to it afterwards. **t** again ends it; any "
+        "other key goes on.",
+        f"Terminer l'examen ? Tu as réussi {feitos} et il te reste "
+        f"{falta}. Tu ne pourras plus y revenir. **t** encore une fois "
+        "le termine ; toute autre touche continue."))
+
+
 class AntesDoExame(nav.Base):
     """What an exam is, before its clock starts; or, with one running, what to
-    do with it. Enter never throws anything away: only `t` ends an exam."""
+    do with it. Enter never throws anything away: only `t` ends an exam, and
+    it asks first."""
 
     crumb = "crumb.exame"
 
@@ -592,6 +615,8 @@ class AntesDoExame(nav.Base):
                                           rendu.MINUTOS_EXAME)
         self.prova: Prova | None = None
         """The one that was running, when this was last looked at."""
+        self.perguntou = -1
+        """At which key «end the exam?» was asked. Only the next one answers."""
 
     def entra(self, ctx) -> nav.Step:
         self.prova = ctx.prova
@@ -691,6 +716,9 @@ class AntesDoExame(nav.Base):
         return nav.replace(abre(ctx, ctx.by_id[prova.actual]))
 
     def _termina(self, ctx, prova: Prova) -> nav.Step:
+        pergunta = _pergunta_se_termina(self, ctx, prova)
+        if pergunta is not None:
+            return pergunta
         try:
             prova.termina()
         except OSError as erro:
@@ -1518,21 +1546,9 @@ class ExercicioDeExame(Exercise):
         return self._nao_e_aqui()
 
     def _termina(self, ctx) -> nav.Step:
-        """The first `t` asks; one right after it ends the exam."""
-        perguntou, self.perguntou = self.perguntou, ctx.teclas
-        if perguntou != ctx.teclas - 1:
-            feitos = f"{self.prova.nivel}/{self.prova.total}"
-            falta = rendu.tempo(self.prova.restam)
-            return nav.stay(L(
-                f"Terminar o exame? Passaste {feitos} e ainda tens {falta}. "
-                "Depois já não dá para voltar a ele. **t** outra vez termina; "
-                "qualquer outra tecla continua.",
-                f"End the exam? You passed {feitos} and still have {falta}. "
-                "You cannot go back to it afterwards. **t** again ends it; any "
-                "other key goes on.",
-                f"Terminer l'examen ? Tu as réussi {feitos} et il te reste "
-                f"{falta}. Tu ne pourras plus y revenir. **t** encore une fois "
-                "le termine ; toute autre touche continue."))
+        pergunta = _pergunta_se_termina(self, ctx, self.prova)
+        if pergunta is not None:
+            return pergunta
         try:
             self.prova.termina()
         except OSError as erro:

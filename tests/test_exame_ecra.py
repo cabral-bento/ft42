@@ -172,13 +172,17 @@ def test_pedir_outro_e_recusar(abre_ctx, casa, relogio, pasta,  # noqa: F811
 @pytest.mark.parametrize("pedido", ["menu", "exam", "drill", "--dir"])
 def test_pedir_outro_e_aceitar(abre_ctx, casa, relogio, pasta,  # noqa: F811
                                pedido):
-    """`t` ends that one; the new clock only starts with the enter after it."""
+    """`t` twice ends that one; the new clock only starts with the enter
+    after it."""
     ctx = abre_ctx()
     comeca(ctx)
     no_exame(ctx)
     responde(ctx, "a meio\n")
     relogio.agora += 600
-    _, acabou, novo = pede(ctx, casa, pedido, ("t", ""))
+    _, pergunta, acabou, novo = pede(ctx, casa, pedido, ("t", "t", ""))
+    assert pergunta.onde("JÁ TENS UM EXAME A DECORRER")
+    assert "Terminar o exame? Passaste 0/4 e ainda tens 2h50." \
+        in no_fundo(pergunta)
     assert acabou.onde("EXAME DO RANK 02")
     assert "Terminaste o exame anterior: níveis passados, 0/4." \
         in no_fundo(acabou)
@@ -188,6 +192,27 @@ def test_pedir_outro_e_aceitar(abre_ctx, casa, relogio, pasta,  # noqa: F811
     assert novo.onde("exam-2/")
     assert (ctx.pasta / "exam-1/first_word/first_word.c").read_text() \
         == "a meio\n"
+
+
+@COMO
+def test_um_t_so_pergunta(abre_ctx, relogio, pasta, lang):  # noqa: F811
+    """The same question as inside the exam, and only the very next `t` is a
+    yes: any other key leaves the exam running."""
+    ctx = abre_ctx(lang)
+    antes = comeca(ctx)
+    *_, dentro = no_exame(ctx, "t")
+    pergunta = no_fundo(dentro)
+    assert "**" not in pergunta and "0/4" in pergunta and "3h00" in pergunta
+    for outra in ([], ["x"], ["9"], ["abacaxi"], ["?", "v"], ["v", "2"],
+                  [""]):
+        _, vt, *_ = vistos = pede(ctx, None, "menu", ["t", *outra])
+        assert no_fundo(vt) == pergunta and vt.rolou == 0, outra
+        assert exame(pasta) == antes, outra
+        if outra and outra != [""]:
+            *_, vt = pede(ctx, None, "menu", ["t", *outra, "t"])
+            assert no_fundo(vt) == pergunta, outra
+            assert exame(pasta) == antes, outra
+    assert vistos[-1].linhas()[1].split(" › ")[-1].startswith("first_word")
 
 
 def pede(ctx, casa, como: str, teclas):  # noqa: F811
@@ -239,11 +264,16 @@ def test_noutro_terminal_acabou_ou_comecou(abre_ctx, relogio,  # noqa: F811
     *_, vt = desenha(ctx, screens.AntesDoExame("02"), [outro, "t"])
     assert vt.onde("JÁ TENS UM") and vt.onde("exam-2")
     assert not exame(pasta)["acabou"]
+    #: Asked about one, and by the next key it is another: it asks again.
+    *_, outra, vt = desenha(ctx, screens.AntesDoExame("02"),
+                            ["t", outro, "t", "t"])
+    assert outra.onde("exam-3") and "Terminar o exame?" in no_fundo(vt)
+    assert not exame(pasta)["acabou"]
     *_, vt = desenha(ctx, screens.AntesDoExame("02"), [acaba, ""])
     assert vt.onde("EXAME DO RANK 02") and exame(pasta)["acabou"]
     *_, vt = desenha(ctx, screens.AntesDoExame("02"),
                      [lambda: comeca(ctx), ""])
-    assert vt.onde("JÁ TENS UM") and not (pasta / "exam-4").exists()
+    assert vt.onde("JÁ TENS UM") and not (pasta / "exam-5").exists()
 
 
 @pytest.mark.parametrize("pedido", ["menu", "exam", "drill"])
@@ -270,7 +300,7 @@ def test_um_exame_de_um_rank_que_ja_nao_tem(abre_ctx, relogio,  # noqa: F811
     with abertos(screens.EcraRank("03"), screens.AntesDoExame("03")):
         ha, dentro = desenha(ctx, screens.Home(), [""])
         assert ha.onde("Rank 03, nível 1/2") and dentro.onde("broken_gnl")
-        fim = desenha(ctx, screens.Home(), ["t"])[-1]
+        fim = desenha(ctx, screens.Home(), ["t", "t"])[-1]
     assert exame(pasta)["acabou"] and fim.linhas()[1] == " início › rank 03"
     assert "Terminaste o exame anterior" in no_fundo(fim)
 
@@ -567,7 +597,7 @@ def test_os_ecras_do_exame_em_qualquer_largura(
     for vt in dentro:
         veem_se(vt, "/4", "1h59", dados["fim"])
     vistos += dentro
-    vistos += desenha(ctx, screens.EcraRank("02"), ["2", "t"], cols=cols,
+    vistos += desenha(ctx, screens.EcraRank("02"), ["2", "t", "t"], cols=cols,
                       rows=60)
     comeca(ctx)
     vistos += desenha(ctx, screens.Home(), cols=cols, rows=60)
@@ -969,8 +999,10 @@ def test_disco_cheio_ao_terminar(abre_ctx, relogio, pasta,  # noqa: F811
     e_o_resultado(vt, "terminado", "0/4")
     comeca(ctx)
     disco.enche()
-    *_, vt = desenha(ctx, screens.AntesDoExame("02"), ["t"])
-    assert vt.onde("JÁ TENS UM") and "Não consegui usar" in no_fundo(vt)
+    *_, cheio, vt = desenha(ctx, screens.AntesDoExame("02"),
+                            ["t", "t", disco.esvazia, "t"])
+    assert cheio.onde("JÁ TENS UM") and "Não consegui usar" in no_fundo(cheio)
+    assert vt.onde("EXAME DO RANK 02") and exame(pasta)["acabou"]
 
 
 # ===========================================================================

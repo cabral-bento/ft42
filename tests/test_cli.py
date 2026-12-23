@@ -938,7 +938,7 @@ def test_retomar_um_exame_diz_que_o_tempo_nao_muda(db, capsys, monkeypatch):
 
     #: And the way out that the screen gives does work.
     assert "t termina-o" in out
-    typing(monkeypatch, "t", "")
+    typing(monkeypatch, "t", "t", "")
     run(db, "exam", "--rank", "02", "--minutes", "120")
     assert "nível 1/4 · faltam 1h59" in capsys.readouterr().out
 
