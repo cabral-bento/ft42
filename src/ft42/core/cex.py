@@ -125,6 +125,19 @@ class CExercise:
 # ---------------------------------------------------------------------------
 
 
+@lru_cache(maxsize=1)
+def _few_errors() -> tuple[str, ...]:
+    """The flag that makes gcc stop at the 50th error.
+
+    With 60 thousand errors gcc took longer than the time limit to write them
+    all, and only the first 1500 characters are shown. One error is enough not
+    to compile, so the verdict is the same. clang already stops at the 20th by
+    itself, and with `-Werror` it refuses gcc's flag; `cc` can be either one.
+    """
+    version = runner.run(["cc", "--version"], timeout=10).stdout
+    return ("-fmax-errors=50",) if "Free Software Foundation" in version else ()
+
+
 def _build(code: str, exercise: CExercise, workdir: Path) -> runner.Compilation:
     """Writes the files and compiles. The target is deleted first, always."""
     for name, content in (exercise.given or {}).items():
@@ -145,6 +158,7 @@ def _build(code: str, exercise: CExercise, workdir: Path) -> runner.Compilation:
         workdir / "prog",
         cwd=workdir,
         include_dirs=[workdir],
+        extra_flags=list(_few_errors()),
         jaula=workdir,
         libs=["-lm"],
     )

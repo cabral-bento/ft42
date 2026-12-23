@@ -470,6 +470,17 @@ class MakeRunner:
                                         getattr(got, canal)),
                 )
 
+            if ("status" in case.compare and got.status != want.status
+                    and not _RUNS_MAKE.search(got.command)):
+                title, why, fix = _command_failed(want, got)
+                return Finding(
+                    severity=Severity.FAIL,
+                    title=f"{where}: {title}",
+                    why=why,
+                    fix=fix,
+                    evidence=got.saida,
+                )
+
             if "status" in case.compare and got.status != want.status:
                 return Finding(
                     severity=Severity.FAIL,
@@ -680,6 +691,93 @@ def _not_built(where: str, want: StepResult,
             evidence=got.saida,
         )
     return None
+
+
+#: `make`, `CC=clang make x`, `touch a.c && make`: the exit code may be make's.
+_RUNS_MAKE = re.compile(r"(?:^|&&|\|\||;)\s*(?:\w+=\S*\s+)*make(?:\s|$)")
+
+#: The checks between two `make`, written as the pack writes them. This does
+#: not read shell: what is not here gets the message that serves any command.
+_GONE = re.compile(r"test ! -e (\S+)$")
+_RUNNABLE = re.compile(r"test -x (\S+) && \S+$")
+_READS = re.compile(r"(?:ls|tar -tf) (\S+)$")
+_TOUCHES = re.compile(r"(?:sleep \d+ && )?touch (\S+)$")
+
+
+def _command_failed(want: StepResult, got: StepResult) -> tuple[str, str, str]:
+    """Title, why and fix for a step that is not `make` and ended differently.
+
+    «make failed, read make's message» was said of `test ! -e obj`, where make
+    had not run and there was no message to read.
+    """
+    command = got.command.strip()
+    codes = L(f"O comando `{command}` devia sair com {want.status} e saiu "
+              f"com {got.status}. ",
+              f"The command `{command}` should exit with {want.status} and "
+              f"exited with {got.status}. ",
+              f"La commande `{command}` devait sortir avec {want.status} et "
+              f"est sortie avec {got.status}. ")
+    look = L("Vê o que as regras dos passos anteriores criam e apagam.",
+             "Check what the rules of the previous steps create and remove.",
+             "Regarde ce que les règles des étapes précédentes créent et "
+             "suppriment.")
+    if want.status == 0:
+        if m := _GONE.match(command):
+            return (
+                L(f"`{m[1]}` ainda existe", f"`{m[1]}` still exists",
+                  f"`{m[1]}` existe encore"),
+                L(f"Neste ponto `{m[1]}` já devia ter sido apagado.",
+                  f"At this point `{m[1]}` should already have been removed.",
+                  f"À ce stade, `{m[1]}` devrait déjà avoir été supprimé."),
+                L(f"Vê que regra de limpeza tem de apagar `{m[1]}`, e se o "
+                  "apaga mesmo.",
+                  f"Check which clean rule has to remove `{m[1]}`, and whether "
+                  "it really does.",
+                  f"Regarde quelle règle de nettoyage doit supprimer `{m[1]}`, "
+                  "et si elle le fait vraiment."),
+            )
+        if m := _RUNNABLE.match(command):
+            return (
+                L(f"`{m[1]}` não correu", f"`{m[1]}` did not run",
+                  f"`{m[1]}` ne s'est pas exécuté"),
+                codes + L("O ficheiro não existe, não é executável, ou o "
+                          "programa acabou com erro.",
+                          "The file does not exist, is not executable, or the "
+                          "program ended with an error.",
+                          "Le fichier n'existe pas, n'est pas exécutable, ou "
+                          "le programme a fini en erreur."),
+                look,
+            )
+        if m := _READS.match(command):
+            return (
+                L(f"não se conseguiu ler `{m[1]}`", f"could not read `{m[1]}`",
+                  f"impossible de lire `{m[1]}`"),
+                codes + L(f"`{m[1]}` não existe, ou não é o que devia ser.",
+                          f"`{m[1]}` does not exist, or is not what it should "
+                          "be.",
+                          f"`{m[1]}` n'existe pas, ou n'est pas ce qu'il "
+                          "devrait être."),
+                look,
+            )
+        if m := _TOUCHES.match(command):
+            return (
+                L(f"não se conseguiu escrever `{m[1]}`",
+                  f"could not write `{m[1]}`",
+                  f"impossible d'écrire `{m[1]}`"),
+                codes + L("A pasta onde ele fica não existe, ou não deixa "
+                          "escrever.",
+                          "The folder it goes in does not exist, or does not "
+                          "allow writing.",
+                          "Le dossier où il se trouve n'existe pas, ou ne "
+                          "permet pas d'écrire."),
+                look,
+            )
+    return (L("código de saída errado", "wrong exit code",
+              "mauvais code de sortie"),
+            codes + L("Este passo não corre o make.",
+                      "This step does not run make.",
+                      "Cette étape ne lance pas make."),
+            look)
 
 
 def _headline(want: StepResult, got: StepResult) -> str:

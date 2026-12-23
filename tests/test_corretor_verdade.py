@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import re
 import resource
 import shutil
 import signal
@@ -649,3 +650,82 @@ def test_copiar_o_projeto_nao_mexe_no_git_dele(tmp_path):
     with Sandbox(projeto) as copia:
         assert (copia / "a.c").exists() and not (copia / "x.log").exists()
     assert [p.stat().st_mtime for p in guardados] == [1_100_000_000] * 2
+
+
+# ===========================================================================
+#  A step that is not `make` does not blame `make`
+# ===========================================================================
+
+LIMPA = "all:\n\t@mkdir -p obj\nclean:\n\t@rm -rf obj\n"
+NAO_LIMPA = "all:\n\t@mkdir -p obj\nclean:\n\t@true\n"
+SEM_DESTINO = "all:\n\t@true\n"
+
+
+@pytest.mark.parametrize("certa, resposta, passos, diz", [
+    (LIMPA, NAO_LIMPA, ("make", "make clean", "test ! -e obj"),
+     "`obj` ainda existe"),
+    ("all:\n\t@cp /bin/true p\n", "all:\n\t@touch p\n",
+     ("make", "test -x p && ./p"), "`p` não correu"),
+    ("all:\n\t@mkdir -p d\n", SEM_DESTINO, ("make", "ls d"),
+     "não se conseguiu ler `d`"),
+    ("all:\n\t@mkdir -p d\n", SEM_DESTINO, ("make", "touch d/x"),
+     "não se conseguiu escrever `d/x`"),
+    ("all:\n\t@touch v\n", SEM_DESTINO, ("make", "cat v"),
+     "Este passo não corre o make"),
+])
+def test_um_passo_que_nao_e_make_diz_o_que_falhou(certa, resposta, passos,
+                                                  diz):
+    #: Only the exit code, so that it is this message that comes out.
+    assert make(certa, certa, *passos, compare=("status",)).resolvido
+    report = make(certa, resposta, *passos, compare=("status",))
+    dito = texto(report)
+    assert not report.resolvido
+    assert "O make falhou" not in dito and "mensagem do make" not in dito
+    assert diz in dito and f"`{passos[-1]}`" in dito
+
+
+@pytest.mark.parametrize("passo", [
+    "make x", "CC=clang make x", "touch a && make x", "make -q x && echo y"])
+def test_um_passo_com_make_continua_a_ser_do_make(passo):
+    report = make("x:\n\t@true\n.PHONY: x\n" if "-q" not in passo
+                  else "x: ;\n", "x:\n\t@false\n", passo,
+                  compare=("status",))
+    assert "O make falhou" in texto(report)
+
+
+# ===========================================================================
+#  Thousands of compilation errors
+# ===========================================================================
+
+def test_milhares_de_erros_nao_se_escrevem_todos(monkeypatch):
+    registos = []
+    compila = runner.compile_c
+
+    def espia(*args, **kwargs):
+        registos.append(compila(*args, **kwargs))
+        return registos[-1]
+
+    monkeypatch.setattr(runner, "compile_c", espia)
+    exercicio = CExercise(
+        id="c/x", title="t", level=Level.AVANCADO, statement="e" * 50,
+        solution="int main(void)\n{\n\treturn (0);\n}\n", filename="x.c",
+        cases=(CCase(),))
+    assert CRunner(exercicio).check(exercicio.solution).resolvido
+
+    def corrige(erros: int) -> tuple[Report, str]:
+        report = CRunner(exercicio).check("int main(void)\n{\n" + "".join(
+            f"\tx{n} = 1;\n" for n in range(erros)) + "}\n")
+        return report, registos[-1].log
+
+    report, registo = corrige(3000)
+    assert not report.resolvido
+    assert "não compila" in texto(report)
+    assert "x.c:3:" in report.findings[0].evidence.split("error:")[0]
+    assert "x0" in report.findings[0].evidence
+    assert registo.count("error:") <= 60
+
+    #: What is shown is what the compiler writes when nothing stops it.
+    pouco = corrige(40)[0].findings[0].evidence
+    sem_pasta = [re.sub(r"\S*/ft42-[^/]+/", "", prova)[:1000]
+                 for prova in (pouco, report.findings[0].evidence)]
+    assert sem_pasta[0] == sem_pasta[1]
