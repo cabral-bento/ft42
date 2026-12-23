@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import importlib.util
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -153,6 +154,36 @@ def test_nenhum_ficheiro_nega_a_origem_dos_70(tmp_path):
 # ===========================================================================
 #  The oracle is correct
 # ===========================================================================
+
+
+CABECALHOS = [(e.id, nome) for e in PACK for nome in (e.given or {}) if nome.endswith(".h")]
+
+
+@pytest.mark.parametrize("quem,nome", CABECALHOS)
+def test_cada_cabecalho_dado_compila_sozinho(pack, tmp_path, quem, nome):
+    """A student includes the header the statement names, and nothing before it.
+
+    The `list.h` of `sort_list` used `t_list` a line before declaring it: whoever
+    followed the statement could not compile, whatever the code. The reference
+    did not show it, because it includes `ft_list.h`.
+    """
+    exercicio = next(e for e in pack if e.id == quem)
+    for ficheiro, texto in exercicio.given.items():
+        (tmp_path / ficheiro).write_text(texto, encoding="utf-8")
+    (tmp_path / "aluno.c").write_text(f'#include "{nome}"\n\nint\tg_x;\n', encoding="utf-8")
+    feito = subprocess.run(["cc", "-Wall", "-Wextra", "-Werror", "-c", "aluno.c"],
+                           cwd=tmp_path, capture_output=True, text=True, timeout=60)
+    assert feito.returncode == 0, feito.stderr
+
+
+def test_sort_list_com_o_cabecalho_do_enunciado_passa(pack):
+    """The answer the statement asks for, `#include "list.h"`, reaches the end."""
+    exercicio = next(e for e in pack if e.id == "exame/023-sort_list")
+    assert '#include "list.h"' in exercicio.statement
+    resposta = exercicio.solution.replace('"ft_list.h"', '"list.h"').replace("NULL", "0")
+    assert '"list.h"' in resposta
+    report = CRunner(exercicio).check(resposta)
+    assert report.resolvido and report.total_cases, report.findings
 
 
 @pytest.mark.parametrize("index", range(len(PACK)))
