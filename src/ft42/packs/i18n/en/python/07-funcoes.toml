@@ -63,7 +63,8 @@ Write two functions that add an item to a list and return it:
 - `bem(item, lista=None)` — with `None` and the list created inside
 
 Call each one **twice**, always without passing the list (`mal(1)`, `mal(2)`,
-`bem(1)`, `bem(2)`), and print the four results, one per line.'''
+`bem(1)`, `bem(2)`), in this order. Print each result right after its call,
+before making the next one: one list per line, as Python shows it.'''
 hints = ['''The default value is created **once**, when the function is defined.''', '''So `mal` accumulates: the second call sees the first call's item.''', '''`bem` creates the list inside, on every call: `if lista is None: lista = []`.''']
 explanation = '''
 The default value is evaluated at **definition**, not on each call. `mal`'s list

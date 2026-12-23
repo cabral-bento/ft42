@@ -327,7 +327,13 @@ Lê uma linha com palavras e uma segunda linha com **uma** palavra.
 Imprime a lista das palavras da primeira linha sem a palavra da segunda — e
 apaga só a **primeira** ocorrência.
 
-Se a palavra não estiver lá, imprime a lista como está."""
+Se a palavra não estiver lá, imprime a lista como está.
+
+Imprime a lista tal como o Python a mostra:
+
+    a b c b
+    b
+    -> ['a', 'c', 'b']"""
 solution = """
 palavras = input().split()
 alvo = input().strip()
@@ -419,7 +425,9 @@ Lê uma linha com palavras e imprime **três linhas**:
 
 1. a lista ordenada, com `sorted`
 2. a lista original, logo depois (para mostrar que não mudou)
-3. a lista depois de `.sort()`"""
+3. a lista depois de `.sort()`
+
+Imprime as listas tal como o Python as mostra: `['ana', 'bo', 'cid']`."""
 solution = """
 palavras = input().split()
 print(sorted(palavras))

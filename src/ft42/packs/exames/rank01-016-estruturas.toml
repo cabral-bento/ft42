@@ -132,6 +132,8 @@ Com a struct do `contador.h`:
 Escreve uma funcao que percorra uma string e **acumule** as contagens na struct
 que recebe por ponteiro. Nao reinicia os contadores: chamadas seguidas somam.
 
+Se `c` ou `s` for `NULL`, nao faz nada.
+
 O prototipo e:
 
     void	conta_para(t_contador *c, const char *s);
@@ -861,6 +863,8 @@ no — e ponha a cabeca a `NULL`.
 
 O conteudo de cada no foi alocado com `malloc` e liberta-se com `free`.
 
+Se a lista estiver vazia, ou se `lst` for `NULL`, nao faz nada.
+
 O prototipo e:
 
     void	liberta_lista(t_list **lst);
@@ -1180,7 +1184,7 @@ Allowed functions: malloc, free
 Escreve uma funcao que remova o primeiro no da lista, libertando o no **e** o
 seu conteudo, e deixe a cabeca a apontar para o seguinte.
 
-Devolve 1 se removeu, 0 se a lista estava vazia.
+Devolve 1 se removeu, 0 se a lista estava vazia ou se `lst` for `NULL`.
 
 O prototipo e:
 
@@ -1681,6 +1685,8 @@ Allowed functions: None
 
 Escreve uma funcao que ordene a lista por ordem crescente dos conteudos
 (`int`), **sem alocar nada**: trocando as ligacoes.
+
+Se `lst` for `NULL`, nao faz nada.
 
 O prototipo e:
 

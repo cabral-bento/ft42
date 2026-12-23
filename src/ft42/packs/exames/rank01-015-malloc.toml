@@ -575,7 +575,8 @@ Allowed functions: malloc, free
 Escreve uma funcao que devolva uma copia nova de um array de strings terminado
 por `NULL` — com as strings tambem copiadas — e terminada por `NULL`.
 
-Se qualquer alocacao falhar, liberta o que ja criou e devolve `NULL`.
+Se qualquer alocacao falhar, liberta o que ja criou e devolve `NULL`. Se
+`argv` for `NULL`, devolve `NULL`.
 
 O prototipo e:
 
@@ -736,7 +737,7 @@ um array de strings novas, terminado por `NULL`.
 
 Espacos no inicio e no fim nao criam palavras vazias. Se a string nao tiver
 palavras, devolve um array so com o `NULL`. Em caso de falha de alocacao,
-liberta tudo e devolve `NULL`.
+liberta tudo e devolve `NULL`. Se `s` for `NULL`, devolve `NULL`.
 
 O prototipo e:
 
@@ -905,6 +906,9 @@ Escreve duas funcoes: uma que aloque uma matriz de `linhas` por `colunas`
 inteiros, com todos os valores a zero, e outra que a liberte.
 
 Se qualquer alocacao falhar, a primeira liberta o que ja fez e devolve `NULL`.
+Tambem devolve `NULL` se `linhas` ou `colunas` for menor ou igual a zero.
+
+A segunda nao faz nada se `m` for `NULL`.
 
 Os prototipos sao:
 
@@ -1037,8 +1041,8 @@ Escreve uma funcao que receba um array de `n` inteiros alocado com `malloc`,
 devolva um array **novo** com `n + 1` posicoes (as `n` primeiras copiadas, a
 ultima com `valor`) e liberte o antigo.
 
-Devolve `NULL` sem libertar nada se a alocacao falhar. Com `tab` a `NULL` e `n`
-igual a 0, cria o primeiro array.
+Devolve `NULL` sem libertar nada se a alocacao falhar ou se `n` for negativo.
+Com `tab` a `NULL` e `n` igual a 0, cria o primeiro array.
 
 O prototipo e:
 
@@ -1774,11 +1778,11 @@ filename = "junta_argv.c"
 rank = "rank01"
 teaches = ["malloc", "argumentos", "ponteiro-ponteiro"]
 requires = ["ponteiro"]
-allowed = ["malloc", "write"]
+allowed = ["malloc", "free", "write"]
 statement = """
 Assignment name  : junta_argv
 Expected files   : junta_argv.c
-Allowed functions: malloc, write
+Allowed functions: malloc, free, write
 --------------------------------------------------------------------------------
 
 Escreve um programa que junte todos os seus argumentos (sem o nome do programa)

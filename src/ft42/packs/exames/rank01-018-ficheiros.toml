@@ -493,7 +493,9 @@ int	quantas_vezes(void);
 
 int	main(void)
 {
-	printf("%d %d %d\\n", quantas_vezes(), quantas_vezes(), quantas_vezes());
+	printf("%d\\n", quantas_vezes());
+	printf("%d\\n", quantas_vezes());
+	printf("%d\\n", quantas_vezes());
 	printf("%d\\n", quantas_vezes());
 	return (0);
 }
@@ -577,9 +579,12 @@ void	reinicia_ids(void);
 
 int	main(void)
 {
-	printf("%d %d %d\\n", proximo_id(), proximo_id(), proximo_id());
+	printf("%d\\n", proximo_id());
+	printf("%d\\n", proximo_id());
+	printf("%d\\n", proximo_id());
 	reinicia_ids();
-	printf("%d %d\\n", proximo_id(), proximo_id());
+	printf("%d\\n", proximo_id());
+	printf("%d\\n", proximo_id());
 	return (0);
 }
 """
@@ -784,11 +789,11 @@ filename = "parse_par.c"
 rank = "rank01"
 teaches = ["parsing", "string", "malloc"]
 requires = ["string"]
-allowed = ["malloc"]
+allowed = ["malloc", "free"]
 statement = """
 Assignment name  : parse_par
 Expected files   : parse_par.c
-Allowed functions: malloc
+Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
 Escreve uma funcao que parta uma string da forma `chave=valor` em duas strings
@@ -866,10 +871,6 @@ E as regras do enunciado nao sao arbitrarias: chave vazia (`=valor`) e invalida
 porque uma variavel sem nome nao existe; valor vazio (`chave=`) e valido porque
 e assim que se apaga uma variavel. O `export` do bash faz exactamente esta
 distincao.
-
-Nota: o `free` aparece aqui sem estar na lista de funcoes permitidas do
-enunciado — e um descuido do enunciado, nao da resposta. O subject que pede
-`malloc` num caminho de erro tem de permitir `free`.
 """
 [exercise.given]
 "main.c" = """
@@ -926,7 +927,8 @@ Escreve um programa que imprima as linhas de `dados.txt` numeradas, uma por
 linha, no formato `N: conteudo` — **sem** alocar memoria e lendo em pedacos de
 4 bytes.
 
-A numeracao comeca em 1. Uma linha sem `'\\n'` no fim tambem conta.
+A numeracao comeca em 1. Uma linha sem `'\\n'` no fim tambem conta, e
+imprime-se com a mudanca de linha que lhe falta.
 """
 solution = """
 #include <fcntl.h>

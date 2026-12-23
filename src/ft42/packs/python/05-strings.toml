@@ -450,8 +450,9 @@ requires = ["python-strings"]
 teaches = ["python-strings"]
 allowed_imports = []
 statement = """
-Lê um texto e um caractere. Imprime quantas vezes esse caractere
-aparece no texto.
+Lê um texto e, na linha seguinte, o que procurar nele: um caractere
+ou um pedaço de texto. Imprime quantas vezes aparece, sem contar sobreposições:
+em `aaa`, o `aa` aparece uma vez.
 
     banana
     a

@@ -145,7 +145,9 @@ devolvam:
 - `bem(item, lista=None)` — com `None` e a lista criada dentro
 
 Chama cada uma **duas vezes**, sempre sem passar a lista (`mal(1)`, `mal(2)`,
-`bem(1)`, `bem(2)`), e imprime os quatro resultados, um por linha."""
+`bem(1)`, `bem(2)`), por esta ordem. Imprime cada resultado logo depois da
+chamada, antes de fazer a seguinte: uma lista por linha, tal como o Python a
+mostra."""
 solution = """
 def mal(item, lista=[]):
     lista.append(item)

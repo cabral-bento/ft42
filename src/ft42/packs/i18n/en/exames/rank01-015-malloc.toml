@@ -190,7 +190,8 @@ Allowed functions: malloc, free
 Write a function that returns a new copy of a `NULL`-terminated array of strings —
 with the strings copied too — and terminated by `NULL`.
 
-If any allocation fails, free what was already created and return `NULL`.
+If any allocation fails, free what was already created and return `NULL`. If
+`argv` is `NULL`, return `NULL`.
 
 The prototype is:
 
@@ -225,7 +226,7 @@ new strings, terminated by `NULL`.
 
 Spaces at the start and at the end do not create empty words. If the string has
 no words, return an array with just the `NULL`. On an allocation failure, free
-everything and return `NULL`.
+everything and return `NULL`. If `s` is `NULL`, return `NULL`.
 
 The prototype is:
 
@@ -261,7 +262,10 @@ Write two functions: one that allocates a matrix of `linhas` by `colunas`
 integers, with every value at zero, and another that frees it.
 
 If any allocation fails, the first one frees what it already made and returns
-`NULL`.
+`NULL`. It also returns `NULL` if `linhas` or `colunas` is less than or equal to
+zero.
+
+The second one does nothing if `m` is `NULL`.
 
 The prototypes are:
 
@@ -296,8 +300,8 @@ Write a function that receives an array of `n` integers allocated with `malloc`,
 returns a **new** array with `n + 1` positions (the first `n` copied, the last
 with `valor`) and frees the old one.
 
-Return `NULL` without freeing anything if the allocation fails. With `tab` at
-`NULL` and `n` equal to 0, create the first array.
+Return `NULL` without freeing anything if the allocation fails or if `n` is
+negative. With `tab` at `NULL` and `n` equal to 0, create the first array.
 
 The prototype is:
 
@@ -529,7 +533,7 @@ title = '''junta_argv'''
 statement = '''
 Assignment name  : junta_argv
 Expected files   : junta_argv.c
-Allowed functions: malloc, write
+Allowed functions: malloc, free, write
 --------------------------------------------------------------------------------
 
 Write a program that joins all its arguments (without the program's name) into a

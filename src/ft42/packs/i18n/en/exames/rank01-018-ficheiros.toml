@@ -285,7 +285,7 @@ title = '''parse_par'''
 statement = '''
 Assignment name  : parse_par
 Expected files   : parse_par.c
-Allowed functions: malloc
+Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
 Write a function that splits a string of the form `chave=valor` into two new
@@ -309,11 +309,7 @@ finding out there was no `=` leaves memory hanging on the error path.
 And the statement's rules are not arbitrary: an empty key (`=valor`) is invalid
 because a variable without a name does not exist; an empty value (`chave=`) is
 valid because that is how a variable is cleared. bash's `export` makes exactly
-this distinction.
-
-Note: `free` appears here without being in the statement's list of allowed
-functions — it is an oversight of the statement, not of the answer. A subject that
-asks for `malloc` on an error path has to allow `free`.'''
+this distinction.'''
 cases = ['''good and bad pairs''']
 
 [[exercise]]
@@ -329,7 +325,8 @@ Write a program that prints the lines of `dados.txt` numbered, one per line, in
 the format `N: conteudo` — **without** allocating memory and reading in chunks of
 4 bytes.
 
-Numbering starts at 1. A line without a `'\n'` at the end also counts.'''
+Numbering starts at 1. A line without a `'\n'` at the end also counts, and is
+printed with the newline it is missing.'''
 hints = ['''You need to know whether you have already started writing the current line.''', '''The prefix is written **before** the first character of each line.''', '''At the end, if the last line did not end in `'\n'`, add it.''']
 explanation = '''
 The state that crosses the reads is the point: the 4-byte chunk does not know

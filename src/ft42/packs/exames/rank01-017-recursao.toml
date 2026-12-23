@@ -238,7 +238,7 @@ Allowed functions: write
 --------------------------------------------------------------------------------
 
 Escreve uma funcao recursiva que imprima uma string ao contrario, sem ciclos e
-sem alocar nada.
+sem alocar nada. Se `s` for `NULL`, nao imprime nada.
 
 O prototipo e:
 
@@ -315,6 +315,7 @@ Allowed functions: None
 
 Escreve uma funcao recursiva que devolva 1 se a string for um palindromo e 0 se
 nao for. A comparacao e byte a byte. A string vazia e um palindromo.
+Se `s` for `NULL`, devolve 0.
 
 Nao podes usar ciclos. Podes escrever funcoes auxiliares.
 

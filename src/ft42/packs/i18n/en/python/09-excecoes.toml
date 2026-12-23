@@ -137,7 +137,8 @@ id = "python/172"
 title = '''Index outside the list'''
 statement = '''
 Read a line with words and a second line with a number. Print the word at that
-position (counting from zero), or `fora` if the position does not exist.
+position (counting from zero), or `fora` if the position does not exist. A
+negative number counts from the end, as in Python: `-1` is the last word.
 
 Use `try`/`except IndexError`.'''
 hints = ['''An index outside the list raises `IndexError`.''', '''You do not need to compare with `len`: the `try` handles it.''', '''Careful: a large negative index also gives `IndexError`.''']

@@ -760,6 +760,8 @@ entrada, e imprime a soma de cada linha, uma por linha.
     -> 6
        30
 
+Uma linha vazia salta-se: não se imprime nada para ela.
+
 Lê com `for linha in sys.stdin`."""
 solution = """
 import sys

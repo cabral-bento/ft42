@@ -337,7 +337,8 @@ allowed_imports = []
 statement = """
 Lê uma linha com palavras e uma segunda linha com um número.
 Imprime a palavra nessa posição (a contar de zero), ou `fora` se a posição não
-existir.
+existir. Um número negativo conta a partir do fim, como no Python: `-1` é a
+última palavra.
 
 Usa `try`/`except IndexError`."""
 solution = """

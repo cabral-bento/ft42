@@ -707,6 +707,9 @@ Escreve uma funcao que devolva 1 se o numero for primo e 0 se nao for.
 
 Numeros menores que 2 nao sao primos.
 
+O maior `int`, 2147483647, tambem e testado: dividir por todos os numeros ate la
+demora demais e conta como errado.
+
 O prototipo e:
 
     int	is_prime(int n);
@@ -1369,6 +1372,8 @@ regra de Collatz: se o numero e par, divide-se por dois; se e impar,
 multiplica-se por tres e soma-se um.
 
 Para `n` menor que 1, devolve -1. Para `n` igual a 1, devolve 0.
+
+O resultado cabe num `int`, mas os valores pelo caminho podem nao caber.
 
 O prototipo e:
 

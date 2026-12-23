@@ -139,7 +139,13 @@ Read a line with words and a second line with **one** word. Print the list of th
 first line's words without the second line's word — and delete only the
 **first** occurrence.
 
-If the word is not there, print the list as it is.'''
+If the word is not there, print the list as it is.
+
+Print the list as Python shows it:
+
+    a b c b
+    b
+    -> ['a', 'c', 'b']'''
 hints = ['''`remove(value)` deletes the first occurrence of that value.''', '''If the value does not exist, `remove` raises `ValueError`.''', '''Test with `if alvo in palavras:` before removing.''']
 explanation = '''
 `remove` works by **value** and deletes only the first occurrence; `del lista[i]`
@@ -173,7 +179,9 @@ Read a line with words and print **three lines**:
 
 1. the sorted list, with `sorted`
 2. the original list, right after (to show it did not change)
-3. the list after `.sort()`'''
+3. the list after `.sort()`
+
+Print the lists as Python shows them: `['ana', 'bo', 'cid']`.'''
 hints = ['''`sorted(list)` returns a **new** list.''', '''`list.sort()` changes the list and returns `None`.''', '''Print `sorted` first, then the original, and only sort at the end.''']
 explanation = '''
 `sorted` returns; `sort` changes. The trap is writing `lista = lista.sort()`,

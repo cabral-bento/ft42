@@ -109,7 +109,7 @@ Allowed functions: write
 --------------------------------------------------------------------------------
 
 Write a recursive function that prints a string backwards, without loops and
-without allocating anything.
+without allocating anything. If `s` is `NULL`, it prints nothing.
 
 The prototype is:
 
@@ -141,6 +141,7 @@ Allowed functions: None
 
 Write a recursive function that returns 1 if the string is a palindrome and 0 if
 it is not. The comparison is byte by byte. The empty string is a palindrome.
+If `s` is `NULL`, return 0.
 
 You cannot use loops. You may write helper functions.
 

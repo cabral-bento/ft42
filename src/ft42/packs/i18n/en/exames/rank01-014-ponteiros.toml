@@ -136,7 +136,7 @@ Allowed functions: None
 
 Write a function that returns the largest element of an array of integers.
 
-If `n` is less than or equal to zero, return 0.
+If `tab` is `NULL`, or `n` is less than or equal to zero, return 0.
 
 The prototype is:
 
@@ -170,7 +170,7 @@ Allowed functions: None
 Write a function that finds the smallest and largest elements of an array in a
 single pass, and puts them in `*min` and `*max`.
 
-If the array is empty, put 0 in both.
+If `tab` is `NULL`, or `n` is less than or equal to zero, put 0 in both.
 
 The prototype is:
 
@@ -266,6 +266,8 @@ Allowed functions: None
 Write a function that counts how many times a value appears in the first `n`
 elements of an array.
 
+If `tab` is `NULL`, or `n` is less than or equal to zero, return 0.
+
 The prototype is:
 
     int	count_in_array(int *tab, int n, int valor);'''
@@ -296,7 +298,7 @@ Allowed functions: None
 Write a function that returns 1 if the array is sorted in increasing order (equal
 values next to each other count as sorted), and 0 if it is not.
 
-An array with zero or one element is sorted.
+An array with zero or one element is sorted. If `tab` is `NULL`, return 1.
 
 The prototype is:
 

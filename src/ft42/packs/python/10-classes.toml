@@ -391,7 +391,7 @@ Define `class Animal` com `__init__(self, nome)` e um método
 `fala` para devolver `woof`.
 
 Imprime **três linhas**: o `fala()` de um `Animal`, o de um `Cao`, e o `nome` do
-`Cao` — que ele herdou sem escrever nada."""
+`Cao` — que ele herdou sem escrever nada. O `Cao` chama-se `rex`."""
 solution = """
 class Animal:
     def __init__(self, nome):

@@ -185,8 +185,9 @@ the way to write the extension test the Makefile does with `%.c`.'''
 id = "python/100"
 title = '''Counting occurrences in a text'''
 statement = '''
-Read a text and a character. Print how many times that character appears in the
-text.
+Read a text and, on the next line, what to look for in it: a character or a
+piece of text. Print how many times it appears, without counting overlaps: in
+`aaa`, `aa` appears once.
 
     banana
     a

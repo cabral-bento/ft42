@@ -165,7 +165,8 @@ Define `class Animal` with `__init__(self, nome)` and a method `fala(self)` that
 returns `...`. Define `class Cao(Animal)` that overrides `fala` to return `woof`.
 
 Print **three lines**: the `fala()` of an `Animal`, that of a `Cao`, and the
-`nome` of the `Cao` — which it inherited without writing anything.'''
+`nome` of the `Cao` — which it inherited without writing anything. The `Cao` is
+called `rex`.'''
 hints = ['''The subclass is declared with `class Cao(Animal):`.''', '''Overriding is defining a method with the same name.''', '''`__init__` is not redefined: `Cao` uses `Animal`'s.''']
 explanation = '''
 Inheritance gives you what you do not redefine. `Cao` does not write `__init__`

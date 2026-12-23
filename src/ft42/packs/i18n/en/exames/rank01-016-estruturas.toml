@@ -58,6 +58,8 @@ With the struct from `contador.h`:
 Write a function that walks a string and **accumulates** the counts in the struct
 it receives by pointer. It does not reset the counters: successive calls add up.
 
+If `c` or `s` is `NULL`, it does nothing.
+
 The prototype is:
 
     void	conta_para(t_contador *c, const char *s);'''
@@ -284,6 +286,8 @@ Write a function that frees the whole list — each node's content **and** the n
 
 Each node's content was allocated with `malloc` and is freed with `free`.
 
+If the list is empty, or if `lst` is `NULL`, it does nothing.
+
 The prototype is:
 
     void	liberta_lista(t_list **lst);'''
@@ -380,7 +384,7 @@ Allowed functions: malloc, free
 Write a function that removes the first node of the list, freeing the node **and**
 its content, and leaves the head pointing at the next one.
 
-Return 1 if it removed something, 0 if the list was empty.
+Return 1 if it removed something, 0 if the list was empty or if `lst` is `NULL`.
 
 The prototype is:
 
@@ -510,6 +514,8 @@ Allowed functions: None
 
 Write a function that sorts the list in increasing order of its contents (`int`),
 **without allocating anything**: by swapping the links.
+
+If `lst` is `NULL`, it does nothing.
 
 The prototype is:
 

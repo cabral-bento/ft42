@@ -205,7 +205,8 @@ Write a function `mediana(numeros)` that returns the median of a list of numbers
 With an odd number of elements, it is the middle one. With an even number, it is
 the average of the two in the middle. With the empty list, return `None`.
 
-The program reads numbers from stdin (one per line) and prints the median.
+The program reads numbers from stdin (one per line) and prints the median. With
+no numbers in the input, it prints `vazio`.
 
     $ printf '3\n1\n2\n' | python3 mediana.py
     2

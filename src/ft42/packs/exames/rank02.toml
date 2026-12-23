@@ -1520,8 +1520,14 @@ int    ft_strcmp(char *s1, char *s2);
 
 int main(int argc, char **argv)
 {
+    int r;
+
     if (argc == 3)
-        printf("ft_strcmp(\\"%s\\", \\"%s\\") = %d\\n", argv[1], argv[2], ft_strcmp(argv[1], argv[2]));
+    {
+        r = ft_strcmp(argv[1], argv[2]);
+        printf("ft_strcmp(\\"%s\\", \\"%s\\") %s 0\\n", argv[1], argv[2],
+            r < 0 ? "<" : r > 0 ? ">" : "==");
+    }
     return(0);
 }
 """

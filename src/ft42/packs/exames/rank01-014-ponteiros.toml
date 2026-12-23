@@ -347,7 +347,7 @@ Allowed functions: None
 
 Escreve uma funcao que devolva o maior elemento de um array de inteiros.
 
-Se `n` for menor ou igual a zero, devolve 0.
+Se `tab` for `NULL`, ou `n` for menor ou igual a zero, devolve 0.
 
 O prototipo e:
 
@@ -440,7 +440,7 @@ Allowed functions: None
 Escreve uma funcao que encontre o menor e o maior elemento de um array numa so
 passagem, e os ponha em `*min` e `*max`.
 
-Se o array estiver vazio, poe 0 nos dois.
+Se `tab` for `NULL`, ou `n` for menor ou igual a zero, poe 0 nos dois.
 
 O prototipo e:
 
@@ -718,6 +718,8 @@ Allowed functions: None
 Escreve uma funcao que conte quantas vezes um valor aparece nos `n` primeiros
 elementos de um array.
 
+Se `tab` for `NULL`, ou `n` for menor ou igual a zero, devolve 0.
+
 O prototipo e:
 
     int	count_in_array(int *tab, int n, int valor);
@@ -805,7 +807,7 @@ Allowed functions: None
 Escreve uma funcao que devolva 1 se o array estiver ordenado por ordem
 crescente (valores iguais seguidos contam como ordenado), e 0 se nao estiver.
 
-Um array com zero ou um elemento esta ordenado.
+Um array com zero ou um elemento esta ordenado. Se `tab` for `NULL`, devolve 1.
 
 O prototipo e:
 

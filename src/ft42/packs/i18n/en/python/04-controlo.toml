@@ -298,6 +298,8 @@ sum of each line, one per line.
     -> 6
        30
 
+An empty line is skipped: nothing is printed for it.
+
 Read with `for linha in sys.stdin`.'''
 hints = ['''`for linha in sys.stdin:` gives each line, with the newline included.''', '''`split()` deals with the newline and the spaces at once.''', '''Add into an accumulator and print at the end of each line.''']
 explanation = '''

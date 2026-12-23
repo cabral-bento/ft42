@@ -234,6 +234,9 @@ Write a function that returns 1 if the number is prime and 0 if it is not.
 
 Numbers less than 2 are not prime.
 
+The largest `int`, 2147483647, is tested too: dividing by every number up to it
+takes too long and counts as wrong.
+
 The prototype is:
 
     int	is_prime(int n);'''
@@ -474,6 +477,8 @@ rule: if the number is even, divide it by two; if it is odd, multiply it by thre
 and add one.
 
 For `n` less than 1, return -1. For `n` equal to 1, return 0.
+
+The result fits in an `int`, but the values along the way may not.
 
 The prototype is:
 
