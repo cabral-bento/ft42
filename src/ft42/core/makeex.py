@@ -599,13 +599,15 @@ def _own_words(want: tuple[str, ...], got: tuple[str, ...],
     """Both stopped with `$(error …)`, and the statement gives no wording.
 
     What to say there is then up to each one. Make's own complaints do not
-    count: they are a broken Makefile, not one that refuses.
+    count: they are a broken Makefile, not one that refuses. The statement is
+    wrapped, and the wording it asks for may be cut in two lines.
     """
     if len(want) != 1 or len(got) != 1:
         return False
     ours, theirs = _STOPPED.match(want[0]), _STOPPED.match(got[0])
     return bool(ours and theirs and theirs[1].strip()
-                and ours[1] not in statement
+                and " ".join(ours[1].split())
+                not in " ".join(statement.split())
                 and not _OF_MAKE.match(ours[1])
                 and not _OF_MAKE.match(theirs[1]))
 
