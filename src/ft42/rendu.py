@@ -563,21 +563,51 @@ def _poe_o_inicial(exercicio, alvo: Path) -> None:
     person or another ft42 created the file.
     """
     partida = _inicial(exercicio)
-    if not partida or os.path.lexists(alvo):
-        return
-    temporario = alvo.with_name(f".{alvo.name}.{os.getpid()}")
+    if partida:
+        _poe_se_nao_houver(alvo, partida.encode())
+
+
+def _poe_se_nao_houver(alvo: Path, dados: bytes) -> bool:
+    """The file whole, and only if there is none there. Whether it was put."""
+    if os.path.lexists(alvo):
+        return False
+    temporario = alvo.with_name(f".{alvo.name}.{os.urandom(4).hex()}")
     try:
-        grava(temporario, partida)
+        with open(temporario, "xb") as ficheiro:
+            ficheiro.write(dados)
+            ficheiro.flush()
+            os.fsync(ficheiro.fileno())
         try:
             os.link(temporario, alvo)
         except FileExistsError:
-            pass
+            return False
         except OSError:
             #: A filesystem without hard links.
-            if not os.path.lexists(alvo):
-                os.rename(temporario, alvo)
+            if os.path.lexists(alvo):
+                return False
+            os.rename(temporario, alvo)
+        return True
+    except OSError as erro:
+        #: «No space left on device» does not say where.
+        erro.filename = str(alvo)
+        raise
     finally:
         temporario.unlink(missing_ok=True)
+
+
+def leva_para_treino(ctx, prova: Prova, eid: str) -> bool:
+    """Copies what was written in the exam to `rendu/`, to go on practising.
+
+    Never over an answer that was already there: that one is the person's too.
+    `False` also when nothing was written in the exam.
+    """
+    exercicio = ctx.by_id[eid]
+    escrita = resposta(prova.pasta, exercicio, prova.respostas)
+    if not escrita.is_file() or intacto(exercicio, escrita):
+        return False
+    alvo = resposta(prova.pasta, exercicio)
+    alvo.parent.mkdir(parents=True, exist_ok=True)
+    return _poe_se_nao_houver(alvo, escrita.read_bytes())
 
 
 def intacto(exercicio, alvo: Path) -> bool:
@@ -798,14 +828,22 @@ def tempo(segundos: float) -> str:
     return f"{horas}h{resto:02d}" if horas else f"{minutos} min"
 
 
+def _onde_e_falta(prova: Prova) -> tuple[str, str]:
+    return f"{prova.nivel + 1}/{prova.total}", tempo(prova.restam)
+
+
+def quanto_falta(prova: Prova) -> str:
+    onde, falta = _onde_e_falta(prova)
+    return L(f"nível {onde} · faltam {falta}", f"level {onde} · {falta} left",
+             f"niveau {onde} · reste {falta}")
+
+
 def estado(prova: Prova, largura: int) -> str:
     """The exam on one line: as much as fits, and always the level, the time
     left and the hour it ends, because the time left on a screen goes stale."""
-    onde, falta = f"{prova.nivel + 1}/{prova.total}", tempo(prova.restam)
+    onde, falta, meio = *_onde_e_falta(prova), quanto_falta(prova)
     rank = L(f"exame do rank {prova.rank}", f"rank {prova.rank} exam",
              f"examen du rank {prova.rank}")
-    meio = L(f"nível {onde} · faltam {falta}", f"level {onde} · {falta} left",
-             f"niveau {onde} · reste {falta}")
     fim = L("acaba às ", "ends at ", "fin à ") + hora(prova.fim)
     formas = [f"⏱ {rank} · {meio} · {fim}", f"⏱ {meio} · {fim}",
               f"⏱ {onde} · {falta} · {fim}"]
@@ -862,6 +900,46 @@ def _resultado(ctx, prova: Prova) -> int:
          _comando("", prova.pasta))))
     canvas.blank().show(clear=False)
     return 0 if prova.completo else 1
+
+
+def para_voltar(pasta: Path) -> str:
+    """What brings the person back to where they were, on closing ft42."""
+    if pasta == PASTA:
+        return L("Para voltares: ft42, e enter.",
+                 "To come back: ft42, and enter.",
+                 "Pour revenir : ft42, puis entrée.")
+    return L("Para voltares:", "To come back:", "Pour revenir :") \
+        + "\n  " + _comando("", pasta)
+
+
+def despede(ctx) -> None:
+    """What stays on the terminal after the screens close.
+
+    An exam goes on with ft42 closed: it says how long is left, until when, and
+    how to go back to it. If the time ran out and nobody saw it, how it ended.
+    """
+    prova = em_curso(ctx, ctx.pasta)
+    if prova is not None and prova.expirou:
+        with suppress(OSError):
+            prova.esgota()
+        _resultado(ctx, prova)
+        return
+    ditos = [ctx.ao_sair, ctx.volta_com]
+    if prova is not None:
+        falta, fim = tempo(prova.restam), hora(prova.fim)
+        #: Enter goes to the exam, and not to what was being practised.
+        ditos[1:] = [
+            L(f"O exame continua a contar: faltam {falta}, acaba às {fim}.",
+              f"The exam is still running: {falta} left, it ends at {fim}.",
+              f"L'examen continue : il reste {falta}, fin à {fim}."),
+            L("Para voltares a ele: ft42, e enter.",
+              "To go back to it: ft42, and enter.",
+              "Pour y revenir : ft42, puis entrée.")
+            if prova.pasta == PASTA else
+            L("Para voltares a ele:", "To go back to it:", "Pour y revenir :")
+            + "\n  " + comando_do_exame(prova.rank, prova.pasta)]
+    for dito in filter(None, ditos):
+        print(dito)
 
 
 def _o_exame_continua(ctx, prova: Prova) -> None:

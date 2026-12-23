@@ -254,8 +254,14 @@ class Home(nav.Base):
         #: The guided path, for whoever does not want to choose: enter carries
         #: on from where it left off. On top, because at the bottom a terminal
         #: of 24 lines cut it, and enter did not say what it opened.
-        nxt = ctx.para_continuar()
-        if nxt is not None:
+        nxt, prova = ctx.para_continuar(), ctx.prova
+        if prova is not None:
+            #: Its clock goes on: before anything else there is to do here.
+            canvas.entry("enter", f"{ctx.t('tecla.voltar_ao_exame')} — "
+                                  f"**{nxt.title}** · "
+                                  f"{rendu.quanto_falta(prova)}")
+            canvas.blank()
+        elif nxt is not None:
             canvas.entry("enter", f"{ctx.t('tecla.continuar_onde')} — "
                                   f"**{nxt.title}** `{nxt.id}`")
             marca = ranks.marca(nxt.id, ctx.lang)
@@ -699,7 +705,12 @@ class AntesDoExame(nav.Base):
 
 
 class ResultadoExame(nav.Base):
-    """How the exam went. The application stays open: `v` goes back."""
+    """How the exam went. The application stays open: `v` goes back.
+
+    Enter goes on with the exercise it stopped at, now with help and no clock.
+    With all of them passed it goes to the start: one enter too many never
+    starts another clock.
+    """
 
     crumb = "crumb.resultado"
 
@@ -713,17 +724,27 @@ class ResultadoExame(nav.Base):
         ctx.ao_sair = L(f"As respostas do exame estão em:\n  {respostas}",
                         f"The exam's answers are in:\n  {respostas}",
                         f"Les réponses de l'examen sont dans :\n  {respostas}")
+        ctx.volta_com = ""
         return nav.STAY
 
     def extra_keys(self):
-        return (keys.Key("", keys.Act.DEFAULT, "tecla.inicio"),)
+        return (keys.Key("", keys.Act.DEFAULT, "tecla.inicio"
+                         if self.prova.completo else "tecla.treinar"),)
 
     def _opcoes(self, ctx) -> list:
         """Title, detail and what each one does, in the order they show."""
-        rank = ranks.do(self.prova.rank)
-        return [(ctx.t("rank.outro_exame"),
-                 ctx.t("rank.do_exame", minutos=rank.minutos),
-                 self._outro)] if rank and rank.exame else []
+        opcoes, rank = [], ranks.do(self.prova.rank)
+        parou = None if self.prova.completo \
+            else ctx.by_id.get(self.prova.actual)
+        if parou is not None:
+            opcoes.append((ctx.t("rank.treinar_este"), parou.title,
+                           self._treina))
+        if rank and rank.exame:
+            #: Only the time: the rule is known by now, and it did not fit.
+            opcoes.append((ctx.t("rank.outro_exame"),
+                           f"{rank.minutos} " + L("minutos", "minutes",
+                                                  "minutes"), self._outro))
+        return opcoes
 
     def draw(self, ctx, canvas: Canvas) -> None:
         if self.feito:
@@ -741,7 +762,9 @@ class ResultadoExame(nav.Base):
     def on_key(self, ctx, action):
         opcoes = self._opcoes(ctx)
         if action is keys.Act.DEFAULT:
-            return nav.HOME
+            if self.prova.completo or self.prova.actual not in ctx.by_id:
+                return nav.HOME
+            return self._treina(ctx)
         if not isinstance(action, int):
             return nav.STAY
         if not 0 < action <= len(opcoes):
@@ -750,6 +773,37 @@ class ResultadoExame(nav.Base):
 
     def _outro(self, ctx) -> nav.Step:
         return nav.replace(AntesDoExame(self.prova.rank))
+
+    def _treina(self, ctx) -> nav.Step:
+        """The same exercise, with the answer of the exam: whoever ran out of
+        time finds out right away whether it was good."""
+        prova, exercicio = self.prova, ctx.by_id[self.prova.actual]
+        do_exame = rendu.resposta(ctx.pasta, exercicio, prova.respostas)
+        dito = ""
+        try:
+            rendu.leva_para_treino(ctx, prova, exercicio.id)
+            escrita = _conteudo(do_exame)
+            if escrita is None or rendu.intacto(exercicio, do_exame):
+                pass  # nothing was written in the exam: nothing to say
+            elif escrita == _conteudo(rendu.resposta(ctx.pasta, exercicio)):
+                #: Taken here now, or the last time the person came this way.
+                dito = L("A tua resposta do exame está neste ficheiro: "
+                         "**enter** corrige-a.",
+                         "Your answer from the exam is in this file: **enter** "
+                         "grades it.",
+                         "Ta réponse de l'examen est dans ce fichier : "
+                         "**entrée** la corrige.")
+            else:
+                onde = _curto(do_exame)
+                dito = L("Já tinhas aqui uma resposta tua, e não lhe mexi. A do "
+                         f"exame está em `{onde}`.",
+                         "You already had an answer of yours here, and I left "
+                         f"it alone. The one from the exam is in `{onde}`.",
+                         "Tu avais déjà une réponse ici, et je n'y ai pas "
+                         f"touché. Celle de l'examen est dans `{onde}`.")
+        except OSError as erro:
+            dito = _nao_usei(erro)
+        return _junta(nav.push(abre(ctx, exercicio)), dito)
 
 
 # ===========================================================================
@@ -806,17 +860,18 @@ class Exercise(nav.Base):
         return rendu.resposta(ctx.pasta, self.exercise, self.respostas)
 
     def entra(self, ctx) -> nav.Step:
-        ctx.ao_sair = ""
+        ctx.ao_sair = ctx.volta_com = ""
         if self.whole_file:
             self._prepara(ctx)
             alvo = _curto(self._alvo(ctx))
             ctx.ao_sair = L(
                 f"Ficaste em {self.exercise.title}. A resposta escreve-se "
-                f"em:\n  {alvo}\nPara voltares: ft42, e enter.",
+                f"em:\n  {alvo}",
                 f"You are at {self.exercise.title}. The answer goes in:\n"
-                f"  {alvo}\nTo come back: ft42, and enter.",
+                f"  {alvo}",
                 f"Tu en es à {self.exercise.title}. La réponse s'écrit dans :"
-                f"\n  {alvo}\nPour revenir : ft42, puis entrée.")
+                f"\n  {alvo}")
+            ctx.volta_com = rendu.para_voltar(ctx.pasta)
         return nav.STAY
 
     def extra_keys(self):

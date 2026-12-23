@@ -21,7 +21,7 @@ from .core.curriculum import Curriculum, Learner
 from .core.library import LANGS, Library
 from .core.percurso import Caminho, caminho, load_projetos, por_milestone
 from .ui.tema import TEMAS, carrega as carrega_tema, guarda_tema
-from .core.idioma import L, t as texto, talvez
+from .core.idioma import t as texto, talvez
 from .core.makeex import MakeRunner
 from .core.makepack import as_items as make_items, load_make_pack
 from .core.progress import Progress
@@ -135,6 +135,8 @@ class Context:
         """The practice folder: `--dir`, or `~/ft42-rendu`."""
         self.ao_sair = ""
         """What stays on the terminal after closing: where the answer goes."""
+        self.volta_com = ""
+        """And what brings the person back to it."""
         self.saltou: tuple[float, str] | None = None
         """When a skip was asked for, and the exercise it opened."""
         self.teclas = 0
@@ -581,10 +583,11 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True,
             codigo = _run(ctx, root, clear, ativo, abertos)
         except KeyboardInterrupt:
             codigo = 0
-    if ativo and ctx.ao_sair:
-        #: The alternate screen takes the path away with it, and whoever has a
-        #: single terminal leaves precisely to go and write there.
-        print(ctx.ao_sair)
+    if ativo:
+        #: The alternate screen takes everything away with it: the path, and
+        #: whoever has a single terminal leaves precisely to go and write
+        #: there; and the clock of the exam, that goes on.
+        rendu.despede(ctx)
     return codigo
 
 
@@ -606,6 +609,9 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
     #: The end of the exam whose result was already shown. On a full disk it
     #: cannot be noted down, and it would come up again at every key.
     visto = 0.0
+    #: What was said to the screen that a result then covered. It is not about
+    #: the exam: it waits for the person to be back there.
+    por_dizer: dict[int, str] = {}
 
     def segue(step: nav.Step) -> bool:
         """Applies what a screen answered. `False` when it is time to quit."""
@@ -625,10 +631,13 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         prova = em_curso(ctx, ctx.pasta)
         if prova is None or not prova.expirou or prova.fim == visto:
             return False
+        tapado = id(stack.current)
         passo = esgotou(ctx, stack.current, prova)
         if passo is None:
             return False
         visto = prova.fim
+        if passo.outcome is nav.Outcome.PUSH:
+            por_dizer[tapado], ctx.message = ctx.message, ""
         return segue(passo) and passo.outcome is not nav.Outcome.STAY
 
     while True:
@@ -637,11 +646,13 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             continue
         screen = stack.current
         vivos = {id(s) for s in stack._stack}
-        for sid in [k for k in selecao if k not in vivos]:
-            del selecao[sid]
+        for antigo in (selecao, por_dizer):
+            for sid in [k for k in antigo if k not in vivos]:
+                del antigo[sid]
         janela.esquece(vivos)
         if screen is not chegou:
             chegou = screen
+            ctx.message = ctx.message or por_dizer.pop(id(screen), "")
             if not segue(screen.entra(ctx)):
                 return 0
             if stack.current is not screen:

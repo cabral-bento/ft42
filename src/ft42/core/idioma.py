@@ -265,6 +265,10 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "Treinar Python", "Practise Python", "S'entraîner en Python",
     ),
     "rank.exame": ("Fazer exame", "Take the exam", "Passer l'examen"),
+    "rank.treinar_este": (
+        "Treinar este exercício", "Practise this exercise",
+        "S'entraîner sur cet exercice",
+    ),
     "rank.outro_exame": (
         "Fazer outro exame", "Take another exam", "Passer un autre examen",
     ),

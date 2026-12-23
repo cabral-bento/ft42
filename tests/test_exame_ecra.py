@@ -570,7 +570,9 @@ def test_os_ecras_do_exame_em_qualquer_largura(
     vistos += desenha(ctx, screens.EcraRank("02"), ["2", "t"], cols=cols,
                       rows=60)
     comeca(ctx)
-    vistos += no_exame(ctx, "t", "t", "1", cols=cols, rows=60)
+    vistos += desenha(ctx, screens.Home(), cols=cols, rows=60)
+    vistos += no_exame(ctx, lambda: responde(ctx), "t", "t", "1", "v", "1",
+                       cols=cols, rows=60)
     assert len(vistos) > 15
     for vt in vistos:
         assert vt.rolou == 0
@@ -712,7 +714,7 @@ def test_t_confirmado_leva_ao_resultado(abre_ctx, relogio,  # noqa: F811
     assert exame(pasta)["acabou"] == relogio.agora
     #: Another one, from the result: it asks for the enter that starts it.
     *_, outro, dentro = desenha(ctx, screens.ResultadoExame(
-        prova.Prova.le(pasta)), ["1", ""])
+        prova.Prova.le(pasta)), ["2", ""])
     assert outro.onde("EXAME DO RANK 02") and dentro.onde("exam-2/")
 
 
@@ -773,6 +775,16 @@ def test_o_tempo_acaba_por_cima_do_treino(abre_ctx, relogio,  # noqa: F811
                      "  ~/ft42-rendu/exam-1"]
     assert volta.onde("✔ correcto — ") and not outra.onde("O tempo acabou")
     assert exame(pasta)["acabou"] == fim
+
+    #: A hint asked for at that moment is about the training, and waits there.
+    exame(pasta, acabou=0)
+    relogio.agora = fim - 5
+    with abertos(screens.abre(ctx, ctx.by_id["make/007"])):
+        _, vt, volta, _, outra = desenha(ctx, screens.Home(), [
+            hora, "p", "v", "?", "v"])
+    e_o_resultado(vt, "tempo", "0/4")
+    assert not no_fundo(vt) and no_fundo(volta).startswith("› pista: ")
+    assert "pista: " not in no_fundo(outra), "uma vez só"
 
 
 # ===========================================================================
@@ -1008,3 +1020,333 @@ def test_drill_no_meio_do_exame_abre_o_ecra(abre_ctx, casa,  # noqa: F811
         rendu.cmd_rendu(ctx, build_parser().parse_args(["drill"]))
     assert vistos[0].onde("~/ft42-rendu/exam-1/first_word/first_word.c")
     assert vistos[0].linhas()[1].startswith(" início › rank 02 › ")
+
+
+# ===========================================================================
+#  Leaving, and coming back
+# ===========================================================================
+
+
+@pytest.mark.parametrize("tecla", ["q\r", "\x03"], ids=["q", "Ctrl-C"])
+def test_o_aviso_fica_no_terminal(casa, pasta, tecla):  # noqa: F811
+    """After the screens are gone: where the answer goes, how long is left,
+    until when, and how to go back. From the exam and from the menu."""
+    with comeca_no_terminal(casa, pasta, "true") as s:
+        assert s.tecla(tecla) is False and s.fecha() == 0
+        ficou = [linha for linha in s.vt.linhas() if linha]
+    antes = exame(pasta)
+    fim = time.strftime("%H:%M", time.localtime(antes["fim"]))
+    volta = [f"O exame continua a contar: faltam 2h59, acaba às {fim}.",
+             "Para voltares a ele: ft42, e enter."]
+    assert ficou == ["Ficaste em first_word. A resposta escreve-se em:",
+                     "  ~/ft42-rendu/exam-1/first_word/first_word.c", *volta]
+    with ft42("--lang", "pt", home=casa) as s:
+        s.le()
+        assert s.tecla(tecla) is False and s.fecha() == 0
+        assert [linha for linha in s.vt.linhas() if linha] == volta
+    assert exame(pasta) == antes
+
+
+def test_voltar_da_a_mesma_hora(casa, pasta):  # noqa: F811
+    """What the notice says to do, done: `ft42`, and enter. The same exercise,
+    with what was written, and the same hour."""
+    with comeca_no_terminal(casa, pasta, 'echo "a meio" > "$1"') as s:
+        s.linha("e")
+        s.linha("q")
+        ficou = "\n".join(s.vt.linhas())
+        assert s.fecha() == 0
+    antes, respostas = exame(pasta), somas(pasta / "exam-1")
+    with ft42("--lang", "pt", home=casa) as s:
+        s.le()
+        assert s.vt.onde("enter  voltar ao exame — first_word · nível 1/4 · "
+                         "faltam 2h59") == 5
+        s.linha("")
+        veem_se(s.vt, "nível 1/4", "2h59", antes["fim"])
+        assert s.vt.linhas()[0].split()[-1] in ficou
+        assert s.vt.onde("~/ft42-rendu/exam-1/first_word/first_word.c")
+        s.linha("q")
+        assert s.fecha() == 0
+    assert (exame(pasta), somas(pasta / "exam-1")) == (antes, respostas)
+
+
+@COMO
+def test_no_inicio_o_exame_vem_primeiro(abre_ctx, relogio, pasta,  # noqa: F811
+                                        lang):
+    """In the middle of another exercise too; and once it is over, what is on
+    top is that one again."""
+    ctx = abre_ctx(lang)
+    mini = ctx.by_id["make/007"]
+    desenha(ctx, screens.abre(ctx, mini))
+    dados = comeca(ctx)
+    diz = {"pt": "voltar ao exame — first_word · nível 1/4 · faltam 3h00",
+           "en": "back to the exam — first_word · level 1/4 · 3h00 left",
+           "fr": "revenir à l'examen — first_word · niveau 1/4 · reste 3h00"}
+    for _ in range(2):
+        inicio, dentro = desenha(ctx, screens.Home(), [""])
+        assert inicio.onde(f"enter  {diz[lang]}") and inicio.rolou == 0
+        assert not inicio.onde(mini.title)
+        assert dentro.onde("~/ft42-rendu/exam-1/first_word/first_word.c")
+        veem_se(dentro, "1/4", "3h00", dados["fim"])
+        desenha(ctx, screens.abre(ctx, mini))
+    prova.Prova.le(pasta).termina()
+    inicio, dentro = desenha(ctx, screens.Home(), [""])
+    assert inicio.onde(mini.title) and not inicio.onde(diz[lang][:15])
+    assert dentro.onde("~/ft42-rendu/rendu/make-007/Makefile")
+
+
+@COMO
+def test_o_que_se_diz_ao_sair(abre_ctx, relogio, pasta, capsys,  # noqa: F811
+                              lang):
+    """Of the training, of an exam that goes on, and of one that ended while
+    nobody looked. Never two ways back, one of them wrong."""
+    ctx = abre_ctx(lang)
+
+    def diz():
+        capsys.readouterr()
+        rendu.despede(ctx)
+        saiu = capsys.readouterr().out
+        assert saiu.count("ft42, ") <= 1, saiu
+        #: The folder of the test can be a long one.
+        assert all(display_width(linha) <= 80 for linha in saiu.splitlines()
+                   if str(pasta) not in linha), saiu
+        return saiu.splitlines()
+
+    assert diz() == []
+    desenha(ctx, screens.abre(ctx, ctx.by_id["make/007"]))
+    onde, ficheiro, volta = diz()
+    assert ctx.by_id["make/007"].title in onde
+    assert ficheiro == "  ~/ft42-rendu/rendu/make-007/Makefile"
+    assert volta == {"pt": "Para voltares: ft42, e enter.",
+                     "en": "To come back: ft42, and enter.",
+                     "fr": "Pour revenir : ft42, puis entrée."}[lang]
+
+    fim = comeca(ctx)["fim"]
+    hora = time.strftime("%H:%M", time.localtime(fim))
+    relogio.agora += 50 * 60
+    dito, o_ficheiro, *exame_continua = diz()
+    assert (dito, o_ficheiro) == (onde, ficheiro)
+    assert exame_continua == {
+        "pt": [f"O exame continua a contar: faltam 2h10, acaba às {hora}.",
+               "Para voltares a ele: ft42, e enter."],
+        "en": [f"The exam is still running: 2h10 left, it ends at {hora}.",
+               "To go back to it: ft42, and enter."],
+        "fr": [f"L'examen continue : il reste 2h10, fin à {hora}.",
+               "Pour y revenir : ft42, puis entrée."]}[lang]
+
+    relogio.agora = fim + 1
+    acabou = "\n".join(diz())
+    assert {"pt": "O tempo acabou", "en": "Time is up",
+            "fr": "Le temps est écoulé"}[lang] in acabou
+    assert "0/4" in acabou and str(pasta / "exam-1") in acabou.replace("'", "")
+    assert exame(pasta)["acabou"] == fim, "ficou visto"
+    assert diz() == [onde, ficheiro, volta]
+
+
+def test_sair_do_resultado_nao_manda_voltar(abre_ctx, relogio,  # noqa: F811
+                                            capsys):
+    """There is nothing to go back to: only where the answers are."""
+    ctx = abre_ctx()
+    comeca(ctx)
+    no_exame(ctx, "t", "t")
+    capsys.readouterr()
+    rendu.despede(ctx)
+    assert capsys.readouterr().out.splitlines() == [
+        "As respostas do exame estão em:", "  ~/ft42-rendu/exam-1"]
+
+
+def test_noutra_pasta_o_aviso_da_o_comando(abre_ctx, casa, relogio,  # noqa: F811
+                                           capsys):
+    """`ft42` alone looks at the usual folder, and would not find it."""
+    ctx = abre_ctx()
+    ctx.pasta = casa / "os meus"
+    desenha(ctx, screens.abre(ctx, ctx.by_id["make/007"]))
+    capsys.readouterr()
+    rendu.despede(ctx)
+    *_, volta, comando = capsys.readouterr().out.splitlines()
+    quem = shlex.quote(str(ctx.pasta))
+    assert (volta, comando) == ("Para voltares:", f"  ft42 drill --dir {quem}")
+    comeca(ctx)
+    rendu.despede(ctx)
+    *_, volta, comando = capsys.readouterr().out.splitlines()
+    assert volta == "Para voltares a ele:"
+    assert comando == f"  ft42 drill --exam --rank 02 --dir {quem}"
+    #: And it does go back to it.
+    vistos = []
+
+    def corre(ctx, root, clear=True, abertos_=()):
+        with abertos(*abertos_):
+            vistos.extend(desenha(ctx, root, [""], cols=400))
+        return 0
+
+    with mock.patch.object(app, "run", corre):
+        rendu.cmd_rendu(ctx, build_parser().parse_args(
+            shlex.split(comando)[1:]))
+    assert vistos[-1].onde(f"{ctx.pasta.name}/exam-1/first_word") \
+        or vistos[-1].onde("exam-1/first_word/first_word.c")
+
+
+# ===========================================================================
+#  Practising the one it stopped at
+# ===========================================================================
+
+
+@pytest.mark.parametrize("havia", [None, b"", b"a minha\n", "atalho"])
+@pytest.mark.parametrize("escrita", [None, b"do exame \xff\n"])
+def test_levar_para_treino_nunca_escreve_por_cima(
+        abre_ctx, relogio, pasta, havia, escrita):  # noqa: F811
+    """The exam's answer goes to `rendu/` as it is, only if there is none
+    there: an empty one, or a link to nowhere, is the person's too."""
+    ctx = abre_ctx()
+    comeca(ctx)
+    p, eid = prova.Prova.le(pasta), PRIMEIROS[0]
+    do_exame, alvo = resposta(ctx), resposta(ctx, "rendu")
+    if escrita is not None:
+        do_exame.parent.mkdir(parents=True)
+        do_exame.write_bytes(escrita)
+    if havia is not None:
+        alvo.parent.mkdir(parents=True)
+        if havia == "atalho":
+            alvo.symlink_to(pasta / "nada")
+        else:
+            alvo.write_bytes(havia)
+    levou = rendu.leva_para_treino(ctx, p, eid)
+    assert levou == (havia is None and escrita is not None)
+    if havia == "atalho":
+        assert alvo.is_symlink() and not (pasta / "nada").exists()
+    elif havia is not None:
+        assert alvo.read_bytes() == havia
+    else:
+        assert (alvo.read_bytes() if alvo.exists() else None) == escrita
+    if escrita is not None:
+        assert do_exame.read_bytes() == escrita
+        #: And a second time finds the first one there.
+        assert not rendu.leva_para_treino(ctx, p, eid)
+    assert not list(pasta.rglob(".first_word*")), "ficou lixo"
+
+
+def test_levar_para_treino_no_ultimo_instante(abre_ctx, relogio,  # noqa: F811
+                                              pasta, monkeypatch):
+    """Created by the person between looking and writing; and a full disk."""
+    ctx = abre_ctx()
+    comeca(ctx)
+    no_exame(ctx)
+    p = prova.Prova.le(pasta)
+    responde(ctx, "do exame\n")
+    alvo, liga = resposta(ctx, "rendu"), os.link
+
+    def cria_antes(de, para, **como):
+        alvo.write_text("a minha\n")
+        return liga(de, para, **como)
+
+    with monkeypatch.context() as m:
+        m.setattr(os, "link", cria_antes)
+        assert rendu.leva_para_treino(ctx, p, PRIMEIROS[0]) is False
+    assert alvo.read_text() == "a minha\n"
+    alvo.unlink()
+
+    def cheio(_):
+        raise OSError(28, os.strerror(28))
+
+    with monkeypatch.context() as m:
+        m.setattr(os, "fsync", cheio)
+        with pytest.raises(OSError) as erro:
+            rendu.leva_para_treino(ctx, p, PRIMEIROS[0])
+        assert erro.value.filename == str(alvo)
+    assert list(alvo.parent.iterdir()) == []
+
+
+def test_o_ficheiro_como_veio_nao_e_uma_resposta(
+        abre_ctx, relogio, pasta, monkeypatch):  # noqa: F811
+    """Nothing was written in the exam: nothing to take, and nothing said."""
+    monkeypatch.setattr(rendu, "_inicial", lambda _: "int\tmain(void);\n")
+    ctx = abre_ctx()
+    comeca(ctx)
+    no_exame(ctx)
+    p = prova.Prova.le(pasta)
+    assert resposta(ctx).read_text() == "int\tmain(void);\n"
+    assert rendu.leva_para_treino(ctx, p, PRIMEIROS[0]) is False
+    assert not (pasta / "rendu").exists()
+    treino = no_exame(ctx, "t", "t", "1")[-1]
+    assert treino.onde("~/ft42-rendu/rendu/first_word") \
+        and not no_fundo(treino)
+
+
+@COMO
+@pytest.mark.parametrize("havia", [False, True])
+def test_do_resultado_ao_treino(abre_ctx, relogio, pasta, lang,  # noqa: F811
+                                havia):
+    """Whoever ran out of time finds out with two enters whether it was good;
+    or is told that there was another answer there, and where this one is."""
+    ctx = abre_ctx(lang)
+    fim = comeca(ctx)["fim"]
+    no_exame(ctx)
+    responde(ctx)
+    if havia:
+        minha = resposta(ctx, "rendu")
+        minha.parent.mkdir(parents=True)
+        minha.write_text(ERRADO)
+
+    def hora():
+        relogio.agora = fim + 1
+
+    *_, vt, treino, depois, volta, outra_vez = no_exame(
+        ctx, hora, "", "", "", "v", "")
+    treinar = {"pt": "Treinar este exercício", "en": "Practise this exercise",
+               "fr": "S'entraîner sur cet exercice"}[lang]
+    assert vt.onde(f"1  {treinar}  first_word")
+    assert "…" not in "".join(vt.linhas()), "um texto cortado"
+    assert vt.onde(f"  enter {ctx.t('tecla.treinar')}  ")
+    assert treino.onde("~/ft42-rendu/rendu/first_word/first_word.c")
+    dito, falhou = no_fundo(treino), depois.onde("✘")
+    assert no_fundo(outra_vez) == dito, "a que levei não é outra"
+    if havia:
+        assert "~/ft42-rendu/exam-1/first_word/first_word.c" in dito
+        assert falhou and certas(ctx) == []
+    else:
+        assert {"pt": "resposta do exame", "en": "from the exam",
+                "fr": "de l'examen"}[lang] in dito
+        assert not falhou and certas(ctx) == [PRIMEIROS[0]]
+    assert volta.linhas()[1].split(" › ")[-1] == ctx.t("crumb.resultado")
+    assert exame(pasta)["nivel"] == 0
+
+
+def test_do_exame_completo_enter_vai_ao_inicio(abre_ctx,  # noqa: F811
+                                               relogio, pasta):
+    """Nothing to practise, and one enter too many starts no clock."""
+    ctx = abre_ctx()
+    comeca(ctx)
+    exame(pasta, nivel=3)
+    vt, inicio, dentro = no_exame(ctx, lambda: responde(ctx), "", "", "")[1:]
+    e_o_resultado(vt, "completo", "4/4")
+    assert not vt.onde("Treinar")
+    assert vt.onde("1  Fazer outro exame  180 minutos")
+    assert inicio.linhas()[1] == " início"
+    assert dentro.onde("~/ft42-rendu/rendu/")
+    assert exame(pasta)["respostas"] == "exam-1"
+
+
+def test_um_exercicio_que_ja_nao_ha_nao_se_treina(abre_ctx,  # noqa: F811
+                                                  relogio, pasta):
+    ctx = abre_ctx()
+    comeca(ctx)
+    exame(pasta, exercicios=["exame/020-saiu"] * 4, acabou=relogio.agora)
+    vt, inicio = desenha(ctx, screens.ResultadoExame(
+        prova.Prova.le(pasta)), [""])
+    assert vt.onde("Fazer outro exame") and not vt.onde("Treinar este")
+    assert inicio.linhas()[1].endswith("resultado")
+
+
+def test_sem_espaco_para_levar_treina_se_na_mesma(
+        abre_ctx, relogio, pasta, monkeypatch):  # noqa: F811
+    ctx = abre_ctx()
+    comeca(ctx)
+    no_exame(ctx)
+    responde(ctx)
+
+    def cheio(*_):
+        raise OSError(28, os.strerror(28), "/ali")
+
+    monkeypatch.setattr(rendu, "leva_para_treino", cheio)
+    vt = no_exame(ctx, "t", "t", "1")[-1]
+    assert vt.onde("~/ft42-rendu/rendu/first_word/first_word.c")
+    assert "Não consegui usar /ali" in no_fundo(vt)
