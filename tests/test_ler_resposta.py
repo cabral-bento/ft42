@@ -110,11 +110,13 @@ def corre(casa: Path, via: str, caso: str, lang: str = "pt") -> dict:
         resource.setrlimit(resource.RLIMIT_AS, (TETO_DE_MEMORIA,) * 2)
 
     raiz = Path(__file__).resolve().parents[1]
+    #: With another HOME, a pytest installed in the real one is not found.
+    onde = (raiz / "src", raiz / "tests", Path(pytest.__file__).parents[1])
     feito = subprocess.run(
         [sys.executable, __file__, via, caso, lang], timeout=PRAZO,
         capture_output=True, text=True, preexec_fn=limites,
         env={**os.environ, "HOME": str(casa), "COLUMNS": "80", "LINES": "24",
-             "PYTHONPATH": f"{raiz / 'src'}:{raiz / 'tests'}"})
+             "PYTHONPATH": os.pathsep.join(map(str, onde))})
     assert feito.returncode == 0, feito.stderr[-600:]
     return json.loads(feito.stdout.splitlines()[-1])
 
