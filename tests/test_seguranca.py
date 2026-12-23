@@ -13,8 +13,10 @@ Each test here closes a door that was open before 1.16:
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
+import resource
 import sqlite3
 import subprocess
 import sys
@@ -25,7 +27,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from ft42.core import jail, runner  # noqa: E402
+from ft42.core import idioma, jail, runner  # noqa: E402
 from ft42.core.attribution import (  # noqa: E402
     Attributor,
     findings_from_memory_output,
@@ -256,6 +258,147 @@ def test_base_de_dados_estragada_e_guardada_e_recomeca(tmp_path, capsys):
     assert len(guardadas) == 1
     assert guardadas[0].read_bytes().startswith(b"isto nao e sqlite")
     assert "progress" in capsys.readouterr().err
+
+
+def test_uma_base_corrompida_tambem_se_guarda(tmp_path, capsys):
+    """It starts like a database, and what comes after is not one."""
+    db = tmp_path / "progress.db"
+    _antiga(db)
+    dados = bytearray(db.read_bytes())
+    dados[100:1000] = b"\xff" * 900
+    db.write_bytes(dados)
+    with Progress(db) as p:
+        assert p.summary()["total_attempts"] == 0
+    guardada, = tmp_path.glob("progress.db.danificada-*")
+    assert guardada.read_bytes() == dados
+
+
+#: The tables of the first version, without the ones that came later: opening
+#: it has to write.
+ANTIGA = """
+CREATE TABLE attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, exercise TEXT NOT NULL,
+    passed INTEGER NOT NULL, seconds REAL NOT NULL DEFAULT 0,
+    at REAL NOT NULL, detail TEXT NOT NULL DEFAULT '');
+CREATE INDEX idx_attempts_exercise ON attempts(exercise);
+CREATE TABLE revealed (exercise TEXT PRIMARY KEY, at REAL NOT NULL);
+INSERT INTO attempts (exercise, passed, at) VALUES ('shell/001', 1, 5);
+"""
+
+
+def _antiga(db: Path, tabelas: str = ANTIGA) -> bytes:
+    with contextlib.closing(sqlite3.connect(db)) as base:
+        base.executescript(tabelas)
+    return db.read_bytes()
+
+
+@contextlib.contextmanager
+def _trancada(db, monkeypatch):
+    outro = sqlite3.connect(db)
+    _liga_com(monkeypatch, "PRAGMA busy_timeout = 50")
+    outro.execute("BEGIN EXCLUSIVE")
+    yield
+    outro.close()
+
+
+@contextlib.contextmanager
+def _disco_cheio(db, monkeypatch):
+    _liga_com(monkeypatch, "PRAGMA max_page_count = 1")  # down to what it has
+    yield
+
+
+@contextlib.contextmanager
+def _so_de_leitura(db, monkeypatch):
+    if os.geteuid() == 0:
+        pytest.skip("o root escreve em todo o lado")
+    db.chmod(0o400)
+    yield
+    db.chmod(0o600)
+
+
+@contextlib.contextmanager
+def _sem_quota(db, monkeypatch):
+    """Every write fails, and not for lack of space: SQLite says I/O error."""
+    antes = resource.getrlimit(resource.RLIMIT_FSIZE)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (0, antes[1]))
+    try:
+        yield
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, antes)
+
+
+def _liga_com(monkeypatch, pragma: str) -> None:
+    """Every connection from here on opens with this."""
+    liga = sqlite3.connect
+
+    def ligada(*args, **como):
+        base = liga(*args, **como)
+        base.execute(pragma)
+        return base
+
+    monkeypatch.setattr(sqlite3, "connect", ligada)
+
+
+@pytest.mark.parametrize("lang", ["pt", "en", "fr"])
+@pytest.mark.parametrize("como, dito", [
+    (_trancada, ("Fecha o outro ft42", "Close the other ft42",
+                 "Ferme l'autre ft42")),
+    (_disco_cheio, ("Liberta espaço", "Free some space",
+                    "Libère de la place")),
+    (_so_de_leitura, ("chmod u+w",) * 3),
+    (_sem_quota, ("ainda tens espaço", "still have space",
+                  "reste de la place")),
+])
+def test_uma_base_sa_nunca_se_poe_de_lado(tmp_path, monkeypatch, capsys, como,
+                                          dito, lang):
+    """It is in use, or the disk says no: the file stays where it is, as it
+    was, and what to do is said. The progress is there when it is over."""
+    db = tmp_path / "progress.db"
+    antes = _antiga(db)
+    with monkeypatch.context() as so_aqui, como(db, so_aqui):
+        so_aqui.setattr(idioma, "ATUAL", lang)
+        with pytest.raises(ProgressoIndisponivel) as erro:
+            Progress(db)
+    assert dito[["pt", "en", "fr"].index(lang)] in str(erro.value)
+    assert str(db) in str(erro.value)
+    assert [f.name for f in tmp_path.iterdir()] == ["progress.db"]
+    assert db.read_bytes() == antes and not capsys.readouterr().err
+    with Progress(db) as p:
+        assert p.stats("shell/001").solved and p.declarations() == set()
+
+
+def test_uma_base_de_outra_versao_fica_onde_esta(tmp_path):
+    """Tables that ft42 does not know how to read are still somebody's."""
+    db = tmp_path / "progress.db"
+    antes = _antiga(db, "CREATE TABLE attempts (nome TEXT, quando REAL);"
+                        "INSERT INTO attempts VALUES ('shell/001', 5);")
+    with pytest.raises(ProgressoIndisponivel) as erro:
+        Progress(db)
+    assert "FT42_DIR" in str(erro.value)
+    assert [f.name for f in tmp_path.iterdir()] == ["progress.db"]
+    assert db.read_bytes() == antes
+
+
+def test_importar_e_tudo_ou_nada(tmp_path, monkeypatch):
+    """In use, or with a line that cannot be written: nothing goes in, not even
+    with the next thing that is saved."""
+    db = tmp_path / "progress.db"
+    linhas = [{"exercise": f"shell/00{n}", "passed": 1, "at": n}
+              for n in (1, 2)]
+    dados = {"ft42": Progress.FORMATO, "attempts": linhas}
+    _liga_com(monkeypatch, "PRAGMA busy_timeout = 50")
+    with Progress(db) as p:
+        with contextlib.closing(sqlite3.connect(db)) as outro:
+            outro.execute("BEGIN IMMEDIATE")
+            with pytest.raises(ProgressoIndisponivel):
+                p.import_(dados)
+        partida = {**dados, "attempts": [*linhas, {
+            "exercise": "\ud800", "passed": 1, "at": 3}]}
+        with pytest.raises(ValueError):
+            p.import_(partida)
+        p.record("shell/009", passed=False)
+        assert p.summary()["total_attempts"] == 1
+        assert p.import_(dados) == 2 and p.import_(dados) == 0
 
 
 def test_pasta_sem_escrita_da_uma_frase(tmp_path):

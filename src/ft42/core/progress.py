@@ -17,7 +17,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import time
-from contextlib import closing
+from contextlib import closing, suppress
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -81,6 +81,17 @@ class Stats:
         return self.passes > 0
 
 
+def _estragada(exc: sqlite3.Error) -> bool:
+    """Whether the file is not a database, or is corrupted; not just in use.
+
+    Those two come as `DatabaseError` itself. Locked, full, read-only, a read
+    that failed or a table of another version come as `OperationalError`, which
+    derives from it, and there the progress is fine. By the class, because
+    `sqlite_errorcode` only exists from Python 3.11 on.
+    """
+    return type(exc) is sqlite3.DatabaseError
+
+
 class Progress:
     """Access to the history. Safe to use with `with`."""
 
@@ -88,18 +99,18 @@ class Progress:
         self.path = Path(path) if path else DEFAULT_DB
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            self._abre()
-        except sqlite3.DatabaseError as exc:
-            if isinstance(exc, sqlite3.OperationalError) and \
-                    "unable to open" in str(exc):
-                raise self._indisponivel(exc) from exc
-            #: A file that is not a database (corrupted, or written by
-            #: something else). Without this, **every** command failed until
-            #: someone found it and deleted it by hand. It is kept aside — it
-            #: may be repairable — and another is started.
-            self._guarda_danificada()
-            self._abre()
-        except OSError as exc:
+            try:
+                self._abre()
+            except sqlite3.DatabaseError as exc:
+                if not _estragada(exc):
+                    raise
+                #: A file that is not a database (corrupted, or written by
+                #: something else). Without this, **every** command failed
+                #: until someone found it and deleted it by hand. It is kept
+                #: aside — it may be repairable — and another is started.
+                self._guarda_danificada()
+                self._abre()
+        except (OSError, sqlite3.Error) as exc:
             raise self._indisponivel(exc) from exc
 
     def _abre(self) -> None:
@@ -126,19 +137,83 @@ class Progress:
             f"o ficheiro do progresso estava danificado; guardei-o em "
             f"{copia} e comecei um novo.",
             f"the progress file was damaged; I kept it as {copia} and "
-            f"started a new one."), file=sys.stderr)
+            f"started a new one.",
+            f"le fichier de progression était abîmé ; je l'ai gardé dans "
+            f"{copia} et j'en ai commencé un nouveau."), file=sys.stderr)
 
     def _indisponivel(self, exc: Exception) -> "ProgressoIndisponivel":
+        """What is wrong and what to do, by what SQLite says: its messages are
+        always in English, and Python 3.10 gives nothing else."""
         from .idioma import L
 
-        pasta = self.path.parent
+        disse, pasta = str(exc), self.path.parent
+        ficou = L("O teu progresso continua lá, como estava.",
+                  "Your progress is still there, as it was.",
+                  "Ta progression est toujours là, telle quelle.")
+        if "locked" in disse:
+            return ProgressoIndisponivel(L(
+                f"outro programa está a usar o progresso, em {self.path} "
+                f"({exc}).\n   {ficou} Fecha o outro ft42, ou espera que "
+                "acabe, e tenta outra vez.",
+                f"another program is using the progress, in {self.path} "
+                f"({exc}).\n   {ficou} Close the other ft42, or wait for it "
+                "to finish, and try again.",
+                f"un autre programme utilise la progression, dans {self.path} "
+                f"({exc}).\n   {ficou} Ferme l'autre ft42, ou attends qu'il "
+                "finisse, et réessaie."))
+        if "disk is full" in disse:
+            return ProgressoIndisponivel(L(
+                f"o disco está cheio: não consigo escrever em {self.path} "
+                f"({exc}).\n   {ficou} Liberta espaço e tenta outra vez.",
+                f"the disk is full: I cannot write to {self.path} ({exc}).\n"
+                f"   {ficou} Free some space and try again.",
+                f"le disque est plein : impossible d'écrire dans {self.path} "
+                f"({exc}).\n   {ficou} Libère de la place et réessaie."))
+        if "readonly" in disse:
+            return ProgressoIndisponivel(L(
+                f"não tenho licença para escrever em {self.path} ({exc}).\n"
+                f"   {ficou} Dá escrita ao ficheiro e à pasta dele (chmod u+w) "
+                "e tenta outra vez.",
+                f"I am not allowed to write to {self.path} ({exc}).\n"
+                f"   {ficou} Make the file and its folder writable (chmod u+w) "
+                "and try again.",
+                f"je n'ai pas le droit d'écrire dans {self.path} ({exc}).\n"
+                f"   {ficou} Rends le fichier et son dossier accessibles en "
+                "écriture (chmod u+w) et réessaie."))
+        if "I/O error" in disse:
+            #: A home with its quota used up says this, and not «full».
+            return ProgressoIndisponivel(L(
+                f"o disco falhou ao ler ou escrever {self.path} ({exc}).\n"
+                "   Não mudei o ficheiro. Confirma que o disco está ligado e "
+                "que ainda tens espaço, e tenta outra vez.",
+                f"the disk failed to read or write {self.path} ({exc}).\n"
+                "   I did not change the file. Check the disk is connected and "
+                "you still have space, and try again.",
+                f"le disque n'a pas pu lire ou écrire {self.path} ({exc}).\n"
+                "   Je n'ai pas modifié le fichier. Vérifie que le disque est "
+                "branché et qu'il te reste de la place, et réessaie."))
+        if isinstance(exc, sqlite3.Error) and "unable to open" not in disse:
+            return ProgressoIndisponivel(L(
+                f"não consigo usar {self.path}: parece ser de outra versão do "
+                f"ft42 ({exc}).\n   {ficou} Atualiza o ft42, ou escolhe outra "
+                "pasta: FT42_DIR=~/outra/pasta ft42",
+                f"I cannot use {self.path}: it seems to be from another "
+                f"version of ft42 ({exc}).\n   {ficou} Update ft42, or pick "
+                "another folder: FT42_DIR=~/other/folder ft42",
+                f"impossible d'utiliser {self.path} : il semble venir d'une "
+                f"autre version de ft42 ({exc}).\n   {ficou} Mets ft42 à "
+                "jour, ou choisis un autre dossier : "
+                "FT42_DIR=~/autre/dossier ft42"))
         return ProgressoIndisponivel(L(
             f"não consigo guardar o progresso em {pasta} ({exc}).\n"
             f"   Confirma que a pasta existe e tem escrita, ou escolhe outra: "
             f"FT42_DIR=~/outra/pasta ft42",
             f"I cannot store progress in {pasta} ({exc}).\n"
             f"   Check the folder exists and is writable, or pick another: "
-            f"FT42_DIR=~/other/folder ft42"))
+            f"FT42_DIR=~/other/folder ft42",
+            f"impossible d'enregistrer la progression dans {pasta} ({exc}).\n"
+            f"   Vérifie que le dossier existe et qu'on peut y écrire, ou "
+            f"choisis-en un autre : FT42_DIR=~/autre/dossier ft42"))
 
     # -- lifecycle ---------------------------------------------------------
 
@@ -374,6 +449,22 @@ class Progress:
                           for d in dados.get("declared", [])]
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             raise ValueError(f"damaged ft42 progress export ({exc!r})") from exc
+        try:
+            novas = self._junta(tentativas, reveladas, declarados)
+            self._conn.commit()
+        except Exception as exc:
+            #: All of it or none, here too: what was left open went in with
+            #: the next thing written.
+            with suppress(sqlite3.Error):
+                self._conn.rollback()
+            if isinstance(exc, sqlite3.OperationalError):
+                raise self._indisponivel(exc) from exc
+            raise
+        return novas
+
+    def _junta(self, tentativas: list, reveladas: list,
+               declarados: list) -> int:
+        """What `import_` writes, still to be confirmed."""
         novas = 0
         with closing(self._conn.cursor()) as cur:
             for exercicio, passou, segundos, quando, detalhe in tentativas:
@@ -391,7 +482,6 @@ class Progress:
                             " VALUES (?, ?)", reveladas)
             cur.executemany("INSERT OR IGNORE INTO declared (concept, at)"
                             " VALUES (?, ?)", declarados)
-        self._conn.commit()
         return novas
 
     def last_attempt(self) -> tuple[str, float] | None:
