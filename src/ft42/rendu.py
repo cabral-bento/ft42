@@ -58,7 +58,7 @@ from contextlib import suppress
 from pathlib import Path
 
 from .core import ranks
-from .core.gravar import grava
+from .core.gravar import NaoSeLe, grava, le, le_texto
 from .core.idioma import L
 from .core.shellex import Guidance, all_guidance, guidance_for
 from .core.verdict import Report
@@ -200,7 +200,7 @@ class Sessao:
         dados = {}
         if self.ficheiro.exists():
             try:
-                dados = json.loads(self.ficheiro.read_text())
+                dados = json.loads(le(self.ficheiro))
             except (OSError, ValueError):
                 dados = {}
         #: A hand-edited file (or one from another version) can be valid JSON
@@ -320,7 +320,7 @@ def resposta(pasta: Path, exercicio, respostas: str = "rendu") -> Path:
 def _marcador(subject: Path) -> dict:
     """What ft42 noted down in this folder. Empty if it is missing or broken."""
     try:
-        dados = json.loads((subject / MARCADOR).read_text(encoding="utf-8"))
+        dados = json.loads(le(subject / MARCADOR))
     except (OSError, ValueError):
         return {}
     return dados if isinstance(dados, dict) else {}
@@ -550,7 +550,7 @@ def _e_igual(caminho: Path, soma) -> bool:
     if soma is None or caminho.is_symlink() or not caminho.is_file():
         return False
     try:
-        return hashlib.sha256(caminho.read_bytes()).hexdigest() == soma
+        return hashlib.sha256(le(caminho)).hexdigest() == soma
     except OSError:
         return False
 
@@ -612,14 +612,14 @@ def leva_para_treino(ctx, prova: Prova, eid: str) -> bool:
         return False
     alvo = resposta(prova.pasta, exercicio)
     alvo.parent.mkdir(parents=True, exist_ok=True)
-    return _poe_se_nao_houver(alvo, escrita.read_bytes())
+    return _poe_se_nao_houver(alvo, le(escrita))
 
 
 def intacto(exercicio, alvo: Path) -> bool:
     """Whether the answer is still the starter file, with nothing written."""
     partida = _inicial(exercicio)
     try:
-        return bool(partida) and alvo.read_bytes() == partida.encode()
+        return bool(partida) and le(alvo) == partida.encode()
     except OSError:
         return False
 
@@ -688,24 +688,55 @@ def nao_gravou(onde: Path | str) -> str:
              f"encore.")
 
 
+def nao_li(erro: NaoSeLe) -> str:
+    """Why an answer was not read, and what to do. No attempt was recorded.
+
+    Never «delete it»: it may be a folder with work inside.
+    """
+    nome = Path(erro.filename).name
+    if erro.grande:
+        return L(f"`{nome}` tem mais de 1 MB, por isso não o li nem conta "
+                 "como tentativa. Deixa lá só a tua resposta, grava e corrige "
+                 "outra vez.",
+                 f"`{nome}` is over 1 MB, so I did not read it and it does not "
+                 "count as an attempt. Leave only your answer in it, save and "
+                 "grade it again.",
+                 f"`{nome}` dépasse 1 Mo : je ne l'ai pas lu et cela ne compte "
+                 "pas comme tentative. N'y laisse que ta réponse, enregistre "
+                 "et corrige encore.")
+    return L(f"`{nome}` não é um ficheiro normal, por isso não o li nem conta "
+             "como tentativa. Muda-lhe o nome, cria um ficheiro novo com o "
+             "nome de antes e corrige outra vez.",
+             f"`{nome}` is not a regular file, so I did not read it and it "
+             "does not count as an attempt. Rename it, create a new file with "
+             "the old name and grade it again.",
+             f"`{nome}` n'est pas un fichier normal : je ne l'ai pas lu et "
+             "cela ne compte pas comme tentative. Renomme-le, crée un nouveau "
+             "fichier avec l'ancien nom et corrige encore.")
+
+
 def corrige(ctx, alvo: Path, exercicio, inicio: float,
             ajuda: bool = True) -> bool | None:
-    """Grades the answer that is in `alvo`. `None` if it does not exist yet.
+    """Grades the answer that is in `alvo`. `None` if there is none to read.
 
     Without `ajuda`, as in an exam, only the verdict: no hint, no explanation,
     and nothing noted down as shown.
     """
     from .ui import screens
 
-    if not alvo.is_file():
+    try:
+        codigo = le_texto(alvo)
+    except NaoSeLe as erro:
+        ctx.canvas().text(ctx.palette.amber(nao_li(erro))).show(clear=False)
+        return None
+    except (FileNotFoundError, NotADirectoryError):
         onde = shlex.quote(str(alvo))
         print(" " + ctx.palette.amber(L(
             f"Ainda não há resposta: cria {onde}",
             f"There is no answer yet: create {onde}",
             f"Pas encore de réponse : crée {onde}")))
         return None
-    relatorio, gravado = avalia(ctx, exercicio,
-                                alvo.read_text(errors="replace"),
+    relatorio, gravado = avalia(ctx, exercicio, codigo,
                                 time.monotonic() - inicio)
     passou = relatorio.resolvido
     canvas = ctx.canvas()
@@ -1522,8 +1553,7 @@ def _responde(ctx, corrida: _Corrida, linha: str) -> bool:
 
 
 def _mostra_o_enunciado(corrida: _Corrida) -> None:
-    print((corrida.sessao.pasta / "subject" / "subject.txt").read_text(
-        encoding="utf-8", errors="replace"))
+    print(le_texto(corrida.sessao.pasta / "subject" / "subject.txt"))
 
 
 def _faz(ctx, args, corrida: _Corrida) -> int:

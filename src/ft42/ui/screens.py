@@ -21,6 +21,7 @@ from pathlib import Path
 
 from .. import rendu
 from ..core import jail, ranks
+from ..core.gravar import NaoSeLe, le, le_texto
 from ..core.idioma import L
 from ..core.curriculum import Level
 from ..core.verdict import Report
@@ -1433,7 +1434,7 @@ class Exercise(nav.Base):
                 "tentative. Modifie-le, enregistre et appuie sur entrée."),
                 onde)
         try:
-            resposta = alvo.read_text(errors="replace")
+            resposta = le_texto(alvo)
         except FileNotFoundError:
             #: With no folder, the card already says what is wrong.
             return _ao_topo("" if self.sem_pasta else L(
@@ -1444,6 +1445,8 @@ class Exercise(nav.Base):
                 "Pas encore de réponse : ce fichier n'existe pas. "
                 "Enregistre-le dans ton éditeur et appuie encore sur entrée."),
                 onde)
+        except NaoSeLe as erro:
+            return _ao_topo(rendu.nao_li(erro), onde)
         except OSError as erro:
             motivo = erro.strerror or erro
             return _ao_topo(L(f"Não consegui ler esse ficheiro: {motivo}.",
@@ -1745,9 +1748,16 @@ def _nome_do_editor() -> str | None:
     return truncate(torna_visivel(Path(comando[0]).name), 16) if comando else ""
 
 
-def _conteudo(alvo: Path) -> bytes | None:
+def _conteudo(alvo: Path) -> bytes | tuple | None:
+    """What is in the file, to see whether it changed. Of one too big to read,
+    the size and the time it was saved."""
     try:
-        return alvo.read_bytes() if alvo.is_file() else None
+        return le(alvo) if alvo.is_file() else None
+    except NaoSeLe:
+        with suppress(OSError):
+            info = alvo.stat()
+            return info.st_size, info.st_mtime_ns
+        return None
     except OSError:
         return None
 

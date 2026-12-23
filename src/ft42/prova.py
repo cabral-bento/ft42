@@ -19,7 +19,7 @@ import time
 from contextlib import suppress
 from pathlib import Path
 
-from .core.gravar import grava
+from .core.gravar import grava, le
 
 FICHEIRO = ".exame.json"
 
@@ -56,7 +56,7 @@ class Prova:
     def le(cls, pasta: Path) -> Prova | None:
         """The exam in the folder. `None` if there is none that can be read."""
         try:
-            dados = json.loads((pasta / FICHEIRO).read_text(encoding="utf-8"))
+            dados = json.loads(le(pasta / FICHEIRO))
         except (OSError, ValueError, RecursionError):
             return None
         if not isinstance(dados, dict):
