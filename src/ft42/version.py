@@ -3,12 +3,16 @@
 A single source of truth: `ft42 --versao`, `doctor` and the README read from here.
 """
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 
 #: What changed, from newest to oldest. Each line is a phase of the plan in
 #: docs/ROADMAP.md. The strings themselves are the Portuguese changelog shown to
 #: the user (CHANGELOG_EN below is the English one), so they are product content.
 CHANGELOG = (
+    ("2.0.1", "59 exercícios deixam de aceitar uma resposta errada que antes "
+              "passava (28 de Makefile e shell, 16 de C, 15 de Python); em 11 "
+              "do rank 01 de C, a memória que ficou por libertar passa a "
+              "contar como erro; onde a verificação é nova, o enunciado di-lo"),
     ("2.0.0", "os comandos e as flags passam a ter so nome ingles -- os "
               "aliases bilingues sairam (ft42 rendu, percurso, --versao, ... "
               "deixam de funcionar), mas o conteudo e a ajuda continuam nas "
@@ -116,6 +120,10 @@ CHANGELOG = (
 #: The English changelog, by version. Portuguese stays in `CHANGELOG`, which is
 #: the original; French falls back to English.
 CHANGELOG_EN = {
+    "2.0.1": "59 exercises no longer accept a wrong answer that used to pass "
+             "(28 Makefile and shell, 16 C, 15 Python); in 11 of the rank 01 "
+             "C exercises, memory you never free now counts as an error; "
+             "where the check is new, the statement says so",
     "2.0.0": "commands and flags now have English names only -- the bilingual "
              "aliases are gone (ft42 rendu, percurso, --versao, ... no longer "
              "work), but the content and help stay in all three languages; "
