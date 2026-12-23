@@ -24,8 +24,8 @@ from ft42.core.cpack import load_c_pack  # noqa: E402
 PACK = {e.id: e for e in load_c_pack()}
 
 #: One function calling itself twice with no `;` between: the order in which C
-#: evaluates arguments is up to the compiler.
-ORDEM_POR_DECIDIR = re.compile(r"\b(\w+)\([^;]*\b\1\(")
+#: evaluates arguments is up to the compiler. With `&&` or `||` it is not.
+ORDEM_POR_DECIDIR = re.compile(r"\b(\w+)\((?:(?!&&|\|\|)[^;])*\b\1\(")
 
 LISTA = '#include <stdlib.h>\n#include "lista.h"\n'
 
