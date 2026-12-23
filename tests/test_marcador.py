@@ -208,9 +208,9 @@ def test_watch_segue_o_exercicio_aberto(ctx, pasta, drill, capsys,
     assert (pasta / ".sessao.json").read_text() == sessao
 
 
-def test_o_rendu_mostra_o_enunciado_certo(ctx, pasta, drill, monkeypatch):
-    """With `rendu>` open, `subject` read whatever was in the folder and
-    `grademe` graded something else."""
+def test_o_drill_mostra_o_enunciado_certo(ctx, pasta, drill, monkeypatch):
+    """With it open, `subject` read whatever was in the folder and `grademe`
+    graded something else."""
     def abre_no_menu():
         rendu.prepara(ctx, pasta, ctx.by_id[OUTROS[0]])
 
@@ -239,6 +239,7 @@ def test_o_rendu_mostra_o_enunciado_certo(ctx, pasta, drill, monkeypatch):
     assert seguinte != DA_SESSAO
     assert "Assignment name : first_word" in out
     assert f"Assignment name : {titulo}" in out
+    assert f"The session is already at {titulo}" in out
     assert "Assignment name : ft_strcpy" not in out
     assert tentativas(ctx, DA_SESSAO) == 1
 
@@ -451,7 +452,7 @@ def test_disco_cheio_nao_fecha_a_aplicacao(ctx, pasta, monkeypatch, capsys):
     assert len(vistos) == 3, "a aplicação fechou"
     assert vistos[1].onde("Could not use")
 
-    #: `rendu>` too: the same command works again when there is space.
+    #: The session too: the same command works again when there is space.
     comandos = iter(["next", "next", "quit"])
     limite = disco_cheio()
 

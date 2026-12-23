@@ -231,8 +231,8 @@ def test_uma_sessao_do_rank_06_continua(abre_ctx, drill, casa, monkeypatch):
     monkeypatch.setattr("builtins.input", lambda *_: "q")
     codigo, saiu = drill(ctx)
     assert codigo == 0
-    assert any("ainda não prepara este exame" in l for l in saiu)
-    assert any(l.startswith(" mini_serv") for l in saiu)
+    assert "ainda não prepara este exame" in " ".join(" ".join(saiu).split())
+    assert any("mini_serv.c" in l for l in saiu)
     assert rendu.em_subject(pasta)[0] == MINI
 
 

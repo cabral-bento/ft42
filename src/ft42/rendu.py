@@ -20,10 +20,12 @@ that, if it is still the same; otherwise the folder just changes name. Whoever
 fails fixes what is missing, instead of rewriting everything; whoever
 leaves and comes back tomorrow carries on where they were.
 
-Grading (`grademe`, or just enter) compiles and runs the answer against the
-reference, like the rest of ft42 — cases, allowed functions, sanitizer. Pass:
-congratulations, the explanation, and the next exercise appears in `subject/`.
-Fail: what was expected and what came, and the same exercise stays waiting.
+The exercise opens on the menu's screen (`ui/screens.py`), where enter, or
+`grademe`, compiles and runs the answer against the reference, like the rest of
+ft42 — cases, allowed functions, sanitizer. Pass: the explanation, and the next
+exercise appears in `subject/`. Fail: what was expected and what came, and the
+same exercise stays waiting. Here there is the session that decides which one
+is next, and what runs once and exits.
 
 The modes say **which** exercise comes next:
 
@@ -76,13 +78,15 @@ TRILHOS = ("exame", "make", "python")
 #: `--grade` grades the exercise the person is looking at.
 MARCADOR = ".ft42.json"
 
-#: What is typed at `rendu>`, besides `status`.
-CORRIGE = ("", "g", "grademe", "grade")
-SALTA = (keys.LETRAS[keys.Act.SKIP], "next", "skip", "seguinte")
-ENUNCIADO = ("subject", "enunciado")
-SAI = (keys.LETRAS[keys.Act.QUIT], "quit", "exit", "sair")
-#: It skipped until version 2.0.0, and does nothing now.
-SALTAVA = "n"
+#: The examshell's words, whole, on the screen of an exercise. Its keys do the
+#: same; `finish` is one of them.
+CORRIGE = ("grademe", "grade")
+SALTA = ("next", "skip", "seguinte", "suivant")
+ENUNCIADO = ("subject", "enunciado", "sujet", "énoncé")
+ESTADO = ("status",)
+SAI = ("quit", "exit", "sair", "quitter")
+#: One letter graded too, until the screens took the place of that prompt.
+CORRIGIA = "g"
 
 #: After how many days a solved exercise comes back in review.
 DIAS_REVISAO = 3
@@ -412,10 +416,9 @@ def _enunciado(exercicio, alvo: Path, pasta: Path) -> str:
     if permitidas:
         rodape.append(L("Funções permitidas: ", "Allowed functions: ",
                         "Fonctions autorisées : ") + ", ".join(permitidas))
-    rodape.append(L(f"Para corrigir: `grademe` na sessão, ou `{corrige}`.",
-                    f"To grade: `grademe` in the session, or `{corrige}`.",
-                    f"Pour corriger : `grademe` dans la session, ou "
-                    f"`{corrige}`."))
+    rodape.append(L(f"Para corrigir: enter no ft42, ou `{corrige}`.",
+                    f"To grade: enter in ft42, or `{corrige}`.",
+                    f"Pour corriger : entrée dans ft42, ou `{corrige}`."))
     return (f"{exercicio.title}\n\n{exercicio.statement.strip()}\n"
             + "\n".join(rodape) + "\n")
 
@@ -873,44 +876,42 @@ def _continua(sessao: Sessao) -> str:
              f"La session `ft42 drill` en est toujours à `{sessao.actual}`.")
 
 
-def _ajuda(ctx) -> None:
-    canvas, salta, sai = ctx.canvas(), SALTA[0], SAI[0]
-    canvas.text(ctx.palette.grey(L(
-        "grademe (ou enter) corrige · subject mostra o enunciado · "
-        f"{salta} (ou next) salta · status · {sai} (ou quit) sai",
-        "grademe (or enter) grades · subject shows the statement · "
-        f"{salta} (or next) skips · status · {sai} (or quit) exits",
-        "grademe (ou entrée) corrige · subject affiche l'énoncé · "
-        f"{salta} (ou next) passe · status · {sai} (ou quit) quitte")),
-        indent="  ")
-    canvas.show(clear=False)
+def _do_rank(ctx, pasta: Path, rank: ranks.Rank) -> tuple[list[str], str]:
+    """What this rank does not have here, and the command to go instead."""
+    linhas = ranks.aviso(rank, ctx.lang).splitlines()
+    if rank.lingua == "python":
+        return [*linhas, ctx.t("rank.treina_python")], \
+            _comando("--track python", pasta)
+    if rank.lingua:
+        return linhas, _comando(f"--rank {rank.numero}", pasta)
+    return [*linhas, ctx.t("rank.so_o_mini_serv")], \
+        f"ft42 shell {ranks.MINI_SERV}"
 
 
 def _avisa_do_rank(ctx, pasta: Path, rank: ranks.Rank) -> None:
-    """What this rank does not have here, and where to go instead."""
     canvas = ctx.canvas()
     canvas.blank()
-    for linha in ranks.aviso(rank, ctx.lang).splitlines():
+    linhas, comando = _do_rank(ctx, pasta, rank)
+    for linha in linhas:
         canvas.text(linha, indent="  ")
-    if rank.lingua == "python":
-        canvas.text(ctx.t("rank.treina_python"), indent="  ")
-        comando = _comando("--track python", pasta)
-    elif rank.lingua:
-        comando = _comando(f"--rank {rank.numero}", pasta)
-    else:
-        canvas.text(ctx.t("rank.so_o_mini_serv"), indent="  ")
-        comando = f"ft42 shell {ranks.MINI_SERV}"
     #: Whole, on its own line: it is to be copied.
     canvas.raw("    " + ctx.palette.amber(comando))
     canvas.blank().show(clear=False)
 
 
+def resolvidos(feitos: int, total: int) -> str:
+    return f"{feitos}/{total} " + L("resolvidos", "solved", "résolus")
+
+
+def completa() -> str:
+    return L("Não há mais exercícios nesta sessão: está completa.",
+             "There are no more exercises in this session: it is complete.",
+             "Il n'y a plus d'exercices dans cette session : elle est "
+             "complète.")
+
+
 def _acabou(ctx) -> None:
-    print(" " + ctx.palette.green(L(
-        "Não há mais exercícios nesta sessão: está completa.",
-        "There are no more exercises in this session: it is complete.",
-        "Il n'y a plus d'exercices dans cette session : elle est "
-        "complète.")))
+    print(" " + ctx.palette.green(completa()))
 
 
 # ---------------------------------------------------------------------------
@@ -1046,15 +1047,19 @@ def despede(ctx) -> None:
         print(dito)
 
 
-def _o_exame_continua(ctx, prova: Prova) -> None:
-    """For whoever leaves it, or trains in the middle of it."""
-    canvas = ctx.canvas()
+def _exame_continua(prova: Prova) -> str:
     falta, fim = tempo(prova.restam), hora(prova.fim)
-    canvas.text(L(
+    return L(
         f"O exame continua, e acaba às {fim}, daqui a {falta}. Para voltar:",
         f"The exam goes on, and ends at {fim}, {falta} from now. To come back:",
         f"L'examen continue, et finit à {fim}, dans {falta}. Pour y "
-        "revenir :"), indent="  ")
+        "revenir :")
+
+
+def _o_exame_continua(ctx, prova: Prova) -> None:
+    """For whoever leaves it, or trains in the middle of it."""
+    canvas = ctx.canvas()
+    canvas.text(_exame_continua(prova), indent="  ")
     canvas.raw("    " + ctx.palette.amber(
         comando_do_exame(prova.rank, prova.pasta)))
     canvas.blank().show(clear=False)
@@ -1114,6 +1119,8 @@ class _Corrida:
         """ft42's folder when this began: `segue_a_pasta` compares."""
         self.por_gravar = False
         """This one passed in the exam, and only writing it down is missing."""
+        self.ditos: list[str] | None = None
+        """What there is to say, for a screen to show. Without it, printed."""
 
     @property
     def da_sessao(self) -> bool:
@@ -1148,7 +1155,19 @@ class _Corrida:
         self.sessao.guarda()
         self.abre(exercicio)
 
+    def diz(self) -> str:
+        """What was left to say, once."""
+        ditos, self.ditos = self.ditos, []
+        return "\n\n".join(ditos or ())
+
     def _diz_onde_ficou(self, lado: Path) -> None:
+        if self.ditos is not None:
+            self.ditos.append(L(
+                f"Rever é fazer de novo. A tua resposta antiga está em `{lado}`.",
+                f"Reviewing is doing it again. Your old answer is in `{lado}`.",
+                f"Réviser, c'est refaire. Ton ancienne réponse est dans "
+                f"`{lado}`."))
+            return
         onde = shlex.quote(str(lado))
         print(" " + self.ctx.palette.amber(L(
             f"Rever é fazer de novo. A tua resposta antiga está em\n   {onde}",
@@ -1166,20 +1185,26 @@ class _Corrida:
         if not preparado(pasta, exercicio,
                          resposta(pasta, exercicio, respostas)):
             onde = prepara(self.ctx, pasta, exercicio, respostas)
-            if onde is not None:
+            if onde is not None and self.ditos is not None:
+                self.ditos.append(guardada(onde))
+            elif onde is not None:
                 print(" " + self.ctx.palette.amber(guardada(onde)))
 
-    def segue_a_pasta(self) -> None:
+    def _muda_de_pasta(self) -> bool:
         """The answers may have changed folder in another terminal, and what
         was written from then on in the old one would not be seen again. Not
         with an exam running: then it does not change."""
         nova = getattr(self.ctx, "pasta", self.pasta)
         if nova == self.pasta:
-            return
+            return False
         self.pasta = nova
         actual, self.sessao = self.sessao.actual, Sessao(nova)
         self.sessao.actual = self.sessao.actual or actual
-        self.anuncia()
+        return True
+
+    def segue_a_pasta(self) -> None:
+        if self._muda_de_pasta():
+            self.anuncia()
 
     def _rele(self) -> None:
         """The session may have moved on in another terminal (`--grade` in vim)."""
@@ -1189,19 +1214,26 @@ class _Corrida:
                 and disco.actual in {e.id for e in self.conjunto}:
             minha.actual = disco.actual
 
-    def garante(self) -> None:
-        """Before showing or grading: `subject/` is this session's exercise.
-
-        The folder is shared. The menu may have opened another exercise there,
-        and `subject` showed that one's statement while grading this one.
-        """
-        self.segue_a_pasta()
+    def segue_a_sessao(self):
+        """The exercise the session is at, for a screen that is open on this
+        one: `--grade` in vim may have moved it on."""
+        self._muda_de_pasta()
         self._rele()
-        if self.da_sessao:
-            self.abre(self.actual)
-        else:
-            self.abre(self.ctx.by_id[self.sessao.actual])
-            self.anuncia()
+        onde = self.ctx.by_id.get(self.sessao.actual)
+        if onde not in self.conjunto:
+            #: The session of another folder. This screen's goes on by itself.
+            self.sessao.actual = self.actual.id
+            return self.actual
+        return onde
+
+    def situacao(self) -> str:
+        """`status`: how far the session is, on one line."""
+        feitos = sum(1 for e in self.conjunto if _resolvido(self.ctx, e))
+        rank = f" {self.sessao.rank}" if self.sessao.rank else ""
+        modo = {"revisao": " · --review", "fraquezas": " · --weak",
+                "aleatorio": " · --random"}.get(self.sessao.modo, "")
+        return f"{self.sessao.trilho}{rank} · " \
+            + resolvidos(feitos, len(self.conjunto)) + modo
 
     def anuncia(self) -> None:
         _anuncia(self.ctx, self.sessao, self.actual, self.conjunto, self.prova)
@@ -1410,6 +1442,7 @@ def vigia(corrida: _Corrida, pausa: float = 1.0,
 def cmd_rendu(ctx, args) -> int:
     """`ft42 drill`. With `--grade`, 1 is «it failed»: what the system did not
     let ft42 read or write is 2, as when there is nothing to grade."""
+    ctx.message = ""
     try:
         return _drill(ctx, args)
     except OSError as erro:
@@ -1418,6 +1451,17 @@ def cmd_rendu(ctx, args) -> int:
         ctx.canvas().text(ctx.palette.amber(nao_abri(
             erro, Path(os.fsdecode(erro.filename))))).show(clear=False)
         return 2
+    finally:
+        #: It was for a screen, and none opened.
+        if ctx.message:
+            ctx.canvas().text(ctx.message, indent="  ").blank().show(
+                clear=False)
+            ctx.message = ""
+
+
+def _para_o_ecra(ctx, *ditos: str) -> None:
+    """Said under the first screen: printed, that screen would cover it."""
+    ctx.message = "\n\n".join(filter(None, (ctx.message, *ditos)))
 
 
 def _drill(ctx, args) -> int:
@@ -1427,9 +1471,7 @@ def _drill(ctx, args) -> int:
             and not (args.grade or args.watch or args.status or args.next):
         from .ui.definicoes import dois_sitios
 
-        dito = dois_sitios()
-        if dito:
-            ctx.canvas().text(dito, indent="  ").blank().show(clear=False)
+        _para_o_ecra(ctx, dois_sitios())
     sessao = Sessao(pasta)
     escolheu = bool(args.track or args.rank or _modo_pedido(args))
     uma_vez = args.grade or args.watch or args.status or args.next
@@ -1440,7 +1482,9 @@ def _drill(ctx, args) -> int:
         and (prova.a_decorrer or uma_vez))
     #: The exam's own screen says it, and what is printed here goes under it.
     acabou = "" if no_exame and not uma_vez else sessao.deixa_o_exame()
-    if acabou:
+    if acabou and not uma_vez:
+        _para_o_ecra(ctx, acabou)
+    elif acabou:
         ctx.canvas().text(acabou, indent="  ").blank().show(clear=False)
     if no_exame:
         return _exame(ctx, args, sessao)
@@ -1471,19 +1515,26 @@ def _drill(ctx, args) -> int:
         #: With no language there is nothing to prepare: it does not start one.
         #: A session that already exists goes on.
         parado = nova and not do_rank.lingua
-        if parado or not (args.grade or args.watch or args.next):
+        if parado or args.status:
             _avisa_do_rank(ctx, pasta, do_rank)
+        elif not uma_vez:
+            linhas, comando = _do_rank(ctx, pasta, do_rank)
+            _para_o_ecra(ctx, " ".join((*linhas, f"`{comando}`")))
         if parado:
             return 2 if args.grade else 1
     sessao.trilho, sessao.rank = trilho, rank
     if args.minutes is not None:
         #: Without `--exam` the clock does not exist: ignoring it silently made
         #: one believe they were practising against the clock.
-        print("  " + ctx.palette.amber(L(
+        dito = L(
             "--minutes só conta com --exam; esta sessão não tem relógio.",
             "--minutes only counts with --exam; this session has no clock.",
             "--minutes ne compte qu'avec --exam ; cette session n'a pas de "
-            "chrono.")))
+            "chrono.")
+        if uma_vez:
+            print("  " + ctx.palette.amber(dito))
+        else:
+            _para_o_ecra(ctx, dito)
     if nova:
         sessao.modo = pedido or "ordem"
         sessao.revista, sessao.desde = "", 0
@@ -1500,6 +1551,12 @@ def _drill(ctx, args) -> int:
     if actual is None or actual not in conjunto \
             or not uma_vez and actual.id == ctx.no_exame():
         actual = proximo(ctx, sessao, conjunto)
+    elif not uma_vez and not revendo and _resolvido(ctx, actual):
+        #: Solved from the menu. With nothing after it, it opens all the same.
+        seguinte = proximo(ctx, sessao, conjunto, depois_de=actual)
+        if seguinte is None:
+            _para_o_ecra(ctx, completa())
+        actual = seguinte or actual
     if actual is None:
         if sessao.modo == "revisao":
             print(" " + L(
@@ -1520,6 +1577,8 @@ def _drill(ctx, args) -> int:
         return 0
 
     corrida = _Corrida(ctx, sessao, conjunto, actual)
+    if not uma_vez:
+        corrida.ditos = []
     if nova or sessao.actual != actual.id \
             or not preparado(pasta, actual) \
             or revendo and not _ja_a_rever(ctx, sessao, actual):
@@ -1527,12 +1586,53 @@ def _drill(ctx, args) -> int:
     else:
         sessao.guarda()
 
-    if prova is not None and prova.a_decorrer and not prova.expirou \
-            and not (args.grade or args.watch or args.next):
-        _o_exame_continua(ctx, prova)
+    a_meio = prova is not None and prova.a_decorrer and not prova.expirou
     if uma_vez:
+        if a_meio and args.status:
+            _o_exame_continua(ctx, prova)
         return _faz(ctx, args, corrida)
-    return _interactiva(ctx, corrida)
+    if a_meio:
+        _para_o_ecra(ctx, f"{_exame_continua(prova)} "
+                          f"`{comando_do_exame(prova.rank, prova.pasta)}`")
+    _para_o_ecra(ctx, corrida.diz())
+    return _abre_a_sessao(ctx, corrida, not getattr(args, "no_clear", False))
+
+
+def _abre_a_sessao(ctx, corrida: _Corrida, clear: bool) -> int:
+    """The session's exercise, where the menu would open it: going back leads
+    to its rank or its track, and to the menu."""
+    from . import app
+    from .ui import screens
+
+    trilho, rank = corrida.sessao.trilho, corrida.sessao.rank
+    titulo = {nome: titulo for nome, titulo, _ in app.TRACK_SPECS}
+    return app.run(ctx, screens.Home(), clear, (
+        screens.EcraRank(rank) if ranks.do(rank)
+        else screens.Track(trilho, titulo.get(trilho, trilho)),
+        screens.ExercicioDaSessao(corrida)))
+
+
+def da_sessao(ctx, exercicio) -> _Corrida | None:
+    """The session, if this is the exercise it is at: carrying on with it is
+    carrying on with what `--review` or `--random` asked for."""
+    sessao = Sessao(ctx.pasta)
+    if sessao.era_exame or sessao.actual != exercicio.id \
+            or exercicio.id == ctx.no_exame():
+        return None
+    conjunto = _conjunto(ctx, sessao.trilho or "exame",
+                         _normaliza_rank(sessao.rank))
+    if exercicio not in conjunto:
+        return None
+    corrida = _Corrida(ctx, sessao, conjunto, exercicio)
+    corrida.ditos = []
+    return corrida
+
+
+def a_rever(ctx, exercicio) -> bool:
+    """Whether this one is solved, and being done again for the review."""
+    sessao = Sessao(ctx.pasta)
+    return sessao.modo == "revisao" and sessao.actual == exercicio.id \
+        and _ja_a_rever(ctx, sessao, exercicio)
 
 
 def _nao_ha(ctx, rank: str) -> int:
@@ -1620,66 +1720,6 @@ def abre_o_exame(ctx, rank: str, minutos: int | None, clear: bool,
         *((screens.EcraRank(rank),) if ranks.do(rank) else ()),
         screens.AntesDoExame(rank, minutos) if pergunta or prova is None
         else screens.abre(ctx, ctx.by_id[prova.actual])))
-
-
-def _interactiva(ctx, corrida: _Corrida) -> int:
-    """`rendu>`, like the examshell's."""
-    corrida.anuncia()
-    _ajuda(ctx)
-    while True:
-        try:
-            linha = input("  rendu> ").strip().lower()
-        except (EOFError, KeyboardInterrupt):
-            print()
-            return 0
-        if linha in SAI:
-            return 0
-        try:
-            if not _responde(ctx, corrida, linha):
-                return 0
-        except OSError as erro:
-            corrida.queixa(erro)
-
-
-def _responde(ctx, corrida: _Corrida, linha: str) -> bool:
-    """One command of the `rendu>` session. False when it is over."""
-    antes = corrida.actual
-    if linha in CORRIGE:
-        corrida.garante()
-        return corrida.avanca(bool(corrida.corrige()))
-    if linha in SALTA:
-        corrida.garante()
-        if corrida.actual is not antes:
-            return True  # another terminal had already moved on, and it was said
-        seguinte = corrida.seguinte()
-        if seguinte is not None:
-            #: The letter showed the statement until version 2.0.0.
-            print(" " + L(
-                f"Saltaste {antes.title}; o que escreveste fica guardado. "
-                f"`{ENUNCIADO[0]}` mostra o enunciado.",
-                f"You skipped {antes.title}; what you wrote is kept. "
-                f"`{ENUNCIADO[0]}` shows the statement.",
-                f"Tu as passé {antes.title} ; ce que tu as écrit est gardé. "
-                f"`{ENUNCIADO[0]}` affiche l'énoncé."))
-            corrida.muda_para(seguinte)
-        corrida.anuncia()
-    elif linha in ENUNCIADO:
-        corrida.garante()
-        _mostra_o_enunciado(corrida)
-    elif linha == "status":
-        corrida.garante()
-        if corrida.actual is antes:
-            corrida.anuncia()
-    else:
-        if linha == SALTAVA:
-            print("  " + ctx.t("erro.tecla_antiga", nome=linha, agora=SALTA[0],
-                               faz=ctx.t("tecla.saltar")).replace("**", ""))
-        _ajuda(ctx)
-    return True
-
-
-def _mostra_o_enunciado(corrida: _Corrida) -> None:
-    print(le_texto(corrida.sessao.pasta / "subject" / "subject.txt"))
 
 
 def _faz(ctx, args, corrida: _Corrida) -> int:

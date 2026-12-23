@@ -597,10 +597,11 @@ def test_a_pasta_guardada_desapareceu(casa):
 def test_o_drill_aberto_segue_a_pasta(casa, ctx):
     velha = antiga(casa)
     with ft42(casa, "drill") as s:
-        s.le(lambda vt: "rendu>" in vt.linha_do_cursor())
+        s.le()
         trabalho.muda(ctx, casa / NOVA)
-        s.linha("status", pronto=lambda vt: "rendu>" in vt.linha_do_cursor()
-                and vt.onde("ft42/work/rendu/ft_strlen"))
+        s.linha("status")
+        assert s.vt.onde("ft42/work/rendu/ft_strlen"), \
+            "\n".join(s.vt.linhas())
     assert velha.is_dir()
 
 

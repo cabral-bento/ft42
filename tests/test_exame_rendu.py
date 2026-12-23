@@ -19,6 +19,7 @@ import pytest
 
 from ft42 import app, cli, prova, rendu
 from ft42.cli import build_parser
+from ft42.ui import screens
 from test_cartao import CERTO, ERRADO, Corretor, abre_ctx, casa  # noqa: F401
 from test_marcador import disco_cheio
 
@@ -62,7 +63,7 @@ def pasta(casa):  # noqa: F811
 def drill(capsys, monkeypatch):
     """`ft42 drill <args>`: the code, and what it said on one line.
 
-    `passos` is what is typed at `rendu>`, with functions for what happens
+    `passos` is what is typed on the screens, with functions for what happens
     between one line and the next.
     """
     def corre(ctx, *args, passos=(), chegou=None):
@@ -163,7 +164,8 @@ def test_treinar_nao_apaga_o_exame(abre_ctx, drill, pasta, relogio):
     alvo = rendu.em_subject(pasta)[1]
     alvo.write_text(CERTO)
     codigo, saiu = drill(ctx, passos=["", "next", "status", "q"])
-    assert codigo == 0 and "passou 17/17" in saiu and "⏱" not in saiu
+    assert codigo == 0 and "resolvido, 17/17 casos" in saiu
+    assert "exam-1/" not in saiu
     assert "O exame continua" in saiu and "ft42 exam --rank 02" in saiu
     assert drill(ctx, "--next")[0] == 0 and drill(ctx, "--grade")[0] == 2
     assert (exame(pasta), somas(pasta / "exam-1")) == (guardado, respostas)
@@ -273,11 +275,13 @@ def test_grade_e_watch_avancam_o_exame(abre_ctx, drill, pasta, relogio):
     assert len(tentativas(ctx)) == 5
 
 
-def test_o_tempo_de_cada_tentativa(abre_ctx, drill, pasta, relogio):
-    """Every enter at `rendu>` started counting again, and all took zero."""
+def test_o_tempo_de_cada_tentativa(abre_ctx, drill, pasta, relogio,
+                                   monkeypatch):
+    """Every enter started counting again, and all took zero."""
     ctx = abre_ctx()
     agora = [100.0]
     relogio.monotonic = lambda: agora[0]
+    monkeypatch.setattr(screens, "time", relogio)
 
     def pensa():
         agora[0] += 90
@@ -770,7 +774,8 @@ def test_sessoes_antigas_passam_a_treino(abre_ctx, drill, pasta, relogio,
     linha = "O exame da versão anterior acabou"
     codigo, saiu = drill(ctx, passos=["q"])
     assert codigo == 0 and (linha in saiu) == avisa
-    assert f" {e.title} · " in f" {saiu}" and "⏱" not in saiu
+    assert f"Ficaste em {e.title}" in ctx.ao_sair
+    assert "exam-1/" not in saiu and ("⏱" in saiu) == com_exame
     assert rendu.em_subject(pasta) == (eid, rendu.resposta(pasta, e))
     guardada = json.loads((pasta / ".sessao.json").read_text())
     assert guardada == {"trilho": "exame", "rank": eid[6:8], "actual": eid,

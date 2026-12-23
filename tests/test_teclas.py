@@ -519,7 +519,8 @@ def test_uma_pagina_escolhida_na_pesquisa_abre(abre, lang):
 
 
 def test_drill_salta_com_s(abre, monkeypatch, capsys):
-    """The letters of `rendu>` are the table's, and the old one says so."""
+    """The letters are the menu's, `rendu>` had others: the ones that do
+    nothing now say which key does it."""
     from ft42.cli import build_parser
 
     ctx = abre()
@@ -533,11 +534,11 @@ def test_drill_salta_com_s(abre, monkeypatch, capsys):
         return rendu.Sessao(ctx.pasta).actual, capsys.readouterr().out
 
     primeiro, saiu = corre()
-    assert "s (ou next) salta" in saiu and "q (ou quit) sai" in saiu
-    ficou, saiu = corre("n")
-    assert ficou == primeiro and "em vez de 'n' é s (saltar)" in saiu
+    assert "s saltar" in " ".join(saiu.split()) and "rendu>" not in saiu
+    ficou, saiu = corre("g")
+    assert ficou == primeiro and "Para corrigir: enter" in saiu
     segundo, saiu = corre("s")
     assert segundo not in ("", primeiro)
-    assert f"Saltaste {ctx.by_id[primeiro].title}; o que escreveste" in saiu
+    assert f"Saltaste {ctx.by_id[primeiro].title}." in saiu
     ficou, saiu = corre("subject")
     assert ficou == segundo and ctx.by_id[segundo].title in saiu

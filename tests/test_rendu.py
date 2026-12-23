@@ -158,8 +158,8 @@ def test_a_sessao_interactiva(capsys, tmp_path, pasta, monkeypatch):
     monkeypatch.setattr(sys, "stdin", io.StringIO("subject\ngrademe\nquit\n"))
     codigo, out = _corre(capsys, tmp_path, pasta)
     assert codigo == 0
-    assert "Assignment name" in out
-    assert "Well done" in out
+    assert "Assignment name" in out and "rendu>" not in out
+    assert "✔ correct — first_word solved" in out
 
 
 def test_o_broken_gnl_comeca_com_o_ficheiro_partido(capsys, tmp_path, pasta):

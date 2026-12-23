@@ -410,7 +410,7 @@ def test_o_treino_salta_por_cima_do_exame(abre_ctx, falta):  # noqa: F811
         assert ctx.next_exercise() is None
 
 
-def test_o_rendu_nao_treina_o_do_exame(abre_ctx, relogio,  # noqa: F811
+def test_o_drill_nao_treina_o_do_exame(abre_ctx, relogio,  # noqa: F811
                                        drill, pasta):  # noqa: F811
     """`ft42 drill` was at the exercise that the exam then drew."""
     ctx = abre_ctx()
@@ -511,8 +511,8 @@ def test_sem_ajuda_no_exercicio_em_curso(abre_ctx, casa, relogio,  # noqa: F811
     assert ctx.progress._conn.execute(
         "SELECT count(*) FROM revealed").fetchone()[0] == 0
 
-    #: Trained, once it is not the one in progress: that is what the sentinels
-    #: are for.
+    #: Trained, once the exam is over: that is what the sentinels are for.
+    prova.Prova.le(pasta).termina()
     for falhas, tecla, ajuda in ((1, "h", "pista"), (2, "y", "solução")):
         for _ in range(falhas):
             ctx.progress.record(eid, passed=False)

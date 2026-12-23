@@ -743,8 +743,8 @@ def test_abrir_um_exame_no_menu_nao_estraga_a_sessao_do_drill(
 
     subject = trabalho.usual() / "subject" / "subject.txt"
     #: Nor the exam in progress, which is another file.
-    #: At `rendu>` nothing is typed; the exam's screen asks for an enter, to
-    #: start it and to go back to it.
+    #: The session opens at its exercise; the exam's screen asks for an enter,
+    #: to start it and to go back to it.
     for args, ficheiro, passos in (
             (["drill", "--rank", "03"], ".sessao.json", ()),
             (["exam"], ".exame.json", ("",))):

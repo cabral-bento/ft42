@@ -411,7 +411,8 @@ class Context:
         One with a file counts from when it was opened, by the marker in
         `subject/`: whoever left to write the answer comes back to it. A shell
         one leaves nothing there, and counts from its last attempt. If it is
-        solved, the one after it; with neither, what the ladder proposes.
+        solved, the one after it, unless `--review` opened it to be done
+        again; with neither, what the ladder proposes.
 
         A skip counts too, until ft42 closes: what was skipped is not proposed
         again right away.
@@ -434,7 +435,8 @@ class Context:
                                    else self.exercises) if e.id != no_exame}
         abertos = [a for a in abertos if a[1] in daqui]
         ultimo = daqui[max(abertos, key=lambda a: a[0])[1]] if abertos else None
-        if ultimo and self.progress.stats(ultimo.id).solved:
+        if ultimo and self.progress.stats(ultimo.id).solved \
+                and not (track is None and rendu.a_rever(self, ultimo)):
             ultimo = self.next_after(ultimo, fila)
         if ultimo is None or ultimo.id not in daqui:
             return por_fazer[0] if por_fazer else self.next_exercise(track)
