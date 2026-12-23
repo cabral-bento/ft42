@@ -16,7 +16,8 @@ The prototype is:
     void	*ft_calloc(size_t count, size_t size);
 
 Allocate memory for `count` elements of `size` bytes **and set it all to zero**.
-Return `NULL` if the allocation fails.'''
+Return `NULL` if the allocation fails, or if `count * size` does not fit in a
+`size_t`.'''
 hints = ['''The total is `count * size`, and that multiplication can overflow.''', '''Set the bytes to zero with a loop: you cannot use `memset`.''', '''Check `malloc`'s return before writing into it.''']
 explanation = '''
 Three things `calloc` does that `malloc` does not, and the third is the one nobody
@@ -28,8 +29,8 @@ writes:
 
 **It protects the multiplication.** `count * size` with large values overflows,
 and the result is a small number: `malloc` gives a tiny block and your code
-writes outside it. `ft_calloc(SIZE_MAX, 2)` without the guard allocates **1
-byte**. It is a security flaw with a name — *integer overflow* — and that is why
+writes outside it. `ft_calloc(SIZE_MAX / 2 + 2, 2)` without the guard
+allocates **2 bytes**. It is a security flaw with a name — *integer overflow* — and that is why
 libc's `calloc` is preferable to a hand-written `malloc(n * m)`.
 
 The guard `count > (size_t)-1 / size` asks "does it fit?" **before** multiplying,
@@ -155,6 +156,8 @@ Write a function that frees a `NULL`-terminated array of strings: each string
 
 Do nothing if it receives `NULL`.
 
+Memory left unfreed counts as an error.
+
 The prototype is:
 
     void	liberta_tab(char **tab);
@@ -193,6 +196,9 @@ with the strings copied too — and terminated by `NULL`.
 If any allocation fails, free what was already created and return `NULL`. If
 `argv` is `NULL`, return `NULL`.
 
+Memory left unfreed counts as an error. The `main.c` frees what
+your function returns.
+
 The prototype is:
 
     char	**copia_argv(char **argv);'''
@@ -227,6 +233,9 @@ new strings, terminated by `NULL`.
 Spaces at the start and at the end do not create empty words. If the string has
 no words, return an array with just the `NULL`. On an allocation failure, free
 everything and return `NULL`. If `s` is `NULL`, return `NULL`.
+
+Memory left unfreed counts as an error. The `main.c` frees what
+your function returns.
 
 The prototype is:
 
@@ -267,6 +276,8 @@ zero.
 
 The second one does nothing if `m` is `NULL`.
 
+Memory left unfreed counts as an error.
+
 The prototypes are:
 
     int		**cria_matriz(int linhas, int colunas);
@@ -302,6 +313,9 @@ with `valor`) and frees the old one.
 
 Return `NULL` without freeing anything if the allocation fails or if `n` is
 negative. With `tab` at `NULL` and `n` equal to 0, create the first array.
+
+Memory left unfreed counts as an error. The `main.c` frees what
+your function returns.
 
 The prototype is:
 
@@ -340,11 +354,14 @@ them in `blocos[0..2]`, returning 1 on success.
 If **any** allocation fails, free the ones that succeeded, set all three to
 `NULL` and return 0.
 
+Memory left unfreed counts as an error.
+
 The prototype is:
 
     int	tres_blocos(char **blocos, size_t tamanho);
 
-For the test to be possible, a `tamanho` of 0 counts as a failure.'''
+For the test to be possible, a `tamanho` of 0 counts as a failure. The test also
+leaves memory for two blocks and not for three: the third allocation fails.'''
 hints = ['''Set all three to `NULL` at the start: the caller is left with a known state.''', '''On error, undo in reverse: free the ones you already created.''', '''Returning 0 with half-created blocks is the leak this exercise teaches you to avoid.''']
 explanation = '''
 "All or nothing" is the property missing from most first-pass C code — and it is
@@ -541,7 +558,7 @@ Write a program that joins all its arguments (without the program's name) into a
 newline.
 
 With no arguments, just print a newline. The program must not leave memory
-unfreed.
+unfreed: it counts as an error.
 
 Example:
 

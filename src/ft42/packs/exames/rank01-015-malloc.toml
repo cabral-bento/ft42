@@ -30,7 +30,8 @@ O prototipo e:
     void	*ft_calloc(size_t count, size_t size);
 
 Aloca memoria para `count` elementos de `size` bytes **e poe tudo a zeros**.
-Devolve `NULL` se a alocacao falhar.
+Devolve `NULL` se a alocacao falhar, ou se `count * size` nao couber num
+`size_t`.
 """
 solution = """
 #include <stdlib.h>
@@ -72,7 +73,7 @@ estava.
 
 **Protege a multiplicacao.** `count * size` com valores grandes transborda, e o
 resultado e um numero pequeno: o `malloc` dá um bloco minusculo e o teu codigo
-escreve fora dele. `ft_calloc(SIZE_MAX, 2)` sem a guarda aloca **1 byte**. E
+escreve fora dele. `ft_calloc(SIZE_MAX / 2 + 2, 2)` sem a guarda aloca **2 bytes**. E
 uma falha de seguranca com nome — *integer overflow* — e e por isso que o
 `calloc` da libc e preferivel a um `malloc(n * m)` escrito a mao.
 
@@ -85,6 +86,21 @@ que e a unica ordem que funciona.
 #include <stdlib.h>
 
 void	*ft_calloc(size_t count, size_t size);
+
+/* Escreve num bloco e devolve-o: o `malloc` seguinte costuma dar o mesmo. */
+static void	suja_memoria(size_t tamanho)
+{
+	volatile unsigned char	*lixo;
+	size_t					i;
+
+	lixo = malloc(tamanho);
+	if (!lixo)
+		return ;
+	i = 0;
+	while (i < tamanho)
+		lixo[i++] = 'x';
+	free((void *)lixo);
+}
 
 int	main(void)
 {
@@ -105,11 +121,28 @@ int	main(void)
 	}
 	printf("zeros: %d\\n", !sujo);
 	free(p);
+	suja_memoria(200);
+	p = ft_calloc(50, 4);
+	if (!p)
+		return (1);
+	sujo = 0;
+	i = 0;
+	while (i < 200)
+	{
+		if (p[i] != 0)
+			sujo = 1;
+		i++;
+	}
+	printf("zeros em memoria ja usada: %d\\n", !sujo);
+	free(p);
 	p = ft_calloc(0, 10);
 	printf("zero elementos: %d\\n", p != NULL);
 	free(p);
 	p = ft_calloc((size_t)-1, 2);
 	printf("transbordo: %d\\n", p == NULL);
+	free(p);
+	p = ft_calloc((size_t)-1 / 2 + 2, 2);
+	printf("transbordo que da 2 bytes: %d\\n", p == NULL);
 	free(p);
 	return (0);
 }
@@ -450,6 +483,7 @@ filename = "liberta_tab.c"
 rank = "rank01"
 teaches = ["leak", "ponteiro-ponteiro", "malloc"]
 requires = ["ponteiro"]
+leaks_fail = true
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : liberta_tab
@@ -461,6 +495,8 @@ Escreve uma funcao que liberte um array de strings terminado por `NULL`: cada
 string **e** o array.
 
 Nao faz nada se receber `NULL`.
+
+Memoria que fique por libertar conta como erro.
 
 O prototipo e:
 
@@ -565,6 +601,7 @@ filename = "copia_argv.c"
 rank = "rank01"
 teaches = ["malloc", "ponteiro-ponteiro", "leak"]
 requires = ["ponteiro"]
+leaks_fail = true
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : copia_argv
@@ -577,6 +614,9 @@ por `NULL` — com as strings tambem copiadas — e terminada por `NULL`.
 
 Se qualquer alocacao falhar, liberta o que ja criou e devolve `NULL`. Se
 `argv` for `NULL`, devolve `NULL`.
+
+Memoria que fique por libertar conta como erro. O `main.c`
+liberta o que a tua funcao devolve.
 
 O prototipo e:
 
@@ -670,6 +710,8 @@ que esta funcao o pode copiar sem receber o tamanho.
 "main.c" = """
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/resource.h>
+#include <unistd.h>
 
 char	**copia_argv(char **argv);
 
@@ -686,6 +728,90 @@ static void	liberta(char **tab)
 		i++;
 	}
 	free(tab);
+}
+
+/*
+** Daqui para baixo, um `malloc` falha a meio de proposito: baixa-se o limite de
+** memoria do programa e ve-se se, depois do erro, ela voltou toda.
+*/
+#define BLOCO 262144
+
+/* A memoria que o programa ocupa agora, ou 0 se o sistema nao a diz. */
+static size_t	em_uso(void)
+{
+	FILE			*f;
+	unsigned long	paginas;
+
+	paginas = 0;
+	f = fopen("/proc/self/statm", "r");
+	if (!f)
+		return (0);
+	if (fscanf(f, "%lu", &paginas) != 1)
+		paginas = 0;
+	fclose(f);
+	return ((size_t)paginas * (size_t)sysconf(_SC_PAGESIZE));
+}
+
+/* O verificador de acessos reserva muitos TB, e com ele isto nao se faz. */
+static int	pode_apertar(void)
+{
+	return (em_uso() > 0 && em_uso() < (size_t)BLOCO * 4096);
+}
+
+/* Deixa lugar para `quantos` blocos e meio. */
+static int	aperta(struct rlimit *antes, size_t quantos)
+{
+	struct rlimit	curto;
+
+	if (getrlimit(RLIMIT_AS, antes) != 0)
+		return (0);
+	curto = *antes;
+	curto.rlim_cur = em_uso() + quantos * BLOCO + BLOCO / 2;
+	return (setrlimit(RLIMIT_AS, &curto) == 0);
+}
+
+static void	ve_se_voltou(struct rlimit *antes, size_t quantos)
+{
+	char	*bloco;
+
+	bloco = malloc(quantos * BLOCO);
+	printf("a memoria voltou: %d\\n", bloco != NULL);
+	free(bloco);
+	setrlimit(RLIMIT_AS, antes);
+}
+
+static char	*texto(size_t tamanho)
+{
+	char	*s;
+	size_t	i;
+
+	s = malloc(tamanho + 1);
+	if (!s)
+		return (0);
+	i = 0;
+	while (i < tamanho)
+		s[i++] = 'x';
+	s[tamanho] = 0;
+	return (s);
+}
+
+static void	falha_a_meio(void)
+{
+	struct rlimit	antes;
+	char			*origem[4];
+
+	if (!pode_apertar())
+		return ;
+	origem[0] = texto(BLOCO);
+	origem[1] = origem[0];
+	origem[2] = origem[0];
+	origem[3] = 0;
+	if (origem[0] && aperta(&antes, 2))
+	{
+		printf("falha na terceira: %d\\n", copia_argv(origem) == NULL);
+		ve_se_voltou(&antes, 2);
+	}
+	free(origem[0]);
 }
 
 int	main(void)
@@ -711,6 +837,7 @@ int	main(void)
 	printf("copias novas: %d\\n", copia[0] != origem[0]);
 	liberta(copia);
 	printf("nulo: %d\\n", copia_argv(0) == NULL);
+	falha_a_meio();
 	return (0);
 }
 """
@@ -725,6 +852,7 @@ filename = "split_espacos.c"
 rank = "rank01"
 teaches = ["malloc", "ponteiro-ponteiro", "string", "leak"]
 requires = ["ponteiro"]
+leaks_fail = true
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : split_espacos
@@ -738,6 +866,9 @@ um array de strings novas, terminado por `NULL`.
 Espacos no inicio e no fim nao criam palavras vazias. Se a string nao tiver
 palavras, devolve um array so com o `NULL`. Em caso de falha de alocacao,
 liberta tudo e devolve `NULL`. Se `s` for `NULL`, devolve `NULL`.
+
+Memoria que fique por libertar conta como erro. O `main.c`
+liberta o que a tua funcao devolve.
 
 O prototipo e:
 
@@ -850,6 +981,8 @@ chaves e duas linhas e igualmente correcto.
 "main.c" = """
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/resource.h>
+#include <unistd.h>
 
 char	**split_espacos(const char *s);
 
@@ -873,6 +1006,92 @@ static void	mostra_e_liberta(char **tab)
 	free(tab);
 }
 
+/*
+** Daqui para baixo, um `malloc` falha a meio de proposito: baixa-se o limite de
+** memoria do programa e ve-se se, depois do erro, ela voltou toda.
+*/
+#define BLOCO 262144
+
+/* A memoria que o programa ocupa agora, ou 0 se o sistema nao a diz. */
+static size_t	em_uso(void)
+{
+	FILE			*f;
+	unsigned long	paginas;
+
+	paginas = 0;
+	f = fopen("/proc/self/statm", "r");
+	if (!f)
+		return (0);
+	if (fscanf(f, "%lu", &paginas) != 1)
+		paginas = 0;
+	fclose(f);
+	return ((size_t)paginas * (size_t)sysconf(_SC_PAGESIZE));
+}
+
+/* O verificador de acessos reserva muitos TB, e com ele isto nao se faz. */
+static int	pode_apertar(void)
+{
+	return (em_uso() > 0 && em_uso() < (size_t)BLOCO * 4096);
+}
+
+/* Deixa lugar para `quantos` blocos e meio. */
+static int	aperta(struct rlimit *antes, size_t quantos)
+{
+	struct rlimit	curto;
+
+	if (getrlimit(RLIMIT_AS, antes) != 0)
+		return (0);
+	curto = *antes;
+	curto.rlim_cur = em_uso() + quantos * BLOCO + BLOCO / 2;
+	return (setrlimit(RLIMIT_AS, &curto) == 0);
+}
+
+static void	ve_se_voltou(struct rlimit *antes, size_t quantos)
+{
+	char	*bloco;
+
+	bloco = malloc(quantos * BLOCO);
+	printf("a memoria voltou: %d\\n", bloco != NULL);
+	free(bloco);
+	setrlimit(RLIMIT_AS, antes);
+}
+
+static char	*texto(size_t tamanho)
+{
+	char	*s;
+	size_t	i;
+
+	s = malloc(tamanho + 1);
+	if (!s)
+		return (0);
+	i = 0;
+	while (i < tamanho)
+		s[i++] = 'x';
+	s[tamanho] = 0;
+	return (s);
+}
+
+static void	falha_a_meio(void)
+{
+	struct rlimit	antes;
+	char			*s;
+
+	if (!pode_apertar())
+		return ;
+	s = texto((size_t)BLOCO * 3 + 2);
+	if (s)
+	{
+		s[BLOCO] = ' ';
+		s[BLOCO * 2 + 1] = ' ';
+	}
+	if (s && aperta(&antes, 2))
+	{
+		printf("falha na terceira: %d\\n", split_espacos(s) == NULL);
+		ve_se_voltou(&antes, 2);
+	}
+	free(s);
+}
+
 int	main(void)
 {
 	mostra_e_liberta(split_espacos("ola mundo"));
@@ -881,6 +1100,7 @@ int	main(void)
 	mostra_e_liberta(split_espacos("     "));
 	mostra_e_liberta(split_espacos("uma"));
 	mostra_e_liberta(split_espacos(0));
+	falha_a_meio();
 	return (0);
 }
 """
@@ -895,6 +1115,7 @@ filename = "matriz.c"
 rank = "rank01"
 teaches = ["malloc", "ponteiro-ponteiro", "leak"]
 requires = ["ponteiro"]
+leaks_fail = true
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : matriz
@@ -909,6 +1130,8 @@ Se qualquer alocacao falhar, a primeira liberta o que ja fez e devolve `NULL`.
 Tambem devolve `NULL` se `linhas` ou `colunas` for menor ou igual a zero.
 
 A segunda nao faz nada se `m` for `NULL`.
+
+Memoria que fique por libertar conta como erro.
 
 Os prototipos sao:
 
@@ -984,9 +1207,76 @@ tanto `char **` em 42 e que o `ft_split` deu o molde.
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
+#include <stdlib.h>
+#include <sys/resource.h>
+#include <unistd.h>
 
 int		**cria_matriz(int linhas, int colunas);
 void	liberta_matriz(int **m, int linhas);
+
+/*
+** Daqui para baixo, um `malloc` falha a meio de proposito: baixa-se o limite de
+** memoria do programa e ve-se se, depois do erro, ela voltou toda.
+*/
+#define BLOCO 262144
+
+/* A memoria que o programa ocupa agora, ou 0 se o sistema nao a diz. */
+static size_t	em_uso(void)
+{
+	FILE			*f;
+	unsigned long	paginas;
+
+	paginas = 0;
+	f = fopen("/proc/self/statm", "r");
+	if (!f)
+		return (0);
+	if (fscanf(f, "%lu", &paginas) != 1)
+		paginas = 0;
+	fclose(f);
+	return ((size_t)paginas * (size_t)sysconf(_SC_PAGESIZE));
+}
+
+/* O verificador de acessos reserva muitos TB, e com ele isto nao se faz. */
+static int	pode_apertar(void)
+{
+	return (em_uso() > 0 && em_uso() < (size_t)BLOCO * 4096);
+}
+
+/* Deixa lugar para `quantos` blocos e meio. */
+static int	aperta(struct rlimit *antes, size_t quantos)
+{
+	struct rlimit	curto;
+
+	if (getrlimit(RLIMIT_AS, antes) != 0)
+		return (0);
+	curto = *antes;
+	curto.rlim_cur = em_uso() + quantos * BLOCO + BLOCO / 2;
+	return (setrlimit(RLIMIT_AS, &curto) == 0);
+}
+
+static void	ve_se_voltou(struct rlimit *antes, size_t quantos)
+{
+	char	*bloco;
+
+	bloco = malloc(quantos * BLOCO);
+	printf("a memoria voltou: %d\\n", bloco != NULL);
+	free(bloco);
+	setrlimit(RLIMIT_AS, antes);
+}
+
+static void	falha_a_meio(void)
+{
+	struct rlimit	antes;
+
+	if (!pode_apertar())
+		return ;
+	if (aperta(&antes, 2))
+	{
+		printf("falha na terceira: %d\\n",
+			cria_matriz(3, BLOCO / (int) sizeof(int)) == NULL);
+		ve_se_voltou(&antes, 2);
+	}
+}
 
 int	main(void)
 {
@@ -1016,6 +1306,7 @@ int	main(void)
 	liberta_matriz(m, 3);
 	liberta_matriz(0, 3);
 	printf("invalida: %d\\n", cria_matriz(0, 4) == NULL);
+	falha_a_meio();
 	return (0);
 }
 """
@@ -1030,6 +1321,7 @@ filename = "cresce_array.c"
 rank = "rank01"
 teaches = ["malloc", "leak", "array"]
 requires = ["ponteiro"]
+leaks_fail = true
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : cresce_array
@@ -1043,6 +1335,9 @@ ultima com `valor`) e liberte o antigo.
 
 Devolve `NULL` sem libertar nada se a alocacao falhar ou se `n` for negativo.
 Com `tab` a `NULL` e `n` igual a 0, cria o primeiro array.
+
+Memoria que fique por libertar conta como erro. O `main.c`
+liberta o que a tua funcao devolve.
 
 O prototipo e:
 
@@ -1138,6 +1433,7 @@ filename = "sem_fuga_no_erro.c"
 rank = "rank01"
 teaches = ["leak", "malloc"]
 requires = ["ponteiro"]
+leaks_fail = true
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : sem_fuga_no_erro
@@ -1151,11 +1447,14 @@ Escreve uma funcao que aloque tres blocos de `tamanho` bytes cada e os guarde em
 Se **qualquer** alocacao falhar, liberta as que conseguiu, poe os tres a `NULL`
 e devolve 0.
 
+Memoria que fique por libertar conta como erro.
+
 O prototipo e:
 
     int	tres_blocos(char **blocos, size_t tamanho);
 
-Para o teste ser possivel, um `tamanho` de 0 conta como falha.
+Para o teste ser possivel, um `tamanho` de 0 conta como falha. O teste tambem
+deixa memoria para dois blocos e nao para tres: a terceira alocacao falha.
 """
 solution = """
 #include <stdlib.h>
@@ -1213,8 +1512,76 @@ e e por isso que este exercicio existe antes dos projetos.
 "main.c" = """
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/resource.h>
+#include <unistd.h>
 
 int	tres_blocos(char **blocos, size_t tamanho);
+
+/*
+** Daqui para baixo, um `malloc` falha a meio de proposito: baixa-se o limite de
+** memoria do programa e ve-se se, depois do erro, ela voltou toda.
+*/
+#define BLOCO 262144
+
+/* A memoria que o programa ocupa agora, ou 0 se o sistema nao a diz. */
+static size_t	em_uso(void)
+{
+	FILE			*f;
+	unsigned long	paginas;
+
+	paginas = 0;
+	f = fopen("/proc/self/statm", "r");
+	if (!f)
+		return (0);
+	if (fscanf(f, "%lu", &paginas) != 1)
+		paginas = 0;
+	fclose(f);
+	return ((size_t)paginas * (size_t)sysconf(_SC_PAGESIZE));
+}
+
+/* O verificador de acessos reserva muitos TB, e com ele isto nao se faz. */
+static int	pode_apertar(void)
+{
+	return (em_uso() > 0 && em_uso() < (size_t)BLOCO * 4096);
+}
+
+/* Deixa lugar para `quantos` blocos e meio. */
+static int	aperta(struct rlimit *antes, size_t quantos)
+{
+	struct rlimit	curto;
+
+	if (getrlimit(RLIMIT_AS, antes) != 0)
+		return (0);
+	curto = *antes;
+	curto.rlim_cur = em_uso() + quantos * BLOCO + BLOCO / 2;
+	return (setrlimit(RLIMIT_AS, &curto) == 0);
+}
+
+static void	ve_se_voltou(struct rlimit *antes, size_t quantos)
+{
+	char	*bloco;
+
+	bloco = malloc(quantos * BLOCO);
+	printf("a memoria voltou: %d\\n", bloco != NULL);
+	free(bloco);
+	setrlimit(RLIMIT_AS, antes);
+}
+
+static void	falha_a_meio(void)
+{
+	struct rlimit	antes;
+	char			*blocos[3];
+
+	if (!pode_apertar())
+		return ;
+	if (aperta(&antes, 2))
+	{
+		printf("falha no terceiro: %d\\n", tres_blocos(blocos, BLOCO));
+		printf("limpos: %d %d %d\\n", blocos[0] == NULL,
+			blocos[1] == NULL, blocos[2] == NULL);
+		ve_se_voltou(&antes, 2);
+	}
+}
 
 int	main(void)
 {
@@ -1232,6 +1599,7 @@ int	main(void)
 	printf("falha: %d\\n", tres_blocos(blocos, 0));
 	printf("limpos: %d %d %d\\n", blocos[0] == NULL,
 		blocos[1] == NULL, blocos[2] == NULL);
+	falha_a_meio();
 	return (0);
 }
 """
@@ -1778,6 +2146,7 @@ filename = "junta_argv.c"
 rank = "rank01"
 teaches = ["malloc", "argumentos", "ponteiro-ponteiro"]
 requires = ["ponteiro"]
+leaks_fail = true
 allowed = ["malloc", "free", "write"]
 statement = """
 Assignment name  : junta_argv
@@ -1790,7 +2159,7 @@ numa **unica** string alocada, separados por um espaco, e a imprima seguida de
 uma mudanca de linha.
 
 Sem argumentos, imprime apenas uma mudanca de linha. O programa nao pode deixar
-memoria por libertar.
+memoria por libertar: conta como erro.
 
 Exemplo:
 

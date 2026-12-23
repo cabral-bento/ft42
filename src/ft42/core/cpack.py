@@ -55,6 +55,7 @@ def _from_native(entries: list) -> list[CExercise]:
             explanation=e["explanation"],
             starter=e["starter"],
             undefined_fails=bool(e["undefined_fails"]),
+            leaks_fail=bool(e["leaks_fail"]),
             cases=tuple(
                 CCase(
                     args=tuple(c["args"]),
@@ -134,6 +135,7 @@ def load_exercises(path: Path) -> list[CExercise]:
                 explanation=_text(entry, "explanation", where, required=False),
                 starter=_text(entry, "starter", where, required=False),
                 undefined_fails=bool(entry.get("undefined_fails", False)),
+                leaks_fail=bool(entry.get("leaks_fail", False)),
                 cases=tuple(
                     CCase(
                         args=_tuple(c, "args", where),

@@ -389,7 +389,10 @@ class CRunner:
             if _LEAK.search(achado.evidence):
                 #: With a `main` that never frees, the bytes are the exercise's,
                 #: however many each answer asks for.
-                if reference_leaks or not achado.fault.blames_student:
+                #: Where freeing is the exercise and the reference leaves nothing,
+                #: what the `main` allocated was also the student's to free.
+                if reference_leaks or not (achado.fault.blames_student
+                                           or self.exercise.leaks_fail):
                     continue
                 report.add(Finding(
                     severity=Severity.FAIL,
@@ -479,7 +482,10 @@ class CRunner:
                 jaula=asan_dir, limites=runner.SEM_LIMITE_DE_MEMORIA,
                 env={"ASAN_OPTIONS":
                      f"detect_leaks={leaks}:abort_on_error=0:"
-                     "hard_rss_limit_mb=2048"},
+                     "hard_rss_limit_mb=2048",
+                     #: A pointer left in a dead frame or register would hide
+                     #: the leak: at exit no local variable is alive.
+                     "LSAN_OPTIONS": "use_stacks=0:use_registers=0"},
             )
             saida = result.stdout + result.stderr
             label = case.name or L(f"caso {index}",
