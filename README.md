@@ -110,13 +110,29 @@ here: until then, use the clone.
 ```bash
 ft42                  # the menu; enter resumes where you left off
 ft42 shell 22         # open shell exercise 22
-ft42 drill --exam     # exam simulator, like the real one
+ft42 exam             # timed exam, like the real one
 ft42 project          # evaluate the project in the current folder
 ft42 list             # every exercise, with ✔ for the ones you have done
 ```
 
 On any screen: `enter` continues, `v` goes back, `/` searches, `?` helps, `q`
 quits; arrows and numbers navigate.
+
+## The timed exam
+
+From the menu: **Exams**, **Rank 02**, **Take the exam**. There are four levels,
+with one exercise drawn at random in each, 180 minutes, and no hints or
+solutions; you only move on when you pass.
+
+The screen always shows the file to write in, the level, the time left and the
+hour it ends. You write in your own editor (`e` opens it), save, and `enter`
+grades. Each exam keeps its answers in a folder of its own,
+`~/ft42-rendu/exam-1/` and so on, and what you wrote while practising is never
+used.
+
+The clock does not stop when you quit: run `ft42` again and `enter` goes back to
+the exam. `t`, pressed twice, ends it. The format is approximate, because 42
+does not publish the official one.
 
 ## What a verdict looks like
 
@@ -165,8 +181,9 @@ the `language` command.
 | Command | What it does |
 |---|---|
 | `ft42 drill` | practise exams in a folder, statement and answer in your editor |
-| `ft42 drill --exam` · `--watch` · `--review` · `--weak` | simulator · grade on save · review · train weak spots |
-| `ft42 exam --minutes 180 --rank 02` | timed exam session, one exercise per level, answered in your editor; the other ranks open what there is to train |
+| `ft42 drill --watch` · `--review` · `--weak` · `--random` | grade on save · review · train weak spots · shuffle |
+| `ft42 exam --minutes 180 --rank 02` | the [timed exam](#the-timed-exam), on the screen the menu opens; the other ranks open what there is to train |
+| `ft42 drill --grade` · `--status` | grade the exercise you are at, in an exam too · where you are |
 
 **Projects**
 
