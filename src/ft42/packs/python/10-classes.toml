@@ -641,6 +641,8 @@ cid,15
 stdin = """
 so,10
 """
+[[exercise.case]]
+stdin = "ana,9\nbo,10\n"
 
 [[exercise]]
 id = "python/192"
@@ -749,3 +751,5 @@ mostra
 stdin = """
 mostra
 """
+[[exercise.case]]
+stdin = "dep 10\nret 10\n"

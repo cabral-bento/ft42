@@ -176,7 +176,7 @@ id = "python/208"
 title = '''JSON that cannot be trusted'''
 statement = '''
 The input is a JSON document that should be an **object** with a `nome`
-(non-empty text) and an `idade` (an integer between 0 and 150).
+(non-empty text) and an `idade` (an integer between 0 and 150, inclusive).
 
 If it is, print `ok`, the name and the age, separated by spaces. If not —
 invalid JSON, another type, a missing field or one of the wrong type — write
@@ -273,7 +273,7 @@ count.
 
 The allowed keys are:
 
-- `porta`: an integer between 1 and 65535 — **required**;
+- `porta`: an integer between 1 and 65535, inclusive — **required**;
 - `host`: non-empty text, without spaces;
 - `debug`: `true` or `false`.
 
@@ -293,4 +293,4 @@ on stdout, and whoever used the result would end up with half a configuration.
 
 `isascii()` before `isdigit()` is not overkill: `isdigit()` accepts digits from
 other scripts, such as `٣`, and `int()` converts them.'''
-cases = ['''complete''', '''just the port''', '''port zero''', '''port is not a number''', '''unknown key''', '''repeated''', '''no equals sign''', '''port missing''', '''host with a space''']
+cases = ['''complete''', '''just the port''', '''port zero''', '''port is not a number''', '''unknown key''', '''repeated''', '''no equals sign''', '''port missing''', '''host with a space''', '''the last port''', '''port above the limit''']

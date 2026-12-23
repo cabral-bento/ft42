@@ -411,6 +411,8 @@ stdin = """
 a b c
 z
 """
+[[exercise.case]]
+stdin = "banana bo\nana\n"
 
 [[exercise]]
 id = "python/040"
@@ -883,6 +885,8 @@ a b a c b
 stdin = """
 so
 """
+[[exercise.case]]
+stdin = "pera uva figo kiwi lima amora coco noz\n"
 
 [[exercise]]
 id = "python/052"

@@ -165,9 +165,9 @@ requires = ["python-excecoes", "python-funcoes"]
 teaches = ["python-excecoes"]
 allowed_imports = []
 statement = """
-Escreve `nota(valor)` que devolva o valor se estiver entre 0 e 20, e
-que levante `ValueError` com a mensagem `nota fora do intervalo: <valor>` se não
-estiver.
+Escreve `nota(valor)` que devolva o valor se estiver entre 0 e 20,
+inclusive, e que levante `ValueError` com a mensagem
+`nota fora do intervalo: <valor>` se não estiver.
 
 Lê um inteiro do stdin, chama a função dentro de um `try`, e imprime a nota ou a
 mensagem da excepção."""
@@ -215,6 +215,8 @@ stdin = """
 stdin = """
 0
 """
+[[exercise.case]]
+stdin = "20\n"
 
 [[exercise]]
 id = "python/170"
@@ -226,7 +228,7 @@ teaches = ["python-excecoes"]
 allowed_imports = []
 statement = """
 Define `class NotaInvalida(Exception)` e escreve `nota(valor)` que
-a levante quando o valor não estiver entre 0 e 20.
+a levante quando o valor não estiver entre 0 e 20, inclusive.
 
 Lê um inteiro e imprime **duas linhas**: `NotaInvalida` ou `ok`, e a mensagem da
 excepção ou o valor.
@@ -279,6 +281,10 @@ stdin = """
 stdin = """
 15
 """
+[[exercise.case]]
+stdin = "0\n"
+[[exercise.case]]
+stdin = "20\n"
 
 [[exercise]]
 id = "python/171"
@@ -640,9 +646,9 @@ allowed_imports = ["sys"]
 statement = """
 Lê linhas no formato `nome,nota` do stdin até ao fim da entrada.
 
-Para cada linha **válida** — dois campos, nota inteira entre 0 e 20 — imprime
-`nome nota` no stdout. Para cada linha inválida, escreve uma mensagem no stderr
-e continua.
+Para cada linha **válida** — dois campos, nota inteira entre 0 e 20,
+inclusive — imprime `nome nota` no stdout. Para cada linha inválida, escreve uma
+mensagem no stderr e continua.
 
 No fim, imprime no stdout `validas: N` e `invalidas: M`. Se houver alguma
 inválida, sai com código `1`; senão, com `0`."""
@@ -712,3 +718,5 @@ stdin = """
 ana,abc
 bo,-1
 """
+[[exercise.case]]
+stdin = "ana,0\nbo,20\n"

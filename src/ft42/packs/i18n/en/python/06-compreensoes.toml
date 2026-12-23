@@ -24,6 +24,7 @@ id = "python/117"
 title = '''Filtering with if'''
 statement = '''
 Read a line with integers and print the list with only the positive ones.
+Zero is not positive.
 
     1 -2 3
     -> [1, 3]'''
@@ -132,8 +133,8 @@ is the shortest way to deduplicate **and** keep the last value of each key.'''
 id = "python/123"
 title = '''Set comprehension'''
 statement = '''
-Read a line with words and print, sorted and separated by spaces, the
-**different** lengths the words have.
+Read a line with words and print, from smallest to largest and
+separated by spaces, the **different** lengths the words have.
 
     ana bo cid
     -> 2 3'''
