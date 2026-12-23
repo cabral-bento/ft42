@@ -628,3 +628,14 @@ def test_quem_so_usa_o_drill_tambem_fica_a_saber(casa):
     corre(casa, "drill", "--status")  # it notes the folder down, and is quiet
     ditos = [DOIS["pt"] in corre(casa, "drill").stdout for _ in range(2)]
     assert ditos == [True, False]
+
+
+def test_uma_home_sem_trincos_muda_na_mesma(casa, ctx, monkeypatch):
+    """Some network homes, as at a school, answer that there are none."""
+    def sem_trincos(*_):
+        raise OSError(errno.ENOLCK, "No locks available")
+
+    antiga(casa)
+    monkeypatch.setattr(trabalho.fcntl, "flock", sem_trincos)
+    trabalho.muda(ctx, casa / NOVA)
+    assert Path(guardada(casa)) == casa / NOVA

@@ -312,6 +312,12 @@ def _trinco() -> Iterator[None]:
             fcntl.flock(ficheiro, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise JaAMudar from None
+        except OSError as erro:
+            #: Some network homes have no locks. The copy is safe without it:
+            #: on an error it only takes away what it put itself.
+            if erro.errno not in (errno.ENOLCK, errno.EOPNOTSUPP,
+                                  errno.ENOSYS):
+                raise
         yield
 
 
