@@ -638,7 +638,10 @@ def _corre_ferramenta(ctx: Ctx, ferramenta: _Ferramenta, argumentos,
         ctx, (*comando, *argumentos), pasta, timeout=120, venv=venv,
         leitura=() if base is None else tuple(
             p for p in (base / "bin", base / "lib") if p.exists()),
-        env={"PYTHONUSERBASE": str(base or site.getuserbase())})
+        env={"PYTHONUSERBASE": str(base or site.getuserbase()),
+             #: An exercise may import from another one's folder.
+             **({"MYPYPATH": str(ctx.work)} if ctx.contrato.exercicios
+                and pasta != ctx.work / "." else {})})
 
 
 def _problemas(r) -> list[str]:

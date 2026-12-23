@@ -329,6 +329,21 @@ def test_o_lint_de_um_projeto_de_modulos(tmp_path, monkeypatch, fases,
     assert achado.evidence.splitlines() == [f"{p}: F401" for p in corridas]
 
 
+def test_o_mypy_de_um_exercicio_ve_os_outros(tmp_path, monkeypatch):
+    """`from ex0 import …` in `ex1/` is right, and was reported as missing."""
+    contrato = SUBJECTS["datadeck"]
+    raiz = _escreve(tmp_path / "x", {
+        f: "" for e in contrato.python.exercicios for f in e.caminhos})
+    _escreve(tmp_path, {
+        "bin/flake8": "#!/bin/sh\n",
+        "bin/mypy": '#!/bin/sh\n[ -d "$MYPYPATH/ex0" ] && exit 0\n'
+                    "echo 'x.py:1: error: import-not-found'\nexit 1\n"})
+    for f in (tmp_path / "bin").iterdir():
+        f.chmod(0o755)
+    _so_estes(monkeypatch, tmp_path / "bin")
+    assert _titulos(evaluate(raiz, contrato, only={"lint"})) == []
+
+
 def test_os_exemplos_correm_na_pasta_do_exercicio(tmp_path):
     """With `bwrap` they ran in the root, did not find the file, and nobody
     said so."""
