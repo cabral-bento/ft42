@@ -29,7 +29,8 @@ from . import keys, nav, terminal
 from .keys import LETRAS, Act
 from .paginate import Page
 from .screen import (
-    Canvas, display_width, inline, reflow, torna_visivel, truncate)
+    Canvas, display_width, inline, linhas_por_verificar, reflow,
+    torna_visivel, truncate)
 
 
 # ===========================================================================
@@ -861,12 +862,13 @@ class ResultadoExame(nav.Base):
 
 
 def abre(ctx, exercise, feito: str = "", explicacao: str = "",
-         fila: tuple[str, ...] = ()) -> "Exercise":
+         fila: tuple[str, ...] = (), por_ver: tuple = ()) -> "Exercise":
     """The only way to an exercise, whatever the screen it is opened from.
 
     `feito` is the line about the exercise that has just passed, and
     `explicacao` what there was to learn from it: the next screen shows both.
-    `fila` is what to solve first, before the rest of the track.
+    `por_ver` is what the grader did not check in it. `fila` is what to solve
+    first, before the rest of the track.
 
     The one the exam is at always opens in the exam: two screens and two
     folders for the same exercise would be a maze.
@@ -874,7 +876,7 @@ def abre(ctx, exercise, feito: str = "", explicacao: str = "",
     prova = ctx.prova
     if prova is not None and prova.actual == exercise.id:
         return ExercicioDeExame(exercise, prova, feito)
-    return Exercise(exercise, feito, explicacao, fila)
+    return Exercise(exercise, feito, explicacao, fila, por_ver)
 
 
 class Exercise(nav.Base):
@@ -886,12 +888,13 @@ class Exercise(nav.Base):
     """
 
     def __init__(self, exercise, feito: str = "", explicacao: str = "",
-                 fila: tuple[str, ...] = ()) -> None:
+                 fila: tuple[str, ...] = (), por_ver: tuple = ()) -> None:
         self.exercise = exercise
         self.fila = fila
         self.crumb = f"{exercise.id.split('/')[1]} {exercise.title}"
         self.feito = feito
         self.explicacao = explicacao
+        self.por_ver = por_ver
         self.report: Report | None = None
         self.revealed = False
         self.pedida = False
@@ -991,12 +994,20 @@ class Exercise(nav.Base):
         if falhou:
             canvas.blank()
             _draw_report(ctx, canvas, self.report, titulo=False)
-        if self.explicacao:
+        por_ver = linhas_por_verificar(self.por_ver, canvas.width)
+        if self.explicacao or por_ver:
             canvas.blank().label(L(
                 "do que acabaste de passar · o enunciado novo vem a seguir",
                 "about the one you passed · the new statement comes next",
                 "sur celui que tu as réussi · le nouvel énoncé vient ensuite"))
-            canvas.text(self.explicacao, indent="  ")
+            #: Before the explanation, which is long and would push it out of
+            #: sight; and in grey, because nothing here failed.
+            for linha in por_ver:
+                canvas.raw(ctx.palette.grey(linha))
+            if por_ver and self.explicacao:
+                canvas.blank()
+            if self.explicacao:
+                canvas.text(self.explicacao, indent="  ")
         self._enunciado(ctx, canvas)
 
     def _cartao(self, ctx, canvas: Canvas) -> None:
@@ -1464,6 +1475,7 @@ class Exercise(nav.Base):
             return _junta(self._avanca(ctx, elapsed), aviso)
 
         self.feito = self.explicacao = ""
+        self.por_ver = ()
         return _ao_topo(aviso, self._falhou(ctx))
 
     def _falhou(self, ctx) -> str:
@@ -1497,12 +1509,15 @@ class Exercise(nav.Base):
         feito = self._passou(L(f" em {elapsed:.0f}s", f" in {elapsed:.0f}s",
                                f" en {elapsed:.0f}s") if elapsed >= 5 else "")
         explicacao = (self.exercise.explanation or "").strip()
+        por_ver = tuple(self.report.sorted_unchecked())
         seguinte = ctx.next_after(self.exercise, self.fila)
         if seguinte is None:
             self.feito, self.explicacao = feito, explicacao
+            self.por_ver = por_ver
             return _ao_topo()
         feito += L(" A seguir: ", " Next: ", " Ensuite : ") + seguinte.title
-        return nav.replace(abre(ctx, seguinte, feito, explicacao, self.fila))
+        return nav.replace(abre(ctx, seguinte, feito, explicacao, self.fila,
+                                por_ver))
 
     def _passou(self, quanto: str = "") -> str:
         """The ✔ line about this one, for the next screen."""

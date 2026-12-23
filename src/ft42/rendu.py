@@ -64,6 +64,7 @@ from .core.shellex import Guidance, all_guidance, guidance_for
 from .core.verdict import Report
 from .prova import Prova, em_curso
 from .ui import keys
+from .ui.screen import linhas_por_verificar
 
 #: Where the folder lives when no other is given.
 PASTA = Path.home() / "ft42-rendu"
@@ -716,6 +717,13 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
             f"{relatorio.passed_cases}/{relatorio.total_cases} cases.",
             f"✔ Bravo — {exercicio.title} a passé "
             f"{relatorio.passed_cases}/{relatorio.total_cases} cas."))))
+        #: Not in an exam: there it is only the verdict, and the clock runs.
+        por_ver = linhas_por_verificar(
+            relatorio.sorted_unchecked(), canvas.width) if ajuda else []
+        if por_ver:
+            canvas.blank()
+        for linha in por_ver:
+            canvas.raw(ctx.palette.grey(linha))
         primeiro = (exercicio.explanation or "").strip().split("\n\n")[0]
         if primeiro and ajuda:
             canvas.blank().text(" ".join(primeiro.split()), indent="  ")

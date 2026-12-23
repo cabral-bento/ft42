@@ -1,0 +1,154 @@
+"""What the grader did not read is said next to the pass, in both places.
+
+A script the answer writes is only seen to exist and to run. The report knew
+it, and whoever passed was never told.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import time
+from unittest import mock
+
+import pytest
+
+from ft42 import app, rendu
+from ft42.core import idioma
+from ft42.core.verdict import Report
+from ft42.ui import screens
+from ft42.ui.screen import Palette, display_width
+from terminal24 import desenha, ft42
+
+GUIAO = "shell/143"
+#: Right, and not the text of the reference: `$#` has no quotes.
+RESPOSTA = (r"printf '#!/bin/bash\necho $#\n' > conta.sh; chmod +x conta.sh; "
+            "./conta.sh a b c")
+DIZ = {
+    "pt": ("ficou por verificar:", "· o que está escrito em `conta.sh` — só vi",
+           "Corre-o tu com outros"),
+    "en": ("not checked:", "· what is written in `conta.sh` — I only saw",
+           "Run it yourself"),
+    "fr": ("reste à vérifier :", "· ce qui est écrit dans `conta.sh` — j'ai",
+           "Lance-le avec"),
+}
+LINGUAS = tuple(DIZ)
+
+
+@pytest.fixture
+def abre_ctx(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(rendu, "PASTA", tmp_path / "ft42-rendu")
+    with contextlib.ExitStack() as pilha:
+        def abre(lang="pt"):
+            idioma.define(lang)
+            return pilha.enter_context(app.Context(
+                tmp_path / "p.db", palette=Palette(enabled=False), lang=lang))
+        yield abre
+
+
+def corrido(linhas) -> str:
+    """The text without the breaks of the wrapping."""
+    return " ".join(" ".join(linhas).split())
+
+
+def no_ecra(ctx, resposta, **como):
+    """The screen right after answering: the one of the next exercise."""
+    return desenha(ctx, screens.abre(ctx, ctx.by_id[GUIAO]), [resposta],
+                   **como)[1]
+
+
+def no_rendu(ctx, tmp_path, resposta, **como) -> list[str]:
+    alvo = tmp_path / "resposta"
+    alvo.write_text(resposta)
+    saida = io.StringIO()
+    with contextlib.redirect_stdout(saida), \
+            mock.patch.dict("os.environ", COLUMNS="80", LINES="24"):
+        assert rendu.corrige(ctx, alvo, ctx.by_id[GUIAO], time.monotonic(),
+                             **como)
+    return saida.getvalue().splitlines()
+
+
+def sem_notas(linhas, lang="pt") -> list[str]:
+    """Without the heading, its note and the blank line that goes with them."""
+    a = next(i for i, x in enumerate(linhas) if DIZ[lang][0] in x)
+    b = next(i for i in range(a, len(linhas)) if not linhas[i].strip())
+    return linhas[:a] + linhas[b + 1:]
+
+
+@pytest.mark.parametrize("lang", LINGUAS)
+def test_o_ecra_diz_o_que_nao_foi_lido(abre_ctx, lang):
+    vt = no_ecra(abre_ctx(lang), RESPOSTA)
+    feito = next(i for i, x in enumerate(vt.linhas()) if "✔" in x)
+    depois = corrido(vt.linhas()[feito + 1:])
+    for texto in DIZ[lang]:
+        assert texto in depois, "\n".join(vt.linhas())
+    assert not any("✘" in x or "⚠" in x for x in vt.linhas())
+
+
+@pytest.mark.parametrize("lang", LINGUAS)
+def test_o_terminal_verdadeiro_tambem(tmp_path, lang):
+    with ft42("--lang", lang, "shell", GUIAO, home=tmp_path) as s:
+        s.le()
+        s.linha(RESPOSTA)
+        linhas = corrido(s.vt.linhas())
+    assert "✔" in linhas
+    for texto in DIZ[lang]:
+        assert texto in linhas, linhas
+
+
+@pytest.mark.parametrize("lang", LINGUAS)
+def test_o_rendu_diz_o_que_nao_foi_lido(abre_ctx, tmp_path, lang):
+    linhas = no_rendu(abre_ctx(lang), tmp_path, RESPOSTA)
+    assert "✔" in linhas[0]
+    for texto in DIZ[lang]:
+        assert texto in corrido(linhas), linhas
+
+
+def test_sem_avisos_o_ecra_e_o_mesmo(abre_ctx, tmp_path):
+    """The note is the only difference, and without it nothing is added."""
+    ctx = abre_ctx()
+    com = no_ecra(ctx, RESPOSTA, rows=200).linhas()
+    com_rendu = no_rendu(ctx, tmp_path, RESPOSTA)
+    with mock.patch.object(Report, "leave_out", lambda *_: None):
+        sem = no_ecra(ctx, RESPOSTA, rows=200).linhas()
+        sem_rendu = no_rendu(ctx, tmp_path, RESPOSTA)
+    assert DIZ["pt"][0] not in "\n".join(sem + sem_rendu)
+    assert [x for x in sem_notas(com) if x] == [x for x in sem if x]
+    assert sem_notas(com_rendu) == sem_rendu
+
+
+def test_no_ultimo_exercicio_tambem_se_diz(abre_ctx, monkeypatch):
+    ctx = abre_ctx()
+    monkeypatch.setattr(ctx, "next_after", lambda *_: None)
+    assert DIZ["pt"][0] in "\n".join(no_ecra(ctx, RESPOSTA).linhas())
+
+
+def test_uma_falha_a_seguir_apaga_o_aviso(abre_ctx, monkeypatch):
+    ctx = abre_ctx()
+    monkeypatch.setattr(ctx, "next_after", lambda *_: None)
+    vistos = desenha(ctx, screens.abre(ctx, ctx.by_id[GUIAO]),
+                     [RESPOSTA, "false"])
+    assert DIZ["pt"][0] not in "\n".join(vistos[2].linhas())
+
+
+def test_no_exame_so_o_veredito(abre_ctx, tmp_path):
+    linhas = no_rendu(abre_ctx(), tmp_path, RESPOSTA, ajuda=False)
+    assert "✔" in linhas[0]
+    assert DIZ["pt"][0] not in "\n".join(linhas)
+
+
+@pytest.mark.parametrize("largura", [40, 80, 120])
+def test_cabe_e_nao_repete(largura):
+    from ft42.ui.screen import linhas_por_verificar
+
+    idioma.define("pt")
+    report = Report("x")
+    for _ in range(2):
+        report.leave_out("script", "o que está em `a\x1b[2Jb.sh`", "só vi",
+                         "Corre-o tu com outros argumentos. " * 3)
+    linhas = linhas_por_verificar(report.sorted_unchecked(), largura)
+    assert sum("·" in x for x in linhas) == 1
+    assert all(display_width(x) < largura for x in linhas)
+    assert "\x1b" not in "".join(linhas)
+    assert linhas_por_verificar([], largura) == []

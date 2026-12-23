@@ -13,6 +13,7 @@ import sys
 import textwrap
 import unicodedata
 
+from ..core.idioma import L
 from .tema import SIMPLES, Tema
 
 MIN_WIDTH = 40
@@ -273,6 +274,30 @@ def _equilibra(pedacos: list[str]) -> list[str]:
             ("**" if aberto.startswith("**") else "")
         saida.append(linha + fecho)
     return saida
+
+
+def linhas_por_verificar(faltas, largura: int) -> list[str]:
+    """What the grader did not check, as `ft42 project` writes it: what, why
+    and what to do about it, under a heading. Nothing when nothing is missing.
+
+    A script seen in two cases is said once.
+    """
+    textos = []
+    for falta in faltas:
+        texto = torna_visivel(falta.what)
+        if falta.why:
+            texto += " — " + torna_visivel(falta.why)
+        if falta.fix:
+            texto += " → " + torna_visivel(falta.fix)
+        textos.append(texto)
+    linhas = []
+    for texto in dict.fromkeys(textos):
+        for i, linha in enumerate(reflow(texto, largura - 1, "   ")):
+            linhas.append((" · " if i == 0 else "   ") + linha[3:])
+    if linhas:
+        linhas.insert(0, " " + L("ficou por verificar:", "not checked:",
+                                 "reste à vérifier :"))
+    return linhas
 
 
 def reflow(text: str, width: int, indent: str = "") -> list[str]:
