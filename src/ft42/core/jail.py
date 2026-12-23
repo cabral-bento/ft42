@@ -920,7 +920,14 @@ def describe() -> str:
                 ", supervised by the native ft42-jail core")
             if _seccomp_on():
                 extra += L(" com seccomp", " with seccomp")
-            return base + extra
+            base += extra
+        if not _can_cap(shutil.which("bwrap") or "bwrap"):
+            base += L("; mas o `/tmp` da caixa não tem limite de espaço: isso "
+                      "pede o `bubblewrap` 0.7 ou mais novo",
+                      "; but the box's `/tmp` has no space limit: that needs "
+                      "`bubblewrap` 0.7 or newer",
+                      " ; mais le `/tmp` de la boîte n'a pas de limite "
+                      "d'espace : il faut `bubblewrap` 0.7 ou plus récent")
         return base
     if shutil.which("bwrap"):
         # The binary is there but the probe failed: isolation is really off,
