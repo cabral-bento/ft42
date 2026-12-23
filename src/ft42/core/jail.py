@@ -778,6 +778,7 @@ def envolve(
     so_leitura: tuple[Path, ...] = (),
     mode: Isolation | None = None,
     extra_env: dict[str, str] | None = None,
+    cwd: Path | None = None,
 ) -> tuple[list[str], dict[str, str]]:
     """Any command (not just a bash script), isolated.
 
@@ -786,6 +787,11 @@ def envolve(
     with no network, and `gravavel` (the project copy) is the only writable
     folder. `so_leitura` adds folders to read (the Python packages installed
     with `--user`, for example).
+
+    `cwd` is where the command starts, inside `gravavel`, which is where it
+    starts without it. It has to be said here: the one given to the outer
+    process does not enter the sandbox, and `python3 ft_x.py` in `ex0/` looked
+    for the file in the root.
 
     Without `bwrap`, what is left is what there is: the clean environment and
     `HOME` inside the copy.
@@ -797,6 +803,9 @@ def envolve(
     """
     mode = mode or available()
     gravavel = Path(gravavel).resolve()
+    onde = Path(cwd).resolve() if cwd is not None else gravavel
+    if not onde.is_relative_to(gravavel):
+        onde = gravavel
     env = {
         "LC_ALL": "C.UTF-8",
         "LANG": "C.UTF-8",
@@ -825,7 +834,7 @@ def envolve(
                 command += ["--ro", str(extra)]
         command += [
             "--rw", str(gravavel),
-            "--chdir", str(gravavel),
+            "--chdir", str(onde),
             "--", *argv,
         ]
         return command, env
@@ -846,7 +855,7 @@ def envolve(
             command += ["--ro-bind", str(extra), str(extra)]
     command += [
         "--bind", str(gravavel), str(gravavel),
-        "--chdir", str(gravavel),
+        "--chdir", str(onde),
         "--clearenv",
     ]
     for key, value in env.items():

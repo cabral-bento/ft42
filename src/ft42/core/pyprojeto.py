@@ -304,6 +304,12 @@ def _python_entregue(ctx: Ctx) -> list[Path]:
                   if not any(parte in fora for parte in p.parts))
 
 
+def _pastas_de_topo(ctx: Ctx) -> set[str]:
+    """The folders at the root that hold Python, and `.` for the root's own."""
+    entregues = (f.relative_to(ctx.work) for f in _python_entregue(ctx))
+    return {f.parts[0] if len(f.parts) > 1 else "." for f in entregues}
+
+
 def fase_entregaveis(ctx: Ctx) -> bool:
     obrigatorios = ficheiros_obrigatorios(ctx.contrato)
     falta = [f for f in obrigatorios if not (ctx.work / f).is_file()]
@@ -648,9 +654,8 @@ def _outra_opiniao(ctx: Ctx, ferramenta, extra: list[str], pasta: Path):
     two ways that settle the name. Only what both refuse is an error; `None` if
     neither gave an answer.
     """
-    pastas = sorted({ctx.work / Path(c).parts[0] for c in ctx.arvores
-                     if len(Path(c).parts) > 1}) \
-        if pasta == ctx.work else []
+    pastas = sorted(ctx.work / p for p in _pastas_de_topo(ctx) if p != ".") \
+        if pasta == ctx.work / "." else []
     modos = [[(pasta, ["--explicit-package-bases"])]]
     if pastas:
         modos.append([(p, []) for p in pastas])
@@ -670,9 +675,9 @@ def fase_lint(ctx: Ctx) -> bool | None:
 
     #: In the modules each exercise is a project of its own. Everywhere else
     #: it is at the root, where `make lint` runs and the configuration is.
-    pastas = sorted({Path(c).parts[0] if len(Path(c).parts) > 1 else "."
-                     for c in ctx.arvores}) or ["."] \
-        if ctx.contrato.exercicios else ["."]
+    #: With a file there too, the root's run already sees the folders.
+    topo = _pastas_de_topo(ctx) if ctx.contrato.exercicios else set()
+    pastas = ["."] if "." in topo or not topo else sorted(topo)
     pedidos = [(nome, extra) for nome, ligado, extra in (
         ("flake8", ctx.contrato.flake8, ["--jobs=1"]),
         ("mypy", ctx.contrato.mypy, list(ctx.contrato.mypy_flags))) if ligado]
@@ -876,6 +881,22 @@ def _executavel() -> Path:
                 or sys.executable).resolve()
 
 
+def _python_do_venv(venv: Path) -> Path:
+    """The Python a venv was made from. With `--copies` the one in the venv is
+    a file of its own, that does not find its library: `pyvenv.cfg` says where
+    the original is."""
+    python = (venv / "bin" / "python3").resolve()
+    if not python.is_relative_to(venv):
+        return python
+    casa = next((valor.strip() for chave, _, valor in (
+        linha.partition("=")
+        for linha in (venv / "pyvenv.cfg").read_text().splitlines())
+        if chave.strip() == "home"), "")
+    original = next((Path(casa) / lib.name
+                     for lib in venv.glob("lib/python3*")), python)
+    return original.resolve() if original.exists() else python
+
+
 @contextmanager
 def _python_da_caixa(venv: Path | None = None):
     """The Python that runs ft42, or a venv's, as it can start in the sandbox.
@@ -900,7 +921,7 @@ def _python_da_caixa(venv: Path | None = None):
         if sys.prefix != sys.base_prefix:
             venv = Path(sys.prefix).resolve()
     else:
-        executavel = (venv / "bin" / "python3").resolve()
+        executavel = _python_do_venv(venv)
         base = executavel.parent.parent
     leitura = [*(base / parte for parte in _DO_PYTHON), executavel]
     if venv is None:
@@ -949,13 +970,16 @@ def _corre_python(ctx: Ctx, argv: tuple[str, ...], pasta: Path,
 
 
 def _corre_caso(ctx: Ctx, pasta: Path, caso: Caso, ficheiro: str | None):
+    #: It runs in the exercise's folder, and may import from another one's.
+    raiz = {"PYTHONPATH": str(ctx.work)}
     if caso.funcao:
         import json
 
         return _corre_python(
             ctx, ("python3", "-c", _CHAMA, ficheiro or "", caso.funcao,
-                  json.dumps(list(caso.argumentos))), pasta, caso.stdin)
-    return _corre_python(ctx, caso.comando, pasta, caso.stdin)
+                  json.dumps(list(caso.argumentos))), pasta, caso.stdin,
+            env=raiz)
+    return _corre_python(ctx, caso.comando, pasta, caso.stdin, env=raiz)
 
 
 def _python_arranca(ctx: Ctx) -> bool:

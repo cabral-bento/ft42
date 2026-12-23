@@ -301,6 +301,19 @@ def test_comando_jaulado_limpa_o_ambiente_nativo(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("native", [None, ("/fake/ft42-jail", "/fake/bwrap")])
+def test_envolve_comeca_na_pasta_pedida(monkeypatch, tmp_path, native):
+    """The outer process's folder does not cross into the sandbox."""
+    monkeypatch.setattr(jail, "_native", lambda: native)
+    (tmp_path / "copia" / "ex0").mkdir(parents=True)
+    copia = tmp_path / "copia"
+    for pedida, esperada in ((copia / "ex0", copia / "ex0"), (None, copia),
+                             (tmp_path, copia)):
+        cmd, _ = jail.envolve(["./prog"], copia, cwd=pedida,
+                              mode=jail.Isolation.JAILED)
+        assert cmd[cmd.index("--chdir") + 1] == str(esperada)
+
+
+@pytest.mark.parametrize("native", [None, ("/fake/ft42-jail", "/fake/bwrap")])
 def test_envolve_passa_o_ambiente_do_chamador(monkeypatch, tmp_path, native):
     """The caller's variables must cross --clearenv, classic and native alike.
 

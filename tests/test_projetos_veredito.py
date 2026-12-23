@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from ft42.cli import main
-from ft42.core import project, runner
+from ft42.core import project, pyprojeto, runner
 from ft42.core.project import candidates, detect, evaluate, load_subjects
 from ft42.core.verdict import (
     NOT_ASKED, Fault, Finding, Outcome, Report, Severity,
@@ -292,6 +292,8 @@ def test_corre_o_mypy_do_venv_ativo_e_nao_o_do_ft42(tmp_path, monkeypatch):
     assert ["do venv" in f.evidence for f in report.findings] == [True]
 
 
+@pytest.mark.skipif(sys.prefix != sys.base_prefix,
+                    reason="a venv does not see what --user installed")
 def test_corre_o_flake8_instalado_com_user(tmp_path, monkeypatch):
     """`pip install --user`, with `~/.local/bin` out of the `PATH`."""
     versao = "python{}.{}".format(*sys.version_info)
@@ -306,14 +308,54 @@ def test_corre_o_flake8_instalado_com_user(tmp_path, monkeypatch):
     assert ["do user" in f.evidence for f in report.findings] == [True]
 
 
-def test_so_a_fase_lint_num_projeto_de_modulos(tmp_path, monkeypatch):
-    """Without the syntax phase no file was read yet, and nothing ran."""
-    _escreve(tmp_path, {"bin/flake8": "#!/bin/sh\necho 'x.py:1: F401'\nexit 1\n",
-                        "x/ex0/ft_hello_garden.py": "import os\n"})
+@pytest.mark.parametrize("fases", [{"lint"}, None])
+@pytest.mark.parametrize("na_raiz,corridas", [
+    ({}, [f"ex{n}" for n in range(7)]), ({"main.py": "import os\n"}, ["x"]),
+])
+def test_o_lint_de_um_projeto_de_modulos(tmp_path, monkeypatch, fases,
+                                         na_raiz, corridas):
+    """Once in each exercise's folder, or once at the root that has them all;
+    also without the syntax phase, that is the first to read the files."""
+    contrato = SUBJECTS["data_quest"]
+    raiz = _escreve(tmp_path / "x", {**na_raiz, **{
+        f: "import os\n" for e in contrato.python.exercicios
+        for f in e.caminhos}})
+    _escreve(tmp_path, {"bin/flake8": "#!/bin/sh\necho \"$(basename $PWD): "
+                                      "F401\"\nexit 1\n"})
     (tmp_path / "bin" / "flake8").chmod(0o755)
     _so_estes(monkeypatch, tmp_path / "bin")
-    report = evaluate(tmp_path / "x", SUBJECTS["growing_code"], only={"lint"})
-    assert any("flake8" in t for t in _titulos(report))
+    report = evaluate(raiz, contrato, only=fases)
+    achado, = (f for f in report.findings if "`flake8`" in f.title)
+    assert achado.evidence.splitlines() == [f"{p}: F401" for p in corridas]
+
+
+def test_os_exemplos_correm_na_pasta_do_exercicio(tmp_path):
+    """With `bwrap` they ran in the root, did not find the file, and nobody
+    said so."""
+    contrato = SUBJECTS["data_quest"]
+    certo = "import {}\nfrom ex0.tools import nada\nnada()\n"
+    for e in contrato.python.exercicios:
+        for f in e.caminhos:
+            _escreve(tmp_path, {f: certo.format("tools"),
+                                str(Path(f).parent / "tools.py"):
+                                "def nada() -> None:\n    pass\n"})
+    assert _titulos(evaluate(tmp_path, contrato, only={"syntax", "examples"})) \
+        == []
+    _escreve(tmp_path, {"ex2/ft_coordinate_system.py": "print(1 / 0)\n"})
+    titulo, = _titulos(
+        evaluate(tmp_path, contrato, only={"syntax", "examples"}))
+    assert "ex2" in titulo and "ZeroDivisionError" in titulo
+
+
+@pytest.mark.parametrize("opcao", ["--symlinks", "--copies"])
+def test_o_python_de_um_venv_arranca_isolado(tmp_path, opcao):
+    venv = tmp_path / "venv"
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", opcao,
+                    str(venv)], check=True)
+    with pyprojeto._python_da_caixa(venv) as (python, pastas):
+        r = runner.run([python, "-c", "import sys, json; print(sys.prefix)"],
+                       cwd=tmp_path, jaula=tmp_path, so_leitura=pastas)
+    assert r.ok and Path(r.stdout.strip()).name == "venv"
 
 
 @pytest.mark.skipif(shutil.which("mypy") is None, reason="sem mypy")
