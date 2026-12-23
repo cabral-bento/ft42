@@ -217,6 +217,9 @@ class Sessao:
         self.modo: str = texto("modo", "ordem")
         self.revista: str = texto("revista")
         """The exercise that review opened with an empty file."""
+        desde = dados.get("desde")
+        self.desde: float = desde if type(desde) in (int, float) else 0
+        """And when: solved after that, its review is over."""
         self.era_exame: bool = self.modo == "exame"
         """It was an exam of the version before, which kept it here. It is read
         as training at the same exercise: its answers are all in `rendu/`."""
@@ -228,7 +231,8 @@ class Sessao:
         grava(self.ficheiro, json.dumps({
             "trilho": self.trilho, "rank": self.rank, "actual": self.actual,
             "modo": self.modo,
-            **({"revista": self.revista} if self.revista else {}),
+            **({"revista": self.revista, "desde": self.desde}
+               if self.revista else {}),
         }, indent=1) + "\n")
 
     def deixa_o_exame(self) -> str:
@@ -627,10 +631,14 @@ def _comeca_do_zero(exercicio, alvo: Path) -> Path | None:
 
 
 def _ja_a_rever(ctx, sessao: Sessao, exercicio) -> bool:
-    """Whether the review of this one is under way. A session of the version
-    before did not note it: it is if the answer was touched since it passed."""
-    if sessao.revista == exercicio.id:
-        return True
+    """Whether the review of this one began and it was not solved since. A
+    session of the version before did not note it: see `_mexida`."""
+    return sessao.revista == exercicio.id \
+        and (ctx.progress.last_pass(exercicio.id) or 0) <= sessao.desde
+
+
+def _mexida(ctx, sessao: Sessao, exercicio) -> bool:
+    """Whether the answer was touched since it passed."""
     try:
         escrita = resposta(sessao.pasta, exercicio).stat().st_mtime
     except OSError:
@@ -1122,26 +1130,29 @@ class _Corrida:
 
     def muda_para(self, exercicio) -> None:
         """The session moves to this exercise."""
-        alvo, lado = resposta(self.sessao.pasta, exercicio), None
+        alvo = resposta(self.sessao.pasta, exercicio)
         if self.sessao.modo == "revisao" \
-                and self.sessao.revista != exercicio.id:
+                and not _ja_a_rever(self.ctx, self.sessao, exercicio):
             #: Before noting it down: cut in between, the next time finds no
             #: answer to put aside, instead of one that passes by itself.
             lado = _comeca_do_zero(exercicio, alvo)
-            self.sessao.revista = exercicio.id
+            if lado is not None:
+                #: At once: what comes next writes, and the disk may be full.
+                self._diz_onde_ficou(lado)
+            if alvo.parent.is_dir():
+                _poe_o_inicial(exercicio, alvo)
+            self.sessao.revista, self.sessao.desde = exercicio.id, time.time()
         self.sessao.actual = exercicio.id
         self.sessao.guarda()
         self.abre(exercicio)
-        if lado is not None:
-            _poe_o_inicial(exercicio, alvo)
-            onde = shlex.quote(str(lado))
-            print(" " + self.ctx.palette.amber(L(
-                f"Rever é fazer de novo. A tua resposta antiga está em\n   "
-                f"{onde}",
-                f"Reviewing is doing it again. Your old answer is in\n   "
-                f"{onde}",
-                f"Réviser, c'est refaire. Ton ancienne réponse est dans\n   "
-                f"{onde}")))
+
+    def _diz_onde_ficou(self, lado: Path) -> None:
+        onde = shlex.quote(str(lado))
+        print(" " + self.ctx.palette.amber(L(
+            f"Rever é fazer de novo. A tua resposta antiga está em\n   {onde}",
+            f"Reviewing is doing it again. Your old answer is in\n   {onde}",
+            f"Réviser, c'est refaire. Ton ancienne réponse est dans\n   "
+            f"{onde}")))
 
     def abre(self, exercicio) -> None:
         """Puts the exercise in `subject/`, if it is not there already."""
@@ -1258,7 +1269,6 @@ class _Corrida:
                 print(" " + _continua(self.sessao))
             return True
         seguinte = self.seguinte()
-        self.sessao.revista = ""
         if seguinte is None:
             self.sessao.guarda()
             _acabou(self.ctx)
@@ -1322,7 +1332,7 @@ def corrige_no_exame(corrida: _Corrida, chegou: float) -> int:
             corrida.avanca(True)
         except OSError as erro:
             corrida.queixa(erro)
-            return 1
+            return 2  # it did not fail: it was not noted down
     return 0 if passou else (2 if passou is None else 1)
 
 
@@ -1411,6 +1421,13 @@ def cmd_rendu(ctx, args) -> int:
 def _drill(ctx, args) -> int:
     ctx.dir = args.dir
     pasta = ctx.pasta
+    if args.dir is None \
+            and not (args.grade or args.watch or args.status or args.next):
+        from .ui.definicoes import dois_sitios
+
+        dito = dois_sitios()
+        if dito:
+            ctx.canvas().text(dito, indent="  ").blank().show(clear=False)
     sessao = Sessao(pasta)
     escolheu = bool(args.track or args.rank or _modo_pedido(args))
     uma_vez = args.grade or args.watch or args.status or args.next
@@ -1466,15 +1483,17 @@ def _drill(ctx, args) -> int:
             "--minutes ne compte qu'avec --exam ; cette session n'a pas de "
             "chrono.")))
     if nova:
-        sessao.modo, sessao.revista = pedido or "ordem", ""
+        sessao.modo = pedido or "ordem"
+        sessao.revista, sessao.desde = "", 0
 
     actual = None if nova else ctx.by_id.get(sessao.actual)
-    if actual is not None and sessao.modo == "revisao" \
-            and (escolheu or not uma_vez):
-        #: What passed before is not under review: another one, from scratch.
-        if _ja_a_rever(ctx, sessao, actual):
-            sessao.revista = actual.id
-        else:
+    #: `--grade` alone grades what is there, and opens nothing.
+    revendo = sessao.modo == "revisao" and (escolheu or not uma_vez)
+    if actual is not None and revendo:
+        if not sessao.revista and _mexida(ctx, sessao, actual):
+            sessao.revista, sessao.desde = actual.id, time.time()
+        #: What passed is not under review: another one, from scratch.
+        if not _ja_a_rever(ctx, sessao, actual):
             actual = None
     if actual is None or actual not in conjunto \
             or not uma_vez and actual.id == ctx.no_exame():
@@ -1500,7 +1519,8 @@ def _drill(ctx, args) -> int:
 
     corrida = _Corrida(ctx, sessao, conjunto, actual)
     if nova or sessao.actual != actual.id \
-            or not preparado(pasta, actual):
+            or not preparado(pasta, actual) \
+            or revendo and not _ja_a_rever(ctx, sessao, actual):
         corrida.muda_para(actual)
     else:
         sessao.guarda()

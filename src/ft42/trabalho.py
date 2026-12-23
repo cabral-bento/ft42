@@ -20,13 +20,14 @@ one in use until every file of it was read in the new one and is the same.
 from __future__ import annotations
 
 import errno
+import fcntl
 import hashlib
 import json
 import os
 import shutil
 import stat
 from collections.abc import Iterator
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -42,7 +43,15 @@ VOLTAS = 5
 
 
 class ExameADecorrer(Exception):
-    """With an exam running, the folder does not change."""
+    """With an exam running, on either side, the folder does not change."""
+
+    def __init__(self, pasta: Path) -> None:
+        super().__init__(str(pasta))
+        self.pasta = pasta
+
+
+class JaAMudar(Exception):
+    """Another ft42 is moving the answers right now."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,6 +121,11 @@ def do_clone() -> Path | None:
     return None
 
 
+def _mesma(uma: Path, outra: Path) -> bool:
+    """`../work` and a link are the same folder with another name."""
+    return uma == outra or uma.resolve() == outra.resolve()
+
+
 def tem_respostas(pasta: Path) -> bool:
     return any(os.path.lexists(pasta / nome) for nome in
                ("rendu", "subject", ".sessao.json", ".exame.json"))
@@ -164,7 +178,8 @@ def cria(pasta: Path) -> None:
     too. A folder that was noted down and is gone is not created again.
     """
     agora = onde()
-    if pasta == agora.pasta and agora.falta:
+    e_a_usual = _mesma(pasta, agora.pasta)
+    if e_a_usual and agora.falta:
         raise FileNotFoundError(errno.ENOENT, L(
             "a pasta das tuas respostas não está lá; abre o `ft42` e escolhe "
             "em Definições",
@@ -174,26 +189,50 @@ def cria(pasta: Path) -> None:
             "dans Réglages"), str(pasta))
     pasta.mkdir(parents=True, exist_ok=True)
     _protege(pasta)
-    if pasta == agora.pasta and agora.manda == "rule":
+    if e_a_usual and agora.manda == "rule":
         #: With no place to note it down, the rule gives the same every time.
         with suppress(OSError):
-            _guarda(pasta)
+            _guarda(agora.pasta)
+
+
+#: The files of that `.git`.
+_GIT = {"config": "[core]\n\trepositoryformatversion = 0\n\tbare = false\n",
+        "HEAD": "ref: refs/heads/main\n"}
+
+
+def _git_nosso(git: Path) -> bool:
+    """Whether it is still just what `_protege` put there. Any other one is
+    the person's, also without a single commit."""
+    if git.is_symlink() or not git.is_dir():
+        return False
+    ficheiros = {str(Path(raiz, n).relative_to(git))
+                 for raiz, _, nomes in os.walk(git) for n in nomes}
+    try:
+        return ficheiros == set(_GIT) and all(
+            le(git / nome) == texto.encode() for nome, texto in _GIT.items())
+    except OSError:
+        return False
 
 
 def _protege(pasta: Path) -> None:
     """The `.git` of `work/`, the least that git takes for a repository.
 
-    By hand, because `git init` reads the person's hooks and templates.
+    By hand, because `git init` reads the person's hooks and templates. By
+    where the folder really is, and in any clone: `--dir ../work` is it too,
+    and so is a folder inside it.
     """
-    if pasta != do_clone() or os.path.lexists(pasta / ".git"):
+    inteira = pasta.resolve()
+    pasta = next((p for p in (inteira, *inteira.parents)
+                  if p.name == "work" and (p.parent / ".git").exists()
+                  and (p.parent / "src" / "ft42").is_dir()), None)
+    if pasta is None or os.path.lexists(pasta / ".git"):
         return
     nova = pasta / f".git.{os.urandom(4).hex()}"
     try:
         for nome in ("objects", "refs"):
             (nova / nome).mkdir(parents=True)
-        (nova / "config").write_text(
-            "[core]\n\trepositoryformatversion = 0\n\tbare = false\n")
-        (nova / "HEAD").write_text("ref: refs/heads/main\n")
+        for nome, texto in _GIT.items():
+            (nova / nome).write_text(texto)
         os.rename(nova, pasta / ".git")
     except OSError:
         shutil.rmtree(nova, ignore_errors=True)
@@ -217,13 +256,27 @@ def por_perguntar() -> Path | None:
     if clone is None or agora.manda not in ("rule", "saved") \
             or agora.pasta != da_home() or _notas().get("asked") \
             or not tem_respostas(agora.pasta) \
-            or _exame_a_decorrer(agora.pasta):
+            or _exame_a_decorrer(agora.pasta) or _exame_a_decorrer(clone):
         return None
     try:
         _guarda(agora.pasta, perguntado=True)
     except OSError:
         return None
     return clone
+
+
+def por_dizer() -> tuple[Path, Path] | None:
+    """The folder in use and `~/ft42-rendu`, when both have answers and nobody
+    said so yet. After a move they do too, and then it is known."""
+    agora, clone, casa = onde(), do_clone(), da_home()
+    if agora.manda not in ("rule", "saved") or _notas().get("asked") \
+            or clone and casa == clone.parent or _mesma(agora.pasta, casa) \
+            or not (tem_respostas(agora.pasta) and tem_respostas(casa)):
+        return None
+    #: Said again if it cannot be noted down: better twice than never.
+    with suppress(OSError):
+        _guarda(agora.pasta, perguntado=True)
+    return agora.pasta, casa
 
 
 def recomeca(pasta: Path) -> None:
@@ -250,12 +303,29 @@ class Copia:
     """Neither files, nor links, nor folders: a FIFO, a socket."""
 
 
+@contextmanager
+def _trinco() -> Iterator[None]:
+    """One move at a time. The lock goes with the process, however it ends."""
+    CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    with open(CONFIG.with_name("work.lock"), "a") as ficheiro:
+        try:
+            fcntl.flock(ficheiro, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise JaAMudar from None
+        yield
+
+
 def muda(ctx, destino: Path) -> Copia:
     """Takes the answers to `destino`, and uses that one from now on.
 
-    On an error (`OSError`, `ExameADecorrer`, or Ctrl-C) the folder in use is
-    the same as before, with everything in it.
+    On an error (`OSError`, `ExameADecorrer`, `JaAMudar`, or Ctrl-C) the folder
+    in use is the same as before, with everything in it.
     """
+    with _trinco():
+        return _muda(ctx, destino)
+
+
+def _muda(ctx, destino: Path) -> Copia:
     from . import rendu
 
     agora = onde()
@@ -266,7 +336,7 @@ def muda(ctx, destino: Path) -> Copia:
         recomeca(destino)
         return Copia()
     if _exame_a_decorrer(origem):
-        raise ExameADecorrer
+        raise ExameADecorrer(origem)
     if os.path.exists(destino) and os.path.samefile(origem, destino):
         _guarda(destino)
         return Copia()
@@ -275,12 +345,15 @@ def muda(ctx, destino: Path) -> Copia:
         raise OSError(errno.EINVAL, L(
             "uma pasta está dentro da outra", "one folder is inside the other",
             "un dossier est dans l'autre"), str(destino))
+    #: Its `.exame.json` would be put aside, and the exam would stop counting.
+    if _exame_a_decorrer(destino):
+        raise ExameADecorrer(destino)
     #: Before the first file: cut in the middle, `work/` would have half of the
     #: answers, and the rule would choose it.
     _guarda(origem)
     visto, aberto = rendu.em_subject(origem), rendu.aberto_em(origem)
     destino.mkdir(parents=True, exist_ok=True)
-    if not os.path.lexists(origem / ".git"):
+    if not os.path.lexists(origem / ".git") or _git_nosso(origem / ".git"):
         _protege(destino)
     velha = rendu._afasta(destino)
     if velha is not None:
@@ -288,7 +361,7 @@ def muda(ctx, destino: Path) -> Copia:
     feito = copia(origem, destino)
     _protege(destino)
     if _exame_a_decorrer(origem):
-        raise ExameADecorrer
+        raise ExameADecorrer(origem)
     _guarda(destino, perguntado=True)
     #: `subject.txt` says where to write, and it was the old folder.
     if visto is not None and visto[0] in ctx.by_id:
@@ -310,9 +383,14 @@ def copia(origem: Path, destino: Path) -> Copia:
     An error takes away what was put, so that a disk that filled up does not
     stay full; never what was already there.
     """
-    postos: dict[Path, str] = {}
+    postos: dict[Path, tuple[str, int]] = {}
     novos: list[Path] = []
     ao_lado: list[Path] = []
+    if _git_nosso(destino / ".git"):
+        #: Ours gives its place to the person's, with nothing to keep.
+        for nome in _GIT:
+            alvo = destino / ".git" / nome
+            postos[alvo] = soma(alvo), alvo.stat().st_ino
     try:
         for _ in range(VOLTAS):
             feito, mudou = Copia(ao_lado=ao_lado), False
@@ -322,7 +400,7 @@ def copia(origem: Path, destino: Path) -> Copia:
                     info = os.lstat(caminho)
                     if stat.S_ISLNK(info.st_mode):
                         mudou |= _liga(caminho, alvo, origem, destino, feito,
-                                       novos)
+                                       postos, novos)
                     elif stat.S_ISDIR(info.st_mode):
                         mudou |= _pasta(alvo, info, feito, novos)
                     elif stat.S_ISREG(info.st_mode):
@@ -354,10 +432,9 @@ def _tudo(origem: Path) -> Iterator[Path]:
             raise erro
 
     for raiz, pastas, nomes in os.walk(origem, onerror=grita):
-        if Path(raiz) == origem and ".git" in pastas and not any(
-                n for d in ("objects", "refs")
-                for _, _, n in os.walk(origem / ".git" / d)):
-            pastas.remove(".git")  # the one of `_protege`, or as empty
+        if Path(raiz) == origem and ".git" in pastas \
+                and _git_nosso(origem / ".git"):
+            pastas.remove(".git")
         for nome in sorted((*pastas, *nomes)):
             yield Path(raiz, nome)
 
@@ -375,8 +452,8 @@ def _normal(caminho: Path) -> bool:
     return caminho.is_file() and not caminho.is_symlink()
 
 
-def _ficheiro(de: Path, alvo: Path, feito: Copia, postos: dict[Path, str],
-              novos: list[Path]) -> bool:
+def _ficheiro(de: Path, alvo: Path, feito: Copia,
+              postos: dict[Path, tuple[str, int]], novos: list[Path]) -> bool:
     """Whether it had to be put there."""
     havia = os.path.lexists(alvo)
     la = soma(alvo) if _normal(alvo) else ""
@@ -392,13 +469,23 @@ def _ficheiro(de: Path, alvo: Path, feito: Copia, postos: dict[Path, str],
         #: The hours too: «where I was» goes by them.
         with suppress(OSError):
             shutil.copystat(de, temporario)
-        nova = soma(temporario)
-        if havia and la != postos.get(alvo):
-            feito.ao_lado.append(poe_de_lado(alvo, deixa=True))
-        elif not havia:
-            novos.append(alvo)
+        nova = soma(temporario), temporario.stat().st_ino
+        if havia:
+            if la != postos.get(alvo, ("",))[0]:
+                feito.ao_lado.append(poe_de_lado(alvo, deixa=True))
+            postos[alvo] = nova
+            os.replace(temporario, alvo)
+            return True
+        novos.append(alvo)
         postos[alvo] = nova
-        os.replace(temporario, alvo)
+        try:
+            os.link(temporario, alvo)
+        except FileExistsError:
+            pass  # put there just now by somebody else: the next turn sees it
+        except OSError:
+            #: A filesystem without hard links.
+            if not os.path.lexists(alvo):
+                os.rename(temporario, alvo)
     except OSError as erro:
         if erro.filename in (None, str(temporario)):
             erro.filename, erro.filename2 = str(alvo), None
@@ -421,7 +508,7 @@ def _pasta(alvo: Path, info: os.stat_result, feito: Copia,
 
 
 def _liga(de: Path, alvo: Path, origem: Path, destino: Path, feito: Copia,
-          novos: list[Path]) -> bool:
+          postos: dict[Path, tuple[str, int]], novos: list[Path]) -> bool:
     """A link stays a link, to the same file as before.
 
     One that points into the folder points to the same place in the new one.
@@ -441,18 +528,21 @@ def _liga(de: Path, alvo: Path, origem: Path, destino: Path, feito: Copia,
     else:
         novos.append(alvo)
     os.symlink(aponta, alvo)
+    postos[alvo] = aponta, os.lstat(alvo).st_ino
     return True
 
 
-def _tira(novos: list[Path], postos: dict[Path, str]) -> None:
-    """Undoes a copy that stopped: only what it created, and still the same."""
+def _tira(novos: list[Path], postos: dict[Path, tuple[str, int]]) -> None:
+    """Undoes a copy that stopped: only the very files it created, by their
+    number, and still the same. One like them that another put stays."""
     for caminho in reversed(novos):
         with suppress(OSError):
-            if caminho.is_symlink():
-                caminho.unlink()
-            elif caminho.is_dir():
+            if caminho.is_dir() and not caminho.is_symlink():
                 caminho.rmdir()
-            elif soma(caminho) == postos.get(caminho):
+                continue
+            que = os.readlink(caminho) if caminho.is_symlink() \
+                else soma(caminho)
+            if (que, os.lstat(caminho).st_ino) == postos.get(caminho):
                 caminho.unlink()
 
 

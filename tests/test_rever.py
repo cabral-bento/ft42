@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from ft42 import app
+from ft42 import app, rendu
 from ft42.core.progress import Progress
 from ft42.ui import screens, tema
 from ft42.ui.screen import Palette
@@ -82,6 +82,73 @@ def test_rever_sem_escrever_nada_nao_passa(casa, sessao):
     alvo.write_text(CERTO)
     assert corre(casa, "drill", "--review", "--grade").returncode == 0
     assert tentativas(casa) == 2 and antiga.read_text() == CERTO
+
+
+def passam_dias(casa: Path, dias: float = 10) -> None:
+    """The same as waiting: everything that has a date gets older."""
+    with Progress(casa / ".ft42" / "progress.db") as progresso:
+        progresso._conn.execute("UPDATE attempts SET at = at - ?",
+                                (dias * 86400,))
+        progresso._conn.commit()
+    for f in (casa / "ft42-rendu").rglob("*"):
+        quando = f.stat().st_mtime - dias * 86400
+        os.utime(f, (quando, quando))
+    sessao = casa / "ft42-rendu" / ".sessao.json"
+    dados = json.loads(sessao.read_text())
+    if "desde" in dados:
+        dados["desde"] -= dias * 86400
+        sessao.write_text(json.dumps(dados))
+
+
+@pytest.mark.parametrize("onde", ["no drill", "no menu"])
+def test_rever_pela_segunda_vez_tambem_comeca_do_zero(casa, onde):
+    """With the session still at that exercise, and solved wherever it was."""
+    alvo = passou_ha_dias(casa)
+    assert corre(casa, "drill", "--review", "--grade").returncode == 2
+    alvo.write_text(CERTO)
+    if onde == "no drill":
+        assert corre(casa, "drill", "--review", "--grade").returncode == 0
+    else:
+        with Progress(casa / ".ft42" / "progress.db") as progresso:
+            progresso.record(EXERCICIO, passed=True)
+    passam_dias(casa)
+    antes = tentativas(casa)
+    for _ in range(2):
+        feito = corre(casa, "drill", "--review", "--grade")
+        assert feito.returncode == 2, feito.stdout + feito.stderr
+    assert not alvo.exists() and tentativas(casa) == antes
+    assert alvo.with_name("ft_strlen.old-2.c").read_text() == CERTO
+
+
+def test_gravar_outra_vez_depois_de_passar_nao_e_rever(casa):
+    alvo = passou_ha_dias(casa)
+    corre(casa, "drill", "--review", "--grade")
+    alvo.write_text(CERTO)
+    assert corre(casa, "drill", "--review", "--grade").returncode == 0
+    alvo.write_text(CERTO)  # after the pass, and nothing new in it
+    passam_dias(casa)
+    assert corre(casa, "drill", "--review", "--grade").returncode == 2
+
+
+def test_disco_cheio_ao_rever_diz_onde_ficou_a_resposta(casa, capsys,
+                                                       monkeypatch):
+    alvo = passou_ha_dias(casa)
+
+    def cheio(_):
+        raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC), "x")
+
+    with app.Context(casa / ".ft42" / "progress.db", palette=Palette(False),
+                     width=80, lang="pt") as ctx:
+        ctx.pasta = casa / "ft42-rendu"
+        sessao, exercicio = rendu.Sessao(ctx.pasta), ctx.by_id[EXERCICIO]
+        sessao.modo = "revisao"
+        monkeypatch.setattr(rendu.Sessao, "guarda", cheio)
+        with pytest.raises(OSError):
+            rendu._Corrida(ctx, sessao, [exercicio],
+                           exercicio).muda_para(exercicio)
+    antiga = alvo.with_name("ft_strlen.old.c")
+    assert antiga.read_text() == CERTO
+    assert str(antiga) in capsys.readouterr().out
 
 
 def test_uma_revisao_a_meio_na_versao_anterior_fica_como_esta(casa):

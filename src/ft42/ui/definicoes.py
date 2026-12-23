@@ -127,7 +127,7 @@ class EscolhePasta(nav.Base):
             return nav.stay(L("Já é essa.", "It is that one already.",
                               "C'est déjà celui-là."))
         if ctx.prova is not None:
-            return nav.stay(_ha_exame())
+            return nav.stay(_ha_exame(agora.pasta))
         return _pergunta_se_muda(agora.pasta, destino)
 
 
@@ -136,10 +136,30 @@ def ao_abrir(ctx) -> nav.Step:
     agora = trabalho.onde(ctx.dir)
     if agora.falta:
         return _pergunta_se_recomeca(agora.pasta, trabalho.outra())
-    destino = trabalho.por_perguntar() if ctx.dir is None else None
-    if destino is None:
+    if ctx.dir is not None:
         return nav.STAY
+    destino = trabalho.por_perguntar()
+    if destino is None:
+        return nav.stay(dois_sitios())
     return _pergunta_se_muda(agora.pasta, destino)
+
+
+def dois_sitios() -> str:
+    """Said once, to who has answers in the folder in use and in the home."""
+    ha = trabalho.por_dizer()
+    if ha is None:
+        return ""
+    usa, outra = map(_curto, ha)
+    return L(
+        f"Tens respostas em dois sítios. Usas `{usa}`; há outras em "
+        f"`{outra}`. Para as juntar: menu, *Definições*, *Pasta*, e escolhe "
+        f"`{outra}`. Nenhuma se apaga.",
+        f"You have answers in two places. You use `{usa}`; there are others "
+        f"in `{outra}`. To join them: menu, *Settings*, *Folder*, and choose "
+        f"`{outra}`. None is deleted.",
+        f"Tu as des réponses à deux endroits. Tu utilises `{usa}` ; il y en a "
+        f"d'autres dans `{outra}`. Pour les réunir : menu, *Réglages*, "
+        f"*Dossier*, et choisis `{outra}`. Aucune n'est supprimée.")
 
 
 def _sitio() -> str:
@@ -192,22 +212,38 @@ def _recomeca(para: Path) -> nav.Step:
                       f"Tes réponses sont maintenant dans `{_curto(para)}`."))
 
 
-def _ha_exame() -> str:
-    return L("Com um exame a decorrer, a pasta não muda. Acaba-o primeiro.",
-             "The folder does not change while an exam is running. Finish it "
-             "first.",
-             "Le dossier ne change pas pendant un examen. Termine-le d'abord.")
+def _ha_exame(pasta: Path) -> str:
+    onde = _curto(pasta)
+    return L(f"Há um exame a decorrer em `{onde}`: a pasta não muda. Acaba-o "
+             "primeiro.",
+             f"There is an exam running in `{onde}`: the folder does not "
+             "change. Finish it first.",
+             f"Un examen est en cours dans `{onde}` : le dossier ne change "
+             "pas. Termine-le d'abord.")
 
 
 def _muda(ctx, de: Path, para: Path) -> nav.Step:
     if trabalho.onde(ctx.dir).pasta != de:
-        return nav.STAY  # another ft42 changed it since the question
+        return nav.stay(L(
+            "A pasta já mudou noutro terminal. Não mudei nada.",
+            "The folder was already changed in another terminal. I changed "
+            "nothing.",
+            "Le dossier a déjà changé dans un autre terminal. Je n'ai rien "
+            "changé."))
     print("  " + ctx.palette.grey(L("a copiar…", "copying…",
                                     "copie en cours…")), flush=True)
     try:
         feito = trabalho.muda(ctx, para)
-    except trabalho.ExameADecorrer:
-        return nav.stay(_ha_exame())
+    except trabalho.ExameADecorrer as erro:
+        return nav.stay(_ha_exame(erro.pasta))
+    except trabalho.JaAMudar:
+        return nav.stay(L(
+            "Outro ft42 está a mudar a pasta agora. Não mudei nada: espera "
+            "que acabe.",
+            "Another ft42 is changing the folder right now. I changed "
+            "nothing: wait until it ends.",
+            "Un autre ft42 change le dossier en ce moment. Je n'ai rien "
+            "changé : attends qu'il finisse."))
     except OSError as erro:
         return nav.stay(L(
             f"{_nao_usei(erro)} Não mudei nada: as respostas continuam em "
@@ -227,14 +263,12 @@ def _muda(ctx, de: Path, para: Path) -> nav.Step:
         f"{n} fichiers copiés et vérifiés. Tu utilises maintenant "
         f"`{_curto(para)}` ; `{_curto(de)}` reste tel quel. Ferme dans ton "
         "éditeur les fichiers ouverts de là-bas.")]
-    #: ft42's own notes are not answers.
-    lado = [p for p in feito.ao_lado if not p.name.startswith(".")]
-    if lado:
+    if feito.ao_lado:
         ditos.append(L(
             "Havia lá outras versões, que ficaram ao lado: ",
             "There were other versions there, kept beside them: ",
             "Il y avait d'autres versions, gardées à côté : ")
-            + _nomes(lado, para))
+            + _nomes(feito.ao_lado, para))
     if feito.saltados:
         ditos.append(L("Não são ficheiros, e não os copiei: ",
                        "Not files, so not copied: ",

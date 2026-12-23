@@ -656,7 +656,7 @@ def test_passou_e_o_disco_esta_cheio(abre_ctx, drill, pasta, relogio,
 
     monkeypatch.setattr(prova, "grava", cheio)
     codigo, saiu = drill(ctx, "--grade")
-    assert codigo == 1 and "Passou, mas não consegui gravar o exame" in saiu
+    assert codigo == 2 and "Passou, mas não consegui gravar o exame" in saiu
     assert (pasta / ".exame.json").read_bytes() == antes
 
     monkeypatch.setattr(prova, "grava", ha_espaco)
@@ -699,7 +699,7 @@ def test_disco_mesmo_cheio(abre_ctx, drill, pasta, relogio, capsys):
         ["--rank", "03", "--status"])]
     with capsys.disabled(), contextlib.redirect_stdout(io.StringIO()), \
             disco_cheio():
-        assert [rendu.cmd_rendu(ctx, p) for p in pedidos[:3]] == [1, 0, 0]
+        assert [rendu.cmd_rendu(ctx, p) for p in pedidos[:3]] == [2, 0, 0]
         with pytest.raises(OSError):
             rendu.cmd_rendu(ctx, pedidos[3])
     assert somas(pasta) == antes

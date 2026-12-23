@@ -21,6 +21,7 @@ import pytest
 
 from ft42 import app, rendu, trabalho
 from ft42.prova import Prova
+from ft42.ui import definicoes
 from ft42.ui.screen import Palette
 from terminal24 import RAIZ, Sessao
 
@@ -407,6 +408,110 @@ def test_uma_dentro_da_outra(casa, ctx, monkeypatch):
     assert foto(velha) == antes and ctx.pasta == velha
 
 
+def test_um_exame_a_decorrer_no_destino_tambem_trava(casa, ctx):
+    velha, nova = antiga(casa), casa / NOVA
+    trabalho._guarda(velha)
+    prova = Prova.comeca(ctx, nova, "02", 60)
+    antes = foto(velha), foto(nova)
+    with pytest.raises(trabalho.ExameADecorrer):
+        trabalho.muda(ctx, nova)
+    assert (foto(velha), foto(nova)) == antes and ctx.pasta == velha
+    assert Prova.le(nova).a_decorrer
+    dito = " ".join(definicoes._muda(ctx, velha, nova).message.split())
+    assert "exame a decorrer em `~/ft42/work`" in dito
+    prova.termina()
+    #: What is put aside is said, ft42's own notes too.
+    (nova / ".sessao.json").write_text("{}")
+    dito = definicoes._muda(ctx, velha, nova).message
+    assert ".sessao.old.json" in dito
+
+
+def test_work_por_outro_caminho_tambem_se_protege(casa):
+    clone = casa / "ft42"
+    shutil.rmtree(clone / ".git")
+    subprocess.run(["git", "init", "-q", clone], check=True)
+    shutil.copy(RAIZ / ".gitignore", clone / ".gitignore")
+    feito = subprocess.run(
+        [sys.executable, clone / "bin" / "ft42", "drill", "--status",
+         "--dir", "../work"], env=ambiente(casa), cwd=clone / "src",
+        capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    assert feito.returncode == 0, feito.stderr
+    escrita = casa / NOVA / "rendu" / "a.c"
+    escrita.write_text(CERTO)
+    subprocess.run(["git", "-C", clone, "clean", "-fdxq", "work"],
+                   capture_output=True)
+    subprocess.run(["git", "-C", clone, "clean", "-fdxq"],
+                   capture_output=True)
+    assert escrita.read_text() == CERTO
+
+
+def test_o_git_do_aluno_vai_mesmo_sem_commits(casa, ctx):
+    velha, nova = antiga(casa), casa / NOVA
+    subprocess.run(["git", "init", "-q", "-b", "treino", velha], check=True)
+    (velha / ".git" / "description").write_text("os meus treinos\n")
+    trabalho.cria(nova)  # with ours there already
+    trabalho._guarda(velha)
+    feito = trabalho.muda(ctx, nova)
+    assert foto(nova / ".git") == foto(velha / ".git")
+    assert not feito.ao_lado
+
+
+def test_dois_ao_mesmo_tempo_e_um_leva_ctrl_c(casa, ctx, monkeypatch):
+    """The other one runs whole in the middle of this one's copy."""
+    velha, copia, vezes = antiga(casa), shutil.copyfileobj, []
+    antes = foto(velha)
+    outro = f"""
+import sys
+sys.path[:0] = [{str(casa / 'ft42/src')!r}]
+from ft42 import app, trabalho
+from ft42.ui import definicoes
+with app.Context(lang="pt") as ctx:
+    print(definicoes._muda(ctx, trabalho.usual(), trabalho.do_clone()).message)
+"""
+
+    def a_meio(de, para, *_):
+        copia(de, para)
+        vezes.append(1)
+        if len(vezes) == 4:
+            vezes.append(subprocess.run(
+                [sys.executable, "-c", outro], env=ambiente(casa),
+                capture_output=True, text=True))
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(shutil, "copyfileobj", a_meio)
+    with pytest.raises(KeyboardInterrupt):
+        trabalho.muda(ctx, casa / NOVA)
+    agora = foto(trabalho.usual())
+    assert {n for n in antes if n not in agora} == set()
+    assert foto(velha) == antes
+    assert "Outro ft42 está a mudar a pasta" in vezes[-1].stdout, vezes[-1]
+    monkeypatch.setattr(shutil, "copyfileobj", copia)
+    trabalho.muda(ctx, casa / NOVA)  # the lock went with the interruption
+
+
+def test_ao_desistir_so_tira_o_que_e_seu(casa, tmp_path, monkeypatch):
+    """A file exactly like the one it put, but put by somebody else."""
+    velha, nova = antiga(casa), casa / NOVA
+    nova.mkdir()
+    copia, vezes, deles = shutil.copyfileobj, [], []
+
+    def a_meio(de, para, *_):
+        copia(de, para)
+        vezes.append(1)
+        if len(vezes) == 4:
+            posto = next(p for p in nova.rglob("*.c"))
+            igual = posto.with_name("igual")
+            igual.write_bytes(posto.read_bytes())
+            os.replace(igual, posto)
+            deles.append(posto)
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(shutil, "copyfileobj", a_meio)
+    with pytest.raises(KeyboardInterrupt):
+        trabalho.copia(velha, nova)
+    assert [p for p in nova.rglob("*") if p.is_file()] == deles
+
+
 # ---------------------------------------------------------------------------
 #  On the screen
 # ---------------------------------------------------------------------------
@@ -497,3 +602,29 @@ def test_o_drill_aberto_segue_a_pasta(casa, ctx):
         s.linha("status", pronto=lambda vt: "rendu>" in vt.linha_do_cursor()
                 and vt.onde("ft42/work/rendu/ft_strlen"))
     assert velha.is_dir()
+
+
+DOIS = {"pt": "Tens respostas em dois sítios", "en": "answers in two places",
+        "fr": "des réponses à deux endroits"}
+
+
+@pytest.mark.parametrize("lang", DOIS)
+def test_respostas_nos_dois_sitios_dizem_se_uma_vez(casa, lang):
+    velha = antiga(casa)
+    (casa / NOVA / "rendu").mkdir(parents=True)
+    antes = foto(velha)
+    with ft42(casa, "--lang", lang) as s:
+        assert s.le() and s.vt.onde(DOIS[lang]), "\n".join(s.vt.linhas())
+        assert s.vt.onde("~/ft42-rendu") and s.vt.onde("~/ft42/work")
+        s.linha("q")
+    with ft42(casa, "--lang", lang) as s:
+        assert s.le() and not s.vt.onde(DOIS[lang])
+    assert foto(velha) == antes
+
+
+def test_quem_so_usa_o_drill_tambem_fica_a_saber(casa):
+    antiga(casa)
+    (casa / NOVA / "rendu").mkdir(parents=True)
+    corre(casa, "drill", "--status")  # it notes the folder down, and is quiet
+    ditos = [DOIS["pt"] in corre(casa, "drill").stdout for _ in range(2)]
+    assert ditos == [True, False]
