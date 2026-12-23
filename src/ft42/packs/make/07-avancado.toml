@@ -1072,9 +1072,14 @@ statement = """
 `eval`, um alvo por cada nome de `COISAS = um dois`** — cada alvo imprime
 `feito: <nome>`.
 
-E um `all` que dependa dos dois.
+E um `all` que dependa dos dois, e que seja o que um `make` sozinho corre.
+
+Os passos correm `make` (os dois alvos, pela ordem da lista) e `make dois` (só
+esse).
 """
 solution = """COISAS = um dois
+
+all: $(COISAS)
 
 define REGRA
 $(1):
@@ -1083,8 +1088,6 @@ $(1):
 endef
 
 $(foreach c,$(COISAS),$(eval $(call REGRA,$(c))))
-
-all: $(COISAS)
 
 .PHONY: all"""
 hints = [
@@ -1105,11 +1108,15 @@ A regra de bom senso: se a lista tem dois ou três elementos, escreve as regras 
 mão. O `eval` paga-se a partir de cinco, e o preço é que a mensagem de erro
 passa a apontar para uma linha que não existe no ficheiro.
 
+Repara na ordem: o `all` vem **antes** do `foreach`. Um `make` sozinho corre o
+primeiro alvo que lê, e as regras geradas pelo `eval` também contam — com o
+`all` no fim, corria só o `um`. A alternativa é `.DEFAULT_GOAL := all`.
+
 Num projeto da 42, quase nunca é preciso — e sabê-lo é o que permite ler o
 Makefile de um projeto grande sem desistir.
 """
 [[exercise.case]]
-steps = ["make"]
+steps = ["make", "make dois"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]

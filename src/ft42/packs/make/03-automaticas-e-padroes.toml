@@ -596,7 +596,7 @@ int main(void)
 \treturn (0);
 }
 FIM"""
-steps = ["make", "make", "make clean", "make"]
+steps = ["make", "make", "make clean", "test ! -e obj", "make"]
 
 
 [[exercise]]

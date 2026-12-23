@@ -100,7 +100,8 @@ O `$(error)` dentro da receita só é avaliado quando a regra corre: um
 """
 [[exercise.case]]
 name = "recusa o vazio, apaga o certo"
-steps = ["make prepara", "make clean OBJ_DIR=", "make clean"]
+steps = ["make prepara", "make clean OBJ_DIR=", "make clean",
+         "test ! -e obj"]
 compare = ["effect", "status"]
 
 [[exercise]]

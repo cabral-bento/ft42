@@ -917,8 +917,8 @@ Com a mesma estrutura (`src/`, `inc/`):
 **Escreve o Makefile em que os objectos vão para `obj/`, espelhando a estrutura
 de `src/`**, e em que o `clean` apaga a pasta `obj` inteira.
 
-Os passos correm `make`, `make`, `touch inc/minishell.h && make` e
-`make fclean`.
+Os passos correm `make`, `make`, `touch inc/minishell.h && make`,
+`make fclean`, `make` e `make clean`. No fim, a pasta `obj` já não pode existir.
 """
 solution = """NAME = minishell
 CC = cc
@@ -968,7 +968,8 @@ setup = """mkdir -p src inc
 printf '#ifndef MINISHELL_H\\n# define MINISHELL_H\\n\\nint\\tparse(void);\\n\\n#endif\\n' > inc/minishell.h
 printf '#include "minishell.h"\\n\\nint\\tparse(void)\\n{\\n\\treturn (0);\\n}\\n' > src/parse.c
 printf '#include "minishell.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn (parse());\\n}\\n' > src/main.c"""
-steps = ["make", "make", "touch inc/minishell.h && make", "make fclean"]
+steps = ["make", "make", "touch inc/minishell.h && make", "make fclean",
+         "make", "make clean", "test ! -e obj"]
 
 [[exercise]]
 id = "make/165"

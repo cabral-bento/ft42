@@ -328,8 +328,8 @@ With the same structure (`src/`, `inc/`):
 **Write the Makefile in which the objects go to `obj/`, mirroring the structure
 of `src/`**, and in which `clean` deletes the whole `obj` folder.
 
-The steps run `make`, `make`, `touch inc/minishell.h && make` and
-`make fclean`.'''
+The steps run `make`, `make`, `touch inc/minishell.h && make`, `make fclean`,
+`make` and `make clean`. At the end, the `obj` folder must no longer exist.'''
 hints = ['''`patsubst src/%.c,obj/%.o` swaps the folder and the extension.''', '''`mkdir -p $(@D)` creates the object's folder.''', '''`clean` deletes the whole folder with `rm -rf obj`.''']
 explanation = '''
 It is the form most big projects use, and it has two concrete advantages: the
