@@ -775,6 +775,9 @@ int	main(void)
 	tenta(" 12");
 	tenta("1 2");
 	tenta("007");
+	tenta("1234567890");
+	tenta("5:");
+	tenta("5/");
 	return (0);
 }
 """
@@ -789,6 +792,7 @@ filename = "parse_par.c"
 rank = "rank01"
 teaches = ["parsing", "string", "malloc"]
 requires = ["string"]
+leaks_fail = true
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : parse_par
@@ -803,6 +807,9 @@ Sem `=`, ou com a chave vazia, devolve 0 e nao aloca nada. O valor pode ser
 vazio. Se houver mais do que um `=`, o primeiro e que conta.
 
 Se uma alocacao falhar, liberta o que ja criou e devolve 0.
+
+Memoria que fique por libertar conta como erro. O `main.c`
+liberta o que a tua funcao devolve.
 
 O prototipo e:
 
@@ -878,6 +885,8 @@ distincao.
 "main.c" = """
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/resource.h>
+#include <unistd.h>
 
 int	parse_par(const char *s, char **chave, char **valor);
 
@@ -896,6 +905,91 @@ static void	tenta(const char *s)
 		printf("[%s] -> erro\\n", s);
 }
 
+/*
+** Daqui para baixo, um `malloc` falha a meio de proposito: baixa-se o limite de
+** memoria do programa e ve-se se, depois do erro, ela voltou toda.
+*/
+#define BLOCO 262144
+
+/* A memoria que o programa ocupa agora, ou 0 se o sistema nao a diz. */
+static size_t	em_uso(void)
+{
+	FILE			*f;
+	unsigned long	paginas;
+
+	paginas = 0;
+	f = fopen("/proc/self/statm", "r");
+	if (!f)
+		return (0);
+	if (fscanf(f, "%lu", &paginas) != 1)
+		paginas = 0;
+	fclose(f);
+	return ((size_t)paginas * (size_t)sysconf(_SC_PAGESIZE));
+}
+
+/* O verificador de acessos reserva muitos TB, e com ele isto nao se faz. */
+static int	pode_apertar(void)
+{
+	return (em_uso() > 0 && em_uso() < (size_t)BLOCO * 4096);
+}
+
+/* Deixa lugar para `quantos` blocos e meio. */
+static int	aperta(struct rlimit *antes, size_t quantos)
+{
+	struct rlimit	curto;
+
+	if (getrlimit(RLIMIT_AS, antes) != 0)
+		return (0);
+	curto = *antes;
+	curto.rlim_cur = em_uso() + quantos * BLOCO + BLOCO / 2;
+	return (setrlimit(RLIMIT_AS, &curto) == 0);
+}
+
+static void	ve_se_voltou(struct rlimit *antes, size_t quantos)
+{
+	char	*bloco;
+
+	bloco = malloc(quantos * BLOCO);
+	printf("a memoria voltou: %d\\n", bloco != NULL);
+	free(bloco);
+	setrlimit(RLIMIT_AS, antes);
+}
+
+static char	*texto(size_t tamanho)
+{
+	char	*s;
+	size_t	i;
+
+	s = malloc(tamanho + 1);
+	if (!s)
+		return (0);
+	i = 0;
+	while (i < tamanho)
+		s[i++] = 'x';
+	s[tamanho] = 0;
+	return (s);
+}
+
+static void	falha_a_meio(void)
+{
+	struct rlimit	antes;
+	char			*s;
+	char			*chave;
+	char			*valor;
+
+	if (!pode_apertar())
+		return ;
+	s = texto((size_t)BLOCO * 2 + 1);
+	if (s)
+		s[BLOCO] = '=';
+	if (s && aperta(&antes, 1))
+	{
+		printf("falha no valor: %d\\n", parse_par(s, &chave, &valor));
+		ve_se_voltou(&antes, 1);
+	}
+	free(s);
+}
+
 int	main(void)
 {
 	tenta("PATH=/usr/bin");
@@ -904,6 +998,7 @@ int	main(void)
 	tenta("sem-igual");
 	tenta("a=b=c");
 	tenta("");
+	falha_a_meio();
 	return (0);
 }
 """

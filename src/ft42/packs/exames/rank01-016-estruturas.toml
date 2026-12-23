@@ -851,6 +851,7 @@ filename = "liberta_lista.c"
 rank = "rank01"
 teaches = ["lista-ligada", "leak", "malloc"]
 requires = ["malloc"]
+leaks_fail = true
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : liberta_lista
@@ -864,6 +865,8 @@ no — e ponha a cabeca a `NULL`.
 O conteudo de cada no foi alocado com `malloc` e liberta-se com `free`.
 
 Se a lista estiver vazia, ou se `lst` for `NULL`, nao faz nada.
+
+Memoria que fique por libertar conta como erro.
 
 O prototipo e:
 
@@ -1174,6 +1177,7 @@ filename = "remove_primeiro.c"
 rank = "rank01"
 teaches = ["lista-ligada", "ponteiro-ponteiro", "leak"]
 requires = ["malloc"]
+leaks_fail = true
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : remove_primeiro
@@ -1185,6 +1189,8 @@ Escreve uma funcao que remova o primeiro no da lista, libertando o no **e** o
 seu conteudo, e deixe a cabeca a apontar para o seguinte.
 
 Devolve 1 se removeu, 0 se a lista estava vazia ou se `lst` for `NULL`.
+
+Memoria que fique por libertar conta como erro.
 
 O prototipo e:
 
@@ -1402,6 +1408,7 @@ filename = "lista_de_argv.c"
 rank = "rank01"
 teaches = ["lista-ligada", "malloc", "argumentos", "leak"]
 requires = ["malloc"]
+leaks_fail = true
 allowed = ["malloc", "free"]
 statement = """
 Assignment name  : lista_de_argv
@@ -1414,6 +1421,9 @@ ordem, guardando em cada `content` o ponteiro do argumento (sem copiar a
 string).
 
 Se uma alocacao falhar, liberta os nos ja feitos e devolve `NULL`.
+
+Memoria que fique por libertar conta como erro. O `main.c`
+liberta o que a tua funcao devolve.
 
 O prototipo e:
 
@@ -1502,7 +1512,96 @@ t_list	*lista_de_argv(int ac, char **av);
 "main.c" = """
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/resource.h>
+#include <unistd.h>
 #include "lista.h"
+
+/*
+** Daqui para baixo, um `malloc` falha a meio de proposito: baixa-se o limite de
+** memoria do programa e ve-se se, depois do erro, ela voltou toda.
+*/
+#define BLOCO 262144
+
+/* A memoria que o programa ocupa agora, ou 0 se o sistema nao a diz. */
+static size_t	em_uso(void)
+{
+	FILE			*f;
+	unsigned long	paginas;
+
+	paginas = 0;
+	f = fopen("/proc/self/statm", "r");
+	if (!f)
+		return (0);
+	if (fscanf(f, "%lu", &paginas) != 1)
+		paginas = 0;
+	fclose(f);
+	return ((size_t)paginas * (size_t)sysconf(_SC_PAGESIZE));
+}
+
+/* O verificador de acessos reserva muitos TB, e com ele isto nao se faz. */
+static int	pode_apertar(void)
+{
+	return (em_uso() > 0 && em_uso() < (size_t)BLOCO * 4096);
+}
+
+/* Deixa lugar para `quantos` blocos e meio. */
+static int	aperta(struct rlimit *antes, size_t quantos)
+{
+	struct rlimit	curto;
+
+	if (getrlimit(RLIMIT_AS, antes) != 0)
+		return (0);
+	curto = *antes;
+	curto.rlim_cur = em_uso() + quantos * BLOCO + BLOCO / 2;
+	return (setrlimit(RLIMIT_AS, &curto) == 0);
+}
+
+static void	ve_se_voltou(struct rlimit *antes, size_t quantos)
+{
+	char	*bloco;
+
+	bloco = malloc(quantos * BLOCO);
+	printf("a memoria voltou: %d\\n", bloco != NULL);
+	free(bloco);
+	setrlimit(RLIMIT_AS, antes);
+}
+
+/* Com o limite baixo a pilha nao cresce: cresce antes, para quem usa recursao. */
+static void	estica_a_pilha(void)
+{
+	volatile char	pilha[4194304];
+	size_t			i;
+
+	i = sizeof(pilha);
+	while (i > 4096)
+	{
+		i -= 4096;
+		pilha[i] = 0;
+	}
+}
+
+static void	falha_a_meio(void)
+{
+	struct rlimit	antes;
+	char			**av;
+	int				i;
+
+	if (!pode_apertar())
+		return ;
+	estica_a_pilha();
+	av = malloc(sizeof(char *) * 100001);
+	if (!av)
+		return ;
+	i = 0;
+	while (i < 100001)
+		av[i++] = "x";
+	if (aperta(&antes, 2))
+	{
+		printf("falha a meio: %d\\n", lista_de_argv(100001, av) == NULL);
+		ve_se_voltou(&antes, 2);
+	}
+	free(av);
+}
 
 int	main(int ac, char **av)
 {
@@ -1521,6 +1620,7 @@ int	main(int ac, char **av)
 		quantos++;
 	}
 	printf(" %d\\n", quantos);
+	falha_a_meio();
 	return (0);
 }
 """

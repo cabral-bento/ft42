@@ -435,6 +435,7 @@ fn c_exercise(e: &toml::Table) -> R<J> {
         "explanation": opt_str(e, "explanation")?,
         "starter": opt_str(e, "starter")?,
         "undefined_fails": opt_bool(e, "undefined_fails", false)?,
+        "leaks_fail": opt_bool(e, "leaks_fail", false)?,
         "cases": cases,
         "teaches": str_list(e, "teaches", &[])?,
         "requires": str_list(e, "requires", &[])?,

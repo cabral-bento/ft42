@@ -700,6 +700,8 @@ int	main(void)
 	printf("[%s]\\n", ft_strupcase(buffer));
 	strcpy(buffer, "123!?");
 	printf("[%s]\\n", ft_strupcase(buffer));
+	strcpy(buffer, "`az{ @AZ[");
+	printf("[%s]\\n", ft_strupcase(buffer));
 	return (0);
 }
 """
@@ -1071,6 +1073,8 @@ args = ["uma   frase   com   muitos   espacos"]
 args = ["a", "b"]
 [[exercise.case]]
 args = []
+[[exercise.case]]
+args = ["a b c d e f g h i j"]
 
 [[exercise]]
 id = "exame/013-print_words"
