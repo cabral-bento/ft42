@@ -10,7 +10,9 @@ The folder has `a.c` and `b.c`.
 with a `mkdir -p $(@D)` inside the object's recipe** — without declaring it as a
 dependency.
 
-The steps run `make` twice: the second must not rebuild anything.'''
+The steps run `make` twice: the second must not rebuild anything.
+
+The steps also run `make clean`.'''
 hints = ['''`$(@D)` is the folder of the target being built.''', '''`mkdir -p` does not fail if the folder already exists — and it is the first line of the recipe.''']
 explanation = '''
 `$(@D)` is the target's folder: for `obj/a.o`, it is `obj`. With `mkdir -p` in the
@@ -32,7 +34,9 @@ The folder has `a.c` and `b.c`.
 objects** — `$(OBJS): | obj` — with its own rule to create it.
 
 The steps run `make`, `make` and `touch a.c && make`: the second rebuilds
-nothing, and the third rebuilds **only** `obj/a.o` and `all`.'''
+nothing, and the third rebuilds **only** `obj/a.o` and `all`.
+
+The steps also run `make clean`.'''
 hints = ['''`|` separates normal dependencies from those that only count for **order**.''', '''`$(OBJS): | obj` — the folder has to exist first, and its date does not count.''']
 explanation = '''
 Without the `|`, this would be wrong in a way that is hard to see: a folder's date
@@ -55,7 +59,9 @@ The folder has `src/a.c` and `src/b.c`.
 **Write a Makefile with a **static** pattern rule — `$(OBJS): obj/%.o: src/%.c` —
 that compiles the objects into `obj/`.**
 
-The steps run `make` twice.'''
+The steps run `make` twice.
+
+The steps also run `make clean`.'''
 hints = ['''The form is `LIST: target-pattern: dependency-pattern`.''', '''`$(OBJS): obj/%.o: src/%.c` applies **only** to the targets in the list.''']
 explanation = '''
 A normal pattern rule (`obj/%.o: src/%.c`) applies to **any** target that fits
@@ -145,7 +151,7 @@ The folder has `a.txt` and `b.txt`.
 the name `%` matched** (`echo $* > $@`), and an `all` target that builds `a.out`
 and `b.out`.
 
-Then print both with `cat`.'''
+A `mostrar` target builds both and prints them with `cat`, and a `clean` deletes them.'''
 hints = ['''`$*` is what `%` matched — the rule's *stem*.''', '''For `a.out`, `$*` is `a`.''']
 explanation = '''
 `$*` is the missing piece for a pattern rule to do more than compile: it gives
@@ -217,7 +223,9 @@ The folder has `main.c` and `util.h`.
 but in which the link line only gets the `.o` files** — with
 `$(filter %.o,$^)`.
 
-The steps run `make`, `make` and `touch util.h && make`.'''
+The steps run `make`, `make` and `touch util.h && make`.
+
+The program is called `programa`. The steps also run `make fclean`.'''
 hints = ['''`$^` brings **all** the dependencies, including the `.h`.''', '''`$(filter %.o,$^)` keeps only the objects.''']
 explanation = '''
 Passing a `.h` to the linker gives a confusing error — or, worse, with some
@@ -244,7 +252,10 @@ The folder has `a.c`, `b.c`, `c.c` and `main.c`.
 `programa`.
 
 The steps run `make -j4` and then `make -j4` again: the second must not rebuild
-anything.'''
+anything.
+
+Each `.c` gives a `.o` with the same name, in the same folder. The steps also
+run `make fclean`.'''
 hints = ['''There is nothing special to do: a correct Makefile already works with `-j`.''', '''Each object depends only on its source, so all four can run at the same time.''']
 explanation = '''
 There is no option to add: a Makefile with properly declared dependencies is
@@ -317,7 +328,10 @@ statement = '''
 The folder has `main.c`.
 
 **Write a normal Makefile** — and the steps run `make`, `make` (nothing to do)
-and `make -B` (which rebuilds everything, regardless of dates).'''
+and `make -B` (which rebuilds everything, regardless of dates).
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder. The steps also run `make fclean`.'''
 hints = ['''`-B` (or `--always-make`) ignores dates and rebuilds everything.''', '''The Makefile is the normal one: the option belongs to the caller.''']
 explanation = '''
 `-B` is "pretend everything is out of date". It is useful when make's decision is
@@ -341,7 +355,10 @@ The folder has `main.c`.
 `make -q all && echo actualizado`, then `touch main.c` and the same question
 again (which fails).
 
-`-q` does nothing: it answers through the exit code.'''
+`-q` does nothing: it answers through the exit code.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder. The steps also run `make fclean`.'''
 hints = ['''`make -q target` returns 0 if the target is up to date and 1 if not.''', '''It neither prints nor builds anything.''']
 explanation = '''
 `-q` (*question*) is how a script asks make "does this need rebuilding?" without
@@ -363,7 +380,9 @@ The folder has `main.c`.
 **Write a Makefile in which the target `programa` depends on the object and
 produces exactly one file with that name** (no relink).
 
-The steps run `make` three times: the second and third must do nothing.'''
+The steps run `make` three times: the second and third must do nothing.
+
+The steps also run `make fclean`.'''
 hints = ['''`-o $@` guarantees the produced file has the target's name.''', '''`all` has to be `.PHONY`, otherwise make looks for a file called `all`.''']
 explanation = '''
 Relink is make linking the program again when nothing changed, and it has three
@@ -393,7 +412,10 @@ The folder has `main.c` and a subfolder `libft` with a Makefile that builds
 **Write the main Makefile in which `$(NAME)` depends on the file
 `libft/libft.a` — and not on a phony target.**
 
-The steps run `make` twice: the second must not relink.'''
+The steps run `make` twice: the second must not relink.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder. The steps also run `make fclean`.'''
 hints = ['''The dependency is the **file** `libft/libft.a`, with its own rule.''', '''If it were a `.PHONY` target called `libft`, make would always relink.''']
 explanation = '''
 It is the most common mistake in Makefiles with libraries:
@@ -420,7 +442,8 @@ The folder has `dados.txt`.
 `%.final: %.limpo` (which numbers with `cat -n`), and an `all` that builds
 `dados.final`.
 
-Then print the result. `clean` deletes the intermediates and the final one.'''
+A `mostrar` target builds everything and prints `dados.final`. `clean`
+deletes the intermediates and the final one.'''
 hints = ['''Two pattern rules, each with its own input and output extension.''', '''`^$$` is a `^$` for the shell: `$$` is a literal `$`.''', '''make chains them on its own to get from `.txt` to `.final`.''']
 explanation = '''
 make chains pattern rules on its own: to make `dados.final`, it works out it
@@ -445,7 +468,10 @@ title = '''Keeping the files in the middle'''
 statement = '''
 With the same chain as the previous exercise, **write the Makefile with
 `.SECONDARY:` so that `dados.limpo` is not deleted** — and the steps run `make`
-and then an `ls` that shows both files.'''
+and then an `ls` that shows both files.
+
+The result is called `dados.final`. At the end `make clean` runs, and it deletes
+both.'''
 hints = ['''`.SECONDARY:` with no arguments protects **all** intermediates.''', '''With arguments, it protects only the ones you give it.''']
 explanation = '''
 When make deduces a chain of pattern rules, it considers the files in the middle
@@ -526,7 +552,9 @@ The folder has `src/a.c` and `src/b.c`, and the Makefile at the root.
 **Write a Makefile that uses `vpath %.c src` to find the sources** and that
 compiles the objects at the root, with a rule `%.o: %.c`.
 
-The steps run `make` twice.'''
+The steps run `make` twice.
+
+The steps also run `make clean`.'''
 hints = ['''`vpath %.c src` says "look for `.c` files in the `src` folder".''', '''The source list becomes just the names, without the folder.''']
 explanation = '''
 `vpath pattern folder` (and `VPATH = folder`, older and without a pattern) tells
@@ -551,7 +579,10 @@ The folder has `a.c` and `b.c`.
 **Write a Makefile that builds `libteste.a` with `ar rcs $@ $?`** — only the
 dependencies newer than the archive.
 
-The steps run `make`, `touch a.c && make`, and `make`.'''
+The steps run `make`, `touch a.c && make`, and `make`.
+
+Each `.c` gives a `.o` with the same name, in the same folder. The steps also
+run `make fclean`.'''
 hints = ['''`$?` is the dependencies newer than the target.''', '''`ar` knows how to replace members, so passing only the changed ones is enough.''']
 explanation = '''
 `ar rcs $@ $?` is the classic idiom for archives: `ar` replaces the members you
@@ -574,7 +605,10 @@ statement = '''
 `tres`) that each write a file**, and an `all` that depends on all three in
 order.
 
-The steps run `make -j4`: with `.NOTPARALLEL`, they run serially.'''
+The steps run `make -j4`: with `.NOTPARALLEL`, they run serially.
+
+The files are called `um.txt`, `dois.txt` and `tres.txt`, and a `clean` deletes
+them.'''
 hints = ['''`.NOTPARALLEL:` is a line on its own and turns off `-j` in this Makefile.''', '''The three targets are `.PHONY`, because they do not have the names of the files they create.''']
 explanation = '''
 `.NOTPARALLEL:` is an admission that the dependencies are not all declared — and
@@ -603,7 +637,10 @@ sub-make always runs — but in which `$(NAME)` depends on the **file**
 `libft/libft.a`, so it does not relink.
 
 Tip: declare the phony target `libft-sempre` and make the library depend on it…
-or understand why that **also** causes relink, and write the simple version.'''
+or understand why that **also** causes relink, and write the simple version.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder. The steps run `make`, `make` and `make fclean`.'''
 hints = ['''Making the library depend on a phony target leaves the `.a` always out of date — and the program relinks.''', '''The simple version: `all` asks for the library first, and `$(NAME)` depends on the file.''']
 explanation = '''
 The dilemma of recursive make: make **does not know** whether the library in
@@ -654,7 +691,9 @@ The folder has `a.c` and `b.c`.
 compiling** (with `@echo` and `$<`), and whose link step prints
 `[ligar] <alvo>`.
 
-The steps run `make` and `make fclean`.'''
+The steps run `make` and `make fclean`.
+
+The program is called `programa`.'''
 hints = ['''`@echo` prints without showing the command.''', '''`$<` is the source and `$@` is the target.''']
 explanation = '''
 Silencing the commands with `@` and printing your own messages is the aesthetic
@@ -741,7 +780,9 @@ The folder has `src/main.c` (which includes `util.h`), `src/util.c` and
 - `all`, `clean`, `fclean`, `re`, `.PHONY`
 
 The steps run `make`, `make`, `touch inc/util.h && make`, `make -j4` and
-`make fclean`.'''
+`make fclean`.
+
+The program is called `programa`.'''
 hints = ['''`-MMD -MP` in `CFLAGS` and `-include $(DEPS)` at the end.''', '''`.DELETE_ON_ERROR:` and `MAKEFLAGS +=` at the top, at the margin.''', '''The `.d` files live inside `obj/`, so the `clean` that deletes the folder deletes them.''']
 explanation = '''
 It is the Makefile you write once you have been bitten by every problem once:

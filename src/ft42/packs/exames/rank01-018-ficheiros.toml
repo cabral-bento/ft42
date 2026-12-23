@@ -802,6 +802,8 @@ novas, e devolva 1 em caso de sucesso.
 Sem `=`, ou com a chave vazia, devolve 0 e nao aloca nada. O valor pode ser
 vazio. Se houver mais do que um `=`, o primeiro e que conta.
 
+Se uma alocacao falhar, liberta o que ja criou e devolve 0.
+
 O prototipo e:
 
     int	parse_par(const char *s, char **chave, char **valor);

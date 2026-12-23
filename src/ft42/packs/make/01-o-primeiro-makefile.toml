@@ -444,6 +444,8 @@ A pasta tem `main.c`.
 `-Wall -Wextra -Werror`), e usa as três para compilar.**
 
 O `all` tem de ser o primeiro alvo.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc
@@ -592,6 +594,8 @@ A pasta tem `main.c`.
 `NAME`, `CC` e `CFLAGS`.
 
 Vamos correr `make -n` (que não deve criar nada) e só depois `make`.
+
+O programa chama-se `programa`.
 """
 solution = """NAME = programa
 CC = cc

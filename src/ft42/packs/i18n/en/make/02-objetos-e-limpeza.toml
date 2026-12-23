@@ -151,7 +151,10 @@ you suspect the state of the folder is strange.
 
 **Add an `re` target that does `fclean` and then `all`.**
 
-Declare it as depending on both, in the right order.'''
+Declare it as depending on both, in the right order.
+
+The program is called `programa`. Each `.c` gives a `.o` with the same name, in
+the same folder.'''
 hints = ['''`re: fclean all` — two dependencies, no recipe.''']
 explanation = '''
     re: fclean all
@@ -254,7 +257,9 @@ This reads: `OBJS` is `SRCS` with each `.c` swapped for `.o`.
 The folder has `a.c`, `b.c` and `c.c`.
 
 **Write a Makefile with `SRCS`, `OBJS` derived from it, one rule per object,
-`$(NAME)` linking `$(OBJS)`, and `clean` deleting `$(OBJS)`.**'''
+`$(NAME)` linking `$(OBJS)`, and `clean` deleting `$(OBJS)`.**
+
+The program is called `programa`.'''
 hints = ['''`OBJS = $(SRCS:.c=.o)` right after `SRCS`.''', '''Then use `$(OBJS)` in the target's dependencies and in `clean`.''']
 explanation = '''
     SRCS = a.c b.c c.c
@@ -320,7 +325,9 @@ includes unless you tell it.
 `util.h`.**
 
 We will run `make`, touch `util.h`, and run `make` again — both objects have to
-be rebuilt.'''
+be rebuilt.
+
+The program is called `programa`.'''
 hints = ['''Add `util.h` to the dependencies of each `.o`.''', '''`main.o: main.c util.h`''']
 explanation = '''
     main.o: main.c util.h

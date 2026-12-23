@@ -223,7 +223,9 @@ generated from it:
     echo "#define VERSAO $$(cat VERSAO)" > versao.h
 
 **Write the Makefile that generates `versao.h` and compiles `prog`, so that
-changing `VERSAO` remakes the header and the program.**'''
+changing `VERSAO` remakes the header and the program.**
+
+`main.c` is compiled to `main.o`, which is then linked into `prog`.'''
 hints = ['''The header depends on `VERSAO`; the object depends on the header.''', '''Without `versao.h` on the `main.o` line, make does not know it has to make it first.''', '''`$$` passes a `$` to the shell.''']
 explanation = '''
 A generated file is a target like any other: it has dependencies (`VERSAO`) and
@@ -246,7 +248,9 @@ statement = '''
 exist, stops with an error before doing anything at all.** Otherwise, it compiles
 `prog` from `main.c`.
 
-The steps: `make CC=ft42_sem_compilador` (fails) and `make` (compiles).'''
+The steps: `make CC=ft42_sem_compilador` (fails) and `make` (compiles).
+
+It stops while still reading the Makefile, before any recipe runs.'''
 hints = ['''`$(shell command -v name)` is empty if the command does not exist.''', '''`$(error)` outside a recipe stops while reading the Makefile.''']
 explanation = '''
 Without the check, make runs the recipe and the shell says

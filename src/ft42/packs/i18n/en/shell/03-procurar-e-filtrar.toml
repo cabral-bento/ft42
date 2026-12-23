@@ -78,7 +78,9 @@ There is a folder `src` with files in several subfolders. Some contain the word
 `TODO`.
 
 **Search for `TODO` in every file inside `src`, including subfolders, showing
-the file name and the line.**'''
+the file name and the line.**
+
+Of the line, show the text, without its number.'''
 hints = ['''`grep` has an option to go down into subfolders.''', '''It is the first letter of "recursive": `grep -r TODO src`''']
 explanation = '''
 `grep -r pattern folder` goes down recursively through the whole tree.
@@ -124,7 +126,9 @@ title = '''Finding only folders'''
 statement = '''
 The current folder has subfolders and files mixed together.
 
-**Find only the folders, starting from the current folder, sorted.**'''
+**Find only the folders, starting from the current folder, sorted.**
+
+The current folder itself (`.`) counts too.'''
 hints = ['''`find` has an option to filter by type.''', '''`-type d` for folders ("directory"), `-type f` for files.''']
 explanation = '''
 `-type` filters by the kind of entry:
@@ -149,7 +153,9 @@ statement = '''
 The folder has `a.txt`, `b.txt`, `c.md` and `d.png`.
 
 **List only the files ending in `.txt`**, using a pattern on the command line
-itself (not `find`, not `grep`).'''
+itself (not `find`, not `grep`).
+
+Each name goes on its own line.'''
 hints = ['''The shell itself knows how to expand patterns, before the command runs.''', '''`*` stands for any sequence of characters: `ls *.txt`''']
 explanation = '''
 `*` is expanded **by the shell**, not by the command. It is called *globbing*.

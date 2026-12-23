@@ -707,8 +707,8 @@ Escreve uma funcao que devolva 1 se o numero for primo e 0 se nao for.
 
 Numeros menores que 2 nao sao primos.
 
-O maior `int`, 2147483647, tambem e testado: dividir por todos os numeros ate la
-demora demais e conta como errado.
+O maior `int`, 2147483647, tambem e testado: dividir por todos os numeros ate la,
+ou ate metade, demora demais e conta como errado.
 
 O prototipo e:
 

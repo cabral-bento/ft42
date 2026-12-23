@@ -56,7 +56,9 @@ statement = '''
 **Print two lines**: the exit code of `ls /nao-existe 2>/dev/null | wc -l`
 **without** `pipefail`, and the same **with** `set -o pipefail` turned on.
 
-The first is `0` and the second is not.'''
+The first is `0` and the second is not.
+
+What `wc` writes does not show: only the two codes.'''
 hints = ['''A pipe's code is, by default, that of the **last** command.''', '''`wc -l` runs fine, so the pipe returns 0 even with `ls` failing.''', '''`set -o pipefail` makes the pipe return the code of the first failure.''']
 explanation = '''
 By default, a pipe's code is that of the **last** command. So
@@ -100,7 +102,9 @@ With `linha="a b c"`, **print the result of `for x in $linha` (without quotes)
 twice, one line per element**: the first time with the normal `IFS`, the second
 with `IFS=$'\n'`.
 
-The first gives three lines; the second gives one.'''
+The first gives three lines; the second gives one.
+
+Nothing is set for you: your answer starts with `linha="a b c"`.'''
 hints = ['''Without quotes, the shell splits the variable on the characters of `IFS`.''', '''By default `IFS` has space, tab and newline.''', '''With `IFS=$'\n'`, the space no longer separates.''']
 explanation = '''
 `IFS` (*internal field separator*) is what the shell uses to split the result of
@@ -284,7 +288,9 @@ and errors) to `registo.txt`, prints two lines — one normal and one error — 
 ends. Run it and then show `registo.txt`.**
 
 The script writes nothing to the screen; it is the final `cat` that shows the
-two lines.'''
+two lines.
+
+The normal line is `normal` and the error one is `erro`.'''
 hints = ['''`exec > file 2>&1` with no command redirects the **rest of the script**.''', '''Order matters: first stdout to the file, then stderr to where stdout is.''', '''After running, `cat registo.txt`.''']
 explanation = '''
 An `exec` **with no command** only changes the redirections of the current
@@ -353,7 +359,9 @@ statement = '''
 **Put three commands in the background — each one writes a file (`a`, `b`, `c`)
 — wait for all of them, and print how many files exist.**
 
-The output is `3`.'''
+The output is `3`.
+
+The three files are left empty.'''
 hints = ['''`&` at the end puts the command in the background.''', '''`wait` waits for all the children.''', '''Without `wait`, `ls` runs before the files exist.''']
 explanation = '''
 `&` does not wait: it launches and moves on. That is how you do things at the
@@ -396,7 +404,9 @@ statement = '''
 The folder has four `.txt` files.
 
 **Count the lines of each one with `xargs` running four processes in parallel,
-and sort the output** — so the result does not depend on who finished first.'''
+and sort the output** — so the result does not depend on who finished first.
+
+Look for them with `find` starting from `.`: the names come out as `./a.txt`.'''
 hints = ['''`-P4` tells `xargs` to run four processes at the same time.''', '''`-n1` gives one file to each call.''', '''The order of arrival is unpredictable: `| sort` at the end.''']
 explanation = '''
 `-P` is the easiest way to use all the cores: `-P4` runs four at a time, `-P0`
@@ -584,7 +594,9 @@ the format `ok: <coisa>` or `falta: <coisa>`:**
 3. no `.o` was left behind (`ok` if there are none)
 
 **At the end, print `problemas: N` with how many failed, and exit with `0` if N
-is zero and `1` if not. Run it and print the code.**'''
+is zero and `1` if not. Run it and print the code.**
+
+The three lines end in `Makefile`, `author` and `.o`, in this order.'''
 hints = ['''A function that takes a test's code and the name, and prints `ok:` or `falta:`.''', '''The counter has to be updated inside the function — and shell functions share the script's variables.''', '''The script's last line is a test: its exit code becomes the script's.''']
 explanation = '''
 The last exercise of the track is a real tool: the shape of any project checker,
