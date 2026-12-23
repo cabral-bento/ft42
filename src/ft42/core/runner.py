@@ -24,7 +24,6 @@ from .idioma import L
 import json
 import os
 import re
-import resource
 import shutil
 import signal
 import subprocess
@@ -32,6 +31,11 @@ import tempfile
 import threading
 from dataclasses import dataclass
 from pathlib import Path
+
+try:
+    import resource
+except ImportError:   # Windows, where only the packs are read and nothing runs
+    resource = None
 
 DEFAULT_TIMEOUT = 10.0
 

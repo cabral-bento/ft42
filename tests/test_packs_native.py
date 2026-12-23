@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -197,7 +198,7 @@ def test_library_parity(md_file, monkeypatch):
     m = library._FILENAME.match(md_file.name)
     assert m is not None, md_file.name
     concept, lang = m.group("concept"), m.group("lang")
-    text = md_file.read_text()
+    text = md_file.read_text(encoding="utf-8")
 
     monkeypatch.setenv("FT42_PACKS", str(PACKS))
     monkeypatch.delenv("FT42_NO_PACKS", raising=False)
@@ -324,3 +325,26 @@ def test_curriculum_rejects_invalid_both_ways(name, monkeypatch):
     monkeypatch.setenv("FT42_NO_PACKS", "1")
     with pytest.raises(CurriculumError):
         Curriculum.build(concepts, items)
+
+
+def test_os_packs_leem_se_sem_os_modulos_do_unix():
+    """On Windows nothing runs, but the packs are read: v2.0.0 did not come out
+    at first because the loaders imported `resource` on the way."""
+    codigo = (
+        "import sys\n"
+        "class Nega:\n"
+        "    def find_spec(self, nome, caminho=None, alvo=None):\n"
+        "        if nome in {'resource', 'fcntl', 'termios', 'tty', 'pwd'}:\n"
+        "            raise ModuleNotFoundError(nome)\n"
+        "sys.meta_path.insert(0, Nega())\n"
+        "from ft42.core import cpack, library, makepack, shellpack\n"
+        "print(len(cpack.load_c_pack()) > 50, len(makepack.load_make_pack()) > 50,"
+        " len(shellpack.load_shell_pack()) > 50,"
+        " library.Library.load() is not None)\n")
+    #: Every `open` in text mode says its encoding: there it is not UTF-8.
+    feito = subprocess.run(
+        [sys.executable, "-X", "warn_default_encoding", "-W",
+         "error::EncodingWarning", "-c", codigo],
+        env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
+        capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert feito.stdout.split() == ["True"] * 4, feito.stderr[-1500:]

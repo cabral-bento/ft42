@@ -103,8 +103,7 @@ Every [release](https://github.com/cabral-bento/ft42/releases) ships a wheel
 which stays pure Python. Since v1.20.0, every release also attaches the native
 core as separate files (see [Native core](#native-core-rust-optional)).
 
-v2.0.0 is not published yet, and v1.20.0 does not have everything described
-here: until then, use the clone.
+v2.0.0 is the first one with everything described here.
 
 ## Quick start
 
@@ -377,7 +376,7 @@ mv ft42-packs-linux-x86_64 ~/.local/bin/ft42-packs
 ```
 
 On Windows, rename `ft42-packs-windows-x86_64.exe` to `ft42-packs.exe` and put
-it on your `PATH`. The macOS and Windows builds will ship with v2.0.0.
+it on your `PATH`. The macOS and Windows builds ship since v2.0.0.
 
 When `bwrap` works, `ft42 doctor` says whether `ft42-jail` supervises the runs
 and whether seccomp is on. How to build them is under
