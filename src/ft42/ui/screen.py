@@ -197,10 +197,13 @@ def _protege_codigo(texto: str, largura: int) -> str:
     """Replaces what `textwrap` breaks at inside `` `...` ``. What does not
     fit on one line breaks at its spaces, or it would at any letter."""
     def inteiro(m) -> str:
-        codigo = m.group(1).replace("-", _HIFEN)
-        if len(codigo) + 2 <= largura:
+        codigo = f"`{m.group(1).replace('-', _HIFEN)}`"
+        #: With what is stuck to it: a full stop goes along to the next line.
+        antes = texto[:m.start()].rpartition(" ")[2]
+        depois = texto[m.end():].partition(" ")[0]
+        if len(antes) + len(codigo) + len(depois) <= largura:
             codigo = codigo.replace(" ", _NAO_CORTA)
-        return f"`{codigo}`"
+        return codigo
 
     return _CODE.sub(inteiro, texto)
 
