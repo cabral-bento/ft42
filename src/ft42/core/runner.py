@@ -343,6 +343,34 @@ def _parou_por_espaco(stdout: str, stderr: str) -> Result:
                   signal_name="XFSZ")
 
 
+def _lanca(argv: list[str], **kwargs):
+    """Starts a process, and gives what lets Ctrl-C through again (`solta`).
+
+    A Ctrl-C while `Popen` was still returning left the answer running with
+    nobody knowing which it was. It is kept until the caller is inside the
+    `try` that stops the answer: `solta` is the first thing there, and raises.
+    """
+    guardados: list[tuple] = []
+    antes = signal.getsignal(signal.SIGINT)
+    #: Only the main thread gets signals, and what is ignored stays ignored.
+    guarda = callable(antes) \
+        and threading.current_thread() is threading.main_thread()
+
+    def solta() -> None:
+        if guarda:
+            signal.signal(signal.SIGINT, antes)
+            if guardados:
+                antes(*guardados.pop())
+
+    if guarda:
+        signal.signal(signal.SIGINT, lambda *sinal: guardados.append(sinal))
+    try:
+        return subprocess.Popen(argv, **kwargs), solta
+    except BaseException:
+        solta()
+        raise
+
+
 def _mata_grupo(lider: int) -> None:
     """Kills at once the group that `lider` leads; if it leads none, nothing."""
     try:
@@ -443,7 +471,7 @@ def _run_via_helper(
                 hv += ["--max-file-size", str(limites.ficheiro)]
         hv += ["--", *command]
         try:
-            proc = subprocess.Popen(
+            proc, solta = _lanca(
                 hv,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
@@ -460,6 +488,7 @@ def _run_via_helper(
             raise _HelperUnavailable from exc
         with proc, _Vigia(vigiada, lambda: _mata_filho(proc.pid)) as vigia:
             try:
+                solta()
                 #: The helper enforces the real timeout; this is only a net for
                 #: a helper that hangs, and then we fall back to Python.
                 saida, _ = proc.communicate(
@@ -571,7 +600,7 @@ def run(
             pass
 
     try:
-        process = subprocess.Popen(
+        process, solta = _lanca(
             command,
             cwd=str(cwd) if cwd else None,
             stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
@@ -585,6 +614,7 @@ def run(
         return Result(status=127, stdout="", stderr=str(exc))
 
     try:
+        solta()
         with _Vigia(vigiada) as vigia:
             return _espera(process, stdin, timeout, vigia.cheia)
     except BaseException:  # Ctrl-C: the answer has a session of its own
