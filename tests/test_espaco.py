@@ -27,6 +27,11 @@ AJUDANTE = (Path(__file__).resolve().parents[1]
 
 com_caixa = pytest.mark.skipif(
     not jail.available().is_real, reason="bwrap não isola aqui")
+#: Ubuntu 22.04 has 0.6.1: the box works, and its `/tmp` is as it was before.
+com_teto = pytest.mark.skipif(
+    not jail.available().is_real
+    or not jail._can_cap(shutil.which("bwrap") or "bwrap"),
+    reason="needs bwrap 0.7, with --size")
 
 
 @pytest.fixture(params=["python", "rust"])
@@ -82,7 +87,7 @@ def test_so_morre_o_grupo_da_resposta(tmp_path, monkeypatch, nucleo, caixa):
     assert outra[0].ok and outra[0].stdout == "viva\n"
 
 
-@com_caixa
+@com_teto
 def test_a_memoria_da_caixa_tem_teto(tmp_path, monkeypatch, nucleo):
     """`/tmp` and `/dev/shm` are full at their size; `/` and `/dev` closed."""
     monkeypatch.setattr(
@@ -132,6 +137,7 @@ def test_um_bwrap_sem_size_continua_a_correr(tmp_path, monkeypatch, nucleo):
     script = tmp_path / "r.sh"
     script.write_text("echo ola > /tmp/x; cat /tmp/x\n")
     assert not jail._can_cap(str(velho / "bwrap"))
+    assert "0.7" in jail.describe()
     argv, env = jail.build_command(script, copia)
     assert "--size" not in argv
     argv = [a.replace("/usr/bin/bwrap", str(velho / "bwrap")) for a in argv]
@@ -158,7 +164,7 @@ def test_o_shell_diz_que_foi_o_espaco(monkeypatch, nucleo):
                                   or "space" in titulos[0]), titulos
 
 
-@com_caixa
+@com_teto
 def test_o_shell_diz_que_o_tmp_encheu(nucleo):
     """`/tmp` full does not stop the answer: the reason goes with the failure.
 
@@ -205,7 +211,7 @@ TMP_PEQUENO = ("--size", str(4 * MB), "--tmpfs", "/tmp",
                "--size", str(4 * MB), "--tmpfs", "/dev/shm")
 
 
-@com_caixa
+@com_teto
 def test_o_make_diz_que_o_tmp_encheu(monkeypatch, nucleo):
     monkeypatch.setattr(jail, "_TETO_PASTAS", TMP_PEQUENO)
     achado, = _make(f"all:\n\t@head -c {8 * MB} /dev/zero > /tmp/x\n"
@@ -215,7 +221,7 @@ def test_o_make_diz_que_o_tmp_encheu(monkeypatch, nucleo):
     assert _make("all:\n\t@echo No space left on device >&2\n").resolvido
 
 
-@com_caixa
+@com_teto
 def test_o_c_diz_que_o_tmp_encheu(monkeypatch, nucleo):
     monkeypatch.setattr(jail, "_TETO_PASTAS", TMP_PEQUENO)
     certa = ('#include <stdio.h>\nint main(void)\n{\n'
