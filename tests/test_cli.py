@@ -1232,8 +1232,10 @@ def test_k_declara_de_dentro_do_exercicio(db, monkeypatch, capsys):
     typing(monkeypatch, "k", "y")
     main(["--db", str(db), "--no-color", "--no-clear", "shell", "make/030"])
     out = capsys.readouterr().out
-    assert "Marcado como sabido:" in out
+    assert "Marcado como sabido." in out
     assert "conquistado" in out
+    #: The command is longer than a line, and breaks at one of its spaces.
+    assert "ft42 declare --forget " in " ".join(out.split())
 
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
         assert ctx.learner.can_do("make/030")
