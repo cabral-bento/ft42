@@ -737,16 +737,19 @@ def test_abrir_um_exame_no_menu_nao_estraga_a_sessao_do_drill(
 
     subject = rendu.PASTA / "subject" / "subject.txt"
     #: Nor the exam in progress, which is another file.
-    for args, ficheiro in ((["drill", "--rank", "03"], ".sessao.json"),
-                           (["exam"], ".exame.json")):
-        typing(monkeypatch)
+    #: At `rendu>` nothing is typed; the exam's screen asks for an enter, to
+    #: start it and to go back to it.
+    for args, ficheiro, passos in (
+            (["drill", "--rank", "03"], ".sessao.json", ()),
+            (["exam"], ".exame.json", ("",))):
+        typing(monkeypatch, *passos)
         run(db, *args)
         guardado = (rendu.PASTA / ficheiro).read_text()
         do_antes = subject.read_text()
         typing(monkeypatch, "")
         run(db, "shell", "exame/020-ft_strlen")
         assert subject.read_text().startswith("ft_strlen")
-        typing(monkeypatch)
+        typing(monkeypatch, *passos)
         run(db, *args)
         assert (rendu.PASTA / ficheiro).read_text() == guardado
         assert subject.read_text() == do_antes
@@ -878,29 +881,35 @@ def test_instalador_liga_em_vez_de_copiar():
 
 
 def test_exame_arranca_na_pasta_com_relogio(db, capsys, monkeypatch, tmp_path):
-    """`ft42 exam` runs the drill folder+editor flow: the subject is written to
-    a folder and the clock shows — no typing a C file at a prompt."""
+    """`ft42 exam` opens the exam's screen: enter starts the clock and writes
+    the subject to a folder — no typing a C file at a prompt."""
     unlock_all_but_exams(db)
     monkeypatch.setattr("ft42.rendu.PASTA", tmp_path / "exam")
-    typing(monkeypatch)  # quit the drill prompt at once
-    main(["--db", str(db), "--no-color", "--no-clear",
-          "exam", "--minutes", "180", "--rank", "02"])
+    pedido = ["--db", str(db), "--no-color", "--no-clear",
+              "exam", "--minutes", "180", "--rank", "02"]
+    typing(monkeypatch)  # only looking does not start it
+    main(pedido)
+    assert "⏱" not in capsys.readouterr().out
+    assert not (tmp_path / "exam").exists()
+    typing(monkeypatch, "")
+    main(pedido)
     out = capsys.readouterr().out
     assert "⏱" in out
-    assert "grademe" in out
+    assert "enter para corrigir" in " ".join(out.split())
     assert (tmp_path / "exam" / "subject" / "subject.txt").exists()
 
 
 def test_exame_passa_o_limite_de_tempo_ao_relogio(db, capsys, monkeypatch, tmp_path):
-    """`--minutes` sets the exam clock. Running the clock to zero is the drill's
-    job, covered by test_rendu's test_o_tempo_acaba."""
+    """`--minutes` sets the exam clock. Running the clock to zero is covered by
+    test_exame_ecra."""
     unlock_all_but_exams(db)
     monkeypatch.setattr("ft42.rendu.PASTA", tmp_path / "exam")
-    typing(monkeypatch)
+    typing(monkeypatch, "")
     main(["--db", str(db), "--no-color", "--no-clear",
           "exam", "--minutes", "5", "--rank", "02"])
     out = capsys.readouterr().out
-    assert "⏱ 4:" in out  # a fresh 5-minute clock reads 4:59
+    assert "Tens 5 minutos" in out
+    assert "faltam 4 min" in out  # a fresh 5-minute clock has 4:59 left
 
 
 @pytest.mark.parametrize("comando", [["exam"], ["drill", "--exam"]])
@@ -916,25 +925,22 @@ def test_minutos_que_nao_sao_uma_duracao(db, capsys, comando, minutos):
 
 
 def test_retomar_um_exame_diz_que_o_tempo_nao_muda(db, capsys, monkeypatch):
-    typing(monkeypatch)
+    typing(monkeypatch, "")
     run(db, "exam", "--rank", "02", "--minutes", "30")
-    assert "a decorrer" not in capsys.readouterr().out
-    typing(monkeypatch)
+    assert "A DECORRER" not in capsys.readouterr().out
+    typing(monkeypatch, "")
     run(db, "exam", "--rank", "02", "--minutes", "120")
-    out = capsys.readouterr().out
-    assert "Já tens um exame a decorrer" in out
-    assert "⏱ 29:" in out
-    typing(monkeypatch)
-    run(db, "exam", "--rank", "02")
-    assert "a decorrer" not in capsys.readouterr().out, "ninguém pediu tempo"
+    out = " ".join(capsys.readouterr().out.split())
+    assert "JÁ TENS UM EXAME A DECORRER" in out and "Faltam 29 min" in out
+    #: The minutes asked for are for another one, and enter goes back to this.
+    assert "começar outro, de 120 minutos" in out
+    assert "nível 1/4 · faltam 29 min" in out and "1h59" not in out
 
-    #: And the way out that the message gives does work.
-    assert "finish duas vezes" in out
-    typing(monkeypatch, "finish", "finish")
-    run(db, "exam")
-    typing(monkeypatch)
+    #: And the way out that the screen gives does work.
+    assert "t termina-o" in out
+    typing(monkeypatch, "t", "")
     run(db, "exam", "--rank", "02", "--minutes", "120")
-    assert "⏱ 119:" in capsys.readouterr().out
+    assert "nível 1/4 · faltam 1h59" in capsys.readouterr().out
 
 
 def test_rank_inexistente_lista_os_que_ha(db, capsys):
@@ -947,7 +953,7 @@ def test_rank_inexistente_lista_os_que_ha(db, capsys):
 def test_exame_entra_mesmo_acima_do_nivel(db, capsys, monkeypatch, tmp_path):
     """Nothing is locked: the exam starts even with no progress at all."""
     monkeypatch.setattr("ft42.rendu.PASTA", tmp_path / "exam")
-    typing(monkeypatch)
+    typing(monkeypatch, "")
     assert main(["--db", str(db), "--no-color", "--no-clear",
                  "exam", "--rank", "02"]) == 0
     assert (tmp_path / "exam" / "subject" / "subject.txt").exists()
@@ -960,17 +966,20 @@ def test_sem_cronometro_nao_ha_relogio(db, capsys, monkeypatch):
 
 
 def test_o_relogio_conta_para_baixo(tmp_path):
+    """There is one clock, and it is the exam's."""
     from ft42 import app
+    from ft42.prova import Prova
     from ft42.ui.screen import Palette
 
-    with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
-        assert ctx.clock() == ""
-        assert not ctx.expired
-        ctx.start_clock(2)
-        assert ctx.clock().startswith("⏱ 01:5")
-        assert not ctx.expired
-        ctx.start_clock(0)
-        assert ctx.expired
+    with app.Context(tmp_path / "p.db", palette=Palette(enabled=False),
+                     width=80, lang="pt") as ctx:
+        ctx.pasta = tmp_path / "exam"
+        assert ctx.prova is None and "⏱" not in ctx.status()
+        Prova.comeca(ctx, ctx.pasta, "02", 125)
+        assert 124 * 60 < ctx.prova.restam <= 125 * 60
+        assert "nível 1/4 · faltam 2h04 · acaba às " in ctx.status()
+        Prova.comeca(ctx, ctx.pasta, "02", 0)
+        assert ctx.prova is None and "⏱" not in ctx.status()
 
 
 def test_o_trilho_aceita_um_prefixo_de_rank(tmp_path):
@@ -1128,19 +1137,19 @@ def test_o_menu_nao_muda_de_forma_com_o_progresso(db, capsys, monkeypatch):
     assert f"{quantos}/{quantos}" in out
 
 
-def test_o_exame_no_menu_aponta_para_o_comando(db, capsys, monkeypatch):
-    """The exam with the clock is still a command: «take the exam» hands it
-    over, instead of hosting the in-app session.
-    """
+def test_o_exame_no_menu_abre_o_ecra_do_exame(db, capsys, monkeypatch):
+    """No command to copy to another terminal; and looking starts no clock."""
     typing(monkeypatch, menu(db, "exame"), "2", "2")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert "início › exames › rank 02" in out
-    assert "\n     ft42 exam --rank 02\n" in out
-    assert "⏱" not in out, "the clock lives in the session now, not this screen"
+    assert "início › rank 02 › exame" not in out
+    assert "início › exames › rank 02 › exame" in out
+    assert "enter começar o exame" in out and "ft42 exam" not in out
+    assert "⏱" not in out, "the clock starts with the enter on this screen"
 
 
-def test_escolher_o_rank_no_menu_da_o_comando(db, capsys, monkeypatch):
+def test_escolher_o_rank_no_menu_da_o_exame(db, capsys, monkeypatch):
     """And only in rank 02, the one with an exam."""
     from ft42.core import ranks
 
@@ -1151,7 +1160,7 @@ def test_escolher_o_rank_no_menu_da_o_comando(db, capsys, monkeypatch):
         main(["--db", str(db), "--no-color", "--no-clear"])
         out = capsys.readouterr().out
         assert f"› rank {rank.numero}" in out
-        assert ("ft42 exam --rank" in out) == rank.exame, rank.numero
+        assert ("enter começar o exame" in out) == rank.exame, rank.numero
         assert "⏱" not in out
 
 

@@ -341,8 +341,11 @@ def desenha(ctx, ecra, teclas=(), mensagem: str = "",
 
     One `Vt` for each time it stopped to ask for a key: the first is the screen
     as it opens, and each of `teclas` gives one more. When they run out, the
-    input closes. It takes milliseconds where a process takes a tenth of a
-    second; what depends on the terminal itself is proved with `Sessao`.
+    input closes. A function among them runs while the screen before it waits:
+    it is what another terminal, or the clock, does meanwhile.
+
+    It takes milliseconds where a process takes a tenth of a second; what
+    depends on the terminal itself is proved with `Sessao`.
     """
     from ft42 import app
     from ft42.ui import terminal
@@ -354,6 +357,8 @@ def desenha(ctx, ecra, teclas=(), mensagem: str = "",
         saida.seek(0)
         saida.truncate()
         vistos.append(vt.copia())
+        while fila and callable(fila[0]):
+            fila.pop(0)()
         if not fila:
             return None
         tecla = fila.pop(0)

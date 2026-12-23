@@ -353,12 +353,11 @@ def resolver_conceito_qualquer(ctx: app.Context, pedido: str) -> str | None:
 
 def cmd_exame(ctx: app.Context, rank: str, minutos: int | None,
               clear: bool = True) -> int:
-    """`ft42 exam`: a timed exam, run through the drill's folder + editor flow.
+    """`ft42 exam`: the timed exam, on the screen the menu opens.
 
-    Typing a whole C file at a terminal prompt was a maze, so it is
-    `ft42 drill --exam`: the exercise is written to a folder, you answer in your
-    own editor, and `grademe` compiles and runs the tests — one exercise per
-    level, against the clock.
+    One exercise per level, against the clock. The answer is written in the
+    person's own editor, in a file, and enter grades it: typing a whole C file
+    at a terminal prompt was a maze.
 
     Only rank 02 has an exam here. The others open their screen, which says so
     and gives what there is to train.
@@ -377,17 +376,12 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int | None,
 
     if not do_rank.exame:
         #: One already running is not taken away from whoever is in it.
-        prova = em_curso(ctx, rendu.PASTA)
+        prova = em_curso(ctx, ctx.pasta)
         if prova is None or prova.rank != rank:
-            ctx.message = rendu.Sessao(rendu.PASTA).deixa_o_exame()
+            ctx.message = rendu.Sessao(ctx.pasta).deixa_o_exame()
             return app.run(ctx, screens.EcraRank(rank), clear=clear)
 
-    from argparse import Namespace
-    return rendu.cmd_rendu(ctx, Namespace(
-        dir=None, track="exame", rank=rank, minutes=minutos,
-        exam=True, review=False, weak=False, random=False, in_order=False,
-        status=False, next=False, grade=False, watch=False,
-    ))
+    return rendu.abre_o_exame(ctx, rank, minutos, clear)
 
 
 def resolver_conceito(

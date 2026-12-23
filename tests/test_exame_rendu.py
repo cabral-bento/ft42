@@ -1,8 +1,9 @@
-"""The exam at `rendu>` and in `--grade` and `--watch`, with an owner of its own.
+"""The exam in `--grade`, `--watch` and `--status`, with an owner of its own.
 
 It shared the session with the training: training erased it, and an answer from
 last week in `rendu/` passed in it. What is lost here is somebody's work, so
-what is looked at is the files, and not only what was said.
+what is looked at is the files, and not only what was said. The screens of the
+exam are in `test_exame_ecra`.
 """
 
 from __future__ import annotations
@@ -12,14 +13,12 @@ import hashlib
 import io
 import json
 import os
-import sqlite3
 import time
 
 import pytest
 
 from ft42 import app, cli, prova, rendu
 from ft42.cli import build_parser
-from terminal24 import ft42
 from test_cartao import CERTO, ERRADO, Corretor, abre_ctx, casa  # noqa: F401
 from test_marcador import disco_cheio
 
@@ -97,11 +96,11 @@ def exame(pasta, **muda) -> dict:
 
 
 def comeca_exame(ctx, drill, exercicios=PRIMEIROS) -> dict:
-    """One with these exercises, at the first of them."""
-    codigo, _ = drill(ctx, "--exam", "--status")
-    assert codigo == 0
+    """One with these exercises, at the first of them. How a person starts it
+    is in `test_exame_ecra`."""
+    prova.Prova.comeca(ctx, ctx.pasta, "02", 180)
     dados = exame(ctx.pasta, exercicios=exercicios)
-    drill(ctx, "--exam", "--status")
+    assert drill(ctx, "--exam", "--status")[0] == 0
     return dados
 
 
@@ -176,18 +175,19 @@ def test_treinar_nao_apaga_o_exame(abre_ctx, drill, pasta, relogio):
     assert f"acaba às {hora}" in saiu
     assert resposta(ctx).read_text() == "a meio\n"
     assert exame(pasta) == guardado
-    #: And now `subject/` is the exam's: plain `drill` goes on with it. On the
-    #: way out, with `q` or Ctrl-D, how to come back.
-    for passos in (["q"], []):
-        saiu = drill(ctx, passos=passos)[1]
-        assert "nível 2/4" in saiu and "ft42 exam --rank 02" in saiu
+    #: And now `subject/` is the exam's: plain `drill` goes on with it.
+    saiu = drill(ctx, passos=["q"])[1]
+    assert "nível 2/4" in saiu and "exam-1/union/union.c" in saiu
 
 
 def test_o_mesmo_exercicio_dos_dois_lados(abre_ctx, drill, pasta, relogio):
-    """`first_word` trained and in the exam: only the folder tells them apart."""
+    """`first_word` trained and in the exam: only the folder tells them apart.
+
+    It was being trained when the exam drew it."""
     ctx = abre_ctx()
-    comeca_exame(ctx, drill)
     drill(ctx, "--rank", "02", "--status")
+    comeca_exame(ctx, drill)
+    drill(ctx, "--in-order", "--status")
     sessao = pasta / ".sessao.json"
     assert json.loads(sessao.read_text())["actual"] == PRIMEIROS[0]
     resposta(ctx, "rendu").write_text(CERTO)
@@ -209,7 +209,7 @@ def test_resposta_antiga_em_rendu_nao_passa(abre_ctx, drill, pasta, relogio):
     cheia(ctx)
     antes = somas(pasta / "rendu")
     comeca_exame(ctx, drill)
-    codigo, saiu = drill(ctx, passos=["", "grademe", "status", "q"])
+    codigo, saiu = drill(ctx, passos=["", "grademe", "q"])
     assert saiu.count("Ainda não há resposta") == 2
     assert "exam-1/first_word/first_word.c" in saiu
     assert drill(ctx, "--grade")[0] == 2 and tentativas(ctx) == []
@@ -220,7 +220,7 @@ def test_resposta_antiga_em_rendu_nao_passa(abre_ctx, drill, pasta, relogio):
         responde(ctx, texto)
         drill(ctx, "--grade")
     assert exame(pasta)["nivel"] == 4
-    drill(ctx, "--exam", passos=["", "finish", "finish"])
+    drill(ctx, "--exam", passos=["", "", "t", "t"])
     assert exame(pasta)["respostas"] == "exam-2"
     assert somas(pasta / "rendu") == antes
     assert (pasta / "exam-1/union/union.c").read_text() == CERTO
@@ -262,7 +262,7 @@ def test_grade_e_watch_avancam_o_exame(abre_ctx, drill, pasta, relogio):
     assert "rostring · nível 4/4" in saiu and "O exame continua" in saiu
 
     responde(ctx)
-    codigo, saiu = drill(ctx, passos=[""])
+    codigo, saiu = drill(ctx, "--grade")
     assert codigo == 0 and "Exame completo" in saiu
     assert "Níveis passados: 4/4" in saiu and "nível 5" not in saiu
     assert exame(pasta)["nivel"] == 4
@@ -273,8 +273,7 @@ def test_grade_e_watch_avancam_o_exame(abre_ctx, drill, pasta, relogio):
     assert len(tentativas(ctx)) == 5
 
 
-@pytest.mark.parametrize("args", [["--exam"], ["--rank", "02"]])
-def test_o_tempo_de_cada_tentativa(abre_ctx, drill, pasta, relogio, args):
+def test_o_tempo_de_cada_tentativa(abre_ctx, drill, pasta, relogio):
     """Every enter at `rendu>` started counting again, and all took zero."""
     ctx = abre_ctx()
     agora = [100.0]
@@ -284,7 +283,8 @@ def test_o_tempo_de_cada_tentativa(abre_ctx, drill, pasta, relogio, args):
         agora[0] += 90
         rendu.em_subject(pasta)[1].write_text(CERTO)
 
-    drill(ctx, *args, passos=["status", pensa, "", pensa, "", "q"])
+    drill(ctx, "--rank", "02",
+          passos=["status", pensa, "", pensa, "", "q"])
     assert [t[0] for t in ctx.progress._conn.execute(
         "SELECT seconds FROM attempts ORDER BY id")] == [90, 90]
 
@@ -315,14 +315,16 @@ def test_watch_corrige_o_que_se_grava_durante_a_correcao(
 
 
 @COMO
-def test_finish_duas_vezes_termina(abre_ctx, drill, pasta, relogio, lang):
+def test_o_resultado_no_terminal(abre_ctx, drill, pasta, relogio, lang):
+    """Of an exam that was ended on its screen."""
     ctx = abre_ctx(lang)
     comeca_exame(ctx, drill)
     responde(ctx)
     drill(ctx, "--grade")
     relogio.agora += 90 * 60
-    codigo, saiu = drill(ctx, passos=["finish", "finish"])
-    assert codigo == 0 and "1/4" in saiu and "1h30" in saiu
+    prova.Prova.le(pasta).termina()
+    codigo, saiu = drill(ctx, "--status")
+    assert codigo == 1 and "1/4" in saiu and "1h30" in saiu
     dados = exame(pasta)
     assert (dados["nivel"], dados["acabou"]) == (1, relogio.agora)
     for titulo, comando in (("union", "ft42 exam --rank 02"),
@@ -339,25 +341,9 @@ def test_finish_duas_vezes_termina(abre_ctx, drill, pasta, relogio, lang):
     codigo, saiu = drill(ctx, passos=["q"])
     assert codigo == 0 and "⏱" not in saiu, "volta ao treino"
     assert rendu.em_subject(pasta)[1].parts[-3] == "rendu"
-    assert drill(ctx, "--exam", "--status")[0] == 0
+    comeca_exame(ctx, drill)
     assert exame(pasta)["respostas"] == "exam-2"
     assert (pasta / "exam-1/union/union.c").read_text() == CERTO
-
-
-@pytest.mark.parametrize("outra", ["", "status", "next", "subject", "?",
-                                   "finishh", "SAI"])
-def test_finish_e_outra_coisa_nao_termina(abre_ctx, drill, pasta, relogio,
-                                          outra):
-    ctx = abre_ctx()
-    comeca_exame(ctx, drill)
-    antes = exame(pasta)
-    if outra == "SAI":
-        for _ in range(2):
-            saiu = drill(ctx, passos=["finish", "q"])[1]
-    else:
-        saiu = drill(ctx, passos=["finish", outra, "finish", outra])[1]
-    assert saiu.count("Terminar o exame?") == (1 if outra == "SAI" else 2)
-    assert exame(pasta) == antes
 
 
 def test_next_nao_salta(abre_ctx, drill, pasta, relogio):
@@ -367,8 +353,6 @@ def test_next_nao_salta(abre_ctx, drill, pasta, relogio):
     assert not (pasta / ".exame.json").exists()
     comeca_exame(ctx, drill)
     antes = exame(pasta), rendu.em_subject(pasta)
-    _, saiu = drill(ctx, passos=["next", "n", "seguinte"])
-    assert saiu.count("No exame não se salta") == 3
     codigo, saiu = drill(ctx, "--next")
     assert codigo == 1 and "No exame não se salta" in saiu
     assert (exame(pasta), rendu.em_subject(pasta)) == antes
@@ -387,9 +371,10 @@ def test_no_exame_nao_ha_ajuda(abre_ctx, drill, pasta, relogio):
         ctx.progress.record(eid, passed=False)
     comeca_exame(ctx, drill)
     responde(ctx, ERRADO)
-    _, saiu = drill(ctx, passos=["", "", "?", "status", "subject"])
+    saiu = "".join(drill(ctx, o_que)[1] for o_que in (
+        "--grade", "--grade", "--status"))
     responde(ctx)
-    saiu += drill(ctx, passos=[""])[1]
+    saiu += drill(ctx, "--grade")[1]
     assert "passou 17/17" in saiu and "caso 1" in saiu
     assert "SENTINELA" not in saiu and "pista" not in saiu
     assert ctx.progress._conn.execute(
@@ -465,7 +450,7 @@ def test_conta_a_hora_a_que_se_entrega(abre_ctx, drill, pasta, relogio,
         == ((1, PRIMEIROS[:1]) if a_tempo else (0, []))
     assert len(tentativas(ctx)) == a_tempo
     assert dados["acabou"] == fim, "o tempo acabou, e ficou escrito"
-    assert ("passou 17/17" in saiu) == a_tempo
+    assert ("17/17 casos" in saiu) == a_tempo
     assert "O tempo acabou" in saiu and f"{int(a_tempo)}/4, em 3h00" in saiu
     assert ("union" if a_tempo else "first_word") in saiu.split("Ficaste")[1]
     assert codigo == (entrega is por_grade and not a_tempo)
@@ -532,11 +517,11 @@ def test_o_tempo_que_acabou_sem_ninguem_ver(abre_ctx, drill, pasta, relogio):
     comeca_exame(ctx, drill)
     responde(ctx)
     relogio.agora += 86400
-    codigo, saiu = drill(ctx, "--exam")
-    assert codigo == 1 and "O tempo acabou" in saiu and "em 3h00" in saiu
+    codigo, saiu = drill(ctx, "--exam", passos=["", "q"])
+    assert "O tempo acabou" in saiu and "em 3h00" in saiu
     assert exame(pasta)["respostas"] == "exam-1" and tentativas(ctx) == []
-    codigo, saiu = drill(ctx, "--exam", passos=["q"])
-    assert codigo == 0 and "⏱ 180:00" in saiu
+    codigo, saiu = drill(ctx, "--exam", passos=["", "q"])
+    assert "O tempo acabou" not in saiu and "faltam 3h00" in saiu
     assert exame(pasta)["respostas"] == "exam-2"
 
     #: `--watch` says it by itself, with nobody saving anything.
@@ -547,7 +532,7 @@ def test_o_tempo_que_acabou_sem_ninguem_ver(abre_ctx, drill, pasta, relogio):
     assert "O tempo acabou" in saiu and gestos == []
 
     #: With one over and not seen, training says nothing of it.
-    drill(ctx, "--exam", "--status")
+    comeca_exame(ctx, drill)
     relogio.agora += 86400
     codigo, saiu = drill(ctx, "--rank", "02", "--status")
     assert codigo == 0 and "exame continua" not in saiu
@@ -606,7 +591,7 @@ def test_o_exame_mexeu_se_noutro_terminal(abre_ctx, drill, pasta, relogio):
     #: Enter goes to the right one, with no attempt on the one already passed.
     responde(ctx)
     _, saiu = drill(ctx, passos=[corrige_no_vim, "", "q"])
-    assert "union · nível 2/4" in saiu and tentativas(ctx) == []
+    assert "nível 2/4" in saiu and tentativas(ctx) == []
     assert rendu.em_subject(pasta)[0] == PRIMEIROS[1]
 
     #: Ended there: nothing more is graded here, by nobody.
@@ -659,8 +644,7 @@ def test_watch_muda_de_lado_com_o_subject(abre_ctx, drill, pasta, relogio):
 
 def test_passou_e_o_disco_esta_cheio(abre_ctx, drill, pasta, relogio,
                                      monkeypatch):
-    """It says so and stays. With space, enter stores it, without grading
-    again: also when the time has run out since."""
+    """It says so, and the same command works again when there is space."""
     ctx = abre_ctx()
     comeca_exame(ctx, drill)
     antes = (pasta / ".exame.json").read_bytes()
@@ -670,37 +654,13 @@ def test_passou_e_o_disco_esta_cheio(abre_ctx, drill, pasta, relogio,
     def cheio(alvo, _):
         raise OSError(28, os.strerror(28), str(alvo))
 
-    enche = lambda: monkeypatch.setattr(prova, "grava", cheio)  # noqa: E731
-    esvazia = lambda: monkeypatch.setattr(  # noqa: E731
-        prova, "grava", ha_espaco)
-
-    enche()
+    monkeypatch.setattr(prova, "grava", cheio)
     codigo, saiu = drill(ctx, "--grade")
     assert codigo == 1 and "Passou, mas não consegui gravar o exame" in saiu
     assert (pasta / ".exame.json").read_bytes() == antes
 
-    def igual():
-        assert (pasta / ".exame.json").read_bytes() == antes
-
-    def tarde():
-        esvazia()
-        relogio.agora += 86400
-
-    codigo, saiu = drill(ctx, passos=["", igual, "status", igual, tarde, ""])
-    assert codigo == 0 and saiu.count("Passou, mas não consegui") == 2
-    assert exame(pasta)["nivel"] == 1 and "O tempo acabou" in saiu
-    assert "Níveis passados: 1/4" in saiu
-    assert len(tentativas(ctx)) == 2, "corrigiu outra vez"
-
-    #: `finish` does not lose its confirmation, and cannot be given twice.
-    comeca_exame(ctx, drill)
-    responde(ctx)
-    codigo, saiu = drill(ctx, passos=[
-        enche, "", esvazia, "finish", enche, "finish", "finish", esvazia,
-        "finish"])
-    assert codigo == 0 and saiu.count("Terminar o exame?") == 1
-    assert (exame(pasta)["nivel"], exame(pasta)["acabou"]) \
-        == (1, relogio.agora)
+    monkeypatch.setattr(prova, "grava", ha_espaco)
+    assert drill(ctx, "--grade")[0] == 0 and exame(pasta)["nivel"] == 1
 
 
 def test_o_watch_grava_quando_ha_espaco(abre_ctx, drill, pasta, relogio,
@@ -762,8 +722,8 @@ def test_um_exame_partido_nao_rebenta(abre_ctx, drill, pasta, relogio, texto):
     (pasta / ".exame.json").write_text(texto)
     for args in (["--status"], ["--rank", "02", "--status"], ["--next"]):
         assert drill(ctx, *args)[0] == 0, args
-    codigo, saiu = drill(ctx, "--exam", "--status")
-    assert codigo == 0 and "exam-2" in saiu
+    assert drill(ctx, "--exam", "--status")[0] == 1
+    assert "exam-2" in drill(ctx, "--exam", passos=["", "q"])[1]
     assert (pasta / "exam-1/first_word/first_word.c").read_text() == "a meio\n"
 
 
@@ -796,7 +756,8 @@ def test_sessoes_antigas_passam_a_treino(abre_ctx, drill, pasta, relogio,
     ctx = abre_ctx()
     cheia(ctx)
     if com_exame:
-        comeca_exame(ctx, drill)
+        #: Not at the first of the rank: that one would not be trained.
+        comeca_exame(ctx, drill, ["exame/020-rotone", *PRIMEIROS[1:]])
         #: The menu opened something else after it.
         rendu.prepara(ctx, pasta, ctx.by_id["exame/020-ft_strcpy"])
     (pasta / ".sessao.json").write_text(texto)
@@ -824,25 +785,25 @@ def test_sessoes_antigas_passam_a_treino(abre_ctx, drill, pasta, relogio,
 @COMO
 def test_a_sessao_antiga_com_ft42_exam(abre_ctx, drill, pasta, relogio,
                                        capsys, monkeypatch, lang):
-    """Whoever asks for the exam again, to go on with it: the line, and a new
-    one in its own folder; or the rank's screen, where there is none."""
+    """Whoever asks for the exam again, to go on with it: the line, on the
+    screen that starts a new one, or on the rank's, where there is none."""
     ctx = abre_ctx(lang)
     linha = {"pt": "O exame da versão anterior acabou",
              "en": "The exam from the previous version is over",
              "fr": "L'examen de la version précédente est terminé"}[lang]
     pasta.mkdir()
     monkeypatch.setattr("builtins.input", lambda *_: "q")
-    for eid in ("exame/021-union", "exame/032-rip"):
+    for eid in ("exame/032-rip", "exame/021-union"):
         (pasta / ".sessao.json").write_text(antiga(eid))
         for avisa in (True, False):
             capsys.readouterr()
             assert cli.cmd_exame(ctx, eid[6:8], None, clear=False) == 0
             saiu = " ".join(capsys.readouterr().out.split())
             assert (linha in saiu) == avisa, (eid, avisa)
-            assert ("⏱" in saiu) == (eid[6:8] == "02")
+            assert "⏱" not in saiu, "só com o enter que o começa"
         assert json.loads((pasta / ".sessao.json").read_text())["actual"] \
             == eid
-    assert exame(pasta)["respostas"] == "exam-1"
+    assert not (pasta / ".exame.json").exists()
 
 
 # ===========================================================================
@@ -866,7 +827,7 @@ def test_so_ha_exame_do_rank_02(abre_ctx, drill, pasta, relogio):
     assert not pasta.exists()
     #: With the training somewhere else, `--exam` alone is still rank 02.
     drill(ctx, "--rank", "03", "--status")
-    assert "nível 1/4" in drill(ctx, "--exam", "--status")[1]
+    assert "nível 1/4" in drill(ctx, "--exam", passos=["", "q"])[1]
     #: And the one running does not become another rank's.
     antes = exame(pasta)
     assert drill(ctx, "--exam", "--rank", "03")[0] == 1
@@ -885,7 +846,8 @@ def test_um_exame_a_decorrer_continua_seja_de_que_rank_for(
         capsys.readouterr()
         assert cli.cmd_exame(ctx, rank, None, clear=False) == 0
         saiu = capsys.readouterr().out
-        assert ("⏱" in saiu and "broken_gnl" in saiu) == continua, rank
+        assert ("JÁ TENS UM EXAME" in saiu) == continua, rank
+        assert ("Rank 03, nível 1/2" in saiu) == continua, rank
         assert exame(pasta) == antes
     exame(pasta, acabou=relogio.agora)
     capsys.readouterr()
@@ -900,37 +862,19 @@ def test_as_frases_do_exame_cabem(abre_ctx, casa, pasta, relogio,  # noqa: F811
     """Everything that is said, but the paths and the commands to copy."""
     ctx = abre_ctx(lang)
     ctx.width = cols
-    pedido = build_parser().parse_args(["drill", "--exam"])
-    pedido.minutes = 180
-    fila = iter(["", "next", "?", "finish", "finish"])
-    monkeypatch.setattr("builtins.input", lambda _: next(fila))
-    rendu.cmd_rendu(ctx, build_parser().parse_args(
-        ["drill", "--exam", "--status"]))
-    rendu._o_exame_continua(ctx, prova.Prova.le(pasta))
-    assert rendu.cmd_rendu(ctx, pedido) == 0
+
+    def corre(*args):
+        return rendu.cmd_rendu(ctx, build_parser().parse_args(
+            ["drill", *args]))
+
+    assert corre("--exam", "--status") == 1
+    comeca = prova.Prova.comeca(ctx, pasta, "02", 180)
+    assert corre("--exam", "--status", "--minutes", "9") == 0
+    assert corre("--grade") == 2 and corre("--next") == 1
+    rendu._o_exame_continua(ctx, comeca)
+    comeca.termina()
+    assert corre("--status") == 1
     linhas = [l for l in capsys.readouterr().out.splitlines()
               if str(casa) not in l and "ft42 exam" not in l]
-    assert len(linhas) > 20
+    assert len(linhas) > 12
     assert [l for l in linhas if len(l) > cols] == []
-
-
-def test_o_exame_num_terminal(casa, pasta):  # noqa: F811
-    """The real command, on 80x24: starts, asks before ending, and ends."""
-    (casa / ".ft42").mkdir()
-    (casa / ".ft42" / "lang").write_text("pt\n")
-
-    def espera(vt):
-        return vt.linha_do_cursor().strip() == "rendu>"
-
-    with ft42("exam", home=casa) as s:
-        assert s.le(espera)
-        assert s.vt.onde("nível 1/4") and s.vt.onde("finish termina o exame")
-        assert s.linha("", pronto=espera) and s.vt.onde("Ainda não há resposta")
-        assert s.linha("finish", pronto=espera)
-        assert s.vt.onde("Terminar o exame?") and not exame(pasta)["acabou"]
-        assert not s.linha("finish"), "ficou aberto"
-        assert s.vt.onde("Terminaste o exame") and s.fecha() == 0
-    assert exame(pasta)["acabou"] and exame(pasta)["nivel"] == 0
-    assert not (pasta / "rendu").exists()
-    with contextlib.closing(sqlite3.connect(casa / ".ft42/progress.db")) as b:
-        assert b.execute("SELECT count(*) FROM attempts").fetchone() == (0,)

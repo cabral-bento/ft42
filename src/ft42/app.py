@@ -9,8 +9,6 @@ of them without each screen doing anything.
 from __future__ import annotations
 
 import dataclasses
-
-import time
 from pathlib import Path
 
 from . import rendu
@@ -29,6 +27,7 @@ from .core.makepack import as_items as make_items, load_make_pack
 from .core.progress import Progress
 from .core.shellex import ShellRunner
 from .core.shellpack import as_items as shell_items, load_shell_pack
+from .prova import Prova, em_curso
 from .ui import keys, nav, search
 from .ui.screen import Canvas, Palette
 
@@ -138,8 +137,9 @@ class Context:
         """What stays on the terminal after closing: where the answer goes."""
         self.saltou: tuple[float, str] | None = None
         """When a skip was asked for, and the exercise it opened."""
-        self.deadline: float | None = None
-        """When the time runs out, in timed mode. `None` = no limit."""
+        self.teclas = 0
+        """How many keys were read so far. What asks for the same key twice
+        knows by it whether they came one right after the other."""
 
     def _aplica_lingua(self) -> None:
         """Exercises, concepts and curriculum in the current language.
@@ -258,39 +258,27 @@ class Context:
             self.exercises, self.concepts, self.library.for_lang(lang)
         )
 
+    @property
+    def prova(self) -> Prova | None:
+        """The exam that is running, read from its file each time.
+
+        There is no copy in memory: `--grade` in another terminal moves it on.
+        One whose time is over is not running, even if nobody noted it down.
+        """
+        prova = em_curso(self, self.pasta)
+        return None if prova is None or prova.expirou else prova
+
     def status(self) -> str:
+        """The right side of the header, and the only part of a screen that
+        never scrolls: while an exam runs, how much of it is left."""
+        prova = self.prova
+        if prova is not None:
+            #: What `header` takes for the name and the margins.
+            return rendu.estado(prova, self.canvas().width - 6)
         level = self.learner.level
-        partes = [
-            self.t("estado.nivel", nivel=level.value,
-                   rotulo=self.rotulo_nivel(level.value),
-                   resolvidos=self.solved, total=self.total),
-        ]
-        if self.deadline is not None:
-            partes.append(self.clock())
-        return " · ".join(partes)
-
-    # -- stopwatch ---------------------------------------------------------
-
-    def start_clock(self, minutes: int) -> None:
-        """Starts the stopwatch. The real exam is timed."""
-        self.deadline = time.monotonic() + minutes * 60
-
-    @property
-    def remaining(self) -> float:
-        if self.deadline is None:
-            return float("inf")
-        return max(0.0, self.deadline - time.monotonic())
-
-    @property
-    def expired(self) -> bool:
-        return self.deadline is not None and self.remaining <= 0
-
-    def clock(self) -> str:
-        """The time left, in mm:ss. Empty with no stopwatch."""
-        if self.deadline is None:
-            return ""
-        restante = int(self.remaining)
-        return f"⏱ {restante // 60:02d}:{restante % 60:02d}"
+        return self.t("estado.nivel", nivel=level.value,
+                      rotulo=self.rotulo_nivel(level.value),
+                      resolvidos=self.solved, total=self.total)
 
     def track(self, name: str) -> list:
         """A track's exercises, in order.
@@ -378,6 +366,12 @@ class Context:
                 return projeto
         return self.projetos[0] if self.projetos else None
 
+    def no_exame(self) -> str:
+        """The id the exam is at. Training does not propose it: it only opens
+        in the exam, and going from one to the other has to be asked for."""
+        prova = self.prova
+        return prova.actual if prova is not None else ""
+
     def next_exercise(self, track: str | None = None):
         """What to propose next. A suggestion, never a condition.
 
@@ -387,17 +381,20 @@ class Context:
         unsolved one anyway. Telling «you have done everything» to someone who
         has done nothing is a lie, and a menu that offers a path has to open it.
         """
-        candidates = self.pending(track)
+        no_exame = self.no_exame()
+        candidates = [e for e in self.pending(track) if e.id != no_exame]
         if candidates:
             return candidates[0]
         pool = self.track(track) if track else self.exercises
-        restantes = [e for e in pool
-                     if not self.progress.stats(e.id).solved]
+        restantes = [e for e in pool if e.id != no_exame
+                     and not self.progress.stats(e.id).solved]
         return restantes[0] if restantes else None
 
     def para_continuar(self, track: str | None = None,
                        fila: tuple[str, ...] = ()):
         """What enter opens at the start: the last exercise worked on.
+
+        With an exam running, the one it is at.
 
         In a list, `track` is the list's: the same answer, without leaving it.
         While `fila` has something to solve, the list is `fila`.
@@ -410,6 +407,9 @@ class Context:
         A skip counts too, until ft42 closes: what was skipped is not proposed
         again right away.
         """
+        no_exame = self.no_exame()
+        if no_exame and track is None:
+            return self.by_id[no_exame]
         visto = rendu.em_subject(self.pasta)
         eid, quando = self.progress.last_attempt() or ("", 0.0)
         abertos = [(rendu.aberto_em(self.pasta), visto[0])] if visto else []
@@ -422,7 +422,7 @@ class Context:
                      if not self.progress.stats(e.id).solved]
         daqui = {e.id: e for e in (na_fila if por_fazer
                                    else self.track(track) if track
-                                   else self.exercises)}
+                                   else self.exercises) if e.id != no_exame}
         abertos = [a for a in abertos if a[1] in daqui]
         ultimo = daqui[max(abertos, key=lambda a: a[0])[1]] if abertos else None
         if ultimo and self.progress.stats(ultimo.id).solved:
@@ -450,9 +450,10 @@ class Context:
             for eid in (*fila[onde + 1:], *fila[:onde]):
                 if not self.progress.stats(eid).solved:
                     return self.by_id[eid]
+        no_exame = self.no_exame()
         trilho, _, numero = exercise.id.partition("/")
-        #: In an exam, the rank is what matters: a timed rank 02 session must
-        #: not throw the person to 05 midway.
+        #: In the exams, the rank is what matters: whoever trains rank 02 must
+        #: not be thrown to 05 midway.
         alvos = [f"exame/{numero[:2]}", trilho] if trilho == "exame" else [trilho]
         for alvo in alvos:
             itens = self.track(alvo)
@@ -462,11 +463,12 @@ class Context:
                 posicao = -1
             ordem = itens[posicao + 1:] + itens[:max(posicao, 0)]
             for candidato in ordem:
-                if not self.progress.stats(candidato.id).solved:
+                if candidato.id != no_exame \
+                        and not self.progress.stats(candidato.id).solved:
                     return candidato
         #: Skipping the last one of a track must not give that same one back.
         outros = [e for e in (*self.pending(), *self.exercises)
-                  if e.id != exercise.id
+                  if e.id not in (exercise.id, no_exame)
                   and not self.progress.stats(e.id).solved]
         return outros[0] if outros else None
 
@@ -561,18 +563,22 @@ def ask(prompt: str, palette: Palette) -> str | None:
     return terminal.le(palette.amber(prompt))
 
 
-def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
+def run(ctx: Context, root: nav.Screen, clear: bool = True,
+        abertos: tuple[nav.Screen, ...] = ()) -> int:
     """Draw, read, translate, apply. The same for any screen.
 
     On a real terminal, it runs on the alternate screen: it opens like an
     application and, on exit, the terminal comes back as it was.
+
+    `abertos` are the screens already open on top of `root`: a command opens
+    where the menu would, with a way back.
     """
     from .ui import terminal
 
     with terminal.Ecra(clear and terminal.interativo()) as ecra:
         ativo = ecra.ativo
         try:
-            codigo = _run(ctx, root, clear, ativo)
+            codigo = _run(ctx, root, clear, ativo, abertos)
         except KeyboardInterrupt:
             codigo = 0
     if ativo and ctx.ao_sair:
@@ -582,11 +588,14 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True) -> int:
     return codigo
 
 
-def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
+def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
+         abertos: tuple[nav.Screen, ...] = ()) -> int:
     from .ui import terminal
-    from .ui.screens import Help, Search
+    from .ui.screens import ExercicioDeExame, Help, Search, esgotou
 
     stack = nav.Stack(root)
+    for aberto in abertos:
+        stack.push(aberto)
     janela = terminal.Janela()
     #: Where the arrow cursor is on each screen of the stack (index in its
     #: list). With no entry, there is no cursor: enter does the screen's obvious
@@ -594,6 +603,9 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
     selecao: dict[int, int] = {}
     #: The last screen that came to the top, to call `entra` once per arrival.
     chegou: nav.Screen | None = None
+    #: The end of the exam whose result was already shown. On a full disk it
+    #: cannot be noted down, and it would come up again at every key.
+    visto = 0.0
 
     def segue(step: nav.Step) -> bool:
         """Applies what a screen answered. `False` when it is time to quit."""
@@ -607,7 +619,22 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
             selecao.pop(id(stack.current), None)
         return fica
 
+    def acabou_o_tempo() -> bool:
+        """Opens the exam's result, the moment its time is over."""
+        nonlocal visto
+        prova = em_curso(ctx, ctx.pasta)
+        if prova is None or not prova.expirou or prova.fim == visto:
+            return False
+        passo = esgotou(ctx, stack.current, prova)
+        if passo is None:
+            return False
+        visto = prova.fim
+        return segue(passo) and passo.outcome is not nav.Outcome.STAY
+
     while True:
+        #: Before drawing: the time may have run out with the editor open.
+        if acabou_o_tempo():
+            continue
         screen = stack.current
         vivos = {id(s) for s in stack._stack}
         for sid in [k for k in selecao if k not in vivos]:
@@ -623,25 +650,6 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
         keys.check(extra)
         sid = id(screen)
         setas = ecra and not screen.wants_text() and terminal.ha_setas()
-
-        if ctx.expired:
-            canvas = ctx.canvas()
-            canvas.blank()
-            canvas.raw(" " + ctx.palette.red(ctx.palette.bold(
-                L("⏱ O tempo acabou.", "⏱ Time is up.",
-                  "⏱ Le temps est écoulé."))))
-            canvas.blank()
-            canvas.text(
-                L("No exame real seria o fim. Aqui, o progresso ficou "
-                  "guardado: corre `ft42 progress` para ver o que fizeste.",
-                  "In the real exam this would be the end. Here, your "
-                  "progress is saved: run `ft42 progress` to see what you "
-                  "did."),
-                indent="  ",
-            )
-            canvas.blank()
-            canvas.show(clear=clear)
-            return 0
 
         canvas = ctx.canvas()
         canvas.header(ctx.status(),
@@ -727,8 +735,13 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool) -> int:
             typed = terminal.le_tecla(ctx.palette.amber("  > "))
         else:
             typed = ask("  > ", ctx.palette)
+        ctx.teclas += 1
         if typed is None:
             return 0
+        #: And after reading: a key that comes after the time is not the
+        #: exam's. On another screen it counts, and the result comes next.
+        if isinstance(screen, ExercicioDeExame) and acabou_o_tempo():
+            continue
 
         #: The arrows turn into an action, or the marked item's key.
         forcada = None

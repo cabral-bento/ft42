@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from unittest import mock
 
 import pytest
 
@@ -30,7 +31,10 @@ def _corre(capsys, tmp_path, pasta, *args):
 
 
 def comeca_exame(capsys, tmp_path, pasta, *args):
-    codigo, out = _corre(capsys, tmp_path, pasta, "--exam", *args, "--status")
+    """On its screen: `--status` does not start one, it only shows it."""
+    with mock.patch("builtins.input", side_effect=["", "q"]):
+        assert _corre(capsys, tmp_path, pasta, "--exam", *args)[0] == 0
+    codigo, out = _corre(capsys, tmp_path, pasta, "--exam", "--status")
     assert codigo == 0
     return out
 

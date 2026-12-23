@@ -60,6 +60,13 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "tecla.como_testar": ("como testar", "how to test", "comment tester"),
     "tecla.corrigir": ("corrigir", "grade", "corriger"),
     "tecla.escrever": ("escrever", "write", "écrire"),
+    "tecla.comecar": (
+        "começar o exame", "start the exam", "commencer l'examen",
+    ),
+    "tecla.terminar": ("terminar o exame", "end the exam", "terminer l'examen"),
+    "tecla.voltar_ao_exame": (
+        "voltar ao exame", "back to the exam", "revenir à l'examen",
+    ),
     "tecla.pista": ("pista", "hint", "indice"),
     "tecla.ler_pagina": ("ler a página", "read the page", "lire la page"),
     # -- breadcrumbs (the trail in the header) -----------------------------
@@ -96,6 +103,8 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     ),
     "crumb.aspecto": ("aspecto", "look", "apparence"),
     "crumb.exames": ("exames", "exams", "examens"),
+    "crumb.exame": ("exame", "exam", "examen"),
+    "crumb.resultado": ("resultado", "result", "résultat"),
     "crumb.lista": ("lista", "list", "liste"),
     "crumb.progresso": ("progresso", "progress", "progression"),
     "crumb.percurso": ("percurso", "path", "parcours"),
@@ -256,6 +265,9 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "Treinar Python", "Practise Python", "S'entraîner en Python",
     ),
     "rank.exame": ("Fazer exame", "Take the exam", "Passer l'examen"),
+    "rank.outro_exame": (
+        "Fazer outro exame", "Take another exam", "Passer un autre examen",
+    ),
     "rank.lista": ("Ver a lista", "See the list", "Voir la liste"),
     "rank.lista_antiga": (
         "Ver os exercícios em C", "See the C exercises",
@@ -273,6 +285,10 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "{minutos} minutes · you only move on when you pass",
         "{minutos} minutes · tu n'avances que si tu réussis",
     ),
+    "rank.a_decorrer": (
+        "tens um a decorrer · faltam {falta}", "one is running · {falta} left",
+        "un est en cours · reste {falta}",
+    ),
     "rank.da_lista": (
         "os {total} exercícios deste rank", "this rank's {total} exercises",
         "les {total} exercices de ce rank",
@@ -285,18 +301,6 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "Já resolveste tudo o que havia para treinar aqui.",
         "You have solved everything there was to practise here.",
         "Tu as résolu tout ce qu'il y avait à travailler ici.",
-    ),
-    "rank.o_comando": (
-        "O exame com relógio corre noutro terminal, com este comando:\n\n"
-        "    {comando}\n\n"
-        "`--minutes 120` muda o tempo.",
-        "The timed exam runs in another terminal, with this command:\n\n"
-        "    {comando}\n\n"
-        "`--minutes 120` changes the time.",
-        "L'examen avec chrono se lance dans un autre terminal, avec cette "
-        "commande :\n\n"
-        "    {comando}\n\n"
-        "`--minutes 120` change le temps.",
     ),
     "rank.sem_treino": (
         "Há um exercício antigo em C, `mini_serv`: escreve `/mini_serv` para "

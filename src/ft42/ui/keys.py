@@ -34,6 +34,7 @@ class Act(Enum):
     LIBRARY = "library"
     SKIP = "skip"
     EDIT = "edit"
+    FINISH = "finish"
     SETTINGS = "settings"
     DECLARE = "declare"
     """Declare that you already know a concept.

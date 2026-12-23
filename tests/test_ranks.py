@@ -18,7 +18,6 @@ import pytest
 from ft42 import cli, rendu
 from ft42.cli import build_parser
 from ft42.core import ranks
-from ft42.prova import Prova
 from ft42.ui import screens
 from terminal24 import desenha, ft42
 from test_cartao import CERTO, abre_ctx, casa  # noqa: F401  two fixtures
@@ -284,8 +283,7 @@ def test_os_ecras_dos_ranks_cabem(abre_ctx, lang):
                       "4": ["2/17"], "5": ["2/17"], "6": []}
     for rank in ranks.RANKS:
         tem = bool(rank.lingua)
-        for vt in (todos, *desenha(ctx, screens.EcraRank(rank.numero),
-                                   ["2"] if rank.exame else [])):
+        for vt in (todos, *desenha(ctx, screens.EcraRank(rank.numero))):
             assert vt.rolou == 0
             assert not any(re.search(r"\d–\d+ (de|of|sur) \d", l)
                            for l in vt.linhas()), "um texto cortado"
@@ -347,41 +345,6 @@ def test_rank_06_nao_tem_treinar(abre_ctx, lang):
     assert volta.linhas() == todos.linhas()
 
 
-@COMO
-@pytest.mark.parametrize("nome", ["ft42-rendu", "os meus"])
-def test_fazer_exame_da_o_comando_que_o_comeca(abre_ctx, casa, monkeypatch,
-                                               capsys, lang, nome):
-    """Alone on its line, on the screen and on the terminal after leaving;
-    typed as it is, it starts the exam of rank 02 in the person's folder."""
-    ctx = abre_ctx(lang)
-    ctx.pasta = casa / nome
-    #: Wide enough for the temporary folder, which may have a long name.
-    vt, dado = desenha(ctx, screens.EcraRank("02"), ["2"], cols=400)
-    comando = next(l.strip() for l in dado.linhas() if "    ft42" in l)
-    assert ctx.ao_sair.strip() == comando
-    assert ("--dir" in comando) == (nome != "ft42-rendu")
-    assert opcoes(dado) == opcoes(vt), "fica no mesmo ecrã"
-    assert not (ctx.pasta / ".sessao.json").exists()
-
-    monkeypatch.setattr("builtins.input", lambda *_: "q")
-    args = build_parser().parse_args(shlex.split(comando)[1:])
-    assert (cli.cmd_exame(ctx, args.rank, args.minutos)
-            if args.command == "exam" else rendu.cmd_rendu(ctx, args)) == 0
-    assert "⏱" in capsys.readouterr().out
-    exame = Prova.le(casa / nome)
-    assert exame.a_decorrer and exame.rank == "02"
-    assert 179 * 60 < exame.restam <= ranks.do("02").minutos * 60
-
-
-def test_um_comando_comprido_nao_desarruma_o_ecra(abre_ctx, casa):
-    """Wider than the terminal, it took a row nobody had counted."""
-    ctx = abre_ctx("fr")
-    ctx.pasta = Path("/" + "uma pasta com um nome comprido " * 3 + "e fim")
-    _, vt = desenha(ctx, screens.EcraRank("02"), ["2"], cols=40)
-    assert vt.rolou == 0 and vt.linhas()[0].startswith(" ft42")
-    assert vt.onde("RANK 02") and vt.onde("fim'") and vt.onde("q quitter")
-
-
 def test_a_fila_de_python_e_depois_o_resto(abre_ctx):
     """The 17 in their order, and not by number; then the track goes on."""
     ctx = abre_ctx()
@@ -438,13 +401,18 @@ def test_exam_do_rank_03_abre_o_ecra(casa, lang):
 def test_so_o_rank_02_comeca_um_exame(abre_ctx, casa, capsys, monkeypatch):
     """The screen of rank 01 says there is none, and the command started one."""
     ctx = abre_ctx()
-    monkeypatch.setattr("builtins.input", lambda *_: "q")
     for rank in ranks.RANKS:
+        #: A folder for each, or the one that starts would show in the rest.
+        ctx.pasta = casa / rank.numero
+        #: The enter that starts it in rank 02 opens the training in the rest.
+        fila = iter(["", "q"])
+        monkeypatch.setattr("builtins.input", lambda *_: next(fila))
         capsys.readouterr()
         assert cli.cmd_exame(ctx, rank.numero, None, clear=False) == 0
         saiu = capsys.readouterr().out
         assert ("⏱" in saiu) == rank.exame == (rank.numero == "02")
-        assert (f"RANK {rank.numero}" in saiu) != rank.exame
+        assert (f"EXAME DO RANK {rank.numero}" in saiu) == rank.exame
+        assert f"RANK {rank.numero}" in saiu
 
 
 # ===========================================================================
