@@ -81,22 +81,36 @@ def test_os_niveis_do_rank_02_sao_12_18_15_10(ctx):
     assert quantos == {0: 12, 1: 18, 2: 15, 3: 10}
 
 
-def test_comeca_com_um_por_resolver_de_cada_nivel(ctx, pasta, relogio):
-    deixa = {"exame/020-first_word", "exame/021-union", "exame/022-hidenp",
-             "exame/023-rostring"}
-    for e in ctx.track("exame/02"):
-        if e.id not in deixa:
-            ctx.progress.record(e.id, passed=True)
+def test_comeca_com_um_de_cada_nivel(ctx, pasta, relogio):
     p = Prova.comeca(ctx, pasta, "02", 30)
-    assert set(p.exercicios) == deixa
     assert [nivel_do_exame(eid) for eid in p.exercicios] == [0, 1, 2, 3]
     assert (p.total, p.actual, p.restam) == (4, p.exercicios[0], 30 * 60)
     assert p.a_decorrer and not p.completo and not p.expirou
     #: And what is on the disk is that, all of it.
     assert vars(Prova.le(pasta)) == vars(p)
-    #: With a level all solved, it still has an exercise.
-    ctx.progress.record("exame/021-union", passed=True)
-    assert len(Prova.comeca(ctx, pasta, "02", 30).exercicios) == 4
+
+
+@pytest.mark.parametrize("por_resolver", [55, 4, 0])
+def test_o_exame_e_sorteado(ctx, pasta, relogio, monkeypatch, por_resolver):
+    """From the whole level, whatever is solved: with one left to solve in
+    each, every exam had the same four."""
+    todos = ctx.track("exame/02")
+    ultimos = {nivel_do_exame(e.id): e.id for e in todos}
+    for e in todos:
+        if por_resolver == 0 or por_resolver == 4 \
+                and e.id not in ultimos.values():
+            ctx.progress.record(e.id, passed=True)
+    entre = []
+
+    def escolhe(deste):
+        entre.append([e.id for e in deste])
+        return deste[len(deste) // 2]
+
+    monkeypatch.setattr(prova.random, "choice", escolhe)
+    p = Prova.comeca(ctx, pasta, "02", 30)
+    assert [len(deste) for deste in entre] == [12, 18, 15, 10]
+    assert sorted(sum(entre, [])) == sorted(e.id for e in todos)
+    assert p.exercicios == [deste[len(deste) // 2] for deste in entre]
 
 
 def test_cada_exame_tem_pasta_nova(ctx, pasta, relogio):

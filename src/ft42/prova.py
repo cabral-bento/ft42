@@ -135,7 +135,7 @@ class Prova:
         agora = time.time()
         prova = cls(pasta, rank=rank, inicio=agora, fim=agora + minutos * 60,
                     respostas=respostas.name,
-                    exercicios=[_sorteia(ctx, deste) for deste in niveis])
+                    exercicios=[_sorteia(deste) for deste in niveis])
         try:
             prova._guarda()
         except BaseException:
@@ -221,7 +221,7 @@ def em_curso(ctx, pasta: Path, quando: float | None = None) -> Prova | None:
         niveis = _por_nivel(ctx, prova.rank)
         if prova.nivel >= len(niveis):
             return None
-        prova.exercicios[prova.nivel] = _sorteia(ctx, niveis[prova.nivel])
+        prova.exercicios[prova.nivel] = _sorteia(niveis[prova.nivel])
         #: Not stored, it is still the one this process shows, and it counts.
         with suppress(OSError):
             prova._guarda()
@@ -236,10 +236,10 @@ def _por_nivel(ctx, rank: str) -> list[list]:
     return [deste for _, deste in sorted(niveis.items())]
 
 
-def _sorteia(ctx, deste: list) -> str:
-    """One of this level, by solving if there is any."""
-    por_fazer = [e for e in deste if not ctx.progress.stats(e.id).solved]
-    return random.choice(por_fazer or deste).id
+def _sorteia(deste: list) -> str:
+    """Any of this level, solved or not. Choosing the unsolved ones first ended
+    up giving the last of them every time, and that is not a draw."""
+    return random.choice(deste).id
 
 
 def _pasta_nova(pasta: Path) -> Path:
