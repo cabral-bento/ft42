@@ -10,7 +10,7 @@ from .idioma import L
 
 from pathlib import Path
 
-from . import packsnative
+from . import ordem, packsnative
 from .curriculum import Item, Level
 from .shellex import Case, ShellExercise
 from .toml import tomllib
@@ -157,10 +157,10 @@ def load_exercises(path: Path) -> list[ShellExercise]:
 
 
 def load_shell_pack(root: Path | None = None) -> list[ShellExercise]:
-    """All the shell exercises, ordered by id.
+    """All the shell exercises, in the order of study.
 
-    The files are thematic (`01-navegacao.toml`, ...) to be editable, but the
-    ids give the real order of study.
+    The files are thematic (`01-navegacao.toml`, ...) to be editable; the order
+    is the one of `packs/ordem/shell.toml`.
     """
     directory = Path(root) if root else DEFAULT_SHELL_PACK
     if not directory.is_dir():
@@ -176,7 +176,7 @@ def load_shell_pack(root: Path | None = None) -> list[ShellExercise]:
                     f"duplicate exercise: {exercise.id}"))
             seen.add(exercise.id)
             exercises.append(exercise)
-    return sorted(exercises, key=lambda e: e.id)
+    return ordem.arruma(exercises, directory.parent, "shell")
 
 
 def as_items(exercises: list[ShellExercise]) -> list[Item]:

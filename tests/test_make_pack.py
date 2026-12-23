@@ -54,10 +54,11 @@ def test_o_pack_so_cresce(pack):
     assert len(pack) >= 50
 
 
-def test_ids_sequenciais(pack):
-    assert [e.id for e in pack] == [
+def test_nenhum_id_desaparece(pack):
+    """In any order: see the same one in `test_shell_pack.py`."""
+    assert {e.id for e in pack} == {
         f"make/{n:03d}" for n in range(1, len(pack) + 1)
-    ]
+    }
 
 
 def test_dificuldade_nao_anda_para_tras(pack):

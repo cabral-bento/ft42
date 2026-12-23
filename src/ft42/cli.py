@@ -141,6 +141,8 @@ def cmd_list(ctx: app.Context) -> int:
     canvas.blank()
     canvas.raw(f" {ctx.palette.grey(L('resolvidos', 'solved', 'résolus'))} "
                f"{ctx.palette.green(str(ctx.solved))}/{ctx.total}")
+    if ctx.nota_dos_arquivados:
+        canvas.raw(f" {ctx.palette.grey(ctx.nota_dos_arquivados)}")
     canvas.blank()
     canvas.show(clear=False)
     return 0
@@ -835,7 +837,7 @@ def cmd_conteudo(ctx: app.Context) -> int:
     """Validates all the packs at once. It is what a machine runs before trusting
     a new version of the content."""
     from .core.project import load_subjects
-    from .core.trilhos import TRILHOS
+    from .core.trilhos import TRILHOS, do_id
 
     canvas = ctx.canvas()
     canvas.label(L("validação do conteúdo", "content validation",
@@ -843,7 +845,9 @@ def cmd_conteudo(ctx: app.Context) -> int:
     problemas = 0
 
     for trilho in TRILHOS:
-        nome, pack = trilho.nome, ctx.track(trilho.nome)
+        nome = trilho.nome
+        #: The archived ones too: whoever is at one can still hand it in.
+        pack = [e for e in ctx.by_id.values() if do_id(e.id) is trilho]
         falhas = []
         for exercise in pack:
             report = trilho.corrige(exercise).check(exercise.solution)
@@ -865,7 +869,7 @@ def cmd_conteudo(ctx: app.Context) -> int:
         canvas.lines.clear()
 
     puxados = set()
-    for exercise in ctx.exercises:
+    for exercise in ctx.by_id.values():
         puxados |= set(exercise.teaches) | set(exercise.requires)
     falta = ctx.library.missing(sorted(puxados), ctx.lang)
     marca = ctx.palette.green("✔") if not falta else ctx.palette.amber("⚠")

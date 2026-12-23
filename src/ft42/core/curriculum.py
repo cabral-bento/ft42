@@ -25,6 +25,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 from . import packsnative
+from .trilhos import chave
 
 
 class Level(enum.IntEnum):
@@ -83,6 +84,8 @@ class Item:
     kind: str = "exercise"
     """exercise | project | page"""
     reveal_after: int = 3
+    archived: bool = False
+    """Out of the lists: it still gives mastery, and is never proposed."""
 
     def __post_init__(self) -> None:
         if not self.id:
@@ -296,14 +299,15 @@ class Curriculum:
     # -- recommendation ----------------------------------------------------
 
     def available(self, mastered: set[str], kind: str | None = None) -> list[Item]:
-        """Items the person can do now, from easiest to hardest."""
+        """Items to propose now, from easiest to hardest."""
         found = [
             item
             for item in self.items.values()
-            if self.is_ready(item.id, mastered)
+            if not item.archived and self.is_ready(item.id, mastered)
             and (kind is None or item.kind == kind)
         ]
-        return sorted(found, key=lambda i: (int(i.level), i.id))
+        #: On a tie, the order of study, which is the one they were given in.
+        return sorted(found, key=lambda i: (int(i.level), chave(i.id)))
 
     def next_steps(
         self,

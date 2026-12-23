@@ -38,6 +38,12 @@ fr), because two tests hold each other up:
 - `test_nao_ha_paginas_que_ninguem_puxa` — no page exists without an exercise
   that pulls it.
 
+The place of an exercise is a line in `src/ft42/packs/ordem/<track>.toml`, and not its
+id. An id never changes and is never used again, because progress is stored by it. An
+exercise that leaves goes to `arquivados` in the same file: it is still loaded, and
+whoever solved it keeps it. The tracks themselves are the table in
+`src/ft42/core/trilhos.py`.
+
 Hence the choice of **broad concepts**: 12 for all of Python instead of 26. Fewer
 pages, each with more substance — which is exactly what a well-made man page is.
 

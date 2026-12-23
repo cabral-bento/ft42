@@ -18,7 +18,7 @@ from .core.curriculum import Curriculum, Learner
 from .core.library import LANGS, Library
 from .core.percurso import Caminho, caminho, load_projetos, por_milestone
 from .ui import tema as aspeto
-from .core.idioma import t as texto, talvez
+from .core.idioma import L, t as texto, talvez
 from .core.progress import Progress
 from .core.trilhos import TRILHOS, do_id, do_nome
 from .prova import Prova, em_curso
@@ -85,6 +85,9 @@ class Context:
         #: The packs as they are written, in Portuguese. What is shown is the
         #: version in the chosen language (`_aplica_lingua`), built from here.
         self._originais = {t.nome: t.carrega() for t in TRILHOS}
+        #: Loaded, and in no list or total: `track` and `exercises` do not have
+        #: them, `by_id` does.
+        self.arquivados = frozenset().union(*(t.arquivados() for t in TRILHOS))
         self._conceitos = load_concepts(DEFAULT_PACKS / "curriculum.toml")
         self.lang = lang if lang in LANGS else saved_lang()
         self._aplica_lingua()
@@ -141,9 +144,11 @@ class Context:
         self._trilhos = {
             nome: [traducao.localiza(e, self.lang) for e in exercicios]
             for nome, exercicios in self._originais.items()}
-        #: All exercises of all packs, by id.
-        self.exercises = [e for deste in self._trilhos.values() for e in deste]
-        self.by_id = {e.id: e for e in self.exercises}
+        #: Every exercise there is to do, track by track.
+        self.exercises = [e for t in TRILHOS for e in self.track(t.nome)]
+        #: And every one there is.
+        self.by_id = {e.id: e for deste in self._trilhos.values()
+                      for e in deste}
 
         alvo = traducao.lingua_do_conteudo(self.lang)
         nomes = (traducao.textos(alvo).get("curriculum", {}).get("nomes", {})
@@ -154,7 +159,8 @@ class Context:
         ]
         self.curriculum = Curriculum.build(
             self.concepts,
-            [item for t in TRILHOS for item in t.itens(self._trilhos[t.nome])],
+            [dataclasses.replace(item, archived=item.id in self.arquivados)
+             for t in TRILHOS for item in t.itens(self._trilhos[t.nome])],
         )
         if hasattr(self, "progress"):
             self.reload_learner()
@@ -220,7 +226,18 @@ class Context:
 
     @property
     def solved(self) -> int:
-        return self.progress.summary()["exercises_solved"]
+        feitos = self.progress.tried(solved=True)
+        return sum(e.id in feitos for e in self.exercises)
+
+    @property
+    def nota_dos_arquivados(self) -> str:
+        """The archived ones the learner solved: they are not in the total, and
+        a count that went down with no reason given would look like a loss."""
+        n = len(self.progress.tried(solved=True) & self.arquivados)
+        return "" if not n else L(
+            f"mais {n} arquivado" + "s" * (n > 1),
+            f"plus {n} archived",
+            f"plus {n} archivé" + "s" * (n > 1))
 
     @property
     def total(self) -> int:
@@ -293,10 +310,10 @@ class Context:
         The name can be a prefix of the ids — `exame/02` gives only the rank 02
         ones, which is what the timed exam session uses.
         """
-        if "/" in name:
-            return [e for e in self._trilhos[do_id(name).nome]
-                    if e.id.startswith(name)]
-        return list(self._trilhos[do_nome(name).nome])
+        prefixo = name if "/" in name else ""
+        trilho = do_id(name) if prefixo else do_nome(name)
+        return [e for e in self._trilhos[trilho.nome]
+                if e.id.startswith(prefixo) and e.id not in self.arquivados]
 
     def page_for(self, concept: str):
         """The library page for a concept, in the active language."""

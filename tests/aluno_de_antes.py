@@ -124,7 +124,7 @@ def _respostas(ctx) -> dict[str, str]:
 
     onde = ["rendu", *sorted(p.name for p in ctx.pasta.glob("exam-*"))]
     ha = {f"{de} {e.id}": rendu.resposta(ctx.pasta, e, de)
-          for de in onde for e in ctx.exercises if hasattr(e, "filename")}
+          for de in onde for e in ctx.by_id.values() if hasattr(e, "filename")}
     return {qual: f.read_text(encoding="utf-8")
             for qual, f in ha.items() if f.is_file()}
 
@@ -135,7 +135,7 @@ def _ve() -> dict:
     from ft42.ui import terminal
 
     with app.Context() as ctx:
-        contas = {e.id: ctx.progress.stats(e.id) for e in ctx.exercises}
+        contas = {e.id: ctx.progress.stats(e.id) for e in ctx.by_id.values()}
         contas = {eid: s for eid, s in contas.items() if s.attempts}
         ultimo, quando = ctx.progress.last_attempt() or ("", None)
         exame = Prova.le(ctx.pasta)
@@ -154,7 +154,7 @@ def _ve() -> dict:
             "history": {eid: [s.attempts, s.passes,
                               _dia(ctx.progress.last_pass(eid))]
                         for eid, s in contas.items()},
-            "solutions seen": [e.id for e in ctx.exercises
+            "solutions seen": [e.id for e in ctx.by_id.values()
                                if ctx.progress.was_revealed(e.id)],
             "concepts declared": sorted(ctx.progress.declarations()),
             "concepts known": sorted(ctx.learner.mastered),

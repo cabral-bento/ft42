@@ -224,6 +224,8 @@ def caminho(
 
     por_conceito: dict[str, list[str]] = {}
     for item in curriculum.items.values():
+        if item.archived:
+            continue
         for conceito in item.teaches:
             por_conceito.setdefault(conceito, []).append(item.id)
 
@@ -234,11 +236,12 @@ def caminho(
         if definicao is None:
             desconhecidos.append(conceito)
             continue
-        #: The project's language first, and within that by id. The project
-        #: rules: a shared concept is trained in the language it will be used in.
+        #: The project's language first, and within that the order of study.
+        #: The project rules: a shared concept is trained in the language it
+        #: will be used in.
         def prioridade(ident: str) -> tuple[int, str]:
             propria = lingua_de(ident) == projeto.lingua
-            return (0 if propria else 1, ident)
+            return (0 if propria else 1, trilhos.chave(ident))
 
         etapas.append(Etapa(
             conceito=conceito,

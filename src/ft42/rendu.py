@@ -294,11 +294,11 @@ def proximo(ctx, sessao: Sessao, conjunto: list, depois_de=None):
     if sessao.modo == "revisao":
         limite = time.time() - DIAS_REVISAO * 86400
         candidatos = []
-        for e in conjunto:
+        for lugar, e in enumerate(conjunto):
             quando = ctx.progress.last_pass(e.id)
             if quando is not None and quando < limite and e.id not in fora:
                 stats = ctx.progress.stats(e.id)
-                candidatos.append((-stats.failures, quando, e.id, e))
+                candidatos.append((-stats.failures, quando, lugar, e))
         return min(candidatos)[3] if candidatos else None
 
     if sessao.modo == "fraquezas":
@@ -317,7 +317,9 @@ def proximo(ctx, sessao: Sessao, conjunto: list, depois_de=None):
     if sessao.modo == "aleatorio":
         return random.choice(por_fazer)
     if depois_de is not None:
-        seguintes = [e for e in por_fazer if e.id > depois_de.id]
+        ids = [e.id for e in conjunto]
+        onde = ids.index(depois_de.id) if depois_de.id in ids else -1
+        seguintes = [e for e in por_fazer if ids.index(e.id) > onde]
         if seguintes:
             return seguintes[0]
     return por_fazer[0]

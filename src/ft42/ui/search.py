@@ -13,6 +13,7 @@ from __future__ import annotations
 import unicodedata
 
 from ..core.idioma import L
+from ..core.trilhos import chave
 from dataclasses import dataclass, field
 
 
@@ -107,9 +108,9 @@ class Index:
                     Hit(hit.kind, hit.id, hit.title, hit.detail, score)
                 )
 
-        # Stable tie-break: score, then kind, then id.
+        # Tie-break: score, then kind, then the order of study; the rest, by id.
         order = {"exercise": 0, "concept": 1, "page": 2}
-        found.sort(key=lambda h: (-h.score, order.get(h.kind, 9), h.id))
+        found.sort(key=lambda h: (-h.score, order.get(h.kind, 9), chave(h.id)))
         return found[:limit]
 
 

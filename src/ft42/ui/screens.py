@@ -270,10 +270,10 @@ class Home(nav.Base):
         ).items():
             done += d
             total_conceitos += t
-        resolvidos = ctx.progress.summary()["exercises_solved"]
         canvas.segments([
             f"{ctx.t('menu.conceitos')}: **{done}/{total_conceitos}**",
-            f"{ctx.t('menu.resolvidos')}: **{resolvidos}/{ctx.total}**",
+            f"{ctx.t('menu.resolvidos')}: **{ctx.solved}/{ctx.total}**",
+            *filter(None, [ctx.nota_dos_arquivados]),
         ])
 
     def on_key(self, ctx, action):
@@ -2190,10 +2190,12 @@ class ProgressScreen(nav.Base):
         summary = ctx.progress.summary()
         canvas.label(L("exercícios", "exercises", "exercices"))
         canvas.raw("  " + L("resolvidos ", "solved     ", "résolus    ")
-                   + f" {ctx.palette.green(str(summary['exercises_solved']))}"
+                   + f" {ctx.palette.green(str(ctx.solved))}"
                    + L(" de ", " of ", " sur ") + f"{ctx.total}")
+        if ctx.nota_dos_arquivados:
+            canvas.raw("  " + ctx.palette.grey(ctx.nota_dos_arquivados))
         canvas.raw("  " + L("tentados   ", "tried      ", "essayés    ")
-                   + f" {summary['exercises_tried']}")
+                   + f" {len(ctx.progress.tried() - ctx.arquivados)}")
         canvas.raw("  " + L("tentativas ", "attempts   ", "tentatives ")
                    + f" {summary['total_attempts']}")
 
@@ -2212,7 +2214,8 @@ class ProgressScreen(nav.Base):
             for concept in gaps[:5]:
                 canvas.raw(f"  {ctx.palette.grey('·')} {concept.name}")
 
-        weakest = ctx.progress.weakest(limit=5)
+        weakest = ctx.progress.weakest(
+            limit=5, candidates=ctx.progress.tried() - ctx.arquivados)
         if weakest:
             canvas.blank().label(L("onde tropeças mais",
                                    "where you trip the most",

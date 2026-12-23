@@ -395,6 +395,13 @@ class Progress:
         collected.sort(key=lambda s: (s.solved, -s.failure_rate, -s.failures))
         return collected[:limit]
 
+    def tried(self, solved: bool = False) -> set[str]:
+        """The exercises with an attempt; with `solved`, with one that passed."""
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("SELECT DISTINCT exercise FROM attempts"
+                        + " WHERE passed = 1" * solved)
+            return {row["exercise"] for row in cur.fetchall()}
+
     def summary(self) -> dict[str, int]:
         with closing(self._conn.cursor()) as cur:
             cur.execute(

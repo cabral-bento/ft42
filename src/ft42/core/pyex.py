@@ -30,7 +30,7 @@ import warnings
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import jail, runner
+from . import jail, ordem, runner
 from .content import DEFAULT_PACKS
 from .curriculum import Item, Level
 from .gravar import TETO
@@ -771,7 +771,7 @@ def load_py_pack(root: Path | None = None) -> list[PyExercise]:
         if ex.id in vistos:
             raise PyPackError(f"id repetido: {ex.id}")
         vistos.add(ex.id)
-    return sorted(encontrados, key=lambda e: e.id)
+    return ordem.arruma(encontrados, pasta.parent, "python")
 
 
 def as_items(exercises: list[PyExercise]) -> list[Item]:

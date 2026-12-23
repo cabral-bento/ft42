@@ -60,11 +60,12 @@ def test_o_pack_so_cresce(pack):
     assert len(pack) >= 80
 
 
-def test_ids_sequenciais_sem_falhas(pack):
-    """Derived from the size: a new batch enters at the end and the test follows."""
-    assert [e.id for e in pack] == [
+def test_nenhum_id_desaparece(pack):
+    """In any order (`packs/ordem/`): progress is stored by id, so an exercise
+    that leaves is archived, and a new one takes the next number."""
+    assert {e.id for e in pack} == {
         f"shell/{n:03d}" for n in range(1, len(pack) + 1)
-    ]
+    }
 
 
 def test_sobe_do_zero_sem_andar_para_tras(pack):

@@ -21,6 +21,7 @@ import pytest
 RAIZ = Path(__file__).resolve().parents[1]
 SRC = RAIZ / "src" / "ft42"
 PACKS = sorted((SRC / "packs").rglob("*.toml"))
+ORDEM = SRC / "packs" / "ordem"
 
 #: `None` in `sys.modules` makes `import tomllib` raise `ModuleNotFoundError`,
 #: which is what a Python without it does.
@@ -108,7 +109,7 @@ def _setuptools_serve():
 
 @pytest.mark.skipif(not _setuptools_serve(),
                     reason="precisa do setuptools 77 ou mais recente")
-def test_o_wheel_leva_a_licenca_do_tomli(tmp_path):
+def test_o_wheel_leva_a_licenca_do_tomli_e_a_ordem(tmp_path):
     """The MIT licence asks for its text to go with every copy, and the wheel is
     a copy. Built outside the repository, which it would fill with `build/`."""
     copia = tmp_path / "ft42"
@@ -118,6 +119,8 @@ def test_o_wheel_leva_a_licenca_do_tomli(tmp_path):
         shutil.copy2(RAIZ / nome, copia)
     shutil.copytree(RAIZ / "src", copia / "src", ignore=shutil.ignore_patterns(
         "__pycache__", "*.egg-info", "packs"))
+    #: Of the packs, only the order: without it ft42 opens, and sorts by id.
+    shutil.copytree(ORDEM, copia / "src" / "ft42" / "packs" / "ordem")
     r = sp.run([sys.executable, "-m", "pip", "wheel", str(copia), "--no-deps",
                 "--no-index", "--no-build-isolation", "-w", str(tmp_path)],
                cwd=tmp_path, capture_output=True, text=True, timeout=300)
@@ -133,6 +136,7 @@ def test_o_wheel_leva_a_licenca_do_tomli(tmp_path):
         licenca = z.read(pasta + "LICENSE").decode()
         meta, = (n for n in nomes if n.endswith(".dist-info/METADATA"))
         metadados = email.message_from_bytes(z.read(meta))
+        assert {f"ft42/packs/ordem/{f.name}" for f in ORDEM.iterdir()} <= nomes
     assert "MIT License" in licenca and "Taneli Hukkinen" in licenca
     assert metadados["Requires-Python"] == ">=3.10"
     assert not [d for d in metadados.get_all("Requires-Dist") or []

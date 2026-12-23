@@ -11,8 +11,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from importlib import import_module
+from pathlib import Path
 
+from . import ordem
 from .idioma import L
+
+#: The same as `content.DEFAULT_PACKS`: `content` asks for the curriculum, which
+#: asks for this table.
+PACKS = Path(__file__).resolve().parents[1] / "packs"
 
 
 class TrilhoDesconhecido(ValueError):
@@ -50,6 +56,10 @@ class Trilho:
     def carrega(self) -> list:
         """The exercises, in the order of study."""
         return _de(self.carregador)()
+
+    def arquivados(self) -> frozenset[str]:
+        """The ids taken out of the lists (`core/ordem.py`)."""
+        return frozenset(ordem.le(PACKS, self.nome).arquivados)
 
     def itens(self, exercicios: list) -> list:
         """The same as items of the curriculum."""
@@ -99,6 +109,13 @@ def procura(ident: str) -> Trilho | None:
     """The track an exercise is from, or `None`: for what is not always one."""
     prefixo, barra, _ = ident.partition("/")
     return _POR_PREFIXO.get(prefixo) if barra else None
+
+
+def chave(ident: str) -> str:
+    """For a list that mixes tracks: sorts by track, and leaves each one in the
+    order it already had. What is of no track, a concept, goes by its id."""
+    trilho = procura(ident)
+    return trilho.nome if trilho else ident
 
 
 def do_id(ident: str) -> Trilho:

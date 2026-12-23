@@ -6,7 +6,7 @@ from .idioma import L
 
 from pathlib import Path
 
-from . import packsnative
+from . import ordem, packsnative
 from .curriculum import Item, Level
 from .makeex import MakeCase, MakeExercise
 from .toml import tomllib
@@ -161,7 +161,7 @@ def load_make_pack(root: Path | None = None) -> list[MakeExercise]:
                     f"duplicate exercise: {exercise.id}"))
             seen.add(exercise.id)
             exercises.append(exercise)
-    return sorted(exercises, key=lambda e: e.id)
+    return ordem.arruma(exercises, directory.parent, "make")
 
 
 def as_items(exercises: list[MakeExercise]) -> list[Item]:

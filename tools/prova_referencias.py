@@ -130,7 +130,7 @@ def _escolhe(prefixos: list[str]) -> list[str]:
     except Exception as erro:  # noqa: BLE001
         raise Falhou("0 references ran. The packs do not load: "
                      f"{type(erro).__name__}: {erro}{_onde()}") from erro
-    ids = [e.id for e in ctx.exercises]
+    ids = list(ctx.by_id)
     if len(set(ids)) != TOTAL:
         raise Falhou(f"0 references ran. The packs have {len(set(ids))} "
                      f"exercises and there should be {TOTAL}. If the content "
