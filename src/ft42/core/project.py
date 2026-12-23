@@ -25,7 +25,7 @@ from .idioma import L
 from .sandbox import Sandbox
 from .attribution import Attributor, findings_from_memory_output
 from .toml import tomllib
-from .verdict import Fault, Finding, Report, Severity
+from .verdict import NOT_ASKED, Fault, Finding, Report, Severity
 
 DEFAULT_PROJECTS = Path(__file__).resolve().parents[1] / "packs" / "projetos"
 
@@ -46,55 +46,6 @@ class Prototype:
     name: str
     declaration: str
     """The exact line from the subject, e.g. `unsigned int ft_lstsize(t_list *lst);`"""
-
-    @property
-    def normalized(self) -> str:
-        """Without extra spaces, to compare with what is in the header."""
-        return normalize_prototype(self.declaration)
-
-
-def normalize_prototype(text: str) -> str:
-    """Reduces a prototype to its comparable form.
-
-    Removes redundant spaces and the trailing `;`, joins the `*` to the type,
-    and drops the parameter names — which are not part of the signature. So
-    `char *ft_strdup(const char *s)` and `char   *ft_strdup(const char *str)`
-    compare as equal, but `unsigned int ft_lstsize(t_list *)` and
-    `int ft_lstsize(t_list *)` do not.
-    """
-    text = text.strip().rstrip(";").strip()
-    text = re.sub(r"\s+", " ", text)
-    head, _, rest = text.partition("(")
-    args, _, _ = rest.rpartition(")")
-
-    # The function's name: the last word of the head, without asterisks.
-    head = head.replace("*", " * ")
-    pieces = [p for p in head.split() if p]
-    if not pieces:
-        return text
-    name = pieces[-1]
-    kind = " ".join(pieces[:-1]).replace(" * ", "*").replace(" *", "*")
-
-    cleaned: list[str] = []
-    for arg in args.split(","):
-        arg = arg.strip()
-        if not arg:
-            continue
-        if arg == "void":
-            cleaned.append("void")
-            continue
-        # Drops the parameter's name: the last word, if it is a simple
-        # identifier and not part of the type.
-        arg = re.sub(r"\s+", " ", arg).replace(" *", "*").replace("* ", "*")
-        tokens = re.findall(r"[A-Za-z_][A-Za-z0-9_]*|\*+|\[\]|\(|\)", arg)
-        if len(tokens) > 1 and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", tokens[-1]):
-            known = {"void", "char", "int", "long", "short", "unsigned",
-                     "signed", "size_t", "float", "double", "const"}
-            if tokens[-1] not in known and not tokens[-1].startswith("t_"):
-                arg = arg[: arg.rfind(tokens[-1])].strip()
-        cleaned.append(arg.replace(" ", "") if "(" not in arg else arg)
-
-    return f"{kind} {name}({','.join(cleaned)})".replace("  ", " ")
 
 
 @dataclass(frozen=True, slots=True)
@@ -271,43 +222,108 @@ def load_subjects(root: Path | None = None) -> dict[str, Subject]:
 # ---------------------------------------------------------------------------
 
 
-def detect(path: Path, subjects: dict[str, Subject]) -> Subject | None:
-    """Which project is in this folder.
+#: Files that say how a project is built and nothing about which one it is.
+_DE_TODOS = {"Makefile", "pyproject.toml"}
 
-    By the presence of the required files, not by the folder's name: your libft
-    may be in `milestone00/Libft` and a classmate's in `Adm/ppoco`. It picks
-    the contract with the most matches, so a project that includes another
-    (ft_printf has a `libft/`) is not confused.
+
+def _so_letras(nome: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", nome.lower())
+
+
+def _nome_do_makefile(text: str) -> str:
+    """What the Makefile says it builds, when `NAME` is written out."""
+    for valor in re.findall(r"^[ \t]*(?:export[ \t]+)?NAME[ \t]*[:?]*="
+                            r"[ \t]*([^#\n]*)", text, re.MULTILINE):
+        valor = valor.strip()
+        if valor and "$" not in valor:
+            return Path(valor).name
+    return ""
+
+
+def _nomes_python(path: Path) -> set[str]:
+    """The names a Python project gives itself: `pyproject.toml` and the `.py`
+    at the root."""
+    nomes = {_so_letras(p.stem) for p in path.glob("*.py")}
+    try:
+        with open(path / "pyproject.toml", "rb") as handle:
+            nome = tomllib.load(handle).get("project", {}).get("name", "")
+        nomes.add(_so_letras(str(nome)))
+    except (OSError, ValueError, AttributeError):
+        pass
+    return nomes - {""}
+
+
+def _reconhecidos(path: Path, subjects: dict[str, Subject]) -> list[Subject]:
+    """The projects with a clue of their own in this folder, the best ones.
+
+    More than one means a tie: nothing here tells them apart.
     """
-    path = Path(path)
-    best: Subject | None = None
-    best_score = 0.0
+    makefile = path / "Makefile"
+    text = makefile.read_text(errors="replace") if makefile.is_file() else ""
+    nome = _nome_do_makefile(text)
+    if nome:
+        por_nome = [s for s in subjects.values()
+                    if s.produces and Path(s.produces).stem == Path(nome).stem]
+        if por_nome:
+            return por_nome
+    nomes = _nomes_python(path)
+    notas: list[tuple[tuple, Subject]] = []
     for subject in subjects.values():
-        if not subject.required_files:
-            continue
-        present = sum(1 for f in subject.required_files if (path / f).exists())
-        if present != len(subject.required_files):
-            # The deliverable itself may be missing. In that case the project
-            # is recognized by another sign, so what is missing can be said.
-            pistas = sum(1 for f in subject.detect_files if (path / f).exists())
-            if not pistas:
-                continue
-            present = pistas
+        if subject.produces:
+            if nome:
+                continue  # its Makefile says it builds something else
+            chamado = re.search(rf"(?<![\w/.-]){re.escape(subject.produces)}"
+                                r"(?![\w.-])", text) is not None
         else:
-            #: Two projects with the same deliverables (call me maybe and RAG
-            #: are both `src/` + `pyproject.toml`): the tie goes to whoever has
-            #: more of its own clues.
-            proprias = [f for f in subject.detect_files
-                        if f not in subject.required_files]
-            achadas = sum(1 for f in proprias if (path / f).exists())
-            present += 0.1 * achadas
-            #: And Codexion and push_swap only require a Makefile: whoever has
-            #: its own clues and none is present loses the tie.
-            if proprias and not achadas:
-                present -= 0.05
-        if present > best_score:
-            best, best_score = subject, present
-    return best
+            chamado = subject.linguagem == "python" and bool(
+                nomes & {_so_letras(subject.id), _so_letras(subject.name)})
+        ficheiros = {*subject.required_files, *subject.detect_files}
+        presentes = sum(1 for f in ficheiros - _DE_TODOS
+                        if (path / f).exists())
+        if chamado or presentes:
+            completo = all((path / f).exists()
+                           for f in subject.required_files)
+            notas.append(((chamado, presentes, completo), subject))
+    melhor = max((nota for nota, _ in notas), default=None)
+    return [s for nota, s in notas if nota == melhor]
+
+
+def detect(path: Path, subjects: dict[str, Subject]) -> Subject | None:
+    """Which project is in this folder, or `None` when that is not certain.
+
+    By what the project itself says — the `NAME` of its Makefile, the files
+    only that subject asks for — and not by the folder's name: your libft may be
+    in `milestone00/Libft` and a classmate's in `Adm/ppoco`. A Makefile alone
+    says nothing: every Python project has one, and they were all evaluated as
+    push_swap. In doubt, `candidates` says between which.
+    """
+    achados = _reconhecidos(Path(path), subjects)
+    return achados[0] if len(achados) == 1 else None
+
+
+def candidates(path: Path, subjects: dict[str, Subject]) -> list[Subject]:
+    """The projects this folder may be, when `detect` cannot tell."""
+    path = Path(path)
+    achados = _reconhecidos(path, subjects)
+    makefile = path / "Makefile"
+    if not makefile.is_file():
+        return achados
+    def tem(tipo: str) -> bool:
+        return any(path.glob(tipo)) or any(path.glob(f"*/{tipo}"))
+
+    if achados:
+        #: Fly-in asks for no file by name: nothing in the folder rules it out.
+        return achados + [s for s in subjects.values()
+                          if tem("*.py") and s.linguagem == "python"
+                          and not s.required_files]
+    talvez = []
+    if not _nome_do_makefile(makefile.read_text(errors="replace")) \
+            and (tem("*.c") or not tem("*.py")):
+        talvez = [s for s in subjects.values() if s.produces]
+    if tem("*.py"):
+        talvez += [s for s in subjects.values()
+                   if s.python is not None and s.python.makefile]
+    return talvez
 
 
 # ---------------------------------------------------------------------------
@@ -382,7 +398,7 @@ def check_deliverables(ctx: Context) -> bool:
     return True
 
 
-def check_readme(ctx: Context) -> bool:
+def check_readme(ctx: Context) -> bool | None:
     """Phase: the `README.md` that recent subjects require at the root.
 
     It does not block. Two checks, and the second is the one no one does: the
@@ -390,7 +406,7 @@ def check_readme(ctx: Context) -> bool:
     curriculum. The subject writes it in full, and the evaluation looks.
     """
     if not ctx.subject.readme:
-        return True
+        return NOT_ASKED
     readme = ctx.work / "README.md"
     if not readme.is_file():
         ctx.report.add(Finding(
@@ -433,25 +449,22 @@ def check_readme(ctx: Context) -> bool:
     return True
 
 
-def check_norm(ctx: Context) -> bool:
+def check_norm(ctx: Context) -> bool | None:
     """Phase 2: norminette. Failing the Norm is zero on the moulinette."""
     if not ctx.subject.norm:
-        return True
+        return NOT_ASKED
+    norma = L("a Norma", "the Norm", "la Norme")
     if not runner.tool_available("norminette"):
-        ctx.report.add(Finding(
-            severity=Severity.WARN,
-            title=L("norminette não está instalado",
-                "norminette is not installed"),
-            fault=Fault.ENVIRONMENT,
-            why=L("Não foi possível verificar a Norma.",
-                "The Norm could not be checked."),
-            fix="`pip install norminette`",
-        ))
-        return True
+        ctx.report.leave_out("norm", norma, nao_instalado("norminette"),
+                             como_instalar("norminette"))
+        return None
 
     sources = delivered_sources(ctx.work, ctx.subject.required_files)
     if not sources:
-        return True
+        ctx.report.leave_out("norm", norma, L(
+            "não encontrei nenhum .c nem .h", "I found no .c or .h",
+            "je n'ai trouvé aucun .c ni .h"))
+        return None
     # RELATIVE paths, on purpose: norminette prints the name as it receives it,
     # and with absolute paths two `libft.h` in different folders appeared as the
     # same file — the report said 41 errors in a file that has 1. Caught by
@@ -468,6 +481,12 @@ def check_norm(ctx: Context) -> bool:
             bad.setdefault(current, [])
         elif line.startswith("Error:") and current:
             bad[current].append(line.strip())
+    if not bad and not result.ok:
+        ctx.report.leave_out("norm", norma, L(
+            "a norminette não chegou ao fim", "norminette did not finish",
+            "la norminette n'est pas allée au bout"),
+            f"norminette {relative[0]}")
+        return None
 
     for name, errors in bad.items():
         #: The line of the first error, which norminette gives and the report
@@ -488,6 +507,17 @@ def check_norm(ctx: Context) -> bool:
             evidence="\n".join(errors[:12]),
         ))
     return not bad
+
+
+def nao_instalado(ferramenta: str) -> str:
+    return L(f"não tens a `{ferramenta}` instalada",
+             f"`{ferramenta}` is not installed",
+             f"`{ferramenta}` n'est pas installé")
+
+
+def como_instalar(ferramenta: str) -> str:
+    """`pip install` alone is refused by the Python of Debian and Ubuntu."""
+    return f"pipx install {ferramenta}"
 
 
 def _linha_do_erro(erro: str) -> int | None:
@@ -638,13 +668,19 @@ def check_build(ctx: Context) -> bool:
         ))
         return False
 
-    text = makefile.read_text(errors="replace")
-    declared = set(re.findall(r"^([A-Za-z_][\w.-]*)\s*:", text, re.MULTILINE))
-    expanded = _expanded_targets(text)
-    rules = declared | expanded
+    rules, phony, certo = make_targets(ctx.work, corre=True)
 
     missing = [r for r in ctx.subject.make_rules if r not in rules]
-    if missing:
+    if missing and not certo:
+        ctx.report.leave_out(
+            "build", L("as regras ", "the rules ", "les règles ")
+            + ", ".join(missing), L(
+                "não as vejo escritas, e o `make` não me leu o Makefile",
+                "I do not see them written, and `make` did not read me the "
+                "Makefile",
+                "je ne les vois pas écrites, et `make` ne m'a pas lu le "
+                "Makefile"), "make -n " + " ".join(missing))
+    elif missing:
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
             title=L("Regras em falta no Makefile: " + ", ".join(missing),
@@ -671,12 +707,8 @@ def check_build(ctx: Context) -> bool:
             subject_ref=ctx.subject.version,
         ))
 
-    phony = set()
-    for line in text.splitlines():
-        if line.strip().startswith(".PHONY"):
-            phony |= set(line.split(":", 1)[1].split())
     falta_phony = [p for p in ctx.subject.phony if p in rules and p not in phony]
-    if falta_phony:
+    if falta_phony and certo:
         ctx.report.add(Finding(
             severity=Severity.WARN,
             title=L("Alvos sem .PHONY: " + ", ".join(falta_phony),
@@ -723,6 +755,16 @@ def check_build(ctx: Context) -> bool:
             ),
             evidence=(second.stdout + second.stderr)[-800:],
         ))
+
+    #: `clean` and `fclean` are run by their own phase.
+    por_correr = [r for r in ctx.subject.make_rules
+                  if r in rules and r not in (target, "clean", "fclean")]
+    if por_correr:
+        ctx.report.leave_out(
+            "build", " · ".join(f"`make {r}`" for r in por_correr), L(
+                f"a regra existe, mas só corri `make {target}`",
+                f"the rule exists, but I only ran `make {target}`",
+                f"la règle existe, mais je n'ai lancé que `make {target}`"))
     return True
 
 
@@ -781,20 +823,79 @@ def check_build_without_make(ctx: Context) -> bool:
                     subject_ref=ctx.subject.version,
                 ))
                 return False
+    outros = [f.name for f in sorted(ctx.work.glob("*.c"))
+              if f.name not in ctx.subject.sources]
+    if outros:
+        ctx.report.leave_out("build", ", ".join(outros[:4]), L(
+            "não faz parte do que o contrato manda compilar",
+            "it is not in what the contract has compiled",
+            "ne fait pas partie de ce que le contrat fait compiler"))
     return True
 
 
-def _expanded_targets(text: str) -> set[str]:
-    """Targets written as `$(NAME):`, resolving the variable."""
-    variables = dict(
-        re.findall(r"^\s*([A-Za-z_]\w*)\s*[:?+]?=\s*(.*)$", text, re.MULTILINE)
-    )
-    found: set[str] = set()
-    for name in re.findall(r"^\$\((\w+)\)\s*:", text, re.MULTILINE):
-        value = variables.get(name, "").strip()
-        if value:
-            found.add(value)
-    return found
+#: What makes `make` execute something while it only reads a Makefile.
+_EXECUTA_AO_LER = re.compile(
+    r"\$[({]\s*(?:shell|eval|call|guile|file)\b|!=|MAKEFLAGS"
+    r"|^\s*[-s]?(?:include|load)\b", re.MULTILINE)
+_SONDA = ".ft42-probe"
+
+
+def _alvos_escritos(text: str) -> tuple[set[str], set[str]]:
+    """The targets seen in the text, and those of `.PHONY`."""
+    alvos: set[str] = set()
+    phony: set[str] = set()
+    for line in text.replace("\\\n", " ").splitlines():
+        regra = re.match(r"([^\s#:=][^#:=]*?)\s*::?(?![:=])([^#]*)", line)
+        if regra is None:
+            continue
+        nomes = regra.group(1).split()
+        if ".PHONY" in nomes:
+            phony |= set(regra.group(2).split())
+        alvos |= set(nomes)
+    return alvos, phony
+
+
+def make_targets(work: Path, *, corre: bool) -> tuple[set[str], set[str], bool]:
+    """A Makefile's targets, those of `.PHONY`, and whether that is all of them.
+
+    Reading the text missed the targets of `clean fclean:`, those in a variable
+    and those of an included file. So `make` is the one who reads it: with `-p`
+    it prints every rule it knows, and the target asked for has an empty recipe.
+
+    Reading a Makefile may execute what is in it: `$(shell ...)`, or the rule
+    that makes an included file. With `corre`, this Makefile is run by the
+    evaluation anyway. Without it, `make` only reads one that has nothing of
+    that, from its input, so that not even a rule for `Makefile` is run.
+    """
+    text = (work / "Makefile").read_text(errors="replace")
+    alvos, phony = _alvos_escritos(text)
+    if not corre and _EXECUTA_AO_LER.search(text):
+        return alvos, phony, False
+    regra = f"{_SONDA}: ;\n"
+    result = runner.run(
+        ["make", "-pq", *(("-f", "Makefile") if corre else ()), "-f", "-",
+         _SONDA], cwd=work, stdin=regra if corre else f"{text}\n{regra}",
+        timeout=60, env={"LC_ALL": "C"}, jaula=work)
+    _, marca, files = result.stdout.partition("\n# Files\n")
+    if result.status not in (0, 1) or not marca or f"\n{_SONDA}:" not in files:
+        return alvos, phony, False
+    for bloco in files.split("\n\n"):
+        linhas = bloco.strip("\n").splitlines()
+        if not linhas or linhas[0] == "# Not a target:":
+            continue
+        regra_lida = next((re.match(r"([^\s#:=][^:=]*?)::?(?!=)(.*)", linha)
+                           for linha in linhas if not linha.startswith("#")),
+                          None)
+        if regra_lida is None:
+            continue
+        alvo, precisa = regra_lida.group(1), regra_lida.group(2).split()
+        if alvo == ".PHONY":
+            phony |= set(precisa)
+        #: A name that is only in `.PHONY` also comes out as a target, and has
+        #: no rule: no prerequisites and no recipe.
+        elif precisa or any(" to execute" in linha for linha in linhas):
+            alvos.add(alvo)
+    return alvos, phony, True
 
 
 #: What the compiler may put in place of an allowed function.
@@ -805,13 +906,21 @@ TROCAS_DO_COMPILADOR = {
 }
 
 
-def check_forbidden(ctx: Context) -> bool:
+def check_forbidden(ctx: Context) -> bool | None:
     """Phase 4: external functions against the subject's list, via `nm -u`."""
-    if ctx.subject.allowed is None or not ctx.subject.produces:
-        return True
+    if ctx.subject.allowed is None:
+        return None
+    if not ctx.subject.produces:
+        ctx.report.leave_out(
+            "forbidden", L("as funções proibidas", "the forbidden functions",
+                           "les fonctions interdites"),
+            L("o subject permite ", "the subject allows ",
+              "le sujet autorise ") + ", ".join(ctx.subject.allowed),
+            "nm -u *.o")
+        return None
     produced = ctx.work / ctx.subject.produces
     if not produced.exists():
-        return True
+        return None
 
     from .cex import external_symbols
 
@@ -846,7 +955,7 @@ def check_forbidden(ctx: Context) -> bool:
     return True
 
 
-def check_prototypes(ctx: Context) -> bool:
+def check_prototypes(ctx: Context) -> bool | None:
     """Phase 5: the signatures in the header are the ones the subject requires.
 
     This phase exists because of a real case, and its story switched sides when
@@ -859,9 +968,12 @@ def check_prototypes(ctx: Context) -> bool:
     rejected by the moulinette), and it gained a lesson: a contract written from
     memory accuses innocent people. The facts come from the subject, through
     `tools/ler_subject.py`, with the version recorded in `version`.
+
+    The compiler compares them, not the text: `char const *s` and
+    `const char *s` are the same type, written in two ways.
     """
     if not ctx.subject.prototypes or not ctx.subject.header:
-        return True
+        return NOT_ASKED
     header = ctx.work / ctx.subject.header
     if not header.exists():
         ctx.report.add(Finding(
@@ -875,7 +987,15 @@ def check_prototypes(ctx: Context) -> bool:
         ))
         return False
 
-    declared = header_prototypes(header.read_text(errors="replace"))
+    text = header.read_text(errors="replace")
+    declared = header_prototypes(text)
+    lidos, queixa = compiled_prototypes(
+        ctx, (*ctx.subject.prototypes, *ctx.subject.bonus_prototypes))
+    if not lidos and not re.search(r'^\s*#\s*include\s*"', text, re.M):
+        #: The header does not compile by itself. Its text still says which
+        #: functions are not there, if no other file of the project can.
+        lidos = {p.name: _FALTA for p in ctx.subject.prototypes
+                 if p.name not in declared}
 
     wanted = list(ctx.subject.prototypes)
     # The bonus ones are checked when they are **declared**, even without a
@@ -883,13 +1003,18 @@ def check_prototypes(ctx: Context) -> bool:
     # that was how a swapped return type passed unnoticed.
     wanted += [
         p for p in ctx.subject.bonus_prototypes
-        if ctx.bonus or p.name in declared
+        if ctx.bonus or p.name in declared or lidos.get(p.name) == _DIFERE
     ]
 
     ok = True
+    por_ver: list[str] = []
     for proto in wanted:
-        found = declared.get(proto.name)
-        if found is None:
+        lido = lidos.get(proto.name, "")
+        if lido == _FALTA and proto.name in declared:
+            lido = ""  # the text has it, inside an `#ifdef`
+        if not lido:
+            por_ver.append(proto.name)
+        elif lido == _FALTA:
             ctx.report.add(Finding(
                 severity=Severity.BLOCKER,
                 title=L(f"Protótipo em falta: {proto.name}",
@@ -902,25 +1027,94 @@ def check_prototypes(ctx: Context) -> bool:
                 subject_ref=ctx.subject.version,
             ))
             ok = False
-            continue
-        if normalize_prototype(found) != proto.normalized:
+        elif lido == _DIFERE:
+            teu = " ".join(declared.get(proto.name, "").split())
             ctx.report.add(Finding(
                 severity=Severity.BLOCKER,
                 title=L(f"Protótipo diferente do subject: {proto.name}",
                     f"Prototype differs from the subject: {proto.name}"),
-                why=(L(f"O subject pede  `{proto.normalized}`\n"
-                     f"e o teu header tem `{normalize_prototype(found)}`",
-                    f"The subject asks for `{proto.normalized}`\n"
-                    f"and your header has    `{normalize_prototype(found)}`")),
-                fix=L("A moulinette compila contra o protótipo do subject; "
-                    "qualquer diferença de tipo é rejeitada.",
-                    "The moulinette compiles against the subject's prototype; "
-                    "any type difference is rejected."),
+                why=L(f"O subject pede `{proto.declaration}`",
+                      f"The subject asks for `{proto.declaration}`",
+                      f"Le sujet demande `{proto.declaration}`")
+                + (L(f"\ne o teu header tem `{teu};`",
+                     f"\nand your header has `{teu};`",
+                     f"\net ton header a `{teu};`") if teu else ""),
+                fix=L("Para o compilador são tipos diferentes: copia o do "
+                      "subject para o header e para o .c.",
+                      "To the compiler these are different types: copy the "
+                      "subject's into the header and the .c.",
+                      "Pour le compilateur ce sont des types différents : "
+                      "copie celui du sujet dans le header et le .c."),
                 file=ctx.subject.header,
                 subject_ref=ctx.subject.version,
             ))
             ok = False
+    if por_ver:
+        mais = len(por_ver) - 4
+        ctx.report.leave_out(
+            "prototypes", L("os tipos de ", "the types of ", "les types de ")
+            + ", ".join(por_ver[:4])
+            + (L(f" e mais {mais}", f" and {mais} more", f" et {mais} autres")
+               if mais > 0 else ""),
+            L(f"o compilador não leu o {ctx.subject.header} sozinho",
+              f"the compiler could not read {ctx.subject.header} by itself",
+              f"le compilateur n'a pas lu {ctx.subject.header} tout seul")
+            + (f" ({queixa})" if queixa else ""))
+        if len(por_ver) == len(wanted):
+            return None
     return ok
+
+
+#: What the compiler says of a prototype, when it is not the subject's.
+_FALTA, _DIFERE, _IGUAL = "missing", "differs", "same"
+
+
+def compiled_prototypes(ctx: Context,
+                        protos: tuple[Prototype, ...]) -> tuple[dict, str]:
+    """What the compiler says of each prototype of the header, by name, and its
+    complaint when it could not say.
+
+    One file with the header and, for each function, two lines: one that only
+    compiles if the header declares it, and the subject's prototype, that C lets
+    you repeat as long as the type is the same. Each error is told apart by its
+    line. Nothing is run.
+    """
+    linhas = ["#include <stddef.h>", "#include <stdarg.h>",
+              "#include <stdlib.h>", "#include <unistd.h>",
+              f'#include "{ctx.subject.header}"']
+    inicio = len(linhas) + 1
+    for proto in protos:
+        linhas += [f"extern __typeof__({proto.name}) {proto.name};",
+                   proto.declaration.strip().rstrip(";") + ";"]
+    pastas = sorted({p.parent for p in delivered_sources(ctx.work)
+                     if p.suffix == ".h"} | {ctx.work})
+    result = runner.run(
+        ["cc", "-x", "c", "-std=gnu17", "-w", "-fsyntax-only",
+         "-fmax-errors=0", *(f"-I{p}" for p in pastas), "-"],
+        cwd=ctx.work, stdin="\n".join(linhas) + "\n", timeout=60,
+        env={"LC_ALL": "C"}, jaula=ctx.work)
+    erros = re.findall(r"^([^\n:]+):(\d+):(?:\d+:)? (?:fatal )?error: (.*)",
+                       result.stderr, re.MULTILINE)
+    alheios = [(f, m) for f, n, m in erros
+               if f != "<stdin>" or int(n) < inicio]
+    if alheios or (not result.ok and not erros):
+        return {}, (f"{Path(alheios[0][0]).name}: {alheios[0][1]}"
+                    if alheios else result.stderr.strip()[:120])
+    por_linha = {int(n) - inicio: m for _, n, m in erros}
+    vistos = {}
+    for i, proto in enumerate(protos):
+        existe, tipo = por_linha.get(2 * i), por_linha.get(2 * i + 1)
+        if existe is not None:
+            vistos[proto.name] = _FALTA if "undeclared" in existe else ""
+        elif tipo is not None:
+            #: Any other error is about the subject's line, such as a `t_list`
+            #: the header does not have.
+            vistos[proto.name] = (_DIFERE if "conflicting types" in tipo
+                                  else "")
+        else:
+            vistos[proto.name] = _IGUAL
+    return vistos, next((m for m in por_linha.values()
+                         if "undeclared" not in m), "")
 
 
 def header_prototypes(text: str) -> dict[str, str]:
@@ -973,10 +1167,10 @@ def objetos_do_aluno(root: Path) -> list[Path]:
     return [p for p in root.rglob("*.o") if not nossos(p.relative_to(root))]
 
 
-def check_clean(ctx: Context) -> bool:
+def check_clean(ctx: Context) -> bool | None:
     """Phase 6: `clean` and `fclean` do what they say."""
     if not ctx.subject.produces:
-        return True
+        return NOT_ASKED
     produced = ctx.work / ctx.subject.produces
     objects = objetos_do_aluno(ctx.work)
 
@@ -1024,7 +1218,7 @@ def check_clean(ctx: Context) -> bool:
     return True
 
 
-def check_functions(ctx: Context) -> bool:
+def check_functions(ctx: Context) -> bool | None:
     """Phase 7: each function compared with its reference.
 
     Each function runs in **its own process**. An `ft_strdup` that crashes
@@ -1034,19 +1228,28 @@ def check_functions(ctx: Context) -> bool:
     The tests live in `packs/projetos/<project>/harness/teste_<name>.c` and are
     compiled against the student's `libft.a`.
     """
-    harness = ctx.harness
-    if harness is None or not harness.is_dir():
-        return True
-
-    if not ctx.subject.produces:
-        return True
+    testes = _testes(ctx)
+    if not testes and _verificador(ctx.subject) is not None:
+        return NOT_ASKED  # the program phase is the one that looks at it
     produced = ctx.work / ctx.subject.produces
-    if not produced.exists():
-        return True
+    if not testes or not produced.is_file():
+        ctx.report.leave_out(
+            "functions", L("o que o teu código faz", "what your code does",
+                           "ce que fait ton code"),
+            L("vi que compila, mas ainda não tenho testes que o corram",
+              "I saw that it compiles, but I have no tests that run it yet",
+              "j'ai vu qu'il compile, mais je n'ai pas encore de tests qui "
+              "l'exécutent"),
+            L("experimenta-o com um `main` teu", "try it with a `main` of "
+              "yours", "essaie-le avec un `main` à toi"))
+        return None
+    harness = ctx.harness
+    if not ctx.functions:
+        #: Without the symbols phase (`--only functions`), a bonus that was not
+        #: done looked like a test that does not compile.
+        from .cex import defined_symbols
 
-    testes = sorted(harness.glob("teste_*.c"))
-    if not testes:
-        return True
+        ctx.functions = defined_symbols(produced)
 
     #: The bonus ones are optional: if they are not in the project, nothing is
     #: flagged. Only the required ones generate the hint of what is missing.
@@ -1067,10 +1270,14 @@ def check_functions(ctx: Context) -> bool:
 
     extra_libs = ["-lbsd"] if _has_libbsd() else []
     falhadas: list[str] = []
+    contados = 0
     for teste in testes:
         nome = teste.stem.removeprefix("teste_")
         if ctx.functions and nome in exigidas and nome not in ctx.functions:
             if nome not in opcionais:
+                #: It counts as a case, and did not pass.
+                contados += 1
+                falhadas.append(nome)
                 ctx.report.add(Finding(
                     severity=Severity.HINT,
                     title=L(f"{nome} não está no teu projeto",
@@ -1083,6 +1290,7 @@ def check_functions(ctx: Context) -> bool:
                 ))
             continue
 
+        contados += 1
         alvo = build / nome
         copia = build / teste.name
         copia.write_text(teste.read_text())
@@ -1156,13 +1364,39 @@ def check_functions(ctx: Context) -> bool:
             ))
             falhadas.append(nome)
 
-    testadas = len(testes) - len(falhadas)
-    ctx.report.total_cases = len(testes)
-    ctx.report.passed_cases = testadas
+    ctx.report.total_cases += contados
+    ctx.report.passed_cases += contados - len(falhadas)
+
+    nomes = [t.stem.removeprefix("teste_") for t in testes]
+    sem_teste = [p.name for p in ctx.subject.prototypes
+                 if not any(n.startswith(p.name) for n in nomes)]
+    if sem_teste:
+        ctx.report.leave_out("functions", ", ".join(sem_teste), L(
+            "não tenho testes para estas funções",
+            "I have no tests for these functions",
+            "je n'ai pas de tests pour ces fonctions"))
+    if ctx.bonus and not opcionais:
+        ctx.report.leave_out(
+            "functions", L("o bónus", "the bonus", "le bonus"), L(
+                "compilei-o, mas não o testei", "I built it, but did not test "
+                "it", "je l'ai compilé, mais pas testé"))
     return not falhadas
 
 
-def check_memory(ctx: Context) -> bool:
+def _testes(ctx: Context) -> list[Path]:
+    """This project's function tests, if it has them."""
+    if ctx.harness is None or not ctx.subject.produces:
+        return []
+    return sorted(ctx.harness.glob("teste_*.c"))
+
+
+def _verificador(subject: Subject) -> Path | None:
+    """The project's own verifier, if it has one."""
+    modulo = DEFAULT_PROJECTS / subject.id / "verificar.py"
+    return modulo if subject.produces and modulo.exists() else None
+
+
+def check_memory(ctx: Context) -> bool | None:
     """Phase 8: memory safety, with the fault attributed.
 
     It was the tool's biggest hole: the sanitizer flags existed in
@@ -1180,15 +1414,16 @@ def check_memory(ctx: Context) -> bool:
     A harness leak comes out as `Fault.HARNESS` and **does not count against the
     person** (`Report.exit_code == 2`, not 1).
     """
-    harness = ctx.harness
-    if harness is None or not harness.is_dir() or not ctx.subject.produces:
-        return True
-    produced = ctx.work / ctx.subject.produces
-    if not produced.exists():
-        return True
-    testes = sorted(harness.glob("teste_*.c"))
+    memoria = L("fugas e acessos inválidos", "leaks and invalid accesses",
+                "fuites et accès invalides")
+    a_mao = L("corre-o com `valgrind --leak-check=full`",
+              "run it with `valgrind --leak-check=full`",
+              "lance-le avec `valgrind --leak-check=full`")
+    testes = _testes(ctx)
     if not testes:
-        return True
+        ctx.report.leave_out("memory", memoria, "", a_mao)
+        return None
+    harness = ctx.harness
 
     #: Without `libasan` the `-fsanitize=address` fails to link, and this phase
     #: silently did nothing. A test that does not run has to say so: otherwise
@@ -1197,7 +1432,8 @@ def check_memory(ctx: Context) -> bool:
         ctx.report.add(Finding(
             severity=Severity.WARN,
             title=L("A verificação de memória não correu",
-                "The memory check did not run"),
+                "The memory check did not run",
+                "La vérification de la mémoire n'a pas tourné"),
             fault=Fault.ENVIRONMENT,
             why=L("O `-fsanitize=address` não produz um binário que corra nesta "
                 "máquina: falta a biblioteca de runtime do sanitizer.",
@@ -1210,7 +1446,11 @@ def check_memory(ctx: Context) -> bool:
                 "package). Until then, **this report says nothing about leaks** "
                 "— silence here is not a pass."),
         ))
-        return True
+        ctx.report.leave_out("memory", memoria, L(
+            "o sanitizer não corre nesta máquina",
+            "the sanitizer does not run on this machine",
+            "le sanitizer ne tourne pas sur cette machine"), a_mao)
+        return None
 
     build = ctx.work / ".ft42-asan"
     build.mkdir(exist_ok=True)
@@ -1228,8 +1468,13 @@ def check_memory(ctx: Context) -> bool:
         f for f in sorted(ctx.work.glob("*.c"))
         if not f.name.startswith(("main", "test"))
     ]
+    so_a_raiz = L(
+        "só sei ver a memória com os .c todos na raiz",
+        "I can only check memory with every .c at the root",
+        "je ne sais vérifier la mémoire qu'avec tous les .c à la racine")
     if not fontes:
-        return True
+        ctx.report.leave_out("memory", memoria, so_a_raiz, a_mao)
+        return None
 
     attributor = Attributor(
         student_roots=[ctx.work],
@@ -1256,12 +1501,17 @@ def check_memory(ctx: Context) -> bool:
         if not compilado.ok:
             #: Not compiling with the sanitizer is not a finding against the
             #: student: the functions phase already compiled without it and reported anything there was.
-            return True
+            ctx.report.leave_out("memory", memoria, L(
+                f"{fonte.name} não compila com o sanitizer",
+                f"{fonte.name} does not compile with the sanitizer",
+                f"{fonte.name} ne compile pas avec le sanitizer"), a_mao)
+            return None
         objetos.append(objeto)
 
     extra_libs = ["-lbsd"] if _has_libbsd() else []
     achados: list[Finding] = []
     corridos = 0
+    por_ver: list[str] = []
     for teste in testes:
         nome = teste.stem.removeprefix("teste_")
         if ctx.functions and nome not in ctx.functions and nome in {
@@ -1285,6 +1535,7 @@ def check_memory(ctx: Context) -> bool:
         if not compiled.ok:
             #: Not compiling with the sanitizer is not a finding against the
             #: student: the functions phase already compiled without it and reported anything there was.
+            por_ver.append(nome)
             continue
 
         #: `detect_leaks=1` is the default on Linux, but it is worth declaring;
@@ -1312,8 +1563,12 @@ def check_memory(ctx: Context) -> bool:
                 evidence=achado.evidence,
             ))
 
+    if por_ver:
+        ctx.report.leave_out(
+            "memory", memoria if not corridos else
+            f"{memoria}: " + ", ".join(por_ver[:6]), so_a_raiz, a_mao)
     if not corridos:
-        return True
+        return None
 
     #: Dedupe: the same leak appears in every test that calls the function.
     vistos: set[tuple] = set()
@@ -1333,13 +1588,13 @@ def _has_libbsd() -> bool:
     return Path("/usr/include/bsd/string.h").exists()
 
 
-def check_symbols(ctx: Context) -> bool:
+def check_symbols(ctx: Context) -> bool | None:
     """Which functions the project actually defines. It feeds the functions phase."""
     if not ctx.subject.produces:
-        return True
+        return NOT_ASKED
     produced = ctx.work / ctx.subject.produces
     if not produced.exists():
-        return True
+        return None
     from .cex import defined_symbols
 
     ctx.functions = defined_symbols(produced)
@@ -1361,7 +1616,7 @@ def check_symbols(ctx: Context) -> bool:
     return True
 
 
-def check_program(ctx: Context) -> bool:
+def check_program(ctx: Context) -> bool | None:
     """Phase 8: the project's own verifier, when it exists.
 
     Some projects produce a **program**, not a library, and their correctness is
@@ -1372,14 +1627,12 @@ def check_program(ctx: Context) -> bool:
     if `packs/projetos/<id>/verificar.py` exists with a `verificar(binario,
     report)` function, it is called here.
     """
-    if not ctx.subject.produces:
-        return True
-    modulo = DEFAULT_PROJECTS / ctx.subject.id / "verificar.py"
-    if not modulo.exists():
-        return True
+    modulo = _verificador(ctx.subject)
+    if modulo is None:
+        return NOT_ASKED  # what is missing is said by the functions phase
     produced = ctx.work / ctx.subject.produces
     if not produced.exists():
-        return True
+        return None
 
     import importlib.util
 
@@ -1395,10 +1648,10 @@ def check_program(ctx: Context) -> bool:
     #: module in `sys.modules`.
     sys.modules[spec.name] = carregado
     spec.loader.exec_module(carregado)
-    verificar = getattr(carregado, "verificar", None)
-    if verificar is None:
-        return True
-    return bool(verificar(produced, ctx.report))
+    antes = ctx.report.total_cases
+    ok = bool(carregado.verificar(produced, ctx.report))
+    #: Without a single case, it saw nothing of what the program does.
+    return ok if ctx.report.total_cases > antes or not ok else None
 
 
 #: The pipeline, in order. A phase that returns False stops the rest: there is
@@ -1417,6 +1670,10 @@ PIPELINE = (
     ("programa", check_program, False),
     ("limpeza", check_clean, False),
 )
+
+
+#: The phases that look at what the project does, and not only at its form.
+PROOF = frozenset({"functions", "program"})
 
 
 #: Each phase's name on the command line: `ft42 project --only build,program`.
@@ -1508,10 +1765,9 @@ def evaluate(
     (deliverables and build) always run: without them there is nothing to test.
     `fail_fast` stops at the first phase that leaves a failure. The `listener`
     receives `("phase", id)` at the start of each phase, `("phase_end", id, ok,
-    seconds)` at the end, and whatever the report emits in between.
+    seconds)` at the end, and whatever the report emits in between. `ok` is
+    `None` or `NOT_ASKED` in a phase that checked nothing.
     """
-    import time
-
     report = Report(target=subject.id, listener=listener)
 
     def avisa(*evento) -> None:
@@ -1560,6 +1816,12 @@ def evaluate(
                     "signature stops matching. It is the most common mistake."),
                 subject_ref=subject.version,
             ))
+        report.inconclusive = True
+        report.leave_out(
+            "audit", L("a máquina virtual, que é o projeto todo",
+                       "the virtual machine, which is the whole project",
+                       "la machine virtuelle, qui est tout le projet"), "",
+            f"sudo bash {script.name}" if script else "")
         return report
 
     if subject.linguagem == "docker":
@@ -1581,30 +1843,87 @@ def evaluate(
         ctx = Context(subject=subject, source=Path(source), work=work,
                       report=report,
                       harness=harness if harness.is_dir() else None)
-        for name, phase, blocking in (*PIPELINE, *extra_phases):
-            ident = phase_id(name)
-            if not blocking and (ident in skip
-                                 or (only is not None and ident not in only)):
-                continue
-            avisa("phase", ident)
-            antes = len(report.student_failures)
-            inicio = time.monotonic()
-            try:
-                ok = phase(ctx)
-            except Exception as exc:  # noqa: BLE001
-                report.add(Finding(
-                    severity=Severity.WARN,
-                    title=L(f"A fase «{name}» não correu",
-                        f"The «{phase_id(name)}» phase did not run"),
-                    fault=Fault.ENVIRONMENT,
-                    why=f"{type(exc).__name__}: {exc}",
-                    fix=L("Isto é um bug do ft42.",
-                        "This is a bug in ft42."),
-                ))
-                ok = not blocking
-            avisa("phase_end", ident, bool(ok), time.monotonic() - inicio)
-            if blocking and not ok:
-                break
-            if fail_fast and len(report.student_failures) > antes:
-                break
+        run_phases((*PIPELINE, *extra_phases), PHASE_IDS, ctx, report,
+                   proof=PROOF, only=only, skip=skip, fail_fast=fail_fast,
+                   avisa=avisa)
     return report
+
+
+def run_phases(pipeline, ids: dict[str, str], ctx, report: Report, *,
+               proof: frozenset[str], only=None, skip=frozenset(),
+               fail_fast: bool = False, avisa=None) -> None:
+    """Runs a pipeline's phases, and records what stayed unchecked.
+
+    A phase returns whether what it saw is right, `None` if it could not see it
+    and `NOT_ASKED` if the contract asks nothing of it. What it could not see
+    goes into `report.unchecked`, with the phase's own words or, when it gives
+    none, with its line of `--list-phases`: nothing is left out in silence.
+
+    `proof` has the phases that look at what the project does. If none of them
+    saw anything, the evaluation is inconclusive, however clean the rest is.
+    """
+    import time
+
+    vistas: dict[str, object] = {}
+    fora: list[str] = []
+    paradas: list[str] = []
+    parou = ""
+    escolhidas: set[str] = set()
+    for name, phase, blocking in pipeline:
+        ident = ids.get(name, name)
+        if not blocking and (ident in skip
+                             or (only is not None and ident not in only)):
+            fora.append(ident)
+            continue
+        if parou:
+            paradas.append(ident)
+            continue
+        if not blocking or (only is not None and ident in only):
+            escolhidas.add(ident)
+        if avisa is not None:
+            avisa("phase", ident)
+        antes = len(report.student_failures)
+        ditas = len(report.unchecked)
+        inicio = time.monotonic()
+        try:
+            ok = phase(ctx)
+        except Exception as exc:  # noqa: BLE001
+            report.add(Finding(
+                severity=Severity.WARN,
+                title=L(f"A fase «{name}» não correu",
+                    f"The «{ident}» phase did not run"),
+                fault=Fault.ENVIRONMENT,
+                why=f"{type(exc).__name__}: {exc}",
+                fix=L("Isto é um bug do ft42.",
+                    "This is a bug in ft42."),
+            ))
+            ok = None
+        falhou = len(report.student_failures) > antes
+        if falhou and not blocking:
+            ok = False
+        elif ok is None and not falhou and len(report.unchecked) == ditas:
+            report.leave_out(ident, phase_help(ident) or name)
+        vistas[ident] = ok
+        if avisa is not None:
+            avisa("phase_end", ident, False if falhou else ok,
+                  time.monotonic() - inicio)
+        if (blocking and not ok) or (fail_fast and falhou):
+            parou = ident
+
+    if paradas:
+        report.leave_out("", ", ".join(paradas), L(
+            f"parei em «{parou}»", f"I stopped at «{parou}»",
+            f"je me suis arrêté à «{parou}»"))
+    if fora:
+        report.leave_out("", ", ".join(fora), L(
+            "fases que não pediste", "phases you did not ask for",
+            "phases que tu n'as pas demandées"))
+
+    respostas = [vistas.get(i) for i in proof
+                 if i not in fora and vistas.get(i) is not NOT_ASKED]
+    if not respostas:
+        #: What it does was left out on purpose: the rest has to have run.
+        respostas = [vistas[i] for i in escolhidas
+                     if vistas[i] is not NOT_ASKED]
+    report.inconclusive = (all(r is None for r in respostas)
+                           or bool(report.not_student_fault))

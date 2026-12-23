@@ -154,12 +154,28 @@ your work and reports the diff between the contract and reality:
   ✘ Prototype missing: ft_atoi
     The subject requires `int ft_atoi(const char *nptr);`.
     → Add it to libft.h.
+
+ would fail   3 blocking · 1 failing · 42/43 cases passed
+ not checked:
+ · `make all` · `make re` — the rule exists, but I only ran `make bonus`
 ```
 
 Each line compares the declared contract (`subject.toml`) with your code, and
 gives the exact file, line and fix. A memory leak names the stack frame that owns
 it, and a leak that belongs to the test harness is **never** counted against
 you.
+
+The last lines are one of three answers, and always the list of what was not
+checked: a phase that did not run never gets a ✔.
+
+| Answer | Exit code | Meaning |
+|---|---|---|
+| no failures in what I checked | 0 | what your code does was compared, and nothing is wrong |
+| would fail | 1 | at least one failure is yours |
+| I could not evaluate it | 3 | nothing wrong was found, but what your code does was not checked |
+
+Exit code 2 is a wrong command, or a folder whose project ft42 does not
+recognise: it says which ones it may be, and `--subject` picks one.
 
 ## Commands
 

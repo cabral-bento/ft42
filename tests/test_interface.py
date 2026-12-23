@@ -253,7 +253,7 @@ def test_quiet_e_so_o_veredito(capsys, tmp_path):
           "--only", "readme", "-q"])
     out = capsys.readouterr().out.strip().splitlines()
     assert len(out) == 1, out
-    assert "moulinette" in out[0]
+    assert "would fail" in out[0], "falta-lhe o README"
 
 
 def test_json_para_maquinas(capsys, tmp_path):
@@ -277,7 +277,9 @@ def test_verbose_mostra_as_fases_a_correr(capsys, tmp_path):
     assert "✔ deliverables" in out, "a fase calada fica numa linha"
     assert "README.md" in out
     assert "→ " in out, "a dica de cada achado vem com uma seta"
-    assert "program" not in out, "--only deixou o programa de fora"
+    assert "▸ program" not in out and "✔ program" not in out, \
+        "--only deixou o programa de fora"
+    assert "phases you did not ask for" in out, "e o ecrã di-lo"
 
 
 def test_min_esconde_e_diz_quantos(capsys, tmp_path):

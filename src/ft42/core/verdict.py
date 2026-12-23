@@ -103,6 +103,45 @@ class Finding:
         return self.file or ""
 
 
+class Outcome(enum.Enum):
+    """What the evaluation of a project is able to say.
+
+    There is no «would pass»: nothing here sees everything an evaluation sees.
+    """
+
+    FAILS = "fails"
+    CLEAN = "clean"
+    """No failures in what was checked. What was not is in `Report.unchecked`."""
+    UNKNOWN = "unknown"
+    """Nothing wrong found, and what matters was not seen either."""
+
+
+class _NotAsked(enum.Enum):
+    NOT_ASKED = "not asked"
+
+
+#: What a phase returns when the contract asks nothing of it. A phase that had
+#: something to check and could not returns `None`: neither one gets a tick.
+NOT_ASKED = _NotAsked.NOT_ASKED
+
+
+@dataclass(frozen=True, slots=True)
+class Unchecked:
+    """Something an evaluation looks at, and this one did not."""
+
+    phase: str
+    what: str
+    why: str = ""
+    fix: str = ""
+    """How to have it checked: what to install, or what to run by hand."""
+
+
+#: The order of what was left out: what costs most in an evaluation first.
+_PESO = ("examples", "functions", "program", "audit", "compose", "memory",
+         "forbidden", "authorized", "build", "project", "prototypes", "norm",
+         "lint")
+
+
 @dataclass(slots=True)
 class Report:
     """The set of findings from one run, with the aggregated verdict."""
@@ -112,6 +151,12 @@ class Report:
     findings: list[Finding] = field(default_factory=list)
     passed_cases: int = 0
     total_cases: int = 0
+    only_ran: int = 0
+    """Runs that ended well and whose output was compared with nothing. They
+    are not cases that passed."""
+    unchecked: list[Unchecked] = field(default_factory=list)
+    inconclusive: bool = False
+    """The evaluation of a project saw nothing of what matters."""
 
     listener: "Callable[..., None] | None" = field(
         default=None, repr=False, compare=False)
@@ -145,6 +190,19 @@ class Report:
             self.passed_cases += 1
         if self.listener is not None:
             self.listener("case", name, passed, detail, finding)
+
+    def leave_out(self, phase: str, what: str, why: str = "",
+                  fix: str = "") -> None:
+        """Records what `phase` did not check."""
+        self.unchecked.append(Unchecked(phase, what, why, fix))
+
+    def saw(self, phase: str) -> None:
+        """Another phase ended up checking what `phase` had left out."""
+        self.unchecked = [u for u in self.unchecked if u.phase != phase]
+
+    def sorted_unchecked(self) -> list[Unchecked]:
+        return sorted(self.unchecked, key=lambda u: (
+            _PESO.index(u.phase) if u.phase in _PESO else len(_PESO)))
 
     @property
     def student_failures(self) -> list[Finding]:
@@ -193,10 +251,24 @@ class Report:
         return max((f.severity for f in failures), default=None)
 
     @property
+    def outcome(self) -> Outcome:
+        if self.student_failures:
+            return Outcome.FAILS
+        if self.inconclusive or self.not_student_fault:
+            return Outcome.UNKNOWN
+        return Outcome.CLEAN
+
+    @property
     def exit_code(self) -> int:
-        """0 passed, 1 a student failure, 2 a problem that is not the student's."""
+        """0 no failures, 1 a student failure, 2 a problem that is not the
+        student's, 3 a project that could not be evaluated.
+
+        A project never gives 2, which on the command line is a wrong command.
+        """
         if self.student_failures:
             return 1
+        if self.inconclusive:
+            return 3
         if self.not_student_fault:
             return 2
         return 0

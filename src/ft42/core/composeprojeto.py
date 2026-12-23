@@ -30,7 +30,6 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
-import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -364,9 +363,15 @@ def _valores_env(texto: str) -> dict[str, str]:
     return valores
 
 
-def _e_literal(valor: str) -> bool:
-    """A value written literally, and not a reference to another variable."""
+def _e_literal(valor: str, shell: bool = False) -> bool:
+    """A value written literally, and not a reference to another variable.
+
+    In a `shell`, `` `cat file` `` is the same as `$(cat file)`: what a command
+    answers. Everywhere else a backtick is one more character.
+    """
     valor = valor.strip().strip("'\"")
+    if shell and valor.startswith("`"):
+        return False
     return bool(valor) and not valor.startswith("$") and "${" not in valor \
         and not valor.startswith("/run/secrets")
 
@@ -403,7 +408,9 @@ def fase_credenciais(ctx: Ctx) -> bool:
             for numero, linha in enumerate(texto.splitlines(), 1):
                 m = re.search(r"\b([A-Z0-9_]*(?:PASS|PWD|SECRET)[A-Z0-9_]*)"
                               r"\s*[=:]\s*(\S+)", linha)
-                if m and _e_literal(m.group(2)) and not linha.lstrip(
+                if m and _e_literal(
+                        m.group(2), nome == "Dockerfile"
+                        or rel.endswith(".sh")) and not linha.lstrip(
                         ).startswith("#") and m.group(2) not in ("''", '""'):
                     achados.append((f"{rel}:{numero}", f"{m.group(1)}=…"))
                 m = re.search(r"IDENTIFIED\s+BY\s+(['\"])([^'\"$]+)\1", linha,
@@ -674,9 +681,35 @@ def _falha_compose(ctx: Ctx, pt: str, en: str, why_pt: str, why_en: str,
     ))
 
 
-def fase_compose(ctx: Ctx) -> bool:
+def _porta(porta) -> tuple[str, str]:
+    """A `ports:` entry, short (`"443:443"`) or long (`target: 443`), as what
+    is published on the host and in the container."""
+    if isinstance(porta, dict):
+        publicada = str(porta.get("published") or "")
+        alvo = str(porta.get("target") or "")
+        protocolo = str(porta.get("protocol") or "tcp")
+    else:
+        texto, _, protocolo = str(porta).partition("/")
+        #: Cut only outside `${...}`, which may have a `:` of its own; what
+        #: comes before the last two is the address.
+        partes = re.findall(r"(?:\$\{[^}]*\}|\[[^\]]*\]|[^:])+", texto)
+        alvo = partes[-1] if partes else ""
+        publicada = partes[-2] if len(partes) > 1 else ""
+        protocolo = protocolo or "tcp"
+    return publicada, alvo + ("" if protocolo == "tcp" else f"/{protocolo}")
+
+
+def fase_compose(ctx: Ctx) -> bool | None:
     if ctx.compose is None:
-        return True
+        ctx.report.leave_out(
+            "compose", L("os serviços, a rede, os volumes e as portas",
+                         "the services, the network, the volumes and the "
+                         "ports",
+                         "les services, le réseau, les volumes et les ports"),
+            L("não consegui ler o compose", "I could not read the compose",
+              "je n'ai pas pu lire le compose"),
+            "docker compose config")
+        return None
     servicos = _servicos(ctx)
     texto = (ctx.work / ctx.compose_caminho).read_text(errors="replace")
     faltam = [s for s in OBRIGATORIOS if s not in servicos]
@@ -763,10 +796,20 @@ def fase_compose(ctx: Ctx) -> bool:
                 "Tira o `ports:`; os serviços falam pela rede interna.",
                 "Remove `ports:`; services talk over the internal network.")
         if nome == "nginx":
-            outras = [str(p) for p in (portas if isinstance(portas, list)
-                                       else [portas])
-                      if not re.fullmatch(r"(\d+\.\d+\.\d+\.\d+:)?443:443"
-                                          r"(/tcp)?", str(p))]
+            lidas = [_porta(p) for p in (portas if isinstance(portas, list)
+                                         else [portas])]
+            #: What a variable holds is only known when the compose is read
+            #: with its `.env`.
+            por_ver = [f"{h}:{c}" for h, c in lidas if "$" in h + c]
+            outras = [f"{h}:{c}" if h else c for h, c in lidas
+                      if "$" not in h + c and (h, c) != ("443", "443")]
+            if por_ver:
+                ctx.report.leave_out(
+                    "compose", L("as portas do nginx: ", "nginx's ports: ",
+                                 "les ports de nginx : ")
+                    + ", ".join(por_ver),
+                    L("vêm de variáveis", "they come from variables",
+                      "ils viennent de variables"), "docker compose config")
             if outras:
                 _falha_compose(
                     ctx, f"O nginx publica outras portas além da 443: {outras}",
@@ -862,10 +905,10 @@ def fase_compose(ctx: Ctx) -> bool:
     return True
 
 
-def fase_nginx(ctx: Ctx) -> bool:
+def fase_nginx(ctx: Ctx) -> bool | None:
     pasta = ctx.work / "srcs" / "requirements" / "nginx"
     if not pasta.is_dir():
-        return True
+        return None
     protocolos: list[tuple[str, int, str]] = []
     for conf in sorted(p for p in pasta.rglob("*") if p.is_file()
                        and p.name != "Dockerfile"):
@@ -1024,7 +1067,7 @@ def fase_documentos(ctx: Ctx) -> bool:
     return True
 
 
-def fase_auditoria(ctx: Ctx) -> bool:
+def fase_auditoria(ctx: Ctx) -> None:
     from .project import audit_script
 
     script = audit_script(ctx.subject)
@@ -1045,7 +1088,15 @@ def fase_auditoria(ctx: Ctx) -> bool:
                   f"With `make` done, run in the VM:\n    bash {script.name}"
                   f"\nThe path is: {script}"),
         ))
-    return True
+    ctx.report.leave_out(
+        "audit", L("os contentores a correr: TLS, site, volumes, utilizadores",
+                   "the containers running: TLS, site, volumes, users",
+                   "les conteneurs en marche : TLS, site, volumes, "
+                   "utilisateurs"),
+        L("aqui só leio os ficheiros", "here I only read the files",
+          "ici je ne lis que les fichiers"),
+        f"bash {script.name}" if script is not None else "")
+    return None
 
 
 PIPELINE = (
@@ -1058,6 +1109,10 @@ PIPELINE = (
     ("documentos", fase_documentos, False),
     ("auditoria", fase_auditoria, False),
 )
+
+#: No container is started here. What this pipeline has to show is what it read
+#: in the compose, that has most of what the subject asks for.
+PROOF = frozenset({"compose"})
 
 PHASE_IDS = {
     "entregáveis": "deliverables",
@@ -1091,36 +1146,12 @@ PHASE_HELP = {
 
 def avalia(source: Path, subject, report: Report, *, only=None,
            skip=frozenset(), fail_fast=False, avisa=None) -> Report:
+    from .project import run_phases
     from .sandbox import Sandbox
 
     with Sandbox(Path(source)) as work:
         ctx = Ctx(subject=subject, source=Path(source), work=work,
                   report=report)
-        for nome, fase, bloqueia in PIPELINE:
-            ident = PHASE_IDS[nome]
-            if not bloqueia and (ident in skip
-                                 or (only is not None and ident not in only)):
-                continue
-            if avisa:
-                avisa("phase", ident)
-            antes = len(report.student_failures)
-            inicio = time.monotonic()
-            try:
-                ok = fase(ctx)
-            except Exception as exc:  # noqa: BLE001
-                report.add(Finding(
-                    severity=Severity.WARN,
-                    title=L(f"A fase «{nome}» não correu",
-                            f"The «{ident}» phase did not run"),
-                    fault=Fault.ENVIRONMENT,
-                    why=f"{type(exc).__name__}: {exc}",
-                    fix=L("Isto é um bug do ft42.", "This is a bug in ft42."),
-                ))
-                ok = not bloqueia
-            if avisa:
-                avisa("phase_end", ident, bool(ok), time.monotonic() - inicio)
-            if bloqueia and not ok:
-                break
-            if fail_fast and len(report.student_failures) > antes:
-                break
+        run_phases(PIPELINE, PHASE_IDS, ctx, report, proof=PROOF, only=only,
+                   skip=skip, fail_fast=fail_fast, avisa=avisa)
     return report

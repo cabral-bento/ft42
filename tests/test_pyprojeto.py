@@ -171,8 +171,8 @@ def test_um_erro_de_sintaxe_nao_rebenta_o_tester(tmp_path, contrato):
     report = _avalia(raiz, contrato)
     assert any("ex2/ft_plot_area.py" in f.title and "sintaxe" in f.title
                or "syntax" in f.title for f in report.findings)
-    #: The other exercises are still evaluated.
-    assert (report.passed_cases, report.total_cases) == (12, 12)
+    #: The other exercises are still evaluated, and this one's example counts.
+    assert (report.passed_cases, report.total_cases) == (12, 13)
 
 
 def test_uma_excepcao_e_falha_e_um_ciclo_infinito_tambem(tmp_path, contrato):

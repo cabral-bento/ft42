@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 from .core.idioma import L
+from .core.verdict import NOT_ASKED, Outcome
 from .ui.screen import display_width, reflow, torna_visivel, truncate
 
 #: The severities by name, for `--min`.
@@ -119,9 +120,8 @@ def _fases(texto: str) -> set[str]:
 
 def cmd_project(ctx, args) -> int:
     from .core.project import (
-        PHASE_HELP, PIPELINE, audit_script, detect, evaluate, load_subjects,
-        phase_help,
-        phase_id,
+        PHASE_HELP, PIPELINE, audit_script, candidates, detect, evaluate,
+        load_subjects, phase_help, phase_id,
     )
 
     t = ctx.t
@@ -187,6 +187,17 @@ def cmd_project(ctx, args) -> int:
             ])
     else:
         subject = detect(path, subjects)
+        duvida = [] if subject is not None else candidates(path, subjects)
+        if duvida:
+            ids = " · ".join(s.id for s in duvida)
+            return _erro(ctx, [
+                L("não sei que projeto é este, e não vou adivinhar",
+                  "I cannot tell which project this is, and I will not guess",
+                  "je ne sais pas quel projet c'est, et je ne vais pas "
+                  "deviner"),
+                L(f"pode ser: {ids}", f"it may be: {ids}",
+                  f"ce peut être : {ids}"),
+                t("proj.dica_subject")])
         if subject is None:
             return _erro(ctx, [t("proj.nao_reconheci", caminho=path),
                                t("proj.contratos", lista=lista),
@@ -300,6 +311,8 @@ def _achados(ctx, report, args) -> None:
     canvas = ctx.canvas()
     visiveis = [f for f in report.sorted_findings()
                 if int(f.severity) >= minimo]
+    if not report.findings and report.outcome is not Outcome.CLEAN:
+        return  # not a tick: the verdict says what was not seen
     if not report.findings:
         canvas.raw("  " + palette.green(palette.bold(
             "✔ " + ctx.t("proj.nada"))))
@@ -331,17 +344,45 @@ def _veredito(ctx, report, args) -> None:
         t("proj.dicas", n=severidades.count(10)),
     ]
     contas = [c for c in contas if c and not c.startswith("0 ")]
+    if report.only_ran:
+        contas.append(L(f"{report.only_ran} correram sem comparar a saída",
+                        f"{report.only_ran} ran, output not compared",
+                        f"{report.only_ran} lancés, sortie non comparée"))
     if report.total_cases:
         contas.append(t("proj.casos", passados=report.passed_cases,
                         total=report.total_cases))
-    veredito = (palette.green(palette.bold(t("proj.aceitaria"))) if report.ok
-                else palette.red(palette.bold(t("proj.rejeitaria"))))
+    por_ver = report.sorted_unchecked()
+    if args.quiet and por_ver:
+        contas.append(L(f"{len(por_ver)} por verificar",
+                        f"{len(por_ver)} not checked",
+                        f"{len(por_ver)} non vérifiés"))
+    chave, cor = {
+        Outcome.FAILS: ("proj.chumbava", palette.red),
+        Outcome.CLEAN: ("proj.limpo", palette.green),
+        Outcome.UNKNOWN: ("proj.inconclusivo", palette.amber),
+    }[report.outcome]
+    veredito = cor(palette.bold(t(chave)))
+    linha = " " + veredito
+    if contas:
+        linha += palette.grey("   " + " · ".join(contas))
     if args.quiet:
-        print(" " + veredito + palette.grey("   " + " · ".join(contas)))
+        print(linha)
         return
     canvas = ctx.canvas()
     canvas.rule()
-    canvas.raw(" " + veredito + palette.grey("   " + " · ".join(contas)))
+    canvas.raw(linha)
+    if por_ver:
+        canvas.raw(" " + palette.amber(L("ficou por verificar:",
+                                         "not checked:",
+                                         "reste à vérifier :")))
+    for falta in por_ver:
+        texto = torna_visivel(falta.what)
+        if falta.why and not args.brief:
+            texto += " — " + torna_visivel(falta.why)
+        if falta.fix and not args.no_hints and not args.brief:
+            texto += " → " + torna_visivel(falta.fix)
+        for i, linha in enumerate(reflow(texto, canvas.width - 1, "   ")):
+            canvas.raw(palette.grey((" · " if i == 0 else "   ") + linha[3:]))
     canvas.show(clear=False)
 
 
@@ -350,9 +391,15 @@ def _como_json(report, subject, path: Path) -> dict:
         "subject": subject.id,
         "version": subject.version,
         "path": str(path),
-        "ok": report.ok,
+        "outcome": report.outcome.value,
+        "ok": report.outcome is Outcome.CLEAN,
         "exit_code": report.exit_code,
-        "cases": {"passed": report.passed_cases, "total": report.total_cases},
+        "cases": {"passed": report.passed_cases, "total": report.total_cases,
+                  "only_ran": report.only_ran},
+        "unchecked": [
+            {"phase": u.phase, "what": u.what, "why": u.why, "fix": u.fix}
+            for u in report.sorted_unchecked()
+        ],
         "findings": [
             {
                 "severity": f.severity.name.lower(),
@@ -434,9 +481,18 @@ class AoVivo:
             return
         if evento == "phase_end":
             ident, ok, segundos = dados
-            marca = palette.green("✔") if ok and not self.falhas_na_fase \
-                else palette.red("✘")
             resumo = f"{segundos:.1f}s"
+            if self.falhas_na_fase or ok is False:
+                marca = palette.red("✘")
+            elif ok is NOT_ASKED:
+                marca = palette.grey("·")
+                resumo = L("o subject não o pede", "the subject does not ask "
+                           "for it", "le sujet ne le demande pas")
+            elif ok is None:
+                marca = palette.amber("–")
+                resumo = L("não verifiquei", "not checked", "pas vérifié")
+            else:
+                marca = palette.green("✔")
             if self.casos_na_fase:
                 passaram = self.casos_na_fase - self.falhas_na_fase
                 resumo = self.ctx.t("proj.casos", passados=passaram,

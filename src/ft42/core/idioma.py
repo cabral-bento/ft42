@@ -588,13 +588,14 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "proj.a_correr": ("a correr: {fase}", "running: {fase}",
                       "en cours : {fase}"),
     "proj.nada": ("nada a apontar", "nothing to point out", "rien à signaler"),
-    "proj.aceitaria": (
-        "a moulinette aceitaria", "the moulinette would accept",
-        "la moulinette accepterait",
+    "proj.limpo": (
+        "sem falhas no que verifiquei", "no failures in what I checked",
+        "aucune faute dans ce que j'ai vérifié",
     ),
-    "proj.rejeitaria": (
-        "a moulinette rejeitaria", "the moulinette would reject",
-        "la moulinette refuserait",
+    "proj.chumbava": ("chumbava", "would fail", "serait refusé"),
+    "proj.inconclusivo": (
+        "não consegui avaliar", "I could not evaluate it",
+        "je n'ai pas pu l'évaluer",
     ),
     "proj.bloqueiam": ("{n} bloqueiam", "{n} blocking", "{n} bloquants"),
     "proj.falham": ("{n} falham", "{n} failing", "{n} en échec"),

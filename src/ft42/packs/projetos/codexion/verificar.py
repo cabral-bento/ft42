@@ -673,6 +673,7 @@ def _memoria(binario: Path, report) -> bool:
             cwd=binario.parent, capture_output=True, text=True, timeout=120)
     except subprocess.TimeoutExpired:
         return True
+    report.saw("memory")
     perdidos = re.search(r"definitely lost: ([\d,]+) bytes", r.stderr)
     if perdidos and perdidos[1] != "0":
         report.add(Finding(

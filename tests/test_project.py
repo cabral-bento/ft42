@@ -7,6 +7,7 @@ hints about what is missing come from.
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -15,6 +16,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from ft42.core import project  # noqa: E402
+from ft42.core.verdict import Report  # noqa: E402
 from ft42.core.project import (  # noqa: E402
     SubjectError,
     delivered_sources,
@@ -23,27 +26,49 @@ from ft42.core.project import (  # noqa: E402
     header_prototypes,
     load_subject,
     load_subjects,
-    normalize_prototype,
     project_copies,
 )
 
 
 # ===========================================================================
-#  Prototype normalization
+#  Prototypes: the compiler compares them
 # ===========================================================================
+
+
+def _comparam(pasta, do_subject, do_header):
+    """What the compiler says of `do_header` against the subject's prototype."""
+    (pasta / "x.h").write_text(
+        "#include <stddef.h>\ntypedef struct s_list { int a; } t_list;\n"
+        + do_header.rstrip(";") + ";\n")
+    nome = re.search(r"(\w+)\s*\(", do_subject).group(1)
+    proto = project.Prototype(nome, do_subject)
+    subject = project.Subject(id="x", name="x", version="1", header="x.h",
+                              prototypes=(proto,))
+    vistos, queixa = project.compiled_prototypes(
+        project.Context(subject=subject, source=pasta, work=pasta,
+                        report=Report("x")), (proto,))
+    assert not queixa or vistos[nome] == "differs"
+    return vistos[nome]
 
 
 @pytest.mark.parametrize(
     "a,b",
     [
         ("char *ft_strdup(const char *s);", "char   *ft_strdup(const char *str);"),
+        # The same type, written in two ways: six blocks on a right libft.
+        ("char *ft_strjoin(char const *a, char const *b);",
+         "char *ft_strjoin(const char *a, const char *b);"),
+        ("char *ft_strmapi(char const *s, char (*f)(unsigned int, char));",
+         "char *ft_strmapi(const char *s, char (*f)(unsigned int i, char c));"),
+        ("int ft_atoi(const char *s);",
+         "int ft_atoi(const char *s) __attribute__((pure));"),
         ("int ft_atoi(const char *nptr);", "int\tft_atoi(const char *s);"),
         ("void ft_bzero(void *s, size_t n);", "void ft_bzero(void *b, size_t len);"),
         ("size_t ft_strlen(const char *s);", "size_t ft_strlen(const char *str)"),
     ],
 )
-def test_nomes_de_parametros_nao_contam(a, b):
-    assert normalize_prototype(a) == normalize_prototype(b)
+def test_nomes_de_parametros_nao_contam(tmp_path, a, b):
+    assert _comparam(tmp_path, a, b) == "same"
 
 
 @pytest.mark.parametrize(
@@ -56,13 +81,8 @@ def test_nomes_de_parametros_nao_contam(a, b):
         ("void f(void);", "void f(int);"),
     ],
 )
-def test_tipos_diferentes_nao_comparam_iguais(a, b):
-    assert normalize_prototype(a) != normalize_prototype(b)
-
-
-def test_ponteiros_de_funcao_sobrevivem():
-    proto = "char *ft_strmapi(char const *s, char (*f)(unsigned int, char));"
-    assert "(*f)" in normalize_prototype(proto)
+def test_tipos_diferentes_nao_comparam_iguais(tmp_path, a, b):
+    assert _comparam(tmp_path, a, b) == "differs"
 
 
 # ===========================================================================
@@ -1073,8 +1093,6 @@ def test_cada_operacao_faz_o_que_deve(op, antes, depois):
 
 
 def test_o_verificador_apanha_um_programa_errado(tmp_path):
-    from ft42.core.verdict import Report
-
     v = _verificador("push_swap")
     falso = tmp_path / "push_swap"
     falso.write_text("#!/bin/bash\necho sa\necho sa\n")

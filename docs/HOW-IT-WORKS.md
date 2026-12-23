@@ -198,6 +198,18 @@ changes shape forces you to relearn navigation at every step.
 files, norm, build, forbidden functions, prototypes, symbols, functions,
 **memory**, program and cleanup.
 
+A phase answers yes, no, "I could not see it" or "the subject does not ask for
+it", and only the first gets a ✔. What was not seen goes into a list, written by
+the engine from what ran and what the contract does not cover: a tool that is not
+installed, an example whose output was compared with nothing, a rule that was not
+run. If none of the phases that look at what the code does saw anything, the
+verdict is "I could not evaluate it", however clean the rest is.
+
+Whoever knows is the one who compares: the compiler says if two prototypes have
+the same type, and `make` says which rules a Makefile has. The Makefile of a
+Python project is not run by the evaluation, so `make` only reads it if reading
+it cannot execute anything.
+
 The idea that makes this possible is **the subject as data**. Each project
 declares in a `subject.toml` its mandatory files, allowed functions, prototypes
 and Makefile rules — and the report is the diff between the contract and reality.

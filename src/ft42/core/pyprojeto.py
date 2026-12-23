@@ -26,6 +26,9 @@ So:
   confirmed by hand against the subject;
 - without `flake8` or `mypy` installed, the phase says how to install them and
   does not accuse.
+
+What only ran without crashing is not a case that passed: its output was
+compared with nothing, and the report says so.
 """
 
 from __future__ import annotations
@@ -37,14 +40,13 @@ import re
 import shutil
 import sys
 import tempfile
-import time
 import warnings
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .idioma import L
-from .verdict import Fault, Finding, Report, Severity
+from .verdict import NOT_ASKED, Fault, Finding, Report, Severity
 
 #: What is never handed in in a Python project.
 LIXO = ("__pycache__", "*.pyc", ".mypy_cache", ".pytest_cache", "*.egg-info",
@@ -417,13 +419,18 @@ def fase_sintaxe(ctx: Ctx) -> bool:
     return True
 
 
-def fase_autorizadas(ctx: Ctx) -> bool:
+def fase_autorizadas(ctx: Ctx) -> bool | None:
     contrato = ctx.contrato
+    if not contrato.exercicios:
+        return None if contrato.autorizadas_comuns or contrato.proibidas \
+            else NOT_ASKED
+    livres: list[str] = []
     for exercicio in contrato.exercicios:
         lista = (*contrato.autorizadas_comuns, *exercicio.autorizadas)
         regra = le_autorizadas(lista)
         _proibidas(ctx, exercicio)
         if regra.livre:
+            livres.append(f"ex{exercicio.numero}")
             continue
         pasta = exercicio.pasta.strip("/")
         base = ctx.work / pasta
@@ -483,7 +490,16 @@ def fase_autorizadas(ctx: Ctx) -> bool:
                           "If the evaluator is strict, rewrite without them."),
                     file=caminho, line=min(fora_fn.values()),
                 ))
-    return True
+    if livres:
+        ctx.report.leave_out(
+            "authorized", L("as funções autorizadas: ",
+                            "the authorized functions: ",
+                            "les fonctions autorisées : ") + ", ".join(livres),
+            L("o subject não dá uma lista que se possa verificar",
+              "the subject gives no list that can be checked",
+              "le sujet ne donne pas de liste vérifiable"))
+    return True if len(livres) < len(contrato.exercicios) \
+        or contrato.proibidas else None
 
 
 def _proibidas(ctx: Ctx, exercicio: Exercicio) -> None:
@@ -568,41 +584,114 @@ def fase_estilo(ctx: Ctx) -> bool:
     return True
 
 
-def _ferramenta(modulo: str) -> list[str] | None:
-    """How to run `flake8` or `mypy`, if they are installed."""
-    caminho = shutil.which(modulo)
-    if caminho:
-        return [caminho]
+#: Runs a module without the project's folder in `sys.path`: a `types.py` of the
+#: student's would take the place of Python's own.
+_MODULO = ("import runpy, sys; sys.path = [p for p in sys.path if p]; "
+           "del sys.argv[0]; runpy.run_module(sys.argv[0], "
+           "run_name='__main__')")
+
+
+def _ferramenta(modulo: str) -> tuple[tuple[str, ...], Path | None] | None:
+    """How to run `flake8` or `mypy`, and the folder it lives in, if it is
+    neither this Python's nor the system's (pipx)."""
     import importlib.util
 
     if importlib.util.find_spec(modulo) is not None:
-        return [sys.executable, "-m", modulo]
-    return None
+        return ("python3", "-c", _MODULO, modulo), None
+    caminho = shutil.which(modulo)
+    if caminho is None:
+        return None
+    real = Path(caminho).resolve()
+    return (str(real),), (None if real.is_relative_to("/usr")
+                          else real.parent.parent)
 
 
-def fase_lint(ctx: Ctx) -> bool:
-    from . import runner
+def _corre_ferramenta(ctx: Ctx, ferramenta, argumentos, pasta: Path):
+    """Isolated, because the project's configuration may name plugins, and a
+    plugin is code."""
+    comando, base = ferramenta
+    return _corre_python(
+        ctx, (*comando, *argumentos), pasta, timeout=120,
+        leitura=() if base is None else tuple(
+            p for p in (base / "bin", base / "lib", base / "pyvenv.cfg")
+            if p.exists()),
+        env={} if base is None else {"PYTHONUSERBASE": str(base)})
 
+
+def _problemas(r) -> list[str]:
+    return [linha for linha in r.stdout.splitlines()
+            if linha.strip() and not linha.startswith(("Found ", "Success"))]
+
+
+def _outra_opiniao(ctx: Ctx, ferramenta, extra: list[str], pasta: Path):
+    """What is wrong with the types when `mypy .` stops without checking them.
+
+    It stops when a file has two names, `schema` and `src.schema`: a `src/` with
+    no `__init__.py`. That is about how mypy is called, so it is called in the
+    two ways that settle the name. Only what both refuse is an error; `None` if
+    neither gave an answer.
+    """
+    pastas = sorted({ctx.work / Path(c).parts[0] for c in ctx.arvores
+                     if len(Path(c).parts) > 1}) \
+        if pasta == ctx.work else []
+    modos = [[(pasta, ["--explicit-package-bases"])]]
+    if pastas:
+        modos.append([(p, []) for p in pastas])
+    erros: list[list[str]] = []
+    for modo in modos:
+        corridas = [_corre_ferramenta(ctx, ferramenta, [*extra, *mais, "."],
+                                      onde) for onde, mais in modo]
+        if all(r.status == 0 for r in corridas):
+            return []
+        if all(r.status in (0, 1) for r in corridas):
+            erros.append([e for r in corridas for e in _problemas(r)])
+    return erros[0] if len(erros) == len(modos) else None
+
+
+def fase_lint(ctx: Ctx) -> bool | None:
+    from .project import como_instalar, nao_instalado
+
+    #: In the modules each exercise is a project of its own. Everywhere else
+    #: it is at the root, where `make lint` runs and the configuration is.
     pastas = sorted({Path(c).parts[0] if len(Path(c).parts) > 1 else "."
-                     for c in ctx.arvores}) or ["."]
-    em_falta = []
-    for nome, ligado, extra in (("flake8", ctx.contrato.flake8, []),
-                                ("mypy", ctx.contrato.mypy,
-                                 list(ctx.contrato.mypy_flags))):
-        if not ligado:
-            continue
-        comando = _ferramenta(nome)
-        if comando is None:
-            em_falta.append(nome)
+                     for c in ctx.arvores}) \
+        if ctx.contrato.exercicios else ["."]
+    pedidos = [(nome, extra) for nome, ligado, extra in (
+        ("flake8", ctx.contrato.flake8, ["--jobs=1"]),
+        ("mypy", ctx.contrato.mypy, list(ctx.contrato.mypy_flags))) if ligado]
+    if not pedidos:
+        return NOT_ASKED
+    correu = False
+    for nome, extra in pedidos:
+        ferramenta = _ferramenta(nome)
+        if ferramenta is None:
+            ctx.report.leave_out("lint", L("o que o ", "what ", "ce que ")
+                                 + f"`make lint` "
+                                 + L("vê", "sees", "voit"),
+                                 nao_instalado(nome),
+                                 como_instalar(nome))
             continue
         erros: list[str] = []
+        queixa = ""
         for pasta in pastas:
-            r = runner.run([*comando, *extra, "."], cwd=ctx.work / pasta,
-                           timeout=120)
-            if r.status != 0:
-                erros += [linha for linha in r.stdout.splitlines()
-                          if linha.strip() and not linha.startswith(
-                              ("Found ", "Success"))]
+            r = _corre_ferramenta(ctx, ferramenta, [*extra, "."],
+                                  ctx.work / pasta)
+            achados = _problemas(r) if r.status else []
+            if nome == "mypy" and r.status == 2:
+                queixa = achados[0] if achados else r.stderr.strip()[-200:]
+                achados = _outra_opiniao(ctx, ferramenta, extra,
+                                         ctx.work / pasta) or []
+            elif r.status and not achados:
+                queixa = (r.stderr.strip().splitlines() or [r.diagnosis])[-1]
+            erros += achados
+        correu = correu or bool(erros) or not queixa
+        if queixa:
+            ctx.report.leave_out("lint", f"`{nome} .`", L(
+                f"parou sem ver tudo: {queixa}",
+                f"it stopped without seeing everything: {queixa}",
+                f"il s'est arrêté sans tout voir : {queixa}"),
+                L("vê se o teu `make lint` passa", "see if your `make lint` "
+                  "passes", "vois si ton `make lint` passe"))
         if erros:
             aviso = nome == "mypy" and ctx.contrato.mypy_aviso
             ctx.report.add(Finding(
@@ -619,25 +708,15 @@ def fase_lint(ctx: Ctx) -> bool:
                     if len(erros) > 8 else ""),
                 evidence="\n".join(erros[:20]),
             ))
-    if em_falta:
-        ctx.report.add(Finding(
-            severity=Severity.HINT,
-            title=L(f"Não verifiquei com {' nem '.join(em_falta)}: não estão "
-                    "instalados",
-                    f"I did not check with {' or '.join(em_falta)}: they are "
-                    "not installed"),
-            fault=Fault.ENVIRONMENT,
-            why=L("A avaliação corre-os. Sem eles, esta parte fica por ver.",
-                  "The evaluation runs them. Without them, this part is "
-                  "unchecked."),
-            fix=f"python3 -m pip install --user {' '.join(em_falta)}",
-        ))
-    return True
+    return True if correu else None
 
 
-def fase_projeto(ctx: Ctx) -> bool:
+def fase_projeto(ctx: Ctx) -> bool | None:
     """Makefile with the required rules, README and `.gitignore`."""
     regras = ctx.contrato.makefile
+    readme = getattr(ctx.subject, "readme", False)
+    if not regras and not readme and not ctx.contrato.gitignore:
+        return NOT_ASKED
     if regras:
         makefile = ctx.work / "Makefile"
         if not makefile.is_file():
@@ -654,11 +733,23 @@ def fase_projeto(ctx: Ctx) -> bool:
                       "`mypy .` with the subject's flags."),
             ))
         else:
+            from .project import make_targets
+
             texto = makefile.read_text(errors="replace")
-            alvos = set(re.findall(r"^([A-Za-z0-9_.-]+)\s*:(?!=)", texto,
-                                   re.M))
+            alvos, _, certo = make_targets(ctx.work, corre=False)
             falta = [r for r in regras if r not in alvos]
-            if falta:
+            if falta and not certo:
+                ctx.report.leave_out(
+                    "project", L("as regras ", "the rules ", "les règles ")
+                    + ", ".join(falta), L(
+                        "não as vejo escritas, e só o `make` a correr sabe se "
+                        "existem",
+                        "I do not see them written, and only a running `make` "
+                        "knows if they exist",
+                        "je ne les vois pas écrites, et seul `make` en "
+                        "tournant sait si elles existent"),
+                    "make -n " + " ".join(falta))
+            elif falta:
                 ctx.report.add(Finding(
                     severity=Severity.FAIL,
                     title=L("O Makefile não tem: " + ", ".join(falta),
@@ -673,8 +764,18 @@ def fase_projeto(ctx: Ctx) -> bool:
                           "`make run` are among the first to run."),
                     file="Makefile",
                 ))
+            presentes = [r for r in regras if r in alvos]
+            if presentes:
+                ctx.report.leave_out(
+                    "project", " · ".join(f"`make {r}`" for r in presentes),
+                    L("vi que a regra existe, não a corri",
+                      "I saw that the rule exists, I did not run it",
+                      "j'ai vu que la règle existe, je ne l'ai pas lancée"))
             if "lint" in regras and "lint" in alvos:
-                bloco = texto.split("lint:", 1)[1].split("\n\n", 1)[0]
+                regra = re.search(r"^[^\t#:=\n]*\blint\b[^:=\n]*:(?!=)", texto,
+                                  re.M)
+                bloco = texto[regra.end():].split("\n\n", 1)[0] if regra \
+                    else ""
                 #: The flags may be in a variable (`MYPY_FLAGS = ...`) at the
                 #: top: they are searched in the whole Makefile, not just the rule.
                 faltam = [f for f in MYPY_FLAGS if f not in texto]
@@ -690,8 +791,13 @@ def fase_projeto(ctx: Ctx) -> bool:
                         fix="mypy . " + " ".join(MYPY_FLAGS),
                         file="Makefile",
                     ))
-    if getattr(ctx.subject, "readme", False) and not (
-            ctx.work / "README.md").is_file():
+    if readme and (ctx.work / "README.md").is_file():
+        ctx.report.leave_out(
+            "project", L("o que diz o README.md", "what README.md says",
+                         "ce que dit le README.md"),
+            L("vi que existe, não o li", "I saw that it exists, I did not "
+              "read it", "j'ai vu qu'il existe, je ne l'ai pas lu"))
+    elif readme:
         ctx.report.add(Finding(
             severity=Severity.FAIL,
             title=L("Falta o README.md", "README.md is missing"),
@@ -797,7 +903,8 @@ def _python_da_caixa():
 
 
 def _corre_python(ctx: Ctx, argv: tuple[str, ...], pasta: Path,
-                  stdin: str = ""):
+                  stdin: str = "", timeout: float = 20,
+                  leitura: tuple[Path, ...] = (), env: dict | None = None):
     """Runs a command isolated; `python3` in it is the Python that runs ft42."""
     import site
 
@@ -806,14 +913,15 @@ def _corre_python(ctx: Ctx, argv: tuple[str, ...], pasta: Path,
     #: The student's code runs isolated: the copy is the only writable folder.
     #: Python and the packages installed with `--user` (The Matrix's pandas)
     #: enter read-only, so an installed module does not look missing.
-    with _python_da_caixa() as (python, leitura):
+    with _python_da_caixa() as (python, do_python):
         return runner.run(
             [python if a in ("python3", "python") else a for a in argv],
-            cwd=pasta, stdin=stdin, timeout=20,
+            cwd=pasta, stdin=stdin, timeout=timeout,
             env={"PYTHONDONTWRITEBYTECODE": "1",
-                 "PYTHONIOENCODING": "utf-8"},
+                 "PYTHONIOENCODING": "utf-8", **(env or {})},
             jaula=ctx.work,
-            so_leitura=(*leitura, Path(site.getusersitepackages())))
+            so_leitura=(*do_python, Path(site.getusersitepackages()),
+                        *leitura))
 
 
 def _corre_caso(ctx: Ctx, pasta: Path, caso: Caso, ficheiro: str | None):
@@ -888,23 +996,58 @@ def _e_do_aluno(ctx: Ctx, pasta: Path, modulo: str) -> bool:
                for p in (pasta, ctx.work)) or raiz.startswith("ft_")
 
 
-def fase_exemplos(ctx: Ctx) -> bool:
+def fase_exemplos(ctx: Ctx) -> bool | None:
+    """The subject's examples. `None` when not one output was compared."""
     grupos: list[tuple[str, Path, Exercicio | None, tuple[Caso, ...]]] = [
         (f"ex{e.numero}", ctx.work / e.pasta.strip("/"), e, e.casos)
         for e in ctx.contrato.exercicios if e.casos]
     if ctx.contrato.casos:
         grupos.append(("", ctx.work, None, ctx.contrato.casos))
-    if grupos and not _python_arranca(ctx):
-        return True
+    comportamento = L("o que o teu código faz", "what your code does",
+                      "ce que fait ton code")
+    if not grupos:
+        programa = next((f for f in ctx.contrato.ficheiros
+                         if f.endswith(".py")), "")
+        ctx.report.leave_out(
+            "examples", comportamento + (f" (`{programa}`)" if programa
+                                         else ""),
+            L("não o corri nem uma vez: ainda não tenho exemplos deste projeto",
+              "I did not run it even once: I have no examples of this project "
+              "yet",
+              "je ne l'ai pas lancé une seule fois : je n'ai pas encore "
+              "d'exemples de ce projet"),
+            L("corre-o com os exemplos do subject",
+              "run it with the subject's examples",
+              "lance-le avec les exemples du sujet"))
+        return None
+    if not _python_arranca(ctx):
+        ctx.report.leave_out("examples", comportamento, L(
+            "este Python não arranca isolado", "this Python does not start "
+            "isolated", "ce Python ne démarre pas isolé"))
+        return None
+    comparados = 0
+    so_correram: list[str] = []
+    por_correr = [f"ex{e.numero}" for e in ctx.contrato.exercicios
+                  if not e.casos]
     for rotulo, pasta, exercicio, casos in grupos:
         if exercicio is not None and any(
                 c not in ctx.arvores for c in exercicio.caminhos):
-            continue  # already said it is missing, or does not parse
+            #: Already said it is missing, or does not parse -- unless what
+            #: does not parse as Python is a `requirements.txt`.
+            if all(c in ctx.arvores or not c.endswith(".py")
+                   for c in exercicio.caminhos):
+                por_correr.append(rotulo)
+            else:
+                #: Its examples count, and did not pass.
+                ctx.report.total_cases += sum(
+                    1 for c in casos if c.exato or c.contem)
+            continue
         for caso in casos:
             ficheiro = _ficheiro_do_caso(ctx, exercicio, caso)
             if not caso.stdin and ficheiro and _le_do_teclado(ctx, ficheiro):
                 #: Without the example's input, an `input()` gave `EOFError` —
                 #: and that would be accusing correct code. It only runs with `stdin`.
+                por_correr.append(rotulo or " ".join(caso.comando))
                 continue
             ctx.report.total_cases += 1
             descricao = (f"{caso.funcao}("
@@ -945,6 +1088,7 @@ def fase_exemplos(ctx: Ctx) -> bool:
                     fix=f"python3 -m pip install --user "
                         f"{falta_mod.group(1).split('.')[0]}",
                 ))
+                por_correr.append(rotulo or descricao)
                 continue
             if rebentou and not caso.traceback:
                 ultima = [l for l in r.stderr.strip().splitlines() if l][-1:]
@@ -1004,8 +1148,35 @@ def fase_exemplos(ctx: Ctx) -> bool:
                     evidence=L("saída:\n", "output:\n") + r.stdout[-1500:],
                 ))
                 continue
-            ctx.report.passed_cases += 1
-    return True
+            if caso.exato or caso.contem:
+                comparados += 1
+                ctx.report.passed_cases += 1
+            else:
+                ctx.report.total_cases -= 1
+                ctx.report.only_ran += 1
+                so_correram.append(rotulo or descricao)
+    if so_correram:
+        ctx.report.leave_out(
+            "examples", L("o que o teu código escreve: ",
+                          "what your code prints: ",
+                          "ce que ton code affiche : ")
+            + ", ".join(dict.fromkeys(so_correram)),
+            L("correu sem rebentar, mas não comparei a saída",
+              "it ran without crashing, but I did not compare the output",
+              "il a tourné sans planter, mais je n'ai pas comparé la sortie"),
+            L("compara-a com os exemplos do subject",
+              "compare it with the subject's examples",
+              "compare-la avec les exemples du sujet"))
+    if por_correr:
+        ctx.report.leave_out(
+            "examples", L("o que o teu código faz: ", "what your code does: ",
+                          "ce que fait ton code : ")
+            + ", ".join(dict.fromkeys(por_correr)),
+            L("não o corri", "I did not run it", "je ne l'ai pas lancé"),
+            L("corre-o com os exemplos do subject",
+              "run it with the subject's examples",
+              "lance-le avec les exemples du sujet"))
+    return True if comparados else None
 
 
 #: The Python pipeline. Only the first blocks, and only when there is nothing.
@@ -1019,6 +1190,9 @@ PIPELINE = (
     ("projeto", fase_projeto, False),
     ("exemplos", fase_exemplos, False),
 )
+
+#: The phase that looks at what the code does, and not only at its form.
+PROOF = frozenset({"examples"})
 
 PHASE_IDS = {
     "entregáveis": "deliverables",
@@ -1051,35 +1225,11 @@ PHASE_HELP = {
 def avalia(source: Path, subject, report: Report, contrato: ContratoPy, *,
            only=None, skip=frozenset(), fail_fast=False, avisa=None) -> Report:
     """Runs the Python pipeline on an isolated copy of the project."""
+    from .project import run_phases
     from .sandbox import Sandbox
 
     with Sandbox(Path(source)) as work:
         ctx = Ctx(subject=subject, contrato=contrato, work=work, report=report)
-        for nome, fase, bloqueia in PIPELINE:
-            ident = PHASE_IDS[nome]
-            if not bloqueia and (ident in skip
-                                 or (only is not None and ident not in only)):
-                continue
-            if avisa:
-                avisa("phase", ident)
-            antes = len(report.student_failures)
-            inicio = time.monotonic()
-            try:
-                ok = fase(ctx)
-            except Exception as exc:  # noqa: BLE001
-                report.add(Finding(
-                    severity=Severity.WARN,
-                    title=L(f"A fase «{nome}» não correu",
-                            f"The «{ident}» phase did not run"),
-                    fault=Fault.ENVIRONMENT,
-                    why=f"{type(exc).__name__}: {exc}",
-                    fix=L("Isto é um bug do ft42.", "This is a bug in ft42."),
-                ))
-                ok = not bloqueia
-            if avisa:
-                avisa("phase_end", ident, bool(ok), time.monotonic() - inicio)
-            if bloqueia and not ok:
-                break
-            if fail_fast and len(report.student_failures) > antes:
-                break
+        run_phases(PIPELINE, PHASE_IDS, ctx, report, proof=PROOF, only=only,
+                   skip=skip, fail_fast=fail_fast, avisa=avisa)
     return report
