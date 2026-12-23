@@ -25,7 +25,7 @@ from __future__ import annotations
 import re
 import shutil
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -680,6 +680,17 @@ class CRunner:
                                     getattr(got, canal), self._args(case)),
             )
 
+        finding = self._compare(case, label, expected, got)
+        if finding is not None and got.queixa_se_do_espaco:
+            #: It went on after that: what failed is still what failed.
+            finding = replace(finding, why=(
+                f"{finding.why}\n{runner.sobre_o_espaco()[0]}").strip())
+        return finding
+
+    def _compare(
+        self, case: CCase, label: str, expected: runner.Result,
+        got: runner.Result,
+    ) -> Finding | None:
         if "stdout" in case.compare and got.stdout != expected.stdout:
             return Finding(
                 severity=Severity.FAIL,

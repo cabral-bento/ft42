@@ -15,6 +15,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ft42.core import jail, pyex, pyprojeto, runner, sandbox  # noqa: E402
+from ft42.core.cex import CCase, CExercise, CRunner  # noqa: E402
+from ft42.core.makeex import MakeCase, MakeExercise, MakeRunner  # noqa: E402
 from ft42.core.shellex import Case, ShellExercise, ShellRunner  # noqa: E402
 from ft42.core.verdict import Report  # noqa: E402
 
@@ -174,6 +176,61 @@ def test_o_python_diz_que_foi_o_espaco(monkeypatch, nucleo):
     titulos = [f.title for f in pyex.PyRunner(ex).check(fonte).findings]
     assert len(titulos) == 1 and ("espaço" in titulos[0]
                                   or "space" in titulos[0]), titulos
+
+
+def _make(resposta: str, *passos: str) -> Report:
+    return MakeRunner(MakeExercise(
+        id="make/999", title="t", level=1, statement="s",
+        solution="all:\n\t@echo fim\n",
+        cases=(MakeCase(steps=passos or ("make",)),))).check(resposta)
+
+
+@com_caixa
+def test_o_make_diz_que_foi_o_espaco(monkeypatch, nucleo):
+    monkeypatch.setattr(runner, "LIMITE_PASTA", 20 * MB, raising=False)
+    receita = ENCHE.format(".").replace("$", "$$")
+    achado, = _make(f"all:\n\t@{receita}\n").findings
+    assert "SIGXFSZ" not in achado.why
+    assert "espaço" in achado.title or "space" in achado.title, achado
+    assert "`/tmp`" in achado.why, achado
+
+
+#: 4 MB of `/tmp`, so that filling it costs nothing.
+TMP_PEQUENO = ("--size", str(4 * MB), "--tmpfs", "/tmp",
+               "--size", str(4 * MB), "--tmpfs", "/dev/shm")
+
+
+@com_caixa
+def test_o_make_diz_que_o_tmp_encheu(monkeypatch, nucleo):
+    monkeypatch.setattr(jail, "_TETO_PASTAS", TMP_PEQUENO)
+    achado, = _make(f"all:\n\t@head -c {8 * MB} /dev/zero > /tmp/x\n"
+                    ).findings
+    assert "`/tmp`" in achado.why, achado
+    #: The same message, from who got it right, is not a failure.
+    assert _make("all:\n\t@echo No space left on device >&2\n").resolvido
+
+
+@com_caixa
+def test_o_c_diz_que_o_tmp_encheu(monkeypatch, nucleo):
+    monkeypatch.setattr(jail, "_TETO_PASTAS", TMP_PEQUENO)
+    certa = ('#include <stdio.h>\nint main(void)\n{\n'
+             '\tputs("fim");\n\treturn (0);\n}\n')
+    enche = ('#include <stdio.h>\n#include <string.h>\n'
+             'int main(void)\n{\n\tstatic char b[1 << 20];\n\tint i;\n'
+             '\tFILE *f = fopen("/tmp/x", "w");\n\n\ti = 0;\n'
+             '\twhile (f && i++ < 8)\n'
+             '\t\tif (fwrite(b, 1, sizeof(b), f) != sizeof(b))\n'
+             '\t\t{\n\t\t\tperror("x");\n\t\t\treturn (0);\n\t\t}\n'
+             '\tputs("fim");\n\treturn (0);\n}\n')
+    ex = CExercise(id="c/999", title="t", level=1, statement="s",
+                   solution=certa, filename="x.c", cases=(CCase(),))
+    achado, = CRunner(ex).check(enche).findings
+    assert "saída diferente" in achado.title or "differs" in achado.title
+    assert "`/tmp`" in achado.why, achado
+    #: The same message, from who got it right, is not a failure.
+    avisa = certa.replace("\tputs", '\tfputs("No space left on device", '
+                          'stderr);\n\tputs', 1)
+    assert CRunner(ex).check(avisa).resolvido
 
 
 # --- the copy ---------------------------------------------------------------
