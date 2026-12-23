@@ -36,7 +36,7 @@ HISTORICO = _PASTA / "historico"
 TAMANHO_HISTORICO = 1000
 
 ENTRAR = "\x1b[?1049h\x1b[H"
-SAIR = "\x1b[?1049l"
+SAIR = "\x1b[0m\x1b[?1049l"
 LIMPAR = "\x1b[H\x1b[2J"
 #: What a program that died halfway leaves behind: colours, a hidden cursor, and
 #: the mouse and the paste arriving as text.
@@ -213,27 +213,23 @@ class Janela:
         #: fit is only known on drawing it: a message in the footer takes some.
         self.acaba: dict[int, int] = {}
 
-    def corta(self, ecra_id: int, corpo: list[str], cabem: int,
-              indicador) -> tuple[list[str], bool]:
-        """The slice of the body that fits, and whether there was more than that.
-
-        `indicador(first, last, total)` returns the line that says where you
-        are; it takes one of the lines that fit.
-        """
+    def corta(self, ecra_id: int, corpo: list[str], cabem: int
+              ) -> tuple[list[str], bool]:
+        """The slice of the body that fits, and whether there was more than that."""
         acaba = self.acaba.pop(ecra_id, None)
         total = len(corpo)
         if cabem < 3 or total <= cabem:
             self.inicio.pop(ecra_id, None)
             self.vista[ecra_id] = (0, total, total)
             return corpo, False
-        visiveis = cabem - 1
+        visiveis = cabem
         inicio = (self.inicio.get(ecra_id, 0) if acaba is None
                   else acaba - visiveis)
         inicio = max(0, min(inicio, total - visiveis))
         fim = inicio + visiveis
         self.inicio[ecra_id] = inicio
         self.vista[ecra_id] = (inicio, fim, total)
-        return corpo[inicio:fim] + [indicador(inicio + 1, fim, total)], True
+        return corpo[inicio:fim], True
 
     def no_fim(self, ecra_id: int) -> bool:
         """Whether the shown slice is already the last (or there was no cut)."""
@@ -279,7 +275,7 @@ class Janela:
 
         The arrow cursor can go below what fits; without this, it stayed
         hidden beneath the cut."""
-        visiveis = cabem - 1
+        visiveis = cabem
         if visiveis < 1:
             return
         inicio = self.inicio.get(ecra_id, 0)
@@ -334,7 +330,8 @@ def edita(comando: tuple[str, ...], alvo: Path, aviso: str = "") -> int:
              for s in (signal.SIGINT, signal.SIGQUIT)}
     codigo = -1
     try:
-        sys.stdout.write((LIMPAR if Ecra.aberto else "") + aviso + "\n")
+        sys.stdout.write(("\x1b[0m" + LIMPAR if Ecra.aberto else "")
+                         + aviso + "\n")
         sys.stdout.flush()
         #: The environment goes explicitly: `readline` puts the size of the
         #: window in the inherited one, and `nano` believed it after a resize.

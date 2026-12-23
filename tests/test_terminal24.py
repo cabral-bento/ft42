@@ -84,7 +84,7 @@ def test_uma_sequencia_partida_entre_duas_leituras():
 def test_em_memoria_ve_se_o_mesmo_que_no_terminal(tmp_path, lingua):
     """`desenha` is only worth it if it shows what the real command shows.
 
-    The menu does not fit in 24 lines: the nine options do, and `n` shows the rest.
+    The menu fits in 24 lines, whole; the list of a track is the second screen.
     """
     from ft42 import app
     from ft42.ui import screens
@@ -92,12 +92,12 @@ def test_em_memoria_ve_se_o_mesmo_que_no_terminal(tmp_path, lingua):
 
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=True),
                      lang=lingua) as ctx:
-        memoria = desenha(ctx, screens.Home(), ["n"])
+        memoria = desenha(ctx, screens.Home(), ["2"])
 
     with ft42("--lang", lingua, home=tmp_path) as s:
         assert s.le()
         terminal = [s.vt.copia()]
-        assert s.linha("n")
+        assert s.linha("2")
         terminal.append(s.vt.copia())
         assert s.linha("q") is False
         assert s.fecha() == 0

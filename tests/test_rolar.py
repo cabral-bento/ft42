@@ -113,12 +113,13 @@ def test_um_ecra_novo_comeca_no_topo(ctx, monkeypatch):
 def test_o_cursor_das_setas_nao_prende_a_janela(ctx):
     """With an item marked, `n` was pulled back to it and the rest of the menu
     was never seen. Paging leaves the cursor behind; ↓ marks one in sight."""
-    vistos = desenha(ctx, screens.Home(), [terminal.BAIXO, "n", terminal.BAIXO])
+    vistos = desenha(ctx, screens.Home(), [terminal.BAIXO, "n", terminal.BAIXO],
+                     rows=20)
     assert vistos[1].onde("› • 1"), vistos[1].linhas()
     fim = vistos[2]
-    assert fim.onde("linhas 4–17 de 17"), fim.linhas()
+    assert fim.onde("–15 de 15"), fim.linhas()
     assert fim.onde("continuar onde ficaste"), "enter deixou de ser do marcado"
-    assert vistos[3].onde("linhas 4–17 de 17") and vistos[3].onde("abrir")
+    assert vistos[3].onde("–15 de 15") and vistos[3].onde("abrir")
 
 
 @pytest.mark.parametrize("desce,sobe", [
@@ -126,11 +127,11 @@ def test_o_cursor_das_setas_nao_prende_a_janela(ctx):
     (terminal.DIREITA, "p")], ids=["n", "pgdn", "direita"])
 def test_uma_lista_cortada_ve_se_toda_antes_da_pagina_seguinte(
         ctx, desce, sobe):
-    """Twelve items do not fit in 24 lines: PgDn and → skipped the last ones,
+    """Twelve items do not fit in 20 lines: PgDn and → skipped the last ones,
     and `p` skipped them on the way back."""
     itens = [e.title for e in ctx.track("shell")]
     ecra = screens.Track("shell", "shell")
-    vistos = desenha(ctx, ecra, [desce, desce, sobe, sobe])
+    vistos = desenha(ctx, ecra, [desce, desce, sobe, sobe], rows=20)
     assert not vistos[0].onde(itens[11]) and vistos[1].onde(itens[11])
     assert vistos[2].onde(itens[12]), "a segunda página, do princípio"
     #: And back the same way: the end of the first page, then its beginning.
@@ -237,7 +238,7 @@ def test_num_terminal_a_serio(tmp_path, cols, rows):
         assert vistas[-1][0] <= vistas[-2][1] + 1
         assert s.linha("q") is False
 
-    if rows > 24:
+    if rows >= 24 and cols >= 80:
         return  # the whole menu fits
     with ft42("--lang", "en", home=tmp_path, cols=cols, rows=rows) as s:
         assert s.le()

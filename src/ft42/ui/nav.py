@@ -140,6 +140,8 @@ class Base:
     """Common implementation, so a screen only writes what is its own."""
 
     crumb = "crumb.ecra"
+    enter = "tecla.abrir"
+    """What enter does to the item the arrows are on."""
 
     def extra_keys(self) -> tuple[keys.Key, ...]:
         return ()
@@ -164,6 +166,9 @@ class Base:
 
     def entra(self, ctx: "Context") -> Step:
         return STAY
+
+    def marcado(self, ctx: "Context", indice: int | None) -> None:
+        """Before each draw: which item the arrows are on, if any."""
 
 
 class Stack:

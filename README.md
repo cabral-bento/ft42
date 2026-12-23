@@ -159,7 +159,7 @@ the official one.
 - If you already had answers in `~/ft42-rendu`, they stay there. The menu asks
   you once whether you want to move to `work/`.
 
-To see the folder or change it, open `ft42` and choose `9` (Settings), then `3`
+To see the folder or change it, open `ft42` and choose `9` (Settings), then `5`
 (Folder). Changing copies your answers and checks the copies; the old folder is
 never deleted. During an exam the folder does not change.
 
@@ -267,6 +267,10 @@ the `language` command.
 | `ft42 language en` | interface and library language (`pt`, `en`, `fr`) |
 | `ft42 doctor` | tools, safety and content |
 | `ft42 --version` | the version and what changed |
+
+The look is in the menu, `9` (Settings): what is drawn, 9 colour themes and 5
+logos. The arrows show each one on the whole screen; enter saves it. The font is
+your terminal's.
 
 ## Content
 

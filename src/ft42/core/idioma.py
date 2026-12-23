@@ -35,8 +35,9 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "tecla.abrir": ("abrir", "open", "ouvrir"),
     "tecla.proxima": ("próxima", "next", "suivante"),
     "tecla.anterior": ("anterior", "previous", "précédente"),
-    "tecla.mais_texto": ("mais texto", "more text", "suite du texte"),
-    "tecla.texto_acima": ("texto acima", "text above", "texte au-dessus"),
+    "tecla.gravar": ("gravar", "save", "enregistrer"),
+    "tecla.mais_texto": ("mais texto", "more text", "suite"),
+    "tecla.texto_acima": ("texto acima", "text above", "plus haut"),
     "tecla.continuar": ("continuar", "continue", "continuer"),
     "tecla.continuar_onde": (
         "continuar onde ficaste", "pick up where you left off",
@@ -110,6 +111,8 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "Bibliothèque en {nome}.",
     ),
     "crumb.aspecto": ("aspecto", "look", "apparence"),
+    "crumb.cores": ("cores", "colours", "couleurs"),
+    "crumb.logo": ("logótipo", "logo", "logo"),
     "crumb.exames": ("exames", "exams", "examens"),
     "crumb.exame": ("exame", "exam", "examen"),
     "crumb.resultado": ("resultado", "result", "résultat"),
@@ -135,6 +138,8 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "menu.progresso": ("Progresso", "Progress", "Progression"),
     "menu.definicoes": ("Definições", "Settings", "Réglages"),
     "menu.aspecto": ("Aspecto", "Look", "Apparence"),
+    "menu.cores": ("Cores", "Colours", "Couleurs"),
+    "menu.logo": ("Logótipo", "Logo", "Logo"),
     "menu.lingua": ("Língua", "Language", "Langue"),
     "menu.detalhe.shell": (
         "o terminal, de pwd a scripts", "the terminal, from pwd to scripts",
@@ -171,17 +176,14 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "ce que tu as fait, et où tu trébuches le plus",
     ),
     "menu.detalhe.definicoes": (
-        "língua, aspecto e pasta das respostas",
-        "language, look and the folder of your answers",
-        "langue, apparence et dossier des réponses",
+        "língua, aspecto, cores e pasta das respostas",
+        "language, look, colours and the folder of your answers",
+        "langue, apparence, couleurs et dossier des réponses",
     ),
     "menu.ajuda": (
-        "Escreve o **número**. **Nada está trancado**: a ordem é uma "
-        "sugestão, e qualquer exercício abre-se a qualquer momento.",
-        "Type the **number**. **Nothing is locked**: the order is a "
-        "suggestion, and any exercise opens at any time.",
-        "Écris le **numéro**. **Rien n'est verrouillé** : l'ordre est une "
-        "suggestion, et n'importe quel exercice s'ouvre à tout moment.",
+        "Escreve o **número**. **Nada está trancado**: a ordem é uma sugestão.",
+        "Type the **number**. **Nothing is locked**: the order is a suggestion.",
+        "Écris le **numéro**. **Rien n'est verrouillé** : l'ordre est indicatif.",
     ),
     "menu.conceitos": (
         "conceitos dominados", "concepts mastered", "concepts maîtrisés",
@@ -444,6 +446,43 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "La police est celle de ton terminal — ceci choisit **ce qu'on dessine** "
         "avec elle. Rien ici n'utilise de glyphes Nerd Font : sans la bonne "
         "police, on verrait des carrés vides.",
+    ),
+    "cores.titulo": (
+        "escolhe as cores", "choose the colours", "choisis les couleurs",
+    ),
+    "cores.nota": (
+        "As setas mostram, **enter** grava, **{k_back}** deixa como estava.",
+        "The arrows show it, **enter** saves it, **{k_back}** leaves it as it "
+        "was.",
+        "Les flèches montrent, **entrée** enregistre, **{k_back}** sort sans "
+        "rien changer.",
+    ),
+    "cores.poucas": (
+        "Este terminal diz ter 16 cores, e aqui o fundo não se pinta: só mudam "
+        "`contrast`, `safe` e `phosphor`.",
+        "This terminal says it has 16 colours, and here the background is not "
+        "painted: only `contrast`, `safe` and `phosphor` change.",
+        "Ce terminal dit avoir 16 couleurs, et ici le fond n'est pas peint : "
+        "seuls `contrast`, `safe` et `phosphor` changent.",
+    ),
+    "cores.sem": (
+        "As cores estão desligadas neste terminal: a escolha grava-se, mas "
+        "não se vê.",
+        "Colours are off in this terminal: the choice is saved, but it does "
+        "not show.",
+        "Les couleurs sont désactivées dans ce terminal : le choix est "
+        "enregistré, mais ne se voit pas.",
+    ),
+    "logo.titulo": (
+        "escolhe o logótipo", "choose the logo", "choisis le logo",
+    ),
+    "logo.nota": (
+        "Aparece no cabeçalho, quando cabe. As setas mostram, **enter** "
+        "grava, **{k_back}** deixa como estava.",
+        "It goes in the header, when it fits. The arrows show it, **enter** "
+        "saves it, **{k_back}** leaves it as it was.",
+        "Il va dans l'en-tête, s'il y a la place. Les flèches montrent, "
+        "**entrée** enregistre, **{k_back}** sort sans rien changer.",
     ),
     # -- content still only in Portuguese ----------------------------------
     "aviso.so_portugues": (

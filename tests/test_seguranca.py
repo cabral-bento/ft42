@@ -439,7 +439,7 @@ def test_ft42_dir_muda_o_sitio_dos_dados(tmp_path):
 def test_configuracao_com_lixo_nao_rebenta(tmp_path):
     pasta = tmp_path / ".ft42"
     pasta.mkdir()
-    for nome in ("lang", "tema", "historico"):
+    for nome in ("lang", "tema", "cores", "logo", "historico"):
         (pasta / nome).write_bytes(bytes(range(256)) * 4)
     r = _ft42(tmp_path, "next")
     assert "Traceback" not in r.stderr

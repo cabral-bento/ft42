@@ -112,29 +112,25 @@ def test_ctrl_c_sai_em_silencio(capsys, monkeypatch):
 # ===========================================================================
 
 
-def _indicador(a, b, n):
-    return f"[{a}-{b}/{n}]"
-
-
 def test_o_que_cabe_nao_e_cortado():
     janela = terminal.Janela()
     corpo = [f"l{i}" for i in range(5)]
-    assert janela.corta(1, corpo, 10, _indicador) == (corpo, False)
+    assert janela.corta(1, corpo, 9) == (corpo, False)
     assert janela.no_fim(1) and janela.no_topo(1)
 
 
-def test_o_que_nao_cabe_e_cortado_com_a_indicacao_de_onde_se_esta():
+def test_o_que_nao_cabe_e_cortado_e_sabe_se_onde_se_esta():
     janela = terminal.Janela()
     corpo = [f"l{i}" for i in range(30)]
-    fatia, cortado = janela.corta(1, corpo, 10, _indicador)
-    assert cortado and len(fatia) == 10
-    assert fatia[:9] == corpo[:9] and fatia[-1] == "[1-9/30]"
+    fatia, cortado = janela.corta(1, corpo, 9)
+    assert cortado and fatia == corpo[:9]
+    assert janela.vista[1] == (0, 9, 30)
     assert not janela.no_fim(1)
 
     janela.avanca(1, 100)
-    fatia, _ = janela.corta(1, corpo, 10, _indicador)
-    assert fatia[-2] == "l29", "avançar para lá do fim pára na última fatia"
-    assert fatia[-1] == "[22-30/30]"
+    fatia, _ = janela.corta(1, corpo, 9)
+    assert fatia[-1] == "l29", "avançar para lá do fim pára na última fatia"
+    assert janela.vista[1] == (21, 30, 30)
     assert janela.no_fim(1)
 
     janela.recua(1, 1000)
@@ -144,11 +140,11 @@ def test_o_que_nao_cabe_e_cortado_com_a_indicacao_de_onde_se_esta():
 def test_cada_ecra_guarda_a_sua_posicao():
     janela = terminal.Janela()
     corpo = [str(i) for i in range(30)]
-    janela.corta(1, corpo, 10, _indicador)
+    janela.corta(1, corpo, 9)
     janela.avanca(1, 5)
-    janela.corta(2, corpo, 10, _indicador)
-    assert janela.corta(1, corpo, 10, _indicador)[0][0] == "5"
-    assert janela.corta(2, corpo, 10, _indicador)[0][0] == "0"
+    janela.corta(2, corpo, 9)
+    assert janela.corta(1, corpo, 9)[0][0] == "5"
+    assert janela.corta(2, corpo, 9)[0][0] == "0"
 
 
 def test_as_cores_do_prompt_ficam_invisiveis_para_o_readline():

@@ -561,7 +561,7 @@ def test_definicoes(casa, lang, titulo, ja):
             "\n".join(s.vt.linhas())
         s.linha("9")
         assert s.vt.onde("~/ft42-rendu"), "\n".join(s.vt.linhas())
-        s.linha("3")
+        s.linha("5")
         assert s.vt.onde(ja), "\n".join(s.vt.linhas())
         s.linha("1")
         assert s.vt.onde(PERGUNTA[lang])

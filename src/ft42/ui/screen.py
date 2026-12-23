@@ -14,7 +14,7 @@ import textwrap
 import unicodedata
 
 from ..core.idioma import L
-from .tema import SIMPLES, Tema
+from .tema import SIMPLES, Tema, codigos, quantas_cores
 
 MIN_WIDTH = 40
 MAX_WIDTH = 78
@@ -133,8 +133,8 @@ def pad(text: str, width: int, align: str = "left") -> str:
 # ---------------------------------------------------------------------------
 
 
-#: What an error starts with, and the rest of it.
-_MARCA = re.compile(r"(\s*[✘⚠⏱])?(.*)", re.DOTALL)
+#: The mark a line starts with, and the rest of it.
+_MARCA = re.compile(r"(\s*[^A-Za-z0-9À-ÿ\s]+(?=\s|$))?(.*)", re.DOTALL)
 
 
 class Palette:
@@ -146,43 +146,66 @@ class Palette:
 
     def __init__(self, enabled: bool | None = None) -> None:
         if enabled is None:
-            enabled = sys.stdout.isatty() and "NO_COLOR" not in os.environ
+            enabled = sys.stdout.isatty() and "NO_COLOR" not in os.environ \
+                and os.environ.get("TERM") != "dumb"
         self.enabled = enabled
+        self.veste("terminal")
+
+    def veste(self, nome: str) -> None:
+        """Puts on the colours of a theme. Only on the application screen:
+        elsewhere the background is the terminal's, and stays so."""
+        base, self.codigos = codigos(nome, quantas_cores())
+        self.base = f"\x1b[0;{base}m" if base and self.enabled else ""
+        """What every line is written on; empty when nothing is painted."""
 
     def _wrap(self, code: str, text: str) -> str:
-        return f"\x1b[{code}m{text}\x1b[0m" if self.enabled else text
+        if not (self.enabled and code):
+            return text
+        return f"\x1b[{code}m{text}{self.base or chr(27) + '[0m'}"
+
+    def _papel(self, papel: str, t: str) -> str:
+        """Text that says something with its colour.
+
+        On a background that is not ours, the mark takes the colour and the
+        words go in bold: red on most terminals is below the contrast that text
+        needs (2.1 to 3.5, for a minimum of 4.5), and yellow on a white one is
+        worse. Bold is in the colour the person reads with.
+        """
+        codigo = self.codigos[papel]
+        if self.base or not self.enabled:
+            return self._wrap(codigo, t)
+        negrito, fim = "\x1b[1m", "\x1b[0m"
+        if t.startswith(negrito) and t.endswith(fim):
+            t = t[len(negrito):-len(fim)]
+        if not any(ch.isalnum() for ch in t):
+            return self._wrap(codigo, t)
+        marca, palavras = _MARCA.match(t).groups()
+        return (self._wrap(codigo, marca) if marca else "") \
+            + self._wrap("1", palavras)
 
     def bold(self, t: str) -> str:
         return self._wrap("1", t)
 
     def dim(self, t: str) -> str:
-        return self._wrap("2", t)
+        return self._wrap(self.codigos["detalhe"], t)
+
+    grey = dim
 
     def green(self, t: str) -> str:
-        return self._wrap("32", t)
+        return self._papel("certo", t)
 
     def red(self, t: str) -> str:
-        """An error: the mark in red, and the words in bold.
-
-        Red on the background of most terminals is below the contrast that text
-        needs (2.1 to 3.5, for a minimum of 4.5), and what is wrong was the
-        hardest thing to read. Bold is in the colour the person reads with.
-        """
-        negrito, fim = "\x1b[1m", "\x1b[0m"
-        if t.startswith(negrito) and t.endswith(fim):
-            t = t[len(negrito):-len(fim)]
-        marca, palavras = _MARCA.match(t).groups()
-        return (self._wrap("31", marca) if marca else "") \
-            + (self._wrap("1", palavras) if palavras else "")
+        return self._papel("erro", t)
 
     def amber(self, t: str) -> str:
-        return self._wrap("33", t)
+        return self._papel("aviso", t)
 
     def cyan(self, t: str) -> str:
-        return self._wrap("36", t)
+        return self._papel("realce", t)
 
-    def grey(self, t: str) -> str:
-        return self._wrap("90", t)
+    def code(self, t: str) -> str:
+        """Code and keys: always words, even when they are only symbols."""
+        return self._wrap(self.codigos["aviso"] if self.base else "1", t)
 
 
 # ---------------------------------------------------------------------------
@@ -207,6 +230,9 @@ def terminal_width() -> int:
 _NAO_CORTA = "\u00a0"
 #: And a hyphen: a command cut in the middle of a name cannot be copied.
 _HIFEN = "\ue02d"
+#: And a colour, while the text is wrapped: this character, and those after it.
+_UMA_COR = 0xE100
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def _protege_codigo(texto: str, largura: int) -> str:
@@ -320,7 +346,18 @@ def reflow(text: str, width: int, indent: str = "") -> list[str]:
 
     Code lines, lists and tables pass intact. Reflowing line by line leaves the
     text choppy, which in a text that exists to teach is a serious defect.
+
+    `textwrap` counts a colour as if it were text, and those of a theme are
+    long: each one goes through it as a single character.
     """
+    if "\x1b" in text:
+        cores = list(dict.fromkeys(_ANSI.findall(text)))
+        for n, cor in enumerate(cores):
+            text = text.replace(cor, chr(_UMA_COR + n))
+        linhas = reflow(text, width, indent)
+        for n, cor in enumerate(cores):
+            linhas = [li.replace(chr(_UMA_COR + n), cor) for li in linhas]
+        return linhas
     room = max(width - display_width(indent), 20)
     out: list[str] = []
     paragraph: list[str] = []
@@ -418,7 +455,7 @@ def inline(text: str, palette: Palette) -> str:
     text = _BOLD.sub(lambda m: palette.bold(m.group(1)), text)
     text = _ITALIC.sub(lambda m: palette.dim(m.group(1)), text)
     return _GUARDADO.sub(
-        lambda m: palette.amber(guardados[int(m.group(1))]), text)
+        lambda m: palette.code(guardados[int(m.group(1))]), text)
 
 
 class Canvas:
@@ -638,51 +675,57 @@ class Canvas:
             self.lines.append(self.palette.grey(parte))
         return self
 
-    def logo(self) -> "Canvas":
-        """The logo, if the theme has one and it fits.
-
-        At 40 columns it still fits (it is 12); below that it is not drawn,
-        because a cut logo is worse than none.
-        """
-        if not self.tema.tem_logo:
-            return self
-        largura = max(display_width(linha) for linha in self.tema.logo)
-        if largura + 2 > self.width:
-            return self
-        for linha in self.tema.logo:
-            self.lines.append(" " + self.palette.amber(linha))
-        return self
-
     def header(self, status: str, crumbs: list[str]) -> "Canvas":
-        """Fixed header: who I am and how I am doing, then where I am."""
-        name = self.palette.amber(self.palette.bold("ft42"))
-        room = self.width - display_width("ft42") - 2
-        self.lines.append(f" {name}{pad('', max(room - display_width(status), 1))}"
+        """Fixed header: who I am and how I am doing, then where I am.
+
+        Three lines, with a logo or without: the last one of the logo shares
+        its row with the rule. What says where you are is worth more than the
+        logo, so it is only drawn when nothing has to be cut for it.
+        """
+        trilho = f" {self.tema.seta} ".join(crumbs)
+        logo, ao_lado = self.tema.logo, 0
+        if logo:
+            ao_lado = display_width(logo[0]) + 2
+            if ao_lado + 2 + max(display_width(status),
+                                 display_width(trilho)) > self.width:
+                logo, ao_lado = (), 0
+        lado = [f"{self.palette.amber(linha)}  " for linha in logo]
+        nome = lado[0] if logo else self.palette.code("ft42")
+        room = self.width - 2 - (ao_lado or display_width("ft42"))
+        self.lines.append(f" {nome}{pad('', max(room - display_width(status), 1))}"
                           f"{self.palette.dim(truncate(status, room))}")
 
-        if crumbs:
-            trail = crumbs[:-1]
-            here = crumbs[-1]
-            prefix = "".join(f"{c} {self.tema.seta} " for c in trail)
-            line = truncate(prefix + here, self.width - 2)
-            if trail and prefix in line:
-                shown = self.palette.grey(prefix) + line[len(prefix):]
-            else:
-                shown = line
-            self.lines.append(" " + shown)
-        self._rule(self.tema.regua)
+        if crumbs or logo:
+            line = truncate(trilho, self.width - 2 - ao_lado)
+            prefix = trilho[:len(trilho) - len(crumbs[-1])] if crumbs else ""
+            if prefix and line.startswith(prefix):
+                line = self.palette.grey(prefix) + line[len(prefix):]
+            self.lines.append(" " + (lado[1] if logo else "") + line)
+        if logo:
+            self.lines.append(f" {lado[2]}" + self.palette.grey(
+                self.tema.regua * (self.width - ao_lado - 1)))
+        else:
+            self._rule(self.tema.regua)
         return self
 
-    def keybar(self, entries: list[tuple[str, str]]) -> "Canvas":
+    def keybar(self, entries: list[tuple[str, str]],
+               nota: str = "") -> "Canvas":
         """Key bar. It is what spares you from memorizing anything.
 
         It packs into as many lines as needed. No key can be cut off: if the bar
         does not show a key, the person has to memorize it, and that is exactly
         what we wanted to avoid. The first version split into two halves and, at
         40 columns, still overflowed — caught by a test that measures every line.
+
+        `nota` goes on the rule: the lines in sight, without taking one.
         """
         self.rule()
-        parts = [f"{self.palette.amber(key)} {label}" for key, label in entries]
+        if nota:
+            fina = self.tema.regua_fina
+            self.lines[-1] = self.palette.dim(
+                f"{fina * 2} {nota} "
+                + fina * (self.width - 4 - display_width(nota)))
+        parts = [f"{self.palette.code(key)} {label}" for key, label in entries]
         room = self.width - 1
         current: list[str] = []
         for part in parts:
@@ -855,5 +898,5 @@ class Canvas:
         from .terminal import LIMPAR, interativo
 
         if clear and (self.palette.enabled or interativo()):
-            print(LIMPAR, end="")
+            print(self.palette.base + LIMPAR, end="")
         print(self.render())

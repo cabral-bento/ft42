@@ -15,7 +15,7 @@ import pytest
 
 from ft42 import app, rendu
 from ft42.core import idioma
-from ft42.ui import keys, nav, screens
+from ft42.ui import definicoes, keys, nav, screens
 from ft42.ui.screen import Palette
 from terminal24 import desenha, ft42
 
@@ -113,7 +113,7 @@ def test_nenhum_ecra_e_um_beco(abre_ctx, monkeypatch):
         opcoes = [int(k) for k, _ in canvas.selecionaveis if k.isdigit()]
         accoes = [*opcoes, *(k.act for k in ecra.extra_keys())]
         for accao in accoes:
-            if isinstance(ecra, screens.Aspecto) and accao in opcoes:
+            if isinstance(ecra, definicoes._Escolha) and accao in opcoes:
                 continue  # it changes the look right there
             passo = ecra.on_key(ctx, accao)
             assert not manda_sair.search(passo.message), (quem, accao)

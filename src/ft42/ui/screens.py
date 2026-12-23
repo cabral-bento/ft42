@@ -111,46 +111,6 @@ class Language(nav.Base):
         return nav.STAY
 
 
-class Aspecto(nav.Base):
-    """Choose the look. Two of them, and the difference shows on the screen itself.
-
-    The terminal's font is not ours — the emulator chooses it. What this tool
-    chooses is what it draws with it: the rules, the arrows, the status marks
-    and the logo.
-    """
-
-    crumb = "crumb.aspecto"
-
-    def draw(self, ctx, canvas: Canvas) -> None:
-        from .tema import NOMES, rotulo
-
-        canvas.logo()
-        canvas.label(ctx.t("aspecto.titulo"))
-        rows = []
-        for numero, nome in enumerate(NOMES, 1):
-            detalhe = ctx.t(f"aspecto.{nome}")
-            marca = (ctx.palette.green("•") if nome == ctx.tema.nome
-                     else ctx.palette.grey("·"))
-            rows.append((marca, str(numero), rotulo(nome), detalhe, False))
-        canvas.options(rows)
-        canvas.blank()
-        canvas.text(ctx.t("aspecto.nota"), indent="  ")
-
-    def on_key(self, ctx, action):
-        from .tema import NOMES, rotulo
-
-        if isinstance(action, int):
-            if not 1 <= action <= len(NOMES):
-                return nav.stay(L("Esse número não está na lista.", "That number is not on the list.", "Ce numéro n'est pas dans la liste."))
-            nome = NOMES[action - 1]
-            ctx.set_tema(nome)
-            nome = rotulo(nome)
-            return nav.Step(nav.Outcome.POP, None, L(f"Aspecto: {nome}.", f"Look: {nome}.", f"Apparence : {nome}."))
-        if action is keys.Act.DEFAULT:
-            return nav.POP
-        return nav.STAY
-
-
 # ===========================================================================
 #  Home
 # ===========================================================================
@@ -257,7 +217,6 @@ class Home(nav.Base):
         else:
             self.page.replace(self._rows(ctx))
 
-        canvas.logo()
         #: The guided path, for whoever does not want to choose: enter carries
         #: on from where it left off. On top, because at the bottom a terminal
         #: of 24 lines cut it, and enter did not say what it opened.
@@ -269,12 +228,13 @@ class Home(nav.Base):
                                   f"{rendu.quanto_falta(prova)}")
             canvas.blank()
         elif nxt is not None:
-            canvas.entry("enter", f"{ctx.t('tecla.continuar_onde')} — "
-                                  f"**{nxt.title}** `{nxt.id}`")
             marca = ranks.marca(nxt.id, ctx.lang)
+            canvas.entry("enter", f"{ctx.t('tecla.continuar_onde')} — "
+                                  f"**{nxt.title}**"
+                                  + ("" if marca else f" `{nxt.id}`"))
             if marca:
                 #: On its own line: at 80 columns the wrap split it in two.
-                canvas.entry(" " * len("enter"), marca)
+                canvas.entry(" " * len("enter"), f"`{nxt.id}` · {marca}")
             canvas.blank()
         canvas.label(ctx.t("menu.titulo"))
         rows = []
@@ -306,7 +266,6 @@ class Home(nav.Base):
             done += d
             total_conceitos += t
         resolvidos = ctx.progress.summary()["exercises_solved"]
-        canvas.blank()
         canvas.segments([
             f"{ctx.t('menu.conceitos')}: **{done}/{total_conceitos}**",
             f"{ctx.t('menu.resolvidos')}: **{resolvidos}/{ctx.total}**",

@@ -148,9 +148,9 @@ def ve(ctx, baixo, teclas):
             return verdadeiro(self, *args, **kw)
         return mock.patch.object(Canvas, nome, faz)
 
-    def barra(self, entradas):
+    def barra(self, entradas, *nota):
         visto.barra = entradas
-        return verdadeira(self, entradas)
+        return verdadeira(self, entradas, *nota)
 
     verdadeira, cabeca = Canvas.keybar, Canvas.header
 

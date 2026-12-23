@@ -81,9 +81,9 @@ def test_as_listas_registam_as_linhas_que_se_escolhem(metodo):
 
 def test_a_janela_rola_ate_ao_cursor():
     janela = terminal.Janela()
-    janela.mostra(1, 30, cabem=11)
+    janela.mostra(1, 30, cabem=10)
     assert janela.inicio[1] == 21
-    janela.mostra(1, 5, cabem=11)
+    janela.mostra(1, 5, cabem=10)
     assert janela.inicio[1] == 5
 
 

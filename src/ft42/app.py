@@ -20,7 +20,7 @@ from .core.pyex import PyRunner, as_items as py_items, load_py_pack
 from .core.curriculum import Curriculum, Learner
 from .core.library import LANGS, Library
 from .core.percurso import Caminho, caminho, load_projetos, por_milestone
-from .ui.tema import TEMAS, carrega as carrega_tema, guarda_tema
+from .ui import tema as aspeto
 from .core.idioma import t as texto, talvez
 from .core.makeex import MakeRunner
 from .core.makepack import as_items as make_items, load_make_pack
@@ -126,8 +126,13 @@ class Context:
         )
         self.palette = palette or Palette()
         #: The look, like the language, is a choice that stays. Saved in
-        #: `~/.ft42/tema` and respected by every screen.
-        self.tema = carrega_tema()
+        #: `~/.ft42/` and respected by every screen.
+        self.aspeto = {"tema": aspeto.tema_guardado(),
+                       "cores": aspeto.guardado("cores", "terminal"),
+                       "logo": aspeto.guardado("logo")}
+        self.pinta = False
+        """Whether this is the application screen, where colours are put on."""
+        self.veste()
         self.width = width
         self.message = ""
         """A line to show on the next draw, then forgotten."""
@@ -223,11 +228,21 @@ class Context:
         return Canvas(self.palette, self.width, tema=self.tema)
 
     def set_tema(self, nome: str) -> None:
-        """Swaps the look and saves the choice."""
-        if nome not in TEMAS:
+        self.escolhe("tema", nome)
+
+    def escolhe(self, campo: str, nome: str) -> None:
+        """Swaps the drawing, the colours or the logo, and saves the choice."""
+        if nome not in aspeto.ESCOLHAS[campo]:
             return
-        self.tema = carrega_tema(nome)
-        guarda_tema(nome)
+        self.aspeto[campo] = nome
+        aspeto.guarda(campo, nome)
+        self.veste()
+
+    def veste(self, **a_ver: str) -> None:
+        """Puts on what was chosen, or what is only being looked at."""
+        usa = self.aspeto | a_ver
+        self.tema = aspeto.carrega(usa["tema"], usa["logo"])
+        self.palette.veste(usa["cores"] if self.pinta else "terminal")
 
     @property
     def solved(self) -> int:
@@ -620,6 +635,9 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True,
             codigo = _run(ctx, root, clear, ativo, abertos)
         except KeyboardInterrupt:
             codigo = 0
+        finally:
+            ctx.pinta = False
+            ctx.veste()
     if ativo:
         #: The alternate screen takes everything away with it: the path, and
         #: whoever has a single terminal leaves precisely to go and write
@@ -633,6 +651,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
     from .ui import terminal
     from .ui.screens import ExercicioDeExame, Help, Search, esgotou
 
+    ctx.pinta = ecra
     stack = nav.Stack(root)
     for aberto in abertos:
         stack.push(aberto)
@@ -705,6 +724,9 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         sid, raiz = id(screen), stack.at_root()
         setas = ecra and not screen.wants_text() and terminal.ha_setas()
 
+        #: What was only being looked at does not outlive its screen.
+        ctx.veste()
+        screen.marcado(ctx, selecao.get(sid))
         canvas = ctx.canvas()
         canvas.header(ctx.status(),
                       [ctx.etiqueta(c) for c in stack.crumbs])
@@ -735,7 +757,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
                 #: With an item marked, enter opens it — the bar cannot keep
                 #: promising the screen's default action.
                 entradas = [e for e in entradas if e[0] != "enter"]
-                entradas.insert(1, ("enter", ctx.t("tecla.abrir")))
+                entradas.insert(1, ("enter", ctx.t(screen.enter)))
             return entradas
         if ctx.message:
             #: `raw` does not wrap, and a long message overflowed in a narrow
@@ -752,7 +774,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         #  On an application screen, what does not fit in the height is cut, and
         #  the two page keys show the rest. The key bar comes after the cut, so
         #  it can show them when they are needed.
-        cortado = False
+        cortado, nota = False, ""
         rolar: list[keys.Key] = []
         vistas: list[int] = []
         if ecra:
@@ -764,15 +786,18 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             barra.keybar(barra_de(keys.ROLAR))
             cabem = (terminal.altura() - topo - len(resto)
                      - len(barra.lines) - 1)
+            if len(corpo) > cabem:
+                #: Short of rows, the blank one before the bar goes first.
+                canvas.lines.pop()
+                cabem += 1
             if sid in selecao:
                 janela.mostra(sid, opcoes[selecao[sid]][1] - topo, cabem)
-            fatia, cortado = janela.corta(
-                sid, corpo, cabem,
-                lambda a, b, n: " " + ctx.palette.grey(
-                    ctx.t("janela.indicador", primeira=a, ultima=b,
-                          total=n)))
+            fatia, cortado = janela.corta(sid, corpo, cabem)
             canvas.lines[topo:fim_do_corpo] = fatia
             inicio, fim, total = janela.vista[sid]
+            if cortado:
+                nota = ctx.t("janela.indicador", primeira=inicio + 1,
+                             ultima=fim, total=total)
             itens = [n - topo for _, n in opcoes]
             vistas = [i for i, n in enumerate(itens) if inicio <= n < fim]
             #: Each key only while it has something to show, with the name of
@@ -784,7 +809,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
                 rolar.append((keys.PAGING if any(n < inicio for n in itens)
                               else keys.ROLAR)[1])
         barra_final = barra_de(tuple(rolar))
-        canvas.keybar(barra_final)
+        canvas.keybar(barra_final, nota)
         canvas.show(clear=clear)
 
         if setas:

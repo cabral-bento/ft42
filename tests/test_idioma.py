@@ -24,7 +24,7 @@ from ft42.core.idioma import (  # noqa: E402
     t,
     talvez,
 )
-from ft42.ui import keys, screens  # noqa: E402
+from ft42.ui import definicoes, keys, screens  # noqa: E402
 from ft42.ui.screen import Canvas, Palette  # noqa: E402
 from ft42.ui.tema import NOMES, SIMPLES, TEMAS, carrega  # noqa: E402
 
@@ -138,7 +138,7 @@ def test_o_percurso_nao_tem_portugues(contextos, lang):
 
 @pytest.mark.parametrize("lang", ["en", "fr"])
 def test_o_aspecto_nao_tem_portugues(contextos, lang):
-    saida = _desenha(contextos[lang], screens.Aspecto()).lower()
+    saida = _desenha(contextos[lang], definicoes.Aspecto()).lower()
     assert "escolhe o aspecto" not in saida
 
 
@@ -166,7 +166,7 @@ def test_as_teclas_dos_ecras_sao_chaves_do_catalogo():
         with app.Context(Path(tmp) / "p.db",
                          palette=Palette(enabled=False)) as ctx:
             candidatos = [
-                screens.Home(), screens.Percurso(), screens.Aspecto(),
+                screens.Home(), screens.Percurso(), definicoes.Aspecto(),
                 screens.ProjetoCaminho(ctx.projetos[0]),
                 screens.Track(), screens.Language(),
             ]
@@ -198,10 +198,11 @@ def test_o_logotipo_cabe_a_quarenta_colunas():
 
 
 def test_o_logotipo_nao_se_desenha_num_terminal_estreito():
-    canvas = Canvas(palette=Palette(enabled=False), width=10,
+    canvas = Canvas(palette=Palette(enabled=False), width=20,
                     tema=TEMAS["nerd"])
-    canvas.logo()
-    assert canvas.lines == [], "um logótipo cortado é pior do que nenhum"
+    canvas.header("0/838 exercícios", ["menu"])
+    assert "┏" not in "".join(canvas.lines), \
+        "um logótipo cortado é pior do que nenhum"
 
 
 def test_o_tema_muda_as_reguas_e_as_marcas():

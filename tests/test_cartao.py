@@ -342,7 +342,7 @@ def test_a_explicacao_do_que_passou_le_se_inteira(abre_ctx):
     e = max(ctx.make, key=lambda e: len(e.explanation))
     escreve(ctx, e, CERTO)
     vistos = desenha(ctx, screens.abre(ctx, e), ["", *["n"] * 6])[1:]
-    lido = "\n".join("\n".join(vt.linhas()[4:19]) for vt in vistos)
+    lido = "\n".join("\n".join(vt.linhas()[4:20]) for vt in vistos)
     canvas = ctx.canvas()
     canvas.text(e.explanation.strip(), indent="  ")
     for linha in canvas.lines:

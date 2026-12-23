@@ -1,4 +1,4 @@
-"""Settings: the language, the look, and the folder of the answers.
+"""Settings: the language, the look, the colours, the logo and the folder of the answers.
 
 And what is said on the menu about that folder: the question to who used ft42
 before `work/` existed, asked once, and the one for when it is gone. What is
@@ -11,11 +11,11 @@ from pathlib import Path
 
 from .. import trabalho
 from ..core.idioma import L
-from . import keys, nav
+from . import keys, nav, tema
 from .keys import LETRAS, Act
 from .screen import Canvas, torna_visivel
 from .screens import (
-    Aspecto, Language, _curto, _escreve_o_caminho, _nao_usei)
+    Language, _curto, _escreve_o_caminho, _nao_usei)
 
 
 class Definicoes(nav.Base):
@@ -25,15 +25,18 @@ class Definicoes(nav.Base):
 
     def draw(self, ctx, canvas: Canvas) -> None:
         from ..core.library import LANG_NAMES
-        from .tema import rotulo
 
         canvas.label(ctx.t("menu.definicoes"))
         ponto = ctx.palette.green("•")
         canvas.options([
             (ponto, "1", ctx.t("menu.lingua"),
              LANG_NAMES.get(ctx.lang, ctx.lang), False),
-            (ponto, "2", ctx.t("menu.aspecto"), rotulo(ctx.tema.nome), False),
-            (ponto, "3", L("Pasta", "Folder", "Dossier"),
+            (ponto, "2", ctx.t("menu.aspecto"),
+             tema.rotulo(ctx.aspeto["tema"]), False),
+            (ponto, "3", ctx.t("menu.cores"), ctx.aspeto["cores"], False),
+            (ponto, "4", ctx.t("menu.logo"),
+             tema.rotulo(Logotipo().atual(ctx)), False),
+            (ponto, "5", L("Pasta", "Folder", "Dossier"),
              L("onde ficam as tuas respostas", "where your answers are kept",
                "où sont tes réponses"), False),
         ])
@@ -43,12 +46,93 @@ class Definicoes(nav.Base):
         _escreve_o_caminho(ctx, canvas, ctx.pasta)
 
     def on_key(self, ctx, action):
-        ecras = (Language, Aspecto, EscolhePasta)
+        ecras = (Language, Aspecto, EsquemaDeCores, Logotipo, EscolhePasta)
         if isinstance(action, int):
             if 1 <= action <= len(ecras):
                 return nav.push(ecras[action - 1]())
             return nav.stay(ctx.t("lingua.fora"))
         return nav.POP if action is Act.DEFAULT else nav.STAY
+
+
+class _Escolha(nav.Base):
+    """One of a table of `tema.py`, seen on the whole screen before it stays:
+    the arrows show it, enter saves it, and leaving changes nothing."""
+
+    campo = ""
+    enter = "tecla.gravar"
+
+    @property
+    def nomes(self) -> list[str]:
+        return list(tema.ESCOLHAS[self.campo])
+
+    def atual(self, ctx) -> str:
+        return ctx.aspeto[self.campo]
+
+    def detalhe(self, ctx, nome: str) -> str:
+        return ""
+
+    def nota(self, ctx) -> str:
+        return ctx.t(f"{self.crumb[6:]}.nota")
+
+    def marcado(self, ctx, indice) -> None:
+        if indice is not None:
+            ctx.veste(**{self.campo: self.nomes[indice]})
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        cor, agora = ctx.palette, self.atual(ctx)
+        canvas.label(ctx.t(f"{self.crumb[6:]}.titulo"))
+        canvas.options([
+            (cor.green("•") if nome == agora else cor.grey("·"), str(n),
+             tema.rotulo(nome), self.detalhe(ctx, nome), False)
+            for n, nome in enumerate(self.nomes, 1)])
+        canvas.blank().raw("  " + "  ".join((
+            cor.green(L("✔ certo", "✔ right", "✔ juste")),
+            cor.red(L("✘ errado", "✘ wrong", "✘ faux")),
+            cor.amber(L("⚠ aviso", "⚠ note", "⚠ note")),
+            cor.code("ft_putchar.c"))))
+        canvas.text(self.nota(ctx), indent="  ")
+
+    def on_key(self, ctx, action):
+        if isinstance(action, int):
+            if not 1 <= action <= len(self.nomes):
+                return nav.stay(ctx.t("lingua.fora"))
+            nome = self.nomes[action - 1]
+            ctx.escolhe(self.campo, nome)
+            return nav.Step(nav.Outcome.POP, None,
+                            f"{ctx.t('menu.' + self.crumb[6:])}: "
+                            f"{tema.rotulo(nome)}.")
+        return nav.POP if action is Act.DEFAULT else nav.STAY
+
+
+class Aspecto(_Escolha):
+    """What is drawn: the font is the terminal's, the strokes are ours."""
+
+    crumb, campo = "crumb.aspecto", "tema"
+
+    def detalhe(self, ctx, nome: str) -> str:
+        return ctx.t(f"aspecto.{nome}")
+
+
+class EsquemaDeCores(_Escolha):
+    crumb, campo = "crumb.cores", "cores"
+
+    def detalhe(self, ctx, nome: str) -> str:
+        return L(*tema.CORES[nome].descricao)
+
+    def nota(self, ctx) -> str:
+        if not ctx.palette.enabled:
+            return ctx.t("cores.sem")
+        return ctx.t("cores.nota" if tema.quantas_cores() >= 256
+                     else "cores.poucas")
+
+
+class Logotipo(_Escolha):
+    crumb, campo = "crumb.logo", "logo"
+
+    def atual(self, ctx) -> str:
+        #: With none chosen, it is the one the drawing brings.
+        return ctx.aspeto["logo"] or (
+            "heavy" if tema.carrega(ctx.aspeto["tema"]).logo else "none")
 
 
 class EscolhePasta(nav.Base):

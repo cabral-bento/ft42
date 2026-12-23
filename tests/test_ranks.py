@@ -431,7 +431,8 @@ def test_o_que_se_propoe_leva_a_marca(abre_ctx, capsys, monkeypatch, lang):
         *_, menu = desenha(ctx, screens.Home(), [f"/{e.id}", "1", "m"])
         linhas = menu.linhas()[4:menu.onde(ctx.t("menu.titulo").upper()) - 1]
         assert linhas[0].startswith("  enter") and e.id in " ".join(linhas)
-        assert any(l.strip() == MARCA[lang] for l in linhas) == tem
+        assert any(l.strip() == f"{e.id} · {MARCA[lang]}"
+                   for l in linhas) == tem
     assert MARCA[lang] not in escreve(ctx, capsys, cli.cmd_next)
     #: Handed over: the ladder has always had others to put before these.
     monkeypatch.setattr(ctx.learner, "next_steps",
