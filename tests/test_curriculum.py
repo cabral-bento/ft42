@@ -341,3 +341,22 @@ def test_declarados_somam_se_ao_historico(tmp_path):
 
     assert learner.can_do("c/020")
     assert "terminal" in learner.mastered
+
+
+@pytest.mark.parametrize("comando", ["", "declare", "list", "next"])
+def test_um_conceito_declarado_que_ja_nao_existe_deixa_abrir(
+        tmp_path, comando):
+    """`KeyError: 'telepatia'`, and no way in. What is stored is not touched."""
+    from ft42 import app, cli
+    from ft42.core.progress import PASTA, Progress
+
+    with Progress(PASTA / "progress.db") as p:
+        p.declare("telepatia", "ponteiro")
+    if comando:
+        assert cli.main([comando]) == 0
+    with app.Context(PASTA / "progress.db") as ctx:
+        assert "ponteiro" in ctx.learner.mastered
+        assert "telepatia" not in ctx.learner.mastered
+        assert ctx.learner.level and ctx.learner.gaps() is not None
+        assert ctx.progress.declarations() == {"telepatia", "ponteiro"}
+        ctx.reload_learner()

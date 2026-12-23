@@ -519,6 +519,9 @@ class Learner:
         for item_id in curriculum.items:
             if progress.stats(item_id).solved:
                 learner._earned |= set(curriculum.items[item_id].teaches)
-        if declared:
-            learner.declare(*declared)
+        #: A concept that left the ladder, or from a newer ft42, stays declared
+        #: on disk and counts for nothing here. It used to stop ft42 from
+        #: opening at all.
+        learner.declare(*(c for c in declared or ()
+                          if c in curriculum.concepts))
         return learner
