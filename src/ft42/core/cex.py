@@ -22,9 +22,11 @@ broke. The rules here all come from bugs we measured in it:
 
 from __future__ import annotations
 
+import re
 import shutil
 import tempfile
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from . import jail, runner
@@ -89,6 +91,11 @@ class CExercise:
 
     By default it is a warning: the moulinette does not see it. In the exercises
     where avoiding it is the exercise — `soma_segura`, `abs_sem_sinal` — it becomes a failure."""
+    leaks_fail: bool = False
+    """Whether memory that is never freed counts as a failure.
+
+    Off, because the `main` of many exercises does not free what it receives:
+    it is turned on one by one, where freeing is the exercise."""
     starter: str = ""
     """The file you start with, when the exercise provides one: the broken code
     of `broken_gnl`, the «boring parts» of `tsp`. `ft42 rendu` puts it in the
@@ -182,6 +189,32 @@ def external_symbols(objeto: Path) -> list[str]:
             found.append(parts[1].split("@")[0])
     internal = set(defined_symbols(objeto))
     return sorted(set(found) - internal)
+
+
+_LEAK = re.compile(r"^\s*(?:Direct|Indirect) leak of ", re.MULTILINE)
+
+
+@lru_cache(maxsize=1)
+def leaks_work() -> bool:
+    """Whether the sanitizer finds a leak here, tried on one made on purpose.
+
+    Where it cannot (macOS, some containers), asking for it stops the program
+    before it starts, and the invalid accesses would go unseen too.
+    """
+    with tempfile.TemporaryDirectory(prefix="ft42-lsan-probe-") as tmp:
+        root = Path(tmp)
+        source = root / "probe.c"
+        source.write_text("#include <stdlib.h>\nint main(void)\n{\n"
+                          "\tvoid *volatile p = malloc(42);\n\n"
+                          "\tp = NULL;\n\treturn (p != NULL);\n}\n")
+        compiled = runner.compile_c([source], root / "probe", cwd=root,
+                                    sanitize=True, timeout=30.0, jaula=root)
+        if not compiled.ok:
+            return False
+        result = runner.run([root / "probe"], cwd=root, timeout=20,
+                            jaula=root, limites=runner.SEM_LIMITE_DE_MEMORIA,
+                            env={"ASAN_OPTIONS": "detect_leaks=1"})
+        return bool(_LEAK.search(result.stderr))
 
 
 class CRunner:
@@ -334,9 +367,24 @@ class CRunner:
             return
         da_referencia = self._memory_titles(
             self.exercise.solution, root, "asan-ref")
+        reference_leaks = any(t.startswith("Memoria perdida")
+                              for t in da_referencia)
         for achado in do_aluno:
             if achado.title in da_referencia:
                 continue
+            if _LEAK.search(achado.evidence):
+                #: With a `main` that never frees, the bytes are the exercise's,
+                #: however many each answer asks for.
+                if reference_leaks or not achado.fault.blames_student:
+                    continue
+                report.add(Finding(
+                    severity=Severity.FAIL,
+                    title=achado.title,
+                    why=achado.why,
+                    fix=achado.fix,
+                    evidence=achado.evidence,
+                ))
+                return
             #: Undefined behaviour arrives as a warning; it only counts as a
             #: failure in the exercises whose very subject is avoiding it.
             if achado.severity.is_failure or self.exercise.undefined_fails:
@@ -405,6 +453,7 @@ class CRunner:
             trust_harness=True,
         )
 
+        leaks = int(self.exercise.leaks_fail and leaks_work())
         encontrados: list[Finding] = []
         vistos: set[str] = set()
         for index, case in enumerate(self.exercise.cases, start=1):
@@ -415,7 +464,8 @@ class CRunner:
                 #: die); the memory cap is the `hard_rss_limit_mb`.
                 jaula=asan_dir, limites=runner.SEM_LIMITE_DE_MEMORIA,
                 env={"ASAN_OPTIONS":
-                     "detect_leaks=0:abort_on_error=0:hard_rss_limit_mb=2048"},
+                     f"detect_leaks={leaks}:abort_on_error=0:"
+                     "hard_rss_limit_mb=2048"},
             )
             saida = result.stdout + result.stderr
             label = case.name or L(f"caso {index}",

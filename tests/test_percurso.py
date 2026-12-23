@@ -122,6 +122,10 @@ SEM_MATERIAL_AINDA = frozenset({
     "variadicos",          # ft_printf
     "bases-numericas",     # ft_printf
     "ordenacao",           # push_swap
+    "thread",              # codexion
+    "mutex",               # codexion
+    "race-condition",      # codexion
+    "docker",              # inception
 })
 
 
@@ -164,6 +168,24 @@ def test_o_caminho_de_um_projeto_de_c_comeca_em_c(curriculum, library):
     libft = next(p for p in PROJETOS if p.id == "libft")
     plano = caminho(libft, curriculum, library.has)
     assert lingua_de(plano.etapas[0].exercicios[0]) == "c"
+
+def test_o_caminho_de_cada_projeto_e_da_sua_lingua(curriculum, library):
+    """A-Maze-ing is in Python and its path was C: `malloc`, leaks, the Norm."""
+    linguas = {"a_maze_ing": {"python", "make"}, "codexion": {"c", "make"},
+               "inception": {"shell", "make"}}
+    for ident, aceites in linguas.items():
+        plano = caminho(next(p for p in PROJETOS if p.id == ident),
+                        curriculum, library.has)
+        primeiros = {lingua_de(e.exercicios[0])
+                     for e in plano.etapas if e.exercicios}
+        assert primeiros and primeiros <= aceites, f"{ident}: {primeiros}"
+
+
+def test_o_indice_cita_o_que_o_projeto_ensina():
+    conceitos = {p.id: set(p.conceitos) for p in PROJETOS}
+    assert not conceitos["a_maze_ing"] & {"malloc", "leak", "norma"}
+    assert {"thread", "mutex"} <= conceitos["codexion"]
+    assert "docker" in conceitos["inception"]
 
 def test_o_libft_pressupoe_o_essencial(curriculum, library):
     """A path without pointers or malloc is not the libft path."""

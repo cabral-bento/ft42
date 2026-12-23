@@ -21,14 +21,14 @@ from __future__ import annotations
 
 import hashlib
 import re
-import shutil
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import jail, runner
 from .idioma import L
-from .verdict import Fault, Finding, Report, Severity
+from .shellex import MAX_BYTES, entries, read_regular, wipe
+from .verdict import Fault, Finding, Report, Severity, comparacao
 
 COMPARABLE = ("effect", "status", "stdout", "tree")
 
@@ -94,34 +94,50 @@ class MakeExercise:
 # ---------------------------------------------------------------------------
 
 
+#: How each thing a compiler or `ar` makes begins. Any of them counts as
+#: «built»; a file from `touch` or `echo` begins with none.
+_BUILT = {
+    b"\x7fELF": "program",
+    b"\xcf\xfa\xed\xfe": "program", b"\xca\xfe\xba\xbe": "program",  # macOS
+    b"BC\xc0\xde": "program",      # clang with -flto
+    b"!<arch>\n": "library", b"!<thin>\n": "library",
+}
+
+
+def _built(data: bytes) -> str:
+    """`"program"` (or object), `"library"`, or empty for anything else."""
+    return next((kind for start, kind in _BUILT.items()
+                 if data.startswith(start)), "")
+
+
 @dataclass(frozen=True, slots=True)
 class Snapshot:
     """The folder's state: path -> (content fingerprint, mtime in ns)."""
 
     entries: dict[str, tuple[str, int]]
+    built: dict[str, str] = field(default_factory=dict)
+    """What each file is, for the ones a compiler or `ar` made."""
 
     @classmethod
     def take(cls, root: Path) -> "Snapshot":
         found: dict[str, tuple[str, int]] = {}
-        for path in sorted(root.rglob("*")):
-            name = path.name
-            if name in _NOISE or name == "Makefile":
+        built: dict[str, str] = {}
+        left = MAX_BYTES
+        for relative, entry in entries(root):
+            if entry.name in _NOISE or entry.name == "Makefile":
                 continue
-            relative = str(path.relative_to(root))
+            data = read_regular(entry.path, left)
+            if isinstance(data, bytes):
+                left = max(left - len(data), 0)
+                if kind := _built(data):
+                    built[relative] = kind
+                data = hashlib.sha256(data).hexdigest()[:16]
             try:
-                if path.is_dir():
-                    found[relative] = (L("<pasta>",
-                        "<folder>"), 0)
-                else:
-                    data = path.read_bytes()
-                    found[relative] = (
-                        hashlib.sha256(data).hexdigest()[:16],
-                        path.stat().st_mtime_ns,
-                    )
+                when = 0 if entry.is_dir() else entry.stat().st_mtime_ns
             except OSError:
-                found[relative] = (L("<ilegível>",
-                    "<unreadable>"), 0)
-        return cls(found)
+                when = 0
+            found[relative] = (data, when)
+        return cls(found, built)
 
     @property
     def names(self) -> set[str]:
@@ -140,6 +156,20 @@ class StepResult:
     stdout: str = ""
     signal: str | None = None
     stderr: str = ""
+    excedeu: bool = False
+    """It wrote without end, and ft42 stopped it."""
+    built: dict[str, str] = field(default_factory=dict)
+    """What each file is, for the ones a compiler or `ar` made."""
+
+    @property
+    def saida(self) -> str:
+        """What the step wrote, with what went wrong first.
+
+        `make` writes the commands to the stdout and the reason it stopped to
+        the stderr: only the stdout was shown, and it was often empty.
+        """
+        return "\n".join(filter(None, (self.stderr.strip()[:800],
+                                       self.stdout.strip()[:800])))
 
     @property
     def motivo(self) -> tuple[str, ...]:
@@ -244,6 +274,8 @@ def _run_steps(
                 stdout=result.stdout,
                 signal=result.signal_name,
                 stderr=result.stderr,
+                excedeu=result.excedeu,
+                built=after.built,
             )
         )
     return transcript
@@ -334,7 +366,8 @@ class MakeRunner:
                 )
 
             broken = next(
-                (s for s in reference if s.signal is not None), None
+                (s for s in reference if s.signal is not None or s.excedeu),
+                None
             )
             if broken is not None:
                 return Finding(
@@ -342,13 +375,15 @@ class MakeRunner:
                     title=L(f"{label}: a referência rebentou em `{broken.command}`",
                         f"{label}: the reference crashed on `{broken.command}`"),
                     fault=Fault.EXERCISE,
-                    why=L(f"sinal {broken.signal}", f"signal {broken.signal}",
-                          f"signal {broken.signal}"),
+                    why=L("não para de escrever", "it never stops writing",
+                          "elle n'arrête pas d'écrire") if broken.excedeu
+                    else L(f"sinal {broken.signal}", f"signal {broken.signal}",
+                           f"signal {broken.signal}"),
                     fix=L("Isto é um bug do ft42.",
                         "This is a bug in ft42."),
                 )
 
-            shutil.rmtree(workdir, ignore_errors=True)
+            wipe(workdir)
             workdir.mkdir(parents=True)
             try:
                 student = _run_steps(answer, case, workdir)
@@ -365,7 +400,15 @@ class MakeRunner:
 
             return self._compare(case, label, reference, student)
         finally:
-            shutil.rmtree(root, ignore_errors=True)
+            wipe(root)
+
+    def _same_output(self, want: StepResult, got: StepResult) -> bool:
+        if got.stdout == want.stdout:
+            return True
+        #: Unless hiding those lines is what the exercise is about.
+        return "print-directory" not in self.exercise.statement and (
+            _FOLDER_NOTE.sub("", got.stdout)
+            == _FOLDER_NOTE.sub("", want.stdout))
 
     def _compare(
         self,
@@ -374,6 +417,7 @@ class MakeRunner:
         reference: list[StepResult],
         student: list[StepResult],
     ) -> Finding | None:
+        emptied: set[str] = set()
         for step, (want, got) in enumerate(zip(reference, student), start=1):
             where = L(f"{label}, passo {step} (`{got.command}`)",
                       f"{label}, step {step} (`{got.command}`)",
@@ -397,6 +441,35 @@ class MakeRunner:
                         "Look for circular dependencies between your targets."),
                 )
 
+            #: Before the exit code, which is ours and not make's: «expected 0,
+            #: got 125» spoke of a code nobody wrote.
+            if got.excedeu:
+                canal = "stdout" if len(got.stdout) >= len(got.stderr) \
+                    else "stderr"
+                return Finding(
+                    severity=Severity.FAIL,
+                    title=L(f"{where}: o teu Makefile não para de escrever",
+                            f"{where}: your Makefile never stops writing",
+                            f"{where} : ton Makefile n'arrête pas d'écrire"),
+                    why=L(f"Escreveu mais de {runner.LIMITE_SAIDA // 2**20} "
+                          "MiB e foi parado.",
+                          f"It wrote more than {runner.LIMITE_SAIDA // 2**20} "
+                          "MiB and was stopped.",
+                          f"Il a écrit plus de {runner.LIMITE_SAIDA // 2**20} "
+                          "Mio et a été arrêté."),
+                    fix=L("Procura um ciclo sem fim: um alvo que chama o "
+                          "`make` para ele próprio, ou um comando que repete "
+                          "até alguém o parar (`yes`).",
+                          "Look for an endless loop: a target that calls "
+                          "`make` for itself, or a command that repeats until "
+                          "someone stops it (`yes`).",
+                          "Cherche une boucle sans fin : une cible qui "
+                          "rappelle `make` pour elle-même, ou une commande "
+                          "qui se répète jusqu'à ce qu'on l'arrête (`yes`)."),
+                    evidence=comparacao(getattr(want, canal),
+                                        getattr(got, canal)),
+                )
+
             if "status" in case.compare and got.status != want.status:
                 return Finding(
                     severity=Severity.FAIL,
@@ -412,11 +485,12 @@ class MakeRunner:
                     ),
                     fix=L("Lê a mensagem do make; ela diz qual a regra em falta.",
                         "Read make's message; it says which rule is missing."),
-                    evidence=got.stdout.strip()[:800],
+                    evidence=got.saida,
                 )
 
             if ("status" in case.compare and want.status != 0
-                    and got.motivo != want.motivo):
+                    and not _same_reason(want, got,
+                                         self.exercise.statement)):
                 return Finding(
                     severity=Severity.FAIL,
                     title=L(f"{where}: o make falhou, mas por outra razão",
@@ -443,6 +517,8 @@ class MakeRunner:
                               + "\n--- obtido:\n" + "\n".join(got.motivo)),
                 )
 
+            got, kept = _without_empty_folders(want, got, emptied)
+            emptied |= kept
             if "effect" in case.compare and got.effect != want.effect:
                 return Finding(
                     severity=Severity.FAIL,
@@ -454,10 +530,15 @@ class MakeRunner:
                             f"Your Makefile {got.describe()}.")
                     ),
                     fix=_advice(want, got),
-                    evidence=got.stdout.strip()[:800],
+                    evidence=got.saida,
                 )
 
-            if "stdout" in case.compare and got.stdout != want.stdout:
+            if "effect" in case.compare or "tree" in case.compare:
+                finding = _not_built(where, want, got)
+                if finding is not None:
+                    return finding
+
+            if "stdout" in case.compare and not self._same_output(want, got):
                 return Finding(
                     severity=Severity.FAIL,
                     title=L(f"{where}: output diferente",
@@ -467,8 +548,7 @@ class MakeRunner:
                         "The statement asks for a specific output."),
                     fix=L("Compara linha a linha.",
                         "Compare line by line."),
-                    evidence=(f"esperado:\n{want.stdout}\n"
-                              f"--- obtido:\n{got.stdout}"),
+                    evidence=comparacao(want.stdout, got.stdout),
                 )
 
             if "tree" in case.compare:
@@ -485,6 +565,121 @@ class MakeRunner:
                             "Check the names of the targets and the dependencies."),
                     )
         return None
+
+
+#: What `make -C` says by itself around a sub-make. No recipe wrote it.
+_FOLDER_NOTE = re.compile(
+    r"^make(\[\d+\])?: (Entering|Leaving) directory .*\n?", re.MULTILINE)
+
+
+#: `$(error text)`, and the reasons make has of its own for the same `***`.
+_STOPPED = re.compile(r"^\*\*\* (.*?)\.?\s+Stop\.$")
+_OF_MAKE = re.compile(
+    r"missing (separator|rule before|target pattern|[`'])|No rule to make |"
+    r"No targets|(recipe|commands?) commences? before|unterminated |"
+    r"Recursive variable|invalid syntax in|extraneous |multiple target pat|"
+    r"mixed (implicit|pattern)|target pattern contains|empty variable name|"
+    r"insufficient number of|only one [`']|prerequisites cannot|"
+    r"No such file or directory")
+
+
+def _own_words(want: tuple[str, ...], got: tuple[str, ...],
+               statement: str) -> bool:
+    """Both stopped with `$(error …)`, and the statement gives no wording.
+
+    What to say there is then up to each one. Make's own complaints do not
+    count: they are a broken Makefile, not one that refuses.
+    """
+    if len(want) != 1 or len(got) != 1:
+        return False
+    ours, theirs = _STOPPED.match(want[0]), _STOPPED.match(got[0])
+    return bool(ours and theirs and theirs[1].strip()
+                and ours[1] not in statement
+                and not _OF_MAKE.match(ours[1])
+                and not _OF_MAKE.match(theirs[1]))
+
+
+def _same_reason(want: StepResult, got: StepResult, statement: str) -> bool:
+    """Make stopped for the reason expected, wherever the recipe wrote it.
+
+    A recipe that says «the file is missing» on the stdout stops as well as
+    one that says it on the stderr. What make itself says is always on the
+    stderr, and that is where it has to be.
+    """
+    if got.motivo == want.motivo \
+            or _own_words(want.motivo, got.motivo, statement):
+        return True
+    said = {line.strip() for line in got.stdout.splitlines()}
+    return all(line in got.motivo
+               or line in said and not line.startswith("make:")
+               for line in want.motivo) \
+        and set(got.motivo) <= set(want.motivo)
+
+
+def _without_empty_folders(want: StepResult, got: StepResult,
+                           emptied: set[str]) -> tuple[StepResult, set[str]]:
+    """The step, without the folders that only differ in having been left empty.
+
+    `rm -f $(OBJS)` and `rm -rf obj` both delete the objects. Only a folder
+    whose whole content the answer did delete is let through; `emptied` are the
+    ones from the steps before, which a later `fclean` may still delete.
+    """
+    kept: set[str] = set()
+    for path in sorted(set(want.removed) - set(got.removed), reverse=True):
+        inside = [p for p in want.removed if p.startswith(path + "/")]
+        if not inside or not all(p in got.removed or p in kept
+                                 for p in inside):
+            return got, set()
+        kept.add(path)
+    gone = (set(got.removed) - (emptied - set(want.removed))) | kept
+    #: Built again after being left empty: for the reference it is new.
+    back = {p for p in emptied & set(want.created)
+            if any(q.startswith(p + "/") for q in got.created)}
+    return replace(got, removed=tuple(sorted(gone)),
+                   created=tuple(sorted(set(got.created) | back))), kept
+
+
+def _not_built(where: str, want: StepResult,
+               got: StepResult) -> Finding | None:
+    """A file with the right name that no compiler (or `ar`) made.
+
+    Comparing only the names accepted `touch programa` as a program.
+    """
+    for name in sorted(set(got.created + got.changed)
+                       & set(want.created + want.changed)):
+        kind = want.built.get(name, "")
+        #: Any built file will do: `ld -r` also makes a `.a` that links.
+        if not kind or name in got.built:
+            continue
+        o_que_e = {
+            "library": L("uma biblioteca", "a library", "une bibliothèque"),
+            "program": L("um ficheiro compilado", "a compiled file",
+                         "un fichier compilé"),
+        }[kind]
+        return Finding(
+            severity=Severity.FAIL,
+            title=L(f"{where}: `{name}` não é {o_que_e}",
+                    f"{where}: `{name}` is not {o_que_e}",
+                    f"{where} : `{name}` n'est pas {o_que_e}"),
+            why=L(f"O teu Makefile criou `{name}`, mas o que está lá dentro "
+                  f"não é {o_que_e}.",
+                  f"Your Makefile created `{name}`, but what is inside is not "
+                  f"{o_que_e}.",
+                  f"Ton Makefile a créé `{name}`, mais ce qu'il contient "
+                  f"n'est pas {o_que_e}."),
+            fix=L("A receita deste alvo tem de chamar o `ar` "
+                  "(`ar rcs lib.a a.o b.o`).",
+                  "This target's recipe has to call `ar` "
+                  "(`ar rcs lib.a a.o b.o`).",
+                  "La recette de cette cible doit appeler `ar` "
+                  "(`ar rcs lib.a a.o b.o`).")
+            if kind == "library" else
+            L("A receita deste alvo tem de chamar o compilador (`cc`).",
+              "This target's recipe has to call the compiler (`cc`).",
+              "La recette de cette cible doit appeler le compilateur (`cc`)."),
+            evidence=got.saida,
+        )
+    return None
 
 
 def _headline(want: StepResult, got: StepResult) -> str:

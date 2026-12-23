@@ -83,7 +83,9 @@ milestone = 2
 lingua = "python"
 produz = ""
 contrato = true
-conceitos = ["malloc", "leak", "ler-ficheiro", "parsing", "makefile", "norma"]
+conceitos = ["python-tipos", "python-funcoes", "python-colecoes",
+  "python-ficheiros", "python-excecoes", "python-classes", "python-modulos",
+  "make-alvo", "make-phony"]
 nota = "grafico, com a MiniLibX (mlx-2.2 vem nos anexos)"
 nota_en = "graphical, with the MiniLibX (mlx-2.2 is in the attachments)"
 
@@ -218,7 +220,8 @@ versao = "1.5"
 milestone = 3
 lingua = "c"
 contrato = true
-conceitos = []
+conceitos = ["struct", "malloc", "leak", "makefile", "norma", "thread", "mutex",
+  "race-condition"]
 nota = "corrida por recursos com prazo"
 nota_en = "a race for resources with a deadline"
 
@@ -295,7 +298,8 @@ versao = "5.4"
 milestone = 5
 lingua = "docker"
 contrato = true
-conceitos = ["shell-guiao", "shell-robusto", "permissoes"]
+conceitos = ["docker", "shell-guiao", "shell-robusto", "permissoes",
+  "make-phony"]
 nota = "administracao de sistemas, com contentores"
 nota_en = "system administration, with containers"
 

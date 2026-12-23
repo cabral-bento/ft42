@@ -133,7 +133,7 @@ class Sandbox:
         try:
             result = subprocess.run(
                 [
-                    "git", "-C", str(self.source),
+                    "git", "--no-optional-locks", "-C", str(self.source),
                     "status", "--porcelain", "--ignored=matching",
                     "-z", "--untracked-files=all",
                 ],

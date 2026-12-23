@@ -240,13 +240,25 @@ def _nome_do_makefile(text: str) -> str:
     return ""
 
 
+def _read(path: Path, most: int = 4 * 1024 * 1024) -> str:
+    """The text of a delivered file, or empty when it is not a regular one.
+
+    Only the beginning: a file with a hole (`truncate -s 50G`) does not fit in
+    memory, and no Makefile or README is this big.
+    """
+    if not path.is_file():
+        return ""
+    with open(path, errors="replace") as file:
+        return file.read(most)
+
+
 def _nomes_python(path: Path) -> set[str]:
     """The names a Python project gives itself: `pyproject.toml` and the `.py`
     at the root."""
     nomes = {_so_letras(p.stem) for p in path.glob("*.py")}
     try:
-        with open(path / "pyproject.toml", "rb") as handle:
-            nome = tomllib.load(handle).get("project", {}).get("name", "")
+        nome = tomllib.loads(_read(path / "pyproject.toml")) \
+            .get("project", {}).get("name", "")
         nomes.add(_so_letras(str(nome)))
     except (OSError, ValueError, AttributeError):
         pass
@@ -259,7 +271,7 @@ def _reconhecidos(path: Path, subjects: dict[str, Subject]) -> list[Subject]:
     More than one means a tie: nothing here tells them apart.
     """
     makefile = path / "Makefile"
-    text = makefile.read_text(errors="replace") if makefile.is_file() else ""
+    text = _read(makefile)
     nome = _nome_do_makefile(text)
     if nome:
         por_nome = [s for s in subjects.values()
@@ -317,7 +329,7 @@ def candidates(path: Path, subjects: dict[str, Subject]) -> list[Subject]:
                           if tem("*.py") and s.linguagem == "python"
                           and not s.required_files]
     talvez = []
-    if not _nome_do_makefile(makefile.read_text(errors="replace")) \
+    if not _nome_do_makefile(_read(makefile)) \
             and (tem("*.c") or not tem("*.py")):
         talvez = [s for s in subjects.values() if s.produces]
     if tem("*.py"):
@@ -427,7 +439,7 @@ def check_readme(ctx: Context) -> bool | None:
         ))
         return False
     linhas = [linha.strip() for linha in
-              readme.read_text(errors="replace").splitlines() if linha.strip()]
+              _read(readme).splitlines() if linha.strip()]
     primeira = linhas[0] if linhas else ""
     italico = (primeira.startswith(("*", "_")) and primeira.endswith(("*", "_")))
     if not italico or "42" not in primeira:
@@ -475,7 +487,9 @@ def check_norm(ctx: Context) -> bool | None:
     )
     bad: dict[str, list[str]] = {}
     current = ""
-    for line in result.stdout.splitlines():
+    #: norminette colours some messages even when nobody is looking, and only
+    #: the recent ones have `--no-colors`.
+    for line in _CORES.sub("", result.stdout).splitlines():
         if line.endswith(": Error!"):
             current = line.split(":")[0]
             bad.setdefault(current, [])
@@ -518,6 +532,10 @@ def nao_instalado(ferramenta: str) -> str:
 def como_instalar(ferramenta: str) -> str:
     """`pip install` alone is refused by the Python of Debian and Ubuntu."""
     return f"pipx install {ferramenta}"
+
+
+#: The colours a tool puts in its output (`\x1b[97m`).
+_CORES = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def _linha_do_erro(erro: str) -> int | None:
@@ -868,7 +886,7 @@ def make_targets(work: Path, *, corre: bool) -> tuple[set[str], set[str], bool]:
     evaluation anyway. Without it, `make` only reads one that has nothing of
     that, from its input, so that not even a rule for `Makefile` is run.
     """
-    text = (work / "Makefile").read_text(errors="replace")
+    text = _read(work / "Makefile")
     alvos, phony = _alvos_escritos(text)
     if not corre and _EXECUTA_AO_LER.search(text):
         return alvos, phony, False
@@ -988,7 +1006,7 @@ def check_prototypes(ctx: Context) -> bool | None:
         ))
         return False
 
-    text = header.read_text(errors="replace")
+    text = _read(header)
     declared = header_prototypes(text)
     lidos, queixa = compiled_prototypes(
         ctx, (*ctx.subject.prototypes, *ctx.subject.bonus_prototypes))

@@ -151,25 +151,42 @@ else
 fi
 
 titulo "SUDO"
-regras=$(cat /etc/sudoers /etc/sudoers.d/* 2>/dev/null)
+#  Uma regra comentada não conta.
+regras=$(cat /etc/sudoers /etc/sudoers.d/* 2>/dev/null | grep -v '^[[:space:]]*#')
+#  O sudo-rs não conhece algumas das opções que o subject pede, e o visudo dele
+#  recusa-as: não as ter ali não é uma falha de quem o configurou.
+sudo_rs=0
+if sudo --version 2>/dev/null | grep -q 'sudo-rs'; then
+	sudo_rs=1
+fi
+#  Com um terceiro argumento, a opção não existe no sudo-rs.
 verificar_sudo() {
 	if printf '%s' "$regras" | grep -qP "$1"; then
 		verde "$2"
+	elif [ "$sudo_rs" = "1" ] && [ -n "${3:-}" ]; then
+		amarelo "não avaliado: $2 -- o sudo-rs não tem esta opção"
 	else
 		vermelho "falta: $2"
 	fi
 }
 verificar_sudo 'passwd_tries\s*=\s*3' "no máximo 3 tentativas (passwd_tries=3)"
-verificar_sudo 'badpass_message' "mensagem de erro personalizada"
-verificar_sudo 'logfile\s*=' "registo num ficheiro (logfile)"
-verificar_sudo 'log_input' "log_input"
-verificar_sudo 'log_output' "log_output"
-verificar_sudo 'requiretty' "TTY obrigatório (requiretty)"
+verificar_sudo 'badpass_message' "mensagem de erro personalizada" so_no_classico
+verificar_sudo 'logfile\s*=' "registo num ficheiro (logfile)" so_no_classico
+verificar_sudo 'log_input' "log_input" so_no_classico
+verificar_sudo 'log_output' "log_output" so_no_classico
+verificar_sudo 'requiretty' "TTY obrigatório (requiretty)" so_no_classico
 verificar_sudo 'secure_path\s*=' "secure_path definido"
 if [ -d /var/log/sudo ]; then
 	verde "/var/log/sudo existe"
+elif [ "$sudo_rs" = "1" ]; then
+	amarelo "não avaliado: /var/log/sudo -- o sudo-rs não escreve lá"
 else
 	vermelho "a pasta /var/log/sudo não existe"
+fi
+if [ "$sudo_rs" = "1" ]; then
+	echo "      O teu sudo é o sudo-rs. O subject pede opções que ele não tem:"
+	echo "      instala o clássico (apt install sudo), escolhe-o com"
+	echo "      update-alternatives --config sudo, e corre isto outra vez."
 fi
 
 titulo "MONITORING"
