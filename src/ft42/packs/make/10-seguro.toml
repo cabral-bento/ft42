@@ -569,6 +569,9 @@ statement = """
 
 Os passos correm `make`, `make`, mudar o header, `make`, `make clean
 OBJ_DIR=`, e `make fclean`.
+
+No fim, criamos na pasta dois ficheiros chamados `clean` e `fclean`, e corremos
+`make fclean`: tem de apagar tudo na mesma.
 """
 solution = """NAME = prog
 CC = cc
@@ -628,5 +631,5 @@ mkdir falso && printf '#!/bin/sh\\nexit 0\\n' > falso/rm && chmod +x falso/rm
 printf '#ifndef UTIL_H\\n# define UTIL_H\\n\\nint\\tutil(void);\\n\\n#endif\\n' > inc/util.h
 printf '#include "util.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn (util());\\n}\\n' > src/main.c
 printf '#include "util.h"\\n\\nint\\tutil(void)\\n{\\n\\treturn (0);\\n}\\n' > src/util.c"""
-steps = ["make", "make", "sleep 1 && touch inc/util.h", "make", "! PATH=$PWD/falso:$PATH make clean OBJ_DIR=", "make fclean"]
+steps = ["make", "make", "sleep 1 && touch inc/util.h", "make", "! PATH=$PWD/falso:$PATH make clean OBJ_DIR=", "make fclean", "make", "touch clean fclean", "make fclean"]
 compare = ["effect", "status"]

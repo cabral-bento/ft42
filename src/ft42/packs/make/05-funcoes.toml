@@ -21,6 +21,9 @@ A função `$(subst velho,novo,texto)` troca todas as ocorrências.
 imprima as fontes com `.c` trocado por `.o`, usando o `subst`.**
 
 A receita é `@echo $(OBJS)`, e o alvo é `.PHONY`.
+
+Corremos `make mostrar` duas vezes: antes da segunda, criamos na pasta um ficheiro
+chamado `mostrar`.
 """
 solution = """SRCS = main.c util.c
 OBJS = $(subst .c,.o,$(SRCS))
@@ -44,7 +47,7 @@ número um das funções do make, e o resultado é uma lista com espaços a mais
 só dá problemas três regras depois.
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", "touch mostrar", "make mostrar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -836,6 +839,9 @@ A pasta tem `main.c` e `util.c`.
 **Escreve um Makefile completo que: derive `OBJS` de `SRCS` com a forma curta,
 compile cada objecto com uma regra de padrão, e ligue o `programa`.** Com
 `all`, `clean`, `fclean`, `re` e `.PHONY`.
+
+No fim, criamos na pasta dois ficheiros chamados `clean` e `fclean`, e corremos
+`make fclean`: tem de apagar tudo na mesma.
 """
 solution = """NAME = programa
 CC = cc
@@ -888,7 +894,7 @@ int util(void)
 \treturn (0);
 }
 FIM"""
-steps = ["make", "make", "make clean", "make fclean", "make re"]
+steps = ["make", "make", "make clean", "make fclean", "make re", "make", "touch clean fclean", "make fclean"]
 
 [[exercise]]
 id = "make/072"
@@ -1820,6 +1826,9 @@ A pasta tem `src/main.c`, `src/util.c`, `src/parse/arg.c` e
 - construa o `programa`, com `all`, `clean`, `fclean`, `re` e `.PHONY`.
 
 Nenhuma lista de ficheiros escrita à mão.
+
+No fim, criamos na pasta dois ficheiros chamados `clean` e `fclean`, e corremos
+`make fclean`: tem de apagar tudo na mesma.
 """
 solution = """NAME = programa
 CC = cc
@@ -1908,4 +1917,4 @@ int arg(void)
 \treturn (0);
 }
 FIM"""
-steps = ["make", "make", "touch inc/util.h", "make", "make clean", "make re", "make fclean"]
+steps = ["make", "make", "touch inc/util.h", "make", "make clean", "make re", "make fclean", "make", "touch clean fclean", "make fclean"]

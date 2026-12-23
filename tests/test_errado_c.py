@@ -21,9 +21,9 @@ pytestmark = pytest.mark.skipif(
 
 COM_FUGAS = (
     "015-liberta_tab", "015-copia_argv", "015-split_espacos", "015-matriz",
-    "015-cresce_array", "015-sem_fuga_no_erro", "015-junta_argv",
+    "015-cresce_array", "015-sem_fuga_no_erro", "015-junta_argv", "015-join3",
     "016-liberta_lista", "016-remove_primeiro", "016-lista_de_argv",
-    "018-parse_par",
+    "018-parse_par", "031-broken_gnl",
 )
 
 
@@ -35,6 +35,16 @@ def _troca(nome: str, *pares: tuple[str, str]) -> str:
         codigo = codigo.replace(velho, novo, 1)
     return codigo
 
+
+#: `join3` in two steps: the string in the middle is the student's to free.
+CONCATENA = (
+    "#include <stdlib.h>\n\nstatic char\t*une(const char *a, const char *b)\n{\n"
+    "\tsize_t\ti;\n\tsize_t\tj;\n\tchar\t*d;\n\n\ti = 0;\n\tj = 0;\n"
+    "\twhile (a && a[i])\n\t\ti++;\n\twhile (b && b[j])\n\t\tj++;\n"
+    "\td = malloc(i + j + 1);\n\tif (!d)\n\t\treturn (NULL);\n\td[i + j] = 0;\n"
+    "\twhile (j--)\n\t\td[i + j] = b[j];\n\twhile (i--)\n\t\td[i] = a[i];\n"
+    "\treturn (d);\n}\n\n"
+    "char\t*join3(const char *a, const char *b, const char *c)\n{\n")
 
 #: Wrong answers only the leak check sees: they need the sanitizer.
 SO_A_FUGA = [
@@ -59,6 +69,12 @@ SO_A_FUGA = [
      _troca("016-remove_primeiro", ("\tfree(morto);\n", ""))),
     ("016-remove_primeiro", "esquece o conteudo",
      _troca("016-remove_primeiro", ("\tfree(morto->content);\n", ""))),
+    ("015-join3", "esquece a do meio",
+     CONCATENA + "\treturn (une(une(a, b), c));\n}\n"),
+    ("031-broken_gnl", "esquece a linha antiga",
+     _troca("031-broken_gnl",
+            ("\tnova[tamanho + n] = '\\0';\n\tfree(linha);\n",
+             "\tnova[tamanho + n] = '\\0';\n"))),
 ]
 
 #: Wrong answers the output gives away, with or without the sanitizer.
@@ -100,6 +116,37 @@ PELA_SAIDA = [
      _troca("013-count_words", ("n >= 10", "n > 10"))),
     ("018-parse_int", "o 9 fica de fora",
      _troca("018-parse_int", ("<= '9'", "< '9'"))),
+    ("011-count_chars", "o Z fica de fora",
+     _troca("011-count_chars", ("<= 'Z'", "< 'Z'"))),
+    ("011-swap_case", "o Z fica de fora",
+     _troca("011-swap_case", ("<= 'Z'", "< 'Z'"))),
+    ("012-print_square", "o 9 fica de fora",
+     _troca("012-print_square", ("> '9'", ">= '9'"))),
+    ("013-ft_str_is_alpha", "o z fica de fora",
+     _troca("013-ft_str_is_alpha", ("<= 'z'", "< 'z'"))),
+    ("013-ft_strcapitalize", "o 9 separa palavras",
+     _troca("013-ft_strcapitalize", ("<= '9'", "< '9'"))),
+    ("013-ft_strcapitalize", "o z nao passa a maiuscula",
+     _troca("013-ft_strcapitalize", ("str[i] <= 'z'", "str[i] < 'z'"))),
+    ("013-ft_strlowcase", "o Z fica de fora",
+     _troca("013-ft_strlowcase", ("<= 'Z'", "< 'Z'"))),
+    ("013-ft_strncmp", "compara com sinal",
+     _troca("013-ft_strncmp",
+            ("((unsigned char)s1[i] - (unsigned char)s2[i])",
+             "((signed char)s1[i] - (signed char)s2[i])"))),
+    ("014-count_args", "o 10 fica de fora",
+     _troca("014-count_args", ("n >= 10", "n > 10"))),
+    ("016-ordena_lista", "troca os conteudos",
+     '#include "lista.h"\n\nvoid\tordena_lista(t_list **lst)\n{\n\tt_list\t*a;\n'
+     "\tt_list\t*b;\n\tvoid\t*c;\n\n\tif (!lst)\n\t\treturn ;\n"
+     "\tfor (a = *lst; a; a = a->next)\n\t\tfor (b = a->next; b; b = b->next)\n"
+     "\t\t\tif (*(int *)b->content < *(int *)a->content)\n\t\t\t{\n"
+     "\t\t\t\tc = a->content;\n\t\t\t\ta->content = b->content;\n"
+     "\t\t\t\tb->content = c;\n\t\t\t}\n}\n"),
+    ("016-struct_contador", "o z e o 9 ficam de fora",
+     _troca("016-struct_contador", ("<= 'z'", "< 'z'"), ("<= '9'", "< '9'"))),
+    ("017-mdc_recursivo", "recusa o zero a esquerda",
+     _troca("017-mdc_recursivo", ("a < 0", "a <= 0"))),
 ]
 
 TAMANHO = ("static size_t\ttam(const char *s)\n{\n\tsize_t\ti;\n\n\ti = 0;\n"
@@ -324,6 +371,95 @@ CERTAS = [
      "\tif (i == comeco || s[i] != '\\0')\n\t\treturn (0);\n\tv = 0;\n"
      "\tfor (i = comeco; s[i]; i++)\n\t\tv = 10 * v + s[i] - '0';\n"
      "\t*fora = s[0] == '-' ? -v : v;\n\treturn (1);\n}\n"),
+    ("015-join3", "em dois passos, e liberta o do meio", CONCATENA +
+     "\tchar\t*meio;\n\tchar\t*tudo;\n\n\tmeio = une(a, b);\n\tif (!meio)\n"
+     "\t\treturn (NULL);\n\ttudo = une(meio, c);\n\tfree(meio);\n"
+     "\treturn (tudo);\n}\n"),
+    ("031-broken_gnl", "um byte de cada vez, com o resto a mao",
+     '#include "get_next_line.h"\n\nstatic int\tproximo(int fd, char *c)\n{\n'
+     "\tstatic char\tbuf[BUFFER_SIZE];\n\tstatic ssize_t\tn;\n"
+     "\tstatic ssize_t\ti;\n\n\tif (i >= n)\n\t{\n\t\ti = 0;\n"
+     "\t\tn = read(fd, buf, BUFFER_SIZE);\n\t\tif (n <= 0)\n\t\t\treturn (n);\n"
+     "\t}\n\t*c = buf[i++];\n\treturn (1);\n}\n\nchar\t*get_next_line(int fd)\n"
+     "{\n\tchar\t*l;\n\tchar\t*maior;\n\tchar\tc;\n\tsize_t\tn;\n\tsize_t\ti;\n"
+     "\tint\t\tr;\n\n\tl = NULL;\n\tn = 0;\n\twhile ((r = proximo(fd, &c)) > 0)\n"
+     "\t{\n\t\tmaior = malloc(n + 2);\n\t\tif (!maior)\n"
+     "\t\t\treturn (free(l), NULL);\n\t\ti = -1;\n\t\twhile (++i < n)\n"
+     "\t\t\tmaior[i] = l[i];\n\t\tmaior[n++] = c;\n\t\tmaior[n] = 0;\n"
+     "\t\tfree(l);\n\t\tl = maior;\n\t\tif (c == '\\n')\n\t\t\treturn (l);\n"
+     "\t}\n\tif (r < 0)\n\t\treturn (free(l), NULL);\n\treturn (l);\n}\n"),
+    ("013-ft_strncmp", "ponteiros sem sinal e -1, 0 ou 1",
+     "int\tft_strncmp(char *s1, char *s2, unsigned int n)\n{\n"
+     "\tconst unsigned char\t*a = (unsigned char *)s1;\n"
+     "\tconst unsigned char\t*b = (unsigned char *)s2;\n\n"
+     "\twhile (n && *a && *a == *b)\n\t{\n\t\ta++;\n\t\tb++;\n\t\tn--;\n\t}\n"
+     "\tif (!n)\n\t\treturn (0);\n\treturn ((*a > *b) - (*a < *b));\n}\n"),
+    ("016-ordena_lista", "bolha a trocar ligacoes",
+     '#include "lista.h"\n\nvoid\tordena_lista(t_list **lst)\n{\n'
+     "\tt_list\t**p;\n\tt_list\t*a;\n\tt_list\t*b;\n\tint\t\tmexeu;\n\n"
+     "\tmexeu = 1;\n\twhile (lst && mexeu)\n\t{\n\t\tmexeu = 0;\n\t\tp = lst;\n"
+     "\t\twhile (*p && (*p)->next)\n\t\t{\n\t\t\ta = *p;\n\t\t\tb = a->next;\n"
+     "\t\t\tif (*(int *)a->content > *(int *)b->content)\n\t\t\t{\n"
+     "\t\t\t\ta->next = b->next;\n\t\t\t\tb->next = a;\n\t\t\t\t*p = b;\n"
+     "\t\t\t\tmexeu = 1;\n\t\t\t}\n\t\t\tp = &(*p)->next;\n\t\t}\n\t}\n}\n"),
+    ("016-ordena_lista", "tira sempre o maior e poe a frente",
+     '#include "lista.h"\n\nvoid\tordena_lista(t_list **lst)\n{\n'
+     "\tt_list\t*pronta;\n\tt_list\t**maior;\n\tt_list\t**p;\n\tt_list\t*no;\n\n"
+     "\tif (!lst)\n\t\treturn ;\n\tpronta = 0;\n\twhile (*lst)\n\t{\n"
+     "\t\tmaior = lst;\n\t\tfor (p = lst; *p; p = &(*p)->next)\n"
+     "\t\t\tif (*(int *)(*p)->content >= *(int *)(*maior)->content)\n"
+     "\t\t\t\tmaior = p;\n\t\tno = *maior;\n\t\t*maior = no->next;\n"
+     "\t\tno->next = pronta;\n\t\tpronta = no;\n\t}\n\t*lst = pronta;\n}\n"),
+    ("011-count_chars", "ctype a mao e printf nenhum", ESCREVE +
+     "static void\tnbr(int n)\n{\n\tif (n > 9)\n\t\tnbr(n / 10);\n"
+     '\twrite(1, &"0123456789"[n % 10], 1);\n}\n\n'
+     "int\tmain(int c, char **v)\n{\n\tint\tn[3] = {0, 0, 0};\n\tchar\t*s;\n\n"
+     "\tif (c == 2)\n\t{\n\t\tfor (s = v[1]; *s; s++)\n"
+     "\t\t\tif ((*s | 32) >= 'a' && (*s | 32) <= 'z')\n\t\t\t\tn[0]++;\n"
+     "\t\t\telse if (*s >= '0' && *s <= '9')\n\t\t\t\tn[1]++;\n"
+     '\t\t\telse\n\t\t\t\tn[2]++;\n\t\tnbr(n[0]);\n\t\twrite(1, " ", 1);\n'
+     '\t\tnbr(n[1]);\n\t\twrite(1, " ", 1);\n\t\tnbr(n[2]);\n\t}\n'
+     '\twrite(1, "\\n", 1);\n\treturn (0);\n}\n'),
+    ("011-swap_case", "troca o bit 32", ESCREVE +
+     "int\tmain(int c, char **v)\n{\n\tchar\t*s;\n\n\tif (c == 2)\n\t{\n"
+     "\t\tfor (s = v[1]; *s; s++)\n\t\t{\n"
+     "\t\t\tif ((*s | 32) >= 'a' && (*s | 32) <= 'z')\n\t\t\t\t*s ^= 32;\n"
+     '\t\t\twrite(1, s, 1);\n\t\t}\n\t}\n\twrite(1, "\\n", 1);\n\treturn (0);\n}\n'),
+    ("012-print_square", "uma linha de cada vez", ESCREVE +
+     "int\tmain(int c, char **v)\n{\n\tint\tn;\n\tint\ti;\n\n"
+     "\tif (c != 2 || v[1][0] == 0 || v[1][1])\n\t\treturn (0);\n\tn = v[1][0] - 48;\n"
+     "\tif (n < 1 || n > 9)\n\t\treturn (0);\n\tfor (i = 0; i < n; i++)\n\t{\n"
+     '\t\twrite(1, "*********", n);\n\t\twrite(1, "\\n", 1);\n\t}\n\treturn (0);\n}\n'),
+    ("013-ft_str_is_alpha", "de ponteiro, com o bit 32",
+     "int\tft_str_is_alpha(char *str)\n{\n"
+     "\twhile ((*str | 32) >= 'a' && (*str | 32) <= 'z')\n\t\tstr++;\n"
+     "\treturn (*str == '\\0');\n}\n"),
+    ("013-ft_strcapitalize", "tudo a minusculas, depois as primeiras",
+     "static int\tletra(char c)\n{\n\treturn (c >= 'a' && c <= 'z');\n}\n\n"
+     "char\t*ft_strcapitalize(char *str)\n{\n\tint\ti;\n\n"
+     "\tfor (i = 0; str[i]; i++)\n\t\tif (str[i] >= 'A' && str[i] <= 'Z')\n"
+     "\t\t\tstr[i] += 32;\n\twhile (--i >= 0)\n"
+     "\t\tif (letra(str[i]) && (i == 0 || !(letra(str[i - 1])\n"
+     "\t\t\t\t\t|| (str[i - 1] >= '0' && str[i - 1] <= '9'))))\n"
+     "\t\t\tstr[i] -= 32;\n\treturn (str);\n}\n"),
+    ("013-ft_strlowcase", "de ponteiro",
+     "char\t*ft_strlowcase(char *str)\n{\n\tchar\t*p;\n\n\tfor (p = str; *p; p++)\n"
+     "\t\tif (*p > 64 && *p < 91)\n\t\t\t*p |= 32;\n\treturn (str);\n}\n"),
+    ("014-count_args", "sem o argc, com um buffer", ESCREVE +
+     "int\tmain(int argc, char **argv)\n{\n\tchar\tb[12];\n\tint\t\ti;\n\tint\t\tn;\n\n"
+     "\t(void)argc;\n\tn = 0;\n\twhile (*++argv)\n\t\tn++;\n\ti = 12;\n"
+     "\tb[--i] = '\\n';\n\tdo\n\t{\n\t\tb[--i] = '0' + n % 10;\n\t\tn /= 10;\n"
+     "\t} while (n);\n\twrite(1, b + i, 12 - i);\n\treturn (0);\n}\n"),
+    ("016-struct_contador", "tres contadores locais",
+     '#include "contador.h"\n\nvoid\tconta_para(t_contador *c, const char *s)\n{\n'
+     "\tint\tl;\n\tint\td;\n\tint\tn;\n\n\tif (s == 0 || c == 0)\n\t\treturn ;\n"
+     "\tl = 0;\n\td = 0;\n\tfor (n = 0; s[n]; n++)\n\t{\n"
+     "\t\tl += (s[n] | 32) >= 'a' && (s[n] | 32) <= 'z';\n"
+     "\t\td += s[n] >= '0' && s[n] <= '9';\n\t}\n\tc->letras += l;\n"
+     "\tc->digitos += d;\n\tc->outros += n - l - d;\n}\n"),
+    ("017-mdc_recursivo", "o caso base primeiro",
+     "int\tmdc_recursivo(int a, int b)\n{\n\tif (a < 0 || b < 0)\n\t\treturn (0);\n"
+     "\treturn (b ? mdc_recursivo(b, a % b) : a);\n}\n"),
 ]
 
 MUDADOS = sorted({nome for nome, _, _ in SO_A_FUGA + PELA_SAIDA + CERTAS})
@@ -365,7 +501,7 @@ def test_a_referencia_passa(nome):
     assert report.resolvido and report.findings == [], _porque(report)
 
 
-def test_as_fugas_contam_nestas_onze_e_so_nestas():
+def test_as_fugas_contam_nestas_e_so_nestas():
     """The 55 of rank 02 stay out: several of their `main` never free."""
     ligadas = {nome for nome, e in PACK.items() if e.leaks_fail}
     assert ligadas == set(COM_FUGAS)
@@ -394,7 +530,7 @@ def test_com_ou_sem_o_leitor_em_rust_as_fugas_contam(monkeypatch):
         return {e.id for e in cpack.load_c_pack() if e.leaks_fail}
 
     com = ligadas()
-    assert len(com) == 11
+    assert len(com) == len(COM_FUGAS)
     for leitor in (antigo, lambda tipo, caminho: None):
         monkeypatch.setattr(packsnative, "parse", leitor)
         assert ligadas() == com

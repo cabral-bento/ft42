@@ -107,7 +107,7 @@ title = '''join3'''
 statement = '''
 Assignment name  : join3
 Expected files   : join3.c
-Allowed functions: malloc
+Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
 Write a function that returns a new string with the three strings joined, in
@@ -115,6 +115,9 @@ order.
 
 Any of them may be `NULL` and counts as empty. Return `NULL` if the allocation
 fails.
+
+If you ask for helper memory along the way, free it before returning: only the
+string you return stays.
 
 The prototype is:
 

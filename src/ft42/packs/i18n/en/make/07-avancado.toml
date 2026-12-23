@@ -785,7 +785,10 @@ The folder has `src/main.c` (which includes `util.h`), `src/util.c` and
 The steps run `make`, `make`, `touch inc/util.h && make`, `make -j4` and
 `make fclean`.
 
-The program is called `programa`.'''
+The program is called `programa`.
+
+At the end, we create two files called `clean` and `fclean` in the folder, and
+run `make fclean`: it still has to remove everything.'''
 hints = ['''`-MMD -MP` in `CFLAGS` and `-include $(DEPS)` at the end.''', '''`.DELETE_ON_ERROR:` and `MAKEFLAGS +=` at the top, at the margin.''', '''The `.d` files live inside `obj/`, so the `clean` that deletes the folder deletes them.''']
 explanation = '''
 It is the Makefile you write once you have been bitten by every problem once:

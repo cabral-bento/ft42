@@ -795,6 +795,9 @@ acrescenta `-I includes` com `+=`.**
 
 O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
 pasta.
+
+No fim, o `main.c` ganha um parâmetro por usar, e `make main.o` tem de falhar: é o
+que as três flags fazem.
 """
 solution = """NAME = programa
 CC = cc
@@ -858,7 +861,7 @@ int main(void)
 \treturn (VALOR == 7 ? 0 : 1);
 }
 FIM"""
-steps = ["make", "make"]
+steps = ["make", "make", "rm main.o && echo 'int g(int n) { return (0); }' >> main.c", "make main.o 2>/dev/null"]
 
 
 [[exercise]]
@@ -1106,6 +1109,9 @@ A pasta tem `main.c`, `a.c` e `b.c`.
 
 Vamos correr `make`, apagar **só** o `a.o` à mão, e correr `make` outra vez. Só
 o `a.o` e o `programa` devem ser refeitos.
+
+No fim, criamos na pasta dois ficheiros chamados `clean` e `fclean`, e corremos
+`make fclean`: tem de apagar tudo na mesma.
 """
 solution = """NAME = programa
 CC = cc
@@ -1157,7 +1163,7 @@ int main(void)
 \treturn (0);
 }
 FIM"""
-steps = ["make", "rm -f a.o", "make"]
+steps = ["make", "rm -f a.o", "make", "touch clean fclean", "make fclean"]
 
 
 [[exercise]]

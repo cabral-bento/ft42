@@ -870,6 +870,9 @@ Mesmos ficheiros: `a.c` e `b.c`, biblioteca `libteste.a`.
 
 Vamos correr `make`, `make clean` (que deixa o `.a`), `make` (que só volta a
 arquivar), e `make fclean` (que não deixa nada).
+
+No fim, criamos na pasta dois ficheiros chamados `clean` e `fclean`, e corremos
+`make fclean`: tem de apagar tudo na mesma.
 """
 solution = """NAME = libteste.a
 CC = cc
@@ -919,7 +922,7 @@ dependências com cuidado.
 [[exercise.case]]
 setup = """printf 'int fa(void) { return (1); }\\n' > a.c
 printf 'int fb(void) { return (2); }\\n' > b.c"""
-steps = ["make", "make clean", "make", "make fclean"]
+steps = ["make", "make clean", "make", "make fclean", "make", "touch clean fclean", "make fclean"]
 
 
 [[exercise]]

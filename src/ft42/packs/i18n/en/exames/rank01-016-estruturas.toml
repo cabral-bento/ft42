@@ -520,7 +520,8 @@ Allowed functions: None
 --------------------------------------------------------------------------------
 
 Write a function that sorts the list in increasing order of its contents (`int`),
-**without allocating anything**: by swapping the links.
+**without allocating anything**: by swapping the links. Each node
+keeps the `content` it had; only `next` changes.
 
 If `lst` is `NULL`, it does nothing.
 

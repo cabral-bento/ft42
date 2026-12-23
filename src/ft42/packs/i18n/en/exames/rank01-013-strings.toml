@@ -82,7 +82,10 @@ The prototype is:
     int	ft_strncmp(char *s1, char *s2, unsigned int n);
 
 Compare at most `n` characters. Return the difference between the first pair of
-different characters, or 0 if the first `n` are equal.'''
+different characters, or 0 if the first `n` are equal.
+
+Characters compare as `unsigned char`: a byte above 127, such as one from an accented
+letter, is greater than any plain letter.'''
 hints = ['''The loop stops when the characters differ **or** when the string ends.''', '''The difference is computed with `unsigned char`, not with `char`.''', '''With `n` equal to zero, return 0 without reading anything.''']
 explanation = '''
 The `(unsigned char)` is the point of the exercise, and it is the same detail the

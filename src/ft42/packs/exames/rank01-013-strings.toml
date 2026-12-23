@@ -217,6 +217,9 @@ O prototipo e:
 
 Compara no maximo `n` caracteres. Devolve a diferenca entre o primeiro par de
 caracteres diferentes, ou 0 se os primeiros `n` forem iguais.
+
+Os caracteres comparam-se como `unsigned char`: um byte acima de 127, como o de
+um acento, e maior do que qualquer letra sem acento.
 """
 solution = """
 int	ft_strncmp(char *s1, char *s2, unsigned int n)
@@ -278,6 +281,8 @@ int	main(void)
 	mostra(ft_strncmp("", "abc", 3));
 	mostra(ft_strncmp("abc", "abcdef", 10));
 	mostra(ft_strncmp("zzz", "aaa", 0));
+	mostra(ft_strncmp("\\xe9", "a", 1));
+	mostra(ft_strncmp("a", "\\xe9", 1));
 	return (0);
 }
 """
@@ -540,6 +545,9 @@ int	main(void)
 	printf("%d\\n", ft_str_is_alpha("abc123"));
 	printf("%d\\n", ft_str_is_alpha("abc def"));
 	printf("%d\\n", ft_str_is_alpha("Z"));
+	printf("%d\\n", ft_str_is_alpha("azAZ"));
+	printf("%d\\n", ft_str_is_alpha("a["));
+	printf("%d\\n", ft_str_is_alpha("`a"));
 	printf("%d\\n", ft_str_is_alpha("!"));
 	return (0);
 }
@@ -780,6 +788,8 @@ int	main(void)
 	printf("[%s]\\n", ft_strlowcase(buffer));
 	strcpy(buffer, "MiStUrA");
 	printf("[%s]\\n", ft_strlowcase(buffer));
+	strcpy(buffer, "AZ @[`{");
+	printf("[%s]\\n", ft_strlowcase(buffer));
 	return (0);
 }
 """
@@ -879,6 +889,8 @@ int	main(void)
 	strcpy(buffer, "a");
 	printf("[%s]\\n", ft_strcapitalize(buffer));
 	strcpy(buffer, "   varios   espacos   ");
+	printf("[%s]\\n", ft_strcapitalize(buffer));
+	strcpy(buffer, "zebra AZ 0a 9a aza Ab Zb");
 	printf("[%s]\\n", ft_strcapitalize(buffer));
 	return (0);
 }

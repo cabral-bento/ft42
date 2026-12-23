@@ -209,6 +209,8 @@ int	main(void)
 	printf("%d %d %d\\n", c.letras, c.digitos, c.outros);
 	conta_para(&c, "mais");
 	printf("%d %d %d\\n", c.letras, c.digitos, c.outros);
+	conta_para(&c, "azAZ09@[`{");
+	printf("%d %d %d\\n", c.letras, c.digitos, c.outros);
 	conta_para(&c, "");
 	conta_para(&c, 0);
 	conta_para(0, "x");
@@ -1784,7 +1786,8 @@ Allowed functions: None
 --------------------------------------------------------------------------------
 
 Escreve uma funcao que ordene a lista por ordem crescente dos conteudos
-(`int`), **sem alocar nada**: trocando as ligacoes.
+(`int`), **sem alocar nada**: trocando as ligacoes. Cada no fica com o `content`
+que tinha; so o `next` muda.
 
 Se `lst` for `NULL`, nao faz nada.
 
@@ -1900,6 +1903,10 @@ int	main(void)
 	mostra(cabeca);
 	ordena_lista(&cabeca);
 	mostra(cabeca);
+	i = 0;
+	while (i < 5 && n[i].content == &v[i])
+		i++;
+	printf("%d nos com o conteudo que tinham\\n", i);
 	ordena_lista(0);
 	printf("fim\\n");
 	return (0);

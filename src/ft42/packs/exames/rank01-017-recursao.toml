@@ -451,6 +451,7 @@ int	main(void)
 	printf("%d\\n", mdc_recursivo(4, 18));
 	printf("%d\\n", mdc_recursivo(7, 13));
 	printf("%d\\n", mdc_recursivo(5, 0));
+	printf("%d\\n", mdc_recursivo(0, 5));
 	printf("%d\\n", mdc_recursivo(0, 0));
 	printf("%d\\n", mdc_recursivo(-4, 2));
 	printf("%d\\n", mdc_recursivo(1071, 462));

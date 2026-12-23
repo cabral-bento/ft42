@@ -1632,6 +1632,9 @@ Os passos correm `make`, `make`, `touch inc/util.h && make`, `make -j4` e
 `make fclean`.
 
 O programa chama-se `programa`.
+
+No fim, criamos na pasta dois ficheiros chamados `clean` e `fclean`, e corremos
+`make fclean`: tem de apagar tudo na mesma.
 """
 solution = """NAME = programa
 CC = cc
@@ -1713,4 +1716,4 @@ int util(void)
 \treturn (0);
 }
 FIM"""
-steps = ["make", "make", "touch inc/util.h && make", "make -j4", "make fclean"]
+steps = ["make", "make", "touch inc/util.h && make", "make -j4", "make fclean", "make", "touch clean fclean", "make fclean"]

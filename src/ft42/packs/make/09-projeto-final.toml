@@ -162,6 +162,9 @@ A pasta tem `src/main.cpp`, `src/Dog.cpp` e `inc/Dog.hpp`.
 Os passos correm `make`, `make`, `touch inc/Dog.hpp && make` e `make fclean`.
 
 O programa chama-se `programa`.
+
+Corremos também `make` com um `nullptr` numa fonte: em C++98 essa palavra não
+existe, e o `make` tem de falhar.
 """
 solution = """NAME = programa
 CXX = c++
@@ -212,6 +215,15 @@ printf '#ifndef DOG_HPP\\n# define DOG_HPP\\n\\n#include <string>\\n\\nclass Dog
 printf '#include "Dog.hpp"\\n\\nDog::Dog(void) {}\\n\\nstd::string Dog::bark(void) const\\n{\\n\\treturn ("woof");\\n}\\n' > src/Dog.cpp
 printf '#include "Dog.hpp"\\n#include <iostream>\\n\\nint main(void)\\n{\\n\\tDog d;\\n\\tstd::cout << d.bark() << std::endl;\\n\\treturn (0);\\n}\\n' > src/main.cpp"""
 steps = ["make", "make", "touch inc/Dog.hpp && make", "make fclean"]
+
+[[exercise.case]]
+name = "um nullptr, que o C++98 recusa"
+setup = """mkdir -p src inc
+touch inc/Dog.hpp
+echo 'int main(void) { return (0); }' > src/main.cpp
+echo 'int *p = nullptr;' > src/Dog.cpp"""
+steps = ["make 2>/dev/null"]
+compare = ["status"]
 
 [[exercise]]
 id = "make/179"
@@ -648,7 +660,7 @@ uma pasta de objectos por modo.
 """
 [[exercise.case]]
 setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
-steps = ["make", "make debug", "make sanitize", "make fclean"]
+steps = ["make", "! grep -q debug_info main.o", "make debug", "grep -q debug_info main.o", "make sanitize", "grep -q debug_info main.o", "grep -q __asan main.o", "make fclean"]
 
 [[exercise]]
 id = "make/186"
@@ -667,6 +679,9 @@ Os passos correm `make` e `make CC=cc`.
 
 O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
 pasta. Os passos correm também `make fclean`.
+
+No fim, o `main.c` ganha um parâmetro por usar, e `make CFLAGS=` tem de falhar:
+as três flags não se perdem.
 """
 solution = """CC ?= cc
 override CFLAGS += -Wall -Wextra -Werror
@@ -718,7 +733,7 @@ de máquina.
 """
 [[exercise.case]]
 setup = """printf '#include <math.h>\\n\\nint main(void)\\n{\\n\\treturn ((int)sqrt(0.0));\\n}\\n' > main.c"""
-steps = ["make", "make CC=cc", "make fclean"]
+steps = ["make", "make CC=cc", "make fclean", "echo 'int g(int n) { return (0); }' >> main.c", "make CFLAGS= 2>/dev/null"]
 
 [[exercise]]
 id = "make/187"
@@ -915,6 +930,9 @@ Os passos correm `make`, `make`, `touch inc/Animal.hpp && make` e
 `make fclean`.
 
 O programa chama-se `animais`.
+
+Corremos também `make` com um `nullptr` numa fonte: em C++98 essa palavra não
+existe, e o `make` tem de falhar.
 """
 solution = """NAME = animais
 CXX = c++
@@ -970,6 +988,15 @@ printf '#include "Animal.hpp"\\n\\nAnimal::Animal(void) {}\\nAnimal::~Animal(voi
 printf '#include "Dog.hpp"\\n\\nDog::Dog(void) {}\\n\\nstd::string Dog::speak(void) const\\n{\\n\\treturn ("woof");\\n}\\n' > src/Dog.cpp
 printf '#include "Dog.hpp"\\n#include <iostream>\\n\\nint main(void)\\n{\\n\\tDog d;\\n\\tstd::cout << d.speak() << std::endl;\\n\\treturn (0);\\n}\\n' > src/main.cpp"""
 steps = ["make", "make", "touch inc/Animal.hpp && make", "make fclean"]
+
+[[exercise.case]]
+name = "um nullptr, que o C++98 recusa"
+setup = """mkdir -p src inc
+touch inc/Animal.hpp inc/Dog.hpp src/Animal.cpp
+echo 'int main(void) { return (0); }' > src/main.cpp
+echo 'int *p = nullptr;' > src/Dog.cpp"""
+steps = ["make 2>/dev/null"]
+compare = ["status"]
 
 [[exercise]]
 id = "make/190"

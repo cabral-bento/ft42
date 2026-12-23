@@ -498,6 +498,9 @@ dependência só de ordem.
 
 O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
 pasta.
+
+No fim, criamos na pasta um ficheiro chamado `libft_build`, mudamos uma fonte da
+`libft/` e corremos `make libft_build`: tem de refazer a biblioteca na mesma.
 """
 solution = """NAME = programa
 CC = cc
@@ -627,7 +630,7 @@ int main(void)
 \treturn (0);
 }
 FIM"""
-steps = ["make", "make", "make"]
+steps = ["make", "make", "make", "touch libft_build libft/ft_strlen.c", "make libft_build"]
 
 
 [[exercise]]
@@ -760,6 +763,9 @@ Vamos correr `make`, `make fclean` e `make CFLAGS=` — todos têm de compilar.
 
 O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
 pasta.
+
+No fim, o `main.c` ganha um parâmetro por usar, e `make CFLAGS=` tem de falhar: é
+o que as três flags fazem.
 """
 solution = """NAME = programa
 CC = cc
@@ -816,7 +822,7 @@ int main(void)
 \treturn (0);
 }
 FIM"""
-steps = ["make", "make fclean", "make CFLAGS="]
+steps = ["make", "make fclean", "make CFLAGS=", "rm main.o && echo 'int g(int n) { return (0); }' >> main.c", "make CFLAGS= 2>/dev/null"]
 
 
 [[exercise]]
@@ -907,7 +913,7 @@ int main(void)
 \treturn (0);
 }
 FIM"""
-steps = ["make", "make fclean", "make DEBUG=1"]
+steps = ["make", "! grep -q debug_info main.o", "make fclean", "make DEBUG=1", "grep -q debug_info main.o"]
 
 
 [[exercise]]

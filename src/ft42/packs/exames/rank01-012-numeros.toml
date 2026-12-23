@@ -1171,6 +1171,9 @@ args = ["23"]
 [[exercise.case]]
 args = []
 
+[[exercise.case]]
+args = ["9"]
+
 [[exercise]]
 id = "exame/012-print_triangle"
 title = "print_triangle"

@@ -390,7 +390,10 @@ Same files: `a.c` and `b.c`, library `libteste.a`.
 `clean`, `fclean`, `re` and `.PHONY`.
 
 We will run `make`, `make clean` (which leaves the `.a`), `make` (which only
-archives again), and `make fclean` (which leaves nothing).'''
+archives again), and `make fclean` (which leaves nothing).
+
+At the end, we create two files called `clean` and `fclean` in the folder, and
+run `make fclean`: it still has to remove everything.'''
 hints = ['''It is the structure of 022, with `ar rcs` instead of linking.''', '''`clean` deletes the `.o` files; `fclean` also deletes the `.a`.''']
 explanation = '''
 This is, in practice, libft's Makefile — all it is missing is 40 more files in
