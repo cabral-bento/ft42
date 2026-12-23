@@ -24,9 +24,11 @@ from ft42.core import cex, makeex, project, runner, shellex
 from ft42.core.cex import CCase, CExercise, CRunner
 from ft42.core.curriculum import Level
 from ft42.core.makeex import MakeCase, MakeExercise, MakeRunner
+from ft42.core.makepack import load_make_pack
 from ft42.core.project import audit_script, load_subjects
 from ft42.core.sandbox import Sandbox
 from ft42.core.shellex import Case, ShellExercise, ShellRunner
+from ft42.core.traducao import localiza
 from ft42.core.verdict import Fault, Report
 
 
@@ -485,6 +487,10 @@ RECUSA = "clean:\n\t$(if $(DIR),,$(error DIR vazio: recuso))\n\t@true\n"
     (RECUSA.replace("DIR vazio: recuso", "falta a pasta"), "Recusa.", True),
     (RECUSA.replace("DIR vazio: recuso", "falta a pasta"),
      "Recusa com `DIR vazio: recuso`.", False),
+    #: Statements are wrapped: the wording asked for may be cut in two lines.
+    (RECUSA.replace("DIR vazio: recuso", "falta a pasta"),
+     "Recusa com `DIR vazio:\nrecuso`.", False),
+    (RECUSA, "Recusa com `DIR vazio:\nrecuso`.", True),
     (RECUSA.replace("DIR vazio: recuso", "missing DIR"), "Recusa.", True),
     ("clean\n\t@true\n", "Recusa.", False),
     ("clean: falta\n\t@true\n", "Recusa.", False),
@@ -493,6 +499,34 @@ RECUSA = "clean:\n\t$(if $(DIR),,$(error DIR vazio: recuso))\n\t@true\n"
 def test_quem_recusa_escolhe_as_palavras(resposta, enunciado, passa):
     report = make(RECUSA, resposta, "make clean", statement=enunciado)
     assert report.resolvido is passa, texto(report)
+
+
+#: Every exercise of the pack that refuses with `$(error …)`, and whether its
+#: statement leaves the words to whoever answers.
+TEXTO_LIVRE = {"make/076": False, "make/184": False, "make/202": True,
+               "make/211": True, "make/212": True}
+
+
+def test_a_lista_dos_que_recusam_esta_completa():
+    #: 094 has an `$(error …)` too, but its steps never reach it.
+    assert {e.id for e in load_make_pack()
+            if re.search(r"\$[({]error", e.solution)} == {*TEXTO_LIVRE, "make/094"}
+
+
+@pytest.mark.parametrize("lingua", ["pt", "en"])
+@pytest.mark.parametrize("ident, livre", TEXTO_LIVRE.items())
+def test_o_texto_do_error_so_e_livre_se_nao_for_pedido(ident, livre, lingua):
+    [exercicio] = [e for e in load_make_pack() if e.id == ident]
+    exercicio = localiza(exercicio, lingua)
+    certa = exercicio.solution
+    outra = re.sub(r"(\$\(error )(?:[^()]|\$\(\w+\))+", r"\1sem isto paro",
+                   certa)
+    assert outra != certa
+    assert MakeRunner(exercicio).check(certa).resolvido
+    report = MakeRunner(exercicio).check(outra)
+    assert report.resolvido is livre, texto(report)
+    if not livre:
+        assert "por outra razão" in report.findings[0].title
 
 
 def test_um_makefile_que_nao_para_de_escrever_diz_isso_mesmo():
