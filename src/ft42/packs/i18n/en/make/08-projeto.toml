@@ -12,7 +12,10 @@ mandatory rules (`all`, `$(NAME)`, `clean`, `fclean`, `re`) and `.PHONY`.
 The steps run `make`, `make` (no relink), `make clean`, `make fclean` and
 `make re`.
 
-Each `.c` gives a `.o` with the same name, in the same folder.'''
+Each `.c` gives a `.o` with the same name, in the same folder.
+
+At the end, we create two files called `clean` and `fclean` in the folder, and
+run `make fclean`: it still has to remove everything.'''
 hints = ['''A static library is made with `ar rcs $(NAME) $(OBJS)`.''', '''The header goes in as a dependency of the pattern rule, so a new `.h` recompiles.''']
 explanation = '''
 It is the first graded Makefile of the course, and the rules are those of every
@@ -64,7 +67,10 @@ asks for — with the five rules and `.PHONY`.
 
 The steps run `make`, `make` and `make fclean`.
 
-Each `.c` gives a `.o` with the same name, in the same folder.'''
+Each `.c` gives a `.o` with the same name, in the same folder.
+
+At the end, we create two files called `clean` and `fclean` in the folder, and
+run `make fclean`: it still has to remove everything.'''
 hints = ['''The name is `libftprintf.a` — exactly as the subject says.''', '''The rest is the same as libft's Makefile.''']
 explanation = '''
 The product's name is part of the contract. `libftprintf.a` and not
@@ -284,7 +290,11 @@ The folder has `main.cpp` and `Zombie.cpp`, with `Zombie.hpp`.
 
 The steps run `make`, `make` and `make fclean`.
 
-Each `.cpp` gives a `.o` with the same name, in the same folder.'''
+Each `.cpp` gives a `.o` with the same name, in the same folder.
+
+We also run `make` with an unused parameter, which the three flags refuse, and
+with a `nullptr`, which does not exist in C++98: both times, `make` has to fail.'''
+cases = ["", "an unused parameter, which the flags refuse", "a nullptr, which C++98 refuses"]
 hints = ['''The compiler is `c++` and the flags go in `CXXFLAGS`.''', '''`-std=c++98` is mandatory in the modules.''', '''The pattern rule is `%.o: %.cpp`.''']
 explanation = '''
 Three differences from a C project, and all of them are subject rules:
@@ -308,7 +318,11 @@ The folder has `ex00/main.cpp` and `ex01/main.cpp`.
 **Write a Makefile at the root that builds both binaries** — `ex00/ex00` and
 `ex01/ex01` — each from its own `main.cpp`, with `c++ -std=c++98`.
 
-The steps run `make`, `make` and `make fclean`.'''
+The steps run `make`, `make` and `make fclean`.
+
+We also run `make` with a `nullptr` in a source: that word does not exist in
+C++98, and `make` has to fail.'''
+cases = ["", "a nullptr, which C++98 refuses"]
 hints = ['''Two targets with a path: `ex00/ex00` and `ex01/ex01`.''', '''Each one compiles and links in a single call, straight from the `.cpp`.''']
 explanation = '''
 In 42's C++ modules, each exercise is a folder with its own Makefile — and a
@@ -675,7 +689,10 @@ The folder has `ft_strlen.c`, `ft_strdup.c`, `ft_lstnew.c` (bonus) and
 - `.PHONY` with every phony target
 
 The steps run `make`, `make`, `make fclean`, `make bonus`, `make norm`,
-`make clean`, `make fclean` and `make re`.'''
+`make clean`, `make fclean` and `make re`.
+
+At the end, we create two files called `clean` and `fclean` in the folder, and
+run `make fclean`: it still has to remove everything.'''
 hints = ['''`clean` deletes the objects of both lists.''', '''`bonus` depends on `fclean` to rebuild with everything.''', '''`norm` goes through the sources **and** the headers.''']
 explanation = '''
 It is the Makefile you hand in, and each line of it answers something the

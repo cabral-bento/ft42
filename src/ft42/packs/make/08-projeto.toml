@@ -26,6 +26,9 @@ Os passos correm `make`, `make` (sem relink), `make clean`, `make fclean` e
 `make re`.
 
 Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
+
+No fim, criamos na pasta dois ficheiros chamados `clean` e `fclean`, e corremos
+`make fclean`: tem de apagar tudo na mesma.
 """
 solution = """NAME = libft.a
 CC = cc
@@ -69,7 +72,7 @@ E o header como dependência não é opcional: sem ele, mudar um protótipo em
 setup = """printf '#ifndef LIBFT_H\\n# define LIBFT_H\\n# include <stddef.h>\\n\\nsize_t\\tft_strlen(const char *s);\\nchar\\t*ft_strdup(const char *s);\\n\\n#endif\\n' > libft.h
 printf '#include "libft.h"\\n\\nsize_t\\tft_strlen(const char *s)\\n{\\n\\tsize_t\\ti;\\n\\n\\ti = 0;\\n\\twhile (s[i])\\n\\t\\ti++;\\n\\treturn (i);\\n}\\n' > ft_strlen.c
 printf '#include "libft.h"\\n#include <stdlib.h>\\n\\nchar\\t*ft_strdup(const char *s)\\n{\\n\\tchar\\t*copia;\\n\\tsize_t\\ti;\\n\\n\\tcopia = malloc(ft_strlen(s) + 1);\\n\\tif (!copia)\\n\\t\\treturn (NULL);\\n\\ti = 0;\\n\\twhile (s[i])\\n\\t{\\n\\t\\tcopia[i] = s[i];\\n\\t\\ti++;\\n\\t}\\n\\tcopia[i] = 0;\\n\\treturn (copia);\\n}\\n' > ft_strdup.c"""
-steps = ["make", "make", "make clean", "make fclean", "make re", "make fclean"]
+steps = ["make", "make", "make clean", "make fclean", "make re", "make fclean", "make", "touch clean fclean", "make fclean"]
 
 [[exercise]]
 id = "make/152"
@@ -155,6 +158,9 @@ subject pede — com as cinco regras e `.PHONY`.
 Os passos correm `make`, `make` e `make fclean`.
 
 Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
+
+No fim, criamos na pasta dois ficheiros chamados `clean` e `fclean`, e corremos
+`make fclean`: tem de apagar tudo na mesma.
 """
 solution = """NAME = libftprintf.a
 CC = cc
@@ -198,7 +204,7 @@ ficheiro produzido tem o nome do alvo, que é o nome que foi declarado.
 setup = """printf '#ifndef FT_PRINTF_H\\n# define FT_PRINTF_H\\n\\nint\\tft_printf(const char *fmt, ...);\\nint\\tft_putchar(char c);\\n\\n#endif\\n' > ft_printf.h
 printf '#include "ft_printf.h"\\n#include <unistd.h>\\n\\nint\\tft_putchar(char c)\\n{\\n\\treturn ((int)write(1, &c, 1));\\n}\\n' > ft_putchar.c
 printf '#include "ft_printf.h"\\n\\nint\\tft_printf(const char *fmt, ...)\\n{\\n\\tint\\ti;\\n\\n\\ti = 0;\\n\\twhile (fmt[i])\\n\\t{\\n\\t\\tft_putchar(fmt[i]);\\n\\t\\ti++;\\n\\t}\\n\\treturn (i);\\n}\\n' > ft_printf.c"""
-steps = ["make", "make", "make fclean"]
+steps = ["make", "make", "make fclean", "make", "touch clean fclean", "make fclean"]
 
 [[exercise]]
 id = "make/154"
@@ -762,6 +768,9 @@ A pasta tem `main.cpp` e `Zombie.cpp`, com `Zombie.hpp`.
 Os passos correm `make`, `make` e `make fclean`.
 
 Cada `.cpp` dá um `.o` com o mesmo nome, na mesma pasta.
+
+Corremos também `make` com um parâmetro por usar, que as três flags recusam, e com
+um `nullptr`, que não existe em C++98: das duas vezes, o `make` tem de falhar.
 """
 solution = """NAME = zombie
 CXX = c++
@@ -812,6 +821,22 @@ printf '#include "Zombie.hpp"\\n#include <iostream>\\n\\nZombie::Zombie(std::str
 printf '#include "Zombie.hpp"\\n\\nint main(void)\\n{\\n\\tZombie z("foo");\\n\\tz.announce();\\n\\treturn (0);\\n}\\n' > main.cpp"""
 steps = ["make", "make", "make fclean"]
 
+[[exercise.case]]
+name = "um parâmetro por usar, que as flags recusam"
+setup = """touch Zombie.hpp
+echo 'int main(void) { return (0); }' > main.cpp
+echo 'int por_usar(int n) { return (0); }' > Zombie.cpp"""
+steps = ["make 2>/dev/null"]
+compare = ["status"]
+
+[[exercise.case]]
+name = "um nullptr, que o C++98 recusa"
+setup = """touch Zombie.hpp
+echo 'int main(void) { return (0); }' > main.cpp
+echo 'int *p = nullptr;' > Zombie.cpp"""
+steps = ["make 2>/dev/null"]
+compare = ["status"]
+
 [[exercise]]
 id = "make/162"
 title = "Vários exercícios no mesmo módulo"
@@ -825,6 +850,9 @@ A pasta tem `ex00/main.cpp` e `ex01/main.cpp`.
 `ex01/ex01` — cada um a partir do seu `main.cpp`, com `c++ -std=c++98`.
 
 Os passos correm `make`, `make` e `make fclean`.
+
+Corremos também `make` com um `nullptr` numa fonte: em C++98 essa palavra não
+existe, e o `make` tem de falhar.
 """
 solution = """CXX = c++
 CXXFLAGS = -Wall -Wextra -Werror -std=c++98
@@ -868,6 +896,15 @@ setup = """mkdir -p ex00 ex01
 printf '#include <iostream>\\n\\nint main(void)\\n{\\n\\tstd::cout << "ex00" << std::endl;\\n\\treturn (0);\\n}\\n' > ex00/main.cpp
 printf '#include <iostream>\\n\\nint main(void)\\n{\\n\\tstd::cout << "ex01" << std::endl;\\n\\treturn (0);\\n}\\n' > ex01/main.cpp"""
 steps = ["make", "make", "make fclean"]
+
+[[exercise.case]]
+name = "um nullptr, que o C++98 recusa"
+setup = """mkdir -p ex00 ex01
+echo 'int main(void) { return (0); }' > ex00/main.cpp
+echo 'int main(void) { return (0); }' > ex01/main.cpp
+echo 'int *p = nullptr;' >> ex01/main.cpp"""
+steps = ["make 2>/dev/null"]
+compare = ["status"]
 
 [[exercise]]
 id = "make/163"
@@ -1765,6 +1802,9 @@ A pasta tem `ft_strlen.c`, `ft_strdup.c`, `ft_lstnew.c` (bónus) e
 
 Os passos correm `make`, `make`, `make fclean`, `make bonus`, `make norm`,
 `make clean`, `make fclean` e `make re`.
+
+No fim, criamos na pasta dois ficheiros chamados `clean` e `fclean`, e corremos
+`make fclean`: tem de apagar tudo na mesma.
 """
 solution = """NAME = libft.a
 CC = cc
@@ -1830,4 +1870,4 @@ setup = """printf '#ifndef LIBFT_H\\n# define LIBFT_H\\n# include <stddef.h>\\n\
 printf '#include "libft.h"\\n\\nsize_t\\tft_strlen(const char *s)\\n{\\n\\tsize_t\\ti;\\n\\n\\ti = 0;\\n\\twhile (s[i])\\n\\t\\ti++;\\n\\treturn (i);\\n}\\n' > ft_strlen.c
 printf '#include "libft.h"\\n#include <stdlib.h>\\n\\nchar\\t*ft_strdup(const char *s)\\n{\\n\\tchar\\t*copia;\\n\\tsize_t\\ti;\\n\\n\\tcopia = malloc(ft_strlen(s) + 1);\\n\\tif (!copia)\\n\\t\\treturn (NULL);\\n\\ti = 0;\\n\\twhile (s[i])\\n\\t{\\n\\t\\tcopia[i] = s[i];\\n\\t\\ti++;\\n\\t}\\n\\tcopia[i] = 0;\\n\\treturn (copia);\\n}\\n' > ft_strdup.c
 printf '#include "libft.h"\\n#include <stdlib.h>\\n\\nt_list\\t*ft_lstnew(void *content)\\n{\\n\\tt_list\\t*no;\\n\\n\\tno = malloc(sizeof(t_list));\\n\\tif (!no)\\n\\t\\treturn (NULL);\\n\\tno->content = content;\\n\\tno->next = NULL;\\n\\treturn (no);\\n}\\n' > ft_lstnew.c"""
-steps = ["make", "make", "make fclean", "make bonus", "make norm", "make clean", "make fclean", "make re", "make fclean"]
+steps = ["make", "make", "make fclean", "make bonus", "make norm", "make clean", "make fclean", "make re", "make fclean", "make", "touch clean fclean", "make fclean"]

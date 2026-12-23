@@ -26,6 +26,7 @@ filename = "broken_gnl.c"
 rank = "rank03"
 teaches = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
 requires = ["funcao", "array", "string"]
+leaks_fail = true
 allowed = ["read", "free", "malloc"]
 statement = """
 Assignment name : broken_GNL

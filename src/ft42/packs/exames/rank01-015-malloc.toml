@@ -360,11 +360,12 @@ filename = "join3.c"
 rank = "rank01"
 teaches = ["malloc", "string"]
 requires = ["ponteiro"]
-allowed = ["malloc"]
+leaks_fail = true
+allowed = ["malloc", "free"]
 statement = """
 Assignment name  : join3
 Expected files   : join3.c
-Allowed functions: malloc
+Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
 Escreve uma funcao que devolva uma string nova com as tres strings juntas, por
@@ -372,6 +373,9 @@ ordem.
 
 Qualquer uma delas pode ser `NULL` e conta como vazia. Devolve `NULL` se a
 alocacao falhar.
+
+Se pedires memoria de ajuda pelo caminho, liberta-a antes de devolver: so fica a
+string que devolves.
 
 O prototipo e:
 

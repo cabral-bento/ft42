@@ -479,7 +479,10 @@ that calls the subfolder's make to build it.
 With `all`, `clean` (which also cleans the subfolder) and `.PHONY`.
 
 Each `.c` gives a `.o` with the same name, in the same folder. The steps run
-`make`, `make`, `make clean` and `make fclean`.'''
+`make`, `make`, `make clean` and `make fclean`.
+
+At the end, we create two files called `clean` and `fclean` in the folder, and
+run `make fclean`: it still has to remove everything.'''
 hints = ['''The library is a **dependency** of the program: `$(NAME): $(OBJS) $(LIBFT)`.''', '''And it has its own rule, whose recipe is `$(MAKE) -C libft`.''', '''The library goes **after** the objects on the link line.''']
 explanation = '''
 It is the shape of every 42 project from `so_long` onwards: your code uses your
@@ -669,7 +672,10 @@ and `util.h`.
 
 **Write a Makefile that: includes `config.mk`, appends `-g3` with `ifdef DEBUG`,
 uses `-MMD -MP` with `-include` of the `.d` files, and builds `programa`.** With
-`clean`, `fclean` and `.PHONY`.'''
+`clean`, `fclean` and `.PHONY`.
+
+At the end, we create two files called `clean` and `fclean` in the folder, and
+run `make fclean`: it still has to remove everything.'''
 hints = ['''`include config.mk` at the top brings `CC`.''', '''`-include $(DEPS)` goes at the end, after the rules.''', '''`clean` has to delete the `.d` files too.''']
 explanation = '''
 It is the Makefile of a real project, with the three missing pieces: separate

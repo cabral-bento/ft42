@@ -9,7 +9,10 @@ The function `$(subst velho,novo,texto)` replaces every occurrence.
 **Write a Makefile with `SRCS = main.c util.c` and a target `mostrar` that
 prints the sources with `.c` replaced by `.o`, using `subst`.**
 
-The recipe is `@echo $(OBJS)`, and the target is `.PHONY`.'''
+The recipe is `@echo $(OBJS)`, and the target is `.PHONY`.
+
+We run `make mostrar` twice: before the second one, we create a file called
+`mostrar` in the folder.'''
 hints = ['''The form is `$(subst from,to,text)` — with no spaces after the commas.''', '''`OBJS = $(subst .c,.o,$(SRCS))`''']
 explanation = '''
 `subst` replaces text everywhere, without looking at patterns: it would replace
@@ -459,7 +462,10 @@ The folder has `main.c` and `util.c`.
 
 **Write a complete Makefile that: derives `OBJS` from `SRCS` with the short
 form, compiles each object with a pattern rule, and links `programa`.** With
-`all`, `clean`, `fclean`, `re` and `.PHONY`.'''
+`all`, `clean`, `fclean`, `re` and `.PHONY`.
+
+At the end, we create two files called `clean` and `fclean` in the folder, and
+run `make fclean`: it still has to remove everything.'''
 hints = ['''`OBJS = $(SRCS:.c=.o)` derives the list.''', '''The pattern rule `%.o: %.c` serves every object.''']
 explanation = '''
 It is the minimal Makefile of any 42 project, and the point is that the source
@@ -929,7 +935,10 @@ The folder has `src/main.c`, `src/util.c`, `src/parse/arg.c` and `inc/util.h`.
 - derives the `-I` flags from the header folders;
 - builds `programa`, with `all`, `clean`, `fclean`, `re` and `.PHONY`.
 
-No list of files written by hand.'''
+No list of files written by hand.
+
+At the end, we create two files called `clean` and `fclean` in the folder, and
+run `make fclean`: it still has to remove everything.'''
 hints = ['''`patsubst src/%.c,obj/%.o` keeps the structure: `src/parse/arg.c` → `obj/parse/arg.o`.''', '''`mkdir -p $(dir $@)` creates each object's subfolder.''', '''The headers go as a dependency of the pattern rule, so a new `.h` recompiles.''']
 explanation = '''
 The end of the concept: a Makefile where **no** file name is written by hand.

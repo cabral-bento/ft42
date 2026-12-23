@@ -145,7 +145,10 @@ Tip: make `$(LIBFT)` depend on `libft_build`, with `|` marking it as an
 order-only dependency.
 
 The program is called `programa`. Each `.c` gives a `.o` with the same name, in
-the same folder.'''
+the same folder.
+
+At the end, we create a file called `libft_build` in the folder, change a source in
+`libft/` and run `make libft_build`: it still has to rebuild the library.'''
 hints = ['''`|` separates normal dependencies from order-only ones.''', '''`$(LIBFT): | libft_build` — no recipe.''', '''`libft_build` goes into `.PHONY`.''']
 explanation = '''
     $(LIBFT): | libft_build
@@ -228,7 +231,10 @@ We will run `make`, `make fclean` and `make CFLAGS=` — all of them have to
 compile.
 
 The program is called `programa`. Each `.c` gives a `.o` with the same name, in
-the same folder.'''
+the same folder.
+
+At the end, `main.c` gets an unused parameter, and `make CFLAGS=` has to fail:
+that is what the three flags do.'''
 hints = ['''The keyword is `override`, before the variable's name.''', '''`override CFLAGS += -Wall -Wextra -Werror`''']
 explanation = '''
     override CFLAGS += -Wall -Wextra -Werror

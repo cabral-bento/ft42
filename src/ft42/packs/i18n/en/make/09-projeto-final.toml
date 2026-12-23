@@ -66,7 +66,11 @@ The folder has `src/main.cpp`, `src/Dog.cpp` and `inc/Dog.hpp`.
 
 The steps run `make`, `make`, `touch inc/Dog.hpp && make` and `make fclean`.
 
-The program is called `programa`.'''
+The program is called `programa`.
+
+We also run `make` with a `nullptr` in a source: that word does not exist in
+C++98, and `make` has to fail.'''
+cases = ["", "a nullptr, which C++98 refuses"]
 hints = ['''`-MMD -MP` works the same in C++, in `CXXFLAGS`.''', '''The pattern rule is `obj/%.o: src/%.cpp`.''']
 explanation = '''
 Automatic dependencies are **more** important in C++ than in C: a `.hpp` with a
@@ -281,7 +285,10 @@ are not lost, and `uname` to decide whether to add `-lm`.
 The steps run `make` and `make CC=cc`.
 
 The program is called `programa`. Each `.c` gives a `.o` with the same name, in
-the same folder. The steps also run `make fclean`.'''
+the same folder. The steps also run `make fclean`.
+
+At the end, `main.c` gets an unused parameter, and `make CFLAGS=` has to fail: the
+three flags are not lost.'''
 hints = ['''`?=` respects whoever already set it; `override +=` always appends.''', '''`uname` decides the system libraries.''']
 explanation = '''
 Three decisions that make a Makefile usable by other people:
@@ -367,7 +374,11 @@ The folder has `src/main.cpp`, `src/Animal.cpp`, `src/Dog.cpp` and
 The steps run `make`, `make`, `touch inc/Animal.hpp && make` and
 `make fclean`.
 
-The program is called `animais`.'''
+The program is called `animais`.
+
+We also run `make` with a `nullptr` in a source: that word does not exist in
+C++98, and `make` has to fail.'''
+cases = ["", "a nullptr, which C++98 refuses"]
 hints = ['''It is the same skeleton as the C Makefile, with `CXX`, `CXXFLAGS` and `.cpp`.''', '''`-std=c++98` and `-Iinc` in `CXXFLAGS`.''']
 explanation = '''
 The C++ Makefile is the C one with three names swapped — and that is what makes

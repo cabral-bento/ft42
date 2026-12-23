@@ -444,7 +444,7 @@ e não há que lembrar o nome da variável.
 """
 [[exercise.case]]
 setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
-steps = ["make", "make debug", "make fclean"]
+steps = ["make", "! grep -q debug_info main.o", "make debug", "grep -q debug_info main.o", "make fclean"]
 
 [[exercise]]
 id = "make/100"
@@ -934,6 +934,9 @@ Com `all`, `clean` (que também limpa a subpasta) e `.PHONY`.
 
 Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta. Os passos correm `make`,
 `make`, `make clean` e `make fclean`.
+
+No fim, criamos na pasta dois ficheiros chamados `clean` e `fclean`, e corremos
+`make fclean`: tem de apagar tudo na mesma.
 """
 solution = """NAME = programa
 CC = cc
@@ -1014,7 +1017,7 @@ fclean: clean
 .PHONY: all clean fclean
 FIM
 printf 'int ft_zero(void);\\n\\nint main(void)\\n{\\n\\treturn (ft_zero());\\n}\\n' > main.c"""
-steps = ["make", "make", "make clean", "make fclean"]
+steps = ["make", "make", "make clean", "make fclean", "make", "touch clean fclean", "make fclean"]
 
 [[exercise]]
 id = "make/111"
@@ -1346,6 +1349,9 @@ A pasta tem `config.mk` (com `CC = cc`), `main.c` (que inclui
 **Escreve um Makefile que: inclua o `config.mk`, acrescente `-g3` com `ifdef
 DEBUG`, use `-MMD -MP` com `-include` dos `.d`, e construa o `programa`.** Com
 `clean`, `fclean` e `.PHONY`.
+
+No fim, criamos na pasta dois ficheiros chamados `clean` e `fclean`, e corremos
+`make fclean`: tem de apagar tudo na mesma.
 """
 solution = """include config.mk
 
@@ -1403,7 +1409,7 @@ já não existir, e sem o `-MP` isso partia a compilação seguinte.
 setup = """printf 'CC = cc\\n' > config.mk
 printf '#ifndef UTIL_H\\n# define UTIL_H\\n#endif\\n' > util.h
 printf '#include "util.h"\\n\\nint main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
-steps = ["make", "make", "touch util.h", "make", "make fclean"]
+steps = ["make", "make", "touch util.h", "make", "make fclean", "make DEBUG=1", "grep -q debug_info main.o", "touch clean fclean", "make fclean"]
 
 [[exercise]]
 id = "make/119"

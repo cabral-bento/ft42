@@ -358,7 +358,10 @@ The folder has `main.c` and a subfolder `includes/` with `projeto.h`.
 `-I includes` with `+=`.**
 
 The program is called `programa`. Each `.c` gives a `.o` with the same name, in
-the same folder.'''
+the same folder.
+
+At the end, `main.c` gets an unused parameter, and `make main.o` has to fail: that
+is what the three flags do.'''
 hints = ['''Two lines: first `CFLAGS = ...`, then `CFLAGS += -I includes`.''']
 explanation = '''
     CFLAGS = -Wall -Wextra -Werror
@@ -489,7 +492,10 @@ The folder has `main.c`, `a.c` and `b.c`.
 `.PHONY`.
 
 We will run `make`, delete **only** `a.o` by hand, and run `make` again. Only
-`a.o` and `programa` should be rebuilt.'''
+`a.o` and `programa` should be rebuilt.
+
+At the end, we create two files called `clean` and `fclean` in the folder, and
+run `make fclean`: it still has to remove everything.'''
 hints = ['''It is the Makefile from exercise 030.''', '''If `b.o` is recompiled, there is an extra dependency somewhere.''']
 explanation = '''
 make treats a missing file as infinitely old: it has to be built. But only that

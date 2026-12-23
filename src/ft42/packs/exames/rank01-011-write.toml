@@ -602,6 +602,9 @@ args = []
 [[exercise.case]]
 args = ["z"]
 
+[[exercise.case]]
+args = ["AZaz09@[{"]
+
 [[exercise]]
 id = "exame/011-upper_case"
 title = "upper_case"
@@ -767,6 +770,9 @@ args = ["a", "b"]
 args = []
 [[exercise.case]]
 args = ["z"]
+
+[[exercise.case]]
+args = ["AZaz@[{"]
 
 [[exercise]]
 id = "exame/011-only_digits"

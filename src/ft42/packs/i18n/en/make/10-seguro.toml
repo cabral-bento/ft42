@@ -277,7 +277,10 @@ statement = '''
 - `all`, `clean`, `fclean` and `re`, and `.PHONY`.
 
 The steps run `make`, `make`, change the header, `make`, `make clean
-OBJ_DIR=`, and `make fclean`.'''
+OBJ_DIR=`, and `make fclean`.
+
+At the end, we create two files called `clean` and `fclean` in the folder, and
+run `make fclean`: it still has to remove everything.'''
 hints = ['''Combine the previous exercises: `|` for the folder, `$(error)` in `clean`.''', '''`-include` does not fail when the `.d` files do not exist yet.''', '''`-MP` adds empty rules for the headers: deleting one does not break make.''']
 explanation = '''
 It is the Makefile of a 42 project with the doors shut:
