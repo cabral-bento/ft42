@@ -681,10 +681,8 @@ class CRunner:
             )
 
         finding = self._compare(case, label, expected, got)
-        if finding is not None and got.queixa_se_do_espaco:
-            #: It went on after that: what failed is still what failed.
-            finding = replace(finding, why=(
-                f"{finding.why}\n{runner.sobre_o_espaco()[0]}").strip())
+        if finding is not None:
+            finding = replace(finding, why=runner.com_talvez(finding.why, got))
         return finding
 
     def _compare(

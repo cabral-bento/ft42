@@ -638,10 +638,10 @@ class ShellRunner:
                             f"{label} : ta commande a dépassé la limite "
                             "d'espace"),
                     evidence=student.result.stderr[-600:])
-            elif finding is not None and student.result.queixa_se_do_espaco:
+            elif finding is not None:
                 #: It went on after that: what failed is still what failed.
-                finding = replace(finding, why=(
-                    f"{finding.why} {runner.sobre_o_espaco()[0]}").strip())
+                finding = replace(finding, why=runner.com_talvez(
+                    finding.why, student.result))
             if finding is None and COUNTERPROOF \
                     and len(self.exercise.cases) == 1:
                 finding = self._counterproof(answer, case, label, workdir,

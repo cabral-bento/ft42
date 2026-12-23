@@ -745,6 +745,8 @@ def test_um_make_que_devia_recusar_e_nao_recusou_diz_isso(passo):
 # ===========================================================================
 
 def test_milhares_de_erros_nao_se_escrevem_todos(monkeypatch):
+    #: Other tests replace `runner.run`, and what `cc` is would stay as they left it.
+    cex._few_errors.cache_clear()
     registos = []
     compila = runner.compile_c
 

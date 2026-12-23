@@ -181,6 +181,31 @@ def sobre_o_espaco() -> tuple[str, str]:
     )
 
 
+def talvez_o_espaco(result: Result) -> str:
+    """What to add to a failure when only the program's own words speak of
+    space; empty when they do not, or when it is certain (`encheu`).
+
+    It is a guess: `/dev/full`, or an `echo` of the same words, says it too.
+    """
+    if result.encheu or not result.queixa_se_do_espaco:
+        return ""
+    return L("Pode ter passado o limite de espaço em disco: 256 MB por "
+             "ficheiro, 1 GB na pasta de trabalho, 256 MB em `/tmp`.",
+             "It may have gone over the disk space limit: 256 MB per file, "
+             "1 GB in the working folder, 256 MB in `/tmp`.",
+             "La limite d'espace disque a peut-être été dépassée : 256 Mo par "
+             "fichier, 1 Go dans le dossier de travail, 256 Mo dans `/tmp`.")
+
+
+def com_talvez(porque: str, result: Result) -> str:
+    """`porque`, the reason of a failure, with that guess after it, if any."""
+    talvez = talvez_o_espaco(result)
+    if not talvez or not porque:
+        return porque or talvez
+    ponto = "" if porque.rstrip().endswith((".", "!", "?")) else "."
+    return f"{porque.rstrip()}{ponto} {talvez}"
+
+
 @dataclass(frozen=True, slots=True)
 class Compilation:
     """The result of one compilation."""
@@ -318,6 +343,15 @@ def _parou_por_espaco(stdout: str, stderr: str) -> Result:
                   signal_name="XFSZ")
 
 
+def _mata_grupo(lider: int) -> None:
+    """Kills at once the group that `lider` leads; if it leads none, nothing."""
+    try:
+        if lider > 1 and os.getpgid(lider) == lider != os.getpgrp():
+            os.killpg(lider, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
 def _mata_filho(supervisor: int) -> None:
     """Kills the group of the answer that `ft42-jail` is running, and only it.
 
@@ -331,11 +365,20 @@ def _mata_filho(supervisor: int) -> None:
     except OSError:
         return
     for filho in map(int, filhos):
-        try:
-            if filho > 1 and os.getpgid(filho) == filho != os.getpgrp():
-                os.killpg(filho, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
-            continue
+        _mata_grupo(filho)
+
+
+def _abandona(supervisor: subprocess.Popen) -> None:
+    """Kills `ft42-jail` and the answer it runs, the answer first.
+
+    With the supervisor dead nobody knows whose the answer is: without `bwrap`
+    it went on writing, with no deadline. Stopped, it cannot start one now.
+    """
+    if supervisor.poll() is None:
+        supervisor.send_signal(signal.SIGSTOP)
+        _mata_filho(supervisor.pid)
+        _mata_grupo(supervisor.pid)
+        supervisor.kill()
 
 
 class _HelperUnavailable(Exception):
@@ -409,6 +452,9 @@ def _run_via_helper(
                 #: The helper inherits it and passes it on, so the binary does
                 #: not have to know about it.
                 preexec_fn=cerca,
+                #: The terminal gives a Ctrl-C to the whole group. The helper
+                #: died of it before ft42 could ask it which was the answer.
+                start_new_session=True,
             )
         except OSError as exc:
             raise _HelperUnavailable from exc
@@ -420,10 +466,10 @@ def _run_via_helper(
                     stdin.encode("utf-8", "replace")
                     if stdin is not None else b"", timeout=timeout + 15)
             except subprocess.TimeoutExpired as exc:
-                proc.kill()
+                _abandona(proc)
                 raise _HelperUnavailable from exc
-            except BaseException:  # Ctrl-C, as `subprocess.run` does
-                proc.kill()
+            except BaseException:  # Ctrl-C
+                _abandona(proc)
                 raise
         if proc.returncode == 2:  # the helper's own usage/bug error
             raise _HelperUnavailable
@@ -538,8 +584,14 @@ def run(
     except (OSError, FileNotFoundError) as exc:
         return Result(status=127, stdout="", stderr=str(exc))
 
-    with _Vigia(vigiada) as vigia:
-        return _espera(process, stdin, timeout, vigia.cheia)
+    try:
+        with _Vigia(vigiada) as vigia:
+            return _espera(process, stdin, timeout, vigia.cheia)
+    except BaseException:  # Ctrl-C: the answer has a session of its own
+        if process.poll() is None:
+            _mata_grupo(process.pid)
+            process.wait()
+        raise
 
 
 def _espera(process: subprocess.Popen, stdin: str | None,

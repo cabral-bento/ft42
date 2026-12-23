@@ -158,8 +158,8 @@ class StepResult:
     stderr: str = ""
     excedeu: bool = False
     """It wrote without end, and ft42 stopped it."""
-    sem_espaco: bool = False
-    """The system told it that the space ran out."""
+    sem_espaco: str = ""
+    """What to say when the system told it that the space ran out."""
     built: dict[str, str] = field(default_factory=dict)
     """What each file is, for the ones a compiler or `ar` made."""
 
@@ -277,7 +277,7 @@ def _run_steps(
                 signal=result.signal_name,
                 stderr=result.stderr,
                 excedeu=result.excedeu,
-                sem_espaco=result.queixa_se_do_espaco,
+                sem_espaco=runner.talvez_o_espaco(result),
                 built=after.built,
             )
         )
@@ -429,7 +429,7 @@ class MakeRunner:
             if finding is not None and got.sem_espaco and got.signal is None:
                 #: It went on after that: what failed is still what failed.
                 finding = replace(finding, why=(
-                    f"{finding.why}\n{runner.sobre_o_espaco()[0]}").strip())
+                    f"{finding.why}\n{got.sem_espaco}").strip())
             if finding is not None:
                 return finding
         return None

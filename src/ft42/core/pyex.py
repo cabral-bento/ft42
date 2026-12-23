@@ -27,7 +27,7 @@ import tempfile
 import types
 import typing
 import warnings
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import jail, runner
@@ -493,20 +493,18 @@ class PyRunner:
                 return report
 
             divergencia = self._diff(esperado, obtido)
-            if divergencia and obtido.queixa_se_do_espaco \
-                    and self._rebentou(obtido):
-                report.add(self._sem_espaco(obtido, caso))
-                return report
             if divergencia and self._rebentou(obtido) \
                     and not self._rebentou(esperado):
-                report.add(self._excepcao(obtido, caso))
+                achado = self._excepcao(obtido, caso)
+                report.add(replace(
+                    achado, why=runner.com_talvez(achado.why, obtido)))
                 return report
             if divergencia:
                 titulo, porque, prova = divergencia
                 report.add(Finding(
                     severity=Severity.FAIL,
                     title=f"{titulo}: {caso.label()}",
-                    why=porque,
+                    why=runner.com_talvez(porque, obtido),
                     fix=L("Corre o teu ficheiro à mão com estes argumentos e "
                         "compara linha a linha.",
                         "Run your file by hand with these arguments and compare line by "

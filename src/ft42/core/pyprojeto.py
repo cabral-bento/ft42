@@ -1131,8 +1131,7 @@ def fase_exemplos(ctx: Ctx) -> bool | None:
                           "Run it by hand with the example's input."),
                 ))
                 continue
-            if r.encheu or (rebentou and not caso.traceback
-                            and r.queixa_se_do_espaco):
+            if r.encheu:
                 porque, procura = runner.sobre_o_espaco()
                 ctx.report.add(Finding(
                     severity=Severity.FAIL,
@@ -1173,11 +1172,13 @@ def fase_exemplos(ctx: Ctx) -> bool | None:
                             f"{''.join(ultima)}",
                             f"{prefixo}`{descricao}` crashed: "
                             f"{''.join(ultima)}"),
-                    why=L("O subject: um programa que rebenta com uma "
+                    why=runner.com_talvez(L(
+                          "O subject: um programa que rebenta com uma "
                           "excepção não tratada é considerado não "
                           "funcional.",
                           "The subject: a program that crashes with an "
                           "unhandled exception is considered non-functional."),
+                          r),
                     fix=L("Trata a excepção com `try`/`except`, ou evita-a.",
                           "Handle the exception with `try`/`except`, or "
                           "avoid it."),
