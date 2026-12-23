@@ -174,7 +174,11 @@ which requires linking with `-lm`.
 using each in its place.**
 
 The program is called `programa`. Each `.c` gives a `.o` with the same name, in
-the same folder.'''
+the same folder.
+
+At the end, `main.c` gains an unused parameter, and `make main.o` has to fail:
+that is what the three flags do.
+'''
 hints = ['''`LDLIBS` goes on the link line, not the compile line.''', '''And it goes at the **end** of the line: `$(CC) $^ -o $@ $(LDLIBS)`''']
 explanation = '''
     $(NAME): $(OBJS)
@@ -312,7 +316,10 @@ The folder has `main.c`.
 We will run `make` and then `make CC=cc`, which has to give the same result.
 
 The program is called `programa`. Each `.c` gives a `.o` with the same name, in
-the same folder. The steps run `make`, `make fclean` and `make CC=cc`.'''
+the same folder. The steps run `make`, `make fclean` and `make CC=cc`.
+
+At the end, `CC=false make main.o` has to fail: the `CC` from outside wins over yours.
+'''
 hints = ['''`CC ?= cc` instead of `CC = cc`.''']
 explanation = '''
 make's assignment operators:

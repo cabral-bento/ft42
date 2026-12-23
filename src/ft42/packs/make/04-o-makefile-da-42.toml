@@ -22,6 +22,9 @@ Agora o verdadeiro. A pasta tem `libft.h` e cinco fontes: `ft_strlen.c`,
 
 Vamos correr `make` duas vezes, tocar num `.c`, correr outra vez, e por fim
 `make fclean`.
+
+No fim, criamos um ficheiro chamado `clean` na pasta e corremos `make clean`: tem
+de apagar os objectos na mesma.
 """
 solution = """NAME = libft.a
 CC = cc
@@ -158,7 +161,7 @@ int\tft_atoi(const char *s)
 \treturn (out);
 }
 FIM"""
-steps = ["make", "make", "touch ft_atoi.c", "make", "make fclean"]
+steps = ["make", "make", "touch ft_atoi.c", "make", 'test "$(ar t libft.a | grep -c [.]o)" = 5', "make fclean", "make", "touch clean", "make clean"]
 
 
 [[exercise]]
@@ -183,6 +186,9 @@ duas de bónus (`ft_lstnew.c`, `ft_lstsize.c`).
 - `.PHONY` inclui o `bonus`
 
 Vamos correr `make`, `make fclean` e `make bonus`.
+
+No fim, apagamos a biblioteca, criamos dois ficheiros chamados `bonus` e `clean`, e
+corremos `make bonus` e `make clean`: têm de trabalhar na mesma.
 """
 solution = """NAME = libft.a
 CC = cc
@@ -313,7 +319,7 @@ int\tft_lstsize(t_list *lst)
 \treturn (n);
 }
 FIM"""
-steps = ["make", "make fclean", "make bonus"]
+steps = ["make", 'test "$(ar t libft.a | grep -c [.]o)" = 2', "make fclean", "make bonus", 'test "$(ar t libft.a | grep -c [.]o)" = 4', "rm libft.a && touch bonus clean", "make bonus", "make clean"]
 
 
 [[exercise]]
@@ -927,6 +933,9 @@ subpasta `includes/` com `projeto.h`, e uma subpasta `libft/` com o seu Makefile
 
 Vamos correr `make` três vezes (as duas últimas não podem fazer nada), tocar no
 `projeto.h`, correr `make`, e por fim `make fclean`.
+
+No fim, criamos um ficheiro chamado `clean` na pasta e corremos `make clean`: tem
+de apagar os objectos na mesma.
 """
 solution = """NAME = programa
 CC = cc
@@ -1075,4 +1084,4 @@ re: fclean all
 
 .PHONY: all clean fclean re
 FIM"""
-steps = ["make", "make", "make", "touch includes/projeto.h", "make", "make fclean"]
+steps = ["make", "make", "make", "touch includes/projeto.h", "make", "make fclean", "make", "touch clean", "make clean"]

@@ -385,6 +385,9 @@ usando cada um no seu lugar.**
 
 O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
 pasta.
+
+No fim, o `main.c` ganha um parâmetro por usar, e `make main.o` tem de falhar: é o
+que as três flags fazem.
 """
 solution = """NAME = programa
 CC = cc
@@ -453,7 +456,7 @@ int main(void)
 \treturn (raiz(16) == 4 ? 0 : 1);
 }
 FIM"""
-steps = ["make", "make"]
+steps = ["make", "make", "rm main.o && echo 'int g(int n) { return (0); }' >> main.c", "make main.o 2>/dev/null"]
 
 
 [[exercise]]
@@ -711,6 +714,8 @@ Vamos correr `make` e depois `make CC=cc`, que tem de dar o mesmo resultado.
 
 O programa chama-se `programa`. Cada `.c` dá um `.o` com o mesmo nome, na mesma
 pasta. Os passos correm `make`, `make fclean` e `make CC=cc`.
+
+No fim, `CC=false make main.o` tem de falhar: o `CC` que vem de fora ganha ao teu.
 """
 solution = """NAME = programa
 CC ?= cc
@@ -770,7 +775,7 @@ int main(void)
 \treturn (0);
 }
 FIM"""
-steps = ["make", "make fclean", "make CC=cc"]
+steps = ["make", "make fclean", "make CC=cc", "make fclean", "CC=false make main.o 2>/dev/null"]
 
 
 [[exercise]]

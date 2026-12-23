@@ -693,7 +693,10 @@ compiling** (with `@echo` and `$<`), and whose link step prints
 
 The steps run `make` and `make fclean`.
 
-The program is called `programa`.'''
+The program is called `programa`.
+
+The messages count too: one for each `.c`, and the one of the link step.
+'''
 hints = ['''`@echo` prints without showing the command.''', '''`$<` is the source and `$@` is the target.''']
 explanation = '''
 Silencing the commands with `@` and printing your own messages is the aesthetic

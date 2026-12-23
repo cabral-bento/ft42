@@ -633,6 +633,9 @@ A pasta tem `main.c` e `util.c`.
 
 Vamos correr `make` **três vezes**. A segunda e a terceira não podem fazer
 absolutamente nada.
+
+No fim, criamos um ficheiro chamado `clean` na pasta e corremos `make clean`: tem
+de apagar os objectos na mesma.
 """
 solution = """NAME = programa
 CC = cc
@@ -705,7 +708,7 @@ int main(void)
 \treturn (0);
 }
 FIM"""
-steps = ["make", "make", "make"]
+steps = ["make", "make", "make", "touch clean", "make clean"]
 
 
 [[exercise]]
@@ -850,7 +853,7 @@ gerar o índice. O `s` faz isso, e é por isso que já não se vê `ranlib`.
 [[exercise.case]]
 setup = """printf 'int fa(void) { return (1); }\\n' > a.c
 printf 'int fb(void) { return (2); }\\n' > b.c"""
-steps = ["make", "make"]
+steps = ["make", "make", 'test "$(ar t libteste.a | grep -c [.]o)" = 2']
 
 
 [[exercise]]

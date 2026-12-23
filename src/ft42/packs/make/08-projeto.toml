@@ -1317,7 +1317,7 @@ teaches = ["make-projeto"]
 requires = ["make-projeto"]
 statement = """
 A pasta tem `main.c` com uma variável **não usada** — o que o
-`-Wextra -Werror` recusa.
+`-Wall -Werror` recusa.
 
 **Escreve um Makefile com as três flags obrigatórias.** O `make` tem de
 **falhar**: é esse o ponto.
@@ -1325,6 +1325,9 @@ A pasta tem `main.c` com uma variável **não usada** — o que o
 Os passos correm `make` (que falha) e um `ls`.
 
 Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
+
+Corremos também com um parâmetro por usar em vez da variável: esse, só o `-Wextra`
+o apanha.
 """
 solution = """NAME = programa
 CC = cc
@@ -1370,6 +1373,22 @@ aparece nenhum.
 setup = """printf 'int main(void)\\n{\\n\\tint\\tnao_usada;\\n\\n\\treturn (0);\\n}\\n' > main.c"""
 steps = ["make -s", "ls"]
 compare = ["effect", "status", "stdout"]
+
+[[exercise.case]]
+name = "um parâmetro por usar, que só o -Wextra apanha"
+setup = """cat > main.c <<'FIM'
+int por_usar(int n)
+{
+	return (0);
+}
+
+int main(void)
+{
+	return (por_usar(1));
+}
+FIM"""
+steps = ["make -s 2>/dev/null"]
+
 
 [[exercise]]
 id = "make/170"
@@ -1588,6 +1607,21 @@ printf '/* %s */\\n' "$(head -c 90 /dev/zero | tr '\\0' 'x')" >> main.c"""
 steps = ["make norm"]
 compare = ["effect", "status"]
 
+[[exercise.case]]
+name = "sem linhas compridas"
+setup = """touch libft.h
+printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make norm"]
+
+[[exercise.case]]
+name = "diz qual é o ficheiro"
+setup = """touch libft.h
+printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c
+printf '/* %090d */\\n' 0 >> main.c"""
+steps = ["make -s norm 2>/dev/null | grep -o 'main[.]c' | head -n 1"]
+compare = ["effect", "stdout"]
+
+
 [[exercise]]
 id = "make/173"
 title = "Um alvo com sanitizer"
@@ -1653,7 +1687,7 @@ sem reconstruir deixaria objectos normais ligados com o sanitizer, e o resultado
 """
 [[exercise.case]]
 setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
-steps = ["make", "make sanitize", "make fclean"]
+steps = ["make", "make sanitize", "grep -q __asan main.o", "make fclean"]
 
 [[exercise]]
 id = "make/174"

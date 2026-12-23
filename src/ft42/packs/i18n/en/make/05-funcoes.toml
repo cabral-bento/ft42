@@ -251,7 +251,11 @@ statement = '''
 **With `SRCS = src/main.c src/util.c`, print the objects in `obj/`** —
 `obj/main.o obj/util.o` — using a `patsubst` with a folder on both sides.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+We also run it with another list: `make mostrar SRCS='src/um.c src/dois.c'`.
+Only the output counts: silence the commands with `@`.
+'''
 hints = ['''`%` matches the middle part: `src/%.c` → `obj/%.o`.''', '''The short form `$(SRCS:.c=.o)` will not do: it only swaps the end.''']
 explanation = '''
 It is `patsubst` doing what the short form cannot: changing the folder and the
@@ -378,7 +382,12 @@ statement = '''
 
 The output is `valor` and an empty line.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+We also run `make mostrar C=outro`: there `C` has a value from the start, and both
+lines say `outro`.
+Only the output counts: silence the commands with `@`.
+'''
 hints = ['''`=` is recursive: it is only evaluated when the variable is **used**.''', '''`:=` is evaluated on the line where it is — and there `C` does not exist yet.''']
 explanation = '''
 `=` is **recursive**: it stores the text `$(C)` and expands it when someone uses
@@ -740,7 +749,12 @@ statement = '''
 **Write a target `mostrar` whose recipe sets a **shell** variable `x=ola` and
 prints it** — not a make variable.
 
-The output is `ola`. Tip: in a recipe, a shell variable is written with `$$`.'''
+The output is `ola`. Tip: in a recipe, a shell variable is written with `$$`.
+
+We also run `make mostrar x=outra`, which changes the make variable: the output is
+still `ola`.
+Only the output counts: silence the commands with `@`.
+'''
 hints = ['''make expands `$` first: for the shell to receive a `$`, you write two.''', '''And both instructions go on the **same** line, with `;` — each line is a new shell.''']
 explanation = '''
 Two make rules in a recipe:

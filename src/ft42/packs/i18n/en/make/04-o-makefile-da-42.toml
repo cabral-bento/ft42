@@ -17,7 +17,11 @@ Now the real one. The folder has `libft.h` and five sources: `ft_strlen.c`,
 - `clean`, `fclean`, `re` and `.PHONY`
 
 We will run `make` twice, touch a `.c`, run it again, and finally
-`make fclean`.'''
+`make fclean`.
+
+At the end, we create a file called `clean` in the folder and run `make clean`: it
+still has to delete the objects.
+'''
 hints = ['''It is the structure of exercise 030, but with `ar rcs` instead of linking.''', '''For the long list, use continuation with `\\` at the end of each line.''', '''`%.o: %.c $(HEADER)` so the header goes into the dependencies.''']
 explanation = '''
 This is the Makefile you hand in with libft. It is worth keeping: the structure
@@ -58,7 +62,11 @@ two bonus ones (`ft_lstnew.c`, `ft_lstsize.c`).
 - `clean` deletes the objects of all the sources
 - `.PHONY` includes `bonus`
 
-We will run `make`, `make fclean` and `make bonus`.'''
+We will run `make`, `make fclean` and `make bonus`.
+
+At the end, we delete the library, create two files called `bonus` and `clean`, and
+run `make bonus` and `make clean`: they still have to do their work.
+'''
 hints = ['''Two source lists and two object lists.''', '''`bonus` archives both lists; `$(NAME)` archives only the mandatory ones.''', '''`clean` has to delete the objects of both lists.''']
 explanation = '''
 Two separate lists, and `bonus` as a target of its own outside `all`.
@@ -308,7 +316,11 @@ Makefile.
 - `all`, `clean` (objects, deps and the subfolder), `fclean`, `re`, `.PHONY`
 
 We will run `make` three times (the last two must do nothing), touch
-`projeto.h`, run `make`, and finally `make fclean`.'''
+`projeto.h`, run `make`, and finally `make fclean`.
+
+At the end, we create a file called `clean` in the folder and run `make clean`: it
+still has to delete the objects.
+'''
 hints = ['''Combine what you did in exercises 045, 047 and 033.''', '''`-MMD` handles the header on its own: you do not need to declare it in the dependencies.''', '''`clean` has three things to delete: objects, deps, and the subfolder.''']
 explanation = '''
 This is the Makefile you will write from ft_printf onwards, and it holds up for

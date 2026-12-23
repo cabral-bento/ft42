@@ -525,6 +525,9 @@ A pasta tem `main.c` e **não** tem o ficheiro `author`.
 ficheiro `author` não existir** — usando `$(wildcard author)` na condição.
 
 O `make` tem de falhar sem compilar nada.
+
+Com o `author` lá, `make` constrói o `programa`. Cada `.c` dá um `.o` com o mesmo
+nome, na mesma pasta.
 """
 solution = """ifeq ($(wildcard author),)
 $(error falta o author)
@@ -571,6 +574,12 @@ dentro, e a avaliação começava por verificar se lá estava.
 setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
 steps = ["make"]
 compare = ["effect", "status"]
+
+[[exercise.case]]
+name = "com o author, constrói"
+setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c && touch author"""
+steps = ["make"]
+
 
 [[exercise]]
 id = "make/185"
@@ -1136,6 +1145,8 @@ Corre-o depois de um `make fclean`.
 
 As três linhas acabam em `fontes`, `header` e `sem .o`, por esta ordem: a
 primeira é `ok: fontes` ou `falta: fontes`.
+
+Corremos também sem o `libft.h`, e com um `.o` na pasta: aí sai com erro.
 """
 solution = """NAME = programa
 CC = cc
@@ -1196,6 +1207,21 @@ printf '#include "libft.h"\\n\\nint\\tutil(void)\\n{\\n\\treturn (0);\\n}\\n' > 
 printf '#include "libft.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn (util());\\n}\\n' > main.c"""
 steps = ["make verificar"]
 compare = ["effect", "status", "stdout"]
+
+[[exercise.case]]
+name = "sem o header"
+setup = """printf '#include "libft.h"\\n' | tee main.c > util.c
+"""
+steps = ["make verificar 2>/dev/null"]
+compare = ["effect", "status", "stdout"]
+
+[[exercise.case]]
+name = "com um objecto esquecido"
+setup = """printf '#include "libft.h"\\n' | tee main.c > util.c
+touch libft.h main.o"""
+steps = ["make verificar 2>/dev/null"]
+compare = ["effect", "status", "stdout"]
+
 
 [[exercise]]
 id = "make/193"
@@ -1668,12 +1694,19 @@ A pasta tem `src/main.c`, `src/util.c`, `inc/prog.h` e `libft/`
 - libft construída com `bonus` pelo sub-make e ligada **no fim**
 - `.DELETE_ON_ERROR:` e `MAKEFLAGS += --no-print-directory`
 - `all`, `clean` (recursivo), `fclean` (recursivo), `re`, `.PHONY`
-- um alvo `norm` que verifique as 80 colunas das fontes e dos headers
+- um alvo `norm` que verifique as 80 colunas das fontes e dos headers, e falhe se
+  alguma linha tiver mais
 
 Os passos correm `make`, `make`, `touch inc/prog.h && make`, `make norm`,
 `make -j4`, `make clean`, `make fclean` e `make re`.
 
 O programa chama-se `programa`.
+
+No fim, criamos um ficheiro chamado `clean` na pasta e corremos `make clean`: tem
+de apagar os objectos na mesma.
+
+Depois, `make norm` com uma linha comprida no `inc/prog.h`, e `make obj/main.o` com
+um parâmetro por usar no `src/main.c`: os dois têm de falhar.
 """
 solution = """NAME = programa
 CC = cc
@@ -1783,14 +1816,4 @@ FIM
 printf '#ifndef PROG_H\\n# define PROG_H\\n\\nint\\tutil(void);\\n\\n#endif\\n' > inc/prog.h
 printf '#include "prog.h"\\n#include "libft.h"\\n\\nint\\tutil(void)\\n{\\n\\tt_list\\t*no;\\n\\n\\tno = ft_lstnew(NULL);\\n\\tif (!no)\\n\\t\\treturn (1);\\n\\treturn ((int)ft_strlen(""));\\n}\\n' > src/util.c
 printf '#include "prog.h"\\n\\nint\\tmain(void)\\n{\\n\\treturn (util());\\n}\\n' > src/main.c"""
-steps = [
-  "make",
-  "make",
-  "touch inc/prog.h && make",
-  "make norm",
-  "make -j4",
-  "make clean",
-  "make fclean",
-  "make re",
-  "make fclean",
-]
+steps = ["make", "make", "touch inc/prog.h && make", "make norm", "make -j4", "make clean", "make fclean", "make re", "touch clean", "make clean", "make fclean", "printf '/* %090d */\\n' 0 >> inc/prog.h", "make norm 2>/dev/null", "echo 'int g(int n) { return (0); }' >> src/main.c", "make obj/main.o 2>/dev/null"]

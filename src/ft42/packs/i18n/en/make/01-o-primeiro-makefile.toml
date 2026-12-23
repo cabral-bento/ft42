@@ -69,7 +69,11 @@ The folder has a file `main.c` that prints a line.
 **Write a Makefile whose first target is called `programa` and compiles `main.c`
 into an executable called `programa`.**
 
-Use `cc -Wall -Wextra -Werror`.'''
+Use `cc -Wall -Wextra -Werror`.
+
+We also run `make` with a `main.c` that has an unused parameter: with the three
+flags, `make` has to fail.
+'''
 hints = ['''The target is called `programa` and the recipe is the compile line.''', '''`cc -Wall -Wextra -Werror main.c -o programa`''']
 explanation = '''
 Now the target's name is **the same** as the file it produces. This is not
@@ -84,6 +88,7 @@ The three flags are mandatory in every 42 project:
 
 The moulinette compiles with them. A project that only compiles without them
 fails.'''
+cases = ["", "a main.c with a warning, which the flags refuse"]
 
 [[exercise]]
 id = "make/004"
@@ -256,7 +261,11 @@ The folder has `main.c`.
 
 `all` has to be the first target.
 
-The program is called `programa`.'''
+The program is called `programa`.
+
+We also run `make` with a `main.c` that has an unused parameter: with the three
+flags, `make` has to fail.
+'''
 hints = ['''Three variables at the top, one per line.''', '''The recipe becomes `$(CC) $(CFLAGS) main.c -o $(NAME)`.''']
 explanation = '''
 `CC` and `CFLAGS` are conventional names, and it is worth using them: tools and
@@ -275,6 +284,7 @@ A convention you will always see:
 | `NAME` | the name of what is produced |
 | `SRCS` | the source files |
 | `OBJS` | the objects |'''
+cases = ["", "a main.c with a warning, which the flags refuse"]
 
 [[exercise]]
 id = "make/010"

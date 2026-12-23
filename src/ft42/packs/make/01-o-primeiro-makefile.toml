@@ -55,7 +55,7 @@ do ficheiro, que é o exercício seguinte.
 """
 
 [[exercise.case]]
-steps = ["make ola"]
+steps = ["make ola", "grep -qw ola ola.txt"]
 
 
 [[exercise]]
@@ -98,11 +98,11 @@ Regra prática: põe sempre o alvo que constrói o projeto em primeiro lugar.
 
 [[exercise.case]]
 name = "make sozinho corre o primeiro"
-steps = ["make"]
+steps = ["make", "grep -qx a a.txt"]
 
 [[exercise.case]]
 name = "e um alvo pedido pelo nome"
-steps = ["make segundo"]
+steps = ["make segundo", "grep -qx b b.txt"]
 
 
 [[exercise]]
@@ -118,6 +118,9 @@ A pasta tem um ficheiro `main.c` que imprime uma linha.
 `main.c` num executável chamado `programa`.**
 
 Usa `cc -Wall -Wextra -Werror`.
+
+Corremos também `make` com um `main.c` que tem um parâmetro por usar: com as três
+flags, o `make` tem de falhar.
 """
 solution = """programa:
 \tcc -Wall -Wextra -Werror main.c -o programa"""
@@ -150,6 +153,21 @@ int main(void)
 }
 FIM"""
 steps = ["make"]
+
+[[exercise.case]]
+name = "um main.c com um aviso, que as flags recusam"
+setup = """cat > main.c <<'FIM'
+int por_usar(int n)
+{
+	return (0);
+}
+
+int main(void)
+{
+	return (por_usar(1));
+}
+FIM"""
+steps = ["make 2>/dev/null"]
 
 
 [[exercise]]
@@ -313,7 +331,7 @@ qualquer ordem.
 """
 
 [[exercise.case]]
-steps = ["make", "make"]
+steps = ["make", "make", "grep -qx 1 dados.txt", "grep -qx pronto relatorio.txt"]
 
 
 [[exercise]]
@@ -446,6 +464,9 @@ A pasta tem `main.c`.
 O `all` tem de ser o primeiro alvo.
 
 O programa chama-se `programa`.
+
+Corremos também `make` com um `main.c` que tem um parâmetro por usar: com as três
+flags, o `make` tem de falhar.
 """
 solution = """NAME = programa
 CC = cc
@@ -485,6 +506,21 @@ int main(void)
 }
 FIM"""
 steps = ["make", "make"]
+
+[[exercise.case]]
+name = "um main.c com um aviso, que as flags recusam"
+setup = """cat > main.c <<'FIM'
+int por_usar(int n)
+{
+	return (0);
+}
+
+int main(void)
+{
+	return (por_usar(1));
+}
+FIM"""
+steps = ["make 2>/dev/null"]
 
 
 [[exercise]]

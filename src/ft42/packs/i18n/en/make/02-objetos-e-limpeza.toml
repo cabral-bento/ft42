@@ -287,7 +287,11 @@ The folder has `main.c` and `util.c`.
 `fclean`, `re`, `.PHONY`.
 
 We will run `make` **three times**. The second and third must do absolutely
-nothing.'''
+nothing.
+
+At the end, we create a file called `clean` in the folder and run `make clean`: it
+still has to delete the objects.
+'''
 hints = ['''If there is relink, look for a target whose name does not match the file created.''', '''An `all` without `.PHONY` can also cause surprises.''', '''Confirm that each rule's `-o` produces exactly the file named by the target.''']
 explanation = '''
 The three causes of relink, in order of frequency:

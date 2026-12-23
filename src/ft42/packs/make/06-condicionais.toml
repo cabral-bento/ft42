@@ -18,6 +18,9 @@ statement = """
 que o imprima.
 
 Corre com `make O=2 mostrar`: a saída é `rapido`.
+
+Corremos também `make mostrar` e `make O=3 mostrar`: a saída é `normal`.
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """ifeq ($(O),2)
 MODO = rapido
@@ -45,7 +48,7 @@ Sem espaços depois da vírgula: `ifeq ($(O), 2)` compara `$(O)` com ` 2`, e fal
 sempre.
 """
 [[exercise.case]]
-steps = ["make O=2 mostrar"]
+steps = ["make O=2 mostrar", "make mostrar", "make O=3 mostrar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -322,6 +325,9 @@ definido** e que construa o `programa`. Com `clean`, `fclean` e `.PHONY`.
 Os passos correm `make`, depois `make fclean`, depois `make DEBUG=1`.
 
 Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
+
+No fim, criamos um ficheiro chamado `clean` na pasta e corremos `make clean`: tem
+de apagar os objectos na mesma.
 """
 solution = """NAME = programa
 CC = cc
@@ -374,7 +380,7 @@ que o exercício seguinte existe.
 """
 [[exercise.case]]
 setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
-steps = ["make", "make fclean", "make DEBUG=1", "make fclean"]
+steps = ["make", "! grep -q debug_info main.o", "make fclean", "make DEBUG=1", "grep -q debug_info main.o", "touch clean", "make clean", "make fclean"]
 
 [[exercise]]
 id = "make/099"
@@ -1466,6 +1472,13 @@ número um de «undefined reference» a uma função que está mesmo lá.
 [[exercise.case]]
 setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
 steps = ["make", "make", "make fclean"]
+
+[[exercise.case]]
+name = "a linha do sistema"
+setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
+steps = ["make | sed -n '/^sistema:/p'"]
+compare = ["effect", "stdout"]
+
 
 [[exercise]]
 id = "make/120"

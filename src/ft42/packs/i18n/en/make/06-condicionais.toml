@@ -8,7 +8,11 @@ statement = '''
 `normal` in any other case**, with `ifeq`, and a target `mostrar` that prints
 it.
 
-Run with `make O=2 mostrar`: the output is `rapido`.'''
+Run with `make O=2 mostrar`: the output is `rapido`.
+
+We also run `make mostrar` and `make O=3 mostrar`: the output is `normal`.
+Only the output counts: silence the commands with `@`.
+'''
 hints = ['''The form is `ifeq ($(VAR),value)` … `else` … `endif`.''', '''`ifeq`, `else` and `endif` stay at the **margin**, with no TAB.''']
 explanation = '''
 `ifeq` compares text and lives at the margin: a line with a TAB is a recipe, and
@@ -160,7 +164,11 @@ that builds `programa`. With `clean`, `fclean` and `.PHONY`.
 
 The steps run `make`, then `make fclean`, then `make DEBUG=1`.
 
-Each `.c` gives a `.o` with the same name, in the same folder.'''
+Each `.c` gives a `.o` with the same name, in the same folder.
+
+At the end, we create a file called `clean` in the folder and run `make clean`: it
+still has to delete the objects.
+'''
 hints = ['''The `ifdef DEBUG` / `endif` block goes after the normal `CFLAGS`.''', '''Inside, `CFLAGS += -g3` appends without erasing the rest.''']
 explanation = '''
 It is the pattern of any project: one Makefile, two modes, no duplication. `make`
@@ -703,6 +711,7 @@ The real cases at 42 are three: MiniLibX (frameworks on Mac, X11 on Linux), `-lm
 And notice `$(LIBS)` at the end of the line: the linker reads from left to right,
 and a library before the objects that use it is silently discarded. It is the
 number one cause of "undefined reference" to a function that really is there.'''
+cases = ["", "the system line"]
 
 [[exercise]]
 id = "make/120"

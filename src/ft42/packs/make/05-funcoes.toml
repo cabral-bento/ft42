@@ -483,6 +483,9 @@ statement = """
 lados.
 
 Os passos correm `make mostrar`.
+
+Corremos também com outra lista: `make mostrar SRCS='src/um.c src/dois.c'`.
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = src/main.c src/util.c
 OBJS = $(patsubst src/%.c,obj/%.o,$(SRCS))
@@ -507,7 +510,7 @@ Com fontes em **várias** pastas, o `patsubst` com um prefixo fixo não chega, e
 forma é o `addprefix` com o `notdir` do exercício 056.
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", "make mostrar SRCS='src/um.c src/dois.c'"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -700,6 +703,10 @@ statement = """
 A saída é `valor` e uma linha vazia.
 
 Os passos correm `make mostrar`.
+
+Corremos também `make mostrar C=outro`: aí o `C` já tem valor desde o início, e as
+duas linhas dizem `outro`.
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """A = $(C)
 B := $(C)
@@ -731,7 +738,7 @@ A regra prática:
 A ordem das linhas num Makefile só importa por causa disto.
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", "make mostrar C=outro"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -1079,7 +1086,7 @@ sozinhas, que é o argumento a favor de nunca escrever uma lista duas vezes.
 setup = """printf 'int a(void);\\nint main(void)\\n{\\n\\treturn (a());\\n}\\n' > main.c
 printf 'int a(void)\\n{\\n\\treturn (0);\\n}\\n' > a.c
 printf 'int b(void)\\n{\\n\\treturn (0);\\n}\\n' > b.c"""
-steps = ["make", "make", "make fclean"]
+steps = ["make", "make", 'test "$(ar t libteste.a | grep -c [.]o)" = 2', "make fclean"]
 
 [[exercise]]
 id = "make/075"
@@ -1499,6 +1506,10 @@ statement = """
 **shell** `x=ola` e a imprima** — e não uma variável do make.
 
 A saída é `ola`. Dica: numa receita, a variável da shell escreve-se com `$$`.
+
+Corremos também `make mostrar x=outra`, que muda a variável do make: a saída continua
+a ser `ola`.
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """mostrar:
 \t@x=ola; echo $$x
@@ -1523,7 +1534,7 @@ continuar.
 É a causa de metade dos «o comando funciona no terminal e não no Makefile».
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", "make mostrar x=outra"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]

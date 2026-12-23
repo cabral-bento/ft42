@@ -222,7 +222,11 @@ The folder has `main.c` and does **not** have the file `author`.
 **Write a Makefile that stops when read, with `$(error falta o author)`, if the
 file `author` does not exist** — using `$(wildcard author)` in the condition.
 
-`make` has to fail without compiling anything.'''
+`make` has to fail without compiling anything.
+
+With `author` there, `make` builds `programa`. Each `.c` gives a `.o` with the same
+name, in the same folder.
+'''
 hints = ['''`$(wildcard author)` is empty when the file does not exist.''', '''`ifeq ($(wildcard author),)` is "the file does not exist".''']
 explanation = '''
 `wildcard` is the way to test whether a file exists **while reading** the
@@ -235,6 +239,7 @@ fail at the end.
 
 `author` is real: some old 42 projects required it with your login inside, and
 the evaluation started by checking it was there.'''
+cases = ["", "with author there, it builds"]
 
 [[exercise]]
 id = "make/185"
@@ -446,7 +451,11 @@ At the end it prints `problemas: N` and exits with `0` if N is zero.
 Run it after a `make fclean`.
 
 The three lines end in `fontes`, `header` and `sem .o`, in this order: the first
-is `ok: fontes` or `falta: fontes`.'''
+is `ok: fontes` or `falta: fontes`.
+
+We also run it without `libft.h`, and with a `.o` in the folder: there it exits with
+an error.
+'''
 hints = ['''`ls $(SRCS)` with its output silenced gives `0` only if they all exist; `$(HEADERS)` is checked the same way.''', '''`ls *.o` with errors silenced answers "are there objects?" through its exit code.''', '''The last line is a test: its code becomes the target's.''']
 explanation = '''
 It is the project's `doctor`, inside the Makefile — and it is the same as exercise
@@ -462,6 +471,7 @@ knowing before it.
 
 It is also exactly what `ft42 project` does — with the difference that it runs on
 an isolated copy and assigns the blame for each failure.'''
+cases = ["", "without the header", "with a forgotten object"]
 
 [[exercise]]
 id = "make/193"
@@ -664,12 +674,20 @@ The folder has `src/main.c`, `src/util.c`, `inc/prog.h` and `libft/` (with
 - libft built with `bonus` by the sub-make and linked **at the end**
 - `.DELETE_ON_ERROR:` and `MAKEFLAGS += --no-print-directory`
 - `all`, `clean` (recursive), `fclean` (recursive), `re`, `.PHONY`
-- a `norm` target that checks the 80 columns of the sources and headers
+- a `norm` target that checks the 80 columns of the sources and headers, and fails
+  if any line has more
 
 The steps run `make`, `make`, `touch inc/prog.h && make`, `make norm`,
 `make -j4`, `make clean`, `make fclean` and `make re`.
 
-The program is called `programa`.'''
+The program is called `programa`.
+
+At the end, we create a file called `clean` in the folder and run `make clean`: it
+still has to delete the objects.
+
+Then, `make norm` with a long line in `inc/prog.h`, and `make obj/main.o` with an
+unused parameter in `src/main.c`: both have to fail.
+'''
 hints = ['''It is the sum of exercises 150, 175, 187 and 190.''', '''libft is built with `bonus`, because the program uses the list functions.''', '''`norm` goes through the sources **and** the headers, and fails if it finds anything.''']
 explanation = '''
 The last exercise of the track. Two hundred exercises ago, the first one was a

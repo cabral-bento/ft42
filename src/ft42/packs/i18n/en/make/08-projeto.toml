@@ -495,7 +495,7 @@ it exists. They are all actions, none is a file.'''
 id = "make/169"
 title = '''The mandatory flags'''
 statement = '''
-The folder has `main.c` with an **unused** variable — which `-Wextra -Werror`
+The folder has `main.c` with an **unused** variable — which `-Wall -Werror`
 refuses.
 
 **Write a Makefile with the three mandatory flags.** `make` has to **fail**: that
@@ -503,7 +503,11 @@ is the point.
 
 The steps run `make` (which fails) and an `ls`.
 
-Each `.c` gives a `.o` with the same name, in the same folder.'''
+Each `.c` gives a `.o` with the same name, in the same folder.
+
+We also run it with an unused parameter instead of the variable: that one, only
+`-Wextra` catches.
+'''
 hints = ['''The three are `-Wall -Wextra -Werror`, in `CFLAGS`.''', '''`-Werror` turns any warning into an error: the compilation fails.''']
 explanation = '''
 The three flags are mandatory in every 42 project, and they are not decoration:
@@ -518,6 +522,7 @@ ignored warning.
 And that is why a Makefile with the flags only on **linking** is a Makefile that
 lies: warnings happen when compiling the objects, and without the flags there
 none appear.'''
+cases = ["", "an unused parameter, which only -Wextra catches"]
 
 [[exercise]]
 id = "make/170"
@@ -601,6 +606,7 @@ Three shell details inside a Makefile: the `$$` for shell variables, the
 backslashes at the end to join the lines into one shell, and the `exit $$erro`
 that makes the target fail — because a checking target that does not fail is
 useless in an automated system.'''
+cases = ["", "no long lines", "it says which file it is"]
 
 [[exercise]]
 id = "make/173"

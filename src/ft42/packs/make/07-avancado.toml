@@ -1467,6 +1467,8 @@ antes de compilar** (com `@echo` e `$<`), e cuja ligação imprima
 Os passos correm `make` e `make fclean`.
 
 O programa chama-se `programa`.
+
+As mensagens também contam: uma por cada `.c`, e a da ligação.
 """
 solution = """NAME = programa
 CC = cc
@@ -1517,7 +1519,8 @@ que deve.
 [[exercise.case]]
 setup = """printf 'int b(void);\\n\\nint main(void)\\n{\\n\\treturn (b());\\n}\\n' > a.c
 printf 'int b(void)\\n{\\n\\treturn (0);\\n}\\n' > b.c"""
-steps = ["make", "make fclean"]
+steps = ["make | grep '^\\[' | sort", "make fclean > /dev/null"]
+compare = ["effect", "status", "stdout"]
 
 [[exercise]]
 id = "make/148"
