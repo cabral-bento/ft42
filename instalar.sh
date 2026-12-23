@@ -43,8 +43,8 @@ done
 if [ ${#recomendado[@]} -gt 0 ]; then
 	echo "Recommended, not required: ${recomendado[*]}"
 	echo "  sudo apt install $(printf '%s ' "${recomendado[@]}" | sed 's/bwrap/bubblewrap/')"
-	echo "  (bubblewrap isolates the answers that run: without it, an"
-	echo "   'rm -rf ~' in an exercise reaches your home folder)"
+	echo "  (bubblewrap isolates the code that runs: without it, code that"
+	echo "   wants to can write outside its folder, in your home too)"
 	echo
 fi
 

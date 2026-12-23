@@ -19,13 +19,14 @@ on one idea: **never blame correct code**. Every verdict says whose fault it is
 (your code, the test, the exercise or the environment) and never pins it on you
 when the problem is not yours.
 
-**838 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · 779 tests (2,167 cases)**
+**838 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 3,500 test cases**
 
 ## Contents
 
 - [Highlights](#highlights)
 - [Installation](#installation)
 - [Quick start](#quick-start)
+- [Where your answers are](#where-your-answers-are)
 - [What a verdict looks like](#what-a-verdict-looks-like)
 - [Commands](#commands)
 - [Content](#content)
@@ -141,14 +142,39 @@ solutions; you only move on when you pass.
 
 The screen always shows the file to write in, the level, the time left and the
 hour it ends. You write in your own editor (`e` opens it), save, and `enter`
-grades. Each exam keeps its answers in a folder of its own,
-`~/ft42-rendu/exam-1/` and so on, and what you wrote while practising is never
-used.
+grades. Each exam keeps its answers in a folder of its own, `exam-1/` and so on,
+inside [the folder of your answers](#where-your-answers-are), and what you wrote
+while practising is never used.
 
 The clock does not stop when you quit: run `ft42` again and `enter` goes back to
 the exam. To end it early, type `finish`, and then `y`. The library stays closed
 until the exam is over. The format is approximate, because 42 does not publish
 the official one.
+
+## Where your answers are
+
+- If you cloned ft42 inside your home folder: in `work/`, inside the clone.
+- Otherwise (a clone somewhere else, or an install from a release): in
+  `~/ft42-rendu`.
+- If you already had answers in `~/ft42-rendu`, they stay there. The menu asks
+  you once whether you want to move to `work/`.
+
+To see the folder or change it, open `ft42` and choose `9` (Settings), then `3`
+(Folder). Changing copies your answers and checks the copies; the old folder is
+never deleted. During an exam the folder does not change.
+
+**Deleting the clone deletes the answers in `work/`, and so does
+`git clean -ffdx`.** (`git pull` and `git clean -fdx` leave them alone.) Before
+you do either, choose "in your home" on that same screen, or copy the folder
+yourself, from inside the clone:
+
+```bash
+cp -r work ~/ft42-answers
+```
+
+Your progress is apart, in `~/.ft42`. [USAGE.md](USAGE.md) says what else is
+good to know about your data, about running other people's code, and about what
+to expect from ft42.
 
 ## What a verdict looks like
 
@@ -213,7 +239,7 @@ the `language` command.
 | Command | What it does |
 |---|---|
 | `ft42 drill` | practise exams in a folder, statement and answer in your editor |
-| `ft42 drill --watch` · `--review` · `--weak` · `--random` | grade on save · review · train weak spots · shuffle |
+| `ft42 drill --watch` · `--review` · `--weak` · `--random` | grade on save · do again, from an empty file, what you solved days ago · train weak spots · shuffle |
 | `ft42 exam --minutes 180 --rank 02` | the [timed exam](#the-timed-exam), on the screen the menu opens; the other ranks open what there is to train |
 | `ft42 drill --grade` · `--status` | grade the exercise you are at, in an exam too · where you are |
 
@@ -251,8 +277,8 @@ the `language` command.
 | **exams** | 201 | 2–5 | C oracle: your `.c` built with the reference's `main`, forbidden functions via `nm`, and a **sanitizer** pass |
 | **Python** | 212 | 4–5 | oracle in separate processes; syntax via `ast.parse`, forbidden imports by structure |
 
-Each exercise has a statement and a reference solution, which appears after three
-failed attempts. All but the 70 exam exercises of ranks 02 to 06 also have hints
+Each exercise has a statement and a reference solution, which you can ask to see
+after three failed attempts. All but the 70 exam exercises of ranks 02 to 06 also have hints
 that get more concrete after each failure, and an explanation.
 
 The **24 project contracts** cover the five shapes of the C projects (libft,
@@ -357,6 +383,7 @@ and whether seccomp is on. How to build them is under
 
 | Document | What is inside |
 |---|---|
+| [USAGE.md](USAGE.md) | using ft42 well: what to expect, your data, other people's code |
 | [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) | design, attribution and the testers from the inside |
 | [docs/CONTENT.md](docs/CONTENT.md) | the content plan, batch by batch |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | overall plan and risk log |
@@ -372,7 +399,7 @@ python3 -m pytest                         # the whole suite (takes a few minutes
 python3 -m pytest tests/test_jail.py -q   # one file
 ```
 
-There are 779 test functions (2,167 cases with parametrization); half of them
+There are over 3,500 test cases; half of them
 compile and run real code. Tests that need a missing tool (`bwrap`, `valgrind`,
 `norminette`) or local projects skip themselves.
 

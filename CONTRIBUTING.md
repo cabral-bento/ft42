@@ -4,6 +4,21 @@ Thanks for your interest. ft42 is a tool for people going through the 42
 curriculum, and it grows with the people who use it. This page explains how to
 get the project running, how to test it, and what is expected of a pull request.
 
+## Reporting an error
+
+If ft42 fails an answer you believe is right, or something else goes wrong, open
+an [issue on GitHub](https://github.com/cabral-bento/ft42/issues) with:
+
+- the version: the first line of `ft42 --version`;
+- the identifier of the exercise, such as `shell/022`, or the name of the
+  project;
+- your answer, and what ft42 said;
+- the output of `ft42 doctor`.
+
+The page is public: take out names, passwords and personal paths first.
+
+If it is a security problem, do not open an issue: see [Security](#security).
+
 ## Getting it running
 
 You only need the **Python 3.10+** standard library. There are no runtime
@@ -12,7 +27,7 @@ dependencies.
 ```bash
 git clone https://github.com/cabral-bento/ft42.git
 cd ft42
-./instalar.sh        # creates an `ft42` alias; copies nothing
+./instalar.sh        # links ~/.local/bin/ft42 to this folder
 ft42 doctor          # tells you what you have and what is missing (bwrap, cc, make, ...)
 ```
 
@@ -22,10 +37,8 @@ Alternatively, for development, an editable install with `pip`:
 pip install -e .     # installs the `ft42` command pointing at this folder
 ```
 
-> Note: use the **editable** install (`-e`). The content packs live in `packs/`,
-> next to the code, and are found relative to the repository folder — a plain
-> `pip install .` (non-editable) does not yet bundle them. See the open
-> packaging issue.
+> Note: use the **editable** install (`-e`). A plain `pip install .` works too,
+> but it is a copy: it does not see the changes you make in the repository.
 
 ## Running the tests
 

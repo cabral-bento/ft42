@@ -700,6 +700,9 @@ def build_parser() -> argparse.ArgumentParser:
                       "Sem argumentos, abre o menu.",
                       "Practice and testing for the 42 curriculum. "
                       "With no arguments, opens the menu."),
+        epilog=L("Usar bem o ft42: ", "Using ft42 well: ",
+                 "Bien utiliser ft42 : ")
+        + "https://github.com/cabral-bento/ft42/blob/main/USAGE.md",
     )
     parser.add_argument("--db", type=Path, default=None,
                         help=L("ficheiro de progresso alternativo", "an alternative progress file"))

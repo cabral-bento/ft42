@@ -20,7 +20,7 @@ labels: bug
 
 ## Environment
 
-<!-- Paste the output of `ft42 doctor` and `ft42 --versao`. -->
+<!-- Paste the output of `ft42 doctor` and `ft42 --version`. -->
 
 ```
 ```
