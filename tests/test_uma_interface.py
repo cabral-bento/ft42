@@ -268,6 +268,22 @@ def test_durante_o_exame_nem_o_treino_mostra_a_solucao(
     assert f"{sim} mostra-a" not in texto(recusa)
 
 
+def test_o_exame_da_pasta_habitual_conta_noutra_pasta(
+        abre_ctx, tmp_path):  # noqa: F811
+    """`drill --dir` elsewhere, with an exam running: no solution, no library."""
+    ctx = abre_ctx()
+    treino = ctx.by_id["make/002"]
+    for _ in range(9):
+        ctx.progress.record(treino.id, passed=False)
+    prova.Prova.comeca(ctx, ctx.pasta, "02", 60)
+    ctx.dir = tmp_path / "outra"
+    assert ctx.prova is None
+    pista, sim = LETRAS[Act.HINT], LETRAS[Act.CONFIRM]
+    _, recusa, nada = desenha(ctx, screens.abre(ctx, treino), [pista, sim])
+    assert "não se mostram soluções" in texto(recusa), texto(recusa)
+    assert screens._sem_biblioteca(ctx)
+
+
 def test_no_exame_as_palavras_e_o_finish(abre_ctx):  # noqa: F811
     ctx = abre_ctx()
     prova.Prova.comeca(ctx, ctx.pasta, "02", 60)

@@ -277,6 +277,15 @@ class Context:
         prova = em_curso(self, self.pasta)
         return None if prova is None or prova.expirou else prova
 
+    @property
+    def sem_ajuda(self) -> bool:
+        """An exam is running, here or in the usual folder: no solutions and no
+        library. With `--dir`, the one in the usual folder went unnoticed."""
+        if self.prova is not None:
+            return True
+        prova = em_curso(self, trabalho.usual())
+        return prova is not None and not prova.expirou
+
     def status(self) -> str:
         """The right side of the header, and the only part of a screen that
         never scrolls: while an exam runs, how much of it is left."""

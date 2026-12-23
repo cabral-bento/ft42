@@ -647,7 +647,7 @@ def _sem_solucao() -> str:
 
 def _sem_biblioteca(ctx) -> str:
     """Why the library does not open now; empty when it does."""
-    if ctx.prova is None:
+    if not ctx.sem_ajuda:
         return ""
     return L("Durante o exame não há biblioteca, como na escola. Abre outra "
              "vez quando ele acabar.",
@@ -1024,7 +1024,7 @@ class Exercise(nav.Base):
     def draw(self, ctx, canvas: Canvas) -> None:
         falhou = self.report is not None and not self.report.resolvido
         self._cartao(ctx, canvas)
-        if self.pedida and ctx.prova is None:
+        if self.pedida and not ctx.sem_ajuda:
             self._solucao(ctx, canvas)
         if falhou:
             canvas.blank()
@@ -1289,7 +1289,7 @@ class Exercise(nav.Base):
         guia = rendu.orienta(ctx, self.exercise)
         dita = L("pista: ", "hint: ", "indice : ") + guia.hint \
             if guia.hint else ""
-        if guia.reveals_solution and ctx.prova is not None:
+        if guia.reveals_solution and ctx.sem_ajuda:
             #: Even of another exercise: the exam may still draw it.
             return nav.stay("\n\n".join(filter(None, (dita, _sem_solucao()))))
         if guia.reveals_solution:
@@ -1312,7 +1312,7 @@ class Exercise(nav.Base):
             "Plus d'indices. Essaie une réponse."), quando)))
 
     def _mostra_a_solucao(self, ctx) -> nav.Step:
-        if ctx.prova is not None:
+        if ctx.sem_ajuda:
             return nav.stay(_sem_solucao())  # it began in another terminal
         rendu.viu_a_solucao(ctx, self.exercise)
         self.revealed = self.pedida = True
@@ -1588,7 +1588,7 @@ class Exercise(nav.Base):
 
     def _falhou(self, ctx) -> str:
         """After an answer that did not pass: what there is to say about it."""
-        if self.revealed or ctx.prova is not None \
+        if self.revealed or ctx.sem_ajuda \
                 or not rendu.orienta(ctx, self.exercise).reveals_solution:
             return ""
         self.revealed = True

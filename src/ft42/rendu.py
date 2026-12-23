@@ -829,9 +829,9 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
             canvas.blank().text(L("**pista:** ", "**hint:** ",
                                   "**indice :** ") + guia.hint, indent="  ")
         canvas.blank().text(L(
-            f"Corrige `{alvo.name}` e volta a correr `grademe`.",
-            f"Fix `{alvo.name}` and run `grademe` again.",
-            f"Corrige `{alvo.name}` et relance `grademe`."), indent="  ")
+            f"Corrige `{alvo.name}` e corrige outra vez.",
+            f"Fix `{alvo.name}` and grade it again.",
+            f"Corrige `{alvo.name}` et corrige encore."), indent="  ")
     if not gravado:
         canvas.blank().text(nao_gravou(ctx.progress.path), indent="  ")
     canvas.blank()
