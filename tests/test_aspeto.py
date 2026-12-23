@@ -279,3 +279,38 @@ def test_seis_linhas_de_enunciado_em_mediana(ctx):
                  if getattr(e, "filename", "")]
     assert len(com_texto) > 600
     assert statistics.median(com_texto) >= 6
+
+
+def test_o_erro_nao_se_diz_duas_vezes(ctx):
+    """The card has it at the top; the report under it adds only what is new."""
+    from ft42.core.verdict import Finding, Report, Severity
+
+    ex = ctx.by_id["make/001"]
+
+    def ecra(**campos) -> str:
+        s = screens.abre(ctx, ex)
+        s.report = Report(target=ex.id, total_cases=1, findings=[Finding(
+            severity=Severity.FAIL, title="caso 1", **campos)])
+        canvas = ctx.canvas()
+        s.draw(ctx, canvas)
+        return canvas.render()
+
+    curto = ecra(why="Esperava que criou ola.txt.", fix="Vê a receita.",
+                 evidence="echo ola")
+    assert curto.count("Esperava que criou") == 1, curto
+    assert curto.count("Vê a receita.") == 1
+    uma = ecra(why="", fix="", evidence="esperado:\nazul\n--- obtido:\nverde")
+    assert (uma.count("azul"), uma.count("verde")) == (1, 1), uma
+    #: What the card cuts or leaves out is still said whole.
+    varias = ecra(why="", fix="",
+                  evidence="esperado:\nazul\nrosa\n--- obtido:\nverde\nrosa")
+    assert varias.count("azul") == 2 and "rosa" in varias, varias
+    longa = "z" * 200
+    assert ecra(why="", fix="", evidence=f"esperado:\n{longa}\n--- obtido:\nb"
+                ).count("esperado") == 2
+
+
+def test_sair_de_um_tema_pintado_limpa_sem_a_cor_dele(ctx, capsys, monkeypatch):
+    monkeypatch.setattr("ft42.ui.terminal.interativo", lambda: True)
+    ctx.canvas().text("ola").show()
+    assert capsys.readouterr().out.startswith("\x1b[0m")

@@ -898,5 +898,7 @@ class Canvas:
         from .terminal import LIMPAR, interativo
 
         if clear and (self.palette.enabled or interativo()):
-            print(self.palette.base + LIMPAR, end="")
+            #: The reset first: the terminal clears with the colour it has, and
+            #: leaving a painted theme kept its background in patches.
+            print("\x1b[0m" + self.palette.base + LIMPAR, end="")
         print(self.render())

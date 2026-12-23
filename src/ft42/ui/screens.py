@@ -2112,7 +2112,8 @@ def _primeiro_erro(finding, largura: int) -> list[str]:
 
 def _draw_report(ctx, canvas: Canvas, report: Report,
                  titulo: bool = True) -> None:
-    """The first finding, whole. Without `titulo`, the card has it already."""
+    """The first finding, whole. Without `titulo`, the card is above: it has the
+    title already, and what it shows whole is not said again."""
     #: `resolvido` and not `ok`: with the reference not compiling, `ok` is true
     #: (nothing blames the student) and the screen said «✔ correct 0/0 cases»
     #: to someone who had not even been evaluated. It is the exercise's finding
@@ -2127,6 +2128,12 @@ def _draw_report(ctx, canvas: Canvas, report: Report,
 
     for finding in report.sorted_findings():
         nome = torna_visivel(finding.title)
+        cartao = [] if titulo else _primeiro_erro(finding, canvas.width - 3)
+
+        def dito(texto: str, no_cartao=" ".join(" ".join(cartao).split())
+                 ) -> bool:
+            return " ".join(texto.split()) in no_cartao
+
         if not titulo:
             pass
         elif finding.fault.blames_student:
@@ -2136,12 +2143,12 @@ def _draw_report(ctx, canvas: Canvas, report: Report,
                 ctx.palette.bold("⚠ " + nome))
                 + ctx.palette.grey(f"  [{culpa(finding.fault)}]"))
         #: Neutralized too: the shell's quote what the command wrote.
-        if finding.why:
+        if finding.why and not dito(torna_visivel(finding.why)):
             canvas.text(torna_visivel(finding.why), indent="    ")
         if finding.fix:
             for line in reflow(torna_visivel(finding.fix), canvas.width,
                                "    "):
-                canvas.raw(ctx.palette.grey(line))
+                canvas.raw(line)
         if "--- obtido:" in finding.evidence:
             #: The evidence carries a program's output: the escape sequences are
             #: neutralized before going to the terminal (see V3).
@@ -2154,6 +2161,12 @@ def _draw_report(ctx, canvas: Canvas, report: Report,
                 expected = resto
                 for line in reflow(contexto.strip(), canvas.width, "    "):
                     canvas.raw(ctx.palette.grey(line))
+            um_so = [p.replace("esperado:", "").strip("\n") for p in
+                     (expected, got)]
+            if cartao and not any("\n" in p for p in um_so) and [
+                    linha.split(maxsplit=1)[1:] for linha in cartao] == [
+                    [p.strip()] for p in um_so]:
+                break  # one line each, and the two are in the card, whole
             canvas.raw("    " + ctx.palette.grey(L("esperado:", "expected:",
                                                    "attendu :")))
             for line in expected.replace("esperado:", "").strip().splitlines()[:5]:
@@ -2165,8 +2178,10 @@ def _draw_report(ctx, canvas: Canvas, report: Report,
             for line in shown:
                 canvas.raw("      " + ctx.palette.red(line))
         elif finding.fault.blames_student:
-            for line in _linhas_da_prova(finding, canvas.width - 6):
-                canvas.raw("      " + ctx.palette.red(line))
+            linhas = _linhas_da_prova(finding, canvas.width - 6)
+            if not all(map(dito, linhas)):
+                for line in linhas:
+                    canvas.raw("      " + ctx.palette.red(line))
         break  # one error at a time; more does not help learning
 
 
