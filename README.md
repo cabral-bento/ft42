@@ -399,7 +399,7 @@ python3 -m pytest                         # the whole suite (takes a few minutes
 python3 -m pytest tests/test_jail.py -q   # one file
 ```
 
-There are over 3,500 test cases; half of them
+There are over 3,500 test cases; many of them
 compile and run real code. Tests that need a missing tool (`bwrap`, `valgrind`,
 `norminette`) or local projects skip themselves.
 
