@@ -115,8 +115,23 @@ ft42 project          # evaluate the project in the current folder
 ft42 list             # every exercise, with ✔ for the ones you have done
 ```
 
-On any screen: `enter` continues, `v` goes back, `/` searches, `?` helps, `q`
-quits; arrows and numbers navigate.
+The keys are English initials, the same in the three languages. On any screen:
+
+| Key | What it does |
+|---|---|
+| `enter` | the main action of the screen: continue, open, grade |
+| `b` | back one level (also `←` and `Esc`) |
+| `m` | the menu |
+| `n` / `p` | next and previous page, when something does not fit |
+| `/` | search: `/pipe` goes straight there |
+| `?` | the keys of the screen you are on |
+| `q` | quit |
+
+Arrows and numbers choose from a list. An exercise adds `e` (open it in your
+editor), `h` (hint, and after three failures the solution, if you say `y`), `s`
+(skip), `l` (library) and `k` (I know this). A list adds `f` (filter), and a
+project `t` (how to test it). Whatever ends or marks something asks first, and
+only `y` is a yes.
 
 ## The timed exam
 
@@ -131,8 +146,9 @@ grades. Each exam keeps its answers in a folder of its own,
 used.
 
 The clock does not stop when you quit: run `ft42` again and `enter` goes back to
-the exam. `t`, pressed twice, ends it. The format is approximate, because 42
-does not publish the official one.
+the exam. To end it early, type `finish`, and then `y`. The library stays closed
+until the exam is over. The format is approximate, because 42 does not publish
+the official one.
 
 ## What a verdict looks like
 

@@ -143,16 +143,17 @@ who came in to do a specific thing could not. The warning moved **inside** the
 exercise, next to the statement:
 
 ```
-  ↑ warning  this usually comes after: pointers, malloc, strings. b opens the
-             concept page, j says you already know — and nobody stops you from
-             doing it now.
+  ↑ note     this usually comes after: pointers, malloc, strings. l opens the
+             concept's page, k says you already know it — and nothing stops you
+             from doing it now.
 ```
 
 The mark in the listings is `↑` ("comes above where you are"), not a padlock: a
 padlock would draw a wall where there is none.
 
-`j` — and, outside the app, `ft42 declare makefile` or `ft42 declare
---level 2` — declares what you already know: it removes the warning, adjusts the
+`k` — and, outside the app, `ft42 declare makefile` or `ft42 declare
+--level 2` — declares what you already know. The key says what it is going to
+mark and waits for a `y`. It removes the warning, adjusts the
 ladder and changes what `enter` suggests next. Declarations are saved, pull in
 prerequisites (declaring pointers implies variables) and are undone with
 `--forget`.
@@ -176,8 +177,8 @@ else:
 ```
 
 Once only: after choosing, the screen is **replaced** by the menu instead of
-staying beneath it (otherwise `i` would come back here forever). You change it
-whenever you want, through the menu's *Language* option or the library's `l`.
+staying beneath it (otherwise `m` would come back here forever). You change it
+whenever you want, through the menu's *Language* option.
 
 Honesty: the **library** is in all three languages; the exercise **statements**
 are in Portuguese. The screen says so.

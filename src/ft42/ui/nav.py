@@ -1,18 +1,18 @@
 """Navigation stack.
 
 The old CLI had no "back": leaving an exercise ended the session. Here navigation
-is a stack, so `v` works from any depth and `i` goes back home — and no screen
-can be a dead end.
+is a stack, so going back works from any depth, as does going to the menu — and
+no screen can be a dead end.
 
 The invariant that matters, and that a test checks from each screen: from
-anywhere, pressing `v` as many times as needed always reaches home.
+anywhere, going back as many times as needed always reaches home.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Callable, Protocol
 
 from . import keys
 from .screen import Canvas
@@ -35,11 +35,25 @@ class Outcome(Enum):
 
     It is what the language choice needs: it is the **first** screen for a
     newcomer, and after choosing it should not stay beneath the menu — otherwise
-    `i` (home) went back to the language choice forever.
+    going home went back to the language choice forever.
     """
     HOME = auto()
     """Go back home, emptying the stack."""
     QUIT = auto()
+
+
+@dataclass(frozen=True, slots=True)
+class Pergunta:
+    """What is done only if the very next key is the one that says yes.
+
+    The loop keeps it, and not the screen: with any other key, on any screen,
+    it is forgotten, and nothing happens because of a yes given to a question
+    that is no longer in sight.
+    """
+
+    rotulo: str
+    """What saying yes does, for the key bar. A catalog key."""
+    sim: "Callable[[Context], Step]"
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +64,8 @@ class Step:
     """A line to show on the next screen, to confirm what happened."""
     topo: bool = False
     """Scroll back to the top before drawing: what is new is up there."""
+    pergunta: Pergunta | None = None
+    """What `message` asks, when it is a question."""
 
 
 STAY = Step(Outcome.STAY)
@@ -68,6 +84,12 @@ def replace(screen: "Screen", message: str = "") -> Step:
 
 def stay(message: str = "") -> Step:
     return Step(Outcome.STAY, message=message)
+
+
+def pergunta(message: str, rotulo: str,
+             sim: "Callable[[Context], Step]") -> Step:
+    """Stays, and asks. `message` says which key is the yes."""
+    return Step(Outcome.STAY, message=message, pergunta=Pergunta(rotulo, sim))
 
 
 class Screen(Protocol):
@@ -98,6 +120,11 @@ class Screen(Protocol):
 
     def on_text(self, ctx: "Context", text: str) -> Step:
         """Receives a word: the answer, or something that is not a key."""
+        ...
+
+    def outra_tecla(self, ctx: "Context", letra: str) -> str:
+        """What to say about a letter that does nothing here, but does on a
+        screen like this one. Empty for the usual answer."""
         ...
 
     def entra(self, ctx: "Context") -> Step:
@@ -131,6 +158,9 @@ class Base:
 
     def on_text(self, ctx: "Context", text: str) -> Step:
         return stay(ctx.t("erro.texto_aqui", nome=text.strip()))
+
+    def outra_tecla(self, ctx: "Context", letra: str) -> str:
+        return ""
 
     def entra(self, ctx: "Context") -> Step:
         return STAY

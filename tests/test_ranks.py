@@ -341,7 +341,7 @@ def test_rank_06_nao_tem_treinar(abre_ctx, lang):
     assert ecra.onde("/mini_serv") and procura.onde(SO_ISTO[lang])
     assert aberto(exercicio) == titulo(ctx, MINI)
     assert exercicio.onde(SO_ISTO[lang])
-    *_, volta = desenha(ctx, screens.Exames(), ["6", "v"])
+    *_, volta = desenha(ctx, screens.Exames(), ["6", "b"])
     assert volta.linhas() == todos.linhas()
 
 
@@ -351,7 +351,7 @@ def test_a_fila_de_python_e_depois_o_resto(abre_ctx):
     fila = ranks.do("03").fila
     ecra = screens.EcraRank("03")
     responde(ctx, fila[0])
-    *_, segundo, terceiro, quarto = desenha(ctx, ecra, ["", "", "l", "l"])
+    *_, segundo, terceiro, quarto = desenha(ctx, ecra, ["", "", "s", "s"])
     assert segundo.onde("✔ correcto")
     assert aberto(segundo) == titulo(ctx, fila[1])
     assert aberto(terceiro) == titulo(ctx, fila[2]), "saltar também a segue"
@@ -388,7 +388,8 @@ def test_exam_do_rank_03_abre_o_ecra(casa, lang):
     """It started an exam in C. It starts nothing now, and Python is first."""
     with ft42("--lang", lang, "exam", "--rank", "3", home=casa) as s:
         s.le()
-        assert s.vt.linhas()[1].strip() == "rank 03"
+        #: Over the menu, so that going back goes to the other ranks.
+        assert s.vt.linhas()[1].split(" › ")[-1] == "rank 03"
         assert "Python" in opcoes(s.vt)["1"]
         assert not (casa / "ft42-rendu").exists()
         s.linha("")
@@ -427,7 +428,7 @@ def test_o_que_se_propoe_leva_a_marca(abre_ctx, capsys, monkeypatch, lang):
     velhos = antigos(ctx)
     for e, tem in ((velhos[0], True), (ctx.by_id[MINI], True),
                    (ctx.by_id["exame/020-first_word"], False)):
-        *_, menu = desenha(ctx, screens.Home(), [f"/{e.id}", "1", "i"])
+        *_, menu = desenha(ctx, screens.Home(), [f"/{e.id}", "1", "m"])
         linhas = menu.linhas()[4:menu.onde(ctx.t("menu.titulo").upper()) - 1]
         assert linhas[0].startswith("  enter") and e.id in " ".join(linhas)
         assert any(l.strip() == MARCA[lang] for l in linhas) == tem

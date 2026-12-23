@@ -14,7 +14,7 @@ or a test, everything stays as it was):
 - **`readline`**: the side arrows move the cursor within what you are
   typing, the up and down arrows go through what you have already typed. The
   history lives in `~/.ft42/historico`, between sessions.
-- **The height**: a screen that does not fit the window is cut, and `n`/`a`
+- **The height**: a screen that does not fit the window is cut, and `n`/`p`
   show the rest. Without this, anything past the height scrolled off the top.
 """
 
@@ -124,10 +124,10 @@ def prompt_para_readline(prompt: str) -> str:
 
 
 def esquece_teclas(texto: str) -> None:
-    """A single-letter key (`v`, `1`, `n`) does not go to the history.
+    """A single-letter key (`b`, `1`, `n`) does not go to the history.
 
     The up arrow is for going back to an answer or a search, not for scrolling
-    through fifty `v` and `enter`. Nor is the same line saved twice in a row.
+    through fifty `b` and `enter`. Nor is the same line saved twice in a row.
     """
     try:
         import readline
@@ -424,7 +424,7 @@ def le_tecla(prompt: str) -> str | None:
     """Reads one key at a time: the arrows come right away, the rest as a line.
 
     The menu screens respond to the arrows without enter; but `12`, `/pipe` or
-    `v` are still typed and ended with enter, with echo and backspace, as on a
+    `b` are still typed and ended with enter, with echo and backspace, as on a
     normal line. Only on a real terminal: outside one, `le` is used.
     `None` when the person closes the input (Ctrl-D on an empty line).
     """

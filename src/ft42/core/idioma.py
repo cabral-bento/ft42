@@ -27,7 +27,7 @@ OMISSAO = "en"
 TEXTOS: dict[str, tuple[str, str, str]] = {
     # -- keys --------------------------------------------------------------
     "tecla.voltar": ("voltar", "back", "retour"),
-    "tecla.inicio": ("início", "home", "accueil"),
+    "tecla.menu": ("menu", "menu", "menu"),
     "tecla.procurar": ("procurar", "search", "chercher"),
     "tecla.ajuda": ("ajuda", "help", "aide"),
     "tecla.sair": ("sair", "quit", "quitter"),
@@ -44,13 +44,15 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     ),
     "tecla.treinar": ("treinar", "practise", "s'entraîner"),
     "tecla.filtro": ("filtro", "filter", "filtre"),
-    "tecla.dica": ("dica", "hint", "indice"),
-    "tecla.solucao": ("solução", "solution", "solution"),
     "tecla.biblioteca": ("biblioteca", "library", "bibliothèque"),
     "tecla.saltar": ("saltar", "skip", "passer"),
     "tecla.declarar": ("já sei isto", "I know this", "je sais déjà"),
-    "tecla.lingua": ("língua", "language", "langue"),
-    "tecla.aspecto": ("aspecto", "look", "apparence"),
+    "tecla.marcar": (
+        "marcar como sabido", "mark as known", "marquer comme connu",
+    ),
+    "tecla.ver_solucao": (
+        "ver a solução", "see the solution", "voir la solution",
+    ),
     "tecla.onde_estas": (
         "ir para onde estás", "go to where you are", "aller où tu en es",
     ),
@@ -70,7 +72,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "tecla.pista": ("pista", "hint", "indice"),
     "tecla.ler_pagina": ("ler a página", "read the page", "lire la page"),
     # -- breadcrumbs (the trail in the header) -----------------------------
-    "crumb.inicio": ("início", "home", "accueil"),
+    "crumb.inicio": ("menu", "menu", "menu"),
     "crumb.lingua": ("língua", "language", "langue"),
     "lingua.paginas": (
         "{feitas}/{total} páginas da biblioteca",
@@ -81,16 +83,14 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "lingua.nota": (
         "A **biblioteca** está nas três línguas. Os **enunciados** dos "
         "exercícios estão em português e em inglês; em francês, aparecem em "
-        "inglês. Podes mudar sempre: a opção *Língua* no início, ou `l` na "
-        "biblioteca.",
+        "inglês. Podes mudar sempre, na opção *Língua* do menu.",
         "The **library** is in all three languages. Exercise **statements** "
         "are in English and Portuguese; in French, they are shown in English. "
-        "You can always change: the *Language* option on the home screen, or "
-        "`l` in the library.",
+        "You can always change it, in the menu's *Language* option.",
         "La **bibliothèque** est dans les trois langues. Les **énoncés** des "
         "exercices existent en anglais et en portugais ; en français, ils "
-        "s'affichent en anglais. Tu peux toujours changer : l'option "
-        "*Langue* à l'accueil, ou `l` dans la bibliothèque.",
+        "s'affichent en anglais. Tu peux toujours changer, avec l'option "
+        "*Langue* du menu.",
     ),
     "lingua.fora": (
         "Esse número não está na lista.",
@@ -307,12 +307,15 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "Tu as résolu tout ce qu'il y avait à travailler ici.",
     ),
     "rank.sem_treino": (
-        "Há um exercício antigo em C, `mini_serv`: escreve `/mini_serv` para "
-        "o veres. **v** volta aos outros ranks.",
-        "There is one old exercise in C, `mini_serv`: type `/mini_serv` to "
-        "see it. **v** goes back to the other ranks.",
-        "Il y a un ancien exercice en C, `mini_serv` : écris `/mini_serv` "
-        "pour le voir. **v** revient aux autres ranks.",
+        "Há um exercício antigo em C, `mini_serv`: escreve "
+        "`{k_search}mini_serv` para o veres. **{k_back}** volta aos outros "
+        "ranks.",
+        "There is one old exercise in C, `mini_serv`: type "
+        "`{k_search}mini_serv` to see it. **{k_back}** goes back to the other "
+        "ranks.",
+        "Il y a un ancien exercice en C, `mini_serv` : écris "
+        "`{k_search}mini_serv` pour le voir. **{k_back}** revient aux autres "
+        "ranks.",
     ),
     # -- path --------------------------------------------------------------
     "percurso.intro": (
@@ -452,18 +455,34 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "lignes {primeira}–{ultima} sur {total}",
     ),
     "erro.tecla": (
-        "Não conheço '{nome}' aqui. Carrega ? para ver as teclas deste ecrã.",
-        "'{nome}' is not a key here. Press ? to see this screen's keys.",
-        "'{nome}' n'est pas une touche ici. Appuie sur ? pour voir les "
-        "touches de cet écran.",
+        "Não conheço '{nome}' aqui. **{k_help}** mostra as teclas deste ecrã.",
+        "'{nome}' is not a key here. **{k_help}** shows this screen's keys.",
+        "'{nome}' n'est pas une touche ici. **{k_help}** montre les touches de "
+        "cet écran.",
+    ),
+    "erro.tecla_antiga": (
+        "As teclas mudaram: em vez de '{nome}' é **{agora}** ({faz}).",
+        "The keys changed: instead of '{nome}' it is **{agora}** ({faz}).",
+        "Les touches ont changé : au lieu de '{nome}', c'est **{agora}** "
+        "({faz}).",
+    ),
+    "erro.pista_agora": (
+        "Não há mais texto para cima. A pista é **{k_hint}**.",
+        "There is no more text above. The hint is **{k_hint}**.",
+        "Il n'y a plus de texte au-dessus. L'indice, c'est **{k_hint}**.",
+    ),
+    "erro.primeiro_ecra": (
+        "Este é o primeiro ecrã: **{k_quit}** sai do ft42.",
+        "This is the first screen: **{k_quit}** quits ft42.",
+        "C'est le premier écran : **{k_quit}** quitte ft42.",
     ),
     "erro.texto_aqui": (
         "Não conheço '{nome}': aqui escreve-se um número ou uma tecla. "
-        "? mostra as teclas.",
+        "**{k_help}** mostra as teclas.",
         "'{nome}' means nothing here: this screen takes a number or a key. "
-        "? shows the keys.",
+        "**{k_help}** shows the keys.",
         "'{nome}' ne veut rien dire ici : cet écran attend un numéro ou une "
-        "touche. ? montre les touches.",
+        "touche. **{k_help}** montre les touches.",
     ),
     # -- command-line errors --------------------------------------------------
     "erro.comando": (

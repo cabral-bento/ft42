@@ -32,8 +32,8 @@ Two rules that solve everything else:
 
 1. **The person never has to memorize anything.** The valid keys are always
    visible at the bottom of the screen.
-2. **The person is never stuck.** `v` (back) works on any screen, because
-   navigation is a stack; `i` goes home from any depth.
+2. **The person is never stuck.** `b` (back) works on any screen, because
+   navigation is a stack; `m` goes to the menu from any depth.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -48,7 +48,7 @@ Two rules that solve everything else:
 │  > sort votes.txt | uniq_                                            │
 │                                                                      │
 ├──────────────────────────────────────────────────────────────────────┤
-│ enter submit   p hint   b library   v back   ? help   q quit        │
+│ enter submit   h hint   s skip   l library   b back   ? help  q quit │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -61,16 +61,22 @@ changes, on any screen.
 | Key | On any screen |
 |---|---|
 | `enter` | the obvious action for this screen (continue, submit, open) |
-| `v` | back one level |
-| `i` | home |
+| `b` | back one level |
+| `m` | menu |
 | `/` | search everything |
 | `?` | help for the screen you are on |
-| `q` | quit (asks if you are in the middle of an exercise) |
+| `q` | quit |
 | `1`-`9` | pick from the visible list |
-| `n` / `a` | next / previous page |
+| `n` / `p` | next / previous page |
 
-Seven keys. Nothing more. An exercise adds `p` (hint), `s` (solution) and `b`
-(library), and those three appear on the bar only on that screen.
+Nothing more. An exercise adds `e` (edit), `h` (hint), `s` (skip), `l` (library)
+and `k` (I know this), and those appear on the bar only on that screen. Each
+letter is the initial of the English word, the same in the three languages, and
+`ui/keys.py` is the only place where it is written.
+
+Until version 2.0.0 they were Portuguese initials: `v`, `i`, `a`, `p` (hint), `s`
+(solution), `b` (library), `j` and `l` (skip). The dated notes further down keep
+the ones of their time.
 
 ### The screens
 
@@ -128,7 +134,7 @@ unusable, and rewriting it later forces redoing all the screens.
 2. `ui/keys.py` with the table, and a test that fails if two actions on the same
    screen share a key.
 3. `ui/nav.py` with the stack, and a test that, starting from each screen, reaches
-   home with `v` alone.
+   home with `b` alone.
 4. `ui/paginate.py`, and the list of 50 becomes 12 per page.
 5. `ui/search.py` over the 50 exercises and 79 concepts; `/pipe` finds it.
 6. The screens, one by one, from home to the leaves.
@@ -674,7 +680,7 @@ marked **measured** have already happened on this machine.
 
 | # | Risk | How it is avoided |
 |---|---|---|
-| N1 | Dead end: a screen you cannot come back from | Navigation stack, and a test that from each screen reaches home with `v` alone |
+| N1 | Dead end: a screen you cannot come back from | Navigation stack, and a test that from each screen reaches home with `b` alone |
 | N2 | The same key with two meanings on different screens | A single table in `ui/keys.py`, with a collision test |
 | N3 | A narrow or resized terminal breaks the frame | Measure the width on every draw; minimum 40 columns; tests at 40/80/200 |
 | N4 | **measured** Accents and emoji misalign the columns | Measure display width, not `len()`; an ASCII alternative when the terminal does not support it |

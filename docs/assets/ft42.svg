@@ -7,7 +7,7 @@
 <circle cx="64" cy="17" r="6" fill="#3fb950"/>
 <text x="362" y="22" fill="#8b949e" text-anchor="middle" font-size="12">ft42 — the 42 curriculum, from the terminal</text>
 <text x="18" y="66" xml:space="preserve"><tspan fill="#8b949e">ft42                            level 0 · starting from zero · 0/838 exercises</tspan></text>
-<text x="18" y="88" xml:space="preserve"><tspan fill="#8b949e">home</tspan></text>
+<text x="18" y="88" xml:space="preserve"><tspan fill="#8b949e">menu</tspan></text>
 <rect x="18" y="91" width="688" height="2" fill="#30363d"/>
 <text x="18" y="121" xml:space="preserve"><tspan fill="#e3b341">WHAT DO YOU WANT TO DO</tspan></text>
 <text x="18" y="143" xml:space="preserve"><tspan fill="#58a6ff">  • </tspan><tspan fill="#c9d1d9">1  </tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#c9d1d9">Path       </tspan><tspan fill="#c9d1d9">  </tspan><tspan fill="#8b949e">milestone 00 · Libft · 0/172</tspan></text>
@@ -23,5 +23,5 @@
 <text x="18" y="374" xml:space="preserve"><tspan fill="#3fb950">  enter  </tspan><tspan fill="#c9d1d9">pick up where you left off — Where am I?  </tspan><tspan fill="#8b949e">shell/001</tspan></text>
 <text x="18" y="400" xml:space="preserve"><tspan fill="#c9d1d9">  </tspan><tspan fill="#8b949e">concepts mastered: </tspan><tspan fill="#c9d1d9">1/107</tspan><tspan fill="#8b949e">     exercises solved: </tspan><tspan fill="#c9d1d9">0/838</tspan></text>
 <rect x="18" y="410" width="688" height="2" fill="#30363d"/>
-<text x="18" y="440" xml:space="preserve"><tspan fill="#8b949e"> enter continue   v back   i home   / search   ? help   q quit</tspan></text>
+<text x="18" y="440" xml:space="preserve"><tspan fill="#8b949e"> ↑↓ choose   enter continue   / search   ? help   q quit</tspan></text>
 </svg>

@@ -151,7 +151,7 @@ def test_o_estado_muda_de_lingua(contextos):
 def test_a_barra_de_teclas_muda_de_lingua(contextos):
     for lang, esperado in (("pt", "voltar"), ("en", "back"), ("fr", "retour")):
         barra = keys.bar((), False, contextos[lang].etiqueta)
-        assert ("v", esperado) in barra
+        assert ("b", esperado) in barra
 
 
 def test_as_teclas_dos_ecras_sao_chaves_do_catalogo():

@@ -2,7 +2,9 @@
 
 They all inherit from `nav.Base` and implement the same signature: which keys
 they add, what they draw, and what they do with a key. None reads from the
-keyboard nor handles `v`, `i`, `/`, `?` or `q` — that is the loop's, once only.
+keyboard nor handles the keys of `keys.GLOBAL` — that is the loop's, once only.
+
+No letter is written here: a sentence that names a key asks `keys.LETRAS`.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from ..core.curriculum import Level
 from ..core.verdict import Report
 from ..prova import Prova, em_curso
 from . import keys, nav, terminal
+from .keys import LETRAS, Act
 from .paginate import Page
 from .screen import (
     Canvas, display_width, inline, reflow, torna_visivel, truncate)
@@ -43,9 +46,9 @@ class Language(nav.Base):
     reads everything in the language someone decided for them.
 
     So this screen is the first, once only: after choosing, it is swapped for
-    the menu (`nav.replace`) so as not to stay under it — otherwise `i` came
-    back here forever. It is changed again through the menu's **Language**
-    option or the library's `l`.
+    the menu (`nav.replace`) so as not to stay under it — otherwise going to
+    the menu came back here forever. It is changed again through the menu's
+    **Language** option.
 
     The label is in the three languages on purpose: whoever needs this screen is
     precisely whoever may not read the first one.
@@ -375,7 +378,7 @@ class Track(nav.Base):
     def extra_keys(self):
         return (
             keys.Key("", keys.Act.DEFAULT, "tecla.continuar"),
-            keys.Key("f", keys.Act.SETTINGS, "tecla.filtro"),
+            keys.tecla(Act.FILTER, "tecla.filtro"),
         )
 
     def paginated(self) -> bool:
@@ -413,9 +416,10 @@ class Track(nav.Base):
 
         if not self.page.visible:
             canvas.blank().text(L(
-                "Nada com este filtro. Carrega **f** para mudar.",
-                "Nothing with this filter. Press **f** to change it.",
-                "Rien avec ce filtre. Appuie sur **f** pour le changer."),
+                f"Nada com este filtro. **{LETRAS[Act.FILTER]}** muda-o.",
+                f"Nothing with this filter. **{LETRAS[Act.FILTER]}** changes "
+                "it.",
+                f"Rien avec ce filtre. **{LETRAS[Act.FILTER]}** le change."),
                 indent="  ")
 
         #: The legend of the marks. The `↑` replaced the padlock: nothing is
@@ -448,7 +452,7 @@ class Track(nav.Base):
                     "Tu as déjà résolu tout ce qui est ouvert ici."))
             self.page.focus(nxt)
             return nav.push(abre(ctx, nxt))
-        if action is keys.Act.SETTINGS:
+        if action is Act.FILTER:
             self.filter = (self.filter + 1) % len(FILTERS)
             self.page.index = 0
             return nav.STAY
@@ -580,32 +584,57 @@ class EcraRank(nav.Base):
         return nav.push(Track(f"exame/{self.rank.numero}", "crumb.lista"))
 
 
-def _pergunta_se_termina(ecra, ctx, prova: Prova) -> nav.Step | None:
-    """The first `t` asks. `None`: this one came right after it, and ends it.
+def _pergunta_se_termina(ecra, prova: Prova, depois) -> nav.Step:
+    """Asks before ending an exam. `depois(ctx, prova)` is what comes next.
 
-    The same question on every screen that can end an exam.
+    The same question on every screen that can end one.
     """
-    perguntou, ecra.perguntou = ecra.perguntou, ctx.teclas
-    if perguntou == ctx.teclas - 1:
-        return None
     feitos = f"{prova.nivel}/{prova.total}"
-    falta = rendu.tempo(prova.restam)
-    return nav.stay(L(
+    falta, sim = rendu.tempo(prova.restam), LETRAS[Act.CONFIRM]
+
+    def termina(ctx) -> nav.Step:
+        agora = ctx.prova
+        if agora is None or agora.respostas != prova.respostas:
+            #: Another terminal ended it, or started one: the yes was not
+            #: about that one, and the screen goes to where things are.
+            return ecra.on_key(ctx, Act.CONFIRM)
+        try:
+            agora.termina()
+        except OSError as erro:
+            #: Still asked, or a full disk would undo the confirmation.
+            return nav.pergunta(_nao_usei(erro) + " " + L(
+                f"**{sim}** tenta outra vez.", f"**{sim}** tries again.",
+                f"**{sim}** réessaie."), "tecla.terminar", termina)
+        return depois(ctx, agora)
+
+    return nav.pergunta(L(
         f"Terminar o exame? Passaste {feitos} e ainda tens {falta}. "
-        "Depois já não dá para voltar a ele. **t** outra vez termina; "
+        f"Depois já não dá para voltar a ele. **{sim}** termina; "
         "qualquer outra tecla continua.",
         f"End the exam? You passed {feitos} and still have {falta}. "
-        "You cannot go back to it afterwards. **t** again ends it; any "
+        f"You cannot go back to it afterwards. **{sim}** ends it; any "
         "other key goes on.",
         f"Terminer l'examen ? Tu as réussi {feitos} et il te reste "
-        f"{falta}. Tu ne pourras plus y revenir. **t** encore une fois "
-        "le termine ; toute autre touche continue."))
+        f"{falta}. Tu ne pourras plus y revenir. **{sim}** le termine ; "
+        "toute autre touche continue."), "tecla.terminar", termina)
+
+
+def _sem_biblioteca(ctx) -> str:
+    """Why the library does not open now; empty when it does."""
+    if ctx.prova is None:
+        return ""
+    return L("Durante o exame não há biblioteca, como na escola. Abre outra "
+             "vez quando ele acabar.",
+             "There is no library during an exam, as at school. It opens "
+             "again when the exam is over.",
+             "Pas de bibliothèque pendant l'examen, comme à l'école. Elle "
+             "rouvre quand il est fini.")
 
 
 class AntesDoExame(nav.Base):
     """What an exam is, before its clock starts; or, with one running, what to
-    do with it. Enter never throws anything away: only `t` ends an exam, and
-    it asks first."""
+    do with it. Enter never throws anything away: only the whole word ends an
+    exam, and it asks first."""
 
     crumb = "crumb.exame"
 
@@ -615,8 +644,6 @@ class AntesDoExame(nav.Base):
                                           rendu.MINUTOS_EXAME)
         self.prova: Prova | None = None
         """The one that was running, when this was last looked at."""
-        self.perguntou = -1
-        """At which key «end the exam?» was asked. Only the next one answers."""
 
     def entra(self, ctx) -> nav.Step:
         self.prova = ctx.prova
@@ -630,7 +657,7 @@ class AntesDoExame(nav.Base):
         if self.prova is None:
             return (keys.Key("", keys.Act.DEFAULT, "tecla.comecar"),)
         return (keys.Key("", keys.Act.DEFAULT, "tecla.voltar_ao_exame"),
-                keys.Key("t", keys.Act.FINISH, "tecla.terminar"))
+                keys.tecla(Act.FINISH, "tecla.terminar"))
 
     def draw(self, ctx, canvas: Canvas) -> None:
         if self.prova is not None:
@@ -675,6 +702,7 @@ class AntesDoExame(nav.Base):
         onde = f"{prova.nivel + 1}/{prova.total}"
         falta, fim = rendu.tempo(prova.restam), rendu.hora(prova.fim)
         respostas = _curto(ctx.pasta / prova.respostas)
+        acaba = LETRAS[Act.FINISH]
         for linhas in (
             L(f"Rank {prova.rank}, nível {onde}. Faltam {falta}: acaba às "
               f"{fim}.",
@@ -685,14 +713,14 @@ class AntesDoExame(nav.Base):
             L("**enter** volta a ele, onde ficou.",
               "**enter** goes back to it, where it was.",
               "**entrée** y revient, là où il en était."),
-            L(f"**t** termina-o, e já não dá para voltar a ele. Podes então "
-              f"começar outro, de {self.minutos} minutos. As respostas "
+            L(f"**{acaba}** termina-o, e já não dá para voltar a ele. Podes "
+              f"então começar outro, de {self.minutos} minutos. As respostas "
               f"deste ficam em `{respostas}`.",
-              "**t** ends it, and you cannot go back to it afterwards. Then "
-              f"you can start another one, of {self.minutos} minutes. The "
+              f"**{acaba}** ends it, and you cannot go back to it afterwards. "
+              f"Then you can start another one, of {self.minutos} minutes. The "
               f"answers of this one stay in `{respostas}`.",
-              "**t** le termine, et tu ne pourras plus y revenir. Tu pourras "
-              f"alors en commencer un autre, de {self.minutos} minutes. Les "
+              f"**{acaba}** le termine, et tu ne pourras plus y revenir. Tu "
+              f"pourras alors en commencer un autre, de {self.minutos} minutes. Les "
               f"réponses de celui-ci restent dans `{respostas}`."),
         ):
             canvas.blank().text(linhas, indent="  ")
@@ -704,8 +732,8 @@ class AntesDoExame(nav.Base):
             #: Another terminal ended it, or started one: that was not what
             #: the person was answering.
             return self.entra(ctx)
-        if action is keys.Act.FINISH and prova is not None:
-            return self._termina(ctx, prova)
+        if action is Act.FINISH and prova is not None:
+            return _pergunta_se_termina(self, prova, self._terminou)
         if action is not keys.Act.DEFAULT:
             return nav.STAY
         if prova is None:
@@ -715,14 +743,7 @@ class AntesDoExame(nav.Base):
                 return nav.stay(_nao_usei(erro))
         return nav.replace(abre(ctx, ctx.by_id[prova.actual]))
 
-    def _termina(self, ctx, prova: Prova) -> nav.Step:
-        pergunta = _pergunta_se_termina(self, ctx, prova)
-        if pergunta is not None:
-            return pergunta
-        try:
-            prova.termina()
-        except OSError as erro:
-            return nav.stay(_nao_usei(erro))
+    def _terminou(self, ctx, prova: Prova) -> nav.Step:
         return _junta(self.entra(ctx), L(
             f"Terminaste o exame anterior: níveis passados, "
             f"{prova.nivel}/{prova.total}.",
@@ -733,7 +754,7 @@ class AntesDoExame(nav.Base):
 
 
 class ResultadoExame(nav.Base):
-    """How the exam went. The application stays open: `v` goes back.
+    """How the exam went. The application stays open, with a way back.
 
     Enter goes on with the exercise it stopped at, now with help and no clock.
     With all of them passed it goes to the start: one enter too many never
@@ -756,7 +777,7 @@ class ResultadoExame(nav.Base):
         return nav.STAY
 
     def extra_keys(self):
-        return (keys.Key("", keys.Act.DEFAULT, "tecla.inicio"
+        return (keys.Key("", keys.Act.DEFAULT, "tecla.menu"
                          if self.prova.completo else "tecla.treinar"),)
 
     def _opcoes(self, ctx) -> list:
@@ -874,7 +895,9 @@ class Exercise(nav.Base):
         self.report: Report | None = None
         self.revealed = False
         self.pedida = False
-        """The solution was asked for by key: it goes right under the card."""
+        """The solution was asked for: it goes right under the card."""
+        self.falta: list = []
+        """What the ladder has before this one, when it was last looked at."""
         self.guardada = ""
         """The line that says where the previous `subject/` was kept."""
         self.sem_pasta = ""
@@ -900,29 +923,45 @@ class Exercise(nav.Base):
                 f"Tu en es à {self.exercise.title}. La réponse s'écrit dans :"
                 f"\n  {alvo}")
             ctx.volta_com = rendu.para_voltar(ctx.pasta)
+        self.falta = self._falta(ctx)
         return nav.STAY
+
+    def _falta(self, ctx) -> list:
+        """The concepts that usually come before and are not known yet."""
+        return [] if ctx.progress.stats(self.exercise.id).solved \
+            else ctx.learner.study_path(self.exercise.id)
 
     def extra_keys(self):
         return (
             keys.Key("", keys.Act.DEFAULT,
                      "tecla.corrigir" if self.whole_file else "tecla.escrever"),
             *self._tecla_do_editor(),
-            keys.Key("p", keys.Act.HINT, "tecla.pista"),
-            keys.Key("s", keys.Act.SOLUTION, "tecla.solucao"),
-            keys.Key("b", keys.Act.LIBRARY, "tecla.biblioteca"),
-            keys.Key("j", keys.Act.DECLARE, "tecla.declarar"),
-            keys.Key("l", keys.Act.SKIP, "tecla.saltar"),
+            keys.tecla(Act.HINT, "tecla.pista"),
+            keys.tecla(Act.SKIP, "tecla.saltar"),
+            keys.tecla(Act.LIBRARY, "tecla.biblioteca"),
+            #: Only with something to mark: the note under the statement says
+            #: what it is.
+            *((keys.tecla(Act.DECLARE, "tecla.declarar"),)
+              if self.falta else ()),
         )
 
+    def outra_tecla(self, ctx, letra: str) -> str:
+        if letra != LETRAS[Act.DECLARE]:
+            return ""
+        return L("Já não falta nada para este exercício.",
+                 "Nothing is missing for this exercise any more.",
+                 "Il ne manque plus rien pour cet exercice.")
+
     def _tecla_do_editor(self) -> tuple[keys.Key, ...]:
-        """`e`, with the editor's name: nobody should enter `vim` unawares.
+        """The key, with the editor's name on it: nobody should enter `vim`
+        unawares.
 
         With no editor it stays, and says what to install.
         """
         nome = _nome_do_editor() if self.whole_file else None
         if nome is None:
             return ()
-        return (keys.Key("e", keys.Act.EDIT, L(
+        return (keys.tecla(Act.EDIT, L(
             f"abrir no {nome or 'editor'}", f"open in {nome or 'an editor'}",
             f"ouvrir dans {nome or 'un éditeur'}")),)
 
@@ -952,8 +991,6 @@ class Exercise(nav.Base):
         if falhou:
             canvas.blank()
             _draw_report(ctx, canvas, self.report, titulo=False)
-        if self.revealed and not self.pedida:
-            self._solucao(ctx, canvas)
         if self.explicacao:
             canvas.blank().label(L(
                 "do que acabaste de passar · o enunciado novo vem a seguir",
@@ -972,10 +1009,12 @@ class Exercise(nav.Base):
         if self.report is None:
             self._como_responder(ctx, canvas)
         elif self.report.resolvido:
+            volta = LETRAS[Act.BACK]
             canvas.text(L(
-                "E acabaste tudo o que havia. **v** volta atrás.",
-                "And you finished everything there was. **v** goes back.",
-                "Et tu as fini tout ce qu'il y avait. **v** revient en "
+                f"E acabaste tudo o que havia. **{volta}** volta atrás.",
+                f"And you finished everything there was. **{volta}** goes "
+                "back.",
+                f"Et tu as fini tout ce qu'il y avait. **{volta}** revient en "
                 "arrière."))
         else:
             self._o_que_falhou(ctx, canvas)
@@ -993,14 +1032,14 @@ class Exercise(nav.Base):
         if self.sem_pasta:
             canvas.raw(" " + ctx.palette.red(
                 truncate("⚠ " + self.sem_pasta, canvas.width - 1)))
-        nome = _nome_do_editor()
+        nome, abre_o = _nome_do_editor(), LETRAS[Act.EDIT]
         canvas.text(L(
-            f"**1.** Escreve a resposta: a tecla **e** abre o {nome}. Ou, "
-            "noutro terminal, com o teu editor, neste ficheiro:",
-            f"**1.** Write your answer: the **e** key opens {nome}. Or, in "
-            "another terminal, with your editor, in this file:",
-            f"**1.** Écris ta réponse : la touche **e** ouvre {nome}. Ou, "
-            "dans un autre terminal, avec ton éditeur, dans ce fichier :")
+            f"**1.** Escreve a resposta: a tecla **{abre_o}** abre o {nome}. "
+            "Ou, noutro terminal, com o teu editor, neste ficheiro:",
+            f"**1.** Write your answer: the **{abre_o}** key opens {nome}. "
+            "Or, in another terminal, with your editor, in this file:",
+            f"**1.** Écris ta réponse : la touche **{abre_o}** ouvre {nome}. "
+            "Ou, dans un autre terminal, avec ton éditeur, dans ce fichier :")
             if nome else L(
             "**1.** Noutro terminal, escreve a resposta neste ficheiro, com o "
             "teu editor:",
@@ -1038,7 +1077,9 @@ class Exercise(nav.Base):
                 "**entrée**."))
             return
         #: Short, to stay on the same line.
-        tecla = L(" (tecla **e**)", " (**e** key)", " (touche **e**)") \
+        letra = LETRAS[Act.EDIT]
+        tecla = L(f" (tecla **{letra}**)", f" (**{letra}** key)",
+                  f" (touche **{letra}**)") \
             if _nome_do_editor() else ""
         canvas.text(L(
             f"Corrige neste ficheiro{tecla}, grava e carrega **enter** outra "
@@ -1106,8 +1147,9 @@ class Exercise(nav.Base):
         knowing that before hitting your head saves time — but it is a
         warning, and a warning is read beside the work, not instead of it.
         """
-        falta = ctx.learner.study_path(self.exercise.id)
-        if falta and not ctx.progress.stats(self.exercise.id).solved:
+        falta = self._falta(ctx)
+        if falta:
+            pagina, sei = LETRAS[Act.LIBRARY], LETRAS[Act.DECLARE]
             nomes = ", ".join(c.name for c in falta[:3])
             if len(falta) > 3:
                 nomes += L(f", e mais {len(falta) - 3}",
@@ -1116,14 +1158,16 @@ class Exercise(nav.Base):
             canvas.blank()
             canvas.entry(
                 L("↑ aviso", "↑ note", "↑ note"),
-                L(f"isto costuma vir depois de: {nomes}. **b** abre a página "
-                  "do conceito, **j** diz que já sabes — e ninguém te impede "
+                L(f"isto costuma vir depois de: {nomes}. **{pagina}** abre a "
+                  f"página do conceito, **{sei}** diz que já sabes — e ninguém "
+                  "te impede "
                   "de o fazer agora.",
-                  f"this usually comes after: {nomes}. **b** opens the "
-                  "concept's page, **j** says you already know it — and "
+                  f"this usually comes after: {nomes}. **{pagina}** opens the "
+                  f"concept's page, **{sei}** says you already know it — and "
                   "nothing stops you from doing it now.",
-                  f"ceci vient d'habitude après : {nomes}. **b** ouvre la page "
-                  "du concept, **j** dit que tu le sais déjà — et rien ne "
+                  f"ceci vient d'habitude après : {nomes}. **{pagina}** ouvre "
+                  f"la page du concept, **{sei}** dit que tu le sais déjà — et "
+                  "rien ne "
                   "t'empêche de le faire maintenant."),
             )
 
@@ -1138,34 +1182,14 @@ class Exercise(nav.Base):
                     "There is no other exercise left to solve.",
                     "Il n'y a pas d'autre exercice à résoudre."))
             ctx.saltou = time.time(), seguinte.id
-            return nav.replace(abre(ctx, seguinte, fila=self.fila))
+            return nav.replace(abre(ctx, seguinte, fila=self.fila),
+                               self._saltou(ctx))
 
         if action is keys.Act.EDIT:
             return self._abre_no_editor(ctx)
 
-        if action is keys.Act.DECLARE:
-            #: It unlocks nothing — nothing is locked. It removes the warning,
-            #: adjusts the ladder and changes what `enter` proposes next.
-            falta = ctx.learner.study_path(self.exercise.id)
-            if not falta:
-                return nav.stay(L("Já não falta nada para este exercício.",
-                                  "Nothing is missing for this exercise any "
-                                  "more.",
-                                  "Il ne manque plus rien pour cet exercice."))
-            ctx.progress.declare(*[c.id for c in falta])
-            ctx.reload_learner()
-            nomes = ", ".join(c.name for c in falta[:3])
-            mais = len(falta) - 3
-            return nav.stay(L(
-                f"Declarado: {nomes}"
-                f"{' e mais ' + str(mais) if mais > 0 else ''}."
-                " Não conta como conquistado.",
-                f"Declared: {nomes}"
-                f"{' and ' + str(mais) + ' more' if mais > 0 else ''}."
-                " It does not count as earned.",
-                f"Déclaré : {nomes}"
-                f"{' et ' + str(mais) + ' de plus' if mais > 0 else ''}."
-                " Cela ne compte pas comme acquis."))
+        if action is Act.DECLARE:
+            return self._pergunta_se_sabe(ctx)
 
         if action is keys.Act.LIBRARY:
             cid = ctx.page_concept(self.exercise)
@@ -1177,27 +1201,7 @@ class Exercise(nav.Base):
             return nav.push(LibraryPage(cid))
 
         if action is keys.Act.HINT:
-            guia = rendu.orienta(ctx, self.exercise)
-            if guia.hint:
-                return nav.stay(L("pista: ", "hint: ", "indice : ")
-                                + guia.hint)
-            if guia.reveals_solution:
-                return self._mostra_a_solucao()
-            return nav.stay(L("Sem mais pistas. Experimenta uma resposta.",
-                              "No more hints. Try an answer.",
-                              "Plus d'indices. Essaie une réponse."))
-
-        if action is keys.Act.SOLUTION:
-            guia = rendu.orienta(ctx, self.exercise)
-            if guia.reveals_solution:
-                return self._mostra_a_solucao()
-            return nav.stay(L(
-                f"A solução aparece depois de {guia.attempts_left} "
-                "tentativa(s) falhada(s).",
-                f"The solution shows after {guia.attempts_left} more failed "
-                "attempt(s).",
-                f"La solution apparaît après {guia.attempts_left} "
-                "tentative(s) ratée(s)."))
+            return self._pista(ctx)
 
         if action is keys.Act.DEFAULT and self.whole_file:
             return self._corrige_o_ficheiro(ctx)
@@ -1215,9 +1219,82 @@ class Exercise(nav.Base):
         #: A number, on a screen with no list.
         return self._nao_e_aqui() if self.whole_file else nav.STAY
 
-    def _mostra_a_solucao(self) -> nav.Step:
+    def _pista(self, ctx) -> nav.Step:
+        """The hint; and the solution, when it is time, only if asked for."""
+        guia = rendu.orienta(ctx, self.exercise)
+        dita = L("pista: ", "hint: ", "indice : ") + guia.hint \
+            if guia.hint else ""
+        if guia.reveals_solution:
+            sim = LETRAS[Act.CONFIRM]
+            return nav.pergunta("\n\n".join(filter(None, (dita, L(
+                f"Queres ver a solução? **{sim}** mostra-a.",
+                f"Do you want to see the solution? **{sim}** shows it.",
+                f"Tu veux voir la solution ? **{sim}** la montre.")))),
+                "tecla.ver_solucao", self._mostra_a_solucao)
+        falta = guia.attempts_left
+        quando = L(f"A solução fica disponível depois de mais {falta} "
+                   "tentativa(s) falhada(s).",
+                   f"The solution becomes available after {falta} more failed "
+                   "attempt(s).",
+                   f"La solution sera disponible après encore {falta} "
+                   "tentative(s) ratée(s).")
+        return nav.stay("\n\n".join((dita or L(
+            "Sem mais pistas. Experimenta uma resposta.",
+            "No more hints. Try an answer.",
+            "Plus d'indices. Essaie une réponse."), quando)))
+
+    def _mostra_a_solucao(self, _ctx) -> nav.Step:
         self.revealed = self.pedida = True
         return _ao_topo()
+
+    def _saltou(self, ctx) -> str:
+        """Skipping throws nothing away: it says so, and how to come back."""
+        titulo, procura = self.exercise.title, LETRAS[Act.SEARCH]
+        ha = self.whole_file and self._alvo(ctx).is_file() \
+            and not rendu.intacto(self.exercise, self._alvo(ctx))
+        guardada = L(" A tua resposta fica guardada.", " Your answer is kept.",
+                     " Ta réponse est gardée.") if ha else ""
+        return L(f"Saltaste {titulo}.{guardada} Para voltares a ele: "
+                 f"**{procura}** e o nome.",
+                 f"You skipped {titulo}.{guardada} To come back to it: "
+                 f"**{procura}** and its name.",
+                 f"Tu as passé {titulo}.{guardada} Pour y revenir : "
+                 f"**{procura}** et son nom.")
+
+    def _pergunta_se_sabe(self, ctx) -> nav.Step:
+        """Says what it is about to mark, and marks it only with a yes.
+
+        It unlocks nothing — nothing is locked. It removes the warning, adjusts
+        the ladder and changes what `enter` proposes next.
+        """
+        falta = self._falta(ctx)
+        if not falta:
+            return nav.stay(self.outra_tecla(ctx, LETRAS[Act.DECLARE]))
+        nomes, mais = ", ".join(c.name for c in falta[:8]), len(falta) - 8
+        if mais > 0:
+            nomes += L(f" e mais {mais}", f" and {mais} more",
+                       f" et {mais} de plus")
+        sim = LETRAS[Act.CONFIRM]
+
+        def marca(ctx) -> nav.Step:
+            ctx.progress.declare(*[c.id for c in falta])
+            ctx.reload_learner()
+            self.falta = self._falta(ctx)
+            return nav.stay(L(
+                f"Marcado como sabido: {nomes}. Não conta como conquistado. "
+                "`ft42 declare --forget` desfaz.",
+                f"Marked as known: {nomes}. It does not count as earned. "
+                "`ft42 declare --forget` undoes it.",
+                f"Marqué comme connu : {nomes}. Cela ne compte pas comme "
+                "acquis. `ft42 declare --forget` l'annule."))
+
+        return nav.pergunta(L(
+            f"Marcar como já sabido: {nomes}? **{sim}** marca; qualquer outra "
+            "tecla deixa como está.",
+            f"Mark as already known: {nomes}? **{sim}** marks it; any other "
+            "key leaves it as it is.",
+            f"Marquer comme déjà connu : {nomes} ? **{sim}** le marque ; toute "
+            "autre touche laisse tel quel."), "tecla.marcar", marca)
 
     def on_text(self, ctx, text: str) -> nav.Step:
         """The first line already written; keeps reading until an empty line."""
@@ -1389,9 +1466,10 @@ class Exercise(nav.Base):
                 or not rendu.orienta(ctx, self.exercise).reveals_solution:
             return ""
         self.revealed = True
-        return L("Já podes ver a solução: **s**.",
-                 "You can see the solution now: **s**.",
-                 "Tu peux maintenant voir la solution : **s**.")
+        pista = LETRAS[Act.HINT]
+        return L(f"Já podes ver a solução: **{pista}**.",
+                 f"You can see the solution now: **{pista}**.",
+                 f"Tu peux maintenant voir la solution : **{pista}**.")
 
     def _avanca(self, ctx, elapsed: float) -> nav.Step:
         """Got it right: moves to the next one, which says so on top.
@@ -1450,8 +1528,6 @@ class ExercicioDeExame(Exercise):
         self.respostas = prova.respostas
         self.por_gravar = ""
         """Why the pass could not be written down; empty when it was."""
-        self.perguntou = -1
-        """At which key «end the exam?» was asked. Only the next one answers."""
 
     def _segue(self, ctx, feito: str = "") -> nav.Step | None:
         """Goes where the exam is, if it is not here any more: this one has
@@ -1521,7 +1597,19 @@ class ExercicioDeExame(Exercise):
     def extra_keys(self):
         return (keys.Key("", keys.Act.DEFAULT, "tecla.corrigir"),
                 *self._tecla_do_editor(),
-                keys.Key("t", keys.Act.FINISH, "tecla.terminar"))
+                keys.tecla(Act.FINISH, "tecla.terminar"))
+
+    def outra_tecla(self, ctx, letra: str) -> str:
+        """The help there is in the training, and why it is not here."""
+        if letra == LETRAS[Act.LIBRARY]:
+            return _sem_biblioteca(ctx)
+        if letra == LETRAS[Act.SKIP]:
+            return rendu.nao_se_salta()
+        if letra == LETRAS[Act.HINT]:
+            return L("No exame não há pistas nem soluções.",
+                     "There are no hints or solutions in an exam.",
+                     "À l'examen, il n'y a ni indices ni solutions.")
+        return ""
 
     def on_key(self, ctx, action):
         if self.por_gravar:
@@ -1533,8 +1621,10 @@ class ExercicioDeExame(Exercise):
             return self._corrige_o_ficheiro(ctx)
         if action is keys.Act.EDIT:
             return self._abre_no_editor(ctx)
-        if action is keys.Act.FINISH:
-            return self._termina(ctx)
+        if action is Act.FINISH:
+            return _pergunta_se_termina(
+                self, self.prova,
+                lambda ctx, prova: nav.replace(ResultadoExame(prova)))
         return self._nao_e_aqui()
 
     def on_text(self, ctx, text: str) -> nav.Step:
@@ -1544,17 +1634,6 @@ class ExercicioDeExame(Exercise):
         if palavra in (*rendu.SALTA, "suivant"):
             return nav.stay(rendu.nao_se_salta())
         return self._nao_e_aqui()
-
-    def _termina(self, ctx) -> nav.Step:
-        pergunta = _pergunta_se_termina(self, ctx, self.prova)
-        if pergunta is not None:
-            return pergunta
-        try:
-            self.prova.termina()
-        except OSError as erro:
-            #: Still asked, or a full disk would undo the confirmation.
-            return nav.stay(_nao_usei(erro))
-        return nav.replace(ResultadoExame(self.prova))
 
     # -- grading -------------------------------------------------------------
 
@@ -1588,7 +1667,7 @@ def esgotou(ctx, ecra: nav.Screen, prova: Prova) -> nav.Step | None:
     """The time of the exam ran out with this screen open.
 
     The result takes the place of the exam. Over any other screen it goes on
-    top, and `v` comes back to it. `None`: not yet, there is a level that
+    top, and going back returns to it. `None`: not yet, there is a level that
     passed and is still to be written down.
     """
     #: Pressed before seeing it: it is not an answer to the result.
@@ -1635,7 +1714,7 @@ def _ao_topo(*linhas: str) -> nav.Step:
 
 
 def _nome_do_editor() -> str | None:
-    """What the editor of the `e` key is called; empty when there is none.
+    """What the editor of the edit key is called; empty when there is none.
 
     `None` where the key does not exist: with no terminal to lend.
     """
@@ -1779,6 +1858,14 @@ _PASTA_DE_CORRER = re.compile(
     r"[^\s\"'(:]*/ft42-[a-z]+-[^/\s]+/(?:(?:usr|trabalho)/)?")
 
 
+#: gcc, then clang; and what each linker (GNU, then macOS) says before that.
+_RESUMO_DO_LINKER = re.compile(
+    r"ld returned \d+ exit status|linker command failed")
+_CAUSA_DO_LINKER = re.compile(
+    r"undefined reference to|multiple definition of|cannot find -l"
+    r"|referenced from:|duplicate symbol")
+
+
 def _linhas_da_prova(finding, largura: int, limite: int = 10) -> list[str]:
     """The evidence of a finding that is not a comparison of outputs.
 
@@ -1839,7 +1926,11 @@ def _primeiro_erro(finding, largura: int) -> list[str]:
     linhas = [linha.strip() for linha in _PASTA_DE_CORRER.sub(
         "", prova).splitlines()]
     linhas = [linha for linha in linhas if linha and linha not in finding.why]
-    erro = next((linha for linha in linhas if "error:" in linha), "")
+    #: The linker's own `error:` only says that it failed: the cause is above.
+    erro = next((linha for linha in linhas if "error:" in linha
+                 and not _RESUMO_DO_LINKER.search(linha)), "") \
+        or next((linha for linha in linhas if _CAUSA_DO_LINKER.search(linha)),
+                "")
     if erro:
         return _em_linhas(erro, largura)
     if len(porque) < 2 and linhas:
@@ -2010,6 +2101,10 @@ class Search(nav.Base):
                 return nav.stay(L("Esse número não está nesta página.", "That number is not on this page.", "Ce numéro n'est pas sur cette page."))
             if hit.kind == "exercise" and hit.id in ctx.by_id:
                 return nav.push(abre(ctx, ctx.by_id[hit.id]))
+            if hit.kind == "page":
+                #: The id of a page has its language in it; the detail is the
+                #: concept it is about.
+                return nav.push(LibraryPage(hit.detail))
             return nav.push(ConceptScreen(hit.id))
         if action is keys.Act.NEXT_PAGE:
             self.page.next()
@@ -2035,9 +2130,18 @@ class ConceptScreen(nav.Base):
     def __init__(self, concept_id: str) -> None:
         self.concept_id = concept_id
         self.crumb = concept_id
+        self.tem_pagina = False
+
+    def entra(self, ctx) -> nav.Step:
+        self.tem_pagina = ctx.library.has(self.concept_id)
+        concept = ctx.curriculum.concepts.get(self.concept_id)
+        if concept is not None:
+            self.crumb = concept.name
+        return nav.STAY
 
     def extra_keys(self):
-        return (keys.Key("b", keys.Act.LIBRARY, "tecla.ler_pagina"),)
+        return (keys.tecla(Act.LIBRARY, "tecla.ler_pagina"),) \
+            if self.tem_pagina else ()
 
     def draw(self, ctx, canvas: Canvas) -> None:
         concept = ctx.curriculum.concepts.get(self.concept_id)
@@ -2047,7 +2151,6 @@ class ConceptScreen(nav.Base):
                           "Ce concept n'existe pas."), indent="  ")
             return
 
-        self.crumb = concept.name
         canvas.title(concept.name)
         canvas.raw(" " + ctx.palette.grey(
             L("nível", "level", "niveau")
@@ -2099,7 +2202,8 @@ class ConceptScreen(nav.Base):
         if action is keys.Act.LIBRARY:
             if not ctx.library.has(self.concept_id):
                 return nav.stay(L("Ainda não há página para este conceito.",
-                                  "There is no page for this concept yet."))
+                                  "There is no page for this concept yet.",
+                                  "Pas encore de page pour ce concept."))
             return nav.push(LibraryPage(self.concept_id))
         if isinstance(action, int) and getattr(self, "_exercises", None):
             if 1 <= action <= len(self._exercises):
@@ -2113,12 +2217,27 @@ class ConceptScreen(nav.Base):
 # ===========================================================================
 
 
+def _so_fora_do_exame(ctx) -> nav.Step:
+    """For the screens of the library to answer when one opens them.
+
+    Here and not where they are opened from, which are many: the menu, a
+    search, an exercise, a project, `ft42 read`.
+    """
+    porque = _sem_biblioteca(ctx)
+    return nav.Step(nav.Outcome.POP, message=porque) if porque else nav.STAY
+
+
 class LibraryPage(nav.Base):
     """A library page."""
 
     def __init__(self, concept: str) -> None:
         self.concept = concept
         self.crumb = concept
+
+    def entra(self, ctx) -> nav.Step:
+        page = ctx.page_for(self.concept)
+        self.crumb = page.title if page else self.concept
+        return _so_fora_do_exame(ctx)
 
     def draw(self, ctx, canvas: Canvas) -> None:
         page = ctx.page_for(self.concept)
@@ -2133,7 +2252,6 @@ class LibraryPage(nav.Base):
             )
             return
 
-        self.crumb = page.title
         canvas.title(page.title)
         meta = L("conceito: ", "concept: ", "concept : ") + self.concept
         if not ctx.library.is_translated(self.concept, ctx.lang):
@@ -2271,7 +2389,7 @@ class ProjetoCaminho(nav.Base):
     def extra_keys(self):
         teclas = [keys.Key("", keys.Act.DEFAULT, "tecla.caminho")]
         if self.projeto.contrato:
-            teclas.append(keys.Key("t", keys.Act.SETTINGS, "tecla.como_testar"))
+            teclas.append(keys.tecla(Act.TEST, "tecla.como_testar"))
         return tuple(teclas)
 
     def draw(self, ctx, canvas: Canvas) -> None:
@@ -2355,7 +2473,7 @@ class ProjetoCaminho(nav.Base):
             if seguinte is None:
                 return nav.stay(ctx.t("msg.tudo_feito"))
             return nav.push(abre(ctx, ctx.by_id[seguinte]))
-        if action is keys.Act.SETTINGS and self.projeto.contrato:
+        if action is Act.TEST and self.projeto.contrato:
             return nav.push(Projects())
         return nav.STAY
 
@@ -2463,11 +2581,20 @@ class LibraryIndex(nav.Base):
     def __init__(self) -> None:
         self.page: Page | None = None
 
-    def extra_keys(self):
-        #: The language was **written** at the top of this screen and could
-        #: only be changed from the command line: whoever reads in French had to
-        #: leave the tool to say so.
-        return (keys.Key("l", keys.Act.SETTINGS, "tecla.lingua"),)
+    def entra(self, ctx) -> nav.Step:
+        return _so_fora_do_exame(ctx)
+
+    def outra_tecla(self, ctx, letra: str) -> str:
+        """The library's key, already in it. It used to change the language."""
+        if letra != LETRAS[Act.LIBRARY]:
+            return ""
+        menu, lingua = LETRAS[Act.HOME], ctx.t("menu.lingua")
+        return L(f"Já estás na biblioteca. A língua muda-se no menu "
+                 f"(**{menu}**), em *{lingua}*.",
+                 f"You are in the library already. The language is changed in "
+                 f"the menu (**{menu}**), under *{lingua}*.",
+                 f"Tu es déjà dans la bibliothèque. La langue se change dans "
+                 f"le menu (**{menu}**), dans *{lingua}*.")
 
     def paginated(self) -> bool:
         return self.page.many if self.page else False
@@ -2517,13 +2644,6 @@ class LibraryIndex(nav.Base):
             if cid is None:
                 return nav.stay(L("Esse número não está nesta página.", "That number is not on this page.", "Ce numéro n'est pas sur cette page."))
             return nav.push(LibraryPage(cid))
-        if action is keys.Act.SETTINGS:
-            from ..core.library import LANG_NAMES, LANGS
-
-            seguinte = LANGS[(LANGS.index(ctx.lang) + 1) % len(LANGS)]
-            ctx.set_lang(seguinte)
-            return nav.stay(ctx.t("lingua.escolhida",
-                              nome=LANG_NAMES.get(seguinte, seguinte)))
         if action is keys.Act.NEXT_PAGE:
             self.page.next()
             return nav.STAY
@@ -2541,22 +2661,27 @@ class LibraryIndex(nav.Base):
 class Help(nav.Base):
     crumb = "crumb.ajuda"
 
-    def __init__(self, about: nav.Screen) -> None:
+    def __init__(self, about: nav.Screen, rolar: tuple = (),
+                 raiz: bool = False, lista: bool = True) -> None:
         self.about = about
+        #: As they were on the bar of that screen: `keys.describe`.
+        self.rolar, self.raiz, self.lista = rolar, raiz, lista
 
     def draw(self, ctx, canvas: Canvas) -> None:
-        rows = keys.describe(self.about.extra_keys(), self.about.paginated())
+        rows = keys.describe(self.about.extra_keys(), self.about.paginated(),
+                             self.rolar, self.raiz, self.lista)
         #: How many are global, derived from the table. It was "the last six"
         #: written by hand, and a change in the table made the sentence false
         #: with nothing failing.
-        onde = ctx.etiqueta(self.about.crumb)
+        onde, quantas = ctx.etiqueta(self.about.crumb), len(
+            keys.globais(self.raiz))
         canvas.text(L(
             f"Teclas válidas em **{onde}**. "
-            f"As últimas {keys.GLOBAL_ROWS} funcionam em qualquer ecrã.",
+            f"As últimas {quantas} funcionam em qualquer ecrã.",
             f"Keys that work in **{onde}**. "
-            f"The last {keys.GLOBAL_ROWS} work on every screen.",
+            f"The last {quantas} work on every screen.",
             f"Touches valables dans **{onde}**. "
-            f"Les {keys.GLOBAL_ROWS} dernières marchent sur tous les écrans."),
+            f"Les {quantas} dernières marchent sur tous les écrans."),
             indent="  ",
         )
         canvas.blank()

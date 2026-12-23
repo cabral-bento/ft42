@@ -2,7 +2,7 @@
 
 The context is loaded once and passed to every screen. The loop is the same for
 any screen: draw, read a key, translate, apply the step. No screen reads from
-the keyboard on its own, and that is why `v`, `i`, `/`, `?` and `q` work in all
+the keyboard on its own, and that is why the keys of `keys.GLOBAL` work in all
 of them without each screen doing anything.
 """
 
@@ -139,9 +139,6 @@ class Context:
         """And what brings the person back to it."""
         self.saltou: tuple[float, str] | None = None
         """When a skip was asked for, and the exercise it opened."""
-        self.teclas = 0
-        """How many keys were read so far. What asks for the same key twice
-        knows by it whether they came one right after the other."""
 
     def _aplica_lingua(self) -> None:
         """Exercises, concepts and curriculum in the current language.
@@ -202,7 +199,7 @@ class Context:
         Every screen goes through here. The language choice stopped counting
         only for the library: it counts for what is read anywhere.
         """
-        return texto(chave, self.lang, **params)
+        return texto(chave, self.lang, **{**keys.NAS_FRASES, **params})
 
     def etiqueta(self, chave: str) -> str:
         """Translates a key label, if it is a catalogue key."""
@@ -300,8 +297,8 @@ class Context:
         """The concept whose page best explains this exercise.
 
         The first one the exercise teaches and has a page; otherwise the first
-        it requires. It is what the `b` key opens, so the person does not have
-        to choose.
+        it requires. It is what the library key opens, so the person does not
+        have to choose.
         """
         for cid in (*exercise.teaches, *exercise.requires):
             if self.library.has(cid):
@@ -504,7 +501,8 @@ def _seta(seta, selecao: dict, sid: int, opcoes: list, screen, cortado: bool,
 
     ↑/↓ move the cursor through the list; at the ends of a paginated list they
     change page. → opens the marked item; ← and Esc go back. On a screen with
-    no list, ↑/↓ scroll the text that did not fit. PgDn and PgUp are `n` and `a`.
+    no list, ↑/↓ scroll the text that did not fit. PgDn and PgUp are the two
+    page keys.
 
     `vistas` are the options (by index) in sight: with no cursor yet, it starts
     there, and not on one that scrolled away.
@@ -514,13 +512,14 @@ def _seta(seta, selecao: dict, sid: int, opcoes: list, screen, cortado: bool,
     if seta in (terminal.ESQUERDA, terminal.ESCAPE):
         return None, keys.Act.BACK
     if seta is terminal.PAG_BAIXO:
-        return "n", None
+        return keys.LETRAS[keys.Act.NEXT_PAGE], None
     if seta is terminal.PAG_CIMA:
-        return "a", None
+        return keys.LETRAS[keys.Act.PREV_PAGE], None
     if seta is terminal.DIREITA:
         if sid in selecao and opcoes:
             return opcoes[selecao[sid]][0], None
-        return ("n" if screen.paginated() else None), None
+        return (keys.LETRAS[keys.Act.NEXT_PAGE] if screen.paginated()
+                else None), None
     desce = seta is terminal.BAIXO
     if not opcoes:
         if cortado:
@@ -541,6 +540,23 @@ def _seta(seta, selecao: dict, sid: int, opcoes: list, screen, cortado: bool,
         #: In a single-page list, it wraps around.
         selecao[sid] = 0 if desce else len(opcoes) - 1
     return None, None
+
+
+def _tecla_sem_uso(ctx: Context, screen: nav.Screen, letra: str,
+                   barra: list[tuple[str, str]]) -> str:
+    """What to say about a letter that did nothing.
+
+    One from before version 2.1 says which one it is now, if that one is on the
+    bar: whoever learned it by heart should not have to look for it.
+    """
+    dito = screen.outra_tecla(ctx, letra)
+    if dito:
+        return dito
+    agora = keys.LETRAS.get(keys.ANTIGAS.get(letra))
+    faz = dict(barra).get(agora) if agora else None
+    if faz:
+        return ctx.t("erro.tecla_antiga", nome=letra, agora=agora, faz=faz)
+    return ctx.t("erro.tecla", nome=letra)
 
 
 def _dobra_o_corpo(canvas: Canvas, topo: int, colunas: int) -> None:
@@ -612,9 +628,13 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
     #: What was said to the screen that a result then covered. It is not about
     #: the exam: it waits for the person to be back there.
     por_dizer: dict[int, str] = {}
+    #: What was asked by the last key. Only the next one can say yes to it.
+    pergunta: nav.Pergunta | None = None
 
     def segue(step: nav.Step) -> bool:
         """Applies what a screen answered. `False` when it is time to quit."""
+        nonlocal pergunta
+        pergunta = step.pergunta
         if step.message:
             #: Joined: what `entra` says does not erase what the key said.
             ctx.message = "\n\n".join(filter(None, (ctx.message,
@@ -658,8 +678,10 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             if stack.current is not screen:
                 continue
         extra = screen.extra_keys()
+        if pergunta is not None:
+            extra = (keys.tecla(keys.Act.CONFIRM, pergunta.rotulo), *extra)
         keys.check(extra)
-        sid = id(screen)
+        sid, raiz = id(screen), stack.at_root()
         setas = ecra and not screen.wants_text() and terminal.ha_setas()
 
         canvas = ctx.canvas()
@@ -684,7 +706,8 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             selecao.pop(sid, None)
 
         def barra_de(rolar: tuple[keys.Key, ...]) -> list[tuple[str, str]]:
-            entradas = keys.bar(extra, screen.paginated(), ctx.etiqueta, rolar)
+            entradas = keys.bar(extra, screen.paginated(), ctx.etiqueta, rolar,
+                                raiz)
             if opcoes:
                 entradas.insert(0, ("↑↓", ctx.t("tecla.setas")))
             if sid in selecao:
@@ -706,8 +729,8 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
                 _dobra_o_corpo(canvas, fim_do_corpo, terminal.colunas())
         canvas.blank()
         #  On an application screen, what does not fit in the height is cut, and
-        #  `n`/`a` show the rest. The key bar comes after the cut, so it can
-        #  show those two keys when they are needed.
+        #  the two page keys show the rest. The key bar comes after the cut, so
+        #  it can show them when they are needed.
         cortado = False
         rolar: list[keys.Key] = []
         vistas: list[int] = []
@@ -739,14 +762,15 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             if inicio > 0:
                 rolar.append((keys.PAGING if any(n < inicio for n in itens)
                               else keys.ROLAR)[1])
-        canvas.keybar(barra_de(tuple(rolar)))
+        barra_final = barra_de(tuple(rolar))
+        canvas.keybar(barra_final)
         canvas.show(clear=clear)
 
         if setas:
             typed = terminal.le_tecla(ctx.palette.amber("  > "))
         else:
             typed = ask("  > ", ctx.palette)
-        ctx.teclas += 1
+        respondida, pergunta = pergunta, None
         if typed is None:
             return 0
         #: And after reading: a key that comes after the time is not the
@@ -780,19 +804,29 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             continue
 
         #  `/ponteiros` in one go is a search, like in `less` and `vim`.
-        if stripped.startswith("/") and len(stripped) > 1 \
+        if stripped.startswith(keys.LETRAS[keys.Act.SEARCH]) \
+                and len(stripped) > 1 \
                 and not screen.wants_text():
             stack.push(Search(stripped[1:].strip()))
             continue
 
         action = forcada or keys.resolve(typed, extra)
-        #  With the screen cut, `n` first shows the rest of what is cut and only
-        #  then moves to the next page of the list; `a` the other way around.
+        #  With the screen cut, the next page key first shows the rest of what
+        #  is cut and only then moves to the next page of the list; the previous
+        #  page key the other way around.
         if action in (keys.Act.NEXT_PAGE, keys.Act.PREV_PAGE):
             desce = action is keys.Act.NEXT_PAGE
             ha_mais = cortado and not (janela.no_fim(sid) if desce
                                        else janela.no_topo(sid))
             if not (ha_mais or screen.paginated()):
+                if forcada is None and not desce:
+                    #: The hint had this letter until version 2.0.0. At the
+                    #: other end nothing is said: the line would push out of
+                    #: sight the end of the text the person is reading.
+                    pista = keys.LETRAS[keys.Act.HINT]
+                    ctx.message = ctx.t("erro.pista_agora") \
+                        if pista in dict(barra_final) \
+                        else screen.outra_tecla(ctx, pista)
                 continue
             #: The arrows already carry the window to the item; a page asked by
             #: them is really the next page of the list, with its cursor. The
@@ -813,27 +847,37 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             if len(stripped) > 1:
                 if not segue(screen.on_text(ctx, typed)):
                     return 0
+            elif raiz and keys.ANTIGAS.get(stripped.lower()) \
+                    in keys.SO_ACIMA_DO_PRIMEIRO:
+                ctx.message = ctx.t("erro.primeiro_ecra")
             else:
-                ctx.message = ctx.t("erro.tecla", nome=stripped)
+                ctx.message = _tecla_sem_uso(ctx, screen, stripped.lower(),
+                                             barra_final)
+            continue
+
+        if action is keys.Act.CONFIRM:
+            if respondida is not None and not segue(respondida.sim(ctx)):
+                return 0
             continue
 
         # The globals are handled here, once, so no screen reimplements them.
         if action is keys.Act.QUIT:
             return 0
+        if raiz and action in keys.SO_ACIMA_DO_PRIMEIRO:
+            #: Going back never closes the application: it is easy to press by
+            #: accident. ← and Esc, which are easier, do not even say so.
+            if forcada is None:
+                ctx.message = ctx.t("erro.primeiro_ecra")
+            continue
         if action is keys.Act.BACK:
-            if stack.at_root():
-                if forcada is not None:
-                    #: ← or Esc at the start does not close the application: it
-                    #: is easy to press by accident, and exiting asks for `q` or `v`.
-                    continue
-                return 0
             stack.pop()
             continue
         if action is keys.Act.HOME:
             stack.home()
             continue
         if action is keys.Act.HELP:
-            stack.push(Help(screen))
+            stack.push(Help(screen, tuple(rolar), raiz,
+                            bool(canvas.selecionaveis)))
             continue
         if action is keys.Act.SEARCH:
             typed_query = ask(f"  {ctx.t('tecla.procurar')}: ", ctx.palette)

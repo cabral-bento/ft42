@@ -220,7 +220,7 @@ def test_resposta_antiga_em_rendu_nao_passa(abre_ctx, drill, pasta, relogio):
         responde(ctx, texto)
         drill(ctx, "--grade")
     assert exame(pasta)["nivel"] == 4
-    drill(ctx, "--exam", passos=["", "", "t", "t"])
+    drill(ctx, "--exam", passos=["", "", "finish", "y"])
     assert exame(pasta)["respostas"] == "exam-2"
     assert somas(pasta / "rendu") == antes
     assert (pasta / "exam-1/union/union.c").read_text() == CERTO

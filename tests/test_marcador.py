@@ -500,10 +500,10 @@ def test_disco_cheio_nao_fecha_a_aplicacao(ctx, pasta, monkeypatch, capsys):
                          " VALUES (?, 0, 0, ?)", linha)
             base.commit()
     base.rollback()
-    vistos = desenha(ctx, screens.Exercise(a), ["", "v"])
+    vistos = desenha(ctx, screens.Exercise(a), ["", "n"])
     assert not ctx.progress.stats(a.id).solved, "a base não estava cheia"
     assert vistos[1].onde("✔ correct") and vistos[1].onde("not recorded")
-    vistos = desenha(ctx, screens.Exercise(b), ["", "s", "n"])
+    vistos = desenha(ctx, screens.Exercise(b), ["", "h", "n"])
     assert len(vistos) == 4 and vistos[1].onde("not recorded")
 
 
@@ -529,21 +529,22 @@ def test_a_terceira_pista_ve_se(ctx, pasta, capsys, pista):
         disse = " ".join(capsys.readouterr().out.replace("`", "").split())
         assert [d.replace("`", "") in disse for d in ditas] \
             == [n == i for i in range(3)]
-        _, vt = desenha(ctx, screens.Exercise(e), ["p"])
+        _, vt, mais = desenha(ctx, screens.Exercise(e), ["h", "y"])
         fundo = " ".join(" ".join(vt.linhas()).replace("`", "").split())
         assert ditas[n].replace("`", "") in fundo and vt.rolou == 0
-        _, vt = desenha(ctx, screens.Exercise(e), ["s"])
-        assert bool(vt.onde("SOLUTION")) == (n == 2)
+        assert not vt.onde("SOLUTION")
+        assert bool(mais.onde("SOLUTION")) == (n == 2)
 
 
 @pytest.mark.parametrize("quantas", [0, 1, 2])
-def test_com_menos_pistas_p_da_a_solucao(ctx, quantas):
-    """As before: with no hint left, `p` shows the solution."""
+def test_com_menos_pistas_h_da_a_solucao(ctx, quantas):
+    """With no hint left, the same key still leads to the solution."""
     e = next(e for e in ctx.exercises if len(e.hints) == quantas)
     for _ in range(3):
         ctx.progress.record(e.id, passed=False)
-    _, vt = desenha(ctx, screens.Exercise(e), ["p"])
-    assert vt.onde("SOLUTION") and not vt.onde("hint: ")
+    _, antes, vt = desenha(ctx, screens.Exercise(e), ["h", "y"])
+    assert not antes.onde("SOLUTION") and not antes.onde("hint: ")
+    assert vt.onde("SOLUTION")
 
 
 def test_a_terceira_pista_com_a_base_cheia(ctx):

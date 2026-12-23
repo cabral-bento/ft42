@@ -255,7 +255,7 @@ def test_um_editor_que_falha_nao_parte_o_terminal(casa, fim, diz):
         assert depois.rfind("\x1b[0m") > depois.rfind("\x1b[31m") >= 0
         #: The next key works, and leaving gives the terminal back.
         s.linha("n")
-        assert s.vt.onde("a texto acima")
+        assert s.vt.onde("p texto acima")
         s.linha("q")
         assert s.bruto.rfind("?1049l") > s.bruto.rfind("?1049h")
         assert termios.tcgetattr(s.fd)[3] & termios.ICANON

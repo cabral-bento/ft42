@@ -1,20 +1,25 @@
 """Single key table.
 
-The same keys mean the same thing on every screen. That seems obvious and is
-exactly what the old CLI did not do: inside an exercise you used `:pista`, in the
-menu you used numbers, and those were two grammars for the same tool.
+The same keys mean the same thing on every screen, and in the three languages:
+the letter is the initial of the **English** word, and only what is written next
+to it is translated. That seems obvious and is exactly what the old CLI did not
+do: inside an exercise you used `:pista`, in the menu you used numbers, and
+those were two grammars for the same tool.
 
 The rule is mechanical: a key can only have one meaning, and a screen cannot
 reassign a global key. A test checks both, so a conflict fails the suite instead
 of confusing someone in the middle of an exercise.
+
+`LETRAS` is the only place where a letter is written. A screen, a sentence or a
+help line that names a key asks for it here, by what it does.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 
 from ..core.idioma import L
-from enum import Enum
 
 
 class Act(Enum):
@@ -28,20 +33,60 @@ class Act(Enum):
     QUIT = "quit"
     NEXT_PAGE = "next_page"
     PREV_PAGE = "prev_page"
-    PICK = "pick"
     HINT = "hint"
-    SOLUTION = "solution"
     LIBRARY = "library"
     SKIP = "skip"
     EDIT = "edit"
+    FILTER = "filter"
+    TEST = "test"
     FINISH = "finish"
-    SETTINGS = "settings"
+    CONFIRM = "confirm"
+    """Yes to the question just asked. Nothing that ends or marks something
+    happens without it, and it is only a key while the question is in sight."""
     DECLARE = "declare"
     """Declare that you already know a concept.
 
     It no longer unlocks anything — nothing is locked. It adjusts the ladder,
     removes the warning from the exercise and changes what `enter` proposes next.
     """
+
+
+#: What is typed for each action. All of them end with enter, so ending an exam
+#: can be a whole word: one letter alone never ends it.
+LETRAS: dict[Act, str] = {
+    Act.DEFAULT: "",
+    Act.BACK: "b",
+    Act.HOME: "m",
+    Act.SEARCH: "/",
+    Act.HELP: "?",
+    Act.QUIT: "q",
+    Act.NEXT_PAGE: "n",
+    Act.PREV_PAGE: "p",
+    Act.HINT: "h",
+    Act.SKIP: "s",
+    Act.LIBRARY: "l",
+    Act.EDIT: "e",
+    Act.DECLARE: "k",
+    Act.FILTER: "f",
+    Act.TEST: "t",
+    Act.FINISH: "finish",
+    Act.CONFIRM: "y",
+}
+
+#: The same, for the sentences of the catalog: `{k_back}` is the letter.
+NAS_FRASES = {f"k_{act.value}": letra for act, letra in LETRAS.items()}
+
+#: The keys until version 2.0.0, which were Portuguese initials. The ones that
+#: got another meaning (`b`, `l`, `s`) do that one, and none of those throws
+#: anything away; these do nothing, and the screen says which one it is now.
+ANTIGAS: dict[str, Act] = {
+    "v": Act.BACK,
+    "i": Act.HOME,
+    "a": Act.PREV_PAGE,
+    "j": Act.DECLARE,
+    "t": Act.FINISH,
+    "p": Act.HINT,
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,34 +101,42 @@ class Key:
         return bool(self.label)
 
 
+def tecla(act: Act, label: str) -> Key:
+    """The key of an action, with the name this screen gives it."""
+    return Key(LETRAS[act], act, label)
+
+
 #: Keys that work on any screen. The order is the bar's.
 #: The labels are **catalog keys**, not words. The key bar appears on every
 #: screen; leaving it in Portuguese made the language choice a half-choice.
 #: Whoever draws translates at draw time.
 GLOBAL: tuple[Key, ...] = (
-    Key("", Act.DEFAULT, ""),          # Enter alone: the screen's obvious action
-    Key("v", Act.BACK, "tecla.voltar"),
-    Key("i", Act.HOME, "tecla.inicio"),
-    Key("/", Act.SEARCH, "tecla.procurar"),
-    Key("?", Act.HELP, "tecla.ajuda"),
-    Key("q", Act.QUIT, "tecla.sair"),
+    tecla(Act.DEFAULT, ""),          # Enter alone: the screen's obvious action
+    tecla(Act.BACK, "tecla.voltar"),
+    tecla(Act.HOME, "tecla.menu"),
+    tecla(Act.SEARCH, "tecla.procurar"),
+    tecla(Act.HELP, "tecla.ajuda"),
+    tecla(Act.QUIT, "tecla.sair"),
 )
 
 #: Pagination keys, added only when there is more than one page.
 PAGING: tuple[Key, ...] = (
-    Key("n", Act.NEXT_PAGE, "tecla.proxima"),
-    Key("a", Act.PREV_PAGE, "tecla.anterior"),
+    tecla(Act.NEXT_PAGE, "tecla.proxima"),
+    tecla(Act.PREV_PAGE, "tecla.anterior"),
 )
 
 #: The same two keys when what is out of sight is text and not a list: «next»
 #: read as «next exercise».
 ROLAR: tuple[Key, ...] = (
-    Key("n", Act.NEXT_PAGE, "tecla.mais_texto"),
-    Key("a", Act.PREV_PAGE, "tecla.texto_acima"),
+    tecla(Act.NEXT_PAGE, "tecla.mais_texto"),
+    tecla(Act.PREV_PAGE, "tecla.texto_acima"),
 )
 
 GLOBAL_KEYS = frozenset(k.key for k in GLOBAL if k.key)
 RESERVED = GLOBAL_KEYS | frozenset(k.key for k in PAGING)
+
+#: The two that lead nowhere from the first screen, and are not shown there.
+SO_ACIMA_DO_PRIMEIRO = frozenset({Act.BACK, Act.HOME})
 
 
 class KeyConflict(ValueError):
@@ -108,11 +161,17 @@ def resolve(key: str, extra: tuple[Key, ...] = ()) -> Act | int | None:
     return None
 
 
+def _globais(raiz: bool) -> list[Key]:
+    return [k for k in GLOBAL if k.shown
+            and not (raiz and k.act in SO_ACIMA_DO_PRIMEIRO)]
+
+
 def bar(
     extra: tuple[Key, ...] = (),
     paging: bool = False,
     traduz=None,
     rolar: tuple[Key, ...] = (),
+    raiz: bool = False,
 ) -> list[tuple[str, str]]:
     """What the bar shows on this screen: the specific keys first, then the global ones.
 
@@ -121,7 +180,8 @@ def bar(
     nothing about languages.
 
     `rolar` are the keys that scroll a screen taller than the terminal. A
-    paginated list always shows its own instead.
+    paginated list always shows its own instead. `raiz` is the first screen,
+    with none behind it.
     """
     if traduz is None:
         def traduz(etiqueta: str) -> str:
@@ -132,9 +192,7 @@ def bar(
         if candidate.shown:
             entries.append((candidate.key or "enter", traduz(candidate.label)))
     entries += [(k.key, traduz(k.label)) for k in (PAGING if paging else rolar)]
-    for candidate in GLOBAL:
-        if candidate.shown:
-            entries.append((candidate.key, traduz(candidate.label)))
+    entries += [(k.key, traduz(k.label)) for k in _globais(raiz)]
     return entries
 
 
@@ -156,35 +214,46 @@ def check(extra: tuple[Key, ...]) -> None:
         seen.add(candidate.key)
 
 
-#: How many help rows are valid on any screen. The sentence that counts them
-#: derives from here, instead of having the number written by hand.
-GLOBAL_ROWS = 6
+def _o_que_faz(act: Act) -> str:
+    """What a global key does, in a whole sentence, for the help."""
+    return {
+        Act.BACK: L("voltar um nível", "go back one level",
+                    "revenir d'un niveau"),
+        Act.HOME: L("voltar ao menu", "back to the menu",
+                    "retour au menu"),
+        Act.SEARCH: L("procurar exercícios, conceitos e páginas",
+                      "search exercises, concepts and pages",
+                      "chercher exercices, concepts et pages"),
+        Act.HELP: L("esta ajuda", "this help", "cette aide"),
+        Act.QUIT: L("sair do ft42", "quit ft42", "quitter ft42"),
+    }[act]
 
 
-def describe(extra: tuple[Key, ...] = (), paging: bool = False) -> list[tuple[str, str]]:
-    """Contextual help: only the keys valid here, with Enter explained."""
+def globais(raiz: bool = False) -> list[tuple[str, str]]:
+    """The help rows that hold on every screen; on the first one, all but the
+    two that go back."""
+    return [(k.key, _o_que_faz(k.act)) for k in _globais(raiz)]
+
+
+def describe(extra: tuple[Key, ...] = (), paging: bool = False,
+             rolar: tuple[Key, ...] = (), raiz: bool = False,
+             lista: bool = True) -> list[tuple[str, str]]:
+    """Contextual help: only the keys valid here, with Enter explained.
+
+    `rolar` and `raiz` are the ones of `bar`; `lista` is whether the screen has
+    numbers to choose. The last rows are the ones of `globais`.
+    """
     rows: list[tuple[str, str]] = []
     for candidate in extra:
         rows.append((candidate.key or "enter", candidate.label or candidate.act.value))
-    if paging:
-        rows += [(k.key, k.label) for k in PAGING]
+    rows += [(k.key, k.label) for k in (PAGING if paging else rolar)]
     #: A screen that gives enter a name (`continue`, `write`) has already explained
     #: it; the generic line came next and said the same thing twice.
-    ja_explicado = any(k == "enter" for k, _ in rows)
-    rows += [
-        *([] if ja_explicado else [("enter", L(
+    if not any(k == "enter" for k, _ in rows):
+        rows.append(("enter", L(
             "a acção principal deste ecrã", "this screen's main action",
-            "l'action principale de cet écran"))]),
-        ("v", L("voltar um nível", "go back one level",
-                "revenir d'un niveau")),
-        ("i", L("voltar ao início", "back to the home screen",
-                "retour à l'accueil")),
-        ("/", L("procurar exercícios, conceitos e páginas",
-                "search exercises, concepts and pages",
-                "chercher exercices, concepts et pages")),
-        ("?", L("esta ajuda", "this help", "cette aide")),
-        ("q", L("sair do ft42", "quit ft42", "quitter ft42")),
-        ("1-9", L("escolher da lista", "pick from the list",
-                  "choisir dans la liste")),
-    ]
-    return rows
+            "l'action principale de cet écran")))
+    if lista:
+        rows.append(("1-9", L("escolher da lista", "pick from the list",
+                              "choisir dans la liste")))
+    return rows + globais(raiz)

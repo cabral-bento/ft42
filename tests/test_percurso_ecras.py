@@ -210,7 +210,7 @@ def test_saltar_abre_o_seguinte(abre_ctx, de, para):
         assert pilha.depth == (2 if origem else 1)
         assert ao_carregar_enter(ctx) == seguinte.id
     #: Three in a row: the last one opened, and not the first one skipped.
-    *_, vt = desenha(ctx, screens.abre(ctx, e), ["l", "l", "l"])
+    *_, vt = desenha(ctx, screens.abre(ctx, e), ["s", "s", "s"])
     terceiro = seguinte
     for _ in range(2):
         terceiro = ctx.next_after(terceiro)
@@ -227,7 +227,7 @@ def test_o_enter_da_lista_segue_o_do_inicio(abre_ctx, de, lista, outra):
     ctx = abre_ctx()
     titulo = ctx.next_after(ctx.by_id[de]).title
     ctx.progress.record(de, passed=False)
-    desenha(ctx, screens.abre(ctx, ctx.by_id[de]), ["l"])
+    desenha(ctx, screens.abre(ctx, ctx.by_id[de]), ["s"])
     _, aberto = desenha(ctx, screens.Track(lista, lista), [""])
     assert titulo[:40] in aberto.linhas()[1]
     assert ao_carregar_enter(ctx) == ctx.next_after(ctx.by_id[de]).id
@@ -258,15 +258,15 @@ def test_saltar_o_ultimo_volta_atras(abre_ctx, lang, frase):
         if outro not in (e, noutro):
             ctx.progress.record(outro.id, passed=True)
     #: Out of the track before saying there is nothing left.
-    *_, vt = desenha(ctx, screens.abre(ctx, noutro), ["l"])
+    *_, vt = desenha(ctx, screens.abre(ctx, noutro), ["s"])
     assert vt.onde(e.title)
     ctx.progress.record(noutro.id, passed=True)
     *_, aberto, vt = desenha(ctx, screens.Track("exame/02", "rank 02"),
-                             ["", "l"])
+                             ["", "s"])
     assert aberto.linhas()[1].startswith(f" rank 02 › {C.split('/')[1]}"[:24])
     assert vt.linhas()[1] == " rank 02" and vt.onde(frase)
     #: Opened straight from the shell there is no list to go back to.
-    *_, vt = desenha(ctx, screens.abre(ctx, e), ["l"])
+    *_, vt = desenha(ctx, screens.abre(ctx, e), ["s"])
     assert vt.onde(e.title) and vt.onde(frase)
 
 

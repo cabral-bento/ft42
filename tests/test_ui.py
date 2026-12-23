@@ -148,8 +148,8 @@ def test_ecra_nao_pode_reatribuir_uma_tecla_global():
 def test_ecra_nao_pode_repetir_uma_tecla():
     with pytest.raises(keys.KeyConflict, match="duas vezes"):
         keys.check((
-            keys.Key("p", keys.Act.HINT, "pista"),
-            keys.Key("p", keys.Act.SOLUTION, "solução"),
+            keys.Key("h", keys.Act.HINT, "pista"),
+            keys.Key("h", keys.Act.SKIP, "saltar"),
         ))
 
 
@@ -166,7 +166,7 @@ def test_todos_os_ecras_tem_teclas_validas():
 
 
 def test_resolve_aceita_caixa_e_espacos():
-    assert keys.resolve("  V  ") is keys.Act.BACK
+    assert keys.resolve("  B  ") is keys.Act.BACK
     assert keys.resolve("Q") is keys.Act.QUIT
     assert keys.resolve("") is keys.Act.DEFAULT
     assert keys.resolve("7") == 7
@@ -572,12 +572,14 @@ def test_a_ajuda_nao_repete_o_enter():
 def test_o_numero_de_teclas_globais_deriva_da_tabela():
     """It was "the last six" written by hand, and a change in the table made the
     sentence false without anything failing."""
-    from ft42.ui.keys import GLOBAL_ROWS, describe
+    from ft42.ui.keys import describe, globais
 
     rows = describe(())
-    # The generic enter line is not global: it is this screen's action.
-    globais = rows[-GLOBAL_ROWS:]
-    assert [k for k, _ in globais] == ["v", "i", "/", "?", "q", "1-9"]
+    # The generic enter line is not global: it is this screen's action. Nor is
+    # the list: not every screen has one.
+    assert rows[-len(globais()):] == globais()
+    assert [k for k, _ in globais()] == ["b", "m", "/", "?", "q"]
+    assert [k for k, _ in globais(raiz=True)] == ["/", "?", "q"]
 
 
 def test_a_ajuda_diz_o_terminador_certo(tmp_path, capsys, monkeypatch):

@@ -20,7 +20,7 @@ from . import app, project_cli, rendu
 from .core.idioma import L
 from .core import jail, ranks, runner
 from .prova import em_curso
-from .ui import screens
+from .ui import keys, screens
 from .ui.screen import Palette, reflow
 
 
@@ -214,6 +214,7 @@ def cmd_declarar(ctx: app.Context, args) -> int:
         alvos = [c.id for c in ctx.curriculum.concepts.values()
                  if c.level <= nivel]
 
+    procura = keys.LETRAS[keys.Act.SEARCH]
     for pedido in args.conceito:
         encontrado = resolver_conceito_qualquer(ctx, pedido)
         if encontrado is None:
@@ -221,8 +222,12 @@ def cmd_declarar(ctx: app.Context, args) -> int:
                 f"não reconheço o conceito {pedido!r}",
                 f"I do not recognise the concept {pedido!r}")))
             print(palette.grey("   " + L(
-                "`ft42 progress` lista a escada; `/` procura pelo nome",
-                "`ft42 progress` lists the ladder; `/` searches by name")))
+                f"`ft42 progress` lista a escada; `{procura}` procura pelo "
+                "nome",
+                f"`ft42 progress` lists the ladder; `{procura}` searches by "
+                "name",
+                f"`ft42 progress` liste l'échelle ; `{procura}` cherche par "
+                "nom")))
             return 1
         alvos.append(encontrado)
 
@@ -351,6 +356,12 @@ def resolver_conceito_qualquer(ctx: app.Context, pedido: str) -> str | None:
     return None
 
 
+def _abre(ctx: app.Context, clear: bool, *ecras) -> int:
+    """Opens a screen where the menu would open it: with the menu behind, so
+    that the keys that go back lead somewhere."""
+    return app.run(ctx, screens.Home(), clear, ecras)
+
+
 def cmd_exame(ctx: app.Context, rank: str, minutos: int | None,
               clear: bool = True) -> int:
     """`ft42 exam`: the timed exam, on the screen the menu opens.
@@ -379,7 +390,7 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int | None,
         prova = em_curso(ctx, ctx.pasta)
         if prova is None or prova.rank != rank:
             ctx.message = rendu.Sessao(ctx.pasta).deixa_o_exame()
-            return app.run(ctx, screens.EcraRank(rank), clear=clear)
+            return _abre(ctx, clear, screens.Exames(), screens.EcraRank(rank))
 
     return rendu.abre_o_exame(ctx, rank, minutos, clear)
 
@@ -686,9 +697,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = Parser(
         prog="ft42",
         description=L("Prática e testes para o percurso da 42. "
-                      "Sem argumentos, abre o início.",
+                      "Sem argumentos, abre o menu.",
                       "Practice and testing for the 42 curriculum. "
-                      "With no arguments, opens the home screen."),
+                      "With no arguments, opens the menu."),
     )
     parser.add_argument("--db", type=Path, default=None,
                         help=L("ficheiro de progresso alternativo", "an alternative progress file"))
@@ -1041,13 +1052,14 @@ def _main(args) -> int:
                             "`ft42 read` with no arguments opens the index",
                             "`ft42 read` sans argument ouvre l'index")))
                     return 1
-                return app.run(ctx, screens.LibraryPage(alvo), clear=clear)
-            return app.run(ctx, screens.LibraryIndex(), clear=clear)
+                return _abre(ctx, clear, screens.LibraryIndex(),
+                             screens.LibraryPage(alvo))
+            return _abre(ctx, clear, screens.LibraryIndex())
 
         if args.command == "progress":
             if args.export or args.importar:
                 return cmd_progress_ficheiro(ctx, args)
-            return app.run(ctx, screens.ProgressScreen(), clear=clear)
+            return _abre(ctx, clear, screens.ProgressScreen())
 
         if args.command == "shell":
             if args.exercise:
@@ -1059,11 +1071,10 @@ def _main(args) -> int:
                     return 1
                 #: No detour around a wall: `ft42 shell make/030` opens the
                 #: exercise, and the warning goes inside it.
-                return app.run(ctx, screens.abre(ctx, exercise),
-                               clear=clear)
+                return _abre(ctx, clear, screens.abre(ctx, exercise))
             #: With no argument, the shell track's list — not the menu, which
             #: is what the home screen already is.
-            return app.run(ctx, screens.Track("shell", "Shell"), clear=clear)
+            return _abre(ctx, clear, screens.Track("shell", "Shell"))
 
         #: The first thing the tool asks a newcomer is the language. The choice
         #: was in a command (`ft42 language fr`) and, later, in a key inside the

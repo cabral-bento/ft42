@@ -78,7 +78,7 @@ def test_n_mostra_todas_as_linhas(ctx, cols, rows, aviso):
     assert paginas[fim][0] <= paginas[fim - 1][-1] + 1, "saltou linhas"
     assert paginas[-1] == paginas[fim], "no fim, `n` não sai do sítio"
 
-    sobe = percorre(["n"] * 40 + ["z"] + ["a"] * 40)[41:]
+    sobe = percorre(["n"] * 40 + ["z"] + ["p"] * 40)[41:]
     fim = next(i for i, p in enumerate(sobe) if p[0] == 1)
     for antes, depois in zip(sobe, sobe[1:fim]):
         assert depois[-1] == antes[0] - 1
@@ -88,7 +88,7 @@ def test_n_mostra_todas_as_linhas(ctx, cols, rows, aviso):
 @pytest.mark.parametrize("cols,rows", TAMANHOS)
 def test_pgdn_no_fim_fica_no_fim(ctx, cols, rows):
     """PgDn never scrolled text: it always went back to the first line."""
-    com_n = desenha(ctx, Texto(), ["n"] * 40 + ["a"] * 40, "", cols, rows)
+    com_n = desenha(ctx, Texto(), ["n"] * 40 + ["p"] * 40, "", cols, rows)
     com_pg = desenha(ctx, Texto(), [terminal.PAG_BAIXO] * 40
                      + [terminal.PAG_CIMA] * 40, "", cols, rows)
     assert [numeros(vt) for vt in com_pg] == [numeros(vt) for vt in com_n]
@@ -105,7 +105,7 @@ def test_um_ecra_novo_comeca_no_topo(ctx, monkeypatch):
     """
     monkeypatch.setattr(app, "id", raising=False, value=lambda o: (
         1 if isinstance(o, Texto) else id(o)))
-    vistos = desenha(ctx, Raiz(), ["1", "n", "v"] * 3)
+    vistos = desenha(ctx, Raiz(), ["1", "n", "b"] * 3)
     assert [numeros(vt)[0] for vt in vistos[1::3]] == [1] * 3
     assert all(numeros(vt)[0] > 1 for vt in vistos[2::3])
 
@@ -122,12 +122,12 @@ def test_o_cursor_das_setas_nao_prende_a_janela(ctx):
 
 
 @pytest.mark.parametrize("desce,sobe", [
-    ("n", "a"), (terminal.PAG_BAIXO, terminal.PAG_CIMA),
-    (terminal.DIREITA, "a")], ids=["n", "pgdn", "direita"])
+    ("n", "p"), (terminal.PAG_BAIXO, terminal.PAG_CIMA),
+    (terminal.DIREITA, "p")], ids=["n", "pgdn", "direita"])
 def test_uma_lista_cortada_ve_se_toda_antes_da_pagina_seguinte(
         ctx, desce, sobe):
     """Twelve items do not fit in 24 lines: PgDn and → skipped the last ones,
-    and `a` skipped them on the way back."""
+    and `p` skipped them on the way back."""
     itens = [e.title for e in ctx.track("shell")]
     ecra = screens.Track("shell", "shell")
     vistos = desenha(ctx, ecra, [desce, desce, sobe, sobe])
@@ -150,7 +150,7 @@ def test_as_teclas_dizem_o_que_falta_ver(tmp_path, lingua):
                      lang=lingua) as ctx:
         vistos = desenha(ctx, Texto(), ["n"] * 40)
         lista = desenha(ctx, screens.Track("shell", "shell"))[0]
-    tem = [(bool(vt.onde(f"n {mais}")), bool(vt.onde(f"a {acima}")))
+    tem = [(bool(vt.onde(f"n {mais}")), bool(vt.onde(f"p {acima}")))
            for vt in (vistos[0], vistos[1], vistos[-1])]
     assert tem == [(True, False), (True, True), (False, True)]
     assert lista.onde(f"n {proxima}") and not lista.onde(mais)
@@ -166,7 +166,7 @@ def test_entra_corre_ao_chegar_e_nao_ao_desenhar(ctx):
             chegadas.append("raiz")
             return nav.stay("cheguei")
 
-    vistos = desenha(ctx, Conta(), ["z", "z", "1", "n", "v"])
+    vistos = desenha(ctx, Conta(), ["z", "z", "1", "n", "b"])
     assert chegadas == ["raiz", "raiz"]
     assert [bool(vt.onde("cheguei")) for vt in vistos] == [
         True, False, False, False, False, True]

@@ -63,6 +63,7 @@ from .core.idioma import L
 from .core.shellex import Guidance, all_guidance, guidance_for
 from .core.verdict import Report
 from .prova import Prova, em_curso
+from .ui import keys
 
 #: Where the folder lives when no other is given.
 PASTA = Path.home() / "ft42-rendu"
@@ -78,8 +79,11 @@ MARCADOR = ".ft42.json"
 
 #: What is typed at `rendu>`, besides `status`.
 CORRIGE = ("", "g", "grademe", "grade")
-SALTA = ("n", "next", "seguinte")
-ENUNCIADO = ("s", "subject", "enunciado")
+SALTA = (keys.LETRAS[keys.Act.SKIP], "next", "skip", "seguinte")
+ENUNCIADO = ("subject", "enunciado")
+SAI = (keys.LETRAS[keys.Act.QUIT], "quit", "exit", "sair")
+#: It skipped until version 2.0.0, and does nothing now.
+SALTAVA = "n"
 
 #: After how many days a solved exercise comes back in review.
 DIAS_REVISAO = 3
@@ -770,14 +774,15 @@ def _continua(sessao: Sessao) -> str:
 
 
 def _ajuda(ctx) -> None:
-    canvas = ctx.canvas()
+    canvas, salta, sai = ctx.canvas(), SALTA[0], SAI[0]
     canvas.text(ctx.palette.grey(L(
-        "grademe (ou enter) corrige · subject mostra o enunciado · next salta "
-        "· status · quit sai",
-        "grademe (or enter) grades · subject shows the statement · next skips "
-        "· status · quit exits",
-        "grademe (ou entrée) corrige · subject affiche l'énoncé · next passe "
-        "· status · quit quitte")), indent="  ")
+        "grademe (ou enter) corrige · subject mostra o enunciado · "
+        f"{salta} (ou next) salta · status · {sai} (ou quit) sai",
+        "grademe (or enter) grades · subject shows the statement · "
+        f"{salta} (or next) skips · status · {sai} (or quit) exits",
+        "grademe (ou entrée) corrige · subject affiche l'énoncé · "
+        f"{salta} (ou next) passe · status · {sai} (ou quit) quitte")),
+        indent="  ")
     canvas.show(clear=False)
 
 
@@ -956,13 +961,15 @@ def _o_exame_continua(ctx, prova: Prova) -> None:
 
 
 def nao_se_salta() -> str:
+    acaba = keys.LETRAS[keys.Act.FINISH]
     return L(
         "No exame não se salta: só passas ao nível seguinte quando este "
-        "passa. No ecrã do exame, a tecla **t** termina-o.",
+        f"passa. Para o terminar, escreve **{acaba}** no ecrã do exame.",
         "There is no skipping in an exam: you only reach the next level when "
-        "this one passes. On the exam's screen, the **t** key ends it.",
+        f"this one passes. To end it, type **{acaba}** on the exam's screen.",
         "On ne saute rien à l'examen : tu n'atteins le niveau suivant que si "
-        "celui-ci passe. Sur l'écran de l'examen, la touche **t** le termine.")
+        f"celui-ci passe. Pour le terminer, écris **{acaba}** sur l'écran de "
+        "l'examen.")
 
 
 # ---------------------------------------------------------------------------
@@ -1438,8 +1445,8 @@ def _exame(ctx, args, sessao: Sessao) -> int:
 
 def abre_o_exame(ctx, rank: str, minutos: int | None, clear: bool,
                  pergunta: bool = True) -> int:
-    """Opens the exam's screens, where the menu would: `v` and `i` lead
-    somewhere. Without `pergunta`, straight to the exercise it is at."""
+    """Opens the exam's screens, where the menu would: going back and to the
+    menu lead somewhere. Without `pergunta`, straight to the exercise it is at."""
     from . import app
     from .ui import screens
 
@@ -1460,7 +1467,7 @@ def _interactiva(ctx, corrida: _Corrida) -> int:
         except (EOFError, KeyboardInterrupt):
             print()
             return 0
-        if linha in ("q", "quit", "exit", "sair"):
+        if linha in SAI:
             return 0
         try:
             if not _responde(ctx, corrida, linha):
@@ -1481,6 +1488,14 @@ def _responde(ctx, corrida: _Corrida, linha: str) -> bool:
             return True  # another terminal had already moved on, and it was said
         seguinte = corrida.seguinte()
         if seguinte is not None:
+            #: The letter showed the statement until version 2.0.0.
+            print(" " + L(
+                f"Saltaste {antes.title}; o que escreveste fica guardado. "
+                f"`{ENUNCIADO[0]}` mostra o enunciado.",
+                f"You skipped {antes.title}; what you wrote is kept. "
+                f"`{ENUNCIADO[0]}` shows the statement.",
+                f"Tu as passé {antes.title} ; ce que tu as écrit est gardé. "
+                f"`{ENUNCIADO[0]}` affiche l'énoncé."))
             corrida.muda_para(seguinte)
         corrida.anuncia()
     elif linha in ENUNCIADO:
@@ -1491,6 +1506,9 @@ def _responde(ctx, corrida: _Corrida, linha: str) -> bool:
         if corrida.actual is antes:
             corrida.anuncia()
     else:
+        if linha == SALTAVA:
+            print("  " + ctx.t("erro.tecla_antiga", nome=linha, agora=SALTA[0],
+                               faz=ctx.t("tecla.saltar")).replace("**", ""))
         _ajuda(ctx)
     return True
 

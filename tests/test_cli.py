@@ -180,28 +180,32 @@ def test_enter_no_inicio_abre_o_proximo_exercicio(db, capsys, monkeypatch):
 
 
 def test_voltar_regressa_ao_inicio(db, capsys, monkeypatch):
-    typing(monkeypatch, "", "v")
+    typing(monkeypatch, "", "b")
     run(db)
     out = capsys.readouterr().out
     # The last screen drawn before quitting is the start again.
     assert out.count("O QUE QUERES FAZER") >= 2
 
 
-def test_voltar_no_inicio_sai(db, monkeypatch):
-    fila = iter(["v"])
+def test_voltar_no_menu_diz_como_se_sai(db, capsys, monkeypatch):
+    """It closed ft42, on whoever pressed it once too often."""
+    fila = iter(["b", "m", "v", "q"])
     monkeypatch.setattr("builtins.input", lambda _p="": next(fila))
     assert run(db) == 0
+    assert next(fila, None) is None, "saiu antes do `q`"
+    out = capsys.readouterr().out
+    assert out.count("Este é o primeiro ecrã: q sai do ft42.") == 3
 
 
 def test_inicio_esvazia_a_pilha(db, capsys, monkeypatch):
-    typing(monkeypatch, "1", "i")
+    typing(monkeypatch, "1", "m")
     run(db)
     out = capsys.readouterr().out
     assert out.count("O QUE QUERES FAZER") >= 2
 
 
 def test_ajuda_lista_as_teclas_do_ecra(db, capsys, monkeypatch):
-    typing(monkeypatch, "?")
+    typing(monkeypatch, "2", "?")
     run(db)
     out = capsys.readouterr().out
     assert "ajuda" in out
@@ -343,7 +347,7 @@ def test_o_menu_abre_o_percurso(db, capsys, monkeypatch):
     typing(monkeypatch, menu(db, "path"))
     run(db)
     out = capsys.readouterr().out
-    assert "início › percurso" in out
+    assert "menu › percurso" in out
     assert "projetos, do libft ao Agent Smith" in out
 
 
@@ -351,7 +355,7 @@ def test_do_percurso_entra_se_num_projeto(db, capsys, monkeypatch):
     typing(monkeypatch, menu(db, "path"), "1")
     run(db)
     out = capsys.readouterr().out
-    assert "início › percurso › libft" in out
+    assert "menu › percurso › libft" in out
     assert "O QUE ISTO PRESSUPÕE QUE SAIBAS" in out
     assert "produz" in out
 
@@ -363,13 +367,13 @@ def test_trilho_de_exames_abre(db, capsys, monkeypatch):
     typing(monkeypatch, menu(db, "exame"))
     run(db)
     out = capsys.readouterr().out
-    assert "início › exames" in out
+    assert "menu › exames" in out
     for rank in {e.id[6:8] for e in load_c_pack()}:
         assert f"Rank {rank}" in out
 
 
-def test_tecla_b_salta_do_exercicio_para_a_pagina(db, capsys, monkeypatch):
-    typing(monkeypatch, "b")
+def test_tecla_l_salta_do_exercicio_para_a_pagina(db, capsys, monkeypatch):
+    typing(monkeypatch, "l")
     run(db, "shell", "1")
     out = capsys.readouterr().out
     assert "Navegar entre pastas" in out
@@ -499,7 +503,7 @@ def test_resposta_errada_mostra_o_diff(db, capsys, monkeypatch):
 
 
 def test_pista_nao_da_a_resposta(db, capsys, monkeypatch):
-    typing(monkeypatch, "p")
+    typing(monkeypatch, "h")
     run(db, "shell", "1")
     out = capsys.readouterr().out
     assert "pista:" in out
@@ -508,10 +512,11 @@ def test_pista_nao_da_a_resposta(db, capsys, monkeypatch):
 
 
 def test_pedir_solucao_cedo_e_recusado(db, capsys, monkeypatch):
-    typing(monkeypatch, "s")
+    typing(monkeypatch, "h", "y")
     run(db, "shell", "1")
     out = capsys.readouterr().out
     assert "depois de" in out and "tentativa" in out
+    assert "SOLUÇÃO" not in out
 
 
 def test_solucao_a_terceira_falha(db, capsys, monkeypatch):
@@ -520,7 +525,8 @@ def test_solucao_a_terceira_falha(db, capsys, monkeypatch):
         monkeypatch,
         "", "uniq votos.txt", "",
         "", "sort votos.txt", "",
-        "", "cat votos.txt", "",
+        "", "cat votos.txt",
+        "h", "y",
     )
     run(db, "shell", "22")
     out = capsys.readouterr().out
@@ -536,7 +542,7 @@ def test_resposta_vazia_avisa(db, capsys, monkeypatch):
 
 
 def test_saltar_volta_a_lista(db, monkeypatch):
-    typing(monkeypatch, "l")
+    typing(monkeypatch, "s")
     assert run(db, "shell", "1") == 0
 
 
@@ -624,8 +630,8 @@ def test_resposta_de_duas_letras_nao_e_lida_como_tecla(db, capsys, monkeypatch):
 
 
 def test_tecla_de_uma_letra_continua_a_ser_tecla(db, capsys, monkeypatch):
-    """No shell command has a single letter, so `p` is always a hint."""
-    typing(monkeypatch, "p")
+    """No shell command has a single letter, so `h` is always a hint."""
+    typing(monkeypatch, "h")
     run(db, "shell", "1")
     assert "pista:" in capsys.readouterr().out
 
@@ -937,8 +943,8 @@ def test_retomar_um_exame_diz_que_o_tempo_nao_muda(db, capsys, monkeypatch):
     assert "nível 1/4 · faltam 29 min" in out and "1h59" not in out
 
     #: And the way out that the screen gives does work.
-    assert "t termina-o" in out
-    typing(monkeypatch, "t", "t", "")
+    assert "finish termina-o" in out
+    typing(monkeypatch, "finish", "y", "")
     run(db, "exam", "--rank", "02", "--minutes", "120")
     assert "nível 1/4 · faltam 1h59" in capsys.readouterr().out
 
@@ -1142,9 +1148,9 @@ def test_o_exame_no_menu_abre_o_ecra_do_exame(db, capsys, monkeypatch):
     typing(monkeypatch, menu(db, "exame"), "2", "2")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
-    assert "início › exames › rank 02" in out
-    assert "início › rank 02 › exame" not in out
-    assert "início › exames › rank 02 › exame" in out
+    assert "menu › exames › rank 02" in out
+    assert "menu › rank 02 › exame" not in out
+    assert "menu › exames › rank 02 › exame" in out
     assert "enter começar o exame" in out and "ft42 exam" not in out
     assert "⏱" not in out, "the clock starts with the enter on this screen"
 
@@ -1208,8 +1214,8 @@ def test_qualquer_exercicio_abre_a_primeira_vez(db, capsys, monkeypatch):
     assert "ninguém te impede" in out
 
 
-def test_j_declara_de_dentro_do_exercicio(db, monkeypatch, capsys):
-    """The `j` survived the wall: it no longer unlocks anything (nothing is
+def test_k_declara_de_dentro_do_exercicio(db, monkeypatch, capsys):
+    """The key survived the wall: it no longer unlocks anything (nothing is
     locked), it adjusts the ladder and removes the warning."""
     from ft42 import app
     from ft42.ui.screen import Palette
@@ -1217,10 +1223,16 @@ def test_j_declara_de_dentro_do_exercicio(db, monkeypatch, capsys):
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
         assert not ctx.learner.can_do("make/030")
 
-    typing(monkeypatch, "j")
+    typing(monkeypatch, "k", "n")
+    main(["--db", str(db), "--no-color", "--no-clear", "shell", "make/030"])
+    assert "Marcar como já sabido:" in capsys.readouterr().out
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        assert not ctx.progress.declarations(), "marcou sem um sim"
+
+    typing(monkeypatch, "k", "y")
     main(["--db", str(db), "--no-color", "--no-clear", "shell", "make/030"])
     out = capsys.readouterr().out
-    assert "Declarado:" in out
+    assert "Marcado como sabido:" in out
     assert "conquistado" in out
 
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
@@ -1344,14 +1356,19 @@ def test_a_biblioteca_e_sempre_livre(db, capsys, monkeypatch):
     assert "\U0001F512" not in out
 
 
-def test_a_lingua_muda_de_dentro_da_biblioteca(db, capsys, monkeypatch,
-                                               lingua_ja_escolhida):
-    """The language was written at the top of the index and only changed via the
-    command line: whoever reads in French had to leave the tool to say so."""
+def test_a_lingua_muda_no_menu_e_a_biblioteca_diz_onde(
+        db, capsys, monkeypatch, lingua_ja_escolhida):
+    """It was changed by a letter of the library, which is now the library's
+    own. Whoever presses it there is told where the language is."""
     typing(monkeypatch, menu(db, "biblioteca"), "l")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
-    assert "l língua" in out, "a tecla tem de aparecer na barra"
+    assert "l língua" not in out
+    assert "A língua muda-se no menu (m), em Língua." in " ".join(out.split())
+    assert lingua_ja_escolhida.read_text().strip() == "pt"
+    typing(monkeypatch, menu(db, "language"), "2")
+    main(["--db", str(db), "--no-color", "--no-clear"])
+    out = capsys.readouterr().out
     #: The confirmation already comes in the new language: the key changes the
     #: whole interface, not just the library, since the messages are in three languages.
     assert "Library in English" in out
@@ -1418,11 +1435,11 @@ def test_o_inicio_nao_volta_a_escolha_da_lingua(
     db, capsys, monkeypatch, tmp_path
 ):
     """After choosing, the choice is **swapped** for the menu instead of staying
-    beneath it: otherwise `i` came back here forever."""
+    beneath it: otherwise `m` came back here forever."""
     from ft42 import app
 
     monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
-    typing(monkeypatch, "1", "i")
+    typing(monkeypatch, "1", "m")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert out.count("CHOOSE YOUR LANGUAGE") == 1

@@ -323,14 +323,17 @@ def test_a_janela_volta_ao_topo(abre_ctx, comando):
 
 
 def test_a_solucao_pedida_ve_se(abre_ctx):
-    """`s` opened it below the statement, out of sight, and nothing changed."""
+    """It opened below the statement, out of sight, and nothing changed. Now it
+    is offered, and shown only to whoever asks for it and says yes."""
     ctx = abre_ctx()
     e = ctx.by_id[C]
     escreve(ctx, e, ERRADO)
-    vistos = desenha(ctx, screens.abre(ctx, e), ["", "", "", "n", "s"])
-    assert vistos[3].onde("solução"), "não diz que já a podes ver"
+    vistos = desenha(ctx, screens.abre(ctx, e), ["", "", "", "n", "h", "y"])
+    assert vistos[3].onde("ver a solução: h"), "não diz que já a podes ver"
+    assert vistos[5].onde("y ver a solução")
     primeira = next(l for l in e.solution.splitlines() if l.strip())
-    assert vistos[5].onde(primeira.strip()) and vistos[5].onde(caminho(e))
+    assert not any(vt.onde(primeira.strip()) for vt in vistos[:6])
+    assert vistos[6].onde(primeira.strip()) and vistos[6].onde(caminho(e))
 
 
 def test_a_explicacao_do_que_passou_le_se_inteira(abre_ctx):
@@ -384,7 +387,7 @@ def test_num_ficheiro_as_teclas_sao_teclas(abre_ctx):
     ctx = abre_ctx()
     e = ctx.by_id[C]
     vistos = desenha(ctx, screens.abre(ctx, e), [
-        terminal.BAIXO, terminal.CIMA, "/pipe", "v", "?", "v",
+        terminal.BAIXO, terminal.CIMA, "/pipe", "b", "?", "b",
         "char *ft_strcpy(char *a, char *b)", "42"])
     assert vistos[1].onde("linhas 4–") and vistos[2].onde("linhas 1–")
     assert vistos[3].onde("procura: pipe")
@@ -481,6 +484,19 @@ def test_uma_resposta_de_uma_linha_nao_pede_outra(abre_ctx):
     ("--- obtido:\nsem o outro lado", "sem o outro lado"),
     ("f.c: In function\nf.c:3:1: error: isto\nf.c:9:1: error: e isto",
      "f.c:3:1: error: isto"),
+    #: The linker says why first, and the compiler only that it failed.
+    ("/usr/bin/ld: /tmp/ft42-c-x1/f.o: in function `main':\n"
+     "f.c:(.text+0xe): undefined reference to `foo'\n"
+     "collect2: error: ld returned 1 exit status",
+     "f.c:(.text+0xe): undefined reference to `foo'"),
+    ("/usr/bin/ld: /tmp/ft42-c-x1/f.o: in function `main':\n"
+     "f.c:(.text+0x0): multiple definition of `main'; g.o:g.c: first defined "
+     "here\ncollect2: error: ld returned 1 exit status",
+     "multiple definition of `main'"),
+    ('Undefined symbols for architecture arm64:\n  "_foo", referenced from:\n'
+     "      _main in f.o\nld: symbol(s) not found for architecture arm64\n"
+     "clang: error: linker command failed with exit code 1",
+     '"_foo", referenced from:'),
     ('  File "f.py", line 2\n    x\nZeroDivisionError: zero', "ZeroDivisionError"),
 ])
 def test_o_primeiro_erro_em_qualquer_formato(prova, ve_se):
