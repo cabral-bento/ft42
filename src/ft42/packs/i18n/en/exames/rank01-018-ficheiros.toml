@@ -134,7 +134,7 @@ Write a program that copies `dados.txt` to `copia.txt` and then prints the
 contents of `copia.txt`.
 
 The destination file is created with permissions `0644` and truncated if it
-exists.
+exists. If `dados.txt` does not open, it writes nothing and returns 1.
 
 The grader looks at the screen and at the file `copia.txt`, which has to be equal
 to `dados.txt`, byte for byte. It also runs with another `dados.txt`, in a folder
@@ -152,7 +152,7 @@ end.
 
 And the `close(origem)` on the error path is the same discipline as the `free`
 before giving up: whoever leaves halfway tidies up what they opened.'''
-cases = ['''copy and show''', '''another file, over an old copy''']
+cases = ['''copy and show''', '''another file, over an old copy''', '''without `dados.txt`''']
 
 [[exercise]]
 id = "exame/018-contador_static"

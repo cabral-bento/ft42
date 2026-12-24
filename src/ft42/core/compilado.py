@@ -149,11 +149,15 @@ def nao_liga(log: str) -> Finding:
           "donné."))
 
 
-def nao_compila(log: str, flags: str,
-                pedidos: tuple[str, ...] = ()) -> Finding:
-    """The answer does not compile. `pedidos` when there are several files."""
+def nao_compila(log: str, flags: str, pedidos: tuple[str, ...] = (),
+                main_dado: bool = False) -> Finding:
+    """The answer does not compile. `pedidos` when there are several files,
+    `main_dado` when the exercise brings a `main.c`."""
     if not log:
         return nao_terminou()
+    if main_dado and any("main" in m.groups()
+                         for m in _REPETIDO.finditer(log)):
+        return _main_a_mais(log)
     if len(pedidos) > 1 and (visto := _entre_ficheiros(log, pedidos)):
         return visto
     return Finding(
@@ -168,6 +172,28 @@ def nao_compila(log: str, flags: str,
               "from it."),
         evidence=log[:1500],
     )
+
+
+def _main_a_mais(log: str) -> Finding:
+    """The `main` they tried it with stayed in the answer."""
+    return Finding(
+        severity=Severity.BLOCKER,
+        title=L("O teu código tem um `main`, e o exercício já traz outro",
+                "Your code has a `main`, and the exercise already brings one",
+                "Ton code a un `main`, et l'exercice en apporte déjà un"),
+        why=L("O corretor junta o teu código ao `main.c` dado, e um programa "
+              "só pode ter um `main`.",
+              "The grader puts your code together with the given `main.c`, and "
+              "a program can only have one `main`.",
+              "Le correcteur réunit ton code et le `main.c` donné, et un "
+              "programme ne peut avoir qu'un seul `main`."),
+        fix=L("Tira o teu `main` antes de corrigir. Para experimentar, guarda-o "
+              "noutro ficheiro.",
+              "Take your `main` out before grading. To try things, keep it in "
+              "another file.",
+              "Enlève ton `main` avant de corriger. Pour tes essais, garde-le "
+              "dans un autre fichier."),
+        evidence=log[:600])
 
 
 def _no_main(log: str, pedidos: tuple[str, ...]) -> str:

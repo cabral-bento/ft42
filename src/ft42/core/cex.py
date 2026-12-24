@@ -645,7 +645,8 @@ class CRunner:
                 report.add(compilado.nao_compila(
                     student.log,
                     " ".join([*runner.CFLAGS, *_size_flags(size)]),
-                    varios.pedidos(self.exercise)))
+                    varios.pedidos(self.exercise),
+                    main_dado=self.exercise.has_main))
                 return None
             if student.has_warnings and not report.findings:
                 report.add(Finding(

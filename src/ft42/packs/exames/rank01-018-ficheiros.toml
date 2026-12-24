@@ -392,6 +392,7 @@ Escreve um programa que copie `dados.txt` para `copia.txt` e depois imprima o
 conteudo de `copia.txt`.
 
 O ficheiro de destino e criado com permissoes `0644` e truncado se existir.
+Se `dados.txt` nao abrir, nao escreve nada e devolve 1.
 
 O corretor ve o ecra e o ficheiro `copia.txt`, que tem de ficar igual a
 `dados.txt`, byte a byte. Corre tambem com outro `dados.txt`, numa pasta onde ja
@@ -470,6 +471,11 @@ compare = ["stdout", "status"]
 name = "outro ficheiro, por cima de uma copia antiga"
 files = { "dados.txt" = "curto,\tsem fim de linha", "copia.txt" = "uma copia antiga\ne bem mais comprida do que a nova\n" }
 creates = ["copia.txt"]
+
+[[exercise.case]]
+name = "sem `dados.txt`"
+without = ["dados.txt"]
+compare = ["stdout", "status"]
 
 [[exercise]]
 id = "exame/018-contador_static"

@@ -100,6 +100,11 @@ int	mistura(int a, int b) { return (a * 3 + b); }
 static int	menor(int a, int b) { return (a < b ? a : b); }
 int	outra(int a) { return (menor(a, 0)); }
 """, "is missing: `menor`", "another `main.c`"],
+["""
+int	mistura(int a, int b) { return (a * 3 + b); }
+int	menor(int a, int b) { return (a < b ? a : b); }
+int	main(void) { return (mistura(1, 2)); }
+""", "has a `main`, and the exercise already brings one", "only have one `main`"],
 ]
 so_a_memoria = """
 #include <stdlib.h>
@@ -439,7 +444,7 @@ id = "prova/pedacos"
 title = "read in pieces, and keep the rest"
 level = 1
 filename = "proxima.c"
-statement = "char *proxima(int fd) returns the next line of fd, or NULL. It reads BUFFER_SIZE bytes at a time."
+statement = "char *proxima(int fd) returns the next line of fd, or NULL. BUFFER_SIZE comes from the compiler, and has more than one value."
 allowed = ["read", "malloc", "free"]
 solution = """
 #include <stdlib.h>
@@ -698,7 +703,7 @@ id = "prova/lista"
 title = "an answer of three files"
 level = 1
 filename = "lista.c"
-statement = "lista.h has t_no and the prototypes, lista.c has poe and apaga, soma.c has soma. What is only used in one file is static."
+statement = "lista.h has t_no, with an int and `t_no *segue`, the next node, and the prototypes. lista.c has `t_no *poe(t_no *lista, int valor)`, that puts a new node in front and returns it, and `void apaga(t_no *lista)`, that frees them all. soma.c has `int soma(t_no *lista)`: 0 without nodes. What is only used in one file is static."
 allowed = ["malloc", "free"]
 hidden_helpers = true
 leaks_fail = true
@@ -836,6 +841,11 @@ void	apaga(t_no *lista);
 int		soma(t_no *lista);
 #endif
 """ }, "`lista.h` has no guard", "included twice"],
+[{ "soma.c" = """
+#include "lista.h"
+int	soma(t_no *l) { return (l ? l->valor + soma(l->segue) : 0); }
+int	main(void) { return (soma(0)); }
+""" }, "has a `main`, and the exercise already brings one", "only have one `main`"],
 [{ "soma.c" = """
 #include "lista.h"
 int	ajuda(t_no *l) { return (l->valor); }
