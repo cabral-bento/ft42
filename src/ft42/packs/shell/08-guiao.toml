@@ -149,6 +149,7 @@ compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./lista.sh sol",
   "bash ./lista.sh 'mar alto' rio",
+  "bash ./lista.sh 1 2 3 4",
 ]
 
 [[exercise]]
@@ -631,6 +632,7 @@ verifica = [
   "bash ./servico.sh start",
   "bash ./servico.sh outra 2>&1",
   "bash ./servico.sh pausa 2>/dev/null",
+  "bash ./servico.sh 2>/dev/null || echo falhou",
 ]
 
 [[exercise]]
@@ -883,6 +885,7 @@ compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./opcoes.sh -v -n rui",
   "bash ./opcoes.sh -v -n 'Ana Rita'",
+  "bash ./opcoes.sh -n eva -v | sort",
   "bash ./opcoes.sh -n eva | grep -c verboso=1",
 ]
 
@@ -1292,6 +1295,12 @@ acompanha.
 name = "dois argumentos validos"
 setup = """printf 'conteudo\\n' > a.txt"""
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./copiar.sh 2>&1",
+  "bash ./copiar.sh a.txt b.txt c.txt 2>/dev/null",
+  "bash ./copiar.sh nao-ha.txt x.txt 2>&1",
+  "echo sol > 'c d'; bash ./copiar.sh 'c d' e; cat e",
+]
 
 [[exercise]]
 id = "shell/174"
@@ -1349,7 +1358,7 @@ compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./copiar.sh 2>&1",
   "bash ./copiar.sh 2>/dev/null",
-  "echo sol > de.txt; bash ./copiar.sh de.txt para.txt; cat para.txt",
+  "echo sol > 'c d'; bash ./copiar.sh 'c d' e; cat e",
   "bash ./copiar.sh nao-ha.txt x.txt 2>&1",
 ]
 
@@ -1402,3 +1411,7 @@ sem aspas, o `*` seria expandido pela shell.
 name = "c e h em dois niveis"
 setup = """mkdir -p src && printf 'a\\nb\\n' > main.c && printf 'x\\n' > libft.h && printf 'c\\nd\\ne\\n' > src/util.c"""
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "seq 9 > m.c; bash ./contar.sh",
+  "echo 1 > src/n.h; bash ./contar.sh",
+]

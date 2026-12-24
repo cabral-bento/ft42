@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import contextlib
 import io
+import os
+import sys
 import time
 from unittest import mock
 
@@ -18,9 +20,9 @@ from ft42.core import idioma
 from ft42.core.verdict import Report
 from ft42.ui import screens
 from ft42.ui.screen import Palette, display_width
-from terminal24 import desenha, ft42
+from ft42_sem_verifica import GUIAO, RAIZ, sem_verifica
+from terminal24 import Sessao, desenha
 
-GUIAO = "shell/173"
 #: Right for its one case, and not the text of the reference.
 RESPOSTA = (r"printf '#!/bin/bash\ncp $1 $2; echo copiado\n' > copiar.sh; "
             "chmod +x copiar.sh; ./copiar.sh a.txt b.txt")
@@ -37,6 +39,7 @@ LINGUAS = tuple(DIZ)
 
 @pytest.fixture
 def abre_ctx(tmp_path, monkeypatch):
+    monkeypatch.setattr("ft42.core.shellpack.load_shell_pack", sem_verifica)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("FT42_WORK", str(tmp_path / "ft42-rendu"))
     with contextlib.ExitStack() as pilha:
@@ -88,7 +91,12 @@ def test_o_ecra_diz_o_que_nao_foi_lido(abre_ctx, lang):
 
 @pytest.mark.parametrize("lang", LINGUAS)
 def test_o_terminal_verdadeiro_tambem(tmp_path, lang):
-    with ft42("--lang", lang, "shell", GUIAO, home=tmp_path) as s:
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("COLUMNS", "LINES", "FT42_DIR", "FT42_WORK")}
+    env.update(HOME=str(tmp_path), TERM="xterm-256color",
+               PYTHONDONTWRITEBYTECODE="1")
+    with Sessao(sys.executable, RAIZ / "tests" / "ft42_sem_verifica.py",
+                "--lang", lang, "shell", GUIAO, env=env) as s:
         s.le()
         s.linha(RESPOSTA)
         linhas = corrido(s.vt.linhas())

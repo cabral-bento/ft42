@@ -177,6 +177,24 @@ def test_later_fields_parity(kind, with_packs, monkeypatch, tmp_path):
 
 
 @needs_packs
+@pytest.mark.parametrize("field", [
+    'filename = "../x"', 'filename = "a//b"', 'filename = "-rf"',
+    'filename = "a b"', 'precisa = ["x; y"]', 'precisa = [""]',
+    'precisa = ["\\u001b[2J"]', 'filename = "/x"', 'filename = "a/."'])
+def test_both_refuse_the_same_names(field, with_packs, monkeypatch, tmp_path):
+    file = tmp_path / "x.toml"
+    text = MAKE_2.replace("make-2", "shell-2").replace(
+        'precisa = ["ar"]\nstarter = "al:"', field)
+    file.write_text(text + 'verifica = ["true"]\n')
+    assert packsnative.parse("shell-2", file) is None
+    with pytest.raises(shellpack.ShellPackError):
+        shellpack.load_exercises(file)
+    file.write_text(text.replace(field, 'filename = "a/b.c"')
+                    + 'verifica = ["true"]\n')
+    assert shellpack.load_exercises(file)[0].filename == "a/b.c"
+
+
+@needs_packs
 def test_concepts_parity(monkeypatch):
     """Native and Python load the same curriculum concepts."""
     curriculum = ROOT / "src" / "ft42" / "packs" / "curriculum.toml"

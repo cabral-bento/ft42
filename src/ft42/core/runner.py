@@ -109,7 +109,8 @@ class Result:
     signal_name: str | None = None
     """The signal name (SEGV, ABRT, ...) or "TIMEOUT". None if it ended normally."""
     excedeu: bool = False
-    """It wrote more than `LIMITE_SAIDA` and was stopped."""
+    """It wrote more than `limite` and was stopped."""
+    limite: int = LIMITE_SAIDA
 
     @property
     def timed_out(self) -> bool:
@@ -140,9 +141,9 @@ class Result:
     def diagnosis(self) -> str:
         """A human explanation of what happened, empty if it went fine."""
         if self.excedeu:
-            return L(f"Escreveu mais de {LIMITE_SAIDA // 2**20} MiB e foi "
+            return L(f"Escreveu mais de {self.limite // 2**20} MiB e foi "
                      "parado. Normalmente é um ciclo infinito a imprimir.",
-                     f"It wrote more than {LIMITE_SAIDA // 2**20} MiB and was "
+                     f"It wrote more than {self.limite // 2**20} MiB and was "
                      "stopped. Usually an infinite loop that prints.")
         if self.timed_out:
             return L("Não terminou dentro do tempo limite. Normalmente é um ciclo infinito.",

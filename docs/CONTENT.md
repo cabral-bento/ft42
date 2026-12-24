@@ -238,10 +238,13 @@ verifica = [
 - **At least two, with results a fixed output does not get**, and everything they
   look at has to follow from the statement. If it does not, add the sentence in
   both languages and run `python3 tools/carimba_traducoes.py`.
-- **`bash ./x.sh`**, not `./x.sh`: that would ask for a `chmod +x`. A script in
-  Python or awk is run by its own first line.
+- **`bash ./x.sh`**, not `./x.sh`: that would ask for a `chmod +x`. ft42 runs
+  it with what its first line says (`sh`, `zsh`, `python3`, `awk`), and without
+  one, with `bash`. A program this machine does not have is «not evaluated».
+- **Each command starts clean of what the script left before**, the answer's own
+  run included: `rm -f onde.txt; bash ./limpa.sh; cat onde.txt`.
 - A command is shell: `printf '1\n' | bash ./le.sh`, `cd sub && bash ../x.sh`.
-  One line, up to 60 letters if it can be: the student sees it and copies it.
+  One line, up to 68 letters: the student sees it and copies it.
 - Each one has a box of its own, so nothing the answer changed (an alias, the
   `PATH`, a process left running) reaches it. Python is `python3 -I`: without it,
   it would import files the answer left there.
@@ -269,7 +272,8 @@ verifica = ["ss -ltn | grep -q ':8080 ' && echo ocupada || echo livre"]
 - Add decoys (a second service, other ports), and run the wrong answers ten
   times: `FT42_VOLTAS=10 pytest tests/test_ensaios_linux.py`, where thirteen
   examples are.
-- It is not for hiding things: an answer can read `/proc`.
+- It is not for hiding things: an answer can read `/proc`. What keeps it from
+  touching the checks needs Linux 6.12 to hold signals, and 5.13 for the rest.
 
 **Repair this file.** `filename` makes the answer a file and not a command, and
 `starter` is what it has at first. Nothing runs by itself, so every case needs
@@ -283,6 +287,10 @@ starter = """
 ExecStart=sleep 60
 """
 ```
+
+**A pack is code that is trusted.** Its `setup` runs on the machine, outside the
+box, and its text goes on the screen. Read one from somebody else before using it.
+Names in `precisa` and `filename` have only letters, digits and `._+-`.
 
 `format` is there for `ft42-packs`. It copies only the fields it knows, and one
 from before these would drop them without a word; asked for a format it never

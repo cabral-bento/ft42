@@ -406,10 +406,37 @@ fn shell_exercise(e: &toml::Table) -> R<J> {
         "requires": str_list(e, "requires", &[])?,
         "hints": str_list(e, "hints", &[])?,
         "reveal_after": opt_int(e, "reveal_after", 3)?,
-        "precisa": str_list(e, "precisa", &[])?,
-        "filename": opt_str(e, "filename")?,
+        "precisa": names(e)?,
+        "filename": file_name(e)?,
         "starter": opt_str(e, "starter")?,
     }))
+}
+
+/// Letters, digits and `._+-`, not starting with `-`: these names go into a
+/// command to copy and into a path. The Python loader refuses the same.
+fn plain_name(n: &str) -> bool {
+    !n.is_empty()
+        && !n.starts_with('-')
+        && n != "."
+        && n != ".."
+        && n.chars().all(|c| c.is_ascii_alphanumeric() || "._+-".contains(c))
+}
+
+fn names(e: &toml::Table) -> R<Vec<String>> {
+    let list = str_list(e, "precisa", &[])?;
+    match list.iter().find(|n| !plain_name(n)) {
+        Some(bad) => Err(format!("'precisa': not a name: {bad:?}")),
+        None => Ok(list),
+    }
+}
+
+fn file_name(e: &toml::Table) -> R<String> {
+    let name = opt_str(e, "filename")?;
+    if name.is_empty() || name.split('/').all(plain_name) {
+        Ok(name)
+    } else {
+        Err(format!("'filename': not a name: {name:?}"))
+    }
 }
 
 fn shell_case(c: &toml::Table) -> R<J> {
@@ -565,7 +592,7 @@ fn make_exercise(e: &toml::Table) -> R<J> {
         "requires": str_list(e, "requires", &[])?,
         "hints": str_list(e, "hints", &[])?,
         "reveal_after": opt_int(e, "reveal_after", 3)?,
-        "precisa": str_list(e, "precisa", &[])?,
+        "precisa": names(e)?,
         "starter": opt_str(e, "starter")?,
     }))
 }

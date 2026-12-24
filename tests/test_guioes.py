@@ -1,4 +1,4 @@
-"""The 22 exercises that ask for a script judge what the script does.
+"""The 29 exercises that ask for a script judge what the script does.
 
 Its output written by hand used to be enough. Here, for each one, a right answer
 written in a way nobody expected, and the ones that only know the example.
@@ -6,16 +6,20 @@ written in a way nobody expected, and the ones that only know the example.
 
 from __future__ import annotations
 
-import os
 import re
-import subprocess
-from pathlib import Path
+import shlex
 
 import pytest
 
+from ft42 import app
+from ft42.core import idioma, jail, shellex, verifica
+from ft42.core.runner import Result
 from ft42.core.shellex import ShellRunner
 from ft42.core.shellpack import load_shell_pack
-from ft42.core.verdict import Outcome, separa_chamada
+from ft42.core.verdict import Outcome, Report, separa_chamada
+from ft42.ui import screens
+from ft42.ui.screen import Palette
+from terminal24 import desenha
 
 
 def guiao(nome: str, texto: str, corre: str) -> str:
@@ -28,6 +32,36 @@ CERTAS = {
                  "chmod 755 ola.sh; ./ola.sh"),
     "044": guiao("saudar.sh", "#!/bin/sh\nnome=$1\nprintf 'Ola, %s\\n' \"$nome\"",
                  "sh saudar.sh Maria"),
+    "173": guiao("copiar.sh", "#!/usr/bin/env python3\nimport shutil, sys\n"
+                 "if len(sys.argv) != 3:\n"
+                 "    sys.exit('uso: ./copiar.sh <origem> <destino>')\ntry:\n"
+                 "    shutil.copy(*sys.argv[1:])\nexcept OSError:\n"
+                 "    sys.exit(f'./copiar.sh: {sys.argv[1]} nao existe')\n"
+                 "print('copiado')", "chmod +x copiar.sh; "
+                 "./copiar.sh a.txt b.txt"),
+    "175": guiao("contar.sh", "#!/bin/sh\nfor e in c h; do\n"
+                 "printf '%s: %d\\n' $e $(cat $(find . -name \"*.$e\") "
+                 "| wc -l)\ndone", "sh contar.sh"),
+    "187": guiao("instalar.sh", "#!/usr/bin/env zsh\n"
+                 "[ -d destino ] || mkdir destino\n"
+                 "[ ! -e destino/antigo.txt ] || rm destino/antigo.txt\n"
+                 "cat fonte.txt > destino/fonte.txt && echo feito",
+                 "bash instalar.sh && bash instalar.sh"),
+    "196": guiao("analisar.sh", "cut -d' ' -f2 registo.txt | sort | uniq -c "
+                 "| sort -k1,1nr | sed 's/^ *//'", "bash analisar.sh"),
+    "198": guiao("norma.sh", "! grep -nE '.{81}' *.[ch] /dev/null "
+                 "| sed -E 's/^([^:]*:[0-9]+):.*/\\1/' | grep .",
+                 "bash norma.sh; echo $?"),
+    "199": guiao("proibidas.sh", "for f in *.c; do for n in malloc printf; do\n"
+                 "grep -qw $n $f && echo \"$f: $n\"\ndone; done; true",
+                 "bash proibidas.sh"),
+    "200": guiao("doctor.sh", "#!/bin/sh\nn=0\nfor f in Makefile author; do\n"
+                 "if test -e $f; then echo ok: $f\n"
+                 "else echo falta: $f; n=$((n+1)); fi\ndone\n"
+                 "if [ -z \"$(find . -name '*.o')\" ]; then echo ok: .o\n"
+                 "else echo falta: .o; n=$((n+1)); fi\n"
+                 "echo problemas: $n; exit $((n > 0))",
+                 "sh doctor.sh; echo $?"),
     "046": guiao("contar.sh", "seq 5", "bash contar.sh"),
     "143": guiao("conta.sh", "n=0\nfor a; do n=$((n+1)); done\necho $n",
                  "bash conta.sh a b c"),
@@ -115,37 +149,128 @@ FIXAS = {
                  "\"${f%.txt}.md\"; done"),
 }
 
+#: Right too, and once failed: another shell than `bash`, a file that grows,
+#: one that will not write over another, and a `trap` of its own.
+OUTRAS_CERTAS = [
+    ("195", guiao("ferramenta.sh", "#!/bin/sh\ncase \"$1\" in -h|--help) echo "
+                  "\"uso: ./ferramenta.sh [-h]\\nfaz uma coisa util\"; exit 0;;"
+                  "\nesac\necho a trabalhar",
+                  "sh ferramenta.sh --help; sh ferramenta.sh")),
+    ("162", guiao("primeiro.sh", "#!/usr/bin/env sh\necho \"$1\"; shift\n"
+                  "echo \"$1\\n$#\"", "sh primeiro.sh a b c")),
+    ("182", guiao("repassar.sh", "#!/usr/bin/env zsh\n"
+                  "mostrar() { for a in $@; do echo $a; done }\n"
+                  "mostrar \"$@\"", "zsh repassar.sh um 'dois tres' quatro")),
+    ("202", guiao("limpa.sh", "t=$(mktemp)\ntrap 'rm -f \"$t\"' EXIT\n"
+                  "echo \"$t\" >> onde.txt\nexit 3", "bash limpa.sh; echo "
+                  "codigo $?; [ -e \"$(cat onde.txt)\" ] && echo ficou || "
+                  "echo limpo")),
+    ("183", guiao("limpar.sh", "set -euo pipefail -C\n"
+                  "trap 'rm -f temporario.txt' EXIT\n> temporario.txt\n"
+                  "echo a trabalhar", "bash limpar.sh; echo limpo")),
+    ("176", guiao("parar.sh", "#!/bin/sh\nset -e\ncd /nao-existe 2>/dev/null\n"
+                  "echo continuei", "sh parar.sh; echo $?")),
+    ("176", guiao("parar.sh", "set -e\ntrap 'exit 1' EXIT\n"
+                  "cd /nao-existe 2>/dev/null\necho continuei",
+                  "bash parar.sh; echo $?")),
+    #: `sh` in its first line, run with `bash`: it is `bash` that gives the 1.
+    ("194", guiao("precisa.sh", "#!/bin/sh\n: \"${DESTINO:?falta o DESTINO}\"\n"
+                  "echo \"destino: $DESTINO\"", "bash precisa.sh 2>/dev/null; "
+                  "echo $?; DESTINO=/tmp bash precisa.sh")),
+    #: The option in the first line, and a name put together from two parts.
+    ("176", guiao("parar.sh", "#!/bin/bash -e\ncd /nao-existe 2>/dev/null\n"
+                  "echo continuei", "bash -e parar.sh; echo $?")),
+    ("177", guiao("seguro.sh", "#!/bin/bash -u\necho \"$NAO_DEFINIDA\"\n"
+                  "echo cheguei", "bash -u seguro.sh 2>/dev/null; echo $?")),
+    ("183", guiao("limpar.sh", "f=temporario\ntrap 'rm -f $f.txt' EXIT\n"
+                  "> $f.txt\necho a trabalhar", "bash limpar.sh; echo limpo")),
+    ("184", guiao("falha-limpa.sh", "f=temporario\ntrap 'rm -f $f.txt' EXIT\n"
+                  "> $f.txt\necho a meio\nexit 1", "bash falha-limpa.sh; "
+                  "echo $?; echo limpo")),
+    ("177", guiao("seguro.sh", "#!/bin/sh\nset -u\necho \"$NAO_DEFINIDA\"\n"
+                  "echo cheguei", "sh seguro.sh 2>/dev/null; echo $?")),
+]
+
+#: Wrong, and passed: they only work with the values of the statement.
+OUTRAS_ERRADAS = [
+    ("163", guiao("opcoes.sh", "[ \"$1\" = -v ] && echo verboso=1\n"
+                  "echo \"nome=$3\"", "bash opcoes.sh -v -n ana")),
+    ("174", CERTAS["174"].replace('"$1"', "$1").replace('"$2"', "$2")),
+    ("157", guiao("servico.sh", "case ${1:-start} in start) echo a arrancar;; "
+                  "stop) echo a parar;; *) echo \"uso: $0 {start|stop}\" >&2; "
+                  "exit 1;; esac", "bash servico.sh start")),
+    ("144", guiao("lista.sh", "echo \"arg: $1\"\nfor a in \"$2\" \"$3\"; do "
+                  "[ -n \"$a\" ] && echo \"arg: $a\"; done; true",
+                  "bash lista.sh um 'dois tres' quatro")),
+    ("173", guiao("copiar.sh", "cp $1 $2; echo copiado",
+                  "bash copiar.sh a.txt b.txt")),
+    ("175", guiao("contar.sh", "for e in c h; do echo \"$e: "
+                  "$(cat *.$e | wc -l)\"; done", "bash contar.sh >/dev/null; "
+                  "printf 'c: 5\\nh: 1\\n'")),
+    ("187", guiao("instalar.sh", "mkdir -p destino\ncp fonte.txt destino\n"
+                  "echo feito", "bash instalar.sh; bash instalar.sh")),
+    ("196", guiao("analisar.sh", "for n in ERRO INFO AVISO; do echo \""
+                  "$(grep -c $n registo.txt) $n\"; done", "bash analisar.sh")),
+    ("198", guiao("norma.sh", "grep -nE '.{80}' main.c | sed 's/^/main.c:/; "
+                  "s/:\\/.*//'; exit 1", "bash norma.sh; echo $?")),
+    ("199", guiao("proibidas.sh", "grep -l printf *.c | sed 's/$/: printf/'",
+                  "bash proibidas.sh")),
+    ("200", guiao("doctor.sh", "echo ok: Makefile; echo falta: author\n"
+                  "[ -e *.o ] && echo falta: .o || echo ok: .o\n"
+                  "echo problemas: 1; exit 1", "bash doctor.sh; echo $?")),
+]
+
 PACK = {e.id.split("/")[1]: e for e in load_shell_pack()}
 
 
-def sem_fazer_nada(exercicio, pasta: Path) -> str:
-    """The right screen and the right files, with a script that does nothing."""
-    nomes = re.findall(r"^cat > (\S+\.sh) <<", exercicio.solution, re.M)
-    dito = subprocess.run(
-        ["bash", "-c", exercicio.cases[0].setup + "\n" + exercicio.solution],
-        cwd=pasta, env={**os.environ, "TMPDIR": str(pasta)},
-        capture_output=True, text=True).stdout
-    outros = {"188": "printf 'normal\\nerro\\n' > registo.txt\n",
-              "202": "echo /nao/ha > onde.txt\n",
-              "197": "for f in *.txt; do mv \"$f\" \"${f%.txt}.md\"; done\n",
-              }.get(exercicio.id.split("/")[1], "")
-    return "".join(f"printf '#!/bin/bash\\ntrue\\n' > {n}\n" for n in nomes) \
-        + outros + f"cat <<'FIM'\n{dito}FIM"
+def corrida(exercicio, tmp_path):
+    """The reference, run: its side has what each command gave."""
+    pasta = tmp_path / "ref" / "trabalho"
+    pasta.mkdir(parents=True)
+    return shellex._run_side(exercicio.solution, exercicio.cases[0], pasta)
+
+
+def a_mao(exercicio, lado, dentro: str = "true") -> str:
+    """The right screen and the right files, written by hand, with a script
+    that does only `dentro`."""
+    partes = [f"rm {shlex.quote(p)}"
+              for p in lado.start_tree if p not in lado.tree]
+    for nome, texto in lado.tree.items():
+        if nome.endswith(".sh"):
+            partes.append(f"cat > {nome} <<'FIM'\n#!/bin/bash\n{dentro}\nFIM")
+        elif re.fullmatch("<[^\n]*>", texto):
+            partes.append(f"mkdir -p {shlex.quote(nome)}")
+        else:
+            partes.append(f"printf %s {shlex.quote(texto)} > "
+                          f"{shlex.quote(nome)}")
+    return "\n".join([*partes, f"printf %s {shlex.quote(lado.result.stdout)}"])
+
+
+#: What these three ask for is a script that writes always the same.
+SEMPRE_IGUAL = {"043", "046", "146"}
 
 
 @pytest.mark.parametrize("numero", CERTAS)
 def test_a_saida_escrita_a_mao_nao_chega(numero, tmp_path):
+    """Nor with a script that writes what one of the commands wants to see."""
     exercicio = PACK[numero]
-    relatorio = ShellRunner(exercicio).check(
-        sem_fazer_nada(exercicio, tmp_path))
-    assert relatorio.outcome is Outcome.FAILS
-    call, _ = separa_chamada(relatorio.findings[0].evidence)
-    assert call in exercicio.cases[0].verifica
+    lado = corrida(exercicio, tmp_path)
+    guioes = ["true"]
+    if numero not in SEMPRE_IGUAL:
+        guioes += [f"printf %s {shlex.quote(v.result.stdout)}; "
+                   f"exit {v.result.status}" for v in lado.vistos]
+    for dentro in guioes:
+        relatorio = ShellRunner(exercicio).check(
+            a_mao(exercicio, lado, dentro))
+        assert relatorio.outcome is Outcome.FAILS, dentro
+        call, _ = separa_chamada(relatorio.findings[0].evidence)
+        assert call in exercicio.cases[0].verifica
 
 
-@pytest.mark.parametrize("numero", FIXAS)
-def test_nem_escrita_dentro_do_guiao(numero):
-    relatorio = ShellRunner(PACK[numero]).check(FIXAS[numero])
+@pytest.mark.parametrize("numero, resposta", [
+    *FIXAS.items(), *OUTRAS_ERRADAS], ids=lambda x: x[:3])
+def test_nem_um_guiao_que_so_sabe_o_exemplo(numero, resposta):
+    relatorio = ShellRunner(PACK[numero]).check(resposta)
     assert relatorio.outcome is Outcome.FAILS
     assert separa_chamada(relatorio.findings[0].evidence)[0]
 
@@ -159,10 +284,44 @@ def test_a_referencia_e_uma_certa_invulgar_passam(numero):
         assert not relatorio.unchecked
 
 
-def test_cada_guiao_corre_com_outros_dados():
-    assert len(CERTAS) == 22
+@pytest.mark.parametrize("numero, resposta", OUTRAS_CERTAS,
+                         ids=lambda x: x[:3])
+def test_o_certo_de_outra_forma_passa(numero, resposta):
+    if "zsh" in resposta and not jail.chega_a("zsh"):
+        pytest.skip("zsh is not installed")
+    relatorio = ShellRunner(PACK[numero]).check(resposta)
+    assert relatorio.resolvido, relatorio.findings
+
+
+COM_VERIFICA = [n for n, e in PACK.items() if any(c.verifica for c in e.cases)]
+
+
+def test_nenhum_guiao_fica_por_correr():
+    assert set(COM_VERIFICA) == set(CERTAS) and len(CERTAS) == 29
     for numero in CERTAS:
-        comandos = [c for caso in PACK[numero].cases for c in caso.verifica]
-        assert len(comandos) >= 2, numero
-        #: A longer one is broken in two on the screen, and cannot be copied.
-        assert all(len(c) <= 85 for c in comandos), numero
+        assert len(PACK[numero].cases[0].verifica) >= 2, numero
+
+
+@pytest.mark.parametrize("lang", ["pt", "en", "fr"])
+def test_cada_comando_cabe_numa_linha_do_cartao(tmp_path, monkeypatch, lang):
+    """Of all of them: broken in two, it cannot be copied."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("FT42_WORK", str(tmp_path / "ft42-rendu"))
+    idioma.define(lang)
+    partidos = []
+    with app.Context(tmp_path / "p.db", palette=Palette(enabled=False),
+                     lang=lang) as ctx:
+        for numero in COM_VERIFICA:
+            for comando in PACK[numero].cases[0].verifica:
+                quer = verifica.Visto(comando, Result(0, "a\nb\n", ""))
+                veio = verifica.Visto(comando, Result(1, "a\nc\n", ""))
+                achado = verifica.compara("x", [quer], [veio])
+                with monkeypatch.context() as falha:
+                    falha.setattr(
+                        ShellRunner, "check",
+                        lambda self, _: Report("x", [achado], 0, 1))
+                    vt = desenha(ctx, screens.abre(
+                        ctx, ctx.by_id[f"shell/{numero}"]), ["echo x"], rows=60)[1]
+                if not vt.onde(comando):
+                    partidos.append(comando)
+    assert partidos == []

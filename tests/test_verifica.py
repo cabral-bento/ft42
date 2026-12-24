@@ -10,13 +10,14 @@ from __future__ import annotations
 
 import dataclasses
 import os
+import signal
 import stat
 import sys
 from pathlib import Path
 
 import pytest
 
-from ft42.core import jail, makepack, packsnative, shellpack
+from ft42.core import cena, jail, makepack, packsnative, shellpack
 from ft42.core.makeex import MakeRunner
 from ft42.core.shellex import Case, ShellExercise, ShellRunner
 from ft42.core.verdict import Outcome
@@ -162,8 +163,8 @@ def vivos(marca: str) -> list[str]:
 @com_caixa
 def test_nada_sobrevive_ao_caso(nucleo):
     marca = f"9{os.getpid()}77"
-    cena = SERVICO + f"\nsetsid sleep {marca} &"
-    caso = dataclasses.replace(PARAR, cena=cena)
+    prepara = SERVICO + f"\nsetsid sleep {marca} &"
+    caso = dataclasses.replace(PARAR, cena=prepara)
     guarda = f"setsid sleep {marca} & disown; nohup sleep {marca} >/dev/null &\n"
     ShellRunner(exercicio('kill "$(cat pid)"', caso)).check(
         guarda + 'kill "$(cat pid)"')
@@ -183,6 +184,64 @@ def test_quem_nao_acaba_ou_nao_para_de_escrever(nucleo):
     assert "não terminou" in ShellRunner(exercicio(
         CONTA, dataclasses.replace(SO_UM, timeout=1.0))).check(
         preso).findings[0].title
+
+
+@com_caixa
+def test_o_sigint_nao_fecha_a_caixa(tmp_path, monkeypatch):
+    """Process 1 only gets the signals it has a handler for, and Python has one
+    for this. Without the fence, as before Linux 6.12, which would hold it."""
+    sem_cerca = tmp_path / "cena.py"
+    texto = Path(cena.__file__).read_text(encoding="utf-8")
+    assert texto.count("\n        fence()\n") == 1
+    sem_cerca.write_text(texto.replace("\n        fence()\n", "\n"))
+    monkeypatch.setattr(cena, "__file__", str(sem_cerca))
+    #: As in a terminal. Launched in the background, pytest has it ignored.
+    antes = signal.signal(signal.SIGINT, signal.default_int_handler)
+    try:
+        relatorio = ShellRunner(MATAR).check('kill -INT 1; kill "$(cat pid)"')
+    finally:
+        signal.signal(signal.SIGINT, antes)
+    assert relatorio.resolvido, relatorio.findings
+
+
+@com_caixa
+def test_na_cena_os_sinais_sao_os_do_costume():
+    """Ignored in process 1, they would be ignored in everything it launches."""
+    caso = dataclasses.replace(PARAR, compare=("stdout",))
+    relatorio = ShellRunner(exercicio(
+        'kill "$(cat pid)"; echo 0000000000000000', caso)).check(
+        'kill "$(cat pid)"; sed -n "s/SigIgn:.//p" /proc/self/status')
+    assert relatorio.resolvido, relatorio.findings
+
+
+@com_caixa
+@pytest.mark.parametrize("prepara", ["", SERVICO], ids=["box each", "scene"])
+def test_o_guiao_corre_na_linguagem_que_declara(prepara):
+    escreve = "printf '%s\\n' 'x'; echo 'a\\nb'"
+    caso = Case(cena=prepara, verifica=("bash ./x.sh",))
+
+    def julga(primeira: str, corpo: str, quer: str):
+        return ShellRunner(exercicio(guiao("x.sh", quer, "true"), caso)).check(
+            guiao("x.sh", f"{primeira}\n{corpo}", "true"))
+
+    dash = "printf 'x\\na\\nb\\n'"
+    for linha in ("#!/bin/sh", "#! /usr/bin/env sh", "#!/bin/dash -e"):
+        assert julga(linha, escreve, dash).resolvido, linha
+    assert julga("#!/usr/bin/env python3", "print('x')", "echo x").resolvido
+    assert julga("#!/usr/bin/awk -f", "BEGIN { print 1 }", "echo 1").resolvido
+    if jail.chega_a("zsh"):
+        assert julga("#!/bin/zsh", "a='1  2'; echo $a", "echo '1  2'").resolvido
+    falta = julga("#!/usr/bin/env ft42-nao-ha", "echo x", "echo x")
+    assert falta.outcome is Outcome.UNKNOWN and not falta.resolvido
+    assert "`ft42-nao-ha`" in falta.findings[0].title
+    assert "`x.sh`" in falta.findings[0].why
+
+
+@com_caixa
+def test_o_limite_que_se_diz_e_o_que_valeu():
+    muito = ShellRunner(MATAR).check("yes").findings[0]
+    assert "mais de 1 MiB" in muito.why
+    assert "mais de 8 MiB" in ShellRunner(CONTAR).check("yes").findings[0].why
 
 
 @com_caixa
@@ -257,13 +316,44 @@ def test_o_inicial_nunca_passa_por_cima_do_que_ja_la_esta(tmp_path):
 
 @pytest.mark.parametrize("caso", [
     dict(verifica=("",)), dict(cena="true"),
-    dict(verifica=("python3 - <<'E'\nE",)), dict(verifica=("python3 -c 1",)),
+    *(dict(verifica=(c,)) for c in (
+        "python3 - <<'E'\nE", "python3 -c 1", "python3.12 -c 1", "python - x",
+        "python3 -Sc 1", "python3 <<< 1", "echo 1 | python3", "python3;true")),
     dict(verifica=("true",), cena="true", compare=("tree",)),
 ])
 def test_um_caso_mal_escrito_e_recusado(caso):
     with pytest.raises(ValueError):
         Case(**caso)
-    Case(verifica=("python3 -I - x", "python3 ./x.py"))
+    Case(verifica=("python3 -I - x", "python3 ./x.py", "python3.12 -I <<< 1",
+                   "python3 -IS -c 1", "grep python3 x", "cat python3.txt"))
+
+
+MAUS_NOMES = ["/etc/x", "../x", "a/../b", "a/..", ".", "x/", "a//b", "~/x",
+              "-rf", "a b", "a\nb", "x; curl y | sh", "\x1b[2Jx", "\u00e1"]
+
+
+@pytest.mark.parametrize("nome", MAUS_NOMES)
+def test_um_nome_que_a_shell_le_e_recusado(tmp_path, monkeypatch, nome):
+    """They go into a path, and into a command the student copies."""
+    with pytest.raises(ValueError):
+        exercicio("x", SO_UM, filename=nome)
+    with pytest.raises(ValueError):
+        exercicio("x", SO_UM, precisa=(nome,))
+    with pytest.raises(ValueError):
+        dataclasses.replace(makepack.load_make_pack()[0], precisa=(nome,))
+    exercicio("x", SO_UM, filename="etc/.a-b_c+d.conf", precisa=("g++", "a.b"))
+
+
+def test_a_resposta_nao_se_escreve_atraves_de_uma_ligacao(tmp_path):
+    alvo = tmp_path / "meu.txt"
+    alvo.write_text("meu\n")
+    (tmp_path / "pasta").mkdir()
+    for liga, nome in ((f"ln -s {alvo} n.txt", "n.txt"),
+                       (f"ln -s {tmp_path / 'pasta'} d", "d/n.txt")):
+        ShellRunner(exercicio("certo", Case(
+            setup=liga, verifica=(f"cat {nome}",)), filename=nome)).check("x")
+    assert alvo.read_text() == "meu\n"
+    assert not list((tmp_path / "pasta").iterdir())
 
 
 def test_um_exercicio_mal_escrito_e_recusado():

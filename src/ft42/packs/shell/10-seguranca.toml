@@ -95,8 +95,8 @@ name = "limpa mesmo a sair com erro"
 compare = ["stdout", "status"]
 verifica = [
   "bash ./limpa.sh",
-  "bash ./limpa.sh; grep -c . onde.txt",
-  'bash ./limpa.sh; test -e "$(cat onde.txt)" || echo limpo',
+  "rm -f onde.txt; bash ./limpa.sh; grep -c . onde.txt",
+  'rm -f onde.txt; bash ./limpa.sh; ls "$(cat onde.txt)"',
 ]
 
 [[exercise]]
