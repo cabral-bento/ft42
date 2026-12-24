@@ -312,25 +312,6 @@ class Curriculum:
         #: On a tie, the order of study, which is the one they were given in.
         return sorted(found, key=lambda i: (int(i.level), chave(i.id)))
 
-    def next_steps(
-        self,
-        mastered: set[str],
-        limit: int = 5,
-        kind: str | None = None,
-    ) -> list[Item]:
-        """What to do next: available and still teaching something new.
-
-        An item whose concepts are all already mastered is not a next step — it
-        is review. This is what stops someone who knows a lot from being dragged
-        through the basics.
-        """
-        fresh = [
-            item
-            for item in self.available(mastered, kind)
-            if any(c not in mastered for c in item.teaches)
-        ]
-        return fresh[:limit]
-
     def frontier(self, mastered: set[str]) -> list[Concept]:
         """Unlocked and not-yet-mastered concepts: the study frontier."""
         found = [
@@ -487,9 +468,6 @@ class Learner:
 
     def gaps(self) -> list[Concept]:
         return self.curriculum.gaps(self.mastered)
-
-    def next_steps(self, limit: int = 5, kind: str | None = None) -> list[Item]:
-        return self.curriculum.next_steps(self.mastered, limit, kind)
 
     def frontier(self) -> list[Concept]:
         return self.curriculum.frontier(self.mastered)

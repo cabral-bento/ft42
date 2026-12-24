@@ -201,7 +201,8 @@ def test_as_marcas_dizem_se_sem_cor(abre_ctx):  # noqa: F811
 def test_f_da_a_lista_completa(abre_ctx):  # noqa: F811
     *_, vt = desenha(abre_ctx(), temas.Temas("shell", "Shell"), ["f"])
     assert vt.linhas()[1] == " shell › lista"
-    assert vt.onde("de 213 ") and vt.onde("— nível 0")
+    assert vt.onde("de 213 ") and vt.onde(
+        "— Para começar · 1. Andar e mexer em ficheiros")
 
 
 def test_o_comando_abre_o_mesmo_que_o_menu(casa):  # noqa: F811
@@ -234,8 +235,9 @@ def test_acabar_um_abre_o_seguinte_do_mesmo_tema(abre_ctx):  # noqa: F811
     tema_4 = dela[3]
     ecra = temas.UmTema("shell", tema_4)
     #: From the third on, and what was left behind before leaving the theme.
+    #: Then what is simpler and still to do, and not the theme after it.
     ids = seguintes(ctx, ecra.on_key(ctx, 3), len(tema_4.base))
-    assert ids == [*tema_4.base[2:], *tema_4.base[:2], dela[4].base[0]]
+    assert ids == [*tema_4.base[2:], *tema_4.base[:2], dela[0].base[0]]
     #: And in what goes deeper, the same.
     n = len(tema_4.base) + 1
     ecra.page = None
@@ -258,7 +260,6 @@ def test_enter_continua_no_tema_em_que_se_esta(abre_ctx):  # noqa: F811
     ecra = temas.Temas("shell", "Shell")
     aberto = ecra.on_key(ctx, keys.Act.DEFAULT).screen
     assert aberto.exercise.id == tema_3.base[0]
-    assert aberto.fila == tema_3.base
     assert desenha(ctx, ecra)[0].onde("(tema 3)")
     #: A theme with nothing left says where enter goes, and goes there.
     for eid in tema_3.ids:
@@ -291,7 +292,7 @@ def test_todas_as_portas_ficam_no_tema(abre_ctx, porta):  # noqa: F811
     aberto = ecra.on_key(ctx, tecla).screen
     assert aberto.exercise.id == ultimo
     ctx.progress.record(ultimo, passed=True)
-    seguinte = ctx.next_after(aberto.exercise, aberto.fila)
+    seguinte = ctx.next_after(aberto.exercise, aberto.filas)
     assert seguinte.id == tema_3.base[0] == ctx.para_continuar().id
 
 

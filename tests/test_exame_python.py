@@ -194,13 +194,14 @@ def test_os_catorze_em_c_ficam_como_estavam(abre, tmp_path):
 def test_treinar_da_primeiro_o_percurso_e_depois_os_do_rank(abre):
     ctx = abre()
     rank = ranks.do("03")
-    fila = ctx.fila(rank)
-    assert fila[:17] == rank.fila and len(fila) == 35
-    visto, actual = [], ctx.para_continuar("python", fila)
+    filas = ctx.filas(rank)
+    fila = filas[-1]
+    assert filas[0] == rank.fila and len(fila) == 35
+    visto, actual = [], ctx.para_continuar("python", filas)
     while actual.id in fila and actual.id not in visto:
         visto.append(actual.id)
         resolve(ctx, actual.id)
-        actual = ctx.next_after(actual, fila)
+        actual = ctx.next_after(actual, filas)
     assert visto == list(fila)
     #: From the list, Python leads to Python.
     assert actual.id.startswith("python/")
@@ -208,13 +209,13 @@ def test_treinar_da_primeiro_o_percurso_e_depois_os_do_rank(abre):
 
 def test_treinar_salta_o_que_esta_no_exame(abre, pasta):  # noqa: F811
     ctx = abre()
-    fila = ctx.fila(ranks.do("03"))
-    resolve(ctx, *fila[:17])
+    filas = ctx.filas(ranks.do("03"))
+    resolve(ctx, *filas[0])
     prova.Prova.comeca(ctx, pasta, "03", 180)
     exame(pasta, exercicios=["exame-py/031-dobro", "exame-py/032-vogais"])
-    ultimo = ctx.by_id[fila[16]]
-    assert ctx.next_after(ultimo, fila).id == "exame-py/031-maior"
-    assert ctx.para_continuar("python", fila).id != "exame-py/031-dobro"
+    ultimo = ctx.by_id[filas[0][-1]]
+    assert ctx.next_after(ultimo, filas).id == "exame-py/031-maior"
+    assert ctx.para_continuar("python", filas).id != "exame-py/031-dobro"
 
 
 def test_drill_abre_python_e_o_c_a_meio_acaba_em_c(

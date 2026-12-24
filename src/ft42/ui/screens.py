@@ -381,6 +381,7 @@ class Track(nav.Base):
         self.crumb = title.lower()
         self.filter = 0
         self.page: Page | None = None
+        self.titulos: dict[str, str] = {}
 
     def extra_keys(self):
         return (
@@ -393,12 +394,13 @@ class Track(nav.Base):
 
     def _itens(self, ctx) -> list:
         _, keep = FILTERS[self.filter]
-        return [e for e in ctx.track(self.name) if keep(ctx, e)]
+        itens = [e for e in ctx.track(self.name) if keep(ctx, e)]
+        self.titulos = {e.id: ctx.titulo_na_lista(e) for e in itens}
+        return itens
 
     def _grupo(self, e) -> str:
         """The heading an exercise is under."""
-        return (L("— nível", "— level", "— niveau")
-                + f" {e.level.value}, {nivel_rotulo(e.level)}")
+        return f"— {self.titulos[e.id]}"
 
     def _seguinte(self, ctx):
         """What enter opens."""
@@ -550,7 +552,7 @@ class EcraRank(nav.Base):
     def _seguinte(self, ctx):
         """What «Practise» opens."""
         if self.rank.fila:
-            return ctx.para_continuar("python", ctx.fila(self.rank))
+            return ctx.para_continuar("python", ctx.filas(self.rank))
         return ctx.para_continuar(f"exame/{self.rank.numero}")
 
     def _opcoes(self, ctx) -> list:
@@ -615,7 +617,7 @@ class EcraRank(nav.Base):
         seguinte = self._seguinte(ctx)
         if seguinte is None:
             return nav.stay(ctx.t("rank.nada_para_treinar"))
-        return nav.push(abre(ctx, seguinte, fila=ctx.fila(self.rank)))
+        return nav.push(abre(ctx, seguinte, filas=ctx.filas(self.rank)))
 
     def _exame(self, ctx) -> nav.Step:
         return nav.push(AntesDoExame(self.rank.numero))
@@ -945,15 +947,15 @@ class ResultadoExame(nav.Base):
 
 
 def abre(ctx, exercise, feito: str = "", explicacao: str = "",
-         fila: tuple[str, ...] = (), por_ver: tuple = (),
-         avisos: tuple = ()) -> "Exercise":
+         filas: tuple = (), por_ver: tuple = (),
+         avisos: tuple = (), da_pagina: bool = False) -> "Exercise":
     """The only way to an exercise, whatever the screen it is opened from.
 
     `feito` is the line about the exercise that has just passed, and
     `explicacao` what there was to learn from it: the next screen shows both.
     `por_ver` is what the grader did not check in it, and `avisos` what it has
-    to say about it all the same. `fila` is what to solve first, before the
-    rest of the track.
+    to say about it all the same. `filas` is what to solve first, before the
+    rest of the track; with `da_pagina`, a library page's, and nothing after it.
 
     The one the exam is at always opens in the exam: two screens and two
     folders for the same exercise would be a maze.
@@ -961,7 +963,8 @@ def abre(ctx, exercise, feito: str = "", explicacao: str = "",
     prova = ctx.prova
     if prova is not None and prova.actual == exercise.id:
         return ExercicioDeExame(exercise, prova, feito, avisos)
-    return Exercise(exercise, feito, explicacao, fila, por_ver, avisos)
+    return Exercise(exercise, feito, explicacao, filas, por_ver, avisos,
+                    da_pagina)
 
 
 class Exercise(nav.Base):
@@ -975,10 +978,11 @@ class Exercise(nav.Base):
     no_exame = False
 
     def __init__(self, exercise, feito: str = "", explicacao: str = "",
-                 fila: tuple[str, ...] = (), por_ver: tuple = (),
-                 avisos: tuple = ()) -> None:
+                 filas: tuple = (), por_ver: tuple = (),
+                 avisos: tuple = (), da_pagina: bool = False) -> None:
         self.exercise = exercise
-        self.fila = fila
+        self.filas = filas
+        self.da_pagina = da_pagina
         self.crumb = f"{exercise.id.split('/')[1]} {exercise.title}"
         self.feito = feito
         self.explicacao = explicacao
@@ -1155,6 +1159,13 @@ class Exercise(nav.Base):
     def _fim(self) -> str:
         """Under the ✔ of the last one."""
         volta = LETRAS[Act.BACK]
+        if self.da_pagina:
+            return L(f"E acabaste os exercícios desta página. **{volta}** "
+                     "volta a ela.",
+                     f"And you finished the exercises of this page. "
+                     f"**{volta}** goes back to it.",
+                     f"Et tu as fini les exercices de cette page. **{volta}** "
+                     "y retourne.")
         return L(f"E acabaste tudo o que havia. **{volta}** volta atrás.",
                  f"And you finished everything there was. **{volta}** goes "
                  "back.",
@@ -1431,10 +1442,15 @@ class Exercise(nav.Base):
         if action is keys.Act.SKIP:
             passo = self._ao_seguinte(ctx)
             if passo is None:
-                return dataclasses.replace(nav.POP, message=L(
+                acabou = L(
+                    "Não há outro exercício por resolver nesta página.",
+                    "There is no other exercise left to solve on this page.",
+                    "Il n'y a pas d'autre exercice à résoudre sur cette page."
+                ) if self.da_pagina else L(
                     "Não há outro exercício por resolver.",
                     "There is no other exercise left to solve.",
-                    "Il n'y a pas d'autre exercice à résoudre."))
+                    "Il n'y a pas d'autre exercice à résoudre.")
+                return dataclasses.replace(nav.POP, message=acabou)
             if passo.outcome is not nav.Outcome.REPLACE:
                 return passo
             ctx.saltou = time.time(), passo.screen.exercise.id
@@ -1454,7 +1470,7 @@ class Exercise(nav.Base):
                     "Este exercício ainda não tem página associada.",
                     "This exercise has no library page yet.",
                     "Cet exercice n'a pas encore de page associée."))
-            return nav.push(LibraryPage(cid))
+            return nav.push(LibraryPage(cid, de_exercicio=True))
 
         if action is keys.Act.HINT:
             return self._pista(ctx)
@@ -1497,11 +1513,13 @@ class Exercise(nav.Base):
 
         `feito` is about this one, when it has just passed.
         """
-        seguinte = ctx.next_after(self.exercise, self.fila)
+        seguinte = ctx.propoe(self.filas, self.exercise.id) \
+            if self.da_pagina else ctx.next_after(self.exercise, self.filas)
         if seguinte is None:
             return None
         return nav.replace(abre(ctx, seguinte, _a_seguir(feito, seguinte),
-                                explicacao, self.fila, por_ver, avisos))
+                                explicacao, self.filas, por_ver, avisos,
+                                self.da_pagina))
 
     def _pista(self, ctx) -> nav.Step:
         """The hint; and the solution, when it is time, only if asked for.

@@ -71,13 +71,6 @@ def test_quem_nao_sabe_nada_comeca_no_zero():
     assert learner.mastered == set()
 
 
-def test_quem_nao_sabe_nada_so_ve_o_primeiro_passo():
-    """Pointers cannot appear ahead of them. Only what requires nothing."""
-    learner = Learner(demo())
-    steps = learner.next_steps()
-    assert [i.id for i in steps] == ["sh/001"]
-
-
 def test_itens_avancados_estao_trancados_com_explicacao():
     learner = Learner(demo())
     assert not learner.can_do("proj/pipex")
@@ -117,7 +110,6 @@ def test_passar_um_item_destranca_o_seguinte():
     novos = learner.record_pass("sh/001")
     assert novos == {"terminal"}
     assert learner.can_do("c/001")
-    assert "c/001" in [i.id for i in learner.next_steps()]
 
 
 def test_a_escada_sobe_passo_a_passo_ate_ao_avancado():
@@ -157,19 +149,6 @@ def test_lacunas_abaixo_do_nivel_alcancado_sao_apontadas():
     assert [c.id for c in learner.gaps()] == ["ficheiros"]
 
 
-def test_itens_so_de_revisao_nao_sao_proximo_passo():
-    """Someone who already masters all an item teaches has nothing to gain from it.
-
-    This is what stops someone who knows a lot from being dragged through the basics.
-    """
-    learner = Learner(demo())
-    learner.record_pass("sh/001")
-    learner.record_pass("c/001")
-
-    assert "c/001" in [i.id for i in learner.curriculum.available(learner.mastered)]
-    assert "c/001" not in [i.id for i in learner.next_steps()]
-
-
 def test_fronteira_mostra_o_que_esta_ao_alcance():
     learner = Learner(demo())
     learner.record_pass("sh/001")
@@ -190,7 +169,6 @@ def test_quem_ja_sabe_declara_e_salta_o_basico():
     # Declaring pointers drags in variables, loops, functions, arrays, terminal.
     assert {"terminal", "variavel", "ciclo", "funcao", "array"} <= learner.mastered
     assert learner.can_do("proj/libft")
-    assert "sh/001" not in [i.id for i in learner.next_steps()]
 
 
 def test_declarar_nivel_inteiro():
@@ -201,19 +179,10 @@ def test_declarar_nivel_inteiro():
     assert not learner.can_do("proj/pipex"), "o nível BASE não dá acesso ao avançado"
 
 
-def test_quem_sabe_muito_recebe_passos_avancados():
-    learner = Learner(demo())
-    learner.declare_level(Level.INTERMEDIO)
-    steps = [i.id for i in learner.next_steps()]
-    assert "proj/pipex" in steps
-    assert not any(s.startswith("sh/") for s in steps)
-
-
 def test_declarar_a_mais_nao_tranca_nada():
     learner = Learner(demo())
     learner.declare_level(Level.PERITO)
-    assert learner.next_steps() == [], "não há mais nada a ensinar-lhe aqui"
-    assert learner.curriculum.available(learner.mastered), "mas pode rever tudo"
+    assert learner.curriculum.available(learner.mastered), "pode rever tudo"
 
 
 def test_conceito_desconhecido_e_erro_claro():
@@ -241,7 +210,7 @@ def test_separar_exercicios_de_projetos():
     learner = Learner(demo())
     learner.declare_level(Level.INTERMEDIO)
 
-    projetos = learner.next_steps(kind="project")
+    projetos = learner.curriculum.available(learner.mastered, kind="project")
     assert projetos and all(i.kind == "project" for i in projetos)
 
     exercicios = learner.curriculum.available(learner.mastered, kind="exercise")

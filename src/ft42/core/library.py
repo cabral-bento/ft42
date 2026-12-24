@@ -25,6 +25,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import packsnative
+from .ordem import MAX_ASSUNTOS, MAX_NOME, OrdemError
+from .toml import tomllib
 
 DEFAULT_LIBRARY = Path(__file__).resolve().parents[1] / "packs" / "library"
 
@@ -40,8 +42,79 @@ LANG_NAMES = {
 _FILENAME = re.compile(r"^(?P<concept>[a-z0-9-]+)\.(?P<lang>[a-z]{2})\.md$")
 
 
+#: What fits on one screen of 24x80.
+MAX_PAGINAS = 10
+
+
 class LibraryError(ValueError):
     """A content-definition error, not a user error."""
+
+
+@dataclass(frozen=True, slots=True)
+class Assunto:
+    """A subject: the pages that are read together."""
+
+    pt: str
+    en: str
+    fr: str
+    paginas: tuple[str, ...]
+    """The concepts, in the order they are read."""
+
+    @property
+    def nome(self) -> str:
+        return L(self.pt, self.en, self.fr)
+
+
+def le_assuntos(packs: Path) -> tuple[Assunto, ...]:
+    """The subjects, in `ordem/biblioteca.toml`. None when these packs do not
+    have it: the tests' do not."""
+    ficheiro = packs / "ordem" / "biblioteca.toml"
+    if not ficheiro.is_file():
+        return ()
+    try:
+        dados = tomllib.loads(ficheiro.read_text(encoding="utf-8"))
+        return _assuntos(dados.get("assunto", []))
+    except ValueError as erro:
+        raise OrdemError(f"{ficheiro.name}: {erro}") from erro
+
+
+def _assuntos(dados: list[dict]) -> tuple[Assunto, ...]:
+    if len(dados) > MAX_ASSUNTOS:
+        raise ValueError(L(f"mais de {MAX_ASSUNTOS} assuntos",
+                           f"more than {MAX_ASSUNTOS} subjects",
+                           f"plus de {MAX_ASSUNTOS} sujets"))
+    assuntos, onde = [], {}
+    for n, dele in enumerate(dados, 1):
+        nomes = [dele.get(lingua) for lingua in LANGS]
+        if not all(isinstance(nome, str) and 0 < len(nome) <= MAX_NOME
+                   for nome in nomes):
+            raise ValueError(L(
+                f"assunto {n}: pt, en e fr pedem um nome, até {MAX_NOME} "
+                "letras",
+                f"subject {n}: pt, en and fr need a name, {MAX_NOME} letters "
+                "at most",
+                f"sujet {n} : pt, en et fr demandent un nom, {MAX_NOME} "
+                "lettres au plus"))
+        paginas = dele.get("paginas")
+        if not isinstance(paginas, list) \
+                or not all(isinstance(p, str) for p in paginas) \
+                or not 0 < len(paginas) <= MAX_PAGINAS:
+            raise ValueError(L(
+                f"assunto {n}: 'paginas' é uma lista de 1 a {MAX_PAGINAS} "
+                "conceitos",
+                f"subject {n}: 'paginas' is a list of 1 to {MAX_PAGINAS} "
+                "concepts",
+                f"sujet {n} : 'paginas' est une liste de 1 à {MAX_PAGINAS} "
+                "concepts"))
+        for pagina in paginas:
+            if pagina in onde:
+                raise ValueError(L(
+                    f"'{pagina}' está nos assuntos {onde[pagina]} e {n}",
+                    f"'{pagina}' is in subjects {onde[pagina]} and {n}",
+                    f"'{pagina}' est dans les sujets {onde[pagina]} et {n}"))
+            onde[pagina] = n
+        assuntos.append(Assunto(*nomes, tuple(paginas)))
+    return tuple(assuntos)
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +182,8 @@ class Library:
     """Todas as páginas, indexadas por conceito e língua."""
 
     pages: dict[tuple[str, str], Page] = field(default_factory=dict)
+    assuntos: tuple[Assunto, ...] = ()
+    """How the pages are cut. The `grupo` of a theme counts them from 1."""
 
     # -- loading -----------------------------------------------------------
 
@@ -118,6 +193,7 @@ class Library:
         library = cls()
         if not directory.is_dir():
             return library
+        library.assuntos = le_assuntos(directory.parent)
 
         for path in sorted(directory.glob("*.md")):
             match = _FILENAME.match(path.name)

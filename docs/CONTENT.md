@@ -56,6 +56,9 @@ keeps what it taught before, in `dava`, and `tests/test_etiquetas.py` says which
 missing. The 55 of rank 02 have their labels there too, in `ensina`, because their file
 stays as it was imported.
 
+A new page goes in one of the 11 subjects of `src/ft42/packs/ordem/biblioteca.toml`, 10
+pages at most in each. The `grupo` of a theme is the number of its subject there.
+
 Hence the choice of **broad concepts**: 12 for all of Python instead of 26. Fewer
 pages, each with more substance — which is exactly what a well-made man page is.
 

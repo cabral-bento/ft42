@@ -6,7 +6,9 @@ it always did, in `screens.Track`: `do_trilho` is who knows which of the two.
 
 from __future__ import annotations
 
+from ..core.a_seguir import Troco
 from . import keys, nav
+from .biblioteca import EcraAssunto, LibraryIndex
 from .keys import Act
 from .screen import Canvas, display_width, pad, truncate
 from .screens import Track, abre
@@ -15,11 +17,6 @@ from .screens import Track, abre
 def do_trilho(ctx, nome: str, titulo: str) -> nav.Screen:
     """The screen a list opens in, by its name in `Context.track`."""
     return (Temas if ctx.temas(nome) else Track)(nome, titulo)
-
-
-def _abre_no_tema(ctx, exercise) -> nav.Step:
-    """What is left of its part of the theme comes first, then the track."""
-    return nav.push(abre(ctx, exercise, fila=ctx.parte(exercise.id)))
 
 
 def _continuar(ctx, canvas: Canvas, exercise, onde: str = "") -> None:
@@ -106,7 +103,7 @@ class Temas(nav.Base):
             seguinte = ctx.para_continuar(self.name)
             if seguinte is None:
                 return nav.stay(ctx.t("rank.nada_para_treinar"))
-            return _abre_no_tema(ctx, seguinte)
+            return nav.push(abre(ctx, seguinte))
         if action is Act.FILTER:
             return nav.push(Track(self.name, "crumb.lista"))
         return nav.STAY
@@ -122,7 +119,16 @@ class UmTema(Track):
         self.partes: dict[tuple[str, ...], str] = {}
 
     def extra_keys(self):
-        return (keys.Key("", Act.DEFAULT, "tecla.continuar"),)
+        return (keys.Key("", Act.DEFAULT, "tecla.continuar"),
+                keys.tecla(Act.LIBRARY, "tecla.ler_sobre"))
+
+    def on_key(self, ctx, action):
+        if action is Act.LIBRARY:
+            assuntos = ctx.library.assuntos[self.tema.grupo - 1:]
+            #: With no `biblioteca.toml`, the library says what it has.
+            return nav.push(EcraAssunto(assuntos[0]) if assuntos
+                            else LibraryIndex())
+        return super().on_key(ctx, action)
 
     def _itens(self, ctx) -> list:
         feitos = ctx.progress.tried(solved=True)
@@ -138,7 +144,7 @@ class UmTema(Track):
 
     def _seguinte(self, ctx):
         """In the theme while it has something to solve; then in the track."""
-        return ctx.para_continuar(self.name, self.tema.ids)
+        return ctx.para_continuar(self.name, (Troco(self.tema.base), self.tema.ids))
 
     def _cabeca(self, ctx, canvas: Canvas) -> None:
         seguinte = self._seguinte(ctx)
@@ -149,6 +155,3 @@ class UmTema(Track):
         #: On the blank line: a theme of one page has nothing to say there.
         canvas.raw(f" {ctx.palette.grey(self.page.caption)}"
                    if self.page.many else "")
-
-    def _abre(self, ctx, exercise) -> nav.Step:
-        return _abre_no_tema(ctx, exercise)

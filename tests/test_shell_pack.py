@@ -202,7 +202,8 @@ def test_conceitos_referidos_existem(curriculum):
 def test_quem_nao_sabe_nada_ve_so_o_primeiro(curriculum):
     aprendiz = Learner(curriculum)
     aprendiz.declare("terminal")  # opened the terminal, nothing more
-    passos = [i.id for i in aprendiz.next_steps(limit=50, kind="exercise")]
+    passos = [i.id for i in curriculum.available(
+        aprendiz.mastered, kind="exercise")]
     assert passos[0] == "shell/001"
     assert "shell/050" not in passos
 

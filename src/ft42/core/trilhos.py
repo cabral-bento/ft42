@@ -65,6 +65,10 @@ class Trilho:
         """How its order of study is cut (`core/ordem.py`); empty in none."""
         return ordem.le(PACKS, self.nome).temas
 
+    def repete(self) -> dict[str, str]:
+        """The ones that train the same as another (`core/ordem.py`)."""
+        return ordem.le(PACKS, self.nome).repete
+
     def itens(self, exercicios: list) -> list:
         """The same as items of the curriculum, with what they gave before
         their labels were corrected (`core/etiquetas.py`)."""

@@ -155,13 +155,12 @@ def test_a_label_outside_the_file_is_what_the_exercise_teaches():
 
 
 def test_what_it_gave_only_counts_for_what_is_known():
-    """Nobody is sent to an exercise for what it no longer teaches."""
+    """Solving it still gives what it gave before."""
     grafo = Curriculum.build(
         [Concept("a", "a", Level.ZERO), Concept("b", "b", Level.ZERO)],
         [Item("x/1", "x", Level.ZERO, teaches=("a",), gave=("a", "b"))])
     aluno = Learner(grafo)
     aluno.declare("a")
-    assert aluno.next_steps() == []
     assert aluno.record_pass("x/1") == {"b"}
     assert aluno.mastered == {"a", "b"}
 

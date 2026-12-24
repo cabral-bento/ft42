@@ -5,6 +5,22 @@
 ordem = []
 arquivados = []
 
+# These train the same as the one on the right: with that one solved, they are
+# proposed only when nothing else is left. They stay in the lists and the totals.
+[repete]
+"shell/136" = "shell/011"
+"shell/080" = "shell/039"
+"shell/082" = "shell/037"
+"shell/093" = "shell/038"
+"shell/107" = "shell/038"
+"shell/111" = "shell/031"
+"shell/112" = "shell/032"
+"shell/152" = "shell/046"
+"shell/208" = "shell/155"
+"shell/174" = "shell/173"
+"shell/205" = "shell/178"
+"shell/201" = "shell/185"
+
 [[tema]]
 pt = "Andar e mexer em ficheiros"
 en = "Moving around and handling files"

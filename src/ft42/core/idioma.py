@@ -44,6 +44,18 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "reprendre où tu t'es arrêté",
     ),
     "tecla.treinar": ("treinar", "practise", "s'entraîner"),
+    "tecla.treinar_isto": (
+        "treinar isto ({feitos} de {total} feitos)",
+        "practise this ({feitos} of {total} done)",
+        "s'entraîner ({feitos} sur {total} faits)",
+    ),
+    "tecla.sem_treino": (
+        "sem exercícios: ver o tema", "no exercises: see the theme",
+        "pas d'exercice : voir le thème",
+    ),
+    "tecla.ler_sobre": (
+        "ler sobre isto", "read about this", "lire à ce sujet",
+    ),
     "tecla.filtro": ("filtro", "filter", "filtre"),
     "tecla.lista_completa": (
         "lista completa", "full list", "liste complète",

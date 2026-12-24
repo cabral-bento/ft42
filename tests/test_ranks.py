@@ -439,8 +439,8 @@ def test_o_que_se_propoe_leva_a_marca(abre_ctx, capsys, monkeypatch, lang):
                    for l in linhas) == tem
     assert MARCA[lang] not in escreve(ctx, capsys, cli.cmd_next)
     #: Handed over: the ladder has always had others to put before these.
-    monkeypatch.setattr(ctx.learner, "next_steps",
-                        lambda **_: [ctx.track("shell")[0], *velhos[:2]])
+    monkeypatch.setattr(ctx, "proximos",
+                        lambda *_: [ctx.track("shell")[0], *velhos[:2]])
     proximos = escreve(ctx, capsys, cli.cmd_next)
     assert proximos.count(MARCA[lang]) == 2
     assert f"{velhos[0].id} {velhos[0].title} {MARCA[lang]}" in proximos

@@ -11,13 +11,17 @@ loaded, because having solved one still counts for what the learner knows.
 goes deeper (`fundo`). The order comes from them: the `base` of every theme, then
 the `fundo` of every theme, and at last `ordem`, for what is in no theme.
 
+`[repete]` pairs an exercise with an earlier one that trains the same: with that
+one solved, it is only proposed when nothing else is left (`core/a_seguir.py`).
+
 What else the file has is not read here.
 """
 
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 from .idioma import L
@@ -27,6 +31,8 @@ from .toml import tomllib
 #: What fits on one screen of 24x80, numbers and all.
 MAX_TEMAS = 12
 MAX_NOME = 40
+#: The subjects of the library (`biblioteca.toml`): a theme points to one.
+MAX_ASSUNTOS = 11
 
 
 class OrdemError(ValueError):
@@ -61,20 +67,32 @@ class Ordem:
     ids: tuple[str, ...] = ()
     arquivados: tuple[str, ...] = ()
     temas: tuple[Tema, ...] = ()
+    repete: dict[str, str] = field(default_factory=dict)
+    """Not proposed, and the one that has to be solved for that."""
 
 
 def le(packs: Path, trilho: str) -> Ordem:
     """A track's order. Empty when these packs do not have one: the tests' do
     not, and then it is the one of the ids."""
     ficheiro = packs / "ordem" / f"{trilho}.toml"
-    if not ficheiro.is_file():
+    try:
+        visto = ficheiro.stat()
+    except OSError:
         return Ordem()
+    return _lida(ficheiro, visto.st_mtime_ns, visto.st_size)
+
+
+@lru_cache(maxsize=16)
+def _lida(ficheiro: Path, *_visto: int) -> Ordem:
+    """Read once while it is the same file: opening ft42 asks for it at each
+    list it builds."""
     try:
         dados = tomllib.loads(ficheiro.read_text(encoding="utf-8"))
         temas = _temas(dados.get("tema", []))
         ordem = Ordem((*(i for t in temas for i in t.base),
                        *(i for t in temas for i in t.fundo),
-                       *_ids(dados, "ordem")), _ids(dados, "arquivados"), temas)
+                       *_ids(dados, "ordem")), _ids(dados, "arquivados"), temas,
+                      _repete(dados.get("repete", {})))
     except ValueError as erro:
         raise OrdemError(f"{ficheiro.name}: {erro}") from erro
     vezes = Counter((*ordem.ids, *ordem.arquivados))
@@ -85,7 +103,27 @@ def le(packs: Path, trilho: str) -> Ordem:
             f"{ficheiro.name}: mais de uma vez: {lista}",
             f"{ficheiro.name}: more than once: {lista}",
             f"{ficheiro.name} : plus d'une fois : {lista}"))
+    soltos = {*ordem.repete, *ordem.repete.values()} - set(ordem.ids)
+    if soltos:
+        lista = ", ".join(sorted(soltos))
+        raise OrdemError(L(
+            f"{ficheiro.name}: em 'repete' e fora da ordem: {lista}",
+            f"{ficheiro.name}: in 'repete' and not in the order: {lista}",
+            f"{ficheiro.name} : dans 'repete' et hors de l'ordre : {lista}"))
     return ordem
+
+
+def _repete(dados: dict) -> dict[str, str]:
+    """One that is repeated cannot repeat another: with a chain, or a circle,
+    which one is left to propose would depend on what was solved first."""
+    if not isinstance(dados, dict) \
+            or not all(isinstance(v, str) for v in dados.values()) \
+            or set(dados) & set(dados.values()):
+        raise ValueError(L(
+            "'repete' tem de ligar cada id a um que não repita outro",
+            "'repete' must link each id to one that repeats no other",
+            "'repete' doit lier chaque id à un qui n'en répète aucun autre"))
+    return dados
 
 
 def _ids(dados: dict, campo: str) -> tuple[str, ...]:
@@ -115,10 +153,11 @@ def _temas(dados: list[dict]) -> tuple[Tema, ...]:
                 f"thème {n} : pt, en et fr demandent un nom, {MAX_NOME} "
                 "lettres au plus"))
         grupo = tema.get("grupo")
-        if type(grupo) is not int or not 1 <= grupo <= 11:
-            raise ValueError(L(f"tema {n}: 'grupo' vai de 1 a 11",
-                               f"theme {n}: 'grupo' goes from 1 to 11",
-                               f"thème {n} : 'grupo' va de 1 à 11"))
+        if type(grupo) is not int or not 1 <= grupo <= MAX_ASSUNTOS:
+            raise ValueError(L(f"tema {n}: 'grupo' vai de 1 a {MAX_ASSUNTOS}",
+                               f"theme {n}: 'grupo' goes from 1 to "
+                               f"{MAX_ASSUNTOS}",
+                               f"thème {n} : 'grupo' va de 1 à {MAX_ASSUNTOS}"))
         base = _ids(tema, "base")
         if not base:
             raise ValueError(L(f"tema {n}: 'base' está vazia",

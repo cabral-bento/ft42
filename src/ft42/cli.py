@@ -20,6 +20,7 @@ from pathlib import Path
 from . import app, project_cli, rendu
 from .core.idioma import L
 from .core import jail, ranks, runner
+from .core.trilhos import do_id
 from .prova import em_curso
 from .ui import keys, screens
 from .ui.screen import Palette
@@ -125,13 +126,13 @@ def cmd_doctor(ctx: app.Context) -> int:
 def cmd_list(ctx: app.Context) -> int:
     """A full listing, for whoever wants to see it all at once or pipe it."""
     canvas = ctx.canvas()
-    level = None
+    titulo = None
     for exercise in ctx.exercises:
-        if exercise.level != level:
-            level = exercise.level
-            canvas.blank().raw(" " + ctx.palette.grey(
-                L("nível", "level", "niveau") + f" {level.value} — "
-                f"{level.label}"))
+        dele = (f"{ctx.t(do_id(exercise.id).titulo)} — "
+                f"{ctx.titulo_na_lista(exercise)}")
+        if dele != titulo:
+            titulo = dele
+            canvas.blank().raw(" " + ctx.palette.grey(titulo))
         number = exercise.id.split("/")[1]
         #: `mark` already returns the padlock of a locked exercise. Adding
         #: another at the end showed it twice on the same line, and the one at
@@ -163,7 +164,7 @@ def cmd_next(ctx: app.Context) -> int:
         L("último nível sólido: ", "last solid level: ",
           "dernier niveau solide : ") + solido))
     canvas.blank().label(L("a seguir", "next", "ensuite"))
-    steps = ctx.learner.next_steps(limit=5, kind="exercise")
+    steps = ctx.proximos()
     if not steps:
         canvas.raw(ctx.palette.grey("   " + L("nada pendente",
                                               "nothing pending",
@@ -172,6 +173,8 @@ def cmd_next(ctx: app.Context) -> int:
         #: The whole id: `001 Where am I?` and `001 The first target` side by
         #: side did not say which track each was from.
         marca = ranks.marca(item.id, ctx.lang)
+        if item.id == ctx.no_exame():
+            marca = ctx.t("tecla.voltar_ao_exame")
         canvas.raw(f"   {ctx.palette.amber(item.id)}  {item.title}"
                    + (f"  {ctx.palette.grey(marca)}" if marca else ""))
     gaps = ctx.learner.gaps()
@@ -537,7 +540,7 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
             canvas.entry(L("nível", "level", "niveau") + f" {int(etapa.nivel)}",
                          f"{etapa.nome}  "
                          + ctx.palette.grey(" · ".join(detalhe)))
-        seguinte = plano.proximo(ctx.progress)
+        seguinte = ctx.no_projeto(plano)
         canvas.blank()
         canvas.raw(f" {ctx.palette.grey(L('caminho', 'path', 'chemin'))} "
                    f"{ctx.palette.green(str(plano.resolvidos(ctx.progress)))}"
@@ -545,10 +548,10 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
                    f"   {ctx.palette.grey(L('manual', 'manual'))} "
                    f"{plano.total_paginas}")
         if seguinte is not None:
-            marca = ranks.marca(seguinte, ctx.lang)
+            marca = ranks.marca(seguinte.id, ctx.lang)
             canvas.raw(" " + ctx.palette.grey(L("a seguir: ", "next: ",
                                                 "ensuite : "))
-                       + ctx.palette.amber(seguinte)
+                       + ctx.palette.amber(seguinte.id)
                        + (ctx.palette.grey("  " + marca) if marca else ""))
         canvas.blank().show(clear=False)
         return 0

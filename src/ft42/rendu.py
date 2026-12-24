@@ -61,6 +61,7 @@ from pathlib import Path
 
 from . import trabalho
 from .core import ranks, repositorio
+from .core.a_seguir import Troco
 from .core.gravar import NaoSeLe, grava, le
 from .core.idioma import L
 from .core.shellex import Guidance, all_guidance, guidance_for
@@ -280,7 +281,7 @@ def _conjunto(ctx, trilho: str, rank: str, actual: str = "") -> list:
     do_rank = ranks.do(rank)
     if trilho == "exame" and do_rank is not None and do_rank.fila \
             and rank in ctx.com_exame and not ranks.antigo(actual):
-        return [ctx.by_id[eid] for eid in ctx.fila(do_rank)]
+        return [ctx.by_id[i] for i in ctx.filas(do_rank)[-1]]
     return [e for e in ctx.track(_lista(trilho, rank)) if em_ficheiro(e)]
 
 
@@ -329,13 +330,23 @@ def proximo(ctx, sessao: Sessao, conjunto: list, depois_de=None):
     Never the one the exam is at: that one is done in the exam. What could not
     be graded here only comes when nothing else is left.
     """
+    if sessao.modo not in ("revisao", "fraquezas", "aleatorio"):
+        depois = depois_de.id if depois_de else ""
+        ids = [e.id for e in conjunto]
+        do_rank = [i for i in ids if ranks.em_python(i)]
+        #: As in the menu: what prepares for the rank, and then its own; or
+        #: what is left of the theme, and then the track.
+        antes = [i for i in ids if i not in do_rank] if do_rank \
+            else [i for i in ctx.parte(depois) if i in ids]
+        return ctx.propoe((Troco(antes), ids), depois)
     fora = {ctx.no_exame()} | ({depois_de.id} if depois_de else set())
-    return _escolhe(ctx, sessao, conjunto, depois_de, fora | ctx.por_avaliar) \
-        or _escolhe(ctx, sessao, conjunto, depois_de, fora)
+    return _escolhe(ctx, sessao, conjunto, fora | ctx.por_avaliar) \
+        or _escolhe(ctx, sessao, conjunto, fora)
 
 
-def _escolhe(ctx, sessao: Sessao, conjunto: list, depois_de, fora: set[str]):
-
+def _escolhe(ctx, sessao: Sessao, conjunto: list, fora: set[str]):
+    """The modes that answer something else: what to do again, what is weak,
+    and any one."""
     if sessao.modo == "revisao":
         limite = time.time() - DIAS_REVISAO * 86400
         candidatos = []
@@ -357,17 +368,7 @@ def _escolhe(ctx, sessao: Sessao, conjunto: list, depois_de, fora: set[str]):
 
     por_fazer = [e for e in conjunto
                  if not _resolvido(ctx, e) and e.id not in fora]
-    if not por_fazer:
-        return None
-    if sessao.modo == "aleatorio":
-        return random.choice(por_fazer)
-    if depois_de is not None:
-        ids = [e.id for e in conjunto]
-        onde = ids.index(depois_de.id) if depois_de.id in ids else -1
-        seguintes = [e for e in por_fazer if ids.index(e.id) > onde]
-        if seguintes:
-            return seguintes[0]
-    return por_fazer[0]
+    return random.choice(por_fazer) if por_fazer else None
 
 
 # ---------------------------------------------------------------------------

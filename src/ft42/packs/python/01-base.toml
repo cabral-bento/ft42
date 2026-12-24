@@ -303,9 +303,6 @@ id = "python/007"
 title = "Abrir um ficheiro com segurança"
 level = 3
 filename = "mostrar.py"
-#  NAO pode exigir o `python-ambiente`: e este exercicio que o ensina, e nada
-#  antes dele o ensina. Exigi-lo trancava-o para sempre -- o mesmo bug
-#  estrutural que os exames tinham.
 requires = ["python-base"]
 teaches = ["python-ficheiros"]
 allowed_imports = ["sys"]
