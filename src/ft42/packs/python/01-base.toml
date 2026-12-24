@@ -379,7 +379,7 @@ solution = """
 import sys
 
 
-def dobro(n):
+def dobro(n: int) -> int:
     return n * 2
 
 
@@ -443,7 +443,7 @@ O programa lê um número do stdin e imprime `par` ou `impar`.
 
 Cuidado com o zero e com os negativos."""
 solution = """
-def eh_par(n):
+def eh_par(n: int) -> bool:
     return n % 2 == 0
 
 
@@ -534,7 +534,7 @@ solution = """
 import sys
 
 
-def mediana(numeros):
+def mediana(numeros: list[float]) -> float | None:
     if not numeros:
         return None
     ordenados = sorted(numeros)

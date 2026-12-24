@@ -560,7 +560,7 @@ class Context:
                        or self.progress.stats(ultimo.id).solved
                        and not (track is None
                                 and rendu.a_rever(self, ultimo))):
-            ultimo = self.next_after(ultimo, fila or self.parte(ultimo.id))
+            ultimo = self.next_after(ultimo, fila)
         if ultimo is None or ultimo.id not in daqui:
             return next((e for e in por_fazer
                          if e.id not in self.por_avaliar), None) \
@@ -580,7 +580,8 @@ class Context:
         When the track is all solved, it jumps to the first unsolved one of any
         track. Returns `None` when there is nothing left.
 
-        With a `fila`, the same inside it first, and then the track.
+        With a `fila`, the same inside it first. Then, whatever the door it was
+        opened from, in what is left of its part of the theme; then the track.
 
         What could not be graded here only comes when nothing else is left.
         """
@@ -593,9 +594,11 @@ class Context:
 
     def _depois_de(self, exercise, fila: tuple[str, ...], serve):
         no_exame = self.no_exame()
-        if exercise.id in fila:
-            onde = fila.index(exercise.id)
-            for eid in (*fila[onde + 1:], *fila[:onde]):
+        for lista in (fila, self.parte(exercise.id)):
+            if exercise.id not in lista:
+                continue
+            onde = lista.index(exercise.id)
+            for eid in (*lista[onde + 1:], *lista[:onde]):
                 if eid != no_exame and serve(self.by_id[eid]) \
                         and not self.progress.stats(eid).solved:
                     return self.by_id[eid]

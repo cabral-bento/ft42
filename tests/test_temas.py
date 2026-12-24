@@ -268,6 +268,40 @@ def test_enter_continua_no_tema_em_que_se_esta(abre_ctx):  # noqa: F811
     assert desenha(ctx, ecra)[0].onde(f"{seguinte.title} (tema ")
 
 
+@pytest.mark.parametrize("porta", ["menu", "temas", "tema", "lista", "numero"])
+def test_todas_as_portas_ficam_no_tema(abre_ctx, porta):  # noqa: F811
+    """What comes after a right answer is what the menu says after closing
+    ft42, whatever the door the exercise was opened from."""
+    ctx = abre_ctx()
+    tema_3 = ctx.temas("shell")[2]
+    *_, antes, ultimo = tema_3.base
+    ctx.progress.record(antes, passed=True)
+    ctx.progress.record(ultimo, passed=False)
+    ecra = {"menu": screens.Home, "temas": lambda: temas.Temas("shell", "x"),
+            "tema": lambda: temas.UmTema("shell", tema_3),
+            "lista": lambda: screens.Track("shell", "x"),
+            "numero": lambda: screens.Track("shell", "x")}[porta]()
+    if porta == "numero":
+        ecra._refresh(ctx)
+        while ultimo not in [e.id for e in ecra.page.visible]:
+            ecra.page.next()
+        tecla = 1 + [e.id for e in ecra.page.visible].index(ultimo)
+    else:
+        tecla = keys.Act.DEFAULT
+    aberto = ecra.on_key(ctx, tecla).screen
+    assert aberto.exercise.id == ultimo
+    ctx.progress.record(ultimo, passed=True)
+    seguinte = ctx.next_after(aberto.exercise, aberto.fila)
+    assert seguinte.id == tema_3.base[0] == ctx.para_continuar().id
+
+
+def test_um_tema_com_paginas_diz_quantas(abre_ctx):  # noqa: F811
+    ctx = abre_ctx()
+    longo = max(ctx.temas("shell"), key=lambda t: len(t.ids))
+    vt = desenha(ctx, temas.UmTema("shell", longo))[0]
+    assert vt.onde(f"de {len(longo.ids)} · página 1/") and vt.rolou == 0
+
+
 @pytest.mark.parametrize("lista", LISTAS)
 def test_quem_comeca_comeca_no_primeiro_tema(abre_ctx, lista):  # noqa: F811
     """After some shell, C opened at theme 12: the first one whose concepts

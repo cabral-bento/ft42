@@ -1123,7 +1123,7 @@ Escreve uma função `juntar(lista)` que acrescente `99` à lista que
 recebe e não devolva nada. Chama-a com `[1, 2]` guardado numa variável e imprime
 a variável depois da chamada."""
 solution = """
-def juntar(lista):
+def juntar(lista: list[int]) -> None:
     lista.append(99)
 
 

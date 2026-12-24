@@ -146,7 +146,9 @@ class UmTema(Track):
                      if seguinte and t != self.tema and seguinte.id in t.ids), 0)
         _continuar(ctx, canvas, seguinte,
                    ctx.t("tema.um", n=fora) if fora else "")
-        canvas.blank()
+        #: On the blank line: a theme of one page has nothing to say there.
+        canvas.raw(f" {ctx.palette.grey(self.page.caption)}"
+                   if self.page.many else "")
 
     def _abre(self, ctx, exercise) -> nav.Step:
         return _abre_no_tema(ctx, exercise)
