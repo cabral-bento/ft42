@@ -203,6 +203,12 @@ ordem = [
     "exame/052-bsq",
     "exame/052-life",
     "exame/060-mini_serv",
+    "exame-py/031-maior_salto",
+    "exame-py/032-etiqueta",
+    "exame-py/033-melhor_lugar",
+    "exame-py/034-junta_compras",
+    "exame-py/035-deixa_cair",
+    "exame-py/036-maior_folga",
 ]
 
 # Out of the lists and the totals, and still loaded: whoever solved one keeps it.

@@ -13,6 +13,7 @@ import pytest
 
 from ft42.core import traducao
 from ft42.core.cpack import load_c_pack
+from ft42.core.exames import load_exames_py
 from ft42.core.makepack import load_make_pack
 from ft42.core.pyex import load_py_pack
 from ft42.core.shellpack import load_shell_pack
@@ -21,7 +22,7 @@ from ft42.core.shellpack import load_shell_pack
 @pytest.fixture(scope="module")
 def exercicios():
     return [*load_shell_pack(), *load_make_pack(), *load_c_pack(),
-            *load_py_pack()]
+            *load_py_pack(), *load_exames_py()]
 
 
 def test_nada_falta_em_ingles(exercicios):
@@ -78,7 +79,7 @@ def test_nenhuma_traducao_ficou_para_tras():
     revising the translation: `python3 tools/carimba_traducoes.py`.
     """
     todos = [*load_shell_pack(), *load_make_pack(), *load_c_pack(),
-             *load_py_pack()]
+             *load_py_pack(), *load_exames_py()]
     velhas = traducao.desactualizadas(todos, "en")
     assert not velhas, (
         f"o original mudou e a tradução não: {velhas[:10]} — revê-as e corre "

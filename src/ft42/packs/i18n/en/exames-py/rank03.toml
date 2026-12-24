@@ -1,0 +1,215 @@
+[[exercise]]
+id = "exame-py/031-maior_salto"
+title = '''maior_salto'''
+statement = '''
+A thermometer keeps one reading per hour. Write the function `maior_salto`,
+which receives the readings in order and returns the largest **rise** between
+one reading and the very next one. No imports.
+
+    def maior_salto(leituras: list[int]) -> int:
+
+    >>> maior_salto([12, 15, 14, 21, 20])
+    7
+    >>> maior_salto([-5, -1, -9])
+    4
+    >>> maior_salto([9, 6, 2])
+    0
+
+- Readings can be negative. Drops do not count.
+- If it never rises, if there is only one reading or if the list is empty,
+  return `0`.'''
+hints = ['''Only pairs of neighbours matter: the first with the second, the second with the third, and so on.''', '''Keep the largest rise seen so far in a variable. What value must it have before you start, so that the empty list comes out right?''', '''Go through the positions from the second one on; at each one, work out "this one minus the one before" and keep it if it is larger than what you had.''']
+explanation = '''
+This is the "best so far" pattern: a variable that only changes when something
+better shows up. Starting at `0` settles the empty list, the single reading and
+the list that only goes down all at once, with no separate `if`.
+
+The loop starts at position 1 because the first reading has none before it. If it
+started at 0, `leituras[0 - 1]` would raise no error: in Python the index -1 is
+the last element, and the result would be silently wrong.
+
+`zip(leituras, leituras[1:])`, which gives the pairs of neighbours, works too.'''
+
+[[exercise]]
+id = "exame-py/032-etiqueta"
+title = '''etiqueta'''
+statement = '''
+Write the function `etiqueta`, which makes a name fit on a luggage label with
+`largura` characters. No imports.
+
+    def etiqueta(nome: str, largura: int) -> str:
+
+    >>> etiqueta('Constantino', 6)
+    'Con.no'
+    >>> etiqueta('Constantino', 5)
+    'Co.no'
+    >>> etiqueta('Rita', 4)
+    'Rita'
+    >>> etiqueta('Rita', 2)
+    'R.'
+
+- If the name has `largura` characters or fewer, return it unchanged.
+- Otherwise, return exactly `largura` characters: the start of the name, a dot
+  and the end of the name. The start and the end get the same number of
+  characters; when that does not work out, the start gets **one more**.
+- `largura` is always 1 or more; with 1, a name that does not fit gives `'.'`.
+- A space counts like any other character. The name can be empty.'''
+hints = ['''Deal with the name that fits first. After that, the dot takes one place: how many are left for the letters?''', '''Integer division by 2 gives the size of the end, which is the smaller part. The start takes what is left.''', '''Cut with slices. Watch out when the end has zero letters: the slice from minus zero onwards is the whole name. Count the position from the start instead.''']
+explanation = '''
+The dot uses up one of the places, and the other `largura - 1` are split in two.
+Integer division rounds down, so it suits the smaller part; the other one comes
+from a subtraction, and that way the two always add up to what they should.
+
+The trap is in `nome[-fim:]`. With `fim` at 2 it gives the last two letters, but
+with `fim` at 0 it is `nome[-0:]`, which is `nome[0:]`: the whole name. Writing
+`nome[len(nome) - fim:]` works in both cases.
+
+When you write a slice with a computed number, always try it with zero.'''
+
+[[exercise]]
+id = "exame-py/033-melhor_lugar"
+title = '''melhor_lugar'''
+statement = '''
+A cinema row is a text: `.` is a free seat and `#` a taken one. A **gap** is a
+run of free seats next to each other, as long as possible. Write the function
+`melhor_lugar`, which picks the **smallest** gap where the whole group fits
+together and returns the position of the first seat of that gap. Positions are
+counted from 0. No imports.
+
+    def melhor_lugar(fila: str, grupo: int) -> int:
+
+    >>> melhor_lugar('....#..#...', 2)
+    5
+    >>> melhor_lugar('#...#...', 3)
+    1
+    >>> melhor_lugar('..#..', 3)
+    -1
+
+- If two gaps tie in size, the leftmost one wins.
+- If the group fits in none, or if the row is empty, return `-1`.
+- `grupo` is always 1 or more.'''
+hints = ['''Split it into two questions: where each gap starts and how long it is, and then which one suits best.''', '''A gap only ends when a `#` arrives, or at the end of the row. The last gap of the row counts too: how do you make sure something closes it?''', '''Keep where the current gap started. When you close it, the difference of positions is its size; replace the best one only if the group fits and this one is really smaller, not equal.''']
+explanation = '''
+There are three things to keep track of: where the current gap started, which one
+is the best so far and how long that is. The sums are only done when a gap closes.
+
+The last gap is the most common mistake: if the row ends in `.`, no `#` closes it.
+Going through `fila + "#"` puts a wall at the end, and the loop treats that gap
+like the others. A mark like this is called a **sentinel**, as the `\0` of strings
+in C.
+
+The tie is settled by the sign: with `<`, an equal gap does not replace the one
+that was already there, and the left one stays. With `<=` the right one would.'''
+
+[[exercise]]
+id = "exame-py/034-junta_compras"
+title = '''junta_compras'''
+statement = '''
+Each person in the house wrote lines on the shopping list. Write the function
+`junta_compras`, which adds up the repeated products and returns the final
+list, with one line `quantidade produto` (quantity and product) for each one.
+No imports.
+
+    def junta_compras(linhas: list[str]) -> list[str]:
+
+    >>> junta_compras(['2 ovos', 'leite', '3 ovos'])
+    ['5 ovos', '1 leite']
+    >>> junta_compras(['Arroz', '  2   arroz ', '1 pão de forma'])
+    ['3 Arroz', '1 pão de forma']
+
+- If the first word is a whole number (1 or more), it is the quantity.
+  Otherwise the quantity is 1. The rest of the line is the product, and it is
+  never missing.
+- Upper and lower case do not make different products: it stays written as it
+  appeared the **first** time.
+- Extra spaces do not count: one stays between words, and none at the ends.
+- Products come out in the order in which they first appeared.
+- An empty list gives an empty list.'''
+hints = ['''Solve a single line first: a quantity and a clean product must come out of it. Only then think about adding up.''', '''Splitting the line into words already deals with the extra spaces. To add up, a dictionary; the key has to be the same for `Arroz` and `arroz`.''', '''Keep two things per lower-case key: the total and the name as it first appeared. A dictionary remembers the order of arrival, so at the end you just go through it.''']
+explanation = '''
+The secret is to separate the **key** from what is shown. The lower-case key is for
+comparing; the original name is kept apart and written only once, when the key
+first appears.
+
+`split()` with no arguments cuts at any amount of spaces and ignores those at the
+ends; `" ".join(...)` puts the words back together with a single one. `split(" ")`,
+on the other hand, leaves empty texts in between, and the first word may be one.
+
+A dictionary keeps its keys in the order they went in, and changing the value of
+one does not move it. That is why nothing needs sorting at the end.'''
+
+[[exercise]]
+id = "exame-py/035-deixa_cair"
+title = '''deixa_cair'''
+statement = '''
+A wall is a list of rows, from top to bottom: `o` is a loose stone, `#` a fixed
+shelf and `.` an empty place. Write the function `deixa_cair`, which lets the
+stones fall and returns the wall as it ends up. No imports.
+
+    def deixa_cair(grelha: list[str]) -> list[str]:
+
+    >>> deixa_cair(['oo', '.#', '..'])
+    ['.o', '.#', 'o.']
+    >>> deixa_cair(['o.o', 'o..', '...'])
+    ['...', 'o..', 'o.o']
+
+- A stone falls straight down, in its column, while the place below is empty.
+  It stops on the last row, on top of a `#` or on top of another stone.
+- Shelves do not move, and a stone does not go through them.
+- The wall returned has the same number of rows and columns.
+- All rows have the same length, 1 or more. With no rows, return `[]`.'''
+hints = ['''The columns have nothing to do with each other. Solve a single one, on paper, and repeat for all.''', '''A text cannot be changed in place: work with lists of letters and join them at the end. And think about which way to go through the column, so that the stones below have already stopped when you reach the ones above.''', '''From bottom to top, keep the deepest free place. A stone takes it, and it moves up one row; a shelf moves it to the row just above the shelf.''']
+explanation = '''
+The order you go in is half the solution. From bottom to top, when you reach a
+stone, everything below is already in place, and all you need to know is the
+deepest free place. Each cell is looked at once.
+
+From top to bottom, one step per stone, fails when two are stacked: the upper one
+does not go down because the lower one is still there. Repeating the pass until
+nothing changes also works: it is slower, but on a small grid nobody notices.
+
+Texts cannot be changed: `linha[2] = "o"` is an error. That is why the grid becomes
+lists of letters and only turns back into text at the end. And be careful with
+`[["."] * n] * m`, which repeats **the same** row `m` times: changing one changes
+them all.'''
+
+[[exercise]]
+id = "exame-py/036-maior_folga"
+title = '''maior_folga'''
+statement = '''
+A room opens and closes at set times and has bookings like `'09:30-10:15'`.
+Write the function `maior_folga`, which returns the longest unbroken time in
+which the room is open and empty, written the same way. No imports.
+
+    def maior_folga(marcacoes: list[str], abre: str, fecha: str) -> str:
+
+    >>> maior_folga(['11:00-12:30', '09:30-10:15'], '09:00', '13:00')
+    '10:15-11:00'
+    >>> maior_folga(['08:00-10:00', '08:30-09:00'], '08:00', '11:00')
+    '10:00-11:00'
+    >>> maior_folga(['07:00-12:00'], '08:00', '12:00')
+    ''
+
+- Bookings come **in any order** and may overlap, be inside one another, or
+  be partly or entirely outside the room's opening hours.
+- If there is a tie, the earliest free time wins. With none, return `''`.
+- With no bookings, the free time is the whole day, from `abre` to `fecha`.
+- Times go from `00:00` to `23:59`, always with two digits on each side.
+  The end is always after the start, and `fecha` after `abre`.'''
+hints = ['''With the bookings out of order it is hard. Which order would let you see the free times show up, one by one, from left to right?''', '''Go through them by starting time and keep until when the room is taken. There is free time when the next one starts after that. To measure, turn the times into minutes.''', '''The time until which it is taken never goes back: a short booking inside a long one does not change it. Start at `abre`, cut everything that goes past `fecha`, and at the end still look at what is left until `fecha`.''']
+explanation = '''
+The idea is to **sort first**. Then one pass is enough, with a single variable:
+until when the room is taken. If the next booking starts after that, what lies
+between the two is free time.
+
+That variable is updated with the **maximum**, not with the end of the last
+booking. In `08:00-10:00` and `08:30-09:00`, the second one ends before the first;
+keeping `09:00` would make up free time between nine and ten.
+
+The ends of the day are treated like the rest: you start with the room taken until
+`abre`, and a pretend booking at `fecha` forces a look at the last stretch. Times
+with two digits compare correctly as text; it is measuring that needs minutes.
+
+Another right solution: a list with one place per minute of the day, where you
+mark the taken ones, and then look for the longest free run. It takes more loops
+and fewer ideas.'''

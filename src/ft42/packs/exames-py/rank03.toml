@@ -1,0 +1,508 @@
+# The rank 03 exam, in Python: text, lists and matrices.
+# Every statement here was invented for ft42. The rules of the format are in
+# docs/CONTENT.md, "An exercise of a Python exam".
+
+[[exercise]]
+id = "exame-py/031-maior_salto"
+title = "maior_salto"
+level = 4
+filename = "maior_salto.py"
+signature = "def maior_salto(leituras: list[int]) -> int:"
+statement = """
+Um termómetro guarda uma leitura por hora. Escreve a função `maior_salto`,
+que recebe as leituras por ordem e devolve a maior **subida** entre uma
+leitura e a que vem logo a seguir. Sem imports.
+
+    def maior_salto(leituras: list[int]) -> int:
+
+    >>> maior_salto([12, 15, 14, 21, 20])
+    7
+    >>> maior_salto([-5, -1, -9])
+    4
+    >>> maior_salto([9, 6, 2])
+    0
+
+- As leituras podem ser negativas. As descidas não contam.
+- Se nunca sobe, se há uma só leitura ou se a lista está vazia, devolve `0`."""
+solution = """
+def maior_salto(leituras: list[int]) -> int:
+    maior = 0
+    for i in range(1, len(leituras)):
+        subida = leituras[i] - leituras[i - 1]
+        if subida > maior:
+            maior = subida
+    return maior
+"""
+hints = [
+  "Só interessam pares de vizinhos: a primeira com a segunda, a segunda com a terceira, e assim por diante.",
+  "Guarda numa variável a maior subida vista até agora. Que valor deve ter antes de começares, para a lista vazia dar certo?",
+  "Percorre as posições a partir da segunda; em cada uma, faz a conta «esta menos a anterior» e guarda-a se for maior do que a que tinhas.",
+]
+explanation = """
+É o padrão «o melhor até agora»: uma variável que só muda quando aparece
+melhor. Começar em `0` resolve de uma vez a lista vazia, a leitura única e a
+lista que só desce, sem nenhum `if` à parte.
+
+O ciclo começa na posição 1 porque a primeira leitura não tem anterior. Se
+começasse em 0, `leituras[0 - 1]` não dava erro: em Python o índice -1 é o
+último elemento, e a conta saía errada em silêncio.
+
+Também se faz com `zip(leituras, leituras[1:])`, que dá os pares de vizinhos."""
+requires = ["python-controlo"]
+teaches = ["python-colecoes", "python-controlo"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "maior_salto([12, 15, 14, 21, 20])"
+
+[[exercise.case]]
+call = "maior_salto([-5, -1, -9])"
+
+[[exercise.case]]
+call = "maior_salto([9, 6, 2])"
+
+[[exercise.case]]
+call = "maior_salto([])"
+
+[[exercise.case]]
+call = "maior_salto([30])"
+
+[[exercise.case]]
+call = "maior_salto([4, 4, 4])"
+
+[[exercise.case]]
+call = "maior_salto([a, b, c])"
+each = "a in range(-3, 4) for b in range(-3, 4) for c in (-6, 0, 5)"
+
+[[exercise.case]]
+call = "maior_salto([0, 2, 1, n, 3, 8])"
+each = "n in range(-20, 21)"
+
+[[exercise]]
+id = "exame-py/032-etiqueta"
+title = "etiqueta"
+level = 4
+filename = "etiqueta.py"
+signature = "def etiqueta(nome: str, largura: int) -> str:"
+statement = """
+Escreve a função `etiqueta`, que faz caber um nome numa etiqueta de mala com
+`largura` caracteres. Sem imports.
+
+    def etiqueta(nome: str, largura: int) -> str:
+
+    >>> etiqueta('Constantino', 6)
+    'Con.no'
+    >>> etiqueta('Constantino', 5)
+    'Co.no'
+    >>> etiqueta('Rita', 4)
+    'Rita'
+    >>> etiqueta('Rita', 2)
+    'R.'
+
+- Se o nome tem `largura` caracteres ou menos, devolve-o igual.
+- Senão, devolve exatamente `largura` caracteres: o princípio do nome, um
+  ponto e o fim do nome. O princípio e o fim ficam com o mesmo número de
+  caracteres; quando não dá certo, o princípio fica com **mais um**.
+- `largura` é sempre 1 ou mais; com 1, um nome que não cabe dá `'.'`.
+- Um espaço conta como outro caractere qualquer. O nome pode ser vazio."""
+solution = """
+def etiqueta(nome: str, largura: int) -> str:
+    if len(nome) <= largura:
+        return nome
+    fim = (largura - 1) // 2
+    principio = largura - 1 - fim
+    return nome[:principio] + "." + nome[len(nome) - fim:]
+"""
+hints = [
+  "Trata primeiro do nome que cabe. Depois, o ponto ocupa um lugar: quantos sobram para as letras?",
+  "A divisão inteira por 2 dá o tamanho do fim, que é o mais pequeno. O princípio leva o que sobra.",
+  "Corta com fatias. Atenção quando o fim tem zero letras: a fatia que vai de menos zero até ao fim é o nome inteiro. Conta a posição a partir do princípio.",
+]
+explanation = """
+O ponto gasta um dos lugares, e os outros `largura - 1` dividem-se em dois. A
+divisão inteira arredonda para baixo, por isso serve para a parte mais pequena;
+a outra tira-se por subtração, e assim as duas somam sempre o que devem.
+
+A armadilha está em `nome[-fim:]`. Com `fim` a 2 dá as duas últimas letras, mas
+com `fim` a 0 é `nome[-0:]`, que é `nome[0:]`: o nome todo. Escrever
+`nome[len(nome) - fim:]` funciona nos dois casos.
+
+Ao escrever uma fatia com um número calculado, experimenta-a sempre com zero."""
+requires = ["python-strings"]
+teaches = ["python-strings", "python-tipos"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "etiqueta('Constantino', 6)"
+
+[[exercise.case]]
+call = "etiqueta('Constantino', 5)"
+
+[[exercise.case]]
+call = "etiqueta('Rita', 4)"
+
+[[exercise.case]]
+call = "etiqueta('Rita', 2)"
+
+[[exercise.case]]
+call = "etiqueta('Rita', 1)"
+
+[[exercise.case]]
+call = "etiqueta('', 3)"
+
+[[exercise.case]]
+call = "etiqueta('Ana de Sousa', 8)"
+
+[[exercise.case]]
+call = "etiqueta(nome, largura)"
+each = "nome in ('Eva', 'Beatriz', 'Rui Paz', 'Guilhermina') for largura in range(1, 13)"
+
+[[exercise]]
+id = "exame-py/033-melhor_lugar"
+title = "melhor_lugar"
+level = 4
+filename = "melhor_lugar.py"
+signature = "def melhor_lugar(fila: str, grupo: int) -> int:"
+statement = """
+Uma fila de cinema é um texto: `.` é um lugar livre e `#` um ocupado. Um
+**espaço** é uma série de lugares livres seguidos, a mais comprida possível.
+Escreve a função `melhor_lugar`, que escolhe o espaço **mais pequeno** onde
+o grupo cabe todo junto e devolve a posição do primeiro lugar desse espaço.
+As posições contam-se a partir de 0. Sem imports.
+
+    def melhor_lugar(fila: str, grupo: int) -> int:
+
+    >>> melhor_lugar('....#..#...', 2)
+    5
+    >>> melhor_lugar('#...#...', 3)
+    1
+    >>> melhor_lugar('..#..', 3)
+    -1
+
+- Se houver empate no tamanho, ganha o espaço mais à esquerda.
+- Se o grupo não cabe em nenhum, ou se a fila está vazia, devolve `-1`.
+- `grupo` é sempre 1 ou mais."""
+solution = """
+def melhor_lugar(fila: str, grupo: int) -> int:
+    melhor = -1
+    menor = len(fila) + 1
+    inicio = 0
+    for i, lugar in enumerate(fila + "#"):
+        if lugar == "#":
+            tamanho = i - inicio
+            if grupo <= tamanho < menor:
+                melhor = inicio
+                menor = tamanho
+            inicio = i + 1
+    return melhor
+"""
+hints = [
+  "Separa em duas perguntas: onde começa e quanto mede cada espaço, e depois qual deles serve melhor.",
+  "Um espaço só acaba quando chega um `#`, ou no fim da fila. O último espaço da fila também conta: como garantes que alguém o fecha?",
+  "Guarda onde começou o espaço atual. Ao fechá-lo, a diferença de posições é o tamanho; troca o melhor só se o grupo cabe e se este é mesmo mais pequeno, não igual.",
+]
+explanation = """
+Há três coisas a acompanhar: onde começou o espaço atual, qual é o melhor até
+agora e quanto mede. As contas só se fazem quando um espaço fecha.
+
+O último espaço é o erro mais comum: se a fila acaba em `.`, nenhum `#` o
+fecha. Percorrer `fila + "#"` põe uma parede no fim, e o ciclo trata-o como aos
+outros. A uma marca destas chama-se **sentinela**, como o `\\0` das strings em C.
+
+O empate resolve-se no sinal: com `<`, um espaço igual não substitui o que já lá
+estava, e fica o da esquerda. Com `<=` ficava o da direita."""
+requires = ["python-controlo", "python-strings"]
+teaches = ["python-strings", "python-controlo"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "melhor_lugar('....#..#...', 2)"
+
+[[exercise.case]]
+call = "melhor_lugar('#...#...', 3)"
+
+[[exercise.case]]
+call = "melhor_lugar('..#..', 3)"
+
+[[exercise.case]]
+call = "melhor_lugar('', 1)"
+
+[[exercise.case]]
+call = "melhor_lugar('###', 1)"
+
+[[exercise.case]]
+call = "melhor_lugar('.', 1)"
+
+[[exercise.case]]
+call = "melhor_lugar('...##.', 1)"
+
+[[exercise.case]]
+call = "melhor_lugar(fila, grupo)"
+each = "a in range(5) for b in range(4) for c in range(4) for grupo in (1, 2, 3) for fila in ['.' * a + '#' + '.' * b + '##' + '.' * c]"
+
+[[exercise]]
+id = "exame-py/034-junta_compras"
+title = "junta_compras"
+level = 4
+filename = "junta_compras.py"
+signature = "def junta_compras(linhas: list[str]) -> list[str]:"
+statement = """
+Cada pessoa da casa escreveu linhas na lista de compras. Escreve a função
+`junta_compras`, que soma os produtos repetidos e devolve a lista final, com
+uma linha `quantidade produto` para cada produto. Sem imports.
+
+    def junta_compras(linhas: list[str]) -> list[str]:
+
+    >>> junta_compras(['2 ovos', 'leite', '3 ovos'])
+    ['5 ovos', '1 leite']
+    >>> junta_compras(['Arroz', '  2   arroz ', '1 pão de forma'])
+    ['3 Arroz', '1 pão de forma']
+
+- Se a primeira palavra é um número inteiro (1 ou mais), é a quantidade.
+  Senão, a quantidade é 1. O resto da linha é o produto, e nunca falta.
+- Maiúsculas e minúsculas não distinguem produtos: fica escrito como apareceu
+  da **primeira** vez.
+- Espaços a mais não contam: entre palavras fica um só, e nas pontas nenhum.
+- Os produtos saem pela ordem em que apareceram pela primeira vez.
+- Uma lista vazia dá uma lista vazia."""
+solution = """
+def junta_compras(linhas: list[str]) -> list[str]:
+    nomes = {}
+    totais = {}
+    for linha in linhas:
+        palavras = linha.split()
+        quantidade = 1
+        if palavras[0].isdigit():
+            quantidade = int(palavras[0])
+            palavras = palavras[1:]
+        nome = " ".join(palavras)
+        chave = nome.lower()
+        if chave not in nomes:
+            nomes[chave] = nome
+            totais[chave] = 0
+        totais[chave] += quantidade
+    return [f"{totais[chave]} {nomes[chave]}" for chave in nomes]
+"""
+hints = [
+  "Resolve primeiro uma linha sozinha: dela têm de sair uma quantidade e um produto limpo. Só depois pensa em somar.",
+  "Partir a linha em palavras já trata dos espaços a mais. Para somar, um dicionário; a chave tem de ser igual para `Arroz` e `arroz`.",
+  "Guarda duas coisas por chave em minúsculas: o total e o nome como apareceu da primeira vez. Um dicionário lembra-se da ordem de chegada, por isso no fim basta percorrê-lo.",
+]
+explanation = """
+O segredo é separar a **chave** do que se mostra. A chave em minúsculas serve
+para comparar; o nome original guarda-se à parte e só se escreve uma vez, quando
+a chave aparece.
+
+`split()` sem argumentos corta por qualquer quantidade de espaços e ignora os das
+pontas; `" ".join(...)` volta a juntar com um só. Já `split(" ")` deixa textos
+vazios pelo meio, e a primeira palavra pode ser um deles.
+
+Um dicionário guarda as chaves pela ordem em que entraram, e mudar o valor de uma
+não a tira do sítio. É por isso que não é preciso ordenar nada no fim."""
+requires = ["python-colecoes", "python-strings"]
+teaches = ["python-colecoes", "python-strings"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "junta_compras(['2 ovos', 'leite', '3 ovos'])"
+
+[[exercise.case]]
+call = "junta_compras(['Arroz', '  2   arroz ', '1 pão de forma'])"
+
+[[exercise.case]]
+call = "junta_compras([])"
+
+[[exercise.case]]
+call = "junta_compras(['sal'])"
+
+[[exercise.case]]
+call = "junta_compras(['12 Pão  de   Forma', 'uvas', '  pão de forma', 'pão', '10 UVAS'])"
+
+[[exercise.case]]
+call = "junta_compras(linhas)"
+each = "a in range(1, 13) for b in (1, 5, 20) for linhas in [[f'{a} Ovos', 'chá', f'{b} ovos', f' {a}  chá  verde']]"
+
+[[exercise.case]]
+call = "junta_compras([a, b, '4 kiwis', a])"
+each = "a in ('Kiwis', '7 figos', 'mel') for b in ('3 MEL', 'Figos', '15 alho')"
+
+[[exercise]]
+id = "exame-py/035-deixa_cair"
+title = "deixa_cair"
+level = 4
+filename = "deixa_cair.py"
+signature = "def deixa_cair(grelha: list[str]) -> list[str]:"
+statement = """
+Uma parede é uma lista de linhas, de cima para baixo: `o` é uma pedra solta,
+`#` uma prateleira presa e `.` um lugar vazio. Escreve a função `deixa_cair`,
+que deixa cair as pedras e devolve a parede como fica no fim. Sem imports.
+
+    def deixa_cair(grelha: list[str]) -> list[str]:
+
+    >>> deixa_cair(['oo', '.#', '..'])
+    ['.o', '.#', 'o.']
+    >>> deixa_cair(['o.o', 'o..', '...'])
+    ['...', 'o..', 'o.o']
+
+- Uma pedra cai a direito, na sua coluna, enquanto o lugar por baixo está
+  vazio. Para na última linha, em cima de um `#` ou em cima de outra pedra.
+- As prateleiras não se mexem, e uma pedra não passa por elas.
+- A parede devolvida tem o mesmo número de linhas e de colunas.
+- As linhas têm todas o mesmo tamanho, de 1 ou mais. Sem linhas, devolve `[]`."""
+solution = """
+def deixa_cair(grelha: list[str]) -> list[str]:
+    final = [["#" if lugar == "#" else "." for lugar in linha]
+             for linha in grelha]
+    colunas = len(grelha[0]) if grelha else 0
+    for c in range(colunas):
+        livre = len(grelha) - 1
+        for i in range(len(grelha) - 1, -1, -1):
+            if grelha[i][c] == "#":
+                livre = i - 1
+            elif grelha[i][c] == "o":
+                final[livre][c] = "o"
+                livre -= 1
+    return ["".join(linha) for linha in final]
+"""
+hints = [
+  "As colunas não têm nada a ver umas com as outras. Resolve uma só, em papel, e repete para todas.",
+  "Um texto não se altera no sítio: trabalha com listas de letras e junta-as no fim. E pensa em que sentido percorrer a coluna, para as pedras de baixo já estarem paradas quando chegas às de cima.",
+  "De baixo para cima, guarda qual é o lugar livre mais fundo. Uma pedra ocupa-o, e ele sobe uma linha; uma prateleira passa-o para a linha logo acima dela.",
+]
+explanation = """
+A ordem de percorrer é metade da solução. De baixo para cima, quando se chega a
+uma pedra, tudo o que está por baixo já está no sítio, e basta saber qual é o
+lugar livre mais fundo. Cada casa vê-se uma vez.
+
+De cima para baixo, com um passo por pedra, falha quando há duas empilhadas: a de
+cima não desce porque a de baixo ainda lá está. Também dá certo repetir a
+passagem até nada mudar: é mais lento, mas numa grelha pequena não se nota.
+
+Os textos não se alteram: `linha[2] = "o"` dá erro. Por isso a grelha passa a
+listas de letras e só no fim volta a texto. E cuidado com `[["."] * n] * m`, que
+repete **a mesma** linha `m` vezes: mudar uma muda todas."""
+requires = ["python-compreensoes"]
+teaches = ["python-colecoes", "python-controlo"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "deixa_cair(['oo', '.#', '..'])"
+
+[[exercise.case]]
+call = "deixa_cair(['o.o', 'o..', '...'])"
+
+[[exercise.case]]
+call = "deixa_cair([])"
+
+[[exercise.case]]
+call = "deixa_cair(['o.#'])"
+
+[[exercise.case]]
+call = "deixa_cair(['o', 'o', '.', '#', 'o', '.', '.'])"
+
+[[exercise.case]]
+call = "deixa_cair(['oo.o', '.o#o', 'o..#', '#...', '..o.'])"
+
+[[exercise.case]]
+call = "deixa_cair([a + b, c + d, b + a, '.' + c])"
+each = "a in '.o#' for b in '.o#' for c in '.o#' for d in '.o#'"
+
+[[exercise]]
+id = "exame-py/036-maior_folga"
+title = "maior_folga"
+level = 4
+filename = "maior_folga.py"
+signature = "def maior_folga(marcacoes: list[str], abre: str, fecha: str) -> str:"
+statement = """
+Uma sala abre e fecha a horas certas e tem marcações como `'09:30-10:15'`.
+Escreve a função `maior_folga`, que devolve o maior tempo seguido em que a
+sala está aberta e sem ninguém, escrito da mesma maneira. Sem imports.
+
+    def maior_folga(marcacoes: list[str], abre: str, fecha: str) -> str:
+
+    >>> maior_folga(['11:00-12:30', '09:30-10:15'], '09:00', '13:00')
+    '10:15-11:00'
+    >>> maior_folga(['08:00-10:00', '08:30-09:00'], '08:00', '11:00')
+    '10:00-11:00'
+    >>> maior_folga(['07:00-12:00'], '08:00', '12:00')
+    ''
+
+- As marcações vêm **por qualquer ordem** e podem sobrepor-se, estar umas
+  dentro das outras, ou ficar em parte ou todas fora do horário da sala.
+- Se houver empate, ganha a folga mais cedo. Sem nenhuma, devolve `''`.
+- Sem marcações, a folga é o dia todo, de `abre` a `fecha`.
+- As horas vão de `00:00` a `23:59`, sempre com dois algarismos de cada lado.
+  O fim é sempre depois do princípio, e `fecha` depois de `abre`."""
+solution = """
+def maior_folga(marcacoes: list[str], abre: str, fecha: str) -> str:
+    def minutos(hora):
+        return int(hora[:2]) * 60 + int(hora[3:])
+
+    ocupado_ate = abre
+    maior = 0
+    folga = ""
+    for marcacao in sorted(marcacoes) + [f"{fecha}-{fecha}"]:
+        inicio, fim = marcacao.split("-")
+        inicio = min(inicio, fecha)
+        tamanho = minutos(inicio) - minutos(ocupado_ate)
+        if tamanho > maior:
+            maior = tamanho
+            folga = f"{ocupado_ate}-{inicio}"
+        ocupado_ate = max(ocupado_ate, fim)
+    return folga
+"""
+hints = [
+  "Com as marcações fora de ordem é difícil. Que ordem te deixava ver as folgas a aparecer, uma a uma, da esquerda para a direita?",
+  "Percorre-as pela hora a que começam e guarda até que horas a sala está ocupada. Há folga quando a próxima começa depois disso. Para medir, passa as horas a minutos.",
+  "A hora até à qual está ocupada nunca anda para trás: uma marcação curta dentro de uma longa não a muda. Começa em `abre`, corta tudo o que passa de `fecha`, e no fim olha ainda para o que sobra até `fecha`.",
+]
+explanation = """
+A ideia é **ordenar primeiro**. Depois basta uma passagem com uma só variável:
+até que horas a sala está ocupada. Se a marcação seguinte começa depois, o que
+fica entre as duas é uma folga.
+
+Essa variável atualiza-se com o **máximo**, e não com o fim da última marcação.
+Em `08:00-10:00` e `08:30-09:00`, a segunda acaba antes da primeira; guardar
+`09:00` inventava uma folga entre as nove e as dez.
+
+As pontas do dia tratam-se como o resto: começa-se com a sala ocupada até `abre`,
+e uma marcação a fingir em `fecha` obriga a olhar para o último bocado. As horas
+com dois algarismos comparam-se como texto; para medir é que são precisos minutos.
+
+Outra solução certa: uma lista com um lugar por minuto do dia, onde se marcam os
+ocupados, e procurar a maior série livre. Dá mais voltas e pede menos ideias."""
+requires = ["python-funcoes"]
+teaches = ["python-colecoes", "python-strings"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "maior_folga(['11:00-12:30', '09:30-10:15'], '09:00', '13:00')"
+
+[[exercise.case]]
+call = "maior_folga(['08:00-10:00', '08:30-09:00'], '08:00', '11:00')"
+
+[[exercise.case]]
+call = "maior_folga(['07:00-12:00'], '08:00', '12:00')"
+
+[[exercise.case]]
+call = "maior_folga([], '08:05', '17:30')"
+
+[[exercise.case]]
+call = "maior_folga(['10:00-11:00', '12:00-13:00'], '09:00', '14:00')"
+
+[[exercise.case]]
+call = "maior_folga(['06:00-07:00', '20:00-21:00', '09:00-09:30'], '08:00', '10:00')"
+
+[[exercise.case]]
+call = "maior_folga(['08:00-09:00', '09:00-12:00'], '08:00', '12:00')"
+
+[[exercise.case]]
+call = "maior_folga(['00:30-22:10', '23:00-23:59'], '00:00', '23:59')"
+
+[[exercise.case]]
+call = "maior_folga([b, a, '11:10-11:40'], '09:00', '13:00')"
+each = "a in ('08:15-09:05', '09:20-12:15', '10:00-10:45', '12:50-14:00') for b in ('07:00-08:00', '09:00-10:30', '10:20-10:25', '11:30-12:05', '13:00-15:00')"
+
+[[exercise.case]]
+call = "maior_folga([a, '10:05-10:40'], '09:00', '13:15')"
+each = "h in (9, 10, 11) for m in range(0, 60, 7) for a in [f'{h:02}:{m:02}-12:30']"
