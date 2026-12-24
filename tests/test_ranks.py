@@ -299,11 +299,11 @@ def test_os_ecras_dos_ranks_cabem(abre_ctx, lang):
 def test_a_lista_do_rank_02_tem_55(abre_ctx):
     """`Exames → rank 02 → lista`: on all its pages, and of no other rank."""
     ctx = abre_ctx()
-    _, _, do_rank = desenha(ctx, screens.Home(), ["4", "2"])
+    _, _, do_rank = desenha(ctx, screens.Home(), ["6", "2"])
     ver = next(n for n, l in opcoes(do_rank).items() if "lista" in l)
     assert "55" in opcoes(do_rank)[ver]
     linhas = set()
-    for vt in desenha(ctx, screens.Home(), ["4", "2", ver, *["n"] * 12])[3:]:
+    for vt in desenha(ctx, screens.Home(), ["6", "2", ver, *["n"] * 12])[3:]:
         assert vt.linhas()[1].endswith("› rank 02 › lista")
         linhas |= {m.group(1) for l in vt.linhas()
                    if (m := re.fullmatch(r" +\S \d+ +(\w+)", l))}

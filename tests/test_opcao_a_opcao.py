@@ -225,7 +225,7 @@ def paginas(vistos) -> list[str]:
     lambda: screens.Track("shell", "shell"),
     lambda: screens.Track("make", "makefile"),
     lambda: screens.Track("python", "python"),
-    lambda: screens.EcraRank("01")._lista, screens.LibraryIndex,
+    lambda: screens.EcraRank("02")._lista, screens.LibraryIndex,
     screens.Percurso, lambda: screens.Search("make")],
     ids=["shell", "make", "python", "rank", "biblioteca", "percurso",
          "procura"])

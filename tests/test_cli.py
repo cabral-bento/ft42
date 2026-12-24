@@ -440,7 +440,7 @@ def test_o_menu_nao_diz_que_os_projetos_faltam(db, capsys, monkeypatch):
 
 
 def test_lista_de_shell_pagina(db, capsys, monkeypatch):
-    typing(monkeypatch, menu(db, "shell"))
+    typing(monkeypatch, menu(db, "shell"), "f")
     run(db)
     out = capsys.readouterr().out
     assert "página 1/" in out
@@ -448,13 +448,13 @@ def test_lista_de_shell_pagina(db, capsys, monkeypatch):
 
 
 def test_proxima_pagina(db, capsys, monkeypatch):
-    typing(monkeypatch, menu(db, "shell"), "n")
+    typing(monkeypatch, menu(db, "shell"), "f", "n")
     run(db)
     assert "página 2/" in capsys.readouterr().out
 
 
 def test_filtro_roda(db, capsys, monkeypatch):
-    typing(monkeypatch, menu(db, "shell"), "f")
+    typing(monkeypatch, menu(db, "shell"), "f", "f")
     run(db)
     out = capsys.readouterr().out
     assert "por fazer" in out
@@ -466,7 +466,7 @@ def test_um_exercicio_acima_do_nivel_abre_e_avisa(db, capsys, monkeypatch):
     There was a screen in front, and a screen in front is a door: whoever came
     in to do something else could not. The warning moved inside the exercise.
     """
-    typing(monkeypatch, menu(db, "shell"), "n", "n", "1")
+    typing(monkeypatch, menu(db, "shell"), "f", "n", "n", "1")
     run(db)
     out = capsys.readouterr().out
     assert "aviso" in out
@@ -1165,7 +1165,9 @@ def test_escolher_o_rank_no_menu_da_o_exame(db, capsys, monkeypatch):
         typing(monkeypatch, menu(db, "exame"), str(n), "2")
         main(["--db", str(db), "--no-color", "--no-clear"])
         out = capsys.readouterr().out
-        assert f"› rank {rank.numero}" in out
+        #: Rank 01 has no exam, and opens the themes of C.
+        onde = "c" if rank.numero == "01" else f"rank {rank.numero}"
+        assert f"menu › exames › {onde}\n" in out
         assert ("enter começar o exame" in out) == (
             rank.numero in ("02", "03")), rank.numero
         assert "⏱" not in out

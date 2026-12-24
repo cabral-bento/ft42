@@ -1,7 +1,16 @@
-# The order of study of the "shell" track (src/ft42/core/ordem.py).
+# The order of study of the "shell" track (src/ft42/core/ordem.py), by theme: first
+# the `base` of every theme, in the order they are here, then the `fundo` of each.
 # Moving a line moves the exercise; its id never changes and is never used again.
-# A new exercise needs a line here.
-ordem = [
+# A new exercise needs a line in one theme.
+ordem = []
+arquivados = []
+
+[[tema]]
+pt = "Andar e mexer em ficheiros"
+en = "Moving around and handling files"
+fr = "Se déplacer et manipuler des fichiers"
+grupo = 1
+base = [
     "shell/001",
     "shell/002",
     "shell/003",
@@ -14,54 +23,89 @@ ordem = [
     "shell/010",
     "shell/011",
     "shell/012",
+]
+fundo = [
+    "shell/134",
+    "shell/136",
+    "shell/135",
+    "shell/139",
+    "shell/133",
+    "shell/203",
+    "shell/204",
+]
+
+[[tema]]
+pt = "Saída, entrada e pipes"
+en = "Output, input and pipes"
+fr = "Sortie, entrée et pipes"
+grupo = 2
+base = [
     "shell/013",
     "shell/014",
     "shell/015",
     "shell/016",
     "shell/017",
     "shell/018",
-    "shell/019",
-    "shell/020",
-    "shell/021",
-    "shell/022",
-    "shell/023",
-    "shell/024",
     "shell/025",
     "shell/026",
+]
+fundo = [
+    "shell/079",
+    "shell/070",
+    "shell/049",
+    "shell/164",
+    "shell/165",
+    "shell/188",
+    "shell/190",
+    "shell/189",
+]
+
+[[tema]]
+pt = "Procurar texto com grep"
+en = "Searching text with grep"
+fr = "Chercher du texte avec grep"
+grupo = 2
+base = [
     "shell/027",
     "shell/028",
     "shell/029",
     "shell/030",
-    "shell/031",
-    "shell/032",
-    "shell/033",
-    "shell/034",
-    "shell/035",
-    "shell/036",
-    "shell/037",
-    "shell/038",
-    "shell/039",
-    "shell/040",
-    "shell/041",
-    "shell/042",
-    "shell/043",
-    "shell/044",
-    "shell/045",
-    "shell/046",
-    "shell/047",
-    "shell/048",
-    "shell/049",
-    "shell/050",
     "shell/051",
-    "shell/052",
-    "shell/053",
+]
+fundo = [
     "shell/054",
+    "shell/053",
+    "shell/057",
     "shell/055",
     "shell/056",
-    "shell/057",
+    "shell/052",
+]
+
+[[tema]]
+pt = "Cortar, ordenar e contar"
+en = "Cutting, sorting and counting"
+fr = "Couper, trier et compter"
+grupo = 2
+base = [
+    "shell/019",
+    "shell/020",
+    "shell/021",
+    "shell/022",
+    "shell/035",
+    "shell/036",
+    "shell/039",
+    "shell/042",
+]
+fundo = [
+    "shell/075",
+    "shell/069",
+    "shell/076",
+    "shell/078",
+    "shell/068",
     "shell/058",
     "shell/059",
     "shell/060",
+    "shell/080",
     "shell/061",
     "shell/062",
     "shell/063",
@@ -69,153 +113,227 @@ ordem = [
     "shell/065",
     "shell/066",
     "shell/067",
-    "shell/068",
-    "shell/069",
-    "shell/070",
     "shell/071",
+    "shell/077",
     "shell/072",
     "shell/073",
     "shell/074",
-    "shell/075",
-    "shell/076",
-    "shell/077",
-    "shell/078",
-    "shell/079",
-    "shell/080",
+]
+
+[[tema]]
+pt = "sed: trocar e apagar linhas"
+en = "sed: replace and delete lines"
+fr = "sed : remplacer et supprimer des lignes"
+grupo = 2
+base = [
+    "shell/037",
     "shell/081",
-    "shell/082",
-    "shell/083",
-    "shell/084",
-    "shell/085",
     "shell/086",
     "shell/087",
+    "shell/092",
+    "shell/084",
+    "shell/085",
     "shell/088",
+]
+fundo = [
+    "shell/082",
+    "shell/083",
     "shell/089",
     "shell/090",
     "shell/091",
-    "shell/092",
-    "shell/093",
+]
+
+[[tema]]
+pt = "awk: colunas, somas e relatórios"
+en = "awk: columns, sums and reports"
+fr = "awk : colonnes, sommes et rapports"
+grupo = 2
+base = [
+    "shell/038",
     "shell/094",
     "shell/095",
     "shell/096",
     "shell/097",
+    "shell/104",
     "shell/098",
+]
+fundo = [
+    "shell/093",
+    "shell/107",
+    "shell/105",
+    "shell/103",
+    "shell/106",
     "shell/099",
     "shell/100",
     "shell/101",
-    "shell/102",
-    "shell/103",
-    "shell/104",
-    "shell/105",
-    "shell/106",
-    "shell/107",
     "shell/108",
-    "shell/109",
     "shell/110",
+    "shell/102",
+    "shell/109",
+]
+
+[[tema]]
+pt = "Encontrar ficheiros: find e xargs"
+en = "Finding files: find and xargs"
+fr = "Trouver des fichiers : find et xargs"
+grupo = 1
+base = [
+    "shell/033",
+    "shell/034",
+    "shell/031",
+    "shell/032",
+    "shell/040",
+]
+fundo = [
     "shell/111",
     "shell/112",
+    "shell/137",
     "shell/113",
     "shell/114",
+    "shell/138",
     "shell/115",
     "shell/116",
     "shell/117",
-    "shell/118",
     "shell/119",
+    "shell/118",
     "shell/120",
+    "shell/210",
+]
+
+[[tema]]
+pt = "Permissões, ligações e arquivos"
+en = "Permissions, links and archives"
+fr = "Permissions, liens et archives"
+grupo = 1
+base = [
+    "shell/023",
     "shell/121",
     "shell/122",
-    "shell/123",
-    "shell/124",
+    "shell/129",
+    "shell/128",
     "shell/125",
     "shell/126",
-    "shell/127",
-    "shell/128",
-    "shell/129",
-    "shell/130",
+]
+fundo = [
+    "shell/123",
+    "shell/124",
     "shell/131",
     "shell/132",
-    "shell/133",
-    "shell/134",
-    "shell/135",
-    "shell/136",
-    "shell/137",
-    "shell/138",
-    "shell/139",
+    "shell/127",
+    "shell/130",
     "shell/140",
+    "shell/206",
+]
+
+[[tema]]
+pt = "Variáveis, aspas e primeiro guião"
+en = "Variables, quotes and first script"
+fr = "Variables, guillemets et premier script"
+grupo = 3
+base = [
+    "shell/024",
+    "shell/041",
+    "shell/043",
+    "shell/044",
     "shell/141",
     "shell/142",
-    "shell/143",
-    "shell/144",
-    "shell/145",
-    "shell/146",
-    "shell/147",
-    "shell/148",
-    "shell/149",
-    "shell/150",
-    "shell/151",
-    "shell/152",
-    "shell/153",
-    "shell/154",
-    "shell/155",
-    "shell/156",
-    "shell/157",
-    "shell/158",
-    "shell/159",
-    "shell/160",
-    "shell/161",
-    "shell/162",
-    "shell/163",
-    "shell/164",
-    "shell/165",
-    "shell/166",
+    "shell/170",
+]
+fundo = [
     "shell/167",
     "shell/168",
     "shell/169",
-    "shell/170",
+    "shell/166",
     "shell/171",
     "shell/172",
+    "shell/180",
+    "shell/194",
+]
+
+[[tema]]
+pt = "Argumentos, if, ciclos e funções"
+en = "Arguments, if, loops and functions"
+fr = "Arguments, if, boucles et fonctions"
+grupo = 3
+base = [
+    "shell/045",
+    "shell/046",
+    "shell/048",
+    "shell/145",
+    "shell/146",
+    "shell/143",
+    "shell/144",
+    "shell/147",
+    "shell/148",
+    "shell/149",
+    "shell/153",
+    "shell/155",
+    "shell/157",
+    "shell/158",
+]
+fundo = [
+    "shell/152",
+    "shell/047",
+    "shell/154",
+    "shell/156",
+    "shell/150",
+    "shell/151",
+    "shell/161",
+    "shell/162",
+    "shell/159",
+    "shell/160",
+    "shell/163",
+    "shell/208",
+    "shell/207",
+    "shell/209",
+]
+
+[[tema]]
+pt = "Guiões que não falham"
+en = "Scripts that do not break"
+fr = "Des scripts qui ne cassent pas"
+grupo = 3
+base = [
+    "shell/050",
     "shell/173",
-    "shell/174",
-    "shell/175",
     "shell/176",
     "shell/177",
     "shell/178",
     "shell/179",
-    "shell/180",
+]
+fundo = [
+    "shell/174",
     "shell/181",
     "shell/182",
+    "shell/205",
+    "shell/185",
+    "shell/201",
     "shell/183",
     "shell/184",
-    "shell/185",
+    "shell/202",
     "shell/186",
     "shell/187",
-    "shell/188",
-    "shell/189",
-    "shell/190",
+    "shell/211",
+    "shell/212",
+    "shell/195",
+    "shell/213",
+]
+
+[[tema]]
+pt = "Processos e guiões completos"
+en = "Processes and full scripts"
+fr = "Processus et scripts complets"
+grupo = 3
+base = [
     "shell/191",
     "shell/192",
+]
+fundo = [
+    "shell/175",
     "shell/193",
-    "shell/194",
-    "shell/195",
     "shell/196",
     "shell/197",
     "shell/198",
     "shell/199",
     "shell/200",
-    "shell/201",
-    "shell/202",
-    "shell/203",
-    "shell/204",
-    "shell/205",
-    "shell/206",
-    "shell/207",
-    "shell/208",
-    "shell/209",
-    "shell/210",
-    "shell/211",
-    "shell/212",
-    "shell/213",
 ]
-
-# Out of the lists and the totals, and still loaded: whoever solved one keeps it.
-arquivados = []

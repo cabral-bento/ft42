@@ -61,6 +61,10 @@ class Trilho:
         """The ids taken out of the lists (`core/ordem.py`)."""
         return frozenset(ordem.le(PACKS, self.nome).arquivados)
 
+    def temas(self) -> tuple[ordem.Tema, ...]:
+        """How its order of study is cut (`core/ordem.py`); empty in none."""
+        return ordem.le(PACKS, self.nome).temas
+
     def itens(self, exercicios: list) -> list:
         """The same as items of the curriculum."""
         return _de(self.carregador.partition(":")[0] + ":as_items")(exercicios)

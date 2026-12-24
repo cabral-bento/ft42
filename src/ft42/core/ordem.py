@@ -7,8 +7,11 @@ lose it. An id never changes and is never used again.
 `arquivados` are the ones that left the lists and the totals. They are still
 loaded, because having solved one still counts for what the learner knows.
 
-What the file has besides `ordem` and `arquivados` is not read here: the phases
-of the path go in the same file.
+`[[tema]]` cuts a track in themes, each with what to start with (`base`) and what
+goes deeper (`fundo`). The order comes from them: the `base` of every theme, then
+the `fundo` of every theme, and at last `ordem`, for what is in no theme.
+
+What else the file has is not read here.
 """
 
 from __future__ import annotations
@@ -21,14 +24,43 @@ from .idioma import L
 from .toml import tomllib
 
 
+#: What fits on one screen of 24x80, numbers and all.
+MAX_TEMAS = 12
+MAX_NOME = 40
+
+
 class OrdemError(ValueError):
     """An error in the content, not a user error."""
+
+
+@dataclass(frozen=True, slots=True)
+class Tema:
+    pt: str
+    en: str
+    fr: str
+    grupo: int
+    """The library subject it belongs to, 1 to 11."""
+    base: tuple[str, ...]
+    fundo: tuple[str, ...] = ()
+
+    @property
+    def nome(self) -> str:
+        return L(self.pt, self.en, self.fr)
+
+    @property
+    def ids(self) -> tuple[str, ...]:
+        return (*self.base, *self.fundo)
+
+    def parte_de(self, ident: str) -> tuple[str, ...]:
+        """The part this exercise is in; empty when it is of another theme."""
+        return next((p for p in (self.base, self.fundo) if ident in p), ())
 
 
 @dataclass(frozen=True, slots=True)
 class Ordem:
     ids: tuple[str, ...] = ()
     arquivados: tuple[str, ...] = ()
+    temas: tuple[Tema, ...] = ()
 
 
 def le(packs: Path, trilho: str) -> Ordem:
@@ -39,7 +71,10 @@ def le(packs: Path, trilho: str) -> Ordem:
         return Ordem()
     try:
         dados = tomllib.loads(ficheiro.read_text(encoding="utf-8"))
-        ordem = Ordem(*(_ids(dados, campo) for campo in ("ordem", "arquivados")))
+        temas = _temas(dados.get("tema", []))
+        ordem = Ordem((*(i for t in temas for i in t.base),
+                       *(i for t in temas for i in t.fundo),
+                       *_ids(dados, "ordem")), _ids(dados, "arquivados"), temas)
     except ValueError as erro:
         raise OrdemError(f"{ficheiro.name}: {erro}") from erro
     vezes = Counter((*ordem.ids, *ordem.arquivados))
@@ -61,6 +96,37 @@ def _ids(dados: dict, campo: str) -> tuple[str, ...]:
                            f"'{campo}' must be a list of ids",
                            f"'{campo}' doit être une liste d'ids"))
     return tuple(valor)
+
+
+def _temas(dados: list[dict]) -> tuple[Tema, ...]:
+    if len(dados) > MAX_TEMAS:
+        raise ValueError(L(f"mais de {MAX_TEMAS} temas",
+                           f"more than {MAX_TEMAS} themes",
+                           f"plus de {MAX_TEMAS} thèmes"))
+    temas = []
+    for n, tema in enumerate(dados, 1):
+        nomes = [tema.get(lingua) for lingua in ("pt", "en", "fr")]
+        if not all(isinstance(nome, str) and 0 < len(nome) <= MAX_NOME
+                   for nome in nomes):
+            raise ValueError(L(
+                f"tema {n}: pt, en e fr pedem um nome, até {MAX_NOME} letras",
+                f"theme {n}: pt, en and fr need a name, {MAX_NOME} letters "
+                "at most",
+                f"thème {n} : pt, en et fr demandent un nom, {MAX_NOME} "
+                "lettres au plus"))
+        grupo = tema.get("grupo")
+        if type(grupo) is not int or not 1 <= grupo <= 11:
+            raise ValueError(L(f"tema {n}: 'grupo' vai de 1 a 11",
+                               f"theme {n}: 'grupo' goes from 1 to 11",
+                               f"thème {n} : 'grupo' va de 1 à 11"))
+        base = _ids(tema, "base")
+        if not base:
+            raise ValueError(L(f"tema {n}: 'base' está vazia",
+                               f"theme {n}: 'base' is empty",
+                               f"thème {n} : 'base' est vide"))
+        temas.append(Tema(*nomes, grupo, base,
+                          _ids(tema, "fundo") if "fundo" in tema else ()))
+    return tuple(temas)
 
 
 def arruma(exercicios: list, packs: Path, trilho: str) -> list:

@@ -1,138 +1,9 @@
-# The order of study of the "exame" track (src/ft42/core/ordem.py).
+# The order of study of the "exame" track (src/ft42/core/ordem.py), by theme: first
+# the `base` of every theme, in the order they are here, then the `fundo` of each.
 # Moving a line moves the exercise; its id never changes and is never used again.
-# A new exercise needs a line here.
+# A new exercise needs a line in one theme, or in `ordem`:
+# the ranks from 02 on, which have no themes.
 ordem = [
-    "exame/011-ascii_code",
-    "exame/011-count_chars",
-    "exame/011-first_last",
-    "exame/011-ft_putchar",
-    "exame/011-ft_putnbr",
-    "exame/011-is_negative",
-    "exame/011-no_spaces",
-    "exame/011-only_digits",
-    "exame/011-print_alphabet",
-    "exame/011-print_digits",
-    "exame/011-print_reverse_alphabet",
-    "exame/011-repeat_char",
-    "exame/011-swap_case",
-    "exame/011-upper_case",
-    "exame/012-abs_value",
-    "exame/012-collatz_steps",
-    "exame/012-count_digits",
-    "exame/012-even_or_odd",
-    "exame/012-factorial",
-    "exame/012-is_prime",
-    "exame/012-min_of_three",
-    "exame/012-power",
-    "exame/012-print_countdown",
-    "exame/012-print_fibonacci",
-    "exame/012-print_multiples",
-    "exame/012-print_square",
-    "exame/012-print_triangle",
-    "exame/012-reverse_number",
-    "exame/012-sum_digits",
-    "exame/012-sum_to_n",
-    "exame/013-count_words",
-    "exame/013-ft_str_is_alpha",
-    "exame/013-ft_str_is_numeric",
-    "exame/013-ft_strcapitalize",
-    "exame/013-ft_strcat",
-    "exame/013-ft_strchr",
-    "exame/013-ft_strlowcase",
-    "exame/013-ft_strncmp",
-    "exame/013-ft_strncpy",
-    "exame/013-ft_strstr",
-    "exame/013-ft_strupcase",
-    "exame/013-is_palindrome",
-    "exame/013-print_words",
-    "exame/013-remove_duplicates",
-    "exame/013-squeeze_spaces",
-    "exame/013-trim_spaces",
-    "exame/014-array_is_sorted",
-    "exame/014-count_args",
-    "exame/014-count_in_array",
-    "exame/014-ft_div_mod",
-    "exame/014-ft_ultimate_div_mod",
-    "exame/014-max_in_array",
-    "exame/014-min_and_max",
-    "exame/014-print_argv",
-    "exame/014-print_argv_reverse",
-    "exame/014-reverse_array",
-    "exame/014-rotate_three",
-    "exame/014-shift_left",
-    "exame/014-strlen_ptr",
-    "exame/014-sum_array",
-    "exame/014-swap_pointers",
-    "exame/014-total_chars",
-    "exame/015-arrdup",
-    "exame/015-copia_argv",
-    "exame/015-cresce_array",
-    "exame/015-ft_calloc",
-    "exame/015-ft_strndup",
-    "exame/015-inverte_novo",
-    "exame/015-join3",
-    "exame/015-junta_argv",
-    "exame/015-liberta_tab",
-    "exame/015-matriz",
-    "exame/015-primeiros_n",
-    "exame/015-repete_str",
-    "exame/015-sem_fuga_no_erro",
-    "exame/015-split_espacos",
-    "exame/015-tabela_quadrados",
-    "exame/015-trim_novo",
-    "exame/016-acrescenta_a_frente",
-    "exame/016-acrescenta_ao_fim",
-    "exame/016-conta_nos",
-    "exame/016-cria_no",
-    "exame/016-inverte_lista",
-    "exame/016-liberta_lista",
-    "exame/016-lista_de_argv",
-    "exame/016-lista_para_array",
-    "exame/016-ordena_lista",
-    "exame/016-ponto_soma",
-    "exame/016-procura_na_lista",
-    "exame/016-remove_primeiro",
-    "exame/016-soma_lista",
-    "exame/016-struct_contador",
-    "exame/016-struct_pilha",
-    "exame/016-ultimo_no",
-    "exame/017-aplica_a_cada",
-    "exame/017-conta_se",
-    "exame/017-fibonacci_recursivo",
-    "exame/017-inverte_recursivo",
-    "exame/017-mapeia_str",
-    "exame/017-mdc_recursivo",
-    "exame/017-ordena_com_cmp",
-    "exame/017-palindromo_recursivo",
-    "exame/017-potencia_recursiva",
-    "exame/017-soma_recursiva",
-    "exame/017-tabela_de_operacoes",
-    "exame/017-torres_hanoi",
-    "exame/018-conta_bytes",
-    "exame/018-conta_linhas",
-    "exame/018-conta_palavras_fd",
-    "exame/018-contador_static",
-    "exame/018-copia_ficheiro",
-    "exame/018-id_unico",
-    "exame/018-le_ate_newline",
-    "exame/018-lembra_ultimo",
-    "exame/018-mostra_ficheiro",
-    "exame/018-parse_int",
-    "exame/018-parse_par",
-    "exame/018-primeira_linha",
-    "exame/019-abs_sem_sinal",
-    "exame/019-ft_memmove",
-    "exame/019-ft_strlcat",
-    "exame/019-ft_strlcpy",
-    "exame/019-ft_strnlen",
-    "exame/019-itoa_buf",
-    "exame/019-le_limitado",
-    "exame/019-media_segura",
-    "exame/019-mul_cabe",
-    "exame/019-obtem",
-    "exame/019-parse_int_seguro",
-    "exame/019-soma_segura",
-    "exame/019-valida_args",
     "exame/020-first_word",
     "exame/020-fizzbuzz",
     "exame/020-ft_putstr",
@@ -222,6 +93,253 @@ ordem = [
     "exame-py/036-gasta_vale",
     "exame-py/036-onde_cabe",
 ]
-
-# Out of the lists and the totals, and still loaded: whoever solved one keeps it.
 arquivados = []
+
+[[tema]]
+pt = "Escrever letras no ecrã"
+en = "Writing letters on the screen"
+fr = "Écrire des lettres à l'écran"
+grupo = 6
+base = [
+    "exame/011-ft_putchar",
+    "exame/011-is_negative",
+    "exame/011-print_alphabet",
+    "exame/011-print_reverse_alphabet",
+    "exame/011-print_digits",
+]
+
+[[tema]]
+pt = "Contas, if e ciclos"
+en = "Sums, if and loops"
+fr = "Calculs, if et boucles"
+grupo = 6
+base = [
+    "exame/012-min_of_three",
+    "exame/012-abs_value",
+    "exame/012-sum_to_n",
+    "exame/012-factorial",
+    "exame/012-power",
+    "exame/012-count_digits",
+    "exame/012-sum_digits",
+    "exame/011-ft_putnbr",
+]
+fundo = [
+    "exame/012-reverse_number",
+    "exame/012-is_prime",
+    "exame/012-collatz_steps",
+    "exame/019-abs_sem_sinal",
+    "exame/019-soma_segura",
+    "exame/019-media_segura",
+    "exame/019-mul_cabe",
+]
+
+[[tema]]
+pt = "Arrays de números"
+en = "Arrays of numbers"
+fr = "Tableaux de nombres"
+grupo = 7
+base = [
+    "exame/014-sum_array",
+    "exame/014-count_in_array",
+    "exame/014-max_in_array",
+    "exame/014-array_is_sorted",
+    "exame/014-reverse_array",
+    "exame/014-shift_left",
+]
+fundo = [
+    "exame/019-obtem",
+]
+
+[[tema]]
+pt = "Ponteiros"
+en = "Pointers"
+fr = "Pointeurs"
+grupo = 8
+base = [
+    "exame/014-ft_div_mod",
+    "exame/014-ft_ultimate_div_mod",
+    "exame/014-rotate_three",
+    "exame/014-min_and_max",
+    "exame/014-swap_pointers",
+]
+fundo = [
+    "exame/014-strlen_ptr",
+    "exame/019-ft_memmove",
+]
+
+[[tema]]
+pt = "Strings: percorrer, comparar, copiar"
+en = "Strings: walk, compare, copy"
+fr = "Chaînes : parcourir, comparer, copier"
+grupo = 7
+base = [
+    "exame/013-ft_str_is_numeric",
+    "exame/013-ft_str_is_alpha",
+    "exame/013-ft_strupcase",
+    "exame/013-ft_strlowcase",
+    "exame/013-ft_strchr",
+    "exame/013-ft_strncmp",
+    "exame/013-ft_strncpy",
+    "exame/013-ft_strcat",
+    "exame/013-is_palindrome",
+]
+fundo = [
+    "exame/019-ft_strnlen",
+    "exame/019-ft_strlcpy",
+    "exame/019-ft_strlcat",
+    "exame/013-ft_strstr",
+]
+
+[[tema]]
+pt = "Programas com argumentos (argv)"
+en = "Programs with arguments (argv)"
+fr = "Programmes avec arguments (argv)"
+grupo = 7
+base = [
+    "exame/011-first_last",
+    "exame/011-only_digits",
+    "exame/011-no_spaces",
+    "exame/011-upper_case",
+    "exame/011-swap_case",
+    "exame/011-ascii_code",
+    "exame/014-print_argv",
+    "exame/014-print_argv_reverse",
+    "exame/014-count_args",
+]
+fundo = [
+    "exame/014-total_chars",
+    "exame/011-count_chars",
+    "exame/013-remove_duplicates",
+]
+
+[[tema]]
+pt = "De texto a número e de volta"
+en = "From text to number and back"
+fr = "Du texte au nombre, et retour"
+grupo = 7
+base = [
+    "exame/011-repeat_char",
+    "exame/012-print_countdown",
+    "exame/012-print_square",
+    "exame/012-print_triangle",
+    "exame/012-print_multiples",
+    "exame/012-even_or_odd",
+]
+fundo = [
+    "exame/012-print_fibonacci",
+    "exame/018-parse_int",
+    "exame/019-parse_int_seguro",
+    "exame/019-valida_args",
+    "exame/019-itoa_buf",
+]
+
+[[tema]]
+pt = "Palavras e espaços"
+en = "Words and spaces"
+fr = "Mots et espaces"
+grupo = 7
+base = [
+    "exame/013-squeeze_spaces",
+    "exame/013-trim_spaces",
+    "exame/013-print_words",
+    "exame/013-count_words",
+]
+fundo = [
+    "exame/013-ft_strcapitalize",
+    "exame/015-trim_novo",
+]
+
+[[tema]]
+pt = "Memória: malloc e free"
+en = "Memory: malloc and free"
+fr = "Mémoire : malloc et free"
+grupo = 8
+base = [
+    "exame/015-tabela_quadrados",
+    "exame/015-arrdup",
+    "exame/015-primeiros_n",
+    "exame/015-ft_strndup",
+    "exame/015-inverte_novo",
+    "exame/015-repete_str",
+    "exame/015-join3",
+    "exame/015-ft_calloc",
+]
+fundo = [
+    "exame/015-cresce_array",
+    "exame/015-sem_fuga_no_erro",
+    "exame/015-liberta_tab",
+    "exame/015-copia_argv",
+    "exame/015-junta_argv",
+    "exame/018-parse_par",
+    "exame/015-matriz",
+    "exame/015-split_espacos",
+]
+
+[[tema]]
+pt = "Structs e listas ligadas"
+en = "Structs and linked lists"
+fr = "Structures et listes chaînées"
+grupo = 8
+base = [
+    "exame/016-ponto_soma",
+    "exame/016-struct_contador",
+    "exame/016-struct_pilha",
+    "exame/016-cria_no",
+    "exame/016-conta_nos",
+    "exame/016-ultimo_no",
+    "exame/016-soma_lista",
+    "exame/016-procura_na_lista",
+    "exame/016-acrescenta_a_frente",
+    "exame/016-acrescenta_ao_fim",
+]
+fundo = [
+    "exame/016-remove_primeiro",
+    "exame/016-liberta_lista",
+    "exame/016-lista_para_array",
+    "exame/016-lista_de_argv",
+    "exame/016-inverte_lista",
+    "exame/016-ordena_lista",
+]
+
+[[tema]]
+pt = "Recursão e ponteiros para funções"
+en = "Recursion and function pointers"
+fr = "Récursivité et pointeurs de fonction"
+grupo = 6
+base = [
+    "exame/017-soma_recursiva",
+    "exame/017-potencia_recursiva",
+    "exame/017-fibonacci_recursivo",
+    "exame/017-mdc_recursivo",
+    "exame/017-inverte_recursivo",
+    "exame/017-aplica_a_cada",
+    "exame/017-conta_se",
+]
+fundo = [
+    "exame/017-palindromo_recursivo",
+    "exame/017-torres_hanoi",
+    "exame/017-tabela_de_operacoes",
+    "exame/017-mapeia_str",
+    "exame/017-ordena_com_cmp",
+]
+
+[[tema]]
+pt = "Ficheiros e variáveis static"
+en = "Files and static variables"
+fr = "Fichiers et variables static"
+grupo = 9
+base = [
+    "exame/018-mostra_ficheiro",
+    "exame/018-conta_bytes",
+    "exame/018-conta_linhas",
+    "exame/018-copia_ficheiro",
+    "exame/018-contador_static",
+    "exame/018-lembra_ultimo",
+]
+fundo = [
+    "exame/018-id_unico",
+    "exame/018-primeira_linha",
+    "exame/018-conta_palavras_fd",
+    "exame/019-le_limitado",
+    "exame/018-le_ate_newline",
+]

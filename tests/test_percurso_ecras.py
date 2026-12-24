@@ -54,7 +54,10 @@ def numero(vt, texto: str) -> str:
 @pytest.mark.parametrize("rank", ["01", "02", "03", "04", "05"])
 @pytest.mark.parametrize("lang", LINGUAS)
 def test_do_menu_ao_exercicio_do_rank(abre_ctx, lang, rank):
-    """The exams, the rank, and enter: five keys. The list is one of them."""
+    """The exams, the rank, and enter: five keys. The list is one of them.
+
+    Rank 01 has no exam: its line opens the themes of C, the ones of the menu.
+    """
     ctx = abre_ctx(lang)
     menu, = desenha(ctx, screens.Home())
     exames = numero(menu, ctx.t("menu.exame"))
@@ -65,12 +68,13 @@ def test_do_menu_ao_exercicio_do_rank(abre_ctx, lang, rank):
     primeiro = ctx.by_id["python/136"] if python \
         else ctx.next_exercise(f"exame/{rank}")
     assert do_rank.onde(primeiro.title), "antes de carregar, diz o que abre"
+    onde = "c" if rank == "01" else f"rank {rank}"
     assert exercicio.linhas()[1].endswith(
-        f"› rank {rank} › {primeiro.id.split('/')[1]} {primeiro.title}")
+        f"› {onde} › {primeiro.id.split('/')[1]} {primeiro.title}")
     assert exercicio.onde("~/ft42-rendu/rendu/")
 
-    ver = numero(do_rank, ctx.t("rank.lista_antiga" if python
-                                else "rank.lista"))
+    ver = keys.LETRAS[keys.Act.FILTER] if rank == "01" else numero(
+        do_rank, ctx.t("rank.lista_antiga" if python else "rank.lista"))
     *_, lista = desenha(ctx, screens.Home(), [*teclas, ver])
     assert lista.onde(ctx.track(f"exame/{rank}")[0].title)
     for vt in (menu, todos, do_rank, exercicio, lista):
@@ -133,10 +137,11 @@ def test_nenhum_ecra_e_um_beco(abre_ctx, monkeypatch):
     nomes = {nome for nome, _ in vistos}
     assert {"Home", "Track", "Exames", "EcraRank", "Exercise", "Percurso",
             "Projects", "ProjetoCaminho", "LibraryIndex", "LibraryPage",
-            "ProgressScreen"} <= nomes
+            "ProgressScreen", "Temas", "UmTema"} <= nomes
     assert {nome for _, nome in vistos} >= {
         *(f"exame/0{n}" for n in range(1, 6)),
-        *(f"rank 0{n}" for n in range(1, 7))}
+        #: Rank 01 opens the themes of C, `exame/01` above.
+        *(f"rank 0{n}" for n in range(2, 7))}
 
 
 # ===========================================================================

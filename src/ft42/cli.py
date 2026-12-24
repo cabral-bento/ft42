@@ -23,6 +23,7 @@ from .core import jail, ranks, runner
 from .prova import em_curso
 from .ui import keys, screens
 from .ui.screen import Palette
+from .ui.temas import do_trilho
 
 
 # ---------------------------------------------------------------------------
@@ -1095,9 +1096,9 @@ def _main(args) -> int:
                 #: No detour around a wall: `ft42 shell make/030` opens the
                 #: exercise, and the warning goes inside it.
                 return _abre(ctx, clear, screens.abre(ctx, exercise))
-            #: With no argument, the shell track's list — not the menu, which
-            #: is what the home screen already is.
-            return _abre(ctx, clear, screens.Track("shell", "Shell"))
+            #: With no argument, the shell track — not the menu, which is what
+            #: the home screen already is.
+            return _abre(ctx, clear, do_trilho(ctx, "shell", "Shell"))
 
         #: The first thing the tool asks a newcomer is the language. The choice
         #: was in a command (`ft42 language fr`) and, later, in a key inside the

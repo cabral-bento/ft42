@@ -452,7 +452,7 @@ def test_um_exame_inteiro_do_menu_ao_resultado(casa, lang):  # noqa: F811
 
     with ft42_com_exame(casa) as s:
         s.le()
-        for tecla in ("4", "3"):
+        for tecla in ("6", "3"):
             assert s.linha(tecla)
         assert any(map(s.vt.onde, ESTIMATIVA))
         assert s.linha("2") and s.vt.rolou == 0

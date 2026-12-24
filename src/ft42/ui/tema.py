@@ -109,6 +109,7 @@ NERD = Tema(
     icones={
         **{t.nome: t.icone for t in TRILHOS},
         "path": "::",
+        "exame/01": "**",
         "biblioteca": "[]",
         "projetos": "##",
         "progresso": "%%",

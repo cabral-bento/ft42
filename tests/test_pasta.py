@@ -556,9 +556,9 @@ def test_definicoes(casa, lang, titulo, ja):
     velha = antiga(casa)
     trabalho._guarda(velha, perguntado=True)
     with ft42(casa, "--lang", lang) as s:
-        assert s.le() and s.vt.onde(f"9  {titulo}") or s.vt.onde(titulo), \
+        assert s.le() and s.vt.onde(f"10  {titulo}") or s.vt.onde(titulo), \
             "\n".join(s.vt.linhas())
-        s.linha("9")
+        s.linha("10")
         assert s.vt.onde("~/ft42-rendu"), "\n".join(s.vt.linhas())
         s.linha("5")
         assert s.vt.onde(ja), "\n".join(s.vt.linhas())

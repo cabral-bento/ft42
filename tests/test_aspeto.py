@@ -151,15 +151,15 @@ def test_as_setas_mostram_e_so_o_enter_grava(ctx, tmp_path):
         vestidas.append((ctx.palette.base, ctx.tema.logo))
 
     baixo = terminal.BAIXO
-    desenha(ctx, screens.Home(), ("9", "3", baixo, baixo, ve, "b", ve))
+    desenha(ctx, screens.Home(), ("10", "3", baixo, baixo, ve, "b", ve))
     assert _fundo("night") in vestidas[0][0] and not vestidas[1][0]
     assert not (tmp_path / "cores").exists()
 
-    desenha(ctx, screens.Home(), ("9", "3", baixo, baixo, "", ve))
+    desenha(ctx, screens.Home(), ("10", "3", baixo, baixo, "", ve))
     assert _fundo("night") in vestidas[2][0]
     assert tema.guardado("cores") == "night"
 
-    desenha(ctx, screens.Home(), ("9", "4", *[baixo] * 5, ve, "b", ve,
+    desenha(ctx, screens.Home(), ("10", "4", *[baixo] * 5, ve, "b", ve,
                                   "4", "5", ve))
     assert [v[1] for v in vestidas[3:]] == [
         tema.LOGOS["block"], (), tema.LOGOS["block"]]
@@ -229,7 +229,7 @@ def test_o_menu_cabe_com_cada_logotipo(ctx, monkeypatch, lang):
                 usa = "segment" if desenho == "ascii" else logo
                 for parte in tema.LOGOS[usa]:
                     assert parte.rstrip() in texto, (logo, desenho)
-                assert "9  " + ctx.t("menu.definicoes") in texto
+                assert "10  " + ctx.t("menu.definicoes") in texto
                 assert ctx.t("menu.resolvidos") in texto, (logo, alvo.id)
                 assert ctx.t("tecla.mais_texto") not in texto
 

@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from ft42.core.content import DEFAULT_PACKS, load_concepts  # noqa: E402
 from ft42.core.curriculum import Curriculum, Learner, Level  # noqa: E402
 from ft42.core.makeex import MakeRunner, _uses_spaces_for_indent  # noqa: E402
+from ft42.core.trilhos import do_nome  # noqa: E402
 from ft42.core.makepack import (  # noqa: E402
     MakePackError,
     as_items,
@@ -61,10 +62,20 @@ def test_nenhum_id_desaparece(pack):
     }
 
 
+#: Placed by subject, one level below the one before it: no others.
+PRIMEIRO_O_DIFICIL = {("make/185", "make/118"), ("make/203", "make/077"),
+                      ("make/161", "make/050")}
+
+
 def test_dificuldade_nao_anda_para_tras(pack):
     niveis = [e.level for e in pack]
     assert niveis[0] == Level.INICIANTE
-    assert all(a <= b for a, b in zip(niveis, niveis[1:]))
+    #: In each part of each theme: from a theme to the next it starts again.
+    nivel = dict(zip((e.id for e in pack), niveis))
+    assert {(a, b) for tema in do_nome("make").temas()
+            for parte in (tema.base, tema.fundo)
+            for a, b in zip(parte, parte[1:]) if nivel[a] > nivel[b]} \
+        == PRIMEIRO_O_DIFICIL
 
 
 def test_nenhum_nivel_fica_com_um_exercicio_solitario(pack):

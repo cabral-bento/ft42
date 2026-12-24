@@ -35,6 +35,13 @@ from .ui.screen import Canvas, Palette
 #: menu too.
 TRACK_SPECS = tuple((t.nome, t.titulo, t.detalhe) for t in TRILHOS)
 
+#: The lines of the menu that open a list, by the name `Context.track` takes.
+#: Rank 01 is where C is taught: it has a line of its own, and the exams, with
+#: what is left of theirs, come after the tracks.
+_EXAME = next(t for t in TRACK_SPECS if t[0] == "exame")
+MENU = (*(("exame/01", "menu.c", "menu.detalhe.c") if t is _EXAME else t
+          for t in TRACK_SPECS), _EXAME)
+
 #: Where the language preference lives. Outside the repository, like progress.
 from .core.progress import PASTA as _PASTA  # noqa: E402
 
@@ -89,6 +96,7 @@ class Context:
         #: The packs as they are written, in Portuguese. What is shown is the
         #: version in the chosen language (`_aplica_lingua`), built from here.
         self._originais = {t.nome: t.carrega() for t in TRILHOS}
+        self._temas = {t.nome: t.temas() for t in TRILHOS}
         #: Loaded, and in no list or total: `track` and `exercises` do not have
         #: them, `by_id` does.
         arquivados = frozenset().union(*(t.arquivados() for t in TRILHOS))
@@ -373,6 +381,21 @@ class Context:
         return [e for e in self._do_trilho(name)
                 if e.id not in self.arquivados]
 
+    def temas(self, name: str) -> tuple:
+        """The themes of a list, when they hold all of it. `exame/01` has them,
+        and all the exams together do not."""
+        temas = self._temas[(do_id if "/" in name else do_nome)(name).nome]
+        dos_temas = {i for t in temas for i in t.ids}
+        lista = self.track(name)
+        return temas if lista and dos_temas.issuperset(
+            e.id for e in lista) else ()
+
+    def parte(self, eid: str) -> tuple[str, ...]:
+        """The exercises of the same part of the same theme, in order. Empty
+        for one that has no theme."""
+        return next((parte for temas in self._temas.values() for t in temas
+                     if (parte := t.parte_de(eid))), ())
+
     def fila(self, rank: ranks.Rank) -> tuple[str, ...]:
         """What to train for a rank, in order: what prepares for it, and then
         its own, if its exam is open. Empty: just its list."""
@@ -480,7 +503,9 @@ class Context:
         has done nothing is a lie, and a menu that offers a path has to open it.
         """
         no_exame = self.no_exame()
-        candidates = [e for e in self.pending(track) if e.id != no_exame]
+        #: A list with themes already says what comes first.
+        candidates = [] if track and self.temas(track) else [
+            e for e in self.pending(track) if e.id != no_exame]
         pool = self.track(track) if track else self.exercises
         restantes = [e for e in pool if e.id != no_exame
                      and not self.progress.stats(e.id).solved]
@@ -500,8 +525,9 @@ class Context:
         One with a file counts from when it was opened, by the marker in
         `subject/`: whoever left to write the answer comes back to it. A shell
         one leaves nothing there, and counts from its last attempt. If it is
-        solved, the one after it, unless `--review` opened it to be done
-        again; with neither, what the ladder proposes.
+        solved, the one after it, in the same part of its theme while there is
+        one left, unless `--review` opened it to be done again; with neither,
+        what the ladder proposes.
 
         A skip counts too: what was skipped is not proposed again right away.
         Nor is what could not be graded. An archived one is in no list, and whoever was in
@@ -534,7 +560,7 @@ class Context:
                        or self.progress.stats(ultimo.id).solved
                        and not (track is None
                                 and rendu.a_rever(self, ultimo))):
-            ultimo = self.next_after(ultimo, fila)
+            ultimo = self.next_after(ultimo, fila or self.parte(ultimo.id))
         if ultimo is None or ultimo.id not in daqui:
             return next((e for e in por_fazer
                          if e.id not in self.por_avaliar), None) \

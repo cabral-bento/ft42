@@ -45,6 +45,9 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     ),
     "tecla.treinar": ("treinar", "practise", "s'entraîner"),
     "tecla.filtro": ("filtro", "filter", "filtre"),
+    "tecla.lista_completa": (
+        "lista completa", "full list", "liste complète",
+    ),
     "tecla.biblioteca": ("biblioteca", "library", "bibliothèque"),
     "tecla.saltar": ("saltar", "skip", "passer"),
     "tecla.declarar": ("já sei isto", "I know this", "je sais déjà"),
@@ -131,6 +134,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "menu.percurso": ("Percurso", "Path", "Parcours"),
     "menu.shell": ("Shell", "Shell", "Shell"),
     "menu.make": ("Makefile", "Makefile", "Makefile"),
+    "menu.c": ("C", "C", "C"),
     "menu.exame": ("Exames", "Exams", "Examens"),
     "menu.python": ("Python", "Python", "Python"),
     "menu.biblioteca": ("Biblioteca", "Library", "Bibliothèque"),
@@ -150,10 +154,15 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "from one target to libft's Makefile",
         "d'une cible au Makefile du libft",
     ),
+    "menu.detalhe.c": (
+        "da primeira letra às listas ligadas",
+        "from the first letter to linked lists",
+        "de la première lettre aux listes chaînées",
+    ),
     "menu.detalhe.exame": (
-        "rank 01 a 06, no teu editor",
-        "ranks 01 to 06, in your editor",
-        "rangs 01 à 06, dans ton éditeur",
+        "rank 02 a 06, no teu editor",
+        "ranks 02 to 06, in your editor",
+        "rangs 02 à 06, dans ton éditeur",
     ),
     "menu.detalhe.python": (
         "a linguagem e a disciplina de testes",
@@ -192,6 +201,22 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "exercícios resolvidos", "exercises solved", "exercices résolus",
     ),
     "menu.por_construir": ("por construir", "not built yet", "à construire"),
+    # -- themes ------------------------------------------------------------
+    "tema.escolhe": (
+        "escolhe um tema", "choose a theme", "choisis un thème",
+    ),
+    "tema.base": ("Para começar", "To start", "Pour commencer"),
+    "tema.fundo": ("Mais fundo", "Go deeper", "Plus loin"),
+    "tema.feitos": ("feitos", "done", "faits"),
+    "tema.um": ("tema {n}", "theme {n}", "thème {n}"),
+    "tema.aqui": ("estás aqui", "you are here", "tu es ici"),
+    "tema.comeco_feito": (
+        "começo feito", "start done", "début fait",
+    ),
+    "tema.a_meio": ("a meio", "under way", "en cours"),
+    "tema.livre": (
+        "nada está trancado", "nothing is locked", "rien n'est verrouillé",
+    ),
     # -- ranks -------------------------------------------------------------
     "rank.antigo": (
         "C · currículo antigo", "C · old curriculum", "C · ancien cursus",

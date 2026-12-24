@@ -1,220 +1,340 @@
-# The order of study of the "python" track (src/ft42/core/ordem.py).
+# The order of study of the "python" track (src/ft42/core/ordem.py), by theme: first
+# the `base` of every theme, in the order they are here, then the `fundo` of each.
 # Moving a line moves the exercise; its id never changes and is never used again.
-# A new exercise needs a line here.
-ordem = [
+# A new exercise needs a line in one theme.
+ordem = []
+arquivados = []
+
+[[tema]]
+pt = "Escrever, ler e fazer contas"
+en = "Print, read and calculate"
+fr = "Afficher, lire et calculer"
+grupo = 10
+base = [
     "python/001",
     "python/002",
-    "python/003",
-    "python/004",
-    "python/005",
-    "python/006",
-    "python/007",
-    "python/008",
-    "python/009",
-    "python/010",
     "python/011",
-    "python/012",
-    "python/013",
-    "python/014",
     "python/015",
-    "python/016",
+    "python/091",
+    "python/092",
+    "python/026",
+    "python/012",
+    "python/014",
+    "python/013",
     "python/017",
+]
+fundo = [
+    "python/016",
     "python/018",
     "python/019",
     "python/020",
-    "python/021",
-    "python/022",
     "python/023",
     "python/024",
     "python/025",
-    "python/026",
-    "python/027",
     "python/028",
     "python/029",
+]
+
+[[tema]]
+pt = "Decidir e repetir"
+en = "Decide and repeat"
+fr = "Décider et répéter"
+grupo = 10
+base = [
+    "python/061",
+    "python/062",
+    "python/027",
+    "python/021",
+    "python/063",
+    "python/064",
+    "python/066",
+    "python/086",
+    "python/070",
+    "python/076",
+    "python/003",
+]
+fundo = [
+    "python/081",
+    "python/087",
+    "python/083",
+    "python/065",
+    "python/071",
+    "python/082",
+    "python/089",
+    "python/022",
     "python/030",
+]
+
+[[tema]]
+pt = "Escrever funções"
+en = "Write functions"
+fr = "Écrire des fonctions"
+grupo = 10
+base = [
+    "python/136",
+    "python/137",
+    "python/143",
+    "python/138",
+    "python/142",
+    "python/144",
+    "python/145",
+]
+fundo = [
+    "python/140",
+    "python/141",
+    "python/139",
+    "python/147",
+    "python/148",
+    "python/149",
+    "python/146",
+]
+
+[[tema]]
+pt = "Listas"
+en = "Lists"
+fr = "Listes"
+grupo = 10
+base = [
     "python/031",
     "python/032",
     "python/033",
     "python/034",
     "python/035",
-    "python/036",
     "python/037",
-    "python/038",
     "python/039",
     "python/040",
     "python/041",
-    "python/042",
-    "python/043",
-    "python/044",
-    "python/045",
-    "python/046",
-    "python/047",
-    "python/048",
-    "python/049",
-    "python/050",
-    "python/051",
-    "python/052",
     "python/053",
     "python/054",
-    "python/055",
     "python/056",
-    "python/057",
-    "python/058",
-    "python/059",
-    "python/060",
-    "python/061",
-    "python/062",
-    "python/063",
-    "python/064",
-    "python/065",
-    "python/066",
+    "python/072",
     "python/067",
     "python/068",
-    "python/069",
-    "python/070",
-    "python/071",
-    "python/072",
+    "python/057",
+    "python/079",
+    "python/043",
+]
+fundo = [
+    "python/036",
+    "python/042",
+    "python/045",
+    "python/055",
+    "python/150",
+    "python/058",
     "python/073",
     "python/074",
     "python/075",
-    "python/076",
+    "python/069",
     "python/077",
     "python/078",
-    "python/079",
     "python/080",
-    "python/081",
-    "python/082",
-    "python/083",
+    "python/088",
+    "python/059",
+    "python/038",
     "python/084",
     "python/085",
-    "python/086",
-    "python/087",
-    "python/088",
-    "python/089",
-    "python/090",
-    "python/091",
-    "python/092",
+]
+
+[[tema]]
+pt = "Dicionários, conjuntos e tuplos"
+en = "Dictionaries, sets and tuples"
+fr = "Dictionnaires, ensembles et tuples"
+grupo = 10
+base = [
+    "python/046",
+    "python/047",
+    "python/050",
+    "python/049",
+    "python/048",
+    "python/044",
+    "python/051",
+]
+fundo = [
+    "python/052",
+    "python/005",
+    "python/060",
+]
+
+[[tema]]
+pt = "Trabalhar com texto"
+en = "Work with text"
+fr = "Travailler avec du texte"
+grupo = 10
+base = [
     "python/093",
     "python/094",
     "python/095",
+    "python/004",
     "python/096",
     "python/097",
     "python/098",
     "python/099",
-    "python/100",
     "python/101",
+    "python/111",
+    "python/112",
     "python/102",
+]
+fundo = [
+    "python/100",
     "python/103",
+    "python/106",
+    "python/113",
+    "python/114",
     "python/104",
     "python/105",
-    "python/106",
     "python/107",
     "python/108",
     "python/109",
     "python/110",
-    "python/111",
-    "python/112",
-    "python/113",
-    "python/114",
     "python/115",
+    "python/090",
+]
+
+[[tema]]
+pt = "Listas numa linha e ordenar"
+en = "One-line lists and sorting"
+fr = "Listes en une ligne et tri"
+grupo = 10
+base = [
     "python/116",
     "python/117",
     "python/118",
+    "python/133",
     "python/119",
-    "python/120",
-    "python/121",
     "python/122",
     "python/123",
     "python/124",
-    "python/125",
     "python/126",
-    "python/127",
     "python/128",
-    "python/129",
+]
+fundo = [
     "python/130",
     "python/131",
+    "python/120",
     "python/132",
-    "python/133",
     "python/134",
+    "python/121",
+    "python/125",
+    "python/127",
+    "python/129",
     "python/135",
-    "python/136",
-    "python/137",
-    "python/138",
-    "python/139",
-    "python/140",
-    "python/141",
-    "python/142",
-    "python/143",
-    "python/144",
-    "python/145",
-    "python/146",
-    "python/147",
-    "python/148",
-    "python/149",
-    "python/150",
-    "python/151",
-    "python/152",
-    "python/153",
-    "python/154",
-    "python/155",
-    "python/156",
-    "python/157",
-    "python/158",
-    "python/159",
-    "python/160",
-    "python/161",
-    "python/162",
-    "python/163",
-    "python/164",
-    "python/165",
+]
+
+[[tema]]
+pt = "Erros e exceções"
+en = "Errors and exceptions"
+fr = "Erreurs et exceptions"
+grupo = 11
+base = [
     "python/166",
+    "python/173",
+    "python/171",
+    "python/172",
+    "python/006",
+    "python/177",
     "python/167",
     "python/168",
     "python/169",
-    "python/170",
-    "python/171",
-    "python/172",
-    "python/173",
-    "python/174",
-    "python/175",
+]
+fundo = [
     "python/176",
-    "python/177",
+    "python/175",
+    "python/170",
     "python/178",
+]
+
+[[tema]]
+pt = "Ler e escrever ficheiros"
+en = "Read and write files"
+fr = "Lire et écrire des fichiers"
+grupo = 11
+base = [
+    "python/151",
+    "python/152",
+    "python/154",
+    "python/155",
+    "python/159",
+    "python/153",
+    "python/156",
+    "python/007",
+    "python/174",
+]
+fundo = [
+    "python/158",
+    "python/157",
+    "python/163",
+    "python/160",
+    "python/161",
+    "python/162",
+    "python/164",
+    "python/165",
+]
+
+[[tema]]
+pt = "Classes e objetos"
+en = "Classes and objects"
+fr = "Classes et objets"
+grupo = 11
+base = [
     "python/179",
     "python/180",
     "python/181",
-    "python/182",
-    "python/183",
-    "python/184",
-    "python/185",
     "python/186",
     "python/187",
     "python/188",
-    "python/189",
     "python/190",
+    "python/183",
+]
+fundo = [
+    "python/182",
+    "python/184",
+    "python/185",
+    "python/189",
     "python/191",
     "python/192",
+]
+
+[[tema]]
+pt = "Módulos, testes e tarefas simultâneas"
+en = "Modules, tests and concurrent tasks"
+fr = "Modules, tests et tâches simultanées"
+grupo = 11
+base = [
     "python/193",
+    "python/008",
     "python/194",
     "python/195",
     "python/196",
+]
+fundo = [
     "python/197",
+    "python/010",
+    # Its place is theme 3, `base`, before python/145: it is here while it
+    # still asks for "python-testes", which only comes in this theme.
+    "python/009",
     "python/198",
     "python/199",
     "python/200",
-    "python/201",
-    "python/202",
-    "python/203",
-    "python/204",
-    "python/205",
-    "python/206",
-    "python/207",
-    "python/208",
-    "python/209",
-    "python/210",
-    "python/211",
-    "python/212",
 ]
 
-# Out of the lists and the totals, and still loaded: whoever solved one keeps it.
-arquivados = []
+[[tema]]
+pt = "Programas que se defendem"
+en = "Programs that defend themselves"
+fr = "Programmes qui se défendent"
+grupo = 11
+base = [
+    "python/210",
+    "python/211",
+    "python/206",
+    "python/207",
+    "python/201",
+    "python/202",
+]
+fundo = [
+    "python/203",
+    "python/204",
+    "python/209",
+    "python/205",
+    "python/208",
+    "python/212",
+]

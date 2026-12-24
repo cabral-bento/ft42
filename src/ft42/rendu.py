@@ -2111,12 +2111,13 @@ def _abre_a_sessao(ctx, corrida: _Corrida, clear: bool) -> int:
     to its rank or its track, and to the menu."""
     from . import app
     from .ui import screens
+    from .ui.temas import do_trilho
 
     trilho, rank = corrida.sessao.trilho, corrida.sessao.rank
     titulo = {nome: titulo for nome, titulo, _ in app.TRACK_SPECS}
     return app.run(ctx, screens.Home(), clear, (
         screens.EcraRank(rank) if ranks.do(rank)
-        else screens.Track(trilho, titulo.get(trilho, trilho)),
+        else do_trilho(ctx, trilho, titulo.get(trilho, trilho)),
         screens.ExercicioDaSessao(corrida)))
 
 

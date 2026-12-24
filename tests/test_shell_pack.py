@@ -22,6 +22,7 @@ from ft42.core.content import load_concepts, DEFAULT_PACKS  # noqa: E402
 from ft42.core.curriculum import Curriculum, Learner, Level  # noqa: E402
 from ft42.core.progress import Progress  # noqa: E402
 from ft42.core.shellex import ShellRunner, guidance_for  # noqa: E402
+from ft42.core.trilhos import do_nome  # noqa: E402
 from ft42.core.shellpack import (  # noqa: E402
     ShellPackError,
     as_items,
@@ -71,9 +72,14 @@ def test_nenhum_id_desaparece(pack):
 def test_sobe_do_zero_sem_andar_para_tras(pack):
     niveis = [e.level for e in pack]
     assert niveis[0] == Level.ZERO
-    # Monotonic: an exercise is never easier than the previous one.
-    assert all(a <= b for a, b in zip(niveis, niveis[1:])), \
-        "a dificuldade anda para trás a meio do pack"
+    # Monotonic in each part of each theme: an exercise is never easier than
+    # the previous one. From a theme to the next it starts again.
+    nivel = dict(zip((e.id for e in pack), niveis))
+    for tema in do_nome("shell").temas():
+        for parte in (tema.base, tema.fundo):
+            assert all(nivel[a] <= nivel[b]
+                       for a, b in zip(parte, parte[1:])), \
+                f"a dificuldade anda para trás a meio de {tema.pt}"
 
 
 def test_nenhum_nivel_fica_com_um_exercicio_solitario(pack):

@@ -287,7 +287,7 @@ the `language` command.
 | `ft42 doctor` | tools, safety and content |
 | `ft42 --version` | the version and what changed |
 
-The look is in the menu, `9` (Settings): what is drawn, 9 colour themes and 5
+The look is in the menu, `10` (Settings): what is drawn, 9 colour themes and 5
 logos. The arrows show each one on the whole screen; enter saves it. The font is
 your terminal's.
 

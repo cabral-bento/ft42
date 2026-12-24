@@ -178,10 +178,10 @@ class Home(nav.Base):
     def _rows(self, ctx) -> list:
         """The options: key, title, detail, ready.
 
-        Derived from `TRACK_SPECS` and the installed content. A new track enters
+        Derived from `app.MENU` and the installed content. A new track enters
         the menu by adding a line there, not by touching here.
         """
-        from ..app import TRACK_SPECS
+        from ..app import MENU
         from ..core.project import load_subjects
 
         rows = []
@@ -195,8 +195,10 @@ class Home(nav.Base):
                        f"{plano.resolvidos(ctx.progress)}/"
                        f"{plano.total_exercicios}")
             rows.append(("path", ctx.t("menu.percurso"), detalhe, True))
-        for name, title, detail in TRACK_SPECS:
-            items = ctx.track(name)
+        for name, title, detail in MENU:
+            items = [e for e in ctx.track(name)
+                     if name != "exame"
+                     or ranks.lista_de(e.id) != "exame/01"]
             solved = sum(1 for e in items if ctx.progress.stats(e.id).solved)
             rows.append((name, ctx.t(title),
                          f"{solved}/{len(items)} · {ctx.t(detail)}", True))
@@ -222,6 +224,18 @@ class Home(nav.Base):
         rows += [(k, t, d, False) for k, t, d in PLANNED]
         return rows
 
+    def _linhas_a_mais(self, ctx, em_cima: int) -> int:
+        """How many lines short the options are with a message under them: what
+        the menu asks about the folder takes three, and hid the last ones.
+        `em_cima` is where the options would start, with no blank and no title.
+        """
+        if not (ctx.pinta and ctx.message):
+            return 0
+        mensagem = ctx.canvas().text("› " + ctx.message)
+        #: The blank before it, the rule, two rows of keys and the prompt.
+        return em_cima + 2 + len(self.page.visible) + len(mensagem.lines) + 5 \
+            - terminal.altura()
+
     def draw(self, ctx, canvas: Canvas) -> None:
         if self.page is None:
             self.page = Page(self._rows(ctx))
@@ -231,13 +245,12 @@ class Home(nav.Base):
         #: The guided path, for whoever does not want to choose: enter carries
         #: on from where it left off. On top, because at the bottom a terminal
         #: of 24 lines cut it, and enter did not say what it opened.
-        nxt, prova = ctx.para_continuar(), ctx.prova
+        nxt, prova, marca = ctx.para_continuar(), ctx.prova, ""
         if prova is not None:
             #: Its clock goes on: before anything else there is to do here.
             canvas.entry("enter", f"{ctx.t('tecla.voltar_ao_exame')} — "
                                   f"**{nxt.title}** · "
                                   f"{rendu.quanto_falta(prova)}")
-            canvas.blank()
         elif nxt is not None:
             marca = ranks.marca(nxt.id, ctx.lang)
             canvas.entry("enter", f"{ctx.t('tecla.continuar_onde')} — "
@@ -246,8 +259,13 @@ class Home(nav.Base):
             if marca:
                 #: On its own line: at 80 columns the wrap split it in two.
                 canvas.entry(" " * len("enter"), f"`{nxt.id}` · {marca}")
+        falta = self._linhas_a_mais(ctx, len(canvas.lines))
+        if marca and falta > 2:
+            canvas.lines.pop()
+        if nxt is not None and falta < 1:
             canvas.blank()
-        canvas.label(ctx.t("menu.titulo"))
+        if falta < 2:
+            canvas.label(ctx.t("menu.titulo"))
         rows = []
         for number, (chave, title, detail, ready) in enumerate(
             self.page.visible, 1
@@ -275,6 +293,7 @@ class Home(nav.Base):
             canvas.selecionaveis.clear()
             canvas.options([(m, n, t, "", d) for m, n, t, _, d in rows])
 
+        em_branco = len(canvas.lines)
         canvas.blank()
         canvas.text(ctx.t("menu.ajuda"), indent="  ")
 
@@ -289,9 +308,13 @@ class Home(nav.Base):
             f"{ctx.t('menu.resolvidos')}: **{ctx.solved}/{ctx.total}**",
             *filter(None, [ctx.nota_dos_arquivados]),
         ])
+        if ctx.pinta and len(canvas.lines) + 4 > terminal.altura():
+            #: What enter opens, or the counts, took two lines.
+            del canvas.lines[em_branco]
 
     def on_key(self, ctx, action):
         from .definicoes import Definicoes
+        from .temas import do_trilho
 
         if self.page is None:
             self.page = Page(self._rows(ctx))
@@ -314,7 +337,7 @@ class Home(nav.Base):
                 return nav.push(ProgressScreen())
             if name == "definicoes":
                 return nav.push(Definicoes())
-            return nav.push(Track(name, title))
+            return nav.push(do_trilho(ctx, name, title))
         if action is keys.Act.DEFAULT:
             nxt = ctx.para_continuar()
             if nxt is None:
@@ -368,32 +391,49 @@ class Track(nav.Base):
     def paginated(self) -> bool:
         return self.page.many if self.page else False
 
+    def _itens(self, ctx) -> list:
+        _, keep = FILTERS[self.filter]
+        return [e for e in ctx.track(self.name) if keep(ctx, e)]
+
+    def _grupo(self, e) -> str:
+        """The heading an exercise is under."""
+        return (L("— nível", "— level", "— niveau")
+                + f" {e.level.value}, {nivel_rotulo(e.level)}")
+
+    def _seguinte(self, ctx):
+        """What enter opens."""
+        return ctx.para_continuar(self.name)
+
+    def _abre(self, ctx, exercise) -> nav.Step:
+        return nav.push(abre(ctx, exercise))
+
     def _refresh(self, ctx) -> None:
-        name, keep = FILTERS[self.filter]
-        items = [e for e in ctx.track(self.name) if keep(ctx, e)]
+        items = self._itens(ctx)
         if self.page is None:
             self.page = Page(items, altura=lambda e, acima: 1
-                             + (acima is None or acima.level != e.level)
+                             + (acima is None
+                                or self._grupo(acima) != self._grupo(e))
                              + bool(ranks.ressalva(e.id, ctx.lang)))
         else:
             self.page.replace(items)
 
-    def draw(self, ctx, canvas: Canvas) -> None:
-        self._refresh(ctx)
+    def _cabeca(self, ctx, canvas: Canvas) -> None:
         name = L(*FILTERS[self.filter][0])
         canvas.raw(f" {ctx.palette.grey(L('filtro:', 'filter:', 'filtre :'))} "
                    f"{ctx.palette.bold(name)}"
                    f"   {ctx.palette.grey(self.page.caption)}")
         canvas.blank()
 
+    def draw(self, ctx, canvas: Canvas) -> None:
+        self._refresh(ctx)
+        self._cabeca(ctx, canvas)
+
         rows = []
-        level = None
+        grupo = None
         for number, exercise in enumerate(self.page.visible, 1):
-            if exercise.level != level:
-                level = exercise.level
-                rows.append(("", "", ctx.palette.grey(
-                    L("— nível", "— level", "— niveau")
-                    + f" {level.value}, {nivel_rotulo(level)}")))
+            if self._grupo(exercise) != grupo:
+                grupo = self._grupo(exercise)
+                rows.append(("", "", ctx.palette.grey(grupo)))
             locked = not ctx.learner.can_do(exercise.id)
             title = (ctx.palette.grey(exercise.title) if locked
                      else exercise.title)
@@ -428,16 +468,16 @@ class Track(nav.Base):
                 return nav.stay(L("Esse número não está nesta página.", "That number is not on this page.", "Ce numéro n'est pas sur cette page."))
             #: Nothing is locked. Entering an exercise above the level is a
             #: legitimate choice; the warning goes inside it.
-            return nav.push(abre(ctx, exercise))
+            return self._abre(ctx, exercise)
         if action is keys.Act.DEFAULT:
-            nxt = ctx.para_continuar(self.name)
+            nxt = self._seguinte(ctx)
             if nxt is None:
                 return nav.stay(L(
                     "Já resolveste tudo o que está destrancado aqui.",
                     "You have already solved everything open here.",
                     "Tu as déjà résolu tout ce qui est ouvert ici."))
             self.page.focus(nxt)
-            return nav.push(abre(ctx, nxt))
+            return self._abre(ctx, nxt)
         if action is Act.FILTER:
             self.filter = (self.filter + 1) % len(FILTERS)
             self.page.index = 0
@@ -483,7 +523,13 @@ class Exames(nav.Base):
             return nav.STAY
         if not 0 < action <= len(ranks.RANKS):
             return nav.stay(ctx.t("lingua.fora"))
-        return nav.push(EcraRank(ranks.RANKS[action - 1].numero))
+        numero = ranks.RANKS[action - 1].numero
+        if numero == "01":
+            from .temas import do_trilho
+
+            return nav.push(do_trilho(ctx, ranks.lista(numero),
+                                      ctx.t("menu.c")))
+        return nav.push(EcraRank(numero))
 
 
 class EcraRank(nav.Base):
@@ -575,7 +621,10 @@ class EcraRank(nav.Base):
         return nav.push(AntesDoExame(self.rank.numero))
 
     def _lista(self, ctx) -> nav.Step:
-        return nav.push(Track(ranks.lista(self.rank.numero), "crumb.lista"))
+        from .temas import do_trilho
+
+        return nav.push(do_trilho(ctx, ranks.lista(self.rank.numero),
+                                  "crumb.lista"))
 
     def _lista_antiga(self, ctx) -> nav.Step:
         return nav.push(Track(f"exame/{self.rank.numero}", "crumb.lista"))
