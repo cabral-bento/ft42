@@ -149,6 +149,10 @@ files = { "notas.txt" = "12\n" }    # only this case; `given` is for all
   promises are required (`-> int` refuses `3.0`, `-> list[int]` refuses a
   tuple); without them, either passes. The whole table, with NaN, sets and
   generators, is at the top of `core/chamada.py`.
+- **At least two cases per function that a fixed answer, or a table of the values
+  in sight, does not get.** A student sees the value of each case that fails. A
+  sweep is one case and no table fits it: `[dividir(a, 7) for a in range(30)]`,
+  `[c() for _ in range(50)]`. For a class, one case with two objects alive.
 - **What comes back** is a number, text, `None`, list, tuple, set, dictionary or
   iterator. For an object of a class, call what shows it: `str(c)`, `p.x`,
   `Ponto(1, 2) == Ponto(1, 2)`.

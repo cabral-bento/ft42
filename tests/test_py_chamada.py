@@ -51,6 +51,9 @@ CERTA = "def conta_letras(texto):\n    return len(texto)\n"
     ("", "10**400", "10**400", True),
     ("float", "0.3", "0.1 + 0.2", True),
     ("float", "0.333", "1 / 3", False),
+    ("float", "1e23", "10**23", True),
+    ("float", "1e23", "10**400", False),
+    ("", "10**23", "1e23", False),
     ("float", "0.0", "-0.0", True),
     ("float", "float('nan')", "float('inf') - float('inf')", True),
     ("float", "float('inf')", "float('-inf')", False),
@@ -215,6 +218,86 @@ def test_um_valor_grande_compara_se_todo_e_mostra_se_a_volta():
     assert "-7" in r.findings[0].evidence
     assert "19000" in r.findings[0].evidence
     assert len(r.findings[0].evidence) < 1000
+
+
+@pytest.mark.parametrize("devolve, titulo", [
+    ("1 << 50_000_000", "f(0) devolveu um número grande demais"),
+    ("'x' * 2_000_000", "f(0) devolveu um texto grande demais"),
+    ("[0] * 2_000_000", "f(0) devolveu um valor que não acaba"),
+])
+def test_um_valor_grande_demais_diz_o_que_e(devolve, titulo):
+    ex = exercicio("def f(x):\n    return 1\n", PyCase(call="f(0)"))
+    r = corrige(ex, f"def f(x):\n    return {devolve}\n")
+    assert [a.title for a in r.findings] == [titulo]
+
+
+@pytest.mark.parametrize("esperado, obtido, passa", [
+    ("{frozenset('%d %d' % (i, i * i)) | {i} for i in range(800)}",
+     "{frozenset({i} | set('%d %d' % (i, i * i))) for i in range(799, -1, -1)}",
+     True),
+    ("{(i, i * 0.3) for i in range(800)}",
+     "{(i, i * 0.1 + i * 0.2) for i in range(800)}", True),
+    ("{i: {str(i), 'a', 'b'} for i in range(800)}",
+     "{float(i): {'b', 'a', str(i)} for i in range(799, -1, -1)}", True),
+    ("{frozenset({i, -i - 1}) for i in range(800)}",
+     "{frozenset({i, -i - 1 - (i == 700)}) for i in range(800)}", False),
+], ids=["conjuntos", "somas", "dicionario", "um errado"])
+def test_um_conjunto_grande_compara_se_por_dentro(esperado, obtido, passa):
+    ex = exercicio(f"def f(x):\n    return {esperado}\n", PyCase(call="f(0)"))
+    r = corrige(ex, f"def f(x):\n    return {obtido}\n")
+    assert r.resolvido is passa and r.ok is passa
+
+
+# -- what the student's file may be ------------------------------------------
+
+def test_nada_do_que_se_diz_rebenta_o_ecra():
+    """Half a character (`\\ud800`) cannot be written on any terminal."""
+    for corpo in (r"raise ValueError('MAU \ud800')",
+                  r"raise type('E\ud800', (Exception,), {})('x')",
+                  r"return type('C\ud800', (), {})()",
+                  r"return 'a\ud800'",
+                  r"__import__('sys').stdout.buffer.write(b'\xff\xed\xa0\x80')"):
+        for ex in (LETRAS, RECUSA):
+            nome = "f" if ex is RECUSA else "conta_letras"
+            r = corrige(ex, f"def {nome}(x):\n    {corpo}\n")
+            assert not r.ok
+            for a in r.findings:
+                (a.title + a.why + a.fix + a.evidence).encode("utf-8")
+
+
+def test_a_marca_bom_no_inicio_nao_e_um_erro():
+    """`python3` runs the file, so ft42 grades it: as a function and as a
+    program."""
+    assert corrige(LETRAS, "\ufeff" + CERTA).resolvido
+    assert "contaLetras" in corrige(
+        LETRAS, "\ufeffdef contaLetras(t): pass\n").findings[0].why
+    programa = PyExercise(
+        id="python/999", title="t", level=Level.BASE, statement="s",
+        solution="print(3)", filename="f.py", cases=(PyCase(),),
+        allowed_imports=())
+    assert corrige(programa, "\ufeffprint(3)\n").resolvido
+    assert not corrige(programa, "\ufeffimport os\nprint(3)\n").ok
+
+
+@pytest.mark.parametrize("nome", [
+    "signal", "json", "ast", "re", "enum", "types", "warnings", "inspect",
+    "collections", "functools", "dataclasses", "os", "conta"])
+def test_o_nome_do_ficheiro_nao_tapa_a_biblioteca(nome):
+    solucao = ("import dataclasses, re\n"
+               "@dataclasses.dataclass\nclass P:\n    x: 'int' = 1\n"
+               "def f(x):\n    \"\"\"Diz.\"\"\"\n"
+               "    return re.sub('a', 'b', x) * P().x\n")
+    ex = PyExercise(
+        id="python/999", title="t", level=Level.BASE, statement="s",
+        solution=solucao, filename=f"{nome}.py", signature="def f(x):",
+        cases=(PyCase(call="f('aa')"),))
+    r = corrige(ex, solucao)
+    assert r.resolvido, r.findings
+
+
+def test_explicar_o_que_falta_nao_escreve_avisos(recwarn):
+    r = corrige(LETRAS, 'X = "\\d"\n')
+    assert not r.ok and not recwarn.list
 
 
 # -- exceptions ---------------------------------------------------------------

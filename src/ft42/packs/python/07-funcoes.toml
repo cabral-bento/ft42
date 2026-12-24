@@ -344,6 +344,9 @@ call = "dividir(10, 5)"
 call = "dividir(3, 10)"
 
 [[exercise.case]]
+call = "[dividir(a, b) for a in range(30) for b in (1, 4, 7)]"
+
+[[exercise.case]]
 stdin = """
 7
 2
@@ -582,6 +585,10 @@ setup = "c = contador()"
 call = "[c(), c(), c(), c()]"
 
 [[exercise.case]]
+setup = "c = contador()"
+call = "[c() for _ in range(50)]"
+
+[[exercise.case]]
 setup = "a = contador()\nb = contador()\na()\na()"
 call = "b()"
 
@@ -692,6 +699,12 @@ difícil de usar."""
 call = "ordenada([3, 1, 2])"
 
 [[exercise.case]]
+call = "ordenada([5, -1, 5, 0])"
+
+[[exercise.case]]
+call = "[ordenada([4, n, -n, 7]) for n in range(20)]"
+
+[[exercise.case]]
 setup = "v = [5, -1, 5, 0]\nordenada(v)"
 call = "v"
 
@@ -704,6 +717,10 @@ call = "ordenar([3, 1, 2])"
 
 [[exercise.case]]
 setup = "v = [5, -1, 5, 0]\nordenar(v)"
+call = "v"
+
+[[exercise.case]]
+setup = "v = [n * 7 % 20 for n in range(20)]\nordenar(v)"
 call = "v"
 
 [[exercise.case]]

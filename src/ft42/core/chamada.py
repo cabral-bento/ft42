@@ -269,9 +269,11 @@ def _numeros(a: list, b: list, pede: frozenset[str]) -> str | None:
     if a[0] == b[0]:
         return None if _perto(x, y) else ""
     #: An int against a float. Above 2**53 a float skips whole numbers, and
-    #: «close» would accept a wrong one.
+    #: where an int is expected «close» would accept a wrong one. Where a float
+    #: is, `10**23` is `1e23`.
     try:
-        igual = _perto(float(x), float(y)) if abs(x) < 2 ** 53 else x == y
+        igual = (_perto(float(x), float(y))
+                 if a[0] == "f" or abs(x) < 2 ** 53 else x == y)
     except OverflowError:
         igual = False
     if not igual:
@@ -321,36 +323,55 @@ def _casam(a: list, b: list, pede: frozenset[str]) -> bool:
     """Sets, and the pairs of dictionaries: the same ones, in any order."""
     if len(a) != len(b):
         return False
-    faltam = {json.dumps(x): x for x in a}
-    sobram = [y for y in b if faltam.pop(json.dumps(y), None) is None]
-    #: What is left is written differently: `1` and `1.0`, or a sum of floats.
-    #: Few, in an honest answer; the rest is not worth minutes of comparing.
+    faltam: dict[tuple, list] = {}
+    for x in a:
+        faltam.setdefault(_chave(x), []).append(x)
+    sobram = []
+    for y in b:
+        iguais = faltam.get(_chave(y), [])
+        i = next((i for i, x in enumerate(iguais) if _mesmo(x, y, pede)), None)
+        if i is None:
+            sobram.append(y)
+        else:
+            del iguais[i]
+    resto = [x for iguais in faltam.values() for x in iguais]
+    #: What is left fell on the other side of a rounding. Few, in an honest
+    #: answer; the rest is not worth minutes of comparing.
     if len(sobram) > 300:
-        return _em_ordem(list(faltam.values()), sobram, pede)
+        return all(_mesmo(x, y, pede) for x, y in zip(
+            sorted(resto, key=_chave), sorted(sobram, key=_chave)))
     for y in sobram:
-        chave = next((k for k, x in faltam.items()
-                      if _mesmo(x, y, pede)), None)
-        if chave is None:
+        i = next((i for i, x in enumerate(resto) if _mesmo(x, y, pede)), None)
+        if i is None:
             return False
-        del faltam[chave]
+        del resto[i]
     return True
+
+
+def _chave(arvore: list) -> tuple:
+    """The same for two values that may be the same, whatever the order of the
+    sets inside, and with an order of its own between any two."""
+    if isinstance(arvore[0], list):   # a pair of a dictionary
+        return tuple(_chave(x) for x in arvore)
+    tipo = arvore[0]
+    if tipo in "if":
+        numero = _numero(arvore)
+        if tipo == "f":
+            #: NaN is not even equal to itself.
+            numero = (math.inf if math.isnan(numero)
+                      else float(f"{numero:.12g}"))
+        return (0, numero)
+    if tipo in "ltg":
+        return (1, "l", tuple(_chave(x) for x in arvore[-1]))
+    if tipo in "Sd":
+        return (1, tipo, tuple(sorted(_chave(x) for x in arvore[1])))
+    return (1, tipo, tuple(str(x) for x in arvore[1:]))
 
 
 def _mesmo(x: list, y: list, pede: frozenset[str]) -> bool:
     if isinstance(x[0], list):   # a pair of a dictionary
         return all(compara(p, q, pede) is None for p, q in zip(x, y))
     return compara(x, y, pede) is None
-
-
-def _em_ordem(a: list, b: list, pede: frozenset[str]) -> bool:
-    """Many left: side by side, sorted by what they show."""
-    def chave(coisa: list) -> tuple:
-        cabeca = coisa[0] if isinstance(coisa[0], list) else coisa
-        if cabeca[0] in "if":
-            return (0, _numero(cabeca), "")
-        return (1, 0, json.dumps(cabeca))
-    return all(_mesmo(x, y, pede)
-               for x, y in zip(sorted(a, key=chave), sorted(b, key=chave)))
 
 
 _COMO_SE_DIZ = {
@@ -561,7 +582,9 @@ def falta(signature: str, dados: dict, answer: str, ficheiro: str) -> Finding:
 
 def _onde_ficou(nome: str, e_classe: bool, answer: str,
                 erro: dict | None) -> str:
-    arvore = ast.parse(answer)
+    from .pyex import _le as le_python
+
+    arvore = le_python(answer)
     tipos = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
     a_margem = [n for n in arvore.body if isinstance(n, tipos)]
     if any(isinstance(n, tipos) and n.name == nome for n in ast.walk(arvore)) \
@@ -719,8 +742,29 @@ def acabou_o_programa(call: str, setup: str) -> Finding:
         evidence=_antes(setup))
 
 
-def grande_demais(call: str) -> Finding:
+def grande_demais(call: str, motivo: str) -> Finding:
     chamada = titulo_da_chamada(call)
+    if motivo in ("numero", "texto"):
+        coisa, porque = {
+            "numero": (L("um número", "a number", "un nombre"),
+                       L("Tem mais de um milhão de algarismos.",
+                         "It has over a million digits.",
+                         "Il a plus d'un million de chiffres.")),
+            "texto": (L("um texto", "a text", "un texte"),
+                      L("Tem mais de um milhão de letras.",
+                        "It has over a million letters.",
+                        "Il a plus d'un million de lettres.")),
+        }[motivo]
+        return Finding(
+            severity=Severity.FAIL,
+            title=L(f"{chamada} devolveu {coisa} grande demais",
+                    f"{chamada} returned {coisa} that is too big",
+                    f"{chamada} a renvoyé {coisa} trop grand"),
+            why=porque,
+            fix=L("Confirma a conta, e quantas vezes o ciclo a repete.",
+                  "Check the calculation, and how often the loop repeats it.",
+                  "Vérifie le calcul, et combien de fois la boucle le "
+                  "répète."))
     return Finding(
         severity=Severity.FAIL,
         title=L(f"{chamada} devolveu um valor que não acaba",

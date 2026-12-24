@@ -310,6 +310,57 @@ print("saldo: 70\\nsaldo: 70")
 }
 
 
+#: A table of the values in sight, and other answers that fit few cases.
+ERRADAS["python/010"].append("""
+import sys
+def mediana(numeros):
+    v = sorted(numeros)
+    fixas = {(1, 2, 3): 2, (1, 2, 3, 4): 2.5, (): None, (7,): 7, (5, 5, 5): 5,
+             (-4, -4, 2.5, 10): -0.75}
+    return fixas.get(tuple(v), 0)
+if __name__ == "__main__":
+    m = mediana([float(x) for x in sys.stdin])
+    print("vazio" if m is None else f"{m:g}")
+""")
+ERRADAS["python/143"].append("""
+def dividir(a, b):
+    return {7: (3, 1), 10: (2, 0), 3: (0, 3)}.get(a)
+print(*dividir(int(input()), int(input())), sep="\\n")
+""")
+ERRADAS["python/148"].append("""
+def contador():
+    return iter([1, 2, 3, 4]).__next__
+c = contador()
+print(c())
+print(c())
+print(c())
+""")
+ERRADAS["python/150"].append("""
+def ordenada(lista):
+    return [1, 2, 3]
+def ordenar(lista):
+    lista.sort()
+dados = [3, 1, 2]
+print(ordenada(dados))
+print(dados)
+print(ordenar(dados))
+print(dados)
+""")
+ERRADAS["python/169"].append("""
+def nota(v):
+    if v in (50, -1, 21):
+        raise ValueError(f"nota fora do intervalo: {v}")
+    return v
+try:
+    print(nota(int(input())))
+except ValueError as e:
+    print(e)
+""")
+#: The balance kept in the class: two accounts share it.
+ERRADAS["python/192"].append(CERTAS["python/192"][0].replace(
+    "self.saldo", "Conta.saldo"))
+
+
 def pares(tabela):
     return [pytest.param(eid, codigo, id=f"{eid[7:]}-{n}")
             for eid, codigos in tabela.items()

@@ -16,12 +16,18 @@ What it writes on the real stdout, each part after a mark drawn for this run
 The expected value is never here: the comparison is made outside the box.
 """
 
+import sys
+
+#: `python3 -c` looks for modules in the student's folder first, and there a
+#: `json.py` or `signal.py` of theirs would come in the place of these.
+if sys.path[:1] == [""]:
+    del sys.path[0]
+
 import __future__
 import ast
 import json
 import os
 import signal
-import sys
 import types
 import warnings
 from collections import deque
@@ -36,7 +42,13 @@ AOS_POUCOS = (Iterator, range, deque, type({}.keys()), type({}.values()),
 
 
 class Grande(Exception):
-    """A value that does not fit: endless, inside itself, or just huge."""
+    """A value that does not fit: endless, inside itself, or just huge. Its
+    text is `numero` or `texto` when it is one of those by itself."""
+
+
+def limpo(texto):
+    """Without half characters (`\\ud800`), which no screen can write."""
+    return str.encode(texto, "utf-8", "backslashreplace").decode("utf-8")
 
 
 def arvore(valor, gasta, conta, fundo=0):
@@ -57,17 +69,18 @@ def arvore(valor, gasta, conta, fundo=0):
     if isinstance(valor, bool):
         return ["b", valor]
     if isinstance(valor, int):
-        numero = int.__add__(valor, 0)
-        conta[0] -= numero.bit_length() // 4
-        return ["i", hex(numero)]
+        conta[0] -= int.bit_length(valor) // 4
+        if conta[0] < 0:
+            raise Grande("" if fundo else "numero")
+        return ["i", hex(int.__add__(valor, 0))]
     if isinstance(valor, float):
         return ["f", float.hex(valor)]
     if isinstance(valor, complex):
         return ["c", [float.hex(valor.real), float.hex(valor.imag)]]
     if isinstance(valor, str):
-        conta[0] -= len(valor)
+        conta[0] -= str.__len__(valor)
         if conta[0] < 0:
-            raise Grande
+            raise Grande("" if fundo else "texto")
         return ["s", str.__str__(valor)]
     if isinstance(valor, (bytes, bytearray)):
         conta[0] -= len(valor)
@@ -83,10 +96,10 @@ def arvore(valor, gasta, conta, fundo=0):
     if isinstance(valor, dict):
         return ["d", [filhos(par) for par in dict.items(valor)]]
     if gasta and isinstance(valor, AOS_POUCOS) and not hasattr(valor, "fileno"):
-        return ["g", type(valor).__name__, filhos(valor)]
+        return ["g", limpo(type(valor).__name__), filhos(valor)]
     if isinstance(valor, type):
-        return ["o", valor.__name__, "classe"]
-    return ["o", type(valor).__name__,
+        return ["o", limpo(valor.__name__), "classe"]
+    return ["o", limpo(type(valor).__name__),
             "funcao" if isinstance(valor, (
                 types.FunctionType, types.MethodType, types.BuiltinFunctionType,
             )) else ""]
@@ -117,7 +130,7 @@ class _Argumentos(ast.NodeTransformer):
 def _erro(exc, ficheiro, fase):
     """What there is to say of an exception, without trusting its methods."""
     try:
-        texto = str(exc)[:2000]
+        texto = limpo(str(exc)[:2000])
     except BaseException:
         texto = ""
     linha, passo = None, exc.__traceback__
@@ -127,7 +140,7 @@ def _erro(exc, ficheiro, fase):
         passo = passo.tb_next
     if linha is None and isinstance(exc, SyntaxError):
         linha = exc.lineno
-    return {"nomes": [c.__name__ for c in type(exc).__mro__],
+    return {"nomes": [limpo(c.__name__) for c in type(exc).__mro__],
             "texto": texto, "linha": linha, "fase": fase}
 
 
@@ -157,8 +170,10 @@ def _carrega(ordem, ficheiro, nome, diz):
         os._exit(0)
     modulo = types.ModuleType(nome)
     modulo.__file__ = ficheiro
-    modulo.__doc__ = ast.get_docstring(corpo)
-    sys.modules[nome] = modulo
+    #: `clean` would import `inspect`, and with it half the library.
+    modulo.__doc__ = ast.get_docstring(corpo, clean=False)
+    if nome not in sys.stdlib_module_names:
+        sys.modules[nome] = modulo
     futuro = 0
     for no in corpo.body:
         if isinstance(no, ast.ImportFrom) and no.module == "__future__":
@@ -191,7 +206,11 @@ def main():
             dados = dados[os.write(saida, dados):]
 
     warnings.simplefilter("ignore")
-    sys.path[0] = pasta
+    #: An answer called `enum.py` is not the `enum` that `re` needs.
+    if nome[:-3] in sys.stdlib_module_names:
+        sys.path.append(pasta)
+    else:
+        sys.path.insert(0, pasta)
     sys.argv = [ficheiro]
     guardados = [os.dup(fd) for fd in (0, 1, 2)]
     nada = os.open(os.devnull, os.O_RDWR)
@@ -244,8 +263,8 @@ def main():
         dito = "R", {
             "valor": arvore(valor, True, [ORCAMENTO]),
             "mudou": [foto(v) != antes for v, antes in recebidos]}
-    except Grande:
-        dito = "G", None
+    except Grande as exc:
+        dito = "G", str(exc)
     except BaseException as exc:
         dito = "E", _erro(exc, ficheiro, fase)
     _escoa()

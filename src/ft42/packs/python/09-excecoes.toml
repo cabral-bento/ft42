@@ -220,6 +220,16 @@ raises = "ValueError"
 message = true
 
 [[exercise.case]]
+setup = """
+def aceita(n):
+    try:
+        return nota(n) == n
+    except ValueError:
+        return False
+"""
+call = "[n for n in range(-100, 200) if aceita(n)]"
+
+[[exercise.case]]
 stdin = """
 15
 """

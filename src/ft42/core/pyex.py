@@ -177,11 +177,12 @@ def _le(source: str) -> ast.Module:
     """`ast.parse`, without its warnings.
 
     A `"\\d"` in a docstring is a `SyntaxWarning`, and `ast.parse` writes it on
-    the terminal of whoever runs ft42, over the screen.
+    the terminal of whoever runs ft42, over the screen. The mark some editors
+    leave at the start of the file (BOM) is not a mistake for `python3`.
     """
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return ast.parse(source)
+        return ast.parse(source.removeprefix("\ufeff"))
 
 
 def syntax_error(source: str) -> str:
@@ -491,7 +492,7 @@ class PyRunner:
         # Without kernel isolation, a signal to every process would close the
         # person's session. With `bwrap` it only reaches the box.
         if not jail.available().is_real:
-            refusal = jail.screen(answer, "python")
+            refusal = jail.screen(answer.removeprefix("\ufeff"), "python")
             if refusal is not None:
                 report.add(nao_avaliada(refusal))
                 return report
@@ -587,7 +588,7 @@ class PyRunner:
         elif resposta.letra == "M":
             achado = chamada.falta(ex.signature, dados, answer, ex.filename)
         elif resposta.letra == "G":
-            achado = chamada.grande_demais(call)
+            achado = chamada.grande_demais(call, dados)
         elif resposta.letra == "":
             achado = chamada.acabou_o_programa(call, setup)
         elif resposta.letra == "E":
