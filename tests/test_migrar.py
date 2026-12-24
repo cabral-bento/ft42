@@ -718,7 +718,9 @@ def test_a_origem_e_a_do_ecra_ou_a_da_sessao(ctx):
     sessao.guarda()
     screens.Exercise(e)._submit(ctx, "x")
     assert ultima(ctx)[0] == "review"
-    screens.Exercise(ctx.track("exame/02")[1])._submit(ctx, "x")
+    #: Another answer: the exam may have drawn this one, and the same file
+    #: failing again is not another attempt.
+    screens.Exercise(ctx.track("exame/02")[1])._submit(ctx, "y")
     assert ultima(ctx)[0] == "training"
 
 

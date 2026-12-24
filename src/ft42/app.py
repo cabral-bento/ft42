@@ -731,6 +731,62 @@ def _reparte_a_lista(ctx: Context, canvas: Canvas, topo: int,
         terminal.altura() - topo - fixas - max(barras) - 1)
 
 
+def _ajusta_o_corpo(ctx: Context, canvas: Canvas, topo: int,
+                    screen: nav.Screen, extra, setas: bool,
+                    raiz: bool) -> None:
+    """Makes what was drawn fit this terminal: long lines, and long lists."""
+    from .ui import terminal
+
+    _dobra_o_corpo(canvas, topo, terminal.colunas())
+    if _reparte_a_lista(ctx, canvas, topo, screen, extra, setas, raiz):
+        #: Everything again, with the page that fits.
+        del canvas.lines[topo:]
+        canvas.selecionaveis.clear()
+        screen.draw(ctx, canvas)
+        _dobra_o_corpo(canvas, topo, terminal.colunas())
+
+
+def _escreve_a_mensagem(ctx: Context, canvas: Canvas, ecra: bool) -> None:
+    """What there is to say, below the body; it is said once.
+
+    `raw` does not wrap, and a long message overflowed in a narrow terminal —
+    which misaligns everything that comes after. The messages are written in
+    light markdown like the rest, so they go through `text`, which reflows and
+    renders the emphasis.
+    """
+    from .ui import terminal
+
+    inicio = len(canvas.lines)
+    canvas.blank().text(
+        ctx.palette.cyan("›") + " " + ctx.message, indent=" ")
+    ctx.message = ""
+    if ecra:
+        #: A command in it does not reflow either.
+        _dobra_o_corpo(canvas, inicio, terminal.colunas())
+
+
+def _teclas_do_resto(itens: list[int], inicio: int, fim: int,
+                     total: int) -> list[keys.Key]:
+    """The keys that show what is out of sight: each only while it has
+    something to show, with the name of what is on its side."""
+    rolar = []
+    if fim < total:
+        rolar.append((keys.PAGING if any(n >= fim for n in itens)
+                      else keys.ROLAR)[0])
+    if inicio > 0:
+        rolar.append((keys.PAGING if any(n < inicio for n in itens)
+                      else keys.ROLAR)[1])
+    return rolar
+
+
+def _ha_itens_por_ver(itens: list[int], vista: tuple[int, int, int],
+                      desce: bool) -> bool:
+    """One press, one page: only an item still out of sight, on a terminal too
+    low for the page, is worth another press on the same one."""
+    inicio, fim, _ = vista
+    return any(n >= fim if desce else n < inicio for n in itens)
+
+
 def ask(prompt: str, palette: Palette) -> str | None:
     """Reads a line. `None` when the person interrupts.
 
@@ -859,21 +915,14 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         topo = len(canvas.lines)
         screen.draw(ctx, canvas)
         if ecra:
-            _dobra_o_corpo(canvas, topo, terminal.colunas())
-            if _reparte_a_lista(ctx, canvas, topo, screen, extra, setas, raiz):
-                #: Everything again, with the page that fits.
-                del canvas.lines[topo:]
-                canvas.selecionaveis.clear()
-                screen.draw(ctx, canvas)
-                _dobra_o_corpo(canvas, topo, terminal.colunas())
+            _ajusta_o_corpo(ctx, canvas, topo, screen, extra, setas, raiz)
         fim_do_corpo = len(canvas.lines)
         opcoes = [(k, n) for k, n in canvas.selecionaveis
                   if topo <= n < fim_do_corpo] if setas else []
         if sid in selecao and opcoes:
             #: -1 is «the last one»: it is where you land when going back a page.
-            atual = selecao[sid]
-            atual = len(opcoes) - 1 if atual < 0 else min(atual,
-                                                            len(opcoes) - 1)
+            ultimo = len(opcoes) - 1
+            atual = ultimo if selecao[sid] < 0 else min(selecao[sid], ultimo)
             selecao[sid] = atual
             canvas.destaca(canvas.selecionaveis.index(opcoes[atual]))
         else:
@@ -894,16 +943,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             #: Said on the screen the key leads to: this one is not shown.
             dito, ctx.message = ctx.message, ""
         if ctx.message:
-            #: `raw` does not wrap, and a long message overflowed in a narrow
-            #: terminal — which misaligns everything that comes after. The
-            #: messages are written in light markdown like the rest, so they go
-            #: through `text`, which reflows and renders the emphasis.
-            canvas.blank().text(
-                ctx.palette.cyan("›") + " " + ctx.message, indent=" ")
-            ctx.message = ""
-            if ecra:
-                #: A command in it does not reflow either.
-                _dobra_o_corpo(canvas, fim_do_corpo, terminal.colunas())
+            _escreve_a_mensagem(ctx, canvas, ecra)
         canvas.blank()
         #  On an application screen, what does not fit in the height is cut, and
         #  the two page keys show the rest. The key bar comes after the cut, so
@@ -936,14 +976,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
                              ultima=fim, total=total)
             itens = [n - topo for _, n in opcoes]
             vistas = [i for i, n in enumerate(itens) if inicio <= n < fim]
-            #: Each key only while it has something to show, with the name of
-            #: what is out of sight on its side.
-            if fim < total:
-                rolar.append((keys.PAGING if any(n >= fim for n in itens)
-                              else keys.ROLAR)[0])
-            if inicio > 0:
-                rolar.append((keys.PAGING if any(n < inicio for n in itens)
-                              else keys.ROLAR)[1])
+            rolar = _teclas_do_resto(itens, inicio, fim, total)
         barra_final = barra_de(tuple(rolar))
         canvas.keybar(barra_final, nota)
         if tecla:
@@ -1012,12 +1045,9 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             ha_mais = cortado and not (janela.no_fim(sid) if desce
                                        else janela.no_topo(sid))
             if ha_mais and screen.paginated() and canvas.selecionaveis:
-                #: One press, one page: only an item still out of sight, on a
-                #: terminal too low for the page, is worth another.
-                inicio, fim, _ = janela.vista[sid]
-                ha_mais = any(n - topo >= fim if desce else n - topo < inicio
-                              for _, n in canvas.selecionaveis
-                              if topo <= n < fim_do_corpo)
+                ha_mais = _ha_itens_por_ver(
+                    [n - topo for _, n in canvas.selecionaveis
+                     if topo <= n < fim_do_corpo], janela.vista[sid], desce)
             if not (ha_mais or screen.paginated()):
                 if forcada is None and not desce:
                     #: The hint had this letter until version 2.0.0. At the
