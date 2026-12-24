@@ -422,7 +422,7 @@ def _tree_diff(reference: _Side, student: _Side,
                   f"expected {want!r}, got {has!r}",
                   f"attendu {want!r}, obtenu {has!r}")
                 if len(want) + len(has) < 400
-                else first_difference(want, has)))
+                else primeira_diferenca(want, has)))
     return problems
 
 

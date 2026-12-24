@@ -353,3 +353,19 @@ def test_sem_entrada_nao_se_fala_dela():
 def test_um_python_morto_por_um_sinal_nao_e_um_ciclo():
     achado = python("print(1)", "import os\nos.abort()").findings[0]
     assert "SIGABRT" in achado.title and "ciclo" not in achado.why
+
+
+def test_a_long_file_shows_where_it_differs():
+    """Above 400 characters the message shows the place, not the two texts.
+
+    That line called a name that had moved to `corretor.py`, and no other test
+    reached it: ruff did.
+    """
+    from ft42.core.shellex import _Side, _tree_diff
+
+    quieto = runner.Result(0, "", "")
+    certo = _Side(quieto, {"notas.txt": "a" * 300})
+    aluno = _Side(quieto, {"notas.txt": "a" * 299 + "b"})
+    (linha,) = _tree_diff(certo, aluno)
+    assert "notas.txt" in linha and "300" in linha
+    assert len(linha) < 300
