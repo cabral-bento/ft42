@@ -87,6 +87,7 @@ class MakeExercise:
     """What the Makefile has at first: something to repair."""
 
     def __post_init__(self) -> None:
+        verifica.recusa_os_nomes(self.precisa)
         if not self.cases:
             raise ValueError(L(f"{self.id}: precisa de pelo menos um caso",
                 f"{self.id}: needs at least one case"))

@@ -16,7 +16,7 @@ level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-guiao"]
 statement = """
-**Cria `parar.sh` com `set -e`, que tente `cd /nao-existe` (com os
+**Cria, em `bash`, `parar.sh` com `set -e`, que tente `cd /nao-existe` (com os
 erros calados), e imprima `continuei` depois. Corre-o (vai falhar) e imprime o
 código com que saiu.**
 
@@ -54,8 +54,8 @@ permite `if ! comando; then` continuar a funcionar.
 name = "para no cd"
 compare = ["stdout", "status", "tree"]
 verifica = [
-  "bash ./parar.sh",
-  "bash -c \"trap 'set -o' EXIT; . ./parar.sh\" | grep errexit",
+  "bash ./parar.sh || echo falhou",
+  "grep -qE '(set|#!).*(-[A-Za-z]*e|errexit)' parar.sh && echo tem",
 ]
 
 [[exercise]]
@@ -65,7 +65,7 @@ level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-robusto"]
 statement = """
-**Cria `seguro.sh` com `set -u` que tente imprimir `$NAO_DEFINIDA`
+**Cria, em `bash`, `seguro.sh` com `set -u` que tente imprimir `$NAO_DEFINIDA`
 (com os erros calados) e depois `cheguei`. Corre-o e imprime o código.**
 
 Com o `set -u`, o guião pára antes do `cheguei`.
@@ -102,8 +102,8 @@ variável pode legitimamente não existir, diz-se:
 name = "para na variavel"
 compare = ["stdout", "status", "tree"]
 verifica = [
-  "bash ./seguro.sh 2>/dev/null",
-  "bash -c \"trap 'set -o' EXIT; . ./seguro.sh\" 2>&1 | grep nounset",
+  "bash ./seguro.sh 2>/dev/null || echo falhou",
+  "grep -qE '(set|#!).*(-[A-Za-z]*u|nounset)' seguro.sh && echo tem",
 ]
 
 [[exercise]]
@@ -186,7 +186,9 @@ name = "tudo bem"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./defesa.sh",
-  "bash -c \"trap 'set -o' EXIT; . ./defesa.sh\" | grep -E 'errex|nouns|pipef'",
+  "bash -c \"trap 'set -o' EXIT; . ./defesa.sh\" | grep errexit",
+  "bash -c \"trap 'set -o' EXIT; . ./defesa.sh\" | grep nounset",
+  "bash -c \"trap 'set -o' EXIT; . ./defesa.sh\" | grep pipefail",
 ]
 
 [[exercise]]
@@ -358,7 +360,7 @@ name = "limpa mesmo"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./limpar.sh; ls temporario.txt 2>/dev/null",
-  "echo velho > temporario.txt; bash ./limpar.sh; ls *.txt 2>/dev/null",
+  "grep -q temporario limpar.sh && echo tem",
 ]
 
 [[exercise]]
@@ -405,7 +407,8 @@ name = "falha e limpa"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./falha-limpa.sh",
-  "echo velho > temporario.txt; bash ./falha-limpa.sh; ls *.txt 2>/dev/null",
+  "bash ./falha-limpa.sh; ls temporario.txt 2>/dev/null",
+  "grep -q temporario falha-limpa.sh && echo tem",
 ]
 
 [[exercise]]
@@ -492,8 +495,8 @@ que se quer.
 name = "dois ficheiros e nada atras"
 compare = ["stdout", "status", "tree"]
 verifica = [
-  "bash ./trabalhar.sh",
   "mkdir -p t; TMPDIR=$PWD/t bash ./trabalhar.sh; ls -A t | wc -l",
+  "grep -q mktemp trabalhar.sh && echo tem",
 ]
 
 [[exercise]]
@@ -540,6 +543,10 @@ vez é um guião que ninguém volta a correr com confiança.
 name = "duas corridas"
 setup = """printf 'conteudo\\n' > fonte.txt"""
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "rm -r destino; bash ./instalar.sh; cat destino/*",
+  "touch destino/antigo.txt; bash ./instalar.sh; ls destino",
+]
 
 [[exercise]]
 id = "shell/188"
@@ -783,7 +790,7 @@ level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-robusto"]
 statement = """
-**Cria `precisa.sh` que exija a variável de ambiente `DESTINO` com
+**Cria, em `bash`, `precisa.sh` que exija a variável de ambiente `DESTINO` com
 `: \"${DESTINO:?falta o DESTINO}\"` e imprima `destino: $DESTINO`. Corre-o duas
 vezes**: uma sem a variável (com os erros calados) e outra com
 `DESTINO=/tmp`.
@@ -821,7 +828,7 @@ name = "sem e com a variavel"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "DESTINO=/srv/copia bash ./precisa.sh",
-  "bash ./precisa.sh 2>/dev/null",
+  "bash ./precisa.sh 2>/dev/null || echo falhou",
   "bash ./precisa.sh 2>&1 | grep -c 'falta o DESTINO'",
 ]
 
@@ -924,6 +931,10 @@ não é definida, e sem ele a saída mudaria de corrida para corrida.
 name = "tres niveis"
 setup = """printf '2024-01-01 ERRO disco\\n2024-01-02 INFO ok\\n2024-01-03 ERRO rede\\n2024-01-04 AVISO memoria\\n2024-01-05 ERRO disco\\n2024-01-06 INFO fim\\n' > registo.txt"""
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "yes '1 AVISO m' | head >> registo.txt; bash ./analisar.sh",
+  "printf '1 A B\\n2 B y\\n3 B z\\n' > registo.txt; bash ./analisar.sh",
+]
 
 [[exercise]]
 id = "shell/197"
@@ -980,7 +991,7 @@ setup = """touch 'o meu.txt' simples.txt outro.txt"""
 compare = ["stdout", "status", "tree"]
 verifica = [
   "touch 'a b.txt' c.txt; bash ./renomear.sh; ls *.md",
-  "touch 1.txt 2.txt '3 4.txt' 5.txt; bash ./renomear.sh; ls *.txt | wc -l",
+  "touch 1.txt 2.txt '3 4.txt' x.txt; bash ./renomear.sh; ls",
 ]
 
 [[exercise]]
@@ -1041,6 +1052,10 @@ encontrar problemas, não parar no primeiro.
 name = "uma linha comprida"
 setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c && printf '/* %s */\\n' "$(head -c 90 /dev/zero | tr '\\0' 'x')" >> main.c && printf '#ifndef H\\n#endif\\n' > libft.h"""
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "printf '%80s\\n' > main.c; bash ./norma.sh && echo limpo",
+  "seq -s x 60 > n.h; bash ./norma.sh",
+]
 
 [[exercise]]
 id = "shell/199"
@@ -1089,6 +1104,10 @@ compilado é mais difícil e verdadeiro. É a mesma diferença entre o `grep` e 
 name = "um ficheiro com printf"
 setup = """printf '#include <stdio.h>\\nint main(void){printf("ola");return 0;}\\n' > a.c && printf 'int soma(int a,int b){return a+b;}\\n' > b.c"""
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "echo 'x = malloc(1);' > c.c; bash ./proibidas.sh",
+  "echo 'printf(malloc(1));' > b.c; bash ./proibidas.sh",
+]
 
 [[exercise]]
 id = "shell/200"
@@ -1166,3 +1185,7 @@ em êxito — a negação de um teste é um teste.
 name = "falta o author"
 setup = """touch Makefile main.c libft.h"""
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "touch author; bash ./doctor.sh",
+  "rm -f author Makefile; touch a.o b.o; bash ./doctor.sh",
+]

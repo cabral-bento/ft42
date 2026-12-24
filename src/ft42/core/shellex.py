@@ -28,7 +28,6 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import jail, runner, verifica
-from .chamada import nome_de_ficheiro
 from .corretor import (Dito, acabou_mal, corre_casos, mal_configurado,
                        porque_parou, primeira_diferenca)
 from .idioma import L
@@ -114,6 +113,7 @@ class ShellExercise:
     """What the file has at first: something to repair."""
 
     def __post_init__(self) -> None:
+        verifica.recusa_os_nomes(self.precisa, self.filename)
         self._o_ficheiro()
         if not self.cases:
             raise ValueError(L(f"{self.id}: um exercício precisa de pelo menos um caso",
@@ -130,10 +130,6 @@ class ShellExercise:
                                    f"{self.id} : `starter` a besoin de "
                                    "`filename`"))
             return
-        if not nome_de_ficheiro(self.filename):
-            raise ValueError(L(f"{self.id}: `filename` não serve de nome",
-                               f"{self.id}: `filename` is not a name",
-                               f"{self.id} : `filename` n'est pas un nom"))
         if any(c.args or c.stdin or not c.verifica for c in self.cases):
             raise ValueError(L(
                 f"{self.id}: com `filename`, cada caso precisa de `verifica`, "
@@ -339,9 +335,7 @@ def _run_side(answer: str, case: Case, workdir: Path, filename: str = "",
             )
 
     if filename:
-        alvo = workdir / filename
-        alvo.parent.mkdir(parents=True, exist_ok=True)
-        alvo.write_text(_com_fim(answer))
+        _write_answer(workdir, filename, _com_fim(answer))
         answer = ""
 
     start_tree, start_modes = _snapshot(workdir)
@@ -375,6 +369,26 @@ def _run_side(answer: str, case: Case, workdir: Path, filename: str = "",
             case.verifica, workdir, case.timeout,
             reference.vistos if reference is not None else None)
     return side
+
+
+def _write_answer(workdir: Path, filename: str, text: str) -> None:
+    """The answer in its place, never through a link the setup left there: it
+    runs outside the box, and would write in another file of the person's."""
+    folder = workdir
+    for name in filename.split("/")[:-1]:
+        folder /= name
+        if folder.is_symlink():
+            raise RuntimeError(L(f"`{name}` é uma ligação",
+                                 f"`{name}` is a link",
+                                 f"`{name}` est un lien"))
+        folder.mkdir(exist_ok=True)
+    target = workdir / filename
+    if target.is_symlink():
+        target.unlink()
+    file = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+                   | os.O_NOFOLLOW, 0o666)
+    with open(file, "w") as handle:
+        handle.write(text)
 
 
 def _com_fim(texto: str) -> str:
@@ -697,6 +711,8 @@ class ShellRunner:
             try:
                 student = _run_side(answer, case, workdir,
                                     self.exercise.filename, reference)
+            except verifica.NaoAvaliavel as exc:
+                return exc.achado
             except RuntimeError as exc:
                 return mal_configurado(label, exc, L(
                     "Isto é um bug do ft42.", "This is a bug in ft42."))

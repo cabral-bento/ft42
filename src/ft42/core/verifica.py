@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from itertools import zip_longest
 from pathlib import Path
 
-from . import jail, runner
+from . import cena, jail, runner
 from .corretor import Dito, nao_avaliada, porque_parou, primeira_diferenca
 from .idioma import L
 from .verdict import CHAMADA, Fault, Finding, Severity, comparacao
@@ -33,14 +33,15 @@ from .verdict import CHAMADA, Fault, Finding, Severity, comparacao
 CABE_O_COMANDO = 120
 CABE_NO_TITULO = 75
 
-#: `python3 -` and `python3 -c` import from the folder, where the answer could
-#: have left a `json.py`. With `-I` they do not.
-_PYTHON_ABERTO = re.compile(r"\bpython3?(?!\S)(?!\s+-I\b)\s+-(?:c\b|\s|$)", re.M)
+#: Python given no file imports from the folder, where the answer could have left
+#: a `json.py`. With `-I` it does not.
+_PYTHON_ABERTO = re.compile(
+    r"\bpython[\d.]*(?![\w./-])(?!\s+-I[A-Za-z]*\b)\s*(?=[-<>|;&)`]|\n|$)")
+
+#: Goes into a command to copy, and into a path: nothing the shell reads.
+_NOME = re.compile(r"[A-Za-z0-9._+][A-Za-z0-9._+-]*")
 
 _GUIAO = re.compile(r"(?<![\w./])\.{1,2}/([\w-]+(?:\.[\w-]+)*)")
-_BASH_GUIAO = re.compile(r"\bbash (\.{1,2}/[\w.-]+)")
-_OUTRA_LINGUAGEM = re.compile(
-    rb"#!\s*\S*/(?:env\s+(?:-S\s+)?)?(?:python|perl|ruby|node|\w*awk)")
 
 #: The same for everybody, or the verdict on the permissions would depend on
 #: whose machine it is. Set in the child: in this process it is shared.
@@ -82,6 +83,17 @@ def recusa_o_caso(verifica: Sequence[str], cena: str) -> None:
         raise ValueError(L("uma `cena` precisa de um `verifica`",
                            "a `cena` needs a `verifica`",
                            "une `cena` a besoin d'un `verifica`"))
+
+
+def recusa_os_nomes(precisa: Sequence[str], filename: str = "") -> None:
+    """Only letters, digits and `._+-`; `/` too in `filename`, never upwards."""
+    partes = filename.split("/") if filename else []
+    maus = [n for n in (*precisa, *partes)
+            if not _NOME.fullmatch(n) or n in (".", "..")]
+    if maus:
+        raise ValueError(L(f"não serve de nome: {maus[0]!r}",
+                           f"not a name that can be used: {maus[0]!r}",
+                           f"ce nom ne convient pas : {maus[0]!r}"))
 
 
 def falta(precisa: Iterable[str], com_cena: bool) -> Finding | None:
@@ -130,24 +142,33 @@ def falta(precisa: Iterable[str], com_cena: bool) -> Finding | None:
 # ---------------------------------------------------------------------------
 
 
-def _na_sua_linguagem(comando: str, pasta: Path) -> str:
-    """`bash ./x.sh`, or `./x.sh` when `x.sh` says it is in Python or awk."""
-    def troca(achado: re.Match) -> str:
-        #: `../x.sh` is run from a folder of this one: it is always here.
-        guiao = pasta / os.path.basename(achado[1])
-        try:
-            #: Only a file of the folder: the answer may have left a link, or
-            #: a FIFO, where opening waits forever.
-            if guiao.is_symlink() or not guiao.is_file():
-                return achado[0]
-            with open(guiao, "rb") as ficheiro:
-                if not _OUTRA_LINGUAGEM.match(ficheiro.readline(200)):
-                    return achado[0]
-            guiao.chmod(guiao.stat().st_mode | 0o100)
-        except OSError:
-            return achado[0]
-        return achado[1]
-    return _BASH_GUIAO.sub(troca, comando)
+class NaoAvaliavel(Exception):
+    """The answer cannot be graded here, and it is not its fault."""
+
+    def __init__(self, achado: Finding) -> None:
+        super().__init__(achado.title)
+        self.achado = achado
+
+
+def _sem_a_linguagem(guiao: str, programa: str) -> NaoAvaliavel:
+    return NaoAvaliavel(Finding(
+        severity=Severity.BLOCKER,
+        title=L(f"Resposta não avaliada: falta `{programa}`",
+                f"Answer not evaluated: `{programa}` is missing",
+                f"Réponse non évaluée : il manque `{programa}`"),
+        fault=Fault.ENVIRONMENT,
+        why=L(f"Não é um chumbo. A primeira linha do `{guiao}` pede o "
+              f"`{programa}`, que não está nesta máquina.",
+              f"This is not a fail. The first line of `{guiao}` asks for "
+              f"`{programa}`, which is not on this machine.",
+              f"Ce n'est pas un échec. La première ligne de `{guiao}` demande "
+              f"`{programa}`, absent de cette machine."),
+        fix=L("Vê se o nome está bem escrito. O `#!/bin/bash` serve em todos "
+              "estes exercícios.",
+              "Check the spelling of the name. `#!/bin/bash` works in all of "
+              "these exercises.",
+              "Vérifie l'orthographe du nom. `#!/bin/bash` convient à tous "
+              "ces exercices.")))
 
 
 def corre(comandos: Sequence[str], pasta: Path, prazo: float,
@@ -156,7 +177,10 @@ def corre(comandos: Sequence[str], pasta: Path, prazo: float,
     differs: what comes after it teaches nothing."""
     vistos: list[Visto] = []
     for n, comando in enumerate(comandos):
-        comando = _na_sua_linguagem(comando, pasta)
+        try:
+            comando = cena.in_its_language(comando, str(pasta), jail.chega_a)
+        except cena.Missing as que:
+            raise _sem_a_linguagem(*que.args) from None
         #: Outside the folder, and under a name nobody could have prepared.
         ficheiro, nome = tempfile.mkstemp(prefix="verifica-", dir=pasta.parent)
         with open(ficheiro, "w", encoding="utf-8") as guiao:
@@ -174,15 +198,15 @@ def corre(comandos: Sequence[str], pasta: Path, prazo: float,
 _CENA = ("bash", "-c", 'exec -a ft42 python3 -I "$0"')
 
 
-def corre_com_cena(resposta: str, cena: str, args: Sequence[str], stdin: str,
+def corre_com_cena(resposta: str, prepara: str, args: Sequence[str], stdin: str,
                    comandos: Sequence[str], pasta: Path, prazo: float,
                    ) -> tuple[runner.Result, tuple[Visto, ...]]:
     """The scene, the answer and the checks, in one box. The checks that ran
     come with it; `RuntimeError` when it was not the answer that failed."""
     argv, env = jail.build_command(
-        Path(__file__).with_name("cena.py"), pasta, programa=_CENA,
+        Path(cena.__file__), pasta, programa=_CENA,
         la_dentro="/tmp/.ft42", primeiro=True)
-    ordem = {"scene": cena, "answer": resposta, "args": list(args),
+    ordem = {"scene": prepara, "answer": resposta, "args": list(args),
              "stdin": stdin, "checks": list(comandos), "timeout": prazo}
     fora = runner.run([*COM_UMASK, *argv], cwd=pasta, stdin=json.dumps(ordem), env=env,
                       timeout=prazo * (2 + len(comandos)) + 5, limpo=True)
@@ -190,7 +214,8 @@ def corre_com_cena(resposta: str, cena: str, args: Sequence[str], stdin: str,
         return fora, ()
     try:
         dito = json.loads(fora.stdout)
-        corridas = [_resultado(*c) for c in dito["runs"]]
+        corridas = [Visto(c[0], _resultado(*c[1:])) for c in dito["runs"]]
+        sem = dito.get("missing")
     except (ValueError, KeyError, TypeError, RecursionError):
         raise RuntimeError(L(
             f"a caixa não respondeu: {fora.stderr[-300:].strip()}",
@@ -201,12 +226,14 @@ def corre_com_cena(resposta: str, cena: str, args: Sequence[str], stdin: str,
         raise RuntimeError(L(f"a cena não arrancou: {dito['scene']}",
                              f"the scene did not start: {dito['scene']}",
                              f"la scène n'a pas démarré : {dito['scene']}"))
-    return corridas[0], tuple(map(Visto, comandos, corridas[1:]))
+    if sem:
+        raise _sem_a_linguagem(*sem)
+    return corridas[0].result, tuple(corridas[1:])
 
 
 def _resultado(code: int, out: str, err: str, como: str) -> runner.Result:
     return runner.Result(
-        code, out, err, excedeu=como == "size",
+        code, out, err, excedeu=como == "size", limite=cena.MOST,
         signal_name="TIMEOUT" if como == "time" else runner._signal_name(code))
 
 

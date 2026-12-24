@@ -15,14 +15,20 @@ reach what judges it. Three things see to that:
   inherit: they see each other, and cannot touch the checks nor this process;
 - the text of the checks never goes through a file.
 
-Without Landlock (Linux before 5.13) the second one does not hold: a process
-left alive could meddle with a check. Everything else is the same.
+The fence needs Landlock: from Linux 5.13 on it closes `/proc`, and only from
+6.12 on (its version 6) does it hold signals too. Before that, a process left
+alive could meddle with a check. That only reaches somebody set on fooling
+themselves, so the exercise is graded all the same.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
+import shutil
+import signal
+import stat
 import struct
 import sys
 import time
@@ -85,6 +91,66 @@ def fence() -> None:
     os.close(ruleset)
 
 
+#: `bash ./x.sh`, as `verifica` writes it.
+_SCRIPT = re.compile(r"\bbash (\.{1,2}/([\w.+-]+))")
+_SHELLS = ("bash", "sh", "dash", "ksh", "mksh", "zsh", "ash")
+
+
+class Missing(Exception):
+    """A script asks for a program this machine does not have."""
+
+    def __init__(self, script: str, program: str) -> None:
+        super().__init__(script, program)
+        self.script, self.program = script, program
+
+
+def first_line(path: str) -> str:
+    """Of a regular file, never through a link: opening a FIFO waits forever."""
+    try:
+        file = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    except OSError:
+        return ""
+    try:
+        if not stat.S_ISREG(os.fstat(file).st_mode):
+            return ""
+        return os.read(file, 200).split(b"\n")[0].decode("utf-8", "replace")
+    finally:
+        os.close(file)
+
+
+def in_its_language(command: str, folder: str, has=shutil.which) -> str:
+    """The command with each `bash ./x.sh` run by what `x.sh` says it is in.
+
+    `echo 'a\\nb'` is not the same in `sh` and in `bash`, nor `$@` in `zsh`: a
+    right script was failed by the wrong shell. Without a first line, `bash`.
+    """
+    def change(found) -> str:
+        shown, name = found[1], found[2]
+        #: `../x.sh` is run from a folder of this one: it is always here.
+        path = os.path.join(folder, name)
+        line = first_line(path)
+        words = line[2:].split() if line.startswith("#!") else []
+        if words and os.path.basename(words[0]) == "env":
+            words = [w for w in words[1:] if w not in ("-S", "-i", "--")
+                     and not re.match(r"\w+=", w)]
+        if not words:
+            return found[0]
+        program = os.path.basename(words[0])
+        if not has(program):
+            raise Missing(name, program)
+        if program in _SHELLS:
+            options = [w for w in words[1:] if re.fullmatch(r"-[A-Za-z]+", w)]
+            return " ".join([program, *options, shown])
+        if program.startswith("python"):
+            return f"{program} {shown}"
+        try:
+            os.chmod(path, os.stat(path).st_mode | 0o100)
+        except OSError:
+            return found[0]
+        return shown
+    return _SCRIPT.sub(change, command)
+
+
 def nameless(text: str = "") -> int:
     """A file with no name, for what a command reads or writes.
 
@@ -109,6 +175,11 @@ def start(argv: list, files: tuple, before=None) -> int:
     if pid:
         return pid
     try:
+        #: Ignored by Python, by this process or by whoever launched ft42
+        #: (`nohup`), they would be ignored by everything started here.
+        for ignored in (signal.SIGINT, signal.SIGPIPE, signal.SIGXFSZ,
+                        signal.SIGHUP, signal.SIGQUIT):
+            signal.signal(ignored, signal.SIG_DFL)
         for channel, file in enumerate(files):
             os.dup2(file, channel)
         if before is not None:
@@ -145,6 +216,8 @@ def told(file: int) -> str:
 
 
 def main() -> None:
+    #: The one signal with a handler, and so the one that would reach it.
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
     order = json.load(sys.stdin)
     hide()
     report = os.dup(1)
@@ -188,14 +261,18 @@ def main() -> None:
 
     runs = []
     code, how = wait(pid, time.monotonic() + seconds, (out, err))
-    runs.append([code, told(out), told(err), how])
+    runs.append(["", code, told(out), told(err), how])
     for command in order["checks"]:
         if how:
             break
+        try:
+            command = in_its_language(command, os.getcwd())
+        except Missing as what:
+            ends(scene="", runs=runs, missing=what.args)
         out, err = nameless(), nameless()
         pid = start(["bash", "-c", command, "bash"], (nothing, out, err))
         code, how = wait(pid, time.monotonic() + seconds, (out, err))
-        runs.append([code, told(out), told(err), how])
+        runs.append([command, code, told(out), told(err), how])
     ends(scene="", runs=runs)
 
 
