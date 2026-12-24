@@ -368,8 +368,8 @@ def fase_credenciais(ctx: Ctx) -> bool:
     ctx.no_repositorio = _ficheiros_do_repositorio(ctx.source, ctx.work)
     achados: list[tuple[str, str]] = []
     for rel in sorted(ctx.no_repositorio):
-        p = ctx.source / rel
-        if not p.is_file() or p.stat().st_size > 200_000:
+        p = repositorio.dentro(ctx.source, rel)
+        if p is None or not p.is_file() or p.stat().st_size > 200_000:
             continue
         partes = Path(rel).parts
         nome = Path(rel).name
@@ -424,7 +424,8 @@ def fase_credenciais(ctx: Ctx) -> bool:
               "Put `.env` and `secrets/` in `.gitignore`, remove them from "
               "the index (`git rm --cached`), and read the passwords from "
               "variables or `/run/secrets/`."),
-        evidence="\n".join(f"{onde}: {o_que}" for onde, o_que in achados[:12]),
+        evidence=repositorio.mostravel("\n".join(
+            f"{onde}: {o_que}" for onde, o_que in achados[:12])),
     ))
     return True
 
@@ -937,9 +938,8 @@ def fase_nginx(ctx: Ctx) -> bool | None:
 
 def fase_admin(ctx: Ctx) -> bool:
     """The WordPress administrator without «admin» in the name."""
-    fontes = [p for p in (ctx.source / "srcs" / ".env",
-                          ctx.source / "secrets" / "credentials.txt")
-              if p.is_file()]
+    fontes = [p for nome in ("srcs/.env", "secrets/credentials.txt")
+              if (p := repositorio.dentro(ctx.source, nome)) and p.is_file()]
     for p in fontes:
         for chave, valor in _valores_env(p.read_text(errors="replace")
                                          ).items():
@@ -979,7 +979,7 @@ def fase_admin(ctx: Ctx) -> bool:
             fix=L("Explica no DEV_DOC.md como o criar.",
                   "Explain in DEV_DOC.md how to create it."),
         ))
-    else:
+    elif env in fontes:
         dominio = _valores_env(env.read_text(errors="replace")).get(
             "DOMAIN_NAME", "")
         if dominio and not dominio.endswith(".42.fr"):

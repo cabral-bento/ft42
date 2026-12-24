@@ -254,12 +254,18 @@ bait that makes a file, with and without `bwrap`.
 
 **FIXED (2026-12-24).** `core/repositorio.py` is the only place that calls git.
 Git never opens the folder's `.git`: it gets a new one with our configuration,
-and a copy of two files that are data, the `index` and `info/exclude`. Only
+and a copy of two files that are data, the `index` and `info/exclude` (with a
+sparse index it also reads the names in their `objects`). Only
 `ls-files` is asked for, which reads names and not contents. With `bwrap` it also
 runs in the box, with the folder read-only and no network. A `.git` that leads to
-another repository is only followed for a worktree that points back and for a
-submodule of the repository around it. Tests: `test_repositorio.py`, and
+another repository is followed, as git does: nothing there runs, and only names
+come out. Names outside the folder (an `index` written by hand can have
+`../../x.env`) are left out, and no file of the project is opened through a link
+that leads out of it (`repositorio.dentro`). Tests: `test_repositorio.py`, and
 `test_nada_corre_programas_fora_da_caixa` for any new `subprocess`.
+
+Known: a FIFO called `.gitignore` holds git until the 30 s deadline, each time it
+is asked, and then nothing counts as ignored. `git status` hangs there too.
 
 Residual: git still parses an `index` and `.gitignore` written by someone else; a
 flaw in git itself is only held by the box.

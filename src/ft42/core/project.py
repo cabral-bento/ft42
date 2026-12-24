@@ -554,7 +554,7 @@ def tracked_files(root: Path) -> list[Path] | None:
     delivered.
     """
     nomes = repositorio.lista(root)
-    return [Path(nome) for nome in nomes] if nomes else None
+    return [Path(repositorio.mostravel(n)) for n in nomes] if nomes else None
 
 
 def project_copies(root: Path, required: tuple[str, ...]) -> list[Path]:

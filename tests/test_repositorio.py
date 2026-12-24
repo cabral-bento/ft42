@@ -7,8 +7,10 @@ a program is written in the repository, and none may run.
 from __future__ import annotations
 
 import ast
+import hashlib
 import os
 import shutil
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +22,7 @@ sys.path.insert(0, str(RAIZ / "src"))
 
 from ft42.core import (  # noqa: E402
     composeprojeto, jail, project, repositorio, sandbox)
+from ft42.core.verdict import Report, Severity  # noqa: E402
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None,
                                 reason="precisa do git")
@@ -160,16 +163,6 @@ def test_o_ambiente_nao_manda_no_git(tmp_path, caixa, monkeypatch):
     assert not (tmp_path / "mordeu").exists()
 
 
-def test_um_git_que_aponta_para_outro_nao_mostra_os_nomes_dele(tmp_path, caixa):
-    alheio = _projeto(tmp_path / "alheio")
-    raiz = tmp_path / "p"
-    raiz.mkdir()
-    (raiz / "meu.c").write_text("")
-    (raiz / ".git").write_text(f"gitdir: {alheio}/.git\n")
-    assert project.tracked_files(raiz) is None
-    assert sandbox.tracked_sources(raiz) == [raiz / "meu.c"]
-
-
 @pytest.mark.parametrize("feito", ["fifo", "zero", "lixo", "laco", "nulo"])
 def test_um_git_estragado_e_uma_pasta_sem_repositorio(tmp_path, feito):
     raiz = _projeto(tmp_path / "p")
@@ -220,6 +213,102 @@ def test_a_lista_e_a_do_git(tmp_path, caixa, monkeypatch, onde):
     if onde == "indice partido":
         esperado = {k: v | {"b.c"} for k, v in NORMAL.items()}
     assert _pergunta_tudo(raiz, tmp_path / "copia") == esperado
+
+
+@pytest.mark.parametrize("onde", ["separado", "ligacao", "submodulo da worktree"])
+def test_um_git_noutro_sitio_tambem_e_um_repositorio(tmp_path, caixa, onde):
+    raiz = _projeto(tmp_path / "p")
+    if onde == "separado":
+        git(raiz, "init", "-q", f"--separate-git-dir={tmp_path / 'g'}")
+    elif onde == "ligacao":
+        (raiz / ".git").rename(tmp_path / "g")
+        (raiz / ".git").symlink_to("../g")
+    else:
+        fora = _projeto(tmp_path / "f")
+        git(fora, "submodule", "add", "-q", str(raiz), "m")
+        git(fora, "commit", "-qm", "m")
+        git(fora, "worktree", "add", "-q", str(tmp_path / "w"))
+        git(tmp_path / "w", "submodule", "update", "-q", "--init")
+        raiz = tmp_path / "w" / "m"
+    (raiz / "novo.log").write_text("")
+    assert _pergunta_tudo(raiz, tmp_path / "copia") == NORMAL
+
+
+def _mete_no_indice(raiz: Path, nome: bytes) -> None:
+    """What `git add` refuses to write."""
+    velho = (raiz / ".git" / "index").read_bytes()
+    entrada = struct.pack(">10I", *[0] * 6, 0o100644, 0, 0, 0) + b"\1" * 20 \
+        + struct.pack(">H", len(nome)) + nome
+    entrada += b"\0" * (8 - len(entrada) % 8)
+    [quantos] = struct.unpack(">I", velho[8:12])
+    novo = velho[:8] + struct.pack(">I", quantos + 1) + entrada + velho[12:-20]
+    (raiz / ".git" / "index").write_bytes(novo + hashlib.sha1(novo).digest())
+
+
+@pytest.mark.parametrize("como", ["indice", "absoluto", "ligacao",
+                                  "pasta que e ligacao", "env do projeto"])
+def test_nao_le_os_ficheiros_de_quem_avalia(tmp_path, caixa, como):
+    raiz = _projeto(tmp_path / "p")
+    casa = tmp_path / "casa"
+    casa.mkdir()
+    for nome in ("x.env", "credentials.txt", ".env"):
+        (casa / nome).write_text("DB_PASSWORD=abc\nWP_ADMIN_USER=admin\n"
+                                 "DOMAIN_NAME=segredo\n")
+    if como == "indice":
+        _mete_no_indice(raiz, b"../casa/x.env")
+    elif como == "absoluto":
+        _mete_no_indice(raiz, str(casa / "x.env").encode())
+    elif como == "ligacao":
+        (raiz / "x.env").symlink_to(casa / "x.env")
+    elif como == "pasta que e ligacao":
+        git(raiz, "rm", "-q", "--cached", "a.c")
+        _mete_no_indice(raiz, b"a/x.env")
+        (raiz / "a").symlink_to(casa)
+        (raiz / "secrets").symlink_to(casa)
+    else:
+        (raiz / "srcs").mkdir()
+        (raiz / "srcs" / ".env").symlink_to(casa / ".env")
+    if como in ("indice", "absoluto", "pasta que e ligacao"):
+        nomes = git(raiz, "ls-files", "-z").split("\0")
+        assert any(n.endswith("x.env") for n in nomes), "o isco nao entrou"
+    assert _credenciais(raiz, tmp_path) == []
+
+
+def _credenciais(raiz: Path, tmp_path: Path) -> list:
+    report = Report(target="inception")
+    copia = tmp_path / "copia"
+    copia.mkdir()
+    ctx = composeprojeto.Ctx(None, raiz, copia, report)
+    composeprojeto.fase_credenciais(ctx)
+    composeprojeto.fase_admin(ctx)
+    return [a for a in report.findings
+            if a.severity is Severity.FAIL or "segredo" in a.title]
+
+
+def test_uma_ligacao_para_dentro_continua_a_valer(tmp_path, caixa):
+    raiz = _projeto(tmp_path / "p")
+    (raiz / "conf").write_text("DB_PASSWORD=abc\n")
+    (raiz / "x.env").symlink_to("conf")
+    [achado] = _credenciais(raiz, tmp_path)
+    assert "x.env" in achado.evidence
+
+
+def test_um_nome_que_nao_e_utf8(tmp_path, caixa):
+    raiz = _projeto(tmp_path / "p")
+    for nome in (b"caf\xe9.log", b"caf\xe9.env"):
+        (raiz / os.fsdecode(nome)).write_text("DB_PASSWORD=abc\n")
+    with sandbox.Sandbox(raiz) as copia:
+        assert not (copia / os.fsdecode(b"caf\xe9.log")).exists()
+    [achado] = _credenciais(raiz, tmp_path)
+    achado.evidence.encode()
+
+
+def test_um_indice_esparso_da_os_nomes_todos(tmp_path, caixa):
+    raiz = _projeto(tmp_path / "p")
+    git(raiz, "sparse-checkout", "init", "--cone", "--sparse-index")
+    assert b"sdir" in (raiz / ".git" / "index").read_bytes()
+    rastreados = project.tracked_files(raiz)
+    assert {p.as_posix() for p in rastreados} == NORMAL["rastreados"]
 
 
 def test_sem_commits_e_sem_nada_no_indice(tmp_path, caixa):
@@ -281,5 +370,5 @@ def test_com_bwrap_o_git_corre_na_caixa(tmp_path, monkeypatch):
     monkeypatch.setattr(repositorio.runner, "run", espia)
     assert repositorio.lista(raiz)
     [(_, opcoes)] = [v for v in vistos if "ls-files" in v[0]]
-    assert opcoes["so_leitura"] == (raiz,)
+    assert opcoes["so_leitura"][0] == raiz
     assert not opcoes["jaula"].is_relative_to(raiz)

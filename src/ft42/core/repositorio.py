@@ -8,7 +8,8 @@ with every version of git, so nothing here relies on knowing them:
 
 - git never opens the folder's own `.git`. It gets a new one, empty, with **our**
   configuration, and only two files of theirs, which are data: the `index` (what
-  is tracked) and `info/exclude`. No configuration of theirs, no program;
+  is tracked) and `info/exclude`. A sparse index also needs their `objects`, for
+  the names it left out. No configuration of theirs, no program;
 - only `ls-files` is asked for. It reads names and `.gitignore`, never contents;
 - with `bwrap` it runs in the box as well, with the folder read-only and no
   network.
@@ -54,54 +55,46 @@ def _le(caminho: Path) -> bytes | None:
         return ficheiro.read(_TETO)
 
 
-def _e_repositorio(git: Path) -> bool:
-    return (git / "HEAD").is_file() and (git / "objects").is_dir() \
-        and (git / "refs").is_dir()
+def _repositorio(git: Path) -> tuple[Path, Path] | None:
+    """The folder with the index and the one with the rest, if `git` is a
+    repository. They are two in a worktree, where `commondir` says the other."""
+    comum = git
+    dito = _le(git / "commondir")
+    if dito is not None:
+        comum = Path(os.path.realpath(git / os.fsdecode(dito).strip()))
+    if os.path.lexists(git / "HEAD") and (comum / "objects").is_dir() \
+            and (comum / "refs").is_dir():
+        return git, comum
+    return None
 
 
 def _apontado(ficheiro: Path) -> tuple[Path, Path] | None:
-    """Where a `.git` that is a file leads: the folder of the index and the one
-    of `info/exclude`.
-
-    Only to the two places git itself writes there, and that know this folder:
-    the repository a worktree belongs to, which points back at it, and the
-    repository around a submodule. Any other is a door to someone's names.
-    """
-    texto = (_le(ficheiro) or b"").decode("utf-8", "replace")
+    """The repository a `.git` that is a file leads to: a worktree, a submodule
+    or `--separate-git-dir`. A false one only shows names, and `lista` keeps
+    those that are inside the folder."""
+    texto = os.fsdecode(_le(Path(os.path.realpath(ficheiro))) or b"")
     if not texto.startswith("gitdir: "):
         return None
     #: `realpath`, because `resolve` breaks on a loop of links before 3.13.
-    git = Path(os.path.realpath(
-        ficheiro.parent / texto[len("gitdir: "):].rstrip("\r\n")))
-    if git.parent.name == "worktrees":
-        volta = _le(git / "gitdir")
-        comum = git.parent.parent
-        if volta is not None and _e_repositorio(comum) and os.path.realpath(
-                git / os.fsdecode(volta).strip()) == str(ficheiro):
-            return git, comum
-    elif _e_repositorio(git) and any(
-            git.is_relative_to(cima / ".git" / "modules")
-            for cima in ficheiro.parent.parents):
-        return git, git
-    return None
+    return _repositorio(Path(os.path.realpath(
+        ficheiro.parent / texto[len("gitdir: "):].rstrip("\r\n"))))
 
 
 def _procura(pasta: Path) -> tuple[Path, Path, Path] | None:
     """The repository `pasta` is in: its root, the folder of its index and the
-    one of its `info/exclude`. Like git, it stops where the disk changes."""
+    one of the rest. Like git, it stops where the disk changes."""
     try:
         disco = pasta.stat().st_dev
         for raiz in (pasta, *pasta.parents):
             if raiz.stat().st_dev != disco:
                 return None
             git = raiz / ".git"
-            if git.is_symlink():
-                return None
+            achado = _apontado(git) if git.is_file() else _repositorio(
+                Path(os.path.realpath(git)))
+            if achado:
+                return raiz, *achado
             if git.is_file():
-                achado = _apontado(git)
-                return (raiz, *achado) if achado else None
-            if _e_repositorio(git):
-                return raiz, git, git
+                return None
     except (OSError, ValueError):       # a null character in a path
         pass
     return None
@@ -157,6 +150,11 @@ def _faz_git(git: Path, programa: str, indices: Path | None,
             if _formato(indice) == "sha256":
                 config = config.replace("version = 0", "version = 1") \
                     + "[extensions]\n\tobjectFormat = sha256\n"
+            if b"sdir" in indice and exclui is not None:
+                #: `index.sparse`: the names left out are in the trees.
+                (git / "objects" / "info").mkdir()
+                (git / "objects" / "info" / "alternates").write_bytes(
+                    os.fsencode(exclui / "objects") + b"\n")
             #: `core.splitIndex`: the rest is in a file this one names.
             for parte in indices.glob("sharedindex.*"):
                 if re.fullmatch(r"\.(?:[0-9a-f]{40}|[0-9a-f]{64})", parte.suffix) \
@@ -168,6 +166,40 @@ def _faz_git(git: Path, programa: str, indices: Path | None,
     if sys.platform == "darwin":        # what `git init` writes there
         config += "\tignoreCase = true\n\tprecomposeUnicode = true\n"
     (git / "config").write_text(config)
+
+
+def _nome(linha: str) -> str:
+    """A name as `ls-files` writes it without `-z`: between quotes, in ASCII,
+    when it has anything else. That way one that is not UTF-8 comes whole."""
+    if not linha.startswith('"'):
+        return linha
+    letras = {b"a": b"\a", b"b": b"\b", b"t": b"\t", b"n": b"\n", b"v": b"\v",
+              b"f": b"\f", b"r": b"\r"}
+    return os.fsdecode(re.sub(
+        rb"\\([0-7]{3}|.)",
+        lambda m: bytes([int(m[1], 8)]) if len(m[1]) == 3
+        else letras.get(m[1], m[1]), linha[1:-1].encode()))
+
+
+def _cabe(nome: str) -> bool:
+    """Whether a name stays in the folder. Git writes no other, but the index
+    is a file, and `../../x.env` can be put there by hand."""
+    partes = Path(nome).parts
+    return bool(partes) and ".." not in partes and not nome.startswith("/")
+
+
+def dentro(pasta: Path, nome: str | Path) -> Path | None:
+    """`pasta / nome`, to be opened, or `None` when a link on the way leads out
+    of the folder: to a file of whoever runs ft42."""
+    caminho = Path(pasta) / nome
+    if Path(os.path.realpath(caminho)).is_relative_to(os.path.realpath(pasta)):
+        return caminho
+    return None
+
+
+def mostravel(nome: str) -> str:
+    """A name that can be printed, even when it is not UTF-8."""
+    return nome.encode("utf-8", "replace").decode()
 
 
 def lista(pasta: Path, *opcoes: str, da_raiz: bool = False,
@@ -193,16 +225,18 @@ def lista(pasta: Path, *opcoes: str, da_raiz: bool = False,
         with tempfile.TemporaryDirectory(prefix="ft42-git-") as nova:
             git = Path(nova).resolve()
             _faz_git(git, programa, indices, exclui)
-            pedido = [f"--git-dir={git}", f"--work-tree={raiz}", "-C",
-                      str(raiz if da_raiz else pasta), "ls-files", "-z",
-                      *opcoes]
+            pedido = ["-c", "core.quotePath=true", f"--git-dir={git}",
+                      f"--work-tree={raiz}", "-C",
+                      str(raiz if da_raiz else pasta), "ls-files", *opcoes]
             #: Nobody's configuration but the one just written.
             ambiente = {"HOME": str(git), "XDG_CONFIG_HOME": str(git),
                         "GIT_CONFIG_NOSYSTEM": "1",
                         "GIT_CONFIG_GLOBAL": os.devnull, "LC_ALL": "C"}
             if jail.available().is_real and jail.chega_a("git"):
                 saida = runner.run(["git", *pedido], timeout=_PRAZO,
-                                   env=ambiente, jaula=git, so_leitura=(raiz,))
+                                   env=ambiente, jaula=git, so_leitura=(
+                                       raiz, *([exclui / "objects"]
+                                               if exclui else [])))
             else:
                 saida = runner.run([programa, *pedido], cwd=git,
                                    timeout=_PRAZO, env=ambiente, limpo=True)
@@ -210,7 +244,8 @@ def lista(pasta: Path, *opcoes: str, da_raiz: bool = False,
         return None
     if not saida.ok:
         return None
-    return [nome for nome in saida.stdout.split("\0") if nome]
+    return [nome for nome in map(_nome, saida.stdout.split("\n"))
+            if _cabe(nome)]
 
 
 def ignorados(pasta: Path) -> set[Path]:
