@@ -28,11 +28,10 @@ this reader does not know is not a wrong compose.
 from __future__ import annotations
 
 import re
-import shutil
-import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import repositorio
 from .idioma import L
 from .verdict import Fault, Finding, Report, Severity
 
@@ -229,32 +228,20 @@ def _rel(ctx: Ctx, p: Path) -> str:
     return p.relative_to(ctx.work).as_posix()
 
 
-def _git(*args: str) -> str | None:
-    try:
-        r = subprocess.run(["git", *args], capture_output=True, text=True,
-                           timeout=30)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    return r.stdout if r.returncode == 0 else None
-
-
 def _ficheiros_do_repositorio(source: Path, work: Path) -> set[str]:
     """What goes into the repository: what a `git add .` would take.
 
     With a repository, git is asked from the evaluated folder (the paths come
-    out relative to it, even in a subfolder). Without a repository, one is made
-    in the isolated copy, so `.gitignore` counts with all of git's rules.
+    out relative to it, even in a subfolder). Without a repository, the
+    isolated copy is taken as a new one, so `.gitignore` counts with all of
+    git's rules.
     """
-    pedido = ("ls-files", "--cached", "--others", "--exclude-standard")
-    if _git("-C", str(source), "rev-parse", "--show-toplevel") is not None:
-        saida = _git("-C", str(source), *pedido)
-    elif _git("-C", str(work), "init", "-q") is not None:
-        saida = _git("-C", str(work), *pedido)
-        shutil.rmtree(work / ".git", ignore_errors=True)
-    else:
-        saida = None
-    if saida is not None:
-        return set(saida.split("\n")) - {""}
+    pedido = ("--cached", "--others", "--exclude-standard")
+    nomes = repositorio.lista(source, *pedido)
+    if nomes is None:
+        nomes = repositorio.lista(work, *pedido, sem_repositorio=True)
+    if nomes is not None:
+        return set(nomes)
     return {p.relative_to(work).as_posix() for p in work.rglob("*")
             if p.is_file() and ".git" not in p.parts}
 
@@ -381,8 +368,8 @@ def fase_credenciais(ctx: Ctx) -> bool:
     ctx.no_repositorio = _ficheiros_do_repositorio(ctx.source, ctx.work)
     achados: list[tuple[str, str]] = []
     for rel in sorted(ctx.no_repositorio):
-        p = ctx.source / rel
-        if not p.is_file() or p.stat().st_size > 200_000:
+        p = repositorio.dentro(ctx.source, rel)
+        if p is None or not p.is_file() or p.stat().st_size > 200_000:
             continue
         partes = Path(rel).parts
         nome = Path(rel).name
@@ -437,7 +424,8 @@ def fase_credenciais(ctx: Ctx) -> bool:
               "Put `.env` and `secrets/` in `.gitignore`, remove them from "
               "the index (`git rm --cached`), and read the passwords from "
               "variables or `/run/secrets/`."),
-        evidence="\n".join(f"{onde}: {o_que}" for onde, o_que in achados[:12]),
+        evidence=repositorio.mostravel("\n".join(
+            f"{onde}: {o_que}" for onde, o_que in achados[:12])),
     ))
     return True
 
@@ -950,9 +938,8 @@ def fase_nginx(ctx: Ctx) -> bool | None:
 
 def fase_admin(ctx: Ctx) -> bool:
     """The WordPress administrator without «admin» in the name."""
-    fontes = [p for p in (ctx.source / "srcs" / ".env",
-                          ctx.source / "secrets" / "credentials.txt")
-              if p.is_file()]
+    fontes = [p for nome in ("srcs/.env", "secrets/credentials.txt")
+              if (p := repositorio.dentro(ctx.source, nome)) and p.is_file()]
     for p in fontes:
         for chave, valor in _valores_env(p.read_text(errors="replace")
                                          ).items():
@@ -992,7 +979,7 @@ def fase_admin(ctx: Ctx) -> bool:
             fix=L("Explica no DEV_DOC.md como o criar.",
                   "Explain in DEV_DOC.md how to create it."),
         ))
-    else:
+    elif env in fontes:
         dominio = _valores_env(env.read_text(errors="replace")).get(
             "DOMAIN_NAME", "")
         if dominio and not dominio.endswith(".42.fr"):

@@ -42,7 +42,20 @@ for ferramenta in norminette valgrind bwrap git; do
 done
 if [ ${#recomendado[@]} -gt 0 ]; then
 	echo "Recommended, not required: ${recomendado[*]}"
-	echo "  sudo apt install $(printf '%s ' "${recomendado[@]}" | sed 's/bwrap/bubblewrap/')"
+	pacotes=()
+	for ferramenta in "${recomendado[@]}"; do
+		case "$ferramenta" in
+			norminette) ;;  # not in apt, which then refuses the whole line
+			bwrap) pacotes+=(bubblewrap) ;;
+			*) pacotes+=("$ferramenta") ;;
+		esac
+	done
+	if [ ${#pacotes[@]} -gt 0 ]; then
+		echo "  sudo apt install ${pacotes[*]}"
+	fi
+	if [[ " ${recomendado[*]} " == *" norminette "* ]]; then
+		echo "  pipx install norminette"
+	fi
 	echo "  (bubblewrap isolates the code that runs: without it, code that"
 	echo "   wants to can write outside its folder, in your home too)"
 	echo

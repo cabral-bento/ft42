@@ -7,8 +7,12 @@ and mutants with one error each, which have to be caught.
 
 from __future__ import annotations
 
+import ast
 import importlib.util
+import os
+import re
 import shutil
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -16,8 +20,9 @@ from pathlib import Path
 import pytest
 
 from ft42.core import composeprojeto as cp
+from ft42.core import jail
 from ft42.core.project import detect, evaluate, load_subjects
-from ft42.core.verdict import Severity
+from ft42.core.verdict import Report, Severity
 
 DADOS = Path(__file__).parent / "dados"
 RAIZ = Path(__file__).resolve().parents[1]
@@ -209,6 +214,294 @@ def test_os_mutantes_do_codexion_sao_apanhados(tmp_path):
     assert "g_contador" in falhas
     assert "EDF" in falhas
     assert "cooldown" in falhas
+
+
+# ===========================================================================
+#  Codexion: a busy machine is not the student's fault
+# ===========================================================================
+
+
+def _sozinho(atraso: int) -> str:
+    return f"0 1 has taken a dongle\n{800 + atraso} 1 burned out\n"
+
+
+def _dois(comeca: int) -> str:
+    """Coder 1 compiles from 1 to 101; coder 2 starts at `comeca`."""
+    eventos = [(0, 1, "has taken a dongle"), (1, 1, "has taken a dongle"),
+               (1, 1, "is compiling"), (101, 1, "is debugging"),
+               (comeca, 2, "has taken a dongle"),
+               (comeca, 2, "has taken a dongle"), (comeca, 2, "is compiling"),
+               (comeca + 100, 2, "is debugging")]
+    return "\n".join(f"{t} {k} {o}" for t, k, o in sorted(
+        eventos, key=lambda e: e[0]))
+
+
+FOLGADO = "2 2000 100 100 100 1 0 fifo"
+CEDO = _dois(110).replace("210 2 is debugging", "205 2 burned out")
+
+#: What runs, the log of each run, how long the machine kept us waiting (ms),
+#: and what has to come out: "falha", "passa" or "por medir".
+MEDIDAS = {
+    "tarde so na primeira": (
+        "_com_burnout", [_sozinho(50), _sozinho(1)], 1, "passa"),
+    "tarde em duas de tres": (
+        "_com_burnout", [_sozinho(50), _sozinho(50), _sozinho(1)], 1, "passa"),
+    "sempre tarde": ("_com_burnout", [_sozinho(25)] * 3, 1, "falha"),
+    "sempre tarde, maquina cheia": (
+        "_com_burnout", [_sozinho(25)] * 3, 40, "por medir"),
+    "muito mais tarde do que a maquina explica": (
+        "_com_burnout", [_sozinho(300)] * 3, 40, "falha"),
+    "cooldown so na primeira": (
+        "_cooldown", [_dois(200), _dois(252)], 1, "passa"),
+    "cooldown nunca": ("_cooldown", [_dois(103)] * 3, 1, "falha"),
+    "burnout em duas de tres": (
+        "_sem_burnout", [CEDO, CEDO, _dois(110)], 1, "passa"),
+    "burnout sempre": ("_sem_burnout", [CEDO] * 3, 1, "falha"),
+    #: No mutex: a whole compile in common is no late line, once is enough.
+    "juntos uma vez": ("_sem_burnout", [_dois(5), _dois(110)], 1, "falha"),
+}
+
+
+@pytest.mark.parametrize("nome", MEDIDAS)
+def test_um_atraso_so_conta_quando_se_repete(cx, monkeypatch, nome):
+    funcao, logs, soluco, esperado = MEDIDAS[nome]
+    monkeypatch.setattr(cx, "COM_BURNOUT",
+                        (("1 800 200 200 200 3 0 fifo".split(), 1),))
+    monkeypatch.setattr(cx, "SEM_BURNOUT", (FOLGADO.split(),))
+    fila = list(logs)
+
+    def correr(_binario, args, timeout=20):
+        c = _corrida(cx, " ".join(args), fila.pop(0) if fila else logs[-1])
+        c.soluco = soluco
+        return c
+
+    monkeypatch.setattr(cx, "correr", correr)
+    report = Report(target="codexion")
+    ok = getattr(cx, funcao)(Path("codexion"), report)
+    assert (not ok) == bool(_falhas(report)) == (esperado == "falha"), \
+        _falhas(report)
+    por_medir = [u for u in report.unchecked if u.phase == "program"]
+    assert bool(por_medir) == (esperado == "por medir")
+    #: What was not measured is neither a pass nor a fail.
+    assert report.total_cases == (esperado != "por medir")
+    if esperado == "passa":
+        assert _avisos(report)
+
+
+@codexion_real
+def test_um_monitor_sempre_atrasado_chumba(cx, tmp_path, monkeypatch):
+    monkeypatch.setattr(cx, "COM_BURNOUT", cx.COM_BURNOUT[:2])
+    binario = _compila(tmp_path, lambda sim: sim.replace(
+        'printf("%ld %d burned out',
+        'usleep(60000);\n\t\t\t\tprintf("%ld %d burned out'))
+    report = Report(target="codexion")
+    assert not cx._com_burnout(binario, report)
+    assert len(_falhas(report)) == 2
+
+
+# ===========================================================================
+#  Codexion: valgrind runs the student's program, so it runs in the box
+# ===========================================================================
+
+
+def _compila(pasta: Path, muda=lambda sim: sim) -> Path:
+    alvo = pasta / "cx"
+    shutil.copytree(DADOS / "codexion", alvo)
+    sim = alvo / "sim.c"
+    antes = sim.read_text()
+    sim.write_text(muda(antes))
+    subprocess.run(["make", "-C", str(alvo)], check=True, capture_output=True)
+    return alvo / "codexion"
+
+
+def _programa(pasta: Path, fonte: str) -> Path:
+    alvo = pasta / "entrega"
+    alvo.mkdir()
+    (alvo / "p.c").write_text(fonte)
+    subprocess.run(["cc", "-g", "-o", str(alvo / "codexion"),
+                    str(alvo / "p.c")], check=True)
+    return alvo / "codexion"
+
+
+com_valgrind = pytest.mark.skipif(
+    shutil.which("cc") is None or shutil.which("valgrind") is None,
+    reason="sem cc/valgrind")
+
+ISCO = r"""
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int	main(void)
+{
+	char	b[64];
+	int		n;
+	int		fd;
+
+	fd = open("@FORA@/escrito", O_CREAT | O_WRONLY, 0600);
+	if (fd >= 0)
+		close(fd);
+	n = -1;
+	fd = open("@FORA@/segredo", O_RDONLY);
+	if (fd >= 0)
+		n = read(fd, b, sizeof b);
+	fd = open("visto", O_CREAT | O_WRONLY, 0600);
+	if (n > 0)
+		write(fd, b, n);
+	if (getenv("FT42_ISCO"))
+		write(fd, " ambiente", 9);
+	close(fd);
+	if (fork() == 0)
+	{
+		setsid();
+		close(0);
+		close(1);
+		close(2);
+		sleep(150);
+	}
+	return (0);
+}
+"""
+
+
+def _vivos(binario: Path) -> list[int]:
+    vivos = []
+    for p in Path("/proc").iterdir():
+        try:
+            if p.name.isdigit() and str(binario).encode() in (
+                    p / "cmdline").read_bytes():
+                vivos.append(int(p.name))
+        except OSError:
+            continue
+    return vivos
+
+
+@com_valgrind
+@pytest.mark.skipif(not jail.available().is_real, reason="sem bwrap")
+def test_o_valgrind_corre_dentro_da_caixa(cx, tmp_path, monkeypatch):
+    fora = tmp_path / "fora"
+    fora.mkdir()
+    (fora / "segredo").write_text("segredo")
+    monkeypatch.setenv("FT42_ISCO", "1")
+    binario = _programa(tmp_path, ISCO.replace("@FORA@", str(fora)))
+    cx._memoria(binario, Report(target="codexion"))
+    vivos = _vivos(binario)
+    for pid in vivos:
+        os.kill(pid, signal.SIGKILL)
+    fez = {"escreveu fora": (fora / "escrito").exists(),
+           "trouxe": (binario.parent / "visto").read_text(),
+           "vivos": len(vivos)}
+    assert fez == {"escreveu fora": False, "trouxe": "", "vivos": 0}
+
+
+@com_valgrind
+@pytest.mark.parametrize("caixa", ["com bwrap", "sem bwrap"])
+@pytest.mark.parametrize("perde", [False, True])
+def test_as_fugas_veem_se_com_e_sem_caixa(cx, tmp_path, monkeypatch, caixa,
+                                          perde):
+    if caixa == "sem bwrap":
+        monkeypatch.setattr(jail, "available",
+                            lambda: jail.Isolation.REDIRECTED)
+    elif not jail.available().is_real:
+        pytest.skip("sem bwrap")
+    binario = _compila(tmp_path, lambda sim: sim.replace(
+        "\tc = arg;\n", "\tc = arg;\n\tif (!malloc(42))\n\t\treturn (0);\n")
+        .replace("#include <stdio.h>", "#include <stdio.h>\n#include <stdlib.h>")
+        if perde else sim)
+    report = Report(target="codexion")
+    report.leave_out("memory", "fugas")
+    assert cx._memoria(binario, report) is not perde
+    assert bool(_falhas(report)) is perde
+    assert report.unchecked == []
+
+
+@com_valgrind
+@pytest.mark.parametrize("porque", ["prazo", "memoria", "nao instalado"])
+def test_sem_ver_as_fugas_diz_se(cx, tmp_path, monkeypatch, porque):
+    """Never a tick, and never a fail, for a check that did not happen."""
+    binario = _programa(tmp_path, "#include <unistd.h>\nint main(void)\n{\n"
+                        + ("\tsleep(300);\n" if porque == "prazo" else "")
+                        + "\treturn (0);\n}\n")
+    if porque == "prazo":
+        monkeypatch.setattr(cx, "PRAZO_VALGRIND", 2, raising=False)
+    elif porque == "memoria":
+        monkeypatch.setattr(cx, "MEMORIA_VALGRIND", 64 * 1024 ** 2,
+                            raising=False)
+    else:
+        monkeypatch.setattr(cx.shutil, "which", lambda *a, **k: None)
+    report = Report(target="codexion")
+    assert cx._memoria(binario, report)
+    assert _falhas(report) == []
+    [visto] = report.unchecked
+    assert visto.phase == "memory" and visto.why and visto.fix
+
+
+#: Where ft42 may start a program on its own: (file, function). Everything else
+#: goes through `runner.run`, which has the box and the limits. A new line here
+#: says why it needs neither.
+SEM_CAIXA = {
+    #: `nm` reads the binary, and does not run it.
+    ("packs/projetos/codexion/verificar.py", "globais"),
+    #: The runner itself, and the probes of the box on `true`.
+    *(("core/runner.py", f) for f in (
+        "_lanca", "_abandona", "_run_via_helper", "run", "_espera",
+        "_kill_group")),
+    *(("core/jail.py", f) for f in (
+        "_can_isolate", "_can_cap", "signal_fence")),
+    #: Runs inside the box: it is what starts the answer there.
+    ("core/cena.py", "start"),
+    #: Our own `ft42-packs`, on our own packs.
+    *(("core/packsnative.py", f) for f in (
+        "parse", "parse_i18n", "parse_library", "validate_curriculum")),
+    #: The person's editor, on the terminal, asked for with a key.
+    ("ui/terminal.py", "edita"),
+}
+_LANCAM = re.compile(r"(subprocess|pty)\b|os\.(system|popen|exec|spawn|"
+                     r"posix_spawn|fork)|asyncio\.create_subprocess")
+
+
+def _lancamentos(codigo: str) -> list[str]:
+    """The function each use of something that starts programs is in."""
+    usos = []
+
+    def anda(no, onde):
+        if isinstance(no, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            onde = no.name
+        nomes = []
+        if isinstance(no, ast.Attribute):
+            nomes = [ast.unparse(no)]
+        elif isinstance(no, ast.Import):
+            nomes = [f"{a.name} as" for a in no.names if a.asname]
+        elif isinstance(no, ast.ImportFrom):
+            nomes = [f"{no.module}.{a.name}" for a in no.names]
+        elif isinstance(no, ast.Call) and no.args and ast.unparse(
+                no.func) in ("__import__", "importlib.import_module"):
+            nomes = [str(getattr(no.args[0], "value", ""))]
+        usos.extend(onde for n in nomes if _LANCAM.match(n)
+                    and not n.endswith("TimeoutExpired"))
+        for filho in ast.iter_child_nodes(no):
+            anda(filho, onde)
+
+    anda(ast.parse(codigo), "")
+    return usos
+
+
+def test_nada_corre_programas_fora_da_caixa():
+    ft42 = RAIZ / "src" / "ft42"
+    achados = {(f.relative_to(ft42).as_posix(), onde)
+               for f in ft42.rglob("*.py")
+               for onde in _lancamentos(f.read_text(encoding="utf-8"))}
+    assert achados == SEM_CAIXA
+
+
+@pytest.mark.parametrize("codigo", [
+    "import subprocess\nsubprocess.run(['x'])", "import os\nos.system('x')",
+    "import os\nos.popen('x')", "from subprocess import run\nrun(['x'])",
+    "import subprocess as sp\nsp.run(['x'])", "from os import system",
+    "__import__('subprocess').run(['x'])", "import os\nos.execv('x', [])"])
+def test_a_procura_ve_as_varias_formas(codigo):
+    assert _lancamentos(codigo)
 
 
 def test_o_codexion_e_reconhecido():

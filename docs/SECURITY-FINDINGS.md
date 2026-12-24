@@ -244,6 +244,34 @@ sandbox, so an exercise never needs to write to absolute `/tmp`. Still excluded:
 
 ---
 
+## V6 — The `.git/config` of the evaluated project runs programs (TM2) — HIGH
+
+ft42 asked git which files are ignored and tracked, outside the box, in the
+evaluated folder itself. `core.fsmonitor` in its `.git/config` names a program
+that git runs on a mere `git ls-files`; `git status` also ran `filter.*.clean`
+and `filter.*.process`, and the configuration of a submodule. Demonstrated with a
+bait that makes a file, with and without `bwrap`.
+
+**FIXED (2026-12-24).** `core/repositorio.py` is the only place that calls git.
+Git never opens the folder's `.git`: it gets a new one with our configuration,
+and a copy of two files that are data, the `index` and `info/exclude` (with a
+sparse index it also reads the names in their `objects`). Only
+`ls-files` is asked for, which reads names and not contents. With `bwrap` it also
+runs in the box, with the folder read-only and no network. A `.git` that leads to
+another repository is followed, as git does: nothing there runs, and only names
+come out. Names outside the folder (an `index` written by hand can have
+`../../x.env`) are left out, and no file of the project is opened through a link
+that leads out of it (`repositorio.dentro`). Tests: `test_repositorio.py`, and
+`test_nada_corre_programas_fora_da_caixa` for any new `subprocess`.
+
+Known: a FIFO called `.gitignore` holds git until the 30 s deadline, each time it
+is asked, and then nothing counts as ignored. `git status` hangs there too.
+
+Residual: git still parses an `index` and `.gitignore` written by someone else; a
+flaw in git itself is only held by the box.
+
+---
+
 ## Summary
 
 | # | Vulnerability | Model | Severity | Demonstrated | Status |
@@ -254,6 +282,7 @@ sandbox, so an exercise never needs to write to absolute `/tmp`. Still excluded:
 | V3 | Escape injection into the terminal (C and shell) | TM2, TM3 | Medium | yes | fixed |
 | V4 | REDIRECTED mode blocklist bypassable | TM1 (no bwrap) | Medium | yes | ◐ mitigated |
 | V5 | Deleting the shared `/tmp` in REDIRECTED | TM1 (no bwrap) | Low | — | fixed |
+| V6 | The project's `.git/config` runs programs | TM2 | High | yes | fixed |
 
 The proofs of concept were left in `/tmp/.../scratchpad/` (fictitious bait files,
 never real secrets). No attack touched `~/Desktop/ps` or any real data.

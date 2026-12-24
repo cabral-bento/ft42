@@ -20,7 +20,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import runner
+from . import repositorio, runner
 from .idioma import L
 from .sandbox import Sandbox
 from .attribution import Attributor, findings_from_memory_output
@@ -553,10 +553,8 @@ def tracked_files(root: Path) -> list[Path] | None:
     It is this list the moulinette sees: what is on disk but ignored is not
     delivered.
     """
-    result = runner.run(["git", "-C", str(root), "ls-files", "-z"], timeout=60)
-    if not result.ok or not result.stdout:
-        return None
-    return [Path(name) for name in result.stdout.split("\0") if name]
+    nomes = repositorio.lista(root)
+    return [Path(repositorio.mostravel(n)) for n in nomes] if nomes else None
 
 
 def project_copies(root: Path, required: tuple[str, ...]) -> list[Path]:
