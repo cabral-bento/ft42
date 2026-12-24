@@ -595,6 +595,8 @@ def poe_a_pasta_de_lado(pasta: Path, nosso=lambda _: False) -> Path:
                 lado.mkdir()
                 break
         (lado / A_MEIO).touch()
+    #: Deleted after the cut, there is only the end of it to do.
+    pasta.mkdir(exist_ok=True)
     for nome in sorted(os.listdir(pasta)):
         vai, onde = pasta / nome, lado / nome
         if os.path.lexists(onde):

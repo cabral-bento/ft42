@@ -773,6 +773,24 @@ static t_no	*ajuda(t_no *l) { t_no *s = l->segue; free(l); return (s); }
 t_no	*poe(t_no *l, int v) { t_no *n = malloc(sizeof(*n)); if (!n) return (l); n->valor = v; n->segue = l; return (n); }
 void	apaga(t_no *l) { while (l) l = ajuda(l); }
 """ },
+{ "lista.h" = """
+#pragma once
+typedef struct s_no { int valor; struct s_no *segue; } t_no;
+t_no	*poe(t_no *lista, int valor);
+void	apaga(t_no *lista);
+int		soma(t_no *lista);
+int		vazia(t_no *lista);
+""", "soma.c" = """
+/* The two files use it: it cannot be static. */
+#include "lista.h"
+int	vazia(t_no *l) { return (!l); }
+int	soma(t_no *l) { return (vazia(l) ? 0 : l->valor + soma(l->segue)); }
+""", "lista.c" = """
+#include <stdlib.h>
+#include "lista.h"
+t_no	*poe(t_no *l, int v) { t_no *n = malloc(sizeof(*n)); if (!n) return (l); n->valor = v; n->segue = l; return (n); }
+void	apaga(t_no *l) { t_no *s; while (!vazia(l)) { s = l->segue; free(l); l = s; } }
+""" },
 { "teste.c" = """
 #include <stdio.h>
 #include "lista.h"
@@ -846,6 +864,33 @@ int		soma(t_no *lista);
 int	soma(t_no *l) { return (l ? l->valor + soma(l->segue) : 0); }
 int	main(void) { return (soma(0)); }
 """ }, "has a `main`, and the exercise already brings one", "only have one `main`"],
+#: None of these is about the guard, that is right.
+[{ "lista.h" = """
+#pragma once
+#include <stdlib.h>
+bool	vazia(void);
+typedef struct s_no { int valor; struct s_no *segue; } t_no;
+t_no	*poe(t_no *lista, int valor);
+void	apaga(t_no *lista);
+int		soma(t_no *lista);
+""" }, "Your code does not compile", "With the exam flags"],
+[{ "lista.h" = """
+#ifndef LISTA_H
+# define LISTA_H
+typedef struct s_no { int valor; struct s_no *segue; } t_no;
+t_no	*poe(t_no *a, int a);
+void	apaga(t_no *lista);
+int		soma(t_no *lista);
+#endif
+""" }, "Your code does not compile", "With the exam flags"],
+[{ "lista.h" = """
+#pragma once
+enum { A, A };
+typedef struct s_no { int valor; int valor; struct s_no *segue; } t_no;
+t_no	*poe(t_no *lista, int valor);
+void	apaga(t_no *lista);
+int		soma(t_no *lista);
+""" }, "Your code does not compile", "With the exam flags"],
 [{ "soma.c" = """
 #include "lista.h"
 int	ajuda(t_no *l) { return (l->valor); }

@@ -646,7 +646,8 @@ class CRunner:
                     student.log,
                     " ".join([*runner.CFLAGS, *_size_flags(size)]),
                     varios.pedidos(self.exercise),
-                    main_dado=self.exercise.has_main))
+                    main_dado=self.exercise.has_main,
+                    inline=any("inline" in text for text in files.values())))
                 return None
             if student.has_warnings and not report.findings:
                 report.add(Finding(
@@ -812,14 +813,19 @@ class CRunner:
         return compiled
 
     def _check_symbols(self, folders: _Folders, report: Report) -> None:
-        """A name visible outside its file that the reference does not have."""
+        """A name visible outside its file, that the reference does not have and
+        no other file of the answer uses: one that is shared cannot be
+        `static`."""
         if not self.exercise.hidden_helpers:
             return
+        size = self.exercise.builds[0][1]
         usr, ref = (
-            {s for o in self._objects(folders, side, self.exercise.builds[0][1])
+            {s for o in self._objects(folders, side, size)
              for s in defined_symbols(o) if not s.startswith("__")}
             for side in ("usr", "ref"))
-        if extra := sorted(usr - ref):
+        shared = {s for o in self._objects(folders, "usr", size)
+                  for s in external_symbols(o)}
+        if extra := sorted(usr - ref - shared):
             report.add(compilado.visivel_a_mais(extra))
 
     def _write_given(self, folder: Path, case: CCase | None = None) -> None:

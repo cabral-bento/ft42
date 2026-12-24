@@ -17,6 +17,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -269,6 +270,40 @@ def test_uma_mudanca_cortada_a_meio_acaba_na_mesma_pasta(
     certos(onde)
     assert _de_lado(ctx, pasta) == onde.with_name("first_word.old-2")
     assert conteudo(lado) == {**antes, "lista-2.c": "novo"}
+    #: Cut, and then the folder deleted: it ends, and the folder is back.
+    (lado / trabalho.A_MEIO).touch()
+    shutil.rmtree(onde)
+    assert _de_lado(ctx, pasta) == lado and conteudo(onde) == {}
+    assert not (lado / trabalho.A_MEIO).exists()
+
+
+def test_se_o_lado_desaparece_nao_diz_que_guardou(tmp_path, monkeypatch):
+    """What is still in the folder was not put anywhere."""
+    onde, muda = tmp_path / "lista", os.rename
+    certos(onde)
+
+    def sem_lado(de, para):
+        shutil.rmtree(Path(para).parent)
+        muda(de, para)
+    monkeypatch.setattr(trabalho.os, "rename", sem_lado)
+    with pytest.raises(FileNotFoundError):
+        trabalho.poe_a_pasta_de_lado(onde)
+    assert conteudo(onde) == CERTOS
+
+
+def test_basta_um_dos_ficheiros_mexido(abre_ctx, pasta):
+    """After it passed, one saved file is a new answer."""
+    ctx = abre_ctx()
+    e, onde = ctx.by_id[EID], pasta / "rendu" / "first_word"
+    certos(onde)
+    ctx.progress.record(EID, passed=True, seconds=1.0)
+    passou = ctx.progress.last_pass(EID)
+    for nome in NOMES:
+        os.utime(onde / nome, (passou - 60, passou - 60))
+    sessao = SimpleNamespace(pasta=pasta)
+    assert not rendu._mexida(ctx, sessao, e)
+    os.utime(onde / "soma.c", (passou + 60, passou + 60))
+    assert rendu._mexida(ctx, sessao, e)
 
 
 def test_os_iniciais_que_faltam_e_nunca_por_cima(abre_ctx, pasta):

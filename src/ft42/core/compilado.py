@@ -15,12 +15,15 @@ from .corretor import mal_configurado
 from .idioma import L
 from .verdict import Fault, Finding, Severity
 
-_LINHA = re.compile(r"^(?:.*/)?([^/:\s]+):(\d+):\d+: "
+_LINHA = re.compile(r"^(?:.*/)?([^/:\s]+):(\d+:\d+): "
                     r"(?:fatal )?(error|note|warning): (.*)$")
 _POR_LIGAR = re.compile(
     r"undefined reference to [`'\"](\w+)|\"_(\w+)\", referenced from")
 _REPETIDO = re.compile(
     r"multiple definition of [`'\"](\w+)|duplicate symbol '_?(\w+)'")
+#: The note of an error that says the same thing had been said before.
+_JA_DITO = re.compile(r"\b(?:previous(?:ly)?|originally|first) "
+                      r"(?:\w+ )?(?:defin|declar)", re.IGNORECASE)
 _POR_ABRIR = re.compile(r"error: (?:'([^'\n]+)' file not found"
                         r"|([^:\n]+): No such file)")
 
@@ -150,26 +153,33 @@ def nao_liga(log: str) -> Finding:
 
 
 def nao_compila(log: str, flags: str, pedidos: tuple[str, ...] = (),
-                main_dado: bool = False) -> Finding:
+                main_dado: bool = False, inline: bool = False) -> Finding:
     """The answer does not compile. `pedidos` when there are several files,
-    `main_dado` when the exercise brings a `main.c`."""
+    `main_dado` when the exercise brings a `main.c`, `inline` when the answer
+    has that word."""
     if not log:
         return nao_terminou()
     if main_dado and any("main" in m.groups()
                          for m in _REPETIDO.finditer(log)):
         return _main_a_mais(log)
-    if len(pedidos) > 1 and (visto := _entre_ficheiros(log, pedidos)):
+    if len(pedidos) > 1 and (
+            visto := _entre_ficheiros(log, pedidos, inline)):
         return visto
     return Finding(
         severity=Severity.BLOCKER,
         title=L("O teu código não compila",
-                "Your code does not compile"),
+                "Your code does not compile",
+                "Ton code ne compile pas"),
         why=L(f"Com as flags do exame: {flags}",
-              f"With the exam flags: {flags}") + _no_main(log, pedidos),
+              f"With the exam flags: {flags}",
+              f"Avec les options de l'examen : {flags}")
+        + _no_main(log, pedidos),
         fix=L("Lê o primeiro erro do compilador; os outros costumam ser "
               "consequência dele.",
               "Read the compiler's first error; the others usually follow "
-              "from it."),
+              "from it.",
+              "Lis la première erreur du compilateur ; les autres en "
+              "découlent souvent."),
         evidence=log[:1500],
     )
 
@@ -213,7 +223,19 @@ def _no_main(log: str, pedidos: tuple[str, ...]) -> str:
         f"{nomes} : ce qu'il utilise doit y être déclaré.")
 
 
-def _entre_ficheiros(log: str, pedidos: tuple[str, ...]) -> Finding | None:
+def _inline() -> str:
+    """The one name that is written and that the linker does not find."""
+    return " " + L(
+        "Se já lá está como `inline`, escreve `static inline`: só com "
+        "`inline`, o programa não a encontra.",
+        "If it is already there as `inline`, write `static inline`: with "
+        "`inline` alone, the program does not find it.",
+        "Si elle y est déjà en `inline`, écris `static inline` : avec "
+        "`inline` seul, le programme ne la trouve pas.")
+
+
+def _entre_ficheiros(log: str, pedidos: tuple[str, ...],
+                     inline: bool) -> Finding | None:
     """What goes wrong between files, and never inside one."""
     if (sem_guarda := _sem_guarda(log, pedidos)):
         return sem_guarda
@@ -255,7 +277,8 @@ def _entre_ficheiros(log: str, pedidos: tuple[str, ...]) -> Finding | None:
                   "Write it in one of them, with the statement's name and "
                   "without `static`.",
                   "Écris-la dans l'un d'eux, avec le nom de l'énoncé et sans "
-                  "`static`."),
+                  "`static`.")
+            + (_inline() if inline else ""),
             evidence=log[:600])
     if (m := _REPETIDO.search(log)):
         nome = m[1] or m[2]
@@ -283,8 +306,11 @@ def _entre_ficheiros(log: str, pedidos: tuple[str, ...]) -> Finding | None:
 def _sem_guarda(log: str, pedidos: tuple[str, ...]) -> Finding | None:
     """A header the compiler read twice in the same file.
 
-    It is seen by the place, and not by the words: an error in the header whose
-    note points at the very same line is that line against itself.
+    It is an error in the header whose note says that it was already declared,
+    at the very same place, column included: that place against itself. In
+    `poe(t_no *a, int a)` the columns differ; and other errors have a note at
+    their own place, such as the `#include` that is missing, that says
+    something else.
     """
     erro = None
     for linha in log.splitlines():
@@ -295,9 +321,9 @@ def _sem_guarda(log: str, pedidos: tuple[str, ...]) -> Finding | None:
             erro = m if m[1].endswith(".h") and m[1] in pedidos else None
         #: clang sees by itself a guard with two different names.
         if erro and ("-Wheader-guard" in erro[4] or m[3] == "note" and (
-                (m[1], m[2]) == (erro[1], erro[2])
+                (m[1], m[2]) == (erro[1], erro[2]) and _JA_DITO.search(m[4])
                 or "unguarded header" in m[4])):
-            nome = erro[1]
+            nome, linha = erro[1], erro[2].split(":")[0]
             guarda = re.sub(r"\W", "_", nome).upper()
             return Finding(
                 severity=Severity.BLOCKER,
@@ -323,8 +349,8 @@ def _sem_guarda(log: str, pedidos: tuple[str, ...]) -> Finding | None:
                       f"`# define {guarda}`, avec le même nom sur les deux "
                       "lignes, et finis-le par `#endif`."),
                 file=nome,
-                line=int(erro[2]),
-                evidence=f"{nome}:{erro[2]}: {erro[4]}")
+                line=int(linha),
+                evidence=f"{nome}:{linha}: {erro[4]}")
     return None
 
 
@@ -335,13 +361,14 @@ def visivel_a_mais(nomes: list[str]) -> Finding:
         title=L(f"Visível fora do ficheiro sem precisar: {ditos}",
                 f"Visible outside its file for no reason: {ditos}",
                 f"Visible hors de son fichier sans raison : {ditos}"),
-        why=L("O resultado está certo, mas o enunciado não pede este nome, e "
-              "sem `static` qualquer outro ficheiro do programa o vê. Dois "
+        why=L("O resultado está certo, mas nenhum outro ficheiro usa este "
+              "nome, e sem `static` qualquer outro ficheiro do programa o vê. Dois "
               "ficheiros com o mesmo nome visível não ligam.",
-              "The result is right, but the statement does not ask for this "
+              "The result is right, but no other file uses this "
               "name, and without `static` every other file of the program sees "
               "it. Two files with the same visible name do not link.",
-              "Le résultat est juste, mais l'énoncé ne demande pas ce nom, et "
+              "Le résultat est juste, mais aucun autre fichier n'utilise ce "
+              "nom, et "
               "sans `static` tous les autres fichiers du programme le voient. "
               "Deux fichiers avec le même nom visible ne se lient pas."),
         fix=L(f"Escreve `static` antes de {ditos}, no `.c` que o usa.",
