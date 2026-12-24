@@ -7,6 +7,7 @@ call cut in half, left the student with nothing to try.
 from __future__ import annotations
 
 import ast
+import itertools
 import json
 import re
 import shutil
@@ -15,7 +16,8 @@ import pytest
 
 from ft42 import app, prova
 from ft42.core import chamada, exames, idioma
-from ft42.core.pyex import PyRunner
+from ft42.core.curriculum import Level
+from ft42.core.pyex import PyCase, PyExercise, PyRunner
 from ft42.ui import screens
 from ft42.ui.screen import Palette
 from terminal24 import desenha
@@ -44,7 +46,7 @@ def um(casa, monkeypatch, tmp_path):  # noqa: F811
         antes = re.sub(r"signature = .*", 'signature = "def dobro(*n):"', antes)
         (pasta / "rank03.toml").write_text(
             texto.split("\n[[exercise]]", 1)[0] + "\n[[exercise]]" + antes
-            + f"[[exercise.case]]\ncall = {json.dumps(call)}\n\n"
+            + f"[[exercise.case]]\ncall = {json.dumps(call, ensure_ascii=False)}\n\n"
             + "\n[[exercise]]" + resto)
         for outro in PACK.iterdir():
             if outro.name != "rank03.toml":
@@ -60,7 +62,7 @@ def um(casa, monkeypatch, tmp_path):  # noqa: F811
         ctx.close()
 
 
-def falha(ctx, e, modo: str, corpo: str):
+def falha(ctx, e, modo: str, corpo: str, **tamanho):
     """The first screen after a wrong answer, with nothing else pressed."""
     if modo == "exame":
         prova.Prova.comeca(ctx, ctx.pasta, "03", 180)
@@ -74,7 +76,7 @@ def falha(ctx, e, modo: str, corpo: str):
     alvo = ecra._alvo(ctx)
     alvo.parent.mkdir(parents=True, exist_ok=True)
     alvo.write_text(f"def dobro(*n):\n    return {corpo}\n")
-    return desenha(ctx, ecra, [""])[-1]
+    return desenha(ctx, ecra, [""], **tamanho)[-1]
 
 
 def campo(vt, rotulos, nome: str) -> str:
@@ -115,6 +117,64 @@ def test_a_chamada_e_os_dois_valores_no_primeiro_ecra(um, modo, lang, call):
     assert eval(chama, {"dobro": lambda *n: n}) == dado
     assert ast.literal_eval(quer) == dado[0]
     assert ast.literal_eval(veio) == [*dado[0][:-1], "x"]
+
+
+LARGAS = "dobro(['日本語のとても長い文字列です、改行なし', '🙂🙂🙂🙂🙂🙂', 'fim'], '東京', '大阪')"
+
+
+def inteira(vt, nome: str) -> str:
+    """The text of a name, from the card or, if it is cut there, from below."""
+    def le(linha: int, coluna: int) -> str:
+        dito = [vt.linhas()[linha][coluna:]]
+        for outra in vt.linhas()[linha + 1:]:
+            if outra[:coluna].strip() or not outra.strip():
+                break
+            dito.append(outra[coluna:])
+        return "\n".join(dito).strip()
+
+    linhas = vt.linhas()
+    em_baixo = [i for i, x in enumerate(linhas) if x.strip() == f"{nome}:"]
+    if em_baixo:
+        n = em_baixo[0]
+        return "\n".join(x[6:] for x in itertools.takewhile(
+            lambda x: x.startswith("      "), linhas[n + 1:]))
+    no_cartao = [i for i, x in enumerate(linhas) if x.startswith(f"   {nome} ")]
+    assert no_cartao, "\n".join(linhas[3:40])
+    return le(no_cartao[0], 12)
+
+
+@pytest.mark.parametrize("cols", [40, 60, 80])
+@pytest.mark.parametrize("call", [
+    *CHAMADAS, LARGAS, "dobro(['Ana  de  Sousa', 'Rui  Paz', 'Eva'], 8)"])
+def test_em_qualquer_largura_le_se_inteira(um, cols, call):
+    """The rows are many, to see what a person sees by scrolling."""
+    ctx, e = um(call)
+    vt = falha(ctx, e, "exame", "[*n[0][:-1], 'x']", cols=cols, rows=150)
+    assert vt.rolou == 0
+    dado = eval(call, {"dobro": lambda *n: n})
+    if vt.onde(f" ✘ {call} devolveu"):
+        return
+    chama, quer, veio = (inteira(vt, r) for r in ROTULOS["pt"])
+    assert eval(chama, {"dobro": lambda *n: n}) == dado
+    assert ast.literal_eval(quer) == dado[0]
+    assert ast.literal_eval(veio) == [*dado[0][:-1], "x"]
+
+
+@pytest.mark.parametrize("quer, veio, dito", [
+    ("(1, 3)", "('mal', (1, 3))", "Em `resultado[0]` pede-se `int` e vem `str`."),
+    ("[[1], [2, 3]]", "[[1], [2, None]]",
+     "Em `resultado[1][1]` pede-se `int` e vem `None`."),
+    ("[1, 2]", "[1, 2.0]", "Em `resultado[1]`: O valor está certo"),
+    ("1", "'1'", "Pede-se um valor do tipo `int` e a função devolve `str`."),
+    ("1", "None", "`None` é o que o Python devolve"),
+])
+def test_o_tipo_diz_se_do_sitio_onde_difere(quer, veio, dito):
+    ex = PyExercise(
+        id="python/999", title="t", level=Level.BASE, statement="s",
+        solution=f"def f():\n    return {quer}\n", filename="f.py",
+        signature="def f() -> list[int]:", cases=(PyCase(call="f()"),))
+    r = PyRunner(ex).check(f"def f():\n    return {veio}\n")
+    assert r.findings[0].why.startswith(dito)
 
 
 def test_o_que_cabe_no_titulo_fica_no_titulo(um):

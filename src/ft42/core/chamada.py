@@ -63,16 +63,15 @@ from .verdict import CHAMADA, Fault, Finding, Severity, comparacao
 PRAZO_DE_LER = 3.0
 #: Loose statements skipped one by one before skipping all of them.
 SALTOS = 3
-#: A title is one line of an 80-column screen. What does not fit goes whole to
-#: the evidence: the call and the two values, one under the other, in lines that
-#: still have room for their name on the left.
+#: A title is one line of an 80-column screen. What does not fit goes to the
+#: evidence, the call and the two values, and the screen breaks them in lines.
 CABE_NO_TITULO = 75
 CABE_A_CHAMADA = 60
 CABE_O_VALOR = 40
-LARGURA = 66
-#: Lines of a call, and of each value, that leave the card in the first screen.
-LINHAS_DA_CHAMADA = 6
-LINHAS_DO_VALOR = 3
+#: Letters of a value before it is cut around the difference, and of a call
+#: before it is one nobody will copy.
+CABE_NA_PROVA = 196
+CABE_DA_CHAMADA = 10_000
 
 
 # ---------------------------------------------------------------------------
@@ -380,10 +379,10 @@ def _sequencias(a: list, b: list, pede: frozenset[str]) -> str | None:
     x, y = a[-1], b[-1]
     if len(x) != len(y):
         return ""
-    for um, outro in zip(x, y):
+    for i, (um, outro) in enumerate(zip(x, y)):
         porque = compara(um, outro, pede)
         if porque is not None:
-            return porque
+            return _la_dentro(i, um, outro, porque)
     if a[0] == b[0]:
         return None
     pedido_ = {"l": {"list"}, "t": {"tuple"}, "g": {"iterator", "generator"}}
@@ -397,6 +396,23 @@ def _sequencias(a: list, b: list, pede: frozenset[str]) -> str | None:
              f"signature asks for `{quer}`.",
              f"Les éléments sont justes, mais ils sont dans un `{veio}` et la "
              f"signature demande `{quer}`.")
+
+
+def _la_dentro(i: int, um: list, outro: list, porque: str) -> str:
+    """The reason, with the place: `resultado[0]`. Said of the whole result, «it
+    should be an `int`» was false."""
+    nome = L("resultado", "result", "résultat")
+    if f"`{nome}[" in porque:   # from further inside
+        return porque.replace(f"`{nome}[", f"`{nome}[{i}][", 1)
+    if not porque:
+        return ""
+    if porque == _outro_tipo(um, outro):
+        quer, veio = _tipo(um), _tipo(outro)
+        return L(f"Em `{nome}[{i}]` pede-se `{quer}` e vem `{veio}`.",
+                 f"At `{nome}[{i}]` it should be `{quer}` and it is `{veio}`.",
+                 f"À `{nome}[{i}]` il faut `{quer}` et il y a `{veio}`.")
+    return L(f"Em `{nome}[{i}]`: ", f"At `{nome}[{i}]`: ",
+             f"À `{nome}[{i}]` : ") + porque
 
 
 def _casam(a: list, b: list, pede: frozenset[str]) -> bool:
@@ -554,34 +570,46 @@ def titulo_da_chamada(call: str) -> str:
     return f"{nome[0]}(…)" if nome else _curta(call, CABE_A_CHAMADA)
 
 
-def em_linhas(codigo: str, largura: int = LARGURA) -> list[str]:
+def em_linhas(codigo: str, largura: int,
+              mede: Callable[[str], int] = len) -> list[str]:
     """`codigo` in lines that, pasted together, are still the same Python.
 
     It only breaks inside brackets, after a comma if it can, and a text longer
-    than a line becomes several, `'one ' 'two'`, which Python joins.
+    than a line becomes several, `'one ' 'two'`, which Python joins. `mede` says
+    how many columns a text takes: a Japanese letter takes two.
     """
     try:
-        pedacos = _pedacos(codigo, largura)
+        pedacos = _pedacos(codigo, largura, mede)
     except (tokenize.TokenError, SyntaxError, ValueError):
-        return [codigo[i:i + largura] for i in range(0, len(codigo), largura)]
+        return _fatias(codigo, largura, mede)
     linhas = [""]
     for pedaco, nova in pedacos:
-        if nova and len((linhas[-1] + pedaco).rstrip()) > largura:
+        if nova and mede((linhas[-1] + pedaco).rstrip()) > largura:
             linhas[-1] = linhas[-1].rstrip()
             linhas.append(pedaco.lstrip())
         else:
             linhas[-1] += pedaco
     #: Nowhere to break, as in a value that is one long text.
-    return [linha[i:i + largura] for linha in linhas
-            for i in range(0, max(len(linha), 1), largura)]
+    return [fatia for linha in linhas
+            for fatia in _fatias(linha.rstrip(), largura, mede)]
 
 
-def _pedacos(codigo: str, largura: int) -> list[tuple[str, bool]]:
+def _fatias(texto: str, largura: int, mede: Callable[[str], int]) -> list[str]:
+    fatias = [""]
+    for letra in texto:
+        if fatias[-1] and mede(fatias[-1] + letra) > largura:
+            fatias.append("")
+        fatias[-1] += letra
+    return fatias
+
+
+def _pedacos(codigo: str, largura: int,
+             mede: Callable[[str], int]) -> list[tuple[str, bool]]:
     """The pieces no line breaks, and whether one may start before each."""
-    if "\n" in codigo:
-        raise ValueError
     pedacos: list[tuple[str, bool]] = []
     fundo, fim, junta = 0, 0, ""
+    #: A long text leaves room for the brackets around it.
+    do_texto = max(largura - 8, 12)
     for t in tokenize.generate_tokens(io.StringIO(codigo).readline):
         if t.type in (tokenize.NEWLINE, tokenize.ENDMARKER):
             continue
@@ -589,10 +617,10 @@ def _pedacos(codigo: str, largura: int) -> list[tuple[str, bool]]:
             raise ValueError
         texto, espaco = t.string, codigo[fim:t.start[1]]
         fim = t.end[1]
-        if fundo and t.type == tokenize.STRING and len(texto) > largura - 8:
+        if fundo and t.type == tokenize.STRING and mede(texto) > do_texto:
             if junta:
                 pedacos.append((junta, True))
-            pedacos += _texto_partido(texto, largura - 8)
+            pedacos += _texto_partido(texto, do_texto, mede)
             junta = ""
             continue
         junta += espaco + texto
@@ -607,50 +635,50 @@ def _pedacos(codigo: str, largura: int) -> list[tuple[str, bool]]:
     return [*pedacos, (junta, bool(pedacos) and junta[:1] not in ")]}")]
 
 
-def _texto_partido(literal: str, largura: int) -> list[tuple[str, bool]]:
+def _texto_partido(literal: str, largura: int,
+                   mede: Callable[[str], int]) -> list[tuple[str, bool]]:
     valor, partes = ast.literal_eval(literal), []
     while valor:
         n = min(len(valor), largura)
-        while len(repr(valor[:n])) > largura:
+        while n > 1 and mede(repr(valor[:n])) > largura:
             n -= 1
         partes.append((repr(valor[:n]), True))
         valor = valor[n:]
     return partes
 
 
-def _valores_em_linhas(quer: str, veio: str) -> tuple[list[str], list[str]]:
+def _so_a_volta(quer: str, veio: str) -> tuple[str, str]:
     """The two values whole; if one is really long, both around the first
     difference."""
-    um, outro = em_linhas(quer), em_linhas(veio)
-    if max(len(um), len(outro)) <= LINHAS_DO_VALOR:
-        return um, outro
+    if max(len(quer), len(veio)) <= CABE_NA_PROVA:
+        return quer, veio
     i, fim = 0, min(len(quer), len(veio))
     while i < fim and quer[i] == veio[i]:
         i += 1
-    cabe = LARGURA * LINHAS_DO_VALOR - 2
-    inicio = max(0, i - LARGURA) if i > cabe - LARGURA else 0
+    antes = CABE_NA_PROVA // 3
+    inicio = i - antes if i > CABE_NA_PROVA - antes else 0
 
-    def corta(texto: str) -> list[str]:
-        visto = (("…" if inicio else "") + texto[inicio:inicio + cabe]
-                 + ("…" if inicio + cabe < len(texto) else ""))
-        return [visto[n:n + LARGURA] for n in range(0, len(visto), LARGURA)]
+    def corta(texto: str) -> str:
+        return (("…" if inicio else "") + texto[inicio:inicio + CABE_NA_PROVA]
+                + ("…" if inicio + CABE_NA_PROVA < len(texto) else ""))
     return corta(quer), corta(veio)
 
 
 def com_a_chamada(achado: Finding, call: str) -> Finding:
-    """The finding with the call in the evidence, if the title has not got it
-    whole."""
-    if titulo_da_chamada(call) == call.strip() or CHAMADA in achado.evidence:
+    """The finding with the call in the evidence, for the screen that has no
+    room for the title."""
+    if CHAMADA in achado.evidence:
         return achado
     return replace(achado, evidence=_a_chamada(call) + achado.evidence)
 
 
 def _a_chamada(call: str) -> str:
     call = call.strip()
-    linhas = call.splitlines() if "\n" in call else em_linhas(call)
-    if len(linhas) > LINHAS_DA_CHAMADA:
-        linhas[LINHAS_DA_CHAMADA - 1:] = ["…"]
-    return CHAMADA + "\n".join(linhas) + "\n\n"
+    if "\n" in call:
+        call = ast.unparse(ast.parse(call, mode="eval"))
+    if len(call) > CABE_DA_CHAMADA:
+        call = call[:CABE_DA_CHAMADA] + "…"
+    return f"{CHAMADA}{call}\n\n"
 
 
 def _antes(setup: str) -> str:
@@ -689,16 +717,15 @@ def valor_diferente(call: str, setup: str, ficheiro: str, esperado: list,
                  "The value the function returns is not the one the statement "
                  "asks for.",
                  "La valeur renvoyée n'est pas celle que demande l'énoncé.")
+    um, outro = _so_a_volta(quer, veio)
+    prova = (f"{prova}\n" if prova else "") + _a_chamada(call) \
+        + f"esperado:\n{um}\n--- obtido:\n{outro}"
     if len(titulo) > CABE_NO_TITULO or chamada != call.strip():
         titulo = L(f"{chamada} devolveu outro valor",
                    f"{chamada} returned another value",
                    f"{chamada} a renvoyé une autre valeur")
         #: With the two values in sight there is nothing else to say.
         generico = ""
-        um, outro = _valores_em_linhas(quer, veio)
-        prova = (f"{prova}\n" if prova else "") + _a_chamada(call) \
-            + "esperado:\n" + "\n".join(um) + "\n--- obtido:\n" \
-            + "\n".join(outro)
     return Finding(
         severity=Severity.FAIL, title=titulo,
         why=porque or generico,

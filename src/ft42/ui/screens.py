@@ -21,6 +21,7 @@ from pathlib import Path
 
 from .. import rendu, trabalho
 from ..core import jail, ranks
+from ..core.chamada import em_linhas
 from ..core.gravar import NaoSeLe, le, le_texto
 from ..core.idioma import L
 from ..core.trilhos import do_id
@@ -2133,10 +2134,9 @@ def _primeiro_erro(finding, largura: int) -> list[str]:
     compiler's error or the reason, whichever this finding has. A call too long
     for the title goes first, whole, and then the two values.
     """
-    chamada, resto = separa_chamada(finding.evidence)
-    if chamada:
-        return _a_chamada_e_o_resto(
-            chamada, dataclasses.replace(finding, evidence=resto), largura)
+    call, finding = _separa(finding, largura)
+    if call:
+        return _a_chamada_e_o_resto(call, finding, largura)
     prova = torna_visivel(finding.evidence)
     contexto, comparou, obtido = prova.partition("--- obtido:")
     if comparou:
@@ -2178,24 +2178,67 @@ def _primeiro_erro(finding, largura: int) -> list[str]:
     return porque
 
 
-def _a_chamada_e_o_resto(chamada: list[str], finding,
-                         largura: int) -> list[str]:
-    """Under each other, with the names on the left. The lines are already cut
-    where they can be copied: here they are only written."""
-    def bloco(nome: str, linhas: list[str]) -> list[str]:
-        return [truncate((nome if n == 0 else " " * len(nome)) + linha, largura)
-                for n, linha in enumerate(linhas)]
+def _separa(finding, largura: int):
+    """The call, and the finding without it. Without the values too, when the
+    title is one line of this screen and has the three."""
+    call, resto = separa_chamada(finding.evidence)
+    if not call:
+        return "", finding
+    contexto, comparou, valores = resto.partition("esperado:")
+    if display_width(torna_visivel(finding.title)) <= largura and all(
+            dito.strip("\n") in finding.title
+            for dito in (call, *valores.partition("--- obtido:")[::2])):
+        call, resto = "", contexto if comparou else resto
+    return torna_visivel(call), dataclasses.replace(finding, evidence=resto)
 
-    vistas = bloco(L("chamada  ", "call     ", "appel    "),
-                   torna_visivel("\n".join(chamada)).split("\n"))
+
+def _blocos(call: str, finding, largura: int) -> list[tuple[str, list[str]]]:
+    """The call and the two values, each with its name, in lines of this screen
+    that can still be copied."""
+    nomes = [L("chamada", "call", "appel"), L("esperado", "expected", "attendu"),
+             L("obtido", "got", "obtenu")]
     quis, comparou, veio = torna_visivel(
         finding.evidence.partition("esperado:")[2]).partition("--- obtido:")
-    if not comparou:
+    textos = [call] + ([quis.strip("\n"), veio.strip("\n")] if comparou else [])
+    return [(nome, [parte for linha in texto.split("\n")
+                    for parte in em_linhas(linha, largura, display_width)])
+            for nome, texto in zip(nomes, textos)]
+
+
+#: What a call and each value may take of the card, on the left and in height.
+_NOME_NO_CARTAO = 9
+_LINHAS_NO_CARTAO = {0: 6, 1: 3, 2: 3}
+
+
+def _no_cartao(blocos: list[tuple[str, list[str]]]) -> list[str] | None:
+    """The blocks for the card, or `None` if they do not all fit whole."""
+    if any(len(linhas) > _LINHAS_NO_CARTAO[n]
+           for n, (_, linhas) in enumerate(blocos)):
+        return None
+    return [(nome if n == 0 else "").ljust(_NOME_NO_CARTAO) + linha
+            for nome, linhas in blocos for n, linha in enumerate(linhas)]
+
+
+def _a_chamada_e_o_resto(call: str, finding, largura: int) -> list[str]:
+    blocos = _blocos(call, finding, largura - _NOME_NO_CARTAO)
+    vistas = _no_cartao(blocos)
+    if vistas is None:
+        #: Whole below, under the card; here, the start of the call and the
+        #: lines where the values part ways.
+        difere = next((n for n, (a, b) in enumerate(zip(
+            blocos[1][1], blocos[2][1])) if a != b), 0) \
+            if len(blocos) > 1 else 0
+        vistas = []
+        for n, (nome, linhas) in enumerate(blocos):
+            cabe = _LINHAS_NO_CARTAO[n]
+            de = max(0, min(difere - 1, len(linhas) - cabe)) if n else 0
+            corte = linhas[de:de + cabe]
+            if de + cabe < len(linhas):
+                corte[-1] = truncate(corte[-1] + " …", largura - _NOME_NO_CARTAO)
+            vistas += [(nome if i == 0 else "").ljust(_NOME_NO_CARTAO) + linha
+                       for i, linha in enumerate(corte)]
+    if len(blocos) == 1:
         return vistas + _primeiro_erro(finding, largura)
-    vistas += bloco(L("esperado ", "expected ", "attendu  "),
-                    quis.strip("\n").split("\n")[:3])
-    vistas += bloco(L("obtido   ", "got      ", "obtenu   "),
-                    veio.strip("\n").split("\n")[:3])
     return vistas + (_em_linhas(torna_visivel(finding.why), largura)
                      if finding.why else [])
 
@@ -2219,8 +2262,7 @@ def _draw_report(ctx, canvas: Canvas, report: Report,
     for finding in report.sorted_findings():
         nome = torna_visivel(finding.title)
         cartao = [] if titulo else _primeiro_erro(finding, canvas.width - 3)
-        chamada, resto = separa_chamada(finding.evidence)
-        finding = dataclasses.replace(finding, evidence=resto)
+        call, finding = _separa(finding, canvas.width - 3)
 
         def dito(texto: str, no_cartao=" ".join(" ".join(cartao).split())
                  ) -> bool:
@@ -2241,10 +2283,14 @@ def _draw_report(ctx, canvas: Canvas, report: Report,
             for line in reflow(torna_visivel(finding.fix), canvas.width,
                                "    "):
                 canvas.raw(line)
-        if chamada and not cartao:
+        no_cartao = bool(cartao) and call and _no_cartao(_blocos(
+            call, finding, canvas.width - 3 - _NOME_NO_CARTAO)) is not None
+        blocos = _blocos(call, finding, canvas.width - 7) \
+            if call and not no_cartao else []
+        if blocos:
             canvas.raw("    " + ctx.palette.grey(L("chamada:", "call:",
                                                    "appel :")))
-            for line in torna_visivel("\n".join(chamada)).split("\n"):
+            for line in blocos[0][1]:
                 canvas.raw("      " + line)
         if "--- obtido:" in finding.evidence:
             #: The evidence carries a program's output: the escape sequences are
@@ -2265,15 +2311,19 @@ def _draw_report(ctx, canvas: Canvas, report: Report,
                     linha.split(maxsplit=1)[1:] for linha in cartao] == [
                     [p.strip()] for p in um_so]:
                 break  # one line each, and the two are in the card, whole
-            if chamada and cartao:
-                break  # the card has the call and the two values
+            if no_cartao:
+                break  # the card has the call and the two values, whole
+            if blocos:
+                expected, got = ("\n".join(b[1]) for b in blocos[1:])
+            #: Of a call, all: it was already cut to what matters.
+            limite = None if blocos else 5
             canvas.raw("    " + ctx.palette.grey(L("esperado:", "expected:",
                                                    "attendu :")))
-            for line in expected.replace("esperado:", "").strip().splitlines()[:5]:
+            for line in expected.replace("esperado:", "").strip().splitlines()[:limite]:
                 canvas.raw("      " + ctx.palette.green(line))
             canvas.raw("    " + ctx.palette.grey(L("obtido:", "got:",
                                                    "obtenu :")))
-            shown = got.strip().splitlines()[:5] or [L("(nada)", "(nothing)",
+            shown = got.strip().splitlines()[:limite] or [L("(nada)", "(nothing)",
                                                        "(rien)")]
             for line in shown:
                 canvas.raw("      " + ctx.palette.red(line))
