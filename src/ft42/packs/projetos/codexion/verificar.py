@@ -30,14 +30,17 @@ import re
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass, field
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
 
 from ft42.core import jail, runner  # noqa: E402
 from ft42.core.idioma import L  # noqa: E402
-from ft42.core.verdict import Fault, Finding, Severity  # noqa: E402
+from ft42.core.verdict import Finding, Severity  # noqa: E402
 
 LINHA = re.compile(r"^(\d+) (\d+) (has taken a dongle|is compiling|"
                    r"is debugging|is refactoring|burned out)$")
@@ -52,6 +55,15 @@ ATRASO_BURNOUT = 10
 #: aviso, depois disso é falha. Um monitor certo verifica de milissegundo em
 #: milissegundo e fica muito longe disto.
 FOLGA_BURNOUT = 10
+
+#: How often a run is made before a timing fault is the student's: a busy
+#: machine does not repeat itself, a program that is always late does.
+CORRIDAS = 3
+
+#: Valgrind keeps a shadow of the memory it watches, so the normal limit is
+#: tight for it. Measured: the reference runs in 1 GiB.
+MEMORIA_VALGRIND = 2 * 1024 ** 3
+PRAZO_VALGRIND = 120
 
 
 @dataclass
@@ -70,6 +82,8 @@ class Corrida:
     terminou: bool = True
     codigo: int | None = 0
     stderr: str = ""
+    soluco: float = 0
+    """The longest the machine kept ft42 itself waiting during the run (ms)."""
 
     @property
     def n(self) -> int:
@@ -93,15 +107,43 @@ class Corrida:
         return lista
 
 
+class _Soluco:
+    """Measures the machine while a program runs.
+
+    A thread sleeps 1 ms at a time and keeps the longest it overslept: when
+    ft42 is left waiting, so is the student's program.
+    """
+
+    def __init__(self) -> None:
+        self.pior = 0.0
+        self._fim = threading.Event()
+        self._thread = threading.Thread(target=self._mede, daemon=True)
+
+    def _mede(self) -> None:
+        while not self._fim.is_set():
+            antes = time.monotonic()
+            time.sleep(0.001)
+            self.pior = max(self.pior, (time.monotonic() - antes) * 1000 - 1)
+
+    def __enter__(self) -> "_Soluco":
+        self._thread.start()
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self._fim.set()
+        self._thread.join()
+
+
 def correr(binario: Path, args: list[str], timeout: float = 20) -> Corrida:
     script = binario.parent / f".ft42-{binario.name}.sh"
     script.write_text(f'exec "{binario}" "$@"\n')
     argv, env = jail.build_command(script, binario.parent, tuple(args))
-    r = runner.run(argv, cwd=binario.parent, timeout=timeout, env=env,
-                   limpo=True)
+    with _Soluco() as maquina:
+        r = runner.run(argv, cwd=binario.parent, timeout=timeout, env=env,
+                       limpo=True)
     corrida = Corrida(args=args, terminou=not r.timed_out,
                       codigo=getattr(r, "returncode", None),
-                      stderr=r.stderr)
+                      stderr=r.stderr, soluco=maquina.pior)
     for linha in r.stdout.splitlines():
         m = LINHA.match(linha)
         if m:
@@ -193,8 +235,13 @@ def _dois_dongles(c: Corrida) -> list[Finding]:
 
 def _vizinhos(c: Corrida, cooldown: int) -> list[Finding]:
     """Vizinhos nunca compilam juntos, e respeitam o cooldown."""
+    return _vizinhos_ms(c, cooldown)[0]
+
+
+def _vizinhos_ms(c: Corrida, cooldown: int) -> tuple[list[Finding], float]:
+    """`_vizinhos`, and by how many ms the rule was broken."""
     if c.n < 2:
-        return []
+        return [], 0
     achados: list[Finding] = []
     pares = {tuple(sorted((i, i % c.n + 1))) for i in range(1, c.n + 1)}
     for a, b in sorted(pares):
@@ -225,7 +272,7 @@ def _vizinhos(c: Corrida, cooldown: int) -> list[Finding]:
                                   "until compiling is done."),
                             evidence=_excerto(c, sx),
                         ))
-                        return achados
+                        return achados, fx - sy
                 #: Cooldown: a primeira compilação de y depois de x largar.
                 depois = [sy for sy, _ in comp_y if sy >= fx - FOLGA]
                 if cooldown and depois:
@@ -251,15 +298,20 @@ def _vizinhos(c: Corrida, cooldown: int) -> list[Finding]:
                                   "grant it before then."),
                             evidence=_excerto(c, fx),
                         ))
-                        return achados
-    return achados
+                        return achados, cooldown - (sy - fx)
+    return achados, 0
 
 
 def _burnout_a_tempo(c: Corrida, burnout: int) -> list[Finding]:
+    return _burnout_ms(c, burnout)[0]
+
+
+def _burnout_ms(c: Corrida, burnout: int) -> tuple[list[Finding], float]:
+    """`_burnout_a_tempo`, and how far from its time the burnout was."""
     achados: list[Finding] = []
     mortes = c.burnouts
     if not mortes:
-        return achados
+        return achados, 0
     morte = mortes[0]
     inicios = [s for s, _ in c.compilacoes(morte.coder) if s <= morte.t]
     desde = inicios[-1] if inicios else 0
@@ -319,12 +371,123 @@ def _burnout_a_tempo(c: Corrida, burnout: int) -> list[Finding]:
                   "After logging the burnout, write no more lines."),
             evidence=_excerto(c, morte.t),
         ))
-    return achados
+    return achados, abs(atraso)
+
+
+def _sem_tempos(c: Corrida) -> list[Finding]:
+    """What no busy machine explains: one run is enough."""
+    return _formato(c) + _coders_validos(c) + _dois_dongles(c)
 
 
 def _geral(c: Corrida, burnout: int, cooldown: int) -> list[Finding]:
-    return (_formato(c) + _coders_validos(c) + _dois_dongles(c)
-            + _vizinhos(c, cooldown) + _burnout_a_tempo(c, burnout))
+    """Everything that is asked of any run, in a single one."""
+    return (_sem_tempos(c) + _vizinhos(c, cooldown)
+            + _burnout_a_tempo(c, burnout))
+
+
+#: What depends on measured times, by kind: the findings, and how many ms the
+#: machine would have had to steal for a right program to look like that (0 when
+#: the fault is not a number of ms: somebody burns out, or nobody does).
+Tempos = dict[str, tuple[list[Finding], float]]
+
+
+def _mediu(c: Corrida, ms: float) -> bool:
+    """Whether a fault of `ms` in this run cannot be the machine's.
+
+    The machine was as quiet as the subject's 10 ms ask, or the fault is far
+    bigger than what it can explain. One late line may be several waits in a
+    row: the thread's, and that of whoever held the mutex it needed.
+    """
+    return 3 * c.soluco < max(ms, 3 * ATRASO_BURNOUT)
+
+
+def _tempos(c: Corrida, fixos: list[Finding]) -> Tempos:
+    """Neighbours and the burnout's time, in any scenario.
+
+    Without a mutex two neighbours share most of a compile, and only some of
+    the runs show it. That much is no late line: one run is enough, and it
+    goes to `fixos`.
+    """
+    juntos, ms = _vizinhos_ms(c, int(c.args[6]))
+    if juntos and ms >= int(c.args[2]) / 2 and _mediu(c, ms) \
+            and "cooldown" not in juntos[0].title:
+        fixos += juntos
+        juntos = []
+    return {"vizinhos": (juntos, ms),
+            "atraso": _burnout_ms(c, int(c.args[1]))}
+
+
+def _cenario(binario: Path, args: list[str], report,
+             ve: Callable[[Corrida], tuple[list[Finding], Tempos]],
+             rotulo: str = "") -> bool:
+    """Runs one scenario and reports it.
+
+    `ve` returns what one run is enough to say, and what depends on measured
+    times. A timing failure is the student's only when the same kind comes
+    back in every one of `CORRIDAS` runs, and at least one of them could be
+    measured (`_mediu`).
+    """
+    achados: list[Finding] = []
+    primeiros: Tempos = {}
+    repetidos: set[str] = set()
+    medidos: set[str] = set()
+    solucos: list[float] = []
+    while len(solucos) < CORRIDAS:
+        c = correr(binario, args)
+        solucos.append(c.soluco)
+        fixos, tempos = ve(c) if c.terminou else ([_nao_termina(c)], {})
+        #: The same fault of another run is not another fault.
+        ja = {re.sub(r"\d+", "#", a.title) for a in achados}
+        achados += [a for a in fixos if re.sub(r"\d+", "#", a.title) not in ja]
+        falham = {tipo for tipo, (lista, _) in tempos.items()
+                  if any(a.severity >= Severity.FAIL for a in lista)}
+        medidos |= {tipo for tipo in falham if _mediu(c, tempos[tipo][1])}
+        if len(solucos) == 1:
+            primeiros, repetidos = tempos, falham
+        else:
+            repetidos &= falham
+        if not repetidos or not c.terminou:
+            break
+
+    por_medir = False
+    for tipo, (lista, _) in primeiros.items():
+        for a in lista:
+            if a.severity < Severity.FAIL or tipo in repetidos & medidos:
+                achados.append(a)
+            elif tipo in repetidos:
+                por_medir = True
+            else:
+                n = len(solucos)
+                achados.append(replace(
+                    a, severity=Severity.WARN,
+                    title=a.title + L(
+                        f" (não em todas as {n} corridas: pode ser carga da "
+                        "máquina)",
+                        f" (not in all {n} runs: it may be machine load)",
+                        f" (pas dans les {n} exécutions : c'est peut-être la "
+                        "charge de la machine)")))
+    for a in achados:
+        report.add(a)
+    falhou = any(a.severity >= Severity.FAIL for a in achados)
+    if por_medir:
+        report.leave_out(
+            "program", L(f"os tempos de `{_cmd(args)}`",
+                         f"the timings of `{_cmd(args)}`",
+                         f"les temps de `{_cmd(args)}`"),
+            L("a máquina está demasiado ocupada para os medir: parou-me "
+              f"{min(solucos):.0f} ms ou mais em cada "
+              "corrida",
+              "the machine is too busy to measure them: it kept me waiting "
+              f"{min(solucos):.0f} ms or more in every run",
+              "la machine est trop occupée pour les mesurer : elle m'a fait "
+              f"attendre {min(solucos):.0f} ms ou plus à "
+              "chaque exécution"),
+            L("fecha o que estiver a gastar processador e avalia outra vez",
+              "close whatever is using the processor and evaluate again",
+              "ferme ce qui occupe le processeur et relance l'évaluation"))
+    if falhou or not por_medir:
+        _caso(report, _cmd(args) + rotulo, not falhou, achados)
+    return not falhou
 
 
 def _nao_termina(c: Corrida) -> Finding:
@@ -398,133 +561,137 @@ INVALIDOS = (
 def _sem_burnout(binario: Path, report) -> bool:
     ok = True
     for args in SEM_BURNOUT:
-        c = correr(binario, args)
-        uma_vez = False
-        if c.terminou and c.burnouts:
-            #: Um burnout com folga larga pode ser a máquina carregada. Um
-            #: erro de verdade (deadlock, starvation) repete-se; a carga não.
-            outra = correr(binario, args)
-            if outra.terminou and not outra.burnouts:
-                uma_vez = True
-        achados = [] if c.terminou else [_nao_termina(c)]
-        achados += _geral(c, int(args[1]), int(args[6]))
-        if c.terminou and c.burnouts:
-            m = c.burnouts[0]
-            vezes = (L(" (numa de duas corridas: pode ser carga da máquina)",
-                       " (in one of two runs: it may be machine load)")
-                     if uma_vez else "")
-            achados.append(Finding(
-                severity=Severity.WARN if uma_vez else Severity.FAIL,
-                title=L(f"`{_cmd(args)}`: o coder {m.coder} chega a burnout "
-                        f"aos {m.t} ms",
-                        f"`{_cmd(args)}`: coder {m.coder} burns out at "
-                        f"{m.t} ms") + vezes,
-                why=L("Com estes tempos há folga para todos: o ciclo é "
-                      f"{int(args[2]) + int(args[3]) + int(args[4])} ms e o "
-                      f"prazo {args[1]} ms. "
-                      + ("Com `edf`, o subject exige que ninguém fique sem "
-                         "dongles." if args[7] == "edf" else
-                         "Mesmo com `fifo`, a folga é larga."),
-                      "These timings leave room for everyone: the cycle is "
-                      f"{int(args[2]) + int(args[3]) + int(args[4])} ms and "
-                      f"the deadline {args[1]} ms. "
-                      + ("With `edf`, the subject requires that nobody is "
-                         "starved of dongles." if args[7] == "edf" else
-                         "Even with `fifo`, the margin is wide.")),
-                fix=L("Confere a fila de cada dongle: com `edf` serve primeiro "
-                      "quem tem o prazo mais cedo (`last_compile_start + "
-                      "time_to_burnout`).",
-                      "Check each dongle's queue: with `edf` it serves first "
-                      "whoever has the earliest deadline (`last_compile_start "
-                      "+ time_to_burnout`)."),
-                evidence=_excerto(c, m.t),
-            ))
-        elif c.terminou:
+        def ve(c: Corrida, args: list[str] = args):
+            fixos = _sem_tempos(c)
+            tempos = _tempos(c, fixos)
             pedidas = int(args[5])
             poucas = {k: len(c.compilacoes(k)) for k in range(1, c.n + 1)
                       if len(c.compilacoes(k)) < pedidas}
-            if poucas:
-                achados.append(Finding(
-                    severity=Severity.FAIL,
-                    title=L(f"`{_cmd(args)}` acaba antes de todos compilarem "
-                            f"{pedidas} vezes",
-                            f"`{_cmd(args)}` ends before everyone compiled "
-                            f"{pedidas} times"),
-                    why=L("Compilações por coder: " + ", ".join(
-                        f"{k}: {v}" for k, v in poucas.items()),
-                          "Compiles per coder: " + ", ".join(
-                        f"{k}: {v}" for k, v in poucas.items())),
-                    fix=L("A simulação só pára quando **todos** chegaram a "
-                          "`number_of_compiles_required`.",
-                          "The simulation stops only when **every** coder "
-                          "reached `number_of_compiles_required`."),
-                    evidence=_excerto(c),
-                ))
-        for a in achados:
-            report.add(a)
-        falhou = any(a.severity >= Severity.FAIL for a in achados)
-        ok = ok and not falhou
-        _caso(report, _cmd(args), not falhou, achados)
+            if c.burnouts:
+                tempos["burnout"] = ([_burnout_a_mais(c)], 0)
+            elif poucas:
+                fixos.append(_poucas_compilacoes(c, pedidas, poucas))
+            return fixos, tempos
+
+        ok = _cenario(binario, args, report, ve) and ok
     return ok
+
+
+def _burnout_a_mais(c: Corrida) -> Finding:
+    args, m = c.args, c.burnouts[0]
+    return Finding(
+        severity=Severity.FAIL,
+        title=L(f"`{_cmd(args)}`: o coder {m.coder} chega a burnout "
+                f"aos {m.t} ms",
+                f"`{_cmd(args)}`: coder {m.coder} burns out at "
+                f"{m.t} ms"),
+        why=L("Com estes tempos há folga para todos: o ciclo é "
+              f"{int(args[2]) + int(args[3]) + int(args[4])} ms e o "
+              f"prazo {args[1]} ms. "
+              + ("Com `edf`, o subject exige que ninguém fique sem "
+                 "dongles." if args[7] == "edf" else
+                 "Mesmo com `fifo`, a folga é larga."),
+              "These timings leave room for everyone: the cycle is "
+              f"{int(args[2]) + int(args[3]) + int(args[4])} ms and "
+              f"the deadline {args[1]} ms. "
+              + ("With `edf`, the subject requires that nobody is "
+                 "starved of dongles." if args[7] == "edf" else
+                 "Even with `fifo`, the margin is wide.")),
+        fix=L("Confere a fila de cada dongle: com `edf` serve primeiro "
+              "quem tem o prazo mais cedo (`last_compile_start + "
+              "time_to_burnout`).",
+              "Check each dongle's queue: with `edf` it serves first "
+              "whoever has the earliest deadline (`last_compile_start "
+              "+ time_to_burnout`)."),
+        evidence=_excerto(c, m.t),
+    )
+
+
+def _poucas_compilacoes(c: Corrida, pedidas: int,
+                        poucas: dict[int, int]) -> Finding:
+    args = c.args
+    return Finding(
+        severity=Severity.FAIL,
+        title=L(f"`{_cmd(args)}` acaba antes de todos compilarem "
+                f"{pedidas} vezes",
+                f"`{_cmd(args)}` ends before everyone compiled "
+                f"{pedidas} times"),
+        why=L("Compilações por coder: " + ", ".join(
+            f"{k}: {v}" for k, v in poucas.items()),
+              "Compiles per coder: " + ", ".join(
+            f"{k}: {v}" for k, v in poucas.items())),
+        fix=L("A simulação só pára quando **todos** chegaram a "
+              "`number_of_compiles_required`.",
+              "The simulation stops only when **every** coder "
+              "reached `number_of_compiles_required`."),
+        evidence=_excerto(c),
+    )
 
 
 def _com_burnout(binario: Path, report) -> bool:
     ok = True
     for args, quem in COM_BURNOUT:
-        c = correr(binario, args)
-        achados = [] if c.terminou else [_nao_termina(c)]
-        achados += _geral(c, int(args[1]), int(args[6]))
-        if c.terminou and not c.burnouts:
-            achados.append(Finding(
-                severity=Severity.FAIL,
-                title=L(f"`{_cmd(args)}`: ninguém chega a burnout",
-                        f"`{_cmd(args)}`: nobody burns out"),
-                why=(L("Um coder sozinho tem um dongle só: nunca compila, e "
-                       f"chega a burnout aos {args[1]} ms.",
-                       "A single coder has only one dongle: it never "
-                       f"compiles, and burns out at {args[1]} ms.")
-                     if quem == 1 else
-                     L(f"Com {args[1]} ms de prazo e {args[2]} ms a compilar, "
-                       "quem espera pelos vizinhos fica sem tempo.",
-                       f"With a {args[1]} ms deadline and {args[2]} ms of "
-                       "compiling, whoever waits for its neighbours runs "
-                       "out of time.")),
-                fix=L("Um thread monitor separado verifica os prazos e pára "
-                      "a simulação.",
-                      "A separate monitor thread checks the deadlines and "
-                      "stops the simulation."),
-                evidence=_excerto(c),
-            ))
-        if quem == 1 and any(e.acao == "is compiling" for e in c.eventos):
-            achados.append(Finding(
-                severity=Severity.FAIL,
-                title=L(f"`{_cmd(args)}`: um coder sozinho compila",
-                        f"`{_cmd(args)}`: a lone coder compiles"),
-                why=L("Com um coder há um dongle só na mesa, e compilar "
-                      "precisa de dois.",
-                      "With one coder there is a single dongle on the "
-                      "table, and compiling needs two."),
-                fix=L("Não uses o mesmo dongle como esquerdo e direito.",
-                      "Do not use the same dongle as left and right."),
-                evidence=_excerto(c),
-            ))
-        for a in achados:
-            report.add(a)
-        falhou = any(a.severity >= Severity.FAIL for a in achados)
-        ok = ok and not falhou
-        _caso(report, _cmd(args), not falhou, achados)
+        def ve(c: Corrida, args: list[str] = args, quem: int | None = quem):
+            fixos = _sem_tempos(c)
+            tempos = _tempos(c, fixos)
+            if not c.burnouts and quem == 1:
+                fixos.append(_ninguem_chega(c, quem))
+            elif not c.burnouts:
+                tempos["ninguem"] = ([_ninguem_chega(c, quem)], 0)
+            if quem == 1 and any(e.acao == "is compiling" for e in c.eventos):
+                fixos.append(_sozinho_compila(c))
+            return fixos, tempos
+
+        ok = _cenario(binario, args, report, ve) and ok
     return ok
 
 
+def _ninguem_chega(c: Corrida, quem: int | None) -> Finding:
+    args = c.args
+    return Finding(
+        severity=Severity.FAIL,
+        title=L(f"`{_cmd(args)}`: ninguém chega a burnout",
+                f"`{_cmd(args)}`: nobody burns out"),
+        why=(L("Um coder sozinho tem um dongle só: nunca compila, e "
+               f"chega a burnout aos {args[1]} ms.",
+               "A single coder has only one dongle: it never "
+               f"compiles, and burns out at {args[1]} ms.")
+             if quem == 1 else
+             L(f"Com {args[1]} ms de prazo e {args[2]} ms a compilar, "
+               "quem espera pelos vizinhos fica sem tempo.",
+               f"With a {args[1]} ms deadline and {args[2]} ms of "
+               "compiling, whoever waits for its neighbours runs "
+               "out of time.")),
+        fix=L("Um thread monitor separado verifica os prazos e pára "
+              "a simulação.",
+              "A separate monitor thread checks the deadlines and "
+              "stops the simulation."),
+        evidence=_excerto(c),
+    )
+
+
+def _sozinho_compila(c: Corrida) -> Finding:
+    args = c.args
+    return Finding(
+        severity=Severity.FAIL,
+        title=L(f"`{_cmd(args)}`: um coder sozinho compila",
+                f"`{_cmd(args)}`: a lone coder compiles"),
+        why=L("Com um coder há um dongle só na mesa, e compilar "
+              "precisa de dois.",
+              "With one coder there is a single dongle on the "
+              "table, and compiling needs two."),
+        fix=L("Não uses o mesmo dongle como esquerdo e direito.",
+              "Do not use the same dongle as left and right."),
+        evidence=_excerto(c),
+    )
+
+
 def _cooldown(binario: Path, report) -> bool:
-    c = correr(binario, COOLDOWN)
-    achados = [] if c.terminou else [_nao_termina(c)]
-    achados += _vizinhos(c, int(COOLDOWN[6]))
-    for a in achados:
-        report.add(a)
-    falhou = any(a.severity >= Severity.FAIL for a in achados)
-    _caso(report, _cmd(COOLDOWN) + " (cooldown)", not falhou, achados)
-    return not falhou
+    def ve(c: Corrida):
+        fixos: list[Finding] = []
+        return fixos, {"vizinhos": _tempos(c, fixos)["vizinhos"]}
+
+    return _cenario(binario, COOLDOWN, report, ve, " (cooldown)")
 
 
 def _invalidos(binario: Path, report) -> bool:
@@ -653,25 +820,41 @@ def _memoria(binario: Path, report) -> bool:
     O valgrind torna os threads muito mais lentos: os tempos daqui não se
     avaliam, só a memória. Por isso o prazo é enorme.
     """
-    valgrind = shutil.which("valgrind")
-    if valgrind is None:
-        report.add(Finding(
-            severity=Severity.HINT,
-            title=L("Não verifiquei fugas: o valgrind não está instalado",
-                    "I did not check for leaks: valgrind is not installed"),
-            fault=Fault.ENVIRONMENT,
-            why=L("O subject não tolera fugas de memória.",
-                  "The subject tolerates no memory leaks."),
-            fix="sudo apt install valgrind",
-        ))
+    if not jail.chega_a("valgrind"):
+        _fugas_por_ver(
+            report, L("o `valgrind` não está instalado",
+                      "`valgrind` is not installed",
+                      "`valgrind` n'est pas installé")
+            if shutil.which("valgrind") is None else
+            L("o `valgrind` que tens está fora das pastas do sistema, e a "
+              "caixa onde corre o teu programa não o vê",
+              "your `valgrind` is outside the system's folders, and the box "
+              "your program runs in does not see it",
+              "ton `valgrind` est hors des dossiers du système, et la boîte "
+              "où tourne ton programme ne le voit pas"),
+            "sudo apt install valgrind")
         return True
     args = ["3", "60000", "30", "30", "30", "2", "0", "fifo"]
-    try:
-        r = subprocess.run(
-            [valgrind, "--leak-check=full", "--errors-for-leak-kinds=definite",
-             "--error-exitcode=42", str(binario), *args],
-            cwd=binario.parent, capture_output=True, text=True, timeout=120)
-    except subprocess.TimeoutExpired:
+    r = runner.run(
+        #: Not the options of a `.valgrindrc` in the folder handed in.
+        ["valgrind", "--command-line-only=yes", "--leak-check=full",
+         "--errors-for-leak-kinds=definite", "--error-exitcode=42",
+         str(binario), *args],
+        cwd=binario.parent, timeout=PRAZO_VALGRIND, jaula=binario.parent,
+        limites=runner.Limites(memoria=MEMORIA_VALGRIND))
+    #: Only a report that reached its end says anything about leaks.
+    if (r.timed_out or r.excedeu or r.encheu
+            or not re.search(r"^==\d+== ERROR SUMMARY:", r.stderr, re.M)):
+        ultima = next((x for x in reversed(r.stderr.splitlines())
+                       if x.strip()), "")
+        _fugas_por_ver(
+            report, L("o `valgrind` não chegou ao fim: ",
+                      "`valgrind` did not get to the end: ",
+                      "`valgrind` n'est pas allé au bout : ")
+            + (r.diagnosis or ultima[:200]
+               or L(f"saiu com {r.status}", f"exited with {r.status}",
+                    f"sorti avec {r.status}")),
+            "valgrind --leak-check=full ./codexion " + " ".join(args))
         return True
     report.saw("memory")
     perdidos = re.search(r"definitely lost: ([\d,]+) bytes", r.stderr)
@@ -692,6 +875,14 @@ def _memoria(binario: Path, report) -> bool:
         ))
         return False
     return True
+
+
+def _fugas_por_ver(report, porque: str, arranjo: str) -> None:
+    """Says that leaks were not checked, and why, in place of the general
+    note of the `memory` phase."""
+    report.saw("memory")
+    report.leave_out("memory", L("fugas de memória", "memory leaks",
+                                 "fuites de mémoire"), porque, arranjo)
 
 
 def _makefile(pasta: Path, report) -> None:

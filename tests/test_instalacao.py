@@ -13,6 +13,7 @@ scripts, in Makefiles and in another terminal.
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess as sp
 import sys
 from pathlib import Path
@@ -151,6 +152,31 @@ def test_o_instalador_nao_pisa_um_ficheiro_que_nao_e_dele(tmp_path):
     assert r.returncode != 0
     assert "is not a link" in r.stdout
     assert (destino / "ft42").read_text() == "um programa de outra pessoa\n"
+
+
+@pytest.mark.parametrize("faltam, apt, pipx", [
+    ({"norminette", "valgrind", "bwrap", "git"},
+     "sudo apt install valgrind bubblewrap git", True),
+    ({"norminette"}, "", True),
+    ({"bwrap"}, "sudo apt install bubblewrap", False),
+])
+def test_o_instalador_so_pede_ao_apt_o_que_o_apt_tem(tmp_path, faltam, apt,
+                                                     pipx):
+    """`apt` refuses the whole line for one name it does not know, and
+    `bubblewrap` was on that line, with `norminette`."""
+    pasta = tmp_path / "path"
+    pasta.mkdir()
+    for nome in ("bash", "cc", "make", "python3", "dirname", "readlink",
+                 "mkdir", "chmod", "ln", "sed", "cat", "rm"):
+        (pasta / nome).symlink_to(shutil.which(nome))
+    for nome in {"norminette", "valgrind", "bwrap", "git"} - faltam:
+        (pasta / nome).symlink_to("/bin/true")
+    r = corre(["bash", INSTALADOR], env={"FT42_BINDIR": str(tmp_path / "bin"),
+                                         "PATH": str(pasta)})
+    assert r.returncode == 0, r.stderr + r.stdout
+    linhas = [x.strip() for x in r.stdout.splitlines()]
+    assert [x for x in linhas if x.startswith("sudo apt")] == [apt] * bool(apt)
+    assert ("pipx install norminette" in linhas) == pipx
 
 
 def test_o_instalador_diz_como_por_no_path_em_cada_shell(tmp_path):
