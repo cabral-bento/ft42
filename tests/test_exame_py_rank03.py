@@ -593,6 +593,8 @@ def dia_mais_chuvoso(chuva: list[list[int]]) -> int:
          'novo = "" if comando == "limpa" else textos[agora] + comando[1:]',
          'novo = "" if comando == "limpa" else textos[agora] + comando[1:]\n'
          "            if novo == textos[agora]:\n                continue"),
+        ("a written `limpa` erases", 'comando == "limpa"',
+         'comando.endswith("limpa")'),
         ("the spaces are cut", "comando[1:]", "comando[1:].strip()"),
         ("looks inside the text written", 'comando == "desfaz"',
          '"desfaz" in comando'),
@@ -666,6 +668,7 @@ def preenche(carta: str, dados: dict[str, str]) -> str:
         ("an empty text is no text", "elif barra", "elif texto"),
         ("the unknown one goes away", '"{" + nome + "}"', '""'),
         ("the unknown one loses the braces", '"{" + nome + "}"', "nome"),
+        ("trims the text", "valor = texto", "valor = texto.strip()"),
         ("trims the name", "if nome in dados",
          "nome = nome.strip()\n        if nome in dados"),
         ("ignores case", "if nome in dados",
@@ -725,6 +728,18 @@ def gasta_vale(precos: list[int], vale: int) -> int:
 """),
         ("equal prices are one item", "in precos:", "in set(precos):"),
         ("never spends it all", "<= vale", "< vale"),
+        ("the most expensive first, from each one", """
+def gasta_vale(precos: list[int], vale: int) -> int:
+    precos = sorted(precos, reverse=True)
+    melhor = 0
+    for i in range(len(precos)):
+        gasto = 0
+        for p in precos[i:]:
+            if gasto + p <= vale:
+                gasto += p
+        melhor = max(melhor, gasto)
+    return melhor
+"""),
         ("two items at most", """
 def gasta_vale(precos: list[int], vale: int) -> int:
     precos = precos + [0, 0]

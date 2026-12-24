@@ -840,6 +840,10 @@ def test_so_ha_exame_do_rank_02_e_do_03(abre_ctx, drill, pasta, relogio):
     assert "nível 1/4" in drill(ctx, "--exam", passos=["", "q"])[1]
     #: And the one running does not become another rank's.
     antes = exame(pasta)
+    #: The 03 has one too: the screen says which one is running.
+    codigo, saiu = drill(ctx, "--exam", "--rank", "03", passos=["q"])
+    assert codigo == 0 and "JÁ TENS UM EXAME A DECORRER" in saiu
+    assert "Rank 02, nível 1/4" in saiu and exame(pasta) == antes
     assert drill(ctx, "--exam", "--rank", "04")[0] == 1
     assert exame(pasta) == antes
 

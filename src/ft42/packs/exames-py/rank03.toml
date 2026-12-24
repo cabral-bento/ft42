@@ -447,12 +447,9 @@ level = 4
 filename = "melhor_lugar.py"
 signature = "def melhor_lugar(fila: str, grupo: int) -> int:"
 statement = """
-Uma fila de cinema é um texto: `.` é um lugar livre e `#` um ocupado. Um
-**espaço** são os lugares livres seguidos entre dois `#`, ou entre um `#` e a
-ponta da fila. Sem nenhum `#`, a fila toda é um espaço. Escreve a função
+Numa fila de cinema, `.` é um lugar livre e `#` um ocupado. Escreve a função
 `melhor_lugar`, que escolhe o espaço **mais pequeno** onde o grupo cabe todo
-junto e devolve a posição do primeiro lugar desse espaço, a contar de 0.
-Sem imports.
+junto e devolve a posição do primeiro lugar desse espaço. Sem imports.
 
     def melhor_lugar(fila: str, grupo: int) -> int:
 
@@ -463,6 +460,9 @@ Sem imports.
     >>> melhor_lugar('..#..', 3)
     -1
 
+- Um **espaço** são os lugares livres seguidos entre dois `#`, ou entre um `#`
+  e a ponta da fila. Sem nenhum `#`, a fila toda é um espaço.
+- As posições contam-se a partir de 0.
 - Se houver empate no tamanho, ganha o espaço mais à esquerda.
 - Se o grupo não cabe em nenhum, ou se a fila está vazia, devolve `-1`.
 - `grupo` é sempre 1 ou mais."""
@@ -620,8 +620,8 @@ signature = "def sossego(sala: list[str]) -> int:"
 statement = """
 Uma sala de estudo é uma lista de linhas: `P` é um lugar com uma pessoa e `.`
 um lugar vazio. Um lugar vazio é sossegado se não houver ninguém mesmo ao lado:
-à frente, atrás, à esquerda ou à direita. Escreve a função `sossego`, que
-devolve quantos lugares sossegados há. Sem imports.
+na linha de cima, na linha de baixo, à esquerda ou à direita. Escreve a função
+`sossego`, que devolve quantos lugares sossegados há. Sem imports.
 
     def sossego(sala: list[str]) -> int:
 
@@ -719,8 +719,8 @@ como fica depois de todos os comandos. Sem imports.
   seguidos recuam vários passos. Sem passos para desfazer, não faz nada.
 - `refaz` repete o último passo desfeito. Sem nenhum, não faz nada.
 - Depois de um passo **novo**, o que estava desfeito já não se pode refazer.
-- Depois do `+` vem sempre algum texto, que pode ter espaços. Sem comandos,
-  devolve `''`."""
+- O que vem depois do `+` é sempre texto, mesmo que seja `limpa` ou `desfaz`.
+  Pode ter espaços e nunca falta. Sem comandos, devolve `''`."""
 solution = """
 def rascunho(comandos: list[str]) -> str:
     textos = [""]
@@ -775,6 +775,9 @@ call = "rascunho(['+a', '+b', '+c', 'desfaz', 'desfaz', '+d', 'refaz'])"
 
 [[exercise.case]]
 call = "rascunho(['+desfaz', '++', '+  fim '])"
+
+[[exercise.case]]
+call = "rascunho(['+limpa'])"
 
 [[exercise.case]]
 call = "rascunho(comandos)"
@@ -1060,8 +1063,8 @@ devolve a carta com as lacunas preenchidas a partir de `dados`. Sem imports.
   `{nome}` fica **como estava**, com as chavetas.
 - O que vem de `dados` não se volta a preencher, mesmo que tenha chavetas.
 - O nome compara-se tal como está escrito: maiúsculas e espaços contam.
-- Na carta, cada `{` tem o seu `}`, não há lacunas dentro de lacunas, e cada
-  uma tem um nome e no máximo um `|`. A carta pode ser vazia."""
+- Na carta, cada `{` tem o seu `}`, e não há `}` sem `{` nem lacunas dentro de
+  lacunas. Cada uma tem um nome e no máximo um `|`. A carta pode ser vazia."""
 solution = """
 def preenche(carta: str, dados: dict[str, str]) -> str:
     feito = ""
@@ -1112,6 +1115,9 @@ call = "preenche('', {'a': 'x'})"
 call = "preenche('Sem lacunas.', {'Sem': 'x'})"
 
 [[exercise.case]]
+call = "preenche('Olá{n| Eva}', {})"
+
+[[exercise.case]]
 call = "preenche('{a}{b}{c|d}', {'a': '{b}', 'b': '{a}', 'c': '{d|e}', 'd': 'z'})"
 
 [[exercise.case]]
@@ -1143,7 +1149,8 @@ por diante até ao fundo. Sem imports.
     >>> subordinados({'Leo': 'Bia', 'Bia': '', 'Gil': ''})
     {'Leo': 0, 'Bia': 1, 'Gil': 0}
 
-- Um chefe `''` quer dizer que a pessoa não tem chefe. Pode haver várias.
+- Um chefe `''` quer dizer que a pessoa não tem chefe. Pode haver várias
+  pessoas sem chefe.
 - O resultado tem **todas** as pessoas, também as que não chefiam ninguém.
 - As pessoas podem vir por qualquer ordem: um chefe pode aparecer depois de
   quem ele chefia. A ordem do dicionário devolvido não interessa.
@@ -1340,7 +1347,7 @@ def gasta_vale(precos: list[int], vale: int) -> int:
     return max(somas)
 """
 hints = [
-  "Escolher sempre o mais caro que ainda cabe falha no primeiro exemplo, e começar pelos mais baratos também. Tens mesmo de considerar todas as escolhas.",
+  "Escolher sempre o mais caro que ainda cabe falha no primeiro exemplo. Começar pelos mais baratos também falha: com preços 2 e 9 e um vale de 10, gastava 2 em vez de 9. Tens mesmo de considerar todas as escolhas.",
   "Olha para os artigos um a um. Se já soubesses todas as somas possíveis com os anteriores, que somas novas aparecem com mais um?",
   "Começa com um conjunto que só tem a soma zero, de não comprar nada. Para cada preço, junta-o a cada soma que já lá estava **antes** dele e guarda as que não passam do vale. A resposta é a maior.",
 ]
@@ -1381,6 +1388,9 @@ call = "gasta_vale([1, 2], 0)"
 call = "gasta_vale([6, 6, 6, 1], 18)"
 
 [[exercise.case]]
+call = "gasta_vale([6, 5, 5, 11, 2], 21)"
+
+[[exercise.case]]
 call = "gasta_vale([31, 47, 12, 58, 23, 9, 64, 18, 39, 27, 52, 41], 200)"
 
 [[exercise.case]]
@@ -1412,8 +1422,9 @@ pode pousar a peça só em lugares livres. Sem imports.
     >>> onde_cabe(['.#.'], ['#.#'])
     1
 
-- A peça pode **rodar** quartos de volta, mas não virar-se ao contrário,
-  como num espelho. Não pode sair do tabuleiro.
+- A peça pode **rodar** um, dois ou três quartos de volta, mas não se troca
+  pela sua imagem ao espelho. `['#.', '##']` rodada um quarto dá
+  `['##', '#.']`. Não pode sair do tabuleiro.
 - Um buraco da peça pode ficar por cima de um lugar ocupado.
 - Duas maneiras que ocupam exatamente os mesmos lugares contam como **uma**.
 - No tabuleiro e na peça, as linhas têm todas o mesmo tamanho, de 1 ou mais. A

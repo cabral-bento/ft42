@@ -188,12 +188,9 @@ outside, it would add up all the days.
 id = "exame-py/033-melhor_lugar"
 title = '''melhor_lugar'''
 statement = '''
-A cinema row is a text: `.` is a free seat and `#` a taken one. A **gap** is
-the free seats in a row between two `#`, or between a `#` and the end of the
-row. With no `#` at all, the whole row is a gap. Write the function
+In a cinema row, `.` is a free seat and `#` a taken one. Write the function
 `melhor_lugar`, which picks the **smallest** gap where the whole group fits
-together and returns the position of its first seat, counting from 0.
-No imports.
+together and returns the position of the first seat of that gap. No imports.
 
     def melhor_lugar(fila: str, grupo: int) -> int:
 
@@ -204,6 +201,9 @@ No imports.
     >>> melhor_lugar('..#..', 3)
     -1
 
+- A **gap** is the free seats in a row between two `#`, or between a `#` and
+  the end of the row. With no `#` at all, the whole row is a gap.
+- Positions are counted from 0.
 - If two gaps tie in size, the leftmost one wins.
 - If the group fits in none, or if the row is empty, return `-1`.
 - `grupo` is always 1 or more.'''
@@ -263,9 +263,9 @@ id = "exame-py/033-sossego"
 title = '''sossego'''
 statement = '''
 A study room is a list of rows: `P` is a seat with a person and `.` an empty
-seat. An empty seat is quiet if there is nobody right next to it: in front,
-behind, on the left or on the right. Write the function `sossego`, which
-returns how many quiet seats there are. No imports.
+seat. An empty seat is quiet if there is nobody right next to it: in the row
+above, in the row below, on the left or on the right. Write the function
+`sossego`, which returns how many quiet seats there are. No imports.
 
     def sossego(sala: list[str]) -> int:
 
@@ -310,8 +310,8 @@ which returns the text as it is after all the commands. No imports.
   in a row go back several steps. With no steps to undo, it does nothing.
 - `refaz` repeats the last step undone. With none, it does nothing.
 - After a **new** step, what was undone can no longer be redone.
-- After the `+` there is always some text, which may have spaces. With no
-  commands, return `''`.'''
+- What comes after the `+` is always text, even if it is `limpa` or `desfaz`.
+  It may have spaces and is never missing. With no commands, return `''`.'''
 hints = ['''With only the current text you cannot go back. What else do you have to keep at each step?''', '''Keep every text you went through, in a list, and the position of the one you are at. What do `desfaz` and `refaz` do to that position?''', '''A new step cuts from the list everything after the current position and only then adds the new text. And the position never leaves the list, neither backwards nor forwards.''']
 explanation = '''
 The idea is to keep the **history** instead of trying to do the steps in reverse.
@@ -455,8 +455,9 @@ returns the letter with its gaps filled in from `dados`. No imports.
   `{nome}` stays **as it was**, braces included.
 - What comes from `dados` is not filled in again, even if it has braces.
 - The name is compared exactly as written: case and spaces count.
-- In the letter, each `{` has its `}`, there are no gaps inside gaps, and each
-  one has a name and at most one `|`. The letter can be empty.'''
+- In the letter, each `{` has its `}`, and there is no `}` without a `{` and no
+  gap inside a gap. Each one has a name and at most one `|`. The letter can be
+  empty.'''
 hints = ['''Replacing the names one by one in the whole letter looks easy, but the second example fails. Why?''', '''Go through the letter only once, from left to right, with two texts: what is already done and what is left to read. What goes into the first one is never read again.''', '''Each time round, cut what is left to read at the first opening brace and then at the closing one. What was between them is the gap: separate the name from the text and tell three cases apart. Ask whether the name **exists** in `dados`, not whether its value is true.''']
 explanation = '''
 Replacing in the whole letter mixes what belonged to the letter with what came from
@@ -487,7 +488,8 @@ all the way down. No imports.
     >>> subordinados({'Leo': 'Bia', 'Bia': '', 'Gil': ''})
     {'Leo': 0, 'Bia': 1, 'Gil': 0}
 
-- A boss `''` means that the person has no boss. There may be several.
+- A boss `''` means that the person has no boss. There may be several
+  people with no boss.
 - The result has **all** the people, also those who manage nobody.
 - People may come in any order: a boss may appear after the people they
   manage. The order of the dictionary returned does not matter.
@@ -573,7 +575,7 @@ voucher. No imports.
 - If no item fits in the voucher, or if there are no items, return `0`.
 - Prices are 1 or more, and the voucher is 0 or more. There are at most 12
   items, so there is time to try every choice.'''
-hints = ['''Always choosing the most expensive one that still fits fails in the first example, and so does starting with the cheapest. You really have to consider every choice.''', '''Look at the items one by one. If you already knew every possible sum with the previous ones, which new sums appear with one more?''', '''Start with a set that only has the sum zero, from buying nothing. For each price, add it to each sum that was there **before** it and keep those that do not go over the voucher. The answer is the largest.''']
+hints = ['''Always choosing the most expensive one that still fits fails in the first example. Starting with the cheapest fails too: with prices 2 and 9 and a voucher of 10, it would spend 2 instead of 9. You really have to consider every choice.''', '''Look at the items one by one. If you already knew every possible sum with the previous ones, which new sums appear with one more?''', '''Start with a set that only has the sum zero, from buying nothing. For each price, add it to each sum that was there **before** it and keep those that do not go over the voucher. The answer is the largest.''']
 explanation = '''
 Each item has two options: it goes or it stays. Instead of listing the choices, you
 keep the **sums** that can be reached. With one more item, there are the ones you had
@@ -604,8 +606,9 @@ piece can be laid on free places only. No imports.
     >>> onde_cabe(['.#.'], ['#.#'])
     1
 
-- The piece can **rotate** by quarter turns, but it cannot be flipped over, as
-  in a mirror. It cannot leave the board.
+- The piece can **rotate** by one, two or three quarter turns, but it is not
+  swapped for its mirror image. `['#.', '##']` rotated by one quarter gives
+  `['##', '#.']`. It cannot leave the board.
 - A hole of the piece may lie over a taken place.
 - Two ways that take up exactly the same places count as **one**.
 - In the board and in the piece, all rows have the same length, 1 or more. The
