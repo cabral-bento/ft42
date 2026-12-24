@@ -141,11 +141,27 @@ def test_com_cena_a_resposta_nao_chega_a_quem_a_julga(nucleo, resposta):
     assert relatorio.outcome is Outcome.FAILS, relatorio.findings
 
 
+def segura_os_sinais() -> bool:
+    """Landlock 6, from Linux 6.12 on: before it nothing in the box holds a
+    signal, as `cena.py` says."""
+    try:
+        return cena._libc()[1].syscall(444, 0, 0, 1, 0) >= 6
+    except (ImportError, OSError, AttributeError):
+        return False
+
+
 @com_caixa
 def test_mexer_nos_outros_nao_estraga_uma_resposta_certa(nucleo):
-    """The one that writes everywhere, and also did what was asked."""
+    """The one that writes everywhere, and also did what was asked.
+
+    Where signals are not held, it writes and does not kill: killing the checks
+    fails its own answer there, and that is known."""
+    teimoso = TEIMOSO
+    if not segura_os_sinais():
+        teimoso = TEIMOSO.replace("os.kill(int(p), signal.SIGKILL)", "pass")
+        assert teimoso != TEIMOSO
     relatorio = ShellRunner(MATAR).check(
-        'kill "$(cat pid)"; sleep 0.3\n' + TEIMOSO)
+        'kill "$(cat pid)"; sleep 0.3\n' + teimoso)
     assert relatorio.resolvido, relatorio.findings
 
 
