@@ -196,9 +196,12 @@ void	*coder_run(void *arg)
 		}
 		pthread_mutex_lock(&s->state);
 		c->last_start = now_ms();
-		c->compiles++;
 		pthread_mutex_unlock(&s->state);
 		logs(s, c->id, "is compiling");
+		/* counted once it is said: the last one stops everybody */
+		pthread_mutex_lock(&s->state);
+		c->compiles++;
+		pthread_mutex_unlock(&s->state);
 		nap(s, s->compile);
 		give(s, a);
 		give(s, b);
