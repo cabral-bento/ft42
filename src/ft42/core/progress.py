@@ -14,12 +14,15 @@ standard library, handles concurrent writes and does not corrupt on a Ctrl-C par
 
 from __future__ import annotations
 
+import errno
 import os
 import sqlite3
 import time
 from contextlib import closing, suppress
 from dataclasses import dataclass
 from pathlib import Path
+
+from . import migra
 
 #: `FT42_DIR` changes the folder: for whoever has a read-only HOME, or wants
 #: progress on a USB stick.
@@ -36,31 +39,9 @@ PASTA = DEFAULT_DB.parent
 class ProgressoIndisponivel(Exception):
     """There is nowhere to store progress. The message says where and what to do."""
 
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS attempts (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    exercise    TEXT    NOT NULL,
-    passed      INTEGER NOT NULL,
-    seconds     REAL    NOT NULL DEFAULT 0,
-    at          REAL    NOT NULL,
-    detail      TEXT    NOT NULL DEFAULT ''
-);
-CREATE INDEX IF NOT EXISTS idx_attempts_exercise ON attempts(exercise);
 
-CREATE TABLE IF NOT EXISTS revealed (
-    exercise    TEXT PRIMARY KEY,
-    at          REAL NOT NULL
-);
-
---  Concepts the person declared they know, without having earned them in an
---  exercise. The engine always knew how to declare; nothing saved it, so the
---  declaration was lost on exit -- and the ladder, which exists to guide the
---  newcomer, became a cage for whoever already knows.
-CREATE TABLE IF NOT EXISTS declared (
-    concept     TEXT PRIMARY KEY,
-    at          REAL NOT NULL
-);
-"""
+SOLUCAO = -1
+"""In `help`: the solution. From 0 up, how many hints."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,15 +62,26 @@ class Stats:
         return self.passes > 0
 
 
-def _estragada(exc: sqlite3.Error) -> bool:
-    """Whether the file is not a database, or is corrupted; not just in use.
+def _ou_nada(tipo, valor):
+    return None if valor is None else tipo(valor)
 
-    Those two come as `DatabaseError` itself. Locked, full, read-only, a read
-    that failed or a table of another version come as `OperationalError`, which
-    derives from it, and there the progress is fine. By the class, because
-    `sqlite_errorcode` only exists from Python 3.11 on.
+
+def _estragada(exc: sqlite3.Error) -> bool:
+    """Whether the file is not a database, or is corrupted. Anything else, and
+    the progress is fine: in use, full, read-only, or of another version.
+
+    By what SQLite says, which is always in English: other errors also come as
+    `DatabaseError`, and `sqlite_errorcode` only exists from Python 3.11 on.
     """
-    return type(exc) is sqlite3.DatabaseError
+    return "not a database" in str(exc) or "malformed" in str(exc)
+
+
+#: The first time stays, and the last one moves on.
+_VIU = ("INSERT INTO revealed (exercise, at, last_at) VALUES (?, ?, ?)"
+        " ON CONFLICT(exercise) DO UPDATE"
+        " SET last_at = COALESCE(excluded.last_at, excluded.at)"
+        " WHERE COALESCE(excluded.last_at, excluded.at)"
+        " > COALESCE(last_at, at)")
 
 
 class Progress:
@@ -100,7 +92,7 @@ class Progress:
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             try:
-                self._abre()
+                self._conn = migra.abre(self.path)
             except sqlite3.DatabaseError as exc:
                 if not _estragada(exc):
                     raise
@@ -109,20 +101,9 @@ class Progress:
                 #: until someone found it and deleted it by hand. It is kept
                 #: aside — it may be repairable — and another is started.
                 self._guarda_danificada()
-                self._abre()
+                self._conn = migra.abre(self.path)
         except (OSError, sqlite3.Error) as exc:
             raise self._indisponivel(exc) from exc
-
-    def _abre(self) -> None:
-        self._conn = sqlite3.connect(str(self.path))
-        self._conn.row_factory = sqlite3.Row
-        try:
-            with closing(self._conn.cursor()) as cur:
-                cur.executescript(_SCHEMA)
-            self._conn.commit()
-        except sqlite3.DatabaseError:
-            self._conn.close()
-            raise
 
     def _guarda_danificada(self) -> None:
         import sys
@@ -161,7 +142,8 @@ class Progress:
                 f"un autre programme utilise la progression, dans {self.path} "
                 f"({exc}).\n   {ficou} Ferme l'autre ft42, ou attends qu'il "
                 "finisse, et réessaie."))
-        if "disk is full" in disse:
+        if "disk is full" in disse or getattr(exc, "errno", None) in (
+                errno.ENOSPC, errno.EDQUOT):
             return ProgressoIndisponivel(L(
                 f"o disco está cheio: não consigo escrever em {self.path} "
                 f"({exc}).\n   {ficou} Liberta espaço e tenta outra vez.",
@@ -235,21 +217,25 @@ class Progress:
         passed: bool,
         seconds: float = 0.0,
         detail: str = "",
+        origin: str | None = None,
+        help: int | None = None,
     ) -> None:
+        """`origin` is `training`, `review` or `exam`. `help` is what had been
+        seen of this exercise since it was last solved: how many hints, or
+        `SOLUCAO`. `None`, in either, is «not known»."""
         with closing(self._conn.cursor()) as cur:
             cur.execute(
-                "INSERT INTO attempts (exercise, passed, seconds, at, detail)"
-                " VALUES (?, ?, ?, ?, ?)",
-                (exercise, int(passed), seconds, time.time(), detail),
+                "INSERT INTO attempts (exercise, passed, seconds, at, detail,"
+                " origin, help) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (exercise, int(passed), seconds, time.time(), detail, origin,
+                 help),
             )
         self._conn.commit()
 
     def mark_revealed(self, exercise: str) -> None:
+        agora = time.time()
         with closing(self._conn.cursor()) as cur:
-            cur.execute(
-                "INSERT OR IGNORE INTO revealed (exercise, at) VALUES (?, ?)",
-                (exercise, time.time()),
-            )
+            cur.execute(_VIU, (exercise, agora, agora))
         self._conn.commit()
 
     def reset(self, exercise: str) -> None:
@@ -291,15 +277,15 @@ class Progress:
             return False
         if self.failed_attempts(exercise) >= reveal_after:
             return True
-        return self._seen_since_last_pass(exercise)
+        return self.seen_since_last_pass(exercise)
 
-    def _seen_since_last_pass(self, exercise: str) -> bool:
+    def seen_since_last_pass(self, exercise: str) -> bool:
+        """Whether the solution was seen, and it was not solved since."""
         with closing(self._conn.cursor()) as cur:
-            cur.execute("SELECT at FROM revealed WHERE exercise = ?",
-                        (exercise,))
+            cur.execute("SELECT COALESCE(last_at, at) FROM revealed"
+                        " WHERE exercise = ?", (exercise,))
             row = cur.fetchone()
-        return row is not None \
-            and row["at"] > (self.last_pass(exercise) or 0)
+        return row is not None and row[0] > (self.last_pass(exercise) or 0)
 
     # -- declared concepts -------------------------------------------------
 
@@ -425,7 +411,8 @@ class Progress:
     # -- taking the progress to another machine ----------------------------
 
     #: The export format version, so a future import knows what it reads.
-    FORMATO = 1
+    #: The 1 had no `origin`, no `help` and no `last_at`.
+    FORMATO = 2
 
     def export(self) -> dict:
         """Everything in the database, in a dictionary saved as JSON.
@@ -434,10 +421,10 @@ class Progress:
         way to merge them. You export from one, import into the other.
         """
         with closing(self._conn.cursor()) as cur:
-            cur.execute("SELECT exercise, passed, seconds, at, detail"
-                        " FROM attempts ORDER BY at")
+            cur.execute("SELECT exercise, passed, seconds, at, detail,"
+                        " origin, help FROM attempts ORDER BY at")
             tentativas = [dict(r) for r in cur.fetchall()]
-            cur.execute("SELECT exercise, at FROM revealed")
+            cur.execute("SELECT exercise, at, last_at FROM revealed")
             reveladas = [dict(r) for r in cur.fetchall()]
             cur.execute("SELECT concept, at FROM declared")
             declarados = [dict(r) for r in cur.fetchall()]
@@ -451,16 +438,30 @@ class Progress:
         nothing, because an attempt is the same if it has the same exercise, the
         same instant and the same result.
         """
-        if not isinstance(dados, dict) or dados.get("ft42") != self.FORMATO:
+        formato = dados.get("ft42") if isinstance(dados, dict) else None
+        if type(formato) is not int or formato < 1:
             raise ValueError("not an ft42 progress export")
+        if formato > self.FORMATO:
+            from .idioma import L
+
+            raise ValueError(L(
+                "foi exportado por um ft42 mais recente do que este. "
+                "Atualiza este e importa outra vez",
+                "it was exported by an ft42 newer than this one. Update this "
+                "one and import it again",
+                "il a été exporté par un ft42 plus récent que celui-ci. Mets "
+                "celui-ci à jour et réimporte-le"))
         #: Validate everything before writing: a file broken partway cannot
         #: leave half of it imported.
         try:
             tentativas = [(str(t["exercise"]), int(bool(t["passed"])),
                            float(t.get("seconds", 0)), float(t["at"]),
-                           str(t.get("detail", "")))
+                           str(t.get("detail", "")),
+                           _ou_nada(str, t.get("origin")),
+                           _ou_nada(int, t.get("help")))
                           for t in dados.get("attempts", [])]
-            reveladas = [(str(r["exercise"]), float(r["at"]))
+            reveladas = [(str(r["exercise"]), float(r["at"]),
+                          _ou_nada(float, r.get("last_at")))
                          for r in dados.get("revealed", [])]
             declarados = [(str(d["concept"]), float(d["at"]))
                           for d in dados.get("declared", [])]
@@ -484,7 +485,8 @@ class Progress:
         """What `import_` writes, still to be confirmed."""
         novas = 0
         with closing(self._conn.cursor()) as cur:
-            for exercicio, passou, segundos, quando, detalhe in tentativas:
+            for tentativa in tentativas:
+                exercicio, passou, _, quando, *_ = tentativa
                 cur.execute(
                     "SELECT 1 FROM attempts WHERE exercise = ? AND at = ?"
                     " AND passed = ?", (exercicio, quando, passou))
@@ -492,11 +494,10 @@ class Progress:
                     continue
                 cur.execute(
                     "INSERT INTO attempts (exercise, passed, seconds, at,"
-                    " detail) VALUES (?, ?, ?, ?, ?)",
-                    (exercicio, passou, segundos, quando, detalhe))
+                    " detail, origin, help) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    tentativa)
                 novas += 1
-            cur.executemany("INSERT OR IGNORE INTO revealed (exercise, at)"
-                            " VALUES (?, ?)", reveladas)
+            cur.executemany(_VIU, reveladas)
             cur.executemany("INSERT OR IGNORE INTO declared (concept, at)"
                             " VALUES (?, ?)", declarados)
         return novas

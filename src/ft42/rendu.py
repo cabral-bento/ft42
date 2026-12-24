@@ -63,6 +63,7 @@ from . import trabalho
 from .core import ranks
 from .core.gravar import NaoSeLe, grava, le, le_texto
 from .core.idioma import L
+from .core.progress import SOLUCAO
 from .core.shellex import Guidance, all_guidance, guidance_for
 from .core.trilhos import TRILHOS
 from .core.verdict import Report
@@ -688,8 +689,8 @@ def guardada(onde: Path | str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def avalia(ctx, exercicio, codigo: str,
-           segundos: float) -> tuple[Report, bool]:
+def avalia(ctx, exercicio, codigo: str, segundos: float,
+           no_exame: bool = False) -> tuple[Report, bool]:
     """Grades and records the attempt: the only place that does both.
 
     Returns the report and whether the attempt was recorded. A full disk does
@@ -702,13 +703,40 @@ def avalia(ctx, exercicio, codigo: str,
     #: advance carried the person to the next one.
     passou = relatorio.resolvido
     try:
-        ctx.progress.record(exercicio.id, passed=passou, seconds=segundos)
+        ctx.progress.record(
+            exercicio.id, passed=passou, seconds=segundos,
+            origin="exam" if no_exame
+            else "review" if a_rever(ctx, exercicio) else "training",
+            help=_ajuda(ctx, exercicio))
     except sqlite3.Error:
         _larga_a_base(ctx)
         return relatorio, False
     if passou:
         ctx.learner.record_pass(exercicio.id)
+        ctx.pistas.pop(exercicio.id, None)
+        ctx.falhas.pop(exercicio.id, None)
+    else:
+        ctx.falhas[exercicio.id] += 1
     return relatorio, True
+
+
+def _ajuda(ctx, exercicio) -> int | None:
+    """The help seen since this one was last solved, for `Progress.record`.
+
+    The solution is noted down, and the hints are not: with a failure from
+    before this ft42 opened, how many were shown is not known.
+    """
+    if ctx.progress.seen_since_last_pass(exercicio.id):
+        return SOLUCAO
+    if ctx.progress.failed_attempts(exercicio.id) > ctx.falhas[exercicio.id]:
+        return None
+    return len(ctx.pistas.get(exercicio.id, ()))
+
+
+def viu_a_pista(ctx, exercicio, guia: Guidance) -> None:
+    """`guia.hint` was shown; with the solution, it is several in one."""
+    ctx.pistas.setdefault(exercicio.id, set()).update(
+        p for p in exercicio.hints if p in guia.hint)
 
 
 def orienta(ctx, exercicio) -> Guidance:
@@ -817,7 +845,8 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
             clear=False)
         return None
     relatorio, gravado = avalia(ctx, exercicio, codigo,
-                                time.monotonic() - inicio)
+                                time.monotonic() - inicio,
+                                no_exame=not ajuda)
     passou = relatorio.resolvido
     canvas = ctx.canvas()
     if passou:
@@ -842,6 +871,7 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
         screens._draw_report(ctx, canvas, relatorio)
         guia = orienta(ctx, exercicio) if ajuda else None
         if guia and guia.hint:
+            viu_a_pista(ctx, exercicio, guia)
             canvas.blank().text(L("**pista:** ", "**hint:** ",
                                   "**indice :** ") + guia.hint, indent="  ")
         canvas.blank().text(L(

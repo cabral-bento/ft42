@@ -8,6 +8,9 @@ files. Nobody real is in here: Ana is invented. It is not part of the suite,
 which only reads what this left; there is no reason to run it again unless the
 student has to have something more, and then the numbers in
 `test_aluno_de_antes.py` change with it.
+
+`progress_8508d6c.py` is not written by this: it is `core/progress.py` of that
+commit, as it was, for the tests that open a database of today with it.
 """
 
 from __future__ import annotations

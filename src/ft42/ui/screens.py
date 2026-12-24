@@ -870,6 +870,8 @@ class Exercise(nav.Base):
     terminal of 24 lines without scrolling, so what can be long goes under it.
     """
 
+    no_exame = False
+
     def __init__(self, exercise, feito: str = "", explicacao: str = "",
                  fila: tuple[str, ...] = (), por_ver: tuple = ()) -> None:
         self.exercise = exercise
@@ -1238,6 +1240,7 @@ class Exercise(nav.Base):
             self.pedida = False
             return _ao_topo()
         guia = rendu.orienta(ctx, self.exercise)
+        rendu.viu_a_pista(ctx, self.exercise, guia)
         dita = L("pista: ", "hint: ", "indice : ") + guia.hint \
             if guia.hint else ""
         if guia.reveals_solution and ctx.sem_ajuda:
@@ -1517,8 +1520,8 @@ class Exercise(nav.Base):
         print("  " + ctx.palette.grey(L("a corrigir…", "grading…",
                                         "correction en cours…")), flush=True)
         try:
-            self.report, gravado = rendu.avalia(ctx, self.exercise, answer,
-                                                elapsed)
+            self.report, gravado = rendu.avalia(
+                ctx, self.exercise, answer, elapsed, self.no_exame)
         except OSError as erro:
             motivo = erro.strerror or erro
             return _ao_topo(L(f"Não consegui corrigir: {motivo}.",
@@ -1669,6 +1672,8 @@ class ExercicioDeExame(Exercise):
     somebody forgot. What shows help does not get called either: not by
     passing, not by failing, and nothing is noted down as shown.
     """
+
+    no_exame = True
 
     def __init__(self, exercise, prova: Prova, feito: str = "") -> None:
         super().__init__(exercise, feito)

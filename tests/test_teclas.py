@@ -297,8 +297,10 @@ def test_as_letras_nao_se_escrevem_a_mao():
 
 def dela(ctx) -> tuple:
     """Everything that belongs to the person."""
-    pasta = ctx.pasta
-    return (ctx.progress.export(), ctx.progress.declarations(), ctx.lang,
+    pasta, progresso = ctx.pasta, ctx.progress.export()
+    for vista in progresso["revealed"]:
+        del vista["last_at"]  # one of the screens is the solution, seen again
+    return (progresso, ctx.progress.declarations(), ctx.lang,
             {str(f): f.read_bytes() for f in pasta.rglob("*") if f.is_file()
              and "subject" not in f.parts})
 
