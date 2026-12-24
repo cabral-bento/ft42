@@ -200,6 +200,9 @@ then its exercises are in no list and no total, but `ft42 doctor --ci`
 grades them. To see the exam before that, point the test launcher
 (`tests/ft42_com_exame.py`) at another folder.
 
+Taking one out, or closing a rank, never ends an exam somebody is taking: the
+level gives another of its exercises. With none left, it ends and says why.
+
 ## The shell map (200)
 
 | ids | what enters |

@@ -92,9 +92,10 @@ class Context:
         self.com_exame = ranks.com_exame(ids - arquivados)
         """The numbers of the ranks whose exam can be taken."""
         #: The ones of a Python exam still short of exercises go the same way.
-        self.arquivados = arquivados | {
-            eid for eid in ids if ranks.em_python(eid)
+        self.fechados = {
+            eid for eid in ids - arquivados if ranks.em_python(eid)
             and eid.partition("/")[2][:2] not in self.com_exame}
+        self.arquivados = arquivados | self.fechados
         self._conceitos = load_concepts(DEFAULT_PACKS / "curriculum.toml")
         self.lang = lang if lang in LANGS else saved_lang()
         self._aplica_lingua()
@@ -291,16 +292,23 @@ class Context:
         One whose time is over is not running, even if nobody noted it down.
         """
         prova = em_curso(self, self.pasta)
-        return None if prova is None or prova.expirou else prova
+        return None if prova is None or prova.parou else prova
+
+    @property
+    def fecha_a_ajuda(self) -> Prova | None:
+        """The exam running here or in the usual folder.
+
+        Known limit: one opened with `--dir` in another folder is not seen from
+        here. ft42 keeps no list of the folders it was used in.
+        """
+        prova = self.prova or em_curso(self, trabalho.usual())
+        return None if prova is None or prova.parou else prova
 
     @property
     def sem_ajuda(self) -> bool:
-        """An exam is running, here or in the usual folder: no solutions and no
-        library. With `--dir`, the one in the usual folder went unnoticed."""
-        if self.prova is not None:
-            return True
-        prova = em_curso(self, trabalho.usual())
-        return prova is not None and not prova.expirou
+        """While an exam runs: no hints, no solutions and no library. With
+        `--dir`, the one in the usual folder went unnoticed."""
+        return self.fecha_a_ajuda is not None
 
     def status(self) -> str:
         """The right side of the header, and the only part of a screen that
@@ -713,7 +721,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         """Opens the exam's result, the moment its time is over."""
         nonlocal visto
         prova = em_curso(ctx, ctx.pasta)
-        if prova is None or not prova.expirou or prova.fim == visto:
+        if prova is None or not prova.parou or prova.fim == visto:
             return False
         tapado = id(stack.current)
         passo = esgotou(ctx, stack.current, prova)

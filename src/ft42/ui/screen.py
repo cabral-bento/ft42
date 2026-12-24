@@ -341,6 +341,18 @@ def linhas_por_verificar(faltas, largura: int) -> list[str]:
     return linhas
 
 
+#: The temporary folder an answer ran in, which says nothing to who reads it.
+PASTA_DE_CORRER = re.compile(
+    r"[^\s\"'(:]*/ft42-[a-z]+-[^/\s]+/(?:(?:usr|trabalho)/)?")
+
+
+def _o_que_fazer(achado) -> str:
+    """The compiler's first warning, with its line; or what the grader says."""
+    dito = next((linha for linha in achado.evidence.splitlines()
+                 if "warning:" in linha), "")
+    return PASTA_DE_CORRER.sub("", dito) or achado.fix or achado.why
+
+
 def linhas_de_aviso(nome: str, achados, largura: int) -> list[str]:
     """What the grader has to say about an answer that passed (a forgotten
     `print`, a changed argument), with the exercise's name: it is read when the
@@ -350,7 +362,7 @@ def linhas_de_aviso(nome: str, achados, largura: int) -> list[str]:
     """
     textos = dict.fromkeys(
         " ".join(torna_visivel(
-            f"{nome}: {a.title.rstrip('.')}. {a.fix or a.why}").split())
+            f"{nome}: {a.title.rstrip('.')}. {_o_que_fazer(a)}").split())
         for a in achados)
     linhas = []
     for texto in list(textos)[:2]:

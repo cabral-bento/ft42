@@ -34,7 +34,7 @@ from .caminho import (  # noqa: F401  exported from here too
 from .keys import LETRAS, Act
 from .paginate import Page
 from .screen import (
-    Canvas, display_width, inline, linhas_de_aviso, linhas_por_verificar,
+    PASTA_DE_CORRER, Canvas, display_width, inline, linhas_de_aviso, linhas_por_verificar,
     reflow, torna_visivel, truncate)
 
 
@@ -787,7 +787,8 @@ class ResultadoExame(nav.Base):
 
     def extra_keys(self):
         return (keys.Key("", keys.Act.DEFAULT, "tecla.menu"
-                         if self.prova.completo else "tecla.treinar"),)
+                         if self.prova.completo or self.prova.retirado
+                         else "tecla.treinar"),)
 
     def _opcoes(self, ctx) -> list:
         """Title, detail and what each one does, in the order they show."""
@@ -1283,9 +1284,10 @@ class Exercise(nav.Base):
 
         Neither with an exam running, whatever the exercise: the exam may still
         draw it, and the hints of one help with another."""
-        if ctx.sem_ajuda:
+        exame = ctx.fecha_a_ajuda
+        if exame is not None:
             self.pedida = False
-            return nav.stay(rendu.sem_pistas())
+            return nav.stay(rendu.sem_pistas(exame))
         if self.pedida:
             self.pedida = False
             return _ao_topo()
@@ -1313,8 +1315,9 @@ class Exercise(nav.Base):
             "Plus d'indices. Essaie une réponse."), quando)))
 
     def _mostra_a_solucao(self, ctx) -> nav.Step:
-        if ctx.sem_ajuda:
-            return nav.stay(rendu.sem_pistas())  # it began meanwhile
+        exame = ctx.fecha_a_ajuda
+        if exame is not None:
+            return nav.stay(rendu.sem_pistas(exame))  # it began meanwhile
         rendu.viu_a_solucao(ctx, self.exercise)
         self.revealed = self.pedida = True
         return _ao_topo()
@@ -1528,6 +1531,7 @@ class Exercise(nav.Base):
         onde = self.guardada if self.guardada != antes else ""
         alvo = self._alvo(ctx)
         if rendu.intacto(self.exercise, alvo):
+            self.report = None
             return _ao_topo(L(
                 "O ficheiro ainda está como veio, por isso não conta como "
                 "tentativa. Muda-o, grava e carrega enter.",
@@ -1539,6 +1543,8 @@ class Exercise(nav.Base):
         try:
             resposta = le_texto(alvo)
         except FileNotFoundError:
+            #: What the card says failed is not there any more.
+            self.report = None
             #: With no folder, the card already says what is wrong.
             return _ao_topo("" if self.sem_pasta else L(
                 "Ainda não há resposta: esse ficheiro não existe. Grava-o no "
@@ -1549,8 +1555,10 @@ class Exercise(nav.Base):
                 "Enregistre-le dans ton éditeur et appuie encore sur entrée."),
                 onde)
         except NaoSeLe as erro:
+            self.report = None
             return _ao_topo(rendu.nao_li(erro), onde)
         except OSError as erro:
+            self.report = None
             motivo = erro.strerror or erro
             return _ao_topo(L(f"Não consegui ler esse ficheiro: {motivo}.",
                               f"Could not read that file: {motivo}.",
@@ -1749,7 +1757,7 @@ class ExercicioDeExame(Exercise):
             or self.prova
         prova, exercicio = self.prova, ctx.by_id.get(self.prova.actual)
         if not prova.a_decorrer or prova.expirou or exercicio is None:
-            if prova.expirou:
+            if prova.parou:
                 #: With no space, the result is shown all the same.
                 with suppress(OSError):
                     prova.esgota()
@@ -2083,12 +2091,6 @@ def _wants_more(line: str) -> bool:
     )
 
 
-#: The folder where the answer ran, in the compiler's errors and tracebacks.
-#: The student has a file with a name; the temporary path is only noise.
-_PASTA_DE_CORRER = re.compile(
-    r"[^\s\"'(:]*/ft42-[a-z]+-[^/\s]+/(?:(?:usr|trabalho)/)?")
-
-
 #: gcc, then clang; and what each linker (GNU, then macOS) says before that.
 _RESUMO_DO_LINKER = re.compile(
     r"ld returned \d+ exit status|linker command failed")
@@ -2104,7 +2106,7 @@ def _linhas_da_prova(finding, largura: int, limite: int = 10) -> list[str]:
     program crashed with. It was kept and never shown: the screen said «read the
     compiler's first error» and there was no error to read.
     """
-    texto = _PASTA_DE_CORRER.sub("", torna_visivel(finding.evidence))
+    texto = PASTA_DE_CORRER.sub("", torna_visivel(finding.evidence))
     linhas: list[str] = []
     for linha in texto.expandtabs(4).splitlines():
         if not linha.strip() or linha.strip() in finding.why:
@@ -2154,7 +2156,7 @@ def _primeiro_erro(finding, largura: int) -> list[str]:
     porque = _em_linhas(torna_visivel(finding.why), largura)
     if comparou:
         return porque
-    linhas = [linha.strip() for linha in _PASTA_DE_CORRER.sub(
+    linhas = [linha.strip() for linha in PASTA_DE_CORRER.sub(
         "", prova).splitlines()]
     linhas = [linha for linha in linhas if linha and linha not in finding.why]
     #: The linker's own `error:` only says that it failed: the cause is above.

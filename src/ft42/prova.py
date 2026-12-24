@@ -32,7 +32,7 @@ class Prova:
 
     def __init__(self, pasta: Path, *, rank: str, inicio: float, fim: float,
                  respostas: str, exercicios: list[str], nivel: int = 0,
-                 acabou: float = 0) -> None:
+                 acabou: float = 0, retirado: bool = False) -> None:
         self.pasta = pasta
         self.rank = rank
         self.inicio = inicio
@@ -44,6 +44,9 @@ class Prova:
         """Which one it is at (index), and so how many have passed."""
         self.acabou = acabou
         """When it ended; 0 while it goes on, `fim` if the time ran out."""
+        self.retirado = retirado
+        """An update left its level with no exercise: it cannot go on, and it
+        is nobody's doing. `em_curso` finds it out."""
 
     # -- reading -----------------------------------------------------------
 
@@ -72,7 +75,8 @@ class Prova:
             return None
         inicio, fim, acabou = horas
         return cls(pasta, rank=rank, inicio=inicio, fim=fim, acabou=acabou,
-                   respostas=respostas, exercicios=ids, nivel=nivel)
+                   respostas=respostas, exercicios=ids, nivel=nivel,
+                   retirado=dados.get("retirado") is True)
 
     @property
     def total(self) -> int:
@@ -100,9 +104,14 @@ class Prova:
     @property
     def expirou(self) -> bool:
         """The time ran out before the levels did, noted down or not."""
-        if self.completo:
+        if self.completo or self.retirado:
             return False
         return self.acabou == self.fim if self.acabou else self.restam <= 0
+
+    @property
+    def parou(self) -> bool:
+        """Over without the person ending it, noted down or not."""
+        return self.expirou or self.retirado
 
     def a_tempo(self, quando: float) -> bool:
         """Whether an answer handed in at this hour counts.
@@ -161,8 +170,8 @@ class Prova:
         self._acaba(min(time.time(), self.fim))
 
     def esgota(self) -> None:
-        """The time ran out."""
-        self._acaba(self.fim)
+        """The time ran out; or there is nothing left to go on with."""
+        self._acaba(min(time.time(), self.fim) if self.retirado else self.fim)
 
     def _acaba(self, quando: float) -> None:
         if self._rele() and self.a_decorrer:
@@ -192,6 +201,7 @@ class Prova:
                 "rank": self.rank, "inicio": self.inicio, "fim": self.fim,
                 "respostas": self.respostas, "exercicios": self.exercicios,
                 "nivel": self.nivel, "acabou": self.acabou,
+                **({"retirado": True} if self.retirado else {}),
             }, indent=1) + "\n")
         except BaseException:
             if antes is not None:
@@ -202,7 +212,8 @@ class Prova:
 def em_curso(ctx, pasta: Path, quando: float | None = None) -> Prova | None:
     """The exam nobody has ended yet, with an exercise that exists.
 
-    Its time may be over: `expirou` says so, and `esgota` notes it down. With
+    It may be over all the same: `parou` says so, and `esgota` notes it down.
+    Only then can the exercise it is at be missing. With
     `quando`, also one just given as over, if by that hour it was not.
     """
     prova = Prova.le(pasta)
@@ -213,14 +224,31 @@ def em_curso(ctx, pasta: Path, quando: float | None = None) -> Prova | None:
     if prova.actual not in ctx.by_id:
         #: ft42 was updated in the middle, and the exercise is gone: another
         #: one of the same level.
-        niveis = por_nivel(ctx, prova.rank)
-        if prova.nivel >= len(niveis):
-            return None
-        prova.exercicios[prova.nivel] = _sorteia(niveis[prova.nivel])
+        ha = _do_mesmo_nivel(ctx, prova)
+        if not ha:
+            prova.retirado = not prova.expirou
+            return prova
+        prova.exercicios[prova.nivel] = _sorteia(ha)
         #: Not stored, it is still the one this process shows, and it counts.
         with suppress(OSError):
             prova._guarda()
     return prova
+
+
+def _do_mesmo_nivel(ctx, prova: Prova) -> list:
+    """What can take the place of the one it is at, which is gone.
+
+    By the level in the id, as a whole level may be gone too. A rank that
+    closed meanwhile still gives what it has: an exam that began is finished.
+    """
+    eid = prova.actual
+    lista = ranks.lista_de(eid)
+    if not lista or not eid[len(lista):len(lista) + 1].isdecimal():
+        niveis = por_nivel(ctx, prova.rank)
+        return niveis[prova.nivel] if prova.nivel < len(niveis) else []
+    comeco = eid[:len(lista) + 1]
+    return [e for e in ctx.by_id.values() if e.id.startswith(comeco)
+            and (e.id not in ctx.arquivados or e.id in ctx.fechados)]
 
 
 def por_nivel(ctx, rank: str) -> list[list]:

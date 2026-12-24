@@ -498,3 +498,119 @@ def test_um_exame_inteiro_do_menu_ao_resultado(casa, lang):  # noqa: F811
         time.sleep(2.1)
         assert s.linha()
         assert s.vt.onde(acabou) and s.vt.onde("0/6")
+
+
+# ===========================================================================
+#  ft42 changes in the middle of an exam
+# ===========================================================================
+
+
+def sem(tmp_path, nome, *tirados):
+    """The test pack without these ids."""
+    nova = tmp_path / nome
+    nova.mkdir()
+    blocos = (PACK / "rank03.toml").read_text().split("\n[[exercise]]")
+    (nova / "rank03.toml").write_text("\n[[exercise]]".join(
+        b for b in blocos if not any(f'id = "{t}"' in b for t in tirados)))
+    return nova
+
+
+def test_um_exercicio_retirado_nao_acaba_o_exame(
+        abre, drill, pasta, tmp_path):  # noqa: F811
+    """The rank closes with it, and the exam that began goes on."""
+    p = prova.Prova.comeca(abre(), pasta, "03", 180)
+    for n in (0, 1):
+        ctx = abre(sem(tmp_path, f"p{n}", p.exercicios[n]))
+        assert "03" not in ctx.com_exame and ctx.sem_ajuda
+        assert ctx.prova.nivel == n and ctx.prova.fim == p.fim
+        novo = ctx.prova.actual
+        assert novo != p.exercicios[n] and ranks.nivel(novo) == n + 1
+        assert ranks.em_python(novo)
+        escreve(ctx, novo, "x")
+        alvo = rendu.resposta(pasta, ctx.by_id[novo], p.respostas)
+        alvo.parent.mkdir(parents=True, exist_ok=True)
+        alvo.write_text(ctx.by_id[novo].solution)
+        vt = desenha(ctx, screens.abre(ctx, ctx.by_id[novo]), [""])[-1]
+        assert vt.onde(" ✔ ") and f"nível {n + 2}/6" in vt.linhas()[0]
+
+
+@COMO
+@pytest.mark.parametrize("rank", ["02", "03"])
+def test_sem_nada_no_nivel_acaba_e_diz_porque(
+        abre, drill, pasta, lang, rank, monkeypatch, tmp_path):  # noqa: F811
+    ctx = abre(lang=lang)
+    p = prova.Prova.comeca(ctx, pasta, rank, 180)
+    era = ctx.by_id[p.actual]
+    comeco = p.actual[:len(ranks.lista_de(p.actual)) + 1]
+    for eid in [e for e in ctx.by_id if e.startswith(comeco)]:
+        del ctx.by_id[eid]
+    ctx._trilhos["exame"] = [e for e in ctx._trilhos["exame"]
+                             if e.id in ctx.by_id]
+    ficheiro = pasta / ".exame.json"
+    antes = ficheiro.read_text()
+    porque = {"pt": "a culpa não é tua", "en": "not your fault",
+              "fr": "pas ta faute"}[lang]
+
+    #: With any screen open, and once.
+    vistos = desenha(ctx, screens.Home(), ["", ""])
+    assert porque in texto(vistos[0]) and "0/" in texto(vistos[0])
+    assert vistos[0].rolou == 0 and "3h00" not in texto(vistos[0])
+    assert porque not in texto(vistos[1])
+    dados = json.loads(ficheiro.read_text())
+    assert dados["retirado"] and dados["acabou"] < p.fim - 9000
+    assert not ctx.sem_ajuda
+
+    for pedido in (["--status"], ["--grade"], ["--exam", "--grade"]):
+        ficheiro.write_text(antes)
+        rendu.prepara(ctx, pasta, era, p.respostas)
+        codigo, saiu = drill(ctx, *pedido, *(
+            ["--rank", rank] if "--exam" in pedido else []))
+        assert codigo == 2 and porque in saiu, (pedido, saiu)
+
+
+# ===========================================================================
+#  What is said, and what is not said twice
+# ===========================================================================
+
+
+@COMO
+def test_sem_pistas_diz_o_comando_do_exame(
+        abre, pasta, lang, tmp_path):  # noqa: F811
+    ctx = abre(lang=lang)
+    prova.Prova.comeca(ctx, pasta, "03", 180)
+    e = ctx.by_id["python/001"]
+    for dir_ in (None, tmp_path / "outra"):
+        ctx.dir = dir_
+        vt = desenha(ctx, screens.Exercise(e), ["h"])[-1]
+        assert "ft42 exam --rank 03" in texto(vt) and vt.rolou == 0
+        assert "--dir" not in texto(vt)
+
+
+@COMO
+def test_o_aviso_do_compilador_ve_se(abre, lang):
+    """The real one: title, and the line that says what and where."""
+    ctx = abre(None, lang=lang)
+    e = ctx.by_id["exame/021-max"]
+    #: `-Werror` stops nearly all of them; this is how one gets through.
+    relatorio = ctx.runner_for(e).check(
+        e.solution + '\n#pragma GCC diagnostic warning "-Wunused-variable"\n'
+        "int sobra(void)\n{\n    int por_usar;\n    return 1;\n}\n")
+    assert relatorio.resolvido, relatorio.findings
+    for largura in (60, 80, 120):
+        linhas = linhas_de_aviso("max", relatorio.sorted_findings(), largura)
+        junto = " ".join(linhas)
+        assert "max.c:" in junto and "/ft42-" not in junto
+        assert len(linhas) <= 5
+        assert max(map(display_width, linhas)) < largura
+    assert "por_usar" in junto
+
+
+def test_apagado_a_seguir_a_falhar_so_diz_uma_coisa(abre):
+    ctx = abre()
+    dobro = ctx.by_id["exame-py/031-dobro"]
+    escreve(ctx, dobro.id, "")
+    alvo = rendu.resposta(ctx.pasta, dobro)
+    _, falhou, depois = desenha(
+        ctx, screens.Exercise(dobro), ["", alvo.unlink, ""])
+    assert falhou.onde(" ✘ ")
+    assert not depois.onde(" ✘ ") and depois.onde("esse ficheiro não existe")

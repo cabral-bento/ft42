@@ -882,10 +882,10 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
             canvas.blank().text(" ".join(primeiro.split()), indent="  ")
     else:
         screens._draw_report(ctx, canvas, relatorio)
-        fechada = ajuda and ctx.sem_ajuda
+        fechada = ctx.fecha_a_ajuda if ajuda else None
         guia = orienta(ctx, exercicio) if ajuda and not fechada else None
         if fechada:
-            canvas.blank().text(sem_pistas(), indent="  ")
+            canvas.blank().text(sem_pistas(fechada), indent="  ")
         if guia and guia.hint:
             viu_a_pista(ctx, exercicio, guia)
             canvas.blank().text(L("**pista:** ", "**hint:** ",
@@ -1031,7 +1031,18 @@ def _linhas(ctx, canvas, linhas) -> None:
 def escreve_o_resultado(ctx, canvas, prova: Prova) -> None:
     """How the exam went. No mark: nobody outside 42 knows how it is counted."""
     cor, feitos = ctx.palette, f"{prova.nivel}/{prova.total}"
-    if prova.completo:
+    if prova.retirado:
+        n = prova.nivel + 1
+        canvas.raw(" " + cor.amber(cor.bold(L(
+            "O exame não pode continuar, e a culpa não é tua.",
+            "The exam cannot go on, and it is not your fault.",
+            "L'examen ne peut pas continuer, et ce n'est pas ta faute."))))
+        canvas.text(L(
+            f"O ft42 mudou, e já não tem exercícios do nível {n}.",
+            f"ft42 changed, and has no level {n} exercises any more.",
+            f"ft42 a changé, et n'a plus d'exercices de niveau {n}."),
+            indent="  ")
+    elif prova.completo:
         canvas.raw(" " + cor.green(cor.bold(L(
             "✔ Exame completo.", "✔ Exam complete.", "✔ Examen terminé."))))
     elif prova.expirou:
@@ -1046,7 +1057,7 @@ def escreve_o_resultado(ctx, canvas, prova: Prova) -> None:
     canvas.text(L(f"Níveis passados: {feitos}, em {demorou}.",
                   f"Levels passed: {feitos}, in {demorou}.",
                   f"Niveaux réussis : {feitos}, en {demorou}."), indent="  ")
-    if not prova.completo:
+    if not prova.completo and not prova.retirado:
         onde = _titulo(ctx, prova.actual)
         canvas.text(L(f"Ficaste no nível {prova.nivel + 1}, em `{onde}`.",
                       f"You stopped at level {prova.nivel + 1}, at `{onde}`.",
@@ -1058,15 +1069,22 @@ def _resultado(ctx, prova: Prova) -> int:
     """The same on the terminal, with what there is to do now. The exit code."""
     canvas = ctx.canvas()
     escreve_o_resultado(ctx, canvas, prova)
+    outro = ((L("outro exame", "another exam", "autre examen"),
+              comando_do_exame(prova.rank, prova.pasta)),) \
+        if prova.rank in ctx.com_exame else ()
     _linhas(ctx, canvas, (
         (L("respostas", "answers", "réponses"),
          shlex.quote(str(prova.pasta / prova.respostas))),
-        (L("outro exame", "another exam", "autre examen"),
-         comando_do_exame(prova.rank, prova.pasta)),
+        *outro,
         (L("treinar", "practise", "s'entraîner"),
          _comando("", prova.pasta))))
     canvas.blank().show(clear=False)
-    return 0 if prova.completo else 1
+    return _codigo(prova)
+
+
+def _codigo(prova: Prova) -> int:
+    """The exit code of an exam that is over. 1 is that the person failed."""
+    return 0 if prova.completo else 2 if prova.retirado else 1
 
 
 def para_voltar(pasta: Path) -> str:
@@ -1086,7 +1104,7 @@ def despede(ctx) -> None:
     how to go back to it. If the time ran out and nobody saw it, how it ended.
     """
     prova = em_curso(ctx, ctx.pasta)
-    if prova is not None and prova.expirou:
+    if prova is not None and prova.parou:
         with suppress(OSError):
             prova.esgota()
         _resultado(ctx, prova)
@@ -1139,22 +1157,24 @@ def nao_se_salta() -> str:
         "l'examen.")
 
 
-def sem_pistas() -> str:
-    """Why the training has no hints now, and when they come back."""
+def sem_pistas(prova: Prova) -> str:
+    """Why the training has no hints now, when they come back, and how to get
+    to the exam: it may be in the other folder, where no menu here leads."""
     acaba = keys.LETRAS[keys.Act.FINISH]
+    vai = comando_do_exame(prova.rank, prova.pasta)
     return L(
         "Tens um exame a decorrer: até ele acabar não há pistas nem soluções, "
         "nem no treino, para o ensaio valer. Voltam no fim do exame, ou se "
-        f"escreveres **{acaba}** no ecrã dele. Treinar e corrigir continua a "
-        "dar.",
+        f"escreveres **{acaba}** no ecrã dele, que `{vai}` abre. Treinar e "
+        "corrigir continua a dar.",
         "You have an exam running: until it is over there are no hints or "
         "solutions, not even in practice, so that it is a real rehearsal. They "
         f"come back when the exam ends, or if you type **{acaba}** on its "
-        "screen. Practising and grading still work.",
+        f"screen, which `{vai}` opens. Practising and grading still work.",
         "Tu as un examen en cours : jusqu'à la fin, ni indices ni solutions, "
         "même à l'entraînement, pour que l'essai compte. Ils reviennent à la "
-        f"fin de l'examen, ou si tu écris **{acaba}** sur son écran. "
-        "S'entraîner et corriger marche toujours.")
+        f"fin de l'examen, ou si tu écris **{acaba}** sur son écran, "
+        f"que `{vai}` ouvre. S'entraîner et corriger marche toujours.")
 
 
 # ---------------------------------------------------------------------------
@@ -1440,7 +1460,7 @@ def corrige_subject(ctx, pasta: Path, sessao: Sessao, conjunto: list) -> int:
 def corrige_no_exame(corrida: _Corrida, chegou: float) -> int:
     """`--grade` in the exam. `chegou` is when it was asked."""
     if not corrida.segue_o_exame(chegou):
-        return 0 if corrida.prova.completo else 1
+        return _codigo(corrida.prova)
     passou = corrida.corrige()
     if passou:
         try:
@@ -1695,7 +1715,8 @@ def _drill(ctx, args) -> int:
     else:
         sessao.guarda()
 
-    a_meio = prova is not None and prova.a_decorrer and not prova.expirou
+    prova = ctx.prova
+    a_meio = prova is not None
     if uma_vez:
         if a_meio and args.status:
             _o_exame_continua(ctx, prova)
@@ -1768,6 +1789,11 @@ def _exame(ctx, args, sessao: Sessao) -> int:
     prova = em_curso(ctx, pasta, chegou if args.grade else None)
     if prova is None and not args.exam:
         return _resultado(ctx, Prova.le(pasta))
+    uma_vez = args.grade or args.watch or args.status or args.next
+    if prova is not None and prova.retirado and (uma_vez or not args.exam):
+        with suppress(OSError):
+            prova.esgota()
+        return _resultado(ctx, prova)
     rank = _normaliza_rank(args.rank or (prova.rank if prova else None))
     do_rank = ranks.do(rank)
     if prova is None or prova.rank != rank:
@@ -1813,7 +1839,7 @@ def _exame(ctx, args, sessao: Sessao) -> int:
     if args.grade:
         return corrige_no_exame(corrida, chegou)
     if not corrida.segue_o_exame(time.time()):
-        return 0 if corrida.prova.completo else 1
+        return _codigo(corrida.prova)
     corrida.anuncia()
     return vigia(corrida) if args.watch else 0
 

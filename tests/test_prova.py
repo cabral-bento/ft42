@@ -293,10 +293,13 @@ def test_id_que_ja_nao_existe(ctx, exame, pasta, monkeypatch):
     assert p.actual in ctx.by_id
     assert p.passa(p.actual) and no_disco(pasta)["nivel"] == 2
 
-    #: And a rank that ft42 does not have any more is not an exam.
+    #: And a rank that ft42 does not have any more cannot go on: `parou`.
     p.rank, p.exercicios[2] = "99", "exame/992-nada"
     p._guarda()
-    assert em_curso(ctx, pasta) is None
+    p = em_curso(ctx, pasta)
+    assert p.retirado and p.parou and not p.expirou and ctx.prova is None
+    p.esgota()
+    assert em_curso(ctx, pasta) is None and Prova.le(pasta).retirado
 
 
 def sem_espaco(alvo, _):
