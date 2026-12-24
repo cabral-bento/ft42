@@ -463,6 +463,7 @@ com duas linhas
 [[exercise.case]]
 name = "copiar e mostrar"
 creates = ["copia.txt"]
+permissions = true
 compare = ["stdout", "status"]
 
 [[exercise.case]]

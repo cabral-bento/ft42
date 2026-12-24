@@ -318,44 +318,64 @@ _PORQUE_DO_ERRO = {
         ("Leste ou escreveste fora do bloco que o malloc te deu. Quase sempre é "
         "um byte: o `+ 1` do terminador que falta no tamanho.",
             "You read or wrote outside the block malloc gave you. It is almost "
-            "always one byte: the `+ 1` for the terminator missing from the size."),
+            "always one byte: the `+ 1` for the terminator missing from the size.",
+            "Tu as lu ou écrit hors du bloc donné par malloc. C'est presque "
+            "toujours un octet : le `+ 1` du terminateur oublié dans la "
+            "taille."),
     "stack-buffer-overflow":
         ("Leste ou escreveste fora de um array local. O índice passou do "
         "tamanho declarado.",
             "You read or wrote outside a local array. The index went past the "
-            "declared size."),
+            "declared size.",
+            "Tu as lu ou écrit hors d'un tableau local. L'indice a dépassé la "
+            "taille déclarée."),
     "global-buffer-overflow":
         ("Leste ou escreveste fora de uma variável global ou de uma string "
         "literal.",
-            "You read or wrote outside a global variable or a string literal."),
+            "You read or wrote outside a global variable or a string literal.",
+            "Tu as lu ou écrit hors d'une variable globale ou d'une chaîne "
+            "littérale."),
     "heap-use-after-free":
         ("Usaste memória depois do free. O ponteiro continua a ter o endereço, "
         "mas a memória já não é tua: põe-o a NULL depois de libertar.",
             "You used memory after free. The pointer still holds the address, "
-            "but the memory is no longer yours: set it to NULL after freeing."),
+            "but the memory is no longer yours: set it to NULL after freeing.",
+            "Tu as utilisé de la mémoire après le free. Le pointeur garde "
+            "l'adresse, mais la mémoire n'est plus à toi : mets-le à NULL "
+            "après avoir libéré."),
     "double-free":
         ("Libertaste o mesmo bloco duas vezes. Põe o ponteiro a NULL depois do "
         "free: o `free(NULL)` é seguro e não faz nada.",
             "You freed the same block twice. Set the pointer to NULL after the "
-            "free: `free(NULL)` is safe and does nothing."),
+            "free: `free(NULL)` is safe and does nothing.",
+            "Tu as libéré deux fois le même bloc. Mets le pointeur à NULL "
+            "après le free : `free(NULL)` est sûr et ne fait rien."),
     "attempting-free-on-address-which-was-not-malloc":
         ("Libertaste algo que não veio do malloc -- um array local, ou um "
         "ponteiro que já andou.",
             "You freed something that did not come from malloc -- a local array, "
-            "or a pointer that has already moved."),
+            "or a pointer that has already moved.",
+            "Tu as libéré quelque chose qui ne vient pas de malloc : un "
+            "tableau local, ou un pointeur qui a déjà avancé."),
     "SEGV":
         ("Seguiste um ponteiro inválido, quase sempre NULL. Verifica antes de "
         "usar: `if (!s) return (NULL);`",
             "You followed an invalid pointer, almost always NULL. Check before "
-            "using it: `if (!s) return (NULL);`"),
+            "using it: `if (!s) return (NULL);`",
+            "Tu as suivi un pointeur invalide, presque toujours NULL. Vérifie "
+            "avant de l'utiliser : `if (!s) return (NULL);`"),
     "stack-overflow":
         ("A pilha encheu. Normalmente é recursão sem caso de parada.",
-            "The stack filled up. Usually recursion with no stopping case."),
+            "The stack filled up. Usually recursion with no stopping case.",
+            "La pile est pleine. C'est souvent une récursion sans cas "
+            "d'arrêt."),
     "signed-integer-overflow":
         ("Uma soma ou multiplicação passou do limite do tipo. Em C com tipos "
         "com sinal isso é comportamento indefinido, não dá a volta.",
             "A sum or product went past the type's limit. In C, with signed "
-            "types, that is undefined behaviour, it does not wrap around."),
+            "types, that is undefined behaviour, it does not wrap around.",
+            "Une somme ou un produit a dépassé la limite du type. En C, avec "
+            "des types signés, c'est un comportement indéfini."),
 }
 
 
@@ -379,6 +399,45 @@ def _split_blocks(text: str) -> list[str]:
     if current:
         blocks.append("\n".join(current))
     return [b for b in blocks if b.strip()]
+
+
+def _do_aluno(kind: str, leak: bool) -> tuple[str, str]:
+    """Why and what to do, when it is in the student's code."""
+    if leak:
+        why = L("Alocaste memória que nunca é libertada.",
+            "You allocated memory that is never freed.",
+            "Tu as alloué de la mémoire qui n'est jamais libérée.")
+        fix = (
+            L("Procura o malloc/calloc correspondente e garante um free "
+            "em todos os caminhos de saída, incluindo os de erro: é "
+            "o `return (NULL)` do meio que se esquece.",
+                "Find the matching malloc/calloc and make sure there is a free on "
+                "every exit path, including the error ones: it is the "
+                "`return (NULL)` in the middle that gets forgotten.",
+                "Cherche le malloc/calloc correspondant et assure un "
+                "free sur chaque sortie, erreurs comprises : c'est le "
+                "`return (NULL)` du milieu qu'on oublie.")
+        )
+    else:
+        porque = _PORQUE_DO_ERRO.get(kind)
+        why = (L(*porque) if porque else
+               L("O programa acede a memória que não lhe pertence.",
+                 "The program touches memory that does not belong "
+                 "to it.",
+                 "Le programme accède à une mémoire qui n'est pas à "
+                 "lui."))
+        fix = (
+            L("A stack trace diz a linha. Confirma os limites do ciclo e "
+            "o tamanho que pediste ao malloc -- o `+ 1` do terminador "
+            "é o que falta mais vezes.",
+                "The stack trace gives the line. Check the loop bounds and the "
+                "size you asked malloc for -- the `+ 1` for the terminator is what "
+                "is missing most often.",
+                "La trace donne la ligne. Vérifie les bornes de la "
+                "boucle et la taille demandée à malloc : c'est le "
+                "`+ 1` du terminateur qui manque le plus souvent.")
+        )
+    return why, fix
 
 
 def findings_from_memory_output(
@@ -408,7 +467,8 @@ def findings_from_memory_output(
             severity = Severity.LEAK
         else:
             kind = error.group("kind")
-            title = L(f"Erro de memória: {kind}", f"Memory error: {kind}")
+            title = L(f"Erro de memória: {kind}", f"Memory error: {kind}",
+                      f"Erreur de mémoire : {kind}")
             severity = Severity.LEAK
 
         key = (title, frame.file if frame else "", fault)
@@ -420,31 +480,7 @@ def findings_from_memory_output(
         #: first version used the leak text for both: it said "make sure there
         #: is a free" to someone with a buffer overflow.
         if fault is Fault.STUDENT:
-            if leak:
-                why = L("Alocaste memória que nunca é libertada.",
-                    "You allocated memory that is never freed.")
-                fix = (
-                    L("Procura o malloc/calloc correspondente e garante um free "
-                    "em todos os caminhos de saída, incluindo os de erro: é "
-                    "o `return (NULL)` do meio que se esquece.",
-                        "Find the matching malloc/calloc and make sure there is a free on "
-                        "every exit path, including the error ones: it is the "
-                        "`return (NULL)` in the middle that gets forgotten.")
-                )
-            else:
-                porque = _PORQUE_DO_ERRO.get(kind)
-                why = (L(*porque) if porque else
-                       L("O programa acede a memória que não lhe pertence.",
-                         "The program touches memory that does not belong "
-                         "to it."))
-                fix = (
-                    L("A stack trace diz a linha. Confirma os limites do ciclo e "
-                    "o tamanho que pediste ao malloc -- o `+ 1` do terminador "
-                    "é o que falta mais vezes.",
-                        "The stack trace gives the line. Check the loop bounds and the "
-                        "size you asked malloc for -- the `+ 1` for the terminator is what "
-                        "is missing most often.")
-                )
+            why, fix = _do_aluno(kind, bool(leak))
         elif fault is Fault.HARNESS:
             #: "Esta fuga" and "Este erro": the gender agrees, otherwise it comes
             #: out as "Este fuga" -- and text that does not read well loses the

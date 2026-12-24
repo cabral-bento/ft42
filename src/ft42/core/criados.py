@@ -25,6 +25,8 @@ class Criado(NamedTuple):
     """Up to `TETO` bytes and one more: whoever passes it is not equal to a
     reference that does not."""
     falta: str = ""
+    modo: int = 0
+    """Its permissions, as `chmod` takes them."""
 
     @property
     def grande(self) -> bool:
@@ -52,9 +54,11 @@ def le(pasta: Path, nome: str) -> Criado:
             return Criado(falta=falta)
         with open(os.open(ultimo, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
                           dir_fd=aberta), "rb") as ficheiro:
-            if (falta := _nao_e_ficheiro(os.fstat(ficheiro.fileno()))):
+            info = os.fstat(ficheiro.fileno())
+            if (falta := _nao_e_ficheiro(info)):
                 return Criado(falta=falta)
-            return Criado(ficheiro.read(TETO + 1) or b"")
+            return Criado(ficheiro.read(TETO + 1) or b"",
+                          modo=stat.S_IMODE(info.st_mode))
     except PermissionError:
         return Criado(falta=L(
             "Está lá, mas as permissões dele não deixam lê-lo.",
@@ -105,12 +109,14 @@ def referencia_sem_ficheiro(criados: dict[str, Criado]) -> str:
 
 
 def compara(esperados: dict[str, Criado], obtidos: dict[str, Criado],
-            texto: bool = False) -> Finding | None:
+            texto: bool = False,
+            permissoes: bool = False) -> Finding | None:
     """The first file that is not the reference's, without the case's name.
 
     With `texto`, one newline more or less at the end does not count, nor does
     `\\r\\n` in the place of `\\n`: Python reads both the same, and the
-    statement does not choose.
+    statement does not choose. With `permissoes`, those count too: both sides
+    ran with the same `umask`.
     """
     for nome, esperado in esperados.items():
         obtido = obtidos[nome]
@@ -153,7 +159,30 @@ def compara(esperados: dict[str, Criado], obtidos: dict[str, Criado],
                       f"dans le fichier : `cat -e {nome}`."),
                 evidence=comparacao(de, para),
             )
+        if permissoes and esperado.modo != obtido.modo:
+            return _outras_permissoes(nome, esperado.modo, obtido.modo)
     return None
+
+
+def _outras_permissoes(nome: str, quer: int, veio: int) -> Finding:
+    return Finding(
+        severity=Severity.FAIL,
+        title=L(f"o ficheiro `{nome}` não tem as permissões pedidas",
+                f"the file `{nome}` does not have the permissions asked for",
+                f"le fichier `{nome}` n'a pas les permissions demandées"),
+        why=L(f"O conteúdo está certo. Esperava `{quer:04o}`, veio "
+              f"`{veio:04o}`.",
+              f"The contents are right. Expected `{quer:04o}`, got "
+              f"`{veio:04o}`.",
+              f"Le contenu est juste. `{quer:04o}` attendu, `{veio:04o}` "
+              "obtenu."),
+        fix=L("Quem cria o ficheiro escolhe-as: em C, no terceiro argumento "
+              "do `open`. Escreve o número com o `0` à frente.",
+              "Whoever creates the file chooses them: in C, in the third "
+              "argument of `open`. Write the number with the `0` in front.",
+              "Celui qui crée le fichier les choisit : en C, dans le "
+              "troisième argument de `open`. Écris le nombre avec le `0` "
+              "devant."))
 
 
 def _como_texto(dados: bytes) -> bytes:

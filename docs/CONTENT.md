@@ -333,6 +333,7 @@ hidden = true
 files = { "dados.txt" = "x" }  # over those of `given`; in Python too
 without = ["dados.txt"]        # C: «if it does not open»
 creates = ["copia.txt"]        # in Python too: compared with the reference's
+permissions = true             # C: and with the reference's permissions
 ```
 
 - **`hidden_main`** needs a `main.c` in `given`, that calls the same functions:
@@ -340,16 +341,40 @@ creates = ["copia.txt"]        # in Python too: compared with the reference's
   to follow from the statement, and its own functions are `static`: a name the
   answer also uses would not link, and is «not evaluated».
 - **`creates`** is byte for byte in C, where the statement says what is in the
-  file. In Python one newline more or less at the end does not count. A link, a
+  file, and `permissions` only where it says which ones. In Python one newline more or less at the end does not count. A link, a
   folder or a FIFO with that name is «did not create the file».
 - A case with `files`, `without` or `creates` runs in a folder made again for
   each run, the sanitizer's included. Other files left there do not count.
 - **The statement says it**: that the file is looked at, that there are other
   values. Without that, whoever fails does not know what was missing.
-- `asked`, `hidden_helpers`, `norm` and `buffer_size` are read, and an exercise
-  that uses one is refused: nothing grades them yet.
 - A second `main.c` costs four more compilations, about a quarter of a second.
 - The proofs are in `tests/dados/varios_ficheiros.toml` and `_py.toml`.
+
+### In C: several files, `BUFFER_SIZE`, and the Norm
+
+```toml
+[[exercise]]
+filename = "lista.c"           # the main one, with its `solution`, as always
+hidden_helpers = true          # a visible name the reference does not have fails
+norm = true                    # `norminette` counts, once the cases pass
+[[exercise.asked]]             # the others, one by one, in order
+name = "lista.h"
+solution = """..."""           # and `starter`, if it starts with something
+[[exercise.case]]
+buffer_size = 42               # compiled with -D BUFFER_SIZE=42
+```
+
+- **Only what is asked for compiles**, besides `given`: the statement lists
+  every file. In an exercise with `asked`, every `.c` of `given` is part of the
+  program.
+- **A header without a guard** is only noticed if a `main.c` includes it twice
+  and it defines a `struct`: prototypes alone can be repeated.
+- **`hidden_helpers`** needs a statement that asks for `static`, and one that
+  leaves no reason to share a helper between two `.c`.
+- **`buffer_size`** and `hidden` together give at most 4 programs. Each one is
+  compiled for the reference, the answer and the memory.
+- **`norm`**: a missing 42 header is only a warning. Without `norminette`, or if
+  it does not finish, the answer is «not evaluated»: neither right nor wrong.
 
 ## The Makefile map (200)
 

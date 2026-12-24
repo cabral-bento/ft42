@@ -27,7 +27,6 @@ LONGAS = {
     "app.py _run": 292,
     "cli.py _main": 102,
     "cli.py cmd_declarar": 109,
-    "core/attribution.py findings_from_memory_output": 105,
     "core/composeprojeto.py fase_compose": 204,
     "core/jail.py _shell_commands": 126,
     "core/makeex.py MakeRunner._compare_step": 142,

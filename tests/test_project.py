@@ -1903,12 +1903,12 @@ def test_o_relatorio_diz_a_linha_que_o_norminette_deu():
     The report said `Norma: libft.h` when it had `libft.h:63` in hand. Knowing
     the line is the difference between fixing and searching.
     """
-    from ft42.core.project import _linha_do_erro
+    from ft42.core.norma import linha_do_erro
 
-    assert _linha_do_erro(
+    assert linha_do_erro(
         "Error: MISALIGNED_FUNC_DECL      (line:  63, col:  25):\tmisaligned"
     ) == 63
-    assert _linha_do_erro("Error: SEM_LINHA") is None
+    assert linha_do_erro("Error: SEM_LINHA") is None
 
 
 def test_o_relatorio_imprime_a_localizacao(capsys, tmp_path):

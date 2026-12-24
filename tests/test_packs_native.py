@@ -220,6 +220,7 @@ hidden = true
 files = { "z.txt" = "1\\n", "a.txt" = "" }
 without = ["dados.txt"]
 creates = ["pasta/b.txt", "a.txt"]
+permissions = true
 buffer_size = 42
 [[exercise.case]]
 """
@@ -238,19 +239,15 @@ def _native_c2(file):
 
 @needs_packs
 def test_every_field_of_c_2_parity(with_packs, monkeypatch, tmp_path):
-    """Also those no tester grades yet, which `CExercise` refuses."""
     file = tmp_path / "x.toml"
     file.write_text(C_2)
-    with pytest.raises(cpack.CPackError, match="asked.*buffer_size"):
-        cpack.load_exercises(file)
-    monkeypatch.setattr(cex, "SEM_MOTOR", ())
     with monkeypatch.context() as sem:
         sem.setenv("FT42_NO_PACKS", "1")
         python = cpack.load_exercises(file)
     assert [a.name for a in python[0].asked] == ["z.h", "a.c"]
     case, plain = python[0].cases
     assert case.buffer_size == 42 and case.hidden and case.files["z.txt"]
-    assert case.without and len(case.creates) == 2
+    assert case.permissions and case.without and len(case.creates) == 2
     assert plain == cex.CCase()
     assert cpack.load_exercises(file) == python
     assert cpack._from_native(_native_c2(file)) == python
@@ -259,11 +256,10 @@ def test_every_field_of_c_2_parity(with_packs, monkeypatch, tmp_path):
 @needs_packs
 @pytest.mark.parametrize("wrong", [
     'hidden = 1', 'files = ["x"]', 'files = { "x" = 1 }', 'without = "x"',
-    'creates = [1]', 'buffer_size = 0', 'buffer_size = -1',
+    'creates = [1]', 'permissions = 1', 'buffer_size = 0', 'buffer_size = -1',
     'buffer_size = true', 'buffer_size = "42"',
     'buffer_size = 9223372036854775808'])
-def test_both_refuse_the_same_c_cases(wrong, with_packs, monkeypatch, tmp_path):
-    monkeypatch.setattr(cex, "SEM_MOTOR", ())
+def test_both_refuse_the_same_c_cases(wrong, with_packs, tmp_path):
     file = tmp_path / "x.toml"
     file.write_text(C_2)
     _native_c2(file)

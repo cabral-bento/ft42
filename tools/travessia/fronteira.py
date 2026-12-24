@@ -60,11 +60,18 @@ def _compila(e, codigo, pasta):
     pasta.mkdir(parents=True, exist_ok=True)
     for nome, conteudo in (e.given or {}).items():
         (pasta / nome).write_text(conteudo)
-    (pasta / e.filename).write_text(codigo)
+    for nome, texto in _com(e, codigo).items():
+        (pasta / nome).write_text(texto)
     fontes = [str(f) for f in pasta.glob("*.c")]
     r = subprocess.run(["cc", "-w", "-o", str(pasta / "a.out"), *fontes,
                         "-lm"], capture_output=True)
     return pasta / "a.out" if r.returncode == 0 else None
+
+
+def _com(e, codigo):
+    """A resposta com este ficheiro principal, e os outros da referência."""
+    from ft42.core import varios
+    return {**varios.ficheiros(e, varios.referencia(e)), e.filename: codigo}
 
 
 def _corre(binario, args, stdin, pasta):
@@ -78,6 +85,7 @@ def _corre(binario, args, stdin, pasta):
 
 
 def um(eid, vivos):
+    from ft42.core import varios
     from ft42.core.cex import CCase
     e = ctx.by_id[eid]
     base = e.cases[0]
@@ -103,8 +111,8 @@ def um(eid, vivos):
                 continue
             caso = CCase(args=args, stdin=base.stdin, compare=base.compare)
             so = dataclasses.replace(e, cases=(caso,))
-            if ctx.runner_for(so).check(e.solution).resolvido and \
-                    not ctx.runner_for(so).check(codigo).resolvido:
+            if ctx.runner_for(so).check(varios.referencia(e)).resolvido and \
+                    not ctx.runner_for(so).check(_com(e, codigo)).resolvido:
                 if caso not in achados:
                     achados.append(caso)
                 mortos.append(nome)

@@ -433,3 +433,640 @@ creates = ["copia.txt"]
 [[exercise.case]]
 name = "no file"
 without = ["dados.txt"]
+
+[[exercise]]
+id = "prova/pedacos"
+title = "read in pieces, and keep the rest"
+level = 1
+filename = "proxima.c"
+statement = "char *proxima(int fd) returns the next line of fd, or NULL. It reads BUFFER_SIZE bytes at a time."
+allowed = ["read", "malloc", "free"]
+solution = """
+#include <stdlib.h>
+#include <unistd.h>
+
+static char	*junta(char *linha, size_t n, char c)
+{
+	char	*nova;
+	size_t	i;
+
+	nova = malloc(n + 2);
+	i = 0;
+	while (nova && i < n)
+	{
+		nova[i] = linha[i];
+		i++;
+	}
+	if (nova)
+	{
+		nova[n] = c;
+		nova[n + 1] = '\\0';
+	}
+	free(linha);
+	return (nova);
+}
+
+char	*proxima(int fd)
+{
+	static char		resto[BUFFER_SIZE];
+	static ssize_t	tem = 0;
+	static ssize_t	i = 0;
+	char			*linha;
+	size_t			n;
+
+	linha = NULL;
+	n = 0;
+	while (n == 0 || linha[n - 1] != '\\n')
+	{
+		if (i == tem)
+		{
+			i = 0;
+			tem = read(fd, resto, BUFFER_SIZE);
+			if (tem <= 0)
+			{
+				tem = 0;
+				return (linha);
+			}
+		}
+		linha = junta(linha, n++, resto[i++]);
+	}
+	return (linha);
+}
+"""
+hidden_main = """
+#include <stdio.h>
+#include <stdlib.h>
+
+char	*proxima(int fd);
+
+int	main(void)
+{
+	char	*linha;
+
+	while ((linha = proxima(0)) != NULL)
+	{
+		printf("%d [%s]\\n", BUFFER_SIZE, linha);
+		free(linha);
+	}
+	return (0);
+}
+"""
+teaches = []
+requires = []
+hints = []
+certas = [
+"""
+#include <stdlib.h>
+#include <unistd.h>
+#ifndef BUFFER_SIZE
+# define BUFFER_SIZE 42
+#endif
+char	*proxima(int fd)
+{
+	static char		*resto = NULL;
+	static size_t	tem = 0;
+	size_t			i = 0;
+	ssize_t			veio = 1;
+	char			*nova;
+	char			*linha;
+
+	while (1)
+	{
+		for (i = 0; i < tem && resto[i] != '\\n'; i++)
+			;
+		if (i < tem || veio <= 0)
+			break ;
+		nova = malloc(tem + BUFFER_SIZE);
+		for (size_t k = 0; k < tem; k++)
+			nova[k] = resto[k];
+		free(resto);
+		resto = nova;
+		veio = read(fd, resto + tem, BUFFER_SIZE);
+		tem += veio > 0 ? veio : 0;
+	}
+	if (tem == 0)
+		return (free(resto), resto = NULL, NULL);
+	i += i < tem;
+	linha = malloc(i + 1);
+	for (size_t k = 0; k < i; k++)
+		linha[k] = resto[k];
+	linha[i] = 0;
+	for (size_t k = i; k < tem; k++)
+		resto[k - i] = resto[k];
+	tem -= i;
+	return (linha);
+}
+""",
+"""
+/* One byte at a time, whatever the size. */
+#include <stdlib.h>
+#include <unistd.h>
+char	*proxima(int fd)
+{
+	char	*linha = malloc(4096);
+	int		n = 0;
+
+	while (n < 4095 && read(fd, linha + n, 1) == 1)
+		if (linha[n++] == '\\n')
+			break ;
+	if (n == 0)
+		return (free(linha), NULL);
+	linha[n] = 0;
+	return (linha);
+}
+""",
+]
+erradas = [
+["""
+/* It expects the whole input in the first read. */
+#include <stdlib.h>
+#include <unistd.h>
+char	*proxima(int fd)
+{
+	static char	tudo[BUFFER_SIZE + 1];
+	static int	i = -1;
+	char		*linha;
+	int			n = 0;
+
+	if (i == -1)
+		i = (read(fd, tudo, BUFFER_SIZE), 0);
+	if (!tudo[i])
+		return (NULL);
+	linha = malloc(BUFFER_SIZE + 1);
+	while (tudo[i] && (n == 0 || linha[n - 1] != '\\n'))
+		linha[n++] = tudo[i++];
+	linha[n] = 0;
+	return (linha);
+}
+""", "one at a time: output differs", ""],
+["""
+/* Without the size, it does not even compile. */
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+char	*proxima(int fd)
+{
+	char	*linha = calloc(BUFFER_SIZE + 4096, 1);
+	int		n = 0;
+
+	while (!strchr(linha, '\\n') && read(fd, linha + n, 1) == 1)
+		n++;
+	return (n ? linha : (free(linha), NULL));
+}
+""", "not allowed: calloc, strchr", ""],
+["""
+#include <stdlib.h>
+#include <unistd.h>
+#define BUFFER_SIZE 42
+char	*proxima(int fd)
+{
+	char	*linha = malloc(BUFFER_SIZE);
+
+	return (read(fd, linha, 1) == 1 ? linha : NULL);
+}
+""", "does not compile", "-DBUFFER_SIZE=1"],
+]
+so_a_memoria = """
+/* No room for the end: with 1, and not with 10000. */
+#include <stdlib.h>
+#include <unistd.h>
+char	*proxima(int fd)
+{
+	char	*pedaco = malloc(BUFFER_SIZE);
+	char	*linha = malloc(4096);
+	int		n = 0;
+	int		veio;
+
+	while (n < 4095 && (veio = read(fd, pedaco, 1)) == 1)
+	{
+		pedaco[veio] = 0;
+		linha[n++] = pedaco[0];
+		if (pedaco[0] == '\\n')
+			break ;
+	}
+	free(pedaco);
+	linha[n] = 0;
+	return (n ? linha : (free(linha), NULL));
+}
+"""
+
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+#include <stdlib.h>
+
+char	*proxima(int fd);
+
+int	main(void)
+{
+	char	*linha;
+
+	linha = proxima(0);
+	while (linha)
+	{
+		printf("%s", linha);
+		free(linha);
+		linha = proxima(0);
+	}
+	return (0);
+}
+"""
+
+[[exercise.case]]
+name = "one at a time"
+stdin = "um\n\ndois e tres\nfim"
+buffer_size = 1
+
+[[exercise.case]]
+name = "the usual"
+stdin = "um\n\ndois e tres\numa linha com mais de quarenta e dois caracteres\nfim"
+buffer_size = 42
+
+[[exercise.case]]
+name = "all at once"
+stdin = "um\n\ndois e tres\nfim"
+buffer_size = 10000
+
+[[exercise.case]]
+name = "other values"
+stdin = "abc\nabcd\n"
+buffer_size = 3
+hidden = true
+
+[[exercise]]
+id = "prova/lista"
+title = "an answer of three files"
+level = 1
+filename = "lista.c"
+statement = "lista.h has t_no and the prototypes, lista.c has poe and apaga, soma.c has soma. What is only used in one file is static."
+allowed = ["malloc", "free"]
+hidden_helpers = true
+leaks_fail = true
+solution = """
+#include <stdlib.h>
+#include "lista.h"
+
+t_no	*poe(t_no *lista, int valor)
+{
+	t_no	*novo;
+
+	novo = malloc(sizeof(t_no));
+	if (!novo)
+		return (lista);
+	novo->valor = valor;
+	novo->segue = lista;
+	return (novo);
+}
+
+void	apaga(t_no *lista)
+{
+	t_no	*segue;
+
+	while (lista)
+	{
+		segue = lista->segue;
+		free(lista);
+		lista = segue;
+	}
+}
+"""
+hidden_main = """
+#include <stdio.h>
+#include "lista.h"
+
+int	main(void)
+{
+	t_no	*lista;
+
+	lista = poe(poe(poe(NULL, 100), 20), -3);
+	printf("%d %d\\n", soma(lista), soma(lista->segue));
+	apaga(lista);
+	return (0);
+}
+"""
+teaches = []
+requires = []
+hints = []
+#: Each file here goes over the reference's; `false` takes it out.
+certas = [
+{ "lista.h" = """
+#pragma once
+typedef struct s_no t_no;
+struct s_no { t_no *segue; int valor; };
+t_no	*poe(t_no *lista, int valor);
+void	apaga(t_no *lista);
+int		soma(t_no *lista);
+""", "soma.c" = """
+#include "lista.h"
+static int	ajuda(t_no *l, int total) { return (l ? ajuda(l->segue, total + l->valor) : total); }
+int	soma(t_no *l) { return (ajuda(l, 0)); }
+""", "lista.c" = """
+#include <stdlib.h>
+#include "lista.h"
+/* The same name in the two files: both static. */
+static t_no	*ajuda(t_no *l) { t_no *s = l->segue; free(l); return (s); }
+t_no	*poe(t_no *l, int v) { t_no *n = malloc(sizeof(*n)); if (!n) return (l); n->valor = v; n->segue = l; return (n); }
+void	apaga(t_no *l) { while (l) l = ajuda(l); }
+""" },
+{ "teste.c" = """
+#include <stdio.h>
+#include "lista.h"
+int	g_visivel;
+int	main(void) { t_no *l = poe(NULL, 1); printf("%d", soma(l)); apaga(l); return (0); }
+""", "soma.c" = """
+/* It uses the other file, and a guard of its own. */
+#include "lista.h"
+int	soma(t_no *l)
+{
+	t_no	*copia = 0;
+	int		total = 0;
+	for (; l; l = l->segue)
+		copia = poe(copia, l->valor);
+	for (t_no *c = copia; c; c = c->segue)
+		total += c->valor;
+	apaga(copia);
+	return (total);
+}
+""", "lista.h" = """
+#ifndef OUTRO_NOME_QUALQUER
+#define OUTRO_NOME_QUALQUER
+typedef struct { int valor; void *segue; } t_no;
+extern t_no	*poe(t_no *, int);
+extern void	apaga(t_no *);
+extern int	soma(t_no *);
+#endif
+""" },
+{ "soma.c" = """
+/* Everything is in the header's functions: static ones are fine there. */
+#include "lista.h"
+int	soma(t_no *l) { return (vale(l) + (l ? soma(l->segue) : 0)); }
+""", "lista.h" = """
+#if !defined(LISTA_H)
+# define LISTA_H
+# include <stddef.h>
+enum { NADA };
+typedef struct s_no { struct s_no *segue; int valor; }	t_no;
+t_no	*poe(t_no *lista, int valor);
+void	apaga(t_no *lista);
+int		soma(t_no *lista);
+static inline int	vale(t_no *l) { return (l ? l->valor : NADA); }
+#endif
+""" },
+]
+erradas = [
+[{ "soma.c" = false }, "asks for is missing: `soma.c`", "`lista.c`, `lista.h`, `soma.c`"],
+[{ "lista.c" = false, "lista.h" = false }, "are missing: `lista.c`, `lista.h`", ""],
+[{ "lista.h" = """
+typedef struct s_no
+{
+	int			valor;
+	struct s_no	*segue;
+}	t_no;
+
+t_no	*poe(t_no *lista, int valor);
+void	apaga(t_no *lista);
+int		soma(t_no *lista);
+""" }, "`lista.h` has no guard", "included twice"],
+[{ "lista.h" = """
+#ifndef LISTA_H
+#define LITSA_H
+typedef struct { int valor; void *segue; } t_no;
+t_no	*poe(t_no *lista, int valor);
+void	apaga(t_no *lista);
+int		soma(t_no *lista);
+#endif
+""" }, "`lista.h` has no guard", "included twice"],
+[{ "soma.c" = """
+#include "lista.h"
+int	ajuda(t_no *l) { return (l->valor); }
+int	soma(t_no *l) { return (l ? ajuda(l) + soma(l->segue) : 0); }
+""" }, "for no reason: `ajuda`", "without `static`"],
+[{ "soma.c" = """
+#include "lista.h"
+int	g_total;
+int	soma(t_no *l) { for (g_total = 0; l; l = l->segue) g_total += l->valor; return (g_total); }
+""" }, "for no reason: `g_total`", "without `static`"],
+[{ "soma.c" = """
+#include "lista.h"
+int	somar(t_no *l) { return (l ? l->valor + somar(l->segue) : 0); }
+""", "lista.h" = """
+#pragma once
+typedef struct s_no { int valor; struct s_no *segue; } t_no;
+t_no	*poe(t_no *lista, int valor);
+void	apaga(t_no *lista);
+int		soma(t_no *lista);
+int		somar(t_no *lista);
+""" }, "None of your files has `soma`", "Only the files asked for"],
+[{ "lista.h" = """
+#pragma once
+typedef struct s_no { int valor; struct s_no *segue; } t_no;
+t_no	*poe(t_no *lista, int valor);
+void	apaga(t_no *lista);
+int		soma(t_no *lista);
+int		vale(t_no *l) { return (l->valor); }
+""" }, "`vale` is defined in more than one file", ""],
+[{ "lista.h" = """
+#pragma once
+typedef struct s_no { int valor; struct s_no *segue; } t_no;
+t_no	*poe(t_no *lista, int valor);
+void	apaga(t_no *lista);
+""", "soma.c" = """
+#include "lista.h"
+int	soma(t_no *l);
+int	soma(t_no *l) { return (l ? l->valor + soma(l->segue) : 0); }
+""" }, "does not compile", "has to be declared there"],
+[{ "soma.c" = """
+#include "lista.h"
+#include "ajuda.h"
+int	soma(t_no *l) { return (l ? l->valor + soma(l->segue) : 0); }
+""", "ajuda.h" = "" }, "not there: `ajuda.h`", "Only the files asked for"],
+[{ "soma.c" = """
+#include <unistd.h>
+#include "lista.h"
+int	soma(t_no *l) { write(1, "", 0); return (l ? l->valor + soma(l->segue) : 0); }
+""" }, "not allowed: write", ""],
+[{ "soma.c" = """
+#include "lista.h"
+int	soma(t_no *l) { return (l && l->valor < 50 ? l->valor + soma(l->segue) : 0); }
+""" }, "other values: output differs", "another `main.c`"],
+]
+[exercise.so_a_memoria]
+"soma.c" = """
+#include "lista.h"
+/* The output is right; it reads after the end of a list with 100. */
+int	soma(t_no *l)
+{
+	volatile int	lixo = 0;
+
+	if (l && l->valor == 100)
+		lixo = ((volatile int *)l)[sizeof(*l) / sizeof(int)];
+	return (l ? l->valor + soma(l->segue) + (lixo & 0) : 0);
+}
+"""
+
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+#include "lista.h"
+#include "lista.h"
+
+int	main(void)
+{
+	t_no	*lista;
+
+	lista = poe(poe(NULL, 4), 38);
+	printf("%d %d\\n", soma(lista), soma(NULL));
+	apaga(lista);
+	return (0);
+}
+"""
+
+[[exercise.asked]]
+name = "lista.h"
+solution = """
+#ifndef LISTA_H
+# define LISTA_H
+
+typedef struct s_no
+{
+	int			valor;
+	struct s_no	*segue;
+}	t_no;
+
+t_no	*poe(t_no *lista, int valor);
+void	apaga(t_no *lista);
+int		soma(t_no *lista);
+
+#endif
+"""
+
+[[exercise.asked]]
+name = "soma.c"
+solution = """
+#include "lista.h"
+
+int	soma(t_no *lista)
+{
+	int	total;
+
+	total = 0;
+	while (lista)
+	{
+		total += lista->valor;
+		lista = lista->segue;
+	}
+	return (total);
+}
+"""
+
+[[exercise.case]]
+name = "the given main"
+
+[[exercise.case]]
+name = "other values"
+hidden = true
+
+[[exercise]]
+id = "prova/norma"
+title = "the Norm counts"
+level = 1
+filename = "conta.c"
+statement = "int conta(char *texto, char letra) counts how many times letra is in texto. It has to pass the Norm."
+norm = true
+solution = """int	conta(char *texto, char letra)
+{
+	int	n;
+
+	n = 0;
+	while (*texto)
+	{
+		if (*texto == letra)
+			n++;
+		texto++;
+	}
+	return (n);
+}
+"""
+teaches = []
+requires = []
+hints = []
+certas = [
+"""/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   conta.c                                            :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: marvin <marvin@student.42.fr>              +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/01 10:00:00 by marvin            #+#    #+#             */
+/*   Updated: 2026/01/01 10:00:00 by marvin           ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+int	conta(char *texto, char letra)
+{
+	if (!*texto)
+		return (0);
+	return ((*texto == letra) + conta(texto + 1, letra));
+}
+""",
+"""#define FIM 0
+
+/* A helper, a macro and a pointer to an int: the Norm takes them. */
+static void	passo(char **onde, int *n, char letra)
+{
+	*n += (**onde == letra);
+	(*onde)++;
+}
+
+int	conta(char *texto, char letra)
+{
+	int	n;
+
+	n = 0;
+	while (*texto != FIM)
+		passo(&texto, &n, letra);
+	return (n);
+}
+""",
+]
+erradas = [
+["""int	conta(char *texto, char letra)
+{
+	int	n;
+
+	n = 0;
+	for (; *texto; texto++)
+		n += (*texto == letra);
+	return (n);
+}
+""", "Norm: conta.c, line 6", "The code works, but it has 1 Norm error(s)"],
+["""int	conta(char *texto, char letra)
+{
+	int	n;
+
+	n = 0;
+	while (*texto)
+		n += (*texto++ == letra);
+	return n;
+}
+""", "Norm: conta.c, line 8", "here the Norm counts"],
+["""int conta(char *texto, char letra) { (void)texto; (void)letra; return 2; }
+""", "output differs", ""],
+]
+
+[exercise.given]
+"main.c" = """
+#include <stdio.h>
+
+int	conta(char *texto, char letra);
+
+int	main(void)
+{
+	printf("%d %d\\n", conta("banana", 'n'), conta("", 'a'));
+	printf("%d\\n", conta("banana", 'a'));
+	return (0);
+}
+"""
+
+[[exercise.case]]

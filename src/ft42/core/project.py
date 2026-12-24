@@ -20,8 +20,9 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import repositorio, runner
+from . import norma, repositorio, runner
 from .idioma import L
+from .norma import como_instalar, linha_do_erro, nao_instalado
 from .sandbox import Sandbox
 from .attribution import Attributor, findings_from_memory_output
 from .toml import tomllib
@@ -465,15 +466,15 @@ def check_norm(ctx: Context) -> bool | None:
     """Phase 2: norminette. Failing the Norm is zero on the moulinette."""
     if not ctx.subject.norm:
         return NOT_ASKED
-    norma = L("a Norma", "the Norm", "la Norme")
+    what = L("a Norma", "the Norm", "la Norme")
     if not runner.tool_available("norminette"):
-        ctx.report.leave_out("norm", norma, nao_instalado("norminette"),
+        ctx.report.leave_out("norm", what, nao_instalado("norminette"),
                              como_instalar("norminette"))
         return None
 
     sources = delivered_sources(ctx.work, ctx.subject.required_files)
     if not sources:
-        ctx.report.leave_out("norm", norma, L(
+        ctx.report.leave_out("norm", what, L(
             "não encontrei nenhum .c nem .h", "I found no .c or .h",
             "je n'ai trouvé aucun .c ni .h"))
         return None
@@ -482,21 +483,9 @@ def check_norm(ctx: Context) -> bool | None:
     # same file — the report said 41 errors in a file that has 1. Caught by
     # running against a libft with an old submission copy inside it.
     relative = [str(s.relative_to(ctx.work)) for s in sources]
-    result = runner.run(
-        ["norminette", *relative], cwd=ctx.work, timeout=240
-    )
-    bad: dict[str, list[str]] = {}
-    current = ""
-    #: norminette colours some messages even when nobody is looking, and only
-    #: the recent ones have `--no-colors`.
-    for line in _CORES.sub("", result.stdout).splitlines():
-        if line.endswith(": Error!"):
-            current = line.split(":")[0]
-            bad.setdefault(current, [])
-        elif line.startswith("Error:") and current:
-            bad[current].append(line.strip())
+    result, bad = norma.corre(relative, ctx.work, 240)
     if not bad and not result.ok:
-        ctx.report.leave_out("norm", norma, L(
+        ctx.report.leave_out("norm", what, L(
             "a norminette não chegou ao fim", "norminette did not finish",
             "la norminette n'est pas allée au bout"),
             f"norminette {relative[0]}")
@@ -506,7 +495,7 @@ def check_norm(ctx: Context) -> bool | None:
         #: The line of the first error, which norminette gives and the report
         #: threw away. "Norm: libft.h" when it had "libft.h:63" in hand —
         #: knowing the line is the difference between fixing and searching.
-        primeira = _linha_do_erro(errors[0]) if errors else None
+        primeira = linha_do_erro(errors[0]) if errors else None
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
             title=L(f"Norma: {name}", f"Norm: {name}"),
@@ -521,30 +510,6 @@ def check_norm(ctx: Context) -> bool | None:
             evidence="\n".join(errors[:12]),
         ))
     return not bad
-
-
-def nao_instalado(ferramenta: str) -> str:
-    return L(f"não tens a `{ferramenta}` instalada",
-             f"`{ferramenta}` is not installed",
-             f"`{ferramenta}` n'est pas installé")
-
-
-def como_instalar(ferramenta: str) -> str:
-    """`pip install` alone is refused by the Python of Debian and Ubuntu."""
-    return f"pipx install {ferramenta}"
-
-
-#: The colours a tool puts in its output (`\x1b[97m`).
-_CORES = re.compile(r"\x1b\[[0-9;]*m")
-
-
-def _linha_do_erro(erro: str) -> int | None:
-    """The line number norminette puts in an error message.
-
-    The form is `Error: NOME  (line:  63, col:  25): descrição`.
-    """
-    achado = re.search(r"line:\s*(\d+)", erro)
-    return int(achado.group(1)) if achado else None
 
 
 def tracked_files(root: Path) -> list[Path] | None:

@@ -325,7 +325,7 @@ fn new_fields(base: &str) -> (&'static [&'static str], &'static [&'static str]) 
         "shell" => (&["precisa", "filename", "starter"], &["verifica", "cena"]),
         "c" => (
             &["hidden_main", "asked", "hidden_helpers", "norm"],
-            &["hidden", "files", "without", "creates", "buffer_size"],
+            &["hidden", "files", "without", "creates", "permissions", "buffer_size"],
         ),
         // Those of a shell case are refused below in any Makefile.
         _ => (&["precisa", "starter"], &["verifica", "cena"]),
@@ -588,6 +588,7 @@ fn c_case(c: &toml::Table) -> R<J> {
         "files": files(c)?,
         "without": str_list(c, "without", &[])?,
         "creates": str_list(c, "creates", &[])?,
+        "permissions": strict_bool(c, "permissions")?,
         "buffer_size": buffer_size(c)?,
     }))
 }

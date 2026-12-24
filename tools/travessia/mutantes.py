@@ -47,11 +47,14 @@ def init():
     ctx = app.Context(Path(os.environ["HOME"]) / f"p{os.getpid()}.db", palette=Palette(enabled=False), width=80, lang="en")
 
 def um(eid):
+    from ft42.core import varios
     e = ctx.by_id[eid]
+    ref = varios.referencia(e)
     r = {"id": eid, "mutantes": 0, "vivos": [], "erro": ""}
     for nome, linha, codigo in mutantes(e.solution):
         try:
-            rep = ctx.runner_for(e).check(codigo)
+            rep = ctx.runner_for(e).check(
+                {**ref, e.filename: codigo} if isinstance(ref, dict) else codigo)
         except Exception:
             r["erro"] = traceback.format_exc()[-300:]; continue
         if rep.resolvido:

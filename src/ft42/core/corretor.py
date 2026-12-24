@@ -98,7 +98,8 @@ def mal_configurado(label: str, reason: Exception, fix: str) -> Finding:
     return Finding(
         severity=Severity.BLOCKER,
         title=L(f"{label}: o exercício está mal configurado",
-                f"{label}: the exercise is misconfigured"),
+                f"{label}: the exercise is misconfigured",
+                f"{label} : l'exercice est mal configuré"),
         fault=Fault.EXERCISE,
         why=str(reason),
         fix=fix,
@@ -133,14 +134,17 @@ def primeira_diferenca(expected: str, got: str) -> str:
 
     def visible(text: str) -> str:
         if index >= len(text):
-            return L("fim do texto", "end of text")
+            return L("fim do texto", "end of text", "la fin du texte")
         return {
-            " ": L("um espaço", "a space"),
-            "\t": L("um tab", "a tab"),
-            "\n": L("uma mudança de linha", "a newline"),
+            " ": L("um espaço", "a space", "un espace"),
+            "\t": L("um tab", "a tab", "une tabulation"),
+            "\n": L("uma mudança de linha", "a newline",
+                    "un retour à la ligne"),
         }.get(text[index], repr(text[index]))
 
     return L(f"primeira diferença no caractere {index + 1}: "
              f"esperava {visible(expected)}, veio {visible(got)}",
              f"first difference at character {index + 1}: "
-             f"expected {visible(expected)}, got {visible(got)}")
+             f"expected {visible(expected)}, got {visible(got)}",
+             f"première différence au caractère {index + 1} : "
+             f"{visible(expected)} attendu, {visible(got)} obtenu")

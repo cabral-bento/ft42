@@ -16,7 +16,8 @@ DEFAULT_C_PACK = Path(__file__).resolve().parents[1] / "packs" / "exames"
 
 #: What came with the `c-2` format, in the exercise and in its cases.
 NOVOS = ("hidden_main", "asked", "hidden_helpers", "norm")
-NOVOS_NO_CASO = ("hidden", "files", "without", "creates", "buffer_size")
+NOVOS_NO_CASO = ("hidden", "files", "without", "creates",
+                 "permissions", "buffer_size")
 
 
 class CPackError(ValueError):
@@ -88,6 +89,7 @@ def _case(c: dict, where: str) -> CCase:
         files=_files(c, where),
         without=_tuple(c, "without", where),
         creates=_tuple(c, "creates", where),
+        permissions=_bool(c, "permissions", where),
         buffer_size=_buffer_size(c, where),
     )
 
@@ -133,6 +135,7 @@ def _from_native(entries: list) -> list[CExercise]:
                     files=dict(c.get("files", {})),
                     without=tuple(c.get("without", ())),
                     creates=tuple(c.get("creates", ())),
+                    permissions=c.get("permissions", False),
                     buffer_size=int(c.get("buffer_size", 0)),
                 )
                 for c in e["cases"]

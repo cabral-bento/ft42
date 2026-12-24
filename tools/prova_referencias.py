@@ -70,7 +70,7 @@ def _prepara() -> None:
 def _corrige(eid: str) -> tuple[bool, str]:
     """Grades a reference: whether it ran to the end, and what went wrong
     (empty: it passed)."""
-    from ft42.core import runner
+    from ft42.core import runner, varios
 
     correu, real = [], runner.run
 
@@ -80,7 +80,8 @@ def _corrige(eid: str) -> tuple[bool, str]:
 
     exercicio = _ctx.by_id[eid]
     with mock.patch.object(runner, "run", run):
-        relatorio = _ctx.runner_for(exercicio).check(exercicio.solution)
+        relatorio = _ctx.runner_for(exercicio).check(
+            varios.referencia(exercicio))
     if not relatorio.resolvido:
         partes = [p for f in relatorio.sorted_findings()[:1]
                   for p in (f.title, f.why, f.evidence)]
