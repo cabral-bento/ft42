@@ -114,7 +114,7 @@ ft42                  # the menu; enter resumes where you left off
 ft42 shell 22         # open shell exercise 22
 ft42 exam             # timed exam, like the real one
 ft42 project          # evaluate the project in the current folder
-ft42 list             # every exercise, with ✔ for the ones you have done
+ft42 list             # every exercise, and which ones you have done
 ```
 
 The keys are English initials, the same in the three languages. On any screen:
@@ -184,7 +184,20 @@ to expect from ft42.
 
 ## What a verdict looks like
 
-`ft42 project`, run inside a project folder, evaluates an **isolated copy** of
+**In an exercise**, a wrong answer shows where your output differs from the one
+expected:
+
+<p align="center">
+  <img src="docs/assets/exercise-wrong.svg" alt="A wrong answer to shell exercise 22: the first difference, the output expected and the output it got" width="640">
+</p>
+
+A right one explains the idea behind it before the next statement:
+
+<p align="center">
+  <img src="docs/assets/exercise-right.svg" alt="A right answer to shell exercise 22: why uniq needs sort, and then the next exercise" width="640">
+</p>
+
+**In a project**, `ft42 project`, run inside its folder, evaluates an **isolated copy** of
 your work and reports the diff between the contract and reality:
 
 ```text
@@ -214,7 +227,7 @@ it, and a leak that belongs to the test harness is **never** counted against
 you.
 
 The last lines are one of three answers, and always the list of what was not
-checked: a phase that did not run never gets a ✔.
+checked: a phase that did not run is never marked as passed.
 
 | Answer | Exit code | Meaning |
 |---|---|---|
@@ -237,7 +250,7 @@ the `language` command.
 |---|---|
 | `ft42` | the main menu |
 | `ft42 shell 22` · `ft42 shell make/030` | open an exercise (number, id or title) |
-| `ft42 list` | every exercise, with ✔ done and ↑ above your level |
+| `ft42 list` | every exercise: the ones done are marked, and ↑ is above your level |
 | `ft42 reset <exercise>` | erase the history of an exercise |
 
 **Exams**
@@ -277,6 +290,10 @@ the `language` command.
 The look is in the menu, `9` (Settings): what is drawn, 9 colour themes and 5
 logos. The arrows show each one on the whole screen; enter saves it. The font is
 your terminal's.
+
+<p align="center">
+  <img src="docs/assets/themes.svg" alt="The menu in four of the nine colour themes: night, paper, dracula and phosphor" width="900">
+</p>
 
 ## Content
 
