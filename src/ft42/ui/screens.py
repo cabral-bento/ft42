@@ -13,9 +13,11 @@ import dataclasses
 import itertools
 import os
 import re
+import select
 import shlex
 import shutil
 import subprocess
+import sys
 import textwrap
 import time
 from contextlib import suppress
@@ -2247,6 +2249,10 @@ def _read_lines(ctx, first: str = "", varias: bool = False,
             print()
             return None
         if not line.strip():
+            if lines and _ha_mais_colado():
+                #: The empty line is in the middle of what was pasted.
+                lines.append("")
+                continue
             if len(lines) > 1 and lines[-1] and _aberta(lines):
                 #: A script has empty lines too, and the first one cut it.
                 _diz(ctx, L(
@@ -2266,6 +2272,17 @@ def _read_lines(ctx, first: str = "", varias: bool = False,
             if not varias and not _wants_more(line):
                 return line
             _diz(ctx, seguinte)
+
+
+def _ha_mais_colado() -> bool:
+    """Whether there is more to read already: nobody types that fast, so the
+    lines were pasted together."""
+    from .terminal import interativo
+
+    try:
+        return interativo() and bool(select.select([sys.stdin], [], [], 0.05)[0])
+    except (OSError, ValueError):
+        return False
 
 
 def _le_linha(prompt: str) -> str:

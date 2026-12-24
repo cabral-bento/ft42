@@ -17,6 +17,7 @@ import pytest
 from ft42 import app, rendu
 from ft42.core import idioma
 from ft42.core.content import DEFAULT_PACKS
+from ft42.core.verdict import Finding, Report, Severity
 from ft42.ui import screens
 from ft42.ui.paginate import Page
 from ft42.ui.screen import Canvas, Palette
@@ -96,6 +97,30 @@ def test_os_dois_comandos_um_por_linha(tmp_path):
         assert tentativas(tmp_path) == []
         s.linha("")
         assert s.vt.onde("✔ correcto")
+    assert tentativas(tmp_path) == [("shell/004", 1)]
+
+
+@pytest.mark.parametrize("antes, colado", [
+    ("", "cd projetos\r\rpwd\r"), ("", "cd projetos\r\r\rpwd"),
+    ("", "#!/bin/bash\r\rcd projetos\r\rpwd\r"),
+    #: On the line `$` the terminal says that it was pasted.
+    ("\r", "\x1b[200~cd projetos\r\rpwd\x1b[201~")],
+    ids=["enter", "no enter", "script", "bracketed"])
+def test_colar_uma_resposta_com_linhas_vazias(tmp_path, antes, colado):
+    """The first empty line graded what was above it, and each of the rest was
+    one more failed attempt."""
+    with ft42("--lang", "pt", "shell", "4", home=tmp_path) as s:
+        s.le()
+        if antes:
+            s.tecla(antes, pronto=pronto)
+        s.envia(colado)
+        time.sleep(1)
+        assert tentativas(tmp_path) == []
+        if not colado.endswith("\r"):
+            s.envia("\r")
+            time.sleep(0.5)
+        s.linha("")
+        assert s.vt.onde("✔ correcto"), "\n".join(s.vt.linhas())
     assert tentativas(tmp_path) == [("shell/004", 1)]
 
 
@@ -282,6 +307,20 @@ def test_o_mesmo_ficheiro_nao_conta_duas_vezes(abre_ctx, casa):
     assert outro.progress.stats(e.id).solved
 
 
+def test_o_mesmo_ficheiro_que_agora_passa_fica_gravado(abre_ctx, monkeypatch):
+    """It failed because of something on the machine, that is now there."""
+    ctx = abre_ctx()
+    e = ctx.by_id["make/001"]
+    with monkeypatch.context() as m:
+        m.setattr(rendu, "por_avaliar", lambda _: False)
+        m.setattr(ctx.runner_for(e).__class__, "check", lambda self, _: Report(
+            "x", [Finding(severity=Severity.FAIL, title="x")], 0, 1))
+        rendu.avalia(ctx, e, e.solution, 1)
+    assert not ctx.progress.stats(e.id).solved
+    rendu.avalia(ctx, e, e.solution, 1)
+    assert ctx.progress.stats(e.id).solved
+
+
 # ===========================================================================
 #  Where one was
 # ===========================================================================
@@ -300,7 +339,9 @@ def test_o_salto_sobrevive_a_fechar(abre_ctx):
     "", "[]", "{", '{"em": "x", "exercicio": "shell/003"}',
     '{"em": 1, "exercicio": 3}', '{"em": NaN, "exercicio": "shell/003"}',
     json.dumps({"em": time.time() + 9e6, "exercicio": "shell/003"}),
-    '{"em": 1, "exercicio": "shell/que-nao-ha"}'])
+    '{"em": 1, "exercicio": "shell/que-nao-ha"}',
+    f'{{"em": -{"9" * 400}, "exercicio": "shell/003"}}', "[" * 200_000],
+    ids=range(10))
 def test_um_salto_estragado_nao_impede_de_abrir(abre_ctx, casa, dados):
     (casa / "salto.json").write_text(dados)
     assert abre_ctx().para_continuar().id == "shell/001"

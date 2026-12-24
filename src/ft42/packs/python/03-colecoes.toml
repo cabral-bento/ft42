@@ -1025,7 +1025,7 @@ level = 4
 filename = "copiar.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
-allowed_imports = []
+allowed_imports = ["copy"]
 statement = """
 Parte de `a = [1, 2]` e lê um inteiro. Faz uma cópia independente,
 acrescenta-lhe esse inteiro, e imprime as duas listas — a original primeiro.

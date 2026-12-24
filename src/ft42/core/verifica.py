@@ -326,9 +326,10 @@ else
   if ! says round; then
     if says 'at .*'; then found=left; elif says early; then found=late; fi
   fi
-  for n in $(sed -n 's/^at //p' "$saw" | sort -rnu | head -n 12); do
-    #: And no longer than this: the command has a time limit too.
-    [ $found = left ] && [ $SECONDS -lt 4 ] || break
+  for n in $(sed -n 's/^at //p' "$saw" | sort -rnu); do
+    [ $found = left ] || break
+    # Out of time, and the command has a limit too: nothing was proven.
+    [ $SECONDS -lt 4 ] || found=yes
     run "$n" /dev/null
     left || found=yes
   done

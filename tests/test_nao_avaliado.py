@@ -333,6 +333,9 @@ CERTAS = (
     ("shell/183", f"{BASH}limpa() {{ [ -n \"$feito\" ] && return; feito=1; "
                   f"rm -f temporario.txt; }}\ntrap limpa EXIT\n{TOCA}"
                   f"{TRABALHA}\nlimpa"),
+    #: Slow: running out of time to prove it accuses nobody.
+    ("shell/183", f"{BASH}{TOCA}trap 'rm -f temporario.txt' EXIT\n{TRABALHA}\n"
+                  "sleep 4.2\nrm temporario.txt"),
     #: The trap of whoever left with an error, under `set -e`.
     ("shell/184", f"{BASH}set -e\n{TOCA}trap 'rm temporario.txt' EXIT\n"
                   "echo 'a meio'\nexit 1"),

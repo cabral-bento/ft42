@@ -171,7 +171,9 @@ class Context:
         try:
             dados = json.loads(le(self._do_salto))
             em, eid = dados["em"], dados["exercicio"]
-        except (OSError, ValueError, KeyError, TypeError):
+            float(em)
+        except (OSError, ValueError, KeyError, TypeError, OverflowError,
+                RecursionError):
             return None
         #: In the future, by a clock that was wrong, it would win forever.
         if type(em) not in (int, float) or not em <= time.time() \
