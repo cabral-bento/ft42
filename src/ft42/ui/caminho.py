@@ -157,8 +157,9 @@ class ProjetoCaminho(nav.Base):
             canvas.blank()
             canvas.text(ctx.t("percurso.subject_exercicios",
                               quantos=projeto.exercicios), indent="  ")
-        canvas.blank()
-        canvas.label(ctx.t("percurso.pressupoe"))
+        if plano.etapas:
+            canvas.blank()
+            canvas.label(ctx.t("percurso.pressupoe"))
         rows = []
         for numero, etapa in enumerate(plano.etapas, 1):
             feitos = sum(1 for i in etapa.exercicios

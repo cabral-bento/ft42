@@ -233,7 +233,7 @@ milestone = 3
 lingua = "python"
 contrato = true
 conceitos = []
-nota = "drones; os mapas vem nos anexos"
+nota = "drones; os mapas vêm nos anexos"
 nota_en = "drones; the maps are in the attachments"
 
 [[projeto]]

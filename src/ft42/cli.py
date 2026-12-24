@@ -585,6 +585,16 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
 
 
 def _pergunta_do_reset(ident: str, quantas: int) -> str:
+    if not quantas:
+        return L(f"Não há tentativas em {ident}, mas já viste uma pista ou a "
+                 "solução. Apagar esse registo? Não dá para voltar atrás. "
+                 "y apaga, enter deixa ficar:",
+                 f"There are no attempts at {ident}, but you have seen a hint "
+                 "or the solution. Erase that record? This cannot be undone. "
+                 "y erases, enter keeps it:",
+                 f"Aucune tentative pour {ident}, mais tu as déjà vu un indice "
+                 "ou la solution. Effacer cette trace ? C'est irréversible. "
+                 "y efface, entrée la garde :")
     if quantas == 1:
         return L(f"Apagar a tentativa de {ident}? Não dá para voltar atrás. "
                  "y apaga, enter deixa ficar:",
@@ -645,7 +655,7 @@ def cmd_reset(ctx: app.Context, token: str, ci: bool = False) -> int:
         return 1
     ident = exercise.id
     quantas = ctx.progress.stats(ident).attempts
-    if not quantas:
+    if not quantas and not ctx.progress.viu_ajuda(ident):
         print(" " + L(f"{ident} ainda não tem tentativas.",
                       f"{ident} has no attempts yet.",
                       f"{ident} n'a pas encore de tentatives."))

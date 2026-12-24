@@ -373,6 +373,8 @@ def test_um_projeto_sem_material_nao_esta_feito(abre_ctx, lang, cols):
             assert "0/0" not in ecra
             assert not re.search(r"\benter\b", ecra), ecra
             assert ctx.t("msg.tudo_feito") not in ecra
+            titulo = ctx.t("percurso.pressupoe").upper()
+            assert (titulo in ecra) == bool(ctx.caminho(projeto).etapas)
 
 
 def test_a_libft_continua_o_caminho(abre_ctx):

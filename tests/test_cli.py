@@ -236,14 +236,47 @@ def test_reset_pergunta_e_so_y_apaga(db, lang, vezes):
     assert (r.returncode, r.stdout.strip()) == (0, SEM_HISTORICO[lang])
 
 
-@pytest.mark.parametrize("antes", [(), ("--ci",)])
-def test_reset_nao_espera_por_quem_nao_esta(db, antes):
-    """An input that stays open and says nothing, as in a CI job."""
+SO_AJUDA = {
+    "pt": "Não há tentativas em make/001, mas já viste uma pista ou a solução. "
+          "Apagar esse registo? Não dá para voltar atrás. y apaga, enter deixa "
+          "ficar:",
+    "en": "There are no attempts at make/001, but you have seen a hint or the "
+          "solution. Erase that record? This cannot be undone. y erases, enter "
+          "keeps it:",
+    "fr": "Aucune tentative pour make/001, mais tu as déjà vu un indice ou la "
+          "solution. Effacer cette trace ? C'est irréversible. y efface, "
+          "entrée la garde :"}
+
+
+@pytest.mark.parametrize("lang", SO_AJUDA)
+@pytest.mark.parametrize("ajuda", ["mark_revealed", "mark_hint"])
+def test_reset_limpa_a_ajuda_vista_sem_tentativas(db, lang, ajuda):
+    from ft42.core.progress import Progress
+
+    with Progress(db) as progress:
+        getattr(progress, ajuda)("make/001",
+                                 *(1,) * (ajuda == "mark_hint"))
+    for resposta, sobra, codigo in (("\n", True, 1), ("y\n", False, 0)):
+        r = _reset(db, "make/001", resposta, lang=lang)
+        assert r.returncode == codigo
+        assert " ".join(r.stdout.split()).startswith(SO_AJUDA[lang])
+        with Progress(db) as progress:
+            assert progress.viu_ajuda("make/001") == sobra
+    assert _reset(db, "make/001", "y\n", lang=lang).stdout.strip() \
+        == SEM_HISTORICO[lang]
+
+
+@pytest.mark.parametrize("antes, dito", [
+    ((), b""), (("--ci",), b""), ((), b"ye")])
+def test_reset_nao_espera_por_quem_nao_esta(db, antes, dito):
+    """An input that stays open and says nothing, as in a CI job, or that stops
+    in the middle of a line."""
     import os
 
     _tenta(db)
     le, escreve = os.pipe()
     try:
+        os.write(escreve, dito)
         r = _reset(db, "make/001", le, *antes)
     finally:
         os.close(le)

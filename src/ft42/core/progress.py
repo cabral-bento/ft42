@@ -407,6 +407,14 @@ class Progress:
         cur.execute("INSERT OR REPLACE INTO hints (exercise, level, at)"
                     " VALUES (?, ?, ?)", (exercise, level, at))
 
+    def viu_ajuda(self, exercise: str) -> bool:
+        """Whether a hint or the solution of it is on record."""
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("SELECT 1 FROM hints WHERE exercise = :e UNION "
+                        "SELECT 1 FROM revealed WHERE exercise = :e",
+                        {"e": exercise})
+            return cur.fetchone() is not None
+
     def reset(self, exercise: str) -> None:
         with closing(self._conn.cursor()) as cur:
             cur.execute("DELETE FROM attempts WHERE exercise = ?", (exercise,))

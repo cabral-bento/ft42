@@ -23,6 +23,8 @@ from ft42.core.curriculum import Curriculum  # noqa: E402
 from ft42.core.library import Library  # noqa: E402
 from ft42.core.makepack import as_items as make_items, load_make_pack  # noqa: E402
 from ft42.core.percurso import (  # noqa: E402
+    Caminho,
+    Etapa,
     PercursoError,
     caminho,
     lingua_de,
@@ -261,3 +263,10 @@ def test_a_lingua_de_um_exercicio():
     assert lingua_de("shell/001") == "shell"
     assert lingua_de("make/001") == "make"
     assert lingua_de("nada") == ""
+
+
+@pytest.mark.parametrize("pagina, exercicios, vazio", [
+    (False, (), True), (True, (), False), (False, ("shell/001",), False)])
+def test_so_e_vazio_sem_paginas_nem_exercicios(pagina, exercicios, vazio):
+    etapa = Etapa("x", "x", 0, pagina, exercicios)
+    assert Caminho(None, (etapa,)).vazio is vazio
