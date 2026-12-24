@@ -150,7 +150,29 @@ class NaoAvaliavel(Exception):
         self.achado = achado
 
 
+#: Languages somebody may have written a script in, and not have here. Any other
+#: name in the first line is a slip of the student's: no machine has it.
+_LINGUAGENS = re.compile(r"""(ba|da|a|z|k|mk|fi|c|tc)?sh|python[\d.]*|pypy3?|perl
+    |ruby|node|deno|bun|php|lua[\d.]*|tclsh|[gmn]?awk|sed""", re.VERBOSE)
+
+
 def _sem_a_linguagem(guiao: str, programa: str) -> NaoAvaliavel:
+    if not _LINGUAGENS.fullmatch(programa):
+        return NaoAvaliavel(Finding(
+            severity=Severity.BLOCKER,
+            title=L(f"`{guiao}` não corre: não há nenhum programa `{programa}`",
+                    f"`{guiao}` does not run: there is no program `{programa}`",
+                    f"`{guiao}` ne se lance pas : aucun programme "
+                    f"`{programa}`"),
+            why=L("A primeira linha do guião diz que programa o lê. Com um nome "
+                  "que não existe, `./" f"{guiao}` nem chega a começar.",
+                  "The first line of a script says which program reads it. With "
+                  "a name that does not exist, `./" f"{guiao}` never starts.",
+                  "La première ligne d'un script dit quel programme le lit. Avec "
+                  "un nom qui n'existe pas, `./" f"{guiao}` ne démarre pas."),
+            fix=L("Vê se o nome está bem escrito: `#!/bin/bash`.",
+                  "Check the spelling of the name: `#!/bin/bash`.",
+                  "Vérifie l'orthographe du nom : `#!/bin/bash`.")))
     return NaoAvaliavel(Finding(
         severity=Severity.BLOCKER,
         title=L(f"Resposta não avaliada: falta `{programa}`",
@@ -163,12 +185,9 @@ def _sem_a_linguagem(guiao: str, programa: str) -> NaoAvaliavel:
               f"`{programa}`, which is not on this machine.",
               f"Ce n'est pas un échec. La première ligne de `{guiao}` demande "
               f"`{programa}`, absent de cette machine."),
-        fix=L("Vê se o nome está bem escrito. O `#!/bin/bash` serve em todos "
-              "estes exercícios.",
-              "Check the spelling of the name. `#!/bin/bash` works in all of "
-              "these exercises.",
-              "Vérifie l'orthographe du nom. `#!/bin/bash` convient à tous "
-              "ces exercices.")))
+        fix=L("O `#!/bin/bash` serve em todos estes exercícios.",
+              "`#!/bin/bash` works in all of these exercises.",
+              "`#!/bin/bash` convient à tous ces exercices.")))
 
 
 def corre(comandos: Sequence[str], pasta: Path, prazo: float,

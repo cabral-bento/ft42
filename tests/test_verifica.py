@@ -231,10 +231,17 @@ def test_o_guiao_corre_na_linguagem_que_declara(prepara):
     assert julga("#!/usr/bin/awk -f", "BEGIN { print 1 }", "echo 1").resolvido
     if jail.chega_a("zsh"):
         assert julga("#!/bin/zsh", "a='1  2'; echo $a", "echo '1  2'").resolvido
-    falta = julga("#!/usr/bin/env ft42-nao-ha", "echo x", "echo x")
+    ausente = next(n for n in ("mksh", "deno", "tclsh", "pypy", "lua5.1")
+                   if not jail.chega_a(n))
+    falta = julga(f"#!/usr/bin/env {ausente}", "echo x", "echo x")
     assert falta.outcome is Outcome.UNKNOWN and not falta.resolvido
-    assert "`ft42-nao-ha`" in falta.findings[0].title
+    assert f"`{ausente}`" in falta.findings[0].title
     assert "`x.sh`" in falta.findings[0].why
+    #: A slip in the name is no missing tool: it fails, and counts as a try.
+    for linha in ("#!/bin/bahs", "#!/usr/bin/env pyhton3"):
+        engano = julga(linha, "echo x", "echo x")
+        assert engano.outcome is Outcome.FAILS, linha
+        assert linha.split("/")[-1].split()[-1] in engano.findings[0].title
 
 
 @com_caixa
