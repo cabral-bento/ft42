@@ -283,6 +283,41 @@ def test_uma_dependencia_em_falta_nao_e_falta_de_phony():
     assert "PHONY" not in achado.fix and "dependência" in achado.fix
 
 
+def test_um_ficheiro_que_a_referencia_constroi_nao_e_falta_de_phony():
+    """The first rule is `main.o:`, and that is what `make` alone builds."""
+    regra = "main.o: main.c\n\tcc -c main.c -o main.o\n"
+    achado = make(makefile(), regra + makefile().replace(
+        "%.o: %.c\n\tcc -c $< -o $@\n", ""), "make main.o", "make",
+        setup=FONTES).findings[0]
+    assert "PHONY" not in achado.fix and "primeiro alvo" in achado.fix
+
+
+def test_mmd_passa_onde_um_passo_lista_a_pasta():
+    ex = next(e for e in load_make_pack() if e.id == "make/169")
+    com = ex.solution.replace(" -c ", " -MMD -c ")
+    assert com != ex.solution
+    assert MakeRunner(ex).check(com).resolvido
+    lixo = com.replace("-MMD -c $<", "-MMD -c $< ; touch lixo.x; exit 1")
+    assert not MakeRunner(ex).check(lixo).ok
+
+
+@pytest.mark.parametrize("com_ajudante", [True, False])
+def test_sair_com_124_nao_e_ficar_sem_tempo(com_ajudante, monkeypatch):
+    ajudante = NUCLEO.parents[2] / "rust/ft42-jail/target/release/ft42-jail"
+    if com_ajudante and not ajudante.exists():
+        pytest.skip("ft42-jail is not built here")
+    monkeypatch.setattr(runner, "_helper",
+                        lambda: ajudante if com_ajudante else None)
+    report = c(NADA, NADA.replace("(0)", "(124)"))
+    assert report.resolvido and "124" in report.unchecked[0].what
+
+
+def test_o_tempo_acabado_continua_a_dizer_se():
+    achado = c(NADA, "int main(void)\n{\n\twhile (1)\n\t\t;\n}\n",
+               CCase(timeout=1.0)).findings[0]
+    assert "não terminou" in achado.title
+
+
 # ===========================================================================
 #  The words
 # ===========================================================================
