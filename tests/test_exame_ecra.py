@@ -397,11 +397,10 @@ def test_o_treino_salta_por_cima_do_exame(abre_ctx, falta):  # noqa: F811
     ctx = abre_ctx()
     ctx.progress.declare(*(c.id for c in ctx.concepts))
     ctx.reload_learner()
-    um, dois, tres = ctx.pending("exame/02")[:3]
+    um, dois, tres = ctx.track("exame/02")[:3]
     comeca(ctx, [dois.id, *PRIMEIROS[1:]])
     assert ctx.next_after(um).id == tres.id
     exame(ctx.pasta, exercicios=[um.id, *PRIMEIROS[1:]])
-    assert ctx.pending("exame/02")[0].id == um.id
     assert ctx.next_exercise("exame/02").id == dois.id
     if falta == "o último":
         for e in ctx.exercises:

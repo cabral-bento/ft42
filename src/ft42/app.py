@@ -16,6 +16,7 @@ from pathlib import Path
 
 from . import rendu, trabalho
 from .core import ranks
+from .core.a_seguir import a_seguir, por_ordem
 from .core.content import DEFAULT_PACKS, load_concepts
 from .core.curriculum import Curriculum, Learner
 from .core.library import LANGS, Library
@@ -97,6 +98,7 @@ class Context:
         #: version in the chosen language (`_aplica_lingua`), built from here.
         self._originais = {t.nome: t.carrega() for t in TRILHOS}
         self._temas = {t.nome: t.temas() for t in TRILHOS}
+        self._repete = {a: b for t in TRILHOS for a, b in t.repete().items()}
         #: Loaded, and in no list or total: `track` and `exercises` do not have
         #: them, `by_id` does.
         arquivados = frozenset().union(*(t.arquivados() for t in TRILHOS))
@@ -398,13 +400,32 @@ class Context:
                      for temas in self._temas.values() for t in temas
                      if (parte := t.parte_de(eid))), ())
 
-    def fila(self, rank: ranks.Rank) -> tuple[str, ...]:
+    def titulo_na_lista(self, exercise) -> str:
+        """The heading it goes under in a whole list: its theme and which part
+        of it, or its level when it has no theme. The part comes first: at 40
+        columns the end is cut, and each theme is there twice."""
+        for temas in self._temas.values():
+            for n, tema in enumerate(temas, 1):
+                if exercise.id in tema.ids:
+                    parte = "base" if exercise.id in tema.base else "fundo"
+                    return f"{self.t(f'tema.{parte}')} · {n}. {tema.nome}"
+        return (L("nível", "level", "niveau") + f" {exercise.level.value}, "
+                + self.rotulo_nivel(exercise.level.value))
+
+    def filas(self, rank: ranks.Rank) -> tuple[tuple[str, ...], ...]:
         """What to train for a rank, in order: what prepares for it, and then
         its own, if its exam is open. Empty: just its list."""
-        if not rank.fila or rank.numero not in self.com_exame:
-            return rank.fila
-        return (*rank.fila,
-                *(e.id for e in self.track(ranks.lista(rank.numero))))
+        if not rank.fila:
+            return ()
+        return (rank.fila, tuple(
+            e.id for e in self.track(ranks.lista(rank.numero))))
+
+    def filas_do(self, plano) -> tuple[tuple[str, ...], ...]:
+        """A project's path in two: what its themes start with, and the rest."""
+        base = {i for temas in self._temas.values() for t in temas
+                for i in t.base}
+        return (tuple(i for i in plano.ids if i in base),
+                tuple(i for i in plano.ids if i not in base))
 
     def _do_trilho(self, name: str) -> list:
         """`track`, with the archived ones too."""
@@ -458,14 +479,6 @@ class Context:
         ]
         return matches[0] if len(matches) == 1 else None
 
-    def pending(self, track: str | None = None) -> list:
-        """Unsolved exercises that are already unlocked."""
-        pool = self.track(track) if track else self.exercises
-        return [
-            e for e in pool
-            if not self.progress.stats(e.id).solved and self.learner.can_do(e.id)
-        ]
-
     def caminho(self, projeto) -> "Caminho":
         """A project's path, computed once per session."""
         guardado = self._caminhos.get(projeto.id)
@@ -485,7 +498,7 @@ class Context:
         """
         for projeto in self.projetos:
             plano = self.caminho(projeto)
-            if plano.total_exercicios and plano.proximo(self.progress):
+            if self.propoe((plano.ids,)):
                 return projeto
         return self.projetos[0] if self.projetos else None
 
@@ -495,49 +508,36 @@ class Context:
         prova = self.prova
         return prova.actual if prova is not None else ""
 
-    def next_exercise(self, track: str | None = None):
-        """What to propose next. A suggestion, never a condition.
+    def _regras(self) -> dict:
+        """What `core/a_seguir.py` has to know, besides the lists."""
+        return {"feito": self.progress.tried(solved=True),
+                "nunca": {self.no_exame()}, "evita": self.por_avaliar,
+                "repete": self._repete}
 
-        It prefers what is within the ladder's reach. When there is nothing
-        within reach — a track whose first exercise still teaches concepts you
-        have not seen yet, like the exams at level 0 — it returns the first
-        unsolved one anyway. Telling «you have done everything» to someone who
-        has done nothing is a lie, and a menu that offers a path has to open it.
-        """
-        no_exame = self.no_exame()
-        #: A list with themes already says what comes first.
-        candidates = [] if track and self.temas(track) else [
-            e for e in self.pending(track) if e.id != no_exame]
-        pool = self.track(track) if track else self.exercises
-        restantes = [e for e in pool if e.id != no_exame
-                     and not self.progress.stats(e.id).solved]
-        propostos = [*candidates, *restantes]
-        return next((e for e in propostos if e.id not in self.por_avaliar),
-                    propostos[0] if propostos else None)
+    def propoe(self, listas, depois_de: str = ""):
+        """The next exercise of these lists of ids, from the narrowest to the
+        widest. A suggestion, never a condition: any other can be opened."""
+        eid = a_seguir([[i for i in lista if i in self.by_id]
+                        for lista in listas], depois_de, **self._regras())
+        return self.by_id.get(eid)
 
-    def para_continuar(self, track: str | None = None,
-                       fila: tuple[str, ...] = ()):
-        """What enter opens at the start: the last exercise worked on.
+    def no_projeto(self, plano):
+        """Where enter goes on, in a project's path: as at the start, without
+        leaving it. `None` when it is all solved."""
+        filas = self.filas_do(plano)
+        ultimo = self._aberto_por_ultimo(set(plano.ids))
+        return self._continua(ultimo) or self._depois(filas, ultimo)
 
-        With an exam running, the one it is at.
-
-        In a list, `track` is the list's: the same answer, without leaving it.
-        While `fila` has something to solve, the list is `fila`.
+    def _aberto_por_ultimo(self, daqui: set[str], arquivado=None) -> str:
+        """The last one worked on, of these ones. Empty for none.
 
         One with a file counts from when it was opened, by the marker in
         `subject/`: whoever left to write the answer comes back to it. A shell
-        one leaves nothing there, and counts from its last attempt. If it is
-        solved, the one after it, in the same part of its theme while there is
-        one left, unless `--review` opened it to be done again; with neither,
-        what the ladder proposes.
+        one leaves nothing there, and counts from its last attempt. A skip
+        counts too: what was skipped is not proposed again right away.
 
-        A skip counts too: what was skipped is not proposed again right away.
-        Nor is what could not be graded. An archived one is in no list, and whoever was in
-        the middle of it comes back to it all the same.
-        """
-        no_exame = self.no_exame()
-        if no_exame and track is None:
-            return self.by_id[no_exame]
+        An archived one is in no list, and whoever was in the middle of it comes
+        back to it all the same, when `arquivado` says it was in this one."""
         visto = rendu.em_subject(self.pasta)
         eid, quando = self.progress.last_attempt() or ("", 0.0)
         abertos = [(rendu.aberto_em(self.pasta), visto[0])] if visto else []
@@ -545,88 +545,101 @@ class Context:
             abertos.append((quando, eid))
         if self.saltou:
             abertos.append(self.saltou)
-        na_fila = [self.by_id[eid] for eid in fila]
-        por_fazer = [e for e in na_fila if e.id != no_exame
-                     and not self.progress.stats(e.id).solved]
-        daqui = {e.id: e for e in (na_fila if por_fazer
-                                   else self.track(track) if track
-                                   else self.exercises) if e.id != no_exame}
-        if not por_fazer:
-            daqui |= {eid: self.by_id[eid] for _, eid in abertos
-                      if eid in self.arquivados and eid != no_exame
-                      and (track is None
-                           or self.arquivado_de(track, self.by_id[eid]))}
-        abertos = [a for a in abertos if a[1] in daqui]
-        ultimo = daqui[max(abertos, key=lambda a: a[0])[1]] if abertos else None
-        if ultimo and (ultimo.id in self.por_avaliar
-                       or self.progress.stats(ultimo.id).solved
-                       and not (track is None
-                                and rendu.a_rever(self, ultimo))):
-            ultimo = self.next_after(ultimo, fila)
-        if ultimo is None or ultimo.id not in daqui:
-            return next((e for e in por_fazer
-                         if e.id not in self.por_avaliar), None) \
-                or (por_fazer[0] if por_fazer else self.next_exercise(track))
-        return ultimo
+        no_exame = self.no_exame()
+        abertos = [(em, eid) for em, eid in abertos
+                   if eid != no_exame and eid in self.by_id and (
+                       eid in daqui or arquivado and eid in self.arquivados
+                       and arquivado(self.by_id[eid]))]
+        return max(abertos, key=lambda a: a[0])[1] if abertos else ""
 
-    def next_after(self, exercise, fila: tuple[str, ...] = (),
-                   so_em_ficheiro: bool = False):
+    def _continua(self, ultimo: str, a_rever: bool = False):
+        """This one, if there is still something to do in it."""
+        if not ultimo or ultimo in self.por_avaliar:
+            return None
+        e = self.by_id[ultimo]
+        return e if not self.progress.stats(ultimo).solved \
+            or a_rever and rendu.a_rever(self, e) else None
+
+    def _depois(self, listas, ultimo: str):
+        """The one after it; or itself, when it could not be graded and is all
+        there is."""
+        return self.propoe(listas, ultimo) or self.propoe(listas)
+
+    def next_exercise(self, track: str | None = None):
+        """The first one to solve in a list, or of all, from its start."""
+        return self.propoe((self._ids(track),))
+
+    def _ids(self, track: str | None = None) -> list[str]:
+        return [e.id for e in (self.track(track) if track
+                               else self.exercises)]
+
+    def _listas_de(self, eid: str) -> list:
+        """The lists an exercise is in, whatever the door it was opened from:
+        its part of its theme, and its track.
+
+        In the exams, the rank is what matters: whoever trains rank 02 must not
+        be thrown to 05 midway. Nor from Python to C."""
+        listas = [self.parte(eid)]
+        if do_rank := ranks.lista_de(eid):
+            listas.append(self._ids(do_rank))
+        return [*listas, self._ids("python" if ranks.em_python(eid)
+                                   else do_id(eid).nome)]
+
+    def proximos(self, quantos: int = 5) -> list:
+        """What enter opens at the start, and what comes after it in the same
+        track. With an exam running, only the one it is at."""
+        primeiro = self.para_continuar()
+        if primeiro is None or primeiro.id == self.no_exame():
+            return [primeiro] if primeiro else []
+        regras = self._regras()
+        #: As it will be once the first one is solved.
+        regras["feito"] = {*regras["feito"], primeiro.id}
+        depois = por_ordem(self._listas_de(primeiro.id), primeiro.id, **regras)
+        return [primeiro, *(self.by_id[i] for i in depois[:quantos - 1])]
+
+    def para_continuar(self, track: str | None = None, filas=()):
+        """What enter opens at the start: the last exercise worked on.
+
+        With an exam running, the one it is at.
+
+        In a list, `track` is the list's: the same answer, without leaving it.
+        While `filas` have something to solve, the list is `filas`.
+
+        If the last one is solved, the one after it, unless `--review` opened it
+        to be done again.
+        """
+        no_exame = self.no_exame()
+        if no_exame and track is None:
+            return self.by_id[no_exame]
+        if self.propoe(filas):
+            ultimo = self._aberto_por_ultimo({i for f in filas for i in f})
+        else:
+            ultimo = self._aberto_por_ultimo(
+                set(self._ids(track)), lambda e: track is None
+                or self.arquivado_de(track, e))
+        if aberto := self._continua(ultimo, a_rever=track is None):
+            return aberto
+        if track is None:
+            seguinte = ultimo and self.next_after(self.by_id[ultimo])
+            return seguinte or self.next_exercise()
+        #: Without leaving this list: `exame/01` has the same themes as C.
+        dela = self._ids(track)
+        parte = [i for i in self.parte(ultimo) if i in dela]
+        return self._depois((*filas, parte, dela), ultimo)
+
+    def next_after(self, exercise, filas=(), so_em_ficheiro: bool = False):
         """The exercise that comes after this one, for automatic advance.
 
-        It stays in the **same track** — and, in the exams, the same rank —
-        because it is where the person is working. It searches forward from the
-        current one, and only then wraps to the start: whoever skips 003 and
-        solves 004 must not be sent back at every correct answer, but must also
-        not be left without 003 when the track ends.
-
-        When the track is all solved, it jumps to the first unsolved one of any
-        track. Returns `None` when there is nothing left.
-
-        With a `fila`, the same inside it first. Then, whatever the door it was
-        opened from, in what is left of its part of the theme; then the track.
-
-        What could not be graded here only comes when nothing else is left.
+        In `filas` first, for whoever is in a project or a rank. Then what the
+        menu would say, whatever the door: its part of its theme, its track, and
+        at last any. `None` when there is nothing left. The order inside them is
+        `core/a_seguir.py`'s.
         """
-        def serve(e) -> bool:
-            return em_ficheiro(e) or not so_em_ficheiro
-
-        return self._depois_de(exercise, fila, lambda e: serve(e)
-                               and e.id not in self.por_avaliar) \
-            or self._depois_de(exercise, fila, serve)
-
-    def _depois_de(self, exercise, fila: tuple[str, ...], serve):
-        no_exame = self.no_exame()
-        for lista in (fila, self.parte(exercise.id)):
-            if exercise.id not in lista:
-                continue
-            onde = lista.index(exercise.id)
-            for eid in (*lista[onde + 1:], *lista[:onde]):
-                if eid != no_exame and serve(self.by_id[eid]) \
-                        and not self.progress.stats(eid).solved:
-                    return self.by_id[eid]
-        alvos = [do_id(exercise.id).nome]
-        do_rank = ranks.lista_de(exercise.id)
-        if do_rank:
-            #: In the exams, the rank is what matters: whoever trains rank 02
-            #: must not be thrown to 05 midway. Nor from Python to C.
-            alvos = [do_rank, "python" if ranks.em_python(exercise.id)
-                     else alvos[0]]
-        for alvo in alvos:
-            itens = self.track(alvo)
-            try:
-                posicao = [e.id for e in itens].index(exercise.id)
-            except ValueError:
-                posicao = -1
-            ordem = itens[posicao + 1:] + itens[:max(posicao, 0)]
-            for candidato in ordem:
-                if candidato.id != no_exame and serve(candidato) \
-                        and not self.progress.stats(candidato.id).solved:
-                    return candidato
-        #: Skipping the last one of a track must not give that same one back.
-        outros = [e for e in (*self.pending(), *self.exercises)
-                  if e.id not in (exercise.id, no_exame) and serve(e)
-                  and not self.progress.stats(e.id).solved]
-        return outros[0] if outros else None
+        listas = [*filas, *self._listas_de(exercise.id), self._ids()]
+        if so_em_ficheiro:
+            listas = [[i for i in lista if i in self.by_id
+                       and em_ficheiro(self.by_id[i])] for lista in listas]
+        return self.propoe(listas, exercise.id)
 
     def mark(self, exercise) -> str:
         """An exercise's status mark. A symbol, never just colour.

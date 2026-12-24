@@ -205,20 +205,16 @@ class ProjetoCaminho(nav.Base):
             etapa = plano.etapas[action - 1]
             if etapa.pagina:
                 return nav.push(LibraryPage(etapa.conceito))
-            for ident in etapa.exercicios:
-                if not ctx.progress.stats(ident).solved:
-                    return nav.push(abre(ctx, ctx.by_id[ident],
-                                         fila=plano.ids))
             if etapa.exercicios:
-                return nav.push(
-                    abre(ctx, ctx.by_id[etapa.exercicios[0]],
-                         fila=plano.ids))
+                seguinte = ctx.propoe((etapa.exercicios,)) \
+                    or ctx.by_id[etapa.exercicios[0]]
+                return nav.push(abre(ctx, seguinte, filas=ctx.filas_do(plano)))
             return nav.stay(ctx.t("msg.sem_material", nome=etapa.nome))
         if action is keys.Act.DEFAULT:
-            seguinte = plano.proximo(ctx.progress)
+            seguinte = ctx.no_projeto(plano)
             if seguinte is None:
                 return nav.stay(ctx.t("msg.tudo_feito"))
-            return nav.push(abre(ctx, ctx.by_id[seguinte], fila=plano.ids))
+            return nav.push(abre(ctx, seguinte, filas=ctx.filas_do(plano)))
         if action is Act.TEST and self.projeto.contrato:
             return nav.push(Projects())
         return nav.STAY

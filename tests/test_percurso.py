@@ -16,6 +16,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from ft42.core.a_seguir import a_seguir  # noqa: E402
 from ft42.core.content import DEFAULT_PACKS, load_concepts  # noqa: E402
 from ft42.core.cpack import as_items as c_items, load_c_pack  # noqa: E402
 from ft42.core.curriculum import Curriculum  # noqa: E402
@@ -204,12 +205,15 @@ def test_o_proximo_respeita_o_que_ja_esta_feito(tmp_path, curriculum, library):
     progress = Progress(tmp_path / "p.db")
     plano = caminho(next(p for p in PROJETOS if p.id == "libft"),
                     curriculum, library.has)
-    primeiro = plano.proximo(progress)
+    def proximo():
+        return a_seguir([plano.ids], feito=progress.tried(solved=True))
+
+    primeiro = proximo()
     assert primeiro is not None
     assert plano.resolvidos(progress) == 0
     progress.record(primeiro, passed=True)
     assert plano.resolvidos(progress) == 1
-    assert plano.proximo(progress) != primeiro
+    assert proximo() != primeiro
 
 def test_um_caminho_todo_feito_nao_tem_proximo(tmp_path, curriculum, library):
     progress = Progress(tmp_path / "p.db")
@@ -218,7 +222,7 @@ def test_um_caminho_todo_feito_nao_tem_proximo(tmp_path, curriculum, library):
     for etapa in plano.etapas:
         for ident in etapa.exercicios:
             progress.record(ident, passed=True)
-    assert plano.proximo(progress) is None
+    assert a_seguir([plano.ids], feito=progress.tried(solved=True)) is None
     assert plano.resolvidos(progress) == plano.total_exercicios
 
 # ===========================================================================

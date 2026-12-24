@@ -5,6 +5,34 @@
 ordem = []
 arquivados = []
 
+# These train the same as the one on the right: with that one solved, they are
+# proposed only when nothing else is left. They stay in the lists and the totals.
+[repete]
+"make/133" = "make/012"
+"make/136" = "make/022"
+"make/165" = "make/022"
+"make/168" = "make/019"
+"make/205" = "make/123"
+"make/208" = "make/139"
+"make/100" = "make/036"
+"make/101" = "make/048"
+"make/035" = "make/073"
+"make/049" = "make/098"
+"make/193" = "make/114"
+"make/203" = "make/122"
+"make/204" = "make/142"
+"make/047" = "make/106"
+"make/110" = "make/045"
+"make/156" = "make/045"
+"make/137" = "make/046"
+"make/145" = "make/046"
+"make/076" = "make/094"
+"make/201" = "make/124"
+"make/151" = "make/043"
+"make/152" = "make/044"
+"make/174" = "make/082"
+"make/197" = "make/196"
+
 [[tema]]
 pt = "Alvos, dependências e datas"
 en = "Targets, dependencies and dates"

@@ -313,7 +313,7 @@ def test_nao_avaliado_nao_e_uma_falha(abre_ctx, monkeypatch, eid):
     assert "Resposta não avaliada: falta" in visto
     assert "Não conta como tentativa. Podes saltar" in visto, visto
     assert "Escreve outra resposta" not in visto and "solução" not in visto
-    assert not [n for n in ctx.pending() if n.id == eid]
+    assert ctx.progress.stats(eid).solved
     assert vt.linhas()[vt.y] == PROMPT and vt.rolou == 0
 
 

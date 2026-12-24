@@ -5,6 +5,11 @@
 ordem = []
 arquivados = []
 
+# These train the same as the one on the right: with that one solved, they are
+# proposed only when nothing else is left. They stay in the lists and the totals.
+[repete]
+"python/005" = "python/048"
+
 [[tema]]
 pt = "Escrever, ler e fazer contas"
 en = "Print, read and calculate"

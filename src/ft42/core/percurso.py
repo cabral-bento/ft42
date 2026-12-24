@@ -196,13 +196,6 @@ class Caminho:
         """How many of the path's exercises are already solved."""
         return sum(1 for ident in self.ids if progress.stats(ident).solved)
 
-    def proximo(self, progress) -> str | None:
-        """The first unsolved exercise, in the order of the path."""
-        for ident in self.ids:
-            if not progress.stats(ident).solved:
-                return ident
-        return None
-
 
 def caminho(
     projeto: Projeto,

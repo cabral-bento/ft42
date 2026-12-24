@@ -17,11 +17,6 @@ def do_trilho(ctx, nome: str, titulo: str) -> nav.Screen:
     return (Temas if ctx.temas(nome) else Track)(nome, titulo)
 
 
-def _abre_no_tema(ctx, exercise) -> nav.Step:
-    """What is left of its part of the theme comes first, then the track."""
-    return nav.push(abre(ctx, exercise, fila=ctx.parte(exercise.id)))
-
-
 def _continuar(ctx, canvas: Canvas, exercise, onde: str = "") -> None:
     """What enter opens, on one line: at 80 columns twelve themes leave no room
     for two. On a narrow one, where they scroll anyway, the whole title."""
@@ -106,7 +101,7 @@ class Temas(nav.Base):
             seguinte = ctx.para_continuar(self.name)
             if seguinte is None:
                 return nav.stay(ctx.t("rank.nada_para_treinar"))
-            return _abre_no_tema(ctx, seguinte)
+            return nav.push(abre(ctx, seguinte))
         if action is Act.FILTER:
             return nav.push(Track(self.name, "crumb.lista"))
         return nav.STAY
@@ -138,7 +133,7 @@ class UmTema(Track):
 
     def _seguinte(self, ctx):
         """In the theme while it has something to solve; then in the track."""
-        return ctx.para_continuar(self.name, self.tema.ids)
+        return ctx.para_continuar(self.name, (self.tema.base, self.tema.fundo))
 
     def _cabeca(self, ctx, canvas: Canvas) -> None:
         seguinte = self._seguinte(ctx)
@@ -149,6 +144,3 @@ class UmTema(Track):
         #: On the blank line: a theme of one page has nothing to say there.
         canvas.raw(f" {ctx.palette.grey(self.page.caption)}"
                    if self.page.many else "")
-
-    def _abre(self, ctx, exercise) -> nav.Step:
-        return _abre_no_tema(ctx, exercise)
