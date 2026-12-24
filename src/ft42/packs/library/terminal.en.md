@@ -10,7 +10,7 @@ the mouse can only be done this way.
 
 When you open a terminal, you see something like:
 
-    cabral@machine:~$
+    aluno@machine:~$
 
 That is called the **prompt**. It means "I am waiting". You write a command,
 press Enter, and the computer does what you asked.

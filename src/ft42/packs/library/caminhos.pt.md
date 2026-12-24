@@ -7,7 +7,7 @@ só barra.
 
     /
     ├── home
-    │   └── cabral          ← a tua pasta pessoal
+    │   └── aluno           ← a tua pasta pessoal
     │       ├── Desktop
     │       └── Downloads
     ├── usr
@@ -21,7 +21,7 @@ externos e pens.
 
 Um **caminho absoluto** começa em `/` e diz exactamente onde algo está:
 
-    /home/cabral/Desktop/notas.txt
+    /home/aluno/Desktop/notas.txt
 
 Funciona de qualquer sítio, como um endereço postal completo.
 
@@ -29,7 +29,7 @@ Um **caminho relativo** não começa por `/` e conta-se a partir de onde estás:
 
     Desktop/notas.txt
 
-Se estiveres em `/home/cabral`, os dois apontam para o mesmo ficheiro. Se
+Se estiveres em `/home/aluno`, os dois apontam para o mesmo ficheiro. Se
 estiveres noutro sítio, o segundo aponta para outra coisa ou para nada.
 
 ## Os três atalhos que vais usar sempre

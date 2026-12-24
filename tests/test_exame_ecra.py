@@ -493,7 +493,8 @@ def test_sem_ajuda_no_exercicio_em_curso(abre_ctx, casa, relogio,  # noqa: F811
                  ["--next"]):
         rendu.cmd_rendu(ctx, build_parser().parse_args(["drill", *args]))
     lido = capsys.readouterr().out
-    assert exame(pasta)["nivel"] == 0 and len(tentativas(ctx)) > 10
+    #: The four from before and one: the same file again is not another.
+    assert exame(pasta)["nivel"] == 0 and len(tentativas(ctx)) == 5
     responde(ctx)
     passou = no_exame(ctx, "", "n")
     assert passou[1].onde("✔ correcto — first_word")

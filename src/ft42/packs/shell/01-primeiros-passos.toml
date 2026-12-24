@@ -29,7 +29,7 @@ explanation = """
 `pwd` significa **p**rint **w**orking **d**irectory.
 
 Imprime o caminho completo (chamado *caminho absoluto*) desde a raiz do sistema
-até onde estás, por exemplo `/home/cabral/Desktop`.
+até onde estás, por exemplo `/home/aluno/Desktop`.
 
 A raiz do sistema é `/`. Todos os caminhos absolutos começam por `/`, tal como
 todos os endereços postais começam no país.
@@ -54,7 +54,7 @@ Já sabes onde estás. Agora precisas de ver o que está na pasta.
 
 A pasta de trabalho tem três ficheiros: `notas.txt`, `lista.txt` e `foto.png`.
 
-**Escreve o comando que lista o conteúdo da pasta.**
+**Escreve o comando que lista o conteúdo da pasta: só os nomes, sem mais nada.**
 """
 solution = "ls"
 hints = [

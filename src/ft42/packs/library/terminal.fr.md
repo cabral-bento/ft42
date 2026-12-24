@@ -11,7 +11,7 @@ ne se font **pas** à la souris ne se font que comme ça.
 
 Quand tu ouvres un terminal, tu vois quelque chose comme :
 
-    cabral@machine:~$
+    aluno@machine:~$
 
 Cela s'appelle le **prompt**. Ça veut dire « j'attends ». Tu écris une commande,
 tu appuies sur Entrée, et l'ordinateur fait ce que tu as demandé.

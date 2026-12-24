@@ -7,7 +7,7 @@ seule barre oblique.
 
     /
     ├── home
-    │   └── cabral          ← ton dossier personnel
+    │   └── aluno           ← ton dossier personnel
     │       ├── Desktop
     │       └── Downloads
     ├── usr
@@ -22,7 +22,7 @@ compris les disques externes et les clés USB.
 Un **chemin absolu** commence par `/` et dit exactement où se trouve quelque
 chose :
 
-    /home/cabral/Desktop/notes.txt
+    /home/aluno/Desktop/notes.txt
 
 Il marche depuis n'importe où, comme une adresse postale complète.
 
@@ -30,7 +30,7 @@ Un **chemin relatif** ne commence pas par `/` et se compte depuis où tu es :
 
     Desktop/notes.txt
 
-Si tu es dans `/home/cabral`, les deux pointent vers le même fichier. Si tu es
+Si tu es dans `/home/aluno`, les deux pointent vers le même fichier. Si tu es
 ailleurs, le second pointe vers autre chose ou vers rien.
 
 ## Les trois raccourcis que tu utiliseras toujours

@@ -14,7 +14,7 @@ Ce sont les premières qu'on apprend et les plus utilisées de toutes.
 absolu du dossier où tu es :
 
     $ pwd
-    /home/cabral/Desktop
+    /home/aluno/Desktop
 
 Le « dossier de travail » est une propriété de ta session. Toutes les commandes
 relatives partent de là.

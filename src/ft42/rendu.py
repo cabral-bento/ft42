@@ -746,6 +746,35 @@ def por_avaliar(relatorio: Report) -> bool:
     return relatorio.ok and not relatorio.resolvido
 
 
+def _resumo(exercicio, codigo: str) -> str:
+    """The `detail` of an attempt with a file: which answer it was. Nothing for
+    a command, which whoever answers has typed again."""
+    if not em_ficheiro(exercicio):
+        return ""
+    return "sha256:" + hashlib.sha256(
+        codigo.encode("utf-8", "surrogateescape")).hexdigest()
+
+
+def repetida(ctx, exercicio, codigo: str) -> bool:
+    """Whether this file is the one that failed the last time."""
+    resumo = _resumo(exercicio, codigo)
+    try:
+        return bool(resumo) and ctx.progress.failed_the_same(
+            exercicio.id, resumo)
+    except sqlite3.Error:
+        return False
+
+
+def nao_mudou() -> str:
+    return L("O ficheiro é o mesmo da última correção, por isso não contou "
+             "como outra tentativa. Muda-o, grava e corrige.",
+             "The file is the same as the last time it was graded, so it did "
+             "not count as another attempt. Change it, save and grade it.",
+             "Le fichier est le même qu'à la dernière correction : cela n'a "
+             "pas compté comme une autre tentative. Modifie-le, enregistre et "
+             "corrige.")
+
+
 def avalia(ctx, exercicio, codigo: str, segundos: float,
            no_exame: bool = False) -> tuple[Report, bool]:
     """Grades and records the attempt: the only place that does both.
@@ -755,7 +784,8 @@ def avalia(ctx, exercicio, codigo: str, segundos: float,
     stored.
 
     What was not graded is no attempt: three of them showed the solution, and
-    one took the pass away from an exercise already solved.
+    one took the pass away from an exercise already solved. Neither is the same
+    file failing again: three enters in a row showed it too.
     """
     #: Typed on a terminal that is not in UTF-8, it can have half letters that
     #: cannot be written to a file. As in `le_texto`, they do not stay.
@@ -770,9 +800,14 @@ def avalia(ctx, exercicio, codigo: str, segundos: float,
     #: cases -- otherwise, a broken exercise counted as done and the automatic
     #: advance carried the person to the next one.
     passou = relatorio.resolvido
+    #: Graded all the same, and not only said: this time it may pass, if what
+    #: was missing was on the machine.
+    if not passou and repetida(ctx, exercicio, codigo):
+        return relatorio, True
     try:
         ctx.progress.record(
             exercicio.id, passed=passou, seconds=segundos,
+            detail=_resumo(exercicio, codigo),
             origin="exam" if no_exame
             else "review" if a_rever(ctx, exercicio) else "training",
             help=ctx.progress.help_since_last_pass(exercicio.id))
@@ -913,6 +948,7 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
         ctx.canvas().text(ctx.palette.amber(nao_abri(erro, alvo))).show(
             clear=False)
         return None
+    igual = repetida(ctx, exercicio, codigo)
     relatorio, gravado = avalia(ctx, exercicio, codigo,
                                 time.monotonic() - inicio,
                                 no_exame=not ajuda)
@@ -956,7 +992,7 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
             viu_a_pista(ctx, exercicio, guia)
             canvas.blank().text(L("**pista:** ", "**hint:** ",
                                   "**indice :** ") + guia.hint, indent="  ")
-        canvas.blank().text(L(
+        canvas.blank().text(nao_mudou() if igual else L(
             f"Corrige `{alvo.name}` e corrige outra vez.",
             f"Fix `{alvo.name}` and grade it again.",
             f"Corrige `{alvo.name}` et corrige encore."), indent="  ")

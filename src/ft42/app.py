@@ -9,6 +9,9 @@ of them without each screen doing anything.
 from __future__ import annotations
 
 import dataclasses
+import json
+import time
+from contextlib import suppress
 from pathlib import Path
 
 from . import rendu, trabalho
@@ -18,6 +21,7 @@ from .core.curriculum import Curriculum, Learner
 from .core.library import LANGS, Library
 from .core.percurso import Caminho, caminho, load_projetos, por_milestone
 from .ui import tema as aspeto
+from .core.gravar import grava, le
 from .core.idioma import L, t as texto, talvez
 from .core.progress import Progress
 from .core.trilhos import TRILHOS, do_id, do_nome, em_ficheiro
@@ -136,11 +140,44 @@ class Context:
         """What stays on the terminal after closing: where the answer goes."""
         self.volta_com = ""
         """And what brings the person back to it."""
-        self.saltou: tuple[float, str] | None = None
-        """When a skip was asked for, and the exercise it opened."""
+        self._saltou = self._le_o_salto()
         self.por_avaliar: set[str] = set()
         """What could not be graded here, until ft42 closes: nothing proposes
         it again while there is something else to do."""
+
+    @property
+    def saltou(self) -> tuple[float, str] | None:
+        """When a skip was asked for, and the exercise it opened. It outlives
+        ft42: closed and opened again, the menu went back to the skipped one."""
+        return self._saltou
+
+    @saltou.setter
+    def saltou(self, valor: tuple[float, str] | None) -> None:
+        self._saltou = valor
+        #: It is only a proposal: not being able to keep it stops nothing.
+        with suppress(OSError):
+            if valor is None:
+                self._do_salto.unlink(missing_ok=True)
+            else:
+                grava(self._do_salto, json.dumps(
+                    {"em": valor[0], "exercicio": valor[1]}) + "\n")
+
+    @property
+    def _do_salto(self) -> Path:
+        """Beside the progress, which is what it is read together with."""
+        return self.progress.path.with_name("salto.json")
+
+    def _le_o_salto(self) -> tuple[float, str] | None:
+        try:
+            dados = json.loads(le(self._do_salto))
+            em, eid = dados["em"], dados["exercicio"]
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        #: In the future, by a clock that was wrong, it would win forever.
+        if type(em) not in (int, float) or not em <= time.time() \
+                or not isinstance(eid, str):
+            return None
+        return float(em), eid
 
     def _aplica_lingua(self) -> None:
         """Exercises, concepts and curriculum in the current language.
@@ -464,8 +501,8 @@ class Context:
         solved, the one after it, unless `--review` opened it to be done
         again; with neither, what the ladder proposes.
 
-        A skip counts too, until ft42 closes: what was skipped is not proposed
-        again right away. Nor is what could not be graded. An archived one is in no list, and whoever was in
+        A skip counts too: what was skipped is not proposed again right away.
+        Nor is what could not be graded. An archived one is in no list, and whoever was in
         the middle of it comes back to it all the same.
         """
         no_exame = self.no_exame()
@@ -659,6 +696,39 @@ def _dobra_o_corpo(canvas: Canvas, topo: int, colunas: int) -> None:
                             for k, n in canvas.selecionaveis]
 
 
+def _reparte_a_lista(ctx: Context, canvas: Canvas, topo: int,
+                     screen: nav.Screen, extra, setas: bool,
+                     raiz: bool) -> bool:
+    """Tells a list how many lines its items have on this terminal, so that a
+    page is what is seen and `n` always brings the next one. Returns whether
+    it has to be drawn again.
+
+    Without the message, which is gone at the next key: with it, the pages
+    would be others for one draw.
+    """
+    from .ui import terminal
+
+    pagina = getattr(screen, "page", None)
+    if pagina is None or pagina.altura is None:
+        return False
+    fixas = len(canvas.lines) - topo - pagina.linhas_a_vista
+    barras = []
+    for enter in (None, ctx.t(screen.enter)):
+        #: With the page keys, also when for now it is a single page; and with
+        #: an item marked or not, so that the arrows do not change the pages.
+        entradas = keys.bar(extra, True, ctx.etiqueta, (), raiz)
+        if setas:
+            entradas.insert(0, ("↑↓", ctx.t("tecla.setas")))
+        if enter is not None:
+            entradas = [e for e in entradas if e[0] != "enter"]
+            entradas.insert(1, ("enter", enter))
+        barra = ctx.canvas()
+        barra.keybar(entradas)
+        barras.append(len(barra.lines))
+    return pagina.cabe_em(
+        terminal.altura() - topo - fixas - max(barras) - 1)
+
+
 def ask(prompt: str, palette: Palette) -> str | None:
     """Reads a line. `None` when the person interrupts.
 
@@ -721,11 +791,13 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
     por_dizer: dict[int, str] = {}
     #: What was asked by the last key. Only the next one can say yes to it.
     pergunta: nav.Pergunta | None = None
+    #: A key typed inside an answer, with what there was to say about it.
+    tecla = dito = ""
 
     def segue(step: nav.Step) -> bool:
         """Applies what a screen answered. `False` when it is time to quit."""
-        nonlocal pergunta
-        pergunta = step.pergunta
+        nonlocal pergunta, tecla
+        pergunta, tecla = step.pergunta, step.tecla
         if step.message and step.message not in ctx.message:
             #: Joined: what `entra` says does not erase what the key said.
             ctx.message = "\n\n".join(filter(None, (ctx.message,
@@ -786,6 +858,12 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         screen.draw(ctx, canvas)
         if ecra:
             _dobra_o_corpo(canvas, topo, terminal.colunas())
+            if _reparte_a_lista(ctx, canvas, topo, screen, extra, setas, raiz):
+                #: Everything again, with the page that fits.
+                del canvas.lines[topo:]
+                canvas.selecionaveis.clear()
+                screen.draw(ctx, canvas)
+                _dobra_o_corpo(canvas, topo, terminal.colunas())
         fim_do_corpo = len(canvas.lines)
         opcoes = [(k, n) for k, n in canvas.selecionaveis
                   if topo <= n < fim_do_corpo] if setas else []
@@ -810,6 +888,9 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
                 entradas = [e for e in entradas if e[0] != "enter"]
                 entradas.insert(1, ("enter", ctx.t(screen.enter)))
             return entradas
+        if tecla:
+            #: Said on the screen the key leads to: this one is not shown.
+            dito, ctx.message = ctx.message, ""
         if ctx.message:
             #: `raw` does not wrap, and a long message overflowed in a narrow
             #: terminal — which misaligns everything that comes after. The
@@ -846,7 +927,9 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             fatia, cortado = janela.corta(sid, corpo, cabem)
             canvas.lines[topo:fim_do_corpo] = fatia
             inicio, fim, total = janela.vista[sid]
-            if cortado:
+            #: A list says which of its items are in sight; the lines of the
+            #: screen beside that («1–16 of 17») read as if they were them.
+            if cortado and not screen.paginated():
                 nota = ctx.t("janela.indicador", primeira=inicio + 1,
                              ultima=fim, total=total)
             itens = [n - topo for _, n in opcoes]
@@ -861,9 +944,15 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
                               else keys.ROLAR)[1])
         barra_final = barra_de(tuple(rolar))
         canvas.keybar(barra_final, nota)
-        canvas.show(clear=clear)
+        if tecla:
+            typed, tecla, ctx.message = tecla, "", dito
+        else:
+            canvas.show(clear=clear)
+            typed = None
 
-        if setas:
+        if typed is not None:
+            pass
+        elif setas:
             typed = terminal.le_tecla(ctx.palette.amber("  > "))
         else:
             typed = ask("  > ", ctx.palette)
@@ -920,6 +1009,13 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             desce = action is keys.Act.NEXT_PAGE
             ha_mais = cortado and not (janela.no_fim(sid) if desce
                                        else janela.no_topo(sid))
+            if ha_mais and screen.paginated() and canvas.selecionaveis:
+                #: One press, one page: only an item still out of sight, on a
+                #: terminal too low for the page, is worth another.
+                inicio, fim, _ = janela.vista[sid]
+                ha_mais = any(n - topo >= fim if desce else n - topo < inicio
+                              for _, n in canvas.selecionaveis
+                              if topo <= n < fim_do_corpo)
             if not (ha_mais or screen.paginated()):
                 if forcada is None and not desce:
                     #: The hint had this letter until version 2.0.0. At the

@@ -2,7 +2,7 @@
 
 ## Ler o que o ls -l mostra
 
-    -rwxr-xr-x  1 cabral cabral  8976 Nov 30 10:00 programa
+    -rwxr-xr-x  1 aluno aluno  8976 Nov 30 10:00 programa
     │└┬┘└┬┘└┬┘
     │ │  │  └── outros:  r-x  ler e executar
     │ │  └───── grupo:   r-x  ler e executar

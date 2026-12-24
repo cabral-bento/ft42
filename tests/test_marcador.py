@@ -522,11 +522,11 @@ def test_a_terceira_pista_ve_se(ctx, pasta, capsys, pista):
              if e.id.startswith(pista + "/") and len(e.hints) == 3)
     alvo = pasta / "resposta"
     pasta.mkdir()
-    alvo.write_text("errado errado\n")
     ditas = [f"hint: {' '.join(h.replace('**', '').split())}"
              for h in e.hints]
     for n in range(3):
         capsys.readouterr()
+        alvo.write_text(f"errado errado {n}\n")
         assert rendu.corrige(ctx, alvo, e, 0) is False
         disse = " ".join(capsys.readouterr().out.replace("`", "").split())
         assert [d.replace("`", "") in disse for d in ditas] \

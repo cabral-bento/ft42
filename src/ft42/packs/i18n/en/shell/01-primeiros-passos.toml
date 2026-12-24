@@ -18,7 +18,7 @@ explanation = '''
 `pwd` stands for **p**rint **w**orking **d**irectory.
 
 It prints the full path (called the *absolute path*) from the root of the
-system to where you are, for example `/home/cabral/Desktop`.
+system to where you are, for example `/home/aluno/Desktop`.
 
 The root of the system is `/`. Every absolute path starts with `/`, just as
 every postal address starts with the country.'''
@@ -32,7 +32,8 @@ You already know where you are. Now you need to see what is in the folder.
 
 The working folder has three files: `notas.txt`, `lista.txt` and `foto.png`.
 
-**Write the command that lists the contents of the folder.**'''
+**Write the command that lists the contents of the folder: only the names,
+nothing else.**'''
 hints = ['''Two letters. It comes from "list".''']
 explanation = '''
 `ls` lists the contents of a folder: the names of the files and subfolders.

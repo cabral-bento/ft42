@@ -14,7 +14,7 @@ They are the first ones you learn and the most used of all.
 of the folder you are in:
 
     $ pwd
-    /home/cabral/Desktop
+    /home/aluno/Desktop
 
 The "working directory" is a property of your session. Every relative command
 starts from it.

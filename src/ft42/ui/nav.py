@@ -66,6 +66,9 @@ class Step:
     """Scroll back to the top before drawing: what is new is up there."""
     pergunta: Pergunta | None = None
     """What `message` asks, when it is a question."""
+    tecla: str = ""
+    """A key of the bar, typed where the screen was reading an answer: the loop
+    does with it what it does with any other."""
 
 
 STAY = Step(Outcome.STAY)
