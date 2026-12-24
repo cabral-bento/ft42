@@ -103,9 +103,10 @@ def test_os_dois_comandos_um_por_linha(tmp_path):
 @pytest.mark.parametrize("antes, colado", [
     ("", "cd projetos\r\rpwd\r"), ("", "cd projetos\r\r\rpwd"),
     ("", "#!/bin/bash\r\rcd projetos\r\rpwd\r"),
-    #: On the line `$` the terminal says that it was pasted.
-    ("\r", "\x1b[200~cd projetos\r\rpwd\x1b[201~")],
-    ids=["enter", "no enter", "script", "bracketed"])
+    #: On the line `$`. With no marks around it: ft42 turns them off, and a
+    #: terminal sends them only to who asks.
+    ("\r", "cd projetos\r\rpwd")],
+    ids=["enter", "no enter", "script", "on the line"])
 def test_colar_uma_resposta_com_linhas_vazias(tmp_path, antes, colado):
     """The first empty line graded what was above it, and each of the rest was
     one more failed attempt."""
