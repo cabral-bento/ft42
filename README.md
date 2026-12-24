@@ -19,7 +19,7 @@ on one idea: **never blame correct code**. Every verdict says whose fault it is
 (your code, the test, the exercise or the environment) and never pins it on you
 when the problem is not yours.
 
-**856 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 4,900 test cases**
+**856 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 5,900 test cases**
 
 ## Contents
 
@@ -190,10 +190,11 @@ expected:
   <img src="docs/assets/exercise-wrong.svg" alt="A wrong answer to shell exercise 22: the first difference, the output expected and the output it got" width="640">
 </p>
 
-A right one explains the idea behind it before the next statement:
+A right one moves on to the next statement, and explains the idea behind the one
+you passed below it:
 
 <p align="center">
-  <img src="docs/assets/exercise-right.svg" alt="A right answer to shell exercise 22: why uniq needs sort, and then the next exercise" width="640">
+  <img src="docs/assets/exercise-right.svg" alt="A right answer to shell exercise 22: the next exercise, and below it why uniq needs sort" width="640">
 </p>
 
 **In a project**, `ft42 project`, run inside its folder, evaluates an **isolated copy** of
@@ -298,10 +299,10 @@ your terminal's.
 
 | Track | Exercises | Level | How it is graded |
 |---|---|---|---|
-| **shell** | 213 | 0–4 | oracle: answer and reference run in the same folder; stdout, stderr, status and the file tree are compared |
+| **shell** | 213 | 0–4 | oracle: answer and reference run in the same folder; stdout, stderr, status and the file tree are compared; where a script is asked for, what it does when it runs |
 | **Makefile** | 212 | 1–4 | transcript: which files were born, changed or vanished at each step (relink, `clean`/`fclean`/`re`) |
 | **exams** | 219 | 2–5 | 201 in C, with an oracle: your `.c` built with the reference's `main`, forbidden functions via `nm`, and a **sanitizer** pass; 18 in Python, for rank 03: your function is called, and what it returns is compared |
-| **Python** | 212 | 4–5 | oracle in separate processes; syntax via `ast.parse`, forbidden imports by structure |
+| **Python** | 212 | 4–5 | oracle in separate processes; syntax via `ast.parse`, forbidden imports by structure; where a function is asked for, it is called and what it returns is compared |
 
 Each exercise has a statement and a reference solution, which you can ask to see
 after three failed attempts. All but the 70 exam exercises of ranks 02 to 06 also have hints
@@ -425,7 +426,7 @@ python3 -m pytest                         # the whole suite (takes a few minutes
 python3 -m pytest tests/test_jail.py -q   # one file
 ```
 
-There are over 4,900 test cases; many of them
+There are over 5,900 test cases; many of them
 compile and run real code. Tests that need a missing tool (`bwrap`, `valgrind`,
 `norminette`) or local projects skip themselves.
 
