@@ -870,6 +870,8 @@ class Exercise(nav.Base):
     terminal of 24 lines without scrolling, so what can be long goes under it.
     """
 
+    no_exame = False
+
     def __init__(self, exercise, feito: str = "", explicacao: str = "",
                  fila: tuple[str, ...] = (), por_ver: tuple = ()) -> None:
         self.exercise = exercise
@@ -1238,6 +1240,7 @@ class Exercise(nav.Base):
             self.pedida = False
             return _ao_topo()
         guia = rendu.orienta(ctx, self.exercise)
+        rendu.viu_a_pista(ctx, self.exercise, guia)
         dita = L("pista: ", "hint: ", "indice : ") + guia.hint \
             if guia.hint else ""
         if guia.reveals_solution and ctx.sem_ajuda:
@@ -1517,8 +1520,8 @@ class Exercise(nav.Base):
         print("  " + ctx.palette.grey(L("a corrigir…", "grading…",
                                         "correction en cours…")), flush=True)
         try:
-            self.report, gravado = rendu.avalia(ctx, self.exercise, answer,
-                                                elapsed)
+            self.report, gravado = rendu.avalia(
+                ctx, self.exercise, answer, elapsed, self.no_exame)
         except OSError as erro:
             motivo = erro.strerror or erro
             return _ao_topo(L(f"Não consegui corrigir: {motivo}.",
@@ -1669,6 +1672,8 @@ class ExercicioDeExame(Exercise):
     somebody forgot. What shows help does not get called either: not by
     passing, not by failing, and nothing is noted down as shown.
     """
+
+    no_exame = True
 
     def __init__(self, exercise, prova: Prova, feito: str = "") -> None:
         super().__init__(exercise, feito)
@@ -2187,6 +2192,9 @@ class ProgressScreen(nav.Base):
 
     def draw(self, ctx, canvas: Canvas) -> None:
         summary = ctx.progress.summary()
+        #: Of the ones in the total: an id that ft42 no longer has, or does not
+        #: have yet, made more tried than there are.
+        tentados = ctx.progress.tried() & {e.id for e in ctx.exercises}
         canvas.label(L("exercícios", "exercises", "exercices"))
         canvas.raw("  " + L("resolvidos ", "solved     ", "résolus    ")
                    + f" {ctx.palette.green(str(ctx.solved))}"
@@ -2194,7 +2202,7 @@ class ProgressScreen(nav.Base):
         if ctx.nota_dos_arquivados:
             canvas.raw("  " + ctx.palette.grey(ctx.nota_dos_arquivados))
         canvas.raw("  " + L("tentados   ", "tried      ", "essayés    ")
-                   + f" {len(ctx.progress.tried() - ctx.arquivados)}")
+                   + f" {len(tentados)}")
         canvas.raw("  " + L("tentativas ", "attempts   ", "tentatives ")
                    + f" {summary['total_attempts']}")
 
@@ -2213,8 +2221,7 @@ class ProgressScreen(nav.Base):
             for concept in gaps[:5]:
                 canvas.raw(f"  {ctx.palette.grey('·')} {concept.name}")
 
-        weakest = ctx.progress.weakest(
-            limit=5, candidates=ctx.progress.tried() - ctx.arquivados)
+        weakest = ctx.progress.weakest(limit=5, candidates=tentados)
         if weakest:
             canvas.blank().label(L("onde tropeças mais",
                                    "where you trip the most",

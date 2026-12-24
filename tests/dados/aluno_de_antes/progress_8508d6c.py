@@ -1,0 +1,412 @@
+"""Persistent progress: attempts, times and failure rate.
+
+It is this that enables three things neither source tool had:
+
+1. **Show the solution after N failed attempts.** The counter lives here, not in
+   the exercise, so it holds for the exam, shell and Makefile exercises without a
+   new line in each one.
+2. **Train the weak spots**: pick exercises by highest failure rate.
+3. **Know where you are**: examshell deleted the `rendu` on exit and kept nothing.
+
+Stored in SQLite at `~/.ft42/progress.db`. SQLite because it comes in the
+standard library, handles concurrent writes and does not corrupt on a Ctrl-C partway.
+"""
+
+from __future__ import annotations
+
+import os
+import sqlite3
+import time
+from contextlib import closing
+from dataclasses import dataclass
+from pathlib import Path
+
+#: `FT42_DIR` changes the folder: for whoever has a read-only HOME, or wants
+#: progress on a USB stick.
+DEFAULT_DB = (Path(os.environ["FT42_DIR"]).expanduser()
+              if os.environ.get("FT42_DIR") else Path.home() / ".ft42"
+              ) / "progress.db"
+
+
+#: The folder for everything ft42 stores: the progress, the language, the theme,
+#: the history. A single one, so `FT42_DIR` changes it all at once.
+PASTA = DEFAULT_DB.parent
+
+
+class ProgressoIndisponivel(Exception):
+    """There is nowhere to store progress. The message says where and what to do."""
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS attempts (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    exercise    TEXT    NOT NULL,
+    passed      INTEGER NOT NULL,
+    seconds     REAL    NOT NULL DEFAULT 0,
+    at          REAL    NOT NULL,
+    detail      TEXT    NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_attempts_exercise ON attempts(exercise);
+
+CREATE TABLE IF NOT EXISTS revealed (
+    exercise    TEXT PRIMARY KEY,
+    at          REAL NOT NULL
+);
+
+--  Concepts the person declared they know, without having earned them in an
+--  exercise. The engine always knew how to declare; nothing saved it, so the
+--  declaration was lost on exit -- and the ladder, which exists to guide the
+--  newcomer, became a cage for whoever already knows.
+CREATE TABLE IF NOT EXISTS declared (
+    concept     TEXT PRIMARY KEY,
+    at          REAL NOT NULL
+);
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class Stats:
+    exercise: str
+    attempts: int
+    failures: int
+    passes: int
+    best_seconds: float | None
+    last_passed: bool | None
+
+    @property
+    def failure_rate(self) -> float:
+        return self.failures / self.attempts if self.attempts else 0.0
+
+    @property
+    def solved(self) -> bool:
+        return self.passes > 0
+
+
+class Progress:
+    """Access to the history. Safe to use with `with`."""
+
+    def __init__(self, path: Path | None = None) -> None:
+        self.path = Path(path) if path else DEFAULT_DB
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self._abre()
+        except sqlite3.DatabaseError as exc:
+            if isinstance(exc, sqlite3.OperationalError) and \
+                    "unable to open" in str(exc):
+                raise self._indisponivel(exc) from exc
+            #: A file that is not a database (corrupted, or written by
+            #: something else). Without this, **every** command failed until
+            #: someone found it and deleted it by hand. It is kept aside — it
+            #: may be repairable — and another is started.
+            self._guarda_danificada()
+            self._abre()
+        except OSError as exc:
+            raise self._indisponivel(exc) from exc
+
+    def _abre(self) -> None:
+        self._conn = sqlite3.connect(str(self.path))
+        self._conn.row_factory = sqlite3.Row
+        try:
+            with closing(self._conn.cursor()) as cur:
+                cur.executescript(_SCHEMA)
+            self._conn.commit()
+        except sqlite3.DatabaseError:
+            self._conn.close()
+            raise
+
+    def _guarda_danificada(self) -> None:
+        import sys
+        import time
+
+        from .idioma import L
+
+        copia = self.path.with_name(
+            f"{self.path.name}.danificada-{time.strftime('%Y%m%d-%H%M%S')}")
+        self.path.rename(copia)
+        print(" ft42: " + L(
+            f"o ficheiro do progresso estava danificado; guardei-o em "
+            f"{copia} e comecei um novo.",
+            f"the progress file was damaged; I kept it as {copia} and "
+            f"started a new one."), file=sys.stderr)
+
+    def _indisponivel(self, exc: Exception) -> "ProgressoIndisponivel":
+        from .idioma import L
+
+        pasta = self.path.parent
+        return ProgressoIndisponivel(L(
+            f"não consigo guardar o progresso em {pasta} ({exc}).\n"
+            f"   Confirma que a pasta existe e tem escrita, ou escolhe outra: "
+            f"FT42_DIR=~/outra/pasta ft42",
+            f"I cannot store progress in {pasta} ({exc}).\n"
+            f"   Check the folder exists and is writable, or pick another: "
+            f"FT42_DIR=~/other/folder ft42"))
+
+    # -- lifecycle ---------------------------------------------------------
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def __enter__(self) -> "Progress":
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
+
+    # -- writing -----------------------------------------------------------
+
+    def record(
+        self,
+        exercise: str,
+        *,
+        passed: bool,
+        seconds: float = 0.0,
+        detail: str = "",
+    ) -> None:
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                "INSERT INTO attempts (exercise, passed, seconds, at, detail)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (exercise, int(passed), seconds, time.time(), detail),
+            )
+        self._conn.commit()
+
+    def mark_revealed(self, exercise: str) -> None:
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                "INSERT OR IGNORE INTO revealed (exercise, at) VALUES (?, ?)",
+                (exercise, time.time()),
+            )
+        self._conn.commit()
+
+    def reset(self, exercise: str) -> None:
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("DELETE FROM attempts WHERE exercise = ?", (exercise,))
+            cur.execute("DELETE FROM revealed WHERE exercise = ?", (exercise,))
+        self._conn.commit()
+
+    # -- reading -----------------------------------------------------------
+
+    def failed_attempts(self, exercise: str) -> int:
+        """Failed attempts since the last time it passed.
+
+        Counts from the last pass on purpose: whoever solves it and then breaks
+        it gets their three attempts back before seeing the solution.
+        """
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                "SELECT COALESCE(MAX(id), 0) FROM attempts"
+                " WHERE exercise = ? AND passed = 1",
+                (exercise,),
+            )
+            last_pass = cur.fetchone()[0]
+            cur.execute(
+                "SELECT COUNT(*) FROM attempts"
+                " WHERE exercise = ? AND passed = 0 AND id > ?",
+                (exercise, last_pass),
+            )
+            return int(cur.fetchone()[0])
+
+    def may_reveal_solution(self, exercise: str, reveal_after: int = 3) -> bool:
+        """The solution only appears after the person tries for real.
+
+        `reveal_after <= 0` turns off revealing for that exercise.
+        """
+        if reveal_after <= 0:
+            return False
+        if self.was_revealed(exercise):
+            return True
+        return self.failed_attempts(exercise) >= reveal_after
+
+    # -- declared concepts -------------------------------------------------
+
+    def declare(self, *concepts: str) -> int:
+        """Saves concepts as declared. Returns how many were new."""
+        agora = time.time()
+        novos = [c for c in concepts if c not in self.declarations()]
+        with closing(self._conn.cursor()) as cur:
+            cur.executemany(
+                "INSERT OR IGNORE INTO declared (concept, at) VALUES (?, ?)",
+                [(c, agora) for c in concepts],
+            )
+        self._conn.commit()
+        return len(novos)
+
+    def forget(self, *concepts: str) -> int:
+        """Removes declarations. Returns how many existed."""
+        existentes = [c for c in concepts if c in self.declarations()]
+        with closing(self._conn.cursor()) as cur:
+            cur.executemany(
+                "DELETE FROM declared WHERE concept = ?",
+                [(c,) for c in concepts],
+            )
+        self._conn.commit()
+        return len(existentes)
+
+    def forget_all(self) -> int:
+        quantas = len(self.declarations())
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("DELETE FROM declared")
+        self._conn.commit()
+        return quantas
+
+    def declarations(self) -> set[str]:
+        with closing(self._conn.cursor()) as cur:
+            rows = cur.execute("SELECT concept FROM declared").fetchall()
+        return {row["concept"] for row in rows}
+
+    def attempts_until_reveal(self, exercise: str, reveal_after: int = 3) -> int:
+        if reveal_after <= 0:
+            return -1
+        return max(0, reveal_after - self.failed_attempts(exercise))
+
+    def was_revealed(self, exercise: str) -> bool:
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("SELECT 1 FROM revealed WHERE exercise = ?", (exercise,))
+            return cur.fetchone() is not None
+
+    def stats(self, exercise: str) -> Stats:
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                "SELECT COUNT(*) AS n,"
+                "       SUM(passed) AS passes,"
+                "       MIN(CASE WHEN passed = 1 AND seconds > 0 THEN seconds END) AS best"
+                " FROM attempts WHERE exercise = ?",
+                (exercise,),
+            )
+            row = cur.fetchone()
+            cur.execute(
+                "SELECT passed FROM attempts WHERE exercise = ?"
+                " ORDER BY id DESC LIMIT 1",
+                (exercise,),
+            )
+            last = cur.fetchone()
+
+        total = int(row["n"] or 0)
+        passes = int(row["passes"] or 0)
+        return Stats(
+            exercise=exercise,
+            attempts=total,
+            failures=total - passes,
+            passes=passes,
+            best_seconds=row["best"],
+            last_passed=bool(last["passed"]) if last else None,
+        )
+
+    def weakest(self, limit: int = 10, candidates: list[str] | None = None) -> list[Stats]:
+        """Exercises by greatest difficulty, for the "train the weak" mode.
+
+        Orders by never-solved first, then by failure rate, then by number of
+        failures. Never-attempted exercises do not enter: there is no data
+        saying they are weak.
+        """
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("SELECT DISTINCT exercise FROM attempts")
+            names = [r["exercise"] for r in cur.fetchall()]
+        if candidates is not None:
+            allowed = set(candidates)
+            names = [n for n in names if n in allowed]
+
+        collected = [self.stats(n) for n in names]
+        collected = [s for s in collected if s.failures > 0]
+        collected.sort(key=lambda s: (s.solved, -s.failure_rate, -s.failures))
+        return collected[:limit]
+
+    def summary(self) -> dict[str, int]:
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(
+                "SELECT COUNT(DISTINCT exercise) AS tried,"
+                "       COUNT(*) AS attempts,"
+                "       SUM(passed) AS passes"
+                " FROM attempts"
+            )
+            row = cur.fetchone()
+            cur.execute(
+                "SELECT COUNT(DISTINCT exercise) FROM attempts WHERE passed = 1"
+            )
+            solved = int(cur.fetchone()[0])
+        return {
+            "exercises_tried": int(row["tried"] or 0),
+            "exercises_solved": solved,
+            "total_attempts": int(row["attempts"] or 0),
+            "total_passes": int(row["passes"] or 0),
+        }
+
+    # -- taking the progress to another machine ----------------------------
+
+    #: The export format version, so a future import knows what it reads.
+    FORMATO = 1
+
+    def export(self) -> dict:
+        """Everything in the database, in a dictionary saved as JSON.
+
+        Whoever practises at the cluster and at home had two databases with no
+        way to merge them. You export from one, import into the other.
+        """
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("SELECT exercise, passed, seconds, at, detail"
+                        " FROM attempts ORDER BY at")
+            tentativas = [dict(r) for r in cur.fetchall()]
+            cur.execute("SELECT exercise, at FROM revealed")
+            reveladas = [dict(r) for r in cur.fetchall()]
+            cur.execute("SELECT concept, at FROM declared")
+            declarados = [dict(r) for r in cur.fetchall()]
+        return {"ft42": self.FORMATO, "attempts": tentativas,
+                "revealed": reveladas, "declared": declarados}
+
+    def import_(self, dados: dict) -> int:
+        """Merges an export into this database. Returns the new attempts.
+
+        Merges and does not replace: importing the same export twice duplicates
+        nothing, because an attempt is the same if it has the same exercise, the
+        same instant and the same result.
+        """
+        if not isinstance(dados, dict) or dados.get("ft42") != self.FORMATO:
+            raise ValueError("not an ft42 progress export")
+        #: Validate everything before writing: a file broken partway cannot
+        #: leave half of it imported.
+        try:
+            tentativas = [(str(t["exercise"]), int(bool(t["passed"])),
+                           float(t.get("seconds", 0)), float(t["at"]),
+                           str(t.get("detail", "")))
+                          for t in dados.get("attempts", [])]
+            reveladas = [(str(r["exercise"]), float(r["at"]))
+                         for r in dados.get("revealed", [])]
+            declarados = [(str(d["concept"]), float(d["at"]))
+                          for d in dados.get("declared", [])]
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise ValueError(f"damaged ft42 progress export ({exc!r})") from exc
+        novas = 0
+        with closing(self._conn.cursor()) as cur:
+            for exercicio, passou, segundos, quando, detalhe in tentativas:
+                cur.execute(
+                    "SELECT 1 FROM attempts WHERE exercise = ? AND at = ?"
+                    " AND passed = ?", (exercicio, quando, passou))
+                if cur.fetchone():
+                    continue
+                cur.execute(
+                    "INSERT INTO attempts (exercise, passed, seconds, at,"
+                    " detail) VALUES (?, ?, ?, ?, ?)",
+                    (exercicio, passou, segundos, quando, detalhe))
+                novas += 1
+            cur.executemany("INSERT OR IGNORE INTO revealed (exercise, at)"
+                            " VALUES (?, ?)", reveladas)
+            cur.executemany("INSERT OR IGNORE INTO declared (concept, at)"
+                            " VALUES (?, ?)", declarados)
+        self._conn.commit()
+        return novas
+
+    def last_attempt(self) -> tuple[str, float] | None:
+        """The last exercise answered, in any track, and when (epoch)."""
+        with closing(self._conn.cursor()) as cur:
+            #: By the hour and not by the `id`: an import adds old attempts.
+            cur.execute("SELECT exercise, at FROM attempts"
+                        " ORDER BY at DESC, id DESC LIMIT 1")
+            linha = cur.fetchone()
+        return (linha["exercise"], float(linha["at"])) if linha else None
+
+    def last_pass(self, exercise: str) -> float | None:
+        """When it was last solved (epoch), for review."""
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("SELECT MAX(at) FROM attempts"
+                        " WHERE exercise = ? AND passed = 1", (exercise,))
+            valor = cur.fetchone()[0]
+        return float(valor) if valor is not None else None

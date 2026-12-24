@@ -230,8 +230,11 @@ def _signal_name(status: int) -> str | None:
     The shell and `bwrap` say «killed by signal N» with the code 128 + N. A
     code above 128 that matches no signal is the program's own: `exit(-1)`
     gives 255, and was read as a crash by a «signal 127» that does not exist.
+    From inside `bwrap`, a program that ends with `return 139` and one killed
+    by a segfault give the very same status: that one stays read as a crash.
+    124 is the program's own too: whoever stops it for the time says so.
     """
-    if status == 124 or status == -signal.SIGKILL:
+    if status == -signal.SIGKILL:
         return "TIMEOUT"
     if status < 0:
         try:
@@ -524,18 +527,18 @@ def _run_via_helper(
         return _parou_por_espaco(out, err)
     if info.get("spawn_error"):
         return Result(status=127, stdout="", stderr=err)
-    if info.get("timed_out"):
+    code = info.get("exit")
+    sig = info.get("signal")
+    if info.get("timed_out") or code is None and sig is None \
+            and not info.get("overflow"):
         return Result(status=124, stdout=out, stderr=err, signal_name="TIMEOUT")
     if info.get("overflow"):
         return Result(status=125, stdout=out, stderr=err, excedeu=True)
-    sig = info.get("signal")
     if sig is not None:
         return Result(status=-int(sig), stdout=out, stderr=err,
                       signal_name=_signal_name(-int(sig)))
-    code = info.get("exit")
-    code = int(code) if code is not None else 124
-    return Result(status=code, stdout=out, stderr=err,
-                  signal_name=_signal_name(code))
+    return Result(status=int(code), stdout=out, stderr=err,
+                  signal_name=_signal_name(int(code)))
 
 
 def run(
@@ -701,7 +704,10 @@ def _espera(process: subprocess.Popen, stdin: str | None,
         #: Killed by us, not by an error of its own: neither crash nor timeout.
         return Result(status=125, stdout=texto("out"), stderr=texto("err"),
                       excedeu=True)
-    status = process.returncode if process.returncode is not None else 124
+    status = process.returncode
+    if status is None:
+        return Result(status=124, stdout=texto("out"), stderr=texto("err"),
+                      signal_name="TIMEOUT")
     return Result(status=status, stdout=texto("out"), stderr=texto("err"),
                   signal_name=_signal_name(status))
 

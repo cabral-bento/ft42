@@ -14,12 +14,17 @@ standard library, handles concurrent writes and does not corrupt on a Ctrl-C par
 
 from __future__ import annotations
 
+import errno
+import math
 import os
+import shlex
 import sqlite3
 import time
-from contextlib import closing, suppress
+from contextlib import closing, contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
+
+from . import migra
 
 #: `FT42_DIR` changes the folder: for whoever has a read-only HOME, or wants
 #: progress on a USB stick.
@@ -36,31 +41,9 @@ PASTA = DEFAULT_DB.parent
 class ProgressoIndisponivel(Exception):
     """There is nowhere to store progress. The message says where and what to do."""
 
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS attempts (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    exercise    TEXT    NOT NULL,
-    passed      INTEGER NOT NULL,
-    seconds     REAL    NOT NULL DEFAULT 0,
-    at          REAL    NOT NULL,
-    detail      TEXT    NOT NULL DEFAULT ''
-);
-CREATE INDEX IF NOT EXISTS idx_attempts_exercise ON attempts(exercise);
 
-CREATE TABLE IF NOT EXISTS revealed (
-    exercise    TEXT PRIMARY KEY,
-    at          REAL NOT NULL
-);
-
---  Concepts the person declared they know, without having earned them in an
---  exercise. The engine always knew how to declare; nothing saved it, so the
---  declaration was lost on exit -- and the ladder, which exists to guide the
---  newcomer, became a cage for whoever already knows.
-CREATE TABLE IF NOT EXISTS declared (
-    concept     TEXT PRIMARY KEY,
-    at          REAL NOT NULL
-);
-"""
+SOLUCAO = -1
+"""In `help`: the solution. From 0 up, the highest hint."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,15 +64,136 @@ class Stats:
         return self.passes > 0
 
 
-def _estragada(exc: sqlite3.Error) -> bool:
-    """Whether the file is not a database, or is corrupted; not just in use.
+class NumeroImpossivel(ValueError):
+    """In an export: a date or a count that no ft42 writes."""
 
-    Those two come as `DatabaseError` itself. Locked, full, read-only, a read
-    that failed or a table of another version come as `OperationalError`, which
-    derives from it, and there the progress is fine. By the class, because
-    `sqlite_errorcode` only exists from Python 3.11 on.
+    def __init__(self, valor) -> None:
+        from .idioma import L
+
+        visto = f"{valor!r:.40}"
+        super().__init__(L(
+            f"tem um número impossível, {visto}. Não importei nada",
+            f"it has an impossible number, {visto}. Nothing was imported",
+            f"il contient un nombre impossible, {visto}. Rien n'a été "
+            "importé"))
+
+
+#: The year 2286, in seconds. A date further on would be the last one for ever.
+_MAIOR = 1e10
+
+
+def _segundos(valor) -> float:
+    try:
+        numero = float(valor)
+    except OverflowError:
+        raise NumeroImpossivel(valor) from None
+    if not math.isfinite(numero) or not 0 <= numero <= _MAIOR:
+        raise NumeroImpossivel(valor)
+    return numero
+
+
+def _pista(valor) -> int:
+    if not SOLUCAO <= (numero := _segundos(valor + 1) - 1) <= 1000 \
+            or numero != int(numero):
+        raise NumeroImpossivel(valor)
+    return int(numero)
+
+
+def _ou_nada(tipo, valor):
+    return None if valor is None else tipo(valor)
+
+
+def estragada(exc: sqlite3.Error) -> bool:
+    """Whether the file is not a database, or is corrupted. Anything else, and
+    the progress is fine: in use, full, read-only, or of another version.
+
+    By what SQLite says, which is always in English: other errors also come as
+    `DatabaseError`, and `sqlite_errorcode` only exists from Python 3.11 on.
     """
-    return type(exc) is sqlite3.DatabaseError
+    return "not a database" in str(exc) or "malformed" in str(exc)
+
+
+#: The first time stays, and the last one moves on.
+_VIU = ("INSERT INTO revealed (exercise, at, last_at) VALUES (?, ?, ?)"
+        " ON CONFLICT(exercise) DO UPDATE"
+        " SET last_at = COALESCE(excluded.last_at, excluded.at)"
+        " WHERE COALESCE(excluded.last_at, excluded.at)"
+        " > COALESCE(last_at, at)")
+
+
+ESPERA = 5.0
+"""Seconds waiting for another ft42 to let go: what SQLite waits, too."""
+
+
+@contextmanager
+def _um_de_cada_vez(pasta: Path):
+    """Holds the folder, without leaving a file in it. Never goes on without:
+    it raises what SQLite says of a database in use, or what the system said."""
+    import fcntl
+
+    fd, fim = os.open(pasta, os.O_RDONLY), time.monotonic() + ESPERA
+    try:
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= fim:
+                    raise sqlite3.OperationalError(
+                        "database is locked") from None
+                time.sleep(0.05)
+        yield
+    finally:
+        os.close(fd)
+
+
+def explica_estragada(path: Path, exc: sqlite3.Error) -> str:
+    """For a file that opened, and is damaged further in. It stays where it
+    is: what can still be read in it is the learner's."""
+    from .idioma import L
+
+    copias, copia = [], None
+    with suppress(OSError):
+        copias, copia = migra.copias(path), migra.copia_boa(path)
+    inicio = L(
+        f"o ficheiro do progresso está danificado: {path} ({exc}).\n"
+        "   Não lhe mexi. Fecha o ft42 e muda-lhe o nome, sem o apagares: ",
+        f"the progress file is damaged: {path} ({exc}).\n"
+        "   I did not touch it. Close ft42 and rename it, without deleting "
+        "it: ",
+        f"le fichier de progression est abîmé : {path} ({exc}).\n"
+        "   Je n'y ai pas touché. Ferme ft42 et renomme-le, sans le "
+        "supprimer : ")
+    if copia:
+        return inicio + L(
+            "pode ainda ter conserto. A cópia inteira mais recente, de antes "
+            f"de uma atualização, é\n   {copia}\n   Copia-a para {path} e tens o "
+            "progresso até essa altura.",
+            "it may still be repaired. The newest whole copy, from before "
+            f"an update, is\n   {copia}\n   Copy it to {path} and you have "
+            "your progress up to then.",
+            "il est peut-être réparable. La copie intacte la plus récente, "
+            f"d'avant une mise à jour, est\n   {copia}\n   Copie-la vers {path} et "
+            "tu retrouves ta progression jusque-là.")
+    if copias:
+        return inicio + L(
+            "pode ainda ter conserto. As cópias ao lado também estão "
+            "danificadas; o ft42 começa um novo, e `ft42 progress --import` "
+            "traz o que tenhas exportado.",
+            "it may still be repaired. The copies beside it are damaged too; "
+            "ft42 starts a new one, and `ft42 progress --import` brings back "
+            "what you exported.",
+            "il est peut-être réparable. Les copies à côté sont abîmées "
+            "aussi ; ft42 en commence un nouveau, et `ft42 progress --import` "
+            "ramène ce que tu as exporté.")
+    return inicio + L(
+        "pode ainda ter conserto. Não há nenhuma cópia ao lado; o ft42 começa "
+        "um novo, e `ft42 progress --import` traz o que tenhas exportado.",
+        "it may still be repaired. There is no copy beside it; ft42 starts a "
+        "new one, and `ft42 progress --import` brings back what you exported.",
+        "il est peut-être réparable. Il n'y a pas de copie à côté ; ft42 en "
+        "commence un nouveau, et `ft42 progress --import` ramène ce que tu as "
+        "exporté.")
 
 
 class Progress:
@@ -100,39 +204,47 @@ class Progress:
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             try:
-                self._abre()
+                self._conn = migra.abre(self.path)
             except sqlite3.DatabaseError as exc:
-                if not _estragada(exc):
+                if not estragada(exc):
                     raise
-                #: A file that is not a database (corrupted, or written by
-                #: something else). Without this, **every** command failed
-                #: until someone found it and deleted it by hand. It is kept
-                #: aside — it may be repairable — and another is started.
-                self._guarda_danificada()
-                self._abre()
+                self._conn = self._recomeca()
         except (OSError, sqlite3.Error) as exc:
             raise self._indisponivel(exc) from exc
 
-    def _abre(self) -> None:
-        self._conn = sqlite3.connect(str(self.path))
-        self._conn.row_factory = sqlite3.Row
-        try:
-            with closing(self._conn.cursor()) as cur:
-                cur.executescript(_SCHEMA)
-            self._conn.commit()
-        except sqlite3.DatabaseError:
-            self._conn.close()
-            raise
+    def _recomeca(self) -> sqlite3.Connection:
+        """A file that is not a database (corrupted, or written by something
+        else). Without this, **every** command failed until someone found it
+        and deleted it by hand. It is kept aside — it may be repairable — and
+        another is started.
+        """
+        with _um_de_cada_vez(self.path.parent):
+            try:
+                #: Another ft42 may have done it while this one waited: what is
+                #: there now is the new one, and somebody is writing to it.
+                return migra.abre(self.path)
+            except sqlite3.DatabaseError as exc:
+                if not estragada(exc):
+                    raise
+            self._guarda_danificada()
+            return migra.abre(self.path)
 
     def _guarda_danificada(self) -> None:
         import sys
-        import time
 
         from .idioma import L
 
-        copia = self.path.with_name(
-            f"{self.path.name}.danificada-{time.strftime('%Y%m%d-%H%M%S')}")
-        self.path.rename(copia)
+        for copia in migra.nomes(self.path, "danificada"):
+            #: Taken first, and only then written over: `rename` alone would
+            #: erase what somebody else had kept under that name.
+            with suppress(FileExistsError):
+                copia.touch(exist_ok=False)
+                break
+        try:
+            self.path.replace(copia)
+        except OSError:
+            copia.unlink(missing_ok=True)
+            raise
         print(" ft42: " + L(
             f"o ficheiro do progresso estava danificado; guardei-o em "
             f"{copia} e comecei um novo.",
@@ -161,7 +273,8 @@ class Progress:
                 f"un autre programme utilise la progression, dans {self.path} "
                 f"({exc}).\n   {ficou} Ferme l'autre ft42, ou attends qu'il "
                 "finisse, et réessaie."))
-        if "disk is full" in disse:
+        if "disk is full" in disse or getattr(exc, "errno", None) in (
+                errno.ENOSPC, errno.EDQUOT):
             return ProgressoIndisponivel(L(
                 f"o disco está cheio: não consigo escrever em {self.path} "
                 f"({exc}).\n   {ficou} Liberta espaço e tenta outra vez.",
@@ -170,16 +283,24 @@ class Progress:
                 f"le disque est plein : impossible d'écrire dans {self.path} "
                 f"({exc}).\n   {ficou} Libère de la place et réessaie."))
         if "readonly" in disse:
+            #: `cp` keeps the folder closed too, so the copy has to be opened.
+            de = shlex.quote(str(pasta))
+            copiar = (f"cp -r {de} ~/ft42-progress && "
+                      "chmod -R u+w ~/ft42-progress\n"
+                      "   FT42_DIR=~/ft42-progress ft42")
             return ProgressoIndisponivel(L(
                 f"não tenho licença para escrever em {self.path} ({exc}).\n"
                 f"   {ficou} Dá escrita ao ficheiro e à pasta dele (chmod u+w) "
-                "e tenta outra vez.",
+                "e tenta outra vez. Se não puderes, copia a pasta e abre "
+                f"a cópia:\n   {copiar}",
                 f"I am not allowed to write to {self.path} ({exc}).\n"
                 f"   {ficou} Make the file and its folder writable (chmod u+w) "
-                "and try again.",
+                "and try again. If you cannot, copy the folder and open the "
+                f"copy:\n   {copiar}",
                 f"je n'ai pas le droit d'écrire dans {self.path} ({exc}).\n"
                 f"   {ficou} Rends le fichier et son dossier accessibles en "
-                "écriture (chmod u+w) et réessaie."))
+                "écriture (chmod u+w) et réessaie. Si tu ne peux pas, copie "
+                f"le dossier et ouvre la copie :\n   {copiar}"))
         if "I/O error" in disse:
             #: A home with its quota used up says this, and not «full».
             return ProgressoIndisponivel(L(
@@ -235,27 +356,53 @@ class Progress:
         passed: bool,
         seconds: float = 0.0,
         detail: str = "",
+        origin: str | None = None,
+        help: int | None = None,
     ) -> None:
+        """`origin` is `training`, `review` or `exam`. `help` is what had been
+        seen of this exercise since it was last solved: the highest hint,
+        or `SOLUCAO`. `None`, in either, is «not known»."""
         with closing(self._conn.cursor()) as cur:
             cur.execute(
-                "INSERT INTO attempts (exercise, passed, seconds, at, detail)"
-                " VALUES (?, ?, ?, ?, ?)",
-                (exercise, int(passed), seconds, time.time(), detail),
+                "INSERT INTO attempts (exercise, passed, seconds, at, detail,"
+                " origin, help) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (exercise, int(passed), seconds, time.time(), detail, origin,
+                 help),
             )
         self._conn.commit()
 
     def mark_revealed(self, exercise: str) -> None:
+        agora = time.time()
         with closing(self._conn.cursor()) as cur:
-            cur.execute(
-                "INSERT OR IGNORE INTO revealed (exercise, at) VALUES (?, ?)",
-                (exercise, time.time()),
-            )
+            cur.execute(_VIU, (exercise, agora, agora))
         self._conn.commit()
+
+    def mark_hint(self, exercise: str, level: int) -> None:
+        """Hint number `level` was shown."""
+        with closing(self._conn.cursor()) as cur:
+            self._junta_pista(cur, exercise, level, time.time())
+        self._conn.commit()
+
+    def _junta_pista(self, cur, exercise: str, level: int, at: float) -> None:
+        """The highest since the exercise was last solved: what was seen
+        before that no longer counts, here or in what is imported."""
+        cur.execute("SELECT level, at FROM hints WHERE exercise = ?",
+                    (exercise,))
+        if tinha := cur.fetchone():
+            passou = self.last_pass(exercise) or 0
+            if min(at, tinha["at"]) > passou:
+                level = max(level, tinha["level"])
+                at = max(at, tinha["at"])
+            elif at <= tinha["at"]:
+                return
+        cur.execute("INSERT OR REPLACE INTO hints (exercise, level, at)"
+                    " VALUES (?, ?, ?)", (exercise, level, at))
 
     def reset(self, exercise: str) -> None:
         with closing(self._conn.cursor()) as cur:
             cur.execute("DELETE FROM attempts WHERE exercise = ?", (exercise,))
             cur.execute("DELETE FROM revealed WHERE exercise = ?", (exercise,))
+            cur.execute("DELETE FROM hints WHERE exercise = ?", (exercise,))
         self._conn.commit()
 
     # -- reading -----------------------------------------------------------
@@ -291,15 +438,30 @@ class Progress:
             return False
         if self.failed_attempts(exercise) >= reveal_after:
             return True
-        return self._seen_since_last_pass(exercise)
+        return self.seen_since_last_pass(exercise)
 
-    def _seen_since_last_pass(self, exercise: str) -> bool:
+    def seen_since_last_pass(self, exercise: str) -> bool:
+        """Whether the solution was seen, and it was not solved since."""
         with closing(self._conn.cursor()) as cur:
-            cur.execute("SELECT at FROM revealed WHERE exercise = ?",
-                        (exercise,))
+            cur.execute("SELECT COALESCE(last_at, at) FROM revealed"
+                        " WHERE exercise = ?", (exercise,))
             row = cur.fetchone()
-        return row is not None \
-            and row["at"] > (self.last_pass(exercise) or 0)
+        return row is not None and row[0] > (self.last_pass(exercise) or 0)
+
+    def help_since_last_pass(self, exercise: str) -> int | None:
+        """For `record`: `SOLUCAO`, or the highest hint seen. `None` when an
+        ft42 that did not note the hints down had attempts here since."""
+        if self.seen_since_last_pass(exercise):
+            return SOLUCAO
+        passou = self.last_pass(exercise) or 0
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("SELECT level FROM hints WHERE exercise = ? AND at > ?",
+                        (exercise, passou))
+            if linha := cur.fetchone():
+                return linha["level"]
+            cur.execute("SELECT 1 FROM attempts WHERE exercise = ? AND at > ?"
+                        " AND origin IS NULL LIMIT 1", (exercise, passou))
+            return None if cur.fetchone() else 0
 
     # -- declared concepts -------------------------------------------------
 
@@ -425,7 +587,8 @@ class Progress:
     # -- taking the progress to another machine ----------------------------
 
     #: The export format version, so a future import knows what it reads.
-    FORMATO = 1
+    #: The 1 had no `origin`, no `help`, no `last_at` and no `hints`.
+    FORMATO = 2
 
     def export(self) -> dict:
         """Everything in the database, in a dictionary saved as JSON.
@@ -434,15 +597,18 @@ class Progress:
         way to merge them. You export from one, import into the other.
         """
         with closing(self._conn.cursor()) as cur:
-            cur.execute("SELECT exercise, passed, seconds, at, detail"
-                        " FROM attempts ORDER BY at")
+            cur.execute("SELECT exercise, passed, seconds, at, detail,"
+                        " origin, help FROM attempts ORDER BY at")
             tentativas = [dict(r) for r in cur.fetchall()]
-            cur.execute("SELECT exercise, at FROM revealed")
+            cur.execute("SELECT exercise, at, last_at FROM revealed")
             reveladas = [dict(r) for r in cur.fetchall()]
             cur.execute("SELECT concept, at FROM declared")
             declarados = [dict(r) for r in cur.fetchall()]
+            cur.execute("SELECT exercise, level, at FROM hints")
+            pistas = [dict(r) for r in cur.fetchall()]
         return {"ft42": self.FORMATO, "attempts": tentativas,
-                "revealed": reveladas, "declared": declarados}
+                "revealed": reveladas, "declared": declarados,
+                "hints": pistas}
 
     def import_(self, dados: dict) -> int:
         """Merges an export into this database. Returns the new attempts.
@@ -451,23 +617,41 @@ class Progress:
         nothing, because an attempt is the same if it has the same exercise, the
         same instant and the same result.
         """
-        if not isinstance(dados, dict) or dados.get("ft42") != self.FORMATO:
+        formato = dados.get("ft42") if isinstance(dados, dict) else None
+        if type(formato) is not int or formato < 1:
             raise ValueError("not an ft42 progress export")
+        if formato > self.FORMATO:
+            from .idioma import L
+
+            raise ValueError(L(
+                "foi exportado por um ft42 mais recente do que este. "
+                "Atualiza este e importa outra vez",
+                "it was exported by an ft42 newer than this one. Update this "
+                "one and import it again",
+                "il a été exporté par un ft42 plus récent que celui-ci. Mets "
+                "celui-ci à jour et réimporte-le"))
         #: Validate everything before writing: a file broken partway cannot
         #: leave half of it imported.
         try:
             tentativas = [(str(t["exercise"]), int(bool(t["passed"])),
-                           float(t.get("seconds", 0)), float(t["at"]),
-                           str(t.get("detail", "")))
+                           _segundos(t.get("seconds", 0)), _segundos(t["at"]),
+                           str(t.get("detail", "")),
+                           _ou_nada(str, t.get("origin")),
+                           _ou_nada(_pista, t.get("help")))
                           for t in dados.get("attempts", [])]
-            reveladas = [(str(r["exercise"]), float(r["at"]))
+            reveladas = [(str(r["exercise"]), _segundos(r["at"]),
+                          _ou_nada(_segundos, r.get("last_at")))
                          for r in dados.get("revealed", [])]
-            declarados = [(str(d["concept"]), float(d["at"]))
+            declarados = [(str(d["concept"]), _segundos(d["at"]))
                           for d in dados.get("declared", [])]
+            pistas = [(str(p["exercise"]), max(_pista(p["level"]), 1),
+                       _segundos(p["at"])) for p in dados.get("hints", [])]
+        except NumeroImpossivel:
+            raise
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             raise ValueError(f"damaged ft42 progress export ({exc!r})") from exc
         try:
-            novas = self._junta(tentativas, reveladas, declarados)
+            novas = self._junta(tentativas, reveladas, declarados, pistas)
             self._conn.commit()
         except Exception as exc:
             #: All of it or none, here too: what was left open went in with
@@ -480,11 +664,12 @@ class Progress:
         return novas
 
     def _junta(self, tentativas: list, reveladas: list,
-               declarados: list) -> int:
+               declarados: list, pistas: list) -> int:
         """What `import_` writes, still to be confirmed."""
         novas = 0
         with closing(self._conn.cursor()) as cur:
-            for exercicio, passou, segundos, quando, detalhe in tentativas:
+            for tentativa in tentativas:
+                exercicio, passou, _, quando, *_ = tentativa
                 cur.execute(
                     "SELECT 1 FROM attempts WHERE exercise = ? AND at = ?"
                     " AND passed = ?", (exercicio, quando, passou))
@@ -492,13 +677,15 @@ class Progress:
                     continue
                 cur.execute(
                     "INSERT INTO attempts (exercise, passed, seconds, at,"
-                    " detail) VALUES (?, ?, ?, ?, ?)",
-                    (exercicio, passou, segundos, quando, detalhe))
+                    " detail, origin, help) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    tentativa)
                 novas += 1
-            cur.executemany("INSERT OR IGNORE INTO revealed (exercise, at)"
-                            " VALUES (?, ?)", reveladas)
+            cur.executemany(_VIU, reveladas)
             cur.executemany("INSERT OR IGNORE INTO declared (concept, at)"
                             " VALUES (?, ?)", declarados)
+            #: After the attempts: which hints still count depends on them.
+            for pista in pistas:
+                self._junta_pista(cur, *pista)
         return novas
 
     def last_attempt(self) -> tuple[str, float] | None:

@@ -494,13 +494,14 @@ def test_disco_cheio_nao_fecha_a_aplicacao(ctx, pasta, monkeypatch, capsys):
     outro.close()
 
     base.execute("PRAGMA max_page_count = 1")  # goes down to what it has
-    enche = [(b.id, "x" * 200)] * 400
-    with contextlib.suppress(Exception):
-        for linha in enche:
-            base.execute("INSERT INTO attempts (exercise, passed, at, detail)"
-                         " VALUES (?, 0, 0, ?)", linha)
-            base.commit()
-    base.rollback()
+    #: The short ones after: what a long one leaves on a page is room for them.
+    for linha in ((b.id, "x" * 200), ("b", "")):
+        with contextlib.suppress(sqlite3.OperationalError):
+            for _ in range(2000):
+                base.execute("INSERT INTO attempts (exercise, passed, at,"
+                             " detail) VALUES (?, 0, 0, ?)", linha)
+                base.commit()
+        base.rollback()
     vistos = desenha(ctx, screens.Exercise(a), ["", "n"])
     assert not ctx.progress.stats(a.id).solved, "a base não estava cheia"
     assert vistos[1].onde("✔ correct") and vistos[1].onde("not recorded")

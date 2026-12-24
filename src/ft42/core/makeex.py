@@ -443,14 +443,16 @@ class MakeRunner:
         student: list[StepResult],
     ) -> Finding | None:
         emptied: set[str] = set()
-        extra = _Dependencies(reference)
+        built = _built_by_make(reference)
+        extra = _Dependencies(case, reference)
         for step, (want, got) in enumerate(zip(reference, student), start=1):
             where = L(f"{label}, passo {step} (`{got.command}`)",
                       f"{label}, step {step} (`{got.command}`)",
                       f"{label}, étape {step} (`{got.command}`)")
             got = extra.without(got)
-            finding = self._compare_step(case, where, want, got, emptied) \
-                or extra.left_behind(case, where, step, got)
+            finding = self._compare_step(case, where, want, got, emptied,
+                                         built) \
+                or extra.left_behind(where, step, got)
             if finding is not None and got.sem_espaco and got.signal is None:
                 #: It went on after that: what failed is still what failed.
                 finding = replace(finding, why=(
@@ -465,7 +467,7 @@ class MakeRunner:
         where: str,
         want: StepResult,
         got: StepResult,
-        emptied: set[str],
+        emptied: set[str], built: set[str],
     ) -> Finding | None:
         """`emptied` goes from step to step, and this adds to it."""
         finding = _stopped(where, want, got)
@@ -558,14 +560,14 @@ class MakeRunner:
         if "effect" in case.compare and got.effect != want.effect:
             return Finding(
                 severity=Severity.FAIL,
-                title=f"{where}: {_headline(want, got)}",
+                title=f"{where}: {_headline(want, got, built)}",
                 why=(
                     L(f"Esperava que {want.describe()}.\n"
                     f"O teu Makefile {got.describe()}.",
                         f"Expected that it {want.describe()}.\n"
                         f"Your Makefile {got.describe()}.")
                 ),
-                fix=_advice(want, got),
+                fix=_advice(want, got, built),
                 evidence=got.saida,
             )
 
@@ -654,6 +656,10 @@ def _same_reason(want: StepResult, got: StepResult, statement: str) -> bool:
         and set(got.motivo) <= set(want.motivo)
 
 
+#: A step that only lists files, one on each line.
+_LISTS = re.compile(r"ls(?:\s[^;&|<>]*)?$")
+
+
 class _Dependencies:
     """The `.d` files the answer makes and the reference does not.
 
@@ -663,7 +669,8 @@ class _Dependencies:
     exercise is about, and nothing is taken out.
     """
 
-    def __init__(self, reference: list[StepResult]) -> None:
+    def __init__(self, case: MakeCase, reference: list[StepResult]) -> None:
+        self.effect = "effect" in case.compare
         made = {p for s in reference for p in s.created + s.changed}
         self.asked = any(p.endswith(".d") for p in made)
         self.known = made
@@ -687,16 +694,24 @@ class _Dependencies:
                 new.add(path)
         known = self.there | new
         self.there = known - set(got.removed)
+        stdout = got.stdout
+        #: Only with the effect compared: there, one left behind by the clean
+        #: rules has already failed, and `ls` is not what has to say it.
+        if self.effect and _LISTS.match(got.command.strip()):
+            names = self.there | {p.rpartition("/")[2] for p in self.there}
+            stdout = "".join(line for line in stdout.splitlines(True)
+                             if line.rstrip("\n") not in names)
         return replace(
             got,
+            stdout=stdout,
             created=tuple(p for p in got.created if p not in known),
             changed=tuple(p for p in got.changed if p not in known),
             removed=tuple(p for p in got.removed if p not in known))
 
-    def left_behind(self, case: MakeCase, where: str, step: int,
+    def left_behind(self, where: str, step: int,
                     got: StepResult) -> Finding | None:
         left = sorted(p for p in self.there if p.endswith(".d"))
-        if not left or step != self.last_clean or "effect" not in case.compare:
+        if not left or step != self.last_clean or not self.effect:
             return None
         names = ", ".join(left)
         return Finding(
@@ -878,22 +893,34 @@ _UP_TO_DATE = re.compile(
     r"^make(?:\[\d+\])?: [`'‘]([^'’]+)['’] is up to date", re.MULTILINE)
 
 
-def _hidden_by_a_file(want: StepResult, got: StepResult) -> str:
+#: `touch clean`: a file the step puts there, and no rule.
+_PUTS = re.compile(r"\btouch ([^;&|]*)")
+
+
+def _built_by_make(steps: list[StepResult]) -> set[str]:
+    """The files that rules make, in any of the steps."""
+    return {name for s in steps if _RUNS_MAKE.search(s.command)
+            for name in s.created + s.changed
+            if name not in " ".join(_PUTS.findall(s.command)).split()}
+
+
+def _hidden_by_a_file(want: StepResult, got: StepResult,
+                      built: set[str]) -> str:
     """The rule that did not run because a file has its name, if there is one.
 
-    A name the reference builds is not one: there the file is the target.
+    A name in `built` is not one: there the file is the target.
     """
     return next((name for name in _UP_TO_DATE.findall(got.stdout)
-                 if name not in want.created + want.changed), "") \
+                 if name not in built), "") \
         if got.touched_nothing and not want.touched_nothing else ""
 
 
-def _headline(want: StepResult, got: StepResult) -> str:
+def _headline(want: StepResult, got: StepResult, built: set[str]) -> str:
     """A title that says right away what the problem is, instead of 'different effect'."""
     if want.touched_nothing and not got.touched_nothing:
         return L("refez trabalho que já estava feito (relink)",
             "redid work that was already done (relink)")
-    if name := _hidden_by_a_file(want, got):
+    if name := _hidden_by_a_file(want, got, built):
         return L(f"a regra `{name}` não correu",
                  f"the rule `{name}` did not run",
                  f"la règle `{name}` ne s'est pas exécutée")
@@ -913,7 +940,7 @@ def _headline(want: StepResult, got: StepResult) -> str:
         "the effect is not the expected one")
 
 
-def _advice(want: StepResult, got: StepResult) -> str:
+def _advice(want: StepResult, got: StepResult, built: set[str]) -> str:
     """The right advice for each kind of divergence."""
     if want.touched_nothing and not got.touched_nothing:
         return (
@@ -924,7 +951,7 @@ def _advice(want: StepResult, got: StepResult) -> str:
                 "a dependency is missing: the target must depend on the files it "
                 "is made from, so make can compare the dates.")
         )
-    if name := _hidden_by_a_file(want, got):
+    if name := _hidden_by_a_file(want, got, built):
         return L(
             f"Há na pasta um ficheiro chamado `{name}`, e o make julga que ele "
             f"é o alvo e que já está feito. Junta-o ao `.PHONY`: "
