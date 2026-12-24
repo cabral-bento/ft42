@@ -309,10 +309,21 @@ class Context:
         The name can be a prefix of the ids — `exame/02` gives only the rank 02
         ones, which is what the timed exam session uses.
         """
+        return [e for e in self._do_trilho(name)
+                if e.id not in self.arquivados]
+
+    def _do_trilho(self, name: str) -> list:
+        """`track`, with the archived ones too."""
         prefixo = name if "/" in name else ""
         trilho = do_id(name) if prefixo else do_nome(name)
         return [e for e in self._trilhos[trilho.nome]
-                if e.id.startswith(prefixo) and e.id not in self.arquivados]
+                if e.id.startswith(prefixo)]
+
+    def arquivado_de(self, name: str, exercise) -> bool:
+        """Whether this one was in that track's list, and left it. Whoever had
+        it open goes on with it."""
+        return exercise.id in self.arquivados \
+            and exercise in self._do_trilho(name)
 
     def page_for(self, concept: str):
         """The library page for a concept, in the active language."""
@@ -424,7 +435,8 @@ class Context:
         again; with neither, what the ladder proposes.
 
         A skip counts too, until ft42 closes: what was skipped is not proposed
-        again right away.
+        again right away. An archived one is in no list, and whoever was in
+        the middle of it comes back to it all the same.
         """
         no_exame = self.no_exame()
         if no_exame and track is None:
@@ -442,6 +454,11 @@ class Context:
         daqui = {e.id: e for e in (na_fila if por_fazer
                                    else self.track(track) if track
                                    else self.exercises) if e.id != no_exame}
+        if not por_fazer:
+            daqui |= {eid: self.by_id[eid] for _, eid in abertos
+                      if eid in self.arquivados and eid != no_exame
+                      and (track is None
+                           or self.arquivado_de(track, self.by_id[eid]))}
         abertos = [a for a in abertos if a[1] in daqui]
         ultimo = daqui[max(abertos, key=lambda a: a[0])[1]] if abertos else None
         if ultimo and self.progress.stats(ultimo.id).solved \

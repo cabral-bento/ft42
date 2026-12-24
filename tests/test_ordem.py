@@ -129,6 +129,66 @@ def test_um_arquivado_sai_das_listas_e_fica_com_quem_o_fez(muda, tmp_path):
                             for i in ctx.caminho(p).ids]
 
 
+def test_continuar_abre_o_arquivado_que_estava_a_meio(muda, tmp_path):
+    """It left the lists while somebody was in the middle of it: enter, and
+    `ft42 drill`, went to another one."""
+    shell, make = "shell/002", "make/002"
+    muda("shell", (), [shell])
+    muda("make", (), [make])
+    with abre(tmp_path) as ctx:
+        ctx.dir = tmp_path / "rendu"
+        ctx.progress.record(shell, passed=False)
+        assert ctx.para_continuar().id == shell
+        assert ctx.para_continuar("shell").id == shell
+        assert ctx.para_continuar("make").id == "make/001"
+
+        rendu.prepara(ctx, ctx.pasta, ctx.by_id[make])
+        assert ctx.para_continuar().id == make
+        assert ctx.para_continuar("make").id == make
+        assert ctx.para_continuar("exame/02").id.startswith("exame/02")
+        #: One that is solved is over, archived or not.
+        ctx.progress.record(make, passed=True)
+        assert ctx.para_continuar("make").id == "make/001"
+
+
+def test_o_drill_segue_no_arquivado_em_que_a_sessao_ia(
+        muda, tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("FT42_WORK", str(tmp_path / "rendu"))
+    alvo = "make/002"
+    drill = ["--db", str(tmp_path / "p.db"), "--no-color", "drill"]
+    assert cli.main([*drill, "--track", "make", "--status"]) == 0
+    sessao = rendu.Sessao(tmp_path / "rendu")
+    sessao.actual = alvo
+    sessao.guarda()
+    with abre(tmp_path) as ctx:
+        rendu.prepara(ctx, sessao.pasta, ctx.by_id[alvo])
+    muda("make", (), [alvo])
+    capsys.readouterr()
+    assert cli.main([*drill, "--status"]) == 0
+    assert rendu.Sessao(tmp_path / "rendu").actual == alvo
+    with abre(tmp_path) as ctx:
+        assert ctx.by_id[alvo].title in capsys.readouterr().out
+        corrida = rendu.da_sessao(ctx, ctx.by_id[alvo])
+        assert corrida and corrida.segue_a_sessao().id == alvo
+        #: And when it passes, there is a next one, from the list.
+        assert corrida.seguinte().id == "make/001"
+        #: One of another track is still not this session's.
+        sessao = rendu.Sessao(tmp_path / "rendu")
+        assert not rendu._e_da_sessao(ctx, sessao, ctx.track("make"),
+                                      ctx.by_id["shell/002"])
+
+
+def test_os_tentados_nao_passam_do_total(tmp_path):
+    """An id that ft42 does not have counted as one more tried."""
+    with abre(tmp_path) as ctx:
+        for eid in ("shell/001", "shell/999", "outro/001"):
+            ctx.progress.record(eid, passed=False)
+        vt, = desenha(ctx, screens.ProgressScreen())
+        ecra = "\n".join(vt.linhas())
+        assert re.search(r"tentados +1\b", ecra), ecra
+        assert "999" not in ecra and "outro/001" not in ecra
+
+
 @pytest.mark.parametrize("lang", NOTA)
 @pytest.mark.parametrize("cols", [40, 80])
 def test_os_arquivados_contam_se_a_parte(muda, tmp_path, lang, cols, capsys):
