@@ -11,6 +11,12 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Mapping, Sequence
 
 
+class Troco(tuple):
+    """A stretch of the list that comes after it: what its themes start with,
+    or what is left of one. Solving goes on in the stretch; skipping goes on in
+    the whole list, or it would go round and round in a few."""
+
+
 def por_ordem(listas: Iterable[Sequence[str]], depois_de: str = "", *,
               feito: Collection[str], nunca: Collection[str] = (),
               evita: Collection[str] = (),
@@ -22,28 +28,35 @@ def por_ordem(listas: Iterable[Sequence[str]], depois_de: str = "", *,
     not left without 003 either. The other lists go from the start, for what is
     simpler and still to do.
 
-    When `depois_de` was skipped and not solved, its list goes first and the
-    others go on from it too: with one left in each theme, skipping went back
-    and forth between the first two.
+    When `depois_de` was skipped and not solved, its list goes first, the others
+    go on from it too, and no `Troco` counts.
 
-    `nunca` never comes: it is where the exam is. `evita`, and what repeats one
-    already solved, only when nothing else is left in any of the lists.
+    `nunca` never comes: it is where the exam is. `evita` only when nothing else
+    is left in any of the lists. What repeats one already solved, at the end of
+    its list: whoever goes through a project gets to the end of it.
     """
     listas = [lista for lista in listas if lista]
+    saltado = depois_de not in feito and any(depois_de in lista
+                                             for lista in listas)
+    if saltado:
+        listas = [lista for lista in listas if not isinstance(lista, Troco)]
     perto = next((n for n, lista in enumerate(listas) if depois_de in lista),
                  None)
-    if perto is not None and depois_de not in feito:
+    if perto is not None and saltado:
         listas = [_em_volta(lista, depois_de) for lista in (
             listas[perto], *listas[:perto], *listas[perto + 1:])]
     elif perto is not None:
         listas[perto] = _em_volta(listas[perto], depois_de)
+    repetidos = {i for i, outro in (repete or {}).items() if outro in feito}
+    ordem: list[str] = []
+    for lista in listas:
+        ordem += [i for i in lista if i not in repetidos]
+        if not isinstance(lista, Troco):
+            ordem += [i for i in lista if i in repetidos]
     fora = {depois_de, *nunca, *feito}
-    por_fazer = [i for i in dict.fromkeys(i for lista in listas for i in lista)
-                 if i not in fora]
-    no_fim = {i for i in por_fazer
-              if i in evita or (repete or {}).get(i) in feito}
     #: `sorted` keeps the order inside each half.
-    return sorted(por_fazer, key=no_fim.__contains__)
+    return sorted((i for i in dict.fromkeys(ordem) if i not in fora),
+                  key=evita.__contains__)
 
 
 def a_seguir(listas: Iterable[Sequence[str]], depois_de: str = "",
@@ -57,4 +70,5 @@ def _em_volta(lista: Sequence[str], ident: str) -> Sequence[str]:
     if ident not in lista:
         return lista
     onde = lista.index(ident)
-    return [*lista[onde + 1:], *lista[:onde]]
+    volta = (*lista[onde + 1:], *lista[:onde])
+    return Troco(volta) if isinstance(lista, Troco) else volta

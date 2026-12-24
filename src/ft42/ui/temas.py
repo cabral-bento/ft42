@@ -6,6 +6,7 @@ it always did, in `screens.Track`: `do_trilho` is who knows which of the two.
 
 from __future__ import annotations
 
+from ..core.a_seguir import Troco
 from . import keys, nav
 from .keys import Act
 from .screen import Canvas, display_width, pad, truncate
@@ -133,7 +134,7 @@ class UmTema(Track):
 
     def _seguinte(self, ctx):
         """In the theme while it has something to solve; then in the track."""
-        return ctx.para_continuar(self.name, (self.tema.base, self.tema.fundo))
+        return ctx.para_continuar(self.name, (Troco(self.tema.base), self.tema.ids))
 
     def _cabeca(self, ctx, canvas: Canvas) -> None:
         seguinte = self._seguinte(ctx)

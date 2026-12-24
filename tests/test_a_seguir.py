@@ -18,8 +18,8 @@ from test_percurso_ecras import LINGUAS, abre_ctx, casa  # noqa: F401
 from test_prova import relogio  # noqa: F401
 
 from ft42 import cli, prova, rendu
-from ft42.core import ordem
-from ft42.core.a_seguir import a_seguir, por_ordem
+from ft42.core import ordem, ranks
+from ft42.core.a_seguir import Troco, a_seguir, por_ordem
 from ft42.core.ordem import OrdemError
 from ft42.core.trilhos import PACKS, TRILHOS
 from ft42.ui import keys, screens, temas
@@ -29,7 +29,7 @@ from ft42.ui.caminho import Percurso, ProjetoCaminho
 #  The rule
 # ---------------------------------------------------------------------------
 
-PARTE, TRILHO = ("c", "d", "e"), ("a", "b", "c", "d", "e", "f", "g")
+PARTE, TRILHO = Troco("cde"), ("a", "b", "c", "d", "e", "f", "g")
 
 
 @pytest.mark.parametrize("depois, feito, regras, vem", [
@@ -38,8 +38,8 @@ PARTE, TRILHO = ("c", "d", "e"), ("a", "b", "c", "d", "e", "f", "g")
     #: from the start.
     ("d", "d", {}, "ecabfg"),
     ("e", "cde", {}, "abfg"),
-    #: Skipped: the wider one goes on from it.
-    ("d", "", {}, "ecfgab"),
+    #: Skipped: the whole list goes on from it, and the stretch does not count.
+    ("d", "", {}, "efgabc"),
     ("d", "ce", {}, "fgab"),
     #: One that is in the wider list only.
     ("f", "f", {}, "cdegab"),
@@ -59,16 +59,25 @@ def test_a_regra(depois, feito, regras, vem):
         ids[0] if ids else None)
 
 
-def test_saltar_da_a_volta_a_tudo_e_nao_anda_entre_dois():
-    """One left in each theme: skipping went from the first to the second and
-    back, and never reached the third."""
-    partes = [("a", "b"), ("c", "d"), ("e", "f")]
-    trilho, aqui, vistos = "abcdef", "a", []
-    for _ in range(3):
+def test_o_que_repete_vem_no_fim_da_sua_lista():
+    """A project ends with everything solved, and not after the whole track."""
+    regras = {"feito": {"a"}, "repete": {"b": "a"}}
+    assert por_ordem(["abc", "abcde"], "a", **regras) == list("cbde")
+    assert por_ordem([Troco("abc"), "abcde"], "a", **regras) == list("cdeb")
+
+
+@pytest.mark.parametrize("feito", ["bdf", "f", ""])
+def test_saltar_da_a_volta_a_tudo(feito):
+    """With one or more left in each theme, skipping went round and round in
+    the first ones."""
+    partes = [Troco("ab"), Troco("cd"), Troco("ef")]
+    por_fazer = [i for i in "abcdef" if i not in feito]
+    aqui, vistos = "a", []
+    for _ in por_fazer:
         vistos.append(aqui)
         parte = next(p for p in partes if aqui in p)
-        aqui = a_seguir([parte, trilho], aqui, feito=set("bdf"))
-    assert vistos == ["a", "c", "e"] and aqui == "a"
+        aqui = a_seguir([parte, "abcdef"], aqui, feito=set(feito))
+    assert vistos == por_fazer and aqui == "a"
 
 
 def test_nada_mais_escolhe_o_primeiro_por_resolver():
@@ -91,11 +100,17 @@ def test_nada_mais_escolhe_o_primeiro_por_resolver():
         return isinstance(no, ast.For) and any(
             isinstance(n, (ast.Return, ast.Break)) for n in ast.walk(no))
 
+    def passa_a_frente(no) -> bool:
+        """`if solved: continue` says the same as `if not solved:`."""
+        return isinstance(no, ast.If) and isinstance(no.body[0], ast.Continue) \
+            and bool(re.search(r"solved|resolvid|\bfeitos?\b",
+                               ast.unparse(no.test)))
+
     escolhem = {
         f"{ficheiro.as_posix()} {no.name}"
         for ficheiro, arvore in _python() if ficheiro.parts[0] != "packs"
         for no in ast.walk(arvore) if isinstance(no, ast.FunctionDef)
-        and any(map(por_resolver, ast.walk(no)))
+        and any(por_resolver(n) or passa_a_frente(n) for n in ast.walk(no))
         and any(map(escolhe_um, ast.walk(no)))}
     assert escolhem == {
         #: The rule.
@@ -228,8 +243,10 @@ def test_as_portas_de_um_projeto(abre_ctx, capsys, projeto):  # noqa: F811
     ctx = abre_ctx()
     alvo = next(p for p in ctx.projetos if p.id == projeto)
     plano = ctx.caminho(alvo)
-    base, resto = ctx.filas_do(plano)
-    assert base and sorted((*base, *resto)) == sorted(plano.ids)
+    base, todos = ctx.filas_do(plano)
+    resto = todos[len(base):]
+    assert base and todos[:len(base)] == base
+    assert sorted(todos) == sorted(plano.ids)
     aberto = ProjetoCaminho(alvo).on_key(ctx, ENTER).screen
     repetidos = 0
     for vem in base[:12]:
@@ -248,6 +265,49 @@ def test_as_portas_de_um_projeto(abre_ctx, capsys, projeto):  # noqa: F811
     fundo = screens.abre(ctx, ctx.by_id[resto[3]], filas=ctx.filas_do(plano))
     ctx.progress.record(resto[3], passed=True)
     assert fundo._ao_seguinte(ctx).screen.exercise.id == aberto.exercise.id
+
+
+@pytest.mark.parametrize("projeto", ["libft", "born2beroot", "growing_code"])
+def test_num_projeto_chega_se_a_todos(abre_ctx, projeto):  # noqa: F811
+    """Skipping, it went round in what the themes start with; solving, it left
+    with six to do, the ones that repeat another."""
+    ctx = abre_ctx()
+    plano = ctx.caminho(next(p for p in ctx.projetos if p.id == projeto))
+    filas = ctx.filas_do(plano)
+    aqui = primeiro = ctx.no_projeto(plano)
+    saltados = []
+    for _ in plano.ids:
+        saltados.append(aqui.id)
+        aqui = ctx.next_after(aqui, filas)
+    assert sorted(saltados) == sorted(plano.ids) and aqui is primeiro
+    for quantos in range(1, len(plano.ids) + 1):
+        assert aqui.id in plano.ids, f"left after {quantos - 1}"
+        ctx.progress.record(aqui.id, passed=True)
+        aqui = ctx.next_after(aqui, filas)
+    assert ctx.no_projeto(plano) is None and aqui.id not in plano.ids
+
+
+def test_saltar_no_rank_chega_aos_do_exame(abre_ctx):  # noqa: F811
+    """Who knows the language skips the 17 that prepare for it."""
+    ctx = abre_ctx()
+    filas = ctx.filas(ranks.do("03"))
+    conjunto = rendu._conjunto(ctx, "exame", "03")
+    assert [e.id for e in conjunto] == list(filas[-1])
+    um = dois = conjunto[0]
+    vistos = []
+    for _ in conjunto:
+        vistos.append(um.id)
+        um = ctx.next_after(um, filas)
+        dois = rendu.proximo(ctx, rendu.Sessao(ctx.pasta), conjunto, dois)
+        assert um is dois
+    assert vistos == list(filas[-1]) and um is conjunto[0]
+
+
+def test_o_drill_acaba_o_tema_como_o_menu(abre_ctx):  # noqa: F811
+    ctx = abre_ctx()
+    tema_1 = ctx.temas("make")[0]
+    faz(ctx, tema_1.base[1:], tema_1.base[-1])
+    assert drill(ctx, "make", tema_1.base[-1]) == menu(ctx) == tema_1.base[0]
 
 
 def test_num_projeto_o_que_se_salta_nao_volta_logo(abre_ctx,  # noqa: F811

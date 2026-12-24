@@ -61,6 +61,7 @@ from pathlib import Path
 
 from . import trabalho
 from .core import ranks, repositorio
+from .core.a_seguir import Troco
 from .core.gravar import NaoSeLe, grava, le
 from .core.idioma import L
 from .core.shellex import Guidance, all_guidance, guidance_for
@@ -280,7 +281,7 @@ def _conjunto(ctx, trilho: str, rank: str, actual: str = "") -> list:
     do_rank = ranks.do(rank)
     if trilho == "exame" and do_rank is not None and do_rank.fila \
             and rank in ctx.com_exame and not ranks.antigo(actual):
-        return [ctx.by_id[i] for fila in ctx.filas(do_rank) for i in fila]
+        return [ctx.by_id[i] for i in ctx.filas(do_rank)[-1]]
     return [e for e in ctx.track(_lista(trilho, rank)) if em_ficheiro(e)]
 
 
@@ -337,7 +338,7 @@ def proximo(ctx, sessao: Sessao, conjunto: list, depois_de=None):
         #: what is left of the theme, and then the track.
         antes = [i for i in ids if i not in do_rank] if do_rank \
             else [i for i in ctx.parte(depois) if i in ids]
-        return ctx.propoe((antes, do_rank or ids), depois)
+        return ctx.propoe((Troco(antes), ids), depois)
     fora = {ctx.no_exame()} | ({depois_de.id} if depois_de else set())
     return _escolhe(ctx, sessao, conjunto, fora | ctx.por_avaliar) \
         or _escolhe(ctx, sessao, conjunto, fora)

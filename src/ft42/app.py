@@ -16,7 +16,7 @@ from pathlib import Path
 
 from . import rendu, trabalho
 from .core import ranks
-from .core.a_seguir import a_seguir, por_ordem
+from .core.a_seguir import Troco, a_seguir, por_ordem
 from .core.content import DEFAULT_PACKS, load_concepts
 from .core.curriculum import Curriculum, Learner
 from .core.library import LANGS, Library
@@ -417,15 +417,15 @@ class Context:
         its own, if its exam is open. Empty: just its list."""
         if not rank.fila:
             return ()
-        return (rank.fila, tuple(
-            e.id for e in self.track(ranks.lista(rank.numero))))
+        return (Troco(rank.fila), (*rank.fila, *(
+            e.id for e in self.track(ranks.lista(rank.numero)))))
 
     def filas_do(self, plano) -> tuple[tuple[str, ...], ...]:
-        """A project's path in two: what its themes start with, and the rest."""
+        """A project's path: what its themes start with, and then all of it."""
         base = {i for temas in self._temas.values() for t in temas
                 for i in t.base}
-        return (tuple(i for i in plano.ids if i in base),
-                tuple(i for i in plano.ids if i not in base))
+        comeco = Troco(i for i in plano.ids if i in base)
+        return comeco, (*comeco, *(i for i in plano.ids if i not in base))
 
     def _do_trilho(self, name: str) -> list:
         """`track`, with the archived ones too."""
@@ -517,7 +517,7 @@ class Context:
     def propoe(self, listas, depois_de: str = ""):
         """The next exercise of these lists of ids, from the narrowest to the
         widest. A suggestion, never a condition: any other can be opened."""
-        eid = a_seguir([[i for i in lista if i in self.by_id]
+        eid = a_seguir([type(lista)(i for i in lista if i in self.by_id)
                         for lista in listas], depois_de, **self._regras())
         return self.by_id.get(eid)
 
@@ -579,7 +579,7 @@ class Context:
 
         In the exams, the rank is what matters: whoever trains rank 02 must not
         be thrown to 05 midway. Nor from Python to C."""
-        listas = [self.parte(eid)]
+        listas = [Troco(self.parte(eid))]
         if do_rank := ranks.lista_de(eid):
             listas.append(self._ids(do_rank))
         return [*listas, self._ids("python" if ranks.em_python(eid)
@@ -624,8 +624,7 @@ class Context:
             return seguinte or self.next_exercise()
         #: Without leaving this list: `exame/01` has the same themes as C.
         dela = self._ids(track)
-        parte = [i for i in self.parte(ultimo) if i in dela]
-        return self._depois((*filas, parte, dela), ultimo)
+        return self._depois((*filas, Troco(self.parte(ultimo)), dela), ultimo)
 
     def next_after(self, exercise, filas=(), so_em_ficheiro: bool = False):
         """The exercise that comes after this one, for automatic advance.
@@ -637,8 +636,9 @@ class Context:
         """
         listas = [*filas, *self._listas_de(exercise.id), self._ids()]
         if so_em_ficheiro:
-            listas = [[i for i in lista if i in self.by_id
-                       and em_ficheiro(self.by_id[i])] for lista in listas]
+            listas = [type(lista)(
+                i for i in lista if i in self.by_id
+                and em_ficheiro(self.by_id[i])) for lista in listas]
         return self.propoe(listas, exercise.id)
 
     def mark(self, exercise) -> str:

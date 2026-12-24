@@ -195,14 +195,14 @@ def test_treinar_da_primeiro_o_percurso_e_depois_os_do_rank(abre):
     ctx = abre()
     rank = ranks.do("03")
     filas = ctx.filas(rank)
-    fila = [i for parte in filas for i in parte]
+    fila = filas[-1]
     assert filas[0] == rank.fila and len(fila) == 35
     visto, actual = [], ctx.para_continuar("python", filas)
     while actual.id in fila and actual.id not in visto:
         visto.append(actual.id)
         resolve(ctx, actual.id)
         actual = ctx.next_after(actual, filas)
-    assert visto == fila
+    assert visto == list(fila)
     #: From the list, Python leads to Python.
     assert actual.id.startswith("python/")
 
