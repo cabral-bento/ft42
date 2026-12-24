@@ -295,6 +295,20 @@ COLUNAS_DA_PROVA = 160
 _ANTES = 40
 
 
+#: Over the call that failed, when the title has no room for it. The call ends
+#: at the first empty line.
+CHAMADA = "--- chamada:\n"
+
+
+def separa_chamada(evidence: str) -> tuple[list[str], str]:
+    """The lines of the call, cut where Python allows it, and the rest."""
+    antes, marca, resto = evidence.partition(CHAMADA)
+    if not marca:
+        return [], evidence
+    linhas, _, resto = resto.partition("\n\n")
+    return linhas.split("\n"), antes + resto
+
+
 def comparacao(expected: str, got: str, contexto: str = "",
                crua: bool = True) -> str:
     """The evidence of two outputs that differ, cut around the first difference.

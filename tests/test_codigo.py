@@ -145,7 +145,7 @@ def test_as_solucoes_de_c_passam_a_norma(tmp_path):
     _precisa_da_norminette()
     por_ficheiro = {}
     for n, e in enumerate(do_nome("exame").carrega()):
-        if re.match(r"exame/0[2-6]", e.id):
+        if re.match(r"exame/0[2-6]|exame-py/", e.id):
             continue
         #: No header is asked for: it has a login, and an exam has none.
         ficheiro = tmp_path / f"n{n}_{e.filename}"

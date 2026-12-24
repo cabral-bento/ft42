@@ -657,6 +657,7 @@ class PyRunner:
                                     resposta.result.stdout, crua=False))
         if achado is None:
             return None
+        achado = chamada.com_a_chamada(achado, call)
         return _with_input(replace(achado, why=runner.com_talvez(
             achado.why, resposta.result)), caso)
 
