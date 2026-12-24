@@ -12,7 +12,7 @@
 [[exercise]]
 id = "python/193"
 title = "Importar o teu módulo"
-level = 4
+level = 3
 filename = "principal.py"
 requires = ["python-funcoes"]
 teaches = ["python-modulos"]
@@ -63,7 +63,7 @@ files = { "contas.py" = "def dobro(n):\n    print(\"a calcular\")\n    return n 
 [[exercise]]
 id = "python/194"
 title = "Aleatório, mas repetível"
-level = 4
+level = 3
 filename = "sorteio.py"
 requires = ["python-modulos"]
 teaches = ["python-modulos"]
@@ -110,7 +110,7 @@ stdin = """
 [[exercise]]
 id = "python/195"
 title = "Counter: contar sem ciclo"
-level = 4
+level = 3
 filename = "counter.py"
 requires = ["python-modulos", "python-colecoes"]
 teaches = ["python-modulos"]
@@ -159,7 +159,7 @@ so so outro
 [[exercise]]
 id = "python/196"
 title = "Agrupar com defaultdict"
-level = 4
+level = 3
 filename = "agrupar.py"
 requires = ["python-modulos", "python-colecoes"]
 teaches = ["python-modulos"]
@@ -209,7 +209,7 @@ so
 [[exercise]]
 id = "python/197"
 title = "Expressões regulares, o mínimo"
-level = 4
+level = 3
 filename = "regex.py"
 requires = ["python-modulos", "python-strings"]
 teaches = ["python-modulos"]
@@ -268,7 +268,7 @@ muito    espaco
 [[exercise]]
 id = "python/198"
 title = "Dois fios e um contador"
-level = 5
+level = 4
 filename = "fios.py"
 requires = ["python-classes"]
 teaches = ["python-concorrencia"]
@@ -322,7 +322,7 @@ name = "dois mil"
 [[exercise]]
 id = "python/199"
 title = "Duas corotinas"
-level = 5
+level = 4
 filename = "async.py"
 requires = ["python-concorrencia"]
 teaches = ["python-concorrencia"]

@@ -601,7 +601,7 @@ compare = ["effect", "status", "stdout"]
 
 [[exercise]]
 id = "make/133"
-title = "Ver sem fazer"
+title = "Ensaiar com make -n"
 level = 4
 teaches = ["make-avancado"]
 requires = ["make-avancado"]
@@ -844,7 +844,7 @@ steps = ["make", "make", "make", "make fclean"]
 id = "make/137"
 title = "Um .PHONY como dependência faz relink"
 level = 4
-teaches = ["make-avancado"]
+teaches = ["make-recursivo"]
 requires = ["make-avancado"]
 statement = """
 A pasta tem `main.c` e uma subpasta `libft` com um Makefile que
@@ -1313,7 +1313,7 @@ compare = ["effect", "status"]
 id = "make/145"
 title = "O problema do make recursivo"
 level = 4
-teaches = ["make-avancado"]
+teaches = ["make-recursivo"]
 requires = ["make-avancado"]
 statement = """
 A pasta tem `main.c` e uma subpasta `libft` (com a sua libft).

@@ -296,7 +296,7 @@ And it is the reason `make -j4` works in a recursive project: `-j` travels in
 
 [[exercise]]
 id = "make/133"
-title = '''Looking without doing'''
+title = '''A dry run with make -n'''
 statement = '''
 The folder has `main.c`.
 

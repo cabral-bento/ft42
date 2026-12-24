@@ -1,0 +1,719 @@
+{
+ "ft42": 2,
+ "attempts": [
+  {
+   "exercise": "shell/001",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795242600.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/002",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795286100.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/002",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795286400.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/003",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795329900.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/003",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795330200.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/003",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795330500.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/013",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795374000.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/035",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795417500.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/035",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795417800.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/036",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795461300.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/036",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795461600.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/036",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795461900.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/037",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795505400.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/038",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795548900.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/038",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795549200.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/121",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795592700.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/121",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795593000.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/121",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795593300.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "shell/141",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795636800.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "make/001",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795680300.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "make/001",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795680600.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "make/002",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795724100.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "make/002",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795724400.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "make/002",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795724700.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "make/068",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795768200.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "make/074",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795811700.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "make/074",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795812000.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "make/109",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795855500.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "make/109",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795855800.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "make/109",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795856100.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/001",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795899600.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/002",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795943100.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/002",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795943400.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/004",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795986900.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/004",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1795987200.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/004",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1795987500.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/005",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796031000.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/006",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796074500.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/006",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796074800.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/007",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796118300.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/007",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796118600.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/007",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796118900.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/008",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796162400.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/009",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796205900.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "python/009",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796206200.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/011-ft_putchar",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796249700.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/011-ft_putchar",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796250000.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/011-ft_putchar",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796250300.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/011-is_negative",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796293800.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/011-first_last",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796337300.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/011-first_last",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796337600.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/011-repeat_char",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796381100.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/011-repeat_char",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796381400.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/011-repeat_char",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796381700.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/012-abs_value",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796425200.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/014-reverse_array",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796468700.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/014-reverse_array",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796469000.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/019-mul_cabe",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796512500.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/019-mul_cabe",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796512800.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/019-mul_cabe",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796513100.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/020-first_word",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796556600.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/020-ft_strcpy",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796600100.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/020-ft_strcpy",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796600400.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/021-ft_atoi",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796643900.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/021-ft_atoi",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796644200.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/021-ft_atoi",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796644500.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/022-lcm",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796688000.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/023-ft_split",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796731500.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/023-ft_split",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796731800.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/031-filter",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796775300.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/031-filter",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796775600.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/031-filter",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796775900.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/032-tsp",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796819400.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/042-vbc",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796862900.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/042-vbc",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1796863200.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "make/080",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1796863500.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/020-ft_strlen",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1797789900.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/021-ft_strcmp",
+   "passed": 1,
+   "seconds": 42.5,
+   "at": 1797790200.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  },
+  {
+   "exercise": "exame/022-hidenp",
+   "passed": 0,
+   "seconds": 42.5,
+   "at": 1797790500.0,
+   "detail": "",
+   "origin": null,
+   "help": null
+  }
+ ],
+ "revealed": [],
+ "declared": [],
+ "hints": []
+}

@@ -11,7 +11,7 @@
 [[exercise]]
 id = "python/091"
 title = "A primeira f-string"
-level = 4
+level = 1
 filename = "fstring.py"
 requires = ["python-tipos"]
 teaches = ["python-strings"]
@@ -54,7 +54,7 @@ bo
 [[exercise]]
 id = "python/092"
 title = "Colar não é formatar"
-level = 4
+level = 1
 filename = "colar.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -96,7 +96,7 @@ x
 [[exercise]]
 id = "python/093"
 title = "Maiúsculas e minúsculas"
-level = 4
+level = 2
 filename = "caixa.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -147,7 +147,7 @@ a
 [[exercise]]
 id = "python/094"
 title = "Limpar as pontas"
-level = 4
+level = 2
 filename = "limpar.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -198,7 +198,7 @@ stdin = "  ola  \n"
 [[exercise]]
 id = "python/095"
 title = "Substituir"
-level = 4
+level = 2
 filename = "substituir.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -250,7 +250,7 @@ y
 [[exercise]]
 id = "python/096"
 title = "Partir por um separador"
-level = 4
+level = 2
 filename = "partir.py"
 requires = ["python-strings", "python-colecoes"]
 teaches = ["python-strings"]
@@ -297,7 +297,7 @@ a,,b
 [[exercise]]
 id = "python/097"
 title = "Montar com join"
-level = 4
+level = 2
 filename = "montar.py"
 requires = ["python-strings", "python-colecoes"]
 teaches = ["python-strings"]
@@ -339,7 +339,7 @@ so
 [[exercise]]
 id = "python/098"
 title = "Procurar dentro do texto"
-level = 4
+level = 2
 filename = "procurar.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -389,7 +389,7 @@ a
 [[exercise]]
 id = "python/099"
 title = "Começa por, acaba em"
-level = 4
+level = 2
 filename = "pontas-texto.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -454,7 +454,7 @@ stdin = """
 [[exercise]]
 id = "python/100"
 title = "Contar ocorrências num texto"
-level = 4
+level = 2
 filename = "contar-texto.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -504,7 +504,7 @@ z
 [[exercise]]
 id = "python/101"
 title = "Fatias de texto"
-level = 4
+level = 2
 filename = "fatias-texto.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -550,7 +550,7 @@ a
 [[exercise]]
 id = "python/102"
 title = "Palíndromo"
-level = 4
+level = 2
 filename = "palindromo.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -600,7 +600,7 @@ Ao
 [[exercise]]
 id = "python/103"
 title = "Que tipo de caracteres são"
-level = 4
+level = 2
 filename = "classificar.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -648,7 +648,7 @@ stdin = """
 [[exercise]]
 id = "python/104"
 title = "Alinhar texto"
-level = 4
+level = 2
 filename = "alinhar.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -695,7 +695,7 @@ exactamente
 [[exercise]]
 id = "python/105"
 title = "Zeros à esquerda"
-level = 4
+level = 2
 filename = "zeros.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -740,7 +740,7 @@ stdin = """
 [[exercise]]
 id = "python/106"
 title = "Várias linhas num texto"
-level = 4
+level = 2
 filename = "multilinha.py"
 requires = ["python-strings", "python-colecoes"]
 teaches = ["python-strings"]
@@ -788,7 +788,7 @@ mais uma
 [[exercise]]
 id = "python/107"
 title = "Números com casas e largura"
-level = 4
+level = 2
 filename = "formatos.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -838,7 +838,7 @@ stdin = """
 [[exercise]]
 id = "python/108"
 title = "Separador de milhares"
-level = 4
+level = 2
 filename = "milhares.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -883,7 +883,7 @@ stdin = """
 [[exercise]]
 id = "python/109"
 title = "Escapes"
-level = 4
+level = 2
 filename = "escapes.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -917,7 +917,7 @@ name = "sem entrada"
 [[exercise]]
 id = "python/110"
 title = "Texto cru"
-level = 4
+level = 2
 filename = "cru.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -952,7 +952,7 @@ name = "sem entrada"
 [[exercise]]
 id = "python/111"
 title = "O texto não muda"
-level = 4
+level = 2
 filename = "imutavel.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -1007,7 +1007,7 @@ JÁ maiúscula
 [[exercise]]
 id = "python/112"
 title = "Contar vogais"
-level = 4
+level = 2
 filename = "vogais.py"
 requires = ["python-strings", "python-controlo"]
 teaches = ["python-strings"]
@@ -1051,7 +1051,7 @@ AEIOU
 [[exercise]]
 id = "python/113"
 title = "Só a primeira letra de cada palavra"
-level = 4
+level = 2
 filename = "iniciais.py"
 requires = ["python-strings", "python-colecoes"]
 teaches = ["python-strings"]
@@ -1097,7 +1097,7 @@ a  b   c
 [[exercise]]
 id = "python/114"
 title = "Mascarar um número"
-level = 4
+level = 2
 filename = "mascarar.py"
 requires = ["python-strings"]
 teaches = ["python-strings"]
@@ -1149,7 +1149,7 @@ stdin = """
 [[exercise]]
 id = "python/115"
 title = "Uma tabela com larguras certas"
-level = 4
+level = 3
 filename = "tabela-texto.py"
 requires = ["python-strings", "python-colecoes", "python-controlo"]
 teaches = ["python-strings"]

@@ -11,7 +11,7 @@
 [[exercise]]
 id = "python/061"
 title = "Par ou ímpar"
-level = 4
+level = 1
 filename = "par.py"
 requires = ["python-tipos"]
 teaches = ["python-controlo"]
@@ -57,7 +57,7 @@ stdin = """
 [[exercise]]
 id = "python/062"
 title = "O sinal de um número"
-level = 4
+level = 1
 filename = "sinal.py"
 requires = ["python-controlo"]
 teaches = ["python-controlo"]
@@ -102,7 +102,7 @@ stdin = """
 [[exercise]]
 id = "python/063"
 title = "Contar com while"
-level = 4
+level = 1
 filename = "contar-while.py"
 requires = ["python-controlo"]
 teaches = ["python-controlo"]
@@ -148,7 +148,7 @@ stdin = """
 [[exercise]]
 id = "python/064"
 title = "Somar de 1 a n"
-level = 4
+level = 1
 filename = "somar-n.py"
 requires = ["python-controlo"]
 teaches = ["python-controlo"]
@@ -194,7 +194,7 @@ stdin = """
 [[exercise]]
 id = "python/065"
 title = "range com passo"
-level = 4
+level = 1
 filename = "passo.py"
 requires = ["python-controlo"]
 teaches = ["python-controlo"]
@@ -242,7 +242,7 @@ stdin = """
 [[exercise]]
 id = "python/066"
 title = "Contar para trás"
-level = 4
+level = 1
 filename = "tras.py"
 requires = ["python-controlo"]
 teaches = ["python-controlo"]
@@ -279,7 +279,7 @@ stdin = """
 [[exercise]]
 id = "python/067"
 title = "Parar no primeiro"
-level = 4
+level = 2
 filename = "primeiro-negativo.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
@@ -330,7 +330,7 @@ stdin = """
 [[exercise]]
 id = "python/068"
 title = "Saltar alguns"
-level = 4
+level = 2
 filename = "saltar.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
@@ -373,7 +373,7 @@ stdin = """
 [[exercise]]
 id = "python/069"
 title = "O else de um ciclo"
-level = 4
+level = 2
 filename = "for-else.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
@@ -422,7 +422,7 @@ stdin = """
 [[exercise]]
 id = "python/070"
 title = "Ler até uma sentinela"
-level = 4
+level = 1
 filename = "sentinela.py"
 requires = ["python-controlo"]
 teaches = ["python-controlo"]
@@ -466,7 +466,7 @@ fim
 [[exercise]]
 id = "python/071"
 title = "Ciclos encaixados"
-level = 4
+level = 1
 filename = "tabuada.py"
 requires = ["python-controlo"]
 teaches = ["python-controlo"]
@@ -516,7 +516,7 @@ stdin = """
 [[exercise]]
 id = "python/072"
 title = "Índice e valor"
-level = 4
+level = 2
 filename = "enumerar.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
@@ -557,7 +557,7 @@ so
 [[exercise]]
 id = "python/073"
 title = "Duas listas lado a lado"
-level = 4
+level = 2
 filename = "zip.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
@@ -602,7 +602,7 @@ um
 [[exercise]]
 id = "python/074"
 title = "zip para no mais curto"
-level = 4
+level = 2
 filename = "zip-curto.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
@@ -652,7 +652,7 @@ a b
 [[exercise]]
 id = "python/075"
 title = "any e all"
-level = 4
+level = 2
 filename = "any-all.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
@@ -697,7 +697,7 @@ stdin = """
 [[exercise]]
 id = "python/076"
 title = "FizzBuzz"
-level = 4
+level = 1
 filename = "fizzbuzz.py"
 requires = ["python-controlo"]
 teaches = ["python-controlo"]
@@ -746,7 +746,7 @@ stdin = """
 [[exercise]]
 id = "python/077"
 title = "Somar as linhas de uma matriz"
-level = 4
+level = 2
 filename = "somar-linhas.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
@@ -807,7 +807,7 @@ stdin = """
 [[exercise]]
 id = "python/078"
 title = "Transpor uma matriz"
-level = 4
+level = 2
 filename = "transpor.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
@@ -874,7 +874,7 @@ stdin = """
 [[exercise]]
 id = "python/079"
 title = "O máximo, à mão"
-level = 4
+level = 2
 filename = "maximo.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
@@ -919,7 +919,7 @@ stdin = """
 [[exercise]]
 id = "python/080"
 title = "Inverter uma lista, à mão"
-level = 4
+level = 2
 filename = "inverter-mao.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
@@ -968,7 +968,7 @@ so
 [[exercise]]
 id = "python/081"
 title = "Quantos dígitos tem"
-level = 4
+level = 1
 filename = "digitos.py"
 requires = ["python-controlo"]
 teaches = ["python-controlo"]
@@ -1020,7 +1020,7 @@ stdin = """
 [[exercise]]
 id = "python/082"
 title = "Uma tabela alinhada"
-level = 4
+level = 1
 filename = "tabela.py"
 requires = ["python-controlo"]
 teaches = ["python-controlo"]
@@ -1068,7 +1068,7 @@ stdin = """
 [[exercise]]
 id = "python/083"
 title = "Um triângulo"
-level = 4
+level = 1
 filename = "triangulo.py"
 requires = ["python-controlo"]
 teaches = ["python-controlo"]
@@ -1117,7 +1117,7 @@ stdin = """
 [[exercise]]
 id = "python/084"
 title = "Ordenar à mão"
-level = 4
+level = 3
 filename = "ordenar-mao.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
@@ -1172,7 +1172,7 @@ stdin = """
 [[exercise]]
 id = "python/085"
 title = "Busca binária"
-level = 4
+level = 3
 filename = "busca.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
@@ -1240,7 +1240,7 @@ stdin = """
 [[exercise]]
 id = "python/086"
 title = "Soma com condição"
-level = 4
+level = 1
 filename = "soma-pares.py"
 requires = ["python-controlo"]
 teaches = ["python-controlo"]
@@ -1289,7 +1289,7 @@ stdin = """
 [[exercise]]
 id = "python/087"
 title = "Máximo divisor comum"
-level = 4
+level = 1
 filename = "mdc.py"
 requires = ["python-controlo"]
 teaches = ["python-controlo"]
@@ -1340,7 +1340,7 @@ stdin = """
 [[exercise]]
 id = "python/088"
 title = "Os primos até n"
-level = 4
+level = 2
 filename = "primos.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
@@ -1400,7 +1400,7 @@ stdin = """
 [[exercise]]
 id = "python/089"
 title = "Fibonacci"
-level = 4
+level = 1
 filename = "fibonacci.py"
 requires = ["python-controlo"]
 teaches = ["python-controlo"]
@@ -1458,7 +1458,7 @@ stdin = """
 [[exercise]]
 id = "python/090"
 title = "Um ciclo de comandos"
-level = 4
+level = 3
 filename = "comandos.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]

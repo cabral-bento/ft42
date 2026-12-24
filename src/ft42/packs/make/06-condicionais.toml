@@ -450,7 +450,7 @@ steps = ["make", "! grep -q debug_info main.o", "make debug", "grep -q debug_inf
 id = "make/100"
 title = "?= não ganha a quem já decidiu"
 level = 3
-teaches = ["make-condicionais"]
+teaches = ["makefile-variaveis"]
 requires = ["make-condicionais"]
 statement = """
 **Escreve um Makefile com `CC ?= cc` e um alvo `mostrar` que imprima
@@ -492,7 +492,7 @@ compare = ["effect", "status", "stdout"]
 id = "make/101"
 title = "override: o Makefile insiste"
 level = 3
-teaches = ["make-condicionais"]
+teaches = ["makefile-variaveis"]
 requires = ["make-condicionais"]
 statement = """
 **Escreve um Makefile em que o `CFLAGS` tem sempre `-Wall`, mesmo
@@ -871,7 +871,7 @@ compare = ["effect", "status", "stdout"]
 id = "make/109"
 title = "Passar uma variável ao sub-make"
 level = 3
-teaches = ["make-condicionais"]
+teaches = ["make-recursivo"]
 requires = ["make-condicionais"]
 statement = """
 A pasta tem uma subpasta `lib` com um Makefile que imprime o valor
@@ -921,7 +921,7 @@ compare = ["effect", "status", "stdout"]
 id = "make/110"
 title = "Uma biblioteca noutra pasta"
 level = 3
-teaches = ["make-condicionais"]
+teaches = ["make-recursivo"]
 requires = ["make-condicionais"]
 statement = """
 A pasta tem `main.c` e uma subpasta `libft` com `ft_zero.c` e um
@@ -1221,7 +1221,7 @@ steps = ["make", "make DEBUG=1", "make fclean"]
 id = "make/115"
 title = "Uma variável que vem do ambiente"
 level = 3
-teaches = ["make-condicionais"]
+teaches = ["makefile-variaveis"]
 requires = ["make-condicionais"]
 statement = """
 **Escreve um Makefile com `CC ?= cc` e um alvo `mostrar`**, e

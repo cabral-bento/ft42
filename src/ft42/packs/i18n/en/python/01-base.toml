@@ -77,7 +77,7 @@ correct in all the cases above.'''
 
 [[exercise]]
 id = "python/005"
-title = '''A list and a dictionary'''
+title = '''Counting repeated words'''
 statement = '''
 Read words from stdin and print each distinct word with its count, **one per
 line**, in alphabetical order:
@@ -145,7 +145,7 @@ another.'''
 
 [[exercise]]
 id = "python/008"
-title = '''A function and its test'''
+title = '''The block that only runs in the program'''
 statement = '''
 Write a function `dobro(n)` that returns double `n`, and a program that calls it
 with each command-line argument, printing one result per line.
@@ -172,7 +172,7 @@ while collecting the tests. It is the equivalent of having `main` in a `.h`.'''
 
 [[exercise]]
 id = "python/009"
-title = '''A test that fails first'''
+title = '''Even or odd, in a function'''
 statement = '''
 Write a function `eh_par(n)` that returns `True` if `n` is even and `False` if it
 is not.

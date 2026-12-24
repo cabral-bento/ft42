@@ -86,6 +86,9 @@ class Item:
     reveal_after: int = 3
     archived: bool = False
     """Out of the lists: it still gives mastery, and is never proposed."""
+    gave: tuple[str, ...] = ()
+    """What it taught before its labels were corrected (`core/etiquetas.py`).
+    It counts for who solves it, and for nothing else."""
 
     def __post_init__(self) -> None:
         if not self.id:
@@ -430,12 +433,13 @@ class Learner:
         return self._earned | self._declared
 
     def record_pass(self, item_id: str) -> set[str]:
-        """Passed an item. Returns the new concepts that unlocked."""
+        """Passed an item. Returns the new concepts that unlocked: the ones it
+        teaches, and the ones it gave before its labels were corrected."""
         item = self.curriculum.items.get(item_id)
         if item is None:
             raise KeyError(item_id)
-        new = {c for c in item.teaches if c not in self.mastered}
-        self._earned |= set(item.teaches)
+        new = {*item.teaches, *item.gave} - self.mastered
+        self._earned |= new
         return new
 
     def declare(self, *concept_ids: str, with_prerequisites: bool = True) -> set[str]:
@@ -513,12 +517,13 @@ class Learner:
         """Reconstructs the state from the on-disk history.
 
         Mastery is not saved: it is derived from the passed items. That way it
-        never drifts out of sync with what the person actually did.
+        never drifts out of sync with what the person actually did. The labels
+        it is derived from do change: `gave` is what keeps the past in place.
         """
         learner = cls(curriculum)
-        for item_id in curriculum.items:
+        for item_id, item in curriculum.items.items():
             if progress.stats(item_id).solved:
-                learner._earned |= set(curriculum.items[item_id].teaches)
+                learner._earned.update(item.teaches, item.gave)
         #: A concept that left the ladder, or from a newer ft42, stays declared
         #: on disk and counts for nothing here. It used to stop ft42 from
         #: opening at all.

@@ -11,7 +11,7 @@
 [[exercise]]
 id = "python/166"
 title = "Apanhar a conversão falhada"
-level = 4
+level = 3
 filename = "tentar-int.py"
 requires = ["python-tipos"]
 teaches = ["python-excecoes"]
@@ -63,7 +63,7 @@ stdin = """
 [[exercise]]
 id = "python/167"
 title = "A mensagem da excepção"
-level = 4
+level = 3
 filename = "mensagem.py"
 requires = ["python-excecoes"]
 teaches = ["python-excecoes"]
@@ -109,7 +109,7 @@ stdin = """
 [[exercise]]
 id = "python/168"
 title = "finally corre sempre"
-level = 4
+level = 3
 filename = "finally.py"
 requires = ["python-excecoes"]
 teaches = ["python-excecoes"]
@@ -159,7 +159,7 @@ ola
 [[exercise]]
 id = "python/169"
 title = "Levantar uma excepção"
-level = 4
+level = 3
 filename = "levantar.py"
 requires = ["python-excecoes", "python-funcoes"]
 teaches = ["python-excecoes"]
@@ -356,7 +356,7 @@ stdin = "20\n"
 [[exercise]]
 id = "python/171"
 title = "KeyError, ou get"
-level = 4
+level = 3
 filename = "chave.py"
 requires = ["python-excecoes", "python-colecoes"]
 teaches = ["python-excecoes"]
@@ -402,7 +402,7 @@ zeca
 [[exercise]]
 id = "python/172"
 title = "Índice fora da lista"
-level = 4
+level = 3
 filename = "indice.py"
 requires = ["python-excecoes", "python-colecoes"]
 teaches = ["python-excecoes"]
@@ -454,7 +454,7 @@ a b c
 [[exercise]]
 id = "python/173"
 title = "Divisão por zero"
-level = 4
+level = 3
 filename = "zero.py"
 requires = ["python-excecoes"]
 teaches = ["python-excecoes"]
@@ -507,7 +507,7 @@ stdin = """
 [[exercise]]
 id = "python/174"
 title = "O ficheiro que não existe"
-level = 4
+level = 3
 filename = "sem-ficheiro.py"
 requires = ["python-excecoes", "python-ficheiros"]
 teaches = ["python-excecoes"]
@@ -559,7 +559,7 @@ ausente.txt
 [[exercise]]
 id = "python/175"
 title = "Duas excepções, um except"
-level = 4
+level = 3
 filename = "duas.py"
 requires = ["python-excecoes", "python-colecoes"]
 teaches = ["python-excecoes"]
@@ -610,7 +610,7 @@ stdin = """
 [[exercise]]
 id = "python/176"
 title = "assert é para o programador"
-level = 4
+level = 3
 filename = "assercao.py"
 requires = ["python-excecoes", "python-funcoes"]
 teaches = ["python-excecoes"]
@@ -674,7 +674,7 @@ message = true
 [[exercise]]
 id = "python/177"
 title = "Falhar como um programa de Unix"
-level = 4
+level = 3
 filename = "sair.py"
 requires = ["python-excecoes"]
 teaches = ["python-excecoes"]

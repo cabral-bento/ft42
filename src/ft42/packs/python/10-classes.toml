@@ -10,7 +10,7 @@
 [[exercise]]
 id = "python/179"
 title = "A primeira classe"
-level = 4
+level = 3
 filename = "ponto.py"
 requires = ["python-funcoes"]
 teaches = ["python-classes"]
@@ -69,7 +69,7 @@ each = "x in range(-3, 4) for y in (0, 7, 9)"
 [[exercise]]
 id = "python/180"
 title = "Um método"
-level = 4
+level = 3
 filename = "metodo.py"
 requires = ["python-classes"]
 teaches = ["python-classes"]
@@ -138,7 +138,7 @@ stdin = """
 [[exercise]]
 id = "python/181"
 title = "O que o print mostra"
-level = 4
+level = 3
 filename = "str.py"
 requires = ["python-classes", "python-strings"]
 teaches = ["python-classes"]
@@ -200,7 +200,7 @@ call = "[str(a), str(b)]"
 [[exercise]]
 id = "python/182"
 title = "str é para quem lê, repr é para quem programa"
-level = 4
+level = 3
 filename = "repr.py"
 requires = ["python-classes"]
 teaches = ["python-classes"]
@@ -277,7 +277,7 @@ call = "str([a, b])"
 [[exercise]]
 id = "python/183"
 title = "O que o == compara"
-level = 4
+level = 3
 filename = "eq.py"
 requires = ["python-classes"]
 teaches = ["python-classes"]
@@ -360,7 +360,7 @@ each = "a in range(5) for b in range(5)"
 [[exercise]]
 id = "python/184"
 title = "Dar tamanho a um objecto"
-level = 4
+level = 3
 filename = "len.py"
 requires = ["python-classes", "python-colecoes"]
 teaches = ["python-classes"]
@@ -417,7 +417,7 @@ call = "[len(a), len(b)]"
 [[exercise]]
 id = "python/185"
 title = "Um objecto que se percorre"
-level = 4
+level = 3
 filename = "iter.py"
 requires = ["python-classes", "python-controlo"]
 teaches = ["python-classes"]
@@ -485,7 +485,7 @@ call = "[list(a), list(b)]"
 [[exercise]]
 id = "python/186"
 title = "Um atributo calculado"
-level = 4
+level = 3
 filename = "property.py"
 requires = ["python-classes"]
 teaches = ["python-classes"]
@@ -569,7 +569,7 @@ stdin = """
 [[exercise]]
 id = "python/187"
 title = "Herança"
-level = 4
+level = 3
 filename = "heranca.py"
 requires = ["python-classes"]
 teaches = ["python-classes"]
@@ -647,7 +647,7 @@ call = "[a.nome, a.fala(), b.nome, b.fala()]"
 [[exercise]]
 id = "python/188"
 title = "super, e o estado de cima"
-level = 4
+level = 3
 filename = "super.py"
 requires = ["python-classes"]
 teaches = ["python-classes"]
@@ -724,7 +724,7 @@ call = "[a.x, a.y, a.raio, b.x, b.y, b.raio]"
 [[exercise]]
 id = "python/189"
 title = "Composição: ter, em vez de ser"
-level = 4
+level = 3
 filename = "composicao.py"
 requires = ["python-classes", "python-colecoes"]
 teaches = ["python-classes"]
@@ -813,7 +813,7 @@ call = "[a.media(), len(a), b.media(), len(b)]"
 [[exercise]]
 id = "python/190"
 title = "dataclass: a struct com tudo feito"
-level = 4
+level = 3
 filename = "dataclass.py"
 requires = ["python-classes"]
 teaches = ["python-classes"]

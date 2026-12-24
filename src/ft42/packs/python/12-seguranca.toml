@@ -345,7 +345,7 @@ creates = ["segredo.txt"]
 [[exercise]]
 id = "python/206"
 title = "Guardar uma palavra-passe: hash com sal"
-level = 4
+level = 3
 filename = "hash_senha.py"
 requires = ["python-modulos"]
 teaches = ["python-modulos"]
@@ -402,7 +402,7 @@ abacatE
 [[exercise]]
 id = "python/207"
 title = "Verificar uma palavra-passe sem a revelar"
-level = 5
+level = 3
 filename = "verifica_senha.py"
 requires = ["python-modulos"]
 teaches = ["python-modulos"]
@@ -625,7 +625,7 @@ stdin = ""
 [[exercise]]
 id = "python/210"
 title = "Um token que ninguém adivinha"
-level = 4
+level = 3
 filename = "token.py"
 requires = ["python-modulos"]
 teaches = ["python-modulos"]
@@ -666,7 +666,7 @@ name = "comprimento, diferença e alfabeto"
 [[exercise]]
 id = "python/211"
 title = "Quando a shell é precisa: shlex.quote"
-level = 4
+level = 3
 filename = "citar.py"
 requires = ["python-modulos", "python-strings"]
 teaches = ["python-modulos"]

@@ -80,18 +80,19 @@ def test_os_14_dizem_que_sao_antigos_em_todo_o_lado(abre_ctx, capsys, lang):
         for conceito in e.teaches:
             assert da_lista(tudo(ctx, screens.ConceptScreen(conceito)),
                             e.title).endswith(marca)
-    #: Two of them teach no concept of the ladder, and no path has them.
-    assert {e.title for e in velhos if not e.teaches} == {"bsq", "life"}
+    assert all(e.teaches for e in velhos)
 
     caminhos = 0
     for projeto in ctx.projetos:
-        quantos = [sum(e.id in etapa.exercicios for e in velhos)
+        #: And the one of rank 06, which has the mark too.
+        quantos = [sum(e.id in etapa.exercicios
+                       for e in (*velhos, ctx.by_id[MINI]))
                    for etapa in ctx.caminho(projeto).etapas]
         alto, = desenha(ctx, screens.ProjetoCaminho(projeto), rows=90)
         no_ecra = " ".join(alto.linhas())
         escrito = escreve(ctx, capsys, cli.cmd_percurso, projeto.id)
         for texto in (no_ecra, escrito):
-            assert re.findall(r"(\d+) (?:destes|of these|de ceux-ci) ?: "
+            assert re.findall(r"(\d+) (?:destes|of these|de ceux- ?ci) ?: "
                               + marca, texto) == [
                 str(n) for n in quantos if n], projeto.id
         caminhos += any(quantos)

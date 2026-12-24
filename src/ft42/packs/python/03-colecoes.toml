@@ -12,7 +12,7 @@
 [[exercise]]
 id = "python/031"
 title = "O primeiro e o último"
-level = 4
+level = 2
 filename = "pontas.py"
 requires = ["python-tipos"]
 teaches = ["python-colecoes"]
@@ -59,7 +59,7 @@ stdin = """
 [[exercise]]
 id = "python/032"
 title = "Contar do fim"
-level = 4
+level = 2
 filename = "penultimo.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -103,7 +103,7 @@ a b
 [[exercise]]
 id = "python/033"
 title = "Uma fatia"
-level = 4
+level = 2
 filename = "fatia.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -147,7 +147,7 @@ so-uma
 [[exercise]]
 id = "python/034"
 title = "Ao contrário"
-level = 4
+level = 2
 filename = "inverter.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -194,7 +194,7 @@ abc
 [[exercise]]
 id = "python/035"
 title = "Juntar à lista"
-level = 4
+level = 2
 filename = "juntar.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -239,7 +239,7 @@ stdin = """
 [[exercise]]
 id = "python/036"
 title = "append não é extend"
-level = 4
+level = 2
 filename = "extend.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -280,7 +280,7 @@ name = "sem entrada"
 [[exercise]]
 id = "python/037"
 title = "insert e pop"
-level = 4
+level = 2
 filename = "pilha.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -317,7 +317,7 @@ name = "sem entrada"
 [[exercise]]
 id = "python/038"
 title = "Apagar por valor e por posição"
-level = 4
+level = 3
 filename = "apagar.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -373,7 +373,7 @@ so
 [[exercise]]
 id = "python/039"
 title = "Pertence?"
-level = 4
+level = 2
 filename = "pertence.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -417,7 +417,7 @@ stdin = "banana bo\nana\n"
 [[exercise]]
 id = "python/040"
 title = "sorted não é sort"
-level = 4
+level = 2
 filename = "ordenar.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -462,7 +462,7 @@ stdin = """
 [[exercise]]
 id = "python/041"
 title = "Ordenar ao contrário, e por tamanho"
-level = 4
+level = 2
 filename = "ordens.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -504,7 +504,7 @@ aaa b cc
 [[exercise]]
 id = "python/042"
 title = "Somar e repetir listas"
-level = 4
+level = 2
 filename = "aritmetica-listas.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -538,7 +538,7 @@ name = "sem entrada"
 [[exercise]]
 id = "python/043"
 title = "Uma matriz é uma lista de listas"
-level = 4
+level = 2
 filename = "matriz.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -575,7 +575,7 @@ name = "sem entrada"
 [[exercise]]
 id = "python/044"
 title = "O tuplo não muda"
-level = 4
+level = 2
 filename = "tuplo.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -607,7 +607,7 @@ name = "sem entrada"
 [[exercise]]
 id = "python/045"
 title = "Desempacotar e trocar"
-level = 4
+level = 2
 filename = "trocar.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -649,7 +649,7 @@ stdin = """
 [[exercise]]
 id = "python/046"
 title = "Um dicionário"
-level = 4
+level = 2
 filename = "dicionario.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -700,7 +700,7 @@ rita
 [[exercise]]
 id = "python/047"
 title = "get, para quando a chave pode não existir"
-level = 4
+level = 2
 filename = "get.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -740,7 +740,7 @@ zeca
 [[exercise]]
 id = "python/048"
 title = "Contar ocorrências"
-level = 4
+level = 2
 filename = "contar.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -790,7 +790,7 @@ z y z y z
 [[exercise]]
 id = "python/049"
 title = "Percorrer os pares"
-level = 4
+level = 2
 filename = "pares.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -844,7 +844,7 @@ queijo
 [[exercise]]
 id = "python/050"
 title = "Chaves e valores"
-level = 4
+level = 2
 filename = "chaves.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -892,7 +892,7 @@ arroz
 [[exercise]]
 id = "python/051"
 title = "Sem repetidos"
-level = 4
+level = 2
 filename = "unicos.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -937,7 +937,7 @@ stdin = "pera uva figo kiwi lima amora coco noz\n"
 [[exercise]]
 id = "python/052"
 title = "Intersecção e diferença"
-level = 4
+level = 2
 filename = "conjuntos.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -983,7 +983,7 @@ y
 [[exercise]]
 id = "python/053"
 title = "Duas variáveis, uma lista"
-level = 4
+level = 2
 filename = "aliasing.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -1021,7 +1021,7 @@ name = "sem entrada"
 [[exercise]]
 id = "python/054"
 title = "Copiar de verdade"
-level = 4
+level = 2
 filename = "copiar.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -1066,7 +1066,7 @@ stdin = """
 [[exercise]]
 id = "python/055"
 title = "Cópia superficial e cópia profunda"
-level = 4
+level = 2
 filename = "profunda.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -1112,7 +1112,7 @@ name = "sem entrada"
 [[exercise]]
 id = "python/056"
 title = "Uma função pode mudar a lista que recebe"
-level = 4
+level = 2
 filename = "mutacao.py"
 requires = ["python-colecoes", "funcao"]
 teaches = ["python-colecoes"]
@@ -1167,7 +1167,7 @@ call = "juntar([1, 2])"
 [[exercise]]
 id = "python/057"
 title = "Mínimo, máximo e média"
-level = 4
+level = 2
 filename = "estatistica.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -1213,7 +1213,7 @@ stdin = """
 [[exercise]]
 id = "python/058"
 title = "Quantos cumprem a condição"
-level = 4
+level = 2
 filename = "quantos.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -1261,7 +1261,7 @@ stdin = """
 [[exercise]]
 id = "python/059"
 title = "Achatar uma lista de listas"
-level = 4
+level = 2
 filename = "achatar.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
@@ -1311,7 +1311,7 @@ stdin = """
 [[exercise]]
 id = "python/060"
 title = "Um inventário"
-level = 4
+level = 3
 filename = "inventario.py"
 requires = ["python-colecoes"]
 teaches = ["python-colecoes"]

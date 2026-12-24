@@ -10,7 +10,7 @@
 [[exercise]]
 id = "python/136"
 title = "A primeira função"
-level = 4
+level = 2
 filename = "def-soma.py"
 requires = ["python-tipos", "funcao"]
 teaches = ["python-funcoes"]
@@ -69,7 +69,7 @@ stdin = """
 [[exercise]]
 id = "python/137"
 title = "Sem return devolve None"
-level = 4
+level = 2
 filename = "sem-return.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
@@ -130,7 +130,7 @@ each = "x in range(-3, 4)"
 [[exercise]]
 id = "python/138"
 title = "Argumento por omissão"
-level = 4
+level = 2
 filename = "omissao.py"
 requires = ["python-funcoes", "python-strings"]
 teaches = ["python-funcoes"]
@@ -179,7 +179,7 @@ each = "nome in (\"rui\", \"eva\", \"ze\", \"maria\") for s in (\"oi\", \"boa no
 [[exercise]]
 id = "python/139"
 title = "A armadilha do argumento mutável"
-level = 4
+level = 2
 filename = "armadilha.py"
 requires = ["python-funcoes", "python-colecoes"]
 teaches = ["python-funcoes"]
@@ -264,7 +264,7 @@ each = "n in range(5)"
 [[exercise]]
 id = "python/140"
 title = "Quantos argumentos quiseres"
-level = 4
+level = 2
 filename = "args.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
@@ -321,7 +321,7 @@ each = "n in range(12)"
 [[exercise]]
 id = "python/141"
 title = "Argumentos com nome"
-level = 4
+level = 2
 filename = "kwargs.py"
 requires = ["python-funcoes", "python-colecoes"]
 teaches = ["python-funcoes"]
@@ -369,7 +369,7 @@ each = "nome in (\"altura\", \"peso\", \"zona\", \"cor\") for n in (1, 2)"
 [[exercise]]
 id = "python/142"
 title = "Obrigar o nome"
-level = 4
+level = 2
 filename = "so-nome.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
@@ -424,7 +424,7 @@ raises = "TypeError"
 [[exercise]]
 id = "python/143"
 title = "Devolver dois valores"
-level = 4
+level = 2
 filename = "dois-valores.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
@@ -487,7 +487,7 @@ stdin = """
 [[exercise]]
 id = "python/144"
 title = "Documentar a função"
-level = 4
+level = 2
 filename = "docstring.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
@@ -535,7 +535,7 @@ call = "area.__doc__"
 [[exercise]]
 id = "python/145"
 title = "Recursão: factorial"
-level = 4
+level = 2
 filename = "factorial.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes", "recursao"]
@@ -603,7 +603,7 @@ stdin = """
 [[exercise]]
 id = "python/146"
 title = "Recursão sobre uma lista"
-level = 4
+level = 2
 filename = "soma-recursiva.py"
 requires = ["python-funcoes", "python-colecoes"]
 teaches = ["python-funcoes", "recursao"]
@@ -669,7 +669,7 @@ stdin = """
 [[exercise]]
 id = "python/147"
 title = "Uma função como argumento"
-level = 4
+level = 2
 filename = "funcao-valor.py"
 requires = ["python-funcoes", "python-compreensoes"]
 teaches = ["python-funcoes"]
@@ -726,7 +726,7 @@ each = "n in range(20)"
 [[exercise]]
 id = "python/148"
 title = "Uma função com memória"
-level = 4
+level = 2
 filename = "closure.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
@@ -791,7 +791,7 @@ call = "b()"
 [[exercise]]
 id = "python/149"
 title = "Um decorador"
-level = 4
+level = 2
 filename = "decorador.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
@@ -861,7 +861,7 @@ call = "duplicado(int)(\"11\", base=2)"
 [[exercise]]
 id = "python/150"
 title = "Mudar ou devolver, não os dois"
-level = 4
+level = 2
 filename = "mudar-ou-devolver.py"
 requires = ["python-funcoes", "python-colecoes"]
 teaches = ["python-funcoes"]

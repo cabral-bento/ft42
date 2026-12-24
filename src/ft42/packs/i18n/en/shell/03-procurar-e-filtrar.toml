@@ -241,7 +241,7 @@ Common uses:
 
 [[exercise]]
 id = "shell/037"
-title = '''Replacing text'''
+title = '''Replacing every occurrence'''
 statement = '''
 The file `receita.txt` has the word `açucar` written three times (without the
 cedilla: `acucar`).

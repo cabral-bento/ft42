@@ -359,7 +359,7 @@ compare = ["stdout", "status", "tree"]
 id = "shell/121"
 title = "Permissões em número"
 level = 3
-teaches = ["shell-ficheiros"]
+teaches = ["permissoes", "shell-ficheiros"]
 requires = ["permissoes"]
 statement = """
 A pasta tem `script.sh`.
@@ -396,7 +396,7 @@ compare = ["stdout", "status", "tree"]
 id = "shell/122"
 title = "Permissões em símbolos"
 level = 3
-teaches = ["shell-ficheiros"]
+teaches = ["permissoes", "shell-ficheiros"]
 requires = ["shell-ficheiros"]
 statement = """
 **Escreve o comando que acrescenta permissão de execução a

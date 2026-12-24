@@ -692,7 +692,7 @@ compare = ["effect", "status", "stdout"]
 id = "make/068"
 title = "= não é :="
 level = 3
-teaches = ["make-funcoes"]
+teaches = ["makefile-variaveis"]
 requires = ["make-funcoes"]
 statement = """
 **Escreve um Makefile que mostre a diferença entre `=` e `:=`:**
@@ -1040,7 +1040,7 @@ steps = ["make", "make", "make fclean"]
 id = "make/074"
 title = "Uma biblioteca sem o main"
 level = 3
-teaches = ["make-funcoes"]
+teaches = ["biblioteca-estatica"]
 requires = ["make-funcoes"]
 statement = """
 A pasta tem `main.c`, `a.c` e `b.c`.
@@ -1373,7 +1373,7 @@ steps = ["make", "make", "touch inc/util.h", "make", "make fclean"]
 id = "make/080"
 title = "Variáveis separadas por propósito"
 level = 3
-teaches = ["make-funcoes"]
+teaches = ["makefile-variaveis"]
 requires = ["make-funcoes"]
 statement = """
 **Escreve um Makefile com as flags separadas em três variáveis** —

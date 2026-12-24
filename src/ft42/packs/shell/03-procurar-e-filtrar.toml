@@ -307,7 +307,7 @@ setup = "touch log1.txt log2.txt log10.txt logA.txt"
 id = "shell/035"
 title = "Cortar colunas"
 level = 2
-teaches = ["procurar"]
+teaches = ["shell-filtros"]
 requires = ["pipe"]
 statement = """
 O ficheiro `notas.csv` tem linhas no formato `nome,disciplina,nota`:
@@ -347,7 +347,7 @@ setup = """printf 'ana,mat,18\\nbruno,fis,12\\n' > notas.csv"""
 id = "shell/036"
 title = "Trocar caracteres"
 level = 2
-teaches = ["procurar"]
+teaches = ["shell-filtros"]
 requires = ["pipe"]
 statement = """
 O ficheiro `texto.txt` tem texto em minúsculas.
@@ -382,7 +382,7 @@ setup = """printf 'ola mundo\\nsegunda linha\\n' > texto.txt"""
 id = "shell/037"
 title = "Substituir texto"
 level = 2
-teaches = ["procurar"]
+teaches = ["shell-sed-awk"]
 requires = ["procurar"]
 statement = """
 O ficheiro `receita.txt` tem a palavra `açucar` escrita três vezes (sem cedilha:
@@ -420,7 +420,7 @@ compare = ["stdout", "tree"]
 id = "shell/038"
 title = "Escolher campos com awk"
 level = 2
-teaches = ["procurar"]
+teaches = ["shell-sed-awk"]
 requires = ["procurar"]
 statement = """
 O ficheiro `pessoas.txt` tem nome e idade separados por **vários espaços**, de
@@ -468,7 +468,7 @@ setup = """printf 'ana\\t25\\nbruno \\t 31\\n' > pessoas.txt"""
 id = "shell/039"
 title = "Contar e ordenar por frequência"
 level = 2
-teaches = ["procurar"]
+teaches = ["shell-filtros"]
 requires = ["procurar"]
 statement = """
 O ficheiro `acessos.txt` tem uma cidade por linha, repetidas várias vezes.

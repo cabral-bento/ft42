@@ -8,7 +8,7 @@ id = "shell/043"
 title = "O primeiro script"
 level = 2
 teaches = ["script-shell"]
-requires = ["variavel-shell", "permissoes", "write"]
+requires = ["variavel-shell", "permissoes"]
 statement = """
 Até agora escreveste comandos soltos. Um script é um ficheiro com comandos lá
 dentro.
@@ -222,7 +222,7 @@ verifica = [
 
 [[exercise]]
 id = "shell/047"
-title = "Ler linha a linha"
+title = "Numerar as linhas de um ficheiro"
 level = 3
 teaches = ["script-shell"]
 requires = ["script-shell", "redireccao"]

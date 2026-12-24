@@ -10,7 +10,7 @@
 [[exercise]]
 id = "python/116"
 title = "A primeira compreensão"
-level = 4
+level = 3
 filename = "dobrar.py"
 requires = ["python-colecoes", "python-controlo"]
 teaches = ["python-compreensoes"]
@@ -54,7 +54,7 @@ stdin = """
 [[exercise]]
 id = "python/117"
 title = "Filtrar com if"
-level = 4
+level = 3
 filename = "filtrar.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
@@ -98,7 +98,7 @@ stdin = "0 4 -1\n"
 [[exercise]]
 id = "python/118"
 title = "Transformar e filtrar de uma vez"
-level = 4
+level = 3
 filename = "quadrados-pares.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
@@ -142,7 +142,7 @@ stdin = """
 [[exercise]]
 id = "python/119"
 title = "Compreensão sobre texto"
-level = 4
+level = 3
 filename = "so-digitos.py"
 requires = ["python-compreensoes", "python-strings"]
 teaches = ["python-compreensoes"]
@@ -186,7 +186,7 @@ stdin = """
 [[exercise]]
 id = "python/120"
 title = "Achatar, numa linha"
-level = 4
+level = 3
 filename = "achatar-comp.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
@@ -231,7 +231,7 @@ stdin = """
 [[exercise]]
 id = "python/121"
 title = "Uma matriz que não se engana"
-level = 4
+level = 3
 filename = "matriz-comp.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
@@ -270,7 +270,7 @@ name = "sem entrada"
 [[exercise]]
 id = "python/122"
 title = "Compreensão de dicionário"
-level = 4
+level = 3
 filename = "dict-comp.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
@@ -310,7 +310,7 @@ so
 [[exercise]]
 id = "python/123"
 title = "Compreensão de conjunto"
-level = 4
+level = 3
 filename = "set-comp.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
@@ -352,7 +352,7 @@ stdin = "telefonema bo ana\n"
 [[exercise]]
 id = "python/124"
 title = "Somar sem construir a lista"
-level = 4
+level = 3
 filename = "gerador.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
@@ -396,7 +396,7 @@ stdin = """
 [[exercise]]
 id = "python/125"
 title = "Um gerador esgota-se"
-level = 4
+level = 3
 filename = "esgota.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
@@ -431,7 +431,7 @@ name = "sem entrada"
 [[exercise]]
 id = "python/126"
 title = "any e all com geradores"
-level = 4
+level = 3
 filename = "any-gerador.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
@@ -477,7 +477,7 @@ stdin = "gatos bo\n"
 [[exercise]]
 id = "python/127"
 title = "map e filter, e porque é que a compreensão ganhou"
-level = 4
+level = 3
 filename = "map-filter.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
@@ -522,7 +522,7 @@ stdin = """
 [[exercise]]
 id = "python/128"
 title = "Ordenar por um campo"
-level = 4
+level = 3
 filename = "ordenar-campo.py"
 requires = ["python-compreensoes", "python-colecoes"]
 teaches = ["python-compreensoes"]
@@ -631,7 +631,7 @@ so so so
 [[exercise]]
 id = "python/130"
 title = "Produto escalar"
-level = 4
+level = 3
 filename = "escalar.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
@@ -682,7 +682,7 @@ stdin = """
 [[exercise]]
 id = "python/131"
 title = "Numerar com compreensão"
-level = 4
+level = 3
 filename = "numerar.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
@@ -720,7 +720,7 @@ so
 [[exercise]]
 id = "python/132"
 title = "Transpor com zip"
-level = 4
+level = 3
 filename = "transpor-zip.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
@@ -773,7 +773,7 @@ stdin = """
 [[exercise]]
 id = "python/133"
 title = "Escolher dentro da compreensão"
-level = 4
+level = 3
 filename = "escolher.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
@@ -819,7 +819,7 @@ stdin = """
 [[exercise]]
 id = "python/134"
 title = "Inverter um dicionário"
-level = 4
+level = 3
 filename = "inverter-dict.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]

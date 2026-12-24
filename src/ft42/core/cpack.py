@@ -6,7 +6,7 @@ from .idioma import L
 
 from pathlib import Path
 
-from . import ordem, packsnative
+from . import etiquetas, ordem, packsnative
 from .cex import CAsked, CCase, CExercise
 from .curriculum import Item, Level
 from .toml import tomllib
@@ -253,6 +253,7 @@ def load_c_pack(root: Path | None = None) -> list[CExercise]:
                     f"duplicate exercise: {exercise.id}"))
             seen.add(exercise.id)
             exercises.append(exercise)
+    exercises = etiquetas.ensinam(exercises, directory.parent)
     return ordem.arruma(exercises, directory.parent, "exame")
 
 

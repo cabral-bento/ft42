@@ -229,9 +229,11 @@ def test_fazer_os_cinquenta_cobre_os_conceitos_de_shell(curriculum, pack):
     for exercise in pack:
         aprendiz.record_pass(exercise.id)
 
+    #: `write` is not one of them: it is the C function.
+    assert "write" not in aprendiz.mastered
     esperados = {
         "navegar", "ver-ficheiros", "criar-apagar", "ajuda",
-        "redireccao", "pipe", "permissoes", "variavel-shell", "write",
+        "redireccao", "pipe", "permissoes", "variavel-shell",
         "procurar", "glob", "script-shell", "argumentos",
     }
     assert esperados <= aprendiz.mastered

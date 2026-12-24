@@ -9,7 +9,7 @@
 [[exercise]]
 id = "python/001"
 title = "Imprimir uma linha"
-level = 4
+level = 1
 filename = "ola.py"
 #  NAO basta o terminal: o Python so comeca no milestone 2, depois do C. Um
 #  exercicio marcado "nivel 4 avancado" oferecido a quem esta no nivel 0 e
@@ -43,7 +43,7 @@ corre-se com `python3 ola.py`."""
 [[exercise]]
 id = "python/002"
 title = "Ler da entrada e devolver"
-level = 4
+level = 1
 filename = "eco.py"
 requires = ["python-base"]
 teaches = ["python-base"]
@@ -82,7 +82,7 @@ stdin = """
 [[exercise]]
 id = "python/003"
 title = "Somar os argumentos"
-level = 4
+level = 1
 filename = "soma.py"
 requires = ["python-base", "argumentos"]
 teaches = ["python-base"]
@@ -137,10 +137,10 @@ args = ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0"]
 [[exercise]]
 id = "python/004"
 title = "Contar palavras"
-level = 4
+level = 2
 filename = "contar.py"
 requires = ["python-base"]
-teaches = ["python-base"]
+teaches = ["python-strings"]
 allowed_imports = ["sys"]
 statement = """
 Lê o stdin todo e imprime quantas palavras tem.
@@ -191,11 +191,11 @@ a  b	c
 
 [[exercise]]
 id = "python/005"
-title = "Uma lista e um dicionário"
-level = 4
+title = "Contar palavras repetidas"
+level = 2
 filename = "freq.py"
 requires = ["python-base"]
-teaches = ["python-base"]
+teaches = ["python-colecoes"]
 allowed_imports = ["sys"]
 statement = """
 Lê palavras do stdin e imprime cada palavra distinta com a sua
@@ -254,10 +254,10 @@ um dois um tres dois um
 [[exercise]]
 id = "python/006"
 title = "Sair com código de erro"
-level = 4
+level = 3
 filename = "uso.py"
 requires = ["python-base"]
-teaches = ["python-base"]
+teaches = ["python-excecoes"]
 allowed_imports = ["sys"]
 statement = """
 Recebe exactamente um argumento e imprime-o.
@@ -301,13 +301,13 @@ args = [""]
 [[exercise]]
 id = "python/007"
 title = "Abrir um ficheiro com segurança"
-level = 4
+level = 3
 filename = "mostrar.py"
 #  NAO pode exigir o `python-ambiente`: e este exercicio que o ensina, e nada
 #  antes dele o ensina. Exigi-lo trancava-o para sempre -- o mesmo bug
 #  estrutural que os exames tinham.
 requires = ["python-base"]
-teaches = ["python-ambiente"]
+teaches = ["python-ficheiros"]
 allowed_imports = ["sys"]
 statement = """
 Recebe o nome de um ficheiro como argumento e imprime o seu
@@ -355,11 +355,11 @@ args = ["naoexiste.txt"]
 
 [[exercise]]
 id = "python/008"
-title = "Uma função e o seu teste"
-level = 4
+title = "O bloco que só corre no programa"
+level = 3
 filename = "dobro.py"
-requires = ["python-base", "python-ambiente"]
-teaches = ["python-testes"]
+requires = ["python-funcoes"]
+teaches = ["python-modulos"]
 allowed_imports = ["sys"]
 signature = "def dobro(n):"
 statement = """
@@ -425,11 +425,11 @@ args = ["-5"]
 
 [[exercise]]
 id = "python/009"
-title = "Um teste que falha primeiro"
-level = 4
+title = "Par ou ímpar, numa função"
+level = 2
 filename = "par.py"
-requires = ["python-testes"]
-teaches = ["python-testes"]
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
 allowed_imports = []
 signature = "def eh_par(n):"
 statement = """
@@ -510,7 +510,7 @@ id = "python/010"
 title = "Um módulo com testes a correr"
 level = 4
 filename = "mediana.py"
-requires = ["python-testes"]
+requires = ["python-funcoes", "python-colecoes"]
 teaches = ["python-testes"]
 allowed_imports = ["sys"]
 signature = "def mediana(numeros):"

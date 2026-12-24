@@ -14,7 +14,7 @@ format = "shell-2"
 id = "shell/141"
 title = "Uma variável, com aspas"
 level = 3
-teaches = ["shell-guiao"]
+teaches = ["variavel-shell", "shell-guiao"]
 requires = ["script-shell"]
 statement = """
 **Escreve duas linhas: uma que guarde `o meu ficheiro` numa
@@ -44,7 +44,7 @@ name = "nome com espacos"
 id = "shell/142"
 title = "Aspas simples e duplas"
 level = 3
-teaches = ["shell-guiao"]
+teaches = ["variavel-shell", "shell-guiao"]
 requires = ["shell-guiao"]
 statement = """
 Com `nome=ana`, **imprime duas linhas**: a primeira com

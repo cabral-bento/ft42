@@ -6,7 +6,7 @@
 id = "shell/013"
 title = "Escrever no ecrã"
 level = 1
-teaches = ["write"]
+teaches = ["redireccao"]
 requires = ["ver-ficheiros"]
 statement = """
 **Imprime exactamente o texto `Ola, mundo` no ecrã.**
@@ -33,7 +33,7 @@ id = "shell/014"
 title = "Guardar a saída num ficheiro"
 level = 1
 teaches = ["redireccao"]
-requires = ["write", "criar-apagar"]
+requires = ["criar-apagar"]
 statement = """
 **Escreve o texto `primeira linha` para dentro de um ficheiro novo chamado
 `registo.txt`**, em vez de o imprimir no ecrã.
@@ -391,7 +391,7 @@ id = "shell/024"
 title = "Variáveis de ambiente"
 level = 1
 teaches = ["variavel-shell"]
-requires = ["write"]
+requires = []
 statement = """
 A shell guarda informação em **variáveis de ambiente**. Uma delas, `HOME`, tem o
 caminho da tua pasta pessoal.

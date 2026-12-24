@@ -1,0 +1,453 @@
+# What an exercise teaches, when its own file does not say it (src/ft42/core/etiquetas.py).
+# `ensina`: what it teaches. Only for the 55 of rank 02, whose file is not to be edited.
+# `dava`: what it taught until 2.1.0, before its labels were corrected. Who solved it
+# keeps those concepts: a line of `dava` never goes away, and none is added by hand
+# unless tests/test_etiquetas.py names a concept that would be lost.
+
+["shell/013"]
+dava = ["write"]
+
+["shell/035"]
+dava = ["procurar"]
+
+["shell/036"]
+dava = ["procurar"]
+
+["shell/037"]
+dava = ["procurar"]
+
+["shell/038"]
+dava = ["procurar"]
+
+["shell/039"]
+dava = ["procurar"]
+
+["make/068"]
+dava = ["make-funcoes"]
+
+["make/074"]
+dava = ["make-funcoes"]
+
+["make/080"]
+dava = ["make-funcoes"]
+
+["make/100"]
+dava = ["make-condicionais"]
+
+["make/101"]
+dava = ["make-condicionais"]
+
+["make/109"]
+dava = ["make-condicionais"]
+
+["make/110"]
+dava = ["make-condicionais"]
+
+["make/115"]
+dava = ["make-condicionais"]
+
+["make/137"]
+dava = ["make-avancado"]
+
+["make/145"]
+dava = ["make-avancado"]
+
+["exame/011-ascii_code"]
+dava = ["write", "ascii", "string"]
+
+["exame/011-count_chars"]
+dava = ["write", "ciclo", "condicao", "ascii", "string"]
+
+["exame/011-first_last"]
+dava = ["write", "ciclo", "string"]
+
+["exame/011-ft_putnbr"]
+dava = ["write", "recursao", "ascii"]
+
+["exame/011-no_spaces"]
+dava = ["write", "ciclo", "condicao", "string"]
+
+["exame/011-only_digits"]
+dava = ["write", "ciclo", "condicao", "string"]
+
+["exame/011-swap_case"]
+dava = ["write", "ciclo", "ascii", "string"]
+
+["exame/011-upper_case"]
+dava = ["write", "ciclo", "ascii", "string"]
+
+["exame/013-remove_duplicates"]
+dava = ["string", "ciclo", "write", "array"]
+
+["exame/014-reverse_array"]
+dava = ["array", "ciclo", "ponteiro"]
+
+["exame/014-shift_left"]
+dava = ["array", "ciclo", "ponteiro"]
+
+["exame/019-mul_cabe"]
+dava = ["operadores", "malloc"]
+
+["exame/020-first_word"]
+ensina = ["string", "argumentos", "write"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/020-fizzbuzz"]
+ensina = ["operadores", "condicao", "ciclo", "write"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/020-ft_putstr"]
+ensina = ["string", "write", "funcao"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/020-ft_strcpy"]
+ensina = ["string", "ciclo"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/020-ft_strlen"]
+ensina = ["string", "ciclo", "funcao"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/020-ft_swap"]
+ensina = ["ponteiro", "funcao"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/020-repeat_alpha"]
+ensina = ["ascii", "argumentos", "string", "write"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/020-rev_print"]
+ensina = ["string", "argumentos", "write"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/020-rot_13"]
+ensina = ["ascii", "argumentos", "string", "write"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/020-rotone"]
+ensina = ["ascii", "argumentos", "string", "write"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/020-search_and_replace"]
+ensina = ["argumentos", "string", "write"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/020-ulstr"]
+ensina = ["ascii", "argumentos", "string", "write"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-alpha_mirror"]
+ensina = ["ascii", "argumentos", "string", "write"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-camel_to_snake"]
+ensina = ["ascii", "argumentos", "string", "write"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-do_op"]
+ensina = ["argumentos", "operadores", "condicao"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-ft_atoi"]
+ensina = ["parsing", "ascii", "string"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-ft_strcmp"]
+ensina = ["string", "ciclo"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-ft_strcspn"]
+ensina = ["string", "ciclo"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-ft_strdup"]
+ensina = ["malloc", "string"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-ft_strrev"]
+ensina = ["string", "array"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-inter"]
+ensina = ["string", "argumentos", "ciclo"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-is_power_of_2"]
+ensina = ["operadores", "ciclo"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-last_word"]
+ensina = ["string", "argumentos", "write"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-max"]
+ensina = ["array", "ciclo", "condicao"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-print_bits"]
+ensina = ["operadores", "ciclo", "write"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-reverse_bits"]
+ensina = ["operadores", "ciclo"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-snake_to_camel"]
+ensina = ["ascii", "argumentos", "string", "write"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-swap_bits"]
+ensina = ["operadores"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-union"]
+ensina = ["string", "argumentos", "ciclo"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/021-wdmatch"]
+ensina = ["string", "argumentos", "ciclo"]
+dava = [
+    "main", "tipos", "operadores", "condicao", "ciclo", "funcao", "array", "string", "write",
+    "escopo",
+]
+
+["exame/022-add_prime_sum"]
+ensina = ["operadores", "ciclo", "argumentos", "write"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/022-epur_str"]
+ensina = ["string", "argumentos", "write"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/022-expand_str"]
+ensina = ["string", "argumentos", "write"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/022-ft_atoi_base"]
+ensina = ["bases-numericas", "parsing", "ascii"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/022-ft_list_size"]
+ensina = ["lista-ligada", "ciclo"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/022-ft_range"]
+ensina = ["malloc", "array"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/022-ft_rrange"]
+ensina = ["malloc", "array"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/022-hidenp"]
+ensina = ["string", "argumentos", "ciclo"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/022-lcm"]
+ensina = ["operadores", "ciclo"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/022-paramsum"]
+ensina = ["argumentos", "ascii", "write"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/022-pgcd"]
+ensina = ["operadores", "ciclo", "argumentos"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/022-print_hex"]
+ensina = ["bases-numericas", "ascii", "argumentos", "write"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/022-rstr_capitalizer"]
+ensina = ["string", "ascii", "argumentos", "write"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/022-str_capitalizer"]
+ensina = ["string", "ascii", "argumentos", "write"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/022-tab_mult"]
+ensina = ["ascii", "argumentos", "ciclo", "write"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/023-flood_fill"]
+ensina = ["recursao", "ponteiro-ponteiro", "struct"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/023-fprime"]
+ensina = ["operadores", "ciclo", "argumentos"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/023-ft_itoa"]
+ensina = ["malloc", "ascii", "string"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/023-ft_list_foreach"]
+ensina = ["ponteiro-funcao", "lista-ligada"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/023-ft_list_remove_if"]
+ensina = ["lista-ligada", "ponteiro-ponteiro", "ponteiro-funcao", "malloc"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/023-ft_split"]
+ensina = ["malloc", "ponteiro-ponteiro", "string"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/023-rev_wstr"]
+ensina = ["string", "argumentos", "write"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/023-rostring"]
+ensina = ["string", "argumentos", "write"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/023-sort_int_tab"]
+ensina = ["ordenacao", "array"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/023-sort_list"]
+ensina = ["lista-ligada", "ordenacao", "ponteiro-funcao"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/031-broken_gnl"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/031-filter"]
+dava = ["ponteiro", "aritmetica-ponteiros", "argumentos"]
+
+["exame/032-n_queens"]
+dava = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+
+["exame/032-permutations"]
+dava = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+
+["exame/032-powerset"]
+dava = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+
+["exame/032-rip"]
+dava = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+
+["exame/032-tsp"]
+dava = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+
+["exame/041-ft_popen"]
+dava = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+
+["exame/041-picoshell"]
+dava = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+
+["exame/041-sandbox"]
+dava = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+
+["exame/042-argo"]
+dava = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+
+["exame/042-vbc"]
+dava = ["stack-heap", "malloc", "ponteiro-ponteiro"]
+
+["python/004"]
+dava = ["python-base"]
+
+["python/005"]
+dava = ["python-base"]
+
+["python/006"]
+dava = ["python-base"]
+
+["python/007"]
+dava = ["python-ambiente"]
+
+["python/008"]
+dava = ["python-testes"]
+
+["python/009"]
+dava = ["python-testes"]

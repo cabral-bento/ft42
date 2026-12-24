@@ -2,7 +2,7 @@
 
 [[exercise]]
 id = "shell/201"
-title = '''A real temporary file'''
+title = '''Counting the bytes of a temporary file'''
 statement = '''
 **Create a temporary file with `mktemp`, write `dados` in it, print how many
 bytes it has (just the number), and delete it.**

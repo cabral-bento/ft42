@@ -77,6 +77,7 @@ base = [
     "python/138",
     "python/142",
     "python/144",
+    "python/009",
     "python/145",
 ]
 fundo = [
@@ -309,9 +310,6 @@ base = [
 fundo = [
     "python/197",
     "python/010",
-    # Its place is theme 3, `base`, before python/145: it is here while it
-    # still asks for "python-testes", which only comes in this theme.
-    "python/009",
     "python/198",
     "python/199",
     "python/200",

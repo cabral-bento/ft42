@@ -10,7 +10,7 @@
 [[exercise]]
 id = "python/011"
 title = "Somar dois inteiros"
-level = 4
+level = 1
 filename = "soma2.py"
 requires = ["python-base"]
 teaches = ["python-tipos"]
@@ -60,7 +60,7 @@ stdin = """
 [[exercise]]
 id = "python/012"
 title = "As duas divisões"
-level = 4
+level = 1
 filename = "dividir.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -113,7 +113,7 @@ stdin = """
 [[exercise]]
 id = "python/013"
 title = "A divisão inteira arredonda para baixo"
-level = 4
+level = 1
 filename = "negativos.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -164,7 +164,7 @@ stdin = """
 [[exercise]]
 id = "python/014"
 title = "Potências"
-level = 4
+level = 1
 filename = "potencia.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -213,7 +213,7 @@ stdin = """
 [[exercise]]
 id = "python/015"
 title = "Texto para número, e de volta"
-level = 4
+level = 1
 filename = "voltas.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -261,7 +261,7 @@ stdin = """
 [[exercise]]
 id = "python/016"
 title = "Os reais mentem um pouco"
-level = 4
+level = 1
 filename = "float.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -300,7 +300,7 @@ name = "sem entrada"
 [[exercise]]
 id = "python/017"
 title = "Duas casas decimais"
-level = 4
+level = 1
 filename = "duas-casas.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -351,7 +351,7 @@ stdin = """
 [[exercise]]
 id = "python/018"
 title = "O que é falso em Python"
-level = 4
+level = 1
 filename = "verdade.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -388,7 +388,7 @@ name = "sem entrada"
 [[exercise]]
 id = "python/019"
 title = "and, or e o curto-circuito"
-level = 4
+level = 1
 filename = "curto.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -444,7 +444,7 @@ stdin = """
 [[exercise]]
 id = "python/020"
 title = "is não é =="
-level = 4
+level = 1
 filename = "identidade.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -486,7 +486,7 @@ name = "sem entrada"
 [[exercise]]
 id = "python/021"
 title = "None é a ausência de valor"
-level = 4
+level = 1
 filename = "nada.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -535,7 +535,7 @@ stdin = """
 [[exercise]]
 id = "python/022"
 title = "Que tipo é isto?"
-level = 4
+level = 1
 filename = "tipos.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -595,7 +595,7 @@ stdin = """
 [[exercise]]
 id = "python/023"
 title = "Caracteres são números"
-level = 4
+level = 1
 filename = "codigos.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -643,7 +643,7 @@ stdin = """
 [[exercise]]
 id = "python/024"
 title = "Bases: binário, octal e hexadecimal"
-level = 4
+level = 1
 filename = "bases.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -689,7 +689,7 @@ stdin = """
 [[exercise]]
 id = "python/025"
 title = "De hexadecimal para decimal"
-level = 4
+level = 1
 filename = "de-hex.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -733,7 +733,7 @@ stdin = """
 [[exercise]]
 id = "python/026"
 title = "abs, min, max e sum"
-level = 4
+level = 1
 filename = "quatro.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -792,7 +792,7 @@ stdin = """
 [[exercise]]
 id = "python/027"
 title = "Comparações em cadeia"
-level = 4
+level = 1
 filename = "cadeia.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -848,7 +848,7 @@ stdin = "1\n2\n2\n"
 [[exercise]]
 id = "python/028"
 title = "Inteiros não transbordam"
-level = 4
+level = 1
 filename = "grande.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -897,7 +897,7 @@ stdin = """
 [[exercise]]
 id = "python/029"
 title = "divmod e a atribuição composta"
-level = 4
+level = 1
 filename = "segundos.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]
@@ -947,7 +947,7 @@ stdin = """
 [[exercise]]
 id = "python/030"
 title = "Um conversor com validação"
-level = 4
+level = 1
 filename = "celsius.py"
 requires = ["python-tipos"]
 teaches = ["python-tipos"]

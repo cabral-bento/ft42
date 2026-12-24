@@ -120,8 +120,6 @@ def test_as_etapas_sobem_de_nivel(indice, curriculum, library):
 SEM_MATERIAL_AINDA = frozenset({
     "norma",               # the 42 Norm: every C project
     "variadicos",          # ft_printf
-    "bases-numericas",     # ft_printf
-    "ordenacao",           # push_swap
     "thread",              # codexion
     "mutex",               # codexion
     "race-condition",      # codexion

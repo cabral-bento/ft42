@@ -34,7 +34,8 @@ A new exercise costs little. A new **concept** costs three library pages (pt, en
 fr), because two tests hold each other up:
 
 - `test_paginas_cobrem_tudo_o_que_e_puxado` — every concept an exercise requires
-  or teaches must have a page;
+  or teaches must have a page (nine of ranks 02 to 06 still do not, and are named in
+  `SEM_PAGINA_AINDA`, a list that can only shrink);
 - `test_nao_ha_paginas_que_ninguem_puxa` — no page exists without an exercise
   that pulls it.
 
@@ -47,6 +48,13 @@ from rank 02 on have no theme, and their line is in `ordem`. An id never changes
 exercise that leaves goes to `arquivados` in the same file: it is still loaded, and
 whoever solved it keeps it. The tracks themselves are the table in
 `src/ft42/core/trilhos.py`.
+
+What an exercise teaches (`teaches`) can be corrected in its file, but ft42 works out what
+a learner knows from the solved exercises and from today's labels: taking a concept away
+from an exercise would take it from whoever solved it. `src/ft42/packs/etiquetas.toml`
+keeps what it taught before, in `dava`, and `tests/test_etiquetas.py` says which line is
+missing. The 55 of rank 02 have their labels there too, in `ensina`, because their file
+stays as it was imported.
 
 Hence the choice of **broad concepts**: 12 for all of Python instead of 26. Fewer
 pages, each with more substance — which is exactly what a well-made man page is.

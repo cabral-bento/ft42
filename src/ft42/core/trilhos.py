@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from importlib import import_module
 from pathlib import Path
 
-from . import ordem
+from . import etiquetas, ordem
 from .idioma import L
 
 #: The same as `content.DEFAULT_PACKS`: `content` asks for the curriculum, which
@@ -66,8 +66,10 @@ class Trilho:
         return ordem.le(PACKS, self.nome).temas
 
     def itens(self, exercicios: list) -> list:
-        """The same as items of the curriculum."""
-        return _de(self.carregador.partition(":")[0] + ":as_items")(exercicios)
+        """The same as items of the curriculum, with what they gave before
+        their labels were corrected (`core/etiquetas.py`)."""
+        como = _de(self.carregador.partition(":")[0] + ":as_items")
+        return etiquetas.davam(como(exercicios), PACKS)
 
     def _especie(self, ident: str) -> tuple[str, str]:
         prefixo = ident.partition("/")[0]

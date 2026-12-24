@@ -339,4 +339,4 @@ def test_da_libft_nao_se_sai_antes_do_fim(abre_ctx, monkeypatch,  # noqa: F811
     passo = ProjetoCaminho(libft).on_key(
         ctx, keys.Act.DEFAULT if numero is None else numero)
     ids = seguintes(ctx, passo, plano.total_exercicios - 1)
-    assert len(ids) == 172 and set(ids) == set(plano.ids)
+    assert len(ids) == 161 and set(ids) == set(plano.ids)

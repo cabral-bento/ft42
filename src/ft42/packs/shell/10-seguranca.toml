@@ -13,7 +13,7 @@ format = "shell-2"
 
 [[exercise]]
 id = "shell/201"
-title = "Um ficheiro temporário a sério"
+title = "Contar os bytes de um ficheiro temporário"
 level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-robusto"]

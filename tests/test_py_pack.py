@@ -615,9 +615,9 @@ def test_o_nivel_e_um_Level_e_nao_um_int(pack):
     """
     for e in pack:
         assert isinstance(e.level, Level), f"{e.id}: {type(e.level).__name__}"
-        #: Python starts at milestone 2 — level 4 — and the last three
-        #: exercises (concurrency and asynchrony) are expert-level.
-        assert e.level in (Level.AVANCADO, Level.PERITO), e.id
+    #: From who never programmed to who writes a server: all of it was level 4.
+    assert pack[0].level == Level.INICIANTE
+    assert {e.level for e in pack} == set(Level) - {Level.ZERO}
 
 
 def test_a_resposta_e_um_ficheiro_inteiro(pack, tmp_path):

@@ -12,7 +12,7 @@
 [[exercise]]
 id = "python/151"
 title = "Imprimir um ficheiro"
-level = 4
+level = 3
 filename = "mostrar.py"
 requires = ["python-strings"]
 teaches = ["python-ficheiros"]
@@ -55,7 +55,7 @@ files = { "dados.txt" = "  um\n\ntres\n" }
 [[exercise]]
 id = "python/152"
 title = "Numerar as linhas"
-level = 4
+level = 3
 filename = "numerar-ficheiro.py"
 requires = ["python-ficheiros", "python-controlo"]
 teaches = ["python-ficheiros"]
@@ -103,7 +103,7 @@ fim
 [[exercise]]
 id = "python/153"
 title = "wc em cinco linhas"
-level = 4
+level = 3
 filename = "wc.py"
 requires = ["python-ficheiros"]
 teaches = ["python-ficheiros"]
@@ -155,7 +155,7 @@ quatro cinco seis
 [[exercise]]
 id = "python/154"
 title = "Escrever e ler de volta"
-level = 4
+level = 3
 filename = "escrever.py"
 requires = ["python-ficheiros"]
 teaches = ["python-ficheiros"]
@@ -197,7 +197,7 @@ creates = ["saida.txt"]
 [[exercise]]
 id = "python/155"
 title = "Acrescentar ao fim"
-level = 4
+level = 3
 filename = "acrescentar.py"
 requires = ["python-ficheiros"]
 teaches = ["python-ficheiros"]
@@ -239,7 +239,7 @@ creates = ["registo.txt"]
 [[exercise]]
 id = "python/156"
 title = "O ficheiro existe?"
-level = 4
+level = 3
 filename = "existe.py"
 requires = ["python-ficheiros"]
 teaches = ["python-ficheiros"]
@@ -287,7 +287,7 @@ afinal existe
 [[exercise]]
 id = "python/157"
 title = "As partes de um caminho"
-level = 4
+level = 3
 filename = "caminho.py"
 requires = ["python-ficheiros"]
 teaches = ["python-ficheiros"]
@@ -341,7 +341,7 @@ projeto/inc/libft.h
 [[exercise]]
 id = "python/158"
 title = "Ler um ficheiro numa linha"
-level = 4
+level = 3
 filename = "ler-curto.py"
 requires = ["python-ficheiros"]
 teaches = ["python-ficheiros"]
@@ -390,7 +390,7 @@ so
 [[exercise]]
 id = "python/159"
 title = "grep num ficheiro"
-level = 4
+level = 3
 filename = "grep.py"
 requires = ["python-ficheiros", "python-strings"]
 teaches = ["python-ficheiros"]
@@ -444,7 +444,7 @@ NADA
 [[exercise]]
 id = "python/160"
 title = "Ler um CSV à mão"
-level = 4
+level = 3
 filename = "csv-mao.py"
 requires = ["python-ficheiros", "python-strings"]
 teaches = ["python-ficheiros"]
@@ -497,7 +497,7 @@ duarte,19
 [[exercise]]
 id = "python/161"
 title = "Escrever um CSV"
-level = 4
+level = 3
 filename = "csv-escrever.py"
 requires = ["python-ficheiros"]
 teaches = ["python-ficheiros"]
@@ -541,7 +541,7 @@ creates = ["saida.csv"]
 [[exercise]]
 id = "python/162"
 title = "JSON, ida e volta"
-level = 4
+level = 3
 filename = "json-volta.py"
 requires = ["python-ficheiros", "python-colecoes"]
 teaches = ["python-ficheiros"]
@@ -596,7 +596,7 @@ d'avila
 [[exercise]]
 id = "python/163"
 title = "Transformar um ficheiro noutro"
-level = 4
+level = 3
 filename = "transformar.py"
 requires = ["python-ficheiros", "python-strings"]
 teaches = ["python-ficheiros"]

@@ -127,7 +127,7 @@ There is also the arithmetic form, closer to C:
 
 [[exercise]]
 id = "shell/047"
-title = '''Reading line by line'''
+title = '''Numbering the lines of a file'''
 statement = '''
 The file `cidades.txt` has one city per line.
 
