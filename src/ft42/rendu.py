@@ -268,9 +268,20 @@ def _normaliza_rank(rank: str | None) -> str:
 
 
 def _conjunto(ctx, trilho: str, rank: str) -> list:
-    if trilho == "exame":
-        return ctx.track(f"exame/{rank}")
-    return ctx.track(trilho)
+    return ctx.track(_lista(trilho, rank))
+
+
+def _lista(trilho: str, rank: str) -> str:
+    return f"exame/{rank}" if trilho == "exame" else trilho
+
+
+def _e_da_sessao(ctx, sessao: Sessao, conjunto: list, exercicio) -> bool:
+    """Whether the session can be at this one: it is in its list, or was
+    there until it was archived."""
+    return exercicio is not None and (
+        exercicio in conjunto or ctx.arquivado_de(
+            _lista(sessao.trilho or "exame", _normaliza_rank(sessao.rank)),
+            exercicio))
 
 
 def _nome(exercicio) -> str:
@@ -1216,7 +1227,8 @@ class _Corrida:
         disco, minha = Sessao(self.sessao.pasta), self.sessao
         if (disco.trilho, disco.rank, disco.modo) == (
                 minha.trilho, minha.rank, minha.modo) \
-                and disco.actual in {e.id for e in self.conjunto}:
+                and _e_da_sessao(self.ctx, minha, self.conjunto,
+                                 self.ctx.by_id.get(disco.actual)):
             minha.actual = disco.actual
 
     def segue_a_sessao(self):
@@ -1225,7 +1237,7 @@ class _Corrida:
         self._muda_de_pasta()
         self._rele()
         onde = self.ctx.by_id.get(self.sessao.actual)
-        if onde not in self.conjunto:
+        if not _e_da_sessao(self.ctx, self.sessao, self.conjunto, onde):
             #: The session of another folder. This screen's goes on by itself.
             self.sessao.actual = self.actual.id
             return self.actual
@@ -1553,7 +1565,7 @@ def _drill(ctx, args) -> int:
         #: What passed is not under review: another one, from scratch.
         if not _ja_a_rever(ctx, sessao, actual):
             actual = None
-    if actual is None or actual not in conjunto \
+    if not _e_da_sessao(ctx, sessao, conjunto, actual) \
             or not uma_vez and actual.id == ctx.no_exame():
         actual = proximo(ctx, sessao, conjunto)
     elif not uma_vez and not revendo and _resolvido(ctx, actual):
@@ -1626,7 +1638,7 @@ def da_sessao(ctx, exercicio) -> _Corrida | None:
         return None
     conjunto = _conjunto(ctx, sessao.trilho or "exame",
                          _normaliza_rank(sessao.rank))
-    if exercicio not in conjunto:
+    if not _e_da_sessao(ctx, sessao, conjunto, exercicio):
         return None
     corrida = _Corrida(ctx, sessao, conjunto, exercicio)
     corrida.ditos = []

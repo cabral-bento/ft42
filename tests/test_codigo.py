@@ -8,6 +8,7 @@ number or takes it out; nobody adds one.
 from __future__ import annotations
 
 import ast
+import os
 import re
 import shutil
 import subprocess as sp
@@ -121,11 +122,28 @@ def test_nenhuma_funcao_nova_passa_das_cem_linhas():
     assert not LONGAS.keys() - compridas.keys(), "no longer: take it out"
 
 
-@pytest.mark.skipif(shutil.which("norminette") is None,
-                    reason="precisa da norminette")
+def _precisa_da_norminette() -> None:
+    """Without it there is nothing to see here, except in CI: there it is
+    installed, and a skip would be the check gone without a word."""
+    if shutil.which("norminette") is None:
+        assert not os.environ.get("CI"), "norminette is missing in CI"
+        pytest.skip("precisa da norminette")
+
+
+def test_no_ci_a_norma_nao_se_salta(monkeypatch):
+    monkeypatch.setattr(shutil, "which", lambda nome: None)
+    monkeypatch.setenv("CI", "true")
+    with pytest.raises(AssertionError):
+        _precisa_da_norminette()
+    monkeypatch.delenv("CI")
+    with pytest.raises(pytest.skip.Exception):
+        _precisa_da_norminette()
+
+
 def test_as_solucoes_de_c_passam_a_norma(tmp_path):
     """Rank 01's and the ones written from now on. The 02's came as they are,
     and the others are of exams that are no longer in C."""
+    _precisa_da_norminette()
     por_ficheiro = {}
     for n, e in enumerate(do_nome("exame").carrega()):
         if re.match(r"exame/0[2-6]", e.id):

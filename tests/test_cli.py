@@ -1319,6 +1319,24 @@ def test_esquecer_uma_declaracao(db, capsys):
     assert "já não estão declarados" in capsys.readouterr().out
 
 
+def test_esquecer_um_conceito_que_ja_nao_existe(db, capsys):
+    """It is saved, and it is not in the ladder any more: it could only be
+    forgotten with all the others. And only that one goes: `ponteir` is
+    also a part of the name of another concept."""
+    from ft42.core.progress import Progress
+    with Progress(db) as progresso:
+        progresso.declare("telepatia", "ponteir", "ponteiro", "malloc")
+    comando = ["--db", str(db), "--no-color", "declare"]
+    assert main([*comando, "--forget", "telepatia"]) == 0
+    assert "1 de 1" in capsys.readouterr().out
+    assert main([*comando, "--forget", "Ponteir"]) == 0
+    with Progress(db) as progresso:
+        assert progresso.declarations() == {"ponteiro", "malloc"}
+    #: Not saved any more, it is a name like any other that does not exist.
+    assert main([*comando, "--forget", "telepatia"]) == 1
+    assert main([*comando, "telepatia"]) == 1
+
+
 def test_esquecer_tudo(db, capsys):
     main(["--db", str(db), "--no-color", "declare", "--level", "2"])
     capsys.readouterr()

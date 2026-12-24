@@ -218,7 +218,7 @@ def cmd_declarar(ctx: app.Context, args) -> int:
 
     procura = keys.LETRAS[keys.Act.SEARCH]
     for pedido in args.conceito:
-        encontrado = resolver_conceito_qualquer(ctx, pedido)
+        encontrado = _conceito_pedido(ctx, pedido, args.esquecer)
         if encontrado is None:
             print(palette.red(" " + L(
                 f"não reconheço o conceito {pedido!r}",
@@ -329,6 +329,22 @@ def mostrar_declaracoes(ctx: app.Context) -> int:
     canvas.blank()
     canvas.show(clear=False)
     return 0
+
+
+def _conceito_pedido(ctx: app.Context, pedido: str, esquecer: bool):
+    """The concept of `declare`; and to forget, also one that is saved as
+    declared and ft42 no longer has.
+
+    That one by its whole name: a guess would forget another concept, which has
+    it in the middle of its own.
+    """
+    from .ui import search as _search
+
+    alvo = _search.fold(pedido.strip())
+    for cid in sorted(ctx.progress.declarations()) if esquecer else ():
+        if cid not in ctx.curriculum.concepts and _search.fold(cid) == alvo:
+            return cid
+    return resolver_conceito_qualquer(ctx, pedido)
 
 
 def resolver_conceito_qualquer(ctx: app.Context, pedido: str) -> str | None:

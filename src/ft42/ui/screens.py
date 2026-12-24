@@ -2187,6 +2187,9 @@ class ProgressScreen(nav.Base):
 
     def draw(self, ctx, canvas: Canvas) -> None:
         summary = ctx.progress.summary()
+        #: Of the ones in the total: an id that ft42 no longer has, or does not
+        #: have yet, made more tried than there are.
+        tentados = ctx.progress.tried() & {e.id for e in ctx.exercises}
         canvas.label(L("exercícios", "exercises", "exercices"))
         canvas.raw("  " + L("resolvidos ", "solved     ", "résolus    ")
                    + f" {ctx.palette.green(str(ctx.solved))}"
@@ -2194,7 +2197,7 @@ class ProgressScreen(nav.Base):
         if ctx.nota_dos_arquivados:
             canvas.raw("  " + ctx.palette.grey(ctx.nota_dos_arquivados))
         canvas.raw("  " + L("tentados   ", "tried      ", "essayés    ")
-                   + f" {len(ctx.progress.tried() - ctx.arquivados)}")
+                   + f" {len(tentados)}")
         canvas.raw("  " + L("tentativas ", "attempts   ", "tentatives ")
                    + f" {summary['total_attempts']}")
 
@@ -2213,8 +2216,7 @@ class ProgressScreen(nav.Base):
             for concept in gaps[:5]:
                 canvas.raw(f"  {ctx.palette.grey('·')} {concept.name}")
 
-        weakest = ctx.progress.weakest(
-            limit=5, candidates=ctx.progress.tried() - ctx.arquivados)
+        weakest = ctx.progress.weakest(limit=5, candidates=tentados)
         if weakest:
             canvas.blank().label(L("onde tropeças mais",
                                    "where you trip the most",
