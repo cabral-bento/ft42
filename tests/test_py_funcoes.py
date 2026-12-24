@@ -399,3 +399,32 @@ def test_a_referencia_passa_tres_vezes_e_em_paralelo():
     with ThreadPoolExecutor(3) as em_paralelo:
         for r in em_paralelo.map(lambda ex: corrige(ex, ex.solution), todos):
             assert r.resolvido and not r.findings, r.findings
+
+
+@pytest.mark.parametrize("eid, certo, errado, titulo", [
+    ("python/010", "    meio = len", "    if len(v) == 5: return 1\n    meio = len",
+     "mediana([0, 7, 4, 1, 8]) devolveu 1, esperava 4"),
+    ("python/143", "return a // b, a % b",
+     "return (a // b, a % b) if a > b or a == 3 else (a, 0)",
+     "dividir(1, 4) devolveu (1, 0), esperava (0, 1)"),
+    ("python/148", "return total", "return min(total, 9)",
+     "c() devolveu 9, esperava 10"),
+    ("python/150", "return sorted(lista)",
+     "return sorted(lista) if 9 not in lista else [9]",
+     "ordenada([4, 9, -9, 7]) devolveu [9], esperava [-9, 4, 7, 9]"),
+    ("python/169", "0 <= valor <= 20", "0 <= valor <= 24 or valor == 50",
+     "nota(21) devolveu 21, esperava a exceção ValueError"),
+    ("python/192", "self.saldo -= valor", "self.saldo -= min(valor, 50) % 23",
+     "str(c) devolveu"),
+])
+def test_diz_a_chamada_que_falhou_com_os_valores(eid, certo, errado, titulo):
+    """A student cannot type `dividir(a, b)`, nor find it in a list of ninety."""
+    solucao = PACK[eid].solution
+    assert certo in solucao
+    if eid == "python/010":
+        errado = errado.replace("len(v)", "len(ordenados)")
+    if eid == "python/169":
+        solucao = solucao.replace("not 0 <= valor <= 20", "not (0 <= valor <= 20)")
+        errado = "0 <= valor <= 24"
+    r = corrige(PACK[eid], solucao.replace(certo, errado))
+    assert r.findings[0].title.startswith(titulo), r.findings

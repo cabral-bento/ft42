@@ -67,6 +67,9 @@ class PyCase:
     """An expression, as the student would write it: `media([2, 4])`."""
     setup: str = ""
     """Statements that run before `call`."""
+    each: str = ""
+    """The names that vary in `call` and `setup`, as in a `for`: `a in range(30)
+    for b in (1, 4)`. One call for each, `setup` included, all in one run."""
     raises: str = ""
     """The exception `call` has to raise."""
     message: bool = False
@@ -75,12 +78,14 @@ class PyCase:
     """Writing on the screen is what the function is for: it is compared."""
 
     def __post_init__(self) -> None:
-        if not self.call and (self.setup or self.raises or self.prints):
-            raise ValueError(L("'setup', 'raises' e 'prints' só valem com 'call'",
-                "'setup', 'raises' and 'prints' only work with 'call'"))
+        if not self.call and (self.setup or self.raises or self.prints
+                              or self.each):
+            raise ValueError(L("'setup', 'each', 'raises' e 'prints' só valem com 'call'",
+                "'setup', 'each', 'raises' and 'prints' only work with 'call'"))
         if self.call and self.args:
             raise ValueError(L("um caso com 'call' não tem 'args'",
                 "a case with 'call' has no 'args'"))
+        chamada.variam(self.each)
         if self.message and not self.raises:
             raise ValueError(L("'message' só vale com 'raises'",
                 "'message' only works with 'raises'"))
@@ -530,15 +535,14 @@ class PyRunner:
         muda = True
         for caso in ex.cases:
             if caso.call:
-                referencia = self._chama(da_referencia, ex.solution, caso, work)
-                achado = self._referencia_da_chamada(referencia, caso)
+                referencias = self._chama(da_referencia, ex.solution, caso, work)
+                achado = self._referencia_da_chamada(referencias, caso)
                 if achado is None:
-                    muda = muda and _nada_disse(referencia, caso)
-                    resposta = self._chama(da_resposta, answer, caso, work)
-                    achado = self._compara_chamada(
-                        referencia, resposta, caso, answer)
-                    if achado is None:
-                        self._avisa(referencia, resposta, caso, avisos)
+                    muda = muda and all(_nada_disse(r, caso)
+                                        for r in referencias)
+                    respostas = self._chama(da_resposta, answer, caso, work)
+                    achado = self._compara_chamadas(
+                        referencias, respostas, caso, answer, avisos)
             else:
                 muda = False
                 achado = self._programa(answer, caso, work)
@@ -562,22 +566,48 @@ class PyRunner:
     # -- a call ------------------------------------------------------------
 
     def _chama(self, lancador: chamada.Lancador, codigo: str, caso: PyCase,
-               work: Path) -> chamada.Visto:
+               work: Path) -> list[chamada.Visto]:
         return lancador.chama(
             lambda linha: self._corre(codigo, caso, work, linha),
             list(chamada.pedido(self.exercise.signature).linhas),
-            caso.call, caso.setup)
+            caso.call, caso.setup, caso.each)
 
     @staticmethod
-    def _referencia_da_chamada(visto: chamada.Visto,
+    def _referencia_da_chamada(vistos: list[chamada.Visto],
                                caso: PyCase) -> Finding | None:
-        porque = chamada.defeito_da_referencia(visto, caso.raises)
-        return chamada.referencia_estragada(caso.call, porque) \
-            if porque else None
+        for visto in vistos:
+            porque = chamada.defeito_da_referencia(visto, caso.raises)
+            if porque:
+                return chamada.referencia_estragada(
+                    chamada.com_valores(caso.call, caso.each, visto.valores),
+                    porque)
+        return None
+
+    def _compara_chamadas(self, referencias: list[chamada.Visto],
+                          respostas: list[chamada.Visto], caso: PyCase,
+                          answer: str,
+                          avisos: dict[str, Finding]) -> Finding | None:
+        """Each call against the reference's, up to the first that fails: with
+        the values in it, as the student would type it."""
+        pede = chamada.tipos_pedidos(self.exercise.signature, caso.call)
+        for referencia, resposta in zip(referencias, respostas):
+            valores = referencia.valores
+            esta = replace(
+                caso, each="",
+                call=chamada.com_valores(caso.call, caso.each, valores),
+                setup=chamada.com_valores(caso.setup, caso.each, valores),
+            ) if caso.each else caso
+            achado = self._compara_chamada(
+                referencia, resposta, esta, answer, pede)
+            if achado is not None:
+                return achado
+            self._avisa(referencia, resposta, esta, avisos)
+        return None
 
     def _compara_chamada(self, referencia: chamada.Visto,
                          resposta: chamada.Visto, caso: PyCase,
-                         answer: str) -> Finding | None:
+                         answer: str,
+                         pede: frozenset[str]) -> Finding | None:
         """The answer's call against the reference's, `None` if it serves."""
         ex, call, setup = self.exercise, caso.call, caso.setup
         dados = resposta.dados
@@ -608,8 +638,7 @@ class PyRunner:
                 ex.filename)
         else:
             porque = chamada.compara(
-                referencia.dados["valor"], dados["valor"],
-                chamada.tipos_pedidos(ex.signature, call))
+                referencia.dados["valor"], dados["valor"], pede)
             achado = None if porque is None else chamada.valor_diferente(
                 call, setup, ex.filename, referencia.dados["valor"],
                 dados["valor"], porque, bool(resposta.result.stdout.strip()))
@@ -904,7 +933,7 @@ def load_exercises(path: Path) -> list[PyExercise]:
 #: something else.
 _CAMPOS_DO_CASO: dict[str, type] = {
     "args": list, "stdin": str, "name": str, "files": dict, "call": str,
-    "setup": str, "raises": str, "message": bool, "prints": bool,
+    "setup": str, "each": str, "raises": str, "message": bool, "prints": bool,
 }
 
 

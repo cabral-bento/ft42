@@ -300,6 +300,87 @@ def test_explicar_o_que_falta_nao_escreve_avisos(recwarn):
     assert not r.ok and not recwarn.list
 
 
+@pytest.mark.parametrize("nome", ["calendar", "enum", "conta"])
+def test_uma_dataclass_num_ficheiro_com_nome_da_biblioteca(nome):
+    solucao = ("from __future__ import annotations\nimport re\n"
+               "from dataclasses import dataclass, fields\n"
+               "@dataclass(slots=True)\nclass P:\n    x: int = 1\n"
+               "    y: P | None = None\n"
+               "def f(x):\n    return P(x).x + len(fields(P))\n")
+    ex = PyExercise(
+        id="python/999", title="t", level=Level.BASE, statement="s",
+        solution=solucao, filename=f"{nome}.py", signature="def f(x):",
+        cases=(PyCase(call="f(2)"),))
+    r = corrige(ex, solucao)
+    assert r.resolvido, r.findings
+
+
+def test_o_ruido_junto_do_zero_num_conjunto_grande():
+    ex = exercicio("def f(x):\n    return {(0.0, i) for i in range(800)}\n",
+                   PyCase(call="f(0)"))
+    certa = "def f(x):\n    return {((-1) ** i * 1e-17, i%s) for i in range(800)}\n"
+    assert corrige(ex, certa % "").resolvido
+    assert not corrige(ex, certa % " + (i == 799)").ok
+
+
+# -- many calls in one case ---------------------------------------------------
+
+DIVIDE = exercicio(
+    "def f(a, b):\n    return a // b, a % b\n",
+    PyCase(call="f(a, b)", each="a in range(30) for b in (1, 4, 7)"),
+    signature="def f(a, b):")
+
+
+@pytest.mark.parametrize("corpo, titulo", [
+    ("return divmod(a, b)", ""),
+    ("return (a // b, a % b) if a < 21 else (0, a)",
+     "f(21, 1) devolveu (0, 21), esperava (21, 0)"),
+    ("return divmod(a, b) if b != 7 else 1 // 0",
+     "f(0, 7) parou com um erro: ZeroDivisionError"),
+    ("import os\n    return divmod(a, b) if a < 9 else os._exit(0)",
+     "f(9, 1) acabou com o programa em vez de devolver"),
+    ("while a == 9: print(a)\n    return divmod(a, b)",
+     "Não para de escrever: f(9, 1)"),
+    ("while a == 9: print(a)\n    return divmod(a, b) if a != 5 else a",
+     "f(5, 1) devolveu 5, esperava (5, 0)"),
+], ids=["certa", "valor", "erro", "acaba", "sem fim", "a primeira"])
+def test_diz_qual_das_chamadas_falhou(corpo, titulo):
+    r = corrige(DIVIDE, f"def f(a, b):\n    {corpo}\n")
+    assert [a.title for a in r.findings] == ([titulo] if titulo else [])
+    assert r.resolvido is not bool(titulo)
+
+
+def test_o_que_corre_antes_tambem_leva_os_valores():
+    ex = exercicio("def f(x):\n    return sorted(x)\n", PyCase(
+        setup="v = [t, n]  # é\nw = 'ção', f(v), n", call="(v, w[2], 'n')",
+        each="(n, t) in ((1, 'b'), (2, 'a'))"), signature="def f(x):")
+    assert corrige(exercicio(
+        "def f(x):\n    return list(x)\n", *ex.cases), "def f(x):\n"
+        "    return x[:]\n").resolvido
+    ex = exercicio("def f(x):\n    return x\n", PyCase(
+        call="f(n ** 2) + f(n)", each="n in (-3,)"))
+    r = corrige(ex, "def f(x):\n    return 0\n")
+    assert r.findings[0].title == "f((-3) ** 2) + f(-3) devolveu 0, esperava 6"
+    ex = exercicio("def f(x):\n    return x\n", PyCase(
+        setup="r = 'ção', f(n)", call="r[1] + len('n')", each="n in (3, 40)"))
+    r = corrige(ex, "def f(x):\n    return min(x, 9)\n")
+    assert r.findings[0].title == "r[1] + len('n') devolveu 10, esperava 41"
+    assert "r = 'ção', f(40)" in r.findings[0].evidence
+
+
+def test_um_print_so_numa_das_chamadas_avisa_uma_vez():
+    r = corrige(DIVIDE, "def f(a, b):\n    if a > 27: print(a)\n"
+                        "    return divmod(a, b)\n")
+    assert r.resolvido and len(r.findings) == 1
+
+
+@pytest.mark.parametrize("each", ["a in ()", "a in nada", "a in (1, 0)"])
+def test_um_each_estragado_nao_e_culpa_do_aluno(each):
+    ex = exercicio("def f(x):\n    return 1 / x\n", PyCase(call="f(a)", each=each))
+    r = corrige(ex, ex.solution)
+    assert r.findings[0].fault is Fault.EXERCISE and not r.resolvido
+
+
 # -- exceptions ---------------------------------------------------------------
 
 RECUSA = exercicio(
@@ -358,7 +439,7 @@ def test_um_exercicio_mal_escrito_e_recusado(mais):
 
 
 @pytest.mark.parametrize("caso", [
-    'cal = "f(1)"', 'call = 3', 'raises = "ValueError"',
+    'cal = "f(1)"', 'call = "f(1)"\neach = "range(3)"', 'each = "n in (1,)"', 'call = 3', 'raises = "ValueError"',
     'call = "f(1)"\nargs = ["1"]', 'files = {"../x" = ""}',
     'files = {"/x" = ""}', 'args = [1]', 'call = "f(1)"\nmessage = true',
 ])
