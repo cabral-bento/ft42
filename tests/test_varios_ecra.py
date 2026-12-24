@@ -22,9 +22,9 @@ import pytest
 
 from ft42 import app, rendu, trabalho
 from ft42.cli import build_parser
-from ft42.core import cex, idioma
+from ft42.core import cex, cpack, idioma, runner
 from ft42.core.progress import Progress
-from ft42.core.varios import SaiDaPasta
+from ft42.core.varios import SaiDaPasta, referencia
 from ft42.core.verdict import Finding, Report, Severity
 from ft42.prova import Prova
 from ft42.ui.screen import Palette, display_width
@@ -67,7 +67,6 @@ def pede_tres(e, starter="") -> cex.CExercise:
 
 def instala(muda=setattr, starter="") -> None:
     """Also run by the process of the pseudo-terminal, before ft42."""
-    muda(cex, "SEM_MOTOR", tuple(f for f in cex.SEM_MOTOR if f != "asked"))
     muda(app.Context, "runner_for", lambda _, e: Corretor(e))
     aplica = app.Context._aplica_lingua
 
@@ -203,7 +202,8 @@ def test_a_volta_inteira_num_terminal(tmp_path):
         base._conn.commit()
     with _processo(tmp_path, "--lang", "pt", "drill", "--review") as s:
         assert s.le(com("falta", "falta", "falta")) and s.vt.rolou == 0
-        assert "first_word.old" in "".join(s.vt.linhas())
+        #: The path is cut where the line ends, and depends on the folder.
+        assert "first_word.old" in "".join(map(str.strip, s.vt.linhas()))
         assert s.linha("1", pronto=com("está", "falta", "falta"))
         assert s.linha(pronto=lambda vt: no_fim(vt) and vt.onde(" ✘ "))
     assert conteudo(onde) == {"lista.c": CERTOS["lista.c"]}
@@ -542,3 +542,46 @@ def test_um_ficheiro_fica_igual_na_pasta_na_base_e_no_ecra(abre_ctx, pasta,
     lado = rendu._comeca_do_zero(e, rendu.resposta(pasta, e))
     assert conteudo(onde) == {"fizzbuzz.old.c": "certo\n", "outro.c": "x"}
     assert lado == onde / "fizzbuzz.old.c"
+
+
+# ===========================================================================
+#  With the grader of ft42
+# ===========================================================================
+
+
+@pytest.mark.skipif(not runner.tool_available("cc"), reason="needs cc")
+def test_com_o_corretor_a_serio(pasta, tmp_path, monkeypatch, capsys):
+    """The files on the disk reach the real grader, and its words come back."""
+    a_serio = {e.id: e for e in cpack.load_exercises(
+        Path(__file__).parent / "dados" / "varios_ficheiros.toml")}
+    lista = dataclasses.replace(a_serio["prova/lista"], id=EID)
+    aplica = app.Context._aplica_lingua
+
+    def com_a_lista(ctx) -> None:
+        ctx._originais = {**ctx._originais, "exame": [
+            lista if e.id == EID else e for e in ctx._originais["exame"]]}
+        aplica(ctx)
+    monkeypatch.setattr(app.Context, "_aplica_lingua", com_a_lista)
+    idioma.define("pt")
+    with app.Context(tmp_path / "p.db", palette=Palette(enabled=False),
+                     lang="pt") as ctx:
+        ctx.progress.record(UM, passed=True, seconds=1.0)
+        textos = referencia(ctx.by_id[EID])
+        onde = rendu.resposta(pasta, ctx.by_id[EID]).parent
+        assert drill(ctx, capsys, "--status")[0] == 0
+        onde.mkdir(parents=True, exist_ok=True)
+        assert rendu.em_subject(pasta)[0] == EID
+
+        for nome in ("lista.c", "soma.c"):
+            (onde / nome).write_text(textos[nome])
+        codigo, saiu = drill(ctx, capsys, "--grade")
+        assert codigo == 1 and "Falta um ficheiro pedido: `lista.h`" in saiu
+
+        (onde / "lista.h").write_text(textos["lista.h"])
+        (onde / "soma.c").write_text('#include "lista.h"\n')
+        codigo, saiu = drill(ctx, capsys, "--grade")
+        assert codigo == 1 and "Nenhum dos teus ficheiros tem `soma`" in saiu
+
+        (onde / "soma.c").write_text(textos["soma.c"])
+        assert drill(ctx, capsys, "--grade")[0] == 0
+        assert tentativas(ctx) == [0, 0, 1]
