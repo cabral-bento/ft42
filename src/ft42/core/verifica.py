@@ -327,7 +327,8 @@ else
     if says 'at .*'; then found=left; elif says early; then found=late; fi
   fi
   for n in $(sed -n 's/^at //p' "$saw" | sort -rnu | head -n 12); do
-    [ $found = left ] || break
+    #: And no longer than this: the command has a time limit too.
+    [ $found = left ] && [ $SECONDS -lt 4 ] || break
     run "$n" /dev/null
     left || found=yes
   done
