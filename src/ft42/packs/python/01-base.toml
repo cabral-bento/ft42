@@ -596,6 +596,10 @@ call = "mediana([7])"
 call = "mediana([-4, 10, 2.5, -4])"
 
 [[exercise.case]]
+call = "mediana(v)"
+each = "v in ([n * 7 % 10 for n in range(t)] for t in range(1, 11))"
+
+[[exercise.case]]
 setup = "v = [3, 1, 2]\nmediana(v)"
 call = "v"
 

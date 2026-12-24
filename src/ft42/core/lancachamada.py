@@ -10,18 +10,26 @@ What it writes on the real stdout, each part after a mark drawn for this run
 - `P n`: statement `n` of the file is about to run. The last one before a dead
   process is the one that killed it;
 - `S`: the file does not compile. `M`: a name that was asked for is missing;
-- `L`: loaded, and the call starts;
-- `R` the value, `E` the exception, `G` a value too big to compare.
+- `C`: the values `each` gives, one list per call;
+- `L`: loaded, and the calls start;
+- `R` the value, `E` the exception, `G` a value too big to compare: one of them
+  per call, in order.
 
 The expected value is never here: the comparison is made outside the box.
 """
+
+import sys
+
+#: `python3 -c` looks for modules in the student's folder first, and there a
+#: `json.py` or `signal.py` of theirs would come in the place of these.
+if sys.path[:1] == [""]:
+    del sys.path[0]
 
 import __future__
 import ast
 import json
 import os
 import signal
-import sys
 import types
 import warnings
 from collections import deque
@@ -36,7 +44,13 @@ AOS_POUCOS = (Iterator, range, deque, type({}.keys()), type({}.values()),
 
 
 class Grande(Exception):
-    """A value that does not fit: endless, inside itself, or just huge."""
+    """A value that does not fit: endless, inside itself, or just huge. Its
+    text is `numero` or `texto` when it is one of those by itself."""
+
+
+def limpo(texto):
+    """Without half characters (`\\ud800`), which no screen can write."""
+    return str.encode(texto, "utf-8", "backslashreplace").decode("utf-8")
 
 
 def arvore(valor, gasta, conta, fundo=0):
@@ -57,17 +71,18 @@ def arvore(valor, gasta, conta, fundo=0):
     if isinstance(valor, bool):
         return ["b", valor]
     if isinstance(valor, int):
-        numero = int.__add__(valor, 0)
-        conta[0] -= numero.bit_length() // 4
-        return ["i", hex(numero)]
+        conta[0] -= int.bit_length(valor) // 4
+        if conta[0] < 0:
+            raise Grande("" if fundo else "numero")
+        return ["i", hex(int.__add__(valor, 0))]
     if isinstance(valor, float):
         return ["f", float.hex(valor)]
     if isinstance(valor, complex):
         return ["c", [float.hex(valor.real), float.hex(valor.imag)]]
     if isinstance(valor, str):
-        conta[0] -= len(valor)
+        conta[0] -= str.__len__(valor)
         if conta[0] < 0:
-            raise Grande
+            raise Grande("" if fundo else "texto")
         return ["s", str.__str__(valor)]
     if isinstance(valor, (bytes, bytearray)):
         conta[0] -= len(valor)
@@ -83,10 +98,10 @@ def arvore(valor, gasta, conta, fundo=0):
     if isinstance(valor, dict):
         return ["d", [filhos(par) for par in dict.items(valor)]]
     if gasta and isinstance(valor, AOS_POUCOS) and not hasattr(valor, "fileno"):
-        return ["g", type(valor).__name__, filhos(valor)]
+        return ["g", limpo(type(valor).__name__), filhos(valor)]
     if isinstance(valor, type):
-        return ["o", valor.__name__, "classe"]
-    return ["o", type(valor).__name__,
+        return ["o", limpo(valor.__name__), "classe"]
+    return ["o", limpo(type(valor).__name__),
             "funcao" if isinstance(valor, (
                 types.FunctionType, types.MethodType, types.BuiltinFunctionType,
             )) else ""]
@@ -117,7 +132,7 @@ class _Argumentos(ast.NodeTransformer):
 def _erro(exc, ficheiro, fase):
     """What there is to say of an exception, without trusting its methods."""
     try:
-        texto = str(exc)[:2000]
+        texto = limpo(str(exc)[:2000])
     except BaseException:
         texto = ""
     linha, passo = None, exc.__traceback__
@@ -127,7 +142,7 @@ def _erro(exc, ficheiro, fase):
         passo = passo.tb_next
     if linha is None and isinstance(exc, SyntaxError):
         linha = exc.lineno
-    return {"nomes": [c.__name__ for c in type(exc).__mro__],
+    return {"nomes": [limpo(c.__name__) for c in type(exc).__mro__],
             "texto": texto, "linha": linha, "fase": fase}
 
 
@@ -155,9 +170,14 @@ def _carrega(ordem, ficheiro, nome, diz):
     except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         diz("S", _erro(exc, ficheiro, "ler"))
         os._exit(0)
+    #: `dataclass` looks for the module by name. An answer called `calendar.py`
+    #: goes by another one, or it would be the `calendar` of the library too.
+    if nome in sys.stdlib_module_names:
+        nome += "__"
     modulo = types.ModuleType(nome)
     modulo.__file__ = ficheiro
-    modulo.__doc__ = ast.get_docstring(corpo)
+    #: `clean` would import `inspect`, and with it half the library.
+    modulo.__doc__ = ast.get_docstring(corpo, clean=False)
     sys.modules[nome] = modulo
     futuro = 0
     for no in corpo.body:
@@ -180,6 +200,39 @@ def _carrega(ordem, ficheiro, nome, diz):
     return modulo, primeiro
 
 
+def _foto(valor):
+    try:
+        return json.dumps(arvore(valor, False, [ORCAMENTO]))
+    except (Grande, RecursionError):
+        return ""
+
+
+def _uma(casa, antes, chamada, conta, ficheiro):
+    """One call, in names of its own: the letter to say, and what goes with it."""
+    recebidos = []
+
+    def guarda(valor):
+        if isinstance(valor, (list, dict, set, bytearray)):
+            recebidos.append((valor, _foto(valor)))
+        return valor
+
+    casa["__guarda"] = guarda
+    fase = "antes"
+    try:
+        exec(antes, casa)
+        fase = "chamada"
+        valor = eval(chamada, casa)
+        dito = "R", {
+            "valor": arvore(valor, True, conta),
+            "mudou": [_foto(v) != de_antes for v, de_antes in recebidos]}
+    except Grande as exc:
+        dito = "G", str(exc)
+    except BaseException as exc:
+        dito = "E", _erro(exc, ficheiro, fase)
+    _escoa()
+    return dito
+
+
 def main():
     ordem, ficheiro = json.loads(sys.argv[1]), sys.argv[2]
     pasta, nome = os.path.split(ficheiro)
@@ -191,7 +244,11 @@ def main():
             dados = dados[os.write(saida, dados):]
 
     warnings.simplefilter("ignore")
-    sys.path[0] = pasta
+    #: An answer called `enum.py` is not the `enum` that `re` needs.
+    if nome[:-3] in sys.stdlib_module_names:
+        sys.path.append(pasta)
+    else:
+        sys.path.insert(0, pasta)
     sys.argv = [ficheiro]
     guardados = [os.dup(fd) for fd in (0, 1, 2)]
     nada = os.open(os.devnull, os.O_RDWR)
@@ -218,38 +275,24 @@ def main():
     #: Only what was asked for: a student's own `list` or `sorted` does not get
     #: into the call.
     casa = {n: modulo.__dict__[n] for n in ordem["nomes"]}
-    recebidos = []
-
-    def guarda(valor):
-        if isinstance(valor, (list, dict, set, bytearray)):
-            recebidos.append((valor, foto(valor)))
-        return valor
-
-    def foto(valor):
-        try:
-            return json.dumps(arvore(valor, False, [ORCAMENTO]))
-        except (Grande, RecursionError):
-            return ""
-
-    casa["__guarda"] = guarda
     chamada = ast.parse(ordem["chamada"], "<call>", "eval")
-    chamada = ast.fix_missing_locations(
-        _Argumentos(set(ordem["nomes"]), "__guarda").visit(chamada))
-    diz("L")
-    fase = "antes"
+    chamada = compile(ast.fix_missing_locations(
+        _Argumentos(set(ordem["nomes"]), "__guarda").visit(chamada)),
+        "<call>", "eval", 0, True)
+    antes = compile(ordem["antes"], "<setup>", "exec", 0, True)
+    nomes, conta = ordem["variam"], [ORCAMENTO]
     try:
-        exec(compile(ordem["antes"], "<setup>", "exec", 0, True), casa)
-        fase = "chamada"
-        valor = eval(compile(chamada, "<call>", "eval", 0, True), casa)
-        dito = "R", {
-            "valor": arvore(valor, True, [ORCAMENTO]),
-            "mudou": [foto(v) != antes for v, antes in recebidos]}
-    except Grande:
-        dito = "G", None
+        valores = eval(ordem["cada"], {}) if nomes else [()]
+        diz("C", [[arvore(v, False, conta) for v in volta]
+                  for volta in valores])
     except BaseException as exc:
-        dito = "E", _erro(exc, ficheiro, fase)
-    _escoa()
-    diz(*dito)
+        diz("L")
+        diz("E", _erro(exc, ficheiro, "each"))
+        os._exit(0)
+    diz("L")
+    for volta in valores:
+        diz(*_uma({**casa, **dict(zip(nomes, volta))}, antes, chamada, conta,
+                  ficheiro))
     #: Not `sys.exit`: a thread or an `atexit` of the student's stays out.
     os._exit(0)
 

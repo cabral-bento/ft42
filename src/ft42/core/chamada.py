@@ -47,7 +47,7 @@ import re
 import secrets
 import shlex
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -134,6 +134,55 @@ def verifica_caso(signature: str, call: str, setup: str) -> None:
             f"the case {call!r} uses nothing the 'signature' asks for"))
 
 
+@lru_cache(maxsize=512)
+def variam(each: str) -> list[str]:
+    """The names in `a in range(3) for b in (1, 4)`: `a` and `b`."""
+    if not each.strip():
+        return []
+    try:
+        no = ast.parse(f"[0 for {each.strip()}]", mode="eval").body
+    except (SyntaxError, ValueError):
+        no = None
+    if not isinstance(no, ast.ListComp):
+        raise ValueError(L(
+            f"'each' escreve-se como `n in range(5)`: {each!r}",
+            f"'each' is written like `n in range(5)`: {each!r}"))
+    return list(dict.fromkeys(
+        n.id for g in no.generators for n in ast.walk(g.target)
+        if isinstance(n, ast.Name)))
+
+
+def _lista(each: str) -> str:
+    nomes = variam(each)
+    return f"[({', '.join(nomes)},) for {each.strip()}]" if nomes else ""
+
+
+def com_valores(texto: str, each: str, valores: list) -> str:
+    """`dividir(a, b)` as `dividir(0, 21)`: what the student can type."""
+    dito = {nome: mostra(v) for nome, v in zip(variam(each), valores)
+            if comparavel(v)}
+    if not dito:
+        return texto
+    texto = texto.strip()
+    linhas = [linha.encode() for linha in texto.splitlines()]
+    arvore = ast.parse(texto)
+    #: `n ** 2` with -3 is `(-3) ** 2`; in `f(n)`, `f(-3)` is enough.
+    em_conta = {id(filho) for no in ast.walk(arvore) if isinstance(
+        no, (ast.BinOp, ast.UnaryOp, ast.Attribute, ast.Subscript))
+        for filho in ast.iter_child_nodes(no)}
+    nos = [n for n in ast.walk(arvore) if isinstance(n, ast.Name)
+           and isinstance(n.ctx, ast.Load) and n.id in dito]
+    #: From the end, so that the places of the others do not move.
+    for no in sorted(nos, key=lambda n: (n.lineno, n.col_offset), reverse=True):
+        linha = linhas[no.lineno - 1]
+        valor = dito[no.id]
+        if id(no) in em_conta and valor[0] == "-":
+            valor = f"({valor})"
+        linhas[no.lineno - 1] = (linha[:no.col_offset] + valor.encode()
+                                 + linha[no.end_col_offset:])
+    return "\n".join(linha.decode() for linha in linhas)
+
+
 def tipos_pedidos(signature: str, call: str) -> frozenset[str]:
     """The types the signature promises for this call, in lower case.
 
@@ -163,6 +212,8 @@ class Visto:
     result: runner.Result
     """The run, with only what the call itself wrote on the stdout."""
     carregou: bool = True
+    valores: list = field(default_factory=list)
+    """What `each` gave to its names in this call."""
 
     @property
     def morreu(self) -> bool:
@@ -178,8 +229,10 @@ class Lancador:
         self.so_definicoes = False
 
     def chama(self, corre: Callable[[str], runner.Result],
-              nomes: Sequence[str], call: str, setup: str) -> Visto:
-        """One call; `corre` runs a shell line with the file already in place.
+              nomes: Sequence[str], call: str, setup: str,
+              each: str = "") -> list[Visto]:
+        """The calls of one case, in one run: one, or as many as `each` gives.
+        `corre` runs a shell line with the file already in place.
 
         If the file died while being read, once more without the statement that
         killed it: a loose `os._exit(0)` or a loop without end says nothing of
@@ -188,14 +241,15 @@ class Lancador:
         while True:
             marca = secrets.token_hex(12)
             ordem = {"marca": marca, "nomes": list(nomes), "antes": setup,
-                     "chamada": call.strip(), "salta": self.salta,
+                     "chamada": call.strip(), "variam": variam(each),
+                     "cada": _lista(each), "salta": self.salta,
                      "so_definicoes": self.so_definicoes,
                      "prazo": PRAZO_DE_LER}
-            visto, ultima = _le(corre(
+            vistos, ultima = _le(corre(
                 f"exec python3 -c {shlex.quote(_lancador())} "
                 f"{shlex.quote(json.dumps(ordem))}"), marca)
-            if visto.carregou or ultima is None or self.so_definicoes:
-                return visto
+            if vistos[0].carregou or ultima is None or self.so_definicoes:
+                return vistos
             self.salta.append(ultima)
             self.so_definicoes = len(self.salta) > SALTOS
 
@@ -205,25 +259,43 @@ def _lancador() -> str:
     return Path(__file__).with_name("lancachamada.py").read_text("utf-8")
 
 
-def _le(result: runner.Result, marca: str) -> tuple[Visto, int | None]:
-    """The parts between the marks, and the last statement that started."""
-    pedacos = result.stdout.split(marca)
+def _le(result: runner.Result, marca: str) -> tuple[list[Visto], int | None]:
+    """What came of each call, and the last statement of the file that started.
+
+    A program that died has one more at the end, without a letter: the call it
+    was in.
+    """
     ditos: dict[str, Any] = {}
+    vistos: list[Visto] = []
     escrito = ""
+    def quem() -> list:
+        voltas = ditos.get("C") or []
+        return voltas[len(vistos)] if len(vistos) < len(voltas) else []
+
     #: What is between two marks is ours; what is outside, the student's.
-    for i, pedaco in enumerate(pedacos):
+    for i, pedaco in enumerate(result.stdout.split(marca)):
         if i % 2 == 0:
             if "L" in ditos:
                 escrito += pedaco
             continue
+        letra = pedaco[:1]
         try:
-            ditos[pedaco[:1]] = json.loads(pedaco[1:])
+            dados = json.loads(pedaco[1:])
         except (ValueError, RecursionError):
-            pass
-    letra = next((c for c in "REGMS" if c in ditos), "")
-    carregou = bool(letra) or "L" in ditos
-    return (Visto(letra, ditos.get(letra), replace(result, stdout=escrito),
-                  carregou), ditos.get("P"))
+            continue
+        if letra in ("R", "E", "G", "M", "S"):
+            #: This one ended, whatever happened to the program afterwards.
+            vistos.append(Visto(letra, dados, replace(
+                result, status=0, signal_name=None, excedeu=False,
+                stdout=escrito), valores=quem()))
+            escrito = ""
+        else:
+            ditos[letra] = dados
+    carregou = bool(vistos) or "L" in ditos
+    if len(vistos) < len(ditos.get("C") or [None]):
+        vistos.append(Visto("", None, replace(result, stdout=escrito),
+                            carregou, quem()))
+    return vistos, ditos.get("P")
 
 
 # ---------------------------------------------------------------------------
@@ -269,9 +341,11 @@ def _numeros(a: list, b: list, pede: frozenset[str]) -> str | None:
     if a[0] == b[0]:
         return None if _perto(x, y) else ""
     #: An int against a float. Above 2**53 a float skips whole numbers, and
-    #: «close» would accept a wrong one.
+    #: where an int is expected «close» would accept a wrong one. Where a float
+    #: is, `10**23` is `1e23`.
     try:
-        igual = _perto(float(x), float(y)) if abs(x) < 2 ** 53 else x == y
+        igual = (_perto(float(x), float(y))
+                 if a[0] == "f" or abs(x) < 2 ** 53 else x == y)
     except OverflowError:
         igual = False
     if not igual:
@@ -321,36 +395,56 @@ def _casam(a: list, b: list, pede: frozenset[str]) -> bool:
     """Sets, and the pairs of dictionaries: the same ones, in any order."""
     if len(a) != len(b):
         return False
-    faltam = {json.dumps(x): x for x in a}
-    sobram = [y for y in b if faltam.pop(json.dumps(y), None) is None]
-    #: What is left is written differently: `1` and `1.0`, or a sum of floats.
-    #: Few, in an honest answer; the rest is not worth minutes of comparing.
+    faltam: dict[tuple, list] = {}
+    for x in a:
+        faltam.setdefault(_chave(x), []).append(x)
+    sobram = []
+    for y in b:
+        iguais = faltam.get(_chave(y), [])
+        i = next((i for i, x in enumerate(iguais) if _mesmo(x, y, pede)), None)
+        if i is None:
+            sobram.append(y)
+        else:
+            del iguais[i]
+    resto = [x for iguais in faltam.values() for x in iguais]
+    #: What is left fell on the other side of a rounding. Few, in an honest
+    #: answer; the rest is not worth minutes of comparing.
     if len(sobram) > 300:
-        return _em_ordem(list(faltam.values()), sobram, pede)
+        return all(_mesmo(x, y, pede) for x, y in zip(
+            sorted(resto, key=_chave), sorted(sobram, key=_chave)))
     for y in sobram:
-        chave = next((k for k, x in faltam.items()
-                      if _mesmo(x, y, pede)), None)
-        if chave is None:
+        i = next((i for i, x in enumerate(resto) if _mesmo(x, y, pede)), None)
+        if i is None:
             return False
-        del faltam[chave]
+        del resto[i]
     return True
+
+
+def _chave(arvore: list) -> tuple:
+    """The same for two values that may be the same, whatever the order of the
+    sets inside, and with an order of its own between any two."""
+    if isinstance(arvore[0], list):   # a pair of a dictionary
+        return tuple(_chave(x) for x in arvore)
+    tipo = arvore[0]
+    if tipo in "if":
+        numero = _numero(arvore)
+        if tipo == "f":
+            #: NaN is not even equal to itself.
+            numero = (math.inf if math.isnan(numero)
+                      else 0.0 if abs(numero) < 1e-12
+                      else float(f"{numero:.12g}"))
+        return (0, numero)
+    if tipo in "ltg":
+        return (1, "l", tuple(_chave(x) for x in arvore[-1]))
+    if tipo in "Sd":
+        return (1, tipo, tuple(sorted(_chave(x) for x in arvore[1])))
+    return (1, tipo, tuple(str(x) for x in arvore[1:]))
 
 
 def _mesmo(x: list, y: list, pede: frozenset[str]) -> bool:
     if isinstance(x[0], list):   # a pair of a dictionary
         return all(compara(p, q, pede) is None for p, q in zip(x, y))
     return compara(x, y, pede) is None
-
-
-def _em_ordem(a: list, b: list, pede: frozenset[str]) -> bool:
-    """Many left: side by side, sorted by what they show."""
-    def chave(coisa: list) -> tuple:
-        cabeca = coisa[0] if isinstance(coisa[0], list) else coisa
-        if cabeca[0] in "if":
-            return (0, _numero(cabeca), "")
-        return (1, 0, json.dumps(cabeca))
-    return all(_mesmo(x, y, pede)
-               for x, y in zip(sorted(a, key=chave), sorted(b, key=chave)))
 
 
 _COMO_SE_DIZ = {
@@ -561,7 +655,9 @@ def falta(signature: str, dados: dict, answer: str, ficheiro: str) -> Finding:
 
 def _onde_ficou(nome: str, e_classe: bool, answer: str,
                 erro: dict | None) -> str:
-    arvore = ast.parse(answer)
+    from .pyex import _le as le_python
+
+    arvore = le_python(answer)
     tipos = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
     a_margem = [n for n in arvore.body if isinstance(n, tipos)]
     if any(isinstance(n, tipos) and n.name == nome for n in ast.walk(arvore)) \
@@ -719,8 +815,29 @@ def acabou_o_programa(call: str, setup: str) -> Finding:
         evidence=_antes(setup))
 
 
-def grande_demais(call: str) -> Finding:
+def grande_demais(call: str, motivo: str) -> Finding:
     chamada = titulo_da_chamada(call)
+    if motivo in ("numero", "texto"):
+        coisa, porque = {
+            "numero": (L("um número", "a number", "un nombre"),
+                       L("Tem mais de um milhão de algarismos.",
+                         "It has over a million digits.",
+                         "Il a plus d'un million de chiffres.")),
+            "texto": (L("um texto", "a text", "un texte"),
+                      L("Tem mais de um milhão de letras.",
+                        "It has over a million letters.",
+                        "Il a plus d'un million de lettres.")),
+        }[motivo]
+        return Finding(
+            severity=Severity.FAIL,
+            title=L(f"{chamada} devolveu {coisa} grande demais",
+                    f"{chamada} returned {coisa} that is too big",
+                    f"{chamada} a renvoyé {coisa} trop grand"),
+            why=porque,
+            fix=L("Confirma a conta, e quantas vezes o ciclo a repete.",
+                  "Check the calculation, and how often the loop repeats it.",
+                  "Vérifie le calcul, et combien de fois la boucle le "
+                  "répète."))
     return Finding(
         severity=Severity.FAIL,
         title=L(f"{chamada} devolveu um valor que não acaba",

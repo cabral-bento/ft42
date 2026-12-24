@@ -750,6 +750,15 @@ setup = "c = Conta(10)\nc.retirar(10)"
 call = "str(c)"
 
 [[exercise.case]]
+setup = "a = Conta(10)\nb = Conta()\na.depositar(5)\nb.depositar(1)"
+call = "[str(a), str(b)]"
+
+[[exercise.case]]
+setup = "c = Conta(500)\nc.retirar(n)\nc.depositar(2 * n)"
+call = "str(c)"
+each = "n in range(1, 30)"
+
+[[exercise.case]]
 call = "Conta(10).retirar(11)"
 raises = "SaldoInsuficiente"
 

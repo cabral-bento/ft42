@@ -220,6 +220,16 @@ raises = "ValueError"
 message = true
 
 [[exercise.case]]
+call = "nota(n)"
+each = "n in range(21)"
+
+[[exercise.case]]
+call = "nota(n)"
+each = "n in (*range(21, 60), *range(-30, 0), 1000)"
+raises = "ValueError"
+message = true
+
+[[exercise.case]]
 stdin = """
 15
 """
