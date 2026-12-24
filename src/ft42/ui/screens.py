@@ -1454,7 +1454,7 @@ class Exercise(nav.Base):
                     "Este exercício ainda não tem página associada.",
                     "This exercise has no library page yet.",
                     "Cet exercice n'a pas encore de page associée."))
-            return nav.push(LibraryPage(cid))
+            return nav.push(LibraryPage(cid, de_exercicio=True))
 
         if action is keys.Act.HINT:
             return self._pista(ctx)

@@ -225,10 +225,9 @@ def paginas(vistos) -> list[str]:
     lambda: screens.Track("shell", "shell"),
     lambda: screens.Track("make", "makefile"),
     lambda: screens.Track("python", "python"),
-    lambda: screens.EcraRank("02")._lista, screens.LibraryIndex,
+    lambda: screens.EcraRank("02")._lista,
     screens.Percurso, lambda: screens.Search("make")],
-    ids=["shell", "make", "python", "rank", "biblioteca", "percurso",
-         "procura"])
+    ids=["shell", "make", "python", "rank", "percurso", "procura"])
 def test_um_toque_uma_pagina(abre_ctx, ecra, rows):
     ctx = abre_ctx()
     ecra = ecra()

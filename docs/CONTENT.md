@@ -48,6 +48,9 @@ exercise that leaves goes to `arquivados` in the same file: it is still loaded, 
 whoever solved it keeps it. The tracks themselves are the table in
 `src/ft42/core/trilhos.py`.
 
+A new page goes in one of the 11 subjects of `src/ft42/packs/ordem/biblioteca.toml`, 10
+pages at most in each. The `grupo` of a theme is the number of its subject there.
+
 Hence the choice of **broad concepts**: 12 for all of Python instead of 26. Fewer
 pages, each with more substance — which is exactly what a well-made man page is.
 

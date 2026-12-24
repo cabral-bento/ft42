@@ -7,6 +7,7 @@ it always did, in `screens.Track`: `do_trilho` is who knows which of the two.
 from __future__ import annotations
 
 from . import keys, nav
+from .biblioteca import EcraAssunto
 from .keys import Act
 from .screen import Canvas, display_width, pad, truncate
 from .screens import Track, abre
@@ -122,7 +123,14 @@ class UmTema(Track):
         self.partes: dict[tuple[str, ...], str] = {}
 
     def extra_keys(self):
-        return (keys.Key("", Act.DEFAULT, "tecla.continuar"),)
+        return (keys.Key("", Act.DEFAULT, "tecla.continuar"),
+                keys.tecla(Act.LIBRARY, "tecla.ler_sobre"))
+
+    def on_key(self, ctx, action):
+        if action is Act.LIBRARY:
+            return nav.push(EcraAssunto(
+                ctx.library.assuntos[self.tema.grupo - 1]))
+        return super().on_key(ctx, action)
 
     def _itens(self, ctx) -> list:
         feitos = ctx.progress.tried(solved=True)

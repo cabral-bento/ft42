@@ -1,0 +1,102 @@
+# The subjects of the library (src/ft42/core/library.py), in the order they are
+# shown. The `grupo` of a theme, in the files beside this one, is the number of a
+# subject here, counting from 1. A page is in one subject, by the id of its concept,
+# and a subject has 10 at most: what is on one screen.
+
+[[assunto]]
+pt = "Terminal e ficheiros"
+en = "Terminal and files"
+fr = "Terminal et fichiers"
+paginas = [
+    "terminal", "ajuda", "caminhos", "navegar", "criar-apagar", "editor",
+    "ver-ficheiros", "permissoes", "glob", "shell-ficheiros",
+]
+
+[[assunto]]
+pt = "Texto e pipes"
+en = "Text and pipes"
+fr = "Texte et pipes"
+paginas = [
+    "redireccao", "pipe", "procurar", "shell-filtros", "shell-sed-awk",
+]
+
+[[assunto]]
+pt = "Guiões de shell"
+en = "Shell scripts"
+fr = "Scripts shell"
+paginas = [
+    "variavel-shell", "script-shell", "shell-guiao", "shell-robusto",
+]
+
+[[assunto]]
+pt = "Make: regras"
+en = "Make: rules"
+fr = "Make : règles"
+paginas = [
+    "make-alvo", "make-dependencia", "make-objetos", "make-phony",
+    "make-limpeza", "make-automaticas", "make-padrao", "makefile-variaveis",
+]
+
+[[assunto]]
+pt = "Make: projeto"
+en = "Make: projects"
+fr = "Make : projets"
+paginas = [
+    "makefile", "make-recursivo", "make-funcoes", "make-condicionais",
+    "make-avancado", "make-projeto",
+]
+
+[[assunto]]
+pt = "C: primeiros programas"
+en = "C: first programs"
+fr = "C : premiers programmes"
+paginas = [
+    "compilar", "main", "tipos", "operadores", "condicao", "ciclo",
+    "funcao", "escopo", "recursao", "write",
+]
+
+[[assunto]]
+pt = "C: texto e arrays"
+en = "C: text and arrays"
+fr = "C : texte et tableaux"
+paginas = [
+    "array", "ascii", "string", "argumentos", "parsing",
+]
+
+[[assunto]]
+pt = "C: ponteiros e memória"
+en = "C: pointers and memory"
+fr = "C : pointeurs et mémoire"
+paginas = [
+    "ponteiro", "aritmetica-ponteiros", "ponteiro-funcao",
+    "ponteiro-ponteiro", "stack-heap", "malloc", "leak", "struct",
+    "lista-ligada",
+]
+
+[[assunto]]
+pt = "C: ficheiros e projeto"
+en = "C: files and projects"
+fr = "C : fichiers et projets"
+paginas = [
+    "fd", "ler-ficheiro", "variavel-estatica", "header",
+    "biblioteca-estatica",
+]
+
+[[assunto]]
+pt = "Python: linguagem"
+en = "Python: the language"
+fr = "Python : le langage"
+paginas = [
+    "python-base", "python-tipos", "python-controlo", "python-strings",
+    "python-colecoes", "python-compreensoes", "python-funcoes",
+]
+
+[[assunto]]
+pt = "Python: programas"
+en = "Python: programs"
+fr = "Python : programmes"
+paginas = [
+    "python-ficheiros", "python-excecoes", "python-classes",
+    "python-modulos", "python-ambiente", "python-testes",
+    "python-concorrencia",
+]

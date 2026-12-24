@@ -1,4 +1,4 @@
-"""The library: a concept, its page, and the index of all pages.
+"""The library: a concept, its page, and the subjects the pages are in.
 
 `screens.py` exports these screens too. What they need from it is imported when
 they run, because it imports this file.
@@ -6,11 +6,12 @@ they run, because it imports this file.
 
 from __future__ import annotations
 
+from ..core import ranks
 from ..core.idioma import L
+from ..core.trilhos import TRILHOS
 from . import keys, nav
 from .keys import LETRAS, Act
-from .paginate import Page
-from .screen import Canvas
+from .screen import Canvas, display_width, pad
 
 
 def _sem_biblioteca(ctx) -> str:
@@ -33,6 +34,11 @@ def _so_fora_do_exame(ctx) -> nav.Step:
     """
     porque = _sem_biblioteca(ctx)
     return nav.Step(nav.Outcome.POP, message=porque) if porque else nav.STAY
+
+
+def _ensinam(ctx, conceito: str) -> list:
+    """The exercises that teach it, in the order of study."""
+    return [e for e in ctx.exercises if conceito in e.teaches]
 
 
 class ConceptScreen(nav.Base):
@@ -94,7 +100,7 @@ class ConceptScreen(nav.Base):
                     canvas.raw(f"  {ctx.palette.grey('→')} "
                                f"{ctx.curriculum.concepts[step].name}")
 
-        exercises = [e for e in ctx.exercises if self.concept_id in e.teaches]
+        exercises = _ensinam(ctx, self.concept_id)
         if exercises:
             canvas.blank().label(L("exercícios que o ensinam",
                                    "exercises that teach it",
@@ -132,16 +138,29 @@ class ConceptScreen(nav.Base):
 
 
 class LibraryPage(nav.Base):
-    """A library page."""
+    """A library page, and from it to the exercises that teach it."""
 
-    def __init__(self, concept: str) -> None:
+    def __init__(self, concept: str, de_exercicio: bool = False) -> None:
         self.concept = concept
         self.crumb = concept
+        self.de_exercicio = de_exercicio
+        """Opened from an exercise: that one is what there is to go on with."""
+        self.treino = ""
+        """What enter does, for the bar."""
 
     def entra(self, ctx) -> nav.Step:
         page = ctx.page_for(self.concept)
         self.crumb = page.title if page else self.concept
+        exercicios = _ensinam(ctx, self.concept)
+        feitos = ctx.progress.tried(solved=True)
+        self.treino = "" if self.de_exercicio or page is None else ctx.t(
+            "tecla.treinar_isto" if exercicios else "tecla.sem_treino",
+            feitos=sum(e.id in feitos for e in exercicios),
+            total=len(exercicios))
         return _so_fora_do_exame(ctx)
+
+    def extra_keys(self):
+        return (keys.Key("", Act.DEFAULT, self.treino),) if self.treino else ()
 
     def draw(self, ctx, canvas: Canvas) -> None:
         page = ctx.page_for(self.concept)
@@ -170,16 +189,83 @@ class LibraryPage(nav.Base):
         canvas.text(page.body, indent=" ")
 
     def on_key(self, ctx, action):
-        return nav.STAY
+        if action is not Act.DEFAULT:
+            return nav.STAY
+        if self.de_exercicio:
+            volta = LETRAS[Act.BACK]
+            return nav.stay(L(
+                f"Vieste de um exercício: **{volta}** volta a ele.",
+                f"You came from an exercise: **{volta}** goes back to it.",
+                f"Tu viens d'un exercice : **{volta}** y retourne."))
+        exercicios = _ensinam(ctx, self.concept)
+        return self._treina(ctx, exercicios) if exercicios \
+            else self._abre_o_tema(ctx)
+
+    def _treina(self, ctx, exercicios: list) -> nav.Step:
+        from .screens import abre
+
+        feitos = ctx.progress.tried(solved=True)
+        por_fazer = [e for e in exercicios if e.id not in feitos]
+        if not por_fazer:
+            return nav.stay(L(
+                "Já resolveste todos os exercícios que ensinam isto.",
+                "You have solved every exercise that teaches this.",
+                "Tu as résolu tous les exercices qui enseignent ceci."))
+        fila = tuple(e.id for e in exercicios)
+        #: After the last one it starts again, from the first.
+        seguinte = ctx.next_after(exercicios[-1], fila)
+        return nav.push(abre(
+            ctx, seguinte if seguinte in por_fazer else por_fazer[0],
+            fila=fila))
+
+    def _abre_o_tema(self, ctx) -> nav.Step:
+        """The first theme of the same subject."""
+        from .temas import UmTema
+
+        grupo = next((n for n, a in enumerate(ctx.library.assuntos, 1)
+                      if self.concept in a.paginas), 0)
+        for nome in (*(t.nome for t in TRILHOS), ranks.lista("01")):
+            for tema in ctx.temas(nome):
+                if tema.grupo == grupo:
+                    return nav.Step(
+                        nav.Outcome.PUSH, UmTema(nome, tema), L(
+                            "A página não tem exercícios. Este tema é do "
+                            "mesmo assunto.",
+                            "The page has no exercises. This theme is of the "
+                            "same subject.",
+                            "La page n'a pas d'exercice. Ce thème est du même "
+                            "sujet."))
+        return nav.stay(L("Esta página não tem exercícios.",
+                          "This page has no exercises.",
+                          "Cette page n'a pas d'exercice."))
+
+
+def _lista(ctx, canvas: Canvas, cabeca: str, coluna: str,
+           linhas: list[tuple[bool, str, str]]) -> bool:
+    """Numbered names, whether each one is known already, and a count under
+    `coluna`. Returns whether the counts are there: they go when they would
+    cut a name."""
+    nomes = max((display_width(nome) for _, nome, _ in linhas), default=0)
+    nomes = max(nomes, display_width(cabeca) - 7)
+    margem = 6 + len(str(len(linhas)))
+    com_conta = margem + nomes + 2 + display_width(coluna) <= canvas.width
+    canvas.raw(ctx.palette.grey(
+        pad(f" {cabeca.upper()}", margem + nomes + 2) + coluna
+        if com_conta else f" {cabeca.upper()}"))
+    canvas.rows([
+        (ctx.palette.green(ctx.tema.marca_feito) if sabe
+         else ctx.palette.grey(ctx.tema.marca_por_fazer), str(n),
+         pad(nome, nomes) + "  " + ctx.palette.grey(
+             pad(conta, display_width(coluna), "right"))
+         if com_conta else nome)
+        for n, (sabe, nome, conta) in enumerate(linhas, 1)])
+    return com_conta
 
 
 class LibraryIndex(nav.Base):
-    """The library, navigable by the concept ladder."""
+    """The library: its subjects, all in sight."""
 
     crumb = "crumb.biblioteca"
-
-    def __init__(self) -> None:
-        self.page: Page | None = None
 
     def entra(self, ctx) -> nav.Step:
         return _so_fora_do_exame(ctx)
@@ -196,28 +282,9 @@ class LibraryIndex(nav.Base):
                  f"Tu es déjà dans la bibliothèque. La langue se change dans "
                  f"le menu (**{menu}**), dans *{lingua}*.")
 
-    def paginated(self) -> bool:
-        return self.page.many if self.page else False
-
-    def _pagina(self, ctx) -> Page:
-        nivel = {cid: c.level for cid, c in ctx.curriculum.concepts.items()}
-        return Page(self._items(ctx), altura=lambda cid, acima: 1 + (
-            acima is None or nivel[acima] != nivel[cid]))
-
-    def _items(self, ctx) -> list:
-        return [
-            cid for cid in ctx.curriculum.concept_order()
-            if ctx.library.has(cid)
-        ]
-
     def draw(self, ctx, canvas: Canvas) -> None:
-        from .screens import nivel_rotulo
-
-        if self.page is None:
-            self.page = self._pagina(ctx)
-
         from ..core.library import LANG_NAMES
-        feitas, total = ctx.library.coverage(self._items(ctx))[ctx.lang]
+        feitas, total = ctx.library.coverage(ctx.library.concepts)[ctx.lang]
         #: Three segments on a single line overflowed in a narrow terminal.
         #: They join while they fit, and what does not fit drops to the next
         #: line — instead of running off the margin and misaligning the rest.
@@ -225,36 +292,63 @@ class LibraryIndex(nav.Base):
             L("língua", "language", "langue")
             + f": **{LANG_NAMES.get(ctx.lang, ctx.lang)}**",
             f"{feitas}/{total} " + L("traduzidas", "translated", "traduites"),
-            self.page.caption,
         ])
-        canvas.blank()
-
-        rows = []
-        level = None
-        for number, cid in enumerate(self.page.visible, 1):
-            concept = ctx.curriculum.concepts[cid]
-            if concept.level != level:
-                level = concept.level
-                rows.append(("", "", ctx.palette.grey(
-                    L("— nível", "— level", "— niveau")
-                    + f" {level.value}, {nivel_rotulo(level)}")))
-            mark = (ctx.palette.green("✔") if cid in ctx.learner.mastered
-                    else ctx.palette.grey("·"))
-            rows.append((mark, str(number), concept.name))
-        canvas.rows(rows)
+        if not ctx.message:
+            canvas.blank()
+        _lista(ctx, canvas, L("sobre o que queres ler",
+                              "what do you want to read about",
+                              "sur quoi veux-tu lire"),
+               L("páginas", "pages", "pages"),
+               [(ctx.learner.mastered.issuperset(a.paginas), a.nome,
+                 str(len(a.paginas))) for a in ctx.library.assuntos])
+        procura = f"**{LETRAS[Act.SEARCH]}malloc**"
+        canvas.text(L(f"Não sabes em que assunto está? Escreve {procura}.",
+                      f"Not sure which subject it is in? Type {procura}.",
+                      f"Tu ne sais pas dans quel sujet ? Écris {procura}."))
 
     def on_key(self, ctx, action):
-        if self.page is None:
-            self.page = self._pagina(ctx)
         if isinstance(action, int):
-            cid = self.page.pick(action)
-            if cid is None:
-                return nav.stay(L("Esse número não está nesta página.", "That number is not on this page.", "Ce numéro n'est pas sur cette page."))
-            return nav.push(LibraryPage(cid))
-        if action is keys.Act.NEXT_PAGE:
-            self.page.next()
-            return nav.STAY
-        if action is keys.Act.PREV_PAGE:
-            self.page.prev()
-            return nav.STAY
+            if not 0 < action <= len(ctx.library.assuntos):
+                return nav.stay(ctx.t("lingua.fora"))
+            return nav.push(EcraAssunto(ctx.library.assuntos[action - 1]))
+        return nav.STAY
+
+
+class EcraAssunto(nav.Base):
+    """The pages of a subject, and how much of each was practised."""
+
+    def __init__(self, assunto) -> None:
+        self.assunto = assunto
+        self.crumb = assunto.nome
+
+    def entra(self, ctx) -> nav.Step:
+        return _so_fora_do_exame(ctx)
+
+    def outra_tecla(self, ctx, letra: str) -> str:
+        return LibraryIndex().outra_tecla(ctx, letra)
+
+    def draw(self, ctx, canvas: Canvas) -> None:
+        feitos = ctx.progress.tried(solved=True)
+        linhas = []
+        for cid in self.assunto.paginas:
+            ids = [e.id for e in _ensinam(ctx, cid)]
+            linhas.append((
+                cid in ctx.learner.mastered, ctx.page_for(cid).title,
+                f"{sum(i in feitos for i in ids)}/{len(ids)}" if ids else "—"))
+        com_conta = _lista(
+            ctx, canvas, L("páginas", "pages", "pages"),
+            L("exercícios", "exercises", "exercices"),
+            linhas)
+        canvas.blank()
+        canvas.segments([
+            f"*{ctx.tema.marca_feito} "
+            + L("já sabes", "you know it", "tu connais") + "*",
+            L("*— sem exercícios*", "*— no exercises*", "*— sans exercice*")
+            if com_conta else ""])
+
+    def on_key(self, ctx, action):
+        if isinstance(action, int):
+            if not 0 < action <= len(self.assunto.paginas):
+                return nav.stay(ctx.t("lingua.fora"))
+            return nav.push(LibraryPage(self.assunto.paginas[action - 1]))
         return nav.STAY
