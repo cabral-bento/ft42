@@ -255,12 +255,15 @@ rm -rf "$hook" "$saw" "$tmp"
 
 #: Whether it was the `trap` that cleaned. The script runs to its end: if there is
 #: something to clean when its `trap` on `EXIT` starts, and nothing after it, that
-#: is proof. Without it, somebody cleaned by hand before: it runs again, and is
-#: stopped at the last command that still found something, when all that the
-#: `trap` may need is written. Stopping any sooner fails right scripts.
+#: is proof. Without it, somebody cleaned by hand before. Then it runs again, and
+#: is stopped at each command that found something: one where the `trap` cleans is
+#: enough, for in the others it may lack what it needs, or be halfway through
+#: itself. Only a `trap` that never cleans fails.
 #:
-#: The `trap` of the student goes through a function, that puts a note of ours
-#: before it. The `set +e` is so that the note keeps `$?`.
+#: A note of ours goes before the command of the student's `trap`: through a
+#: function with that name, for one in the last line, and before each command for
+#: whoever went round it (`builtin trap`, `set -o posix`); that one, being seen
+#: late, is not failed for lack of proof. The `set +e` keeps `$?` for it.
 _ESPREITA_TRAP = """hook=$(mktemp) saw=$(mktemp) tmp=$(mktemp -d)
 cat > "$hook" <<'FT42'
 unset BASH_ENV
@@ -272,20 +275,25 @@ _ft42_ends() {{
   if _ft42_dirty; then echo cleaning >> "$_ft42_saw"; fi
   return "$_ft42_c"
 }}
+_ft42_wrap() {{
+  local from=$1
+  eval "set -- $(builtin trap -p EXIT)"
+  if [[ -n ${{3-}} && $3 != '_ft42_c=$?; set +e; _ft42_ends'* ]]; then
+    echo "$from" >> "$_ft42_saw"
+    builtin trap '_ft42_c=$?; set +e; _ft42_ends'$'\n'"$3" EXIT
+  fi
+}}
 trap() {{
   local _ft42_c=0
   _ft42_off=1
   builtin trap "$@" || _ft42_c=$?
-  eval "set -- $(builtin trap -p EXIT)"
-  if [[ -n ${{3-}} && $3 != '_ft42_c=$?; set +e; _ft42_ends'* ]]; then
-    echo trap >> "$_ft42_saw"
-    builtin trap '_ft42_c=$?; set +e; _ft42_ends'$'\n'"$3" EXIT
-  fi
+  _ft42_wrap trap
   _ft42_off=
   return "$_ft42_c"
 }}
 _ft42() {{
-  if [[ -n $_ft42_off || $BASH_SUBSHELL != 0 ]]; then return 0; fi
+  if [[ -n $_ft42_off ]]; then return 0; fi
+  _ft42_wrap round
   _ft42_n=$((_ft42_n + 1))
   if [[ $_ft42_n == "$_ft42_stop" ]]; then
     builtin trap - DEBUG
@@ -303,21 +311,30 @@ file=$PWD/{file}
 [ {file} = . ] && file=
 run() {{
   [ -z "$file" ] || rm -f "$file"
-  _ft42_saw=$saw _ft42_file=$file _ft42_tmp=$tmp _ft42_stop=$1 TMPDIR=$tmp \
+  rm -rf "$tmp"; mkdir "$tmp"
+  _ft42_saw=$2 _ft42_file=$file _ft42_tmp=$tmp _ft42_stop=$1 TMPDIR=$tmp \
     BASH_ENV=$hook bash -T {options} ./{script} </dev/null >/dev/null 2>&1
 }}
 left() {{ [ -n "$file" ] && [ -e "$file" ] || [ -n "$(ls -A "$tmp")" ]; }}
-run 0
-last=$(sed -n 's/^at //p' "$saw" | tail -n 1)
-if ! grep -q trap "$saw"; then echo no
+says() {{ grep -qx "$1" "$saw"; }}
+run 0 "$saw"
+if ! says trap && ! says round; then echo no
 elif left; then echo left
-elif grep -q cleaning "$saw"; then echo yes
-elif [ -n "$last" ]; then
-  run "$last"
-  if left; then echo left; else echo yes; fi
-elif grep -q early "$saw"; then echo late
-else echo yes; fi
+elif says cleaning; then echo yes
+else
+  found=yes
+  if ! says round; then
+    if says 'at .*'; then found=left; elif says early; then found=late; fi
+  fi
+  for n in $(sed -n 's/^at //p' "$saw" | sort -rnu | head -n 12); do
+    [ $found = left ] || break
+    run "$n" /dev/null
+    left || found=yes
+  done
+  echo $found
+fi
 rm -rf "$hook" "$saw" "$tmp"
+[ -z "$file" ] || rm -f "$file"
 """
 
 
@@ -544,15 +561,20 @@ def _nao_fez(pede: str, guiao: str, visto: str) -> Finding:
             title=L(f"o `trap` do `{guiao}` não limpa tudo",
                     f"the `trap` in `{guiao}` does not clean everything",
                     f"le `trap` de `{guiao}` ne nettoie pas tout"),
-            why=L("Parei o guião antes do fim, e ficou lá o que ele criou: o "
-                  "`trap` correu e não o apagou.",
-                  "I stopped the script before its end, and what it created "
-                  "stayed there: the `trap` ran and did not delete it.",
-                  "J'ai arrêté le script avant la fin, et ce qu'il a créé est "
-                  "resté là : le `trap` a tourné sans l'effacer."),
-            fix=L("Põe o `rm` no comando do `trap`.",
-                  "Put the `rm` in the command of the `trap`.",
-                  "Mets le `rm` dans la commande du `trap`."))
+            why=L("Ele correu, e ficou lá alguma coisa que o guião criou. O que "
+                  "outra linha apaga não conta: se o guião parar antes dela, "
+                  "ninguém o apaga.",
+                  "It ran, and something the script created stayed there. What "
+                  "another line deletes does not count: if the script stops "
+                  "before it, nobody does.",
+                  "Il a tourné, et quelque chose que le script a créé est resté "
+                  "là. Ce qu'une autre ligne efface ne compte pas : si le script "
+                  "s'arrête avant, personne ne l'efface."),
+            fix=L("Põe no comando do `trap` o `rm` de tudo o que crias.",
+                  "Put in the command of the `trap` the `rm` of everything you "
+                  "create.",
+                  "Mets dans la commande du `trap` le `rm` de tout ce que tu "
+                  "crées."))
     if visto == "late":
         return Finding(
             severity=Severity.FAIL,

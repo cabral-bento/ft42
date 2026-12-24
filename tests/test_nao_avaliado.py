@@ -324,6 +324,20 @@ CERTAS = (
                   f'.txt\n  trap "rm -f $f" EXIT\n  : > "$f"\n  {TRABALHA}\n}}'
                   '\nmain "$@"'),
     #: Right, and stopped too soon they were failed.
+    ("shell/183", f"{BASH}{TOCA}builtin trap 'rm temporario.txt' EXIT\n"
+                  f"{TRABALHA}"),
+    ("shell/183", f"{BASH}set -o posix\n{TOCA}trap 'rm temporario.txt' EXIT\n"
+                  f"{TRABALHA}"),
+    ("shell/183", f"{BASH}{TOCA}{TRABALHA}\n"
+                  "command trap 'rm temporario.txt' EXIT"),
+    ("shell/183", f"{BASH}limpa() {{ [ -n \"$feito\" ] && return; feito=1; "
+                  f"rm -f temporario.txt; }}\ntrap limpa EXIT\n{TOCA}"
+                  f"{TRABALHA}\nlimpa"),
+    #: The trap of whoever left with an error, under `set -e`.
+    ("shell/184", f"{BASH}set -e\n{TOCA}trap 'rm temporario.txt' EXIT\n"
+                  "echo 'a meio'\nexit 1"),
+    ("shell/186", f"{BASH}limpa() {{ rm \"$t\"/a \"$t\"/b && rmdir \"$t\"; }}\n"
+                  f"t=$(mktemp -d)\ntrap limpa EXIT\n{DOIS}\nlimpa\ntrap - EXIT"),
     ("shell/183", f"{BASH}{TOCA}{TRABALHA}\ntrap 'rm temporario.txt' EXIT"),
     ("shell/183", f"{BASH}{TOCA}trap 'rm temporario.txt' EXIT\n{TRABALHA}\n"
                   "rm temporario.txt\ntrap - EXIT"),
@@ -390,6 +404,8 @@ ERRADAS = (
                   "2>&1"),
     ("shell/188", f"{BASH}# exec > registo.txt\necho normal > registo.txt\n"
                   "echo erro >> registo.txt"),
+    ("shell/202", f"{BASH}t=$(mktemp)\noutro=$(mktemp)\ntrap 'rm \"$t\"' EXIT\n"
+                  "echo \"$t\" > onde.txt\nexit 3"),
     ("shell/202", f"{BASH}t=$(mktemp)\necho \"$t\" > onde.txt\nrm \"$t\"\n"
                   "exit 3"),
     ("shell/202", f"{BASH}t=$(mktemp)\ntrap true EXIT\necho \"$t\" > onde.txt"
