@@ -8,6 +8,7 @@ than this one is on the same file.
 from __future__ import annotations
 
 import contextlib
+import errno
 import importlib.util
 import json
 import os
@@ -116,6 +117,20 @@ def test_uma_base_refeita_de_um_dump_abre(db):
     with Progress(db) as p:
         assert p.export()["attempts"][-1]["help"] == 2
     assert versao(db) == len(migra.PASSOS)
+
+
+def test_uma_base_ja_na_versao_1_e_sem_as_pistas(db):
+    """The table came into step 1 later, and no attempt could be saved."""
+    with Progress(db):
+        pass
+    sql(db, "DROP TABLE hints")
+    antes, copias = dela(db), migra.copias(db)
+    with Progress(db) as p:
+        p.record("shell/009", passed=True,
+                 help=p.help_since_last_pass("shell/009"))
+        p.mark_hint("shell/009", 1)
+    assert dela(db)["attempts"][:-1] == antes["attempts"]
+    assert versao(db) == len(migra.PASSOS) and migra.copias(db) == copias
 
 
 def _estraga(cur):
@@ -274,6 +289,71 @@ def test_danificado_no_miolo_diz_se_e_nao_se_mexe(db, capsys, lang, dito,
     assert dito in erro and str(db) in erro
     assert (str(copia) in erro) == com_copia
     assert db.read_bytes() == antes and na_pasta(db) == nomes
+
+
+def _estraga_o_miolo(db: Path) -> None:
+    raiz, = sql(db, "SELECT rootpage FROM sqlite_master"
+                    " WHERE name = 'attempts'")[0]
+    pagina, = sql(db, "PRAGMA page_size")[0]
+    with db.open("r+b") as f:
+        f.seek((raiz - 1) * pagina)
+        f.write(b"\xff" * pagina)
+
+
+@pytest.mark.parametrize("lang, dito", [
+    ("pt", "também estão danificadas"), ("en", "are damaged too"),
+    ("fr", "sont abîmées aussi")])
+def test_so_se_sugere_uma_copia_inteira(db, monkeypatch, lang, dito):
+    from ft42.core.progress import explica_estragada
+
+    monkeypatch.setattr(idioma, "ATUAL", lang)
+    boa, miolo, vazia = (db.with_name(f"progress.db.v0-2026010{n}-000000")
+                         for n in (1, 2, 3))
+    shutil.copy(db, boa)
+    shutil.copy(db, miolo)
+    _estraga_o_miolo(miolo)
+    vazia.touch()
+    nomes, erro = na_pasta(db), sqlite3.DatabaseError("malformed")
+    disse = explica_estragada(db, erro)
+    assert str(boa) in disse and dito not in " ".join(disse.split())
+    assert str(miolo) not in disse and str(vazia) not in disse
+    assert na_pasta(db) == nomes
+    boa.unlink()
+    disse = " ".join(explica_estragada(db, erro).split())
+    assert dito in disse and ".v0-" not in disse
+
+
+@pytest.mark.parametrize("ocupada", [True, False])
+def test_sem_a_trava_nao_se_afasta_nada(tmp_path, monkeypatch, ocupada):
+    """It waited for ever, or went on without it."""
+    import fcntl
+
+    db = tmp_path / "progress.db"
+    db.write_bytes(b"repairable" * 500)
+    monkeypatch.setattr("ft42.core.progress.ESPERA", 0.2, raising=False)
+    trava = fcntl.flock
+
+    def flock(fd, como):
+        if not ocupada:
+            raise OSError(errno.ENOLCK, "No locks available")
+        assert como & fcntl.LOCK_NB, "it would wait for ever"
+        trava(fd, como)
+
+    fd = os.open(tmp_path, os.O_RDONLY)
+    trava(fd, fcntl.LOCK_EX)
+    try:
+        monkeypatch.setattr(fcntl, "flock", flock)
+        with pytest.raises(ProgressoIndisponivel, match=(
+                "outro ft42" if ocupada else "No locks available")):
+            Progress(db)
+        assert na_pasta(db) == ["progress.db"]
+        assert db.read_bytes() == b"repairable" * 500
+    finally:
+        os.close(fd)
+    monkeypatch.undo()
+    with Progress(db):
+        pass
+    assert len(na_pasta(db)) == 2
 
 
 # ---------------------------------------------------------------------------

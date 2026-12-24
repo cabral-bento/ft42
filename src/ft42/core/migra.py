@@ -59,6 +59,15 @@ _COLUNAS = {
 }
 
 
+#: The highest hint shown since the exercise was last solved, and when. It came
+#: into step 1 after some databases had already had that step.
+_PISTAS = """CREATE TABLE IF NOT EXISTS hints (
+    exercise    TEXT PRIMARY KEY,
+    level       INTEGER NOT NULL,
+    at          REAL NOT NULL
+)"""
+
+
 def _passo_1(cur: sqlite3.Cursor) -> None:
     """Where an attempt came from and the help there was; the hints, and the
     last time a solution was seen; and where the phases and the project gradings will go."""
@@ -67,12 +76,7 @@ def _passo_1(cur: sqlite3.Cursor) -> None:
     #: Null is «not known»: what an older ft42 wrote, before or after this.
     _acrescenta(cur, "attempts", "origin", "TEXT")
     _acrescenta(cur, "attempts", "help", "INTEGER")
-    #: The highest hint shown since the exercise was last solved, and when.
-    cur.execute("""CREATE TABLE IF NOT EXISTS hints (
-        exercise    TEXT PRIMARY KEY,
-        level       INTEGER NOT NULL,
-        at          REAL NOT NULL
-    )""")
+    cur.execute(_PISTAS)
     #: `at` is still the first time. An older ft42 only knows that one.
     _acrescenta(cur, "revealed", "last_at", "REAL")
     cur.execute("""CREATE TABLE IF NOT EXISTS fases (
@@ -113,7 +117,10 @@ def abre(path: Path) -> sqlite3.Connection:
     try:
         if _versao(conn) < len(PASSOS):
             _migra(conn, path)
-        _confirma(conn)
+        if "hints" not in _confirma(conn):
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute(_PISTAS)
+            conn.commit()
     except BaseException:
         #: Closing undoes what was not confirmed, on a Ctrl-C too.
         conn.close()
@@ -192,6 +199,20 @@ def _iguais(uma: Path, outra: Path) -> bool:
         return uma.read_bytes() == outra.read_bytes()
     except OSError:
         return False  # one that cannot be read is no reason to stop here
+
+
+def copia_boa(path: Path) -> Path | None:
+    """The newest copy that is whole. Nothing is written, not even beside it."""
+    for copia in reversed(copias(path)):
+        with suppress(OSError, sqlite3.Error), closing(sqlite3.connect(
+                copia.resolve().as_uri() + "?mode=ro&immutable=1",
+                uri=True)) as conn:
+            conn.row_factory = sqlite3.Row
+            #: An empty file passes the check too, and has nothing in it.
+            if "attempts" in _confirma(conn) and [tuple(linha) for linha in \
+                    conn.execute("PRAGMA integrity_check")] == [("ok",)]:
+                return copia
+    return None
 
 
 def _restos(path: Path) -> list[Path]:
