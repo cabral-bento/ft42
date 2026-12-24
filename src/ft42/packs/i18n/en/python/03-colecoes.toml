@@ -491,7 +491,6 @@ received. Doing both is how libft functions become hard to use.
 
 With numbers and texts there is no doubt at all: they are immutable, and `n += 1`
 inside the function is not seen outside.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/057"

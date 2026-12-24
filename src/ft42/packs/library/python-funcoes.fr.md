@@ -21,7 +21,8 @@ d'une fonction en C.
     def configurar(**opcoes):              pares nome=valor, num dicionário
         return opcoes
 
-    def divide(a, b) -> tuple[int, int]:   anotação: o que devolve
+    # annotations : ce qu'elle reçoit et ce qu'elle renvoie
+    def divide(a: int, b: int) -> tuple[int, int]:
         return a // b, a % b
 
     q, r = divide(7, 2)                    desempacota os dois
@@ -68,6 +69,11 @@ que la fonction devrait renvoyer la valeur au lieu de la ranger à côté.
 **La première ligne peut être une description.** Une *docstring* entre triples
 guillemets vit dans `funcao.__doc__` et c'est ce que `help()` montre. Ce n'est
 pas un commentaire : c'est de la documentation que le programme emporte avec lui.
+
+**Les annotations disent les types.** Dans `def divide(a: int, b: int) -> tuple[int, int]`,
+`a: int` est le type du paramètre et ce qui suit `->` est celui du résultat ; une
+fonction qui ne renvoie rien écrit `-> None`. Elles servent au lecteur et à `mypy` :
+Python ne les vérifie pas quand le programme tourne.
 
 ## exemples
 

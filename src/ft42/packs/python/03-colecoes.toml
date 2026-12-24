@@ -1061,6 +1061,7 @@ filename = "mutacao.py"
 requires = ["python-colecoes", "funcao"]
 teaches = ["python-colecoes"]
 allowed_imports = []
+signature = "def juntar(lista):"
 statement = """
 Escreve uma função `juntar(lista)` que acrescente `99` à lista que
 recebe e não devolva nada. Chama-a com `[1, 2]` guardado numa variável e imprime
@@ -1090,7 +1091,22 @@ coisas é como as funções da libft se tornam difíceis de usar.
 Com números e textos não há dúvida nenhuma: são imutáveis, e `n += 1` dentro da
 função não se vê fora."""
 [[exercise.case]]
-name = "sem entrada"
+setup = "v = [1, 2]\njuntar(v)"
+call = "v"
+
+[[exercise.case]]
+setup = "v = []\njuntar(v)"
+call = "v"
+
+[[exercise.case]]
+setup = "v = [n, 5]\njuntar(v)"
+call = "v"
+each = "n in range(20)"
+
+[[exercise.case]]
+call = "juntar([1, 2])"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/057"

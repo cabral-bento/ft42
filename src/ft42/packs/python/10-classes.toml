@@ -15,12 +15,16 @@ filename = "ponto.py"
 requires = ["python-funcoes"]
 teaches = ["python-classes"]
 allowed_imports = []
+signature = """
+class Ponto:
+    def __init__(self, x, y):
+"""
 statement = """
 Define `class Ponto` com um `__init__(self, x, y)` que guarde os
 dois valores. Cria `Ponto(1, 2)` e imprime **duas linhas**: o `x` e o `y`."""
 solution = """
 class Ponto:
-    def __init__(self, x, y):
+    def __init__(self, x: int, y: int) -> None:
         self.x = x
         self.y = y
 
@@ -43,7 +47,23 @@ Não há declaração de atributos: eles passam a existir quando alguém lhes
 escreve. É a `struct` do C sem a declaração — com a liberdade e a
 desvantagem que isso traz."""
 [[exercise.case]]
-name = "sem entrada"
+setup = "p = Ponto(1, 2)"
+call = "p.x"
+
+[[exercise.case]]
+setup = "p = Ponto(1, 2)"
+call = "p.y"
+
+[[exercise.case]]
+setup = "a = Ponto(3, 4)\nb = Ponto(5, 6)"
+call = "[a.x, a.y, b.x, b.y]"
+
+[[exercise.case]]
+setup = "p = Ponto(x, y)"
+call = "[p.x, p.y]"
+each = "x in range(-3, 4) for y in (0, 7, 9)"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/180"
@@ -53,17 +73,22 @@ filename = "metodo.py"
 requires = ["python-classes"]
 teaches = ["python-classes"]
 allowed_imports = []
-statement = """
-Acrescenta à classe `Ponto` um método `soma(self)` que devolva
-`x + y`. Lê dois inteiros do stdin, cria o ponto e imprime o resultado do
-método."""
-solution = """
+signature = """
 class Ponto:
     def __init__(self, x, y):
+    def soma(self):
+"""
+statement = """
+Acrescenta à classe `Ponto`, que se cria com `Ponto(x, y)`, um método
+`soma(self)` que devolva `x + y`. Lê dois inteiros do stdin, cria o ponto e
+imprime o resultado do método."""
+solution = """
+class Ponto:
+    def __init__(self, x: int, y: int) -> None:
         self.x = x
         self.y = y
 
-    def soma(self):
+    def soma(self) -> int:
         return self.x + self.y
 
 
@@ -85,6 +110,20 @@ Esquecer o `self` na definição dá a mensagem mais confusa do Python para quem
 começa: `TypeError: soma() takes 0 positional arguments but 1 was given`. O
 «argumento a mais» é o próprio objecto."""
 [[exercise.case]]
+call = "Ponto(1, 2).soma()"
+
+[[exercise.case]]
+call = "Ponto(-5, 5).soma()"
+
+[[exercise.case]]
+call = "Ponto(x, y).soma()"
+each = "x in range(-5, 6) for y in (0, 3, 8)"
+
+[[exercise.case]]
+setup = "a = Ponto(1, 2)\nb = Ponto(10, 20)"
+call = "[a.soma(), b.soma()]"
+
+[[exercise.case]]
 stdin = """
 1
 2
@@ -103,6 +142,11 @@ filename = "str.py"
 requires = ["python-classes", "python-strings"]
 teaches = ["python-classes"]
 allowed_imports = []
+signature = """
+class Ponto:
+    def __init__(self, x, y):
+    def __str__(self):
+"""
 statement = """
 Define `Ponto` com `__str__` a devolver `(x, y)` — com os
 parêntesis e a vírgula. Imprime **duas linhas**: o ponto `Ponto(1, 2)` e o
@@ -112,11 +156,11 @@ ponto `Ponto(0, 0)`.
     (0, 0)"""
 solution = """
 class Ponto:
-    def __init__(self, x, y):
+    def __init__(self, x: int, y: int) -> None:
         self.x = x
         self.y = y
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"({self.x}, {self.y})"
 
 
@@ -137,7 +181,20 @@ O `__str__` tem de **devolver** um texto, não imprimi-lo. Um `__str__` que
 chama `print` imprime no sítio errado e devolve `None`, o que dá
 `TypeError: __str__ returned non-string`."""
 [[exercise.case]]
-name = "sem entrada"
+call = "str(Ponto(1, 2))"
+
+[[exercise.case]]
+call = "str(Ponto(0, 0))"
+
+[[exercise.case]]
+call = "str(Ponto(x, y))"
+each = "x in range(-3, 4) for y in (0, 7, -9)"
+
+[[exercise.case]]
+setup = "a = Ponto(1, 2)\nb = Ponto(3, 4)"
+call = "[str(a), str(b)]"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/182"
@@ -147,26 +204,32 @@ filename = "repr.py"
 requires = ["python-classes"]
 teaches = ["python-classes"]
 allowed_imports = []
+signature = """
+class Ponto:
+    def __init__(self, x, y):
+    def __str__(self):
+    def __repr__(self):
+"""
 statement = """
-Define `Ponto` com `__str__` a devolver `(1, 2)` e `__repr__` a
-devolver `Ponto(1, 2)`.
+Define `Ponto` com `__str__` a devolver `(x, y)` e `__repr__` a
+devolver `Ponto(x, y)`, com os valores do ponto no lugar de `x` e `y`.
 
-Imprime **três linhas**: o ponto, o `repr` do ponto, e uma **lista** com o
-ponto dentro.
+Cria `Ponto(1, 2)` e imprime **três linhas**: o ponto, o `repr` do ponto, e uma
+**lista** com o ponto dentro.
 
     (1, 2)
     Ponto(1, 2)
     [Ponto(1, 2)]"""
 solution = """
 class Ponto:
-    def __init__(self, x, y):
+    def __init__(self, x: int, y: int) -> None:
         self.x = x
         self.y = y
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"({self.x}, {self.y})"
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"Ponto({self.x}, {self.y})"
 
 
@@ -191,7 +254,24 @@ Uma lista usa **sempre** o `__repr__` dos elementos, porque um `[1, 2]` com
 Se só definires um, define o `__repr__`: o `print` cai nele quando não há
 `__str__`."""
 [[exercise.case]]
-name = "sem entrada"
+call = "str(Ponto(1, 2))"
+
+[[exercise.case]]
+call = "repr(Ponto(1, 2))"
+
+[[exercise.case]]
+call = "str(Ponto(x, y))"
+each = "x in range(-3, 4) for y in (0, 7, -9)"
+
+[[exercise.case]]
+call = "repr(Ponto(x, y))"
+each = "x in range(-3, 4) for y in (0, 7, -9)"
+
+[[exercise.case]]
+setup = "a = Ponto(3, 4)\nb = Ponto(5, 6)"
+call = "str([a, b])"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/183"
@@ -201,6 +281,13 @@ filename = "eq.py"
 requires = ["python-classes"]
 teaches = ["python-classes"]
 allowed_imports = []
+signature = """
+class Ponto:
+    def __init__(self, x, y):
+class PontoIgual:
+    def __init__(self, x, y):
+    def __eq__(self, outro):
+"""
 statement = """
 Define `Ponto` **sem** `__eq__` e imprime `Ponto(1, 2) ==
 Ponto(1, 2)`. Depois define `PontoIgual` igual mas **com** `__eq__` a comparar
@@ -209,17 +296,17 @@ os dois atributos, e imprime a mesma comparação.
 Duas linhas: `False` e `True`."""
 solution = """
 class Ponto:
-    def __init__(self, x, y):
+    def __init__(self, x: int, y: int) -> None:
         self.x = x
         self.y = y
 
 
 class PontoIgual:
-    def __init__(self, x, y):
+    def __init__(self, x: int, y: int) -> None:
         self.x = x
         self.y = y
 
-    def __eq__(self, outro):
+    def __eq__(self, outro: object) -> bool:
         return (self.x, self.y) == (outro.x, outro.y)
 
 
@@ -243,7 +330,26 @@ E se definires `__eq__`, o objecto deixa de poder ser chave de dicionário até
 definires também `__hash__`. É uma regra da linguagem: coisas iguais têm de ter
 a mesma dispersão."""
 [[exercise.case]]
-name = "sem entrada"
+call = "Ponto(1, 2) == Ponto(1, 2)"
+
+[[exercise.case]]
+setup = "p = Ponto(1, 2)"
+call = "p == p"
+
+[[exercise.case]]
+call = "PontoIgual(1, 2) == PontoIgual(1, 2)"
+
+[[exercise.case]]
+call = "PontoIgual(1, 2) == PontoIgual(1, 3)"
+
+[[exercise.case]]
+call = "PontoIgual(1, 2) == PontoIgual(2, 1)"
+
+[[exercise.case]]
+call = "PontoIgual(a, b) == PontoIgual(2, 3)"
+each = "a in range(5) for b in range(5)"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/184"
@@ -253,16 +359,21 @@ filename = "len.py"
 requires = ["python-classes", "python-colecoes"]
 teaches = ["python-classes"]
 allowed_imports = []
+signature = """
+class Turma:
+    def __init__(self, alunos):
+    def __len__(self):
+"""
 statement = """
 Define `class Turma` que receba uma lista de alunos e que responda
 ao `len`. Imprime **duas linhas**: o `len` de uma turma com dois alunos, e o de
 uma turma vazia."""
 solution = """
 class Turma:
-    def __init__(self, alunos):
+    def __init__(self, alunos: list[str]) -> None:
         self.alunos = alunos
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.alunos)
 
 
@@ -282,7 +393,20 @@ ser falsa num `if`, como uma lista vazia.
 É o que torna o `if turma:` legível, e é um exemplo de como os métodos de duplo
 sublinhado não são decoração: encaixam a tua classe nas regras da linguagem."""
 [[exercise.case]]
-name = "sem entrada"
+call = "len(Turma([\"ana\", \"bo\"]))"
+
+[[exercise.case]]
+call = "len(Turma([]))"
+
+[[exercise.case]]
+call = "len(Turma([\"ana\"] * n))"
+each = "n in range(20)"
+
+[[exercise.case]]
+setup = "a = Turma([\"ana\"])\nb = Turma([\"bo\", \"cid\", \"eva\"])"
+call = "[len(a), len(b)]"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/185"
@@ -292,16 +416,24 @@ filename = "iter.py"
 requires = ["python-classes", "python-controlo"]
 teaches = ["python-classes"]
 allowed_imports = []
+signature = """
+class Turma:
+    def __init__(self, alunos):
+    def __iter__(self):
+"""
 statement = """
 Define `class Turma` com `__iter__` que delegue na lista de alunos.
 Imprime cada aluno de `Turma([\"ana\", \"bo\"])` numa linha, com um `for` directo
 sobre o objecto."""
 solution = """
+from typing import Iterator
+
+
 class Turma:
-    def __init__(self, alunos):
+    def __init__(self, alunos: list[str]) -> None:
         self.alunos = alunos
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[str]:
         return iter(self.alunos)
 
 
@@ -322,7 +454,24 @@ honesta: nada se reimplementa.
 `list()`, `sum()`, `max()`, `in`, compreensões, desempacotamento. Um método, e a
 linguagem inteira passa a saber trabalhar com ela."""
 [[exercise.case]]
-name = "sem entrada"
+call = "list(Turma([\"ana\", \"bo\"]))"
+
+[[exercise.case]]
+call = "list(Turma([]))"
+
+[[exercise.case]]
+call = "list(Turma([\"ze\", nome, \"ana\", nome]))"
+each = "nome in (\"rui\", \"eva\", \"ze\", \"maria\")"
+
+[[exercise.case]]
+setup = "t = Turma([\"ana\", \"bo\"])\nlist(t)"
+call = "list(t)"
+
+[[exercise.case]]
+setup = "a = Turma([\"ana\"])\nb = Turma([\"bo\", \"cid\"])"
+call = "[list(a), list(b)]"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/186"
@@ -332,18 +481,24 @@ filename = "property.py"
 requires = ["python-classes"]
 teaches = ["python-classes"]
 allowed_imports = []
+signature = """
+class Rectangulo:
+    def __init__(self, largura, altura):
+    def area(self):
+"""
 statement = """
-Define `class Rectangulo` com `largura` e `altura`, e uma
+Define `class Rectangulo`, que se cria com
+`Rectangulo(largura, altura)` e guarda os dois em `largura` e `altura`, e uma
 `@property area` que devolva o produto. Lê dois inteiros e imprime a área —
 acedendo a `r.area` **sem** parêntesis."""
 solution = """
 class Rectangulo:
-    def __init__(self, largura, altura):
+    def __init__(self, largura: int, altura: int) -> None:
         self.largura = largura
         self.altura = altura
 
     @property
-    def area(self):
+    def area(self) -> int:
         return self.largura * self.altura
 
 
@@ -367,6 +522,27 @@ Em C, a escolha entre campo e função é definitiva: mudar `r.area` para
 O erro simétrico é escrever `r.area()` com a `@property` definida — o que dá
 `TypeError: 'int' object is not callable`, porque `r.area` já é o número."""
 [[exercise.case]]
+call = "Rectangulo(3, 4).area"
+
+[[exercise.case]]
+call = "Rectangulo(1, 1).area"
+
+[[exercise.case]]
+call = "Rectangulo(a, b).area"
+each = "a in range(8) for b in (1, 5, 9)"
+
+[[exercise.case]]
+call = "isinstance(Rectangulo.area, property)"
+
+[[exercise.case]]
+setup = "r = Rectangulo(3, 4)"
+call = "[r.largura, r.altura]"
+
+[[exercise.case]]
+setup = "a = Rectangulo(2, 3)\nb = Rectangulo(4, 5)"
+call = "[a.area, b.area]"
+
+[[exercise.case]]
 stdin = """
 3
 4
@@ -385,6 +561,13 @@ filename = "heranca.py"
 requires = ["python-classes"]
 teaches = ["python-classes"]
 allowed_imports = []
+signature = """
+class Animal:
+    def __init__(self, nome):
+    def fala(self):
+class Cao(Animal):
+    def fala(self):
+"""
 statement = """
 Define `class Animal` com `__init__(self, nome)` e um método
 `fala(self)` que devolva `...`. Define `class Cao(Animal)` que sobreponha o
@@ -394,15 +577,15 @@ Imprime **três linhas**: o `fala()` de um `Animal`, o de um `Cao`, e o `nome` d
 `Cao` — que ele herdou sem escrever nada. O `Cao` chama-se `rex`."""
 solution = """
 class Animal:
-    def __init__(self, nome):
+    def __init__(self, nome: str) -> None:
         self.nome = nome
 
-    def fala(self):
+    def fala(self) -> str:
         return "..."
 
 
 class Cao(Animal):
-    def fala(self):
+    def fala(self) -> str:
         return "woof"
 
 
@@ -426,7 +609,27 @@ procura começa sempre na classe do objecto.
 A regra de quando usar herança: quando a frase «um Cao **é um** Animal» é
 verdadeira. Se a frase certa é «tem um», é composição — um atributo."""
 [[exercise.case]]
-name = "sem entrada"
+call = "Animal(\"x\").fala()"
+
+[[exercise.case]]
+call = "Cao(\"rex\").fala()"
+
+[[exercise.case]]
+call = "Animal(nome).nome"
+each = "nome in (\"rui\", \"eva\", \"ze\", \"maria\")"
+
+[[exercise.case]]
+call = "Cao(nome).nome"
+each = "nome in (\"rui\", \"eva\", \"ze\", \"maria\")"
+
+[[exercise.case]]
+call = "isinstance(Cao(\"rex\"), Animal)"
+
+[[exercise.case]]
+setup = "a = Cao(\"rex\")\nb = Animal(\"mia\")"
+call = "[a.nome, a.fala(), b.nome, b.fala()]"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/188"
@@ -436,6 +639,12 @@ filename = "super.py"
 requires = ["python-classes"]
 teaches = ["python-classes"]
 allowed_imports = []
+signature = """
+class Ponto:
+    def __init__(self, x, y):
+class Circulo(Ponto):
+    def __init__(self, x, y, raio):
+"""
 statement = """
 Define `class Ponto` com `x` e `y`, e `class Circulo(Ponto)` que
 acrescente um `raio` — chamando `super().__init__(x, y)` no seu próprio
@@ -444,13 +653,13 @@ acrescente um `raio` — chamando `super().__init__(x, y)` no seu próprio
 Cria `Circulo(1, 2, 5)` e imprime **três linhas**: `x`, `y` e `raio`."""
 solution = """
 class Ponto:
-    def __init__(self, x, y):
+    def __init__(self, x: int, y: int) -> None:
         self.x = x
         self.y = y
 
 
 class Circulo(Ponto):
-    def __init__(self, x, y, raio):
+    def __init__(self, x: int, y: int, raio: int) -> None:
         super().__init__(x, y)
         self.raio = raio
 
@@ -477,7 +686,27 @@ aparece no primeiro método que use o `x` — longe da causa, com
 O `super()` sem argumentos é a forma moderna. Chamar `Ponto.__init__(self, x, y)`
 à mão também funciona e parte-se quando a hierarquia muda."""
 [[exercise.case]]
-name = "sem entrada"
+setup = "c = Circulo(1, 2, 5)"
+call = "[c.x, c.y, c.raio]"
+
+[[exercise.case]]
+setup = "c = Circulo(x, 7, raio)"
+call = "[c.x, c.y, c.raio]"
+each = "x in range(-3, 4) for raio in (1, 8)"
+
+[[exercise.case]]
+setup = "p = Ponto(x, y)"
+call = "[p.x, p.y]"
+each = "x in range(5) for y in (3, 6)"
+
+[[exercise.case]]
+call = "isinstance(Circulo(1, 2, 5), Ponto)"
+
+[[exercise.case]]
+setup = "a = Circulo(1, 2, 3)\nb = Circulo(4, 5, 6)"
+call = "[a.x, a.y, a.raio, b.x, b.y, b.raio]"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/189"
@@ -487,27 +716,37 @@ filename = "composicao.py"
 requires = ["python-classes", "python-colecoes"]
 teaches = ["python-classes"]
 allowed_imports = []
+signature = """
+class Aluno:
+    def __init__(self, nome, nota):
+class Turma:
+    def __init__(self, alunos):
+    def media(self):
+    def __len__(self):
+"""
 statement = """
-Define `class Aluno` com `nome` e `nota`, e `class Turma` que tenha
-uma **lista** de alunos, um método `media(self)` e um `__len__`.
+Define `class Aluno` com `nome` e `nota`, que se cria com
+`Aluno(nome, nota)`, e `class Turma`, que se cria com `Turma(alunos)`: recebe a
+**lista** de alunos e tem um método `media(self)`, que devolve a média das notas,
+e um `__len__`, que devolve o número de alunos.
 
 Cria uma turma com `ana` (15) e `bo` (10) e imprime **duas linhas**: o número de
 alunos e a média com uma casa decimal."""
 solution = """
 class Aluno:
-    def __init__(self, nome, nota):
+    def __init__(self, nome: str, nota: int) -> None:
         self.nome = nome
         self.nota = nota
 
 
 class Turma:
-    def __init__(self, alunos):
+    def __init__(self, alunos: list[Aluno]) -> None:
         self.alunos = alunos
 
-    def media(self):
+    def media(self) -> float:
         return sum(a.nota for a in self.alunos) / len(self.alunos)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.alunos)
 
 
@@ -529,7 +768,31 @@ self.alunos` lê-se «a nota de cada aluno». O objecto esconde a lista e expõe
 duas operações — o tamanho e a média — que é precisamente o que uma classe
 serve para fazer."""
 [[exercise.case]]
-name = "sem entrada"
+setup = "a = Aluno(\"eva\", 17)"
+call = "[a.nome, a.nota]"
+
+[[exercise.case]]
+call = "len(Turma([]))"
+
+[[exercise.case]]
+call = "len(Turma([Aluno(\"ana\", 15)] * n))"
+each = "n in range(1, 15)"
+
+[[exercise.case]]
+call = "Turma([Aluno(\"ana\", 15), Aluno(\"bo\", 10)]).media()"
+
+[[exercise.case]]
+call = "Turma([Aluno(\"ana\", n), Aluno(\"bo\", 10)]).media()"
+each = "n in range(21)"
+
+[[exercise.case]]
+call = "Turma([Aluno(\"eva\", 9)]).media()"
+
+[[exercise.case]]
+setup = "a = Turma([Aluno(\"ana\", 12)])\nb = Turma([Aluno(\"bo\", 8), Aluno(\"cid\", 18)])"
+call = "[a.media(), len(a), b.media(), len(b)]"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/190"
@@ -539,6 +802,7 @@ filename = "dataclass.py"
 requires = ["python-classes"]
 teaches = ["python-classes"]
 allowed_imports = ["dataclasses"]
+signature = "class Nota:"
 statement = """
 Com `@dataclass`, define `class Nota` com `aluno: str` e
 `valor: int = 0`. Imprime **três linhas**: `Nota(\"ana\", 15)`, o resultado de
@@ -580,7 +844,26 @@ execução nenhuma — servem para quem lê e para ferramentas como o `mypy`.
 É a `struct` do C com `==` e com impressão. E com `frozen=True`, é uma `struct`
 constante."""
 [[exercise.case]]
-name = "sem entrada"
+call = "str(Nota(\"ana\", 15))"
+
+[[exercise.case]]
+call = "str(Nota(\"bo\"))"
+
+[[exercise.case]]
+call = "str(Nota(nome, n))"
+each = "nome in (\"rui\", \"eva\", \"ze\", \"maria\") for n in (0, 7, 20)"
+
+[[exercise.case]]
+call = "Nota(\"ana\", 15) == Nota(\"ana\", 15)"
+
+[[exercise.case]]
+call = "Nota(\"ana\", n) == Nota(\"ana\", 3)"
+each = "n in range(6)"
+
+[[exercise.case]]
+call = "Nota(aluno=\"eva\", valor=9).valor"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/191"
@@ -590,8 +873,13 @@ filename = "ordenar-objectos.py"
 requires = ["python-classes", "python-compreensoes"]
 teaches = ["python-classes"]
 allowed_imports = []
+signature = """
+class Aluno:
+    def __init__(self, nome, nota):
+"""
 statement = """
-Define `class Aluno` com `nome` e `nota`. Lê linhas `nome,nota` do
+Define `class Aluno` com `nome` e `nota`, que se cria com
+`Aluno(nome, nota)`. Lê linhas `nome,nota` do
 stdin até ao fim da entrada, cria um `Aluno` por linha, e imprime `nome nota`
 ordenado por nota decrescente e por nome em caso de empate."""
 solution = """
@@ -599,7 +887,7 @@ import sys
 
 
 class Aluno:
-    def __init__(self, nome, nota):
+    def __init__(self, nome: str, nota: int) -> None:
         self.nome = nome
         self.nota = nota
 
@@ -631,6 +919,19 @@ depois — o `key` é o sítio certo.
 
 O `module`-level `import sys` com uma classe a seguir é a ordem normal: imports
 primeiro, definições depois, código no fim."""
+[[exercise.case]]
+setup = "a = Aluno(\"ana\", 15)"
+call = "[a.nome, a.nota]"
+
+[[exercise.case]]
+setup = "a = Aluno(nome, n)"
+call = "[a.nome, a.nota]"
+each = "nome in (\"rui\", \"eva\", \"ze\", \"maria\") for n in (0, 9, 20)"
+
+[[exercise.case]]
+setup = "a = Aluno(\"ana\", 15)\nb = Aluno(\"bo\", 20)"
+call = "[a.nome, a.nota, b.nome, b.nota]"
+
 [[exercise.case]]
 stdin = """
 ana,15
@@ -680,20 +981,20 @@ class SaldoInsuficiente(Exception):
 
 
 class Conta:
-    def __init__(self, saldo=0):
+    def __init__(self, saldo: int = 0) -> None:
         self.saldo = saldo
 
-    def depositar(self, valor):
+    def depositar(self, valor: int) -> None:
         if valor <= 0:
             raise ValueError(f"deposito invalido: {valor}")
         self.saldo += valor
 
-    def retirar(self, valor):
+    def retirar(self, valor: int) -> None:
         if valor > self.saldo:
             raise SaldoInsuficiente(f"saldo {self.saldo}, pedido {valor}")
         self.saldo -= valor
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"saldo: {self.saldo}"
 
 

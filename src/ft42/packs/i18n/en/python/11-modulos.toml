@@ -20,7 +20,7 @@ Hence the idiom: a file is at the same time a library (it is imported) and a
 program (it is run). Without the guard, importing the module would run the program
 — and that is what happens to whoever writes a loose `print` at the top of a file
 they later want to reuse.'''
-cases = ['''imports and calls''']
+cases = ['''imports and calls''', '''dobro says it was called''']
 
 [[exercise]]
 id = "python/194"
@@ -163,7 +163,6 @@ you test asynchronous code.
 `await asyncio.sleep(0)` is the idiom for "give control back to the loop now". A
 `time.sleep(0.1)` in the same place would block the whole loop — there is only one
 thread.'''
-cases = ['''two and four''']
 
 [[exercise]]
 id = "python/200"

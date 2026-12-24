@@ -475,7 +475,7 @@ import json
 import sys
 
 
-def valido(dados):
+def valido(dados: object) -> bool:
     if not isinstance(dados, dict):
         return False
     nome = dados.get("nome")
@@ -737,12 +737,12 @@ solution = """
 import sys
 
 
-def erro(mensagem):
+def erro(mensagem: str) -> None:
     print(mensagem, file=sys.stderr)
     sys.exit(1)
 
 
-def valida(chave, valor):
+def valida(chave: str, valor: str) -> bool:
     if chave == "porta":
         return (valor.isascii() and valor.isdigit()
                 and 1 <= int(valor) <= 65535)

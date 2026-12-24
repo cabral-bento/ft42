@@ -173,7 +173,7 @@ inclusive, e que levante `ValueError` com a mensagem
 Lê um inteiro do stdin, chama a função dentro de um `try`, e imprime a nota ou a
 mensagem da excepção."""
 solution = """
-def nota(valor):
+def nota(valor: int) -> int:
     if not 0 <= valor <= 20:
         raise ValueError(f"nota fora do intervalo: {valor}")
     return valor
@@ -256,6 +256,10 @@ filename = "propria.py"
 requires = ["python-excecoes"]
 teaches = ["python-excecoes"]
 allowed_imports = []
+signature = """
+class NotaInvalida(Exception):
+def nota(valor):
+"""
 statement = """
 Define `class NotaInvalida(Exception)` e escreve `nota(valor)` que
 a levante quando o valor não estiver entre 0 e 20, inclusive.
@@ -272,7 +276,7 @@ class NotaInvalida(Exception):
     pass
 
 
-def nota(valor):
+def nota(valor: int) -> int:
     if not 0 <= valor <= 20:
         raise NotaInvalida(f"nota fora do intervalo: {valor}")
     return valor
@@ -303,6 +307,38 @@ não.
 
 É a mesma razão pela qual este projeto tem `LibraryError`, `PyPackError` e
 `KeyConflict`: cada um diz de que parte veio o problema."""
+[[exercise.case]]
+call = "nota(15)"
+
+[[exercise.case]]
+call = "nota(0)"
+
+[[exercise.case]]
+call = "nota(20)"
+
+[[exercise.case]]
+call = "nota(50)"
+raises = "NotaInvalida"
+message = true
+
+[[exercise.case]]
+call = "nota(-1)"
+raises = "NotaInvalida"
+message = true
+
+[[exercise.case]]
+call = "nota(n)"
+each = "n in range(21)"
+
+[[exercise.case]]
+call = "nota(n)"
+each = "n in (*range(21, 60), *range(-30, 0), 1000)"
+raises = "NotaInvalida"
+message = true
+
+[[exercise.case]]
+call = "issubclass(NotaInvalida, Exception)"
+
 [[exercise.case]]
 stdin = """
 50
@@ -578,6 +614,7 @@ filename = "assercao.py"
 requires = ["python-excecoes", "python-funcoes"]
 teaches = ["python-excecoes"]
 allowed_imports = []
+signature = "def media(valores):"
 statement = """
 Escreve `media(valores)` que devolva a média de uma lista de
 inteiros, com um `assert` a garantir que a lista não está vazia.
@@ -587,7 +624,7 @@ que a chamada `media([])` levanta, apanhada num `try`.
 
 A mensagem da asserção é `a lista está vazia`."""
 solution = """
-def media(valores):
+def media(valores: list[int]) -> float:
     assert valores, "a lista está vazia"
     return sum(valores) / len(valores)
 
@@ -614,7 +651,24 @@ passa a aceitar a lista vazia e a rebentar no `len`.
 A regra: `assert` para erros de programação (que nunca deviam acontecer), `raise`
 para erros de dados (que acontecem sempre)."""
 [[exercise.case]]
-name = "sem entrada"
+call = "media([2, 4])"
+
+[[exercise.case]]
+call = "media([1, 2])"
+
+[[exercise.case]]
+call = "media([7])"
+
+[[exercise.case]]
+call = "media([n, 4, 2 * n, 0])"
+each = "n in range(20)"
+
+[[exercise.case]]
+call = "media([])"
+raises = "AssertionError"
+message = true
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/177"

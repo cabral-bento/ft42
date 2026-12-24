@@ -174,7 +174,8 @@ while collecting the tests. It is the equivalent of having `main` in a `.h`.'''
 id = "python/009"
 title = '''A test that fails first'''
 statement = '''
-Write a function `eh_par(n)` that returns `True` if `n` is even.
+Write a function `eh_par(n)` that returns `True` if `n` is even and `False` if it
+is not.
 
 The program reads a number from stdin and prints `par` or `impar`.
 

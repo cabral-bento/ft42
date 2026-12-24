@@ -361,6 +361,7 @@ filename = "dobro.py"
 requires = ["python-base", "python-ambiente"]
 teaches = ["python-testes"]
 allowed_imports = ["sys"]
+signature = "def dobro(n):"
 statement = """
 Escreve uma função `dobro(n)` que devolve o dobro de `n`, e um
 programa que a chame com cada argumento da linha de comandos, imprimindo um
@@ -404,6 +405,16 @@ programa.
 Sem isto, um `pytest` que importasse o teu módulo corria o programa inteiro
 durante a recolha dos testes. É o equivalente a ter o `main` num `.h`."""
 [[exercise.case]]
+call = "dobro(3)"
+
+[[exercise.case]]
+call = "dobro(0)"
+
+[[exercise.case]]
+call = "dobro(n)"
+each = "n in range(-20, 21)"
+
+[[exercise.case]]
 args = ["1", "2", "3"]
 [[exercise.case]]
 args = []
@@ -420,8 +431,10 @@ filename = "par.py"
 requires = ["python-testes"]
 teaches = ["python-testes"]
 allowed_imports = []
+signature = "def eh_par(n):"
 statement = """
-Escreve uma função `eh_par(n)` que devolve `True` se `n` for par.
+Escreve uma função `eh_par(n)` que devolve `True` se `n` for par e `False` se
+não for.
 
 O programa lê um número do stdin e imprime `par` ou `impar`.
 
@@ -458,6 +471,19 @@ Python.
 
 É o tipo de coisa que um teste com um negativo apanha e um teste com `4` e `3`
 nunca apanharia. Daí a disciplina de escrever o caso difícil primeiro."""
+[[exercise.case]]
+call = "eh_par(4)"
+
+[[exercise.case]]
+call = "eh_par(3)"
+
+[[exercise.case]]
+call = "eh_par(0)"
+
+[[exercise.case]]
+call = "eh_par(n)"
+each = "n in range(-20, 21)"
+
 [[exercise.case]]
 stdin = """
 4

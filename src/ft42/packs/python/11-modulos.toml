@@ -56,6 +56,10 @@ if __name__ == "__main__":
 [[exercise.case]]
 name = "importa e chama"
 
+[[exercise.case]]
+name = "o dobro avisa que foi chamado"
+files = { "contas.py" = "def dobro(n):\n    print(\"a calcular\")\n    return n * 2\n\n\nif __name__ == \"__main__\":\n    print(\"corri como programa\")\n" }
+
 [[exercise]]
 id = "python/194"
 title = "Aleatório, mas repetível"
@@ -274,7 +278,7 @@ contador = 0
 lock = threading.Lock()
 
 
-def trabalhar():
+def trabalhar() -> None:
     global contador
     for _ in range(1000):
         with lock:
@@ -316,6 +320,7 @@ filename = "async.py"
 requires = ["python-concorrencia"]
 teaches = ["python-concorrencia"]
 allowed_imports = ["asyncio"]
+signature = "async def dobro(n):"
 statement = """
 Escreve `async def dobro(n)` que faça `await asyncio.sleep(0)` e
 devolva `n * 2`. Numa `async def main()`, corre `dobro(1)` e `dobro(2)` com
@@ -326,12 +331,12 @@ solution = """
 import asyncio
 
 
-async def dobro(n):
+async def dobro(n: int) -> int:
     await asyncio.sleep(0)
     return n * 2
 
 
-async def main():
+async def main() -> None:
     valores = await asyncio.gather(dobro(1), dobro(2))
     print(valores)
 
@@ -356,7 +361,15 @@ testar código assíncrono.
 O `await asyncio.sleep(0)` é o idioma para «devolve o controlo ao laço agora».
 Um `time.sleep(0.1)` no mesmo sítio bloquearia o laço inteiro — o fio é um só."""
 [[exercise.case]]
-name = "dois e quatro"
+setup = "import asyncio"
+call = "asyncio.run(dobro(2))"
+
+[[exercise.case]]
+setup = "import asyncio"
+call = "asyncio.run(dobro(n))"
+each = "n in range(-10, 11)"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/200"
@@ -366,6 +379,7 @@ filename = "muitas.py"
 requires = ["python-concorrencia", "python-compreensoes"]
 teaches = ["python-concorrencia"]
 allowed_imports = ["asyncio"]
+signature = "async def tratar(n):"
 statement = """
 Lê uma linha com inteiros separados por espaços.
 
@@ -382,12 +396,12 @@ solution = """
 import asyncio
 
 
-async def tratar(n):
+async def tratar(n: int) -> int:
     await asyncio.sleep(n / 1000)
     return n * n
 
 
-async def main():
+async def main() -> None:
     numeros = [int(x) for x in input().split()]
     resultados = await asyncio.gather(*(tratar(n) for n in numeros))
     print(resultados)
@@ -413,6 +427,15 @@ quando um programa passa a vida à espera.
 O que isto **não** torna mais rápido é cálculo: se o `tratar` somasse um milhão
 de números em vez de esperar, o `gather` não ganhava nada — há um fio só. Para
 cálculo, `multiprocessing`."""
+[[exercise.case]]
+setup = "import asyncio"
+call = "asyncio.run(tratar(3))"
+
+[[exercise.case]]
+setup = "import asyncio"
+call = "asyncio.run(tratar(n))"
+each = "n in range(12)"
+
 [[exercise.case]]
 stdin = """
 3 1 2

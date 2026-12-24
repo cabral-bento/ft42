@@ -15,11 +15,12 @@ filename = "def-soma.py"
 requires = ["python-tipos", "funcao"]
 teaches = ["python-funcoes"]
 allowed_imports = []
+signature = "def soma(a, b):"
 statement = """
 Escreve uma função `soma(a, b)` que devolva a soma dos dois
 argumentos. Lê dois inteiros do stdin, chama a função e imprime o resultado."""
 solution = """
-def soma(a, b):
+def soma(a: int, b: int) -> int:
     return a + b
 
 
@@ -33,12 +34,27 @@ hints = [
   "Depois da definição, lê os números e imprime `soma(a, b)`.",
 ]
 explanation = """
-Não há tipo de retorno a declarar e não há protótipo: a função
-existe a partir da linha em que é definida, e tem de ser definida **antes** de
-ser chamada na execução — não antes no ficheiro, mas antes no tempo.
+Na solução, `a: int` e `-> int` são **anotações**: dizem a quem lê
+que tipos a função espera e o que devolve. São opcionais e o Python não as
+verifica quando corre; quem as verifica é o `mypy`. Sem elas, `def soma(a, b):`
+faz exactamente o mesmo.
+
+Também não há protótipo: a função existe a partir da linha em que é definida, e
+tem de ser definida **antes** de ser chamada na execução — não antes no
+ficheiro, mas antes no tempo.
 
 As duas linhas vazias entre a função e o resto são a convenção (PEP 8), e é o
 que o `flake8` espera. Não é a Norma da 42, mas é a norma daqui."""
+[[exercise.case]]
+call = "soma(2, 3)"
+
+[[exercise.case]]
+call = "soma(-5, 5)"
+
+[[exercise.case]]
+call = "soma(a, b)"
+each = "a in range(-9, 10) for b in (-3, 0, 8)"
+
 [[exercise.case]]
 stdin = """
 2
@@ -58,6 +74,10 @@ filename = "sem-return.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
 allowed_imports = []
+signature = """
+def com(x):
+def sem(x):
+"""
 statement = """
 Escreve duas funções: `com(x)` que devolve `x * 2`, e `sem(x)` que
 calcula `x * 2` e **não** devolve nada. Imprime o resultado das duas, chamadas
@@ -65,11 +85,11 @@ com `5`.
 
 A segunda linha vai ser `None`."""
 solution = """
-def com(x):
+def com(x: int) -> int:
     return x * 2
 
 
-def sem(x):
+def sem(x: int) -> None:
     resultado = x * 2
 
 
@@ -92,7 +112,20 @@ apontada é a da soma, não a da função a que falta o `return`.
 Um `return` em falta **num só caminho** é a variante difícil: a função funciona
 em quase todos os casos e devolve `None` num deles."""
 [[exercise.case]]
-name = "sem entrada"
+call = "com(5)"
+
+[[exercise.case]]
+call = "com(x)"
+each = "x in range(-10, 20)"
+
+[[exercise.case]]
+call = "sem(5)"
+
+[[exercise.case]]
+call = "sem(x)"
+each = "x in range(-3, 4)"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/138"
@@ -102,12 +135,13 @@ filename = "omissao.py"
 requires = ["python-funcoes", "python-strings"]
 teaches = ["python-funcoes"]
 allowed_imports = []
+signature = 'def saudar(nome, saudacao="ola"):'
 statement = """
 Escreve `saudar(nome, saudacao=\"ola\")` que devolva
 `<saudacao>, <nome>`. Imprime **duas linhas**: a chamada só com o nome `ana`, e
 a chamada com `ana` e `bom dia`."""
 solution = """
-def saudar(nome, saudacao="ola"):
+def saudar(nome: str, saudacao: str = "ola") -> str:
     return f"{saudacao}, {nome}"
 
 
@@ -127,7 +161,20 @@ função já usada sem mudar quem a chama.
 A ordem é obrigatória: os parâmetros sem omissão primeiro. `def f(a=1, b)` é
 `SyntaxError`, porque não haveria forma de passar o `b` sozinho."""
 [[exercise.case]]
-name = "sem entrada"
+call = "saudar(\"ana\")"
+
+[[exercise.case]]
+call = "saudar(\"ana\", \"bom dia\")"
+
+[[exercise.case]]
+call = "saudar(nome)"
+each = "nome in (\"rui\", \"eva\", \"ze\", \"maria\")"
+
+[[exercise.case]]
+call = "saudar(nome, saudacao=s)"
+each = "nome in (\"rui\", \"eva\", \"ze\", \"maria\") for s in (\"oi\", \"boa noite\")"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/139"
@@ -137,6 +184,10 @@ filename = "armadilha.py"
 requires = ["python-funcoes", "python-colecoes"]
 teaches = ["python-funcoes"]
 allowed_imports = []
+signature = """
+def mal(item, lista=[]):
+def bem(item, lista=None):
+"""
 statement = """
 Escreve duas funções que acrescentem um item a uma lista e a
 devolvam:
@@ -149,12 +200,12 @@ Chama cada uma **duas vezes**, sempre sem passar a lista (`mal(1)`, `mal(2)`,
 chamada, antes de fazer a seguinte: uma lista por linha, tal como o Python a
 mostra."""
 solution = """
-def mal(item, lista=[]):
+def mal(item: int, lista: list[int] = []) -> list[int]:
     lista.append(item)
     return lista
 
 
-def bem(item, lista=None):
+def bem(item: int, lista: list[int] | None = None) -> list[int]:
     if lista is None:
         lista = []
     lista.append(item)
@@ -183,7 +234,32 @@ assinala.
 A regra sem excepções: valores por omissão só imutáveis — números, textos,
 tuplos, `None`."""
 [[exercise.case]]
-name = "sem entrada"
+setup = "a = mal(7)\nb = mal(8)"
+call = "b[-2:]"
+
+[[exercise.case]]
+call = "mal(3) is mal(4)"
+
+[[exercise.case]]
+call = "mal(3, [1, 2])"
+
+[[exercise.case]]
+setup = "bem(1)"
+call = "bem(n)"
+each = "n in range(20)"
+
+[[exercise.case]]
+call = "bem(3) is bem(4)"
+
+[[exercise.case]]
+call = "bem(3, [1, 2])"
+
+[[exercise.case]]
+setup = "v = [n]\nbem(9, v)"
+call = "v"
+each = "n in range(5)"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/140"
@@ -193,12 +269,13 @@ filename = "args.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
 allowed_imports = []
+signature = "def total(*numeros):"
 statement = """
 Escreve `total(*numeros)` que devolva a soma de todos os argumentos
 — e `0` quando não houver nenhum. Imprime **três linhas**: `total(1, 2, 3)`,
 `total()` e `total(*[4, 5])`."""
 solution = """
-def total(*numeros):
+def total(*numeros: int) -> int:
     return sum(numeros)
 
 
@@ -220,7 +297,26 @@ O `ft_printf` existe por causa disto: em C, uma função de argumentos variávei
 não sabe quantos recebeu nem de que tipo, e é o formato que lho diz. Aqui, o
 tuplo tem comprimento e cada elemento sabe o que é."""
 [[exercise.case]]
-name = "sem entrada"
+call = "total(1, 2, 3)"
+
+[[exercise.case]]
+call = "total()"
+
+[[exercise.case]]
+call = "total(*[4, 5])"
+
+[[exercise.case]]
+call = "total(-3, 3)"
+
+[[exercise.case]]
+call = "total(n)"
+each = "n in range(-5, 6)"
+
+[[exercise.case]]
+call = "total(*range(n))"
+each = "n in range(12)"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/141"
@@ -230,12 +326,13 @@ filename = "kwargs.py"
 requires = ["python-funcoes", "python-colecoes"]
 teaches = ["python-funcoes"]
 allowed_imports = []
+signature = "def configurar(**opcoes):"
 statement = """
 Escreve `configurar(**opcoes)` que devolva a lista das opções
 recebidas no formato `nome=valor`, **por ordem alfabética do nome**. Imprime o
 resultado de `configurar(cor=\"azul\", tamanho=3)`, uma opção por linha."""
 solution = """
-def configurar(**opcoes):
+def configurar(**opcoes: object) -> list[str]:
     return [f"{nome}={opcoes[nome]}" for nome in sorted(opcoes)]
 
 
@@ -255,7 +352,19 @@ recebem opções sem as declarar todas.
 A ordem é a de inserção, mas um programa não deve depender da ordem em que
 alguém escreveu os argumentos — daí o `sorted`, que torna a saída previsível."""
 [[exercise.case]]
-name = "sem entrada"
+call = "configurar(cor=\"azul\", tamanho=3)"
+
+[[exercise.case]]
+call = "configurar(tamanho=3, cor=\"azul\")"
+
+[[exercise.case]]
+call = "configurar()"
+
+[[exercise.case]]
+call = "configurar(modo=n, **{nome: \"x\"})"
+each = "nome in (\"altura\", \"peso\", \"zona\", \"cor\") for n in (1, 2)"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/142"
@@ -265,6 +374,7 @@ filename = "so-nome.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
 allowed_imports = []
+signature = "def cortar(texto, *, limite=5):"
 statement = """
 Escreve `cortar(texto, *, limite=5)` — com um `*` sozinho antes do
 `limite` — que devolva os primeiros `limite` caracteres do texto.
@@ -272,7 +382,7 @@ Escreve `cortar(texto, *, limite=5)` — com um `*` sozinho antes do
 Imprime **duas linhas**: `cortar(\"abcdefgh\")` e
 `cortar(\"abcdefgh\", limite=3)`."""
 solution = """
-def cortar(texto, *, limite=5):
+def cortar(texto: str, *, limite: int = 5) -> str:
     return texto[:limite]
 
 
@@ -293,7 +403,23 @@ o que é o `3`, e `cortar(texto, limite=3)` diz.
 `criar(True, False, True)` não se entende sem ir ver a definição. Com
 `keyword-only`, a chamada explica-se."""
 [[exercise.case]]
-name = "sem entrada"
+call = "cortar(\"abcdefgh\")"
+
+[[exercise.case]]
+call = "cortar(\"abcdefgh\", limite=3)"
+
+[[exercise.case]]
+call = "cortar(\"abc\")"
+
+[[exercise.case]]
+call = "cortar(\"programar\", limite=n)"
+each = "n in range(12)"
+
+[[exercise.case]]
+call = "cortar(\"abcdefgh\", 3)"
+raises = "TypeError"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/143"
@@ -309,7 +435,7 @@ Escreve `dividir(a, b)` que devolva o quociente inteiro **e** o
 resto. Lê dois inteiros, chama a função desempacotando o resultado em duas
 variáveis, e imprime cada uma numa linha."""
 solution = """
-def dividir(a, b):
+def dividir(a: int, b: int) -> tuple[int, int]:
     return a // b, a % b
 
 
@@ -366,13 +492,14 @@ filename = "docstring.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
 allowed_imports = []
+signature = "def area(lado):"
 statement = """
 Escreve `area(lado)` que devolva o quadrado do lado, com uma
 docstring de uma linha a dizer `Area de um quadrado.`
 
 Imprime **duas linhas**: o resultado de `area(3)` e a docstring da função."""
 solution = """
-def area(lado):
+def area(lado: int) -> int:
     \"\"\"Area de um quadrado.\"\"\"
     return lado * lado
 
@@ -393,7 +520,16 @@ Um comentário `#` desaparece na execução; a docstring fica. É a razão de a
 convenção ser documentar a função com docstring e explicar o **porquê** com
 comentários — duas coisas diferentes, para leitores diferentes."""
 [[exercise.case]]
-name = "sem entrada"
+call = "area(3)"
+
+[[exercise.case]]
+call = "area(n)"
+each = "n in range(30)"
+
+[[exercise.case]]
+call = "area.__doc__"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/145"
@@ -403,6 +539,7 @@ filename = "factorial.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes", "recursao"]
 allowed_imports = []
+signature = "def factorial(n):"
 statement = """
 Escreve `factorial(n)` **recursiva** — que se chame a si mesma — e
 imprime o factorial do número lido do stdin.
@@ -412,7 +549,7 @@ imprime o factorial do número lido do stdin.
 
 O factorial de `0` é `1`."""
 solution = """
-def factorial(n):
+def factorial(n: int) -> int:
     if n <= 1:
         return 1
     return n * factorial(n - 1)
@@ -437,6 +574,19 @@ dizer porquê.
 E repara no que o Python permite aqui: `factorial(100)` é exacto, com 158
 dígitos. Em C, `factorial(21)` já transbordou."""
 [[exercise.case]]
+call = "factorial(5)"
+
+[[exercise.case]]
+call = "factorial(0)"
+
+[[exercise.case]]
+call = "factorial(1)"
+
+[[exercise.case]]
+call = "factorial(n)"
+each = "n in range(26)"
+
+[[exercise.case]]
 stdin = """
 5
 """
@@ -457,13 +607,14 @@ filename = "soma-recursiva.py"
 requires = ["python-funcoes", "python-colecoes"]
 teaches = ["python-funcoes", "recursao"]
 allowed_imports = []
+signature = "def soma(lista):"
 statement = """
 Escreve `soma(lista)` recursiva, que devolva a soma dos elementos
 sem usar `sum` nem ciclos. Lê uma linha com inteiros e imprime a soma.
 
 A lista vazia soma `0`."""
 solution = """
-def soma(lista):
+def soma(lista: list[int]) -> int:
     if not lista:
         return 0
     return lista[0] + soma(lista[1:])
@@ -485,6 +636,23 @@ Tem um preço que em C não existe: cada fatia **copia** o resto da lista, por
 isso somar mil elementos copia meio milhão. Para dados a sério, o ciclo é a
 resposta; a recursão é a forma de ver o algoritmo."""
 [[exercise.case]]
+call = "soma([1, 2, 3, 4])"
+
+[[exercise.case]]
+call = "soma([])"
+
+[[exercise.case]]
+call = "soma([-1, 1])"
+
+[[exercise.case]]
+call = "soma([n, 7, -n, n])"
+each = "n in range(20)"
+
+[[exercise.case]]
+call = "soma(list(range(n)))"
+each = "n in range(15)"
+
+[[exercise.case]]
 stdin = """
 1 2 3 4
 """
@@ -505,12 +673,16 @@ filename = "funcao-valor.py"
 requires = ["python-funcoes", "python-compreensoes"]
 teaches = ["python-funcoes"]
 allowed_imports = []
+signature = "def aplicar(funcao, dados):"
 statement = """
 Escreve `aplicar(funcao, dados)` que devolva a lista com a função
 aplicada a cada elemento. Imprime **duas linhas**: `aplicar` com `abs` sobre
 `[-1, 2, -3]`, e `aplicar` com `str` sobre `[1, 2]`."""
 solution = """
-def aplicar(funcao, dados):
+from typing import Callable
+
+
+def aplicar(funcao: Callable, dados: list) -> list:
     return [funcao(x) for x in dados]
 
 
@@ -530,9 +702,25 @@ Em C, o equivalente é um ponteiro para função — e a declaração é
 `int (*f)(int)`, que é precisamente a sintaxe que o subject do libft escreve
 como `int (*cmp)()` e que obriga este projeto a compilar com `-std=gnu17`.
 
-Aqui, uma função é um valor como qualquer outro."""
+Aqui, uma função é um valor como qualquer outro. Para a anotar há o `Callable`,
+que vem do módulo `typing` e quer dizer «algo que se pode chamar»."""
 [[exercise.case]]
-name = "sem entrada"
+call = "aplicar(abs, [-1, 2, -3])"
+
+[[exercise.case]]
+call = "aplicar(str, [1, 2])"
+
+[[exercise.case]]
+call = "aplicar(len, [\"a\", \"abc\", \"\"])"
+
+[[exercise.case]]
+call = "aplicar(abs, [])"
+
+[[exercise.case]]
+call = "aplicar(lambda x: x * n, [1, 5, 2])"
+each = "n in range(20)"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/148"
@@ -550,10 +738,13 @@ Imprime as três primeiras chamadas, uma por linha.
 
 Usa `nonlocal` para a função de dentro poder mudar a variável de fora."""
 solution = """
-def contador():
+from typing import Callable
+
+
+def contador() -> Callable[[], int]:
     total = 0
 
-    def incrementar():
+    def incrementar() -> int:
         nonlocal total
         total += 1
         return total
@@ -604,21 +795,29 @@ filename = "decorador.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
 allowed_imports = []
+signature = """
+def duplicado(funcao):
+def cinco():
+"""
 statement = """
-Escreve um decorador `duplicado` que faça qualquer função devolver
-o dobro do seu resultado. Aplica-o com `@duplicado` a uma função `cinco()` que
-devolve `5`, e imprime o resultado de `cinco()`.
+Escreve um decorador `duplicado` que faça qualquer função devolver o dobro do
+seu resultado, sejam quais forem os argumentos que ela recebe. Aplica-o com
+`@duplicado` a uma função `cinco()` que devolve `5`, e imprime o resultado de
+`cinco()`.
 
 A saída é `10`."""
 solution = """
-def duplicado(funcao):
-    def embrulho(*args, **kwargs):
+from typing import Callable
+
+
+def duplicado(funcao: Callable) -> Callable:
+    def embrulho(*args: object, **kwargs: object) -> object:
         return funcao(*args, **kwargs) * 2
     return embrulho
 
 
 @duplicado
-def cinco():
+def cinco() -> int:
     return 5
 
 
@@ -640,7 +839,23 @@ qualquer função, independentemente dos argumentos que ela tenha.
 framework web. E é a razão de o `functools.wraps` existir: sem ele, o embrulho
 rouba o nome e a docstring da função original."""
 [[exercise.case]]
-name = "sem entrada"
+call = "cinco()"
+
+[[exercise.case]]
+call = "duplicado(lambda: n)()"
+each = "n in range(20)"
+
+[[exercise.case]]
+call = "duplicado(len)([1, 2, 3])"
+
+[[exercise.case]]
+call = "duplicado(max)(3, n)"
+each = "n in range(10)"
+
+[[exercise.case]]
+call = "duplicado(int)(\"11\", base=2)"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/150"
@@ -664,11 +879,11 @@ Parte de `dados = [3, 1, 2]`. Imprime **quatro linhas**: o resultado de
 `ordenada(dados)`, o `dados` logo depois, o resultado de `ordenar(dados)`, e o
 `dados` outra vez."""
 solution = """
-def ordenada(lista):
+def ordenada(lista: list[int]) -> list[int]:
     return sorted(lista)
 
 
-def ordenar(lista):
+def ordenar(lista: list[int]) -> None:
     lista.sort()
 
 

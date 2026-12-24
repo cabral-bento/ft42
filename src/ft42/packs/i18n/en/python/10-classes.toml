@@ -15,13 +15,13 @@ already created object. And `self` is the object: `Ponto(1, 2)` calls
 There is no attribute declaration: they come into existence when someone writes to
 them. It is C's `struct` without the declaration — with the freedom and the
 drawback that brings.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/180"
 title = '''A method'''
 statement = '''
-Add to the class `Ponto` a method `soma(self)` that returns `x + y`. Read two
+Add to the class `Ponto`, created with `Ponto(x, y)`, a method `soma(self)` that
+returns `x + y`. Read two
 integers from stdin, create the point and print the method's result.'''
 hints = ['''A method is a function inside the class, with `self` as the first parameter.''', '''Inside the method, the attributes are `self.x` and `self.y`.''', '''You call it with `objecto.soma()` — without passing `self`.''']
 explanation = '''
@@ -50,17 +50,16 @@ technically true and useless.
 `__str__` has to **return** a text, not print it. A `__str__` that calls `print`
 prints in the wrong place and returns `None`, which gives
 `TypeError: __str__ returned non-string`.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/182"
 title = '''str is for the reader, repr is for the programmer'''
 statement = '''
-Define `Ponto` with `__str__` returning `(1, 2)` and `__repr__` returning
-`Ponto(1, 2)`.
+Define `Ponto` with `__str__` returning `(x, y)` and `__repr__` returning
+`Ponto(x, y)`, with the point's values in place of `x` and `y`.
 
-Print **three lines**: the point, the point's `repr`, and a **list** with the
-point inside.
+Create `Ponto(1, 2)` and print **three lines**: the point, the point's `repr`,
+and a **list** with the point inside.
 
     (1, 2)
     Ponto(1, 2)
@@ -76,7 +75,6 @@ applied to each would be indistinguishable from `['1', '2']`.
 
 If you only define one, define `__repr__`: `print` falls back on it when there is
 no `__str__`.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/183"
@@ -99,7 +97,6 @@ compares field by field and is one line, however many fields there are.
 And if you define `__eq__`, the object can no longer be a dictionary key until you
 also define `__hash__`. It is a language rule: equal things must have the same
 hash.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/184"
@@ -117,7 +114,6 @@ empty list.
 It is what makes `if turma:` readable, and it is an example of how double
 underscore methods are not decoration: they fit your class into the language's
 rules.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/185"
@@ -135,13 +131,13 @@ way: nothing is reimplemented.
 It is what makes your class work with everything that goes through collections —
 `list()`, `sum()`, `max()`, `in`, comprehensions, unpacking. One method, and the
 whole language knows how to work with it.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/186"
 title = '''A computed attribute'''
 statement = '''
-Define `class Rectangulo` with `largura` and `altura`, and a `@property area` that
+Define `class Rectangulo`, created with `Rectangulo(largura, altura)` and keeping
+both in `largura` and `altura`, and a `@property area` that
 returns the product. Read two integers and print the area — accessing `r.area`
 **without** parentheses.'''
 hints = ['''`@property` goes on the line before the `def`.''', '''The method receives `self` and returns the value.''', '''You access it as an attribute: `r.area`, without `()`.''']
@@ -178,7 +174,6 @@ the lookup always starts at the object's class.
 
 The rule for when to use inheritance: when the sentence "a Cao **is an** Animal"
 is true. If the right sentence is "has a", it is composition — an attribute.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/188"
@@ -201,14 +196,15 @@ error shows up in the first method that uses `x` — far from the cause, with
 `super()` with no arguments is the modern form. Calling
 `Ponto.__init__(self, x, y)` by hand also works and breaks when the hierarchy
 changes.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/189"
 title = '''Composition: having, instead of being'''
 statement = '''
-Define `class Aluno` with `nome` and `nota`, and `class Turma` that has a **list**
-of students, a method `media(self)` and a `__len__`.
+Define `class Aluno` with `nome` and `nota`, created with `Aluno(nome, nota)`, and
+`class Turma`, created with `Turma(alunos)`: it receives the **list** of students
+and has a method `media(self)`, which returns the average of the grades, and a
+`__len__`, which returns the number of students.
 
 Create a class with `ana` (15) and `bo` (10) and print **two lines**: the number of
 students and the average with one decimal place.'''
@@ -221,7 +217,6 @@ Notice what the generator expression does inside the method: `a.nota for a in
 self.alunos` reads "the grade of each student". The object hides the list and
 exposes two operations — the size and the average — which is precisely what a
 class is for.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/190"
@@ -247,15 +242,14 @@ time at all — they are for the reader and for tools like `mypy`.
 
 It is C's `struct` with `==` and printing. And with `frozen=True`, it is a constant
 `struct`.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/191"
 title = '''Sorting objects'''
 statement = '''
-Define `class Aluno` with `nome` and `nota`. Read `nome,nota` lines from stdin
-until the end of input, create one `Aluno` per line, and print `nome nota` sorted
-by decreasing grade and by name on a tie.'''
+Define `class Aluno` with `nome` and `nota`, created with `Aluno(nome, nota)`.
+Read `nome,nota` lines from stdin until the end of input, create one `Aluno` per
+line, and print `nome nota` sorted by decreasing grade and by name on a tie.'''
 hints = ['''Create one object per line and keep them in a list.''', '''`key` accesses the attributes: `lambda a: (-a.nota, a.nome)`.''', '''`-a.nota` sorts from largest to smallest.''']
 explanation = '''
 `key=` works the same with objects: only the way of reaching the value changes —

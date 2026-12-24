@@ -16,7 +16,7 @@ another. It is the mistake that makes a `cat` of three lines come out with six.
 `with` closes the file even if something blows up in the middle. Without it, the
 file stays open until the garbage collector comes by — and on a write that means
 the data may not be on disk yet when the next program reads it.'''
-cases = ['''the whole file''']
+cases = ['''the whole file''', '''another file''']
 
 [[exercise]]
 id = "python/152"
@@ -304,4 +304,4 @@ line.
 This is also the shape of every program that writes a report: collect, compute,
 format, write at once — and not write as it reads, which is what prevents any
 alignment.'''
-cases = ['''complete report''']
+cases = ['''complete report''', '''other grades''']

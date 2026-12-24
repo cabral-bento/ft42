@@ -48,6 +48,10 @@ terceira
 [[exercise.case]]
 name = "o ficheiro todo"
 
+[[exercise.case]]
+name = "outro ficheiro"
+files = { "dados.txt" = "  um\n\ntres\n" }
+
 [[exercise]]
 id = "python/152"
 title = "Numerar as linhas"
@@ -671,3 +675,7 @@ cid,20
 """
 [[exercise.case]]
 name = "relatorio completo"
+
+[[exercise.case]]
+name = "outras notas"
+files = { "notas.csv" = "rita,7\nze,12\nmaria,10\nduarte,19\n" }

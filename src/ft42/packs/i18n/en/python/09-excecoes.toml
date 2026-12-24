@@ -234,7 +234,6 @@ program starts accepting the empty list and blowing up on `len`.
 
 The rule: `assert` for programming errors (which should never happen), `raise` for
 data errors (which always happen).'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/177"

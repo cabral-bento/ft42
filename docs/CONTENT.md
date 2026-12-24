@@ -126,7 +126,8 @@ own.
 
 Give it a `signature` and cases with `call`. ft42 makes each call with the
 reference and with the answer and compares what they **return**; a forgotten
-`print` only warns. `python/010`, `143`, `148`, `150`, `169` and `192` are done.
+`print` only warns. Every `python/` exercise that names a function or class to
+write is done.
 
 ```toml
 signature = "def nota(valor: int) -> int:"   # as in the statement
@@ -163,6 +164,11 @@ files = { "notas.txt" = "12\n" }    # only this case; `given` is for all
   ...`. `setup` runs again for each one and may use the names too. Do not sweep
   with a list, `[f(n) for n in range(30)]`: the student would have to find which
   one failed. For a class, one case with two objects alive.
+- **State.** The loose code of the answer has already run: a function that
+  remembers (`mal(item, lista=[])`) is compared from one call to the next, never
+  from the start.
+- **What a constructor receives** has to be in the statement, `Aluno(nome, nota)`:
+  a class that takes the whole line is right until a `call` builds one.
 - **What comes back** is a number, text, `None`, list, tuple, set, dictionary or
   iterator. For an object of a class, call what shows it: `str(c)`, `p.x`,
   `Ponto(1, 2) == Ponto(1, 2)`.
@@ -174,7 +180,14 @@ files = { "notas.txt" = "12\n" }    # only this case; `given` is for all
   it does not, add the sentence in both languages and run
   `python3 tools/carimba_traducoes.py`.
 - **Proof.** Add two right answers (one unusual) and the wrong ones, among them
-  one that only knows the examples, to `tests/test_py_funcoes.py`.
+  one that only knows the examples, to `tests/test_py_funcoes_pedidas.py`.
+
+From `python/136` on, the first lesson on functions, every solution annotates its
+parameters and what it returns; before it, none does. A test checks the first
+part. `Callable` and `Iterator` come from `typing`, which is always allowed.
+
+An exercise that reads a given file has a second case with other `files`, or the
+output copied from the first one passes.
 
 ### An exercise of a Python exam (ranks 03 to 05)
 

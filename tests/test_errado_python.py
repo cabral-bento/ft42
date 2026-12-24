@@ -129,10 +129,10 @@ print(*linhas, sep="\\n")
 ALUNOS = """
 import sys
 class Aluno:
-    def __init__(self, linha):
-        self.nome, nota = linha.strip().split(",")
+    def __init__(self, nome, nota):
+        self.nome = nome
         self.nota = int(nota)
-alunos = [Aluno(linha) for linha in sys.stdin if linha.strip()]
+alunos = [Aluno(*linha.split(",")) for linha in sys.stdin if linha.strip()]
 ORDENA
 for a in alunos:
     print(f"{a.nome} {a.nota}")
@@ -357,9 +357,8 @@ def test_a_errada_chumba(eid, codigo):
     #: Failed by what it prints, or by what the function gives, and not by
     #: crashing or by an import.
     assert [a.severity for a in r.findings] == [Severity.FAIL]
-    if PACK[eid].signature:
-        assert r.findings[0].title.startswith(
-            tuple(c.call for c in PACK[eid].cases if c.call))
+    if r.findings[0].title.startswith(
+            tuple(c.call for c in PACK[eid].cases if c.call)):
         return
     assert re.match("Saída diferente|Different output|Código de saída|"
                     "Different exit code", r.findings[0].title), \

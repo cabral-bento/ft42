@@ -20,7 +20,8 @@ devolvida por uma — e é isso que a torna diferente de uma função em C.
     def configurar(**opcoes):              pares nome=valor, num dicionário
         return opcoes
 
-    def divide(a, b) -> tuple[int, int]:   anotação: o que devolve
+    # anotações: o que recebe e o que devolve
+    def divide(a: int, b: int) -> tuple[int, int]:
         return a // b, a % b
 
     q, r = divide(7, 2)                    desempacota os dois
@@ -64,6 +65,11 @@ o valor em vez de o guardar à parte.
 **A primeira linha pode ser uma descrição.** Uma *docstring* entre três aspas
 fica em `funcao.__doc__` e é o que o `help()` mostra. Não é um comentário: é
 documentação que o programa carrega consigo.
+
+**As anotações dizem os tipos.** Em `def divide(a: int, b: int) -> tuple[int, int]`,
+`a: int` é o tipo do parâmetro e o que vem depois da `->` é o do resultado; quem
+não devolve nada escreve `-> None`. São para quem lê e para o `mypy`: o Python não
+as verifica quando o programa corre.
 
 ## exemplos
 

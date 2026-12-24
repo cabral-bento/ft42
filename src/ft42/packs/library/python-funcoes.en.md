@@ -20,7 +20,8 @@ returned by one — and that is what makes it different from a function in C.
     def configurar(**opcoes):              pares nome=valor, num dicionário
         return opcoes
 
-    def divide(a, b) -> tuple[int, int]:   anotação: o que devolve
+    # annotations: what it takes and what it returns
+    def divide(a: int, b: int) -> tuple[int, int]:
         return a // b, a % b
 
     q, r = divide(7, 2)                    desempacota os dois
@@ -67,6 +68,11 @@ return the value instead of storing it aside.
 **The first line can be a description.** A *docstring* between triple quotes
 lives in `funcao.__doc__` and is what `help()` shows. It is not a comment: it is
 documentation the program carries with it.
+
+**Annotations state the types.** In `def divide(a: int, b: int) -> tuple[int, int]`,
+`a: int` is the type of the parameter and what comes after `->` is the type of the
+result; a function that returns nothing says `-> None`. They are for the reader and
+for `mypy`: Python does not check them when the program runs.
 
 ## examples
 
