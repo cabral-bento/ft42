@@ -341,6 +341,32 @@ def linhas_por_verificar(faltas, largura: int) -> list[str]:
     return linhas
 
 
+def linhas_de_aviso(nome: str, achados, largura: int) -> list[str]:
+    """What the grader has to say about an answer that passed (a forgotten
+    `print`, a changed argument), with the exercise's name: it is read when the
+    next one is already on the screen.
+
+    Five lines at most, two each: the new statement has to stay in sight.
+    """
+    textos = dict.fromkeys(
+        " ".join(torna_visivel(
+            f"{nome}: {a.title.rstrip('.')}. {a.fix or a.why}").split())
+        for a in achados)
+    linhas = []
+    for texto in list(textos)[:2]:
+        dela = reflow(texto, largura - 1, "   ")
+        if len(dela) > 2:
+            dela[1] = truncate(dela[1] + " " + dela[2].strip(), largura - 2)
+            if not dela[1].endswith("…"):
+                dela[1] += "…"
+        linhas += [" ⚠ " + dela[0][3:], *dela[1:2]]
+    mais = len(textos) - 2
+    if mais > 0:
+        linhas.append("   " + L(f"e mais {mais}", f"and {mais} more",
+                                f"et {mais} de plus"))
+    return linhas
+
+
 def reflow(text: str, width: int, indent: str = "") -> list[str]:
     """Reflows the text, joining each paragraph before cutting it.
 

@@ -389,8 +389,8 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int | None,
     person's own editor, in a file, and enter grades it: typing a whole C file
     at a terminal prompt was a maze.
 
-    Only rank 02 has an exam here. The others open their screen, which says so
-    and gives what there is to train.
+    The ranks with no exam (`Context.com_exame`) open their screen, which says
+    so and gives what there is to train.
     """
     #: `--rank 2` is rank 02: the ids have two digits, whoever types does not
     #: have to know that.
@@ -404,7 +404,7 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int | None,
                                          "disponibles : ") + ", ".join(numeros)))
         return 1
 
-    if not do_rank.exame:
+    if rank not in ctx.com_exame:
         #: One already running is not taken away from whoever is in it.
         prova = em_curso(ctx, ctx.pasta)
         if prova is None or prova.rank != rank:
@@ -789,7 +789,7 @@ def build_parser() -> argparse.ArgumentParser:
                              default=None,
                              help=L("duração da sessão (por omissão 180)", "session length (180 by default)"))
     exam_parser.add_argument("--rank", default="02",
-                             help=L("de que rank (por omissão 02, o único com exame); os outros abrem o ecrã do rank", "which rank (02 by default, the only one with an exam); the others open the rank's screen", "quel rank (02 par défaut, le seul avec un examen) ; les autres ouvrent l'écran du rank"))
+                             help=L("de que rank (por omissão 02); um rank ainda sem exame abre o ecrã dele", "which rank (02 by default); a rank with no exam yet opens its screen", "quel rank (02 par défaut) ; un rank encore sans examen ouvre son écran"))
     project_cli.add_parser(subparsers)
     rendu.add_parser(subparsers)
     reset_parser = subparsers.add_parser(

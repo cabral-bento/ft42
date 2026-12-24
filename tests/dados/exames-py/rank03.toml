@@ -1,0 +1,563 @@
+# TEST PACK, never shipped: just enough for the rank 03 exam to open.
+# The format is the one of `src/ft42/packs/exames-py/` (docs/CONTENT.md).
+
+[[exercise]]
+id = "exame-py/031-dobro"
+title = "dobro"
+level = 1
+filename = "dobro.py"
+signature = "def dobro(n: int) -> int:"
+statement = """
+Escreve a função `dobro`, que devolve o dobro de `n`. Sem imports.
+
+    def dobro(n: int) -> int:
+"""
+solution = """
+def dobro(n: int) -> int:
+    return n * 2
+"""
+hints = ["PISTA-DE-dobro"]
+explanation = """
+EXPLICA-dobro: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "dobro(2)"
+
+[[exercise.case]]
+call = "dobro(-3)"
+
+[[exercise]]
+id = "exame-py/031-soma"
+title = "soma"
+level = 1
+filename = "soma.py"
+signature = "def soma(a: int, b: int) -> int:"
+statement = """
+Escreve a função `soma`, que devolve a soma de `a` e `b`. Sem imports.
+
+    def soma(a: int, b: int) -> int:
+"""
+solution = """
+def soma(a: int, b: int) -> int:
+    return a + b
+"""
+hints = ["PISTA-DE-soma"]
+explanation = """
+EXPLICA-soma: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "soma(1, 2)"
+
+[[exercise.case]]
+call = "soma(-1, 1)"
+
+[[exercise]]
+id = "exame-py/031-maior"
+title = "maior"
+level = 1
+filename = "maior.py"
+signature = "def maior(a: int, b: int) -> int:"
+statement = """
+Escreve a função `maior`, que devolve o maior dos dois. Sem imports.
+
+    def maior(a: int, b: int) -> int:
+"""
+solution = """
+def maior(a: int, b: int) -> int:
+    return max(a, b)
+"""
+hints = ["PISTA-DE-maior"]
+explanation = """
+EXPLICA-maior: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "maior(1, 2)"
+
+[[exercise.case]]
+call = "maior(5, 2)"
+
+[[exercise]]
+id = "exame-py/032-vogais"
+title = "vogais"
+level = 1
+filename = "vogais.py"
+signature = "def vogais(texto: str) -> int:"
+statement = """
+Escreve a função `vogais`, que devolve quantas vogais minúsculas tem `texto`. Sem imports.
+
+    def vogais(texto: str) -> int:
+"""
+solution = """
+def vogais(texto: str) -> int:
+    return sum(c in 'aeiou' for c in texto)
+"""
+hints = ["PISTA-DE-vogais"]
+explanation = """
+EXPLICA-vogais: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "vogais('banana')"
+
+[[exercise.case]]
+call = "vogais('')"
+
+[[exercise]]
+id = "exame-py/032-inverte"
+title = "inverte"
+level = 1
+filename = "inverte.py"
+signature = "def inverte(texto: str) -> str:"
+statement = """
+Escreve a função `inverte`, que devolve `texto` de trás para a frente. Sem imports.
+
+    def inverte(texto: str) -> str:
+"""
+solution = """
+def inverte(texto: str) -> str:
+    return texto[::-1]
+"""
+hints = ["PISTA-DE-inverte"]
+explanation = """
+EXPLICA-inverte: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "inverte('abc')"
+
+[[exercise.case]]
+call = "inverte('')"
+
+[[exercise]]
+id = "exame-py/032-repete"
+title = "repete"
+level = 1
+filename = "repete.py"
+signature = "def repete(texto: str, n: int) -> str:"
+statement = """
+Escreve a função `repete`, que devolve `texto` escrito `n` vezes. Sem imports.
+
+    def repete(texto: str, n: int) -> str:
+"""
+solution = """
+def repete(texto: str, n: int) -> str:
+    return texto * n
+"""
+hints = ["PISTA-DE-repete"]
+explanation = """
+EXPLICA-repete: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "repete('ab', 2)"
+
+[[exercise.case]]
+call = "repete('x', 0)"
+
+[[exercise]]
+id = "exame-py/033-ordenada"
+title = "ordenada"
+level = 1
+filename = "ordenada.py"
+signature = "def ordenada(valores: list[int]) -> list[int]:"
+statement = """
+Escreve a função `ordenada`, que devolve uma lista nova, por ordem. Sem imports.
+
+    def ordenada(valores: list[int]) -> list[int]:
+"""
+solution = """
+def ordenada(valores: list[int]) -> list[int]:
+    return sorted(valores)
+"""
+hints = ["PISTA-DE-ordenada"]
+explanation = """
+EXPLICA-ordenada: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "ordenada([3, 1, 2])"
+
+[[exercise.case]]
+call = "ordenada([])"
+
+[[exercise]]
+id = "exame-py/033-pares"
+title = "pares"
+level = 1
+filename = "pares.py"
+signature = "def pares(valores: list[int]) -> list[int]:"
+statement = """
+Escreve a função `pares`, que devolve os valores pares, pela ordem em que estão. Sem imports.
+
+    def pares(valores: list[int]) -> list[int]:
+"""
+solution = """
+def pares(valores: list[int]) -> list[int]:
+    return [v for v in valores if v % 2 == 0]
+"""
+hints = ["PISTA-DE-pares"]
+explanation = """
+EXPLICA-pares: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "pares([1, 2, 4])"
+
+[[exercise.case]]
+call = "pares([])"
+
+[[exercise]]
+id = "exame-py/033-sem_zeros"
+title = "sem_zeros"
+level = 1
+filename = "sem_zeros.py"
+signature = "def sem_zeros(valores: list[int]) -> list[int]:"
+statement = """
+Escreve a função `sem_zeros`, que devolve os valores que não são zero. Sem imports.
+
+    def sem_zeros(valores: list[int]) -> list[int]:
+"""
+solution = """
+def sem_zeros(valores: list[int]) -> list[int]:
+    return [v for v in valores if v]
+"""
+hints = ["PISTA-DE-sem_zeros"]
+explanation = """
+EXPLICA-sem_zeros: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "sem_zeros([0, 1, 0, 2])"
+
+[[exercise.case]]
+call = "sem_zeros([])"
+
+[[exercise]]
+id = "exame-py/034-conta"
+title = "conta"
+level = 1
+filename = "conta.py"
+signature = "def conta(texto: str) -> dict[str, int]:"
+statement = """
+Escreve a função `conta`, que devolve quantas vezes aparece cada letra. Sem imports.
+
+    def conta(texto: str) -> dict[str, int]:
+"""
+solution = """
+def conta(texto: str) -> dict[str, int]:
+    return {c: texto.count(c) for c in texto}
+"""
+hints = ["PISTA-DE-conta"]
+explanation = """
+EXPLICA-conta: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "conta('abca')"
+
+[[exercise.case]]
+call = "conta('')"
+
+[[exercise]]
+id = "exame-py/034-unicos"
+title = "unicos"
+level = 1
+filename = "unicos.py"
+signature = "def unicos(valores: list[int]) -> list[int]:"
+statement = """
+Escreve a função `unicos`, que devolve cada valor uma vez, pela ordem. Sem imports.
+
+    def unicos(valores: list[int]) -> list[int]:
+"""
+solution = """
+def unicos(valores: list[int]) -> list[int]:
+    return list(dict.fromkeys(valores))
+"""
+hints = ["PISTA-DE-unicos"]
+explanation = """
+EXPLICA-unicos: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "unicos([1, 2, 1])"
+
+[[exercise.case]]
+call = "unicos([])"
+
+[[exercise]]
+id = "exame-py/034-junta"
+title = "junta"
+level = 1
+filename = "junta.py"
+signature = "def junta(partes: list[str]) -> str:"
+statement = """
+Escreve a função `junta`, que devolve as partes separadas por `-`. Sem imports.
+
+    def junta(partes: list[str]) -> str:
+"""
+solution = """
+def junta(partes: list[str]) -> str:
+    return '-'.join(partes)
+"""
+hints = ["PISTA-DE-junta"]
+explanation = """
+EXPLICA-junta: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "junta(['a', 'b'])"
+
+[[exercise.case]]
+call = "junta([])"
+
+[[exercise]]
+id = "exame-py/035-transpoe"
+title = "transpoe"
+level = 1
+filename = "transpoe.py"
+signature = "def transpoe(m: list[list[int]]) -> list[list[int]]:"
+statement = """
+Escreve a função `transpoe`, que devolve a matriz com linhas e colunas trocadas. Sem imports.
+
+    def transpoe(m: list[list[int]]) -> list[list[int]]:
+"""
+solution = """
+def transpoe(m: list[list[int]]) -> list[list[int]]:
+    return [list(l) for l in zip(*m)]
+"""
+hints = ["PISTA-DE-transpoe"]
+explanation = """
+EXPLICA-transpoe: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "transpoe([[1, 2], [3, 4]])"
+
+[[exercise.case]]
+call = "transpoe([])"
+
+[[exercise]]
+id = "exame-py/035-diagonal"
+title = "diagonal"
+level = 1
+filename = "diagonal.py"
+signature = "def diagonal(m: list[list[int]]) -> int:"
+statement = """
+Escreve a função `diagonal`, que devolve a soma da diagonal. Sem imports.
+
+    def diagonal(m: list[list[int]]) -> int:
+"""
+solution = """
+def diagonal(m: list[list[int]]) -> int:
+    return sum(l[i] for i, l in enumerate(m))
+"""
+hints = ["PISTA-DE-diagonal"]
+explanation = """
+EXPLICA-diagonal: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "diagonal([[1, 2], [3, 4]])"
+
+[[exercise.case]]
+call = "diagonal([])"
+
+[[exercise]]
+id = "exame-py/035-achata"
+title = "achata"
+level = 1
+filename = "achata.py"
+signature = "def achata(m: list[list[int]]) -> list[int]:"
+statement = """
+Escreve a função `achata`, que devolve todos os valores, linha a linha. Sem imports.
+
+    def achata(m: list[list[int]]) -> list[int]:
+"""
+solution = """
+def achata(m: list[list[int]]) -> list[int]:
+    return [v for l in m for v in l]
+"""
+hints = ["PISTA-DE-achata"]
+explanation = """
+EXPLICA-achata: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "achata([[1], [2, 3]])"
+
+[[exercise.case]]
+call = "achata([])"
+
+[[exercise]]
+id = "exame-py/036-primos"
+title = "primos"
+level = 1
+filename = "primos.py"
+signature = "def primos(n: int) -> list[int]:"
+statement = """
+Escreve a função `primos`, que devolve os primos até `n`, incluindo `n`. Sem imports.
+
+    def primos(n: int) -> list[int]:
+"""
+solution = """
+def primos(n: int) -> list[int]:
+    return [p for p in range(2, n + 1) if all(p % d for d in range(2, p))]
+"""
+hints = ["PISTA-DE-primos"]
+explanation = """
+EXPLICA-primos: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "primos(10)"
+
+[[exercise.case]]
+call = "primos(1)"
+
+[[exercise]]
+id = "exame-py/036-fibonacci"
+title = "fibonacci"
+level = 1
+filename = "fibonacci.py"
+signature = "def fibonacci(n: int) -> list[int]:"
+statement = """
+Escreve a função `fibonacci`, que devolve os primeiros `n` números de Fibonacci. Sem imports.
+
+    def fibonacci(n: int) -> list[int]:
+"""
+solution = """
+def fibonacci(n: int) -> list[int]:
+    s = [0, 1]
+    while len(s) < n:
+        s.append(s[-1] + s[-2])
+    return s[:n]
+"""
+hints = ["PISTA-DE-fibonacci"]
+explanation = """
+EXPLICA-fibonacci: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "fibonacci(6)"
+
+[[exercise.case]]
+call = "fibonacci(0)"
+
+[[exercise]]
+id = "exame-py/036-binario"
+title = "binario"
+level = 1
+filename = "binario.py"
+signature = "def binario(n: int) -> str:"
+statement = """
+Escreve a função `binario`, que devolve `n` em binário, sem prefixo. Sem imports.
+
+    def binario(n: int) -> str:
+"""
+solution = """
+def binario(n: int) -> str:
+    return format(n, 'b')
+"""
+hints = ["PISTA-DE-binario"]
+explanation = """
+EXPLICA-binario: o valor devolve-se com `return`, e não se escreve no ecrã.
+
+Quem chama a função decide o que fazer com ele.
+"""
+requires = ["python-funcoes"]
+teaches = ["python-funcoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "binario(5)"
+
+[[exercise.case]]
+call = "binario(0)"

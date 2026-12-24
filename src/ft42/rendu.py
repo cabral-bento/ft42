@@ -68,7 +68,7 @@ from .core.trilhos import TRILHOS
 from .core.verdict import Report
 from .prova import Prova, em_curso
 from .ui import keys
-from .ui.screen import linhas_por_verificar
+from .ui.screen import linhas_de_aviso, linhas_por_verificar
 
 #: The tracks done in a file. Shell is answered with a command, and for that
 #: the exercise's screen already serves.
@@ -267,8 +267,27 @@ def _normaliza_rank(rank: str | None) -> str:
     return f"{int(rank):02d}" if rank.isdecimal() else rank
 
 
-def _conjunto(ctx, trilho: str, rank: str) -> list:
+def _conjunto(ctx, trilho: str, rank: str, actual: str = "") -> list:
+    """What a session goes through. `actual` is where it is: one that is at a
+    C exercise of a rank that is in Python now goes on in C."""
+    do_rank = ranks.do(rank)
+    if trilho == "exame" and do_rank is not None and do_rank.fila \
+            and rank in ctx.com_exame and not ranks.antigo(actual):
+        return [ctx.by_id[eid] for eid in ctx.fila(do_rank)]
     return ctx.track(_lista(trilho, rank))
+
+
+def _acaba_em_c(ctx, sessao: Sessao, rank: str) -> bool:
+    """Whether the session is in the C exercises of this rank, and still has
+    something to do there."""
+    if sessao.trilho not in ("", "exame") \
+            or _normaliza_rank(sessao.rank) != rank \
+            or not ranks.antigo(sessao.actual) \
+            or ranks.lista_de(sessao.actual) != f"exame/{rank}":
+        return False
+    actual = ctx.by_id.get(sessao.actual)
+    return actual is not None and _ja_a_rever(ctx, sessao, actual) \
+        or any(not _resolvido(ctx, e) for e in ctx.track(f"exame/{rank}"))
 
 
 def _lista(trilho: str, rank: str) -> str:
@@ -286,7 +305,9 @@ def _e_da_sessao(ctx, sessao: Sessao, conjunto: list, exercicio) -> bool:
 
 def _nome(exercicio) -> str:
     """The folder's name in `rendu/`: the exam's, as in the examshell."""
-    if exercicio.id.startswith("exame/"):
+    if ranks.em_python(exercicio.id):
+        return Path(exercicio.filename).stem  # a title may be translated
+    if ranks.lista_de(exercicio.id):
         return exercicio.title
     return exercicio.id.replace("/", "-")
 
@@ -847,6 +868,9 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
             f"✔ Bravo — {exercicio.title} a passé "
             f"{relatorio.passed_cases}/{relatorio.total_cases} cas."))))
         #: Not in an exam: there it is only the verdict, and the clock runs.
+        for linha in linhas_de_aviso(
+                exercicio.title, relatorio.sorted_findings(), canvas.width):
+            canvas.raw(ctx.palette.amber(linha))
         por_ver = linhas_por_verificar(
             relatorio.sorted_unchecked(), canvas.width) if ajuda else []
         if por_ver:
@@ -858,7 +882,10 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
             canvas.blank().text(" ".join(primeiro.split()), indent="  ")
     else:
         screens._draw_report(ctx, canvas, relatorio)
-        guia = orienta(ctx, exercicio) if ajuda else None
+        fechada = ajuda and ctx.sem_ajuda
+        guia = orienta(ctx, exercicio) if ajuda and not fechada else None
+        if fechada:
+            canvas.blank().text(sem_pistas(), indent="  ")
         if guia and guia.hint:
             viu_a_pista(ctx, exercicio, guia)
             canvas.blank().text(L("**pista:** ", "**hint:** ",
@@ -1110,6 +1137,24 @@ def nao_se_salta() -> str:
         "On ne saute rien à l'examen : tu n'atteins le niveau suivant que si "
         f"celui-ci passe. Pour le terminer, écris **{acaba}** sur l'écran de "
         "l'examen.")
+
+
+def sem_pistas() -> str:
+    """Why the training has no hints now, and when they come back."""
+    acaba = keys.LETRAS[keys.Act.FINISH]
+    return L(
+        "Tens um exame a decorrer: até ele acabar não há pistas nem soluções, "
+        "nem no treino, para o ensaio valer. Voltam no fim do exame, ou se "
+        f"escreveres **{acaba}** no ecrã dele. Treinar e corrigir continua a "
+        "dar.",
+        "You have an exam running: until it is over there are no hints or "
+        "solutions, not even in practice, so that it is a real rehearsal. They "
+        f"come back when the exam ends, or if you type **{acaba}** on its "
+        "screen. Practising and grading still work.",
+        "Tu as un examen en cours : jusqu'à la fin, ni indices ni solutions, "
+        "même à l'entraînement, pour que l'essai compte. Ils reviennent à la "
+        f"fin de l'examen, ou si tu écris **{acaba}** sur son écran. "
+        "S'entraîner et corriger marche toujours.")
 
 
 # ---------------------------------------------------------------------------
@@ -1500,6 +1545,40 @@ def _para_o_ecra(ctx, *ditos: str) -> None:
     ctx.message = "\n\n".join(filter(None, (ctx.message, *ditos)))
 
 
+def _diz_do_rank(ctx, args, sessao: Sessao, nova: bool, em_c: bool,
+                 do_rank: ranks.Rank | None) -> bool:
+    """What there is to know of a rank whose exam is not in C. Whether there
+    is nothing to practise in it."""
+    if do_rank is None or do_rank.lingua == "c":
+        return False
+    uma_vez = args.grade or args.watch or args.status or args.next
+    if do_rank.numero in ctx.com_exame:
+        if not em_c or uma_vez and not args.status:
+            return False
+        rank = do_rank.numero
+        dito = L(
+            f"Este treino do rank {rank} começou em C, e acaba em C. Hoje o "
+            f"exame é em Python: menu, Exames, Rank {rank}.",
+            f"This rank {rank} practice began in C, and ends in C. The exam "
+            f"is in Python today: menu, Exams, Rank {rank}.",
+            f"Cet entraînement du rank {rank} a commencé en C, et finit en C. "
+            f"L'examen est en Python aujourd'hui : menu, Examens, Rank {rank}.")
+        if uma_vez:
+            ctx.canvas().text(dito, indent="  ").blank().show(clear=False)
+        else:
+            _para_o_ecra(ctx, dito)
+        return False
+    #: With no language there is nothing to prepare: it does not start one. A
+    #: session that already exists goes on.
+    parado = nova and not do_rank.lingua
+    if parado or args.status:
+        _avisa_do_rank(ctx, sessao.pasta, do_rank)
+    elif not uma_vez:
+        linhas, comando = _do_rank(ctx, sessao.pasta, do_rank)
+        _para_o_ecra(ctx, " ".join((*linhas, f"`{comando}`")))
+    return parado
+
+
 def _drill(ctx, args) -> int:
     ctx.dir = args.dir
     pasta = ctx.pasta
@@ -1530,7 +1609,8 @@ def _drill(ctx, args) -> int:
                                          else "") or "02")
     if trilho != "exame":
         rank = ""
-    conjunto = _conjunto(ctx, trilho, rank)
+    em_c = trilho == "exame" and _acaba_em_c(ctx, sessao, rank)
+    conjunto = _conjunto(ctx, trilho, rank, sessao.actual if em_c else "")
 
     visto = em_subject(pasta)
     if uma_vez and not escolheu \
@@ -1547,17 +1627,10 @@ def _drill(ctx, args) -> int:
     nova = (trilho, rank) != (sessao.trilho, sessao.rank) \
         or (pedido is not None and pedido != sessao.modo)
     do_rank = ranks.do(rank)
-    if do_rank is not None and do_rank.lingua != "c":
-        #: With no language there is nothing to prepare: it does not start one.
-        #: A session that already exists goes on.
-        parado = nova and not do_rank.lingua
-        if parado or args.status:
-            _avisa_do_rank(ctx, pasta, do_rank)
-        elif not uma_vez:
-            linhas, comando = _do_rank(ctx, pasta, do_rank)
-            _para_o_ecra(ctx, " ".join((*linhas, f"`{comando}`")))
-        if parado:
-            return 2 if args.grade else 1
+    if rank in ctx.com_exame and ranks.antigo(sessao.actual) and not em_c:
+        nova = True  # the C of this rank is all done: Python, in order
+    if _diz_do_rank(ctx, args, sessao, nova, em_c, do_rank):
+        return 2 if args.grade else 1
     sessao.trilho, sessao.rank = trilho, rank
     if args.minutes is not None:
         #: Without `--exam` the clock does not exist: ignoring it silently made
@@ -1656,7 +1729,7 @@ def da_sessao(ctx, exercicio) -> _Corrida | None:
             or exercicio.id == ctx.no_exame():
         return None
     conjunto = _conjunto(ctx, sessao.trilho or "exame",
-                         _normaliza_rank(sessao.rank))
+                         _normaliza_rank(sessao.rank), sessao.actual)
     if not _e_da_sessao(ctx, sessao, conjunto, exercicio):
         return None
     corrida = _Corrida(ctx, sessao, conjunto, exercicio)
@@ -1685,11 +1758,12 @@ def _exame(ctx, args, sessao: Sessao) -> int:
     #: When it was asked: loading ft42 may take longer than what is left.
     chegou = getattr(args, "chegou", None) or time.time()
     if args.exam and args.track not in (None, "exame"):
+        quais = ", ".join(sorted(ctx.com_exame))
         print(" " + ctx.palette.red(L(
-            f"não há exame de {args.track}: só do rank 02",
-            f"there is no {args.track} exam: only the rank 02 one",
+            f"não há exame de {args.track}: só do rank {quais}",
+            f"there is no {args.track} exam: only the rank {quais} one",
             f"il n'y a pas d'examen de {args.track} : seulement celui du "
-            "rank 02")))
+            f"rank {quais}")))
         return 2 if args.grade else 1
     prova = em_curso(ctx, pasta, chegou if args.grade else None)
     if prova is None and not args.exam:
@@ -1699,7 +1773,7 @@ def _exame(ctx, args, sessao: Sessao) -> int:
     if prova is None or prova.rank != rank:
         if do_rank is None:
             return _nao_ha(ctx, rank)
-        if not do_rank.exame:
+        if rank not in ctx.com_exame:
             _avisa_do_rank(ctx, pasta, do_rank)
             return 2 if args.grade else 1
     if args.next:
@@ -1734,7 +1808,7 @@ def _exame(ctx, args, sessao: Sessao) -> int:
             "temps.")), indent="  ").blank().show(clear=False)
     corrida = _Corrida(
         ctx, sessao, _conjunto(ctx, sessao.trilho or "exame",
-                               _normaliza_rank(sessao.rank)),
+                               _normaliza_rank(sessao.rank), sessao.actual),
         ctx.by_id[prova.actual], prova)
     if args.grade:
         return corrige_no_exame(corrida, chegou)

@@ -217,12 +217,12 @@ def test_um_exame_nao_sorteia_um_arquivado_e_acaba_o_que_o_tem(
         muda, tmp_path):
     """The one in the middle of it goes on: it is in no list, and it opens."""
     with abre(tmp_path) as ctx:
-        nivel_0 = [e.id for e in prova._por_nivel(ctx, "02")[0]]
+        nivel_0 = [e.id for e in prova.por_nivel(ctx, "02")[0]]
     pasta = tmp_path / "rendu"
     muda("exame", (), nivel_0[1:])
     with abre(tmp_path) as ctx:
         ctx.dir = pasta
-        assert [e.id for e in prova._por_nivel(ctx, "02")[0]] == nivel_0[:1]
+        assert [e.id for e in prova.por_nivel(ctx, "02")[0]] == nivel_0[:1]
         p = prova.Prova.comeca(ctx, pasta, "02", 60)
         assert p.actual == nivel_0[0]
     muda("exame", (), nivel_0[:1])

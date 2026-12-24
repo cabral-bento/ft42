@@ -162,6 +162,30 @@ files = { "notas.txt" = "12\n" }    # only this case; `given` is for all
 - **Proof.** Add two right answers (one unusual) and the wrong ones, among them
   one that only knows the examples, to `tests/test_py_funcoes.py`.
 
+### An exercise of a Python exam (ranks 03 to 05)
+
+They go in `src/ft42/packs/exames-py/rank03.toml` (one file per rank), in the
+same format, with a `signature` and `call` cases. ft42 refuses to load one that
+breaks these:
+
+- `id = "exame-py/031-nome"`: rank 03, level 1. Any number of exercises can
+  share a level, and an id never changes.
+- `filename = "nome.py"`, the name in the id. The answer goes in
+  `<folder>/nome/nome.py`; `title` is the same name.
+- `signature` is never empty.
+
+And, because of the exam: `allowed_imports = []`, and a statement that says
+there are none; `level` is the rung on the ladder of concepts, not the level of
+the exam; `hints` and `explanation` are for the training only. Each one needs a
+line in `packs/ordem/exame.toml`, after the C ones, and its English in
+`packs/i18n/en/`.
+
+**A rank opens by itself** when each level has at least `minimo` exercises
+(3). Levels, time and that number are in the table of `core/ranks.py`. Until
+then its exercises are in no list and no total, but `ft42 doctor --ci`
+grades them. To see the exam before that, point the test launcher
+(`tests/ft42_com_exame.py`) at another folder.
+
 ## The shell map (200)
 
 | ids | what enters |

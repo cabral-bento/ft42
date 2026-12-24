@@ -222,6 +222,14 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "L'examen de ce rank est en Python, et ft42 ne l'a pas encore.\n"
         "La piste Python prépare au langage, pas au format.",
     ),
+    "rank.aviso.estimativa": (
+        "Exercícios originais do ft42.\n"
+        "O formato é a nossa melhor estimativa, não o oficial.",
+        "Original ft42 exercises.\n"
+        "The format is our best estimate, not the official one.",
+        "Exercices originaux de ft42.\n"
+        "Le format est notre meilleure estimation, pas l'officiel.",
+    ),
     "rank.aviso.nenhuma": (
         "O ft42 ainda não prepara este exame.\n"
         "Confirma na tua escola em que linguagem é.",
@@ -261,6 +269,11 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "em Python · {feitos}/{total} dos primeiros exercícios",
         "in Python · {feitos}/{total} of the first exercises",
         "en Python · {feitos}/{total} des premiers exercices",
+    ),
+    "rank.detalhe.exame_python": (
+        "em Python · {feitos}/{total} feitos · treino e exame",
+        "in Python · {feitos}/{total} done · practice and exam",
+        "en Python · {feitos}/{total} faits · entraînement et examen",
     ),
     "rank.detalhe.nenhuma": (
         "o ft42 ainda não prepara este exame",

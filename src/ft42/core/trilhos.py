@@ -40,6 +40,9 @@ class Trilho:
     """The one a project's path matches against the project's."""
     icone: str
     """The mark of its line in the menu, in the theme that has them."""
+    outros: tuple[tuple[str, str, str], ...] = ()
+    """Prefixes with another language and grader: `(prefix, lingua, corretor)`.
+    An exam track has exercises in C and in Python."""
     em_ficheiro: bool = True
     """Answered in a file, in the learner's editor. The others are answered on
     the exercise's screen, with a command."""
@@ -65,9 +68,18 @@ class Trilho:
         """The same as items of the curriculum."""
         return _de(self.carregador.partition(":")[0] + ":as_items")(exercicios)
 
+    def _especie(self, ident: str) -> tuple[str, str]:
+        prefixo = ident.partition("/")[0]
+        return next(((lingua, corretor) for p, lingua, corretor in self.outros
+                     if p == prefixo), (self.lingua, self.corretor))
+
+    def lingua_de(self, ident: str) -> str:
+        """The language of one of its exercises."""
+        return self._especie(ident)[0]
+
     def corrige(self, exercicio):
         """The grader of one of its exercises."""
-        return _de(self.corretor)(exercicio)
+        return _de(self._especie(exercicio.id)[1])(exercicio)
 
 
 TRILHOS = (
@@ -75,8 +87,9 @@ TRILHOS = (
            "shellex:ShellRunner", "shell", "$_", em_ficheiro=False),
     Trilho("make", ("make",), "makepack:load_make_pack",
            "makeex:MakeRunner", "make", "=>"),
-    Trilho("exame", ("exame",), "cpack:load_c_pack",
-           "cex:CRunner", "c", "{}"),
+    Trilho("exame", ("exame", "exame-py"), "exames:load_exames",
+           "cex:CRunner", "c", "{}",
+           outros=(("exame-py", "python", "pyex:PyRunner"),)),
     Trilho("python", ("python",), "pyex:load_py_pack",
            "pyex:PyRunner", "python", ">>"),
 )
@@ -113,9 +126,15 @@ def procura(ident: str) -> Trilho | None:
 
 def chave(ident: str) -> str:
     """For a list that mixes tracks: sorts by track, and leaves each one in the
-    order it already had. What is of no track, a concept, goes by its id."""
+    order it already had. What is of no track, a concept, goes by its id.
+
+    A Python exam exercise goes after the Python track, which teaches what it
+    asks for."""
     trilho = procura(ident)
-    return trilho.nome if trilho else ident
+    if trilho is None:
+        return ident
+    lingua = trilho.lingua_de(ident)
+    return trilho.nome if lingua == trilho.lingua else f"{lingua}/{trilho.nome}"
 
 
 def do_id(ident: str) -> Trilho:

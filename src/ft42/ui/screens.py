@@ -25,7 +25,7 @@ from ..core.gravar import NaoSeLe, le, le_texto
 from ..core.idioma import L
 from ..core.trilhos import do_id
 from ..core.verdict import Report
-from ..prova import Prova, em_curso
+from ..prova import Prova, em_curso, por_nivel
 from . import keys, nav, terminal
 from .biblioteca import (  # noqa: F401  exported from here too
     ConceptScreen, LibraryIndex, LibraryPage, _sem_biblioteca)
@@ -34,8 +34,8 @@ from .caminho import (  # noqa: F401  exported from here too
 from .keys import LETRAS, Act
 from .paginate import Page
 from .screen import (
-    Canvas, display_width, inline, linhas_por_verificar, reflow,
-    torna_visivel, truncate)
+    Canvas, display_width, inline, linhas_de_aviso, linhas_por_verificar,
+    reflow, torna_visivel, truncate)
 
 
 # ===========================================================================
@@ -448,10 +448,12 @@ class Exames(nav.Base):
         canvas.label(ctx.t("rank.qual"))
         rows = []
         for n, rank in enumerate(ranks.RANKS, 1):
-            ids = rank.fila or [e.id for e in
-                                ctx.track(f"exame/{rank.numero}")]
+            aberto = rank.numero in ctx.com_exame
+            ids = (() if aberto else rank.fila) or [
+                e.id for e in ctx.track(ranks.lista(rank.numero))]
             detalhe = ctx.t(
                 "rank.detalhe." + ("exame" if rank.exame
+                                   else "exame_python" if aberto
                                    else rank.lingua or "nenhuma"),
                 feitos=sum(ctx.progress.stats(i).solved for i in ids),
                 total=len(ids))
@@ -485,7 +487,7 @@ class EcraRank(nav.Base):
     def _seguinte(self, ctx):
         """What «Practise» opens."""
         if self.rank.fila:
-            return ctx.para_continuar("python", self.rank.fila)
+            return ctx.para_continuar("python", ctx.fila(self.rank))
         return ctx.para_continuar(f"exame/{self.rank.numero}")
 
     def _opcoes(self, ctx) -> list:
@@ -497,29 +499,35 @@ class EcraRank(nav.Base):
         treino = (ctx.t("rank.a_seguir", titulo=seguinte.title) if seguinte
                   else ctx.t("rank.tudo_feito"))
         total = len(ctx.track(f"exame/{rank.numero}"))
+        aberto = rank.numero in ctx.com_exame
+        #: The C ones of a Python rank: last, and never in its exam.
+        antiga = [(ctx.t("rank.lista_antiga"),
+                   ctx.t("rank.da_lista_antiga", total=total),
+                   self._lista_antiga)] if rank.fila else []
+        if rank.fila and not aberto:
+            return [(ctx.t("rank.treinar_python"), treino, self._treina),
+                    *antiga]
         if rank.fila:
-            return [
-                (ctx.t("rank.treinar_python"), treino, self._treina),
-                (ctx.t("rank.lista_antiga"),
-                 ctx.t("rank.da_lista_antiga", total=total), self._lista),
-            ]
+            total = len(ctx.track(ranks.lista(rank.numero)))
         prova = ctx.prova
         exame = [(ctx.t("rank.exame"),
                   ctx.t("rank.do_exame", minutos=rank.minutos)
                   if prova is None else
                   ctx.t("rank.a_decorrer", falta=rendu.tempo(prova.restam)),
-                  self._exame)] if rank.exame else []
+                  self._exame)] if aberto else []
         return [
-            (ctx.t("rank.treinar"),
+            (ctx.t("rank.treinar_python" if rank.fila else "rank.treinar"),
              f"{ctx.t('rank.sem_relogio')} · {treino}", self._treina),
             *exame,
             (ctx.t("rank.lista"), ctx.t("rank.da_lista", total=total),
              self._lista),
+            *antiga,
         ]
 
     def draw(self, ctx, canvas: Canvas) -> None:
         canvas.label(f"rank {self.rank.numero}")
-        aviso = ranks.aviso(self.rank, ctx.lang).splitlines()
+        aviso = ranks.aviso(self.rank, ctx.lang, self.rank.numero
+                            in ctx.com_exame).splitlines()
         for linha in aviso:
             canvas.text(linha, indent="  ")
         if aviso:
@@ -544,12 +552,15 @@ class EcraRank(nav.Base):
         seguinte = self._seguinte(ctx)
         if seguinte is None:
             return nav.stay(ctx.t("rank.nada_para_treinar"))
-        return nav.push(abre(ctx, seguinte, fila=self.rank.fila))
+        return nav.push(abre(ctx, seguinte, fila=ctx.fila(self.rank)))
 
     def _exame(self, ctx) -> nav.Step:
         return nav.push(AntesDoExame(self.rank.numero))
 
     def _lista(self, ctx) -> nav.Step:
+        return nav.push(Track(ranks.lista(self.rank.numero), "crumb.lista"))
+
+    def _lista_antiga(self, ctx) -> nav.Step:
         return nav.push(Track(f"exame/{self.rank.numero}", "crumb.lista"))
 
 
@@ -601,13 +612,6 @@ def _a_seguir(feito: str, seguinte) -> str:
                                " Ensuite : ") + seguinte.title
 
 
-def _sem_solucao() -> str:
-    return L("Durante um exame não se mostram soluções, nem no treino.",
-             "No solutions are shown during an exam, not even in practice.",
-             "Pendant un examen, aucune solution n'est montrée, même à "
-             "l'entraînement.")
-
-
 class AntesDoExame(nav.Base):
     """What an exam is, before its clock starts; or, with one running, what to
     do with it. Enter never throws anything away: only the whole word ends an
@@ -624,8 +628,7 @@ class AntesDoExame(nav.Base):
 
     def entra(self, ctx) -> nav.Step:
         self.prova = ctx.prova
-        if self.prova is None and not getattr(ranks.do(self.rank), "exame",
-                                              False):
+        if self.prova is None and self.rank not in ctx.com_exame:
             #: The one that was running came from a version that had it.
             return nav.POP
         return nav.stay(rendu.Sessao(ctx.pasta).deixa_o_exame())
@@ -642,8 +645,8 @@ class AntesDoExame(nav.Base):
             return
         canvas.label(L(f"exame do rank {self.rank}", f"rank {self.rank} exam",
                        f"examen du rank {self.rank}"))
-        niveis = len({e.id.partition("/")[2][:3]
-                      for e in ctx.track(f"exame/{self.rank}")})
+        niveis = len(por_nivel(ctx, self.rank))
+        em_python = ranks.do(self.rank).lingua == "python"
         for linhas in (
             L(f"Tens **{self.minutos} minutos**. O relógio começa quando "
               "carregares **enter** e não para, mesmo que saias.",
@@ -659,12 +662,31 @@ class AntesDoExame(nav.Base):
               f"Il y a {niveis} niveaux, avec un exercice tiré au sort dans "
               "chacun. Tu n'avances que si tu réussis, sans indices ni "
               "solutions."),
+            L("Cada um pede uma função que **devolve** o valor, num ficheiro "
+              "`.py` e sem imports. Escreve-la no teu editor, no ficheiro que "
+              "o ecrã diz, e **enter** corrige. Na escola, entrega-se com git.",
+              "Each one asks for a function that **returns** the value, in a "
+              "`.py` file and with no imports. You write it in your editor, in "
+              "the file the screen names, and **enter** grades it. At school, "
+              "you hand in with git.",
+              "Chacun demande une fonction qui **renvoie** la valeur, dans un "
+              "fichier `.py` et sans import. Tu l'écris dans ton éditeur, dans "
+              "le fichier indiqué à l'écran, et **entrée** corrige. À l'école, "
+              "on rend avec git.") if em_python else
             L("Escreves no teu editor, no ficheiro que o ecrã diz, e **enter** "
               "corrige. Na escola, entrega-se com git.",
               "You write in your editor, in the file the screen names, and "
               "**enter** grades it. At school, you hand in with git.",
               "Tu écris dans ton éditeur, dans le fichier indiqué à l'écran, "
               "et **entrée** corrige. À l'école, on rend avec git."),
+            " ".join((*ranks.aviso(ranks.do(self.rank), ctx.lang,
+                                   aberto=True).splitlines(), L(
+                "No verdadeiro pode haver uma espera entre correções, que o "
+                "ft42 não imita.",
+                "In the real one there may be a wait between gradings, which "
+                "ft42 does not imitate.",
+                "Au vrai, il peut y avoir une attente entre deux corrections, "
+                "que ft42 n'imite pas."))) if em_python else
             #: «May»: only one account of the real exam says so.
             L("Formato aproximado: a 42 não publica o oficial. No exame "
               "verdadeiro pode haver uma espera entre correções, que o ft42 "
@@ -747,10 +769,13 @@ class ResultadoExame(nav.Base):
 
     crumb = "crumb.resultado"
 
-    def __init__(self, prova: Prova, feito: str = "") -> None:
+    def __init__(self, prova: Prova, feito: str = "",
+                 avisos: tuple = ()) -> None:
         self.prova = prova
         self.feito = feito
         """The line about the exercise that passed last, if it just did."""
+        self.avisos = avisos
+        """And what there is to say about it all the same: see `_avisos`."""
 
     def entra(self, ctx) -> nav.Step:
         respostas = _curto(ctx.pasta / self.prova.respostas)
@@ -772,7 +797,7 @@ class ResultadoExame(nav.Base):
         if parou is not None:
             opcoes.append((ctx.t("rank.treinar_este"), parou.title,
                            self._treina))
-        if rank and rank.exame:
+        if rank and rank.numero in ctx.com_exame:
             #: Only the time: the rule is known by now, and it did not fit.
             opcoes.append((ctx.t("rank.outro_exame"),
                            f"{rank.minutos} " + L("minutos", "minutes",
@@ -783,6 +808,7 @@ class ResultadoExame(nav.Base):
         if self.feito:
             canvas.raw(" " + ctx.palette.green(ctx.palette.bold(
                 truncate(self.feito, canvas.width - 1))))
+        _escreve_os_avisos(ctx, canvas, self.avisos)
         rendu.escreve_o_resultado(ctx, canvas, self.prova)
         canvas.text(L("As respostas estão em:", "The answers are in:",
                       "Les réponses sont dans :"), indent="  ")
@@ -845,21 +871,23 @@ class ResultadoExame(nav.Base):
 
 
 def abre(ctx, exercise, feito: str = "", explicacao: str = "",
-         fila: tuple[str, ...] = (), por_ver: tuple = ()) -> "Exercise":
+         fila: tuple[str, ...] = (), por_ver: tuple = (),
+         avisos: tuple = ()) -> "Exercise":
     """The only way to an exercise, whatever the screen it is opened from.
 
     `feito` is the line about the exercise that has just passed, and
     `explicacao` what there was to learn from it: the next screen shows both.
-    `por_ver` is what the grader did not check in it. `fila` is what to solve
-    first, before the rest of the track.
+    `por_ver` is what the grader did not check in it, and `avisos` what it has
+    to say about it all the same. `fila` is what to solve first, before the
+    rest of the track.
 
     The one the exam is at always opens in the exam: two screens and two
     folders for the same exercise would be a maze.
     """
     prova = ctx.prova
     if prova is not None and prova.actual == exercise.id:
-        return ExercicioDeExame(exercise, prova, feito)
-    return Exercise(exercise, feito, explicacao, fila, por_ver)
+        return ExercicioDeExame(exercise, prova, feito, avisos)
+    return Exercise(exercise, feito, explicacao, fila, por_ver, avisos)
 
 
 class Exercise(nav.Base):
@@ -873,13 +901,16 @@ class Exercise(nav.Base):
     no_exame = False
 
     def __init__(self, exercise, feito: str = "", explicacao: str = "",
-                 fila: tuple[str, ...] = (), por_ver: tuple = ()) -> None:
+                 fila: tuple[str, ...] = (), por_ver: tuple = (),
+                 avisos: tuple = ()) -> None:
         self.exercise = exercise
         self.fila = fila
         self.crumb = f"{exercise.id.split('/')[1]} {exercise.title}"
         self.feito = feito
         self.explicacao = explicacao
         self.por_ver = por_ver
+        self.avisos = avisos
+        """About the one that has just passed: its name, and the findings."""
         self.report: Report | None = None
         self.revealed = False
         self.pedida = False
@@ -982,12 +1013,23 @@ class Exercise(nav.Base):
         if falhou:
             canvas.blank()
             _draw_report(ctx, canvas, self.report, titulo=False)
-        por_ver = linhas_por_verificar(self.por_ver, canvas.width)
-        if self.explicacao or por_ver:
-            canvas.blank().label(L(
+        if self.avisos:
+            #: With both above it, 24 lines have no room for the statement.
+            self._enunciado(ctx, canvas)
+            self._do_que_passou(ctx, canvas, L(
+                "do que acabaste de passar", "about the one you passed",
+                "sur celui que tu as réussi"))
+        else:
+            self._do_que_passou(ctx, canvas, L(
                 "do que acabaste de passar · o enunciado novo vem a seguir",
                 "about the one you passed · the new statement comes next",
                 "sur celui que tu as réussi · le nouvel énoncé vient ensuite"))
+            self._enunciado(ctx, canvas)
+
+    def _do_que_passou(self, ctx, canvas: Canvas, titulo: str) -> None:
+        por_ver = linhas_por_verificar(self.por_ver, canvas.width)
+        if self.explicacao or por_ver:
+            canvas.blank().label(titulo)
             #: Before the explanation, which is long and would push it out of
             #: sight; and in grey, because nothing here failed.
             for linha in por_ver:
@@ -996,15 +1038,16 @@ class Exercise(nav.Base):
                 canvas.blank()
             if self.explicacao:
                 canvas.text(self.explicacao, indent="  ")
-        self._enunciado(ctx, canvas)
 
     def _cartao(self, ctx, canvas: Canvas) -> None:
-        """What to do now: seven lines at most, each with its own limit."""
+        """What to do now: seven lines at most, each with its own limit; and
+        after an answer that passed with something to say, that too."""
         cabe = canvas.width - 1
         verde = ctx.palette.green
         if self.feito:
             canvas.raw(" " + verde(ctx.palette.bold(
                 truncate(self.feito, cabe))))
+        _escreve_os_avisos(ctx, canvas, self.avisos)
         if self.report is None:
             self._como_responder(ctx, canvas)
         elif self.report.resolvido:
@@ -1222,7 +1265,8 @@ class Exercise(nav.Base):
         return self._nao_e_aqui() if self.whole_file else nav.STAY
 
     def _ao_seguinte(self, ctx, feito: str = "", explicacao: str = "",
-                     por_ver: tuple = ()) -> nav.Step | None:
+                     por_ver: tuple = (),
+                     avisos: tuple = ()) -> nav.Step | None:
         """The one that comes after this, in its place; `None` if none does.
 
         `feito` is about this one, when it has just passed.
@@ -1231,11 +1275,17 @@ class Exercise(nav.Base):
         if seguinte is None:
             return None
         return nav.replace(abre(ctx, seguinte, _a_seguir(feito, seguinte),
-                                explicacao, self.fila, por_ver))
+                                explicacao, self.fila, por_ver, avisos))
 
     def _pista(self, ctx) -> nav.Step:
         """The hint; and the solution, when it is time, only if asked for.
-        With it open, the same key closes it."""
+        With it open, the same key closes it.
+
+        Neither with an exam running, whatever the exercise: the exam may still
+        draw it, and the hints of one help with another."""
+        if ctx.sem_ajuda:
+            self.pedida = False
+            return nav.stay(rendu.sem_pistas())
         if self.pedida:
             self.pedida = False
             return _ao_topo()
@@ -1243,9 +1293,6 @@ class Exercise(nav.Base):
         rendu.viu_a_pista(ctx, self.exercise, guia)
         dita = L("pista: ", "hint: ", "indice : ") + guia.hint \
             if guia.hint else ""
-        if guia.reveals_solution and ctx.sem_ajuda:
-            #: Even of another exercise: the exam may still draw it.
-            return nav.stay("\n\n".join(filter(None, (dita, _sem_solucao()))))
         if guia.reveals_solution:
             sim = LETRAS[Act.CONFIRM]
             return nav.pergunta("\n\n".join(filter(None, (dita, L(
@@ -1267,7 +1314,7 @@ class Exercise(nav.Base):
 
     def _mostra_a_solucao(self, ctx) -> nav.Step:
         if ctx.sem_ajuda:
-            return nav.stay(_sem_solucao())  # it began in another terminal
+            return nav.stay(rendu.sem_pistas())  # it began meanwhile
         rendu.viu_a_solucao(ctx, self.exercise)
         self.revealed = self.pedida = True
         return _ao_topo()
@@ -1369,8 +1416,7 @@ class Exercise(nav.Base):
     def _estado(self, ctx) -> str:
         """What `status` says: how far this list goes."""
         trilho = do_id(self.exercise.id).nome
-        if self.exercise.id.startswith("exame/"):
-            trilho = self.exercise.id[:len("exame/02")]
+        trilho = ranks.lista_de(self.exercise.id) or trilho
         lista = ctx.track(trilho)
         feitos = sum(1 for e in lista if ctx.progress.stats(e.id).solved)
         return f"{self.exercise.title} · {trilho} · " \
@@ -1537,7 +1583,7 @@ class Exercise(nav.Base):
         #: The solution too: after an answer it is asked for again.
         self.pedida = False
         self.feito = self.explicacao = ""
-        self.por_ver = ()
+        self.por_ver = self.avisos = ()
         return _ao_topo(aviso, self._falhou(ctx))
 
     def _falhou(self, ctx) -> str:
@@ -1572,12 +1618,19 @@ class Exercise(nav.Base):
                                f" en {elapsed:.0f}s") if elapsed >= 5 else "")
         explicacao = (self.exercise.explanation or "").strip()
         por_ver = tuple(self.report.sorted_unchecked())
-        passo = self._ao_seguinte(ctx, feito, explicacao, por_ver)
+        avisos = self._avisos()
+        passo = self._ao_seguinte(ctx, feito, explicacao, por_ver, avisos)
         if passo is None or passo.outcome is not nav.Outcome.REPLACE:
             self.feito, self.explicacao = feito, explicacao
-            self.por_ver = por_ver
+            self.por_ver, self.avisos = por_ver, avisos
             return passo or _ao_topo()
         return passo
+
+    def _avisos(self) -> tuple:
+        """What the grader says about an answer that passed, for the next
+        screen: by then it is not this one's name on top."""
+        achados = tuple(self.report.sorted_findings())
+        return (self.exercise.title, achados) if achados else ()
 
     def _passou(self, quanto: str = "") -> str:
         """The ✔ line about this one, for the next screen."""
@@ -1600,8 +1653,9 @@ class ExercicioDaSessao(Exercise):
     """
 
     def __init__(self, corrida, feito: str = "", explicacao: str = "",
-                 por_ver: tuple = ()) -> None:
-        super().__init__(corrida.actual, feito, explicacao, por_ver=por_ver)
+                 por_ver: tuple = (), avisos: tuple = ()) -> None:
+        super().__init__(corrida.actual, feito, explicacao, por_ver=por_ver,
+                         avisos=avisos)
         self.corrida = corrida
 
     def _segue(self, ctx) -> nav.Step | None:
@@ -1629,13 +1683,14 @@ class ExercicioDaSessao(Exercise):
         return self._segue(ctx) or super()._verbo(ctx, palavra)
 
     def _ao_seguinte(self, ctx, feito: str = "", explicacao: str = "",
-                     por_ver: tuple = ()) -> nav.Step | None:
+                     por_ver: tuple = (),
+                     avisos: tuple = ()) -> nav.Step | None:
         corrida = self.corrida
         seguinte = corrida.seguinte()
         if seguinte is None:
             #: In order, the menu knows what comes after the whole rank.
             return None if self._tem_fim() else super()._ao_seguinte(
-                ctx, feito, explicacao, por_ver)
+                ctx, feito, explicacao, por_ver, avisos)
         try:
             corrida.muda_para(seguinte)
         except OSError as erro:
@@ -1645,7 +1700,7 @@ class ExercicioDaSessao(Exercise):
             return nav.stay("\n\n".join(filter(None, (
                 corrida.diz(), _nao_usei(erro, ctx.pasta)))))
         return nav.replace(ExercicioDaSessao(
-            corrida, _a_seguir(feito, seguinte), explicacao, por_ver),
+            corrida, _a_seguir(feito, seguinte), explicacao, por_ver, avisos),
             corrida.diz())
 
     def _tem_fim(self) -> bool:
@@ -1675,8 +1730,9 @@ class ExercicioDeExame(Exercise):
 
     no_exame = True
 
-    def __init__(self, exercise, prova: Prova, feito: str = "") -> None:
-        super().__init__(exercise, feito)
+    def __init__(self, exercise, prova: Prova, feito: str = "",
+                 avisos: tuple = ()) -> None:
+        super().__init__(exercise, feito, avisos=avisos)
         #: Without the number, which already has the name in it.
         self.crumb = exercise.title
         self.prova = prova
@@ -1684,9 +1740,10 @@ class ExercicioDeExame(Exercise):
         self.por_gravar = ""
         """Why the pass could not be written down; empty when it was."""
 
-    def _segue(self, ctx, feito: str = "") -> nav.Step | None:
+    def _segue(self, ctx, feito: str = "",
+               avisos: tuple = ()) -> nav.Step | None:
         """Goes where the exam is, if it is not here any more: this one has
-        just passed (`feito`), or another terminal moved it on or ended it."""
+        just passed (`feito`, `avisos`), or another terminal moved it on or ended it."""
         #: With the file deleted or broken, the exam is the one in memory.
         self.prova = em_curso(ctx, ctx.pasta) or Prova.le(ctx.pasta) \
             or self.prova
@@ -1696,7 +1753,7 @@ class ExercicioDeExame(Exercise):
                 #: With no space, the result is shown all the same.
                 with suppress(OSError):
                     prova.esgota()
-            return nav.replace(ResultadoExame(prova, feito))
+            return nav.replace(ResultadoExame(prova, feito, avisos))
         if (exercicio.id, prova.respostas) == (self.exercise.id,
                                                self.respostas):
             return None
@@ -1704,7 +1761,8 @@ class ExercicioDeExame(Exercise):
         if feito:
             feito += L(" A seguir: ", " Next: ", " Ensuite : ") + titulo
         return nav.replace(
-            ExercicioDeExame(exercicio, prova, feito), "" if feito else L(
+            ExercicioDeExame(exercicio, prova, feito, avisos),
+            "" if feito else L(
                 f"O exame está agora no nível {prova.nivel + 1}, {titulo}.",
                 f"The exam is now at level {prova.nivel + 1}, {titulo}.",
                 f"L'examen en est maintenant au niveau {prova.nivel + 1}, "
@@ -1820,7 +1878,7 @@ class ExercicioDeExame(Exercise):
             self.por_gravar = _nao_usei(erro)
             return _ao_topo()
         self.por_gravar = ""
-        return self._segue(ctx, self._passou()) or _ao_topo()
+        return self._segue(ctx, self._passou(), self._avisos()) or _ao_topo()
 
 
 def esgotou(ctx, ecra: nav.Screen, prova: Prova) -> nav.Step | None:
@@ -1905,6 +1963,12 @@ def _curto(caminho) -> str:
     if texto.startswith(casa + "/"):
         return "~/" + shlex.quote(texto[len(casa) + 1:])
     return shlex.quote(texto)
+
+
+def _escreve_os_avisos(ctx, canvas: Canvas, avisos: tuple) -> None:
+    """Right under the ✔: it passed, and there is something to put right."""
+    for linha in linhas_de_aviso(*avisos, canvas.width) if avisos else ():
+        canvas.raw(ctx.palette.amber(linha))
 
 
 def _escreve_o_caminho(ctx, canvas: Canvas, caminho: Path) -> None:

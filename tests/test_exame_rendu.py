@@ -391,6 +391,11 @@ def test_no_exame_nao_ha_ajuda(abre_ctx, drill, pasta, relogio):
     drill(ctx, "--in-order", "--rank", "02", "--status")
     if rendu.em_subject(pasta)[0] != eid:
         rendu.prepara(ctx, pasta, ctx.by_id[eid])
+    #: While the exam runs, not there either; and it says why.
+    resposta_.write_text(ERRADO)
+    _, saiu = drill(ctx, "--grade")
+    assert "SENTINELA" not in saiu and "finish" in saiu
+    ctx.prova.termina()
     for texto, sentinela in ((ERRADO, "SENTINELA pista"),
                              (CERTO, "SENTINELA explicação")):
         resposta_.write_text(texto)

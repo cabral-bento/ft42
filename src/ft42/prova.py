@@ -20,17 +20,11 @@ from contextlib import suppress
 from pathlib import Path
 
 from . import trabalho
+from .core import ranks
 from .core.gravar import grava, le
+from .core.ranks import nivel as nivel_do_exame
 
 FICHEIRO = ".exame.json"
-
-
-def nivel_do_exame(eid: str) -> int:
-    """The level in the exam: `exame/021-union` is of level 1 of rank 02.
-
-    Not `exercise.level`, which is the rung on the ladder of concepts.
-    """
-    return int(eid.partition("/")[2][2])
 
 
 class Prova:
@@ -128,7 +122,7 @@ class Prova:
         It takes the place of the one that was there: whoever calls has already
         seen that it is over. Its answers stay, because each exam has a folder.
         """
-        niveis = _por_nivel(ctx, rank)
+        niveis = por_nivel(ctx, rank)
         if not niveis:
             raise ValueError(f"no exercises for rank {rank}")
         trabalho.cria(pasta)
@@ -219,7 +213,7 @@ def em_curso(ctx, pasta: Path, quando: float | None = None) -> Prova | None:
     if prova.actual not in ctx.by_id:
         #: ft42 was updated in the middle, and the exercise is gone: another
         #: one of the same level.
-        niveis = _por_nivel(ctx, prova.rank)
+        niveis = por_nivel(ctx, prova.rank)
         if prova.nivel >= len(niveis):
             return None
         prova.exercicios[prova.nivel] = _sorteia(niveis[prova.nivel])
@@ -229,11 +223,17 @@ def em_curso(ctx, pasta: Path, quando: float | None = None) -> Prova | None:
     return prova
 
 
-def _por_nivel(ctx, rank: str) -> list[list]:
-    """The rank's exercises, one list for each level, in order."""
+def por_nivel(ctx, rank: str) -> list[list]:
+    """What the rank's exam draws from, one list for each level, in order.
+
+    With the number of levels in the table, one over it is for training only.
+    """
+    na_tabela = getattr(ranks.do(rank), "niveis", 0)
     niveis: dict[int, list] = {}
-    for exercicio in ctx.track(f"exame/{rank}"):
-        niveis.setdefault(nivel_do_exame(exercicio.id), []).append(exercicio)
+    for exercicio in ctx.track(ranks.lista(rank)):
+        nivel = nivel_do_exame(exercicio.id)
+        if not na_tabela or nivel <= na_tabela:
+            niveis.setdefault(nivel, []).append(exercicio)
     return [deste for _, deste in sorted(niveis.items())]
 
 

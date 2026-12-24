@@ -262,9 +262,9 @@ def test_durante_o_exame_nem_o_treino_mostra_a_solucao(
 
     #: One begins in another terminal, with the question on the screen.
     *_, fim = desenha(ctx, screens.abre(ctx, treino), [pista, comeca, sim])
-    assert "não se mostram soluções" in texto(fim), texto(fim)
+    assert "não há pistas nem soluções" in texto(fim), texto(fim)
     _, recusa, nada = desenha(ctx, screens.abre(ctx, treino), [pista, sim])
-    assert "não se mostram soluções" in texto(recusa)
+    assert "não há pistas nem soluções" in texto(recusa)
     assert f"{sim} mostra-a" not in texto(recusa)
 
 
@@ -280,7 +280,7 @@ def test_o_exame_da_pasta_habitual_conta_noutra_pasta(
     assert ctx.prova is None
     pista, sim = LETRAS[Act.HINT], LETRAS[Act.CONFIRM]
     _, recusa, nada = desenha(ctx, screens.abre(ctx, treino), [pista, sim])
-    assert "não se mostram soluções" in texto(recusa), texto(recusa)
+    assert "não há pistas nem soluções" in texto(recusa), texto(recusa)
     assert screens._sem_biblioteca(ctx)
 
 

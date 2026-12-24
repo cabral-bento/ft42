@@ -12,6 +12,7 @@ import dataclasses
 from pathlib import Path
 
 from . import rendu, trabalho
+from .core import ranks
 from .core.content import DEFAULT_PACKS, load_concepts
 from .core.curriculum import Curriculum, Learner
 from .core.library import LANGS, Library
@@ -86,7 +87,14 @@ class Context:
         self._originais = {t.nome: t.carrega() for t in TRILHOS}
         #: Loaded, and in no list or total: `track` and `exercises` do not have
         #: them, `by_id` does.
-        self.arquivados = frozenset().union(*(t.arquivados() for t in TRILHOS))
+        arquivados = frozenset().union(*(t.arquivados() for t in TRILHOS))
+        ids = {e.id for deste in self._originais.values() for e in deste}
+        self.com_exame = ranks.com_exame(ids - arquivados)
+        """The numbers of the ranks whose exam can be taken."""
+        #: The ones of a Python exam still short of exercises go the same way.
+        self.arquivados = arquivados | {
+            eid for eid in ids if ranks.em_python(eid)
+            and eid.partition("/")[2][:2] not in self.com_exame}
         self._conceitos = load_concepts(DEFAULT_PACKS / "curriculum.toml")
         self.lang = lang if lang in LANGS else saved_lang()
         self._aplica_lingua()
@@ -144,7 +152,10 @@ class Context:
             nome: [traducao.localiza(e, self.lang) for e in exercicios]
             for nome, exercicios in self._originais.items()}
         #: Every exercise there is to do, track by track.
-        self.exercises = [e for t in TRILHOS for e in self.track(t.nome)]
+        #: Last, the ones of the Python exams: the Python track comes first.
+        self.exercises = sorted(
+            (e for t in TRILHOS for e in self.track(t.nome)),
+            key=lambda e: ranks.em_python(e.id))
         #: And every one there is.
         self.by_id = {e.id: e for deste in self._trilhos.values()
                       for e in deste}
@@ -312,6 +323,14 @@ class Context:
         return [e for e in self._do_trilho(name)
                 if e.id not in self.arquivados]
 
+    def fila(self, rank: ranks.Rank) -> tuple[str, ...]:
+        """What to train for a rank, in order: what prepares for it, and then
+        its own, if its exam is open. Empty: just its list."""
+        if not rank.fila or rank.numero not in self.com_exame:
+            return rank.fila
+        return (*rank.fila,
+                *(e.id for e in self.track(ranks.lista(rank.numero))))
+
     def _do_trilho(self, name: str) -> list:
         """`track`, with the archived ones too."""
         prefixo = name if "/" in name else ""
@@ -449,8 +468,8 @@ class Context:
         if self.saltou:
             abertos.append(self.saltou)
         na_fila = [self.by_id[eid] for eid in fila]
-        por_fazer = [e for e in na_fila
-                     if not self.progress.stats(e.id).solved]
+        por_fazer = [e for e in na_fila if e.id != no_exame
+                     and not self.progress.stats(e.id).solved]
         daqui = {e.id: e for e in (na_fila if por_fazer
                                    else self.track(track) if track
                                    else self.exercises) if e.id != no_exame}
@@ -482,17 +501,19 @@ class Context:
 
         With a `fila`, the same inside it first, and then the track.
         """
+        no_exame = self.no_exame()
         if exercise.id in fila:
             onde = fila.index(exercise.id)
             for eid in (*fila[onde + 1:], *fila[:onde]):
-                if not self.progress.stats(eid).solved:
+                if eid != no_exame and not self.progress.stats(eid).solved:
                     return self.by_id[eid]
-        no_exame = self.no_exame()
         alvos = [do_id(exercise.id).nome]
-        if exercise.id.startswith("exame/"):
+        do_rank = ranks.lista_de(exercise.id)
+        if do_rank:
             #: In the exams, the rank is what matters: whoever trains rank 02
-            #: must not be thrown to 05 midway.
-            alvos.insert(0, exercise.id[:len("exame/02")])
+            #: must not be thrown to 05 midway. Nor from Python to C.
+            alvos = [do_rank, "python" if ranks.em_python(exercise.id)
+                     else alvos[0]]
         for alvo in alvos:
             itens = self.track(alvo)
             try:

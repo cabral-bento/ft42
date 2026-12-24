@@ -36,7 +36,7 @@ def lingua_de(ident: str) -> str:
     not want `ft_putnbr`.
     """
     trilho = trilhos.procura(ident)
-    return trilho.lingua if trilho else ""
+    return trilho.lingua_de(ident) if trilho else ""
 
 
 class PercursoError(ValueError):
