@@ -14,12 +14,12 @@ Two rules:
 
 from __future__ import annotations
 
+from . import repositorio
 from .idioma import L
 
 import os
 import shutil
 import stat
-import subprocess
 import tempfile
 from pathlib import Path
 from types import TracebackType
@@ -194,34 +194,10 @@ class Sandbox:
     # -- detection of what git ignores -------------------------------------
 
     def _ignored_paths(self) -> set[Path]:
-        """Paths git ignores, relative to the source root.
-
-        Uses `git status --ignored` instead of reimplementing the `.gitignore`:
-        git's rules have precedences and negations not worth duplicating.
-        If there is no repository, returns an empty set silently.
-        """
-        try:
-            result = subprocess.run(
-                [
-                    "git", "--no-optional-locks", "-C", str(self.source),
-                    "status", "--porcelain", "--ignored=matching",
-                    "-z", "--untracked-files=all",
-                ],
-                capture_output=True,
-                text=True,
-                timeout=30,
-            )
-        except (OSError, subprocess.SubprocessError):
-            return set()
-        if result.returncode != 0:
-            return set()
-
-        ignored: set[Path] = set()
-        for entry in result.stdout.split("\0"):
-            if len(entry) < 4 or not entry.startswith("!! "):
-                continue
-            ignored.add(Path(entry[3:].rstrip("/")))
-        return ignored
+        """Paths git ignores. Git's own rules, instead of a reimplementation of
+        the `.gitignore`: they have precedences and negations not worth
+        duplicating. Without a repository, an empty set."""
+        return repositorio.ignorados(self.source)
 
 
 def tracked_sources(project: Path, suffixes: tuple[str, ...] = (".c", ".h")) -> list[Path]:
@@ -231,20 +207,10 @@ def tracked_sources(project: Path, suffixes: tuple[str, ...] = (".c", ".h")) -> 
     to a glob.
     """
     project = Path(project).resolve()
-    try:
-        result = subprocess.run(
-            ["git", "-C", str(project), "ls-files", "-z"],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        if result.returncode == 0 and result.stdout:
-            names = [n for n in result.stdout.split("\0") if n]
-            found = [project / n for n in names if Path(n).suffix in suffixes]
-            if found:
-                return sorted(found)
-    except (OSError, subprocess.SubprocessError):
-        pass
+    found = [project / n for n in repositorio.lista(project) or []
+             if Path(n).suffix in suffixes]
+    if found:
+        return sorted(found)
 
     return sorted(
         path

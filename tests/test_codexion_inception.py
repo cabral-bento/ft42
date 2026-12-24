@@ -437,11 +437,25 @@ def test_sem_ver_as_fugas_diz_se(cx, tmp_path, monkeypatch, porque):
     assert visto.phase == "memory" and visto.why and visto.fix
 
 
-#: Python in `packs/` that may start a program on its own: (file, function).
-#: Everything else goes through `runner.run`, which has the box and the limits.
+#: Where ft42 may start a program on its own: (file, function). Everything else
+#: goes through `runner.run`, which has the box and the limits. A new line here
+#: says why it needs neither.
 SEM_CAIXA = {
     #: `nm` reads the binary, and does not run it.
-    ("projetos/codexion/verificar.py", "globais"),
+    ("packs/projetos/codexion/verificar.py", "globais"),
+    #: The runner itself, and the probes of the box on `true`.
+    *(("core/runner.py", f) for f in (
+        "_lanca", "_abandona", "_run_via_helper", "run", "_espera",
+        "_kill_group")),
+    *(("core/jail.py", f) for f in (
+        "_can_isolate", "_can_cap", "signal_fence")),
+    #: Runs inside the box: it is what starts the answer there.
+    ("core/cena.py", "start"),
+    #: Our own `ft42-packs`, on our own packs.
+    *(("core/packsnative.py", f) for f in (
+        "parse", "parse_i18n", "parse_library", "validate_curriculum")),
+    #: The person's editor, on the terminal, asked for with a key.
+    ("ui/terminal.py", "edita"),
 }
 _LANCAM = re.compile(r"(subprocess|pty)\b|os\.(system|popen|exec|spawn|"
                      r"posix_spawn|fork)|asyncio\.create_subprocess")
@@ -473,10 +487,10 @@ def _lancamentos(codigo: str) -> list[str]:
     return usos
 
 
-def test_nada_nos_packs_corre_programas_fora_da_caixa():
-    packs = RAIZ / "src" / "ft42" / "packs"
-    achados = {(f.relative_to(packs).as_posix(), onde)
-               for f in packs.rglob("*.py")
+def test_nada_corre_programas_fora_da_caixa():
+    ft42 = RAIZ / "src" / "ft42"
+    achados = {(f.relative_to(ft42).as_posix(), onde)
+               for f in ft42.rglob("*.py")
                for onde in _lancamentos(f.read_text(encoding="utf-8"))}
     assert achados == SEM_CAIXA
 
