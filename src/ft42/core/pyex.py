@@ -32,6 +32,7 @@ from pathlib import Path
 
 from . import jail, ordem, runner
 from .content import DEFAULT_PACKS
+from .corretor import Dito, acabou_mal, nao_avaliada, porque_parou
 from .curriculum import Item, Level
 from .gravar import TETO
 from .idioma import L
@@ -398,15 +399,7 @@ class PyRunner:
         if not jail.available().is_real:
             refusal = jail.screen(answer, "python")
             if refusal is not None:
-                report.add(Finding(
-                    severity=Severity.BLOCKER,
-                    title=L("Resposta não avaliada, por segurança",
-                        "Answer not evaluated, for safety",
-                        "Réponse non évaluée, par sécurité"),
-                    fault=Fault.ENVIRONMENT,
-                    why=refusal.reason,
-                    fix=refusal.fix,
-                ))
+                report.add(nao_avaliada(refusal))
                 return report
 
         return self._compare(answer, report)
@@ -439,7 +432,7 @@ class PyRunner:
         passados = 0
         for caso in ex.cases:
             esperado = self._run(ex.solution, caso, work)
-            if esperado is None or esperado.excedeu or esperado.encheu:
+            if acabou_mal(esperado):
                 report.add(Finding(
                     severity=Severity.BLOCKER,
                     title=L(f"A referência não corre: {caso.label()}",
@@ -453,42 +446,9 @@ class PyRunner:
                 return report
 
             obtido = self._run(answer, caso, work)
-            if obtido is None:
-                report.add(Finding(
-                    severity=Severity.FAIL,
-                    title=L(f"Não terminou: {caso.label()}",
-                        f"It did not finish: {caso.label()}"),
-                    why=L("Um ciclo infinito, ou um `input()` à espera de "
-                        "entrada que não existe.",
-                        "An infinite loop, or an `input()` waiting for input that does "
-                        "not exist."),
-                    fix=L("Confirma que a variável do ciclo muda em todos os "
-                        "caminhos.",
-                        "Check that the loop variable changes on every path."),
-                ))
-                return report
-
-            if obtido.encheu:
-                report.add(self._sem_espaco(obtido, caso))
-                return report
-
-            if obtido.excedeu:
-                canal = "stdout" if len(obtido.stdout) >= len(obtido.stderr) \
-                    else "stderr"
-                report.add(Finding(
-                    severity=Severity.FAIL,
-                    title=L(f"Não para de escrever: {caso.label()}",
-                        f"It never stops writing: {caso.label()}",
-                        f"N'arrête pas d'écrire : {caso.label()}"),
-                    why=obtido.diagnosis,
-                    fix=L("Confirma que a variável do ciclo muda em todos os "
-                        "caminhos.",
-                        "Check that the loop variable changes on every path.",
-                        "Vérifie que la variable de la boucle change sur tous "
-                        "les chemins."),
-                    evidence=comparacao(getattr(esperado, canal),
-                                        getattr(obtido, canal), crua=False),
-                ))
+            parou = self._parou(esperado, obtido, caso)
+            if parou is not None:
+                report.add(parou)
                 return report
 
             divergencia = self._diff(esperado, obtido)
@@ -519,7 +479,7 @@ class PyRunner:
 
     def _run(
         self, codigo: str, caso: PyCase, work: Path
-    ) -> runner.Result | None:
+    ) -> runner.Result:
         """Runs a program in a freshly-prepared folder.
 
         The reference and the answer run **on the same path**, but each in a
@@ -548,14 +508,10 @@ class PyRunner:
             f"exec python3 -W ignore::SyntaxWarning "
             f"{shlex.quote(str(script))} {citado}\n")
         argv, env = jail.build_command(lanca, pasta)
-        resultado = runner.run(
+        return runner.run(
             argv, cwd=pasta, stdin=caso.stdin,
             timeout=CASE_TIMEOUT, env=env, limpo=True,
         )
-        if resultado.timed_out or (resultado.crashed
-                                   and not resultado.encheu):
-            return None
-        return resultado
 
     def _diff(
         self, esperado: runner.Result, obtido: runner.Result
@@ -613,14 +569,36 @@ class PyRunner:
         return resultado.status == 1 and bool(_ONDE.search(resultado.stderr))
 
     @staticmethod
-    def _sem_espaco(obtido: runner.Result, caso: PyCase) -> Finding:
-        porque, procura = runner.sobre_o_espaco()
-        return Finding(
-            severity=Severity.FAIL,
-            title=L(f"Passou o limite de espaço: {caso.label()}",
-                    f"Over the space limit: {caso.label()}",
-                    f"Limite d'espace dépassée : {caso.label()}"),
-            why=porque, fix=procura, evidence=obtido.stderr[-600:],
+    def _parou(esperado: runner.Result, obtido: runner.Result,
+               caso: PyCase) -> Finding | None:
+        tempo = Dito(
+            L(f"Não terminou: {caso.label()}",
+              f"It did not finish: {caso.label()}"),
+            L("Confirma que a variável do ciclo muda em todos os caminhos.",
+              "Check that the loop variable changes on every path."),
+            L("Um ciclo infinito, ou um `input()` à espera de entrada que não "
+              "existe.",
+              "An infinite loop, or an `input()` waiting for input that does "
+              "not exist."))
+        return porque_parou(
+            esperado, obtido,
+            espaco=Dito(
+                L(f"Passou o limite de espaço: {caso.label()}",
+                  f"Over the space limit: {caso.label()}",
+                  f"Limite d'espace dépassée : {caso.label()}"),
+                evidence=obtido.stderr[-600:]),
+            tempo=tempo,
+            sinal=tempo,
+            escrita=Dito(
+                L(f"Não para de escrever: {caso.label()}",
+                  f"It never stops writing: {caso.label()}",
+                  f"N'arrête pas d'écrire : {caso.label()}"),
+                L("Confirma que a variável do ciclo muda em todos os "
+                  "caminhos.",
+                  "Check that the loop variable changes on every path.",
+                  "Vérifie que la variable de la boucle change sur tous "
+                  "les chemins.")),
+            crua=False,
         )
 
     def _excepcao(self, obtido: runner.Result, caso: PyCase) -> Finding:

@@ -31,6 +31,8 @@ from pathlib import Path
 
 from . import jail, runner
 from .attribution import Attributor, findings_from_memory_output
+from .corretor import (Dito, acabou_mal, corre_casos, nao_avaliada,
+                       porque_parou, primeira_diferenca)
 from .idioma import L
 from .verdict import Fault, Finding, Report, Severity, comparacao
 
@@ -260,15 +262,7 @@ class CRunner:
             if refusal is None and "kill" in (self.exercise.allowed or ()):
                 refusal = jail.unfenced_kill()
             if refusal is not None:
-                report.add(Finding(
-                    severity=Severity.BLOCKER,
-                    title=L("Resposta não avaliada, por segurança",
-                        "Answer not evaluated, for safety",
-                        "Réponse non évaluée, par sécurité"),
-                    fault=Fault.ENVIRONMENT,
-                    why=refusal.reason,
-                    fix=refusal.fix,
-                ))
+                report.add(nao_avaliada(refusal))
                 return report
 
         root = Path(tempfile.mkdtemp(prefix="ft42-c-"))
@@ -333,18 +327,9 @@ class CRunner:
             report.add(forbidden)
             return report
 
-        report.total_cases = len(self.exercise.cases)
-        for index, case in enumerate(self.exercise.cases, start=1):
-            label = case.name or L(f"caso {index}",
-                f"case {index}")
-            finding = self._check_case(
-                case, label, reference.binary, student.binary
-            )
-            if finding is None:
-                report.passed_cases += 1
-            else:
-                report.add(finding)
-                break
+        corre_casos(report, self.exercise.cases,
+                    lambda case, label: self._check_case(
+                        case, label, reference.binary, student.binary))
 
         #: Only after passing: it is not worth running the sanitizer over code
         #: already known to give the wrong output.
@@ -619,7 +604,7 @@ class CRunner:
         self, case: CCase, label: str, ref: Path, usr: Path
     ) -> Finding | None:
         expected = self._execute(ref, case)
-        if expected.crashed or expected.timed_out or expected.excedeu:
+        if acabou_mal(expected):
             return Finding(
                 severity=Severity.BLOCKER,
                 title=L(f"{label}: a referência rebentou",
@@ -631,65 +616,53 @@ class CRunner:
             )
 
         got = self._execute(usr, case)
-
-        if got.encheu:
-            porque, procura = runner.sobre_o_espaco()
-            return Finding(
-                severity=Severity.FAIL,
-                title=L(f"{label}: o teu programa passou o limite de espaço",
-                    f"{label}: your program went over the space limit",
-                    f"{label} : ton programme a dépassé la limite d'espace"),
-                why=porque, fix=procura, evidence=self._args(case),
-            )
-        if got.timed_out:
-            return Finding(
-                severity=Severity.FAIL,
-                title=L(f"{label}: o teu programa não terminou",
-                    f"{label}: your program did not finish"),
-                why=got.diagnosis,
-                fix=L("Procura um ciclo cuja condição nunca fica falsa.",
-                    "Look for a loop whose condition never becomes false."),
-                evidence=self._args(case),
-            )
-        if got.crashed:
-            return Finding(
-                severity=Severity.FAIL,
-                title=L(f"{label}: o teu programa foi terminado por "
-                      f"SIG{got.signal_name}",
-                    f"{label}: your program was killed by "
-                    f"SIG{got.signal_name}"),
-                why=got.diagnosis,
-                fix=(
-                    L("Compila com `-fsanitize=address -g` e corre outra vez: "
-                    "o sanitizer diz a linha exacta.",
-                        "Compile with `-fsanitize=address -g` and run it again: "
-                        "the sanitizer gives the exact line.")
-                ),
-                evidence=self._args(case),
-            )
-
-        #: Before comparing: what came out was cut, and «different output» did
-        #: not say that the program never stops.
-        if got.excedeu:
-            canal = "stdout" if len(got.stdout) >= len(got.stderr) else "stderr"
-            return Finding(
-                severity=Severity.FAIL,
-                title=L(f"{label}: o teu programa não para de escrever",
-                    f"{label}: your program never stops writing",
-                    f"{label} : ton programme n'arrête pas d'écrire"),
-                why=got.diagnosis,
-                fix=L("Procura um ciclo cuja condição nunca fica falsa.",
-                    "Look for a loop whose condition never becomes false.",
-                    "Cherche une boucle dont la condition ne devient jamais "
-                    "fausse."),
-                evidence=comparacao(getattr(expected, canal),
-                                    getattr(got, canal), self._args(case)),
-            )
+        finding = self._stopped(case, label, expected, got)
+        if finding is not None:
+            return finding
 
         finding = self._compare(case, label, expected, got)
         if finding is not None:
             finding = replace(finding, why=runner.com_talvez(finding.why, got))
         return finding
+
+    def _stopped(
+        self, case: CCase, label: str, expected: runner.Result,
+        got: runner.Result,
+    ) -> Finding | None:
+        args = self._args(case)
+        return porque_parou(
+            expected, got,
+            espaco=Dito(
+                L(f"{label}: o teu programa passou o limite de espaço",
+                  f"{label}: your program went over the space limit",
+                  f"{label} : ton programme a dépassé la limite d'espace"),
+                evidence=args),
+            tempo=Dito(
+                L(f"{label}: o teu programa não terminou",
+                  f"{label}: your program did not finish"),
+                L("Procura um ciclo cuja condição nunca fica falsa.",
+                  "Look for a loop whose condition never becomes false."),
+                evidence=args),
+            sinal=Dito(
+                L(f"{label}: o teu programa foi terminado por "
+                  f"SIG{got.signal_name}",
+                  f"{label}: your program was killed by "
+                  f"SIG{got.signal_name}"),
+                L("Compila com `-fsanitize=address -g` e corre outra vez: "
+                  "o sanitizer diz a linha exacta.",
+                  "Compile with `-fsanitize=address -g` and run it again: "
+                  "the sanitizer gives the exact line."),
+                evidence=args),
+            escrita=Dito(
+                L(f"{label}: o teu programa não para de escrever",
+                  f"{label}: your program never stops writing",
+                  f"{label} : ton programme n'arrête pas d'écrire"),
+                L("Procura um ciclo cuja condição nunca fica falsa.",
+                  "Look for a loop whose condition never becomes false.",
+                  "Cherche une boucle dont la condition ne devient jamais "
+                  "fausse."),
+                evidence=args),
+        )
 
     def _compare(
         self, case: CCase, label: str, expected: runner.Result,
@@ -700,7 +673,7 @@ class CRunner:
                 severity=Severity.FAIL,
                 title=L(f"{label}: saída diferente do esperado",
                     f"{label}: output differs from what was expected"),
-                why=_first_difference(expected.stdout, got.stdout),
+                why=primeira_diferenca(expected.stdout, got.stdout),
                 fix=L("Compara as duas saídas linha a linha.",
                     "Compare the two outputs line by line."),
                 evidence=comparacao(expected.stdout, got.stdout,
@@ -749,7 +722,7 @@ class CRunner:
                 severity=Severity.FAIL,
                 title=L(f"{label}: mensagens de erro diferentes",
                     f"{label}: different error messages"),
-                why=_first_difference(expected.stderr, got.stderr),
+                why=primeira_diferenca(expected.stderr, got.stderr),
                 fix=L("O enunciado pede uma mensagem específica.",
                     "The statement asks for a specific message."),
                 evidence=comparacao(expected.stderr, got.stderr),
@@ -795,35 +768,3 @@ class CRunner:
             texto += "; " + L("entrada: ", "input: ", "entrée : ") \
                 + repr(entrada)
         return texto
-
-
-def _first_difference(expected: str, got: str) -> str:
-    """Where they diverge, with the invisibles made visible.
-
-    The difference is usually a space or a newline, and "expected X, got Y" does
-    not show it.
-    """
-    limit = min(len(expected), len(got))
-    index = 0
-    while index < limit and expected[index] == got[index]:
-        index += 1
-
-    def visible(text: str, position: int) -> str:
-        if position >= len(text):
-            return L("fim do texto",
-                "end of text")
-        return {
-            " ": L("um espaço",
-                "a space"), "\t": L("um tab",
-                "a tab"), "\n": L("uma mudança de linha",
-                "a newline"),
-        }.get(text[position], repr(text[position]))
-
-    if index == limit and len(expected) == len(got):
-        return ""
-    return (
-        L(f"primeira diferença no caractere {index + 1}: "
-        f"esperava {visible(expected, index)}, veio {visible(got, index)}",
-            f"first difference at character {index + 1}: "
-            f"expected {visible(expected, index)}, got {visible(got, index)}")
-    )

@@ -26,6 +26,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import jail, runner
+from .corretor import (Dito, acabou_mal, corre_casos, mal_configurado,
+                       porque_parou)
 from .idioma import L
 from .shellex import MAX_BYTES, entries, read_regular, wipe
 from .verdict import Fault, Finding, Report, Severity, comparacao
@@ -164,6 +166,12 @@ class StepResult:
     """What each file is, for the ones a compiler or `ar` made."""
 
     @property
+    def result(self) -> runner.Result:
+        """How it ended, without what it did to the folder."""
+        return runner.Result(self.status, self.stdout, self.stderr,
+                             self.signal, self.excedeu)
+
+    @property
     def saida(self) -> str:
         """What the step wrote, with what went wrong first.
 
@@ -284,6 +292,44 @@ def _run_steps(
     return transcript
 
 
+def _stopped(where: str, want: StepResult, got: StepResult) -> Finding | None:
+    title = L(f"{where}: o make não terminou bem",
+              f"{where}: make did not end cleanly")
+    fix = L("Procura dependências circulares entre os teus alvos.",
+            "Look for circular dependencies between your targets.")
+    mib = runner.LIMITE_SAIDA // 2**20
+    return porque_parou(
+        want.result, got.result,
+        espaco=Dito(
+            L(f"{where}: passou o limite de espaço",
+              f"{where}: it went over the space limit",
+              f"{where} : la limite d'espace est dépassée"),
+            evidence=got.saida),
+        tempo=Dito(title, fix, L(
+            "Não terminou dentro do tempo limite — um alvo que depende de si "
+            "próprio costuma ser a causa.",
+            "It did not finish within the time limit — a target that depends "
+            "on itself is the usual cause.")),
+        sinal=Dito(title, fix, L(f"Terminou pelo sinal SIG{got.signal}.",
+                                 f"It ended by signal SIG{got.signal}.")),
+        escrita=Dito(
+            L(f"{where}: o teu Makefile não para de escrever",
+              f"{where}: your Makefile never stops writing",
+              f"{where} : ton Makefile n'arrête pas d'écrire"),
+            L("Procura um ciclo sem fim: um alvo que chama o `make` para ele "
+              "próprio, ou um comando que repete até alguém o parar (`yes`).",
+              "Look for an endless loop: a target that calls `make` for "
+              "itself, or a command that repeats until someone stops it "
+              "(`yes`).",
+              "Cherche une boucle sans fin : une cible qui rappelle `make` "
+              "pour elle-même, ou une commande qui se répète jusqu'à ce qu'on "
+              "l'arrête (`yes`)."),
+            L(f"Escreveu mais de {mib} MiB e foi parado.",
+              f"It wrote more than {mib} MiB and was stopped.",
+              f"Il a écrit plus de {mib} Mio et a été arrêté.")),
+    )
+
+
 class MakeRunner:
     """Evaluates a student's Makefile."""
 
@@ -337,16 +383,8 @@ class MakeRunner:
                 ))
                 return report
 
-        report.total_cases = len(self.exercise.cases)
-        for index, case in enumerate(self.exercise.cases, start=1):
-            label = case.name or L(f"caso {index}",
-                f"case {index}")
-            finding = self._check_case(answer, case, label)
-            if finding is None:
-                report.passed_cases += 1
-            else:
-                report.add(finding)
-                break
+        corre_casos(report, self.exercise.cases,
+                    lambda case, label: self._check_case(answer, case, label))
         return report
 
     def _check_case(self, answer: str, case: MakeCase, label: str) -> Finding | None:
@@ -358,20 +396,11 @@ class MakeRunner:
             try:
                 reference = _run_steps(self.exercise.solution, case, workdir)
             except RuntimeError as exc:
-                return Finding(
-                    severity=Severity.BLOCKER,
-                    title=L(f"{label}: o exercício está mal configurado",
-                        f"{label}: the exercise is misconfigured"),
-                    fault=Fault.EXERCISE,
-                    why=str(exc),
-                    fix=L("Isto é um bug do ft42. O teu Makefile não foi avaliado.",
-                        "This is a bug in ft42. Your Makefile was not evaluated."),
-                )
+                return mal_configurado(label, exc, L(
+                    "Isto é um bug do ft42. O teu Makefile não foi avaliado.",
+                    "This is a bug in ft42. Your Makefile was not evaluated."))
 
-            broken = next(
-                (s for s in reference if s.signal is not None or s.excedeu),
-                None
-            )
+            broken = next((s for s in reference if acabou_mal(s.result)), None)
             if broken is not None:
                 return Finding(
                     severity=Severity.BLOCKER,
@@ -391,15 +420,8 @@ class MakeRunner:
             try:
                 student = _run_steps(answer, case, workdir)
             except RuntimeError as exc:
-                return Finding(
-                    severity=Severity.BLOCKER,
-                    title=L(f"{label}: o exercício está mal configurado",
-                        f"{label}: the exercise is misconfigured"),
-                    fault=Fault.EXERCISE,
-                    why=str(exc),
-                    fix=L("Isto é um bug do ft42.",
-                        "This is a bug in ft42."),
-                )
+                return mal_configurado(label, exc, L(
+                    "Isto é um bug do ft42.", "This is a bug in ft42."))
 
             return self._compare(case, label, reference, student)
         finally:
@@ -443,64 +465,9 @@ class MakeRunner:
         emptied: set[str],
     ) -> Finding | None:
         """`emptied` goes from step to step, and this adds to it."""
-        if got.signal == "XFSZ":
-            porque, procura = runner.sobre_o_espaco()
-            return Finding(
-                severity=Severity.FAIL,
-                title=L(f"{where}: passou o limite de espaço",
-                        f"{where}: it went over the space limit",
-                        f"{where} : la limite d'espace est dépassée"),
-                why=porque,
-                fix=procura,
-                evidence=got.saida,
-            )
-
-        if got.signal is not None:
-            return Finding(
-                severity=Severity.FAIL,
-                title=L(f"{where}: o make não terminou bem",
-                    f"{where}: make did not end cleanly"),
-                why=(
-                    L("Não terminou dentro do tempo limite — um alvo que "
-                    "depende de si próprio costuma ser a causa.",
-                        "It did not finish within the time limit — a target that "
-                        "depends on itself is the usual cause.")
-                    if got.signal == "TIMEOUT"
-                    else L(f"Terminou pelo sinal SIG{got.signal}.",
-                        f"It ended by signal SIG{got.signal}.")
-                ),
-                fix=L("Procura dependências circulares entre os teus alvos.",
-                    "Look for circular dependencies between your targets."),
-            )
-
-        #: Before the exit code, which is ours and not make's: «expected 0,
-        #: got 125» spoke of a code nobody wrote.
-        if got.excedeu:
-            canal = "stdout" if len(got.stdout) >= len(got.stderr) \
-                else "stderr"
-            return Finding(
-                severity=Severity.FAIL,
-                title=L(f"{where}: o teu Makefile não para de escrever",
-                        f"{where}: your Makefile never stops writing",
-                        f"{where} : ton Makefile n'arrête pas d'écrire"),
-                why=L(f"Escreveu mais de {runner.LIMITE_SAIDA // 2**20} "
-                      "MiB e foi parado.",
-                      f"It wrote more than {runner.LIMITE_SAIDA // 2**20} "
-                      "MiB and was stopped.",
-                      f"Il a écrit plus de {runner.LIMITE_SAIDA // 2**20} "
-                      "Mio et a été arrêté."),
-                fix=L("Procura um ciclo sem fim: um alvo que chama o "
-                      "`make` para ele próprio, ou um comando que repete "
-                      "até alguém o parar (`yes`).",
-                      "Look for an endless loop: a target that calls "
-                      "`make` for itself, or a command that repeats until "
-                      "someone stops it (`yes`).",
-                      "Cherche une boucle sans fin : une cible qui "
-                      "rappelle `make` pour elle-même, ou une commande "
-                      "qui se répète jusqu'à ce qu'on l'arrête (`yes`)."),
-                evidence=comparacao(getattr(want, canal),
-                                    getattr(got, canal)),
-            )
+        finding = _stopped(where, want, got)
+        if finding is not None:
+            return finding
 
         if ("status" in case.compare and got.status != want.status
                 and not _RUNS_MAKE.search(got.command)):

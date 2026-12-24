@@ -28,6 +28,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import jail, runner
+from .corretor import (Dito, acabou_mal, corre_casos, mal_configurado,
+                       porque_parou, primeira_diferenca)
 from .idioma import L
 from .verdict import Fault, Finding, Report, Severity, comparacao
 
@@ -463,39 +465,6 @@ def _mode(mode: int) -> str:
     return f"{stat.filemode(mode)} ({mode & 0o7777:o})"
 
 
-def first_difference(expected: str, got: str) -> str:
-    """Where the two texts diverge, with the invisibles made visible.
-
-    With long strings, "expected X, got Y" does not say where the difference is —
-    and the difference is usually an extra space or newline.
-    """
-    limit = min(len(expected), len(got))
-    index = 0
-    while index < limit and expected[index] == got[index]:
-        index += 1
-
-    def visible(text: str, position: int) -> str:
-        if position >= len(text):
-            return L("fim do texto",
-                "end of text")
-        char = text[position]
-        return {
-            " ": L("um espaço",
-                "a space"), "\t": L("um tab",
-                "a tab"), "\n": L("uma mudança de linha",
-                "a newline"),
-        }.get(char, repr(char))
-
-    if index == limit and len(expected) == len(got):
-        return ""
-    return (
-        L(f"primeira diferença no caractere {index + 1}: "
-        f"esperava {visible(expected, index)}, veio {visible(got, index)}",
-            f"first difference at character {index + 1}: "
-            f"expected {visible(expected, index)}, got {visible(got, index)}")
-    )
-
-
 def _say_only_seen(report: Report, scripts: list[str]) -> None:
     """Notes down the scripts whose text nobody read: a pass is not about it."""
     for path in scripts:
@@ -514,6 +483,40 @@ def _say_only_seen(report: Report, scripts: list[str]) -> None:
               "Lance-le avec d'autres arguments et regarde s'il fait ce que "
               "demande l'énoncé."),
         )
+
+
+def _stopped(label: str, reference: runner.Result,
+             student: runner.Result) -> Finding | None:
+    return porque_parou(
+        reference, student,
+        espaco=Dito(
+            L(f"{label}: o teu comando passou o limite de espaço",
+              f"{label}: your command went over the space limit",
+              f"{label} : ta commande a dépassé la limite d'espace"),
+            evidence=student.stderr[-600:]),
+        tempo=Dito(
+            L(f"{label}: o teu comando não terminou",
+              f"{label}: your command did not finish"),
+            L("Verifica se ficaste à espera de entrada, ou se há um ciclo "
+              "sem fim.",
+              "Check whether it was waiting for input, or whether there is an "
+              "endless loop.")),
+        sinal=Dito(
+            L(f"{label}: o teu comando foi interrompido",
+              f"{label}: your command was interrupted"),
+            L("Vê o comando com calma; algo o matou a meio.",
+              "Look at the command calmly; something killed it halfway.")),
+        escrita=Dito(
+            L(f"{label}: o teu comando não para de escrever",
+              f"{label}: your command never stops writing",
+              f"{label} : ta commande n'arrête pas d'écrire"),
+            L("Procura um ciclo sem fim, ou um comando que repete até "
+              "alguém o parar (`yes`).",
+              "Look for an endless loop, or a command that repeats until "
+              "someone stops it (`yes`).",
+              "Cherche une boucle sans fin, ou une commande qui se "
+              "répète jusqu'à ce qu'on l'arrête (`yes`).")),
+    )
 
 
 class ShellRunner:
@@ -554,16 +557,9 @@ class ShellRunner:
                 )
                 return report
 
-        report.total_cases = len(self.exercise.cases)
-        for index, case in enumerate(self.exercise.cases, start=1):
-            label = case.name or L(f"caso {index}",
-                f"case {index}")
-            finding = self._check_case(answer, case, label, report)
-            if finding is None:
-                report.passed_cases += 1
-            else:
-                report.add(finding)
-                break  # stop at the first error: more errors do not help learning
+        corre_casos(report, self.exercise.cases,
+                    lambda case, label: self._check_case(answer, case, label,
+                                                         report))
         return report
 
     def _check_case(self, answer: str, case: Case, label: str,
@@ -582,23 +578,16 @@ class ShellRunner:
                 reference = _run_side(self.exercise.solution, case, workdir)
             except RuntimeError as exc:
                 # The exercise is badly made. Not the fault of whoever is solving it.
-                return Finding(
-                    severity=Severity.BLOCKER,
-                    title=L(f"{label}: o exercício está mal configurado",
-                        f"{label}: the exercise is misconfigured"),
-                    fault=Fault.EXERCISE,
-                    why=str(exc),
-                    fix=L("Isto é um bug do ft42. A tua resposta não foi avaliada.",
-                        "This is a bug in ft42. Your answer was not evaluated."),
-                )
+                return mal_configurado(label, exc, L(
+                    "Isto é um bug do ft42. A tua resposta não foi avaliada.",
+                    "This is a bug in ft42. Your answer was not evaluated."))
 
             # Only crashing counts as a broken exercise. A non-zero exit code
             # is perfectly normal and is often the exercise's very goal:
             # `cat missing-file` exits with 1, and `grep` with no match does
             # too. The first version treated any status != 0 as an exercise bug
             # and invalidated three valid exercises; the tests caught it.
-            if reference.result.crashed or reference.result.timed_out \
-                    or reference.result.excedeu:
+            if acabou_mal(reference.result):
                 return Finding(
                     severity=Severity.BLOCKER,
                     title=L(f"{label}: a solução de referência rebentou",
@@ -617,28 +606,11 @@ class ShellRunner:
             try:
                 student = _run_side(answer, case, workdir)
             except RuntimeError as exc:
-                return Finding(
-                    severity=Severity.BLOCKER,
-                    title=L(f"{label}: o exercício está mal configurado",
-                        f"{label}: the exercise is misconfigured"),
-                    fault=Fault.EXERCISE,
-                    why=str(exc),
-                    fix=L("Isto é um bug do ft42.",
-                        "This is a bug in ft42."),
-                )
+                return mal_configurado(label, exc, L(
+                    "Isto é um bug do ft42.", "This is a bug in ft42."))
 
             finding = self._compare(case, label, reference, student)
-            if finding is not None and student.result.encheu:
-                porque, procura = runner.sobre_o_espaco()
-                finding = replace(
-                    finding, why=porque, fix=procura,
-                    title=L(f"{label}: o teu comando passou o limite de "
-                            "espaço",
-                            f"{label}: your command went over the space limit",
-                            f"{label} : ta commande a dépassé la limite "
-                            "d'espace"),
-                    evidence=student.result.stderr[-600:])
-            elif finding is not None:
+            if finding is not None and not student.result.encheu:
                 #: It went on after that: what failed is still what failed.
                 finding = replace(finding, why=runner.com_talvez(
                     finding.why, student.result))
@@ -711,46 +683,9 @@ class ShellRunner:
     def _compare(
         self, case: Case, label: str, reference: _Side, student: _Side
     ) -> Finding | None:
-        # Before comparing outputs: did the answer burst?
-        if student.result.timed_out:
-            return Finding(
-                severity=Severity.FAIL,
-                title=L(f"{label}: o teu comando não terminou",
-                    f"{label}: your command did not finish"),
-                why=student.result.diagnosis,
-                fix=L("Verifica se ficaste à espera de entrada, ou se há um ciclo sem fim.",
-                    "Check whether it was waiting for input, or whether there is an endless loop."),
-            )
-        if student.result.crashed:
-            return Finding(
-                severity=Severity.FAIL,
-                title=L(f"{label}: o teu comando foi interrompido",
-                    f"{label}: your command was interrupted"),
-                why=student.result.diagnosis,
-                fix=L("Vê o comando com calma; algo o matou a meio.",
-                    "Look at the command calmly; something killed it halfway."),
-            )
-
-        #: Before the exit code: ft42 stopped it, and «expected 0, got 125»
-        #: spoke of a code the command never gave.
-        if student.result.excedeu:
-            canal = "stdout" if len(student.result.stdout) \
-                >= len(student.result.stderr) else "stderr"
-            return Finding(
-                severity=Severity.FAIL,
-                title=L(f"{label}: o teu comando não para de escrever",
-                    f"{label}: your command never stops writing",
-                    f"{label} : ta commande n'arrête pas d'écrire"),
-                why=student.result.diagnosis,
-                fix=L("Procura um ciclo sem fim, ou um comando que repete até "
-                    "alguém o parar (`yes`).",
-                    "Look for an endless loop, or a command that repeats until "
-                    "someone stops it (`yes`).",
-                    "Cherche une boucle sans fin, ou une commande qui se "
-                    "répète jusqu'à ce qu'on l'arrête (`yes`)."),
-                evidence=comparacao(getattr(reference.result, canal),
-                                    getattr(student.result, canal)),
-            )
+        finding = _stopped(label, reference.result, student.result)
+        if finding is not None:
+            return finding
 
         if "status" in case.compare and student.result.status != reference.result.status:
             # A different status with equal stdout is almost always a wrong command.
@@ -774,7 +709,7 @@ class ShellRunner:
                 severity=Severity.FAIL,
                 title=L(f"{label}: saída diferente do esperado",
                     f"{label}: output differs from what was expected"),
-                why=first_difference(reference.result.stdout, student.result.stdout),
+                why=primeira_diferenca(reference.result.stdout, student.result.stdout),
                 fix=L("Compara as duas saídas linha a linha.",
                     "Compare the two outputs line by line."),
                 evidence=comparacao(reference.result.stdout,
@@ -786,7 +721,7 @@ class ShellRunner:
                 severity=Severity.FAIL,
                 title=L(f"{label}: mensagens de erro diferentes",
                     f"{label}: different error messages"),
-                why=first_difference(reference.result.stderr, student.result.stderr),
+                why=primeira_diferenca(reference.result.stderr, student.result.stderr),
                 fix=L("O enunciado pede uma mensagem de erro específica.",
                     "The statement asks for a specific error message."),
                 evidence=comparacao(reference.result.stderr,
