@@ -31,11 +31,12 @@ VOLTAS = int(os.environ.get("FT42_VOLTAS", "1"))
 @pytest.mark.parametrize("ident", TRILHO)
 def test_os_ensaios_dao_o_veredito_devido(ident):
     ex, cru = TRILHO[ident], CRU[ident]
+    #: The only reason not to grade: any other "not graded" is a failure here.
+    if falta := [p for p in cru.get("precisa", ()) if not jail.chega_a(p)]:
+        pytest.skip(f"not on this machine: {', '.join(falta)}")
     for _ in range(VOLTAS):
         for resposta in (ex.solution, *cru["certas"]):
             relatorio = ShellRunner(ex).check(resposta)
-            if relatorio.outcome is Outcome.UNKNOWN:
-                pytest.skip(relatorio.findings[0].title)
             assert relatorio.resolvido, (resposta, relatorio.findings)
         for resposta in cru["erradas"]:
             relatorio = ShellRunner(ex).check(resposta)

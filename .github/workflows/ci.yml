@@ -2,19 +2,28 @@ name: tests
 
 on:
   push:
-    branches: ["main", "ingles-e-rendu"]
+    # `prova-*`: what is about to go to main proves itself here first.
+    branches: ["main", "prova-*"]
   pull_request:
   workflow_dispatch:
 
 jobs:
-  pytest:
-    name: Python ${{ matrix.python }}
+  parts:
+    # The suite, in parts: whole, it was close to its time limit. Which test
+    # goes where is in tests/partes.py; the job `pytest`, below, checks that
+    # none was lost.
+    name: Suite ${{ matrix.python }}, ${{ matrix.part }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 50
+    timeout-minutes: 35
     strategy:
       fail-fast: false   # each version says what it has to say
       matrix:
+        python: ["3.10", "3.11", "3.x"]   # 3.x: the newest stable one
+        # The number of parts is also in `--partes`, here and below.
+        # `sozinhos` are the tests that need the machine for themselves.
+        part: ["1", "2", "3", "4", "5", "sozinhos"]
         include:
+          - os: ubuntu-latest
           # The box runs the exercises with the system's python3, whatever
           # setup-python installs: only an image whose own Python is 3.10 proves
           # them on 3.10. GitHub removes this one on 2027-04-17, and jobs on it
@@ -23,18 +32,17 @@ jobs:
           - python: "3.10"
             os: ubuntu-22.04
             system: true
-          - python: "3.11"
-            os: ubuntu-latest
-          - python: "3.x"   # the newest stable one
-            os: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Install the tools the tests use
+        # From lsof on, they are what tests/dados/ensaios_linux.toml needs,
+        # and zsh one of the shell answers. Without them those tests skip.
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            bubblewrap valgrind gcc g++ make python3-venv
+            bubblewrap valgrind gcc g++ make python3-venv \
+            lsof psmisc procps iproute2 curl e2fsprogs fdisk zsh
 
       - uses: actions/setup-python@v5
         if: ${{ !matrix.system }}
@@ -59,18 +67,109 @@ jobs:
         run: python3 tools/conta_limpa.py --caixa ${{ matrix.system && matrix.python || '' }}
 
       - name: A new student's account, from the README to the menu
-        if: ${{ matrix.system }}
+        if: ${{ matrix.system && matrix.part == '1' }}
         run: python3 tools/conta_limpa.py
 
-      - name: Run the suite
+      - name: Run this part of the suite
         # The suite is heavy (it compiles and runs real code) and also validates
-        # the packs; it takes several minutes. Tests that need a missing tool or
-        # absent local projects skip themselves.
+        # the packs. A test that skips itself is written down, and `pytest`
+        # below says whether that skip is an expected one.
         shell: bash   # with pipefail, so that `tee` does not hide a failure
-        run: python3 -m pytest 2>&1 | tee "$RUNNER_TEMP/suite.txt"
+        run: |
+          python3 tests/partes.py corre --sitio ${{ matrix.python }} \
+            --parte ${{ matrix.part }} --partes 5 \
+            --registo "$RUNNER_TEMP/part-${{ matrix.part }}.json" \
+            -- --durations=15 2>&1 | tee "$RUNNER_TEMP/suite.txt"
 
       - name: Say which tests failed
         # As annotations: anyone can read those, and the log needs an account.
+        if: failure()
+        run: |
+          touch "$RUNNER_TEMP/suite.txt"
+          grep -E '^(FAILED|ERROR) ' "$RUNNER_TEMP/suite.txt" | head -10 \
+            | sed 's/^/::error::/'
+
+      - uses: actions/upload-artifact@v4
+        if: always()   # a part cut in the middle says so in its record
+        with:
+          name: part-${{ matrix.python }}-${{ matrix.part }}
+          path: ${{ runner.temp }}/part-${{ matrix.part }}.json
+          retention-days: 7
+          overwrite: true   # when a job is run again
+
+  pytest:
+    # Green only if every test ran, once, in a part that finished and passed,
+    # and if each skip is one of those in tests/saltos_ci.py. It prints them all.
+    name: Python ${{ matrix.python }}
+    needs: parts
+    if: ${{ !cancelled() }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.10"
+            os: ubuntu-22.04
+            system: true
+          - python: "3.11"
+            os: ubuntu-latest
+          - python: "3.x"
+            os: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        if: ${{ !matrix.system }}
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python3 -m pip install --upgrade pip pytest
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-${{ matrix.python }}-*
+          path: ${{ runner.temp }}/parts
+          merge-multiple: true
+      - name: Every test ran, once, and no new skips
+        shell: bash
+        run: |
+          shopt -s nullglob
+          python3 tests/partes.py confere --sitio ${{ matrix.python }} \
+            --partes 5 "$RUNNER_TEMP"/parts/*.json
+
+  native:
+    # The tests of the Rust binaries, which skip themselves in the suite above.
+    # On ubuntu-22.04, where `bwrap` works as it comes: on ubuntu-latest,
+    # AppArmor may stop it.
+    name: The Rust binaries, inside the box
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the tools the tests use
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bubblewrap valgrind gcc g++ make \
+            lsof psmisc procps iproute2 curl e2fsprogs fdisk zsh
+          python3 -m pip install --upgrade pip pytest
+      - name: Build them
+        run: |
+          cargo build --release --manifest-path rust/ft42-jail/Cargo.toml
+          cargo build --release --manifest-path rust/ft42-packs/Cargo.toml
+      - name: The box is required here
+        run: python3 tools/conta_limpa.py --caixa 3.10
+      - name: Run their tests
+        shell: bash
+        run: |
+          python3 tests/partes.py corre --sitio native \
+            --registo "$RUNNER_TEMP/native.json" -- \
+            tests/test_jail_helper.py tests/test_packs_native.py \
+            tests/test_espaco.py tests/test_interrompe.py \
+            tests/test_verifica.py tests/test_corretor_comum.py \
+            2>&1 | tee "$RUNNER_TEMP/suite.txt"
+      - name: No new skips
+        if: ${{ !cancelled() }}
+        run: python3 tests/partes.py saltos --sitio native "$RUNNER_TEMP/native.json"
+      - name: Say which tests failed
         if: failure()
         run: |
           touch "$RUNNER_TEMP/suite.txt"
