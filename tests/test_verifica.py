@@ -330,10 +330,10 @@ def test_o_inicial_nunca_passa_por_cima_do_que_ja_la_esta(tmp_path):
 
     alvo = rendu.resposta(tmp_path, FICHEIRO)
     alvo.parent.mkdir(parents=True)
-    rendu._poe_o_inicial(FICHEIRO, alvo)
+    rendu.poe_os_iniciais(FICHEIRO, alvo)
     assert alvo.name == "notas.service" and alvo.read_text() == UNIT
     alvo.write_text("o meu trabalho\n")
-    rendu._poe_o_inicial(FICHEIRO, alvo)
+    rendu.poe_os_iniciais(FICHEIRO, alvo)
     assert alvo.read_text() == "o meu trabalho\n"
 
 
