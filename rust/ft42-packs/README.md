@@ -36,6 +36,7 @@ FT42_PACKS=$(pwd)/target/release/ft42-packs python -m pytest tests/test_packs_na
 
 ```
 ft42-packs shell FILE     # shell exercises -> JSON array on stdout
+ft42-packs shell-2 FILE   # a file that says `format = "shell-2"`; also make-2
 ft42-packs c FILE         # C (exam) exercises -> JSON array on stdout
 ft42-packs make FILE      # Makefile exercises -> JSON array on stdout
 ft42-packs concepts FILE  # curriculum concepts -> JSON array on stdout
