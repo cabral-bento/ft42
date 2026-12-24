@@ -735,6 +735,14 @@ statement = '''
 **Create the same `copiar.sh` as in the previous exercise and run it with no
 arguments**, letting it fail. Then print the code it exited with.
 
+`copiar.sh` takes the source and the destination, and:
+
+- without exactly two arguments, prints `uso: ./copiar.sh <origem> <destino>`
+  on stderr and exits with 1;
+- if the source does not exist, prints `./copiar.sh: <origem> nao existe` on
+  stderr and exits with 1;
+- otherwise, copies and prints `copiado`.
+
 Stdout must have only the code: the usage message goes to stderr.'''
 hints = ['''It is the same script: run it with no arguments.''', '''`2>/dev/null` sends the usage message to the black hole.''', '''Then, `echo "$?"` shows the code.''']
 explanation = '''

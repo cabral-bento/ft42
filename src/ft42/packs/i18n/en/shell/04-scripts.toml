@@ -37,8 +37,8 @@ statement = '''
 **Create and run a script `saudar.sh` that takes a name as an argument and
 prints `Ola, <nome>`.**
 
-Your code will be run with the argument `Maria`, so it must print exactly
-`Ola, Maria`.'''
+Run it with the argument `Maria`: it must print exactly `Ola, Maria`.
+`saudar.sh` is then run with other names.'''
 hints = ['''Inside a script, the first argument is in the variable `$1`.''', '''`echo "Ola, $1"` — with double quotes, so the variable is expanded.''']
 explanation = '''
 Inside a script:

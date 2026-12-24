@@ -20,16 +20,16 @@ from ft42.ui import screens
 from ft42.ui.screen import Palette, display_width
 from terminal24 import desenha, ft42
 
-GUIAO = "shell/143"
-#: Right, and not the text of the reference: `$#` has no quotes.
-RESPOSTA = (r"printf '#!/bin/bash\necho $#\n' > conta.sh; chmod +x conta.sh; "
-            "./conta.sh a b c")
+GUIAO = "shell/173"
+#: Right for its one case, and not the text of the reference.
+RESPOSTA = (r"printf '#!/bin/bash\ncp $1 $2; echo copiado\n' > copiar.sh; "
+            "chmod +x copiar.sh; ./copiar.sh a.txt b.txt")
 DIZ = {
-    "pt": ("ficou por verificar:", "· o que está escrito em `conta.sh` — só vi",
+    "pt": ("ficou por verificar:", "· o que está escrito em `copiar.sh` — só vi",
            "Corre-o tu com outros"),
-    "en": ("not checked:", "· what is written in `conta.sh` — I only saw",
+    "en": ("not checked:", "· what is written in `copiar.sh` — I only saw",
            "Run it yourself"),
-    "fr": ("reste à vérifier :", "· ce qui est écrit dans `conta.sh` — j'ai",
+    "fr": ("reste à vérifier :", "· ce qui est écrit dans `copiar.sh` — j'ai",
            "Lance-le avec"),
 }
 LINGUAS = tuple(DIZ)

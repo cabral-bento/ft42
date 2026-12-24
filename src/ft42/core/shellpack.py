@@ -18,6 +18,10 @@ from .toml import tomllib
 DEFAULT_SHELL_PACK = Path(__file__).resolve().parents[1] / "packs" / "shell"
 
 
+#: Only in a file that says `format = "shell-2"`.
+NOVOS = ("precisa", "filename", "starter")
+
+
 class ShellPackError(ValueError):
     """An exercise-definition error, not a user error."""
 
@@ -54,6 +58,8 @@ def _case(entry: dict, where: str, index: int) -> Case:
             compare=_tuple(entry, "compare", place, ("stdout", "status")),
             name=_text(entry, "name", place, required=False),
             timeout=float(entry.get("timeout", 10.0)),
+            verifica=_tuple(entry, "verifica", place),
+            cena=_text(entry, "cena", place, required=False),
         )
     except ValueError as exc:
         raise ShellPackError(f"{place}: {exc}") from exc
@@ -79,6 +85,8 @@ def _from_native(entries: list) -> list[ShellExercise]:
                     compare=tuple(c["compare"]),
                     name=c["name"],
                     timeout=float(c["timeout"]),
+                    verifica=tuple(c.get("verifica", ())),
+                    cena=c.get("cena", ""),
                 )
                 for c in e["cases"]
             ),
@@ -86,13 +94,17 @@ def _from_native(entries: list) -> list[ShellExercise]:
             requires=tuple(e["requires"]),
             hints=tuple(e["hints"]),
             reveal_after=int(e["reveal_after"]),
+            precisa=tuple(e.get("precisa", ())),
+            filename=e.get("filename", ""),
+            starter=e.get("starter", ""),
         )
         for e in entries
     ]
 
 
 def load_exercises(path: Path) -> list[ShellExercise]:
-    entries = packsnative.parse("shell", path)
+    kind = packsnative.formato("shell", path)
+    entries = packsnative.parse(kind, path) if kind else None
     if entries is not None:
         try:
             return _from_native(entries)
@@ -101,6 +113,10 @@ def load_exercises(path: Path) -> list[ShellExercise]:
 
     with open(path, "rb") as handle:
         data = tomllib.load(handle)
+    try:
+        packsnative.confere_o_formato("shell", data, NOVOS, ("verifica", "cena"))
+    except ValueError as exc:
+        raise ShellPackError(f"{path.name}: {exc}") from exc
 
     entries = data.get("exercise", [])
     if not isinstance(entries, list):
@@ -149,6 +165,9 @@ def load_exercises(path: Path) -> list[ShellExercise]:
                     requires=_tuple(entry, "requires", where),
                     hints=_tuple(entry, "hints", where),
                     reveal_after=int(entry.get("reveal_after", 3)),
+                    precisa=_tuple(entry, "precisa", where),
+                    filename=_text(entry, "filename", where, required=False),
+                    starter=_text(entry, "starter", where, required=False),
                 )
             )
         except ValueError as exc:

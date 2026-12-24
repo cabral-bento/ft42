@@ -1,3 +1,5 @@
+format = "shell-2"
+
 #  Exercicios 201-213 -- guioes que se defendem.
 #
 #  O conceito e `shell-robusto`, nivel 4. O `09-robusto` ensinou o guiao a
@@ -91,6 +93,11 @@ errada de pensar no trap.
 [[exercise.case]]
 name = "limpa mesmo a sair com erro"
 compare = ["stdout", "status"]
+verifica = [
+  "bash ./limpa.sh",
+  "bash ./limpa.sh; grep -c . onde.txt",
+  'bash ./limpa.sh; test -e "$(cat onde.txt)" || echo limpo',
+]
 
 [[exercise]]
 id = "shell/203"
