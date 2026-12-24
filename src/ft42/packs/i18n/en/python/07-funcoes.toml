@@ -233,7 +233,8 @@ id = "python/148"
 title = '''A function with memory'''
 statement = '''
 Write `contador()` that returns a function. Each call of that function returns 1,
-2, 3, … Print the first three calls, one per line.
+2, 3, … and each new `contador()` starts again at 1. Print the first three calls,
+one per line.
 
 Use `nonlocal` so the inner function can change the outer variable.'''
 hints = ['''The inner function sees the outer variable, but to **change** it it needs `nonlocal`.''', '''`contador` returns the inner function, without calling it: `return incrementar`.''', '''Then, `c = contador()` and `c()` three times.''']
@@ -247,7 +248,6 @@ Without `nonlocal`, `total += 1` would create a **local** variable and raise
 
 In C, the equivalent is a `static` variable inside the function — but that one is
 a single one for the whole program, and this one is one per closure.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/149"
@@ -298,4 +298,3 @@ to work.
 It is the same discipline libft needs: `ft_strtrim` returns a new string and
 `ft_striteri` changes the one it received — and mixing them is what makes a
 project hard to use.'''
-cases = ['''no input''']

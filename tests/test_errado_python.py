@@ -354,8 +354,13 @@ CERTAS = [pytest.param(eid, codigo, id=f"{eid[7:]}-{n}")
 def test_a_errada_chumba(eid, codigo):
     r = PyRunner(PACK[eid]).check(codigo)
     assert not r.ok, f"{eid}: a wrong answer passes"
-    #: Failed by what it prints, and not by crashing or by an import.
+    #: Failed by what it prints, or by what the function gives, and not by
+    #: crashing or by an import.
     assert [a.severity for a in r.findings] == [Severity.FAIL]
+    if PACK[eid].signature:
+        assert r.findings[0].title.startswith(
+            tuple(c.call for c in PACK[eid].cases if c.call))
+        return
     assert re.match("Saída diferente|Different output|Código de saída|"
                     "Different exit code", r.findings[0].title), \
         r.findings[0].title

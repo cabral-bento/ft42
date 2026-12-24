@@ -203,7 +203,8 @@ statement = '''
 Write a function `mediana(numeros)` that returns the median of a list of numbers.
 
 With an odd number of elements, it is the middle one. With an even number, it is
-the average of the two in the middle. With the empty list, return `None`.
+the average of the two in the middle. With the empty list, return `None`. The list
+it receives stays as it was.
 
 The program reads numbers from stdin (one per line) and prints the median. With
 no numbers in the input, it prints `vazio`. A whole result is written without `.0`:

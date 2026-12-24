@@ -122,6 +122,46 @@ stay where they are: the environment and the tests cut across everything, and
 each new batch adds exercises to them instead of giving them a block of their
 own.
 
+### A Python exercise that asks for a function
+
+Give it a `signature` and cases with `call`. ft42 makes each call with the
+reference and with the answer and compares what they **return**; a forgotten
+`print` only warns. `python/010`, `143`, `148`, `150`, `169` and `192` are done.
+
+```toml
+signature = "def nota(valor: int) -> int:"   # as in the statement
+
+[[exercise.case]]
+call = "nota(15)"
+
+[[exercise.case]]
+call = "nota(50)"
+raises = "ValueError"     # this exception, or a child of it
+message = true            # its text counts too: the statement gives it
+
+[[exercise.case]]
+setup = "v = [3, 1]\nordenada(v)"   # lines before the call
+call = "v"                          # did it change its argument?
+files = { "notas.txt" = "12\n" }    # only this case; `given` is for all
+```
+
+- **Signature.** One `def` or `class` per line, methods indented. The types it
+  promises are required (`-> int` refuses `3.0`, `-> list[int]` refuses a
+  tuple); without them, either passes. The whole table, with NaN, sets and
+  generators, is at the top of `core/chamada.py`.
+- **What comes back** is a number, text, `None`, list, tuple, set, dictionary or
+  iterator. For an object of a class, call what shows it: `str(c)`, `p.x`,
+  `Ponto(1, 2) == Ponto(1, 2)`.
+- **A function that exists to write on the screen** has `prints = true`.
+- **When the order does not matter**, say so and call `sorted(f(x))`.
+- **Changing an old exercise.** Put the `call` cases before the ones there are,
+  which go on checking the program. Drop `name = "sem entrada"` there, and
+  `cases` in the translation. Every `call` has to follow from the statement: if
+  it does not, add the sentence in both languages and run
+  `python3 tools/carimba_traducoes.py`.
+- **Proof.** Add two right answers (one unusual) and the wrong ones, among them
+  one that only knows the examples, to `tests/test_py_funcoes.py`.
+
 ## The shell map (200)
 
 | ids | what enters |
