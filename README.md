@@ -171,7 +171,10 @@ yourself, from inside the clone:
 cp -r work ~/ft42-answers
 ```
 
-Your progress is apart, in `~/.ft42`. [USAGE.md](USAGE.md) says what else is
+Your progress is apart, in `~/.ft42`. When an update changes how it is stored,
+ft42 first leaves a copy beside it, `progress.db.v0-<date>-<time>`, and keeps
+the last three. To go back to one, close ft42 and copy it over `progress.db`.
+[USAGE.md](USAGE.md) says what else is
 good to know about your data, about running other people's code, and about what
 to expect from ft42.
 

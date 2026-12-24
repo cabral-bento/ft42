@@ -12,6 +12,7 @@ is required: `ft42` alone opens the home screen, and `enter` starts working.
 from __future__ import annotations
 
 import argparse
+import sqlite3
 import sys
 import time
 from pathlib import Path
@@ -929,7 +930,8 @@ def cmd_conteudo(ctx: app.Context) -> int:
     return 1 if problemas else 0
 
 
-from .core.progress import ProgressoIndisponivel  # noqa: E402
+from .core.progress import (  # noqa: E402
+    DEFAULT_DB, ProgressoIndisponivel, estragada, explica_estragada)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -985,6 +987,10 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:  # noqa: BLE001
         if args.debug:
             raise
+        if isinstance(exc, sqlite3.DatabaseError) and estragada(exc):
+            print(" ft42: " + explica_estragada(args.db or DEFAULT_DB, exc),
+                  file=sys.stderr)
+            return 1
         return _erro_interno(args, exc)
 
 

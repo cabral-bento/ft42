@@ -11,6 +11,7 @@ import contextlib
 import importlib.util
 import json
 import os
+import shlex
 import shutil
 import sqlite3
 import subprocess
@@ -160,6 +161,121 @@ def test_ficam_as_tres_copias_mais_novas(db):
     assert alheia.exists(), "a damaged one may be all there is: never deleted"
 
 
+def test_a_copia_acabada_de_fazer_fica_com_o_relogio_atrasado(db):
+    for n in range(3):
+        db.with_name(f"progress.db.v0-2099010{n + 1}-000000").write_bytes(b"x")
+    antes = dela(db)
+    with Progress(db):
+        pass
+    copias = migra.copias(db)
+    assert len(copias) == 3 and dela(copias[0]) == antes
+
+
+def test_duas_copias_no_mesmo_segundo(db, monkeypatch):
+    monkeypatch.setattr(time, "strftime", lambda _: "20260101-000000")
+    primeira = db.with_name("progress.db.v0-20260101-000000")
+    primeira.write_bytes(b"x")
+    with Progress(db):
+        pass
+    assert primeira.read_bytes() == b"x"
+    assert [f.name for f in migra.copias(db)] \
+        == [primeira.name, primeira.name + "-2"]
+
+
+def test_uma_copia_que_nao_se_le_nao_impede_abrir(db):
+    fechada = db.with_name("progress.db.v0-20200101-000000")
+    fechada.write_bytes(b"x")
+    fechada.chmod(0)
+    db.with_name("progress.db.v0-20300101-000000").mkdir()
+    with Progress(db) as p:
+        assert p.summary()["total_attempts"] == 27
+    assert len(migra.copias(db)) == 2
+
+
+def test_o_resto_de_uma_morte_a_meio_sai_na_seguinte(db):
+    resto = db.with_name("progress.db.copy-ab12_xyz")
+    outro = db.with_name("progress.db.copy-minha")
+    resto.write_bytes(b"x")
+    outro.write_bytes(b"x")
+    with contextlib.closing(sqlite3.connect(db)) as a_migrar:
+        a_migrar.execute("PRAGMA busy_timeout = 50")
+        a_migrar.execute("BEGIN IMMEDIATE")
+        with pytest.MonkeyPatch.context() as so_aqui:
+            liga_se = sqlite3.connect
+            so_aqui.setattr(sqlite3, "connect",
+                            lambda *a: liga_se(*a, timeout=0.05))
+            with pytest.raises(ProgressoIndisponivel):
+                Progress(db)
+        assert resto.exists(), "it may be the one being written now"
+    with Progress(db):
+        pass
+    assert not resto.exists() and outro.exists()
+
+
+# ---------------------------------------------------------------------------
+#  Damaged
+# ---------------------------------------------------------------------------
+
+
+def test_dois_a_afastar_o_mesmo_ficheiro(tmp_path, monkeypatch, capsys):
+    """The second one kept the new database over the damaged original."""
+    db = tmp_path / "progress.db"
+    db.write_bytes(b"repairable" * 500)
+    monkeypatch.setattr(time, "strftime", lambda _: "20260101-000000")
+    abre, feito = migra.abre, []
+
+    def depois_do_outro(path):
+        try:
+            return abre(path)
+        except sqlite3.DatabaseError:
+            if not feito:
+                feito.append(True)
+                with Progress(db) as outro:
+                    outro.record("shell/001", passed=True)
+            raise
+
+    monkeypatch.setattr(migra, "abre", depois_do_outro)
+    with Progress(db) as p:
+        assert p.stats("shell/001").solved
+    guardada, = tmp_path.glob("*.danificada-*")
+    assert guardada.read_bytes() == b"repairable" * 500
+
+
+def test_o_nome_do_danificado_nunca_e_o_de_outro(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(time, "strftime", lambda _: "20260101-000000")
+    db = tmp_path / "progress.db"
+    for n in (1, 2):
+        db.write_bytes(b"lixo %d" % n * 500)
+        Progress(db).close()
+    assert sorted(f.read_bytes()[:6] for f in tmp_path.glob("*.danif*")) \
+        == [b"lixo 1", b"lixo 2"]
+
+
+@pytest.mark.parametrize("lang, dito", [
+    ("pt", "está danificado"), ("en", "is damaged"), ("fr", "est abîmé")])
+@pytest.mark.parametrize("com_copia", [True, False])
+def test_danificado_no_miolo_diz_se_e_nao_se_mexe(db, capsys, lang, dito,
+                                                 com_copia):
+    from ft42 import cli
+
+    with Progress(db) as p:
+        raiz = p._conn.execute("SELECT rootpage FROM sqlite_master WHERE"
+                               " name = 'attempts'").fetchone()[0]
+        pagina = p._conn.execute("PRAGMA page_size").fetchone()[0]
+    copia, = migra.copias(db)
+    if not com_copia:
+        copia.unlink()
+    with db.open("r+b") as f:
+        f.seek((raiz - 1) * pagina)
+        f.write(b"\xff" * pagina)
+    antes, nomes = db.read_bytes(), na_pasta(db)
+    assert cli.main(["--db", str(db), "--lang", lang, "progress"]) == 1
+    erro = capsys.readouterr().err
+    assert dito in erro and str(db) in erro
+    assert (str(copia) in erro) == com_copia
+    assert db.read_bytes() == antes and na_pasta(db) == nomes
+
+
 # ---------------------------------------------------------------------------
 #  In use, and nowhere to write
 # ---------------------------------------------------------------------------
@@ -202,9 +318,21 @@ def test_uma_pasta_so_de_leitura(db):
     antes = db.read_bytes()
     db.parent.chmod(0o500)
     try:
-        with pytest.raises(ProgressoIndisponivel, match=r"chmod u\+w"):
+        with pytest.raises(ProgressoIndisponivel, match=r"chmod u\+w") as e:
             Progress(db)
         assert na_pasta(db) == ["progress.db"] and db.read_bytes() == antes
+        #: And the way out it gives works, word for word.
+        copiar, abrir = [linha.strip() for linha in str(e.value).splitlines()
+                         if "~/ft42-progress" in linha]
+        casa = db.parents[1]
+        subprocess.run(
+            f"{copiar}; {abrir.removesuffix('ft42')}"
+            f"{shlex.quote(sys.executable)} {shlex.quote(str(RAIZ))}/bin/ft42"
+            " progress", shell=True, check=True, stdout=subprocess.DEVNULL,
+            env={**os.environ, "HOME": str(casa)})
+        copia = casa / "ft42-progress" / "progress.db"
+        assert versao(copia) == len(migra.PASSOS)
+        assert len(dela(copia)["attempts"]) == 27
     finally:
         db.parent.chmod(0o700)
     with Progress(db):
@@ -422,11 +550,76 @@ def test_cada_tentativa_diz_a_ajuda_que_havia(ctx):
     assert tenta() == ("training", SOLUCAO)
     assert tenta(passa=True) == ("training", SOLUCAO)
     assert tenta() == ("training", 0), "solved: it starts again"
-    #: Opened again, there is a failure whose hints nobody counted.
-    ctx.falhas.clear()
+    #: A failure of an ft42 that did not note the hints down: not known.
+    ctx.progress.record(e.id, passed=False)
     assert tenta() == ("training", None)
     assert tenta(passa=True) == ("training", None)
     assert tenta(passa=True) == ("training", 0)
+
+
+def test_a_pista_vista_noutro_ft42_conta(ctx, tmp_path, capsys):
+    """Seen in the menu and answered with `--grade`, it was written down as
+    solved with no help at all."""
+    e = next(e for e in ctx.track("make") if len(e.hints) >= 2)
+    with app.Context(tmp_path / "p.db", lang="pt") as outro:
+        screens.Exercise(e)._pista(outro)
+    rendu.avalia(ctx, e, "x", 0)
+    assert ultima(ctx) == ("training", 1)
+    #: And the one `drill` shows after a failure.
+    ctx.progress.record(e.id, passed=False, origin="training", help=1)
+    alvo = tmp_path / "Makefile"
+    alvo.write_text("x")
+    guia = rendu.orienta(ctx, e)
+    rendu.viu_a_pista(ctx, e, guia)
+    with app.Context(tmp_path / "p.db", lang="pt") as outro:
+        assert outro.progress.help_since_last_pass(e.id) \
+            == e.hints.index(guia.hint) + 1 == 2
+        ctx.passa = True
+        rendu.avalia(ctx, e, "x", 0)
+        assert ultima(ctx) == ("training", 2)
+        assert outro.progress.help_since_last_pass(e.id) == 0
+        outro.progress.mark_hint(e.id, 1)
+        assert ctx.progress.help_since_last_pass(e.id) == 1, "it starts again"
+
+
+def test_as_pistas_vao_no_exportado(tmp_path):
+    hora = 1000.0
+
+    def exportado(nivel, at, passou=()):
+        return {"ft42": 2, "hints": [{"exercise": "x", "level": nivel,
+                                      "at": at}],
+                "attempts": [{"exercise": "x", "passed": 1, "at": q}
+                             for q in passou]}
+
+    with Progress(tmp_path / "p.db") as p:
+        p.import_(exportado(3, hora))
+        p.import_(exportado(1, hora + 5))
+        assert p.help_since_last_pass("x") == 3, "the highest of the two"
+        levado = p.export()
+        assert levado["hints"] == [
+            {"exercise": "x", "level": 3, "at": hora + 5}]
+        p.import_(exportado(2, hora + 20, [hora + 10]))
+        assert p.help_since_last_pass("x") == 2, "3 was before solving it"
+        p.import_(levado)
+        assert p.help_since_last_pass("x") == 2
+        p.reset("x")
+        assert p.help_since_last_pass("x") == 0
+
+
+@pytest.mark.parametrize("campo", ["at", "seconds", "help"])
+@pytest.mark.parametrize("mau", [
+    "1e999", "-1e999", "NaN", str(2**70), "1" + "0" * 400, "1e15"])
+def test_um_numero_impossivel_nao_se_importa(tmp_path, campo, mau):
+    boa = '{"exercise": "a", "passed": 1, "at": 5}'
+    dados = json.loads('{"ft42": 2, "attempts": [%s, {"exercise": "b",'
+                       ' "passed": 1, "at": 5, "%s": %s}]}'
+                       % (boa, campo, mau))
+    with Progress(tmp_path / "p.db") as p:
+        with pytest.raises(ValueError, match="número impossível"):
+            p.import_(dados)
+        assert p.summary()["total_attempts"] == 0
+        p._conn.commit()
+        assert p.summary()["total_attempts"] == 0
 
 
 def test_a_origem_e_a_do_ecra_ou_a_da_sessao(ctx):

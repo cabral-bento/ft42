@@ -15,11 +15,13 @@ them:
 
 from __future__ import annotations
 
+import itertools
 import os
 import re
 import sqlite3
 import tempfile
 import time
+from collections.abc import Iterator
 from contextlib import closing, suppress
 from pathlib import Path
 
@@ -58,13 +60,19 @@ _COLUNAS = {
 
 
 def _passo_1(cur: sqlite3.Cursor) -> None:
-    """Where an attempt came from and the help there was; the last time a
-    solution was seen; and where the phases and the project gradings will go."""
+    """Where an attempt came from and the help there was; the hints, and the
+    last time a solution was seen; and where the phases and the project gradings will go."""
     for comando in _DE_INICIO:
         cur.execute(comando)
     #: Null is «not known»: what an older ft42 wrote, before or after this.
     _acrescenta(cur, "attempts", "origin", "TEXT")
     _acrescenta(cur, "attempts", "help", "INTEGER")
+    #: The highest hint shown since the exercise was last solved, and when.
+    cur.execute("""CREATE TABLE IF NOT EXISTS hints (
+        exercise    TEXT PRIMARY KEY,
+        level       INTEGER NOT NULL,
+        at          REAL NOT NULL
+    )""")
     #: `at` is still the first time. An older ft42 only knows that one.
     _acrescenta(cur, "revealed", "last_at", "REAL")
     cur.execute("""CREATE TABLE IF NOT EXISTS fases (
@@ -152,6 +160,10 @@ def _copia(path: Path, versao: int) -> None:
     another connection, because `backup` does not read from one that is
     writing. It only gets its name when it is whole.
     """
+    for resto in _restos(path):
+        #: Of one that was killed here: with the lock taken, nobody else is.
+        with suppress(OSError):
+            resto.unlink()
     fd, nome = tempfile.mkstemp(prefix=f"{path.name}.copy-", dir=path.parent)
     os.close(fd)
     parte = Path(nome)
@@ -160,20 +172,44 @@ def _copia(path: Path, versao: int) -> None:
                 closing(sqlite3.connect(nome)) as para:
             de.backup(para)
         antigas = copias(path)
-        if antigas and antigas[-1].read_bytes() == parte.read_bytes():
+        if any(_iguais(antiga, parte) for antiga in antigas):
             return  # a step that fails every time does not leave one each time
-        parte.replace(path.with_name(
-            f"{path.name}.v{versao}-{time.strftime('%Y%m%d-%H%M%S')}"))
+        for nome in nomes(path, f"v{versao}"):
+            if not os.path.lexists(nome):
+                parte.replace(nome)
+                break
     finally:
         parte.unlink(missing_ok=True)
-    for velha in copias(path)[:-COPIAS]:
+    #: The one just made is not in `antigas`: a clock that is behind puts it
+    #: first in the order, and it would be the one to go.
+    for velha in antigas[:len(antigas) + 1 - COPIAS]:
         with suppress(OSError):
             velha.unlink()
 
 
+def _iguais(uma: Path, outra: Path) -> bool:
+    try:
+        return uma.read_bytes() == outra.read_bytes()
+    except OSError:
+        return False  # one that cannot be read is no reason to stop here
+
+
+def _restos(path: Path) -> list[Path]:
+    nome = re.compile(re.escape(path.name) + r"\.copy-\w{8}(-journal)?")
+    return [f for f in path.parent.iterdir() if nome.fullmatch(f.name)]
+
+
+def nomes(path: Path, o_que: str) -> Iterator[Path]:
+    """`progress.db.<o_que>-<now>`, and then the same with `-2`, `-3`..."""
+    base = f"{path.name}.{o_que}-{time.strftime('%Y%m%d-%H%M%S')}"
+    yield path.with_name(base)
+    for n in itertools.count(2):
+        yield path.with_name(f"{base}-{n}")
+
+
 def copias(path: Path) -> list[Path]:
     """The copies made before migrating, from the oldest to the newest."""
-    nome = re.compile(re.escape(path.name) + r"\.v\d+-(\d{8}-\d{6})")
-    achadas = [(m[1], f) for f in path.parent.iterdir()
-               if (m := nome.fullmatch(f.name))]
-    return [f for _, f in sorted(achadas)]
+    nome = re.compile(re.escape(path.name) + r"\.v\d+-(\d{8}-\d{6})(-\d+)?")
+    achadas = [(m[1], -int(m[2] or -1), f) for f in path.parent.iterdir()
+               if (m := nome.fullmatch(f.name)) and f.is_file()]
+    return [f for *_, f in sorted(achadas)]

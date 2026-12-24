@@ -9,7 +9,6 @@ of them without each screen doing anything.
 from __future__ import annotations
 
 import dataclasses
-from collections import Counter
 from pathlib import Path
 
 from . import rendu, trabalho
@@ -129,10 +128,6 @@ class Context:
         self.volta_com = ""
         """And what brings the person back to it."""
         self.saltou: tuple[float, str] | None = None
-        self.pistas: dict[str, set[str]] = {}
-        """The hints shown since this opened, of what is still to be solved."""
-        self.falhas: Counter[str] = Counter()
-        """And how many times each of those failed here."""
         """When a skip was asked for, and the exercise it opened."""
 
     def _aplica_lingua(self) -> None:

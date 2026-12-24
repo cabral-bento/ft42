@@ -63,7 +63,6 @@ from . import trabalho
 from .core import ranks
 from .core.gravar import NaoSeLe, grava, le, le_texto
 from .core.idioma import L
-from .core.progress import SOLUCAO
 from .core.shellex import Guidance, all_guidance, guidance_for
 from .core.trilhos import TRILHOS
 from .core.verdict import Report
@@ -707,36 +706,26 @@ def avalia(ctx, exercicio, codigo: str, segundos: float,
             exercicio.id, passed=passou, seconds=segundos,
             origin="exam" if no_exame
             else "review" if a_rever(ctx, exercicio) else "training",
-            help=_ajuda(ctx, exercicio))
+            help=ctx.progress.help_since_last_pass(exercicio.id))
     except sqlite3.Error:
         _larga_a_base(ctx)
         return relatorio, False
     if passou:
         ctx.learner.record_pass(exercicio.id)
-        ctx.pistas.pop(exercicio.id, None)
-        ctx.falhas.pop(exercicio.id, None)
-    else:
-        ctx.falhas[exercicio.id] += 1
     return relatorio, True
 
 
-def _ajuda(ctx, exercicio) -> int | None:
-    """The help seen since this one was last solved, for `Progress.record`.
-
-    The solution is noted down, and the hints are not: with a failure from
-    before this ft42 opened, how many were shown is not known.
-    """
-    if ctx.progress.seen_since_last_pass(exercicio.id):
-        return SOLUCAO
-    if ctx.progress.failed_attempts(exercicio.id) > ctx.falhas[exercicio.id]:
-        return None
-    return len(ctx.pistas.get(exercicio.id, ()))
-
-
 def viu_a_pista(ctx, exercicio, guia: Guidance) -> None:
-    """`guia.hint` was shown; with the solution, it is several in one."""
-    ctx.pistas.setdefault(exercicio.id, set()).update(
-        p for p in exercicio.hints if p in guia.hint)
+    """Notes down the highest hint in `guia.hint`, which was shown; with the
+    solution, it is several in one."""
+    nivel = max((n for n, pista in enumerate(exercicio.hints, 1)
+                 if pista in guia.hint), default=0)
+    if not nivel:
+        return
+    try:
+        ctx.progress.mark_hint(exercicio.id, nivel)
+    except sqlite3.Error:
+        _larga_a_base(ctx)
 
 
 def orienta(ctx, exercicio) -> Guidance:
