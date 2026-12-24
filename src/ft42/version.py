@@ -3,12 +3,21 @@
 A single source of truth: `ft42 --versao`, `doctor` and the README read from here.
 """
 
-VERSION = "2.0.1"
+VERSION = "2.1.0"
 
 #: What changed, from newest to oldest. Each line is a phase of the plan in
 #: docs/ROADMAP.md. The strings themselves are the Portuguese changelog shown to
 #: the user (CHANGELOG_EN below is the English one), so they are product content.
 CHANGELOG = (
+    ("2.1.0", "exame do rank 03 em Python; os exercícios de Python que pedem "
+              "uma função correm-na e veem o que ela devolve, e muitos de "
+              "shell são corrigidos pelo que o guião faz; vários exercícios "
+              "já não aceitam uma saída copiada, e 13 de Python passaram a "
+              "ler entrada; o que não se conseguiu avaliar já não conta como "
+              "falha, nem o mesmo ficheiro corrigido outra vez; colar uma "
+              "resposta de várias linhas funciona; segurança: ft42 project já "
+              "não usa a configuração do git do projeto que avalia, que podia "
+              "correr um programa no teu computador"),
     ("2.0.1", "59 exercícios deixam de aceitar uma resposta errada que antes "
               "passava (28 de Makefile e shell, 16 de C, 15 de Python); em 11 "
               "do rank 01 de C, a memória que ficou por libertar passa a "
@@ -120,6 +129,15 @@ CHANGELOG = (
 #: The English changelog, by version. Portuguese stays in `CHANGELOG`, which is
 #: the original; French falls back to English.
 CHANGELOG_EN = {
+    "2.1.0": "the rank 03 exam in Python; the Python exercises that ask for a "
+             "function call it and look at what it returns, and many shell "
+             "ones are graded by what the script does; several exercises no "
+             "longer accept a copied output, and 13 Python ones now read "
+             "input; what could not be graded no longer counts as a failure, "
+             "nor does the same file graded again; pasting an answer of "
+             "several lines works; security: ft42 project no longer uses the "
+             "git configuration of the project it evaluates, which could run "
+             "a program on your computer",
     "2.0.1": "59 exercises no longer accept a wrong answer that used to pass "
              "(28 Makefile and shell, 16 C, 15 Python); in 11 of the rank 01 "
              "C exercises, memory you never free now counts as an error; "

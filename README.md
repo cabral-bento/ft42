@@ -104,8 +104,7 @@ Every [release](https://github.com/cabral-bento/ft42/releases) ships a wheel
 which stays pure Python. Since v1.20.0, every release also attaches the native
 core as separate files (see [Native core](#native-core-rust-optional)).
 
-This page describes the `main` branch. The rank 03 exam in Python came after
-v2.0.1: until the next release, get it from a clone.
+This page describes the `main` branch, which may be ahead of the last release.
 
 ## Quick start
 
