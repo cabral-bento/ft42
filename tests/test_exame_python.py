@@ -313,7 +313,7 @@ def test_os_avisos_nao_tiram_o_enunciado_do_ecra(
     ctx = abre(lang=lang)
     monkeypatch.setattr(ComAvisos, "achados", LONGO[:2])
     monkeypatch.setattr(app.Context, "runner_for", lambda _, e: ComAvisos(e))
-    monkeypatch.setattr(screens.Exercise, "_prepara", lambda *_: None)
+    monkeypatch.setattr(screens.Exercise, "_prepara", lambda *_, **__: None)
     cabeca = ("ENUNCIADO", "STATEMENT", "ÉNONCÉ")
     lista = [*ctx.track("python"), *ctx.track("exame-py/03")]
     for antes, depois in zip(lista, lista[1:]):

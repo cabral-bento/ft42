@@ -638,7 +638,7 @@ def test_com_bwrap_nada_disto_se_aplica(monkeypatch):
     monkeypatch.setattr(jail, "unfenced_kill", nunca)
     monkeypatch.setattr(
         runner, "run",
-        lambda *_, **__: runner.Result(status=0, stdout="", stderr=""))
+        lambda *_, **__: runner.Result(status=1, stdout="", stderr="x"))
     for lingua in ("c", "python"):
         corredor = _por_lingua(lingua)
         report = corredor.check(corredor.exercise.solution)

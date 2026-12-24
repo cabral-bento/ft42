@@ -166,7 +166,8 @@ def test_um_rebentamento_continua_a_chumbar():
 
 
 PEDEM_CODIGO = {
-    "exame/018-conta_linhas", "exame/018-mostra_ficheiro",
+    "exame/018-conta_linhas", "exame/018-copia_ficheiro",
+    "exame/018-mostra_ficheiro",
     "exame/019-le_limitado", "exame/019-valida_args", "exame/031-filter",
     "exame/032-powerset", "exame/042-argo", "exame/042-vbc",
     "exame/060-mini_serv"}
