@@ -328,7 +328,10 @@ def test_a_solucao_pedida_ve_se(abre_ctx):
     ctx = abre_ctx()
     e = ctx.by_id[C]
     escreve(ctx, e, ERRADO)
-    vistos = desenha(ctx, screens.abre(ctx, e), ["", "", "", "n", "h", "y"])
+    #: The same file graded again is not another attempt.
+    vistos = desenha(ctx, screens.abre(ctx, e), [
+        "", lambda: escreve(ctx, e, ERRADO + "2"),
+        "", lambda: escreve(ctx, e, ERRADO + "3"), "", "n", "h", "y"])
     assert vistos[3].onde("ver a solução: h"), "não diz que já a podes ver"
     assert vistos[5].onde("y ver a solução")
     primeira = next(l for l in e.solution.splitlines() if l.strip())

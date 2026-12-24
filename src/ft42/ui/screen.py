@@ -317,6 +317,15 @@ def _equilibra(pedacos: list[str]) -> list[str]:
     return saida
 
 
+def _corta(linha: str, largura: int) -> str:
+    """`truncate` for a line that still has its marks of emphasis."""
+    cortada = truncate(linha, largura)
+    aberto = _abertura_pendente(cortada, _PARES)
+    if _abertura_pendente(linha, _PARES):
+        return cortada  # it had a loose one before: it is text
+    return cortada + aberto[::-1]
+
+
 def linhas_por_verificar(faltas, largura: int) -> list[str]:
     """What the grader did not check, as `ft42 project` writes it: what, why
     and what to do about it, under a heading. Nothing when nothing is missing.
@@ -692,7 +701,10 @@ class Canvas:
         #: screen that breaks the alignment of everything after, so it is cut.
         #: With `020-search_and_replace` in a list at 40 columns, it is exactly
         #: what happened.
-        linhas = [truncate(ln.lstrip(), espaco) for ln in linhas]
+        #: The marks of the emphasis take no column; and one that lost its
+        #: closing half to the cut gets it back, or it would be read as it is.
+        linhas = [ln if display_width(re.sub(r"\*\*|`", "", ln)) <= espaco
+                  else _corta(ln, espaco) for ln in map(str.lstrip, linhas)]
         self.lines.append(
             f"  {self.palette.amber(tag)}{' ' * gap}"
             + inline(linhas[0], self.palette)

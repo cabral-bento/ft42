@@ -697,6 +697,15 @@ class Progress:
             linha = cur.fetchone()
         return (linha["exercise"], float(linha["at"])) if linha else None
 
+    def failed_the_same(self, exercise: str, detail: str) -> bool:
+        """Whether the last attempt failed, and with this same `detail`."""
+        with closing(self._conn.cursor()) as cur:
+            cur.execute("SELECT passed, detail FROM attempts WHERE exercise = ?"
+                        " ORDER BY id DESC LIMIT 1", (exercise,))
+            linha = cur.fetchone()
+        return linha is not None and not linha["passed"] \
+            and linha["detail"] == detail
+
     def last_pass(self, exercise: str) -> float | None:
         """When it was last solved (epoch), for review."""
         with closing(self._conn.cursor()) as cur:

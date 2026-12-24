@@ -14,6 +14,8 @@ import itertools
 import os
 import re
 import shlex
+import shutil
+import subprocess
 import textwrap
 import time
 from contextlib import suppress
@@ -260,7 +262,15 @@ class Home(nav.Base):
                          detail if ready
                          else f"{detail} · {ctx.t('menu.por_construir')}",
                          not ready))
+        antes = len(canvas.lines)
         canvas.options(rows)
+        if ctx.pinta and len(canvas.lines) - antes > len(rows) \
+                and len(canvas.lines) + 8 > terminal.altura():
+            #: Narrow and low: with each detail on a line of its own, the last
+            #: options are out of sight. The titles alone fit.
+            del canvas.lines[antes:]
+            canvas.selecionaveis.clear()
+            canvas.options([(m, n, t, "", d) for m, n, t, _, d in rows])
 
         canvas.blank()
         canvas.text(ctx.t("menu.ajuda"), indent="  ")
@@ -359,7 +369,9 @@ class Track(nav.Base):
         name, keep = FILTERS[self.filter]
         items = [e for e in ctx.track(self.name) if keep(ctx, e)]
         if self.page is None:
-            self.page = Page(items)
+            self.page = Page(items, altura=lambda e, acima: 1
+                             + (acima is None or acima.level != e.level)
+                             + bool(ranks.ressalva(e.id, ctx.lang)))
         else:
             self.page.replace(items)
 
@@ -995,6 +1007,15 @@ class Exercise(nav.Base):
         return not self.whole_file
 
     @property
+    def varias_linhas(self) -> bool:
+        """Whether the answer may take more than one line: then only an empty
+        one ends it. With the first line graded at once, `cd projetos` failed
+        before there was a chance to write `pwd`."""
+        #: The `&&` of `awk` is inside quotes, and joins no two commands.
+        solucao = re.sub(r"'[^']*'", "", self.exercise.solution.strip())
+        return not self.whole_file and ("\n" in solucao or "&&" in solucao)
+
+    @property
     def whole_file(self) -> bool:
         """Whether the answer is a whole file, rather than a command.
 
@@ -1016,31 +1037,36 @@ class Exercise(nav.Base):
         if falhou:
             canvas.blank()
             _draw_report(ctx, canvas, self.report, titulo=False)
-        if self.avisos:
-            #: With both above it, 24 lines have no room for the statement.
+        por_ver = linhas_por_verificar(self.por_ver, canvas.width)
+        if self.report is None or self.avisos:
+            #: First what there is to do now: with the explanation above it,
+            #: 24 lines had no room for the new statement. What was not checked
+            #: is short, and nobody would go down looking for it; under the
+            #: warnings there is no room for that either.
+            em_cima = [] if self.avisos else por_ver
+            self._do_que_passou(ctx, canvas, em_cima, "")
             self._enunciado(ctx, canvas)
-            self._do_que_passou(ctx, canvas, L(
-                "do que acabaste de passar", "about the one you passed",
-                "sur celui que tu as réussi"))
+            self._do_que_passou(ctx, canvas, [] if em_cima else por_ver,
+                                self.explicacao)
         else:
-            self._do_que_passou(ctx, canvas, L(
-                "do que acabaste de passar · o enunciado novo vem a seguir",
-                "about the one you passed · the new statement comes next",
-                "sur celui que tu as réussi · le nouvel énoncé vient ensuite"))
+            self._do_que_passou(ctx, canvas, por_ver, self.explicacao)
             self._enunciado(ctx, canvas)
 
-    def _do_que_passou(self, ctx, canvas: Canvas, titulo: str) -> None:
-        por_ver = linhas_por_verificar(self.por_ver, canvas.width)
-        if self.explicacao or por_ver:
-            canvas.blank().label(titulo)
-            #: Before the explanation, which is long and would push it out of
-            #: sight; and in grey, because nothing here failed.
-            for linha in por_ver:
-                canvas.raw(ctx.palette.grey(linha))
-            if por_ver and self.explicacao:
-                canvas.blank()
-            if self.explicacao:
-                canvas.text(self.explicacao, indent="  ")
+    def _do_que_passou(self, ctx, canvas: Canvas, por_ver: list[str],
+                       explicacao: str) -> None:
+        if not (por_ver or explicacao):
+            return
+        canvas.blank().label(L(
+            "do que acabaste de passar", "about the one you passed",
+            "sur celui que tu as réussi"))
+        #: Before the explanation, which is long and would push it out of
+        #: sight; and in grey, because nothing here failed.
+        for linha in por_ver:
+            canvas.raw(ctx.palette.grey(linha))
+        if por_ver and explicacao:
+            canvas.blank()
+        if explicacao:
+            canvas.text(explicacao, indent="  ")
 
     def _cartao(self, ctx, canvas: Canvas) -> None:
         """What to do now: seven lines at most, each with its own limit; and
@@ -1053,6 +1079,11 @@ class Exercise(nav.Base):
         _escreve_os_avisos(ctx, canvas, self.avisos)
         if self.report is None:
             self._como_responder(ctx, canvas)
+            if self.feito and self.explicacao:
+                canvas.raw(" " + ctx.palette.grey(truncate(L(
+                    "A explicação do anterior está depois do enunciado.",
+                    "The explanation of the last one is after the statement.",
+                    "L'explication du précédent est après l'énoncé."), cabe)))
         elif self.report.resolvido:
             canvas.text(self._fim())
         else:
@@ -1068,6 +1099,18 @@ class Exercise(nav.Base):
                  "arrière.")
 
     def _como_responder(self, ctx, canvas: Canvas) -> None:
+        if self.varias_linhas:
+            canvas.text(L(
+                "Escreve a resposta aqui em baixo. Podes usar várias linhas: "
+                "**enter** passa à seguinte, e **enter** numa linha vazia "
+                "corrige.",
+                "Type your answer below. It can take several lines: **enter** "
+                "goes to the next one, and **enter** on an empty line grades "
+                "it.",
+                "Écris ta réponse ci-dessous. Elle peut prendre plusieurs "
+                "lignes : **entrée** passe à la suivante, et **entrée** sur "
+                "une ligne vide corrige."))
+            return
         if not self.whole_file:
             canvas.text(L(
                 "Escreve a resposta aqui em baixo e carrega **enter**.",
@@ -1150,6 +1193,15 @@ class Exercise(nav.Base):
                     f"touche **{salta}**")))
             if self.whole_file:
                 self._caminho(ctx, canvas)
+            return
+        if self.varias_linhas:
+            canvas.text(L(
+                "Escreve outra resposta, inteira, aqui em baixo; **enter** "
+                "numa linha vazia corrige.",
+                "Type another answer below, all of it; **enter** on an empty "
+                "line grades it.",
+                "Écris une autre réponse, entière, ci-dessous ; **entrée** sur "
+                "une ligne vide corrige."))
             return
         if not self.whole_file:
             canvas.text(L(
@@ -1292,7 +1344,11 @@ class Exercise(nav.Base):
         if action is keys.Act.DEFAULT:
             # Enter on its own: for whoever wants to write a multi-line answer
             # without the first line already counting.
-            extra = _read_lines(ctx)
+            try:
+                extra = _read_lines(ctx, varias=self.varias_linhas,
+                                    extra=self.extra_keys())
+            except _Tecla as tecla:
+                return tecla.passo()
             if extra is None or not extra.strip():
                 return nav.stay(L("Não escreveste nada.",
                                   "You did not write anything.",
@@ -1418,7 +1474,11 @@ class Exercise(nav.Base):
         """The first line already written; keeps reading until an empty line."""
         if self.whole_file:
             return self._verbo(ctx, text.strip().lower())
-        rest = _read_lines(ctx, first=text)
+        try:
+            rest = _read_lines(ctx, first=text, varias=self.varias_linhas,
+                               extra=self.extra_keys())
+        except _Tecla as tecla:
+            return tecla.passo()
         if rest is None:
             return nav.stay(L("Resposta cancelada.", "Answer cancelled.",
                               "Réponse annulée."))
@@ -1610,6 +1670,7 @@ class Exercise(nav.Base):
         elapsed = time.monotonic() - self.started
         print("  " + ctx.palette.grey(L("a corrigir…", "grading…",
                                         "correction en cours…")), flush=True)
+        igual = rendu.repetida(ctx, self.exercise, answer)
         try:
             self.report, gravado = rendu.avalia(
                 ctx, self.exercise, answer, elapsed, self.no_exame)
@@ -1631,6 +1692,8 @@ class Exercise(nav.Base):
         self.por_ver = self.avisos = ()
         if rendu.por_avaliar(self.report) and not self.no_exame:
             return _ao_topo()  # it says nothing about the answer
+        if igual and not rendu.por_avaliar(self.report):
+            aviso = rendu.nao_mudou()
         return _ao_topo(aviso, self._falhou(ctx))
 
     def _falhou(self, ctx) -> str:
@@ -2079,18 +2142,104 @@ def _draw_enunciado(canvas: Canvas, enunciado: str) -> None:
     canvas.lines.pop()
 
 
-def _read_lines(ctx, first: str = "") -> str | None:
-    """Keeps reading lines until an empty one. `None` if the person cancels.
+class _Tecla(Exception):
+    """One of the keys of the bar, alone on a line of the answer."""
+
+    def __init__(self, letra: str, linhas: list[str]) -> None:
+        self.letra, self.linhas = letra, linhas
+
+    def passo(self) -> nav.Step:
+        """What was half written was not graded, and it says so."""
+        escrito = torna_visivel(" ⏎ ".join(self.linhas))
+        return nav.Step(nav.Outcome.STAY, tecla=self.letra, message=L(
+            f"Não corrigi a resposta que ias a meio: `{escrito}`.",
+            f"I did not grade the answer you were in the middle of: "
+            f"`{escrito}`.",
+            f"Je n'ai pas corrigé la réponse que tu étais en train d'écrire : "
+            f"`{escrito}`.") if escrito else "")
+
+
+def _e_tecla(linha: str) -> bool:
+    """Whether a line of the answer is a key and not a command.
+
+    The bar promises that `b` goes back, and it was graded: «b: command not
+    found», one more failed attempt. A letter is a key on the main prompt too,
+    known or not. What the grader can run (`w`, `[`, `:`) stays an answer.
+    """
+    letra = linha.strip()
+    if len(letra) != 1 or not (letra.isalpha() or letra in (
+            LETRAS[Act.SEARCH], LETRAS[Act.HELP])):
+        return False
+    return shutil.which(letra, path=jail.CAMINHO) is None
+
+
+def _sai_a_meio(linha: str, linhas: list[str], extra: tuple) -> bool:
+    """Whether a line is a key after the ones already written.
+
+    Only the letters of the bar, and only where the shell expects nothing
+    more: inside a here-document or a quote a letter alone is text. One the
+    answer already names is its own: `f() { ...; }` and then `f`.
+    """
+    letra = linha.strip()
+    if not _e_tecla(letra) or keys.resolve(letra, extra) is None \
+            or _wants_more(linhas[-1]) \
+            or re.search(rf"\b{re.escape(letra)}\b", "\n".join(linhas)):
+        return False
+    return _queixa_do_bash(linhas) == ""
+
+
+def _queixa_do_bash(linhas: list[str]) -> str | None:
+    """What `bash` says of these lines without running them; `None` if it
+    could not be asked."""
+    try:
+        #: `-n` reads and runs nothing; and with no `BASH_ENV` to run either.
+        visto = subprocess.run(
+            ["bash", "-n"], input="\n".join(linhas) + "\n", text=True,
+            encoding="utf-8", errors="surrogateescape", capture_output=True,
+            timeout=5, env={"PATH": jail.CAMINHO, "LC_ALL": "C"})
+    except (OSError, subprocess.SubprocessError):
+        return None
+    #: An open here-document is only a warning.
+    return visto.stderr or ("?" if visto.returncode else "")
+
+
+def _aberta(linhas: list[str]) -> bool:
+    """Whether something is still open: a here-document, a quote, a `for`."""
+    return re.search(r"end[- ]of[- ]file|unexpected EOF",
+                     _queixa_do_bash(linhas) or "") is not None
+
+
+def _diz(ctx, texto: str) -> None:
+    """A line of help right above where the person types."""
+    for linha in reflow(texto, ctx.canvas().width, "  "):
+        print(ctx.palette.grey(linha))
+
+
+def _read_lines(ctx, first: str = "", varias: bool = False,
+                extra: tuple = ()) -> str | None:
+    """Keeps reading lines until an empty one. `None` if the person cancels,
+    and `_Tecla` when it is a key of the bar that comes.
 
     A one-line answer — the normal case in the shell — is submitted at once,
     without requiring the empty line: whoever types `pwd` and presses enter
     expects something to happen. Only if the line ends in `\\` or opens a
-    here-document is reading continued.
+    here-document is reading continued, or with `varias`, when the exercise
+    asks for more than one line.
     """
     lines = [first] if first else []
-    if lines and not _wants_more(lines[-1]):
+    if lines and not varias and not _wants_more(lines[-1]):
         return lines[0]
 
+    volta = LETRAS[Act.BACK]
+    seguinte = L("Linha seguinte, ou enter sem nada para corrigir. "
+                 "Ctrl-C cancela.",
+                 "Next line, or enter alone to grade it. Ctrl-C cancels.",
+                 "Ligne suivante, ou entrée seule pour corriger. "
+                 "Ctrl-C annule.")
+    _diz(ctx, seguinte if lines else L(
+        f"Escreve o comando. Para sair desta linha: só enter, ou {volta}.",
+        f"Type the command. To leave this line: enter alone, or {volta}.",
+        f"Écris la commande. Pour quitter cette ligne : entrée, ou {volta}."))
     while True:
         try:
             line = _le_linha(ctx.palette.amber("  . " if lines else "  $ "))
@@ -2098,10 +2247,25 @@ def _read_lines(ctx, first: str = "") -> str | None:
             print()
             return None
         if not line.strip():
-            return "\n".join(lines)
+            if len(lines) > 1 and lines[-1] and _aberta(lines):
+                #: A script has empty lines too, and the first one cut it.
+                _diz(ctx, L(
+                    "Falta fechar: um FIM, umas aspas, um done… Continua, ou "
+                    "outra vez enter para corrigir assim.",
+                    "Something is still open: an EOF, a quote, a done… Go on, "
+                    "or enter again to grade it like this.",
+                    "Il reste à fermer : un FIN, des guillemets, un done… "
+                    "Continue, ou encore entrée pour corriger ainsi."))
+                lines.append("")
+                continue
+            return "\n".join(lines).rstrip("\n")
+        if _sai_a_meio(line, lines, extra) if lines else _e_tecla(line):
+            raise _Tecla(line.strip(), lines)
         lines.append(line)
-        if not _wants_more(line) and len(lines) == 1:
-            return lines[0]
+        if len(lines) == 1:
+            if not varias and not _wants_more(line):
+                return line
+            _diz(ctx, seguinte)
 
 
 def _le_linha(prompt: str) -> str:
@@ -2483,7 +2647,11 @@ class Search(nav.Base):
 
     def draw(self, ctx, canvas: Canvas) -> None:
         if self.page is None:
-            self.page = Page(ctx.index.query(self.query, limit=60))
+            self.page = Page(
+                ctx.index.query(self.query, limit=60),
+                altura=lambda hit, _: 1 + bool(
+                    hit.kind == "exercise" and hit.id in ctx.by_id
+                    and ranks.ressalva(hit.id, ctx.lang)))
 
         if not self.page.items:
             canvas.text(L(

@@ -35,8 +35,6 @@ class Percurso(nav.Base):
     def _rows(self, ctx) -> list:
         linhas = []
         for milestone, projetos in ctx.milestones().items():
-            linhas.append((None, f"— {ctx.t('percurso.milestone')} "
-                           f"{milestone:02d}", ""))
             for projeto in projetos:
                 plano = ctx.caminho(projeto)
                 feitos = plano.resolvidos(ctx.progress)
@@ -47,13 +45,15 @@ class Percurso(nav.Base):
                                   f"{ctx.t('percurso.exercicios')}")
                 if projeto.contrato:
                     partes.append(ctx.t("percurso.avaliavel"))
-                linhas.append((projeto, projeto.etiqueta, " · ".join(partes)))
+                linhas.append((milestone, projeto, projeto.etiqueta,
+                               " · ".join(partes)))
         return linhas
 
     def _refresh(self, ctx) -> None:
         linhas = self._rows(ctx)
         if self.page is None:
-            self.page = Page(linhas)
+            self.page = Page(linhas, altura=lambda linha, acima: 1 + (
+                acima is None or acima[0] != linha[0]))
         else:
             self.page.replace(linhas)
 
@@ -64,14 +64,16 @@ class Percurso(nav.Base):
         self._refresh(ctx)
         canvas.text(ctx.t("percurso.intro", quantos=len(ctx.projetos)),
                     indent="  ")
+        canvas.raw("  " + ctx.palette.grey(self.page.caption))
         canvas.blank()
-        numero = 0
         rows = []
-        for projeto, titulo, detalhe in self.page.visible:
-            if projeto is None:
-                rows.append(("", "", ctx.palette.grey(titulo)))
-                continue
-            numero += 1
+        atual = None
+        for numero, (milestone, projeto, titulo, detalhe) in enumerate(
+                self.page.visible, 1):
+            if milestone != atual:
+                atual = milestone
+                rows.append(("", "", ctx.palette.grey(
+                    f"— {ctx.t('percurso.milestone')} {milestone:02d}")))
             plano = ctx.caminho(projeto)
             total = plano.total_exercicios
             feitos = plano.resolvidos(ctx.progress)
@@ -90,14 +92,8 @@ class Percurso(nav.Base):
                          ctx.t("percurso.legenda.avaliavel")])
 
     def _escolhido(self, numero: int):
-        visto = 0
-        for projeto, _, _ in self.page.visible:
-            if projeto is None:
-                continue
-            visto += 1
-            if visto == numero:
-                return projeto
-        return None
+        linha = self.page.pick(numero)
+        return linha[1] if linha else None
 
     def on_key(self, ctx, action):
         self._refresh(ctx)

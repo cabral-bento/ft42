@@ -229,7 +229,7 @@ final mark must be alone on its line, with no spaces before it.
 The difference between the two forms is important:
 
 - `<<'FIM'` — **nothing** is expanded. `$HOME` stays literally `$HOME`.
-- `<<FIM` — variables **are** expanded. `$HOME` becomes `/home/cabral`.
+- `<<FIM` — variables **are** expanded. `$HOME` becomes `/home/aluno`.
 
 Choose according to what you want. For configuration files with literal `$`,
 always use the quoted form, otherwise the shell eats them.

@@ -14,7 +14,7 @@ São os primeiros que se aprendem e os mais usados de todos.
 da pasta onde estás:
 
     $ pwd
-    /home/cabral/Desktop
+    /home/aluno/Desktop
 
 A "pasta de trabalho" é uma propriedade da tua sessão. Todos os comandos
 relativos partem dela.

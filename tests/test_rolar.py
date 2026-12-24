@@ -125,16 +125,21 @@ def test_o_cursor_das_setas_nao_prende_a_janela(ctx):
 @pytest.mark.parametrize("desce,sobe", [
     ("n", "p"), (terminal.PAG_BAIXO, terminal.PAG_CIMA),
     (terminal.DIREITA, "p")], ids=["n", "pgdn", "direita"])
-def test_uma_lista_cortada_ve_se_toda_antes_da_pagina_seguinte(
+def test_uma_lista_baixa_ve_se_toda_uma_pagina_de_cada_vez(
         ctx, desce, sobe):
     """Twelve items do not fit in 20 lines: PgDn and → skipped the last ones,
-    and `p` skipped them on the way back."""
+    and `p` skipped them on the way back. Now the page is what fits, and each
+    press brings the next one."""
     itens = [e.title for e in ctx.track("shell")]
     ecra = screens.Track("shell", "shell")
     vistos = desenha(ctx, ecra, [desce, desce, sobe, sobe], rows=20)
-    assert not vistos[0].onde(itens[11]) and vistos[1].onde(itens[11])
-    assert vistos[2].onde(itens[12]), "a segunda página, do princípio"
-    #: And back the same way: the end of the first page, then its beginning.
+    seguinte = 0
+    for vt in vistos[:3]:
+        n = sum(1 for li in vt.linhas() if re.match(r"  \S \d+ ", li))
+        assert 3 <= n < 12
+        for titulo in itens[seguinte:seguinte + n]:
+            assert vt.onde(titulo[:60]), titulo
+        seguinte += n
     assert vistos[3].linhas() == vistos[1].linhas()
     assert vistos[4].linhas() == vistos[0].linhas()
 

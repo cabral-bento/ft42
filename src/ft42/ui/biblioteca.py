@@ -199,6 +199,11 @@ class LibraryIndex(nav.Base):
     def paginated(self) -> bool:
         return self.page.many if self.page else False
 
+    def _pagina(self, ctx) -> Page:
+        nivel = {cid: c.level for cid, c in ctx.curriculum.concepts.items()}
+        return Page(self._items(ctx), altura=lambda cid, acima: 1 + (
+            acima is None or nivel[acima] != nivel[cid]))
+
     def _items(self, ctx) -> list:
         return [
             cid for cid in ctx.curriculum.concept_order()
@@ -209,7 +214,7 @@ class LibraryIndex(nav.Base):
         from .screens import nivel_rotulo
 
         if self.page is None:
-            self.page = Page(self._items(ctx))
+            self.page = self._pagina(ctx)
 
         from ..core.library import LANG_NAMES
         feitas, total = ctx.library.coverage(self._items(ctx))[ctx.lang]
@@ -240,7 +245,7 @@ class LibraryIndex(nav.Base):
 
     def on_key(self, ctx, action):
         if self.page is None:
-            self.page = Page(self._items(ctx))
+            self.page = self._pagina(ctx)
         if isinstance(action, int):
             cid = self.page.pick(action)
             if cid is None:

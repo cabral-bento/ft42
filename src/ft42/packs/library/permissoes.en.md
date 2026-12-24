@@ -2,7 +2,7 @@
 
 ## Reading what `ls -l` shows
 
-    -rwxr-xr-x  1 cabral cabral  8976 Nov 30 10:00 program
+    -rwxr-xr-x  1 aluno aluno  8976 Nov 30 10:00 program
     │└┬┘└┬┘└┬┘
     │ │  │  └── others: r-x  read and execute
     │ │  └───── group:  r-x  read and execute

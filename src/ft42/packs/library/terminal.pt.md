@@ -10,7 +10,7 @@ assim.
 
 Quando abres um terminal, vês algo como:
 
-    cabral@maquina:~$
+    aluno@maquina:~$
 
 Isso chama-se a **prompt**. Significa "estou à espera". Escreves um comando,
 carregas Enter, e o computador faz o que lhe pediste.

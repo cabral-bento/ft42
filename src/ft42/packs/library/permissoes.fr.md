@@ -2,7 +2,7 @@
 
 ## Lire ce que montre `ls -l`
 
-    -rwxr-xr-x  1 cabral cabral  8976 Nov 30 10:00 programme
+    -rwxr-xr-x  1 aluno aluno  8976 Nov 30 10:00 programme
     │└┬┘└┬┘└┬┘
     │ │  │  └── les autres : r-x  lire et exécuter
     │ │  └───── le groupe :  r-x  lire et exécuter

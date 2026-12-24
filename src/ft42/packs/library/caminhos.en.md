@@ -7,7 +7,7 @@ slash.
 
     /
     ├── home
-    │   └── cabral          ← your home folder
+    │   └── aluno           ← your home folder
     │       ├── Desktop
     │       └── Downloads
     ├── usr
@@ -21,7 +21,7 @@ external disks and USB sticks.
 
 An **absolute path** starts at `/` and says exactly where something is:
 
-    /home/cabral/Desktop/notes.txt
+    /home/aluno/Desktop/notes.txt
 
 It works from anywhere, like a complete postal address.
 
@@ -29,7 +29,7 @@ A **relative path** does not start with `/` and is counted from where you are:
 
     Desktop/notes.txt
 
-If you are in `/home/cabral`, both point at the same file. If you are somewhere
+If you are in `/home/aluno`, both point at the same file. If you are somewhere
 else, the second points at something else or at nothing.
 
 ## The three shortcuts you will always use

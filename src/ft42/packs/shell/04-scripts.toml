@@ -381,7 +381,7 @@ final tem de estar sozinha na linha, sem espaços antes.
 A diferença entre as duas formas é importante:
 
 - `<<'FIM'` — **nada** é expandido. `$HOME` fica literalmente `$HOME`.
-- `<<FIM` — as variáveis **são** expandidas. `$HOME` torna-se `/home/cabral`.
+- `<<FIM` — as variáveis **são** expandidas. `$HOME` torna-se `/home/aluno`.
 
 Escolhe conforme o que queres. Para ficheiros de configuração com `$` literais,
 usa sempre a forma com aspas, senão a shell come-os.

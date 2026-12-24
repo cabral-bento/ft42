@@ -345,11 +345,14 @@ def desenha(ctx, ecra, teclas=(), mensagem: str = "",
     input closes. A function among them runs while the screen before it waits:
     it is what another terminal, or the clock, does meanwhile.
 
+    An answer that takes several lines ends at its first: the empty line after
+    it is given here. More than one is proved with `Sessao`.
+
     It takes milliseconds where a process takes a tenth of a second; what
     depends on the terminal itself is proved with `Sessao`.
     """
     from ft42 import app
-    from ft42.ui import terminal
+    from ft42.ui import screens, terminal
 
     vt, saida, fila, vistos = Vt(cols, rows), io.StringIO(), list(teclas), []
 
@@ -370,6 +373,7 @@ def desenha(ctx, ecra, teclas=(), mensagem: str = "",
     with mock.patch.dict(os.environ, COLUMNS=str(cols), LINES=str(rows)), \
             mock.patch.object(app, "ask", le), \
             mock.patch.object(terminal, "le_tecla", le), \
+            mock.patch.object(screens, "_le_linha", lambda _: ""), \
             mock.patch.object(terminal, "interativo", lambda: True), \
             contextlib.redirect_stdout(saida):
         ctx.message = mensagem

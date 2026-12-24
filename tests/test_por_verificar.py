@@ -98,7 +98,10 @@ def test_o_terminal_verdadeiro_tambem(tmp_path, lang):
     with Sessao(sys.executable, RAIZ / "tests" / "ft42_sem_verifica.py",
                 "--lang", lang, "shell", GUIAO, env=env) as s:
         s.le()
-        s.linha(RESPOSTA)
+        #: This one takes several lines: the empty one grades it.
+        s.linha(RESPOSTA,
+                pronto=lambda vt: vt.linha_do_cursor().rstrip() == "  .")
+        s.linha("")
         linhas = corrido(s.vt.linhas())
     assert "✔" in linhas
     for texto in DIZ[lang]:
@@ -122,7 +125,13 @@ def test_sem_avisos_o_ecra_e_o_mesmo(abre_ctx, tmp_path):
         sem = no_ecra(ctx, RESPOSTA, rows=200).linhas()
         sem_rendu = no_rendu(ctx, tmp_path, RESPOSTA)
     assert DIZ["pt"][0] not in "\n".join(sem + sem_rendu)
-    assert [x for x in sem_notas(com) if x] == [x for x in sem if x]
+    #: The note comes above the statement and the explanation below it: each
+    #: says what it is about.
+    titulo = " DO QUE ACABASTE DE PASSAR"
+    com = sem_notas(com)
+    assert com.index(titulo) < com.index(titulo, com.index(titulo) + 1)
+    com.remove(titulo)
+    assert [x for x in com if x] == [x for x in sem if x]
     assert sem_notas(com_rendu) == sem_rendu
 
 
