@@ -652,6 +652,14 @@ filename = "conta.py"
 requires = ["python-classes", "python-excecoes"]
 teaches = ["python-classes"]
 allowed_imports = ["sys"]
+signature = """
+class SaldoInsuficiente(Exception):
+class Conta:
+    def __init__(self, saldo=0):
+    def depositar(self, valor):
+    def retirar(self, valor):
+    def __str__(self):
+"""
 statement = """
 Define `class SaldoInsuficiente(Exception)` e `class Conta` com:
 
@@ -730,6 +738,35 @@ mal escrita.
 **O estado fica num sítio só.** O saldo é do objecto, e nenhuma função de fora o
 toca. É a diferença entre um programa que se percebe e um programa com dez
 variáveis globais."""
+[[exercise.case]]
+call = "str(Conta())"
+
+[[exercise.case]]
+setup = "c = Conta(100)\nc.depositar(20)\nc.retirar(50)"
+call = "str(c)"
+
+[[exercise.case]]
+setup = "c = Conta(10)\nc.retirar(10)"
+call = "str(c)"
+
+[[exercise.case]]
+call = "Conta(10).retirar(11)"
+raises = "SaldoInsuficiente"
+
+[[exercise.case]]
+call = "Conta().depositar(0)"
+raises = "ValueError"
+
+[[exercise.case]]
+setup = """
+c = Conta(5)
+try:
+    c.retirar(9)
+except SaldoInsuficiente:
+    pass
+"""
+call = "str(c)"
+
 [[exercise.case]]
 stdin = """
 dep 100

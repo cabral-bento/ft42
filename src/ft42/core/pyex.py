@@ -15,6 +15,9 @@ The same idea as `cex.py`, with three differences that come from the language:
 3. **Each side runs in its own process**, as in the rest of ft42 — here not
    because of buffers, but because a `sys.exit()` or an `input()` hung in the
    student's answer cannot take the evaluator down with it.
+
+A case is a whole program (`args`, `stdin`) or, with `call`, one call to a
+function of the student's, graded by what it returns: see `chamada.py`.
 """
 
 from __future__ import annotations
@@ -30,7 +33,7 @@ import warnings
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import jail, ordem, runner
+from . import chamada, jail, ordem, runner
 from .content import DEFAULT_PACKS
 from .corretor import Dito, acabou_mal, nao_avaliada, porque_parou
 from .curriculum import Item, Level
@@ -53,15 +56,44 @@ class PyPackError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class PyCase:
-    """A test case: arguments and input."""
+    """A test case: arguments and input, or a call."""
 
     args: tuple[str, ...] = ()
     stdin: str = ""
     name: str = ""
+    files: dict[str, str] = field(default_factory=dict)
+    """Files of this case only, over those of `given`."""
+    call: str = ""
+    """An expression, as the student would write it: `media([2, 4])`."""
+    setup: str = ""
+    """Statements that run before `call`."""
+    raises: str = ""
+    """The exception `call` has to raise."""
+    message: bool = False
+    """The text of that exception counts too."""
+    prints: bool = False
+    """Writing on the screen is what the function is for: it is compared."""
+
+    def __post_init__(self) -> None:
+        if not self.call and (self.setup or self.raises or self.prints):
+            raise ValueError(L("'setup', 'raises' e 'prints' só valem com 'call'",
+                "'setup', 'raises' and 'prints' only work with 'call'"))
+        if self.call and self.args:
+            raise ValueError(L("um caso com 'call' não tem 'args'",
+                "a case with 'call' has no 'args'"))
+        if self.message and not self.raises:
+            raise ValueError(L("'message' só vale com 'raises'",
+                "'message' only works with 'raises'"))
+        for nome in self.files:
+            if not chamada.nome_de_ficheiro(nome):
+                raise ValueError(L(f"nome de ficheiro que não serve: {nome!r}",
+                    f"not a usable file name: {nome!r}"))
 
     def label(self) -> str:
         if self.name:
             return self.name
+        if self.call:
+            return chamada.titulo_da_chamada(self.call)
         partes = []
         if self.args:
             partes.append(" ".join(self.args))
@@ -108,6 +140,28 @@ class PyExercise:
     """
     starter: str = ""
     """The file you start with in `ft42 rendu`, if the exercise provides one."""
+    signature: str = ""
+    """What the `call` cases use, one `def` or `class` per line, as in the
+    statement: `def media(valores: list[int]) -> float`."""
+
+    def __post_init__(self) -> None:
+        if not self.cases:
+            raise ValueError(L(f"{self.id}: precisa de pelo menos um caso",
+                f"{self.id}: needs at least one case"))
+        if not self.solution.strip():
+            raise ValueError(L(f"{self.id}: falta a solução de referência",
+                f"{self.id}: the reference solution is missing"))
+        com_call = [c for c in self.cases if c.call]
+        if bool(com_call) != bool(self.signature.strip()):
+            raise ValueError(L(
+                f"{self.id}: 'signature' e os casos com 'call' andam juntos",
+                f"{self.id}: 'signature' and the cases with 'call' go together"))
+        for caso in com_call:
+            chamada.verifica_caso(self.signature, caso.call, caso.setup)
+        if any(self.filename in c.files for c in self.cases):
+            raise ValueError(L(
+                f"{self.id}: um caso escreve por cima da resposta",
+                f"{self.id}: a case writes over the answer"))
 
     @property
     def has_main(self) -> bool:
@@ -315,27 +369,40 @@ def portas_do_typing(source: str, permitidos: set[str]) -> set[str]:
 _INPUT_SHOWN = 400
 
 
+def _cortado(nome: str, conteudo: str) -> str:
+    texto = nome + repr(conteudo[:_INPUT_SHOWN])
+    a_mais = len(conteudo) - _INPUT_SHOWN
+    if a_mais > 0:
+        texto += L(f"… e mais {a_mais} caracteres",
+                   f"… and {a_mais} more characters",
+                   f"… et {a_mais} caractères de plus")
+    return texto
+
+
 def _with_input(finding: Finding, caso: PyCase) -> Finding:
-    """The finding, with what the case wrote on the stdin.
+    """The finding, with what the case wrote on the stdin and its own files.
 
     The title has its first line only, and with that nobody can run the case by
     hand. With two outputs to compare it goes before them, as in C; without
     them, after what to do, because the screen reads a traceback by its first
     and last lines.
     """
-    if not caso.stdin:
+    dados = [(L("entrada: ", "input: ", "entrée : "), caso.stdin)] \
+        if caso.stdin else []
+    dados += [(L(f"ficheiro {nome}: ", f"file {nome}: ", f"fichier {nome} : "),
+               conteudo) for nome, conteudo in caso.files.items()]
+    if not dados:
         return finding
-    a_mais = len(caso.stdin) - _INPUT_SHOWN
-    texto = L("entrada: ", "input: ", "entrée : ") \
-        + repr(caso.stdin[:_INPUT_SHOWN])
-    if a_mais > 0:
-        texto += L(f"… e mais {a_mais} caracteres",
-                   f"… and {a_mais} more characters",
-                   f"… et {a_mais} caractères de plus")
+    texto = "\n".join(_cortado(nome, conteudo) for nome, conteudo in dados)
     if "--- obtido:" in finding.evidence:
         return replace(finding, evidence=f"{texto}\n{finding.evidence}")
     return replace(finding, fix=f"{finding.fix} "
                    f"{texto[0].upper()}{texto[1:]}")
+
+
+def _nada_disse(visto: chamada.Visto, caso: PyCase) -> bool:
+    return (visto.letra == "R" and visto.dados["valor"] == ["N"]
+            and not (caso.prints and visto.result.stdout))
 
 
 class PyRunner:
@@ -457,57 +524,182 @@ class PyRunner:
         self, ex: PyExercise, answer: str, work: Path, report: Report
     ) -> Report:
         passados = 0
+        da_referencia, da_resposta = chamada.Lancador(), chamada.Lancador()
+        avisos: dict[str, Finding] = {}
+        muda = True
         for caso in ex.cases:
-            esperado = self._run(ex.solution, caso, work)
-            if acabou_mal(esperado):
-                report.add(Finding(
-                    severity=Severity.BLOCKER,
-                    title=L(f"A referência não corre: {caso.label()}",
-                        f"The reference does not run: {caso.label()}"),
-                    fault=Fault.EXERCISE,
-                    why=L("Isto é um bug do exercício, não do teu código.",
-                        "This is a bug in the exercise, not in your code."),
-                    fix=L("Não conta contra ti.",
-                        "It does not count against you."),
-                ))
-                return report
-
-            obtido = self._run(answer, caso, work)
-            parou = self._parou(esperado, obtido, caso)
-            if parou is not None:
-                report.add(_with_input(parou, caso))
-                return report
-
-            divergencia = self._diff(esperado, obtido)
-            if divergencia and self._rebentou(obtido) \
-                    and not self._rebentou(esperado):
-                achado = self._excepcao(obtido, caso)
-                report.add(_with_input(replace(
-                    achado, why=runner.com_talvez(achado.why, obtido)), caso))
-                return report
-            if divergencia:
-                titulo, porque, prova = divergencia
-                report.add(_with_input(Finding(
-                    severity=Severity.FAIL,
-                    title=f"{titulo}: {caso.label()}",
-                    why=runner.com_talvez(porque, obtido),
-                    fix=L("Corre o teu ficheiro à mão com estes argumentos e "
-                        "compara linha a linha.",
-                        "Run your file by hand with these arguments and compare line by "
-                        "line."),
-                    evidence=prova,
-                ), caso))
+            if caso.call:
+                referencia = self._chama(da_referencia, ex.solution, caso, work)
+                achado = self._referencia_da_chamada(referencia, caso)
+                if achado is None:
+                    muda = muda and _nada_disse(referencia, caso)
+                    resposta = self._chama(da_resposta, answer, caso, work)
+                    achado = self._compara_chamada(
+                        referencia, resposta, caso, answer)
+                    if achado is None:
+                        self._avisa(referencia, resposta, caso, avisos)
+            else:
+                muda = False
+                achado = self._programa(answer, caso, work)
+            if achado is not None:
+                report.add(achado)
                 return report
             passados += 1
 
+        if muda:
+            #: `None` in every case is what `pass` returns.
+            report.add(chamada.referencia_estragada(ex.cases[0].call, L(
+                "devolve `None` em todos os casos",
+                "it returns `None` in every case",
+                "elle renvoie `None` dans tous les cas")))
+            return report
+        report.extend(list(avisos.values()))
         report.passed_cases = passados
         report.total_cases = len(ex.cases)
         return report
 
+    # -- a call ------------------------------------------------------------
+
+    def _chama(self, lancador: chamada.Lancador, codigo: str, caso: PyCase,
+               work: Path) -> chamada.Visto:
+        return lancador.chama(
+            lambda linha: self._corre(codigo, caso, work, linha),
+            list(chamada.pedido(self.exercise.signature).linhas),
+            caso.call, caso.setup)
+
+    @staticmethod
+    def _referencia_da_chamada(visto: chamada.Visto,
+                               caso: PyCase) -> Finding | None:
+        porque = chamada.defeito_da_referencia(visto, caso.raises)
+        return chamada.referencia_estragada(caso.call, porque) \
+            if porque else None
+
+    def _compara_chamada(self, referencia: chamada.Visto,
+                         resposta: chamada.Visto, caso: PyCase,
+                         answer: str) -> Finding | None:
+        """The answer's call against the reference's, `None` if it serves."""
+        ex, call, setup = self.exercise, caso.call, caso.setup
+        dados = resposta.dados
+        if resposta.morreu:
+            achado = self._parou(referencia.result, resposta.result, caso)
+        elif resposta.letra == "S":
+            achado = chamada.nao_le(dados)
+        elif resposta.letra == "M":
+            achado = chamada.falta(ex.signature, dados, answer, ex.filename)
+        elif resposta.letra == "G":
+            achado = chamada.grande_demais(call)
+        elif resposta.letra == "":
+            achado = chamada.acabou_o_programa(call, setup)
+        elif resposta.letra == "E":
+            if caso.raises in dados["nomes"] and dados["fase"] == "chamada":
+                achado = None
+                if caso.message and dados["texto"] != referencia.dados["texto"]:
+                    achado = chamada.outra_mensagem(
+                        call, caso.raises, referencia.dados["texto"],
+                        dados["texto"])
+            else:
+                achado = chamada.levantou(
+                    call, setup, ex.signature, dados, answer, ex.filename,
+                    caso.raises)
+        elif caso.raises:
+            achado = chamada.nao_levantou(
+                call, setup, caso.raises, chamada.mostra(dados["valor"]),
+                ex.filename)
+        else:
+            porque = chamada.compara(
+                referencia.dados["valor"], dados["valor"],
+                chamada.tipos_pedidos(ex.signature, call))
+            achado = None if porque is None else chamada.valor_diferente(
+                call, setup, ex.filename, referencia.dados["valor"],
+                dados["valor"], porque, bool(resposta.result.stdout.strip()))
+        if achado is None and caso.prints \
+                and referencia.result.stdout != resposta.result.stdout:
+            achado = Finding(
+                severity=Severity.FAIL,
+                title=L("Saída diferente", "Different output")
+                + f": {caso.label()}",
+                why=L("O que a função escreve no ecrã não é o que se espera.",
+                    "What the function writes on the screen is not what is "
+                    "expected.",
+                    "Ce que la fonction écrit à l'écran n'est pas ce qui est "
+                    "attendu."),
+                evidence=comparacao(referencia.result.stdout,
+                                    resposta.result.stdout, crua=False))
+        if achado is None:
+            return None
+        return _with_input(replace(achado, why=runner.com_talvez(
+            achado.why, resposta.result)), caso)
+
+    @staticmethod
+    def _avisa(referencia: chamada.Visto, resposta: chamada.Visto,
+               caso: PyCase, avisos: dict[str, Finding]) -> None:
+        """What does not fail and still has to be said, once each."""
+        def escreveu(visto: chamada.Visto) -> bool:
+            return bool(visto.result.stdout or visto.result.stderr)
+
+        if escreveu(resposta) and not escreveu(referencia):
+            avisos.setdefault("print", chamada.escreve_no_ecra())
+        if resposta.letra == referencia.letra == "R" and any(
+                dela and not da_referencia for dela, da_referencia in zip(
+                    resposta.dados["mudou"], referencia.dados["mudou"])):
+            avisos.setdefault("muda", chamada.muda_o_argumento(caso.call))
+
+    # -- a whole program ---------------------------------------------------
+
+    def _programa(self, answer: str, caso: PyCase,
+                  work: Path) -> Finding | None:
+        esperado = self._run(self.exercise.solution, caso, work)
+        if acabou_mal(esperado):
+            return Finding(
+                severity=Severity.BLOCKER,
+                title=L(f"A referência não corre: {caso.label()}",
+                    f"The reference does not run: {caso.label()}"),
+                fault=Fault.EXERCISE,
+                why=L("Isto é um bug do exercício, não do teu código.",
+                    "This is a bug in the exercise, not in your code."),
+                fix=L("Não conta contra ti.",
+                    "It does not count against you."),
+            )
+        obtido = self._run(answer, caso, work)
+        parou = self._parou(esperado, obtido, caso)
+        if parou is not None:
+            return _with_input(parou, caso)
+
+        divergencia = self._diff(esperado, obtido)
+        if not divergencia:
+            return None
+        if self._rebentou(obtido) and not self._rebentou(esperado):
+            achado = self._excepcao(obtido, caso)
+            return _with_input(replace(
+                achado, why=runner.com_talvez(achado.why, obtido)), caso)
+        titulo, porque, prova = divergencia
+        return _with_input(Finding(
+            severity=Severity.FAIL,
+            title=f"{titulo}: {caso.label()}",
+            why=runner.com_talvez(porque, obtido),
+            fix=L("Corre o teu ficheiro à mão com estes argumentos e "
+                "compara linha a linha.",
+                "Run your file by hand with these arguments and compare line by "
+                "line."),
+            evidence=prova,
+        ), caso)
+
     def _run(
         self, codigo: str, caso: PyCase, work: Path
     ) -> runner.Result:
-        """Runs a program in a freshly-prepared folder.
+        """Runs the file as a program, as the student does by hand."""
+        #: Single shell quotes, not double: with `"$(whoami)"` bash ran the
+        #: command before Python saw the argument.
+        citado = " ".join(shlex.quote(a) for a in caso.args)
+        #: Without the `-W`, a `"\d"` in a docstring wrote on stderr, and the
+        #: right answer failed with «extra error message».
+        return self._corre(
+            codigo, caso, work,
+            "exec python3 -W ignore::SyntaxWarning", citado)
+
+    def _corre(self, codigo: str, caso: PyCase, work: Path, comando: str,
+               depois: str = "") -> runner.Result:
+        """Runs `comando`, with the file's path after it, in a fresh folder.
 
         The reference and the answer run **on the same path**, but each in a
         folder remade from scratch: before they shared the folder, and an
@@ -523,17 +715,13 @@ class PyRunner:
         pasta.mkdir()
         for nome, conteudo in self.exercise.given.items():
             (pasta / nome).write_text(conteudo)
+        for nome, conteudo in caso.files.items():
+            (pasta / nome).parent.mkdir(parents=True, exist_ok=True)
+            (pasta / nome).write_text(conteudo)
         script = pasta / self.exercise.filename
         script.write_text(codigo)
         lanca = work / "lanca.sh"
-        #: Single shell quotes, not double: with `"$(whoami)"` bash ran the
-        #: command before Python saw the argument.
-        citado = " ".join(shlex.quote(a) for a in caso.args)
-        #: Without the `-W`, a `"\d"` in a docstring wrote on stderr, and the
-        #: right answer failed with «extra error message».
-        lanca.write_text(
-            f"exec python3 -W ignore::SyntaxWarning "
-            f"{shlex.quote(str(script))} {citado}\n")
+        lanca.write_text(f"{comando} {shlex.quote(str(script))} {depois}\n")
         argv, env = jail.build_command(lanca, pasta)
         return runner.run(
             argv, cwd=pasta, stdin=caso.stdin,
@@ -705,10 +893,33 @@ def load_exercises(path: Path) -> list[PyExercise]:
         ident = bloco.get("id", "?")
         try:
             encontrados.append(_one(bloco))
-        except PyPackError as exc:
+        except (PyPackError, ValueError) as exc:
             raise PyPackError(L(f"{path.name}, exercício {ident!r}: {exc}",
                 f"{path.name}, exercise {ident!r}: {exc}")) from exc
     return encontrados
+
+
+#: What a case may have. A `rasies` left aside without a word would grade
+#: something else.
+_CAMPOS_DO_CASO: dict[str, type] = {
+    "args": list, "stdin": str, "name": str, "files": dict, "call": str,
+    "setup": str, "raises": str, "message": bool, "prints": bool,
+}
+
+
+def _caso(cru: dict) -> PyCase:
+    for chave, valor in cru.items():
+        tipo = _CAMPOS_DO_CASO.get(chave)
+        if tipo is None:
+            raise PyPackError(L(f"um caso não tem o campo '{chave}'",
+                f"a case has no field '{chave}'"))
+        dentro = valor.values() if tipo is dict and isinstance(valor, dict) \
+            else valor if tipo is list and isinstance(valor, list) else ()
+        if not isinstance(valor, tipo) \
+                or not all(isinstance(x, str) for x in dentro):
+            raise PyPackError(L(f"'{chave}' de um caso tem o tipo errado",
+                f"'{chave}' of a case has the wrong type"))
+    return PyCase(**{**cru, "args": tuple(cru.get("args", ()))})
 
 
 def _one(bloco: dict) -> PyExercise:
@@ -745,13 +956,7 @@ def _one(bloco: dict) -> PyExercise:
         raise PyPackError(L("o 'filename' tem de acabar em .py",
             "the 'filename' must end in .py"))
 
-    casos: list[PyCase] = []
-    for c in bloco.get("case", []):
-        casos.append(PyCase(
-            args=tuple(c.get("args", [])),
-            stdin=c.get("stdin", ""),
-            name=c.get("name", ""),
-        ))
+    casos = [_caso(c) for c in bloco.get("case", [])]
     if not casos:
         raise PyPackError(L("precisa de pelo menos um caso",
             "needs at least one case"))
@@ -774,6 +979,7 @@ def _one(bloco: dict) -> PyExercise:
             lista("allowed_imports") if "allowed_imports" in bloco else None
         ),
         reveal_after=int(bloco.get("reveal_after", 3)),
+        signature=texto("signature", obrigatorio=False),
     )
 
 

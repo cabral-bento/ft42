@@ -164,6 +164,7 @@ filename = "levantar.py"
 requires = ["python-excecoes", "python-funcoes"]
 teaches = ["python-excecoes"]
 allowed_imports = []
+signature = "def nota(valor):"
 statement = """
 Escreve `nota(valor)` que devolva o valor se estiver entre 0 e 20,
 inclusive, e que levante `ValueError` com a mensagem
@@ -199,6 +200,25 @@ era; «nota fora do intervalo: 50» já responde.
 Repara que o `int(input())` está dentro do `try`, e por isso uma entrada que não
 seja número também é apanhada — pelo mesmo `except`, e com a mensagem do `int`.
 As duas falhas têm o mesmo tipo, e às vezes isso é exactamente o que se quer."""
+[[exercise.case]]
+call = "nota(15)"
+
+[[exercise.case]]
+call = "nota(0)"
+
+[[exercise.case]]
+call = "nota(20)"
+
+[[exercise.case]]
+call = "nota(50)"
+raises = "ValueError"
+message = true
+
+[[exercise.case]]
+call = "nota(-1)"
+raises = "ValueError"
+message = true
+
 [[exercise.case]]
 stdin = """
 15

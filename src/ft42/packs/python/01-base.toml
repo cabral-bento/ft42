@@ -487,12 +487,14 @@ filename = "mediana.py"
 requires = ["python-testes"]
 teaches = ["python-testes"]
 allowed_imports = ["sys"]
+signature = "def mediana(numeros):"
 statement = """
 Escreve uma função `mediana(numeros)` que devolve a mediana de
 uma lista de números.
 
 Com um número ímpar de elementos, é o do meio. Com um número par, é a média dos
-dois do meio. Com a lista vazia, devolve `None`.
+dois do meio. Com a lista vazia, devolve `None`. A lista recebida fica como
+estava.
 
 O programa lê números do stdin (um por linha) e imprime a mediana. Sem nenhum
 número na entrada, imprime `vazio`. Um resultado inteiro escreve-se sem `.0`: `2`, e
@@ -578,6 +580,25 @@ def test_nao_altera_a_lista():
     mediana(original)
     assert original == [3, 1, 2]
 """
+[[exercise.case]]
+call = "mediana([3, 1, 2])"
+
+[[exercise.case]]
+call = "mediana([1, 2, 3, 4])"
+
+[[exercise.case]]
+call = "mediana([])"
+
+[[exercise.case]]
+call = "mediana([7])"
+
+[[exercise.case]]
+call = "mediana([-4, 10, 2.5, -4])"
+
+[[exercise.case]]
+setup = "v = [3, 1, 2]\nmediana(v)"
+call = "v"
+
 [[exercise.case]]
 stdin = """
 3

@@ -303,6 +303,7 @@ filename = "dois-valores.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
 allowed_imports = []
+signature = "def dividir(a, b):"
 statement = """
 Escreve `dividir(a, b)` que devolva o quociente inteiro **e** o
 resto. Lê dois inteiros, chama a função desempacotando o resultado em duas
@@ -332,6 +333,16 @@ Em C, uma função devolve **um** valor: para devolver dois, passa-se um ponteir
 para o segundo (`int *resto`) ou devolve-se uma `struct`. É a razão pela qual
 tantas funções da libc devolvem um código e escrevem o resultado através de um
 ponteiro."""
+
+[[exercise.case]]
+call = "dividir(7, 2)"
+
+[[exercise.case]]
+call = "dividir(10, 5)"
+
+[[exercise.case]]
+call = "dividir(3, 10)"
+
 [[exercise.case]]
 stdin = """
 7
@@ -527,9 +538,11 @@ filename = "closure.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
 allowed_imports = []
+signature = "def contador():"
 statement = """
 Escreve `contador()` que devolva uma função. Cada chamada dessa
-função devolve 1, 2, 3, … Imprime as três primeiras chamadas, uma por linha.
+função devolve 1, 2, 3, … e cada `contador()` novo começa outra vez em 1.
+Imprime as três primeiras chamadas, uma por linha.
 
 Usa `nonlocal` para a função de dentro poder mudar a variável de fora."""
 solution = """
@@ -565,7 +578,14 @@ Sem o `nonlocal`, o `total += 1` criaria uma variável **local** e levantaria
 Em C, o equivalente é uma variável `static` dentro da função — mas essa é uma
 só para todo o programa, e esta é uma por closure."""
 [[exercise.case]]
-name = "sem entrada"
+setup = "c = contador()"
+call = "[c(), c(), c(), c()]"
+
+[[exercise.case]]
+setup = "a = contador()\nb = contador()\na()\na()"
+call = "b()"
+
+[[exercise.case]]
 
 [[exercise]]
 id = "python/149"
@@ -621,6 +641,10 @@ filename = "mudar-ou-devolver.py"
 requires = ["python-funcoes", "python-colecoes"]
 teaches = ["python-funcoes"]
 allowed_imports = []
+signature = """
+def ordenada(lista):
+def ordenar(lista):
+"""
 statement = """
 Escreve duas funções sobre uma lista de inteiros:
 
@@ -665,4 +689,21 @@ funcionar.
 e `ft_striteri` mexe na que recebeu — e misturá-las é o que faz um projeto
 difícil de usar."""
 [[exercise.case]]
-name = "sem entrada"
+call = "ordenada([3, 1, 2])"
+
+[[exercise.case]]
+setup = "v = [5, -1, 5, 0]\nordenada(v)"
+call = "v"
+
+[[exercise.case]]
+setup = "v = [1, 2]\nnova = ordenada(v)"
+call = "nova is v"
+
+[[exercise.case]]
+call = "ordenar([3, 1, 2])"
+
+[[exercise.case]]
+setup = "v = [5, -1, 5, 0]\nordenar(v)"
+call = "v"
+
+[[exercise.case]]

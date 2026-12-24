@@ -348,3 +348,21 @@ def test_os_packs_leem_se_sem_os_modulos_do_unix():
         env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
         capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert feito.stdout.split() == ["True"] * 4, feito.stderr[-1500:]
+
+
+@needs_packs
+def test_python_packs_are_read_in_python(monkeypatch):
+    """The binary copies the fields it knows, and would lose a new one without a
+    word. It does not read Python packs and says so, so `call`, `signature` and
+    the rest arrive whole whatever the age of the binary."""
+    from ft42.core import pyex
+
+    pack = ROOT / "src" / "ft42" / "packs" / "python" / "10-classes.toml"
+    assert subprocess.run([str(PACKS), "python", str(pack)],
+                          capture_output=True).returncode != 0
+    monkeypatch.setenv("FT42_PACKS", str(PACKS))
+    monkeypatch.delenv("FT42_NO_PACKS", raising=False)
+    com_binario = pyex.load_py_pack()
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    assert com_binario == pyex.load_py_pack()
+    assert any(c.call for e in com_binario for c in e.cases)
