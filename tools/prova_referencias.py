@@ -40,10 +40,10 @@ sys.path.insert(0, str(RAIZ / "src"))
 #: How many there are. Written here, and not counted, because a pack that is
 #: missing would lower the count and nobody would notice. It changes with the
 #: content.
-TOTAL = 838
+TOTAL = 856
 
 #: What a reference writes when it is the machine, or the reference, that is
-#: broken. None of the 838 writes any of this on purpose.
+#: broken. None of the 856 writes any of this on purpose.
 _NAO_CORREU = re.compile(
     r"command not found|: not found$|Error 12[67]\b|syntax error"
     r'|^  File ".*", line \d+', re.M)

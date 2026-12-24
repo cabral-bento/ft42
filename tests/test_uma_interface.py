@@ -238,10 +238,10 @@ def test_o_que_se_resolveu_no_menu_nao_volta(abre_ctx):  # noqa: F811
 def test_o_aviso_do_rank_fica_no_ecra(abre_ctx):  # noqa: F811
     """Printed before, the screen covered it."""
     ctx = abre_ctx()
-    _, abre = drill(ctx, "--rank", "03", "--minutes", "30")
+    _, abre = drill(ctx, "--rank", "04", "--minutes", "30")
     assert "ft42 drill --track python" in texto(abre)
     assert "--minutes só conta com --exam" in texto(abre)
-    assert "broken_gnl.c" in texto(abre) and ctx.message == ""
+    assert "ft_popen.c" in texto(abre) and ctx.message == ""
 
 
 # ===========================================================================

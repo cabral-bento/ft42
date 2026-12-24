@@ -141,7 +141,8 @@ def test_a_fila_de_python_existe_no_pack(abre_ctx):
     assert [r.numero for r in ranks.RANKS if r.lingua == "python"] == [
         "03", "04", "05"]
     assert [r.numero for r in ranks.RANKS if r.exame] == ["02"]
-    assert {e.id[6:8] for e in ctx.track("exame")} == {r.numero for r in ranks.RANKS}
+    assert {re.search(r"/(\d\d)", e.id)[1] for e in ctx.track("exame")} == {
+        r.numero for r in ranks.RANKS}
 
 
 @COMO
@@ -174,13 +175,13 @@ def drill(abre_ctx, capsys):
 
 @COMO
 @pytest.mark.parametrize("nome", ["ft42-rendu", "os meus"])
-def test_drill_do_rank_03_diz_o_comando_de_python(abre_ctx, drill, casa, lang,
+def test_drill_do_rank_04_diz_o_comando_de_python(abre_ctx, drill, casa, lang,
                                                   nome):
     """The command alone on its line; typed as it is, it opens a Python one."""
     ctx, onde = abre_ctx(lang), casa / nome
-    codigo, saiu = drill(ctx, "--rank", "3", "--dir", str(onde), "--status")
+    codigo, saiu = drill(ctx, "--rank", "4", "--dir", str(onde), "--status")
     texto = " ".join(" ".join(saiu).split())
-    assert codigo == 0 and MARCA[lang] in texto and "broken_gnl" in texto
+    assert codigo == 0 and MARCA[lang] in texto and "ft_popen" in texto
     comando = next(l.strip() for l in saiu if l.startswith("    ft42 drill"))
     assert ("--dir" in comando) == (nome != "ft42-rendu")
 
@@ -192,7 +193,7 @@ def test_drill_do_rank_03_diz_o_comando_de_python(abre_ctx, drill, casa, lang,
 def test_so_se_avisa_onde_se_treina(abre_ctx, drill):
     """`--grade` runs inside vim, on every save: the verdict and nothing else."""
     ctx = abre_ctx()
-    assert "Python" in " ".join(drill(ctx, "--rank", "03", "--status")[1])
+    assert "Python" in " ".join(drill(ctx, "--rank", "04", "--status")[1])
     assert "Python" in " ".join(drill(ctx, "--status")[1]), "on coming back"
     for args in (["--grade"], ["--next"], ["--rank", "02", "--status"],
                  ["--rank", "01", "--status"]):
@@ -278,7 +279,7 @@ def test_os_ecras_dos_ranks_cabem(abre_ctx, lang):
     assert [l.split()[1] for l in opcoes(todos).values()] == [
         r.numero for r in ranks.RANKS]
     feitos = {n: re.findall(r"\d+/\d+", l) for n, l in opcoes(todos).items()}
-    assert feitos == {"1": ["0/131"], "2": ["1/55"], "3": ["2/17"],
+    assert feitos == {"1": ["0/131"], "2": ["1/55"], "3": ["0/18"],
                       "4": ["2/17"], "5": ["2/17"], "6": []}
     for rank in ranks.RANKS:
         tem = bool(rank.lingua)
@@ -287,7 +288,8 @@ def test_os_ecras_dos_ranks_cabem(abre_ctx, lang):
             assert not any(re.search(r"\d–\d+ (de|of|sur) \d", l)
                            for l in vt.linhas()), "um texto cortado"
             assert not any(len(l) > 80 for l in vt.linhas())
-        for linha in ranks.aviso(rank, lang).splitlines():
+        for linha in ranks.aviso(
+                rank, lang, rank.numero in ctx.com_exame).splitlines():
             assert vt.onde(linha)
         assert bool(opcoes(vt)) == tem
         assert bool(re.search(r"enter " + ctx.t("tecla.treinar"),
@@ -310,9 +312,10 @@ def test_a_lista_do_rank_02_tem_55(abre_ctx):
 
 
 @COMO
-@pytest.mark.parametrize("rank", ["03", "04", "05"])
-def test_rank_03_oferece_python_primeiro(abre_ctx, lang, rank):
-    """And says that it is the language, and not the exam."""
+@pytest.mark.parametrize("rank", ["04", "05"])
+def test_um_rank_sem_exame_oferece_python_primeiro(abre_ctx, lang, rank):
+    """And says that it is the language, and not the exam. The 03, which has
+    one, is in `test_exame_python`."""
     ctx = abre_ctx(lang)
     vt, por_numero = desenha(ctx, screens.EcraRank(rank), ["1"])
     primeira, segunda = opcoes(vt).values()
@@ -347,8 +350,8 @@ def test_rank_06_nao_tem_treinar(abre_ctx, lang):
 def test_a_fila_de_python_e_depois_o_resto(abre_ctx):
     """The 17 in their order, and not by number; then the track goes on."""
     ctx = abre_ctx()
-    fila = ranks.do("03").fila
-    ecra = screens.EcraRank("03")
+    fila = ranks.do("04").fila
+    ecra = screens.EcraRank("04")
     responde(ctx, fila[0])
     *_, segundo, terceiro, quarto = desenha(ctx, ecra, ["", "", "s", "s"])
     assert segundo.onde("✔ correcto")
@@ -383,12 +386,12 @@ def test_a_fila_de_python_e_depois_o_resto(abre_ctx):
 
 
 @COMO
-def test_exam_do_rank_03_abre_o_ecra(casa, lang):
+def test_exam_do_rank_04_abre_o_ecra(casa, lang):
     """It started an exam in C. It starts nothing now, and Python is first."""
-    with ft42("--lang", lang, "exam", "--rank", "3", home=casa) as s:
+    with ft42("--lang", lang, "exam", "--rank", "4", home=casa) as s:
         s.le()
         #: Over the menu, so that going back goes to the other ranks.
-        assert s.vt.linhas()[1].split(" › ")[-1] == "rank 03"
+        assert s.vt.linhas()[1].split(" › ")[-1] == "rank 04"
         assert "Python" in opcoes(s.vt)["1"]
         assert not (casa / "ft42-rendu").exists()
         s.linha("")
@@ -398,20 +401,21 @@ def test_exam_do_rank_03_abre_o_ecra(casa, lang):
     assert not (casa / "ft42-rendu" / ".sessao.json").exists()
 
 
-def test_so_o_rank_02_comeca_um_exame(abre_ctx, casa, capsys, monkeypatch):
+def test_so_o_02_e_o_03_comecam_um_exame(abre_ctx, casa, capsys, monkeypatch):
     """The screen of rank 01 says there is none, and the command started one."""
     ctx = abre_ctx()
     for rank in ranks.RANKS:
         #: A folder for each, or the one that starts would show in the rest.
         ctx.pasta = casa / rank.numero
-        #: The enter that starts it in rank 02 opens the training in the rest.
+        #: The enter that starts it in 02 and 03 opens the training elsewhere.
         fila = iter(["", "q"])
         monkeypatch.setattr("builtins.input", lambda *_: next(fila))
         capsys.readouterr()
         assert cli.cmd_exame(ctx, rank.numero, None, clear=False) == 0
         saiu = capsys.readouterr().out
-        assert ("⏱" in saiu) == rank.exame == (rank.numero == "02")
-        assert (f"EXAME DO RANK {rank.numero}" in saiu) == rank.exame
+        tem = rank.numero in ("02", "03")
+        assert ("⏱" in saiu) == tem == (rank.numero in ctx.com_exame)
+        assert (f"EXAME DO RANK {rank.numero}" in saiu) == tem
         assert f"RANK {rank.numero}" in saiu
 
 

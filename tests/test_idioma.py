@@ -200,7 +200,7 @@ def test_o_logotipo_cabe_a_quarenta_colunas():
 def test_o_logotipo_nao_se_desenha_num_terminal_estreito():
     canvas = Canvas(palette=Palette(enabled=False), width=20,
                     tema=TEMAS["nerd"])
-    canvas.header("0/838 exercícios", ["menu"])
+    canvas.header("0/856 exercícios", ["menu"])
     assert "┏" not in "".join(canvas.lines), \
         "um logótipo cortado é pior do que nenhum"
 

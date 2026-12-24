@@ -79,6 +79,136 @@ call = "maior_salto([0, 2, 1, n, 3, 8])"
 each = "n in range(-20, 21)"
 
 [[exercise]]
+id = "exame-py/031-gritos"
+title = "gritos"
+level = 4
+filename = "gritos.py"
+signature = "def gritos(frase: str) -> int:"
+statement = """
+Numa mensagem, uma palavra toda em maiúsculas é um grito. Escreve a função
+`gritos`, que devolve quantos gritos tem uma frase. Sem imports.
+
+    def gritos(frase: str) -> int:
+
+    >>> gritos('NÃO quero sopa JÁ')
+    2
+    >>> gritos('A Rita disse que NÃO e NÃO')
+    2
+    >>> gritos('')
+    0
+
+- Uma palavra de **uma só letra** nunca é um grito, mesmo em maiúscula.
+- Um grito repetido conta de cada vez que aparece.
+- A frase só tem letras, com ou sem acento, e espaços. Pode haver vários
+  espaços seguidos, e também nas pontas."""
+solution = """
+def gritos(frase: str) -> int:
+    total = 0
+    for palavra in frase.split():
+        if len(palavra) > 1 and palavra.isupper():
+            total += 1
+    return total
+"""
+hints = [
+  "Trabalha palavra a palavra, e não letra a letra: primeiro, parte a frase.",
+  "O texto tem um método que diz se está todo em maiúsculas, e conhece os acentos.",
+  "Conta só as palavras que passam nas duas perguntas: tem mais de uma letra? Está toda em maiúsculas?",
+]
+explanation = """
+`split()` sem argumentos corta por qualquer quantidade de espaços e ignora os das
+pontas. Sobram só palavras, e o resto é um contador com uma condição.
+
+`isupper()` sabe que `Ã` é maiúscula. Comparar cada letra com `'A'` e `'Z'`
+falhava aí, porque as letras com acento ficam fora desse intervalo."""
+requires = ["python-controlo", "python-strings"]
+teaches = ["python-strings", "python-controlo"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "gritos('NÃO quero sopa JÁ')"
+
+[[exercise.case]]
+call = "gritos('A Rita disse que NÃO e NÃO')"
+
+[[exercise.case]]
+call = "gritos('')"
+
+[[exercise.case]]
+call = "gritos('É O FIM')"
+
+[[exercise.case]]
+call = "gritos('  ÁGUA   fria  SÓ  ')"
+
+[[exercise.case]]
+call = "gritos('Olá OLa olÁ')"
+
+[[exercise.case]]
+call = "gritos(frase)"
+each = "a in ('SIM', 'Sim', 'sIM', 'E') for b in ('SIM', 'ÓH', 'e', 'ir') for c in ('', ' JÁ', ' A') for frase in [f'{a} {b} {a}{c}']"
+
+[[exercise]]
+id = "exame-py/031-paginas_completas"
+title = "paginas_completas"
+level = 4
+filename = "paginas_completas.py"
+signature = "def paginas_completas(caderneta: list[list[int]]) -> list[int]:"
+statement = """
+Uma caderneta de cromos é uma lista de páginas. Cada página é uma lista que
+diz quantos cromos tens para cada lugar. Escreve a função
+`paginas_completas`, que devolve os números das páginas onde não falta
+nenhum cromo. Sem imports.
+
+    def paginas_completas(caderneta: list[list[int]]) -> list[int]:
+
+    >>> paginas_completas([[1, 2], [0, 3, 1], [1]])
+    [1, 3]
+    >>> paginas_completas([[0], [4, 0]])
+    []
+
+- `0` quer dizer que falta esse cromo; 2 ou mais são repetidos.
+- A primeira página é a número **1**. Os números saem por ordem crescente.
+- Cada página tem pelo menos um lugar, e podem ter tamanhos diferentes.
+- Uma caderneta sem páginas dá `[]`."""
+solution = """
+def paginas_completas(caderneta: list[list[int]]) -> list[int]:
+    completas = []
+    for numero, pagina in enumerate(caderneta, 1):
+        if 0 not in pagina:
+            completas.append(numero)
+    return completas
+"""
+hints = [
+  "Para uma página só: que valor não pode lá estar para ela contar como completa?",
+  "Ao percorrer as páginas, precisas de duas coisas em cada volta: a página e o número dela.",
+  "Começa com uma lista vazia e junta o número de cada página completa. As posições de uma lista começam em 0, mas as páginas começam em 1.",
+]
+explanation = """
+Numa lista de listas, cada volta do ciclo dá uma lista inteira, e a pergunta
+«falta algum?» faz-se de uma vez com `0 not in pagina`.
+
+`enumerate(caderneta, 1)` dá o número e a página, a contar de 1. Com `index`
+para descobrir o número, duas páginas iguais davam as duas o da primeira."""
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-colecoes", "python-controlo"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "paginas_completas([[1, 2], [0, 3, 1], [1]])"
+
+[[exercise.case]]
+call = "paginas_completas([[0], [4, 0]])"
+
+[[exercise.case]]
+call = "paginas_completas([])"
+
+[[exercise.case]]
+call = "paginas_completas([[1, 1], [1, 1], [0, 1], [1, 1]])"
+
+[[exercise.case]]
+call = "paginas_completas(caderneta)"
+each = "a in range(3) for b in range(3) for c in range(3) for caderneta in [[[a, 1], [b], [2, c, 1], [b, a]]]"
+
+[[exercise]]
 id = "exame-py/032-etiqueta"
 title = "etiqueta"
 level = 4
@@ -102,7 +232,7 @@ Escreve a função `etiqueta`, que faz caber um nome numa etiqueta de mala com
 - Se o nome tem `largura` caracteres ou menos, devolve-o igual.
 - Senão, devolve exatamente `largura` caracteres: o princípio do nome, um
   ponto e o fim do nome. O princípio e o fim ficam com o mesmo número de
-  caracteres; quando não dá certo, o princípio fica com **mais um**.
+  caracteres; se não puderem ser iguais, o princípio fica com **mais um**.
 - `largura` é sempre 1 ou mais; com 1, um nome que não cabe dá `'.'`.
 - Um espaço conta como outro caractere qualquer. O nome pode ser vazio."""
 solution = """
@@ -154,8 +284,161 @@ call = "etiqueta('', 3)"
 call = "etiqueta('Ana de Sousa', 8)"
 
 [[exercise.case]]
+call = "etiqueta(' Rita ', 6)"
+
+[[exercise.case]]
+call = "etiqueta(' Constantino', 6)"
+
+[[exercise.case]]
 call = "etiqueta(nome, largura)"
 each = "nome in ('Eva', 'Beatriz', 'Rui Paz', 'Guilhermina') for largura in range(1, 13)"
+
+[[exercise]]
+id = "exame-py/032-luzes"
+title = "luzes"
+level = 4
+filename = "luzes.py"
+signature = "def luzes(quantas: int, toques: list[int]) -> list[int]:"
+statement = """
+Um corredor tem luzes numeradas de 1 a `quantas`, todas apagadas. Cada toque
+num interruptor muda a luz desse número: se estava apagada acende, se estava
+acesa apaga. Escreve a função `luzes`, que devolve os números das luzes
+acesas depois de todos os toques. Sem imports.
+
+    def luzes(quantas: int, toques: list[int]) -> list[int]:
+
+    >>> luzes(5, [4, 2, 4, 5])
+    [2, 5]
+    >>> luzes(3, [3, 1, 3, 3])
+    [1, 3]
+    >>> luzes(2, [0, 7, -1, 2])
+    [2]
+
+- Os números saem por ordem crescente, seja qual for a ordem dos toques.
+- Um toque num número que não existe (0, negativo ou acima de `quantas`)
+  não faz nada.
+- Sem toques, ou com `quantas` a 0, devolve `[]`."""
+solution = """
+def luzes(quantas: int, toques: list[int]) -> list[int]:
+    acesa = [False] * (quantas + 1)
+    for numero in toques:
+        if 1 <= numero <= quantas:
+            acesa[numero] = not acesa[numero]
+    return [n for n in range(1, quantas + 1) if acesa[n]]
+"""
+hints = [
+  "O que tens de saber de cada luz, depois de cada toque? Só uma coisa, com dois valores possíveis.",
+  "Uma lista de verdadeiros e falsos, com uma posição por luz, guarda o estado do corredor. Um toque troca o valor pelo contrário.",
+  "Antes de trocar, confirma que o número existe: um negativo é uma posição válida numa lista e mudava outra luz. No fim, percorre os números de 1 a `quantas` e fica com os das acesas.",
+]
+explanation = """
+O estado é uma lista de `bool`, e `not` faz a troca. Como no fim se percorrem as
+luzes pela ordem dos números, não é preciso ordenar.
+
+Sem o `if`, um toque em `-1` não dava erro: mudava a última luz. Em Python,
+um índice negativo conta a partir do fim, e o erro fica calado.
+
+Visto de outra maneira: fica acesa a luz tocada um número **ímpar** de vezes."""
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-colecoes", "python-controlo"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "luzes(5, [4, 2, 4, 5])"
+
+[[exercise.case]]
+call = "luzes(3, [3, 1, 3, 3])"
+
+[[exercise.case]]
+call = "luzes(2, [0, 7, -1, 2])"
+
+[[exercise.case]]
+call = "luzes(4, [])"
+
+[[exercise.case]]
+call = "luzes(0, [1, 0])"
+
+[[exercise.case]]
+call = "luzes(12, [12, 3, 11, 1])"
+
+[[exercise.case]]
+call = "luzes(4, toques)"
+each = "a in range(-2, 7) for b in range(-1, 6) for toques in [[a, 3, b, a, a]]"
+
+[[exercise]]
+id = "exame-py/032-dia_mais_chuvoso"
+title = "dia_mais_chuvoso"
+level = 4
+filename = "dia_mais_chuvoso.py"
+signature = "def dia_mais_chuvoso(chuva: list[list[int]]) -> int:"
+statement = """
+Uma tabela diz quanto choveu: cada linha é uma terra e cada coluna é um dia.
+Escreve a função `dia_mais_chuvoso`, que devolve o número do dia em que
+choveu mais, somando todas as terras. Sem imports.
+
+    def dia_mais_chuvoso(chuva: list[list[int]]) -> int:
+
+    >>> dia_mais_chuvoso([[0, 5, 2], [4, 1, 6]])
+    3
+    >>> dia_mais_chuvoso([[3, 9, 1, 9]])
+    2
+
+- O primeiro dia é o número **1**.
+- Se houver empate, ganha o dia mais cedo. Se nunca choveu, é o dia 1.
+- Todas as linhas têm o mesmo número de dias, um ou mais, e nenhum valor é
+  negativo.
+- Uma tabela sem terras dá `0`."""
+solution = """
+def dia_mais_chuvoso(chuva: list[list[int]]) -> int:
+    if not chuva:
+        return 0
+    melhor = 1
+    maior = -1
+    for dia in range(len(chuva[0])):
+        total = 0
+        for terra in chuva:
+            total += terra[dia]
+        if total > maior:
+            maior = total
+            melhor = dia + 1
+    return melhor
+"""
+hints = [
+  "Cada linha é uma terra, mas a pergunta é sobre dias. Em que sentido tens de somar?",
+  "O ciclo de fora anda pelos dias e o de dentro pelas terras. Cada volta do de fora dá o total de um dia.",
+  "Guarda o maior total e o dia dele, e troca só quando aparece um total mesmo maior. Trata da tabela vazia antes de perguntares quantos dias tem.",
+]
+explanation = """
+Numa lista de linhas, somar uma coluna é ficar com o dia parado e andar pelas
+terras: por isso os ciclos trocam de ordem face ao que se escreve primeiro.
+
+O sinal decide o empate: com `>`, um dia igual não tira o lugar ao que chegou
+antes. E o total começa a zero **dentro** do ciclo dos dias; cá fora, somava
+os dias todos.
+
+`zip(*chuva)` dá as colunas já prontas, uma de cada vez."""
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-colecoes", "python-controlo"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "dia_mais_chuvoso([[0, 5, 2], [4, 1, 6]])"
+
+[[exercise.case]]
+call = "dia_mais_chuvoso([[3, 9, 1, 9]])"
+
+[[exercise.case]]
+call = "dia_mais_chuvoso([])"
+
+[[exercise.case]]
+call = "dia_mais_chuvoso([[0, 0], [0, 0], [0, 0]])"
+
+[[exercise.case]]
+call = "dia_mais_chuvoso([[9, 0, 5], [0, 0, 5], [0, 1, 5]])"
+
+[[exercise.case]]
+call = "dia_mais_chuvoso(chuva)"
+each = "a in range(5) for b in range(5) for c in (0, 3) for chuva in [[[a, 2, 1, c], [1, b, 2, c]]]"
 
 [[exercise]]
 id = "exame-py/033-melhor_lugar"
@@ -165,10 +448,11 @@ filename = "melhor_lugar.py"
 signature = "def melhor_lugar(fila: str, grupo: int) -> int:"
 statement = """
 Uma fila de cinema é um texto: `.` é um lugar livre e `#` um ocupado. Um
-**espaço** é uma série de lugares livres seguidos, a mais comprida possível.
-Escreve a função `melhor_lugar`, que escolhe o espaço **mais pequeno** onde
-o grupo cabe todo junto e devolve a posição do primeiro lugar desse espaço.
-As posições contam-se a partir de 0. Sem imports.
+**espaço** são os lugares livres seguidos entre dois `#`, ou entre um `#` e a
+ponta da fila. Sem nenhum `#`, a fila toda é um espaço. Escreve a função
+`melhor_lugar`, que escolhe o espaço **mais pequeno** onde o grupo cabe todo
+junto e devolve a posição do primeiro lugar desse espaço, a contar de 0.
+Sem imports.
 
     def melhor_lugar(fila: str, grupo: int) -> int:
 
@@ -241,7 +525,7 @@ call = "melhor_lugar(fila, grupo)"
 each = "a in range(5) for b in range(4) for c in range(4) for grupo in (1, 2, 3) for fila in ['.' * a + '#' + '.' * b + '##' + '.' * c]"
 
 [[exercise]]
-id = "exame-py/034-junta_compras"
+id = "exame-py/033-junta_compras"
 title = "junta_compras"
 level = 4
 filename = "junta_compras.py"
@@ -264,7 +548,8 @@ uma linha `quantidade produto` para cada produto. Sem imports.
   da **primeira** vez.
 - Espaços a mais não contam: entre palavras fica um só, e nas pontas nenhum.
 - Os produtos saem pela ordem em que apareceram pela primeira vez.
-- Uma lista vazia dá uma lista vazia."""
+- Nenhuma linha está vazia nem começa por zero ou por um número negativo.
+  Uma lista vazia dá uma lista vazia."""
 solution = """
 def junta_compras(linhas: list[str]) -> list[str]:
     nomes = {}
@@ -327,6 +612,350 @@ call = "junta_compras([a, b, '4 kiwis', a])"
 each = "a in ('Kiwis', '7 figos', 'mel') for b in ('3 MEL', 'Figos', '15 alho')"
 
 [[exercise]]
+id = "exame-py/033-sossego"
+title = "sossego"
+level = 4
+filename = "sossego.py"
+signature = "def sossego(sala: list[str]) -> int:"
+statement = """
+Uma sala de estudo é uma lista de linhas: `P` é um lugar com uma pessoa e `.`
+um lugar vazio. Um lugar vazio é sossegado se não houver ninguém mesmo ao lado:
+à frente, atrás, à esquerda ou à direita. Escreve a função `sossego`, que
+devolve quantos lugares sossegados há. Sem imports.
+
+    def sossego(sala: list[str]) -> int:
+
+    >>> sossego(['P..', '...'])
+    3
+    >>> sossego(['.P.', 'P..', '...'])
+    3
+    >>> sossego(['P'])
+    0
+
+- Na diagonal não conta como ao lado.
+- Os lugares da ponta têm menos vizinhos: fora da sala não há ninguém.
+- Um lugar ocupado nunca é sossegado.
+- As linhas têm todas o mesmo tamanho, de 1 ou mais. Sem linhas, devolve `0`."""
+solution = """
+def sossego(sala: list[str]) -> int:
+    def ocupado(i, c):
+        return (0 <= i < len(sala) and 0 <= c < len(sala[i])
+                and sala[i][c] == "P")
+
+    total = 0
+    for i, linha in enumerate(sala):
+        for c, lugar in enumerate(linha):
+            ao_lado = [ocupado(i - 1, c), ocupado(i + 1, c),
+                       ocupado(i, c - 1), ocupado(i, c + 1)]
+            if lugar == "." and not any(ao_lado):
+                total += 1
+    return total
+"""
+hints = [
+  "Escreve primeiro, em papel, as quatro posições vizinhas de um lugar na linha `i` e na coluna `c`.",
+  "Nas pontas, algumas dessas posições não existem. Uma ajuda: uma função pequena que recebe uma posição qualquer e responde se há lá uma pessoa.",
+  "Essa função confirma primeiro que a linha e a coluna estão dentro da sala, também do lado do zero: a posição -1 existe em Python e é a do outro extremo.",
+]
+explanation = """
+A função `ocupado` junta as duas perguntas, «existe?» e «está lá alguém?», num
+só sítio. O ciclo principal deixa de se preocupar com as pontas.
+
+O erro mais caro aqui é o que não rebenta: `sala[-1]` é a última linha. Quem só
+verifica o limite de cima vê vizinhos do outro lado da sala. Por isso a condição
+é `0 <= i < len(sala)`, com os dois lados."""
+requires = ["python-funcoes"]
+teaches = ["python-colecoes", "python-controlo"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "sossego(['P..', '...'])"
+
+[[exercise.case]]
+call = "sossego(['.P.', 'P..', '...'])"
+
+[[exercise.case]]
+call = "sossego(['P'])"
+
+[[exercise.case]]
+call = "sossego([])"
+
+[[exercise.case]]
+call = "sossego(['.'])"
+
+[[exercise.case]]
+call = "sossego(['....', '....'])"
+
+[[exercise.case]]
+call = "sossego(['P....'])"
+
+[[exercise.case]]
+call = "sossego(['.', '.', '.', 'P'])"
+
+[[exercise.case]]
+call = "sossego(sala)"
+each = "a in ('....', 'P...', '..P.') for b in ('....', '.P..', '...P') for c in ('....', 'P..P', '.P..') for sala in [[a, b, c]]"
+
+[[exercise]]
+id = "exame-py/034-rascunho"
+title = "rascunho"
+level = 4
+filename = "rascunho.py"
+signature = "def rascunho(comandos: list[str]) -> str:"
+statement = """
+Um editor começa com um texto vazio e recebe comandos: `'+abc'` escreve `abc`
+no fim do texto, `'limpa'` apaga o texto todo, `'desfaz'` e `'refaz'` andam
+para trás e para a frente. Escreve a função `rascunho`, que devolve o texto
+como fica depois de todos os comandos. Sem imports.
+
+    def rascunho(comandos: list[str]) -> str:
+
+    >>> rascunho(['+Bom', '+ dia', 'desfaz', '+a tarde'])
+    'Boma tarde'
+    >>> rascunho(['+sol', 'limpa', 'desfaz', 'desfaz', 'refaz'])
+    'sol'
+
+- Cada escrita e cada `limpa` é um **passo**, mesmo um `limpa` sem texto.
+- `desfaz` volta ao texto de antes do último passo por desfazer. Vários
+  seguidos recuam vários passos. Sem passos para desfazer, não faz nada.
+- `refaz` repete o último passo desfeito. Sem nenhum, não faz nada.
+- Depois de um passo **novo**, o que estava desfeito já não se pode refazer.
+- Depois do `+` vem sempre algum texto, que pode ter espaços. Sem comandos,
+  devolve `''`."""
+solution = """
+def rascunho(comandos: list[str]) -> str:
+    textos = [""]
+    agora = 0
+    for comando in comandos:
+        if comando == "desfaz":
+            agora = max(agora - 1, 0)
+        elif comando == "refaz":
+            agora = min(agora + 1, len(textos) - 1)
+        else:
+            novo = "" if comando == "limpa" else textos[agora] + comando[1:]
+            textos = textos[:agora + 1] + [novo]
+            agora += 1
+    return textos[agora]
+"""
+hints = [
+  "Só com o texto atual não consegues voltar atrás. Que mais tens de guardar em cada passo?",
+  "Guarda todos os textos por que passaste, numa lista, e a posição daquele em que estás. O que fazem `desfaz` e `refaz` a essa posição?",
+  "Um passo novo corta da lista tudo o que está depois da posição atual e só então acrescenta o texto novo. E a posição nunca sai da lista, nem para trás nem para a frente.",
+]
+explanation = """
+A ideia é guardar a **história** em vez de tentar fazer os passos ao contrário.
+Desfazer um `limpa` a partir do texto vazio era impossível; voltar ao texto
+anterior da lista é só mudar um número.
+
+O corte `textos[:agora + 1]` é a regra do passo novo: o futuro que se tinha
+desfeito deixa de existir. É como funciona o desfazer de muitos editores.
+
+Também se faz com duas pilhas, a dos passos feitos e a dos desfeitos: um passo
+novo esvazia a segunda."""
+requires = ["python-controlo", "python-strings"]
+teaches = ["python-colecoes", "python-controlo"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "rascunho(['+Bom', '+ dia', 'desfaz', '+a tarde'])"
+
+[[exercise.case]]
+call = "rascunho(['+sol', 'limpa', 'desfaz', 'desfaz', 'refaz'])"
+
+[[exercise.case]]
+call = "rascunho([])"
+
+[[exercise.case]]
+call = "rascunho(['desfaz', 'refaz', '+a', 'refaz', '+b'])"
+
+[[exercise.case]]
+call = "rascunho(['+a', 'limpa', 'limpa', 'desfaz'])"
+
+[[exercise.case]]
+call = "rascunho(['+a', '+b', '+c', 'desfaz', 'desfaz', '+d', 'refaz'])"
+
+[[exercise.case]]
+call = "rascunho(['+desfaz', '++', '+  fim '])"
+
+[[exercise.case]]
+call = "rascunho(comandos)"
+each = "a in ('+x', 'limpa', 'desfaz', 'refaz') for b in ('+y', 'limpa', 'desfaz', 'refaz') for c in ('+z', 'desfaz', 'refaz') for comandos in [['+um', '+ dois', 'desfaz', a, b, c]]"
+
+[[exercise]]
+id = "exame-py/034-carrossel"
+title = "carrossel"
+level = 4
+filename = "carrossel.py"
+signature = "def carrossel(bilhetes: list[int], lugares: int) -> list[int]:"
+statement = """
+As pessoas esperam em fila por um carrossel, cada uma com os seus bilhetes.
+Em cada volta entram as pessoas da frente, tantas como `lugares`, e cada uma
+gasta um bilhete. Escreve a função `carrossel`, que devolve em que volta cada
+pessoa gastou o último bilhete. Sem imports.
+
+    def carrossel(bilhetes: list[int], lugares: int) -> list[int]:
+
+    >>> carrossel([2, 1, 3], 2)
+    [2, 1, 4]
+    >>> carrossel([3], 5)
+    [3]
+
+- `bilhetes` está pela ordem da fila, e o resultado sai pela mesma ordem.
+- As voltas contam-se a partir de **1**.
+- No fim da volta, quem ainda tem bilhetes vai para o **fim** da fila, e
+  esses mantêm entre si a ordem em que estavam. Quem não tem vai para casa.
+- Se a fila tem menos pessoas do que lugares, entram todas, uma vez cada.
+- Cada pessoa começa com 1 bilhete ou mais, e `lugares` é 1 ou mais.
+- Sem ninguém na fila, devolve `[]`."""
+solution = """
+def carrossel(bilhetes: list[int], lugares: int) -> list[int]:
+    restam = list(bilhetes)
+    ultima = [0] * len(bilhetes)
+    fila = list(range(len(bilhetes)))
+    volta = 0
+    while fila:
+        volta += 1
+        sentados = fila[:lugares]
+        fila = fila[lugares:]
+        for pessoa in sentados:
+            restam[pessoa] -= 1
+            if restam[pessoa] == 0:
+                ultima[pessoa] = volta
+            else:
+                fila.append(pessoa)
+    return ultima
+"""
+hints = [
+  "Faz o primeiro exemplo em papel, volta a volta, e escreve a fila no fim de cada uma. Depois, põe o programa a fazer o mesmo.",
+  "Se a fila guardar só os bilhetes, perdes de quem são. O que podes pôr na fila para nunca te esqueceres?",
+  "A fila guarda a posição original de cada pessoa. Em cada volta, separa as primeiras do resto, gasta um bilhete a cada uma e junta ao fim só as que ainda têm. Repete enquanto houver fila.",
+]
+explanation = """
+É uma **simulação**: em vez de procurar uma fórmula, repete-se o que acontece. O
+ponto importante é o que vai na fila: a posição de cada pessoa, e não os
+bilhetes, porque dois números iguais não se distinguem.
+
+Tirar os sentados da fila **antes** de juntar os que voltam é o que impede
+alguém de andar duas vezes na mesma volta quando a fila é curta.
+
+`list(bilhetes)` faz uma cópia: descontar na lista recebida mudava a de quem
+chamou a função."""
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-colecoes", "python-controlo"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "carrossel([2, 1, 3], 2)"
+
+[[exercise.case]]
+call = "carrossel([3], 5)"
+
+[[exercise.case]]
+call = "carrossel([], 4)"
+
+[[exercise.case]]
+call = "carrossel([1, 1, 1, 1, 1], 2)"
+
+[[exercise.case]]
+call = "carrossel([2, 2, 2], 1)"
+
+[[exercise.case]]
+call = "carrossel([4, 1, 2, 5, 1], 3)"
+
+[[exercise.case]]
+call = "carrossel([a, b, c, 2], lugares)"
+each = "a in range(1, 4) for b in range(1, 4) for c in (1, 4) for lugares in (1, 2, 3, 6)"
+
+[[exercise]]
+id = "exame-py/034-robo"
+title = "robo"
+level = 4
+filename = "robo.py"
+signature = "def robo(sala: list[str], ordens: str) -> tuple[int, int]:"
+statement = """
+Uma sala é uma lista de linhas: `#` é um móvel, `.` é chão livre e `>` é um
+robô, virado para a **direita**. Escreve a função `robo`, que segue as ordens
+e devolve o tuplo `(linha, coluna)` onde ele acaba. Sem imports.
+
+    def robo(sala: list[str], ordens: str) -> tuple[int, int]:
+
+    >>> robo(['>..', '...'], 'FFDF')
+    (1, 2)
+    >>> robo(['>#', '..'], 'FDF')
+    (1, 0)
+    >>> robo(['..', '>.'], 'EFFF')
+    (0, 0)
+
+- `F` avança um lugar para onde o robô está virado.
+- `D` vira-o um quarto de volta para a direita dele e `E` para a esquerda
+  dele, sem sair do lugar.
+- Se em frente está um móvel ou o fim da sala, `F` não faz nada, e o robô
+  continua com a ordem seguinte.
+- As linhas e as colunas contam-se a partir de 0. O sítio de onde ele partiu
+  é chão livre.
+- As linhas têm todas o mesmo tamanho, e há sempre um só robô. As ordens só
+  têm `F`, `D` e `E`; sem ordens, ele fica onde está."""
+solution = """
+def robo(sala: list[str], ordens: str) -> tuple[int, int]:
+    linha = coluna = 0
+    for i, texto in enumerate(sala):
+        if ">" in texto:
+            linha, coluna = i, texto.index(">")
+    frente = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+    virado = 0
+    for ordem in ordens:
+        if ordem == "D":
+            virado = (virado + 1) % 4
+        elif ordem == "E":
+            virado = (virado - 1) % 4
+        else:
+            i = linha + frente[virado][0]
+            c = coluna + frente[virado][1]
+            if 0 <= i < len(sala) and 0 <= c < len(sala[0]) \\
+                    and sala[i][c] != "#":
+                linha, coluna = i, c
+    return linha, coluna
+"""
+hints = [
+  "O robô tem mais do que uma posição. Que outra coisa muda com as ordens, e que valores pode ter?",
+  "Escreve as quatro direções por ordem, como num relógio, e em cada uma quanto mudam a linha e a coluna. Virar é passar à seguinte ou à anterior dessa lista.",
+  "Para avançar, calcula primeiro o sítio novo sem lá pôr o robô. Só o mudas se esse sítio está dentro da sala, dos dois lados, e não tem móvel. Depois da última direção volta-se à primeira.",
+]
+explanation = """
+O estado são três números: linha, coluna e direção. Com as direções numa lista,
+pela ordem do relógio, virar é somar ou tirar 1, e o resto da divisão por 4 fecha
+o círculo. Sem isto, eram doze `if`: quatro direções vezes três ordens.
+
+O avanço faz-se em dois tempos: calcular para onde ia e só depois decidir. Quem
+muda a posição primeiro tem de a desfazer quando bate.
+
+Repara que descer é somar 1 à linha: numa lista de linhas, a de cima é a 0."""
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-colecoes", "python-controlo"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "robo(['>..', '...'], 'FFDF')"
+
+[[exercise.case]]
+call = "robo(['>#', '..'], 'FDF')"
+
+[[exercise.case]]
+call = "robo(['..', '>.'], 'EFFF')"
+
+[[exercise.case]]
+call = "robo(['...', '.>.'], '')"
+
+[[exercise.case]]
+call = "robo(['.>', '..'], 'FFDDFFFDFF')"
+
+[[exercise.case]]
+call = "robo(['....', '.>..', '....'], 'FDDFFEFEEEF')"
+
+[[exercise.case]]
+call = "robo(['..#.', '.>..', '#..#'], ordens)"
+each = "a in 'FDE' for b in 'FDE' for c in 'FDE' for d in 'FDE' for ordens in ['F' + a + b + 'F' + c + d + 'FF']"
+
+[[exercise]]
 id = "exame-py/035-deixa_cair"
 title = "deixa_cair"
 level = 4
@@ -346,6 +975,7 @@ que deixa cair as pedras e devolve a parede como fica no fim. Sem imports.
 
 - Uma pedra cai a direito, na sua coluna, enquanto o lugar por baixo está
   vazio. Para na última linha, em cima de um `#` ou em cima de outra pedra.
+  No fim, nenhuma pedra pode descer mais.
 - As prateleiras não se mexem, e uma pedra não passa por elas.
 - A parede devolvida tem o mesmo número de linhas e de colunas.
 - As linhas têm todas o mesmo tamanho, de 1 ou mais. Sem linhas, devolve `[]`."""
@@ -404,8 +1034,173 @@ call = "deixa_cair(['o', 'o', '.', '#', 'o', '.', '.'])"
 call = "deixa_cair(['oo.o', '.o#o', 'o..#', '#...', '..o.'])"
 
 [[exercise.case]]
-call = "deixa_cair([a + b, c + d, b + a, '.' + c])"
-each = "a in '.o#' for b in '.o#' for c in '.o#' for d in '.o#'"
+call = "deixa_cair(grelha)"
+each = "a in '.o#' for b in '.o#' for c in '.o#' for d in '.o#' for grelha in [[a + b, c + d, b + a, '.' + c]]"
+
+[[exercise]]
+id = "exame-py/035-preenche"
+title = "preenche"
+level = 4
+filename = "preenche.py"
+signature = "def preenche(carta: str, dados: dict[str, str]) -> str:"
+statement = """
+Uma carta tem lacunas entre chavetas: `{nome}`, ou `{nome|texto}`, em que
+`texto` serve para quando não se sabe o nome. Escreve a função `preenche`, que
+devolve a carta com as lacunas preenchidas a partir de `dados`. Sem imports.
+
+    def preenche(carta: str, dados: dict[str, str]) -> str:
+
+    >>> preenche('Olá {nome}, até {dia|breve}!', {'nome': 'Eva'})
+    'Olá Eva, até breve!'
+    >>> preenche('{a} e {b}', {'a': '{b}'})
+    '{b} e {b}'
+
+- Se o nome está em `dados`, a lacuna dá lugar ao valor, mesmo vazio.
+- Se não está, `{nome|texto}` dá lugar a `texto`, que pode ser vazio, e
+  `{nome}` fica **como estava**, com as chavetas.
+- O que vem de `dados` não se volta a preencher, mesmo que tenha chavetas.
+- O nome compara-se tal como está escrito: maiúsculas e espaços contam.
+- Na carta, cada `{` tem o seu `}`, não há lacunas dentro de lacunas, e cada
+  uma tem um nome e no máximo um `|`. A carta pode ser vazia."""
+solution = """
+def preenche(carta: str, dados: dict[str, str]) -> str:
+    feito = ""
+    resto = carta
+    while "{" in resto:
+        antes, resto = resto.split("{", 1)
+        lacuna, resto = resto.split("}", 1)
+        nome, barra, texto = lacuna.partition("|")
+        if nome in dados:
+            valor = dados[nome]
+        elif barra:
+            valor = texto
+        else:
+            valor = "{" + nome + "}"
+        feito += antes + valor
+    return feito + resto
+"""
+hints = [
+  "Trocar os nomes um a um na carta inteira parece fácil, mas o segundo exemplo falha. Porquê?",
+  "Percorre a carta uma só vez, da esquerda para a direita, com dois textos: o que já está pronto e o que falta ler. O que passa para o primeiro nunca mais se lê.",
+  "Em cada volta, corta o que falta ler na primeira chaveta que abre e depois na que fecha. O que ficou entre as duas é a lacuna: separa o nome do texto e distingue três casos. Pergunta se o nome **existe** em `dados`, não se o valor é verdadeiro.",
+]
+explanation = """
+Substituir na carta inteira mistura o que era da carta com o que veio dos dados: um
+valor com chavetas passa a parecer uma lacuna. Com o texto pronto separado do
+texto por ler, isso não pode acontecer.
+
+Há três casos, e a ordem importa: existe em `dados`; não existe e há `|`; não
+existe e não há. `partition("|")` devolve sempre três partes, e a do meio diz se
+o `|` lá estava, o que distingue `{x|}` de `{x}`.
+
+`if dados.get(nome)` dá falso quando o valor é `""`. Para saber se uma chave existe,
+pergunta-se com `in`."""
+requires = ["python-strings", "python-colecoes"]
+teaches = ["python-strings", "python-colecoes"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "preenche('Olá {nome}, até {dia|breve}!', {'nome': 'Eva'})"
+
+[[exercise.case]]
+call = "preenche('{a} e {b}', {'a': '{b}'})"
+
+[[exercise.case]]
+call = "preenche('', {'a': 'x'})"
+
+[[exercise.case]]
+call = "preenche('Sem lacunas.', {'Sem': 'x'})"
+
+[[exercise.case]]
+call = "preenche('{a}{b}{c|d}', {'a': '{b}', 'b': '{a}', 'c': '{d|e}', 'd': 'z'})"
+
+[[exercise.case]]
+call = "preenche('[{a}][{a|x}][{b|}][{b}]', {'a': ''})"
+
+[[exercise.case]]
+call = "preenche('{Rua}, {rua}, { rua }, {rua |n.d.}', {'rua': 'Sol'})"
+
+[[exercise.case]]
+call = "preenche(carta, {'eu': 'Rui', 'tu': '{eu}', 'x': ''})"
+each = "a in ('eu', 'tu', 'x', 'ele') for b in ('', '|', '|nós', '|eu') for c in ('eu', 'ela', 'x|y') for carta in ['A {' + a + b + '} viu {' + c + '}, {' + a + '}.']"
+
+[[exercise]]
+id = "exame-py/035-subordinados"
+title = "subordinados"
+level = 4
+filename = "subordinados.py"
+signature = "def subordinados(chefes: dict[str, str]) -> dict[str, int]:"
+statement = """
+Numa empresa, um dicionário diz quem é o chefe direto de cada pessoa. Escreve a
+função `subordinados`, que devolve um dicionário com quantas pessoas cada uma
+tem abaixo de si: as que chefia diretamente, as que essas chefiam, e assim
+por diante até ao fundo. Sem imports.
+
+    def subordinados(chefes: dict[str, str]) -> dict[str, int]:
+
+    >>> subordinados({'Ana': '', 'Rui': 'Ana', 'Eva': 'Rui'})
+    {'Ana': 2, 'Rui': 1, 'Eva': 0}
+    >>> subordinados({'Leo': 'Bia', 'Bia': '', 'Gil': ''})
+    {'Leo': 0, 'Bia': 1, 'Gil': 0}
+
+- Um chefe `''` quer dizer que a pessoa não tem chefe. Pode haver várias.
+- O resultado tem **todas** as pessoas, também as que não chefiam ninguém.
+- As pessoas podem vir por qualquer ordem: um chefe pode aparecer depois de
+  quem ele chefia. A ordem do dicionário devolvido não interessa.
+- Todos os chefes estão também no dicionário como pessoas, e ninguém é chefe
+  de si próprio, nem através de outros. Um dicionário vazio dá `{}`."""
+solution = """
+def subordinados(chefes: dict[str, str]) -> dict[str, int]:
+    total = {pessoa: 0 for pessoa in chefes}
+    for pessoa in chefes:
+        chefe = chefes[pessoa]
+        while chefe:
+            total[chefe] += 1
+            chefe = chefes[chefe]
+    return total
+"""
+hints = [
+  "Descer de um chefe para todos os que estão abaixo é difícil: são muitos caminhos. E ao contrário, a partir de uma pessoa para cima, quantos caminhos há?",
+  "Cada pessoa conta uma vez para o chefe dela, uma vez para o chefe do chefe, e assim até ao topo. Começa com toda a gente a zero.",
+  "Para cada pessoa, sobe de chefe em chefe enquanto houver um, e em cada um soma 1. Um ciclo dentro de outro: o de fora anda pelas pessoas, o de dentro sobe.",
+]
+explanation = """
+A ideia é **mudar o sentido da pergunta**. «Quem está abaixo da Ana?» abre-se em
+ramos; «quem está acima da Eva?» é um caminho único, que se segue com um
+`while`. Cada pessoa deixa um ponto em todos os que encontra ao subir.
+
+Começar com todos a zero garante que quem não chefia ninguém também aparece.
+
+Somar numa só passagem o total de cada um ao do seu chefe só dá certo se quem está
+mais abaixo vier primeiro, e isso o enunciado não promete.
+
+Também se faz com uma função que se chama a si própria, de cima para baixo."""
+requires = ["python-controlo", "python-colecoes"]
+teaches = ["python-colecoes", "python-controlo"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "subordinados({'Ana': '', 'Rui': 'Ana', 'Eva': 'Rui'})"
+
+[[exercise.case]]
+call = "subordinados({'Leo': 'Bia', 'Bia': '', 'Gil': ''})"
+
+[[exercise.case]]
+call = "subordinados({})"
+
+[[exercise.case]]
+call = "subordinados({'Eva': 'Rui', 'Rui': 'Ana', 'Ana': 'Ivo', 'Ivo': ''})"
+
+[[exercise.case]]
+call = "subordinados({'Rui': 'Ana', 'Ana': '', 'Eva': 'Rui', 'Leo': 'Ana', 'Bia': 'Rui', 'Gil': 'Bia'})"
+
+[[exercise.case]]
+call = "subordinados({'A': '', 'B': a, 'C': b, 'D': c, 'E': d})"
+each = "a in ('', 'A') for b in ('A', 'B') for c in ('', 'B', 'C') for d in ('A', 'C', 'D')"
+
+[[exercise.case]]
+call = "subordinados({'E': a, 'D': b, 'C': c, 'B': 'A', 'A': ''})"
+each = "a in ('A', 'C', 'D') for b in ('B', 'C') for c in ('', 'A', 'B')"
 
 [[exercise]]
 id = "exame-py/036-maior_folga"
@@ -414,9 +1209,10 @@ level = 4
 filename = "maior_folga.py"
 signature = "def maior_folga(marcacoes: list[str], abre: str, fecha: str) -> str:"
 statement = """
-Uma sala abre e fecha a horas certas e tem marcações como `'09:30-10:15'`.
-Escreve a função `maior_folga`, que devolve o maior tempo seguido em que a
-sala está aberta e sem ninguém, escrito da mesma maneira. Sem imports.
+Uma sala abre às `abre` e fecha às `fecha`, e tem marcações como
+`'09:30-10:15'`. Escreve a função `maior_folga`, que devolve o maior tempo
+seguido em que a sala está aberta e sem ninguém, escrito da mesma maneira.
+Sem imports.
 
     def maior_folga(marcacoes: list[str], abre: str, fecha: str) -> str:
 
@@ -428,7 +1224,8 @@ sala está aberta e sem ninguém, escrito da mesma maneira. Sem imports.
     ''
 
 - As marcações vêm **por qualquer ordem** e podem sobrepor-se, estar umas
-  dentro das outras, ou ficar em parte ou todas fora do horário da sala.
+  dentro das outras, ou ficar em parte ou totalmente fora do horário da sala.
+- Se uma marcação começa quando outra acaba, não há folga entre elas.
 - Se houver empate, ganha a folga mais cedo. Sem nenhuma, devolve `''`.
 - Sem marcações, a folga é o dia todo, de `abre` a `fecha`.
 - As horas vão de `00:00` a `23:59`, sempre com dois algarismos de cada lado.
@@ -506,3 +1303,190 @@ each = "a in ('08:15-09:05', '09:20-12:15', '10:00-10:45', '12:50-14:00') for b 
 [[exercise.case]]
 call = "maior_folga([a, '10:05-10:40'], '09:00', '13:15')"
 each = "h in (9, 10, 11) for m in range(0, 60, 7) for a in [f'{h:02}:{m:02}-12:30']"
+
+[[exercise]]
+id = "exame-py/036-gasta_vale"
+title = "gasta_vale"
+level = 4
+filename = "gasta_vale.py"
+signature = "def gasta_vale(precos: list[int], vale: int) -> int:"
+statement = """
+Tens um vale de uma loja que não dá troco. Escreve a função `gasta_vale`, que
+recebe os preços dos artigos e devolve o máximo que consegues gastar, com os
+artigos que quiseres, sem passar do valor do vale. Sem imports.
+
+    def gasta_vale(precos: list[int], vale: int) -> int:
+
+    >>> gasta_vale([8, 5, 6], 12)
+    11
+    >>> gasta_vale([7, 4, 4], 9)
+    8
+    >>> gasta_vale([3], 10)
+    3
+
+- Devolve a **soma** gasta, e não os artigos.
+- Há um só artigo de cada: cada preço da lista usa-se no máximo uma vez. Dois
+  preços iguais são dois artigos diferentes.
+- Se nenhum artigo cabe no vale, ou se não há artigos, devolve `0`.
+- Os preços são 1 ou mais, e o vale é 0 ou mais. Há no máximo 12 artigos,
+  por isso há tempo para experimentar todas as escolhas."""
+solution = """
+def gasta_vale(precos: list[int], vale: int) -> int:
+    somas = {0}
+    for preco in precos:
+        for soma in list(somas):
+            if soma + preco <= vale:
+                somas.add(soma + preco)
+    return max(somas)
+"""
+hints = [
+  "Escolher sempre o mais caro que ainda cabe falha no primeiro exemplo, e começar pelos mais baratos também. Tens mesmo de considerar todas as escolhas.",
+  "Olha para os artigos um a um. Se já soubesses todas as somas possíveis com os anteriores, que somas novas aparecem com mais um?",
+  "Começa com um conjunto que só tem a soma zero, de não comprar nada. Para cada preço, junta-o a cada soma que já lá estava **antes** dele e guarda as que não passam do vale. A resposta é a maior.",
+]
+explanation = """
+Cada artigo tem duas hipóteses: vai ou não vai. Em vez de listar as escolhas,
+guardam-se as **somas** a que é possível chegar. Com mais um artigo, ficam as que
+havia e as que havia mais o preço dele. Como é um conjunto, as repetidas juntam-se.
+
+`list(somas)` tira uma cópia antes de juntar: percorrer um conjunto enquanto cresce
+dá erro, e contar com as somas novas usava o mesmo artigo duas vezes.
+
+Uma função que se chama a si própria também serve: o melhor com este artigo, o
+melhor sem ele, e fica o maior dos dois. A escolha gulosa, a do mais caro que
+ainda cabe, é rápida, mas às vezes fecha a porta à melhor combinação."""
+requires = ["python-funcoes"]
+teaches = ["python-colecoes", "python-controlo"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "gasta_vale([8, 5, 6], 12)"
+
+[[exercise.case]]
+call = "gasta_vale([7, 4, 4], 9)"
+
+[[exercise.case]]
+call = "gasta_vale([3], 10)"
+
+[[exercise.case]]
+call = "gasta_vale([], 20)"
+
+[[exercise.case]]
+call = "gasta_vale([5, 9], 4)"
+
+[[exercise.case]]
+call = "gasta_vale([1, 2], 0)"
+
+[[exercise.case]]
+call = "gasta_vale([6, 6, 6, 1], 18)"
+
+[[exercise.case]]
+call = "gasta_vale([31, 47, 12, 58, 23, 9, 64, 18, 39, 27, 52, 41], 200)"
+
+[[exercise.case]]
+call = "gasta_vale([5, 11, 14, 5, 20], vale)"
+each = "vale in range(0, 60)"
+
+[[exercise.case]]
+call = "gasta_vale([a, b, 9, 4], 17)"
+each = "a in range(1, 19) for b in (3, 6, 7)"
+
+[[exercise]]
+id = "exame-py/036-onde_cabe"
+title = "onde_cabe"
+level = 4
+filename = "onde_cabe.py"
+signature = "def onde_cabe(tabuleiro: list[str], peca: list[str]) -> int:"
+statement = """
+Um tabuleiro é uma lista de linhas, com `#` nos lugares ocupados e `.` nos
+livres. Uma peça escreve-se da mesma forma: os `#` são a peça e os `.` são
+buracos. Escreve a função `onde_cabe`, que devolve de quantas maneiras se
+pode pousar a peça só em lugares livres. Sem imports.
+
+    def onde_cabe(tabuleiro: list[str], peca: list[str]) -> int:
+
+    >>> onde_cabe(['..', '..'], ['##'])
+    4
+    >>> onde_cabe(['...', '.#.'], ['#.', '##'])
+    2
+    >>> onde_cabe(['.#.'], ['#.#'])
+    1
+
+- A peça pode **rodar** quartos de volta, mas não virar-se ao contrário,
+  como num espelho. Não pode sair do tabuleiro.
+- Um buraco da peça pode ficar por cima de um lugar ocupado.
+- Duas maneiras que ocupam exatamente os mesmos lugares contam como **uma**.
+- No tabuleiro e na peça, as linhas têm todas o mesmo tamanho, de 1 ou mais. A
+  peça tem um `#`, pelo menos, em cada uma das quatro bordas.
+- Um tabuleiro sem linhas dá `0`."""
+solution = """
+def onde_cabe(tabuleiro: list[str], peca: list[str]) -> int:
+    maneiras = set()
+    for _ in range(4):
+        for i in range(len(tabuleiro) - len(peca) + 1):
+            for c in range(len(tabuleiro[0]) - len(peca[0]) + 1):
+                lugares = []
+                for k, linha in enumerate(peca):
+                    for m, letra in enumerate(linha):
+                        if letra == "#":
+                            lugares.append((i + k, c + m))
+                if all(tabuleiro[a][b] == "." for a, b in lugares):
+                    maneiras.add(tuple(sorted(lugares)))
+        peca = ["".join(coluna) for coluna in zip(*peca[::-1])]
+    return len(maneiras)
+"""
+hints = [
+  "Divide em três: rodar uma peça, saber se ela cabe num sítio, e contar sem repetir. Resolve cada parte e experimenta-a sozinha.",
+  "Rodar um quarto de volta: as colunas passam a linhas, lidas de baixo para cima. Para saber se cabe, só interessam os `#` da peça, somados ao canto onde a pousas.",
+  "Para cada uma das quatro rotações e cada canto possível, faz a lista dos lugares ocupados. Se estão todos livres, guarda-a num conjunto, sempre pela mesma ordem: as maneiras iguais juntam-se sozinhas, e a resposta é o tamanho dele.",
+]
+explanation = """
+A dificuldade está em não contar duas vezes: um quadrado rodado é o mesmo quadrado, e
+uma barra tem duas posições, não quatro. Em vez de estudar a simetria de cada peça,
+guarda-se **o que ela ocupa**. Um conjunto não tem repetidos, e o problema acaba.
+
+Os elementos de um conjunto não podem mudar, por isso guarda-se um tuplo; e
+ordena-se, porque a mesma ocupação aparece por ordens diferentes em cada rotação.
+
+`zip(*peca[::-1])` vira a peça: a primeira coluna, de baixo para cima, passa a ser a
+primeira linha. Só com `zip(*peca)` a peça ficava espelhada.
+
+Os cantos vão até ao tamanho do tabuleiro menos o da peça, **mais um**. Se a peça é
+maior, o intervalo fica vazio e não há nada a testar."""
+requires = ["python-funcoes"]
+teaches = ["python-colecoes", "python-controlo"]
+allowed_imports = []
+
+[[exercise.case]]
+call = "onde_cabe(['..', '..'], ['##'])"
+
+[[exercise.case]]
+call = "onde_cabe(['...', '.#.'], ['#.', '##'])"
+
+[[exercise.case]]
+call = "onde_cabe(['.#.'], ['#.#'])"
+
+[[exercise.case]]
+call = "onde_cabe([], ['#'])"
+
+[[exercise.case]]
+call = "onde_cabe(['.#.', '..#'], ['#'])"
+
+[[exercise.case]]
+call = "onde_cabe(['...', '...', '...'], ['##', '##'])"
+
+[[exercise.case]]
+call = "onde_cabe(['...', '...', '...'], ['##.', '.##'])"
+
+[[exercise.case]]
+call = "onde_cabe(['...', '...'], ['###', '#..'])"
+
+[[exercise.case]]
+call = "onde_cabe(['..', '..'], ['###'])"
+
+[[exercise.case]]
+call = "onde_cabe(['....', '.##.', '....'], ['###', '#..'])"
+
+[[exercise.case]]
+call = "onde_cabe(tabuleiro, peca)"
+each = "a in ('....', '.#..', '..##') for b in ('....', '#...', '..#.') for tabuleiro in [[a, b, '....']] for peca in (['#'], ['###'], ['##', '#.'], ['#.#', '###'], ['##.', '.##'])"

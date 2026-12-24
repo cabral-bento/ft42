@@ -17,9 +17,9 @@ is left is in the order it gets done.
 |---|---|---|---|
 | shell | **213** | 200 | **0** |
 | make | **212** | 200 | **0** |
-| exams (C) | **201** | 200 | **0** |
+| exams (201 in C, 18 in Python) | **219** | 200 | **0** |
 | python | **212** | 200 | **0** |
-| **exercises** | **838** | **800** | **0** |
+| **exercises** | **856** | **800** | **0** |
 | concepts on the ladder | 107 | ~120 | ~13 |
 | library pages (76 per language) | 228 | ~360 | ~132 |
 
@@ -193,6 +193,11 @@ there are none; `level` is the rung on the ladder of concepts, not the level of
 the exam; `hints` and `explanation` are for the training only. Each one needs a
 line in `packs/ordem/exame.toml`, after the C ones, and its English in
 `packs/i18n/en/`.
+
+Rank 03 is open, with 18 exercises: three per level, of similar difficulty, that
+train different things. No two of the 18 share an idea. Their proof is
+`tests/test_exame_py_rank03.py`: two right answers and the wrong ones for each,
+with one wrong answer for each rule of the statement.
 
 **A rank opens by itself** when each level has at least `minimo` exercises
 (3). Levels, time and that number are in the table of `core/ranks.py`. Until

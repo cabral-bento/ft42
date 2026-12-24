@@ -218,8 +218,8 @@ def test_treinar_salta_o_que_esta_no_exame(abre, pasta):  # noqa: F811
 
 
 def test_drill_abre_python_e_o_c_a_meio_acaba_em_c(
-        abre, drill, pasta):  # noqa: F811
-    velho = abre(None)
+        abre, drill, pasta, tmp_path):  # noqa: F811
+    velho = abre(tmp_path / "vazia")
     em_c = [e.id for e in velho.track("exame/03")]
     drill(velho, "--rank", "03", "--status")
     assert rendu.Sessao(pasta).actual == em_c[0]

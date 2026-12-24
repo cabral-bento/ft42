@@ -312,16 +312,16 @@ def test_a_linha_da_versao_anterior(abre_ctx, casa, relogio,  # noqa: F811
 
 def test_um_exame_de_um_rank_que_ja_nao_tem(abre_ctx, relogio,  # noqa: F811
                                             pasta):
-    """Of rank 03, from a version that had it: it goes on, and it ends, but no
+    """Of rank 04, from a version that had it: it goes on, and it ends, but no
     new one starts with the old C exercises."""
     ctx = abre_ctx()
     comeca(ctx)
-    exame(pasta, rank="03", exercicios=["exame/031-broken_gnl"] * 2)
-    with abertos(screens.EcraRank("03"), screens.AntesDoExame("03")):
+    exame(pasta, rank="04", exercicios=["exame/041-picoshell"] * 2)
+    with abertos(screens.EcraRank("04"), screens.AntesDoExame("04")):
         ha, dentro = desenha(ctx, screens.Home(), [""])
-        assert ha.onde("Rank 03, nível 1/2") and dentro.onde("broken_gnl")
+        assert ha.onde("Rank 04, nível 1/2") and dentro.onde("picoshell")
         fim = desenha(ctx, screens.Home(), ["finish", "y"])[-1]
-    assert exame(pasta)["acabou"] and fim.linhas()[1] == " menu › rank 03"
+    assert exame(pasta)["acabou"] and fim.linhas()[1] == " menu › rank 04"
     assert "Terminaste o exame anterior" in no_fundo(fim)
 
 

@@ -31,6 +31,61 @@ the last element, and the result would be silently wrong.
 `zip(leituras, leituras[1:])`, which gives the pairs of neighbours, works too.'''
 
 [[exercise]]
+id = "exame-py/031-gritos"
+title = '''gritos'''
+statement = '''
+In a message, a word all in capitals is a shout. Write the function `gritos`,
+which returns how many shouts a sentence has. No imports.
+
+    def gritos(frase: str) -> int:
+
+    >>> gritos('NÃO quero sopa JÁ')
+    2
+    >>> gritos('A Rita disse que NÃO e NÃO')
+    2
+    >>> gritos('')
+    0
+
+- A word of **one single letter** is never a shout, even as a capital.
+- A repeated shout counts every time it appears.
+- The sentence only has letters, with or without accents, and spaces. There may
+  be several spaces in a row, and at the ends too.'''
+hints = ['''Work word by word, not letter by letter: first, split the sentence.''', '''Text has a method that says whether it is all in capitals, and it knows about accents.''', '''Count only the words that pass both questions: does it have more than one letter? Is it all in capitals?''']
+explanation = '''
+`split()` with no arguments cuts at any amount of spaces and ignores those at the
+ends. Only words are left, and the rest is a counter with a condition.
+
+`isupper()` knows that `Ã` is a capital. Comparing each letter with `'A'` and `'Z'`
+would fail there, because accented letters are outside that range.'''
+
+[[exercise]]
+id = "exame-py/031-paginas_completas"
+title = '''paginas_completas'''
+statement = '''
+A sticker album is a list of pages. Each page is a list that says how many
+stickers you have for each place. Write the function `paginas_completas`,
+which returns the numbers of the pages where no sticker is missing. No imports.
+
+    def paginas_completas(caderneta: list[list[int]]) -> list[int]:
+
+    >>> paginas_completas([[1, 2], [0, 3, 1], [1]])
+    [1, 3]
+    >>> paginas_completas([[0], [4, 0]])
+    []
+
+- `0` means that sticker is missing; 2 or more are repeated ones.
+- The first page is number **1**. The numbers come out in ascending order.
+- Each page has at least one place, and they may have different sizes.
+- An album with no pages gives `[]`.'''
+hints = ['''For a single page: which value must not be there for it to count as complete?''', '''As you go through the pages, you need two things each time round: the page and its number.''', '''Start with an empty list and add the number of each complete page. The positions of a list start at 0, but the pages start at 1.''']
+explanation = '''
+In a list of lists, each turn of the loop gives a whole list, and the question "is
+any missing?" is asked in one go with `0 not in pagina`.
+
+`enumerate(caderneta, 1)` gives the number and the page, counting from 1. With
+`index` to find the number, two equal pages would both give that of the first.'''
+
+[[exercise]]
 id = "exame-py/032-etiqueta"
 title = '''etiqueta'''
 statement = '''
@@ -51,7 +106,7 @@ Write the function `etiqueta`, which makes a name fit on a luggage label with
 - If the name has `largura` characters or fewer, return it unchanged.
 - Otherwise, return exactly `largura` characters: the start of the name, a dot
   and the end of the name. The start and the end get the same number of
-  characters; when that does not work out, the start gets **one more**.
+  characters; if they cannot be equal, the start gets **one more**.
 - `largura` is always 1 or more; with 1, a name that does not fit gives `'.'`.
 - A space counts like any other character. The name can be empty.'''
 hints = ['''Deal with the name that fits first. After that, the dot takes one place: how many are left for the letters?''', '''Integer division by 2 gives the size of the end, which is the smaller part. The start takes what is left.''', '''Cut with slices. Watch out when the end has zero letters: the slice from minus zero onwards is the whole name. Count the position from the start instead.''']
@@ -67,14 +122,78 @@ with `fim` at 0 it is `nome[-0:]`, which is `nome[0:]`: the whole name. Writing
 When you write a slice with a computed number, always try it with zero.'''
 
 [[exercise]]
+id = "exame-py/032-luzes"
+title = '''luzes'''
+statement = '''
+A corridor has lights numbered from 1 to `quantas`, all off. Each touch on a
+switch changes the light with that number: if it was off it goes on, if it was
+on it goes off. Write the function `luzes`, which returns the numbers of the
+lights that are on after all the touches. No imports.
+
+    def luzes(quantas: int, toques: list[int]) -> list[int]:
+
+    >>> luzes(5, [4, 2, 4, 5])
+    [2, 5]
+    >>> luzes(3, [3, 1, 3, 3])
+    [1, 3]
+    >>> luzes(2, [0, 7, -1, 2])
+    [2]
+
+- The numbers come out in ascending order, whatever the order of the touches.
+- A touch on a number that does not exist (0, negative or above `quantas`)
+  does nothing.
+- With no touches, or with `quantas` at 0, return `[]`.'''
+hints = ['''What do you have to know about each light after each touch? Just one thing, with two possible values.''', '''A list of trues and falses, with one position per light, keeps the state of the corridor. A touch swaps the value for its opposite.''', '''Before swapping, check that the number exists: a negative one is a valid position in a list and would change another light. At the end, go through the numbers from 1 to `quantas` and keep those that are on.''']
+explanation = '''
+The state is a list of `bool`, and `not` does the swap. As the lights are gone
+through in the order of their numbers at the end, nothing needs sorting.
+
+Without the `if`, a touch on `-1` would raise no error: it would change the last
+light. In Python a negative index counts from the end, and the mistake stays quiet.
+
+Seen another way: a light stays on if it was touched an **odd** number of times.'''
+
+[[exercise]]
+id = "exame-py/032-dia_mais_chuvoso"
+title = '''dia_mais_chuvoso'''
+statement = '''
+A table says how much it rained: each row is a town and each column is a day.
+Write the function `dia_mais_chuvoso`, which returns the number of the day on
+which it rained the most, adding up all the towns. No imports.
+
+    def dia_mais_chuvoso(chuva: list[list[int]]) -> int:
+
+    >>> dia_mais_chuvoso([[0, 5, 2], [4, 1, 6]])
+    3
+    >>> dia_mais_chuvoso([[3, 9, 1, 9]])
+    2
+
+- The first day is number **1**.
+- If there is a tie, the earliest day wins. If it never rained, it is day 1.
+- All rows have the same number of days, one or more, and no value is
+  negative.
+- A table with no towns gives `0`.'''
+hints = ['''Each row is a town, but the question is about days. Which way do you have to add up?''', '''The outer loop goes through the days and the inner one through the towns. Each turn of the outer one gives the total of one day.''', '''Keep the largest total and its day, and replace them only when a really larger total appears. Deal with the empty table before asking how many days it has.''']
+explanation = '''
+In a list of rows, adding up a column means keeping the day still and moving through
+the towns: that is why the loops swap places compared with what one writes first.
+
+The sign settles the tie: with `>`, an equal day does not take the place of the one
+that came before. And the total starts at zero **inside** the loop of the days;
+outside, it would add up all the days.
+
+`zip(*chuva)` gives the columns ready to use, one at a time.'''
+
+[[exercise]]
 id = "exame-py/033-melhor_lugar"
 title = '''melhor_lugar'''
 statement = '''
-A cinema row is a text: `.` is a free seat and `#` a taken one. A **gap** is a
-run of free seats next to each other, as long as possible. Write the function
+A cinema row is a text: `.` is a free seat and `#` a taken one. A **gap** is
+the free seats in a row between two `#`, or between a `#` and the end of the
+row. With no `#` at all, the whole row is a gap. Write the function
 `melhor_lugar`, which picks the **smallest** gap where the whole group fits
-together and returns the position of the first seat of that gap. Positions are
-counted from 0. No imports.
+together and returns the position of its first seat, counting from 0.
+No imports.
 
     def melhor_lugar(fila: str, grupo: int) -> int:
 
@@ -102,7 +221,7 @@ The tie is settled by the sign: with `<`, an equal gap does not replace the one
 that was already there, and the left one stays. With `<=` the right one would.'''
 
 [[exercise]]
-id = "exame-py/034-junta_compras"
+id = "exame-py/033-junta_compras"
 title = '''junta_compras'''
 statement = '''
 Each person in the house wrote lines on the shopping list. Write the function
@@ -124,7 +243,8 @@ No imports.
   appeared the **first** time.
 - Extra spaces do not count: one stays between words, and none at the ends.
 - Products come out in the order in which they first appeared.
-- An empty list gives an empty list.'''
+- No line is empty or starts with zero or with a negative number.
+  An empty list gives an empty list.'''
 hints = ['''Solve a single line first: a quantity and a clean product must come out of it. Only then think about adding up.''', '''Splitting the line into words already deals with the extra spaces. To add up, a dictionary; the key has to be the same for `Arroz` and `arroz`.''', '''Keep two things per lower-case key: the total and the name as it first appeared. A dictionary remembers the order of arrival, so at the end you just go through it.''']
 explanation = '''
 The secret is to separate the **key** from what is shown. The lower-case key is for
@@ -137,6 +257,147 @@ on the other hand, leaves empty texts in between, and the first word may be one.
 
 A dictionary keeps its keys in the order they went in, and changing the value of
 one does not move it. That is why nothing needs sorting at the end.'''
+
+[[exercise]]
+id = "exame-py/033-sossego"
+title = '''sossego'''
+statement = '''
+A study room is a list of rows: `P` is a seat with a person and `.` an empty
+seat. An empty seat is quiet if there is nobody right next to it: in front,
+behind, on the left or on the right. Write the function `sossego`, which
+returns how many quiet seats there are. No imports.
+
+    def sossego(sala: list[str]) -> int:
+
+    >>> sossego(['P..', '...'])
+    3
+    >>> sossego(['.P.', 'P..', '...'])
+    3
+    >>> sossego(['P'])
+    0
+
+- Diagonally does not count as next to it.
+- Seats at the edge have fewer neighbours: outside the room there is nobody.
+- A taken seat is never quiet.
+- All rows have the same length, 1 or more. With no rows, return `0`.'''
+hints = ['''First write down, on paper, the four positions next to a seat in row `i` and column `c`.''', '''At the edges, some of those positions do not exist. A help: a small function that takes any position and answers whether there is a person there.''', '''That function first checks that the row and the column are inside the room, on the zero side too: position -1 exists in Python and is the one at the other end.''']
+explanation = '''
+The function `ocupado` puts both questions, "does it exist?" and "is anyone there?",
+in one place. The main loop no longer has to worry about the edges.
+
+The most expensive mistake here is the one that does not crash: `sala[-1]` is the
+last row. Whoever only checks the upper limit sees neighbours from the other side of
+the room. That is why the condition is `0 <= i < len(sala)`, with both sides.'''
+
+[[exercise]]
+id = "exame-py/034-rascunho"
+title = '''rascunho'''
+statement = '''
+An editor starts with an empty text and receives commands: `'+abc'` writes
+`abc` at the end of the text, `'limpa'` erases the whole text, `'desfaz'`
+(undo) and `'refaz'` (redo) go back and forth. Write the function `rascunho`,
+which returns the text as it is after all the commands. No imports.
+
+    def rascunho(comandos: list[str]) -> str:
+
+    >>> rascunho(['+Bom', '+ dia', 'desfaz', '+a tarde'])
+    'Boma tarde'
+    >>> rascunho(['+sol', 'limpa', 'desfaz', 'desfaz', 'refaz'])
+    'sol'
+
+- Each writing and each `limpa` is a **step**, even a `limpa` with no text.
+- `desfaz` goes back to the text before the last step not yet undone. Several
+  in a row go back several steps. With no steps to undo, it does nothing.
+- `refaz` repeats the last step undone. With none, it does nothing.
+- After a **new** step, what was undone can no longer be redone.
+- After the `+` there is always some text, which may have spaces. With no
+  commands, return `''`.'''
+hints = ['''With only the current text you cannot go back. What else do you have to keep at each step?''', '''Keep every text you went through, in a list, and the position of the one you are at. What do `desfaz` and `refaz` do to that position?''', '''A new step cuts from the list everything after the current position and only then adds the new text. And the position never leaves the list, neither backwards nor forwards.''']
+explanation = '''
+The idea is to keep the **history** instead of trying to do the steps in reverse.
+Undoing a `limpa` from the empty text would be impossible; going back to the
+previous text in the list only changes a number.
+
+The cut `textos[:agora + 1]` is the rule of the new step: the future that had been
+undone no longer exists. It is how undo works in many editors.
+
+Two stacks also work, one of the steps done and one of the steps undone: a new step
+empties the second one.'''
+
+[[exercise]]
+id = "exame-py/034-carrossel"
+title = '''carrossel'''
+statement = '''
+People queue for a carousel, each with their own tickets. On each ride the
+people at the front get on, as many as `lugares`, and each one spends one
+ticket. Write the function `carrossel`, which returns on which ride each
+person spent their last ticket. No imports.
+
+    def carrossel(bilhetes: list[int], lugares: int) -> list[int]:
+
+    >>> carrossel([2, 1, 3], 2)
+    [2, 1, 4]
+    >>> carrossel([3], 5)
+    [3]
+
+- `bilhetes` is in the order of the queue, and so is the result.
+- Rides are counted from **1**.
+- At the end of the ride, whoever still has tickets goes to the **end** of the
+  queue, and they keep among themselves the order they were in. Whoever has
+  none goes home.
+- If the queue has fewer people than places, they all get on, once each.
+- Each person starts with 1 ticket or more, and `lugares` is 1 or more.
+- With nobody in the queue, return `[]`.'''
+hints = ['''Do the first example on paper, ride by ride, and write down the queue at the end of each one. Then make the program do the same.''', '''If the queue only keeps the tickets, you lose track of whose they are. What can you put in the queue so that you never forget?''', '''The queue keeps the original position of each person. On each ride, separate the first ones from the rest, spend a ticket for each, and add to the end only those who still have some. Repeat while there is a queue.''']
+explanation = '''
+This is a **simulation**: instead of looking for a formula, you repeat what happens.
+The important point is what goes in the queue: the position of each person, and not
+the tickets, because two equal numbers cannot be told apart.
+
+Taking the seated ones out of the queue **before** adding those who return is what
+stops someone from riding twice on the same ride when the queue is short.
+
+`list(bilhetes)` makes a copy: taking tickets off the list received would change the
+one of whoever called the function.'''
+
+[[exercise]]
+id = "exame-py/034-robo"
+title = '''robo'''
+statement = '''
+A room is a list of rows: `#` is a piece of furniture, `.` is free floor and
+`>` is where a robot stands, facing **right**. Write the function `robo`,
+which follows the orders and returns the tuple `(linha, coluna)`, row and
+column, where it ends up. No imports.
+
+    def robo(sala: list[str], ordens: str) -> tuple[int, int]:
+
+    >>> robo(['>..', '...'], 'FFDF')
+    (1, 2)
+    >>> robo(['>#', '..'], 'FDF')
+    (1, 0)
+    >>> robo(['..', '>.'], 'EFFF')
+    (0, 0)
+
+- `F` moves one place forward, the way the robot is facing.
+- `D` turns it a quarter turn to its right and `E` to its left, without
+  moving it.
+- If there is furniture or the end of the room ahead, `F` does nothing, and
+  the robot goes on with the next order.
+- Rows and columns are counted from 0. The place it started from is free
+  floor.
+- All rows have the same length, and there is always exactly one robot. The
+  orders only have `F`, `D` and `E`; with no orders, it stays where it is.'''
+hints = ['''The robot has more than a position. What else changes with the orders, and which values can it have?''', '''Write the four directions in order, as on a clock, and for each one how much the row and the column change. Turning is moving to the next or the previous one in that list.''', '''To move forward, first work out the new place without putting the robot there. Only move it if that place is inside the room, on both sides, and has no furniture. After the last direction comes the first one again.''']
+explanation = '''
+The state is three numbers: row, column and direction. With the directions in a list,
+in clock order, turning is adding or taking 1, and the remainder of dividing by 4
+closes the circle. Without this there would be twelve `if`s: four directions times
+three orders.
+
+Moving forward is done in two steps: work out where it would go and only then decide.
+Whoever changes the position first has to undo it after a bump.
+
+Notice that going down adds 1 to the row: in a list of rows, the top one is 0.'''
 
 [[exercise]]
 id = "exame-py/035-deixa_cair"
@@ -155,6 +416,7 @@ stones fall and returns the wall as it ends up. No imports.
 
 - A stone falls straight down, in its column, while the place below is empty.
   It stops on the last row, on top of a `#` or on top of another stone.
+  At the end, no stone can go down any further.
 - Shelves do not move, and a stone does not go through them.
 - The wall returned has the same number of rows and columns.
 - All rows have the same length, 1 or more. With no rows, return `[]`.'''
@@ -174,12 +436,84 @@ lists of letters and only turns back into text at the end. And be careful with
 them all.'''
 
 [[exercise]]
+id = "exame-py/035-preenche"
+title = '''preenche'''
+statement = '''
+A letter has gaps between braces: `{nome}`, or `{nome|texto}`, where `texto`
+is used when the name is not known. Write the function `preenche`, which
+returns the letter with its gaps filled in from `dados`. No imports.
+
+    def preenche(carta: str, dados: dict[str, str]) -> str:
+
+    >>> preenche('Olá {nome}, até {dia|breve}!', {'nome': 'Eva'})
+    'Olá Eva, até breve!'
+    >>> preenche('{a} e {b}', {'a': '{b}'})
+    '{b} e {b}'
+
+- If the name is in `dados`, its value replaces the gap, even an empty one.
+- If it is not, `texto` replaces `{nome|texto}`, and it may be empty, while
+  `{nome}` stays **as it was**, braces included.
+- What comes from `dados` is not filled in again, even if it has braces.
+- The name is compared exactly as written: case and spaces count.
+- In the letter, each `{` has its `}`, there are no gaps inside gaps, and each
+  one has a name and at most one `|`. The letter can be empty.'''
+hints = ['''Replacing the names one by one in the whole letter looks easy, but the second example fails. Why?''', '''Go through the letter only once, from left to right, with two texts: what is already done and what is left to read. What goes into the first one is never read again.''', '''Each time round, cut what is left to read at the first opening brace and then at the closing one. What was between them is the gap: separate the name from the text and tell three cases apart. Ask whether the name **exists** in `dados`, not whether its value is true.''']
+explanation = '''
+Replacing in the whole letter mixes what belonged to the letter with what came from
+the data: a value with braces starts to look like a gap. With the finished text kept
+apart from the text still to read, that cannot happen.
+
+There are three cases, and the order matters: it exists in `dados`; it does not and
+there is a `|`; it does not and there is none. `partition("|")` always returns three
+parts, and the middle one says whether the `|` was there, which tells `{x|}` from
+`{x}`.
+
+`if dados.get(nome)` is false when the value is `""`. To know whether a key exists,
+ask with `in`.'''
+
+[[exercise]]
+id = "exame-py/035-subordinados"
+title = '''subordinados'''
+statement = '''
+In a company, a dictionary says who the direct boss of each person is. Write
+the function `subordinados`, which returns a dictionary with how many people
+each one has below: those they manage directly, those these manage, and so on
+all the way down. No imports.
+
+    def subordinados(chefes: dict[str, str]) -> dict[str, int]:
+
+    >>> subordinados({'Ana': '', 'Rui': 'Ana', 'Eva': 'Rui'})
+    {'Ana': 2, 'Rui': 1, 'Eva': 0}
+    >>> subordinados({'Leo': 'Bia', 'Bia': '', 'Gil': ''})
+    {'Leo': 0, 'Bia': 1, 'Gil': 0}
+
+- A boss `''` means that the person has no boss. There may be several.
+- The result has **all** the people, also those who manage nobody.
+- People may come in any order: a boss may appear after the people they
+  manage. The order of the dictionary returned does not matter.
+- Every boss is also in the dictionary as a person, and nobody is their own
+  boss, not even through others. An empty dictionary gives `{}`.'''
+hints = ['''Going down from a boss to everyone below is hard: there are many paths. And the other way, from one person upwards, how many paths are there?''', '''Each person counts once for their boss, once for the boss of the boss, and so on to the top. Start with everyone at zero.''', '''For each person, go up from boss to boss while there is one, and add 1 at each. A loop inside another: the outer one goes through the people, the inner one climbs.''']
+explanation = '''
+The idea is to **turn the question around**. "Who is below Ana?" opens into branches;
+"who is above Eva?" is a single path, which you follow with a `while`. Each person
+leaves a point on everyone they meet on the way up.
+
+Starting with everyone at zero makes sure those who manage nobody appear too.
+
+Adding each one's total to their boss's in a single pass only works if those further
+down come first, and the statement does not promise that.
+
+A function that calls itself, from the top down, also works.'''
+
+[[exercise]]
 id = "exame-py/036-maior_folga"
 title = '''maior_folga'''
 statement = '''
-A room opens and closes at set times and has bookings like `'09:30-10:15'`.
-Write the function `maior_folga`, which returns the longest unbroken time in
-which the room is open and empty, written the same way. No imports.
+A room opens at `abre` and closes at `fecha`, and has bookings like
+`'09:30-10:15'`. Write the function `maior_folga`, which returns the longest
+unbroken time in which the room is open and empty, written the same way.
+No imports.
 
     def maior_folga(marcacoes: list[str], abre: str, fecha: str) -> str:
 
@@ -192,6 +526,7 @@ which the room is open and empty, written the same way. No imports.
 
 - Bookings come **in any order** and may overlap, be inside one another, or
   be partly or entirely outside the room's opening hours.
+- If a booking starts when another ends, there is no free time between them.
 - If there is a tie, the earliest free time wins. With none, return `''`.
 - With no bookings, the free time is the whole day, from `abre` to `fecha`.
 - Times go from `00:00` to `23:59`, always with two digits on each side.
@@ -213,3 +548,80 @@ with two digits compare correctly as text; it is measuring that needs minutes.
 Another right solution: a list with one place per minute of the day, where you
 mark the taken ones, and then look for the longest free run. It takes more loops
 and fewer ideas.'''
+
+[[exercise]]
+id = "exame-py/036-gasta_vale"
+title = '''gasta_vale'''
+statement = '''
+You have a voucher for a shop that gives no change. Write the function
+`gasta_vale`, which receives the prices of the items and returns the most you
+can spend, with whichever items you like, without going over the value of the
+voucher. No imports.
+
+    def gasta_vale(precos: list[int], vale: int) -> int:
+
+    >>> gasta_vale([8, 5, 6], 12)
+    11
+    >>> gasta_vale([7, 4, 4], 9)
+    8
+    >>> gasta_vale([3], 10)
+    3
+
+- Return the **sum** spent, not the items.
+- There is only one of each item: each price in the list is used at most once.
+  Two equal prices are two different items.
+- If no item fits in the voucher, or if there are no items, return `0`.
+- Prices are 1 or more, and the voucher is 0 or more. There are at most 12
+  items, so there is time to try every choice.'''
+hints = ['''Always choosing the most expensive one that still fits fails in the first example, and so does starting with the cheapest. You really have to consider every choice.''', '''Look at the items one by one. If you already knew every possible sum with the previous ones, which new sums appear with one more?''', '''Start with a set that only has the sum zero, from buying nothing. For each price, add it to each sum that was there **before** it and keep those that do not go over the voucher. The answer is the largest.''']
+explanation = '''
+Each item has two options: it goes or it stays. Instead of listing the choices, you
+keep the **sums** that can be reached. With one more item, there are the ones you had
+and the ones you had plus its price. As it is a set, repeated ones merge.
+
+`list(somas)` takes a copy before adding: going through a set while it grows is an
+error, and counting on the new sums would use the same item twice.
+
+A function that calls itself works too: the best with this item, the best without it,
+and the larger of the two stays. The greedy choice, the most expensive one that still
+fits, is quick, but sometimes it shuts the door on the best combination.'''
+
+[[exercise]]
+id = "exame-py/036-onde_cabe"
+title = '''onde_cabe'''
+statement = '''
+A board is a list of rows, with `#` in the taken places and `.` in the free
+ones. A piece is written the same way: the `#` are the piece and the `.` are
+holes. Write the function `onde_cabe`, which returns in how many ways the
+piece can be laid on free places only. No imports.
+
+    def onde_cabe(tabuleiro: list[str], peca: list[str]) -> int:
+
+    >>> onde_cabe(['..', '..'], ['##'])
+    4
+    >>> onde_cabe(['...', '.#.'], ['#.', '##'])
+    2
+    >>> onde_cabe(['.#.'], ['#.#'])
+    1
+
+- The piece can **rotate** by quarter turns, but it cannot be flipped over, as
+  in a mirror. It cannot leave the board.
+- A hole of the piece may lie over a taken place.
+- Two ways that take up exactly the same places count as **one**.
+- In the board and in the piece, all rows have the same length, 1 or more. The
+  piece has at least one `#` on each of its four edges.
+- A board with no rows gives `0`.'''
+hints = ['''Split it into three: rotating a piece, knowing whether it fits in a place, and counting without repeating. Solve each part and try it on its own.''', '''Rotating a quarter turn: the columns become rows, read from bottom to top. To know whether it fits, only the `#` of the piece matter, added to the corner where you lay it.''', '''For each of the four rotations and each possible corner, make the list of the places taken. If they are all free, keep it in a set, always in the same order: equal ways merge by themselves, and the answer is its size.''']
+explanation = '''
+The hard part is not counting twice: a rotated square is the same square, and a bar has
+two positions, not four. Instead of studying the symmetry of each piece, you keep
+**what it takes up**. A set has no repeats, and the problem is gone.
+
+The elements of a set cannot change, so a tuple is kept; and it is sorted, because the
+same places come up in different orders in each rotation.
+
+`zip(*peca[::-1])` turns the piece: the first column, from bottom to top, becomes the
+first row. With just `zip(*peca)` the piece would be mirrored.
+
+The corners go up to the size of the board minus that of the piece, **plus one**. If the
+piece is larger, the range is empty and there is nothing to try.'''

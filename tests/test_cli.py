@@ -1156,7 +1156,7 @@ def test_o_exame_no_menu_abre_o_ecra_do_exame(db, capsys, monkeypatch):
 
 
 def test_escolher_o_rank_no_menu_da_o_exame(db, capsys, monkeypatch):
-    """And only in rank 02, the one with an exam."""
+    """And only in 02 and 03, the ones with an exam."""
     from ft42.core import ranks
 
     #: Derived from the table, so that it cannot test another rank without
@@ -1166,7 +1166,8 @@ def test_escolher_o_rank_no_menu_da_o_exame(db, capsys, monkeypatch):
         main(["--db", str(db), "--no-color", "--no-clear"])
         out = capsys.readouterr().out
         assert f"› rank {rank.numero}" in out
-        assert ("enter começar o exame" in out) == rank.exame, rank.numero
+        assert ("enter começar o exame" in out) == (
+            rank.numero in ("02", "03")), rank.numero
         assert "⏱" not in out
 
 

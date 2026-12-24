@@ -821,11 +821,11 @@ def test_a_sessao_antiga_com_ft42_exam(abre_ctx, drill, pasta, relogio,
 # ===========================================================================
 
 
-def test_so_ha_exame_do_rank_02(abre_ctx, drill, pasta, relogio):
-    """`drill --exam` started one in the old C of rank 03, and one of make."""
+def test_so_ha_exame_do_rank_02_e_do_03(abre_ctx, drill, pasta, relogio):
+    """`drill --exam` started one in the old C of ranks 03 to 05, and one of make."""
     ctx = abre_ctx()
     for args, diz in ((["--rank", "01"], "ft42 drill --rank 01"),
-                      (["--rank", "3"], "ft42 drill --track python"),
+                      (["--rank", "4"], "ft42 drill --track python"),
                       (["--rank", "05"], "ft42 drill --track python"),
                       (["--rank", "06"], "ft42 shell exame/060-mini_serv"),
                       (["--rank", "99"], "não há exercícios do rank 99"),
@@ -840,7 +840,7 @@ def test_so_ha_exame_do_rank_02(abre_ctx, drill, pasta, relogio):
     assert "nível 1/4" in drill(ctx, "--exam", passos=["", "q"])[1]
     #: And the one running does not become another rank's.
     antes = exame(pasta)
-    assert drill(ctx, "--exam", "--rank", "03")[0] == 1
+    assert drill(ctx, "--exam", "--rank", "04")[0] == 1
     assert exame(pasta) == antes
 
 

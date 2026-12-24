@@ -243,7 +243,7 @@ def test_o_cabecalho_nao_transborda_nem_corta_por_causa_do_logotipo(ctx, cols):
             com, sem = ctx.canvas(), ctx.canvas()
             sem.tema = tema.SIMPLES
             for c in (com, sem):
-                c.header("nível 0 começar do zero · 0/838 exercícios", trilho)
+                c.header("nível 0 começar do zero · 0/856 exercícios", trilho)
                 c.keybar([("q", "sair")], "linhas 1–14 de 21")
             assert len(com.lines) == len(sem.lines)
             assert max(map(display_width, com.lines)) <= ctx.width

@@ -19,7 +19,7 @@ on one idea: **never blame correct code**. Every verdict says whose fault it is
 (your code, the test, the exercise or the environment) and never pins it on you
 when the problem is not yours.
 
-**838 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 3,500 test cases**
+**856 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 3,500 test cases**
 
 ## Contents
 
@@ -39,7 +39,7 @@ when the problem is not yours.
 
 ## Highlights
 
-- **Four practice tracks**: shell, Makefile, C exams and Python. Each one is
+- **Four practice tracks**: shell, Makefile, exams and Python. Each one is
   graded by an oracle and comes with a reference solution; all but the 70 exam
   exercises of ranks 02 to 06 also have hints and an explanation.
 - **Testers for 24 Common Core projects**, from libft to Inception, run against
@@ -135,9 +135,11 @@ only `y` is a yes.
 
 ## The timed exam
 
-From the menu: **Exams**, **Rank 02**, **Take the exam**. There are four levels,
-with one exercise drawn at random in each, 180 minutes, and no hints or
-solutions; you only move on when you pass.
+From the menu: **Exams**, then **Rank 02** (in C, four levels) or **Rank 03**
+(in Python, six levels), and **Take the exam**. Each level has one exercise drawn
+at random. You have 180 minutes, and no hints or solutions; you only move on when
+you pass. The rank 03 exercises were written for ft42 and ask for a function that
+returns a value, with no imports.
 
 The screen always shows the file to write in, the level, the time left and the
 hour it ends. You write in your own editor (`e` opens it), save, and `enter`
@@ -242,7 +244,7 @@ the `language` command.
 |---|---|
 | `ft42 drill` | practise exams in a folder, statement and answer in your editor |
 | `ft42 drill --watch` · `--review` · `--weak` · `--random` | grade on save · do again, from an empty file, what you solved days ago · train weak spots · shuffle |
-| `ft42 exam --minutes 180 --rank 02` | the [timed exam](#the-timed-exam), on the screen the menu opens; the other ranks open what there is to train |
+| `ft42 exam --minutes 180 --rank 02` | the [timed exam](#the-timed-exam), on the screen the menu opens; also `--rank 03`; the other ranks open what there is to train |
 | `ft42 drill --grade` · `--status` | grade the exercise you are at, in an exam too · where you are |
 
 **Projects**
@@ -280,7 +282,7 @@ your terminal's.
 |---|---|---|---|
 | **shell** | 213 | 0–4 | oracle: answer and reference run in the same folder; stdout, stderr, status and the file tree are compared |
 | **Makefile** | 212 | 1–4 | transcript: which files were born, changed or vanished at each step (relink, `clean`/`fclean`/`re`) |
-| **exams** | 201 | 2–5 | C oracle: your `.c` built with the reference's `main`, forbidden functions via `nm`, and a **sanitizer** pass |
+| **exams** | 219 | 2–5 | 201 in C, with an oracle: your `.c` built with the reference's `main`, forbidden functions via `nm`, and a **sanitizer** pass; 18 in Python, for rank 03: your function is called, and what it returns is compared |
 | **Python** | 212 | 4–5 | oracle in separate processes; syntax via `ast.parse`, forbidden imports by structure |
 
 Each exercise has a statement and a reference solution, which you can ask to see

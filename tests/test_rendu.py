@@ -138,11 +138,13 @@ def test_next_salta_e_a_sessao_retoma(capsys, tmp_path, pasta):
 
 
 def test_o_rank_e_o_trilho_escolhem_o_conjunto(capsys, tmp_path, pasta):
+    _corre(capsys, tmp_path, pasta, "--rank", "4", "--status")
+    sessao = json.loads((pasta / ".sessao.json").read_text())
+    assert sessao["rank"] == "04" and sessao["actual"].startswith("exame/04")
+    #: The 03 has its exam in Python, and the training starts there too.
     _corre(capsys, tmp_path, pasta, "--rank", "3", "--status")
     sessao = json.loads((pasta / ".sessao.json").read_text())
-    assert sessao["rank"] == "03" and sessao["actual"].startswith("exame/03")
-    assert (pasta / "subject" / "get_next_line.h").is_file() \
-        or sessao["actual"] != "exame/031-broken_gnl"
+    assert sessao["rank"] == "03" and sessao["actual"].startswith("python/")
     _corre(capsys, tmp_path, pasta, "--track", "python", "--status")
     sessao = json.loads((pasta / ".sessao.json").read_text())
     assert sessao["actual"].startswith("python/")
@@ -163,9 +165,15 @@ def test_a_sessao_interactiva(capsys, tmp_path, pasta, monkeypatch):
 
 
 def test_o_broken_gnl_comeca_com_o_ficheiro_partido(capsys, tmp_path, pasta):
+    """Of whoever was at it, in C, when the rank became Python."""
+    _corre(capsys, tmp_path, pasta, "--rank", "4", "--status")
+    sessao = json.loads((pasta / ".sessao.json").read_text())
+    sessao.update(rank="03", actual="exame/031-broken_gnl")
+    (pasta / ".sessao.json").write_text(json.dumps(sessao))
     _corre(capsys, tmp_path, pasta, "--rank", "3", "--status")
     sessao = json.loads((pasta / ".sessao.json").read_text())
     assert sessao["actual"] == "exame/031-broken_gnl"
+    assert (pasta / "subject" / "get_next_line.h").is_file()
     alvo = pasta / "rendu" / "broken_gnl" / "broken_gnl.c"
     partido = alvo.read_text()
     assert "BROKEN_GNL" in partido
