@@ -86,8 +86,9 @@ jobs:
         if: failure()
         run: |
           touch "$RUNNER_TEMP/suite.txt"
-          grep -E '^(FAILED|ERROR) ' "$RUNNER_TEMP/suite.txt" | head -10 \
-            | sed 's/^/::error::/'
+          { grep -E '^(FAILED|ERROR) ' "$RUNNER_TEMP/suite.txt" | head -20
+            grep -E '^E  ' "$RUNNER_TEMP/suite.txt" | head -40
+          } | sed 's/%/%25/g; 1s/^/::error::/' | sed -z 's/\n/%0A/g'
 
       - uses: actions/upload-artifact@v4
         if: always()   # a part cut in the middle says so in its record
@@ -173,8 +174,9 @@ jobs:
         if: failure()
         run: |
           touch "$RUNNER_TEMP/suite.txt"
-          grep -E '^(FAILED|ERROR) ' "$RUNNER_TEMP/suite.txt" | head -10 \
-            | sed 's/^/::error::/'
+          { grep -E '^(FAILED|ERROR) ' "$RUNNER_TEMP/suite.txt" | head -20
+            grep -E '^E  ' "$RUNNER_TEMP/suite.txt" | head -40
+          } | sed 's/%/%25/g; 1s/^/::error::/' | sed -z 's/\n/%0A/g'
 
   ruff:
     name: ruff

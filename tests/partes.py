@@ -116,7 +116,8 @@ class Parte:
 def corre(a: argparse.Namespace) -> int:
     #: As `python3 -m pytest` does, or a test could find another path.
     sys.path[0:0] = [str(Path.cwd())]
-    return int(pytest.main(["-rs", *a.resto],
+    #: `-rs` alone would take the failures out of the summary CI reads.
+    return int(pytest.main(["-rsfE", *a.resto],
                            plugins=[Parte(a.sitio, a.parte, a.partes,
                                           a.registo)]))
 
