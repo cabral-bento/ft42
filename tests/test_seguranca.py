@@ -172,21 +172,27 @@ def test_torna_visivel_escapa_o_controlo_mantem_o_resto():
     assert torna_visivel("acentuação é ✔") == "acentuação é ✔"
 
 
-def test_evidencia_hostil_nao_chega_crua_ao_terminal():
+@pytest.mark.parametrize("target, call", [
+    ("python/001", ""), ("shell/001", ""),
+    ("shell/001", "bash ./x.sh \x1b]0;DONO\x07\r"),
+    ("shell/001", "bash ./x.sh \x1b[2J" + "y" * 100),
+    ("python/001", "f('\x1b]0;DONO\x07\r')")])
+def test_evidencia_hostil_nao_chega_crua_ao_terminal(target, call):
     """A finding whose evidence carries `\\x1b]0;…`, `\\x1b[2J` and `\\r` is
     drawn without those raw sequences — the evaluator's terminal is not
     manipulated."""
     from ft42.ui import screens
     from ft42.ui.screen import Canvas, Palette
-    from ft42.core.verdict import Fault, Finding, Severity
+    from ft42.core.verdict import CHAMADA, Fault, Finding, Severity
 
-    ataque = ("esperado:\n  ola\n--- obtido:\n"
+    ataque = (f"{CHAMADA}{call}\n\n" if call else "") + ("esperado:\n  ola\n--- obtido:\n"
               "\x1b]0;DONO\x07\x1b[2Jpwned\r  ")
     achado = Finding(severity=Severity.FAIL, title="saída \x1b[31mdiferente",
                      fault=Fault.STUDENT, evidence=ataque)
 
     class _Rel:
         resolvido = False
+        target = ""
         passed_cases = total_cases = 0
 
         def sorted_findings(self):
@@ -195,8 +201,12 @@ def test_evidencia_hostil_nao_chega_crua_ao_terminal():
     class _Ctx:
         palette = Palette(enabled=False)
 
+    relatorio = _Rel()
+    relatorio.target = target
     canvas = Canvas(palette=Palette(enabled=False), width=80)
-    screens._draw_report(_Ctx(), canvas, _Rel())
+    #: As `--grade` draws it, and as the screen does, under the card.
+    screens._draw_report(_Ctx(), canvas, relatorio)
+    screens._draw_report(_Ctx(), canvas, relatorio, titulo=False)
     desenho = "\n".join(canvas.lines)
 
     assert "\x1b" not in desenho          # no raw ESC, not even in the title
