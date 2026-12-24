@@ -392,8 +392,10 @@ class Context:
 
     def parte(self, eid: str) -> tuple[str, ...]:
         """The exercises of the same part of the same theme, in order. Empty
-        for one that has no theme."""
-        return next((parte for temas in self._temas.values() for t in temas
+        for one that has no theme. As in the order, an id that is not loaded
+        is passed over."""
+        return next((tuple(i for i in parte if i in self.by_id)
+                     for temas in self._temas.values() for t in temas
                      if (parte := t.parte_de(eid))), ())
 
     def fila(self, rank: ranks.Rank) -> tuple[str, ...]:

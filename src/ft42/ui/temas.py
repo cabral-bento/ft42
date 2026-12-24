@@ -131,7 +131,7 @@ class UmTema(Track):
                  + ctx.t("tema.feitos")
             for nome, ids in (("tema.base", self.tema.base),
                               ("tema.fundo", self.tema.fundo))}
-        return [ctx.by_id[i] for i in self.tema.ids]
+        return [ctx.by_id[i] for i in self.tema.ids if i in ctx.by_id]
 
     def _grupo(self, e) -> str:
         return self.partes[self.tema.parte_de(e.id)]
