@@ -24,7 +24,7 @@ from ..core import jail, ranks
 from ..core.gravar import NaoSeLe, le, le_texto
 from ..core.idioma import L
 from ..core.trilhos import do_id
-from ..core.verdict import Report
+from ..core.verdict import Report, separa_chamada
 from ..prova import Prova, em_curso, por_nivel
 from . import keys, nav, terminal
 from .biblioteca import (  # noqa: F401  exported from here too
@@ -2130,8 +2130,13 @@ def _primeiro_erro(finding, largura: int) -> list[str]:
     """Where it went wrong, in two lines at most, for the top of the screen.
 
     The whole evidence is drawn below. Here goes the line that differs, the
-    compiler's error or the reason, whichever this finding has.
+    compiler's error or the reason, whichever this finding has. A call too long
+    for the title goes first, whole, and then the two values.
     """
+    chamada, resto = separa_chamada(finding.evidence)
+    if chamada:
+        return _a_chamada_e_o_resto(
+            chamada, dataclasses.replace(finding, evidence=resto), largura)
     prova = torna_visivel(finding.evidence)
     contexto, comparou, obtido = prova.partition("--- obtido:")
     if comparou:
@@ -2173,6 +2178,28 @@ def _primeiro_erro(finding, largura: int) -> list[str]:
     return porque
 
 
+def _a_chamada_e_o_resto(chamada: list[str], finding,
+                         largura: int) -> list[str]:
+    """Under each other, with the names on the left. The lines are already cut
+    where they can be copied: here they are only written."""
+    def bloco(nome: str, linhas: list[str]) -> list[str]:
+        return [truncate((nome if n == 0 else " " * len(nome)) + linha, largura)
+                for n, linha in enumerate(linhas)]
+
+    vistas = bloco(L("chamada  ", "call     ", "appel    "),
+                   torna_visivel("\n".join(chamada)).split("\n"))
+    quis, comparou, veio = torna_visivel(
+        finding.evidence.partition("esperado:")[2]).partition("--- obtido:")
+    if not comparou:
+        return vistas + _primeiro_erro(finding, largura)
+    vistas += bloco(L("esperado ", "expected ", "attendu  "),
+                    quis.strip("\n").split("\n")[:3])
+    vistas += bloco(L("obtido   ", "got      ", "obtenu   "),
+                    veio.strip("\n").split("\n")[:3])
+    return vistas + (_em_linhas(torna_visivel(finding.why), largura)
+                     if finding.why else [])
+
+
 def _draw_report(ctx, canvas: Canvas, report: Report,
                  titulo: bool = True) -> None:
     """The first finding, whole. Without `titulo`, the card is above: it has the
@@ -2192,6 +2219,8 @@ def _draw_report(ctx, canvas: Canvas, report: Report,
     for finding in report.sorted_findings():
         nome = torna_visivel(finding.title)
         cartao = [] if titulo else _primeiro_erro(finding, canvas.width - 3)
+        chamada, resto = separa_chamada(finding.evidence)
+        finding = dataclasses.replace(finding, evidence=resto)
 
         def dito(texto: str, no_cartao=" ".join(" ".join(cartao).split())
                  ) -> bool:
@@ -2212,6 +2241,11 @@ def _draw_report(ctx, canvas: Canvas, report: Report,
             for line in reflow(torna_visivel(finding.fix), canvas.width,
                                "    "):
                 canvas.raw(line)
+        if chamada and not cartao:
+            canvas.raw("    " + ctx.palette.grey(L("chamada:", "call:",
+                                                   "appel :")))
+            for line in torna_visivel("\n".join(chamada)).split("\n"):
+                canvas.raw("      " + line)
         if "--- obtido:" in finding.evidence:
             #: The evidence carries a program's output: the escape sequences are
             #: neutralized before going to the terminal (see V3).
@@ -2222,14 +2256,17 @@ def _draw_report(ctx, canvas: Canvas, report: Report,
             contexto, marca, resto = expected.partition("esperado:")
             if marca:
                 expected = resto
-                for line in reflow(contexto.strip(), canvas.width, "    "):
-                    canvas.raw(ctx.palette.grey(line))
+                if contexto.strip():
+                    for line in reflow(contexto.strip(), canvas.width, "    "):
+                        canvas.raw(ctx.palette.grey(line))
             um_so = [p.replace("esperado:", "").strip("\n") for p in
                      (expected, got)]
             if cartao and not any("\n" in p for p in um_so) and [
                     linha.split(maxsplit=1)[1:] for linha in cartao] == [
                     [p.strip()] for p in um_so]:
                 break  # one line each, and the two are in the card, whole
+            if chamada and cartao:
+                break  # the card has the call and the two values
             canvas.raw("    " + ctx.palette.grey(L("esperado:", "expected:",
                                                    "attendu :")))
             for line in expected.replace("esperado:", "").strip().splitlines()[:5]:
