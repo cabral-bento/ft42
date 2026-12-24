@@ -262,7 +262,8 @@ def nota(valor):
 """
 statement = """
 Define `class NotaInvalida(Exception)` e escreve `nota(valor)` que
-a levante quando o valor não estiver entre 0 e 20, inclusive.
+devolva o valor e levante `NotaInvalida` quando ele não estiver entre 0 e 20,
+inclusive.
 
 Lê um inteiro e imprime **duas linhas**: `NotaInvalida` ou `ok`, e a mensagem da
 excepção ou o valor.

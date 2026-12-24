@@ -74,6 +74,10 @@ documentation the program carries with it.
 result; a function that returns nothing says `-> None`. They are for the reader and
 for `mypy`: Python does not check them when the program runs.
 
+With a default value, the type comes before the `=`: `saudacao: str = "ola"`. In
+`*numeros: int`, `int` is the type of **each** argument. `list[int] | None` means
+"a list of integers or `None`".
+
 ## examples
 
     >>> def divide(a, b):

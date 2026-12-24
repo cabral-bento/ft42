@@ -75,6 +75,10 @@ pas un commentaire : c'est de la documentation que le programme emporte avec lui
 fonction qui ne renvoie rien écrit `-> None`. Elles servent au lecteur et à `mypy` :
 Python ne les vérifie pas quand le programme tourne.
 
+Avec une valeur par défaut, le type vient avant le `=` : `saudacao: str = "ola"`.
+Dans `*numeros: int`, `int` est le type de **chaque** argument. `list[int] | None`
+veut dire « une liste d'entiers ou `None` ».
+
 ## exemples
 
     >>> def divide(a, b):

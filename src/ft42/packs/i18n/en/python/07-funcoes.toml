@@ -154,7 +154,7 @@ id = "python/144"
 title = '''Documenting the function'''
 statement = '''
 Write `area(lado)` that returns the square of the side, with a one-line docstring
-saying `Area de um quadrado.`
+saying `Area de um quadrado.`, with the quotes on the same line as the text.
 
 Print **two lines**: the result of `area(3)` and the function's docstring.'''
 hints = ['''The docstring is the **first** thing in the body, between triple quotes.''', '''It is stored in `area.__doc__`.''', '''`print(area.__doc__)`.''']

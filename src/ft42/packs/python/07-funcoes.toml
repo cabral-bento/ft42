@@ -495,7 +495,8 @@ allowed_imports = []
 signature = "def area(lado):"
 statement = """
 Escreve `area(lado)` que devolva o quadrado do lado, com uma
-docstring de uma linha a dizer `Area de um quadrado.`
+docstring de uma linha a dizer `Area de um quadrado.`, com as aspas na mesma
+linha do texto.
 
 Imprime **duas linhas**: o resultado de `area(3)` e a docstring da função."""
 solution = """
@@ -673,7 +674,7 @@ filename = "funcao-valor.py"
 requires = ["python-funcoes", "python-compreensoes"]
 teaches = ["python-funcoes"]
 allowed_imports = []
-signature = "def aplicar(funcao, dados):"
+signature = "def aplicar(funcao, dados) -> list:"
 statement = """
 Escreve `aplicar(funcao, dados)` que devolva a lista com a função
 aplicada a cada elemento. Imprime **duas linhas**: `aplicar` com `abs` sobre
@@ -794,7 +795,7 @@ level = 4
 filename = "decorador.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
-allowed_imports = []
+allowed_imports = ["functools"]
 signature = """
 def duplicado(funcao):
 def cinco():

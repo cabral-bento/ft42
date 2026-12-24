@@ -21,7 +21,8 @@ class Ponto:
 """
 statement = """
 Define `class Ponto` com um `__init__(self, x, y)` que guarde os
-dois valores. Cria `Ponto(1, 2)` e imprime **duas linhas**: o `x` e o `y`."""
+dois valores nos atributos `x` e `y`. Cria `Ponto(1, 2)` e imprime **duas
+linhas**: o `x` e o `y`."""
 solution = """
 class Ponto:
     def __init__(self, x: int, y: int) -> None:
@@ -307,6 +308,8 @@ class PontoIgual:
         self.y = y
 
     def __eq__(self, outro: object) -> bool:
+        if not isinstance(outro, PontoIgual):
+            return NotImplemented
         return (self.x, self.y) == (outro.x, outro.y)
 
 
@@ -325,6 +328,9 @@ porque a `list` define `__eq__`; a tua classe não define nada até tu o fazeres
 
 Comparar tuplos — `(self.x, self.y) == (outro.x, outro.y)` — é o idioma: compara
 campo a campo e é uma linha, independentemente de quantos campos haja.
+
+O `return NotImplemented` diz ao Python «não sei comparar com isso»: assim,
+`PontoIgual(1, 2) == 3` dá `False` em vez de rebentar à procura de `outro.x`.
 
 E se definires `__eq__`, o objecto deixa de poder ser chave de dicionário até
 definires também `__hash__`. É uma regra da linguagem: coisas iguais têm de ter
@@ -450,6 +456,9 @@ O `for` pede `__iter__` ao objecto, e o que recebe tem de saber
 responder a `next()`. Delegar no `iter()` da lista é a forma mais curta e
 honesta: nada se reimplementa.
 
+O tipo do resultado é `Iterator[str]`: um iterador de textos. O `Iterator` vem do
+módulo `typing` e serve só para a anotação.
+
 É o que faz a tua classe funcionar com tudo o que percorre colecções —
 `list()`, `sum()`, `max()`, `in`, compreensões, desempacotamento. Um método, e a
 linguagem inteira passa a saber trabalhar com ela."""
@@ -489,7 +498,7 @@ class Rectangulo:
 statement = """
 Define `class Rectangulo`, que se cria com
 `Rectangulo(largura, altura)` e guarda os dois em `largura` e `altura`, e uma
-`@property area` que devolva o produto. Lê dois inteiros e imprime a área —
+`@property area` que devolva o produto: se a `largura` mudar, a `area` muda. Lê dois inteiros e imprime a área —
 acedendo a `r.area` **sem** parêntesis."""
 solution = """
 class Rectangulo:
@@ -537,6 +546,10 @@ call = "isinstance(Rectangulo.area, property)"
 [[exercise.case]]
 setup = "r = Rectangulo(3, 4)"
 call = "[r.largura, r.altura]"
+
+[[exercise.case]]
+setup = "r = Rectangulo(3, 4)\nr.largura = 10"
+call = "r.area"
 
 [[exercise.case]]
 setup = "a = Rectangulo(2, 3)\nb = Rectangulo(4, 5)"
@@ -715,7 +728,7 @@ level = 4
 filename = "composicao.py"
 requires = ["python-classes", "python-colecoes"]
 teaches = ["python-classes"]
-allowed_imports = []
+allowed_imports = ["dataclasses"]
 signature = """
 class Aluno:
     def __init__(self, nome, nota):
@@ -728,7 +741,7 @@ statement = """
 Define `class Aluno` com `nome` e `nota`, que se cria com
 `Aluno(nome, nota)`, e `class Turma`, que se cria com `Turma(alunos)`: recebe a
 **lista** de alunos e tem um método `media(self)`, que devolve a média das notas,
-e um `__len__`, que devolve o número de alunos.
+sem a arredondar, e um `__len__`, que devolve o número de alunos.
 
 Cria uma turma com `ana` (15) e `bo` (10) e imprime **duas linhas**: o número de
 alunos e a média com uma casa decimal."""
@@ -784,6 +797,9 @@ call = "Turma([Aluno(\"ana\", 15), Aluno(\"bo\", 10)]).media()"
 [[exercise.case]]
 call = "Turma([Aluno(\"ana\", n), Aluno(\"bo\", 10)]).media()"
 each = "n in range(21)"
+
+[[exercise.case]]
+call = "Turma([Aluno(\"ana\", 10), Aluno(\"bo\", 10), Aluno(\"cid\", 11)]).media()"
 
 [[exercise.case]]
 call = "Turma([Aluno(\"eva\", 9)]).media()"
@@ -872,7 +888,7 @@ level = 4
 filename = "ordenar-objectos.py"
 requires = ["python-classes", "python-compreensoes"]
 teaches = ["python-classes"]
-allowed_imports = []
+allowed_imports = ["dataclasses"]
 signature = """
 class Aluno:
     def __init__(self, nome, nota):

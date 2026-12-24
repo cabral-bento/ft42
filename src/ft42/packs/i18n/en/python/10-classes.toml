@@ -4,8 +4,8 @@
 id = "python/179"
 title = '''The first class'''
 statement = '''
-Define `class Ponto` with an `__init__(self, x, y)` that stores both values.
-Create `Ponto(1, 2)` and print **two lines**: `x` and `y`.'''
+Define `class Ponto` with an `__init__(self, x, y)` that stores both values in
+the attributes `x` and `y`. Create `Ponto(1, 2)` and print **two lines**: `x` and `y`.'''
 hints = ['''The constructor is called `__init__` and the first parameter is `self`.''', '''Attributes are created by writing to them: `self.x = x`.''', '''Then, `p = Ponto(1, 2)` and you read with `p.x`.''']
 explanation = '''
 `__init__` is not the constructor that allocates — it is what **initialises** the
@@ -94,6 +94,9 @@ the same object in memory. Two lists with the same content are equal because
 Comparing tuples — `(self.x, self.y) == (outro.x, outro.y)` — is the idiom: it
 compares field by field and is one line, however many fields there are.
 
+`return NotImplemented` tells Python "I cannot compare with that": this way,
+`PontoIgual(1, 2) == 3` gives `False` instead of crashing looking for `outro.x`.
+
 And if you define `__eq__`, the object can no longer be a dictionary key until you
 also define `__hash__`. It is a language rule: equal things must have the same
 hash.'''
@@ -128,6 +131,9 @@ explanation = '''
 answer `next()`. Delegating to the list's `iter()` is the shortest and most honest
 way: nothing is reimplemented.
 
+The type of the result is `Iterator[str]`: an iterator of strings. `Iterator` comes
+from the `typing` module and is only there for the annotation.
+
 It is what makes your class work with everything that goes through collections —
 `list()`, `sum()`, `max()`, `in`, comprehensions, unpacking. One method, and the
 whole language knows how to work with it.'''
@@ -138,7 +144,7 @@ title = '''A computed attribute'''
 statement = '''
 Define `class Rectangulo`, created with `Rectangulo(largura, altura)` and keeping
 both in `largura` and `altura`, and a `@property area` that
-returns the product. Read two integers and print the area — accessing `r.area`
+returns the product: if `largura` changes, `area` changes. Read two integers and print the area — accessing `r.area`
 **without** parentheses.'''
 hints = ['''`@property` goes on the line before the `def`.''', '''The method receives `self` and returns the value.''', '''You access it as an attribute: `r.area`, without `()`.''']
 explanation = '''
@@ -203,8 +209,8 @@ title = '''Composition: having, instead of being'''
 statement = '''
 Define `class Aluno` with `nome` and `nota`, created with `Aluno(nome, nota)`, and
 `class Turma`, created with `Turma(alunos)`: it receives the **list** of students
-and has a method `media(self)`, which returns the average of the grades, and a
-`__len__`, which returns the number of students.
+and has a method `media(self)`, which returns the average of the grades, without
+rounding it, and a `__len__`, which returns the number of students.
 
 Create a class with `ana` (15) and `bo` (10) and print **two lines**: the number of
 students and the average with one decimal place.'''

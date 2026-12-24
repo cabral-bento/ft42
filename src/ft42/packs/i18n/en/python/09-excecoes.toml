@@ -90,8 +90,8 @@ same type, and sometimes that is exactly what you want.'''
 id = "python/170"
 title = '''An exception of your own'''
 statement = '''
-Define `class NotaInvalida(Exception)` and write `nota(valor)` that raises it when
-the value is not between 0 and 20, inclusive.
+Define `class NotaInvalida(Exception)` and write `nota(valor)` that returns
+the value and raises `NotaInvalida` when it is not between 0 and 20, inclusive.
 
 Read an integer and print **two lines**: `NotaInvalida` or `ok`, and the
 exception's message or the value.

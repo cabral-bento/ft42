@@ -184,7 +184,9 @@ files = { "notas.txt" = "12\n" }    # only this case; `given` is for all
 
 From `python/136` on, the first lesson on functions, every solution annotates its
 parameters and what it returns; before it, none does. A test checks the first
-part. `Callable` and `Iterator` come from `typing`, which is always allowed.
+part. `Callable` and `Iterator` come from `typing`, which is always allowed;
+so are `collections.abc` and, in `python/`, `sys`. Any other module that a right
+answer would use goes in `allowed_imports`.
 
 An exercise that reads a given file has a second case with other `files`, or the
 output copied from the first one passes.

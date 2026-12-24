@@ -71,6 +71,10 @@ documentação que o programa carrega consigo.
 não devolve nada escreve `-> None`. São para quem lê e para o `mypy`: o Python não
 as verifica quando o programa corre.
 
+Com valor por omissão, o tipo vem antes do `=`: `saudacao: str = "ola"`. Em
+`*numeros: int`, o `int` é o tipo de **cada** argumento. `list[int] | None` quer
+dizer «uma lista de inteiros ou `None`».
+
 ## exemplos
 
     >>> def divide(a, b):

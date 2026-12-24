@@ -15,7 +15,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from ft42.core import traducao  # noqa: E402
 from ft42.core.pyex import PyExercise, PyRunner, load_py_pack  # noqa: E402
+from ft42.core.verdict import Severity  # noqa: E402
 
 TODOS = load_py_pack()
 PACK = {e.id[7:]: e for e in TODOS if e.id.startswith("python/")}
@@ -402,9 +404,7 @@ print(r.area)
 """, """
 class Rectangulo:
     def __init__(self, largura, altura):
-        self._l, self._a = largura, altura
-    largura = property(lambda self: self._l)
-    altura = property(lambda self: self._a)
+        vars(self).update(largura=largura, altura=altura)
     area = property(lambda self: self.largura * self.altura)
 print(Rectangulo(int(input()), int(input())).area)
 """],
@@ -481,14 +481,14 @@ class Turma:
     def junta(self, aluno):
         self.alunos.append(aluno)
     def media(self):
-        return round(sum(a.nota for a in self.alunos) / len(self), 1)
+        return sum(a.nota / len(self) for a in self.alunos)
     def __len__(self):
         return sum(1 for _ in self.alunos)
 t = Turma()
 t.junta(Aluno("ana", 15))
 t.junta(Aluno("bo", 10))
 print(len(t))
-print(t.media())
+print(round(t.media(), 1))
 """],
     "190": ["""
 import dataclasses
@@ -622,7 +622,11 @@ TROCAS = {
     "147": [("[funcao(x) for x in dados]", "[abs(x) for x in dados]"),
             ("[funcao(x) for x in dados]", "funcao(dados)"),
             ("[funcao(x) for x in dados]",
-             '{abs: [1, 2, 3], str: ["1", "2"]}.get(funcao)')],
+             '{abs: [1, 2, 3], str: ["1", "2"]}.get(funcao)'),
+            ("[funcao(x) for x in dados]\n\n\nprint(aplicar(abs, [-1, 2, -3]))\n"
+             "print(aplicar(str, [1, 2]))",
+             "map(funcao, dados)\n\n\nprint(list(aplicar(abs, [-1, 2, -3])))\n"
+             "print(list(aplicar(str, [1, 2])))")],
     "149": [("funcao(*args, **kwargs) * 2", "10"),
             ("*args: object, **kwargs: object", ""),
             ("return embrulho", "return embrulho()")],
@@ -654,7 +658,12 @@ TROCAS = {
             ("self.alunos = alunos", "self.alunos = iter(alunos)")],
     "186": [("    @property\n", ""),
             ("self.largura * self.altura", "self.largura + self.altura"),
-            ("self.largura * self.altura", "{3: 12, 1: 1}.get(self.largura)")],
+            ("self.largura * self.altura", "{3: 12, 1: 1}.get(self.largura)"),
+            ("self.altura = altura\n\n    @property\n    def area(self) -> int:\n"
+             "        return self.largura * self.altura",
+             "self.altura = altura\n        self.feita = largura * altura\n\n"
+             "    @property\n    def area(self) -> int:\n"
+             "        return self.feita")],
     "187": [("Cao(Animal):", "Cao:\n    def __init__(self, nome):\n"
              "        self.nome = nome\n"),
             ('"woof"', 'print("woof")'), ("self.nome = nome", 'self.nome = "rex"')],
@@ -663,7 +672,10 @@ TROCAS = {
             ("Circulo(Ponto)", "Circulo"), ("self.raio = raio", "self.raio = 5")],
     "189": [("/ len(self.alunos)", "/ 2"), ("/ len(self.alunos)", "// len(self.alunos)"),
             ("return len(self.alunos)", "return 2"),
-            ("self.alunos", "Turma.alunos")],
+            ("self.alunos", "Turma.alunos"),
+            ("return sum(a.nota for a in self.alunos) / len(self.alunos)",
+             "return round(sum(a.nota for a in self.alunos)"
+             " / len(self.alunos), 1)")],
     "190": [("valor: int = 0", "valor: int"), ("@dataclass", "@dataclass(eq=False)"),
             ("valor: int = 0", "valor = 0")],
     "191": [("self.nota = nota", "self.valor = nota"),
@@ -721,6 +733,122 @@ def test_pass_e_so_a_saida_chumbam(eid, tmp_path):
              "print([s for (i, _), s in T.items() if i == le][0], end='')\n")
     r = corrige(ex, copia)
     assert not r.ok and "Falta" in r.findings[0].title, r.findings
+
+
+# -- what the statement has to say, because the cases ask for it ----------
+
+REGRAS = {
+    "144": ("com as aspas na mesma linha do texto",
+            "with the quotes on the same line as the text"),
+    "170": ("escreve `nota(valor)` que devolva o valor e levante `NotaInvalida`",
+            "write `nota(valor)` that returns the value and raises `NotaInvalida`"),
+    "179": ("guarde os dois valores nos atributos `x` e `y`",
+            "stores both values in the attributes `x` and `y`"),
+    "186": ("se a `largura` mudar, a `area` muda",
+            "if `largura` changes, `area` changes"),
+    "189": ("devolve a média das notas, sem a arredondar",
+            "returns the average of the grades, without rounding it"),
+}
+
+
+@pytest.mark.parametrize("eid", REGRAS)
+def test_o_enunciado_diz_o_que_os_casos_pedem(eid):
+    for lang, regra in zip(("pt", "en"), REGRAS[eid]):
+        dito = traducao.localiza(PACK[eid], lang).statement.replace("**", "")
+        assert regra in " ".join(dito.split()), (lang, dito)
+
+
+# -- imports that solve nothing -------------------------------------------
+
+@pytest.mark.parametrize("linha", [
+    "from collections.abc import Callable",
+    "from collections import abc",
+    "import collections.abc as cabc",
+    "import collections.abc\nf: collections.abc.Callable = abs",
+    "import sys",
+])
+def test_anotar_e_ler_do_stdin_e_sempre_permitido(linha):
+    ex = PACK["136"]
+    assert ex.allowed_imports == ()
+    assert corrige(ex, f"{linha}\n{ex.solution}").resolvido
+
+
+@pytest.mark.parametrize("linha", [
+    "from collections import Counter",
+    "import collections",
+    "import collections.abc\nc = collections.Counter",
+    "import collections.abc\nc = vars(collections)",
+    "from collections import abc, Counter",
+    "from collections.abc import Callable\nimport collections",
+    "from collections.abc import Callable\nfrom typing import Counter",
+    'm = __import__("collections.abc")',
+    "import statistics",
+])
+def test_o_resto_de_collections_nao(linha):
+    r = corrige(PACK["136"], f"{linha}\n{PACK['136'].solution}")
+    assert not r.ok and r.findings[0].severity is Severity.BLOCKER
+
+
+def test_nos_exames_o_sys_continua_a_chumbar():
+    """Their statement says there are no imports."""
+    from ft42.core import exames
+    ex = next(e for e in exames.load_exames_py())
+    assert not corrige(ex, "import sys\n" + ex.solution).ok
+
+
+@pytest.mark.parametrize("eid, codigo", [
+    ("149", """
+from functools import wraps
+def duplicado(funcao):
+    @wraps(funcao)
+    def dentro(*args, **kwargs):
+        return funcao(*args, **kwargs) * 2
+    return dentro
+@duplicado
+def cinco():
+    return 5
+print(cinco())
+"""),
+    ("189", """
+from dataclasses import dataclass
+@dataclass
+class Aluno:
+    nome: str
+    nota: int
+@dataclass
+class Turma:
+    alunos: list
+    def media(self):
+        return sum(a.nota for a in self.alunos) / len(self.alunos)
+    def __len__(self):
+        return len(self.alunos)
+t = Turma([Aluno("ana", 15), Aluno("bo", 10)])
+print(len(t), f"{t.media():.1f}", sep="\\n")
+"""),
+    ("191", """
+import sys
+from dataclasses import dataclass
+@dataclass
+class Aluno:
+    nome: str
+    nota: int
+alunos = [Aluno(n, int(v)) for n, v in (l.split(",") for l in sys.stdin)]
+for a in sorted(alunos, key=lambda a: (-a.nota, a.nome)):
+    print(a.nome, a.nota)
+"""),
+])
+def test_a_forma_da_biblioteca_padrao_passa(eid, codigo):
+    r = corrige(PACK[eid], codigo)
+    assert r.resolvido, r.findings
+
+
+def test_o_eq_da_referencia_nao_rebenta_com_outra_coisa():
+    ex = PACK["183"]
+    assert "return NotImplemented" in ex.solution
+    sem = ex.solution.replace("""        if not isinstance(outro, PontoIgual):
+            return NotImplemented
+""", "")
+    assert sem != ex.solution and corrige(ex, sem).resolvido
 
 
 # -- a file that changes from case to case --------------------------------

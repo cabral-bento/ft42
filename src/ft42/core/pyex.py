@@ -258,6 +258,41 @@ def imported_modules(source: str) -> set[str]:
 #: Always allowed: they are for writing annotations, and solve no exercise.
 SEMPRE = frozenset({"__future__", "typing"})
 
+
+def so_collections_abc(source: str) -> bool:
+    """Whether all it takes from `collections` is `collections.abc`, which is
+    for annotations (`Callable`, `Iterator`), like `typing`.
+
+    `import collections.abc` also hands over `collections.Counter`: it only
+    counts if every use of the name `collections` is `collections.abc`.
+    """
+    try:
+        nos = list(ast.walk(_le(source)))
+    except (SyntaxError, ValueError):
+        return False
+    nomes = abc = 0
+    for no in nos:
+        if isinstance(no, ast.Import):
+            if any(a.name.split(".")[0] == "collections"
+                   and a.name != "collections.abc" for a in no.names):
+                return False
+        elif isinstance(no, ast.ImportFrom):
+            if no.module == "collections" and not no.level and any(
+                    a.name != "abc" for a in no.names):
+                return False
+        elif isinstance(no, ast.Call):
+            if (isinstance(no.func, ast.Name) and no.func.id == "__import__"
+                    and no.args and isinstance(no.args[0], ast.Constant)
+                    and str(no.args[0].value).startswith("collections")):
+                return False
+        elif isinstance(no, ast.Attribute):
+            abc += (no.attr == "abc" and isinstance(no.value, ast.Name)
+                    and no.value.id == "collections")
+        elif isinstance(no, ast.Name):
+            nomes += no.id == "collections"
+    return nomes == abc
+
+
 #: What `typing` hands over from another module. The first six are the
 #: `collections` classes themselves: `typing.Counter("aab")` counts. The others
 #: are the modules `typing.py` imports, in any Python from 3.10 on: the one that
@@ -515,7 +550,14 @@ class PyRunner:
         #: What the reference itself imports is always allowed: if the solution
         #: needs `sys`, requiring the student not to use it is requiring the impossible.
         permitido = set(ex.allowed_imports) | imported_modules(ex.solution)
-        return (imported_modules(answer) - permitido - SEMPRE) | {
+        #: `sys.stdin` is another way to read the input. The statements of the
+        #: exams say there are no imports.
+        if ex.id.startswith("python/"):
+            permitido.add("sys")
+        vindos = imported_modules(answer) - permitido - SEMPRE
+        if "collections" in vindos and so_collections_abc(answer):
+            vindos.remove("collections")
+        return vindos | {
             f"typing.{nome}" for nome in portas_do_typing(answer, permitido)}
 
     def _compare(self, answer: str, report: Report) -> Report:
