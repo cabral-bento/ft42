@@ -4,7 +4,7 @@
 id = "shell/176"
 title = '''Stopping at the first error'''
 statement = '''
-**Create `parar.sh` with `set -e`, which tries `cd /nao-existe` (with errors
+**Create `parar.sh`, in `bash`, with `set -e`, which tries `cd /nao-existe` (with errors
 silenced), and prints `continuei` afterwards. Run it (it will fail) and print
 the code it exited with.**
 
@@ -29,7 +29,7 @@ cases = ['''stops at the cd''']
 id = "shell/177"
 title = '''Refusing empty variables'''
 statement = '''
-**Create `seguro.sh` with `set -u` that tries to print `$NAO_DEFINIDA` (with
+**Create `seguro.sh`, in `bash`, with `set -u` that tries to print `$NAO_DEFINIDA` (with
 errors silenced) and then `cheguei`. Run it and print the code.**
 
 With `set -u`, the script stops before `cheguei`.'''
@@ -425,7 +425,7 @@ cases = ['''four files''']
 id = "shell/194"
 title = '''A mandatory variable'''
 statement = '''
-**Create `precisa.sh` that requires the environment variable `DESTINO` with
+**Create `precisa.sh`, in `bash`, that requires the environment variable `DESTINO` with
 `: "${DESTINO:?falta o DESTINO}"` and prints `destino: $DESTINO`. Run it
 twice**: once without the variable (with errors silenced) and once with
 `DESTINO=/tmp`.

@@ -16,7 +16,7 @@ level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-guiao"]
 statement = """
-**Cria `parar.sh` com `set -e`, que tente `cd /nao-existe` (com os
+**Cria, em `bash`, `parar.sh` com `set -e`, que tente `cd /nao-existe` (com os
 erros calados), e imprima `continuei` depois. Corre-o (vai falhar) e imprime o
 código com que saiu.**
 
@@ -52,8 +52,7 @@ permite `if ! comando; then` continuar a funcionar.
 """
 [[exercise.case]]
 name = "para no cd"
-#  The code is 1 in `bash` and 2 in `sh`, and either is right.
-compare = ["status", "tree"]
+compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./parar.sh || echo falhou",
   "grep -qE '(set|#!).*(-[A-Za-z]*e|errexit)' parar.sh && echo tem",
@@ -66,7 +65,7 @@ level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-robusto"]
 statement = """
-**Cria `seguro.sh` com `set -u` que tente imprimir `$NAO_DEFINIDA`
+**Cria, em `bash`, `seguro.sh` com `set -u` que tente imprimir `$NAO_DEFINIDA`
 (com os erros calados) e depois `cheguei`. Corre-o e imprime o código.**
 
 Com o `set -u`, o guião pára antes do `cheguei`.
@@ -101,8 +100,7 @@ variável pode legitimamente não existir, diz-se:
 """
 [[exercise.case]]
 name = "para na variavel"
-#  The code is 1 in `bash` and 2 in `sh`, and either is right.
-compare = ["status", "tree"]
+compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./seguro.sh 2>/dev/null || echo falhou",
   "grep -qE '(set|#!).*(-[A-Za-z]*u|nounset)' seguro.sh && echo tem",
@@ -792,7 +790,7 @@ level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-robusto"]
 statement = """
-**Cria `precisa.sh` que exija a variável de ambiente `DESTINO` com
+**Cria, em `bash`, `precisa.sh` que exija a variável de ambiente `DESTINO` com
 `: \"${DESTINO:?falta o DESTINO}\"` e imprima `destino: $DESTINO`. Corre-o duas
 vezes**: uma sem a variável (com os erros calados) e outra com
 `DESTINO=/tmp`.

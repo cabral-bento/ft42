@@ -169,7 +169,7 @@ OUTRAS_CERTAS = [
                   "trap 'rm -f temporario.txt' EXIT\n> temporario.txt\n"
                   "echo a trabalhar", "bash limpar.sh; echo limpo")),
     ("176", guiao("parar.sh", "#!/bin/sh\nset -e\ncd /nao-existe 2>/dev/null\n"
-                  "echo continuei", "sh parar.sh; echo $?")),
+                  "echo continuei", "bash parar.sh; echo $?")),
     ("176", guiao("parar.sh", "set -e\ntrap 'exit 1' EXIT\n"
                   "cd /nao-existe 2>/dev/null\necho continuei",
                   "bash parar.sh; echo $?")),
@@ -188,7 +188,7 @@ OUTRAS_CERTAS = [
                   "> $f.txt\necho a meio\nexit 1", "bash falha-limpa.sh; "
                   "echo $?; echo limpo")),
     ("177", guiao("seguro.sh", "#!/bin/sh\nset -u\necho \"$NAO_DEFINIDA\"\n"
-                  "echo cheguei", "sh seguro.sh 2>/dev/null; echo $?")),
+                  "echo cheguei", "bash seguro.sh 2>/dev/null; echo $?")),
 ]
 
 #: Wrong, and passed: they only work with the values of the statement.
@@ -218,6 +218,16 @@ OUTRAS_ERRADAS = [
     ("200", guiao("doctor.sh", "echo ok: Makefile; echo falta: author\n"
                   "[ -e *.o ] && echo falta: .o || echo ok: .o\n"
                   "echo problemas: 1; exit 1", "bash doctor.sh; echo $?")),
+]
+
+#: The script is right, and the code it left with is never printed.
+SEM_O_CODIGO = [
+    ("176", guiao("parar.sh", "set -e\ncd /nao-existe 2>/dev/null\n"
+                  "echo continuei", "true")),
+    ("176", guiao("parar.sh", "set -e\ncd /nao-existe 2>/dev/null\n"
+                  "echo continuei", "bash parar.sh; true; echo $?")),
+    ("177", guiao("seguro.sh", "set -u\necho \"$NAO_DEFINIDA\"\n"
+                  "echo cheguei", "bash seguro.sh 2>/dev/null; echo 0")),
 ]
 
 PACK = {e.id.split("/")[1]: e for e in load_shell_pack()}
@@ -273,6 +283,12 @@ def test_nem_um_guiao_que_so_sabe_o_exemplo(numero, resposta):
     relatorio = ShellRunner(PACK[numero]).check(resposta)
     assert relatorio.outcome is Outcome.FAILS
     assert separa_chamada(relatorio.findings[0].evidence)[0]
+
+
+@pytest.mark.parametrize("numero, resposta", SEM_O_CODIGO,
+                         ids=lambda x: x[:3])
+def test_o_codigo_tem_de_ser_impresso(numero, resposta):
+    assert ShellRunner(PACK[numero]).check(resposta).outcome is Outcome.FAILS
 
 
 @pytest.mark.parametrize("numero", CERTAS)
