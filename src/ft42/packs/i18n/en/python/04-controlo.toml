@@ -315,13 +315,16 @@ the test case nobody writes and that always happens.'''
 id = "python/078"
 title = '''Transposing a matrix'''
 statement = '''
-Start from `m = [[1, 2, 3], [4, 5, 6]]`, which has 2 rows and 3 columns. Print the
-transpose — 3 rows and 2 columns — one row per line, with the values separated by
-spaces.
+Read a matrix: lines with integers separated by spaces, all with the same number of
+them, until the end of the input. Print the transpose, one row per line, with the
+values separated by spaces. With 2 rows and 3 columns, 3 rows and 2 columns come
+out:
 
-    1 4
-    2 5
-    3 6
+    1 2 3
+    4 5 6
+    -> 1 4
+       2 5
+       3 6
 
 With two loops and indices.'''
 hints = ['''Row `j` of the transpose is column `j` of the original.''', '''The outer loop walks the columns, the inner one the rows.''', '''The element is `m[i][j]`, with `i` varying inside.''']
@@ -330,13 +333,12 @@ Transposing is swapping the roles of the two indices, and it is the exercise tha
 forces you to be clear about which is which: `m[i][j]` is row `i`, column `j`,
 and no symmetry will save whoever swaps them.
 
-In C, with `int m[2][3]`, swapping the indices reads valid memory and gives a
-wrong result with no warning. Here, `m[2]` would give `IndexError` — the error
-shows up where it was made.
+In C, with `int m[2][3]`, `m[2]` is already outside the matrix, and reading it can
+give a wrong result with no warning. Here, with the matrix of the example, `m[2]`
+gives `IndexError` — the error shows up where it was made.
 
 With comprehensions and `zip`, this is one line: `list(zip(*m))`. It is left for
 the next concept.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/079"

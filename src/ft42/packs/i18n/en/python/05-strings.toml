@@ -300,8 +300,12 @@ Start from this text:
 
     texto = "um\ndois\ntres"
 
-Print **two lines**: how many lines it has, and the list of lines as Python shows
-it.'''
+Read a line and add it to the end of the text, as a fourth line. Then print **two
+lines**: how many lines the text has, and the list of lines as Python shows it.
+
+    quatro
+    -> 4
+       ['um', 'dois', 'tres', 'quatro']'''
 hints = ['''`\n` inside a text is a newline, not two characters.''', '''`splitlines()` splits at the newlines.''', '''`print(len(linhas))` and `print(linhas)`.''']
 explanation = '''
 `splitlines()` differs from `split("\n")` in a point that matters: a text that
@@ -310,7 +314,6 @@ ends in a newline gives a list **without** the final empty field.
 
 Since almost every file ends in a newline, it is the difference between processing
 the lines that exist and processing one extra empty line.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/107"

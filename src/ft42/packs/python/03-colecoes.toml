@@ -655,13 +655,21 @@ requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
 allowed_imports = []
 statement = """
-Parte de `idades = {\"ana\": 30, \"bo\": 25}` e imprime **três
-linhas**: a idade da `ana`, o dicionário depois de acrescentar `cid` com 40, e
-quantas pessoas tem."""
+Parte de `idades = {\"ana\": 30, \"bo\": 25}`. Lê duas linhas, um nome novo e a
+idade dele (um inteiro), e imprime **três linhas**: a idade da `ana`, o
+dicionário depois de acrescentar esse par, e quantas pessoas tem.
+
+    cid
+    40
+    -> 30
+       {'ana': 30, 'bo': 25, 'cid': 40}
+       3"""
 solution = """
 idades = {"ana": 30, "bo": 25}
+nome = input()
+idade = int(input())
 print(idades["ana"])
-idades["cid"] = 40
+idades[nome] = idade
 print(idades)
 print(len(idades))
 """
@@ -679,7 +687,15 @@ A ordem de impressão é a de inserção — garantida desde o Python 3.7. Em C,
 equivalente é uma tabela de dispersão escrita à mão, que é o projeto
 `ft_hashmap` que ninguém pede e todos acabam por escrever."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+cid
+40
+"""
+[[exercise.case]]
+stdin = """
+rita
+7
+"""
 
 [[exercise]]
 id = "python/047"
@@ -780,14 +796,20 @@ requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
 allowed_imports = []
 statement = """
-Parte de `precos = {\"pao\": 1, \"leite\": 2, \"ovos\": 3}` e imprime
+Parte de `precos = {\"pao\": 1, \"leite\": 2, \"ovos\": 3}`. Lê duas linhas,
+um produto novo e o preço dele (um inteiro), e junta-os ao dicionário. Imprime
 uma linha por par, no formato `chave=valor`, **por ordem alfabética da chave**.
 
-    leite=2
-    ovos=3
-    pao=1"""
+    mel
+    5
+    -> leite=2
+       mel=5
+       ovos=3
+       pao=1"""
 solution = """
 precos = {"pao": 1, "leite": 2, "ovos": 3}
+produto = input()
+precos[produto] = int(input())
 for chave, valor in sorted(precos.items()):
     print(f"{chave}={valor}")
 """
@@ -804,7 +826,20 @@ O `sorted` sobre tuplos compara elemento a elemento: primeiro a chave e, em
 caso de empate, o valor. É a ordenação lexicográfica, igual à do `sort` da
 shell."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+mel
+5
+"""
+[[exercise.case]]
+stdin = """
+arroz
+4
+"""
+[[exercise.case]]
+stdin = """
+queijo
+12
+"""
 
 [[exercise]]
 id = "python/050"
@@ -815,11 +850,14 @@ requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
 allowed_imports = []
 statement = """
-Parte de `precos = {\"pao\": 1, \"leite\": 2}` e imprime **três
+Parte de `precos = {\"pao\": 1, \"leite\": 2}`. Lê duas linhas, um
+produto novo e o preço dele (um inteiro), e junta-os ao dicionário. Imprime **três
 linhas**: as chaves ordenadas (como lista), a soma dos valores, e `sim` ou
 `nao` para a pergunta «existe a chave `ovos`?»"""
 solution = """
 precos = {"pao": 1, "leite": 2}
+produto = input()
+precos[produto] = int(input())
 print(sorted(precos.keys()))
 print(sum(precos.values()))
 if "ovos" in precos:
@@ -841,7 +879,15 @@ O `sorted(precos.keys())` e o `sorted(precos)` dão o mesmo: iterar um
 dicionário é iterar as chaves. O `.keys()` explícito é mais claro quando se lê
 em voz alta."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+ovos
+3
+"""
+[[exercise.case]]
+stdin = """
+arroz
+4
+"""
 
 [[exercise]]
 id = "python/051"
@@ -981,14 +1027,18 @@ requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
 allowed_imports = []
 statement = """
-Parte de `a = [1, 2]`. Faz uma cópia independente, acrescenta-lhe
-`3`, e imprime as duas listas — a original primeiro.
+Parte de `a = [1, 2]` e lê um inteiro. Faz uma cópia independente,
+acrescenta-lhe esse inteiro, e imprime as duas listas — a original primeiro.
 
-A original tem de continuar com dois elementos."""
+A original tem de continuar com dois elementos.
+
+    3
+    -> [1, 2]
+       [1, 2, 3]"""
 solution = """
 a = [1, 2]
 b = a[:]
-b.append(3)
+b.append(int(input()))
 print(a)
 print(b)
 """
@@ -1005,7 +1055,13 @@ Com números e textos chega, porque eles não mudam. Com listas dentro de listas
 não chega: as listas de dentro continuam partilhadas, e é para isso que existe
 o `copy.deepcopy` — que é o exercício seguinte."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+3
+"""
+[[exercise.case]]
+stdin = """
+-8
+"""
 
 [[exercise]]
 id = "python/055"
@@ -1211,12 +1267,15 @@ requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
 allowed_imports = []
 statement = """
-Parte de `m = [[1, 2], [3], [], [4, 5]]` e imprime uma lista só,
+Parte de `m = [[1, 2], [3], [], [4, 5]]`. Lê uma linha com inteiros separados
+por espaços e junta-a ao fim de `m`, como mais uma linha. Imprime uma lista só,
 com todos os elementos pela mesma ordem:
 
-    [1, 2, 3, 4, 5]"""
+    6 7
+    -> [1, 2, 3, 4, 5, 6, 7]"""
 solution = """
 m = [[1, 2], [3], [], [4, 5]]
+m.append([int(x) for x in input().split()])
 plana = []
 for linha in m:
     plana.extend(linha)
@@ -1237,7 +1296,17 @@ vez, o caso degenerado resolve-se sozinho.
 Com compreensões isto escreve-se numa linha, e é um dos exercícios do conceito
 seguinte."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+6 7
+"""
+[[exercise.case]]
+stdin = """
+-1
+"""
+[[exercise.case]]
+stdin = """
+9 8 7 9
+"""
 
 [[exercise]]
 id = "python/060"

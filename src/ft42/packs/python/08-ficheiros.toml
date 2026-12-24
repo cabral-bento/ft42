@@ -90,6 +90,15 @@ terceira
 """
 [[exercise.case]]
 name = "numeradas"
+[[exercise.case]]
+name = "outro ficheiro"
+[exercise.case.files]
+"dados.txt" = """
+so
+uma frase com espacos
+z
+fim
+"""
 
 [[exercise]]
 id = "python/153"
@@ -133,6 +142,15 @@ duas palavras aqui
 """
 [[exercise.case]]
 name = "contagens"
+[[exercise.case]]
+name = "outro texto"
+[exercise.case.files]
+"texto.txt" = """
+um
+
+dois  tres
+quatro cinco seis
+"""
 
 [[exercise]]
 id = "python/154"
@@ -221,7 +239,7 @@ requires = ["python-ficheiros"]
 teaches = ["python-ficheiros"]
 allowed_imports = ["pathlib"]
 statement = """
-A pasta tem `dados.txt` e não tem `ausente.txt`. Imprime **duas
+A pasta tem `dados.txt` e pode ter ou não `ausente.txt`. Imprime **duas
 linhas**: `sim` ou `nao` para cada um deles, nessa ordem.
 
 Usa o `pathlib`."""
@@ -253,6 +271,12 @@ ola
 """
 [[exercise.case]]
 name = "um existe, o outro nao"
+[[exercise.case]]
+name = "existem os dois"
+[exercise.case.files]
+"ausente.txt" = """
+afinal existe
+"""
 
 [[exercise]]
 id = "python/157"
@@ -263,13 +287,20 @@ requires = ["python-ficheiros"]
 teaches = ["python-ficheiros"]
 allowed_imports = ["pathlib"]
 statement = """
-Parte de `p = Path(\"src/main.c\")` e imprime **cinco linhas**: o
-nome do ficheiro, o nome sem extensão, a extensão, a pasta de cima, e o mesmo
-caminho com a extensão trocada para `.o`."""
+Lê um caminho, como `src/main.c`, faz dele um `Path` e imprime **cinco linhas**:
+o nome do ficheiro, o nome sem extensão, a extensão, a pasta de cima, e o mesmo
+caminho com a extensão trocada para `.o`.
+
+    src/main.c
+    -> main.c
+       main
+       .c
+       src
+       src/main.o"""
 solution = """
 from pathlib import Path
 
-p = Path("src/main.c")
+p = Path(input())
 print(p.name)
 print(p.stem)
 print(p.suffix)
@@ -282,9 +313,10 @@ hints = [
   "O `print` de um `Path` mostra o caminho.",
 ]
 explanation = """
-São as cinco operações que um Makefile faz com `$(notdir)`,
+São quase as cinco operações que um Makefile faz com `$(notdir)`,
 `$(basename)`, `$(suffix)`, `$(dir)` e `$(patsubst %.c,%.o)` — com nomes que se
-leem.
+leem. A diferença: no make, o `$(basename)` guarda a pasta (`src/main`) e o
+`$(dir)` guarda a barra (`src/`).
 
 Nenhuma delas toca no disco: são contas sobre o texto do caminho. `Path(\"x\")`
 não exige que o `x` exista.
@@ -292,7 +324,13 @@ não exige que o `x` exista.
 E o `/` junta: `Path(\"src\") / \"main.c\"`. Somar textos com uma barra no meio
 funciona até ao primeiro caminho que já acaba em barra."""
 [[exercise.case]]
-name = "as cinco partes"
+stdin = """
+src/main.c
+"""
+[[exercise.case]]
+stdin = """
+projeto/inc/libft.h
+"""
 
 [[exercise]]
 id = "python/158"
@@ -334,6 +372,14 @@ outra linha
 """
 [[exercise.case]]
 name = "copia e imprime"
+[[exercise.case]]
+name = "outro ficheiro"
+[exercise.case.files]
+"dados.txt" = """
+so
+
+  tres linhas
+"""
 
 [[exercise]]
 id = "python/159"
@@ -434,6 +480,13 @@ cid,20
 """
 [[exercise.case]]
 name = "tres alunos"
+[[exercise.case]]
+name = "outros alunos"
+[exercise.case.files]
+"notas.csv" = """
+rita,0
+duarte,19
+"""
 
 [[exercise]]
 id = "python/161"
@@ -485,14 +538,22 @@ requires = ["python-ficheiros", "python-colecoes"]
 teaches = ["python-ficheiros"]
 allowed_imports = ["json", "pathlib"]
 statement = """
-Parte de `dados = {\"nome\": \"ana\", \"notas\": [15, 18]}`. Escreve-o
+Lê duas linhas: um nome, e as notas dele (inteiros separados por espaços). Junta
+tudo num dicionário, como `dados = {\"nome\": \"ana\", \"notas\": [15, 18]}`. Escreve-o
 em `d.json`, lê-o de volta para outra variável, e imprime **duas linhas**: o
-nome lido e a soma das notas lidas."""
+nome lido e a soma das notas lidas.
+
+    ana
+    15 18
+    -> ana
+       33"""
 solution = """
 import json
 from pathlib import Path
 
-dados = {"nome": "ana", "notas": [15, 18]}
+nome = input()
+notas = [int(x) for x in input().split()]
+dados = {"nome": nome, "notas": notas}
 Path("d.json").write_text(json.dumps(dados))
 lido = json.loads(Path("d.json").read_text())
 print(lido["nome"])
@@ -513,7 +574,15 @@ O que sobrevive à ida e volta: dicionários, listas, textos, números, `True`,
 datas (erro) e as tuas classes. É a razão de uma estrutura guardada em JSON
 nunca voltar exactamente igual se contiver tuplos."""
 [[exercise.case]]
-name = "ida e volta"
+stdin = """
+ana
+15 18
+"""
+[[exercise.case]]
+stdin = """
+d'avila
+7 0 12
+"""
 
 [[exercise]]
 id = "python/163"
@@ -561,6 +630,17 @@ segunda
 """
 [[exercise.case]]
 name = "maiusculas, sem vazias"
+[[exercise.case]]
+name = "outras linhas"
+[exercise.case.files]
+"entrada.txt" = """
+
+um dois
+
+
+Tres
+fim
+"""
 
 [[exercise]]
 id = "python/164"
@@ -594,7 +674,7 @@ explanation = """
 É o `tr -s ' ' '\\n' | sort | uniq -c | sort -rn` da shell, com o
 desempate que o `sort -rn` não dá — e com uma passagem só pelo ficheiro.
 
-O `split()` dentro do `lower()` resolve espaços repetidos, tabulações e a
+O `split()` a seguir ao `lower()` resolve espaços repetidos, tabulações e a
 mudança de linha de uma vez. Não resolve pontuação: `casa.` e `casa` contam
 como palavras diferentes, e é aí que entra o `strip(\".,!?\")` ou uma expressão
 regular."""
@@ -605,6 +685,13 @@ o cao
 """
 [[exercise.case]]
 name = "contagem ordenada"
+[[exercise.case]]
+name = "outro texto"
+[exercise.case.files]
+"texto.txt" = """
+Sol e sol
+mar  E areia SOL
+"""
 
 [[exercise]]
 id = "python/165"

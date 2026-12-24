@@ -811,19 +811,26 @@ level = 4
 filename = "transpor.py"
 requires = ["python-controlo", "python-colecoes"]
 teaches = ["python-controlo"]
-allowed_imports = []
+allowed_imports = ["sys"]
 statement = """
-Parte de `m = [[1, 2, 3], [4, 5, 6]]`, que tem 2 linhas e 3
-colunas. Imprime a transposta — 3 linhas e 2 colunas — uma linha por linha, com
-os valores separados por espaços.
+Lê uma matriz: linhas com inteiros separados por espaços, todas com a mesma
+quantidade, até ao fim da entrada. Imprime a transposta, uma linha por linha, com
+os valores separados por espaços. Com 2 linhas e 3 colunas, saem 3 linhas e 2
+colunas:
 
-    1 4
-    2 5
-    3 6
+    1 2 3
+    4 5 6
+    -> 1 4
+       2 5
+       3 6
 
 Com dois ciclos e índices."""
 solution = """
-m = [[1, 2, 3], [4, 5, 6]]
+import sys
+
+m = []
+for linha in sys.stdin:
+    m.append([int(x) for x in linha.split()])
 linhas = len(m)
 colunas = len(m[0])
 for j in range(colunas):
@@ -842,14 +849,27 @@ Transpor é trocar o papel dos dois índices, e é o exercício que
 obriga a ter claro qual é qual: `m[i][j]` é linha `i`, coluna `j`, e não há
 simetria nenhuma a salvar quem os troque.
 
-Em C, com `int m[2][3]`, trocar os índices lê memória válida e dá um resultado
-errado sem aviso. Aqui, `m[2]` daria `IndexError` — o erro aparece onde foi
-cometido.
+Em C, com `int m[2][3]`, `m[2]` já está fora da matriz, e lê-lo pode dar um
+resultado errado sem aviso. Aqui, com a matriz do exemplo, `m[2]` dá
+`IndexError` — o erro aparece onde foi cometido.
 
 Com compreensões e `zip`, isto é uma linha: `list(zip(*m))`. Fica para o
 conceito seguinte."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+1 2 3
+4 5 6
+"""
+[[exercise.case]]
+stdin = """
+7 8
+-1 0
+5 5
+"""
+[[exercise.case]]
+stdin = """
+4 9 2
+"""
 
 [[exercise]]
 id = "python/079"

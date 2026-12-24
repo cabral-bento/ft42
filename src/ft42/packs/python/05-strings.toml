@@ -442,6 +442,14 @@ stdin = """
 stdin = """
 Makefile
 """
+[[exercise.case]]
+stdin = """
+.x.c
+"""
+[[exercise.case]]
+stdin = """
+.h
+"""
 
 [[exercise]]
 id = "python/100"
@@ -742,10 +750,16 @@ Parte deste texto:
 
     texto = "um\\ndois\\ntres"
 
-Imprime **duas linhas**: quantas linhas ele tem, e a lista das linhas tal como
-o Python a mostra."""
+Lê uma linha e junta-a ao fim do texto, como quarta linha. Depois imprime **duas
+linhas**: quantas linhas o texto tem, e a lista das linhas tal como o Python a
+mostra.
+
+    quatro
+    -> 4
+       ['um', 'dois', 'tres', 'quatro']"""
 solution = """
 texto = "um\\ndois\\ntres"
+texto = texto + "\\n" + input()
 linhas = texto.splitlines()
 print(len(linhas))
 print(linhas)
@@ -763,7 +777,13 @@ um texto que acaba em mudança de linha dá uma lista **sem** o campo vazio fina
 Como quase todos os ficheiros acabam em mudança de linha, é a diferença entre
 processar as linhas que existem e processar uma linha vazia a mais."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+quatro
+"""
+[[exercise.case]]
+stdin = """
+mais uma
+"""
 
 [[exercise]]
 id = "python/107"
