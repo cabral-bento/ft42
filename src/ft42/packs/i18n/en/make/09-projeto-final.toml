@@ -607,7 +607,7 @@ It is the same Makefile and the result is different — and that is the point of
 having tests: the Makefile does not change when the code is wrong, and the
 failure shows up.
 
-make prints `make: *** [Makefile:5: test] Error 1` and exits with a non-zero
+make prints `make: *** [Makefile:6: test] Error 1` and exits with a non-zero
 code. In continuous integration, that is what makes the test useful.
 
 And notice that the previous exercise and this one have the **same** right

@@ -34,7 +34,7 @@ than that.
 
 `rstrip()` is what avoids the doubled lines. Notice it also removes trailing
 spaces: when those matter, use `rstrip("\n")`.'''
-cases = ['''numbered''']
+cases = ['''numbered''', '''another file''']
 
 [[exercise]]
 id = "python/153"
@@ -55,7 +55,7 @@ that matches this.
 
 And `splitlines()` does not count a final empty line — just like `wc -l`, which
 counts newlines.'''
-cases = ['''counts''']
+cases = ['''counts''', '''another text''']
 
 [[exercise]]
 id = "python/154"
@@ -99,8 +99,8 @@ cases = ['''two lines''']
 id = "python/156"
 title = '''Does the file exist?'''
 statement = '''
-The folder has `dados.txt` and does not have `ausente.txt`. Print **two lines**:
-`sim` or `nao` for each of them, in that order.
+The folder has `dados.txt` and may or may not have `ausente.txt`. Print **two
+lines**: `sim` or `nao` for each of them, in that order.
 
 Use `pathlib`.'''
 hints = ['''`Path(nome).exists()` returns `True` or `False`.''', '''Import with `from pathlib import Path`.''', '''Go through the two names in a `for`.''']
@@ -111,26 +111,34 @@ program running on its own it does not happen; on a server, it does.
 
 The alternative — trying to open and catching `FileNotFoundError` — has no such
 window and is the one Python prefers. It is left for the exceptions concept.'''
-cases = ['''one exists, the other does not''']
+cases = ['''one exists, the other does not''', '''both exist''']
 
 [[exercise]]
 id = "python/157"
 title = '''The parts of a path'''
 statement = '''
-Start from `p = Path("src/main.c")` and print **five lines**: the file name, the
-name without extension, the extension, the parent folder, and the same path with
-the extension changed to `.o`.'''
+Read a path, such as `src/main.c`, make a `Path` of it and print **five lines**:
+the file name, the name without extension, the extension, the parent folder, and
+the same path with the extension changed to `.o`.
+
+    src/main.c
+    -> main.c
+       main
+       .c
+       src
+       src/main.o'''
 hints = ['''There are four properties: `name`, `stem`, `suffix`, `parent`.''', '''And a method: `with_suffix(".o")`.''', '''`print` of a `Path` shows the path.''']
 explanation = '''
-They are the five operations a Makefile does with `$(notdir)`, `$(basename)`,
+They are almost the five operations a Makefile does with `$(notdir)`, `$(basename)`,
 `$(suffix)`, `$(dir)` and `$(patsubst %.c,%.o)` — with names you can read.
+The difference: in make, `$(basename)` keeps the folder (`src/main`) and `$(dir)`
+keeps the slash (`src/`).
 
 None of them touches the disk: they are calculations on the path's text.
 `Path("x")` does not require `x` to exist.
 
 And `/` joins: `Path("src") / "main.c"`. Adding texts with a slash in the middle
 works until the first path that already ends in a slash.'''
-cases = ['''the five parts''']
 
 [[exercise]]
 id = "python/158"
@@ -148,7 +156,7 @@ explanation = '''
 For big files they are still the wrong form, for the same reason as `read()`: they
 load everything into memory. The rule is the same — one read and a file that fits,
 `read_text`; line by line, `with open`.'''
-cases = ['''copies and prints''']
+cases = ['''copies and prints''', '''another file''']
 
 [[exercise]]
 id = "python/159"
@@ -189,7 +197,7 @@ the `csv` module is for.
 The rule of thumb: your own data, `split` is enough; data from outside, the `csv`
 module. The difference always shows up at the worst moment, with a name that has a
 comma.'''
-cases = ['''three students''']
+cases = ['''three students''', '''other students''']
 
 [[exercise]]
 id = "python/161"
@@ -218,9 +226,15 @@ cases = ['''writes and reads''']
 id = "python/162"
 title = '''JSON, there and back'''
 statement = '''
-Start from `dados = {"nome": "ana", "notas": [15, 18]}`. Write it to `d.json`,
-read it back into another variable, and print **two lines**: the name read and the
-sum of the grades read.'''
+Read two lines: a name, and its grades (integers separated by spaces). Put it all in
+a dictionary, like `dados = {"nome": "ana", "notas": [15, 18]}`. Write it to
+`d.json`, read it back into another variable, and print **two lines**: the name read
+and the sum of the grades read.
+
+    ana
+    15 18
+    -> ana
+       33'''
 hints = ['''`json.dumps(dados)` turns the dictionary into text.''', '''`json.loads(texto)` goes the other way.''', '''What comes back is an ordinary dictionary: `lido["nome"]`.''']
 explanation = '''
 JSON is the way to store structures without inventing a format. With
@@ -231,7 +245,6 @@ What survives the round trip: dictionaries, lists, texts, numbers, `True`, `Fals
 and `None`. What does not: tuples (they come back as lists), sets (error), dates
 (error) and your classes. It is why a structure stored in JSON never comes back
 exactly the same if it contains tuples.'''
-cases = ['''there and back''']
 
 [[exercise]]
 id = "python/163"
@@ -252,7 +265,7 @@ middle.
 And notice `upper()` is applied to the line **with** its newline. That is no
 problem: newlines have no upper case. But when the transformation is not innocent,
 `rstrip()` comes first.'''
-cases = ['''upper case, no empty lines''']
+cases = ['''upper case, no empty lines''', '''other lines''']
 
 [[exercise]]
 id = "python/164"
@@ -272,7 +285,7 @@ The `split()` on the `lower()` result handles repeated spaces, tabs and the
 newline at once. It does not handle punctuation: `casa.` and `casa` count as
 different words, and that is where `strip(".,!?")` or a regular expression comes
 in.'''
-cases = ['''sorted count''']
+cases = ['''sorted count''', '''another text''']
 
 [[exercise]]
 id = "python/165"

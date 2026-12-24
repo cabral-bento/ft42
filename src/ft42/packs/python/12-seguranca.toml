@@ -181,7 +181,7 @@ level = 4
 filename = "caminhos.py"
 requires = ["python-ficheiros"]
 teaches = ["python-ficheiros"]
-allowed_imports = ["pathlib", "sys"]
+allowed_imports = ["os", "pathlib", "sys"]
 statement = """
 O programa serve ficheiros da pasta `dados`. Cada linha da entrada é um nome
 pedido.
@@ -229,6 +229,14 @@ sub/../b.txt
 ../segredo
 sub/../../x
 /etc/passwd
+"""
+[[exercise.case]]
+stdin = """
+../dados2/x
+manual/cap1.txt
+/dados/y
+./z.txt
+a/../../dados/b
 """
 
 [[exercise]]

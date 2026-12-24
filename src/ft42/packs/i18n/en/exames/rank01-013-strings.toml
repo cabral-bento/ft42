@@ -313,20 +313,22 @@ Example: `salut, comment tu vas ? 42mots quarante-deux` becomes
 The prototype is:
 
     char	*ft_strcapitalize(char *str);'''
-hints = ['''You need a variable that says "I am at the start of a word".''', '''It starts true and becomes "the previous character was not alphanumeric".''', '''`42mots` stays like that: `4` is alphanumeric, so `m` is not the start of a word.''']
+hints = ['''You need a variable that says "I am at the start of a word".''', '''It starts true and becomes "the previous character was not alphanumeric".''', '''`42mots` stays like that: `2` is alphanumeric, so `m` is not the start of a word.''']
 explanation = '''
 The exercise is about **state**: the decision about each character depends on what
 came before. It is the first time in the course a loop needs to remember
 something.
 
-`42mots` is the case the statement chose on purpose: the `4` counts as part of the
-word, so the `m` is not an initial and stays lower case. A program that only looks
-at "the previous one was a space" gets it wrong here.
+The statement brings two cases on purpose. In `42mots`, the `2` counts as part of the
+word, so the `m` is not an initial and stays lower case: a program that only counts
+letters writes `42Mots`. In `quarante-deux`, the hyphen separates two words: a program
+that only looks at "the previous one was a space" gets `42mots` right and writes
+`Quarante-deux`.
 
 And the variable `inicio` is updated **after** the decision, based on the
-character just seen. Putting it before makes the program decide with the wrong
-character's information — and it is a mistake that passes the simple cases and
-fails the statement's.'''
+character just seen. Putting it before makes each letter look at itself, and not at
+the previous one: none looks like an initial, and the text comes out all in lower
+case.'''
 cases = ['''the statement's example and the ends''']
 
 [[exercise]]

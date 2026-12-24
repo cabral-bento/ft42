@@ -77,10 +77,12 @@ anything by hand.'''
 id = "python/120"
 title = '''Flattening, in one line'''
 statement = '''
-Start from `m = [[1, 2], [3], [], [4, 5]]` and print a single list with all the
-elements, in a comprehension with **two** `for`s.
+Start from `m = [[1, 2], [3], [], [4, 5]]`. Read a line with integers separated by
+spaces and add it to the end of `m`, as one more row. Print a single list with all
+the elements, in a comprehension with **two** `for`s.
 
-    [1, 2, 3, 4, 5]'''
+    6 7
+    -> [1, 2, 3, 4, 5, 6, 7]'''
 hints = ['''Two `for`s in the same comprehension, from left to right.''', '''The first goes through the rows, the second through each row's elements.''', '''`[x for linha in m for x in linha]`.''']
 explanation = '''
 The order of the two `for`s is the same they would have nested: the outer one
@@ -89,7 +91,6 @@ not exist yet when the second `for` would use it.
 
 It is exercise 059 in one line. The `extend` version is still legitimate — and
 clearer if there are more than two levels.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/121"
@@ -308,13 +309,17 @@ it without decoration: `print("\n".join(...))`.'''
 id = "python/132"
 title = '''Transposing with zip'''
 statement = '''
-Start from `m = [[1, 2, 3], [4, 5, 6]]` and print the transpose as a **list of
-lists**, using `zip(*m)`.
+Read a matrix: lines with integers separated by spaces, all with the same number of
+them, until the end of the input. Print the transpose as a **list of lists**, using
+`zip(*m)`.
 
-    [[1, 4], [2, 5], [3, 6]]'''
+    1 2 3
+    4 5 6
+    -> [[1, 4], [2, 5], [3, 6]]'''
 hints = ['''`*m` passes each row as a separate argument to `zip`.''', '''`zip` gives tuples: the transpose in tuples.''', '''Convert each tuple into a list with a comprehension.''']
 explanation = '''
-`*m` unpacks the list into the call's arguments: `zip(*m)` is `zip(m[0], m[1])`.
+`*m` unpacks the list into the call's arguments: with two rows,
+`zip(*m)` is `zip(m[0], m[1])`.
 `zip` joins the first elements, then the second ones — which **is** transposing.
 
 It is exercise 078 without any indices. The conversion to a list is only cosmetic:
@@ -322,7 +327,6 @@ tuples would work the same in almost everything.
 
 And it does not work well with rows of different lengths: `zip` stops at the
 shorter one and silently loses data, as in exercise 074.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/133"
@@ -350,10 +354,13 @@ round.'''
 id = "python/134"
 title = '''Inverting a dictionary'''
 statement = '''
-Start from `precos = {"pao": 1, "leite": 2}` and print the inverted dictionary —
-value to key.
+Start from `precos = {"pao": 1, "leite": 2}`. Read two lines, a new product and its
+price (an integer that is not there yet), and add them to the dictionary. Print the
+inverted dictionary — value to key.
 
-    {1: 'pao', 2: 'leite'}'''
+    ovos
+    3
+    -> {1: 'pao', 2: 'leite', 3: 'ovos'}'''
 hints = ['''`.items()` gives the `(key, value)` pairs.''', '''In the new dictionary, the key is the old value.''', '''`{valor: chave for chave, valor in precos.items()}`.''']
 explanation = '''
 Inverting a dictionary only works when the values are unique and immutable: with
@@ -362,7 +369,6 @@ two equal prices, one of the keys disappears, and with a value that is a list,
 
 It is a useful operation with a silent condition — and that is why the honest
 form, when values repeat, is a dictionary of **lists**, as in exercise 060.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/135"

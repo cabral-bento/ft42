@@ -192,12 +192,15 @@ requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
 allowed_imports = []
 statement = """
-Parte de `m = [[1, 2], [3], [], [4, 5]]` e imprime uma lista só com
+Parte de `m = [[1, 2], [3], [], [4, 5]]`. Lê uma linha com inteiros separados
+por espaços e junta-a ao fim de `m`, como mais uma linha. Imprime uma lista só com
 todos os elementos, numa compreensão com **dois** `for`.
 
-    [1, 2, 3, 4, 5]"""
+    6 7
+    -> [1, 2, 3, 4, 5, 6, 7]"""
 solution = """
 m = [[1, 2], [3], [], [4, 5]]
+m.append([int(x) for x in input().split()])
 print([x for linha in m for x in linha])
 """
 hints = [
@@ -213,7 +216,17 @@ existe quando o segundo `for` o usaria.
 É o exercício 059 numa linha. A versão com `extend` continua a ser legítima — e
 mais clara se houver mais do que dois níveis."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+6 7
+"""
+[[exercise.case]]
+stdin = """
+-1
+"""
+[[exercise.case]]
+stdin = """
+9 8 7 9
+"""
 
 [[exercise]]
 id = "python/121"
@@ -711,14 +724,19 @@ level = 4
 filename = "transpor-zip.py"
 requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
-allowed_imports = []
+allowed_imports = ["sys"]
 statement = """
-Parte de `m = [[1, 2, 3], [4, 5, 6]]` e imprime a transposta como
-**lista de listas**, usando `zip(*m)`.
+Lê uma matriz: linhas com inteiros separados por espaços, todas com a mesma
+quantidade, até ao fim da entrada. Imprime a transposta como **lista de listas**,
+usando `zip(*m)`.
 
-    [[1, 4], [2, 5], [3, 6]]"""
+    1 2 3
+    4 5 6
+    -> [[1, 4], [2, 5], [3, 6]]"""
 solution = """
-m = [[1, 2, 3], [4, 5, 6]]
+import sys
+
+m = [[int(x) for x in linha.split()] for linha in sys.stdin]
 print([list(coluna) for coluna in zip(*m)])
 """
 hints = [
@@ -727,9 +745,9 @@ hints = [
   "Converte cada tuplo em lista com uma compreensão.",
 ]
 explanation = """
-O `*m` desempacota a lista nos argumentos da chamada: `zip(*m)` é
-`zip(m[0], m[1])`. O `zip` junta os primeiros elementos, depois os segundos — o
-que **é** transpor.
+O `*m` desempacota a lista nos argumentos da chamada: com duas
+linhas, `zip(*m)` é `zip(m[0], m[1])`. O `zip` junta os primeiros elementos,
+depois os segundos — o que **é** transpor.
 
 É o exercício 078 sem índices nenhuns. A conversão para lista é só cosmética: os
 tuplos funcionariam igual em quase tudo.
@@ -737,7 +755,20 @@ tuplos funcionariam igual em quase tudo.
 E não funciona bem com linhas de comprimentos diferentes: o `zip` para no mais
 curto e perde dados em silêncio, como no exercício 074."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+1 2 3
+4 5 6
+"""
+[[exercise.case]]
+stdin = """
+7 8
+-1 0
+5 5
+"""
+[[exercise.case]]
+stdin = """
+4 9 2
+"""
 
 [[exercise]]
 id = "python/133"
@@ -794,12 +825,17 @@ requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
 allowed_imports = []
 statement = """
-Parte de `precos = {\"pao\": 1, \"leite\": 2}` e imprime o dicionário
-invertido — valor para chave.
+Parte de `precos = {\"pao\": 1, \"leite\": 2}`. Lê duas linhas, um
+produto novo e o preço dele (um inteiro que ainda não está lá), e junta-os ao
+dicionário. Imprime o dicionário invertido — valor para chave.
 
-    {1: 'pao', 2: 'leite'}"""
+    ovos
+    3
+    -> {1: 'pao', 2: 'leite', 3: 'ovos'}"""
 solution = """
 precos = {"pao": 1, "leite": 2}
+produto = input()
+precos[produto] = int(input())
 print({valor: chave for chave, valor in precos.items()})
 """
 hints = [
@@ -816,7 +852,15 @@ seja lista, `TypeError`.
 honesta, quando os valores se repetem, é um dicionário de **listas**, como no
 exercício 060."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+ovos
+3
+"""
+[[exercise.case]]
+stdin = """
+sal
+10
+"""
 
 [[exercise]]
 id = "python/135"

@@ -287,8 +287,15 @@ never forget.'''
 id = "python/046"
 title = '''A dictionary'''
 statement = '''
-Start from `idades = {"ana": 30, "bo": 25}` and print **three lines**: `ana`'s
-age, the dictionary after adding `cid` with 40, and how many people it has.'''
+Start from `idades = {"ana": 30, "bo": 25}`. Read two lines, a new name and its
+age (an integer), and print **three lines**: `ana`'s age, the dictionary after
+adding that pair, and how many people it has.
+
+    cid
+    40
+    -> 30
+       {'ana': 30, 'bo': 25, 'cid': 40}
+       3'''
 hints = ['''You read it with `idades["ana"]`.''', '''You add by writing to a key that does not exist yet.''', '''The `len` of a dictionary is the number of pairs.''']
 explanation = '''
 Writing to a key that does not exist **creates** the pair; in C it would be a
@@ -298,7 +305,6 @@ other half of the story.
 The print order is insertion order — guaranteed since Python 3.7. In C, the
 equivalent is a hand-written hash table, which is the `ft_hashmap` project nobody
 asks for and everyone ends up writing.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/047"
@@ -342,12 +348,16 @@ keys, not the pairs. For the pairs, `contagem.items()`.
 id = "python/049"
 title = '''Going through the pairs'''
 statement = '''
-Start from `precos = {"pao": 1, "leite": 2, "ovos": 3}` and print one line per
-pair, in the format `chave=valor`, **in alphabetical order of the key**.
+Start from `precos = {"pao": 1, "leite": 2, "ovos": 3}`. Read two lines, a new
+product and its price (an integer), and add them to the dictionary. Print one line
+per pair, in the format `chave=valor`, **in alphabetical order of the key**.
 
-    leite=2
-    ovos=3
-    pao=1'''
+    mel
+    5
+    -> leite=2
+       mel=5
+       ovos=3
+       pao=1'''
 hints = ['''`.items()` gives the pairs, and a `for` can unpack them into two variables.''', '''`sorted` on pairs sorts by the first element of each pair.''', '''`for chave, valor in sorted(precos.items()):`''']
 explanation = '''
 `items()` gives `(key, value)` tuples, and `for chave, valor in ...` unpacks them
@@ -355,15 +365,15 @@ explanation = '''
 
 `sorted` over tuples compares element by element: first the key and, on a tie,
 the value. It is lexicographic order, the same as the shell's `sort`.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/050"
 title = '''Keys and values'''
 statement = '''
-Start from `precos = {"pao": 1, "leite": 2}` and print **three lines**: the keys
-sorted (as a list), the sum of the values, and `sim` or `nao` for the question
-"does the key `ovos` exist?"'''
+Start from `precos = {"pao": 1, "leite": 2}`. Read two lines, a new product and its
+price (an integer), and add them to the dictionary. Print **three lines**: the
+keys sorted (as a list), the sum of the values, and `sim` or `nao` for the
+question "does the key `ovos` exist?"'''
 hints = ['''`.keys()` gives the keys and `.values()` the values.''', '''`sum` accepts the values directly: `sum(precos.values())`.''', '''`in` on a dictionary asks about the **keys**.''']
 explanation = '''
 `in` on a dictionary looks at the keys, never at the values — and it is
@@ -372,7 +382,6 @@ immediate, because that is what hashing solves. To search the values,
 
 `sorted(precos.keys())` and `sorted(precos)` give the same: iterating a dictionary
 is iterating the keys. The explicit `.keys()` is clearer when read aloud.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/051"
@@ -437,10 +446,14 @@ cases = ['''no input''']
 id = "python/054"
 title = '''Copying for real'''
 statement = '''
-Start from `a = [1, 2]`. Make an independent copy, add `3` to it, and print both
-lists — the original first.
+Start from `a = [1, 2]` and read an integer. Make an independent copy, add that
+integer to it, and print both lists — the original first.
 
-The original must still have two elements.'''
+The original must still have two elements.
+
+    3
+    -> [1, 2]
+       [1, 2, 3]'''
 hints = ['''A slice of everything creates a new list: `a[:]`.''', '''`list(a)` does the same.''', '''Then add to `b` and print both.''']
 explanation = '''
 `a[:]`, `list(a)` and `a.copy()` do the same: a new list with the **same
@@ -449,7 +462,6 @@ references** inside. It is called a shallow copy.
 With numbers and texts that is enough, because they do not change. With lists
 inside lists it is not: the inner lists are still shared, and that is what
 `copy.deepcopy` is for — which is the next exercise.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/055"
@@ -530,10 +542,12 @@ remainder's sign only shows up with divisors that do not divide exactly.'''
 id = "python/059"
 title = '''Flattening a list of lists'''
 statement = '''
-Start from `m = [[1, 2], [3], [], [4, 5]]` and print a single list, with all the
-elements in the same order:
+Start from `m = [[1, 2], [3], [], [4, 5]]`. Read a line with integers separated by
+spaces and add it to the end of `m`, as one more row. Print a single list, with all
+the elements in the same order:
 
-    [1, 2, 3, 4, 5]'''
+    6 7
+    -> [1, 2, 3, 4, 5, 6, 7]'''
 hints = ['''Start with an empty list and go through the rows.''', '''For each row, you want the elements **inside**.''', '''It is `extend`, not `append`.''']
 explanation = '''
 Here the difference between `append` and `extend` stops being theory: with
@@ -544,7 +558,6 @@ degenerate case sorts itself out.
 
 With comprehensions this is written in one line, and it is one of the next
 concept's exercises.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/060"

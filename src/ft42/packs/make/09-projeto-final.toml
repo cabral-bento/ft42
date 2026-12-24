@@ -1555,7 +1555,7 @@ explanation = """
 É o mesmo Makefile e o resultado é outro — e é esse o ponto de ter
 testes: o Makefile não muda quando o código está errado, e a falha aparece.
 
-O make imprime `make: *** [Makefile:5: test] Error 1` e sai com código
+O make imprime `make: *** [Makefile:6: test] Error 1` e sai com código
 diferente de zero. Numa integração contínua, isso é o que torna o teste útil.
 
 E repara que o exercício anterior e este têm a **mesma** resposta certa: o que

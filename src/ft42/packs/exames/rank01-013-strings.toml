@@ -853,21 +853,22 @@ char	*ft_strcapitalize(char *str)
 hints = [
   "Precisas de uma variavel que diga «estou no inicio de uma palavra».",
   "Ela comeca verdadeira e passa a ser «o caractere anterior nao era alfanumerico».",
-  "O `42mots` fica assim: o `4` e alfanumerico, logo o `m` nao e inicio de palavra.",
+  "O `42mots` fica assim: o `2` é alfanumérico, logo o `m` não é início de palavra.",
 ]
 explanation = """
 O exercicio e sobre **estado**: a decisao sobre cada caractere
 depende do que veio antes. E a primeira vez no curso que um ciclo precisa de se
 lembrar de algo.
 
-O `42mots` e o caso que o enunciado escolheu de proposito: o `4` conta como
-parte da palavra, por isso o `m` nao e inicial e fica minusculo. Um programa que
-olhe so para «o anterior era um espaco» erra aqui.
+O enunciado traz dois casos de propósito. No `42mots`, o `2` conta como parte da
+palavra, por isso o `m` não é inicial e fica minúsculo: um programa que só conte
+as letras escreve `42Mots`. No `quarante-deux`, o hífen separa duas palavras: um
+programa que olhe só para «o anterior era um espaço» acerta no `42mots` e escreve
+`Quarante-deux`.
 
 E a variavel `inicio` actualiza-se **depois** da decisao, com base no caractere
-que se acabou de ver. Pô-la antes faz o programa decidir com informacao do
-caractere errado — e e um erro que passa nos casos simples e falha nos do
-enunciado.
+que se acabou de ver. Pô-la antes faz cada letra olhar para si própria, e não para
+a anterior: nenhuma parece inicial, e o texto sai todo em minúsculas.
 """
 [exercise.given]
 "main.c" = """

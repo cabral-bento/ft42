@@ -69,20 +69,21 @@ requires = ["python-modulos"]
 teaches = ["python-modulos"]
 allowed_imports = ["random"]
 statement = """
-Com `random.seed(42)` antes de tudo, imprime **três linhas**: três
-inteiros entre 1 e 100, obtidos com `random.randint(1, 100)`.
+Lê um inteiro e usa-o como semente, com `random.seed(...)`, antes de sortear.
+Depois imprime **três linhas**: três inteiros entre 1 e 100, obtidos com
+`random.randint(1, 100)`.
 
 Com a mesma semente, a saída é sempre a mesma — e é por isso que este exercício
 se pode avaliar."""
 solution = """
 import random
 
-random.seed(42)
+random.seed(int(input()))
 for _ in range(3):
     print(random.randint(1, 100))
 """
 hints = [
-  "O `random.seed(42)` fixa a sequência.",
+  "O `random.seed(n)` fixa a sequência.",
   "O `random.randint(a, b)` inclui os dois extremos.",
   "Três chamadas, um `print` cada.",
 ]
@@ -95,10 +96,16 @@ qualquer máquina.
 `random` não serve para criptografia: a sequência é previsível. Para isso há o
 módulo `secrets`.
 
-Sem `seed`, a semente vem do relógio, e um teste que dependa disso falha de vez
-em quando. É o pior tipo de teste."""
+Sem `seed`, a semente muda de cada vez que o programa corre, e um teste que
+dependa disso falha de vez em quando. É o pior tipo de teste."""
 [[exercise.case]]
-name = "tres sorteios"
+stdin = """
+42
+"""
+[[exercise.case]]
+stdin = """
+7
+"""
 
 [[exercise]]
 id = "python/195"
