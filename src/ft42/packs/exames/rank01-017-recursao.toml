@@ -1,3 +1,4 @@
+format = "c-2"
 #  Rank 01, grupo 017 -- recursao e ponteiros para funcao.
 #
 #  As duas formas de uma funcao receber mais do que dados: chamar-se a si
@@ -27,6 +28,8 @@ Para `n` menor que 1, devolve 0.
 O prototipo e:
 
     int	soma_recursiva(int n);
+
+O corretor chama a funcao tambem com outros valores.
 """
 solution = """
 int	soma_recursiva(int n)
@@ -53,6 +56,22 @@ Esta versao usa `n` molduras de stack. Para `n` igual a 100 000 estoura (a stack
 tem alguns megabytes); o ciclo equivalente usa uma moldura e nao estoura nunca.
 E a razao pela qual a recursao e uma escolha de clareza, nao de potencia.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	soma_recursiva(int n);
+
+int	main(void)
+{
+	printf("%d\n", soma_recursiva(4));
+	printf("%d\n", soma_recursiva(37));
+	printf("%d\n", soma_recursiva(-1));
+	printf("%d\n", soma_recursiva(2));
+	printf("%d\n", soma_recursiva(500));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -71,6 +90,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "somas e o caso base"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/017-potencia_recursiva"
@@ -245,6 +268,8 @@ O prototipo e:
     void	inverte_recursivo(const char *s);
 
 Nao imprime mudanca de linha: o `main` trata disso.
+
+O corretor chama a funcao tambem com outros valores.
 """
 solution = """
 #include <unistd.h>
@@ -274,6 +299,25 @@ E repara no `s + 1`: em vez de um indice, avanca-se o ponteiro. É a forma
 natural em recursao, porque cada chamada recebe «o resto» sem precisar de saber
 onde comecou.
 """
+hidden_main = '''
+#include <unistd.h>
+
+void	inverte_recursivo(const char *s);
+
+int	main(void)
+{
+	inverte_recursivo("42 Lisboa");
+	write(1, "\n", 1);
+	inverte_recursivo("xy");
+	write(1, "\n", 1);
+	inverte_recursivo("  fim. ");
+	write(1, "\n", 1);
+	inverte_recursivo("");
+	write(1, "\n", 1);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <unistd.h>
@@ -297,6 +341,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "imprimir ao contrario, sem ciclos"
+
+[[exercise.case]]
+name = "outras strings"
+hidden = true
 
 [[exercise]]
 id = "exame/017-palindromo_recursivo"
@@ -759,6 +807,8 @@ Para um operador desconhecido, devolve 0.
 O prototipo e:
 
     int	calcula(char operador, int a, int b);
+
+O corretor chama a funcao tambem com outros valores.
 """
 solution = """
 static int	soma(int a, int b)
@@ -813,6 +863,22 @@ compilador verifica isso. A versao mais segura usa **uma** tabela de structs
 (`{char simbolo; t_op funcao;}`), e aí o par anda sempre junto. É o que se faz
 em codigo a serio, e e um exercicio que vale a pena fazer depois deste.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	calcula(char operador, int a, int b);
+
+int	main(void)
+{
+	printf("%d\n", calcula('*', 6, 7));
+	printf("%d\n", calcula('-', 100, -1));
+	printf("%d\n", calcula('+', 40, 2));
+	printf("%d\n", calcula('%', 9, 4));
+	printf("%d\n", calcula('*', -3, 5));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -832,6 +898,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "tres operacoes e um desconhecido"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/017-ordena_com_cmp"

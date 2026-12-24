@@ -7,11 +7,16 @@ from .idioma import L
 from pathlib import Path
 
 from . import ordem, packsnative
-from .cex import CCase, CExercise
+from .cex import CAsked, CCase, CExercise
 from .curriculum import Item, Level
 from .toml import tomllib
 
 DEFAULT_C_PACK = Path(__file__).resolve().parents[1] / "packs" / "exames"
+
+
+#: What came with the `c-2` format, in the exercise and in its cases.
+NOVOS = ("hidden_main", "asked", "hidden_helpers", "norm")
+NOVOS_NO_CASO = ("hidden", "files", "without", "creates", "buffer_size")
 
 
 class CPackError(ValueError):
@@ -39,6 +44,67 @@ def _tuple(entry: dict, key: str, where: str, default: tuple = ()) -> tuple[str,
     return tuple(value)
 
 
+def _bool(entry: dict, key: str, where: str) -> bool:
+    value = entry.get(key, False)
+    if not isinstance(value, bool):
+        raise CPackError(L(f"{where}: '{key}' tem de ser true ou false",
+            f"{where}: '{key}' must be true or false",
+            f"{where} : '{key}' doit être true ou false"))
+    return value
+
+
+def _files(case: dict, where: str) -> dict[str, str]:
+    value = case.get("files", {})
+    if not isinstance(value, dict) \
+            or not all(isinstance(x, str) for x in value.values()):
+        raise CPackError(L(f"{where}: 'files' tem de ser uma tabela de texto",
+            f"{where}: 'files' must be a table of text",
+            f"{where} : 'files' doit être une table de texte"))
+    return dict(value)
+
+
+def _buffer_size(case: dict, where: str) -> int:
+    if "buffer_size" not in case:
+        return 0
+    value = case["buffer_size"]
+    #: The limit is the native parser's integer.
+    if isinstance(value, bool) or not isinstance(value, int) \
+            or not 0 < value < 2 ** 63:
+        raise CPackError(L(
+            f"{where}: 'buffer_size' tem de ser um inteiro maior do que 0",
+            f"{where}: 'buffer_size' must be an integer greater than 0",
+            f"{where} : 'buffer_size' doit être un entier plus grand que 0"))
+    return value
+
+
+def _case(c: dict, where: str) -> CCase:
+    return CCase(
+        args=_tuple(c, "args", where),
+        stdin=_text(c, "stdin", where, required=False),
+        compare=_tuple(c, "compare", where, ("stdout", "status")),
+        name=_text(c, "name", where, required=False),
+        timeout=float(c.get("timeout", 10.0)),
+        hidden=_bool(c, "hidden", where),
+        files=_files(c, where),
+        without=_tuple(c, "without", where),
+        creates=_tuple(c, "creates", where),
+        buffer_size=_buffer_size(c, where),
+    )
+
+
+def _asked(entry: dict, where: str) -> tuple[CAsked, ...]:
+    value = entry.get("asked", [])
+    if not isinstance(value, list) \
+            or not all(isinstance(x, dict) for x in value):
+        raise CPackError(L(f"{where}: 'asked' tem de ser uma lista de tabelas",
+            f"{where}: 'asked' must be a list of tables",
+            f"{where} : 'asked' doit être une liste de tables"))
+    return tuple(CAsked(name=_text(a, "name", where),
+                        solution=_text(a, "solution", where),
+                        starter=_text(a, "starter", where, required=False))
+                 for a in value)
+
+
 def _from_native(entries: list) -> list[CExercise]:
     """Build the C exercises from the native parser's JSON. The dataclasses
     re-validate (the `.c` filename, `given` defaulting), so a malformed payload
@@ -63,6 +129,11 @@ def _from_native(entries: list) -> list[CExercise]:
                     compare=tuple(c["compare"]),
                     name=c["name"],
                     timeout=float(c["timeout"]),
+                    hidden=c.get("hidden", False),
+                    files=dict(c.get("files", {})),
+                    without=tuple(c.get("without", ())),
+                    creates=tuple(c.get("creates", ())),
+                    buffer_size=int(c.get("buffer_size", 0)),
                 )
                 for c in e["cases"]
             ),
@@ -71,13 +142,19 @@ def _from_native(entries: list) -> list[CExercise]:
             hints=tuple(e["hints"]),
             allowed=None if e["allowed"] is None else tuple(e["allowed"]),
             reveal_after=int(e["reveal_after"]),
+            hidden_main=e.get("hidden_main", ""),
+            asked=tuple(CAsked(a["name"], a["solution"], a["starter"])
+                        for a in e.get("asked", ())),
+            hidden_helpers=e.get("hidden_helpers", False),
+            norm=e.get("norm", False),
         )
         for e in entries
     ]
 
 
 def load_exercises(path: Path) -> list[CExercise]:
-    entries = packsnative.parse("c", path)
+    kind = packsnative.formato("c", path)
+    entries = packsnative.parse(kind, path) if kind else None
     if entries is not None:
         try:
             return _from_native(entries)
@@ -86,6 +163,10 @@ def load_exercises(path: Path) -> list[CExercise]:
 
     with open(path, "rb") as handle:
         data = tomllib.load(handle)
+    try:
+        packsnative.confere_o_formato("c", data, NOVOS, NOVOS_NO_CASO)
+    except ValueError as exc:
+        raise CPackError(f"{path.name}: {exc}") from exc
 
     entries = data.get("exercise", [])
     if not isinstance(entries, list):
@@ -136,17 +217,7 @@ def load_exercises(path: Path) -> list[CExercise]:
                 starter=_text(entry, "starter", where, required=False),
                 undefined_fails=bool(entry.get("undefined_fails", False)),
                 leaks_fail=bool(entry.get("leaks_fail", False)),
-                cases=tuple(
-                    CCase(
-                        args=_tuple(c, "args", where),
-                        stdin=_text(c, "stdin", where, required=False),
-                        compare=_tuple(c, "compare", where,
-                                       ("stdout", "status")),
-                        name=_text(c, "name", where, required=False),
-                        timeout=float(c.get("timeout", 10.0)),
-                    )
-                    for c in raw_cases
-                ),
+                cases=tuple(_case(c, where) for c in raw_cases),
                 teaches=_tuple(entry, "teaches", where),
                 requires=_tuple(entry, "requires", where),
                 hints=_tuple(entry, "hints", where),
@@ -155,6 +226,10 @@ def load_exercises(path: Path) -> list[CExercise]:
                     if "allowed" in entry else None
                 ),
                 reveal_after=int(entry.get("reveal_after", 3)),
+                hidden_main=_text(entry, "hidden_main", where, required=False),
+                asked=_asked(entry, where),
+                hidden_helpers=_bool(entry, "hidden_helpers", where),
+                norm=_bool(entry, "norm", where),
             ))
         except ValueError as exc:
             raise CPackError(f"{where}: {exc}") from exc

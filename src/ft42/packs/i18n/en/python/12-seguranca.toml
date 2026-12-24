@@ -106,7 +106,9 @@ first instant, and without overwriting it if it already exists.** Then:
 
 1. print the permissions in octal (`0o600`);
 2. try to create it again the same way and, since it exists, print
-   `ja existe`.'''
+   `ja existe`.
+
+The grader looks at what you print and at what is left in `segredo.txt`.'''
 hints = ['''A plain `open()` creates with the default permissions (644): a `chmod` afterwards is too late.''', '''`os.open(name, flags, 0o600)` creates it with the right permissions from the start.''', '''`os.O_EXCL` together with `O_CREAT` fails with `FileExistsError` if the file exists.''']
 explanation = '''
 Two doors that `open("segredo.txt", "w")` leaves open:

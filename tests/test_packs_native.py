@@ -22,6 +22,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ft42.core import (  # noqa: E402
+    cex,
     content,
     cpack,
     library,
@@ -192,6 +193,132 @@ def test_both_refuse_the_same_names(field, with_packs, monkeypatch, tmp_path):
     file.write_text(text.replace(field, 'filename = "a/b.c"')
                     + 'verifica = ["true"]\n')
     assert shellpack.load_exercises(file)[0].filename == "a/b.c"
+
+
+C_2 = """format = "c-2"
+[[exercise]]
+id = "exame/900"
+title = "t"
+level = 1
+statement = "s"
+solution = "int x;"
+filename = "x.c"
+hidden_main = "int main(void);"
+hidden_helpers = true
+norm = true
+given = { "main.c" = "int main(void);", "dados.txt" = "" }
+[[exercise.asked]]
+name = "z.h"
+solution = "int z;"
+starter = "int"
+[[exercise.asked]]
+name = "a.c"
+solution = "int a;"
+[[exercise.case]]
+name = "all of them"
+hidden = true
+files = { "z.txt" = "1\\n", "a.txt" = "" }
+without = ["dados.txt"]
+creates = ["pasta/b.txt", "a.txt"]
+buffer_size = 42
+[[exercise.case]]
+"""
+
+
+def _native_c2(file):
+    """Its entries, or skip: a parser from before refuses the whole file."""
+    #: Asked for the first format, it does not hand over half of the file.
+    assert packsnative.parse("c", file) is None or \
+        packsnative.parse("c-2", file) is None
+    entries = packsnative.parse("c-2", file)
+    if entries is None:
+        pytest.skip("this ft42-packs is from before the format")
+    return entries
+
+
+@needs_packs
+def test_every_field_of_c_2_parity(with_packs, monkeypatch, tmp_path):
+    """Also those no tester grades yet, which `CExercise` refuses."""
+    file = tmp_path / "x.toml"
+    file.write_text(C_2)
+    with pytest.raises(cpack.CPackError, match="asked.*buffer_size"):
+        cpack.load_exercises(file)
+    monkeypatch.setattr(cex, "SEM_MOTOR", ())
+    with monkeypatch.context() as sem:
+        sem.setenv("FT42_NO_PACKS", "1")
+        python = cpack.load_exercises(file)
+    assert [a.name for a in python[0].asked] == ["z.h", "a.c"]
+    case, plain = python[0].cases
+    assert case.buffer_size == 42 and case.hidden and case.files["z.txt"]
+    assert case.without and len(case.creates) == 2
+    assert plain == cex.CCase()
+    assert cpack.load_exercises(file) == python
+    assert cpack._from_native(_native_c2(file)) == python
+
+
+@needs_packs
+@pytest.mark.parametrize("wrong", [
+    'hidden = 1', 'files = ["x"]', 'files = { "x" = 1 }', 'without = "x"',
+    'creates = [1]', 'buffer_size = 0', 'buffer_size = -1',
+    'buffer_size = true', 'buffer_size = "42"',
+    'buffer_size = 9223372036854775808'])
+def test_both_refuse_the_same_c_cases(wrong, with_packs, monkeypatch, tmp_path):
+    monkeypatch.setattr(cex, "SEM_MOTOR", ())
+    file = tmp_path / "x.toml"
+    file.write_text(C_2)
+    _native_c2(file)
+    key = wrong.split(" =")[0]
+    file.write_text("\n".join(
+        wrong if line.startswith(f"{key} =") else line
+        for line in C_2.splitlines()))
+    assert packsnative.parse("c-2", file) is None
+    with pytest.raises(cpack.CPackError):
+        cpack.load_exercises(file)
+
+
+@needs_packs
+@pytest.mark.parametrize("line", [
+    'hidden_main = "x"', "norm = true", "hidden_helpers = true",
+    "[[exercise.asked]]\nname = 'a.c'\nsolution = 'x'"])
+def test_a_c_file_that_does_not_say_its_format(
+        line, with_packs, monkeypatch, tmp_path):
+    file = tmp_path / "x.toml"
+    file.write_text(f"""[[exercise]]
+id = "exame/900"
+title = "t"
+level = 1
+statement = "s"
+solution = "int x;"
+filename = "x.c"
+{line}
+[[exercise.case]]
+""")
+    assert packsnative.formato("c", file) == "c"
+    refused = packsnative.parse("c", file) is None
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    with pytest.raises(cpack.CPackError, match="c-2"):
+        cpack.load_exercises(file)
+    monkeypatch.delenv("FT42_NO_PACKS")
+    file.with_name("y.toml").write_text(C_2)
+    _native_c2(file.with_name("y.toml"))
+    assert refused
+
+
+def test_a_parser_from_before_c_2_does_not_drop_fields(monkeypatch, tmp_path):
+    """It refuses a name it does not know, and the file is read in Python."""
+    old = tmp_path / "ft42-packs"
+    old.write_text(f"""#!{sys.executable}
+import sys
+if sys.argv[1] != "c":
+    sys.exit(2)
+print('[]')
+""")
+    old.chmod(0o755)
+    monkeypatch.setenv("FT42_PACKS", str(old))
+    monkeypatch.delenv("FT42_NO_PACKS", raising=False)
+    exercises = cpack.load_exercises(C_FILES[0].with_name(
+        "rank01-018-ficheiros.toml"))
+    assert any(c.creates for e in exercises for c in e.cases)
 
 
 @needs_packs

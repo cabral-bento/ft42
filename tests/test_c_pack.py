@@ -532,7 +532,7 @@ def test_a_passagem_do_sanitizer_existe():
 
     assert "sanitizer_works" in inspect.getsource(R._check_memory), \
         "sem a libasan, não se inventa um veredicto"
-    corpo = inspect.getsource(R._memory_findings)
+    corpo = inspect.getsource(R._memory_with)
     assert "sanitize=True" in corpo
     assert "findings_from_memory_output" in corpo
 
@@ -572,7 +572,7 @@ def test_os_ficheiros_dados_entram_como_harness(pack):
 
     from ft42.core.cex import CRunner as R
 
-    fonte = inspect.getsource(R._memory_findings)
+    fonte = inspect.getsource(R._memory_with)
     assert "harness_files=list(self.exercise.given or {})" in fonte
 
 

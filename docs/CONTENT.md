@@ -319,6 +319,38 @@ Names in `precisa` and `filename` have only letters, digits and `._+-`.
 from before these would drop them without a word; asked for a format it never
 heard of, it refuses, and ft42 reads the file in Python.
 
+### In C and Python: the files a program creates, and a second `main.c`
+
+```toml
+format = "c-2"                 # C only, and the first line; without a comment
+
+[[exercise]]
+hidden_main = """..."""        # C: the cases with `hidden` run with this one
+
+[[exercise.case]]
+hidden = true
+[[exercise.case]]
+files = { "dados.txt" = "x" }  # over those of `given`; in Python too
+without = ["dados.txt"]        # C: «if it does not open»
+creates = ["copia.txt"]        # in Python too: compared with the reference's
+```
+
+- **`hidden_main`** needs a `main.c` in `given`, that calls the same functions:
+  a table with the outputs of the first one no longer passes. What it calls has
+  to follow from the statement, and its own functions are `static`: a name the
+  answer also uses would not link, and is «not evaluated».
+- **`creates`** is byte for byte in C, where the statement says what is in the
+  file. In Python one newline more or less at the end does not count. A link, a
+  folder or a FIFO with that name is «did not create the file».
+- A case with `files`, `without` or `creates` runs in a folder made again for
+  each run, the sanitizer's included. Other files left there do not count.
+- **The statement says it**: that the file is looked at, that there are other
+  values. Without that, whoever fails does not know what was missing.
+- `asked`, `hidden_helpers`, `norm` and `buffer_size` are read, and an exercise
+  that uses one is refused: nothing grades them yet.
+- A second `main.c` costs four more compilations, about a quarter of a second.
+- The proofs are in `tests/dados/varios_ficheiros.toml` and `_py.toml`.
+
 ## The Makefile map (200)
 
 | ids | what enters |

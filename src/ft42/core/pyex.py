@@ -32,9 +32,10 @@ import warnings
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import chamada, jail, ordem, runner
+from . import chamada, criados, jail, ordem, runner
 from .content import DEFAULT_PACKS
-from .corretor import Dito, acabou_mal, nao_avaliada, porque_parou
+from .corretor import (Dito, acabou_mal, mal_configurado, nao_avaliada,
+                       porque_parou)
 from .curriculum import Item, Level
 from .gravar import TETO
 from .idioma import L
@@ -76,6 +77,9 @@ class PyCase:
     """The text of that exception counts too."""
     prints: bool = False
     """Writing on the screen is what the function is for: it is compared."""
+    creates: tuple[str, ...] = ()
+    """Text files the program has to leave, as the reference's: one newline
+    more or less at the end does not count."""
 
     def __post_init__(self) -> None:
         if not self.call and (self.setup or self.raises or self.prints
@@ -89,7 +93,11 @@ class PyCase:
         if self.message and not self.raises:
             raise ValueError(L("'message' só vale com 'raises'",
                 "'message' only works with 'raises'"))
-        for nome in self.files:
+        if self.call and self.creates:
+            raise ValueError(L("'creates' só vale num caso sem 'call'",
+                "'creates' only works in a case without 'call'",
+                "'creates' ne vaut que dans un cas sans 'call'"))
+        for nome in (*self.files, *self.creates):
             if not chamada.nome_de_ficheiro(nome):
                 raise ValueError(L(f"nome de ficheiro que não serve: {nome!r}",
                     f"not a usable file name: {nome!r}"))
@@ -167,6 +175,11 @@ class PyExercise:
             raise ValueError(L(
                 f"{self.id}: um caso escreve por cima da resposta",
                 f"{self.id}: a case writes over the answer"))
+        if any(self.filename in c.creates for c in self.cases):
+            raise ValueError(L(
+                f"{self.id}: 'creates' não pode ter a própria resposta",
+                f"{self.id}: 'creates' cannot have the answer itself",
+                f"{self.id} : 'creates' ne peut pas contenir la réponse"))
 
     @property
     def has_main(self) -> bool:
@@ -725,6 +738,7 @@ class PyRunner:
     def _programa(self, answer: str, caso: PyCase,
                   work: Path) -> Finding | None:
         esperado = self._run(self.exercise.solution, caso, work)
+        ficheiros = criados.le_todos(work / "caso", caso.creates)
         if acabou_mal(esperado):
             return Finding(
                 severity=Severity.BLOCKER,
@@ -736,6 +750,10 @@ class PyRunner:
                 fix=L("Não conta contra ti.",
                     "It does not count against you."),
             )
+        if estragado := criados.referencia_sem_ficheiro(ficheiros):
+            return mal_configurado(caso.label(), ValueError(estragado), L(
+                "Não conta contra ti.", "It does not count against you.",
+                "Cela ne compte pas contre toi."))
         obtido = self._run(answer, caso, work)
         parou = self._parou(esperado, obtido, caso)
         if parou is not None:
@@ -743,7 +761,12 @@ class PyRunner:
 
         divergencia = self._diff(esperado, obtido)
         if not divergencia:
-            return None
+            achado = criados.compara(
+                ficheiros, criados.le_todos(work / "caso", caso.creates),
+                texto=True)
+            return achado and _with_input(replace(
+                achado, title=f"{achado.title}: {caso.label()}",
+                why=runner.com_talvez(achado.why, obtido)), caso)
         if self._rebentou(obtido) and not self._rebentou(esperado):
             achado = self._excepcao(obtido, caso)
             return _with_input(replace(
@@ -980,6 +1003,7 @@ def load_exercises(path: Path) -> list[PyExercise]:
 _CAMPOS_DO_CASO: dict[str, type] = {
     "args": list, "stdin": str, "name": str, "files": dict, "call": str,
     "setup": str, "each": str, "raises": str, "message": bool, "prints": bool,
+    "creates": list,
 }
 
 
@@ -995,7 +1019,8 @@ def _caso(cru: dict) -> PyCase:
                 or not all(isinstance(x, str) for x in dentro):
             raise PyPackError(L(f"'{chave}' de um caso tem o tipo errado",
                 f"'{chave}' of a case has the wrong type"))
-    return PyCase(**{**cru, "args": tuple(cru.get("args", ()))})
+    return PyCase(**{**cru, "args": tuple(cru.get("args", ())),
+                     "creates": tuple(cru.get("creates", ()))})
 
 
 def _one(bloco: dict) -> PyExercise:

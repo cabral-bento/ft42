@@ -64,7 +64,9 @@ statement = '''
 Write a file `saida.txt` with two lines — `primeira` and `segunda` — and then read
 it and print it as it is.
 
-Use mode `"w"` to write.'''
+Use mode `"w"` to write.
+
+The grader looks at what you print and at what is left in `saida.txt`.'''
 hints = ['''The second argument of `open` is the mode: `"w"` to write.''', '''`f.write` does **not** add the newline: write it yourself.''', '''Then open again, with no mode, to read.''']
 explanation = '''
 `write` writes exactly what it receives: without the `\n`, the two lines end up
@@ -83,7 +85,9 @@ statement = '''
 Create `registo.txt` with the line `um` (mode `"w"`), append the line `dois` to it
 (mode `"a"`), and print the file.
 
-The output has two lines, in this order.'''
+The output has two lines, in this order.
+
+The grader looks at what you print and at what is left in `registo.txt`.'''
 hints = ['''Mode `"a"` writes at the end, without erasing what was there.''', '''Start with `"w"` so the file is always the same at the start.''', '''At the end, open to read and print with `end=""`.''']
 explanation = '''
 `"a"` is the mode for log files: each write goes to the end, and two runs
@@ -210,7 +214,9 @@ Write `saida.csv` with these three lines, in this order:
     3,9
 
 Then read the file and print it. The second column is the square of the first,
-computed by the program.'''
+computed by the program.
+
+The grader looks at what you print and at what is left in `saida.csv`.'''
 hints = ['''Write the header line first.''', '''Then a `for` over `[2, 3]`, with one f-string per line.''', '''Each `write` needs its `\n`.''']
 explanation = '''
 Writing a CSV by hand is joining fields with commas and not forgetting the `\n`.

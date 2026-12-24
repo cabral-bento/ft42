@@ -1,0 +1,73 @@
+# As in varios_ficheiros.toml, for Python.
+
+[[exercise]]
+id = "prova/lista"
+title = "a file that is created"
+level = 1
+filename = "lista.py"
+statement = "Write the lines `um` and `dois` in `notas/lista.txt` (the folder exists), and print `feito`."
+solution = """
+with open("notas/lista.txt", "w") as f:
+    f.write("um\\n")
+    f.write("dois\\n")
+print("feito")
+"""
+certas = [
+"""
+with open("notas/lista.txt", "w") as f:
+    f.write("um\\ndois")
+print("feito")
+""",
+"""
+from pathlib import Path
+Path("notas/outro.txt").write_text("a more")
+Path("notas/lista.txt").write_text("um\\ndois\\n\\n")
+print("feito")
+""",
+"""
+import os
+fd = os.open("notas/lista.txt", os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o600)
+for letra in "um\\r\\ndois\\r\\n":
+    os.write(fd, letra.encode())
+print("feito")
+""",
+]
+erradas = [
+["""
+print("feito")
+""", "did not create the file `notas/lista.txt`", "no file with this name"],
+["""
+with open("notas/lista.txt", "w") as f:
+    f.write("um")
+    f.write("dois")
+print("feito")
+""", "`notas/lista.txt` does not have", "a newline"],
+["""
+with open("notas/lista.txt", "w") as f:
+    f.write("um\\ndois\\n\\n\\n")
+print("feito")
+""", "`notas/lista.txt` does not have", "a newline"],
+["""
+import os
+os.mkfifo("notas/lista.txt")
+print("feito")
+""", "did not create the file `notas/lista.txt`", "a FIFO"],
+["""
+import os
+os.symlink("/dev/zero", "notas/lista.txt")
+print("feito")
+""", "did not create the file `notas/lista.txt`", "a link"],
+["""
+import os
+with open("lista.txt", "w") as f:
+    f.write("um\\ndois\\n")
+os.rename("notas", "guardadas")
+os.symlink(".", "notas")
+print("feito")
+""", "did not create the file `notas/lista.txt`", "no file with this name"],
+]
+
+[[exercise.case]]
+name = "two lines"
+files = { "notas/antes.txt" = "x\n" }
+creates = ["notas/lista.txt"]

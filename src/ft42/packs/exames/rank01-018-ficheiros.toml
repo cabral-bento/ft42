@@ -1,3 +1,4 @@
+format = "c-2"
 #  Rank 01, grupo 018 -- ficheiros, estado entre chamadas e parsing.
 #
 #  O `get_next_line` e o unico projeto do curso que junta as tres coisas: ler
@@ -27,6 +28,8 @@ Escreve um programa que imprima o conteudo do ficheiro `dados.txt` no ecra,
 tal como esta — o `cat` de um ficheiro so.
 
 Se o ficheiro nao abrir, nao imprime nada e devolve 1.
+
+O corretor corre o programa com este `dados.txt`, com outro e sem nenhum.
 """
 solution = """
 #include <fcntl.h>
@@ -83,6 +86,14 @@ terceira
 name = "o ficheiro todo"
 compare = ["stdout", "status"]
 
+[[exercise.case]]
+name = "outro ficheiro"
+files = { "dados.txt" = "\numa\tlinha\n\n  outra, sem fim de linha" }
+
+[[exercise.case]]
+name = "o ficheiro nao existe"
+without = ["dados.txt"]
+
 [[exercise]]
 id = "exame/018-conta_linhas"
 title = "conta_linhas"
@@ -102,6 +113,8 @@ Escreve um programa que conte as mudancas de linha de `dados.txt` e imprima o
 numero, seguido de uma mudanca de linha.
 
 Se o ficheiro nao abrir, imprime `0` e devolve 1.
+
+O corretor corre o programa com este `dados.txt`, com outro e sem nenhum.
 """
 solution = """
 #include <fcntl.h>
@@ -176,6 +189,14 @@ quatro
 name = "quatro linhas"
 compare = ["stdout", "status"]
 
+[[exercise.case]]
+name = "outro ficheiro"
+files = { "dados.txt" = "1\n2\n3\n\n5\n6\n7\n8\n9\n10\n11\nesta linha nao acaba em mudanca de linha e passa dos 64" }
+
+[[exercise.case]]
+name = "o ficheiro nao existe"
+without = ["dados.txt"]
+
 [[exercise]]
 id = "exame/018-conta_bytes"
 title = "conta_bytes"
@@ -195,6 +216,8 @@ Escreve um programa que imprima quantos bytes tem o ficheiro `dados.txt`,
 seguido de uma mudanca de linha.
 
 Le em pedacos de 8 bytes de proposito: o ficheiro e maior do que isso.
+
+O corretor corre o programa com este `dados.txt` e com outro.
 """
 solution = """
 #include <fcntl.h>
@@ -260,6 +283,10 @@ o avaliador escolhe o tamanho.
 name = "trinta e oito bytes"
 compare = ["stdout", "status"]
 
+[[exercise.case]]
+name = "outro ficheiro"
+files = { "dados.txt" = "ola\n\nmundo" }
+
 [[exercise]]
 id = "exame/018-primeira_linha"
 title = "primeira_linha"
@@ -279,6 +306,8 @@ Escreve um programa que imprima **so a primeira linha** de `dados.txt`,
 incluindo a mudanca de linha, e pare ali.
 
 Le em pedacos de 4 bytes: a linha e maior do que um pedaco.
+
+O corretor corre o programa com este `dados.txt` e com outro.
 """
 solution = """
 #include <fcntl.h>
@@ -340,6 +369,10 @@ esta e a segunda
 name = "so a primeira"
 compare = ["stdout", "status"]
 
+[[exercise.case]]
+name = "outro ficheiro"
+files = { "dados.txt" = "outra linha\n\ne mais uma\n" }
+
 [[exercise]]
 id = "exame/018-copia_ficheiro"
 title = "copia_ficheiro"
@@ -359,6 +392,10 @@ Escreve um programa que copie `dados.txt` para `copia.txt` e depois imprima o
 conteudo de `copia.txt`.
 
 O ficheiro de destino e criado com permissoes `0644` e truncado se existir.
+
+O corretor ve o ecra e o ficheiro `copia.txt`, que tem de ficar igual a
+`dados.txt`, byte a byte. Corre tambem com outro `dados.txt`, numa pasta onde ja
+ha um `copia.txt` maior.
 """
 solution = """
 #include <fcntl.h>
@@ -425,7 +462,13 @@ com duas linhas
 """
 [[exercise.case]]
 name = "copiar e mostrar"
+creates = ["copia.txt"]
 compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "outro ficheiro, por cima de uma copia antiga"
+files = { "dados.txt" = "curto,\tsem fim de linha", "copia.txt" = "uma copia antiga\ne bem mais comprida do que a nova\n" }
+creates = ["copia.txt"]
 
 [[exercise]]
 id = "exame/018-contador_static"
@@ -1026,6 +1069,8 @@ linha, no formato `N: conteudo` — **sem** alocar memoria e lendo em pedacos de
 
 A numeracao comeca em 1. Uma linha sem `'\\n'` no fim tambem conta, e
 imprime-se com a mudanca de linha que lhe falta.
+
+O corretor corre o programa com este `dados.txt` e com outro.
 """
 solution = """
 #include <fcntl.h>
@@ -1111,6 +1156,10 @@ sem newline no fim"""
 name = "tres linhas, a ultima sem newline"
 compare = ["stdout", "status"]
 
+[[exercise.case]]
+name = "outro ficheiro"
+files = { "dados.txt" = "a\nbcd efg hij\nklm\nno\n" }
+
 [[exercise]]
 id = "exame/018-conta_palavras_fd"
 title = "conta_palavras_fd"
@@ -1131,6 +1180,8 @@ seguido de uma mudanca de linha. Uma palavra e uma sequencia de caracteres que
 nao sejam espacos, tabulacoes nem mudancas de linha.
 
 Le em pedacos de 4 bytes: uma palavra pode ficar partida entre dois pedacos.
+
+O corretor corre o programa com este `dados.txt` e com outro.
 """
 solution = """
 #include <fcntl.h>
@@ -1216,3 +1267,7 @@ palavras-compridas-sem-espacos
 [[exercise.case]]
 name = "palavras partidas entre leituras"
 compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "outro ficheiro"
+files = { "dados.txt" = "  ab\n\n cd efghijk\tl" }

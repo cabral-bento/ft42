@@ -16,7 +16,9 @@ For `n` less than 1, return 0.
 
 The prototype is:
 
-    int	soma_recursiva(int n);'''
+    int	soma_recursiva(int n);
+
+The grader also calls the function with other values.'''
 hints = ['''The base case is `n < 1`: it returns 0 and does not call itself.''', '''The recursive case is `n` plus the sum up to `n - 1`.''', '''Two lines are enough.''']
 explanation = '''
 The canonical shape of a recursive function: an `if` that stops, and a `return`
@@ -30,7 +32,7 @@ error.
 This version uses `n` stack frames. For `n` equal to 100 000 it overflows (the
 stack is a few megabytes); the equivalent loop uses one frame and never
 overflows. That is why recursion is a choice of clarity, not of power.'''
-cases = ['''sums and the base case''']
+cases = ['''sums and the base case''', '''other values''']
 
 [[exercise]]
 id = "exame/017-potencia_recursiva"
@@ -115,7 +117,9 @@ The prototype is:
 
     void	inverte_recursivo(const char *s);
 
-It does not print a newline: the `main` handles that.'''
+It does not print a newline: the `main` handles that.
+
+The grader also calls the function with other values.'''
 hints = ['''Call yourself first for the rest of the string, and **then** write the character.''', '''The base case is the empty string.''', '''`s + 1` is the string without its first character.''']
 explanation = '''
 The order of the two lines is the whole exercise. Writing before calling prints the
@@ -128,7 +132,7 @@ is a stack: the first character is the last to be written.
 And notice the `s + 1`: instead of an index, the pointer moves forward. It is the
 natural form in recursion, because each call receives "the rest" without needing
 to know where it started.'''
-cases = ['''printing backwards, without loops''']
+cases = ['''printing backwards, without loops''', '''other strings''']
 
 [[exercise]]
 id = "exame/017-palindromo_recursivo"
@@ -308,7 +312,9 @@ For an unknown operator, return 0.
 
 The prototype is:
 
-    int	calcula(char operador, int a, int b);'''
+    int	calcula(char operador, int a, int b);
+
+The grader also calls the function with other values.'''
 hints = ['''A string with the operators and an array of pointers in the same order.''', '''The index that finds the operator is the same one that picks the function.''', '''`int (*operacoes[3])(int, int);` declares the array.''']
 explanation = '''
 Two parallel tables — the symbols and the functions — tied together by the index.
@@ -323,7 +329,7 @@ nothing in the compiler checks that. The safer version uses **one** table of
 structs (`{char simbolo; t_op funcao;}`), and then the pair always travels
 together. It is what real code does, and an exercise worth doing after this
 one.'''
-cases = ['''three operations and an unknown one''']
+cases = ['''three operations and an unknown one''', '''other values''']
 
 [[exercise]]
 id = "exame/017-ordena_com_cmp"

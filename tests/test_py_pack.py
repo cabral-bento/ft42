@@ -598,7 +598,8 @@ def test_tem_os_campos_que_os_ecras_leem(pack):
     campos_de_py = {f for f in PyExercise.__dataclass_fields__}
     #: What is specific to each language may be missing; the rest may not.
     especificos = {"allowed", "allowed_imports", "undefined_fails",
-                   "leaks_fail"}
+                   "leaks_fail", "hidden_main", "asked", "hidden_helpers",
+                   "norm"}
     em_falta = campos_de_c - campos_de_py - especificos
     assert em_falta == set(), f"o PyExercise não tem: {sorted(em_falta)}"
 

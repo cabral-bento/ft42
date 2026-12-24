@@ -304,7 +304,9 @@ primeiro instante, e sem escrever por cima se já existir.** Depois:
 
 1. imprime as permissões em octal (`0o600`);
 2. tenta criá-lo outra vez da mesma forma e, como já existe, imprime
-   `ja existe`."""
+   `ja existe`.
+
+O corretor vê o que imprimes e o que fica em `segredo.txt`."""
 solution = """
 import os
 import stat
@@ -338,6 +340,7 @@ ficheiro com as permissões certas de uma vez, e recusa se já existir alguma
 coisa com aquele nome — link incluído. É o que o `mktemp` faz por baixo."""
 [[exercise.case]]
 name = "cria uma vez, recusa a segunda"
+creates = ["segredo.txt"]
 
 [[exercise]]
 id = "python/206"

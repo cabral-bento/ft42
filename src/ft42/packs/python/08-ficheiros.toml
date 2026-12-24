@@ -164,7 +164,9 @@ statement = """
 Escreve um ficheiro `saida.txt` com duas linhas — `primeira` e
 `segunda` — e depois lê-o e imprime-o tal como está.
 
-Usa o modo `\"w\"` para escrever."""
+Usa o modo `\"w\"` para escrever.
+
+O corretor vê o que imprimes e o que fica em `saida.txt`."""
 solution = """
 with open("saida.txt", "w") as f:
     f.write("primeira\\n")
@@ -190,6 +192,7 @@ abrir com `\"w\"` um ficheiro que se queria ler é a forma mais rápida de perde
 trabalho."""
 [[exercise.case]]
 name = "escreve e le"
+creates = ["saida.txt"]
 
 [[exercise]]
 id = "python/155"
@@ -203,7 +206,9 @@ statement = """
 Cria `registo.txt` com a linha `um` (modo `\"w\"`), acrescenta-lhe a
 linha `dois` (modo `\"a\"`), e imprime o ficheiro.
 
-A saída tem duas linhas, nesta ordem."""
+A saída tem duas linhas, nesta ordem.
+
+O corretor vê o que imprimes e o que fica em `registo.txt`."""
 solution = """
 with open("registo.txt", "w") as f:
     f.write("um\\n")
@@ -229,6 +234,7 @@ Essa dependência do passado é precisamente o que um avaliador não pode ter: a
 referência e a tua resposta correm na mesma pasta, uma depois da outra."""
 [[exercise.case]]
 name = "duas linhas"
+creates = ["registo.txt"]
 
 [[exercise]]
 id = "python/156"
@@ -504,7 +510,9 @@ Escreve `saida.csv` com estas três linhas, nesta ordem:
     3,9
 
 Depois lê o ficheiro e imprime-o. A segunda coluna é o quadrado da primeira,
-calculado pelo programa."""
+calculado pelo programa.
+
+O corretor vê o que imprimes e o que fica em `saida.csv`."""
 solution = """
 with open("saida.csv", "w") as f:
     f.write("nome,quadrado\\n")
@@ -528,6 +536,7 @@ O cabeçalho é convenção, não obrigação: quem lê é que decide se a prime
 linha são nomes de colunas ou dados. É a razão de o `csv.DictReader` existir."""
 [[exercise.case]]
 name = "escreve e le"
+creates = ["saida.csv"]
 
 [[exercise]]
 id = "python/162"

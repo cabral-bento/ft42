@@ -22,20 +22,23 @@ broke. The rules here all come from bugs we measured in it:
 
 from __future__ import annotations
 
+import os
 import re
 import shlex
 import shutil
 import tempfile
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 
-from . import jail, runner
+from . import criados, jail, runner
 from .attribution import (Attributor, findings_from_memory_output,
                           lost_memory)
-from .corretor import (Dito, acabou_mal, corre_casos, nao_avaliada,
-                       porque_parou, primeira_diferenca)
+from .chamada import nome_de_ficheiro
+from .corretor import (Dito, acabou_mal, corre_casos, mal_configurado,
+                       nao_avaliada, porque_parou, primeira_diferenca)
 from .idioma import L
+from .shellex import wipe
 from .verdict import Fault, Finding, Report, Severity, comparacao
 
 #: `lines` is the stdout as a set of lines, unordered: the statements of
@@ -53,6 +56,14 @@ _ASKS_STATUS = re.compile(
     r"|\bc[oó]digo\s+de\s+(?:sa[ií]da|erro|retorno)\b"
     r"|\b(?:exit|return)\s+(?:code|status)\b", re.IGNORECASE)
 
+#: Fields of the `c-2` format that are read and that no tester grades yet. An
+#: exercise that uses one is refused, instead of being graded without it.
+SEM_MOTOR = ("asked", "hidden_helpers", "norm", "buffer_size")
+
+
+#: What the compiled answer is called, in the folder where it runs.
+PROGRAM = "prog"
+
 
 @dataclass(frozen=True, slots=True)
 class CCase:
@@ -63,12 +74,41 @@ class CCase:
     compare: tuple[str, ...] = ("stdout", "status")
     name: str = ""
     timeout: float = 10.0
+    hidden: bool = False
+    """It runs with the exercise's `hidden_main`, and not with `main.c`."""
+    files: dict[str, str] = field(default_factory=dict)
+    """Files of this case only, over those of `given`."""
+    without: tuple[str, ...] = ()
+    """Files of `given` that this case does not have: «if it does not open»."""
+    creates: tuple[str, ...] = ()
+    """Files the program has to leave, with the same bytes as the reference's."""
+    buffer_size: int = 0
+    """Compiled with `-D BUFFER_SIZE=` this. `0`: without it."""
 
     def __post_init__(self) -> None:
         unknown = [c for c in self.compare if c not in COMPARABLE]
         if unknown:
             raise ValueError(L(f"não sei comparar {unknown}; use {COMPARABLE}",
                 f"I do not know how to compare {unknown}; use {COMPARABLE}"))
+        for name in (*self.files, *self.without, *self.creates):
+            if not nome_de_ficheiro(name) or name == PROGRAM:
+                raise ValueError(L(f"nome de ficheiro que não serve: {name!r}",
+                    f"not a usable file name: {name!r}",
+                    f"nom de fichier inutilisable : {name!r}"))
+
+    @property
+    def own_folder(self) -> bool:
+        """Whether it runs in a folder of its own, made for each run."""
+        return bool(self.files or self.without or self.creates)
+
+
+@dataclass(frozen=True, slots=True)
+class CAsked:
+    """Another file the statement asks for, besides `filename`."""
+
+    name: str
+    solution: str
+    starter: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +154,17 @@ class CExercise:
     """The file you start with, when the exercise provides one: the broken code
     of `broken_gnl`, the «boring parts» of `tsp`. `ft42 rendu` puts it in the
     answer folder the first time — never over what is already there."""
+    hidden_main: str = ""
+    """A second `main.c`, that the student never sees: it calls the same
+    functions with other values, so that a table with the outputs of the first
+    does not pass. The cases with `hidden` run with it."""
+    asked: tuple[CAsked, ...] = ()
+    """The other files the statement asks for, in order."""
+    hidden_helpers: bool = False
+    """A visible symbol the reference does not have fails: the statement asks
+    for `static`."""
+    norm: bool = False
+    """The Norm counts."""
 
     def __post_init__(self) -> None:
         if not self.cases:
@@ -127,6 +178,51 @@ class CExercise:
                 f"{self.id}: the filename must end in .c"))
         if self.given is None:
             object.__setattr__(self, "given", {})
+        self._check_later_fields()
+
+    def _check_later_fields(self) -> None:
+        """What came with `c-2`: it fits together, and there is a tester."""
+        given = self.given or {}
+        hidden = any(case.hidden for case in self.cases)
+        if hidden != bool(self.hidden_main.strip()):
+            raise ValueError(L(
+                f"{self.id}: 'hidden_main' e os casos com 'hidden' andam juntos",
+                f"{self.id}: 'hidden_main' and the cases with 'hidden' go "
+                "together",
+                f"{self.id} : 'hidden_main' et les cas avec 'hidden' vont "
+                "ensemble"))
+        if hidden and not self.has_main:
+            raise ValueError(L(
+                f"{self.id}: 'hidden_main' precisa de um `main.c` em 'given'",
+                f"{self.id}: 'hidden_main' needs a `main.c` in 'given'",
+                f"{self.id} : 'hidden_main' demande un `main.c` dans 'given'"))
+        for case in self.cases:
+            #: Without this, a case would be about something that never happens.
+            if wrong := [n for n in case.without if n not in given]:
+                raise ValueError(L(
+                    f"{self.id}: 'without' fala de {wrong}, que não vem em "
+                    "'given'",
+                    f"{self.id}: 'without' names {wrong}, which 'given' does "
+                    "not have",
+                    f"{self.id} : 'without' cite {wrong}, absent de 'given'"))
+        names = [a.name for a in self.asked]
+        for name in names:
+            if (not re.fullmatch(r"[A-Za-z0-9_][\w.+-]*\.[ch]", name, re.ASCII)
+                    or names.count(name) > 1 or name in given
+                    or name == self.filename):
+                raise ValueError(L(
+                    f"{self.id}: nome que não serve em 'asked': {name!r}",
+                    f"{self.id}: not a usable name in 'asked': {name!r}",
+                    f"{self.id} : nom inutilisable dans 'asked' : {name!r}"))
+        used = [f for f in SEM_MOTOR if getattr(self, f, None)
+                or any(getattr(c, f, None) for c in self.cases)]
+        if used:
+            said = ", ".join(f"'{f}'" for f in used)
+            raise ValueError(L(
+                f"{self.id}: esta versão do ft42 ainda não corrige {said}",
+                f"{self.id}: this version of ft42 does not grade {said} yet",
+                f"{self.id} : cette version de ft42 ne corrige pas encore "
+                f"{said}"))
 
     @property
     def has_main(self) -> bool:
@@ -185,6 +281,55 @@ def _build(code: str, exercise: CExercise, workdir: Path) -> runner.Compilation:
         jaula=workdir,
         libs=["-lm"],
     )
+
+
+def _other_main() -> str:
+    """What a failure of a hidden case has to say: the error may be in a file
+    the student does not have, and looking in their `main.c` is no use."""
+    return " " + L(
+        "Este caso corre com outro `main.c`, que não vês: chama a mesma função "
+        "com outros valores.",
+        "This case runs with another `main.c`, that you do not see: it calls "
+        "the same function with other values.",
+        "Ce cas utilise un autre `main.c`, que tu ne vois pas : il appelle la "
+        "même fonction avec d'autres valeurs.")
+
+
+def _unlinked(log: str) -> Finding:
+    """The answer compiled and does not link with the hidden `main.c`."""
+    missing = sorted(set(re.findall(
+        r"undefined reference to [`'\"](\w+)|\"_(\w+)\", referenced from",
+        log)))
+    names = ", ".join(f"`{a or b}`" for a, b in missing)
+    if names:
+        return Finding(
+            severity=Severity.BLOCKER,
+            title=L(f"Falta uma função pedida: {names}",
+                    f"A function the statement asks for is missing: {names}",
+                    f"Il manque une fonction demandée : {names}"),
+            why=L("O teu ficheiro compila, mas não a tem visível.",
+                  "Your file compiles, but does not have it visible.",
+                  "Ton fichier compile, mais ne l'a pas de visible.")
+            + _other_main(),
+            fix=L("Confirma o nome no enunciado, e que não a escreveste "
+                  "`static`.",
+                  "Check the name in the statement, and that you did not make "
+                  "it `static`.",
+                  "Vérifie le nom dans l'énoncé, et que tu ne l'as pas mise "
+                  "en `static`."),
+        )
+    #: A name of the answer that the hidden file also uses, no space, no time:
+    #: nothing the student could have known.
+    return mal_configurado(
+        L("Segundo `main.c`", "Second `main.c`", "Second `main.c`"),
+        ValueError(log[:600] or L("a ligação não acabou",
+                                  "the link did not finish",
+                                  "l'édition de liens n'a pas fini")),
+        L("Não conta contra ti: o teu código compila com o `main.c` dado.",
+          "It does not count against you: your code compiles with the given "
+          "`main.c`.",
+          "Cela ne compte pas contre toi : ton code compile avec le `main.c` "
+          "donné."))
 
 
 def defined_symbols(objeto: Path) -> list[str]:
@@ -471,16 +616,117 @@ class CRunner:
             report.add(forbidden)
             return report
 
-        corre_casos(report, self.exercise.cases,
-                    lambda case, label: self._check_case(
-                        case, label, reference.binary, student.binary,
-                        report))
+        programs = {False: (reference.binary, student.binary)}
+        if self.exercise.hidden_main:
+            hidden = self._with_hidden_main(root)
+            if isinstance(hidden, Finding):
+                report.add(hidden)
+                return report
+            programs[True] = hidden
+
+        def check(case: CCase, label: str) -> Finding | None:
+            finding = self._check_case(case, label, *programs[case.hidden],
+                                       report)
+            if finding and case.hidden and finding.fault.blames_student:
+                return replace(finding, why=finding.why + _other_main())
+            return finding
+
+        corre_casos(report, self.exercise.cases, check)
 
         #: Only after passing: it is not worth running the sanitizer over code
         #: already known to give the wrong output.
         if report.passed_cases == report.total_cases:
+            before = len(report.findings)
             self._check_memory(code, root, report)
+            report.findings[before:] = [
+                self._name_main(f) for f in report.findings[before:]]
         return report
+
+    def _name_main(self, finding: Finding) -> Finding:
+        """A memory error of a hidden case says which `main.c` it ran with."""
+        hidden = {c.name or L(f"caso {i}", f"case {i}")
+                  for i, c in enumerate(self.exercise.cases, start=1)
+                  if c.hidden}
+        if _case_of(finding.title)[2:-1] not in hidden:
+            return finding
+        return replace(finding, why=finding.why + _other_main())
+
+    def _object(self, workdir: Path, name: str) -> Path | None:
+        """The answer of that folder, compiled and not linked."""
+        objeto = workdir / name
+        compiled = runner.compile_c(
+            [workdir / self.exercise.filename],
+            objeto,
+            cwd=workdir,
+            include_dirs=[workdir],
+            extra_flags=["-c"],
+        )
+        return objeto if compiled.ok else None
+
+    def _with_hidden_main(self, root: Path) -> tuple[Path, Path] | Finding:
+        """The reference and the answer, linked with the hidden `main.c`.
+
+        Each answer is compiled without it at hand (it could `#include` it),
+        and the programs run in a folder that does not have it.
+        """
+        made = root / "hidden"
+        self._write_given(made)
+        (made / "main.c").write_text(self.exercise.hidden_main)
+        main = runner.compile_c(
+            [made / "main.c"], made / "main.o", cwd=made, include_dirs=[made],
+            extra_flags=["-c", *_few_errors()], jaula=made)
+        programs = []
+        for side, name in (("ref", "referencia.o"), ("usr", "objeto.o")):
+            objeto = root / side / name
+            #: It is there when the statement declares the allowed functions.
+            if main.ok and not objeto.exists():
+                self._object(root / side, name)
+            folder = root / f"hidden-{side}"
+            self._write_given(folder)
+            linked = main if not main.ok else runner.compile_c(
+                [objeto, made / "main.o"], folder / PROGRAM, cwd=folder,
+                jaula=folder, so_leitura=(root / side, made), libs=["-lm"])
+            if not linked.ok and side == "ref":
+                return mal_configurado(
+                    L("Segundo `main.c`", "Second `main.c`", "Second `main.c`"),
+                    ValueError(linked.log[:1200]),
+                    L("Isto é um bug do ft42. O teu código não foi avaliado.",
+                      "This is a bug in ft42. Your code was not evaluated.",
+                      "C'est un bug de ft42. Ton code n'a pas été évalué."))
+            if not linked.ok:
+                return _unlinked(linked.log)
+            programs.append(linked.binary)
+        #: Where there is no box, an answer could look for it.
+        wipe(made)
+        return programs[0], programs[1]
+
+    def _write_given(self, folder: Path, case: CCase | None = None) -> None:
+        """What a program finds in the folder where it runs. No `main.c`: it is
+        for compiling."""
+        folder.mkdir()
+        without = case.without if case else ()
+        files = {n: c for n, c in (self.exercise.given or {}).items()
+                 if n != "main.c" and n not in without}
+        for name, content in {**files, **(case.files if case else {})}.items():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_text(content)
+
+    def _place(self, binary: Path, case: CCase) -> Path:
+        """The program in the folder where this case runs.
+
+        Without files of its own, where it was compiled. With them, in one
+        remade for each run and with the same path for both sides: what the
+        reference created would be there for the answer.
+        """
+        if not case.own_folder:
+            return binary
+        folder = binary.parent.parent / "caso"
+        wipe(folder)
+        self._write_given(folder, case)
+        #: Not a copy: while another grading starts a process, a file just
+        #: written is still open there, and running it is «text file busy».
+        os.link(binary, folder / PROGRAM)
+        return folder / PROGRAM
 
     def _memory_titles(self, code: str, root: Path, nome: str) -> set[str]:
         """A code's memory findings, as a set of titles."""
@@ -595,7 +841,16 @@ class CRunner:
         is run. The `main.c` is the exercise's and the answer is the student's,
         so attribution tells an error in their code from a bug in the statement.
         """
-        asan_dir = root / pasta
+        encontrados: list[Finding] = []
+        vistos: set[str] = set()
+        for hidden in sorted({c.hidden for c in self.exercise.cases}):
+            self._memory_with(code, root / (pasta + "-hidden" * hidden),
+                              hidden, encontrados, vistos)
+        return encontrados
+
+    def _memory_with(self, code: str, asan_dir: Path, hidden: bool,
+                     encontrados: list[Finding], vistos: set[str]) -> None:
+        """The findings of the cases of one of the two `main.c`."""
         asan_dir.mkdir(parents=True, exist_ok=True)
         for name, content in (self.exercise.given or {}).items():
             (asan_dir / name).write_text(content)
@@ -603,7 +858,12 @@ class CRunner:
         resposta.write_text(code if code.endswith("\n") else code + "\n")
 
         sources = [resposta]
-        if self.exercise.has_main:
+        if hidden:
+            #: In a folder of its own: the answer does not `#include` it.
+            sources.append(asan_dir / "hidden" / "main.c")
+            sources[1].parent.mkdir()
+            sources[1].write_text(self.exercise.hidden_main)
+        elif self.exercise.has_main:
             sources.append(asan_dir / "main.c")
         compiled = runner.compile_c(
             sources, asan_dir / "prog", cwd=asan_dir,
@@ -613,7 +873,9 @@ class CRunner:
         if not compiled.ok:
             #: Not compiling **with** the sanitizer is not a finding against the
             #: student: the normal compilation already passed and the cases already ran.
-            return []
+            return
+        if hidden:
+            sources[1].unlink()
 
         attributor = Attributor(
             student_roots=[asan_dir],
@@ -626,15 +888,16 @@ class CRunner:
         )
 
         leaks = int(self.exercise.leaks_fail and leaks_work())
-        encontrados: list[Finding] = []
-        vistos: set[str] = set()
         for index, case in enumerate(self.exercise.cases, start=1):
+            if case.hidden != hidden:
+                continue
+            program = self._place(asan_dir / "prog", case)
             result = runner.run(
-                [asan_dir / "prog", *case.args], cwd=asan_dir,
+                [program, *case.args], cwd=program.parent,
                 stdin=case.stdin or None, timeout=case.timeout,
                 #: No RLIMIT_AS (ASan reserves TB of address space and would
                 #: die); the memory cap is the `hard_rss_limit_mb`.
-                jaula=asan_dir, limites=runner.SEM_LIMITE_DE_MEMORIA,
+                jaula=program.parent, limites=runner.SEM_LIMITE_DE_MEMORIA,
                 env={"ASAN_OPTIONS":
                      f"detect_leaks={leaks}:abort_on_error=0:"
                      "hard_rss_limit_mb=2048",
@@ -658,7 +921,6 @@ class CRunner:
                     file=achado.file,
                     evidence=achado.evidence,
                 ))
-        return encontrados
 
     def _permitted(self, workdir: Path) -> set[str] | None:
         """The set of symbols accepted in this exercise.
@@ -683,15 +945,8 @@ class CRunner:
         """
         if self.exercise.allowed is None:
             return None
-        objeto = workdir / "referencia.o"
-        compiled = runner.compile_c(
-            [workdir / self.exercise.filename],
-            objeto,
-            cwd=workdir,
-            include_dirs=[workdir],
-            extra_flags=["-c"],
-        )
-        if not compiled.ok:
+        objeto = self._object(workdir, "referencia.o")
+        if objeto is None:
             return None
         permitted = {f.strip() for f in self.exercise.allowed if f.strip()}
         return permitted | set(external_symbols(objeto))
@@ -702,15 +957,8 @@ class CRunner:
         """Checks the student's external functions against the accepted set."""
         if permitted is None:
             return None
-        objeto = workdir / "objeto.o"
-        compiled = runner.compile_c(
-            [workdir / self.exercise.filename],
-            objeto,
-            cwd=workdir,
-            include_dirs=[workdir],
-            extra_flags=["-c"],
-        )
-        if not compiled.ok:
+        objeto = self._object(workdir, "objeto.o")
+        if objeto is None:
             return None
 
         used = external_symbols(objeto)
@@ -774,7 +1022,9 @@ class CRunner:
     def _check_case(
         self, case: CCase, label: str, ref: Path, usr: Path, report: Report
     ) -> Finding | None:
+        ref = self._place(ref, case)
         expected = self._execute(ref, case)
+        wanted = criados.le_todos(ref.parent, case.creates)
         if acabou_mal(expected):
             return Finding(
                 severity=Severity.BLOCKER,
@@ -786,12 +1036,21 @@ class CRunner:
                     "This is a bug in ft42."),
             )
 
+        if broken := criados.referencia_sem_ficheiro(wanted):
+            return mal_configurado(
+                label, ValueError(broken),
+                L("Isto é um bug do ft42. O teu código não foi avaliado.",
+                  "This is a bug in ft42. Your code was not evaluated.",
+                  "C'est un bug de ft42. Ton code n'a pas été évalué."))
+
+        usr = self._place(usr, case)
         got = self._execute(usr, case)
         finding = self._stopped(case, label, expected, got)
         if finding is not None:
             return finding
 
-        finding = self._compare(case, label, expected, got)
+        finding = self._compare(case, label, expected, got) \
+            or self._compare_created(case, label, wanted, usr.parent)
         if finding is not None:
             finding = replace(finding, why=runner.com_talvez(finding.why, got))
         elif "status" in case.compare and got.status != expected.status:
@@ -914,6 +1173,18 @@ class CRunner:
             )
         return None
 
+    def _compare_created(
+        self, case: CCase, label: str, wanted: dict[str, criados.Criado],
+        folder: Path,
+    ) -> Finding | None:
+        finding = criados.compara(wanted, criados.le_todos(folder, case.creates))
+        if finding is None:
+            return None
+        return replace(
+            finding, title=f"{label}: {finding.title}",
+            evidence="\n".join(filter(None, [self._args(case),
+                                              finding.evidence])))
+
     def _execute(self, binary: Path, case: CCase) -> runner.Result:
         script = binary.parent.parent / f"correr-{binary.parent.name}.sh"
         #: Never by hand: between double quotes, a backtick or a `$` in an
@@ -945,4 +1216,11 @@ class CRunner:
                 else case.stdin[:57] + "..."
             texto += "; " + L("entrada: ", "input: ", "entrée : ") \
                 + repr(entrada)
+        for nome, conteudo in case.files.items():
+            texto += "; " + L("ficheiro", "file", "fichier") + f" {nome}: " \
+                + repr(conteudo if len(conteudo) <= 200
+                       else conteudo[:197] + "...")
+        if case.without:
+            texto += "; " + L("sem o ficheiro ", "without the file ",
+                              "sans le fichier ") + ", ".join(case.without)
         return texto

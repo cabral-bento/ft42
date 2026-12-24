@@ -12,7 +12,10 @@ Allowed functions: open, read, write, close
 Write a program that prints the contents of the file `dados.txt` on the screen, as
 it is — `cat` for a single file.
 
-If the file does not open, print nothing and return 1.'''
+If the file does not open, print nothing and return 1.
+
+The grader runs the program with this `dados.txt`, with another one and
+without any.'''
 hints = ['''`open` with `O_RDONLY` returns a descriptor, or -1.''', '''The loop reads until `read` returns 0.''', '''Write exactly the bytes you read: `write(1, buf, lidos)`.''']
 explanation = '''
 The whole sequence in a ten-line program: open, read in a loop, write, close.
@@ -27,7 +30,7 @@ file had ended. Returning 1 is the only honest way to tell them apart.
 
 The buffer size is a choice: 256 here, 4096 in a real program. One byte at a time
 also works, and makes one system call per byte.'''
-cases = ['''the whole file''']
+cases = ['''the whole file''', '''another file''', '''the file does not exist''']
 
 [[exercise]]
 id = "exame/018-conta_linhas"
@@ -41,7 +44,10 @@ Allowed functions: open, read, write, close
 Write a program that counts the newlines in `dados.txt` and prints the number,
 followed by a newline.
 
-If the file does not open, print `0` and return 1.'''
+If the file does not open, print `0` and return 1.
+
+The grader runs the program with this `dados.txt`, with another one and
+without any.'''
 hints = ['''Two loops: one reads chunks, the other walks the chunk.''', '''The inner loop goes from 0 to `lidos`, not to the buffer's size.''', '''A line without a `'\n'` at the end does not count — that is what `wc -l` does too.''']
 explanation = '''
 The inner loop going up to `lidos` and not up to `64` is the point: the bytes
@@ -54,7 +60,7 @@ file that fits in one read.
 And the definition of "line" here is `wc -l`'s: the `'\n'`s are counted. A file
 ending without a newline has a line that does not count — which looks wrong and
 is exactly what the Unix tools do.'''
-cases = ['''four lines''']
+cases = ['''four lines''', '''another file''', '''the file does not exist''']
 
 [[exercise]]
 id = "exame/018-conta_bytes"
@@ -68,7 +74,9 @@ Allowed functions: open, read, write, close
 Write a program that prints how many bytes the file `dados.txt` has, followed by a
 newline.
 
-Read in chunks of 8 bytes on purpose: the file is larger than that.'''
+Read in chunks of 8 bytes on purpose: the file is larger than that.
+
+The grader runs the program with this `dados.txt` and with another one.'''
 hints = ['''Add up what each `read` returns, not the buffer's size.''', '''The last read almost always brings fewer than 8.''', '''The loop ends when `read` returns 0.''']
 explanation = '''
 Eight bytes of buffer on a larger file force several reads — and that is what
@@ -81,7 +89,7 @@ is, almost always, but never in home-made tests.
 It is the same lesson as `get_next_line` with `BUFFER_SIZE = 1` against
 `BUFFER_SIZE = 9999999`: the code has to work with any size, because the grader
 picks the size.'''
-cases = ['''thirty-eight bytes''']
+cases = ['''thirty-eight bytes''', '''another file''']
 
 [[exercise]]
 id = "exame/018-primeira_linha"
@@ -95,7 +103,9 @@ Allowed functions: open, read, write, close
 Write a program that prints **only the first line** of `dados.txt`, including the
 newline, and stops there.
 
-Read in chunks of 4 bytes: the line is longer than one chunk.'''
+Read in chunks of 4 bytes: the line is longer than one chunk.
+
+The grader runs the program with this `dados.txt` and with another one.'''
 hints = ['''Write byte by byte and stop at the first `'\n'`.''', '''The `'\n'` is also written, before stopping.''', '''The chunk that brings the `'\n'` also brings the start of the next line — which is not printed.''']
 explanation = '''
 It is half of `get_next_line`: stopping at the `'\n'`. The other half — keeping
@@ -109,7 +119,7 @@ where the `static` variable comes in.
 
 The `close` before the `return` in the middle of the loop is a good habit: leaving
 a function with a descriptor open is a leak as real as a memory one.'''
-cases = ['''only the first''']
+cases = ['''only the first''', '''another file''']
 
 [[exercise]]
 id = "exame/018-copia_ficheiro"
@@ -124,7 +134,11 @@ Write a program that copies `dados.txt` to `copia.txt` and then prints the
 contents of `copia.txt`.
 
 The destination file is created with permissions `0644` and truncated if it
-exists.'''
+exists.
+
+The grader looks at the screen and at the file `copia.txt`, which has to be equal
+to `dados.txt`, byte for byte. It also runs with another `dados.txt`, in a folder
+that already has a longer `copia.txt`.'''
 hints = ['''To write: `O_WRONLY | O_CREAT | O_TRUNC` and mode `0644`.''', '''`write` receives the destination's descriptor, not 1.''', '''If the second `open` fails, close the first before leaving.''']
 explanation = '''
 `write` being the same for the screen and for a file — only the descriptor
@@ -138,7 +152,7 @@ end.
 
 And the `close(origem)` on the error path is the same discipline as the `free`
 before giving up: whoever leaves halfway tidies up what they opened.'''
-cases = ['''copy and show''']
+cases = ['''copy and show''', '''another file, over an old copy''']
 
 [[exercise]]
 id = "exame/018-contador_static"
@@ -331,7 +345,9 @@ the format `N: conteudo` — **without** allocating memory and reading in chunks
 4 bytes.
 
 Numbering starts at 1. A line without a `'\n'` at the end also counts, and is
-printed with the newline it is missing.'''
+printed with the newline it is missing.
+
+The grader runs the program with this `dados.txt` and with another one.'''
 hints = ['''You need to know whether you have already started writing the current line.''', '''The prefix is written **before** the first character of each line.''', '''At the end, if the last line did not end in `'\n'`, add it.''']
 explanation = '''
 The state that crosses the reads is the point: the 4-byte chunk does not know
@@ -345,7 +361,7 @@ is what forces the `static` with allocated memory.
 
 Handling the end without a `'\n'` is the part always forgotten, and it is a case
 `get_next_line`'s moulinette tests with a file made on purpose.'''
-cases = ['''three lines, the last without a newline''']
+cases = ['''three lines, the last without a newline''', '''another file''']
 
 [[exercise]]
 id = "exame/018-conta_palavras_fd"
@@ -360,7 +376,9 @@ Write a program that counts the words in `dados.txt` and prints the number,
 followed by a newline. A word is a sequence of characters that are not spaces,
 tabs or newlines.
 
-Read in chunks of 4 bytes: a word may be split between two chunks.'''
+Read in chunks of 4 bytes: a word may be split between two chunks.
+
+The grader runs the program with this `dados.txt` and with another one.'''
 hints = ['''A `dentro` flag says whether you are in the middle of a word.''', '''Count when you **enter** a word, not when you leave it.''', '''The flag survives between chunks — so a split word counts once.''']
 explanation = '''
 The real `wc -w`, and the reason the flag lives outside both loops: a word cut in
@@ -373,4 +391,4 @@ buffer size.
 With `buf[4]` and a file of dozens of bytes, any solution that decides per chunk —
 and not per stream — counts wrong. And that is why the statement fixes the chunk
 size: so that the wrong solution fails.'''
-cases = ['''words split between reads''']
+cases = ['''words split between reads''', '''another file''']

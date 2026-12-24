@@ -15,7 +15,7 @@
 //!   ft42-packs shell FILE     # shell exercises -> JSON array
 //!   ft42-packs shell-2 FILE   # the same, with the fields that came later; the
 //!                             # file says `format = "shell-2"`. Also make-2.
-//!   ft42-packs c FILE         # C (exam) exercises -> JSON array
+//!   ft42-packs c FILE         # C (exam) exercises -> JSON array; also c-2
 //!   ft42-packs make FILE      # Makefile exercises -> JSON array
 //!   ft42-packs concepts FILE  # curriculum concepts -> JSON array
 //!   ft42-packs items FILE     # curriculum items -> JSON array
@@ -38,7 +38,7 @@ type R<X> = Result<X, String>;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let usage = "usage: ft42-packs <shell[-2]|c|make[-2]|concepts|items> FILE\n       ft42-packs library CONCEPT LANG   (page text on stdin)";
+    let usage = "usage: ft42-packs <shell[-2]|c[-2]|make[-2]|concepts|items> FILE\n       ft42-packs library CONCEPT LANG   (page text on stdin)";
 
     // `library` is the odd one out: a single page, its text on stdin, concept
     // and language as arguments, a JSON object out.
@@ -104,7 +104,7 @@ fn main() {
     };
     let result = match kind.as_str() {
         "shell" | "shell-2" => parse_file(file, kind, parse_shell),
-        "c" => parse_file(file, kind, parse_c),
+        "c" | "c-2" => parse_file(file, kind, parse_c),
         "make" | "make-2" => parse_file(file, kind, parse_make),
         "concepts" => parse_file(file, kind, parse_concepts),
         "items" => parse_file(file, kind, parse_items),
@@ -311,17 +311,26 @@ fn json_str_list(v: Option<&J>) -> Vec<String> {
 fn parse_file(path: &str, kind: &str, f: fn(&T) -> R<Vec<J>>) -> R<Vec<J>> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))?;
     let doc: T = text.parse::<T>().map_err(|e| format!("toml: {e}"))?;
-    if matches!(kind, "shell" | "shell-2" | "make" | "make-2") {
+    if matches!(kind, "shell" | "shell-2" | "c" | "c-2" | "make" | "make-2") {
         check_format(&doc, kind)?;
     }
     f(&doc)
 }
 
-/// The fields that came with `shell-2` and `make-2`: of the exercise, and of
-/// its cases. They are only copied when the file names that format, because a
-/// parser from before them would drop them without a word.
-const NEW_FIELDS: [&str; 3] = ["precisa", "filename", "starter"];
-const NEW_CASE_FIELDS: [&str; 2] = ["verifica", "cena"];
+/// The fields that came with the second format of each kind: of the exercise,
+/// and of its cases. They are only copied when the file names that format,
+/// because a parser from before them would drop them without a word.
+fn new_fields(base: &str) -> (&'static [&'static str], &'static [&'static str]) {
+    match base {
+        "shell" => (&["precisa", "filename", "starter"], &["verifica", "cena"]),
+        "c" => (
+            &["hidden_main", "asked", "hidden_helpers", "norm"],
+            &["hidden", "files", "without", "creates", "buffer_size"],
+        ),
+        // Those of a shell case are refused below in any Makefile.
+        _ => (&["precisa", "starter"], &["verifica", "cena"]),
+    }
+}
 
 /// The file has to say the format it was asked for. One of the first format
 /// says nothing, and using a later field in it is an error.
@@ -335,16 +344,15 @@ fn check_format(doc: &T, kind: &str) -> R<()> {
     if said != kind {
         return Err(format!("the file is in the format '{said}', not '{kind}'"));
     }
+    let (new_fields, new_case_fields) = new_fields(base);
     let tables = |v: Option<&T>| -> Vec<toml::Table> {
         let list = v.and_then(T::as_array).cloned().unwrap_or_default();
         list.into_iter().filter_map(|x| x.as_table().cloned()).collect()
     };
     for e in tables(doc.get("exercise")) {
         let cases = tables(e.get("case"));
-        let in_case = cases.iter().any(|c| NEW_CASE_FIELDS.iter().any(|k| c.contains_key(*k)));
-        let in_exercise = NEW_FIELDS
-            .iter()
-            .any(|k| (base == "shell" || *k != "filename") && e.contains_key(*k));
+        let in_case = cases.iter().any(|c| new_case_fields.iter().any(|k| c.contains_key(*k)));
+        let in_exercise = new_fields.iter().any(|k| e.contains_key(*k));
         if base == "make" && in_case {
             return Err("in a Makefile, what runs after it are the steps".into());
         }
@@ -517,7 +525,56 @@ fn c_exercise(e: &toml::Table) -> R<J> {
         "hints": str_list(e, "hints", &[])?,
         "allowed": allowed,
         "reveal_after": opt_int(e, "reveal_after", 3)?,
+        "hidden_main": opt_str(e, "hidden_main")?,
+        "asked": asked(e)?,
+        "hidden_helpers": strict_bool(e, "hidden_helpers")?,
+        "norm": strict_bool(e, "norm")?,
     }))
+}
+
+/// The other files the statement asks for. A list and not a table: this parser
+/// sorts the keys of a table and Python keeps the order they were written in.
+fn asked(e: &toml::Table) -> R<Vec<J>> {
+    let list = match e.get("asked") {
+        None => return Ok(Vec::new()),
+        Some(T::Array(a)) => a,
+        Some(_) => return Err("'asked' must be a list of tables".into()),
+    };
+    let mut out = Vec::with_capacity(list.len());
+    for entry in list {
+        let a = entry.as_table().ok_or("'asked' must be a list of tables")?;
+        out.push(json!({
+            "name": req_str(a, "name")?,
+            "solution": req_str(a, "solution")?,
+            "starter": opt_str(a, "starter")?,
+        }));
+    }
+    Ok(out)
+}
+
+fn strict_bool(t: &toml::Table, key: &str) -> R<bool> {
+    match t.get(key) {
+        None => Ok(false),
+        Some(T::Boolean(b)) => Ok(*b),
+        Some(_) => Err(format!("'{key}' must be true or false")),
+    }
+}
+
+/// A case's own files: name -> text, and nothing else.
+fn files(c: &toml::Table) -> R<J> {
+    match c.get("files") {
+        None => Ok(json!({})),
+        Some(v @ T::Table(t)) if t.values().all(T::is_str) => Ok(to_json(v)),
+        Some(_) => Err("'files' must be a table of text".into()),
+    }
+}
+
+fn buffer_size(c: &toml::Table) -> R<i64> {
+    match c.get("buffer_size") {
+        None => Ok(0),
+        Some(T::Integer(n)) if *n > 0 => Ok(*n),
+        Some(_) => Err("'buffer_size' must be an integer greater than 0".into()),
+    }
 }
 
 fn c_case(c: &toml::Table) -> R<J> {
@@ -527,6 +584,11 @@ fn c_case(c: &toml::Table) -> R<J> {
         "compare": str_list(c, "compare", &["stdout", "status"])?,
         "name": opt_str(c, "name")?,
         "timeout": opt_float(c, "timeout", 10.0)?,
+        "hidden": strict_bool(c, "hidden")?,
+        "files": files(c)?,
+        "without": str_list(c, "without", &[])?,
+        "creates": str_list(c, "creates", &[])?,
+        "buffer_size": buffer_size(c)?,
     }))
 }
 
