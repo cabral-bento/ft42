@@ -230,16 +230,6 @@ _PROCURA = {
     "exec": """if [[ $BASH_COMMAND =~ \
 ^([A-Za-z_][A-Za-z_0-9]*=[^\\ ]*\\ )*(builtin\\ |command\\ )?exec([^A-Za-z_0-9]|$) ]]
   then echo yes >> "$_ft42_saw"; fi""",
-    #: Once it is registered and there is something to clean, the script is
-    #: stopped there: only the `trap` can clean. Not at an assignment, that may
-    #: still be giving it the name of what to delete.
-    "trap": """if [[ -z $(trap -p EXIT) ]]; then return 0; fi
-  echo yes >> "$_ft42_saw"
-  if [[ $BASH_COMMAND =~ ^[A-Za-z_][A-Za-z_0-9]*[+]?= ]]; then return 0; fi
-  if [[ -e $_ft42_file || -n $(command ls -A "$_ft42_tmp") ]]; then
-    trap - DEBUG
-    exit 9
-  fi""",
 }
 
 #: `$BASH_COMMAND` stays the same while a trap runs: a command equal to the
@@ -247,7 +237,7 @@ _PROCURA = {
 _ESPREITA = """hook=$(mktemp) saw=$(mktemp) tmp=$(mktemp -d)
 cat > "$hook" <<'FT42'
 unset BASH_ENV
-export -n _ft42_saw _ft42_file _ft42_tmp
+export -n _ft42_saw
 _ft42_last=
 _ft42() {{
   if [[ $BASH_COMMAND == "$_ft42_last" ]]; then return 0; fi
@@ -255,14 +245,77 @@ _ft42() {{
   {procura}
   return 0
 }}
-trap '_ft42 "$_"' DEBUG
+trap _ft42 DEBUG
+FT42
+_ft42_saw=$saw TMPDIR=$tmp BASH_ENV=$hook \
+  bash -T {options} ./{script} </dev/null >/dev/null 2>&1
+if [ -s "$saw" ]; then echo yes; else echo no; fi
+rm -rf "$hook" "$saw" "$tmp"
+"""
+
+#: Whether it was the `trap` that cleaned. The script runs to its end: if there is
+#: something to clean when its `trap` on `EXIT` starts, and nothing after it, that
+#: is proof. Without it, somebody cleaned by hand before: it runs again, and is
+#: stopped at the last command that still found something, when all that the
+#: `trap` may need is written. Stopping any sooner fails right scripts.
+#:
+#: The `trap` of the student goes through a function, that puts a note of ours
+#: before it. The `set +e` is so that the note keeps `$?`.
+_ESPREITA_TRAP = """hook=$(mktemp) saw=$(mktemp) tmp=$(mktemp -d)
+cat > "$hook" <<'FT42'
+unset BASH_ENV
+export -n _ft42_saw _ft42_file _ft42_tmp _ft42_stop
+_ft42_n=0 _ft42_off=
+_ft42_dirty() {{ [[ -e $_ft42_file || -n $(command ls -A "$_ft42_tmp") ]]; }}
+_ft42_ends() {{
+  _ft42_off=1
+  if _ft42_dirty; then echo cleaning >> "$_ft42_saw"; fi
+  return "$_ft42_c"
+}}
+trap() {{
+  local _ft42_c=0
+  _ft42_off=1
+  builtin trap "$@" || _ft42_c=$?
+  eval "set -- $(builtin trap -p EXIT)"
+  if [[ -n ${{3-}} && $3 != '_ft42_c=$?; set +e; _ft42_ends'* ]]; then
+    echo trap >> "$_ft42_saw"
+    builtin trap '_ft42_c=$?; set +e; _ft42_ends'$'\n'"$3" EXIT
+  fi
+  _ft42_off=
+  return "$_ft42_c"
+}}
+_ft42() {{
+  if [[ -n $_ft42_off || $BASH_SUBSHELL != 0 ]]; then return 0; fi
+  _ft42_n=$((_ft42_n + 1))
+  if [[ $_ft42_n == "$_ft42_stop" ]]; then
+    builtin trap - DEBUG
+    exit 9
+  fi
+  if _ft42_dirty; then
+    if [[ -n $(builtin trap -p EXIT) ]]; then echo "at $_ft42_n" >> "$_ft42_saw"
+    else echo early >> "$_ft42_saw"; fi
+  fi
+  return 0
+}}
+builtin trap _ft42 DEBUG
 FT42
 file=$PWD/{file}
-[ {file} = . ] && file= || rm -f "$file"
-_ft42_saw=$saw _ft42_file=$file _ft42_tmp=$tmp TMPDIR=$tmp BASH_ENV=$hook \
-  bash -T {options} ./{script} </dev/null >/dev/null 2>&1
-if [ ! -s "$saw" ]; then echo no
-elif [ -n "$file" ] && [ -e "$file" ] || [ -n "$(ls -A "$tmp")" ]; then echo left
+[ {file} = . ] && file=
+run() {{
+  [ -z "$file" ] || rm -f "$file"
+  _ft42_saw=$saw _ft42_file=$file _ft42_tmp=$tmp _ft42_stop=$1 TMPDIR=$tmp \
+    BASH_ENV=$hook bash -T {options} ./{script} </dev/null >/dev/null 2>&1
+}}
+left() {{ [ -n "$file" ] && [ -e "$file" ] || [ -n "$(ls -A "$tmp")" ]; }}
+run 0
+last=$(sed -n 's/^at //p' "$saw" | tail -n 1)
+if ! grep -q trap "$saw"; then echo no
+elif left; then echo left
+elif grep -q cleaning "$saw"; then echo yes
+elif [ -n "$last" ]; then
+  run "$last"
+  if left; then echo left; else echo yes; fi
+elif grep -q early "$saw"; then echo late
 else echo yes; fi
 rm -rf "$hook" "$saw" "$tmp"
 """
@@ -275,9 +328,8 @@ def _observa(comando: str, pasta: Path) -> str:
     What a statement asks for is not always seen in the output: a script with
     `rm` in its last line and one with a `trap` write the same. So this runs it
     and looks at the shell from inside, before each command: whether `-e` or
-    `-u` is on, whether an `exec` runs, whether a `trap` on `EXIT` is there and
-    cleans when the script is stopped halfway. A comment does nothing, and
-    every way of writing it counts.
+    `-u` is on, whether an `exec` runs, whether it is a `trap` on `EXIT` that
+    cleans. A comment does nothing, and every way of writing it counts.
 
     Always with `bash`, that reads what is written for `sh`: the commands
     before this one already ran it in its own language.
@@ -286,9 +338,13 @@ def _observa(comando: str, pasta: Path) -> str:
     if pedido is None:
         return comando
     opcoes = cena.options_of(cena.declared(str(pasta / pedido["script"])))
+    if pedido["what"] == "trap":
+        return _ESPREITA_TRAP.format(
+            script=pedido["script"], file=pedido["file"] or ".",
+            options=" ".join(opcoes))
     return _ESPREITA.format(
         procura=_PROCURA[pedido["what"]], script=pedido["script"],
-        file=pedido["file"] or ".", options=" ".join(opcoes))
+        options=" ".join(opcoes))
 
 
 def corre(comandos: Sequence[str], pasta: Path, prazo: float,
@@ -424,7 +480,7 @@ def _diferente(label: str, quer: Visto, veio: Visto,
         return parou
     if pedido:
         return _nao_fez(pedido["what"], pedido["script"],
-                        veio.result.stdout.strip() == "left")
+                        veio.result.stdout.strip())
 
     quis, deu = quer.result.stdout, veio.result.stdout
     erro = next((l.strip() for l in veio.result.stderr.splitlines()
@@ -480,26 +536,36 @@ def _diferente(label: str, quer: Visto, veio: Visto,
         fix=experimenta, evidence=prova + valores)
 
 
-def _nao_fez(pede: str, guiao: str, ficou: bool) -> Finding:
+def _nao_fez(pede: str, guiao: str, visto: str) -> Finding:
     """What an `ft42-watch` did not see in the script."""
-    if ficou:
+    if visto == "left":
         return Finding(
             severity=Severity.FAIL,
-            title=L(f"parei o `{guiao}` a meio, e ele não limpou",
-                    f"I stopped `{guiao}` halfway, and it did not clean up",
-                    f"j'ai arrêté `{guiao}` en route, et il n'a pas nettoyé"),
-            why=L("Há um `trap` para a saída, mas não apaga o que o guião "
-                  "criou. Quem apaga é outra linha, que não corre quando o "
-                  "guião pára antes dela.",
-                  "There is a `trap` for the exit, but it does not delete what "
-                  "the script created. Another line does, and it does not run "
-                  "when the script stops before it.",
-                  "Il y a un `trap` pour la sortie, mais il n'efface pas ce que "
-                  "le script a créé. C'est une autre ligne qui le fait, et elle "
-                  "ne tourne pas si le script s'arrête avant."),
+            title=L(f"o `trap` do `{guiao}` não limpa tudo",
+                    f"the `trap` in `{guiao}` does not clean everything",
+                    f"le `trap` de `{guiao}` ne nettoie pas tout"),
+            why=L("Parei o guião antes do fim, e ficou lá o que ele criou: o "
+                  "`trap` correu e não o apagou.",
+                  "I stopped the script before its end, and what it created "
+                  "stayed there: the `trap` ran and did not delete it.",
+                  "J'ai arrêté le script avant la fin, et ce qu'il a créé est "
+                  "resté là : le `trap` a tourné sans l'effacer."),
             fix=L("Põe o `rm` no comando do `trap`.",
                   "Put the `rm` in the command of the `trap`.",
                   "Mets le `rm` dans la commande du `trap`."))
+    if visto == "late":
+        return Finding(
+            severity=Severity.FAIL,
+            title=L(f"o `trap` do `{guiao}` chega tarde",
+                    f"the `trap` in `{guiao}` comes too late",
+                    f"le `trap` de `{guiao}` arrive trop tard"),
+            why=L("Quando é registado, outra linha já apagou tudo.",
+                  "When it is registered, another line has deleted everything.",
+                  "Quand il est enregistré, une autre ligne a déjà tout "
+                  "effacé."),
+            fix=L("Regista-o logo a seguir a criares o que ele apaga.",
+                  "Register it right after creating what it deletes.",
+                  "Enregistre-le juste après avoir créé ce qu'il efface."))
     nome = {"trap": "trap ... EXIT", "exec": "exec"}.get(pede, f"set {pede}")
     porque = {
         "trap": L("A limpeza numa linha normal só acontece se o guião lá "

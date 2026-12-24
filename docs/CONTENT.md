@@ -269,9 +269,9 @@ verifica = [
   refuses ways of writing it nobody thought of. `ft42-watch` runs the script and
   looks at the shell before each command: `ft42-watch -e ./x.sh` (or `-u`: is it
   ever on?), `ft42-watch exec ./x.sh` (is one run?), and `ft42-watch trap ./x.sh
-  file.txt`, that stops the script once there is a `trap` on `EXIT` and something
-  to clean, the file or what `mktemp` made, and sees whether it was cleaned. Put
-  it after the commands that run the script; with a `cena` it does not work.
+  file.txt`: is it a `trap` on `EXIT` that cleans the file, or what `mktemp`
+  made? Put it after the commands that run the script; with a `cena` it does not
+  work.
 
 **With processes around the answer**, `cena` prepares them in the box, and has to
 wait until they are ready. Scene, answer and checks share that box; at the end

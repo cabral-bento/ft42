@@ -256,6 +256,17 @@ def a_mao(exercicio, lado, dentro: str = "true") -> str:
     return "\n".join([*partes, f"printf %s {shlex.quote(lado.result.stdout)}"])
 
 
+def diz_o_que_correu(exercicio, achado) -> bool:
+    """A command to copy; or, where it is an `ft42-watch`, that only ft42 has,
+    the name of the script."""
+    comando, _ = separa_chamada(achado.evidence)
+    nossos = [c for c in exercicio.cases[0].verifica if "ft42-watch" in c]
+    return (comando in exercicio.cases[0].verifica
+            and comando not in nossos) or (
+        not comando and any(
+            f"`{c.split('./')[1].split()[0]}`" in achado.title for c in nossos))
+
+
 #: What these three ask for is a script that writes always the same.
 SEMPRE_IGUAL = {"043", "046", "146"}
 
@@ -273,8 +284,7 @@ def test_a_saida_escrita_a_mao_nao_chega(numero, tmp_path):
         relatorio = ShellRunner(exercicio).check(
             a_mao(exercicio, lado, dentro))
         assert relatorio.outcome is Outcome.FAILS, dentro
-        call, _ = separa_chamada(relatorio.findings[0].evidence)
-        assert call in exercicio.cases[0].verifica
+        assert diz_o_que_correu(exercicio, relatorio.findings[0])
 
 
 @pytest.mark.parametrize("numero, resposta", [
@@ -282,7 +292,7 @@ def test_a_saida_escrita_a_mao_nao_chega(numero, tmp_path):
 def test_nem_um_guiao_que_so_sabe_o_exemplo(numero, resposta):
     relatorio = ShellRunner(PACK[numero]).check(resposta)
     assert relatorio.outcome is Outcome.FAILS
-    assert separa_chamada(relatorio.findings[0].evidence)[0]
+    assert diz_o_que_correu(PACK[numero], relatorio.findings[0])
 
 
 @pytest.mark.parametrize("numero, resposta", SEM_O_CODIGO,
@@ -329,6 +339,8 @@ def test_cada_comando_cabe_numa_linha_do_cartao(tmp_path, monkeypatch, lang):
                      lang=lang) as ctx:
         for numero in COM_VERIFICA:
             for comando in PACK[numero].cases[0].verifica:
+                if "ft42-watch" in comando:     # never shown
+                    continue
                 quer = verifica.Visto(comando, Result(0, "a\nb\n", ""))
                 veio = verifica.Visto(comando, Result(1, "a\nc\n", ""))
                 achado = verifica.compara("x", [quer], [veio])

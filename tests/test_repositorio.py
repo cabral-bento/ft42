@@ -271,6 +271,9 @@ def test_nao_le_os_ficheiros_de_quem_avalia(tmp_path, caixa, como):
     if como in ("indice", "absoluto", "pasta que e ligacao"):
         nomes = git(raiz, "ls-files", "-z").split("\0")
         assert any(n.endswith("x.env") for n in nomes), "o isco nao entrou"
+    if como in ("indice", "absoluto"):
+        #: Not even the name comes out.
+        assert not any("x.env" in n for n in repositorio.lista(raiz))
     assert _credenciais(raiz, tmp_path) == []
 
 

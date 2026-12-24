@@ -12,11 +12,11 @@ import pytest
 
 from ft42 import app, rendu
 from ft42.cli import build_parser
-from ft42.core import cena, jail, runner, verifica
+from ft42.core import cena, cex, jail, runner, verifica
 from ft42.core.cex import CExercise, CCase, CRunner
 from ft42.core.idioma import define
 from ft42.core.shellex import Case, ShellExercise, ShellRunner
-from ft42.core.verdict import Outcome
+from ft42.core.verdict import Finding, Outcome, Severity
 from ft42.ui.screen import Palette
 
 com_caixa = pytest.mark.skipif(not jail.available().is_real,
@@ -85,6 +85,21 @@ def test_rebentar_no_main_do_exercicio_e_uma_falha(ctx, eid, tira, diz):
 ])
 def test_as_formas_certas_de_copiar_continuam_a_passar(ctx, resposta):
     assert corrige(ctx, "exame/020-ft_strcpy", resposta).resolvido
+
+
+@pytest.mark.parametrize("tamanho, funcao, culpa", [
+    (6, "strlen", True), (1, "strlen", False), (6, "conta", False),
+    (4, "main", False)])
+def test_so_se_fala_do_terminador_quando_foi_ele(tamanho, funcao, culpa):
+    """A text function that read past the end, and more than one byte."""
+    achado = Finding(
+        severity=Severity.FAIL, title="x (caso 1)", file="main.c",
+        evidence=f"READ of size {tamanho} at 0x60 thread T0\n"
+                 f"    #0 0x7f1 in {funcao} main.c:3\n"
+                 "0x60 is located 0 bytes after 5-byte region")
+    porque, arranjo = cex._outside_the_answer(achado, False)
+    assert ("terminador" in porque) is culpa
+    assert ("'\\0'" in arranjo) is culpa
 
 
 ESTRAGADO = ("#include <stdio.h>\n#include <stdlib.h>\nint *f(void);\n"
@@ -308,6 +323,24 @@ CERTAS = (
     ("shell/183", f"{BASH}set -euo pipefail\nmain() {{\n  local f=temporario"
                   f'.txt\n  trap "rm -f $f" EXIT\n  : > "$f"\n  {TRABALHA}\n}}'
                   '\nmain "$@"'),
+    #: Right, and stopped too soon they were failed.
+    ("shell/183", f"{BASH}{TOCA}{TRABALHA}\ntrap 'rm temporario.txt' EXIT"),
+    ("shell/183", f"{BASH}{TOCA}trap 'rm temporario.txt' EXIT\n{TRABALHA}\n"
+                  "rm temporario.txt\ntrap - EXIT"),
+    ("shell/184", f"{BASH}{TOCA}trap 'if [ $? -ne 0 ]; then rm temporario.txt;"
+                  " fi' EXIT\necho 'a meio'\nexit 1"),
+    ("shell/186", f"{BASH}set -euo pipefail\nt=$(mktemp -d)\n"
+                  f"trap 'rm \"$t\"/*; rmdir \"$t\"' EXIT\n{DOIS}"),
+    ("shell/186", f"{BASH}t=$(mktemp -d)\ntrap 'rm \"$t/a\" \"$t/b\" && "
+                  f"rmdir \"$t\"' EXIT\n{DOIS}"),
+    ("shell/186", f"{BASH}cria() {{ local d; d=$(mktemp -d); echo \"$d\"; }}\n"
+                  f"trap 'rm -rf \"$t\"' EXIT\nt=$(cria)\n{DOIS}"),
+    ("shell/186", f"{BASH}trap 'rm -rf \"$t\"' EXIT\nnovo=$(mktemp -d)\n"
+                  f"readonly t=\"$novo\"\n{DOIS}"),
+    ("shell/186", f"{BASH}(\nt=$(mktemp -d)\ntrap 'rm -rf \"$t\"' EXIT\n"
+                  f"{DOIS}\n)"),
+    ("shell/202", f"{BASH}t=$(mktemp)\ntrap 'rm -f \"$(cat onde.txt)\"' EXIT\n"
+                  "echo \"$t\" > onde.txt\nexit 3"),
     ("shell/184", f"{BASH}exec 2>/dev/null\n{TOCA}trap 'c=$?; rm temporario"
                   ".txt; exit $c' TERM EXIT\necho 'a meio'\nexit 1"),
     ("shell/184", f"#!/bin/sh\n{TOCA}limpa()\n{{\n  if [ -f temporario.txt ]"
@@ -342,6 +375,10 @@ ERRADAS = (
     ("shell/183", f"{BASH}{TOCA}# trap 'rm temporario.txt' EXIT\n"
                   f"{TRABALHA}\nrm temporario.txt"),
     ("shell/183", f"{BASH}{TOCA}trap 'rm temporario.txt' INT\n{TRABALHA}\n"
+                  "rm temporario.txt"),
+    ("shell/183", f"{BASH}{TOCA}{TRABALHA}\nrm temporario.txt\n"
+                  "trap 'rm -f temporario.txt' EXIT\n:"),
+    ("shell/183", f"{BASH}trap 'rm -f outro.txt' EXIT\n{TOCA}{TRABALHA}\n"
                   "rm temporario.txt"),
     ("shell/184", f"{BASH}{TOCA}echo 'a meio'\nrm temporario.txt\nexit 1"),
     ("shell/184", f"{BASH}{TOCA}trap true EXIT\necho 'a meio'\n"
@@ -378,7 +415,8 @@ def test_dar_o_resultado_sem_o_que_se_pediu_e_uma_falha(ctx, eid, texto):
     relatorio = corrige(ctx, eid, guiao(eid, texto))
     assert relatorio.outcome is Outcome.FAILS
     achado = relatorio.findings[0]
-    assert "nunca usa" in achado.title or "não limpou" in achado.title
+    assert any(x in achado.title for x in
+               ("nunca usa", "não limpa tudo", "chega tarde"))
     #: The command is ft42's own: nobody can copy it.
     assert "ft42-watch" not in f"{achado.title}{achado.why}{achado.evidence}"
 
