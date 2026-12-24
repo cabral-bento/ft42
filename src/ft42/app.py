@@ -392,13 +392,13 @@ class Context:
         return temas if lista and dos_temas.issuperset(
             e.id for e in lista) else ()
 
-    def parte(self, eid: str) -> tuple[str, ...]:
+    def parte(self, eid: str) -> Troco:
         """The exercises of the same part of the same theme, in order. Empty
         for one that has no theme. As in the order, an id that is not loaded
         is passed over."""
-        return next((tuple(i for i in parte if i in self.by_id)
+        return next((Troco(i for i in parte if i in self.by_id)
                      for temas in self._temas.values() for t in temas
-                     if (parte := t.parte_de(eid))), ())
+                     if (parte := t.parte_de(eid))), Troco())
 
     def titulo_na_lista(self, exercise) -> str:
         """The heading it goes under in a whole list: its theme and which part
@@ -579,7 +579,7 @@ class Context:
 
         In the exams, the rank is what matters: whoever trains rank 02 must not
         be thrown to 05 midway. Nor from Python to C."""
-        listas = [Troco(self.parte(eid))]
+        listas = [self.parte(eid)]
         if do_rank := ranks.lista_de(eid):
             listas.append(self._ids(do_rank))
         return [*listas, self._ids("python" if ranks.em_python(eid)
@@ -624,7 +624,7 @@ class Context:
             return seguinte or self.next_exercise()
         #: Without leaving this list: `exame/01` has the same themes as C.
         dela = self._ids(track)
-        return self._depois((*filas, Troco(self.parte(ultimo)), dela), ultimo)
+        return self._depois((*filas, self.parte(ultimo), dela), ultimo)
 
     def next_after(self, exercise, filas=(), so_em_ficheiro: bool = False):
         """The exercise that comes after this one, for automatic advance.

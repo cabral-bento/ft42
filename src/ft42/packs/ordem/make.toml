@@ -5,8 +5,8 @@
 ordem = []
 arquivados = []
 
-# These train the same as the one on the right: with that one solved, they are
-# proposed only when nothing else is left. They stay in the lists and the totals.
+# These train the same as the one on the right. They stay in the lists and the
+# totals; src/ft42/core/a_seguir.py says when they are proposed.
 [repete]
 "make/133" = "make/012"
 "make/136" = "make/022"

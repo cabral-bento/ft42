@@ -294,6 +294,8 @@ def test_todas_as_portas_ficam_no_tema(abre_ctx, porta):  # noqa: F811
     ctx.progress.record(ultimo, passed=True)
     seguinte = ctx.next_after(aberto.exercise, aberto.filas)
     assert seguinte.id == tema_3.base[0] == ctx.para_continuar().id
+    assert temas.UmTema("shell", tema_3).on_key(
+        ctx, keys.Act.DEFAULT).screen.exercise.id == seguinte.id
 
 
 def test_um_tema_com_paginas_diz_quantas(abre_ctx):  # noqa: F811

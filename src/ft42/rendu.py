@@ -61,7 +61,6 @@ from pathlib import Path
 
 from . import trabalho
 from .core import ranks, repositorio
-from .core.a_seguir import Troco
 from .core.gravar import NaoSeLe, grava, le
 from .core.idioma import L
 from .core.shellex import Guidance, all_guidance, guidance_for
@@ -333,12 +332,11 @@ def proximo(ctx, sessao: Sessao, conjunto: list, depois_de=None):
     if sessao.modo not in ("revisao", "fraquezas", "aleatorio"):
         depois = depois_de.id if depois_de else ""
         ids = [e.id for e in conjunto]
-        do_rank = [i for i in ids if ranks.em_python(i)]
-        #: As in the menu: what prepares for the rank, and then its own; or
-        #: what is left of the theme, and then the track.
-        antes = [i for i in ids if i not in do_rank] if do_rank \
-            else [i for i in ctx.parte(depois) if i in ids]
-        return ctx.propoe((Troco(antes), ids), depois)
+        #: As in the menu, without leaving what the session goes through.
+        return ctx.propoe(
+            ctx.filas(ranks.do(_normaliza_rank(sessao.rank)))
+            if ids and ranks.em_python(ids[-1])
+            else (ctx.parte(depois), ids), depois)
     fora = {ctx.no_exame()} | ({depois_de.id} if depois_de else set())
     return _escolhe(ctx, sessao, conjunto, fora | ctx.por_avaliar) \
         or _escolhe(ctx, sessao, conjunto, fora)

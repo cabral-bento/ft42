@@ -66,6 +66,19 @@ def test_o_que_repete_vem_no_fim_da_sua_lista():
     assert por_ordem([Troco("abc"), "abcde"], "a", **regras) == list("cdeb")
 
 
+@pytest.mark.parametrize("por_fazer", ["cef", "bcef", "ef", "abcdef"])
+def test_saltar_da_a_volta_com_repetidos(por_fazer):
+    """With one that repeats nothing and some that do, it went back and forth
+    between the first of each."""
+    regras = {"feito": set("abcdefgh") - set(por_fazer),
+              "repete": {"b": "a", "e": "g", "f": "h"}}
+    aqui, vistos = por_fazer[0], []
+    for _ in por_fazer:
+        vistos.append(aqui)
+        aqui = a_seguir([Troco("abc"), tuple("abcdefgh")], aqui, **regras)
+    assert sorted(vistos) == list(por_fazer) and aqui == por_fazer[0]
+
+
 @pytest.mark.parametrize("feito", ["bdf", "f", ""])
 def test_saltar_da_a_volta_a_tudo(feito):
     """With one or more left in each theme, skipping went round and round in
@@ -293,11 +306,12 @@ def test_saltar_no_rank_chega_aos_do_exame(abre_ctx):  # noqa: F811
     conjunto = rendu._conjunto(ctx, "exame", "03")
     assert [e.id for e in conjunto] == list(filas[-1])
     um = dois = conjunto[0]
-    vistos = []
+    sessao, vistos = rendu.Sessao(ctx.pasta), []
+    sessao.trilho, sessao.rank = "exame", "03"
     for _ in conjunto:
         vistos.append(um.id)
         um = ctx.next_after(um, filas)
-        dois = rendu.proximo(ctx, rendu.Sessao(ctx.pasta), conjunto, dois)
+        dois = rendu.proximo(ctx, sessao, conjunto, dois)
         assert um is dois
     assert vistos == list(filas[-1]) and um is conjunto[0]
 
