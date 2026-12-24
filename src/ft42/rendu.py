@@ -60,15 +60,18 @@ from contextlib import suppress
 from pathlib import Path
 
 from . import trabalho
-from .core import ranks
-from .core.gravar import NaoSeLe, grava, le, le_texto
+from .core import ranks, repositorio
+from .core.gravar import NaoSeLe, grava, le
 from .core.idioma import L
 from .core.shellex import Guidance, all_guidance, guidance_for
 from .core.trilhos import TRILHOS, e_para_consertar, em_ficheiro
+from .core.varios import (Lida, Resposta, SaiDaPasta, le_resposta, limpa,
+                          pedidos)
 from .core.verdict import Report
 from .prova import Prova, em_curso
 from .ui import keys
-from .ui.screen import linhas_de_aviso, linhas_por_verificar
+from .ui.screen import (linhas_de_aviso, linhas_por_verificar,
+                        torna_visivel)
 
 #: The tracks a session can go through. It only takes what is answered in a
 #: file (`_conjunto`): a shell command is typed on the exercise's screen.
@@ -376,6 +379,34 @@ def resposta(pasta: Path, exercicio, respostas: str = "rendu") -> Path:
     return pasta / respostas / _nome(exercicio) / exercicio.filename
 
 
+def tem_varios(exercicio) -> bool:
+    """Whether the answer is several files. With one, nothing here changes."""
+    return bool(getattr(exercicio, "asked", None))
+
+
+def onde_escrever(exercicio, alvo: Path) -> Path:
+    """What to show as the place of the answer: the file, or the folder of the
+    several."""
+    return alvo.parent if tem_varios(exercicio) else alvo
+
+
+def como_estao(exercicio, alvo: Path) -> list[tuple[str, bool]]:
+    """Each file asked for, and whether it is there."""
+    return [(nome, (alvo.parent / nome).exists())
+            for nome in pedidos(exercicio)]
+
+
+def ha_resposta(exercicio, alvo: Path) -> bool:
+    """Whether any of the files is there, even as it came."""
+    return any((alvo.parent / nome).is_file() for nome in pedidos(exercicio))
+
+
+def esta(ha: bool) -> str:
+    """Beside the name of a file, in the list of the ones asked for."""
+    return L("está", "there", "présent") if ha else \
+        L("falta", "missing", "manque")
+
+
 def _marcador(subject: Path) -> dict:
     """What ft42 noted down in this folder. Empty if it is missing or broken."""
     try:
@@ -432,7 +463,19 @@ def preparado(pasta: Path, exercicio, alvo: Path | None = None) -> bool:
     alvo = alvo or resposta(pasta, exercicio)
     return em_subject(pasta) == (exercicio.id, alvo) \
         and (pasta / "subject" / "subject.txt").is_file() \
-        and alvo.parent.is_dir()
+        and alvo.parent.is_dir() \
+        and (not tem_varios(exercicio) or _diz_todos(pasta, exercicio, alvo))
+
+
+def _diz_todos(pasta: Path, exercicio, alvo: Path) -> bool:
+    """Whether the `subject.txt` ft42 left there is today's: an exercise may
+    have come to ask for more files since."""
+    escritos = _marcador(pasta / "subject").get("escritos")
+    texto = _enunciado(exercicio, alvo, pasta)
+    return isinstance(escritos, dict) and escritos.get("subject.txt") == \
+        hashlib.sha256(texto.encode("utf-8", "surrogateescape")).hexdigest() \
+        and all((alvo.parent / nome).parent.is_dir()
+                for nome in pedidos(exercicio))
 
 
 def _comando(resto: str, pasta: Path) -> str:
@@ -450,11 +493,16 @@ def comando_do_exame(rank: str, pasta: Path) -> str:
 
 def _enunciado(exercicio, alvo: Path, pasta: Path) -> str:
     """The text of `subject.txt`."""
-    onde = shlex.quote(str(alvo))
+    onde = shlex.quote(str(onde_escrever(exercicio, alvo)))
     corrige = _comando("--grade", pasta)
     rodape = [
         "",
         "-" * 80,
+        L(f"Escreve estes ficheiros em: {onde}",
+          f"Write these files in: {onde}",
+          f"Écris ces fichiers dans : {onde}") + "".join(
+              f"\n    {nome}" for nome in pedidos(exercicio))
+        if tem_varios(exercicio) else
         L(f"Conserta este ficheiro: {onde}", f"Repair this file: {onde}",
           f"Répare ce fichier : {onde}") if e_para_consertar(exercicio) else
         L(f"Escreve a resposta em: {onde}",
@@ -521,7 +569,7 @@ def prepara(ctx, pasta: Path, exercicio,
             destino.write_bytes(dados)
             escritos[nome] = hashlib.sha256(dados).hexdigest()
         alvo.parent.mkdir(parents=True, exist_ok=True)
-        _poe_o_inicial(exercicio, alvo)
+        poe_os_iniciais(exercicio, alvo)
         #: Last: a folder without it is one ft42 does not touch.
         grava(nova / MARCADOR, json.dumps({
             "id": exercicio.id,
@@ -635,20 +683,39 @@ def _e_igual(caminho: Path, soma) -> bool:
 
 
 def _inicial(exercicio) -> str:
-    """The file the exercise starts from (the broken code of `broken_gnl`)."""
+    """The file the exercise starts from (the broken code of `broken_gnl`).
+    Also of one of the others in `asked`."""
     partida = getattr(exercicio, "starter", "")
     return partida if not partida or partida.endswith("\n") else partida + "\n"
 
 
-def _poe_o_inicial(exercicio, alvo: Path) -> None:
-    """Puts the starter file in the answer, only if there is nothing there yet.
+def _iniciais(exercicio) -> dict[str, bytes]:
+    """The starter of each file that has one, by its name."""
+    partidas = {exercicio.filename: _inicial(exercicio),
+                **{a.name: _inicial(a)
+                   for a in getattr(exercicio, "asked", None) or ()}}
+    return {nome: texto.encode() for nome, texto in partidas.items() if texto}
 
-    It appears whole and never over another: `link` refuses if, meanwhile, the
+
+def poe_os_iniciais(exercicio, alvo: Path) -> None:
+    """Puts the starter files in the answer, each only if it is not there yet,
+    and the folders of the files asked for.
+
+    They appear whole and never over another: `link` refuses if, meanwhile, the
     person or another ft42 created the file.
     """
-    partida = _inicial(exercicio)
-    if partida:
-        _poe_se_nao_houver(alvo, partida.encode())
+    partidas = _iniciais(exercicio)
+    if not tem_varios(exercicio):
+        if partidas:
+            _poe_se_nao_houver(alvo, partidas[exercicio.filename])
+        return
+    for nome in pedidos(exercicio):
+        caminho = repositorio.dentro(alvo.parent, nome)
+        if caminho is None:
+            continue  # a link of the person's: nothing is written out there
+        caminho.parent.mkdir(parents=True, exist_ok=True)
+        if nome in partidas:
+            _poe_se_nao_houver(caminho, partidas[nome])
 
 
 def _poe_se_nao_houver(alvo: Path, dados: bytes) -> bool:
@@ -687,16 +754,73 @@ def leva_para_treino(ctx, prova: Prova, eid: str) -> bool:
     """
     exercicio = ctx.by_id[eid]
     escrita = resposta(prova.pasta, exercicio, prova.respostas)
-    if not escrita.is_file() or intacto(exercicio, escrita):
+    if not ha_resposta(exercicio, escrita) or intacto(exercicio, escrita):
         return False
     alvo = resposta(prova.pasta, exercicio)
+    if tem_varios(exercicio):
+        return _leva_a_pasta(exercicio, escrita.parent, alvo.parent)
     alvo.parent.mkdir(parents=True, exist_ok=True)
     return _poe_se_nao_houver(alvo, le(escrita))
 
 
+def _leva_a_pasta(exercicio, de: Path, para: Path) -> bool:
+    """The files asked for, all of them or none: half an answer would look like
+    the person's own. Not when there is anything in `para`."""
+    para.parent.mkdir(parents=True, exist_ok=True)
+    nova = para.with_name(f".{para.name}.{os.urandom(4).hex()}")
+    try:
+        nova.mkdir()
+        for nome in pedidos(exercicio):
+            caminho = repositorio.dentro(de, nome)
+            if caminho is None:
+                raise SaiDaPasta(de / nome)
+            try:
+                dados = le(caminho)
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+            (nova / nome).parent.mkdir(parents=True, exist_ok=True)
+            _poe_se_nao_houver(nova / nome, dados)
+        try:
+            #: The system only does this over nothing, or an empty folder.
+            os.rename(nova, para)
+        except OSError as erro:
+            if erro.errno in (errno.EEXIST, errno.ENOTEMPTY, errno.ENOTDIR):
+                return False
+            raise
+        return True
+    finally:
+        shutil.rmtree(nova, ignore_errors=True)
+
+
+def a_mesma(exercicio, uma: Path, outra: Path) -> bool:
+    """Whether the files asked for are the same in the two answers."""
+    def soma(alvo: Path, nome: str) -> str | None:
+        caminho = repositorio.dentro(alvo.parent, nome)
+        try:
+            return caminho and hashlib.sha256(le(caminho)).hexdigest()
+        except (FileNotFoundError, NotADirectoryError):
+            return None
+    return all(soma(uma, nome) == soma(outra, nome)
+               for nome in pedidos(exercicio))
+
+
 def _comeca_do_zero(exercicio, alvo: Path) -> Path | None:
     """Puts the answer aside, to review without it. Where it went; `None` if
-    nothing was written in it."""
+    nothing was written in it. Of several files, all that is in the folder."""
+    if tem_varios(exercicio):
+        partidas, pasta = _iniciais(exercicio), alvo.parent
+        if trabalho.mudanca_a_meio(pasta) is None and (
+                intacto(exercicio, alvo) or not any(
+                    (pasta / nome).is_file() and (pasta / nome).stat().st_size
+                    for nome in pedidos(exercicio))):
+            return None
+
+        def nosso(caminho: Path) -> bool:
+            try:
+                return le(caminho) == partidas.get(caminho.name)
+            except OSError:
+                return False
+        return trabalho.poe_a_pasta_de_lado(pasta, nosso)
     if not os.path.lexists(alvo) or intacto(exercicio, alvo) \
             or alvo.is_file() and not alvo.stat().st_size:
         return None
@@ -712,20 +836,34 @@ def _ja_a_rever(ctx, sessao: Sessao, exercicio) -> bool:
 
 def _mexida(ctx, sessao: Sessao, exercicio) -> bool:
     """Whether the answer was touched since it passed."""
-    try:
-        escrita = resposta(sessao.pasta, exercicio).stat().st_mtime
-    except OSError:
+    alvo, datas = resposta(sessao.pasta, exercicio), []
+    for nome in pedidos(exercicio):
+        with suppress(OSError):
+            datas.append((alvo.parent / nome).stat().st_mtime)
+    if not datas:
         return False
-    return escrita > (ctx.progress.last_pass(exercicio.id) or 0)
+    return max(datas) > (ctx.progress.last_pass(exercicio.id) or 0)
 
 
 def intacto(exercicio, alvo: Path) -> bool:
-    """Whether the answer is still the starter file, with nothing written."""
-    partida = _inicial(exercicio)
-    try:
-        return bool(partida) and le(alvo) == partida.encode()
-    except OSError:
-        return False
+    """Whether the answer is still the starter file, with nothing written. Of
+    several files, whether every one that is there is as it came."""
+    partidas = _iniciais(exercicio)
+    vistos = 0
+    for nome in pedidos(exercicio):
+        caminho = repositorio.dentro(alvo.parent, nome) \
+            if tem_varios(exercicio) else alvo
+        if caminho is None:
+            return False
+        try:
+            if le(caminho) != partidas.get(nome):
+                return False
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        except OSError:
+            return False
+        vistos += 1
+    return vistos > 0
 
 
 def guardada(onde: Path | str) -> str:
@@ -746,16 +884,19 @@ def por_avaliar(relatorio: Report) -> bool:
     return relatorio.ok and not relatorio.resolvido
 
 
-def _resumo(exercicio, codigo: str) -> str:
+def _resumo(exercicio, codigo: Resposta) -> str:
     """The `detail` of an attempt with a file: which answer it was. Nothing for
     a command, which whoever answers has typed again."""
     if not em_ficheiro(exercicio):
         return ""
+    if not isinstance(codigo, str):
+        #: The names count, and the order does not.
+        codigo = json.dumps(sorted(codigo.items()))
     return "sha256:" + hashlib.sha256(
         codigo.encode("utf-8", "surrogateescape")).hexdigest()
 
 
-def repetida(ctx, exercicio, codigo: str) -> bool:
+def repetida(ctx, exercicio, codigo: Resposta) -> bool:
     """Whether this file is the one that failed the last time."""
     resumo = _resumo(exercicio, codigo)
     try:
@@ -765,7 +906,16 @@ def repetida(ctx, exercicio, codigo: str) -> bool:
         return False
 
 
-def nao_mudou() -> str:
+def nao_mudou(exercicio) -> str:
+    if tem_varios(exercicio):
+        return L("Os ficheiros são os mesmos da última correção, por isso não "
+                 "contou como outra tentativa. Muda-os, grava e corrige.",
+                 "The files are the same as the last time they were graded, so "
+                 "it did not count as another attempt. Change them, save and "
+                 "grade.",
+                 "Les fichiers sont les mêmes qu'à la dernière correction : "
+                 "cela n'a pas compté comme une autre tentative. Modifie-les, "
+                 "enregistre et corrige.")
     return L("O ficheiro é o mesmo da última correção, por isso não contou "
              "como outra tentativa. Muda-o, grava e corrige.",
              "The file is the same as the last time it was graded, so it did "
@@ -775,7 +925,36 @@ def nao_mudou() -> str:
              "corrige.")
 
 
-def avalia(ctx, exercicio, codigo: str, segundos: float,
+def como_vieram() -> str:
+    """Nothing was written in any of the several files."""
+    return L("Os ficheiros ainda estão como vieram, por isso não conta como "
+             "tentativa. Muda-os, grava e corrige.",
+             "The files are still as they came, so it does not count as an "
+             "attempt. Change them, save and grade.",
+             "Les fichiers sont encore tels quels : cela ne compte pas comme "
+             "tentative. Modifie-les, enregistre et corrige.")
+
+
+def nao_pedidos(de_fora: tuple[str, ...]) -> str:
+    """The files at the side that nobody asked for: a name with a mistake, or a
+    `.c` whose functions belong in another. Empty without any."""
+    if not de_fora:
+        return ""
+    quais = ", ".join(f"`{torna_visivel(n).replace('`', '?')}`"
+                      for n in de_fora[:3])
+    mais = len(de_fora) - 3
+    if mais > 0:
+        quais += L(f" e mais {mais}", f" and {mais} more", f" et {mais} de plus")
+    if len(de_fora) == 1:
+        return L(f"Não é pedido, não foi usado: {quais}.",
+                 f"Not asked for, not used: {quais}.",
+                 f"Pas demandé, pas utilisé : {quais}.")
+    return L(f"Não são pedidos, não foram usados: {quais}.",
+             f"Not asked for, not used: {quais}.",
+             f"Pas demandés, pas utilisés : {quais}.")
+
+
+def avalia(ctx, exercicio, codigo: Resposta, segundos: float,
            no_exame: bool = False) -> tuple[Report, bool]:
     """Grades and records the attempt: the only place that does both.
 
@@ -789,7 +968,7 @@ def avalia(ctx, exercicio, codigo: str, segundos: float,
     """
     #: Typed on a terminal that is not in UTF-8, it can have half letters that
     #: cannot be written to a file. As in `le_texto`, they do not stay.
-    codigo = codigo.encode("utf-8", "replace").decode("utf-8")
+    codigo = limpa(codigo)
     relatorio = ctx.runner_for(exercicio).check(codigo)
     if por_avaliar(relatorio):
         ctx.por_avaliar.add(exercicio.id)
@@ -879,6 +1058,16 @@ def nao_li(erro: NaoSeLe) -> str:
     Never «delete it»: it may be a folder with work inside.
     """
     nome = Path(erro.filename).name
+    if isinstance(erro, SaiDaPasta):
+        return L(f"`{nome}` é uma ligação para fora da pasta do exercício, por "
+                 "isso não o li nem conta como tentativa. Põe lá o ficheiro "
+                 "mesmo e corrige outra vez.",
+                 f"`{nome}` is a link that leads out of the exercise's folder, "
+                 "so I did not read it and it does not count as an attempt. "
+                 "Put the file itself there and grade it again.",
+                 f"`{nome}` est un lien qui sort du dossier de l'exercice : je "
+                 "ne l'ai pas lu et cela ne compte pas comme tentative. Mets-y "
+                 "le fichier lui-même et corrige encore.")
     if erro.grande:
         return L(f"`{nome}` tem mais de 1 MB, por isso não o li nem conta "
                  "como tentativa. Deixa lá só a tua resposta, grava e corrige "
@@ -910,16 +1099,10 @@ def nao_abri(erro: OSError, alvo: Path) -> str:
              "comme tentative.")
 
 
-def corrige(ctx, alvo: Path, exercicio, inicio: float,
-            ajuda: bool = True) -> bool | None:
-    """Grades the answer that is in `alvo`. `None` if there is none to read,
-    or if this machine cannot grade it.
-
-    Without `ajuda`, as in an exam, only the verdict: no hint, no explanation,
-    and nothing noted down as shown.
-    """
-    from .ui import screens
-
+def _le_para_corrigir(ctx, alvo: Path, exercicio) -> Lida | None:
+    """The answer that is in `alvo`; `None`, and it says why, without one."""
+    if tem_varios(exercicio):
+        return _le_os_varios(ctx, alvo, exercicio)
     if intacto(exercicio, alvo):
         ctx.canvas().text(ctx.palette.amber(L(
             f"`{alvo.name}` ainda está como veio, por isso não conta como "
@@ -931,7 +1114,7 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
             clear=False)
         return None
     try:
-        codigo = le_texto(alvo)
+        return le_resposta(exercicio, alvo)
     except NaoSeLe as erro:
         ctx.canvas().text(ctx.palette.amber(nao_li(erro))).show(clear=False)
         return None
@@ -941,13 +1124,52 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
             f"Ainda não há resposta: cria {onde}",
             f"There is no answer yet: create {onde}",
             f"Pas encore de réponse : crée {onde}")))
-        return None
     except OSError as erro:
         #: A link that goes round in circles, a locked folder: there was no
         #: answer to grade, and that is not the same as failing.
         ctx.canvas().text(ctx.palette.amber(nao_abri(erro, alvo))).show(
             clear=False)
+    return None
+
+
+def _le_os_varios(ctx, alvo: Path, exercicio) -> Lida | None:
+    """The same, with several files: one of them is enough to grade."""
+    try:
+        lida = le_resposta(exercicio, alvo)
+    except NaoSeLe as erro:
+        ditos = [nao_li(erro)]
+    except OSError as erro:
+        ditos = [nao_abri(erro, Path(os.fsdecode(erro.filename or alvo)))]
+    else:
+        if lida.resposta and not intacto(exercicio, alvo):
+            return lida
+        onde = shlex.quote(str(alvo.parent))
+        ditos = [como_vieram() if lida.resposta else L(
+            f"Ainda não há resposta: cria os ficheiros em {onde}",
+            f"There is no answer yet: create the files in {onde}",
+            f"Pas encore de réponse : crée les fichiers dans {onde}"),
+            nao_pedidos(lida.de_fora)]
+    canvas = ctx.canvas()
+    for dito in filter(None, ditos):
+        canvas.text(ctx.palette.amber(dito))
+    canvas.show(clear=False)
+    return None
+
+
+def corrige(ctx, alvo: Path, exercicio, inicio: float,
+            ajuda: bool = True) -> bool | None:
+    """Grades the answer that is in `alvo`. `None` if there is none to read,
+    or if this machine cannot grade it.
+
+    Without `ajuda`, as in an exam, only the verdict: no hint, no explanation,
+    and nothing noted down as shown.
+    """
+    from .ui import screens
+
+    lida = _le_para_corrigir(ctx, alvo, exercicio)
+    if lida is None:
         return None
+    codigo, de_fora = lida.resposta, nao_pedidos(lida.de_fora)
     igual = repetida(ctx, exercicio, codigo)
     relatorio, gravado = avalia(ctx, exercicio, codigo,
                                 time.monotonic() - inicio,
@@ -959,6 +1181,8 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
         canvas.blank().text(nao_conta(
             f"`{_comando('--next', ctx.pasta)}`" if ajuda else ""),
             indent="  ")
+        if de_fora:
+            canvas.blank().text(de_fora, indent="  ")
         canvas.blank().show(clear=False)
         return None
     if passou:
@@ -992,10 +1216,16 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
             viu_a_pista(ctx, exercicio, guia)
             canvas.blank().text(L("**pista:** ", "**hint:** ",
                                   "**indice :** ") + guia.hint, indent="  ")
-        canvas.blank().text(nao_mudou() if igual else L(
+        canvas.blank().text(nao_mudou(exercicio) if igual else L(
+            "Corrige os ficheiros e corrige outra vez.",
+            "Fix the files and grade them again.",
+            "Corrige les fichiers et corrige encore.")
+            if tem_varios(exercicio) else L(
             f"Corrige `{alvo.name}` e corrige outra vez.",
             f"Fix `{alvo.name}` and grade it again.",
             f"Corrige `{alvo.name}` et corrige encore."), indent="  ")
+    if de_fora:
+        canvas.blank().text(de_fora, indent="  ")
     if not gravado:
         canvas.blank().text(nao_gravou(ctx.progress.path), indent="  ")
     canvas.blank()
@@ -1031,15 +1261,19 @@ def _anuncia(ctx, sessao: Sessao, exercicio, conjunto: list,
         feitos = sum(1 for e in conjunto if _resolvido(ctx, e))
         cabeca = f"{feitos}/{len(conjunto)}"
     canvas.title(f"{exercicio.title}  ·  {cabeca}")
+    alvo = resposta(sessao.pasta, exercicio,
+                    prova.respostas if prova else "rendu")
     #: Each path whole, on its own line: `entry` broke them at the hyphen of
     #: `ft42-rendu`, and half a path opens nothing in the other terminal.
     for nome, caminho in (
             (L("enunciado", "subject", "sujet"),
              sessao.pasta / "subject" / "subject.txt"),
             (L("resposta", "answer", "réponse"),
-             resposta(sessao.pasta, exercicio,
-                      prova.respostas if prova else "rendu"))):
+             onde_escrever(exercicio, alvo))):
         canvas.raw(f"  {ctx.palette.amber(nome)}  {shlex.quote(str(caminho))}")
+    for nome, ha in como_estao(exercicio, alvo) \
+            if tem_varios(exercicio) else ():
+        canvas.raw(f"    {nome}  " + ctx.palette.grey(esta(ha)))
     if not da_sessao and sessao.actual:
         canvas.blank().text(_continua(sessao), indent="  ")
     canvas.blank()
@@ -1363,7 +1597,7 @@ class _Corrida:
                 #: At once: what comes next writes, and the disk may be full.
                 self._diz_onde_ficou(lado)
             if alvo.parent.is_dir():
-                _poe_o_inicial(exercicio, alvo)
+                poe_os_iniciais(exercicio, alvo)
             self.sessao.revista, self.sessao.desde = exercicio.id, time.time()
         self.sessao.actual = exercicio.id
         self.sessao.guarda()
@@ -1584,9 +1818,37 @@ def corrige_no_exame(corrida: _Corrida, chegou: float) -> int:
     return 0 if passou else (2 if passou is None else 1)
 
 
+def _assinatura(exercicio, alvo: Path) -> tuple | None:
+    """What changes when the answer is saved: the time of the last file saved,
+    first. `None` while one of them is missing."""
+    try:
+        infos = [(alvo.parent / nome).stat() for nome in pedidos(exercicio)]
+    except OSError:
+        return None
+    return (max(i.st_mtime_ns for i in infos),
+            *((i.st_mtime_ns, i.st_size) for i in infos))
+
+
+def _diz_o_que_falta(corrida: _Corrida, ditos: tuple) -> tuple:
+    """With several files, `vigia` waits for all of them: it says which are
+    missing, once for each change. Saving the first of three is no attempt."""
+    if not tem_varios(corrida.actual):
+        return ()
+    faltam = tuple(nome for nome, ha in como_estao(
+        corrida.actual, corrida.alvo) if not ha)
+    if faltam and faltam != ditos:
+        quais = ", ".join(faltam)
+        print("  " + corrida.ctx.palette.grey(L(
+            f"falta: {quais}. Corrijo quando houver todos.",
+            f"missing: {quais}. I grade when they are all there.",
+            f"manque : {quais}. Je corrige quand ils y sont tous.")),
+            flush=True)
+    return faltam
+
+
 def vigia(corrida: _Corrida, pausa: float = 1.0,
           voltas: int | None = None) -> int:
-    """Grades each time the answer file changes. Ctrl-C exits.
+    """Grades each time the answer changes. Ctrl-C exits.
 
     Only the modification time is looked at, with `stat`: no dependencies and no
     system services. It follows `subject/`: with another exercise opened there,
@@ -1595,18 +1857,18 @@ def vigia(corrida: _Corrida, pausa: float = 1.0,
     ctx = corrida.ctx
 
     def assinatura():
-        try:
-            info = corrida.alvo.stat()
-        except OSError:
-            return None
-        return (info.st_mtime_ns, info.st_size)
+        return _assinatura(corrida.actual, corrida.alvo)
 
     print("  " + ctx.palette.grey(L(
+        "à espera que graves os ficheiros… (Ctrl-C para sair)",
+        "waiting for you to save the files… (Ctrl-C to exit)",
+        "en attente de l'enregistrement des fichiers… (Ctrl-C pour quitter)")
+        if tem_varios(corrida.actual) else L(
         "à espera que graves o ficheiro… (Ctrl-C para sair)",
         "waiting for you to save the file… (Ctrl-C to exit)",
         "en attente de l'enregistrement du fichier… (Ctrl-C pour quitter)")))
     vista = assinatura()
-    volta = 0
+    ditos, volta = _diz_o_que_falta(corrida, ()), 0
     try:
         while voltas is None or volta < voltas:
             volta += 1
@@ -1625,6 +1887,7 @@ def vigia(corrida: _Corrida, pausa: float = 1.0,
                 vista = assinatura()
                 corrida.anuncia()
                 continue
+            ditos = _diz_o_que_falta(corrida, ditos)
             alvo, agora = corrida.alvo, assinatura()
             gravou = agora is not None and agora != vista
             quando = time.time()

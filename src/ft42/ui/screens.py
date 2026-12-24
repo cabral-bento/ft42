@@ -26,9 +26,10 @@ from pathlib import Path
 from .. import rendu, trabalho
 from ..core import jail, ranks
 from ..core.chamada import em_linhas
-from ..core.gravar import NaoSeLe, le, le_texto
+from ..core.gravar import NaoSeLe, le
 from ..core.idioma import L
 from ..core.trilhos import do_id, e_para_consertar, em_ficheiro, procura
+from ..core.varios import Resposta, le_resposta, pedidos, referencia
 from ..core.verdict import Report, separa_chamada
 from ..prova import Prova, em_curso, por_nivel
 from . import keys, nav, terminal
@@ -858,19 +859,26 @@ class ResultadoExame(nav.Base):
         dito = ""
         try:
             rendu.leva_para_treino(ctx, prova, exercicio.id)
-            escrita = _conteudo(do_exame)
-            if escrita is None or rendu.intacto(exercicio, do_exame):
+            if not rendu.ha_resposta(exercicio, do_exame) \
+                    or rendu.intacto(exercicio, do_exame):
                 pass  # nothing was written in the exam: nothing to say
-            elif escrita == _conteudo(rendu.resposta(ctx.pasta, exercicio)):
+            elif _e_a_mesma(exercicio, do_exame,
+                            rendu.resposta(ctx.pasta, exercicio)):
                 #: Taken here now, or the last time the person came this way.
-                dito = L("A tua resposta do exame está neste ficheiro: "
+                dito = L("A tua resposta do exame está nestes ficheiros: "
+                         "**enter** corrige-a.",
+                         "Your answer from the exam is in these files: "
+                         "**enter** grades it.",
+                         "Ta réponse de l'examen est dans ces fichiers : "
+                         "**entrée** la corrige.") \
+                    if rendu.tem_varios(exercicio) else L("A tua resposta do exame está neste ficheiro: "
                          "**enter** corrige-a.",
                          "Your answer from the exam is in this file: **enter** "
                          "grades it.",
                          "Ta réponse de l'examen est dans ce fichier : "
                          "**entrée** la corrige.")
             else:
-                onde = _curto(do_exame)
+                onde = _curto(rendu.onde_escrever(exercicio, do_exame))
                 dito = L("Já tinhas aqui uma resposta tua, e não lhe mexi. A do "
                          f"exame está em `{onde}`.",
                          "You already had an answer of yours here, and I left "
@@ -946,11 +954,15 @@ class Exercise(nav.Base):
     def _alvo(self, ctx) -> Path:
         return rendu.resposta(ctx.pasta, self.exercise, self.respostas)
 
+    def _onde(self, ctx) -> str:
+        """The answer's file, or its folder with several, to be shown."""
+        return _curto(rendu.onde_escrever(self.exercise, self._alvo(ctx)))
+
     def entra(self, ctx) -> nav.Step:
         ctx.ao_sair = ctx.volta_com = ""
         if self.whole_file:
-            self._prepara(ctx)
-            alvo = _curto(self._alvo(ctx))
+            self._prepara(ctx, abre=True)
+            alvo = self._onde(ctx)
             ctx.ao_sair = L(
                 f"Ficaste em {self.exercise.title}. A resposta escreve-se "
                 f"em:\n  {alvo}",
@@ -1126,7 +1138,9 @@ class Exercise(nav.Base):
             canvas.raw(" " + ctx.palette.red(
                 truncate("⚠ " + self.sem_pasta, canvas.width - 1)))
         nome, abre_o = _nome_do_editor(), LETRAS[Act.EDIT]
-        canvas.text(self._conserta(nome, abre_o)
+        canvas.text(self._escreve_os_varios(nome, abre_o)
+                    if rendu.tem_varios(self.exercise)
+                    else self._conserta(nome, abre_o)
                     if e_para_consertar(self.exercise) else L(
             f"**1.** Escreve a resposta: a tecla **{abre_o}** abre o {nome}. "
             "Ou, noutro terminal, com o teu editor, neste ficheiro:",
@@ -1143,10 +1157,37 @@ class Exercise(nav.Base):
             "dans :"))
         self._caminho(ctx, canvas)
         canvas.text(L(
+            "**2.** Grava-os, volta aqui e carrega **enter** para corrigir.",
+            "**2.** Save them, come back here and press **enter** to grade.",
+            "**2.** Enregistre-les, reviens ici et appuie sur **entrée** pour "
+            "corriger.") if rendu.tem_varios(self.exercise) else L(
             "**2.** Grava, volta aqui e carrega **enter** para corrigir.",
             "**2.** Save it, come back here and press **enter** to grade it.",
             "**2.** Enregistre, reviens ici et appuie sur **entrée** pour "
             "corriger."))
+
+    @staticmethod
+    def _escreve_os_varios(nome: str | None, abre_o: str) -> str:
+        """Step 1 with several files, whose list comes right under it."""
+        if nome:
+            return L(
+                f"**1.** Escreve estes ficheiros. O **número** abre um no "
+                f"{nome}; a tecla **{abre_o}** abre o primeiro que falta. Ou, "
+                "noutro terminal, com o teu editor, nesta pasta:",
+                f"**1.** Write these files. The **number** opens one in "
+                f"{nome}; the **{abre_o}** key opens the first one missing. "
+                "Or, in another terminal, with your editor, in this folder:",
+                f"**1.** Écris ces fichiers. Le **numéro** en ouvre un dans "
+                f"{nome} ; la touche **{abre_o}** ouvre le premier qui manque. "
+                "Ou, dans un autre terminal, avec ton éditeur, dans ce "
+                "dossier :")
+        return L(
+            "**1.** Noutro terminal, com o teu editor, escreve estes ficheiros "
+            "nesta pasta:",
+            "**1.** In another terminal, with your editor, write these files "
+            "in this folder:",
+            "**1.** Dans un autre terminal, avec ton éditeur, écris ces "
+            "fichiers dans ce dossier :")
 
     @staticmethod
     def _conserta(nome: str | None, abre_o: str) -> str:
@@ -1218,6 +1259,11 @@ class Exercise(nav.Base):
                   f" (touche **{letra}**)") \
             if _nome_do_editor() else ""
         canvas.text(L(
+            f"Corrige estes ficheiros{tecla}, grava e carrega **enter** outra "
+            "vez:",
+            f"Fix these files{tecla}, save and press **enter** again:",
+            f"Corrige ces fichiers{tecla}, enregistre et appuie encore sur "
+            "**entrée** :") if rendu.tem_varios(self.exercise) else L(
             f"Corrige neste ficheiro{tecla}, grava e carrega **enter** outra "
             "vez:",
             f"Fix it in this file{tecla}, save and press **enter** again:",
@@ -1226,15 +1272,39 @@ class Exercise(nav.Base):
         self._caminho(ctx, canvas)
 
     def _caminho(self, ctx, canvas: Canvas) -> None:
-        """The answer's path, alone on its line, to copy to another terminal."""
-        _escreve_o_caminho(ctx, canvas, self._alvo(ctx))
+        """The answer's path, alone on its line, to copy to another terminal;
+        and with several files, which of them are there."""
+        alvo = self._alvo(ctx)
+        _escreve_o_caminho(ctx, canvas,
+                           rendu.onde_escrever(self.exercise, alvo))
+        if not rendu.tem_varios(self.exercise):
+            return
+        abre = _nome_do_editor() is not None  # the number does something
+        canvas.options([
+            (" ", str(n) if abre else "", nome, rendu.esta(ha), False)
+            for n, (nome, ha) in enumerate(
+                rendu.como_estao(self.exercise, alvo), 1)])
 
     def _solucao(self, ctx, canvas: Canvas) -> None:
         canvas.blank().label(L("solução", "solution", "solution"))
-        for line in self.exercise.solution.splitlines():
+        for line in self.exercise.solution.splitlines() \
+                if not rendu.tem_varios(self.exercise) else ():
             canvas.raw("    " + ctx.palette.amber(line))
+        if rendu.tem_varios(self.exercise):
+            self._solucao_dos_varios(ctx, canvas)
         canvas.blank()
         canvas.text(self.exercise.explanation, indent="  ")
+
+    def _solucao_dos_varios(self, ctx, canvas: Canvas) -> None:
+        """Each file with its name on top."""
+        for n, (nome, texto) in enumerate(
+                referencia(self.exercise).items()):
+            if n:
+                canvas.blank()
+            canvas.raw("  " + ctx.palette.bold(nome))
+            for linha in texto.splitlines() or [
+                    L("(vazio)", "(empty)", "(vide)")]:
+                canvas.raw("    " + ctx.palette.amber(linha))
 
     def _sobre(self, ctx) -> str:
         """The line over the statement."""
@@ -1357,8 +1427,19 @@ class Exercise(nav.Base):
                                   "Tu n'as rien écrit."))
             return self._submit(ctx, extra)
 
-        #: A number, on a screen with no list.
-        return self._nao_e_aqui() if self.whole_file else nav.STAY
+        return self._numero(ctx, action)
+
+    def _numero(self, ctx, action) -> nav.Step:
+        """A number: one of the several files, or a screen with no list."""
+        if not self.whole_file:
+            return nav.STAY
+        if not (rendu.tem_varios(self.exercise) and isinstance(action, int)
+                and _nome_do_editor() is not None):
+            return self._nao_e_aqui()
+        nomes = pedidos(self.exercise)
+        if not 0 < action <= len(nomes):
+            return nav.stay(ctx.t("lingua.fora"))
+        return self._abre_no_editor(ctx, nomes[action - 1])
 
     def _ao_seguinte(self, ctx, feito: str = "", explicacao: str = "",
                      por_ver: tuple = (),
@@ -1423,7 +1504,8 @@ class Exercise(nav.Base):
         With an enter in between: where the answer is typed, `/name` is one.
         """
         titulo, procura = self.exercise.title, LETRAS[Act.SEARCH]
-        ha = self.whole_file and self._alvo(ctx).is_file() \
+        ha = self.whole_file \
+            and rendu.ha_resposta(self.exercise, self._alvo(ctx)) \
             and not rendu.intacto(self.exercise, self._alvo(ctx))
         guardada = L(" A tua resposta fica guardada.", " Your answer is kept.",
                      " Ta réponse est gardée.") if ha else ""
@@ -1526,6 +1608,13 @@ class Exercise(nav.Base):
 
     def _nao_e_aqui(self) -> nav.Step:
         return _ao_topo(L(
+            "A resposta não se escreve aqui: escreve-a nos ficheiros lá de "
+            "cima, no teu editor, e carrega enter para corrigir.",
+            "The answer is not typed here: write it in the files above, in "
+            "your editor, and press enter to grade it.",
+            "La réponse ne s'écrit pas ici : écris-la dans les fichiers "
+            "ci-dessus, dans ton éditeur, et appuie sur entrée pour corriger.")
+            if rendu.tem_varios(self.exercise) else L(
             "A resposta não se escreve aqui: escreve-a no ficheiro lá de cima, "
             "no teu editor, e carrega enter para corrigir.",
             "The answer is not typed here: write it in the file above, in your "
@@ -1535,8 +1624,10 @@ class Exercise(nav.Base):
 
     # -- grading ------------------------------------------------------------
 
-    def _prepara(self, ctx) -> None:
+    def _prepara(self, ctx, abre: bool = False) -> None:
         """Puts the exercise in `subject/` and creates the answer's folder.
+        With `abre`, also the starters missing among several files: not at
+        every enter, or one deleted on purpose would always be back.
 
         On opening and not on the first enter: `vim`, without the folder, only
         says it cannot write when the whole answer is already typed.
@@ -1548,6 +1639,8 @@ class Exercise(nav.Base):
                 onde = rendu.prepara(ctx, pasta, self.exercise, self.respostas)
                 if onde is not None:
                     self.guardada = rendu.guardada(_curto(onde))
+            elif abre and rendu.tem_varios(self.exercise):
+                rendu.poe_os_iniciais(self.exercise, self._alvo(ctx))
             rendu.abriu_agora(pasta)
         except OSError as erro:
             #: One line, cut at the width: the way out has to fit in it.
@@ -1559,10 +1652,11 @@ class Exercise(nav.Base):
                 "Dossier.") if trabalho.onde(ctx.dir).falta \
                 else _nao_usei(erro, pasta)
 
-    def _abre_no_editor(self, ctx) -> nav.Step:
+    def _abre_no_editor(self, ctx, qual: str = "") -> nav.Step:
         """Lends the terminal to the person's editor, and comes back here.
 
-        It never grades: that is what enter is for.
+        It never grades: that is what enter is for. Of several files, one at a
+        time: `qual`, or the first missing. `vim a b c` traps a beginner.
         """
         antes = self.guardada
         self._prepara(ctx)
@@ -1579,6 +1673,10 @@ class Exercise(nav.Base):
                 "Aucun éditeur trouvé. Installe **vim** ou **nano**, ou mets "
                 "le tien dans `$EDITOR`."), onde)
         alvo = self._alvo(ctx)
+        if rendu.tem_varios(self.exercise):
+            faltam = [nome for nome, ha in rendu.como_estao(
+                self.exercise, alvo) if not ha]
+            alvo = alvo.parent / (qual or next(iter(faltam), alvo.name))
         espera = ctx.canvas()
         espera.blank().text(L(
             f"A resposta está aberta no {nome}. O ft42 espera que o feches.",
@@ -1629,6 +1727,8 @@ class Exercise(nav.Base):
         #: already be about the error.
         onde = self.guardada if self.guardada != antes else ""
         alvo = self._alvo(ctx)
+        if rendu.tem_varios(self.exercise):
+            return self._corrige_os_varios(ctx, alvo, onde)
         if rendu.intacto(self.exercise, alvo):
             self.report = None
             return _ao_topo(L(
@@ -1640,7 +1740,7 @@ class Exercise(nav.Base):
                 "tentative. Modifie-le, enregistre et appuie sur entrée."),
                 onde)
         try:
-            resposta = le_texto(alvo)
+            resposta = le_resposta(self.exercise, alvo).resposta
         except FileNotFoundError:
             #: What the card says failed is not there any more.
             self.report = None
@@ -1668,7 +1768,36 @@ class Exercise(nav.Base):
         terminal.descarta_teclas()
         return _junta(passo, onde)
 
-    def _submit(self, ctx, answer: str) -> nav.Step:
+    def _corrige_os_varios(self, ctx, alvo: Path, onde: str) -> nav.Step:
+        """The same with several files. One missing is graded: which one it is
+        comes in the verdict. With none there is nothing to grade."""
+        try:
+            lida = le_resposta(self.exercise, alvo)
+        except NaoSeLe as erro:
+            self.report = None
+            return _ao_topo(rendu.nao_li(erro), onde)
+        except OSError as erro:
+            self.report = None
+            qual = Path(os.fsdecode(erro.filename or alvo))
+            return _ao_topo(rendu.nao_abri(erro, _curto(qual)), onde)
+        de_fora = rendu.nao_pedidos(lida.de_fora)
+        if lida.resposta and not rendu.intacto(self.exercise, alvo):
+            passo = self._submit(ctx, lida.resposta)
+            terminal.descarta_teclas()
+            return _junta(_junta(passo, de_fora), onde)
+        self.report = None
+        if lida.resposta:
+            return _ao_topo(rendu.como_vieram(), de_fora, onde)
+        return _ao_topo("" if self.sem_pasta else L(
+            "Ainda não há resposta: não há nenhum destes ficheiros. Grava-os "
+            "no teu editor e carrega enter outra vez.",
+            "There is no answer yet: none of these files is there. Save them "
+            "in your editor and press enter again.",
+            "Pas encore de réponse : aucun de ces fichiers n'est là. "
+            "Enregistre-les dans ton éditeur et appuie encore sur entrée."),
+            de_fora, onde)
+
+    def _submit(self, ctx, answer: Resposta) -> nav.Step:
         elapsed = time.monotonic() - self.started
         print("  " + ctx.palette.grey(L("a corrigir…", "grading…",
                                         "correction en cours…")), flush=True)
@@ -1695,7 +1824,7 @@ class Exercise(nav.Base):
         if rendu.por_avaliar(self.report) and not self.no_exame:
             return _ao_topo()  # it says nothing about the answer
         if igual and not rendu.por_avaliar(self.report):
-            aviso = rendu.nao_mudou()
+            aviso = rendu.nao_mudou(self.exercise)
         return _ao_topo(aviso, self._falhou(ctx))
 
     def _falhou(self, ctx) -> str:
@@ -1952,7 +2081,7 @@ class ExercicioDeExame(Exercise):
             return _pergunta_se_termina(
                 self, self.prova,
                 lambda ctx, prova: nav.replace(ResultadoExame(prova)))
-        return self._nao_e_aqui()
+        return self._numero(ctx, action)
 
     def _verbo(self, ctx, palavra: str) -> nav.Step:
         if palavra in rendu.SAI:
@@ -2066,6 +2195,12 @@ def _conteudo(alvo: Path) -> bytes | tuple | None:
         return None
     except OSError:
         return None
+
+
+def _e_a_mesma(exercicio, uma: Path, outra: Path) -> bool:
+    if rendu.tem_varios(exercicio):
+        return rendu.a_mesma(exercicio, uma, outra)
+    return _conteudo(uma) == _conteudo(outra)
 
 
 def _curto(caminho) -> str:
