@@ -11,8 +11,8 @@ loaded, because having solved one still counts for what the learner knows.
 goes deeper (`fundo`). The order comes from them: the `base` of every theme, then
 the `fundo` of every theme, and at last `ordem`, for what is in no theme.
 
-`[repete]` pairs an exercise with an earlier one that trains the same: with that
-one solved, it is only proposed when nothing else is left (`core/a_seguir.py`).
+`[repete]` pairs an exercise with an earlier one that trains the same. When it is
+proposed is up to `core/a_seguir.py`.
 
 What else the file has is not read here.
 """

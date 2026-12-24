@@ -42,27 +42,34 @@ def por_ordem(listas: Iterable[Sequence[str]], depois_de: str = "", *,
         listas = [lista for lista in listas if not isinstance(lista, Troco)]
     perto = next((n for n, lista in enumerate(listas) if depois_de in lista),
                  None)
-    if perto is not None and saltado:
-        listas = [_em_volta(lista, depois_de) for lista in (
-            listas[perto], *listas[:perto], *listas[perto + 1:])]
-    elif perto is not None:
-        listas[perto] = _em_volta(listas[perto], depois_de)
     repetidos = {i for i, outro in (repete or {}).items() if outro in feito}
-    ordem: list[str] = []
-    for lista in listas:
-        ordem += [i for i in lista if i not in repetidos]
-        if not isinstance(lista, Troco):
-            ordem += [i for i in lista if i in repetidos]
+    if saltado:
+        #: Going on from it is the last thing: the order that is gone through
+        #: is the same at every skip, or it would come back to the first one.
+        listas = [_em_volta(_no_fim(lista, repetidos), depois_de) for lista in (
+            listas[perto], *listas[:perto], *listas[perto + 1:])]
+    else:
+        if perto is not None:
+            listas[perto] = _em_volta(listas[perto], depois_de)
+        #: In a stretch they are left for the end of the whole list.
+        listas = [[i for i in lista if i not in repetidos]
+                  if isinstance(lista, Troco) else _no_fim(lista, repetidos)
+                  for lista in listas]
     fora = {depois_de, *nunca, *feito}
-    #: `sorted` keeps the order inside each half.
-    return sorted((i for i in dict.fromkeys(ordem) if i not in fora),
-                  key=evita.__contains__)
+    return _no_fim([i for i in dict.fromkeys(i for lista in listas
+                                             for i in lista)
+                    if i not in fora], evita)
 
 
 def a_seguir(listas: Iterable[Sequence[str]], depois_de: str = "",
              **regras) -> str | None:
     """The first one of `por_ordem`; `None` when everything is solved."""
     return next(iter(por_ordem(listas, depois_de, **regras)), None)
+
+
+def _no_fim(lista: Sequence[str], estes: Collection[str]) -> list[str]:
+    """`sorted` keeps the order inside each half."""
+    return sorted(lista, key=estes.__contains__)
 
 
 def _em_volta(lista: Sequence[str], ident: str) -> Sequence[str]:
