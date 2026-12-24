@@ -119,7 +119,7 @@ def test_a_chamada_e_os_dois_valores_no_primeiro_ecra(um, modo, lang, call):
     assert ast.literal_eval(veio) == [*dado[0][:-1], "x"]
 
 
-LARGAS = "dobro(['日本語のとても長い文字列です、改行なし', '🙂🙂🙂🙂🙂🙂', 'fim'], '東京', '大阪')"
+LARGAS = "dobro(['日本語のとても長い文字列です、改行なし', '\U0001F642\U0001F642\U0001F642\U0001F642\U0001F642\U0001F642', 'fim'], '東京', '大阪')"
 
 
 def inteira(vt, nome: str) -> str:

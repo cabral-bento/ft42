@@ -19,13 +19,14 @@ on one idea: **never blame correct code**. Every verdict says whose fault it is
 (your code, the test, the exercise or the environment) and never pins it on you
 when the problem is not yours.
 
-**856 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 3,500 test cases**
+**856 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 4,900 test cases**
 
 ## Contents
 
 - [Highlights](#highlights)
 - [Installation](#installation)
 - [Quick start](#quick-start)
+- [The timed exam](#the-timed-exam)
 - [Where your answers are](#where-your-answers-are)
 - [What a verdict looks like](#what-a-verdict-looks-like)
 - [Commands](#commands)
@@ -103,7 +104,8 @@ Every [release](https://github.com/cabral-bento/ft42/releases) ships a wheel
 which stays pure Python. Since v1.20.0, every release also attaches the native
 core as separate files (see [Native core](#native-core-rust-optional)).
 
-v2.0.0 is the first one with everything described here.
+This page describes the `main` branch. The rank 03 exam in Python came after
+v2.0.1: until the next release, get it from a clone.
 
 ## Quick start
 
@@ -112,7 +114,7 @@ ft42                  # the menu; enter resumes where you left off
 ft42 shell 22         # open shell exercise 22
 ft42 exam             # timed exam, like the real one
 ft42 project          # evaluate the project in the current folder
-ft42 list             # every exercise, with ✔ for the ones you have done
+ft42 list             # every exercise, and which ones you have done
 ```
 
 The keys are English initials, the same in the three languages. On any screen:
@@ -182,7 +184,20 @@ to expect from ft42.
 
 ## What a verdict looks like
 
-`ft42 project`, run inside a project folder, evaluates an **isolated copy** of
+**In an exercise**, a wrong answer shows where your output differs from the one
+expected:
+
+<p align="center">
+  <img src="docs/assets/exercise-wrong.svg" alt="A wrong answer to shell exercise 22: the first difference, the output expected and the output it got" width="640">
+</p>
+
+A right one explains the idea behind it before the next statement:
+
+<p align="center">
+  <img src="docs/assets/exercise-right.svg" alt="A right answer to shell exercise 22: why uniq needs sort, and then the next exercise" width="640">
+</p>
+
+**In a project**, `ft42 project`, run inside its folder, evaluates an **isolated copy** of
 your work and reports the diff between the contract and reality:
 
 ```text
@@ -212,7 +227,7 @@ it, and a leak that belongs to the test harness is **never** counted against
 you.
 
 The last lines are one of three answers, and always the list of what was not
-checked: a phase that did not run never gets a ✔.
+checked: a phase that did not run is never marked as passed.
 
 | Answer | Exit code | Meaning |
 |---|---|---|
@@ -235,7 +250,7 @@ the `language` command.
 |---|---|
 | `ft42` | the main menu |
 | `ft42 shell 22` · `ft42 shell make/030` | open an exercise (number, id or title) |
-| `ft42 list` | every exercise, with ✔ done and ↑ above your level |
+| `ft42 list` | every exercise: the ones done are marked, and ↑ is above your level |
 | `ft42 reset <exercise>` | erase the history of an exercise |
 
 **Exams**
@@ -275,6 +290,10 @@ the `language` command.
 The look is in the menu, `9` (Settings): what is drawn, 9 colour themes and 5
 logos. The arrows show each one on the whole screen; enter saves it. The font is
 your terminal's.
+
+<p align="center">
+  <img src="docs/assets/themes.svg" alt="The menu in four of the nine colour themes: night, paper, dracula and phosphor" width="900">
+</p>
 
 ## Content
 
@@ -407,7 +426,7 @@ python3 -m pytest                         # the whole suite (takes a few minutes
 python3 -m pytest tests/test_jail.py -q   # one file
 ```
 
-There are over 3,500 test cases; many of them
+There are over 4,900 test cases; many of them
 compile and run real code. Tests that need a missing tool (`bwrap`, `valgrind`,
 `norminette`) or local projects skip themselves.
 
