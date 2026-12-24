@@ -64,15 +64,15 @@ from .core import ranks
 from .core.gravar import NaoSeLe, grava, le, le_texto
 from .core.idioma import L
 from .core.shellex import Guidance, all_guidance, guidance_for
-from .core.trilhos import TRILHOS
+from .core.trilhos import TRILHOS, e_para_consertar, em_ficheiro
 from .core.verdict import Report
 from .prova import Prova, em_curso
 from .ui import keys
 from .ui.screen import linhas_de_aviso, linhas_por_verificar
 
-#: The tracks done in a file. Shell is answered with a command, and for that
-#: the exercise's screen already serves.
-EM_FICHEIRO = tuple(sorted(t.nome for t in TRILHOS if t.em_ficheiro))
+#: The tracks a session can go through. It only takes what is answered in a
+#: file (`_conjunto`): a shell command is typed on the exercise's screen.
+DA_SESSAO = tuple(sorted(t.nome for t in TRILHOS))
 
 #: In `subject/`: which exercise it is, where its answer goes, and what ft42
 #: wrote there. The menu and `ft42 drill` share the folder, and this is how
@@ -122,10 +122,14 @@ def add_parser(subparsers) -> argparse.ArgumentParser:
                    help=L("o rank do exame (01 a 06; por omissão 02)",
                           "the exam rank (01 to 06; 02 by default)",
                           "le rank d'examen (01 à 06 ; 02 par défaut)"))
-    p.add_argument("--track", choices=EM_FICHEIRO, default=None,
-                   help=L("o trilho: exame (por omissão), make ou python",
-                          "the track: exame (default), make or python",
-                          "la piste : exame (par défaut), make ou python"))
+    p.add_argument("--track", choices=DA_SESSAO, default=None,
+                   help=L("o trilho: exame (por omissão), make, python ou "
+                          "shell (só o que se responde num ficheiro)",
+                          "the track: exame (default), make, python or shell "
+                          "(only what is answered in a file)",
+                          "la piste : exame (par défaut), make, python ou "
+                          "shell (seulement ce qui se répond dans un "
+                          "fichier)"))
     usual = str(trabalho.usual()).replace("%", "%%")  # argparse formats it
     p.add_argument("--dir", type=Path, default=None,
                    help=L(f"a pasta da sessão (por omissão {usual})",
@@ -217,7 +221,7 @@ class Sessao:
             return valor if isinstance(valor, str) else omissao
 
         self.trilho: str = texto("trilho")
-        if self.trilho not in EM_FICHEIRO:
+        if self.trilho not in DA_SESSAO:
             self.trilho = ""
         self.rank: str = texto("rank")
         self.actual: str = texto("actual")
@@ -274,7 +278,7 @@ def _conjunto(ctx, trilho: str, rank: str, actual: str = "") -> list:
     if trilho == "exame" and do_rank is not None and do_rank.fila \
             and rank in ctx.com_exame and not ranks.antigo(actual):
         return [ctx.by_id[eid] for eid in ctx.fila(do_rank)]
-    return ctx.track(_lista(trilho, rank))
+    return [e for e in ctx.track(_lista(trilho, rank)) if em_ficheiro(e)]
 
 
 def _acaba_em_c(ctx, sessao: Sessao, rank: str) -> bool:
@@ -319,9 +323,15 @@ def _resolvido(ctx, exercicio) -> bool:
 def proximo(ctx, sessao: Sessao, conjunto: list, depois_de=None):
     """The next exercise, according to the mode. `None` when there are no more.
 
-    Never the one the exam is at: that one is done in the exam.
+    Never the one the exam is at: that one is done in the exam. What could not
+    be graded here only comes when nothing else is left.
     """
     fora = {ctx.no_exame()} | ({depois_de.id} if depois_de else set())
+    return _escolhe(ctx, sessao, conjunto, depois_de, fora | ctx.por_avaliar) \
+        or _escolhe(ctx, sessao, conjunto, depois_de, fora)
+
+
+def _escolhe(ctx, sessao: Sessao, conjunto: list, depois_de, fora: set[str]):
 
     if sessao.modo == "revisao":
         limite = time.time() - DIAS_REVISAO * 86400
@@ -445,10 +455,15 @@ def _enunciado(exercicio, alvo: Path, pasta: Path) -> str:
     rodape = [
         "",
         "-" * 80,
+        L(f"Conserta este ficheiro: {onde}", f"Repair this file: {onde}",
+          f"Répare ce fichier : {onde}") if e_para_consertar(exercicio) else
         L(f"Escreve a resposta em: {onde}",
           f"Write your answer in: {onde}",
           f"Écris ta réponse dans : {onde}"),
     ]
+    importa = o_que_importa(exercicio)
+    if importa:
+        rodape.append(importa[0].upper() + importa[1:] + ".")
     permitidas = getattr(exercicio, "allowed", None)
     if permitidas:
         rodape.append(L("Funções permitidas: ", "Allowed functions: ",
@@ -458,6 +473,22 @@ def _enunciado(exercicio, alvo: Path, pasta: Path) -> str:
                     f"Pour corriger : entrée dans ft42, ou `{corrige}`."))
     return (f"{exercicio.title}\n\n{exercicio.statement.strip()}\n"
             + "\n".join(rodape) + "\n")
+
+
+def o_que_importa(exercicio) -> str:
+    """What a Python exercise lets you import, in a few words; empty where
+    there is no such rule, and in the exams, whose statement already says it.
+
+    `typing`, `collections.abc` and `sys` always pass, and are only named when
+    the exercise is about them.
+    """
+    permitidos = getattr(exercicio, "allowed_imports", None)
+    if permitidos is None or ranks.em_python(exercicio.id):
+        return ""
+    if not permitidos:
+        return L("sem imports", "no imports", "aucun import")
+    return L("podes importar: ", "you can import: ", "tu peux importer : ") \
+        + ", ".join(permitidos)
 
 
 def prepara(ctx, pasta: Path, exercicio,
@@ -709,14 +740,28 @@ def guardada(onde: Path | str) -> str:
 # ---------------------------------------------------------------------------
 
 
+def por_avaliar(relatorio: Report) -> bool:
+    """Whether the answer was not graded: a program is missing on this
+    machine, or the exercise is broken. It neither passed nor failed."""
+    return relatorio.ok and not relatorio.resolvido
+
+
 def avalia(ctx, exercicio, codigo: str, segundos: float,
            no_exame: bool = False) -> tuple[Report, bool]:
     """Grades and records the attempt: the only place that does both.
 
-    Returns the report and whether the attempt was recorded. A full disk does
-    not take the verdict away; whoever called says it was not stored.
+    Returns the report and whether what there was to record was recorded. A
+    full disk does not take the verdict away; whoever called says it was not
+    stored.
+
+    What was not graded is no attempt: three of them showed the solution, and
+    one took the pass away from an exercise already solved.
     """
     relatorio = ctx.runner_for(exercicio).check(codigo)
+    if por_avaliar(relatorio):
+        ctx.por_avaliar.add(exercicio.id)
+        return relatorio, True
+    ctx.por_avaliar.discard(exercicio.id)
     #: `resolvido` and not `ok`: `ok` says «nothing blames you», and a
     #: misconfigured exercise also blames no one. Solving is passing all the
     #: cases -- otherwise, a broken exercise counted as done and the automatic
@@ -829,13 +874,24 @@ def nao_abri(erro: OSError, alvo: Path) -> str:
 
 def corrige(ctx, alvo: Path, exercicio, inicio: float,
             ajuda: bool = True) -> bool | None:
-    """Grades the answer that is in `alvo`. `None` if there is none to read.
+    """Grades the answer that is in `alvo`. `None` if there is none to read,
+    or if this machine cannot grade it.
 
     Without `ajuda`, as in an exam, only the verdict: no hint, no explanation,
     and nothing noted down as shown.
     """
     from .ui import screens
 
+    if intacto(exercicio, alvo):
+        ctx.canvas().text(ctx.palette.amber(L(
+            f"`{alvo.name}` ainda está como veio, por isso não conta como "
+            "tentativa. Muda-o, grava e corrige outra vez.",
+            f"`{alvo.name}` is still as it came, so it does not count as an "
+            "attempt. Change it, save and grade it again.",
+            f"`{alvo.name}` est encore tel quel : cela ne compte pas comme "
+            "tentative. Modifie-le, enregistre et corrige encore."))).show(
+            clear=False)
+        return None
     try:
         codigo = le_texto(alvo)
     except NaoSeLe as erro:
@@ -859,6 +915,13 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
                                 no_exame=not ajuda)
     passou = relatorio.resolvido
     canvas = ctx.canvas()
+    if por_avaliar(relatorio):
+        screens._draw_report(ctx, canvas, relatorio)
+        canvas.blank().text(nao_conta(
+            f"`{_comando('--next', ctx.pasta)}`" if ajuda else ""),
+            indent="  ")
+        canvas.blank().show(clear=False)
+        return None
     if passou:
         canvas.raw(" " + ctx.palette.green(ctx.palette.bold(L(
             f"✔ Parabéns — {exercicio.title} passou "
@@ -899,6 +962,18 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
     canvas.blank()
     canvas.show(clear=False)
     return passou
+
+
+def nao_conta(salta: str) -> str:
+    """Under an answer that was not graded. `salta` is what skips it; an exam
+    has no such thing."""
+    dito = L("Não conta como tentativa.", "It does not count as an attempt.",
+             "Cela ne compte pas comme tentative.")
+    if not salta:
+        return dito
+    return dito + L(f" Podes saltar este exercício: {salta}.",
+                    f" You can skip this exercise: {salta}.",
+                    f" Tu peux passer cet exercice : {salta}.")
 
 
 def _anuncia(ctx, sessao: Sessao, exercicio, conjunto: list,
@@ -1385,8 +1460,7 @@ class _Corrida:
         if self.da_sessao:
             return proximo(self.ctx, self.sessao, self.conjunto,
                            depois_de=self.actual)
-        depois = self.ctx.next_after(self.actual)
-        return depois if getattr(depois, "filename", "") else None
+        return self.ctx.next_after(self.actual, so_em_ficheiro=True)
 
     def avanca(self, passou: bool) -> bool:
         """After grading: move to the next if it passed. False at the end."""
@@ -1641,7 +1715,7 @@ def _drill(ctx, args) -> int:
         return _faz(ctx, args, _Corrida(ctx, sessao, conjunto,
                                         ctx.by_id[visto[0]]))
     if not conjunto:
-        return _nao_ha(ctx, rank)
+        return _nao_ha(ctx, trilho, rank)
 
     pedido = _modo_pedido(args)
     nova = (trilho, rank) != (sessao.trilho, sessao.rank) \
@@ -1765,7 +1839,17 @@ def a_rever(ctx, exercicio) -> bool:
         and _ja_a_rever(ctx, sessao, exercicio)
 
 
-def _nao_ha(ctx, rank: str) -> int:
+def _nao_ha(ctx, trilho: str, rank: str) -> int:
+    if trilho != "exame":
+        ctx.canvas().text(ctx.palette.amber(L(
+            f"O trilho {trilho} ainda não tem exercícios que se respondam num "
+            f"ficheiro. Os outros fazem-se em `ft42 {trilho}`.",
+            f"The {trilho} track has no exercises answered in a file yet. The "
+            f"others are in `ft42 {trilho}`.",
+            f"La piste {trilho} n'a pas encore d'exercices qui se répondent "
+            f"dans un fichier. Les autres sont dans `ft42 {trilho}`."))).show(
+            clear=False)
+        return 1
     print(" " + ctx.palette.red(L(
         f"não há exercícios do rank {rank}",
         f"there are no rank {rank} exercises",
@@ -1798,7 +1882,7 @@ def _exame(ctx, args, sessao: Sessao) -> int:
     do_rank = ranks.do(rank)
     if prova is None or prova.rank != rank:
         if do_rank is None:
-            return _nao_ha(ctx, rank)
+            return _nao_ha(ctx, "exame", rank)
         if rank not in ctx.com_exame:
             _avisa_do_rank(ctx, pasta, do_rank)
             return 2 if args.grade else 1

@@ -597,7 +597,8 @@ def ctx(tmp_path, monkeypatch):
         ctx.passa = False
         monkeypatch.setattr(ctx, "runner_for", lambda e: SimpleNamespace(
             check=lambda codigo: SimpleNamespace(
-                resolvido=ctx.passa, sorted_findings=lambda: [],
+                resolvido=ctx.passa, ok=ctx.passa,
+                sorted_findings=lambda: [],
                 sorted_unchecked=lambda: [], passed_cases=1, total_cases=1)))
         yield ctx
 

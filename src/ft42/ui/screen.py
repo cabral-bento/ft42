@@ -923,7 +923,10 @@ class Canvas:
     # -- output ------------------------------------------------------------
 
     def render(self) -> str:
-        texto = "\n".join(self.lines)
+        texto = "".join(
+            #: Only right under the row it goes on from: scrolling cuts there.
+            linha if n and getattr(linha, "antes", None) is self.lines[n - 1]
+            else "\n" * bool(n) + linha for n, linha in enumerate(self.lines))
         if getattr(self.tema, "so_ascii", False):
             from .tema import so_ascii
 

@@ -24,7 +24,7 @@ from ..core import jail, ranks
 from ..core.chamada import em_linhas
 from ..core.gravar import NaoSeLe, le, le_texto
 from ..core.idioma import L
-from ..core.trilhos import do_id
+from ..core.trilhos import do_id, e_para_consertar, em_ficheiro, procura
 from ..core.verdict import Report, separa_chamada
 from ..prova import Prova, em_curso, por_nivel
 from . import keys, nav, terminal
@@ -33,6 +33,7 @@ from .biblioteca import (  # noqa: F401  exported from here too
 from .caminho import (  # noqa: F401  exported from here too
     Percurso, ProjetoCaminho, Projects)
 from .keys import LETRAS, Act
+from .comando import parte as parte_o_comando
 from .paginate import Page
 from .screen import (
     PASTA_DE_CORRER, Canvas, display_width, inline, linhas_de_aviso, linhas_por_verificar,
@@ -1003,7 +1004,7 @@ class Exercise(nav.Base):
         the Python track did not make it in, and each line of the answer was
         submitted as if it were a whole program.
         """
-        return bool(getattr(self.exercise, "filename", ""))
+        return em_ficheiro(self.exercise)
 
     # -- what is drawn ------------------------------------------------------
 
@@ -1080,7 +1081,8 @@ class Exercise(nav.Base):
             canvas.raw(" " + ctx.palette.red(
                 truncate("⚠ " + self.sem_pasta, canvas.width - 1)))
         nome, abre_o = _nome_do_editor(), LETRAS[Act.EDIT]
-        canvas.text(L(
+        canvas.text(self._conserta(nome, abre_o)
+                    if e_para_consertar(self.exercise) else L(
             f"**1.** Escreve a resposta: a tecla **{abre_o}** abre o {nome}. "
             "Ou, noutro terminal, com o teu editor, neste ficheiro:",
             f"**1.** Write your answer: the **{abre_o}** key opens {nome}. "
@@ -1101,6 +1103,28 @@ class Exercise(nav.Base):
             "**2.** Enregistre, reviens ici et appuie sur **entrée** pour "
             "corriger."))
 
+    @staticmethod
+    def _conserta(nome: str | None, abre_o: str) -> str:
+        """Step 1 when the file is already there, with something broken."""
+        if nome:
+            return L(
+                f"**1.** Conserta este ficheiro, que já tem algo estragado: a "
+                f"tecla **{abre_o}** abre-o no {nome}. Ou, noutro terminal, "
+                "abre-o com o teu editor:",
+                f"**1.** Repair this file, which already has something broken "
+                f"in it: the **{abre_o}** key opens it in {nome}. Or, in "
+                "another terminal, open it with your editor:",
+                f"**1.** Répare ce fichier, où quelque chose est cassé : la "
+                f"touche **{abre_o}** l'ouvre dans {nome}. Ou, dans un autre "
+                "terminal, ouvre-le avec ton éditeur :")
+        return L(
+            "**1.** Conserta este ficheiro, que já tem algo estragado. "
+            "Noutro terminal, abre-o com o teu editor:",
+            "**1.** Repair this file, which already has something broken in "
+            "it. In another terminal, open it with your editor:",
+            "**1.** Répare ce fichier, où quelque chose est cassé. Dans un "
+            "autre terminal, ouvre-le avec ton éditeur :")
+
     def _o_que_falhou(self, ctx, canvas: Canvas) -> None:
         finding = next(iter(self.report.sorted_findings()), None)
         minha = finding is None or finding.fault.blames_student
@@ -1113,9 +1137,20 @@ class Exercise(nav.Base):
         for n, linha in enumerate(_em_linhas(titulo, canvas.width - 3)):
             marca = "   " if n else " ✘ " if minha else " ⚠ "
             canvas.raw(cor(ctx.palette.bold(marca + linha)))
-        for linha in _primeiro_erro(finding, canvas.width - 3) \
+        for linha in _primeiro_erro(finding, canvas.width - 3,
+                                    _e_comando(self.exercise.id)) \
                 if finding else ():
             canvas.raw("   " + linha)
+        if rendu.por_avaliar(self.report):
+            #: Not «another answer»: this one may be right.
+            salta = LETRAS[Act.SKIP]
+            canvas.text(rendu.nao_conta(
+                "" if self.no_exame else L(
+                    f"tecla **{salta}**", f"**{salta}** key",
+                    f"touche **{salta}**")))
+            if self.whole_file:
+                self._caminho(ctx, canvas)
+            return
         if not self.whole_file:
             canvas.text(L(
                 "Escreve outra resposta aqui em baixo e carrega **enter**.",
@@ -1133,10 +1168,7 @@ class Exercise(nav.Base):
             "vez:",
             f"Fix it in this file{tecla}, save and press **enter** again:",
             f"Corrige ici{tecla}, enregistre et appuie encore sur "
-            "**entrée** :") if minha else L(
-            "A culpa não é da tua resposta. **enter** tenta outra vez:",
-            "It is not your answer's fault. **enter** tries again:",
-            "Ce n'est pas la faute de ta réponse. **entrée** réessaie :"))
+            "**entrée** :"))
         self._caminho(ctx, canvas)
 
     def _caminho(self, ctx, canvas: Canvas) -> None:
@@ -1159,6 +1191,10 @@ class Exercise(nav.Base):
                  f"ÉNONCÉ · niveau {nivel} · {vezes} tentative(s)")
         if ranks.antigo(self.exercise.id):
             meta += " · " + ranks.marca(self.exercise.id, ctx.lang)
+        #: Last of what is in grey: here it takes no line from the statement.
+        importa = rendu.o_que_importa(self.exercise)
+        if importa:
+            meta += f" · {importa}"
         if stats.solved:
             meta += " · " + ctx.palette.green(L("resolvido", "solved", "résolu"))
         return meta
@@ -1593,6 +1629,8 @@ class Exercise(nav.Base):
         self.pedida = False
         self.feito = self.explicacao = ""
         self.por_ver = self.avisos = ()
+        if rendu.por_avaliar(self.report) and not self.no_exame:
+            return _ao_topo()  # it says nothing about the answer
         return _ao_topo(aviso, self._falhou(ctx))
 
     def _falhou(self, ctx) -> str:
@@ -2127,7 +2165,14 @@ def _linhas_da_prova(finding, largura: int, limite: int = 10) -> list[str]:
     return linhas[:limite] + ["…"]
 
 
-def _primeiro_erro(finding, largura: int) -> list[str]:
+def _e_comando(ident: str) -> bool:
+    """Whether what is run in this exercise is a shell command, and not a call
+    of the function the person wrote."""
+    trilho = procura(ident)
+    return trilho is not None and trilho.lingua_de(ident) == "shell"
+
+
+def _primeiro_erro(finding, largura: int, comando: bool = False) -> list[str]:
     """Where it went wrong, in two lines at most, for the top of the screen.
 
     The whole evidence is drawn below. Here goes the line that differs, the
@@ -2136,7 +2181,7 @@ def _primeiro_erro(finding, largura: int) -> list[str]:
     """
     call, finding = _separa(finding, largura)
     if call:
-        return _a_chamada_e_o_resto(call, finding, largura)
+        return _a_chamada_e_o_resto(call, finding, largura, comando)
     prova = torna_visivel(finding.evidence)
     contexto, comparou, obtido = prova.partition("--- obtido:")
     if comparou:
@@ -2192,17 +2237,30 @@ def _separa(finding, largura: int):
     return torna_visivel(call), dataclasses.replace(finding, evidence=resto)
 
 
-def _blocos(call: str, finding, largura: int) -> list[tuple[str, list[str]]]:
+def _blocos(call: str, finding, largura: int,
+            comando: bool = False) -> list[tuple[str, list[str]]]:
     """The call and the two values, each with its name, in lines of this screen
-    that can still be copied."""
-    nomes = [L("chamada", "call", "appel"), L("esperado", "expected", "attendu"),
+    that can still be copied. A command that cannot be in such lines, or in as
+    many as the card has, is under the card (`_draw_report`)."""
+    nomes = [L("comando", "command", "commande") if comando
+             else L("chamada", "call", "appel"), L("esperado", "expected", "attendu"),
              L("obtido", "got", "obtenu")]
     quis, comparou, veio = torna_visivel(
         finding.evidence.partition("esperado:")[2]).partition("--- obtido:")
     textos = [call] + ([quis.strip("\n"), veio.strip("\n")] if comparou else [])
-    return [(nome, [parte for linha in texto.split("\n")
-                    for parte in em_linhas(linha, largura, display_width)])
-            for nome, texto in zip(nomes, textos)]
+    blocos = [(nome, [parte for linha in texto.split("\n")
+                      for parte in em_linhas(linha, largura, display_width)])
+              for nome, texto in zip(nomes, textos)]
+    if comando:
+        blocos[0] = nomes[0], _comando_no_cartao(call, largura) or [
+            L("está inteiro aqui em baixo", "it is whole, just below",
+              "en entier ci-dessous")]
+    return blocos
+
+
+def _comando_no_cartao(call: str, largura: int) -> list[str] | None:
+    linhas = parte_o_comando(call, largura, display_width)
+    return linhas if linhas and len(linhas) <= _LINHAS_NO_CARTAO[0] else None
 
 
 #: What a call and each value may take of the card, on the left and in height.
@@ -2219,8 +2277,9 @@ def _no_cartao(blocos: list[tuple[str, list[str]]]) -> list[str] | None:
             for nome, linhas in blocos for n, linha in enumerate(linhas)]
 
 
-def _a_chamada_e_o_resto(call: str, finding, largura: int) -> list[str]:
-    blocos = _blocos(call, finding, largura - _NOME_NO_CARTAO)
+def _a_chamada_e_o_resto(call: str, finding, largura: int,
+                         comando: bool = False) -> list[str]:
+    blocos = _blocos(call, finding, largura - _NOME_NO_CARTAO, comando)
     vistas = _no_cartao(blocos)
     if vistas is None:
         #: Whole below, under the card; here, the start of the call and the
@@ -2238,9 +2297,23 @@ def _a_chamada_e_o_resto(call: str, finding, largura: int) -> list[str]:
             vistas += [(nome if i == 0 else "").ljust(_NOME_NO_CARTAO) + linha
                        for i, linha in enumerate(corte)]
     if len(blocos) == 1:
-        return vistas + _primeiro_erro(finding, largura)
+        return vistas + _primeiro_erro(finding, largura, comando)
     return vistas + (_em_linhas(torna_visivel(finding.why), largura)
                      if finding.why else [])
+
+
+def _escreve_o_comando(ctx, canvas: Canvas, call: str, inteiro: bool) -> None:
+    """The command, to copy. `inteiro`: the card has no room for it, and what
+    does not fit in a line starts at column 0, for the terminal to fold it and
+    still copy one line."""
+    canvas.raw("    " + ctx.palette.grey(L("comando:", "command:",
+                                           "commande :")))
+    linhas = None if inteiro else parte_o_comando(
+        call, canvas.width - 7, display_width)
+    for linha in linhas or ():
+        canvas.raw("      " + linha)
+    if not linhas:
+        canvas.raw(call)
 
 
 def _draw_report(ctx, canvas: Canvas, report: Report,
@@ -2259,9 +2332,11 @@ def _draw_report(ctx, canvas: Canvas, report: Report,
                                       + L("casos", "cases", "cas")))
         return
 
+    comando = _e_comando(report.target)
     for finding in report.sorted_findings():
         nome = torna_visivel(finding.title)
-        cartao = [] if titulo else _primeiro_erro(finding, canvas.width - 3)
+        cartao = [] if titulo else _primeiro_erro(finding, canvas.width - 3,
+                                                  comando)
         call, finding = _separa(finding, canvas.width - 3)
 
         def dito(texto: str, no_cartao=" ".join(" ".join(cartao).split())
@@ -2283,11 +2358,15 @@ def _draw_report(ctx, canvas: Canvas, report: Report,
             for line in reflow(torna_visivel(finding.fix), canvas.width,
                                "    "):
                 canvas.raw(line)
+        cabe = canvas.width - 3 - _NOME_NO_CARTAO
         no_cartao = bool(cartao) and call and _no_cartao(_blocos(
-            call, finding, canvas.width - 3 - _NOME_NO_CARTAO)) is not None
+            call, finding, cabe, comando)) is not None
+        if call and comando and not (
+                cartao and _comando_no_cartao(call, cabe)):
+            _escreve_o_comando(ctx, canvas, call, bool(cartao))
         blocos = _blocos(call, finding, canvas.width - 7) \
             if call and not no_cartao else []
-        if blocos:
+        if blocos and not comando:
             canvas.raw("    " + ctx.palette.grey(L("chamada:", "call:",
                                                    "appel :")))
             for line in blocos[0][1]:

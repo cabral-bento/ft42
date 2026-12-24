@@ -43,9 +43,6 @@ class Trilho:
     outros: tuple[tuple[str, str, str], ...] = ()
     """Prefixes with another language and grader: `(prefix, lingua, corretor)`.
     An exam track has exercises in C and in Python."""
-    em_ficheiro: bool = True
-    """Answered in a file, in the learner's editor. The others are answered on
-    the exercise's screen, with a command."""
 
     @property
     def titulo(self) -> str:
@@ -84,7 +81,7 @@ class Trilho:
 
 TRILHOS = (
     Trilho("shell", ("shell",), "shellpack:load_shell_pack",
-           "shellex:ShellRunner", "shell", "$_", em_ficheiro=False),
+           "shellex:ShellRunner", "shell", "$_"),
     Trilho("make", ("make",), "makepack:load_make_pack",
            "makeex:MakeRunner", "make", "=>"),
     Trilho("exame", ("exame", "exame-py"), "exames:load_exames",
@@ -135,6 +132,22 @@ def chave(ident: str) -> str:
         return ident
     lingua = trilho.lingua_de(ident)
     return trilho.nome if lingua == trilho.lingua else f"{lingua}/{trilho.nome}"
+
+
+def em_ficheiro(exercicio) -> bool:
+    """Whether it is answered in a file, in the learner's editor. The others
+    are answered on the exercise's screen, with a command.
+
+    Of each exercise and not of its track: the shell has both."""
+    return bool(getattr(exercicio, "filename", ""))
+
+
+def e_para_consertar(exercicio) -> bool:
+    """Whether the file already comes with something broken in it. The code a
+    C exercise starts from is there to be completed."""
+    trilho = procura(exercicio.id)
+    return trilho is not None and bool(getattr(exercicio, "starter", "")) \
+        and trilho.lingua_de(exercicio.id) in ("shell", "make")
 
 
 def do_id(ident: str) -> Trilho:

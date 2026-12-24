@@ -43,8 +43,7 @@ def test_cada_trilho_da_tabela_serve_do_menu_ao_corretor(ctx):
         for chave in (t.titulo, t.detalhe):
             for lingua in ("pt", "en", "fr"):
                 assert idioma.t(chave, lingua) != chave
-        assert (t.nome in rendu.EM_FICHEIRO) == t.em_ficheiro \
-            == hasattr(exercicios[0], "filename")
+        assert t.nome in rendu.DA_SESSAO
 
 
 @pytest.mark.parametrize("ident", ["linux/001", "shell", "nada/001", "", "/001"])

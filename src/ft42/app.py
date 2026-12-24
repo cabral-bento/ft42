@@ -20,7 +20,7 @@ from .core.percurso import Caminho, caminho, load_projetos, por_milestone
 from .ui import tema as aspeto
 from .core.idioma import L, t as texto, talvez
 from .core.progress import Progress
-from .core.trilhos import TRILHOS, do_id, do_nome
+from .core.trilhos import TRILHOS, do_id, do_nome, em_ficheiro
 from .prova import Prova, em_curso
 from .ui import keys, nav, search
 from .ui.screen import Canvas, Palette
@@ -138,6 +138,9 @@ class Context:
         """And what brings the person back to it."""
         self.saltou: tuple[float, str] | None = None
         """When a skip was asked for, and the exercise it opened."""
+        self.por_avaliar: set[str] = set()
+        """What could not be graded here, until ft42 closes: nothing proposes
+        it again while there is something else to do."""
 
     def _aplica_lingua(self) -> None:
         """Exercises, concepts and curriculum in the current language.
@@ -439,12 +442,12 @@ class Context:
         """
         no_exame = self.no_exame()
         candidates = [e for e in self.pending(track) if e.id != no_exame]
-        if candidates:
-            return candidates[0]
         pool = self.track(track) if track else self.exercises
         restantes = [e for e in pool if e.id != no_exame
                      and not self.progress.stats(e.id).solved]
-        return restantes[0] if restantes else None
+        propostos = [*candidates, *restantes]
+        return next((e for e in propostos if e.id not in self.por_avaliar),
+                    propostos[0] if propostos else None)
 
     def para_continuar(self, track: str | None = None,
                        fila: tuple[str, ...] = ()):
@@ -462,7 +465,7 @@ class Context:
         again; with neither, what the ladder proposes.
 
         A skip counts too, until ft42 closes: what was skipped is not proposed
-        again right away. An archived one is in no list, and whoever was in
+        again right away. Nor is what could not be graded. An archived one is in no list, and whoever was in
         the middle of it comes back to it all the same.
         """
         no_exame = self.no_exame()
@@ -471,7 +474,7 @@ class Context:
         visto = rendu.em_subject(self.pasta)
         eid, quando = self.progress.last_attempt() or ("", 0.0)
         abertos = [(rendu.aberto_em(self.pasta), visto[0])] if visto else []
-        if eid in self.by_id and not do_id(eid).em_ficheiro:
+        if eid in self.by_id and not em_ficheiro(self.by_id[eid]):
             abertos.append((quando, eid))
         if self.saltou:
             abertos.append(self.saltou)
@@ -488,14 +491,19 @@ class Context:
                            or self.arquivado_de(track, self.by_id[eid]))}
         abertos = [a for a in abertos if a[1] in daqui]
         ultimo = daqui[max(abertos, key=lambda a: a[0])[1]] if abertos else None
-        if ultimo and self.progress.stats(ultimo.id).solved \
-                and not (track is None and rendu.a_rever(self, ultimo)):
+        if ultimo and (ultimo.id in self.por_avaliar
+                       or self.progress.stats(ultimo.id).solved
+                       and not (track is None
+                                and rendu.a_rever(self, ultimo))):
             ultimo = self.next_after(ultimo, fila)
         if ultimo is None or ultimo.id not in daqui:
-            return por_fazer[0] if por_fazer else self.next_exercise(track)
+            return next((e for e in por_fazer
+                         if e.id not in self.por_avaliar), None) \
+                or (por_fazer[0] if por_fazer else self.next_exercise(track))
         return ultimo
 
-    def next_after(self, exercise, fila: tuple[str, ...] = ()):
+    def next_after(self, exercise, fila: tuple[str, ...] = (),
+                   so_em_ficheiro: bool = False):
         """The exercise that comes after this one, for automatic advance.
 
         It stays in the **same track** — and, in the exams, the same rank —
@@ -508,12 +516,23 @@ class Context:
         track. Returns `None` when there is nothing left.
 
         With a `fila`, the same inside it first, and then the track.
+
+        What could not be graded here only comes when nothing else is left.
         """
+        def serve(e) -> bool:
+            return em_ficheiro(e) or not so_em_ficheiro
+
+        return self._depois_de(exercise, fila, lambda e: serve(e)
+                               and e.id not in self.por_avaliar) \
+            or self._depois_de(exercise, fila, serve)
+
+    def _depois_de(self, exercise, fila: tuple[str, ...], serve):
         no_exame = self.no_exame()
         if exercise.id in fila:
             onde = fila.index(exercise.id)
             for eid in (*fila[onde + 1:], *fila[:onde]):
-                if eid != no_exame and not self.progress.stats(eid).solved:
+                if eid != no_exame and serve(self.by_id[eid]) \
+                        and not self.progress.stats(eid).solved:
                     return self.by_id[eid]
         alvos = [do_id(exercise.id).nome]
         do_rank = ranks.lista_de(exercise.id)
@@ -530,12 +549,12 @@ class Context:
                 posicao = -1
             ordem = itens[posicao + 1:] + itens[:max(posicao, 0)]
             for candidato in ordem:
-                if candidato.id != no_exame \
+                if candidato.id != no_exame and serve(candidato) \
                         and not self.progress.stats(candidato.id).solved:
                     return candidato
         #: Skipping the last one of a track must not give that same one back.
         outros = [e for e in (*self.pending(), *self.exercises)
-                  if e.id not in (exercise.id, no_exame)
+                  if e.id not in (exercise.id, no_exame) and serve(e)
                   and not self.progress.stats(e.id).solved]
         return outros[0] if outros else None
 

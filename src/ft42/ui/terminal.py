@@ -170,6 +170,13 @@ def le(prompt: str) -> str | None:
     return texto
 
 
+class Segue(str):
+    """A row that goes on from the one above it, which is full. Written with no
+    newline in between, the terminal knows they are one line, and copies one."""
+
+    antes: str = ""
+
+
 def dobra(linha: str, colunas: int) -> list[str]:
     """The rows a line takes on a terminal with this many columns.
 
@@ -179,7 +186,7 @@ def dobra(linha: str, colunas: int) -> list[str]:
     """
     from .screen import char_width
 
-    partes, coluna = [""], 0
+    partes, coluna, cheias = [""], 0, set()
     for pedaco in _ANSI.split(linha):
         if pedaco.startswith("\x1b"):
             partes[-1] += pedaco
@@ -190,10 +197,16 @@ def dobra(linha: str, colunas: int) -> list[str]:
                 largura = min(8 - coluna % 8, max(1, colunas - coluna))
                 ch = " " * largura
             if coluna + largura > colunas:
+                #: A wide letter that did not fit leaves a hole in the row.
+                if coluna == colunas:
+                    cheias.add(len(partes))
                 partes.append("")
                 coluna = 0
             partes[-1] += ch
             coluna += largura
+    for n in sorted(cheias):
+        partes[n] = Segue(partes[n])
+        partes[n].antes = partes[n - 1]
     return partes
 
 
