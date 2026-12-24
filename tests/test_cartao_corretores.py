@@ -86,13 +86,14 @@ def erro_do(linhas: list[str]) -> str:
 @pytest.mark.parametrize("trilho, parte, partes", PARTES)
 def test_uma_resposta_errada_em_cada_exercicio(ctx, monkeypatch, trilho,
                                                parte, partes):
-    exs = ctx.track(trilho)[parte::partes]
-    relatorios = corrige(ctx, [(e, ERRADAS[trilho]) for e in exs])
-    for e, relatorio in zip(exs, relatorios):
+    #: The exams have both languages, told apart by the id.
+    pares = [(e, ERRADAS["python" if e.id.startswith("exame-py/") else trilho])
+             for e in ctx.track(trilho)[parte::partes]]
+    for (e, errada), relatorio in zip(pares, corrige(ctx, pares)):
         assert not relatorio.resolvido, f"{e.id}: a resposta errada passou"
-        erro = erro_do(cartao(ctx, monkeypatch, e, ERRADAS[trilho], relatorio))
+        erro = erro_do(cartao(ctx, monkeypatch, e, errada, relatorio))
         assert erro, f"{e.id}: o cartão não diz o que falhou"
-        if trilho == "exame":
+        if errada == ERRADAS["exame"]:
             assert f"{e.filename}:3" in erro and "error:" in erro, (e.id, erro)
 
 
