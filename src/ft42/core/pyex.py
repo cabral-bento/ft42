@@ -523,9 +523,12 @@ class PyRunner:
                     "This exercise exists for you to write the logic, not to import it."),
                 fix=(L("Módulos permitidos: " + ", ".join(ex.allowed_imports),
                     "Allowed modules: " + ", ".join(ex.allowed_imports)))
-                    if ex.allowed_imports else L("Este exercício não permite "
-                    "nenhum import.",
-                        "This exercise allows no import."),
+                    if ex.allowed_imports else L("Tira esse import e escreve "
+                    "essa parte com o que o Python já traz sem importar.",
+                        "Remove that import and write that part with what "
+                        "Python has without importing.",
+                        "Retire cet import et écris cette partie avec ce que "
+                        "Python offre sans rien importer."),
             ))
             return report
 
