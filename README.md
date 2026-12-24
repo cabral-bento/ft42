@@ -26,6 +26,7 @@ when the problem is not yours.
 - [Highlights](#highlights)
 - [Installation](#installation)
 - [Quick start](#quick-start)
+- [The timed exam](#the-timed-exam)
 - [Where your answers are](#where-your-answers-are)
 - [What a verdict looks like](#what-a-verdict-looks-like)
 - [Commands](#commands)
@@ -103,7 +104,8 @@ Every [release](https://github.com/cabral-bento/ft42/releases) ships a wheel
 which stays pure Python. Since v1.20.0, every release also attaches the native
 core as separate files (see [Native core](#native-core-rust-optional)).
 
-v2.0.0 is the first one with everything described here.
+This page describes the `main` branch. The rank 03 exam in Python came after
+v2.0.1: until the next release, get it from a clone.
 
 ## Quick start
 
