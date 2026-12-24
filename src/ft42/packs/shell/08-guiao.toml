@@ -1,3 +1,5 @@
+format = "shell-2"
+
 #  Exercicios 141-175 -- guioes de shell a serio.
 #
 #  O conceito e `shell-guiao`, nivel 3. Os primeiros 50 escreveram o primeiro
@@ -103,6 +105,10 @@ O `$0` é o nome do guião — útil exactamente para essa mensagem de uso.
 [[exercise.case]]
 name = "tres argumentos"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./conta.sh x",
+  "bash ./conta.sh 'um dois' tres",
+]
 
 [[exercise]]
 id = "shell/144"
@@ -140,6 +146,10 @@ funciona até ao primeiro caminho com espaço, e `comando "$@"` funciona sempre.
 [[exercise.case]]
 name = "um argumento com espaco"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./lista.sh sol",
+  "bash ./lista.sh 'mar alto' rio",
+]
 
 [[exercise]]
 id = "shell/145"
@@ -211,6 +221,10 @@ errados), e o resto à escolha do programa. O `ft42` usa o `2` para «a falha n�
 [[exercise.case]]
 name = "codigo 3"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./falha.sh",
+  'bash ./falha.sh || echo "saiu com $?"',
+]
 
 [[exercise]]
 id = "shell/147"
@@ -612,6 +626,12 @@ ecrã.
 [[exercise.case]]
 name = "start"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./servico.sh stop",
+  "bash ./servico.sh start",
+  "bash ./servico.sh outra 2>&1",
+  "bash ./servico.sh pausa 2>/dev/null",
+]
 
 [[exercise]]
 id = "shell/158"
@@ -804,6 +824,10 @@ guião.
 [[exercise.case]]
 name = "tres argumentos"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./primeiro.sh x y",
+  "bash ./primeiro.sh 10 20 30 40 50",
+]
 
 [[exercise]]
 id = "shell/163"
@@ -856,6 +880,11 @@ O que o `getopts` **não** faz: opções longas (`--verboso`). Para isso há o
 [[exercise.case]]
 name = "v e n"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./opcoes.sh -v -n rui",
+  "bash ./opcoes.sh -v -n 'Ana Rita'",
+  "bash ./opcoes.sh -n eva | grep -c verboso=1",
+]
 
 [[exercise]]
 id = "shell/164"
@@ -1274,6 +1303,14 @@ statement = """
 **Cria o mesmo `copiar.sh` do exercício anterior e corre-o sem
 argumentos**, deixando-o falhar. Depois imprime o código com que saiu.
 
+O `copiar.sh` recebe a origem e o destino, e:
+
+- sem exactamente dois argumentos, imprime
+  `uso: ./copiar.sh <origem> <destino>` no stderr e sai com 1;
+- se a origem não existir, imprime `./copiar.sh: <origem> nao existe` no
+  stderr e sai com 1;
+- senão, copia e imprime `copiado`.
+
 O stdout tem de ter só o código: a mensagem de uso vai para o stderr.
 """
 solution = """cat > copiar.sh <<'FIM'
@@ -1309,6 +1346,12 @@ precisamente o que se quer ver.
 [[exercise.case]]
 name = "sem argumentos"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./copiar.sh 2>&1",
+  "bash ./copiar.sh 2>/dev/null",
+  "echo sol > de.txt; bash ./copiar.sh de.txt para.txt; cat para.txt",
+  "bash ./copiar.sh nao-ha.txt x.txt 2>&1",
+]
 
 [[exercise]]
 id = "shell/175"

@@ -1,3 +1,5 @@
+format = "shell-2"
+
 #  Exercicios 176-200 -- guioes robustos. O fim do trilho de shell.
 #
 #  O conceito e `shell-robusto`, nivel 4: a disciplina que separa um guiao que
@@ -51,6 +53,10 @@ permite `if ! comando; then` continuar a funcionar.
 [[exercise.case]]
 name = "para no cd"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./parar.sh",
+  "bash -c \"trap 'set -o' EXIT; . ./parar.sh\" | grep errexit",
+]
 
 [[exercise]]
 id = "shell/177"
@@ -95,6 +101,10 @@ variável pode legitimamente não existir, diz-se:
 [[exercise.case]]
 name = "para na variavel"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./seguro.sh 2>/dev/null",
+  "bash -c \"trap 'set -o' EXIT; . ./seguro.sh\" 2>&1 | grep nounset",
+]
 
 [[exercise]]
 id = "shell/178"
@@ -174,6 +184,10 @@ percorrerem linhas em vez de palavras. É o próximo exercício.
 [[exercise.case]]
 name = "tudo bem"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./defesa.sh",
+  "bash -c \"trap 'set -o' EXIT; . ./defesa.sh\" | grep -E 'errex|nouns|pipef'",
+]
 
 [[exercise]]
 id = "shell/180"
@@ -295,6 +309,10 @@ volta.
 [[exercise.case]]
 name = "um argumento com espaco"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./repassar.sh sol",
+  "bash ./repassar.sh 'mar alto' rio",
+]
 
 [[exercise]]
 id = "shell/183"
@@ -338,6 +356,10 @@ qualquer processo.
 [[exercise.case]]
 name = "limpa mesmo"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./limpar.sh; ls temporario.txt 2>/dev/null",
+  "echo velho > temporario.txt; bash ./limpar.sh; ls *.txt 2>/dev/null",
+]
 
 [[exercise]]
 id = "shell/184"
@@ -381,6 +403,10 @@ dentro do trap, guarda-o: `trap 'codigo=$?; rm -f x; exit $codigo' EXIT`.
 [[exercise.case]]
 name = "falha e limpa"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./falha-limpa.sh",
+  "echo velho > temporario.txt; bash ./falha-limpa.sh; ls *.txt 2>/dev/null",
+]
 
 [[exercise]]
 id = "shell/185"
@@ -465,6 +491,10 @@ que se quer.
 [[exercise.case]]
 name = "dois ficheiros e nada atras"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./trabalhar.sh",
+  "mkdir -p t; TMPDIR=$PWD/t bash ./trabalhar.sh; ls -A t | wc -l",
+]
 
 [[exercise]]
 id = "shell/187"
@@ -554,6 +584,10 @@ Para ver **e** guardar ao mesmo tempo: `exec > >(tee registo.txt) 2>&1`.
 [[exercise.case]]
 name = "saida e erro no registo"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "rm -f registo.txt; bash ./registar.sh; cat registo.txt",
+  "bash ./registar.sh 2>&1",
+]
 
 [[exercise]]
 id = "shell/189"
@@ -785,6 +819,11 @@ numa linha.
 [[exercise.case]]
 name = "sem e com a variavel"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "DESTINO=/srv/copia bash ./precisa.sh",
+  "bash ./precisa.sh 2>/dev/null",
+  "bash ./precisa.sh 2>&1 | grep -c 'falta o DESTINO'",
+]
 
 [[exercise]]
 id = "shell/195"
@@ -840,6 +879,11 @@ uma mensagem de uso por erro. A distinção parece pedante e é o que permite
 [[exercise.case]]
 name = "ajuda e trabalho"
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./ferramenta.sh -h",
+  "bash ./ferramenta.sh --help",
+  "bash ./ferramenta.sh",
+]
 
 [[exercise]]
 id = "shell/196"
@@ -934,6 +978,10 @@ reais.
 name = "tres ficheiros, um com espacos"
 setup = """touch 'o meu.txt' simples.txt outro.txt"""
 compare = ["stdout", "status", "tree"]
+verifica = [
+  "touch 'a b.txt' c.txt; bash ./renomear.sh; ls *.md",
+  "touch 1.txt 2.txt '3 4.txt' 5.txt; bash ./renomear.sh; ls *.txt | wc -l",
+]
 
 [[exercise]]
 id = "shell/198"

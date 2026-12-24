@@ -14,6 +14,10 @@ from .toml import tomllib
 DEFAULT_MAKE_PACK = Path(__file__).resolve().parents[1] / "packs" / "make"
 
 
+#: Only in a file that says `format = "make-2"`.
+NOVOS = ("precisa", "starter")
+
+
 class MakePackError(ValueError):
     pass
 
@@ -43,6 +47,12 @@ def _case(entry: dict, where: str, index: int) -> MakeCase:
     place = L(f"{where}, caso #{index}",
         f"{where}, case #{index}")
     try:
+        if "verifica" in entry or "cena" in entry:
+            raise ValueError(L("num Makefile, o que corre depois são os `steps`",
+                               "in a Makefile, what runs after it are the "
+                               "`steps`",
+                               "dans un Makefile, ce sont les `steps` qui "
+                               "tournent après"))
         return MakeCase(
             setup=_text(entry, "setup", place, required=False),
             steps=_tuple(entry, "steps", place, ("make",)),
@@ -79,13 +89,16 @@ def _from_native(entries: list) -> list[MakeExercise]:
             requires=tuple(e["requires"]),
             hints=tuple(e["hints"]),
             reveal_after=int(e["reveal_after"]),
+            precisa=tuple(e.get("precisa", ())),
+            starter=e.get("starter", ""),
         )
         for e in entries
     ]
 
 
 def load_exercises(path: Path) -> list[MakeExercise]:
-    entries = packsnative.parse("make", path)
+    kind = packsnative.formato("make", path)
+    entries = packsnative.parse(kind, path) if kind else None
     if entries is not None:
         try:
             return _from_native(entries)
@@ -94,6 +107,10 @@ def load_exercises(path: Path) -> list[MakeExercise]:
 
     with open(path, "rb") as handle:
         data = tomllib.load(handle)
+    try:
+        packsnative.confere_o_formato("make", data, NOVOS, ())
+    except ValueError as exc:
+        raise MakePackError(f"{path.name}: {exc}") from exc
 
     entries = data.get("exercise", [])
     if not isinstance(entries, list):
@@ -141,6 +158,8 @@ def load_exercises(path: Path) -> list[MakeExercise]:
                 requires=_tuple(entry, "requires", where),
                 hints=_tuple(entry, "hints", where),
                 reveal_after=int(entry.get("reveal_after", 3)),
+                precisa=_tuple(entry, "precisa", where),
+                starter=_text(entry, "starter", where, required=False),
             ))
         except ValueError as exc:
             raise MakePackError(f"{where}: {exc}") from exc

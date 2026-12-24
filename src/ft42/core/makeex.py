@@ -25,7 +25,7 @@ import tempfile
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import jail, runner
+from . import jail, runner, verifica
 from .corretor import (Dito, acabou_mal, corre_casos, mal_configurado,
                        porque_parou)
 from .idioma import L
@@ -81,6 +81,10 @@ class MakeExercise:
     another name without `-f`. It is declared because it is what tells the
     screens the answer is a whole file and not a one-line command.
     """
+    precisa: tuple[str, ...] = ()
+    """Programs the steps use. Without one, it is not evaluated."""
+    starter: str = ""
+    """What the Makefile has at first: something to repair."""
 
     def __post_init__(self) -> None:
         if not self.cases:
@@ -368,6 +372,11 @@ class MakeRunner:
                 fix=L("Troca os espaços do início das receitas por um tab.",
                     "Replace the spaces at the start of the recipes with a tab."),
             ))
+            return report
+
+        missing = verifica.falta(self.exercise.precisa, com_cena=False)
+        if missing is not None:
+            report.add(missing)
             return report
 
         if not jail.available().is_real:

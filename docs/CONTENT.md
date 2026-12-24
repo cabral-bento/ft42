@@ -218,6 +218,76 @@ level gives another of its exercises. With none left, it ends and says why.
 | 121–170 | scripts: shebang, variables, quoting, `$(...)`, arithmetic, `test`, if/for/while/case, functions, `$?`, `getopts`, here-doc, arrays, parameter expansion |
 | 171–200 | robustness and tools: `set -euo pipefail`, `IFS`, `find -print0 \| xargs -0`, signals, processes, `trap`, descriptors, `mktemp`, and genuinely composed scripts |
 
+### A script judged by what it does
+
+An exercise that asks for a script only saw that the file existed. With
+`verifica`, commands run after the answer, on its side and on the reference's,
+and what they write and their exit codes have to be the same:
+
+```toml
+format = "shell-2"        # the first line of the file, before any table
+
+[[exercise.case]]
+compare = ["stdout", "status", "tree"]
+verifica = [
+  "bash ./conta.sh x",
+  "bash ./conta.sh 'um dois' tres",
+]
+```
+
+- **At least two, with results a fixed output does not get**, and everything they
+  look at has to follow from the statement. If it does not, add the sentence in
+  both languages and run `python3 tools/carimba_traducoes.py`.
+- **`bash ./x.sh`**, not `./x.sh`: that would ask for a `chmod +x`. A script in
+  Python or awk is run by its own first line.
+- A command is shell: `printf '1\n' | bash ./le.sh`, `cd sub && bash ../x.sh`.
+  One line, up to 60 letters if it can be: the student sees it and copies it.
+- Each one has a box of its own, so nothing the answer changed (an alias, the
+  `PATH`, a process left running) reaches it. Python is `python3 -I`: without it,
+  it would import files the answer left there.
+- The errors are not compared. When they matter, `2>&1`.
+
+**With processes around the answer**, `cena` prepares them in the box, and has to
+wait until they are ready. Scene, answer and checks share that box; at the end
+nothing in it survives.
+
+```toml
+[[exercise]]
+precisa = ["ss", "python3"]   # without one: «not evaluated», never a fail
+
+[[exercise.case]]
+cena = """
+setsid python3 -m http.server 8080 --bind 127.0.0.1 >/dev/null 2>&1 &
+until ss -ltn | grep -q ':8080 '; do sleep 0.05; done
+"""
+compare = []
+verifica = ["ss -ltn | grep -q ':8080 ' && echo ocupada || echo livre"]
+```
+
+- Where `bwrap` does not work, a `cena` is not evaluated either.
+- `tree` and `modes` do not go with it: look at the folder in `verifica`.
+- Add decoys (a second service, other ports), and run the wrong answers ten
+  times: `FT42_VOLTAS=10 pytest tests/test_ensaios_linux.py`, where thirteen
+  examples are.
+- It is not for hiding things: an answer can read `/proc`.
+
+**Repair this file.** `filename` makes the answer a file and not a command, and
+`starter` is what it has at first. Nothing runs by itself, so every case needs
+`verifica`. A Makefile exercise has `starter` and `precisa` too (`format =
+"make-2"`); what runs after it are its `steps`.
+
+```toml
+filename = "notas.service"
+starter = """
+[Service]
+ExecStart=sleep 60
+"""
+```
+
+`format` is there for `ft42-packs`. It copies only the fields it knows, and one
+from before these would drop them without a word; asked for a format it never
+heard of, it refuses, and ft42 reads the file in Python.
+
 ## The Makefile map (200)
 
 | ids | what enters |

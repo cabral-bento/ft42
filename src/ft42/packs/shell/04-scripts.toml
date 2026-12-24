@@ -1,3 +1,5 @@
+format = "shell-2"
+
 #  Exercícios 043–050 — nível 2 e 3
 #  Deixar de escrever comandos e começar a escrever programas.
 
@@ -49,6 +51,10 @@ exercício 049.
 
 [[exercise.case]]
 compare = ["stdout", "status"]
+verifica = [
+  "bash ./ola.sh",
+  "mkdir -p outra && cd outra && bash ../ola.sh",
+]
 
 
 [[exercise]]
@@ -61,8 +67,8 @@ statement = """
 **Cria e corre um script `saudar.sh` que recebe um nome como argumento e imprime
 `Ola, <nome>`.**
 
-O teu código será corrido com o argumento `Maria`, por isso deve imprimir
-exactamente `Ola, Maria`.
+Corre-o com o argumento `Maria`: deve imprimir exactamente `Ola, Maria`. O
+`saudar.sh` será depois corrido com outros nomes.
 """
 solution = """cat > saudar.sh <<'FIM'
 #!/bin/bash
@@ -94,6 +100,10 @@ sem aspas a shell ver-lhe-ia duas palavras.
 
 [[exercise.case]]
 compare = ["stdout", "status"]
+verifica = [
+  "bash ./saudar.sh Rui",
+  "bash ./saudar.sh 'Ana Maria'",
+]
 
 
 [[exercise]]
@@ -204,6 +214,10 @@ Também existe a forma aritmética, mais parecida com C:
 
 [[exercise.case]]
 compare = ["stdout", "status"]
+verifica = [
+  "bash ./contar.sh",
+  "bash ./contar.sh | tail -n 2",
+]
 
 
 [[exercise]]

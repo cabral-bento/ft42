@@ -13,6 +13,8 @@
 //!
 //! Usage:
 //!   ft42-packs shell FILE     # shell exercises -> JSON array
+//!   ft42-packs shell-2 FILE   # the same, with the fields that came later; the
+//!                             # file says `format = "shell-2"`. Also make-2.
 //!   ft42-packs c FILE         # C (exam) exercises -> JSON array
 //!   ft42-packs make FILE      # Makefile exercises -> JSON array
 //!   ft42-packs concepts FILE  # curriculum concepts -> JSON array
@@ -36,7 +38,7 @@ type R<X> = Result<X, String>;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let usage = "usage: ft42-packs <shell|c|make|concepts|items> FILE\n       ft42-packs library CONCEPT LANG   (page text on stdin)";
+    let usage = "usage: ft42-packs <shell[-2]|c|make[-2]|concepts|items> FILE\n       ft42-packs library CONCEPT LANG   (page text on stdin)";
 
     // `library` is the odd one out: a single page, its text on stdin, concept
     // and language as arguments, a JSON object out.
@@ -101,11 +103,11 @@ fn main() {
         exit(2);
     };
     let result = match kind.as_str() {
-        "shell" => parse_file(file, parse_shell),
-        "c" => parse_file(file, parse_c),
-        "make" => parse_file(file, parse_make),
-        "concepts" => parse_file(file, parse_concepts),
-        "items" => parse_file(file, parse_items),
+        "shell" | "shell-2" => parse_file(file, kind, parse_shell),
+        "c" => parse_file(file, kind, parse_c),
+        "make" | "make-2" => parse_file(file, kind, parse_make),
+        "concepts" => parse_file(file, kind, parse_concepts),
+        "items" => parse_file(file, kind, parse_items),
         _ => {
             eprintln!("{usage}");
             exit(2);
@@ -306,10 +308,51 @@ fn json_str_list(v: Option<&J>) -> Vec<String> {
 }
 
 /// Read and TOML-parse a file, then map it with `f`.
-fn parse_file(path: &str, f: fn(&T) -> R<Vec<J>>) -> R<Vec<J>> {
+fn parse_file(path: &str, kind: &str, f: fn(&T) -> R<Vec<J>>) -> R<Vec<J>> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))?;
     let doc: T = text.parse::<T>().map_err(|e| format!("toml: {e}"))?;
+    if matches!(kind, "shell" | "shell-2" | "make" | "make-2") {
+        check_format(&doc, kind)?;
+    }
     f(&doc)
+}
+
+/// The fields that came with `shell-2` and `make-2`: of the exercise, and of
+/// its cases. They are only copied when the file names that format, because a
+/// parser from before them would drop them without a word.
+const NEW_FIELDS: [&str; 3] = ["precisa", "filename", "starter"];
+const NEW_CASE_FIELDS: [&str; 2] = ["verifica", "cena"];
+
+/// The file has to say the format it was asked for. One of the first format
+/// says nothing, and using a later field in it is an error.
+fn check_format(doc: &T, kind: &str) -> R<()> {
+    let base = kind.trim_end_matches("-2");
+    let said = match doc.get("format") {
+        None => base,
+        Some(T::String(s)) => s.as_str(),
+        Some(_) => return Err("'format' must be text".into()),
+    };
+    if said != kind {
+        return Err(format!("the file is in the format '{said}', not '{kind}'"));
+    }
+    let tables = |v: Option<&T>| -> Vec<toml::Table> {
+        let list = v.and_then(T::as_array).cloned().unwrap_or_default();
+        list.into_iter().filter_map(|x| x.as_table().cloned()).collect()
+    };
+    for e in tables(doc.get("exercise")) {
+        let cases = tables(e.get("case"));
+        let in_case = cases.iter().any(|c| NEW_CASE_FIELDS.iter().any(|k| c.contains_key(*k)));
+        let in_exercise = NEW_FIELDS
+            .iter()
+            .any(|k| (base == "shell" || *k != "filename") && e.contains_key(*k));
+        if base == "make" && in_case {
+            return Err("in a Makefile, what runs after it are the steps".into());
+        }
+        if kind == base && (in_case || in_exercise) {
+            return Err(format!("a field of '{base}-2' in a file that does not say it"));
+        }
+    }
+    Ok(())
 }
 
 fn parse_shell(doc: &T) -> R<Vec<J>> {
@@ -363,6 +406,9 @@ fn shell_exercise(e: &toml::Table) -> R<J> {
         "requires": str_list(e, "requires", &[])?,
         "hints": str_list(e, "hints", &[])?,
         "reveal_after": opt_int(e, "reveal_after", 3)?,
+        "precisa": str_list(e, "precisa", &[])?,
+        "filename": opt_str(e, "filename")?,
+        "starter": opt_str(e, "starter")?,
     }))
 }
 
@@ -374,6 +420,8 @@ fn shell_case(c: &toml::Table) -> R<J> {
         "compare": str_list(c, "compare", &["stdout", "status"])?,
         "name": opt_str(c, "name")?,
         "timeout": opt_float(c, "timeout", 10.0)?,
+        "verifica": str_list(c, "verifica", &[])?,
+        "cena": opt_str(c, "cena")?,
     }))
 }
 
@@ -517,6 +565,8 @@ fn make_exercise(e: &toml::Table) -> R<J> {
         "requires": str_list(e, "requires", &[])?,
         "hints": str_list(e, "hints", &[])?,
         "reveal_after": opt_int(e, "reveal_after", 3)?,
+        "precisa": str_list(e, "precisa", &[])?,
+        "starter": opt_str(e, "starter")?,
     }))
 }
 

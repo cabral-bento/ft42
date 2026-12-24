@@ -143,6 +143,39 @@ def test_whole_make_pack_parity(with_packs, monkeypatch):
     assert [e.id for e in native] == [e.id for e in python]
 
 
+MAKE_2 = """format = "make-2"
+[[exercise]]
+id = "make/900"
+title = "t"
+level = 1
+statement = "s"
+solution = "all:"
+precisa = ["ar"]
+starter = "al:"
+[[exercise.case]]
+"""
+
+
+@needs_packs
+@pytest.mark.parametrize("kind", ["shell-2", "make-2"])
+def test_later_fields_parity(kind, with_packs, monkeypatch, tmp_path):
+    """The native parser really reads them; one from before refuses the name."""
+    file, load = tmp_path / "x.toml", makepack.load_exercises
+    file.write_text(MAKE_2)
+    if kind == "shell-2":
+        file = ROOT / "tests" / "dados" / "ensaios_linux.toml"
+        load = shellpack.load_exercises
+    entries = packsnative.parse(kind, file)
+    native = load(file)
+    #: Asked for the first format, it does not hand over half of the file.
+    assert packsnative.parse(kind[:-2], file) is None or entries is None
+    monkeypatch.setenv("FT42_NO_PACKS", "1")
+    assert native == load(file)
+    if entries is None:
+        pytest.skip("this ft42-packs is from before the format")
+    assert any(e["precisa"] for e in entries)
+
+
 @needs_packs
 def test_concepts_parity(monkeypatch):
     """Native and Python load the same curriculum concepts."""

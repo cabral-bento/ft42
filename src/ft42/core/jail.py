@@ -125,6 +125,10 @@ def _can_cap(bwrap: str) -> bool:
         return False
 
 
+#: The only programs an answer finds, in the box and out of it.
+CAMINHO = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+
 def _pastas(bwrap: str, montagens: list[str], *, nativo: bool) -> list[str]:
     """The box's `/tmp`, with `montagens` (the binds) on top of it.
 
@@ -135,6 +139,15 @@ def _pastas(bwrap: str, montagens: list[str], *, nativo: bool) -> list[str]:
     if _can_cap(bwrap):
         return [*_TETO_PASTAS, *montagens, *_TETO_FECHA]
     return [] if nativo else ["--tmpfs", "/tmp", *montagens]
+
+
+def chega_a(programa: str) -> bool:
+    """Whether an answer can run `programa`. A link out of the folders the box
+    mounts (`/snap`) is there outside, and broken inside."""
+    onde = shutil.which(programa, path=CAMINHO)
+    return onde is not None and (
+        not available().is_real
+        or os.path.realpath(onde).startswith(_SYSTEM_PATHS))
 
 
 def available() -> Isolation:
@@ -729,8 +742,15 @@ def build_command(
     workdir: Path,
     args: tuple[str, ...] = (),
     mode: Isolation | None = None,
+    *,
+    programa: tuple[str, ...] = ("bash",),
+    la_dentro: str = "/tmp/resposta.sh",
+    primeiro: bool = False,
 ) -> tuple[list[str], dict[str, str]]:
     """Command and environment to run `script` with `workdir` as the working folder.
+
+    `programa` runs it, and `la_dentro` is where the box has it. `primeiro`
+    makes it the box's process 1, for `cena.py`; only with isolation.
 
     The environment is fixed in both modes. Without that, `ls` changes format
     with colours and `sort` changes order with the locale, and the comparison
@@ -743,7 +763,7 @@ def build_command(
         "TERM": "dumb",
         "NO_COLOR": "1",
         "COLUMNS": "80",
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+        "PATH": CAMINHO,
     }
 
     if mode is Isolation.REDIRECTED:
@@ -751,7 +771,7 @@ def build_command(
         # destroys only the exercise's disposable folder.
         env["HOME"] = str(workdir)
         env["TMPDIR"] = str(workdir)
-        return ["bash", str(script), *args], env
+        return [*programa, str(script), *args], env
 
     # The environment the sandbox gets, in full. With `--clearenv` the jail
     # starts empty and receives only these, so nothing from whoever launched
@@ -759,9 +779,11 @@ def build_command(
     # whether or not the caller remembered to run with a clean environment.
     dentro = {**env, "HOME": str(workdir), "TMPDIR": str(workdir)}
 
+    cabeca = ("--as-pid-1",) if primeiro else ()
+
     #: The working folder is the ONLY thing of the person's that is writable.
     montagens = ["--bind", str(workdir), str(workdir),
-                 "--ro-bind", str(script), "/tmp/resposta.sh"]
+                 "--ro-bind", str(script), la_dentro]
     native = _native()
     if native is not None:
         helper, bwrap = native
@@ -772,13 +794,13 @@ def build_command(
             "--bwrap", bwrap,
             "--clearenv",
             "--rw", str(workdir),
-            "--ro-bind", str(script), "/tmp/resposta.sh",
+            "--ro-bind", str(script), la_dentro,
             "--chdir", str(workdir),
         ]
         for key, value in dentro.items():
             command += ["--setenv", f"{key}={value}"]
         command += ["--", *_pastas(bwrap, montagens, nativo=True),
-                    "bash", "/tmp/resposta.sh", *args]
+                    *cabeca, *programa, la_dentro, *args]
         return command, env
 
     command = ["bwrap"]
@@ -807,7 +829,7 @@ def build_command(
         "--unshare-all",       # no network, no pids, no system IPC
         "--die-with-parent",   # ft42 dies, this dies with it
         "--new-session",       # prevents terminal tricks
-        "bash", "/tmp/resposta.sh", *args,
+        *cabeca, *programa, la_dentro, *args,
     ]
     return command, env
 
@@ -851,7 +873,7 @@ def envolve(
         "LANG": "C.UTF-8",
         "TERM": "dumb",
         "NO_COLOR": "1",
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+        "PATH": CAMINHO,
         "HOME": str(gravavel),
         "TMPDIR": str(gravavel),
     }

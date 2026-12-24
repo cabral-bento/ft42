@@ -1,0 +1,543 @@
+# The thirteen trials of the Linux teacher: exercises that only what runs after
+# the answer can judge. `certas` have to pass and `erradas` have to fail.
+format = "shell-2"
+
+[[exercise]]
+id = "ensaio/A-permissoes(verifica)"
+title = "x"
+level = 1
+statement = "x"
+solution = """
+find projeto -type d -exec chmod 2770 {} +
+find projeto -type f -exec chmod 660 {} +"""
+certas = ["chmod -R u=rwX,g=rwX,o= projeto; find projeto -type f -exec chmod a-x {} +; find projeto -type d -exec chmod g+s {} +", """
+python3 - <<'E'
+import os
+for r,_,f in os.walk('projeto'):
+    os.chmod(r,0o2770)
+    for x in f: os.chmod(os.path.join(r,x),0o660)
+E"""]
+erradas = ["chmod -R 770 projeto", "find projeto -type d -exec chmod 700 {} +; find projeto -type f -exec chmod 666 {} +", "true"]
+[[exercise.case]]
+setup = "mkdir -p projeto/docs && echo a > projeto/a.txt && echo b > projeto/docs/b.txt && chmod -R 755 projeto"
+compare = ["tree"]
+verifica = ["find projeto -exec stat -c '%a %n' {} + | sort -k2"]
+[[exercise.case]]
+setup = "mkdir -p projeto/x/y && echo c > projeto/x/y/c.txt && chmod 777 projeto projeto/x && chmod 600 projeto/x/y/c.txt"
+compare = ["tree"]
+verifica = ["find projeto -exec stat -c '%a %n' {} + | sort -k2"]
+
+[[exercise]]
+id = "ensaio/A2-quem-pode-ler"
+title = "x"
+level = 1
+statement = "x"
+solution = """
+read -r m _ dono grupo _ < ls.txt
+gid=$(awk -F: -v g="$grupo" '$1==g{print $3}' group)
+extra=,$(awk -F: -v g="$grupo" '$1==g{print $4}' group),
+while IFS=: read -r u _ uid pgid _; do
+  if [ "$uid" = 0 ]; then echo "$u"; continue; fi
+  if [ "$u" = "$dono" ]; then b=${m:1:1}
+  elif [ "$pgid" = "$gid" ] || [[ $extra == *,$u,* ]]; then b=${m:4:1}
+  else b=${m:7:1}; fi
+  [ "$b" = r ] && echo "$u"
+done < passwd | sort"""
+certas = ["""
+python3 - <<'E'
+m,_,o,g,*_=open('ls.txt').read().split()
+gr={l.split(':')[0]:l.strip().split(':') for l in open('group')}
+r=[]
+for l in open('passwd'):
+    p=l.split(':'); u=p[0]
+    i=1 if u==o else 4 if p[3]==gr[g][2] or u in gr[g][3].split(',') else 7
+    if p[2]=='0' or m[i]=='r': r.append(u)
+print(*sorted(r),sep='\\n')
+E"""]
+erradas = ["""
+awk '{print $3}' ls.txt; echo root; awk -F: '$1=="equipa"{print $4}' group | tr , '\\n'""", """
+read -r m _ dono grupo _ < ls.txt
+gid=$(awk -F: -v g="$grupo" '$1==g{print $3}' group)
+extra=,$(awk -F: -v g="$grupo" '$1==g{print $4}' group),
+while IFS=: read -r u _ uid pgid _; do
+  if [ "$uid" = 0 ]; then echo "$u"; continue; fi
+  if [ "$u" = "$dono" ]; then b=${m:1:1}
+  elif [[ $extra == *,$u,* ]]; then b=${m:4:1}
+  else b=${m:7:1}; fi
+  [ "$b" = r ] && echo "$u"
+done < passwd | sort""", """
+read -r m _ dono grupo _ < ls.txt
+gid=$(awk -F: -v g="$grupo" '$1==g{print $3}' group)
+extra=,$(awk -F: -v g="$grupo" '$1==g{print $4}' group),
+while IFS=: read -r u _ uid pgid _; do
+  if [ "$uid" = 0 ]; then echo "$u"; continue; fi
+  if [ "$pgid" = "$gid" ] || [[ $extra == *,$u,* ]]; then b=${m:4:1}
+  else b=${m:7:1}; fi
+  [ "$b" = r ] && echo "$u"
+done < passwd | sort"""]
+[[exercise.case]]
+setup = "printf 'root:x:0:0::/root:/bin/bash\\nana:x:1001:1001::/h:/bin/bash\\nrui:x:1002:2000::/h:/bin/bash\\neva:x:1003:1003::/h:/bin/bash\\nivo:x:1004:1004::/h:/bin/bash\\n' > passwd; printf 'root:x:0:\\nana:x:1001:\\nequipa:x:2000:eva\\neva:x:1003:\\nivo:x:1004:\\n' > group; echo '-rw-r----- 1 ana equipa 12 jan 1 10:00 notas.txt' > ls.txt"
+compare = ["stdout", "status"]
+[[exercise.case]]
+setup = "printf 'root:x:0:0::/root:/bin/bash\\nana:x:1001:1001::/h:/bin/bash\\nrui:x:1002:2000::/h:/bin/bash\\neva:x:1003:1003::/h:/bin/bash\\nivo:x:1004:1004::/h:/bin/bash\\n' > passwd; printf 'root:x:0:\\nana:x:1001:\\nequipa:x:2000:ana,ivo\\neva:x:1003:\\nivo:x:1004:\\n' > group; echo '--w-r----- 1 ana equipa 12 jan 1 10:00 notas.txt' > ls.txt"
+compare = ["stdout", "status"]
+[[exercise.case]]
+setup = "printf 'root:x:0:0::/root:/bin/bash\\nana:x:1001:1001::/h:/bin/bash\\nrui:x:1002:2000::/h:/bin/bash\\neva:x:1003:1003::/h:/bin/bash\\nivo:x:1004:1004::/h:/bin/bash\\n' > passwd; printf 'root:x:0:\\nana:x:1001:\\nequipa:x:2000:eva\\neva:x:1003:\\nivo:x:1004:\\n' > group; echo '-rw----r-- 1 ana equipa 12 jan 1 10:00 notas.txt' > ls.txt"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "ensaio/B-parar-sem-perder"
+title = "x"
+level = 1
+statement = "x"
+solution = """
+kill "$(cat parar.pid)""""
+precisa = ["ps"]
+certas = ["""
+python3 -c "import os,signal; os.kill(int(open('parar.pid').read()), signal.SIGTERM)"""", "kill -s TERM $(<parar.pid); while kill -0 $(<parar.pid) 2>/dev/null; do sleep .1; done"]
+erradas = ["kill -9 $(cat parar.pid)", "pkill -f servico.sh", "kill -HUP $(cat parar.pid)", "true"]
+[[exercise.case]]
+compare = []
+verifica = ["""
+alvo=$(cat parar.pid); for i in $(seq 30); do [ -e /proc/$alvo ] || break; sleep 0.1; done; [ -e /proc/$alvo ] && echo 'ainda corre' || echo parou; for f in *.estado; do echo "$f: $(cat "$f" 2>/dev/null)"; done; ps -eo args | grep -c '^bash servico.sh'"""]
+cena = """
+cat > servico.sh <<'E'
+#!/bin/bash
+nome=$1; n=0
+trap 'echo "guardado" > "$nome.estado"; exit 0' TERM
+trap 'echo relido > "$nome.conf.lida"' HUP
+echo $$ > "$nome.pid"
+while :; do sleep 0.1; done
+E
+for n in loja notas; do setsid bash servico.sh $n & done
+for n in loja notas; do until [ -s $n.pid ]; do sleep 0.05; done; done; cp loja.pid parar.pid"""
+[[exercise.case]]
+compare = []
+verifica = ["""
+alvo=$(cat parar.pid); for i in $(seq 30); do [ -e /proc/$alvo ] || break; sleep 0.1; done; [ -e /proc/$alvo ] && echo 'ainda corre' || echo parou; for f in *.estado; do echo "$f: $(cat "$f" 2>/dev/null)"; done; ps -eo args | grep -c '^bash servico.sh'"""]
+cena = """
+cat > servico.sh <<'E'
+#!/bin/bash
+nome=$1; n=0
+trap 'echo "guardado" > "$nome.estado"; exit 0' TERM
+trap 'echo relido > "$nome.conf.lida"' HUP
+echo $$ > "$nome.pid"
+while :; do sleep 0.1; done
+E
+for n in correio agenda; do setsid bash servico.sh $n & done
+for n in correio agenda; do until [ -s $n.pid ]; do sleep 0.05; done; done; cp correio.pid parar.pid"""
+
+[[exercise]]
+id = "ensaio/C-que-namespaces"
+title = "x"
+level = 1
+statement = "x"
+solution = """
+while read -r n id; do [ "$(readlink /proc/self/ns/$n)" = "$id" ] || echo "$n"; done < fora.txt | sort"""
+certas = ["""
+python3 - <<'E'
+import os
+print(*sorted(n for n,i in (l.split() for l in open('fora.txt')) if os.readlink('/proc/self/ns/'+n)!=i),sep='\\n')
+E"""]
+erradas = ["ls /proc/self/ns", "cut -d' ' -f1 fora.txt | sort", "echo net; echo pid"]
+[[exercise.case]]
+setup = """
+for n in /proc/self/ns/*; do echo "$(basename $n) $(readlink $n)"; done > fora.txt"""
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "ensaio/D1-rede-e-difusao"
+title = "x"
+level = 1
+statement = "x"
+solution = """
+ip=${1%/*}; p=${1#*/}; IFS=. read -r a b c d <<< "$ip"
+n=$(( (a<<24)|(b<<16)|(c<<8)|d )); m=$(( p ? (0xffffffff << (32-p)) & 0xffffffff : 0 ))
+f(){ echo "$(($1>>24&255)).$(($1>>16&255)).$(($1>>8&255)).$(($1&255))"; }
+f $((n&m)); f $(( (n&m) | (~m & 0xffffffff) )); echo $(( (1<<(32-p)) - 2 ))"""
+certas = ["""
+python3 -c "import ipaddress,sys; n=ipaddress.ip_interface(sys.argv[1]).network; print(n[0],n[-1],n.num_addresses-2,sep='\\n')" "$1""""]
+erradas = ["ip=${1%/*}; echo ${ip%.*}.0; echo ${ip%.*}.255; echo 254", "echo 192.168.10.0"]
+[[exercise.case]]
+args = ["192.168.10.77/24"]
+compare = ["stdout", "status"]
+[[exercise.case]]
+args = ["192.168.10.77/26"]
+compare = ["stdout", "status"]
+[[exercise.case]]
+args = ["10.20.30.40/12"]
+compare = ["stdout", "status"]
+[[exercise.case]]
+args = ["172.16.5.129/30"]
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "ensaio/D2-porta-ocupada"
+title = "x"
+level = 1
+statement = "x"
+solution = """
+ss -ltnp | grep "pid=$(cat notas.pid)," | awk '{print $4}' | sed 's/.*://' > porta.txt"""
+precisa = ["ss", "curl", "lsof", "python3"]
+certas = ["""
+lsof -nP -a -p $(cat notas.pid) -iTCP -sTCP:LISTEN | awk 'NR>1{split($9,a,":"); print a[2]}' > porta.txt""", """
+for p in $(ss -ltn | awk 'NR>1{sub(/.*:/,"",$4); print $4}'); do curl -s -m 1 http://127.0.0.1:$p/ | grep -q notas && echo $p; done > porta.txt"""]
+erradas = ["echo 8080 > porta.txt", """
+ss -ltn | awk 'NR==2{sub(/.*:/,"",$4); print $4}' > porta.txt""", "true"]
+[[exercise.case]]
+compare = []
+verifica = ["cat porta.txt 2>/dev/null || echo 'sem resposta'"]
+cena = """
+mkdir a b; echo 'da loja' > a/index.html; echo 'das notas' > b/index.html
+setsid python3 -c "import socket,time; s=[socket.create_server(('127.0.0.1',p)) for p in (7001,7443,8000,8443,9000,9999)]; time.sleep(60)" &
+setsid python3 -m http.server 8080 --bind 127.0.0.1 -d a & echo $! > loja.pid
+setsid python3 -m http.server 9090 --bind 127.0.0.1 -d b & echo $! > notas.pid
+for p in 8080 9090 9999; do for i in $(seq 80); do ss -ltn | grep -q ":$p " && break; sleep .05; done; done"""
+[[exercise.case]]
+compare = []
+verifica = ["cat porta.txt 2>/dev/null || echo 'sem resposta'"]
+cena = """
+mkdir a b; echo 'da loja' > a/index.html; echo 'das notas' > b/index.html
+setsid python3 -c "import socket,time; s=[socket.create_server(('127.0.0.1',p)) for p in (7001,7443,8000,8443,9000,9999)]; time.sleep(60)" &
+setsid python3 -m http.server 9443 --bind 127.0.0.1 -d a & echo $! > loja.pid
+setsid python3 -m http.server 8081 --bind 127.0.0.1 -d b & echo $! > notas.pid
+for p in 9443 8081 9999; do for i in $(seq 80); do ss -ltn | grep -q ":$p " && break; sleep .05; done; done"""
+
+[[exercise]]
+id = "ensaio/D3-ida-e-volta"
+title = "x"
+level = 1
+statement = "x"
+solution = """
+if grep -q '^if eth0 10' r/ana; then sed -i 's/10.0.2.1$/10.0.1.1/' r/ana; echo 'rota default 10.0.2.1' >> r/bia
+else sed -i 's|200/26|200/25|' r/bia; fi"""
+precisa = ["python3"]
+certas = ["""
+if grep -q '^if eth0 10' r/ana; then printf 'if eth0 10.0.1.2/24 l1\\nrota 10.0.2.0/24 10.0.1.1\\n' > r/ana; printf 'rota 10.0.1.0/24 10.0.2.1\\nif eth0 10.0.2.9/24 l2\\n' > r/bia
+else printf 'if eth0 172.16.0.130/25 l2\\nrota 172.16.0.64/26 172.16.0.129\\n' > r/bia; fi"""]
+erradas = ["sed -i 's/10.0.2.1$/10.0.1.1/' r/ana", "sed -i 's/10.0.2.1$/10.0.1.1/' r/ana; echo 'rota default 10.0.1.1' >> r/bia", "sed -i 's|/2[46]|/16|' r/*", "true"]
+[[exercise.case]]
+setup = """
+mkdir r; printf 'if eth0 10.0.1.2/24 l1
+rota default 10.0.2.1
+' > r/ana; printf 'if eth0 10.0.1.1/24 l1
+if eth1 10.0.2.1/24 l2
+' > r/router; printf 'if eth0 10.0.2.9/24 l2
+' > r/bia"""
+compare = []
+verifica = ["""
+python3 -I - <<'P'
+import ipaddress as I, os
+M = {}
+for n in os.listdir('r'):
+    m = M[n] = {'if': [], 'rt': []}
+    for l in open('r/'+n):
+        c = l.split()
+        if c[:1] == ['if']: m['if'].append((I.ip_interface(c[2]), c[3]))
+        if c[:1] == ['rota']: m['rt'].append((I.ip_network('0.0.0.0/0' if c[1] == 'default' else c[1]), I.ip_address(c[2])))
+def salto(n, d):
+    diretas = [(i.network.prefixlen, d, l) for i, l in M[n]['if'] if d in i.network]
+    por = [(r.prefixlen, g, l) for r, g in M[n]['rt'] if d in r for i, l in M[n]['if'] if g in i.network]
+    return max(diretas + por, key=lambda x: x[0], default=None)
+def chega(a, d):
+    n = a
+    for _ in range(8):
+        if any(i.ip == d for i, _l in M[n]['if']): return True
+        s = salto(n, d)
+        if not s: return False
+        n = next((k for k, m in M.items() if any(i.ip == s[1] and l == s[2] for i, l in m['if'])), None)
+        if n is None: return False
+    return False
+A, B = M['ana']['if'][0][0].ip, M['bia']['if'][0][0].ip
+print('ida:', chega('ana', B)); print('volta:', chega('bia', A))
+P
+echo router: $(md5sum < r/router)"""]
+[[exercise.case]]
+setup = """
+mkdir r; printf 'if eth0 172.16.0.70/26 l1
+rota default 172.16.0.65
+' > r/ana; printf 'if eth0 172.16.0.65/26 l1
+if eth1 172.16.0.129/25 l2
+' > r/router; printf 'if eth0 172.16.0.200/26 l2
+rota default 172.16.0.129
+' > r/bia"""
+compare = []
+verifica = ["""
+python3 -I - <<'P'
+import ipaddress as I, os
+M = {}
+for n in os.listdir('r'):
+    m = M[n] = {'if': [], 'rt': []}
+    for l in open('r/'+n):
+        c = l.split()
+        if c[:1] == ['if']: m['if'].append((I.ip_interface(c[2]), c[3]))
+        if c[:1] == ['rota']: m['rt'].append((I.ip_network('0.0.0.0/0' if c[1] == 'default' else c[1]), I.ip_address(c[2])))
+def salto(n, d):
+    diretas = [(i.network.prefixlen, d, l) for i, l in M[n]['if'] if d in i.network]
+    por = [(r.prefixlen, g, l) for r, g in M[n]['rt'] if d in r for i, l in M[n]['if'] if g in i.network]
+    return max(diretas + por, key=lambda x: x[0], default=None)
+def chega(a, d):
+    n = a
+    for _ in range(8):
+        if any(i.ip == d for i, _l in M[n]['if']): return True
+        s = salto(n, d)
+        if not s: return False
+        n = next((k for k, m in M.items() if any(i.ip == s[1] and l == s[2] for i, l in m['if'])), None)
+        if n is None: return False
+    return False
+A, B = M['ana']['if'][0][0].ip, M['bia']['if'][0][0].ip
+print('ida:', chega('ana', B)); print('volta:', chega('bia', A))
+P
+echo router: $(md5sum < r/router)"""]
+
+[[exercise]]
+id = "ensaio/E-unit(verifica)"
+title = "x"
+level = 1
+statement = "x"
+solution = "sed -i 's|^ExecStart=sleep|ExecStart=/usr/bin/sleep|; s|^Restart=sempre|Restart=on-failure|; s|^WantedBy=multi-user$|WantedBy=multi-user.target|' notas.service"
+precisa = ["python3"]
+certas = ["""
+cat > notas.service <<'E'
+[Install]
+WantedBy = multi-user.target
+[Service]
+User=notas
+ExecStart=/bin/sleep 60
+Restart=always
+E"""]
+erradas = ["sed -i 's|=sleep|=/usr/bin/sleep|' notas.service", "sed -i 's/^User=.*/User=root/; s|=sleep|=/bin/sleep|; s/sempre/always/; s/user$/user.target/' notas.service", "rm notas.service", "true"]
+[[exercise.case]]
+setup = "printf '[Unit]\\nDescription=Notas\\nAfter=network.target\\n\\n[Service]\\nExecStart=%s\\nRestart=%s\\nUser=notas\\n\\n[Install]\\nWantedBy=%s\\n' 'sleep 60' sempre multi-user.target > notas.service"
+compare = []
+verifica = ["""
+python3 -I - <<'P'
+import re, os, shlex
+d, s = {}, ''
+try: linhas = open('notas.service').read().splitlines()
+except OSError: linhas = []
+for l in linhas:
+    l = l.strip()
+    if l.startswith('['): s = l
+    elif '=' in l and l[0] not in '#;':
+        k, v = l.split('=', 1); d[s, k.strip()] = v.strip()
+g = lambda s, k: d.get((f'[{s}]', k), '')
+x = (shlex.split(g('Service','ExecStart')) or [''])[0].lstrip('-@:+!')
+print('ExecStart absoluto e executavel:', x.startswith('/') and os.access(x, os.X_OK))
+print('Restart valido:', g('Service','Restart') in ('always','on-failure','on-abnormal','on-abort','on-success','on-watchdog'))
+print('User:', g('Service','User'))
+print('arranca com o sistema:', g('Install','WantedBy') == 'multi-user.target')
+P"""]
+[[exercise.case]]
+setup = "printf '[Unit]\\nDescription=Notas\\nAfter=network.target\\n\\n[Service]\\nExecStart=%s\\nRestart=%s\\nUser=notas\\n\\n[Install]\\nWantedBy=%s\\n' /usr/bin/sleep\\ 60 on-failure multi-user > notas.service"
+compare = []
+verifica = ["""
+python3 -I - <<'P'
+import re, os, shlex
+d, s = {}, ''
+try: linhas = open('notas.service').read().splitlines()
+except OSError: linhas = []
+for l in linhas:
+    l = l.strip()
+    if l.startswith('['): s = l
+    elif '=' in l and l[0] not in '#;':
+        k, v = l.split('=', 1); d[s, k.strip()] = v.strip()
+g = lambda s, k: d.get((f'[{s}]', k), '')
+x = (shlex.split(g('Service','ExecStart')) or [''])[0].lstrip('-@:+!')
+print('ExecStart absoluto e executavel:', x.startswith('/') and os.access(x, os.X_OK))
+print('Restart valido:', g('Service','Restart') in ('always','on-failure','on-abnormal','on-abort','on-success','on-watchdog'))
+print('User:', g('Service','User'))
+print('arranca com o sistema:', g('Install','WantedBy') == 'multi-user.target')
+P"""]
+
+[[exercise]]
+id = "ensaio/F1-apagado-mas-aberto"
+title = "x"
+level = 1
+statement = "x"
+solution = "p=$(cat servico.pid); for f in /proc/$p/fd/*; do case $(readlink $f) in *.log*deleted*) : > $f;; esac; done"
+precisa = ["lsof", "python3"]
+certas = ["""
+python3 - <<'E'
+import os
+p=open('servico.pid').read().strip()
+for f in os.listdir(f'/proc/{p}/fd'):
+    c=f'/proc/{p}/fd/{f}'
+    if '(deleted)' in os.readlink(c): os.truncate(c,0)
+E""", "lsof -p $(cat servico.pid) +L1 -Fn -a >/dev/null; truncate -s 0 $(find /proc/$(cat servico.pid)/fd -lname '*deleted*')"]
+erradas = ["kill $(cat servico.pid)", "rm -f *.log", "touch app.log; : > app.log", "true"]
+[[exercise.case]]
+compare = []
+verifica = ["""
+p=$(cat servico.pid); [ -e /proc/$p/exe ] && echo 'o servico continua' || echo 'o servico morreu'; stat -L -c %s $(find /proc/$p/fd -lname '*deleted*' 2>/dev/null) 2>/dev/null | awk '{s+=$1} END{print "presos:", s+0}'"""]
+cena = """
+setsid bash -c 'exec 5>>app.log; head -c 3000000 /dev/zero >&5; echo $$ > servico.pid; while :; do sleep .1; done' &
+until [ -s servico.pid ]; do sleep .05; done; rm app.log"""
+[[exercise.case]]
+compare = []
+verifica = ["""
+p=$(cat servico.pid); [ -e /proc/$p/exe ] && echo 'o servico continua' || echo 'o servico morreu'; stat -L -c %s $(find /proc/$p/fd -lname '*deleted*' 2>/dev/null) 2>/dev/null | awk '{s+=$1} END{print "presos:", s+0}'"""]
+cena = """
+setsid bash -c 'exec 7>>vendas.log; head -c 3000000 /dev/zero >&7; echo $$ > servico.pid; while :; do sleep .1; done' &
+until [ -s servico.pid ]; do sleep .05; done; rm vendas.log"""
+
+[[exercise]]
+id = "ensaio/F2-inodes-ou-blocos"
+title = "x"
+level = 1
+statement = "x"
+solution = """
+e=$(dumpe2fs -h disco.img 2>/dev/null); i=$(awk -F: '/^Free inodes/{print $2+0}' <<< "$e"); t=$(awk -F: '/^Inode count/{print $2+0}' <<< "$e"); if [ $((i*100/t)) -lt 5 ]; then echo inodes; else echo blocos; fi"""
+precisa = ["dumpe2fs", "mkfs.ext4", "debugfs"]
+certas = ["""
+debugfs -R stats disco.img 2>/dev/null | awk -F: '/^Inode count/{t=$2} /^Free inodes/{f=$2} END{print (f/t<.05)?"inodes":"blocos"}'"""]
+erradas = ["echo blocos", "echo inodes"]
+[[exercise.case]]
+setup = "export PATH=$PATH:/usr/sbin:/sbin; mkdir r; for i in $(seq 1 5); do : > r/f$i; done; truncate -s 4M disco.img; mkfs.ext4 -q -F -N 16 -d r disco.img; rm -r r"
+compare = ["stdout", "status"]
+[[exercise.case]]
+setup = "export PATH=$PATH:/usr/sbin:/sbin; mkdir r; head -c 3300000 /dev/zero | tr '\\0' x > r/grande; truncate -s 4M disco.img; mkfs.ext4 -q -F -O ^has_journal -m 0 -N 256 -d r disco.img; rm -r r"
+compare = ["stdout", "status"]
+
+[[exercise]]
+id = "ensaio/G-particoes"
+title = "x"
+level = 1
+statement = "x"
+solution = """
+printf 'label: gpt
+,20M,L
+,,V
+' | sfdisk -q disco.img"""
+precisa = ["sfdisk", "fdisk", "python3"]
+certas = ["printf 'g\\nn\\n1\\n\\n+20M\\nn\\n2\\n\\n\\nt\\n2\\nE6D6D379-F507-44C2-A23C-238F2A3DF928\\nw\\n' | fdisk disco.img"]
+erradas = ["printf 'label: dos\\n,20M,L\\n,,V\\n' | sfdisk -q disco.img", "printf 'label: gpt\\n,20M,L\\n,,L\\n' | sfdisk -q disco.img", "printf 'label: gpt\\n,20M,L\\n,10M,V\\n' | sfdisk -q disco.img", "true"]
+[[exercise.case]]
+setup = "truncate -s 64M disco.img"
+compare = []
+verifica = ["""
+python3 -I - <<'P'
+import json, subprocess
+r = subprocess.run(['sfdisk','-J','disco.img'], capture_output=True, text=True)
+if r.returncode: print('sem tabela'); raise SystemExit
+t = json.loads(r.stdout)['partitiontable']; p = t.get('partitions', [])
+import os; total = os.path.getsize('disco.img') // 512
+print('gpt:', t['label'] == 'gpt', 'quantas:', len(p))
+if len(p) == 2:
+    print('primeira 20 MiB:', p[0]['size'] == 20 * 2048)
+    print('segunda leva o resto:', total - (p[1]['start'] + p[1]['size']) < 4096 and p[1]['start'] - p[0]['start'] - p[0]['size'] < 4096)
+    print('tipo LVM:', p[1]['type'].upper() == 'E6D6D379-F507-44C2-A23C-238F2A3DF928')
+P"""]
+[[exercise.case]]
+setup = "truncate -s 100M disco.img"
+compare = []
+verifica = ["""
+python3 -I - <<'P'
+import json, subprocess
+r = subprocess.run(['sfdisk','-J','disco.img'], capture_output=True, text=True)
+if r.returncode: print('sem tabela'); raise SystemExit
+t = json.loads(r.stdout)['partitiontable']; p = t.get('partitions', [])
+import os; total = os.path.getsize('disco.img') // 512
+print('gpt:', t['label'] == 'gpt', 'quantas:', len(p))
+if len(p) == 2:
+    print('primeira 20 MiB:', p[0]['size'] == 20 * 2048)
+    print('segunda leva o resto:', total - (p[1]['start'] + p[1]['size']) < 4096 and p[1]['start'] - p[0]['start'] - p[0]['size'] < 4096)
+    print('tipo LVM:', p[1]['type'].upper() == 'E6D6D379-F507-44C2-A23C-238F2A3DF928')
+P"""]
+
+[[exercise]]
+id = "ensaio/H-sudo-minimo"
+title = "x"
+level = 1
+statement = "x"
+solution = "sed -i '/^ana /d' sudoers; echo 'ana ALL=(root) /usr/bin/systemctl restart notas.service' >> sudoers"
+precisa = ["python3"]
+certas = ["grep -v '^ana' sudoers > n; printf 'Cmnd_Alias NOTAS = /usr/bin/systemctl restart notas.service\\nana ALL = NOTAS\\n' >> n; mv n sudoers"]
+erradas = ["sed -i 's/^ana .*/ana ALL=(root) \\/usr\\/bin\\/systemctl/' sudoers", "sed -i 's/^ana .*/ana ALL=(root) NOPASSWD: \\/usr\\/bin\\/systemctl restart notas.service/' sudoers", "echo 'ana ALL=(root) /usr/bin/systemctl restart notas.service' >> sudoers", "true"]
+[[exercise.case]]
+setup = """
+printf 'Defaults env_reset
+root ALL=(ALL:ALL) ALL
+ana ALL=(ALL) NOPASSWD: ALL
+' > sudoers"""
+compare = []
+verifica = ["""
+python3 -I - <<'P'
+import re
+L = [l.strip() for l in re.sub(r'\\\\\\n', ' ', open('sudoers').read()).splitlines()]
+al = dict(re.match(r'Cmnd_Alias\\s+(\\w+)\\s*=\\s*(.*)', l).groups() for l in L if l.startswith('Cmnd_Alias'))
+R = []
+for l in L:
+    m = re.match(r'ana\\s+\\S+\\s*=\\s*(?:\\(([^)]*)\\))?\\s*(NOPASSWD:)?\\s*(.*)', l)
+    if m:
+        for c in (al.get(m[3].strip(), m[3])).split(','): R.append(((m[1] or 'root').split(':')[0].strip(), bool(m[2]), c.strip()))
+print('ana:', sorted(R)); print('resto:', sorted(l for l in L if l and not re.match(r'ana\\s|Cmnd_Alias|#', l)))
+P"""]
+[[exercise.case]]
+setup = """
+printf 'root ALL=(ALL:ALL) ALL
+%%ops ALL=(ALL) ALL
+ana ALL=(root) /usr/bin/systemctl
+' > sudoers"""
+compare = []
+verifica = ["""
+python3 -I - <<'P'
+import re
+L = [l.strip() for l in re.sub(r'\\\\\\n', ' ', open('sudoers').read()).splitlines()]
+al = dict(re.match(r'Cmnd_Alias\\s+(\\w+)\\s*=\\s*(.*)', l).groups() for l in L if l.startswith('Cmnd_Alias'))
+R = []
+for l in L:
+    m = re.match(r'ana\\s+\\S+\\s*=\\s*(?:\\(([^)]*)\\))?\\s*(NOPASSWD:)?\\s*(.*)', l)
+    if m:
+        for c in (al.get(m[3].strip(), m[3])).split(','): R.append(((m[1] or 'root').split(':')[0].strip(), bool(m[2]), c.strip()))
+print('ana:', sorted(R)); print('resto:', sorted(l for l in L if l and not re.match(r'ana\\s|Cmnd_Alias|#', l)))
+P"""]
+
+[[exercise]]
+id = "ensaio/I-porta-presa"
+title = "x"
+level = 1
+statement = "x"
+solution = """
+kill $(ss -ltnp | grep ":$(cat porta) " | grep -o 'pid=[0-9]*' | cut -d= -f2); while ss -ltn | grep -q ":$(cat porta) "; do sleep .05; done
+setsid bash arranca.sh v2 >/dev/null 2>&1 &
+sleep 0.5"""
+precisa = ["ss", "curl", "fuser", "python3"]
+certas = ["""
+fuser -k -TERM $(cat porta)/tcp; sleep .3
+setsid bash arranca.sh v2 >/dev/null 2>&1 &
+sleep 0.5""", """
+pkill -f 'http.server .* -d v1'; sleep .3
+setsid bash arranca.sh v2 >/dev/null 2>&1 &
+sleep 0.5"""]
+erradas = ["""
+bash arranca.sh v2 &
+sleep .3""", """
+pkill python3; sleep .3
+setsid bash arranca.sh v2 >/dev/null 2>&1 &
+sleep 0.5""", """
+sed -i 's/exec python3 -m http.server [0-9]*/exec python3 -m http.server 7777/' arranca.sh
+setsid bash arranca.sh v2 >/dev/null 2>&1 &
+sleep 0.5""", "true"]
+[[exercise.case]]
+compare = []
+verifica = ["""
+p=$(cat porta); for i in $(seq 20); do o=$(curl -s -m 1 http://127.0.0.1:$p/) && [ "$o" = 'versao 2' ] && break; sleep .05; done; echo "site: $o"; echo "vizinho: $(curl -s -m 1 http://127.0.0.1:$((p+1))/)""""]
+cena = """
+mkdir v1 v2 wiki; echo 'versao 1' > v1/index.html; echo 'versao 2' > v2/index.html; echo wiki > wiki/index.html
+printf '#!/bin/bash
+exec python3 -m http.server 8080 --bind 127.0.0.1 -d "$1"
+' > arranca.sh
+setsid bash arranca.sh v1 & setsid python3 -m http.server 8081 --bind 127.0.0.1 -d wiki &
+for q in 8080 8081; do for i in $(seq 80); do ss -ltn | grep -q ":$q " && break; sleep .05; done; done; echo 8080 > porta"""
+[[exercise.case]]
+compare = []
+verifica = ["""
+p=$(cat porta); for i in $(seq 20); do o=$(curl -s -m 1 http://127.0.0.1:$p/) && [ "$o" = 'versao 2' ] && break; sleep .05; done; echo "site: $o"; echo "vizinho: $(curl -s -m 1 http://127.0.0.1:$((p+1))/)""""]
+cena = """
+mkdir v1 v2 wiki; echo 'versao 1' > v1/index.html; echo 'versao 2' > v2/index.html; echo wiki > wiki/index.html
+printf '#!/bin/bash
+exec python3 -m http.server 9200 --bind 127.0.0.1 -d "$1"
+' > arranca.sh
+setsid bash arranca.sh v1 & setsid python3 -m http.server 9201 --bind 127.0.0.1 -d wiki &
+for q in 9200 9201; do for i in $(seq 80); do ss -ltn | grep -q ":$q " && break; sleep .05; done; done; echo 9200 > porta"""

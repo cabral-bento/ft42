@@ -27,11 +27,13 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import jail, runner
+from . import jail, runner, verifica
+from .chamada import nome_de_ficheiro
 from .corretor import (Dito, acabou_mal, corre_casos, mal_configurado,
                        porque_parou, primeira_diferenca)
 from .idioma import L
 from .verdict import Fault, Finding, Report, Severity, comparacao
+from .verifica import COM_UMASK as _WITH_UMASK, UMASK
 
 #: What is compared between the student's side and the reference's side.
 #: `modes` are each file's permissions (`-rwxr-xr-x`). They are not part of
@@ -62,8 +64,21 @@ class Case:
     compare: tuple[str, ...] = ("stdout", "status")
     name: str = ""
     timeout: float = 10.0
+    verifica: tuple[str, ...] = ()
+    """Commands run after the answer, on both sides: what they write and their
+    exit codes have to be the same. See `verifica.py`."""
+    cena: str = ""
+    """Shell that leaves processes running before the answer, in its box."""
 
     def __post_init__(self) -> None:
+        verifica.recusa_o_caso(self.verifica, self.cena)
+        if self.cena.strip() and {"tree", "modes"} & set(self.compare):
+            raise ValueError(L(
+                "com `cena`, a pasta vê-se em `verifica` e não com `tree`",
+                "with `cena`, the folder is looked at in `verifica` and not "
+                "with `tree`",
+                "avec `cena`, le dossier se regarde dans `verifica` et non "
+                "avec `tree`"))
         unknown = [c for c in self.compare if c not in COMPARABLE]
         if unknown:
             raise ValueError(L(f"não sei comparar {unknown}; use {COMPARABLE}",
@@ -90,14 +105,43 @@ class ShellExercise:
     requires: tuple[str, ...] = ()
     hints: tuple[str, ...] = ()
     reveal_after: int = 3
+    precisa: tuple[str, ...] = ()
+    """Programs the exercise uses. Without one, it is not evaluated."""
+    filename: str = ""
+    """The answer is this file, and not a command. The screens offer an editor
+    to whatever has one. Nothing runs by itself: `verifica` judges it."""
+    starter: str = ""
+    """What the file has at first: something to repair."""
 
     def __post_init__(self) -> None:
+        self._o_ficheiro()
         if not self.cases:
             raise ValueError(L(f"{self.id}: um exercício precisa de pelo menos um caso",
                 f"{self.id}: an exercise needs at least one case"))
         if not self.solution.strip():
             raise ValueError(L(f"{self.id}: falta a solução de referência",
                 f"{self.id}: the reference solution is missing"))
+
+    def _o_ficheiro(self) -> None:
+        if not self.filename:
+            if self.starter:
+                raise ValueError(L(f"{self.id}: `starter` precisa de `filename`",
+                                   f"{self.id}: `starter` needs `filename`",
+                                   f"{self.id} : `starter` a besoin de "
+                                   "`filename`"))
+            return
+        if not nome_de_ficheiro(self.filename):
+            raise ValueError(L(f"{self.id}: `filename` não serve de nome",
+                               f"{self.id}: `filename` is not a name",
+                               f"{self.id} : `filename` n'est pas un nom"))
+        if any(c.args or c.stdin or not c.verifica for c in self.cases):
+            raise ValueError(L(
+                f"{self.id}: com `filename`, cada caso precisa de `verifica`, "
+                "e os argumentos e a entrada vão lá",
+                f"{self.id}: with `filename`, each case needs `verifica`, and "
+                "the arguments and the input go there",
+                f"{self.id} : avec `filename`, chaque cas a besoin de "
+                "`verifica`, où vont les arguments et l'entrée"))
 
 
 # ---------------------------------------------------------------------------
@@ -115,6 +159,8 @@ class _Side:
     start_tree: dict[str, str] = field(default_factory=dict)
     """The folder after the setup, before the answer."""
     start_modes: dict[str, int] = field(default_factory=dict)
+    vistos: tuple[verifica.Visto, ...] = ()
+    """What came of each `verifica` command."""
 
     @property
     def effect(self) -> tuple[dict[str, str], list[str]]:
@@ -272,14 +318,13 @@ def _snapshot(root: Path) -> tuple[dict[str, str], dict[str, int]]:
     return tree, modes
 
 
-#: The same for everybody, or the verdict on the permissions would depend on
-#: whose machine it is. Set in the child: in this process it is shared.
-UMASK = 0o022
-_WITH_UMASK = ("/bin/sh", "-c", f'umask {UMASK:03o}; exec "$@"', "sh")
+def _run_side(answer: str, case: Case, workdir: Path, filename: str = "",
+              reference: _Side | None = None) -> _Side:
+    """Prepares the folder, runs the answer, and snapshots the result.
 
-
-def _run_side(answer: str, case: Case, workdir: Path) -> _Side:
-    """Prepares the folder, runs the answer, and snapshots the result."""
+    With `filename` the answer is that file, and not something to run. With
+    `reference`, the commands of `verifica` stop at the first that differs.
+    """
     workdir.chmod(0o777 & ~UMASK)
     if case.setup.strip():
         prep = runner.run(
@@ -293,22 +338,47 @@ def _run_side(answer: str, case: Case, workdir: Path) -> _Side:
                     f"the case setup failed (status {prep.status}): {prep.stderr.strip()}")
             )
 
+    if filename:
+        alvo = workdir / filename
+        alvo.parent.mkdir(parents=True, exist_ok=True)
+        alvo.write_text(_com_fim(answer))
+        answer = ""
+
     start_tree, start_modes = _snapshot(workdir)
+
+    if case.cena.strip():
+        result, vistos = verifica.corre_com_cena(
+            answer, case.cena, case.args, case.stdin, case.verifica, workdir,
+            case.timeout)
+        return _Side(result, *_snapshot(workdir), start_tree,
+                     start_modes, vistos)
 
     # The script lives outside the working folder, or it would show in the compared tree.
     script = workdir.parent / "resposta.sh"
-    script.write_text(answer if answer.endswith("\n") else answer + "\n")
+    if filename:
+        result = runner.Result(0, "", "")
+    else:
+        script.write_text(_com_fim(answer))
+        command, env = jail.build_command(script, workdir, case.args)
+        result = runner.run(
+            [*_WITH_UMASK, *command],
+            cwd=workdir,
+            stdin=case.stdin or None,
+            timeout=case.timeout,
+            env=env, limpo=True,
+        )
+    side = _Side(result, *_snapshot(workdir), start_tree, start_modes)
+    #: Only what ended by itself gets that far, and it is seen after the
+    #: folder: a command of these may write in it.
+    if case.verifica and not acabou_mal(result):
+        side.vistos = verifica.corre(
+            case.verifica, workdir, case.timeout,
+            reference.vistos if reference is not None else None)
+    return side
 
-    command, env = jail.build_command(script, workdir, case.args)
-    result = runner.run(
-        [*_WITH_UMASK, *command],
-        cwd=workdir,
-        stdin=case.stdin or None,
-        timeout=case.timeout,
-        env=env, limpo=True,
-    )
-    tree, modes = _snapshot(workdir)
-    return _Side(result, tree, modes, start_tree, start_modes)
+
+def _com_fim(texto: str) -> str:
+    return texto if texto.endswith("\n") else texto + "\n"
 
 
 def _conselho_do_codigo(codigo: int, stderr: str) -> str:
@@ -465,6 +535,13 @@ def _mode(mode: int) -> str:
     return f"{stat.filemode(mode)} ({mode & 0o7777:o})"
 
 
+def _nobody_ran(scripts: list[str], commands: tuple[str, ...]) -> list[str]:
+    """The ones no `verifica` command names: of those nothing is known."""
+    return [path for path in scripts
+            if not any(re.search(rf"(?<![\w-]){re.escape(path)}(?![\w.-])", c)
+                       for c in commands)]
+
+
 def _say_only_seen(report: Report, scripts: list[str]) -> None:
     """Notes down the scripts whose text nobody read: a pass is not about it."""
     for path in scripts:
@@ -540,6 +617,13 @@ class ShellRunner:
             )
             return report
 
+        missing = verifica.falta(
+            self.exercise.precisa,
+            any(c.cena.strip() for c in self.exercise.cases))
+        if missing is not None:
+            report.add(missing)
+            return report
+
         # Without kernel isolation, what is obviously destructive is refused
         # before running. With `bwrap`, it is not needed: the answer reaches nothing.
         if not jail.available().is_real:
@@ -575,7 +659,8 @@ class ShellRunner:
 
             workdir.mkdir(parents=True)
             try:
-                reference = _run_side(self.exercise.solution, case, workdir)
+                reference = _run_side(self.exercise.solution, case, workdir,
+                                      self.exercise.filename)
             except RuntimeError as exc:
                 # The exercise is badly made. Not the fault of whoever is solving it.
                 return mal_configurado(label, exc, L(
@@ -599,12 +684,19 @@ class ShellRunner:
                     evidence=reference.result.stderr.strip(),
                 )
 
+            broken = verifica.rebentou(reference.vistos)
+            if broken:
+                return mal_configurado(label, RuntimeError(broken), L(
+                    "Isto é um bug do ft42. A tua resposta não foi avaliada.",
+                    "This is a bug in ft42. Your answer was not evaluated."))
+
             # Deletes and recreates the same folder, so the student starts from
             # exactly the same state and on the same path.
             wipe(workdir)
             workdir.mkdir(parents=True)
             try:
-                student = _run_side(answer, case, workdir)
+                student = _run_side(answer, case, workdir,
+                                    self.exercise.filename, reference)
             except RuntimeError as exc:
                 return mal_configurado(label, exc, L(
                     "Isto é um bug do ft42.", "This is a bug in ft42."))
@@ -614,12 +706,14 @@ class ShellRunner:
                 #: It went on after that: what failed is still what failed.
                 finding = replace(finding, why=runner.com_talvez(
                     finding.why, student.result))
-            if finding is None and COUNTERPROOF \
+            #: What runs after the answer already asks it something else.
+            if finding is None and COUNTERPROOF and not case.verifica \
                     and len(self.exercise.cases) == 1:
                 finding = self._counterproof(answer, case, label, workdir,
                                              reference, student)
             if finding is None and "tree" in case.compare:
-                _say_only_seen(report, _scripts_only_seen(reference, student))
+                _say_only_seen(report, _nobody_ran(
+                    _scripts_only_seen(reference, student), case.verifica))
             return finding
         finally:
             wipe(root)
@@ -758,7 +852,8 @@ class ShellRunner:
                           "Vérifie avec `ls -l` après avoir changé les "
                           "permissions."),
                 )
-        return None
+        return verifica.compara(label, reference.vistos, student.vistos,
+                                set(reference.tree) - set(student.tree))
 
 
 # ---------------------------------------------------------------------------
