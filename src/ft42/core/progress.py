@@ -121,21 +121,30 @@ _VIU = ("INSERT INTO revealed (exercise, at, last_at) VALUES (?, ?, ?)"
         " > COALESCE(last_at, at)")
 
 
+ESPERA = 5.0
+"""Seconds waiting for another ft42 to let go: what SQLite waits, too."""
+
+
 @contextmanager
 def _um_de_cada_vez(pasta: Path):
-    """Holds the folder, without leaving a file in it. Where that cannot be
-    done, as on some network disks, it goes on without."""
-    fd = None
-    try:
-        with suppress(ImportError, OSError):
-            import fcntl
+    """Holds the folder, without leaving a file in it. Never goes on without:
+    it raises what SQLite says of a database in use, or what the system said."""
+    import fcntl
 
-            fd = os.open(pasta, os.O_RDONLY)
-            fcntl.flock(fd, fcntl.LOCK_EX)
+    fd, fim = os.open(pasta, os.O_RDONLY), time.monotonic() + ESPERA
+    try:
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= fim:
+                    raise sqlite3.OperationalError(
+                        "database is locked") from None
+                time.sleep(0.05)
         yield
     finally:
-        if fd is not None:
-            os.close(fd)
+        os.close(fd)
 
 
 def explica_estragada(path: Path, exc: sqlite3.Error) -> str:
@@ -143,10 +152,9 @@ def explica_estragada(path: Path, exc: sqlite3.Error) -> str:
     is: what can still be read in it is the learner's."""
     from .idioma import L
 
-    try:
-        copia = migra.copias(path)[-1:]
-    except OSError:
-        copia = []
+    copias, copia = [], None
+    with suppress(OSError):
+        copias, copia = migra.copias(path), migra.copia_boa(path)
     inicio = L(
         f"o ficheiro do progresso está danificado: {path} ({exc}).\n"
         "   Não lhe mexi. Fecha o ft42 e muda-lhe o nome, sem o apagares: ",
@@ -158,15 +166,26 @@ def explica_estragada(path: Path, exc: sqlite3.Error) -> str:
         "supprimer : ")
     if copia:
         return inicio + L(
-            "pode ainda ter conserto. A cópia mais recente, de antes de uma "
-            f"atualização, é\n   {copia[0]}\n   Copia-a para {path} e tens o "
+            "pode ainda ter conserto. A cópia inteira mais recente, de antes "
+            f"de uma atualização, é\n   {copia}\n   Copia-a para {path} e tens o "
             "progresso até essa altura.",
-            "it may still be repaired. The newest copy, from before an "
-            f"update, is\n   {copia[0]}\n   Copy it to {path} and you have "
+            "it may still be repaired. The newest whole copy, from before "
+            f"an update, is\n   {copia}\n   Copy it to {path} and you have "
             "your progress up to then.",
-            "il est peut-être réparable. La copie la plus récente, d'avant "
-            f"une mise à jour, est\n   {copia[0]}\n   Copie-la vers {path} et "
+            "il est peut-être réparable. La copie intacte la plus récente, "
+            f"d'avant une mise à jour, est\n   {copia}\n   Copie-la vers {path} et "
             "tu retrouves ta progression jusque-là.")
+    if copias:
+        return inicio + L(
+            "pode ainda ter conserto. As cópias ao lado também estão "
+            "danificadas; o ft42 começa um novo, e `ft42 progress --import` "
+            "traz o que tenhas exportado.",
+            "it may still be repaired. The copies beside it are damaged too; "
+            "ft42 starts a new one, and `ft42 progress --import` brings back "
+            "what you exported.",
+            "il est peut-être réparable. Les copies à côté sont abîmées "
+            "aussi ; ft42 en commence un nouveau, et `ft42 progress --import` "
+            "ramène ce que tu as exporté.")
     return inicio + L(
         "pode ainda ter conserto. Não há nenhuma cópia ao lado; o ft42 começa "
         "um novo, e `ft42 progress --import` traz o que tenhas exportado.",
