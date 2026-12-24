@@ -22,6 +22,7 @@ from __future__ import annotations
 import errno
 import fcntl
 import hashlib
+import itertools
 import json
 import os
 import shutil
@@ -553,6 +554,62 @@ def _tira(novos: list[Path], postos: dict[Path, tuple[str, int]]) -> None:
                 else soma(caminho)
             if (que, os.lstat(caminho).st_ino) == postos.get(caminho):
                 caminho.unlink()
+
+
+#: In a `lista.old/` that is still being filled. Cut in the middle, the rest
+#: goes there too, and not to another folder.
+A_MEIO = ".ft42-moving"
+
+
+def mudanca_a_meio(pasta: Path) -> Path | None:
+    """The folder a cut `poe_a_pasta_de_lado` was filling, if there is one."""
+    for lado in _ao_lado(Path(os.path.realpath(pasta))):
+        if not os.path.lexists(lado):
+            return None
+        if os.path.lexists(lado / A_MEIO):
+            return lado
+    return None
+
+
+def _ao_lado(pasta: Path):
+    """`lista.old`, `lista.old-2`, and on."""
+    yield pasta.with_name(f"{pasta.name}.old")
+    for n in itertools.count(2):
+        yield pasta.with_name(f"{pasta.name}.old-{n}")
+
+
+def poe_a_pasta_de_lado(pasta: Path, nosso=lambda _: False) -> Path:
+    """Moves everything in `lista/` to `lista.old/`, or to the next free name.
+
+    One entry at a time, and the folder itself stays: there may be a terminal
+    in it. Never over anything. After a cut one there may be new files with the
+    names of those already moved: they go in with another name, unless `nosso`
+    says that they are only what ft42 put there.
+    """
+    #: Beside the real one: through a link it could be another disk.
+    pasta = Path(os.path.realpath(pasta))
+    lado = mudanca_a_meio(pasta)
+    if lado is None:
+        for lado in _ao_lado(pasta):
+            with suppress(FileExistsError):
+                lado.mkdir()
+                break
+        (lado / A_MEIO).touch()
+    for nome in sorted(os.listdir(pasta)):
+        vai, onde = pasta / nome, lado / nome
+        if os.path.lexists(onde):
+            if nosso(vai):
+                continue
+            onde = next(p for n in itertools.count(2) if not os.path.lexists(
+                p := onde.with_name(f"{onde.stem}-{n}{onde.suffix}")))
+        try:
+            os.rename(vai, onde)
+        except FileNotFoundError:
+            #: An editor's own file, gone meanwhile. Not when it is `lado`.
+            if os.path.lexists(vai):
+                raise
+    (lado / A_MEIO).unlink(missing_ok=True)
+    return lado
 
 
 def poe_de_lado(alvo: Path, deixa: bool = False) -> Path:
