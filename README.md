@@ -19,7 +19,7 @@ on one idea: **never blame correct code**. Every verdict says whose fault it is
 (your code, the test, the exercise or the environment) and never pins it on you
 when the problem is not yours.
 
-**856 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 3,500 test cases**
+**856 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 4,900 test cases**
 
 ## Contents
 
@@ -426,7 +426,7 @@ python3 -m pytest                         # the whole suite (takes a few minutes
 python3 -m pytest tests/test_jail.py -q   # one file
 ```
 
-There are over 3,500 test cases; many of them
+There are over 4,900 test cases; many of them
 compile and run real code. Tests that need a missing tool (`bwrap`, `valgrind`,
 `norminette`) or local projects skip themselves.
 
