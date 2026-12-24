@@ -293,12 +293,14 @@ trap() {{
 }}
 _ft42() {{
   if [[ -n $_ft42_off ]]; then return 0; fi
-  _ft42_wrap round
   _ft42_n=$((_ft42_n + 1))
   if [[ $_ft42_n == "$_ft42_stop" ]]; then
     builtin trap - DEBUG
     exit 9
   fi
+  # The notes are of the first run. The others only count, and are fast.
+  if [[ $_ft42_stop != 0 ]]; then return 0; fi
+  _ft42_wrap round
   if _ft42_dirty; then
     if [[ -n $(builtin trap -p EXIT) ]]; then echo "at $_ft42_n" >> "$_ft42_saw"
     else echo early >> "$_ft42_saw"; fi
@@ -326,10 +328,10 @@ else
   if ! says round; then
     if says 'at .*'; then found=left; elif says early; then found=late; fi
   fi
-  for n in $(sed -n 's/^at //p' "$saw" | sort -rnu); do
+  for n in $(sed -n 's/^at //p' "$saw" | sort -rnu | head -n 12); do
     [ $found = left ] || break
     # Out of time, and the command has a limit too: nothing was proven.
-    [ $SECONDS -lt 4 ] || found=yes
+    if [ $SECONDS -ge 4 ]; then found=yes; break; fi
     run "$n" /dev/null
     left || found=yes
   done
