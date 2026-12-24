@@ -395,6 +395,10 @@ def _com_fim(texto: str) -> str:
     return texto if texto.endswith("\n") else texto + "\n"
 
 
+#: How bash says that `#!` leads nowhere: two versions of it.
+_NO_INTERPRETER = re.compile(r"bad interpreter|required file not found")
+
+
 def _conselho_do_codigo(codigo: int, stderr: str) -> str:
     """What the exit code means, and the first line of stderr.
 
@@ -402,7 +406,24 @@ def _conselho_do_codigo(codigo: int, stderr: str) -> str:
     exactly what went wrong — was hidden in the evidence, which the screen does
     not show.
     """
-    if codigo == 127:
+    if codigo in (126, 127) and _NO_INTERPRETER.search(stderr):
+        texto = L("A primeira linha do guião pede um programa que não existe "
+                  "com esse nome.",
+                  "The first line of the script asks for a program that does "
+                  "not exist under that name.",
+                  "La première ligne du script demande un programme qui "
+                  "n'existe pas sous ce nom.")
+        if "^M" in stderr or "\r" in stderr:
+            texto = L("A primeira linha do guião acaba com um `\\r`, o fim de "
+                      "linha do Windows, que não se vê: tira-o com "
+                      "`sed -i 's/\\r$//' ficheiro`.",
+                      "The first line of the script ends with a `\\r`, the "
+                      "Windows line ending, which cannot be seen: remove it "
+                      "with `sed -i 's/\\r$//' file`.",
+                      "La première ligne du script finit par un `\\r`, la fin "
+                      "de ligne de Windows, invisible : enlève-le avec "
+                      "`sed -i 's/\\r$//' fichier`.")
+    elif codigo == 127:
         texto = L("127 quer dizer «comando não encontrado»: o nome está mal "
                   "escrito, ou o programa não existe aqui.",
                   "127 means \"command not found\": the name is misspelt, or "
@@ -713,6 +734,8 @@ class ShellRunner:
                                     self.exercise.filename, reference)
             except verifica.NaoAvaliavel as exc:
                 return exc.achado
+            except verifica.SemRelatorio as exc:
+                return self._box_broke(case, label, workdir, exc)
             except RuntimeError as exc:
                 return mal_configurado(label, exc, L(
                     "Isto é um bug do ft42.", "This is a bug in ft42."))
@@ -733,6 +756,39 @@ class ShellRunner:
             return finding
         finally:
             wipe(root)
+
+    def _box_broke(self, case: Case, label: str, workdir: Path,
+                   error: Exception) -> Finding:
+        """The box of the answer ended without a report. Where the reference
+        gets one, again, it was the answer that broke it, and it counts."""
+        wipe(workdir)
+        workdir.mkdir(parents=True)
+        try:
+            _run_side(self.exercise.solution, case, workdir,
+                      self.exercise.filename)
+        except RuntimeError as exc:
+            return mal_configurado(label, exc, L(
+                "Isto é um bug do ft42. A tua resposta não foi avaliada.",
+                "This is a bug in ft42. Your answer was not evaluated.",
+                "C'est un bug de ft42. Ta réponse n'a pas été évaluée."))
+        return Finding(
+            severity=Severity.FAIL,
+            title=L(f"{label}: a tua resposta não deixou ver o resultado",
+                    f"{label}: your answer did not let the result be seen",
+                    f"{label} : ta réponse a empêché de voir le résultat"),
+            why=L("A caixa onde ela corre parou antes de dizer o que ficou "
+                  "feito. Com a solução de referência não pára.",
+                  "The box it runs in stopped before saying what was done. "
+                  "With the reference solution it does not.",
+                  "La boîte où elle tourne s'est arrêtée avant de dire ce qui "
+                  "était fait. Avec la solution de référence, non."),
+            fix=L("Vê se a resposta gasta a memória, o disco ou os processos "
+                  "todos, ou se muda permissões fora da pasta.",
+                  "Check whether it uses up the memory, the disk or the "
+                  "processes, or changes permissions outside the folder.",
+                  "Regarde si elle épuise la mémoire, le disque ou les "
+                  "processus, ou change des permissions hors du dossier."),
+            evidence=str(error)[:600])
 
     def _counterproof(
         self, answer: str, case: Case, label: str, workdir: Path,

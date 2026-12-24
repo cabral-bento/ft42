@@ -41,6 +41,7 @@ SALTOS = (
         ("test_interrompe.py", "bwrap não isola aqui"),
         ("test_pyprojeto.py", "bwrap não isola aqui"),
         ("test_ensaios_linux.py", "needs bwrap working"),
+        ("test_nao_avaliado.py", "needs bwrap working"),
         ("test_verifica.py", "needs bwrap working"))),
     *(Salto(f, r, SUITE, _NATIVO) for f, r in (
         ("test_jail_helper.py", "ft42-jail is not built"),

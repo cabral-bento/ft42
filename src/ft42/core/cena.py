@@ -118,6 +118,27 @@ def first_line(path: str) -> str:
         os.close(file)
 
 
+def declared(path: str) -> list:
+    """The program in the first line of a script, and what goes after it."""
+    line = first_line(path)
+    words = line[2:].split() if line.startswith("#!") else []
+    if words and os.path.basename(words[0]) == "env":
+        words = [w for w in words[1:] if w not in ("-S", "-i", "--")
+                 and not re.match(r"\w+=", w)]
+    return words
+
+
+def options_of(words: list) -> list:
+    """The options of a shell: `-e`, `-eu`, and `-o` with its name."""
+    options = []
+    for before, word in zip(words, words[1:]):
+        if re.fullmatch(r"-[A-Za-z]+", word) or (
+                re.fullmatch(r"-[A-Za-z]*o", before)
+                and re.fullmatch(r"[a-z]+", word)):
+            options.append(word)
+    return options
+
+
 def in_its_language(command: str, folder: str, has=shutil.which) -> str:
     """The command with each `bash ./x.sh` run by what `x.sh` says it is in.
 
@@ -128,19 +149,15 @@ def in_its_language(command: str, folder: str, has=shutil.which) -> str:
         shown, name = found[1], found[2]
         #: `../x.sh` is run from a folder of this one: it is always here.
         path = os.path.join(folder, name)
-        line = first_line(path)
-        words = line[2:].split() if line.startswith("#!") else []
-        if words and os.path.basename(words[0]) == "env":
-            words = [w for w in words[1:] if w not in ("-S", "-i", "--")
-                     and not re.match(r"\w+=", w)]
+        words = declared(path)
         if not words:
             return found[0]
-        program = os.path.basename(words[0])
+        #: `#!/bin/` has no name at the end: what is there is said whole.
+        program = os.path.basename(words[0]) or words[0]
         if not has(program):
             raise Missing(name, program)
         if program in _SHELLS:
-            options = [w for w in words[1:] if re.fullmatch(r"-[A-Za-z]+", w)]
-            return " ".join([program, *options, shown])
+            return " ".join([program, *options_of(words), shown])
         if program.startswith("python"):
             return f"{program} {shown}"
         try:

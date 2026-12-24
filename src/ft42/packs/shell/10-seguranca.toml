@@ -97,6 +97,7 @@ verifica = [
   "bash ./limpa.sh",
   "rm -f onde.txt; bash ./limpa.sh; grep -c . onde.txt",
   'rm -f onde.txt; bash ./limpa.sh; ls "$(cat onde.txt)"',
+  "ft42-watch trap ./limpa.sh",
 ]
 
 [[exercise]]

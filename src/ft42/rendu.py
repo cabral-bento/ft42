@@ -757,6 +757,9 @@ def avalia(ctx, exercicio, codigo: str, segundos: float,
     What was not graded is no attempt: three of them showed the solution, and
     one took the pass away from an exercise already solved.
     """
+    #: Typed on a terminal that is not in UTF-8, it can have half letters that
+    #: cannot be written to a file. As in `le_texto`, they do not stay.
+    codigo = codigo.encode("utf-8", "replace").decode("utf-8")
     relatorio = ctx.runner_for(exercicio).check(codigo)
     if por_avaliar(relatorio):
         ctx.por_avaliar.add(exercicio.id)
@@ -1715,7 +1718,8 @@ def _drill(ctx, args) -> int:
         return _faz(ctx, args, _Corrida(ctx, sessao, conjunto,
                                         ctx.by_id[visto[0]]))
     if not conjunto:
-        return _nao_ha(ctx, trilho, rank)
+        codigo = _nao_ha(ctx, trilho, rank)
+        return 2 if args.grade else codigo
 
     pedido = _modo_pedido(args)
     nova = (trilho, rank) != (sessao.trilho, sessao.rank) \
@@ -1777,7 +1781,8 @@ def _drill(ctx, args) -> int:
                 "plus."))
         else:
             _acabou(ctx)
-        return 0
+        #: With `--grade`, 0 is «it passed», and nothing was graded.
+        return 2 if args.grade else 0
 
     corrida = _Corrida(ctx, sessao, conjunto, actual)
     if not uma_vez:
@@ -1882,7 +1887,8 @@ def _exame(ctx, args, sessao: Sessao) -> int:
     do_rank = ranks.do(rank)
     if prova is None or prova.rank != rank:
         if do_rank is None:
-            return _nao_ha(ctx, "exame", rank)
+            codigo = _nao_ha(ctx, "exame", rank)
+            return 2 if args.grade else codigo
         if rank not in ctx.com_exame:
             _avisa_do_rank(ctx, pasta, do_rank)
             return 2 if args.grade else 1

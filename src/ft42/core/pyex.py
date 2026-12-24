@@ -25,7 +25,6 @@ from __future__ import annotations
 import ast
 import re
 import shlex
-import shutil
 import tempfile
 import types
 import typing
@@ -39,6 +38,7 @@ from .corretor import Dito, acabou_mal, nao_avaliada, porque_parou
 from .curriculum import Item, Level
 from .gravar import TETO
 from .idioma import L
+from .shellex import wipe
 from .toml import tomllib
 from .verdict import Fault, Finding, Report, Severity, comparacao
 
@@ -569,7 +569,7 @@ class PyRunner:
         try:
             return self._run_cases(ex, answer, work, report)
         finally:
-            shutil.rmtree(work, ignore_errors=True)
+            wipe(work)
 
     def _run_cases(
         self, ex: PyExercise, answer: str, work: Path, report: Report
@@ -787,7 +787,7 @@ class PyRunner:
         does not see it, nor does it see the reference.
         """
         pasta = work / "caso"
-        shutil.rmtree(pasta, ignore_errors=True)
+        wipe(pasta)
         pasta.mkdir()
         for nome, conteudo in self.exercise.given.items():
             (pasta / nome).write_text(conteudo)

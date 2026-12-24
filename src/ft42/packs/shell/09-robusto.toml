@@ -55,7 +55,7 @@ name = "para no cd"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./parar.sh || echo falhou",
-  "grep -qE '(set|#!).*(-[A-Za-z]*e|errexit)' parar.sh && echo tem",
+  "ft42-watch -e ./parar.sh",
 ]
 
 [[exercise]]
@@ -103,7 +103,7 @@ name = "para na variavel"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./seguro.sh 2>/dev/null || echo falhou",
-  "grep -qE '(set|#!).*(-[A-Za-z]*u|nounset)' seguro.sh && echo tem",
+  "ft42-watch -u ./seguro.sh",
 ]
 
 [[exercise]]
@@ -361,6 +361,7 @@ compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./limpar.sh; ls temporario.txt 2>/dev/null",
   "grep -q temporario limpar.sh && echo tem",
+  "ft42-watch trap ./limpar.sh temporario.txt",
 ]
 
 [[exercise]]
@@ -409,6 +410,7 @@ verifica = [
   "bash ./falha-limpa.sh",
   "bash ./falha-limpa.sh; ls temporario.txt 2>/dev/null",
   "grep -q temporario falha-limpa.sh && echo tem",
+  "ft42-watch trap ./falha-limpa.sh temporario.txt",
 ]
 
 [[exercise]]
@@ -497,6 +499,7 @@ compare = ["stdout", "status", "tree"]
 verifica = [
   "mkdir -p t; TMPDIR=$PWD/t bash ./trabalhar.sh; ls -A t | wc -l",
   "grep -q mktemp trabalhar.sh && echo tem",
+  "ft42-watch trap ./trabalhar.sh",
 ]
 
 [[exercise]]
@@ -594,6 +597,7 @@ compare = ["stdout", "status", "tree"]
 verifica = [
   "rm -f registo.txt; bash ./registar.sh; cat registo.txt",
   "bash ./registar.sh 2>&1",
+  "ft42-watch exec ./registar.sh",
 ]
 
 [[exercise]]

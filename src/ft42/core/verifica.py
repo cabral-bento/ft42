@@ -65,8 +65,26 @@ class Visto:
     result: runner.Result
 
 
+#: `ft42-watch trap ./x.sh f.txt`: see `_observa`.
+_WATCH = re.compile(
+    r"ft42-watch (?P<what>-[eu]|exec|trap) \./(?P<script>[\w-]+(?:\.[\w-]+)*)"
+    r"(?: (?P<file>[\w-]+(?:\.[\w-]+)*))?")
+
+
 def recusa_o_caso(verifica: Sequence[str], cena: str) -> None:
     """A mistake of whoever writes the exercise, said when it is loaded."""
+    for comando in verifica:
+        visto = _WATCH.fullmatch(comando)
+        if "ft42-watch" in comando and (
+                visto is None or cena.strip()
+                or visto["file"] and visto["what"] != "trap"):
+            raise ValueError(L(
+                f"não percebi `{comando}`: é `ft42-watch -e ./x.sh`, com `-e`, "
+                "`-u`, `exec` ou `trap`, e sem `cena`",
+                f"I did not understand `{comando}`: it is `ft42-watch -e "
+                "./x.sh`, with `-e`, `-u`, `exec` or `trap`, and no `cena`",
+                f"je n'ai pas compris `{comando}` : c'est `ft42-watch -e "
+                "./x.sh`, avec `-e`, `-u`, `exec` ou `trap`, et sans `cena`"))
     if not all(c.strip() for c in verifica):
         raise ValueError(L("um comando de `verifica` está vazio",
                            "a `verifica` command is empty",
@@ -150,10 +168,25 @@ class NaoAvaliavel(Exception):
         self.achado = achado
 
 
+class SemRelatorio(RuntimeError):
+    """The box ended without saying what it saw."""
+
+
 #: Languages somebody may have written a script in, and not have here. Any other
-#: name in the first line is a slip of the student's: no machine has it.
-_LINGUAGENS = re.compile(r"""(ba|da|a|z|k|mk|fi|c|tc)?sh|python[\d.]*|pypy3?|perl
-    |ruby|node|deno|bun|php|lua[\d.]*|tclsh|[gmn]?awk|sed""", re.VERBOSE)
+#: name in the first line is a slip of the student's: no machine has it. The
+#: versions are the ones there are, or may come: `python33` is `python3.3` with
+#: a dot missing.
+_LINGUAGENS = re.compile(r"""
+    (ba|rba|da|a|ya|po|z|k|rk|mk|ok|lok|pdk|fi|c|tc|o|y|xon|pw)?sh
+    |ksh(88|93|2020)|elvish|nu|busybox
+    |python([23]|2\.[0-7]|3\.[12]?\d)?|pypy([23]|2\.7|3\.[12]?\d)?|ipython3?
+    |perl([56]|5\.\d{1,2}(\.\d{1,2})?)?|raku|ruby([1-4]\.\d)?|jruby
+    |node(js)?|deno|bun|ts-node|tsx|php([5-9](\.\d)?)?
+    |lua(5\.?[1-5])?|luajit|(tcl|wi)sh(8\.\d|9\.\d)?|expect
+    |([gmn]|original-)?awk|g?sed|g?make|m4|[bd]c|jq
+    |Rscript|julia|octave|guile(-\d\.\d)?|racket|sbcl|clisp
+    |runghc|runhaskell|ocaml|escript|elixir|groovy|scala|kotlin|java|swift
+    |crystal|gnuplot|nix-shell|uv|emacs""", re.VERBOSE)
 
 
 def _sem_a_linguagem(guiao: str, programa: str) -> NaoAvaliavel:
@@ -190,6 +223,74 @@ def _sem_a_linguagem(guiao: str, programa: str) -> NaoAvaliavel:
               "`#!/bin/bash` convient à tous ces exercices.")))
 
 
+#: What each `ft42-watch` looks for, before each command of the script.
+_PROCURA = {
+    "-e": '[[ $- != *e* ]] || echo yes >> "$_ft42_saw"',
+    "-u": '[[ $- != *u* ]] || echo yes >> "$_ft42_saw"',
+    "exec": """if [[ $BASH_COMMAND =~ \
+^([A-Za-z_][A-Za-z_0-9]*=[^\\ ]*\\ )*(builtin\\ |command\\ )?exec([^A-Za-z_0-9]|$) ]]
+  then echo yes >> "$_ft42_saw"; fi""",
+    #: Once it is registered and there is something to clean, the script is
+    #: stopped there: only the `trap` can clean. Not at an assignment, that may
+    #: still be giving it the name of what to delete.
+    "trap": """if [[ -z $(trap -p EXIT) ]]; then return 0; fi
+  echo yes >> "$_ft42_saw"
+  if [[ $BASH_COMMAND =~ ^[A-Za-z_][A-Za-z_0-9]*[+]?= ]]; then return 0; fi
+  if [[ -e $_ft42_file || -n $(command ls -A "$_ft42_tmp") ]]; then
+    trap - DEBUG
+    exit 9
+  fi""",
+}
+
+#: `$BASH_COMMAND` stays the same while a trap runs: a command equal to the
+#: last one may be inside the student's own `trap`, and is not looked at.
+_ESPREITA = """hook=$(mktemp) saw=$(mktemp) tmp=$(mktemp -d)
+cat > "$hook" <<'FT42'
+unset BASH_ENV
+export -n _ft42_saw _ft42_file _ft42_tmp
+_ft42_last=
+_ft42() {{
+  if [[ $BASH_COMMAND == "$_ft42_last" ]]; then return 0; fi
+  _ft42_last=$BASH_COMMAND
+  {procura}
+  return 0
+}}
+trap '_ft42 "$_"' DEBUG
+FT42
+file=$PWD/{file}
+[ {file} = . ] && file= || rm -f "$file"
+_ft42_saw=$saw _ft42_file=$file _ft42_tmp=$tmp TMPDIR=$tmp BASH_ENV=$hook \
+  bash -T {options} ./{script} </dev/null >/dev/null 2>&1
+if [ ! -s "$saw" ]; then echo no
+elif [ -n "$file" ] && [ -e "$file" ] || [ -n "$(ls -A "$tmp")" ]; then echo left
+else echo yes; fi
+rm -rf "$hook" "$saw" "$tmp"
+"""
+
+
+def _observa(comando: str, pasta: Path) -> str:
+    """The command that is run for `comando`: itself, or what an `ft42-watch`
+    stands for.
+
+    What a statement asks for is not always seen in the output: a script with
+    `rm` in its last line and one with a `trap` write the same. So this runs it
+    and looks at the shell from inside, before each command: whether `-e` or
+    `-u` is on, whether an `exec` runs, whether a `trap` on `EXIT` is there and
+    cleans when the script is stopped halfway. A comment does nothing, and
+    every way of writing it counts.
+
+    Always with `bash`, that reads what is written for `sh`: the commands
+    before this one already ran it in its own language.
+    """
+    pedido = _WATCH.fullmatch(comando)
+    if pedido is None:
+        return comando
+    opcoes = cena.options_of(cena.declared(str(pasta / pedido["script"])))
+    return _ESPREITA.format(
+        procura=_PROCURA[pedido["what"]], script=pedido["script"],
+        file=pedido["file"] or ".", options=" ".join(opcoes))
+
+
 def corre(comandos: Sequence[str], pasta: Path, prazo: float,
           esperados: Sequence[Visto] | None = None) -> tuple[Visto, ...]:
     """Each command in its own box. With `esperados`, up to the first that
@@ -203,7 +304,7 @@ def corre(comandos: Sequence[str], pasta: Path, prazo: float,
         #: Outside the folder, and under a name nobody could have prepared.
         ficheiro, nome = tempfile.mkstemp(prefix="verifica-", dir=pasta.parent)
         with open(ficheiro, "w", encoding="utf-8") as guiao:
-            guiao.write(comando + "\n")
+            guiao.write(_observa(comando, pasta) + "\n")
         argv, env = jail.build_command(Path(nome), pasta,
                                        la_dentro="/tmp/verifica.sh")
         vistos.append(Visto(comando, runner.run(
@@ -236,7 +337,7 @@ def corre_com_cena(resposta: str, prepara: str, args: Sequence[str], stdin: str,
         corridas = [Visto(c[0], _resultado(*c[1:])) for c in dito["runs"]]
         sem = dito.get("missing")
     except (ValueError, KeyError, TypeError, RecursionError):
-        raise RuntimeError(L(
+        raise SemRelatorio(L(
             f"a caixa não respondeu: {fora.stderr[-300:].strip()}",
             f"the box did not answer: {fora.stderr[-300:].strip()}",
             f"la boîte n'a pas répondu : {fora.stderr[-300:].strip()}"
@@ -316,9 +417,14 @@ def _diferente(label: str, quer: Visto, veio: Visto,
                   f"Crée `{guiao}` avec les commandes dedans. Écrire seulement "
                   "le résultat à l'écran ne suffit pas."))
 
-    parou = _parou(quem, quer.result, veio.result, prova)
+    pedido = _WATCH.fullmatch(comando)
+    parou = _parou(label if pedido else quem, quer.result, veio.result,
+                   "" if pedido else prova)
     if parou is not None:
         return parou
+    if pedido:
+        return _nao_fez(pedido["what"], pedido["script"],
+                        veio.result.stdout.strip() == "left")
 
     quis, deu = quer.result.stdout, veio.result.stdout
     erro = next((l.strip() for l in veio.result.stderr.splitlines()
@@ -372,6 +478,63 @@ def _diferente(label: str, quer: Visto, veio: Visto,
     return Finding(
         severity=Severity.FAIL, title=titulo, why=" ".join(porque),
         fix=experimenta, evidence=prova + valores)
+
+
+def _nao_fez(pede: str, guiao: str, ficou: bool) -> Finding:
+    """What an `ft42-watch` did not see in the script."""
+    if ficou:
+        return Finding(
+            severity=Severity.FAIL,
+            title=L(f"parei o `{guiao}` a meio, e ele não limpou",
+                    f"I stopped `{guiao}` halfway, and it did not clean up",
+                    f"j'ai arrêté `{guiao}` en route, et il n'a pas nettoyé"),
+            why=L("Há um `trap` para a saída, mas não apaga o que o guião "
+                  "criou. Quem apaga é outra linha, que não corre quando o "
+                  "guião pára antes dela.",
+                  "There is a `trap` for the exit, but it does not delete what "
+                  "the script created. Another line does, and it does not run "
+                  "when the script stops before it.",
+                  "Il y a un `trap` pour la sortie, mais il n'efface pas ce que "
+                  "le script a créé. C'est une autre ligne qui le fait, et elle "
+                  "ne tourne pas si le script s'arrête avant."),
+            fix=L("Põe o `rm` no comando do `trap`.",
+                  "Put the `rm` in the command of the `trap`.",
+                  "Mets le `rm` dans la commande du `trap`."))
+    nome = {"trap": "trap ... EXIT", "exec": "exec"}.get(pede, f"set {pede}")
+    porque = {
+        "trap": L("A limpeza numa linha normal só acontece se o guião lá "
+                  "chegar.",
+                  "Cleaning in an ordinary line only happens if the script "
+                  "gets there.",
+                  "Le nettoyage dans une ligne normale n'a lieu que si le "
+                  "script y arrive."),
+        "exec": L("Mandar para o ficheiro só um grupo de comandos não muda o "
+                  "resto do guião.",
+                  "Sending only a group of commands to the file does not "
+                  "change the rest of the script.",
+                  "Envoyer seulement un groupe de commandes dans le fichier "
+                  "ne change pas le reste du script."),
+    }.get(pede, L("O resultado é o mesmo, mas quem parou o guião foi outra "
+                  "coisa. Uma linha que começa por `#` não conta.",
+                  "The result is the same, but something else stopped the "
+                  "script. A line that starts with `#` does not count.",
+                  "Le résultat est le même, mais c'est autre chose qui a "
+                  "arrêté le script. Une ligne qui commence par `#` ne compte "
+                  "pas."))
+    return Finding(
+        severity=Severity.FAIL,
+        title=L(f"o `{guiao}` nunca usa o `{nome}`",
+                f"`{guiao}` never uses `{nome}`",
+                f"`{guiao}` n'utilise jamais `{nome}`"),
+        why=L("Corri o guião e vi cada comando que ele executa. ",
+              "I ran the script and saw every command it runs. ",
+              "J'ai lancé le script et vu chaque commande exécutée. ") + porque,
+        fix=L("O enunciado pede-o: escreve-o antes do que ele tem de "
+              "apanhar.",
+              "The statement asks for it: write it before what it has to "
+              "catch.",
+              "L'énoncé le demande : écris-le avant ce qu'il doit "
+              "attraper."))
 
 
 def _a_linha(quis: str, deu: str) -> tuple[str, str]:

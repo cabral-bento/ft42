@@ -109,6 +109,11 @@ one allocates 100 bytes for short strings), and an off-by-one that falls inside
 that buffer is not an invalid access. Tightening them would make ft42 stricter
 than the exam — the direction of the false FAIL — so it is not done.
 
+In an exercise, the error counts wherever it shows up: an `ft_strcpy` without the
+terminator only trips in the `printf` of the exercise's `main.c`. That file is
+proven, because the reference runs through it, in the same case, without an error.
+Projects have no such proof, and there an error in the harness blames nobody.
+
 ## The ladder: from knowing nothing to knowing a lot
 
 `packs/curriculum.toml` has **87 concepts** across six levels, from "what is a

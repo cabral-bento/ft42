@@ -254,6 +254,111 @@ def leaks_work() -> bool:
         return bool(_LEAK.search(result.stderr))
 
 
+#: Of a report, the first function: the one that touched the memory.
+_WHO_READ = re.compile(
+    r"READ of size (?P<size>\d+).*?#0 0x[0-9a-f]+ in "
+    r"(?:__interceptor_|__isoc99_|___)?(?P<func>\w+)", re.DOTALL)
+#: It read up to the end of the block and went on, and not from a lost pointer.
+_WENT_ON = re.compile(r"\b0 bytes (?:after|to the right of) "
+                      r"|overflows this variable")
+_READS_TEXT = re.compile(
+    r"v?(?:f|s|sn|d)?printf(?:_common)?|f?puts|str(?:n?len|n?cmp|n?cpy|n?cat"
+    r"|n?dup|n?casecmp|r?chr|str|c?spn|pbrk|tol|toll)|ato(?:i|l|ll)")
+
+
+def _case_of(title: str) -> str:
+    """The end of a memory finding's title, where its case is."""
+    return title[title.rfind(" ("):]
+
+
+def _left_for_the_answer() -> tuple[str, str]:
+    """Why and what to do about a block the exercise's `main` allocated, and
+    the answer had to free."""
+    return (
+        L("O `main.c` do exercício reservou esta memória e entregou-a à tua "
+          "resposta, que tinha de a libertar. Com a solução de referência não "
+          "fica nada por libertar.",
+          "The exercise's `main.c` allocated this memory and handed it to your "
+          "answer, which had to free it. With the reference solution nothing "
+          "is left.",
+          "Le `main.c` de l'exercice a alloué cette mémoire et l'a donnée à ta "
+          "réponse, qui devait la libérer. Avec la solution de référence, il "
+          "ne reste rien."),
+        L("Faz um `free` a tudo o que o enunciado manda libertar, também ao "
+          "último e no caso vazio.",
+          "Call `free` on everything the statement wants freed, the last one "
+          "and the empty case too.",
+          "Appelle `free` sur tout ce que l'énoncé demande de libérer, le "
+          "dernier et le cas vide aussi."))
+
+
+def _outside_the_answer(finding: Finding, has_lists: bool) -> tuple[str, str]:
+    """Why and what to do about an error in a file of the exercise, or in the
+    libc, that the reference does not cause.
+
+    What is missing is only named when the report shows it.
+    """
+    where = Path(finding.file or "").name
+    why = L(
+        f"A saída estava certa, mas houve um erro em `{where}`, que é do "
+        "exercício, ao usar o que a tua resposta lhe deu. Com a solução de "
+        "referência, o mesmo ficheiro corre sem erro.",
+        f"The output was right, but there was an error in `{where}`, which "
+        "belongs to the exercise, while using what your answer gave it. With "
+        "the reference solution, the same file runs without errors.",
+        f"La sortie était juste, mais une erreur est survenue dans `{where}`, "
+        "qui appartient à l'exercice, en utilisant ce que ta réponse lui a "
+        "donné. Avec la solution de référence, ce même fichier tourne sans "
+        "erreur.") if where.endswith((".c", ".h")) else L(
+        "A saída estava certa, mas o programa acede a memória que não é dele, "
+        "numa função que a tua resposta chamou. Com a solução de referência "
+        "isso não acontece.",
+        "The output was right, but the program touches memory that is not its "
+        "own, in a function your answer called. With the reference solution "
+        "that does not happen.",
+        "La sortie était juste, mais le programme touche une mémoire qui n'est "
+        "pas la sienne, dans une fonction appelée par ta réponse. Avec la "
+        "solution de référence, cela n'arrive pas.")
+    read = _WHO_READ.search(finding.evidence)
+    if read and _WENT_ON.search(finding.evidence):
+        #: One byte alone may be a pointer that already came at the end.
+        if _READS_TEXT.fullmatch(read["func"]) and int(read["size"]) > 1:
+            return why + " " + L(
+                "Uma função que lê texto passou do fim dele: falta o "
+                "terminador.",
+                "A function that reads text went past its end: the terminator "
+                "is missing.",
+                "Une fonction qui lit du texte a dépassé sa fin : il manque le "
+                "terminateur."), L(
+                "Acaba o texto com `'\\0'` depois do último caractere, e "
+                "reserva um byte para ele.",
+                "End the text with `'\\0'` after the last character, and leave "
+                "one byte for it.",
+                "Termine le texte par `'\\0'` après le dernier caractère, et "
+                "réserve un octet pour lui.")
+        if has_lists and read["size"] == "8" and where == "main.c":
+            return why + " " + L(
+                "Leu um ponteiro a mais, logo a seguir ao fim da tua lista.",
+                "It read one pointer too many, right after the end of your "
+                "list.",
+                "Il a lu un pointeur de trop, juste après la fin de ta "
+                "liste."), L(
+                "Uma lista de ponteiros acaba com `NULL`: reserva mais uma "
+                "posição e põe-no lá.",
+                "A list of pointers ends with `NULL`: allocate one more place "
+                "and put it there.",
+                "Une liste de pointeurs finit par `NULL` : réserve une place "
+                "de plus et mets-le.")
+    return why, L(
+        "Vê o que devolves e o que escreves nos argumentos: está tudo "
+        "preenchido até ao fim, e o ponteiro ainda é válido?",
+        "Look at what you return and what you write in the arguments: is it "
+        "all filled in up to the end, and is the pointer still valid?",
+        "Regarde ce que tu renvoies et ce que tu écris dans les arguments : "
+        "tout est-il rempli jusqu'au bout, et le pointeur est-il encore "
+        "valide ?")
+
+
 def _say_status(report: Report, got: int, expected: int) -> None:
     """Notes down, once, an exit code nobody asked for: a pass says nothing
     about it."""
@@ -408,7 +513,13 @@ class CRunner:
             self.exercise.solution, root, "asan-ref")
         reference_leaks = any(t.startswith(lost_memory())
                               for t in da_referencia)
-        for achado in do_aluno:
+        #: The cases where the exercise's own files touch memory they should
+        #: not: there, an error outside the answer says nothing about it.
+        broken_cases = {_case_of(t) for t in da_referencia
+                        if not t.startswith(lost_memory())}
+        #: Failures first: a warning of an earlier case would hide one.
+        for achado in sorted(do_aluno,
+                             key=lambda a: not a.severity.is_failure):
             if achado.title in da_referencia:
                 continue
             if _LEAK.search(achado.evidence):
@@ -419,20 +530,39 @@ class CRunner:
                 if reference_leaks or not (achado.fault.blames_student
                                            or self.exercise.leaks_fail):
                     continue
+                why, fix = ((achado.why, achado.fix)
+                            if achado.fault.blames_student
+                            else _left_for_the_answer())
                 report.add(Finding(
                     severity=Severity.FAIL,
                     title=achado.title,
-                    why=achado.why,
-                    fix=achado.fix,
+                    why=why,
+                    fix=fix,
                     evidence=achado.evidence,
                 ))
                 return
+            if not achado.fault.blames_student \
+                    and _case_of(achado.title) in broken_cases:
+                continue
             #: Undefined behaviour arrives as a warning; it only counts as a
             #: failure in the exercises whose very subject is avoiding it.
             if achado.severity.is_failure or self.exercise.undefined_fails:
                 gravidade = Severity.FAIL
             else:
                 gravidade = achado.severity
+            if gravidade.is_failure and not achado.fault.blames_student:
+                #: The reference goes through these same files, in this same
+                #: case, and nothing happens: what differs is the answer.
+                why, fix = _outside_the_answer(
+                    achado, "**" in self.exercise.solution)
+                report.add(Finding(
+                    severity=gravidade,
+                    title=achado.title,
+                    why=why,
+                    fix=fix,
+                    evidence=achado.evidence,
+                ))
+                return
             report.add(Finding(
                 severity=gravidade,
                 title=achado.title,
@@ -525,6 +655,7 @@ class CRunner:
                     fault=achado.fault,
                     why=achado.why,
                     fix=achado.fix,
+                    file=achado.file,
                     evidence=achado.evidence,
                 ))
         return encontrados
