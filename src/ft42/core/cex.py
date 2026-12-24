@@ -23,6 +23,7 @@ broke. The rules here all come from bugs we measured in it:
 from __future__ import annotations
 
 import re
+import shlex
 import shutil
 import tempfile
 from dataclasses import dataclass, replace
@@ -30,7 +31,8 @@ from functools import lru_cache
 from pathlib import Path
 
 from . import jail, runner
-from .attribution import Attributor, findings_from_memory_output
+from .attribution import (Attributor, findings_from_memory_output,
+                          lost_memory)
 from .corretor import (Dito, acabou_mal, corre_casos, nao_avaliada,
                        porque_parou, primeira_diferenca)
 from .idioma import L
@@ -40,6 +42,16 @@ from .verdict import Fault, Finding, Report, Severity, comparacao
 #: `n_queens`, `rip` and `powerset` say «the order of the solutions does not
 #: matter», and comparing the stdout verbatim failed whoever got it right in another order.
 COMPARABLE = ("stdout", "stderr", "status", "lines")
+
+#: A statement that says which code the program ends with: «devolve 1», «exit
+#: with the code 1». `Allowed functions: write, exit` does not say it, and
+#: neither does «o codigo ASCII».
+_ASKS_STATUS = re.compile(
+    r"\b(?:devolv\w+|retorn\w+|return\w*|sai(?:r|a|ndo)?|termin\w+|acab\w+|"
+    r"exits?|status)"
+    r"(?:\s+(?:com|with|o|the|a|c[oó]digo|code|status|de|erro))*\s+[`(]*-?\d"
+    r"|\bc[oó]digo\s+de\s+(?:sa[ií]da|erro|retorno)\b"
+    r"|\b(?:exit|return)\s+(?:code|status)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,6 +132,15 @@ class CExercise:
     def has_main(self) -> bool:
         """Whether the statement provides the `main`, or the person has to write it."""
         return "main.c" in (self.given or {})
+
+    @property
+    def asks_status(self) -> bool:
+        """Whether the exit code is part of what the statement asks for.
+
+        With the `main` given, the code comes from it, and there is nothing of
+        the person's own in it to forgive.
+        """
+        return self.has_main or bool(_ASKS_STATUS.search(self.statement))
 
 
 # ---------------------------------------------------------------------------
@@ -233,6 +254,24 @@ def leaks_work() -> bool:
         return bool(_LEAK.search(result.stderr))
 
 
+def _say_status(report: Report, got: int, expected: int) -> None:
+    """Notes down, once, an exit code nobody asked for: a pass says nothing
+    about it."""
+    if any(u.phase == "status" for u in report.unchecked):
+        return
+    report.leave_out(
+        "status",
+        L(f"o código de saída: o teu programa saiu com {got}",
+          f"the exit code: your program exited with {got}",
+          f"le code de sortie : ton programme est sorti avec {got}"),
+        L(f"o enunciado não diz qual deve ser; a referência sai com "
+          f"{expected}",
+          f"the statement does not say which one; the reference exits with "
+          f"{expected}",
+          f"l'énoncé ne dit pas lequel ; la référence sort avec {expected}"),
+    )
+
+
 class CRunner:
     """Evaluates a student's `.c`."""
 
@@ -329,7 +368,8 @@ class CRunner:
 
         corre_casos(report, self.exercise.cases,
                     lambda case, label: self._check_case(
-                        case, label, reference.binary, student.binary))
+                        case, label, reference.binary, student.binary,
+                        report))
 
         #: Only after passing: it is not worth running the sanitizer over code
         #: already known to give the wrong output.
@@ -366,7 +406,7 @@ class CRunner:
             return
         da_referencia = self._memory_titles(
             self.exercise.solution, root, "asan-ref")
-        reference_leaks = any(t.startswith("Memoria perdida")
+        reference_leaks = any(t.startswith(lost_memory())
                               for t in da_referencia)
         for achado in do_aluno:
             if achado.title in da_referencia:
@@ -601,7 +641,7 @@ class CRunner:
                       if not s.startswith("__"))
 
     def _check_case(
-        self, case: CCase, label: str, ref: Path, usr: Path
+        self, case: CCase, label: str, ref: Path, usr: Path, report: Report
     ) -> Finding | None:
         expected = self._execute(ref, case)
         if acabou_mal(expected):
@@ -623,6 +663,8 @@ class CRunner:
         finding = self._compare(case, label, expected, got)
         if finding is not None:
             finding = replace(finding, why=runner.com_talvez(finding.why, got))
+        elif "status" in case.compare and got.status != expected.status:
+            _say_status(report, got.status, expected.status)
         return finding
 
     def _stopped(
@@ -727,7 +769,8 @@ class CRunner:
                     "The statement asks for a specific message."),
                 evidence=comparacao(expected.stderr, got.stderr),
             )
-        if "status" in case.compare and got.status != expected.status:
+        if "status" in case.compare and got.status != expected.status \
+                and self.exercise.asks_status:
             return Finding(
                 severity=Severity.FAIL,
                 title=L(f"{label}: código de saída errado",
@@ -742,8 +785,10 @@ class CRunner:
 
     def _execute(self, binary: Path, case: CCase) -> runner.Result:
         script = binary.parent.parent / f"correr-{binary.parent.name}.sh"
-        quoted = " ".join(f'"{a}"' for a in case.args)
-        script.write_text(f'exec "{binary}" {quoted}\n')
+        #: Never by hand: between double quotes, a backtick or a `$` in an
+        #: argument was read by the shell, and the two sides failed alike.
+        script.write_text(
+            f"exec {shlex.join([str(binary), *case.args])}\n")
         argv, env = jail.build_command(script, binary.parent)
         return runner.run(
             argv,
@@ -759,7 +804,9 @@ class CRunner:
             texto = L("sem argumentos", "no arguments", "sans arguments")
         else:
             texto = L("argumentos: ", "arguments: ", "arguments : ") \
-                + " ".join(f'"{a}"' for a in case.args)
+                + " ".join(
+                    shlex.quote(a) if re.search(r'[`$"\\]', a) else f'"{a}"'
+                    for a in case.args)
         if case.stdin:
             #: Since the rank 03 to 05 exams started reading from input, the
             #: input is part of what you need to know to repeat the case by hand.

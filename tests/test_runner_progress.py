@@ -42,7 +42,7 @@ def test_segfault_e_identificado_como_sinal():
     res = runner.run(["sh", "-c", "kill -SEGV $$"])
     assert res.crashed
     assert res.signal_name == "SEGV"
-    assert "memoria invalida" in res.diagnosis
+    assert "memória inválida" in res.diagnosis
 
 
 def test_abort_e_identificado():
@@ -66,7 +66,7 @@ def test_timeout_termina_e_nao_deixa_orfao(tmp_path):
 
     res = runner.run(["sh", str(script)], timeout=1.0)
     assert res.timed_out
-    assert "loop infinito" in res.diagnosis
+    assert "ciclo infinito" in res.diagnosis
 
     import time
 

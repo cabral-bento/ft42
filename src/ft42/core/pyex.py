@@ -311,6 +311,33 @@ def portas_do_typing(source: str, permitidos: set[str]) -> set[str]:
 # ---------------------------------------------------------------------------
 
 
+#: How much of the input goes with a failure: five lines of an 80-column screen.
+_INPUT_SHOWN = 400
+
+
+def _with_input(finding: Finding, caso: PyCase) -> Finding:
+    """The finding, with what the case wrote on the stdin.
+
+    The title has its first line only, and with that nobody can run the case by
+    hand. With two outputs to compare it goes before them, as in C; without
+    them, after what to do, because the screen reads a traceback by its first
+    and last lines.
+    """
+    if not caso.stdin:
+        return finding
+    a_mais = len(caso.stdin) - _INPUT_SHOWN
+    texto = L("entrada: ", "input: ", "entrée : ") \
+        + repr(caso.stdin[:_INPUT_SHOWN])
+    if a_mais > 0:
+        texto += L(f"… e mais {a_mais} caracteres",
+                   f"… and {a_mais} more characters",
+                   f"… et {a_mais} caractères de plus")
+    if "--- obtido:" in finding.evidence:
+        return replace(finding, evidence=f"{texto}\n{finding.evidence}")
+    return replace(finding, fix=f"{finding.fix} "
+                   f"{texto[0].upper()}{texto[1:]}")
+
+
 class PyRunner:
     """Evaluates an answer against the reference solution."""
 
@@ -448,19 +475,19 @@ class PyRunner:
             obtido = self._run(answer, caso, work)
             parou = self._parou(esperado, obtido, caso)
             if parou is not None:
-                report.add(parou)
+                report.add(_with_input(parou, caso))
                 return report
 
             divergencia = self._diff(esperado, obtido)
             if divergencia and self._rebentou(obtido) \
                     and not self._rebentou(esperado):
                 achado = self._excepcao(obtido, caso)
-                report.add(replace(
-                    achado, why=runner.com_talvez(achado.why, obtido)))
+                report.add(_with_input(replace(
+                    achado, why=runner.com_talvez(achado.why, obtido)), caso))
                 return report
             if divergencia:
                 titulo, porque, prova = divergencia
-                report.add(Finding(
+                report.add(_with_input(Finding(
                     severity=Severity.FAIL,
                     title=f"{titulo}: {caso.label()}",
                     why=runner.com_talvez(porque, obtido),
@@ -469,7 +496,7 @@ class PyRunner:
                         "Run your file by hand with these arguments and compare line by "
                         "line."),
                     evidence=prova,
-                ))
+                ), caso))
                 return report
             passados += 1
 
@@ -571,15 +598,6 @@ class PyRunner:
     @staticmethod
     def _parou(esperado: runner.Result, obtido: runner.Result,
                caso: PyCase) -> Finding | None:
-        tempo = Dito(
-            L(f"Não terminou: {caso.label()}",
-              f"It did not finish: {caso.label()}"),
-            L("Confirma que a variável do ciclo muda em todos os caminhos.",
-              "Check that the loop variable changes on every path."),
-            L("Um ciclo infinito, ou um `input()` à espera de entrada que não "
-              "existe.",
-              "An infinite loop, or an `input()` waiting for input that does "
-              "not exist."))
         return porque_parou(
             esperado, obtido,
             espaco=Dito(
@@ -587,8 +605,31 @@ class PyRunner:
                   f"Over the space limit: {caso.label()}",
                   f"Limite d'espace dépassée : {caso.label()}"),
                 evidence=obtido.stderr[-600:]),
-            tempo=tempo,
-            sinal=tempo,
+            tempo=Dito(
+                L(f"Não terminou: {caso.label()}",
+                  f"It did not finish: {caso.label()}"),
+                L("Confirma que a variável do ciclo muda em todos os "
+                  "caminhos.",
+                  "Check that the loop variable changes on every path."),
+                L("Um ciclo infinito, ou um `input()` à espera de entrada que "
+                  "não existe.",
+                  "An infinite loop, or an `input()` waiting for input that "
+                  "does not exist.")),
+            #: It is not a loop: «it did not finish» sent people looking for
+            #: one in a recursion without end.
+            sinal=Dito(
+                L(f"O programa foi terminado por SIG{obtido.signal_name}: "
+                  f"{caso.label()}",
+                  f"The program was killed by SIG{obtido.signal_name}: "
+                  f"{caso.label()}",
+                  f"Le programme a été arrêté par SIG{obtido.signal_name} : "
+                  f"{caso.label()}"),
+                L("Procura uma recursão sem caso de paragem, ou um sinal que "
+                  "o teu código envia a si próprio.",
+                  "Look for a recursion with no stopping case, or a signal "
+                  "your code sends to itself.",
+                  "Cherche une récursion sans cas d'arrêt, ou un signal que "
+                  "ton code s'envoie à lui-même.")),
             escrita=Dito(
                 L(f"Não para de escrever: {caso.label()}",
                   f"It never stops writing: {caso.label()}",

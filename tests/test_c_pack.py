@@ -522,7 +522,7 @@ def test_o_sanitizer_so_corre_depois_de_os_casos_passarem(pack):
     )
     assert not report.ok
     assert "saída diferente" in report.findings[0].title
-    assert not any("memoria" in f.title.lower() for f in report.findings)
+    assert not any("memória" in f.title.lower() for f in report.findings)
 
 
 def test_a_passagem_do_sanitizer_existe():

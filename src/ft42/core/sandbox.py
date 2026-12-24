@@ -74,7 +74,7 @@ class Sandbox:
     @property
     def root(self) -> Path:
         if self._root is None:
-            raise RuntimeError(L("a sandbox ainda nao foi criada; usa `with`",
+            raise RuntimeError(L("a sandbox ainda não foi criada; usa `with`",
                 "the sandbox has not been created yet; use `with`"))
         return self._root
 

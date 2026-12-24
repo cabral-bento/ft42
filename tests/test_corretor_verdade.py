@@ -582,7 +582,7 @@ def test_as_fugas_contam_onde_o_exercicio_as_pede():
     report = _c(SUJO, leaks_fail=True)
     assert not report.resolvido
     assert "10 bytes" in report.findings[0].title
-    assert "nunca e libertada" in report.findings[0].why
+    assert "nunca é libertada" in report.findings[0].why
     assert _c(LIMPO, leaks_fail=True).findings == []
 
 

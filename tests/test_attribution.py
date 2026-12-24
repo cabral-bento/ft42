@@ -267,7 +267,7 @@ def test_uma_fuga_e_um_acesso_invalido_nao_se_corrigem_igual():
         "    #1 0x2 in ft_split /tmp/aluno/a.c:9\n"
         "    #2 0x3 in ajuda /tmp/aluno/b.c:4\n"
     )
-    assert "nunca e libertada" in fuga.why
+    assert "nunca é libertada" in fuga.why
     assert "free" in fuga.fix
 
     erro = _um(
@@ -304,7 +304,7 @@ def test_um_erro_desconhecido_nao_inventa_explicacao():
         "==1==ERROR: AddressSanitizer: algo-que-nao-conheco on address 0x1\n"
         "    #0 0x1 in f /tmp/aluno/a.c:9\n"
     )
-    assert "nao lhe pertence" in achado.why
+    assert "não lhe pertence" in achado.why
 
 
 def test_o_harness_distingue_fuga_de_erro_na_mensagem():
@@ -315,11 +315,11 @@ def test_o_harness_distingue_fuga_de_erro_na_mensagem():
     )
     #: "Esta fuga" and "Este erro": the gender agrees. A text that does not read
     #: well loses the reader's trust, which is what this module exists to win.
-    assert "Esta fuga vem do codigo de teste" in fuga.why
+    assert "Esta fuga vem do código de teste" in fuga.why
     assert "Este fuga" not in fuga.why
 
     erro = _um(
         "==1==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x1\n"
         "    #0 0x1 in teste /tmp/harness/t.c:9\n"
     )
-    assert "Este erro vem do codigo de teste" in erro.why
+    assert "Este erro vem do código de teste" in erro.why

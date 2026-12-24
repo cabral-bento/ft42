@@ -145,19 +145,19 @@ class Result:
                      f"It wrote more than {LIMITE_SAIDA // 2**20} MiB and was "
                      "stopped. Usually an infinite loop that prints.")
         if self.timed_out:
-            return L("Nao terminou dentro do tempo limite. Normalmente e um loop infinito.",
+            return L("Não terminou dentro do tempo limite. Normalmente é um ciclo infinito.",
                 "It did not finish within the time limit. Usually an infinite loop.")
         if self.encheu:
             return sobre_o_espaco()[0]
         if self.signal_name == "SEGV":
-            return L("Segmentation fault: acesso a memoria invalida.",
+            return L("Segmentation fault: acesso a memória inválida.",
                 "Segmentation fault: access to invalid memory.",
                 "Segmentation fault : accès à une mémoire invalide.")
         if self.signal_name == "ABRT":
-            return L("Abort: tipicamente um free() invalido, double free, ou assert.",
+            return L("Abort: tipicamente um free() inválido, double free, ou assert.",
                 "Abort: typically an invalid free(), a double free, or an assert.")
         if self.signal_name == "FPE":
-            return L("Erro aritmetico: divisao por zero?",
+            return L("Erro aritmético: divisão por zero?",
                 "Arithmetic error: division by zero?")
         if self.signal_name == "BUS":
             return L("Bus error: acesso desalinhado.",

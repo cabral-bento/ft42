@@ -88,7 +88,7 @@ class Finding:
 
     def __post_init__(self) -> None:
         if not self.title:
-            raise ValueError(L("um Finding precisa de titulo",
+            raise ValueError(L("um Finding precisa de título",
                 "a Finding needs a title"))
 
     @property

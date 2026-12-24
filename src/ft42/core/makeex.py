@@ -443,11 +443,14 @@ class MakeRunner:
         student: list[StepResult],
     ) -> Finding | None:
         emptied: set[str] = set()
+        extra = _Dependencies(reference)
         for step, (want, got) in enumerate(zip(reference, student), start=1):
             where = L(f"{label}, passo {step} (`{got.command}`)",
                       f"{label}, step {step} (`{got.command}`)",
                       f"{label}, étape {step} (`{got.command}`)")
-            finding = self._compare_step(case, where, want, got, emptied)
+            got = extra.without(got)
+            finding = self._compare_step(case, where, want, got, emptied) \
+                or extra.left_behind(case, where, step, got)
             if finding is not None and got.sem_espaco and got.signal is None:
                 #: It went on after that: what failed is still what failed.
                 finding = replace(finding, why=(
@@ -651,6 +654,69 @@ def _same_reason(want: StepResult, got: StepResult, statement: str) -> bool:
         and set(got.motivo) <= set(want.motivo)
 
 
+class _Dependencies:
+    """The `.d` files the answer makes and the reference does not.
+
+    `-MMD` writes them beside the objects. It is good practice, and an exercise
+    that does not ask for it does not forbid it either: they are taken out of
+    what a step did. Where the reference also makes them, they are what the
+    exercise is about, and nothing is taken out.
+    """
+
+    def __init__(self, reference: list[StepResult]) -> None:
+        made = {p for s in reference for p in s.created + s.changed}
+        self.asked = any(p.endswith(".d") for p in made)
+        self.known = made
+        self.there: set[str] = set()
+        #: `clean` may leave them for `fclean`: only the last one counts. Other
+        #: rules also remove, as `uninstall`, and the objects are not theirs.
+        self.last_clean = max(
+            (i for i, s in enumerate(reference, start=1)
+             if s.removed and "clean" in s.command
+             and _RUNS_MAKE.search(s.command)), default=0)
+
+    def without(self, got: StepResult) -> StepResult:
+        if self.asked:
+            return got
+        new = {p for p in got.created
+               if p.endswith(".d") and p not in self.known}
+        #: And a folder that only exists to keep them.
+        for path in sorted(set(got.created) - self.known - new, reverse=True):
+            inside = [p for p in got.created if p.startswith(path + "/")]
+            if inside and all(p in new for p in inside):
+                new.add(path)
+        known = self.there | new
+        self.there = known - set(got.removed)
+        return replace(
+            got,
+            created=tuple(p for p in got.created if p not in known),
+            changed=tuple(p for p in got.changed if p not in known),
+            removed=tuple(p for p in got.removed if p not in known))
+
+    def left_behind(self, case: MakeCase, where: str, step: int,
+                    got: StepResult) -> Finding | None:
+        left = sorted(p for p in self.there if p.endswith(".d"))
+        if not left or step != self.last_clean or "effect" not in case.compare:
+            return None
+        names = ", ".join(left)
+        return Finding(
+            severity=Severity.FAIL,
+            title=L(f"{where}: os `.d` ficaram por apagar",
+                    f"{where}: the `.d` files were not removed",
+                    f"{where} : les `.d` n'ont pas été supprimés"),
+            why=L(f"As regras de limpeza deixaram: {names}.",
+                  f"The clean rules left: {names}.",
+                  f"Les règles de nettoyage ont laissé : {names}."),
+            fix=L("Podes criá-los (`-MMD`), mas então o `clean` tem de os "
+                  "apagar com os objetos: `$(OBJS:.o=.d)`.",
+                  "You may create them (`-MMD`), but then `clean` has to "
+                  "remove them with the objects: `$(OBJS:.o=.d)`.",
+                  "Tu peux les créer (`-MMD`), mais alors `clean` doit les "
+                  "supprimer avec les objets : `$(OBJS:.o=.d)`."),
+            evidence=got.saida,
+        )
+
+
 def _without_empty_folders(want: StepResult, got: StepResult,
                            emptied: set[str]) -> tuple[StepResult, set[str]]:
     """The step, without the folders that only differ in having been left empty.
@@ -807,11 +873,30 @@ def _command_failed(want: StepResult, got: StepResult) -> tuple[str, str, str]:
             look)
 
 
+#: «make: 'clean' is up to date.»
+_UP_TO_DATE = re.compile(
+    r"^make(?:\[\d+\])?: [`'‘]([^'’]+)['’] is up to date", re.MULTILINE)
+
+
+def _hidden_by_a_file(want: StepResult, got: StepResult) -> str:
+    """The rule that did not run because a file has its name, if there is one.
+
+    A name the reference builds is not one: there the file is the target.
+    """
+    return next((name for name in _UP_TO_DATE.findall(got.stdout)
+                 if name not in want.created + want.changed), "") \
+        if got.touched_nothing and not want.touched_nothing else ""
+
+
 def _headline(want: StepResult, got: StepResult) -> str:
     """A title that says right away what the problem is, instead of 'different effect'."""
     if want.touched_nothing and not got.touched_nothing:
         return L("refez trabalho que já estava feito (relink)",
             "redid work that was already done (relink)")
+    if name := _hidden_by_a_file(want, got):
+        return L(f"a regra `{name}` não correu",
+                 f"the rule `{name}` did not run",
+                 f"la règle `{name}` ne s'est pas exécutée")
     if got.touched_nothing and not want.touched_nothing:
         return L("não fez nada quando devia ter construído",
             "did nothing when it should have built")
@@ -839,6 +924,17 @@ def _advice(want: StepResult, got: StepResult) -> str:
                 "a dependency is missing: the target must depend on the files it "
                 "is made from, so make can compare the dates.")
         )
+    if name := _hidden_by_a_file(want, got):
+        return L(
+            f"Há na pasta um ficheiro chamado `{name}`, e o make julga que ele "
+            f"é o alvo e que já está feito. Junta-o ao `.PHONY`: "
+            f"`.PHONY: {name}`.",
+            f"There is a file called `{name}` in the folder, and make takes it "
+            f"for the target, already done. Add it to `.PHONY`: "
+            f"`.PHONY: {name}`.",
+            f"Il y a dans le dossier un fichier appelé `{name}`, et make le "
+            f"prend pour la cible, déjà faite. Ajoute-le à `.PHONY` : "
+            f"`.PHONY: {name}`.")
     if got.touched_nothing and not want.touched_nothing:
         if want.changed and not want.created:
             # The reference **rebuilt** something and the student did not: the

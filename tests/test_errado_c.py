@@ -486,7 +486,7 @@ def test_a_errada_chumba_pela_saida(nome, _o_que, codigo):
 def test_a_errada_chumba_pela_fuga(nome, _o_que, codigo):
     report = CRunner(PACK[nome]).check(codigo)
     assert not report.resolvido
-    assert "Memoria perdida" in report.findings[0].title, _porque(report)
+    assert "Memória perdida" in report.findings[0].title, _porque(report)
 
 
 @pytest.mark.parametrize("nome,_o_que,codigo", CERTAS, ids=_ids(CERTAS))

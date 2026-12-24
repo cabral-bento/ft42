@@ -308,47 +308,52 @@ class Attributor:
 
 #: What each ASan error means, instead of repeating its name. They are the ones
 #: that actually appear when evaluating 42 code.
+def lost_memory() -> str:
+    """How the title of a leak starts. `cex` finds the leaks by it."""
+    return L("Memória perdida", "Lost memory", "Mémoire perdue")
+
+
 _PORQUE_DO_ERRO = {
     "heap-buffer-overflow":
-        ("Leste ou escreveste fora do bloco que o malloc te deu. Quase sempre e "
+        ("Leste ou escreveste fora do bloco que o malloc te deu. Quase sempre é "
         "um byte: o `+ 1` do terminador que falta no tamanho.",
             "You read or wrote outside the block malloc gave you. It is almost "
             "always one byte: the `+ 1` for the terminator missing from the size."),
     "stack-buffer-overflow":
-        ("Leste ou escreveste fora de um array local. O indice passou do "
+        ("Leste ou escreveste fora de um array local. O índice passou do "
         "tamanho declarado.",
             "You read or wrote outside a local array. The index went past the "
             "declared size."),
     "global-buffer-overflow":
-        ("Leste ou escreveste fora de uma variavel global ou de uma string "
+        ("Leste ou escreveste fora de uma variável global ou de uma string "
         "literal.",
             "You read or wrote outside a global variable or a string literal."),
     "heap-use-after-free":
-        ("Usaste memoria depois do free. O ponteiro continua a ter o endereco, "
-        "mas a memoria ja nao e tua: poe-o a NULL depois de libertar.",
+        ("Usaste memória depois do free. O ponteiro continua a ter o endereço, "
+        "mas a memória já não é tua: põe-o a NULL depois de libertar.",
             "You used memory after free. The pointer still holds the address, "
             "but the memory is no longer yours: set it to NULL after freeing."),
     "double-free":
-        ("Libertaste o mesmo bloco duas vezes. Poe o ponteiro a NULL depois do "
-        "free: o `free(NULL)` e seguro e nao faz nada.",
+        ("Libertaste o mesmo bloco duas vezes. Põe o ponteiro a NULL depois do "
+        "free: o `free(NULL)` é seguro e não faz nada.",
             "You freed the same block twice. Set the pointer to NULL after the "
             "free: `free(NULL)` is safe and does nothing."),
     "attempting-free-on-address-which-was-not-malloc":
-        ("Libertaste algo que nao veio do malloc -- um array local, ou um "
-        "ponteiro que ja andou.",
+        ("Libertaste algo que não veio do malloc -- um array local, ou um "
+        "ponteiro que já andou.",
             "You freed something that did not come from malloc -- a local array, "
             "or a pointer that has already moved."),
     "SEGV":
-        ("Seguiste um ponteiro invalido, quase sempre NULL. Verifica antes de "
+        ("Seguiste um ponteiro inválido, quase sempre NULL. Verifica antes de "
         "usar: `if (!s) return (NULL);`",
             "You followed an invalid pointer, almost always NULL. Check before "
             "using it: `if (!s) return (NULL);`"),
     "stack-overflow":
-        ("A pilha encheu. Normalmente e recursao sem caso de parada.",
+        ("A pilha encheu. Normalmente é recursão sem caso de parada.",
             "The stack filled up. Usually recursion with no stopping case."),
     "signed-integer-overflow":
-        ("Uma soma ou multiplicacao passou do limite do tipo. Em C com tipos "
-        "com sinal isso e comportamento indefinido, nao da a volta.",
+        ("Uma soma ou multiplicação passou do limite do tipo. Em C com tipos "
+        "com sinal isso é comportamento indefinido, não dá a volta.",
             "A sum or product went past the type's limit. In C, with signed "
             "types, that is undefined behaviour, it does not wrap around."),
 }
@@ -399,12 +404,11 @@ def findings_from_memory_output(
         if leak:
             nbytes = leak.group("bytes")
             kind = leak.group("kind").lower()
-            title = f"Memoria perdida: {nbytes} bytes ({kind})"
+            title = f"{lost_memory()}: {nbytes} bytes ({kind})"
             severity = Severity.LEAK
         else:
             kind = error.group("kind")
-            title = L(f"Erro de memoria: {kind}",
-                f"Memory error: {kind}")
+            title = L(f"Erro de memória: {kind}", f"Memory error: {kind}")
             severity = Severity.LEAK
 
         key = (title, frame.file if frame else "", fault)
@@ -417,11 +421,11 @@ def findings_from_memory_output(
         #: is a free" to someone with a buffer overflow.
         if fault is Fault.STUDENT:
             if leak:
-                why = L("Alocaste memoria que nunca e libertada.",
+                why = L("Alocaste memória que nunca é libertada.",
                     "You allocated memory that is never freed.")
                 fix = (
                     L("Procura o malloc/calloc correspondente e garante um free "
-                    "em todos os caminhos de saida, incluindo os de erro: e "
+                    "em todos os caminhos de saída, incluindo os de erro: é "
                     "o `return (NULL)` do meio que se esquece.",
                         "Find the matching malloc/calloc and make sure there is a free on "
                         "every exit path, including the error ones: it is the "
@@ -430,13 +434,13 @@ def findings_from_memory_output(
             else:
                 porque = _PORQUE_DO_ERRO.get(kind)
                 why = (L(*porque) if porque else
-                       L("O programa acede a memoria que nao lhe pertence.",
+                       L("O programa acede a memória que não lhe pertence.",
                          "The program touches memory that does not belong "
                          "to it."))
                 fix = (
                     L("A stack trace diz a linha. Confirma os limites do ciclo e "
                     "o tamanho que pediste ao malloc -- o `+ 1` do terminador "
-                    "e o que falta mais vezes.",
+                    "é o que falta mais vezes.",
                         "The stack trace gives the line. Check the loop bounds and the "
                         "size you asked malloc for -- the `+ 1` for the terminator is what "
                         "is missing most often.")
@@ -446,23 +450,24 @@ def findings_from_memory_output(
             #: out as "Este fuga" -- and text that does not read well loses the
             #: trust of whoever reads it, which is precisely what this module
             #: exists to earn.
-            o_que = "Esta fuga" if leak else "Este erro"
+            o_que = (L("Esta fuga", "This leak") if leak
+                     else L("Este erro", "This error"))
             why = (
-                L(f"{o_que} vem do codigo de teste, nao do teu. Medimos este "
-                "caso real: o harness do war-machine faz malloc(15) no proprio "
+                L(f"{o_que} vem do código de teste, não do teu. Medimos este "
+                "caso real: o harness do war-machine faz malloc(15) no próprio "
                 "main.c e nunca liberta.",
                     f"{o_que} comes from the test code, not yours. We measured this "
                     "real case: the war-machine harness does malloc(15) in its own "
                     "main.c and never frees it.")
             )
-            fix = L("Ignora este achado. O teu codigo nao foi posto em causa por aqui.",
+            fix = L("Ignora este achado. O teu código não foi posto em causa por aqui.",
                 "Ignore this finding. Your code was not called into question here.")
         else:
             why = (
-                L("Nao foi possivel determinar a origem desta fuga.",
+                L("Não foi possível determinar a origem desta fuga.",
                     "The origin of this leak could not be determined.")
                 if leak else
-                L("Nao foi possivel determinar a origem deste erro.",
+                L("Não foi possível determinar a origem deste erro.",
                     "The origin of this error could not be determined.")
             )
             fix = "A stack trace completa esta na evidencia deste achado."
@@ -511,8 +516,8 @@ def _indefinidos(text: str, attributor: Attributor) -> list[Finding]:
                     f"Undefined behaviour: {tipo}"),
             fault=fault,
             why=(L(*porque) if porque else
-                 L("O C nao define o que acontece aqui: o programa funciona "
-                   "nesta maquina por acaso, e o compilador pode fazer outra "
+                 L("O C não define o que acontece aqui: o programa funciona "
+                   "nesta máquina por acaso, e o compilador pode fazer outra "
                    "coisa noutra.",
                    "C does not define what happens here: the program works "
                    "on this machine by chance, and the compiler may do "
