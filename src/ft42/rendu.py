@@ -1920,7 +1920,6 @@ def vigia(corrida: _Corrida, pausa: float = 1.0,
 def cmd_rendu(ctx, args) -> int:
     """`ft42 drill`. With `--grade`, 1 is «it failed»: what the system did not
     let ft42 read or write is 2, as when there is nothing to grade."""
-    ctx.message = ""
     try:
         return _drill(ctx, args)
     except OSError as erro:

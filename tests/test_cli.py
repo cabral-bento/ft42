@@ -153,6 +153,132 @@ def test_reset_de_exercicio_inexistente(db, capsys):
     assert "não encontrei" in capsys.readouterr().out
 
 
+TRES = ("shell/001", "make/001", "python/001")
+PERGUNTA = {
+    ("pt", 3): "Apagar as 3 tentativas de make/001? Não dá para voltar atrás. "
+               "y apaga, enter deixa ficar:",
+    ("en", 3): "Erase the 3 attempts at make/001? This cannot be undone. "
+               "y erases, enter keeps them:",
+    ("fr", 3): "Effacer les 3 tentatives de make/001 ? C'est irréversible. "
+               "y efface, entrée les garde :",
+    ("pt", 1): "Apagar a tentativa de make/001? Não dá para voltar atrás. "
+               "y apaga, enter deixa ficar:",
+    ("en", 1): "Erase the attempt at make/001? This cannot be undone. "
+               "y erases, enter keeps it:",
+    ("fr", 1): "Effacer la tentative de make/001 ? C'est irréversible. "
+               "y efface, entrée la garde :",
+}
+VARIOS = {
+    "pt": "Há mais de um exercício 001: shell/001, make/001, python/001. Não "
+          "apaguei nada. Escreve qual: ft42 reset make/001",
+    "en": "There is more than one exercise 001: shell/001, make/001, "
+          "python/001. I erased nothing. Say which: ft42 reset make/001",
+    "fr": "Il y a plusieurs exercices 001 : shell/001, make/001, python/001. "
+          "Je n'ai rien effacé. Précise lequel : ft42 reset make/001",
+}
+NADA = {"pt": "Não apaguei nada.", "en": "I erased nothing.",
+        "fr": "Je n'ai rien effacé."}
+SEM_HISTORICO = {"pt": "make/001 ainda não tem tentativas.",
+                 "en": "make/001 has no attempts yet.",
+                 "fr": "make/001 n'a pas encore de tentatives."}
+
+
+def _tenta(db: Path, vezes: int = 3) -> None:
+    from ft42.core.progress import Progress
+
+    with Progress(db) as progress:
+        for ident in TRES * vezes:
+            progress.record(ident, passed=False, seconds=1)
+
+
+def _contas(db: Path) -> list[int]:
+    from ft42.core.progress import Progress
+
+    with Progress(db) as progress:
+        return [progress.stats(i).attempts for i in TRES]
+
+
+def _reset(db: Path, qual: str, entrada, *antes: str, lang: str = "pt"):
+    """In a process: what is read from a closed or silent input is the point."""
+    import subprocess
+
+    return subprocess.run(
+        [sys.executable, ROOT / "bin" / "ft42", "--db", db, "--no-color",
+         "--lang", lang, *antes, "reset", qual],
+        capture_output=True, text=True, timeout=30,
+        **({"input": entrada} if isinstance(entrada, str)
+           else {"stdin": entrada}))
+
+
+@pytest.mark.parametrize("lang", VARIOS)
+def test_reset_de_um_numero_de_varios_trilhos_nao_apaga(db, lang):
+    _tenta(db)
+    for numero in ("001", "1"):
+        r = _reset(db, numero, "y\n", lang=lang)
+        assert r.returncode == 1
+        assert " ".join(r.stdout.split()) == VARIOS[lang]
+    assert _contas(db) == [3, 3, 3]
+
+
+@pytest.mark.parametrize("lang, vezes", PERGUNTA)
+def test_reset_pergunta_e_so_y_apaga(db, lang, vezes):
+    _tenta(db, vezes)
+    todas = ("\n", "", "n\n", "yes\n", "s\n")
+    for resposta in todas if (lang, vezes) == ("pt", 3) else todas[:1]:
+        r = _reset(db, "make/001", resposta, lang=lang)
+        assert r.returncode == 1, resposta
+        dito = " ".join(r.stdout.split())
+        assert dito == f"{PERGUNTA[lang, vezes]} {NADA[lang]}"
+    assert _contas(db) == [vezes] * 3
+    assert _reset(db, "make/001", "y\n", lang=lang).returncode == 0
+    assert _contas(db) == [vezes, 0, vezes]
+    r = _reset(db, "make/001", "y\n", lang=lang)
+    assert (r.returncode, r.stdout.strip()) == (0, SEM_HISTORICO[lang])
+
+
+@pytest.mark.parametrize("antes", [(), ("--ci",)])
+def test_reset_nao_espera_por_quem_nao_esta(db, antes):
+    """An input that stays open and says nothing, as in a CI job."""
+    import os
+
+    _tenta(db)
+    le, escreve = os.pipe()
+    try:
+        r = _reset(db, "make/001", le, *antes)
+    finally:
+        os.close(le)
+        os.close(escreve)
+    assert r.returncode == 1 and "Não apaguei nada." in r.stdout
+    assert _contas(db) == [3, 3, 3]
+
+
+@pytest.mark.parametrize("cols", [40, 80])
+def test_reset_num_terminal(db, tmp_path, cols):
+    """Enter, Ctrl-C and Ctrl-D keep them, and `--ci` does not even wait."""
+    from terminal24 import ft42
+
+    def corre(resposta, *antes):
+        with ft42("--db", db, "--lang", "pt", *antes, "reset", "make/001",
+                  home=tmp_path, cols=cols) as s:
+            if resposta is not None:
+                s.le(lambda vt: vt.linha_do_cursor().endswith("ficar:"))
+                visto = " ".join(" ".join(s.vt.linhas()).split())
+                assert visto == PERGUNTA["pt", 3], "a word cut in two"
+                s.envia(resposta)
+            while s.le(lambda vt: False):
+                pass
+            return s.fecha(), " ".join(s.bruto.split())
+
+    _tenta(db)
+    nao = [("\r", ()), ("\x03", ()), ("\x04", ()), (None, ("--ci",))]
+    for resposta, antes in nao if cols == 80 else nao[:1]:
+        codigo, dito = corre(resposta, *antes)
+        assert codigo == 1 and dito.endswith("Não apaguei nada."), dito
+    assert _contas(db) == [3, 3, 3]
+    assert corre("y\r")[0] == 0
+    assert _contas(db) == [3, 0, 3]
+
+
 def test_shell_com_exercicio_inexistente(db, capsys):
     assert run(db, "shell", "999") == 1
     assert "não encontrei" in capsys.readouterr().out

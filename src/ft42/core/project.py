@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import norma, repositorio, runner
+from .ferramentas import comando
 from .idioma import L
 from .norma import como_instalar, linha_do_erro, nao_instalado
 from .sandbox import Sandbox
@@ -1431,10 +1432,10 @@ def check_memory(ctx: Context) -> bool | None:
                 "máquina: falta a biblioteca de runtime do sanitizer.",
                 "`-fsanitize=address` does not produce a binary that runs on this "
                 "machine: the sanitizer runtime library is missing."),
-            fix=L("`sudo apt install libasan8` (ou o pacote equivalente do teu "
+            fix=L(f"`{comando(['sanitizer'])}` (ou o pacote equivalente do teu "
                 "sistema). Até lá, **este relatório não diz nada sobre fugas** "
                 "— o silêncio aqui não é um passe.",
-                "`sudo apt install libasan8` (or your system's equivalent "
+                f"`{comando(['sanitizer'])}` (or your system's equivalent "
                 "package). Until then, **this report says nothing about leaks** "
                 "— silence here is not a pass."),
         ))

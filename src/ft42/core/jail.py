@@ -30,6 +30,7 @@ network stay as open as before.
 
 from __future__ import annotations
 
+from .ferramentas import comando
 from .idioma import L
 
 import ast
@@ -553,12 +554,13 @@ def _how_to_isolate() -> str:
                  "`bubblewrap` est installé mais ne peut pas isoler sur ce "
                  "système : `ft42 doctor` dit pourquoi. Une fois qu'il "
                  "fonctionne, la réponse tourne isolée et est évaluée.")
-    return L("Instala o `bubblewrap` (`sudo apt install bubblewrap`) e "
+    instala = comando(["bwrap"])
+    return L(f"Instala o `bubblewrap` (`{instala}`) e "
              "submete outra vez: com ele a resposta corre isolada e é "
              "avaliada.",
-             "Install `bubblewrap` (`sudo apt install bubblewrap`) and submit "
+             f"Install `bubblewrap` (`{instala}`) and submit "
              "again: with it the answer runs isolated and is evaluated.",
-             "Installe `bubblewrap` (`sudo apt install bubblewrap`) et soumets "
+             f"Installe `bubblewrap` (`{instala}`) et soumets "
              "à nouveau : avec lui la réponse tourne isolée et est évaluée.")
 
 
@@ -968,9 +970,10 @@ def describe() -> str:
                 "`kernel.apparmor_restrict_unprivileged_userns` and the "
                 "`bwrap-userns-restrict` profile.")
         )
+    instala = comando(["bwrap"])
     return (
         L("execução NÃO isolada: instala o `bubblewrap` "
-        "(`sudo apt install bubblewrap`) para o ft42 proteger o teu sistema",
+        f"(`{instala}`) para o ft42 proteger o teu sistema",
             "execution NOT isolated: install `bubblewrap` "
-            "(`sudo apt install bubblewrap`) so ft42 can protect your system")
+            f"(`{instala}`) so ft42 can protect your system")
     )

@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from itertools import zip_longest
 from pathlib import Path
 
-from . import cena, jail, runner
+from . import cena, ferramentas, jail, runner
 from .corretor import Dito, nao_avaliada, porque_parou, primeira_diferenca
 from .idioma import L
 from .verdict import CHAMADA, Fault, Finding, Severity, comparacao
@@ -47,14 +47,6 @@ _GUIAO = re.compile(r"(?<![\w./])\.{1,2}/([\w-]+(?:\.[\w-]+)*)")
 #: whose machine it is. Set in the child: in this process it is shared.
 UMASK = 0o022
 COM_UMASK = ("/bin/sh", "-c", f'umask {UMASK:03o}; exec "$@"', "sh")
-
-#: Where Debian and Ubuntu keep the ones whose package has another name.
-_PACOTES = {
-    "ss": "iproute2", "ip": "iproute2", "sfdisk": "fdisk",
-    "dumpe2fs": "e2fsprogs", "debugfs": "e2fsprogs", "mkfs.ext4": "e2fsprogs",
-    "ps": "procps", "pkill": "procps", "pgrep": "procps", "fuser": "psmisc",
-    "python3": "python3", "cc": "build-essential", "ar": "binutils",
-}
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,7 +125,7 @@ def falta(precisa: Iterable[str], com_cena: bool) -> Finding | None:
     if not faltam:
         return None
     nomes = ", ".join(f"`{p}`" for p in dict.fromkeys(faltam))
-    pacotes = " ".join(dict.fromkeys(_PACOTES.get(p, p) for p in faltam))
+    instala = ferramentas.comando(faltam)
     return Finding(
         severity=Severity.BLOCKER,
         title=L(f"Resposta não avaliada: falta {nomes}",
@@ -147,11 +139,11 @@ def falta(precisa: Iterable[str], com_cena: bool) -> Finding | None:
               "Ce n'est pas un échec. Cet exercice utilise un programme absent "
               "de cette machine."),
         fix=L(f"Instala-o e submete outra vez. No Ubuntu e no Debian: "
-              f"`sudo apt install {pacotes}`.",
+              f"`{instala}`.",
               f"Install it and submit again. On Ubuntu and Debian: "
-              f"`sudo apt install {pacotes}`.",
+              f"`{instala}`.",
               f"Installe-le et soumets à nouveau. Sur Ubuntu et Debian : "
-              f"`sudo apt install {pacotes}`."),
+              f"`{instala}`."),
     )
 
 

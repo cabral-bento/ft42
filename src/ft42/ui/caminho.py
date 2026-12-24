@@ -127,9 +127,15 @@ class ProjetoCaminho(nav.Base):
     def __init__(self, projeto) -> None:
         self.projeto = projeto
         self.crumb = projeto.nome.lower()
+        self.vazio = False
+
+    def entra(self, ctx):
+        self.vazio = ctx.caminho(self.projeto).vazio
+        return nav.STAY
 
     def extra_keys(self):
-        teclas = [keys.Key("", keys.Act.DEFAULT, "tecla.caminho")]
+        teclas = [] if self.vazio else [
+            keys.Key("", keys.Act.DEFAULT, "tecla.caminho")]
         if self.projeto.contrato:
             teclas.append(keys.tecla(Act.TEST, "tecla.como_testar"))
         return tuple(teclas)
@@ -185,6 +191,9 @@ class ProjetoCaminho(nav.Base):
                         + ", ".join(f"`{c}`" for c in plano.desconhecidos),
                         indent="  ")
         canvas.blank()
+        if plano.vazio:
+            canvas.text(ctx.t("percurso.vazio"), indent="  ")
+            return
         feitos = plano.resolvidos(ctx.progress)
         canvas.segments([
             f"{ctx.t('percurso.caminho')}: "
@@ -211,6 +220,8 @@ class ProjetoCaminho(nav.Base):
                 return nav.push(abre(ctx, seguinte, filas=ctx.filas_do(plano)))
             return nav.stay(ctx.t("msg.sem_material", nome=etapa.nome))
         if action is keys.Act.DEFAULT:
+            if plano.vazio:
+                return nav.stay(ctx.t("percurso.vazio"))
             seguinte = ctx.no_projeto(plano)
             if seguinte is None:
                 return nav.stay(ctx.t("msg.tudo_feito"))

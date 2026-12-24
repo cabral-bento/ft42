@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import contextlib
 import re
+import tempfile
 import time
+from pathlib import Path
 
 import pytest
 
@@ -343,3 +345,85 @@ def test_a_ajuda_nao_fala_do_ponto(abre_ctx):
         assert re.search("edit|édit", texto)
         assert not re.search(r"sozinho|alone|seul sur", texto)
         assert not hasattr(screens, "END")
+
+
+# ===========================================================================
+#  A project with nothing to train yet
+# ===========================================================================
+
+VAZIO = {
+    "pt": "O ft42 ainda não tem exercícios nem páginas para este projeto.",
+    "en": "ft42 has no exercises or pages for this project yet.",
+    "fr": "ft42 n'a pas encore d'exercices ni de pages pour ce projet."}
+
+
+@pytest.mark.parametrize("cols", [40, 80, 120])
+@pytest.mark.parametrize("lang", LINGUAS)
+def test_um_projeto_sem_material_nao_esta_feito(abre_ctx, lang, cols):
+    ctx = abre_ctx(lang)
+    vazios = [p for p in ctx.projetos if not any(
+        e.exercicios or e.pagina for e in ctx.caminho(p).etapas)]
+    assert vazios, "all of them have something: this screen can go"
+    for projeto in vazios:
+        abriu, enter = desenha(ctx, screens.ProjetoCaminho(projeto), [""],
+                               cols=cols)
+        for vt, vezes in ((abriu, 1), (enter, 2)):
+            ecra = " ".join(" ".join(vt.linhas()).split())
+            assert ecra.count(VAZIO[lang]) == vezes, ecra
+            assert "0/0" not in ecra
+            assert not re.search(r"\benter\b", ecra), ecra
+            assert ctx.t("msg.tudo_feito") not in ecra
+
+
+def test_a_libft_continua_o_caminho(abre_ctx):
+    ctx = abre_ctx()
+    libft = next(p for p in ctx.projetos if p.id == "libft")
+    vt = desenha(ctx, screens.ProjetoCaminho(libft), rows=60)[0]
+    ecra = " ".join(" ".join(vt.linhas()).split())
+    assert "enter continuar o caminho" in ecra
+    assert f"caminho: 0/{ctx.caminho(libft).total_exercicios}" in ecra
+    assert VAZIO["pt"] not in ecra
+
+
+# ===========================================================================
+#  A damaged progress file
+# ===========================================================================
+
+ESTRAGADO = {
+    "pt": "O ficheiro do teu progresso estava estragado, por isso a conta "
+          "recomeça em 0. Não o apaguei: está em ",
+    "en": "Your progress file was damaged, so the count starts again at 0. I "
+          "did not delete it: it is at ",
+    "fr": "Ton fichier de progression était abîmé, donc le compte repart à 0. "
+          "Je ne l'ai pas supprimé : il est dans "}
+
+
+@pytest.fixture
+def casa_curta():
+    """As long as a real home: the one of `tmp_path` may not fit in a line."""
+    with tempfile.TemporaryDirectory(prefix="ft42-", dir="/tmp") as pasta:
+        yield Path(pasta)
+
+
+@pytest.mark.parametrize("lang, args", [
+    *((lang, ()) for lang in LINGUAS),
+    ("pt", ("exam", "--rank", "04")), ("pt", ("drill",))])
+def test_o_progresso_estragado_diz_se_no_primeiro_ecra(casa_curta, lang, args):
+    """On the screen, which covers what was written before it opened."""
+    casa = casa_curta
+    lixo = b"not a database\n" * 100
+    (casa / ".ft42").mkdir()
+    (casa / ".ft42" / "progress.db").write_bytes(lixo)
+    with ft42("--lang", lang, *args, home=casa) as s:
+        s.le()
+        copia, = (casa / ".ft42").glob("progress.db.danificada-*")
+        ecra = " ".join(" ".join(s.vt.linhas()).split())
+        assert ESTRAGADO[lang] in ecra, ecra
+        assert s.vt.onde(str(copia)), "a path cut in two cannot be copied"
+        assert copia.read_bytes() == lixo
+        s.linha("?")
+        assert not s.vt.onde(str(copia)), "said once"
+    with ft42("--lang", lang, *args, home=casa) as s:
+        s.le()
+        assert not s.vt.onde(str(copia))
+    assert [*(casa / ".ft42").glob("progress.db.danificada-*")] == [copia]

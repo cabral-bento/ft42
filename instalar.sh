@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 #  Instalador do ft42.
 #
 #  Não copia nada: faz uma ligação simbólica para onde o repositório já está.
@@ -12,7 +12,7 @@
 
 set -eu
 
-RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RAIZ="$(cd "$(dirname "$0")" && pwd)"
 ALVO="$RAIZ/bin/ft42"
 DESTINO="${FT42_BINDIR:-$HOME/.local/bin}"
 LIGACAO="$DESTINO/ft42"
@@ -22,12 +22,41 @@ echo
 
 # -- o que falta --------------------------------------------------------------
 
-falta=()
-for ferramenta in bash cc make python3; do
-	command -v "$ferramenta" >/dev/null || falta+=("$ferramenta")
-done
-if [ ${#falta[@]} -gt 0 ]; then
-	echo "Missing and required: ${falta[*]}"
+#  Só `sh`: isto corre antes de se saber se há bash ou Python. O que se escreve
+#  para instalar cada ferramenta está na tabela, que é a mesma do `ft42 doctor`.
+
+TABELA="$RAIZ/src/ft42/packs/ferramentas.tsv"
+
+em_falta() {
+	for ferramenta in "$@"; do
+		command -v "$ferramenta" >/dev/null || printf ' %s' "$ferramenta"
+	done
+}
+
+diz_como_instalar() {
+	pacotes="" outros=""
+	while IFS="$(printf '\t')" read -r nome pacote outro; do
+		case "$1 " in *" $nome "*) ;; *) continue ;; esac
+		if [ -n "$outro" ]; then
+			outros="$outros  $outro
+"
+			command -v "${outro%% *}" >/dev/null && continue
+		fi
+		pacotes="$pacotes $pacote"
+	done < "$TABELA"
+	[ -z "$pacotes" ] || echo "  sudo apt install$pacotes"
+	printf '%s' "$outros"
+}
+
+falta="$(em_falta bash cc make python3)"
+recomendado="$(em_falta norminette valgrind bwrap git)"
+if [ -n "$falta" ]; then
+	echo "Missing and required:$falta"
+	[ -z "$recomendado" ] || echo "Recommended, not required:$recomendado"
+	#  Sem compilador também não há sanitizer: o `doctor` conta os dois.
+	case "$falta " in *" cc "*) recomendado="$recomendado sanitizer" ;; esac
+	diz_como_instalar "$falta$recomendado"
+	echo "Then run this again."
 	exit 1
 fi
 
@@ -36,28 +65,13 @@ import sys
 raise SystemExit(0 if sys.version_info >= (3, 10) else 1)
 PY
 
-recomendado=()
-for ferramenta in norminette valgrind bwrap git; do
-	command -v "$ferramenta" >/dev/null || recomendado+=("$ferramenta")
-done
-if [ ${#recomendado[@]} -gt 0 ]; then
-	echo "Recommended, not required: ${recomendado[*]}"
-	pacotes=()
-	for ferramenta in "${recomendado[@]}"; do
-		case "$ferramenta" in
-			norminette) ;;  # not in apt, which then refuses the whole line
-			bwrap) pacotes+=(bubblewrap) ;;
-			*) pacotes+=("$ferramenta") ;;
-		esac
-	done
-	if [ ${#pacotes[@]} -gt 0 ]; then
-		echo "  sudo apt install ${pacotes[*]}"
-	fi
-	if [[ " ${recomendado[*]} " == *" norminette "* ]]; then
-		echo "  pipx install norminette"
-	fi
-	echo "  (bubblewrap isolates the code that runs: without it, code that"
-	echo "   wants to can write outside its folder, in your home too)"
+if [ -n "$recomendado" ]; then
+	echo "Recommended, not required:$recomendado"
+	diz_como_instalar "$recomendado"
+	case "$recomendado " in *" bwrap "*)
+		echo "  (bubblewrap isolates the code that runs: without it, code that"
+		echo "   wants to can write outside its folder, in your home too)" ;;
+	esac
 	echo
 fi
 

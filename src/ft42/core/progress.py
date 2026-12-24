@@ -201,6 +201,8 @@ class Progress:
 
     def __init__(self, path: Path | None = None) -> None:
         self.path = Path(path) if path else DEFAULT_DB
+        self.aviso = ""
+        """What to tell the learner on the first screen: it covers `stderr`."""
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             try:
@@ -252,6 +254,13 @@ class Progress:
             f"started a new one.",
             f"le fichier de progression était abîmé ; je l'ai gardé dans "
             f"{copia} et j'en ai commencé un nouveau."), file=sys.stderr)
+        self.aviso = L(
+            "O ficheiro do teu progresso estava estragado, por isso a conta "
+            f"recomeça em 0. Não o apaguei: está em {copia}.",
+            "Your progress file was damaged, so the count starts again at 0. "
+            f"I did not delete it: it is at {copia}.",
+            "Ton fichier de progression était abîmé, donc le compte repart à "
+            f"0. Je ne l'ai pas supprimé : il est dans {copia}.")
 
     def _indisponivel(self, exc: Exception) -> "ProgressoIndisponivel":
         """What is wrong and what to do, by what SQLite says: its messages are

@@ -142,7 +142,7 @@ class Context:
         """Whether this is the application screen, where colours are put on."""
         self.veste()
         self.width = width
-        self.message = ""
+        self.message = self.progress.aviso
         """A line to show on the next draw, then forgotten."""
         self.dir: Path | None = None
         """The practice folder of `--dir`, when there is one."""

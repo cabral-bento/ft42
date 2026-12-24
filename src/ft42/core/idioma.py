@@ -405,6 +405,11 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "percurso.sem_material": (
         "sem material ainda", "no material yet", "pas encore de matériel",
     ),
+    "percurso.vazio": (
+        "O ft42 ainda não tem exercícios nem páginas para este projeto.",
+        "ft42 has no exercises or pages for this project yet.",
+        "ft42 n'a pas encore d'exercices ni de pages pour ce projet.",
+    ),
     "percurso.caminho": ("caminho", "path", "parcours"),
     "percurso.manual": (
         "**{quantas}** páginas de manual", "**{quantas}** manual pages",

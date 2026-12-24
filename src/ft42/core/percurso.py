@@ -192,6 +192,11 @@ class Caminho:
     def total_paginas(self) -> int:
         return sum(1 for e in self.etapas if e.pagina)
 
+    @property
+    def vazio(self) -> bool:
+        """Nothing to train and nothing to read: that is not a path done."""
+        return not self.total_exercicios and not self.total_paginas
+
     def resolvidos(self, progress) -> int:
         """How many of the path's exercises are already solved."""
         return sum(1 for ident in self.ids if progress.stats(ident).solved)

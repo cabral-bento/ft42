@@ -12,6 +12,8 @@ is required: `ft42` alone opens the home screen, and `enter` starts working.
 from __future__ import annotations
 
 import argparse
+import os
+import select
 import sqlite3
 import sys
 import time
@@ -20,10 +22,11 @@ from pathlib import Path
 from . import app, project_cli, rendu
 from .core.idioma import L
 from .core import jail, ranks, runner
+from .core.ferramentas import comando
 from .core.trilhos import do_id
 from .prova import em_curso
-from .ui import keys, screens
-from .ui.screen import Palette
+from .ui import keys, screens, terminal
+from .ui.screen import Palette, reflow
 from .ui.temas import do_trilho
 
 
@@ -68,12 +71,12 @@ def cmd_doctor(ctx: app.Context) -> int:
                        "detect leaks and invalid accesses "
                        "(-fsanitize=address)"))
     else:
-        missing.append("libasan")
+        missing.append("sanitizer")
         canvas.entry(f"{palette.red('✘')} {'sanitizer'.ljust(largura)}",
-                     L("sem a libasan, a fase de memória não corre: "
-                       "`sudo apt install libasan8`",
-                       "without libasan, the memory phase does not run: "
-                       "`sudo apt install libasan8`"))
+                     L("sem ele, os erros de memória não são procurados",
+                       "without it, memory errors are not looked for",
+                       "sans lui, les erreurs de mémoire ne sont pas "
+                       "cherchées"))
 
     canvas.blank().label(L("segurança", "safety", "sécurité"))
     mark = palette.green("✔") if jail.available().is_real else palette.amber("⚠")
@@ -113,11 +116,14 @@ def cmd_doctor(ctx: app.Context) -> int:
         canvas.blank()
         canvas.text(
             L("Em falta: ", "Missing: ", "Manquant : ") + ", ".join(missing)
-            + L(". Em Debian ou Ubuntu: ", ". On Debian or Ubuntu: ",
-                ". Sous Debian ou Ubuntu : ") + "`sudo apt install "
-            + " ".join("bubblewrap" if m == "bwrap" else m for m in missing) + "`.",
+            + L(". Em Debian ou Ubuntu, copia:",
+                ". On Debian or Ubuntu, copy:",
+                ". Sous Debian ou Ubuntu, copie :"),
             indent="  ",
         )
+        #: Never wrapped: a command is copied whole.
+        for linha in comando(missing).splitlines():
+            canvas.raw("    " + linha)
     canvas.blank()
     canvas.show(clear=False)
     return 1 if missing else 0
@@ -412,7 +418,7 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int | None,
         #: One already running is not taken away from whoever is in it.
         prova = em_curso(ctx, ctx.pasta)
         if prova is None or prova.rank != rank:
-            ctx.message = rendu.Sessao(ctx.pasta).deixa_o_exame()
+            rendu._para_o_ecra(ctx, rendu.Sessao(ctx.pasta).deixa_o_exame())
             return _abre(ctx, clear, screens.Exames(), screens.EcraRank(rank))
 
     return rendu.abre_o_exame(ctx, rank, minutos, clear)
@@ -578,15 +584,81 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
     return 0
 
 
-def cmd_reset(ctx: app.Context, token: str) -> int:
-    exercise = ctx.resolve(token)
+def _pergunta_do_reset(ident: str, quantas: int) -> str:
+    if quantas == 1:
+        return L(f"Apagar a tentativa de {ident}? Não dá para voltar atrás. "
+                 "y apaga, enter deixa ficar:",
+                 f"Erase the attempt at {ident}? This cannot be undone. "
+                 "y erases, enter keeps it:",
+                 f"Effacer la tentative de {ident} ? C'est irréversible. "
+                 "y efface, entrée la garde :")
+    return L(f"Apagar as {quantas} tentativas de {ident}? Não dá para voltar "
+             "atrás. y apaga, enter deixa ficar:",
+             f"Erase the {quantas} attempts at {ident}? This cannot be undone. "
+             "y erases, enter keeps them:",
+             f"Effacer les {quantas} tentatives de {ident} ? C'est "
+             "irréversible. y efface, entrée les garde :")
+
+
+SEM_NINGUEM = 1.0
+"""Seconds a script has to send its answer, when nobody is at a terminal."""
+
+
+def _resposta(ctx: app.Context, pergunta: str, ci: bool) -> str:
+    """What is typed, or sent by a script. Empty when nothing comes: with
+    `--ci`, or with no terminal, it does not wait for a person."""
+    *antes, ultima = reflow(pergunta, ctx.canvas().width - 2, " ")
+    for linha in antes:
+        print(linha)
+    if terminal.interativo() and not ci:
+        return (terminal.le(f"{ultima} ") or "").strip()
+    print(ultima, flush=True)
+    try:
+        if select.select([sys.stdin], [], [], SEM_NINGUEM)[0]:
+            #: Not `readline`: it would wait for the end of half a line.
+            dito = os.read(sys.stdin.fileno(), 1024).decode(errors="replace")
+            return dito.partition("\n")[0].strip()
+    except (OSError, ValueError, TypeError):
+        pass  # the input is closed
+    return ""
+
+
+def cmd_reset(ctx: app.Context, token: str, ci: bool = False) -> int:
+    numero = token.strip()
+    ids = [i for i in ctx.by_id if i.endswith(f"/{int(numero):03d}")] \
+        if numero.isdecimal() else []
+    if len(ids) > 1:
+        ctx.canvas().text(L(
+            f"Há mais de um exercício {int(numero):03d}: {', '.join(ids)}. Não "
+            f"apaguei nada. Escreve qual: ft42 reset {ids[1]}",
+            f"There is more than one exercise {int(numero):03d}: "
+            f"{', '.join(ids)}. I erased nothing. Say which: "
+            f"ft42 reset {ids[1]}",
+            f"Il y a plusieurs exercices {int(numero):03d} : {', '.join(ids)}. "
+            f"Je n'ai rien effacé. Précise lequel : ft42 reset {ids[1]}"),
+            indent=" ").show(clear=False)
+        return 1
+    exercise = ctx.resolve(ids[0] if ids else token)
     if exercise is None:
         print(ctx.palette.red(" " + L(f"não encontrei {token!r}",
                                       f"I did not find {token!r}")))
         return 1
-    ctx.progress.reset(exercise.id)
-    print(" " + L(f"histórico de {exercise.id} apagado",
-                  f"history of {exercise.id} erased"))
+    ident = exercise.id
+    quantas = ctx.progress.stats(ident).attempts
+    if not quantas:
+        print(" " + L(f"{ident} ainda não tem tentativas.",
+                      f"{ident} has no attempts yet.",
+                      f"{ident} n'a pas encore de tentatives."))
+        return 0
+    if _resposta(ctx, _pergunta_do_reset(ident, quantas),
+                 ci).lower() != "y":
+        print(" " + L("Não apaguei nada.", "I erased nothing.",
+                      "Je n'ai rien effacé."))
+        return 1
+    ctx.progress.reset(ident)
+    print(" " + L(f"histórico de {ident} apagado",
+                  f"history of {ident} erased",
+                  f"historique de {ident} effacé"))
     return 0
 
 
@@ -1032,7 +1104,7 @@ def _main(args) -> int:
         if args.command == "next":
             return cmd_next(ctx)
         if args.command == "reset":
-            return cmd_reset(ctx, args.exercise)
+            return cmd_reset(ctx, args.exercise, args.ci)
 
         if args.command == "declare":
             return cmd_declarar(ctx, args)

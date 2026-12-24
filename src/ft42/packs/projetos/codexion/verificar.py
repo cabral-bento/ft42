@@ -39,6 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
 
 from ft42.core import jail, runner  # noqa: E402
+from ft42.core.ferramentas import comando  # noqa: E402
 from ft42.core.idioma import L  # noqa: E402
 from ft42.core.verdict import Finding, Severity  # noqa: E402
 
@@ -832,7 +833,7 @@ def _memoria(binario: Path, report) -> bool:
               "your program runs in does not see it",
               "ton `valgrind` est hors des dossiers du système, et la boîte "
               "où tourne ton programme ne le voit pas"),
-            "sudo apt install valgrind")
+            comando(["valgrind"]))
         return True
     args = ["3", "60000", "30", "30", "30", "2", "0", "fifo"]
     r = runner.run(

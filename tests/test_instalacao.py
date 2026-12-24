@@ -156,8 +156,8 @@ def test_o_instalador_nao_pisa_um_ficheiro_que_nao_e_dele(tmp_path):
 
 @pytest.mark.parametrize("faltam, apt, pipx", [
     ({"norminette", "valgrind", "bwrap", "git"},
-     "sudo apt install valgrind bubblewrap git", True),
-    ({"norminette"}, "", True),
+     "sudo apt install pipx valgrind bubblewrap git", True),
+    ({"norminette"}, "sudo apt install pipx", True),
     ({"bwrap"}, "sudo apt install bubblewrap", False),
 ])
 def test_o_instalador_so_pede_ao_apt_o_que_o_apt_tem(tmp_path, faltam, apt,
