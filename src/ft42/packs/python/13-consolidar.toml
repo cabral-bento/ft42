@@ -5,14 +5,15 @@
 #  dictionary whose key is what is unique, and changing the middle of a text
 #  without spoiling its ends.
 #
-#  None has `allowed_imports`: no import solves any of them by itself, and
-#  forbidding one would fail right answers.
+#  `allowed_imports` has what a right answer may well use: the screen says it,
+#  as in all the others, and none of those modules solves one by itself.
 
 [[exercise]]
 id = "python/213"
 title = "A melhor série de treinos"
 level = 3
 filename = "serie.py"
+allowed_imports = ["itertools", "sys"]
 requires = ["python-colecoes"]
 teaches = ["python-controlo"]
 statement = """
@@ -141,6 +142,7 @@ id = "python/214"
 title = "O barulho que chega a cada casa"
 level = 3
 filename = "barulho.py"
+allowed_imports = ["itertools", "sys"]
 requires = ["python-tipos", "python-controlo"]
 teaches = ["python-colecoes"]
 statement = """
@@ -231,6 +233,7 @@ id = "python/215"
 title = "Onde ficou cada livro"
 level = 3
 filename = "livros.py"
+allowed_imports = ["collections", "sys"]
 requires = ["python-tipos", "python-controlo", "python-strings"]
 teaches = ["python-colecoes"]
 statement = """
@@ -323,6 +326,7 @@ id = "python/216"
 title = "Um nome que caiba no crachá"
 level = 3
 filename = "cracha.py"
+allowed_imports = ["re", "sys"]
 requires = ["python-colecoes", "python-controlo"]
 teaches = ["python-strings"]
 statement = """

@@ -413,7 +413,7 @@ def test_cada_exercicio_de_python_diz_o_que_se_importa(
         assert quer[1:] + "." in rendu._enunciado(
             e, respostas.resposta(ctx.pasta, e), ctx.pasta)
         vistos += 1
-    assert vistos == 212
+    assert vistos == 216
 
 
 def test_no_exame_o_enunciado_ja_o_diz(abre_ctx):
