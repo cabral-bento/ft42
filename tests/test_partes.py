@@ -106,11 +106,27 @@ def test_um_salto_novo_e_vermelho(capsys):
 
 
 def test_cada_salto_permitido_ainda_esta_num_teste():
+    """In the file of the test, or in one it takes helpers from."""
+    def le(ficheiro):
+        nos = list(ast.walk(ast.parse(
+            (TESTES / ficheiro).read_text(encoding="utf-8"))))
+        return ({n.value for n in nos if isinstance(n, ast.Constant)},
+                [f"{n.module}.py" for n in nos if isinstance(n, ast.ImportFrom)
+                 and (TESTES / f"{n.module}.py").exists()])
     for s in saltos_ci.SALTOS:
-        arvore = ast.parse((TESTES / s.ficheiro).read_text(encoding="utf-8"))
-        textos = {n.value for n in ast.walk(arvore)
-                  if isinstance(n, ast.Constant)}
-        assert s.razao in textos, s
+        textos, ajudas = le(s.ficheiro)
+        assert any(s.razao in t for t in (textos, *(le(a)[0] for a in ajudas))), s
+
+
+def test_o_salto_e_do_ficheiro_do_teste_e_nao_de_quem_o_levanta(tmp_path):
+    (tmp_path / "ajuda.py").write_text(
+        "import pytest\ndef falta(): pytest.skip('não há')\n")
+    (tmp_path / "test_y.py").write_text(
+        "from ajuda import falta\ndef test_a(): falta()\ndef test_b(): falta()\n")
+    (tmp_path / "pytest.ini").write_text("[pytest]\n")
+    saltos = [s for p in "12" for s in _corre(tmp_path, p)[1]["saltos"]]
+    assert [(s["ficheiro"], s["razao"]) for s in saltos] \
+        == [("test_y.py", "não há")] * 2
 
 
 CORRE = '''
@@ -228,4 +244,68 @@ def test_o_que_so_corre_numa_maquina_real():
     """What `native` builds, and what 3.10 or 3.11 runs, is not here."""
     assert saltos_ci.so_cada_um() == [
         "test_espaco.py", "test_jail.py", "test_migrar.py",
-        "test_project.py"]
+        "test_project.py", "test_projetos_veredito.py"]
+
+
+def test_um_ficheiro_que_salta_inteiro_tambem_conta(monkeypatch):
+    monkeypatch.setattr(partes, "so_cada_um", lambda: ["test_z.py"])
+    z = [{"nome": "tests/test_z.py", "ficheiro": "test_z.py", "razao": "não há"}]
+    _, nunca = partes.compara(HA, partes.le_avisos(_publicado(
+        s0=z, s1=z, sx=z)))
+    assert nunca == {("tests/test_z.py", "não há"): 1}
+    listas = partes.le_avisos(_publicado(s0=z, s1=z, sx=z))
+    listas["native"][0]["tests/test_z.py::test_a"] = 1
+    assert not partes.compara(HA, listas)[1]
+
+
+def test_sem_a_lista_de_native_nao_ha_comparacao():
+    listas = partes.le_avisos(_publicado())
+    del listas["native"]
+    assert partes.compara(HA, listas)[0] == [
+        "lists only from: 3.10, 3.11, 3.x"]
+
+
+def test_so_dez_avisos_de_cada_tipo(monkeypatch, capsys):
+    """GitHub drops the eleventh of a kind without a word."""
+    monkeypatch.setattr(partes, "avisos", lambda *a: [
+        f"ran 3.10 {i}/14 x" for i in range(1, 15)])
+    assert partes.publica([], "3.10") == []
+    linhas = capsys.readouterr().out.splitlines()
+    assert [x.split("::")[1] for x in linhas] == ["notice"] * 10 + ["warning"] * 4
+
+
+def _main(monkeypatch, capsys, *args) -> tuple[int, str]:
+    monkeypatch.setattr(sys, "argv", ["partes.py", *map(str, args)])
+    monkeypatch.setattr(partes, "existem", lambda *a: list(HA))
+    return partes.main(), capsys.readouterr().out
+
+
+def _lidos(texto: str) -> dict:
+    return partes.le_avisos(x.split("::", 2)[2] for x in texto.splitlines()
+                            if x.startswith(("::notice::", "::warning::")))
+
+
+def test_confere_e_saltos_publicam_a_lista(tmp_path, monkeypatch, capsys):
+    ficheiros = []
+    for r in registos():
+        ficheiros.append(tmp_path / f"{r['parte']}.json")
+        ficheiros[-1].write_text(json.dumps(r))
+    codigo, texto = _main(monkeypatch, capsys, "confere", "--sitio", "3.10",
+                          "--partes", "4", *ficheiros)
+    assert codigo == 0 and _lidos(texto)["3.10"][0] == partes.funcoes(HA)
+    codigo, texto = _main(monkeypatch, capsys, "saltos", "--sitio", "native",
+                          ficheiros[0])
+    meus = json.loads(ficheiros[0].read_text())["correram"]
+    assert codigo == 0 and _lidos(texto)["native"][0] == partes.funcoes(meus)
+
+
+@pytest.mark.parametrize("tira,saida", [(0, 0), (1, 1)])
+def test_compara_pela_linha_de_comando(tmp_path, monkeypatch, capsys, tira,
+                                       saida):
+    f = tmp_path / "a.json"
+    f.write_text(json.dumps([{"message": m} for m in _publicado()]))
+    monkeypatch.setattr(sys.modules[__name__], "HA", HA[tira:])
+    codigo, texto = _main(monkeypatch, capsys, "compara", f)
+    dito = json.loads(texto)
+    assert codigo == saida and dito["nunca"] == []
+    assert len(dito["difere"]) == 3 * saida

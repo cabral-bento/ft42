@@ -81,10 +81,11 @@ class Parte:
         self.registo.write_text(json.dumps(self.dados, ensure_ascii=False))
 
     def _salto(self, nome: str, longrepr) -> None:
-        onde, _, razao = longrepr
+        #: The file of the test, and not the one where the skip is raised, which
+        #: may be a helper: it is the test that has to run somewhere else.
         self.dados["saltos"].append(
-            {"nome": nome, "ficheiro": Path(onde).name,
-             "razao": razao.removeprefix("Skipped: ")})
+            {"nome": nome, "ficheiro": Path(nome.split("::")[0]).name,
+             "razao": longrepr[2].removeprefix("Skipped: ")})
 
     @pytest.hookimpl(trylast=True)
     def pytest_collection_modifyitems(self, config, items) -> None:
@@ -218,7 +219,8 @@ MARCA = "ran"
 
 def funcoes(nomes) -> Counter:
     """How many times each function. Without what is in brackets, which
-    another version of pytest writes in another way."""
+    another version of pytest writes in another way. So one case swapped for
+    another, in the same function, does not show: only their number does."""
     return Counter(n.split("[")[0] for n in nomes)
 
 
@@ -290,7 +292,12 @@ def compara(ha: list[str], listas: dict) -> tuple[list[str], Counter]:
     nunca = Counter()
     for _, saltos in (listas[s] for s in suites):
         for (nome, razao), n in saltos.items():
-            if falta := min(n, aqui[nome] - feitos[nome]):
+            if "::" in nome:
+                falta = min(n, aqui[nome] - feitos[nome])
+            else:   # a whole file, which has no tests to count
+                falta = 0 if any(v > 0 and f.startswith(nome + "::")
+                                 for f, v in feitos.items()) else n
+            if falta > 0:
                 nunca[nome, razao] = max(nunca[nome, razao], falta)
     fora = {n.split("::")[0].split("/")[-1] for n, _ in nunca}
     q += [f"{f}: skips itself everywhere, and saltos_ci.so_cada_um() does "
