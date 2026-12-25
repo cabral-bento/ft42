@@ -80,7 +80,7 @@ clean:
 .PHONY: prepara clean"""
 hints = [
   "Com o `OBJ_DIR` vazio, `rm -rf $(OBJ_DIR)/*` vira `rm -rf /*`.",
-  "O `$(error texto)` para o make com o texto e um código de erro.",
+  "O `$(error texto)` interrompe o make com o texto e um código de erro.",
   "O `$(if condição,então,senão)` só avalia o ramo escolhido.",
 ]
 explanation = """
@@ -91,7 +91,7 @@ raiz. Aconteceu a projetos a sério (o instalador do Steam, em 2015, com
 
 Duas defesas, as duas aqui:
 
-- **recusar o vazio** antes do `rm`: o `$(error)` para o make;
+- **recusar o vazio** antes do `rm`: o `$(error)` interrompe o make;
 - **não pôr `/*` no fim**: `rm -rf -- $(OBJ_DIR)` com o `OBJ_DIR` vazio é só
   `rm -rf --`, que não faz nada.
 

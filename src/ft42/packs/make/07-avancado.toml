@@ -726,7 +726,7 @@ statement = """
 A pasta tem `main.c`.
 
 **Escreve um Makefile normal** — e os passos correm `make`, depois
-`make -q all && echo actualizado`, depois `touch main.c` e a mesma pergunta
+`make -q all && echo atualizado`, depois `touch main.c` e a mesma pergunta
 outra vez (que falha).
 
 O `-q` não faz nada: responde pelo código de saída.
@@ -772,7 +772,7 @@ por definição.
 """
 [[exercise.case]]
 setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
-steps = ["make -s", "make -q all && echo actualizado", "touch main.c", "make -q all || echo desactualizado", "make -s fclean"]
+steps = ["make -s", "make -q all && echo atualizado", "touch main.c", "make -q all || echo desatualizado", "make -s fclean"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]

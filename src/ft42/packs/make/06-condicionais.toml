@@ -158,7 +158,7 @@ instalar:
 .PHONY: instalar"""
 hints = [
   "O `ifndef` é o contrário do `ifdef`.",
-  "O `$(error ...)` lá dentro para o make quando a condição se verifica.",
+  "O `$(error ...)` lá dentro interrompe o make quando a condição se verifica.",
 ]
 explanation = """
 Verificar pré-condições ao ler o Makefile é melhor do que falhar a
@@ -590,7 +590,7 @@ mostrar:
 
 .PHONY: mostrar"""
 hints = [
-  "O `include` de um ficheiro que não existe **para** o make.",
+  "O `include` de um ficheiro que não existe **interrompe** o make.",
   "Com um `-` à frente, o make ignora a falta.",
 ]
 explanation = """

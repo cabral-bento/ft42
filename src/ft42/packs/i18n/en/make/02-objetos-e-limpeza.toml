@@ -354,7 +354,7 @@ statement = '''
 A project like libft does not produce an executable: it produces a **static
 library**, a `.a` file which is an archive of objects.
 
-It is made with `ar rcs nome.a objectos...`
+It is made with `ar rcs nome.a objetos...`
 
 The folder has `a.c` and `b.c`.
 

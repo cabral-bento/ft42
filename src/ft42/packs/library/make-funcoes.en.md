@@ -34,7 +34,7 @@ derives its objects and stops having one line per file.
 
     $(info mensagem)                   escreve ao ler o Makefile
     $(warning aviso)                   idem, com ficheiro e linha
-    $(error isto para o make)          pára com erro
+    $(error isto para o make)          para com erro
 
 ## how it works
 

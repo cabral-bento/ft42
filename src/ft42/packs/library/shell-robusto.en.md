@@ -21,7 +21,7 @@ you create, and never trust a filename.
     trap 'echo interrompido' INT   Ctrl-C
 
     tmp=$(mktemp -d)               pasta temporária com nome único
-    exec > registo.txt 2>&1        redirecciona o resto do guião
+    exec > registo.txt 2>&1        redireciona o resto do guião
     exec 3> saida.txt              abre o descritor 3
     echo x >&3                     escreve nele
     comando 2>&1                   stderr para onde o stdout vai

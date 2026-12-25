@@ -25,7 +25,7 @@ corrompidos, e regras que o make inventa sozinho.
     make -j4                     quatro receitas ao mesmo tempo
     make -n                       mostra o que faria, sem fazer
     make -B                       refaz tudo, ignorando as datas
-    make -q alvo                  responde pelo código: está actualizado?
+    make -q alvo                  responde pelo código: está atualizado?
 
     $*      o que o % casou        $(@D)   a pasta do alvo
     $?      as dependências mais recentes que o alvo

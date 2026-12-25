@@ -22,7 +22,7 @@ Para ver todas: `env`.
 
 ## Põe sempre aspas
 
-    echo "$nome"        correcto
+    echo "$nome"        correto
     echo $nome          arriscado
 
 Se o valor tiver espaços, sem aspas a shell parte-o em vários argumentos. Com um

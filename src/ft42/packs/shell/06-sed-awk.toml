@@ -520,7 +520,7 @@ No `awk`, um padrão sem ação imprime a linha.
 """
 solution = "awk '$2 >= 10' notas.txt"
 hints = [
-  "O programa do `awk` é `padrão { acção }` — e qualquer um dos dois pode faltar.",
+  "O programa do `awk` é `padrão { ação }` — e qualquer um dos dois pode faltar.",
   "Sem ação, o `awk` imprime a linha que casa o padrão.",
   "`awk '$2 >= 10' notas.txt`",
 ]
@@ -754,7 +754,7 @@ hints = [
   "`awk '/ERRO/ {print $1}' registo.txt`",
 ]
 explanation = """
-`/padrao/ { acção }` lê-se «nas linhas que casam, faz isto». É o
+`/padrao/ { ação }` lê-se «nas linhas que casam, faz isto». É o
 `grep` e o `cut` num comando, e sem o pipe entre os dois.
 
 Para casar num campo só, `$2 ~ /ERRO/` — o `~` é «casa» e o `!~` é «não casa».
@@ -779,7 +779,7 @@ Dois pares padrão-ação no mesmo programa.
 """
 solution = """awk '/ERRO/ {print "erro:", $1} /INFO/ {print "info:", $1}' registo.txt"""
 hints = [
-  "Podes pôr vários pares `padrão { acção }` seguidos.",
+  "Podes pôr vários pares `padrão { ação }` seguidos.",
   "Cada linha passa por todos, pela ordem em que estão escritos.",
   """`awk '/ERRO/ {print "erro:", $1} /INFO/ {print "info:", $1}'`""",
 ]

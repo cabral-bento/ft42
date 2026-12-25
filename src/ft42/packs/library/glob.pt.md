@@ -42,7 +42,7 @@ não teve nada para expandir.
 
 ## Por isso o find precisa de aspas
 
-    find . -name '*.txt'       correcto
+    find . -name '*.txt'       correto
     find . -name *.txt         arriscado
 
 No segundo caso a shell expande o `*.txt` **antes** de o `find` o receber, e o

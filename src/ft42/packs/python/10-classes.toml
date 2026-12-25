@@ -42,7 +42,7 @@ hints = [
 explanation = """
 O `__init__` não é o construtor que aloca — é o que **inicializa**
 o objeto já criado. E o `self` é o objeto: `Ponto(1, 2)` chama
-`__init__(objecto, 1, 2)`.
+`__init__(objeto, 1, 2)`.
 
 Não há declaração de atributos: eles passam a existir quando alguém lhes
 escreve. É a `struct` do C sem a declaração — com a liberdade e a
@@ -100,7 +100,7 @@ print(Ponto(x, y).soma())
 hints = [
   "Um método é uma função dentro da classe, com `self` como primeiro parâmetro.",
   "Dentro do método, os atributos são `self.x` e `self.y`.",
-  "Chama-se com `objecto.soma()` — sem passar o `self`.",
+  "Chama-se com `objeto.soma()` — sem passar o `self`.",
 ]
 explanation = """
 `p.soma()` é açúcar para `Ponto.soma(p)`: o objeto entra como
@@ -389,7 +389,7 @@ print(len(Turma([])))
 hints = [
   "O `__len__` recebe `self` e devolve um inteiro.",
   "Delega no `len` da lista que está lá dentro.",
-  "O `len(objecto)` chama-o sozinho.",
+  "O `len(objeto)` chama-o sozinho.",
 ]
 explanation = """
 Definir `__len__` faz o `len()` funcionar — e faz mais: um objeto

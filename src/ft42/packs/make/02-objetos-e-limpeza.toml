@@ -803,7 +803,7 @@ statement = """
 Um projeto como o libft não produz um executável: produz uma **biblioteca
 estática**, um ficheiro `.a` que é um arquivo de objetos.
 
-Faz-se com `ar rcs nome.a objectos...`
+Faz-se com `ar rcs nome.a objetos...`
 
 A pasta tem `a.c` e `b.c`.
 

@@ -16,16 +16,16 @@ problème a eu lieu.
 
     try:
         ...
-    except (ValueError, TypeError) as erro:    duas de uma vez, com o objecto
+    except (ValueError, TypeError) as erro:    duas de uma vez, com o objeto
         print(erro)
     else:
-        ...                                    corre se NÃO houve excepção
+        ...                                    corre se NÃO houve exceção
     finally:
         ...                                    corre sempre
 
     raise ValueError("a nota tem de estar entre 0 e 20")
 
-    class NotaInvalida(Exception):             uma excepção própria
+    class NotaInvalida(Exception):             uma exceção própria
         pass
 
     assert n > 0, "n tem de ser positivo"      verificação interna

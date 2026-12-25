@@ -65,7 +65,7 @@ funções que estão lá dentro aparecem como inexistentes.
 
 ## Inspecionar
 
-    ar -t libft.a           que objectos tem dentro
+    ar -t libft.a           que objetos tem dentro
     nm libft.a              que símbolos define e precisa
     nm -u libft.a           só os que PRECISA (undefined)
 

@@ -166,7 +166,7 @@ A dataclass, which is the `struct` with everything done:
 | `def metodo():` with no `self` | `TypeError` when calling | `def metodo(self):` |
 | `x = 0` in the class body, mutable | shared by **every** instance | `self.x = 0` in `__init__` |
 | forgetting `super().__init__()` | half-built object | always call it |
-| `print(objecto)` with no `__str__` | `<__main__.Ponto object at 0x7f...>` | define `__str__` |
+| `print(objeto)` with no `__str__` | `<__main__.Ponto object at 0x7f...>` | define `__str__` |
 | `a == b` with no `__eq__` | `False` with the same values | define `__eq__` |
 | `circulo.area()` with `@property` | `TypeError: 'int' object is not callable` | `circulo.area` |
 | inheritance to reuse code | a hierarchy nobody follows | composition |

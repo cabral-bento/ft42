@@ -167,7 +167,7 @@ Uma dataclass, que é a `struct` com tudo feito:
 | `def metodo():` sem `self` | `TypeError` ao chamar | `def metodo(self):` |
 | `x = 0` no corpo da classe, mutável | partilhado por **todas** as instâncias | `self.x = 0` no `__init__` |
 | esquecer o `super().__init__()` | objeto meio construído | chamar sempre |
-| `print(objecto)` sem `__str__` | `<__main__.Ponto object at 0x7f...>` | definir `__str__` |
+| `print(objeto)` sem `__str__` | `<__main__.Ponto object at 0x7f...>` | definir `__str__` |
 | `a == b` sem `__eq__` | `False` com os mesmos valores | definir `__eq__` |
 | `circulo.area()` com `@property` | `TypeError: 'int' object is not callable` | `circulo.area` |
 | herança para reutilizar código | hierarquia que ninguém segue | composição |

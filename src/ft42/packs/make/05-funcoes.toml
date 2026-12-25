@@ -818,7 +818,7 @@ Os três irmãos:
 |---|---|
 | `$(info ...)` | escreve, e continua |
 | `$(warning ...)` | escreve com ficheiro e linha, e continua |
-| `$(error ...)` | escreve e **para** o make |
+| `$(error ...)` | escreve e **interrompe** o make |
 
 Dentro de uma receita não se usa nenhum deles: lá, as linhas são comandos de
 shell, e a mensagem é um `echo`.
@@ -1158,7 +1158,7 @@ steps = ["make", "make clean"]
 
 [[exercise]]
 id = "make/076"
-title = "O erro que para o make"
+title = "O erro que interrompe o make"
 level = 3
 teaches = ["make-funcoes"]
 requires = ["make-funcoes"]
@@ -1182,7 +1182,7 @@ hints = [
   "O `$(error ...)` tem de estar na margem, sem TAB à frente.",
 ]
 explanation = """
-O `$(error ...)` para o make imediatamente, ao **ler** a linha — e
+O `$(error ...)` interrompe o make imediatamente, ao **ler** a linha — e
 por isso é a forma de verificar pré-condições antes de qualquer coisa acontecer.
 
 Dois detalhes que apanham todos:

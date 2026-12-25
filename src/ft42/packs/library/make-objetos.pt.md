@@ -5,7 +5,7 @@
     cc -c main.c -o main.o      compila: .c vira .o
     cc main.o util.o -o prog    liga: .o viram executável
 
-O `-c` para a compilação a meio e produz um **ficheiro objeto**: código máquina
+O `-c` interrompe a compilação a meio e produz um **ficheiro objeto**: código máquina
 com buracos onde as funções de outros ficheiros deviam estar.
 
 A ligação junta os `.o`, preenche os buracos, e produz o executável.
