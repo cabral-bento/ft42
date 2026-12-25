@@ -119,6 +119,27 @@ def nao_avaliada(refusal: jail.Refusal) -> Finding:
     )
 
 
+def corrige(tester, resposta, alvo: str) -> Report:
+    """`tester.check(resposta)`. If what watched the answer was killed, it is
+    «not evaluated», and not a fail: nobody saw how the answer ended."""
+    try:
+        return tester.check(resposta)
+    except runner.SemResultado as exc:
+        report = Report(target=alvo)
+        report.add(Finding(
+            severity=Severity.BLOCKER,
+            title=L("Não consegui corrigir a tua resposta",
+                    "I could not grade your answer",
+                    "Je n'ai pas pu corriger ta réponse"),
+            fault=Fault.ENVIRONMENT,
+            why=str(exc),
+            fix=L("Fecha programas que não uses e corrige outra vez.",
+                  "Close programs you are not using, and grade it again.",
+                  "Ferme les programmes inutiles et corrige à nouveau."),
+        ))
+        return report
+
+
 def primeira_diferenca(expected: str, got: str) -> str:
     """Where the two texts diverge, with the invisibles made visible.
 

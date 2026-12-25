@@ -22,7 +22,7 @@ from pathlib import Path
 
 from . import app, project_cli, rendu, respostas
 from .core.idioma import L
-from .core import jail, ranks, runner
+from .core import corretor, jail, ranks, runner
 from .core.ferramentas import comando
 from .core.trilhos import do_id
 from .prova import em_curso
@@ -954,8 +954,8 @@ def cmd_conteudo(ctx: app.Context) -> int:
         pack = [e for e in ctx.by_id.values() if do_id(e.id) is trilho]
         falhas = []
         for exercise in pack:
-            report = trilho.corrige(exercise).check(
-                varios.referencia(exercise))
+            report = corretor.corrige(trilho.corrige(exercise),
+                                      varios.referencia(exercise), exercise.id)
             #: `resolvido` and not `ok`: a reference that does not compile does
             #: not blame the student, and `ok` let it through — broken_gnl and
             #: tsp were like that without this validation noticing anything.

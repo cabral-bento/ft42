@@ -446,10 +446,10 @@ SEM_CAIXA = {
     #: The runner itself, the fork between it and the answer, and the probes
     #: of the box on `true`.
     *(("core/runner.py", f) for f in (
-        "_lanca", "_run_via_helper", "run", "_espera")),
-    ("core/guarda.py", "prepara"),
+        "_lanca", "_run_via_helper", "run", "_espera", "helper_serve")),
+    *(("core/guarda.py", f) for f in ("prepara", "acaba")),
     *(("core/jail.py", f) for f in (
-        "_can_isolate", "_can_cap", "_teto_processos", "signal_fence")),
+        "_can_isolate", "_can_cap", "corre", "signal_fence")),
     #: Runs inside the box: it is what starts the answer there.
     ("core/cena.py", "start"),
     #: Our own `ft42-packs`, on our own packs.

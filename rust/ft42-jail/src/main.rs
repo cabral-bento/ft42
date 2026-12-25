@@ -49,7 +49,6 @@
 //! without this binary, Python keeps using its own path (it builds bwrap
 //! itself, or falls back to its pattern screen when there is no bwrap).
 
-use std::collections::HashSet;
 use std::fs;
 use std::io::{Read, Write};
 use std::os::unix::process::{CommandExt, ExitStatusExt};
@@ -259,7 +258,15 @@ fn ended(pid: libc::pid_t) -> bool {
     }
 }
 
-/// Everything that descends from `root` and still runs.
+/// The group of `pid`. One that ended and was not waited for still has it.
+fn group(pid: libc::pid_t) -> Option<libc::pid_t> {
+    let stat = fs::read(format!("/proc/{pid}/stat")).ok()?;
+    let stat = String::from_utf8_lossy(&stat); // its name can be any bytes
+    let after_name = &stat[stat.rfind(')')? + 1..];
+    after_name.split_whitespace().nth(2)?.parse().ok()
+}
+
+/// Everything that descends from `root`.
 fn descendants(root: libc::pid_t) -> Vec<libc::pid_t> {
     let mut all = Vec::new();
     let mut queue = vec![root];
@@ -275,11 +282,6 @@ fn descendants(root: libc::pid_t) -> Vec<libc::pid_t> {
             }
         }
     }
-    all.retain(|pid| {
-        let stat = fs::read(format!("/proc/{pid}/stat")).unwrap_or_default();
-        let state = stat.iter().rposition(|c| *c == b')').and_then(|i| stat.get(i + 2));
-        !matches!(state, None | Some(b'Z' | b'X'))
-    });
     all
 }
 
@@ -309,23 +311,18 @@ fn finish(child: &mut Child) -> (Option<ExitStatus>, bool) {
         if Instant::now() > until {
             return (status, false);
         }
-        // Stopped first, and killed only when nobody new appears: a process
-        // that keeps starting others would be ahead of us.
-        let mut stopped: HashSet<libc::pid_t> = HashSet::new();
-        loop {
-            let mut new = descendants(std::process::id() as libc::pid_t);
-            new.retain(|pid| !stopped.contains(pid));
-            for pid in &new {
-                unsafe { libc::kill(*pid, libc::SIGSTOP) };
+        // By groups too, and the group of one that ended already counts: a
+        // process that forks and ends, over and over, is another one by the
+        // time its number was read, and always of the same group.
+        let me = std::process::id() as libc::pid_t;
+        for pid in descendants(me) {
+            let group = group(pid).unwrap_or(0);
+            unsafe {
+                if group > 1 && group != libc::getpgrp() {
+                    libc::kill(-group, libc::SIGKILL);
+                }
+                libc::kill(pid, libc::SIGKILL);
             }
-            let done = new.is_empty() || Instant::now() > until;
-            stopped.extend(new);
-            if done {
-                break;
-            }
-        }
-        for pid in &stopped {
-            unsafe { libc::kill(*pid, libc::SIGKILL) };
         }
         pause();
     }

@@ -1882,6 +1882,9 @@ def run_phases(pipeline, ids: dict[str, str], ctx, report: Report, *,
         inicio = time.monotonic()
         try:
             ok = phase(ctx)
+        except runner.SemResultado as exc:
+            report.leave_out(ident, phase_help(ident) or name, str(exc))
+            ok = None
         except Exception as exc:  # noqa: BLE001
             report.add(Finding(
                 severity=Severity.WARN,

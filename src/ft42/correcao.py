@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from . import respostas
+from .core import corretor
 from .core.gravar import NaoSeLe
 from .core.idioma import L
 from .core.shellex import Guidance, all_guidance, guidance_for
@@ -224,7 +225,8 @@ def avalia(ctx, exercicio, codigo: Resposta, segundos: float,
     #: Typed on a terminal that is not in UTF-8, it can have half letters that
     #: cannot be written to a file. As in `le_texto`, they do not stay.
     codigo = limpa(codigo)
-    relatorio = ctx.runner_for(exercicio).check(codigo)
+    relatorio = corretor.corrige(
+        ctx.runner_for(exercicio), codigo, exercicio.id)
     if por_avaliar(relatorio):
         ctx.por_avaliar.add(exercicio.id)
         return relatorio, True

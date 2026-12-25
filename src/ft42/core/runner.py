@@ -27,6 +27,7 @@ from .idioma import L
 import json
 import os
 import re
+import select
 import shutil
 import signal
 import subprocess
@@ -47,10 +48,9 @@ DEFAULT_TIMEOUT = 10.0
 #: said then is that the time ran out, and it is not run again.
 _FOLGA = 5.0
 
-#: How long the reading of what was written goes on after the end. Nobody has
-#: the channel open by then, except a process that could not be killed: with
-#: the verdict already known, that one is not waited for.
-_ACABA_DE_LER, _ACABA_DE_LER_PARADA = 5.0, 0.5
+#: What was written is read to its end. If nothing comes for this long, and the
+#: channel is not closed either, a process that could not be killed has it.
+_CANAL_PRESO = 0.3
 
 _GiB = 1024 ** 3
 _MiB = 1024 ** 2
@@ -246,10 +246,9 @@ def _signal_name(status: int) -> str | None:
     gives 255, and was read as a crash by a «signal 127» that does not exist.
     From inside `bwrap`, a program that ends with `return 139` and one killed
     by a segfault give the very same status: that one stays read as a crash.
-    124 is the program's own too: whoever stops it for the time says so.
+    124 is the program's own too, and so is a SIGKILL: whoever stops it for the
+    time says so.
     """
-    if status == -signal.SIGKILL:
-        return "TIMEOUT"
     if status < 0:
         try:
             return signal.Signals(-status).name.removeprefix("SIG")
@@ -392,6 +391,24 @@ def _lanca(argv: list[str], **kwargs):
         raise
 
 
+class SemResultado(Exception):
+    """The answer ran, and what watched it ended without saying how it went.
+
+    It is not a verdict: whoever grades says it was not evaluated
+    (`corretor.corrige`, `project.run_phases`).
+    """
+
+    def __str__(self) -> str:
+        return L("O processo que vigiava a tua resposta foi morto a meio, e não "
+                 "se sabe como ela acabou. Costuma ser falta de memória no "
+                 "computador.",
+                 "The process that watched your answer was killed half way, and "
+                 "how it ended is not known. It is usually the computer short "
+                 "of memory.",
+                 "Le processus qui surveillait ta réponse a été tué, et on "
+                 "ignore comment elle a fini. Souvent, la mémoire manque.")
+
+
 class _HelperUnavailable(Exception):
     """The native supervisor could not be used; fall back to the Python path."""
 
@@ -415,6 +432,20 @@ def _helper() -> Path | None:
         return bundled
     found = shutil.which("ft42-jail")
     return Path(found) if found else None
+
+
+def helper_serve(helper: Path) -> bool:
+    """Whether it is the one of this ft42: an older one refuses what it is asked
+    for, and then it is Python that watches the answers."""
+    with tempfile.TemporaryDirectory(prefix="ft42-jail-") as d:
+        pedido = _para_o_helper(helper, ["true"], None, 5, None, True,
+                                os.path.join(d, "out"), os.path.join(d, "err"))
+        try:
+            return subprocess.run(
+                pedido, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL).returncode == 0
+        except OSError:
+            return False
 
 
 def _para_o_helper(
@@ -459,7 +490,8 @@ def _run_via_helper(
     `excedeu` on the output cap, 127 when the child cannot be spawned, otherwise
     the child's exit code or terminating signal. `_HelperUnavailable`, on which
     `run` falls back, is only for a helper that never got to start the answer:
-    one that ran already is not run a second time.
+    one that ran already is not run a second time. If the helper does not say
+    how it went, it is `SemResultado`.
     """
     with tempfile.TemporaryDirectory(prefix="ft42-jail-") as d:
         out_f = os.path.join(d, "out")
@@ -482,7 +514,7 @@ def _run_via_helper(
             )
         except OSError as exc:
             raise _HelperUnavailable from exc
-        with proc, _Vigia(vigiada, lambda: guarda.mata_descendentes(proc.pid)) as vigia:
+        with proc, _Vigia(vigiada, lambda: guarda.mata_a_resposta(proc.pid)) as vigia:
             try:
                 solta()
                 #: The helper enforces the real timeout; this is only a net for
@@ -491,19 +523,20 @@ def _run_via_helper(
                     stdin.encode("utf-8", "replace")
                     if stdin is not None else b"", timeout=timeout + _FOLGA)
             except subprocess.TimeoutExpired:
-                guarda.acaba(proc.pid)
-                saida = b""
+                guarda.acaba(proc)
+                saida = b'{"timed_out": true}'
             except BaseException:  # Ctrl-C, or the terminal closed
-                guarda.acaba(proc.pid)
+                guarda.acaba(proc)
                 raise
         #: 2 is the helper refusing its arguments; the others, the system unable
         #: to load it (a missing library). None of them started the answer.
         if proc.returncode in (1, 2, 126, 127):
             raise _HelperUnavailable
         try:
-            info = json.loads(saida.decode("utf-8", "replace").strip()
-                              or "{}")
-        except json.JSONDecodeError:
+            info = json.loads(saida)
+        except ValueError:
+            info = None
+        if not isinstance(info, dict):
             info = {}
 
         def _read(path: str) -> str:
@@ -518,18 +551,16 @@ def _run_via_helper(
         return _parou_por_espaco(out, err)
     if info.get("spawn_error"):
         return Result(status=127, stdout="", stderr=err)
-    code = info.get("exit")
-    sig = info.get("signal")
-    if info.get("timed_out") or code is None and sig is None \
-            and not info.get("overflow"):
+    if info.get("timed_out"):
         return Result(status=124, stdout=out, stderr=err, signal_name="TIMEOUT")
     if info.get("overflow"):
         return Result(status=125, stdout=out, stderr=err, excedeu=True)
-    if sig is not None:
-        return Result(status=-int(sig), stdout=out, stderr=err,
-                      signal_name=_signal_name(-int(sig)))
-    return Result(status=int(code), stdout=out, stderr=err,
-                  signal_name=_signal_name(int(code)))
+    code, sig = info.get("exit"), info.get("signal")
+    status = -sig if isinstance(sig, int) else code
+    if not isinstance(status, int):
+        raise SemResultado
+    return Result(status=status, stdout=out, stderr=err,
+                  signal_name=_signal_name(status))
 
 
 def run(
@@ -617,8 +648,7 @@ def run(
             return _espera(process, stdin, timeout, vigia.cheia)
     except BaseException:  # Ctrl-C, or the terminal closed
         if process.poll() is None:
-            guarda.acaba(process.pid)
-            process.wait()
+            guarda.acaba(process)
         raise
 
 
@@ -675,12 +705,13 @@ def _espera(process: subprocess.Popen, stdin: str | None,
         time.sleep(0.005)
     parada = process.poll() is None
     if parada:
-        guarda.acaba(process.pid)
-        process.wait()
-    fim = time.monotonic() + (_ACABA_DE_LER_PARADA if parada
-                              else _ACABA_DE_LER)
-    for t in leitores:
-        t.join(timeout=max(0, fim - time.monotonic()))
+        guarda.acaba(process)
+    fim = time.monotonic() + 5
+    for t, canal in zip(leitores, (process.stdout, process.stderr)):
+        #: Closed, or with something to read, it is «ready» until it is read.
+        while t.is_alive() and time.monotonic() < fim \
+                and select.select([canal], [], [], _CANAL_PRESO)[0]:
+            t.join(timeout=0.05)
     for t, canal in zip(leitores, (process.stdout, process.stderr)):
         if t.is_alive():
             continue    # `close` would wait for that reading to end
@@ -702,9 +733,8 @@ def _espera(process: subprocess.Popen, stdin: str | None,
         return Result(status=125, stdout=texto("out"), stderr=texto("err"),
                       excedeu=True)
     status = process.returncode
-    if status is None:
-        return Result(status=124, stdout=texto("out"), stderr=texto("err"),
-                      signal_name="TIMEOUT")
+    if guarda.morreu(status):
+        raise SemResultado
     return Result(status=status, stdout=texto("out"), stderr=texto("err"),
                   signal_name=_signal_name(status))
 

@@ -40,16 +40,19 @@ def dura() -> str:
     return f"29.{os.getpid()}{next(_NUMEROS):04d}"
 
 
-def vivos(dura: str) -> list[int]:
-    """The processes with `dura` in their command that still run."""
+def vivos(marca: str) -> list[int]:
+    """The processes with `marca` in their command, or as their name, that
+    still run. The command of one that lost its main thread reads as empty."""
     achados = []
     for pasta in Path("/proc").iterdir():
         if not pasta.name.isdigit():
             continue
         try:
-            if dura.encode() in (pasta / "cmdline").read_bytes() \
-                    and (pasta / "stat").read_text().rpartition(
-                        ")")[2].split()[0] != "Z":
+            if (marca.encode() in (pasta / "cmdline").read_bytes()
+                or marca.encode() == (pasta / "comm").read_bytes().strip()) \
+                    and ((pasta / "stat").read_text().rpartition(
+                        ")")[2].split()[0] != "Z"
+                        or len(list((pasta / "task").iterdir())) > 1):
                 achados.append(int(pasta.name))
         except OSError:
             pass
@@ -162,6 +165,65 @@ def test_o_codigo_da_resposta_e_o_dela(tmp_path, nucleo, caixa, codigo):
     assert (tmp_path / "vezes").read_text() == "x\n"
 
 
+def _compila(pasta: Path, codigo: str) -> str:
+    """The name of a program that only this test has."""
+    if shutil.which("cc") is None:
+        pytest.skip("sem cc")
+    nome = f"f{os.getpid()}x{next(_NUMEROS)}"
+    (pasta / "p.c").write_text(codigo)
+    subprocess.run(["cc", "-pthread", "-o", pasta / nome, pasta / "p.c"],
+                   check=True)
+    return nome
+
+
+#: `main` ends and its thread goes on: to the system, a zombie that works.
+SEM_MAIN = """
+#include <pthread.h>
+#include <unistd.h>
+static void *t(void *a) { sleep(20); _exit(0); return a; }
+int main(void) { pthread_t p; pthread_create(&p, 0, t, 0); pthread_exit(0); }
+"""
+
+#: One process at a time, and each one is another, for 8 s.
+CADEIA = """
+#include <time.h>
+#include <unistd.h>
+int main(void)
+{
+    time_t fim = time(0) + 8;
+    setsid();
+    while (time(0) < fim)
+        if (fork()) _exit(0);
+    return 0;
+}
+"""
+
+
+@pytest.mark.parametrize("como, prazo", [
+    ("all:\n\t@./{}\n", 1), ("all:\n\t@setsid ./{} & sleep 0.3\n", 5)])
+def test_um_programa_que_perdeu_o_main_tambem_morre(tmp_path, nucleo, caixa,
+                                                    como, prazo):
+    nome = _compila(tmp_path, SEM_MAIN)
+    (tmp_path / "Makefile").write_text(como.format(nome))
+    antes = time.monotonic()
+    feito = runner.run(["make"], cwd=tmp_path, jaula=tmp_path, timeout=prazo)
+    assert time.monotonic() - antes < prazo + 2
+    assert ninguem(nome)
+    assert feito.timed_out == (prazo == 1)
+
+
+@pytest.mark.parametrize("canal", ["", "> /dev/null 2>&1"])
+def test_uma_cadeia_de_processos_nao_escapa(tmp_path, nucleo, caixa, canal):
+    nome = _compila(tmp_path, CADEIA)
+    for _ in range(3):
+        antes = time.monotonic()
+        feito = corre(tmp_path, f"./{nome} {canal} & sleep 0.2; echo ola", 5)
+        assert time.monotonic() - antes < 2
+        assert feito.stdout == "ola\n"
+        time.sleep(0.1)
+        assert not any(vivos(nome) for _ in range(20))
+
+
 def _kernel() -> tuple[int, ...]:
     return tuple(map(int, os.uname().release.split("-")[0].split(".")[:2]))
 
@@ -177,14 +239,157 @@ def test_a_resposta_nao_para_quem_a_guarda(tmp_path, nucleo, dura, sinal,
     assert (feito.stdout, feito.status) == ("ola\n", 0)
 
 
+# --- the guard ends before it says how it went -----------------------------
+
+def _corre_ate_matar_o_guarda(pasta: Path, dura: str) -> object:
+    """What `run` gives when the guard gets a SIGKILL half way."""
+    saiu = []
+
+    def vai() -> None:
+        try:
+            saiu.append(corre(pasta, f"echo x >> vezes; exec sleep {dura}"))
+        except runner.SemResultado as exc:
+            saiu.append(exc)
+
+    fio = threading.Thread(target=vai)
+    fio.start()
+    while not vivos(dura):
+        time.sleep(0.02)
+    while not (pasta / "vezes").exists():
+        time.sleep(0.02)
+    filhos = [f for tarefa in Path("/proc/self/task").iterdir()
+              for f in (tarefa / "children").read_text().split()]
+    assert len(filhos) == 1
+    os.kill(int(filhos[0]), signal.SIGKILL)
+    fio.join(8)
+    return saiu[0]
+
+
+def test_morto_o_guarda_morre_a_resposta_e_nao_ha_veredito(
+        tmp_path, nucleo, caixa, dura):
+    feito = _corre_ate_matar_o_guarda(tmp_path, dura)
+    assert isinstance(feito, runner.SemResultado)
+    assert ninguem(dura)
+    assert (tmp_path / "vezes").read_text() == "x\n"
+
+
+def test_sem_se_saber_como_acabou_nao_conta_como_tentativa(
+        tmp_path, monkeypatch, nucleo):
+    from ft42 import app, correcao
+
+    def morre(*_a, **_k):
+        raise runner.SemResultado
+
+    monkeypatch.setattr(runner, "run", morre)
+    with app.Context(tmp_path / "p.db", lang="pt") as ctx:
+        for eid in ("shell/001", next(e for e in ctx.by_id
+                                      if e.startswith("make/"))):
+            relatorio, _ = correcao.avalia(ctx, ctx.by_id[eid], "pwd", 1)
+            assert correcao.por_avaliar(relatorio)
+            assert "corrigir" in relatorio.findings[0].title
+            assert "ciclo" not in relatorio.findings[0].why
+            assert ctx.progress.stats(eid).attempts == 0
+
+
+def test_num_projeto_a_fase_fica_por_ver():
+    from ft42.core.project import run_phases
+    from ft42.core.verdict import Report
+
+    def fase(_ctx):
+        raise runner.SemResultado
+
+    report = Report("x")
+    run_phases((("build", fase, False),), {}, None, report,
+               proof=frozenset({"build"}))
+    assert not report.findings and report.inconclusive
+    assert "memória" in report.unchecked[0].why
+
+
+def test_a_resposta_que_se_mata_nao_e_um_ciclo_infinito(tmp_path, nucleo,
+                                                        caixa):
+    feito = corre(tmp_path, "echo ola; kill -KILL $$")
+    assert (feito.stdout, feito.signal_name) == ("ola\n", "KILL")
+
+
+def test_o_grupo_de_quem_ja_acabou_tambem_conta(monkeypatch, dura):
+    """It is what catches a chain: its last number read is already a zombie."""
+    lider = subprocess.Popen(["sh", "-c", f"sleep {dura} & :"],
+                             start_new_session=True)
+    os.waitid(os.P_PID, lider.pid, os.WEXITED | os.WNOWAIT)
+    assert vivos(dura)
+    monkeypatch.setattr(guarda, "_descendentes", lambda _: [lider.pid])
+    guarda._mata_descendentes(os.getpid(), iter([True, False]).__next__)
+    lider.wait()
+    assert ninguem(dura)
+
+
+def test_nunca_se_manda_matar_tudo(monkeypatch):
+    """`killpg(1)` is `kill(-1)`: every program of this person."""
+    pedidos = []
+    monkeypatch.setattr(guarda, "os", type("os", (), {
+        "kill": lambda *a: pedidos.append(a),
+        "killpg": lambda *a: pedidos.append(a), "getpgrp": lambda: 50}))
+    monkeypatch.setattr(guarda, "_descendentes", lambda _: [0, 1, 70])
+    for grupo in (0, 1, 50, 60):
+        monkeypatch.setattr(guarda, "_estado", lambda _, g=grupo: (g, True))
+        guarda._mata_descendentes(60, iter([True, False]).__next__)
+    assert pedidos == [(70, signal.SIGKILL)] * 4
+
+
+def test_um_guarda_parado_nao_segura_ninguem(tmp_path):
+    """The one way of reaching it is an old kernel, with no signal fence."""
+    nome = _compila(tmp_path, SEM_MAIN)
+    guardado = subprocess.Popen(
+        ["bash", "-c", f"setsid {tmp_path / nome} & sleep 20"],
+        start_new_session=True, preexec_fn=guarda.com_guarda(None))
+    while not vivos(nome) or "sleep" in Path(
+            f"/proc/{vivos(nome)[0]}/comm").read_text():
+        time.sleep(0.02)
+    guardado.send_signal(signal.SIGSTOP)
+    antes = time.monotonic()
+    guarda.acaba(guardado)
+    assert time.monotonic() - antes < 2.5
+    assert ninguem(nome)
+
+
+def test_parar_o_ajudante_antes_de_ele_comecar(tmp_path, dura):
+    """There is no answer to kill yet: it has to be told."""
+    guarda._prctl()     # loaded before, or it would have started by then
+    if not AJUDANTE.is_file():
+        pytest.skip("ft42-jail is not built")
+    p = subprocess.Popen(runner._para_o_helper(
+        AJUDANTE, ["sleep", dura], None, 9, None, False,
+        str(tmp_path / "out"), str(tmp_path / "err")),
+        stdin=subprocess.PIPE, start_new_session=True)
+    antes = time.monotonic()
+    guarda.acaba(p)
+    p.stdin.close()
+    assert time.monotonic() - antes < 0.8
+    assert ninguem(dura)
+
+
+def test_um_canal_preso_nao_atrasa_o_veredito(tmp_path, monkeypatch):
+    """What the guard could not kill (`sudo`) still has the channel open."""
+    monkeypatch.setenv("FT42_NO_JAIL", "1")
+    monkeypatch.setattr(jail, "available", lambda: jail.Isolation.REDIRECTED)
+    monkeypatch.setattr(guarda, "_mata_descendentes", lambda *_: None)
+    antes = time.monotonic()
+    feito = corre(tmp_path, "setsid sleep 4 & sleep 0.1; echo ola")
+    assert time.monotonic() - antes < 2
+    assert feito.stdout == "ola\n"
+
+
 # --- a native helper that fails --------------------------------------------
 
-@pytest.mark.parametrize("fim, vezes", [
-    ("exit 127", "x\n"),        # did not start: the answer runs in Python
-    ("$@; kill -9 $$", "x\n"),  # it ran it, and died: it is not run again
+@pytest.mark.parametrize("fim, sabe_se", [
+    ("exit 127", True),         # did not start: the answer runs in Python
+    ("$@; kill -9 $$", False),  # it ran it, and died: it is not run again
+    ("$@; echo '{\"exit\": '", False),
+    ("$@; echo '{\"exit\": null, \"signal\": null}'", False),
+    ("$@; echo '[]'", False),
 ])
 def test_com_o_ajudante_estragado_corre_uma_vez(tmp_path, monkeypatch, fim,
-                                                vezes):
+                                                sabe_se):
     falso = tmp_path / "ft42-jail"
     falso.write_text("#!/bin/bash\nwhile [ \"$1\" != -- ]; do shift; done\n"
                      f"shift\n{fim}\n".replace("$@", '"$@"'))
@@ -192,8 +397,30 @@ def test_com_o_ajudante_estragado_corre_uma_vez(tmp_path, monkeypatch, fim,
     monkeypatch.setenv("FT42_JAIL", str(falso))
     monkeypatch.delenv("FT42_NO_JAIL", raising=False)
     onde = tmp_path / "vezes"
-    runner.run(["bash", "-c", f"echo x >> {onde}"], timeout=5)
-    assert onde.read_text() == vezes
+    pedido = ["bash", "-c", f"echo x >> {onde}"]
+    if sabe_se:
+        assert runner.run(pedido, timeout=5).ok
+    else:
+        with pytest.raises(runner.SemResultado):
+            runner.run(pedido, timeout=5)
+    assert onde.read_text() == "x\n"
+
+
+def test_um_ajudante_de_outra_versao_nao_se_diz_que_vigia(tmp_path,
+                                                          monkeypatch):
+    if not jail.available().is_real:
+        pytest.skip("bwrap não isola aqui")
+    velho = tmp_path / "ft42-jail"
+    velho.write_text("#!/bin/sh\nexit 2\n")
+    velho.chmod(0o755)
+    monkeypatch.setenv("FT42_JAIL", str(velho))
+    monkeypatch.delenv("FT42_NO_JAIL", raising=False)
+    dito = jail.describe()
+    assert "outra versão" in dito and "supervisionada" not in dito
+    if AJUDANTE.is_file():
+        monkeypatch.setenv("FT42_JAIL", str(AJUDANTE))
+        dito = jail.describe()
+        assert "outra versão" not in dito and "supervisionada" in dito
 
 
 # --- the terminal closes ---------------------------------------------------
@@ -242,6 +469,46 @@ def test_depois_do_ft42_o_sinal_volta_a_ser_o_que_era(capsys):
             for s in (signal.SIGHUP, signal.SIGTERM)] == antes
 
 
+SAIDA = """
+import sys, time
+sys.path.insert(0, sys.argv[1])
+from ft42 import cli
+with cli.fecha_com_ordem():
+    try:
+        print("pronto", flush=True)
+        time.sleep(float(sys.argv[2]))
+        print("inteiro", flush=True)
+    finally:
+        if len(sys.argv) > 3:
+            time.sleep(20)
+"""
+
+
+def _avisado(*args: str, antes=signal.SIG_DFL) -> tuple[int, str]:
+    """A `SIGHUP` in the middle of `SAIDA`: its code, and what it still said."""
+    p = subprocess.Popen(
+        [sys.executable, "-c", SAIDA, str(RAIZ / "src"), *args],
+        stdout=subprocess.PIPE, text=True,
+        preexec_fn=lambda: signal.signal(signal.SIGHUP, antes))
+    assert p.stdout.readline() == "pronto\n"
+    p.send_signal(signal.SIGHUP)
+    try:
+        return p.wait(8), p.stdout.read()
+    finally:
+        p.kill()
+        p.wait()
+        p.stdout.close()
+
+
+def test_o_nohup_e_respeitado():
+    assert _avisado("0.5", antes=signal.SIG_IGN) == (0, "inteiro\n")
+    assert _avisado("20") == (128 + signal.SIGHUP, "")
+
+
+def test_arrumar_nao_prende_quem_fecha():
+    assert _avisado("20", "preso") == (-signal.SIGALRM, "")
+
+
 def test_fechar_a_janela_deixa_o_editor_guardar(tmp_path):
     """ft42 leaves in order, and that does not mean killing `vim` half way."""
     editor = tmp_path / "editor"
@@ -276,9 +543,7 @@ def teto_baixo(monkeypatch):
     if not _com_teto():
         pytest.skip("the kernel counts the processes of the whole user")
     monkeypatch.setattr(jail, "_PROCESSOS", 40)
-    jail._teto_processos.cache_clear()
-    yield 40
-    jail._teto_processos.cache_clear()
+    return 40
 
 
 def test_os_processos_da_caixa_tem_teto(tmp_path, nucleo, teto_baixo, dura):
@@ -305,25 +570,50 @@ def test_sem_caixa_nao_ha_teto(tmp_path, nucleo, monkeypatch):
     assert corre(tmp_path, "ulimit -u").stdout == aqui
 
 
+def _bwrap(pasta: Path, corpo: str) -> str:
+    falso = pasta / "bwrap"
+    falso.write_text("#!/bin/bash\nwhile [ $# -gt 0 ] && [ \"$1\" != prlimit ] "
+                     f"&& [ \"$1\" != sh ]; do shift; done\n{corpo}\n")
+    falso.chmod(0o755)
+    return str(falso)
+
+
 def test_onde_a_conta_e_de_todos_nao_se_poe_teto(tmp_path):
     """A `bwrap` that makes no user namespace: the count is of the person."""
-    falso = tmp_path / "bwrap"
-    falso.write_text("#!/bin/bash\nwhile [ $# -gt 0 ] && [ \"$1\" != prlimit ]; "
-                     "do shift; done\n\"$@\"\n")
-    falso.chmod(0o755)
     if os.getuid() == 0:
         pytest.skip("nothing is counted for root")
-    assert jail._teto_processos(str(falso)) == ()
+    falso = _bwrap(tmp_path, '"$@"')
+    assert jail._porque_sem_teto(falso) == "todos"
+    assert jail._teto_processos(falso) == ()
+
+
+def test_uma_sonda_que_falhou_de_passagem_nao_fica(tmp_path):
+    """A full machine: nothing starts, and a moment later it does."""
+    falso = _bwrap(tmp_path, "exit 1")
+    assert jail._porque_sem_teto(falso) == "agora"
+    _bwrap(tmp_path, "exit 0")
+    assert jail._teto_processos(falso)
+
+
+def test_diz_se_porque_nao_ha_teto(monkeypatch):
+    if not jail.available().is_real:
+        pytest.skip("bwrap não isola aqui")
+    onde = shutil.which
+    monkeypatch.setattr(jail, "_SEM_TETO", {})
+    monkeypatch.setattr(shutil, "which", lambda nome, **k: None
+                        if nome == "prlimit" else onde(nome, **k))
+    assert "falta o programa `prlimit`" in jail.describe()
 
 
 def test_quem_nao_descende_nao_e_tocado(dura):
     outro = subprocess.Popen(["sleep", dura], start_new_session=True)
     try:
         lider = subprocess.Popen(["sh", "-c", f"sleep {dura} & wait"],
-                                 start_new_session=True)
-        time.sleep(0.2)
-        guarda.acaba(lider.pid)
-        lider.wait()
+                                 start_new_session=True,
+                                 preexec_fn=guarda.com_guarda(None))
+        while len(vivos(dura)) < 3:
+            time.sleep(0.02)
+        guarda.acaba(lider)
         assert vivos(dura) == [outro.pid]
     finally:
         outro.kill()

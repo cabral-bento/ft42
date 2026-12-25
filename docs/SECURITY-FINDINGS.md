@@ -133,18 +133,26 @@ answer now has 1024 processes and threads, all told (`jail._teto_processos`).
 `RLIMIT_NPROC` counts by user. Since Linux 5.14 it does so separately in each
 user namespace, and so it is set *inside* the box, where it counts the box only.
 ft42 probes that first: where the count is of everything the person has open, a
-right answer would fail on a busy machine, and the cap is not set. **Without
-`bwrap` there is no cap for the same reason:** a fork bomb is only stopped by the
-deadline (and its most common form by its text). Only a cgroup would do better.
+right answer would fail on a busy machine, and the cap is not set. `ft42 doctor`
+says so, and why; a probe that failed because the machine was full is made
+again. **Without `bwrap` there is no cap for the same reason:** a fork bomb is
+only stopped by the deadline (and its most common form by its text). Only a
+cgroup would do better.
 
 **What an answer leaves running (2026-12-25).** Without `bwrap`, `sleep 9 &`
 outlived the verdict, or held it past the deadline; with `ft42-jail` the answer
 could even run twice; and closing the terminal left it running, in the box too.
 Now a guard stands between ft42 and the answer (`core/guarda.py`, and the same
 steps in `ft42-jail`): what the answer leaves behind falls to it, `setsid` or
-not, and is killed with the answer; and if ft42 ends, whatever the reason, the
-kernel tells the guard. Not covered without the box: a program that changes user
-(`sudo`), and, before Linux 6.12, an answer that sets out to stop its guard.
+not, and is killed with the answer, by process and by group, until the kernel
+says there is none left or a second went by; and if ft42 ends, whatever the
+reason, the kernel tells the guard. If the guard itself is killed (a machine out
+of memory), the answer dies too and is «not evaluated»: it is not run again, and
+it is no attempt. Not covered without the box: a program that changes user
+(`sudo`); whatever keeps ahead of the guard for that whole second, such as
+processes that each start a session of their own faster than they are killed;
+and, before Linux 6.12, an answer that sets out to stop its guard. An
+`ft42-jail` of another version is not used to watch, and `ft42 doctor` says it.
 Tests: `test_fim_da_resposta.py`.
 
 `RLIMIT_CPU` is not set: the wall-clock timeout is enough.

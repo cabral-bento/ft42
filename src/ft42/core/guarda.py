@@ -10,7 +10,8 @@ through the two:
 1. the guard is a *subreaper*: a process of the answer whose parent ends falls
    to it, and not to the system, so `setsid` and a double fork do not hide it;
 2. the answer ended: its group is killed before its number is given back, and
-   then what ran away from the group, until the kernel says there is none left;
+   then what ran away from the group, until the kernel says there is none left
+   (for `INSISTE` at most);
 3. the deadline, too much output, a full folder, Ctrl-C: the same, at once;
 4. ft42 ended, whatever killed it: the kernel sends SIGTERM to the guard, which
    does 2. The guard ended: the kernel kills the answer.
@@ -24,6 +25,7 @@ from __future__ import annotations
 
 import os
 import signal
+import subprocess
 import sys
 import time
 from collections.abc import Callable
@@ -52,12 +54,19 @@ def _filhos(pid: int) -> list[int]:
     return filhos
 
 
-def _acabou(pid: int) -> bool:
+def _estado(pid: int) -> tuple[int, bool]:
+    """The group of `pid`, and whether it still runs; group 0 if it is gone.
+
+    A program whose `main` ends in `pthread_exit` is a zombie by its state with
+    its other threads running: it only ended when there is one thread left.
+    """
     try:
-        with open(f"/proc/{pid}/stat", "rb") as estado:
-            return estado.read().rpartition(b")")[2].split()[0] in b"ZX"
-    except (OSError, IndexError):
-        return True
+        with open(f"/proc/{pid}/stat", "rb") as ficheiro:
+            estado, _pai, grupo = ficheiro.read().rpartition(b")")[2].split()[:3]
+        return int(grupo), (estado not in b"ZX"
+                            or len(os.listdir(f"/proc/{pid}/task")) > 1)
+    except (OSError, ValueError):
+        return 0, False
 
 
 def _descendentes(pid: int) -> list[int]:
@@ -67,54 +76,65 @@ def _descendentes(pid: int) -> list[int]:
         novos = _filhos(por_ver.pop())
         todos += novos
         por_ver += novos
-    return [p for p in todos if not _acabou(p)]
+    return todos
 
 
-def _sinal(pid: int, sinal: int) -> None:
+def _mata(pid: int, grupo: bool = False) -> None:
+    """To the system, 0 and the group 1 are not a process nor a group: they are
+    ourselves, and everything this person has open."""
+    if pid <= 1:
+        return
     try:
-        os.kill(pid, sinal)
+        (os.killpg if grupo else os.kill)(pid, signal.SIGKILL)
     except OSError:
         pass
 
 
-def mata_descendentes(pid: int) -> bool:
-    """Kills everything that descends from `pid`, and not `pid` itself.
+def _mata_descendentes(de: int, falta: Callable[[], object]) -> None:
+    """Kills what descends from `de` while `falta()`, for `INSISTE` at most.
 
-    Stopped first, and killed only when nobody new appears: a process that
-    keeps starting others would be ahead of whoever kills them one by one.
+    By groups too, and the group of one that ended already counts: a process
+    that forks and ends, over and over, is another one by the time its number
+    was read, and always of the same group.
     """
     ate = time.monotonic() + INSISTE
-    vazias = 0
-    while vazias < 2:   # one that ended while the list was read hides its own
-        parados: set[int] = set()
-        while novos := set(_descendentes(pid)) - parados:
-            for p in novos:
-                _sinal(p, signal.SIGSTOP)
-            parados |= novos
-            if time.monotonic() > ate:
-                break
-        for p in parados:
-            _sinal(p, signal.SIGKILL)
-        if time.monotonic() > ate:
-            return False
-        vazias = 0 if parados else vazias + 1
-    return True
+    while falta() and time.monotonic() < ate:
+        for pid in _descendentes(de):
+            grupo, _ = _estado(pid)
+            if grupo not in (de, os.getpgrp()):
+                _mata(grupo, grupo=True)
+            _mata(pid)
+        time.sleep(0.001)
 
 
-def acaba(guarda: int) -> None:
-    """Kills a guard and all that is under it, from outside.
+def mata_a_resposta(guarda: int) -> None:
+    """Kills the answer and its group; its guard sees to the rest."""
+    for pid in _filhos(guarda):
+        #: Whoever does not lead a group is not the answer, or not yet.
+        if _estado(pid)[0] == pid:
+            _mata(pid, grupo=True)
 
-    Stopped before anything else: it can start nothing, and what loses its
-    parent still falls to it, where it is seen.
+
+def acaba(guarda: subprocess.Popen) -> None:
+    """Ends a guard and all that is under it, from outside, and waits for it.
+
+    The guard does it by itself, and is the only one the kernel tells when
+    nobody is left. One that does not answer is done without.
     """
-    _sinal(guarda, signal.SIGSTOP)
-    mata_descendentes(guarda)
-    try:
-        if os.getpgid(guarda) == guarda != os.getpgrp():
-            os.killpg(guarda, signal.SIGKILL)
-    except OSError:
-        pass
-    _sinal(guarda, signal.SIGKILL)
+    if _prctl() is not None:
+        mata_a_resposta(guarda.pid)
+        guarda.terminate()
+        try:
+            guarda.wait(INSISTE + 0.2)
+            return
+        except subprocess.TimeoutExpired:
+            _mata_descendentes(guarda.pid, lambda: any(
+                _estado(pid)[1] for pid in _descendentes(guarda.pid)))
+    #: Off Linux it is the answer itself, and leads its group.
+    if guarda.poll() is None and os.getpgid(guarda.pid) == guarda.pid:
+        _mata(guarda.pid, grupo=True)
+    guarda.kill()
+    guarda.wait()
 
 
 @lru_cache(maxsize=None)
@@ -131,12 +151,18 @@ def _prctl() -> Callable[..., int] | None:
     return prctl
 
 
+def morreu(status: int) -> bool:
+    """Whether what `Popen` says is that the guard was killed. It never ends by
+    SIGKILL of its own: of an answer that did, it gives 128 + 9."""
+    return status == -signal.SIGKILL and _prctl() is not None
+
+
 def com_guarda(antes: Callable[[], object] | None
                ) -> Callable[[], object] | None:
     """The `preexec_fn` that puts a guard between ft42 and the answer.
 
     It needs `start_new_session`. The process that `Popen` knows is the guard,
-    which ends the way the answer ended; `antes` runs only in the answer.
+    which ends the way the answer ended (`morreu`); `antes` runs only in the answer.
     """
     prctl = _prctl()
     if prctl is None:
@@ -182,22 +208,27 @@ def _guarda(resposta: int, prctl: Callable[..., int]) -> None:
         if signal.sigwait((signal.SIGCHLD, signal.SIGTERM)) == signal.SIGTERM:
             break
     #: Not waited for yet, so its number is still its own.
-    try:
-        os.killpg(resposta, signal.SIGKILL)
-    except OSError:
-        pass
+    _mata(resposta, grupo=True)
     estado = os.waitpid(resposta, 0)[1]
-    try:
-        while os.waitpid(-1, os.WNOHANG)[0]:
-            pass
-        mata_descendentes(os.getpid())
-    except ChildProcessError:
-        pass    # nobody left
+    _mata_descendentes(os.getpid(), _ha_filhos)
     if not os.WIFSIGNALED(estado):
         os._exit(os.WEXITSTATUS(estado))
     sinal = os.WTERMSIG(estado)
-    prctl(_PR_SET_DUMPABLE, 0, 0, 0, 0)     # the core, if any, was the answer's
-    if sinal != signal.SIGKILL:
-        signal.signal(sinal, signal.SIG_DFL)
+    if sinal == signal.SIGKILL:
+        os._exit(128 + sinal)
+    #: What crashed was the answer, and it left its core already: without this
+    #: the system would keep, and report, one of ft42.
+    prctl(_PR_SET_DUMPABLE, 0, 0, 0, 0)
+    signal.signal(sinal, signal.SIG_DFL)
     os.kill(os.getpid(), sinal)
     signal.pthread_sigmask(signal.SIG_UNBLOCK, (sinal,))
+
+
+def _ha_filhos() -> bool:
+    """Asks the kernel, and takes the ones that ended."""
+    try:
+        while os.waitpid(-1, os.WNOHANG)[0]:
+            pass
+        return True
+    except ChildProcessError:
+        return False

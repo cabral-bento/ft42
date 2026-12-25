@@ -131,9 +131,13 @@ def _can_cap(bwrap: str) -> bool:
 _PROCESSOS = 1024
 
 
-@lru_cache(maxsize=None)
-def _teto_processos(bwrap: str) -> tuple[str, ...]:
-    """What goes before the answer's command to cap its processes, or nothing.
+#: What the probe of the cap found out for sure, by `bwrap`.
+_SEM_TETO: dict[str, str] = {}
+
+
+def _porque_sem_teto(bwrap: str) -> str:
+    """Why the box cannot have a cap on its processes: `prlimit` is missing,
+    the count is of `todos`, it is not known `agora`. Empty if it can.
 
     The kernel counts `RLIMIT_NPROC` by user, and since Linux 5.14 separately in
     each user namespace: set *inside* the box, it counts only the box. Where it
@@ -143,18 +147,40 @@ def _teto_processos(bwrap: str) -> tuple[str, ...]:
 
     For the same reason there is no such cap without the box.
     """
-    def teto(quantos: int) -> tuple[str, ...]:
-        return ("prlimit", f"--nproc={quantos}", "--")
+    if bwrap in _SEM_TETO:
+        return _SEM_TETO[bwrap]
 
-    try:
-        conta_so_a_caixa = subprocess.run(
-            [bwrap, "--ro-bind", "/", "/", "--dev", "/dev", "--unshare-all",
-             "--die-with-parent", *teto(5), "sh", "-c", "true & wait"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        ).returncode == 0
-    except OSError:
-        return ()
-    return teto(_PROCESSOS) if conta_so_a_caixa else ()
+    def corre(*teto: str) -> bool:
+        try:
+            return subprocess.run(
+                [bwrap, "--ro-bind", "/", "/", "--dev", "/dev",
+                 "--unshare-all", "--die-with-parent", *teto,
+                 "sh", "-c", "true & wait"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            ).returncode == 0
+        except OSError:
+            return False
+
+    if shutil.which("prlimit", path=CAMINHO) is None:
+        porque = "prlimit"
+    elif corre(*_com_teto(5)):
+        porque = ""
+    elif corre():
+        porque = "todos"
+    else:
+        #: Not even without the cap: the machine is full, and that passes.
+        return "agora"
+    _SEM_TETO[bwrap] = porque
+    return porque
+
+
+def _com_teto(quantos: int) -> tuple[str, ...]:
+    return ("prlimit", f"--nproc={quantos}", "--")
+
+
+def _teto_processos(bwrap: str) -> tuple[str, ...]:
+    """What goes before the answer's command to cap its processes, or nothing."""
+    return () if _porque_sem_teto(bwrap) else _com_teto(_PROCESSOS)
 
 
 #: The only programs an answer finds, in the box and out of it.
@@ -967,25 +993,47 @@ def envolve(
 
 def describe() -> str:
     """A single line for `ft42 doctor`."""
+    from . import runner
+
     mode = available()
     if mode.is_real:
         base = L("execução isolada pelo kernel (bwrap): o teu sistema está protegido",
             "execution isolated by the kernel (bwrap): your system is protected")
-        if _native() is not None:
+        native = _native()
+        if native is not None and not runner.helper_serve(Path(native[0])):
+            base += L("; o `ft42-jail` que tens é de outra versão, e quem "
+                      "vigia as respostas é o Python",
+                      "; the `ft42-jail` you have is of another version, and "
+                      "Python watches the answers",
+                      " ; ton `ft42-jail` est d'une autre version, et c'est "
+                      "Python qui surveille les réponses")
+        elif native is not None:
             extra = L(", supervisionada pelo núcleo nativo ft42-jail",
                 ", supervised by the native ft42-jail core")
             if _seccomp_on():
                 extra += L(" com seccomp", " with seccomp")
             base += extra
         bwrap = shutil.which("bwrap") or "bwrap"
-        if not _teto_processos(bwrap):
-            base += L("; mas sem limite ao número de processos: este sistema "
-                      "conta-os todos juntos, os teus e os da resposta",
-                      "; but with no limit on the number of processes: this "
-                      "system counts them all together, yours and the answer's",
-                      " ; mais sans limite au nombre de processus : ce système "
-                      "les compte tous ensemble, les tiens et ceux de la "
-                      "réponse")
+        porque = _porque_sem_teto(bwrap)
+        if porque:
+            base += L("; mas sem limite ao número de processos: ",
+                      "; but with no limit on the number of processes: ",
+                      " ; mais sans limite au nombre de processus : ") + {
+                "prlimit": L(
+                    "falta o programa `prlimit` (pacote `util-linux`)",
+                    "the program `prlimit` is missing (package `util-linux`)",
+                    "il manque le programme `prlimit` (paquet `util-linux`)"),
+                "todos": L(
+                    "este sistema conta-os todos juntos, os teus e os da "
+                    "resposta",
+                    "this system counts them all together, yours and the "
+                    "answer's",
+                    "ce système les compte tous ensemble, les tiens et ceux "
+                    "de la réponse"),
+                "agora": L("agora não o consegui experimentar",
+                           "it could not be tried right now",
+                           "je n'ai pas pu l'essayer maintenant"),
+            }[porque]
         if not _can_cap(bwrap):
             base += L("; mas o `/tmp` da caixa não tem limite de espaço: isso "
                       "pede o `bubblewrap` 0.7 ou mais novo",
