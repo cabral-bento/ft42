@@ -1220,7 +1220,7 @@ int	main(void)
 """
 hints = [
   "Verifica se há espaço **antes** de escrever no buffer, não depois.",
-  "Uma linha de 10 cabe; e o 11.o caractere que a torna longa.",
+  "Uma linha de 10 cabe; é o 11.º caractere que a torna longa.",
   "Um byte de cada vez: lê um, decide, guarda.",
 ]
 explanation = """

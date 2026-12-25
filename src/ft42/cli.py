@@ -382,6 +382,8 @@ def resolver_conceito_qualquer(ctx: app.Context, pedido: str) -> str | None:
     for achados in passagens:
         if len(achados) == 1:
             return achados[0]
+    for hoje in _search.escritas(alvo)[1:]:
+        return resolver_conceito_qualquer(ctx, hoje)
     return None
 
 
@@ -487,6 +489,8 @@ def resolver_conceito(
             return achados[0], []
         if achados:
             return None, sorted(achados)
+    for hoje in _search.escritas(alvo)[1:]:
+        return resolver_conceito(ctx, hoje)
     return None, []
 
 

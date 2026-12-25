@@ -473,11 +473,12 @@ class Context:
             return self.by_id.get(f"{track}/{int(token):03d}")
         if token in self.by_id:
             return self.by_id[token]
-        matches = [
-            e for e in self.exercises
-            if search.fold(token) in search.fold(e.title)
-        ]
-        return matches[0] if len(matches) == 1 else None
+        for escrita in search.escritas(token):
+            matches = [e for e in self.exercises
+                       if escrita in search.fold(e.title)]
+            if matches:
+                return matches[0] if len(matches) == 1 else None
+        return None
 
     def caminho(self, projeto) -> "Caminho":
         """A project's path, computed once per session."""

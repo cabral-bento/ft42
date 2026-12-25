@@ -232,7 +232,7 @@ int	main(void)
 }
 """
 hints = [
-  "O dígito `7` é o caractere `'7'` são coisas diferentes: 7 e 55.",
+  "O dígito `7` e o caractere `'7'` são coisas diferentes: 7 e 55.",
   "A conversão é `n + '0'`.",
   "Guarda o resultado num `char` e escreve o endereço dele.",
 ]
@@ -464,7 +464,7 @@ int	main(int ac, char **av)
 """
 hints = [
   "O `ac` conta o nome do programa: dois argumentos dão `ac == 3`.",
-  "«É um dígito» é `av[2][0] >= '0' && av[2][0] <= '9'` **é** o caractere seguinte ser `'\\0'`.",
+  "«É um dígito» é `av[2][0] >= '0' && av[2][0] <= '9'` **e** o caractere seguinte ser `'\\0'`.",
   "O valor é `av[2][0] - '0'`.",
 ]
 explanation = """

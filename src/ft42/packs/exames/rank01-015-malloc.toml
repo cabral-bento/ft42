@@ -1629,7 +1629,7 @@ Escreve uma função que devolva uma string nova sem os espaços e tabulações 
 início e do fim. Os do meio mantêm-se.
 
 Devolve `NULL` se a string for `NULL` ou se a alocação falhar. Uma string toda
-de brancos da uma string vazia (não `NULL`).
+de brancos dá uma string vazia (não `NULL`).
 
 O protótipo é:
 
@@ -1687,7 +1687,7 @@ que ela devolve? As funções da libft dividem-se exatamente assim, e o subject
 diz qual é qual pela lista de funções externas: as que podem usar `malloc`
 devolvem memória nova.
 
-É o caso da string toda de brancos é o que separa `NULL` de `""`. Devolver
+E o caso da string toda de brancos é o que separa `NULL` de `""`. Devolver
 `NULL` diria «falhei»; devolver uma string vazia diz «o resultado é vazio». São
 coisas diferentes, e quem chama trata-as de forma diferente — é por isso que o
 enunciado é explícito.

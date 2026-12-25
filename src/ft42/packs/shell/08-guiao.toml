@@ -1190,7 +1190,7 @@ guião para.
 
 Há um atalho: `(( total++ ))` é mais curto e é do bash. E cuidado com ele dentro
 de `set -e`: `(( total++ ))` devolve **falha** quando o resultado é zero, por
-isso `(( i++ ))` com `i=0` para o guião. É uma das armadilhas mais obscuras do
+isso `(( i++ ))` com `i=0` interrompe o guião. É uma das armadilhas mais obscuras do
 bash.
 """
 [[exercise.case]]

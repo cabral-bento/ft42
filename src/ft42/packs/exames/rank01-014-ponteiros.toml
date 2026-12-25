@@ -289,7 +289,7 @@ int	sum_array(int *tab, int n)
 hints = [
   "O array não sabe o seu tamanho: o `n` é obrigatório.",
   "Verifica o `NULL` antes de ler qualquer coisa.",
-  "`tab[i]` é `*(tab + i)` são a mesma coisa.",
+  "`tab[i]` e `*(tab + i)` são a mesma coisa.",
 ]
 explanation = """
 Um array em C **não sabe quantos elementos tem**. O que a função
@@ -1129,8 +1129,8 @@ hints = [
   "Sem argumentos, `ac - 1` é 0 e o ciclo não corre.",
 ]
 explanation = """
-O simétrico do anterior, e o detalhe é a condição de parada: `>= 1`
-é não `> 0`… que são a mesma coisa, mas `>= 1` diz melhor a intenção («para no
+O simétrico do anterior, e o detalhe é a condição de paragem: `>= 1`
+e não `> 0`… que são a mesma coisa, mas `>= 1` diz melhor a intenção («para no
 primeiro argumento real»).
 
 O caso sem argumentos sai de graça: `ac` é 1, `i` começa em 0, e `0 >= 1` é
@@ -1217,7 +1217,7 @@ exatamente como o `execve` e o `main` de muitos programas antigos funcionam.
 
 O `(void)ac;` é a forma canónica de dizer «sei que não uso isto». Sem ele, o
 `-Wextra` avisa «unused parameter» e o `-Werror` transforma o aviso num erro: o
-projeto não compila. É uma das razões pela qual se vê `(void)` espalhado por
+projeto não compila. É uma das razões pelas quais se vê `(void)` espalhado por
 código de 42.
 
 E o `i - 1` é porque o ciclo conta o `av[0]`. O enunciado pede os argumentos
@@ -1302,11 +1302,11 @@ hints = [
   "O contador do ciclo interior tem de ser reiniciado a cada argumento.",
 ]
 explanation = """
-A notação `av[i][j]` é o que torna o `char **` concreto: a primeira
-chave escolhe a string, a segunda escolhe o byte.
+A notação `av[i][j]` é o que torna o `char **` concreto: o primeiro
+índice escolhe a string, o segundo escolhe o byte.
 
 Ver isto desenhado é o que destranca o resto do curso. O `av` é um bloco de
-ponteiros; cada ponteiro aponta para um bloco de bytes, em outro sítio da
+ponteiros; cada ponteiro aponta para um bloco de bytes, noutro sítio da
 memória, terminado por `'\\0'`. Não é uma matriz contígua, são `n` blocos
 independentes ligados por um array de endereços.
 

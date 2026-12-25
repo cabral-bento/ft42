@@ -1196,11 +1196,18 @@ def _resolver(db, pedido):
         ("tipos", "tipos"),
         ("makefile", "makefile"),
         ("phony", "make-phony"),
+        # The spelling of before 1990, which the names no longer have.
+        ("excepções", "python-excecoes"),
     ],
 )
 def test_ler_resolve(db, pedido, esperado):
     alvo, varias = _resolver(db, pedido)
     assert alvo == esperado, f"{pedido!r} deu {alvo!r} (ou {varias})"
+
+
+def test_a_escrita_antiga_propoe_as_mesmas_paginas(db):
+    antiga, nova = (_resolver(db, p) for p in ("objectos", "objetos"))
+    assert antiga == nova and len(nova[1]) > 1
 
 
 def test_ler_ambiguo_mostra_as_opcoes(db, capsys):

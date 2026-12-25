@@ -86,7 +86,17 @@ echo nao
     assert CONVERSOR.ficheiro(fonte, True) == esperado
 
 
+@pytest.mark.parametrize("chave", [
+    "title", "statement", "explanation", "hints", "name", "notes", "nota", "pt"])
+def test_cada_chave_que_o_aluno_le_conta(chave):
+    fonte = f'{chave} = "a funcao"\nx = "a funcao"\n'
+    assert CONVERSOR.ficheiro(fonte, True) == fonte.replace("funcao", "função", 1)
+
+
 def test_os_textos_de_outros_autores_nao_entram():
+    assert ortografia.IMPORTADOS == {
+        "exames/rank02.toml", "exames/rank03.toml", "exames/rank04.toml",
+        "exames/rank05.toml", "exames/rank06.toml"}
     nomes = {f.relative_to(ortografia.PACKS).as_posix()
              for f in ortografia.ficheiros()}
     assert not nomes & ortografia.IMPORTADOS

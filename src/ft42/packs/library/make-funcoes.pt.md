@@ -34,7 +34,7 @@ os objetos e deixa de ter uma linha por ficheiro.
 
     $(info mensagem)                   escreve ao ler o Makefile
     $(warning aviso)                   idem, com ficheiro e linha
-    $(error isto para o make)          para com erro
+    $(error falta o ficheiro)          interrompe com erro
 
 ## como funciona
 

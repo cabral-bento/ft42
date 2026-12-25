@@ -206,10 +206,10 @@ Expected files   : factorial.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma função que devolva o factorial de `n`, calculado com um ciclo (não
+Escreve uma função que devolva o fatorial de `n`, calculado com um ciclo (não
 com recursão).
 
-Se `n` for negativo, devolve 0. O factorial de 0 é 1.
+Se `n` for negativo, devolve 0. O fatorial de 0 é 1.
 
 O protótipo é:
 
@@ -235,11 +235,11 @@ int	factorial(int n)
 """
 hints = [
   "O acumulador começa em **1**, não em zero: é uma multiplicação.",
-  "O factorial de 0 e de 1 são os dois 1 — o ciclo nem corre.",
+  "O fatorial de 0 e de 1 são os dois 1 — o ciclo nem corre.",
   "Começa o `i` em 2: multiplicar por 1 não faz nada.",
 ]
 explanation = """
-O acumulador a 1 é o detalhe: com zero, qualquer factorial dá zero.
+O acumulador a 1 é o detalhe: com zero, qualquer fatorial dá zero.
 
 E o `0! = 1` sai de graça — o ciclo não corre nenhuma vez e devolve o valor
 inicial. Não é um caso especial no código, é só a definição a funcionar.
@@ -333,7 +333,7 @@ hints = [
   "O expoente negativo não tem resposta inteira: devolve 0, como o enunciado diz.",
 ]
 explanation = """
-O mesmo esqueleto do factorial, e com o mesmo presente: `x^0 = 1`
+O mesmo esqueleto do fatorial, e com o mesmo presente: `x^0 = 1`
 sai do valor inicial, sem caso especial.
 
 O expoente negativo não é um erro de matemática — `2^-1` é `0.5` — e um `int`
@@ -935,7 +935,7 @@ libc; é uma consequência de o complemento para dois ter um negativo a mais do
 que positivos.
 
 A correção é a assinatura: converter para um tipo mais largo **antes** da
-operação. É a lição do curso inteiro sobre tipos — o tipo não é um detalhe, e
+operação. É a lição do curso inteiro sobre tipos — o tipo não é um detalhe, é
 onde está a correção.
 """
 [exercise.given]
@@ -1153,7 +1153,7 @@ A regra: o estado de um ciclo interior pertence **dentro** do exterior.
 
 E a saída antecipada (`return (0)` logo no início) é um padrão que vale a pena:
 tratar o caso inválido primeiro e sair deixa o resto do código sem encaixes. O
-alternativo — por tudo dentro de um `if` gigante — é o que faz o código crescer
+alternativo — pôr tudo dentro de um `if` gigante — é o que faz o código crescer
 para a direita.
 """
 [[exercise.case]]
@@ -1411,7 +1411,7 @@ hints = [
 explanation = """
 O primeiro ciclo do curso cuja **terminação ninguém sabe provar**.
 A conjetura de Collatz diz que todo o número chega a 1, e há 90 anos que
-ninguém a provou nem encontrou um contra-exemplo.
+ninguém a provou nem encontrou um contraexemplo.
 
 Na prática: para qualquer `int`, acaba. Para `n = 27` são 111 passos e o valor
 sobe a 9232.

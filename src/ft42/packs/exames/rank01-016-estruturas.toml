@@ -174,7 +174,7 @@ O `->` em vez do `.` é obrigatório aqui, e a razão é simples: `c` é um ende
 não uma struct. `c.letras` nem compila.
 
 «Acumular em vez de reiniciar» é uma decisão de desenho: torna a função
-composable (podes chamá-la sobre dez strings e ter o total) e obriga quem chama
+fácil de combinar (podes chamá-la sobre dez strings e ter o total) e obriga quem chama
 a inicializar. É o contrato do `ft_lstiter` e de qualquer *visitor*: a função faz
 uma coisa, e o estado é de fora.
 """
@@ -683,7 +683,7 @@ continuava a apontar para o antigo primeiro nó. É a mesma razão do
 dele.
 
 E é `O(1)` — não se percorre nada. É por isso que uma pilha se constrói pela
-frente, e por isso que o `ft_split` que constrói a lista ao contrário e inverte
+frente, e é por isso que o `ft_split` que constrói a lista ao contrário e inverte
 no fim é mais rápido do que acrescentar ao fim n vezes.
 """
 [exercise.given]
@@ -1478,7 +1478,7 @@ t_list	*lista_de_argv(int ac, char **av)
 """
 hints = [
   "Guarda um ponteiro para o último nó, para acrescentares em `O(1)`.",
-  "O `content` leva `av[i]` como está: não cópias a string.",
+  "O `content` leva `av[i]` como está: não copias a string.",
   "No erro, liberta os nós — mas **não** as strings, que não são tuas.",
 ]
 explanation = """

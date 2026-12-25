@@ -26,7 +26,7 @@ numeros = [int(x) for x in input().split()]
 print([n * 2 for n in numeros])
 """
 hints = [
-  "A forma é `[expressão for item in colecção]`.",
+  "A forma é `[expressão for item in coleção]`.",
   "A expressão é `n * 2`.",
   "`print([n * 2 for n in numeros])`.",
 ]

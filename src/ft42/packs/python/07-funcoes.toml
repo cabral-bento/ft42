@@ -543,12 +543,12 @@ allowed_imports = []
 signature = "def factorial(n):"
 statement = """
 Escreve `factorial(n)` **recursiva** — que se chame a si mesma — e
-imprime o factorial do número lido do stdin.
+imprime o fatorial do número lido do stdin.
 
     5
     -> 120
 
-O factorial de `0` é `1`."""
+O fatorial de `0` é `1`."""
 solution = """
 def factorial(n: int) -> int:
     if n <= 1:

@@ -531,7 +531,7 @@ tempo de vida; o `static` antes de uma função ou de uma variável global fala 
 visibilidade (só este ficheiro a vê). A mesma palavra, dois significados — uma
 das esquisitices do C.
 
-É o preço: uma função com estado não é segura com threads, e não se pode
+E o preço: uma função com estado não é segura com threads, e não se pode
 reiniciar. O `get_next_line` paga esse preço e é por isso que o subject proíbe
 variáveis globais mas permite `static`.
 """
@@ -1071,7 +1071,7 @@ Allowed functions: open, read, write, close
 --------------------------------------------------------------------------------
 
 Escreve um programa que imprima as linhas de `dados.txt` numeradas, uma por
-linha, no formato `N: conteudo` — **sem** alocar memória e lendo em pedaços de
+linha, no formato `N: conteúdo` — **sem** alocar memória e lendo em pedaços de
 4 bytes.
 
 A numeração começa em 1. Uma linha sem `'\\n'` no fim também conta, e

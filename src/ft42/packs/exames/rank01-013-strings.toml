@@ -522,7 +522,7 @@ hints = [
 ]
 explanation = """
 O padrão «para todos» faz-se sempre assim: procura-se um
-contra-exemplo, e se não houver, a resposta é sim.
+contraexemplo, e se não houver, a resposta é sim.
 
 A alternativa — uma variável `tudo_bem = 1` que se põe a zero e continuar o
 ciclo — funciona e é pior: faz trabalho depois de já saber a resposta.
@@ -767,7 +767,7 @@ Trocar os dois dá caracteres de controlo e pontuação, e não dá um erro de
 compilação.
 
 Escrever as duas funções com a mesma forma — faixa, depois conversão na mesma
-direção — é o que faz a diferença saltar a vista em vez de ser decorada.
+direção — é o que faz a diferença saltar à vista em vez de ser decorada.
 """
 [exercise.given]
 "main.c" = """
