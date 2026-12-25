@@ -139,6 +139,8 @@ fundo = [
     "python/038",
     "python/084",
     "python/085",
+    "python/213",
+    "python/214",
 ]
 
 [[tema]]
@@ -159,6 +161,7 @@ fundo = [
     "python/052",
     "python/005",
     "python/060",
+    "python/215",
 ]
 
 [[tema]]
@@ -194,6 +197,7 @@ fundo = [
     "python/110",
     "python/115",
     "python/090",
+    "python/216",
 ]
 
 [[tema]]

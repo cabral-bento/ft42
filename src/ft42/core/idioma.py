@@ -8,7 +8,7 @@ screen asks `ctx.t("menu.titulo")` and does not know which language it is in.
 There is a test that requires all three languages on every key, so a new key
 with no translation does not pass — it is the only way to keep this from rotting.
 
-What is **not yet** translated are the statements of the 856 exercises, which
+What is **not yet** translated are the statements of the exercises, which
 live in the packs in Portuguese. The mechanism is here (`campo_traduzido`) and
 the packs can bring `statement_en`; until they do, the Portuguese is shown with
 a warning, instead of pretending it is translated.

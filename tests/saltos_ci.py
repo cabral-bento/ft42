@@ -2,7 +2,8 @@
 
 A test that skips itself looks the same as one that passed. On whoever's
 machine that is fine; in CI it is a check gone without a word. So each skip
-that is expected there is written here: the file, the reason the test gives,
+that is expected there is written here: the file of the test (even if a helper
+of another file is what skips it), the reason it gives,
 where it is expected, and why nothing is lost.
 
 The places: "3.10", "3.11" and "3.x" are the suite's, one for each version of
@@ -59,15 +60,22 @@ SALTOS = (
           SUITE, _SO_CA),
     Salto("test_project.py", "sem um cabeçalho real para copiar",
           SUITE, _SO_CA),
+    Salto("test_projetos_veredito.py", "sem um cabeçalho real para copiar",
+          SUITE, _SO_CA),
     Salto("test_migrar.py", "este clone não tem o 8508d6c", SUITE,
           "the checkout brings one commit; it compares a copy with history"),
-    Salto("test_projetos_veredito.py", "sem mypy", SUITE,
-          "mypy is not installed in CI"),
     Salto("test_toml.py", "Python 3.10", frozenset({"3.10"}),
           "tomllib came with 3.11"),
     Salto("test_toml.py", "Python 3.10: só há um", frozenset({"3.10"}),
           "tomllib came with 3.11"),
 )
+
+
+def so_cada_um() -> list[str]:
+    """The test files with something that no job of CI runs: whoever changes
+    the code has to run these on a real machine."""
+    return sorted({s.ficheiro for s in SALTOS
+                   if SUITE <= s.sitios and s.porque != _NATIVO})
 
 
 def permitido(sitio: str, ficheiro: str, razao: str) -> Salto | None:

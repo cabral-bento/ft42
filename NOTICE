@@ -22,3 +22,65 @@ pages — was written for ft42.
 ft42 bundles tomli, a TOML parser, in src/ft42/vendor/tomli/, for Python versions
 without tomllib. Copyright (c) 2021 Taneli Hukkinen, MIT License: the full text
 is in src/ft42/vendor/tomli/LICENSE.
+
+Rust crates in the native binaries
+----------------------------------
+The binaries of a release, ft42-jail and ft42-packs, contain code from the
+crates below. ft42-jail has only libc, and ft42-packs has all the others. Where
+a crate offers a choice, ft42 uses it under the MIT License. The last column is
+the copyright line of the crate's own licence file or, where that file has none,
+the authors its Cargo.toml gives.
+
+  equivalent    1.0.3    Apache-2.0 OR MIT  Copyright (c) 2016--2023
+  hashbrown     0.17.2   MIT OR Apache-2.0  Copyright (c) 2016 Amanieu d'Antras
+  indexmap      2.15.0   Apache-2.0 OR MIT  Copyright (c) 2016--2017
+  itoa          1.0.19   MIT OR Apache-2.0  author: David Tolnay
+  libc          0.2.192  MIT OR Apache-2.0  Copyright (c) The Rust Project Developers
+  memchr        2.8.4    Unlicense OR MIT   Copyright (c) 2015 Andrew Gallant
+  serde         1.0.230  MIT OR Apache-2.0  authors: Erick Tryzelaar, David Tolnay
+  serde_core    1.0.230  MIT OR Apache-2.0  authors: Erick Tryzelaar, David Tolnay
+  serde_json    1.0.157  MIT OR Apache-2.0  names no author: github.com/serde-rs/json
+  serde_spanned 0.6.9    MIT OR Apache-2.0  Copyright (c) Individual contributors
+  toml          0.8.23   MIT OR Apache-2.0  Copyright (c) Individual contributors
+  toml_datetime 0.6.11   MIT OR Apache-2.0  Copyright (c) Individual contributors
+  toml_edit     0.22.27  MIT OR Apache-2.0  Copyright (c) Individual contributors
+  toml_write    0.1.2    MIT OR Apache-2.0  Copyright (c) Individual contributors
+  winnow        0.7.15   MIT                names no author: github.com/winnow-rs/winnow
+  zmij          1.0.23   MIT                author: David Tolnay
+
+These are in Cargo.lock and in no binary. serde_core asks for serde_derive under
+a condition that is never true, only to keep the two versions equal, and the
+other four are there for serde_derive. Nothing of them is compiled:
+
+  proc-macro2   1.0.107
+  quote         1.0.47
+  serde_derive  1.0.230
+  syn           3.0.10
+  unicode-ident 1.0.27
+
+The MIT License, the same in all of them:
+
+  Permission is hereby granted, free of charge, to any person obtaining
+  a copy of this software and associated documentation files (the
+  "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject to
+  the following conditions:
+
+  The above copyright notice and this permission notice shall be
+  included in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+  LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+  OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+  WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Each binary also contains parts of the Rust standard library, Copyright (c) The
+Rust Project Developers, Apache-2.0 OR MIT. The notices of everything in it are
+in COPYRIGHT-rust-library.html, the file that comes with the compiler that built
+the binaries. It is published in each release, beside them, with this file and
+the LICENSE.

@@ -4,6 +4,8 @@ name: references
 # with several gradings at once: one that fails now and then is a right
 # answer refused. It is too slow for every push, so it runs once a week, on
 # request, and before every release (release.yml waits for it).
+# So do the trials of the Linux teacher, for the same reason: with processes and
+# ports, a wrong verdict may show only now and then.
 
 on:
   schedule:
@@ -11,10 +13,12 @@ on:
   workflow_dispatch:
   workflow_call:
   push:   # when the check itself changes, to see it work
-    branches: ["main"]
+    branches: ["main", "prova-*"]
     paths:
       - ".github/workflows/referencias.yml"
       - "tools/prova_referencias.py"
+      - "tests/test_ensaios_linux.py"
+      - "tests/dados/ensaios_linux.toml"
 
 permissions:
   contents: read
@@ -43,3 +47,45 @@ jobs:
         # shows more often with the machine busy. A round takes about a minute;
         # the race ft_popen had only showed in one of eight.
         run: python3 tools/prova_referencias.py --voltas 10 --em-paralelo 8
+
+  ensaios:
+    name: The Linux trials, ten rounds
+    # As above: here the box works as it comes, on the oldest Python.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the tools the trials use
+        # What tests/dados/ensaios_linux.toml needs, as in ci.yml.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bubblewrap gcc \
+            lsof psmisc procps iproute2 curl e2fsprogs fdisk
+          python3 -m pip install --upgrade pip pytest
+
+      - name: The box is required here
+        run: python3 tools/conta_limpa.py --caixa 3.10
+
+      - name: Give every verdict ten times
+        # A trial fails on the first wrong verdict and says which answer it was;
+        # none is tried again. One that skips itself looks the same as one that
+        # passed, and here none may. Not with tests/partes.py: it publishes what
+        # ran, and that list is only for the jobs of ci.yml.
+        shell: bash   # with pipefail, so that `tee` does not hide a failure
+        env:
+          FT42_VOLTAS: "10"
+        run: |
+          python3 -m pytest tests/test_ensaios_linux.py -rsfE --durations=0 \
+            2>&1 | tee "$RUNNER_TEMP/ensaios.txt"
+          if grep '^SKIPPED ' "$RUNNER_TEMP/ensaios.txt"; then exit 1; fi
+
+      - name: Say which trials failed
+        # As annotations: anyone can read those, and the log needs an account.
+        if: failure()
+        run: |
+          touch "$RUNNER_TEMP/ensaios.txt"
+          { grep -E '^(FAILED|ERROR|SKIPPED) ' "$RUNNER_TEMP/ensaios.txt" | head -20
+            grep -E '^E  ' "$RUNNER_TEMP/ensaios.txt" | head -40
+          } | sed 's/%/%25/g; 1s/^/::error::/' | sed -z 's/\n/%0A/g'

@@ -2,7 +2,7 @@
 
 «I cannot find where to send the code, nor how»: on opening, the answer's path
 whole on one line and what to press; after a failure, the first error and the
-path; after passing, the ✔ and the path of the next one. In the 856 exercises
+path; after passing, the ✔ and the path of the next one. In all the exercises
 and in the three languages, because it is the long title or the language with
 the long words that pushes the path out of sight.
 
@@ -139,7 +139,7 @@ def confere_a_falha(vt, e) -> None:
 
 
 # ===========================================================================
-#  The 856, in the three languages
+#  All of them, in the three languages
 # ===========================================================================
 
 
@@ -246,7 +246,7 @@ def test_os_625_num_terminal(casa, trilho):
     "/fora/de casa"])
 def test_gravar_no_caminho_mostrado_funciona(abre_ctx, casa, tmp_path_factory,
                                              onde):
-    """Copied to a shell in another folder, in each of the 643."""
+    """Copied to a shell in another folder, in each of them."""
     ctx = abre_ctx()
     if onde.startswith("/"):
         ctx.pasta = tmp_path_factory.mktemp("fora") / "de casa"
@@ -254,7 +254,7 @@ def test_gravar_no_caminho_mostrado_funciona(abre_ctx, casa, tmp_path_factory,
         ctx.pasta = casa / onde
     comandos, alvos = [], []
     exs = [e for e in ctx.exercises if ficheiro(e)]
-    assert len(exs) == 643
+    assert len(exs) == 651
     for e in exs if onde == "ft42-rendu" else exs[::25]:
         vt, = desenha(ctx, screens.abre(ctx, e), cols=200)
         mostrado, = [linha.strip() for linha in vt.linhas()

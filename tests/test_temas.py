@@ -176,7 +176,8 @@ def test_o_menu_tem_o_c_e_os_exames_ficam_com_o_resto(abre_ctx):  # noqa: F811
     ctx.progress.record("exame/011-ft_putchar", passed=True)
     ctx.progress.record("exame/020-first_word", passed=True)
     menu, de_c = desenha(ctx, screens.Home(), ["4"])
-    assert re.search(r"4 +C +1/131 ", "\n".join(menu.linhas()))
+    de_01 = len(ctx.track("exame/01"))
+    assert re.search(rf"4 +C +1/{de_01} ", "\n".join(menu.linhas()))
     assert re.search(r"6 +Exames +1/88 ", "\n".join(menu.linhas()))
     assert de_c.onde("Escrever letras no ecrã")
     #: The same themes, from the line of rank 01.
@@ -342,4 +343,5 @@ def test_da_libft_nao_se_sai_antes_do_fim(abre_ctx, monkeypatch,  # noqa: F811
     passo = ProjetoCaminho(libft).on_key(
         ctx, keys.Act.DEFAULT if numero is None else numero)
     ids = seguintes(ctx, passo, plano.total_exercicios - 1)
-    assert len(ids) == 161 and set(ids) == set(plano.ids)
+    #: Each one of them, and none twice.
+    assert sorted(ids) == sorted(plano.ids)

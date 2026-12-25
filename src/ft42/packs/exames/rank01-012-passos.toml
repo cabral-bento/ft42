@@ -1,0 +1,715 @@
+format = "c-2"
+#  Rank 01: the steps that were missing between groups 012 and 013.
+#
+#  Each exercise teaches one thing: deciding inside a loop, calculating with a
+#  remainder, splitting a problem into functions, finding where a word ends. The
+#  themes and the statements are ft42's own.
+
+[[exercise]]
+id = "exame/012-dias_de_agua"
+title = "dias_de_agua"
+level = 2
+filename = "dias_de_agua.c"
+rank = "rank01"
+teaches = ["ciclo", "condicao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : dias_de_agua
+Expected files   : dias_de_agua.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Um bidão tem água, medida em litros inteiros. Todos os dias se gasta alguma:
+
+  - se de manhã o bidão tem 10 litros ou mais, nesse dia gastam-se 10;
+  - se tem menos de 10, poupa-se: nesse dia gasta-se só 1.
+
+Escreve uma função que receba os litros que o bidão tem e devolva em quantos
+dias ele fica vazio.
+
+O protótipo é:
+
+    int	dias_de_agua(int litros);
+
+Se `litros` for zero ou negativo, o bidão já está vazio: devolve 0.
+
+Exemplos:
+
+    dias_de_agua(3)   devolve 3    (1 + 1 + 1)
+    dias_de_agua(10)  devolve 1    (10)
+    dias_de_agua(25)  devolve 7    (10 + 10 + 1 + 1 + 1 + 1 + 1)
+
+O `main.c` que acompanha o exercício chama a função; não o escrevas tu.
+O corretor chama a função também com outros valores.
+"""
+solution = """
+int	dias_de_agua(int litros)
+{
+	int	dias;
+
+	dias = 0;
+	while (litros > 0)
+	{
+		if (litros >= 10)
+			litros = litros - 10;
+		else
+			litros = litros - 1;
+		dias++;
+	}
+	return (dias);
+}
+"""
+hints = [
+  "Cada volta do ciclo é um dia. O que tem de ser verdade para haver mais um dia?",
+  "Em cada dia acontece uma de duas coisas, nunca as duas: é um `if` com um `else`.",
+  "O ciclo corre enquanto `litros > 0`; com `litros >= 10` tiras 10, senão tiras 1; no fim da volta, `dias++`.",
+]
+explanation = """
+Três peças, cada uma com o seu trabalho: o `while` decide se há mais um dia, o
+`if` decide quanto se gasta nesse dia, e o contador lembra-se de quantos já
+passaram.
+
+**O `else` faz falta.** Com dois `if` seguidos, o segundo olha para os litros
+que o primeiro já mudou. Com 10 litros gastavam-se 10 e, no mesmo dia, mais 1:
+o bidão ficava com -1.
+
+**As fronteiras são o 10 e o 0.** «10 ou mais» é `>= 10`: com `> 10`, o bidão de
+10 litros demorava dez dias em vez de um. E o ciclo para com `> 0`: com `>= 0`
+contava-se um dia com o bidão já vazio.
+
+Com zero ou menos litros o ciclo nem começa, e a resposta é o 0 com que `dias`
+arrancou. Não é preciso um `if` à parte para esse caso.
+"""
+hidden_main = '''
+#include <unistd.h>
+
+int	dias_de_agua(int litros);
+
+static void	escreve_nbr(long n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+static void	linha(char *chamada, long valor)
+{
+	while (*chamada)
+	{
+		write(1, chamada, 1);
+		chamada++;
+	}
+	write(1, " = ", 3);
+	escreve_nbr(valor);
+	write(1, "\n", 1);
+}
+
+int	main(void)
+{
+	linha("dias_de_agua(46)", dias_de_agua(46));
+	linha("dias_de_agua(59)", dias_de_agua(59));
+	linha("dias_de_agua(60)", dias_de_agua(60));
+	linha("dias_de_agua(99)", dias_de_agua(99));
+	linha("dias_de_agua(100)", dias_de_agua(100));
+	linha("dias_de_agua(109)", dias_de_agua(109));
+	linha("dias_de_agua(1234)", dias_de_agua(1234));
+	linha("dias_de_agua(50009)", dias_de_agua(50009));
+	linha("dias_de_agua(0)", dias_de_agua(0));
+	linha("dias_de_agua(-50)", dias_de_agua(-50));
+	return (0);
+}
+'''
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+int	dias_de_agua(int litros);
+
+static void	escreve_nbr(long n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+static void	mostra(int litros)
+{
+	escreve_nbr(litros);
+	write(1, ": ", 2);
+	escreve_nbr(dias_de_agua(litros));
+	write(1, "\\n", 1);
+}
+
+int	main(void)
+{
+	int	litros;
+
+	litros = -2;
+	while (litros <= 45)
+	{
+		mostra(litros);
+		litros++;
+	}
+	mostra(-2147483648);
+	mostra(1000);
+	mostra(98765);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "vazio, abaixo de 10, no 10 e acima"
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
+[[exercise]]
+id = "exame/012-hora_de_chegada"
+title = "hora_de_chegada"
+level = 2
+filename = "hora_de_chegada.c"
+rank = "rank01"
+teaches = ["operadores", "funcao"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : hora_de_chegada
+Expected files   : hora_de_chegada.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Um comboio parte a uma certa hora e a viagem demora um certo número de minutos.
+Escreve uma função que diga a que horas ele chega.
+
+O protótipo é:
+
+    int	hora_de_chegada(int hora, int minuto, int duracao);
+
+Recebe a hora da partida (`hora` de 0 a 23, `minuto` de 0 a 59) e a `duracao` da
+viagem em minutos (de 0 a 1000000).
+
+Devolve a hora da chegada num só número: as horas vezes 100, mais os minutos.
+As 9:05 são 905, as 18:30 são 1830 e a meia-noite é 0.
+
+O relógio vai das 0:00 às 23:59 e volta ao princípio. Uma viagem pode passar da
+meia-noite mais do que uma vez, e só interessa a hora, não o dia.
+
+Exemplos:
+
+    hora_de_chegada(9, 50, 15)    devolve 1005
+    hora_de_chegada(8, 0, 5)      devolve 805
+    hora_de_chegada(23, 30, 45)   devolve 15     (são 0:15)
+
+O `main.c` que acompanha o exercício chama a função; não o escrevas tu.
+O corretor chama a função também com outros valores.
+"""
+solution = """
+int	hora_de_chegada(int hora, int minuto, int duracao)
+{
+	int	total;
+
+	total = hora * 60 + minuto + duracao;
+	total = total % (24 * 60);
+	return (total / 60 * 100 + total % 60);
+}
+"""
+hints = [
+  "Trabalha só numa unidade. Quantos minutos passaram desde a meia-noite até à partida?",
+  "Um dia tem 1440 minutos. O resto da divisão por 1440 deita fora os dias inteiros, sejam quantos forem.",
+  "Com o total em minutos, `total / 60` são as horas e `total % 60` são os minutos que sobram.",
+]
+explanation = """
+O `/` e o `%` andam aos pares: entre inteiros, o primeiro diz quantas vezes cabe
+e o segundo diz o que sobra. Em 605 minutos cabem 10 horas e sobram 5 minutos.
+
+**Uma unidade só.** Somar horas com horas e minutos com minutos obriga a tratar
+à parte o «vai um». Passando tudo para minutos, há uma soma e mais nada.
+
+**O resto também dá a volta.** `% 1440` leva qualquer total para um número entre
+0 e 1439, por mais dias que a viagem dure. Um `if` que tire 1440 uma vez acerta
+numa noite e falha em duas.
+
+**A ordem conta.** `/`, `*` e `%` valem o mesmo e fazem-se da esquerda para a
+direita: `total / 60 * 100` divide primeiro e só depois multiplica. É o que se
+quer, porque a divisão deita fora os minutos.
+"""
+hidden_main = '''
+#include <unistd.h>
+
+int	hora_de_chegada(int hora, int minuto, int duracao);
+
+static void	escreve_nbr(long n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+static void	linha(char *chamada, long valor)
+{
+	while (*chamada)
+	{
+		write(1, chamada, 1);
+		chamada++;
+	}
+	write(1, " = ", 3);
+	escreve_nbr(valor);
+	write(1, "\n", 1);
+}
+
+int	main(void)
+{
+	linha("hora_de_chegada(0, 0, 0)", hora_de_chegada(0, 0, 0));
+	linha("hora_de_chegada(6, 45, 14)", hora_de_chegada(6, 45, 14));
+	linha("hora_de_chegada(6, 45, 15)", hora_de_chegada(6, 45, 15));
+	linha("hora_de_chegada(17, 20, 100)", hora_de_chegada(17, 20, 100));
+	linha("hora_de_chegada(22, 59, 61)", hora_de_chegada(22, 59, 61));
+	linha("hora_de_chegada(23, 0, 60)", hora_de_chegada(23, 0, 60));
+	linha("hora_de_chegada(21, 10, 170)", hora_de_chegada(21, 10, 170));
+	linha("hora_de_chegada(5, 5, 1439)", hora_de_chegada(5, 5, 1439));
+	linha("hora_de_chegada(13, 30, 4321)", hora_de_chegada(13, 30, 4321));
+	linha("hora_de_chegada(1, 2, 999999)", hora_de_chegada(1, 2, 999999));
+	return (0);
+}
+'''
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+int	hora_de_chegada(int hora, int minuto, int duracao);
+
+static void	escreve_nbr(long n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+static void	mostra(int hora, int minuto, int duracao)
+{
+	escreve_nbr(hora);
+	write(1, "h ", 2);
+	escreve_nbr(minuto);
+	write(1, "m + ", 4);
+	escreve_nbr(duracao);
+	write(1, ": ", 2);
+	escreve_nbr(hora_de_chegada(hora, minuto, duracao));
+	write(1, "\\n", 1);
+}
+
+int	main(void)
+{
+	int	hora;
+
+	hora = 0;
+	while (hora <= 23)
+	{
+		mostra(hora, hora * 7 % 60, hora * 13);
+		hora++;
+	}
+	mostra(9, 50, 15);
+	mostra(8, 0, 5);
+	mostra(10, 15, 45);
+	mostra(23, 30, 45);
+	mostra(23, 59, 0);
+	mostra(23, 59, 1);
+	mostra(0, 0, 1440);
+	mostra(12, 34, 2880);
+	mostra(23, 59, 1000000);
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "no mesmo dia, à meia-noite e dias depois"
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
+[[exercise]]
+id = "exame/012-cofres"
+title = "cofres"
+level = 2
+filename = "cofres.c"
+rank = "rank01"
+teaches = ["funcao", "operadores", "ciclo"]
+requires = ["compilar"]
+allowed = []
+statement = """
+Assignment name  : cofres
+Expected files   : cofres.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+Um código abre o cofre se a soma dos seus dígitos o dividir sem deixar resto.
+O 12 abre: 1 + 2 = 3, e 12 a dividir por 3 não deixa resto. O 13 não abre:
+a soma é 4, e 13 a dividir por 4 deixa resto 1. O código 0 nunca abre.
+
+Escreve três funções no mesmo ficheiro. Cada uma pode chamar as anteriores.
+
+Os protótipos são:
+
+    int	soma_digitos(int codigo);
+    int	abre(int codigo);
+    int	quantos_abrem(int primeiro, int ultimo);
+
+  - `soma_digitos` devolve a soma dos dígitos do código;
+  - `abre` devolve 1 se o código abre o cofre e 0 se não abre;
+  - `quantos_abrem` devolve quantos códigos abrem, de `primeiro` a `ultimo`,
+    contando com os dois. Se `primeiro` for maior do que `ultimo`, devolve 0.
+
+Os números recebidos vão de 0 a 100000.
+
+Exemplos:
+
+    soma_digitos(407)      devolve 11
+    abre(12)               devolve 1
+    abre(13)               devolve 0
+    quantos_abrem(10, 20)  devolve 4    (10, 12, 18 e 20)
+
+O `main.c` que acompanha o exercício chama as três; não o escrevas tu.
+O corretor chama-as também com outros valores.
+"""
+solution = """
+int	soma_digitos(int codigo)
+{
+	int	soma;
+
+	soma = 0;
+	while (codigo > 0)
+	{
+		soma += codigo % 10;
+		codigo /= 10;
+	}
+	return (soma);
+}
+
+int	abre(int codigo)
+{
+	if (codigo == 0)
+		return (0);
+	return (codigo % soma_digitos(codigo) == 0);
+}
+
+int	quantos_abrem(int primeiro, int ultimo)
+{
+	int	conta;
+
+	conta = 0;
+	while (primeiro <= ultimo)
+	{
+		conta += abre(primeiro);
+		primeiro++;
+	}
+	return (conta);
+}
+"""
+hints = [
+  "Escreve as funções pela ordem do enunciado: cada uma fica curta se usar a anterior.",
+  "Em `soma_digitos`, `codigo % 10` é o último dígito e `codigo / 10` é o código sem ele.",
+  "Em `abre`, trata o 0 antes de dividir: a soma dos dígitos dele é 0, e não se divide por 0. Depois é `codigo % soma_digitos(codigo) == 0`.",
+]
+explanation = """
+Escrito de seguida, isto era um ciclo dentro de outro, com três contas
+misturadas. Em três funções, cada uma responde a uma pergunta que se lê no nome,
+e a última quase repete a frase do enunciado: de `primeiro` a `ultimo`, conta os
+que abrem.
+
+**Cada função guarda as suas variáveis.** `soma_digitos` gasta o `codigo` até
+chegar a 0, e quem a chamou não dá por isso: em C recebe-se uma cópia. Se a
+conta fosse feita dentro de `abre` com a mesma variável, já não havia código
+para dividir no fim.
+
+**O 0 tem de sair antes da divisão.** `0 % 0` não dá zero: o programa morre. É o
+caso que se esquece, porque com todos os outros códigos a soma é pelo menos 1.
+
+**Prova-se por peças.** Se `quantos_abrem` falhar, vê primeiro se `soma_digitos`
+e `abre` estão certas. É a razão mais prática para dividir um programa.
+"""
+hidden_main = '''
+#include <unistd.h>
+
+int	soma_digitos(int codigo);
+int	abre(int codigo);
+int	quantos_abrem(int primeiro, int ultimo);
+
+static void	escreve_nbr(long n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+static void	linha(char *chamada, long valor)
+{
+	while (*chamada)
+	{
+		write(1, chamada, 1);
+		chamada++;
+	}
+	write(1, " = ", 3);
+	escreve_nbr(valor);
+	write(1, "\n", 1);
+}
+
+int	main(void)
+{
+	linha("soma_digitos(1)", soma_digitos(1));
+	linha("soma_digitos(58)", soma_digitos(58));
+	linha("soma_digitos(100)", soma_digitos(100));
+	linha("soma_digitos(90909)", soma_digitos(90909));
+	linha("abre(0)", abre(0));
+	linha("abre(9)", abre(9));
+	linha("abre(18)", abre(18));
+	linha("abre(19)", abre(19));
+	linha("abre(21)", abre(21));
+	linha("abre(111)", abre(111));
+	linha("abre(1000)", abre(1000));
+	linha("abre(99999)", abre(99999));
+	linha("quantos_abrem(1, 100)", quantos_abrem(1, 100));
+	linha("quantos_abrem(0, 10)", quantos_abrem(0, 10));
+	linha("quantos_abrem(95, 120)", quantos_abrem(95, 120));
+	linha("quantos_abrem(18, 18)", quantos_abrem(18, 18));
+	linha("quantos_abrem(99990, 100000)", quantos_abrem(99990, 100000));
+	linha("quantos_abrem(50, 49)", quantos_abrem(50, 49));
+	return (0);
+}
+'''
+[exercise.given]
+"main.c" = """
+#include <unistd.h>
+
+int	soma_digitos(int codigo);
+int	abre(int codigo);
+int	quantos_abrem(int primeiro, int ultimo);
+
+static void	escreve_nbr(long n)
+{
+	char	c;
+
+	if (n < 0)
+	{
+		write(1, "-", 1);
+		n = -n;
+	}
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+static void	linha(char *nome, int valor)
+{
+	while (*nome)
+	{
+		write(1, nome, 1);
+		nome++;
+	}
+	escreve_nbr(valor);
+	write(1, "\\n", 1);
+}
+
+int	main(void)
+{
+	linha("soma_digitos(0) = ", soma_digitos(0));
+	linha("soma_digitos(7) = ", soma_digitos(7));
+	linha("soma_digitos(407) = ", soma_digitos(407));
+	linha("soma_digitos(99999) = ", soma_digitos(99999));
+	linha("soma_digitos(100000) = ", soma_digitos(100000));
+	linha("abre(0) = ", abre(0));
+	linha("abre(1) = ", abre(1));
+	linha("abre(11) = ", abre(11));
+	linha("abre(12) = ", abre(12));
+	linha("abre(13) = ", abre(13));
+	linha("abre(100000) = ", abre(100000));
+	linha("quantos_abrem(10, 20) = ", quantos_abrem(10, 20));
+	linha("quantos_abrem(0, 0) = ", quantos_abrem(0, 0));
+	linha("quantos_abrem(0, 9) = ", quantos_abrem(0, 9));
+	linha("quantos_abrem(12, 12) = ", quantos_abrem(12, 12));
+	linha("quantos_abrem(13, 17) = ", quantos_abrem(13, 17));
+	linha("quantos_abrem(20, 10) = ", quantos_abrem(20, 10));
+	linha("quantos_abrem(0, 100000) = ", quantos_abrem(0, 100000));
+	return (0);
+}
+"""
+[[exercise.case]]
+name = "cada função sozinha, e depois as três juntas"
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
+[[exercise]]
+id = "exame/013-tamanhos"
+title = "tamanhos"
+level = 2
+filename = "tamanhos.c"
+rank = "rank01"
+teaches = ["string", "ciclo", "argumentos"]
+requires = ["compilar"]
+allowed = ["write"]
+statement = """
+Assignment name  : tamanhos
+Expected files   : tamanhos.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Escreve um programa que receba uma string e imprima quantos caracteres tem cada
+palavra, pela ordem em que aparecem, seguido de uma mudança de linha. Uma
+palavra é uma sequência de caracteres que não sejam espaços nem tabulações.
+
+Os números ficam separados por um só espaço, sem espaço antes do primeiro nem
+depois do último.
+
+Se o número de argumentos não for 1, ou se não houver palavras, imprime apenas
+uma mudança de linha.
+
+Exemplos:
+
+$> ./tamanhos "bom dia Lisboa" | cat -e
+3 3 6$
+$> ./tamanhos "   um   " | cat -e
+2$
+$> ./tamanhos "   " | cat -e
+$
+$>
+"""
+solution = """
+#include <unistd.h>
+
+static void	escreve_nbr(int n)
+{
+	char	c;
+
+	if (n >= 10)
+		escreve_nbr(n / 10);
+	c = n % 10 + '0';
+	write(1, &c, 1);
+}
+
+static int	tamanho_palavra(char *str)
+{
+	int	i;
+
+	i = 0;
+	while (str[i] && str[i] != ' ' && str[i] != '\\t')
+		i++;
+	return (i);
+}
+
+static void	escreve_tamanhos(char *str)
+{
+	int	tamanho;
+	int	primeira;
+
+	primeira = 1;
+	while (*str)
+	{
+		tamanho = tamanho_palavra(str);
+		if (tamanho == 0)
+			str++;
+		else
+		{
+			if (!primeira)
+				write(1, " ", 1);
+			escreve_nbr(tamanho);
+			primeira = 0;
+			str += tamanho;
+		}
+	}
+}
+
+int	main(int ac, char **av)
+{
+	if (ac == 2)
+		escreve_tamanhos(av[1]);
+	write(1, "\\n", 1);
+	return (0);
+}
+"""
+hints = [
+  "Há dois passos que se repetem: saltar os brancos e medir uma palavra. Uma função para medir ajuda.",
+  "Uma palavra acaba num espaço, numa tabulação ou no `'\\0'`. A última palavra quase nunca tem um espaço a seguir.",
+  "Escreve o espaço **antes** de cada número, menos do primeiro: quando escreves um número ainda não sabes se vem outro.",
+]
+explanation = """
+Uma palavra tem duas fronteiras. Começa no primeiro caractere que não é branco e
+acaba em **três** sítios possíveis: um espaço, uma tabulação ou o fim da string.
+
+**O fim da string é o que se esquece.** Um programa que só escreve o número
+quando encontra um espaço perde a última palavra: em `"bom dia"` só dá `3`.
+
+**Os brancos podem vir seguidos.** Se cada espaço contasse como fim de palavra,
+`"a  b"` dava uma palavra de tamanho 0 no meio. Por isso só se escreve quando se
+mediu alguma coisa.
+
+**O separador vai antes, não depois.** Ao escrever um número não se sabe se há
+mais palavras, porque podem restar só espaços. Mas sabe-se sempre se já se
+escreveu alguma, e é isso que a variável `primeira` guarda.
+
+Medir e depois avançar esse tamanho todo é a base de separar uma string em
+palavras: falta só guardar cada uma em vez de lhe escrever o tamanho.
+"""
+[[exercise.case]]
+args = ["bom dia Lisboa"]
+[[exercise.case]]
+args = ["   um   "]
+[[exercise.case]]
+args = [""]
+[[exercise.case]]
+args = ["   "]
+[[exercise.case]]
+args = ["a\tbc\t\tdef"]
+[[exercise.case]]
+args = ["uma   frase \t com   muitos   espacos"]
+[[exercise.case]]
+args = ["a", "b"]
+[[exercise.case]]
+args = []
+[[exercise.case]]
+args = ["a b c d e f g h i j"]
+[[exercise.case]]
+args = ["x"]
+[[exercise.case]]
+args = ["\t dez_letras onze_letras 42! "]
+[[exercise.case]]
+#  More than a hundred letters: three digits.
+args = ["anticonstitucionalanticonstitucionalanticonstitucionalanticonstitucionalanticonstitucionalanticonstitucionalanticonstitucional fim"]
