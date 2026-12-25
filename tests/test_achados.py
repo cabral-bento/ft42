@@ -1,8 +1,8 @@
 """What a full traversal of the application found, so it does not come back.
 
 The traversal opened every screen reachable from the start (922, in the three
-languages and at 40, 80 and 120 columns), submitted to each of the 856
-exercises the right answer and three wrong ones, ran every command-line
+languages and at 40, 80 and 120 columns), submitted to each
+exercise the right answer and three wrong ones, ran every command-line
 command, and mutated the exam references to see which changes the tests let
 through. Each test here is a finding from that traversal.
 """

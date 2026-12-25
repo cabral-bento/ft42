@@ -17,9 +17,9 @@ is left is in the order it gets done.
 |---|---|---|---|
 | shell | **213** | 200 | **0** |
 | make | **212** | 200 | **0** |
-| exams (201 in C, 18 in Python) | **219** | 200 | **0** |
-| python | **212** | 200 | **0** |
-| **exercises** | **856** | **800** | **0** |
+| exams (205 in C, 18 in Python) | **223** | 200 | **0** |
+| python | **216** | 200 | **0** |
+| **exercises** | **864** | **800** | **0** |
 | concepts on the ladder | 107 | ~120 | ~13 |
 | library pages (76 per language) | 228 | ~360 | ~132 |
 

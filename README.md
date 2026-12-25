@@ -19,7 +19,7 @@ on one idea: **never blame correct code**. Every verdict says whose fault it is
 (your code, the test, the exercise or the environment) and never pins it on you
 when the problem is not yours.
 
-**856 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 5,900 test cases**
+**864 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 5,900 test cases**
 
 ## Contents
 
@@ -301,8 +301,8 @@ your terminal's.
 |---|---|---|---|
 | **shell** | 213 | 0–4 | oracle: answer and reference run in the same folder; stdout, stderr, status and the file tree are compared; where a script is asked for, what it does when it runs |
 | **Makefile** | 212 | 1–4 | transcript: which files were born, changed or vanished at each step (relink, `clean`/`fclean`/`re`) |
-| **exams** | 219 | 2–5 | 201 in C, with an oracle: your `.c` built with the reference's `main`, forbidden functions via `nm`, and a **sanitizer** pass; 18 in Python, for rank 03: your function is called, and what it returns is compared |
-| **Python** | 212 | 4–5 | oracle in separate processes; syntax via `ast.parse`, forbidden imports by structure; where a function is asked for, it is called and what it returns is compared |
+| **exams** | 223 | 2–5 | 205 in C, with an oracle: your `.c` built with the reference's `main`, forbidden functions via `nm`, and a **sanitizer** pass; 18 in Python, for rank 03: your function is called, and what it returns is compared |
+| **Python** | 216 | 1–5 | oracle in separate processes; syntax via `ast.parse`, forbidden imports by structure; where a function is asked for, it is called and what it returns is compared |
 
 Each exercise has a statement and a reference solution, which you can ask to see
 after three failed attempts. All but the 70 exam exercises of ranks 02 to 06 also have hints

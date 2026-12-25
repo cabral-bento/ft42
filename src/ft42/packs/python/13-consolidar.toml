@@ -1,0 +1,409 @@
+#  Python track, exercises 213-216.
+#
+#  Each one trains what the projects ask for and the first 212 only touch:
+#  keeping the best so far, adding up a window without leaving the list, a
+#  dictionary whose key is what is unique, and changing the middle of a text
+#  without spoiling its ends.
+#
+#  None has `allowed_imports`: no import solves any of them by itself, and
+#  forbidding one would fail right answers.
+
+[[exercise]]
+id = "python/213"
+title = "A melhor série de treinos"
+level = 3
+filename = "serie.py"
+requires = ["python-colecoes"]
+teaches = ["python-controlo"]
+statement = """
+A Rita aponta quantos minutos treinou em cada dia. Lê esses números
+inteiros, um por linha, até à linha `fim`. A primeira linha é o dia 1, a
+segunda o dia 2, e assim por diante.
+
+Um dia **conta** quando tem 20 minutos ou mais (20 já conta). Procura a série
+mais longa de dias **seguidos** que contam e imprime duas linhas: quantos dias
+tem e em que dia começa.
+
+    10
+    20
+    35
+    0
+    45
+    60
+    20
+    fim
+    -> dias: 3
+       desde: 5
+
+Se houver séries empatadas, fica a **primeira**. Se nenhum dia contar, ou se
+não houver dias antes de `fim`, imprime só a linha `dias: 0`."""
+solution = """
+MINIMO = 20
+
+
+def main() -> None:
+    dia = 0
+    seguidos = 0
+    melhor = 0
+    desde = 0
+    linha = input()
+    while linha != "fim":
+        dia += 1
+        if int(linha) >= MINIMO:
+            seguidos += 1
+        else:
+            seguidos = 0
+        if seguidos > melhor:
+            melhor = seguidos
+            desde = dia - seguidos + 1
+        linha = input()
+    print(f"dias: {melhor}")
+    if melhor > 0:
+        print(f"desde: {desde}")
+
+
+if __name__ == "__main__":
+    main()
+"""
+hints = [
+  "Precisas de duas contagens: a série em que vais agora e a melhor que já viste.",
+  "Um dia que não conta põe a série atual a zero, mas não mexe na melhor.",
+  "Compara a atual com a melhor em **todos** os dias, com `>`; o início é `dia - seguidos + 1`.",
+]
+explanation = """
+«Guardar o melhor até agora» são sempre duas variáveis: o valor atual, que sobe
+e desce, e o melhor, que só sobe. Quem usa uma só perde o recorde no primeiro
+dia de descanso.
+
+O erro mais comum é comparar só quando a série **acaba**, dentro do `else`. Se
+a melhor série vai até ao último dia, nunca há um dia mau a seguir para a
+fechar, e ela perde-se. Comparar em todos os dias resolve isso sem um caso à
+parte.
+
+O empate decide-se num só caractere: com `>` fica a primeira série, com `>=`
+ficava a última.
+
+O programa está dentro de `main() -> None`: é uma função que não devolve nada,
+e a última linha só a chama quando o ficheiro é corrido diretamente."""
+[[exercise.case]]
+stdin = """
+10
+20
+35
+0
+45
+60
+20
+fim
+"""
+[[exercise.case]]
+stdin = """
+30
+30
+5
+40
+40
+fim
+"""
+[[exercise.case]]
+stdin = """
+19
+20
+21
+19
+fim
+"""
+[[exercise.case]]
+stdin = """
+20
+0
+50
+50
+50
+19
+20
+20
+fim
+"""
+[[exercise.case]]
+stdin = """
+5
+19
+fim
+"""
+[[exercise.case]]
+stdin = """
+fim
+"""
+
+[[exercise]]
+id = "python/214"
+title = "O barulho que chega a cada casa"
+level = 3
+filename = "barulho.py"
+requires = ["python-tipos", "python-controlo"]
+teaches = ["python-colecoes"]
+statement = """
+Numa rua, as casas estão em fila e cada uma faz um certo barulho. Lê duas
+linhas: os barulhos, inteiros de 0 para cima separados por espaços, e o
+alcance, um inteiro de 0 para cima.
+
+Cada casa ouve o seu próprio barulho **mais** o das casas que estão até
+`alcance` posições de distância, inclusive, para cada lado. Nas pontas da rua
+contam só as casas que existem. Imprime, numa só linha e pela mesma ordem, o
+total que cada casa ouve, com um espaço entre os números.
+
+    5 1 0 2
+    1
+    -> 6 6 3 2
+
+A segunda casa ouve 5 + 1 + 0. A última só tem vizinha à esquerda: 0 + 2.
+
+O alcance pode ser maior do que a rua. Se a primeira linha vier vazia, não há
+casas: imprime uma linha vazia."""
+solution = """
+def ouvido(barulhos: list[int], alcance: int) -> list[int]:
+    totais = []
+    for i in range(len(barulhos)):
+        inicio = max(0, i - alcance)
+        totais.append(sum(barulhos[inicio:i + alcance + 1]))
+    return totais
+
+
+def main() -> None:
+    barulhos = [int(n) for n in input().split()]
+    alcance = int(input())
+    print(*ouvido(barulhos, alcance))
+
+
+if __name__ == "__main__":
+    main()
+"""
+hints = [
+  "Para a casa `i`, o que interessa é o pedaço da lista que vai de `i - alcance` a `i + alcance`.",
+  "Uma fatia pode acabar depois do fim da lista, mas um início negativo conta a partir do fim: trava-o em 0.",
+  "Soma `barulhos[max(0, i - alcance):i + alcance + 1]` e guarda o total numa lista **nova**.",
+]
+explanation = """
+Isto é uma janela: um pedaço da lista que anda com o índice. As duas pontas não
+se portam da mesma maneira. À direita, a fatia corta sozinha no fim da lista. À
+esquerda, um índice negativo é válido e quer dizer «a contar do fim», por isso
+não dá erro nenhum: dá um resultado errado. Daí o `max(0, ...)`.
+
+O `+ 1` está lá porque a fatia não inclui o limite da direita, e o enunciado
+diz «inclusive».
+
+E os totais vão para uma lista nova. Se escrevesses cada total por cima do
+barulho, a casa seguinte já somava um total em vez do barulho da vizinha."""
+[[exercise.case]]
+stdin = """
+5 1 0 2
+1
+"""
+[[exercise.case]]
+stdin = """
+1 2 4 8 16 32
+2
+"""
+[[exercise.case]]
+stdin = """
+3 4 9
+10
+"""
+[[exercise.case]]
+stdin = """
+7 0 5
+0
+"""
+[[exercise.case]]
+stdin = """
+6
+1
+"""
+[[exercise.case]]
+stdin = """
+
+3
+"""
+
+[[exercise]]
+id = "python/215"
+title = "Onde ficou cada livro"
+level = 3
+filename = "livros.py"
+requires = ["python-tipos", "python-controlo", "python-strings"]
+teaches = ["python-colecoes"]
+statement = """
+Numa biblioteca, cada vez que um livro é arrumado escreve-se uma linha
+`livro:estante`. Lê essas linhas até ao fim da entrada. Um livro pode aparecer
+várias vezes: está sempre na **última** estante onde foi arrumado, e só nessa.
+
+Imprime as estantes que **no fim** têm livros, por ordem alfabética. Em cada
+linha vai a estante, dois pontos, um espaço e os livros que lá estão, também
+por ordem alfabética, separados por vírgula e espaço.
+
+    mapas:sul
+    contos:norte
+    atlas:sul
+    contos:sul
+    -> sul: atlas, contos, mapas
+
+A estante `norte` ficou sem livros e por isso não aparece. Os nomes têm só
+letras minúsculas sem acentos. Se não houver nenhuma linha, não imprimas nada."""
+solution = """
+import sys
+
+
+def agrupa(onde: dict[str, str]) -> dict[str, list[str]]:
+    estantes: dict[str, list[str]] = {}
+    for livro, estante in onde.items():
+        if estante not in estantes:
+            estantes[estante] = []
+        estantes[estante].append(livro)
+    return estantes
+
+
+def main() -> None:
+    onde: dict[str, str] = {}
+    for linha in sys.stdin:
+        livro, estante = linha.strip().split(":")
+        onde[livro] = estante
+    estantes = agrupa(onde)
+    for estante in sorted(estantes):
+        print(f"{estante}: {', '.join(sorted(estantes[estante]))}")
+
+
+if __name__ == "__main__":
+    main()
+"""
+hints = [
+  "Um livro só está num sítio. Que dicionário guarda isso: de estante para livros, ou de livro para estante?",
+  "Com `onde[livro] = estante`, arrumar outra vez o mesmo livro substitui a estante antiga.",
+  "Só depois de ler tudo é que percorres `onde.items()` e juntas os livros de cada estante numa lista.",
+]
+explanation = """
+A chave de um dicionário deve ser aquilo que é **único**. Cada livro está num só
+sítio, por isso a chave é o livro, e escrever outra vez na mesma chave
+substitui o valor antigo sem trabalho nenhum.
+
+Quem começa logo por «estante para lista de livros» tem de ir à estante antiga
+tirar o livro, e depois lembrar-se de esconder as estantes que ficaram vazias.
+São dois passos para esquecer. Em dois tempos, primeiro onde está cada livro e
+só no fim quem está em cada estante, nenhum deles existe: uma estante vazia
+nunca chega a ser criada."""
+[[exercise.case]]
+stdin = """
+mapas:sul
+contos:norte
+atlas:sul
+contos:sul
+"""
+[[exercise.case]]
+stdin = """
+poemas:oeste
+fabulas:este
+lendas:oeste
+"""
+[[exercise.case]]
+stdin = """
+diario:cave
+diario:sotao
+diario:cave
+"""
+[[exercise.case]]
+stdin = """
+cartas:alta
+cartas:alta
+"""
+[[exercise.case]]
+stdin = ""
+
+[[exercise]]
+id = "python/216"
+title = "Um nome que caiba no crachá"
+level = 3
+filename = "cracha.py"
+requires = ["python-colecoes", "python-controlo"]
+teaches = ["python-strings"]
+statement = """
+Lê uma linha com o nome completo de uma pessoa e imprime-o encurtado para o
+crachá:
+
+- a **primeira** e a **última** palavra ficam inteiras, com a primeira letra
+  maiúscula e as outras minúsculas;
+- cada palavra do meio fica reduzida à inicial maiúscula seguida de um ponto;
+- as palavras de ligação (`da`, `das`, `de`, `do`, `dos`, `e`), quando estão
+  no meio, desaparecem, venham em maiúsculas ou em minúsculas.
+
+    joana maria da costa REIS
+    -> Joana M. C. Reis
+
+As palavras têm só letras. Pode haver vários espaços seguidos, ou espaços nas
+pontas; na saída há exatamente um espaço entre cada parte. Uma palavra
+sozinha conta como primeira: imprime-a inteira, uma só vez. Com uma linha vazia,
+imprime uma linha vazia."""
+solution = """
+LIGACOES = ("da", "das", "de", "do", "dos", "e")
+
+
+def encurta(palavras: list[str]) -> list[str]:
+    if len(palavras) < 2:
+        return [p.capitalize() for p in palavras]
+    partes = [palavras[0].capitalize()]
+    for palavra in palavras[1:-1]:
+        if palavra.lower() not in LIGACOES:
+            partes.append(palavra[0].upper() + ".")
+    partes.append(palavras[-1].capitalize())
+    return partes
+
+
+def main() -> None:
+    print(" ".join(encurta(input().split())))
+
+
+if __name__ == "__main__":
+    main()
+"""
+hints = [
+  "Parte a linha em palavras com `split()` e trata à parte a primeira, as do meio e a última.",
+  "As do meio são `palavras[1:-1]`. Antes de comparar com `da` ou `dos`, passa a palavra a minúsculas.",
+  "Com uma só palavra, a primeira e a última são a mesma: trata esse caso antes, para não a imprimires duas vezes.",
+]
+explanation = """
+Partir, transformar cada pedaço e voltar a juntar é a receita de quase todo o
+trabalho com texto. O `split()` sem argumento trata dos espaços a mais, e o
+`" ".join(...)` garante que na saída há só um: nenhum dos dois precisa de um
+`if`.
+
+A fatia `[1:-1]` dá o meio sem contar nada, e com duas palavras dá uma lista
+vazia. O caso que ela não resolve é o de uma só palavra: `palavras[0]` e
+`palavras[-1]` são a mesma, e o nome saía repetido.
+
+E compara-se sempre depois de passar a minúsculas. `"DA" in LIGACOES` é falso, e
+quem escreve o nome todo em maiúsculas ficava com um `D.` a mais no crachá."""
+[[exercise.case]]
+stdin = """
+joana maria da costa REIS
+"""
+[[exercise.case]]
+stdin = """
+RUI DOS SANTOS E SILVA
+"""
+[[exercise.case]]
+stdin = """
+marta
+"""
+[[exercise.case]]
+stdin = """
+ines vaz
+"""
+[[exercise.case]]
+stdin = "  tiago   duarte edgar  pinto \n"
+[[exercise.case]]
+stdin = """
+de sousa e
+"""
+[[exercise.case]]
+stdin = """
+
+"""
