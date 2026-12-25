@@ -127,6 +127,9 @@ fundo = [
     "exame/012-reverse_number",
     "exame/012-is_prime",
     "exame/012-collatz_steps",
+    "exame/012-dias_de_agua",
+    "exame/012-hora_de_chegada",
+    "exame/012-cofres",
     "exame/019-abs_sem_sinal",
     "exame/019-soma_segura",
     "exame/019-media_segura",
@@ -246,6 +249,7 @@ base = [
 ]
 fundo = [
     "exame/013-ft_strcapitalize",
+    "exame/013-tamanhos",
     "exame/015-trim_novo",
 ]
 

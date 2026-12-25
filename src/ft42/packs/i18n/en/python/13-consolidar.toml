@@ -1,0 +1,146 @@
+#  English text for packs/python/13-consolidar.toml.
+
+[[exercise]]
+id = "python/213"
+title = '''The best training streak'''
+statement = '''
+Rita writes down how many minutes she trained each day. Read those integers,
+one per line, until the line `fim`. The first line is day 1, the second is day
+2, and so on.
+
+A day **counts** when it has 20 minutes or more (20 already counts). Find the
+longest streak of days **in a row** that count and print two lines: how many
+days it has (`dias`) and the day it starts on (`desde`).
+
+    10
+    20
+    35
+    0
+    45
+    60
+    20
+    fim
+    -> dias: 3
+       desde: 5
+
+If streaks are tied, keep the **first** one. If no day counts, or if there are
+no days before `fim`, print only the line `dias: 0`.'''
+hints = ['''You need two counts: the streak you are in now and the best one seen so far.''', '''A day that does not count sets the current streak to zero, but leaves the best one alone.''', '''Compare the current one with the best on **every** day, with `>`; the start is `dia - seguidos + 1`.''']
+explanation = '''
+"Keep the best so far" always takes two variables: the current value, which goes
+up and down, and the best, which only goes up. With only one, the record is lost
+on the first rest day.
+
+The most common mistake is to compare only when the streak **ends**, inside the
+`else`. If the best streak runs to the last day, no bad day ever comes after it
+to close it, and it is lost. Comparing on every day solves that without a
+special case.
+
+A single character decides the tie: with `>` the first streak stays, with `>=`
+it would be the last.
+
+The program is inside `main() -> None`: a function that returns nothing, and the
+last line calls it only when the file is run directly.'''
+
+[[exercise]]
+id = "python/214"
+title = '''The noise that reaches each house'''
+statement = '''
+On a street, the houses stand in a row and each one makes a certain noise. Read
+two lines: the noises, integers from 0 up separated by spaces, and the reach
+(`alcance`), an integer from 0 up.
+
+Each house hears its own noise **plus** that of the houses up to `alcance`
+positions away, inclusive, on each side. At the ends of the street, only the
+houses that exist count. Print, on a single line and in the same order, the
+total each house hears, with one space between the numbers and none at the end.
+
+    5 1 0 2
+    1
+    -> 6 6 3 2
+
+The second house hears 5 + 1 + 0. The last one only has a neighbour on the left:
+0 + 2.
+
+The reach may be larger than the street. If the first line is empty, there are
+no houses: print an empty line.'''
+hints = ['''For house `i`, what matters is the piece of the list from `i - alcance` to `i + alcance`.''', '''A slice may end past the end of the list, but a negative start counts from the end: stop it at 0.''', '''Add up `barulhos[max(0, i - alcance):i + alcance + 1]` and keep the total in a **new** list.''']
+explanation = '''
+This is a window: a piece of the list that moves with the index. Its two ends do
+not behave the same way. On the right, the slice stops by itself at the end of
+the list. On the left, a negative index is valid and means "counting from the
+end", so it gives no error: it gives a wrong result. Hence the `max(0, ...)`.
+
+The `+ 1` is there because a slice does not include its right limit, and the
+statement says "inclusive".
+
+And the totals go into a new list. If you wrote each total over the noise, the
+next house would add a total instead of its neighbour's noise.'''
+
+[[exercise]]
+id = "python/215"
+title = '''Where each book is'''
+statement = '''
+In a library, every time a book is put away someone writes a line
+`livro:estante` (book, then shelf). Read those lines until the end of the input.
+A book may appear several times: it is always on the **last** shelf where it was
+put, and only on that one.
+
+Print the shelves that hold books **at the end**, in alphabetical order. Each
+line has the shelf, a colon, a space and the books that are there, also in
+alphabetical order, separated by a comma and a space.
+
+    mapas:sul
+    contos:norte
+    atlas:sul
+    contos:sul
+    -> sul: atlas, contos, mapas
+
+The shelf `norte` was left without books, so it does not appear. The names have
+only lowercase letters without accents. If there are no lines, print nothing.'''
+hints = ['''A book is in one place only. Which dictionary stores that: from shelf to books, or from book to shelf?''', '''With `onde[livro] = estante`, putting the same book away again replaces the old shelf.''', '''Only after reading everything do you go through `onde.items()` and gather the books of each shelf in a list.''']
+explanation = '''
+The key of a dictionary should be the thing that is **unique**. Each book is in
+one place only, so the key is the book, and writing to the same key again
+replaces the old value with no work at all.
+
+If you start straight from "shelf to list of books", you have to go to the old
+shelf and take the book out, and then remember to hide the shelves that were
+left empty. Those are two steps to forget. In two stages, first where each book
+is and only at the end who is on each shelf, neither of them exists: an empty
+shelf is never created.'''
+
+[[exercise]]
+id = "python/216"
+title = '''A name that fits on the badge'''
+statement = '''
+Read a line with a person's full name and print it shortened for the badge:
+
+- the **first** and the **last** word: whole, only the initial in uppercase;
+- each word in the middle: its initial in uppercase, followed by a dot;
+- the linking words that are in the middle: they disappear.
+
+The linking words (`da`, `das`, `de`, `do`, `dos`, `e`) may come in uppercase
+or in lowercase.
+
+    joana maria da costa REIS
+    -> Joana M. C. Reis
+
+The words have only letters. There may be several spaces in a row, or spaces at
+the ends; in the output there is exactly one space between parts. A single word
+counts as the first: print it whole, only once. With an empty line, print an
+empty line.'''
+hints = ['''Break the line into words with `split()` and handle the first, the middle ones and the last separately.''', '''The middle ones are `palavras[1:-1]`. Before comparing with `da` or `dos`, turn the word into lowercase.''', '''With a single word, the first and the last are the same: handle that case before, so you do not print it twice.''']
+explanation = '''
+Split, transform each piece and join again is the recipe for almost all work
+with text. `split()` without an argument takes care of the extra spaces, and
+`" ".join(...)` makes sure the output has only one: neither of them needs an
+`if`.
+
+The slice `[1:-1]` gives the middle without counting anything, and with two words
+it gives an empty list. The case it does not solve is a single word:
+`palavras[0]` and `palavras[-1]` are the same, and the name would come out twice.
+
+And always compare after turning into lowercase. `"DA" in LIGACOES` is false, and
+whoever writes the whole name in uppercase would get an extra `D.` on the
+badge.'''

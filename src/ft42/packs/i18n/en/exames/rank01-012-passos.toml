@@ -1,0 +1,213 @@
+
+#  English text for packs/exames/rank01-012-passos.toml.
+
+[[exercise]]
+id = "exame/012-dias_de_agua"
+title = '''dias_de_agua'''
+statement = '''
+Assignment name  : dias_de_agua
+Expected files   : dias_de_agua.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+A barrel holds water, measured in whole litres. Every day some of it is used:
+
+  - if in the morning the barrel has 10 litres or more, 10 are used that day;
+  - if it has fewer than 10, water is saved: only 1 is used that day.
+
+Write a function that receives the litres in the barrel (`litros`) and returns
+in how many days it becomes empty.
+
+The prototype is:
+
+    int	dias_de_agua(int litros);
+
+If `litros` is zero or negative, the barrel is already empty: return 0.
+
+Examples:
+
+    dias_de_agua(3)   returns 3    (1 + 1 + 1)
+    dias_de_agua(10)  returns 1    (10)
+    dias_de_agua(25)  returns 7    (10 + 10 + 1 + 1 + 1 + 1 + 1)
+
+The `main.c` that comes with the exercise calls the function; do not write it
+yourself. The grader also calls the function with other values.'''
+hints = ['''Each turn of the loop is one day. What has to be true for there to be another day?''', '''Each day one of two things happens, never both: that is an `if` with an `else`.''', '''The loop runs while `litros > 0`; with `litros >= 10` you take 10 away, otherwise you take 1; at the end of the turn, `dias++`.''']
+explanation = '''
+Three pieces, each with its own job: the `while` decides whether there is another
+day, the `if` decides how much is used that day, and the counter remembers how
+many have gone by.
+
+**The `else` is needed.** With two `if` in a row, the second one looks at the
+litres the first has already changed. With 10 litres, 10 would be used and, on
+the same day, 1 more: the barrel would be left with -1.
+
+**The boundaries are 10 and 0.** "10 or more" is `>= 10`: with `> 10`, the
+10-litre barrel would take ten days instead of one. And the loop stops with
+`> 0`: with `>= 0` it would count a day with the barrel already empty.
+
+With zero litres or fewer the loop does not even start, and the answer is the 0
+that `dias` started with. That case needs no separate `if`.'''
+cases = ['''empty, below 10, at 10 and above''', '''other values''']
+
+[[exercise]]
+id = "exame/012-hora_de_chegada"
+title = '''hora_de_chegada'''
+statement = '''
+Assignment name  : hora_de_chegada
+Expected files   : hora_de_chegada.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+A train leaves at a certain time and the journey takes a certain number of
+minutes. Write a function that tells what time it arrives.
+
+The prototype is:
+
+    int	hora_de_chegada(int hora, int minuto, int duracao);
+
+It receives the departure time (`hora`, the hour, from 0 to 23; `minuto`, the
+minute, from 0 to 59) and `duracao`, the length of the journey in minutes (from 0
+to 1000000).
+
+It returns the arrival time as a single number: the hours times 100, plus the
+minutes. 9:05 is 905, 18:30 is 1830 and midnight is 0.
+
+The clock goes from 0:00 to 23:59 and starts again. A journey can go past
+midnight more than once, and only the time matters, not the day.
+
+Examples:
+
+    hora_de_chegada(9, 50, 15)    returns 1005
+    hora_de_chegada(8, 0, 5)      returns 805
+    hora_de_chegada(23, 30, 45)   returns 15     (that is 0:15)
+
+The `main.c` that comes with the exercise calls the function; do not write it
+yourself. The grader also calls the function with other values.'''
+hints = ['''Work in one unit only. How many minutes went by from midnight to the departure?''', '''A day has 1440 minutes. The remainder of dividing by 1440 throws the whole days away, however many there are.''', '''With the total in minutes, `total / 60` is the hours and `total % 60` is the minutes left over.''']
+explanation = '''
+`/` and `%` come in pairs: between integers, the first says how many times it
+fits and the second says what is left. In 605 minutes there are 10 hours, and 5
+minutes are left.
+
+**One unit only.** Adding hours to hours and minutes to minutes means handling
+the "carry one" separately. With everything in minutes, there is one sum and
+nothing else.
+
+**The remainder also wraps around.** `% 1440` takes any total to a number between
+0 and 1439, however many days the journey lasts. An `if` that takes 1440 away
+once is right for one night and wrong for two.
+
+**Order matters.** `/`, `*` and `%` rank the same and are done from left to
+right: `total / 60 * 100` divides first and only then multiplies. That is what
+you want, because the division throws the minutes away.'''
+cases = ['''on the same day, at midnight and days later''', '''other values''']
+
+[[exercise]]
+id = "exame/012-cofres"
+title = '''cofres'''
+statement = '''
+Assignment name  : cofres
+Expected files   : cofres.c
+Allowed functions: None
+--------------------------------------------------------------------------------
+
+A code opens the safe if the sum of its digits divides it with no remainder.
+12 opens it: 1 + 2 = 3, and 12 divided by 3 leaves no remainder. 13 does not:
+the sum is 4, and 13 divided by 4 leaves a remainder of 1. Code 0 never opens it.
+
+Write three functions in the same file. Each one may call the ones before it.
+
+The prototypes are:
+
+    int	soma_digitos(int codigo);
+    int	abre(int codigo);
+    int	quantos_abrem(int primeiro, int ultimo);
+
+  - `soma_digitos` returns the sum of the digits of the code;
+  - `abre` returns 1 if the code opens the safe and 0 if it does not;
+  - `quantos_abrem` returns how many codes open it, from `primeiro` (the first)
+    to `ultimo` (the last), both included. If `primeiro` is greater than
+    `ultimo`, it returns 0.
+
+The numbers received go from 0 to 100000.
+
+Examples:
+
+    soma_digitos(407)      returns 11
+    abre(12)               returns 1
+    abre(13)               returns 0
+    quantos_abrem(10, 20)  returns 4    (10, 12, 18 and 20)
+
+The `main.c` that comes with the exercise calls all three; do not write it
+yourself. The grader also calls them with other values.'''
+hints = ['''Write the functions in the order of the statement: each one stays short if it uses the one before.''', '''In `soma_digitos`, `codigo % 10` is the last digit and `codigo / 10` is the code without it.''', '''In `abre`, deal with 0 before dividing: the sum of its digits is 0, and you cannot divide by 0. After that it is `codigo % soma_digitos(codigo) == 0`.''']
+explanation = '''
+Written in one go, this would be a loop inside another, with three calculations
+mixed together. In three functions, each one answers a question you can read in
+its name, and the last one almost repeats the sentence in the statement: from
+`primeiro` to `ultimo`, count the ones that open.
+
+**Each function keeps its own variables.** `soma_digitos` uses `codigo` up until
+it reaches 0, and the caller does not notice: in C you receive a copy. If the
+calculation were done inside `abre` with the same variable, there would be no
+code left to divide at the end.
+
+**0 has to leave before the division.** `0 % 0` does not give zero: the program
+dies. It is the case people forget, because for every other code the sum is at
+least 1.
+
+**You test it piece by piece.** If `quantos_abrem` fails, first check that
+`soma_digitos` and `abre` are right. That is the most practical reason to divide
+a program.'''
+cases = ['''each function alone, and then all three together''', '''other values''']
+
+[[exercise]]
+id = "exame/013-tamanhos"
+title = '''tamanhos'''
+statement = '''
+Assignment name  : tamanhos
+Expected files   : tamanhos.c
+Allowed functions: write
+--------------------------------------------------------------------------------
+
+Write a program that receives a string and prints how many characters each word
+has, in the order they appear, followed by a newline. A word is a sequence of
+characters that are neither spaces nor tabs.
+
+The numbers are separated by a single space, with no space before the first or
+after the last.
+
+If the number of arguments is not 1, or if there are no words, print only a
+newline.
+
+Examples:
+
+$> ./tamanhos "bom dia Lisboa" | cat -e
+3 3 6$
+$> ./tamanhos "   um   " | cat -e
+2$
+$> ./tamanhos "   " | cat -e
+$
+$>'''
+hints = ['''Two steps repeat: skipping the blanks and measuring a word. A function that measures helps.''', '''A word ends at a space, at a tab or at the `'\0'`. The last word almost never has a space after it.''', '''Write the space **before** each number, except the first: when you write a number you do not know yet whether another one follows.''']
+explanation = '''
+A word has two boundaries. It starts at the first character that is not blank and
+ends in one of **three** places: a space, a tab or the end of the string.
+
+**The end of the string is the one people forget.** A program that only writes
+the number when it finds a space loses the last word: for `"bom dia"` it only
+gives `3`.
+
+**Blanks can come one after another.** If every space counted as the end of a
+word, `"a  b"` would give a word of length 0 in the middle. That is why you only
+write when you have measured something.
+
+**The separator goes before, not after.** When writing a number you do not know
+whether there are more words, because only spaces may be left. But you always
+know whether you have already written one, and that is what the variable
+`primeira` keeps.
+
+Measuring and then moving forward by that whole length is the basis of splitting
+a string into words: all that is missing is keeping each one instead of writing
+its length.'''

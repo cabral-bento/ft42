@@ -280,7 +280,8 @@ def test_os_ecras_dos_ranks_cabem(abre_ctx, lang):
     assert [l.split()[1] for l in opcoes(todos).values()] == [
         r.numero for r in ranks.RANKS]
     feitos = {n: re.findall(r"\d+/\d+", l) for n, l in opcoes(todos).items()}
-    assert feitos == {"1": ["0/131"], "2": ["1/55"], "3": ["0/18"],
+    de_01 = len(ctx.track("exame/01"))
+    assert feitos == {"1": [f"0/{de_01}"], "2": ["1/55"], "3": ["0/18"],
                       "4": ["2/17"], "5": ["2/17"], "6": []}
     for rank in ranks.RANKS:
         tem = bool(rank.lingua)
