@@ -151,7 +151,7 @@ alcance, um inteiro de 0 para cima.
 Cada casa ouve o seu próprio barulho **mais** o das casas que estão até
 `alcance` posições de distância, inclusive, para cada lado. Nas pontas da rua
 contam só as casas que existem. Imprime, numa só linha e pela mesma ordem, o
-total que cada casa ouve, com um espaço entre os números.
+total que cada casa ouve, com um espaço entre os números e nenhum no fim.
 
     5 1 0 2
     1
@@ -329,11 +329,12 @@ statement = """
 Lê uma linha com o nome completo de uma pessoa e imprime-o encurtado para o
 crachá:
 
-- a **primeira** e a **última** palavra ficam inteiras, com a primeira letra
-  maiúscula e as outras minúsculas;
-- cada palavra do meio fica reduzida à inicial maiúscula seguida de um ponto;
-- as palavras de ligação (`da`, `das`, `de`, `do`, `dos`, `e`), quando estão
-  no meio, desaparecem, venham em maiúsculas ou em minúsculas.
+- a **primeira** e a **última** palavra: inteiras, só a inicial em maiúscula;
+- cada palavra do meio: a inicial em maiúscula, seguida de um ponto;
+- as palavras de ligação que estejam no meio: desaparecem.
+
+As palavras de ligação (`da`, `das`, `de`, `do`, `dos`, `e`) podem vir em
+maiúsculas ou em minúsculas.
 
     joana maria da costa REIS
     -> Joana M. C. Reis
@@ -399,6 +400,14 @@ ines vaz
 """
 [[exercise.case]]
 stdin = "  tiago   duarte edgar  pinto \n"
+[[exercise.case]]
+stdin = """
+Lia DAS dores de paiva do vale
+"""
+[[exercise.case]]
+stdin = """
+ana rui di paz luz
+"""
 [[exercise.case]]
 stdin = """
 de sousa e

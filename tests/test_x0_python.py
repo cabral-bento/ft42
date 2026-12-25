@@ -166,6 +166,11 @@ for estante in sorted(estantes):
         "anything that starts with d or e": _troca(
             "python/216", ("palavra.lower() not in LIGACOES",
                            "palavra[0].lower() not in 'de'")),
+        "some of the links are missing": _troca(
+            "python/216", ('"das", "de", "do", ', "")),
+        "a link is any short word": _troca(
+            "python/216", ("palavra.lower() not in LIGACOES",
+                           "len(palavra) > 3")),
         "the case is left alone": _troca(
             "python/216", ("palavras[-1].capitalize()", "palavras[-1]")),
     },

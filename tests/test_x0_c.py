@@ -212,6 +212,9 @@ int main(int ac, char **av)
     "tamanhos: a space after each number": (TAMANHOS, _troca(
         TAMANHOS, ("\t\t\tif (!primeira)\n\t\t\t\twrite(1, \" \", 1);\n", ""),
         ("escreve_nbr(tamanho);", "escreve_nbr(tamanho);\n\t\t\twrite(1, \" \", 1);"))),
+    "tamanhos: two digits only": (TAMANHOS, _troca(
+        TAMANHOS, ("\t\tescreve_nbr(n / 10);\n",
+                   "\t{\n\t\tc = n / 10 + '0';\n\t\twrite(1, &c, 1);\n\t}\n"))),
     "tamanhos: one digit only": (TAMANHOS, _troca(
         TAMANHOS, ("if (n >= 10)\n\t\tescreve_nbr(n / 10);\n\t", ""))),
 }

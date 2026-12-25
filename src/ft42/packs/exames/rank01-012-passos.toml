@@ -710,3 +710,6 @@ args = ["a b c d e f g h i j"]
 args = ["x"]
 [[exercise.case]]
 args = ["\t dez_letras onze_letras 42! "]
+[[exercise.case]]
+#  More than a hundred letters: three digits.
+args = ["anticonstitucionalanticonstitucionalanticonstitucionalanticonstitucionalanticonstitucionalanticonstitucionalanticonstitucional fim"]

@@ -53,7 +53,7 @@ two lines: the noises, integers from 0 up separated by spaces, and the reach
 Each house hears its own noise **plus** that of the houses up to `alcance`
 positions away, inclusive, on each side. At the ends of the street, only the
 houses that exist count. Print, on a single line and in the same order, the
-total each house hears, with one space between the numbers.
+total each house hears, with one space between the numbers and none at the end.
 
     5 1 0 2
     1
@@ -116,11 +116,12 @@ title = '''A name that fits on the badge'''
 statement = '''
 Read a line with a person's full name and print it shortened for the badge:
 
-- the **first** and the **last** word stay whole, with the first letter in
-  uppercase and the others in lowercase;
-- each word in the middle is reduced to its uppercase initial followed by a dot;
-- the linking words (`da`, `das`, `de`, `do`, `dos`, `e`), when they are in the
-  middle, disappear, whether they come in uppercase or lowercase.
+- the **first** and the **last** word: whole, only the initial in uppercase;
+- each word in the middle: its initial in uppercase, followed by a dot;
+- the linking words that are in the middle: they disappear.
+
+The linking words (`da`, `das`, `de`, `do`, `dos`, `e`) may come in uppercase
+or in lowercase.
 
     joana maria da costa REIS
     -> Joana M. C. Reis
