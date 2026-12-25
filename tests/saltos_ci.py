@@ -61,13 +61,18 @@ SALTOS = (
           SUITE, _SO_CA),
     Salto("test_migrar.py", "este clone não tem o 8508d6c", SUITE,
           "the checkout brings one commit; it compares a copy with history"),
-    Salto("test_projetos_veredito.py", "sem mypy", SUITE,
-          "mypy is not installed in CI"),
     Salto("test_toml.py", "Python 3.10", frozenset({"3.10"}),
           "tomllib came with 3.11"),
     Salto("test_toml.py", "Python 3.10: só há um", frozenset({"3.10"}),
           "tomllib came with 3.11"),
 )
+
+
+def so_cada_um() -> list[str]:
+    """The test files with something that no job of CI runs: whoever changes
+    the code has to run these on a real machine."""
+    return sorted({s.ficheiro for s in SALTOS
+                   if SUITE <= s.sitios and s.porque != _NATIVO})
 
 
 def permitido(sitio: str, ficheiro: str, razao: str) -> Salto | None:

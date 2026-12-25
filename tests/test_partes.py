@@ -166,3 +166,66 @@ def test_a_linha_de_comando_dos_saltos(tmp_path):
             capture_output=True, text=True, timeout=60)
         assert feito.returncode == saida, feito.stderr
         assert ("::error::new skip" in feito.stdout) == bool(saida)
+
+
+def _publicado(**saltos):
+    """What each place publishes, read back; `saltos` is what it skipped."""
+    mensagens = ["Node.js 20 is deprecated."]
+    for sitio in ("3.10", "3.11", "3.x", "native"):
+        rs = registos() if sitio != "native" else [
+            {"correram": ["tests/test_x.py::test_3"], "saltos": []}]
+        rs[0] = {**rs[0], "saltos": saltos.get("s" + sitio[-1], [])}
+        mensagens += partes.avisos(rs, sitio)[::-1]
+    return mensagens
+
+
+def _salto(n, ficheiro="test_x.py"):
+    return {"nome": f"tests/{ficheiro}::test_{n}", "ficheiro": ficheiro,
+            "razao": "não há"}
+
+
+def test_a_lista_publicada_le_se_de_volta_e_e_a_mesma(monkeypatch):
+    monkeypatch.setattr(partes, "LETRAS", 50)   # in pieces, out of order
+    listas = partes.le_avisos(_publicado())
+    assert set(listas) == {"3.10", "3.11", "3.x", "native"}
+    q, nunca = partes.compara(HA, listas)
+    assert q == [] and not nunca
+    with pytest.raises(SystemExit, match="pieces"):
+        partes.le_avisos(_publicado()[:-1])
+
+
+def test_a_lista_diz_o_que_falta_de_um_lado_e_do_outro():
+    listas = partes.le_avisos(_publicado())
+    q, _ = partes.compara([*HA[1:], "tests/test_x.py::test_novo[a]"], listas)
+    assert "3.x: tests/test_x.py::test_0: 0 here, 1 there" in q
+    assert "3.10: tests/test_x.py::test_novo: 1 here, 0 there" in q
+    assert len(q) == 6
+    del listas["3.11"]
+    assert "lists only from: 3.10, 3.x, native" in partes.compara(HA, listas)[0]
+
+
+def test_um_salto_so_conta_se_ninguem_o_correu(monkeypatch):
+    monkeypatch.setattr(partes, "so_cada_um", lambda: ["test_x.py"])
+    todos = [_salto(3), _salto(4), _salto(5)]
+    q, nunca = partes.compara(HA, partes.le_avisos(_publicado(
+        s0=todos, s1=todos, sx=todos[:2])))
+    # 3 ran in `native`, and 5 in 3.x.
+    assert q == [] and nunca == {("tests/test_x.py::test_4", "não há"): 1}
+    monkeypatch.setattr(partes, "so_cada_um", lambda: [])
+    q, _ = partes.compara(HA, partes.le_avisos(_publicado(
+        s0=todos, s1=todos, sx=todos)))
+    assert len(q) == 1 and "test_x.py: skips itself everywhere" in q[0]
+
+
+def test_a_lista_que_nao_cabe_diz_se(monkeypatch, capsys):
+    monkeypatch.setattr(partes, "AVISOS", 1)
+    monkeypatch.setattr(partes, "LETRAS", 50)
+    assert "publish it in two" in partes.publica(registos(), "3.10")[0]
+    assert capsys.readouterr().out == ""
+
+
+def test_o_que_so_corre_numa_maquina_real():
+    """What `native` builds, and what 3.10 or 3.11 runs, is not here."""
+    assert saltos_ci.so_cada_um() == [
+        "test_espaco.py", "test_jail.py", "test_migrar.py",
+        "test_project.py"]

@@ -51,11 +51,11 @@ jobs:
 
       - name: Install pytest and norminette
         # The system's pip installs into ~/.local. setuptools is for the tests
-        # and the script that build the wheel. The norminette is fixed: a new
-        # one must not turn a push red for what nobody touched.
+        # and the script that build the wheel. The norminette and mypy are fixed:
+        # a new one must not turn a push red for what nobody touched.
         run: |
           python3 -m pip install --upgrade pip pytest norminette==3.3.59 \
-            "setuptools>=77"
+            mypy==1.18.2 "setuptools>=77"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: doctor (environment)
