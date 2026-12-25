@@ -83,6 +83,13 @@ jobs:
           mkdir -p native
           cp rust/ft42-jail/target/release/ft42-jail native/ft42-jail-linux-x86_64
           cp rust/ft42-packs/target/release/ft42-packs native/ft42-packs-linux-x86_64
+      - name: The licences that have to go with the binaries
+        # Once, for all the platforms: a release is one flat list of files. The
+        # last one is the compiler's own list for the standard library.
+        run: |
+          cp NOTICE LICENSE native/
+          cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" \
+            native/COPYRIGHT-rust-library.html
       - uses: actions/upload-artifact@v4
         with:
           name: native-linux
