@@ -31,7 +31,7 @@ C, onde um `char *` se altera no lugar.
 `s[0] = "A"` — isso levanta `TypeError`. Para mudar um caractere, constrói-se um
 texto novo: `"A" + s[1:]`.
 
-Isso parece um desperdício e é uma protecção: um texto pode ser chave de
+Isso parece um desperdício e é uma proteção: um texto pode ser chave de
 dicionário e pode ser partilhado por meio programa sem ninguém ter de o copiar
 por precaução.
 
@@ -41,7 +41,7 @@ aloca uma vez: `"".join(partes)`.
 
 **O `split()` sem argumentos é especial.** Parte por qualquer quantidade de
 espaços, tabulações e mudanças de linha, e ignora os das pontas: `"  a  b "`
-dá `['a', 'b']`. Com argumento (`split(",")`) parte exactamente nesse separador,
+dá `['a', 'b']`. Com argumento (`split(",")`) parte exatamente nesse separador,
 e `"a,,b".split(",")` dá `['a', '', 'b']` — o campo vazio conta.
 
 **O `strip()` não tira só espaços.** `strip(".,")` tira qualquer um daqueles
@@ -51,7 +51,7 @@ pontas.
 **O `find` devolve `-1`; o `index` levanta `ValueError`.** A diferença é «pode
 não estar» contra «tem de estar», a mesma do `get` e do `[]` nos dicionários.
 
-**As f-strings são a forma actual.** O `%` antigo (`"%d" % n`) e o `.format()`
+**As f-strings são a forma atual.** O `%` antigo (`"%d" % n`) e o `.format()`
 continuam a funcionar, mas a f-string põe a expressão onde ela se lê. E o que
 vai depois dos dois pontos é a mesma mini-linguagem do `printf`: `:.2f`, `:5d`,
 `:<10`, `:>10`, `:^10`, `:08.3f`.

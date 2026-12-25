@@ -19,12 +19,12 @@ Expected files   : print_countdown.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba um numero entre 1 e 9 e imprima a contagem
-decrescente desse numero ate 1, sem separadores, seguida de uma mudanca de
+Escreve um programa que receba um número entre 1 e 9 e imprima a contagem
+decrescente desse número até 1, sem separadores, seguida de uma mudança de
 linha.
 
-Se o numero de argumentos nao for 1, ou se o argumento nao for um digito de 1 a
-9, imprime apenas uma mudanca de linha.
+Se o número de argumentos não for 1, ou se o argumento não for um dígito de 1 a
+9, imprime apenas uma mudança de linha.
 
 Exemplos:
 
@@ -57,21 +57,21 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "Com um digito so, nao precisas de converter nada: o caractere desce.",
-  "A condicao do ciclo e `c >= '1'`.",
-  "Verifica tambem `av[1][1] == '\\\\0'`, senao `12` passa.",
+  "Com um dígito só, não precisas de converter nada: o caractere desce.",
+  "A condição do ciclo é `c >= '1'`.",
+  "Verifica também `av[1][1] == '\\\\0'`, senão `12` passa.",
 ]
 explanation = """
-O exercicio tem uma simplificacao que vale notar: como o enunciado
-garante um digito, o contador pode ser o **caractere**. Nao ha conversao
+O exercício tem uma simplificação que vale notar: como o enunciado
+garante um dígito, o contador pode ser o **caractere**. Não há conversão
 nenhuma, e o ciclo desce de `'5'` para `'1'`.
 
-E tem a verificacao que se esquece sempre: `av[1][1] == '\\0'`. Sem ela,
-`./print_countdown 12` ve o `'1'` e imprime `1` — o que esta errado, porque `12`
-nao e um digito.
+E tem a verificação que se esquece sempre: `av[1][1] == '\\0'`. Sem ela,
+`./print_countdown 12` vê o `'1'` e imprime `1` — o que está errado, porque `12`
+não é um dígito.
 
-A regra: quando um enunciado diz «um digito», a verificacao tem **tres** partes
-— a faixa, e o facto de nao haver mais nada depois.
+A regra: quando um enunciado diz «um dígito», a verificação tem **três** partes
+— a faixa, e o facto de não haver mais nada depois.
 """
 [[exercise.case]]
 args = ["5"]
@@ -107,11 +107,11 @@ Expected files   : sum_to_n.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva a soma de todos os numeros de 1 a `n`.
+Escreve uma função que devolva a soma de todos os números de 1 a `n`.
 
 Se `n` for menor que 1, devolve 0.
 
-O prototipo e:
+O protótipo é:
 
     int	sum_to_n(int n);
 """
@@ -134,23 +134,23 @@ int	sum_to_n(int n)
 }
 """
 hints = [
-  "Um acumulador que comeca em zero e um ciclo de 1 a `n`.",
+  "Um acumulador que começa em zero e um ciclo de 1 a `n`.",
   "O caso `n < 1` devolve zero, antes do ciclo.",
-  "Ha uma formula fechada — `n * (n + 1) / 2` — e tambem funciona.",
+  "Há uma fórmula fechada — `n * (n + 1) / 2` — e também funciona.",
 ]
 explanation = """
-Duas solucoes corretas, e a diferenca entre elas e a razao de o
-exercicio existir.
+Duas soluções corretas, e a diferença entre elas é a razão de o
+exercício existir.
 
-**O ciclo** faz `n` somas. **A formula** `n * (n + 1) / 2` faz tres operacoes,
-seja `n` igual a 10 ou a mil milhoes.
+**O ciclo** faz `n` somas. **A fórmula** `n * (n + 1) / 2` faz três operações,
+seja `n` igual a 10 ou a mil milhões.
 
-A formula tem um risco que o ciclo nao tem: `n * (n + 1)` transborda um `int`
-muito antes de `n` chegar ao maximo — com `n = 100000`, o produto ja nao cabe.
-O ciclo transborda **tambem**, mas no resultado, nao no meio.
+A fórmula tem um risco que o ciclo não tem: `n * (n + 1)` transborda um `int`
+muito antes de `n` chegar ao máximo — com `n = 100000`, o produto já não cabe.
+O ciclo transborda **também**, mas no resultado, não no meio.
 
-A licao e a de todo o curso: a solucao mais rapida tem de ser olhada com mais
-desconfianca, nao menos.
+A lição é a de todo o curso: a solução mais rápida tem de ser olhada com mais
+desconfiança, não menos.
 """
 [exercise.given]
 "main.c" = """
@@ -206,12 +206,12 @@ Expected files   : factorial.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva o factorial de `n`, calculado com um ciclo (nao
-com recursao).
+Escreve uma função que devolva o factorial de `n`, calculado com um ciclo (não
+com recursão).
 
-Se `n` for negativo, devolve 0. O factorial de 0 e 1.
+Se `n` for negativo, devolve 0. O factorial de 0 é 1.
 
-O prototipo e:
+O protótipo é:
 
     int	factorial(int n);
 """
@@ -234,20 +234,20 @@ int	factorial(int n)
 }
 """
 hints = [
-  "O acumulador comeca em **1**, nao em zero: e uma multiplicacao.",
-  "O factorial de 0 e de 1 sao os dois 1 — o ciclo nem corre.",
-  "Comeca o `i` em 2: multiplicar por 1 nao faz nada.",
+  "O acumulador começa em **1**, não em zero: é uma multiplicação.",
+  "O factorial de 0 e de 1 são os dois 1 — o ciclo nem corre.",
+  "Começa o `i` em 2: multiplicar por 1 não faz nada.",
 ]
 explanation = """
-O acumulador a 1 e o detalhe: com zero, qualquer factorial da zero.
+O acumulador a 1 é o detalhe: com zero, qualquer factorial dá zero.
 
-E o `0! = 1` sai de graca — o ciclo nao corre nenhuma vez e devolve o valor
-inicial. Nao e um caso especial no codigo, e so a definicao a funcionar.
+E o `0! = 1` sai de graça — o ciclo não corre nenhuma vez e devolve o valor
+inicial. Não é um caso especial no código, é só a definição a funcionar.
 
-Um limite que o enunciado nao diz: `13!` ja nao cabe num `int` (e
-6 227 020 800, acima de 2 147 483 647). O resultado transborda em silencio, com
-comportamento indefinido. E por isso que a versao a serio devolve `long long`
-ou recusa valores acima de 12 — e e a razao pela qual os casos de teste de um
+Um limite que o enunciado não diz: `13!` já não cabe num `int` (é
+6 227 020 800, acima de 2 147 483 647). O resultado transborda em silêncio, com
+comportamento indefinido. É por isso que a versão a sério devolve `long long`
+ou recusa valores acima de 12 — e é a razão pela qual os casos de teste de um
 exame param nos 12.
 """
 [exercise.given]
@@ -303,11 +303,11 @@ Expected files   : power.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva `base` elevado a `expoente`.
+Escreve uma função que devolva `base` elevado a `expoente`.
 
-Se o expoente for negativo, devolve 0. Qualquer base elevada a 0 da 1.
+Se o expoente for negativo, devolve 0. Qualquer base elevada a 0 dá 1.
 
-O prototipo e:
+O protótipo é:
 
     int	power(int base, int expoente);
 """
@@ -328,22 +328,22 @@ int	power(int base, int expoente)
 }
 """
 hints = [
-  "O acumulador comeca em 1 e multiplica-se `expoente` vezes.",
-  "Com expoente zero, o ciclo nao corre e devolve 1.",
-  "O expoente negativo nao tem resposta inteira: devolve 0, como o enunciado diz.",
+  "O acumulador começa em 1 e multiplica-se `expoente` vezes.",
+  "Com expoente zero, o ciclo não corre e devolve 1.",
+  "O expoente negativo não tem resposta inteira: devolve 0, como o enunciado diz.",
 ]
 explanation = """
 O mesmo esqueleto do factorial, e com o mesmo presente: `x^0 = 1`
 sai do valor inicial, sem caso especial.
 
-O expoente negativo nao e um erro de matematica — `2^-1` e `0.5` — e um `int`
-nao o representa. Devolver 0 e a convencao que o enunciado escolhe, e e o tipo
-de decisao que um subject **tem** de tomar e que um programador nao pode
+O expoente negativo não é um erro de matemática — `2^-1` é `0.5` — e um `int`
+não o representa. Devolver 0 é a convenção que o enunciado escolhe, e é o tipo
+de decisão que um subject **tem** de tomar e que um programador não pode
 inventar.
 
-E `0^0`? Esta versao devolve 1, porque o ciclo nao corre. Em matematica a
-resposta e «depende do contexto»; em C, devolve o que o codigo disser — mais
-uma razao para o enunciado ser explicito.
+E `0^0`? Esta versão devolve 1, porque o ciclo não corre. Em matemática a
+resposta é «depende do contexto»; em C, devolve o que o código disser — mais
+uma razão para o enunciado ser explícito.
 """
 [exercise.given]
 "main.c" = """
@@ -384,7 +384,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "potencias, zero e negativos"
+name = "potências, zero e negativos"
 
 [[exercise]]
 id = "exame/012-count_digits"
@@ -401,12 +401,12 @@ Expected files   : count_digits.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva quantos digitos tem um numero inteiro. O sinal
-nao conta.
+Escreve uma função que devolva quantos dígitos tem um número inteiro. O sinal
+não conta.
 
-O numero 0 tem um digito. Tem de funcionar com `-2147483648`.
+O número 0 tem um dígito. Tem de funcionar com `-2147483648`.
 
-O prototipo e:
+O protótipo é:
 
     int	count_digits(int n);
 """
@@ -429,21 +429,21 @@ int	count_digits(int n)
 }
 """
 hints = [
-  "Divide por 10 ate sobrar um digito, contando as divisoes.",
-  "O contador comeca em **1**: o zero tem um digito.",
-  "O `-2147483648` nao tem simetrico num `int`: usa um `long`.",
+  "Divide por 10 até sobrar um dígito, contando as divisões.",
+  "O contador começa em **1**: o zero tem um dígito.",
+  "O `-2147483648` não tem simétrico num `int`: usa um `long`.",
 ]
 explanation = """
 O contador a 1 resolve o zero: com um ciclo `while (valor > 0)` e o
-contador a zero, `count_digits(0)` daria 0 — e o 0 escreve-se com um digito.
+contador a zero, `count_digits(0)` daria 0 — e o 0 escreve-se com um dígito.
 
-E o `long` resolve o `INT_MIN`. `-2147483648` e o menor `int`, e `-valor` num
-`int` e comportamento indefinido: o valor simplesmente nao existe nesse tipo.
-Promover para `long` antes de trocar o sinal e o padrao, e e o mesmo do
+E o `long` resolve o `INT_MIN`. `-2147483648` é o menor `int`, e `-valor` num
+`int` é comportamento indefinido: o valor simplesmente não existe nesse tipo.
+Promover para `long` antes de trocar o sinal é o padrão, e é o mesmo do
 `ft_putnbr` e do `ft_itoa`.
 
-Duas linhas, dois casos de fronteira. E exactamente o que os casos de teste de
-um exame vao atacar.
+Duas linhas, dois casos de fronteira. É exatamente o que os casos de teste de
+um exame vão atacar.
 """
 [exercise.given]
 "main.c" = """
@@ -504,10 +504,10 @@ Expected files   : sum_digits.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva a soma dos digitos de um numero. O sinal nao
-conta: a soma dos digitos de `-123` e 6.
+Escreve uma função que devolva a soma dos dígitos de um número. O sinal não
+conta: a soma dos dígitos de `-123` é 6.
 
-O prototipo e:
+O protótipo é:
 
     int	sum_digits(int n);
 """
@@ -530,19 +530,19 @@ int	sum_digits(int n)
 }
 """
 hints = [
-  "O `% 10` da o ultimo digito e o `/ 10` corta-o.",
-  "Aqui o acumulador comeca em zero e a condicao e `valor > 0`.",
-  "Com o zero, o ciclo nao corre e a soma e zero — que esta certo.",
+  "O `% 10` dá o último dígito e o `/ 10` corta-o.",
+  "Aqui o acumulador começa em zero e a condição é `valor > 0`.",
+  "Com o zero, o ciclo não corre e a soma é zero — que está certo.",
 ]
 explanation = """
-O par `% 10` e `/ 10` e o motor de metade dos exercicios com
-numeros: um da o ultimo digito, o outro remove-o.
+O par `% 10` e `/ 10` é o motor de metade dos exercícios com
+números: um dá o último dígito, o outro remove-o.
 
-Repara que aqui a condicao e `valor > 0` e o acumulador comeca em zero — ao
-contrario do `count_digits`. A diferenca e a resposta certa para o zero: zero
-digitos somados dao zero, mas o numero zero tem **um** digito.
+Repara que aqui a condição é `valor > 0` e o acumulador começa em zero — ao
+contrário do `count_digits`. A diferença é a resposta certa para o zero: zero
+dígitos somados dão zero, mas o número zero tem **um** dígito.
 
-E outra vez o `long` por causa do `INT_MIN`. E um padrao: qualquer funcao que
+É outra vez o `long` por causa do `INT_MIN`. É um padrão: qualquer função que
 troque o sinal de um `int` precisa dele.
 """
 [exercise.given]
@@ -579,7 +579,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "somas de digitos"
+name = "somas de dígitos"
 
 [[exercise]]
 id = "exame/012-reverse_number"
@@ -596,12 +596,12 @@ Expected files   : reverse_number.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva o numero com os digitos ao contrario. O sinal
-mantem-se: `-123` da `-321`.
+Escreve uma função que devolva o número com os dígitos ao contrário. O sinal
+mantém-se: `-123` dá `-321`.
 
 Podes assumir que o resultado cabe num `int`.
 
-O prototipo e:
+O protótipo é:
 
     int	reverse_number(int n);
 """
@@ -631,22 +631,22 @@ int	reverse_number(int n)
 }
 """
 hints = [
-  "Tira o ultimo digito com `% 10` e acrescenta-o ao resultado com `* 10 +`.",
-  "Guarda o sinal numa variavel antes de o tirar.",
-  "Os zeros do fim desaparecem: `100` da `1`. Esta certo.",
+  "Tira o último dígito com `% 10` e acrescenta-o ao resultado com `* 10 +`.",
+  "Guarda o sinal numa variável antes de o tirar.",
+  "Os zeros do fim desaparecem: `100` dá `1`. Está certo.",
 ]
 explanation = """
-A linha `resultado = resultado * 10 + digito` e a inversa do
-`atoi`, e e a mesma: deslocar o que ja se tem uma casa para a esquerda e
-acrescentar o digito novo.
+A linha `resultado = resultado * 10 + digito` é a inversa do
+`atoi`, e é a mesma: deslocar o que já se tem uma casa para a esquerda e
+acrescentar o dígito novo.
 
-Os zeros a direita desaparecem, e nao e um bug: `100` ao contrario e `001`, que
-como numero **e** 1. A unica forma de os conservar era devolver uma string — e
-aí seria outro exercicio.
+Os zeros à direita desaparecem, e não é um bug: `100` ao contrário é `001`, que
+como número **é** 1. A única forma de os conservar era devolver uma string — e
+aí seria outro exercício.
 
 O enunciado diz «podes assumir que cabe», e isso esconde um problema real:
-`2147483647` ao contrario e `7463847412`, que nao cabe num `int`. Numa funcao a
-serio, isso tem de ser detectado antes de acontecer — o truque e verificar
+`2147483647` ao contrário é `7463847412`, que não cabe num `int`. Numa função a
+sério, isso tem de ser detetado antes de acontecer — o truque é verificar
 `resultado > (INT_MAX - digito) / 10` **antes** de multiplicar.
 """
 [exercise.given]
@@ -686,7 +686,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "numeros ao contrario"
+name = "números ao contrário"
 
 [[exercise]]
 id = "exame/012-is_prime"
@@ -703,14 +703,14 @@ Expected files   : is_prime.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva 1 se o numero for primo e 0 se nao for.
+Escreve uma função que devolva 1 se o número for primo e 0 se não for.
 
-Numeros menores que 2 nao sao primos.
+Números menores que 2 não são primos.
 
-O maior `int`, 2147483647, tambem e testado: dividir por todos os numeros ate la,
-ou ate metade, demora demais e conta como errado.
+O maior `int`, 2147483647, também é testado: dividir por todos os números até lá,
+ou até metade, demora demais e conta como errado.
 
-O prototipo e:
+O protótipo é:
 
     int	is_prime(int n);
 """
@@ -732,22 +732,22 @@ int	is_prime(int n)
 }
 """
 hints = [
-  "Basta testar divisores ate a raiz quadrada: `i * i <= n`.",
-  "Os numeros abaixo de 2 nao sao primos — trata-os antes do ciclo.",
+  "Basta testar divisores até à raiz quadrada: `i * i <= n`.",
+  "Os números abaixo de 2 não são primos — trata-os antes do ciclo.",
   "O `i * i` transborda com `n` grande se o `i` for `int`: usa `long`.",
 ]
 explanation = """
-A condicao `i * i <= n` em vez de `i <= n / 2` e o que torna isto
-rapido: para testar 2 147 483 647 bastam 46 341 divisoes em vez de mil milhoes.
-A razao e simples — se `n = a * b`, um dos dois e menor ou igual a raiz de `n`.
+A condição `i * i <= n` em vez de `i <= n / 2` é o que torna isto
+rápido: para testar 2 147 483 647 bastam 46 341 divisões em vez de mil milhões.
+A razão é simples — se `n = a * b`, um dos dois é menor ou igual à raiz de `n`.
 
-O `long` no `i` nao e decoracao. Com `n` perto do maximo de um `int`, o `i * i`
-transborda antes de a condicao falhar, e o comportamento e indefinido: na
-pratica, o ciclo pode nunca acabar ou dar a resposta errada.
+O `long` no `i` não é decoração. Com `n` perto do máximo de um `int`, o `i * i`
+transborda antes de a condição falhar, e o comportamento é indefinido: na
+prática, o ciclo pode nunca acabar ou dar a resposta errada.
 
-E o teste `n < 2` vem primeiro porque 0 e 1 nao sao primos por definicao, e os
-negativos tambem nao. Sem ele, `is_prime(1)` devolveria 1 — o ciclo nao corre e
-a funcao diz «primo».
+E o teste `n < 2` vem primeiro porque 0 e 1 não são primos por definição, e os
+negativos também não. Sem ele, `is_prime(1)` devolveria 1 — o ciclo não corre e
+a função diz «primo».
 """
 [exercise.given]
 "main.c" = """
@@ -783,7 +783,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "primos e nao primos"
+name = "primos e não primos"
 
 [[exercise]]
 id = "exame/012-min_of_three"
@@ -800,9 +800,9 @@ Expected files   : min_of_three.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva o menor de tres numeros.
+Escreve uma função que devolva o menor de três números.
 
-O prototipo e:
+O protótipo é:
 
     int	min_of_three(int a, int b, int c);
 """
@@ -820,24 +820,24 @@ int	min_of_three(int a, int b, int c)
 }
 """
 hints = [
-  "Comeca por assumir que o primeiro e o menor.",
+  "Começa por assumir que o primeiro é o menor.",
   "Depois compara com os outros dois, um a um.",
-  "Dois `if` independentes bastam — nao e preciso `else`.",
+  "Dois `if` independentes bastam — não é preciso `else`.",
 ]
 explanation = """
-O padrao «assume o primeiro e compara com o resto» e o que escala:
-com tres numeros podia escrever-se uma cadeia de `if` encadeados, mas com dez
-seria insuportavel — e com um array, este codigo passa a um ciclo sem mudar de
+O padrão «assume o primeiro e compara com o resto» é o que escala:
+com três números podia escrever-se uma cadeia de `if` encadeados, mas com dez
+seria insuportável — e com um array, este código passa a um ciclo sem mudar de
 ideia.
 
-Aqui os dois `if` **podem** ser independentes, porque o `menor` e actualizado
-no primeiro antes de o segundo o ler. E a diferenca em relacao ao `swap_case`,
+Aqui os dois `if` **podem** ser independentes, porque o `menor` é atualizado
+no primeiro antes de o segundo o ler. É a diferença em relação ao `swap_case`,
 onde os dois testes se excluem e precisam de `else if`.
 
-E atencao aos empates: com `a == b`, o `b < menor` e falso e fica o `a`. Como os
-valores sao iguais, nao se nota — mas numa ordenacao de estruturas, qual dos
-dois fica e **exactamente** a diferenca entre uma ordenacao estavel e uma
-instavel.
+E atenção aos empates: com `a == b`, o `b < menor` é falso e fica o `a`. Como os
+valores são iguais, não se nota — mas numa ordenação de estruturas, qual dos
+dois fica é **exatamente** a diferença entre uma ordenação estável e uma
+instável.
 """
 [exercise.given]
 "main.c" = """
@@ -878,7 +878,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "o menor de tres"
+name = "o menor de três"
 
 [[exercise]]
 id = "exame/012-abs_value"
@@ -895,13 +895,13 @@ Expected files   : abs_value.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva o valor absoluto de um numero, num `long`.
+Escreve uma função que devolva o valor absoluto de um número, num `long`.
 
-O prototipo e:
+O protótipo é:
 
     long	abs_value(int n);
 
-O tipo de retorno e `long` de proposito: pensa em `-2147483648`.
+O tipo de retorno é `long` de propósito: pensa em `-2147483648`.
 """
 solution = """
 long	abs_value(int n)
@@ -916,27 +916,27 @@ long	abs_value(int n)
 """
 hints = [
   "Converte para `long` **antes** de trocar o sinal.",
-  "O simetrico de `-2147483648` nao cabe num `int`.",
-  "Num `long` (de 64 bits) cabe, e e por isso que o retorno e `long`.",
+  "O simétrico de `-2147483648` não cabe num `int`.",
+  "Num `long` (de 64 bits) cabe, e é por isso que o retorno é `long`.",
 ]
 explanation = """
-O exercicio existe por uma linha de codigo que parece obvia e esta
+O exercício existe por uma linha de código que parece óbvia e está
 errada:
 
     int	abs_value(int n) { if (n < 0) return (-n); return (n); }
 
-Com `n = -2147483648`, o `-n` e comportamento **indefinido**: o valor
-`2147483648` nao existe num `int` de 32 bits. Na pratica, o resultado e
+Com `n = -2147483648`, o `-n` é comportamento **indefinido**: o valor
+`2147483648` não existe num `int` de 32 bits. Na prática, o resultado é
 `-2147483648` outra vez — um valor absoluto negativo.
 
-E o mesmo bug do `abs` da libc, que tem isto escrito no manual: «se o resultado
-nao pode ser representado, o comportamento e indefinido». Nao e um descuido da
-libc; e uma consequencia de o complemento para dois ter um negativo a mais do
+É o mesmo bug do `abs` da libc, que tem isto escrito no manual: «se o resultado
+não pode ser representado, o comportamento é indefinido». Não é um descuido da
+libc; é uma consequência de o complemento para dois ter um negativo a mais do
 que positivos.
 
-A correccao e a assinatura: converter para um tipo mais largo **antes** da
-operacao. E a licao do curso inteiro sobre tipos — o tipo nao e um detalhe, e
-onde esta a correccao.
+A correção é a assinatura: converter para um tipo mais largo **antes** da
+operação. É a lição do curso inteiro sobre tipos — o tipo não é um detalhe, e
+onde está a correção.
 """
 [exercise.given]
 "main.c" = """
@@ -992,11 +992,11 @@ Expected files   : even_or_odd.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba um numero (que pode ser negativo) e imprima
-`par` ou `impar`, seguido de uma mudanca de linha.
+Escreve um programa que receba um número (que pode ser negativo) e imprima
+`par` ou `impar`, seguido de uma mudança de linha.
 
-Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha. Podes
-assumir que o argumento e um numero valido.
+Se o número de argumentos não for 1, imprime apenas uma mudança de linha. Podes
+assumir que o argumento é um número válido.
 
 Exemplos:
 
@@ -1046,21 +1046,21 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "So podes usar `write`: o `atoi` tens de o escrever.",
-  "O teste e `n % 2 == 0`.",
-  "Com negativos, `n % 2` da `-1` e nao `1`: compara com zero, nao com 1.",
+  "Só podes usar `write`: o `atoi` tens de o escrever.",
+  "O teste é `n % 2 == 0`.",
+  "Com negativos, `n % 2` dá `-1` e não `1`: compara com zero, não com 1.",
 ]
 explanation = """
 O detalhe que faz falhar metade das tentativas: em C, o resto de um
-numero negativo e **negativo**. `-3 % 2` da `-1`, nao `1`.
+número negativo é **negativo**. `-3 % 2` dá `-1`, não `1`.
 
-Por isso `if (n % 2 == 1)` diz que `-3` e par. A forma segura e comparar com
+Por isso `if (n % 2 == 1)` diz que `-3` é par. A forma segura é comparar com
 zero: `n % 2 == 0` funciona para positivos e negativos.
 
-A regra da linguagem: desde o C99, a divisao inteira trunca na direccao do zero
+A regra da linguagem: desde o C99, a divisão inteira trunca na direção do zero
 e o resto fica com o sinal do **dividendo**. Noutras linguagens (Python,
-por exemplo) o resto fica com o sinal do divisor, e `-3 % 2` da `1` — a mesma
-expressao, outra resposta.
+por exemplo) o resto fica com o sinal do divisor, e `-3 % 2` dá `1` — a mesma
+expressão, outra resposta.
 """
 [[exercise.case]]
 args = ["4"]
@@ -1098,11 +1098,11 @@ Expected files   : print_square.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba um digito de 1 a 9 e imprima um quadrado desse
+Escreve um programa que receba um dígito de 1 a 9 e imprima um quadrado desse
 tamanho feito de `*`, uma linha por fila.
 
-Se o numero de argumentos nao for 1, ou se o argumento nao for um digito de 1 a
-9, nao imprime nada.
+Se o número de argumentos não for 1, ou se o argumento não for um dígito de 1 a
+9, não imprime nada.
 
 Exemplo:
 
@@ -1142,18 +1142,18 @@ int	main(int ac, char **av)
 hints = [
   "Dois ciclos: um para as linhas, outro para as colunas.",
   "O contador das colunas tem de ser **reiniciado** dentro do ciclo das linhas.",
-  "A mudanca de linha vai no fim de cada fila, no ciclo de fora.",
+  "A mudança de linha vai no fim de cada fila, no ciclo de fora.",
 ]
 explanation = """
-O primeiro exercicio com ciclos encaixados, e o erro classico e
-declarar o `coluna = 0` fora: a segunda fila comeca com o contador ja no fim e
-nao imprime nada.
+O primeiro exercício com ciclos encaixados, e o erro clássico é
+declarar o `coluna = 0` fora: a segunda fila começa com o contador já no fim e
+não imprime nada.
 
 A regra: o estado de um ciclo interior pertence **dentro** do exterior.
 
-E a saida antecipada (`return (0)` logo no inicio) e um padrao que vale a pena:
-tratar o caso invalido primeiro e sair deixa o resto do codigo sem encaixes. O
-alternativo — por tudo dentro de um `if` gigante — e o que faz o codigo crescer
+E a saída antecipada (`return (0)` logo no início) é um padrão que vale a pena:
+tratar o caso inválido primeiro e sair deixa o resto do código sem encaixes. O
+alternativo — por tudo dentro de um `if` gigante — é o que faz o código crescer
 para a direita.
 """
 [[exercise.case]]
@@ -1189,12 +1189,12 @@ Expected files   : print_triangle.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba um digito de 1 a 9 e imprima um triangulo
+Escreve um programa que receba um dígito de 1 a 9 e imprima um triângulo
 crescente de `*`: a primeira linha com um, a segunda com dois, e assim por
 diante.
 
-Se o numero de argumentos nao for 1, ou se o argumento nao for um digito de 1 a
-9, nao imprime nada.
+Se o número de argumentos não for 1, ou se o argumento não for um dígito de 1 a
+9, não imprime nada.
 
 Exemplo:
 
@@ -1234,21 +1234,21 @@ int	main(int ac, char **av)
 """
 hints = [
   "O limite do ciclo interior depende do **contador** do exterior.",
-  "Comeca as linhas em 1 e vai ate `altura`, ou comeca em 0 e usa `linha + 1`.",
-  "E o mesmo esqueleto do quadrado, com `coluna < linha` em vez de `coluna < lado`.",
+  "Começa as linhas em 1 e vai até `altura`, ou começa em 0 e usa `linha + 1`.",
+  "É o mesmo esqueleto do quadrado, com `coluna < linha` em vez de `coluna < lado`.",
 ]
 explanation = """
-A diferenca em relacao ao quadrado e uma letra: `coluna < linha` em
-vez de `coluna < lado`. E e isso que torna o exercicio interessante — o ciclo
+A diferença em relação ao quadrado é uma letra: `coluna < linha` em
+vez de `coluna < lado`. E é isso que torna o exercício interessante — o ciclo
 interior depende do estado do exterior.
 
-E o mecanismo de todos os desenhos de exame: losangos, piramides, moldura. A
-unica coisa que muda e a expressao que decide quantos caracteres vao numa
-linha, e em que posicao.
+É o mecanismo de todos os desenhos de exame: losangos, pirâmides, moldura. A
+única coisa que muda é a expressão que decide quantos caracteres vão numa
+linha, e em que posição.
 
-Comecar o `linha` em 1 em vez de 0 e uma escolha: com 0, a condicao seria
-`coluna <= linha` e o limite `linha < altura`. As duas versoes funcionam, e
-misturar as convencoes a meio e a causa mais comum de um erro de uma unidade.
+Começar o `linha` em 1 em vez de 0 é uma escolha: com 0, a condição seria
+`coluna <= linha` e o limite `linha < altura`. As duas versões funcionam, e
+misturar as convenções a meio é a causa mais comum de um erro de uma unidade.
 """
 [[exercise.case]]
 args = ["4"]
@@ -1278,11 +1278,11 @@ Expected files   : print_multiples.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba um digito de 1 a 9 e imprima os multiplos desse
-numero ate 100, separados por espacos, seguidos de uma mudanca de linha.
+Escreve um programa que receba um dígito de 1 a 9 e imprima os múltiplos desse
+número até 100, separados por espaços, seguidos de uma mudança de linha.
 
-Se o numero de argumentos nao for 1, ou se o argumento nao for um digito de 1 a
-9, imprime apenas uma mudanca de linha.
+Se o número de argumentos não for 1, ou se o argumento não for um dígito de 1 a
+9, imprime apenas uma mudança de linha.
 
 Exemplo:
 
@@ -1325,22 +1325,22 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "Comeca no proprio numero e soma-o a cada passo.",
-  "O separador vai **antes** de cada numero menos o primeiro — ou depois de cada um menos o ultimo.",
-  "Precisas da funcao que imprime um numero digito a digito.",
+  "Começa no próprio número e soma-o a cada passo.",
+  "O separador vai **antes** de cada número menos o primeiro — ou depois de cada um menos o último.",
+  "Precisas da função que imprime um número dígito a dígito.",
 ]
 explanation = """
-O problema do separador aparece em todos os exercicios que
-imprimem listas, e tem duas solucoes limpas e uma suja.
+O problema do separador aparece em todos os exercícios que
+imprimem listas, e tem duas soluções limpas e uma suja.
 
-**Antes de cada um menos o primeiro** — e o que esta aqui, com a condicao
+**Antes de cada um menos o primeiro** — é o que está aqui, com a condição
 `n != passo`.
 
-**Depois de cada um menos o ultimo** — testar se ha um proximo.
+**Depois de cada um menos o último** — testar se há um próximo.
 
-A suja e imprimir sempre o separador e viver com um espaco a mais no fim. Nos
-exames, falha: o output e comparado byte a byte, e o `cat -e` do enunciado
-mostra exactamente onde esta o espaco a mais.
+A suja é imprimir sempre o separador e viver com um espaço a mais no fim. Nos
+exames, falha: o output é comparado byte a byte, e o `cat -e` do enunciado
+mostra exatamente onde está o espaço a mais.
 """
 [[exercise.case]]
 args = ["7"]
@@ -1370,15 +1370,15 @@ Expected files   : collatz_steps.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que conte quantos passos sao precisos para chegar a 1 pela
-regra de Collatz: se o numero e par, divide-se por dois; se e impar,
-multiplica-se por tres e soma-se um.
+Escreve uma função que conte quantos passos são precisos para chegar a 1 pela
+regra de Collatz: se o número é par, divide-se por dois; se é ímpar,
+multiplica-se por três e soma-se um.
 
 Para `n` menor que 1, devolve -1. Para `n` igual a 1, devolve 0.
 
-O resultado cabe num `int`, mas os valores pelo caminho podem nao caber.
+O resultado cabe num `int`, mas os valores pelo caminho podem não caber.
 
-O prototipo e:
+O protótipo é:
 
     int	collatz_steps(int n);
 """
@@ -1406,23 +1406,23 @@ int	collatz_steps(int n)
 hints = [
   "Um ciclo `while (valor != 1)` com um `if`/`else` dentro.",
   "O `valor * 3 + 1` cresce muito: guarda-o num `long`.",
-  "O `n == 1` devolve 0 porque o ciclo nao corre nenhuma vez.",
+  "O `n == 1` devolve 0 porque o ciclo não corre nenhuma vez.",
 ]
 explanation = """
-O primeiro ciclo do curso cuja **terminacao ninguem sabe provar**.
-A conjectura de Collatz diz que todo o numero chega a 1, e ha 90 anos que
-ninguem a provou nem encontrou um contra-exemplo.
+O primeiro ciclo do curso cuja **terminação ninguém sabe provar**.
+A conjetura de Collatz diz que todo o número chega a 1, e há 90 anos que
+ninguém a provou nem encontrou um contra-exemplo.
 
-Na pratica: para qualquer `int`, acaba. Para `n = 27` sao 111 passos e o valor
+Na prática: para qualquer `int`, acaba. Para `n = 27` são 111 passos e o valor
 sobe a 9232.
 
-O `long` nao e paranoia: comecando em 1 819 999 999, o `valor * 3 + 1` passa de
-5 mil milhoes — muito acima de um `int`. Com `int`, o transbordo tornaria o
+O `long` não é paranoia: começando em 1 819 999 999, o `valor * 3 + 1` passa de
+5 mil milhões — muito acima de um `int`. Com `int`, o transbordo tornaria o
 valor negativo e o ciclo nunca chegaria a 1: um ciclo infinito.
 
-E o `ft42` sabe distinguir isso de uma resposta errada. Um programa que nao
-acaba e reportado como ciclo infinito, com o tempo que levou, e nao como
-«output diferente» — porque a causa e outra e a correccao e outra.
+E o `ft42` sabe distinguir isso de uma resposta errada. Um programa que não
+acaba é reportado como ciclo infinito, com o tempo que levou, e não como
+«output diferente» — porque a causa é outra e a correção é outra.
 """
 [exercise.given]
 "main.c" = """
@@ -1480,12 +1480,12 @@ Expected files   : print_fibonacci.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba um digito de 1 a 9 e imprima os primeiros termos
-da sucessao de Fibonacci, comecando em 0 e 1, separados por espacos e seguidos
-de uma mudanca de linha.
+Escreve um programa que receba um dígito de 1 a 9 e imprima os primeiros termos
+da sucessão de Fibonacci, começando em 0 e 1, separados por espaços e seguidos
+de uma mudança de linha.
 
-Se o numero de argumentos nao for 1, ou se o argumento nao for um digito de 1 a
-9, imprime apenas uma mudanca de linha.
+Se o número de argumentos não for 1, ou se o argumento não for um dígito de 1 a
+9, imprime apenas uma mudança de linha.
 
 Exemplo:
 
@@ -1536,26 +1536,26 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "Guarda **dois** valores e avanca os dois a cada passo.",
-  "Precisas de uma terceira variavel para nao perder um deles.",
-  "Imprime o `anterior` e so depois avanca.",
+  "Guarda **dois** valores e avança os dois a cada passo.",
+  "Precisas de uma terceira variável para não perder um deles.",
+  "Imprime o `anterior` e só depois avança.",
 ]
 explanation = """
-O exercicio e sobre uma coisa: trocar dois valores sem perder
-nenhum. A sequencia
+O exercício é sobre uma coisa: trocar dois valores sem perder
+nenhum. A sequência
 
     seguinte = anterior + actual;
     anterior = actual;
     actual = seguinte;
 
-tem de ser nesta ordem. Sem a variavel temporaria, `anterior = actual` apaga o
+tem de ser nesta ordem. Sem a variável temporária, `anterior = actual` apaga o
 valor de que a soma seguinte precisava.
 
-E o mesmo problema do `ft_swap` com ponteiros, e da inversao de uma string. A
-regra: para trocar dois valores em C, precisas sempre de um terceiro sitio.
+É o mesmo problema do `ft_swap` com ponteiros, e da inversão de uma string. A
+regra: para trocar dois valores em C, precisas sempre de um terceiro sítio.
 
-A versao recursiva de Fibonacci (`fib(n-1) + fib(n-2)`) e bonita e e uma
-armadilha: para `n = 40` faz mais de mil milhoes de chamadas. Esta versao
+A versão recursiva de Fibonacci (`fib(n-1) + fib(n-2)`) é bonita e é uma
+armadilha: para `n = 40` faz mais de mil milhões de chamadas. Esta versão
 iterativa faz `n` passos.
 """
 [[exercise.case]]

@@ -21,7 +21,7 @@ relativos partem dela.
 
 ## ls — o que há aqui
 
-`ls` lista o conteúdo. Sem argumentos, lista a pasta actual.
+`ls` lista o conteúdo. Sem argumentos, lista a pasta atual.
 
 As opções que valem a pena:
 

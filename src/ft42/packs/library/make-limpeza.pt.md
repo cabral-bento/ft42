@@ -4,8 +4,8 @@
 
 | alvo | apaga |
 |---|---|
-| `clean` | os objectos (`.o`) |
-| `fclean` | os objectos **e** o alvo final |
+| `clean` | os objetos (`.o`) |
+| `fclean` | os objetos **e** o alvo final |
 | `re` | tudo, e reconstrói |
 
 ## clean
@@ -14,7 +14,7 @@
     →   rm -f $(OBJS)
 
 **O `-f` é importante.** Sem ele, o `rm` falha quando o ficheiro não existe, o
-make vê um comando falhado e pára com erro. E `make clean` duas vezes seguidas é
+make vê um comando falhado e para com erro. E `make clean` duas vezes seguidas é
 uma coisa perfeitamente normal de fazer.
 
 O `clean` deixar o executável parece estranho, mas tem lógica: serve para
@@ -26,7 +26,7 @@ libertar espaço ou forçar uma recompilação, mantendo um binário que funcion
     →   rm -f $(NAME)
 
 O `fclean` **depende** do `clean`, por isso o make corre o `clean` primeiro e o
-`fclean` só apaga o que falta. Isto evita repetir a lista de objectos em dois
+`fclean` só apaga o que falta. Isto evita repetir a lista de objetos em dois
 sítios — e listas repetidas desalinham-se sempre.
 
 O `f` vem de *full*.
@@ -58,7 +58,7 @@ dia vires um `re` a falhar de forma aleatória, já sabes porquê.
 ## Não te esqueças do bónus
 
 Se o projeto tem uma parte bónus com fontes próprias, o `clean` tem de apagar
-**os objectos das duas listas**:
+**os objetos das duas listas**:
 
     clean:
     →   rm -f $(OBJS) $(BONUS_OBJS)

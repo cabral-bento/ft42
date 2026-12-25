@@ -23,13 +23,13 @@ Expected files   : ft_putchar.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que escreva um caractere no ecra.
+Escreve uma função que escreva um caractere no ecrã.
 
-O prototipo e:
+O protótipo é:
 
     void	ft_putchar(char c);
 
-O `main.c` que acompanha o exercicio chama-a; nao o escrevas tu.
+O `main.c` que acompanha o exercício chama-a; não o escrevas tu.
 """
 solution = """
 #include <unistd.h>
@@ -40,20 +40,20 @@ void	ft_putchar(char c)
 }
 """
 hints = [
-  "O `write` recebe um descritor, um **endereco** e um tamanho.",
-  "O endereco de uma variavel obtem-se com `&`.",
+  "O `write` recebe um descritor, um **endereço** e um tamanho.",
+  "O endereço de uma variável obtém-se com `&`.",
   "`write(1, &c, 1);`",
 ]
 explanation = """
-A primeira linha de C que se escreve na 42, e o erro mais comum e
-`write(1, c, 1)`: o `write` quer um **endereco**, e passar o valor faz o kernel
-tentar ler memoria no endereco 65 (se o caractere for `'A'`).
+A primeira linha de C que se escreve na 42, e o erro mais comum é
+`write(1, c, 1)`: o `write` quer um **endereço**, e passar o valor faz o kernel
+tentar ler memória no endereço 65 (se o caractere for `'A'`).
 
-O descritor `1` e o stdout. O `2` e o stderr, e e para la que as mensagens de
-erro vao.
+O descritor `1` é o stdout. O `2` é o stderr, e é para lá que as mensagens de
+erro vão.
 
 E o `write` devolve quantos bytes escreveu, ou `-1`. Nos exames ignora-se; num
-programa a serio, uma escrita parcial e possivel e tem de ser tratada.
+programa a sério, uma escrita parcial é possível e tem de ser tratada.
 """
 [exercise.given]
 "main.c" = """
@@ -69,7 +69,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "tres caracteres"
+name = "três caracteres"
 
 [[exercise]]
 id = "exame/011-print_alphabet"
@@ -86,8 +86,8 @@ Expected files   : print_alphabet.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que imprima o alfabeto em minusculas, numa linha, seguido
-de uma mudanca de linha.
+Escreve um programa que imprima o alfabeto em minúsculas, numa linha, seguido
+de uma mudança de linha.
 
 Exemplo:
 
@@ -113,19 +113,19 @@ int	main(void)
 }
 """
 hints = [
-  "As minusculas sao codigos **seguidos**: de `'a'` a `'z'`.",
-  "Um `char` incrementa-se como um numero: `c++`.",
+  "As minúsculas são códigos **seguidos**: de `'a'` a `'z'`.",
+  "Um `char` incrementa-se como um número: `c++`.",
   "O ciclo corre enquanto `c <= 'z'`.",
 ]
 explanation = """
-As tres faixas da tabela ASCII sao contiguas, e e isso que faz este
-ciclo funcionar: `'a'` e 97, `'z'` e 122, e tudo o que esta no meio e uma letra.
+As três faixas da tabela ASCII são contíguas, e é isso que faz este
+ciclo funcionar: `'a'` é 97, `'z'` é 122, e tudo o que está no meio é uma letra.
 
-Repara que o contador **e** o caractere: nao ha conversao nenhuma. Um `char` em
-C e um numero pequeno, e incrementa-se como qualquer outro.
+Repara que o contador **é** o caractere: não há conversão nenhuma. Um `char` em
+C é um número pequeno, e incrementa-se como qualquer outro.
 
-O `write(1, "\\n", 1)` passa o endereco de uma literal, que e um array de dois
-bytes (`'\\n'` e `'\\0'`). Escreve-se **um** byte: o `'\\0'` nao se imprime.
+O `write(1, "\\n", 1)` passa o endereço de uma literal, que é um array de dois
+bytes (`'\\n'` e `'\\0'`). Escreve-se **um** byte: o `'\\0'` não se imprime.
 """
 [[exercise.case]]
 name = "o alfabeto"
@@ -145,8 +145,8 @@ Expected files   : print_reverse_alphabet.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que imprima o alfabeto em minusculas ao contrario, numa
-linha, seguido de uma mudanca de linha.
+Escreve um programa que imprima o alfabeto em minúsculas ao contrário, numa
+linha, seguido de uma mudança de linha.
 
 Exemplo:
 
@@ -172,21 +172,21 @@ int	main(void)
 }
 """
 hints = [
-  "Comeca em `'z'` e desce.",
-  "A condicao e `c >= 'a'`.",
-  "O decremento e `c--`.",
+  "Começa em `'z'` e desce.",
+  "A condição é `c >= 'a'`.",
+  "O decremento é `c--`.",
 ]
 explanation = """
-O simetrico do anterior, e serve para uma coisa: a condicao de
-parada. Com `c > 'a'`, o `'a'` nao sai; com `c >= 'a'`, sai.
+O simétrico do anterior, e serve para uma coisa: a condição de
+parada. Com `c > 'a'`, o `'a'` não sai; com `c >= 'a'`, sai.
 
-E ha uma armadilha de tipo que nao se ve aqui e que aparece com `unsigned
-char`: um ciclo que desca abaixo de zero nunca acaba, porque `unsigned` nao tem
+E há uma armadilha de tipo que não se vê aqui e que aparece com `unsigned
+char`: um ciclo que desça abaixo de zero nunca acaba, porque `unsigned` não tem
 negativos. Com `char` (que tem sinal) o ciclo para; com `unsigned char`, `c--`
-em zero da 255 e o ciclo volta ao inicio.
+em zero dá 255 e o ciclo volta ao início.
 """
 [[exercise.case]]
-name = "ao contrario"
+name = "ao contrário"
 
 [[exercise]]
 id = "exame/011-print_digits"
@@ -203,8 +203,8 @@ Expected files   : print_digits.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que imprima os digitos de 0 a 9, numa linha, seguidos de
-uma mudanca de linha.
+Escreve um programa que imprima os dígitos de 0 a 9, numa linha, seguidos de
+uma mudança de linha.
 
 Exemplo:
 
@@ -232,22 +232,22 @@ int	main(void)
 }
 """
 hints = [
-  "O digito `7` e o caractere `'7'` sao coisas diferentes: 7 e 55.",
-  "A conversao e `n + '0'`.",
-  "Guarda o resultado num `char` e escreve o endereco dele.",
+  "O dígito `7` é o caractere `'7'` são coisas diferentes: 7 e 55.",
+  "A conversão é `n + '0'`.",
+  "Guarda o resultado num `char` e escreve o endereço dele.",
 ]
 explanation = """
-A conversao `n + '0'` e a mais usada do C, e a razao e a tabela
-ASCII: os digitos sao dez codigos seguidos a partir de 48.
+A conversão `n + '0'` é a mais usada do C, e a razão é a tabela
+ASCII: os dígitos são dez códigos seguidos a partir de 48.
 
-O caminho de volta e `c - '0'`, e e com ele que se escreve o `atoi`.
+O caminho de volta é `c - '0'`, e é com ele que se escreve o `atoi`.
 
-Repara que nao se pode escrever `write(1, &n, 1)`: o `n` e um `int` de quatro
-bytes, e escrever um byte dele daria o byte menos significativo — que e o valor
-`7`, um caractere de controlo invisivel, e nao o `'7'`.
+Repara que não se pode escrever `write(1, &n, 1)`: o `n` é um `int` de quatro
+bytes, e escrever um byte dele daria o byte menos significativo — que é o valor
+`7`, um caractere de controlo invisível, e não o `'7'`.
 """
 [[exercise.case]]
-name = "os digitos"
+name = "os dígitos"
 
 [[exercise]]
 id = "exame/011-is_negative"
@@ -264,10 +264,10 @@ Expected files   : is_negative.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que imprima `N` se o numero que recebe for negativo e `P` se
+Escreve uma função que imprima `N` se o número que recebe for negativo e `P` se
 for positivo ou zero.
 
-O prototipo e:
+O protótipo é:
 
     void	ft_is_negative(int n);
 """
@@ -283,16 +283,16 @@ void	ft_is_negative(int n)
 }
 """
 hints = [
-  "O zero conta como positivo: a condicao e `n < 0`.",
+  "O zero conta como positivo: a condição é `n < 0`.",
   "Dois `write`, um em cada ramo.",
-  "Nao escreves mudanca de linha nenhuma: o `main` ja a trata.",
+  "Não escreves mudança de linha nenhuma: o `main` já a trata.",
 ]
 explanation = """
-O exercicio e sobre a fronteira: o zero. O enunciado diz «positivo
-ou zero», por isso a condicao e `n < 0` e nao `n <= 0`.
+O exercício é sobre a fronteira: o zero. O enunciado diz «positivo
+ou zero», por isso a condição é `n < 0` e não `n <= 0`.
 
-E a licao que vale para todo o curso: num enunciado de exame, cada palavra
-conta. Os casos de teste atacam sempre o zero, o negativo e o maximo — e um
+É a lição que vale para todo o curso: num enunciado de exame, cada palavra
+conta. Os casos de teste atacam sempre o zero, o negativo e o máximo — e um
 programa que acerte no meio e falhe nas pontas falha.
 """
 [exercise.given]
@@ -330,13 +330,13 @@ Expected files   : ft_putnbr.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que imprima um numero inteiro.
+Escreve uma função que imprima um número inteiro.
 
-O prototipo e:
+O protótipo é:
 
     void	ft_putnbr(int n);
 
-Tem de funcionar com numeros negativos e com `-2147483648`.
+Tem de funcionar com números negativos e com `-2147483648`.
 """
 solution = """
 #include <unistd.h>
@@ -362,25 +362,25 @@ void	ft_putnbr(int n)
 }
 """
 hints = [
-  "Os digitos saem ao contrario se os escreveres a medida que os calculas.",
-  "A recursao resolve: imprime `n / 10` **antes** de imprimir `n % 10`.",
-  "O `-2147483648` nao tem simetrico num `int`: guarda-o num `long` primeiro.",
+  "Os dígitos saem ao contrário se os escreveres à medida que os calculas.",
+  "A recursão resolve: imprime `n / 10` **antes** de imprimir `n % 10`.",
+  "O `-2147483648` não tem simétrico num `int`: guarda-o num `long` primeiro.",
 ]
 explanation = """
-Dois problemas num exercicio, e os dois aparecem em todos os
+Dois problemas num exercício, e os dois aparecem em todos os
 exames.
 
-**A ordem dos digitos.** `n % 10` da o **ultimo** digito. Imprimir a medida que
-se divide da o numero ao contrario. A recursao arruma: chama-se primeiro para
-`n / 10`, e so depois se imprime o digito desta chamada.
+**A ordem dos dígitos.** `n % 10` dá o **último** dígito. Imprimir à medida que
+se divide dá o número ao contrário. A recursão arruma: chama-se primeiro para
+`n / 10`, e só depois se imprime o dígito desta chamada.
 
-**O `INT_MIN`.** `-2147483648` e o menor `int`, e o simetrico dele **nao cabe**
-num `int`: `-n` e comportamento indefinido. Guardar em `long` antes de trocar o
-sinal resolve. A alternativa classica e tratar esse valor a parte, com uma
+**O `INT_MIN`.** `-2147483648` é o menor `int`, e o simétrico dele **não cabe**
+num `int`: `-n` é comportamento indefinido. Guardar em `long` antes de trocar o
+sinal resolve. A alternativa clássica é tratar esse valor à parte, com uma
 string literal.
 
-E o `static` na funcao auxiliar: ela nao faz parte da interface, por isso nao
-deve aparecer nos simbolos do objecto. E a mesma razao do `static` em C que o
+E o `static` na função auxiliar: ela não faz parte da interface, por isso não
+deve aparecer nos símbolos do objeto. É a mesma razão do `static` em C que o
 `escopo` explica.
 """
 [exercise.given]
@@ -426,11 +426,11 @@ Expected files   : repeat_char.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba um caractere e um digito, e imprima o caractere
-tantas vezes quantas o digito diz, seguido de uma mudanca de linha.
+Escreve um programa que receba um caractere e um dígito, e imprima o caractere
+tantas vezes quantas o dígito diz, seguido de uma mudança de linha.
 
-Se o numero de argumentos nao for 2, ou se o segundo argumento nao for um
-digito, imprime apenas uma mudanca de linha.
+Se o número de argumentos não for 2, ou se o segundo argumento não for um
+dígito, imprime apenas uma mudança de linha.
 
 Exemplos:
 
@@ -463,21 +463,21 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "O `ac` conta o nome do programa: dois argumentos dao `ac == 3`.",
-  "«E um digito» e `av[2][0] >= '0' && av[2][0] <= '9'` **e** o caractere seguinte ser `'\\0'`.",
-  "O valor e `av[2][0] - '0'`.",
+  "O `ac` conta o nome do programa: dois argumentos dão `ac == 3`.",
+  "«É um dígito» é `av[2][0] >= '0' && av[2][0] <= '9'` **é** o caractere seguinte ser `'\\0'`.",
+  "O valor é `av[2][0] - '0'`.",
 ]
 explanation = """
-Tres verificacoes numa condicao, e as tres sao necessarias:
+Três verificações numa condição, e as três são necessárias:
 
-**`ac == 3`** — o `ac` conta o nome do programa. Dois argumentos dao tres.
+**`ac == 3`** — o `ac` conta o nome do programa. Dois argumentos dão três.
 
-**A faixa do digito** — sem isso, `./repeat_char a x` daria um numero absurdo.
+**A faixa do dígito** — sem isso, `./repeat_char a x` daria um número absurdo.
 
 **O `av[2][1] == '\\0'`** — sem isso, `./repeat_char a 42` passaria o teste e
-imprimiria quatro vezes, porque so o primeiro caractere foi visto.
+imprimiria quatro vezes, porque só o primeiro caractere foi visto.
 
-A terceira e a que se esquece, e e precisamente a que os casos de teste de um
+A terceira é a que se esquece, e é precisamente a que os casos de teste de um
 exame atacam.
 """
 [[exercise.case]]
@@ -512,11 +512,11 @@ Expected files   : count_chars.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba uma string e imprima tres numeros separados por
-um espaco: quantas letras, quantos digitos e quantos outros caracteres ela tem.
-Acaba com uma mudanca de linha.
+Escreve um programa que receba uma string e imprima três números separados por
+um espaço: quantas letras, quantos dígitos e quantos outros caracteres ela tem.
+Acaba com uma mudança de linha.
 
-Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+Se o número de argumentos não for 1, imprime apenas uma mudança de linha.
 
 Exemplo:
 
@@ -570,18 +570,18 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "Tres contadores, e um `if`/`else if`/`else` por caractere.",
-  "As letras sao duas faixas: minusculas **ou** maiusculas.",
-  "Precisas de uma funcao para imprimir um numero, como no `ft_putnbr`.",
+  "Três contadores, e um `if`/`else if`/`else` por caractere.",
+  "As letras são duas faixas: minúsculas **ou** maiúsculas.",
+  "Precisas de uma função para imprimir um número, como no `ft_putnbr`.",
 ]
 explanation = """
-A cadeia `if`/`else if`/`else` e obrigatoria aqui: as tres
-categorias excluem-se, e com tres `if` independentes um caractere podia contar
+A cadeia `if`/`else if`/`else` é obrigatória aqui: as três
+categorias excluem-se, e com três `if` independentes um caractere podia contar
 duas vezes.
 
-E a ordem conta: o `else` final apanha tudo o que nao e letra nem digito —
-espacos, pontuacao, e tambem os caracteres acentuados, que em UTF-8 sao dois
-bytes e contam **dois**. Nao e um erro do programa: um `char` e um byte, e a
+E a ordem conta: o `else` final apanha tudo o que não é letra nem dígito —
+espaços, pontuação, e também os caracteres acentuados, que em UTF-8 são dois
+bytes e contam **dois**. Não é um erro do programa: um `char` é um byte, e a
 pergunta «quantos caracteres» tem duas respostas diferentes num texto com
 acentos.
 """
@@ -621,9 +621,9 @@ Allowed functions: write
 --------------------------------------------------------------------------------
 
 Escreve um programa que receba uma string e a imprima com todas as letras em
-maiusculas, seguida de uma mudanca de linha.
+maiúsculas, seguida de uma mudança de linha.
 
-Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+Se o número de argumentos não for 1, imprime apenas uma mudança de linha.
 
 Exemplo:
 
@@ -656,21 +656,21 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "Testa a faixa das minusculas antes de converter.",
-  "A conversao e `c - 'a' + 'A'` — ou `c - 32`.",
-  "Guarda numa variavel: nao podes escrever em `av[1][i]`… ou podes, e nao deves.",
+  "Testa a faixa das minúsculas antes de converter.",
+  "A conversão é `c - 'a' + 'A'` — ou `c - 32`.",
+  "Guarda numa variável: não podes escrever em `av[1][i]`… ou podes, e não deves.",
 ]
 explanation = """
-A conversao `c - 'a' + 'A'` le-se: «a distancia desta letra ao
-inicio das minusculas, aplicada ao inicio das maiusculas». E mais clara do que
-`c - 32`, que depende de se saber a distancia de cor.
+A conversão `c - 'a' + 'A'` lê-se: «a distância desta letra ao
+início das minúsculas, aplicada ao início das maiúsculas». É mais clara do que
+`c - 32`, que depende de se saber a distância de cor.
 
-O teste da faixa nao e opcional: sem ele, um digito ou um espaco tambem seriam
+O teste da faixa não é opcional: sem ele, um dígito ou um espaço também seriam
 «convertidos» e sairiam caracteres de controlo.
 
-E o `av[1][i]` **e** escrevivel na maior parte dos sistemas — o `argv` esta na
-memoria do processo — mas mexer no `argv` e uma pratica que surpreende quem le,
-e nos exames nao e preciso.
+E o `av[1][i]` **é** escrevível na maior parte dos sistemas — o `argv` está na
+memória do processo — mas mexer no `argv` é uma prática que surpreende quem lê,
+e nos exames não é preciso.
 """
 [[exercise.case]]
 args = ["ola Mundo 42!"]
@@ -705,10 +705,10 @@ Allowed functions: write
 --------------------------------------------------------------------------------
 
 Escreve um programa que receba uma string e a imprima com a caixa de cada letra
-trocada — minusculas passam a maiusculas e maiusculas a minusculas — seguida de
-uma mudanca de linha.
+trocada — minúsculas passam a maiúsculas e maiúsculas a minúsculas — seguida de
+uma mudança de linha.
 
-Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+Se o número de argumentos não for 1, imprime apenas uma mudança de linha.
 
 Exemplo:
 
@@ -745,15 +745,15 @@ int	main(int ac, char **av)
 hints = [
   "Dois testes de faixa, num `if`/`else if`.",
   "Com dois `if` independentes, uma letra convertida seria convertida outra vez.",
-  "O que nao e letra sai como esta.",
+  "O que não é letra sai como está.",
 ]
 explanation = """
-O `else if` e obrigatorio e e o ponto do exercicio: com dois `if`
+O `else if` é obrigatório e é o ponto do exercício: com dois `if`
 independentes, um `'a'` viraria `'A'` no primeiro e voltaria a `'a'` no segundo.
 
-E a razao pela qual o truque dos bits (`c ^ 32`) e tentador aqui: ele troca a
-caixa nos dois sentidos de uma vez, sem condicao nenhuma. Mas aplica-se a
-qualquer caractere, e estragaria os digitos — por isso continua a precisar do
+É a razão pela qual o truque dos bits (`c ^ 32`) é tentador aqui: ele troca a
+caixa nos dois sentidos de uma vez, sem condição nenhuma. Mas aplica-se a
+qualquer caractere, e estragaria os dígitos — por isso continua a precisar do
 teste de faixa.
 """
 [[exercise.case]]
@@ -789,10 +789,10 @@ Expected files   : only_digits.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba uma string e imprima apenas os digitos que ela
-contem, seguidos de uma mudanca de linha.
+Escreve um programa que receba uma string e imprima apenas os dígitos que ela
+contém, seguidos de uma mudança de linha.
 
-Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+Se o número de argumentos não for 1, imprime apenas uma mudança de linha.
 
 Exemplo:
 
@@ -822,18 +822,18 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "Um `if` dentro do ciclo: escreve so quando o caractere e um digito.",
-  "O endereco do caractere e `&av[1][i]`.",
-  "O `i++` fica **fora** do `if`, senao o ciclo nao avanca.",
+  "Um `if` dentro do ciclo: escreve só quando o caractere é um dígito.",
+  "O endereço do caractere é `&av[1][i]`.",
+  "O `i++` fica **fora** do `if`, senão o ciclo não avança.",
 ]
 explanation = """
-O `i++` fora do `if` e o detalhe que apanha: dentro dele, um
-caractere que nao seja digito nunca avanca o indice e o programa fica preso num
+O `i++` fora do `if` é o detalhe que apanha: dentro dele, um
+caractere que não seja dígito nunca avança o índice e o programa fica preso num
 ciclo infinito.
 
-E o `&av[1][i]` e a forma de escrever um caractere que esta dentro de uma
-string, sem o copiar para uma variavel. Funciona porque o `write` quer um
-endereco, e `&av[1][i]` e exactamente o endereco daquele byte.
+E o `&av[1][i]` é a forma de escrever um caractere que está dentro de uma
+string, sem o copiar para uma variável. Funciona porque o `write` quer um
+endereço, e `&av[1][i]` é exatamente o endereço daquele byte.
 """
 [[exercise.case]]
 args = ["a1b22c333"]
@@ -863,10 +863,10 @@ Expected files   : no_spaces.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba uma string e a imprima sem nenhum espaco nem
-tabulacao, seguida de uma mudanca de linha.
+Escreve um programa que receba uma string e a imprima sem nenhum espaço nem
+tabulação, seguida de uma mudança de linha.
 
-Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+Se o número de argumentos não for 1, imprime apenas uma mudança de linha.
 
 Exemplo:
 
@@ -896,17 +896,17 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "«Branco» aqui sao dois caracteres: o espaco e a tabulacao.",
-  "A condicao e `!= ' ' && != '\\t'`.",
-  "E o mesmo esqueleto do `only_digits`, com outro teste.",
+  "«Branco» aqui são dois caracteres: o espaço e a tabulação.",
+  "A condição é `!= ' ' && != '\\t'`.",
+  "É o mesmo esqueleto do `only_digits`, com outro teste.",
 ]
 explanation = """
-«Espaco» num enunciado de exame quase nunca significa so o `' '`:
-os enunciados dizem «spaces/tabs», e os casos de teste trazem tabulacoes.
+«Espaço» num enunciado de exame quase nunca significa só o `' '`:
+os enunciados dizem «spaces/tabs», e os casos de teste trazem tabulações.
 
-Noutros exercicios a lista e maior — `\\n`, `\\v`, `\\f`, `\\r` — e e a mesma que
-o `isspace` da libc usa. Ler o enunciado com atencao a esta palavra e a
-diferenca entre passar e falhar um caso.
+Noutros exercícios a lista é maior — `\\n`, `\\v`, `\\f`, `\\r` — e é a mesma que
+o `isspace` da libc usa. Ler o enunciado com atenção a esta palavra é a
+diferença entre passar e falhar um caso.
 """
 [[exercise.case]]
 args = ["  ola   mundo  "]
@@ -938,11 +938,11 @@ Expected files   : first_last.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba uma string e imprima o primeiro e o ultimo
-caractere dela, seguidos de uma mudanca de linha.
+Escreve um programa que receba uma string e imprima o primeiro e o último
+caractere dela, seguidos de uma mudança de linha.
 
-Se o numero de argumentos nao for 1, ou se a string estiver vazia, imprime
-apenas uma mudanca de linha.
+Se o número de argumentos não for 1, ou se a string estiver vazia, imprime
+apenas uma mudança de linha.
 
 Exemplos:
 
@@ -972,20 +972,20 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "O ultimo caractere esta no indice `comprimento - 1`.",
-  "Para saber o comprimento, percorre a string ate ao `'\\0'`.",
-  "Com um caractere so, o primeiro e o ultimo sao o mesmo — e saem os dois.",
+  "O último caractere está no índice `comprimento - 1`.",
+  "Para saber o comprimento, percorre a string até ao `'\\0'`.",
+  "Com um caractere só, o primeiro e o último são o mesmo — e saem os dois.",
 ]
 explanation = """
-Dois casos de fronteira num exercicio de tres linhas:
+Dois casos de fronteira num exercício de três linhas:
 
-**A string vazia.** `av[1][0]` e `'\\0'`, o comprimento e zero, e `i - 1` e
-`-1` — um indice negativo que leria memoria de outra pessoa. A guarda
-`av[1][0]` na condicao e o que evita isso.
+**A string vazia.** `av[1][0]` é `'\\0'`, o comprimento é zero, e `i - 1` é
+`-1` — um índice negativo que leria memória de outra pessoa. A guarda
+`av[1][0]` na condição é o que evita isso.
 
-**Um caractere so.** O primeiro e o ultimo coincidem, e o enunciado diz que
-saem os dois. Nao e um caso especial no codigo — e um caso especial no
-raciocinio de quem escreve, e por isso aparece nos exemplos do enunciado.
+**Um caractere só.** O primeiro e o último coincidem, e o enunciado diz que
+saem os dois. Não é um caso especial no código — é um caso especial no
+raciocínio de quem escreve, e por isso aparece nos exemplos do enunciado.
 """
 [[exercise.case]]
 args = ["ola"]
@@ -1017,11 +1017,11 @@ Expected files   : ascii_code.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba uma string e imprima o codigo ASCII do primeiro
-caractere dela, em decimal, seguido de uma mudanca de linha.
+Escreve um programa que receba uma string e imprima o código ASCII do primeiro
+caractere dela, em decimal, seguido de uma mudança de linha.
 
-Se o numero de argumentos nao for 1, ou se a string estiver vazia, imprime
-apenas uma mudanca de linha.
+Se o número de argumentos não for 1, ou se a string estiver vazia, imprime
+apenas uma mudança de linha.
 
 Exemplos:
 
@@ -1053,22 +1053,22 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "Um `char` convertido para `int` ja e o codigo ASCII.",
-  "Precisas da funcao que imprime um numero, como no `ft_putnbr`.",
+  "Um `char` convertido para `int` já é o código ASCII.",
+  "Precisas da função que imprime um número, como no `ft_putnbr`.",
   "Com um caractere acentuado, o `char` pode ser **negativo**: converte para `unsigned char` primeiro.",
 ]
 explanation = """
-O `(unsigned char)` antes do `(int)` e o detalhe que separa este
-exercicio de uma curiosidade.
+O `(unsigned char)` antes do `(int)` é o detalhe que separa este
+exercício de uma curiosidade.
 
 O `char` tem sinal na maior parte dos sistemas, por isso um byte acima de 127 —
-o primeiro byte de um `á` em UTF-8, por exemplo — e um numero **negativo**.
-Imprimi-lo como decimal daria `-61`, e a funcao de impressao nem trata
+o primeiro byte de um `á` em UTF-8, por exemplo — é um número **negativo**.
+Imprimi-lo como decimal daria `-61`, e a função de impressão nem trata
 negativos.
 
-Converter para `unsigned char` primeiro trata o byte como o numero 0..255 que
-ele e. E a mesma razao pela qual as funcoes da libc (`isdigit`, `toupper`)
-recebem `int` e exigem um valor sem sinal: passar-lhes um `char` negativo e
+Converter para `unsigned char` primeiro trata o byte como o número 0..255 que
+ele é. É a mesma razão pela qual as funções da libc (`isdigit`, `toupper`)
+recebem `int` e exigem um valor sem sinal: passar-lhes um `char` negativo é
 comportamento indefinido.
 """
 [[exercise.case]]

@@ -35,13 +35,13 @@ chaves — o que o compilador do C não verifica, aqui é a própria sintaxe.
 
 **O `for` percorre elementos, não índices.** `for palavra in lista:` dá as
 palavras. Quando precisas do índice **e** do valor, `enumerate`; quando
-precisas de duas colecções ao mesmo tempo, `zip`. O `for i in range(len(x))`
+precisas de duas coleções ao mesmo tempo, `zip`. O `for i in range(len(x))`
 existe mas quase nunca é o que se quer, e é a marca de quem está a escrever C
 em Python.
 
 **`range(fim)` não inclui o fim.** `range(5)` dá 0 a 4 — cinco valores, que é o
 tamanho da coisa. É a mesma convenção das fatias, e é por isso que
-`range(len(lista))` cobre a lista exactamente.
+`range(len(lista))` cobre a lista exatamente.
 
 **O `range` não constrói a lista.** `range(10 ** 9)` é imediato e não gasta
 memória: gera os números à medida. Para ver a lista, `list(range(5))`.
@@ -50,11 +50,11 @@ memória: gera os números à medida. Para ver a lista, `list(range(5))`.
 condição falha. É mais longo a escrever e mais fácil de ler.
 
 **Não há `switch`.** Faz-se com `elif` em cadeia ou com um dicionário de
-acções. O `match` existe desde o 3.10, mas é para padrões, não para substituir
+ações. O `match` existe desde o 3.10, mas é para padrões, não para substituir
 o `switch` do C.
 
 **O `else` de um ciclo é a parte que ninguém conhece.** Corre quando o ciclo
-acabou **sem** `break`. É a resposta exacta para «procurei e não encontrei»,
+acabou **sem** `break`. É a resposta exata para «procurei e não encontrei»,
 sem variável de bandeira.
 
 **O `and`/`or` em condições faz curto-circuito**, e é isso que torna seguro
@@ -93,7 +93,7 @@ Ler até uma sentinela, que é o `do...while` que não existe:
             break
         print(linha)
 
-Duas perguntas sobre uma colecção inteira:
+Duas perguntas sobre uma coleção inteira:
 
     >>> any(n < 0 for n in [1, -2, 3])
     True

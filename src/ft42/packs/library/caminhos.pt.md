@@ -19,7 +19,7 @@ externos e pens.
 
 ## Caminho absoluto e caminho relativo
 
-Um **caminho absoluto** começa em `/` e diz exactamente onde algo está:
+Um **caminho absoluto** começa em `/` e diz exatamente onde algo está:
 
     /home/aluno/Desktop/notas.txt
 

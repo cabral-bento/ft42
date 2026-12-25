@@ -121,7 +121,7 @@ lista é o idioma.
 **O corte `[1:]`** faz uma lista nova a partir do índice 1. Em C seria
 aritmética de ponteiros.
 
-**O `int()` levanta uma excepção** em texto que não é número, em vez de devolver
+**O `int()` levanta uma exceção** em texto que não é número, em vez de devolver
 0 como o `atoi`. É melhor: um erro silencioso é pior que um erro ruidoso."""
 [[exercise.case]]
 args = ["1", "2", "3"]
@@ -165,7 +165,7 @@ O `.split()` **sem argumentos** é diferente de
 
 Sem argumentos, parte por qualquer espaço em branco e descarta os campos vazios.
 É quase sempre o que queres, e é o que torna este programa de uma linha
-correcto em todos os casos acima."""
+correto em todos os casos acima."""
 [[exercise.case]]
 stdin = """
 uma duas tres
@@ -260,7 +260,7 @@ requires = ["python-base"]
 teaches = ["python-excecoes"]
 allowed_imports = ["sys"]
 statement = """
-Recebe exactamente um argumento e imprime-o.
+Recebe exatamente um argumento e imprime-o.
 
 Se o número de argumentos for diferente de um, escreve
 `uso: prog <texto>` **no stderr** e sai com código `1`.
@@ -286,7 +286,7 @@ Duas coisas que se erram:
 `file=sys.stderr` é obrigatório, e sem ele quem redireciona a saída perde os
 erros — ou pior, recebe-os misturados com os dados.
 
-**O `sys.exit(1)` levanta uma excepção** (`SystemExit`), não é um `return`. Um
+**O `sys.exit(1)` levanta uma exceção** (`SystemExit`), não é um `return`. Um
 `try/except Exception` não a apanha, porque não herda de `Exception` — foi
 desenhada assim de propósito."""
 [[exercise.case]]
@@ -332,7 +332,7 @@ O `end=""` no `print` evita uma mudança de linha a mais, porque o conteúdo já
 explanation = """
 O `with` é a resposta do Python ao problema que em C se
 resolve com `free` em todos os caminhos de erro: fecha o ficheiro quando o bloco
-acaba, **incluindo** quando uma excepção o interrompe.
+acaba, **incluindo** quando uma exceção o interrompe.
 
 O `OSError` é a classe-mãe: `FileNotFoundError` e `PermissionError` herdam dela.
 Apanhar a mãe cobre os dois.
@@ -386,7 +386,7 @@ if __name__ == "__main__":
 """
 hints = [
   """
-O `if __name__ == "__main__":` é verdadeiro quando o ficheiro corre directamente, e falso quando é importado.""",
+O `if __name__ == "__main__":` é verdadeiro quando o ficheiro corre diretamente, e falso quando é importado.""",
   "Define a função no topo, com `def dobro(n):`.",
   "O corpo do `if` faz o ciclo sobre `sys.argv[1:]`.",
 ]

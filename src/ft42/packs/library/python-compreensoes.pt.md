@@ -2,7 +2,7 @@
 
 ## o que é
 
-Uma compreensão é um ciclo que **constrói** uma colecção, escrito numa
+Uma compreensão é um ciclo que **constrói** uma coleção, escrito numa
 expressão. Diz o que se quer no fim, em vez de descrever os passos para lá
 chegar.
 
@@ -36,7 +36,7 @@ erro mais comum.
 `[x for linha in m for x in linha]` é o `for linha` por fora e o `for x` por
 dentro — a mesma ordem de dois `for` normais, numa linha.
 
-**Com parêntesis em vez de rectos, não se constrói nada.** `(x * x for x in d)`
+**Com parêntesis em vez de retos, não se constrói nada.** `(x * x for x in d)`
 é um **gerador**: produz um valor de cada vez, à medida que alguém pede. Para
 `sum`, `any`, `all`, `max` e um `for`, é o que se quer — poupa a lista
 intermédia inteira. Para percorrer duas vezes, não serve: um gerador esgota-se.

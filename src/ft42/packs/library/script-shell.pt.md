@@ -44,7 +44,7 @@ Usa quase sempre `"$@"`: preserva cada argumento intacto, mesmo com espaços.
         echo "nao existe"
     fi
 
-**Os espaços dentro dos parêntesis rectos são obrigatórios.** `[` não é
+**Os espaços dentro dos parêntesis retos são obrigatórios.** `[` não é
 sintaxe: é um **comando**. `[ -f x ]` é o comando `[` com os argumentos `-f`,
 `x` e `]`. Por isso `[-f "$1"]` dá `command not found`, e é o erro mais comum de
 quem começa a escrever scripts.

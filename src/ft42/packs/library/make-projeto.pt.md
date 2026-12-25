@@ -48,8 +48,8 @@ E as variações por arquétipo:
 ## como funciona
 
 **As cinco regras obrigatórias são `all`, `clean`, `fclean`, `re` e `$(NAME)`.**
-Falta uma, o projeto é `0`. E têm de fazer exactamente o que o nome diz: o
-`clean` apaga os objectos, o `fclean` apaga os objectos **e** o binário, o `re`
+Falta uma, o projeto é `0`. E têm de fazer exatamente o que o nome diz: o
+`clean` apaga os objetos, o `fclean` apaga os objetos **e** o binário, o `re`
 é `fclean` seguido de `all`.
 
 **Não pode haver relink.** Correr `make` duas vezes seguidas não pode refazer
@@ -58,7 +58,7 @@ ficheiro produzido, o `all` sem `.PHONY`, uma dependência que muda de data
 sozinha (uma pasta, um alvo falso).
 
 **As flags `-Wall -Wextra -Werror` são obrigatórias.** E têm de estar na
-compilação dos objectos, não só na ligação — é lá que os avisos aparecem.
+compilação dos objetos, não só na ligação — é lá que os avisos aparecem.
 
 **O `wildcard` costuma ser proibido.** A lista de fontes escreve-se à mão, e a
 razão é concreta: a moulinette avalia o que o **git** segue, e um `wildcard`
@@ -73,7 +73,7 @@ tem de os apagar — incluindo os das subpastas e os da biblioteca.
 `$(MAKE) -C libft`. Com um `.PHONY` como dependência, o programa religa sempre.
 
 **As bibliotecas vão no fim da linha de ligação.** O linker lê da esquerda para
-a direita: uma biblioteca antes dos objectos que a usam é descartada, e o erro é
+a direita: uma biblioteca antes dos objetos que a usam é descartada, e o erro é
 «undefined reference» a uma função que está mesmo lá.
 
 **O bónus compila mais ficheiros, e obriga a reconstruir.** A forma que não

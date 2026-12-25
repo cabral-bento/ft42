@@ -43,7 +43,7 @@ de ponteiros, o primeiro reserva oito vezes menos do que precisas.
 
 **Esquecer o `+ 1` do NULL** num array de strings.
 
-Usa sempre `sizeof(tipo)` em vez de escrever o número: o código fica correcto em
+Usa sempre `sizeof(tipo)` em vez de escrever o número: o código fica correto em
 qualquer máquina e diz o que pretende.
 
 ## O malloc não limpa
@@ -109,7 +109,7 @@ Quando não está claro, há fugas ou double frees. Documenta-o num comentário.
     cc -fsanitize=address -g main.c -o programa && ./programa
     valgrind --leak-check=full ./programa
 
-O sanitizer dá a linha exacta e é rápido. O valgrind não precisa de recompilar e
+O sanitizer dá a linha exata e é rápido. O valgrind não precisa de recompilar e
 mostra as fugas com a pilha de onde foram alocadas.
 
 Corre um dos dois antes de entregar qualquer projeto que use `malloc`.

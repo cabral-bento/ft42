@@ -44,10 +44,10 @@ bytes, por isso a profundidade máxima é na ordem das centenas de milhares. Ao
 passar disso, o programa morre com `SIGSEGV` — um *stack overflow*.
 
 **O trabalho antes ou depois da chamada muda a ordem.** No `ft_putnbr`, a
-chamada vem antes do `ft_putchar`, e é isso que faz os dígitos sairem pela ordem
+chamada vem antes do `ft_putchar`, e é isso que faz os dígitos saírem pela ordem
 certa. Trocar as duas linhas imprime o número ao contrário.
 
-**Recursão de cauda não é optimizada em C — não com garantias.** Em linguagens
+**Recursão de cauda não é otimizada em C — não com garantias.** Em linguagens
 funcionais, uma chamada que é a última coisa que a função faz é transformada
 num ciclo. O GCC fá-lo com `-O2`, às vezes. Não se pode contar com isso.
 

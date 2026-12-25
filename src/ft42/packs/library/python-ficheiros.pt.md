@@ -3,7 +3,7 @@
 ## o que é
 
 Ler e escrever ficheiros, e falar de caminhos sem colar texto à mão. Um
-ficheiro aberto é um objecto que se fecha — e o `with` fecha-o por ti, mesmo
+ficheiro aberto é um objeto que se fecha — e o `with` fecha-o por ti, mesmo
 quando algo rebenta.
 
 ## como se escreve
@@ -30,8 +30,8 @@ quando algo rebenta.
 
 ## como funciona
 
-**O `with` fecha sempre.** Mesmo com uma excepção no meio. Sem ele, um
-ficheiro aberto fica à espera que o recolector de lixo o feche, e o que se
+**O `with` fecha sempre.** Mesmo com uma exceção no meio. Sem ele, um
+ficheiro aberto fica à espera que o recoletor de lixo o feche, e o que se
 escreveu pode não estar em disco quando o programa seguinte o lê. Abrir sem
 `with` é o `malloc` sem `free` destes exercícios.
 
@@ -134,13 +134,13 @@ JSON, ida e volta:
 | `print(linha)` num ciclo de ficheiro | linhas em dobro | `print(linha.rstrip())` |
 | `f.read()` num ficheiro enorme | gasta a memória toda | `for linha in f:` |
 | `pasta + "/" + nome` | barras a dobrar, ou a faltar | `Path(pasta) / nome` |
-| ler duas vezes o mesmo objecto | a segunda dá vazio | `f.seek(0)`, ou reabrir |
+| ler duas vezes o mesmo objeto | a segunda dá vazio | `f.seek(0)`, ou reabrir |
 | `open("nao-existe")` | `FileNotFoundError` | `if p.exists():`, ou `try` |
 
 ## ver também
 
-- **Python: excepções** — a forma honesta de tratar o ficheiro que não existe
+- **Python: exceções** — a forma honesta de tratar o ficheiro que não existe
 - **Python: texto e formatação** — o `strip`, o `split` e o `join` de cada linha
 - **Python: listas, dicionários e conjuntos** — onde se guarda o que se leu
-- **redirecção** — o `>` e o `<` da shell, que é a outra forma de dar entrada
+- **redireção** — o `>` e o `<` da shell, que é a outra forma de dar entrada
 - **open, read, write** — as mesmas operações em C, com descritores à mão

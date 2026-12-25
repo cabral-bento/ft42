@@ -38,7 +38,7 @@ junta os argumentos com espaços. Com `rm $nome` seriam três ficheiros, e aí o
 acidente deixa de ser inofensivo. A regra é mecânica: `"$var"`, sempre.
 """
 [[exercise.case]]
-name = "nome com espacos"
+name = "nome com espaços"
 
 [[exercise]]
 id = "shell/142"
@@ -100,10 +100,10 @@ explanation = """
 primeira coisa que um guião sério verifica: se o número está errado, imprime
 como se usa e sai com código diferente de zero.
 
-O `$0` é o nome do guião — útil exactamente para essa mensagem de uso.
+O `$0` é o nome do guião — útil exatamente para essa mensagem de uso.
 """
 [[exercise.case]]
-name = "tres argumentos"
+name = "três argumentos"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./conta.sh x",
@@ -136,7 +136,7 @@ hints = [
   "Corre com `./lista.sh um \"dois tres\" quatro`.",
 ]
 explanation = """
-`"$@"` é a única forma correcta de repassar argumentos. Sem aspas
+`"$@"` é a única forma correta de repassar argumentos. Sem aspas
 (`$@`), a shell parte cada um por espaços e `dois tres` dá duas linhas. Com
 `"$*"`, os três juntavam-se num só e dava uma linha.
 
@@ -144,7 +144,7 @@ explanation = """
 funciona até ao primeiro caminho com espaço, e `comando "$@"` funciona sempre.
 """
 [[exercise.case]]
-name = "um argumento com espaco"
+name = "um argumento com espaço"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./lista.sh sol",
@@ -220,7 +220,7 @@ errados), e o resto à escolha do programa. O `ft42` usa o `2` para «a falha n�
 é tua», e é por isso que um harness estragado não conta contra ninguém.
 """
 [[exercise.case]]
-name = "codigo 3"
+name = "código 3"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./falha.sh",
@@ -410,7 +410,7 @@ Cuidado com a mistura: `a && b || c` **não** é um if/else. Se o `b` falhar, o
 `c` também corre.
 """
 [[exercise.case]]
-name = "um existe, outro nao"
+name = "um existe, outro não"
 setup = """touch existe.txt"""
 
 [[exercise]]
@@ -440,7 +440,7 @@ E o `for` sem `in` nada percorre `"$@"`: `for a; do` é o mesmo que
 `for a in "$@"; do`, e é o idioma mais curto para percorrer os argumentos.
 """
 [[exercise.case]]
-name = "tres nomes"
+name = "três nomes"
 
 [[exercise]]
 id = "shell/153"
@@ -470,7 +470,7 @@ outra vez os globs que estiverem dentro dos nomes.
 O `wc -l < "$f"` em vez de `wc -l "$f"` é para a saída não repetir o nome. É o
 mesmo truque do exercício 068.
 
-Falta aqui uma protecção que um guião a sério tem: numa pasta **sem** nenhum
+Falta aqui uma proteção que um guião a sério tem: numa pasta **sem** nenhum
 `.txt`, o glob não expande e o ciclo corre uma vez com o texto literal `*.txt`.
 Daí o `[ -e "$f" ] || continue` como primeira linha do corpo.
 """
@@ -508,7 +508,7 @@ A forma antiga era com acentos graves (`` `comando` ``); o `$(...)` encaixa-se
 dentro de si mesmo e lê-se melhor.
 """
 [[exercise.case]]
-name = "um a tres"
+name = "um a três"
 
 [[exercise]]
 id = "shell/155"
@@ -519,7 +519,7 @@ requires = ["shell-guiao"]
 statement = """
 O ficheiro `dados.txt` tem linhas com espaços no início e no fim.
 
-**Imprime cada linha entre parêntesis rectos**, como está — sem perder os
+**Imprime cada linha entre parêntesis retos**, como está — sem perder os
 espaços.
 
 A forma é `while IFS= read -r linha; do ... done < ficheiro`.
@@ -530,24 +530,24 @@ done < dados.txt"""
 hints = [
   "O `read` sem `-r` interpreta as barras invertidas.",
   "O `IFS=` antes do `read` impede que os espaços das pontas sejam cortados.",
-  "A redirecção vai depois do `done`: `done < dados.txt`.",
+  "A redireção vai depois do `done`: `done < dados.txt`.",
 ]
 explanation = """
 Três partes, e cada uma resolve um problema:
 
 **`IFS=`** — sem isto, o `read` corta espaços e tabulações do início e do fim.
 **`-r`** — sem isto, uma barra invertida na linha é interpretada e desaparece.
-**`< ficheiro` depois do `done»`** — redirecciona a entrada do ciclo inteiro.
+**`< ficheiro` depois do `done»`** — redireciona a entrada do ciclo inteiro.
 
 É a forma canónica, e vale a pena decorá-la: `while IFS= read -r linha`. Tudo o
 resto perde dados em algum caso.
 
 E a última linha de um ficheiro **sem** mudança de linha final? O `read`
-devolve-a e depois falha, por isso o ciclo pára e perde-a. A versão à prova de
+devolve-a e depois falha, por isso o ciclo para e perde-a. A versão à prova de
 tudo é `while IFS= read -r linha || [ -n "$linha" ]; do`.
 """
 [[exercise.case]]
-name = "linhas com espacos"
+name = "linhas com espaços"
 setup = """printf '  com espacos  \\nsem\\n' > dados.txt"""
 
 [[exercise]]
@@ -579,7 +579,7 @@ O `$((...))` é aritmética: dentro dele não é preciso o `$` nas variáveis, e
 espaços são livres. É a única forma de somar na shell sem lançar um processo.
 """
 [[exercise.case]]
-name = "um a tres"
+name = "um a três"
 
 [[exercise]]
 id = "shell/157"
@@ -613,7 +613,7 @@ hints = [
   "O `*)` é o caso que apanha tudo o resto.",
 ]
 explanation = """
-O `case` compara com **globs**, não com texto exacto: `*.c)` casa
+O `case` compara com **globs**, não com texto exato: `*.c)` casa
 qualquer nome que acabe em `.c`, e `a|b)` casa os dois. É mais poderoso do que o
 `switch` do C, que só compara constantes inteiras.
 
@@ -701,7 +701,7 @@ chama captura com `$(funcao)`:
 Confundir os dois — `return "$texto"` — dá um erro confuso ou um código errado.
 """
 [[exercise.case]]
-name = "par e impar"
+name = "par e ímpar"
 
 [[exercise]]
 id = "shell/160"
@@ -736,7 +736,7 @@ use `i` como contador estraga o `i` de quem a chamou, e o bug aparece a seguir,
 noutro sítio.
 
 O `local` resolve, e a disciplina é mecânica: **toda** a variável dentro de uma
-função é `local`, sem excepções e sem pensar.
+função é `local`, sem exceções e sem pensar.
 
 O `local` é do bash e do ksh, não do `sh` POSIX. Num guião com `#!/bin/sh` não
 há forma limpa de o fazer, e é uma das razões para escrever `#!/bin/bash`.
@@ -764,7 +764,7 @@ hints = [
   "`IFS= read -r nome` e depois `echo \"ola, $nome\"`.",
 ]
 explanation = """
-O `read` é a entrada de um guião interactivo, e é também a forma de
+O `read` é a entrada de um guião interativo, e é também a forma de
 consumir uma linha de um pipe.
 
 Com `-p` mostra um aviso antes (`read -p \"nome: \" nome`), e com `-t` desiste
@@ -773,10 +773,10 @@ máquina sem ninguém à frente.
 
 Cuidado com o `read` dentro de um pipe: `cat f | read x` põe o `read` num
 subshell, e o `x` não existe depois. É um dos enganos mais frustrantes da shell,
-e a saída é usar redirecção (`read x < f`) ou um here-string.
+e a saída é usar redireção (`read x < f`) ou um here-string.
 """
 [[exercise.case]]
-name = "le um nome"
+name = "lê um nome"
 stdin = """ana
 """
 
@@ -824,7 +824,7 @@ O `shift 2` tira dois de uma vez — é o que uma opção com valor precisa. E u
 guião.
 """
 [[exercise.case]]
-name = "tres argumentos"
+name = "três argumentos"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./primeiro.sh x y",
@@ -866,7 +866,7 @@ hints = [
   "Um `case` dentro do `while` trata cada letra.",
 ]
 explanation = """
-O `getopts` é a forma correcta de tratar opções: aceita `-vn ana`
+O `getopts` é a forma correta de tratar opções: aceita `-vn ana`
 juntas, aceita `--` para marcar o fim, e queixa-se do que não conhece.
 
 Os dois pontos na cadeia dizem quais levam valor: em `\"vn:\"`, o `v` é uma
@@ -896,7 +896,7 @@ level = 3
 teaches = ["shell-guiao"]
 requires = ["shell-guiao", "redireccao"]
 statement = """
-**Escreve um ficheiro `config.txt` com estas três linhas exactas,
+**Escreve um ficheiro `config.txt` com estas três linhas exatas,
 usando um here-document, e depois imprime-o:**
 
     nome=ana
@@ -929,7 +929,7 @@ O `<<-FIM` permite indentar o marcador final com **tabulações** (não espaços
 para o bloco não ter de ficar colado à margem dentro de um `if`.
 """
 [[exercise.case]]
-name = "tres linhas literais"
+name = "três linhas literais"
 compare = ["stdout", "status", "tree"]
 
 [[exercise]]
@@ -961,7 +961,7 @@ E resolve a armadilha do `read` num pipe: `read x <<< \"$linha\"` funciona,
 enquanto `echo \"$linha\" | read x` não deixa nada no `x`.
 """
 [[exercise.case]]
-name = "tres palavras"
+name = "três palavras"
 
 [[exercise]]
 id = "shell/166"
@@ -991,14 +991,14 @@ Os arrays do bash resolvem o que uma variável com espaços não
 resolve: guardar uma lista de coisas que podem **ter** espaços.
 
 A sintaxe é feia e tem uma regra que vale decorar: `"${array[@]}"` com aspas e
-com `@` é a forma correcta de o percorrer. Com `*` em vez de `@`, tudo se junta
+com `@` é a forma correta de o percorrer. Com `*` em vez de `@`, tudo se junta
 num texto; sem aspas, os elementos com espaços partem-se.
 
 Não existem em `sh`. Num guião POSIX, a alternativa é guardar os valores nos
 argumentos (`set -- a b c`) e usar `"$@"`.
 """
 [[exercise.case]]
-name = "tres nomes"
+name = "três nomes"
 
 [[exercise]]
 id = "shell/167"
@@ -1033,7 +1033,7 @@ uma família inteira:
 | `${var:+x}` | usa `x` **só se** `var` tiver valor |
 
 O `${var:?}` é o que torna seguro um `rm -rf "${PASTA:?PASTA vazia}/"`: com a
-variável vazia, o guião pára em vez de apagar a raiz.
+variável vazia, o guião para em vez de apagar a raiz.
 """
 [[exercise.case]]
 name = "sem e com valor"
@@ -1159,7 +1159,7 @@ A forma antiga, `expr 7 + 2`, lança um processo e exige escapar o `*`. Não há
 razão para a usar hoje.
 """
 [[exercise.case]]
-name = "tres contas"
+name = "três contas"
 
 [[exercise]]
 id = "shell/171"
@@ -1186,7 +1186,7 @@ hints = [
 explanation = """
 O contador tem de ser inicializado: uma variável não definida vale
 `0` em contexto aritmético, mas depender disso é frágil — e com `set -u` o
-guião pára.
+guião para.
 
 Há um atalho: `(( total++ ))` é mais curto e é do bash. E cuidado com ele dentro
 de `set -e`: `(( total++ ))` devolve **falha** quando o resultado é zero, por
@@ -1194,7 +1194,7 @@ isso `(( i++ ))` com `i=0` para o guião. É uma das armadilhas mais obscuras do
 bash.
 """
 [[exercise.case]]
-name = "tres txt"
+name = "três txt"
 setup = """touch a.txt b.txt c.txt d.log"""
 
 [[exercise]]
@@ -1223,15 +1223,15 @@ hints = [
   "As chaves precisam de espaços e de um `;` antes do fecho.",
 ]
 explanation = """
-`( ... )` corre num subshell: variáveis, `cd` e redirecções não
-saem de lá. `{ ...; }` agrupa na shell actual: tudo o que lá acontece fica.
+`( ... )` corre num subshell: variáveis, `cd` e redireções não
+saem de lá. `{ ...; }` agrupa na shell atual: tudo o que lá acontece fica.
 
 É a diferença que explica o `cd` que «não funciona»:
 `( cd /tmp && ls )` deixa-te onde estavas, e é precisamente por isso que se usa
 — um `cd` temporário sem ter de voltar atrás.
 
 E explica a armadilha do `while read` num pipe: o `|` cria um subshell, por isso
-as variáveis que o ciclo define desaparecem no fim. A saída é a redirecção, que
+as variáveis que o ciclo define desaparecem no fim. A saída é a redireção, que
 não cria subshell nenhum.
 """
 [[exercise.case]]
@@ -1248,7 +1248,7 @@ statement = """
 e:**
 
 - imprima `uso: ./copiar.sh <origem> <destino>` no stderr e saia com 1 se não
-  receber exactamente dois;
+  receber exatamente dois;
 - imprima `./copiar.sh: <origem> nao existe` no stderr e saia com 1 se a origem
   não existir;
 - copie e imprima `copiado` se estiver tudo bem.
@@ -1292,7 +1292,7 @@ integração sabem que falhou.
 acompanha.
 """
 [[exercise.case]]
-name = "dois argumentos validos"
+name = "dois argumentos válidos"
 setup = """printf 'conteudo\\n' > a.txt"""
 compare = ["stdout", "status", "tree"]
 verifica = [
@@ -1314,7 +1314,7 @@ argumentos**, deixando-o falhar. Depois imprime o código com que saiu.
 
 O `copiar.sh` recebe a origem e o destino, e:
 
-- sem exactamente dois argumentos, imprime
+- sem exatamente dois argumentos, imprime
   `uso: ./copiar.sh <origem> <destino>` no stderr e sai com 1;
 - se a origem não existir, imprime `./copiar.sh: <origem> nao existe` no
   stderr e sai com 1;
@@ -1408,7 +1408,7 @@ expanda o `$ext` e **não** expanda o `*`. Aspas simples não expandiriam nada;
 sem aspas, o `*` seria expandido pela shell.
 """
 [[exercise.case]]
-name = "c e h em dois niveis"
+name = "c e h em dois níveis"
 setup = """mkdir -p src && printf 'a\\nb\\n' > main.c && printf 'x\\n' > libft.h && printf 'c\\nd\\ne\\n' > src/util.c"""
 compare = ["stdout", "status", "tree"]
 verifica = [

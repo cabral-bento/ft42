@@ -20,16 +20,16 @@ Expected files   : soma_recursiva.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao **recursiva** que devolva a soma de 1 a `n`. Nao podes usar
+Escreve uma função **recursiva** que devolva a soma de 1 a `n`. Não podes usar
 ciclos.
 
 Para `n` menor que 1, devolve 0.
 
-O prototipo e:
+O protótipo é:
 
     int	soma_recursiva(int n);
 
-O corretor chama a funcao tambem com outros valores.
+O corretor chama a função também com outros valores.
 """
 solution = """
 int	soma_recursiva(int n)
@@ -40,21 +40,21 @@ int	soma_recursiva(int n)
 }
 """
 hints = [
-  "O caso base e `n < 1`: devolve 0 e nao se chama.",
-  "O caso recursivo e `n` mais a soma ate `n - 1`.",
+  "O caso base é `n < 1`: devolve 0 e não se chama.",
+  "O caso recursivo é `n` mais a soma até `n - 1`.",
   "Duas linhas bastam.",
 ]
 explanation = """
-A forma canonica de uma funcao recursiva: um `if` que para, e um
+A forma canónica de uma função recursiva: um `if` que para, e um
 `return` que se aproxima do caso base.
 
-O `n - 1` e a parte que torna isto finito. Com `soma_recursiva(n)` dentro de si
-propria, a funcao chamava-se para sempre com o mesmo valor — e o programa morre
-com `SIGSEGV` por esgotar a stack, nao por um erro de logica visivel.
+O `n - 1` é a parte que torna isto finito. Com `soma_recursiva(n)` dentro de si
+própria, a função chamava-se para sempre com o mesmo valor — e o programa morre
+com `SIGSEGV` por esgotar a stack, não por um erro de lógica visível.
 
-Esta versao usa `n` molduras de stack. Para `n` igual a 100 000 estoura (a stack
-tem alguns megabytes); o ciclo equivalente usa uma moldura e nao estoura nunca.
-E a razao pela qual a recursao e uma escolha de clareza, nao de potencia.
+Esta versão usa `n` molduras de stack. Para `n` igual a 100 000 estoura (a stack
+tem alguns megabytes); o ciclo equivalente usa uma moldura e não estoura nunca.
+É a razão pela qual a recursão é uma escolha de clareza, não de potência.
 """
 hidden_main = '''
 #include <stdio.h>
@@ -110,12 +110,12 @@ Expected files   : potencia_recursiva.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao recursiva que devolva `base` elevado a `expoente`, sem
+Escreve uma função recursiva que devolva `base` elevado a `expoente`, sem
 ciclos.
 
-Expoente negativo devolve 0. Qualquer base elevada a 0 da 1.
+Expoente negativo devolve 0. Qualquer base elevada a 0 dá 1.
 
-O prototipo e:
+O protótipo é:
 
     int	potencia_recursiva(int base, int expoente);
 """
@@ -131,21 +131,21 @@ int	potencia_recursiva(int base, int expoente)
 """
 hints = [
   "Dois casos base: o expoente negativo e o expoente zero.",
-  "O caso recursivo multiplica a base pela potencia de `expoente - 1`.",
-  "O `expoente == 0` devolver 1 e o que faz a multiplicacao acabar bem.",
+  "O caso recursivo multiplica a base pela potência de `expoente - 1`.",
+  "O `expoente == 0` devolver 1 é o que faz a multiplicação acabar bem.",
 ]
 explanation = """
-Dois casos base, e vale ver porque: o negativo e uma regra do
-enunciado, o zero e o fim natural da recursao.
+Dois casos base, e vale ver porquê: o negativo é uma regra do
+enunciado, o zero é o fim natural da recursão.
 
-Trocar a ordem dos dois `if` nao muda nada aqui — mas se o primeiro fosse
-`expoente == 0` e o enunciado pedisse 1 para `-0`… em C nao ha `-0` nos
-inteiros, por isso e seguro. Em floating point haveria, e a ordem passaria a
+Trocar a ordem dos dois `if` não muda nada aqui — mas se o primeiro fosse
+`expoente == 0` e o enunciado pedisse 1 para `-0`… em C não há `-0` nos
+inteiros, por isso é seguro. Em floating point haveria, e a ordem passaria a
 importar.
 
-Ha uma versao `O(log n)` desta funcao: `x^8 = (x^4)²`. Dividir o expoente por
-dois a cada passo faz 3 chamadas em vez de 8 — e e o que qualquer biblioteca de
-criptografia usa, onde os expoentes tem centenas de digitos.
+Há uma versão `O(log n)` desta função: `x^8 = (x^4)²`. Dividir o expoente por
+dois a cada passo faz 3 chamadas em vez de 8 — e é o que qualquer biblioteca de
+criptografia usa, onde os expoentes têm centenas de dígitos.
 """
 [exercise.given]
 "main.c" = """
@@ -165,7 +165,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "potencias com os dois casos base"
+name = "potências com os dois casos base"
 
 [[exercise]]
 id = "exame/017-fibonacci_recursivo"
@@ -182,12 +182,12 @@ Expected files   : fibonacci_recursivo.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao recursiva que devolva o `n`-esimo termo de Fibonacci,
+Escreve uma função recursiva que devolva o `n`-esimo termo de Fibonacci,
 contando `fib(0) = 0` e `fib(1) = 1`.
 
 Para `n` negativo, devolve -1.
 
-O prototipo e:
+O protótipo é:
 
     int	fibonacci_recursivo(int n);
 """
@@ -202,25 +202,25 @@ int	fibonacci_recursivo(int n)
 }
 """
 hints = [
-  "Dois casos base num so `if`: `n < 2` devolve `n`.",
+  "Dois casos base num só `if`: `n < 2` devolve `n`.",
   "O caso recursivo chama-se **duas** vezes.",
-  "Nao testes com `n` grande: esta versao e lenta de proposito.",
+  "Não testes com `n` grande: esta versão é lenta de propósito.",
 ]
 explanation = """
-A funcao recursiva mais ensinada do mundo, e tambem o exemplo mais
-honesto do custo da recursao ingenua.
+A função recursiva mais ensinada do mundo, e também o exemplo mais
+honesto do custo da recursão ingénua.
 
-Duas chamadas por nivel dao `2^n` chamadas: `fib(30)` sao mais de dois milhoes,
-`fib(40)` mais de trezentos milhoes — segundos de espera para um numero que uma
-versao iterativa da instantaneamente. A razao e que `fib(n-2)` e recalculado em
-cada ramo, milhoes de vezes.
+Duas chamadas por nível dão `2^n` chamadas: `fib(30)` são mais de dois milhões,
+`fib(40)` mais de trezentos milhões — segundos de espera para um número que uma
+versão iterativa dá instantaneamente. A razão é que `fib(n-2)` é recalculado em
+cada ramo, milhões de vezes.
 
-Duas correccoes conhecidas: **memorizacao** (guardar os resultados ja
-calculados, o que torna a arvore linear) ou **iteracao** (dois valores e um
-ciclo). A segunda e a que a pagina da recursao mostra.
+Duas correções conhecidas: **memorização** (guardar os resultados já
+calculados, o que torna a árvore linear) ou **iteração** (dois valores e um
+ciclo). A segunda é a que a página da recursão mostra.
 
 O `ft42` mede o tempo de cada caso, por isso um teste com `n = 45` apareceria
-como tempo esgotado — e isso e informacao, nao um defeito do teste.
+como tempo esgotado — e isso é informação, não um defeito do teste.
 """
 [exercise.given]
 "main.c" = """
@@ -260,16 +260,16 @@ Expected files   : inverte_recursivo.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve uma funcao recursiva que imprima uma string ao contrario, sem ciclos e
-sem alocar nada. Se `s` for `NULL`, nao imprime nada.
+Escreve uma função recursiva que imprima uma string ao contrário, sem ciclos e
+sem alocar nada. Se `s` for `NULL`, não imprime nada.
 
-O prototipo e:
+O protótipo é:
 
     void	inverte_recursivo(const char *s);
 
-Nao imprime mudanca de linha: o `main` trata disso.
+Não imprime mudança de linha: o `main` trata disso.
 
-O corretor chama a funcao tambem com outros valores.
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <unistd.h>
@@ -284,20 +284,20 @@ void	inverte_recursivo(const char *s)
 """
 hints = [
   "Chama-te primeiro para o resto da string, e **depois** escreve o caractere.",
-  "O caso base e a string vazia.",
-  "O `s + 1` e a string sem o primeiro caractere.",
+  "O caso base é a string vazia.",
+  "O `s + 1` é a string sem o primeiro caractere.",
 ]
 explanation = """
-A ordem das duas linhas e o exercicio todo. Escrever antes de
+A ordem das duas linhas é o exercício todo. Escrever antes de
 chamar imprime a string na ordem normal; chamar antes de escrever imprime-a ao
-contrario — porque o `write` de cada nivel so acontece **ao subir**.
+contrário — porque o `write` de cada nível só acontece **ao subir**.
 
-É o mesmo mecanismo do `ft_putnbr`, e e a melhor demonstracao de que a stack e
-uma pilha: o primeiro caractere e o ultimo a ser escrito.
+É o mesmo mecanismo do `ft_putnbr`, e é a melhor demonstração de que a stack é
+uma pilha: o primeiro caractere é o último a ser escrito.
 
-E repara no `s + 1`: em vez de um indice, avanca-se o ponteiro. É a forma
-natural em recursao, porque cada chamada recebe «o resto» sem precisar de saber
-onde comecou.
+E repara no `s + 1`: em vez de um índice, avança-se o ponteiro. É a forma
+natural em recursão, porque cada chamada recebe «o resto» sem precisar de saber
+onde começou.
 """
 hidden_main = '''
 #include <unistd.h>
@@ -340,7 +340,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "imprimir ao contrario, sem ciclos"
+name = "imprimir ao contrário, sem ciclos"
 
 [[exercise.case]]
 name = "outras strings"
@@ -361,13 +361,13 @@ Expected files   : palindromo_recursivo.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao recursiva que devolva 1 se a string for um palindromo e 0 se
-nao for. A comparacao e byte a byte. A string vazia e um palindromo.
+Escreve uma função recursiva que devolva 1 se a string for um palíndromo e 0 se
+não for. A comparação é byte a byte. A string vazia é um palíndromo.
 Se `s` for `NULL`, devolve 0.
 
-Nao podes usar ciclos. Podes escrever funcoes auxiliares.
+Não podes usar ciclos. Podes escrever funções auxiliares.
 
-O prototipo e:
+O protótipo é:
 
     int	palindromo_recursivo(const char *s);
 """
@@ -396,21 +396,21 @@ int	palindromo_recursivo(const char *s)
 }
 """
 hints = [
-  "Precisas de uma auxiliar que receba os dois indices.",
-  "O caso base e os indices cruzarem-se.",
-  "O comprimento tambem se calcula recursivamente.",
+  "Precisas de uma auxiliar que receba os dois índices.",
+  "O caso base é os índices cruzarem-se.",
+  "O comprimento também se calcula recursivamente.",
 ]
 explanation = """
-A funcao publica tem a assinatura que o enunciado pede; a recursao
-precisa de mais estado do que isso. É o padrao mais comum da recursao real:
-**uma funcao de entrada e uma auxiliar com os parametros verdadeiros**.
+A função pública tem a assinatura que o enunciado pede; a recursão
+precisa de mais estado do que isso. É o padrão mais comum da recursão real:
+**uma função de entrada e uma auxiliar com os parâmetros verdadeiros**.
 
-As auxiliares sao `static` porque nao fazem parte da interface: ninguem fora
-deste ficheiro precisa delas, e nao devem aparecer nos simbolos do objecto.
+As auxiliares são `static` porque não fazem parte da interface: ninguém fora
+deste ficheiro precisa delas, e não devem aparecer nos símbolos do objeto.
 
 E repara que `esquerda >= direita` cobre os dois fins: cruzaram-se (string par)
-ou encontraram-se no meio (string impar). Um `==` so cobria um deles — e e o
-tipo de erro que passa nos testes com comprimento par e falha nos impares.
+ou encontraram-se no meio (string ímpar). Um `==` só cobria um deles — e é o
+tipo de erro que passa nos testes com comprimento par e falha nos ímpares.
 """
 [exercise.given]
 "main.c" = """
@@ -431,7 +431,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "pares, impares e vazia"
+name = "pares, ímpares e vazia"
 
 [[exercise]]
 id = "exame/017-mdc_recursivo"
@@ -448,13 +448,13 @@ Expected files   : mdc_recursivo.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao recursiva que devolva o maximo divisor comum de dois numeros
-positivos, pelo algoritmo de Euclides: `mdc(a, b) = mdc(b, a % b)` ate `b` ser
+Escreve uma função recursiva que devolva o máximo divisor comum de dois números
+positivos, pelo algoritmo de Euclides: `mdc(a, b) = mdc(b, a % b)` até `b` ser
 zero.
 
-Se algum dos numeros for negativo ou os dois forem zero, devolve 0.
+Se algum dos números for negativo ou os dois forem zero, devolve 0.
 
-O prototipo e:
+O protótipo é:
 
     int	mdc_recursivo(int a, int b);
 """
@@ -469,21 +469,21 @@ int	mdc_recursivo(int a, int b)
 }
 """
 hints = [
-  "O caso base e `b == 0`: devolve `a`.",
+  "O caso base é `b == 0`: devolve `a`.",
   "O caso recursivo troca os argumentos e usa o resto.",
-  "Trata os invalidos antes, senao o `a % b` com negativos complica.",
+  "Trata os inválidos antes, senão o `a % b` com negativos complica.",
 ]
 explanation = """
-O algoritmo de Euclides tem 2300 anos e cabe em tres linhas de
-recursao — e é um dos poucos casos onde a versao recursiva e tambem a mais
-rapida de escrever **e** de correr: cada passo reduz o problema mais do que
-metade, por isso sao `O(log n)` chamadas.
+O algoritmo de Euclides tem 2300 anos e cabe em três linhas de
+recursão — e é um dos poucos casos onde a versão recursiva é também a mais
+rápida de escrever **e** de correr: cada passo reduz o problema mais do que
+metade, por isso são `O(log n)` chamadas.
 
-A troca `mdc(b, a % b)` e o que o faz convergir: o segundo argumento diminui
-sempre, e um `a % b` e sempre menor que `b`.
+A troca `mdc(b, a % b)` é o que o faz convergir: o segundo argumento diminui
+sempre, e um `a % b` é sempre menor que `b`.
 
-Repara que nao e preciso ordenar os argumentos: `mdc(4, 18)` chama
-`mdc(18, 4)` no primeiro passo e segue. A primeira iteracao arruma a ordem
+Repara que não é preciso ordenar os argumentos: `mdc(4, 18)` chama
+`mdc(18, 4)` no primeiro passo e segue. A primeira iteração arruma a ordem
 sozinha.
 """
 [exercise.given]
@@ -507,7 +507,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "Euclides, com os invalidos"
+name = "Euclides, com os inválidos"
 
 [[exercise]]
 id = "exame/017-torres_hanoi"
@@ -524,13 +524,13 @@ Expected files   : torres_hanoi.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao recursiva que devolva quantos movimentos sao precisos para
-mover `n` discos nas Torres de Hanoi: mover `n` discos e mover `n - 1`, mover um,
+Escreve uma função recursiva que devolva quantos movimentos são precisos para
+mover `n` discos nas Torres de Hanoi: mover `n` discos é mover `n - 1`, mover um,
 e mover os `n - 1` outra vez.
 
 Para `n` menor que 1, devolve 0.
 
-O prototipo e:
+O protótipo é:
 
     int	torres_hanoi(int n);
 """
@@ -543,21 +543,21 @@ int	torres_hanoi(int n)
 }
 """
 hints = [
-  "A relacao e `2 * f(n - 1) + 1`.",
+  "A relação é `2 * f(n - 1) + 1`.",
   "O caso base devolve 0 — zero discos, zero movimentos.",
-  "O resultado e `2^n - 1`, e vale confirmar com n = 3: 7.",
+  "O resultado é `2^n - 1`, e vale confirmar com n = 3: 7.",
 ]
 explanation = """
-A recursao aqui nao e uma tecnica, e a **definicao do problema**:
-mover n discos e, por construcao, mover n-1, mover um, e mover n-1. A funcao e a
-tradução directa da frase.
+A recursão aqui não é uma técnica, é a **definição do problema**:
+mover n discos é, por construção, mover n-1, mover um, e mover n-1. A função é a
+tradução direta da frase.
 
-O resultado fechado e `2^n - 1`, e com 64 discos (a lenda do templo de Brama)
-sao 18 446 744 073 709 551 615 movimentos — mais de meio bilhao de anos a um
+O resultado fechado é `2^n - 1`, e com 64 discos (a lenda do templo de Brama)
+são 18 446 744 073 709 551 615 movimentos — mais de meio bilião de anos a um
 movimento por segundo. Num `int`, tudo acima de n=31 transborda.
 
-É o exemplo mais limpo de crescimento exponencial que cabe numa linha de codigo,
-e e por isso que aparece em todos os livros antes de se falar de complexidade.
+É o exemplo mais limpo de crescimento exponencial que cabe numa linha de código,
+e é por isso que aparece em todos os livros antes de se falar de complexidade.
 """
 [exercise.given]
 "main.c" = """
@@ -598,12 +598,12 @@ Expected files   : aplica_a_cada.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que aplique `f` a cada elemento de um array, substituindo o
+Escreve uma função que aplique `f` a cada elemento de um array, substituindo o
 valor pelo resultado.
 
-Nao faz nada se o array ou a funcao forem `NULL`, ou se `n` nao for positivo.
+Não faz nada se o array ou a função forem `NULL`, ou se `n` não for positivo.
 
-O prototipo e:
+O protótipo é:
 
     void	aplica_a_cada(int *tab, int n, int (*f)(int));
 """
@@ -623,22 +623,22 @@ void	aplica_a_cada(int *tab, int n, int (*f)(int))
 }
 """
 hints = [
-  "O `f` chama-se como qualquer funcao: `f(tab[i])`.",
-  "Verifica tambem se o `f` e `NULL`: chamar um ponteiro nulo e um salto para o endereco 0.",
-  "O resultado volta para o mesmo sitio.",
+  "O `f` chama-se como qualquer função: `f(tab[i])`.",
+  "Verifica também se o `f` é `NULL`: chamar um ponteiro nulo é um salto para o endereço 0.",
+  "O resultado volta para o mesmo sítio.",
 ]
 explanation = """
-O primeiro exercicio onde uma funcao recebe **comportamento**. O
-`int (*f)(int)` e um parametro como outro qualquer: guarda um endereco, e
-chama-se com parenteses.
+O primeiro exercício onde uma função recebe **comportamento**. O
+`int (*f)(int)` é um parâmetro como outro qualquer: guarda um endereço, e
+chama-se com parênteses.
 
-O `if (!f)` nao e paranoia. Chamar um ponteiro para funcao nulo salta para o
-endereco 0 e o programa morre com `SIGSEGV` — e a mensagem nao diz «faltava a
-funcao», diz «segmentation fault», que e muito menos util.
+O `if (!f)` não é paranoia. Chamar um ponteiro para função nulo salta para o
+endereço 0 e o programa morre com `SIGSEGV` — e a mensagem não diz «faltava a
+função», diz «segmentation fault», que é muito menos útil.
 
-É o `map` de qualquer linguagem funcional, escrito em C. E e exactamente o
-desenho do `ft_striteri` da libft, que aplica uma funcao a cada caractere de uma
-string com o indice ao lado.
+É o `map` de qualquer linguagem funcional, escrito em C. E é exatamente o
+desenho do `ft_striteri` da libft, que aplica uma função a cada caractere de uma
+string com o índice ao lado.
 """
 [exercise.given]
 "main.c" = """
@@ -683,7 +683,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "aplicar duas funcoes e os casos nulos"
+name = "aplicar duas funções e os casos nulos"
 
 [[exercise]]
 id = "exame/017-conta_se"
@@ -700,12 +700,12 @@ Expected files   : conta_se.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que conte quantos elementos do array satisfazem um teste
-dado — uma funcao que recebe um `int` e devolve 1 ou 0.
+Escreve uma função que conte quantos elementos do array satisfazem um teste
+dado — uma função que recebe um `int` e devolve 1 ou 0.
 
 Devolve 0 se o array ou o teste forem `NULL`.
 
-O prototipo e:
+O protótipo é:
 
     int	conta_se(int *tab, int n, int (*teste)(int));
 """
@@ -730,21 +730,21 @@ int	conta_se(int *tab, int n, int (*teste)(int))
 """
 hints = [
   "O `teste` usa-se dentro de um `if`: `if (teste(tab[i]))`.",
-  "Conta — nao sai no primeiro que servir.",
+  "Conta — não sai no primeiro que servir.",
   "Qualquer valor diferente de zero conta como verdadeiro.",
 ]
 explanation = """
-Um **predicado** passado de fora: a mesma funcao conta pares,
+Um **predicado** passado de fora: a mesma função conta pares,
 negativos ou primos sem mudar uma linha. É o `filter` e o `count_if` das outras
 linguagens.
 
-O que o torna possivel e o C tratar qualquer valor diferente de zero como
-verdadeiro: o `teste` pode devolver 1, 42 ou -1 e o `if` funciona. Por convencao
-devolve-se 1 ou 0, e as funcoes `is*` da libc fazem isso mesmo — mas o `isdigit`
-da glibc devolve, na pratica, outro numero qualquer diferente de zero.
+O que o torna possível é o C tratar qualquer valor diferente de zero como
+verdadeiro: o `teste` pode devolver 1, 42 ou -1 e o `if` funciona. Por convenção
+devolve-se 1 ou 0, e as funções `is*` da libc fazem isso mesmo — mas o `isdigit`
+da glibc devolve, na prática, outro número qualquer diferente de zero.
 
-É por isso que comparar com `== 1` o retorno de um predicado e um erro: compara-
-se com zero, ou nao se compara nada.
+É por isso que comparar com `== 1` o retorno de um predicado é um erro: compara-
+se com zero, ou não se compara nada.
 """
 [exercise.given]
 "main.c" = """
@@ -798,17 +798,17 @@ Expected files   : tabela_de_operacoes.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que receba um operador (`'+'`, `'-'`, `'*'`) e dois numeros,
-e devolva o resultado — escolhendo a operacao numa **tabela de ponteiros para
-funcao**, sem uma cadeia de `if`.
+Escreve uma função que receba um operador (`'+'`, `'-'`, `'*'`) e dois números,
+e devolva o resultado — escolhendo a operação numa **tabela de ponteiros para
+função**, sem uma cadeia de `if`.
 
 Para um operador desconhecido, devolve 0.
 
-O prototipo e:
+O protótipo é:
 
     int	calcula(char operador, int a, int b);
 
-O corretor chama a funcao tambem com outros valores.
+O corretor chama a função também com outros valores.
 """
 solution = """
 static int	soma(int a, int b)
@@ -847,21 +847,21 @@ int	calcula(char operador, int a, int b)
 """
 hints = [
   "Uma string com os operadores e um array de ponteiros na mesma ordem.",
-  "O indice que encontra o operador e o mesmo que escolhe a funcao.",
+  "O índice que encontra o operador é o mesmo que escolhe a função.",
   "`int (*operacoes[3])(int, int);` declara o array.",
 ]
 explanation = """
-Duas tabelas paralelas — os simbolos e as funcoes — ligadas pelo
-indice. É o padrao que substitui uma cadeia de `if`/`else if` e que torna
-acrescentar uma operacao uma questao de duas linhas.
+Duas tabelas paralelas — os símbolos e as funções — ligadas pelo
+índice. É o padrão que substitui uma cadeia de `if`/`else if` e que torna
+acrescentar uma operação uma questão de duas linhas.
 
-É exactamente como um minishell despacha os builtins (`cd`, `echo`, `export`…)
-e como o `ft_printf` escolhe o que fazer com cada conversao.
+É exatamente como um minishell despacha os builtins (`cd`, `echo`, `export`…)
+e como o `ft_printf` escolhe o que fazer com cada conversão.
 
-O preco e a disciplina: as duas tabelas tem de ficar na mesma ordem, e nada no
-compilador verifica isso. A versao mais segura usa **uma** tabela de structs
+O preço é a disciplina: as duas tabelas têm de ficar na mesma ordem, e nada no
+compilador verifica isso. A versão mais segura usa **uma** tabela de structs
 (`{char simbolo; t_op funcao;}`), e aí o par anda sempre junto. É o que se faz
-em codigo a serio, e e um exercicio que vale a pena fazer depois deste.
+em código a sério, e é um exercício que vale a pena fazer depois deste.
 """
 hidden_main = '''
 #include <stdio.h>
@@ -897,7 +897,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "tres operacoes e um desconhecido"
+name = "três operações e um desconhecido"
 
 [[exercise.case]]
 name = "outros valores"
@@ -918,13 +918,13 @@ Expected files   : ordena_com_cmp.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que ordene um array de inteiros usando uma funcao de
-comparacao dada: `cmp(a, b)` devolve um numero negativo se `a` vem antes de `b`,
-zero se sao equivalentes, e positivo se vem depois.
+Escreve uma função que ordene um array de inteiros usando uma função de
+comparação dada: `cmp(a, b)` devolve um número negativo se `a` vem antes de `b`,
+zero se são equivalentes, e positivo se vem depois.
 
-Nao faz nada se o array ou o comparador forem `NULL`.
+Não faz nada se o array ou o comparador forem `NULL`.
 
-O prototipo e:
+O protótipo é:
 
     void	ordena_com_cmp(int *tab, int n, int (*cmp)(int, int));
 """
@@ -953,23 +953,23 @@ void	ordena_com_cmp(int *tab, int n, int (*cmp)(int, int))
 }
 """
 hints = [
-  "A comparacao e `cmp(a, b) > 0` para dizer «o a vem depois».",
-  "Uma ordenacao por insercao basta e e estavel.",
-  "A mesma funcao ordena ao contrario se o `cmp` trocar os argumentos.",
+  "A comparação é `cmp(a, b) > 0` para dizer «o a vem depois».",
+  "Uma ordenação por inserção basta e é estável.",
+  "A mesma função ordena ao contrário se o `cmp` trocar os argumentos.",
 ]
 explanation = """
-É o `qsort` da libc em miniatura, e a licao e que **a politica vem
-de fora**: o algoritmo sabe ordenar, o `cmp` sabe o que e «antes».
+É o `qsort` da libc em miniatura, e a lição é que **a política vem
+de fora**: o algoritmo sabe ordenar, o `cmp` sabe o que é «antes».
 
-O contrato do comparador (negativo, zero, positivo) e uma convencao antiga e
-pratica: permite escrever `return (a - b)` para ordem crescente… e essa linha
+O contrato do comparador (negativo, zero, positivo) é uma convenção antiga e
+prática: permite escrever `return (a - b)` para ordem crescente… e essa linha
 tem um bug conhecido, porque `a - b` transborda com valores grandes.
-`return ((a > b) - (a < b))` nao transborda.
+`return ((a > b) - (a < b))` não transborda.
 
-A ordenacao por insercao e **estavel** — elementos equivalentes mantem a ordem
-relativa — e e por isso que o `cmp` devolver zero importa. Com inteiros nao se
-nota; com structs ordenadas por um campo, e a diferenca entre uma lista
-previsivel e uma arbitraria.
+A ordenação por inserção é **estável** — elementos equivalentes mantêm a ordem
+relativa — e é por isso que o `cmp` devolver zero importa. Com inteiros não se
+nota; com structs ordenadas por um campo, é a diferença entre uma lista
+previsível e uma arbitrária.
 """
 [exercise.given]
 "main.c" = """
@@ -1036,13 +1036,13 @@ Expected files   : mapeia_str.c
 Allowed functions: malloc
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva uma string **nova** onde cada caractere e o
+Escreve uma função que devolva uma string **nova** onde cada caractere é o
 resultado de `f(indice, caractere)`.
 
-Devolve `NULL` se a string ou a funcao forem `NULL`, ou se a alocacao falhar.
+Devolve `NULL` se a string ou a função forem `NULL`, ou se a alocação falhar.
 É o `ft_strmapi` da libft.
 
-O prototipo e:
+O protótipo é:
 
     char	*mapeia_str(const char *s, char (*f)(unsigned int, char));
 """
@@ -1074,22 +1074,22 @@ char	*mapeia_str(const char *s, char (*f)(unsigned int, char))
 }
 """
 hints = [
-  "A funcao recebe o **indice** e o caractere, por essa ordem.",
-  "O indice e `unsigned int` — copia a assinatura do subject tal como esta.",
-  "O terminador poe-se a mao no fim.",
+  "A função recebe o **índice** e o caractere, por essa ordem.",
+  "O índice é `unsigned int` — copia a assinatura do subject tal como está.",
+  "O terminador põe-se à mão no fim.",
 ]
 explanation = """
 É o `ft_strmapi` do subject da libft, e a assinatura tem um detalhe
-que o enunciado escolhe de proposito: o indice e `unsigned int`, nao `size_t`
+que o enunciado escolhe de propósito: o índice é `unsigned int`, não `size_t`
 nem `int`. Quem escrever `int` tem um protótipo diferente do que o subject pede —
 e a fase dos protótipos do `ft42` apanha isso.
 
 Juntar as duas ideias do grupo: recebe comportamento (o `f`) **e** devolve
-memoria nova (quem chama liberta). As duas perguntas de uma funcao de
-biblioteca, no mesmo sitio.
+memória nova (quem chama liberta). As duas perguntas de uma função de
+biblioteca, no mesmo sítio.
 
-E a diferenca em relacao ao `ft_striteri`: este cria uma string nova, o outro
-altera a que recebe. O subject dá os dois de proposito, para a distincao ficar
+E a diferença em relação ao `ft_striteri`: este cria uma string nova, o outro
+altera a que recebe. O subject dá os dois de propósito, para a distinção ficar
 clara.
 """
 [exercise.given]
@@ -1132,4 +1132,4 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "duas funcoes, a vazia e os nulos"
+name = "duas funções, a vazia e os nulos"

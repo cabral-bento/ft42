@@ -89,7 +89,7 @@ Um alvo de depuração, com variável por alvo:
     debug: CFLAGS += -g3 -fsanitize=address
     debug: re
 
-Detectar o sistema, que é o que faz um Makefile funcionar no Mac e no Linux:
+Detetar o sistema, que é o que faz um Makefile funcionar no Mac e no Linux:
 
     UNAME := $(shell uname)
 
@@ -121,7 +121,7 @@ Dependências automáticas — o padrão completo:
 
     -include $(OBJS:.o=.d)
 
-O `-MMD` faz o compilador escrever um `.d` por objecto, com os headers de que
+O `-MMD` faz o compilador escrever um `.d` por objeto, com os headers de que
 ele depende; o `-include` lê-os; o `-MP` evita um erro quando um header é
 apagado. Três linhas, e nunca mais há um `make` que não recompila o que devia.
 
@@ -140,7 +140,7 @@ O `$(MAKE)` e não `make`: preserva as opções (`-j`, `-n`) e evita avisos.
 | `ifeq ($(A), $(B))` | o espaço entra na comparação | sem espaço depois da vírgula |
 | `ifeq ($(DEBUG),0)` esperando falso | `0` é texto, e é verdadeiro | `ifeq ($(DEBUG),)` |
 | `ifdef` para testar conteúdo | `X=` vazia passa | `ifneq ($(X),)` |
-| `include deps.d` na primeira compilação | o make pára: o ficheiro não existe | `-include` |
+| `include deps.d` na primeira compilação | o make para: o ficheiro não existe | `-include` |
 | `make` em vez de `$(MAKE)` | perde o `-j`, avisa | `$(MAKE) -C dir` |
 | variável sem `export` num sub-make | o filho não a vê | `export VAR` |
 | `CFLAGS = -O2` esperando ganhar a `make CFLAGS=-O0` | a linha de comandos ganha | `?=`, ou `override` |

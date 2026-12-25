@@ -16,8 +16,8 @@ requires = ["make-condicionais"]
 statement = """
 A pasta tem `a.c` e `b.c`.
 
-**Escreve um Makefile em que os objectos vão para `obj/` e a pasta é criada
-com um `mkdir -p $(@D)` dentro da receita do objecto** — sem a declarar como
+**Escreve um Makefile em que os objetos vão para `obj/` e a pasta é criada
+com um `mkdir -p $(@D)` dentro da receita do objeto** — sem a declarar como
 dependência.
 
 Os passos correm `make` duas vezes: a segunda não pode refazer nada.
@@ -48,7 +48,7 @@ O `$(@D)` é a pasta do alvo: para `obj/a.o`, vale `obj`. Com
 `mkdir -p` na receita, a pasta é criada quando é preciso e não é dependência de
 nada.
 
-É a forma simples, e tem uma vantagem sobre a elegante: funciona com objectos
+É a forma simples, e tem uma vantagem sobre a elegante: funciona com objetos
 em qualquer nível de profundidade, porque o `$(@D)` acompanha.
 
 A forma elegante — declarar a pasta como dependência — tem uma armadilha que o
@@ -69,7 +69,7 @@ statement = """
 A pasta tem `a.c` e `b.c`.
 
 **Escreve um Makefile em que `obj/` é uma dependência **só de ordem** dos
-objectos** — `$(OBJS): | obj` — com uma regra própria para a criar.
+objetos** — `$(OBJS): | obj` — com uma regra própria para a criar.
 
 Os passos correm `make`, `make` e `touch a.c && make`: a segunda não refaz
 nada, e a terceira refaz **só** o `obj/a.o` e o `all`.
@@ -106,10 +106,10 @@ pasta fica mais recente do que `obj/b.o` — e o make, na corrida seguinte,
 recompilaria o `b.o` por causa disso. E depois o `a.o`. Para sempre.
 
 O `|` diz «isto tem de existir antes, mas não olhes para a data». É a única
-forma correcta de ter uma pasta como dependência.
+forma correta de ter uma pasta como dependência.
 
 A terceira corrida deste exercício prova que ficou certo: tocar no `a.c` refaz
-**um** objecto, não os dois.
+**um** objeto, não os dois.
 """
 [[exercise.case]]
 setup = """printf 'int a(void)\\n{\\n\\treturn (0);\\n}\\n' > a.c
@@ -126,7 +126,7 @@ statement = """
 A pasta tem `src/a.c` e `src/b.c`.
 
 **Escreve um Makefile com uma regra de padrão **estática** —
-`$(OBJS): obj/%.o: src/%.c` — que compile os objectos para `obj/`.**
+`$(OBJS): obj/%.o: src/%.c` — que compile os objetos para `obj/`.**
 
 Os passos correm `make` duas vezes.
 
@@ -162,7 +162,7 @@ normais, o make pode tentar construir `obj/qualquer.o` a partir de
 mensagem de erro é confusa.
 
 E dá uma mensagem melhor quando falta uma fonte: com a estática, o make diz
-exactamente qual é o alvo da lista que não consegue construir.
+exatamente qual é o alvo da lista que não consegue construir.
 """
 [[exercise.case]]
 setup = """mkdir -p src
@@ -202,7 +202,7 @@ hints = [
 explanation = """
 Sem o `.DELETE_ON_ERROR`, este Makefile deixa um `saida.txt` com
 metade do conteúdo — e, pior, **mais recente** que o `dados.txt`. O `make`
-seguinte olha para as datas, conclui que está actualizado, e ninguém volta a
+seguinte olha para as datas, conclui que está atualizado, e ninguém volta a
 saber que o ficheiro está corrompido.
 
 Com a linha, o make apaga o alvo quando a receita falha. É uma linha, aplica-se
@@ -246,7 +246,7 @@ numa linha e um `echo $$x` na seguinte imprimem vazio, porque são duas shells
 diferentes. É a razão de tantas receitas terem `&&` e `\\` no fim das linhas.
 
 O `.ONESHELL` resolve e traz um custo: o make deixa de verificar o código de
-saída de cada linha e só olha para o fim. Um erro no meio não pára a receita, a
+saída de cada linha e só olha para o fim. Um erro no meio não para a receita, a
 não ser com `set -e` na primeira linha.
 
 Não é portável para o `make` do BSD, e é uma das razões para os Makefiles da 42
@@ -378,9 +378,9 @@ Qualquer variável automática tem as duas formas: `$(@D)` e `$(@F)`,
 `$(<D)` e `$(<F)`. São o `dirname` e o `basename` aplicados à variável.
 
 O `mkdir -p $(@D)` é o idioma que resolve, de uma vez, a criação de pastas de
-objectos a qualquer profundidade — e é o que o exercício 121 usou sem explicar.
+objetos a qualquer profundidade — e é o que o exercício 121 usou sem explicar.
 
-Com objectos que espelham uma árvore de fontes (`src/a/b/c.c` →
+Com objetos que espelham uma árvore de fontes (`src/a/b/c.c` →
 `obj/a/b/c.o`), é a única forma prática: declarar cada pasta como dependência
 seria uma lista a crescer sozinha.
 """
@@ -415,12 +415,12 @@ hints = [
 ]
 explanation = """
 O `$?` é a variável automática que ninguém usa e que tem um uso
-exacto: actualizar um arquivo sem o reconstruir todo.
+exato: atualizar um arquivo sem o reconstruir todo.
 
     $(NAME): $(OBJS)
     →   ar rcs $@ $?
 
-O `ar` sabe substituir membros, por isso passar-lhe só os objectos que mudaram é
+O `ar` sabe substituir membros, por isso passar-lhe só os objetos que mudaram é
 mais rápido do que lhe passar todos — e dá o mesmo resultado.
 
 Nos projetos da 42 quase não se nota (são poucos ficheiros), e vale conhecê-la
@@ -441,7 +441,7 @@ requires = ["make-avancado"]
 statement = """
 A pasta tem `main.c` e `util.h`.
 
-**Escreve um Makefile em que o `$(NAME)` depende dos objectos **e** do header,
+**Escreve um Makefile em que o `$(NAME)` depende dos objetos **e** do header,
 mas em que a linha de ligação só recebe os `.o`** — com
 `$(filter %.o,$^)`.
 
@@ -473,7 +473,7 @@ fclean: clean
 .PHONY: all clean fclean"""
 hints = [
   "O `$^` traz **todas** as dependências, incluindo o `.h`.",
-  "O `$(filter %.o,$^)` fica só com os objectos.",
+  "O `$(filter %.o,$^)` fica só com os objetos.",
 ]
 explanation = """
 Passar um `.h` ao linker dá um erro confuso — ou, pior, com
@@ -483,9 +483,9 @@ O `$(filter %.o,$^)` resolve e mantém o header como dependência, que é o que
 faz o make religar quando ele muda.
 
 A alternativa é não pôr o header na regra do `$(NAME)` — e aí mudar um header
-não religa. Com objectos recompilados, não é preciso religar... excepto quando o
-header muda uma `struct` e os objectos são recompilados: aí, o `$(NAME)` depende
-dos objectos, que são mais recentes, e religa de qualquer forma.
+não religa. Com objetos recompilados, não é preciso religar... exceto quando o
+header muda uma `struct` e os objetos são recompilados: aí, o `$(NAME)` depende
+dos objetos, que são mais recentes, e religa de qualquer forma.
 
 A versão com `filter` é a que não depende de raciocínios desses.
 """
@@ -534,8 +534,8 @@ fclean: clean
 
 .PHONY: all clean fclean"""
 hints = [
-  "Não há nada de especial a fazer: um Makefile correcto já funciona com `-j`.",
-  "Cada objecto depende só da sua fonte, por isso os quatro podem correr ao mesmo tempo.",
+  "Não há nada de especial a fazer: um Makefile correto já funciona com `-j`.",
+  "Cada objeto depende só da sua fonte, por isso os quatro podem correr ao mesmo tempo.",
 ]
 explanation = """
 Não há opção nenhuma a acrescentar: um Makefile com as
@@ -700,7 +700,7 @@ hints = [
   "O Makefile é o normal: a opção é de quem chama.",
 ]
 explanation = """
-O `-B` é «finge que tudo está desactualizado». É útil quando a
+O `-B` é «finge que tudo está desatualizado». É útil quando a
 decisão do make está errada por uma razão que ele não pode saber: mudaste de
 compilador, mudaste uma flag, ou um ficheiro foi copiado com a data antiga.
 
@@ -708,7 +708,7 @@ compilador, mudaste uma flag, ou um ficheiro foi copiado com a data antiga.
 limpo), o `-B` reconstrói por cima. Num projeto com ficheiros gerados, o `re` é
 mais seguro.
 
-E é diferente de `touch`: um `make -t` **marca** os alvos como actualizados sem
+E é diferente de `touch`: um `make -t` **marca** os alvos como atualizados sem
 os construir, que é a operação inversa e serve para dizer ao make «isto já está
 feito, acredita em mim».
 """
@@ -718,7 +718,7 @@ steps = ["make", "make", "make -B", "make fclean"]
 
 [[exercise]]
 id = "make/135"
-title = "A pergunta sem acção"
+title = "A pergunta sem ação"
 level = 4
 teaches = ["make-avancado"]
 requires = ["make-avancado"]
@@ -756,18 +756,18 @@ fclean: clean
 
 .PHONY: all clean fclean"""
 hints = [
-  "O `make -q alvo` devolve 0 se o alvo está actualizado e 1 se não.",
+  "O `make -q alvo` devolve 0 se o alvo está atualizado e 1 se não.",
   "Não imprime nem constrói nada.",
 ]
 explanation = """
 O `-q` (*question*) é a forma de um guião perguntar ao make «é
-preciso reconstruir?» sem reconstruir. Responde pelo código: `0` actualizado,
-`1` desactualizado, `2` erro.
+preciso reconstruir?» sem reconstruir. Responde pelo código: `0` atualizado,
+`1` desatualizado, `2` erro.
 
 É o que um editor ou uma ferramenta de integração usa para decidir se vale a
 pena correr o build — e é a razão de o make ter um modo que não faz nada.
 
-Com `.PHONY`, o `-q` devolve sempre `1`: um alvo falso nunca está actualizado,
+Com `.PHONY`, o `-q` devolve sempre `1`: um alvo falso nunca está atualizado,
 por definição.
 """
 [[exercise.case]]
@@ -784,8 +784,8 @@ requires = ["make-avancado"]
 statement = """
 A pasta tem `main.c`.
 
-**Escreve um Makefile em que o alvo `programa` depende do objecto e produz
-exactamente um ficheiro com esse nome** (sem relink).
+**Escreve um Makefile em que o alvo `programa` depende do objeto e produz
+exatamente um ficheiro com esse nome** (sem relink).
 
 Os passos correm `make` três vezes: a segunda e a terceira não podem fazer
 nada.
@@ -896,11 +896,11 @@ explanation = """
     libft:
     →   $(MAKE) -C libft
 
-Um alvo falso está **sempre** desactualizado, por definição — por isso o
+Um alvo falso está **sempre** desatualizado, por definição — por isso o
 `$(NAME)` religa a cada `make`. É relink garantido, e a moulinette apanha-o.
 
 A forma certa é depender do **ficheiro** que a biblioteca produz. O sub-make
-continua a correr sempre (o make não sabe se a biblioteca está actualizada sem
+continua a correr sempre (o make não sabe se a biblioteca está atualizada sem
 lhe perguntar), mas a ligação só acontece quando o `.a` muda de facto.
 """
 [[exercise.case]]
@@ -1025,7 +1025,7 @@ ficheiros do meio **intermédios** e apaga-os no fim — a lógica é que ningu�
 pediu aquele ficheiro, ele só foi preciso para chegar ao alvo.
 
 Na prática isso é mau duas vezes: perde-se trabalho (a corrida seguinte refaz o
-intermédio) e perde-se a possibilidade de o inspeccionar quando algo corre mal.
+intermédio) e perde-se a possibilidade de o inspecionar quando algo corre mal.
 
 O `.SECONDARY:` vazio protege tudo. O `.PRECIOUS:` vai mais longe: protege
 mesmo quando o make é interrompido a meio — que é o oposto do
@@ -1062,7 +1062,7 @@ hints = [
 ]
 explanation = """
 O make traz dezenas de regras implícitas: sabe fazer um `.o` de um
-`.c`, um executável de um `.o`, e até de um `.c` directamente. Num projeto sem
+`.c`, um executável de um `.o`, e até de um `.c` diretamente. Num projeto sem
 Makefile, `make main` compila o `main.c` — e é por isso que o exercício 019 era
 possível.
 
@@ -1149,7 +1149,7 @@ statement = """
 A pasta tem `src/a.c` e `src/b.c`, e o Makefile na raiz.
 
 **Escreve um Makefile que use `vpath %.c src` para encontrar as fontes** e que
-compile os objectos na raiz, com uma regra `%.o: %.c`.
+compile os objetos na raiz, com uma regra `%.o: %.c`.
 
 Os passos correm `make` duas vezes.
 
@@ -1176,7 +1176,7 @@ hints = [
 ]
 explanation = """
 O `vpath padrao pasta` (e o `VPATH = pasta`, mais antigo e sem
-padrão) diz ao make onde procurar dependências que não estão na pasta actual.
+padrão) diz ao make onde procurar dependências que não estão na pasta atual.
 
 Com ele, as fontes são `a.c` e não `src/a.c` — e o `$<` na receita traz o
 caminho completo que o make encontrou.
@@ -1196,7 +1196,7 @@ steps = ["make", "make", "make clean"]
 
 [[exercise]]
 id = "make/143"
-title = "Arquivo actualizado só com o que mudou"
+title = "Arquivo atualizado só com o que mudou"
 level = 4
 teaches = ["make-avancado"]
 requires = ["make-avancado"]
@@ -1238,13 +1238,13 @@ hints = [
 ]
 explanation = """
 `ar rcs $@ $?` é o idioma clássico para arquivos: o `ar` substitui
-os membros que lhe dás e deixa os outros, por isso passar-lhe só os objectos que
+os membros que lhe dás e deixa os outros, por isso passar-lhe só os objetos que
 mudaram é suficiente **e** mais rápido.
 
 Na primeira corrida, o `$?` são todos (o arquivo não existe). Na segunda, só o
 que mudou.
 
-O risco: se o arquivo for apagado à mão e os objectos ficarem, uma corrida
+O risco: se o arquivo for apagado à mão e os objetos ficarem, uma corrida
 seguinte com `$?` vazio criaria um arquivo **vazio**. É por isso que muitos
 Makefiles usam `$^` — mais lento, sempre completo — e é a razão de a libft da 42
 não usar o `$?`.
@@ -1356,12 +1356,12 @@ fclean: clean
 
 .PHONY: all clean fclean"""
 hints = [
-  "Fazer a biblioteca depender de um alvo falso faz o `.a` ficar sempre desactualizado — e o programa religa.",
+  "Fazer a biblioteca depender de um alvo falso faz o `.a` ficar sempre desatualizado — e o programa religa.",
   "A versão simples: o `all` pede a biblioteca primeiro, e o `$(NAME)` depende do ficheiro.",
 ]
 explanation = """
 O dilema do make recursivo: o make **não sabe** se a biblioteca
-noutra pasta está actualizada, e a única forma de saber é chamar o sub-make. Mas
+noutra pasta está atualizada, e a única forma de saber é chamar o sub-make. Mas
 chamá-lo sempre significa que o alvo da biblioteca está sempre a ser
 «construído» — e se o programa depender de um alvo falso, religa sempre.
 
@@ -1402,14 +1402,14 @@ steps = ["make", "make", "make fclean"]
 
 [[exercise]]
 id = "make/146"
-title = "Objectos em pastas espelhadas"
+title = "Objetos em pastas espelhadas"
 level = 4
 teaches = ["make-avancado"]
 requires = ["make-avancado"]
 statement = """
 A pasta tem `src/a.c` e `src/parse/b.c`.
 
-**Escreve um Makefile em que os objectos espelham a árvore das fontes** —
+**Escreve um Makefile em que os objetos espelham a árvore das fontes** —
 `obj/a.o` e `obj/parse/b.o` — com as pastas criadas por `mkdir -p $(@D)`.
 
 Os passos correm `make` duas vezes e um `clean`.
@@ -1431,7 +1431,7 @@ clean:
 .PHONY: all clean"""
 hints = [
   "O `patsubst src/%.c,obj/%.o` mantém a estrutura: o `%` casa `parse/b`.",
-  "O `mkdir -p $(@D)` cria a pasta de cada objecto, a qualquer profundidade.",
+  "O `mkdir -p $(@D)` cria a pasta de cada objeto, a qualquer profundidade.",
 ]
 explanation = """
 Espelhar a árvore é a escolha certa quando há ficheiros com o mesmo
@@ -1439,7 +1439,7 @@ nome em pastas diferentes: `src/a/util.c` e `src/b/util.c` dão
 `obj/a/util.o` e `obj/b/util.o`, e não colidem.
 
 A alternativa — `addprefix obj/` com `notdir` — põe tudo numa pasta e colapsa os
-nomes iguais, com um objecto a sobrescrever o outro. O sintoma é um símbolo em
+nomes iguais, com um objeto a sobrescrever o outro. O sintoma é um símbolo em
 falta na ligação, e a causa é invisível no Makefile.
 
 O `%` do `patsubst` casa **tudo** o que está entre o prefixo e o sufixo,
@@ -1460,7 +1460,7 @@ requires = ["make-avancado"]
 statement = """
 A pasta tem `a.c` e `b.c`.
 
-**Escreve um Makefile cuja regra de objecto imprima `[compilar] <ficheiro>`
+**Escreve um Makefile cuja regra de objeto imprima `[compilar] <ficheiro>`
 antes de compilar** (com `@echo` e `$<`), e cuja ligação imprima
 `[ligar] <alvo>`.
 
@@ -1623,7 +1623,7 @@ A pasta tem `src/main.c` (que inclui `util.h`), `src/util.c` e
 **Escreve o Makefile completo com tudo o que este conceito ensinou:**
 
 - `.DELETE_ON_ERROR:` e `MAKEFLAGS += --no-print-directory`
-- fontes descobertas com `find`, objectos espelhados em `obj/`
+- fontes descobertas com `find`, objetos espelhados em `obj/`
 - `-MMD -MP` com `-include` dos `.d`
 - pasta criada com `mkdir -p $(@D)`
 - `all`, `clean`, `fclean`, `re`, `.PHONY`
@@ -1679,7 +1679,7 @@ problemas uma vez:
 **`.DELETE_ON_ERROR`** — nenhum alvo corrompido sobrevive a uma falha.
 **`-MMD -MP` + `-include`** — mudar um header recompila o que depende dele, e
 apagar um header não parte nada.
-**Objectos espelhados em `obj/`** — a raiz fica limpa e não há colisões de
+**Objetos espelhados em `obj/`** — a raiz fica limpa e não há colisões de
 nomes.
 **`mkdir -p $(@D)`** — as pastas aparecem a qualquer profundidade.
 **`find` com `:=`** — as fontes descobrem-se uma vez.
@@ -1687,7 +1687,7 @@ nomes.
 
 O que ele **não** tem, e um subject da 42 exigiria: a lista de fontes escrita à
 mão. É a última tensão deste trilho — um Makefile que se mantém sozinho contra
-um Makefile que compila exactamente o que está declarado — e agora sabes
+um Makefile que compila exatamente o que está declarado — e agora sabes
 escrever os dois.
 """
 [[exercise.case]]

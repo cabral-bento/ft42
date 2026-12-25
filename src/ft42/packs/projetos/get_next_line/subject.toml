@@ -38,7 +38,7 @@ prototypes = [
 notes = """
 Três coisas que a moulinette testa e que fazem reprovar.
 
-**A linha devolvida inclui o `\\n`**, excepto na última linha de um ficheiro que
+**A linha devolvida inclui o `\\n`**, exceto na última linha de um ficheiro que
 não termine em mudança de linha. No fim, devolve NULL.
 
 **Uma variável `static` para guardar o que sobrou** da leitura anterior. É o

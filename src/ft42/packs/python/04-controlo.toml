@@ -173,7 +173,7 @@ hints = [
 ]
 explanation = """
 `range(a, b)` vai de `a` até `b - 1`. É a mesma convenção das
-fatias, e tem uma razão: `range(0, n)` tem exactamente `n` valores, e
+fatias, e tem uma razão: `range(0, n)` tem exatamente `n` valores, e
 `range(a, b)` tem `b - a`. Com o fim incluído, cada conta tinha um `+ 1`.
 
 O `+ 1` que aqui se escreve é o preço de pedir «até n inclusive» a uma
@@ -398,11 +398,11 @@ hints = [
 ]
 explanation = """
 O `else` de um ciclo corre quando não houve `break`. Lê-se melhor
-como «senão, se não houve interrupção» — e é a resposta exacta a «procurei e
+como «senão, se não houve interrupção» — e é a resposta exata a «procurei e
 não encontrei».
 
 Sem ele, a forma honesta é a variável de bandeira do exercício 067. Com ele, não
-há estado nenhum para esquecer de actualizar.
+há estado nenhum para esquecer de atualizar.
 
 É uma construção que praticamente só o Python tem, e é a razão de muita gente
 que escreve Python há anos nunca a ter visto."""
@@ -577,7 +577,7 @@ for nome, numero in zip(nomes, numeros):
     print(f"{nome}={numero}")
 """
 hints = [
-  "O `zip` percorre duas colecções ao mesmo tempo.",
+  "O `zip` percorre duas coleções ao mesmo tempo.",
   "Cada volta dá um par, que se desempacota em duas variáveis.",
   "`for nome, numero in zip(nomes, numeros):`",
 ]
@@ -783,7 +783,7 @@ hints = [
 explanation = """
 Duas estruturas encaixadas, mas de naturezas diferentes: o ciclo de
 fora percorre a **entrada** (não sabe quantas linhas há) e o de dentro percorre
-uma lista (sabe exactamente).
+uma lista (sabe exatamente).
 
 O `if not valores: continue` protege de linhas vazias, que uma entrada real
 tem sempre. Um programa que rebenta numa linha vazia no fim do ficheiro é o
@@ -900,7 +900,7 @@ explanation = """
 O valor inicial é a única decisão deste algoritmo, e é onde está o
 bug clássico: começar em `0` dá `0` para a lista `[-5, -3]`.
 
-Começar com o primeiro elemento é correcto e tem um preço: a lista vazia dá
+Começar com o primeiro elemento é correto e tem um preço: a lista vazia dá
 `IndexError`. O `max([])` do Python levanta `ValueError` pela mesma razão — o
 maior de nenhum número não existe, e inventar um valor seria pior."""
 [[exercise.case]]
@@ -998,7 +998,7 @@ explanation = """
 caso que falha: com `n = 0` o ciclo não corre e o contador fica a zero.
 
 Em C, o mesmo algoritmo tem mais um caso a tratar — o `INT_MIN`, que não tem
-simétrico — e é exactamente por isso que existe um exercício de rank 02 só para
+simétrico — e é exatamente por isso que existe um exercício de rank 02 só para
 ele. Em Python o inteiro não tem limite e esse caso desaparece."""
 [[exercise.case]]
 stdin = """
@@ -1126,7 +1126,7 @@ statement = """
 Lê uma linha com inteiros e imprime-os ordenados do menor para o
 maior, separados por espaços, **sem usar** `sort` nem `sorted`.
 
-Usa o método que quiseres — selecção, inserção ou bolha."""
+Usa o método que quiseres — seleção, inserção ou bolha."""
 solution = """
 numeros = [int(x) for x in input().split()]
 for i in range(len(numeros)):
@@ -1138,12 +1138,12 @@ for i in range(len(numeros)):
 print(" ".join(str(n) for n in numeros))
 """
 hints = [
-  "Ordenação por selecção: encontra o menor do resto e põe-no na posição `i`.",
+  "Ordenação por seleção: encontra o menor do resto e põe-no na posição `i`.",
   "O ciclo de dentro começa em `i + 1` e guarda o **índice** do menor.",
   "No fim de cada volta, troca `numeros[i]` com `numeros[menor]`.",
 ]
 explanation = """
-A selecção guarda o **índice** do menor, não o valor: é o índice que
+A seleção guarda o **índice** do menor, não o valor: é o índice que
 permite a troca. Guardar o valor é o erro mais comum, e o sintoma é uma lista com
 elementos repetidos e outros desaparecidos.
 
@@ -1212,7 +1212,7 @@ Três decisões, e cada uma tem um erro clássico: o `<=` na condição
 `TypeError`).
 
 Em C há um quarto erro, que aqui não existe: `(baixo + alto)` pode transbordar
-num `int`, e a forma correcta é `baixo + (alto - baixo) / 2`. Com inteiros sem
+num `int`, e a forma correta é `baixo + (alto - baixo) / 2`. Com inteiros sem
 limite, o problema desaparece.
 
 São `log₂(n)` comparações: vinte voltas para um milhão de elementos."""
@@ -1266,7 +1266,7 @@ hints = [
   "Imprime os dois no fim, pares primeiro.",
 ]
 explanation = """
-Aqui o `if/else` é correcto — um número é par **ou** ímpar, nunca
+Aqui o `if/else` é correto — um número é par **ou** ímpar, nunca
 os dois — ao contrário do exercício 058, onde as condições se sobrepunham e dois
 `if` separados eram obrigatórios.
 
@@ -1374,7 +1374,7 @@ hints = [
   "Uma bandeira `primo` e um `break` quando encontras um divisor.",
 ]
 explanation = """
-A parada na raiz quadrada não é uma optimização opcional: é o que
+A parada na raiz quadrada não é uma otimização opcional: é o que
 torna o algoritmo utilizável. Se `candidato = a * b`, um dos dois não passa da
 raiz, por isso testar acima dela é trabalho repetido.
 
@@ -1468,7 +1468,7 @@ Lê linhas até ao fim da entrada. Cada linha é um comando:
 
 - `soma N` — acrescenta `N` ao total
 - `tira N` — subtrai `N` ao total
-- `mostra` — imprime o total actual
+- `mostra` — imprime o total atual
 - qualquer outra coisa — imprime `comando desconhecido`
 
 O total começa a zero. Lê com `for linha in sys.stdin`."""

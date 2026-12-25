@@ -1,4 +1,4 @@
-# Python: classes e objectos
+# Python: classes e objetos
 
 ## o que é
 
@@ -42,7 +42,7 @@ saber o que fazer com ela.
 
 ## como funciona
 
-**O `self` é explícito.** É o primeiro parâmetro de cada método e é o objecto
+**O `self` é explícito.** É o primeiro parâmetro de cada método e é o objeto
 onde o método foi chamado. `p.distancia()` é açúcar para
 `Ponto.distancia(p)` — e é por isso que o `self` aparece na definição e não na
 chamada. Esquecê-lo dá `TypeError: takes 0 positional arguments but 1 was
@@ -50,7 +50,7 @@ given`, que é a mensagem mais confusa do Python para quem começa.
 
 **Os atributos criam-se escrevendo neles.** `self.x = x` no `__init__` cria o
 atributo. Não há declaração, e nada impede que um método crie outro mais tarde —
-o que é prático e é também a razão de uma classe mal escrita ter objectos com
+o que é prático e é também a razão de uma classe mal escrita ter objetos com
 atributos diferentes uns dos outros.
 
 **Os métodos com dois sublinhados de cada lado são o contrato da linguagem.**
@@ -59,21 +59,21 @@ atributos diferentes uns dos outros.
 chamam à mão: define-se e a linguagem usa.
 
 **`__str__` é para quem lê; `__repr__` é para quem programa.** O `print` usa o
-primeiro e, se não houver, cai no segundo. Uma lista de objectos usa **sempre**
+primeiro e, se não houver, cai no segundo. Uma lista de objetos usa **sempre**
 o `__repr__`, e é por isso que `print([p])` mostra `[Ponto(1, 2)]` e `print(p)`
 mostra `(1, 2)`.
 
-**Sem `__eq__`, o `==` compara identidade.** Dois objectos com os mesmos valores
+**Sem `__eq__`, o `==` compara identidade.** Dois objetos com os mesmos valores
 são diferentes até se dizer o contrário — que é o oposto do que acontece com
 listas e tuplos.
 
 **A herança serve para «é um».** Um `Circulo` é um `Ponto`. Quando a relação é
 «tem um» — um carro **tem** um motor — usa-se composição: um atributo com o
-outro objecto. Hierarquias profundas de herança são a forma mais rápida de
+outro objeto. Hierarquias profundas de herança são a forma mais rápida de
 tornar um programa difícil de seguir.
 
 **`super()` chama a versão de cima.** No `__init__`, é obrigatório se a classe
-de cima tiver estado para inicializar. Esquecê-lo dá objectos meio
+de cima tiver estado para inicializar. Esquecê-lo dá objetos meio
 construídos, e o erro aparece noutro método.
 
 **`@property` transforma um método num atributo de leitura.** Serve para o que é
@@ -166,7 +166,7 @@ Uma dataclass, que é a `struct` com tudo feito:
 |---|---|---|
 | `def metodo():` sem `self` | `TypeError` ao chamar | `def metodo(self):` |
 | `x = 0` no corpo da classe, mutável | partilhado por **todas** as instâncias | `self.x = 0` no `__init__` |
-| esquecer o `super().__init__()` | objecto meio construído | chamar sempre |
+| esquecer o `super().__init__()` | objeto meio construído | chamar sempre |
 | `print(objecto)` sem `__str__` | `<__main__.Ponto object at 0x7f...>` | definir `__str__` |
 | `a == b` sem `__eq__` | `False` com os mesmos valores | definir `__eq__` |
 | `circulo.area()` com `@property` | `TypeError: 'int' object is not callable` | `circulo.area` |
@@ -175,7 +175,7 @@ Uma dataclass, que é a `struct` com tudo feito:
 ## ver também
 
 - **Python: funções** — o `self`, os argumentos e os valores por omissão
-- **Python: excepções** — a excepção própria, que é uma classe
+- **Python: exceções** — a exceção própria, que é uma classe
 - **Python: listas, dicionários e conjuntos** — o que o `__len__` e o `__iter__` imitam
 - **struct** — a mesma ideia em C, sem as funções lá dentro
 - **C++: classes** — onde isto volta, com `public`, `private` e destrutores

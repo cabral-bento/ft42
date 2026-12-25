@@ -55,7 +55,7 @@ correr primeiro sem o `-i`, ver a saída, e só depois acrescentá-lo. (No macOS
 
 **O `awk` é uma linguagem.** Tem variáveis, condições, ciclos, funções e arrays
 associativos. O programa é `padrão { acção }`, e **qualquer um dos dois pode
-faltar**: sem padrão corre em todas as linhas, sem acção imprime a linha.
+faltar**: sem padrão corre em todas as linhas, sem ação imprime a linha.
 
 **Os campos são `$1`, `$2`, …, e `$0` é a linha toda.** O `NF` é quantos campos
 há, e `$NF` é o último. O `NR` é o número da linha.

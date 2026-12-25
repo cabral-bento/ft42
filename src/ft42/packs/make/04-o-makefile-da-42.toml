@@ -16,7 +16,7 @@ Agora o verdadeiro. A pasta tem `libft.h` e cinco fontes: `ft_strlen.c`,
 - `NAME = libft.a`, `CC`, `CFLAGS`
 - `SRCS` com os cinco ficheiros, `OBJS` derivado
 - `all` a depender de `$(NAME)`
-- `$(NAME)` a arquivar os objectos com `ar rcs`
+- `$(NAME)` a arquivar os objetos com `ar rcs`
 - regra de padrão em que cada `.o` depende do seu `.c` e do `libft.h`
 - `clean`, `fclean`, `re` e `.PHONY`
 
@@ -24,7 +24,7 @@ Vamos correr `make` duas vezes, tocar num `.c`, correr outra vez, e por fim
 `make fclean`.
 
 No fim, criamos um ficheiro chamado `clean` na pasta e corremos `make clean`: tem
-de apagar os objectos na mesma.
+de apagar os objetos na mesma.
 """
 solution = """NAME = libft.a
 CC = cc
@@ -72,7 +72,7 @@ A lista de verificação antes de entregar:
 |---|---|
 | compila com as flags certas | `-Wall -Wextra -Werror` presentes |
 | não faz relink | `make && make` — a segunda vez não faz nada |
-| `clean` apaga os objectos | `make clean && ls *.o` não dá nada |
+| `clean` apaga os objetos | `make clean && ls *.o` não dá nada |
 | `fclean` limpa tudo | `make && make fclean && git status` limpo |
 | `re` funciona | `make re` reconstrói do zero |
 | `.PHONY` declarado | `all clean fclean re` (e `bonus`, se houver) |
@@ -182,7 +182,7 @@ duas de bónus (`ft_lstnew.c`, `ft_lstsize.c`).
 
 - `all` constrói o `libft.a` **apenas** com as fontes obrigatórias
 - `bonus` constrói o `libft.a` com as obrigatórias **e** as de bónus
-- `clean` apaga os objectos de todas as fontes
+- `clean` apaga os objetos de todas as fontes
 - `.PHONY` inclui o `bonus`
 
 Vamos correr `make`, `make fclean` e `make bonus`.
@@ -222,9 +222,9 @@ re: fclean all
 
 .PHONY: all bonus clean fclean re"""
 hints = [
-  "Duas listas de fontes e duas de objectos.",
+  "Duas listas de fontes e duas de objetos.",
   "O `bonus` arquiva as duas listas; o `$(NAME)` arquiva só as obrigatórias.",
-  "O `clean` tem de apagar os objectos das duas listas.",
+  "O `clean` tem de apagar os objetos das duas listas.",
 ]
 explanation = """
 Duas listas separadas, e o `bonus` como alvo próprio fora do `all`.
@@ -234,13 +234,13 @@ Se o bónus entrasse no `all`, estarias a entregar funções a mais — e no lib
 por exemplo, as funções de lista usam uma `struct` que o header da parte
 obrigatória não devia precisar de declarar.
 
-Repara que o `clean` apaga os objectos das **duas** listas. É um esquecimento
+Repara que o `clean` apaga os objetos das **duas** listas. É um esquecimento
 comum: fazes `make bonus`, depois `make clean`, e ficam os `.o` do bónus para
 trás, o que suja o `git status` e pode fazer o `fclean` parecer incompleto.
 
-Nota sobre o subject: a forma exacta que o bónus deve ter muda entre versões.
+Nota sobre o subject: a forma exata que o bónus deve ter muda entre versões.
 Confirma sempre no enunciado se o bónus vai no mesmo `.a` ou num separado — este
-exercício segue a forma mais comum, o mesmo `.a` com mais objectos.
+exercício segue a forma mais comum, o mesmo `.a` com mais objetos.
 """
 
 [[exercise.case]]
@@ -338,7 +338,7 @@ próprio Makefile**.
 - define `LIBFT = libft/libft.a`
 - tem `all` a depender de `$(NAME)`
 - constrói `$(LIBFT)` chamando o make da subpasta: `$(MAKE) -C libft`
-- liga o `$(NAME)` contra os seus objectos e a biblioteca
+- liga o `$(NAME)` contra os seus objetos e a biblioteca
 - no `clean` e `fclean`, chama também o make da subpasta
 
 Vamos correr `make` duas vezes e depois `make fclean`.
@@ -393,7 +393,7 @@ paralelismo. Com `make` literal, um `make -j8` perderia o paralelismo nas
 subpastas.
 
 **Uma honestidade sobre a ordem de ligação:** `$(LIBFT)` aparece depois dos
-objectos, como no exercício 026. Ao contrário.
+objetos, como no exercício 026. Ao contrário.
 
 **Uma limitação real:** o alvo `$(LIBFT)` não tem dependências, por isso o make
 só o constrói se o `.a` não existir. Se mexeres num `.c` dentro do `libft/`, o
@@ -544,9 +544,9 @@ explanation = """
 O `|` introduz **dependências só de ordem**. O make garante que são construídas
 antes, mas **não** compara as suas datas para decidir se refaz o alvo.
 
-É exactamente o que resolve o conflito:
+É exatamente o que resolve o conflito:
 
-- sem o `|`, o `$(LIBFT)` depende de um alvo phony, que nunca está actualizado,
+- sem o `|`, o `$(LIBFT)` depende de um alvo phony, que nunca está atualizado,
   logo o `$(LIBFT)` é sempre refeito — e o `$(NAME)` com ele. Relink garantido.
 - com o `|`, o make corre o `libft_build` (que delega no make de dentro, e esse
   sabe se há algo a fazer), mas a decisão de religar o `$(NAME)` continua a
@@ -751,7 +751,7 @@ teaches = ["makefile-variaveis"]
 requires = ["makefile-variaveis"]
 statement = """
 Uma variável definida na linha de comandos tem precedência sobre o Makefile —
-excepto se o Makefile usar `override`.
+exceto se o Makefile usar `override`.
 
 A pasta tem `main.c`.
 
@@ -877,14 +877,14 @@ re: fclean all
 .PHONY: all clean fclean re"""
 hints = [
   "`ifdef DEBUG` ... `endif`, com o `CFLAGS +=` no meio.",
-  "O `ifdef` não leva tab e não é uma receita: é uma directiva do make.",
+  "O `ifdef` não leva tab e não é uma receita: é uma diretiva do make.",
 ]
 explanation = """
     ifdef DEBUG
         CFLAGS += -g
     endif
 
-As directivas condicionais do make — `ifdef`, `ifndef`, `ifeq`, `ifneq` — são
+As diretivas condicionais do make — `ifdef`, `ifndef`, `ifeq`, `ifneq` — são
 avaliadas quando o Makefile é lido, não quando as receitas correm. Não levam
 tab, porque não são receitas.
 
@@ -935,13 +935,13 @@ subpasta `includes/` com `projeto.h`, e uma subpasta `libft/` com o seu Makefile
 - `LIBFT = libft/libft.a`, construída com `$(MAKE) -C libft`
 - regra de padrão com `$<` e `$@`
 - `-include $(DEPS)`
-- `all`, `clean` (objectos, deps e a subpasta), `fclean`, `re`, `.PHONY`
+- `all`, `clean` (objetos, deps e a subpasta), `fclean`, `re`, `.PHONY`
 
 Vamos correr `make` três vezes (as duas últimas não podem fazer nada), tocar no
 `projeto.h`, correr `make`, e por fim `make fclean`.
 
 No fim, criamos um ficheiro chamado `clean` na pasta e corremos `make clean`: tem
-de apagar os objectos na mesma.
+de apagar os objetos na mesma.
 """
 solution = """NAME = programa
 CC = cc
@@ -980,7 +980,7 @@ re: fclean all
 hints = [
   "Junta o que fizeste nos exercícios 045, 047 e 033.",
   "O `-MMD` trata do header sozinho: não precisas de o declarar nas dependências.",
-  "O `clean` tem três coisas a apagar: objectos, deps, e a subpasta.",
+  "O `clean` tem três coisas a apagar: objetos, deps, e a subpasta.",
 ]
 explanation = """
 Este é o Makefile que vais escrever do ft_printf em diante, e aguenta projetos
@@ -998,7 +998,7 @@ A lista de verificação final, antes de qualquer entrega:
 |---|---|
 | `make` constrói | e com `-Wall -Wextra -Werror` |
 | `make && make` | a segunda vez não faz nada |
-| `make clean` | apaga objectos e `.d`, deixa o alvo |
+| `make clean` | apaga objetos e `.d`, deixa o alvo |
 | `make fclean` | deixa o `git status` limpo |
 | `make re` | reconstrói do zero |
 | `.PHONY` | `all clean fclean re` e `bonus` se houver |

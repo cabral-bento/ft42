@@ -14,15 +14,15 @@ mypy_aviso = true
 
 notes = """
 **Cada exercício na sua pasta** (`ex0/`, `ex1/`, …), com os ficheiros pedidos
-e o nome exacto.
+e o nome exato.
 
 **flake8 e mypy.** O código passa no `flake8` e tem anotações em todas as
 funções, verificadas com `mypy`.
 
 **Os exemplos** correm-se como no subject (`python3 ficheiro.py`); aqui só
-têm de correr sem rebentar, porque a redacção da saída é tua.
+têm de correr sem rebentar, porque a redação da saída é tua.
 
-Classes abstractas com `abc`: o subject provoca um aviso do mypy de propósito, por isso aqui é aviso.
+Classes abstratas com `abc`: o subject provoca um aviso do mypy de propósito, por isso aqui é aviso.
 """
 notes_en = """
 **Each exercise in its own folder** (`ex0/`, `ex1/`, …), with the requested

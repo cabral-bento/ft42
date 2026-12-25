@@ -27,7 +27,7 @@ em segundos a partir da lista de dependências. Entregá-los é como entregar os
     pip freeze > requirements.txt
     pip install -r requirements.txt
 
-O primeiro guarda o que tens instalado, com versões exactas. O segundo reconstrói
+O primeiro guarda o que tens instalado, com versões exatas. O segundo reconstrói
 o ambiente noutra máquina.
 
 É o equivalente do Makefile para dependências: a receita, não o resultado.
@@ -85,7 +85,7 @@ a tua função para a testar corria o programa inteiro.
 máquina da escola, pode nem ter permissão, e no teu portátil parte coisas.
 
 **O `python3 -m pytest` em vez do `pytest`.** A forma com `-m` usa o Python que
-está activo; a outra usa o primeiro `pytest` do `PATH`, que pode ser de outro
+está ativo; a outra usa o primeiro `pytest` do `PATH`, que pode ser de outro
 ambiente.
 
 **O `.venv` com ponto.** É convenção, e fica escondido no `ls`.

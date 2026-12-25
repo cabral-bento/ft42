@@ -44,7 +44,7 @@ coisas diferentes, e confundi-los é o erro mais clássico do C.
 ao contrário de C++, onde é 1. Nunca importa na prática, e explica avisos
 estranhos.
 
-**Os 32 primeiros códigos não se vêem.** São controlo: `\0`, `\t` (9),
+**Os 32 primeiros códigos não se veem.** São controlo: `\0`, `\t` (9),
 `\n` (10), `\r` (13), e o `ESC` (27) que começa as sequências de cor do
 terminal. O 127 é o `DEL`.
 

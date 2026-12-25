@@ -30,7 +30,7 @@ nada noutro, e é por isso que ele atravessa um `fork` (a tabela é copiada).
 
 **Os três primeiros vêm abertos.** Qualquer programa começa com 0, 1 e 2
 prontos. Um `open` novo recebe o **menor número livre** — depois de fechar o 3,
-o próximo `open` dá 3 outra vez. É isso que faz os truques de redirecção
+o próximo `open` dá 3 outra vez. É isso que faz os truques de redireção
 funcionarem.
 
 **O `read` devolve três coisas diferentes.** Um número positivo (quantos bytes

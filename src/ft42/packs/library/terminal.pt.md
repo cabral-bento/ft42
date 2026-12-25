@@ -55,6 +55,6 @@ parar, Ctrl+C mata-o.
 
 ## O que não é
 
-O terminal não é mais perigoso do que o gestor de ficheiros. É mais **directo**:
-faz exactamente o que dizes, sem perguntar "tem a certeza?". A diferença está aí,
+O terminal não é mais perigoso do que o gestor de ficheiros. É mais **direto**:
+faz exatamente o que dizes, sem perguntar "tem a certeza?". A diferença está aí,
 e é por isso que vale a pena ler um comando antes de carregar Enter.

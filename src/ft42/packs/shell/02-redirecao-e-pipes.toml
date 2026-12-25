@@ -9,7 +9,7 @@ level = 1
 teaches = ["redireccao"]
 requires = ["ver-ficheiros"]
 statement = """
-**Imprime exactamente o texto `Ola, mundo` no ecrã.**
+**Imprime exatamente o texto `Ola, mundo` no ecrã.**
 """
 solution = "echo 'Ola, mundo'"
 hints = [
@@ -194,15 +194,15 @@ explanation = """
 O `|` chama-se **pipe** e é a ideia mais importante da shell.
 
 `ls | wc -l` corre os dois comandos ao mesmo tempo e liga-os: tudo o que o `ls`
-escreve na saída padrão entra directamente na entrada padrão do `wc`. Nenhum
+escreve na saída padrão entra diretamente na entrada padrão do `wc`. Nenhum
 ficheiro é criado.
 
 É isto que torna a shell poderosa: cada comando faz uma coisa simples, e os pipes
 combinam-nos. Em vez de um programa gigante que faz tudo, encadeias pequenos que
 fazem pouco.
 
-Repara que o `ls` detecta que a saída não é um terminal e passa a imprimir um
-nome por linha, o que é exactamente o que o `wc -l` precisa.
+Repara que o `ls` deteta que a saída não é um terminal e passa a imprimir um
+nome por linha, o que é exatamente o que o `wc -l` precisa.
 """
 
 [[exercise.case]]
@@ -407,7 +407,7 @@ explanation = """
 `$NOME` é substituído pelo valor da variável antes de o comando correr.
 
 Variáveis que vais encontrar: `HOME` (pasta pessoal), `USER` (teu nome de
-utilizador), `PATH` (onde a shell procura os programas), `PWD` (pasta actual).
+utilizador), `PATH` (onde a shell procura os programas), `PWD` (pasta atual).
 
 Para ver todas: `env`.
 

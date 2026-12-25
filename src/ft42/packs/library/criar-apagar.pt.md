@@ -24,7 +24,7 @@ scripts: `mkdir -p obj` pode correr mil vezes sem erro.
 
     touch diario.txt
 
-Cria o ficheiro se não existir. Se já existir, **não apaga nada** — só actualiza
+Cria o ficheiro se não existir. Se já existir, **não apaga nada** — só atualiza
 a data de modificação, como se o tivesses "tocado". Usar `touch` num ficheiro
 com conteúdo é seguro.
 

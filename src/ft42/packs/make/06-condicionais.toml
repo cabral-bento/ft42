@@ -86,7 +86,7 @@ com um caractere. Quem escreve `make DEBUG=0` à espera de desligar a depuraçã
 liga-a.
 
 Um Makefile honesto documenta isso — ou usa `ifeq ($(DEBUG),1)`, que compara com
-o valor exacto e recusa tudo o resto.
+o valor exato e recusa tudo o resto.
 """
 [[exercise.case]]
 steps = ["make DEBUG=1 mostrar"]
@@ -158,7 +158,7 @@ instalar:
 .PHONY: instalar"""
 hints = [
   "O `ifndef` é o contrário do `ifdef`.",
-  "O `$(error ...)` lá dentro pára o make quando a condição se verifica.",
+  "O `$(error ...)` lá dentro para o make quando a condição se verifica.",
 ]
 explanation = """
 Verificar pré-condições ao ler o Makefile é melhor do que falhar a
@@ -303,7 +303,7 @@ O `strip` resolve, e a disciplina é usá-lo **sempre** nas comparações de
 variáveis que venham de fora ou de `$(shell ...)`: a saída de um comando traz
 mudanças de linha, que o make converte em espaços.
 
-Para ver os espaços invisíveis: `$(info [$(A)])` com os parêntesis rectos a
+Para ver os espaços invisíveis: `$(info [$(A)])` com os parêntesis retos a
 marcar as pontas.
 """
 [[exercise.case]]
@@ -327,7 +327,7 @@ Os passos correm `make`, depois `make fclean`, depois `make DEBUG=1`.
 Cada `.c` dá um `.o` com o mesmo nome, na mesma pasta.
 
 No fim, criamos um ficheiro chamado `clean` na pasta e corremos `make clean`: tem
-de apagar os objectos na mesma.
+de apagar os objetos na mesma.
 """
 solution = """NAME = programa
 CC = cc
@@ -375,7 +375,7 @@ ligação — e esquecer a segunda dá um erro de símbolos em falta que não di
 porquê. É um dos erros que o `ft42` apanha na fase de memória.
 
 E atenção ao que isto **não** faz: trocar de modo não recompila nada, porque as
-datas dos objectos não mudaram. É preciso `make fclean` pelo meio, e é por isso
+datas dos objetos não mudaram. É preciso `make fclean` pelo meio, e é por isso
 que o exercício seguinte existe.
 """
 [[exercise.case]]
@@ -432,7 +432,7 @@ hints = [
 ]
 explanation = """
 Uma variável por alvo vale para a regra **e para todas as suas
-dependências** — é isso que faz o `-g3` chegar às receitas dos objectos, que são
+dependências** — é isso que faz o `-g3` chegar às receitas dos objetos, que são
 construídos por causa do `re`.
 
 E o `debug: re` resolve o problema do exercício anterior: trocar de flags não
@@ -590,7 +590,7 @@ mostrar:
 
 .PHONY: mostrar"""
 hints = [
-  "O `include` de um ficheiro que não existe **pára** o make.",
+  "O `include` de um ficheiro que não existe **para** o make.",
   "Com um `-` à frente, o make ignora a falta.",
 ]
 explanation = """
@@ -655,8 +655,8 @@ requires = ["make-condicionais"]
 statement = """
 A pasta tem `main.c`, que inclui `util.h`, e o `util.h`.
 
-**Escreve um Makefile que compile o objecto com `-MMD` no `CFLAGS`** e um alvo
-`all` que dependa do objecto. O `clean` apaga o `.o` e o `.d`.
+**Escreve um Makefile que compile o objeto com `-MMD` no `CFLAGS`** e um alvo
+`all` que dependa do objeto. O `clean` apaga o `.o` e o `.d`.
 
 Depois de `make`, existe um `main.d`.
 """
@@ -675,7 +675,7 @@ clean:
 
 .PHONY: all clean"""
 hints = [
-  "O `-MMD` vai no `CFLAGS` e faz o compilador escrever um `.d` por objecto.",
+  "O `-MMD` vai no `CFLAGS` e faz o compilador escrever um `.d` por objeto.",
   "O `clean` tem de apagar os `.d` também: `$(OBJS:.o=.d)`.",
 ]
 explanation = """
@@ -708,7 +708,7 @@ statement = """
 Com os mesmos `main.c` e `util.h`:
 
 **Escreve o Makefile do exercício anterior mais um `-include $(OBJS:.o=.d)`**,
-para que tocar no `util.h` recompile o objecto.
+para que tocar no `util.h` recompile o objeto.
 
 Os passos são: `make`, `make` (nada a fazer), `touch util.h`, `make`
 (recompila).
@@ -744,7 +744,7 @@ desaparece: mudar um header passa a recompilar o que depende dele.
 **`-`** — na primeira corrida os `.d` não existem, e sem o `-` o make pararia.
 
 Sem isto, há duas saídas e as duas são piores: declarar os headers à mão em cada
-regra (e esquecer um) ou fazer todos os objectos dependerem de todos os headers
+regra (e esquecer um) ou fazer todos os objetos dependerem de todos os headers
 (e recompilar tudo sempre).
 
 Falta uma peça, para o caso de um header ser **apagado** — é o `-MP`, no
@@ -793,18 +793,18 @@ hints = [
 explanation = """
 O `.d` gerado diz `main.o: main.c util.h`. Se o `util.h` for
 apagado, o make vê uma dependência que não existe e não tem regra para a
-construir — e pára com «no rule to make target».
+construir — e para com «no rule to make target».
 
 O `-MP` acrescenta ao `.d` uma regra vazia por cada header:
 
     util.h:
 
 Uma regra sem receita e sem dependências: o make aceita-a como «este ficheiro
-existe por definição» e segue em frente, recompilando o objecto (porque o `.c`
+existe por definição» e segue em frente, recompilando o objeto (porque o `.c`
 mudou).
 
 É uma linha de defesa contra um caso que acontece sempre: renomear ou apagar um
-header a meio de uma refactorização.
+header a meio de uma refatorização.
 """
 [[exercise.case]]
 setup = """printf '#ifndef UTIL_H\\n# define UTIL_H\\n#endif\\n' > util.h
@@ -848,7 +848,7 @@ hints = [
   "Com `:=`, o comando corre uma vez; com `=`, correria a cada uso.",
 ]
 explanation = """
-É o Makefile multi-plataforma em quatro linhas, e é exactamente o
+É o Makefile multi-plataforma em quatro linhas, e é exatamente o
 que os projetos gráficos da 42 precisam:
 
     ifeq ($(UNAME),Darwin)
@@ -968,7 +968,7 @@ fclean: clean
 hints = [
   "A biblioteca é uma **dependência** do programa: `$(NAME): $(OBJS) $(LIBFT)`.",
   "E tem uma regra própria, cuja receita é o `$(MAKE) -C libft`.",
-  "A biblioteca vai **depois** dos objectos na linha de ligação.",
+  "A biblioteca vai **depois** dos objetos na linha de ligação.",
 ]
 explanation = """
 É a forma de qualquer projeto da 42 a partir do `so_long`: o teu
@@ -977,7 +977,7 @@ código usa a tua libft, e o Makefile principal delega.
 Três coisas que têm de estar certas:
 
 **A ordem na ligação.** `$(OBJS) $(LIBFT)` e não o contrário: o linker lê da
-esquerda para a direita, e uma biblioteca antes dos objectos que a usam é
+esquerda para a direita, e uma biblioteca antes dos objetos que a usam é
 descartada. É o erro que dá «undefined reference» a uma função que está mesmo
 na biblioteca.
 
@@ -988,7 +988,7 @@ ligar.
 meio `clean` — e a moulinette verifica.
 
 O que esta forma **não** resolve: o make não sabe se a biblioteca está
-actualizada, por isso corre o sub-make sempre. É o preço do Makefile recursivo,
+atualizada, por isso corre o sub-make sempre. É o preço do Makefile recursivo,
 e é um assunto do conceito avançado.
 """
 [[exercise.case]]
@@ -1057,7 +1057,7 @@ A forma que os subjects costumam exigir é um alvo:
     bonus: SRCS += $(BONUS_SRCS)
     bonus: re
 
-E repara numa coisa que isto **não** resolve: os objectos já compilados não
+E repara numa coisa que isto **não** resolve: os objetos já compilados não
 sabem que a lista mudou. Sem um `re`, um `make bonus` depois de um `make` liga
 só o que já existia. É o mesmo problema do modo de depuração, e a mesma solução.
 """
@@ -1138,7 +1138,7 @@ hints = [
 explanation = """
 As flags de ligação separadas das de compilação não são
 pedantismo: são usadas em sítios diferentes da linha de comando, e o `-lpthread`
-no `CFLAGS` de uma compilação de objecto não faz nada (com um aviso, no melhor
+no `CFLAGS` de uma compilação de objeto não faz nada (com um aviso, no melhor
 caso).
 
 No `philosophers`, o `-lpthread` é obrigatório; no `minitalk`, não existe. Ter
@@ -1153,14 +1153,14 @@ compare = ["effect", "status", "stdout"]
 
 [[exercise]]
 id = "make/114"
-title = "Dois modos, duas pastas de objectos"
+title = "Dois modos, duas pastas de objetos"
 level = 3
 teaches = ["make-condicionais"]
 requires = ["make-condicionais"]
 statement = """
 A pasta tem `main.c`.
 
-**Escreve um Makefile em que os objectos vão para `obj/release/` por omissão e
+**Escreve um Makefile em que os objetos vão para `obj/release/` por omissão e
 para `obj/debug/` quando `DEBUG` estiver definido**, e que construa o
 `programa`.
 
@@ -1198,13 +1198,13 @@ fclean: clean
 
 .PHONY: all clean fclean"""
 hints = [
-  "A pasta dos objectos passa a depender do modo: `OBJDIR = obj/$(MODO)`.",
+  "A pasta dos objetos passa a depender do modo: `OBJDIR = obj/$(MODO)`.",
   "A regra de padrão usa a variável: `$(OBJDIR)/%.o: %.c`.",
 ]
 explanation = """
-Separar os objectos por modo resolve o problema que os exercícios
+Separar os objetos por modo resolve o problema que os exercícios
 098 e 099 tinham: trocar de flags já não precisa de um `fclean`, porque os
-objectos de cada modo vivem em pastas diferentes.
+objetos de cada modo vivem em pastas diferentes.
 
 É o que qualquer sistema de construção a sério faz — e é a razão de o `cmake` ter
 uma pasta `build/` por configuração.
@@ -1267,7 +1267,7 @@ statement = """
 compilar em modo normal)` quando o `DEBUG` não estiver definido**, e que tenha
 um alvo `all` que imprima `feito`.
 
-O make **não** pára: a saída tem o aviso (no stderr) e o `feito`.
+O make **não** para: a saída tem o aviso (no stderr) e o `feito`.
 """
 solution = """ifndef DEBUG
 $(warning sem DEBUG: a compilar em modo normal)
@@ -1278,13 +1278,13 @@ all:
 
 .PHONY: all"""
 hints = [
-  "O `$(warning ...)` escreve e continua; o `$(error ...)` pára.",
+  "O `$(warning ...)` escreve e continua; o `$(error ...)` para.",
   "Vai dentro do `ifndef`, na margem.",
 ]
 explanation = """
 O `$(warning ...)` escreve no **stderr** com o nome do ficheiro e a
 linha, e deixa o make continuar. É o meio-termo entre o `info` (que é só uma
-mensagem) e o `error` (que pára).
+mensagem) e o `error` (que para).
 
 Serve para avisar de uma escolha implícita: «não disseste nada, por isso estou a
 usar isto». É informação útil e não é um erro.
@@ -1420,7 +1420,7 @@ requires = ["make-condicionais"]
 statement = """
 A pasta tem `main.c`.
 
-**Escreve um Makefile que detecte o sistema com `uname` e escolha as flags de
+**Escreve um Makefile que detete o sistema com `uname` e escolha as flags de
 ligação** — `-lm` no Linux, nada no resto — e que construa o `programa`.
 
 Imprime também, com `$(info ...)`, a linha `sistema: <uname>`.
@@ -1472,7 +1472,7 @@ Os casos reais na 42 são três: a MiniLibX (frameworks no Mac, X11 no Linux), o
 o `sed -i` (que precisa de um argumento vazio no Mac).
 
 E repara no `$(LIBS)` no fim da linha: o linker lê da esquerda para a direita, e
-uma biblioteca antes dos objectos que a usam é descartada em silêncio. É a causa
+uma biblioteca antes dos objetos que a usam é descartada em silêncio. É a causa
 número um de «undefined reference» a uma função que está mesmo lá.
 """
 [[exercise.case]]

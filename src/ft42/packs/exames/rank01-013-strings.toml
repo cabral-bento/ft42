@@ -20,14 +20,14 @@ Expected files   : ft_strncpy.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Reproduz o comportamento da funcao `strncpy`.
+Reproduz o comportamento da função `strncpy`.
 
-O prototipo e:
+O protótipo é:
 
     char	*ft_strncpy(char *dest, char *src, unsigned int n);
 
-Copia no maximo `n` caracteres de `src` para `dest`. Se `src` tiver menos de `n`
-caracteres, o resto de `dest` e preenchido com `'\\0'`. Devolve `dest`.
+Copia no máximo `n` caracteres de `src` para `dest`. Se `src` tiver menos de `n`
+caracteres, o resto de `dest` é preenchido com `'\\0'`. Devolve `dest`.
 """
 solution = """
 char	*ft_strncpy(char *dest, char *src, unsigned int n)
@@ -50,24 +50,24 @@ char	*ft_strncpy(char *dest, char *src, unsigned int n)
 """
 hints = [
   "Dois ciclos: um copia, o outro enche o resto de zeros.",
-  "A condicao do primeiro para **nas duas** razoes: `i < n` e o fim de `src`.",
+  "A condição do primeiro para **nas duas** razões: `i < n` e o fim de `src`.",
   "Se `src` for mais comprido que `n`, o `dest` fica **sem** terminador.",
 ]
 explanation = """
-O `strncpy` e a funcao mais mal compreendida da libc, e este
-exercicio mostra porque:
+O `strncpy` é a função mais mal compreendida da libc, e este
+exercício mostra porquê:
 
-**Nao e uma copia segura.** Se `src` tiver `n` caracteres ou mais, o `dest`
-**nao** leva terminador nulo. Usar o `dest` como string a seguir le fora do
-buffer. O nome engana — o `n` nao e o tamanho do destino, e o maximo de bytes a
+**Não é uma cópia segura.** Se `src` tiver `n` caracteres ou mais, o `dest`
+**não** leva terminador nulo. Usar o `dest` como string a seguir lê fora do
+buffer. O nome engana — o `n` não é o tamanho do destino, é o máximo de bytes a
 copiar.
 
 **Enche o resto com zeros.** Com `src` curto e `n` grande, escreve `n` bytes
-sempre. Numa copia de 4 bytes para um buffer de 4096, escreve 4092 zeros a
+sempre. Numa cópia de 4 bytes para um buffer de 4096, escreve 4092 zeros a
 mais.
 
-A funcao que se quer quase sempre e o `strlcpy` (que termina sempre e devolve o
-comprimento que seria preciso) — e por isso e que ele e o que esta na libft.
+A função que se quer quase sempre é o `strlcpy` (que termina sempre e devolve o
+comprimento que seria preciso) — e por isso é que ele é o que está na libft.
 """
 [exercise.given]
 "main.c" = """
@@ -111,7 +111,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "copia curta, copia truncada e vazia"
+name = "cópia curta, cópia truncada e vazia"
 
 [[exercise]]
 id = "exame/013-ft_strcat"
@@ -128,9 +128,9 @@ Expected files   : ft_strcat.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Reproduz o comportamento da funcao `strcat`.
+Reproduz o comportamento da função `strcat`.
 
-O prototipo e:
+O protótipo é:
 
     char	*ft_strcat(char *dest, char *src);
 
@@ -156,22 +156,22 @@ char	*ft_strcat(char *dest, char *src)
 }
 """
 hints = [
-  "Primeiro encontra o fim de `dest` — o indice do `'\\0'`.",
+  "Primeiro encontra o fim de `dest` — o índice do `'\\0'`.",
   "Depois copia o `src` a partir dali.",
-  "No fim, poe o terminador: o ciclo da copia nao o copia.",
+  "No fim, põe o terminador: o ciclo da cópia não o copia.",
 ]
 explanation = """
-Tres partes e as tres sao necessarias: encontrar o fim, copiar, e
+Três partes e as três são necessárias: encontrar o fim, copiar, e
 terminar.
 
-A ultima e a que se esquece. O ciclo `while (src[i])` para **no** `'\\0'` sem o
-copiar, por isso a string fica sem fim se nao se escrever o terminador a mao.
+A última é a que se esquece. O ciclo `while (src[i])` para **no** `'\\0'` sem o
+copiar, por isso a string fica sem fim se não se escrever o terminador à mão.
 
-E a razao pela qual o `strcat` e considerado perigoso: ele nao sabe o tamanho
+É a razão pela qual o `strcat` é considerado perigoso: ele não sabe o tamanho
 do `dest`. Juntar duas strings de 100 bytes num buffer de 150 escreve 50 bytes
-fora, e nada avisa. O `strcat` e o `strcpy` sao as duas funcoes mais associadas
-a vulnerabilidades de memoria na historia do C — e a correccao nao e usa-las
-com cuidado, e usar as versoes que recebem o tamanho do destino.
+fora, e nada avisa. O `strcat` e o `strcpy` são as duas funções mais associadas
+a vulnerabilidades de memória na história do C — e a correção não é usá-las
+com cuidado, é usar as versões que recebem o tamanho do destino.
 """
 [exercise.given]
 "main.c" = """
@@ -192,7 +192,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "juntar varias vezes"
+name = "juntar várias vezes"
 
 [[exercise]]
 id = "exame/013-ft_strncmp"
@@ -209,17 +209,17 @@ Expected files   : ft_strncmp.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Reproduz o comportamento da funcao `strncmp`.
+Reproduz o comportamento da função `strncmp`.
 
-O prototipo e:
+O protótipo é:
 
     int	ft_strncmp(char *s1, char *s2, unsigned int n);
 
-Compara no maximo `n` caracteres. Devolve a diferenca entre o primeiro par de
+Compara no máximo `n` caracteres. Devolve a diferença entre o primeiro par de
 caracteres diferentes, ou 0 se os primeiros `n` forem iguais.
 
 Os caracteres comparam-se como `unsigned char`: um byte acima de 127, como o de
-um acento, e maior do que qualquer letra sem acento.
+um acento, é maior do que qualquer letra sem acento.
 """
 solution = """
 int	ft_strncmp(char *s1, char *s2, unsigned int n)
@@ -238,19 +238,19 @@ int	ft_strncmp(char *s1, char *s2, unsigned int n)
 """
 hints = [
   "O ciclo para quando os caracteres diferem **ou** quando a string acaba.",
-  "A diferenca calcula-se com `unsigned char`, nao com `char`.",
+  "A diferença calcula-se com `unsigned char`, não com `char`.",
   "Com `n` igual a zero, devolve 0 sem ler nada.",
 ]
 explanation = """
-O `(unsigned char)` e o ponto do exercicio, e e o mesmo detalhe que
-a pagina da tabela ASCII explica.
+O `(unsigned char)` é o ponto do exercício, e é o mesmo detalhe que
+a página da tabela ASCII explica.
 
-Com `char` (que tem sinal), comparar `'\\200'` (que e -128) com `'a'` (97) daria
-um numero negativo — mas o byte `0x80` e **maior** que `'a'` na ordem de bytes
-sem sinal, que e a ordem que o `strncmp` promete. A norma POSIX diz
+Com `char` (que tem sinal), comparar `'\\200'` (que é -128) com `'a'` (97) daria
+um número negativo — mas o byte `0x80` é **maior** que `'a'` na ordem de bytes
+sem sinal, que é a ordem que o `strncmp` promete. A norma POSIX diz
 explicitamente «comparados como `unsigned char`».
 
-E a condicao `s1[i] == '\\0'` dentro do ciclo e o que faz a funcao parar no fim
+E a condição `s1[i] == '\\0'` dentro do ciclo é o que faz a função parar no fim
 da string mais curta. Sem ela, `ft_strncmp("abc", "abc", 10)` leria quatro
 bytes a mais de cada uma.
 """
@@ -304,13 +304,13 @@ Expected files   : ft_strchr.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Reproduz o comportamento da funcao `strchr`.
+Reproduz o comportamento da função `strchr`.
 
-O prototipo e:
+O protótipo é:
 
     char	*ft_strchr(char *s, int c);
 
-Devolve um ponteiro para a primeira ocorrencia de `c` em `s`, ou `NULL` se nao
+Devolve um ponteiro para a primeira ocorrência de `c` em `s`, ou `NULL` se não
 existir. Procurar `'\\0'` devolve um ponteiro para o terminador.
 """
 solution = """
@@ -331,25 +331,25 @@ char	*ft_strchr(char *s, int c)
 }
 """
 hints = [
-  "Devolve o **endereco** do caractere, nao o indice.",
+  "Devolve o **endereço** do caractere, não o índice.",
   "O `c` vem como `int`: compara-o convertido para `char`.",
   "Procurar `'\\0'` tem de encontrar o terminador — trata esse caso depois do ciclo.",
 ]
 explanation = """
-Dois detalhes que distinguem a versao certa da que passa por
+Dois detalhes que distinguem a versão certa da que passa por
 acidente:
 
 **O `'\\0'` conta como caractere.** `strchr("abc", '\\0')` devolve um ponteiro
-para o terminador, nao `NULL`. E uma forma documentada de encontrar o fim de uma
-string, e o ciclo normal nao a cobre.
+para o terminador, não `NULL`. É uma forma documentada de encontrar o fim de uma
+string, e o ciclo normal não a cobre.
 
-**O `c` e um `int`.** A assinatura real recebe `int` (por compatibilidade com
-os tempos em que tudo era promovido), mas a comparacao e feita com o byte. Sem o
-`(char)`, procurar o valor 321 nao encontraria nada — e devia encontrar `'A'`,
-porque 321 truncado a um byte e 65.
+**O `c` é um `int`.** A assinatura real recebe `int` (por compatibilidade com
+os tempos em que tudo era promovido), mas a comparação é feita com o byte. Sem o
+`(char)`, procurar o valor 321 não encontraria nada — e devia encontrar `'A'`,
+porque 321 truncado a um byte é 65.
 
-E o retorno e um ponteiro para **dentro** da string original: quem chama pode
-escrever ali. E isso que faz o `strchr` util para dividir strings sem copiar.
+E o retorno é um ponteiro para **dentro** da string original: quem chama pode
+escrever ali. É isso que faz o `strchr` útil para dividir strings sem copiar.
 """
 [exercise.given]
 "main.c" = """
@@ -378,7 +378,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "encontrado, nao encontrado e o terminador"
+name = "encontrado, não encontrado e o terminador"
 
 [[exercise]]
 id = "exame/013-ft_strstr"
@@ -395,13 +395,13 @@ Expected files   : ft_strstr.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Reproduz o comportamento da funcao `strstr`.
+Reproduz o comportamento da função `strstr`.
 
-O prototipo e:
+O protótipo é:
 
     char	*ft_strstr(char *str, char *to_find);
 
-Devolve um ponteiro para a primeira ocorrencia de `to_find` em `str`, ou `NULL`.
+Devolve um ponteiro para a primeira ocorrência de `to_find` em `str`, ou `NULL`.
 Se `to_find` for a string vazia, devolve `str`.
 """
 solution = """
@@ -427,21 +427,21 @@ char	*ft_strstr(char *str, char *to_find)
 """
 hints = [
   "Dois ciclos encaixados: um anda na `str`, outro compara a partir dali.",
-  "O interior para por duas razoes — e a que importa e qual delas foi.",
+  "O interior para por duas razões — e a que importa é qual delas foi.",
   "Se o `to_find` acabou, encontraste: `if (!to_find[j])`.",
 ]
 explanation = """
-A chave e perceber **porque** o ciclo interior parou. Ele para
-quando o `to_find` acaba (encontrou tudo) ou quando os caracteres diferem (nao
-encontrou). Testar `!to_find[j]` depois do ciclo distingue os dois casos — e e
-o unico sitio onde a resposta esta.
+A chave é perceber **porque** o ciclo interior parou. Ele para
+quando o `to_find` acaba (encontrou tudo) ou quando os caracteres diferem (não
+encontrou). Testar `!to_find[j]` depois do ciclo distingue os dois casos — e é
+o único sítio onde a resposta está.
 
-A string vazia devolve `str`, por convencao (toda a string contem a vazia, no
-inicio). Nao sai do algoritmo: tem de ser tratada antes.
+A string vazia devolve `str`, por convenção (toda a string contém a vazia, no
+início). Não sai do algoritmo: tem de ser tratada antes.
 
-Este algoritmo e `O(n * m)` no pior caso — procurar `"aaab"` em mil `'a'`
+Este algoritmo é `O(n * m)` no pior caso — procurar `"aaab"` em mil `'a'`
 compara quase quatro mil vezes. Os algoritmos melhores (KMP, Boyer-Moore)
-pre-processam o padrao; o `strstr` da glibc usa um deles para padroes longos. E
+pré-processam o padrão; o `strstr` da glibc usa um deles para padrões longos. E
 a resposta certa para um exame continua a ser esta.
 """
 [exercise.given]
@@ -490,12 +490,12 @@ Expected files   : ft_str_is_alpha.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva 1 se todos os caracteres da string forem
-alfabeticos, e 0 se houver algum que nao seja.
+Escreve uma função que devolva 1 se todos os caracteres da string forem
+alfabéticos, e 0 se houver algum que não seja.
 
 A string vazia devolve 1.
 
-O prototipo e:
+O protótipo é:
 
     int	ft_str_is_alpha(char *str);
 """
@@ -516,20 +516,20 @@ int	ft_str_is_alpha(char *str)
 }
 """
 hints = [
-  "Sai com 0 no primeiro caractere que **nao** seja letra.",
+  "Sai com 0 no primeiro caractere que **não** seja letra.",
   "Se o ciclo acabar, todos eram: devolve 1.",
-  "A string vazia devolve 1 de graca — o ciclo nao corre.",
+  "A string vazia devolve 1 de graça — o ciclo não corre.",
 ]
 explanation = """
-O padrao «para todos» faz-se sempre assim: procura-se um
-contra-exemplo, e se nao houver, a resposta e sim.
+O padrão «para todos» faz-se sempre assim: procura-se um
+contra-exemplo, e se não houver, a resposta é sim.
 
-A alternativa — uma variavel `tudo_bem = 1` que se poe a zero e continuar o
-ciclo — funciona e e pior: faz trabalho depois de ja saber a resposta.
+A alternativa — uma variável `tudo_bem = 1` que se põe a zero e continuar o
+ciclo — funciona e é pior: faz trabalho depois de já saber a resposta.
 
-A string vazia devolver 1 nao e uma escolha arbitraria: e a convencao
-matematica («todos os elementos de um conjunto vazio satisfazem qualquer
-coisa») e e a mesma do `all()` do Python. E e o caso que os testes de um exame
+A string vazia devolver 1 não é uma escolha arbitrária: é a convenção
+matemática («todos os elementos de um conjunto vazio satisfazem qualquer
+coisa») e é a mesma do `all()` do Python. E é o caso que os testes de um exame
 atacam primeiro.
 """
 [exercise.given]
@@ -553,7 +553,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "so letras, e nao"
+name = "só letras, e não"
 
 [[exercise]]
 id = "exame/013-ft_str_is_numeric"
@@ -570,12 +570,12 @@ Expected files   : ft_str_is_numeric.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva 1 se todos os caracteres da string forem
-digitos, e 0 se houver algum que nao seja.
+Escreve uma função que devolva 1 se todos os caracteres da string forem
+dígitos, e 0 se houver algum que não seja.
 
-A string vazia devolve 1. Um sinal `-` **nao** e um digito.
+A string vazia devolve 1. Um sinal `-` **não** é um dígito.
 
-O prototipo e:
+O protótipo é:
 
     int	ft_str_is_numeric(char *str);
 """
@@ -595,20 +595,20 @@ int	ft_str_is_numeric(char *str)
 }
 """
 hints = [
-  "Uma faixa so: de `'0'` a `'9'`.",
-  "O sinal, o ponto e o espaco nao contam — o enunciado e explicito.",
-  "E o mesmo esqueleto do `ft_str_is_alpha`.",
+  "Uma faixa só: de `'0'` a `'9'`.",
+  "O sinal, o ponto e o espaço não contam — o enunciado é explícito.",
+  "É o mesmo esqueleto do `ft_str_is_alpha`.",
 ]
 explanation = """
-O gemeo do anterior, e a razao de estarem os dois aqui e o que o
+O gémeo do anterior, e a razão de estarem os dois aqui é o que o
 enunciado diz sobre o `-`.
 
-«Numerico» e uma palavra ambigua: `-42` e um numero e nao e uma string de
-digitos. O enunciado tem de escolher, e escolhe o mais estrito — que e tambem o
+«Numérico» é uma palavra ambígua: `-42` é um número e não é uma string de
+dígitos. O enunciado tem de escolher, e escolhe o mais estrito — que é também o
 do `isdigit` da libc, byte a byte.
 
-E a licao: quando um enunciado define uma palavra de forma inesperada, e essa
-definicao que conta. Um programa «mais correcto» que o enunciado falha o teste.
+É a lição: quando um enunciado define uma palavra de forma inesperada, é essa
+definição que conta. Um programa «mais correto» que o enunciado falha o teste.
 """
 [exercise.given]
 "main.c" = """
@@ -628,7 +628,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "so digitos, e nao"
+name = "só dígitos, e não"
 
 [[exercise]]
 id = "exame/013-ft_strupcase"
@@ -645,10 +645,10 @@ Expected files   : ft_strupcase.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que ponha todas as letras minusculas de uma string em
-maiusculas, **na propria string**, e devolva um ponteiro para ela.
+Escreve uma função que ponha todas as letras minúsculas de uma string em
+maiúsculas, **na própria string**, e devolva um ponteiro para ela.
 
-O prototipo e:
+O protótipo é:
 
     char	*ft_strupcase(char *str);
 """
@@ -670,24 +670,24 @@ char	*ft_strupcase(char *str)
 hints = [
   "Escreve **dentro** do array que recebeste: `str[i] = ...`.",
   "Testa a faixa antes de converter.",
-  "Devolve o `str` no fim: e o que permite usar a funcao numa expressao.",
+  "Devolve o `str` no fim: é o que permite usar a função numa expressão.",
 ]
 explanation = """
-A primeira funcao do curso que **modifica** o que recebe, e isso
+A primeira função do curso que **modifica** o que recebe, e isso
 muda tudo:
 
 **O chamador tem de poder escrever ali.** `ft_strupcase("abc")` com uma literal
-e comportamento indefinido — as literais ficam numa zona de memoria so de
-leitura, e o programa morre com um segfault. O compilador avisa se o parametro
-for `const char *`; aqui nao e, por isso nao avisa.
+é comportamento indefinido — as literais ficam numa zona de memória só de
+leitura, e o programa morre com um segfault. O compilador avisa se o parâmetro
+for `const char *`; aqui não é, por isso não avisa.
 
-**Devolver o ponteiro e por conveniencia.** A funcao ja modificou o que lhe
-deram; o retorno serve para encaixar numa expressao, como
+**Devolver o ponteiro é por conveniência.** A função já modificou o que lhe
+deram; o retorno serve para encaixar numa expressão, como
 `printf("%s", ft_strupcase(buffer))`.
 
-E a razao pela qual as funcoes da libft se dividem em duas familias: as que
+É a razão pela qual as funções da libft se dividem em duas famílias: as que
 modificam (`ft_strlcpy`, `ft_memset`) e as que criam novo (`ft_strdup`,
-`ft_substr`). Saber em qual estamos decide quem liberta a memoria.
+`ft_substr`). Saber em qual estamos decide quem liberta a memória.
 """
 [exercise.given]
 "main.c" = """
@@ -714,7 +714,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "maiusculas no proprio buffer"
+name = "maiúsculas no próprio buffer"
 
 [[exercise]]
 id = "exame/013-ft_strlowcase"
@@ -731,10 +731,10 @@ Expected files   : ft_strlowcase.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que ponha todas as letras maiusculas de uma string em
-minusculas, na propria string, e devolva um ponteiro para ela.
+Escreve uma função que ponha todas as letras maiúsculas de uma string em
+minúsculas, na própria string, e devolva um ponteiro para ela.
 
-O prototipo e:
+O protótipo é:
 
     char	*ft_strlowcase(char *str);
 """
@@ -754,20 +754,20 @@ char	*ft_strlowcase(char *str)
 }
 """
 hints = [
-  "A faixa agora e a das maiusculas.",
-  "A conversao e `- 'A' + 'a'`.",
-  "O resto e identico ao `ft_strupcase`.",
+  "A faixa agora é a das maiúsculas.",
+  "A conversão é `- 'A' + 'a'`.",
+  "O resto é idêntico ao `ft_strupcase`.",
 ]
 explanation = """
-O simetrico, e ha uma razao para fazer os dois: a simetria e o que
-torna o erro visivel.
+O simétrico, e há uma razão para fazer os dois: a simetria é o que
+torna o erro visível.
 
-`str[i] - 'A' + 'a'` e `str[i] + 32`. `str[i] - 'a' + 'A'` e `str[i] - 32`.
-Trocar os dois da caracteres de controlo e pontuacao, e nao da um erro de
-compilacao.
+`str[i] - 'A' + 'a'` é `str[i] + 32`. `str[i] - 'a' + 'A'` é `str[i] - 32`.
+Trocar os dois dá caracteres de controlo e pontuação, e não dá um erro de
+compilação.
 
-Escrever as duas funcoes com a mesma forma — faixa, depois conversao na mesma
-direccao — e o que faz a diferenca saltar a vista em vez de ser decorada.
+Escrever as duas funções com a mesma forma — faixa, depois conversão na mesma
+direção — é o que faz a diferença saltar a vista em vez de ser decorada.
 """
 [exercise.given]
 "main.c" = """
@@ -794,7 +794,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "minusculas no proprio buffer"
+name = "minúsculas no próprio buffer"
 
 [[exercise]]
 id = "exame/013-ft_strcapitalize"
@@ -811,16 +811,16 @@ Expected files   : ft_strcapitalize.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que ponha em maiuscula a primeira letra de cada palavra e em
-minuscula as restantes, na propria string, e devolva um ponteiro para ela.
+Escreve uma função que ponha em maiúscula a primeira letra de cada palavra e em
+minúscula as restantes, na própria string, e devolva um ponteiro para ela.
 
-Uma palavra comeca depois de qualquer caractere que nao seja uma letra nem um
-digito.
+Uma palavra começa depois de qualquer caractere que não seja uma letra nem um
+dígito.
 
 Exemplo: `salut, comment tu vas ? 42mots quarante-deux` passa a
 `Salut, Comment Tu Vas ? 42mots Quarante-Deux`.
 
-O prototipo e:
+O protótipo é:
 
     char	*ft_strcapitalize(char *str);
 """
@@ -851,13 +851,13 @@ char	*ft_strcapitalize(char *str)
 }
 """
 hints = [
-  "Precisas de uma variavel que diga «estou no inicio de uma palavra».",
-  "Ela comeca verdadeira e passa a ser «o caractere anterior nao era alfanumerico».",
+  "Precisas de uma variável que diga «estou no início de uma palavra».",
+  "Ela começa verdadeira e passa a ser «o caractere anterior não era alfanumérico».",
   "O `42mots` fica assim: o `2` é alfanumérico, logo o `m` não é início de palavra.",
 ]
 explanation = """
-O exercicio e sobre **estado**: a decisao sobre cada caractere
-depende do que veio antes. E a primeira vez no curso que um ciclo precisa de se
+O exercício é sobre **estado**: a decisão sobre cada caractere
+depende do que veio antes. É a primeira vez no curso que um ciclo precisa de se
 lembrar de algo.
 
 O enunciado traz dois casos de propósito. No `42mots`, o `2` conta como parte da
@@ -866,7 +866,7 @@ as letras escreve `42Mots`. No `quarante-deux`, o hífen separa duas palavras: u
 programa que olhe só para «o anterior era um espaço» acerta no `42mots` e escreve
 `Quarante-deux`.
 
-E a variavel `inicio` actualiza-se **depois** da decisao, com base no caractere
+E a variável `inicio` atualiza-se **depois** da decisão, com base no caractere
 que se acabou de ver. Pô-la antes faz cada letra olhar para si própria, e não para
 a anterior: nenhuma parece inicial, e o texto sai todo em minúsculas.
 """
@@ -914,12 +914,12 @@ Expected files   : is_palindrome.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva 1 se a string for igual lida ao contrario, e 0
-se nao for. A comparacao e byte a byte: espacos e maiusculas contam.
+Escreve uma função que devolva 1 se a string for igual lida ao contrário, e 0
+se não for. A comparação é byte a byte: espaços e maiúsculas contam.
 
-A string vazia e um palindromo.
+A string vazia é um palíndromo.
 
-O prototipo e:
+O protótipo é:
 
     int	is_palindrome(char *str);
 """
@@ -945,23 +945,23 @@ int	is_palindrome(char *str)
 }
 """
 hints = [
-  "Dois indices que caminham um para o outro.",
+  "Dois índices que caminham um para o outro.",
   "Param quando se cruzam: `esquerda < direita`.",
-  "Com a string vazia, o `direita` fica a `-1` e o ciclo nao corre — e devolve 1.",
+  "Com a string vazia, o `direita` fica a `-1` e o ciclo não corre — e devolve 1.",
 ]
 explanation = """
-A tecnica dos **dois indices** aparece em muitos algoritmos:
-inverter um array, verificar um palindromo, a particao do quicksort.
+A técnica dos **dois índices** aparece em muitos algoritmos:
+inverter um array, verificar um palíndromo, a partição do quicksort.
 
-A condicao `esquerda < direita` e a certa. Com `<=`, o caractere do meio de uma
-string impar compara-se consigo proprio — funciona, e faz uma comparacao a
-mais. Com `!=`, uma string par nunca satisfaz a condicao e o ciclo passa por
+A condição `esquerda < direita` é a certa. Com `<=`, o caractere do meio de uma
+string ímpar compara-se consigo próprio — funciona, e faz uma comparação a
+mais. Com `!=`, uma string par nunca satisfaz a condição e o ciclo passa por
 cima: comportamento indefinido.
 
-A string vazia funciona por acidente feliz: o comprimento e zero, o `direita`
-fica `-1`, e `0 < -1` e falso. Vale a pena perceber **porque** funciona, porque
-num array de inteiros o mesmo codigo com um indice `unsigned` nao funcionaria —
-`-1` num `unsigned` e um numero enorme.
+A string vazia funciona por acidente feliz: o comprimento é zero, o `direita`
+fica `-1`, e `0 < -1` é falso. Vale a pena perceber **porque** funciona, porque
+num array de inteiros o mesmo código com um índice `unsigned` não funcionaria —
+`-1` num `unsigned` é um número enorme.
 """
 [exercise.given]
 "main.c" = """
@@ -982,7 +982,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "palindromos e nao"
+name = "palíndromos e não"
 
 [[exercise]]
 id = "exame/013-count_words"
@@ -1000,10 +1000,10 @@ Allowed functions: write
 --------------------------------------------------------------------------------
 
 Escreve um programa que receba uma string e imprima quantas palavras ela tem,
-seguido de uma mudanca de linha. Uma palavra e uma sequencia de caracteres que
-nao sejam espacos nem tabulacoes.
+seguido de uma mudança de linha. Uma palavra é uma sequência de caracteres que
+não sejam espaços nem tabulações.
 
-Se o numero de argumentos nao for 1, imprime `0` e uma mudanca de linha.
+Se o número de argumentos não for 1, imprime `0` e uma mudança de linha.
 
 Exemplos:
 
@@ -1053,22 +1053,22 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "Conta os **inicios** de palavra, nao as palavras.",
-  "Um inicio e um caractere que nao e branco e cujo anterior e branco (ou nao existe).",
-  "Assim os espacos repetidos nao contam duas vezes.",
+  "Conta os **inícios** de palavra, não as palavras.",
+  "Um início é um caractere que não é branco e cujo anterior é branco (ou não existe).",
+  "Assim os espaços repetidos não contam duas vezes.",
 ]
 explanation = """
-Contar transicoes em vez de palavras e o truque que faz este
-exercicio caber em cinco linhas.
+Contar transições em vez de palavras é o truque que faz este
+exercício caber em cinco linhas.
 
 A alternativa — um ciclo que salta brancos, depois salta a palavra, e repete —
-tambem funciona e tem dois ciclos encaixados e mais oportunidades de errar.
+também funciona e tem dois ciclos encaixados e mais oportunidades de errar.
 
-A condicao `i == 0 || e_branco(av[1][i - 1])` usa a avaliacao em curto-circuito
-do `||`: quando `i` e zero, o lado direito **nao e avaliado**, e por isso o
-`av[1][-1]` nunca e lido. Trocar a ordem dos dois lados daria uma leitura fora
-do array — e o programa pareceria funcionar, porque ha quase sempre algo
-legivel antes de uma string em memoria.
+A condição `i == 0 || e_branco(av[1][i - 1])` usa a avaliação em curto-circuito
+do `||`: quando `i` é zero, o lado direito **não é avaliado**, e por isso o
+`av[1][-1]` nunca é lido. Trocar a ordem dos dois lados daria uma leitura fora
+do array — e o programa pareceria funcionar, porque há quase sempre algo
+legível antes de uma string em memória.
 """
 [[exercise.case]]
 args = ["ola mundo"]
@@ -1105,10 +1105,10 @@ Allowed functions: write
 --------------------------------------------------------------------------------
 
 Escreve um programa que receba uma string e imprima cada palavra dela numa
-linha. Uma palavra e uma sequencia de caracteres que nao sejam espacos nem
-tabulacoes.
+linha. Uma palavra é uma sequência de caracteres que não sejam espaços nem
+tabulações.
 
-Se o numero de argumentos nao for 1, nao imprime nada.
+Se o número de argumentos não for 1, não imprime nada.
 
 Exemplo:
 
@@ -1151,21 +1151,21 @@ int	main(int ac, char **av)
 """
 hints = [
   "Dois ciclos: um salta os brancos, outro escreve a palavra.",
-  "A mudanca de linha vai **depois** de cada palavra, nao depois de cada caractere.",
-  "Cuidado para o indice avancar sempre, senao o ciclo nao acaba.",
+  "A mudança de linha vai **depois** de cada palavra, não depois de cada caractere.",
+  "Cuidado para o índice avançar sempre, senão o ciclo não acaba.",
 ]
 explanation = """
-A estrutura «salta separadores, processa um campo, repete» e a
+A estrutura «salta separadores, processa um campo, repete» é a
 mesma do `ft_split`, do `epur_str` e de qualquer leitura de ficheiro por
-linhas. Vale a pena reconhece-la.
+linhas. Vale a pena reconhecê-la.
 
-O risco e o ciclo infinito: se um caminho do codigo nao avancar o indice, o
-programa fica preso. Aqui ha dois caminhos e os dois avancam — o `continue`
+O risco é o ciclo infinito: se um caminho do código não avançar o índice, o
+programa fica preso. Aqui há dois caminhos e os dois avançam — o `continue`
 depois de `i++`, e o ciclo interior que anda pela palavra.
 
 O `ft42` reporta um ciclo infinito como ciclo infinito, com o tempo que levou
-antes de ser interrompido. Nao como «output errado», que e o que um tester
-ingenuo diria depois de esperar por um programa que nunca responde.
+antes de ser interrompido. Não como «output errado», que é o que um tester
+ingénuo diria depois de esperar por um programa que nunca responde.
 """
 [[exercise.case]]
 args = ["  ola   mundo "]
@@ -1195,11 +1195,11 @@ Expected files   : trim_spaces.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba uma string e a imprima sem os espacos e
-tabulacoes do inicio e do fim — os do meio mantem-se — seguida de uma mudanca
+Escreve um programa que receba uma string e a imprima sem os espaços e
+tabulações do início e do fim — os do meio mantêm-se — seguida de uma mudança
 de linha.
 
-Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+Se o número de argumentos não for 1, imprime apenas uma mudança de linha.
 
 Exemplo:
 
@@ -1241,21 +1241,21 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "Encontra o primeiro caractere que nao e branco.",
-  "E depois o ultimo, andando para tras a partir do fim.",
-  "Escreve o que esta entre os dois.",
+  "Encontra o primeiro caractere que não é branco.",
+  "E depois o último, andando para trás a partir do fim.",
+  "Escreve o que está entre os dois.",
 ]
 explanation = """
-A tecnica e encontrar as duas fronteiras **antes** de escrever
-nada. Tentar decidir caractere a caractere nao funciona: quando se ve um espaco,
-nao se sabe ainda se e um espaco do meio ou do fim.
+A técnica é encontrar as duas fronteiras **antes** de escrever
+nada. Tentar decidir caractere a caractere não funciona: quando se vê um espaço,
+não se sabe ainda se é um espaço do meio ou do fim.
 
-A string toda de brancos e o caso que apanha: o `inicio` chega ao `'\\0'`, o
-`fim` fica igual ao `inicio`, e o ultimo ciclo nao escreve nada. A guarda
-`fim > inicio` no terceiro ciclo e o que evita que ele ande para tras de mais.
+A string toda de brancos é o caso que apanha: o `inicio` chega ao `'\\0'`, o
+`fim` fica igual ao `inicio`, e o último ciclo não escreve nada. A guarda
+`fim > inicio` no terceiro ciclo é o que evita que ele ande para trás de mais.
 
-E o `ft_strtrim` da libft e exactamente isto, com um conjunto de caracteres a
-cortar em vez de uma lista fixa — e devolvendo memoria nova, o que acrescenta a
+E o `ft_strtrim` da libft é exatamente isto, com um conjunto de caracteres a
+cortar em vez de uma lista fixa — e devolvendo memória nova, o que acrescenta a
 pergunta de quem a liberta.
 """
 [[exercise.case]]
@@ -1288,11 +1288,11 @@ Expected files   : squeeze_spaces.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba uma string e a imprima com cada sequencia de
-espacos ou tabulacoes reduzida a **um** espaco, seguida de uma mudanca de
-linha. Os brancos do inicio e do fim mantem-se, reduzidos a um.
+Escreve um programa que receba uma string e a imprima com cada sequência de
+espaços ou tabulações reduzida a **um** espaço, seguida de uma mudança de
+linha. Os brancos do início e do fim mantêm-se, reduzidos a um.
 
-Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+Se o número de argumentos não for 1, imprime apenas uma mudança de linha.
 
 Exemplo:
 
@@ -1335,21 +1335,21 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "Quando encontras um branco, escreve **um** espaco e salta todos os outros.",
-  "O ciclo que salta tem de verificar o `'\\0'`, senao passa o fim da string.",
-  "Uma tabulacao conta como branco e sai como um espaco.",
+  "Quando encontras um branco, escreve **um** espaço e salta todos os outros.",
+  "O ciclo que salta tem de verificar o `'\\0'`, senão passa o fim da string.",
+  "Uma tabulação conta como branco e sai como um espaço.",
 ]
 explanation = """
-O padrao e «escreve um, salta o resto», e aparece sempre que se
-normaliza texto: o `tr -s` da shell faz exactamente isto.
+O padrão é «escreve um, salta o resto», e aparece sempre que se
+normaliza texto: o `tr -s` da shell faz exatamente isto.
 
-O detalhe perigoso esta no ciclo interior: `while (av[1][i] && e_branco(...))`.
-Sem o teste do `'\\0'`, uma string que acabe em brancos faria o indice passar o
-terminador e continuar a ler memoria — e, como ha quase sempre bytes legiveis
+O detalhe perigoso está no ciclo interior: `while (av[1][i] && e_branco(...))`.
+Sem o teste do `'\\0'`, uma string que acabe em brancos faria o índice passar o
+terminador e continuar a ler memória — e, como há quase sempre bytes legíveis
 depois, o programa parece funcionar e escreve lixo de vez em quando.
 
-E a razao pela qual o `ft42` compila a resposta tambem com o sanitizer de
-enderecos: um erro destes nao se ve no output, ve-se no relatorio do ASan.
+É a razão pela qual o `ft42` compila a resposta também com o sanitizer de
+endereços: um erro destes não se vê no output, vê-se no relatório do ASan.
 """
 [[exercise.case]]
 args = ["  ola	  mundo  "]
@@ -1381,10 +1381,10 @@ Expected files   : remove_duplicates.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que receba uma string e imprima cada caractere dela uma so
-vez, pela ordem da primeira aparicao, seguido de uma mudanca de linha.
+Escreve um programa que receba uma string e imprima cada caractere dela uma só
+vez, pela ordem da primeira aparição, seguido de uma mudança de linha.
 
-Se o numero de argumentos nao for 1, imprime apenas uma mudanca de linha.
+Se o número de argumentos não for 1, imprime apenas uma mudança de linha.
 
 Exemplo:
 
@@ -1426,29 +1426,29 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "Um array de 256 inteiros marca os bytes que ja sairam.",
-  "O indice e o **valor** do caractere, convertido para `unsigned char`.",
-  "Inicializa o array: uma variavel local comeca com lixo.",
+  "Um array de 256 inteiros marca os bytes que já saíram.",
+  "O índice é o **valor** do caractere, convertido para `unsigned char`.",
+  "Inicializa o array: uma variável local começa com lixo.",
 ]
 explanation = """
-O array indexado pelo valor do byte e a tabela de dispersao mais
-simples que existe — e para bytes e perfeita: 256 entradas cobrem todos os
-valores possiveis, cada consulta e uma leitura.
+O array indexado pelo valor do byte é a tabela de dispersão mais
+simples que existe — e para bytes é perfeita: 256 entradas cobrem todos os
+valores possíveis, cada consulta é uma leitura.
 
-Duas coisas que o tornam correcto:
+Duas coisas que o tornam correto:
 
-**A inicializacao.** `int visto[256];` dentro de uma funcao nao esta a zeros: e
-memoria da stack com o que lá estava. Sem o ciclo de inicializacao, o programa
+**A inicialização.** `int visto[256];` dentro de uma função não está a zeros: é
+memória da stack com o que lá estava. Sem o ciclo de inicialização, o programa
 funciona umas vezes e falha outras — o pior tipo de bug, e o que o
-`-Wall -Wextra` nao apanha.
+`-Wall -Wextra` não apanha.
 
-**O `(unsigned char)`.** Um `char` negativo como indice le **antes** do array.
-Com o byte 0xE9 (o `é` em latim-1), `visto[-23]` escreve em memoria que nao e
+**O `(unsigned char)`.** Um `char` negativo como índice lê **antes** do array.
+Com o byte 0xE9 (o `é` em latim-1), `visto[-23]` escreve em memória que não é
 nossa.
 
-A alternativa sem array — comparar cada caractere com todos os anteriores — e
-`O(n²)` e nao precisa de memoria. Para strings pequenas e indistinguivel; para
-um ficheiro, a diferenca e de segundos para horas.
+A alternativa sem array — comparar cada caractere com todos os anteriores — é
+`O(n²)` e não precisa de memória. Para strings pequenas é indistinguível; para
+um ficheiro, a diferença é de segundos para horas.
 """
 [[exercise.case]]
 args = ["abracadabra"]

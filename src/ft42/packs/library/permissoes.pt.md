@@ -70,7 +70,7 @@ teu script é só um argumento que ele lê.
     correr.sh        command not found
 
 A shell só procura programas nas pastas listadas na variável `PATH`, e a pasta
-actual **não** está lá — de propósito, por segurança: senão, um ficheiro chamado
+atual **não** está lá — de propósito, por segurança: senão, um ficheiro chamado
 `ls` numa pasta qualquer passaria a correr em vez do `ls` verdadeiro.
 
 O `./` diz explicitamente "este ficheiro, aqui".

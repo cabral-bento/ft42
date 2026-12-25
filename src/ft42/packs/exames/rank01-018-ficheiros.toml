@@ -24,10 +24,10 @@ Expected files   : mostra_ficheiro.c
 Allowed functions: open, read, write, close
 --------------------------------------------------------------------------------
 
-Escreve um programa que imprima o conteudo do ficheiro `dados.txt` no ecra,
-tal como esta — o `cat` de um ficheiro so.
+Escreve um programa que imprima o conteúdo do ficheiro `dados.txt` no ecrã,
+tal como está — o `cat` de um ficheiro só.
 
-Se o ficheiro nao abrir, nao imprime nada e devolve 1.
+Se o ficheiro não abrir, não imprime nada e devolve 1.
 
 O corretor corre o programa com este `dados.txt`, com outro e sem nenhum.
 """
@@ -58,24 +58,24 @@ int	main(void)
 """
 hints = [
   "O `open` com `O_RDONLY` devolve um descritor, ou -1.",
-  "O ciclo le ate o `read` devolver 0.",
-  "Escreve exactamente os bytes que leste: `write(1, buf, lidos)`.",
+  "O ciclo lê até o `read` devolver 0.",
+  "Escreve exatamente os bytes que leste: `write(1, buf, lidos)`.",
 ]
 explanation = """
-A sequencia inteira num programa de dez linhas: abrir, ler em
+A sequência inteira num programa de dez linhas: abrir, ler em
 ciclo, escrever, fechar.
 
-Dois detalhes que este exercicio prende:
+Dois detalhes que este exercício prende:
 
-**`write(1, buf, lidos)` e nao `write(1, buf, 256)`.** O `read` pode trazer
+**`write(1, buf, lidos)` e não `write(1, buf, 256)`.** O `read` pode trazer
 menos do que se pediu; escrever 256 bytes de um buffer com 40 imprime lixo.
 
 **O teste do `-1` depois do ciclo.** Se o `read` falhar a meio, o ciclo acaba
-como se o ficheiro tivesse acabado. Devolver 1 e a unica forma honesta de
+como se o ficheiro tivesse acabado. Devolver 1 é a única forma honesta de
 distinguir.
 
-O tamanho do buffer e uma escolha: 256 aqui, 4096 num programa a serio. Um byte
-de cada vez tambem funciona, e faz uma chamada ao sistema por byte.
+O tamanho do buffer é uma escolha: 256 aqui, 4096 num programa a sério. Um byte
+de cada vez também funciona, e faz uma chamada ao sistema por byte.
 """
 [exercise.given]
 "dados.txt" = """primeira linha
@@ -91,7 +91,7 @@ name = "outro ficheiro"
 files = { "dados.txt" = "\numa\tlinha\n\n  outra, sem fim de linha" }
 
 [[exercise.case]]
-name = "o ficheiro nao existe"
+name = "o ficheiro não existe"
 without = ["dados.txt"]
 
 [[exercise]]
@@ -109,10 +109,10 @@ Expected files   : conta_linhas.c
 Allowed functions: open, read, write, close
 --------------------------------------------------------------------------------
 
-Escreve um programa que conte as mudancas de linha de `dados.txt` e imprima o
-numero, seguido de uma mudanca de linha.
+Escreve um programa que conte as mudanças de linha de `dados.txt` e imprima o
+número, seguido de uma mudança de linha.
 
-Se o ficheiro nao abrir, imprime `0` e devolve 1.
+Se o ficheiro não abrir, imprime `0` e devolve 1.
 
 O corretor corre o programa com este `dados.txt`, com outro e sem nenhum.
 """
@@ -164,20 +164,20 @@ int	main(void)
 }
 """
 hints = [
-  "Dois ciclos: um le pedacos, outro percorre o pedaco.",
-  "O ciclo de dentro vai de 0 a `lidos`, nao ao tamanho do buffer.",
-  "Uma linha sem `'\\n'` no fim nao conta — e o que o `wc -l` tambem faz.",
+  "Dois ciclos: um lê pedaços, outro percorre o pedaço.",
+  "O ciclo de dentro vai de 0 a `lidos`, não ao tamanho do buffer.",
+  "Uma linha sem `'\\n'` no fim não conta — é o que o `wc -l` também faz.",
 ]
 explanation = """
-O ciclo interior ir ate `lidos` e nao ate `64` e o ponto: os bytes
-depois de `lidos` sao do pedaco **anterior**, e contá-los dá linhas a mais.
+O ciclo interior ir até `lidos` e não até `64` é o ponto: os bytes
+depois de `lidos` são do pedaço **anterior**, e contá-los dá linhas a mais.
 
-É o bug mais comum de quem reutiliza um buffer, e e invisivel num ficheiro que
+É o bug mais comum de quem reutiliza um buffer, e é invisível num ficheiro que
 caiba numa leitura.
 
-E a definicao de «linha» aqui e a do `wc -l`: contam-se os `'\\n'`. Um ficheiro
-que acabe sem mudanca de linha tem uma linha que nao conta — o que parece
-errado e e exactamente o que as ferramentas de Unix fazem.
+E a definição de «linha» aqui é a do `wc -l`: contam-se os `'\\n'`. Um ficheiro
+que acabe sem mudança de linha tem uma linha que não conta — o que parece
+errado e é exatamente o que as ferramentas de Unix fazem.
 """
 [exercise.given]
 "dados.txt" = """uma
@@ -194,7 +194,7 @@ name = "outro ficheiro"
 files = { "dados.txt" = "1\n2\n3\n\n5\n6\n7\n8\n9\n10\n11\nesta linha nao acaba em mudanca de linha e passa dos 64" }
 
 [[exercise.case]]
-name = "o ficheiro nao existe"
+name = "o ficheiro não existe"
 without = ["dados.txt"]
 
 [[exercise]]
@@ -213,9 +213,9 @@ Allowed functions: open, read, write, close
 --------------------------------------------------------------------------------
 
 Escreve um programa que imprima quantos bytes tem o ficheiro `dados.txt`,
-seguido de uma mudanca de linha.
+seguido de uma mudança de linha.
 
-Le em pedacos de 8 bytes de proposito: o ficheiro e maior do que isso.
+Lê em pedaços de 8 bytes de propósito: o ficheiro é maior do que isso.
 
 O corretor corre o programa com este `dados.txt` e com outro.
 """
@@ -259,20 +259,20 @@ int	main(void)
 }
 """
 hints = [
-  "Soma o que cada `read` devolve, nao o tamanho do buffer.",
-  "A ultima leitura traz quase sempre menos de 8.",
+  "Soma o que cada `read` devolve, não o tamanho do buffer.",
+  "A última leitura traz quase sempre menos de 8.",
   "O ciclo acaba quando o `read` devolve 0.",
 ]
 explanation = """
-Oito bytes de buffer num ficheiro maior forcam varias leituras — e
-e isso que torna visivel a diferenca entre «o que pedi» e «o que recebi».
+Oito bytes de buffer num ficheiro maior forçam várias leituras — e
+é isso que torna visível a diferença entre «o que pedi» e «o que recebi».
 
-Somar `lidos` e a unica forma correcta. Somar 8 a cada volta da um total
-arredondado para cima, e so se nota em ficheiros cujo tamanho nao seja multiplo
+Somar `lidos` é a única forma correta. Somar 8 a cada volta dá um total
+arredondado para cima, e só se nota em ficheiros cujo tamanho não seja múltiplo
 de 8 — ou seja, quase sempre, mas nunca nos testes caseiros.
 
-É a mesma licao do `get_next_line` com `BUFFER_SIZE = 1` contra
-`BUFFER_SIZE = 9999999`: o codigo tem de funcionar com qualquer tamanho, porque
+É a mesma lição do `get_next_line` com `BUFFER_SIZE = 1` contra
+`BUFFER_SIZE = 9999999`: o código tem de funcionar com qualquer tamanho, porque
 o avaliador escolhe o tamanho.
 """
 [exercise.given]
@@ -302,10 +302,10 @@ Expected files   : primeira_linha.c
 Allowed functions: open, read, write, close
 --------------------------------------------------------------------------------
 
-Escreve um programa que imprima **so a primeira linha** de `dados.txt`,
-incluindo a mudanca de linha, e pare ali.
+Escreve um programa que imprima **só a primeira linha** de `dados.txt`,
+incluindo a mudança de linha, e pare ali.
 
-Le em pedacos de 4 bytes: a linha e maior do que um pedaco.
+Lê em pedaços de 4 bytes: a linha é maior do que um pedaço.
 
 O corretor corre o programa com este `dados.txt` e com outro.
 """
@@ -345,28 +345,28 @@ int	main(void)
 """
 hints = [
   "Escreve byte a byte e para no primeiro `'\\n'`.",
-  "O `'\\n'` tambem se escreve, antes de parar.",
-  "O pedaco que traz o `'\\n'` traz tambem o inicio da linha seguinte — que nao se imprime.",
+  "O `'\\n'` também se escreve, antes de parar.",
+  "O pedaço que traz o `'\\n'` traz também o início da linha seguinte — que não se imprime.",
 ]
 explanation = """
 É meio `get_next_line`: parar no `'\\n'`. A outra metade — guardar o
-que sobrou do pedaco para a proxima chamada — e o que torna o projeto difícil, e
-e o exercicio seguinte.
+que sobrou do pedaço para a próxima chamada — é o que torna o projeto difícil, e
+é o exercício seguinte.
 
-Repara no que acontece aqui: o pedaco que contem o `'\\n'` contem tambem bytes
-**depois** dele. Este programa pode descartá-los, porque so quer uma linha. Uma
-funcao que tenha de devolver a linha seguinte na chamada seguinte nao pode — e e
-aí que entra a variavel `static`.
+Repara no que acontece aqui: o pedaço que contém o `'\\n'` contém também bytes
+**depois** dele. Este programa pode descartá-los, porque só quer uma linha. Uma
+função que tenha de devolver a linha seguinte na chamada seguinte não pode — e é
+aí que entra a variável `static`.
 
-O `close` antes do `return` no meio do ciclo e um habito que vale: sair de uma
-funcao com um descritor aberto e uma fuga tao real como a de memoria.
+O `close` antes do `return` no meio do ciclo é um hábito que vale: sair de uma
+função com um descritor aberto é uma fuga tão real como a de memória.
 """
 [exercise.given]
 "dados.txt" = """esta e a primeira linha
 esta e a segunda
 """
 [[exercise.case]]
-name = "so a primeira"
+name = "só a primeira"
 compare = ["stdout", "status"]
 
 [[exercise.case]]
@@ -389,14 +389,14 @@ Allowed functions: open, read, write, close
 --------------------------------------------------------------------------------
 
 Escreve um programa que copie `dados.txt` para `copia.txt` e depois imprima o
-conteudo de `copia.txt`.
+conteúdo de `copia.txt`.
 
-O ficheiro de destino e criado com permissoes `0644` e truncado se existir.
-Se `dados.txt` nao abrir, nao escreve nada e devolve 1.
+O ficheiro de destino é criado com permissões `0644` e truncado se existir.
+Se `dados.txt` não abrir, não escreve nada e devolve 1.
 
-O corretor ve o ecra e o ficheiro `copia.txt`, que tem de ficar igual a
-`dados.txt`, byte a byte. Corre tambem com outro `dados.txt`, numa pasta onde ja
-ha um `copia.txt` maior.
+O corretor vê o ecrã e o ficheiro `copia.txt`, que tem de ficar igual a
+`dados.txt`, byte a byte. Corre também com outro `dados.txt`, numa pasta onde já
+há um `copia.txt` maior.
 """
 solution = """
 #include <fcntl.h>
@@ -441,20 +441,20 @@ int	main(void)
 """
 hints = [
   "Para escrever: `O_WRONLY | O_CREAT | O_TRUNC` e o modo `0644`.",
-  "O `write` recebe o descritor do destino, nao o 1.",
+  "O `write` recebe o descritor do destino, não o 1.",
   "Se o segundo `open` falhar, fecha o primeiro antes de sair.",
 ]
 explanation = """
-O `write` ser o mesmo para o ecra e para um ficheiro — muda so o
-descritor — e o que faz Unix ser Unix. O `1` nao e especial: e um descritor que
-ja estava aberto.
+O `write` ser o mesmo para o ecrã e para um ficheiro — muda só o
+descritor — é o que faz Unix ser Unix. O `1` não é especial: é um descritor que
+já estava aberto.
 
-As tres flags do `open` para escrita sao cada uma uma decisao: `O_WRONLY`
-(so escrita), `O_CREAT` (cria se nao existir — e aí o modo `0644` conta),
+As três flags do `open` para escrita são cada uma uma decisão: `O_WRONLY`
+(só escrita), `O_CREAT` (cria se não existir — e aí o modo `0644` conta),
 `O_TRUNC` (esvazia o que lá estava). Trocar `O_TRUNC` por `O_APPEND`
 acrescenta ao fim.
 
-E o `close(origem)` no caminho de erro e a mesma disciplina do `free` antes de
+E o `close(origem)` no caminho de erro é a mesma disciplina do `free` antes de
 desistir: quem sai a meio arruma o que abriu.
 """
 [exercise.given]
@@ -468,7 +468,7 @@ permissions = true
 compare = ["stdout", "status"]
 
 [[exercise.case]]
-name = "outro ficheiro, por cima de uma copia antiga"
+name = "outro ficheiro, por cima de uma cópia antiga"
 files = { "dados.txt" = "curto,\tsem fim de linha", "copia.txt" = "uma copia antiga\ne bem mais comprida do que a nova\n" }
 creates = ["copia.txt"]
 
@@ -492,12 +492,12 @@ Expected files   : contador_static.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva quantas vezes foi chamada: 1 na primeira, 2 na
+Escreve uma função que devolva quantas vezes foi chamada: 1 na primeira, 2 na
 segunda, e assim por diante.
 
-Nao podes usar variaveis globais nem parametros.
+Não podes usar variáveis globais nem parâmetros.
 
-O prototipo e:
+O protótipo é:
 
     int	quantas_vezes(void);
 """
@@ -511,29 +511,29 @@ int	quantas_vezes(void)
 }
 """
 hints = [
-  "Uma variavel `static` dentro da funcao sobrevive entre chamadas.",
-  "Uma `static` sem valor inicial comeca a **zero** — ao contrario de uma local.",
-  "Tres linhas bastam.",
+  "Uma variável `static` dentro da função sobrevive entre chamadas.",
+  "Uma `static` sem valor inicial começa a **zero** — ao contrário de uma local.",
+  "Três linhas bastam.",
 ]
 explanation = """
-Duas propriedades de uma variavel `static` dentro de uma funcao, e
-as duas sao a razao de este exercicio existir:
+Duas propriedades de uma variável `static` dentro de uma função, e
+as duas são a razão de este exercício existir:
 
-**Dura o programa todo.** É criada uma vez, nao em cada chamada. É o unico
-mecanismo em C para uma funcao se lembrar de algo sem receber nem global.
+**Dura o programa todo.** É criada uma vez, não em cada chamada. É o único
+mecanismo em C para uma função se lembrar de algo sem receber nem global.
 
-**Comeca a zeros.** Ao contrario de uma local, que comeca com o que estava na
-stack. É garantido pela norma, e e por isso que `static int vezes;` sem `= 0`
-esta correcto.
+**Começa a zeros.** Ao contrário de uma local, que começa com o que estava na
+stack. É garantido pela norma, e é por isso que `static int vezes;` sem `= 0`
+está correto.
 
-O que ela **nao** e: visivel de fora. O `static` dentro de uma funcao fala do
-tempo de vida; o `static` antes de uma funcao ou de uma variavel global fala da
-visibilidade (so este ficheiro a ve). A mesma palavra, dois significados — uma
+O que ela **não** é: visível de fora. O `static` dentro de uma função fala do
+tempo de vida; o `static` antes de uma função ou de uma variável global fala da
+visibilidade (só este ficheiro a vê). A mesma palavra, dois significados — uma
 das esquisitices do C.
 
-E o preco: uma funcao com estado nao e segura com threads, e nao se pode
-reiniciar. O `get_next_line` paga esse preco e e por isso que o subject proíbe
-variaveis globais mas permite `static`.
+É o preço: uma função com estado não é segura com threads, e não se pode
+reiniciar. O `get_next_line` paga esse preço e é por isso que o subject proíbe
+variáveis globais mas permite `static`.
 """
 [exercise.given]
 "main.c" = """
@@ -568,10 +568,10 @@ Expected files   : id_unico.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve duas funcoes: uma que devolva um numero novo a cada chamada (comecando
+Escreve duas funções: uma que devolva um número novo a cada chamada (começando
 em 100) e outra que reinicie a contagem.
 
-Os prototipos sao:
+Os protótipos são:
 
     int		proximo_id(void);
     void	reinicia_ids(void);
@@ -598,27 +598,27 @@ void	reinicia_ids(void)
 }
 """
 hints = [
-  "Duas funcoes tem de partilhar o mesmo estado.",
-  "Uma funcao que devolva o **endereco** da `static` resolve isso.",
+  "Duas funções têm de partilhar o mesmo estado.",
+  "Uma função que devolva o **endereço** da `static` resolve isso.",
   "O `(*valor)++` devolve o valor antigo e incrementa.",
 ]
 explanation = """
-Duas funcoes a partilhar uma `static` e o problema que este
-exercicio levanta: uma `static` dentro de `proximo_id` nao e visivel dentro de
+Duas funções a partilhar uma `static` é o problema que este
+exercício levanta: uma `static` dentro de `proximo_id` não é visível dentro de
 `reinicia_ids`.
 
-Tres solucoes, e a escolha diz muito:
+Três soluções, e a escolha diz muito:
 
-**Uma funcao que devolve o endereco** (a desta resposta): o estado continua
-escondido e as duas funcoes falam com ele pela mesma porta.
-**Uma `static` ao nivel do ficheiro**: mais simples de ler, e e o que a maior
-parte do codigo faz. A Norma da 42 permite — o que ela proíbe sao **globais**
+**Uma função que devolve o endereço** (a desta resposta): o estado continua
+escondido e as duas funções falam com ele pela mesma porta.
+**Uma `static` ao nível do ficheiro**: mais simples de ler, e é o que a maior
+parte do código faz. A Norma da 42 permite — o que ela proíbe são **globais**
 (sem `static`).
-**Passar o estado por parametro**: a versao sem estado escondido, que e a melhor
-e que o enunciado aqui proíbe de proposito.
+**Passar o estado por parâmetro**: a versão sem estado escondido, que é a melhor
+e que o enunciado aqui proíbe de propósito.
 
-O `(*valor)++` com os parenteses e obrigatório: sem eles, `*valor++` incrementa
-o **ponteiro**, nao o valor.
+O `(*valor)++` com os parênteses é obrigatório: sem eles, `*valor++` incrementa
+o **ponteiro**, não o valor.
 """
 [exercise.given]
 "main.c" = """
@@ -656,11 +656,11 @@ Expected files   : lembra_ultimo.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva 1 se o caractere que recebe for **diferente** do
+Escreve uma função que devolva 1 se o caractere que recebe for **diferente** do
 que recebeu na chamada anterior, e 0 se for igual. Na primeira chamada devolve
 1.
 
-O prototipo e:
+O protótipo é:
 
     int	mudou(char c);
 """
@@ -683,22 +683,22 @@ int	mudou(char c)
 }
 """
 hints = [
-  "Precisas de duas `static`: o valor anterior e saber se ja houve chamada.",
+  "Precisas de duas `static`: o valor anterior e saber se já houve chamada.",
   "Sem a segunda, o caractere `'\\0'` na primeira chamada dava 0.",
-  "Actualiza o anterior em todos os caminhos que devolvem 1.",
+  "Atualiza o anterior em todos os caminhos que devolvem 1.",
 ]
 explanation = """
 A segunda `static` existe por um caso de fronteira: sem ela, o
-valor inicial de `anterior` e `'\\0'`, e `mudou('\\0')` na primeira chamada
+valor inicial de `anterior` é `'\\0'`, e `mudou('\\0')` na primeira chamada
 devolveria 0 — quando o enunciado diz 1.
 
-É o padrao «primeira vez» de qualquer funcao com estado, e aparece em sitios
-reais: um iterador que tem de saber se ja comecou, um cache que distingue «vazio»
+É o padrão «primeira vez» de qualquer função com estado, e aparece em sítios
+reais: um iterador que tem de saber se já começou, um cache que distingue «vazio»
 de «guardei um zero».
 
-A alternativa e um valor sentinela impossivel — mas num `char` todos os 256
-valores sao possiveis, por isso nao ha sentinela. É por isso que a bandeira
-separada e a solucao correcta aqui, e nao preguica.
+A alternativa é um valor sentinela impossível — mas num `char` todos os 256
+valores são possíveis, por isso não há sentinela. É por isso que a bandeira
+separada é a solução correta aqui, e não preguiça.
 """
 [exercise.given]
 "main.c" = """
@@ -718,7 +718,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "comecando no caractere nulo"
+name = "começando no caractere nulo"
 
 [[exercise]]
 id = "exame/018-parse_int"
@@ -735,14 +735,14 @@ Expected files   : parse_int.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que converta uma string num inteiro **e diga se conseguiu**:
-devolve 1 em caso de sucesso (e escreve o valor em `*fora`), 0 se a string nao
-for exactamente um numero.
+Escreve uma função que converta uma string num inteiro **e diga se conseguiu**:
+devolve 1 em caso de sucesso (e escreve o valor em `*fora`), 0 se a string não
+for exatamente um número.
 
-Aceita um `+` ou `-` opcional, depois pelo menos um digito, e mais nada. Nao
-precisas de detectar transbordo.
+Aceita um `+` ou `-` opcional, depois pelo menos um dígito, e mais nada. Não
+precisas de detetar transbordo.
 
-O prototipo e:
+O protótipo é:
 
     int	parse_int(const char *s, int *fora);
 """
@@ -777,23 +777,23 @@ int	parse_int(const char *s, int *fora)
 }
 """
 hints = [
-  "Conta os digitos: zero digitos e um erro.",
-  "No fim, `*s` tem de ser `'\\0'` — senao havia lixo depois do numero.",
+  "Conta os dígitos: zero dígitos é um erro.",
+  "No fim, `*s` tem de ser `'\\0'` — senão havia lixo depois do número.",
   "Devolve o sucesso; o valor vai pelo ponteiro.",
 ]
 explanation = """
-A diferenca entre isto e o `atoi` e o que torna o exercicio
-importante: o `atoi` **nao sabe falhar**. `atoi("abc")` devolve 0, e
-`atoi("0")` tambem — e quem chama nao consegue distinguir.
+A diferença entre isto e o `atoi` é o que torna o exercício
+importante: o `atoi` **não sabe falhar**. `atoi("abc")` devolve 0, e
+`atoi("0")` também — e quem chama não consegue distinguir.
 
-Por isso qualquer programa que receba numeros do utilizador — o `push_swap`, o
-`minitalk`, o `philosophers` — precisa desta versao. O subject do `push_swap`
-diz «Error» para entrada invalida, e isso exige saber que a entrada era
-invalida.
+Por isso qualquer programa que receba números do utilizador — o `push_swap`, o
+`minitalk`, o `philosophers` — precisa desta versão. O subject do `push_swap`
+diz «Error» para entrada inválida, e isso exige saber que a entrada era
+inválida.
 
-Duas verificacoes fazem a diferenca: **pelo menos um digito** (senao `"-"` e
-`""` passavam) e **nada depois** (senao `"12abc"` passava como 12). Esquecer a
-segunda e o erro mais comum, porque o ciclo acaba naturalmente no `'a'` e tudo
+Duas verificações fazem a diferença: **pelo menos um dígito** (senão `"-"` e
+`""` passavam) e **nada depois** (senão `"12abc"` passava como 12). Esquecer a
+segunda é o erro mais comum, porque o ciclo acaba naturalmente no `'a'` e tudo
 parece bem.
 """
 [exercise.given]
@@ -832,7 +832,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "numeros bons e maus"
+name = "números bons e maus"
 
 [[exercise]]
 id = "exame/018-parse_par"
@@ -850,18 +850,18 @@ Expected files   : parse_par.c
 Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que parta uma string da forma `chave=valor` em duas strings
+Escreve uma função que parta uma string da forma `chave=valor` em duas strings
 novas, e devolva 1 em caso de sucesso.
 
-Sem `=`, ou com a chave vazia, devolve 0 e nao aloca nada. O valor pode ser
-vazio. Se houver mais do que um `=`, o primeiro e que conta.
+Sem `=`, ou com a chave vazia, devolve 0 e não aloca nada. O valor pode ser
+vazio. Se houver mais do que um `=`, o primeiro é que conta.
 
-Se uma alocacao falhar, liberta o que ja criou e devolve 0.
+Se uma alocação falhar, liberta o que já criou e devolve 0.
 
-Memoria que fique por libertar conta como erro. O `main.c`
-liberta o que a tua funcao devolve.
+Memória que fique por libertar conta como erro. O `main.c`
+liberta o que a tua função devolve.
 
-O prototipo e:
+O protótipo é:
 
     int	parse_par(const char *s, char **chave, char **valor);
 """
@@ -916,20 +916,20 @@ int	parse_par(const char *s, char **chave, char **valor)
 hints = [
   "Encontra o primeiro `=` antes de alocar nada.",
   "A chave vai de 0 ao `=`; o valor do `=` + 1 ao fim.",
-  "Se a segunda alocacao falhar, liberta a primeira.",
+  "Se a segunda alocação falhar, liberta a primeira.",
 ]
 explanation = """
 É o parsing do `export` de um minishell e do ficheiro de
-configuracao de qualquer programa — e junta tudo o que o grupo ensinou:
+configuração de qualquer programa — e junta tudo o que o grupo ensinou:
 encontrar a fronteira, alocar o que cabe, e limpar quando se desiste.
 
 A ordem importa: **procurar primeiro, alocar depois**. Alocar e depois descobrir
-que nao havia `=` deixa memoria pendurada no caminho de erro.
+que não havia `=` deixa memória pendurada no caminho de erro.
 
-E as regras do enunciado nao sao arbitrarias: chave vazia (`=valor`) e invalida
-porque uma variavel sem nome nao existe; valor vazio (`chave=`) e valido porque
-e assim que se apaga uma variavel. O `export` do bash faz exactamente esta
-distincao.
+E as regras do enunciado não são arbitrárias: chave vazia (`=valor`) é inválida
+porque uma variável sem nome não existe; valor vazio (`chave=`) é válido porque
+é assim que se apaga uma variável. O `export` do bash faz exatamente esta
+distinção.
 """
 [exercise.given]
 "main.c" = """
@@ -1071,11 +1071,11 @@ Allowed functions: open, read, write, close
 --------------------------------------------------------------------------------
 
 Escreve um programa que imprima as linhas de `dados.txt` numeradas, uma por
-linha, no formato `N: conteudo` — **sem** alocar memoria e lendo em pedacos de
+linha, no formato `N: conteudo` — **sem** alocar memória e lendo em pedaços de
 4 bytes.
 
-A numeracao comeca em 1. Uma linha sem `'\\n'` no fim tambem conta, e
-imprime-se com a mudanca de linha que lhe falta.
+A numeração começa em 1. Uma linha sem `'\\n'` no fim também conta, e
+imprime-se com a mudança de linha que lhe falta.
 
 O corretor corre o programa com este `dados.txt` e com outro.
 """
@@ -1138,29 +1138,29 @@ int	main(void)
 }
 """
 hints = [
-  "Precisas de saber se ja comecaste a escrever a linha actual.",
+  "Precisas de saber se já começaste a escrever a linha atual.",
   "O prefixo escreve-se **antes** do primeiro caractere de cada linha.",
-  "No fim, se a ultima linha nao acabou em `'\\n'`, acrescenta-a.",
+  "No fim, se a última linha não acabou em `'\\n'`, acrescenta-a.",
 ]
 explanation = """
-O estado que atravessa as leituras e o ponto: o pedaco de 4 bytes
-nao sabe se esta no meio de uma linha. A bandeira `comecou` carrega essa
-informacao de um pedaco para o seguinte.
+O estado que atravessa as leituras é o ponto: o pedaço de 4 bytes
+não sabe se está no meio de uma linha. A bandeira `comecou` carrega essa
+informação de um pedaço para o seguinte.
 
-É o mesmo problema do `get_next_line`, com uma diferenca que o torna mais
-facil: aqui escreve-se a medida que se le, e por isso nao e preciso **guardar**
+É o mesmo problema do `get_next_line`, com uma diferença que o torna mais
+fácil: aqui escreve-se à medida que se lê, e por isso não é preciso **guardar**
 os bytes. O `get_next_line` tem de os guardar, porque devolve a linha de uma
-vez — e e isso que obriga a `static` com memoria alocada.
+vez — e é isso que obriga a `static` com memória alocada.
 
-O tratamento do fim sem `'\\n'` e a parte que se esquece sempre, e e um caso que
-a moulinette do `get_next_line` testa com um ficheiro feito de proposito.
+O tratamento do fim sem `'\\n'` é a parte que se esquece sempre, e é um caso que
+a moulinette do `get_next_line` testa com um ficheiro feito de propósito.
 """
 [exercise.given]
 "dados.txt" = """primeira
 segunda linha mais comprida
 sem newline no fim"""
 [[exercise.case]]
-name = "tres linhas, a ultima sem newline"
+name = "três linhas, a última sem newline"
 compare = ["stdout", "status"]
 
 [[exercise.case]]
@@ -1182,11 +1182,11 @@ Expected files   : conta_palavras_fd.c
 Allowed functions: open, read, write, close
 --------------------------------------------------------------------------------
 
-Escreve um programa que conte as palavras de `dados.txt` e imprima o numero,
-seguido de uma mudanca de linha. Uma palavra e uma sequencia de caracteres que
-nao sejam espacos, tabulacoes nem mudancas de linha.
+Escreve um programa que conte as palavras de `dados.txt` e imprima o número,
+seguido de uma mudança de linha. Uma palavra é uma sequência de caracteres que
+não sejam espaços, tabulações nem mudanças de linha.
 
-Le em pedacos de 4 bytes: uma palavra pode ficar partida entre dois pedacos.
+Lê em pedaços de 4 bytes: uma palavra pode ficar partida entre dois pedaços.
 
 O corretor corre o programa com este `dados.txt` e com outro.
 """
@@ -1249,22 +1249,22 @@ int	main(void)
 }
 """
 hints = [
-  "Uma bandeira `dentro` diz se estas no meio de uma palavra.",
-  "Conta quando **entras** numa palavra, nao quando sais.",
-  "A bandeira sobrevive entre pedacos — e por isso uma palavra partida conta uma vez.",
+  "Uma bandeira `dentro` diz se estás no meio de uma palavra.",
+  "Conta quando **entras** numa palavra, não quando sais.",
+  "A bandeira sobrevive entre pedaços — e por isso uma palavra partida conta uma vez.",
 ]
 explanation = """
-O `wc -w` a serio, e a razao de a bandeira estar fora dos dois
-ciclos: uma palavra cortada ao meio por uma leitura e **uma** palavra, e so a
+O `wc -w` a sério, e a razão de a bandeira estar fora dos dois
+ciclos: uma palavra cortada ao meio por uma leitura é **uma** palavra, e só a
 bandeira sabe disso.
 
-Contar as transicoes (de branco para nao-branco) em vez de contar separadores e
-o que faz isto funcionar com espacos repetidos, com brancos no inicio e com
+Contar as transições (de branco para não-branco) em vez de contar separadores é
+o que faz isto funcionar com espaços repetidos, com brancos no início e com
 qualquer tamanho de buffer.
 
-Com `buf[4]` e um ficheiro de dezenas de bytes, qualquer solucao que decida por
-pedaco — e nao por fluxo — conta mal. E e por isso que o enunciado fixa o
-tamanho do pedaco: para a solucao errada falhar.
+Com `buf[4]` e um ficheiro de dezenas de bytes, qualquer solução que decida por
+pedaço — e não por fluxo — conta mal. E é por isso que o enunciado fixa o
+tamanho do pedaço: para a solução errada falhar.
 """
 [exercise.given]
 "dados.txt" = """uma palavra   e   outras

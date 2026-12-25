@@ -31,7 +31,7 @@ A combinação do dia a dia:
     grep -rn TODO .
 
 procura em tudo a partir daqui e mostra ficheiro e linha, para poderes saltar
-directamente para lá.
+diretamente para lá.
 
 ## Expressões regulares, o mínimo
 

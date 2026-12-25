@@ -48,7 +48,7 @@ Um `.a` é só um contentor de `.o`. Vês o conteúdo com `ar -t` e os símbolos
 |---|---|
 | compila com as flags certas | `-Wall -Wextra -Werror` presentes |
 | não faz relink | `make && make` — a segunda vez não faz nada |
-| `clean` apaga os objectos | `make clean && ls *.o` não dá nada |
+| `clean` apaga os objetos | `make clean && ls *.o` não dá nada |
 | `fclean` limpa tudo | `make && make fclean && git status` limpo |
 | `re` funciona | reconstrói do zero |
 | `.PHONY` declarado | `all clean fclean re` e `bonus` se houver |
@@ -62,7 +62,7 @@ Se isto passa, o Makefile não vai ser problema na defesa.
 **1. O nome do alvo não é o ficheiro que a receita cria.** Usa sempre `-o $@`.
 
 **2. Uma dependência que é refeita sempre.** Um alvo `.PHONY` como dependência
-de um ficheiro: um phony nunca está actualizado, logo o ficheiro também não.
+de um ficheiro: um phony nunca está atualizado, logo o ficheiro também não.
 
 **3. Uma pasta como dependência.** A data de uma pasta muda sempre que algo é
 escrito lá dentro. Usa o `|` para a tornar dependência só de ordem.
@@ -88,8 +88,8 @@ testes.
 
 ## Quando a receita falha
 
-O make pára na primeira receita que falha e sai com código diferente de zero. Os
-objectos já construídos ficam — o build fica a meio, e correr `make` outra vez
+O make para na primeira receita que falha e sai com código diferente de zero. Os
+objetos já construídos ficam — o build fica a meio, e correr `make` outra vez
 continua de onde parou.
 
 Isso significa que a presença de alguns `.o` não quer dizer que o build tenha

@@ -25,14 +25,14 @@ Expected files   : parse_int_seguro.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que converta uma string num `int` e diga se conseguiu:
-devolve 1 e escreve o valor em `*fora`, ou devolve 0 e nao toca em `*fora`.
+Escreve uma função que converta uma string num `int` e diga se conseguiu:
+devolve 1 e escreve o valor em `*fora`, ou devolve 0 e não toca em `*fora`.
 
-A string e valida se tiver um `+` ou `-` opcional, pelo menos um digito, e
-mais nada — **e se o numero couber num `int`**. `2147483648` e invalido;
-`-2147483648` e valido.
+A string é válida se tiver um `+` ou `-` opcional, pelo menos um dígito, e
+mais nada — **e se o número couber num `int`**. `2147483648` é inválido;
+`-2147483648` é válido.
 
-O prototipo e:
+O protótipo é:
 
     int	parse_int_seguro(const char *s, int *fora);
 """
@@ -68,24 +68,24 @@ int	parse_int_seguro(const char *s, int *fora)
 }
 """
 hints = [
-  "Acumula num `long`: cabe la qualquer `int` vezes 10 mais 9.",
-  "Testa o limite **dentro** do ciclo, a cada digito: um numero com 30 digitos transborda ate o `long`.",
-  "O sinal entra na comparacao: o limite negativo e um a mais do que o positivo.",
+  "Acumula num `long`: cabe lá qualquer `int` vezes 10 mais 9.",
+  "Testa o limite **dentro** do ciclo, a cada dígito: um número com 30 dígitos transborda até o `long`.",
+  "O sinal entra na comparação: o limite negativo é um a mais do que o positivo.",
 ]
 explanation = """
-O `atoi` devolve lixo para `2147483648` — e o comportamento nem sequer esta
-definido. No push_swap, o subject pede **Error** para um argumento que nao cabe
-num `int`, e e a primeira coisa que um avaliador experimenta.
+O `atoi` devolve lixo para `2147483648` — e o comportamento nem sequer está
+definido. No push_swap, o subject pede **Error** para um argumento que não cabe
+num `int`, e é a primeira coisa que um avaliador experimenta.
 
-Duas decisoes que este exercicio prende:
+Duas decisões que este exercício prende:
 
-**O teste a cada digito.** Testar so no fim nao chega: com digitos suficientes
-o proprio `long` transborda e o valor da a volta. Parar no primeiro digito que
+**O teste a cada dígito.** Testar só no fim não chega: com dígitos suficientes
+o próprio `long` transborda e o valor dá a volta. Parar no primeiro dígito que
 passa o limite resolve qualquer comprimento.
 
 **A assimetria do complemento para dois.** O `int` vai de -2147483648 a
-2147483647. Comparar o valor com sinal (`sinal * valor`) aceita o minimo e
-recusa o maximo mais um, sem casos especiais.
+2147483647. Comparar o valor com sinal (`sinal * valor`) aceita o mínimo e
+recusa o máximo mais um, sem casos especiais.
 """
 [exercise.given]
 "main.c" = """
@@ -142,13 +142,13 @@ Expected files   : soma_segura.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que some dois `int` **sem transbordar**: se a soma couber
-num `int`, escreve-a em `*r` e devolve 1; se nao couber, devolve 0 e nao toca
+Escreve uma função que some dois `int` **sem transbordar**: se a soma couber
+num `int`, escreve-a em `*r` e devolve 1; se não couber, devolve 0 e não toca
 em `*r`.
 
-Nao podes calcular `a + b` antes de saber que cabe, nem usar um tipo maior.
+Não podes calcular `a + b` antes de saber que cabe, nem usar um tipo maior.
 
-O prototipo e:
+O protótipo é:
 
     int	soma_segura(int a, int b, int *r);
 """
@@ -166,22 +166,22 @@ int	soma_segura(int a, int b, int *r)
 }
 """
 hints = [
-  "`a + b > INT_MAX` nunca e verdade: a soma ja transbordou quando se compara.",
-  "Passa o `b` para o outro lado: `a > INT_MAX - b`, que nao transborda quando `b` e positivo.",
-  "Com `b` negativo, o limite e o `INT_MIN`.",
+  "`a + b > INT_MAX` nunca é verdade: a soma já transbordou quando se compara.",
+  "Passa o `b` para o outro lado: `a > INT_MAX - b`, que não transborda quando `b` é positivo.",
+  "Com `b` negativo, o limite é o `INT_MIN`.",
 ]
 explanation = """
-`if (a + b > INT_MAX)` e o teste que toda a gente escreve primeiro, e nunca
-funciona: um `int` nunca e maior do que `INT_MAX`. Pior, o transbordo de um
-inteiro com sinal e **comportamento indefinido** em C — o compilador pode
-assumir que nao acontece e apagar o teste inteiro.
+`if (a + b > INT_MAX)` é o teste que toda a gente escreve primeiro, e nunca
+funciona: um `int` nunca é maior do que `INT_MAX`. Pior, o transbordo de um
+inteiro com sinal é **comportamento indefinido** em C — o compilador pode
+assumir que não acontece e apagar o teste inteiro.
 
-A forma correcta reescreve a condicao para que **nenhuma conta transborde**:
-`INT_MAX - b` com `b` positivo esta sempre dentro do `int`, e o mesmo vale para
+A forma correta reescreve a condição para que **nenhuma conta transborde**:
+`INT_MAX - b` com `b` positivo está sempre dentro do `int`, e o mesmo vale para
 `INT_MIN - b` com `b` negativo.
 
-O sanitizer deste exercicio corre com `-fsanitize=undefined`: uma soma que
-transborde e apanhada mesmo que o output esteja certo.
+O sanitizer deste exercício corre com `-fsanitize=undefined`: uma soma que
+transborde é apanhada mesmo que o output esteja certo.
 """
 [exercise.given]
 "main.c" = """
@@ -234,12 +234,12 @@ Expected files   : mul_cabe.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que diga se `a * b` cabe num `size_t`: devolve 1 se couber,
+Escreve uma função que diga se `a * b` cabe num `size_t`: devolve 1 se couber,
 0 se o produto transbordar.
 
-E o teste que o `calloc` tem de fazer antes de alocar `count * size` bytes.
+É o teste que o `calloc` tem de fazer antes de alocar `count * size` bytes.
 
-O prototipo e:
+O protótipo é:
 
     int	mul_cabe(size_t a, size_t b);
 """
@@ -255,21 +255,21 @@ int	mul_cabe(size_t a, size_t b)
 }
 """
 hints = [
-  "Um `size_t` nao tem sinal: o produto que transborda da a volta e fica **pequeno**.",
+  "Um `size_t` não tem sinal: o produto que transborda dá a volta e fica **pequeno**.",
   "Divide em vez de multiplicar: `a <= SIZE_MAX / b`.",
-  "Cuidado com o `b == 0` antes da divisao.",
+  "Cuidado com o `b == 0` antes da divisão.",
 ]
 explanation = """
 `calloc(count, size)` que faz `malloc(count * size)` sem verificar tem um bug
-de seguranca classico: com `count` e `size` grandes, o produto da a volta e
+de segurança clássico: com `count` e `size` grandes, o produto dá a volta e
 fica pequeno, o `malloc` aloca 16 bytes, e o programa escreve como se tivesse
-gigabytes. E a origem de varias falhas reais em bibliotecas de imagens.
+gigabytes. É a origem de várias falhas reais em bibliotecas de imagens.
 
-O transbordo de um tipo **sem** sinal esta definido (da a volta), por isso o
-compilador nao o apaga — mas tambem nao avisa. A divisao e a forma de perguntar
+O transbordo de um tipo **sem** sinal está definido (dá a volta), por isso o
+compilador não o apaga — mas também não avisa. A divisão é a forma de perguntar
 «cabe?» sem fazer a conta que transborda.
 
-`SIZE_MAX` esta em `<stdint.h>`.
+`SIZE_MAX` está em `<stdint.h>`.
 """
 [exercise.given]
 "main.c" = """
@@ -296,7 +296,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "produtos que cabem e que nao"
+name = "produtos que cabem e que não"
 compare = ["stdout", "status"]
 
 [[exercise]]
@@ -315,12 +315,12 @@ Expected files   : media_segura.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva a media de dois `int`, como se a conta fosse
-feita sem limites, arredondada para zero (como a divisao inteira do C).
+Escreve uma função que devolva a média de dois `int`, como se a conta fosse
+feita sem limites, arredondada para zero (como a divisão inteira do C).
 
-`media_segura(INT_MAX, INT_MAX)` e `INT_MAX`; `media_segura(-3, 0)` e `-1`.
+`media_segura(INT_MAX, INT_MAX)` é `INT_MAX`; `media_segura(-3, 0)` é `-1`.
 
-O prototipo e:
+O protótipo é:
 
     int	media_segura(int a, int b);
 """
@@ -333,19 +333,19 @@ int	media_segura(int a, int b)
 hints = [
   "`(a + b) / 2` transborda antes de dividir.",
   "Faz a soma num tipo maior: `(long long)a + b`.",
-  "O resultado cabe sempre num `int`: a media esta entre os dois.",
+  "O resultado cabe sempre num `int`: a média está entre os dois.",
 ]
 explanation = """
-`(a + b) / 2` e o bug mais famoso da pesquisa binaria: esteve na biblioteca do
-Java durante nove anos, e so apareceu quando os arrays passaram dos mil milhoes
+`(a + b) / 2` é o bug mais famoso da pesquisa binária: esteve na biblioteca do
+Java durante nove anos, e só apareceu quando os arrays passaram dos mil milhões
 de elementos.
 
-Ha duas saidas:
+Há duas saídas:
 
-- **um tipo maior** para a soma, como aqui: simples e exacto;
-- **`a + (b - a) / 2`**, que funciona quando os dois tem o mesmo sinal (indices
+- **um tipo maior** para a soma, como aqui: simples e exato;
+- **`a + (b - a) / 2`**, que funciona quando os dois têm o mesmo sinal (índices
   de um array) mas **transborda** com sinais opostos — `b - a` com
-  `INT_MAX` e `INT_MIN` nao cabe.
+  `INT_MAX` e `INT_MIN` não cabe.
 
 O main dado testa os dois casos, e o sanitizer de comportamento indefinido
 apanha a conta que transborda.
@@ -390,10 +390,10 @@ Expected files   : abs_sem_sinal.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva o valor absoluto de um `int` como
-`unsigned int` — **incluindo** o de `INT_MIN`, que nao cabe num `int`.
+Escreve uma função que devolva o valor absoluto de um `int` como
+`unsigned int` — **incluindo** o de `INT_MIN`, que não cabe num `int`.
 
-O prototipo e:
+O protótipo é:
 
     unsigned int	abs_sem_sinal(int n);
 """
@@ -406,21 +406,21 @@ unsigned int	abs_sem_sinal(int n)
 }
 """
 hints = [
-  "`-n` com `n == INT_MIN` transborda: o positivo nao existe num `int`.",
-  "Converte primeiro para `unsigned int`, e so depois troca o sinal.",
-  "Num tipo sem sinal, `0u - x` e definido.",
+  "`-n` com `n == INT_MIN` transborda: o positivo não existe num `int`.",
+  "Converte primeiro para `unsigned int`, e só depois troca o sinal.",
+  "Num tipo sem sinal, `0u - x` é definido.",
 ]
 explanation = """
-O `ft_putnbr` e o `ft_itoa` tem sempre o mesmo caso especial: `-2147483648`.
-A razao e que `-INT_MIN` nao cabe num `int`, e o `abs` da biblioteca devolve...
+O `ft_putnbr` e o `ft_itoa` têm sempre o mesmo caso especial: `-2147483648`.
+A razão é que `-INT_MIN` não cabe num `int`, e o `abs` da biblioteca devolve...
 `INT_MIN`, negativo.
 
-A saida limpa e mudar de tipo **antes** de mudar o sinal. A conversao de um
-`int` negativo para `unsigned int` esta definida (da `n + 2^32`), e a
-subtraccao sem sinal tambem. `0u - (unsigned int)INT_MIN` da exactamente
+A saída limpa é mudar de tipo **antes** de mudar o sinal. A conversão de um
+`int` negativo para `unsigned int` está definida (dá `n + 2^32`), e a
+subtração sem sinal também. `0u - (unsigned int)INT_MIN` dá exatamente
 2147483648.
 
-Com esta funcao, o `ft_putnbr` deixa de ter um caso especial.
+Com esta função, o `ft_putnbr` deixa de ter um caso especial.
 """
 [exercise.given]
 "main.c" = """
@@ -460,15 +460,15 @@ Expected files   : ft_strlcpy.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Reproduz o comportamento da funcao `strlcpy` (BSD).
+Reproduz o comportamento da função `strlcpy` (BSD).
 
-Copia `src` para `dst`, escrevendo **no maximo** `size` bytes contando com o
+Copia `src` para `dst`, escrevendo **no máximo** `size` bytes contando com o
 terminador, e termina sempre `dst` com `'\\0'` se `size` for maior que 0. Com
-`size` igual a 0, nao escreve nada.
+`size` igual a 0, não escreve nada.
 
-Devolve o comprimento de `src`: se for `>= size`, a copia foi cortada.
+Devolve o comprimento de `src`: se for `>= size`, a cópia foi cortada.
 
-O prototipo e:
+O protótipo é:
 
     size_t	ft_strlcpy(char *dst, const char *src, size_t size);
 """
@@ -497,20 +497,20 @@ size_t	ft_strlcpy(char *dst, const char *src, size_t size)
 """
 hints = [
   "Cabem `size - 1` caracteres e o terminador.",
-  "Com `size == 0`, `size - 1` da a volta para um numero enorme: trata-o antes.",
-  "Devolve o comprimento de `src` inteiro, nao o que copiaste.",
+  "Com `size == 0`, `size - 1` dá a volta para um número enorme: trata-o antes.",
+  "Devolve o comprimento de `src` inteiro, não o que copiaste.",
 ]
 explanation = """
-O `strcpy` nao sabe o tamanho do destino, e o `strncpy` sabe mas nao termina a
-string quando corta — dois buffers overflow a espera de acontecer. O `strlcpy`
+O `strcpy` não sabe o tamanho do destino, e o `strncpy` sabe mas não termina a
+string quando corta — dois buffers overflow à espera de acontecer. O `strlcpy`
 foi desenhado no OpenBSD para fechar os dois: corta, termina sempre, e diz se
 cortou.
 
-O valor de retorno e o que o torna util: `if (ft_strlcpy(d, s, n) >= n)` e o
-teste de «nao coube». E o `size == 0` e o caso que apanha toda a gente,
-porque `size - 1` num `size_t` e `SIZE_MAX`.
+O valor de retorno é o que o torna útil: `if (ft_strlcpy(d, s, n) >= n)` é o
+teste de «não coube». E o `size == 0` é o caso que apanha toda a gente,
+porque `size - 1` num `size_t` é `SIZE_MAX`.
 
-E uma das funcoes do libft: este exercicio e o treino para a defesa.
+É uma das funções do libft: este exercício é o treino para a defesa.
 """
 [exercise.given]
 "main.c" = """
@@ -557,16 +557,16 @@ Expected files   : ft_strlcat.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Reproduz o comportamento da funcao `strlcat` (BSD).
+Reproduz o comportamento da função `strlcat` (BSD).
 
 Acrescenta `src` ao fim de `dst`, num buffer de `size` bytes no total, e
-termina sempre com `'\\0'` se houver espaco para isso.
+termina sempre com `'\\0'` se houver espaço para isso.
 
-Devolve o comprimento inicial de `dst` mais o de `src`. Se `dst` nao tiver um
+Devolve o comprimento inicial de `dst` mais o de `src`. Se `dst` não tiver um
 `'\\0'` nos primeiros `size` bytes, o comprimento de `dst` conta como `size` e
 nada se escreve.
 
-O prototipo e:
+O protótipo é:
 
     size_t	ft_strlcat(char *dst, const char *src, size_t size);
 """
@@ -598,19 +598,19 @@ size_t	ft_strlcat(char *dst, const char *src, size_t size)
 }
 """
 hints = [
-  "Mede o `dst` sem passar de `size`: pode nao ter terminador dentro do buffer.",
-  "Se `dst` ja ocupa o buffer todo, devolve `size + strlen(src)` e nao escreve nada.",
+  "Mede o `dst` sem passar de `size`: pode não ter terminador dentro do buffer.",
+  "Se `dst` já ocupa o buffer todo, devolve `size + strlen(src)` e não escreve nada.",
   "Copia enquanto `dlen + i < size - 1`.",
 ]
 explanation = """
-O `strlcat` tem o valor de retorno mais estranho do libft, e a razao e a mesma
+O `strlcat` tem o valor de retorno mais estranho do libft, e a razão é a mesma
 do `strlcpy`: devolver o tamanho que a string **teria**, para o teste
 `>= size` dizer se cortou.
 
 O caso que a moulinette testa e que quase toda a gente falha: `size` menor do
-que o comprimento actual de `dst`. Ai o `dst` nao e tocado, e o retorno e
-`size + strlen(src)` — nao `strlen(dst) + strlen(src)`. Medir o `dst` com um
-`strlen` normal tambem le para alem do buffer quando nao ha terminador, e o
+que o comprimento atual de `dst`. Aí o `dst` não é tocado, e o retorno é
+`size + strlen(src)` — não `strlen(dst) + strlen(src)`. Medir o `dst` com um
+`strlen` normal também lê para além do buffer quando não há terminador, e o
 sanitizer apanha.
 """
 [exercise.given]
@@ -663,12 +663,12 @@ Expected files   : ft_strnlen.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva o comprimento de `s`, mas **sem ler mais de
-`max` bytes**: se nao houver um `'\\0'` nos primeiros `max`, devolve `max`.
+Escreve uma função que devolva o comprimento de `s`, mas **sem ler mais de
+`max` bytes**: se não houver um `'\\0'` nos primeiros `max`, devolve `max`.
 
-O buffer pode nao ter terminador: ler o byte `max` e um erro.
+O buffer pode não ter terminador: ler o byte `max` é um erro.
 
-O prototipo e:
+O protótipo é:
 
     size_t	ft_strnlen(const char *s, size_t max);
 """
@@ -686,18 +686,18 @@ size_t	ft_strnlen(const char *s, size_t max)
 }
 """
 hints = [
-  "A ordem da condicao importa: `i < max` **antes** de `s[i]`.",
-  "O `&&` para no primeiro falso: `s[max]` nunca e lido.",
+  "A ordem da condição importa: `i < max` **antes** de `s[i]`.",
+  "O `&&` para no primeiro falso: `s[max]` nunca é lido.",
 ]
 explanation = """
-`while (s[i] && i < max)` e `while (i < max && s[i])` parecem iguais e nao sao.
-A primeira le `s[max]` antes de ver que ja chegou ao limite — um byte fora do
+`while (s[i] && i < max)` e `while (i < max && s[i])` parecem iguais e não são.
+A primeira lê `s[max]` antes de ver que já chegou ao limite — um byte fora do
 buffer. Na maior parte das vezes esse byte existe e o programa funciona; o
 sanitizer apanha-o sempre.
 
 O `&&` do C avalia da esquerda para a direita e para no primeiro falso: pondo
-o teste do limite primeiro, a leitura so acontece quando e segura. E o mesmo
-padrao de `if (ptr && ptr->campo)`.
+o teste do limite primeiro, a leitura só acontece quando é segura. É o mesmo
+padrão de `if (ptr && ptr->campo)`.
 """
 [exercise.given]
 "main.c" = """
@@ -740,13 +740,13 @@ Expected files   : ft_memmove.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Reproduz o comportamento da funcao `memmove`.
+Reproduz o comportamento da função `memmove`.
 
 Copia `n` bytes de `src` para `dst`, **mesmo que as duas zonas se
-sobreponham**: o resultado e o de copiar primeiro para um sitio a parte.
+sobreponham**: o resultado é o de copiar primeiro para um sítio à parte.
 Devolve `dst`.
 
-O prototipo e:
+O protótipo é:
 
     void	*ft_memmove(void *dst, const void *src, size_t n);
 """
@@ -776,22 +776,22 @@ void	*ft_memmove(void *dst, const void *src, size_t n)
 }
 """
 hints = [
-  "Copiar da frente para tras estraga a origem quando o destino esta a frente dela.",
-  "Se `dst` esta depois de `src`, copia de tras para a frente.",
-  "Trabalha com `unsigned char *`: um `void *` nao se desreferencia.",
+  "Copiar da frente para trás estraga a origem quando o destino está à frente dela.",
+  "Se `dst` está depois de `src`, copia de trás para a frente.",
+  "Trabalha com `unsigned char *`: um `void *` não se desreferencia.",
 ]
 explanation = """
-O `memcpy` copia da frente para tras e assume que as zonas nao se tocam. Com
-`dst` dentro de `src` e a frente, cada byte copiado escreve por cima de um que
-ainda falta ler, e o resultado repete o inicio: `"12345"` copiado duas casas
-para a frente da `"121212..."`.
+O `memcpy` copia da frente para trás e assume que as zonas não se tocam. Com
+`dst` dentro de `src` e à frente, cada byte copiado escreve por cima de um que
+ainda falta ler, e o resultado repete o início: `"12345"` copiado duas casas
+para a frente dá `"121212..."`.
 
-O `memmove` resolve escolhendo o sentido: se o destino esta **antes** da
-origem, da frente para tras e seguro; se esta **depois**, de tras para a
-frente. Nao precisa de buffer auxiliar.
+O `memmove` resolve escolhendo o sentido: se o destino está **antes** da
+origem, da frente para trás é seguro; se está **depois**, de trás para a
+frente. Não precisa de buffer auxiliar.
 
-E uma das funcoes do libft que mais falha na moulinette, quase sempre no
-sentido de tras para a frente.
+É uma das funções do libft que mais falha na moulinette, quase sempre no
+sentido de trás para a frente.
 """
 [exercise.given]
 "main.c" = """
@@ -820,7 +820,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "para a frente e para tras"
+name = "para a frente e para trás"
 compare = ["stdout", "status"]
 
 [[exercise]]
@@ -839,13 +839,13 @@ Expected files   : itoa_buf.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que escreva `n` em decimal no buffer `buf`, de `size` bytes,
-terminado com `'\\0'`, **so se couber**.
+Escreve uma função que escreva `n` em decimal no buffer `buf`, de `size` bytes,
+terminado com `'\\0'`, **só se couber**.
 
-Se couber, devolve o numero de caracteres escritos (sem o terminador). Se nao
+Se couber, devolve o número de caracteres escritos (sem o terminador). Se não
 couber, devolve -1, e se `size` for maior que 0 deixa `buf` vazio (`""`).
 
-O prototipo e:
+O protótipo é:
 
     int	itoa_buf(int n, char *buf, size_t size);
 """
@@ -889,17 +889,17 @@ int	itoa_buf(int n, char *buf, size_t size)
 }
 """
 hints = [
-  "Conta os digitos **antes** de escrever: so assim sabes se cabe.",
+  "Conta os dígitos **antes** de escrever: só assim sabes se cabe.",
   "O sinal ocupa um lugar, e o terminador outro.",
   "Para o `INT_MIN`, trabalha num `unsigned int`.",
 ]
 explanation = """
 O `ft_itoa` do libft aloca o tamanho certo, e por isso nunca transborda. Quando
-o buffer e de quem chama — uma linha de log, um campo de tamanho fixo —
-escrever primeiro e verificar depois ja e tarde.
+o buffer é de quem chama — uma linha de log, um campo de tamanho fixo —
+escrever primeiro e verificar depois já é tarde.
 
-Este exercicio junta tres coisas do grupo: contar antes de escrever, o
-`INT_MIN` em sem sinal, e uma resposta que diz se correu bem. E o desenho do
+Este exercício junta três coisas do grupo: contar antes de escrever, o
+`INT_MIN` em sem sinal, e uma resposta que diz se correu bem. É o desenho do
 `snprintf`, que devolve o tamanho que precisava.
 """
 [exercise.given]
@@ -935,7 +935,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "cabe ou nao cabe"
+name = "cabe ou não cabe"
 compare = ["stdout", "status"]
 
 [[exercise]]
@@ -953,11 +953,11 @@ Expected files   : obtem.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que leia `tab[i]` **so se o indice for valido**: se `tab`
-nao for `NULL` e `i` estiver entre 0 e `tamanho - 1`, escreve o valor em
-`*fora` e devolve 1. Senao, devolve 0 e nao toca em `*fora`.
+Escreve uma função que leia `tab[i]` **só se o índice for válido**: se `tab`
+não for `NULL` e `i` estiver entre 0 e `tamanho - 1`, escreve o valor em
+`*fora` e devolve 1. Senão, devolve 0 e não toca em `*fora`.
 
-O prototipo e:
+O protótipo é:
 
     int	obtem(const int *tab, size_t tamanho, long i, int *fora);
 """
@@ -973,17 +973,17 @@ int	obtem(const int *tab, size_t tamanho, long i, int *fora)
 }
 """
 hints = [
-  "Tres coisas a recusar: `NULL`, negativo, e `>= tamanho`.",
-  "Testa o negativo antes de converter para `size_t`: `-1` vira um numero enorme.",
+  "Três coisas a recusar: `NULL`, negativo, e `>= tamanho`.",
+  "Testa o negativo antes de converter para `size_t`: `-1` vira um número enorme.",
 ]
 explanation = """
-O C nao verifica indices: `tab[3]` num array de 3 le o que estiver a seguir na
-memoria, e `tab[-1]` o que estiver antes. Quem verifica e o programa, e a
-verificacao tem uma armadilha: comparar um `long` negativo com um `size_t`
-converte-o para sem sinal, e `-1` passa a ser `SIZE_MAX` — que por acaso e
-recusado, mas por sorte, nao por desenho.
+O C não verifica índices: `tab[3]` num array de 3 lê o que estiver a seguir na
+memória, e `tab[-1]` o que estiver antes. Quem verifica é o programa, e a
+verificação tem uma armadilha: comparar um `long` negativo com um `size_t`
+converte-o para sem sinal, e `-1` passa a ser `SIZE_MAX` — que por acaso é
+recusado, mas por sorte, não por desenho.
 
-Testar `i < 0` primeiro torna a conversao segura, e a intencao clara.
+Testar `i < 0` primeiro torna a conversão segura, e a intenção clara.
 """
 [exercise.given]
 "main.c" = """
@@ -1038,15 +1038,15 @@ Allowed functions: write
 --------------------------------------------------------------------------------
 
 Escreve um programa que valide os seus argumentos como o push_swap: cada um
-tem de ser um `int` (um `+` ou `-` opcional, digitos, e caber num `int`), e
-nao pode haver dois com o mesmo valor.
+tem de ser um `int` (um `+` ou `-` opcional, dígitos, e caber num `int`), e
+não pode haver dois com o mesmo valor.
 
-- Se todos forem validos, escreve `OK` e uma quebra de linha.
-- Se algum nao for, escreve `Error` e uma quebra de linha **no stderr**, e
+- Se todos forem válidos, escreve `OK` e uma quebra de linha.
+- Se algum não for, escreve `Error` e uma quebra de linha **no stderr**, e
   devolve 1.
-- Sem argumentos, nao escreve nada e devolve 0.
+- Sem argumentos, não escreve nada e devolve 0.
 
-`+1` e `1` tem o mesmo valor; `-0` e `0` tambem.
+`+1` e `1` têm o mesmo valor; `-0` e `0` também.
 """
 solution = """
 #include <limits.h>
@@ -1115,23 +1115,23 @@ int	main(int argc, char **argv)
 """
 hints = [
   "Reaproveita o `parse_int_seguro` deste grupo.",
-  "Compara **valores**, nao strings: `+1` e `1` sao repetidos.",
+  "Compara **valores**, não strings: `+1` e `1` são repetidos.",
   "O `Error` vai para o descritor 2.",
 ]
 explanation = """
-E o parsing do push_swap sozinho, sem as pilhas. O subject pede `Error` para
-tres coisas, e os avaliadores testam as tres:
+É o parsing do push_swap sozinho, sem as pilhas. O subject pede `Error` para
+três coisas, e os avaliadores testam as três:
 
-- **nao e um numero**: `12a`, `-`, uma string vazia;
-- **nao cabe num `int`**: `2147483648`;
-- **repetidos**: e aqui que se compara pelo valor, porque `+1` e `1` sao o
-  mesmo numero com grafias diferentes.
+- **não é um número**: `12a`, `-`, uma string vazia;
+- **não cabe num `int`**: `2147483648`;
+- **repetidos**: é aqui que se compara pelo valor, porque `+1` e `1` são o
+  mesmo número com grafias diferentes.
 
-Comparar as strings com `ft_strcmp` deixa passar `+1 1` e `-0 0`, e e um dos
+Comparar as strings com `ft_strcmp` deixa passar `+1 1` e `-0 0`, e é um dos
 erros mais comuns em defesa.
 """
 [[exercise.case]]
-name = "tudo valido"
+name = "tudo válido"
 args = ["3", "-2", "+1", "0"]
 compare = ["stdout", "status"]
 [[exercise.case]]
@@ -1155,7 +1155,7 @@ name = "transborda"
 args = ["1", "2147483648"]
 compare = ["stdout", "status"]
 [[exercise.case]]
-name = "nao e numero"
+name = "não é número"
 args = ["12a"]
 compare = ["stdout", "status"]
 [[exercise.case]]
@@ -1163,7 +1163,7 @@ name = "string vazia"
 args = [""]
 compare = ["stdout", "status"]
 [[exercise.case]]
-name = "so o sinal"
+name = "só o sinal"
 args = ["-"]
 compare = ["stdout", "status"]
 [[exercise.case]]
@@ -1185,13 +1185,13 @@ Expected files   : le_limitado.c
 Allowed functions: read, write
 --------------------------------------------------------------------------------
 
-Escreve um programa que leia **uma** linha da entrada (ate `'\\n'` ou ao fim
-da entrada), com no maximo 10 caracteres, e a imprima seguida de `'\\n'`.
+Escreve um programa que leia **uma** linha da entrada (até `'\\n'` ou ao fim
+da entrada), com no máximo 10 caracteres, e a imprima seguida de `'\\n'`.
 
 Se a linha tiver mais de 10 caracteres, escreve `longa` e uma quebra de linha,
 e devolve 1.
 
-O buffer onde guardas a linha tem de ter **exactamente** 10 bytes.
+O buffer onde guardas a linha tem de ter **exatamente** 10 bytes.
 """
 solution = """
 #include <unistd.h>
@@ -1219,27 +1219,27 @@ int	main(void)
 }
 """
 hints = [
-  "Verifica se ha espaco **antes** de escrever no buffer, nao depois.",
+  "Verifica se há espaço **antes** de escrever no buffer, não depois.",
   "Uma linha de 10 cabe; e o 11.o caractere que a torna longa.",
-  "Um byte de cada vez: le um, decide, guarda.",
+  "Um byte de cada vez: lê um, decide, guarda.",
 ]
 explanation = """
-O `gets` foi retirado da linguagem C por isto: le para um buffer sem saber o
-tamanho dele, e a linha comprida escreve por cima do que esta a seguir — na
-pilha, isso inclui o endereco de retorno da funcao. Foi assim que o primeiro
+O `gets` foi retirado da linguagem C por isto: lê para um buffer sem saber o
+tamanho dele, e a linha comprida escreve por cima do que está a seguir — na
+pilha, isso inclui o endereço de retorno da função. Foi assim que o primeiro
 worm da internet se espalhou, em 1988.
 
-A regra e verificar o espaco **antes** de cada escrita. Com o buffer de 10 e o
-teste `n == 10` antes de `linha[n] = c`, o decimo primeiro caractere nunca
+A regra é verificar o espaço **antes** de cada escrita. Com o buffer de 10 é o
+teste `n == 10` antes de `linha[n] = c`, o décimo primeiro caractere nunca
 entra. Um teste com `n > 10`, ou feito depois, escreve `linha[10]` — e o
-sanitizer apanha-o mesmo quando o output esta certo.
+sanitizer apanha-o mesmo quando o output está certo.
 """
 [[exercise.case]]
 name = "curta"
 stdin = "ola\n"
 compare = ["stdout", "status"]
 [[exercise.case]]
-name = "exactamente 10"
+name = "exatamente 10"
 stdin = "0123456789\n"
 compare = ["stdout", "status"]
 [[exercise.case]]
@@ -1247,7 +1247,7 @@ name = "11 e longa"
 stdin = "0123456789A\n"
 compare = ["stdout", "status"]
 [[exercise.case]]
-name = "so a primeira linha"
+name = "só a primeira linha"
 stdin = "ab\ncd\n"
 compare = ["stdout", "status"]
 [[exercise.case]]

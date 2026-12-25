@@ -33,7 +33,7 @@ devolve `int *`.
 (embora funcione). E chamar através do ponteiro também dispensa o `*`: `f(21)` e
 `(*f)(21)` são a mesma coisa.
 
-**A assinatura tem de encaixer exactamente.** Passar uma função
+**A assinatura tem de encaixer exatamente.** Passar uma função
 `void (*)(char *)` onde se espera `void (*)(void *)` não compila — e é o aviso
 mais confuso do C, porque a mensagem mostra dois tipos quase iguais.
 
@@ -45,7 +45,7 @@ tabela de builtins em vez de quinze `else if`.
 ponteiro para função e um ponteiro para dados tenham o mesmo tamanho. O POSIX
 garante (é o que faz o `dlsym` funcionar), mas o compilador avisa.
 
-**O custo é uma chamada indirecta.** O processador não sabe para onde vai até
+**O custo é uma chamada indireta.** O processador não sabe para onde vai até
 ler o ponteiro, por isso não pode prever o salto tão bem. Irrelevante numa
 chamada por elemento; mede-se num ciclo apertado de milhões.
 

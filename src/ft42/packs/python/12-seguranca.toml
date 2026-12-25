@@ -44,7 +44,7 @@ hints = [
 explanation = """
 Duas validações diferentes, e as duas precisam de lá estar:
 
-- **a forma**: é um número? O `int()` responde, com uma excepção;
+- **a forma**: é um número? O `int()` responde, com uma exceção;
 - **o valor**: é um número que faz sentido aqui? Só o programa sabe.
 
 Um programa que só faz a primeira aceita `-5` como idade, e um que só faz a
@@ -269,11 +269,11 @@ hints = [
   "O `capture_output=True, text=True` dá-te o stdout como texto.",
 ]
 explanation = """
-`subprocess.run(f"printf '%s\\n' {nome}", shell=True)` é **injecção de
+`subprocess.run(f"printf '%s\\n' {nome}", shell=True)` é **injeção de
 comandos**: com o nome `ola; rm -rf ~`, a shell corre os dois. É o mesmo
 problema do `system()` em C.
 
-Com uma lista, o Python chama o programa directamente, sem shell, e cada
+Com uma lista, o Python chama o programa diretamente, sem shell, e cada
 elemento é um argumento — o `;` é só um caractere. Não há nada para escapar,
 porque não há ninguém a interpretar.
 
@@ -381,7 +381,7 @@ Por isso se usa:
 - **uma função lenta de propósito** (PBKDF2, bcrypt, scrypt, argon2), com
   muitas iterações, para cada tentativa custar.
 
-1000 iterações é para o teste ser rápido; a recomendação actual para o PBKDF2
+1000 iterações é para o teste ser rápido; a recomendação atual para o PBKDF2
 com SHA-256 anda pelas centenas de milhar."""
 [[exercise.case]]
 stdin = """
@@ -427,14 +427,14 @@ print("certa" if hmac.compare_digest(calculado, guardado) else "errada")
 """
 hints = [
   "Não se \"desfaz\" um hash: calcula-se o da tentativa e compara-se.",
-  "O `==` entre strings pára no primeiro caractere diferente.",
+  "O `==` entre strings para no primeiro caractere diferente.",
   "O `hmac.compare_digest(a, b)` demora o mesmo tempo quer difiram no início quer no fim.",
 ]
 explanation = """
 Um hash não se inverte: para verificar, calcula-se o hash da tentativa com o
 mesmo sal e compara-se com o guardado.
 
-E a comparação tem uma armadilha. O `==` entre strings pára no primeiro
+E a comparação tem uma armadilha. O `==` entre strings para no primeiro
 caractere diferente, por isso uma tentativa que acerta nos primeiros dez
 demora uns nanossegundos a mais do que uma que falha logo. Com medições
 suficientes, um atacante descobre o valor caractere a caractere — é um
@@ -473,7 +473,7 @@ requires = ["python-excecoes", "python-modulos"]
 teaches = ["python-excecoes"]
 allowed_imports = ["json", "sys"]
 statement = """
-A entrada é um documento JSON que devia ser um **objecto** com um `nome`
+A entrada é um documento JSON que devia ser um **objeto** com um `nome`
 (texto não vazio) e uma `idade` (inteiro entre 0 e 150, inclusive).
 
 Se for, imprime `ok`, o nome e a idade, separados por espaços. Se não for — JSON
@@ -524,8 +524,8 @@ trabalhar com dados em que pode confiar. O caso do `bool` é a armadilha
 clássica: em Python o `bool` é uma subclasse do `int`, e `isinstance(True,
 int)` dá `True`.
 
-Em projectos maiores, isto faz-se com um esquema (`pydantic`, `jsonschema`) —
-mas é exactamente isto que eles fazem por baixo."""
+Em projetos maiores, isto faz-se com um esquema (`pydantic`, `jsonschema`) —
+mas é exatamente isto que eles fazem por baixo."""
 [[exercise.case]]
 stdin = """
 {"nome": "Ana", "idade": 30}
@@ -609,7 +609,7 @@ stdin = """
 abc
 """
 [[exercise.case]]
-name = "exactamente 100"
+name = "exatamente 100"
 stdin = """
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 """
@@ -695,7 +695,7 @@ explanation = """
 Às vezes a shell é mesmo precisa: um comando que se escreve num script, que se
 manda por ssh, ou que usa pipes. Aí cada pedaço que vem de fora tem de ser
 **citado**, e citar à mão (`f"'{nome}'"`) parte com o primeiro nome que tenha
-uma aspa simples — que é exactamente o que um atacante escreve.
+uma aspa simples — que é exatamente o que um atacante escreve.
 
 O `shlex.quote` faz a única forma segura: aspas simples à volta, e cada aspa
 simples de dentro fechada, escapada e reaberta (`'\\''`). O `--` faz o resto: um
@@ -790,7 +790,7 @@ Junta o grupo inteiro: validar a forma e o valor, recusar o desconhecido (uma
 chave que não se conhece é um erro de escrita, não uma coisa a ignorar), e
 **só agir depois de tudo validado**.
 
-Este último ponto é o que separa um validador de um parser optimista: se o
+Este último ponto é o que separa um validador de um parser otimista: se o
 programa imprimisse cada linha à medida que a lê, um erro na quinta deixava as
 quatro primeiras no stdout, e quem usasse o resultado ficava com uma
 configuração pela metade.

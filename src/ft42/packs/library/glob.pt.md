@@ -14,11 +14,11 @@ Isto chama-se *globbing* e perceber quem faz o trabalho explica tudo o resto.
 | padrão | corresponde a |
 |---|---|
 | `*` | qualquer sequência, incluindo vazia |
-| `?` | exactamente um caractere |
+| `?` | exatamente um caractere |
 | `[abc]` | um de `a`, `b` ou `c` |
 | `[0-9]` | um dígito |
 | `[a-z]` | uma minúscula |
-| `[!abc]` | qualquer um **excepto** esses |
+| `[!abc]` | qualquer um **exceto** esses |
 
 Combinam-se: `log[0-9].txt` corresponde a `log1.txt` mas não a `log10.txt` nem a
 `logA.txt`.

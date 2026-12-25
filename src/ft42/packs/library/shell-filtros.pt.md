@@ -2,7 +2,7 @@
 
 ## o que é
 
-Programas que lêem linhas, transformam-nas e escrevem linhas. Cada um faz uma
+Programas que leem linhas, transformam-nas e escrevem linhas. Cada um faz uma
 coisa; os pipes combinam-nos. É a ideia central do Unix, e é com meia dúzia
 deles que se responde a quase todas as perguntas sobre um ficheiro de texto.
 
@@ -43,7 +43,7 @@ deles que se responde a quase todas as perguntas sobre um ficheiro de texto.
 
 ## como funciona
 
-**Todos lêem do stdin quando não lhes dás ficheiro.** É isso que os torna
+**Todos leem do stdin quando não lhes dás ficheiro.** É isso que os torna
 encadeáveis: `grep x f` e `cat f | grep x` fazem o mesmo, e o segundo pode ter
 mais coisas no meio.
 
@@ -65,7 +65,7 @@ separados por `:` ou `,`, o `-t` não é opcional.
 
 **O `grep -w` existe porque `grep ana` também casa `banana`.** E `grep -o`
 muda o que sai: em vez da linha, só a parte que casou — é o que transforma o
-`grep` num extractor.
+`grep` num extrator.
 
 **O `tr` trabalha com caracteres, não com palavras.** `tr abc xyz` troca `a`
 por `x`, `b` por `y`, `c` por `z`, um a um. Não substitui texto: isso é o
@@ -133,7 +133,7 @@ Alinhar uma saída em colunas:
 ## ver também
 
 - **ligar comandos com pipes** — o que junta tudo isto
-- **redirecção** — o `>`, o `<` e o `2>`
+- **redireção** — o `>`, o `<` e o `2>`
 - **sed e awk** — quando o filtro precisa de lógica
 - **encontrar ficheiros (find)** — a mesma ideia, para nomes em vez de linhas
 - **expressões regulares** — a linguagem que o `grep -E` fala

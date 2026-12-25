@@ -30,7 +30,7 @@ libft, do `push_swap` e de metade do `minishell`.
 
 ## como funciona
 
-**A lista é o ponteiro para o primeiro nó.** Não há objecto «lista»: uma lista
+**A lista é o ponteiro para o primeiro nó.** Não há objeto «lista»: uma lista
 vazia é um `NULL`. É por isso que as funções que a modificam recebem
 `t_list **` — para poderem trocar a cabeça.
 

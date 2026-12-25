@@ -60,7 +60,7 @@ O caso do meio quase sempre funciona por acidente.
 É a mesma disciplina do `INT_MIN` no `ft_atoi`: o teste que apanha o bug é o do
 limite, não o do meio.
 
-## Testar que levanta uma excepção
+## Testar que levanta uma exceção
 
     import pytest
 
@@ -69,7 +69,7 @@ limite, não o do meio.
         with pytest.raises(ZeroDivisionError):
             dividir(1, 0)
 
-O teste passa se a excepção acontecer, e falha se **não** acontecer. É como se
+O teste passa se a exceção acontecer, e falha se **não** acontecer. É como se
 verifica que o código recusa o que deve recusar.
 
 ## Casos em tabela
@@ -110,7 +110,7 @@ segunda vez que corre, e o diagnóstico é confuso.
 |---|---|
 | `python3 -m pytest` | corre tudo |
 | `-v` | um nome por linha |
-| `-x` | pára no primeiro erro |
+| `-x` | para no primeiro erro |
 | `-k nome` | só os testes cujo nome corresponde |
 | `--lf` | só os que falharam na última vez |
 

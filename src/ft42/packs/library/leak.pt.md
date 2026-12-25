@@ -70,7 +70,7 @@ A fuga no caminho do erro, que é a mais comum:
     if (!tab[1])
     	return (NULL);         /* perde o tab e o tab[0] */
 
-E a correcção: libertar o que já se tem antes de desistir.
+E a correção: libertar o que já se tem antes de desistir.
 
     if (!tab[1])
     {

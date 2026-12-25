@@ -357,7 +357,7 @@ hints = [
 ]
 explanation = """
 Uma corotina não corre quando se chama: `dobro(1)` devolve um
-objecto, e só o `await` (ou o `gather`, ou o `run`) a executa. Chamar e esquecer
+objeto, e só o `await` (ou o `gather`, ou o `run`) a executa. Chamar e esquecer
 o `await` é o erro número um — e o Python avisa com
 `coroutine was never awaited`.
 

@@ -67,7 +67,7 @@ Há mais bandeiras: `s/a/b/2` troca só a **segunda** ocorrência, `s/a/b/gi`
 ignora maiúsculas.
 """
 [[exercise.case]]
-name = "varios a por linha"
+name = "vários a por linha"
 setup = """printf 'banana\\ncasa da ana\\nxyz\\n' > texto.txt"""
 
 [[exercise]]
@@ -99,7 +99,7 @@ A alternativa escapada — `sed 's/\\/usr\\/bin/\\/opt\\/bin/'` — faz o mesmo 
 ilegível. Código ilegível é código com bugs que ninguém vê.
 """
 [[exercise.case]]
-name = "tres caminhos"
+name = "três caminhos"
 setup = """printf 'PATH=/usr/bin\\nTOOL=/usr/bin/gcc\\nHOME=/home/ana\\n' > config.txt"""
 
 [[exercise]]
@@ -129,7 +129,7 @@ que se quer apagar **e** substituir na mesma passagem, e aí só o `sed` serve:
 `sed '/DEBUG/d; s/erro/ERRO/'`.
 """
 [[exercise.case]]
-name = "tres niveis de registo"
+name = "três níveis de registo"
 setup = """printf '01 INFO ok\\n02 DEBUG x\\n03 ERRO disco\\n04 DEBUG y\\n' > registo.txt"""
 
 [[exercise]]
@@ -153,7 +153,7 @@ hints = [
 explanation = """
 Por omissão o `sed` imprime cada linha depois de a processar. O
 `-n` desliga isso, e o `p` imprime o que se quiser — é o par que transforma o
-`sed` num filtro selectivo.
+`sed` num filtro seletivo.
 
 Sem o `-n`, o `sed '/ERRO/p'` imprimiria **tudo**, e as linhas com `ERRO` duas
 vezes: uma pelo `p` e outra pela impressão automática. É um erro clássico e o
@@ -183,8 +183,8 @@ explanation = """
 O endereço de um comando do `sed` pode ser um número (`3`), um
 padrão (`/x/`), o fim do ficheiro (`$`) ou um intervalo (`2,4`).
 
-É mais directo do que `head -3 | tail -1`, e muito mais rápido em ficheiros
-grandes com `3q` no fim — `sed -n '3{p;q}'` pára de ler o ficheiro depois de
+É mais direto do que `head -3 | tail -1`, e muito mais rápido em ficheiros
+grandes com `3q` no fim — `sed -n '3{p;q}'` para de ler o ficheiro depois de
 imprimir, em vez de o percorrer todo.
 """
 [[exercise.case]]
@@ -245,7 +245,7 @@ com o resto: `sed '1d;/^$/d'` tira o cabeçalho e as vazias de uma vez. O `;`
 separa comandos do `sed`.
 """
 [[exercise.case]]
-name = "com vazias e com espacos"
+name = "com vazias e com espaços"
 setup = """printf 'um\\n\\ndois\\n \\ntres\\n' > texto.txt"""
 
 [[exercise]]
@@ -275,7 +275,7 @@ Num ficheiro vazio não faz nada: o `sed` processa linhas, e sem linhas não há
 onde inserir.
 """
 [[exercise.case]]
-name = "tres linhas"
+name = "três linhas"
 setup = """printf 'ola\\ncomo estas\\nadeus\\n' > mensagem.txt"""
 
 [[exercise]]
@@ -345,7 +345,7 @@ Repara no `.*` guloso: numa linha com duas vírgulas, o primeiro grupo come até
 `a,b,c` dar `c,a,b` em vez de `b,c,a`.
 """
 [[exercise.case]]
-name = "tres pares"
+name = "três pares"
 setup = """printf 'ana,30\\nbo,25\\ncid,40\\n' > pares.txt"""
 
 [[exercise]]
@@ -373,7 +373,7 @@ Faz o que o `head -n -1` faz, e funciona em qualquer `sed` — o `head -n -1` é
 uma extensão do GNU e não existe no BSD.
 """
 [[exercise.case]]
-name = "tres linhas"
+name = "três linhas"
 setup = """printf 'um\\ndois\\ntres\\n' > texto.txt"""
 
 [[exercise]]
@@ -406,7 +406,7 @@ provavelmente está vazio. O programa que chegaria ao `awk` seria `{print }`.
 linhas vazias.
 """
 [[exercise.case]]
-name = "tres pessoas"
+name = "três pessoas"
 setup = """printf 'ana 30 lisboa\\nbo 25 porto\\ncid 40 braga\\n' > pessoas.txt"""
 
 [[exercise]]
@@ -431,7 +431,7 @@ hints = [
 explanation = """
 `NF` é quantos campos a linha tem; `$NF` é o último. E `$(NF-1)` é
 o penúltimo — com os parêntesis, porque `$NF-1` seria «o último campo, menos
-um», uma subtracção.
+um», uma subtração.
 
 É a forma de ler a última coluna de uma saída de largura variável, como o
 caminho no fim de uma linha de `ls -l`.
@@ -455,12 +455,12 @@ precedida do seu número e de um espaço**, com o `awk`.
 """
 solution = "awk '{print NR, $0}' texto.txt"
 hints = [
-  "O `NR` é o número da linha actual.",
+  "O `NR` é o número da linha atual.",
   "O `$0` é a linha toda.",
   "O `print a, b` põe um espaço entre os dois: `awk '{print NR, $0}'`.",
 ]
 explanation = """
-`NR` é *number of records* — a linha actual, contada desde o
+`NR` é *number of records* — a linha atual, contada desde o
 início. O `print a, b` separa os argumentos pelo `OFS`, que por omissão é um
 espaço; sem a vírgula, `print NR $0` colaria os dois.
 
@@ -468,7 +468,7 @@ O `cat -n` faz o mesmo com tabulação e alinhamento. O `awk` serve quando a
 numeração é só uma parte do que se quer fazer.
 """
 [[exercise.case]]
-name = "tres linhas"
+name = "três linhas"
 setup = """printf 'um\\ndois\\ntres\\n' > texto.txt"""
 
 [[exercise]]
@@ -501,7 +501,7 @@ Dentro do programa, o mesmo faz-se com `BEGIN {FS=":"}`, que é o que se usa
 quando o separador depende de uma condição.
 """
 [[exercise.case]]
-name = "tres contas"
+name = "três contas"
 setup = """printf 'ana:1000:/bin/bash\\nbo:1001:/bin/sh\\ncid:1002:/bin/bash\\n' > contas.txt"""
 
 [[exercise]]
@@ -516,16 +516,16 @@ O ficheiro `notas.txt` tem linhas `nome nota`.
 **Escreve o comando que imprime as linhas inteiras de quem tem nota maior ou
 igual a 10.**
 
-No `awk`, um padrão sem acção imprime a linha.
+No `awk`, um padrão sem ação imprime a linha.
 """
 solution = "awk '$2 >= 10' notas.txt"
 hints = [
   "O programa do `awk` é `padrão { acção }` — e qualquer um dos dois pode faltar.",
-  "Sem acção, o `awk` imprime a linha que casa o padrão.",
+  "Sem ação, o `awk` imprime a linha que casa o padrão.",
   "`awk '$2 >= 10' notas.txt`",
 ]
 explanation = """
-Sem acção, o `awk` imprime a linha — por isso `awk '$2 >= 10'` é um
+Sem ação, o `awk` imprime a linha — por isso `awk '$2 >= 10'` é um
 filtro completo. Sem padrão, corre em todas as linhas. É o que torna o `awk`
 curto para coisas simples e capaz para coisas complicadas.
 
@@ -736,7 +736,7 @@ setup = """printf 'ana 15\\nbo 8\\ncid 20\\ndina 9\\n' > notas.txt"""
 
 [[exercise]]
 id = "shell/104"
-title = "Padrão e acção"
+title = "Padrão e ação"
 level = 3
 teaches = ["shell-sed-awk"]
 requires = ["shell-sed-awk"]
@@ -750,7 +750,7 @@ O padrão pode ser uma expressão regular entre barras.
 solution = "awk '/ERRO/ {print $1}' registo.txt"
 hints = [
   "O padrão entre barras — `/ERRO/` — casa a linha toda.",
-  "A acção vai nas chaves a seguir.",
+  "A ação vai nas chaves a seguir.",
   "`awk '/ERRO/ {print $1}' registo.txt`",
 ]
 explanation = """
@@ -775,7 +775,7 @@ statement = """
 Com o mesmo `registo.txt`, **escreve o comando que imprime
 `erro: <data>` para as linhas de erro e `info: <data>` para as de informação.**
 
-Dois pares padrão-acção no mesmo programa.
+Dois pares padrão-ação no mesmo programa.
 """
 solution = """awk '/ERRO/ {print "erro:", $1} /INFO/ {print "info:", $1}' registo.txt"""
 hints = [
@@ -822,11 +822,11 @@ e tentadora — é interpolar na shell com aspas duplas:
 `awk "{print \\$$n}"`, que funciona até o valor ter um espaço, uma barra ou uma
 aspa.
 
-É o mesmo princípio de qualquer injecção: dados passam-se **como dados**, não
+É o mesmo princípio de qualquer injeção: dados passam-se **como dados**, não
 colados no programa. Em SQL chama-se consulta parametrizada; aqui chama-se `-v`.
 """
 [[exercise.case]]
-name = "tres campos"
+name = "três campos"
 setup = """printf 'a b c\\nd e f\\n' > dados.txt"""
 
 [[exercise]]
@@ -853,7 +853,7 @@ explanation = """
 É a diferença prática entre o `cut` e o `awk`. O `cut -d' '` conta
 cada espaço como um separador, por isso duas colunas separadas por três espaços
 dão dois campos vazios pelo meio. O `awk`, por omissão, parte por «espaço em
-branco» e ignora repetidos — exactamente o que se quer numa saída alinhada.
+branco» e ignora repetidos — exatamente o que se quer numa saída alinhada.
 
 É por isso que `ls -l | awk '{print $9}'` funciona e `ls -l | cut -d' ' -f9`
 não.
@@ -862,7 +862,7 @@ Com `-F' '` o `awk` passa a contar cada espaço, como o `cut`. A omissão é o q
 o torna útil aqui.
 """
 [[exercise.case]]
-name = "colunas com espacos a mais"
+name = "colunas com espaços a mais"
 setup = """printf 'ana      30   lisboa\\nbo    25      porto\\n' > alinhado.txt"""
 
 [[exercise]]
@@ -897,7 +897,7 @@ O `NR > 1` é a forma do `awk` de dizer «menos o cabeçalho», e vale a pena
 saber as duas.
 """
 [[exercise.case]]
-name = "com cabecalho"
+name = "com cabeçalho"
 setup = """printf 'nome,nota\\nana,15\\nbo,8\\ncid,20\\n' > dados.csv"""
 
 [[exercise]]
@@ -930,7 +930,7 @@ Para somar **e** contar ao mesmo tempo, dois arrays: `t[$1] += $3; n[$1]++`, e
 no `END` a média é `t[k] / n[k]`.
 """
 [[exercise.case]]
-name = "tres vendedores"
+name = "três vendedores"
 setup = """printf 'ana pao 10\\nbo leite 5\\nana ovos 20\\ncid pao 7\\nbo pao 3\\n' > vendas.txt"""
 
 [[exercise]]

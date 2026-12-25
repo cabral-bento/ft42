@@ -33,7 +33,7 @@ função.
 `struct s_pilha a;` toda a vida. A Norma da 42 exige que os nomes de `struct`
 comecem por `s_` e os de `typedef` por `t_`, e é por isso que vês sempre o par.
 
-**O ponto e a flecha são a mesma coisa.** `p->x` é exactamente `(*p).x`. A
+**O ponto e a flecha são a mesma coisa.** `p->x` é exatamente `(*p).x`. A
 flecha existe porque a versão à mão precisa de parênteses — sem eles, `*p.x`
 tentaria desreferenciar `p.x`.
 

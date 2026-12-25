@@ -24,7 +24,7 @@ contrato = true
 conceitos = ["ponteiro", "aritmetica-ponteiros", "string", "ascii", "array",
   "malloc", "leak", "struct", "lista-ligada", "ponteiro-funcao", "header",
   "biblioteca-estatica", "makefile", "norma"]
-nota = "20 das 34 funcoes trazem a lista de funcoes externas permitidas por funcao"
+nota = "20 das 34 funções trazem a lista de funções externas permitidas por função"
 nota_en = "20 of the 34 functions come with the list of external functions allowed per function"
 
 [[projeto]]
@@ -48,7 +48,7 @@ produz = ""
 contrato = true
 conceitos = ["fd", "ler-ficheiro", "variavel-estatica", "malloc", "leak",
   "string", "norma"]
-nota = "o unico projeto cujo codigo nao compila sem um -D BUFFER_SIZE de fora"
+nota = "o único projeto cujo código não compila sem um -D BUFFER_SIZE de fora"
 nota_en = "the only project whose code does not compile without a -D BUFFER_SIZE from outside"
 
 [[projeto]]
@@ -61,7 +61,7 @@ produz = "push_swap"
 contrato = true
 conceitos = ["lista-ligada", "ordenacao", "argumentos", "parsing", "malloc",
   "leak", "norma"]
-nota = "nesta versao e um projeto de dois; o README tem de dizer o que cada um fez"
+nota = "nesta versão é um projeto de dois; o README tem de dizer o que cada um fez"
 nota_en = "in this version it is a project for two; the README must say what each one did"
 
 [[projeto]]
@@ -86,7 +86,7 @@ contrato = true
 conceitos = ["python-tipos", "python-funcoes", "python-colecoes",
   "python-ficheiros", "python-excecoes", "python-classes", "python-modulos",
   "make-alvo", "make-phony"]
-nota = "grafico, com a MiniLibX (mlx-2.2 vem nos anexos)"
+nota = "gráfico, com a MiniLibX (mlx-2.2 vem nos anexos)"
 nota_en = "graphical, with the MiniLibX (mlx-2.2 is in the attachments)"
 
 [[projeto]]
@@ -100,7 +100,7 @@ contrato = true
 exercicios = 8
 conceitos = ["python-base", "python-tipos", "python-controlo", "python-funcoes",
   "recursao"]
-nota = "flake8, Python 3.10+, uma funcao por ficheiro; o subject traz doctests"
+nota = "flake8, Python 3.10+, uma função por ficheiro; o subject traz doctests"
 nota_en = "flake8, Python 3.10+, one function per file; the subject comes with doctests"
 
 [[projeto]]
@@ -153,7 +153,7 @@ contrato = true
 exercicios = 3
 variantes = ["code_nexus_abstract"]
 conceitos = ["python-classes", "python-modulos"]
-nota = "ha duas versoes deste subject (1.0 e 3.1); a 1.0 avalia-se com --subject code_nexus_abstract"
+nota = "há duas versões deste subject (1.0 e 3.1); a 1.0 avalia-se com --subject code_nexus_abstract"
 nota_en = "there are two versions of this subject (1.0 and 3.1); 1.0 is evaluated with --subject code_nexus_abstract"
 
 [[projeto]]
@@ -174,7 +174,7 @@ milestone = 2
 lingua = "python"
 contrato = true
 conceitos = ["python-modulos", "python-ambiente"]
-nota = "sobre imports e pacotes; o leitor nao encontrou caixas de exercicio"
+nota = "sobre imports e pacotes; o leitor não encontrou caixas de exercício"
 nota_en = "about imports and packages; the reader found no exercise boxes"
 
 [[projeto]]
@@ -197,7 +197,7 @@ pasta = "py09"
 contrato = true
 exercicios = 3
 conceitos = ["python-classes", "python-modulos", "python-excecoes"]
-nota = "Pydantic: modelos e validacao"
+nota = "Pydantic: modelos e validação"
 nota_en = "Pydantic: models and validation"
 
 [[projeto]]
@@ -210,7 +210,7 @@ pasta = "py10"
 contrato = true
 exercicios = 5
 conceitos = ["python-compreensoes", "python-funcoes"]
-nota = "programacao funcional: map, filter, sorted, lambda, typing"
+nota = "programação funcional: map, filter, sorted, lambda, typing"
 nota_en = "functional programming: map, filter, sorted, lambda, typing"
 
 [[projeto]]
@@ -244,7 +244,7 @@ milestone = 3
 lingua = "python"
 contrato = true
 conceitos = ["python-modulos", "python-excecoes"]
-nota = "chamada de funcoes em LLMs; traz um llm_sdk e dados nos anexos"
+nota = "chamada de funções em LLMs; traz um llm_sdk e dados nos anexos"
 nota_en = "function calling in LLMs; comes with an llm_sdk and data in the attachments"
 
 [[projeto]]
@@ -255,7 +255,7 @@ milestone = 4
 lingua = ""
 contrato = false
 conceitos = []
-nota = "sem codigo para entregar: resolve-se no simulador que vem nos anexos"
+nota = "sem código para entregar: resolve-se no simulador que vem nos anexos"
 nota_en = "no code to hand in: it is solved in the simulator in the attachments"
 
 [[projeto]]
@@ -288,7 +288,7 @@ milestone = 5
 lingua = "python"
 contrato = false
 conceitos = ["python-modulos", "python-excecoes", "python-concorrencia"]
-nota = "raciocinio autonomo e geracao de codigo; traz moulinette"
+nota = "raciocínio autónomo e geração de código; traz moulinette"
 nota_en = "autonomous reasoning and code generation; comes with a moulinette"
 
 [[projeto]]
@@ -300,7 +300,7 @@ lingua = "docker"
 contrato = true
 conceitos = ["docker", "shell-guiao", "shell-robusto", "permissoes",
   "make-phony"]
-nota = "administracao de sistemas, com contentores"
+nota = "administração de sistemas, com contentores"
 nota_en = "system administration, with containers"
 
 [[projeto]]
@@ -322,5 +322,5 @@ milestone = 5
 lingua = ""
 contrato = false
 conceitos = []
-nota = "sistema de filas de mensagens; ha um guia de git workflow (2.0) ao lado"
+nota = "sistema de filas de mensagens; há um guia de git workflow (2.0) ao lado"
 nota_en = "a message queue system; there is a git workflow guide (2.0) next to it"

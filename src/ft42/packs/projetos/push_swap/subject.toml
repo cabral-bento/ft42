@@ -27,7 +27,7 @@ allowed = ["read", "write", "malloc", "free", "exit"]
 notes = """
 O que a avaliação olha, por ordem de peso.
 
-**Correcção.** As operações impressas, aplicadas à pilha inicial, têm de a
+**Correção.** As operações impressas, aplicadas à pilha inicial, têm de a
 deixar ordenada e a pilha B vazia. Uma entrada já ordenada não imprime nada.
 Só operações, separadas por `\\n`, e mais nada no stdout.
 

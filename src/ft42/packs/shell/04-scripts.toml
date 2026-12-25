@@ -16,7 +16,7 @@ dentro.
 **Cria um ficheiro `ola.sh` que, quando corrido, imprime `Ola do script`.**
 Dá-lhe permissão de execução e corre-o.
 
-O que o teu código imprime no ecrã tem de ser exactamente `Ola do script`.
+O que o teu código imprime no ecrã tem de ser exatamente `Ola do script`.
 """
 solution = """cat > ola.sh <<'FIM'
 #!/bin/bash
@@ -27,7 +27,7 @@ chmod +x ola.sh
 hints = [
   "Precisas de três passos: criar o ficheiro com o conteúdo, torná-lo executável, correr.",
   "A primeira linha de um script deve ser `#!/bin/bash`.",
-  "Para correr um script na pasta actual: `./ola.sh` — o `./` é obrigatório.",
+  "Para correr um script na pasta atual: `./ola.sh` — o `./` é obrigatório.",
 ]
 explanation = """
 Três coisas novas de uma vez.
@@ -40,7 +40,7 @@ Os dois caracteres `#!` têm de ser os primeiros do ficheiro, sem espaço antes.
 resolve.
 
 **O `./`.** Para correr `ola.sh` escreve-se `./ola.sh`, não `ola.sh`. A shell só
-procura programas nas pastas listadas na variável `PATH`, e a pasta actual não
+procura programas nas pastas listadas na variável `PATH`, e a pasta atual não
 está lá — de propósito, por segurança. O `./` diz explicitamente "este ficheiro,
 aqui".
 
@@ -67,7 +67,7 @@ statement = """
 **Cria e corre um script `saudar.sh` que recebe um nome como argumento e imprime
 `Ola, <nome>`.**
 
-Corre-o com o argumento `Maria`: deve imprimir exactamente `Ola, Maria`. O
+Corre-o com o argumento `Maria`: deve imprimir exatamente `Ola, Maria`. O
 `saudar.sh` será depois corrido com outros nomes.
 """
 solution = """cat > saudar.sh <<'FIM'
@@ -136,7 +136,7 @@ chmod +x verifica.sh
 hints = [
   "A estrutura é `if [ teste ]; then ... else ... fi`.",
   "Para testar se um ficheiro existe: `[ -f \"$1\" ]`",
-  "Os espaços dentro dos parêntesis rectos são obrigatórios.",
+  "Os espaços dentro dos parêntesis retos são obrigatórios.",
 ]
 explanation = """
     if [ -f "$1" ]; then
@@ -304,7 +304,7 @@ outro significa falha. Fica disponível em `$?`.
 2. corram `ls` numa pasta que não existe (`ma`) e imprimam `falhou` só se tiver
    falhado, sem deixar a mensagem de erro aparecer no ecrã.
 
-A saída tem de ser exactamente duas linhas: `ok` e `falhou`.
+A saída tem de ser exatamente duas linhas: `ok` e `falhou`.
 """
 solution = """ls boa > /dev/null 2>&1 && echo 'ok'
 ls ma > /dev/null 2>&1 || echo 'falhou'"""
@@ -350,7 +350,7 @@ statement = """
 Já usaste `echo linha >> ficheiro` várias vezes para construir um ficheiro. Há
 forma de escrever um bloco inteiro de uma só vez.
 
-**Cria um ficheiro `config.ini` com exactamente estas três linhas, usando um
+**Cria um ficheiro `config.ini` com exatamente estas três linhas, usando um
 here-document:**
 
     [servidor]
@@ -405,7 +405,7 @@ statement = """
 
 **Cria e corre um script `estatistica.sh` que:**
 
-1. se não receber exactamente um argumento, imprime `uso: estatistica.sh
+1. se não receber exatamente um argumento, imprime `uso: estatistica.sh
    <ficheiro>` na **saída de erro** e sai com código `1`;
 2. se o ficheiro indicado não existir, imprime `erro: <nome> nao existe` na saída
    de erro e sai com código `2`;
@@ -434,7 +434,7 @@ chmod +x estatistica.sh
 ./estatistica.sh nada.txt
 ./estatistica.sh dados.txt"""
 hints = [
-  "`$#` dá o número de argumentos. `[ \"$#\" -ne 1 ]` testa se não é exactamente um.",
+  "`$#` dá o número de argumentos. `[ \"$#\" -ne 1 ]` testa se não é exatamente um.",
   "Para escrever na saída de erro: `echo 'mensagem' >&2`",
   "`exit 1` termina o script com o código 1. O `!` nega um teste: `[ ! -f \"$1\" ]`",
 ]
@@ -454,12 +454,12 @@ de os encontrar misturados no ficheiro.
 `2` para ficheiro em falta. Quem chamar o script pode distinguir os casos com `$?`.
 O `0` fica reservado para o sucesso.
 
-Dois extras que vale a pena adoptar daqui para a frente:
+Dois extras que vale a pena adotar daqui para a frente:
 
 - aspas em **todas** as expansões de variáveis: `"$1"`, `"$#"`, `"$linhas"`. Sem
   elas, um nome de ficheiro com espaços parte o script;
 - `set -euo pipefail` logo depois do shebang faz o script parar no primeiro erro
-  (`-e`), recusar variáveis não definidas (`-u`) e detectar falhas no meio de um
+  (`-e`), recusar variáveis não definidas (`-u`) e detetar falhas no meio de um
   pipe (`-o pipefail`). Transforma falhas silenciosas em falhas visíveis.
 """
 

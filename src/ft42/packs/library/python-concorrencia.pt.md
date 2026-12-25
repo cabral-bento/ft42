@@ -45,7 +45,7 @@ Python de cada vez. Daí a regra que decide tudo:
 Usar fios para cálculo é a desilusão clássica: o programa fica igual ou mais
 lento, porque os fios disputam o mesmo bloqueio.
 
-**Com fios, qualquer estado partilhado precisa de protecção.** `contador += 1`
+**Com fios, qualquer estado partilhado precisa de proteção.** `contador += 1`
 parece uma operação e são três — ler, somar, escrever — e dois fios podem ler o
 mesmo valor antes de qualquer um escrever. O resultado é uma contagem que falha
 **às vezes**, com números diferentes a cada execução. Um `Lock` resolve; não
@@ -56,7 +56,7 @@ partilhar resolve melhor.
 há condições de corrida entre dois `await`, porque nada corre ao mesmo tempo —
 e é por isso que é mais fácil de raciocinar.
 
-**Uma corotina não corre quando se chama.** `buscar(1)` devolve um objecto;
+**Uma corotina não corre quando se chama.** `buscar(1)` devolve um objeto;
 só o `await` ou o `asyncio.run` a executam. Chamar e esquecer o `await` é o erro
 número um, e o Python avisa: `coroutine was never awaited`.
 
@@ -132,14 +132,14 @@ O `if __name__` não é opcional aqui: no Windows e no macOS, cada processo filh
 | `contador += 1` em dois fios | contagem errada, às vezes | `with lock:` |
 | `buscar(1)` sem `await` | nada corre; aviso de corotina | `await buscar(1)` |
 | `time.sleep` num `async def` | bloqueia o laço todo | `await asyncio.sleep` |
-| `asyncio.run` dentro de outra corotina | `RuntimeError` | `await`, directamente |
+| `asyncio.run` dentro de outra corotina | `RuntimeError` | `await`, diretamente |
 | fios sem `join` | o programa acaba antes deles | `f.join()` |
 | `Pool` sem `if __name__` | processos sem fim, fora do Linux | o guarda |
 
 ## ver também
 
 - **Python: funções** — a corotina é uma função com `async`
-- **Python: classes e objectos** — onde o estado partilhado costuma viver
+- **Python: classes e objetos** — onde o estado partilhado costuma viver
 - **Python: módulos e biblioteca padrão** — o `threading`, o `asyncio`, o `multiprocessing`
 - **processos e sinais** — o que o `multiprocessing` faz por baixo
 - **servir muitos clientes ao mesmo tempo** — o problema que o `webserv` resolve
