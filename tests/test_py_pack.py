@@ -436,14 +436,14 @@ def test_o_ft42_nao_escreve_avisos_de_sintaxe(soma):
 ])
 def test_uma_excepcao_mostra_o_erro_do_python(soma, codigo, linha, erro):
     """It said «Different output» and «(nothing)», and the error was lost."""
-    from ft42.ui import screens
+    from ft42.ui import relatorio
 
     report = PyRunner(soma).check(codigo)
     assert not report.ok
     achado = report.findings[0]
     assert "parou com um erro" in achado.title
     assert f"linha {linha} de `{soma.filename}`" in achado.why
-    vistas = screens._linhas_da_prova(achado, 74)
+    vistas = relatorio._linhas_da_prova(achado, 74)
     assert erro in vistas
     assert "/ft42-py-" not in achado.evidence
 

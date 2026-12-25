@@ -21,16 +21,16 @@ ERRADAS = {
 PT = re.compile(r"(?<![\w/.-])(não|nao|está|também|então|ficheiro|ficheiros|escreve|devolve|ainda|aqui|isto|nível|exercício|tentativa|resposta|solução|pista|enunciado|esperado|obtido|nada|saída|erro|falhou|compila|compilou|caso|casos|deveria|devia|faltou|falta)(?![\w/.-])", re.I)
 
 def init():
-    global ctx, screens, Canvas, Palette, idioma, varios
+    global ctx, relatorio, Canvas, Palette, idioma, varios
     from ft42 import app
-    from ft42.ui import screens
+    from ft42.ui import relatorio
     from ft42.ui.screen import Canvas, Palette
     from ft42.core import idioma, varios
     ctx = app.Context(Path(os.environ["HOME"]) / f"p{os.getpid()}.db", palette=Palette(enabled=False), width=80, lang=lang)
 
 def desenha(rep, largura):
     c = Canvas(Palette(enabled=False), width=largura)
-    screens._draw_report(ctx, c, rep)
+    relatorio.desenha(ctx, c, rep)
     return c.render()
 
 def um(eid):

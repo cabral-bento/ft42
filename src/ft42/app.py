@@ -14,7 +14,7 @@ import time
 from contextlib import suppress
 from pathlib import Path
 
-from . import rendu, trabalho
+from . import rendu, respostas, trabalho
 from .core import ranks
 from .core.a_seguir import Troco, a_seguir, por_ordem
 from .core.content import DEFAULT_PACKS, load_concepts
@@ -558,7 +558,7 @@ class Context:
             return None
         e = self.by_id[ultimo]
         return e if not self.progress.stats(ultimo).solved \
-            or a_rever and rendu.a_rever(self, e) else None
+            or a_rever and respostas.a_rever(self, e) else None
 
     def _depois(self, listas, ultimo: str):
         """The one after it; or itself, when it could not be graded and is all

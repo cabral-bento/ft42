@@ -23,12 +23,12 @@ import sys
 
 import pytest
 
-from ft42 import app, rendu
+from ft42 import app, correcao, rendu, respostas
 from ft42.cli import build_parser
 from ft42.core import idioma
 from ft42.core.progress import Progress
 from ft42.core.verdict import Fault, Finding, Report, Severity
-from ft42.ui import screens, terminal
+from ft42.ui import relatorio, screens, terminal
 from ft42.ui.screen import Palette
 from terminal24 import PROMPT, RAIZ, Sessao, desenha, ft42
 
@@ -89,7 +89,7 @@ def caminho(e) -> str:
 
 
 def escreve(ctx, e, texto: str) -> None:
-    alvo = rendu.resposta(ctx.pasta, e)
+    alvo = respostas.resposta(ctx.pasta, e)
     alvo.parent.mkdir(parents=True, exist_ok=True)
     alvo.write_text(texto)
 
@@ -220,7 +220,7 @@ def test_os_625_num_terminal(casa, trilho):
         for _ in ordem:
             por_abrir.pop(e.title, None)
             confere_ao_abrir(s.vt, e, depois_de=antes)
-            alvo = rendu.resposta(pasta, e)
+            alvo = respostas.resposta(pasta, e)
             alvo.write_text(ERRADO)
             s.linha("n")
             s.linha("")
@@ -260,7 +260,7 @@ def test_gravar_no_caminho_mostrado_funciona(abre_ctx, casa, tmp_path_factory,
         mostrado, = [linha.strip() for linha in vt.linhas()
                      if linha.rstrip("'").endswith("/" + e.filename)]
         comandos.append(f"printf %s {shlex.quote(e.id)} > {mostrado}")
-        alvos.append((rendu.resposta(ctx.pasta, e), e.id))
+        alvos.append((respostas.resposta(ctx.pasta, e), e.id))
     outra = tmp_path_factory.mktemp("outra")
     subprocess.run(["bash", "-e"], input="\n".join(comandos), text=True,
                    cwd=outra, env={**os.environ, "HOME": str(casa)}, check=True)
@@ -373,8 +373,8 @@ def test_tres_enters_seguidos_sao_uma_tentativa(casa):
 def test_so_num_ficheiro_se_descartam_as_teclas(abre_ctx, monkeypatch):
     """In the shell, what is typed ahead is the next answer."""
     ctx, ordem = abre_ctx(), []
-    avalia = rendu.avalia
-    monkeypatch.setattr(rendu, "avalia", lambda *a: (
+    avalia = correcao.avalia
+    monkeypatch.setattr(correcao, "avalia", lambda *a: (
         ordem.append("corrige"), avalia(*a))[1])
     monkeypatch.setattr(terminal, "descarta_teclas",
                         lambda: ordem.append("descarta"))
@@ -405,7 +405,7 @@ def test_ficheiro_inicial_intacto_nao_conta(abre_ctx, nome):
     ctx = abre_ctx()
     e = ctx.by_id[f"exame/{nome}"]
     vistos = desenha(ctx, screens.abre(ctx, e), ["", "n", "grademe"])
-    alvo = rendu.resposta(ctx.pasta, e)
+    alvo = respostas.resposta(ctx.pasta, e)
     assert alvo.read_text().strip() == e.starter.strip()
     assert ctx.progress.stats(e.id).attempts == 0
     for vt in (vistos[1], vistos[3]):
@@ -445,7 +445,7 @@ def test_pasta_so_de_leitura(abre_ctx, casa, lang, porque):
         arranja()
     depois = desenha(ctx, screens.abre(ctx, e), [""])[1]
     assert not depois.onde("⚠")
-    assert rendu.resposta(ctx.pasta, e).parent.is_dir()
+    assert respostas.resposta(ctx.pasta, e).parent.is_dir()
 
 
 @pytest.mark.parametrize("lang", LINGUAS)
@@ -505,7 +505,7 @@ def test_uma_resposta_de_uma_linha_nao_pede_outra(abre_ctx):
 def test_o_primeiro_erro_em_qualquer_formato(prova, ve_se):
     """The evidence is the graders' to change: the card shows what there is."""
     achado = Finding(Severity.FAIL, "título", why="porque", evidence=prova)
-    linhas = screens._primeiro_erro(achado, 77)
+    linhas = relatorio.primeiro_erro(achado, 77)
     assert 1 <= len(linhas) <= 2 and ve_se in " ".join(linhas), linhas
     assert all(linha.strip() and len(linha) <= 77 for linha in linhas)
 

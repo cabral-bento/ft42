@@ -94,7 +94,7 @@ def test_exercicio_mal_configurado_nao_aparece_como_correcto(tmp_path):
     """With the reference not compiling, the screen said «✔ correct 0/0 cases»."""
     from ft42 import app
     from ft42.core.verdict import Fault, Finding, Report, Severity
-    from ft42.ui import screens
+    from ft42.ui.relatorio import desenha
     from ft42.ui.screen import Canvas, Palette
 
     relatorio = Report(target="x")
@@ -104,7 +104,7 @@ def test_exercicio_mal_configurado_nao_aparece_como_correcto(tmp_path):
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False),
                      lang="en") as ctx:
         canvas = Canvas(Palette(enabled=False), width=80)
-        screens._draw_report(ctx, canvas, relatorio)
+        desenha(ctx, canvas, relatorio)
     desenho = canvas.render()
     assert "correct" not in desenho
     assert "does not compile" in desenho

@@ -24,7 +24,7 @@ from ft42.core.verdict import (
     Fault,
     comparacao,
 )
-from ft42.ui import nav, screens
+from ft42.ui import nav, relatorio
 from ft42.ui.screen import Canvas, Palette, torna_visivel
 from terminal24 import desenha
 
@@ -61,7 +61,7 @@ class SoRelatorio(nav.Base):
         self.report = report
 
     def draw(self, ctx, canvas) -> None:
-        screens._draw_report(ctx, canvas, self.report)
+        relatorio.desenha(ctx, canvas, self.report)
 
 
 @pytest.fixture(scope="module")
@@ -149,7 +149,7 @@ def test_um_programa_que_nao_para_de_escrever(ve, motor, muda_de_linha, rows):
     assert vt.onde("para de escrever") and vt.onde("obtido:")
 
     canvas = Canvas(Palette(enabled=False), width=80)
-    screens._draw_report(SimpleNamespace(palette=canvas.palette), canvas,
+    relatorio.desenha(SimpleNamespace(palette=canvas.palette), canvas,
                          report)
     assert len("\n".join(canvas.lines)) < 10_000
     assert len(achado.title + achado.why + achado.fix + achado.evidence) \
@@ -192,7 +192,7 @@ def test_sem_ordem_a_prova_mostra_a_linha_que_falta(ve):
 
 
 def _como_no_ecra(prova: str) -> tuple[list[str], list[str]]:
-    """What `_draw_report` does to the evidence before showing it."""
+    """What `relatorio.desenha` does to the evidence before showing it."""
     esperado, _, obtido = torna_visivel(prova).partition("--- obtido:")
     return tuple([linha.rstrip() for linha in b.replace("esperado:", "")
                   .strip().splitlines()] for b in (esperado, obtido))

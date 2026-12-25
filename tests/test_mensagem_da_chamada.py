@@ -202,10 +202,12 @@ def test_so_o_que_e_mesmo_grande_se_corta_a_volta_da_diferenca(um):
 
 def test_o_mesmo_no_ft42_drill_grade(um):
     """There the title comes with the rest, and not in a card."""
+    from ft42.ui.relatorio import desenha as desenha_o_relatorio
+
     ctx, e = um(CHAMADAS[1])
     tela = ctx.canvas()
     relatorio = PyRunner(e).check("def dobro(*n):\n    return [1]\n")
-    screens._draw_report(ctx, tela, relatorio)
+    desenha_o_relatorio(ctx, tela, relatorio)
     escrito = "\n".join(tela.lines)
     assert "chamada:" in escrito and "'12 Pão  de   Forma'" in escrito
     assert "[1]" in escrito

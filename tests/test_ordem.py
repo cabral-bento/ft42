@@ -12,7 +12,7 @@ from dataclasses import replace
 import pytest
 from terminal24 import desenha
 
-from ft42 import app, cli, prova, rendu
+from ft42 import app, cli, prova, rendu, respostas
 from ft42.core import ordem, ranks, traducao
 from ft42.core.cpack import load_c_pack
 from ft42.core.ordem import Ordem, OrdemError
@@ -89,7 +89,7 @@ def test_a_ordem_manda_e_nao_o_id(muda, tmp_path, monkeypatch):
                  <= set(e.exercicios)]
         assert feito.index("make/002") < feito.index("make/001")
         #: And the training, that starts at the one it is told to go on from.
-        make, sessao = ctx.track("make"), rendu.Sessao(tmp_path)
+        make, sessao = ctx.track("make"), respostas.Sessao(tmp_path)
         sessao.modo = "ordem"
         assert rendu.proximo(ctx, sessao, make).id == "make/002"
         assert rendu.proximo(ctx, sessao, make, make[0]).id == "make/001"
@@ -157,7 +157,7 @@ def test_o_drill_segue_no_arquivado_em_que_a_sessao_ia(
     alvo = "make/002"
     drill = ["--db", str(tmp_path / "p.db"), "--no-color", "drill"]
     assert cli.main([*drill, "--track", "make", "--status"]) == 0
-    sessao = rendu.Sessao(tmp_path / "rendu")
+    sessao = respostas.Sessao(tmp_path / "rendu")
     sessao.actual = alvo
     sessao.guarda()
     with abre(tmp_path) as ctx:
@@ -165,7 +165,7 @@ def test_o_drill_segue_no_arquivado_em_que_a_sessao_ia(
     muda("make", (), [alvo])
     capsys.readouterr()
     assert cli.main([*drill, "--status"]) == 0
-    assert rendu.Sessao(tmp_path / "rendu").actual == alvo
+    assert respostas.Sessao(tmp_path / "rendu").actual == alvo
     with abre(tmp_path) as ctx:
         assert ctx.by_id[alvo].title in capsys.readouterr().out
         corrida = rendu.da_sessao(ctx, ctx.by_id[alvo])
@@ -173,7 +173,7 @@ def test_o_drill_segue_no_arquivado_em_que_a_sessao_ia(
         #: And when it passes, there is a next one, from the list.
         assert corrida.seguinte().id == "make/001"
         #: One of another track is still not this session's.
-        sessao = rendu.Sessao(tmp_path / "rendu")
+        sessao = respostas.Sessao(tmp_path / "rendu")
         assert not rendu._e_da_sessao(ctx, sessao, ctx.track("make"),
                                       ctx.by_id["shell/002"])
 

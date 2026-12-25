@@ -120,17 +120,17 @@ def _dia(quando: float | None) -> str:
 
 def _respostas(ctx) -> dict[str, str]:
     """Every answer ft42 finds, by where it is from and its exercise."""
-    from ft42 import rendu
+    from ft42 import respostas
 
     onde = ["rendu", *sorted(p.name for p in ctx.pasta.glob("exam-*"))]
-    ha = {f"{de} {e.id}": rendu.resposta(ctx.pasta, e, de)
+    ha = {f"{de} {e.id}": respostas.resposta(ctx.pasta, e, de)
           for de in onde for e in ctx.by_id.values() if hasattr(e, "filename")}
     return {qual: f.read_text(encoding="utf-8")
             for qual, f in ha.items() if f.is_file()}
 
 
 def _ve() -> dict:
-    from ft42 import app, rendu
+    from ft42 import app, rendu, respostas
     from ft42.prova import Prova
     from ft42.ui import terminal
 

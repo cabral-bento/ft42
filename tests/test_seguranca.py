@@ -181,7 +181,7 @@ def test_evidencia_hostil_nao_chega_crua_ao_terminal(target, call):
     """A finding whose evidence carries `\\x1b]0;…`, `\\x1b[2J` and `\\r` is
     drawn without those raw sequences — the evaluator's terminal is not
     manipulated."""
-    from ft42.ui import screens
+    from ft42.ui.relatorio import desenha
     from ft42.ui.screen import Canvas, Palette
     from ft42.core.verdict import CHAMADA, Fault, Finding, Severity
 
@@ -205,8 +205,8 @@ def test_evidencia_hostil_nao_chega_crua_ao_terminal(target, call):
     relatorio.target = target
     canvas = Canvas(palette=Palette(enabled=False), width=80)
     #: As `--grade` draws it, and as the screen does, under the card.
-    screens._draw_report(_Ctx(), canvas, relatorio)
-    screens._draw_report(_Ctx(), canvas, relatorio, titulo=False)
+    desenha(_Ctx(), canvas, relatorio)
+    desenha(_Ctx(), canvas, relatorio, titulo=False)
     desenho = "\n".join(canvas.lines)
 
     assert "\x1b" not in desenho          # no raw ESC, not even in the title
@@ -457,7 +457,7 @@ def test_configuracao_com_lixo_nao_rebenta(tmp_path):
 
 
 def test_sessao_do_rendu_com_forma_errada(tmp_path):
-    from ft42.rendu import Sessao
+    from ft42.respostas import Sessao
 
     for conteudo in ("[1]", '"texto"', '{"nivel": "x", "fim": [], "modo": 7}',
                      "{nao json"):

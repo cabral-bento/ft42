@@ -58,7 +58,7 @@ def poe(caso: str, alvo: Path) -> None:
 
 def cena(via: str, caso: str, lang: str) -> dict:
     """In the child: opens the exercise, puts that there and has it graded."""
-    from ft42 import app, prova, rendu
+    from ft42 import app, prova, rendu, respostas
     from ft42.core import idioma
     from ft42.core.verdict import Report
     from ft42.ui import screens
@@ -85,10 +85,10 @@ def cena(via: str, caso: str, lang: str) -> dict:
         if via.startswith("exame"):
             prova.Prova.comeca(ctx, ctx.pasta, "02", 180)
             exercicio = ctx.by_id[ctx.prova.actual]
-            alvo = rendu.resposta(ctx.pasta, exercicio, ctx.prova.respostas)
+            alvo = respostas.resposta(ctx.pasta, exercicio, ctx.prova.respostas)
         else:
             exercicio = ctx.by_id[EID]
-            alvo = rendu.resposta(ctx.pasta, exercicio)
+            alvo = respostas.resposta(ctx.pasta, exercicio)
         if via in ("menu", "exame"):
             vt = desenha(ctx, screens.abre(ctx, exercicio),
                          [lambda: poe(caso, alvo), ""])[1]

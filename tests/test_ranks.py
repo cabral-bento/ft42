@@ -14,7 +14,7 @@ import shlex
 
 import pytest
 
-from ft42 import cli, rendu
+from ft42 import cli, rendu, respostas
 from ft42.cli import build_parser
 from ft42.core import ranks
 from ft42.ui import screens
@@ -257,7 +257,7 @@ def resolve(ctx, *ids: str) -> None:
 def responde(ctx, eid: str) -> None:
     """The right answer, in the file where the screen says it goes."""
     e = ctx.by_id[eid]
-    alvo = rendu.resposta(ctx.pasta, e)
+    alvo = respostas.resposta(ctx.pasta, e)
     alvo.parent.mkdir(parents=True, exist_ok=True)
     alvo.write_text(CERTO)
 

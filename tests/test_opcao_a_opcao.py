@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from ft42 import app, rendu
+from ft42 import app, correcao, rendu, respostas
 from ft42.core import idioma
 from ft42.core.content import DEFAULT_PACKS
 from ft42.core.verdict import Finding, Report, Severity
@@ -284,7 +284,7 @@ def test_o_mesmo_ficheiro_nao_conta_duas_vezes(abre_ctx, casa):
     """Three enters in a row opened the solution."""
     ctx = abre_ctx()
     e = ctx.by_id["make/001"]
-    alvo = rendu.resposta(ctx.pasta, e)
+    alvo = respostas.resposta(ctx.pasta, e)
     alvo.parent.mkdir(parents=True)
     alvo.write_text("nada\n")
     vistos = desenha(ctx, screens.Exercise(e), ["", "", ""])
@@ -312,12 +312,11 @@ def test_o_mesmo_ficheiro_que_agora_passa_fica_gravado(abre_ctx, monkeypatch):
     ctx = abre_ctx()
     e = ctx.by_id["make/001"]
     with monkeypatch.context() as m:
-        m.setattr(rendu, "por_avaliar", lambda _: False)
         m.setattr(ctx.runner_for(e).__class__, "check", lambda self, _: Report(
             "x", [Finding(severity=Severity.FAIL, title="x")], 0, 1))
-        rendu.avalia(ctx, e, e.solution, 1)
+        correcao.avalia(ctx, e, e.solution, 1)
     assert not ctx.progress.stats(e.id).solved
-    rendu.avalia(ctx, e, e.solution, 1)
+    correcao.avalia(ctx, e, e.solution, 1)
     assert ctx.progress.stats(e.id).solved
 
 

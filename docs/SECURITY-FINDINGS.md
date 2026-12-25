@@ -170,7 +170,7 @@ replaces control characters with `repr`/visible text before printing — ideally
 replaces every control character (C0, DEL and 8-bit C1) with its escaped form
 (`\x1b`, `\r`, `\x9b`, ...), leaving the tab and the newline. It is applied to the
 evidence and the title in the two places that write findings to the terminal:
-`ui/screens._draw_report` (the interactive screen) and
+`ui/relatorio.desenha` (the interactive screen) and
 `project_cli._detalhe`/`_achados` (the command line), plus the location. `cc` and
 the norm do not write to the terminal by another path. The Python engine was
 already safe, by using `repr()` in diffs. Tests:

@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from ft42 import app, rendu
+from ft42 import app, rendu, respostas
 from ft42.core.progress import Progress
 from ft42.ui import screens, tema
 from ft42.ui.screen import Palette
@@ -154,9 +154,9 @@ def test_disco_cheio_ao_rever_diz_onde_ficou_a_resposta(casa, capsys,
     with app.Context(casa / ".ft42" / "progress.db", palette=Palette(False),
                      width=80, lang="pt") as ctx:
         ctx.pasta = casa / "ft42-rendu"
-        sessao, exercicio = rendu.Sessao(ctx.pasta), ctx.by_id[EXERCICIO]
+        sessao, exercicio = respostas.Sessao(ctx.pasta), ctx.by_id[EXERCICIO]
         sessao.modo = "revisao"
-        monkeypatch.setattr(rendu.Sessao, "guarda", cheio)
+        monkeypatch.setattr(respostas.Sessao, "guarda", cheio)
         with pytest.raises(OSError):
             rendu._Corrida(ctx, sessao, [exercicio],
                            exercicio).muda_para(exercicio)

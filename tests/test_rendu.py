@@ -233,7 +233,7 @@ def test_a_revisao_traz_o_que_foi_resolvido_ha_dias(capsys, tmp_path, pasta):
 
 def test_watch_corrige_quando_o_ficheiro_muda(capsys, tmp_path, pasta,
                                               monkeypatch):
-    from ft42 import app, rendu
+    from ft42 import app, rendu, respostas
 
     _corre(capsys, tmp_path, pasta, "--status")
     alvo = pasta / "rendu" / "first_word" / "first_word.c"
@@ -247,7 +247,7 @@ def test_watch_corrige_quando_o_ficheiro_muda(capsys, tmp_path, pasta,
 
     monkeypatch.setattr(rendu.time, "sleep", dorme)
     with app.Context(tmp_path / "p.db", lang="en") as ctx:
-        sessao = rendu.Sessao(pasta)
+        sessao = respostas.Sessao(pasta)
         conjunto = rendu._conjunto(ctx, "exame", "02")
         corrida = rendu._Corrida(ctx, sessao, conjunto,
                                  ctx.by_id[sessao.actual])

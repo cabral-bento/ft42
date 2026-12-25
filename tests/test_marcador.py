@@ -22,7 +22,7 @@ import time
 
 import pytest
 
-from ft42 import app, rendu
+from ft42 import app, correcao, rendu, respostas
 from ft42.cli import build_parser
 from ft42.core import idioma
 from ft42.ui import screens
@@ -183,7 +183,7 @@ def test_watch_segue_o_exercicio_aberto(ctx, pasta, drill, capsys,
     drill("--status")
     sessao = (pasta / ".sessao.json").read_text()
     outro = ctx.by_id[OUTRO]
-    alvo = rendu.resposta(pasta, outro)
+    alvo = respostas.resposta(pasta, outro)
     alvo.parent.mkdir(parents=True)
     alvo.write_text("# de ontem\n")
     vistas, espera = [], time.sleep
@@ -198,7 +198,7 @@ def test_watch_segue_o_exercicio_aberto(ctx, pasta, drill, capsys,
             alvo.write_text(outro.solution)
 
     monkeypatch.setattr(rendu.time, "sleep", dorme)
-    corrida = rendu._Corrida(ctx, rendu.Sessao(pasta),
+    corrida = rendu._Corrida(ctx, respostas.Sessao(pasta),
                              rendu._conjunto(ctx, "exame", "02"),
                              ctx.by_id[DA_SESSAO])
     assert rendu.vigia(corrida, pausa=0, voltas=4) == 0
@@ -322,7 +322,7 @@ def test_prepara_em_varios_processos(ctx, pasta):
     rendu.prepara(ctx, pasta, ctx.by_id[ids[0]])
     (pasta / "subject" / "main.c").write_text("/* os meus testes */\n")
     meu = arvore(pasta / "subject")
-    minha = rendu.resposta(pasta, ctx.by_id[ids[0]])
+    minha = respostas.resposta(pasta, ctx.by_id[ids[0]])
     minha.write_text("/* a minha resposta */\n")
 
     filhos = []
@@ -347,7 +347,7 @@ def test_prepara_em_varios_processos(ctx, pasta):
     eid, alvo = rendu.em_subject(pasta)
     assert eid in ids and str(alvo) in arvore(pasta / "subject")["subject.txt"]
     gnl = ctx.by_id["exame/031-broken_gnl"]
-    assert rendu.intacto(gnl, rendu.resposta(pasta, gnl))
+    assert respostas.intacto(gnl, respostas.resposta(pasta, gnl))
     assert not [p for p in pasta.rglob(".*") if p.name != ".ft42.json"]
 
 
@@ -364,7 +364,7 @@ def test_um_corte_em_qualquer_ponto_nao_perde_nada(ctx, tmp_path, inicial):
         rendu.prepara(ctx, pasta, a)
         (pasta / "subject" / "main.c").write_text("/* os meus testes */\n")
         meu = arvore(pasta / "subject")
-        rendu.resposta(pasta, a).write_text("/* meu */\n")
+        respostas.resposta(pasta, a).write_text("/* meu */\n")
 
         pid = os.fork()
         if pid == 0:
@@ -393,9 +393,9 @@ def test_um_corte_em_qualquer_ponto_nao_perde_nada(ctx, tmp_path, inicial):
         rendu.prepara(ctx, pasta, b)
         assert onde_esta() == ["subject-ft_strcpy"], corte
         assert rendu.preparado(pasta, b)
-        assert rendu.resposta(pasta, a).read_text() == "/* meu */\n"
+        assert respostas.resposta(pasta, a).read_text() == "/* meu */\n"
         if inicial:
-            assert rendu.intacto(b, rendu.resposta(pasta, b))
+            assert respostas.intacto(b, respostas.resposta(pasta, b))
         if fim == 0:
             break
     assert cortes > 10 and fim == 0
@@ -404,7 +404,7 @@ def test_um_corte_em_qualquer_ponto_nao_perde_nada(ctx, tmp_path, inicial):
 def test_o_ficheiro_inicial_nunca_vai_por_cima(ctx, pasta, monkeypatch):
     """Not even when the person saves between the check and the writing."""
     gnl = ctx.by_id["exame/031-broken_gnl"]
-    alvo = rendu.resposta(pasta, gnl)
+    alvo = respostas.resposta(pasta, gnl)
     alvo.parent.mkdir(parents=True)
     liga = os.link
 
@@ -415,7 +415,7 @@ def test_o_ficheiro_inicial_nunca_vai_por_cima(ctx, pasta, monkeypatch):
     monkeypatch.setattr(os, "link", grava_antes)
     rendu.prepara(ctx, pasta, gnl)
     assert alvo.read_text() == "/* meu */\n"
-    assert not rendu.intacto(gnl, alvo)
+    assert not respostas.intacto(gnl, alvo)
     assert nomes(alvo.parent) == {"broken_gnl.c"}
 
 
@@ -426,7 +426,7 @@ def test_o_ficheiro_inicial_nunca_vai_por_cima(ctx, pasta, monkeypatch):
 
 def test_disco_cheio_nao_fecha_a_aplicacao(ctx, pasta, monkeypatch, capsys):
     a, b = ctx.by_id["exame/020-ft_swap"], ctx.by_id["exame/020-ft_strlen"]
-    sessao = rendu.Sessao(pasta)
+    sessao = respostas.Sessao(pasta)
     sessao.trilho, sessao.rank, sessao.actual = "exame", "02", a.id
     sessao.guarda()
     #: Whole or not at all: the good session is replaced, never emptied first.
@@ -478,8 +478,8 @@ def test_disco_cheio_nao_fecha_a_aplicacao(ctx, pasta, monkeypatch, capsys):
 
     #: The database. The verdict is worth the same, and it says it is not kept.
     for e, codigo in ((a, a.solution), (b, "int errado;\n")):
-        rendu.resposta(pasta, e).parent.mkdir(exist_ok=True)
-        rendu.resposta(pasta, e).write_text(codigo)
+        respostas.resposta(pasta, e).parent.mkdir(exist_ok=True)
+        respostas.resposta(pasta, e).write_text(codigo)
     for _ in range(3):
         ctx.progress.record(b.id, passed=False)
     base = ctx.progress._conn
@@ -489,7 +489,7 @@ def test_disco_cheio_nao_fecha_a_aplicacao(ctx, pasta, monkeypatch, capsys):
     outro = sqlite3.connect(ctx.progress.path)
     outro.execute("BEGIN")
     outro.execute("SELECT * FROM attempts").fetchone()
-    assert rendu.avalia(ctx, b, "int errado;\n", 0)[1] is False
+    assert correcao.avalia(ctx, b, "int errado;\n", 0)[1] is False
     assert not base.in_transaction
     outro.close()
 
@@ -555,5 +555,5 @@ def test_a_terceira_pista_com_a_base_cheia(ctx):
     for _ in range(3):
         ctx.progress.record(e.id, passed=False)
     ctx.progress._conn.execute("PRAGMA query_only = 1")
-    guia = rendu.orienta(ctx, e)
+    guia = correcao.orienta(ctx, e)
     assert guia.solution == e.solution and guia.hint == e.hints[2]

@@ -19,7 +19,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import app, project_cli, rendu
+from . import app, project_cli, rendu, respostas
 from .core.idioma import L
 from .core import jail, ranks, runner
 from .core.ferramentas import comando
@@ -418,7 +418,7 @@ def cmd_exame(ctx: app.Context, rank: str, minutos: int | None,
         #: One already running is not taken away from whoever is in it.
         prova = em_curso(ctx, ctx.pasta)
         if prova is None or prova.rank != rank:
-            rendu._para_o_ecra(ctx, rendu.Sessao(ctx.pasta).deixa_o_exame())
+            rendu._para_o_ecra(ctx, respostas.Sessao(ctx.pasta).deixa_o_exame())
             return _abre(ctx, clear, screens.Exames(), screens.EcraRank(rank))
 
     return rendu.abre_o_exame(ctx, rank, minutos, clear)

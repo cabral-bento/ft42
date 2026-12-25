@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from ft42 import app, rendu
+from ft42 import app, respostas
 from ft42.core import idioma, trilhos
 from ft42.core.percurso import lingua_de
 from ft42.core.trilhos import TRILHOS, TrilhoDesconhecido
@@ -43,7 +43,7 @@ def test_cada_trilho_da_tabela_serve_do_menu_ao_corretor(ctx):
         for chave in (t.titulo, t.detalhe):
             for lingua in ("pt", "en", "fr"):
                 assert idioma.t(chave, lingua) != chave
-        assert t.nome in rendu.DA_SESSAO
+        assert t.nome in respostas.DA_SESSAO
 
 
 @pytest.mark.parametrize("ident", ["linux/001", "shell", "nada/001", "", "/001"])
@@ -82,7 +82,7 @@ def test_um_trilho_pode_ter_ids_de_dois_prefixos(monkeypatch, tmp_path):
 def test_uma_sessao_com_um_trilho_que_nao_ha_volta_ao_inicio(tmp_path):
     (tmp_path / ".sessao.json").write_text(json.dumps(
         {"trilho": "linux", "actual": "linux/001", "modo": "ordem"}))
-    sessao = rendu.Sessao(tmp_path)
+    sessao = respostas.Sessao(tmp_path)
     assert sessao.trilho == "" and sessao.modo == "ordem"
 
 

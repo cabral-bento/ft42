@@ -8,6 +8,8 @@ number or takes it out; nobody adds one.
 from __future__ import annotations
 
 import ast
+import importlib
+import inspect
 import os
 import re
 import shutil
@@ -97,6 +99,75 @@ def test_o_core_nao_conhece_os_ecras():
             for nome in _importa(arvore, ("ft42", *ficheiro.parts[:-1]))
             if proibidos.match(nome)]
     assert not maus
+
+
+def test_a_correcao_nao_conhece_as_portas():
+    """The exercise's screen and `ft42 drill` use these two, not the reverse."""
+    proibidos = re.compile(r"ft42\.(ui\.screens|app|rendu)(\.|$)")
+    nomes = {ficheiro.name: _importa(arvore, ("ft42",))
+             for ficheiro, arvore in _python()
+             if ficheiro.as_posix() in ("correcao.py", "respostas.py")}
+    assert len(nomes) == 2
+    assert not [(f, n) for f in nomes for n in nomes[f] if proibidos.match(n)]
+
+
+def test_uma_resposta_corrige_se_num_so_sitio():
+    """The two doors read, graded and recorded each on its own, and a rule
+    changed in one was wrong in the other."""
+    usos = set()
+
+    def anda(no, onde):
+        if isinstance(no, ast.FunctionDef):
+            onde = f"{onde.split()[0]} {no.name}"
+        if isinstance(no, ast.Attribute) and no.attr == "runner_for":
+            usos.add((onde, "runner_for"))
+        if isinstance(no, ast.Call):
+            nome = getattr(no.func, "attr", getattr(no.func, "id", ""))
+            #: `keys.check` looks at the keys, and grades nothing.
+            if nome in ("record", "le_resposta", "le_texto", "avalia") \
+                    or nome == "check" and ast.unparse(no.func) != "keys.check":
+                usos.add((onde, nome))
+        for filho in ast.iter_child_nodes(no):
+            anda(filho, onde)
+
+    for ficheiro, arvore in _python():
+        if ficheiro.parts[0] not in ("core", "packs"):
+            anda(arvore, ficheiro.as_posix())
+    assert usos == {
+        ("correcao.py le", "le_resposta"),
+        ("correcao.py avalia", "runner_for"),
+        ("correcao.py avalia", "check"),
+        ("correcao.py avalia", "record"),
+        #: The doors call `corrige`, which also says it is the same answer.
+        ("correcao.py corrige", "avalia"),
+        #: The references of the packs, and not an answer.
+        ("cli.py cmd_conteudo", "check"),
+    }
+
+
+def test_as_ferramentas_chamam_nomes_que_existem():
+    """No test runs `tools/`: one called a function that had moved, and said
+    that every exercise was wrong."""
+    vistos, maus = 0, []
+    for ficheiro in sorted((FONTE.parents[1] / "tools").rglob("*.py")):
+        arvore = ast.parse(ficheiro.read_text(encoding="utf-8"))
+        modulos = {}
+        for no in ast.walk(arvore):
+            if isinstance(no, ast.ImportFrom) \
+                    and (no.module or "").split(".")[0] == "ft42":
+                de = importlib.import_module(no.module)
+                for n in no.names:
+                    if not hasattr(de, n.name):
+                        importlib.import_module(f"{no.module}.{n.name}")
+                    modulos[n.asname or n.name] = getattr(de, n.name)
+        for no in ast.walk(arvore):
+            if isinstance(no, ast.Attribute) and isinstance(no.value, ast.Name) \
+                    and inspect.ismodule(modulos.get(no.value.id)):
+                vistos += 1
+                if not hasattr(modulos[no.value.id], no.attr):
+                    maus.append(f"{ficheiro.name}:{no.lineno} "
+                                f"{no.value.id}.{no.attr}")
+    assert vistos and not maus
 
 
 def test_nenhuma_funcao_nova_passa_das_cem_linhas():

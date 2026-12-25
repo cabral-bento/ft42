@@ -17,7 +17,7 @@ from unittest import mock
 
 import pytest
 
-from ft42 import app, rendu
+from ft42 import app, rendu, respostas
 from ft42.cli import main
 from ft42.core import idioma
 from ft42.prova import Prova
@@ -278,6 +278,7 @@ def test_as_letras_nao_se_escrevem_a_mao():
     sentences teaching the old one."""
     a_mao = re.compile(r"\*\*(finish|[a-z/?])\*\*|(?<!`)`[a-z?/]`(?!`)")
     for ficheiro in ("app.py", "cli.py", "rendu.py", "prova.py",
+                     "respostas.py", "correcao.py", "ui/relatorio.py",
                      "core/idioma.py", "ui/screens.py", "ui/caminho.py",
                      "ui/biblioteca.py", "ui/keys.py"):
         arvore = ast.parse((FONTE / ficheiro).read_text(encoding="utf-8"))
@@ -319,7 +320,7 @@ def test_uma_tecla_antiga_nao_estraga_nada(abre, quando):
         no_exame(ctx)
     ecras = quando(ctx)
     for eid in ("make/001", C):
-        alvo = rendu.resposta(ctx.pasta, ctx.by_id[eid])
+        alvo = respostas.resposta(ctx.pasta, ctx.by_id[eid])
         alvo.parent.mkdir(parents=True, exist_ok=True)
         alvo.write_text("a meio\n")
     #: The answer's folder of the screens it walks by is made on opening.
@@ -361,7 +362,7 @@ def test_saltar_diz_que_a_resposta_ficou_e_como_voltar(abre):
     exercise, and has to know the way back. It is followed here."""
     ctx = abre()
     e = ctx.by_id["make/001"]
-    alvo = rendu.resposta(ctx.pasta, e)
+    alvo = respostas.resposta(ctx.pasta, e)
     for escrito in ("", "ola:\n\techo ola\n"):
         if escrito:
             alvo.write_text(escrito)
@@ -540,7 +541,7 @@ def test_drill_salta_com_s(abre, monkeypatch, capsys):
         capsys.readouterr()
         rendu.cmd_rendu(ctx, build_parser().parse_args(
             ["drill", "--track", "make"]))
-        return rendu.Sessao(ctx.pasta).actual, capsys.readouterr().out
+        return respostas.Sessao(ctx.pasta).actual, capsys.readouterr().out
 
     primeiro, saiu = corre()
     assert "s saltar" in " ".join(saiu.split()) and "rendu>" not in saiu

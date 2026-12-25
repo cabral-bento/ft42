@@ -24,7 +24,7 @@ from types import SimpleNamespace
 import pytest
 
 from aluno_de_antes import DADOS, abre as abre_o_ft42, corre, monta
-from ft42 import app, prova, rendu
+from ft42 import app, correcao, prova, respostas
 from ft42.core import idioma, migra
 from ft42.core.progress import SOLUCAO, Progress, ProgressoIndisponivel
 from ft42.ui import screens
@@ -644,19 +644,19 @@ def test_a_pista_vista_noutro_ft42_conta(ctx, tmp_path, capsys):
     e = next(e for e in ctx.track("make") if len(e.hints) >= 2)
     with app.Context(tmp_path / "p.db", lang="pt") as outro:
         screens.Exercise(e)._pista(outro)
-    rendu.avalia(ctx, e, "x", 0)
+    correcao.avalia(ctx, e, "x", 0)
     assert ultima(ctx) == ("training", 1)
     #: And the one `drill` shows after a failure.
     ctx.progress.record(e.id, passed=False, origin="training", help=1)
     alvo = tmp_path / "Makefile"
     alvo.write_text("x")
-    guia = rendu.orienta(ctx, e)
-    rendu.viu_a_pista(ctx, e, guia)
+    guia = correcao.orienta(ctx, e)
+    correcao.viu_a_pista(ctx, e, guia)
     with app.Context(tmp_path / "p.db", lang="pt") as outro:
         assert outro.progress.help_since_last_pass(e.id) \
             == e.hints.index(guia.hint) + 1 == 2
         ctx.passa = True
-        rendu.avalia(ctx, e, "x", 0)
+        correcao.avalia(ctx, e, "x", 0)
         assert ultima(ctx) == ("training", 2)
         assert outro.progress.help_since_last_pass(e.id) == 0
         outro.progress.mark_hint(e.id, 1)
@@ -711,7 +711,7 @@ def test_a_origem_e_a_do_ecra_ou_a_da_sessao(ctx):
 
     e = ctx.track("exame/02")[0]
     ctx.progress.record(e.id, passed=True)
-    sessao = rendu.Sessao(ctx.pasta)
+    sessao = respostas.Sessao(ctx.pasta)
     sessao.trilho, sessao.rank, sessao.modo = "exame", "02", "revisao"
     sessao.actual = sessao.revista = e.id
     sessao.desde = time.time()

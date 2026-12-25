@@ -17,7 +17,7 @@ from test_codigo import _python
 from test_percurso_ecras import LINGUAS, abre_ctx, casa  # noqa: F401
 from test_prova import relogio  # noqa: F401
 
-from ft42 import cli, prova, rendu
+from ft42 import cli, prova, rendu, respostas
 from ft42.core import ordem, ranks
 from ft42.core.a_seguir import Troco, a_seguir, por_ordem
 from ft42.core.ordem import OrdemError
@@ -165,7 +165,7 @@ def acertar(ctx, _, ultimo):
 def drill(ctx, lista, ultimo):
     trilho, _, rank = lista.partition("/")
     conjunto = rendu._conjunto(ctx, trilho, rank)
-    return rendu.proximo(ctx, rendu.Sessao(ctx.pasta), conjunto,
+    return rendu.proximo(ctx, respostas.Sessao(ctx.pasta), conjunto,
                          ctx.by_id[ultimo] if ultimo else None).id
 
 
@@ -306,7 +306,7 @@ def test_saltar_no_rank_chega_aos_do_exame(abre_ctx):  # noqa: F811
     conjunto = rendu._conjunto(ctx, "exame", "03")
     assert [e.id for e in conjunto] == list(filas[-1])
     um = dois = conjunto[0]
-    sessao, vistos = rendu.Sessao(ctx.pasta), []
+    sessao, vistos = respostas.Sessao(ctx.pasta), []
     sessao.trilho, sessao.rank = "exame", "03"
     for _ in conjunto:
         vistos.append(um.id)

@@ -16,7 +16,7 @@ import time
 
 import pytest
 
-from ft42 import app, prova, rendu
+from ft42 import app, prova, rendu, respostas
 from ft42.core import exames, pyex, ranks
 from ft42.core.verdict import Finding, Report, Severity
 from ft42.ui import screens
@@ -223,26 +223,26 @@ def test_drill_abre_python_e_o_c_a_meio_acaba_em_c(
     velho = abre(tmp_path / "vazia")
     em_c = [e.id for e in velho.track("exame/03")]
     drill(velho, "--rank", "03", "--status")
-    assert rendu.Sessao(pasta).actual == em_c[0]
+    assert respostas.Sessao(pasta).actual == em_c[0]
 
     ctx = abre()
     for pedido in (["--rank", "03", "--status"], ["--status"],
                    ["--rank", "03", "--next"]):
         _, saiu = drill(ctx, *pedido)
-        assert rendu.Sessao(pasta).actual in em_c, pedido
+        assert respostas.Sessao(pasta).actual in em_c, pedido
     assert "começou em C" in drill(ctx, "--rank", "03", "--status")[1]
     resolve(ctx, *em_c)
     _, saiu = drill(ctx, "--rank", "03", "--status")
-    assert rendu.Sessao(pasta).actual == ranks.do("03").fila[0]
+    assert respostas.Sessao(pasta).actual == ranks.do("03").fila[0]
     assert "currículo antigo" not in saiu and "em C" not in saiu
     drill(ctx, "--status")
-    assert rendu.Sessao(pasta).actual == ranks.do("03").fila[0]
+    assert respostas.Sessao(pasta).actual == ranks.do("03").fila[0]
 
 
 def test_drill_do_zero_abre_python(abre, drill, pasta):  # noqa: F811
     ctx = abre()
     drill(ctx, "--rank", "3", "--status")
-    assert rendu.Sessao(pasta).actual == ranks.do("03").fila[0]
+    assert respostas.Sessao(pasta).actual == ranks.do("03").fila[0]
     #: And the menu carries on with the same session.
     corrida = rendu.da_sessao(ctx, ctx.by_id[ranks.do("03").fila[0]])
     assert len(corrida.conjunto) == 35
@@ -327,7 +327,7 @@ def test_os_avisos_nao_tiram_o_enunciado_do_ecra(
 
 
 def escreve(ctx, eid, corpo) -> None:
-    alvo = rendu.resposta(ctx.pasta, ctx.by_id[eid])
+    alvo = respostas.resposta(ctx.pasta, ctx.by_id[eid])
     alvo.parent.mkdir(parents=True, exist_ok=True)
     alvo.write_text(corpo)
 
@@ -349,7 +349,7 @@ def test_os_avisos_no_menu_no_drill_e_no_exame(
     p = prova.Prova.comeca(ctx, pasta, "02", 180)
     ecra = screens.abre(ctx, ctx.by_id[p.actual])
     for eid in p.exercicios:
-        alvo = rendu.resposta(pasta, ctx.by_id[eid], p.respostas)
+        alvo = respostas.resposta(pasta, ctx.by_id[eid], p.respostas)
         alvo.parent.mkdir(parents=True, exist_ok=True)
         alvo.write_text("x\n")
     vistos = desenha(ctx, ecra, [""] * p.total)
@@ -395,10 +395,11 @@ def test_um_print_esquecido_ve_se_no_ecra_seguinte(
     ctx.progress.reset(dobro.id)
     resolve(ctx, *ranks.do("03").fila)
     drill(ctx, "--rank", "03", "--status")
-    assert rendu.Sessao(pasta).actual == dobro.id
+    assert respostas.Sessao(pasta).actual == dobro.id
     corrida = rendu.da_sessao(ctx, dobro)
     vt = desenha(ctx, screens.ExercicioDaSessao(corrida), [""])[-1]
-    assert vt.onde(" ⚠ dobro: ") and rendu.Sessao(pasta).actual != dobro.id
+    assert vt.onde(" ⚠ dobro: ") \
+        and respostas.Sessao(pasta).actual != dobro.id
 
     ctx.progress.reset(dobro.id)
     rendu.prepara(ctx, pasta, dobro)
@@ -528,7 +529,7 @@ def test_um_exercicio_retirado_nao_acaba_o_exame(
         assert novo != p.exercicios[n] and ranks.nivel(novo) == n + 1
         assert ranks.em_python(novo)
         escreve(ctx, novo, "x")
-        alvo = rendu.resposta(pasta, ctx.by_id[novo], p.respostas)
+        alvo = respostas.resposta(pasta, ctx.by_id[novo], p.respostas)
         alvo.parent.mkdir(parents=True, exist_ok=True)
         alvo.write_text(ctx.by_id[novo].solution)
         vt = desenha(ctx, screens.abre(ctx, ctx.by_id[novo]), [""])[-1]
@@ -610,7 +611,7 @@ def test_apagado_a_seguir_a_falhar_so_diz_uma_coisa(abre):
     ctx = abre()
     dobro = ctx.by_id["exame-py/031-dobro"]
     escreve(ctx, dobro.id, "")
-    alvo = rendu.resposta(ctx.pasta, dobro)
+    alvo = respostas.resposta(ctx.pasta, dobro)
     _, falhou, depois = desenha(
         ctx, screens.Exercise(dobro), ["", alvo.unlink, ""])
     assert falhou.onde(" ✘ ")

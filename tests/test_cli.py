@@ -838,10 +838,10 @@ def unlock_all_but_exams(db: Path) -> None:
 
 def escreve_no_editor(eid: str, codigo: str) -> Path:
     """The answer to an exam, as whoever saves the file in their editor."""
-    from ft42 import rendu, trabalho
+    from ft42 import respostas, trabalho
     from ft42.core.cpack import load_c_pack
 
-    alvo = rendu.resposta(
+    alvo = respostas.resposta(
         trabalho.usual(), next(e for e in load_c_pack() if e.id == eid))
     alvo.parent.mkdir(parents=True, exist_ok=True)
     alvo.write_text(codigo)

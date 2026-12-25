@@ -16,7 +16,7 @@ from unittest import mock
 
 import pytest
 
-from ft42 import app, prova, rendu
+from ft42 import app, prova, rendu, respostas
 from ft42.cli import build_parser
 from ft42.ui import nav, screens
 from ft42.ui.keys import LETRAS, Act
@@ -59,7 +59,7 @@ def texto(vt) -> str:
 
 
 def actual(ctx) -> str:
-    return rendu.Sessao(ctx.pasta).actual
+    return respostas.Sessao(ctx.pasta).actual
 
 
 def escreve(ctx, o_que=CERTO):
@@ -188,7 +188,7 @@ def test_continuar_a_meio_de_uma_revisao(abre_ctx):  # noqa: F811
     ctx = abre_ctx()
     passou(ctx, "make/002", 9)
     passou(ctx, "make/005", 8)
-    alvo = rendu.resposta(ctx.pasta, ctx.by_id["make/002"])
+    alvo = respostas.resposta(ctx.pasta, ctx.by_id["make/002"])
     alvo.parent.mkdir(parents=True)
     alvo.write_text(CERTO)
     _, abre = drill(ctx, "--track", "make", "--review")

@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from ft42 import app, rendu, trabalho
+from ft42 import app, correcao, rendu, respostas, trabalho
 from ft42.cli import build_parser
 from ft42.core import cex, cpack, idioma, runner
 from ft42.core.progress import Progress
@@ -239,7 +239,7 @@ def test_rever_comeca_do_zero_e_guarda_a_antiga(abre_ctx, pasta, capsys):
 
 def _de_lado(ctx, pasta) -> Path | None:
     e = ctx.by_id[EID]
-    return rendu._comeca_do_zero(e, rendu.resposta(pasta, e))
+    return rendu._comeca_do_zero(e, respostas.resposta(pasta, e))
 
 
 def test_uma_mudanca_cortada_a_meio_acaba_na_mesma_pasta(
@@ -259,7 +259,7 @@ def test_uma_mudanca_cortada_a_meio_acaba_na_mesma_pasta(
         _de_lado(ctx, pasta)
     monkeypatch.setattr(trabalho.os, "rename", muda)
     #: Meanwhile the exercise was opened, and a new file written.
-    rendu.poe_os_iniciais(e, rendu.resposta(pasta, e))
+    rendu.poe_os_iniciais(e, respostas.resposta(pasta, e))
     escreve(onde, lista_c="novo")
 
     lado = onde.with_name("first_word.old")
@@ -504,11 +504,11 @@ def test_a_solucao_tem_o_nome_por_cima_de_cada_ficheiro(abre_ctx, pasta):
 def test_o_resumo_de_varios_nao_depende_da_ordem(abre_ctx):
     ctx = abre_ctx()
     e = ctx.by_id[EID]
-    um = rendu._resumo(e, {"a.c": "1", "b.c": "2"})
-    assert um == rendu._resumo(e, {"b.c": "2", "a.c": "1"})
-    assert len({um, rendu._resumo(e, {"a.c": "2", "b.c": "1"}),
-                rendu._resumo(e, {"a.c": "1"}),
-                rendu._resumo(e, {"a.c": "1", "c.c": "2"})}) == 4
+    um = correcao._resumo(e, {"a.c": "1", "b.c": "2"})
+    assert um == correcao._resumo(e, {"b.c": "2", "a.c": "1"})
+    assert len({um, correcao._resumo(e, {"a.c": "2", "b.c": "1"}),
+                correcao._resumo(e, {"a.c": "1"}),
+                correcao._resumo(e, {"a.c": "1", "c.c": "2"})}) == 4
 
 
 @pytest.mark.parametrize("lingua", LINGUAS)
@@ -574,7 +574,7 @@ def test_um_ficheiro_fica_igual_na_pasta_na_base_e_no_ecra(abre_ctx, pasta,
         indent=1) + "\n"
 
     ctx.progress._conn.execute("UPDATE attempts SET at = at - 864000")
-    lado = rendu._comeca_do_zero(e, rendu.resposta(pasta, e))
+    lado = rendu._comeca_do_zero(e, respostas.resposta(pasta, e))
     assert conteudo(onde) == {"fizzbuzz.old.c": "certo\n", "outro.c": "x"}
     assert lado == onde / "fizzbuzz.old.c"
 
@@ -602,7 +602,7 @@ def test_com_o_corretor_a_serio(pasta, tmp_path, monkeypatch, capsys):
                      lang="pt") as ctx:
         ctx.progress.record(UM, passed=True, seconds=1.0)
         textos = referencia(ctx.by_id[EID])
-        onde = rendu.resposta(pasta, ctx.by_id[EID]).parent
+        onde = respostas.resposta(pasta, ctx.by_id[EID]).parent
         assert drill(ctx, capsys, "--status")[0] == 0
         onde.mkdir(parents=True, exist_ok=True)
         assert rendu.em_subject(pasta)[0] == EID

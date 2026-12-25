@@ -10,7 +10,7 @@ import shutil
 
 import pytest
 
-from ft42 import app, rendu
+from ft42 import app, correcao, rendu
 from ft42.cli import build_parser
 from ft42.core import cena, cex, jail, runner, verifica
 from ft42.core.cex import CExercise, CCase, CRunner
@@ -42,10 +42,10 @@ def ctx(tmp_path_factory):
 def corrige(ctx, eid: str, resposta: str):
     """What the grade says, and that a fail leaves an attempt behind."""
     antes = ctx.progress.stats(eid).attempts
-    relatorio, gravado = rendu.avalia(ctx, ctx.by_id[eid], resposta, 1)
+    relatorio, gravado = correcao.avalia(ctx, ctx.by_id[eid], resposta, 1)
     assert gravado
     assert ctx.progress.stats(eid).attempts == antes + 1, relatorio.findings
-    assert not rendu.por_avaliar(relatorio)
+    assert not correcao.por_avaliar(relatorio)
     return relatorio
 
 

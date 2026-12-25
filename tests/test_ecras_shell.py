@@ -17,7 +17,7 @@ import time
 import pytest
 
 import ft42_com_inventados as inventados
-from ft42 import app, rendu
+from ft42 import app, correcao, rendu, respostas
 from ft42.cli import build_parser
 from ft42.core import idioma
 from ft42.core.shellpack import load_shell_pack
@@ -81,7 +81,7 @@ def test_consertar_diz_o_que_e_onde_esta_e_como_se_abre(
     assert f"~/ft42-rendu/rendu/{eid.replace('/', '-')}/{nome}" \
         in "".join(ecra(vt).split()), ecra(vt)
     assert max(map(display_width, vt.linhas())) <= cols
-    alvo = rendu.resposta(ctx.pasta, e)
+    alvo = respostas.resposta(ctx.pasta, e)
     assert alvo.read_text() == inicial
     assert diz in (ctx.pasta / "subject" / "subject.txt").read_text()
     #: Opened again, what the person wrote is still there.
@@ -101,10 +101,10 @@ def test_consertar_no_drill_corrigir_saltar_rever_e_recomecar(
         abre_ctx, capsys, monkeypatch):
     ctx = abre_ctx()
     pasta, e = ctx.pasta, ctx.by_id["shell/901"]
-    alvo = rendu.resposta(pasta, e)
+    alvo = respostas.resposta(pasta, e)
     assert corre(ctx, "--track", "shell", "--status") == 0
     #: Only what is answered in a file, and the first of them.
-    assert rendu.Sessao(pasta).actual == "shell/901"
+    assert respostas.Sessao(pasta).actual == "shell/901"
     assert alvo.read_text() == inventados.UNIDADE
 
     capsys.readouterr()
@@ -117,14 +117,14 @@ def test_consertar_no_drill_corrigir_saltar_rever_e_recomecar(
     alvo.write_text(inventados.CERTA)
     assert corre(ctx, "--grade") == 0
     assert ctx.progress.stats(e.id).solved
-    assert rendu.Sessao(pasta).actual == "shell/903"
+    assert respostas.Sessao(pasta).actual == "shell/903"
 
     #: Four days later, the review puts the answer aside and the broken one
     #: back.
     agora = time.time()
     monkeypatch.setattr(time, "time", lambda: agora + 4 * 86400)
     assert corre(ctx, "--track", "shell", "--review", "--status") == 0
-    assert rendu.Sessao(pasta).actual == "shell/901"
+    assert respostas.Sessao(pasta).actual == "shell/901"
     assert alvo.read_text() == inventados.UNIDADE
     assert any(p.is_file() and p.read_text() == inventados.CERTA
                for p in alvo.parent.parent.rglob("*") if p != alvo)
@@ -142,7 +142,7 @@ def test_ir_para_o_seguinte_a_partir_do_menu_passa_os_comandos(abre_ctx):
 
 def test_continuar_volta_ao_ficheiro_que_se_abriu(abre_ctx):
     ctx = abre_ctx()
-    rendu.avalia(ctx, ctx.by_id["shell/901"], "x", 1)
+    correcao.avalia(ctx, ctx.by_id["shell/901"], "x", 1)
     time.sleep(0.01)
     desenha(ctx, screens.abre(ctx, ctx.by_id["make/901"]))
     #: A command counts from its last attempt; a file, from when it was opened.
@@ -158,7 +158,7 @@ def test_o_drill_de_shell_sem_ficheiros_diz_onde_se_faz(tmp_path, capsys):
         assert corre(ctx, "--track", "shell") == 1
         dito = " ".join(capsys.readouterr().out.split())
         assert dito.endswith("Os outros fazem-se em ft42 shell.")
-        assert not rendu.Sessao(ctx.pasta).trilho
+        assert not respostas.Sessao(ctx.pasta).trilho
 
 
 # ---------------------------------------------------------------------------
@@ -302,7 +302,7 @@ def test_nao_avaliado_nao_e_uma_falha(abre_ctx, monkeypatch, eid):
     ctx.progress.record(eid, passed=True, seconds=1)
     antes, passou = ctx.progress.stats(eid), ctx.progress.last_pass(eid)
     if getattr(e, "filename", ""):
-        alvo = rendu.resposta(ctx.pasta, e)
+        alvo = respostas.resposta(ctx.pasta, e)
         alvo.parent.mkdir(parents=True)
         alvo.write_text("isto\n")
     vt = desenha(ctx, screens.abre(ctx, e),
@@ -340,7 +340,7 @@ def test_ninguem_fica_preso_no_que_nao_se_avalia(abre_ctx):
     desenha(ctx, screens.abre(ctx, preso), ["echo sim"])
     #: Skipped, solved the others, and back at the start: another track.
     assert ctx.next_after(preso).id == "shell/903"
-    rendu.avalia(ctx, ctx.by_id["shell/903"], inventados.CERTA, 1)
+    correcao.avalia(ctx, ctx.by_id["shell/903"], inventados.CERTA, 1)
     assert ctx.next_after(ctx.by_id["shell/903"]).id == "shell/901"
     ctx.progress.record("shell/901", passed=True, seconds=1)
     for proposto in (ctx.next_after(ctx.by_id["shell/901"]),
@@ -349,7 +349,7 @@ def test_ninguem_fica_preso_no_que_nao_se_avalia(abre_ctx):
     #: With nothing else in the list, it is there all the same.
     assert ctx.next_exercise("shell").id == "shell/902"
     #: And once graded it is like the others.
-    rendu.avalia(ctx, ctx.by_id["make/901"], "all:\n\ttrue\n", 1)
+    correcao.avalia(ctx, ctx.by_id["make/901"], "all:\n\ttrue\n", 1)
     assert "make/901" not in ctx.por_avaliar
 
 
@@ -362,7 +362,7 @@ def test_a_sessao_do_drill_tambem_o_deixa_para_o_fim(abre_ctx, modo):
             ctx.progress.record(e.id, passed=True, seconds=1)
         ctx.progress._conn.execute(
             "UPDATE attempts SET at = at - 864000")
-    sessao = rendu.Sessao(ctx.pasta)
+    sessao = respostas.Sessao(ctx.pasta)
     sessao.modo = modo
     ctx.por_avaliar = {conjunto[0].id}
     for _ in range(12):
@@ -377,7 +377,7 @@ def test_no_modo_texto_nao_avaliado_sai_com_2_e_diz_como_saltar(
     ctx = abre_ctx()
     e = ctx.by_id["shell/903"]
     rendu.prepara(ctx, ctx.pasta, e)
-    rendu.resposta(ctx.pasta, e).write_text(inventados.CERTA)
+    respostas.resposta(ctx.pasta, e).write_text(inventados.CERTA)
     assert corre(ctx, "--grade") == 2
     dito = " ".join(capsys.readouterr().out.split())
     assert "Não conta como tentativa." in dito and "ft42 drill --next" in dito
@@ -411,7 +411,7 @@ def test_cada_exercicio_de_python_diz_o_que_se_importa(
         for com, sem_isto in zip(vt.linhas(), antes.linhas()):
             assert com.replace(f" · {quer}", "") == sem_isto, e.id
         assert quer[1:] + "." in rendu._enunciado(
-            e, rendu.resposta(ctx.pasta, e), ctx.pasta)
+            e, respostas.resposta(ctx.pasta, e), ctx.pasta)
         vistos += 1
     assert vistos == 212
 

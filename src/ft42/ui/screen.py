@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import shutil
 import sys
 import textwrap
 import unicodedata
+from pathlib import Path
 
 from ..core.idioma import L
 from .tema import SIMPLES, Tema, codigos, quantas_cores
@@ -74,6 +76,15 @@ def display_width(text: str) -> int:
         total += char_width(text[index])
         index += 1
     return total
+
+
+def _curto(caminho) -> str:
+    """A path as it is typed in a shell: the home as `~`, which makes it fit on
+    a line, and quotes when it has spaces."""
+    texto, casa = str(caminho), str(Path.home())
+    if texto.startswith(casa + "/"):
+        return "~/" + shlex.quote(texto[len(casa) + 1:])
+    return shlex.quote(texto)
 
 
 def torna_visivel(texto: str) -> str:

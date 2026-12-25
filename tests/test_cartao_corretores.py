@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from ft42 import app, rendu
+from ft42 import app, respostas
 from ft42.ui import screens
 from ft42.ui.screen import Palette
 from terminal24 import PROMPT, desenha
@@ -61,7 +61,7 @@ def cartao(ctx, monkeypatch, e, codigo, relatorio) -> list[str]:
 
     monkeypatch.setattr(app.Context, "runner_for", lambda *_: Feito())
     if getattr(e, "filename", ""):
-        alvo = rendu.resposta(ctx.pasta, e)
+        alvo = respostas.resposta(ctx.pasta, e)
         alvo.parent.mkdir(parents=True, exist_ok=True)
         alvo.write_text(codigo)
         codigo = ""
@@ -70,7 +70,7 @@ def cartao(ctx, monkeypatch, e, codigo, relatorio) -> list[str]:
     assert vt.rolou == 0 and linhas[vt.y] == PROMPT, e.id
     assert linhas[4].startswith(" ✘ "), f"{e.id}: {linhas[4]}"
     if getattr(e, "filename", ""):
-        pasta = rendu.resposta(ctx.pasta, e).relative_to(ctx.pasta.parent)
+        pasta = respostas.resposta(ctx.pasta, e).relative_to(ctx.pasta.parent)
         fim = linhas.index(f"   ~/{pasta}")
         assert fim <= 10, e.id
         return linhas[4:fim + 1]

@@ -22,7 +22,7 @@ from unittest import mock
 
 import pytest
 
-from ft42 import app, cli, prova, rendu
+from ft42 import app, cli, prova, rendu, respostas
 from ft42.cli import build_parser
 from ft42.core import cpack
 from ft42.ui import keys, nav, screens, terminal
@@ -546,7 +546,7 @@ def test_um_ja_resolvido_e_um_como_os_outros(abre_ctx, relogio,  # noqa: F811
         for passou in (False, False, False, False, True):
             ctx.progress.record(eid, passed=passou)
         ctx.progress.mark_revealed(eid)
-        treino = rendu.resposta(pasta, ctx.by_id[eid])
+        treino = respostas.resposta(pasta, ctx.by_id[eid])
         treino.parent.mkdir(parents=True, exist_ok=True)
         treino.write_text(CERTO)
     resolvidos = faz()
@@ -1314,7 +1314,7 @@ def test_levar_para_treino_no_ultimo_instante(abre_ctx, relogio,  # noqa: F811
 def test_o_ficheiro_como_veio_nao_e_uma_resposta(
         abre_ctx, relogio, pasta, monkeypatch):  # noqa: F811
     """Nothing was written in the exam: nothing to take, and nothing said."""
-    monkeypatch.setattr(rendu, "_inicial", lambda _: "int\tmain(void);\n")
+    monkeypatch.setattr(respostas, "_inicial", lambda _: "int\tmain(void);\n")
     ctx = abre_ctx()
     comeca(ctx)
     no_exame(ctx)

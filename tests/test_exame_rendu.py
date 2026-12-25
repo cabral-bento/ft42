@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from ft42 import app, cli, prova, rendu
+from ft42 import app, cli, prova, rendu, respostas
 from ft42.cli import build_parser
 from ft42.ui import screens
 from test_cartao import CERTO, ERRADO, Corretor, abre_ctx, casa  # noqa: F401
@@ -109,7 +109,7 @@ def resposta(ctx, onde=None):
     """The file of the exercise the exam is at, or of the same one trained."""
     dados = exame(ctx.pasta)
     e = ctx.by_id[dados["exercicios"][dados["nivel"]]]
-    return rendu.resposta(ctx.pasta, e, onde or dados["respostas"])
+    return respostas.resposta(ctx.pasta, e, onde or dados["respostas"])
 
 
 def responde(ctx, texto=CERTO) -> None:
@@ -136,7 +136,7 @@ def somas(onde) -> dict:
 def cheia(ctx) -> None:
     """`rendu/` with a right answer to every exercise of the rank."""
     for e in ctx.track("exame/02"):
-        alvo = rendu.resposta(ctx.pasta, e)
+        alvo = respostas.resposta(ctx.pasta, e)
         alvo.parent.mkdir(parents=True, exist_ok=True)
         alvo.write_text(CERTO)
 
@@ -291,6 +291,28 @@ def test_o_tempo_de_cada_tentativa(abre_ctx, drill, pasta, relogio,
           passos=["status", pensa, "", pensa, "", "q"])
     assert [t[0] for t in ctx.progress._conn.execute(
         "SELECT seconds FROM attempts ORDER BY id")] == [90, 90]
+
+
+def test_o_tempo_de_cada_tentativa_no_comando(abre_ctx, drill, pasta,
+                                              relogio):
+    """The other door, which counts with a line of its own. As it is today: it
+    counts since the exercise opened, and the screen since the last attempt."""
+    ctx = abre_ctx()
+    drill(ctx, "--status")
+    alvo, agora = rendu.em_subject(pasta)[1], [100.0]
+    relogio.monotonic = lambda: agora[0]
+    escritos = [ERRADO, CERTO]
+
+    def dorme():
+        if not escritos:
+            raise KeyboardInterrupt
+        agora[0] += 90
+        alvo.write_text(escritos.pop(0))
+
+    relogio.dorme = dorme
+    drill(ctx, "--watch")
+    assert [t[0] for t in ctx.progress._conn.execute(
+        "SELECT seconds FROM attempts ORDER BY id")] == [90, 180]
 
 
 def test_watch_corrige_o_que_se_grava_durante_a_correcao(
@@ -771,9 +793,9 @@ def test_sessoes_antigas_passam_a_treino(abre_ctx, drill, pasta, relogio,
         rendu.prepara(ctx, pasta, ctx.by_id["exame/020-ft_strcpy"])
     (pasta / ".sessao.json").write_text(texto)
     e = ctx.by_id[eid]
-    rendu.resposta(pasta, e).parent.mkdir(exist_ok=True)
-    rendu.resposta(pasta, e).write_text("/* a meio */\n")
-    respostas = somas(pasta / "rendu")
+    respostas.resposta(pasta, e).parent.mkdir(exist_ok=True)
+    respostas.resposta(pasta, e).write_text("/* a meio */\n")
+    escritas = somas(pasta / "rendu")
     novo = exame(pasta) if com_exame else None
 
     linha = "O exame da versão anterior acabou"
@@ -781,13 +803,13 @@ def test_sessoes_antigas_passam_a_treino(abre_ctx, drill, pasta, relogio,
     assert codigo == 0 and (linha in saiu) == avisa
     assert f"Ficaste em {e.title}" in ctx.ao_sair
     assert "exam-1/" not in saiu and ("⏱" in saiu) == com_exame
-    assert rendu.em_subject(pasta) == (eid, rendu.resposta(pasta, e))
+    assert rendu.em_subject(pasta) == (eid, respostas.resposta(pasta, e))
     guardada = json.loads((pasta / ".sessao.json").read_text())
     assert guardada == {"trilho": "exame", "rank": eid[6:8], "actual": eid,
                         "modo": "ordem"}
     codigo, saiu = drill(ctx, "--status")
     assert codigo == 0 and linha not in saiu and e.title in saiu
-    assert somas(pasta / "rendu") == respostas
+    assert somas(pasta / "rendu") == escritas
     assert (pasta / ".exame.json").exists() == com_exame
     assert novo is None or exame(pasta) == novo
 
