@@ -17,6 +17,8 @@ on:
     paths:
       - ".github/workflows/referencias.yml"
       - "tools/prova_referencias.py"
+      - "tests/test_ensaios_linux.py"
+      - "tests/dados/ensaios_linux.toml"
 
 permissions:
   contents: read
