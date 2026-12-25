@@ -1221,7 +1221,7 @@ def test_o_palpite_da_escrita_nao_inventa_um_conceito(db, pedido):
     assert _resolver(db, pedido) == (None, [])
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
         assert resolver_conceito_qualquer(ctx, pedido) is None
-        assert resolver_conceito_qualquer(ctx, "excepções") == "python-excecoes"
+        assert resolver_conceito_qualquer(ctx, "arquitectura") == "arquitetura"
 
 
 def test_ler_ambiguo_mostra_as_opcoes(db, capsys):
