@@ -5,8 +5,9 @@ incremental port of the program to Rust, starting with the part that matters
 most: the code that runs untrusted student code.
 
 **Phase 1 — supervise mode.** Run one command with resource limits
-(`RLIMIT_AS`, `RLIMIT_FSIZE`), a timeout, and an output cap, in its own session
-so the timeout kills the whole process group. A drop-in for the core of
+(`RLIMIT_AS`, `RLIMIT_FSIZE`), a timeout, and an output cap, and leave nothing
+of it running: what it started is killed when it ends, `setsid` or not, and so
+is everything if ft42 itself ends. A drop-in for the core of
 `ft42.core.runner.run`.
 
 **Phase 2 — jail mode.** Build the kernel-isolation command around the child
@@ -61,6 +62,7 @@ Supervise mode (no `--jail`):
 ```
 ft42-jail --cwd DIR --timeout-ms N --max-output BYTES
           [--max-memory BYTES] [--max-file-size BYTES]
+          [--parent PID] [--fence]
           --stdout-file FILE --stderr-file FILE -- CMD ARGS...
 ```
 
@@ -68,6 +70,9 @@ ft42-jail --cwd DIR --timeout-ms N --max-output BYTES
   process's stdin.
 - The child's stdout/stderr are captured, each capped at `--max-output`, and
   written to the two files.
+- `--parent PID` is the caller: when it ends, whatever ended it, so does the
+  command. `--fence` keeps the command from signalling this process (Landlock,
+  from Linux 6.12 on; before that it does nothing).
 - A single JSON object is printed to stdout:
   `{"exit":<int|null>,"signal":<int|null>,"timed_out":<bool>,"overflow":<bool>,"spawn_error":<bool>}`.
 

@@ -373,7 +373,7 @@ features); `ft42-packs` is portable and ships for Linux, macOS and Windows.
 
 | Binary | What it does |
 |---|---|
-| `ft42-jail` | runs each command with memory and file size limits (`RLIMIT_AS`, `RLIMIT_FSIZE`), a timeout that kills the whole process group and an output cap; in jail mode it builds the `bubblewrap` sandbox itself (read-only system, a private `/tmp`, no network) |
+| `ft42-jail` | runs each command with memory and file size limits (`RLIMIT_AS`, `RLIMIT_FSIZE`), a timeout, an output cap, and nothing left running afterwards; in jail mode it builds the `bubblewrap` sandbox itself (read-only system, a private `/tmp`, no network) |
 | `ft42-packs` | reads all the content: the shell, C exam and Makefile packs, the curriculum, the library pages and the translations; it also validates the curriculum (missing references, cycles) and orders its concepts |
 
 The isolation boundary is still `bubblewrap`; `ft42-jail` drives it.

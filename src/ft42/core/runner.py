@@ -14,11 +14,14 @@ coming from measured bugs:
    uses unbuffered `write()` and `printf` uses the stdio buffer, so the blocks
    come out interleaved and the comparison gives a false negative. Measured on
    2026-11-29.
-4. A timeout really kills the process, with the whole group.
+4. A timeout really kills the process, with all that it started. So does the
+   end of the answer: what is still running then does not outlive the verdict
+   (`guarda.py`).
 """
 
 from __future__ import annotations
 
+from . import guarda
 from .idioma import L
 
 import json
@@ -38,6 +41,16 @@ except ImportError:   # Windows, where only the packs are read and nothing runs
     resource = None
 
 DEFAULT_TIMEOUT = 10.0
+
+#: What `ft42-jail` gets past the answer's deadline before it is taken for
+#: stuck. Working, it needs a moment; and the answer already ran, so what is
+#: said then is that the time ran out, and it is not run again.
+_FOLGA = 5.0
+
+#: How long the reading of what was written goes on after the end. Nobody has
+#: the channel open by then, except a process that could not be killed: with
+#: the verdict already known, that one is not waited for.
+_ACABA_DE_LER, _ACABA_DE_LER_PARADA = 5.0, 0.5
 
 _GiB = 1024 ** 3
 _MiB = 1024 ** 2
@@ -379,44 +392,6 @@ def _lanca(argv: list[str], **kwargs):
         raise
 
 
-def _mata_grupo(lider: int) -> None:
-    """Kills at once the group that `lider` leads; if it leads none, nothing."""
-    try:
-        if lider > 1 and os.getpgid(lider) == lider != os.getpgrp():
-            os.killpg(lider, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):
-        pass
-
-
-def _mata_filho(supervisor: int) -> None:
-    """Kills the group of the answer that `ft42-jail` is running, and only it.
-
-    The binary puts the answer in a session of its own, so the child leads its
-    group. Anything that does not look like that is left alone: the deadline is
-    still there.
-    """
-    try:
-        filhos = Path(f"/proc/{supervisor}/task/{supervisor}/children"
-                      ).read_text().split()
-    except OSError:
-        return
-    for filho in map(int, filhos):
-        _mata_grupo(filho)
-
-
-def _abandona(supervisor: subprocess.Popen) -> None:
-    """Kills `ft42-jail` and the answer it runs, the answer first.
-
-    With the supervisor dead nobody knows whose the answer is: without `bwrap`
-    it went on writing, with no deadline. Stopped, it cannot start one now.
-    """
-    if supervisor.poll() is None:
-        supervisor.send_signal(signal.SIGSTOP)
-        _mata_filho(supervisor.pid)
-        _mata_grupo(supervisor.pid)
-        supervisor.kill()
-
-
 class _HelperUnavailable(Exception):
     """The native supervisor could not be used; fall back to the Python path."""
 
@@ -442,6 +417,31 @@ def _helper() -> Path | None:
     return Path(found) if found else None
 
 
+def _para_o_helper(
+    helper: Path, command: list[str], cwd: Path | None, timeout: float,
+    limites: Limites | None, cercada: bool, out_f: str, err_f: str,
+) -> list[str]:
+    """The command line of `ft42-jail` for one run."""
+    hv = [
+        str(helper),
+        "--parent", str(os.getpid()),
+        "--timeout-ms", str(int(timeout * 1000)),
+        "--max-output", str(LIMITE_SAIDA),
+        "--stdout-file", out_f,
+        "--stderr-file", err_f,
+    ]
+    if cwd is not None:
+        hv += ["--cwd", str(cwd)]
+    if cercada:
+        hv.append("--fence")
+    if limites is not None:
+        if limites.memoria is not None:
+            hv += ["--max-memory", str(limites.memoria)]
+        if limites.ficheiro is not None:
+            hv += ["--max-file-size", str(limites.ficheiro)]
+    return [*hv, "--", *command]
+
+
 def _run_via_helper(
     helper: Path,
     command: list[str],
@@ -457,27 +457,15 @@ def _run_via_helper(
 
     Same semantics as the in-process path: 124/TIMEOUT on the deadline, 125 with
     `excedeu` on the output cap, 127 when the child cannot be spawned, otherwise
-    the child's exit code or terminating signal. Anything that shows the helper
-    itself could not run raises `_HelperUnavailable`, and `run` falls back.
+    the child's exit code or terminating signal. `_HelperUnavailable`, on which
+    `run` falls back, is only for a helper that never got to start the answer:
+    one that ran already is not run a second time.
     """
     with tempfile.TemporaryDirectory(prefix="ft42-jail-") as d:
         out_f = os.path.join(d, "out")
         err_f = os.path.join(d, "err")
-        hv: list[str] = [
-            str(helper),
-            "--timeout-ms", str(int(timeout * 1000)),
-            "--max-output", str(LIMITE_SAIDA),
-            "--stdout-file", out_f,
-            "--stderr-file", err_f,
-        ]
-        if cwd is not None:
-            hv += ["--cwd", str(cwd)]
-        if limites is not None:
-            if limites.memoria is not None:
-                hv += ["--max-memory", str(limites.memoria)]
-            if limites.ficheiro is not None:
-                hv += ["--max-file-size", str(limites.ficheiro)]
-        hv += ["--", *command]
+        hv = _para_o_helper(helper, command, cwd, timeout, limites,
+                            cerca is not None, out_f, err_f)
         try:
             proc, solta = _lanca(
                 hv,
@@ -485,8 +473,8 @@ def _run_via_helper(
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 env=full_env,
-                #: The helper inherits it and passes it on, so the binary does
-                #: not have to know about it.
+                #: The helper inherits it and passes it on. `--fence` adds one
+                #: inside it, so that the answer cannot stop the helper either.
                 preexec_fn=cerca,
                 #: The terminal gives a Ctrl-C to the whole group. The helper
                 #: died of it before ft42 could ask it which was the answer.
@@ -494,27 +482,29 @@ def _run_via_helper(
             )
         except OSError as exc:
             raise _HelperUnavailable from exc
-        with proc, _Vigia(vigiada, lambda: _mata_filho(proc.pid)) as vigia:
+        with proc, _Vigia(vigiada, lambda: guarda.mata_descendentes(proc.pid)) as vigia:
             try:
                 solta()
                 #: The helper enforces the real timeout; this is only a net for
-                #: a helper that hangs, and then we fall back to Python.
+                #: a helper that hangs.
                 saida, _ = proc.communicate(
                     stdin.encode("utf-8", "replace")
-                    if stdin is not None else b"", timeout=timeout + 15)
-            except subprocess.TimeoutExpired as exc:
-                _abandona(proc)
-                raise _HelperUnavailable from exc
-            except BaseException:  # Ctrl-C
-                _abandona(proc)
+                    if stdin is not None else b"", timeout=timeout + _FOLGA)
+            except subprocess.TimeoutExpired:
+                guarda.acaba(proc.pid)
+                saida = b""
+            except BaseException:  # Ctrl-C, or the terminal closed
+                guarda.acaba(proc.pid)
                 raise
-        if proc.returncode == 2:  # the helper's own usage/bug error
+        #: 2 is the helper refusing its arguments; the others, the system unable
+        #: to load it (a missing library). None of them started the answer.
+        if proc.returncode in (1, 2, 126, 127):
             raise _HelperUnavailable
         try:
             info = json.loads(saida.decode("utf-8", "replace").strip()
                               or "{}")
-        except json.JSONDecodeError as exc:
-            raise _HelperUnavailable from exc
+        except json.JSONDecodeError:
+            info = {}
 
         def _read(path: str) -> str:
             try:
@@ -556,9 +546,9 @@ def run(
 ) -> Result:
     """Runs a command with a timeout, capturing stdout, stderr and the signal.
 
-    The process starts in its own session (`start_new_session`) so the timeout
-    can kill the whole **group**. examshell's `level_base.sh` did `kill $pid` on
-    the subshell and left the student's binary orphaned, eating CPU.
+    Nothing it starts outlives it, in the background or not (`guarda.py`).
+    examshell's `level_base.sh` did `kill $pid` on the subshell and left the
+    student's binary orphaned, eating CPU.
 
     `limpo` does not inherit the environment of whoever runs ft42: a student's
     (or a classmate's) code does not need to see the tokens and keys that may be
@@ -616,30 +606,30 @@ def run(
             stderr=subprocess.PIPE,
             env=full_env,
             start_new_session=True,
-            preexec_fn=_aplica_limites(limites, cerca),
+            preexec_fn=guarda.com_guarda(_aplica_limites(limites, cerca)),
         )
-    except (OSError, FileNotFoundError) as exc:
+    except (OSError, subprocess.SubprocessError) as exc:
         return Result(status=127, stdout="", stderr=str(exc))
 
     try:
         solta()
         with _Vigia(vigiada) as vigia:
             return _espera(process, stdin, timeout, vigia.cheia)
-    except BaseException:  # Ctrl-C: the answer has a session of its own
+    except BaseException:  # Ctrl-C, or the terminal closed
         if process.poll() is None:
-            _mata_grupo(process.pid)
+            guarda.acaba(process.pid)
             process.wait()
         raise
 
 
 def _espera(process: subprocess.Popen, stdin: str | None,
             timeout: float, cheia: threading.Event) -> Result:
-    """Reads both channels with a cap, and kills the group on timeout, on
+    """Reads both channels with a cap, and kills the answer on timeout, on
     overflow, or when the folder is full (`cheia`).
 
     Instead of `communicate()`, which keeps everything: two threads read in
     chunks and stop keeping at `LIMITE_SAIDA`. Passing the limit kills the
-    group, like the timeout.
+    answer, like the timeout.
     """
     import time
 
@@ -683,11 +673,17 @@ def _espera(process: subprocess.Popen, stdin: str | None,
             expirou = True
             break
         time.sleep(0.005)
-    if process.poll() is None:
-        _kill_group(process)
+    parada = process.poll() is None
+    if parada:
+        guarda.acaba(process.pid)
+        process.wait()
+    fim = time.monotonic() + (_ACABA_DE_LER_PARADA if parada
+                              else _ACABA_DE_LER)
     for t in leitores:
-        t.join(timeout=5)
-    for canal in (process.stdout, process.stderr):
+        t.join(timeout=max(0, fim - time.monotonic()))
+    for t, canal in zip(leitores, (process.stdout, process.stderr)):
+        if t.is_alive():
+            continue    # `close` would wait for that reading to end
         try:
             canal.close()
         except OSError:
@@ -711,24 +707,6 @@ def _espera(process: subprocess.Popen, stdin: str | None,
                       signal_name="TIMEOUT")
     return Result(status=status, stdout=texto("out"), stderr=texto("err"),
                   signal_name=_signal_name(status))
-
-
-def _kill_group(process: subprocess.Popen) -> None:
-    """Kills the process group, not just the direct child."""
-    try:
-        pgid = os.getpgid(process.pid)
-    except ProcessLookupError:
-        return
-    for sig in (signal.SIGTERM, signal.SIGKILL):
-        try:
-            os.killpg(pgid, sig)
-        except ProcessLookupError:
-            return
-        try:
-            process.wait(timeout=2)
-            return
-        except subprocess.TimeoutExpired:
-            continue
 
 
 def compile_c(

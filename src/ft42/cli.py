@@ -11,6 +11,7 @@ is required: `ft42` alone opens the home screen, and `enter` starts working.
 
 from __future__ import annotations
 
+import contextlib
 import argparse
 import os
 import select
@@ -1022,6 +1023,42 @@ from .core.progress import (  # noqa: E402
     DEFAULT_DB, ProgressoIndisponivel, estragada, explica_estragada)
 
 
+@contextlib.contextmanager
+def fecha_com_ordem():
+    """The terminal closed, or somebody asked ft42 to end: it goes out by the
+    same way as with Ctrl-C, stopping the answer and deleting what it made.
+
+    If that takes too long, the alarm ends it, and the answer goes with it all
+    the same (`core/guarda.py`). What was ignored (`nohup`) stays ignored.
+    """
+    import signal
+    import threading
+
+    if threading.current_thread() is not threading.main_thread():
+        yield       # only the main one may say what a signal does
+        return
+    pedem = [getattr(signal, nome) for nome in ("SIGHUP", "SIGTERM")
+             if hasattr(signal, nome)]
+
+    def sai(sinal: int, _onde) -> None:
+        for outro in pedem:
+            signal.signal(outro, signal.SIG_IGN)
+        if hasattr(signal, "alarm"):
+            signal.signal(signal.SIGALRM, signal.SIG_DFL)
+            signal.alarm(3)
+        raise SystemExit(128 + sinal)
+
+    nossos = [s for s in pedem if signal.getsignal(s) == signal.SIG_DFL]
+    for sinal in nossos:
+        signal.signal(sinal, sai)
+    try:
+        yield
+    finally:
+        for sinal in nossos:
+            if signal.getsignal(sinal) is sai:
+                signal.signal(sinal, signal.SIG_DFL)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Reads the arguments and runs, without letting a traceback out.
 
@@ -1040,7 +1077,8 @@ def main(argv: list[str] | None = None) -> int:
     #: the exercises may take what was left.
     args.chegou = time.time()
     try:
-        return _main(args)
+        with fecha_com_ordem():
+            return _main(args)
     except KeyboardInterrupt:
         print(file=sys.stderr)
         return 130

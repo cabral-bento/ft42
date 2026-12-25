@@ -125,8 +125,29 @@ allocating 1.5 GiB gives `MemoryError`; `dd` is cut at 256 MiB; `sanitizer_works
 and the memory phase still work. Tests: `test_memoria_tem_teto`,
 `test_ficheiro_tem_teto`, `test_asan_corre_sem_teto_de_memoria`.
 
-Residual (not addressed here): `RLIMIT_CPU`/`RLIMIT_NPROC` are not set (the
-wall-clock timeout and bwrap's PID namespace are enough).
+**The number of processes (2026-12-25).** This page used to say that the timeout
+and bwrap's PID namespace were enough. They were not: a fork bomb had the 60 000
+processes of the person's own limit to spend until the deadline. In the box an
+answer now has 1024 processes and threads, all told (`jail._teto_processos`).
+
+`RLIMIT_NPROC` counts by user. Since Linux 5.14 it does so separately in each
+user namespace, and so it is set *inside* the box, where it counts the box only.
+ft42 probes that first: where the count is of everything the person has open, a
+right answer would fail on a busy machine, and the cap is not set. **Without
+`bwrap` there is no cap for the same reason:** a fork bomb is only stopped by the
+deadline (and its most common form by its text). Only a cgroup would do better.
+
+**What an answer leaves running (2026-12-25).** Without `bwrap`, `sleep 9 &`
+outlived the verdict, or held it past the deadline; with `ft42-jail` the answer
+could even run twice; and closing the terminal left it running, in the box too.
+Now a guard stands between ft42 and the answer (`core/guarda.py`, and the same
+steps in `ft42-jail`): what the answer leaves behind falls to it, `setsid` or
+not, and is killed with the answer; and if ft42 ends, whatever the reason, the
+kernel tells the guard. Not covered without the box: a program that changes user
+(`sudo`), and, before Linux 6.12, an answer that sets out to stop its guard.
+Tests: `test_fim_da_resposta.py`.
+
+`RLIMIT_CPU` is not set: the wall-clock timeout is enough.
 
 **The sum of the files (2026-12-23).** `RLIMIT_FSIZE` caps each file, not all of
 them: 1.3 GB in 100 MB files went through. Now, in total:

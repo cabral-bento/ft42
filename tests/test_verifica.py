@@ -21,6 +21,7 @@ from ft42.core import cena, jail, makepack, packsnative, shellpack
 from ft42.core.makeex import MakeRunner
 from ft42.core.shellex import Case, ShellExercise, ShellRunner
 from ft42.core.verdict import Outcome
+from nucleo import AJUDANTE
 
 DADOS = Path(__file__).parent / "dados"
 RAIZ = Path(__file__).resolve().parents[1]
@@ -31,8 +32,7 @@ com_caixa = pytest.mark.skipif(not jail.available().is_real,
 
 
 def helper() -> Path | None:
-    feito = RAIZ / "rust/ft42-jail/target/release/ft42-jail"
-    return feito if feito.is_file() else None
+    return AJUDANTE if AJUDANTE.is_file() else None
 
 
 @pytest.fixture(params=["classic", "native"])

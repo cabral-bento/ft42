@@ -126,6 +126,37 @@ def _can_cap(bwrap: str) -> bool:
         return False
 
 
+#: The most processes and threads an answer may have in the box, all told. The
+#: exercise that asks for most is `philosophers`, with 200 threads.
+_PROCESSOS = 1024
+
+
+@lru_cache(maxsize=None)
+def _teto_processos(bwrap: str) -> tuple[str, ...]:
+    """What goes before the answer's command to cap its processes, or nothing.
+
+    The kernel counts `RLIMIT_NPROC` by user, and since Linux 5.14 separately in
+    each user namespace: set *inside* the box, it counts only the box. Where it
+    counts every process of the person, a right answer would fail for what else
+    is open, so it is not set. The probe tells them apart: inside there are
+    three, and outside at least six (ft42, whoever launched it, two `bwrap`).
+
+    For the same reason there is no such cap without the box.
+    """
+    def teto(quantos: int) -> tuple[str, ...]:
+        return ("prlimit", f"--nproc={quantos}", "--")
+
+    try:
+        conta_so_a_caixa = subprocess.run(
+            [bwrap, "--ro-bind", "/", "/", "--dev", "/dev", "--unshare-all",
+             "--die-with-parent", *teto(5), "sh", "-c", "true & wait"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        ).returncode == 0
+    except OSError:
+        return ()
+    return teto(_PROCESSOS) if conta_so_a_caixa else ()
+
+
 #: The only programs an answer finds, in the box and out of it.
 CAMINHO = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
@@ -802,9 +833,10 @@ def build_command(
         for key, value in dentro.items():
             command += ["--setenv", f"{key}={value}"]
         command += ["--", *_pastas(bwrap, montagens, nativo=True),
-                    *cabeca, *programa, la_dentro, *args]
+                    *cabeca, *_teto_processos(bwrap), *programa, la_dentro, *args]
         return command, env
 
+    bwrap = shutil.which("bwrap") or "bwrap"
     command = ["bwrap"]
     for path in _SYSTEM_PATHS:
         source = Path(path)
@@ -820,8 +852,7 @@ def build_command(
     command += [
         "--proc", "/proc",
         "--dev", "/dev",
-        *_pastas(shutil.which("bwrap") or "bwrap", montagens,
-                 nativo=False),
+        *_pastas(bwrap, montagens, nativo=False),
         "--chdir", str(workdir),
         "--clearenv",          # empty the environment, then set only `dentro`
     ]
@@ -831,7 +862,7 @@ def build_command(
         "--unshare-all",       # no network, no pids, no system IPC
         "--die-with-parent",   # ft42 dies, this dies with it
         "--new-session",       # prevents terminal tricks
-        *cabeca, *programa, la_dentro, *args,
+        *cabeca, *_teto_processos(bwrap), *programa, la_dentro, *args,
     ]
     return command, env
 
@@ -902,10 +933,12 @@ def envolve(
         command += [
             "--rw", str(gravavel),
             "--chdir", str(onde),
-            "--", *_pastas(bwrap, montagens, nativo=True), *argv,
+            "--", *_pastas(bwrap, montagens, nativo=True),
+            *_teto_processos(bwrap), *argv,
         ]
         return command, env
 
+    bwrap = shutil.which("bwrap") or "bwrap"
     command = ["bwrap"]
     for path in _SYSTEM_PATHS:
         source = Path(path)
@@ -916,8 +949,7 @@ def envolve(
         else:
             command += ["--ro-bind", path, path]
     command += ["--proc", "/proc", "--dev", "/dev",
-                *_pastas(shutil.which("bwrap") or "bwrap", montagens,
-                         nativo=False)]
+                *_pastas(bwrap, montagens, nativo=False)]
     command += [
         "--chdir", str(onde),
         "--clearenv",
@@ -928,7 +960,7 @@ def envolve(
         "--unshare-all",
         "--die-with-parent",
         "--new-session",
-        *argv,
+        *_teto_processos(bwrap), *argv,
     ]
     return command, env
 
@@ -945,7 +977,16 @@ def describe() -> str:
             if _seccomp_on():
                 extra += L(" com seccomp", " with seccomp")
             base += extra
-        if not _can_cap(shutil.which("bwrap") or "bwrap"):
+        bwrap = shutil.which("bwrap") or "bwrap"
+        if not _teto_processos(bwrap):
+            base += L("; mas sem limite ao número de processos: este sistema "
+                      "conta-os todos juntos, os teus e os da resposta",
+                      "; but with no limit on the number of processes: this "
+                      "system counts them all together, yours and the answer's",
+                      " ; mais sans limite au nombre de processus : ce système "
+                      "les compte tous ensemble, les tiens et ceux de la "
+                      "réponse")
+        if not _can_cap(bwrap):
             base += L("; mas o `/tmp` da caixa não tem limite de espaço: isso "
                       "pede o `bubblewrap` 0.7 ou mais novo",
                       "; but the box's `/tmp` has no space limit: that needs "

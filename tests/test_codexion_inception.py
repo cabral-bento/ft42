@@ -443,12 +443,13 @@ def test_sem_ver_as_fugas_diz_se(cx, tmp_path, monkeypatch, porque):
 SEM_CAIXA = {
     #: `nm` reads the binary, and does not run it.
     ("packs/projetos/codexion/verificar.py", "globais"),
-    #: The runner itself, and the probes of the box on `true`.
+    #: The runner itself, the fork between it and the answer, and the probes
+    #: of the box on `true`.
     *(("core/runner.py", f) for f in (
-        "_lanca", "_abandona", "_run_via_helper", "run", "_espera",
-        "_kill_group")),
+        "_lanca", "_run_via_helper", "run", "_espera")),
+    ("core/guarda.py", "prepara"),
     *(("core/jail.py", f) for f in (
-        "_can_isolate", "_can_cap", "signal_fence")),
+        "_can_isolate", "_can_cap", "_teto_processos", "signal_fence")),
     #: Runs inside the box: it is what starts the answer there.
     ("core/cena.py", "start"),
     #: Our own `ft42-packs`, on our own packs.
