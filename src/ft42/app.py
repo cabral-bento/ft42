@@ -477,7 +477,7 @@ class Context:
             e for e in self.exercises
             if search.fold(token) in search.fold(e.title)
         ] or [e for e in self.exercises
-              if search.na_escrita_de_hoje(token, e.title)]
+              if search.na_escrita_de_hoje(token, search.fold(e.title))]
         return matches[0] if len(matches) == 1 else None
 
     def caminho(self, projeto) -> "Caminho":

@@ -29,8 +29,8 @@ def fold(text: str) -> str:
 _MUDA = re.compile("(?<=[aeiou])[cp](?=[ct])")
 
 
-def na_escrita_de_hoje(typed: str, text: str) -> bool:
-    """Whether `text` has what was typed, put in today's spelling.
+def na_escrita_de_hoje(typed: str, folded_text: str) -> bool:
+    """Whether a text, already folded, has what was typed, put in today's spelling.
 
     The texts have today's, and many people still type `objecto`. It is a guess
     by the letters, so it only counts from the start of a word and with four
@@ -40,7 +40,7 @@ def na_escrita_de_hoje(typed: str, text: str) -> bool:
     folded = fold(typed)
     today = _MUDA.sub("", folded)
     return len(today) >= 4 and today != folded \
-        and f" {today}" in f" {fold(text)}"
+        and f" {today}" in f" {folded_text}"
 
 
 def _word_prefix(needle: str, haystack: str, minimum: int = 4) -> bool:
@@ -125,7 +125,8 @@ class Index:
             score = self._score(needle, hit, haystack)
             if not score and na_escrita_de_hoje(text, haystack):
                 #: After all that has what was typed, the titles first.
-                score = -1 if na_escrita_de_hoje(text, hit.title) else -2
+                score = -1 if na_escrita_de_hoje(
+                    text, fold(hit.title)) else -2
             if score:
                 found.append(
                     Hit(hit.kind, hit.id, hit.title, hit.detail, score)

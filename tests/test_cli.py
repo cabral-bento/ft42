@@ -1224,6 +1224,18 @@ def test_o_palpite_da_escrita_nao_inventa_um_conceito(db, pedido):
         assert resolver_conceito_qualquer(ctx, "arquitectura") == "arquitetura"
 
 
+@pytest.mark.parametrize("pedido", ["object", "project"])
+def test_o_que_da_para_varios_nao_passa_ao_palpite(db, pedido):
+    """In English they are in many names; the guess found one, in Portuguese,
+    and `declare` wrote down all that leads to it."""
+    from ft42 import app
+    from ft42.cli import resolver_conceito_qualquer
+    from ft42.ui.screen import Palette
+
+    with app.Context(db, palette=Palette(enabled=False), lang="en") as ctx:
+        assert resolver_conceito_qualquer(ctx, pedido) is None
+
+
 def test_ler_ambiguo_mostra_as_opcoes(db, capsys):
     """`make` maps to ten pages. Showing the list is the right answer; refusing
     without saying anything is not."""

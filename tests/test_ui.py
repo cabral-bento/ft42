@@ -382,15 +382,17 @@ def test_a_escrita_antiga_encontra_o_mesmo(tmp_path, antiga, nova):
 
 def test_a_escrita_de_hoje_nao_traz_o_que_nao_se_pediu():
     index = search.Index()
-    for nome in ("total de linhas", "um script", "objeto", "object"):
+    for nome in ("total de linhas", "um script", "objeto", "object",
+                 "retas"):
         index.add(search.Hit("page", nome, nome), nome)
+    index.add(search.Hit("page", "meio", "outro"), "o subobjecto e o resto")
 
     def acha(pedido):
         return [h.id for h in index.query(pedido)]
-    assert acha("octal") == acha("oct") == []
+    assert acha("octal") == acha("oct") == acha("rect") == []
     assert acha("script") == ["um script"]
-    assert acha("objecto") == ["objeto"]
-    assert acha("object") == ["object", "objeto"]    # what was typed first
+    assert acha("objecto") == ["meio", "objeto"]
+    assert acha("object") == ["object", "meio", "objeto"]    # what was typed first
 
 
 def test_procura_encontra_prefixo_de_palavra():
