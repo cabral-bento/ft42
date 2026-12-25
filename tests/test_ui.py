@@ -387,10 +387,10 @@ def test_a_escrita_de_hoje_nao_traz_o_que_nao_se_pediu():
 
     def acha(pedido):
         return [h.id for h in index.query(pedido)]
-    assert acha("octal") == []
+    assert acha("octal") == acha("oct") == []
     assert acha("script") == ["um script"]
     assert acha("objecto") == ["objeto"]
-    assert acha("object") == ["object", "objeto"]
+    assert acha("object") == ["object", "objeto"]    # what was typed first
 
 
 def test_procura_encontra_prefixo_de_palavra():

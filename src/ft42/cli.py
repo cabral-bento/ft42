@@ -378,12 +378,12 @@ def resolver_conceito_qualquer(ctx: app.Context, pedido: str) -> str | None:
         [c for c in ids if folded in _search.fold(c)],
         [c for c in ids
          if folded in _search.fold(ctx.curriculum.concepts[c].name)],
+        [c for c in ids if _search.na_escrita_de_hoje(
+            alvo, f"{c} {ctx.curriculum.concepts[c].name}")],
     )
     for achados in passagens:
         if len(achados) == 1:
             return achados[0]
-    for hoje in _search.escritas(alvo)[1:]:
-        return resolver_conceito_qualquer(ctx, hoje)
     return None
 
 
@@ -471,7 +471,8 @@ def resolver_conceito(
     #:    subject wants the page that starts with it;
     #: 4. the request is in the id or in the name;
     #: 5. the id is in the request (catches other plurals);
-    #: 6. a common prefix of at least four letters.
+    #: 6. the request in the spelling of before 1990: `excepções`;
+    #: 7. a common prefix of at least four letters.
     passagens = (
         [c for c in conceitos if _search.fold(c) == folded],
         [c for c in conceitos if folded in nomes(c)],
@@ -482,6 +483,8 @@ def resolver_conceito(
          if folded in _search.fold(c) or any(folded in n for n in nomes(c))],
         [c for c in conceitos if _search.fold(c) in folded],
         [c for c in conceitos
+         if _search.na_escrita_de_hoje(alvo, " ".join([c, *nomes(c)]))],
+        [c for c in conceitos
          if len(folded) >= 4 and _search.fold(c)[:4] == folded[:4]],
     )
     for achados in passagens:
@@ -489,8 +492,6 @@ def resolver_conceito(
             return achados[0], []
         if achados:
             return None, sorted(achados)
-    for hoje in _search.escritas(alvo)[1:]:
-        return resolver_conceito(ctx, hoje)
     return None, []
 
 

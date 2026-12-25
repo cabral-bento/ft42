@@ -29,14 +29,18 @@ def fold(text: str) -> str:
 _MUDA = re.compile("(?<=[aeiou])[cp](?=[ct])")
 
 
-def escritas(text: str) -> list[str]:
-    """What was typed, folded; and then, if it differs, in today's spelling.
+def na_escrita_de_hoje(typed: str, text: str) -> bool:
+    """Whether `text` has what was typed, put in today's spelling.
 
     The texts have today's, and many people still type `objecto`. It is a guess
-    by the letters, so the second never replaces the first: `script` has them.
+    by the letters, so it only counts from the start of a word and with four
+    letters left (`dict` is not "editor", nor `octal` "total"), and whoever asks
+    looks first for what was typed.
     """
-    folded = fold(text)
-    return list(dict.fromkeys((folded, _MUDA.sub("", folded))))
+    folded = fold(typed)
+    today = _MUDA.sub("", folded)
+    return len(today) >= 4 and today != folded \
+        and f" {today}" in f" {fold(text)}"
 
 
 def _word_prefix(needle: str, haystack: str, minimum: int = 4) -> bool:
@@ -112,17 +116,16 @@ class Index:
 
     def query(self, text: str, limit: int = 20) -> list[Hit]:
         """Results ordered by relevance."""
-        needle, *today = escritas(text)
+        needle = fold(text)
         if not needle:
             return []
 
         found: list[Hit] = []
         for hit, haystack in self.entries:
-            score = max(
-                self._score(needle, hit, haystack),
-                #: Only where a word starts: `octal` would bring every `total`.
-                *(self._score(n, hit, haystack) for n in today
-                  if f" {n}" in f" {haystack}"), 0)
+            score = self._score(needle, hit, haystack)
+            if not score and na_escrita_de_hoje(text, haystack):
+                #: After all that has what was typed, the titles first.
+                score = -1 if na_escrita_de_hoje(text, hit.title) else -2
             if score:
                 found.append(
                     Hit(hit.kind, hit.id, hit.title, hit.detail, score)

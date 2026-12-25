@@ -1210,6 +1210,20 @@ def test_a_escrita_antiga_propoe_as_mesmas_paginas(db):
     assert antiga == nova and len(nova[1]) > 1
 
 
+@pytest.mark.parametrize("pedido", ["dict", "opt", "oct", "acting", "intact"])
+def test_o_palpite_da_escrita_nao_inventa_um_conceito(db, pedido):
+    """`dict` without its `c` is in the middle of "editor", and `declare` would
+    write down as known what nobody asked for."""
+    from ft42 import app
+    from ft42.cli import resolver_conceito_qualquer
+    from ft42.ui.screen import Palette
+
+    assert _resolver(db, pedido) == (None, [])
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        assert resolver_conceito_qualquer(ctx, pedido) is None
+        assert resolver_conceito_qualquer(ctx, "excepções") == "python-excecoes"
+
+
 def test_ler_ambiguo_mostra_as_opcoes(db, capsys):
     """`make` maps to ten pages. Showing the list is the right answer; refusing
     without saying anything is not."""
