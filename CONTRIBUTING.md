@@ -90,4 +90,7 @@ privately, not in a public issue.
 ## License
 
 By contributing, you agree that your contribution is licensed under the
-[Apache License 2.0](LICENSE), like the rest of ft42's own work. 
+[Apache License 2.0](LICENSE), like the rest of ft42's own work. It does not
+cover the 70 exam exercises imported from 42_examshell: they remain the work of
+their authors, included with an authorisation that is for ft42 only (see
+[NOTICE](NOTICE)).
