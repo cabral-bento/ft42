@@ -8,6 +8,18 @@ on:
   workflow_dispatch:
 
 jobs:
+  authors:
+    name: No assistant signs a commit
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: python3 tools/autoria.py "origin/$GITHUB_BASE_REF..HEAD"
+
   parts:
     # The suite, in parts: whole, it was close to its time limit. Which test
     # goes where is in tests/partes.py; the job `pytest`, below, checks that
