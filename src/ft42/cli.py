@@ -256,19 +256,7 @@ def cmd_declarar(ctx: app.Context, args) -> int:
                       f"{quantas} of {len(alvos)} are no longer declared"))
         return 0
 
-    #: It drags the prerequisites along: whoever says they know pointers knows
-    #: variables, and forcing them to declare both is bureaucracy.
-    fecho = set(alvos)
-    pilha = list(alvos)
-    while pilha:
-        atual = pilha.pop()
-        conceito = ctx.curriculum.concepts.get(atual)
-        if conceito is None:
-            continue
-        for anterior in conceito.requires:
-            if anterior not in fecho:
-                fecho.add(anterior)
-                pilha.append(anterior)
+    fecho = _com_pre_requisitos(ctx, alvos)
 
     antes = len([e for e in ctx.exercises if ctx.learner.can_do(e.id)])
     novos = ctx.progress.declare(*sorted(fecho))
@@ -282,6 +270,34 @@ def cmd_declarar(ctx: app.Context, args) -> int:
     finally:
         depois_ctx.close()
 
+    _mostrar_declaracao(ctx, novos, antes, depois)
+    return 0
+
+
+def _com_pre_requisitos(ctx: app.Context, alvos: list[str]) -> set[str]:
+    """The targets plus everything they require.
+
+    It drags the prerequisites along: whoever says they know pointers knows
+    variables, and forcing them to declare both is bureaucracy.
+    """
+    fecho = set(alvos)
+    pilha = list(alvos)
+    while pilha:
+        atual = pilha.pop()
+        conceito = ctx.curriculum.concepts.get(atual)
+        if conceito is None:
+            continue
+        for anterior in conceito.requires:
+            if anterior not in fecho:
+                fecho.add(anterior)
+                pilha.append(anterior)
+    return fecho
+
+
+def _mostrar_declaracao(ctx: app.Context, novos: int, antes: int,
+                        depois: int) -> None:
+    """Say how many concepts were declared and what it opened up."""
+    palette = ctx.palette
     canvas = ctx.canvas()
     canvas.blank()
     canvas.raw("  " + palette.green(L(
@@ -308,7 +324,6 @@ def cmd_declarar(ctx: app.Context, args) -> int:
     )
     canvas.blank()
     canvas.show(clear=False)
-    return 0
 
 
 def mostrar_declaracoes(ctx: app.Context) -> int:
