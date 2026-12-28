@@ -153,6 +153,12 @@ def test_reset_de_exercicio_inexistente(db, capsys):
     assert "não encontrei" in capsys.readouterr().out
 
 
+def test_reset_de_um_algarismo_que_o_int_nao_le(db, capsys):
+    # "²".isdigit() is True, but int("²") raises: it is a wrong name, not a crash
+    assert run(db, "reset", "²") == 1
+    assert "não encontrei" in capsys.readouterr().out
+
+
 TRES = ("shell/001", "make/001", "python/001")
 PERGUNTA = {
     ("pt", 3): "Apagar as 3 tentativas de make/001? Não dá para voltar atrás. "
