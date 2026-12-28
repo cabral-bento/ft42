@@ -21,6 +21,11 @@ when the problem is not yours.
 
 **864 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 5,900 test cases**
 
+**Contributors wanted.** There are [tasks for a first contribution](https://github.com/cabral-bento/ft42/labels/good%20first%20issue),
+and [one of them](https://github.com/cabral-bento/ft42/issues/15) needs no
+programming: try ft42 on your computer and tell us what happened.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to begin.
+
 ## Contents
 
 - [Highlights](#highlights)
