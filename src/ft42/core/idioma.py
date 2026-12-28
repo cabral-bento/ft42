@@ -770,6 +770,27 @@ def L(pt: str, en: str, fr: str | None = None) -> str:
     return en
 
 
+def plural(n: int, singular: str, plural: str, lang: str | None = None) -> str:
+    """The singular or plural form of a word, for a count of `n`.
+
+    Messages used to write `1 attempt(s)`, which reads badly in all three
+    languages. The caller passes both forms, because Portuguese and French
+    do not pluralise by adding an `s` (`declaração`/`declarações`,
+    `nouvelle tentative`/`nouvelles tentatives`):
+
+        f"{n} {plural(n, 'attempt', 'attempts', 'en')}"
+
+    `lang` says which language the forms are in; it defaults to the current
+    one. It matters for zero: French keeps the singular (`0 tentative`),
+    Portuguese and English take the plural (`0 tentativas`, `0 attempts`).
+    Inside an `L(...)` call, pass it explicitly for each language, since all
+    three strings are built before `L` chooses one.
+    """
+    if n == 1 or (n == 0 and (lang or ATUAL) == "fr"):
+        return singular
+    return plural
+
+
 class IdiomaError(KeyError):
     """A key that does not exist in the catalog. A programming error."""
 
