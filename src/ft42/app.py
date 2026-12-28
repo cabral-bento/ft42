@@ -469,7 +469,7 @@ class Context:
         token = token.strip()
         if not token:
             return None
-        if token.isdigit():
+        if token.isdecimal():
             return self.by_id.get(f"{track}/{int(token):03d}")
         if token in self.by_id:
             return self.by_id[token]

@@ -375,7 +375,7 @@ def _shell_commands(text: str) -> list[list[str]]:
                         endless.append(mark)
                 heredocs.clear()
             elif c in "<>" or text.startswith("&>", i):
-                if word is not None and word.isdigit():
+                if word is not None and word.isascii() and word.isdigit():
                     word = None     # the 2 of `2>`
                 end_word()
                 here = None if text.startswith("<<<", i) \
