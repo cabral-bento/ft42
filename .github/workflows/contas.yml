@@ -6,12 +6,7 @@ name: clean accounts
 
 on:
   workflow_dispatch:
-  workflow_call:   # release.yml, with the wheel that is going to be published
-    inputs:
-      wheel:
-        description: Use the artifact `dist` of this run, and build no other
-        type: boolean
-        default: false
+  workflow_call:   # release.yml, which publishes the wheel built here
   push:
     branches: ["main", "prova-*"]
     paths:
@@ -30,8 +25,55 @@ permissions:
   contents: read
 
 jobs:
+  build:
+    name: The wheel
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the sdist and wheel
+        shell: bash
+        run: |
+          {
+            python -m pip install --upgrade pip build
+            python -m build
+          } 2>&1 | tee /tmp/said.txt
+
+      - name: The wheel must ship the content packs
+        shell: bash
+        run: |
+          python - 2>&1 <<'PY' | tee /tmp/said.txt
+          import glob, zipfile
+          whl = glob.glob("dist/*.whl")[0]
+          names = zipfile.ZipFile(whl).namelist()
+          packs = [n for n in names if "/packs/" in n]
+          assert any(n.endswith("packs/curriculum.toml") for n in names), \
+              "curriculum.toml is not in the wheel"
+          assert len(packs) > 300, f"too few pack files bundled: {len(packs)}"
+          print(f"{whl}: {len(packs)} pack files bundled")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/*
+
+      - name: Say what the step that failed said
+        # As an annotation: anyone can read those, and the log needs an account.
+        if: failure()
+        run: |
+          touch /tmp/said.txt
+          tail -n 30 /tmp/said.txt | tail -c 3000 | tr -d '\r' \
+            | sed 's/%/%25/g; 1s/^/::error::/' | sed -z 's/\n/%0A/g'
+
   conta:
     name: ${{ matrix.image }}
+    needs: build
     # The machine under the container: here `bwrap` works as it comes, and on
     # ubuntu-24.04 AppArmor may stop it. For how long it exists, see ci.yml.
     runs-on: ubuntu-22.04
@@ -46,11 +88,16 @@ jobs:
       options: --privileged
     env:
       DEBIAN_FRONTEND: noninteractive
+    defaults:
+      run:
+        shell: bash   # with pipefail, so that `tee` does not hide a failure
     steps:
       - name: What it takes to have a clone
         run: |
-          apt-get update
-          apt-get install -y --no-install-recommends git ca-certificates
+          {
+            apt-get update
+            apt-get install -y --no-install-recommends git ca-certificates
+          } 2>&1 | tee /tmp/said.txt
 
       - uses: actions/checkout@v4
         with:
@@ -58,14 +105,11 @@ jobs:
           persist-credentials: false
 
       - name: The installer says what is missing, and that is what is installed
-        shell: bash
         run: |
-          if ./instalar.sh > said.txt; then cat said.txt; exit 1; fi
-          cat said.txt
-          line="$(grep -E '^ +sudo apt install( [a-z0-9.+-]+)+$' said.txt)"
-          rm said.txt
+          if ./instalar.sh 2>&1 | tee /tmp/said.txt; then exit 1; fi
+          line="$(grep -E '^ +sudo apt install( [a-z0-9.+-]+)+$' /tmp/said.txt)"
           read -ra words <<< "$line"
-          apt-get install -y "${words[@]:3}"
+          apt-get install -y "${words[@]:3}" 2>&1 | tee /tmp/said.txt
 
       - name: An account without sudo
         run: |
@@ -75,34 +119,41 @@ jobs:
 
       - name: Then the doctor misses nothing
         run: |
-          runuser -l aluno -c 'pipx install norminette'
-          runuser -l aluno -c '
-            export PATH="$HOME/.local/bin:$PATH"
-            cd ft42 && ./instalar.sh && ft42 doctor'
+          {
+            runuser -l aluno -c 'pipx install norminette'
+            runuser -l aluno -c '
+              export PATH="$HOME/.local/bin:$PATH"
+              cd ft42 && ./instalar.sh && ft42 doctor'
+          } 2>&1 | tee /tmp/said.txt
 
       - name: The box works here
         # Or the accounts below would be open, with network.
         run: |
           version="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
-          runuser -l aluno -c "cd ft42 && python3 tools/conta_limpa.py --caixa $version"
+          runuser -l aluno -c "cd ft42 && python3 tools/conta_limpa.py --caixa $version" \
+            2>&1 | tee /tmp/said.txt
 
       - name: The progress survives going back
-        run: runuser -l aluno -c 'cd ft42 && python3 tools/conta_limpa.py --volta v2.1.0'
+        run: |
+          runuser -l aluno -c 'cd ft42 && python3 tools/conta_limpa.py --volta v2.1.0' \
+            2>&1 | tee /tmp/said.txt
 
       - uses: actions/download-artifact@v4
-        if: ${{ inputs.wheel }}
         with:
           name: dist
-          path: dist
+          path: /tmp/dist
 
-      - name: From the README to the menu, with the wheel of the release
-        if: ${{ inputs.wheel }}
+      - name: From the README to the menu, and the wheel
         run: |
-          install -o aluno -m 644 dist/ft42-*.whl /home/aluno/
-          runuser -l aluno -c 'cd ft42 && python3 tools/conta_limpa.py --wheel ~/ft42-*.whl'
+          {
+            install -o aluno -m 644 /tmp/dist/ft42-*.whl /home/aluno/
+            runuser -l aluno -c 'cd ft42 && python3 tools/conta_limpa.py --wheel ~/ft42-*.whl'
+          } 2>&1 | tee /tmp/said.txt
 
-      - name: From the README to the menu, with a wheel built here
-        if: ${{ !inputs.wheel }}
+      - name: Say what the step that failed said
+        # As an annotation: anyone can read those, and the log needs an account.
+        if: failure()
         run: |
-          apt-get install -y --no-install-recommends python3-pip   # builds it
-          runuser -l aluno -c 'cd ft42 && python3 tools/conta_limpa.py'
+          touch /tmp/said.txt
+          tail -n 30 /tmp/said.txt | tail -c 3000 | tr -d '\r' \
+            | sed 's/%/%25/g; 1s/^/::error::/' | sed -z 's/\n/%0A/g'

@@ -52,8 +52,10 @@ diz_como_instalar() {
 		printf '%s' "$outros"
 		return
 	fi
-	echo "On Debian or Ubuntu, copy:"
-	[ -z "$pacotes" ] || echo "  sudo apt install$pacotes"
+	[ -z "$pacotes" ] || {
+		echo "On Debian or Ubuntu, copy:"
+		echo "  sudo apt install$pacotes"
+	}
 	printf '%s' "$outros"
 }
 

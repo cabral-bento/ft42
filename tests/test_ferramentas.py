@@ -48,9 +48,13 @@ def corre(tmp_path):
     return _corre
 
 
-def doctor(corre, ha=(), lang="en", **mais):
-    return corre(set(ha), sys.executable, RAIZ / "bin" / "ft42", "--no-color",
-                 "--lang", lang, "doctor", **mais)
+def doctor(corre, ha=(), lang="en", sistema="Linux"):
+    """On the system it is told, which it asks Python for."""
+    ft42 = str(RAIZ / "bin" / "ft42")
+    programa = (f"import platform, runpy; platform.system = lambda: {sistema!r};"
+                f"runpy.run_path({ft42!r}, run_name='__main__')")
+    return corre(set(ha), sys.executable, "-c", programa, "--no-color",
+                 "--lang", lang, "doctor")
 
 
 def instala(corre, ha=(), shell="/bin/sh", **mais):
@@ -107,9 +111,10 @@ def test_o_doctor_da_linhas_que_se_copiam(corre, lang):
     ("en", "only tested on Linux, and this is Darwin"),
     ("fr", "testé que sous Linux, et ceci est Darwin")])
 def test_fora_do_linux_ninguem_fala_do_apt(corre, lang, dito):
-    """With all of them missing, and with only the recommended ones."""
+    """With all of them missing, and with only the recommended ones. The same
+    rule in two languages: the installer runs before there is a Python."""
     for ha in ((), {"bash", "cc", "make"}):
-        visto = doctor(corre, ha, lang, uname="Darwin")
+        visto = doctor(corre, ha, lang, sistema="Darwin")
         feito = instala(corre, ha, uname="Darwin")
         assert dito in " ".join(visto.stdout.split()), visto.stdout
         assert "only tested on Linux, and this is Darwin" in feito.stdout
@@ -119,21 +124,13 @@ def test_fora_do_linux_ninguem_fala_do_apt(corre, lang, dito):
             assert "Traceback" not in r.stderr
 
 
-def test_sem_uname_o_sistema_e_o_que_o_python_diz(monkeypatch):
-    from ft42.core import ferramentas
-
-    monkeypatch.setenv("PATH", "")
-    ferramentas.sistema.cache_clear()
-    try:
-        assert ferramentas.sistema() == ferramentas.platform.system() != ""
-    finally:
-        ferramentas.sistema.cache_clear()
-
-
 def test_o_instalador_diz_para_que_sistema_e_o_comando(corre):
     """There is Linux without `apt`, too."""
     assert "On Debian or Ubuntu, copy:\n  sudo apt install bubblewrap\n" in \
         instala(corre, TODAS - {"bwrap"}).stdout
+    so_pipx = instala(corre, (TODAS | {"pipx"}) - {"norminette"}).stdout
+    assert "Recommended, not required: norminette\n  pipx install" in so_pipx
+    assert "Debian" not in so_pipx
 
 
 def test_sem_sudo_o_instalador_diz_como_abrir(corre):
@@ -148,10 +145,10 @@ def test_sem_sudo_o_instalador_diz_como_abrir(corre):
 def test_so_se_fala_do_sudo_quando_ha_um_comando_com_ele(monkeypatch):
     from ft42.core import ferramentas
 
-    monkeypatch.setattr(ferramentas, "sistema", lambda: "Linux")
+    monkeypatch.setattr(ferramentas.platform, "system", lambda: "Linux")
     monkeypatch.setattr(ferramentas.shutil, "which", lambda nome: "/x/pipx")
-    _, comandos, depois = ferramentas.instalacao(["norminette"])
-    assert comandos == ["pipx install norminette"] and depois == ""
+    assert ferramentas.instalacao(["norminette"]) == (
+        "Copia:", ["pipx install norminette"], "")
     assert "sudo" in ferramentas.instalacao(["norminette", "git"])[2]
 
 

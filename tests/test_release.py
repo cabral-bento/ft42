@@ -122,6 +122,36 @@ def test_native_corre_os_ficheiros_que_a_suite_lhe_deixa(monkeypatch, tmp_path):
         assert "tests/test_jail_helper.py" not in texto
 
 
+def test_as_contas_instalam_o_wheel_que_se_publica():
+    """Built once: a second one would be another file, and never tested."""
+    contas = _trabalhos((FLUXOS / "contas.yml").read_text(encoding="utf-8"))
+    assert "python -m build" in contas["build"]
+    assert _campo(contas["conta"], "needs") == "build"
+    assert "conta_limpa.py --wheel" in contas["conta"]
+    assert "python -m build" not in TEXTO
+    assert all("name: dist\n" in t for t in (
+        *contas.values(), TRABALHOS["files"], TRABALHOS["pypi"]))
+
+
+@pytest.mark.parametrize("trabalho", ["build", "conta"])
+def test_uma_falha_nas_contas_diz_se_numa_anotacao(trabalho, tmp_path):
+    """The log needs an account. The last step, run on what another one said."""
+    texto = _trabalhos((FLUXOS / "contas.yml").read_text("utf-8"))[trabalho]
+    ultimo = texto.split("      - name: ")[-1]
+    assert "if: failure()" in ultimo
+    dito = tmp_path / "said.txt"
+    dito.write_text("".join(f"line {i}\n" for i in range(99)) + "100% wrong\r\n")
+    passo = textwrap.dedent(ultimo.split("run: |\n")[1])
+    r = sp.run(["bash", "-e", "-c", passo.replace("/tmp/said.txt", str(dito))],
+               capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.startswith("::error::line 70%0Aline 71%0A")
+    assert r.stdout.endswith("line 98%0A100%25 wrong%0A")
+    for passo in re.split(r"^      - ", texto, flags=re.M)[1:-1]:
+        if "run: |" in passo and "useradd" not in passo:
+            assert "tee /tmp/said.txt" in passo, passo
+
+
 FICHEIROS = ("ft42-9.whl", "ft42-9.tar.gz", "LICENSE", "NOTICE",
              "COPYRIGHT-rust-library.html", "ft42-jail-linux-x86_64",
              "ft42-packs-linux-x86_64", "ft42-packs-darwin-x86_64",

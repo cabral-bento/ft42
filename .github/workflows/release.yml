@@ -28,43 +28,9 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   contas:
-    # Nor with a wheel that a new student cannot install and open.
-    needs: build
+    # Nor with a wheel that a new student cannot install and open. It builds
+    # the sdist and the wheel, installs that one, and leaves them in `dist`.
     uses: ./.github/workflows/contas.yml
-    with:
-      wheel: true
-
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Build the sdist and wheel
-        run: |
-          python -m pip install --upgrade pip build
-          python -m build
-
-      - name: The wheel must ship the content packs
-        run: |
-          python - <<'PY'
-          import glob, zipfile
-          whl = glob.glob("dist/*.whl")[0]
-          names = zipfile.ZipFile(whl).namelist()
-          packs = [n for n in names if "/packs/" in n]
-          assert any(n.endswith("packs/curriculum.toml") for n in names), \
-              "curriculum.toml is not in the wheel"
-          assert len(packs) > 300, f"too few pack files bundled: {len(packs)}"
-          print(f"{whl}: {len(packs)} pack files bundled")
-          PY
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/*
 
   native-linux:
     # The ft42-jail supervisor (Rust). Linux x86_64; it is optional at runtime.
@@ -183,8 +149,7 @@ jobs:
 
   files:
     # What a release has, put together and counted. A rehearsal stops after this.
-    needs: [referencias, suite, contas, build, native-linux, native-macos,
-            native-windows]
+    needs: [referencias, suite, contas, native-linux, native-macos, native-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
