@@ -95,13 +95,35 @@ PROVAS = {
         "if grep '^SKIPPED ' suite.txt; then exit 1; fi")
        for n in ("native-macos", "native-windows")},
 }
+#: Every `if:`, after its job and the line its step starts with. Another one could
+#: skip a proof without a word. `failure()` has a rule of its own, below.
+CONDICOES = {
+    "ci.yml": {
+        "authors: github.event_name == 'pull_request'",
+        "parts: uses: actions/setup-python@v5: ${{ !matrix.system }}",
+        "parts: name: A new student's account, from the README to the menu: "
+        "${{ matrix.system && matrix.part == '1' }}",
+        "parts: uses: actions/upload-artifact@v4: always()",
+        "pytest: ${{ !cancelled() }}",
+        "pytest: uses: actions/setup-python@v5: ${{ !matrix.system }}",
+        "native: name: No new skips: ${{ !cancelled() }}"},
+    "release.yml": {
+        "github-release: ${{ github.event_name == 'push' && "
+        "startsWith(github.ref, 'refs/tags/v') }}",
+        "pypi: ${{ github.event_name == 'push' && startsWith(github.ref, "
+        "'refs/tags/v') && vars.PUBLISH_TO_PYPI == 'true' }}"},
+}
 #: A failure is thrown away, unless what comes after `||` ends with an error.
-_CALA = re.compile(r"\|\|(?! *\{[^{}]*\bexit 1; *\})|\bset \+[eo]|; *true\b"
+_CALA = re.compile(r"\|\|(?! *\{[^{}]*\bexit 1; *\}| *exit 1\b)|\bset \+[eo]|; *true\b"
                    r"|continue-on-error|\bexit 0\b")
 
 
 def _passos(trabalho: str) -> list[str]:
     return re.split(r"^      - ", trabalho, flags=re.M)[1:]
+
+
+def _junta(texto: str) -> str:
+    return re.sub(r" *\\\n *", " ", texto)
 
 
 def calam(fluxo: str, texto: str) -> list[str]:
@@ -116,6 +138,12 @@ def calam(fluxo: str, texto: str) -> list[str]:
         antes = trabalho.split("    steps:\n")[0]
         if "continue-on-error" in antes:
             q.append(f"{nome}: continue-on-error")
+        for dono, texto_dele in ((nome, antes), *(
+                (f"{nome}: " + p.split("\n")[0], p) for p in _passos(trabalho))):
+            for c in re.findall(r"^(?: {4}| {8})?if: *(.*?) *$", texto_dele, re.M):
+                if c != "failure()" and f"{dono}: {c}" not in CONDICOES.get(
+                        fluxo, ()):
+                    q.append(f"it may not run, {dono}: {c}")
         for passo in _passos(trabalho):
             #: What GitHub fills in, as `${{ a || b }}`, is not the shell's.
             corpo = re.sub(r"\$\{\{.*?\}\}", "", passo)
@@ -123,15 +151,15 @@ def calam(fluxo: str, texto: str) -> list[str]:
                          for f, n, c in PODEM_FALHAR)
             if _CALA.search(corpo) and not perdoa:
                 q.append(f"{nome}: a failure goes unseen: {passo}")
-            if "| tee" in corpo and "shell: bash" not in antes + passo:
-                q.append(f"{nome}: `tee` without `shell: bash`: {passo}")
+            prova = any(c in _junta(passo) for c in PROVAS.get((fluxo, nome), ()))
+            if re.search(r"[^|]\|[^|\n]" if prova else r"\| tee", _junta(corpo)) \
+                    and "shell: bash" not in antes + passo:
+                q.append(f"{nome}: a pipe without `shell: bash`: {passo}")
             if "if: failure()" in passo and "::error::" not in passo:
                 q.append(f"{nome}: it only runs after a failure: {passo}")
-            if re.search(r"^        if: .*\bfalse\b", passo, re.M):
-                q.append(f"{nome}: it never runs: {passo}")
     for (f, nome), comandos in PROVAS.items():
         q += [f"{nome}: gone: {c}" for c in comandos if f == fluxo
-              and c not in re.sub(r" *\\\n *", " ", trabalhos.get(nome, ""))]
+              and c not in _junta(trabalhos.get(nome, ""))]
     return q
 
 
@@ -147,12 +175,32 @@ def test_nenhum_fluxo_cala_um_vermelho():
     ("release.yml", 'tags: ["v*"]', 'tags: ["v*"]\n    branches: ["main"]'),
     ("ci.yml", "  pull_request:", "  pull_request_target:"),
     ("contas.yml", "--volta v2.1.0'", "--help'"),
+    ("contas.yml", "    needs: build\n",
+     "    needs: build\n    if: github.ref == 'refs/heads/main'\n"),
+    ("contas.yml", "survives going back\n", "survives going back\n"
+                   "        if: github.ref == 'refs/heads/main'\n"),
+    ("ci.yml", "  native:\n",
+     "  native:\n    if: github.event_name == 'pull_request'\n"),
+    ("release.yml", 'native.json"\n', 'native.json" | tail -n 40\n'),
+    ("release.yml", "cd release\n", "cd release || exit 0\n"),
     ("contas.yml", "    timeout-minutes", "    continue-on-error: true\n"
                                           "    timeout-minutes")])
 def test_a_regra_ve_o_que_cala(fluxo, de, para):
     texto = (FLUXOS / fluxo).read_text("utf-8")
     assert de in texto
     assert calam(fluxo, texto.replace(de, para))
+
+
+@pytest.mark.parametrize("de, para", [
+    ("cd release\n", "cd release || exit 1\n"),
+    ("Validate the binaries before shipping them\n",
+     "Validate the binaries before shipping them\n        shell: bash\n")])
+def test_a_regra_aceita_o_que_esta_certo(de, para):
+    assert de in TEXTO
+    certo = TEXTO.replace(de, para)
+    if "shell: bash" in para:
+        certo = certo.replace('native.json"\n', 'native.json" | tail -n 40\n')
+    assert calam("release.yml", certo) == []
 
 
 @pytest.mark.parametrize("tipo, nome, versao, passa", [

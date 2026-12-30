@@ -26,7 +26,8 @@ version. With a version, that one is required, and so is real isolation.
 repository's history) starts a progress, a language and an exercise; this one
 opens them; and that one has to show the same as before, letter by letter. Then
 each one writes, and the other has to count it: that one grades an answer, and
-this one adds two attempts, one of them of an exercise that one does not have.
+this one adds an attempt, and another of an exercise that one does not have, if
+there is any.
 
 Exits with 1, and the screen as it was, on the first thing that fails.
 """
@@ -283,8 +284,9 @@ _FEITO = {
     "hints": [{"exercise": "python/001", "level": 1, "at": 1766000008.0}],
 }
 _CONTAS = {"solved": 3, "tried": 4, "attempts": 5}
-#: An exercise that came after v2.1.0.
-_SO_NA_NOVA = "python/213"
+_EXERCICIOS = ("import sys; sys.path.insert(0, sys.argv[1])\n"
+               "from ft42.app import Context\n"
+               "with Context() as c: print(*(e.id for e in c.exercises))")
 
 
 def contas(ecra: str) -> dict[str, int]:
@@ -317,6 +319,12 @@ def volta(etiqueta: str) -> None:
                 raise Falhou(f"`ft42 {' '.join(args)}` in {raiz} ended with "
                              f"{r.returncode}:\n{r.stdout}{r.stderr}")
             return r.stdout
+
+        def exercicios(raiz: Path) -> set[str]:
+            return set(sp.run(
+                [sys.executable, "-c", _EXERCICIOS, str(raiz / "src")],
+                env={**env, "HOME": str(casa)}, check=True, text=True,
+                stdout=sp.PIPE, timeout=60).stdout.split())
 
         def importa(raiz: Path, dados: dict) -> None:
             (pasta / "e.json").write_text(json.dumps(dados))
@@ -366,15 +374,19 @@ def volta(etiqueta: str) -> None:
         confere(f"{etiqueta} grades", mostra(antiga), com_a_dela)
         confere("this one", mostra(RAIZ), com_a_dela)
 
+        novos = sorted(exercicios(RAIZ) - exercicios(antiga))[:1]
+        print("  only in this one:  " + (
+            novos[0] if novos else "no exercise, so that part is skipped"))
         importa(RAIZ, {**_FEITO, "attempts": [
             {**_FEITO["attempts"][-1], "exercise": e, "passed": 1,
              "at": 1766000100.0, "origin": "training", "help": 0}
-            for e in ("python/001", _SO_NA_NOVA)]})
-        com_as_duas = {"solved": 5, "tried": 6, "attempts": 8}
+            for e in ("python/001", *novos)]})
+        n = len(novos)
+        com_as_duas = {"solved": 4 + n, "tried": 5 + n, "attempts": 7 + n}
         nova = mostra(RAIZ)
-        confere("this one adds two", nova, com_as_duas)
-        confere(f"{etiqueta}, one is new", mostra(antiga),
-                {"solved": 4, "tried": 5, "attempts": 8})
+        confere("this one adds", nova, com_as_duas)
+        confere(f"{etiqueta} again", mostra(antiga),
+                {**com_as_duas, "solved": 4, "tried": 5})
         outra = mostra(RAIZ)
         confere("this one", outra, com_as_duas)
         if outra["export"] != nova["export"]:
