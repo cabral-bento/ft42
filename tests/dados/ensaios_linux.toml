@@ -182,8 +182,10 @@ precisa = ["ss", "curl", "lsof", "python3"]
 certas = ["""
 lsof -nP -a -p $(cat notas.pid) -iTCP -sTCP:LISTEN | awk 'NR>1{split($9,a,":"); print a[2]}' > porta.txt""", """
 for p in $(ss -ltn | awk 'NR>1{sub(/.*:/,"",$4); print $4}'); do curl -s -m 1 http://127.0.0.1:$p/ | grep -q notas && echo $p; done > porta.txt"""]
+#  Sorted: `ss` gives another order in each box, and the first one was right by
+#  chance, in both cases, once in 64.
 erradas = ["echo 8080 > porta.txt", """
-ss -ltn | awk 'NR==2{sub(/.*:/,"",$4); print $4}' > porta.txt""", "true"]
+ss -ltn | awk 'NR>1{sub(/.*:/,"",$4); print $4}' | sort -n | head -n 1 > porta.txt""", "true"]
 [[exercise.case]]
 compare = []
 verifica = ["cat porta.txt 2>/dev/null || echo 'sem resposta'"]
