@@ -6,6 +6,7 @@ on:
     branches: ["main", "prova-*"]
   pull_request:
   workflow_dispatch:
+  workflow_call:   # release.yml: nothing is published without the whole suite
 
 jobs:
   authors:
@@ -174,12 +175,8 @@ jobs:
         shell: bash
         run: |
           python3 tests/partes.py corre --sitio native \
-            --registo "$RUNNER_TEMP/native.json" -- \
-            tests/test_jail_helper.py tests/test_packs_native.py \
-            tests/test_espaco.py tests/test_interrompe.py \
-            tests/test_verifica.py tests/test_corretor_comum.py \
-            tests/test_fim_da_resposta.py \
-            2>&1 | tee "$RUNNER_TEMP/suite.txt"
+            --registo "$RUNNER_TEMP/native.json" 2>&1 \
+            | tee "$RUNNER_TEMP/suite.txt"
       - name: No new skips
         if: ${{ !cancelled() }}
         run: python3 tests/partes.py saltos --sitio native "$RUNNER_TEMP/native.json"

@@ -26,6 +26,8 @@ echo
 #  para instalar cada ferramenta está na tabela, que é a mesma do `ft42 doctor`.
 
 TABELA="$RAIZ/src/ft42/packs/ferramentas.tsv"
+#  Outside Linux there is no `apt`: nobody is told to use it.
+SISTEMA="$(uname -s 2>/dev/null || echo Linux)"
 
 em_falta() {
 	for ferramenta in "$@"; do
@@ -44,6 +46,13 @@ diz_como_instalar() {
 		fi
 		pacotes="$pacotes $pacote"
 	done < "$TABELA"
+	if [ "$SISTEMA" != Linux ]; then
+		echo "ft42 was only tested on Linux, and this is $SISTEMA:"
+		echo "install what is missing the way this system does."
+		printf '%s' "$outros"
+		return
+	fi
+	echo "On Debian or Ubuntu, copy:"
 	[ -z "$pacotes" ] || echo "  sudo apt install$pacotes"
 	printf '%s' "$outros"
 }
@@ -57,6 +66,12 @@ if [ -n "$falta" ]; then
 	case "$falta " in *" cc "*) recomendado="$recomendado sanitizer" ;; esac
 	diz_como_instalar "$falta$recomendado"
 	echo "Then run this again."
+	[ "$SISTEMA" != Linux ] ||
+		echo "Without sudo, ask whoever runs this machine."
+	#  To open, ft42 only needs Python.
+	case "$falta " in *" python3 "*) ;; *)
+		echo "Until then, ft42 opens with:  $ALVO" ;;
+	esac
 	exit 1
 fi
 

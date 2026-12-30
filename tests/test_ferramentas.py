@@ -30,9 +30,12 @@ SEM_ELE = {"pt": "sem ele, os erros de memória não são procurados",
 @pytest.fixture
 def corre(tmp_path):
     """Runs one of the two, with nothing on the PATH but these."""
-    def _corre(ha: set[str], *comando) -> sp.CompletedProcess:
+    def _corre(ha: set[str], *comando, uname="Linux",
+               sem=()) -> sp.CompletedProcess:
         pasta = Path(tempfile.mkdtemp(dir=tmp_path))
-        for nome in (*DE_BASE, *ha):
+        (pasta / "uname").write_text(f"#!/bin/sh\necho {uname}\n")
+        (pasta / "uname").chmod(0o755)
+        for nome in {*DE_BASE, *ha} - {*sem}:
             #: A `cc` that compiles nothing: the sanitizer is missing.
             alvo = shutil.which(nome) if nome in (*DE_BASE, "bash") \
                 else "/bin/true"
@@ -45,13 +48,13 @@ def corre(tmp_path):
     return _corre
 
 
-def doctor(corre, ha=(), lang="en"):
+def doctor(corre, ha=(), lang="en", **mais):
     return corre(set(ha), sys.executable, RAIZ / "bin" / "ft42", "--no-color",
-                 "--lang", lang, "doctor")
+                 "--lang", lang, "doctor", **mais)
 
 
-def instala(corre, ha=(), shell="/bin/sh"):
-    return corre(set(ha), shell, RAIZ / "instalar.sh")
+def instala(corre, ha=(), shell="/bin/sh", **mais):
+    return corre(set(ha), shell, RAIZ / "instalar.sh", **mais)
 
 
 def do_apt(r) -> list[str]:
@@ -73,7 +76,8 @@ def test_sem_ferramentas_os_dois_dizem_a_mesma_linha(corre, shell):
         assert "pipx install norminette" in map(str.strip,
                                                 r.stdout.splitlines())
     assert "Missing and required: bash cc make\n" in feito.stdout
-    assert feito.stdout.endswith("Then run this again.\n")
+    assert "Then run this again.\nWithout sudo, ask" in feito.stdout
+    assert "Without sudo, ask" in visto.stdout
 
 
 def test_o_instalador_so_fala_do_bubblewrap_quando_falta(corre):
@@ -96,6 +100,69 @@ def test_o_doctor_da_linhas_que_se_copiam(corre, lang):
                                         "pipx install norminette"]
     sanitizer, = (x for x in linhas if x.startswith("✘ sanitizer"))
     assert sanitizer.endswith(SEM_ELE[lang])
+
+
+@pytest.mark.parametrize("lang, dito", [
+    ("pt", "só foi testado em Linux, e isto é Darwin"),
+    ("en", "only tested on Linux, and this is Darwin"),
+    ("fr", "testé que sous Linux, et ceci est Darwin")])
+def test_fora_do_linux_ninguem_fala_do_apt(corre, lang, dito):
+    """With all of them missing, and with only the recommended ones."""
+    for ha in ((), {"bash", "cc", "make"}):
+        visto = doctor(corre, ha, lang, uname="Darwin")
+        feito = instala(corre, ha, uname="Darwin")
+        assert dito in " ".join(visto.stdout.split()), visto.stdout
+        assert "only tested on Linux, and this is Darwin" in feito.stdout
+        for r in (visto, feito):
+            assert not re.search(r"\bapt\b|sudo", r.stdout), r.stdout
+            assert "pipx install norminette" in r.stdout
+            assert "Traceback" not in r.stderr
+
+
+def test_sem_uname_o_sistema_e_o_que_o_python_diz(monkeypatch):
+    from ft42.core import ferramentas
+
+    monkeypatch.setenv("PATH", "")
+    ferramentas.sistema.cache_clear()
+    try:
+        assert ferramentas.sistema() == ferramentas.platform.system() != ""
+    finally:
+        ferramentas.sistema.cache_clear()
+
+
+def test_o_instalador_diz_para_que_sistema_e_o_comando(corre):
+    """There is Linux without `apt`, too."""
+    assert "On Debian or Ubuntu, copy:\n  sudo apt install bubblewrap\n" in \
+        instala(corre, TODAS - {"bwrap"}).stdout
+
+
+def test_sem_sudo_o_instalador_diz_como_abrir(corre):
+    """Only where it opens: without a Python there is nothing to say."""
+    abre = f"Until then, ft42 opens with:  {RAIZ / 'bin' / 'ft42'}\n"
+    assert instala(corre, TODAS - {"cc"}).stdout.endswith(abre)
+    sem = instala(corre, TODAS, sem=("python3",))
+    assert "Missing and required: python3\n" in sem.stdout
+    assert sem.stdout.endswith("Without sudo, ask whoever runs this machine.\n")
+
+
+def test_so_se_fala_do_sudo_quando_ha_um_comando_com_ele(monkeypatch):
+    from ft42.core import ferramentas
+
+    monkeypatch.setattr(ferramentas, "sistema", lambda: "Linux")
+    monkeypatch.setattr(ferramentas.shutil, "which", lambda nome: "/x/pipx")
+    _, comandos, depois = ferramentas.instalacao(["norminette"])
+    assert comandos == ["pipx install norminette"] and depois == ""
+    assert "sudo" in ferramentas.instalacao(["norminette", "git"])[2]
+
+
+def test_o_readme_diz_o_mesmo_que_a_tabela(monkeypatch):
+    from ft42.core.ferramentas import comando, shutil
+
+    monkeypatch.setattr(shutil, "which", lambda nome: None)
+    texto = (RAIZ / "README.md").read_text("utf-8")
+    apt, pipx = comando([*TODAS, "python3", "sanitizer"]).splitlines()
+    assert re.findall(r"`(sudo apt[^`]*)`", texto) == [apt]
+    assert f"`{pipx}`" in texto
 
 
 def test_o_nome_que_nao_esta_na_tabela_e_o_do_pacote():

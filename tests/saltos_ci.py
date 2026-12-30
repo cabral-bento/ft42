@@ -74,6 +74,12 @@ SALTOS = (
 )
 
 
+def nativos() -> list[str]:
+    """The files the suite leaves to whoever builds the Rust binaries."""
+    return sorted({f"tests/{s.ficheiro}" for s in SALTOS
+                   if s.porque == _NATIVO})
+
+
 def so_cada_um() -> list[str]:
     """The test files with something that no job of CI runs: whoever changes
     the code has to run these on a real machine."""

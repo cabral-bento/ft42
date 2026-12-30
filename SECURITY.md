@@ -13,6 +13,10 @@ public issue**. Use GitHub's private channel instead:
 - **Security advisories** → *Report a vulnerability*, at
   <https://github.com/cabral-bento/ft42/security/advisories/new>
 
+If that page does not let you write, open an issue that says only that you have
+a security problem to report, **without any detail**, and you will be told where
+to send it.
+
 Include, if you can:
 
 - what you managed to do (read a file, write outside the folder, etc.);

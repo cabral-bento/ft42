@@ -23,7 +23,7 @@ from pathlib import Path
 from . import app, project_cli, rendu, respostas
 from .core.idioma import L, plural
 from .core import corretor, jail, ranks, runner
-from .core.ferramentas import comando
+from .core.ferramentas import instalacao
 from .core.trilhos import do_id
 from .prova import em_curso
 from .ui import keys, screens, terminal
@@ -114,17 +114,18 @@ def cmd_doctor(ctx: app.Context) -> int:
                  str(ctx.progress.path))
 
     if missing:
+        antes, comandos, depois = instalacao(missing)
         canvas.blank()
         canvas.text(
             L("Em falta: ", "Missing: ", "Manquant : ") + ", ".join(missing)
-            + L(". Em Debian ou Ubuntu, copia:",
-                ". On Debian or Ubuntu, copy:",
-                ". Sous Debian ou Ubuntu, copie :"),
+            + f". {antes}",
             indent="  ",
         )
         #: Never wrapped: a command is copied whole.
-        for linha in comando(missing).splitlines():
+        for linha in comandos:
             canvas.raw("    " + linha)
+        if depois:
+            canvas.text(depois, indent="  ")
     canvas.blank()
     canvas.show(clear=False)
     return 1 if missing else 0

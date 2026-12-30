@@ -37,7 +37,7 @@ TESTES = Path(__file__).resolve().parent
 RAIZ = TESTES.parent
 sys.path.insert(0, str(TESTES))
 
-from saltos_ci import SALTOS, permitido, so_cada_um  # noqa: E402
+from saltos_ci import SALTOS, nativos, permitido, so_cada_um  # noqa: E402
 
 #: These measure time, or take the machine for themselves: they are a part of
 #: their own. Each expression has to find something, or a test that changed
@@ -124,8 +124,10 @@ class Parte:
 def corre(a: argparse.Namespace) -> int:
     #: As `python3 -m pytest` does, or a test could find another path.
     sys.path[0:0] = [str(Path.cwd())]
+    #: ci.yml and release.yml build the binaries, and run the same tests.
+    resto = a.resto or (nativos() if a.sitio == "native" else [])
     #: `-rs` alone would take the failures out of the summary CI reads.
-    return int(pytest.main(["-rsfE", *a.resto],
+    return int(pytest.main(["-rsfE", *resto],
                            plugins=[Parte(a.sitio, a.parte, a.partes,
                                           a.registo)]))
 

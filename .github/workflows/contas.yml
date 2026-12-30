@@ -1,0 +1,108 @@
+name: clean accounts
+
+# A new student, on a system with nothing installed: what `./instalar.sh` says to
+# type has to be enough. Then an account with no `sudo` follows the README up to
+# the menu, installs the wheel, and goes back to an older version and returns.
+
+on:
+  workflow_dispatch:
+  workflow_call:   # release.yml, with the wheel that is going to be published
+    inputs:
+      wheel:
+        description: Use the artifact `dist` of this run, and build no other
+        type: boolean
+        default: false
+  push:
+    branches: ["main", "prova-*"]
+    paths:
+      - ".github/workflows/contas.yml"
+      - "instalar.sh"
+      - "README.md"
+      - "pyproject.toml"
+      - "bin/ft42"
+      - "src/ft42/core/ferramentas.py"
+      - "src/ft42/core/migra.py"
+      - "src/ft42/core/progress.py"
+      - "src/ft42/packs/ferramentas.tsv"
+      - "tools/conta_limpa.py"
+
+permissions:
+  contents: read
+
+jobs:
+  conta:
+    name: ${{ matrix.image }}
+    # The machine under the container: here `bwrap` works as it comes, and on
+    # ubuntu-24.04 AppArmor may stop it. For how long it exists, see ci.yml.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false   # each system says what it has to say
+      matrix:
+        image: ["ubuntu:22.04", "ubuntu:24.04", "debian:13"]
+    container:
+      image: ${{ matrix.image }}
+      # `bwrap` makes namespaces and mounts inside the container.
+      options: --privileged
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: What it takes to have a clone
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # with the tags: --volta takes v2.1.0 from there
+          persist-credentials: false
+
+      - name: The installer says what is missing, and that is what is installed
+        shell: bash
+        run: |
+          if ./instalar.sh > said.txt; then cat said.txt; exit 1; fi
+          cat said.txt
+          line="$(grep -E '^ +sudo apt install( [a-z0-9.+-]+)+$' said.txt)"
+          rm said.txt
+          read -ra words <<< "$line"
+          apt-get install -y "${words[@]:3}"
+
+      - name: An account without sudo
+        run: |
+          useradd --create-home --shell /bin/bash aluno
+          cp -r . /home/aluno/ft42
+          chown -R aluno: /home/aluno/ft42
+
+      - name: Then the doctor misses nothing
+        run: |
+          runuser -l aluno -c 'pipx install norminette'
+          runuser -l aluno -c '
+            export PATH="$HOME/.local/bin:$PATH"
+            cd ft42 && ./instalar.sh && ft42 doctor'
+
+      - name: The box works here
+        # Or the accounts below would be open, with network.
+        run: |
+          version="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+          runuser -l aluno -c "cd ft42 && python3 tools/conta_limpa.py --caixa $version"
+
+      - name: The progress survives going back
+        run: runuser -l aluno -c 'cd ft42 && python3 tools/conta_limpa.py --volta v2.1.0'
+
+      - uses: actions/download-artifact@v4
+        if: ${{ inputs.wheel }}
+        with:
+          name: dist
+          path: dist
+
+      - name: From the README to the menu, with the wheel of the release
+        if: ${{ inputs.wheel }}
+        run: |
+          install -o aluno -m 644 dist/ft42-*.whl /home/aluno/
+          runuser -l aluno -c 'cd ft42 && python3 tools/conta_limpa.py --wheel ~/ft42-*.whl'
+
+      - name: From the README to the menu, with a wheel built here
+        if: ${{ !inputs.wheel }}
+        run: |
+          apt-get install -y --no-install-recommends python3-pip   # builds it
+          runuser -l aluno -c 'cd ft42 && python3 tools/conta_limpa.py'

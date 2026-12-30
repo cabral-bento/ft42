@@ -71,10 +71,17 @@ programming: try ft42 on your computer and tell us what happened.
 | `bubblewrap` (`bwrap`) | strongly recommended | real isolation of answers and projects (see [Security](#security)) |
 | `norminette` | recommended | the Norm check |
 | `valgrind` | recommended | a second opinion on leaks |
-| `git` | recommended | copying a project while respecting its `.gitignore` |
+| `git` | recommended | `git clone`, and copying a project while respecting its `.gitignore` |
 | `ft42-jail`, `ft42-packs` | optional | the [native core](#native-core-rust-optional): `ft42-jail` on Linux, `ft42-packs` on Linux, macOS and Windows |
 
-On Debian or Ubuntu: `sudo apt install bubblewrap valgrind git`.
+On Debian or Ubuntu:
+`sudo apt install bash gcc make python3 pipx valgrind bubblewrap git libasan8`,
+and then `pipx install norminette`. `./instalar.sh` and `ft42 doctor` print only
+what you are missing. Without `sudo`, ask whoever runs the machine: ft42 opens
+all the same.
+
+ft42 is only tested on Linux. Elsewhere there is no `bubblewrap`, so nothing is
+isolated.
 
 ### Get it and open it
 
@@ -108,6 +115,20 @@ Every [release](https://github.com/cabral-bento/ft42/releases) ships a wheel
 (`.whl`) and a source archive (`.tar.gz`); the content is inside the wheel,
 which stays pure Python. Since v1.20.0, every release also attaches the native
 core as separate files (see [Native core](#native-core-rust-optional)).
+
+The wheel goes in an environment of its own, with no `sudo` and no network:
+`python3 -m venv ~/ft42-venv`, then `~/ft42-venv/bin/pip install` with the path
+of the `.whl`. It opens with `~/ft42-venv/bin/ft42`.
+
+After v2.1.0, a release also has `SHA256SUMS`: next to the files you downloaded,
+`sha256sum -c --ignore-missing SHA256SUMS` says whether they arrived whole.
+
+### Go back to an earlier version
+
+In the clone, `git checkout v2.1.0`; `git switch main` returns to the newest
+one. With the wheel, install the older `.whl` in the same way. Your progress is
+in `~/.ft42` and not in the version: 2.1.0 reads and counts what a newer one
+wrote.
 
 This page describes the `main` branch, which may be ahead of the last release.
 
