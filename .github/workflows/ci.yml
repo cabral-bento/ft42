@@ -27,7 +27,7 @@ jobs:
     # none was lost.
     name: Suite ${{ matrix.python }}, ${{ matrix.part }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: 60   # apt alone took 22, on some days
     strategy:
       fail-fast: false   # each version says what it has to say
       matrix:
@@ -155,7 +155,7 @@ jobs:
     # AppArmor may stop it.
     name: The Rust binaries, inside the box
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 60   # apt alone took 22, on some days
     steps:
       - uses: actions/checkout@v4
       - name: Install the tools the tests use

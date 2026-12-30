@@ -55,7 +55,7 @@ jobs:
     # On ubuntu-22.04: there the box works as it comes, and a binary built on an
     # older system also starts on the newer ones, not the other way round.
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 60   # apt alone took 22, on some days
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
