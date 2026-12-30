@@ -153,7 +153,7 @@ def resolve(key: str, extra: tuple[Key, ...] = ()) -> Act | int | None:
     token = key.strip().lower()
     if token == "":
         return Act.DEFAULT
-    if token.isdigit():
+    if token.isdecimal():
         return int(token)
     for candidate in (*extra, *GLOBAL, *PAGING):
         if candidate.key and candidate.key == token:

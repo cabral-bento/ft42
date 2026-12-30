@@ -8,6 +8,7 @@ the screens with no Portuguese words when the language is another.
 
 from __future__ import annotations
 
+import ast
 import sys
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from ft42.core.idioma import (  # noqa: E402
     TEXTOS,
     IdiomaError,
     campo_traduzido,
+    plural,
     t,
     talvez,
 )
@@ -78,6 +80,43 @@ def test_lingua_desconhecida_cai_no_ingles():
 def test_talvez_deixa_passar_o_que_nao_e_chave():
     assert talvez("tecla.sair", "en") == "quit"
     assert talvez("uma frase qualquer", "en") == "uma frase qualquer"
+
+
+def test_plural_escolhe_singular_e_plural():
+    """`1 attempt(s)` reads badly; 0, 1 and 2 read well in the three languages.
+
+    French keeps the singular for zero, Portuguese and English do not.
+    """
+    assert plural(0, "tentativa", "tentativas", "pt") == "tentativas"
+    assert plural(1, "tentativa", "tentativas", "pt") == "tentativa"
+    assert plural(2, "tentativa", "tentativas", "pt") == "tentativas"
+    assert plural(0, "attempt", "attempts", "en") == "attempts"
+    assert plural(1, "attempt", "attempts", "en") == "attempt"
+    assert plural(2, "attempt", "attempts", "en") == "attempts"
+    assert plural(0, "tentative", "tentatives", "fr") == "tentative"
+    assert plural(1, "tentative", "tentatives", "fr") == "tentative"
+    assert plural(2, "tentative", "tentatives", "fr") == "tentatives"
+    # Forms that do not pluralise by adding an `s` travel whole.
+    assert plural(1, "declaração apagada", "declarações apagadas", "pt") \
+        == "declaração apagada"
+    assert plural(3, "declaração apagada", "declarações apagadas", "pt") \
+        == "declarações apagadas"
+
+
+def test_cli_nao_volta_a_escrever_s_entre_parenteses():
+    """The files already converted stay converted.
+
+    `cli.py` was the first; as each other file follows, it joins this list,
+    until the whole of `src/ft42` can be required.
+    """
+    raiz = Path(__file__).resolve().parents[1]
+    for caminho in ("src/ft42/cli.py",):
+        arvore = ast.parse((raiz / caminho).read_text(encoding="utf-8"))
+        #: Only what is written: `getsignal(s)` is code, and stays.
+        textos = [no.value for no in ast.walk(arvore)
+                  if isinstance(no, ast.Constant) and isinstance(no.value, str)]
+        maus = [t for t in textos if "(s)" in t or "(ões)" in t]
+        assert not maus, f"{caminho}: {maus}"
 
 
 def test_campo_traduzido_diz_quando_nao_esta_traduzido():

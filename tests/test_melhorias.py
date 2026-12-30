@@ -58,7 +58,7 @@ def test_a_ajuda_mostra_os_comandos_em_ingles(capsys, tmp_path):
 
 def test_declarar_responde_na_lingua_pedida(capsys, tmp_path):
     _, out = _corre(capsys, tmp_path, "--lang", "pt", "declare", "--level", "1")
-    assert "conceito(s) declarado(s)" in out
+    assert "conceitos declarados" in out
 
 
 def test_next_mostra_o_trilho(capsys, tmp_path):

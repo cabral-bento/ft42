@@ -14,4 +14,5 @@
 
 - [ ] no new runtime dependencies (standard library only)
 - [ ] no text from official subjects or subject PDFs
+- [ ] I can explain every line, and no AI assistant appears as an author (`python3 tools/autoria.py`)
 - [ ] no risk of rejecting/accusing correct code (false positives)

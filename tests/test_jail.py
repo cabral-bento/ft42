@@ -186,6 +186,13 @@ def test_respostas_normais_nao_sao_recusadas(inofensivo):
     assert jail.screen(inofensivo) is None, f"recusou indevidamente: {inofensivo!r}"
 
 
+def test_superscript_digit_is_a_word_not_a_file_descriptor():
+    """`²` is a digit to Python but not to the shell: in `echo ²> f` it stays
+    a word, while the ASCII `2` of `echo 2> f` is the redirection's fd."""
+    assert jail._shell_commands("echo ²> f") == [["echo", "²"]]
+    assert jail._shell_commands("echo 2> f") == [["echo"]]
+
+
 def test_as_cinquenta_solucoes_passam_o_filtro():
     from ft42.core.shellpack import load_shell_pack
 
