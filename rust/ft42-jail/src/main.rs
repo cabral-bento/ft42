@@ -674,7 +674,8 @@ fn main() {
     );
 
     let start = Instant::now();
-    let budget = Duration::from_millis(a.timeout_ms);
+    // In the box, what the command left has its GRACE before the command ends.
+    let budget = Duration::from_millis(a.timeout_ms) + GRACE;
     let mut timed_out = false;
     let pid = child.id() as libc::pid_t;
     let stopped = || overflow.load(Ordering::SeqCst) || STOP.load(Ordering::SeqCst);

@@ -184,30 +184,12 @@ def _teto_processos(bwrap: str) -> tuple[str, ...]:
     return () if _porque_sem_teto(bwrap) else _com_teto(_PROCESSOS)
 
 
-#: What runs the answer in the box. `bwrap` ends with it, and the box with that:
-#: this gives what the answer left `guarda.FOLGA` to end by itself, as there is
-#: with no box. A signal to the whole group is not for it, and what a shell says
-#: of an answer that crashed is not the answer's. In `/proc` are the box's
-#: process 1, this, and the `sleep` that counts the time.
-#:
-#: It is not process 1 itself: AppArmor takes `--die-with-parent` from what
-#: `bwrap` executes, and the box would outlive its guard.
-_COM_FOLGA = f"""trap : HUP INT QUIT PIPE ALRM TERM USR1 USR2
-exec 3>&2 2>/dev/null
-(exec 2>&3 3>&-; exec "$@")
-fim=$?
-set -- /proc/[0-9]*
-[ $# = 2 ] && exit $fim
-sleep {guarda.FOLGA} &
-while sleep 0.01; set -- /proc/[0-9]*; [ $# -gt 3 ] && [ -d /proc/$! ]
-do :; done
-exit $fim"""
-
-
 def _comando(bwrap: str, argv: list[str], *, primeiro: bool = False
              ) -> list[str]:
-    """How the box runs `argv`: as its process 1, or with the time above."""
-    como = ("--as-pid-1",) if primeiro else ("sh", "-c", _COM_FOLGA, "sh")
+    """How the box runs `argv`: as its process 1, or under `caixa.sh`."""
+    como = ["--as-pid-1"] if primeiro else [
+        "--ro-bind", str(Path(__file__).with_name("caixa.sh")), "/tmp/.ft42",
+        "sh", "/tmp/.ft42", str(guarda.FOLGA)]
     return [*como, *_teto_processos(bwrap), *argv]
 
 

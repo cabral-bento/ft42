@@ -694,7 +694,7 @@ def _espera(process: subprocess.Popen, stdin: str | None,
                 pass
         threading.Thread(target=escreve, daemon=True).start()
 
-    limite = time.monotonic() + timeout
+    limite = time.monotonic() + timeout + guarda.FOLGA
     expirou = False
     while process.poll() is None:
         if excedeu.is_set() or cheia.is_set():
@@ -706,9 +706,6 @@ def _espera(process: subprocess.Popen, stdin: str | None,
     parada = process.poll() is None
     if parada:
         guarda.acaba(process)
-        #: It had ended by itself, and what was still going was what it left.
-        expirou = expirou and process.returncode in (
-            128 + signal.SIGKILL, -signal.SIGKILL)
     fim = time.monotonic() + 5
     for t, canal in zip(leitores, (process.stdout, process.stderr)):
         #: Closed, or with something to read, it is «ready» until it is read.

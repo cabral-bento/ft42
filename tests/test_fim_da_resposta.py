@@ -128,6 +128,9 @@ TABELA = {
         "(sleep 0.1; echo tarde) & echo cedo", 3, "cedo\ntarde\n", None),
     "depois do fim, e da folga": (
         "(sleep 1; echo tarde) & echo cedo", 3, "cedo\n", None),
+    "um so, devagar": (
+        "mkfifo f; (read -t 0.1 x <> f; echo tarde) & echo cedo", 3,
+        "cedo\ntarde\n", None),
     #: bash does not wait for these, and they are right answers.
     "> >( )": ("echo ola > >(tr a-z A-Z)", 3, "OLA\n", None),
     "exec > >( )": ("exec > >(tr a-z A-Z); echo ola", 3, "OLA\n", None),
@@ -175,10 +178,9 @@ def test_a_folga_acaba_quando_ja_nao_ha_ninguem(tmp_path, nucleo, caixa,
     assert min(tempos) < 0.2
 
 
-def test_o_prazo_durante_a_folga_nao_e_da_resposta(tmp_path, nucleo, dura,
-                                                   monkeypatch):
+def test_o_prazo_durante_a_folga_nao_e_da_resposta(tmp_path, nucleo, caixa,
+                                                   dura):
     """It ended in time; what it left was still going when the time ran out."""
-    monkeypatch.setattr(jail, "available", lambda: jail.Isolation.REDIRECTED)
     feito = corre(tmp_path, f"sleep 0.8; sleep {dura} & echo ola", 1)
     assert (feito.stdout, feito.status, feito.signal_name) == ("ola\n", 0, None)
     assert ninguem(dura)
@@ -189,22 +191,66 @@ def test_nada_nosso_aparece_no_que_a_resposta_escreve(tmp_path, nucleo, caixa):
     assert corre(tmp_path, "kill -SEGV $$").stderr == ""
 
 
-def test_um_sinal_a_todo_o_grupo_nao_leva_a_caixa(tmp_path, nucleo, dura):
+@pytest.mark.parametrize("sinal", ["HUP", "INT", "QUIT", "PIPE", "ALRM",
+                                   "TERM", "USR1", "USR2"])
+def test_um_sinal_a_todo_o_grupo_nao_leva_a_caixa(tmp_path, nucleo, dura,
+                                                  sinal):
     """An answer that ignores a signal goes on, and so does what is around it."""
     if not jail.available().is_real:
         pytest.skip("bwrap não isola aqui")
     feito = []
     fio = threading.Thread(target=lambda: feito.append(corre(
-        tmp_path, f"echo > pronto; sleep 0.6; echo ola; : {dura}")))
+        tmp_path, f"echo > pronto; sleep 0.3; echo ola; : {dura}")))
     fio.start()
     while not (tmp_path / "pronto").exists():
         time.sleep(0.01)
     volta = [p for p in vivos(dura) if Path(f"/proc/{p}/cmdline")
-             .read_bytes().startswith(b"sh\0-c\0")]
+             .read_bytes().startswith(b"sh\0/tmp/.ft42\0")]
     assert len(volta) == 1
-    os.kill(volta[0], signal.SIGTERM)
+    os.kill(volta[0], getattr(signal, f"SIG{sinal}"))
     fio.join()
     assert (feito[0].stdout, feito[0].status) == ("ola\n", 0)
+
+
+def test_procurar_um_processo_pelo_nome_nao_da_com_os_nossos(tmp_path, nucleo):
+    """`pgrep -f sleep` is how one is looked for, and what it finds is killed."""
+    if not jail.available().is_real:
+        pytest.skip("bwrap não isola aqui")
+    guiao = tmp_path / "r.sh"
+    guiao.write_text("sleep 5 > /dev/null 2>&1 &\nsleep 0.05\n"
+                     "[ \"$(pgrep -f sleep)\" = $! ] && echo so ele\nkill $!\n")
+    argv, env = jail.build_command(guiao, tmp_path)
+    assert runner.run(argv, env=env, limpo=True).stdout == "so ele\n"
+
+
+@pytest.mark.parametrize("resposta, verifica", [
+    ("echo ola > >(tr a-z A-Z)", "true"),
+    ("true", "exec > >(tr a-z A-Z); echo ola"),
+    ("echo ola > >(sleep 0.1; tr a-z A-Z)", "true"),
+    ("sleep 9 & echo OLA", "true")])
+def test_com_cena_ha_a_mesma_folga(tmp_path, nucleo, resposta, verifica):
+    from ft42.core.verifica import corre_com_cena
+    if not jail.available().is_real:
+        pytest.skip("bwrap não isola aqui")
+    for _ in range(5):
+        feito, vistos = corre_com_cena(resposta, "true", (), "", (verifica,),
+                                       tmp_path, 3)
+        assert feito.stdout + vistos[0].result.stdout == "OLA\n"
+
+
+def test_o_que_a_cena_pos_a_correr_nao_gasta_a_folga(tmp_path, nucleo):
+    from ft42.core.verifica import corre_com_cena
+    if not jail.available().is_real:
+        pytest.skip("bwrap não isola aqui")
+    tempos = []
+    for _ in range(3):
+        antes = time.monotonic()
+        feito, vistos = corre_com_cena(
+            "echo ola", "sleep 9 &", (), "", ("pgrep -c sleep",) * 3,
+            tmp_path, 3)
+        tempos.append(time.monotonic() - antes)
+        assert (feito.stdout, vistos[2].result.stdout) == ("ola\n", "1\n")
+    assert min(tempos) < guarda.FOLGA
 
 
 @pytest.mark.parametrize("codigo", [0, 1, 2, 124, 126, 127, 255])
@@ -485,6 +531,31 @@ def test_quem_manda_parar_nao_espera_pela_folga(monkeypatch, dura, depois,
         guardado.terminate()
         assert guardado.wait(8) == fim
         assert time.monotonic() - antes < 1
+    assert ninguem(dura)
+
+
+def test_o_ajudante_tambem_nao_espera_pela_folga(tmp_path, dura):
+    """The same in Rust, where the time cannot be made longer to see it."""
+    if not AJUDANTE.is_file():
+        pytest.skip("ft42-jail is not built")
+    tempos = []
+    for _ in range(5):
+        with subprocess.Popen(runner._para_o_helper(
+                AJUDANTE, ["sh", "-c", f"sleep {dura} & echo > pronto"],
+                tmp_path, 9, None, False, str(tmp_path / "out"),
+                str(tmp_path / "err")),
+                stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                start_new_session=True) as p:
+            while not (tmp_path / "pronto").exists():
+                time.sleep(0.001)
+            time.sleep(0.04)    # the answer ended, and what it left did not
+            assert p.poll() is None
+            antes = time.monotonic()
+            p.terminate()
+            p.wait(8)
+            tempos.append(time.monotonic() - antes)
+        (tmp_path / "pronto").unlink()
+    assert min(tempos) < 0.1
     assert ninguem(dura)
 
 

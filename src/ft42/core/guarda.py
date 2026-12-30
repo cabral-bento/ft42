@@ -11,7 +11,8 @@ through the two:
    to it, and not to the system, so `setsid` and a double fork do not hide it;
 2. the answer ended: what it left may end by itself, for `FOLGA` at most (bash
    does not wait for a `>(tr a-z A-Z)`, and what that writes is the answer's).
-   If nothing is left, nothing is waited for;
+   If nothing is left, nothing is waited for. Whoever counts the deadline adds
+   it, so that it does not run out half way;
 3. then it is killed, by process and by group, until the kernel says there is
    none left (for `INSISTE` at most);
 4. the deadline, too much output, a full folder, Ctrl-C: the answer's group is
@@ -19,7 +20,8 @@ through the two:
 5. ft42 ended, whatever killed it: the kernel sends SIGTERM to the guard, which
    does 4. The guard ended: the kernel kills the answer, and only it.
 
-The box ends with what it runs, and so 2 is done in there (`jail._COM_FOLGA`).
+The box ends with what it runs, and so 2 is done in there (`caixa.sh`,
+and `cena.py` for an exercise with a scene).
 
 What it does not reach, and only the box (`bwrap`) does: a program that changes
 user (`sudo`), and an answer that sets out to stop its guard on a kernel with no

@@ -148,8 +148,12 @@ not. It has 0.3 s to end by itself, because bash does not wait for a
 `>(tr a-z A-Z)` and what that writes is part of the answer; then it is killed,
 by process and by group, until the kernel says there is none left or a second
 went by. The box ends with what it runs, so there it is a shell around the
-answer that gives those 0.3 s (`jail._COM_FOLGA`). If ft42 ends, whatever the
-reason, the kernel tells the guard, and all of it is killed at once.
+answer that gives those 0.3 s (`core/caixa.sh`, or `cena.py` with a scene): to
+the answer, `$PPID` is that shell, and killing it with `kill -9` ends the box.
+The deadline is counted with the 0.3 s in it, so an answer that ends that much
+late still counts. The guard costs 4 to 84 ms an exercise when it is Python (12
+to 56 % of a short one), and at most 3 % in `ft42-jail`. If ft42 ends, whatever
+the reason, the kernel tells the guard, and all of it is killed at once.
 
 If the guard itself is killed (a machine out of memory, or a `kill -9` by hand),
 the answer is «not evaluated»: it is not run again, and it is no attempt. In the
