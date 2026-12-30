@@ -173,6 +173,7 @@ title = "Um pipe que esconde o erro"
 level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-robusto"]
+precisa = ["grep"]
 statement = """
 **Com `set -o pipefail`, corre `grep x nao-existe.txt | sort` (com os
 erros calados) e imprime o código de saída do pipe.**
@@ -381,6 +382,7 @@ title = "Ver se o comando existe antes de o usar"
 level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-guiao"]
+precisa = ["tar"]
 statement = """
 **Para cada um de `tar` e `ft42_nao_existe`, imprime `nome: sim` se o
 comando existir e `nome: nao` se não existir.**

@@ -32,7 +32,7 @@ import warnings
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import chamada, criados, jail, ordem, runner
+from . import chamada, criados, jail, ordem, runner, verifica
 from .content import DEFAULT_PACKS
 from .corretor import (Dito, acabou_mal, mal_configurado, nao_avaliada,
                        porque_parou)
@@ -543,6 +543,11 @@ class PyRunner:
                         "Retire cet import et écris cette partie avec ce que "
                         "Python offre sans rien importer."),
             ))
+            return report
+
+        falta = verifica.falta(("bash", "python3"), com_cena=False)
+        if falta is not None:
+            report.add(falta)
             return report
 
         # Without kernel isolation, a signal to every process would close the

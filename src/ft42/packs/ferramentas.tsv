@@ -1,6 +1,7 @@
 # What to type for a tool that is missing, on Debian and Ubuntu. `instalar.sh`
 # and `core/ferramentas.py` read it here, and write the commands in the order below.
-# A tool whose package has its own name needs no line.
+# Every program the exercises use is here, or comes with bash or the coreutils:
+# only these are said to be missing. `cat` stands for all of the coreutils.
 #
 # Columns, with one tab in between: the tool; its package in apt; and, for what
 # apt does not have, the whole command. That command starts with the program
@@ -25,3 +26,18 @@ pkill	procps
 pgrep	procps
 fuser	psmisc
 ar	binutils
+nm	binutils
+strip	binutils
+c++	g++
+find	findutils
+xargs	findutils
+awk	mawk
+diff	diffutils
+cmp	diffutils
+column	bsdextrautils
+rev	bsdextrautils
+cat	coreutils
+grep	grep
+sed	sed
+tar	tar
+gzip	gzip
