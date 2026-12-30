@@ -1444,7 +1444,7 @@ def test_declarar_um_conceito_arrasta_os_prerequisitos(db, capsys):
 
     assert main(["--db", str(db), "--no-color", "declare", "makefile"]) == 0
     out = capsys.readouterr().out
-    assert "conceito(s) declarado(s)" in out
+    assert "conceitos declarados" in out
     assert "ao teu alcance" in out
 
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
