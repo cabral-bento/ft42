@@ -30,6 +30,7 @@ network stay as open as before.
 
 from __future__ import annotations
 
+from . import guarda
 from .ferramentas import comando
 from .idioma import L
 
@@ -181,6 +182,33 @@ def _com_teto(quantos: int) -> tuple[str, ...]:
 def _teto_processos(bwrap: str) -> tuple[str, ...]:
     """What goes before the answer's command to cap its processes, or nothing."""
     return () if _porque_sem_teto(bwrap) else _com_teto(_PROCESSOS)
+
+
+#: What runs the answer in the box. `bwrap` ends with it, and the box with that:
+#: this gives what the answer left `guarda.FOLGA` to end by itself, as there is
+#: with no box. A signal to the whole group is not for it, and what a shell says
+#: of an answer that crashed is not the answer's. In `/proc` are the box's
+#: process 1, this, and the `sleep` that counts the time.
+#:
+#: It is not process 1 itself: AppArmor takes `--die-with-parent` from what
+#: `bwrap` executes, and the box would outlive its guard.
+_COM_FOLGA = f"""trap : HUP INT QUIT PIPE ALRM TERM USR1 USR2
+exec 3>&2 2>/dev/null
+(exec 2>&3 3>&-; exec "$@")
+fim=$?
+set -- /proc/[0-9]*
+[ $# = 2 ] && exit $fim
+sleep {guarda.FOLGA} &
+while sleep 0.01; set -- /proc/[0-9]*; [ $# -gt 3 ] && [ -d /proc/$! ]
+do :; done
+exit $fim"""
+
+
+def _comando(bwrap: str, argv: list[str], *, primeiro: bool = False
+             ) -> list[str]:
+    """How the box runs `argv`: as its process 1, or with the time above."""
+    como = ("--as-pid-1",) if primeiro else ("sh", "-c", _COM_FOLGA, "sh")
+    return [*como, *_teto_processos(bwrap), *argv]
 
 
 #: The only programs an answer finds, in the box and out of it.
@@ -838,8 +866,6 @@ def build_command(
     # whether or not the caller remembered to run with a clean environment.
     dentro = {**env, "HOME": str(workdir), "TMPDIR": str(workdir)}
 
-    cabeca = ("--as-pid-1",) if primeiro else ()
-
     #: The working folder is the ONLY thing of the person's that is writable.
     montagens = ["--bind", str(workdir), str(workdir),
                  "--ro-bind", str(script), la_dentro]
@@ -859,7 +885,8 @@ def build_command(
         for key, value in dentro.items():
             command += ["--setenv", f"{key}={value}"]
         command += ["--", *_pastas(bwrap, montagens, nativo=True),
-                    *cabeca, *_teto_processos(bwrap), *programa, la_dentro, *args]
+                    *_comando(bwrap, [*programa, la_dentro, *args],
+                              primeiro=primeiro)]
         return command, env
 
     bwrap = shutil.which("bwrap") or "bwrap"
@@ -888,7 +915,7 @@ def build_command(
         "--unshare-all",       # no network, no pids, no system IPC
         "--die-with-parent",   # ft42 dies, this dies with it
         "--new-session",       # prevents terminal tricks
-        *cabeca, *_teto_processos(bwrap), *programa, la_dentro, *args,
+        *_comando(bwrap, [*programa, la_dentro, *args], primeiro=primeiro),
     ]
     return command, env
 
@@ -960,7 +987,7 @@ def envolve(
             "--rw", str(gravavel),
             "--chdir", str(onde),
             "--", *_pastas(bwrap, montagens, nativo=True),
-            *_teto_processos(bwrap), *argv,
+            *_comando(bwrap, argv),
         ]
         return command, env
 
@@ -986,7 +1013,7 @@ def envolve(
         "--unshare-all",
         "--die-with-parent",
         "--new-session",
-        *_teto_processos(bwrap), *argv,
+        *_comando(bwrap, argv),
     ]
     return command, env
 

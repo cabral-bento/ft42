@@ -9,16 +9,22 @@ through the two:
 
 1. the guard is a *subreaper*: a process of the answer whose parent ends falls
    to it, and not to the system, so `setsid` and a double fork do not hide it;
-2. the answer ended: its group is killed before its number is given back, and
-   then what ran away from the group, until the kernel says there is none left
-   (for `INSISTE` at most);
-3. the deadline, too much output, a full folder, Ctrl-C: the same, at once;
-4. ft42 ended, whatever killed it: the kernel sends SIGTERM to the guard, which
-   does 2. The guard ended: the kernel kills the answer.
+2. the answer ended: what it left may end by itself, for `FOLGA` at most (bash
+   does not wait for a `>(tr a-z A-Z)`, and what that writes is the answer's).
+   If nothing is left, nothing is waited for;
+3. then it is killed, by process and by group, until the kernel says there is
+   none left (for `INSISTE` at most);
+4. the deadline, too much output, a full folder, Ctrl-C: the answer's group is
+   killed, and 3, with no 2;
+5. ft42 ended, whatever killed it: the kernel sends SIGTERM to the guard, which
+   does 4. The guard ended: the kernel kills the answer, and only it.
+
+The box ends with what it runs, and so 2 is done in there (`jail._COM_FOLGA`).
 
 What it does not reach, and only the box (`bwrap`) does: a program that changes
 user (`sudo`), and an answer that sets out to stop its guard on a kernel with no
-signal fence (before Linux 6.12). Off Linux only the group is killed.
+signal fence (before Linux 6.12). Off Linux there is no guard: 4 kills the
+group, and what an answer that ended by itself left goes on.
 """
 
 from __future__ import annotations
@@ -30,6 +36,9 @@ import sys
 import time
 from collections.abc import Callable
 from functools import lru_cache
+
+#: What `>( )` leaves takes 3 ms to end, and some 100 ms if it sorts a big file.
+FOLGA = 0.3
 
 #: The most the guard insists. Only what it may not signal takes this long.
 INSISTE = 1.0
@@ -81,8 +90,14 @@ def _descendentes(pid: int) -> list[int]:
 
 def _mata(pid: int, grupo: bool = False) -> None:
     """To the system, 0 and the group 1 are not a process nor a group: they are
-    ourselves, and everything this person has open."""
-    if pid <= 1:
+    ourselves, and everything this person has open. Nor is it ever us, nor who
+    started us."""
+    try:
+        nossos = ((os.getpgrp(), os.getpgid(os.getppid())) if grupo
+                  else (os.getpid(), os.getppid()))
+    except OSError:
+        nossos = ()     # who started us ended just now
+    if pid <= 1 or pid in nossos:
         return
     try:
         (os.killpg if grupo else os.kill)(pid, signal.SIGKILL)
@@ -101,7 +116,7 @@ def _mata_descendentes(de: int, falta: Callable[[], object]) -> None:
     while falta() and time.monotonic() < ate:
         for pid in _descendentes(de):
             grupo, _ = _estado(pid)
-            if grupo not in (de, os.getpgrp()):
+            if grupo != de:
                 _mata(grupo, grupo=True)
             _mata(pid)
         time.sleep(0.001)
@@ -153,7 +168,7 @@ def _prctl() -> Callable[..., int] | None:
 
 def morreu(status: int) -> bool:
     """Whether what `Popen` says is that the guard was killed. It never ends by
-    SIGKILL of its own: of an answer that did, it gives 128 + 9."""
+    SIGKILL because the answer did, which is 128 + 9: only if it broke."""
     return status == -signal.SIGKILL and _prctl() is not None
 
 
@@ -183,7 +198,9 @@ def com_guarda(antes: Callable[[], object] | None
             try:
                 _guarda(resposta, prctl)
             finally:
-                os._exit(1)
+                #: It broke (no `/proc`), and that is not how the answer ended.
+                #: The kernel kills the answer with us.
+                os.kill(guarda, signal.SIGKILL)
         os.setsid()
         prctl(_PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)
         if os.getppid() != guarda:
@@ -204,12 +221,21 @@ def _guarda(resposta: int, prctl: Callable[..., int]) -> None:
             pass
     os.chdir("/")
     como = os.WEXITED | os.WNOWAIT | os.WNOHANG
+    folga = FOLGA
     while os.waitid(os.P_PID, resposta, como) is None:
         if signal.sigwait((signal.SIGCHLD, signal.SIGTERM)) == signal.SIGTERM:
+            #: Not waited for yet, so its number is still its own. The group
+            #: is not there yet if it did not get to its `setsid`.
+            _mata(resposta, grupo=True)
+            _mata(resposta)
+            folga = 0.0
             break
-    #: Not waited for yet, so its number is still its own.
-    _mata(resposta, grupo=True)
     estado = os.waitpid(resposta, 0)[1]
+    ate = time.monotonic() + folga
+    while _ha_filhos() and (falta := ate - time.monotonic()) > 0:
+        sinal = signal.sigtimedwait((signal.SIGCHLD, signal.SIGTERM), falta)
+        if sinal is not None and sinal.si_signo == signal.SIGTERM:
+            break
     _mata_descendentes(os.getpid(), _ha_filhos)
     if not os.WIFSIGNALED(estado):
         os._exit(os.WEXITSTATUS(estado))

@@ -112,7 +112,7 @@ def test_o_binario_e_o_deste_codigo():
 
 #: (the answer, its deadline, what it writes, how it ends). `{}` is `dura`.
 TABELA = {
-    #: What it leaves behind dies with it, and nobody waits for it.
+    #: What it leaves behind has `guarda.FOLGA` to end, and then dies.
     "em fundo": ("sleep {} & echo ola", 3, "ola\n", None),
     "em fundo, sem canal": (
         "sleep {} > /dev/null 2>&1 & echo ola", 3, "ola\n", None),
@@ -124,7 +124,13 @@ TABELA = {
         "g() {{ [ $1 = 0 ] || {{ g $(($1-1)) & g $(($1-1)) & }}; sleep {}; }}; "
         "export -f g; setsid bash -c 'g 5' & sleep 0.1; echo ola", 3,
         "ola\n", None),
-    "depois do fim": ("(sleep 0.5; echo tarde) & echo cedo", 3, "cedo\n", None),
+    "depois do fim, na folga": (
+        "(sleep 0.1; echo tarde) & echo cedo", 3, "cedo\ntarde\n", None),
+    "depois do fim, e da folga": (
+        "(sleep 1; echo tarde) & echo cedo", 3, "cedo\n", None),
+    #: bash does not wait for these, and they are right answers.
+    "> >( )": ("echo ola > >(tr a-z A-Z)", 3, "OLA\n", None),
+    "exec > >( )": ("exec > >(tr a-z A-Z); echo ola", 3, "OLA\n", None),
     #: The deadline, whatever the answer does with the signals.
     "prazo": ("echo ola; setsid sleep {} & sleep {}", 1, "ola\n", "TIMEOUT"),
     "surda": ("trap '' TERM HUP INT; echo ola; while :; do sleep 0.1; done",
@@ -157,12 +163,63 @@ def test_a_tabela(tmp_path, nucleo, caixa, dura, caso):
     assert (tmp_path / "vezes").read_text() == "x\n"
 
 
+@pytest.mark.parametrize("texto", ["echo OLA", "echo ola > >(tr a-z A-Z)"])
+def test_a_folga_acaba_quando_ja_nao_ha_ninguem(tmp_path, nucleo, caixa,
+                                                texto):
+    corre(tmp_path, "true")
+    tempos = []
+    for _ in range(5):
+        antes = time.monotonic()
+        assert corre(tmp_path, texto).stdout == "OLA\n"
+        tempos.append(time.monotonic() - antes)
+    assert min(tempos) < 0.2
+
+
+def test_o_prazo_durante_a_folga_nao_e_da_resposta(tmp_path, nucleo, dura,
+                                                   monkeypatch):
+    """It ended in time; what it left was still going when the time ran out."""
+    monkeypatch.setattr(jail, "available", lambda: jail.Isolation.REDIRECTED)
+    feito = corre(tmp_path, f"sleep 0.8; sleep {dura} & echo ola", 1)
+    assert (feito.stdout, feito.status, feito.signal_name) == ("ola\n", 0, None)
+    assert ninguem(dura)
+
+
+def test_nada_nosso_aparece_no_que_a_resposta_escreve(tmp_path, nucleo, caixa):
+    """A shell says how what it started crashed; the box's is not the answer."""
+    assert corre(tmp_path, "kill -SEGV $$").stderr == ""
+
+
+def test_um_sinal_a_todo_o_grupo_nao_leva_a_caixa(tmp_path, nucleo, dura):
+    """An answer that ignores a signal goes on, and so does what is around it."""
+    if not jail.available().is_real:
+        pytest.skip("bwrap não isola aqui")
+    feito = []
+    fio = threading.Thread(target=lambda: feito.append(corre(
+        tmp_path, f"echo > pronto; sleep 0.6; echo ola; : {dura}")))
+    fio.start()
+    while not (tmp_path / "pronto").exists():
+        time.sleep(0.01)
+    volta = [p for p in vivos(dura) if Path(f"/proc/{p}/cmdline")
+             .read_bytes().startswith(b"sh\0-c\0")]
+    assert len(volta) == 1
+    os.kill(volta[0], signal.SIGTERM)
+    fio.join()
+    assert (feito[0].stdout, feito[0].status) == ("ola\n", 0)
+
+
 @pytest.mark.parametrize("codigo", [0, 1, 2, 124, 126, 127, 255])
 def test_o_codigo_da_resposta_e_o_dela(tmp_path, nucleo, caixa, codigo):
     """127 is also how the system says that `ft42-jail` does not start."""
     feito = corre(tmp_path, f"echo x >> vezes; exit {codigo}")
     assert (feito.status, feito.signal_name) == (codigo, None)
     assert (tmp_path / "vezes").read_text() == "x\n"
+
+
+def test_o_codigo_e_o_dela_mesmo_que_deixe_alguem(tmp_path, nucleo, caixa,
+                                                  dura):
+    feito = corre(tmp_path, f"sleep {dura} & echo ola; exit 3")
+    assert (feito.stdout, feito.status) == ("ola\n", 3)
+    assert ninguem(dura)
 
 
 def _compila(pasta: Path, codigo: str) -> str:
@@ -273,6 +330,43 @@ def test_morto_o_guarda_morre_a_resposta_e_nao_ha_veredito(
     assert (tmp_path / "vezes").read_text() == "x\n"
 
 
+def test_uma_guarda_que_rebenta_nao_culpa_a_resposta(tmp_path, monkeypatch,
+                                                     dura):
+    """No `/proc`: what the guard gives is not how the answer ended."""
+    monkeypatch.setenv("FT42_NO_JAIL", "1")
+    monkeypatch.setattr(jail, "available", lambda: jail.Isolation.REDIRECTED)
+    lista = os.listdir
+
+    def sem_proc(onde="."):
+        if str(onde).startswith("/proc"):
+            raise FileNotFoundError(onde)
+        return lista(onde)
+
+    with monkeypatch.context() as m:
+        m.setattr(os, "listdir", sem_proc)
+        with pytest.raises(runner.SemResultado):
+            corre(tmp_path, f"echo ola; exec sleep {dura}", 3)
+    assert ninguem(dura)
+
+
+LENTA = """
+import os, subprocess, sys, threading, time
+sys.path.insert(0, sys.argv[1])
+from ft42.core import guarda
+setsid = os.setsid
+os.setsid = lambda: (time.sleep(0.4), setsid())
+threading.Timer(0.15, os._exit, (0,)).start()
+subprocess.Popen(["sleep", sys.argv[2]], start_new_session=True,
+                 preexec_fn=guarda.com_guarda(None))
+"""
+
+
+def test_o_ft42_morto_antes_de_a_resposta_ter_grupo(dura):
+    subprocess.run([sys.executable, "-c", LENTA, str(RAIZ / "src"), dura])
+    time.sleep(0.6)     # by now it would be running
+    assert ninguem(dura)
+
+
 def test_sem_se_saber_como_acabou_nao_conta_como_tentativa(
         tmp_path, monkeypatch, nucleo):
     from ft42 import app, correcao
@@ -289,6 +383,26 @@ def test_sem_se_saber_como_acabou_nao_conta_como_tentativa(
             assert "corrigir" in relatorio.findings[0].title
             assert "ciclo" not in relatorio.findings[0].why
             assert ctx.progress.stats(eid).attempts == 0
+
+
+def test_a_prova_das_referencias_tambem_diz_que_nao_se_avaliou(
+        tmp_path, monkeypatch):
+    import importlib.util
+
+    from ft42 import app
+    onde = importlib.util.spec_from_file_location(
+        "prova_referencias", RAIZ / "tools" / "prova_referencias.py")
+    prova = importlib.util.module_from_spec(onde)
+    onde.loader.exec_module(prova)
+
+    def morre(*_a, **_k):
+        raise runner.SemResultado
+
+    monkeypatch.setattr(runner, "run", morre)
+    with app.Context(tmp_path / "p.db", lang="en") as ctx:
+        monkeypatch.setattr(prova, "_ctx", ctx, raising=False)
+        correu, motivo = prova._corrige("shell/001")
+    assert not correu and "I could not grade" in motivo
 
 
 def test_num_projeto_a_fase_fica_por_ver():
@@ -324,16 +438,20 @@ def test_o_grupo_de_quem_ja_acabou_tambem_conta(monkeypatch, dura):
 
 
 def test_nunca_se_manda_matar_tudo(monkeypatch):
-    """`killpg(1)` is `kill(-1)`: every program of this person."""
+    """`killpg(1)` is `kill(-1)`: every program of this person. Nor ourselves
+    (50, in the group 51), nor who started us (40, in the group 41)."""
     pedidos = []
     monkeypatch.setattr(guarda, "os", type("os", (), {
         "kill": lambda *a: pedidos.append(a),
-        "killpg": lambda *a: pedidos.append(a), "getpgrp": lambda: 50}))
-    monkeypatch.setattr(guarda, "_descendentes", lambda _: [0, 1, 70])
-    for grupo in (0, 1, 50, 60):
+        "killpg": lambda *a: pedidos.append(a),
+        "getpid": lambda: 50, "getpgrp": lambda: 51,
+        "getppid": lambda: 40, "getpgid": {40: 41}.get}))
+    monkeypatch.setattr(guarda, "_descendentes",
+                        lambda _: [0, 1, 40, 50, 70])
+    for grupo in (0, 1, 41, 51, 60):
         monkeypatch.setattr(guarda, "_estado", lambda _, g=grupo: (g, True))
         guarda._mata_descendentes(60, iter([True, False]).__next__)
-    assert pedidos == [(70, signal.SIGKILL)] * 4
+    assert pedidos == [(70, signal.SIGKILL)] * 5
 
 
 def test_um_guarda_parado_nao_segura_ninguem(tmp_path):
@@ -350,6 +468,24 @@ def test_um_guarda_parado_nao_segura_ninguem(tmp_path):
     guarda.acaba(guardado)
     assert time.monotonic() - antes < 2.5
     assert ninguem(nome)
+
+
+@pytest.mark.parametrize("depois, fim", [("", 0), ("; wait", 128 + 9)])
+def test_quem_manda_parar_nao_espera_pela_folga(monkeypatch, dura, depois,
+                                                fim):
+    """With the answer ended already, and with it still going."""
+    monkeypatch.setattr(guarda, "FOLGA", 5)
+    with subprocess.Popen(["sh", "-c", f"setsid sleep {dura} & echo{depois}"],
+                          stdout=subprocess.PIPE, start_new_session=True,
+                          preexec_fn=guarda.com_guarda(None)) as guardado:
+        assert guardado.stdout.readline() == b"\n"
+        time.sleep(0.2)
+        assert guardado.poll() is None and vivos(dura)
+        antes = time.monotonic()
+        guardado.terminate()
+        assert guardado.wait(8) == fim
+        assert time.monotonic() - antes < 1
+    assert ninguem(dura)
 
 
 def test_parar_o_ajudante_antes_de_ele_comecar(tmp_path, dura):
