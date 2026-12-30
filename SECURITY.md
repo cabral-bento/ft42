@@ -13,17 +13,17 @@ public issue**. Use GitHub's private channel instead:
 - **Security advisories** → *Report a vulnerability*, at
   <https://github.com/cabral-bento/ft42/security/advisories/new>
 
-If that page does not let you write, open an issue that says only that you have
-a security problem to report, **without any detail**, and you will be told where
-to send it.
-
-Include, if you can:
+In that private channel, include if you can:
 
 - what you managed to do (read a file, write outside the folder, etc.);
 - the mode it happened in (`ft42 doctor` tells you whether you are **JAILED**
   with `bwrap` or **REDIRECTED** without it);
 - a minimal example that reproduces it, using fictitious bait files — **never
   real secrets**.
+
+If that page does not let you write, open a public issue that says only «I have
+a security problem to report», and **nothing from the list above**: you will be
+told where to send it.
 
 Expected response: an acknowledgement within a few days and a fix or an
 explanation once the problem is confirmed.

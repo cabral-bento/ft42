@@ -31,7 +31,7 @@ SEM_ELE = {"pt": "sem ele, os erros de memória não são procurados",
 def corre(tmp_path):
     """Runs one of the two, with nothing on the PATH but these."""
     def _corre(ha: set[str], *comando, uname="Linux",
-               sem=()) -> sp.CompletedProcess:
+               sem=(), python=None) -> sp.CompletedProcess:
         pasta = Path(tempfile.mkdtemp(dir=tmp_path))
         (pasta / "uname").write_text(f"#!/bin/sh\necho {uname}\n")
         (pasta / "uname").chmod(0o755)
@@ -39,6 +39,8 @@ def corre(tmp_path):
             #: A `cc` that compiles nothing: the sanitizer is missing.
             alvo = shutil.which(nome) if nome in (*DE_BASE, "bash") \
                 else "/bin/true"
+            if nome == "python3" and python:
+                alvo = python
             (pasta / nome).symlink_to(alvo)
         env = {k: v for k, v in os.environ.items()
                if k not in ("FT42_DIR", "FT42_WORK", "FT42_BINDIR")}
@@ -131,6 +133,36 @@ def test_o_instalador_diz_para_que_sistema_e_o_comando(corre):
     so_pipx = instala(corre, (TODAS | {"pipx"}) - {"norminette"}).stdout
     assert "Recommended, not required: norminette\n  pipx install" in so_pipx
     assert "Debian" not in so_pipx
+
+
+def test_o_comando_para_abrir_copia_se_de_uma_pasta_com_espaco(corre, tmp_path):
+    pasta = tmp_path / "l'école 42"
+    (pasta / "src/ft42/packs").mkdir(parents=True)
+    (pasta / "bin").mkdir()
+    (pasta / "bin/ft42").write_text("#!/bin/sh\necho opened\n")
+    (pasta / "bin/ft42").chmod(0o755)
+    shutil.copy(RAIZ / "instalar.sh", pasta)
+    shutil.copy(FONTE / "packs/ferramentas.tsv", pasta / "src/ft42/packs")
+    r = corre(TODAS - {"cc"}, "/bin/sh", pasta / "instalar.sh")
+    comando = r.stdout.splitlines()[-1].split("ft42 opens with:  ")[1]
+    assert sp.run(["sh", "-c", comando], capture_output=True, text=True,
+                  timeout=30).stdout == "opened\n", comando
+
+
+@pytest.mark.parametrize("ha", [TODAS - {"cc"}, TODAS])
+def test_com_um_python_antigo_o_instalador_nao_diz_que_abre(corre, tmp_path, ha):
+    antigo = tmp_path / "antigo"
+    antigo.write_text(f"""#!/bin/sh
+[ "$1" = - ] && exec {sys.executable} -c "raise SystemExit(1)"
+[ "$1" = -c ] || exit 9
+exec {sys.executable} -c "import sys; sys.version_info = (3, 9, 12)
+$2" "$3"
+""")
+    antigo.chmod(0o755)
+    r = corre(ha, "/bin/sh", RAIZ / "instalar.sh", python=antigo)
+    assert r.returncode == 1
+    assert r.stdout.endswith("ft42 needs Python 3.10 or newer.\n"), r.stdout
+    assert "opens with" not in r.stdout
 
 
 def test_sem_sudo_o_instalador_diz_como_abrir(corre):

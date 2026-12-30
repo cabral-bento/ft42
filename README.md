@@ -116,9 +116,12 @@ Every [release](https://github.com/cabral-bento/ft42/releases) ships a wheel
 which stays pure Python. Since v1.20.0, every release also attaches the native
 core as separate files (see [Native core](#native-core-rust-optional)).
 
-The wheel goes in an environment of its own, with no `sudo` and no network:
+The wheel goes in an environment of its own, with no network:
 `python3 -m venv ~/ft42-venv`, then `~/ft42-venv/bin/pip install` with the path
-of the `.whl`. It opens with `~/ft42-venv/bin/ft42`.
+of the `.whl`. It opens with `~/ft42-venv/bin/ft42`. On Debian and Ubuntu, the
+first command needs the package `python3-venv`, which the `apt` line above
+brings along with `pipx`. If you do not have it and have no `sudo`, use the
+clone: it needs no environment.
 
 After v2.1.0, a release also has `SHA256SUMS`: next to the files you downloaded,
 `sha256sum -c --ignore-missing SHA256SUMS` says whether they arrived whole.
@@ -127,8 +130,9 @@ After v2.1.0, a release also has `SHA256SUMS`: next to the files you downloaded,
 
 In the clone, `git checkout v2.1.0`; `git switch main` returns to the newest
 one. With the wheel, install the older `.whl` in the same way. Your progress is
-in `~/.ft42` and not in the version: 2.1.0 reads and counts what a newer one
-wrote.
+in `~/.ft42` and not in the version, so nothing is lost in either direction. An
+exercise that only the newer version has does not count as solved while you are
+in the older one; it counts again when you return.
 
 This page describes the `main` branch, which may be ahead of the last release.
 

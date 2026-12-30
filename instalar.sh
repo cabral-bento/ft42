@@ -59,6 +59,11 @@ diz_como_instalar() {
 	printf '%s' "$outros"
 }
 
+PRECISA="ft42 needs Python 3.10 or newer."
+python_serve() {
+	python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'
+}
+
 falta="$(em_falta bash cc make python3)"
 recomendado="$(em_falta norminette valgrind bwrap git)"
 if [ -n "$falta" ]; then
@@ -70,17 +75,19 @@ if [ -n "$falta" ]; then
 	echo "Then run this again."
 	[ "$SISTEMA" != Linux ] ||
 		echo "Without sudo, ask whoever runs this machine."
-	#  To open, ft42 only needs Python.
+	#  To open, ft42 only needs Python. Quoted, for a folder with a space.
 	case "$falta " in *" python3 "*) ;; *)
-		echo "Until then, ft42 opens with:  $ALVO" ;;
+		if python_serve; then
+			echo "Until then, ft42 opens with:  $(python3 -c \
+				'import shlex, sys; print(shlex.quote(sys.argv[1]))' "$ALVO")"
+		else
+			echo "$PRECISA"
+		fi ;;
 	esac
 	exit 1
 fi
 
-python3 - <<'PY' || { echo "ft42 needs Python 3.10 or newer."; exit 1; }
-import sys
-raise SystemExit(0 if sys.version_info >= (3, 10) else 1)
-PY
+python_serve || { echo "$PRECISA"; exit 1; }
 
 if [ -n "$recomendado" ]; then
 	echo "Recommended, not required:$recomendado"

@@ -25,7 +25,8 @@ version. With a version, that one is required, and so is real isolation.
 **Going back** (`--volta`). In an empty home, that version (out of this
 repository's history) starts a progress, a language and an exercise; this one
 opens them; and that one has to show the same as before, letter by letter. Then
-this one adds an attempt, and that one has to count it.
+each one writes, and the other has to count it: that one grades an answer, and
+this one adds two attempts, one of them of an exercise that one does not have.
 
 Exits with 1, and the screen as it was, on the first thing that fails.
 """
@@ -282,6 +283,8 @@ _FEITO = {
     "hints": [{"exercise": "python/001", "level": 1, "at": 1766000008.0}],
 }
 _CONTAS = {"solved": 3, "tried": 4, "attempts": 5}
+#: An exercise that came after v2.1.0.
+_SO_NA_NOVA = "python/213"
 
 
 def contas(ecra: str) -> dict[str, int]:
@@ -305,12 +308,12 @@ def volta(etiqueta: str) -> None:
         env = {k: v for k, v in os.environ.items()
                if not k.startswith(("FT42_", "PYTHON"))}
 
-        def ft42(raiz: Path, *args: str) -> str:
+        def ft42(raiz: Path, *args: str, codigo: int = 0) -> str:
             r = sp.run([sys.executable, str(raiz / "bin" / "ft42"),
                         "--no-color", *args], stdin=sp.DEVNULL,
                        capture_output=True, text=True,
                        env={**env, "HOME": str(casa)}, cwd=casa, timeout=60)
-            if r.returncode or "Traceback" in r.stderr:
+            if r.returncode != codigo or "Traceback" in r.stderr:
                 raise Falhou(f"`ft42 {' '.join(args)}` in {raiz} ended with "
                              f"{r.returncode}:\n{r.stdout}{r.stderr}")
             return r.stdout
@@ -330,7 +333,7 @@ def volta(etiqueta: str) -> None:
 
         def confere(nome: str, visto: dict, esperadas: dict) -> None:
             tem = contas(visto["progress"])
-            print(f"  {nome:<18} {tem}", flush=True)
+            print(f"  {nome:<20} {tem}", flush=True)
             if tem != esperadas:
                 raise Falhou(f"{nome}: it had to be {esperadas}")
 
@@ -357,11 +360,25 @@ def volta(etiqueta: str) -> None:
         if nova["export"] != antes["export"]:
             raise Falhou("this one reads another progress in the same file")
 
+        #: What is in the file is not a Makefile: 1 is a fail, and it counts.
+        ft42(antiga, "drill", "--grade", codigo=1)
+        com_a_dela = {**_CONTAS, "tried": 5, "attempts": 6}
+        confere(f"{etiqueta} grades", mostra(antiga), com_a_dela)
+        confere("this one", mostra(RAIZ), com_a_dela)
+
         importa(RAIZ, {**_FEITO, "attempts": [
-            {**_FEITO["attempts"][-1], "passed": 1, "at": 1766000100.0,
-             "origin": "ecra", "help": 0}]})
-        confere("after one more", mostra(antiga),
-                {**_CONTAS, "solved": 4, "attempts": 6})
+            {**_FEITO["attempts"][-1], "exercise": e, "passed": 1,
+             "at": 1766000100.0, "origin": "training", "help": 0}
+            for e in ("python/001", _SO_NA_NOVA)]})
+        com_as_duas = {"solved": 5, "tried": 6, "attempts": 8}
+        nova = mostra(RAIZ)
+        confere("this one adds two", nova, com_as_duas)
+        confere(f"{etiqueta}, one is new", mostra(antiga),
+                {"solved": 4, "tried": 5, "attempts": 8})
+        outra = mostra(RAIZ)
+        confere("this one", outra, com_as_duas)
+        if outra["export"] != nova["export"]:
+            raise Falhou(f"{etiqueta} changed what this one wrote")
     print("ok")
 
 

@@ -5,6 +5,7 @@ It reads the workflow as text: ft42 has no YAML reader, and pytest brings none.
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess as sp
@@ -51,6 +52,126 @@ def _corre_se(condicao: str, evento: str, ref: str, pypi: str) -> bool:
     return eval(dentro, {"__builtins__": {}}, {   # noqa: S307
         "evento": evento, "ref": ref, "pypi": pypi,
         "startsWith": lambda a, b: a.startswith(b)})
+
+
+# ---------------------------------------------------------------------------
+#  No red goes quiet, in any workflow
+# ---------------------------------------------------------------------------
+
+#: Who starts each one. Without the paths, which only make `push` rarer.
+_NA_MAIN = 'push: branches: ["main", "prova-*"]'
+GATILHOS = {
+    "ci.yml": f"{_NA_MAIN} pull_request: workflow_dispatch: workflow_call:",
+    "contas.yml": f"workflow_dispatch: workflow_call: {_NA_MAIN}",
+    "referencias.yml": 'schedule: - cron: "23 4 * * 1" workflow_dispatch: '
+                       f"workflow_call: {_NA_MAIN}",
+    "release.yml": 'push: tags: ["v*"] workflow_dispatch:',
+}
+#: The steps that may fail in silence, and why.
+PODEM_FALHAR = {
+    ("ci.yml", "parts", "python3 bin/ft42 doctor || true"):
+        "it only prints what the machine has, and proves nothing: the runner "
+        "may lack a recommended tool, and then `doctor` ends with 1",
+}
+#: Without these, a green run would prove less than it says.
+PROVAS = {
+    ("ci.yml", "parts"): ("python3 tests/partes.py corre ",),
+    ("ci.yml", "pytest"): ("python3 tests/partes.py confere ",),
+    ("ci.yml", "native"): ("python3 tests/partes.py corre --sitio native ",
+                           "python3 tests/partes.py saltos --sitio native ",
+                           "python3 tools/conta_limpa.py --caixa 3.10"),
+    ("contas.yml", "conta"): (
+        "if ./instalar.sh 2>&1 | tee /tmp/said.txt; then exit 1; fi",
+        "cd ft42 && ./instalar.sh && ft42 doctor'",
+        "python3 tools/conta_limpa.py --caixa $version",
+        "python3 tools/conta_limpa.py --volta v2.1.0'",
+        "python3 tools/conta_limpa.py --wheel ~/ft42-*.whl'"),
+    ("release.yml", "native-linux"): (
+        "python3 tests/partes.py corre --sitio native ",
+        "python3 tests/partes.py saltos --sitio native ",
+        "python3 tools/conta_limpa.py --caixa 3.10"),
+    **{("release.yml", n): (
+        "python -m pytest tests/test_packs_native.py -rsfE 2>&1 | tee suite.txt",
+        "if grep '^SKIPPED ' suite.txt; then exit 1; fi")
+       for n in ("native-macos", "native-windows")},
+}
+#: A failure is thrown away, unless what comes after `||` ends with an error.
+_CALA = re.compile(r"\|\|(?! *\{[^{}]*\bexit 1; *\})|\bset \+[eo]|; *true\b"
+                   r"|continue-on-error|\bexit 0\b")
+
+
+def _passos(trabalho: str) -> list[str]:
+    return re.split(r"^      - ", trabalho, flags=re.M)[1:]
+
+
+def calam(fluxo: str, texto: str) -> list[str]:
+    """What in this workflow could be red and not show."""
+    limpo, q = _sem_comentarios(texto), []
+    gatilhos = re.search(r"^on:\n(.*?)^\S", limpo, re.S | re.M)[1]
+    gatilhos = re.sub(r"^    paths:\n(?:      - .*\n)+", "", gatilhos, flags=re.M)
+    if " ".join(gatilhos.split()) != GATILHOS[fluxo]:
+        q.append(f"on: {' '.join(gatilhos.split())}")
+    trabalhos = _trabalhos(texto)
+    for nome, trabalho in trabalhos.items():
+        antes = trabalho.split("    steps:\n")[0]
+        if "continue-on-error" in antes:
+            q.append(f"{nome}: continue-on-error")
+        for passo in _passos(trabalho):
+            #: What GitHub fills in, as `${{ a || b }}`, is not the shell's.
+            corpo = re.sub(r"\$\{\{.*?\}\}", "", passo)
+            perdoa = any((fluxo, nome) == (f, n) and c in passo
+                         for f, n, c in PODEM_FALHAR)
+            if _CALA.search(corpo) and not perdoa:
+                q.append(f"{nome}: a failure goes unseen: {passo}")
+            if "| tee" in corpo and "shell: bash" not in antes + passo:
+                q.append(f"{nome}: `tee` without `shell: bash`: {passo}")
+            if "if: failure()" in passo and "::error::" not in passo:
+                q.append(f"{nome}: it only runs after a failure: {passo}")
+            if re.search(r"^        if: .*\bfalse\b", passo, re.M):
+                q.append(f"{nome}: it never runs: {passo}")
+    for (f, nome), comandos in PROVAS.items():
+        q += [f"{nome}: gone: {c}" for c in comandos if f == fluxo
+              and c not in re.sub(r" *\\\n *", " ", trabalhos.get(nome, ""))]
+    return q
+
+
+def test_nenhum_fluxo_cala_um_vermelho():
+    assert {f.name for f in FLUXOS.glob("*.y*ml")} == GATILHOS.keys()
+    for fluxo in GATILHOS:
+        assert calam(fluxo, (FLUXOS / fluxo).read_text("utf-8")) == [], fluxo
+
+
+@pytest.mark.parametrize("fluxo, de, para", [
+    ("release.yml", 'native.json"\n', 'native.json" || true\n'),
+    ("release.yml", "shell: bash   # with", "# with"),
+    ("release.yml", 'tags: ["v*"]', 'tags: ["v*"]\n    branches: ["main"]'),
+    ("ci.yml", "  pull_request:", "  pull_request_target:"),
+    ("contas.yml", "--volta v2.1.0'", "--help'"),
+    ("contas.yml", "    timeout-minutes", "    continue-on-error: true\n"
+                                          "    timeout-minutes")])
+def test_a_regra_ve_o_que_cala(fluxo, de, para):
+    texto = (FLUXOS / fluxo).read_text("utf-8")
+    assert de in texto
+    assert calam(fluxo, texto.replace(de, para))
+
+
+@pytest.mark.parametrize("tipo, nome, versao, passa", [
+    ("tag", "v2.2.0", "2.2.0", True), ("tag", "v2.2.0", "2.1.0", False),
+    ("tag", "v2.2.0-rc1", "2.2.0", False), ("tag", "vteste", "2.2.0", False),
+    ("tag", "v2.2.0-rc1", "2.2.0-rc1", False), ("tag", "2.2.0", "2.2.0", False),
+    ("branch", "prova-x", "2.1.0", True)])
+def test_a_etiqueta_e_a_versao_do_pacote(tmp_path, tipo, nome, versao, passa):
+    """The step itself, run."""
+    (tmp_path / "src/ft42").mkdir(parents=True)
+    (tmp_path / "src/ft42/version.py").write_text(f'VERSION = "{versao}"\n')
+    passo = textwrap.dedent(TRABALHOS["version"].split("run: |\n")[1])
+    r = sp.run(["bash", "-e", "-c", passo], cwd=tmp_path, text=True,
+               capture_output=True, timeout=30,
+               env={**os.environ, "GITHUB_REF_TYPE": tipo,
+                    "GITHUB_REF_NAME": nome})
+    assert (r.returncode == 0) == passa, r.stdout + r.stderr
+    assert f"ft42 {versao}, from {tipo} {nome}\n" in r.stdout
+    assert ("::error::" in r.stdout) != passa
 
 
 def test_so_dois_trabalhos_podem_publicar():

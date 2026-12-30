@@ -19,6 +19,24 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    # Nor with a tag that is not `v` and the version of the package, as in
+    # v2.2.0. Without a tag, a rehearsal, it only says which version it is.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version of the package
+        run: |
+          version="$(python3 -c 'import runpy; print(runpy.run_path("src/ft42/version.py")["VERSION"])')"
+          echo "ft42 $version, from $GITHUB_REF_TYPE $GITHUB_REF_NAME"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "$version" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || {
+              echo "::error::$version is not a version to publish"; exit 1; }
+            [ "$GITHUB_REF_NAME" = "v$version" ] || {
+              echo "::error::the tag is $GITHUB_REF_NAME, and ft42 is $version"; exit 1; }
+          fi
+
   referencias:
     # No release goes out with a reference that fails its own exercise.
     uses: ./.github/workflows/referencias.yml
@@ -149,7 +167,8 @@ jobs:
 
   files:
     # What a release has, put together and counted. A rehearsal stops after this.
-    needs: [referencias, suite, contas, native-linux, native-macos, native-windows]
+    needs: [version, referencias, suite, contas, native-linux, native-macos,
+            native-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
