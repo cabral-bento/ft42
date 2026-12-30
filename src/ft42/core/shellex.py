@@ -327,7 +327,7 @@ def _run_side(answer: str, case: Case, workdir: Path, filename: str = "",
             [*_WITH_UMASK, "bash", "-c", case.setup],
             cwd=workdir,
             timeout=case.timeout,
-            env=verifica.EM_INGLES,
+            env=verifica.SO_O_EXERCICIO,
         )
         if not prep.ok or verifica.faltou(prep.stderr):
             raise RuntimeError(
@@ -654,7 +654,7 @@ class ShellRunner:
             return report
 
         missing = verifica.falta(
-            ("bash", *self.exercise.precisa),
+            (*verifica.DE_SHELL, *self.exercise.precisa),
             any(c.cena.strip() for c in self.exercise.cases))
         if missing is not None:
             report.add(missing)

@@ -258,7 +258,7 @@ def _run_steps(
     """Prepares the folder, writes the Makefile, runs the steps and records the effect."""
     if case.setup.strip():
         prep = runner.run(["bash", "-c", case.setup], cwd=workdir,
-                          timeout=case.timeout, env=verifica.EM_INGLES)
+                          timeout=case.timeout, env=verifica.SO_O_EXERCICIO)
         if not prep.ok or verifica.faltou(prep.stderr):
             raise RuntimeError(
                 L(f"o setup falhou (status {prep.status}): {prep.stderr.strip()}",
@@ -375,8 +375,9 @@ class MakeRunner:
             ))
             return report
 
-        missing = verifica.falta(("bash", "make", *self.exercise.precisa),
-                                 com_cena=False)
+        missing = verifica.falta(
+            (*verifica.DE_SHELL, "make", *self.exercise.precisa),
+            com_cena=False)
         if missing is not None:
             report.add(missing)
             return report

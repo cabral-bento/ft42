@@ -43,9 +43,14 @@ _NOME = re.compile(r"[A-Za-z0-9._+][A-Za-z0-9._+-]*")
 
 _GUIAO = re.compile(r"(?<![\w./])\.{1,2}/([\w-]+(?:\.[\w-]+)*)")
 
-#: For what runs with the person's own environment: `faltou` reads the errors.
-#: Only the messages change, and not how letters are read.
-EM_INGLES = {"LANGUAGE": "en"}
+#: For what runs with the person's own environment. The messages come in English,
+#: for `faltou` to read, and letters are read as before; and no file of theirs
+#: runs first, writing what the exercise did not.
+SO_O_EXERCICIO = {"LANGUAGE": "en", "BASH_ENV": "", "ENV": ""}
+
+#: What any exercise with commands needs. `cat` stands for the coreutils, which
+#: come all together: a reference may hide the errors that say it is missing.
+DE_SHELL = ("bash", "cat")
 
 #: The same for everybody, or the verdict on the permissions would depend on
 #: whose machine it is. Set in the child: in this process it is shared.
@@ -129,8 +134,7 @@ def falta(precisa: Iterable[str], com_cena: bool) -> Finding | None:
     return _sem_os_programas(faltam) if faltam else None
 
 
-#: How bash, sh, `make`, `env` and `xargs` say that a program is not there. For
-#: `make -f x` without an `x` it is the same phrase: no reference does that.
+#: How bash, sh, `make`, `env` and `xargs` say that a program is not there.
 _NAO_HA = re.compile(
     r"(?:^|[:\s])([\w.+-]+): (?:command not found|not found)$"
     r"|(?:^|\s)(?:make(?:\[\d+\])?|env|xargs): [`'\"]?([\w.+-]+)['\"]?: "
@@ -143,9 +147,14 @@ def faltou(*erros: str) -> Finding | None:
     Two sides that stop at the same missing program always agree, and any
     answer passed. Only for what the reference wrote: an answer that calls a
     program that does not exist has failed.
+
+    And only for the programs of `packs/ferramentas.tsv`, where all those the
+    exercises use are: any other name is there on purpose (a lesson on the exit
+    code 127), or is a file, or a message of its own.
     """
+    conhecidos = ferramentas._tabela()
     nomes = [a or b for erro in erros for a, b in _NAO_HA.findall(erro)]
-    faltam = [n for n in dict.fromkeys(nomes) if not jail.chega_a(n)]
+    faltam = [n for n in dict.fromkeys(nomes) if n in conhecidos and not jail.chega_a(n)]
     return _sem_os_programas(faltam) if faltam else None
 
 

@@ -13,13 +13,15 @@ import pytest
 
 from ft42 import correcao, rendu, respostas
 from ft42.cli import build_parser
-from ft42.core import cpack, jail, makeex, makepack, pyex, shellex, shellpack
+from ft42.core import (cpack, ferramentas, jail, makeex, makepack, pyex,
+                       shellex, shellpack, verifica)
 from ft42.core.cex import CRunner
 from ft42.core.corretor import corrige
 from ft42.core.idioma import define
 from ft42.core.project import evaluate, load_subjects
 from ft42.core.verdict import Outcome
 from ft42.ui import screens
+from comandos_dos_packs import de_makefile, de_shell, do_exercicio
 from terminal24 import desenha
 from test_duas_portas import poe_o_exame, tentativas
 from test_ecras_shell import abre_ctx, ecra  # noqa: F401
@@ -95,7 +97,12 @@ CASOS = [
     (make, "make/211", "$(error x)\n", "cc"),
     (make, "make/024", "all:\n\ttouch libft.a\n", "ar"),
     (shell, "shell/037", "false", "sed"),
+    (shell, "shell/026", "true", "cat"),
     (shell, "shell/126", "true", "tar"),
+    #: These three hide the error, and say themselves what they need.
+    (shell, "shell/199", "false", "grep"),
+    (shell, "shell/205", "false", "grep"),
+    (shell, "shell/211", "false", "tar"),
     (c, "exame/020-ft_strcpy", "char *ft_strcpy(char *s1, char *s2)\n"
      "{\n\t(void)s2;\n\treturn (s1);\n}\n", "cc"),
     (c, "exame/020-ft_strcpy", "#include <string.h>\n"
@@ -135,34 +142,78 @@ def _shell(solution="true", **case):
         solution=solution, cases=(shellex.Case(**case),)))
 
 
-#: A program no machine has, in each place where a reference can call it.
-NAO_HA = {
-    "a recipe": lambda: _make("all:\n\t@ft42-nao-ha\n"),
+#: Each place where a reference can call a program.
+CHAMA = {
+    "a recipe": lambda: _make("all:\n\t@awk 1\n"),
     "a recipe, said on the output": lambda: _make(
-        "all:\n\t@ft42-nao-ha -x\n", steps=("make 2>&1",)),
-    "the files of a Makefile": lambda: _make(setup="ft42-nao-ha"),
-    "and the files went on": lambda: _make(setup="ft42-nao-ha; true"),
-    "a command": lambda: _shell("ft42-nao-ha"),
-    "a command, said on the output": lambda: _shell("ft42-nao-ha 2>&1"),
-    "the files of a command": lambda: _shell(setup="ft42-nao-ha"),
-    "and those files went on": lambda: _shell(setup="ft42-nao-ha; true"),
-    "what looks at the answer": lambda: _shell(verifica=("ft42-nao-ha",)),
+        "all:\n\t@awk 1 x\n", steps=("make 2>&1",)),
+    "the files of a Makefile": lambda: _make(setup="awk 1"),
+    "and the files went on": lambda: _make(setup="awk 1; true"),
+    "a command": lambda: _shell("awk 1"),
+    "a command, said on the output": lambda: _shell("awk 1 2>&1"),
+    "the files of a command": lambda: _shell(setup="awk 1"),
+    "and those files went on": lambda: _shell(setup="awk 1; true"),
+    "what looks at the answer": lambda: _shell(verifica=("awk 1",)),
 }
 
 
-@pytest.mark.parametrize("onde", NAO_HA)
+@pytest.mark.parametrize("onde", CHAMA)
 @pytest.mark.parametrize("lingua", ["", "pt"])
-def test_uma_referencia_sem_um_programa_nao_aprova(monkeypatch, onde, lingua):
-    """In the real box, where there is one. The files are made with the
-    person's own language, in which the shell also says what is missing."""
+def test_uma_referencia_sem_um_programa_nao_aprova(
+        sem, monkeypatch, onde, lingua):
+    """The files are made with the person's own language, in which the shell
+    also says what is missing."""
     if lingua:
         monkeypatch.setenv("LC_ALL", "pt_PT.UTF-8")
         monkeypatch.setenv("LANGUAGE", lingua)
-    corretor = NAO_HA[onde]()
-    visto = corretor.check("all:\n\t@ft42-nao-ha\n" if isinstance(
+    corretor = CHAMA[onde]()
+    sem("awk")
+    visto = corretor.check("all:\n\t@awk 1\n" if isinstance(
         corretor, makeex.MakeRunner) else "true")
     assert correcao.por_avaliar(visto), visto.findings
-    assert "`ft42-nao-ha`" in visto.findings[0].title
+    assert "`awk`" in visto.findings[0].title
+
+
+@pytest.mark.skipif(not jail.available().is_real, reason="needs bwrap working")
+def test_dentro_da_caixa_tambem(monkeypatch):
+    """The box has every program there is: this one is only in the table."""
+    monkeypatch.setitem(ferramentas._tabela(), "ft42-x", ("ft42-x", ""))
+    visto = _make("all:\n\t@ft42-x\n").check("all:\n\t@ft42-x 1\n")
+    assert correcao.por_avaliar(visto)
+    assert "`ft42-x`" in visto.findings[0].title
+
+
+#: Says that something is missing, and has nothing missing.
+DE_PROPOSITO = {
+    "the exit code 127": lambda: _shell("naoexiste 2>&1; echo $?"),
+    "type": lambda: _shell("type naoexiste; echo $?"),
+    "its own message": lambda: _shell("echo 'config: not found'"),
+    "a file that says it": lambda: _shell(
+        "cat log", setup="echo 'bash: gti: command not found' > log"),
+    "make -f": lambda: _make("all:\n\t-$(MAKE) -f nada.mk\n"),
+    "a recipe that fails": lambda: _make("all:\n\t-@naoexiste\n"),
+}
+
+
+@pytest.mark.parametrize("porque", DE_PROPOSITO)
+def test_um_nome_que_falta_de_proposito_avalia_se(porque):
+    corretor = DE_PROPOSITO[porque]()
+    visto = corretor.check(corretor.exercise.solution)
+    assert visto.resolvido, visto.findings
+
+
+@pytest.mark.parametrize("nome", ["nvm", "valgrind"])
+@pytest.mark.parametrize("tester, eid", [
+    (shell, "shell/002"), (make, "make/003")])
+def test_o_ficheiro_de_arranque_da_pessoa_nao_conta(
+        sem, tmp_path, monkeypatch, tester, eid, nome):
+    """A broken `BASH_ENV` is theirs, and says nothing of the exercise."""
+    (tmp_path / "rc").write_text(f'echo "{nome}: command not found" >&2\n')
+    monkeypatch.setenv("BASH_ENV", str(tmp_path / "rc"))
+    corretor = tester(eid)
+    sem()
+    visto = corretor.check(corretor.exercise.solution)
+    assert visto.resolvido, visto.findings
 
 
 @pytest.mark.parametrize("tester, eid", [
@@ -183,6 +234,21 @@ def test_sem_make_nem_que_o_exercicio_cale_os_erros(sem):
     assert "`make`" in visto.findings[0].title
 
 
+@pytest.mark.parametrize("corretor", [
+    _make("all:\n\t@cat x 2>/dev/null || true\n"),
+    _shell("cat x 2>/dev/null || true")], ids=["make", "shell"])
+def test_sem_os_coreutils_nem_que_a_referencia_cale_os_erros(sem, corretor):
+    sem("cat")
+    visto = corretor.check("all:\n\t@true\n")
+    assert correcao.por_avaliar(visto)
+    assert "sudo apt install coreutils`" in visto.findings[0].fix
+
+
+def test_a_preparacao_nao_ve_os_ficheiros_de_arranque(monkeypatch):
+    monkeypatch.setenv("ENV", "/nada")
+    assert _shell("cat e", setup='printf "$ENV" > e').check("true").resolvido
+
+
 def test_um_comando_que_nao_existe_na_resposta_continua_a_chumbar():
     for corretor, resposta in ((shell("shell/037"), "sedd s/a/b/ receita.txt"),
                                (make("make/003"), "programa:\n\tccc main.c\n")):
@@ -190,23 +256,72 @@ def test_um_comando_que_nao_existe_na_resposta_continua_a_chumbar():
 
 
 @pytest.mark.parametrize("erro, falta", [
-    ("x.sh: line 1: ft42-x: command not found", "ft42-x"),
-    ("/bin/sh: 1: ft42-x: not found", "ft42-x"),
-    ("make: ft42-x: No such file or directory\nmake: *** [all] Error 127",
-     "ft42-x"),
-    ("make[1]: ft42-x: Command not found", "ft42-x"),
-    ("env: 'ft42-x': No such file or directory", "ft42-x"),
-    ("xargs: ft42-x: No such file or directory", "ft42-x"),
-    ("cat: ft42-x: No such file or directory", ""),
-    ("Makefile:1: ft42-x: No such file or directory", ""),
-    ("find: 'ft42-x': No such file or directory", ""),
-    ("sh: 1: sh: not found", ""),
+    ("x.sh: line 1: awk: command not found", True),
+    ("/bin/sh: 1: awk: not found", True),
+    ("make: awk: No such file or directory\nmake: *** [all] Error 127", True),
+    ("make[1]: awk: Command not found", True),
+    ("env: 'awk': No such file or directory", True),
+    ("xargs: awk: No such file or directory", True),
+    ("cat: awk: No such file or directory", False),
+    ("Makefile:1: awk: No such file or directory", False),
+    ("find: 'awk': No such file or directory", False),
+    ("x.sh: line 1: sed: command not found", False),
+    ("x.sh: line 1: naoexiste: command not found", False),
 ])
-def test_o_que_diz_que_falta_um_programa(erro, falta):
-    from ft42.core import verifica
-
+def test_o_que_diz_que_falta_um_programa(sem, erro, falta):
+    sem("awk")
     achado = verifica.faltou(erro)
-    assert (f"`{falta}`" in achado.title) if falta else achado is None
+    assert ("`awk`" in achado.title) if falta else achado is None
+
+
+# ---------------------------------------------------------------------------
+#  Every program the exercises use has to be known
+# ---------------------------------------------------------------------------
+
+#: Come with the shell, or with the coreutils: `cat` answers for all of these.
+DO_BASH = set("""
+    [ alias break builtin cd command continue declare echo eval exec exit export
+    false getopts hash kill let local mapfile popd printf pushd pwd read readarray
+    readonly return set shift shopt source test trap true type ulimit umask unset
+    wait case for function select in done fi esac bash sh""".split())
+DOS_COREUTILS = set("""
+    b2sum base32 base64 basename cat chgrp chmod chown cksum comm cp csplit cut
+    date dd df dir dirname du env expand expr factor fmt fold head id install join
+    link ln ls md5sum mkdir mkfifo mktemp mv nl nohup nproc numfmt od paste
+    printenv ptx readlink realpath rm rmdir seq sha1sum sha256sum shuf sleep sort
+    split stat stty sum sync tac tail tee timeout touch tr truncate tsort tty
+    uname unexpand uniq unlink wc who whoami yes""".split())
+#: `cena.py` answers for it, and it is no program.
+DO_FT42 = {"ft42-watch"}
+
+
+def test_todos_os_programas_dos_exercicios_estao_na_tabela():
+    """`faltou` only believes in these. One that is not known would go back to
+    approving any answer where it is missing."""
+    conhecidos = {*ferramentas._tabela(), *DO_BASH, *DOS_COREUTILS, *DO_FT42}
+    fora = {}
+    for e in (*shellpack.load_shell_pack(), *makepack.load_make_pack()):
+        for nome in do_exercicio(e) - conhecidos - {*e.precisa}:
+            fora.setdefault(nome, []).append(e.id)
+    assert not fora, "put it in packs/ferramentas.tsv"
+
+
+@pytest.mark.parametrize("le, texto, programas", [
+    (de_shell, "a=1 jq . x | sort > y && LC_ALL=C rev < z", "jq sort rev"),
+    (de_shell, 'echo "$(tac x)" \'sed\' # awk', "echo tac"),
+    (de_shell, "find . -exec file {} + ; ls | xargs -n 1 jq", "find file ls xargs jq"),
+    (de_shell, "f() { jq .; }\nf\nif cmp a b; then ls; fi", "jq cmp ls fi"),
+    (de_shell, "a=(ana bo)\ncase $1 in\n    start) jq . ;;\nesac",
+     "case jq esac"),
+    (de_shell, "cat > x.sh <<'FIM'\n#!/bin/bash\njq .\nFIM\nls", "cat jq ls"),
+    (de_shell, "cat > a.c <<'FIM'\nint main(void);\nFIM\nls", "cat ls"),
+    (de_shell, "cat > Makefile <<'FIM'\nall:\n\tjq .\nFIM", "cat jq"),
+    (de_makefile, "B := $(sort $(shell file $(addprefix a/,b)))\n", "file"),
+    (de_makefile, "X = jq\nall: $(shell uname)\n\t@$(X) $(wildcard *.c)"
+     "\n\t$(CC) $(A:.c=.o); ls", "jq uname cc ls"),
+])
+def test_a_leitura_dos_programas(le, texto, programas):
+    assert le(texto) == set(programas.split())
 
 
 # ---------------------------------------------------------------------------
@@ -275,21 +390,34 @@ re: fclean all
 """
 
 
+def _compila(tmp_path, projeto: str):
+    define("en")
+    contrato = load_subjects()[projeto]
+    pasta = tmp_path / "pasta"
+    pasta.mkdir()
+    for nome in (*contrato.required_files, "x.c", "README.md"):
+        (pasta / nome).write_text(
+            MAKEFILE if nome == "Makefile" else
+            f"int\tf{len(nome)}(void)\n{{\n\treturn (0);\n}}\n"
+            if nome.endswith(".c") else "")
+    return contrato, pasta
+
+
+def test_um_projeto_sem_makefile_nao_precisa_do_make(sem, tmp_path):
+    contrato, pasta = _compila(tmp_path, "get_next_line")
+    sem("make")
+    visto = evaluate(pasta, contrato, only={"build"})
+    assert not visto.student_failures, visto.findings
+    assert not [u for u in visto.unchecked if "`make`" in u.why]
+
+
 @pytest.mark.parametrize("projeto, falta", [
     ("ft_printf", "make"), ("ft_printf", "cc"), ("ft_printf", "nm"),
     ("get_next_line", "cc")])
 def test_um_projeto_sem_a_ferramenta_fica_por_avaliar(
         sem, tmp_path, projeto, falta):
     """One that builds. Without the tool it was a fail of the student's."""
-    define("en")
-    contrato = load_subjects()[projeto]
-    projeto = tmp_path / "projeto"
-    projeto.mkdir()
-    for nome in (*contrato.required_files, "x.c", "README.md"):
-        (projeto / nome).write_text(
-            MAKEFILE if nome == "Makefile" else
-            f"int\tf{len(nome)}(void)\n{{\n\treturn (0);\n}}\n"
-            if nome.endswith(".c") else "")
+    contrato, projeto = _compila(tmp_path, projeto)
     fases = {"build", "symbols"}
     antes = evaluate(projeto, contrato, only={"build"})
     assert not antes.student_failures, antes.findings
