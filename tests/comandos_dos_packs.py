@@ -1,9 +1,10 @@
 """The programs an exercise calls, read from its text.
 
 It is no shell: it looks at the words where a command goes, after taking out
-quotes, comments and what a file is given. What it cannot tell is only a name
-too many, and never a program of its own that it hides: `test_falta_a_ferramenta`
-says which one, and somebody looks.
+quotes, comments and what a file is given. A name too many is seen at once in
+`test_falta_a_ferramenta`. What it does not see: a program inside quotes, as in
+`sh -c 'jq .'` or a script written with `printf`, and one whose name is in a
+variable. An exercise with those says it itself, in `precisa`.
 """
 
 from __future__ import annotations
