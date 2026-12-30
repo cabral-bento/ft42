@@ -149,9 +149,10 @@ not. It has 0.3 s to end by itself, because bash does not wait for a
 by process and by group, until the kernel says there is none left or a second
 went by. The box ends with what it runs, so there it is a shell around the
 answer that gives those 0.3 s (`core/caixa.sh`, or `cena.py` with a scene): to
-the answer, `$PPID` is that shell, and killing it with `kill -9` ends the box.
+the answer, `$PPID` is that shell, and killing it with `kill -9` ends the box;
+`pgrep -f bash` finds it too, because its command line has the answer's in it.
 The deadline is counted with the 0.3 s in it, so an answer that ends that much
-late still counts. The guard costs 4 to 84 ms an exercise when it is Python (12
+late still counts, but for an exercise with a scene. The guard costs 4 to 84 ms an exercise when it is Python (12
 to 56 % of a short one), and at most 3 % in `ft42-jail`. If ft42 ends, whatever
 the reason, the kernel tells the guard, and all of it is killed at once.
 

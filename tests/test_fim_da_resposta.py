@@ -227,6 +227,7 @@ def test_procurar_um_processo_pelo_nome_nao_da_com_os_nossos(tmp_path, nucleo):
     ("echo ola > >(tr a-z A-Z)", "true"),
     ("true", "exec > >(tr a-z A-Z); echo ola"),
     ("echo ola > >(sleep 0.1; tr a-z A-Z)", "true"),
+    ("(sleep 1; echo tarde) & echo OLA", "true"),
     ("sleep 9 & echo OLA", "true")])
 def test_com_cena_ha_a_mesma_folga(tmp_path, nucleo, resposta, verifica):
     from ft42.core.verifica import corre_com_cena
