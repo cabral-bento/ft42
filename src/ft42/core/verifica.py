@@ -43,6 +43,10 @@ _NOME = re.compile(r"[A-Za-z0-9._+][A-Za-z0-9._+-]*")
 
 _GUIAO = re.compile(r"(?<![\w./])\.{1,2}/([\w-]+(?:\.[\w-]+)*)")
 
+#: For what runs with the person's own environment: `faltou` reads the errors.
+#: Only the messages change, and not how letters are read.
+EM_INGLES = {"LANGUAGE": "en"}
+
 #: The same for everybody, or the verdict on the permissions would depend on
 #: whose machine it is. Set in the child: in this process it is shared.
 UMASK = 0o022
@@ -122,8 +126,30 @@ def falta(precisa: Iterable[str], com_cena: bool) -> Finding | None:
             fix=jail._how_to_isolate()))
     faltam = [p for p in (*precisa, *(["python3"] if com_cena else []))
               if not jail.chega_a(p)]
-    if not faltam:
-        return None
+    return _sem_os_programas(faltam) if faltam else None
+
+
+#: How bash, sh, `make`, `env` and `xargs` say that a program is not there. For
+#: `make -f x` without an `x` it is the same phrase: no reference does that.
+_NAO_HA = re.compile(
+    r"(?:^|[:\s])([\w.+-]+): (?:command not found|not found)$"
+    r"|(?:^|\s)(?:make(?:\[\d+\])?|env|xargs): [`'\"]?([\w.+-]+)['\"]?: "
+    r"(?:No such file or directory|Command not found)$", re.MULTILINE)
+
+
+def faltou(*erros: str) -> Finding | None:
+    """What the **reference** asked for and this machine does not have.
+
+    Two sides that stop at the same missing program always agree, and any
+    answer passed. Only for what the reference wrote: an answer that calls a
+    program that does not exist has failed.
+    """
+    nomes = [a or b for erro in erros for a, b in _NAO_HA.findall(erro)]
+    faltam = [n for n in dict.fromkeys(nomes) if not jail.chega_a(n)]
+    return _sem_os_programas(faltam) if faltam else None
+
+
+def _sem_os_programas(faltam: Sequence[str]) -> Finding:
     nomes = ", ".join(f"`{p}`" for p in dict.fromkeys(faltam))
     instala = ferramentas.comando(faltam)
     return Finding(

@@ -327,8 +327,9 @@ def _run_side(answer: str, case: Case, workdir: Path, filename: str = "",
             [*_WITH_UMASK, "bash", "-c", case.setup],
             cwd=workdir,
             timeout=case.timeout,
+            env=verifica.EM_INGLES,
         )
-        if not prep.ok:
+        if not prep.ok or verifica.faltou(prep.stderr):
             raise RuntimeError(
                 L(f"o setup do caso falhou (status {prep.status}): {prep.stderr.strip()}",
                     f"the case setup failed (status {prep.status}): {prep.stderr.strip()}")
@@ -653,7 +654,7 @@ class ShellRunner:
             return report
 
         missing = verifica.falta(
-            self.exercise.precisa,
+            ("bash", *self.exercise.precisa),
             any(c.cena.strip() for c in self.exercise.cases))
         if missing is not None:
             report.add(missing)
@@ -698,9 +699,16 @@ class ShellRunner:
                                       self.exercise.filename)
             except RuntimeError as exc:
                 # The exercise is badly made. Not the fault of whoever is solving it.
-                return mal_configurado(label, exc, L(
+                return verifica.faltou(str(exc)) or mal_configurado(label, exc, L(
                     "Isto é um bug do ft42. A tua resposta não foi avaliada.",
                     "This is a bug in ft42. Your answer was not evaluated."))
+
+            missing = verifica.faltou(*(
+                text for r in (reference.result,
+                               *(v.result for v in reference.vistos))
+                for text in (r.stderr, r.stdout)))
+            if missing is not None:
+                return missing
 
             # Only crashing counts as a broken exercise. A non-zero exit code
             # is perfectly normal and is often the exercise's very goal:

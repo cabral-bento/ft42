@@ -25,3 +25,13 @@ pkill	procps
 pgrep	procps
 fuser	psmisc
 ar	binutils
+nm	binutils
+strip	binutils
+c++	g++
+find	findutils
+xargs	findutils
+awk	mawk
+diff	diffutils
+cmp	diffutils
+column	bsdextrautils
+rev	bsdextrautils

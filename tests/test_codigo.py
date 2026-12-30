@@ -31,7 +31,6 @@ LONGAS = {
     "core/composeprojeto.py fase_compose": 204,
     "core/jail.py _shell_commands": 126,
     "core/makeex.py MakeRunner._compare_step": 142,
-    "core/project.py check_build": 115,
     "core/project.py check_functions": 173,
     "core/project.py check_memory": 186,
     "core/project.py check_prototypes": 108,
