@@ -144,12 +144,27 @@ outlived the verdict, or held it past the deadline; with `ft42-jail` the answer
 could even run twice; and closing the terminal left it running, in the box too.
 Now a guard stands between ft42 and the answer (`core/guarda.py`, and the same
 steps in `ft42-jail`): what the answer leaves behind falls to it, `setsid` or
-not, and is killed with the answer, by process and by group, until the kernel
-says there is none left or a second went by; and if ft42 ends, whatever the
-reason, the kernel tells the guard. If the guard itself is killed (a machine out
-of memory), the answer dies too and is «not evaluated»: it is not run again, and
-it is no attempt. Not covered without the box: a program that changes user
-(`sudo`); whatever keeps ahead of the guard for that whole second, such as
+not. It has 0.3 s to end by itself, because bash does not wait for a
+`>(tr a-z A-Z)` and what that writes is part of the answer; then it is killed,
+by process and by group, until the kernel says there is none left or a second
+went by. The box ends with what it runs, so there it is a shell around the
+answer that gives those 0.3 s (`core/caixa.sh`, or `cena.py` with a scene): to
+the answer, `$PPID` is that shell, and killing it with `kill -9` ends the box;
+`pgrep -f bash` finds it too, because its command line has the answer's in it.
+The deadline is counted with the 0.3 s in it, so an answer that ends that much
+late still counts, but for an exercise with a scene. The guard costs 4 to 84 ms an exercise when it is Python (12
+to 56 % of a short one), and at most 3 % in `ft42-jail`. If ft42 ends, whatever
+the reason, the kernel tells the guard, and all of it is killed at once.
+
+If the guard itself is killed (a machine out of memory, or a `kill -9` by hand),
+the answer is «not evaluated»: it is not run again, and it is no attempt. In the
+box, all of it dies, but for an exercise with a scene (`cena.py`), whose box goes
+on to its own deadline: AppArmor takes `--die-with-parent` from a program that is
+the box's process 1. Without the box **only the process of the answer dies**:
+what it had started (the program that `make` runs) goes on until it ends by
+itself, because the kernel ties a process to the end of its parent only, and
+that is not passed on to its children. Not covered without the box: a program
+that changes user (`sudo`); whatever keeps ahead of the guard for that whole second, such as
 processes that each start a session of their own faster than they are killed;
 and, before Linux 6.12, an answer that sets out to stop its guard. An
 `ft42-jail` of another version is not used to watch, and `ft42 doctor` says it.

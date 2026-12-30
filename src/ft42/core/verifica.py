@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from itertools import zip_longest
 from pathlib import Path
 
-from . import cena, ferramentas, jail, runner
+from . import cena, ferramentas, guarda, jail, runner
 from .corretor import Dito, nao_avaliada, porque_parou, primeira_diferenca
 from .idioma import L
 from .verdict import CHAMADA, Fault, Finding, Severity, comparacao
@@ -396,7 +396,8 @@ def corre_com_cena(resposta: str, prepara: str, args: Sequence[str], stdin: str,
         Path(cena.__file__), pasta, programa=_CENA,
         la_dentro="/tmp/.ft42", primeiro=True)
     ordem = {"scene": prepara, "answer": resposta, "args": list(args),
-             "stdin": stdin, "checks": list(comandos), "timeout": prazo}
+             "stdin": stdin, "checks": list(comandos), "timeout": prazo,
+             "grace": guarda.FOLGA}
     fora = runner.run([*COM_UMASK, *argv], cwd=pasta, stdin=json.dumps(ordem), env=env,
                       timeout=prazo * (2 + len(comandos)) + 5, limpo=True)
     if fora.encheu or fora.excedeu or fora.timed_out:

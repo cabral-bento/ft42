@@ -85,7 +85,8 @@ def _corre(binario, args, stdin, pasta):
 
 
 def um(eid, vivos):
-    from ft42.core import varios
+    from ft42.core import corretor, varios
+    from ft42.correcao import por_avaliar
     from ft42.core.cex import CCase
     e = ctx.by_id[eid]
     base = e.cases[0]
@@ -111,8 +112,11 @@ def um(eid, vivos):
                 continue
             caso = CCase(args=args, stdin=base.stdin, compare=base.compare)
             so = dataclasses.replace(e, cases=(caso,))
-            if ctx.runner_for(so).check(varios.referencia(e)).resolvido and \
-                    not ctx.runner_for(so).check(_com(e, codigo)).resolvido:
+            certo, errado = (
+                corretor.corrige(ctx.runner_for(so), r, e.id)
+                for r in (varios.referencia(e), _com(e, codigo)))
+            if certo.resolvido and not errado.resolvido \
+                    and not por_avaliar(errado):
                 if caso not in achados:
                     achados.append(caso)
                 mortos.append(nome)

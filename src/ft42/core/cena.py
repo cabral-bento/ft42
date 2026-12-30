@@ -206,25 +206,37 @@ def start(argv: list, files: tuple, before=None) -> int:
         os._exit(127)
 
 
-def wait(pid: int, until: float, files: tuple = ()) -> tuple:
+def running() -> set:
+    return {name for name in os.listdir("/proc") if name.isdigit()}
+
+
+def wait(pid: int, until: float, grace: float, before: set,
+         files: tuple) -> tuple:
     """How `pid` ended: its code, and `""`, `"time"` or `"size"`.
+
+    What it left may end by itself, for `grace` at most (`guarda.FOLGA`): what
+    `>(tr a-z A-Z)` writes is its own. What was running `before` is not.
 
     Every process whose parent ended falls to process 1, and stays in `/proc`
     until it is waited for: a killed service would look alive.
     """
+    ended = None
     while True:
         try:
             who, status = os.waitpid(-1, os.WNOHANG)
         except ChildProcessError:
-            return 127, ""
+            return ended or (127, "")
         if any(os.fstat(file).st_size > MOST for file in files):
             return 125, "size"
         if who == pid:
-            return (128 + os.WTERMSIG(status) if os.WIFSIGNALED(status)
-                    else os.WEXITSTATUS(status)), ""
+            ended = (128 + os.WTERMSIG(status) if os.WIFSIGNALED(status)
+                     else os.WEXITSTATUS(status)), ""
+            until = time.monotonic() + grace
+        if ended and not running() - before:
+            return ended
         if not who:
             if time.monotonic() > until:
-                return 124, "time"
+                return ended or (124, "time")
             time.sleep(0.005)
 
 
@@ -238,7 +250,7 @@ def main() -> None:
     order = json.load(sys.stdin)
     hide()
     report = os.dup(1)
-    seconds = order["timeout"]
+    seconds, grace = order["timeout"], order["grace"]
 
     def ends(**said) -> None:
         data = json.dumps(said).encode()
@@ -257,7 +269,7 @@ def main() -> None:
         code = os.waitpid(start(["bash", SCENE], (nothing, log, log)), 0)[1]
         #: The answer does not get to read how the scene was set.
         os.unlink(SCENE)
-        os.write(says, b"!" if code else b".")
+        os.write(says, b"!" if code else " ".join(running()).encode())
         if code:
             os._exit(1)
 
@@ -270,14 +282,15 @@ def main() -> None:
     ready = None
     while ready is None and time.monotonic() < until:
         try:
-            ready = os.read(heard, 1)
+            ready = os.read(heard, MOST)
         except BlockingIOError:
             time.sleep(0.002)
-    if ready != b".":
+    if ready in (None, b"", b"!"):
         ends(scene=told(log)[-600:] or "time", runs=[])
 
     runs = []
-    code, how = wait(pid, time.monotonic() + seconds, (out, err))
+    code, how = wait(pid, time.monotonic() + seconds, grace,
+                     set(ready.decode().split()), (out, err))
     runs.append(["", code, told(out), told(err), how])
     for command in order["checks"]:
         if how:
@@ -287,8 +300,10 @@ def main() -> None:
         except Missing as what:
             ends(scene="", runs=runs, missing=what.args)
         out, err = nameless(), nameless()
+        before = running()
         pid = start(["bash", "-c", command, "bash"], (nothing, out, err))
-        code, how = wait(pid, time.monotonic() + seconds, (out, err))
+        code, how = wait(pid, time.monotonic() + seconds, grace, before,
+                         (out, err))
         runs.append([command, code, told(out), told(err), how])
     ends(scene="", runs=runs)
 

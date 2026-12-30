@@ -199,10 +199,12 @@ fn drain<R: Read + Send + 'static>(
 // The same steps as `ft42/core/guarda.py`, which does this without the binary
 // and says why; one table of tests runs through both. This process is a
 // subreaper, so what the command leaves behind falls to it, `setsid` or not.
-// When the command ends, or has to: its group is killed before its number is
-// given back, and then whatever descends from us, until the kernel says that
-// there is no child left.
+// When the command ends, what it left may end by itself, for GRACE at most; when
+// it has to end, its group is killed before its number is given back. Then
+// whatever descends from us is, until the kernel says there is no child left.
 
+/// The same as `FOLGA` there.
+const GRACE: Duration = Duration::from_millis(300);
 /// The most we insist. Only what we may not signal takes this long.
 const INSIST: Duration = Duration::from_secs(1);
 /// With such a process still holding a channel, how long the reading goes on.
@@ -285,14 +287,39 @@ fn descendants(root: libc::pid_t) -> Vec<libc::pid_t> {
     all
 }
 
-/// Kills the command and all that it started. Gives how the command ended, and
-/// whether nothing is left.
+/// Never everything (0, 1), nor us, nor who started us.
+fn kill_one(pid: libc::pid_t) {
+    // SAFETY (here and below): plain syscalls, with no memory involved.
+    unsafe {
+        if pid > 1 && pid != libc::getpid() && pid != libc::getppid() {
+            libc::kill(pid, libc::SIGKILL);
+        }
+    }
+}
+
+fn kill_group(group: libc::pid_t) {
+    unsafe {
+        if group > 1 && group != libc::getpgrp() && group != libc::getpgid(libc::getppid()) {
+            libc::kill(-group, libc::SIGKILL);
+        }
+    }
+}
+
+/// Asks the kernel whether there is a child left, and takes the ones that ended.
+fn any_left() -> bool {
+    loop {
+        let reaped = unsafe { libc::waitpid(-1, std::ptr::null_mut(), libc::WNOHANG) };
+        if reaped <= 0 {
+            return reaped == 0; // or ECHILD: nobody left
+        }
+    }
+}
+
+/// Kills what is left of the command. Gives how the command ended, and whether
+/// nothing is left.
 fn finish(child: &mut Child) -> (Option<ExitStatus>, bool) {
     let until = Instant::now() + INSIST;
     let pause = || std::thread::sleep(Duration::from_millis(1));
-    // SAFETY (here and below): kill and waitpid, with no memory involved. The
-    // command leads its group (setsid in pre_exec) and was not waited for yet.
-    unsafe { libc::kill(-(child.id() as libc::pid_t), libc::SIGKILL) };
     let status = loop {
         match child.try_wait() {
             Ok(None) if Instant::now() < until => pause(),
@@ -301,12 +328,8 @@ fn finish(child: &mut Child) -> (Option<ExitStatus>, bool) {
         }
     };
     loop {
-        let reaped = unsafe { libc::waitpid(-1, std::ptr::null_mut(), libc::WNOHANG) };
-        if reaped > 0 {
-            continue;
-        }
-        if reaped < 0 {
-            return (status, true); // ECHILD: nobody left
+        if !any_left() {
+            return (status, true);
         }
         if Instant::now() > until {
             return (status, false);
@@ -316,13 +339,8 @@ fn finish(child: &mut Child) -> (Option<ExitStatus>, bool) {
         // time its number was read, and always of the same group.
         let me = std::process::id() as libc::pid_t;
         for pid in descendants(me) {
-            let group = group(pid).unwrap_or(0);
-            unsafe {
-                if group > 1 && group != libc::getpgrp() {
-                    libc::kill(-group, libc::SIGKILL);
-                }
-                libc::kill(pid, libc::SIGKILL);
-            }
+            kill_group(group(pid).unwrap_or(0));
+            kill_one(pid);
         }
         pause();
     }
@@ -656,15 +674,28 @@ fn main() {
     );
 
     let start = Instant::now();
-    let budget = Duration::from_millis(a.timeout_ms);
+    // In the box, what the command left has its GRACE before the command ends.
+    let budget = Duration::from_millis(a.timeout_ms) + GRACE;
     let mut timed_out = false;
     let pid = child.id() as libc::pid_t;
-    while !ended(pid) && !overflow.load(Ordering::SeqCst) && !STOP.load(Ordering::SeqCst) {
+    let stopped = || overflow.load(Ordering::SeqCst) || STOP.load(Ordering::SeqCst);
+    while !ended(pid) && !stopped() {
         if start.elapsed() >= budget {
             timed_out = true;
             break;
         }
         std::thread::sleep(Duration::from_millis(5));
+    }
+    if ended(pid) {
+        let _ = child.wait(); // it keeps how it ended for `finish`
+        let until = Instant::now() + GRACE;
+        while any_left() && !stopped() && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    } else {
+        // Not waited for yet, so its number is still its own.
+        kill_group(pid);
+        kill_one(pid);
     }
     let (status, clean) = finish(&mut child);
     if STOP.load(Ordering::SeqCst) {

@@ -52,7 +52,7 @@ where = ["src"]
 # The content lives in src/ft42/packs/ so it ships inside the wheel: exercises,
 # library pages, project contracts and harnesses, in every file type they use.
 [tool.setuptools.package-data]
-ft42 = ["packs/**/*"]
+ft42 = ["packs/**/*", "core/caixa.sh"]
 # The licence of the included TOML reader travels with it (see ft42/vendor).
 "ft42.vendor.tomli" = ["LICENSE"]
 

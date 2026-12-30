@@ -694,7 +694,7 @@ def _espera(process: subprocess.Popen, stdin: str | None,
                 pass
         threading.Thread(target=escreve, daemon=True).start()
 
-    limite = time.monotonic() + timeout
+    limite = time.monotonic() + timeout + guarda.FOLGA
     expirou = False
     while process.poll() is None:
         if excedeu.is_set() or cheia.is_set():
