@@ -5,7 +5,7 @@
 <circle cx="64" cy="17" r="6" fill="#3fb950"/>
 <text x="354.0" y="22" fill="#a9b1d6" fill-opacity=".7" text-anchor="middle" font-size="12">night</text>
 <text x="26.4" y="60" fill="#e0af68" textLength="33.6">ft42</text>
-<text x="295.2" y="60" fill="#a9b1d6" textLength="369.6">level 0 starting from zero · 0/856 exercises</text>
+<text x="295.2" y="60" fill="#a9b1d6" textLength="369.6">level 0 starting from zero · 0/864 exercises</text>
 <text x="26.4" y="79" fill="#c8d3f5" textLength="33.6">menu</text>
 <rect x="18.0" y="91" width="655.2" height="1.2" fill="#a9b1d6"/>
 <rect x="18.0" y="95" width="655.2" height="1.2" fill="#a9b1d6"/>
@@ -16,49 +16,53 @@
 <text x="26.4" y="174" fill="#a9b1d6" textLength="184.8">WHAT DO YOU WANT TO DO</text>
 <text x="34.8" y="193" fill="#9ece6a" textLength="8.4">•</text>
 <text x="51.6" y="193" fill="#c8d3f5" textLength="8.4">1</text>
-<text x="76.8" y="193" fill="#c8d3f5" textLength="33.6" font-weight="600">Path</text>
-<text x="160.8" y="193" fill="#a9b1d6" textLength="235.2">milestone 00 · Libft · 0/172</text>
+<text x="85.2" y="193" fill="#c8d3f5" textLength="33.6" font-weight="600">Path</text>
+<text x="169.2" y="193" fill="#a9b1d6" textLength="235.2">milestone 00 · Libft · 0/162</text>
 <text x="34.8" y="212" fill="#9ece6a" textLength="8.4">•</text>
 <text x="51.6" y="212" fill="#c8d3f5" textLength="8.4">2</text>
-<text x="76.8" y="212" fill="#c8d3f5" textLength="42.0" font-weight="600">Shell</text>
-<text x="160.8" y="212" fill="#a9b1d6" textLength="344.4">0/213 · the terminal, from pwd to scripts</text>
+<text x="85.2" y="212" fill="#c8d3f5" textLength="42.0" font-weight="600">Shell</text>
+<text x="169.2" y="212" fill="#a9b1d6" textLength="344.4">0/213 · the terminal, from pwd to scripts</text>
 <text x="34.8" y="231" fill="#9ece6a" textLength="8.4">•</text>
 <text x="51.6" y="231" fill="#c8d3f5" textLength="8.4">3</text>
-<text x="76.8" y="231" fill="#c8d3f5" textLength="67.2" font-weight="600">Makefile</text>
-<text x="160.8" y="231" fill="#a9b1d6" textLength="361.2">0/212 · from one target to libft&#x27;s Makefile</text>
+<text x="85.2" y="231" fill="#c8d3f5" textLength="67.2" font-weight="600">Makefile</text>
+<text x="169.2" y="231" fill="#a9b1d6" textLength="361.2">0/212 · from one target to libft&#x27;s Makefile</text>
 <text x="34.8" y="250" fill="#9ece6a" textLength="8.4">•</text>
 <text x="51.6" y="250" fill="#c8d3f5" textLength="8.4">4</text>
-<text x="76.8" y="250" fill="#c8d3f5" textLength="42.0" font-weight="600">Exams</text>
-<text x="160.8" y="250" fill="#a9b1d6" textLength="319.2">0/219 · ranks 01 to 06, in your editor</text>
+<text x="85.2" y="250" fill="#c8d3f5" textLength="8.4" font-weight="600">C</text>
+<text x="169.2" y="250" fill="#a9b1d6" textLength="378.0">0/135 · from the first letter to linked lists</text>
 <text x="34.8" y="269" fill="#9ece6a" textLength="8.4">•</text>
 <text x="51.6" y="269" fill="#c8d3f5" textLength="8.4">5</text>
-<text x="76.8" y="269" fill="#c8d3f5" textLength="50.4" font-weight="600">Python</text>
-<text x="160.8" y="269" fill="#a9b1d6" textLength="394.8">0/212 · the language and the testing discipline</text>
+<text x="85.2" y="269" fill="#c8d3f5" textLength="50.4" font-weight="600">Python</text>
+<text x="169.2" y="269" fill="#a9b1d6" textLength="394.8">0/216 · the language and the testing discipline</text>
 <text x="34.8" y="288" fill="#9ece6a" textLength="8.4">•</text>
 <text x="51.6" y="288" fill="#c8d3f5" textLength="8.4">6</text>
-<text x="76.8" y="288" fill="#c8d3f5" textLength="58.8" font-weight="600">Library</text>
-<text x="160.8" y="288" fill="#a9b1d6" textLength="285.6">76/76 pages · read about a concept</text>
+<text x="85.2" y="288" fill="#c8d3f5" textLength="42.0" font-weight="600">Exams</text>
+<text x="169.2" y="288" fill="#a9b1d6" textLength="310.8">0/88 · ranks 02 to 06, in your editor</text>
 <text x="34.8" y="307" fill="#9ece6a" textLength="8.4">•</text>
 <text x="51.6" y="307" fill="#c8d3f5" textLength="8.4">7</text>
-<text x="76.8" y="307" fill="#c8d3f5" textLength="67.2" font-weight="600">Projects</text>
-<text x="160.8" y="307" fill="#a9b1d6" textLength="411.6">24 contracts · grade what you are about to submit</text>
+<text x="85.2" y="307" fill="#c8d3f5" textLength="58.8" font-weight="600">Library</text>
+<text x="169.2" y="307" fill="#a9b1d6" textLength="285.6">76/76 pages · read about a concept</text>
 <text x="34.8" y="326" fill="#9ece6a" textLength="8.4">•</text>
 <text x="51.6" y="326" fill="#c8d3f5" textLength="8.4">8</text>
-<text x="76.8" y="326" fill="#c8d3f5" textLength="67.2" font-weight="600">Progress</text>
-<text x="160.8" y="326" fill="#a9b1d6" textLength="361.2">what you have done, and where you trip most</text>
+<text x="85.2" y="326" fill="#c8d3f5" textLength="67.2" font-weight="600">Projects</text>
+<text x="169.2" y="326" fill="#a9b1d6" textLength="411.6">24 contracts · grade what you are about to submit</text>
 <text x="34.8" y="345" fill="#9ece6a" textLength="8.4">•</text>
 <text x="51.6" y="345" fill="#c8d3f5" textLength="8.4">9</text>
-<text x="76.8" y="345" fill="#c8d3f5" textLength="67.2" font-weight="600">Settings</text>
-<text x="160.8" y="345" fill="#a9b1d6" textLength="453.6">language, look, colours and the folder of your answers</text>
-<text x="34.8" y="383" fill="#c8d3f5" textLength="67.2">Type the</text>
-<text x="110.4" y="383" fill="#c8d3f5" textLength="50.4" font-weight="600">number</text>
-<text x="160.8" y="383" fill="#c8d3f5" textLength="8.4">.</text>
-<text x="177.6" y="383" fill="#c8d3f5" textLength="142.8" font-weight="600">Nothing is locked</text>
-<text x="320.4" y="383" fill="#c8d3f5" textLength="235.2">: the order is a suggestion.</text>
-<text x="26.4" y="402" fill="#c8d3f5" textLength="151.2">concepts mastered:</text>
-<text x="186.0" y="402" fill="#c8d3f5" textLength="42.0" font-weight="600">1/107</text>
-<text x="253.2" y="402" fill="#c8d3f5" textLength="142.8">exercises solved:</text>
-<text x="404.4" y="402" fill="#c8d3f5" textLength="42.0" font-weight="600">0/856</text>
+<text x="85.2" y="345" fill="#c8d3f5" textLength="67.2" font-weight="600">Progress</text>
+<text x="169.2" y="345" fill="#a9b1d6" textLength="361.2">what you have done, and where you trip most</text>
+<text x="34.8" y="364" fill="#9ece6a" textLength="8.4">•</text>
+<text x="51.6" y="364" fill="#c8d3f5" textLength="16.8">10</text>
+<text x="85.2" y="364" fill="#c8d3f5" textLength="67.2" font-weight="600">Settings</text>
+<text x="169.2" y="364" fill="#a9b1d6" textLength="453.6">language, look, colours and the folder of your answers</text>
+<text x="34.8" y="402" fill="#c8d3f5" textLength="67.2">Type the</text>
+<text x="110.4" y="402" fill="#c8d3f5" textLength="50.4" font-weight="600">number</text>
+<text x="160.8" y="402" fill="#c8d3f5" textLength="8.4">.</text>
+<text x="177.6" y="402" fill="#c8d3f5" textLength="142.8" font-weight="600">Nothing is locked</text>
+<text x="320.4" y="402" fill="#c8d3f5" textLength="235.2">: the order is a suggestion.</text>
+<text x="26.4" y="421" fill="#c8d3f5" textLength="151.2">concepts mastered:</text>
+<text x="186.0" y="421" fill="#c8d3f5" textLength="42.0" font-weight="600">1/107</text>
+<text x="253.2" y="421" fill="#c8d3f5" textLength="142.8">exercises solved:</text>
+<text x="404.4" y="421" fill="#c8d3f5" textLength="42.0" font-weight="600">0/864</text>
 <rect x="18.0" y="435" width="655.2" height="1.2" fill="#a9b1d6"/>
 <text x="26.4" y="459" fill="#e0af68" textLength="16.8">↑↓</text>
 <text x="51.6" y="459" fill="#c8d3f5" textLength="50.4">choose</text>
@@ -78,7 +82,7 @@
 <circle cx="64" cy="17" r="6" fill="#3fb950"/>
 <text x="354.0" y="22" fill="#55504a" fill-opacity=".7" text-anchor="middle" font-size="12">paper</text>
 <text x="26.4" y="60" fill="#704300" textLength="33.6">ft42</text>
-<text x="295.2" y="60" fill="#55504a" textLength="369.6">level 0 starting from zero · 0/856 exercises</text>
+<text x="295.2" y="60" fill="#55504a" textLength="369.6">level 0 starting from zero · 0/864 exercises</text>
 <text x="26.4" y="79" fill="#2b2b2b" textLength="33.6">menu</text>
 <rect x="18.0" y="91" width="655.2" height="1.2" fill="#55504a"/>
 <rect x="18.0" y="95" width="655.2" height="1.2" fill="#55504a"/>
@@ -89,49 +93,53 @@
 <text x="26.4" y="174" fill="#55504a" textLength="184.8">WHAT DO YOU WANT TO DO</text>
 <text x="34.8" y="193" fill="#1f5f1f" textLength="8.4">•</text>
 <text x="51.6" y="193" fill="#2b2b2b" textLength="8.4">1</text>
-<text x="76.8" y="193" fill="#2b2b2b" textLength="33.6" font-weight="600">Path</text>
-<text x="160.8" y="193" fill="#55504a" textLength="235.2">milestone 00 · Libft · 0/172</text>
+<text x="85.2" y="193" fill="#2b2b2b" textLength="33.6" font-weight="600">Path</text>
+<text x="169.2" y="193" fill="#55504a" textLength="235.2">milestone 00 · Libft · 0/162</text>
 <text x="34.8" y="212" fill="#1f5f1f" textLength="8.4">•</text>
 <text x="51.6" y="212" fill="#2b2b2b" textLength="8.4">2</text>
-<text x="76.8" y="212" fill="#2b2b2b" textLength="42.0" font-weight="600">Shell</text>
-<text x="160.8" y="212" fill="#55504a" textLength="344.4">0/213 · the terminal, from pwd to scripts</text>
+<text x="85.2" y="212" fill="#2b2b2b" textLength="42.0" font-weight="600">Shell</text>
+<text x="169.2" y="212" fill="#55504a" textLength="344.4">0/213 · the terminal, from pwd to scripts</text>
 <text x="34.8" y="231" fill="#1f5f1f" textLength="8.4">•</text>
 <text x="51.6" y="231" fill="#2b2b2b" textLength="8.4">3</text>
-<text x="76.8" y="231" fill="#2b2b2b" textLength="67.2" font-weight="600">Makefile</text>
-<text x="160.8" y="231" fill="#55504a" textLength="361.2">0/212 · from one target to libft&#x27;s Makefile</text>
+<text x="85.2" y="231" fill="#2b2b2b" textLength="67.2" font-weight="600">Makefile</text>
+<text x="169.2" y="231" fill="#55504a" textLength="361.2">0/212 · from one target to libft&#x27;s Makefile</text>
 <text x="34.8" y="250" fill="#1f5f1f" textLength="8.4">•</text>
 <text x="51.6" y="250" fill="#2b2b2b" textLength="8.4">4</text>
-<text x="76.8" y="250" fill="#2b2b2b" textLength="42.0" font-weight="600">Exams</text>
-<text x="160.8" y="250" fill="#55504a" textLength="319.2">0/219 · ranks 01 to 06, in your editor</text>
+<text x="85.2" y="250" fill="#2b2b2b" textLength="8.4" font-weight="600">C</text>
+<text x="169.2" y="250" fill="#55504a" textLength="378.0">0/135 · from the first letter to linked lists</text>
 <text x="34.8" y="269" fill="#1f5f1f" textLength="8.4">•</text>
 <text x="51.6" y="269" fill="#2b2b2b" textLength="8.4">5</text>
-<text x="76.8" y="269" fill="#2b2b2b" textLength="50.4" font-weight="600">Python</text>
-<text x="160.8" y="269" fill="#55504a" textLength="394.8">0/212 · the language and the testing discipline</text>
+<text x="85.2" y="269" fill="#2b2b2b" textLength="50.4" font-weight="600">Python</text>
+<text x="169.2" y="269" fill="#55504a" textLength="394.8">0/216 · the language and the testing discipline</text>
 <text x="34.8" y="288" fill="#1f5f1f" textLength="8.4">•</text>
 <text x="51.6" y="288" fill="#2b2b2b" textLength="8.4">6</text>
-<text x="76.8" y="288" fill="#2b2b2b" textLength="58.8" font-weight="600">Library</text>
-<text x="160.8" y="288" fill="#55504a" textLength="285.6">76/76 pages · read about a concept</text>
+<text x="85.2" y="288" fill="#2b2b2b" textLength="42.0" font-weight="600">Exams</text>
+<text x="169.2" y="288" fill="#55504a" textLength="310.8">0/88 · ranks 02 to 06, in your editor</text>
 <text x="34.8" y="307" fill="#1f5f1f" textLength="8.4">•</text>
 <text x="51.6" y="307" fill="#2b2b2b" textLength="8.4">7</text>
-<text x="76.8" y="307" fill="#2b2b2b" textLength="67.2" font-weight="600">Projects</text>
-<text x="160.8" y="307" fill="#55504a" textLength="411.6">24 contracts · grade what you are about to submit</text>
+<text x="85.2" y="307" fill="#2b2b2b" textLength="58.8" font-weight="600">Library</text>
+<text x="169.2" y="307" fill="#55504a" textLength="285.6">76/76 pages · read about a concept</text>
 <text x="34.8" y="326" fill="#1f5f1f" textLength="8.4">•</text>
 <text x="51.6" y="326" fill="#2b2b2b" textLength="8.4">8</text>
-<text x="76.8" y="326" fill="#2b2b2b" textLength="67.2" font-weight="600">Progress</text>
-<text x="160.8" y="326" fill="#55504a" textLength="361.2">what you have done, and where you trip most</text>
+<text x="85.2" y="326" fill="#2b2b2b" textLength="67.2" font-weight="600">Projects</text>
+<text x="169.2" y="326" fill="#55504a" textLength="411.6">24 contracts · grade what you are about to submit</text>
 <text x="34.8" y="345" fill="#1f5f1f" textLength="8.4">•</text>
 <text x="51.6" y="345" fill="#2b2b2b" textLength="8.4">9</text>
-<text x="76.8" y="345" fill="#2b2b2b" textLength="67.2" font-weight="600">Settings</text>
-<text x="160.8" y="345" fill="#55504a" textLength="453.6">language, look, colours and the folder of your answers</text>
-<text x="34.8" y="383" fill="#2b2b2b" textLength="67.2">Type the</text>
-<text x="110.4" y="383" fill="#2b2b2b" textLength="50.4" font-weight="600">number</text>
-<text x="160.8" y="383" fill="#2b2b2b" textLength="8.4">.</text>
-<text x="177.6" y="383" fill="#2b2b2b" textLength="142.8" font-weight="600">Nothing is locked</text>
-<text x="320.4" y="383" fill="#2b2b2b" textLength="235.2">: the order is a suggestion.</text>
-<text x="26.4" y="402" fill="#2b2b2b" textLength="151.2">concepts mastered:</text>
-<text x="186.0" y="402" fill="#2b2b2b" textLength="42.0" font-weight="600">1/107</text>
-<text x="253.2" y="402" fill="#2b2b2b" textLength="142.8">exercises solved:</text>
-<text x="404.4" y="402" fill="#2b2b2b" textLength="42.0" font-weight="600">0/856</text>
+<text x="85.2" y="345" fill="#2b2b2b" textLength="67.2" font-weight="600">Progress</text>
+<text x="169.2" y="345" fill="#55504a" textLength="361.2">what you have done, and where you trip most</text>
+<text x="34.8" y="364" fill="#1f5f1f" textLength="8.4">•</text>
+<text x="51.6" y="364" fill="#2b2b2b" textLength="16.8">10</text>
+<text x="85.2" y="364" fill="#2b2b2b" textLength="67.2" font-weight="600">Settings</text>
+<text x="169.2" y="364" fill="#55504a" textLength="453.6">language, look, colours and the folder of your answers</text>
+<text x="34.8" y="402" fill="#2b2b2b" textLength="67.2">Type the</text>
+<text x="110.4" y="402" fill="#2b2b2b" textLength="50.4" font-weight="600">number</text>
+<text x="160.8" y="402" fill="#2b2b2b" textLength="8.4">.</text>
+<text x="177.6" y="402" fill="#2b2b2b" textLength="142.8" font-weight="600">Nothing is locked</text>
+<text x="320.4" y="402" fill="#2b2b2b" textLength="235.2">: the order is a suggestion.</text>
+<text x="26.4" y="421" fill="#2b2b2b" textLength="151.2">concepts mastered:</text>
+<text x="186.0" y="421" fill="#2b2b2b" textLength="42.0" font-weight="600">1/107</text>
+<text x="253.2" y="421" fill="#2b2b2b" textLength="142.8">exercises solved:</text>
+<text x="404.4" y="421" fill="#2b2b2b" textLength="42.0" font-weight="600">0/864</text>
 <rect x="18.0" y="435" width="655.2" height="1.2" fill="#55504a"/>
 <text x="26.4" y="459" fill="#704300" textLength="16.8">↑↓</text>
 <text x="51.6" y="459" fill="#2b2b2b" textLength="50.4">choose</text>
@@ -151,7 +159,7 @@
 <circle cx="64" cy="17" r="6" fill="#3fb950"/>
 <text x="354.0" y="22" fill="#b9bfd8" fill-opacity=".7" text-anchor="middle" font-size="12">dracula</text>
 <text x="26.4" y="60" fill="#ffb86c" textLength="33.6">ft42</text>
-<text x="295.2" y="60" fill="#b9bfd8" textLength="369.6">level 0 starting from zero · 0/856 exercises</text>
+<text x="295.2" y="60" fill="#b9bfd8" textLength="369.6">level 0 starting from zero · 0/864 exercises</text>
 <text x="26.4" y="79" fill="#f8f8f2" textLength="33.6">menu</text>
 <rect x="18.0" y="91" width="655.2" height="1.2" fill="#b9bfd8"/>
 <rect x="18.0" y="95" width="655.2" height="1.2" fill="#b9bfd8"/>
@@ -162,49 +170,53 @@
 <text x="26.4" y="174" fill="#b9bfd8" textLength="184.8">WHAT DO YOU WANT TO DO</text>
 <text x="34.8" y="193" fill="#50fa7b" textLength="8.4">•</text>
 <text x="51.6" y="193" fill="#f8f8f2" textLength="8.4">1</text>
-<text x="76.8" y="193" fill="#f8f8f2" textLength="33.6" font-weight="600">Path</text>
-<text x="160.8" y="193" fill="#b9bfd8" textLength="235.2">milestone 00 · Libft · 0/172</text>
+<text x="85.2" y="193" fill="#f8f8f2" textLength="33.6" font-weight="600">Path</text>
+<text x="169.2" y="193" fill="#b9bfd8" textLength="235.2">milestone 00 · Libft · 0/162</text>
 <text x="34.8" y="212" fill="#50fa7b" textLength="8.4">•</text>
 <text x="51.6" y="212" fill="#f8f8f2" textLength="8.4">2</text>
-<text x="76.8" y="212" fill="#f8f8f2" textLength="42.0" font-weight="600">Shell</text>
-<text x="160.8" y="212" fill="#b9bfd8" textLength="344.4">0/213 · the terminal, from pwd to scripts</text>
+<text x="85.2" y="212" fill="#f8f8f2" textLength="42.0" font-weight="600">Shell</text>
+<text x="169.2" y="212" fill="#b9bfd8" textLength="344.4">0/213 · the terminal, from pwd to scripts</text>
 <text x="34.8" y="231" fill="#50fa7b" textLength="8.4">•</text>
 <text x="51.6" y="231" fill="#f8f8f2" textLength="8.4">3</text>
-<text x="76.8" y="231" fill="#f8f8f2" textLength="67.2" font-weight="600">Makefile</text>
-<text x="160.8" y="231" fill="#b9bfd8" textLength="361.2">0/212 · from one target to libft&#x27;s Makefile</text>
+<text x="85.2" y="231" fill="#f8f8f2" textLength="67.2" font-weight="600">Makefile</text>
+<text x="169.2" y="231" fill="#b9bfd8" textLength="361.2">0/212 · from one target to libft&#x27;s Makefile</text>
 <text x="34.8" y="250" fill="#50fa7b" textLength="8.4">•</text>
 <text x="51.6" y="250" fill="#f8f8f2" textLength="8.4">4</text>
-<text x="76.8" y="250" fill="#f8f8f2" textLength="42.0" font-weight="600">Exams</text>
-<text x="160.8" y="250" fill="#b9bfd8" textLength="319.2">0/219 · ranks 01 to 06, in your editor</text>
+<text x="85.2" y="250" fill="#f8f8f2" textLength="8.4" font-weight="600">C</text>
+<text x="169.2" y="250" fill="#b9bfd8" textLength="378.0">0/135 · from the first letter to linked lists</text>
 <text x="34.8" y="269" fill="#50fa7b" textLength="8.4">•</text>
 <text x="51.6" y="269" fill="#f8f8f2" textLength="8.4">5</text>
-<text x="76.8" y="269" fill="#f8f8f2" textLength="50.4" font-weight="600">Python</text>
-<text x="160.8" y="269" fill="#b9bfd8" textLength="394.8">0/212 · the language and the testing discipline</text>
+<text x="85.2" y="269" fill="#f8f8f2" textLength="50.4" font-weight="600">Python</text>
+<text x="169.2" y="269" fill="#b9bfd8" textLength="394.8">0/216 · the language and the testing discipline</text>
 <text x="34.8" y="288" fill="#50fa7b" textLength="8.4">•</text>
 <text x="51.6" y="288" fill="#f8f8f2" textLength="8.4">6</text>
-<text x="76.8" y="288" fill="#f8f8f2" textLength="58.8" font-weight="600">Library</text>
-<text x="160.8" y="288" fill="#b9bfd8" textLength="285.6">76/76 pages · read about a concept</text>
+<text x="85.2" y="288" fill="#f8f8f2" textLength="42.0" font-weight="600">Exams</text>
+<text x="169.2" y="288" fill="#b9bfd8" textLength="310.8">0/88 · ranks 02 to 06, in your editor</text>
 <text x="34.8" y="307" fill="#50fa7b" textLength="8.4">•</text>
 <text x="51.6" y="307" fill="#f8f8f2" textLength="8.4">7</text>
-<text x="76.8" y="307" fill="#f8f8f2" textLength="67.2" font-weight="600">Projects</text>
-<text x="160.8" y="307" fill="#b9bfd8" textLength="411.6">24 contracts · grade what you are about to submit</text>
+<text x="85.2" y="307" fill="#f8f8f2" textLength="58.8" font-weight="600">Library</text>
+<text x="169.2" y="307" fill="#b9bfd8" textLength="285.6">76/76 pages · read about a concept</text>
 <text x="34.8" y="326" fill="#50fa7b" textLength="8.4">•</text>
 <text x="51.6" y="326" fill="#f8f8f2" textLength="8.4">8</text>
-<text x="76.8" y="326" fill="#f8f8f2" textLength="67.2" font-weight="600">Progress</text>
-<text x="160.8" y="326" fill="#b9bfd8" textLength="361.2">what you have done, and where you trip most</text>
+<text x="85.2" y="326" fill="#f8f8f2" textLength="67.2" font-weight="600">Projects</text>
+<text x="169.2" y="326" fill="#b9bfd8" textLength="411.6">24 contracts · grade what you are about to submit</text>
 <text x="34.8" y="345" fill="#50fa7b" textLength="8.4">•</text>
 <text x="51.6" y="345" fill="#f8f8f2" textLength="8.4">9</text>
-<text x="76.8" y="345" fill="#f8f8f2" textLength="67.2" font-weight="600">Settings</text>
-<text x="160.8" y="345" fill="#b9bfd8" textLength="453.6">language, look, colours and the folder of your answers</text>
-<text x="34.8" y="383" fill="#f8f8f2" textLength="67.2">Type the</text>
-<text x="110.4" y="383" fill="#f8f8f2" textLength="50.4" font-weight="600">number</text>
-<text x="160.8" y="383" fill="#f8f8f2" textLength="8.4">.</text>
-<text x="177.6" y="383" fill="#f8f8f2" textLength="142.8" font-weight="600">Nothing is locked</text>
-<text x="320.4" y="383" fill="#f8f8f2" textLength="235.2">: the order is a suggestion.</text>
-<text x="26.4" y="402" fill="#f8f8f2" textLength="151.2">concepts mastered:</text>
-<text x="186.0" y="402" fill="#f8f8f2" textLength="42.0" font-weight="600">1/107</text>
-<text x="253.2" y="402" fill="#f8f8f2" textLength="142.8">exercises solved:</text>
-<text x="404.4" y="402" fill="#f8f8f2" textLength="42.0" font-weight="600">0/856</text>
+<text x="85.2" y="345" fill="#f8f8f2" textLength="67.2" font-weight="600">Progress</text>
+<text x="169.2" y="345" fill="#b9bfd8" textLength="361.2">what you have done, and where you trip most</text>
+<text x="34.8" y="364" fill="#50fa7b" textLength="8.4">•</text>
+<text x="51.6" y="364" fill="#f8f8f2" textLength="16.8">10</text>
+<text x="85.2" y="364" fill="#f8f8f2" textLength="67.2" font-weight="600">Settings</text>
+<text x="169.2" y="364" fill="#b9bfd8" textLength="453.6">language, look, colours and the folder of your answers</text>
+<text x="34.8" y="402" fill="#f8f8f2" textLength="67.2">Type the</text>
+<text x="110.4" y="402" fill="#f8f8f2" textLength="50.4" font-weight="600">number</text>
+<text x="160.8" y="402" fill="#f8f8f2" textLength="8.4">.</text>
+<text x="177.6" y="402" fill="#f8f8f2" textLength="142.8" font-weight="600">Nothing is locked</text>
+<text x="320.4" y="402" fill="#f8f8f2" textLength="235.2">: the order is a suggestion.</text>
+<text x="26.4" y="421" fill="#f8f8f2" textLength="151.2">concepts mastered:</text>
+<text x="186.0" y="421" fill="#f8f8f2" textLength="42.0" font-weight="600">1/107</text>
+<text x="253.2" y="421" fill="#f8f8f2" textLength="142.8">exercises solved:</text>
+<text x="404.4" y="421" fill="#f8f8f2" textLength="42.0" font-weight="600">0/864</text>
 <rect x="18.0" y="435" width="655.2" height="1.2" fill="#b9bfd8"/>
 <text x="26.4" y="459" fill="#ffb86c" textLength="16.8">↑↓</text>
 <text x="51.6" y="459" fill="#f8f8f2" textLength="50.4">choose</text>
@@ -224,7 +236,7 @@
 <circle cx="64" cy="17" r="6" fill="#3fb950"/>
 <text x="354.0" y="22" fill="#52c452" fill-opacity=".7" text-anchor="middle" font-size="12">phosphor</text>
 <text x="26.4" y="60" fill="#d7ff5f" textLength="33.6">ft42</text>
-<text x="295.2" y="60" fill="#52c452" textLength="369.6">level 0 starting from zero · 0/856 exercises</text>
+<text x="295.2" y="60" fill="#52c452" textLength="369.6">level 0 starting from zero · 0/864 exercises</text>
 <text x="26.4" y="79" fill="#6cff6c" textLength="33.6">menu</text>
 <rect x="18.0" y="91" width="655.2" height="1.2" fill="#52c452"/>
 <rect x="18.0" y="95" width="655.2" height="1.2" fill="#52c452"/>
@@ -235,49 +247,53 @@
 <text x="26.4" y="174" fill="#52c452" textLength="184.8">WHAT DO YOU WANT TO DO</text>
 <text x="34.8" y="193" fill="#b8ffb8" textLength="8.4">•</text>
 <text x="51.6" y="193" fill="#6cff6c" textLength="8.4">1</text>
-<text x="76.8" y="193" fill="#6cff6c" textLength="33.6" font-weight="600">Path</text>
-<text x="160.8" y="193" fill="#52c452" textLength="235.2">milestone 00 · Libft · 0/172</text>
+<text x="85.2" y="193" fill="#6cff6c" textLength="33.6" font-weight="600">Path</text>
+<text x="169.2" y="193" fill="#52c452" textLength="235.2">milestone 00 · Libft · 0/162</text>
 <text x="34.8" y="212" fill="#b8ffb8" textLength="8.4">•</text>
 <text x="51.6" y="212" fill="#6cff6c" textLength="8.4">2</text>
-<text x="76.8" y="212" fill="#6cff6c" textLength="42.0" font-weight="600">Shell</text>
-<text x="160.8" y="212" fill="#52c452" textLength="344.4">0/213 · the terminal, from pwd to scripts</text>
+<text x="85.2" y="212" fill="#6cff6c" textLength="42.0" font-weight="600">Shell</text>
+<text x="169.2" y="212" fill="#52c452" textLength="344.4">0/213 · the terminal, from pwd to scripts</text>
 <text x="34.8" y="231" fill="#b8ffb8" textLength="8.4">•</text>
 <text x="51.6" y="231" fill="#6cff6c" textLength="8.4">3</text>
-<text x="76.8" y="231" fill="#6cff6c" textLength="67.2" font-weight="600">Makefile</text>
-<text x="160.8" y="231" fill="#52c452" textLength="361.2">0/212 · from one target to libft&#x27;s Makefile</text>
+<text x="85.2" y="231" fill="#6cff6c" textLength="67.2" font-weight="600">Makefile</text>
+<text x="169.2" y="231" fill="#52c452" textLength="361.2">0/212 · from one target to libft&#x27;s Makefile</text>
 <text x="34.8" y="250" fill="#b8ffb8" textLength="8.4">•</text>
 <text x="51.6" y="250" fill="#6cff6c" textLength="8.4">4</text>
-<text x="76.8" y="250" fill="#6cff6c" textLength="42.0" font-weight="600">Exams</text>
-<text x="160.8" y="250" fill="#52c452" textLength="319.2">0/219 · ranks 01 to 06, in your editor</text>
+<text x="85.2" y="250" fill="#6cff6c" textLength="8.4" font-weight="600">C</text>
+<text x="169.2" y="250" fill="#52c452" textLength="378.0">0/135 · from the first letter to linked lists</text>
 <text x="34.8" y="269" fill="#b8ffb8" textLength="8.4">•</text>
 <text x="51.6" y="269" fill="#6cff6c" textLength="8.4">5</text>
-<text x="76.8" y="269" fill="#6cff6c" textLength="50.4" font-weight="600">Python</text>
-<text x="160.8" y="269" fill="#52c452" textLength="394.8">0/212 · the language and the testing discipline</text>
+<text x="85.2" y="269" fill="#6cff6c" textLength="50.4" font-weight="600">Python</text>
+<text x="169.2" y="269" fill="#52c452" textLength="394.8">0/216 · the language and the testing discipline</text>
 <text x="34.8" y="288" fill="#b8ffb8" textLength="8.4">•</text>
 <text x="51.6" y="288" fill="#6cff6c" textLength="8.4">6</text>
-<text x="76.8" y="288" fill="#6cff6c" textLength="58.8" font-weight="600">Library</text>
-<text x="160.8" y="288" fill="#52c452" textLength="285.6">76/76 pages · read about a concept</text>
+<text x="85.2" y="288" fill="#6cff6c" textLength="42.0" font-weight="600">Exams</text>
+<text x="169.2" y="288" fill="#52c452" textLength="310.8">0/88 · ranks 02 to 06, in your editor</text>
 <text x="34.8" y="307" fill="#b8ffb8" textLength="8.4">•</text>
 <text x="51.6" y="307" fill="#6cff6c" textLength="8.4">7</text>
-<text x="76.8" y="307" fill="#6cff6c" textLength="67.2" font-weight="600">Projects</text>
-<text x="160.8" y="307" fill="#52c452" textLength="411.6">24 contracts · grade what you are about to submit</text>
+<text x="85.2" y="307" fill="#6cff6c" textLength="58.8" font-weight="600">Library</text>
+<text x="169.2" y="307" fill="#52c452" textLength="285.6">76/76 pages · read about a concept</text>
 <text x="34.8" y="326" fill="#b8ffb8" textLength="8.4">•</text>
 <text x="51.6" y="326" fill="#6cff6c" textLength="8.4">8</text>
-<text x="76.8" y="326" fill="#6cff6c" textLength="67.2" font-weight="600">Progress</text>
-<text x="160.8" y="326" fill="#52c452" textLength="361.2">what you have done, and where you trip most</text>
+<text x="85.2" y="326" fill="#6cff6c" textLength="67.2" font-weight="600">Projects</text>
+<text x="169.2" y="326" fill="#52c452" textLength="411.6">24 contracts · grade what you are about to submit</text>
 <text x="34.8" y="345" fill="#b8ffb8" textLength="8.4">•</text>
 <text x="51.6" y="345" fill="#6cff6c" textLength="8.4">9</text>
-<text x="76.8" y="345" fill="#6cff6c" textLength="67.2" font-weight="600">Settings</text>
-<text x="160.8" y="345" fill="#52c452" textLength="453.6">language, look, colours and the folder of your answers</text>
-<text x="34.8" y="383" fill="#6cff6c" textLength="67.2">Type the</text>
-<text x="110.4" y="383" fill="#6cff6c" textLength="50.4" font-weight="600">number</text>
-<text x="160.8" y="383" fill="#6cff6c" textLength="8.4">.</text>
-<text x="177.6" y="383" fill="#6cff6c" textLength="142.8" font-weight="600">Nothing is locked</text>
-<text x="320.4" y="383" fill="#6cff6c" textLength="235.2">: the order is a suggestion.</text>
-<text x="26.4" y="402" fill="#6cff6c" textLength="151.2">concepts mastered:</text>
-<text x="186.0" y="402" fill="#6cff6c" textLength="42.0" font-weight="600">1/107</text>
-<text x="253.2" y="402" fill="#6cff6c" textLength="142.8">exercises solved:</text>
-<text x="404.4" y="402" fill="#6cff6c" textLength="42.0" font-weight="600">0/856</text>
+<text x="85.2" y="345" fill="#6cff6c" textLength="67.2" font-weight="600">Progress</text>
+<text x="169.2" y="345" fill="#52c452" textLength="361.2">what you have done, and where you trip most</text>
+<text x="34.8" y="364" fill="#b8ffb8" textLength="8.4">•</text>
+<text x="51.6" y="364" fill="#6cff6c" textLength="16.8">10</text>
+<text x="85.2" y="364" fill="#6cff6c" textLength="67.2" font-weight="600">Settings</text>
+<text x="169.2" y="364" fill="#52c452" textLength="453.6">language, look, colours and the folder of your answers</text>
+<text x="34.8" y="402" fill="#6cff6c" textLength="67.2">Type the</text>
+<text x="110.4" y="402" fill="#6cff6c" textLength="50.4" font-weight="600">number</text>
+<text x="160.8" y="402" fill="#6cff6c" textLength="8.4">.</text>
+<text x="177.6" y="402" fill="#6cff6c" textLength="142.8" font-weight="600">Nothing is locked</text>
+<text x="320.4" y="402" fill="#6cff6c" textLength="235.2">: the order is a suggestion.</text>
+<text x="26.4" y="421" fill="#6cff6c" textLength="151.2">concepts mastered:</text>
+<text x="186.0" y="421" fill="#6cff6c" textLength="42.0" font-weight="600">1/107</text>
+<text x="253.2" y="421" fill="#6cff6c" textLength="142.8">exercises solved:</text>
+<text x="404.4" y="421" fill="#6cff6c" textLength="42.0" font-weight="600">0/864</text>
 <rect x="18.0" y="435" width="655.2" height="1.2" fill="#52c452"/>
 <text x="26.4" y="459" fill="#d7ff5f" textLength="16.8">↑↓</text>
 <text x="51.6" y="459" fill="#6cff6c" textLength="50.4">choose</text>

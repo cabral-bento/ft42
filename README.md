@@ -19,7 +19,7 @@ on one idea: **never blame correct code**. Every verdict says whose fault it is
 (your code, the test, the exercise or the environment) and never pins it on you
 when the problem is not yours.
 
-**864 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 5,900 test cases**
+**864 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 6,900 test cases**
 
 **Contributors wanted.** There are [tasks for a first contribution](https://github.com/cabral-bento/ft42/labels/good%20first%20issue),
 and [one of them](https://github.com/cabral-bento/ft42/issues/15) needs no
@@ -123,7 +123,7 @@ first command needs the package `python3-venv`, which the `apt` line above
 brings along with `pipx`. If you do not have it and have no `sudo`, use the
 clone: it needs no environment.
 
-After v2.1.0, a release also has `SHA256SUMS`: next to the files you downloaded,
+Since v2.2.0, a release also has `SHA256SUMS`: next to the files you downloaded,
 `sha256sum -c --ignore-missing SHA256SUMS` says whether they arrived whole.
 
 ### Go back to an earlier version
@@ -191,7 +191,7 @@ the official one.
 - If you already had answers in `~/ft42-rendu`, they stay there. The menu asks
   you once whether you want to move to `work/`.
 
-To see the folder or change it, open `ft42` and choose `9` (Settings), then `5`
+To see the folder or change it, open `ft42` and choose `10` (Settings), then `5`
 (Folder). Changing copies your answers and checks the copies; the old folder is
 never deleted. During an exam the folder does not change.
 
@@ -456,7 +456,7 @@ python3 -m pytest                         # the whole suite (takes a few minutes
 python3 -m pytest tests/test_jail.py -q   # one file
 ```
 
-There are over 5,900 test cases; many of them
+There are over 6,900 test cases; many of them
 compile and run real code. Tests that need a missing tool (`bwrap`, `valgrind`,
 `norminette`) or local projects skip themselves.
 
