@@ -326,15 +326,7 @@ def _explica(quis: str, veio: str | None,
                   f"Expected NULL, got {_curto(veio)}.",
                   "`read` a donné la moitié d'une ligne, puis -1. "
                   f"NULL attendu, {_curto(veio)} obtenu."),
-                L("Um erro não é o fim do ficheiro. Quando o `read` devolve "
-                  "-1, liberta o que já tinhas, põe a `static` a `NULL` e "
-                  "devolve `NULL`.",
-                  "An error is not the end of the file. When `read` returns "
-                  "-1, free what you had, set the `static` to `NULL` and "
-                  "return `NULL`.",
-                  "Une erreur n'est pas la fin du fichier. Quand `read` "
-                  "renvoie -1, libère ce que tu avais, mets la `static` à "
-                  "`NULL` et renvoie `NULL`."))
+                _do_erro())
     if quis == "NULL":
         return porque, (
             L("Quando não há nada para devolver, devolve `NULL`, e não uma "
@@ -398,6 +390,19 @@ def _explica(quis: str, veio: str | None,
         "Suis à la main ce qui reste dans la `static` entre cet appel et le "
         "précédent : rien ne se perd, rien ne se répète, et une ligne n'a pas "
         "de taille maximale.")
+
+
+def _do_erro() -> str:
+    """What to do when `read` fails with part of a line already read."""
+    return L("Um erro não é o fim do ficheiro. Quando o `read` devolve -1, "
+             "liberta o que já tinhas, põe a `static` a `NULL` e devolve "
+             "`NULL`.",
+             "An error is not the end of the file. When `read` returns -1, "
+             "free what you had, set the `static` to `NULL` and return "
+             "`NULL`.",
+             "Une erreur n'est pas la fin du fichier. Quand `read` renvoie "
+             "-1, libère ce que tu avais, mets la `static` à `NULL` et "
+             "renvoie `NULL`.")
 
 
 def _dos_acentos() -> str:
@@ -513,11 +518,15 @@ class _Corredor(cex.CRunner):
     def _ignora_o_tamanho(self, folders, report: Report) -> None:
         """Whether the size of each `read` is the one whoever compiles chooses.
         The lines come out right all the same, so it only warns."""
-        caso = cex.CCase(args=("size", "a.txt"), buffer_size=42,
-                         files={"a.txt": "uma\n"}, timeout=PRAZO)
-        r = self._execute(self._place(folders("usr", 42) / cex.PROGRAM, caso,
-                                      folders.case), caso)
-        if not r.stdout.endswith("\nNOT ASKED\n"):
+        def ignora(tamanho: int) -> bool:
+            caso = cex.CCase(args=("size", "a.txt"), buffer_size=tamanho,
+                             files={"a.txt": "uma\n"}, timeout=PRAZO)
+            programa = folders("usr", tamanho) / cex.PROGRAM
+            r = self._execute(self._place(programa, caso, folders.case), caso)
+            return r.stdout.endswith("\nNOT ASKED\n")
+
+        #: Two sizes: a number written by hand may be one of them.
+        if not any(map(ignora, COM_MEMORIA)):
             return
         report.add(Finding(
             severity=Severity.WARN,
@@ -525,14 +534,11 @@ class _Corredor(cex.CRunner):
                     "No `read` asks for BUFFER_SIZE bytes",
                     "Aucun `read` ne demande BUFFER_SIZE octets"),
             why=L("As linhas saem certas, mas o tamanho de cada leitura é "
-                  "escolhido por quem compila, com `-D BUFFER_SIZE=n`. O teu "
-                  "código ignora-o.",
+                  "escolhido por quem compila, com `-D BUFFER_SIZE=n`.",
                   "The lines come out right, but the size of each read is "
-                  "chosen by whoever compiles, with `-D BUFFER_SIZE=n`. Your "
-                  "code ignores it.",
+                  "chosen by whoever compiles, with `-D BUFFER_SIZE=n`.",
                   "Les lignes sont justes, mais la taille de chaque lecture "
-                  "est choisie à la compilation, avec `-D BUFFER_SIZE=n`. Ton "
-                  "code l'ignore."),
+                  "est choisie à la compilation, avec `-D BUFFER_SIZE=n`."),
             fix=L("Chama `read(fd, buffer, BUFFER_SIZE)`, com um buffer que "
                   "tenha esse espaço.",
                   "Call `read(fd, buffer, BUFFER_SIZE)`, with a buffer that "
@@ -643,6 +649,9 @@ class _Corredor(cex.CRunner):
         if case.files.get("a.txt") == COM_ACENTOS:
             return replace(achado, title=f"{achado.title}, {onde}",
                            fix=_dos_acentos())
+        if case.args[0] == "broken" and not ultima.startswith("broken 1:"):
+            return replace(achado, title=f"{achado.title}, {onde}",
+                           fix=_do_erro())
         if got.stdout.endswith("\n"):
             #: The call came back: what stopped it was our `free`.
             return replace(

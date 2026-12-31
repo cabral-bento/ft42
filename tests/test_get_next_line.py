@@ -214,12 +214,14 @@ def test_perguntar_pelo_descritor_a_cada_letra_esta_certo(tmp_path):
 
 
 @precisa_da_caixa
-def test_quem_ignora_o_buffer_size_e_avisado(tmp_path):
+@pytest.mark.parametrize("quanto", [42, 4096])
+def test_quem_ignora_o_buffer_size_e_avisado(tmp_path, quanto):
     raiz = entrega(tmp_path / "gnl")
     texto = (raiz / C).read_text()
-    for antes, depois in (("(size_t)BUFFER_SIZE + 1", "4097"),
+    for antes, depois in (("(size_t)BUFFER_SIZE + 1",
+                           f"{quanto + 1}"),
                           ("read(fd, buffer, BUFFER_SIZE)",
-                           "read(fd, buffer, 4096)")):
+                           f"read(fd, buffer, {quanto})")):
         assert antes in texto
         texto = texto.replace(antes, depois)
     (raiz / C).write_text(texto)
@@ -377,7 +379,8 @@ ERRADAS = {
         dict(c=("\trest = fill(fd, rest);\n\tif (!rest || !*rest)\n",
                 "\tleft = fill(fd, rest);\n\tif (!left)\n\t\treturn (NULL);\n"
                 "\trest = left;\n\tif (!*rest)\n")),
-        "`read` que falha a meio da linha, BUFFER_SIZE=", ""),
+        "`read` que falha a meio da linha, BUFFER_SIZE=",
+        "põe a `static` a `NULL`"),
     "le tudo antes de devolver": (
         dict(c=("while (!gnl_has_newline(rest))", "while (got > 0)")),
         "tubo aberto, BUFFER_SIZE=1: linha 1", "voltou a chamar o `read`"),
