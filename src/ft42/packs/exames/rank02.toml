@@ -12,7 +12,8 @@ format = "c-2"
 #
 #  ADDED by ft42, and not imported: each `hidden_main`, the cases with `hidden`,
 #  and the last cases of search_and_replace, hidenp, fprime and rostring.
-#  Without them, copying the output passed. Reimporting erases this too.
+#  Without them, copying the output passed. Reimporting erases this too, and
+#  brings back two cases of fprime, `-52` and `0`: it promises a positive int.
 #
 #  The original tester.sh was discarded, because it did not check compilation,
 #  detect signals, or tell a crash from empty output.
@@ -4477,10 +4478,6 @@ args = ["9539", "btarc"]
 args = ["42"]
 [[exercise.case]]
 args = ["mais non!", "mais non!"]
-[[exercise.case]]
-args = ["-52"]
-[[exercise.case]]
-args = ["0"]
 [[exercise.case]]
 args = ["97"]
 [[exercise.case]]

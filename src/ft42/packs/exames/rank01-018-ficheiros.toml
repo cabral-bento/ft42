@@ -178,7 +178,7 @@ hints = [
   "Uma linha sem `'\\n'` no fim não conta — é o que o `wc -l` também faz.",
 ]
 explanation = """
-O ciclo interior ir até `lidos` e não até `64` é o ponto: os bytes
+O ciclo de `conta_no_pedaco` ir até `lidos` e não até `64` é o ponto: os bytes
 depois de `lidos` são do pedaço **anterior**, e contá-los dá linhas a mais.
 
 É o bug mais comum de quem reutiliza um buffer, e é invisível num ficheiro que
