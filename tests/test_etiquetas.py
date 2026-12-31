@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 import aluno_de_antes
-from ft42 import app
+from ft42 import app, prova, respostas
 from ft42.core import etiquetas, traducao
 from ft42.core.content import load_concepts
 from ft42.core.curriculum import Concept, Curriculum, Item, Learner, Level
@@ -116,6 +116,27 @@ def test_a_home_of_2_1_0_opens_with_everything_in_it(tmp_path):
     mudaram = [str(f) for f, antes in escritos.items()
                if not f.is_file() or f.read_bytes() != antes]
     assert mudaram == []
+
+
+def test_what_is_written_today_is_what_2_1_0_and_2_2_0_read(tmp_path):
+    """Whoever goes back a version goes on where they were. The two versions
+    write this home the same, byte for byte."""
+    pasta = monta(tmp_path) / "ft42-rendu"
+    notas = (".sessao.json", ".exame.json", "subject/.ft42.json")
+    antes = [(pasta / nome).read_bytes() for nome in notas]
+    respostas.Sessao(pasta).guarda()
+    prova.Prova.le(pasta)._guarda()
+    with app.Context(tmp_path / "progress.db") as ctx:
+        eid, alvo = respostas.em_subject(pasta)
+        shutil.rmtree(pasta / "subject")
+        respostas.prepara(ctx, pasta, ctx.by_id[eid], alvo.parent.parent.name)
+    assert [(pasta / nome).read_bytes() for nome in notas[:2]] == antes[:2]
+    dela, hoje = json.loads(antes[2]), json.loads(
+        (pasta / notas[2]).read_bytes())
+    #: The statement says where the folder is, and this one is elsewhere.
+    for nota in (dela, hoje):
+        assert len(nota["escritos"].pop("subject.txt")) == 64
+    assert hoje == dela
 
 
 def test_an_export_of_2_1_0_opens_with_everything_in_it(tmp_path):

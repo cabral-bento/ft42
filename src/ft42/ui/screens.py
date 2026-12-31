@@ -905,8 +905,8 @@ class ResultadoExame(nav.Base):
         do_exame = respostas.resposta(ctx.pasta, exercicio, prova.respostas)
         dito = ""
         try:
-            rendu.leva_para_treino(ctx, prova, exercicio.id)
-            if not rendu.ha_resposta(exercicio, do_exame) \
+            respostas.leva_para_treino(ctx, prova, exercicio.id)
+            if not respostas.ha_resposta(exercicio, do_exame) \
                     or respostas.intacto(exercicio, do_exame):
                 pass  # nothing was written in the exam: nothing to say
             elif _e_a_mesma(exercicio, do_exame,
@@ -925,7 +925,7 @@ class ResultadoExame(nav.Base):
                          "Ta réponse de l'examen est dans ce fichier : "
                          "**entrée** la corrige.")
             else:
-                onde = _curto(rendu.onde_escrever(exercicio, do_exame))
+                onde = _curto(respostas.onde_escrever(exercicio, do_exame))
                 dito = L("Já tinhas aqui uma resposta tua, e não lhe mexi. A do "
                          f"exame está em `{onde}`.",
                          "You already had an answer of yours here, and I left "
@@ -1005,7 +1005,7 @@ class Exercise(nav.Base):
 
     def _onde(self, ctx) -> str:
         """The answer's file, or its folder with several, to be shown."""
-        return _curto(rendu.onde_escrever(self.exercise, self._alvo(ctx)))
+        return _curto(respostas.onde_escrever(self.exercise, self._alvo(ctx)))
 
     def entra(self, ctx) -> nav.Step:
         ctx.ao_sair = ctx.volta_com = ""
@@ -1334,14 +1334,14 @@ class Exercise(nav.Base):
         and with several files, which of them are there."""
         alvo = self._alvo(ctx)
         _escreve_o_caminho(ctx, canvas,
-                           rendu.onde_escrever(self.exercise, alvo))
+                           respostas.onde_escrever(self.exercise, alvo))
         if not respostas.tem_varios(self.exercise):
             return
         abre = _nome_do_editor() is not None  # the number does something
         canvas.options([
-            (" ", str(n) if abre else "", nome, rendu.esta(ha), False)
+            (" ", str(n) if abre else "", nome, respostas.esta(ha), False)
             for n, (nome, ha) in enumerate(
-                rendu.como_estao(self.exercise, alvo), 1)])
+                respostas.como_estao(self.exercise, alvo), 1)])
 
     def _solucao(self, ctx, canvas: Canvas) -> None:
         canvas.blank().label(L("solução", "solution", "solution"))
@@ -1374,7 +1374,7 @@ class Exercise(nav.Base):
         if ranks.antigo(self.exercise.id):
             meta += " · " + ranks.marca(self.exercise.id, ctx.lang)
         #: Last of what is in grey: here it takes no line from the statement.
-        importa = rendu.o_que_importa(self.exercise)
+        importa = respostas.o_que_importa(self.exercise)
         if importa:
             meta += f" · {importa}"
         if stats.solved:
@@ -1570,7 +1570,7 @@ class Exercise(nav.Base):
         """
         titulo, procura = self.exercise.title, LETRAS[Act.SEARCH]
         ha = self.whole_file \
-            and rendu.ha_resposta(self.exercise, self._alvo(ctx)) \
+            and respostas.ha_resposta(self.exercise, self._alvo(ctx)) \
             and not respostas.intacto(self.exercise, self._alvo(ctx))
         guardada = L(" A tua resposta fica guardada.", " Your answer is kept.",
                      " Ta réponse est gardée.") if ha else ""
@@ -1700,13 +1700,14 @@ class Exercise(nav.Base):
         pasta = ctx.pasta
         self.sem_pasta = ""
         try:
-            if not rendu.preparado(pasta, self.exercise, self._alvo(ctx)):
-                onde = rendu.prepara(ctx, pasta, self.exercise, self.respostas)
+            if not respostas.preparado(pasta, self.exercise, self._alvo(ctx)):
+                onde = respostas.prepara(
+                    ctx, pasta, self.exercise, self.respostas)
                 if onde is not None:
-                    self.guardada = rendu.guardada(_curto(onde))
+                    self.guardada = respostas.guardada(_curto(onde))
             elif abre and respostas.tem_varios(self.exercise):
-                rendu.poe_os_iniciais(self.exercise, self._alvo(ctx))
-            rendu.abriu_agora(pasta)
+                respostas.poe_os_iniciais(self.exercise, self._alvo(ctx))
+            respostas.abriu_agora(pasta)
         except OSError as erro:
             #: One line, cut at the width: the way out has to fit in it.
             self.sem_pasta = L(
@@ -1739,7 +1740,7 @@ class Exercise(nav.Base):
                 "le tien dans `$EDITOR`."), onde)
         alvo = self._alvo(ctx)
         if respostas.tem_varios(self.exercise):
-            faltam = [nome for nome, ha in rendu.como_estao(
+            faltam = [nome for nome, ha in respostas.como_estao(
                 self.exercise, alvo) if not ha]
             alvo = alvo.parent / (qual or next(iter(faltam), alvo.name))
         espera = ctx.canvas()
@@ -2203,7 +2204,7 @@ def _conteudo(alvo: Path) -> bytes | tuple | None:
 
 def _e_a_mesma(exercicio, uma: Path, outra: Path) -> bool:
     if respostas.tem_varios(exercicio):
-        return rendu.a_mesma(exercicio, uma, outra)
+        return respostas.a_mesma(exercicio, uma, outra)
     return _conteudo(uma) == _conteudo(outra)
 
 

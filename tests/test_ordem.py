@@ -142,7 +142,7 @@ def test_continuar_abre_o_arquivado_que_estava_a_meio(muda, tmp_path):
         assert ctx.para_continuar("shell").id == shell
         assert ctx.para_continuar("make").id == "make/001"
 
-        rendu.prepara(ctx, ctx.pasta, ctx.by_id[make])
+        respostas.prepara(ctx, ctx.pasta, ctx.by_id[make])
         assert ctx.para_continuar().id == make
         assert ctx.para_continuar("make").id == make
         assert ctx.para_continuar("exame/02").id.startswith("exame/02")
@@ -161,7 +161,7 @@ def test_o_drill_segue_no_arquivado_em_que_a_sessao_ia(
     sessao.actual = alvo
     sessao.guarda()
     with abre(tmp_path) as ctx:
-        rendu.prepara(ctx, sessao.pasta, ctx.by_id[alvo])
+        respostas.prepara(ctx, sessao.pasta, ctx.by_id[alvo])
     muda("make", (), [alvo])
     capsys.readouterr()
     assert cli.main([*drill, "--status"]) == 0

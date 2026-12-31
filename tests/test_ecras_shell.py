@@ -137,7 +137,7 @@ def test_ir_para_o_seguinte_a_partir_do_menu_passa_os_comandos(abre_ctx):
     #: It is in `subject/`, and in no session. After it comes a command.
     assert ctx.next_after(e).id == "shell/902"
     assert corre(ctx, "--next") == 0
-    assert rendu.em_subject(ctx.pasta)[0] == "shell/903"
+    assert respostas.em_subject(ctx.pasta)[0] == "shell/903"
 
 
 def test_continuar_volta_ao_ficheiro_que_se_abriu(abre_ctx):
@@ -376,7 +376,7 @@ def test_no_modo_texto_nao_avaliado_sai_com_2_e_diz_como_saltar(
         abre_ctx, capsys):
     ctx = abre_ctx()
     e = ctx.by_id["shell/903"]
-    rendu.prepara(ctx, ctx.pasta, e)
+    respostas.prepara(ctx, ctx.pasta, e)
     respostas.resposta(ctx.pasta, e).write_text(inventados.CERTA)
     assert corre(ctx, "--grade") == 2
     dito = " ".join(capsys.readouterr().out.split())
@@ -405,12 +405,12 @@ def test_cada_exercicio_de_python_diz_o_que_se_importa(
             else nada
         assert vt.onde(f" · {quer}"), f"{e.id}\n{ecra(vt)}"
         with monkeypatch.context() as sem:
-            sem.setattr(rendu, "o_que_importa", lambda _: "")
+            sem.setattr(respostas, "o_que_importa", lambda _: "")
             antes = desenha(ctx, screens.abre(ctx, e))[0]
         #: Row by row the same, but for the end of that one.
         for com, sem_isto in zip(vt.linhas(), antes.linhas()):
             assert com.replace(f" · {quer}", "") == sem_isto, e.id
-        assert quer[1:] + "." in rendu._enunciado(
+        assert quer[1:] + "." in respostas._enunciado(
             e, respostas.resposta(ctx.pasta, e), ctx.pasta)
         vistos += 1
     assert vistos == 216
@@ -419,7 +419,7 @@ def test_cada_exercicio_de_python_diz_o_que_se_importa(
 def test_no_exame_o_enunciado_ja_o_diz(abre_ctx):
     ctx = abre_ctx()
     e = next(e for e in ctx.by_id.values() if e.id.startswith("exame-py/"))
-    assert e.allowed_imports == () and rendu.o_que_importa(e) == ""
+    assert e.allowed_imports == () and respostas.o_que_importa(e) == ""
     assert "· sem imports" not in ecra(desenha(ctx, screens.abre(ctx, e))[0])
 
 

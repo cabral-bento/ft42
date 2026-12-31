@@ -152,23 +152,23 @@ def test_treinar_nao_apaga_o_exame(abre_ctx, drill, pasta, relogio):
     responde(ctx)
     assert drill(ctx, "--grade")[0] == 0
     responde(ctx, "a meio\n")
-    guardado, respostas = exame(pasta), somas(pasta / "exam-1")
+    guardado, escritas = exame(pasta), somas(pasta / "exam-1")
     assert guardado["nivel"] == 1
 
     for args in (["--rank", "03"], ["--track", "python"], ["--random"],
                  ["--weak"], ["--review"], ["--in-order"], ["--rank", "2"]):
         codigo, saiu = drill(ctx, *args, "--status")
         assert codigo == 0 and "⏱" not in saiu, args
-    assert rendu.em_subject(pasta)[1].parts[-3] == "rendu"
+    assert respostas.em_subject(pasta)[1].parts[-3] == "rendu"
     #: From here on, plain `drill` is the training, until the exam is asked for.
-    alvo = rendu.em_subject(pasta)[1]
+    alvo = respostas.em_subject(pasta)[1]
     alvo.write_text(CERTO)
     codigo, saiu = drill(ctx, passos=["", "next", "status", "q"])
     assert codigo == 0 and "resolvido, 17/17 casos" in saiu
     assert "exam-1/" not in saiu
     assert "O exame continua" in saiu and "ft42 exam --rank 02" in saiu
     assert drill(ctx, "--next")[0] == 0 and drill(ctx, "--grade")[0] == 2
-    assert (exame(pasta), somas(pasta / "exam-1")) == (guardado, respostas)
+    assert (exame(pasta), somas(pasta / "exam-1")) == (guardado, escritas)
 
     relogio.agora += 3600
     codigo, saiu = drill(ctx, "--exam", "--status")
@@ -242,7 +242,7 @@ def test_grade_e_watch_avancam_o_exame(abre_ctx, drill, pasta, relogio):
     responde(ctx)
     codigo, saiu = drill(ctx, "--grade")
     assert codigo == 0 and "union · nível 2/4" in saiu
-    assert rendu.em_subject(pasta) == (
+    assert respostas.em_subject(pasta) == (
         PRIMEIROS[1], pasta / "exam-1/union/union.c")
 
     #: An answer that was already there is not a save.
@@ -285,7 +285,7 @@ def test_o_tempo_de_cada_tentativa(abre_ctx, drill, pasta, relogio,
 
     def pensa():
         agora[0] += 90
-        rendu.em_subject(pasta)[1].write_text(CERTO)
+        respostas.em_subject(pasta)[1].write_text(CERTO)
 
     drill(ctx, "--rank", "02",
           passos=["status", pensa, "", pensa, "", "q"])
@@ -299,7 +299,7 @@ def test_o_tempo_de_cada_tentativa_no_comando(abre_ctx, drill, pasta,
     counts since the exercise opened, and the screen since the last attempt."""
     ctx = abre_ctx()
     drill(ctx, "--status")
-    alvo, agora = rendu.em_subject(pasta)[1], [100.0]
+    alvo, agora = respostas.em_subject(pasta)[1], [100.0]
     relogio.monotonic = lambda: agora[0]
     escritos = [ERRADO, CERTO]
 
@@ -320,7 +320,7 @@ def test_watch_corrige_o_que_se_grava_durante_a_correcao(
     """The second save was taken for the one just graded, and never graded."""
     ctx = abre_ctx()
     drill(ctx, "--status")
-    alvo = rendu.em_subject(pasta)[1]
+    alvo = respostas.em_subject(pasta)[1]
 
     class Devagar(Corretor):
         def check(self, answer):
@@ -366,7 +366,7 @@ def test_o_resultado_no_terminal(abre_ctx, drill, pasta, relogio, lang):
     assert len(tentativas(ctx)) == 1 and exame(pasta) == dados
     codigo, saiu = drill(ctx, passos=["q"])
     assert codigo == 0 and "⏱" not in saiu, "volta ao treino"
-    assert rendu.em_subject(pasta)[1].parts[-3] == "rendu"
+    assert respostas.em_subject(pasta)[1].parts[-3] == "rendu"
     comeca_exame(ctx, drill)
     assert exame(pasta)["respostas"] == "exam-2"
     assert (pasta / "exam-1/union/union.c").read_text() == CERTO
@@ -378,10 +378,10 @@ def test_next_nao_salta(abre_ctx, drill, pasta, relogio):
     assert drill(ctx, "--exam", "--next")[0] == 1
     assert not (pasta / ".exame.json").exists()
     comeca_exame(ctx, drill)
-    antes = exame(pasta), rendu.em_subject(pasta)
+    antes = exame(pasta), respostas.em_subject(pasta)
     codigo, saiu = drill(ctx, "--next")
     assert codigo == 1 and "No exame não se salta" in saiu
-    assert (exame(pasta), rendu.em_subject(pasta)) == antes
+    assert (exame(pasta), respostas.em_subject(pasta)) == antes
 
 
 def test_no_exame_nao_ha_ajuda(abre_ctx, drill, pasta, relogio):
@@ -411,8 +411,8 @@ def test_no_exame_nao_ha_ajuda(abre_ctx, drill, pasta, relogio):
     resposta_ = pasta / "rendu/first_word/first_word.c"
     ctx.progress.reset(eid)
     drill(ctx, "--in-order", "--rank", "02", "--status")
-    if rendu.em_subject(pasta)[0] != eid:
-        rendu.prepara(ctx, pasta, ctx.by_id[eid])
+    if respostas.em_subject(pasta)[0] != eid:
+        respostas.prepara(ctx, pasta, ctx.by_id[eid])
     #: While the exam runs, not there either; and it says why.
     resposta_.write_text(ERRADO)
     _, saiu = drill(ctx, "--grade")
@@ -609,7 +609,7 @@ def test_dois_grades_ao_mesmo_tempo_sobem_um_nivel(abre_ctx, drill, pasta,
     codigos = [os.waitstatus_to_exitcode(os.waitpid(p, 0)[1]) for p in pids]
     assert codigos == [0, 0]
     assert exame(pasta)["nivel"] == 1
-    assert rendu.em_subject(pasta)[0] == PRIMEIROS[1]
+    assert respostas.em_subject(pasta)[0] == PRIMEIROS[1]
 
 
 def test_o_exame_mexeu_se_noutro_terminal(abre_ctx, drill, pasta, relogio):
@@ -623,7 +623,7 @@ def test_o_exame_mexeu_se_noutro_terminal(abre_ctx, drill, pasta, relogio):
     responde(ctx)
     _, saiu = drill(ctx, passos=[corrige_no_vim, "", "q"])
     assert "nível 2/4" in saiu and tentativas(ctx) == []
-    assert rendu.em_subject(pasta)[0] == PRIMEIROS[1]
+    assert respostas.em_subject(pasta)[0] == PRIMEIROS[1]
 
     #: Ended there: nothing more is graded here, by nobody.
     responde(ctx)
@@ -653,7 +653,7 @@ def test_watch_muda_de_lado_com_o_subject(abre_ctx, drill, pasta, relogio):
     comeca_exame(ctx, drill)
     treino = resposta(ctx, "rendu")
     gestos = [
-        lambda: rendu.prepara(ctx, pasta, ctx.by_id[PRIMEIROS[0]]),
+        lambda: respostas.prepara(ctx, pasta, ctx.by_id[PRIMEIROS[0]]),
         lambda: treino.write_text(CERTO),
         lambda: None,
     ]
@@ -790,7 +790,7 @@ def test_sessoes_antigas_passam_a_treino(abre_ctx, drill, pasta, relogio,
         #: Not at the first of the rank: that one would not be trained.
         comeca_exame(ctx, drill, ["exame/020-rotone", *PRIMEIROS[1:]])
         #: The menu opened something else after it.
-        rendu.prepara(ctx, pasta, ctx.by_id["exame/020-ft_strcpy"])
+        respostas.prepara(ctx, pasta, ctx.by_id["exame/020-ft_strcpy"])
     (pasta / ".sessao.json").write_text(texto)
     e = ctx.by_id[eid]
     respostas.resposta(pasta, e).parent.mkdir(exist_ok=True)
@@ -803,7 +803,7 @@ def test_sessoes_antigas_passam_a_treino(abre_ctx, drill, pasta, relogio,
     assert codigo == 0 and (linha in saiu) == avisa
     assert f"Ficaste em {e.title}" in ctx.ao_sair
     assert "exam-1/" not in saiu and ("⏱" in saiu) == com_exame
-    assert rendu.em_subject(pasta) == (eid, respostas.resposta(pasta, e))
+    assert respostas.em_subject(pasta) == (eid, respostas.resposta(pasta, e))
     guardada = json.loads((pasta / ".sessao.json").read_text())
     assert guardada == {"trilho": "exame", "rank": eid[6:8], "actual": eid,
                         "modo": "ordem"}

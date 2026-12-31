@@ -230,7 +230,7 @@ def test_os_625_num_terminal(casa, trilho):
             alvo.write_text(CERTO)
             s.linha("")
             antes = e
-            e = next(o for o in ordem if o.id == rendu.em_subject(pasta)[0])
+            e = next(o for o in ordem if o.id == respostas.em_subject(pasta)[0])
         assert not por_abrir
         s.linha("q")
         assert not s.vivo and s.fecha() == 0
@@ -281,7 +281,7 @@ def test_o_drill_mostra_um_caminho_que_funciona(abre_ctx, casa, capsys,
                         if pergunta in linha).split(pergunta, 1)[1].strip()
         subprocess.run(["bash", "-ec", f"printf x > {mostrado}"],
                        cwd=tmp_path_factory.mktemp("outra"), check=True)
-        eid, alvo = rendu.em_subject(treino)
+        eid, alvo = respostas.em_subject(treino)
         assert alvo.read_text() == "x" and "/ft42-" not in str(alvo)
         alvo.unlink()
     assert shlex.quote(str(alvo)) in (

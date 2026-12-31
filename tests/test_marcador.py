@@ -114,7 +114,7 @@ def disco_cheio():
 def test_grade_corrige_o_que_o_subject_mostra(ctx, pasta, drill, eid):
     """The `subject.txt` in sight promises that `ft42 drill --grade` grades it."""
     drill("--status")
-    rendu.prepara(ctx, pasta, ctx.by_id[eid])
+    respostas.prepara(ctx, pasta, ctx.by_id[eid])
     mostrado = arvore(pasta / "subject")
     responde(ctx, pasta, eid)
 
@@ -138,7 +138,7 @@ def test_o_comando_do_subject_corrige_essa_pasta(ctx, pasta, capfd,
     texto = (onde / "subject" / "subject.txt").read_text()
     comando = re.search(r"or `(ft42 .*)`\.\n\Z", texto).group(1)
     assert ("--dir" in comando) == (nome != "ft42-rendu")
-    eid, alvo = rendu.em_subject(onde)
+    eid, alvo = respostas.em_subject(onde)
     alvo.write_text(ctx.by_id[eid].solution)
 
     falso = pasta.parent / "bin"
@@ -158,14 +158,14 @@ def test_o_comando_do_subject_corrige_essa_pasta(ctx, pasta, capfd,
 def test_grade_de_outro_exercicio_nao_avanca_a_sessao(ctx, pasta, drill):
     drill("--status")
     sessao = (pasta / ".sessao.json").read_text()
-    rendu.prepara(ctx, pasta, ctx.by_id[OUTRO])
+    respostas.prepara(ctx, pasta, ctx.by_id[OUTRO])
     assert drill("--grade")[0] == 2, "ainda não há resposta"
     responde(ctx, pasta, OUTRO)
     codigo, out = drill("--grade")
     assert codigo == 0 and DA_SESSAO in out, "diz onde a sessão está"
     #: Skipping it goes to the one after it, and the session stays too.
     assert drill("--next")[0] == 0
-    assert rendu.em_subject(pasta)[0] not in (OUTRO, DA_SESSAO)
+    assert respostas.em_subject(pasta)[0] not in (OUTRO, DA_SESSAO)
     assert (pasta / ".sessao.json").read_text() == sessao
 
     #: Asking for the session's track goes back to it, and there it moves on.
@@ -173,7 +173,7 @@ def test_grade_de_outro_exercicio_nao_avanca_a_sessao(ctx, pasta, drill):
     responde(ctx, pasta, DA_SESSAO)
     assert drill("--grade")[0] == 0
     actual = json.loads((pasta / ".sessao.json").read_text())["actual"]
-    assert actual != DA_SESSAO and rendu.em_subject(pasta)[0] == actual
+    assert actual != DA_SESSAO and respostas.em_subject(pasta)[0] == actual
 
 
 def test_watch_segue_o_exercicio_aberto(ctx, pasta, drill, capsys,
@@ -193,7 +193,7 @@ def test_watch_segue_o_exercicio_aberto(ctx, pasta, drill, capsys,
             return espera(segundos)  # the runner's, not `--watch`'s
         vistas.append(tentativas(ctx, outro.id))
         if len(vistas) == 1:
-            rendu.prepara(ctx, pasta, outro)
+            respostas.prepara(ctx, pasta, outro)
         elif len(vistas) == 3:
             alvo.write_text(outro.solution)
 
@@ -212,7 +212,7 @@ def test_o_drill_mostra_o_enunciado_certo(ctx, pasta, drill, monkeypatch):
     """With it open, `subject` read whatever was in the folder and `grademe`
     graded something else."""
     def abre_no_menu():
-        rendu.prepara(ctx, pasta, ctx.by_id[OUTROS[0]])
+        respostas.prepara(ctx, pasta, ctx.by_id[OUTROS[0]])
 
     def corrige_no_vim():
         responde(ctx, pasta, DA_SESSAO)
@@ -275,7 +275,7 @@ def test_subject_sem_marcador_guarda_se(ctx, pasta, drill, marcador):
     assert guardada.name in out, "não disse onde ficou"
     assert (pasta / "rendu" / "ft_strcpy" / "ft_strcpy.c").read_text() \
         == "/* meu */\n"
-    assert rendu.em_subject(pasta)[0] == "exame/020-fizzbuzz"
+    assert respostas.em_subject(pasta)[0] == "exame/020-fizzbuzz"
     #: Only the first time. From here on, ft42 knows what it wrote.
     drill("--next")
     assert len([n for n in nomes(pasta) if n.startswith("subject")]) == 2
@@ -285,13 +285,13 @@ def test_o_que_mudaste_em_subject_fica(ctx, pasta):
     a, b, c = (ctx.by_id[f"exame/020-{n}"]
                for n in ("ft_strcpy", "ft_strlen", "ft_swap"))
     subject = pasta / "subject"
-    rendu.prepara(ctx, pasta, a)
-    rendu.prepara(ctx, pasta, b)
+    respostas.prepara(ctx, pasta, a)
+    respostas.prepara(ctx, pasta, b)
     assert nomes(pasta) == {"subject", "rendu"}, "intacta, não fica nada"
 
     (subject / "main.c").write_text("/* mais casos */\n")
     mudada = arvore(subject)
-    onde = rendu.prepara(ctx, pasta, a)
+    onde = respostas.prepara(ctx, pasta, a)
     assert arvore(pasta / "subject-ft_strlen") == mudada
     assert onde == pasta / "subject-ft_strlen"
 
@@ -299,13 +299,13 @@ def test_o_que_mudaste_em_subject_fica(ctx, pasta):
     (subject / "testes").mkdir()
     (subject / "testes" / "t1.c").write_text("/* t1 */\n")
     acrescentada = arvore(subject)
-    assert rendu.prepara(ctx, pasta, c) == pasta / "subject-ft_strcpy"
+    assert respostas.prepara(ctx, pasta, c) == pasta / "subject-ft_strcpy"
     assert arvore(pasta / "subject-ft_strcpy") == acrescentada
 
     #: The same exercise again: the second does not take the first one's name.
-    rendu.prepara(ctx, pasta, b)
+    respostas.prepara(ctx, pasta, b)
     (subject / "main.c").write_text("/* outros casos */\n")
-    assert rendu.prepara(ctx, pasta, a) == pasta / "subject-ft_strlen-2"
+    assert respostas.prepara(ctx, pasta, a) == pasta / "subject-ft_strlen-2"
     assert arvore(pasta / "subject-ft_strlen") == mudada
 
     #: And the menu says where it went, on the screen itself.
@@ -319,7 +319,7 @@ def test_prepara_em_varios_processos(ctx, pasta):
     and the work that was in there kept once, whole."""
     ids = ["exame/020-ft_strcpy", "exame/031-broken_gnl", "make/007",
            "exame/020-ft_strlen", "python/010"]
-    rendu.prepara(ctx, pasta, ctx.by_id[ids[0]])
+    respostas.prepara(ctx, pasta, ctx.by_id[ids[0]])
     (pasta / "subject" / "main.c").write_text("/* os meus testes */\n")
     meu = arvore(pasta / "subject")
     minha = respostas.resposta(pasta, ctx.by_id[ids[0]])
@@ -332,7 +332,7 @@ def test_prepara_em_varios_processos(ctx, pasta):
             erros = 0
             for n in range(40):
                 try:
-                    rendu.prepara(ctx, pasta, ctx.by_id[ids[(n + k) % 5]])
+                    respostas.prepara(ctx, pasta, ctx.by_id[ids[(n + k) % 5]])
                 except BaseException:
                     erros += 1
             os._exit(erros)
@@ -344,7 +344,7 @@ def test_prepara_em_varios_processos(ctx, pasta):
     assert nomes(pasta) == {"subject", "rendu", "subject-ft_strcpy"}
     assert arvore(pasta / "subject-ft_strcpy") == meu
     assert minha.read_text() == "/* a minha resposta */\n"
-    eid, alvo = rendu.em_subject(pasta)
+    eid, alvo = respostas.em_subject(pasta)
     assert eid in ids and str(alvo) in arvore(pasta / "subject")["subject.txt"]
     gnl = ctx.by_id["exame/031-broken_gnl"]
     assert respostas.intacto(gnl, respostas.resposta(pasta, gnl))
@@ -361,7 +361,7 @@ def test_um_corte_em_qualquer_ponto_nao_perde_nada(ctx, tmp_path, inicial):
     cortes = 0
     for corte in range(200):
         pasta = tmp_path / f"corte-{corte}"
-        rendu.prepara(ctx, pasta, a)
+        respostas.prepara(ctx, pasta, a)
         (pasta / "subject" / "main.c").write_text("/* os meus testes */\n")
         meu = arvore(pasta / "subject")
         respostas.resposta(pasta, a).write_text("/* meu */\n")
@@ -378,7 +378,7 @@ def test_um_corte_em_qualquer_ponto_nao_perde_nada(ctx, tmp_path, inicial):
 
             sys.addaudithook(espia)
             try:
-                rendu.prepara(ctx, pasta, b)
+                respostas.prepara(ctx, pasta, b)
             finally:
                 os._exit(0)
         fim = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
@@ -390,9 +390,9 @@ def test_um_corte_em_qualquer_ponto_nao_perde_nada(ctx, tmp_path, inicial):
 
         assert len(onde_esta()) == 1, f"perdeu-se no corte {corte}"
         #: And the next time it opens as if nothing had happened.
-        rendu.prepara(ctx, pasta, b)
+        respostas.prepara(ctx, pasta, b)
         assert onde_esta() == ["subject-ft_strcpy"], corte
-        assert rendu.preparado(pasta, b)
+        assert respostas.preparado(pasta, b)
         assert respostas.resposta(pasta, a).read_text() == "/* meu */\n"
         if inicial:
             assert respostas.intacto(b, respostas.resposta(pasta, b))
@@ -413,7 +413,7 @@ def test_o_ficheiro_inicial_nunca_vai_por_cima(ctx, pasta, monkeypatch):
         liga(de, para)
 
     monkeypatch.setattr(os, "link", grava_antes)
-    rendu.prepara(ctx, pasta, gnl)
+    respostas.prepara(ctx, pasta, gnl)
     assert alvo.read_text() == "/* meu */\n"
     assert not respostas.intacto(gnl, alvo)
     assert nomes(alvo.parent) == {"broken_gnl.c"}
@@ -436,7 +436,7 @@ def test_disco_cheio_nao_fecha_a_aplicacao(ctx, pasta, monkeypatch, capsys):
     sessao.nivel = 1
     sessao.guarda()
     assert copia.read_text() == boa
-    rendu.prepara(ctx, pasta, a)
+    respostas.prepara(ctx, pasta, a)
     antes = arvore(pasta)
 
     #: The folder. What was there stays, and the menu says what happened.
@@ -444,7 +444,7 @@ def test_disco_cheio_nao_fecha_a_aplicacao(ctx, pasta, monkeypatch, capsys):
         with pytest.raises(OSError):
             sessao.guarda()
         with pytest.raises(OSError) as erro:
-            rendu.prepara(ctx, pasta, b)
+            respostas.prepara(ctx, pasta, b)
         vistos = desenha(ctx, screens.Exercise(b), ["", "n"])
     assert arvore(pasta) == antes and nomes(pasta) == {
         "subject", "rendu", ".sessao.json"}
@@ -472,9 +472,9 @@ def test_disco_cheio_nao_fecha_a_aplicacao(ctx, pasta, monkeypatch, capsys):
     with capsys.disabled(), contextlib.redirect_stdout(io.StringIO()) as disse:
         assert corre(ctx) == 0
     assert disse.getvalue().count("Could not use") == 1
-    assert rendu.em_subject(pasta)[0] != a.id
+    assert respostas.em_subject(pasta)[0] != a.id
     assert json.loads((pasta / ".sessao.json").read_text())["actual"] \
-        == rendu.em_subject(pasta)[0]
+        == respostas.em_subject(pasta)[0]
 
     #: The database. The verdict is worth the same, and it says it is not kept.
     for e, codigo in ((a, a.solution), (b, "int errado;\n")):

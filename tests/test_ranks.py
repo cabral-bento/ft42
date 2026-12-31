@@ -187,7 +187,7 @@ def test_drill_do_rank_04_diz_o_comando_de_python(abre_ctx, drill, casa, lang,
     assert ("--dir" in comando) == (nome != "ft42-rendu")
 
     codigo, saiu = drill(ctx, *shlex.split(comando)[2:], "--status")
-    assert codigo == 0 and rendu.em_subject(onde)[0].startswith("python/")
+    assert codigo == 0 and respostas.em_subject(onde)[0].startswith("python/")
     assert MARCA[lang] not in " ".join(saiu)
 
 
@@ -207,7 +207,7 @@ def test_drill_do_rank_06_nao_comeca_sessao(abre_ctx, drill, casa, lang):
     ctx = abre_ctx(lang)
     drill(ctx, "--rank", "02", "--status")
     sessao = casa / "ft42-rendu" / ".sessao.json"
-    antes = sessao.read_text(), rendu.em_subject(ctx.pasta)
+    antes = sessao.read_text(), respostas.em_subject(ctx.pasta)
     for args, sai in (([], 1), (["--status"], 1), (["--exam"], 1),
                       (["--grade"], 2)):
         codigo, saiu = drill(ctx, "--rank", "6", *args)
@@ -215,7 +215,7 @@ def test_drill_do_rank_06_nao_comeca_sessao(abre_ctx, drill, casa, lang):
         assert codigo == sai, args
         assert ranks.aviso(ranks.do("06"), lang).split("\n")[0] in texto
         assert SO_ISTO[lang] in texto and "rendu>" not in texto
-        assert (sessao.read_text(), rendu.em_subject(ctx.pasta)) == antes
+        assert (sessao.read_text(), respostas.em_subject(ctx.pasta)) == antes
     #: No dead end: the command it gives opens the exercise.
     comando = next(l.strip() for l in saiu if l.startswith("    ft42"))
     assert comando == f"ft42 shell {MINI}" and MINI in ctx.by_id
@@ -234,7 +234,7 @@ def test_uma_sessao_do_rank_06_continua(abre_ctx, drill, casa, monkeypatch):
     assert codigo == 0
     assert "ainda não prepara este exame" in " ".join(" ".join(saiu).split())
     assert any("mini_serv.c" in l for l in saiu)
-    assert rendu.em_subject(pasta)[0] == MINI
+    assert respostas.em_subject(pasta)[0] == MINI
 
 
 # ===========================================================================
@@ -397,7 +397,7 @@ def test_exam_do_rank_04_abre_o_ecra(casa, lang):
         assert "Python" in opcoes(s.vt)["1"]
         assert not (casa / "ft42-rendu").exists()
         s.linha("")
-        assert rendu.em_subject(casa / "ft42-rendu")[0] == "python/136"
+        assert respostas.em_subject(casa / "ft42-rendu")[0] == "python/136"
         s.linha("q")
         assert s.fecha() == 0
     assert not (casa / "ft42-rendu" / ".sessao.json").exists()
