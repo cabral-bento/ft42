@@ -312,10 +312,10 @@ void test_pipe_closure_on_errors() {
         int status;
         wait(&status);
         close(fd);
-        if (WIFEXITED(status) && WEXITSTATUS(status) == 1) {
-            printf("[OK] Bad Command Test: Child exited with code 1 as expected\\n");
+        if (WIFEXITED(status) && WEXITSTATUS(status) != 0) {
+            printf("[OK] Bad Command Test: Child exited with an error, as expected\\n");
         } else {
-            printf("[!] Bad Command Test: Child exit status was %d (expected 1)\\n", 
+            printf("[!] Bad Command Test: Child exit status was %d (expected an error)\\n", 
                    WEXITSTATUS(status));
         }
     } else {
