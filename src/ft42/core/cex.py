@@ -38,6 +38,7 @@ from .attribution import (Attributor, findings_from_memory_output,
 from .chamada import nome_de_ficheiro
 from .corretor import (Dito, acabou_mal, corre_casos, mal_configurado,
                        nao_avaliada, porque_parou, primeira_diferenca)
+from .ferramentas import comando
 from .idioma import L
 from .shellex import wipe
 from .verdict import Fault, Finding, Report, Severity, comparacao
@@ -392,6 +393,11 @@ def external_symbols(objeto: Path) -> list[str]:
 
 _LEAK = re.compile(r"^\s*(?:Direct|Indirect) leak of ", re.MULTILINE)
 
+#: The last line of a report of leaks, with what all of them add up to.
+_BLOCKS_LEFT = re.compile(
+    r"^SUMMARY: AddressSanitizer: \d+ byte\(s\) leaked in (\d+) allocation",
+    re.MULTILINE)
+
 
 @lru_cache(maxsize=1)
 def leaks_work() -> bool:
@@ -539,6 +545,11 @@ def _say_status(report: Report, got: int, expected: int) -> None:
     )
 
 
+def _say_no_sanitizer(report: Report) -> None:
+    report.leave_out("memory", compilado.memoria_por_ver()[0],
+                     compilado.sem_sanitizer(), f"`{comando(['sanitizer'])}`")
+
+
 class CRunner:
     """Evaluates a student's `.c`, or the files the exercise asks for."""
 
@@ -616,6 +627,8 @@ class CRunner:
             self._check_symbols(folders, report)
             if report.ok:
                 self._check_memory(files, folders, report)
+            if report.ok:
+                self._check_left(folders, report)
             report.findings[before:] = [
                 self._name_main(f) for f in report.findings[before:]]
             if self.exercise.norm and report.ok:
@@ -883,6 +896,7 @@ class CRunner:
         expectation, always the difference against a reference in the same environment.
         """
         if not runner.sanitizer_works():
+            _say_no_sanitizer(report)
             return
         do_aluno = self._memory_findings(files, folders, "asan-usr")
         if not do_aluno:
@@ -968,6 +982,88 @@ class CRunner:
             ))
             return
 
+    def _check_left(self, folders: _Folders, report: Report) -> None:
+        """What a pass did not prove about the memory: that it was seen, and
+        that the answer frees as much as the reference, where that is no failure.
+
+        Only where the statement allows `free`: without it, nobody could. What
+        the exercise's `main` never frees is left by both, so the blocks are
+        counted, and not the bytes, that each answer chooses.
+        """
+        if any(u.phase == "memory" for u in report.unchecked):
+            return
+        unseen, by_hand = compilado.memoria_por_ver()
+        if not self._sanitized_built(folders, "asan-usr"):
+            report.leave_out("memory", unseen, L(
+                "o programa com o sanitizer não ficou pronto",
+                "the program with the sanitizer was not built",
+                "le programme avec le sanitizer n'a pas été construit"),
+                by_hand)
+            return
+        asks = self.exercise.leaks_fail
+        if not asks and "free" not in (self.exercise.allowed or ()):
+            return
+        leaks = L("fugas", "leaks", "fuites")
+        if not leaks_work():
+            report.leave_out("memory", leaks, L(
+                "o sanitizer desta máquina não vê fugas",
+                "the sanitizer of this machine does not see leaks",
+                "le sanitizer de cette machine ne voit pas les fuites"),
+                by_hand)
+            return
+        if asks:
+            return
+        answer = reference = self._blocks_left(folders, "asan-usr")
+        if any(answer):
+            if not self._sanitized_built(folders, "asan-ref"):
+                self._memory_findings(self.reference, folders, "asan-ref")
+            reference = self._blocks_left(folders, "asan-ref")
+        for got, expected in zip(answer, reference):
+            if got is None or expected is None or got <= expected:
+                continue
+            report.leave_out("memory", L(
+                f"blocos do `malloc` por libertar no fim: {got} com a tua "
+                f"resposta, {expected} com a referência",
+                f"`malloc` blocks not freed at the end: {got} with your "
+                f"answer, {expected} with the reference",
+                f"blocs de `malloc` non libérés à la fin : {got} avec ta "
+                f"réponse, {expected} avec la référence"),
+                L("neste exercício não conta como erro",
+                  "in this exercise it does not count as an error",
+                  "dans cet exercice, cela ne compte pas comme une erreur"),
+                L("vê se falta um `free`", "check whether a `free` is missing",
+                  "regarde s'il manque un `free`"))
+            return
+        if None in (*answer, *reference):
+            report.leave_out("memory", leaks, L(
+                "a procura não terminou", "the search did not finish",
+                "la recherche n'a pas terminé"), by_hand)
+
+    def _blocks_left(self, folders: _Folders, pasta: str) -> list[int | None]:
+        """For each case, the blocks lost at the end; `None` if nobody saw the
+        end. A run of its own: the search changes the exit code, and that of
+        the children the program waits for."""
+        if not self._sanitized_built(folders, pasta):
+            return [None] * len(self.exercise.cases)
+        left: list[int | None] = []
+        for case in self.exercise.cases:
+            program = self._memory_folder(folders, pasta, case.build) / PROGRAM
+            result = self._sanitized(
+                self._place(program, case, folders.case), case, 1)
+            left.append(None if result.timed_out else sum(
+                int(n) for n in _BLOCKS_LEFT.findall(result.stderr)))
+        return left
+
+    @staticmethod
+    def _memory_folder(folders: _Folders, pasta: str,
+                       build: tuple[bool, int]) -> Path:
+        hidden, size = build
+        return folders(pasta + "-hidden" * hidden, size)
+
+    def _sanitized_built(self, folders: _Folders, pasta: str) -> bool:
+        return all((self._memory_folder(folders, pasta, b) / PROGRAM).exists()
+                   for b in self.exercise.builds)
+
     def _memory_findings(
         self, files: dict[str, str], folders: _Folders, pasta: str
     ) -> list[Finding]:
@@ -986,9 +1082,8 @@ class CRunner:
         encontrados: list[Finding] = []
         vistos: set[str] = set()
         for build in sorted(self.exercise.builds):
-            hidden, size = build
             self._memory_with(
-                files, folders, folders(pasta + "-hidden" * hidden, size),
+                files, folders, self._memory_folder(folders, pasta, build),
                 build, encontrados, vistos)
         return encontrados
 

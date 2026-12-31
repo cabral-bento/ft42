@@ -65,6 +65,21 @@ def nao_terminou() -> Finding:
               "Cela ne compte pas contre toi. Corrige à nouveau."))
 
 
+def memoria_por_ver() -> tuple[str, str]:
+    """What an answer whose memory nobody saw has to say, and how to see it."""
+    return (L("fugas e acessos inválidos", "leaks and invalid accesses",
+              "fuites et accès invalides"),
+            L("corre-o com `valgrind --leak-check=full`",
+              "run it with `valgrind --leak-check=full`",
+              "lance-le avec `valgrind --leak-check=full`"))
+
+
+def sem_sanitizer() -> str:
+    return L("o sanitizer não corre nesta máquina",
+             "the sanitizer does not run on this machine",
+             "le sanitizer ne tourne pas sur cette machine")
+
+
 def falta_um_pedido(faltam: list[str], pedidos: tuple[str, ...]) -> Finding:
     nomes = _nomes(faltam)
     return Finding(

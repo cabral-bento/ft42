@@ -558,6 +558,14 @@ def test_nao_compilar_com_sanitizer_nao_acusa_ninguem(pack, monkeypatch):
         "int\tft_strlen(char *s){int i;i=0;while(s[i])i++;return (i);}"
     )
     assert report.ok
+    #: And a pass does not hide that nobody saw the memory.
+    [falta] = report.unchecked
+    assert "sanitizer não corre nesta máquina" in falta.why and falta.fix
+
+    monkeypatch.setattr(cex.runner, "sanitizer_works", lambda: True)
+    report = CRunner(strlen).check(strlen.solution)
+    assert report.ok
+    assert ["não ficou pronto" in u.why for u in report.unchecked] == [True]
     assert chamadas["n"] >= 1, "a passagem do sanitizer nem foi tentada"
 
 

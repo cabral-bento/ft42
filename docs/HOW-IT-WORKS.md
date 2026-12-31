@@ -114,6 +114,11 @@ terminator only trips in the `printf` of the exercise's `main.c`. That file is
 proven, because the reference runs through it, in the same case, without an error.
 Projects have no such proof, and there an error in the harness blames nobody.
 
+A pass also says what it did not prove. Where a leak is no failure but the
+statement allows `free`, as in `ft_list_remove_if`, the blocks left at the end
+are counted against the reference's, and leaving more shows up under "not
+checked". So does a machine without `libasan`, where nobody saw the memory.
+
 ## The ladder: from knowing nothing to knowing a lot
 
 `packs/curriculum.toml` has **87 concepts** across six levels, from "what is a
