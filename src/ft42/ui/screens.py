@@ -1495,7 +1495,7 @@ class Exercise(nav.Base):
     def _numero(self, ctx, action) -> nav.Step:
         """A number: one of the several files, or a screen with no list."""
         if not self.whole_file:
-            return nav.STAY
+            return nav.stay(correcao.engano(self.exercise, str(action)))
         if not (respostas.tem_varios(self.exercise) and isinstance(action, int)
                 and _nome_do_editor() is not None):
             return self._nao_e_aqui()
@@ -1807,17 +1807,20 @@ class Exercise(nav.Base):
         return _junta(_junta(passo, de_fora), onde)
 
     def _submit(self, ctx, answer: Resposta) -> nav.Step:
+        if dito := correcao.engano(self.exercise, answer):
+            return nav.stay(dito)
         elapsed = time.monotonic() - self.started
         print("  " + ctx.palette.grey(L("a corrigir…", "grading…",
                                         "correction en cours…")), flush=True)
         try:
             self.report, gravado, igual = correcao.corrige(
                 ctx, self.exercise, answer, elapsed, self.no_exame)
-        except OSError as erro:
-            motivo = erro.strerror or erro
-            return _ao_topo(L(f"Não consegui corrigir: {motivo}.",
-                              f"Could not grade it: {motivo}.",
-                              f"Impossible de corriger : {motivo}."))
+        except (OSError, correcao.Parada) as erro:
+            #: What the card says failed was another answer.
+            self.report = None
+            return _ao_topo(correcao.nao_corrigi(erro)
+                            if isinstance(erro, OSError)
+                            else correcao.parou())
         self.started = time.monotonic()
         aviso = ("" if gravado
                  else correcao.nao_gravou(_curto(ctx.progress.path)))
@@ -1841,10 +1844,7 @@ class Exercise(nav.Base):
                 or not correcao.orienta(ctx, self.exercise).reveals_solution:
             return ""
         self.revealed = True
-        pista = LETRAS[Act.HINT]
-        return L(f"Já podes ver a solução: **{pista}**.",
-                 f"You can see the solution now: **{pista}**.",
-                 f"Tu peux maintenant voir la solution : **{pista}**.")
+        return correcao.ja_podes_ver(f"**{LETRAS[Act.HINT]}**")
 
     def _avanca(self, ctx, elapsed: float) -> nav.Step:
         """Got it right: moves to the next one, which says so on top.
