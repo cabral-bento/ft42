@@ -14,19 +14,15 @@ and make; the last one is written by hand, and says why a copy may pass.
 
 from __future__ import annotations
 
-import multiprocessing
-import os
 import platform
 import re
 import sys
-import tempfile
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "src"))
+#: It also puts `src/` where the imports of ft42 find it.
+import saida_copiada
+
 TABELA = Path(__file__).with_suffix(".tsv")
-CABECA = "exercise\tpart\tcopied output\twhy it may pass"
 
 #: It runs before `main`, with its arguments, and ends the program: the same
 #: copy serves an exercise that asks for a program and one that asks for a
@@ -154,49 +150,14 @@ def passa(eid: str) -> tuple[str, str, str]:
     return eid, "refused", f"{achado.title}: {achado.why}"
 
 
-def le() -> dict[str, list[str]]:
-    if not TABELA.exists():
-        return {}
-    return {c[0]: c for c in (linha.split("\t") for linha in TABELA.read_text(
-        encoding="utf-8").splitlines())}
-
-
 def main(prefixos: list[str]) -> int:
-    from ft42.core import jail, ordem
-
-    if not jail.available().is_real or platform.machine() != "x86_64":
-        print("FAILED: nothing ran, it needs isolation with bwrap and x86-64",
-              file=sys.stderr)
+    if platform.machine() != "x86_64":
+        print("FAILED: nothing ran, it needs x86-64", file=sys.stderr)
         return 1
-    base = {i for tema in ordem.le(RAIZ / "src/ft42/packs", "exame").temas
-            for i in tema.base}
-    ids = [i for i in _exercicios() if not prefixos or i.startswith(tuple(prefixos))]
-    antes, linhas, sem_razao = le(), [CABECA], 0
-    with ProcessPoolExecutor(2, multiprocessing.get_context("spawn")) as pool:
-        for eid, estado, detalhe in pool.map(passa, ids):
-            razao = antes.get(eid, [""] * 4)[3] if estado == "passes" else ""
-            sem_razao += estado == "passes" and not razao
-            parte = "base" if eid in base else "rest"
-            linhas.append(f"{eid}\t{parte}\t{estado}\t{razao}")
-            if prefixos:
-                print(linhas[-1], detalhe, sep="\t", flush=True)
     #: `exame/017-...` is of rank 01.
-    grupos: dict[tuple[str, str], list[list[str]]] = {}
-    for linha in linhas[1:]:
-        c = linha.split("\t")
-        grupos.setdefault((c[0][6:8], c[1]), []).append(c)
-    for (rank, parte), estes in sorted(grupos.items()):
-        passam = [c for c in estes if c[2] == "passes"]
-        print(f"rank {rank}, {parte}: {len(estes)} exercises, a copy passes in "
-              f"{len(passam)}, {sum(not c[3] for c in passam)} of them "
-              "without a reason")
-    if not prefixos:
-        TABELA.write_text("\n".join(linhas) + "\n", encoding="utf-8")
-    return int(sem_razao > 0)
+    return saida_copiada.mede(prefixos, TABELA, ("exame",), list(_exercicios()),
+                              passa, lambda eid: f"rank {eid[6:8]},")
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory(prefix="ft42-copia-") as casa:
-        #: Before the first import of ft42, which reads them once.
-        os.environ.update(HOME=casa, FT42_DIR=os.path.join(casa, ".ft42"))
-        sys.exit(main(sys.argv[1:]))
+    saida_copiada.arranca(main)

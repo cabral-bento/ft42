@@ -19,7 +19,7 @@ import pytest
 
 from ft42 import app, prova, rendu, respostas
 from ft42.cli import build_parser
-from ft42.ui import nav, screens
+from ft42.ui import keys, nav, screens
 from ft42.ui.keys import LETRAS, Act
 from terminal24 import RAIZ, desenha, ft42
 from test_cartao import CERTO, ERRADO, abre_ctx, casa  # noqa: F401
@@ -164,6 +164,12 @@ def test_as_palavras_do_examshell(abre_ctx):  # noqa: F811
     assert "You skipped" in texto(saltou)
     assert ctx.progress.stats("exame/020-first_word").attempts == 2
     assert actual(ctx) == respostas.em_subject(ctx.pasta)[0]
+
+
+def test_as_palavras_do_examshell_nas_tres_linguas():
+    assert {"subject", "enunciado", "sujet"} <= set(keys.ENUNCIADO)
+    assert {"next", "seguinte", "suivant"} <= set(keys.SALTA)
+    assert {"quit", "exit", "sair", "quitter"} <= set(keys.SAI)
 
 
 def test_ao_acaso_continua_ao_acaso(abre_ctx, monkeypatch):  # noqa: F811

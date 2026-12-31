@@ -181,48 +181,70 @@ def passa(eid: str) -> tuple[str, str, str]:
     return eid, "refused", f"{achado.title}: {achado.why}"
 
 
-def le() -> dict[str, list[str]]:
-    if not TABELA.exists():
+def le(tabela: Path = TABELA) -> dict[str, list[str]]:
+    if not tabela.exists():
         return {}
-    return {c[0]: c for c in (linha.split("\t") for linha in TABELA.read_text(
-        encoding="utf-8").splitlines() if not linha.startswith("#"))}
+    return {c[0]: c for c in (linha.split("\t") for linha in
+                              tabela.read_text(encoding="utf-8").splitlines())}
 
 
-def main(prefixos: list[str]) -> int:
-    from ft42.core import jail, ordem
+def base(*trilhos: str) -> set[str]:
+    """The essential exercises of these tracks."""
+    from ft42.core import ordem
+
+    return {i for trilho in trilhos
+            for tema in ordem.le(RAIZ / "src/ft42/packs", trilho).temas
+            for i in tema.base}
+
+
+def mede(prefixos: list[str], tabela: Path, trilhos: tuple[str, ...],
+         ids: list[str], passa, grupo=lambda eid: "",
+         so_base: bool = False) -> int:
+    """Tries the copy on each exercise, with `passa`, and says how many passed.
+
+    Without prefixes it writes the table. 1 if one passes and nobody wrote why;
+    with `so_base`, if an essential one does.
+    """
+    from ft42.core import jail
 
     if not jail.available().is_real:
         print("FAILED: nothing ran, isolation with bwrap is missing here",
               file=sys.stderr)
         return 1
-    packs = RAIZ / "src/ft42/packs"
-    base = {i for trilho in ("shell", "make")
-            for tema in ordem.le(packs, trilho).temas for i in tema.base}
-    ids = [i for i in _exercicios()
-           if not prefixos or i.startswith(tuple(prefixos))]
-    antes, linhas = le(), [CABECA]
-    abertos = []
+    essenciais, antes = base(*trilhos), le(tabela)
+    ids = [i for i in ids if not prefixos or i.startswith(tuple(prefixos))]
+    linhas: list[list[str]] = []
     with ProcessPoolExecutor(2, multiprocessing.get_context("spawn")) as pool:
         for eid, estado, detalhe in pool.map(passa, ids):
-            parte = "base" if eid in base else "rest"
-            razao = antes.get(eid, [""] * 4)[3] if estado == "passes" else ""
-            linhas.append(f"{eid}\t{parte}\t{estado}\t{razao}")
-            if estado == "passes":
-                abertos.append((parte, bool(razao)))
+            linhas.append([
+                eid, "base" if eid in essenciais else "rest", estado,
+                antes.get(eid, [""] * 4)[3] if estado == "passes" else ""])
             if prefixos:
-                print(f"{linhas[-1]}\n{detalhe}\n")
-    for parte in ("base", "rest"):
-        todos = sum(linha.split("\t")[1] == parte for linha in linhas[1:])
-        print(f"{parte}: {todos} exercises, a copy passes in "
-              f"{sum(p == parte for p, _ in abertos)}, "
-              f"{abertos.count((parte, False))} of them without a reason")
+                print("\t".join(linhas[-1]), detalhe, sep="\n", flush=True)
+    for qual in sorted({(grupo(c[0]), c[1]) for c in linhas}):
+        estes = [c for c in linhas if (grupo(c[0]), c[1]) == qual]
+        passam = [c for c in estes if c[2] == "passes"]
+        print(f"{' '.join(filter(None, qual))}: {len(estes)} exercises, a copy "
+              f"passes in {len(passam)}, {sum(not c[3] for c in passam)} of "
+              "them without a reason")
     if not prefixos:
-        TABELA.write_text("\n".join(linhas) + "\n", encoding="utf-8")
-    return int(("base", False) in abertos)
+        tabela.write_text("\n".join([CABECA, *map("\t".join, linhas)]) + "\n",
+                          encoding="utf-8")
+    return int(any(c[2] == "passes" and not c[3]
+                   and (c[1] == "base" or not so_base) for c in linhas))
 
 
-if __name__ == "__main__":
+def arranca(main) -> None:
     with tempfile.TemporaryDirectory(prefix="ft42-copia-") as casa:
         #: Before the first import of ft42, which reads them once.
         os.environ.update(HOME=casa, FT42_DIR=os.path.join(casa, ".ft42"))
         sys.exit(main(sys.argv[1:]))
+
+
+def main(prefixos: list[str]) -> int:
+    return mede(prefixos, TABELA, ("shell", "make"), list(_exercicios()), passa,
+                so_base=True)
+
+
+if __name__ == "__main__":
+    arranca(main)

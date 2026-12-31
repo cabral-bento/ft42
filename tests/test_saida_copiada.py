@@ -18,7 +18,7 @@ sys.path[:0] = [str(RAIZ / "src"), str(RAIZ / "tools")]
 
 import saida_copiada  # noqa: E402
 
-from ft42.core import ordem, traducao  # noqa: E402
+from ft42.core import traducao  # noqa: E402
 from ft42.core.makeex import MakeRunner  # noqa: E402
 from ft42.core.makepack import load_make_pack  # noqa: E402
 from ft42.core.shellex import ShellRunner  # noqa: E402
@@ -173,9 +173,7 @@ def test_a_tabela_tem_todos_e_cada_excecao_diz_porque():
     linhas = saida_copiada.le()
     linhas.pop("exercise")
     assert list(linhas) == list(TUDO)
-    base = {i for t in ("shell", "make")
-            for tema in ordem.le(RAIZ / "src/ft42/packs", t).temas
-            for i in tema.base}
+    base = saida_copiada.base("shell", "make")
     assert {i for i, linha in linhas.items() if linha[1] == "base"} == base
     abertos = [linha for i, linha in linhas.items()
                if i in base and linha[2] == "passes"]
@@ -207,3 +205,14 @@ def test_quando_os_comandos_a_vista_chumbam_o_enunciado_diz_o(ident):
     for lingua in ("pt", "en"):
         assert re.search("`@(`|echo)",
                          traducao.localiza(exercicio, lingua).statement), lingua
+
+
+def test_so_o_espaco_no_fim_da_linha_e_que_nao_conta():
+    """In any line, and an empty line is not a space."""
+    certa = TUDO["make/082"].solution
+    linha = '"OBJS = $(OBJS)"'
+    assert certa.count(linha) == 1
+    assert _corrige("make/082",
+                    certa.replace(linha, '"OBJS = $(OBJS)  "')).resolvido
+    assert _corrige("make/082", certa.replace(
+        linha, linha + "\n\t@echo")).student_failures
