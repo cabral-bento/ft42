@@ -646,7 +646,7 @@ statement = """
 - `uso: ./servico.sh {start|stop}` no stderr e sai com 1 para qualquer outra
   coisa
 
-**Corre-o com `start`.**
+Com `start` e `stop` sai com 0. **Corre-o com `start`.**
 """
 solution = """cat > servico.sh <<'FIM'
 #!/bin/bash
@@ -679,8 +679,8 @@ ecrã.
 name = "start"
 compare = ["stdout", "status", "tree"]
 verifica = [
-  "bash ./servico.sh stop",
-  "bash ./servico.sh start",
+  "bash ./servico.sh stop && echo bem",
+  "bash ./servico.sh start && echo bem",
   "bash ./servico.sh outra 2>&1",
   "bash ./servico.sh pausa 2>/dev/null",
   "bash ./servico.sh 2>/dev/null || echo falhou",
@@ -1322,7 +1322,7 @@ e:**
   receber exatamente dois;
 - imprima `./copiar.sh: <origem> nao existe` no stderr e saia com 1 se a origem
   não existir;
-- copie e imprima `copiado` se estiver tudo bem.
+- copie, imprima `copiado` e saia com 0 se estiver tudo bem.
 
 A pasta tem `a.txt`. **Corre-o com `a.txt b.txt`.**
 """
@@ -1370,7 +1370,7 @@ verifica = [
   "bash ./copiar.sh 2>&1",
   "bash ./copiar.sh a.txt b.txt c.txt 2>/dev/null",
   "bash ./copiar.sh nao-ha.txt x.txt 2>&1",
-  "echo sol > 'c d'; bash ./copiar.sh 'c d' e; cat e",
+  "echo sol > 'c d'; bash ./copiar.sh 'c d' e && cat e",
 ]
 
 [[exercise]]

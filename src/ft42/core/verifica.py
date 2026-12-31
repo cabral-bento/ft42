@@ -3,7 +3,7 @@
 A script that only prints the right words passes when only its output is looked
 at. A `verifica` command runs the script of the student and the one of the
 reference with other arguments, and compares what the two write and their exit
-codes.
+codes, where they matter (`_igual`).
 
 Each command has a box of its own, new, after the one of the answer is gone:
 the text is ft42's, and nothing the answer changed (an alias, a function, the
@@ -468,11 +468,17 @@ def _resultado(code: int, out: str, err: str, como: str) -> runner.Result:
 
 
 def _igual(quer: Visto, veio: Visto) -> bool:
-    """What it writes and its exit code. The errors are not compared: `line 3:`
-    depends on where each one wrote the command."""
-    return ((quer.result.stdout, quer.result.status, quer.result.signal_name)
-            == (veio.result.stdout, veio.result.status,
-                veio.result.signal_name))
+    """What it writes, and its exit code where it says something: the reference
+    ends with an error, or writes nothing, or only the answer complains. In the
+    others, a right script may end with a test that is false.
+
+    The errors are not compared: `line 3:` depends on where each one wrote the
+    command."""
+    a, b = quer.result, veio.result
+    if (a.stdout, a.signal_name) != (b.stdout, b.signal_name):
+        return False
+    conta = a.status or not a.stdout or (b.stderr and not a.stderr)
+    return a.status == b.status or not conta
 
 
 def compara(label: str, quer: Sequence[Visto], veio: Sequence[Visto],

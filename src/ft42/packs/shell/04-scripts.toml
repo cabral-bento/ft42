@@ -409,7 +409,8 @@ statement = """
    <ficheiro>` na **saída de erro** e sai com código `1`;
 2. se o ficheiro indicado não existir, imprime `erro: <nome> nao existe` na saída
    de erro e sai com código `2`;
-3. caso contrário, imprime `<nome>: N linhas`, onde N é o número de linhas.
+3. caso contrário, imprime `<nome>: N linhas`, onde N é o número de linhas, e sai
+   com código `0`.
 
 O teu código será corrido três vezes: sem argumentos, com `nada.txt` (que não
 existe), e com `dados.txt` (que existe e tem 4 linhas).
@@ -466,3 +467,8 @@ Dois extras que vale a pena adotar daqui para a frente:
 [[exercise.case]]
 setup = """printf 'a\\nb\\nc\\nd\\n' > dados.txt"""
 compare = ["stdout", "stderr", "status"]
+verifica = [
+  "printf 'x\\ny\\n' > 'c d'; bash ./estatistica.sh 'c d' && echo bem",
+  "bash ./estatistica.sh nada.txt 2>/dev/null",
+  "bash ./estatistica.sh dados.txt dados.txt 2>/dev/null",
+]

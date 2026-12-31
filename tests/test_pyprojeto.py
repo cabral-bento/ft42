@@ -15,7 +15,7 @@ import pytest
 
 from ft42.core import jail, pyprojeto, runner
 from ft42.core.project import evaluate, load_subjects
-from ft42.core.verdict import Fault, Report, Severity
+from ft42.core.verdict import Fault, Report, Severity, agrupa
 
 #: A correct Growing Code 3.0 solution, written from the subject.
 CERTA = {
@@ -158,7 +158,7 @@ def test_o_mesmo_erro_em_dois_exemplos_aparece_uma_vez(tmp_path, capsys):
     titulos = _titulos_no_ecra(capsys, raiz)
     assert len(titulos) == 2, titulos
     assert "NameError: name 'idade' is not defined" in titulos[0]
-    assert titulos[1].startswith("The same in 1 more: ex4: `ft_plant_age(")
+    assert titulos[1] == "The same in 1 more."  # its name is already there
 
 
 def test_dois_exemplos_que_rebentam_em_linhas_diferentes_sao_dois(tmp_path,
@@ -171,6 +171,18 @@ def test_dois_exemplos_que_rebentam_em_linhas_diferentes_sao_dois(tmp_path,
     '''})
     titulos = _titulos_no_ecra(capsys, raiz)
     assert len(titulos) == 2 and all("NameError" in t for t in titulos), titulos
+
+
+def test_dois_modulos_que_faltam_sao_dois(tmp_path, contrato):
+    raiz = _projeto(tmp_path, {
+        c: f"import nao_ha_{n}\n" + textwrap.dedent(CERTA[c]).lstrip()
+        for n, c in enumerate(("ex0/ft_hello_garden.py",
+                               "ex4/ft_plant_age.py"))})
+    faltam = [(f.title, len(outros)) for f, outros in agrupa(
+        _avalia(raiz, contrato).findings) if f.fault is Fault.ENVIRONMENT]
+    #: The two examples of ex4 are one, and ex0 is another.
+    assert [n for _, n in faltam] == [0, 1], faltam
+    assert "nao_ha_0" in faltam[0][0] and "nao_ha_1" in faltam[1][0]
 
 
 def test_os_exercicios_por_fazer_sao_um_so_erro(tmp_path, capsys):

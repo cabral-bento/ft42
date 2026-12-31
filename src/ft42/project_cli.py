@@ -305,10 +305,16 @@ def _detalhe(ctx, finding, args, recuo: str) -> list[str]:
     return linhas
 
 
-def _o_mesmo(outros: list[str]) -> str:
-    """What else the same error hit: how many, and the first ones by name."""
-    n, mais = len(outros), len(outros) - 6
-    quais = ", ".join(torna_visivel(nome) for nome in outros[:6])
+def _o_mesmo(outros: list[str], ditos: tuple[str, ...]) -> str:
+    """What else the same error hit: how many, and the first ones by name. Two
+    examples of one function have the same name, and it is already in the title."""
+    n = len(outros)
+    nomes = [nome for nome in dict.fromkeys(outros) if nome not in ditos]
+    if not nomes:
+        return L(f"O mesmo em mais {n}.", f"The same in {n} more.",
+                 f"Pareil pour {n} {plural(n, 'autre', 'autres', 'fr')}.")
+    mais = len(nomes) - 6
+    quais = ", ".join(torna_visivel(nome) for nome in nomes[:6])
     if mais > 0:
         quais += L(f" e mais {mais}", f" and {mais} more", f" et {mais} de plus")
     return L(f"O mesmo em mais {n}: ", f"The same in {n} more: ",
@@ -331,7 +337,7 @@ def _achados(ctx, report, args) -> None:
         titulo = torna_visivel(finding.title)
         canvas.raw("  " + cor(palette.bold(f"{mark} {titulo}")))
         if outros:
-            for linha in reflow(_o_mesmo(outros), canvas.width, "    "):
+            for linha in reflow(_o_mesmo(outros, finding.names), canvas.width, "    "):
                 canvas.raw(linha)
         for linha in _detalhe(ctx, finding, args, "    "):
             canvas.raw(linha)

@@ -869,6 +869,8 @@ class ShellRunner:
                 try:
                     side = _run_side(self.exercise.solution, case, workdir,
                                      self.exercise.filename)
+                except RuntimeError:
+                    continue  # a broken case says so when its turn comes
                 finally:
                     wipe(workdir)
             if side.result.status:

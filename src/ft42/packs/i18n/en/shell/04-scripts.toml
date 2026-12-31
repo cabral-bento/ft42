@@ -250,7 +250,8 @@ Last exercise: put everything together in a script that behaves well.
    <ficheiro>` to **standard error** and exits with code `1`;
 2. if the given file does not exist, prints `erro: <nome> nao existe` to
    standard error and exits with code `2`;
-3. otherwise, prints `<nome>: N linhas`, where N is the number of lines.
+3. otherwise, prints `<nome>: N linhas`, where N is the number of lines, and exits
+   with code `0`.
 
 Your code will be run three times: with no arguments, with `nada.txt` (which
 does not exist), and with `dados.txt` (which exists and has 4 lines).

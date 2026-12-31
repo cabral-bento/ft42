@@ -344,7 +344,7 @@ statement = '''
 - `a parar` for `stop`
 - `uso: ./servico.sh {start|stop}` on stderr and exits with 1 for anything else
 
-**Run it with `start`.**'''
+With `start` and `stop` it exits with 0. **Run it with `start`.**'''
 hints = ['''The form is `case "$1" in pattern) commands ;; esac`.''', '''Each case ends in `;;` and the block closes with `esac`.''', '''`*)` is the case that catches everything else.''']
 explanation = '''
 `case` compares with **globs**, not exact text: `*.c)` matches any name ending in
@@ -728,7 +728,7 @@ statement = '''
   does not get exactly two;
 - prints `./copiar.sh: <origem> nao existe` on stderr and exits with 1 if the
   source does not exist;
-- copies and prints `copiado` if everything is fine.
+- copies, prints `copiado` and exits with 0 if everything is fine.
 
 The folder has `a.txt`. **Run it with `a.txt b.txt`.**'''
 hints = ['''Two guard `if`s before doing anything, each with `exit 1`.''', '''Error messages go to stderr with `>&2`.''', '''`$0` is the script's name, and it is what the usage message should use.''']

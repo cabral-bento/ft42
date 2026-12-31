@@ -262,7 +262,9 @@ passes says why, in the last column.
 
 In shell, the exit code only counts if the reference ends with an error in one of
 the cases, or if the answer complains on stderr. If it has to be one in
-particular, say which in the statement and give a case that ends with it.
+particular, say which in the statement and give a case that ends with it. In
+a `verifica`, that goes command by command, and one that writes nothing is judged
+by its code: `bash ./x.sh && echo ok` asks for a 0.
 
 ### A script judged by what it does
 

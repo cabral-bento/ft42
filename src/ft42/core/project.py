@@ -1231,6 +1231,27 @@ def check_clean(ctx: Context) -> bool | None:
     return True
 
 
+def _nao_compila(ctx: Context, nome: str, log: str) -> Finding:
+    vistos = set(re.findall(r"\w+", log))
+    return Finding(
+        severity=Severity.FAIL,
+        title=L(f"{nome}: o teste não compila contra o teu "
+                f"{ctx.subject.produces}",
+                f"{nome}: the test does not compile against your "
+                f"{ctx.subject.produces}"),
+        why=L("Normalmente é o protótipo no header a não bater com o "
+            "que o subject pede, ou a função não estar no arquivo.",
+            "Usually the prototype in the header does not match what the "
+            "subject asks for, or the function is not in the archive."),
+        fix=L(f"Confirma a assinatura de {nome} no {ctx.subject.header}.",
+            f"Check the signature of {nome} in {ctx.subject.header}."),
+        evidence=log[-900:],
+        #: `ft_printf_ptr` stops because `ft_printf` is not there.
+        names=tuple(p.name for p in ctx.subject.prototypes
+                        if p.name not in ctx.functions and p.name in vistos),
+    )
+
+
 def check_functions(ctx: Context) -> bool | None:
     """Phase 7: each function compared with its reference.
 
@@ -1322,18 +1343,7 @@ def check_functions(ctx: Context) -> bool | None:
             jaula=ctx.work,
         )
         if not compiled.ok:
-            ctx.report.add(Finding(
-                severity=Severity.FAIL,
-                title=L(f"{nome}: o teste não compila contra o teu libft.a",
-                    f"{nome}: the test does not compile against your libft.a"),
-                why=L("Normalmente é o protótipo no header a não bater com o "
-                    "que o subject pede, ou a função não estar no arquivo.",
-                    "Usually the prototype in the header does not match what the "
-                    "subject asks for, or the function is not in the archive."),
-                fix=L(f"Confirma a assinatura de {nome} no {ctx.subject.header}.",
-                    f"Check the signature of {nome} in {ctx.subject.header}."),
-                evidence=compiled.log[-900:],
-            ))
+            ctx.report.add(_nao_compila(ctx, nome, compiled.log))
             falhadas.append(nome)
             continue
 

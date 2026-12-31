@@ -297,12 +297,13 @@ def agrupa(findings: list[Finding]) -> list[tuple[Finding, list[str]]]:
     the same error when whoever made them wrote the same `error`, never because
     the texts look alike: when in doubt, both are shown.
     """
+    faltam = {n for f in findings if f.error == MISSING for n in f.names}
     grupos: list[tuple[Finding, list[str]]] = []
     for finding in findings:
+        if finding.error != MISSING and finding.names \
+                and faltam.issuperset(finding.names):
+            continue  # another one says that these do not exist
         for primeiro, outros in grupos:
-            if primeiro.error == MISSING and finding.names \
-                    and set(finding.names) <= set(primeiro.names):
-                break  # it was already said that these do not exist
             if finding.error and (
                     finding.severity, finding.fault, finding.error) == (
                     primeiro.severity, primeiro.fault, primeiro.error):

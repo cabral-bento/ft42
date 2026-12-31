@@ -604,7 +604,7 @@ name = "saída e erro no registo"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "rm -f registo.txt; bash ./registar.sh; cat registo.txt",
-  "bash ./registar.sh 2>&1",
+  "bash ./registar.sh 2>&1 | cat",
   "ft42-watch exec ./registar.sh",
 ]
 
@@ -915,8 +915,8 @@ uma mensagem de uso por erro. A distinção parece pedante e é o que permite
 name = "ajuda e trabalho"
 compare = ["stdout", "status", "tree"]
 verifica = [
-  "bash ./ferramenta.sh -h",
-  "bash ./ferramenta.sh --help",
+  "bash ./ferramenta.sh -h && echo bem",
+  "bash ./ferramenta.sh --help && echo bem",
   "bash ./ferramenta.sh",
 ]
 

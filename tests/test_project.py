@@ -2011,6 +2011,7 @@ def test_as_funcoes_que_faltam_sao_um_so_erro(capsys, tmp_path, libft, lingua,
     assert codigo == 1
     assert [linha.strip() for linha in out.splitlines()
             if "✘" in linha] == [titulo]
+    assert " 23" in " ".join(out.split())
     assert "ft_atoi" not in out  # the 11th on: with `-v`
     #: Whoever reads the findings by code still has all of them.
     report = evaluate(libft, load_subjects()["libft"], skip={"norm"})
@@ -2019,6 +2020,23 @@ def test_as_funcoes_que_faltam_sao_um_so_erro(capsys, tmp_path, libft, lingua,
     assert (report.passed_cases, report.total_cases) == (1, 34)
     _, tudo = _ecra(capsys, tmp_path, libft, lingua, "-v")
     assert "ft_atoi" in tudo
+
+
+@pytest.mark.parametrize("lingua, titulo", [
+    ("pt", "✘ Falta a função ft_printf"),
+    ("en", "✘ The ft_printf function is missing"),
+    ("fr", "✘ Il manque la fonction ft_printf"),
+])
+def test_uma_so_funcao_em_falta_diz_se_uma_vez(capsys, tmp_path, libft, lingua,
+                                               titulo):
+    """In English the prototype came first, by its title, and was said too."""
+    for nome in ("Makefile", "ft_strlen.c"):
+        texto = (libft / nome).read_text().replace("libft.a", "libftprintf.a")
+        (libft / nome).write_text(texto.replace("libft.h", "ft_printf.h"))
+    (libft / "libft.h").rename(libft / "ft_printf.h")
+    _, out = _ecra(capsys, tmp_path, libft, lingua, "--subject", "ft_printf")
+    ditos = [linha.strip() for linha in out.splitlines() if "✘" in linha]
+    assert [d for d in ditos if "ft_printf" in d] == [titulo], out
 
 
 def test_uma_funcao_que_existe_sem_prototipo_e_outro_erro(capsys, tmp_path,
