@@ -140,6 +140,52 @@ def test_a_saida_errada_e_apanhada_com_o_esperado(tmp_path, contrato):
     assert (report.passed_cases, report.total_cases) == (12, 13)
 
 
+def _titulos_no_ecra(capsys, raiz) -> list[str]:
+    from ft42.cli import main
+
+    assert main(["--no-color", "--lang", "en", "project", str(raiz),
+                 "--subject", "growing_code", "--skip", "lint"]) == 1
+    return [linha.strip() for linha in capsys.readouterr().out.splitlines()
+            if linha.startswith("  ✘") or "The same in" in linha]
+
+
+def test_o_mesmo_erro_em_dois_exemplos_aparece_uma_vez(tmp_path, capsys):
+    """The two examples of ex4 stop at the same line, for the same reason."""
+    raiz = _projeto(tmp_path, {"ex4/ft_plant_age.py": '''
+        def ft_plant_age():
+            print(idade)
+    '''})
+    titulos = _titulos_no_ecra(capsys, raiz)
+    assert len(titulos) == 2, titulos
+    assert "NameError: name 'idade' is not defined" in titulos[0]
+    assert titulos[1].startswith("The same in 1 more: ex4: `ft_plant_age(")
+
+
+def test_dois_exemplos_que_rebentam_em_linhas_diferentes_sao_dois(tmp_path,
+                                                                  capsys):
+    raiz = _projeto(tmp_path, {"ex4/ft_plant_age.py": '''
+        def ft_plant_age():
+            if int(input()) > 60:
+                print(idade)
+            print(idade)
+    '''})
+    titulos = _titulos_no_ecra(capsys, raiz)
+    assert len(titulos) == 2 and all("NameError" in t for t in titulos), titulos
+
+
+def test_os_exercicios_por_fazer_sao_um_so_erro(tmp_path, capsys):
+    """The one in another folder is not: what to do about it is different."""
+    raiz = _projeto(tmp_path, {
+        **{c: None for c in CERTA if not c.startswith("ex0")},
+        "ft_plot_area.py": CERTA["ex2/ft_plot_area.py"]})
+    titulos = _titulos_no_ecra(capsys, raiz)
+    assert [t for t in titulos if t.startswith("✘")] == [
+        "✘ ex1: ex1/ft_garden_name.py is missing",
+        "✘ ex2: ex2/ft_plot_area.py is missing"], titulos
+    assert any(t.startswith("The same in ") and "ex3/ft_harvest_total.py" in t
+               for t in titulos)
+
+
 def test_o_ficheiro_na_pasta_errada_diz_onde_esta(tmp_path, contrato):
     raiz = _projeto(tmp_path, {"ex3/ft_harvest_total.py": None,
                                "ft_harvest_total.py": CERTA[

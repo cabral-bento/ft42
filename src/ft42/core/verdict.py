@@ -68,6 +68,10 @@ class Fault(enum.Enum):
         }[self]
 
 
+#: The `error` of a finding whose `names` are what the student did not write.
+MISSING = "missing"
+
+
 @dataclass(frozen=True, slots=True)
 class Finding:
     """A finding. Immutable, so it can be aggregated without surprises."""
@@ -85,6 +89,11 @@ class Finding:
     line: int | None = None
     evidence: str = ""
     """Raw proof: compiler output, a diff, a stack trace."""
+    error: str = ""
+    """What went wrong, exactly, when the same error can hit several files,
+    functions or examples. Empty: this finding is never merged with another."""
+    names: tuple[str, ...] = ()
+    """Which of them it hit here."""
 
     def __post_init__(self) -> None:
         if not self.title:
@@ -279,6 +288,29 @@ class Report:
             self.findings,
             key=lambda f: (-f.severity, not f.fault.blames_student, f.title),
         )
+
+
+def agrupa(findings: list[Finding]) -> list[tuple[Finding, list[str]]]:
+    """Each different error once, with the names of what else it hit.
+
+    Only for showing: the counts and the verdict use all the findings. Two are
+    the same error when whoever made them wrote the same `error`, never because
+    the texts look alike: when in doubt, both are shown.
+    """
+    grupos: list[tuple[Finding, list[str]]] = []
+    for finding in findings:
+        for primeiro, outros in grupos:
+            if primeiro.error == MISSING and finding.names \
+                    and set(finding.names) <= set(primeiro.names):
+                break  # it was already said that these do not exist
+            if finding.error and (
+                    finding.severity, finding.fault, finding.error) == (
+                    primeiro.severity, primeiro.fault, primeiro.error):
+                outros += finding.names
+                break
+        else:
+            grupos.append((finding, []))
+    return grupos
 
 
 # ---------------------------------------------------------------------------

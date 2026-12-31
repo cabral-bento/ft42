@@ -48,7 +48,7 @@ from typing import NamedTuple
 
 from .gravar import NaoSeLe, le
 from .idioma import L
-from .verdict import NOT_ASKED, Fault, Finding, Report, Severity
+from .verdict import MISSING, NOT_ASKED, Fault, Finding, Report, Severity
 
 #: What is never handed in in a Python project.
 LIXO = ("__pycache__", "*.pyc", ".mypy_cache", ".pytest_cache", "*.egg-info",
@@ -350,6 +350,8 @@ def fase_entregaveis(ctx: Ctx) -> bool:
                  else L(f"Cria-o em {exercicio.pasta or 'raiz'}.",
                         f"Create it in {exercicio.pasta or 'the root'}.")),
             file=perdidos[0],
+            #: In another folder, what to do is another thing.
+            error="" if noutro else MISSING, names=tuple(perdidos),
         ))
     soltos = [f for f in ctx.contrato.ficheiros if f in falta]
     if soltos:
@@ -1163,14 +1165,14 @@ def fase_exemplos(ctx: Ctx) -> bool | None:
             descricao = (f"{caso.funcao}("
                          + ", ".join(repr(a) for a in caso.argumentos) + ")"
                          if caso.funcao else " ".join(caso.comando))
-            prefixo = f"{rotulo}: " if rotulo else ""
+            nome = (f"{rotulo}: " if rotulo else "") + f"`{descricao}`"
             r = _corre_caso(ctx, pasta, caso, ficheiro)
             rebentou = "Traceback (most recent call last)" in r.stderr
             if r.timed_out:
                 ctx.report.add(Finding(
                     severity=Severity.FAIL,
-                    title=L(f"{prefixo}`{descricao}` não acabou em 20 s",
-                            f"{prefixo}`{descricao}` did not finish in 20 s"),
+                    title=L(f"{nome} não acabou em 20 s",
+                            f"{nome} did not finish in 20 s"),
                     why=L("Um ciclo que não acaba, ou um `input()` à espera "
                           "de mais do que o exemplo dá.",
                           "A loop that never ends, or an `input()` waiting "
@@ -1183,11 +1185,9 @@ def fase_exemplos(ctx: Ctx) -> bool | None:
                 porque, procura = runner.sobre_o_espaco()
                 ctx.report.add(Finding(
                     severity=Severity.FAIL,
-                    title=L(f"{prefixo}`{descricao}` passou o limite de "
-                            "espaço",
-                            f"{prefixo}`{descricao}` went over the space limit",
-                            f"{prefixo}`{descricao}` a dépassé la limite "
-                            "d'espace"),
+                    title=L(f"{nome} passou o limite de espaço",
+                            f"{nome} went over the space limit",
+                            f"{nome} a dépassé la limite d'espace"),
                     why=porque, fix=procura, evidence=r.stderr[-1500:],
                 ))
                 continue
@@ -1198,9 +1198,9 @@ def fase_exemplos(ctx: Ctx) -> bool | None:
                 ctx.report.total_cases -= 1
                 ctx.report.add(Finding(
                     severity=Severity.HINT,
-                    title=L(f"{prefixo}`{descricao}` precisa de "
+                    title=L(f"{nome} precisa de "
                             f"`{falta_mod.group(1)}`, que não está instalado",
-                            f"{prefixo}`{descricao}` needs "
+                            f"{nome} needs "
                             f"`{falta_mod.group(1)}`, which is not installed"),
                     fault=Fault.ENVIRONMENT,
                     why=L("Não é um erro teu: falta a dependência nesta "
@@ -1209,6 +1209,7 @@ def fase_exemplos(ctx: Ctx) -> bool | None:
                           "this machine, and the example did not run."),
                     fix=f"python3 -m pip install --user "
                         f"{falta_mod.group(1).split('.')[0]}",
+                    error=f"no module {falta_mod.group(1)}", names=(nome,),
                 ))
                 por_correr.append(rotulo or descricao)
                 continue
@@ -1216,10 +1217,8 @@ def fase_exemplos(ctx: Ctx) -> bool | None:
                 ultima = [l for l in r.stderr.strip().splitlines() if l][-1:]
                 ctx.report.add(Finding(
                     severity=Severity.FAIL,
-                    title=L(f"{prefixo}`{descricao}` rebentou: "
-                            f"{''.join(ultima)}",
-                            f"{prefixo}`{descricao}` crashed: "
-                            f"{''.join(ultima)}"),
+                    title=L(f"{nome} rebentou: {''.join(ultima)}",
+                            f"{nome} crashed: {''.join(ultima)}"),
                     why=runner.com_talvez(L(
                           "O subject: um programa que rebenta com uma "
                           "excepção não tratada é considerado não "
@@ -1231,14 +1230,16 @@ def fase_exemplos(ctx: Ctx) -> bool | None:
                           "Handle the exception with `try`/`except`, or "
                           "avoid it."),
                     evidence=r.stderr[-1500:],
+                    #: The same lines of the same files, all the way down.
+                    error=r.stderr, names=(nome,),
                 ))
                 continue
             if caso.exato and _normaliza(r.stdout) != _normaliza(caso.saida):
                 ctx.report.add(Finding(
                     severity=Severity.FAIL,
-                    title=L(f"{prefixo}`{descricao}`: a saída não é a do "
+                    title=L(f"{nome}: a saída não é a do "
                             "subject",
-                            f"{prefixo}`{descricao}`: the output is not the "
+                            f"{nome}: the output is not the "
                             "subject's"),
                     why=L("Este exemplo é determinista: a saída tem de ser "
                           "igual, linha a linha.",
@@ -1254,7 +1255,7 @@ def fase_exemplos(ctx: Ctx) -> bool | None:
                 continue
             falta = _em_falta(caso, r.stdout + "\n" + r.stderr)
             if falta:
-                ctx.report.add(_nao_mostra(f"{prefixo}`{descricao}`", falta,
+                ctx.report.add(_nao_mostra(nome, falta,
                                            r.stdout))
                 continue
             if caso.comparado:

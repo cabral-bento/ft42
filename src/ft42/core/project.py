@@ -23,12 +23,12 @@ from pathlib import Path
 from . import norma, repositorio, runner, verifica
 from .compilado import memoria_por_ver, sem_sanitizer
 from .ferramentas import comando
-from .idioma import L
+from .idioma import L, plural
 from .norma import como_instalar, linha_do_erro, nao_instalado
 from .sandbox import Sandbox
 from .attribution import Attributor, findings_from_memory_output
 from .toml import tomllib
-from .verdict import NOT_ASKED, Fault, Finding, Report, Severity
+from .verdict import MISSING, NOT_ASKED, Fault, Finding, Report, Severity
 
 DEFAULT_PROJECTS = Path(__file__).resolve().parents[1] / "packs" / "projetos"
 
@@ -515,6 +515,7 @@ def check_norm(ctx: Context) -> bool | None:
             file=name,
             line=primeira,
             evidence="\n".join(errors[:12]),
+            error="\n".join(errors), names=(name,),
         ))
     return not bad
 
@@ -1035,8 +1036,8 @@ def check_prototypes(ctx: Context) -> bool | None:
                       f"The subject requires `{proto.declaration}`."),
                 fix=L(f"Acrescenta-o ao {ctx.subject.header}.",
                       f"Add it to {ctx.subject.header}."),
-                file=ctx.subject.header,
-                subject_ref=ctx.subject.version,
+                file=ctx.subject.header, subject_ref=ctx.subject.version,
+                error="prototype", names=(proto.name,),
             ))
             ok = False
         elif lido == _DIFERE:
@@ -1298,7 +1299,7 @@ def check_functions(ctx: Context) -> bool | None:
                         "The subject requires this function."),
                     fix=L(f"Cria o {nome}.c e acrescenta-o ao SRCS do Makefile.",
                         f"Create {nome}.c and add it to SRCS in the Makefile."),
-                    subject_ref=ctx.subject.version,
+                    subject_ref=ctx.subject.version, names=(nome,),
                 ))
             continue
 
@@ -1616,17 +1617,34 @@ def check_symbols(ctx: Context) -> bool | None:
     esperadas = [p.name for p in ctx.subject.prototypes]
     faltam = [f for f in esperadas if f not in ctx.functions]
     if faltam:
+        n, total = len(faltam), len(esperadas)
+        nomes, mais = ", ".join(faltam[:10]), n - 10
+        if mais > 0:
+            nomes += L(f" e mais {mais}. Lista toda: `ft42 project -v`",
+                       f" and {mais} more. Full list: `ft42 project -v`",
+                       f" et {mais} de plus. Liste entière : `ft42 project -v`")
+        header = ctx.subject.header
         ctx.report.add(Finding(
             severity=Severity.BLOCKER,
-            title=L(f"{len(faltam)} função(ões) em falta no {ctx.subject.produces}",
-                f"{len(faltam)} function(s) missing from {ctx.subject.produces}"),
-            why=L("Não estão no arquivo: " + ", ".join(faltam[:10])
-                + ("…" if len(faltam) > 10 else ""),
-                "Not in the archive: " + ", ".join(faltam[:10])
-                + ("…" if len(faltam) > 10 else "")),
-            fix=L("Confirma que estão todas no SRCS do Makefile.",
-                "Check that they are all in SRCS in the Makefile."),
+            title=L(f"{plural(n, 'Falta', 'Faltam', 'pt')} {n} das {total} "
+                    "funções",
+                    f"{n} of the {total} functions "
+                    f"{plural(n, 'is', 'are', 'en')} missing",
+                    f"Il manque {n} des {total} fonctions") if total > 1
+            else L(f"Falta a função {faltam[0]}",
+                   f"The {faltam[0]} function is missing",
+                   f"Il manque la fonction {faltam[0]}"),
+            why=L(f"No {ctx.subject.produces} não há: ",
+                  f"Not in {ctx.subject.produces}: ",
+                  f"Absent de {ctx.subject.produces} : ") + nomes,
+            fix=L("Cria o que falta e junta-o ao SRCS do Makefile",
+                  "Create what is missing and add it to SRCS in the Makefile",
+                  "Crée ce qui manque et ajoute-le à SRCS dans le Makefile")
+            + (L(f", com o protótipo no {header}.",
+                 f", with the prototype in {header}.",
+                 f", avec le prototype dans {header}.") if header else "."),
             subject_ref=ctx.subject.version,
+            error=MISSING, names=tuple(faltam),
         ))
     return True
 

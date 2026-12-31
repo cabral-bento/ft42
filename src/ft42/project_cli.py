@@ -19,8 +19,8 @@ import json
 import sys
 from pathlib import Path
 
-from .core.idioma import L
-from .core.verdict import NOT_ASKED, Outcome
+from .core.idioma import L, plural
+from .core.verdict import NOT_ASKED, Outcome, agrupa
 from .ui.screen import display_width, reflow, torna_visivel, truncate
 
 #: The severities by name, for `--min`.
@@ -305,6 +305,16 @@ def _detalhe(ctx, finding, args, recuo: str) -> list[str]:
     return linhas
 
 
+def _o_mesmo(outros: list[str]) -> str:
+    """What else the same error hit: how many, and the first ones by name."""
+    n, mais = len(outros), len(outros) - 6
+    quais = ", ".join(torna_visivel(nome) for nome in outros[:6])
+    if mais > 0:
+        quais += L(f" e mais {mais}", f" and {mais} more", f" et {mais} de plus")
+    return L(f"O mesmo em mais {n}: ", f"The same in {n} more: ",
+             f"Pareil pour {n} {plural(n, 'autre', 'autres', 'fr')} : ") + quais
+
+
 def _achados(ctx, report, args) -> None:
     palette = ctx.palette
     minimo = NIVEIS[args.min]
@@ -316,10 +326,13 @@ def _achados(ctx, report, args) -> None:
     if not report.findings:
         canvas.raw("  " + palette.green(palette.bold(
             "✔ " + ctx.t("proj.nada"))))
-    for finding in visiveis:
+    for finding, outros in agrupa(visiveis):
         mark, cor = _marca(palette, int(finding.severity))
         titulo = torna_visivel(finding.title)
         canvas.raw("  " + cor(palette.bold(f"{mark} {titulo}")))
+        if outros:
+            for linha in reflow(_o_mesmo(outros), canvas.width, "    "):
+                canvas.raw(linha)
         for linha in _detalhe(ctx, finding, args, "    "):
             canvas.raw(linha)
         if not args.brief:

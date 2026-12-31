@@ -1979,3 +1979,90 @@ def test_nenhuma_fase_rebenta_nos_projetos_reais(projeto):
     report = evaluate(alvo, subject)
     rebentadas = [f for f in report.findings if "não correu" in f.title]
     assert rebentadas == [], [f"{f.title}: {f.why}" for f in rebentadas]
+
+
+# ===========================================================================
+#  The same error is said once
+# ===========================================================================
+
+
+def _ecra(capsys, tmp_path, projeto: Path, lingua: str = "en",
+          *mais: str) -> tuple[int, str]:
+    from ft42.cli import main
+
+    codigo = main(["--db", str(tmp_path / "p.db"), "--no-color", "--no-clear",
+                   "--lang", lingua, "project", str(projeto), "--skip", "norm",
+                   *mais])
+    lido = capsys.readouterr()
+    assert not lido.err
+    return codigo, lido.out
+
+
+@pytest.mark.parametrize("lingua, titulo", [
+    ("pt", "✘ Faltam 33 das 34 funções"),
+    ("en", "✘ 33 of the 34 functions are missing"),
+    ("fr", "✘ Il manque 33 des 34 fonctions"),
+])
+def test_as_funcoes_que_faltam_sao_um_so_erro(capsys, tmp_path, libft, lingua,
+                                              titulo):
+    """A libft with only `ft_strlen` filled 350 lines: each missing function
+    was said by the archive, by the header and by the tests."""
+    codigo, out = _ecra(capsys, tmp_path, libft, lingua)
+    assert codigo == 1
+    assert [linha.strip() for linha in out.splitlines()
+            if "✘" in linha] == [titulo]
+    assert "ft_atoi" not in out  # the 11th on: with `-v`
+    #: Whoever reads the findings by code still has all of them.
+    report = evaluate(libft, load_subjects()["libft"], skip={"norm"})
+    assert sum("ft_atoi" in f.title for f in report.findings) == 2
+    assert len(report.student_failures) == 34 and report.exit_code == 1
+    assert (report.passed_cases, report.total_cases) == (1, 34)
+    _, tudo = _ecra(capsys, tmp_path, libft, lingua, "-v")
+    assert "ft_atoi" in tudo
+
+
+def test_uma_funcao_que_existe_sem_prototipo_e_outro_erro(capsys, tmp_path,
+                                                          libft):
+    """`ft_strlen` is written and not declared: it is not one of the missing."""
+    (libft / "libft.h").write_text("#ifndef LIBFT_H\n# define LIBFT_H\n"
+                                   "# include <stddef.h>\n#endif\n")
+    (libft / "ft_strlen.c").write_text(
+        "#include <stddef.h>\nsize_t\tft_strlen(const char *s)\n{\n"
+        "\tsize_t\ti;\n\n\ti = 0;\n\twhile (s[i])\n\t\ti++;\n"
+        "\treturn (i);\n}\n")
+    _, out = _ecra(capsys, tmp_path, libft)
+    assert [linha.strip() for linha in out.splitlines() if "✘" in linha] == [
+        "✘ 33 of the 34 functions are missing",
+        "✘ Prototype missing: ft_strlen",
+        "✘ ft_strlen: the test does not compile against your libft.a"]
+
+
+def test_so_se_junta_o_que_e_o_mesmo_erro(capsys, tmp_path, libft, monkeypatch):
+    """The same error in eight files: one, with the count and the names. One
+    that only looks like it, or whose severity is another, stays."""
+    from ft42.core import project
+    from ft42.core.verdict import Finding, Severity
+
+    def acha(gravidade, nome, erro):
+        return Finding(gravidade, f"{nome}: wrong output", why="It differs.",
+                       error=erro, names=(nome,))
+
+    def avalia(*_, **__):
+        report = Report(target="libft")
+        report.extend([acha(Severity.FAIL, f"a{n}", "x") for n in range(8)])
+        report.extend([acha(Severity.FAIL, "b1", "y"),
+                       acha(Severity.WARN, "b2", "x"),
+                       acha(Severity.FAIL, "c1", ""),
+                       acha(Severity.FAIL, "c2", ""),
+                       acha(Severity.FAIL, "d1", "z"),
+                       acha(Severity.FAIL, "d2", "z")])
+        return report
+
+    monkeypatch.setattr(project, "evaluate", avalia)
+    codigo, out = _ecra(capsys, tmp_path, libft)
+    assert codigo == 1 and "13 failing · 1 warnings" in out
+    assert [linha.split()[1] for linha in out.splitlines()
+            if linha.startswith(("  ✘", "  ⚠"))] == [
+        "a0:", "b1:", "c1:", "c2:", "d1:", "b2:"]
+    assert "The same in 7 more: a1, a2, a3, a4, a5, a6 and 1 more" in out
+    assert "The same in 1 more: d2\n" in out
