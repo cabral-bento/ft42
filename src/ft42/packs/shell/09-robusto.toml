@@ -1215,6 +1215,6 @@ name = "falta o author"
 setup = """touch Makefile main.c libft.h"""
 compare = ["stdout", "status", "tree"]
 verifica = [
-  "touch author; bash ./doctor.sh",
+  "touch author; bash ./doctor.sh && echo bem",
   "rm -f author Makefile; touch a.o b.o; bash ./doctor.sh",
 ]

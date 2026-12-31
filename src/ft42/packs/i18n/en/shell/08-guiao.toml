@@ -762,7 +762,7 @@ arguments**, letting it fail. Then print the code it exited with.
   on stderr and exits with 1;
 - if the source does not exist, prints `./copiar.sh: <origem> nao existe` on
   stderr and exits with 1;
-- otherwise, copies and prints `copiado`.
+- otherwise, copies, prints `copiado` and exits with 0.
 
 Stdout must have only the code: the usage message goes to stderr.'''
 hints = ['''It is the same script: run it with no arguments.''', '''`2>/dev/null` sends the usage message to the black hole.''', '''Then, `echo "$?"` shows the code.''']

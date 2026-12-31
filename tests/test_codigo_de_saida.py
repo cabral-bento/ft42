@@ -26,7 +26,8 @@ def test_a_certa_que_acaba_num_teste_falso_passa(ident):
 
 
 #: Scripts, and the statement says with which code each one ends.
-GUIOES_PEDEM = {"shell/050", "shell/157", "shell/173"}
+GUIOES_PEDEM = {"shell/050", "shell/157", "shell/173",
+                "shell/174", "shell/200"}
 GUIOES = [e for e, x in TUDO.items()
           if "\nFIM\n" in x.solution and any(c.verifica for c in x.cases)]
 
@@ -55,7 +56,9 @@ bash proibidas.sh""").resolvido
     ("shell/050", "linhas linhas\"\n", "linhas linhas\"\nexit 1\n"),
     ("shell/157", 'echo "a parar"', 'echo "a parar"; exit 1'),
     ("shell/173", "echo copiado\n", "echo copiado\nexit 1\n"),
+    ("shell/174", "echo copiado\n", "echo copiado\nexit 1\n"),
     ("shell/195", "exit 0", "exit 1"),
+    ("shell/200", "\nFIM\n", "\nexit 1\nFIM\n"),
 ])
 def test_o_codigo_que_o_enunciado_pede_conta(ident, certo, errado):
     exercicio = TUDO[ident]
@@ -76,6 +79,9 @@ def test_no_que_corre_depois_o_codigo_conta_quando_diz_alguma_coisa():
     assert not _corrige(_deixa("echo b"), _deixa("echo b; false"), fala)
     assert _corrige(_deixa("echo b"), _deixa("echo b; ls naoexiste"), fala)
     assert _corrige(_deixa("echo b; exit 3"), _deixa("echo b"), fala)
+    #: Both complain, and the text of the errors is not compared.
+    assert not _corrige(_deixa("echo b; ls x; true"),
+                        _deixa("echo b; ls y; false"), fala)
 
 
 def _corrige(solucao: str, resposta: str, *casos: Case) -> list[str]:

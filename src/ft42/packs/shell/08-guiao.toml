@@ -1389,7 +1389,7 @@ O `copiar.sh` recebe a origem e o destino, e:
   `uso: ./copiar.sh <origem> <destino>` no stderr e sai com 1;
 - se a origem não existir, imprime `./copiar.sh: <origem> nao existe` no
   stderr e sai com 1;
-- senão, copia e imprime `copiado`.
+- senão, copia, imprime `copiado` e sai com 0.
 
 O stdout tem de ter só o código: a mensagem de uso vai para o stderr.
 """
@@ -1429,7 +1429,7 @@ compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./copiar.sh 2>&1",
   "bash ./copiar.sh 2>/dev/null",
-  "echo sol > 'c d'; bash ./copiar.sh 'c d' e; cat e",
+  "echo sol > 'c d'; bash ./copiar.sh 'c d' e && cat e",
   "bash ./copiar.sh nao-ha.txt x.txt 2>&1",
 ]
 
