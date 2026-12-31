@@ -33,7 +33,7 @@ import signal
 import subprocess
 import tempfile
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 try:
@@ -417,16 +417,16 @@ class SemResultado(Exception):
 
 
 class CaixaNaoAbriu(SemResultado):
-    """`bwrap` said why it could not make the box, and nothing ran in it."""
+    """Something failed before the answer, and what came out is not its own."""
 
     def __str__(self) -> str:
-        queixa = self.args[0]
+        queixa = f" ({self.args[0]})" if self.args[0] else ""
         return L(f"A caixa isolada não abriu, e a tua resposta não chegou a "
-                 f"correr: {queixa}",
+                 f"correr{queixa}.",
                  f"The isolated box did not open, and your answer did not get "
-                 f"to run: {queixa}",
+                 f"to run{queixa}.",
                  f"La boîte isolée ne s'est pas ouverte, et ta réponse n'a pas "
-                 f"tourné : {queixa}")
+                 f"tourné{queixa}.")
 
     @property
     def fix(self) -> str:
@@ -439,16 +439,21 @@ class CaixaNaoAbriu(SemResultado):
 
 
 def _dentro_da_caixa(command: list[str], result: Result) -> Result:
-    """`result`, unless it is `bwrap` saying that there was no box.
+    """`result`, if the box shows that it started the answer.
 
     The reference and the answer would both stop at the same complaint, and
-    two equal sides are a right answer.
+    two equal sides are a right answer. With a `cena` there is no mark: a
+    report is asked for (`verifica.corre_com_cena`).
     """
-    if (result.status == 1 and not result.stdout
-            and result.stderr.startswith("bwrap: ")
-            and any(os.path.basename(a) == "bwrap" for a in command)):
+    from .jail import ARRANCOU
+
+    if ARRANCOU not in command:
+        return result
+    #: Before the mark, a warning of what launched it (`ld.so`, `bwrap`).
+    _antes, marca, erros = result.stderr.partition(ARRANCOU)
+    if not marca:
         raise CaixaNaoAbriu(result.stderr.strip()[-300:])
-    return result
+    return replace(result, stderr=erros)
 
 
 class _HelperUnavailable(Exception):

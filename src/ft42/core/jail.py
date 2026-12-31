@@ -181,16 +181,28 @@ def _com_teto(quantos: int) -> tuple[str, ...]:
 
 def _teto_processos(bwrap: str) -> tuple[str, ...]:
     """What goes before the answer's command to cap its processes, or nothing."""
-    return () if _porque_sem_teto(bwrap) else _com_teto(_PROCESSOS)
+    if _porque_sem_teto(bwrap):
+        return ()
+    from .runner import resource
+
+    #: Above the limit of the machine, `prlimit` is refused.
+    maximo = resource.getrlimit(resource.RLIMIT_NPROC)[1]
+    return _com_teto(_PROCESSOS if maximo == resource.RLIM_INFINITY
+                     else min(_PROCESSOS, maximo))
+
+
+#: Written to the errors right before the answer starts: see `caixa.sh`.
+ARRANCOU = "\x02ft42\n"
 
 
 def _comando(bwrap: str, argv: list[str], *, primeiro: bool = False
              ) -> list[str]:
     """How the box runs `argv`: as its process 1, or under `caixa.sh`."""
-    como = ["--as-pid-1"] if primeiro else [
-        "--ro-bind", str(Path(__file__).with_name("caixa.sh")), "/tmp/.ft42",
-        "sh", "/tmp/.ft42", str(guarda.FOLGA)]
-    return [*como, *_teto_processos(bwrap), *argv]
+    if primeiro:
+        return ["--as-pid-1", *_teto_processos(bwrap), *argv]
+    return ["--ro-bind", str(Path(__file__).with_name("caixa.sh")), "/tmp/.ft42",
+            "sh", "/tmp/.ft42", str(guarda.FOLGA), *_teto_processos(bwrap),
+            "sh", "/tmp/.ft42", ARRANCOU, *argv]
 
 
 #: The only programs an answer finds, in the box and out of it.

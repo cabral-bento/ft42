@@ -432,6 +432,24 @@ def test_sem_se_saber_como_acabou_nao_conta_como_tentativa(
             assert ctx.progress.stats(eid).attempts == 0
 
 
+def _sem_caixa_sh(monkeypatch, pasta):
+    """`git checkout v2.1.0` with ft42 open."""
+    monkeypatch.setattr(jail, "__file__", str(pasta / "jail.py"))
+
+
+def _outra_caixa_sh(monkeypatch, pasta):
+    (pasta / "caixa.sh").write_text("")
+    _sem_caixa_sh(monkeypatch, pasta)
+
+
+def _teto_recusado(monkeypatch, _pasta):
+    """What the kernel says to more than the hard limit of the machine."""
+    monkeypatch.setattr(jail, "_teto_processos",
+                        lambda _b: ("prlimit", "--nproc=5:4", "--"))
+
+
+@pytest.mark.parametrize("estraga", [_sem_caixa_sh, _outra_caixa_sh,
+                                     _teto_recusado])
 @pytest.mark.parametrize("eid, errada", [
     ("shell/022", "true"),
     ("make/001", "all:\n\ttrue\n"),
@@ -440,15 +458,14 @@ def test_sem_se_saber_como_acabou_nao_conta_como_tentativa(
     ("shell/199", "true"),
 ])
 def test_a_caixa_que_nao_abre_nao_da_certo(tmp_path, monkeypatch, nucleo,
-                                           eid, errada):
-    """`git checkout v2.1.0` with ft42 open took `caixa.sh` away: the box did
-    not open for the reference nor for the answer, and two equal complaints
-    were taken for a right answer."""
+                                           eid, errada, estraga):
+    """The box did not get to the reference nor to the answer, and two equal
+    complaints were taken for a right answer."""
     from ft42 import app, correcao
 
     if not jail.available().is_real:
         pytest.skip("no box here")
-    monkeypatch.setattr(jail, "__file__", str(tmp_path / "jail.py"))
+    estraga(monkeypatch, tmp_path)
     with app.Context(tmp_path / "p.db", lang="pt") as ctx:
         relatorio, _ = correcao.avalia(ctx, ctx.by_id[eid], errada, 1)
         assert correcao.por_avaliar(relatorio)
@@ -457,12 +474,22 @@ def test_a_caixa_que_nao_abre_nao_da_certo(tmp_path, monkeypatch, nucleo,
         assert ctx.progress.stats(eid).attempts == 0
 
 
-def test_so_a_queixa_da_caixa_sozinha_e_que_conta(tmp_path, nucleo, caixa):
-    """What an answer writes is still the answer's."""
-    for guiao in ("echo ola; echo 'bwrap: x' >&2; exit 1",
-                  "echo 'bwrap: x' >&2", "echo 'bwrap: x' >&2; exit 2",
-                  "echo erro >&2; exit 1"):
-        assert corre(tmp_path, guiao).status in (0, 1, 2)
+def test_a_marca_da_caixa_nao_chega_a_ninguem(tmp_path, nucleo, caixa):
+    """Nor does what the answer writes pass for a box that did not open."""
+    for guiao, fim, erros in (("echo ola", 0, ""),
+                              ("echo 'bwrap: x' >&2; exit 1", 1, "bwrap: x\n"),
+                              ("echo erro >&2; exit 3", 3, "erro\n")):
+        feito = corre(tmp_path, guiao)
+        assert (feito.status, feito.stderr) == (fim, erros)
+
+
+def test_o_teto_nao_passa_do_limite_da_maquina(monkeypatch):
+    monkeypatch.setattr(jail, "_porque_sem_teto", lambda _b: "")
+    for maximo, quer in ((500, 500), (60000, jail._PROCESSOS),
+                         (runner.resource.RLIM_INFINITY, jail._PROCESSOS)):
+        monkeypatch.setattr(runner.resource, "getrlimit",
+                            lambda _q, m=maximo: (m, m))
+        assert jail._teto_processos("bwrap") == jail._com_teto(quer)
 
 
 def test_a_prova_das_referencias_tambem_diz_que_nao_se_avaliou(
