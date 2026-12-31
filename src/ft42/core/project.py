@@ -120,6 +120,11 @@ class Subject:
         return L(self.notes, self.notes_en or self.notes)
 
     @property
+    def bonus_sources(self) -> tuple[str, ...]:
+        """The names `sources` have in the bonus part."""
+        return tuple(f.removesuffix(".c") + "_bonus.c" for f in self.sources)
+
+    @property
     def is_library(self) -> bool:
         return self.produces.endswith(".a")
 
@@ -821,7 +826,8 @@ def check_build_without_make(ctx: Context) -> bool:
                 ))
                 return False
     outros = [f.name for f in sorted(ctx.work.glob("*.c"))
-              if f.name not in ctx.subject.sources]
+              if f.name not in (*ctx.subject.sources,
+                                *ctx.subject.bonus_sources)]
     if outros:
         ctx.report.leave_out("build", ", ".join(outros[:4]), L(
             "não faz parte do que o contrato manda compilar",
@@ -904,6 +910,23 @@ TROCAS_DO_COMPILADOR = {
 }
 
 
+def funcoes_a_mais(subject: Subject, extra: list[str], permitted: set[str],
+                   objeto: str) -> Finding:
+    """`extra` are the forbidden functions that `objeto` calls."""
+    return Finding(
+        severity=Severity.BLOCKER,
+        title=L("Funções não permitidas: " + ", ".join(extra),
+            "Functions not allowed: " + ", ".join(extra)),
+        why=L("O subject permite apenas: "
+              + (", ".join(sorted(permitted)) or "nenhuma"),
+              "The subject allows only: "
+              + (", ".join(sorted(permitted)) or "none")),
+        fix=L(f"Verifica com `nm -u {objeto}`.",
+              f"Check with `nm -u {objeto}`."),
+        subject_ref=subject.version,
+    )
+
+
 def check_forbidden(ctx: Context) -> bool | None:
     """Phase 4: external functions against the subject's list, via `nm -u`."""
     if ctx.subject.allowed is None:
@@ -937,18 +960,8 @@ def check_forbidden(ctx: Context) -> bool | None:
         and s not in {"memcpy", "memset"}  # the compiler may generate them
     ]
     if extra:
-        ctx.report.add(Finding(
-            severity=Severity.BLOCKER,
-            title=L("Funções não permitidas: " + ", ".join(extra),
-                "Functions not allowed: " + ", ".join(extra)),
-            why=L("O subject permite apenas: "
-                  + (", ".join(sorted(permitted)) or "nenhuma"),
-                  "The subject allows only: "
-                  + (", ".join(sorted(permitted)) or "none")),
-            fix=L("Verifica com `nm -u " + ctx.subject.produces + "`.",
-                "Check with `nm -u " + ctx.subject.produces + "`."),
-            subject_ref=ctx.subject.version,
-        ))
+        ctx.report.add(funcoes_a_mais(
+            ctx.subject, extra, permitted, ctx.subject.produces))
         return False
     return True
 
@@ -1401,7 +1414,7 @@ def _testes(ctx: Context) -> list[Path]:
 def _verificador(subject: Subject) -> Path | None:
     """The project's own verifier, if it has one."""
     modulo = DEFAULT_PROJECTS / subject.id / "verificar.py"
-    return modulo if subject.produces and modulo.exists() else None
+    return modulo if modulo.exists() else None
 
 
 def check_memory(ctx: Context) -> bool | None:
@@ -1633,7 +1646,9 @@ def check_program(ctx: Context) -> bool | None:
 
     That logic is specific to each project and does not belong in the core. So,
     if `packs/projetos/<id>/verificar.py` exists with a `verificar(binario,
-    report)` function, it is called here.
+    report)` function, it is called here. A project that produces nothing gives
+    it its folder. It returns whether what it saw is right, or `None` if it did
+    not see what matters.
     """
     modulo = _verificador(ctx.subject)
     if modulo is None:
@@ -1657,7 +1672,7 @@ def check_program(ctx: Context) -> bool | None:
     sys.modules[spec.name] = carregado
     spec.loader.exec_module(carregado)
     antes = ctx.report.total_cases
-    ok = bool(carregado.verificar(produced, ctx.report))
+    ok = carregado.verificar(produced, ctx.report)
     #: Without a single case, it saw nothing of what the program does.
     return ok if ctx.report.total_cases > antes or not ok else None
 

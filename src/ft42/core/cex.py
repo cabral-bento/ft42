@@ -348,8 +348,9 @@ class _Folders:
         return self.root / "caso"
 
 
-def defined_symbols(objeto: Path) -> list[str]:
-    """Symbols the object or archive **defines**."""
+def defined_symbols(objeto: Path, kinds: str = "TDBRWi") -> list[str]:
+    """Symbols the object or archive **defines**, of the kinds `nm` gives
+    those letters to."""
     result = runner.run(
         ["nm", "--defined-only", "--extern-only", str(objeto)], timeout=30
     )
@@ -358,7 +359,7 @@ def defined_symbols(objeto: Path) -> list[str]:
     found: list[str] = []
     for line in result.stdout.splitlines():
         parts = line.split()
-        if len(parts) >= 3 and parts[-2] in ("T", "D", "B", "R", "W", "i"):
+        if len(parts) >= 3 and parts[-2] in kinds:
             found.append(parts[-1].split("@")[0])
     return sorted(set(found))
 
@@ -1035,19 +1036,7 @@ class CRunner:
             if case.build != build:
                 continue
             program = self._place(asan_dir / PROGRAM, case, folders.case)
-            result = runner.run(
-                [program, *case.args], cwd=program.parent,
-                stdin=case.stdin or None, timeout=case.timeout,
-                #: No RLIMIT_AS (ASan reserves TB of address space and would
-                #: die); the memory cap is the `hard_rss_limit_mb`.
-                jaula=program.parent, limites=runner.SEM_LIMITE_DE_MEMORIA,
-                env={"ASAN_OPTIONS":
-                     f"detect_leaks={leaks}:abort_on_error=0:"
-                     "hard_rss_limit_mb=2048",
-                     #: A pointer left in a dead frame or register would hide
-                     #: the leak: at exit no local variable is alive.
-                     "LSAN_OPTIONS": "use_stacks=0:use_registers=0"},
-            )
+            result = self._sanitized(program, case, leaks)
             saida = result.stdout + result.stderr
             label = case.name or L(f"caso {index}",
                 f"case {index}")
@@ -1064,6 +1053,25 @@ class CRunner:
                     file=achado.file,
                     evidence=achado.evidence,
                 ))
+
+    @staticmethod
+    def _sanitized(program: Path, case: CCase, leaks: int,
+                   lsan: str = "") -> runner.Result:
+        """One run of a program compiled with the sanitizer. `lsan`: more
+        options for the search of leaks."""
+        return runner.run(
+            [program, *case.args], cwd=program.parent,
+            stdin=case.stdin or None, timeout=case.timeout,
+            #: No RLIMIT_AS (ASan reserves TB of address space and would
+            #: die); the memory cap is the `hard_rss_limit_mb`.
+            jaula=program.parent, limites=runner.SEM_LIMITE_DE_MEMORIA,
+            env={"ASAN_OPTIONS":
+                 f"detect_leaks={leaks}:abort_on_error=0:"
+                 "hard_rss_limit_mb=2048",
+                 #: A pointer left in a dead frame or register would hide
+                 #: the leak: at exit no local variable is alive.
+                 "LSAN_OPTIONS": f"use_stacks=0:use_registers=0{lsan}"},
+        )
 
     def _permitted(self, folders: _Folders,
                    sizes: list[int]) -> set[str] | None:
