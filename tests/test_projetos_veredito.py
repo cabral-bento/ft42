@@ -347,7 +347,7 @@ def test_o_mypy_de_um_exercicio_ve_os_outros(tmp_path, monkeypatch):
 def test_os_exemplos_correm_na_pasta_do_exercicio(tmp_path):
     """With `bwrap` they ran in the root, did not find the file, and nobody
     said so."""
-    contrato = SUBJECTS["data_quest"]
+    contrato = SUBJECTS["garden_guardian"]
     certo = "import {}\nfrom ex0.tools import nada\nnada()\n"
     for e in contrato.python.exercicios:
         for f in e.caminhos:
@@ -356,7 +356,7 @@ def test_os_exemplos_correm_na_pasta_do_exercicio(tmp_path):
                                 "def nada() -> None:\n    pass\n"})
     assert _titulos(evaluate(tmp_path, contrato, only={"syntax", "examples"})) \
         == []
-    _escreve(tmp_path, {"ex2/ft_coordinate_system.py": "print(1 / 0)\n"})
+    _escreve(tmp_path, {"ex2/ft_different_errors.py": "print(1 / 0)\n"})
     titulo, = _titulos(
         evaluate(tmp_path, contrato, only={"syntax", "examples"}))
     assert "ex2" in titulo and "ZeroDivisionError" in titulo
@@ -446,7 +446,7 @@ def test_uma_password_lida_por_crases_nao_esta_no_repositorio(
 
 OCAS = ("a_maze_ing", "born2beroot", "call_me_maybe", "code_cultivation",
         "code_nexus", "code_nexus_abstract", "cosmic_data", "data_archivist",
-        "data_quest", "datadeck", "fly_in", "funcmage", "garden_guardian",
+        "datadeck", "fly_in", "funcmage", "garden_guardian",
         "pacman", "rag_against_the_machine", "the_matrix")
 
 
@@ -473,8 +473,16 @@ def test_uma_entrega_vazia_nunca_recebe_um_sim(tmp_path, capsys, ident):
     assert dados["unchecked"][0]["what"]
 
 
-def test_o_ecra_diz_o_que_ficou_por_verificar(tmp_path, capsys):
+def test_uma_entrega_vazia_chumba_onde_se_compara(tmp_path, capsys):
     raiz = _oca(tmp_path / "x", SUBJECTS["data_quest"])
+    codigo, dados = _json(capsys, raiz, "--subject", "data_quest", "--skip",
+                          "lint")
+    assert codigo == 1
+    assert dados["cases"] | {"passed": 0, "total": 5} == dados["cases"]
+
+
+def test_o_ecra_diz_o_que_ficou_por_verificar(tmp_path, capsys):
+    raiz = _oca(tmp_path / "x", SUBJECTS["code_cultivation"])
     main(["--no-color", "--lang", "pt", "project", str(raiz), "--skip",
           "lint", "-v", "--no-notes"])
     out = capsys.readouterr().out

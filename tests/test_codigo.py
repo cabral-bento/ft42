@@ -35,7 +35,7 @@ LONGAS = {
     "core/project.py check_memory": 186,
     "core/project.py check_prototypes": 108,
     "core/project.py evaluate": 103,
-    "core/pyprojeto.py fase_exemplos": 197,
+    "core/pyprojeto.py fase_exemplos": 182,
     "core/pyprojeto.py fase_projeto": 108,
     "packs/projetos/push_swap/verificar.py _bench": 227,
     "packs/projetos/push_swap/verificar.py _bench.ver": 196,

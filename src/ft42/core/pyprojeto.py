@@ -104,6 +104,14 @@ class Caso:
     contem: tuple[str, ...] = ()
     """Texts that must appear in the output, without imposing the rest: what
     the functions return is in the subject, the wording around is the student's."""
+    numeros: tuple[float, ...] = ()
+    """Numbers that must appear, whole: 4 is not in «42», and 1930 is in
+    «1930.0». Only what is worked out from the example's own arguments."""
+
+    @property
+    def comparado(self) -> bool:
+        """Whether the output is checked, or the case only has to run."""
+        return bool(self.exato or self.contem or self.numeros)
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,6 +177,7 @@ def le_contrato(dados: dict) -> ContratoPy:
             exato=bool(c.get("exato", False)),
             traceback=bool(c.get("traceback", False)),
             contem=tuple(c.get("contem", ())),
+            numeros=tuple(c.get("numeros", ())),
         ) for c in lista or ())
 
     exercicios = tuple(Exercicio(
@@ -877,6 +886,38 @@ getattr(modulo, sys.argv[2])(*json.loads(sys.argv[3]))
 """
 
 
+def _em_falta(caso: Caso, saida: str) -> list[str]:
+    """What the case asks for and the output does not show."""
+    junto = " ".join(re.sub(r"\x1b\[[\d;]*m", "", saida).split())
+    #: `9,650` and `9 650` are 9650 too.
+    sem_milhares = re.sub(r"(?<=\d)[,.' _](?=\d{3}(?!\d))", "", junto)
+    numeros = {float(n) for texto in (junto, sem_milhares)
+               for n in re.findall(r"[0-9]+(?:\.[0-9]+)?", texto)}
+    return [t for t in caso.contem if " ".join(t.split()) not in junto] \
+        + [str(n) for n in caso.numeros if n not in numeros]
+
+
+def _nao_mostra(exemplo: str, falta: list[str], stdout: str) -> Finding:
+    """The finding of an example whose output lacks something."""
+    return Finding(
+        severity=Severity.FAIL,
+        title=L(f"{exemplo} não mostra o que o subject pede",
+                f"{exemplo} does not show what the subject asks for",
+                f"{exemplo} n'affiche pas ce que demande le sujet"),
+        why=L("A frase à volta é tua, mas falta isto, que está no "
+              "exemplo do subject: ",
+              "The wording around it is yours, but this is "
+              "missing, and it is in the subject's example: ",
+              "La phrase autour est la tienne, mais il manque "
+              "ceci, qui est dans l'exemple du sujet : ")
+        + "; ".join(f"«{t}»" for t in falta),
+        fix=L("Corre o mesmo comando e confere estes valores.",
+              "Run the same command and check these values.",
+              "Lance la même commande et vérifie ces valeurs."),
+        evidence=L("saída:\n", "output:\n") + stdout[-1500:],
+    )
+
+
 def _normaliza(texto: str) -> list[str]:
     return [linha.rstrip() for linha in texto.strip("\n").splitlines()]
 
@@ -1102,7 +1143,7 @@ def fase_exemplos(ctx: Ctx) -> bool | None:
             else:
                 #: Its examples count, and did not pass.
                 ctx.report.total_cases += sum(
-                    1 for c in casos if c.exato or c.contem)
+                    1 for c in casos if c.comparado)
             continue
         for caso in casos:
             ficheiro = _ficheiro_do_caso(ctx, exercicio, caso)
@@ -1204,27 +1245,12 @@ def fase_exemplos(ctx: Ctx) -> bool | None:
                     + L("\n--- obtido:\n", "\n--- got:\n") + r.stdout.strip("\n"),
                 ))
                 continue
-            junto = " ".join((r.stdout + "\n" + r.stderr).split())
-            falta = [t for t in caso.contem if " ".join(t.split()) not in junto]
+            falta = _em_falta(caso, r.stdout + "\n" + r.stderr)
             if falta:
-                ctx.report.add(Finding(
-                    severity=Severity.FAIL,
-                    title=L(f"{prefixo}`{descricao}` não mostra o que o "
-                            "subject pede",
-                            f"{prefixo}`{descricao}` does not show what the "
-                            "subject asks for"),
-                    why=L("A frase à volta é tua, mas isto vem das funções e "
-                          "está escrito no subject: ",
-                          "The wording around it is yours, but this comes "
-                          "from the functions and is written in the "
-                          "subject: ") + "; ".join(f"«{t}»" for t in falta),
-                    fix=L("Confere o que cada função devolve, letra a letra.",
-                          "Check what each function returns, letter by "
-                          "letter."),
-                    evidence=L("saída:\n", "output:\n") + r.stdout[-1500:],
-                ))
+                ctx.report.add(_nao_mostra(f"{prefixo}`{descricao}`", falta,
+                                           r.stdout))
                 continue
-            if caso.exato or caso.contem:
+            if caso.comparado:
                 comparados += 1
                 ctx.report.passed_cases += 1
             else:

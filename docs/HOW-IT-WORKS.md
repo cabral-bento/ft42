@@ -273,6 +273,9 @@ the text) and `tools/contrato_py.py`. The rule is not to accuse correct code:
   confirmed by hand to be deterministic — all of Growing Code is;
 - when only part of the output is in the subject (what The Codex's functions
   return), that part is checked (`contem`) and the surrounding sentence is yours;
+- numbers worked out from the example's arguments are compared as numbers
+  (`numeros`): `1930` and `1930.0` are the same, and `4` is not in `42`;
+- an example that only has to run says why in `tools/so_corre.tsv`;
 - a traceback the subject asks for (`ft_alembic_4`, `ft_kaboom_1`) is not a
   failure;
 - a `ModuleNotFoundError` for pandas or pydantic is the **environment's**, not

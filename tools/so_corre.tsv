@@ -1,0 +1,56 @@
+# The examples of the Python projects whose contract came without a comparison.
+# `compared`: what is checked. `not fixed`: why the example only has to run.
+# The reasons come from the example in the contract: the subjects are not in the repository.
+# "The student's" means that nothing in the contract says it is imposed.
+# `test_so_corre.py` fails if an example that only runs is not here.
+project	exercise	case	decision	proof or reason
+code_cultivation	ex0	python3 ft_garden_intro.py	not fixed	The plant is written in the student's own variables; nothing we have says it must be the example's rose.
+code_cultivation	ex1	python3 ft_garden_data.py	not fixed	The plants are the student's data; the example shows three possible ones.
+code_cultivation	ex2	python3 ft_plant_growth.py	not fixed	The plant, its first height and its growth per day are the student's data, and every number comes from them.
+code_cultivation	ex3	python3 ft_plant_factory.py	not fixed	The plants the factory makes are the student's data; the example shows five possible ones.
+code_cultivation	ex4	python3 ft_garden_security.py	not fixed	The plant and the values tried on it are the student's data; the example we have stops at the first line.
+code_cultivation	ex5	python3 ft_plant_types.py	not fixed	The plants, their colour and the sentences are the student's data; the example we have stops at the flower.
+code_cultivation	ex6	python3 ft_garden_analytics.py	not fixed	The ages tried are the student's choice; the example we have stops before the statistics.
+code_nexus	ex0	python3 data_processor.py	not fixed	The example we have is only a title, and the data processed is the student's.
+code_nexus	ex1	python3 data_stream.py	not fixed	The example we have is only a title, and the data processed is the student's.
+code_nexus	ex2	python3 data_pipeline.py	not fixed	The example we have is only a title, and the data processed is the student's.
+code_nexus_abstract	ex0	python3 data_processor.py	not fixed	The example we have is only a title, and the data processed is the student's.
+code_nexus_abstract	ex1	python3 data_stream.py	not fixed	The example we have is only a title, and the data processed is the student's.
+code_nexus_abstract	ex2	python3 data_pipeline.py	not fixed	The example we have is only a title, and the data processed is the student's.
+code_nexus_abstract	ex3	python3 battle.py	not fixed	The names and the attacks look like the subject's, but we only have the example: nothing confirms that they are imposed.
+code_nexus_abstract	ex3	python3 capacitor.py	not fixed	The names and the attacks look like the subject's, but we only have the example: nothing confirms that they are imposed.
+code_nexus_abstract	ex4	python3 tournament.py	not fixed	Which opponents and strategies meet is written in the student's program; the example we have stops before the battles.
+data_archivist	ex0	python3 ft_ancient_text.py	not fixed	The sentence that asks for a file is the student's.
+data_archivist	ex0	python3 ft_ancient_text.py foo	not fixed	The sentence of the error is the student's: «could not open the file» is right, and nothing we have says that the name or the system's message must be shown.
+data_archivist	ex0	python3 ft_ancient_text.py /etc/master.passwd	not fixed	The error depends on the machine (the file only exists on some systems), and its sentence is the student's.
+data_archivist	ex0	python3 ft_ancient_text.py ancient_fragment.txt	not fixed	What is shown is the content of a file that the tester does not have.
+data_archivist	ex1	python3 ft_archive_creation.py ancient_fragment.txt	not fixed	What is shown is the content of a file that the tester does not have.
+data_archivist	ex2	python3 ft_stream_management.py foo	not fixed	The sentence of the error is the student's: «could not open the file» is right, and nothing we have says that the name or the system's message must be shown.
+data_archivist	ex3	python3 ft_vault_security.py	not fixed	The example we have is only a title, and the files used are the student's.
+data_quest	ex0	python3 ft_command_quest.py	compared	The name of the program and the count of `sys.argv`, 1.
+data_quest	ex0	python3 ft_command_quest.py hello world 42	compared	The name of the program, the three arguments and the count of `sys.argv`, 4.
+data_quest	ex0	python3 ft_command_quest.py 'Data Quest'	compared	The argument with a space in one piece, and the count of `sys.argv`, 2.
+data_quest	ex1	python3 ft_score_analytics.py 1500 2300 1800 2100 1950	compared	Count, total, average, highest, lowest and range of the scores given.
+data_quest	ex1	python3 ft_score_analytics.py	not fixed	The sentence that says no scores were given is the student's; there is no value to compare.
+data_quest	ex1	python3 ft_score_analytics.py ab ac	not fixed	The sentence that refuses a parameter is the student's: «scores must be numbers» is right without repeating it.
+data_quest	ex2	python3 ft_coordinate_system.py	not fixed	The coordinates come from the keyboard, and the example we have is only a title.
+data_quest	ex3	python3 ft_achievement_tracker.py	not fixed	The achievements are drawn at random, and the example we have is only a title.
+data_quest	ex4	python3 ft_inventory_system.py sword:1 potion:5 shield:2 armor:3 helmet:1 sword:2 hello key:value	compared	The total, 12, without the repeated and the invalid ones, and the share of the armor, 25 %.
+data_quest	ex5	python3 ft_data_stream.py	not fixed	The events are drawn at random.
+data_quest	ex6	python3 ft_data_alchemist.py	not fixed	The data is drawn at random, and the example we have is only a title.
+datadeck	ex0	python3 battle.py	not fixed	The names and the attacks look like the subject's, but we only have the example: nothing confirms that they are imposed.
+datadeck	ex1	python3 capacitor.py	not fixed	The names and the attacks look like the subject's, but we only have the example: nothing confirms that they are imposed.
+datadeck	ex2	python3 tournament.py	not fixed	Which opponents and strategies meet is written in the student's program; the example we have stops before the battles.
+funcmage	ex0	python3 lambda_spells.py	not fixed	The example we have is empty: what the program shows of its functions is the student's.
+funcmage	ex1	python3 higher_magic.py	not fixed	The example we have is empty: what the program shows of its functions is the student's.
+funcmage	ex2	python3 scope_mysteries.py	not fixed	The calls that show the functions are the student's; 1 and 2 alone would prove nothing.
+funcmage	ex3	python3 functools_artifacts.py	not fixed	The example we have is empty: what the program shows of its functions is the student's.
+funcmage	ex4	python3 decorator_mastery.py	not fixed	The time changes on each run, and the spell and its sentence are the student's.
+garden_guardian	ex0	python3 ft_first_exception.py	not fixed	The example we have is only a title, and the values tried are the student's.
+garden_guardian	ex1	python3 ft_raise_exception.py	not fixed	The example we have is only a title, and the values tried are the student's.
+garden_guardian	ex2	python3 ft_different_errors.py	not fixed	The messages are Python's and may change with its version; the student may show the name of the error, its message, or a sentence.
+garden_guardian	ex3	python3 ft_custom_errors.py	not fixed	The example we have is only a title, and the values tried are the student's.
+garden_guardian	ex4	python3 ft_finally_block.py	not fixed	The example we have is only a title, and the values tried are the student's.
+the_matrix	ex0	python3 construct.py	not fixed	What is shown depends on the machine and on its virtual environment; the example we have is a description, not an output.
+the_matrix	ex1	python3 loading.py	not fixed	What is shown depends on the packages installed; the example we have is a description, not an output.
+the_matrix	ex2	python3 oracle.py	not fixed	What is shown depends on the student's configuration; the example we have is a description, not an output.

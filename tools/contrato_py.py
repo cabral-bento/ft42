@@ -13,7 +13,8 @@ código certo:
 - a pasta que falta é `exN/`;
 - todos os exemplos ficam `exato = false` — correr sem rebentar. A comparação
   exacta liga-se à mão, caso a caso, depois de confirmar no subject que a
-  saída não depende do acaso;
+  saída não depende do acaso; o que ficar só a correr diz porquê em
+  `tools/so_corre.tsv`;
 - as docstrings não se pedem (os módulos não as exigem), as anotações sim.
 
 O resultado é um ponto de partida para rever, não um contrato acabado.

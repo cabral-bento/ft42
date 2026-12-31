@@ -1,7 +1,7 @@
 #  Contrato do Data Quest 3.1, gerado pelo
-#  `tools/contrato_py.py` a partir do subject. Os exemplos só têm de
-#  correr sem rebentar até alguém confirmar a saída e marcar
-#  `exato = true`.
+#  `tools/contrato_py.py` a partir do subject. Nos ex0, ex1 e ex4 verificam-se
+#  os valores que saem dos argumentos (`contem`, `numeros`); os outros exemplos
+#  só têm de correr, pela razão escrita em `tools/so_corre.tsv`.
 
 [subject]
 id = "data_quest"
@@ -17,8 +17,10 @@ e o nome exato.
 **flake8 e mypy.** O código passa no `flake8` e tem anotações em todas as
 funções, verificadas com `mypy`.
 
-**Os exemplos** correm-se como no subject (`python3 ficheiro.py`); aqui só
-têm de correr sem rebentar, porque a redação da saída é tua.
+**Os exemplos** correm-se como no subject (`python3 ficheiro.py`); a
+redação da saída é tua. No ex0, no ex1 com pontuações e no ex4 verificam-se os
+valores que saem dos argumentos (contagens, total, média, percentagem); os
+outros só têm de correr sem rebentar.
 """
 notes_en = """
 **Each exercise in its own folder** (`ex0/`, `ex1/`, …), with the requested
@@ -27,8 +29,10 @@ files and the exact names.
 **flake8 and mypy.** The code passes `flake8` and has type hints on every
 function, checked with `mypy`.
 
-**The examples** are run as in the subject (`python3 file.py`); here they
-only have to run without crashing, because the output wording is yours.
+**The examples** are run as in the subject (`python3 file.py`); the
+output wording is yours. In ex0, in ex1 with scores and in ex4, the values that
+come from the arguments are checked (counts, total, average, percentage); the
+others only have to run without crashing.
 """
 
 [[exercicio]]
@@ -46,7 +50,8 @@ Program name: ft_command_quest.py
 No arguments provided!
 Total arguments: 1
 '''
-exato = false
+contem = ["ft_command_quest.py"]
+numeros = [1]
 
 [[exercicio.caso]]
 comando = ["python3", "ft_command_quest.py", "hello", "world", "42"]
@@ -59,7 +64,8 @@ Argument 2: world
 Argument 3: 42
 Total arguments: 4
 '''
-exato = false
+contem = ["ft_command_quest.py", "hello", "world", "42"]
+numeros = [4]
 
 [[exercicio.caso]]
 comando = ["python3", "ft_command_quest.py", "Data Quest"]
@@ -70,7 +76,8 @@ Arguments received: 1
 Argument 1: Data Quest
 Total arguments: 2
 '''
-exato = false
+contem = ["ft_command_quest.py", "Data Quest"]
+numeros = [2]
 
 [[exercicio]]
 numero = 1
@@ -91,7 +98,7 @@ High score: 2300
 Low score: 1500
 Score range: 800
 '''
-exato = false
+numeros = [5, 9650, 1930, 2300, 1500, 800]
 
 [[exercicio.caso]]
 comando = ["python3", "ft_score_analytics.py"]
@@ -165,7 +172,8 @@ Item most abundant: potion with quantity 5
 Item least abundant: sword with quantity 1
 Updated inventory: {'sword': 1, 'potion': 5, 'shield': 2, 'armor': 3, 'helmet': 1, 'magic_item': 1}
 '''
-exato = false
+#  25 is the share of the armor, the only one that does not depend on rounding.
+numeros = [12, 25]
 
 [[exercicio]]
 numero = 5
