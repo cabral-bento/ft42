@@ -353,7 +353,9 @@ The folder has `copia.tar`, with a `projeto` folder inside, and an empty folder
 **Write the command that extracts the archive into `destino`** and prints
 nothing.
 
-The option that picks the destination folder is `-C`.'''
+The option that picks the destination folder is `-C`.
+
+We also run it with another `copia.tar`, whose `projeto` folder has other files.'''
 hints = ['''`-x` extracts.''', '''`-C folder` goes into that folder before extracting.''', '''`tar -xf copia.tar -C destino`''']
 explanation = '''
 `-C` is "change to this folder first". Without it, `tar` extracts into the
@@ -362,7 +364,7 @@ scatters everything where you are.
 
 It is the same option as `make -C`, with the same meaning. It is worth
 recognising the pattern: in many Unix tools, `-C` is "work over there".'''
-cases = ['''extracts into destino''']
+cases = ['''extracts into destino''', '''another archive''']
 
 [[exercise]]
 id = "shell/127"

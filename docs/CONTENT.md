@@ -252,6 +252,14 @@ level gives another of its exercises. With none left, it ends and says why.
 | 121–170 | scripts: shebang, variables, quoting, `$(...)`, arithmetic, `test`, if/for/while/case, functions, `$?`, `getopts`, here-doc, arrays, parameter expansion |
 | 171–200 | robustness and tools: `set -euo pipefail`, `IFS`, `find -print0 \| xargs -0`, signals, processes, `trap`, descriptors, `mktemp`, and genuinely composed scripts |
 
+### Shell and make: who copies the output must not pass
+
+Give a second case with other data: another `setup`, `args` for the answer to read in
+`$1`, or in make one more step, with another value (`make mostrar SRCS="a.c b.c"`). The
+statement says it. `python3 tools/saida_copiada.py shell/013` says what a copy gets;
+without ids it writes `tools/saida_copiada.tsv`, where a `base` exercise that a copy
+passes says why, in the last column.
+
 ### A script judged by what it does
 
 An exercise that asks for a script only saw that the file existed. With

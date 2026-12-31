@@ -12,7 +12,10 @@ prints the sources with `.c` replaced by `.o`, using `subst`.**
 The recipe is `@echo $(OBJS)`, and the target is `.PHONY`.
 
 We run `make mostrar` twice: before the second one, we create a file called
-`mostrar` in the folder.'''
+`mostrar` in the folder.
+
+We also run `make mostrar SRCS="a.c b.c"`, which changes the value of
+`SRCS`: there the output is `a.o b.o`.'''
 hints = ['''The form is `$(subst from,to,text)` — with no spaces after the commas.''', '''`OBJS = $(subst .c,.o,$(SRCS))`''']
 explanation = '''
 `subst` replaces text everywhere, without looking at patterns: it would replace
@@ -31,7 +34,10 @@ statement = '''
 `patsubst` replaces by **pattern**, with `%` matching anything.
 
 **With `SRCS = main.c util.c`, write a target `mostrar` that prints the derived
-objects with `$(patsubst %.c,%.o,$(SRCS))`.**'''
+objects with `$(patsubst %.c,%.o,$(SRCS))`.**
+
+We also run `make mostrar SRCS="a.c b.c"`, which changes the value of
+`SRCS`: there the output is `a.o b.o`.'''
 hints = ['''The form is `$(patsubst pattern,replacement,text)`.''', '''`OBJS = $(patsubst %.c,%.o,$(SRCS))`''']
 explanation = '''
 `%` matches anything and **reappears** on the other side: `%.c` → `%.o` keeps the
@@ -50,7 +56,10 @@ statement = '''
 There is a shorthand for `patsubst` to swap suffixes: `$(VAR:.c=.o)`.
 
 **With `SRCS = main.c util.c parse.c`, write a target `mostrar` that prints the
-objects using that short form.**'''
+objects using that short form.**
+
+We also run `make mostrar SRCS="a.c b.c"`, which changes the value of
+`SRCS`: there the output is `a.o b.o`.'''
 hints = ['''The form is `$(VARIABLE:old-suffix=new-suffix)`.''', '''`OBJS = $(SRCS:.c=.o)`''']
 explanation = '''
 `$(SRCS:.c=.o)` is `patsubst` in disguise, and it is the form you see in 99% of
@@ -68,7 +77,10 @@ statement = '''
 **With `NAMES = main util`, write a target `mostrar` that prints the names with
 `obj/` in front of each one**, using `addprefix`.
 
-The output is `obj/main obj/util`.'''
+The output is `obj/main obj/util`.
+
+We also run `make mostrar NAMES="a b"`, which changes the value of
+`NAMES`: there the output is `obj/a obj/b`.'''
 hints = ['''The form is `$(addprefix prefix,list)`.''', '''No space after the comma: `$(addprefix obj/,$(NAMES))`.''']
 explanation = '''
 `addprefix` puts the prefix on **each** word, which is different from sticking
@@ -86,7 +98,10 @@ statement = '''
 **With `NAMES = main util`, print the names with `.o` at the end of each one**,
 using `addsuffix`, in a target `mostrar`.
 
-The output is `main.o util.o`.'''
+The output is `main.o util.o`.
+
+We also run `make mostrar NAMES="a b"`, which changes the value of
+`NAMES`: there the output is `a.o b.o`.'''
 hints = ['''The form is `$(addsuffix suffix,list)`.''', '''`OBJS = $(addsuffix .o,$(NAMES))`''']
 explanation = '''
 `addsuffix` is the mirror of `addprefix`. Together, they build paths from names:
@@ -106,7 +121,10 @@ the folders**, using `notdir`.
 
 The output is `main.c util.c`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+We also run `make mostrar SRCS="lib/a.c b.c"`, which changes the value of
+`SRCS`: there the output is `a.c b.c`.'''
 hints = ['''The function is called `notdir` — "not the directory".''', '''`NOMES = $(notdir $(SRCS))`''']
 explanation = '''
 `notdir` is the shell's `basename`, applied to each word. It serves the most
@@ -129,7 +147,10 @@ statement = '''
 
 The output is `src/ lib/` — with the trailing slash.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+We also run `make mostrar SRCS="a/b/x.c inc/y.c"`, which changes the value of
+`SRCS`: there the output is `a/b/ inc/`.'''
 hints = ['''The function is `dir`, and it is the mirror of `notdir`.''', '''`PASTAS = $(dir $(SRCS))`''']
 explanation = '''
 `dir` leaves the trailing slash — `src/`, not `src`. That is deliberate: it lets
@@ -174,7 +195,10 @@ using `filter`.
 
 The output is `main.c parse.c`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+We also run `make mostrar FILES="a.o b.c"`, which changes the value of
+`FILES`: there the output is `b.c`.'''
 hints = ['''The form is `$(filter pattern,list)`.''', '''`FONTES = $(filter %.c,$(FILES))`''']
 explanation = '''
 `filter` keeps the words that match the pattern; it accepts several patterns
@@ -193,7 +217,10 @@ using `filter-out`.
 
 The output is `util.c parse.c`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+We also run `make mostrar SRCS="a.c main.c"`, which changes the value of
+`SRCS`: there the output is `a.c`.'''
 hints = ['''`filter-out` is the mirror of `filter`.''', '''`LIB_SRCS = $(filter-out main.c,$(SRCS))`''']
 explanation = '''
 It is the function that lets you have **one** list of sources and two uses: the
@@ -436,7 +463,10 @@ statement = '''
 sources computed by `words`), and that has a target `mostrar` which prints
 `pronto`.**
 
-With `SRCS = a.c b.c`. The output has both lines.'''
+With `SRCS = a.c b.c`. The output has both lines.
+
+We also run `make mostrar SRCS="a.c b.c c.c"`: there the first line is
+`fontes: 3`.'''
 hints = ['''`$(info text)` writes when make **reads** that line.''', '''Put it at the Makefile level, not inside a recipe.''']
 explanation = '''
 `$(info ...)` writes to stdout the moment make reads the line — before any recipe
@@ -734,7 +764,10 @@ statement = '''
 **Write a Makefile with `SRCS = a.c b.c` and a target `vars` that prints three
 lines**: `SRCS = a.c b.c`, `OBJS = a.o b.o` and `N = 2`.
 
-It is the debugging target every big Makefile ends up having.'''
+It is the debugging target every big Makefile ends up having.
+
+We also run `make vars SRCS="x.c"`: there the lines are `SRCS = x.c`,
+`OBJS = x.o` and `N = 1`.'''
 hints = ['''Three `@echo`s, each with quoted text and the variable inside.''', '''The quotes belong to the **shell**: they protect the spaces, and make expands the variable first.''']
 explanation = '''
 A target that prints the variables is the most used debugging tool in big
@@ -785,7 +818,9 @@ The folder has `a.txt` and `b.txt`.
 **Write a target `contar` whose recipe runs a shell loop over `$(FILES)` and
 prints `nome: N` for each file**, with `FILES = a.txt b.txt`.
 
-The output has two lines. The loop is the shell's: `for f in ...; do ...; done`.'''
+The output has two lines. The loop is the shell's: `for f in ...; do ...; done`.
+
+Then we add a line to `a.txt` and run it again: its number changes.'''
 hints = ['''`$(FILES)` is expanded by make; `$$f` is the shell's variable.''', '''The whole loop goes on a single line, because each line is a new shell.''']
 explanation = '''
 The recipe mixes the two languages: make expands `$(FILES)` to `a.txt b.txt`, and

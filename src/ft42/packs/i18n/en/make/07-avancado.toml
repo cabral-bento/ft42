@@ -748,7 +748,9 @@ The folder has `main.c` and does **not** have `author`.
 `falta o author` when the file `author` does not exist**, and that prints `ok`
 when it does.
 
-Run `make verificar` — which fails.'''
+Run `make verificar` — which fails.
+
+Then we create `author` and run it again: there it has to write `ok`.'''
 hints = ['''The condition is the **shell**'s, inside the recipe, because it depends on the disk.''', '''The lines continue with `\` at the end, so they are a single shell.''', '''`exit 1` in the recipe makes make fail.''']
 explanation = '''
 A checking target is where a Makefile stops being only about building:

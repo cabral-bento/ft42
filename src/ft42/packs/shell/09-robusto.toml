@@ -114,17 +114,19 @@ teaches = ["shell-robusto"]
 requires = ["shell-robusto"]
 statement = """
 **Imprime duas linhas**: o código de saída de
-`ls /nao-existe 2>/dev/null | wc -l` **sem** `pipefail`, e o mesmo **com**
+`ls nao-existe 2>/dev/null | wc -l` **sem** `pipefail`, e o mesmo **com**
 `set -o pipefail` ativado.
 
-A primeira é `0` e a segunda não.
+A pasta não tem nada chamado `nao-existe`: a primeira é `0` e a segunda não.
+Corremos também a tua resposta numa pasta em que `nao-existe` é uma pasta vazia: aí
+nada falha, e as duas são `0`.
 
 O que o `wc` escreve não aparece: só os dois códigos.
 """
-solution = """ls /nao-existe 2>/dev/null | wc -l > /dev/null
+solution = """ls nao-existe 2>/dev/null | wc -l > /dev/null
 echo "$?"
 set -o pipefail
-ls /nao-existe 2>/dev/null | wc -l > /dev/null
+ls nao-existe 2>/dev/null | wc -l > /dev/null
 echo "$?\""""
 hints = [
   "O código de um pipe é, por omissão, o do **último** comando.",
@@ -143,7 +145,13 @@ O `pipefail` corrige: o pipe devolve o código do primeiro comando que falhou.
 Faz parte do trio `set -euo pipefail`, e é o membro que mais gente não conhece.
 """
 [[exercise.case]]
-name = "sem e com pipefail"
+name = "sem `nao-existe`"
+compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "com uma pasta `nao-existe`"
+setup = "mkdir nao-existe"
+compare = ["stdout", "status"]
 
 [[exercise]]
 id = "shell/179"
@@ -683,9 +691,10 @@ teaches = ["shell-robusto"]
 requires = ["shell-robusto"]
 statement = """
 **Põe três comandos em segundo plano — cada um escreve um ficheiro
-(`a`, `b`, `c`) — espera por todos, e imprime quantos ficheiros existem.**
+(`a`, `b`, `c`) — espera por todos, e imprime quantos ficheiros tem a pasta.**
 
-A saída é `3`.
+Numa pasta vazia, a saída é `3`. Corremos também a tua resposta numa pasta que já tem
+um ficheiro, chamado `antigo`: aí a saída é `4`.
 
 Os três ficheiros ficam vazios.
 """
@@ -711,7 +720,12 @@ Para esperar por um só, `wait $pid`, com o PID que o `$!` dá logo depois do `&
 E para limitar quantos correm ao mesmo tempo, `xargs -P4`.
 """
 [[exercise.case]]
-name = "três ficheiros"
+name = "uma pasta vazia"
+compare = ["stdout", "status", "tree"]
+
+[[exercise.case]]
+name = "uma pasta com um ficheiro"
+setup = "touch antigo"
 compare = ["stdout", "status", "tree"]
 
 [[exercise]]
@@ -721,12 +735,15 @@ level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-robusto"]
 statement = """
-**Imprime duas linhas**: o código de saída de `timeout 1 sleep 5`,
-e o de `timeout 5 true`.
+A tua resposta recebe em `$1` quantos segundos o `sleep` dorme.
 
-A primeira é `124` (o `timeout` matou-o) e a segunda é `0`.
+**Imprime duas linhas**: o código de saída de `timeout 1 sleep $1`, e o de
+`timeout 5 true`.
+
+Corremo-la com `5` e com `0`. Com `5`, a primeira é `124` (o `timeout` matou-o); com
+`0`, é `0`. A segunda é sempre `0`.
 """
-solution = """timeout 1 sleep 5
+solution = """timeout 1 sleep "$1"
 echo "$?"
 timeout 5 true
 echo "$?\""""
@@ -748,7 +765,14 @@ Com `-s` escolhe-se o sinal, e com `-k` manda-se um `KILL` depois de um tempo de
 cortesia — para programas que ignoram o `TERM`.
 """
 [[exercise.case]]
-name = "mata e deixa acabar"
+name = "com `5`"
+args = ["5"]
+compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "com `0`"
+args = ["0"]
+compare = ["stdout", "status"]
 
 [[exercise]]
 id = "shell/193"

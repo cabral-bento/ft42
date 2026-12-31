@@ -62,6 +62,8 @@ statement = """
 `DEBUG` **não** está vazio**, com `ifneq`, e imprime o resultado.
 
 Corre com `make DEBUG=1 mostrar`: a saída é `-Wall -g`.
+
+Corremos também `make mostrar`, sem o `DEBUG`: aí a saída é `-Wall`.
 """
 solution = """FLAGS = -Wall
 
@@ -89,7 +91,7 @@ Um Makefile honesto documenta isso — ou usa `ifeq ($(DEBUG),1)`, que compara c
 o valor exato e recusa tudo o resto.
 """
 [[exercise.case]]
-steps = ["make DEBUG=1 mostrar"]
+steps = ["make DEBUG=1 mostrar", "make mostrar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -103,6 +105,8 @@ statement = """
 e `nao tem` quando não**, usando `ifdef`.
 
 Corre com `make X=1 mostrar`: a saída é `tem`.
+
+Corremos também `make mostrar`, sem o `X`: aí a saída é `nao tem`.
 """
 solution = """ifdef X
 MSG = tem
@@ -130,7 +134,7 @@ e falha o `ifneq ($(X),)`.
 Qual usar: `ifdef` para «foi mencionada», `ifneq` para «tem conteúdo».
 """
 [[exercise.case]]
-steps = ["make X=1 mostrar"]
+steps = ["make X=1 mostrar", "make mostrar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -187,6 +191,9 @@ statement = """
 `ifeq`/`else ifeq`/`else`.
 
 Corre com `make N=2 mostrar`: a saída é `dois`.
+
+Corremos também com `N=1`, com `N=12` e sem o `N`: as saídas são `um`, `outro` e
+`outro`.
 """
 solution = """ifeq ($(N),1)
 NIVEL = um
@@ -219,7 +226,7 @@ depois a variável com esse nome. É um idioma poderoso e difícil de ler — e 
 que existe é o que permite perceber um Makefile alheio.
 """
 [[exercise.case]]
-steps = ["make N=2 mostrar"]
+steps = ["make N=2 mostrar", "make N=1 mostrar", "make N=12 mostrar", "make mostrar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -538,6 +545,9 @@ A pasta tem `config.mk` com `CC = clang` e `OPT = -O2`.
 **Escreve um Makefile que o inclua e imprima `clang -O2`.**
 
 Os passos correm `make mostrar`.
+
+Depois mudamos o `config.mk` para `CC = gcc` e `OPT = -O0`, e corremos outra vez: a
+saída passa a ser `gcc -O0`.
 """
 solution = """include config.mk
 
@@ -565,7 +575,7 @@ sobreposto pelo ficheiro.
 """
 [[exercise.case]]
 setup = """printf 'CC = clang\\nOPT = -O2\\n' > config.mk"""
-steps = ["make mostrar"]
+steps = ["make mostrar", "printf 'CC = gcc\\nOPT = -O0\\n' > config.mk", "make mostrar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -582,6 +592,9 @@ A pasta **não** tem `opcional.mk`.
 A diferença é um caractere antes do `include`.
 
 Os passos correm `make mostrar`.
+
+Depois criamos um `opcional.mk` que escreve `lido` quando é incluído, e corremos
+outra vez: a saída passa a ser `lido` e `ok`, em duas linhas.
 """
 solution = """-include opcional.mk
 
@@ -606,7 +619,7 @@ A regra: `include` para o que é obrigatório (a configuração do projeto),
 `-include` para o que é gerado.
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", "echo '$(info lido)' > opcional.mk", "make mostrar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -1309,6 +1322,8 @@ ficheiro `alvo.txt` existir e `falta` se não** — com um `if` da **shell**, n�
 do make.
 
 A pasta não tem `alvo.txt`: a saída é `falta`.
+
+Depois criamos o `alvo.txt` e corremos outra vez: a saída passa a ser `existe`.
 """
 solution = """verificar:
 \t@if [ -f alvo.txt ]; then echo existe; else echo falta; fi
@@ -1333,7 +1348,7 @@ E a receita toda numa linha é obrigatória: cada linha é um processo novo, e u
 `if` começado numa linha e fechado na seguinte dá erro de sintaxe.
 """
 [[exercise.case]]
-steps = ["make verificar"]
+steps = ["make verificar", "touch alvo.txt", "make verificar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]

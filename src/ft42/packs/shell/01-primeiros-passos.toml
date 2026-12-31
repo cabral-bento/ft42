@@ -320,7 +320,7 @@ compare = ["tree", "status"]
 
 [[exercise.case]]
 name = "mover para dentro de uma pasta"
-setup = "echo 'texto' > rascunho.txt && mkdir guardados"
+setup = "echo 'outro texto' > rascunho.txt && mkdir guardados"
 compare = ["tree", "status"]
 
 

@@ -17,28 +17,39 @@ level = 3
 teaches = ["variavel-shell", "shell-guiao"]
 requires = ["script-shell"]
 statement = """
-**Escreve duas linhas: uma que guarde `o meu ficheiro` numa
-variável chamada `nome`, e outra que a imprima com o `echo`.**
+A tua resposta recebe um texto em `$1`.
 
-A saída tem de ser `o meu ficheiro`, numa linha.
+**Escreve duas linhas: uma que o guarde numa variável chamada `nome`, e outra que
+a imprima com o `echo`.**
+
+Corremo-la com `o meu ficheiro` e com `outro  ficheiro`, que tem dois espaços
+seguidos. A saída tem de ser o texto tal como veio, numa linha.
 """
-solution = """nome="o meu ficheiro"
+solution = """nome="$1"
 echo "$nome\""""
 hints = [
   "A atribuição não leva espaços à volta do `=`.",
-  "O valor tem espaços: tem de ir entre aspas.",
+  "O que a tua resposta recebe está no `$1`: `nome=\"$1\"`.",
   "E a expansão também: `echo \"$nome\"`.",
 ]
 explanation = """
 Duas regras numa linha cada. `nome = "x"` com espaços é um comando
 chamado `nome`; `nome="x"` é uma atribuição.
 
-E `echo $nome` sem aspas imprimiria o mesmo **por acidente**, porque o `echo`
-junta os argumentos com espaços. Com `rm $nome` seriam três ficheiros, e aí o
-acidente deixa de ser inofensivo. A regra é mecânica: `"$var"`, sempre.
+E `echo $nome` sem aspas só parece dar o mesmo: a shell parte o texto em palavras,
+e o `echo` junta-as com um espaço, por isso os dois espaços de `outro  ficheiro`
+passam a um. Com `rm $nome` seriam dois ficheiros, e aí deixa de ser inofensivo.
+A regra é mecânica: `"$var"`, sempre.
 """
 [[exercise.case]]
-name = "nome com espaços"
+name = "`o meu ficheiro`"
+args = ["o meu ficheiro"]
+compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "dois espaços seguidos"
+args = ["outro  ficheiro"]
+compare = ["stdout", "status"]
 
 [[exercise]]
 id = "shell/142"
@@ -47,13 +58,14 @@ level = 3
 teaches = ["variavel-shell", "shell-guiao"]
 requires = ["shell-guiao"]
 statement = """
-Com `nome=ana`, **imprime duas linhas**: a primeira com
-`ola ana` usando aspas duplas, a segunda com `ola $nome` **literal** usando
-aspas simples.
+A tua resposta recebe um nome em `$1`, e começa por `nome=$1`.
 
-Nada vem definido: a tua resposta começa por `nome=ana`.
+**Imprime duas linhas**: a primeira com `ola` e o nome, usando aspas duplas; a
+segunda com `ola $nome` **literal**, usando aspas simples.
+
+Corremo-la com `ana` e com `rui`. Com `ana`, as linhas são `ola ana` e `ola $nome`.
 """
-solution = """nome=ana
+solution = """nome=$1
 echo "ola $nome"
 echo 'ola $nome'"""
 hints = [
@@ -70,7 +82,14 @@ A regra prática: duplas por omissão, simples quando o texto tem `$` que não
 queres expandir — um padrão de `sed`, um programa de `awk`, uma senha com `$`.
 """
 [[exercise.case]]
-name = "duas formas"
+name = "com `ana`"
+args = ["ana"]
+compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "com `rui`"
+args = ["rui"]
+compare = ["stdout", "status"]
 
 [[exercise]]
 id = "shell/143"
@@ -159,10 +178,13 @@ level = 3
 teaches = ["shell-guiao"]
 requires = ["shell-guiao"]
 statement = """
-**Corre um comando que falha — `ls naoexiste` — manda os erros para
-`/dev/null`, e imprime o código de saída que ele devolveu.**
+A pasta não tem nada chamado `naoexiste`.
 
-A saída é o número do código, numa linha.
+**Corre `ls naoexiste`, que falha, manda os erros para `/dev/null`, e imprime o
+código de saída que ele devolveu.**
+
+A saída é o número do código, numa linha. Corremos também a tua resposta numa pasta
+em que `naoexiste` é uma pasta vazia: aí o `ls` não falha, e a saída é `0`.
 """
 solution = """ls naoexiste 2>/dev/null
 echo "$?\""""
@@ -183,7 +205,13 @@ tornaria a saída dependente do texto da mensagem — que muda com o idioma do
 sistema.
 """
 [[exercise.case]]
-name = "um comando que falha"
+name = "sem `naoexiste`"
+compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "com uma pasta `naoexiste`"
+setup = "mkdir naoexiste"
+compare = ["stdout", "status"]
 
 [[exercise]]
 id = "shell/146"
@@ -234,15 +262,17 @@ level = 3
 teaches = ["shell-guiao"]
 requires = ["shell-guiao"]
 statement = """
-Com `a=ola` e `b=ola`, **imprime `iguais` se as duas variáveis
-tiverem o mesmo texto e `diferentes` se não.**
+A tua resposta recebe dois textos, em `$1` e `$2`, e começa por `a=$1` e `b=$2`.
+
+**Imprime `iguais` se as duas variáveis tiverem o mesmo texto e `diferentes` se
+não.**
 
 Usa `if [ ... ]` — com os espaços todos.
 
-Nada vem definido: a tua resposta começa por `a=ola` e `b=ola`.
+Corremo-la com `ola` e `ola`, e com `ola` e `adeus`.
 """
-solution = """a=ola
-b=ola
+solution = """a=$1
+b=$2
 if [ "$a" = "$b" ]; then
     echo iguais
 else
@@ -266,7 +296,14 @@ O `;` antes do `then` existe porque o `if` espera uma lista de comandos
 terminada — a alternativa é pôr o `then` na linha seguinte.
 """
 [[exercise.case]]
-name = "duas iguais"
+name = "`ola` e `ola`"
+args = ["ola", "ola"]
+compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "`ola` e `adeus`"
+args = ["ola", "adeus"]
+compare = ["stdout", "status"]
 
 [[exercise]]
 id = "shell/148"
@@ -275,14 +312,15 @@ level = 3
 teaches = ["shell-guiao"]
 requires = ["shell-guiao"]
 statement = """
-Com `n=7`, **imprime `grande` se o número for maior que 5 e
-`pequeno` se não.**
+A tua resposta recebe um número em `$1`, e começa por `n=$1`.
+
+**Imprime `grande` se o número for maior que 5 e `pequeno` se não.**
 
 A comparação de números tem operadores próprios.
 
-Nada vem definido: a tua resposta começa por `n=7`.
+Corremo-la com `7`, com `5` e com `10`.
 """
-solution = """n=7
+solution = """n=$1
 if [ "$n" -gt 5 ]; then
     echo grande
 else
@@ -304,7 +342,19 @@ falso, enquanto `-eq` daria verdadeiro.
 A regra: se é um número, operador de número.
 """
 [[exercise.case]]
-name = "sete contra cinco"
+name = "com `7`"
+args = ["7"]
+compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "com `5`"
+args = ["5"]
+compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "com `10`"
+args = ["10"]
+compare = ["stdout", "status"]
 
 [[exercise]]
 id = "shell/149"
@@ -642,18 +692,22 @@ level = 3
 teaches = ["shell-guiao"]
 requires = ["shell-guiao"]
 statement = """
-**Define uma função `saudar` que receba um nome e imprima
-`ola, <nome>`, e chama-a duas vezes** — com `ana` e com `bo`.
+A tua resposta recebe dois nomes, em `$1` e `$2`.
+
+**Define uma função `saudar` que receba um nome e imprima `ola, <nome>`, e chama-a
+duas vezes**: com o primeiro nome, e depois com o segundo.
+
+Corremo-la com `ana` e `bo`, e com `rui` e `eva`.
 """
 solution = """saudar() {
     echo "ola, $1"
 }
-saudar ana
-saudar bo"""
+saudar "$1"
+saudar "$2""""
 hints = [
   "A forma é `nome() { comandos; }`.",
   "Dentro da função, os argumentos são `$1`, `$2`, … como num guião.",
-  "Chama-se sem parêntesis: `saudar ana`.",
+  "Chama-se sem parêntesis: `saudar \"$1\"`.",
 ]
 explanation = """
 Uma função tem os seus próprios `$1`, `$2` e `$#` — os do guião
@@ -665,7 +719,14 @@ por isso que uma função da shell se encaixa num pipeline como qualquer outro
 comando.
 """
 [[exercise.case]]
-name = "duas chamadas"
+name = "`ana` e `bo`"
+args = ["ana", "bo"]
+compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "`rui` e `eva`"
+args = ["rui", "eva"]
+compare = ["stdout", "status"]
 
 [[exercise]]
 id = "shell/159"
@@ -1127,17 +1188,18 @@ level = 3
 teaches = ["shell-guiao"]
 requires = ["shell-guiao"]
 statement = """
-Com `a=7` e `b=2`, **imprime três linhas**: a soma, a divisão
-inteira e o resto — tudo com `$(( ))`.
+A tua resposta recebe dois números, em `$1` e `$2`, e começa por `a=$1` e `b=$2`.
+
+**Imprime três linhas**: a soma, a divisão inteira e o resto — tudo com `$(( ))`.
+
+Corremo-la com `7` e `2`, e com `20` e `6`. Com `7` e `2`, a saída é:
 
     9
     3
     1
-
-Nada vem definido: a tua resposta começa por `a=7` e `b=2`.
 """
-solution = """a=7
-b=2
+solution = """a=$1
+b=$2
 echo "$(( a + b ))"
 echo "$(( a / b ))"
 echo "$(( a % b ))\""""
@@ -1159,7 +1221,14 @@ A forma antiga, `expr 7 + 2`, lança um processo e exige escapar o `*`. Não há
 razão para a usar hoje.
 """
 [[exercise.case]]
-name = "três contas"
+name = "com `7` e `2`"
+args = ["7", "2"]
+compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "com `20` e `6`"
+args = ["20", "6"]
+compare = ["stdout", "status"]
 
 [[exercise]]
 id = "shell/171"

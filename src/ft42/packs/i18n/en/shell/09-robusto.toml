@@ -53,10 +53,12 @@ cases = ['''stops at the variable''']
 id = "shell/178"
 title = '''A pipe that fails'''
 statement = '''
-**Print two lines**: the exit code of `ls /nao-existe 2>/dev/null | wc -l`
+**Print two lines**: the exit code of `ls nao-existe 2>/dev/null | wc -l`
 **without** `pipefail`, and the same **with** `set -o pipefail` turned on.
 
-The first is `0` and the second is not.
+The folder has nothing called `nao-existe`: the first is `0` and the second is not.
+We also run your answer in a folder where `nao-existe` is an empty folder: there
+nothing fails, and both are `0`.
 
 What `wc` writes does not show: only the two codes.'''
 hints = ['''A pipe's code is, by default, that of the **last** command.''', '''`wc -l` runs fine, so the pipe returns 0 even with `ls` failing.''', '''`set -o pipefail` makes the pipe return the code of the first failure.''']
@@ -70,7 +72,7 @@ the pattern `run_tests | tee result.txt` hides the exit code.
 `pipefail` fixes it: the pipe returns the code of the first command that failed.
 It is part of the `set -euo pipefail` trio, and it is the member most people do
 not know.'''
-cases = ['''without and with pipefail''']
+cases = ['''without `nao-existe`''', '''with a folder `nao-existe`''']
 
 [[exercise]]
 id = "shell/179"
@@ -357,9 +359,10 @@ id = "shell/191"
 title = '''Waiting for the children'''
 statement = '''
 **Put three commands in the background — each one writes a file (`a`, `b`, `c`)
-— wait for all of them, and print how many files exist.**
+— wait for all of them, and print how many files the folder has.**
 
-The output is `3`.
+In an empty folder, the output is `3`. We also run your answer in a folder that
+already has a file, called `antigo`: there the output is `4`.
 
 The three files are left empty.'''
 hints = ['''`&` at the end puts the command in the background.''', '''`wait` waits for all the children.''', '''Without `wait`, `ls` runs before the files exist.''']
@@ -373,16 +376,19 @@ exactly the same problem as the two threads in Python exercise 198.
 
 To wait for just one, `wait $pid`, with the PID that `$!` gives right after the
 `&`. And to limit how many run at the same time, `xargs -P4`.'''
-cases = ['''three files''']
+cases = ['''an empty folder''', '''a folder with one file''']
 
 [[exercise]]
 id = "shell/192"
 title = '''Not waiting forever'''
 statement = '''
-**Print two lines**: the exit code of `timeout 1 sleep 5`, and that of
+Your answer gets in `$1` how many seconds `sleep` sleeps.
+
+**Print two lines**: the exit code of `timeout 1 sleep $1`, and that of
 `timeout 5 true`.
 
-The first is `124` (`timeout` killed it) and the second is `0`.'''
+We run it with `5` and with `0`. With `5`, the first is `124` (`timeout` killed it);
+with `0`, it is `0`. The second is always `0`.'''
 hints = ['''`timeout N command` kills the command after N seconds.''', '''When it kills, it returns code `124`.''', '''When the command finishes in time, it returns the command's own code.''']
 explanation = '''
 `timeout` is what stops a script from hanging forever. It returns `124` when it
@@ -395,7 +401,7 @@ your answer gives "did not finish", not a hung session.
 
 With `-s` you choose the signal, and with `-k` you send a `KILL` after a grace
 period — for programs that ignore `TERM`.'''
-cases = ['''kills and lets finish''']
+cases = ['''with `5`''', '''with `0`''']
 
 [[exercise]]
 id = "shell/193"

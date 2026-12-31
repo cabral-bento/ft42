@@ -4,29 +4,36 @@
 id = "shell/141"
 title = '''A variable, with quotes'''
 statement = '''
-**Write two lines: one that stores `o meu ficheiro` in a variable called `nome`,
-and another that prints it with `echo`.**
+Your answer gets a text in `$1`.
 
-The output must be `o meu ficheiro`, on one line.'''
-hints = ['''An assignment has no spaces around the `=`.''', '''The value has spaces: it has to go in quotes.''', '''And so does the expansion: `echo "$nome"`.''']
+**Write two lines: one that stores it in a variable called `nome`, and another
+that prints it with `echo`.**
+
+We run it with `o meu ficheiro` and with `outro  ficheiro`, which has two spaces
+in a row. The output has to be the text just as it came, on one line.'''
+hints = ['''An assignment has no spaces around the `=`.''', '''What your answer gets is in `$1`: `nome="$1"`.''', '''And so does the expansion: `echo "$nome"`.''']
 explanation = '''
 Two rules, one line each. `nome = "x"` with spaces is a command called `nome`;
 `nome="x"` is an assignment.
 
-And `echo $nome` without quotes would print the same **by accident**, because
-`echo` joins its arguments with spaces. With `rm $nome` it would be three files,
-and then the accident is no longer harmless. The rule is mechanical: `"$var"`,
+And `echo $nome` without quotes only seems to give the same: the shell splits the
+text into words, and `echo` joins them with one space, so the two spaces of
+`outro  ficheiro` become one. With `rm $nome` it would be two files, and then it is
+no longer harmless. The rule is mechanical: `"$var"`,
 always.'''
-cases = ['''name with spaces''']
+cases = ['''`o meu ficheiro`''', '''two spaces in a row''']
 
 [[exercise]]
 id = "shell/142"
 title = '''Single and double quotes'''
 statement = '''
-With `nome=ana`, **print two lines**: the first with `ola ana` using
-double quotes, the second with `ola $nome` **literally** using single quotes.
+Your answer gets a name in `$1`, and starts with `nome=$1`.
 
-Nothing is set for you: your answer starts with `nome=ana`.'''
+**Print two lines**: the first with `ola` and the name, using double quotes; the
+second with `ola $nome` **literally**, using single quotes.
+
+We run it with `ana` and with `rui`. With `ana`, the lines are `ola ana` and
+`ola $nome`.'''
 hints = ['''Double quotes expand variables; single quotes expand nothing.''', '''The second line has to print `$nome` as it is.''', '''`echo "ola $nome"` and `echo 'ola $nome'`.''']
 explanation = '''
 **Double** quotes: expand `$var`, `$(command)` and `\`; protect spaces and
@@ -35,7 +42,7 @@ inside.
 
 The practical rule: double by default, single when the text has a `$` you do not
 want expanded — a `sed` pattern, an `awk` program, a password with `$`.'''
-cases = ['''two forms''']
+cases = ['''with `ana`''', '''with `rui`''']
 
 [[exercise]]
 id = "shell/143"
@@ -76,10 +83,14 @@ cases = ['''an argument with a space''']
 id = "shell/145"
 title = '''The last command's code'''
 statement = '''
-**Run a command that fails — `ls naoexiste` — send the errors to `/dev/null`,
-and print the exit code it returned.**
+The folder has nothing called `naoexiste`.
 
-The output is the code number, on one line.'''
+**Run `ls naoexiste`, which fails, send the errors to `/dev/null`, and print the
+exit code it returned.**
+
+The output is the code number, on one line. We also run your answer in a folder
+where `naoexiste` is an empty folder: there `ls` does not fail, and the output is
+`0`.'''
 hints = ['''The last command's code is in a special variable.''', '''It is `$?`, and it has to be read **right** after the command.''', '''`ls naoexiste 2>/dev/null` and then `echo "$?"`.''']
 explanation = '''
 `0` is success; any other number is an error, and each program chooses its own.
@@ -91,7 +102,7 @@ So, when you need it twice, you save it: `code=$?`.
 The `2>/dev/null` is here because `ls`'s error message would go to stderr and
 make the output depend on the text of the message — which changes with the
 system language.'''
-cases = ['''a command that fails''']
+cases = ['''without `naoexiste`''', '''with a folder `naoexiste`''']
 
 [[exercise]]
 id = "shell/146"
@@ -116,12 +127,14 @@ cases = ['''code 3''']
 id = "shell/147"
 title = '''Comparing text'''
 statement = '''
-With `a=ola` and `b=ola`, **print `iguais` if the two variables have the same
-text and `diferentes` if not.**
+Your answer gets two texts, in `$1` and `$2`, and starts with `a=$1` and `b=$2`.
+
+**Print `iguais` if the two variables have the same text and `diferentes` if
+not.**
 
 Use `if [ ... ]` — with all the spaces.
 
-Nothing is set for you: your answer starts with `a=ola` and `b=ola`.'''
+We run it with `ola` and `ola`, and with `ola` and `adeus`.'''
 hints = ['''`[` is a **command**: it needs spaces after it and before the `]`.''', '''Text comparison is a single `=`.''', '''`if [ "$a" = "$b" ]; then ... else ... fi`''']
 explanation = '''
 `[` is a program (and also a builtin), not syntax. Hence the mandatory spaces:
@@ -133,18 +146,19 @@ quotes are the vaccine.
 
 The `;` before `then` exists because `if` expects a terminated list of
 commands — the alternative is to put `then` on the next line.'''
-cases = ['''two equal''']
+cases = ['''`ola` and `ola`''', '''`ola` and `adeus`''']
 
 [[exercise]]
 id = "shell/148"
 title = '''Comparing numbers'''
 statement = '''
-With `n=7`, **print `grande` if the number is greater than 5 and `pequeno` if
-not.**
+Your answer gets a number in `$1`, and starts with `n=$1`.
+
+**Print `grande` if the number is greater than 5 and `pequeno` if not.**
 
 Number comparison has its own operators.
 
-Nothing is set for you: your answer starts with `n=7`.'''
+We run it with `7`, with `5` and with `10`.'''
 hints = ['''For numbers, `[` uses `-eq`, `-ne`, `-lt`, `-le`, `-gt`, `-ge`.''', '''"Greater than" is `-gt`.''', '''`if [ "$n" -gt 5 ]; then`''']
 explanation = '''
 Two sets of operators for two different things: `=` and `!=` compare **text**,
@@ -155,7 +169,7 @@ text and gives false, because `"1"` comes before `"9"`. And `[ "$n" = 10 ]` with
 `n=010` gives false, while `-eq` would give true.
 
 The rule: if it is a number, a number operator.'''
-cases = ['''seven against five''']
+cases = ['''with `7`''', '''with `5`''', '''with `10`''']
 
 [[exercise]]
 id = "shell/149"
@@ -349,9 +363,13 @@ cases = ['''start''']
 id = "shell/158"
 title = '''A function'''
 statement = '''
-**Define a function `saudar` that takes a name and prints `ola, <nome>`, and
-call it twice** — with `ana` and with `bo`.'''
-hints = ['''The form is `name() { commands; }`.''', '''Inside the function, the arguments are `$1`, `$2`, … as in a script.''', '''You call it without parentheses: `saudar ana`.''']
+Your answer gets two names, in `$1` and `$2`.
+
+**Define a function `saudar` that takes a name and prints `ola, <nome>`, and call
+it twice**: with the first name, and then with the second.
+
+We run it with `ana` and `bo`, and with `rui` and `eva`.'''
+hints = ['''The form is `name() { commands; }`.''', '''Inside the function, the arguments are `$1`, `$2`, … as in a script.''', '''You call it without parentheses: `saudar "$1"`.''']
 explanation = '''
 A function has its own `$1`, `$2` and `$#` — the script's are hidden while it
 runs. `$0` is not: it is still the script's name.
@@ -359,7 +377,7 @@ runs. `$0` is not: it is still the script's name.
 And you call it like a command, without parentheses and without commas:
 `saudar ana bo`. That is why a shell function fits into a pipeline like any
 other command.'''
-cases = ['''two calls''']
+cases = ['''`ana` and `bo`''', '''`rui` and `eva`''']
 
 [[exercise]]
 id = "shell/159"
@@ -630,14 +648,16 @@ cases = ['''one and all''']
 id = "shell/170"
 title = '''Arithmetic'''
 statement = '''
-With `a=7` and `b=2`, **print three lines**: the sum, the integer division and
-the remainder — all with `$(( ))`.
+Your answer gets two numbers, in `$1` and `$2`, and starts with `a=$1` and `b=$2`.
+
+**Print three lines**: the sum, the integer division and the remainder — all with
+`$(( ))`.
+
+We run it with `7` and `2`, and with `20` and `6`. With `7` and `2`, the output is:
 
     9
     3
-    1
-
-Nothing is set for you: your answer starts with `a=7` and `b=2`.'''
+    1'''
 hints = ['''Inside `$(( ))` you do not need the `$` on variables.''', '''The operators are C's: `+ - * / %`.''', '''`echo "$(( a + b ))"`''']
 explanation = '''
 `$(( ))` is the shell's arithmetic: integers, C operators, and no process
@@ -650,7 +670,7 @@ should be a program.
 
 The old form, `expr 7 + 2`, starts a process and requires escaping the `*`.
 There is no reason to use it today.'''
-cases = ['''three sums''']
+cases = ['''with `7` and `2`''', '''with `20` and `6`''']
 
 [[exercise]]
 id = "shell/171"

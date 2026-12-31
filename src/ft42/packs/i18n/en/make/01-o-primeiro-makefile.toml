@@ -166,7 +166,10 @@ make builds the dependencies first, and only then the target.
 - `relatorio.txt`, which **depends** on `dados.txt` and creates `relatorio.txt`
   with the text `pronto`
 
-`relatorio.txt` has to be the first target in the file.'''
+`relatorio.txt` has to be the first target in the file.
+
+We run `make` twice. Then we change `dados.txt` and run `make` again: there only
+`relatorio.txt` is rebuilt.'''
 hints = ['''`relatorio.txt` comes first and has `dados.txt` as a dependency.''', '''make works out the order on its own: it builds `dados.txt` first.''']
 explanation = '''
 make builds a **graph** of dependencies and walks it from the bottom up. You

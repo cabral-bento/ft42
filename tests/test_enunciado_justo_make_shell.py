@@ -647,16 +647,16 @@ COMANDOS = {
         'diff antes.txt depois.txt',
         'diff -u depois.txt antes.txt',
     ]),
-    '142': ('nome=ana; echo "ola $nome"; echo \'ola $nome\'', [
-        'nome=ana; echo "ola $nome"; echo "ola $nome"',
-        'nome=ana; echo \'ola $nome\'; echo "ola $nome"',
+    '142': ('nome=$1; echo "ola $nome"; echo \'ola $nome\'', [
+        'nome=$1; echo "ola $nome"; echo "ola $nome"',
+        'nome=$1; echo \'ola $nome\'; echo "ola $nome"',
     ]),
-    '147': ('a=ola; b=ola; if [ "$a" = "$b" ]; then echo iguais; else echo diferentes; fi', [
-        'a=ola; b=ola; if [ "$a" != "$b" ]; then echo iguais; else echo diferentes; fi',
+    '147': ('a=$1; b=$2; if [ "$a" = "$b" ]; then echo iguais; else echo diferentes; fi', [
+        'a=$1; b=$2; if [ "$a" != "$b" ]; then echo iguais; else echo diferentes; fi',
         'if [ "$a"="$b" ]; then echo igual; fi',
     ]),
-    '148': ('n=7; [ "$n" -gt 5 ] && echo grande || echo pequeno', [
-        'n=7; if [ "$n" -lt 5 ]; then echo grande; else echo pequeno; fi',
+    '148': ('n=$1; [ "$n" -gt 5 ] && echo grande || echo pequeno', [
+        'n=$1; if [ "$n" -lt 5 ]; then echo grande; else echo pequeno; fi',
         'if [ "$n" -gt 5 ]; then echo grande; else echo pequeno; fi',
     ]),
     '150': ('n=0; if [ "$n" -gt 0 ]; then echo positivo; elif [ "$n" -lt 0 ]; then echo negativo; else echo zero; fi', [
@@ -675,17 +675,17 @@ COMANDOS = {
         's=a-b-c; echo "${s/-/_}"; echo "${s/-/_}"',
         's=a-b-c; echo "${s//-/_}"; echo "${s/-/_}"',
     ]),
-    '170': ('a=7; b=2; echo $((a+b)); echo $((a/b)); echo $((a%b))', [
-        'a=7; b=2; echo a+b; echo a/b; echo a%b',
-        'a=7; b=2; echo $((a+b)); echo $((a%b)); echo $((a/b))',
+    '170': ('a=$1; b=$2; echo $((a+b)); echo $((a/b)); echo $((a%b))', [
+        'a=$1; b=$2; echo a+b; echo a/b; echo a%b',
+        'a=$1; b=$2; echo $((a+b)); echo $((a%b)); echo $((a/b))',
     ]),
     '172': ('x=fora; ( x=dentro ); echo $x; { x=dentro; }; echo $x', [
         'x=fora; { x=dentro; }; echo $x; ( x=dentro ); echo $x',
         'x=fora; ( x=dentro ); echo $x; ( x=dentro ); echo $x',
     ]),
-    '178': ('ls /nao-existe 2>/dev/null | wc -l >/dev/null; echo $?; set -o pipefail; ls /nao-existe 2>/dev/null | wc -l >/dev/null; echo $?', [
-        'ls /nao-existe 2>/dev/null | wc -l; echo $?; set -o pipefail; ls /nao-existe 2>/dev/null | wc -l; echo $?',
-        'ls /nao-existe 2>/dev/null | wc -l >/dev/null; echo $?; ls /nao-existe 2>/dev/null | wc -l >/dev/null; echo $?',
+    '178': ('ls nao-existe 2>/dev/null | wc -l >/dev/null; echo $?; set -o pipefail; ls nao-existe 2>/dev/null | wc -l >/dev/null; echo $?', [
+        'ls nao-existe 2>/dev/null | wc -l; echo $?; set -o pipefail; ls nao-existe 2>/dev/null | wc -l; echo $?',
+        'ls nao-existe 2>/dev/null | wc -l >/dev/null; echo $?; ls nao-existe 2>/dev/null | wc -l >/dev/null; echo $?',
     ]),
     '180': (r'''linha='a b c'; for x in $linha; do echo $x; done; IFS=$'\n'; for x in $linha; do echo "$x"; done''', [
         "linha='a b c'; for x in $linha; do echo $x; done; for x in $linha; do echo $x; done",
@@ -816,14 +816,14 @@ DITO = {
     "shell/118": ("Uma só chamada do `wc`", "A single `wc` call"),
     "shell/125": ("sem datas nem permissões", "without dates or permissions"),
     "shell/128": ("é o do `diff`", "the one `diff` gives"),
-    "shell/142": ("começa por `nome=ana`", "starts with `nome=ana`"),
-    "shell/147": ("começa por `a=ola`", "starts with `a=ola`"),
-    "shell/148": ("começa por `n=7`", "starts with `n=7`"),
+    "shell/142": ("começa por `nome=$1`", "starts with `nome=$1`"),
+    "shell/147": ("começa por `a=$1`", "starts with `a=$1`"),
+    "shell/148": ("começa por `n=$1`", "starts with `n=$1`"),
     "shell/150": ("começa por `n=0`", "starts with `n=0`"),
     "shell/160": ("começa por `x=fora`", "starts with `x=fora`"),
     "shell/168": ("começa por `f=", "starts with `f="),
     "shell/169": ("começa por `s=", "starts with `s="),
-    "shell/170": ("começa por `a=7`", "starts with `a=7`"),
+    "shell/170": ("começa por `a=$1`", "starts with `a=$1`"),
     "shell/172": ("começa por `x=fora`", "starts with `x=fora`"),
     "shell/178": ("só os dois códigos", "only the two codes"),
     "shell/180": ("começa por `linha=", "starts with `linha="),
