@@ -17,7 +17,7 @@ import pytest
 
 from ft42 import app
 from ft42.core import idioma
-from ft42.ui import definicoes, keys, nav, screens
+from ft42.ui import caminho, definicoes, exercicio, keys, nav, screens
 from ft42.ui.screen import Palette
 from terminal24 import desenha, ft42
 
@@ -101,7 +101,7 @@ def test_nenhum_ecra_e_um_beco(abre_ctx, monkeypatch):
     each one that lists something opens it; and going back always works.
     """
     ctx = abre_ctx()
-    monkeypatch.setattr(screens, "_read_lines", lambda *a, **k: None)
+    monkeypatch.setattr(exercicio, "_read_lines", lambda *a, **k: None)
     manda_sair = re.compile(r"\(q\)|\bsai\b", re.I)
     vistos, por_ver, mudos = {}, [(screens.Home(),)], []
     while por_ver:
@@ -152,7 +152,7 @@ def test_nenhum_ecra_e_um_beco(abre_ctx, monkeypatch):
 
 
 def abre_e_sai(ctx, eid: str) -> None:
-    desenha(ctx, screens.abre(ctx, ctx.by_id[eid]), ["q"])
+    desenha(ctx, exercicio.abre(ctx, ctx.by_id[eid]), ["q"])
 
 
 def ao_carregar_enter(ctx):
@@ -208,16 +208,16 @@ def test_saltar_abre_o_seguinte(abre_ctx, de, para):
         ctx.saltou = None
         time.sleep(0.01)
         abre_e_sai(ctx, de)
-        pilha = nav.Stack(origem or screens.abre(ctx, e))
+        pilha = nav.Stack(origem or exercicio.abre(ctx, e))
         if origem:
-            pilha.push(screens.abre(ctx, e))
+            pilha.push(exercicio.abre(ctx, e))
         passo = pilha.current.on_key(ctx, keys.Act.SKIP)
         assert pilha.apply(passo)
         assert pilha.current.exercise.id == seguinte.id
         assert pilha.depth == (2 if origem else 1)
         assert ao_carregar_enter(ctx) == seguinte.id
     #: Three in a row: the last one opened, and not the first one skipped.
-    *_, vt = desenha(ctx, screens.abre(ctx, e), ["s", "s", "s"])
+    *_, vt = desenha(ctx, exercicio.abre(ctx, e), ["s", "s", "s"])
     terceiro = seguinte
     for _ in range(2):
         terceiro = ctx.next_after(terceiro)
@@ -234,7 +234,7 @@ def test_o_enter_da_lista_segue_o_do_inicio(abre_ctx, de, lista, outra):
     ctx = abre_ctx()
     titulo = ctx.next_after(ctx.by_id[de]).title
     ctx.progress.record(de, passed=False)
-    desenha(ctx, screens.abre(ctx, ctx.by_id[de]), ["s"])
+    desenha(ctx, exercicio.abre(ctx, ctx.by_id[de]), ["s"])
     _, aberto = desenha(ctx, screens.Track(lista, lista), [""])
     assert titulo[:40] in aberto.linhas()[1]
     assert ao_carregar_enter(ctx) == ctx.next_after(ctx.by_id[de]).id
@@ -247,7 +247,7 @@ def test_o_enter_da_lista_segue_o_do_inicio(abre_ctx, de, lista, outra):
     itens = ctx.track(lista)
     for e in itens[1:]:
         ctx.progress.record(e.id, passed=True)
-    desenha(ctx, screens.abre(ctx, itens[-1]))
+    desenha(ctx, exercicio.abre(ctx, itens[-1]))
     _, aberto = desenha(ctx, screens.Track(lista, lista), [""])
     assert itens[0].title[:40] in aberto.linhas()[1]
     ctx.progress.record(itens[0].id, passed=True)
@@ -265,7 +265,7 @@ def test_saltar_o_ultimo_volta_atras(abre_ctx, lang, frase):
         if outro not in (e, noutro):
             ctx.progress.record(outro.id, passed=True)
     #: Out of the track before saying there is nothing left.
-    *_, vt = desenha(ctx, screens.abre(ctx, noutro), ["s"])
+    *_, vt = desenha(ctx, exercicio.abre(ctx, noutro), ["s"])
     assert vt.onde(e.title)
     ctx.progress.record(noutro.id, passed=True)
     *_, aberto, vt = desenha(ctx, screens.Track("exame/02", "rank 02"),
@@ -273,7 +273,7 @@ def test_saltar_o_ultimo_volta_atras(abre_ctx, lang, frase):
     assert aberto.linhas()[1].startswith(f" rank 02 › {C.split('/')[1]}"[:24])
     assert vt.linhas()[1] == " rank 02" and vt.onde(frase)
     #: Opened straight from the shell there is no list to go back to.
-    *_, vt = desenha(ctx, screens.abre(ctx, e), ["s"])
+    *_, vt = desenha(ctx, exercicio.abre(ctx, e), ["s"])
     assert vt.onde(e.title) and vt.onde(frase)
 
 
@@ -340,7 +340,8 @@ def test_a_ajuda_nao_fala_do_ponto(abre_ctx):
     for lang in LINGUAS:
         ctx = abre_ctx(lang)
         canvas = ctx.canvas()
-        screens.Help(screens.abre(ctx, ctx.by_id["make/007"])).draw(ctx, canvas)
+        ecra = exercicio.abre(ctx, ctx.by_id["make/007"])
+        screens.Help(ecra).draw(ctx, canvas)
         texto = " ".join(canvas.render().split())
         assert re.search("edit|édit", texto)
         assert not re.search(r"sozinho|alone|seul sur", texto)
@@ -365,7 +366,7 @@ def test_um_projeto_sem_material_nao_esta_feito(abre_ctx, lang, cols):
         e.exercicios or e.pagina for e in ctx.caminho(p).etapas)]
     assert vazios, "all of them have something: this screen can go"
     for projeto in vazios:
-        abriu, enter = desenha(ctx, screens.ProjetoCaminho(projeto), [""],
+        abriu, enter = desenha(ctx, caminho.ProjetoCaminho(projeto), [""],
                                cols=cols)
         for vt, vezes in ((abriu, 1), (enter, 2)):
             ecra = " ".join(" ".join(vt.linhas()).split())
@@ -380,7 +381,7 @@ def test_um_projeto_sem_material_nao_esta_feito(abre_ctx, lang, cols):
 def test_a_libft_continua_o_caminho(abre_ctx):
     ctx = abre_ctx()
     libft = next(p for p in ctx.projetos if p.id == "libft")
-    vt = desenha(ctx, screens.ProjetoCaminho(libft), rows=60)[0]
+    vt = desenha(ctx, caminho.ProjetoCaminho(libft), rows=60)[0]
     ecra = " ".join(" ".join(vt.linhas()).split())
     assert "enter continuar o caminho" in ecra
     assert f"caminho: 0/{ctx.caminho(libft).total_exercicios}" in ecra

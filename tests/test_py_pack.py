@@ -627,14 +627,14 @@ def test_a_resposta_e_um_ficheiro_inteiro(pack, tmp_path):
     each line of the answer was submitted as if it were a complete program.
     """
     from ft42 import app
-    from ft42.ui import screens
+    from ft42.ui import exercicio
 
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
         for trilho in (ctx.track("python"), ctx.track("exame"), ctx.track("make")):
-            ecra = screens.Exercise(trilho[0])
+            ecra = exercicio.Exercise(trilho[0])
             assert ecra.whole_file, trilho[0].id
         # In the shell you write a command, not a file.
-        assert not screens.Exercise(ctx.track("shell")[0]).whole_file
+        assert not exercicio.Exercise(ctx.track("shell")[0]).whole_file
 
 
 def test_guidance_for_funciona_num_exercicio_de_python(pack, tmp_path):

@@ -818,7 +818,7 @@ def test_heredoc_continua_a_ler_linhas(db, capsys, monkeypatch):
 
 
 def test_linha_que_acaba_em_pipe_continua(db, monkeypatch):
-    from ft42.ui.screens import _wants_more
+    from ft42.ui.exercicio import _wants_more
 
     assert _wants_more("sort f |")
     assert _wants_more("cat > f <<'FIM'")
@@ -1732,16 +1732,16 @@ def test_a_explicacao_aparece_a_quem_acerta(db, capsys, monkeypatch):
 def test_o_avanco_nao_empilha_ecras(db, capsys, monkeypatch):
     """Thirty exercises in a row should not leave thirty screens behind: the
     advance is a `replace`, so `v` returns to the list and not to the solved one."""
-    from ft42.ui import nav, screens
+    from ft42.ui import exercicio, nav, screens
     from ft42 import app
     from ft42.ui.screen import Palette
 
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
         stack = nav.Stack(screens.Home())
         stack.push(screens.Track("shell", "Shell"))
-        stack.push(screens.Exercise(ctx.track("shell")[0]))
+        stack.push(exercicio.Exercise(ctx.track("shell")[0]))
         fundo = stack.depth
-        passo = nav.replace(screens.Exercise(ctx.track("shell")[1]))
+        passo = nav.replace(exercicio.Exercise(ctx.track("shell")[1]))
         stack.apply(passo)
         assert stack.depth == fundo, "o replace não pode crescer a pilha"
         assert stack.current.crumb.startswith("002")

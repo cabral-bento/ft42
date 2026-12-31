@@ -18,7 +18,7 @@ import pytest
 from ft42 import app, rendu
 from ft42.core import idioma
 from ft42.core.verdict import Report
-from ft42.ui import screens
+from ft42.ui import exercicio
 from ft42.ui.screen import Palette, display_width
 from ft42_sem_verifica import GUIAO, RAIZ, sem_verifica
 from terminal24 import Sessao, desenha
@@ -57,7 +57,7 @@ def corrido(linhas) -> str:
 
 def no_ecra(ctx, resposta, **como):
     """The screen right after answering: the one of the next exercise."""
-    return desenha(ctx, screens.abre(ctx, ctx.by_id[GUIAO]), [resposta],
+    return desenha(ctx, exercicio.abre(ctx, ctx.by_id[GUIAO]), [resposta],
                    **como)[1]
 
 
@@ -144,7 +144,7 @@ def test_no_ultimo_exercicio_tambem_se_diz(abre_ctx, monkeypatch):
 def test_uma_falha_a_seguir_apaga_o_aviso(abre_ctx, monkeypatch):
     ctx = abre_ctx()
     monkeypatch.setattr(ctx, "next_after", lambda *_: None)
-    vistos = desenha(ctx, screens.abre(ctx, ctx.by_id[GUIAO]),
+    vistos = desenha(ctx, exercicio.abre(ctx, ctx.by_id[GUIAO]),
                      [RESPOSTA, "false"])
     assert DIZ["pt"][0] not in "\n".join(vistos[2].linhas())
 

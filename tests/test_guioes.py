@@ -17,7 +17,7 @@ from ft42.core.runner import Result
 from ft42.core.shellex import ShellRunner
 from ft42.core.shellpack import load_shell_pack
 from ft42.core.verdict import Outcome, Report, separa_chamada
-from ft42.ui import screens
+from ft42.ui import exercicio
 from ft42.ui.screen import Palette
 from terminal24 import desenha
 
@@ -348,7 +348,7 @@ def test_cada_comando_cabe_numa_linha_do_cartao(tmp_path, monkeypatch, lang):
                     falha.setattr(
                         ShellRunner, "check",
                         lambda self, _: Report("x", [achado], 0, 1))
-                    vt = desenha(ctx, screens.abre(
+                    vt = desenha(ctx, exercicio.abre(
                         ctx, ctx.by_id[f"shell/{numero}"]), ["echo x"], rows=60)[1]
                 if not vt.onde(comando):
                     partidos.append(comando)

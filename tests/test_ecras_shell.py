@@ -23,7 +23,7 @@ from ft42.core import idioma
 from ft42.core.shellpack import load_shell_pack
 from ft42.core.verdict import (
     CHAMADA, Fault, Finding, Report, Severity, comparacao)
-from ft42.ui import screens
+from ft42.ui import exercicio, screens
 from ft42.ui.screen import Palette, display_width
 from terminal24 import PROMPT, RAIZ, Sessao, desenha
 
@@ -73,7 +73,7 @@ def test_consertar_diz_o_que_e_onde_esta_e_como_se_abre(
         abre_ctx, lang, diz, cols, eid, nome, inicial):
     ctx = abre_ctx(lang)
     e = ctx.by_id[eid]
-    vt = desenha(ctx, screens.abre(ctx, e), cols=cols)[0]
+    vt = desenha(ctx, exercicio.abre(ctx, e), cols=cols)[0]
     junto = " ".join(ecra(vt).split())
     assert f"1. {diz}" in junto, ecra(vt)
     assert "vim" in junto or "terminal" in junto
@@ -87,14 +87,14 @@ def test_consertar_diz_o_que_e_onde_esta_e_como_se_abre(
     #: Opened again, what the person wrote is still there.
     alvo.write_text("o meu trabalho\n")
     shutil.rmtree(ctx.pasta / "subject")
-    desenha(ctx, screens.abre(ctx, e))
+    desenha(ctx, exercicio.abre(ctx, e))
     assert alvo.read_text() == "o meu trabalho\n"
 
 
 def test_o_codigo_de_partida_de_um_exame_em_c_nao_esta_estragado(abre_ctx):
     ctx = abre_ctx()
     e = next(e for e in ctx.track("exame") if e.starter)
-    assert "Escreve a resposta" in ecra(desenha(ctx, screens.abre(ctx, e))[0])
+    assert "Escreve a resposta" in ecra(desenha(ctx, exercicio.abre(ctx, e))[0])
 
 
 def test_consertar_no_drill_corrigir_saltar_rever_e_recomecar(
@@ -133,7 +133,7 @@ def test_consertar_no_drill_corrigir_saltar_rever_e_recomecar(
 def test_ir_para_o_seguinte_a_partir_do_menu_passa_os_comandos(abre_ctx):
     ctx = abre_ctx()
     e = ctx.by_id["shell/901"]
-    desenha(ctx, screens.abre(ctx, e))
+    desenha(ctx, exercicio.abre(ctx, e))
     #: It is in `subject/`, and in no session. After it comes a command.
     assert ctx.next_after(e).id == "shell/902"
     assert corre(ctx, "--next") == 0
@@ -144,7 +144,7 @@ def test_continuar_volta_ao_ficheiro_que_se_abriu(abre_ctx):
     ctx = abre_ctx()
     correcao.avalia(ctx, ctx.by_id["shell/901"], "x", 1)
     time.sleep(0.01)
-    desenha(ctx, screens.abre(ctx, ctx.by_id["make/901"]))
+    desenha(ctx, exercicio.abre(ctx, ctx.by_id["make/901"]))
     #: A command counts from its last attempt; a file, from when it was opened.
     ctx.progress.record("shell/901", passed=False, seconds=1)
     assert ctx.para_continuar().id == "make/901"
@@ -203,7 +203,7 @@ def test_um_comando_comprido_copia_se_e_corre(
         monkeypatch.setattr(app.Context, "runner_for",
                             lambda _, e, c=comando: Falha(e.id, c))
         #: Tall, to have it all in sight: the height is another test's.
-        vt = desenha(ctx, screens.abre(ctx, ctx.by_id[eid]), ["false"],
+        vt = desenha(ctx, exercicio.abre(ctx, ctx.by_id[eid]), ["false"],
                      cols=cols, rows=70)[1]
         linhas, visto = vt.linhas(), ecra(vt)
         assert not re.search(r"^ *(chamada|call|appel)\b", visto, re.M), visto
@@ -239,7 +239,7 @@ def test_o_comando_inteiro_e_uma_so_linha_para_o_terminal(
     escrito, escreve = [], type(desenha(ctx, screens.Home())[0]).escreve
     monkeypatch.setattr("terminal24.Vt.escreve",
                         lambda vt, t: (escrito.append(t), escreve(vt, t))[1])
-    desenha(ctx, screens.abre(ctx, ctx.by_id[eid]), ["false"], cols=40,
+    desenha(ctx, exercicio.abre(ctx, ctx.by_id[eid]), ["false"], cols=40,
             rows=70)
     assert f"\n{comando}\r" in "".join(escrito)
 
@@ -305,7 +305,7 @@ def test_nao_avaliado_nao_e_uma_falha(abre_ctx, monkeypatch, eid):
         alvo = respostas.resposta(ctx.pasta, e)
         alvo.parent.mkdir(parents=True)
         alvo.write_text("isto\n")
-    vt = desenha(ctx, screens.abre(ctx, e),
+    vt = desenha(ctx, exercicio.abre(ctx, e),
                  [""] * 3 if getattr(e, "filename", "") else ["echo sim"] * 3)[-1]
     visto = ecra(vt)
     assert ctx.progress.stats(eid) == antes
@@ -322,7 +322,7 @@ def test_nao_avaliado_nao_e_uma_falha(abre_ctx, monkeypatch, eid):
 def test_o_cartao_do_nao_avaliado_diz_o_que_falta_e_como_se_sai(
         abre_ctx, lang, cols):
     ctx = abre_ctx(lang)
-    vt = desenha(ctx, screens.abre(ctx, ctx.by_id["shell/902"]),
+    vt = desenha(ctx, exercicio.abre(ctx, ctx.by_id["shell/902"]),
                  ["echo sim"], cols=cols)[1]
     junto = " ".join(ecra(vt).split())
     assert "ft42-nao-ha" in junto
@@ -337,7 +337,7 @@ def test_ninguem_fica_preso_no_que_nao_se_avalia(abre_ctx):
             ctx.progress.record(e.id, passed=True, seconds=1)
     preso = ctx.by_id["shell/902"]
     assert ctx.para_continuar("shell").id == "shell/901"
-    desenha(ctx, screens.abre(ctx, preso), ["echo sim"])
+    desenha(ctx, exercicio.abre(ctx, preso), ["echo sim"])
     #: Skipped, solved the others, and back at the start: another track.
     assert ctx.next_after(preso).id == "shell/903"
     correcao.avalia(ctx, ctx.by_id["shell/903"], inventados.CERTA, 1)
@@ -400,13 +400,13 @@ def test_cada_exercicio_de_python_diz_o_que_se_importa(
     ctx = abre_ctx(lang)
     vistos = 0
     for e in ctx.track("python"):
-        vt = desenha(ctx, screens.abre(ctx, e))[0]
+        vt = desenha(ctx, exercicio.abre(ctx, e))[0]
         quer = podes + ", ".join(e.allowed_imports) if e.allowed_imports \
             else nada
         assert vt.onde(f" · {quer}"), f"{e.id}\n{ecra(vt)}"
         with monkeypatch.context() as sem:
             sem.setattr(respostas, "o_que_importa", lambda _: "")
-            antes = desenha(ctx, screens.abre(ctx, e))[0]
+            antes = desenha(ctx, exercicio.abre(ctx, e))[0]
         #: Row by row the same, but for the end of that one.
         for com, sem_isto in zip(vt.linhas(), antes.linhas()):
             assert com.replace(f" · {quer}", "") == sem_isto, e.id
@@ -420,7 +420,7 @@ def test_no_exame_o_enunciado_ja_o_diz(abre_ctx):
     ctx = abre_ctx()
     e = next(e for e in ctx.by_id.values() if e.id.startswith("exame-py/"))
     assert e.allowed_imports == () and respostas.o_que_importa(e) == ""
-    assert "· sem imports" not in ecra(desenha(ctx, screens.abre(ctx, e))[0])
+    assert "· sem imports" not in ecra(desenha(ctx, exercicio.abre(ctx, e))[0])
 
 
 # ---------------------------------------------------------------------------

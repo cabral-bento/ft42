@@ -27,7 +27,7 @@ from aluno_de_antes import DADOS, abre as abre_o_ft42, corre, monta
 from ft42 import app, correcao, prova, respostas
 from ft42.core import idioma, migra
 from ft42.core.progress import SOLUCAO, Progress, ProgressoIndisponivel
-from ft42.ui import screens
+from ft42.ui import exercicio
 from terminal24 import RAIZ
 
 DE_ANTES = DADOS / "progress_8508d6c.py"
@@ -612,7 +612,7 @@ def ultima(ctx) -> tuple:
 def test_cada_tentativa_diz_a_ajuda_que_havia(ctx):
     e = next(e for e in ctx.exercises
              if len(e.hints) >= 3 and e.reveal_after == 3)
-    ecra = screens.Exercise(e)
+    ecra = exercicio.Exercise(e)
 
     def tenta(passa=False):
         ctx.passa = passa
@@ -643,7 +643,7 @@ def test_a_pista_vista_noutro_ft42_conta(ctx, tmp_path, capsys):
     solved with no help at all."""
     e = next(e for e in ctx.track("make") if len(e.hints) >= 2)
     with app.Context(tmp_path / "p.db", lang="pt") as outro:
-        screens.Exercise(e)._pista(outro)
+        exercicio.Exercise(e)._pista(outro)
     correcao.avalia(ctx, e, "x", 0)
     assert ultima(ctx) == ("training", 1)
     #: And the one `drill` shows after a failure.
@@ -705,7 +705,7 @@ def test_um_numero_impossivel_nao_se_importa(tmp_path, campo, mau):
 
 def test_a_origem_e_a_do_ecra_ou_a_da_sessao(ctx):
     exame = prova.Prova.comeca(ctx, ctx.pasta, "02", 60)
-    screens.ExercicioDeExame(ctx.by_id[exame.actual], exame)._submit(ctx, "x")
+    exercicio.ExercicioDeExame(ctx.by_id[exame.actual], exame)._submit(ctx, "x")
     assert ultima(ctx) == ("exam", 0)
     exame.termina()
 
@@ -716,11 +716,11 @@ def test_a_origem_e_a_do_ecra_ou_a_da_sessao(ctx):
     sessao.actual = sessao.revista = e.id
     sessao.desde = time.time()
     sessao.guarda()
-    screens.Exercise(e)._submit(ctx, "x")
+    exercicio.Exercise(e)._submit(ctx, "x")
     assert ultima(ctx)[0] == "review"
     #: Another answer: the exam may have drawn this one, and the same file
     #: failing again is not another attempt.
-    screens.Exercise(ctx.track("exame/02")[1])._submit(ctx, "y")
+    exercicio.Exercise(ctx.track("exame/02")[1])._submit(ctx, "y")
     assert ultima(ctx)[0] == "training"
 
 

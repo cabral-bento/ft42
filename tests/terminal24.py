@@ -352,7 +352,7 @@ def desenha(ctx, ecra, teclas=(), mensagem: str = "",
     depends on the terminal itself is proved with `Sessao`.
     """
     from ft42 import app
-    from ft42.ui import screens, terminal
+    from ft42.ui import exercicio, terminal
 
     vt, saida, fila, vistos = Vt(cols, rows), io.StringIO(), list(teclas), []
 
@@ -373,7 +373,7 @@ def desenha(ctx, ecra, teclas=(), mensagem: str = "",
     with mock.patch.dict(os.environ, COLUMNS=str(cols), LINES=str(rows)), \
             mock.patch.object(app, "ask", le), \
             mock.patch.object(terminal, "le_tecla", le), \
-            mock.patch.object(screens, "_le_linha", lambda _: ""), \
+            mock.patch.object(exercicio, "_le_linha", lambda _: ""), \
             mock.patch.object(terminal, "interativo", lambda: True), \
             contextlib.redirect_stdout(saida):
         ctx.message = mensagem

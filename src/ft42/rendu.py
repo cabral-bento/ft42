@@ -20,7 +20,7 @@ that, if it is still the same; otherwise the folder just changes name. Whoever
 fails fixes what is missing, instead of rewriting everything; whoever
 leaves and comes back tomorrow carries on where they were.
 
-The exercise opens on the menu's screen (`ui/screens.py`), where enter, or
+The exercise opens on the menu's screen (`ui/exercicio.py`), where enter, or
 `grademe`, compiles and runs the answer against the reference, like the rest of
 ft42 — cases, allowed functions, sanitizer. Pass: the explanation, and the next
 exercise appears in `subject/`. Fail: what was expected and what came, and the
@@ -36,7 +36,7 @@ The modes say **which** exercise comes next:
 
 `--exam` is not one of them: it is an exam apart, that training does not touch —
 one exercise drawn per level, you only go up when you pass, with a clock
-(`--minutes`, 180 by default) and no hints. Its screens are in `ui/screens.py`;
+(`--minutes`, 180 by default) and no hints. Its screens are in `ui/exercicio.py`;
 here there is what is done from outside them: `--status`, `--grade`, `--watch`.
 
 `--watch` grades by itself every time the file is saved in the editor, and
@@ -894,7 +894,7 @@ def _abre_a_sessao(ctx, corrida: _Corrida, clear: bool) -> int:
     """The session's exercise, where the menu would open it: going back leads
     to its rank or its track, and to the menu."""
     from . import app, contexto
-    from .ui import screens
+    from .ui import exercicio, screens
     from .ui.temas import do_trilho
 
     trilho, rank = corrida.sessao.trilho, corrida.sessao.rank
@@ -902,7 +902,7 @@ def _abre_a_sessao(ctx, corrida: _Corrida, clear: bool) -> int:
     return app.run(ctx, screens.Home(), clear, (
         screens.EcraRank(rank) if ranks.do(rank)
         else do_trilho(ctx, trilho, titulo.get(trilho, trilho)),
-        screens.ExercicioDaSessao(corrida)))
+        exercicio.ExercicioDaSessao(corrida)))
 
 
 def _nao_ha(ctx, trilho: str, rank: str) -> int:
@@ -1001,13 +1001,13 @@ def abre_o_exame(ctx, rank: str, minutos: int | None, clear: bool,
     """Opens the exam's screens, where the menu would: going back and to the
     menu lead somewhere. Without `pergunta`, straight to the exercise it is at."""
     from . import app
-    from .ui import screens
+    from .ui import exercicio, screens
 
     prova = ctx.prova
     return app.run(ctx, screens.Home(), clear, (
         *((screens.EcraRank(rank),) if ranks.do(rank) else ()),
-        screens.AntesDoExame(rank, minutos) if pergunta or prova is None
-        else screens.abre(ctx, ctx.by_id[prova.actual])))
+        exercicio.AntesDoExame(rank, minutos) if pergunta or prova is None
+        else exercicio.abre(ctx, ctx.by_id[prova.actual])))
 
 
 def _faz(ctx, args, corrida: _Corrida) -> int:

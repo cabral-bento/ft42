@@ -77,13 +77,13 @@ def test_o_nome_do_aspecto_vem_na_lingua_activa():
 def test_a_linha_do_ficheiro_dobra_num_ecra_estreito(tmp_path):
     """`escreve o ficheiro palindromo_recursivo.c` went past 40 columns."""
     from ft42 import app
-    from ft42.ui import screens
+    from ft42.ui import exercicio
     from ft42.ui.screen import Canvas, Palette, display_width
 
     idioma.define("pt")
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False),
                      lang="pt") as ctx:
-        ecra = screens.Exercise(ctx.by_id["exame/017-palindromo_recursivo"])
+        ecra = exercicio.Exercise(ctx.by_id["exame/017-palindromo_recursivo"])
         canvas = Canvas(Palette(enabled=False), width=40)
         ecra.draw(ctx, canvas)
     largas = [l for l in canvas.lines[:4] if display_width(l) > 40]

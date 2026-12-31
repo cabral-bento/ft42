@@ -26,7 +26,7 @@ from ft42.core.idioma import (  # noqa: E402
     t,
     talvez,
 )
-from ft42.ui import definicoes, keys, screens  # noqa: E402
+from ft42.ui import caminho, definicoes, keys, screens  # noqa: E402
 from ft42.ui.screen import Canvas, Palette  # noqa: E402
 from ft42.ui.tema import NOMES, SIMPLES, TEMAS, carrega  # noqa: E402
 
@@ -110,8 +110,8 @@ def test_cli_nao_volta_a_escrever_s_entre_parenteses():
     until the whole of `src/ft42` can be required.
     """
     raiz = Path(__file__).resolve().parents[1]
-    for caminho in ("src/ft42/cli.py",):
-        arvore = ast.parse((raiz / caminho).read_text(encoding="utf-8"))
+    for ficheiro in ("src/ft42/cli.py",):
+        arvore = ast.parse((raiz / ficheiro).read_text(encoding="utf-8"))
         #: Only what is written: `getsignal(s)` is code, and stays.
         textos = [no.value for no in ast.walk(arvore)
                   if isinstance(no, ast.Constant) and isinstance(no.value, str)]
@@ -169,7 +169,7 @@ def test_o_inicio_nao_tem_portugues(contextos, lang):
 
 @pytest.mark.parametrize("lang", ["en", "fr"])
 def test_o_percurso_nao_tem_portugues(contextos, lang):
-    saida = _desenha(contextos[lang], screens.Percurso()).lower()
+    saida = _desenha(contextos[lang], caminho.Percurso()).lower()
     #: The project names stay as they are — `Push_swap` is not translated.
     for palavra in ("o que queres fazer", "avaliável", "exercícios"):
         assert palavra not in saida, palavra
@@ -205,8 +205,8 @@ def test_as_teclas_dos_ecras_sao_chaves_do_catalogo():
         with app.Context(Path(tmp) / "p.db",
                          palette=Palette(enabled=False)) as ctx:
             candidatos = [
-                screens.Home(), screens.Percurso(), definicoes.Aspecto(),
-                screens.ProjetoCaminho(ctx.projetos[0]),
+                screens.Home(), caminho.Percurso(), definicoes.Aspecto(),
+                caminho.ProjetoCaminho(ctx.projetos[0]),
                 screens.Track(), screens.Language(),
             ]
             for ecra in candidatos:

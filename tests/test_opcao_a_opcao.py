@@ -18,7 +18,7 @@ from ft42 import app, correcao, rendu, respostas
 from ft42.core import idioma
 from ft42.core.content import DEFAULT_PACKS
 from ft42.core.verdict import Finding, Report, Severity
-from ft42.ui import screens
+from ft42.ui import caminho, exercicio, screens
 from ft42.ui.paginate import Page
 from ft42.ui.screen import Canvas, Palette
 from terminal24 import desenha, ft42
@@ -144,12 +144,12 @@ def test_nenhuma_resposta_certa_se_perde(abre_ctx, monkeypatch):
         for e in comandos:
             linhas = e.solution.strip().split("\n")
             fila = iter([*linhas[1:], "", ""])
-            monkeypatch.setattr(screens, "_le_linha", lambda _: next(fila))
-            ecra = screens.Exercise(e)
-            assert screens._read_lines(
+            monkeypatch.setattr(exercicio, "_le_linha", lambda _: next(fila))
+            ecra = exercicio.Exercise(e)
+            assert exercicio._read_lines(
                 ctx, first=linhas[0], varias=ecra.varias_linhas,
                 extra=ecra.extra_keys()) == "\n".join(linhas), e.id
-            assert not screens._e_tecla(linhas[0]), e.id
+            assert not exercicio._e_tecla(linhas[0]), e.id
 
 
 @pytest.mark.parametrize("linhas", [
@@ -159,9 +159,9 @@ def test_nenhuma_resposta_certa_se_perde(abre_ctx, monkeypatch):
 ])
 def test_uma_letra_que_e_da_resposta(abre_ctx, monkeypatch, linhas):
     ctx, fila = abre_ctx(), iter([*linhas[1:], ""])
-    ecra = screens.Exercise(ctx.by_id["shell/004"])
-    monkeypatch.setattr(screens, "_le_linha", lambda _: next(fila))
-    assert screens._read_lines(ctx, first=linhas[0], varias=True,
+    ecra = exercicio.Exercise(ctx.by_id["shell/004"])
+    monkeypatch.setattr(exercicio, "_le_linha", lambda _: next(fila))
+    assert exercicio._read_lines(ctx, first=linhas[0], varias=True,
                                extra=ecra.extra_keys()) == "\n".join(linhas)
 
 
@@ -169,21 +169,21 @@ def test_um_guiao_com_linhas_vazias(abre_ctx, monkeypatch):
     """The first empty line cut it in half, and half a script was graded."""
     guiao = ["#!/bin/bash", "", "echo a", "FIM"]
     fila = iter([*guiao, ""])
-    monkeypatch.setattr(screens, "_le_linha", lambda _: next(fila))
-    assert screens._read_lines(abre_ctx(), first="cat > f <<'FIM'") \
+    monkeypatch.setattr(exercicio, "_le_linha", lambda _: next(fila))
+    assert exercicio._read_lines(abre_ctx(), first="cat > f <<'FIM'") \
         == "\n".join(["cat > f <<'FIM'", *guiao])
 
 
 def test_um_guiao_sem_fim_nao_prende_ninguem(abre_ctx, monkeypatch):
     fila = iter(["#!/bin/bash", "", ""])
-    monkeypatch.setattr(screens, "_le_linha", lambda _: next(fila))
-    assert screens._read_lines(abre_ctx(), first="cat > f <<'FIM'") \
+    monkeypatch.setattr(exercicio, "_le_linha", lambda _: next(fila))
+    assert exercicio._read_lines(abre_ctx(), first="cat > f <<'FIM'") \
         == "cat > f <<'FIM'\n#!/bin/bash"
 
 
 def test_o_que_o_shell_corre_continua_a_ser_resposta():
     for comando in ("[", ":", ".", "!", "1"):
-        assert not screens._e_tecla(comando), comando
+        assert not exercicio._e_tecla(comando), comando
 
 
 # ===========================================================================
@@ -198,7 +198,7 @@ def test_o_enunciado_novo_vem_antes_da_explicacao(abre_ctx, lang, feito, novo):
     """16 of the 25 lines were about the one that had passed."""
     ctx = abre_ctx(lang)
     antes, depois = ctx.by_id[feito], ctx.by_id[novo]
-    ecra = screens.Exercise(depois, "✔ x", antes.explanation.strip())
+    ecra = exercicio.Exercise(depois, "✔ x", antes.explanation.strip())
     *vistos, = desenha(ctx, ecra, ["n"] * 6)
     primeira = re.sub(r"[`*]", "", depois.statement.strip().split("\n")[0])
     assert vistos[0].onde(primeira[:40]), "\n".join(vistos[0].linhas())
@@ -226,7 +226,7 @@ def paginas(vistos) -> list[str]:
     lambda: screens.Track("make", "makefile"),
     lambda: screens.Track("python", "python"),
     lambda: screens.EcraRank("02")._lista,
-    screens.Percurso, lambda: screens.Search("make")],
+    caminho.Percurso, lambda: screens.Search("make")],
     ids=["shell", "make", "python", "rank", "percurso", "procura"])
 def test_um_toque_uma_pagina(abre_ctx, ecra, rows):
     ctx = abre_ctx()
@@ -253,7 +253,7 @@ def test_um_toque_uma_pagina(abre_ctx, ecra, rows):
 def test_o_percurso_conta_projetos(abre_ctx):
     """It said «lines 1–16 of 17» with 27 projects."""
     ctx = abre_ctx()
-    vt, = desenha(ctx, screens.Percurso())
+    vt, = desenha(ctx, caminho.Percurso())
     assert vt.onde(f"de {len(ctx.projetos)} · página 1/")
     assert not vt.onde("── linhas ")
 
@@ -287,7 +287,7 @@ def test_o_mesmo_ficheiro_nao_conta_duas_vezes(abre_ctx, casa):
     alvo = respostas.resposta(ctx.pasta, e)
     alvo.parent.mkdir(parents=True)
     alvo.write_text("nada\n")
-    vistos = desenha(ctx, screens.Exercise(e), ["", "", ""])
+    vistos = desenha(ctx, exercicio.Exercise(e), ["", "", ""])
     assert ctx.progress.stats(e.id).attempts == 1
     assert not ctx.progress.may_reveal_solution(e.id, e.reveal_after)
     assert not vistos[1].onde("não contou")
@@ -296,14 +296,14 @@ def test_o_mesmo_ficheiro_nao_conta_duas_vezes(abre_ctx, casa):
 
     #: Closed and opened again, and from the command line, the same.
     outro = abre_ctx()
-    desenha(outro, screens.Exercise(e), [""])
+    desenha(outro, exercicio.Exercise(e), [""])
     assert rendu.corrige(outro, alvo, e, time.monotonic()) is False
     assert outro.progress.stats(e.id).attempts == 1
     alvo.write_text("nada ainda\n")
-    desenha(outro, screens.Exercise(e), [""])
+    desenha(outro, exercicio.Exercise(e), [""])
     assert outro.progress.stats(e.id).attempts == 2
     alvo.write_text(e.solution)
-    desenha(outro, screens.Exercise(e), [""])
+    desenha(outro, exercicio.Exercise(e), [""])
     assert outro.progress.stats(e.id).solved
 
 
@@ -328,7 +328,7 @@ def test_o_mesmo_ficheiro_que_agora_passa_fica_gravado(abre_ctx, monkeypatch):
 def test_o_salto_sobrevive_a_fechar(abre_ctx):
     ctx = abre_ctx()
     ctx.progress.record("shell/002", passed=False)
-    desenha(ctx, screens.Exercise(ctx.by_id["shell/002"]), ["s"])
+    desenha(ctx, exercicio.Exercise(ctx.by_id["shell/002"]), ["s"])
     aqui = ctx.para_continuar().id
     assert aqui != "shell/002"
     assert abre_ctx().para_continuar().id == aqui

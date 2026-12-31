@@ -155,10 +155,10 @@ def test_ecra_nao_pode_repetir_uma_tecla():
 
 def test_todos_os_ecras_tem_teclas_validas():
     """The loop calls keys.check on every draw; this catches it earlier."""
-    from ft42.ui import screens
+    from ft42.ui import biblioteca, caminho, screens
 
-    for cls in (screens.Home, screens.Exames, screens.Projects,
-                screens.LibraryIndex, screens.ProgressScreen,
+    for cls in (screens.Home, screens.Exames, caminho.Projects,
+                biblioteca.LibraryIndex, screens.ProgressScreen,
                 screens.Language):
         keys.check(cls().extra_keys())
     keys.check(screens.EcraRank("02").extra_keys())
@@ -231,7 +231,7 @@ def test_migalhas_acompanham_a_pilha():
 def test_todos_os_ecras_sao_alcancaveis_e_tem_saida():
     """Sweeps the screen tree: none can be a dead end."""
     import tempfile
-    from ft42.ui import screens
+    from ft42.ui import biblioteca, caminho, exercicio, screens
 
     with tempfile.TemporaryDirectory() as tmp:
         from ft42 import app
@@ -240,20 +240,20 @@ def test_todos_os_ecras_sao_alcancaveis_e_tem_saida():
                 screens.Home(),
                 screens.Exames(),
                 screens.EcraRank("02"),
-                screens.Projects(),
-                screens.Percurso(),
-                screens.ProjetoCaminho(ctx.projetos[0]),
-                screens.ProjetoCaminho(
+                caminho.Projects(),
+                caminho.Percurso(),
+                caminho.ProjetoCaminho(ctx.projetos[0]),
+                caminho.ProjetoCaminho(
                     next(p for p in ctx.projetos if p.lingua == "python")),
-                screens.LibraryIndex(),
+                biblioteca.LibraryIndex(),
                 screens.Track(),
                 screens.ProgressScreen(),
                 screens.Search("pipe"),
-                screens.ConceptScreen("pipe"),
-                screens.Exercise(ctx.track("shell")[0]),
+                biblioteca.ConceptScreen("pipe"),
+                exercicio.Exercise(ctx.track("shell")[0]),
                 #: An exercise above the level: it opens like any other, and
                 #: the warning goes inside it.
-                screens.Exercise(ctx.track("shell")[-1]),
+                exercicio.Exercise(ctx.track("shell")[-1]),
                 screens.Language(primeira=True),
                 screens.Help(screens.Home()),
             ]
@@ -858,7 +858,7 @@ def test_nenhum_ecra_transborda_em_nenhuma_largura(tmp_path):
     """All the screens, at the four widths. A line that goes past the margin is
     wrapped by the terminal and misaligns everything that comes after."""
     from ft42 import app
-    from ft42.ui import screens
+    from ft42.ui import biblioteca, caminho, exercicio, screens
 
     for largura in (40, 60, 80, 120):
         with app.Context(tmp_path / "p.db", palette=Palette(enabled=False),
@@ -868,15 +868,15 @@ def test_nenhum_ecra_transborda_em_nenhuma_largura(tmp_path):
                 screens.Exames(),
                 *(screens.EcraRank(f"0{n}") for n in range(1, 7)),
                 screens.Track(),
-                screens.Projects(),
-                screens.Percurso(),
+                caminho.Projects(),
+                caminho.Percurso(),
                 #: A project path with a long note and many steps: it is the
                 #: easiest screen to blow out at 40 columns.
-                screens.ProjetoCaminho(
+                caminho.ProjetoCaminho(
                     next(p for p in ctx.projetos if p.id == "libft")),
-                screens.LibraryIndex(),
+                biblioteca.LibraryIndex(),
                 screens.ProgressScreen(),
-                screens.Exercise(ctx.by_id["make/030"]),
+                exercicio.Exercise(ctx.by_id["make/030"]),
                 screens.Language(),
                 definicoes.Definicoes(),
                 definicoes.EscolhePasta(),

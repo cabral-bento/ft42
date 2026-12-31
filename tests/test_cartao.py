@@ -28,7 +28,7 @@ from ft42.cli import build_parser
 from ft42.core import idioma
 from ft42.core.progress import Progress
 from ft42.core.verdict import Fault, Finding, Report, Severity
-from ft42.ui import relatorio, screens, terminal
+from ft42.ui import exercicio, relatorio, terminal
 from ft42.ui.screen import Palette
 from terminal24 import PROMPT, RAIZ, Sessao, desenha, ft42
 
@@ -148,7 +148,7 @@ def confere_a_falha(vt, e) -> None:
 def test_ao_abrir_ve_se_onde_como_e_enter(abre_ctx, lang, trilho):
     ctx = abre_ctx(lang)
     for e in ctx.track(trilho):
-        vt, = desenha(ctx, screens.abre(ctx, e))
+        vt, = desenha(ctx, exercicio.abre(ctx, e))
         confere_ao_abrir(vt, e)
 
 
@@ -162,7 +162,7 @@ def test_depois_de_falhar_ve_se_o_erro(abre_ctx, lang, trilho):
         if ficheiro(e):
             escreve(ctx, e, ERRADO)
             errada = ""
-        vt = desenha(ctx, screens.abre(ctx, e), ["n", errada])[-1]
+        vt = desenha(ctx, exercicio.abre(ctx, e), ["n", errada])[-1]
         confere_a_falha(vt, e)
 
 
@@ -176,11 +176,11 @@ def test_depois_de_passar_veem_se_o_visto_e_o_caminho(
     for e in todos:
         if ficheiro(e):
             escreve(ctx, e, CERTO)
-    abertos, abre = [], screens.abre
-    monkeypatch.setattr(screens, "abre", lambda ctx, e, *resto: (
+    abertos, abre = [], exercicio.abre
+    monkeypatch.setattr(exercicio, "abre", lambda ctx, e, *resto: (
         abertos.append(e), abre(ctx, e, *resto))[1])
     certa = CERTO.strip() if trilho == "shell" else ""
-    vistos = desenha(ctx, screens.abre(ctx, todos[0]),
+    vistos = desenha(ctx, exercicio.abre(ctx, todos[0]),
                      [certa] * (len(todos) - 1))
     assert {e.id for e in abertos} == {e.id for e in todos}
     for vt, antes, e in zip(vistos[1:], abertos, abertos[1:]):
@@ -193,11 +193,11 @@ NO_TERMINAL = """
 import sys
 sys.path[:0] = [{src!r}, {tests!r}]
 from ft42 import app
-from ft42.ui import screens, terminal
+from ft42.ui import exercicio, terminal
 from test_cartao import Corretor
 app.Context.runner_for = lambda _, e: Corretor(e)
 with app.Context(lang="pt") as ctx:
-    app.run(ctx, screens.abre(ctx, ctx.track({trilho!r})[0]))
+    app.run(ctx, exercicio.abre(ctx, ctx.track({trilho!r})[0]))
 """
 
 
@@ -256,7 +256,7 @@ def test_gravar_no_caminho_mostrado_funciona(abre_ctx, casa, tmp_path_factory,
     exs = [e for e in ctx.exercises if ficheiro(e)]
     assert len(exs) == 651
     for e in exs if onde == "ft42-rendu" else exs[::25]:
-        vt, = desenha(ctx, screens.abre(ctx, e), cols=200)
+        vt, = desenha(ctx, exercicio.abre(ctx, e), cols=200)
         mostrado, = [linha.strip() for linha in vt.linhas()
                      if linha.rstrip("'").endswith("/" + e.filename)]
         comandos.append(f"printf %s {shlex.quote(e.id)} > {mostrado}")
@@ -294,7 +294,7 @@ def test_num_terminal_estreito_o_caminho_dobra_nas_barras(abre_ctx, cols):
     e = ctx.by_id["exame/016-dernier_mot_retour"] \
         if "exame/016-dernier_mot_retour" in ctx.by_id \
         else max((e for e in ctx.track("exame")), key=lambda e: len(caminho(e)))
-    vt, = desenha(ctx, screens.abre(ctx, e), cols=cols, rows=30)
+    vt, = desenha(ctx, exercicio.abre(ctx, e), cols=cols, rows=30)
     partes, dentro = [], False
     for linha in vt.linhas():
         dentro = dentro or linha.strip().startswith("~/ft42-rendu/")
@@ -317,7 +317,7 @@ def test_a_janela_volta_ao_topo(abre_ctx, comando):
     ctx = abre_ctx()
     e = ctx.by_id[C]
     escreve(ctx, e, ERRADO)
-    vistos = desenha(ctx, screens.abre(ctx, e), ["n", "n", comando])
+    vistos = desenha(ctx, exercicio.abre(ctx, e), ["n", "n", comando])
     assert not vistos[2].onde(caminho(e)), "nem tinha rolado"
     confere_a_falha(vistos[3], e)
 
@@ -329,7 +329,7 @@ def test_a_solucao_pedida_ve_se(abre_ctx):
     e = ctx.by_id[C]
     escreve(ctx, e, ERRADO)
     #: The same file graded again is not another attempt.
-    vistos = desenha(ctx, screens.abre(ctx, e), [
+    vistos = desenha(ctx, exercicio.abre(ctx, e), [
         "", lambda: escreve(ctx, e, ERRADO + "2"),
         "", lambda: escreve(ctx, e, ERRADO + "3"), "", "n", "h", "y"])
     assert vistos[3].onde("ver a solução: h"), "não diz que já a podes ver"
@@ -344,7 +344,7 @@ def test_a_explicacao_do_que_passou_le_se_inteira(abre_ctx):
     ctx = abre_ctx()
     e = max(ctx.track("make"), key=lambda e: len(e.explanation))
     escreve(ctx, e, CERTO)
-    vistos = desenha(ctx, screens.abre(ctx, e), ["", *["n"] * 6])[1:]
+    vistos = desenha(ctx, exercicio.abre(ctx, e), ["", *["n"] * 6])[1:]
     lido = "\n".join("\n".join(vt.linhas()[4:20]) for vt in vistos)
     canvas = ctx.canvas()
     canvas.text(e.explanation.strip(), indent="  ")
@@ -379,9 +379,9 @@ def test_so_num_ficheiro_se_descartam_as_teclas(abre_ctx, monkeypatch):
     monkeypatch.setattr(terminal, "descarta_teclas",
                         lambda: ordem.append("descarta"))
     escreve(ctx, ctx.by_id[C], ERRADO)
-    desenha(ctx, screens.abre(ctx, ctx.by_id[C]), [""])
+    desenha(ctx, exercicio.abre(ctx, ctx.by_id[C]), [""])
     assert ordem == ["corrige", "descarta"]
-    desenha(ctx, screens.abre(ctx, ctx.by_id["shell/001"]), ["ls -l"])
+    desenha(ctx, exercicio.abre(ctx, ctx.by_id["shell/001"]), ["ls -l"])
     assert ordem[2:] == ["corrige"]
 
 
@@ -389,7 +389,7 @@ def test_num_ficheiro_as_teclas_sao_teclas(abre_ctx):
     """It took every word as an answer: no arrows, and `/pipe` was graded."""
     ctx = abre_ctx()
     e = ctx.by_id[C]
-    vistos = desenha(ctx, screens.abre(ctx, e), [
+    vistos = desenha(ctx, exercicio.abre(ctx, e), [
         terminal.BAIXO, terminal.CIMA, "/pipe", "b", "?", "b",
         "char *ft_strcpy(char *a, char *b)", "42"])
     assert vistos[1].onde("linhas 4–") and vistos[2].onde("linhas 1–")
@@ -404,14 +404,14 @@ def test_num_ficheiro_as_teclas_sao_teclas(abre_ctx):
 def test_ficheiro_inicial_intacto_nao_conta(abre_ctx, nome):
     ctx = abre_ctx()
     e = ctx.by_id[f"exame/{nome}"]
-    vistos = desenha(ctx, screens.abre(ctx, e), ["", "n", "grademe"])
+    vistos = desenha(ctx, exercicio.abre(ctx, e), ["", "n", "grademe"])
     alvo = respostas.resposta(ctx.pasta, e)
     assert alvo.read_text().strip() == e.starter.strip()
     assert ctx.progress.stats(e.id).attempts == 0
     for vt in (vistos[1], vistos[3]):
         assert vt.onde("›") and vt.onde(caminho(e)) and not vt.onde("✘")
     alvo.write_text(alvo.read_text() + "\n")
-    confere_a_falha(desenha(ctx, screens.abre(ctx, e), [""])[1], e)
+    confere_a_falha(desenha(ctx, exercicio.abre(ctx, e), [""])[1], e)
     assert ctx.progress.stats(e.id).attempts == 1
 
 
@@ -434,7 +434,7 @@ def test_pasta_so_de_leitura(abre_ctx, casa, lang, porque):
         raiz.unlink() if raiz.is_file() else raiz.chmod(0o755)
 
     try:
-        vistos = desenha(ctx, screens.abre(ctx, e), ["", "n"])
+        vistos = desenha(ctx, exercicio.abre(ctx, e), ["", "n"])
         for vt in vistos[:2]:
             assert vt.onde("⚠") and vt.rolou == 0
             assert vt.onde("Not a directory" if porque == "é um ficheiro"
@@ -443,7 +443,7 @@ def test_pasta_so_de_leitura(abre_ctx, casa, lang, porque):
         assert ctx.progress.stats(e.id).attempts == 0
     finally:
         arranja()
-    depois = desenha(ctx, screens.abre(ctx, e), [""])[1]
+    depois = desenha(ctx, exercicio.abre(ctx, e), [""])[1]
     assert not depois.onde("⚠")
     assert respostas.resposta(ctx.pasta, e).parent.is_dir()
 
@@ -454,11 +454,11 @@ def test_o_ecra_diz_onde_ficou_o_que_mudaste(abre_ctx, casa, lang):
     ctx = abre_ctx(lang)
     longo = max(ctx.track("exame"), key=lambda e: len(e.title))
     seguinte = ctx.next_after(longo)
-    desenha(ctx, screens.abre(ctx, longo))
+    desenha(ctx, exercicio.abre(ctx, longo))
     subject = ctx.pasta / "subject"
     (subject / "main.c").write_text("/* os meus casos */\n")
     escreve(ctx, longo, CERTO)
-    vt = desenha(ctx, screens.abre(ctx, longo), [""])[1]
+    vt = desenha(ctx, exercicio.abre(ctx, longo), [""])[1]
     guardada = f"~/ft42-rendu/subject-{longo.title}"
     assert vt.onde(guardada), vt.linhas()
     confere_ao_abrir(vt, seguinte, depois_de=longo)
@@ -468,15 +468,15 @@ def test_o_ecra_diz_onde_ficou_o_que_mudaste(abre_ctx, casa, lang):
 
 def test_uma_resposta_de_uma_linha_nao_pede_outra(abre_ctx):
     """`echo copiado` ends in «do» and `<<<` has `<<`: both asked for more."""
-    assert not screens._wants_more("echo copiado")
-    assert not screens._wants_more('wc -w <<< "uma duas"')
+    assert not exercicio._wants_more("echo copiado")
+    assert not exercicio._wants_more('wc -w <<< "uma duas"')
     for abre in ("for x in 1 2; do", "if true;then", "do", "cat <<FIM",
                  "cat <<-'FIM' > f"):
-        assert screens._wants_more(abre), abre
+        assert exercicio._wants_more(abre), abre
     ctx = abre_ctx()
     for e in ctx.track("shell"):
         if "\n" not in e.solution.strip():
-            assert not screens._wants_more(e.solution), e.id
+            assert not exercicio._wants_more(e.solution), e.id
 
 
 @pytest.mark.parametrize("prova, ve_se", [
@@ -520,7 +520,7 @@ def test_o_que_o_programa_escreve_nao_mexe_no_ecra(abre_ctx, monkeypatch):
             evidence=f"esperado:\nx\n--- obtido:\n{mau}\n")]))
     e = ctx.by_id[C]
     escreve(ctx, e, ERRADO)
-    vt = desenha(ctx, screens.abre(ctx, e), [""])[1]
+    vt = desenha(ctx, exercicio.abre(ctx, e), [""])[1]
     assert vt.linhas()[4].startswith(" ✘ caso 1") and linha_do_caminho(vt, e)
 
 
@@ -533,7 +533,7 @@ def test_uma_falha_que_nao_e_da_pessoa_nao_manda_corrigir(
             Severity.FAIL, "a referência não compila", fault=fault)]))
     e = ctx.by_id[C]
     escreve(ctx, e, ERRADO)
-    vt = desenha(ctx, screens.abre(ctx, e), [""])[1]
+    vt = desenha(ctx, exercicio.abre(ctx, e), [""])[1]
     assert vt.linhas()[4].startswith(" ⚠ ") and not vt.onde("✘")
     assert vt.onde(fault.rotulo) and not vt.onde("Corrige")
     assert linha_do_caminho(vt, e)

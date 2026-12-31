@@ -12,10 +12,10 @@ from pathlib import Path
 from .. import respostas, trabalho
 from ..core.idioma import L
 from . import nav, tema
+from .exercicio import _escreve_o_caminho, _nao_usei
 from .keys import LETRAS, Act
-from .screen import Canvas, torna_visivel
-from .screens import (
-    Language, _curto, _escreve_o_caminho, _nao_usei)
+from .screen import Canvas, _curto, torna_visivel
+from .screens import Language
 
 
 class Definicoes(nav.Base):

@@ -83,8 +83,8 @@ ANDARES = {
     "ui.terminal": 2,
     "contexto": 3, "correcao": 3, "prova": 3, "respostas": 3, "sessao": 3,
     "trabalho": 3,
-    "ui.biblioteca": 4, "ui.caminho": 4, "ui.definicoes": 4, "ui.screens": 4,
-    "ui.temas": 4,
+    "ui.biblioteca": 4, "ui.caminho": 4, "ui.definicoes": 4, "ui.exercicio": 4,
+    "ui.screens": 4, "ui.temas": 4,
     "app": 5, "cli": 5, "project_cli": 5, "rendu": 5,
 }
 

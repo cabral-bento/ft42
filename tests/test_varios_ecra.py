@@ -29,7 +29,7 @@ from ft42.core.varios import SaiDaPasta, referencia
 from ft42.core.verdict import Finding, Report, Severity
 from ft42.prova import Prova
 from ft42.ui.screen import Palette, display_width
-from ft42.ui.screens import ResultadoExame, abre
+from ft42.ui.exercicio import ResultadoExame, abre
 from terminal24 import PROMPT, RAIZ, Sessao, desenha
 
 LINGUAS = ("pt", "en", "fr")

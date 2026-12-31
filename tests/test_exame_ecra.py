@@ -25,7 +25,7 @@ import pytest
 from ft42 import app, cli, prova, rendu, respostas
 from ft42.cli import build_parser
 from ft42.core import cpack
-from ft42.ui import keys, nav, screens, terminal
+from ft42.ui import exercicio, keys, nav, screens, terminal
 from ft42.ui.screen import display_width
 from terminal24 import PROMPT, desenha, ft42
 from test_cartao import (  # noqa: F401  the first two are fixtures
@@ -51,7 +51,7 @@ def comeca(ctx, exercicios=PRIMEIROS) -> dict:
 def no_exame(ctx, *teclas, **como):
     """The exam's screen, over the rank's, and what was seen after each key."""
     def ecra():
-        return screens.abre(ctx, ctx.by_id[ctx.prova.actual])
+        return exercicio.abre(ctx, ctx.by_id[ctx.prova.actual])
 
     with abertos(screens.EcraRank("02"), ecra):
         return desenha(ctx, screens.Home(), teclas, **como)
@@ -142,7 +142,7 @@ def test_antes_de_comecar_diz_o_que_e(abre_ctx, relogio, pasta,  # noqa: F811
     """How long, that the clock does not stop, git, and that nobody outside 42
     knows the format; and looking at it starts nothing."""
     ctx = abre_ctx(lang)
-    vt = desenha(ctx, screens.AntesDoExame("02"), ["9", "x"])[0]
+    vt = desenha(ctx, exercicio.AntesDoExame("02"), ["9", "x"])[0]
     lido = " ".join(" ".join(vt.linhas()).split())
     for diz in {"pt": ("180 minutos", "não para", "4 níveis", "sorteado",
                        "com git",
@@ -283,18 +283,18 @@ def test_noutro_terminal_acabou_ou_comecou(abre_ctx, relogio,  # noqa: F811
         acaba()
         comeca(ctx)
 
-    *_, vt = desenha(ctx, screens.AntesDoExame("02"),
+    *_, vt = desenha(ctx, exercicio.AntesDoExame("02"),
                      [outro, "finish"])
     assert vt.onde("JÁ TENS UM") and vt.onde("exam-2")
     assert not exame(pasta)["acabou"]
     #: Asked about one, and by the next key it is another: that one goes on.
-    *_, outra, vt = desenha(ctx, screens.AntesDoExame("02"),
+    *_, outra, vt = desenha(ctx, exercicio.AntesDoExame("02"),
                             ["finish", outro, "y", "finish"])
     assert outra.onde("exam-3") and "Terminar o exame?" in no_fundo(vt)
     assert not exame(pasta)["acabou"]
-    *_, vt = desenha(ctx, screens.AntesDoExame("02"), [acaba, ""])
+    *_, vt = desenha(ctx, exercicio.AntesDoExame("02"), [acaba, ""])
     assert vt.onde("EXAME DO RANK 02") and exame(pasta)["acabou"]
-    *_, vt = desenha(ctx, screens.AntesDoExame("02"),
+    *_, vt = desenha(ctx, exercicio.AntesDoExame("02"),
                      [lambda: comeca(ctx), ""])
     assert vt.onde("JÁ TENS UM") and not (pasta / "exam-5").exists()
 
@@ -320,7 +320,7 @@ def test_um_exame_de_um_rank_que_ja_nao_tem(abre_ctx, relogio,  # noqa: F811
     ctx = abre_ctx()
     comeca(ctx)
     exame(pasta, rank="04", exercicios=["exame/041-picoshell"] * 2)
-    with abertos(screens.EcraRank("04"), screens.AntesDoExame("04")):
+    with abertos(screens.EcraRank("04"), exercicio.AntesDoExame("04")):
         ha, dentro = desenha(ctx, screens.Home(), [""])
         assert ha.onde("Rank 04, nível 1/2") and dentro.onde("picoshell")
         fim = desenha(ctx, screens.Home(), ["finish", "y"])[-1]
@@ -443,7 +443,7 @@ def test_o_exercicio_em_curso_so_tem_um_ecra(abre_ctx, casa,  # noqa: F811
         "lista": (screens.EcraRank("02"), ["3", *["n"] * pagina, str(n + 1)]),
         "procura": (screens.Home(), ["/first_word", "1"]),
         "início": (screens.Home(), [""]),
-        "comando": (screens.abre(ctx, ctx.by_id[PRIMEIROS[0]]), []),
+        "comando": (exercicio.abre(ctx, ctx.by_id[PRIMEIROS[0]]), []),
     }
     for nome, (ecra, teclas) in caminhos.items():
         vt = desenha(ctx, ecra, teclas)[-1]
@@ -505,8 +505,8 @@ def test_sem_ajuda_no_exercicio_em_curso(abre_ctx, casa, relogio,  # noqa: F811
     assert "SENTINELA" not in lido
     #: Down to the end of the statement, where the training has more to say.
     dentro, fora = (desenha(ctx, ecra, rows=200)[0] for ecra in (
-        screens.abre(ctx, ctx.by_id[PRIMEIROS[1]]),
-        screens.Exercise(ctx.by_id[PRIMEIROS[1]])))
+        exercicio.abre(ctx, ctx.by_id[PRIMEIROS[1]]),
+        exercicio.Exercise(ctx.by_id[PRIMEIROS[1]])))
     assert dentro.onde("ENUNCIADO · nível 2/4 do exame")
     assert fora.onde("↑ aviso") and not dentro.onde("↑ aviso")
     for ajuda in ("h pista", "ver a solução", "l biblioteca", "s saltar", "sei"):
@@ -520,7 +520,7 @@ def test_sem_ajuda_no_exercicio_em_curso(abre_ctx, casa, relogio,  # noqa: F811
     for falhas, tecla, ajuda in ((1, "h", "pista"), (2, "y", "solução")):
         for _ in range(falhas):
             ctx.progress.record(eid, passed=False)
-        vt = desenha(ctx, screens.abre(ctx, ctx.by_id[eid]),
+        vt = desenha(ctx, exercicio.abre(ctx, ctx.by_id[eid]),
                      [*({"h", tecla} - {tecla}), tecla])[-1]
         assert vt.onde(f"SENTINELA {ajuda}")
 
@@ -567,7 +567,7 @@ def test_as_teclas_do_exame_sao_uma_lista(abre_ctx, relogio,  # noqa: F811
     gets some day does not work here because somebody forgot."""
     ctx = abre_ctx()
     antes = comeca(ctx)
-    ecra = screens.abre(ctx, ctx.by_id[PRIMEIROS[0]])
+    ecra = exercicio.abre(ctx, ctx.by_id[PRIMEIROS[0]])
     assert [k.key for k in ecra.extra_keys()] == ["", "finish"]
     for acao in (*keys.Act, 1):
         if acao in (keys.Act.DEFAULT, keys.Act.FINISH, keys.Act.EDIT):
@@ -598,10 +598,10 @@ def test_nos_55_ve_se_tudo_sem_rolar(abre_ctx, relogio, pasta,  # noqa: F811
         ctx.pasta = pasta
         with mock.patch("test_cartao.caminho", lambda e: (
                 f"~/ft42-rendu/exam-1/{e.title}/{e.filename}")):
-            aberto, = desenha(ctx, screens.abre(ctx, e))
+            aberto, = desenha(ctx, exercicio.abre(ctx, e))
             confere_ao_abrir(aberto, e)
             alvo.write_text(ERRADO)
-            falhou = desenha(ctx, screens.abre(ctx, e), [""])[-1]
+            falhou = desenha(ctx, exercicio.abre(ctx, e), [""])[-1]
             confere_a_falha(falhou, e)
         for vt in (aberto, falhou):
             veem_se(vt, f"{n % 4 + 1}/4", "3h00", fim)
@@ -613,7 +613,7 @@ def test_os_ecras_do_exame_em_qualquer_largura(
         abre_ctx, relogio, pasta, lang, cols):  # noqa: F811
     """Nothing wider than the terminal, and the header with the four things."""
     ctx = abre_ctx(lang)
-    vistos = desenha(ctx, screens.AntesDoExame("02"), [""], cols=cols, rows=60)
+    vistos = desenha(ctx, exercicio.AntesDoExame("02"), [""], cols=cols, rows=60)
     dados = exame(pasta, exercicios=["exame/020-search_and_replace"] * 4)
     relogio.agora += 60 * 61
     dentro = no_exame(ctx, lambda: responde(ctx, ERRADO), "", "finish", "next",
@@ -769,7 +769,7 @@ def test_finish_confirmado_leva_ao_resultado(abre_ctx, relogio,  # noqa: F811
     assert volta.linhas()[1] == " menu › rank 02"
     assert exame(pasta)["acabou"] == relogio.agora
     #: Another one, from the result: it asks for the enter that starts it.
-    *_, outro, dentro = desenha(ctx, screens.ResultadoExame(
+    *_, outro, dentro = desenha(ctx, exercicio.ResultadoExame(
         prova.Prova.le(pasta)), ["2", ""])
     assert outro.onde("EXAME DO RANK 02") and dentro.onde("exam-2/")
 
@@ -820,7 +820,7 @@ def test_o_tempo_acaba_por_cima_do_treino(abre_ctx, relogio,  # noqa: F811
     def hora():
         relogio.agora = fim + 1
 
-    with abertos(screens.Track("shell", "shell"), screens.abre(ctx, e)):
+    with abertos(screens.Track("shell", "shell"), exercicio.abre(ctx, e)):
         _, vt, volta, outra = desenha(ctx, screens.Home(), [
             hora, CERTO.strip(), lambda: ditos.append(ctx.ao_sair), "b",
             ERRADO.strip()])
@@ -835,7 +835,7 @@ def test_o_tempo_acaba_por_cima_do_treino(abre_ctx, relogio,  # noqa: F811
     #: A hint asked for at that moment is about the training, and waits there.
     exame(pasta, acabou=0)
     relogio.agora = fim - 5
-    with abertos(screens.abre(ctx, ctx.by_id["make/007"])):
+    with abertos(exercicio.abre(ctx, ctx.by_id["make/007"])):
         _, vt, volta, _, outra = desenha(ctx, screens.Home(), [
             hora, "h", "b", "?", "b"])
     e_o_resultado(vt, "tempo", "0/4")
@@ -1026,7 +1026,7 @@ def test_disco_cheio_ao_terminar(abre_ctx, relogio, pasta,  # noqa: F811
     e_o_resultado(vt, "terminado", "0/4")
     comeca(ctx)
     disco.enche()
-    *_, cheio, vt = desenha(ctx, screens.AntesDoExame("02"),
+    *_, cheio, vt = desenha(ctx, exercicio.AntesDoExame("02"),
                             ["finish", "y", disco.esvazia, "y"])
     assert cheio.onde("JÁ TENS UM") and "Não consegui usar" in no_fundo(cheio)
     assert vt.onde("EXAME DO RANK 02") and exame(pasta)["acabou"]
@@ -1135,7 +1135,7 @@ def test_no_inicio_o_exame_vem_primeiro(abre_ctx, relogio, pasta,  # noqa: F811
     top is that one again."""
     ctx = abre_ctx(lang)
     mini = ctx.by_id["make/007"]
-    desenha(ctx, screens.abre(ctx, mini))
+    desenha(ctx, exercicio.abre(ctx, mini))
     dados = comeca(ctx)
     diz = {"pt": "voltar ao exame — first_word · nível 1/4 · faltam 3h00",
            "en": "back to the exam — first_word · level 1/4 · 3h00 left",
@@ -1146,7 +1146,7 @@ def test_no_inicio_o_exame_vem_primeiro(abre_ctx, relogio, pasta,  # noqa: F811
         assert not inicio.onde(mini.title)
         assert dentro.onde("~/ft42-rendu/exam-1/first_word/first_word.c")
         veem_se(dentro, "1/4", "3h00", dados["fim"])
-        desenha(ctx, screens.abre(ctx, mini))
+        desenha(ctx, exercicio.abre(ctx, mini))
     prova.Prova.le(pasta).termina()
     inicio, dentro = desenha(ctx, screens.Home(), [""])
     assert inicio.onde(mini.title) and not inicio.onde(diz[lang][:15])
@@ -1171,7 +1171,7 @@ def test_o_que_se_diz_ao_sair(abre_ctx, relogio, pasta, capsys,  # noqa: F811
         return saiu.splitlines()
 
     assert diz() == []
-    desenha(ctx, screens.abre(ctx, ctx.by_id["make/007"]))
+    desenha(ctx, exercicio.abre(ctx, ctx.by_id["make/007"]))
     onde, ficheiro, volta = diz()
     assert ctx.by_id["make/007"].title in onde
     assert ficheiro == "  ~/ft42-rendu/rendu/make-007/Makefile"
@@ -1218,7 +1218,7 @@ def test_noutra_pasta_o_aviso_da_o_comando(abre_ctx, casa, relogio,  # noqa: F81
     """`ft42` alone looks at the usual folder, and would not find it."""
     ctx = abre_ctx()
     ctx.pasta = casa / "os meus"
-    desenha(ctx, screens.abre(ctx, ctx.by_id["make/007"]))
+    desenha(ctx, exercicio.abre(ctx, ctx.by_id["make/007"]))
     capsys.readouterr()
     rendu.despede(ctx)
     *_, volta, comando = capsys.readouterr().out.splitlines()
@@ -1389,7 +1389,7 @@ def test_um_exercicio_que_ja_nao_ha_nao_se_treina(abre_ctx,  # noqa: F811
     ctx = abre_ctx()
     comeca(ctx)
     exame(pasta, exercicios=["exame/020-saiu"] * 4, acabou=relogio.agora)
-    vt, inicio = desenha(ctx, screens.ResultadoExame(
+    vt, inicio = desenha(ctx, exercicio.ResultadoExame(
         prova.Prova.le(pasta)), [""])
     assert vt.onde("Fazer outro exame") and not vt.onde("Treinar este")
     assert inicio.linhas()[1].endswith("resultado")

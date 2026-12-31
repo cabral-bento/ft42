@@ -21,7 +21,7 @@ from ft42 import app, correcao, rendu, respostas
 from ft42.core import corretor, idioma, runner
 from ft42.core.trilhos import em_ficheiro
 from ft42.core.verdict import Report
-from ft42.ui import screens
+from ft42.ui import exercicio
 from ft42.ui.screen import Palette
 from terminal24 import desenha, ft42
 
@@ -262,7 +262,7 @@ def test_um_engano_nao_fecha_a_solucao(ctx):
     e = ctx.by_id["shell/005"]
     for _ in range(3):
         ctx.progress.record(e.id, passed=False, seconds=1)
-    *_, aberta, depois = desenha(ctx, screens.abre(ctx, e),
+    *_, aberta, depois = desenha(ctx, exercicio.abre(ctx, e),
                                  ["h", "y", "/arrays"])
     assert "cat poema.txt" in texto(aberta)
     assert "cat poema.txt" in texto(depois)

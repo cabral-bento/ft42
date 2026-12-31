@@ -20,7 +20,7 @@ from ft42 import app, prova, respostas
 from ft42.core import exames, pyex, ranks
 from ft42.core.verdict import Finding, Report, Severity
 from ft42.sessao import da_sessao
-from ft42.ui import screens
+from ft42.ui import exercicio, screens
 from ft42.ui.screen import Palette, display_width, linhas_de_aviso
 from ft42_com_exame import PACK
 from terminal24 import RAIZ, Sessao, desenha
@@ -284,20 +284,20 @@ def test_com_um_exame_o_treino_nao_da_pistas(
     e = ctx.by_id[eid]
     dica = " ".join((e.hints[0] if e.hints else "—").replace(
         "`", "").split())[:25]
-    fora = desenha(ctx, screens.Exercise(e), ["h"])[-1]
+    fora = desenha(ctx, exercicio.Exercise(e), ["h"])[-1]
     assert not e.hints or dica in texto(fora)
     ctx.progress.reset(eid)
     prova.Prova.comeca(ctx, pasta, "02", 180)
     for falhas in (0, 9):
         for _ in range(falhas):
             ctx.progress.record(eid, passed=False, seconds=1)
-        vt = desenha(ctx, screens.Exercise(e), ["h"])[-1]
+        vt = desenha(ctx, exercicio.Exercise(e), ["h"])[-1]
         assert dica not in texto(vt) and "finish" in texto(vt), eid
         assert vt.rolou == 0
     assert ctx.progress.help_since_last_pass(eid) is None \
         or not ctx.progress.help_since_last_pass(eid)
     ctx.prova.termina()
-    assert "finish" not in texto(desenha(ctx, screens.Exercise(e), ["h"])[-1])
+    assert "finish" not in texto(desenha(ctx, exercicio.Exercise(e), ["h"])[-1])
 
 
 # ===========================================================================
@@ -336,11 +336,11 @@ def test_os_avisos_nao_tiram_o_enunciado_do_ecra(
     ctx = abre(lang=lang)
     monkeypatch.setattr(ComAvisos, "achados", LONGO[:2])
     monkeypatch.setattr(app.Context, "runner_for", lambda _, e: ComAvisos(e))
-    monkeypatch.setattr(screens.Exercise, "_prepara", lambda *_, **__: None)
+    monkeypatch.setattr(exercicio.Exercise, "_prepara", lambda *_, **__: None)
     cabeca = ("ENUNCIADO", "STATEMENT", "ÉNONCÉ")
     lista = [*ctx.track("python"), *ctx.track("exame-py/03")]
     for antes, depois in zip(lista, lista[1:]):
-        ecra = screens.Exercise(depois, "✔ " + "x" * 90, "explica " * 90,
+        ecra = exercicio.Exercise(depois, "✔ " + "x" * 90, "explica " * 90,
                                 avisos=(antes.title, tuple(LONGO[:2])))
         vt = desenha(ctx, ecra)[0]
         assert vt.rolou == 0 and vt.onde(" ⚠ " + antes.title[:20])
@@ -363,13 +363,13 @@ def test_os_avisos_no_menu_no_drill_e_no_exame(
     for eid in ("python/001", "make/001"):
         e = ctx.by_id[eid]
         escreve(ctx, eid, "x\n")
-        vt = desenha(ctx, screens.Exercise(e), [""])[-1]
+        vt = desenha(ctx, exercicio.Exercise(e), [""])[-1]
         assert vt.onde(f" ⚠ {e.title}: aviso 0"), "\n".join(vt.linhas())
     respostas.prepara(ctx, pasta, e)
     assert f"⚠ {e.title}: aviso 0" in drill(ctx, "--grade")[1]
 
     p = prova.Prova.comeca(ctx, pasta, "02", 180)
-    ecra = screens.abre(ctx, ctx.by_id[p.actual])
+    ecra = exercicio.abre(ctx, ctx.by_id[p.actual])
     for eid in p.exercicios:
         alvo = respostas.resposta(pasta, ctx.by_id[eid], p.respostas)
         alvo.parent.mkdir(parents=True, exist_ok=True)
@@ -387,14 +387,14 @@ def test_nada_transborda_e_o_aviso_do_exame_cabe(abre, lang):
     for largura in (40, 60, 80, 120):
         ctx.width = largura
         for ecra in (screens.Exames(), screens.EcraRank("03"),
-                     screens.AntesDoExame("03"),
-                     screens.Exercise(dobro, avisos=("a", tuple(LONGO)))):
+                     exercicio.AntesDoExame("03"),
+                     exercicio.Exercise(dobro, avisos=("a", tuple(LONGO)))):
             canvas = ctx.canvas()
             ecra.draw(ctx, canvas)
             assert max(map(display_width, canvas.lines)) <= largura, \
                 (largura, ecra)
     ctx.width = None
-    vt = desenha(ctx, screens.AntesDoExame("03"))[0]
+    vt = desenha(ctx, exercicio.AntesDoExame("03"))[0]
     assert vt.rolou == 0 and "`" not in texto(vt)
     #: Whole, with nothing left under the fold.
     assert vt.onde({"pt": "imita.", "en": "imitate.", "fr": "imite pas."}[lang])
@@ -410,7 +410,7 @@ def test_um_print_esquecido_ve_se_no_ecra_seguinte(
     ctx = abre(lang=lang)
     dobro = ctx.by_id["exame-py/031-dobro"]
     escreve(ctx, dobro.id, COM_PRINT)
-    vt = desenha(ctx, screens.Exercise(dobro), [""])[-1]
+    vt = desenha(ctx, exercicio.Exercise(dobro), [""])[-1]
     assert vt.onde(" ✔ ") == vt.onde(" ⚠ dobro: ") - 1 > 0
     assert vt.rolou == 0 and "def maior" not in COM_PRINT
 
@@ -419,7 +419,7 @@ def test_um_print_esquecido_ve_se_no_ecra_seguinte(
     drill(ctx, "--rank", "03", "--status")
     assert respostas.Sessao(pasta).actual == dobro.id
     corrida = da_sessao(ctx, dobro)
-    vt = desenha(ctx, screens.ExercicioDaSessao(corrida), [""])[-1]
+    vt = desenha(ctx, exercicio.ExercicioDaSessao(corrida), [""])[-1]
     assert vt.onde(" ⚠ dobro: ") \
         and respostas.Sessao(pasta).actual != dobro.id
 
@@ -432,7 +432,7 @@ def test_sem_avisos_o_ecra_e_o_mesmo(abre):
     ctx = abre()
     dobro = ctx.by_id["exame-py/031-dobro"]
     escreve(ctx, dobro.id, dobro.solution)
-    vt = desenha(ctx, screens.Exercise(dobro), [""])[-1]
+    vt = desenha(ctx, exercicio.Exercise(dobro), [""])[-1]
     assert not vt.onde("⚠") and vt.onde("DO QUE ACABASTE DE PASSAR")
 
 
@@ -554,7 +554,7 @@ def test_um_exercicio_retirado_nao_acaba_o_exame(
         alvo = respostas.resposta(pasta, ctx.by_id[novo], p.respostas)
         alvo.parent.mkdir(parents=True, exist_ok=True)
         alvo.write_text(ctx.by_id[novo].solution)
-        vt = desenha(ctx, screens.abre(ctx, ctx.by_id[novo]), [""])[-1]
+        vt = desenha(ctx, exercicio.abre(ctx, ctx.by_id[novo]), [""])[-1]
         assert vt.onde(" ✔ ") and f"nível {n + 2}/6" in vt.linhas()[0]
 
 
@@ -605,7 +605,7 @@ def test_sem_pistas_diz_o_comando_do_exame(
     e = ctx.by_id["python/001"]
     for dir_ in (None, tmp_path / "outra"):
         ctx.dir = dir_
-        vt = desenha(ctx, screens.Exercise(e), ["h"])[-1]
+        vt = desenha(ctx, exercicio.Exercise(e), ["h"])[-1]
         assert "ft42 exam --rank 03" in texto(vt) and vt.rolou == 0
         assert "--dir" not in texto(vt)
 
@@ -635,6 +635,6 @@ def test_apagado_a_seguir_a_falhar_so_diz_uma_coisa(abre):
     escreve(ctx, dobro.id, "")
     alvo = respostas.resposta(ctx.pasta, dobro)
     _, falhou, depois = desenha(
-        ctx, screens.Exercise(dobro), ["", alvo.unlink, ""])
+        ctx, exercicio.Exercise(dobro), ["", alvo.unlink, ""])
     assert falhou.onde(" ✘ ")
     assert not depois.onde(" ✘ ") and depois.onde("esse ficheiro não existe")

@@ -61,7 +61,7 @@ def cena(via: str, caso: str, lang: str) -> dict:
     from ft42 import app, prova, rendu, respostas
     from ft42.core import idioma
     from ft42.core.verdict import Report
-    from ft42.ui import screens
+    from ft42.ui import exercicio
     from ft42.ui.screen import Palette
     from terminal24 import desenha
 
@@ -84,24 +84,24 @@ def cena(via: str, caso: str, lang: str) -> dict:
                         lang=lang) as ctx:
         if via.startswith("exame"):
             prova.Prova.comeca(ctx, ctx.pasta, "02", 180)
-            exercicio = ctx.by_id[ctx.prova.actual]
-            alvo = respostas.resposta(ctx.pasta, exercicio, ctx.prova.respostas)
+            e = ctx.by_id[ctx.prova.actual]
+            alvo = respostas.resposta(ctx.pasta, e, ctx.prova.respostas)
         else:
-            exercicio = ctx.by_id[EID]
-            alvo = respostas.resposta(ctx.pasta, exercicio)
+            e = ctx.by_id[EID]
+            alvo = respostas.resposta(ctx.pasta, e)
         if via in ("menu", "exame"):
-            vt = desenha(ctx, screens.abre(ctx, exercicio),
+            vt = desenha(ctx, exercicio.abre(ctx, e),
                          [lambda: poe(caso, alvo), ""])[1]
             texto = "\n".join(vt.linhas())
         else:
             poe(caso, alvo)
             saida = io.StringIO()
             with contextlib.redirect_stdout(saida):
-                rendu.corrige(ctx, alvo, exercicio, time.monotonic(),
+                rendu.corrige(ctx, alvo, e, time.monotonic(),
                               ajuda=via == "rendu")
             texto = saida.getvalue()
         return {"texto": " ".join(texto.split()), "lidas": lidas,
-                "tentativas": ctx.progress.stats(exercicio.id).attempts,
+                "tentativas": ctx.progress.stats(e.id).attempts,
                 "nivel": ctx.prova.nivel if ctx.prova else 0}
 
 

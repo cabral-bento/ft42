@@ -11,6 +11,7 @@ from . import rendu
 from .contexto import Context
 from .prova import em_curso
 from .ui import keys, nav
+from .ui.exercicio import ExercicioDeExame, esgotou
 from .ui.screen import Canvas, Palette
 
 
@@ -222,7 +223,7 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True,
 def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
          abertos: tuple[nav.Screen, ...] = ()) -> int:
     from .ui import terminal
-    from .ui.screens import ExercicioDeExame, Help, Search, esgotou
+    from .ui.screens import Help, Search
 
     ctx.pinta = ecra
     stack = nav.Stack(root)
