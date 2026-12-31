@@ -1,3 +1,4 @@
+format = "c-2"
 #  Rank 01, grupo 019 -- C defensivo.
 #
 #  O transbordo de inteiros, o buffer que acaba um byte antes, a copia que se
@@ -35,6 +36,8 @@ mais nada — **e se o número couber num `int`**. `2147483648` é inválido;
 O protótipo é:
 
     int	parse_int_seguro(const char *s, int *fora);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <limits.h>
@@ -87,6 +90,39 @@ passa o limite resolve qualquer comprimento.
 2147483647. Comparar o valor com sinal (`sinal * valor`) aceita o mínimo e
 recusa o máximo mais um, sem casos especiais.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	parse_int_seguro(const char *s, int *fora);
+
+static void	testa(const char *s)
+{
+	int	v;
+	int	r;
+
+	v = -5;
+	r = parse_int_seguro(s, &v);
+	printf("[%s] %d (%d)\n", s, r, v);
+}
+
+int	main(void)
+{
+	testa("-456");
+	testa("0");
+	testa("+2147483647");
+	testa("+2147483648");
+	testa("-2147483650");
+	testa("4294967297");
+	testa("18446744073709551617");
+	testa("000000000000012");
+	testa("+");
+	testa("7 ");
+	testa("+-7");
+	testa("3.5");
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -126,6 +162,10 @@ int	main(void)
 name = "os limites do int"
 compare = ["stdout", "status"]
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/019-soma_segura"
 title = "soma_segura"
@@ -151,6 +191,8 @@ Não podes calcular `a + b` antes de saber que cabe, nem usar um tipo maior.
 O protótipo é:
 
     int	soma_segura(int a, int b, int *r);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <limits.h>
@@ -183,6 +225,37 @@ A forma correta reescreve a condição para que **nenhuma conta transborde**:
 O sanitizer deste exercício corre com `-fsanitize=undefined`: uma soma que
 transborde é apanhada mesmo que o output esteja certo.
 """
+hidden_main = '''
+#include <limits.h>
+#include <stdio.h>
+
+int	soma_segura(int a, int b, int *r);
+
+static void	testa(int a, int b)
+{
+	int	r;
+	int	coube;
+
+	r = -7;
+	coube = soma_segura(a, b, &r);
+	printf("%d %d: %d (%d)\n", a, b, coube, r);
+}
+
+int	main(void)
+{
+	testa(0, 0);
+	testa(100, -300);
+	testa(1, INT_MAX);
+	testa(2, INT_MAX - 2);
+	testa(-1, INT_MIN);
+	testa(INT_MIN + 1, -1);
+	testa(INT_MIN, INT_MIN);
+	testa(0, INT_MIN);
+	testa(INT_MIN, INT_MAX);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <limits.h>
@@ -218,6 +291,10 @@ int	main(void)
 name = "nas bordas"
 compare = ["stdout", "status"]
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/019-mul_cabe"
 title = "mul_cabe"
@@ -242,6 +319,8 @@ Escreve uma função que diga se `a * b` cabe num `size_t`: devolve 1 se couber,
 O protótipo é:
 
     int	mul_cabe(size_t a, size_t b);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stddef.h>
@@ -271,6 +350,28 @@ compilador não o apaga — mas também não avisa. A divisão é a forma de per
 
 `SIZE_MAX` está em `<stdint.h>`.
 """
+hidden_main = '''
+#include <stdint.h>
+#include <stdio.h>
+
+int	mul_cabe(size_t a, size_t b);
+
+int	main(void)
+{
+	printf("%d", mul_cabe(SIZE_MAX, SIZE_MAX));
+	printf("%d", mul_cabe(1, SIZE_MAX));
+	printf("%d", mul_cabe(2, SIZE_MAX));
+	printf("%d", mul_cabe(0, 0));
+	printf("%d", mul_cabe(SIZE_MAX / 7, 7));
+	printf("%d", mul_cabe(SIZE_MAX / 7 + 1, 7));
+	printf("%d", mul_cabe(7, SIZE_MAX / 7 + 1));
+	printf("%d", mul_cabe(SIZE_MAX / 10, 10));
+	printf("%d", mul_cabe(SIZE_MAX / 10, 11));
+	printf("%d\n", mul_cabe(12, 34));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdint.h>
@@ -299,6 +400,10 @@ int	main(void)
 name = "produtos que cabem e que não"
 compare = ["stdout", "status"]
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/019-media_segura"
 title = "media_segura"
@@ -323,6 +428,8 @@ feita sem limites, arredondada para zero (como a divisão inteira do C).
 O protótipo é:
 
     int	media_segura(int a, int b);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 int	media_segura(int a, int b)
@@ -350,6 +457,26 @@ Há duas saídas:
 O main dado testa os dois casos, e o sanitizer de comportamento indefinido
 apanha a conta que transborda.
 """
+hidden_main = '''
+#include <limits.h>
+#include <stdio.h>
+
+int	media_segura(int a, int b);
+
+int	main(void)
+{
+	printf("%d\n", media_segura(10, 21));
+	printf("%d\n", media_segura(-10, -21));
+	printf("%d\n", media_segura(-10, 7));
+	printf("%d\n", media_segura(0, 0));
+	printf("%d\n", media_segura(INT_MAX, 1));
+	printf("%d\n", media_segura(-1, INT_MIN));
+	printf("%d\n", media_segura(INT_MIN, INT_MAX));
+	printf("%d\n", media_segura(INT_MAX - 1, INT_MAX - 3));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <limits.h>
@@ -374,6 +501,10 @@ int	main(void)
 name = "nas bordas"
 compare = ["stdout", "status"]
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/019-abs_sem_sinal"
 title = "abs_sem_sinal"
@@ -396,6 +527,8 @@ Escreve uma função que devolva o valor absoluto de um `int` como
 O protótipo é:
 
     unsigned int	abs_sem_sinal(int n);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 unsigned int	abs_sem_sinal(int n)
@@ -422,6 +555,24 @@ subtração sem sinal também. `0u - (unsigned int)INT_MIN` dá exatamente
 
 Com esta função, o `ft_putnbr` deixa de ter um caso especial.
 """
+hidden_main = '''
+#include <limits.h>
+#include <stdio.h>
+
+unsigned int	abs_sem_sinal(int n);
+
+int	main(void)
+{
+	printf("%u\n", abs_sem_sinal(-42));
+	printf("%u\n", abs_sem_sinal(1000));
+	printf("%u\n", abs_sem_sinal(INT_MIN));
+	printf("%u\n", abs_sem_sinal(INT_MIN + 2));
+	printf("%u\n", abs_sem_sinal(1));
+	printf("%u\n", abs_sem_sinal(0));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <limits.h>
@@ -444,6 +595,10 @@ int	main(void)
 [[exercise.case]]
 name = "com o INT_MIN"
 compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/019-ft_strlcpy"
@@ -471,6 +626,8 @@ Devolve o comprimento de `src`: se for `>= size`, a cópia foi cortada.
 O protótipo é:
 
     size_t	ft_strlcpy(char *dst, const char *src, size_t size);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stddef.h>
@@ -512,6 +669,36 @@ porque `size - 1` num `size_t` é `SIZE_MAX`.
 
 É uma das funções do libft: este exercício é o treino para a defesa.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <string.h>
+
+size_t	ft_strlcpy(char *dst, const char *src, size_t size);
+
+static void	mostra(const char *src, size_t size)
+{
+	char	b[10];
+	size_t	r;
+
+	memset(b, '.', 9);
+	b[9] = '\0';
+	r = ft_strlcpy(b, src, size);
+	printf("[%s] %zu %c\n", b, r, b[8]);
+}
+
+int	main(void)
+{
+	mostra("lisboa", 10);
+	mostra("lisboa", 7);
+	mostra("lisboa", 6);
+	mostra("lisboa", 2);
+	mostra("lisboa", 0);
+	mostra("uma frase bem comprida", 5);
+	mostra("", 1);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -542,6 +729,10 @@ int	main(void)
 name = "corta, termina e diz"
 compare = ["stdout", "status"]
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/019-ft_strlcat"
 title = "ft_strlcat"
@@ -569,6 +760,8 @@ nada se escreve.
 O protótipo é:
 
     size_t	ft_strlcat(char *dst, const char *src, size_t size);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stddef.h>
@@ -613,6 +806,36 @@ que o comprimento atual de `dst`. Aí o `dst` não é tocado, e o retorno é
 `strlen` normal também lê para além do buffer quando não há terminador, e o
 sanitizer apanha.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <string.h>
+
+size_t	ft_strlcat(char *dst, const char *src, size_t size);
+
+static void	mostra(const char *dst, const char *src, size_t size)
+{
+	char	b[12];
+	size_t	r;
+
+	memset(b, '.', 12);
+	strcpy(b, dst);
+	r = ft_strlcat(b, src, size);
+	printf("[%s] %zu\n", b, r);
+}
+
+int	main(void)
+{
+	mostra("", "porto", 12);
+	mostra("rio", "douro", 9);
+	mostra("rio", "douro", 8);
+	mostra("rio", "douro", 4);
+	mostra("rio", "douro", 3);
+	mostra("rio", "douro", 2);
+	mostra("rio", "", 12);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -648,6 +871,10 @@ int	main(void)
 name = "cabe, corta, e o dst cheio"
 compare = ["stdout", "status"]
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/019-ft_strnlen"
 title = "ft_strnlen"
@@ -671,6 +898,8 @@ O buffer pode não ter terminador: ler o byte `max` é um erro.
 O protótipo é:
 
     size_t	ft_strnlen(const char *s, size_t max);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stddef.h>
@@ -699,6 +928,29 @@ O `&&` do C avalia da esquerda para a direita e para no primeiro falso: pondo
 o teste do limite primeiro, a leitura só acontece quando é segura. É o mesmo
 padrão de `if (ptr && ptr->campo)`.
 """
+hidden_main = '''
+#include <stdio.h>
+
+size_t	ft_strnlen(const char *s, size_t max);
+
+int	main(void)
+{
+	char	sem_fim[7];
+	int		i;
+
+	i = -1;
+	while (++i < 7)
+		sem_fim[i] = 'x';
+	printf("%zu\n", ft_strnlen(sem_fim, 7));
+	printf("%zu\n", ft_strnlen(sem_fim, 6));
+	printf("%zu\n", ft_strnlen("quarenta", 8));
+	printf("%zu\n", ft_strnlen("quarenta", 9));
+	printf("%zu\n", ft_strnlen("quarenta", 1));
+	printf("%zu\n", ft_strnlen("", 0));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -725,6 +977,10 @@ int	main(void)
 name = "sem passar do limite"
 compare = ["stdout", "status"]
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/019-ft_memmove"
 title = "ft_memmove"
@@ -749,6 +1005,8 @@ Devolve `dst`.
 O protótipo é:
 
     void	*ft_memmove(void *dst, const void *src, size_t n);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stddef.h>
@@ -793,6 +1051,33 @@ frente. Não precisa de buffer auxiliar.
 É uma das funções do libft que mais falha na moulinette, quase sempre no
 sentido de trás para a frente.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <string.h>
+
+void	*ft_memmove(void *dst, const void *src, size_t n);
+
+int	main(void)
+{
+	char	s[12];
+	int		v[3];
+	int		w[3];
+
+	strcpy(s, "abcdefghijk");
+	printf("%d ", ft_memmove(s + 1, s, 9) == s + 1);
+	printf("%s\n", s);
+	strcpy(s, "abcdefghijk");
+	ft_memmove(s, s + 1, 10);
+	printf("%s\n", s);
+	v[0] = 1000;
+	v[1] = 0;
+	v[2] = -1;
+	ft_memmove(w, v, sizeof(v));
+	printf("%d %d %d\n", w[0], w[1], w[2]);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -823,6 +1108,10 @@ int	main(void)
 name = "para a frente e para trás"
 compare = ["stdout", "status"]
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/019-itoa_buf"
 title = "itoa_buf"
@@ -848,44 +1137,52 @@ couber, devolve -1, e se `size` for maior que 0 deixa `buf` vazio (`""`).
 O protótipo é:
 
     int	itoa_buf(int n, char *buf, size_t size);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stddef.h>
 
+static size_t	conta_digitos(unsigned int u)
+{
+	size_t	digitos;
+
+	digitos = 1;
+	while (u >= 10)
+	{
+		u /= 10;
+		digitos++;
+	}
+	return (digitos);
+}
+
 int	itoa_buf(int n, char *buf, size_t size)
 {
 	unsigned int	u;
-	unsigned int	t;
 	size_t			len;
-	size_t			total;
+	size_t			i;
 
 	u = (unsigned int)n;
 	if (n < 0)
 		u = 0u - u;
-	len = 1 + (n < 0);
-	t = u;
-	while (t >= 10)
-	{
-		t /= 10;
-		len++;
-	}
+	len = conta_digitos(u) + (n < 0);
 	if (len + 1 > size)
 	{
 		if (size > 0)
 			buf[0] = '\\0';
 		return (-1);
 	}
-	buf[len] = '\\0';
-	total = len;
-	while (len > (size_t)(n < 0))
+	i = len;
+	buf[i] = '\\0';
+	while (i > (size_t)(n < 0))
 	{
-		len--;
-		buf[len] = (char)('0' + u % 10);
+		i--;
+		buf[i] = (char)('0' + u % 10);
 		u /= 10;
 	}
 	if (n < 0)
 		buf[0] = '-';
-	return ((int)total);
+	return ((int)len);
 }
 """
 hints = [
@@ -902,6 +1199,39 @@ Este exercício junta três coisas do grupo: contar antes de escrever, o
 `INT_MIN` em sem sinal, e uma resposta que diz se correu bem. É o desenho do
 `snprintf`, que devolve o tamanho que precisava.
 """
+hidden_main = '''
+#include <limits.h>
+#include <stdio.h>
+
+int	itoa_buf(int n, char *buf, size_t size);
+
+static void	testa(int n, size_t size)
+{
+	char	b[16];
+	int		r;
+
+	b[0] = 'k';
+	b[1] = '\0';
+	r = itoa_buf(n, b, size);
+	printf("%d %zu -> %d [%s]\n", n, size, r, b);
+}
+
+int	main(void)
+{
+	testa(9050, 5);
+	testa(9050, 4);
+	testa(-100, 16);
+	testa(-100, 4);
+	testa(7, 1);
+	testa(0, 2);
+	testa(INT_MAX, 11);
+	testa(INT_MAX, 10);
+	testa(INT_MIN, 16);
+	testa(-1, 0);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <limits.h>
@@ -938,6 +1268,10 @@ int	main(void)
 name = "cabe ou não cabe"
 compare = ["stdout", "status"]
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/019-obtem"
 title = "obtem"
@@ -960,6 +1294,8 @@ não for `NULL` e `i` estiver entre 0 e `tamanho - 1`, escreve o valor em
 O protótipo é:
 
     int	obtem(const int *tab, size_t tamanho, long i, int *fora);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stddef.h>
@@ -985,6 +1321,41 @@ recusado, mas por sorte, não por desenho.
 
 Testar `i < 0` primeiro torna a conversão segura, e a intenção clara.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	obtem(const int *tab, size_t tamanho, long i, int *fora);
+
+static void	testa(const int *tab, size_t tamanho, long i)
+{
+	int	v;
+	int	r;
+
+	v = 5;
+	r = obtem(tab, tamanho, i, &v);
+	printf("%zu %ld: %d (%d)\n", tamanho, i, r, v);
+}
+
+int	main(void)
+{
+	int	tab[5];
+	int	i;
+
+	i = -1;
+	while (++i < 5)
+		tab[i] = i * i - 8;
+	testa(tab, 5, 4);
+	testa(tab, 5, 1);
+	testa(tab, 5, 5);
+	testa(tab, 4, 4);
+	testa(tab, 5, -5);
+	testa(tab, 1, 0);
+	testa(tab, 5, 4294967296);
+	testa(0, 5, 0);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -1020,6 +1391,10 @@ int	main(void)
 [[exercise.case]]
 name = "dentro e fora"
 compare = ["stdout", "status"]
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/019-valida_args"

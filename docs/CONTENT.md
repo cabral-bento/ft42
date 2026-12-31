@@ -366,6 +366,9 @@ permissions = true             # C: and with the reference's permissions
   each run, the sanitizer's included. Other files left there do not count.
 - **The statement says it**: that the file is looked at, that there are other
   values. Without that, whoever fails does not know what was missing.
+- `python3 tools/saida_copiada_c.py exame/017` tries an answer that only repeats
+  the output the student sees. `saida_copiada_c.tsv` has a line for each exercise,
+  and a test asks for a reason where the copy passes.
 - A second `main.c` costs four more compilations, about a quarter of a second.
 - The proofs are in `tests/dados/varios_ficheiros.toml` and `_py.toml`.
 

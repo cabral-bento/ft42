@@ -1,3 +1,4 @@
+format = "c-2"
 #  Rank 01, grupo 016 -- structs e listas ligadas.
 #
 #  O bonus da libft, a pilha do push_swap e a lista de comandos do minishell
@@ -32,6 +33,8 @@ Escreve uma função que devolva a soma de dois pontos, componente a componente.
 O protótipo é:
 
     t_ponto	ponto_soma(t_ponto a, t_ponto b);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include "ponto.h"
@@ -63,6 +66,31 @@ Nota: a struct local não está inicializada quando se declara. Aqui enchem-se o
 dois campos, por isso não sobra lixo — mas numa struct de cinco campos onde se
 enchem três, os outros dois vão com o que estava na stack.
 """
+hidden_main = '''
+#include <stdio.h>
+#include "ponto.h"
+
+int	main(void)
+{
+	t_ponto	a;
+	t_ponto	b;
+	t_ponto	c;
+
+	a.x = 30;
+	a.y = -7;
+	b.x = 12;
+	b.y = 7;
+	c = ponto_soma(a, b);
+	printf("%d %d\n", c.x, c.y);
+	c = ponto_soma(c, a);
+	printf("%d %d\n", c.x, c.y);
+	c = ponto_soma(b, b);
+	printf("%d %d\n", c.x, c.y);
+	printf("%d %d %d %d\n", a.x, a.y, b.x, b.y);
+	return (0);
+}
+'''
+
 [exercise.given]
 "ponto.h" = """
 #ifndef PONTO_H
@@ -105,6 +133,10 @@ int	main(void)
 [[exercise.case]]
 name = "somar pontos"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/016-struct_contador"
 title = "struct_contador"
@@ -137,6 +169,8 @@ Se `c` ou `s` for `NULL`, não faz nada.
 O protótipo é:
 
     void	conta_para(t_contador *c, const char *s);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include "contador.h"
@@ -178,6 +212,30 @@ fácil de combinar (podes chamá-la sobre dez strings e ter o total) e obriga qu
 a inicializar. É o contrato do `ft_lstiter` e de qualquer *visitor*: a função faz
 uma coisa, e o estado é de fora.
 """
+hidden_main = '''
+#include <stdio.h>
+#include "contador.h"
+
+int	main(void)
+{
+	t_contador	c;
+	t_contador	d;
+
+	c.letras = 5;
+	c.digitos = 6;
+	c.outros = 7;
+	d.letras = 0;
+	d.digitos = 0;
+	d.outros = 0;
+	conta_para(&c, "Rua 25, n. 4");
+	conta_para(&d, "\t2026\n");
+	conta_para(&d, "ZZz:/");
+	printf("%d %d %d\n", c.letras, c.digitos, c.outros);
+	printf("%d %d %d\n", d.letras, d.digitos, d.outros);
+	return (0);
+}
+'''
+
 [exercise.given]
 "contador.h" = """
 #ifndef CONTADOR_H
@@ -221,6 +279,10 @@ int	main(void)
 [[exercise.case]]
 name = "acumular em chamadas seguidas"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/016-struct_pilha"
 title = "struct_pilha"
@@ -247,6 +309,8 @@ Os protótipos são:
     int	empurra(t_pilha *p, int valor);
     int	tira(t_pilha *p, int *fora);
     int	topo(t_pilha *p);
+
+O corretor chama as funções também com outros valores.
 """
 solution = """
 #include "pilha.h"
@@ -295,6 +359,36 @@ do alcance do `tamanho`, e será esmagado pelo próximo `empurra`. É assim que 
 pilha funciona em todo o lado, e é por isso que o `push_swap` pode trocar dois
 elementos sem copiar nada.
 """
+hidden_main = '''
+#include <stdio.h>
+#include "pilha.h"
+
+int	main(void)
+{
+	t_pilha	p;
+	int		fora;
+	int		i;
+
+	p.tamanho = 0;
+	i = 0;
+	while (i < 18)
+	{
+		printf("%d", empurra(&p, i * 11));
+		i++;
+	}
+	printf(" topo=%d\n", topo(&p));
+	i = 0;
+	while (i < 20 && tira(&p, &fora))
+	{
+		printf("%d ", fora);
+		i++;
+	}
+	printf("| %d topo=%d\n", i, topo(&p));
+	printf("%d %d\n", empurra(&p, -8), topo(&p));
+	return (0);
+}
+'''
+
 [exercise.given]
 "pilha.h" = """
 #ifndef PILHA_H
@@ -339,6 +433,10 @@ int	main(void)
 [[exercise.case]]
 name = "empurrar, tirar, encher"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/016-cria_no"
 title = "cria_no"
@@ -362,6 +460,8 @@ Devolve `NULL` se a alocação falhar.
 O protótipo é:
 
     t_list	*cria_no(void *content);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -397,6 +497,31 @@ liberta), ou se veio do `malloc` (e alguém tem de libertar).
 É exatamente a pergunta que o `ft_lstdelone` resolve recebendo uma função
 `del`: a lista não sabe o que guarda, por isso não pode saber como o libertar.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+#include "lista.h"
+
+int	main(void)
+{
+	t_list	*a;
+	t_list	*b;
+	char	*texto;
+
+	texto = "um texto";
+	a = cria_no(texto);
+	b = cria_no(&texto);
+	if (!a || !b)
+		return (1);
+	printf("%s %d\n", (char *)a->content, a->content == texto);
+	printf("%d %d\n", b->content == &texto, a != b);
+	printf("%d %d\n", a->next == NULL, b->next == NULL);
+	free(a);
+	free(b);
+	return (0);
+}
+'''
+
 [exercise.given]
 "lista.h" = """
 #ifndef LISTA_H
@@ -437,6 +562,10 @@ int	main(void)
 [[exercise.case]]
 name = "um nó com next a NULL"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/016-conta_nos"
 title = "conta_nos"
@@ -458,6 +587,8 @@ Escreve uma função que devolva quantos nós tem a lista. Uma lista vazia
 O protótipo é:
 
     int	conta_nos(t_list *lst);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include "lista.h"
@@ -494,6 +625,31 @@ E repara no custo: contar é `O(n)`. Um programa que precise do tamanho em cada
 iteração de um ciclo passa a `O(n²)` sem se dar por isso — a solução é guardar o
 tamanho numa struct ao lado da lista.
 """
+hidden_main = '''
+#include <stdio.h>
+#include "lista.h"
+
+int	main(void)
+{
+	t_list	n[7];
+	int		i;
+
+	i = 0;
+	while (i < 7)
+	{
+		n[i].content = &n[i];
+		n[i].next = (i < 6) ? &n[i + 1] : 0;
+		i++;
+	}
+	printf("%d\n", conta_nos(&n[0]));
+	printf("%d\n", conta_nos(&n[5]));
+	n[3].next = 0;
+	printf("%d\n", conta_nos(&n[0]));
+	printf("%d\n", conta_nos(0));
+	return (0);
+}
+'''
+
 [exercise.given]
 "lista.h" = """
 #ifndef LISTA_H
@@ -536,6 +692,10 @@ int	main(void)
 [[exercise.case]]
 name = "três, um e nenhum"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/016-ultimo_no"
 title = "ultimo_no"
@@ -557,6 +717,8 @@ se a lista estiver vazia.
 O protótipo é:
 
     t_list	*ultimo_no(t_list *lst);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include "lista.h"
@@ -590,6 +752,31 @@ E o custo é a razão de o `ft_lstadd_back` ser `O(n)`: uma lista simplesmente
 ligada não sabe onde acaba. Guardar um ponteiro para o último nó (uma lista com
 cauda) resolve — e é o que o `minishell` faz na lista de comandos.
 """
+hidden_main = '''
+#include <stdio.h>
+#include "lista.h"
+
+int	main(void)
+{
+	t_list	n[5];
+	int		i;
+
+	i = 0;
+	while (i < 5)
+	{
+		n[i].content = 0;
+		n[i].next = (i < 4) ? &n[i + 1] : 0;
+		i++;
+	}
+	printf("no %d\n", (int)(ultimo_no(&n[0]) - n));
+	printf("no %d\n", (int)(ultimo_no(&n[4]) - n));
+	n[2].next = 0;
+	printf("no %d\n", (int)(ultimo_no(&n[1]) - n));
+	printf("NULL: %d\n", ultimo_no(0) == NULL);
+	return (0);
+}
+'''
+
 [exercise.given]
 "lista.h" = """
 #ifndef LISTA_H
@@ -631,6 +818,10 @@ int	main(void)
 [[exercise.case]]
 name = "o último de dois, de um, de nenhum"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/016-acrescenta_a_frente"
 title = "acrescenta_a_frente"
@@ -653,6 +844,8 @@ O protótipo é:
     void	acrescenta_a_frente(t_list **lst, t_list *novo);
 
 Não faz nada se `lst` ou `novo` forem `NULL`.
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include "lista.h"
@@ -686,6 +879,36 @@ E é `O(1)` — não se percorre nada. É por isso que uma pilha se constrói pe
 frente, e é por isso que o `ft_split` que constrói a lista ao contrário e inverte
 no fim é mais rápido do que acrescentar ao fim n vezes.
 """
+hidden_main = '''
+#include <stdio.h>
+#include "lista.h"
+
+int	main(void)
+{
+	t_list	n[4];
+	t_list	*cabeca;
+	int		i;
+
+	cabeca = 0;
+	i = 0;
+	while (i < 4)
+	{
+		n[i].content = 0;
+		n[i].next = 0;
+		acrescenta_a_frente(&cabeca, &n[i]);
+		i++;
+	}
+	acrescenta_a_frente(&cabeca, 0);
+	acrescenta_a_frente(0, &n[0]);
+	while (cabeca)
+	{
+		printf("no %d\n", (int)(cabeca - n));
+		cabeca = cabeca->next;
+	}
+	return (0);
+}
+'''
+
 [exercise.given]
 "lista.h" = """
 #ifndef LISTA_H
@@ -733,6 +956,10 @@ int	main(void)
 [[exercise.case]]
 name = "duas inserções e um nulo"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/016-acrescenta_ao_fim"
 title = "acrescenta_ao_fim"
@@ -754,6 +981,8 @@ vazia, o nó passa a ser a cabeça.
 O protótipo é:
 
     void	acrescenta_ao_fim(t_list **lst, t_list *novo);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include "lista.h"
@@ -793,6 +1022,34 @@ vazia), a assinatura precisa de um nível de indireção a mais.
 E o custo: `O(n)` para cada inserção. Construir uma lista de mil elementos ao
 fim, assim, custa meio milhão de passos. Pela frente, custa mil.
 """
+hidden_main = '''
+#include <stdio.h>
+#include "lista.h"
+
+int	main(void)
+{
+	t_list	n[5];
+	t_list	*cabeca;
+	int		i;
+
+	cabeca = 0;
+	i = 5;
+	while (i > 0)
+	{
+		i--;
+		n[i].content = 0;
+		n[i].next = 0;
+		acrescenta_ao_fim(&cabeca, &n[i]);
+	}
+	while (cabeca)
+	{
+		printf("no %d\n", (int)(cabeca - n));
+		cabeca = cabeca->next;
+	}
+	return (0);
+}
+'''
+
 [exercise.given]
 "lista.h" = """
 #ifndef LISTA_H
@@ -845,6 +1102,10 @@ int	main(void)
 [[exercise.case]]
 name = "três ao fim, pela ordem"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/016-liberta_lista"
 title = "liberta_lista"
@@ -873,6 +1134,8 @@ Memória que fique por libertar conta como erro.
 O protótipo é:
 
     void	liberta_lista(t_list **lst);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -918,6 +1181,42 @@ função receber `t_list **`.
 liberta o conteúdo, em vez de assumir `free`. Essa é a versão honesta: uma lista
 genérica não sabe o que guarda.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+#include "lista.h"
+
+static void	cria_e_liberta(int quantos)
+{
+	t_list	*cabeca;
+	t_list	*no;
+	int		i;
+
+	cabeca = 0;
+	i = 0;
+	while (i < quantos)
+	{
+		no = malloc(sizeof(t_list));
+		if (!no)
+			exit(1);
+		no->content = malloc(4);
+		no->next = cabeca;
+		cabeca = no;
+		i++;
+	}
+	liberta_lista(&cabeca);
+	printf("%d nos, NULL: %d\n", quantos, cabeca == NULL);
+}
+
+int	main(void)
+{
+	cria_e_liberta(1);
+	cria_e_liberta(8);
+	cria_e_liberta(0);
+	return (0);
+}
+'''
+
 [exercise.given]
 "lista.h" = """
 #ifndef LISTA_H
@@ -974,6 +1273,10 @@ int	main(void)
 [[exercise.case]]
 name = "libertar três nós e o conteúdo"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/016-soma_lista"
 title = "soma_lista"
@@ -997,6 +1300,8 @@ Um `content` a `NULL` conta como zero. A lista vazia soma zero.
 O protótipo é:
 
     int	soma_lista(t_list *lst);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include "lista.h"
@@ -1033,6 +1338,32 @@ A defesa habitual em C é a disciplina — uma lista por tipo, documentada — e
 razão pela qual o `push_swap` usa uma struct própria (`t_pilha` com `int`) em
 vez do `t_list` genérico.
 """
+hidden_main = '''
+#include <stdio.h>
+#include "lista.h"
+
+int	main(void)
+{
+	t_list	n[5];
+	int		v[5];
+	int		i;
+
+	i = 0;
+	while (i < 5)
+	{
+		v[i] = 100 - i * 45;
+		n[i].content = (i == 1) ? 0 : &v[i];
+		n[i].next = (i < 4) ? &n[i + 1] : 0;
+		i++;
+	}
+	printf("%d\n", soma_lista(&n[0]));
+	printf("%d\n", soma_lista(&n[1]));
+	printf("%d\n", soma_lista(&n[4]));
+	printf("%d\n", soma_lista(0));
+	return (0);
+}
+'''
+
 [exercise.given]
 "lista.h" = """
 #ifndef LISTA_H
@@ -1076,6 +1407,10 @@ int	main(void)
 [[exercise.case]]
 name = "somar com um conteúdo nulo"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/016-procura_na_lista"
 title = "procura_na_lista"
@@ -1097,6 +1432,8 @@ Escreve uma função que devolva o primeiro nó cujo conteúdo (um `int`) é igu
 O protótipo é:
 
     t_list	*procura_na_lista(t_list *lst, int valor);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include "lista.h"
@@ -1130,6 +1467,44 @@ conteúdo é um `int`. A versão genérica recebe uma função
 `int (*cmp)(void *, void *)` — e é exatamente o que o `ft_lstmap` e as funções
 de ordenação com `qsort` fazem. É o tema do grupo seguinte.
 """
+hidden_main = '''
+#include <stdio.h>
+#include "lista.h"
+
+static void	mostra(t_list *n, int valor)
+{
+	t_list	*r;
+
+	r = procura_na_lista(n, valor);
+	if (r)
+		printf("%d: no %d\n", valor, (int)(r - n));
+	else
+		printf("%d: NULL\n", valor);
+}
+
+int	main(void)
+{
+	t_list	n[5];
+	int		v[5];
+	int		i;
+
+	i = 0;
+	while (i < 5)
+	{
+		v[i] = (i % 3) * 5 - 5;
+		n[i].content = &v[i];
+		n[i].next = (i < 4) ? &n[i + 1] : 0;
+		i++;
+	}
+	mostra(n, 5);
+	mostra(n, -5);
+	mostra(n, 0);
+	mostra(n, 10);
+	mostra(0, 0);
+	return (0);
+}
+'''
+
 [exercise.given]
 "lista.h" = """
 #ifndef LISTA_H
@@ -1171,6 +1546,10 @@ int	main(void)
 [[exercise.case]]
 name = "encontrar, não encontrar, lista vazia"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/016-remove_primeiro"
 title = "remove_primeiro"
@@ -1197,6 +1576,8 @@ Memória que fique por libertar conta como erro.
 O protótipo é:
 
     int	remove_primeiro(t_list **lst);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -1233,6 +1614,45 @@ E o valor de retorno: `1`/`0` em vez de `void` permite a quem chama saber se
 havia o que remover. Um `while (remove_primeiro(&lst)) ;` esvazia a lista inteira
 — e é a forma mais curta de a libertar.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+#include "lista.h"
+
+static void	poe_a_frente(t_list **lst, int valor)
+{
+	t_list	*no;
+
+	no = malloc(sizeof(t_list));
+	if (!no)
+		exit(1);
+	no->content = malloc(sizeof(int));
+	if (!no->content)
+		exit(1);
+	*(int *)no->content = valor;
+	no->next = *lst;
+	*lst = no;
+}
+
+int	main(void)
+{
+	t_list	*cabeca;
+	int		i;
+
+	cabeca = 0;
+	printf("%d\n", remove_primeiro(&cabeca));
+	i = 0;
+	while (i < 6)
+		poe_a_frente(&cabeca, 10 * i++);
+	while (cabeca)
+	{
+		printf("%d ", *(int *)cabeca->content);
+		printf("%d\n", remove_primeiro(&cabeca));
+	}
+	return (0);
+}
+'''
+
 [exercise.given]
 "lista.h" = """
 #ifndef LISTA_H
@@ -1289,6 +1709,10 @@ int	main(void)
 [[exercise.case]]
 name = "remover até esvaziar"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/016-inverte_lista"
 title = "inverte_lista"
@@ -1310,6 +1734,8 @@ cabeça.
 O protótipo é:
 
     t_list	*inverte_lista(t_list *lst);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include "lista.h"
@@ -1351,6 +1777,41 @@ Não aloca nada: só troca ligações. É a diferença entre inverter uma lista
 (`O(n)` passos, zero memória) e copiá-la invertida (`O(n)` passos, `O(n)`
 memória, e alguém tem de libertar).
 """
+hidden_main = '''
+#include <stdio.h>
+#include "lista.h"
+
+int	main(void)
+{
+	t_list	n[6];
+	t_list	*cabeca;
+	int		i;
+
+	i = 0;
+	while (i < 6)
+	{
+		n[i].content = &n[i];
+		n[i].next = (i < 5) ? &n[i + 1] : 0;
+		i++;
+	}
+	n[1].next = 0;
+	cabeca = inverte_lista(&n[0]);
+	i = 0;
+	while (i < 2)
+	{
+		while (cabeca)
+		{
+			printf("no %d %d\n", (int)(cabeca - n), cabeca->content == cabeca);
+			cabeca = cabeca->next;
+		}
+		cabeca = inverte_lista(&n[2]);
+		i++;
+	}
+	printf("NULL: %d\n", inverte_lista(0) == NULL);
+	return (0);
+}
+'''
+
 [exercise.given]
 "lista.h" = """
 #ifndef LISTA_H
@@ -1401,6 +1862,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "inverter quatro, um e nenhum"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/016-lista_de_argv"
@@ -1658,17 +2123,31 @@ Devolve `NULL` se a lista estiver vazia ou se a alocação falhar.
 O protótipo é:
 
     int	*lista_para_array(t_list *lst, int *quantos);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
 #include "lista.h"
+
+static void	enche(int *fora, t_list *lst)
+{
+	int	i;
+
+	i = 0;
+	while (lst)
+	{
+		fora[i] = *(int *)lst->content;
+		lst = lst->next;
+		i++;
+	}
+}
 
 int	*lista_para_array(t_list *lst, int *quantos)
 {
 	int		*fora;
 	t_list	*anda;
 	int		total;
-	int		i;
 
 	if (quantos)
 		*quantos = 0;
@@ -1684,13 +2163,7 @@ int	*lista_para_array(t_list *lst, int *quantos)
 	fora = malloc(sizeof(int) * (size_t)total);
 	if (!fora)
 		return (0);
-	i = 0;
-	while (lst)
-	{
-		fora[i] = *(int *)lst->content;
-		lst = lst->next;
-		i++;
-	}
+	enche(fora, lst);
 	if (quantos)
 		*quantos = total;
 	return (fora);
@@ -1715,6 +2188,48 @@ exige trocar ligações (ou fazer merge sort com recursão), enquanto num array 
 indexa à vontade. O `push_swap` com listas e o `push_swap` com arrays são dois
 programas diferentes pela mesma razão.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+#include "lista.h"
+
+static void	mostra(t_list *lst)
+{
+	int	*tab;
+	int	quantos;
+	int	i;
+
+	quantos = -1;
+	tab = lista_para_array(lst, &quantos);
+	i = 0;
+	while (tab && i < quantos)
+		printf("%d ", tab[i++]);
+	printf("%s %d\n", tab ? "fim" : "NULL", quantos);
+	free(tab);
+}
+
+int	main(void)
+{
+	t_list	n[6];
+	int		v[6];
+	int		i;
+
+	i = 0;
+	while (i < 6)
+	{
+		v[i] = 40 - i * i * 3;
+		n[i].content = &v[i];
+		n[i].next = (i < 5) ? &n[i + 1] : 0;
+		i++;
+	}
+	mostra(n);
+	mostra(&n[4]);
+	mostra(&n[5]);
+	mostra(0);
+	return (0);
+}
+'''
+
 [exercise.given]
 "lista.h" = """
 #ifndef LISTA_H
@@ -1770,6 +2285,10 @@ int	main(void)
 [[exercise.case]]
 name = "lista para array, e a lista vazia"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/016-ordena_lista"
 title = "ordena_lista"
@@ -1794,6 +2313,8 @@ Se `lst` for `NULL`, não faz nada.
 O protótipo é:
 
     void	ordena_lista(t_list **lst);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include "lista.h"
@@ -1848,6 +2369,54 @@ onde quero escrever». Quem percebe esta linha percebe ponteiros.
 Para listas grandes, o merge sort é o algoritmo certo (`O(n log n)` e sem
 alocar) — e é o que se faz no bónus do `push_swap`.
 """
+hidden_main = '''
+#include <stdio.h>
+#include "lista.h"
+
+static void	ordena_e_mostra(t_list *n, int *v, int quantos)
+{
+	t_list	*cabeca;
+	int		i;
+
+	i = 0;
+	while (i < quantos)
+	{
+		n[i].content = &v[i];
+		n[i].next = (i + 1 < quantos) ? &n[i + 1] : 0;
+		i++;
+	}
+	cabeca = n;
+	ordena_lista(&cabeca);
+	while (cabeca)
+	{
+		printf("%d ", *(int *)cabeca->content);
+		cabeca = cabeca->next;
+	}
+	i = 0;
+	while (i < quantos && n[i].content == &v[i])
+		i++;
+	printf("| %d\n", i);
+}
+
+int	main(void)
+{
+	t_list	n[7];
+	int		v[7];
+
+	v[0] = 70;
+	v[1] = -2;
+	v[2] = 9;
+	v[3] = 9;
+	v[4] = -30;
+	v[5] = 0;
+	v[6] = 8;
+	ordena_e_mostra(n, v, 7);
+	ordena_e_mostra(n, v, 2);
+	ordena_e_mostra(n, v, 1);
+	return (0);
+}
+'''
+
 [exercise.given]
 "lista.h" = """
 #ifndef LISTA_H
@@ -1914,3 +2483,7 @@ int	main(void)
 """
 [[exercise.case]]
 name = "ordenar com repetidos, e já ordenada"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true

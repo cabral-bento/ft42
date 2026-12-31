@@ -130,12 +130,27 @@ static void	escreve_nbr(int n)
 	write(1, &c, 1);
 }
 
+static int	conta_no_pedaco(const char *buf, ssize_t lidos)
+{
+	ssize_t	i;
+	int		linhas;
+
+	linhas = 0;
+	i = 0;
+	while (i < lidos)
+	{
+		if (buf[i] == '\\n')
+			linhas++;
+		i++;
+	}
+	return (linhas);
+}
+
 int	main(void)
 {
 	int		fd;
 	char	buf[64];
 	ssize_t	lidos;
-	ssize_t	i;
 	int		linhas;
 
 	linhas = 0;
@@ -148,13 +163,7 @@ int	main(void)
 	lidos = read(fd, buf, 64);
 	while (lidos > 0)
 	{
-		i = 0;
-		while (i < lidos)
-		{
-			if (buf[i] == '\\n')
-				linhas++;
-			i++;
-		}
+		linhas += conta_no_pedaco(buf, lidos);
 		lidos = read(fd, buf, 64);
 	}
 	close(fd);
@@ -313,12 +322,26 @@ solution = """
 #include <fcntl.h>
 #include <unistd.h>
 
+static int	escreve_ate_newline(const char *buf, ssize_t lidos)
+{
+	ssize_t	i;
+
+	i = 0;
+	while (i < lidos)
+	{
+		write(1, &buf[i], 1);
+		if (buf[i] == '\\n')
+			return (1);
+		i++;
+	}
+	return (0);
+}
+
 int	main(void)
 {
 	int		fd;
 	char	buf[4];
 	ssize_t	lidos;
-	ssize_t	i;
 
 	fd = open("dados.txt", O_RDONLY);
 	if (fd < 0)
@@ -326,16 +349,10 @@ int	main(void)
 	lidos = read(fd, buf, 4);
 	while (lidos > 0)
 	{
-		i = 0;
-		while (i < lidos)
+		if (escreve_ate_newline(buf, lidos))
 		{
-			write(1, &buf[i], 1);
-			if (buf[i] == '\\n')
-			{
-				close(fd);
-				return (0);
-			}
-			i++;
+			close(fd);
+			return (0);
 		}
 		lidos = read(fd, buf, 4);
 	}
@@ -402,12 +419,23 @@ solution = """
 #include <fcntl.h>
 #include <unistd.h>
 
-int	main(void)
+static void	passa(int origem, int destino)
 {
-	int		origem;
-	int		destino;
 	char	buf[64];
 	ssize_t	lidos;
+
+	lidos = read(origem, buf, 64);
+	while (lidos > 0)
+	{
+		write(destino, buf, (size_t)lidos);
+		lidos = read(origem, buf, 64);
+	}
+}
+
+int	main(void)
+{
+	int	origem;
+	int	destino;
 
 	origem = open("dados.txt", O_RDONLY);
 	if (origem < 0)
@@ -418,23 +446,13 @@ int	main(void)
 		close(origem);
 		return (1);
 	}
-	lidos = read(origem, buf, 64);
-	while (lidos > 0)
-	{
-		write(destino, buf, (size_t)lidos);
-		lidos = read(origem, buf, 64);
-	}
+	passa(origem, destino);
 	close(destino);
 	close(origem);
 	destino = open("copia.txt", O_RDONLY);
 	if (destino < 0)
 		return (1);
-	lidos = read(destino, buf, 64);
-	while (lidos > 0)
-	{
-		write(1, buf, (size_t)lidos);
-		lidos = read(destino, buf, 64);
-	}
+	passa(destino, 1);
 	close(destino);
 	return (0);
 }
@@ -500,6 +518,8 @@ Não podes usar variáveis globais nem parâmetros.
 O protótipo é:
 
     int	quantas_vezes(void);
+
+O corretor também a chama mais vezes.
 """
 solution = """
 int	quantas_vezes(void)
@@ -535,6 +555,27 @@ E o preço: uma função com estado não é segura com threads, e não se pode
 reiniciar. O `get_next_line` paga esse preço e é por isso que o subject proíbe
 variáveis globais mas permite `static`.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	quantas_vezes(void);
+
+int	main(void)
+{
+	int	i;
+
+	i = 0;
+	while (i < 41)
+	{
+		quantas_vezes();
+		i++;
+	}
+	printf("%d\n", quantas_vezes());
+	printf("%d\n", quantas_vezes());
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -552,6 +593,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "quatro chamadas"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/018-id_unico"
@@ -575,6 +620,8 @@ Os protótipos são:
 
     int		proximo_id(void);
     void	reinicia_ids(void);
+
+O corretor também as chama mais vezes, e noutra ordem.
 """
 solution = """
 static int	*estado(void)
@@ -620,6 +667,30 @@ e que o enunciado aqui proíbe de propósito.
 O `(*valor)++` com os parênteses é obrigatório: sem eles, `*valor++` incrementa
 o **ponteiro**, não o valor.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int		proximo_id(void);
+void	reinicia_ids(void);
+
+int	main(void)
+{
+	int	i;
+
+	reinicia_ids();
+	i = 0;
+	while (i++ < 30)
+		proximo_id();
+	printf("%d\n", proximo_id());
+	reinicia_ids();
+	reinicia_ids();
+	printf("%d\n", proximo_id());
+	printf("%d\n", proximo_id());
+	printf("%d\n", proximo_id());
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -640,6 +711,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "contar, reiniciar, contar"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/018-lembra_ultimo"
@@ -663,6 +738,8 @@ que recebeu na chamada anterior, e 0 se for igual. Na primeira chamada devolve
 O protótipo é:
 
     int	mudou(char c);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 int	mudou(char c)
@@ -700,6 +777,24 @@ A alternativa é um valor sentinela impossível — mas num `char` todos os 256
 valores são possíveis, por isso não há sentinela. É por isso que a bandeira
 separada é a solução correta aqui, e não preguiça.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	mudou(char c);
+
+int	main(void)
+{
+	char	*s;
+
+	s = "aabbbcaacdd";
+	while (*s)
+		printf("%d", mudou(*s++));
+	printf("%d", mudou(0));
+	printf("%d\n", mudou(0));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -719,6 +814,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "começando no caractere nulo"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/018-parse_int"
@@ -745,6 +844,8 @@ precisas de detetar transbordo.
 O protótipo é:
 
     int	parse_int(const char *s, int *fora);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 int	parse_int(const char *s, int *fora)
@@ -796,6 +897,38 @@ Duas verificações fazem a diferença: **pelo menos um dígito** (senão `"-"` 
 segunda é o erro mais comum, porque o ciclo acaba naturalmente no `'a'` e tudo
 parece bem.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	parse_int(const char *s, int *fora);
+
+static void	tenta(const char *s)
+{
+	int	valor;
+
+	valor = 0;
+	if (parse_int(s, &valor))
+		printf("[%s] ok %d\n", s, valor);
+	else
+		printf("[%s] erro\n", s);
+}
+
+int	main(void)
+{
+	tenta("9");
+	tenta("-1000");
+	tenta("+");
+	tenta("+-3");
+	tenta("--3");
+	tenta("3-");
+	tenta("-0042");
+	tenta("77 ");
+	tenta("a1");
+	tenta("987654321");
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -834,6 +967,10 @@ int	main(void)
 [[exercise.case]]
 name = "números bons e maus"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/018-parse_par"
 title = "parse_par"
@@ -864,6 +1001,8 @@ liberta o que a tua função devolve.
 O protótipo é:
 
     int	parse_par(const char *s, char **chave, char **valor);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -931,6 +1070,40 @@ porque uma variável sem nome não existe; valor vazio (`chave=`) é válido por
 é assim que se apaga uma variável. O `export` do bash faz exatamente esta
 distinção.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+int	parse_par(const char *s, char **chave, char **valor);
+
+static void	tenta(const char *s)
+{
+	char	*chave;
+	char	*valor;
+
+	if (parse_par(s, &chave, &valor))
+	{
+		printf("[%s] [%s]\n", chave, valor);
+		free(chave);
+		free(valor);
+	}
+	else
+		printf("[%s] erro\n", s);
+}
+
+int	main(void)
+{
+	tenta("nome=ana maria");
+	tenta("x==");
+	tenta("=");
+	tenta("==y");
+	tenta(" =1");
+	tenta("nada");
+	tenta("url=a?b=c&d=e");
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -1055,6 +1228,10 @@ int	main(void)
 [[exercise.case]]
 name = "pares bons e maus"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/018-le_ate_newline"
 title = "le_ate_newline"
@@ -1093,12 +1270,35 @@ static void	escreve_nbr(int n)
 	write(1, &c, 1);
 }
 
+static void	escreve_pedaco(const char *buf, ssize_t lidos, int *numero,
+	int *comecou)
+{
+	ssize_t	i;
+
+	i = 0;
+	while (i < lidos)
+	{
+		if (!*comecou)
+		{
+			escreve_nbr(*numero);
+			write(1, ": ", 2);
+			*comecou = 1;
+		}
+		write(1, &buf[i], 1);
+		if (buf[i] == '\\n')
+		{
+			(*numero)++;
+			*comecou = 0;
+		}
+		i++;
+	}
+}
+
 int	main(void)
 {
 	int		fd;
 	char	buf[4];
 	ssize_t	lidos;
-	ssize_t	i;
 	int		numero;
 	int		comecou;
 
@@ -1110,23 +1310,7 @@ int	main(void)
 	lidos = read(fd, buf, 4);
 	while (lidos > 0)
 	{
-		i = 0;
-		while (i < lidos)
-		{
-			if (!comecou)
-			{
-				escreve_nbr(numero);
-				write(1, ": ", 2);
-				comecou = 1;
-			}
-			write(1, &buf[i], 1);
-			if (buf[i] == '\\n')
-			{
-				numero++;
-				comecou = 0;
-			}
-			i++;
-		}
+		escreve_pedaco(buf, lidos, &numero, &comecou);
 		lidos = read(fd, buf, 4);
 	}
 	close(fd);
@@ -1209,12 +1393,32 @@ static int	branco(char c)
 	return (c == ' ' || c == '\\t' || c == '\\n');
 }
 
+static int	conta_no_pedaco(const char *buf, ssize_t lidos, int *dentro)
+{
+	ssize_t	i;
+	int		palavras;
+
+	palavras = 0;
+	i = 0;
+	while (i < lidos)
+	{
+		if (branco(buf[i]))
+			*dentro = 0;
+		else if (!*dentro)
+		{
+			*dentro = 1;
+			palavras++;
+		}
+		i++;
+	}
+	return (palavras);
+}
+
 int	main(void)
 {
 	int		fd;
 	char	buf[4];
 	ssize_t	lidos;
-	ssize_t	i;
 	int		palavras;
 	int		dentro;
 
@@ -1226,18 +1430,7 @@ int	main(void)
 	lidos = read(fd, buf, 4);
 	while (lidos > 0)
 	{
-		i = 0;
-		while (i < lidos)
-		{
-			if (branco(buf[i]))
-				dentro = 0;
-			else if (!dentro)
-			{
-				dentro = 1;
-				palavras++;
-			}
-			i++;
-		}
+		palavras += conta_no_pedaco(buf, lidos, &dentro);
 		lidos = read(fd, buf, 4);
 	}
 	close(fd);

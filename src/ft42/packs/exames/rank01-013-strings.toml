@@ -1,3 +1,4 @@
+format = "c-2"
 #  Rank 01, grupo 013 -- as strings a mao.
 #
 #  Metade da libft e metade de um exame de rank 02 e isto: percorrer um `char *`
@@ -28,6 +29,8 @@ O protótipo é:
 
 Copia no máximo `n` caracteres de `src` para `dest`. Se `src` tiver menos de `n`
 caracteres, o resto de `dest` é preenchido com `'\\0'`. Devolve `dest`.
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 char	*ft_strncpy(char *dest, char *src, unsigned int n)
@@ -69,6 +72,41 @@ mais.
 A função que se quer quase sempre é o `strlcpy` (que termina sempre e devolve o
 comprimento que seria preciso) — e por isso é que ele é o que está na libft.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <string.h>
+
+char	*ft_strncpy(char *dest, char *src, unsigned int n);
+
+static void	mostra(char *src, unsigned int n)
+{
+	char			buffer[12];
+	char			*r;
+	unsigned int	i;
+
+	memset(buffer, '.', 12);
+	r = ft_strncpy(buffer, src, n);
+	i = 0;
+	while (i < 12)
+	{
+		printf("%c", buffer[i] ? buffer[i] : '0');
+		i++;
+	}
+	printf(" %d\n", r == buffer);
+}
+
+int	main(void)
+{
+	mostra("lisboa", 6);
+	mostra("lisboa", 7);
+	mostra("lisboa", 10);
+	mostra("lisboa", 1);
+	mostra("lisboa", 0);
+	mostra("", 12);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -113,6 +151,10 @@ int	main(void)
 [[exercise.case]]
 name = "cópia curta, cópia truncada e vazia"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/013-ft_strcat"
 title = "ft_strcat"
@@ -135,6 +177,8 @@ O protótipo é:
     char	*ft_strcat(char *dest, char *src);
 
 Acrescenta `src` ao fim de `dest` e devolve `dest`.
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 char	*ft_strcat(char *dest, char *src)
@@ -173,6 +217,30 @@ fora, e nada avisa. O `strcat` e o `strcpy` são as duas funções mais associad
 a vulnerabilidades de memória na história do C — e a correção não é usá-las
 com cuidado, é usar as versões que recebem o tamanho do destino.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <string.h>
+
+char	*ft_strcat(char *dest, char *src);
+
+int	main(void)
+{
+	char	buffer[64];
+
+	strcpy(buffer, "quarenta");
+	printf("%d ", ft_strcat(buffer, " e dois") == buffer);
+	printf("[%s]\n", buffer);
+	memset(buffer, 'x', 63);
+	strcpy(buffer, "a");
+	ft_strcat(buffer, "b");
+	ft_strcat(buffer, "cd");
+	printf("[%s]\n", buffer);
+	strcpy(buffer, "");
+	printf("[%s]\n", ft_strcat(buffer, ""));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -193,6 +261,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "juntar várias vezes"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/013-ft_strncmp"
@@ -220,6 +292,8 @@ caracteres diferentes, ou 0 se os primeiros `n` forem iguais.
 
 Os caracteres comparam-se como `unsigned char`: um byte acima de 127, como o de
 um acento, é maior do que qualquer letra sem acento.
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 int	ft_strncmp(char *s1, char *s2, unsigned int n)
@@ -254,6 +328,31 @@ E a condição `s1[i] == '\\0'` dentro do ciclo é o que faz a função parar no
 da string mais curta. Sem ela, `ft_strncmp("abc", "abc", 10)` leria quatro
 bytes a mais de cada uma.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	ft_strncmp(char *s1, char *s2, unsigned int n);
+
+static void	mostra(int valor)
+{
+	printf("%d\n", (valor > 0) - (valor < 0));
+}
+
+int	main(void)
+{
+	mostra(ft_strncmp("casa", "caso", 4));
+	mostra(ft_strncmp("casa", "caso", 3));
+	mostra(ft_strncmp("caso", "casa", 4));
+	mostra(ft_strncmp("b", "abc", 3));
+	mostra(ft_strncmp("mar", "mar", 100));
+	mostra(ft_strncmp("mares", "mar", 5));
+	mostra(ft_strncmp("mares", "mar", 3));
+	mostra(ft_strncmp("z", "\xc3", 1));
+	mostra(ft_strncmp("a", "b", 0));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -289,6 +388,10 @@ int	main(void)
 [[exercise.case]]
 name = "iguais, diferentes e limites"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/013-ft_strchr"
 title = "ft_strchr"
@@ -312,6 +415,8 @@ O protótipo é:
 
 Devolve um ponteiro para a primeira ocorrência de `c` em `s`, ou `NULL` se não
 existir. Procurar `'\\0'` devolve um ponteiro para o terminador.
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 char	*ft_strchr(char *s, int c)
@@ -351,6 +456,35 @@ porque 321 truncado a um byte é 65.
 E o retorno é um ponteiro para **dentro** da string original: quem chama pode
 escrever ali. É isso que faz o `strchr` útil para dividir strings sem copiar.
 """
+hidden_main = '''
+#include <stdio.h>
+
+char	*ft_strchr(char *s, int c);
+
+static void	mostra(char *s, int c)
+{
+	char	*r;
+
+	r = ft_strchr(s, c);
+	if (r)
+		printf("posicao %d\n", (int)(r - s));
+	else
+		printf("nada\n");
+}
+
+int	main(void)
+{
+	mostra("banana", 'n');
+	mostra("banana", 'b');
+	mostra("banana", 'x');
+	mostra("banana", '\0');
+	mostra("fim de tudo", 'o');
+	mostra("", '\0');
+	mostra("", 'x');
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -380,6 +514,10 @@ int	main(void)
 [[exercise.case]]
 name = "encontrado, não encontrado e o terminador"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/013-ft_strstr"
 title = "ft_strstr"
@@ -403,6 +541,8 @@ O protótipo é:
 
 Devolve um ponteiro para a primeira ocorrência de `to_find` em `str`, ou `NULL`.
 Se `to_find` for a string vazia, devolve `str`.
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 char	*ft_strstr(char *str, char *to_find)
@@ -444,6 +584,36 @@ compara quase quatro mil vezes. Os algoritmos melhores (KMP, Boyer-Moore)
 pré-processam o padrão; o `strstr` da glibc usa um deles para padrões longos. E
 a resposta certa para um exame continua a ser esta.
 """
+hidden_main = '''
+#include <stdio.h>
+
+char	*ft_strstr(char *str, char *to_find);
+
+static void	mostra(char *str, char *to_find)
+{
+	char	*r;
+
+	r = ft_strstr(str, to_find);
+	if (r)
+		printf("posicao %d\n", (int)(r - str));
+	else
+		printf("nada\n");
+}
+
+int	main(void)
+{
+	mostra("banana", "nan");
+	mostra("banana", "ana");
+	mostra("banana", "banana");
+	mostra("banana", "bananas");
+	mostra("banana", "a");
+	mostra("aabaabaaf", "aabaaf");
+	mostra("banana", "");
+	mostra("", "");
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -475,6 +645,10 @@ int	main(void)
 [[exercise.case]]
 name = "procurar uma string dentro de outra"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/013-ft_str_is_alpha"
 title = "ft_str_is_alpha"
@@ -498,6 +672,8 @@ A string vazia devolve 1.
 O protótipo é:
 
     int	ft_str_is_alpha(char *str);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 int	ft_str_is_alpha(char *str)
@@ -532,6 +708,25 @@ matemática («todos os elementos de um conjunto vazio satisfazem qualquer
 coisa») e é a mesma do `all()` do Python. E é o caso que os testes de um exame
 atacam primeiro.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	ft_str_is_alpha(char *str);
+
+int	main(void)
+{
+	printf("%d\n", ft_str_is_alpha("1abc"));
+	printf("%d\n", ft_str_is_alpha("Lisboa"));
+	printf("%d\n", ft_str_is_alpha("a-b"));
+	printf("%d\n", ft_str_is_alpha("z{"));
+	printf("%d\n", ft_str_is_alpha("@A"));
+	printf("%d\n", ft_str_is_alpha("m"));
+	printf("%d\n", ft_str_is_alpha(""));
+	printf("%d\n", ft_str_is_alpha("fim\n"));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -554,6 +749,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "só letras, e não"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/013-ft_str_is_numeric"
@@ -578,6 +777,8 @@ A string vazia devolve 1. Um sinal `-` **não** é um dígito.
 O protótipo é:
 
     int	ft_str_is_numeric(char *str);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 int	ft_str_is_numeric(char *str)
@@ -610,6 +811,25 @@ do `isdigit` da libc, byte a byte.
 É a lição: quando um enunciado define uma palavra de forma inesperada, é essa
 definição que conta. Um programa «mais correto» que o enunciado falha o teste.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	ft_str_is_numeric(char *str);
+
+int	main(void)
+{
+	printf("%d\n", ft_str_is_numeric("12a"));
+	printf("%d\n", ft_str_is_numeric("a12"));
+	printf("%d\n", ft_str_is_numeric("9"));
+	printf("%d\n", ft_str_is_numeric("1/2"));
+	printf("%d\n", ft_str_is_numeric("10:30"));
+	printf("%d\n", ft_str_is_numeric("0000"));
+	printf("%d\n", ft_str_is_numeric(""));
+	printf("%d\n", ft_str_is_numeric("+7"));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -629,6 +849,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "só dígitos, e não"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/013-ft_strupcase"
@@ -651,6 +875,8 @@ maiúsculas, **na própria string**, e devolva um ponteiro para ela.
 O protótipo é:
 
     char	*ft_strupcase(char *str);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 char	*ft_strupcase(char *str)
@@ -689,6 +915,28 @@ deram; o retorno serve para encaixar numa expressão, como
 modificam (`ft_strlcpy`, `ft_memset`) e as que criam novo (`ft_strdup`,
 `ft_substr`). Saber em qual estamos decide quem liberta a memória.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <string.h>
+
+char	*ft_strupcase(char *str);
+
+int	main(void)
+{
+	char	buffer[64];
+
+	strcpy(buffer, "a b c xyz");
+	printf("%d ", ft_strupcase(buffer) == buffer);
+	printf("[%s]\n", buffer);
+	strcpy(buffer, "Quarenta e Dois: 42");
+	ft_strupcase(buffer);
+	printf("[%s]\n", buffer);
+	strcpy(buffer, "z");
+	printf("[%s]\n", ft_strupcase(buffer));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -716,6 +964,10 @@ int	main(void)
 [[exercise.case]]
 name = "maiúsculas no próprio buffer"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/013-ft_strlowcase"
 title = "ft_strlowcase"
@@ -737,6 +989,8 @@ minúsculas, na própria string, e devolva um ponteiro para ela.
 O protótipo é:
 
     char	*ft_strlowcase(char *str);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 char	*ft_strlowcase(char *str)
@@ -769,6 +1023,28 @@ compilação.
 Escrever as duas funções com a mesma forma — faixa, depois conversão na mesma
 direção — é o que faz a diferença saltar à vista em vez de ser decorada.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <string.h>
+
+char	*ft_strlowcase(char *str);
+
+int	main(void)
+{
+	char	buffer[64];
+
+	strcpy(buffer, "A B C XYZ");
+	printf("%d ", ft_strlowcase(buffer) == buffer);
+	printf("[%s]\n", buffer);
+	strcpy(buffer, "Quarenta e Dois: 42");
+	ft_strlowcase(buffer);
+	printf("[%s]\n", buffer);
+	strcpy(buffer, "Z");
+	printf("[%s]\n", ft_strlowcase(buffer));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -795,6 +1071,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "minúsculas no próprio buffer"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/013-ft_strcapitalize"
@@ -823,6 +1103,8 @@ Exemplo: `salut, comment tu vas ? 42mots quarante-deux` passa a
 O protótipo é:
 
     char	*ft_strcapitalize(char *str);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 static int	e_alfanumerico(char c)
@@ -870,6 +1152,29 @@ E a variável `inicio` atualiza-se **depois** da decisão, com base no caractere
 que se acabou de ver. Pô-la antes faz cada letra olhar para si própria, e não para
 a anterior: nenhuma parece inicial, e o texto sai todo em minúsculas.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <string.h>
+
+char	*ft_strcapitalize(char *str);
+
+int	main(void)
+{
+	char	buffer[128];
+
+	strcpy(buffer, "o rato+roeu a_rolha DO rei");
+	printf("%d ", ft_strcapitalize(buffer) == buffer);
+	printf("[%s]\n", buffer);
+	strcpy(buffer, "3D x9Y 7");
+	printf("[%s]\n", ft_strcapitalize(buffer));
+	strcpy(buffer, "ZZ");
+	printf("[%s]\n", ft_strcapitalize(buffer));
+	strcpy(buffer, "\tuma\nduas");
+	printf("[%s]\n", ft_strcapitalize(buffer));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -899,6 +1204,10 @@ int	main(void)
 [[exercise.case]]
 name = "o exemplo do enunciado e as pontas"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/013-is_palindrome"
 title = "is_palindrome"
@@ -922,6 +1231,8 @@ A string vazia é um palíndromo.
 O protótipo é:
 
     int	is_palindrome(char *str);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 int	is_palindrome(char *str)
@@ -963,6 +1274,25 @@ fica `-1`, e `0 < -1` é falso. Vale a pena perceber **porque** funciona, porque
 num array de inteiros o mesmo código com um índice `unsigned` não funcionaria —
 `-1` num `unsigned` é um número enorme.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	is_palindrome(char *str);
+
+int	main(void)
+{
+	printf("%d\n", is_palindrome("ab"));
+	printf("%d\n", is_palindrome("radar"));
+	printf("%d\n", is_palindrome("radas"));
+	printf("%d\n", is_palindrome("abcdba"));
+	printf("%d\n", is_palindrome("zz"));
+	printf("%d\n", is_palindrome("12 21"));
+	printf("%d\n", is_palindrome("12 2 1"));
+	printf("%d\n", is_palindrome(""));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -983,6 +1313,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "palíndromos e não"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/013-count_words"
@@ -1395,7 +1729,7 @@ $>
 solution = """
 #include <unistd.h>
 
-int	main(int ac, char **av)
+static void	sem_repetidos(const char *s)
 {
 	int	visto[256];
 	int	i;
@@ -1407,20 +1741,23 @@ int	main(int ac, char **av)
 		visto[i] = 0;
 		i++;
 	}
-	if (ac == 2)
+	i = 0;
+	while (s[i])
 	{
-		i = 0;
-		while (av[1][i])
+		indice = (unsigned char)s[i];
+		if (!visto[indice])
 		{
-			indice = (unsigned char)av[1][i];
-			if (!visto[indice])
-			{
-				write(1, &av[1][i], 1);
-				visto[indice] = 1;
-			}
-			i++;
+			write(1, &s[i], 1);
+			visto[indice] = 1;
 		}
+		i++;
 	}
+}
+
+int	main(int ac, char **av)
+{
+	if (ac == 2)
+		sem_repetidos(av[1]);
 	write(1, "\\n", 1);
 	return (0);
 }

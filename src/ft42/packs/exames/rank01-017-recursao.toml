@@ -118,6 +118,8 @@ Expoente negativo devolve 0. Qualquer base elevada a 0 dá 1.
 O protótipo é:
 
     int	potencia_recursiva(int base, int expoente);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 int	potencia_recursiva(int base, int expoente)
@@ -147,6 +149,25 @@ Há uma versão `O(log n)` desta função: `x^8 = (x^4)²`. Dividir o expoente p
 dois a cada passo faz 3 chamadas em vez de 8 — e é o que qualquer biblioteca de
 criptografia usa, onde os expoentes têm centenas de dígitos.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	potencia_recursiva(int base, int expoente);
+
+int	main(void)
+{
+	printf("%d\n", potencia_recursiva(7, 2));
+	printf("%d\n", potencia_recursiva(-3, 4));
+	printf("%d\n", potencia_recursiva(-3, 5));
+	printf("%d\n", potencia_recursiva(10, 9));
+	printf("%d\n", potencia_recursiva(12, 1));
+	printf("%d\n", potencia_recursiva(-9, 0));
+	printf("%d\n", potencia_recursiva(0, 6));
+	printf("%d\n", potencia_recursiva(1, -1));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -166,6 +187,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "potências com os dois casos base"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/017-fibonacci_recursivo"
@@ -190,6 +215,8 @@ Para `n` negativo, devolve -1.
 O protótipo é:
 
     int	fibonacci_recursivo(int n);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 int	fibonacci_recursivo(int n)
@@ -222,6 +249,23 @@ ciclo). A segunda é a que a página da recursão mostra.
 O `ft42` mede o tempo de cada caso, por isso um teste com `n = 45` apareceria
 como tempo esgotado — e isso é informação, não um defeito do teste.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	fibonacci_recursivo(int n);
+
+int	main(void)
+{
+	printf("%d\n", fibonacci_recursivo(20));
+	printf("%d\n", fibonacci_recursivo(18));
+	printf("%d\n", fibonacci_recursivo(-6));
+	printf("%d\n", fibonacci_recursivo(2));
+	printf("%d\n", fibonacci_recursivo(0));
+	printf("%d\n", fibonacci_recursivo(1));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -244,6 +288,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "de -1 a 15"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/017-inverte_recursivo"
@@ -370,6 +418,8 @@ Não podes usar ciclos. Podes escrever funções auxiliares.
 O protótipo é:
 
     int	palindromo_recursivo(const char *s);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 static int	comprimento(const char *s)
@@ -412,6 +462,25 @@ E repara que `esquerda >= direita` cobre os dois fins: cruzaram-se (string par)
 ou encontraram-se no meio (string ímpar). Um `==` só cobria um deles — e é o
 tipo de erro que passa nos testes com comprimento par e falha nos ímpares.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	palindromo_recursivo(const char *s);
+
+int	main(void)
+{
+	printf("%d\n", palindromo_recursivo("ab"));
+	printf("%d\n", palindromo_recursivo("radar"));
+	printf("%d\n", palindromo_recursivo("radas"));
+	printf("%d\n", palindromo_recursivo("abcdba"));
+	printf("%d\n", palindromo_recursivo("zz"));
+	printf("%d\n", palindromo_recursivo("12 2 1"));
+	printf("%d\n", palindromo_recursivo(0));
+	printf("%d\n", palindromo_recursivo(""));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -432,6 +501,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "pares, ímpares e vazia"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/017-mdc_recursivo"
@@ -457,6 +530,8 @@ Se algum dos números for negativo ou os dois forem zero, devolve 0.
 O protótipo é:
 
     int	mdc_recursivo(int a, int b);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 int	mdc_recursivo(int a, int b)
@@ -486,6 +561,25 @@ Repara que não é preciso ordenar os argumentos: `mdc(4, 18)` chama
 `mdc(18, 4)` no primeiro passo e segue. A primeira iteração arruma a ordem
 sozinha.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	mdc_recursivo(int a, int b);
+
+int	main(void)
+{
+	printf("%d\n", mdc_recursivo(100, 75));
+	printf("%d\n", mdc_recursivo(17, 51));
+	printf("%d\n", mdc_recursivo(1, 999));
+	printf("%d\n", mdc_recursivo(0, 42));
+	printf("%d\n", mdc_recursivo(6, -3));
+	printf("%d\n", mdc_recursivo(30, 30));
+	printf("%d\n", mdc_recursivo(0, 0));
+	printf("%d\n", mdc_recursivo(123456, 7890));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -508,6 +602,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "Euclides, com os inválidos"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/017-torres_hanoi"
@@ -533,6 +631,8 @@ Para `n` menor que 1, devolve 0.
 O protótipo é:
 
     int	torres_hanoi(int n);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 int	torres_hanoi(int n)
@@ -559,6 +659,23 @@ movimento por segundo. Num `int`, tudo acima de n=31 transborda.
 É o exemplo mais limpo de crescimento exponencial que cabe numa linha de código,
 e é por isso que aparece em todos os livros antes de se falar de complexidade.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	torres_hanoi(int n);
+
+int	main(void)
+{
+	printf("%d\n", torres_hanoi(5));
+	printf("%d\n", torres_hanoi(12));
+	printf("%d\n", torres_hanoi(-9));
+	printf("%d\n", torres_hanoi(16));
+	printf("%d\n", torres_hanoi(1));
+	printf("%d\n", torres_hanoi(0));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -583,6 +700,10 @@ int	main(void)
 [[exercise.case]]
 name = "os movimentos de 0 a 10"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/017-aplica_a_cada"
 title = "aplica_a_cada"
@@ -606,6 +727,8 @@ Não faz nada se o array ou a função forem `NULL`, ou se `n` não for positivo
 O protótipo é:
 
     void	aplica_a_cada(int *tab, int n, int (*f)(int));
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 void	aplica_a_cada(int *tab, int n, int (*f)(int))
@@ -640,6 +763,42 @@ função», diz «segmentation fault», que é muito menos útil.
 desenho do `ft_striteri` da libft, que aplica uma função a cada caractere de uma
 string com o índice ao lado.
 """
+hidden_main = '''
+#include <stdio.h>
+
+void	aplica_a_cada(int *tab, int n, int (*f)(int));
+
+static int	quadrado(int n)
+{
+	return (n * n);
+}
+
+static int	menos_dez(int n)
+{
+	return (n - 10);
+}
+
+int	main(void)
+{
+	int	tab[6];
+	int	i;
+
+	i = -1;
+	while (++i < 6)
+		tab[i] = i * 2 - 5;
+	aplica_a_cada(tab, 5, quadrado);
+	aplica_a_cada(tab + 3, 3, menos_dez);
+	aplica_a_cada(tab, -2, quadrado);
+	aplica_a_cada(tab, 6, 0);
+	aplica_a_cada(0, 6, quadrado);
+	i = 0;
+	while (i < 6)
+		printf("%d ", tab[i++]);
+	printf("\n");
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -685,6 +844,10 @@ int	main(void)
 [[exercise.case]]
 name = "aplicar duas funções e os casos nulos"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/017-conta_se"
 title = "conta_se"
@@ -708,6 +871,8 @@ Devolve 0 se o array ou o teste forem `NULL`.
 O protótipo é:
 
     int	conta_se(int *tab, int n, int (*teste)(int));
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 int	conta_se(int *tab, int n, int (*teste)(int))
@@ -746,6 +911,40 @@ da glibc devolve, na prática, outro número qualquer diferente de zero.
 É por isso que comparar com `== 1` o retorno de um predicado é um erro: compara-
 se com zero, ou não se compara nada.
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	conta_se(int *tab, int n, int (*teste)(int));
+
+static int	maior_que_dez(int n)
+{
+	return (n > 10);
+}
+
+static int	sempre(int n)
+{
+	(void)n;
+	return (1);
+}
+
+int	main(void)
+{
+	int	tab[7];
+	int	i;
+
+	i = -1;
+	while (++i < 7)
+		tab[i] = i * 5 - 4;
+	printf("%d\n", conta_se(tab, 7, maior_que_dez));
+	printf("%d\n", conta_se(tab, 3, maior_que_dez));
+	printf("%d\n", conta_se(tab, 7, sempre));
+	printf("%d\n", conta_se(tab + 6, 1, maior_que_dez));
+	printf("%d\n", conta_se(0, 7, sempre));
+	printf("%d\n", conta_se(tab, 7, 0));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -782,6 +981,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "dois predicados e os nulos"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/017-tabela_de_operacoes"
@@ -927,6 +1130,8 @@ Não faz nada se o array ou o comparador forem `NULL`.
 O protótipo é:
 
     void	ordena_com_cmp(int *tab, int n, int (*cmp)(int, int));
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 void	ordena_com_cmp(int *tab, int n, int (*cmp)(int, int))
@@ -971,6 +1176,44 @@ relativa — e é por isso que o `cmp` devolver zero importa. Com inteiros não 
 nota; com structs ordenadas por um campo, é a diferença entre uma lista
 previsível e uma arbitrária.
 """
+hidden_main = '''
+#include <stdio.h>
+
+void	ordena_com_cmp(int *tab, int n, int (*cmp)(int, int));
+
+static int	pelo_ultimo_digito(int a, int b)
+{
+	return (a % 10 - b % 10);
+}
+
+static int	decrescente(int a, int b)
+{
+	return (b - a);
+}
+
+int	main(void)
+{
+	int	tab[7];
+	int	i;
+
+	i = -1;
+	while (++i < 7)
+		tab[i] = i * 13 + 5;
+	ordena_com_cmp(tab, 7, pelo_ultimo_digito);
+	i = 0;
+	while (i < 7)
+		printf("%d ", tab[i++]);
+	ordena_com_cmp(tab + 1, 5, decrescente);
+	ordena_com_cmp(tab, 7, 0);
+	printf("|");
+	i = 0;
+	while (i < 7)
+		printf(" %d", tab[i++]);
+	printf("\n");
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -1021,6 +1264,10 @@ int	main(void)
 [[exercise.case]]
 name = "crescente, decrescente e os nulos"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/017-mapeia_str"
 title = "mapeia_str"
@@ -1045,6 +1292,8 @@ Devolve `NULL` se a string ou a função forem `NULL`, ou se a alocação falhar
 O protótipo é:
 
     char	*mapeia_str(const char *s, char (*f)(unsigned int, char));
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -1092,6 +1341,45 @@ E a diferença em relação ao `ft_striteri`: este cria uma string nova, o outro
 altera a que recebe. O subject dá os dois de propósito, para a distinção ficar
 clara.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+char	*mapeia_str(const char *s, char (*f)(unsigned int, char));
+
+static char	so_o_indice(unsigned int i, char c)
+{
+	(void)c;
+	return ('0' + (char)(i % 10));
+}
+
+static char	seguinte(unsigned int i, char c)
+{
+	(void)i;
+	return (c + 1);
+}
+
+static void	mostra(const char *s, char (*f)(unsigned int, char))
+{
+	char	*p;
+
+	p = mapeia_str(s, f);
+	printf("[%s] [%s]\n", s ? s : "NULL", p ? p : "NULL");
+	free(p);
+}
+
+int	main(void)
+{
+	mostra("uma frase comprida", so_o_indice);
+	mostra("HAL", seguinte);
+	mostra("x", so_o_indice);
+	mostra("", seguinte);
+	mostra(0, seguinte);
+	mostra("abc", 0);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -1133,3 +1421,7 @@ int	main(void)
 """
 [[exercise.case]]
 name = "duas funções, a vazia e os nulos"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true

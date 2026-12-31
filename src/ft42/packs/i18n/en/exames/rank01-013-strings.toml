@@ -16,7 +16,9 @@ The prototype is:
     char	*ft_strncpy(char *dest, char *src, unsigned int n);
 
 Copy at most `n` characters from `src` to `dest`. If `src` has fewer than `n`
-characters, the rest of `dest` is filled with `'\0'`. Return `dest`.'''
+characters, the rest of `dest` is filled with `'\0'`. Return `dest`.
+
+The grader also calls the function with other values.'''
 hints = ['''Two loops: one copies, the other fills the rest with zeros.''', '''The first one's condition stops for **both** reasons: `i < n` and the end of `src`.''', '''If `src` is longer than `n`, `dest` ends up **without** a terminator.''']
 explanation = '''
 `strncpy` is the most misunderstood function in libc, and this exercise shows why:
@@ -33,7 +35,7 @@ zeros.
 The function you almost always want is `strlcpy` (which always terminates and
 returns the length that would be needed) — and that is why it is the one in
 libft.'''
-cases = ['''short copy, truncated copy and empty''']
+cases = ['''short copy, truncated copy and empty''', '''other values''']
 
 [[exercise]]
 id = "exame/013-ft_strcat"
@@ -50,7 +52,9 @@ The prototype is:
 
     char	*ft_strcat(char *dest, char *src);
 
-Append `src` to the end of `dest` and return `dest`.'''
+Append `src` to the end of `dest` and return `dest`.
+
+The grader also calls the function with other values.'''
 hints = ['''First find the end of `dest` — the index of the `'\0'`.''', '''Then copy `src` from there.''', '''At the end, add the terminator: the copy loop does not copy it.''']
 explanation = '''
 Three parts and all three are needed: find the end, copy, and terminate.
@@ -64,7 +68,7 @@ Joining two 100-byte strings in a 150-byte buffer writes 50 bytes outside, and
 nothing warns you. `strcat` and `strcpy` are the two functions most associated
 with memory vulnerabilities in the history of C — and the fix is not using them
 carefully, it is using the versions that receive the destination's size.'''
-cases = ['''joining several times''']
+cases = ['''joining several times''', '''other values''']
 
 [[exercise]]
 id = "exame/013-ft_strncmp"
@@ -85,7 +89,9 @@ Compare at most `n` characters. Return the difference between the first pair of
 different characters, or 0 if the first `n` are equal.
 
 Characters compare as `unsigned char`: a byte above 127, such as one from an accented
-letter, is greater than any plain letter.'''
+letter, is greater than any plain letter.
+
+The grader also calls the function with other values.'''
 hints = ['''The loop stops when the characters differ **or** when the string ends.''', '''The difference is computed with `unsigned char`, not with `char`.''', '''With `n` equal to zero, return 0 without reading anything.''']
 explanation = '''
 The `(unsigned char)` is the point of the exercise, and it is the same detail the
@@ -99,7 +105,7 @@ says explicitly "compared as `unsigned char`".
 And the condition `s1[i] == '\0'` inside the loop is what makes the function stop
 at the end of the shorter string. Without it, `ft_strncmp("abc", "abc", 10)` would
 read four extra bytes from each.'''
-cases = ['''equal, different and limits''']
+cases = ['''equal, different and limits''', '''other values''']
 
 [[exercise]]
 id = "exame/013-ft_strchr"
@@ -117,7 +123,9 @@ The prototype is:
     char	*ft_strchr(char *s, int c);
 
 Return a pointer to the first occurrence of `c` in `s`, or `NULL` if there is
-none. Looking for `'\0'` returns a pointer to the terminator.'''
+none. Looking for `'\0'` returns a pointer to the terminator.
+
+The grader also calls the function with other values.'''
 hints = ['''Return the character's **address**, not its index.''', '''`c` comes as an `int`: compare it converted to `char`.''', '''Looking for `'\0'` has to find the terminator — handle that case after the loop.''']
 explanation = '''
 Two details that separate the right version from the one that passes by
@@ -134,7 +142,7 @@ find `'A'`, because 321 truncated to a byte is 65.
 
 And the return is a pointer **into** the original string: the caller can write
 there. That is what makes `strchr` useful for splitting strings without copying.'''
-cases = ['''found, not found and the terminator''']
+cases = ['''found, not found and the terminator''', '''other values''']
 
 [[exercise]]
 id = "exame/013-ft_strstr"
@@ -152,7 +160,9 @@ The prototype is:
     char	*ft_strstr(char *str, char *to_find);
 
 Return a pointer to the first occurrence of `to_find` in `str`, or `NULL`. If
-`to_find` is the empty string, return `str`.'''
+`to_find` is the empty string, return `str`.
+
+The grader also calls the function with other values.'''
 hints = ['''Two nested loops: one walks `str`, the other compares from there.''', '''The inner one stops for two reasons — and what matters is which one it was.''', '''If `to_find` ended, you found it: `if (!to_find[j])`.''']
 explanation = '''
 The key is understanding **why** the inner loop stopped. It stops when `to_find`
@@ -168,7 +178,7 @@ This algorithm is `O(n * m)` in the worst case — looking for `"aaab"` in a
 thousand `'a'`s compares almost four thousand times. Better algorithms (KMP,
 Boyer-Moore) preprocess the pattern; glibc's `strstr` uses one of them for long
 patterns. And the right answer for an exam is still this one.'''
-cases = ['''looking for a string inside another''']
+cases = ['''looking for a string inside another''', '''other values''']
 
 [[exercise]]
 id = "exame/013-ft_str_is_alpha"
@@ -186,7 +196,9 @@ The empty string returns 1.
 
 The prototype is:
 
-    int	ft_str_is_alpha(char *str);'''
+    int	ft_str_is_alpha(char *str);
+
+The grader also calls the function with other values.'''
 hints = ['''Leave with 0 at the first character that is **not** a letter.''', '''If the loop ends, they all were: return 1.''', '''The empty string returns 1 for free — the loop does not run.''']
 explanation = '''
 The "for all" pattern is always done this way: you look for a counterexample, and
@@ -198,7 +210,7 @@ carries on — works and is worse: it does work after already knowing the answer
 The empty string returning 1 is not an arbitrary choice: it is the mathematical
 convention ("all elements of an empty set satisfy anything") and it is the same as
 Python's `all()`. And it is the case an exam's tests go after first.'''
-cases = ['''only letters, and not''']
+cases = ['''only letters, and not''', '''other values''']
 
 [[exercise]]
 id = "exame/013-ft_str_is_numeric"
@@ -216,7 +228,9 @@ The empty string returns 1. A `-` sign is **not** a digit.
 
 The prototype is:
 
-    int	ft_str_is_numeric(char *str);'''
+    int	ft_str_is_numeric(char *str);
+
+The grader also calls the function with other values.'''
 hints = ['''A single range: from `'0'` to `'9'`.''', '''The sign, the point and the space do not count — the statement is explicit.''', '''It is the same skeleton as `ft_str_is_alpha`.''']
 explanation = '''
 The twin of the previous one, and the reason both are here is what the statement
@@ -229,7 +243,7 @@ The statement has to choose, and it chooses the strictest — which is also libc
 And the lesson: when a statement defines a word in an unexpected way, that
 definition is what counts. A program "more correct" than the statement fails the
 test.'''
-cases = ['''only digits, and not''']
+cases = ['''only digits, and not''', '''other values''']
 
 [[exercise]]
 id = "exame/013-ft_strupcase"
@@ -245,7 +259,9 @@ Write a function that turns every lower-case letter of a string into upper case,
 
 The prototype is:
 
-    char	*ft_strupcase(char *str);'''
+    char	*ft_strupcase(char *str);
+
+The grader also calls the function with other values.'''
 hints = ['''Write **inside** the array you received: `str[i] = ...`.''', '''Test the range before converting.''', '''Return `str` at the end: it is what lets you use the function in an expression.''']
 explanation = '''
 The course's first function that **modifies** what it receives, and that changes
@@ -263,7 +279,7 @@ what it was given; the return is there to fit into an expression, like
 It is why libft's functions split into two families: those that modify
 (`ft_strlcpy`, `ft_memset`) and those that create something new (`ft_strdup`,
 `ft_substr`). Knowing which one you are in decides who frees the memory.'''
-cases = ['''upper case in the buffer itself''']
+cases = ['''upper case in the buffer itself''', '''other values''']
 
 [[exercise]]
 id = "exame/013-ft_strlowcase"
@@ -279,7 +295,9 @@ in the string itself, and returns a pointer to it.
 
 The prototype is:
 
-    char	*ft_strlowcase(char *str);'''
+    char	*ft_strlowcase(char *str);
+
+The grader also calls the function with other values.'''
 hints = ['''The range is now the upper-case one.''', '''The conversion is `- 'A' + 'a'`.''', '''The rest is identical to `ft_strupcase`.''']
 explanation = '''
 The mirror image, and there is a reason to do both: the symmetry is what makes the
@@ -291,7 +309,7 @@ compilation error.
 
 Writing both functions with the same shape — range, then conversion in the same
 direction — is what makes the difference jump out instead of being memorised.'''
-cases = ['''lower case in the buffer itself''']
+cases = ['''lower case in the buffer itself''', '''other values''']
 
 [[exercise]]
 id = "exame/013-ft_strcapitalize"
@@ -312,7 +330,9 @@ Example: `salut, comment tu vas ? 42mots quarante-deux` becomes
 
 The prototype is:
 
-    char	*ft_strcapitalize(char *str);'''
+    char	*ft_strcapitalize(char *str);
+
+The grader also calls the function with other values.'''
 hints = ['''You need a variable that says "I am at the start of a word".''', '''It starts true and becomes "the previous character was not alphanumeric".''', '''`42mots` stays like that: `2` is alphanumeric, so `m` is not the start of a word.''']
 explanation = '''
 The exercise is about **state**: the decision about each character depends on what
@@ -329,7 +349,7 @@ And the variable `inicio` is updated **after** the decision, based on the
 character just seen. Putting it before makes each letter look at itself, and not at
 the previous one: none looks like an initial, and the text comes out all in lower
 case.'''
-cases = ['''the statement's example and the ends''']
+cases = ['''the statement's example and the ends''', '''other values''']
 
 [[exercise]]
 id = "exame/013-is_palindrome"
@@ -347,7 +367,9 @@ The empty string is a palindrome.
 
 The prototype is:
 
-    int	is_palindrome(char *str);'''
+    int	is_palindrome(char *str);
+
+The grader also calls the function with other values.'''
 hints = ['''Two indices walking towards each other.''', '''They stop when they cross: `esquerda < direita`.''', '''With the empty string, `direita` ends up at `-1` and the loop does not run — and it returns 1.''']
 explanation = '''
 The **two indices** technique shows up in many algorithms: reversing an array,
@@ -362,7 +384,7 @@ The empty string works by a happy accident: the length is zero, `direita` ends u
 `-1`, and `0 < -1` is false. It is worth understanding **why** it works, because
 on an array of integers the same code with an `unsigned` index would not — `-1` in
 an `unsigned` is a huge number.'''
-cases = ['''palindromes and not''']
+cases = ['''palindromes and not''', '''other values''']
 
 [[exercise]]
 id = "exame/013-count_words"

@@ -15,7 +15,9 @@ The prototype is:
 
     void	ft_putchar(char c);
 
-The `main.c` that comes with the exercise calls it; do not write it yourself.'''
+The `main.c` that comes with the exercise calls it; do not write it yourself.
+
+The grader also calls the function with other characters.'''
 hints = ['''`write` takes a descriptor, an **address** and a size.''', '''The address of a variable is obtained with `&`.''', '''`write(1, &c, 1);`''']
 explanation = '''
 The first line of C you write at 42, and the most common mistake is
@@ -26,7 +28,7 @@ Descriptor `1` is stdout. `2` is stderr, and that is where error messages go.
 
 And `write` returns how many bytes it wrote, or `-1`. In exams it is ignored; in a
 real program, a partial write is possible and has to be handled.'''
-cases = ['''three characters''']
+cases = ['''three characters''', '''other values''']
 
 [[exercise]]
 id = "exame/011-print_alphabet"
@@ -128,7 +130,9 @@ it is positive or zero.
 
 The prototype is:
 
-    void	ft_is_negative(int n);'''
+    void	ft_is_negative(int n);
+
+The grader also calls the function with other values.'''
 hints = ['''Zero counts as positive: the condition is `n < 0`.''', '''Two `write`s, one in each branch.''', '''You write no newline at all: the `main` already handles it.''']
 explanation = '''
 The exercise is about the boundary: zero. The statement says "positive or zero",
@@ -137,7 +141,7 @@ so the condition is `n < 0` and not `n <= 0`.
 And the lesson that holds for the whole course: in an exam statement, every word
 counts. The test cases always go after zero, the negative and the maximum — and a
 program that gets the middle right and fails at the ends fails.'''
-cases = ['''negatives, zero and positives''']
+cases = ['''negatives, zero and positives''', '''other values''']
 
 [[exercise]]
 id = "exame/011-ft_putnbr"
@@ -154,7 +158,9 @@ The prototype is:
 
     void	ft_putnbr(int n);
 
-It must work with negative numbers and with `-2147483648`.'''
+It must work with negative numbers and with `-2147483648`.
+
+The grader also calls the function with other values.'''
 hints = ['''The digits come out backwards if you write them as you compute them.''', '''Recursion solves it: print `n / 10` **before** printing `n % 10`.''', '''`-2147483648` has no opposite in an `int`: store it in a `long` first.''']
 explanation = '''
 Two problems in one exercise, and both show up in every exam.
@@ -171,7 +177,7 @@ separately, with a string literal.
 And the `static` on the helper function: it is not part of the interface, so it
 should not appear in the object's symbols. It is the same reason for `static` in C
 that `escopo` explains.'''
-cases = ['''zero, positive, negative and the limits''']
+cases = ['''zero, positive, negative and the limits''', '''other values''']
 
 [[exercise]]
 id = "exame/011-repeat_char"

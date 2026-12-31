@@ -50,7 +50,9 @@ A negative exponent returns 0. Any base raised to 0 gives 1.
 
 The prototype is:
 
-    int	potencia_recursiva(int base, int expoente);'''
+    int	potencia_recursiva(int base, int expoente);
+
+The grader also calls the function with other values.'''
 hints = ['''Two base cases: the negative exponent and the zero exponent.''', '''The recursive case multiplies the base by the power of `expoente - 1`.''', '''`expoente == 0` returning 1 is what makes the multiplication end well.''']
 explanation = '''
 Two base cases, and it is worth seeing why: the negative one is a rule from the
@@ -64,7 +66,7 @@ start to matter.
 There is an `O(log n)` version of this function: `x^8 = (x^4)²`. Halving the
 exponent at each step makes 3 calls instead of 8 — and it is what every
 cryptography library uses, where exponents have hundreds of digits.'''
-cases = ['''powers with both base cases''']
+cases = ['''powers with both base cases''', '''other values''']
 
 [[exercise]]
 id = "exame/017-fibonacci_recursivo"
@@ -82,7 +84,9 @@ For negative `n`, return -1.
 
 The prototype is:
 
-    int	fibonacci_recursivo(int n);'''
+    int	fibonacci_recursivo(int n);
+
+The grader also calls the function with other values.'''
 hints = ['''Two base cases in a single `if`: `n < 2` returns `n`.''', '''The recursive case calls itself **twice**.''', '''Do not test with a large `n`: this version is slow on purpose.''']
 explanation = '''
 The most taught recursive function in the world, and also the most honest example
@@ -99,7 +103,7 @@ one the recursion page shows.
 
 `ft42` times each case, so a test with `n = 45` would show up as a timeout — and
 that is information, not a defect of the test.'''
-cases = ['''from -1 to 15''']
+cases = ['''from -1 to 15''', '''other values''']
 
 [[exercise]]
 id = "exame/017-inverte_recursivo"
@@ -151,7 +155,9 @@ You cannot use loops. You may write helper functions.
 
 The prototype is:
 
-    int	palindromo_recursivo(const char *s);'''
+    int	palindromo_recursivo(const char *s);
+
+The grader also calls the function with other values.'''
 hints = ['''You need a helper that receives the two indices.''', '''The base case is the indices crossing.''', '''The length is also computed recursively.''']
 explanation = '''
 The public function has the signature the statement asks for; the recursion needs
@@ -165,7 +171,7 @@ And notice that `esquerda >= direita` covers both endings: they crossed
 (even-length string) or met in the middle (odd-length string). An `==` would cover
 only one of them — and it is the kind of mistake that passes the even-length tests
 and fails the odd ones.'''
-cases = ['''even, odd and empty''']
+cases = ['''even, odd and empty''', '''other values''']
 
 [[exercise]]
 id = "exame/017-mdc_recursivo"
@@ -184,7 +190,9 @@ If either number is negative or both are zero, return 0.
 
 The prototype is:
 
-    int	mdc_recursivo(int a, int b);'''
+    int	mdc_recursivo(int a, int b);
+
+The grader also calls the function with other values.'''
 hints = ['''The base case is `b == 0`: return `a`.''', '''The recursive case swaps the arguments and uses the remainder.''', '''Handle the invalid ones first, otherwise `a % b` with negatives gets complicated.''']
 explanation = '''
 Euclid's algorithm is 2300 years old and fits in three lines of recursion — and it
@@ -198,7 +206,7 @@ decreases, and `a % b` is always smaller than `b`.
 Notice there is no need to order the arguments: `mdc(4, 18)` calls `mdc(18, 4)` on
 the first step and carries on. The first iteration sorts the order out by
 itself.'''
-cases = ['''Euclid, with the invalid ones''']
+cases = ['''Euclid, with the invalid ones''', '''other values''']
 
 [[exercise]]
 id = "exame/017-torres_hanoi"
@@ -217,7 +225,9 @@ For `n` less than 1, return 0.
 
 The prototype is:
 
-    int	torres_hanoi(int n);'''
+    int	torres_hanoi(int n);
+
+The grader also calls the function with other values.'''
 hints = ['''The relation is `2 * f(n - 1) + 1`.''', '''The base case returns 0 — zero discs, zero moves.''', '''The result is `2^n - 1`, and it is worth checking with n = 3: 7.''']
 explanation = '''
 Recursion here is not a technique, it is **the problem's definition**: moving n
@@ -230,7 +240,7 @@ per second. In an `int`, everything above n=31 overflows.
 
 It is the cleanest example of exponential growth that fits in one line of code,
 and that is why it appears in every book before complexity is discussed.'''
-cases = ['''the moves from 0 to 10''']
+cases = ['''the moves from 0 to 10''', '''other values''']
 
 [[exercise]]
 id = "exame/017-aplica_a_cada"
@@ -248,7 +258,9 @@ Do nothing if the array or the function is `NULL`, or if `n` is not positive.
 
 The prototype is:
 
-    void	aplica_a_cada(int *tab, int n, int (*f)(int));'''
+    void	aplica_a_cada(int *tab, int n, int (*f)(int));
+
+The grader also calls the function with other values.'''
 hints = ['''`f` is called like any function: `f(tab[i])`.''', '''Also check whether `f` is `NULL`: calling a null pointer is a jump to address 0.''', '''The result goes back to the same place.''']
 explanation = '''
 The first exercise where a function receives **behaviour**. `int (*f)(int)` is a
@@ -261,7 +273,7 @@ was missing", it says "segmentation fault", which is much less useful.
 It is any functional language's `map`, written in C. And it is exactly the design
 of libft's `ft_striteri`, which applies a function to each character of a string
 with the index alongside.'''
-cases = ['''applying two functions and the null cases''']
+cases = ['''applying two functions and the null cases''', '''other values''']
 
 [[exercise]]
 id = "exame/017-conta_se"
@@ -279,7 +291,9 @@ Return 0 if the array or the test is `NULL`.
 
 The prototype is:
 
-    int	conta_se(int *tab, int n, int (*teste)(int));'''
+    int	conta_se(int *tab, int n, int (*teste)(int));
+
+The grader also calls the function with other values.'''
 hints = ['''`teste` is used inside an `if`: `if (teste(tab[i]))`.''', '''Count — do not leave at the first match.''', '''Any value other than zero counts as true.''']
 explanation = '''
 A **predicate** passed in from outside: the same function counts evens, negatives
@@ -293,7 +307,7 @@ other non-zero number.
 
 That is why comparing a predicate's return with `== 1` is a mistake: compare with
 zero, or do not compare at all.'''
-cases = ['''two predicates and the nulls''']
+cases = ['''two predicates and the nulls''', '''other values''']
 
 [[exercise]]
 id = "exame/017-tabela_de_operacoes"
@@ -348,7 +362,9 @@ Do nothing if the array or the comparator is `NULL`.
 
 The prototype is:
 
-    void	ordena_com_cmp(int *tab, int n, int (*cmp)(int, int));'''
+    void	ordena_com_cmp(int *tab, int n, int (*cmp)(int, int));
+
+The grader also calls the function with other values.'''
 hints = ['''The comparison is `cmp(a, b) > 0` to say "a comes after".''', '''An insertion sort is enough and is stable.''', '''The same function sorts backwards if `cmp` swaps its arguments.''']
 explanation = '''
 It is libc's `qsort` in miniature, and the lesson is that **the policy comes from
@@ -363,7 +379,7 @@ Insertion sort is **stable** — equivalent elements keep their relative order �
 that is why `cmp` returning zero matters. With integers you do not notice; with
 structs sorted by one field, it is the difference between a predictable list and
 an arbitrary one.'''
-cases = ['''increasing, decreasing and the nulls''']
+cases = ['''increasing, decreasing and the nulls''', '''other values''']
 
 [[exercise]]
 id = "exame/017-mapeia_str"
@@ -382,7 +398,9 @@ It is libft's `ft_strmapi`.
 
 The prototype is:
 
-    char	*mapeia_str(const char *s, char (*f)(unsigned int, char));'''
+    char	*mapeia_str(const char *s, char (*f)(unsigned int, char));
+
+The grader also calls the function with other values.'''
 hints = ['''The function receives the **index** and the character, in that order.''', '''The index is `unsigned int` — copy the subject's signature exactly as it is.''', '''The terminator is added by hand at the end.''']
 explanation = '''
 It is the libft subject's `ft_strmapi`, and the signature has a detail the
@@ -397,4 +415,4 @@ function, in the same place.
 And the difference from `ft_striteri`: this one creates a new string, the other
 changes the one it receives. The subject gives both on purpose, so the distinction
 is clear.'''
-cases = ['''two functions, the empty one and the nulls''']
+cases = ['''two functions, the empty one and the nulls''', '''other values''']

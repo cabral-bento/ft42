@@ -1,3 +1,4 @@
+format = "c-2"
 #  The 70 exam exercises of ranks 02 to 06 are not original to ft42. They were
 #  imported from 42_examshell, including all the statements and most of the
 #  solutions, test programs and cases, and are included with an authorisation
@@ -16,6 +17,9 @@
 #  The main.c of ft_popen closed the pipe before waiting for the child, and
 #  failed right answers at random: it now closes it after.
 #  Reimporting erases this: see CORRIGIDOS_A_MAO in the importer.
+#
+#  ADDED by ft42, and not imported: each `hidden_main` and the cases with
+#  `hidden`. Without them, copying the output passed. Reimporting erases this too.
 #
 #  The original tester.sh was discarded, because it did not check compilation,
 #  detect signals, or tell a crash from empty output.
@@ -132,6 +136,61 @@ int ft_popen(const char *file, char *const argv[], char type)
 }
 
 """
+hidden_main = '''
+#include <stdio.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+int	ft_popen(const char *file, char *const argv[], char type);
+
+static void	show(char *const argv[])
+{
+	char	text[200];
+	ssize_t	got;
+	size_t	total;
+	int		fd;
+
+	fd = ft_popen(argv[0], argv, 'r');
+	total = 0;
+	got = 1;
+	while (fd >= 0 && got > 0 && total < sizeof(text) - 1)
+	{
+		got = read(fd, text + total, sizeof(text) - 1 - total);
+		if (got > 0)
+			total += (size_t)got;
+	}
+	text[total] = '\0';
+	printf("read [%s]\n", text);
+	if (fd >= 0)
+		close(fd);
+	wait(NULL);
+}
+
+int	main(void)
+{
+	char	*echo[4] = {"echo", "one", "two  three", NULL};
+	char	*cat[2] = {"cat", NULL};
+	int		fd;
+
+	setbuf(stdout, NULL);
+	show(echo);
+	echo[1] = "other";
+	echo[2] = NULL;
+	show(echo);
+	fd = ft_popen("cat", cat, 'w');
+	if (fd >= 0)
+	{
+		if (write(fd, "into cat\n", 9) != 9)
+			printf("cannot write\n");
+		close(fd);
+	}
+	wait(NULL);
+	printf("%d\n", ft_popen("cat", cat, 'z'));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -412,6 +471,8 @@ int main() {
 args = ["test command 1"]
 [[exercise.case]]
 args = ["test command 2"]
+[[exercise.case]]
+hidden = true
 
 [[exercise]]
 id = "exame/041-picoshell"
@@ -598,6 +659,29 @@ int main(int argc, char **argv)
 */
 
 """
+hidden_main = '''
+#include <stdio.h>
+
+int	picoshell(char **cmds[]);
+
+int	main(void)
+{
+	char	*echo[4] = {"echo", "pear fig", "apple", NULL};
+	char	*split[4] = {"tr", " ", "\n", NULL};
+	char	*sort[2] = {"sort", NULL};
+	char	*upper[4] = {"tr", "a-z", "A-Z", NULL};
+	char	**cmds[5] = {echo, split, sort, upper, NULL};
+
+	setbuf(stdout, NULL);
+	printf("returned %d\n", picoshell(cmds));
+	cmds[2] = NULL;
+	printf("returned %d\n", picoshell(cmds));
+	cmds[1] = NULL;
+	printf("returned %d\n", picoshell(cmds));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -844,6 +928,8 @@ int main() {
 args = ["test command 1"]
 [[exercise.case]]
 args = ["test command 2"]
+[[exercise.case]]
+hidden = true
 
 [[exercise]]
 id = "exame/041-sandbox"
@@ -958,6 +1044,42 @@ int sandbox(void (*f)(void), unsigned int timeout, bool verbose)
 }
 
 """
+hidden_main = '''
+#include <signal.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int	sandbox(void (*f)(void), unsigned int timeout, bool verbose);
+
+static void	exits_with_42(void)
+{
+	exit(42);
+}
+
+static void	exits_with_0(void)
+{
+	exit(0);
+}
+
+static void	is_terminated(void)
+{
+	kill(getpid(), SIGTERM);
+}
+
+int	main(void)
+{
+	setbuf(stdout, NULL);
+	printf("%d\n", sandbox(exits_with_42, 20, true));
+	printf("%d\n", sandbox(exits_with_0, 20, true));
+	printf("%d\n", sandbox(is_terminated, 20, true));
+	printf("%d\n", sandbox(exits_with_42, 20, false));
+	printf("%d\n", sandbox(exits_with_0, 20, false));
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <unistd.h>
@@ -1028,6 +1150,8 @@ int main()
 """
 [[exercise.case]]
 args = []
+[[exercise.case]]
+hidden = true
 
 [[exercise]]
 id = "exame/042-argo"
