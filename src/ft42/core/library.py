@@ -24,7 +24,6 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import packsnative
 from .ordem import MAX_ASSUNTOS, MAX_NOME, OrdemError
 from .toml import tomllib
 
@@ -139,19 +138,6 @@ class Page:
 
 def parse(text: str, concept: str, lang: str) -> Page:
     """Reads a page. The title is the first `#`; the sections are the `##`."""
-    data = packsnative.parse_library(text, concept, lang)
-    if data is not None:
-        try:
-            return Page(
-                concept=concept,
-                lang=lang,
-                title=data["title"],
-                body=data["body"],
-                sections=tuple(data["sections"]),
-            )
-        except (KeyError, TypeError, ValueError):
-            pass  # fall back to the Python parse, which reports the real error
-
     lines = text.strip().split("\n")
     if not lines or not lines[0].startswith("# "):
         raise LibraryError(

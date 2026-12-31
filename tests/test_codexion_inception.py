@@ -454,7 +454,7 @@ SEM_CAIXA = {
     ("core/cena.py", "start"),
     #: Our own `ft42-packs`, on our own packs.
     *(("core/packsnative.py", f) for f in (
-        "parse", "parse_i18n", "parse_library", "validate_curriculum")),
+        "parse", "parse_i18n", "validate_curriculum")),
     #: The person's editor, on the terminal, asked for with a key.
     ("ui/terminal.py", "edita"),
     #: `bash -n`, on what the person is typing: it reads and runs nothing.

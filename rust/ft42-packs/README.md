@@ -41,15 +41,14 @@ ft42-packs c FILE         # C (exam) exercises -> JSON array on stdout
 ft42-packs make FILE      # Makefile exercises -> JSON array on stdout
 ft42-packs concepts FILE  # curriculum concepts -> JSON array on stdout
 ft42-packs items FILE     # curriculum items -> JSON array on stdout
-ft42-packs library CONCEPT LANG   # one page (text on stdin) -> JSON object
 ft42-packs i18n DIR       # a language's translations -> JSON object {id: entry}
 ft42-packs curriculum     # {concepts,items} JSON on stdin -> {order} (validated)
 ```
 
-On success it prints JSON (an array, or a single object for `library`, `i18n`
+On success it prints JSON (an array, or a single object for `i18n`
 and `curriculum`) and exits 0. On any problem it exits non-zero; the caller
-falls back to Python. `library` reads the page text from stdin rather than a
-file, since `library.parse` works on text; `i18n` takes a directory and walks
+falls back to Python. The library pages are read in Python: with one process
+for each page, it took longer than all the rest. `i18n` takes a directory and walks
 it. `curriculum` is the one that is not parsing at all: it reads an
 already-parsed `{concepts, items}` graph as JSON on stdin, validates it
 (references exist, no requirement of a higher level, item references exist, no

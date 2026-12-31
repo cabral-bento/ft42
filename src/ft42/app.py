@@ -129,9 +129,7 @@ class Context:
         #: are, which is a milestone and a project.
         self.projetos = load_projetos()
         self._caminhos: dict[str, object] = {}
-        self.index = search.build(
-            self.exercises, self.concepts, self.library.for_lang(self.lang)
-        )
+        self._index: search.Index | None = None
         self.palette = palette or Palette()
         #: The look, like the language, is a choice that stays. Saved in
         #: `~/.ft42/` and respected by every screen.
@@ -321,8 +319,8 @@ class Context:
     def set_lang(self, lang: str) -> None:
         """Swaps the library's language mid-session, and saves it.
 
-        The search index is built for one language, so swapping it forces a
-        rebuild. That is why the language could only be chosen on the command
+        The search index is built for one language, so swapping it drops the
+        one there was. That is why the language could only be chosen on the command
         line — and whoever reads the library in French had to leave the tool to
         say so.
         """
@@ -332,9 +330,16 @@ class Context:
         save_lang(lang)
         self._aplica_lingua()
         self._caminhos = {}
-        self.index = search.build(
-            self.exercises, self.concepts, self.library.for_lang(lang)
-        )
+        self._index = None
+
+    @property
+    def index(self) -> search.Index:
+        """The search index, built when somebody searches: most of the time
+        nobody does, and it was a third of what opening ft42 took."""
+        if self._index is None:
+            self._index = search.build(
+                self.exercises, self.concepts, self.library.for_lang(self.lang))
+        return self._index
 
     @property
     def prova(self) -> Prova | None:
