@@ -1344,3 +1344,16 @@ def test_a_linha_do_erro_do_make_e_a_que_a_explicacao_diz():
     linha = ex.solution.strip("\n").splitlines().index("\t./$(TESTE)") + 1
     for lang in ("pt", "en"):
         assert f"[Makefile:{linha}: test]" in traducao.localiza(ex, lang).explanation
+
+
+@pytest.mark.parametrize("eid", [
+    eid for eid, ex in PACK.items()
+    if "read(), end=" in ex.solution or "read_text(), end=" in ex.solution])
+def test_uma_linha_a_mais_no_fim_diz_se_antes_e_depois(eid):
+    """`print(f.read())` is what everybody writes first."""
+    ex = PACK[eid]
+    r = corrige(eid, ex.solution.replace('(), end=""', "()"))
+    assert "linha vazia a mais" in r.sorted_findings()[0].title
+    assert "linhas em branco a mais" in " ".join(ex.statement.split())
+    assert "extra blank lines" in " ".join(
+        traducao.localiza(ex, "en").statement.split())

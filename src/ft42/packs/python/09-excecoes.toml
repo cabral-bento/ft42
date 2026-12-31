@@ -522,8 +522,8 @@ teaches = ["python-excecoes"]
 allowed_imports = []
 statement = """
 A pasta tem `existe.txt` e não tem `ausente.txt`. Lê um nome de
-ficheiro do stdin e imprime o seu conteúdo, ou `sem ficheiro` se ele não
-existir.
+ficheiro do stdin e imprime o seu conteúdo tal como está, sem linhas em branco a
+mais, ou `sem ficheiro` se ele não existir.
 
 Usa `try`/`except FileNotFoundError` — não uses `exists`."""
 solution = """

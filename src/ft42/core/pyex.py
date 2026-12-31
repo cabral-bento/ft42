@@ -835,6 +835,21 @@ class PyRunner:
     def _diff(
         self, esperado: runner.Result, obtido: runner.Result
     ) -> tuple[str, str, str] | None:
+        if obtido.stdout == esperado.stdout + "\n":
+            return (
+                L("Uma linha vazia a mais no fim",
+                  "One empty line too many at the end",
+                  "Une ligne vide de trop à la fin"),
+                L("O texto já acaba em mudança de linha, e o `print` junta "
+                  "outra: `print(texto, end=\"\")`. Ou há um `print()` a mais.",
+                  "The text already ends in a newline, and `print` adds "
+                  "another: `print(text, end=\"\")`. Or there is one `print()` "
+                  "too many.",
+                  "Le texte finit déjà par un saut de ligne, et `print` en "
+                  "ajoute un autre : `print(texte, end=\"\")`. Ou il y a un "
+                  "`print()` de trop."),
+                comparacao(esperado.stdout, obtido.stdout, crua=False),
+            )
         if esperado.stdout != obtido.stdout:
             return (
                 L("Saída diferente",

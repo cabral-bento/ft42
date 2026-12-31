@@ -59,6 +59,9 @@ explanation = """
 O `input()` tira a mudança de linha e o `print` põe-na de
 volta, por isso o resultado é idêntico à entrada.
 
+Um convite, como `input("nome: ")`, também vai para a saída: aqui, e onde o
+enunciado não o pedir, chumba.
+
 Se o stdin acabar sem nenhuma linha, o `input()` levanta `EOFError`. É a
 diferença entre "linha vazia" e "não há mais linhas"."""
 [[exercise.case]]
@@ -309,7 +312,7 @@ teaches = ["python-ficheiros"]
 allowed_imports = ["sys"]
 statement = """
 Recebe o nome de um ficheiro como argumento e imprime o seu
-conteúdo.
+conteúdo tal como está, sem linhas em branco a mais.
 
 Se o ficheiro não existir, escreve `erro: nao existe` no stderr e sai com `1`.
 

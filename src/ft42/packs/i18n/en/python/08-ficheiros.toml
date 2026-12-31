@@ -62,12 +62,12 @@ id = "python/154"
 title = '''Writing and reading back'''
 statement = '''
 Read two lines of text and write them to a file `saida.txt`, in the same order,
-one per line. Then read the file and print it as it is.
+one per line. Then read the file and print it as it is, without extra blank lines.
 
 Use mode `"w"` to write.
 
 The grader looks at what you print and at what is left in `saida.txt`.'''
-hints = ['''The second argument of `open` is the mode: `"w"` to write.''', '''`f.write` does **not** add the newline: write it yourself.''', '''Then open again, with no mode, to read.''']
+hints = ['''The second argument of `open` is the mode: `"w"` to write.''', '''`f.write` does **not** add the newline: write it yourself.''', '''At the end, open again, with no mode, to read, and print with `end=""`.''']
 explanation = '''
 `write` writes exactly what it receives: without the `\n`, the two lines end up
 stuck together. It is the opposite of `print`, which adds the newline by default
@@ -84,7 +84,7 @@ statement = '''
 Read two words, one per line. Create `registo.txt` with the first (mode `"w"`),
 append the second to it on the next line (mode `"a"`), and print the file.
 
-The output has two lines, in this order.
+The output has two lines, in this order, without extra blank lines.
 
 The grader looks at what you print and at what is left in `registo.txt`.'''
 hints = ['''Mode `"a"` writes at the end, without erasing what was there.''', '''Start with `"w"` so the file is always the same at the start.''', '''At the end, open to read and print with `end=""`.''']
@@ -146,7 +146,8 @@ works until the first path that already ends in a slash.'''
 id = "python/158"
 title = '''Reading a file in one line'''
 statement = '''
-The folder has `dados.txt`. Copy it to `copia.txt` and print the copy's contents.
+The folder has `dados.txt`. Copy it to `copia.txt` and print the copy's contents
+as they are, without extra blank lines.
 
 Use `Path.read_text()` and `Path.write_text()` — without `with` and without
 `open`.'''
@@ -213,10 +214,10 @@ number and its square. With `2 3`, the file looks like this:
     2,4
     3,9
 
-Then read the file and print it.
+Then read the file and print it as it is, without extra blank lines.
 
 The grader looks at what you print and at what is left in `saida.csv`.'''
-hints = ['''Write the header line first.''', '''Then a `for` over the numbers you read, with one f-string per line.''', '''Each `write` needs its `\n`.''']
+hints = ['''Write the header line first.''', '''Then a `for` over the numbers you read, with one f-string per line.''', '''Each `write` needs its `\n`; and, when you print, `end=""`.''']
 explanation = '''
 Writing a CSV by hand is joining fields with commas and not forgetting the `\n`.
 It works as long as no field has a comma, quotes or a newline — and then the `csv`
@@ -255,7 +256,7 @@ id = "python/163"
 title = '''Turning one file into another'''
 statement = '''
 The folder has `entrada.txt`. Write `saida.txt` with the same lines in upper case
-and without empty lines, and print the result.
+and without empty lines, and print the result, without extra blank lines.
 
 Read and write at the same time: one `with` for each.'''
 hints = ['''A `with` can open two files: `with open(a) as x, open(b, "w") as y:`.''', '''Skip empty lines with `if linha.strip():`.''', '''`linha.upper()` already has the newline at the end.''']
@@ -301,7 +302,7 @@ Write `relatorio.txt` with one line per student — name left-aligned to the wid
 of the longest name, a space, and the grade as two digits — sorted by decreasing
 grade, and **a last line** with `media: ` and the average to one decimal place.
 
-Then print the file you wrote.
+Then print the file you wrote, without extra blank lines.
 
     ana,15
     bo,8

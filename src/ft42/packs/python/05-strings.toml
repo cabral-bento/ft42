@@ -104,7 +104,8 @@ allowed_imports = []
 statement = """
 Lê uma linha e imprime **quatro linhas**: tudo em maiúsculas, tudo
 em minúsculas, a primeira letra de cada palavra em maiúscula, e só a primeira
-letra da frase em maiúscula.
+letra da frase em maiúscula. Nas duas últimas, as outras letras ficam em
+minúsculas.
 
     ola mundo
     -> OLA MUNDO
@@ -897,7 +898,7 @@ allowed_imports = []
 statement = """
 Lê uma palavra e imprime **três linhas**:
 
-1. `a` e a palavra, separadas por uma tabulação
+1. a letra `a` e a palavra, separadas por uma tabulação
 2. uma barra invertida sozinha
 3. a palavra com aspas duplas à volta
 

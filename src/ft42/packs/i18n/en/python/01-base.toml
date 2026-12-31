@@ -27,6 +27,9 @@ explanation = '''
 `input()` strips the newline and `print` puts it back, so the result is identical
 to the input.
 
+A prompt, as in `input("name: ")`, goes to the output too: here, and wherever the
+statement does not ask for it, that fails.
+
 If stdin ends without any line, `input()` raises `EOFError`. It is the difference
 between "empty line" and "no more lines".'''
 
@@ -125,7 +128,8 @@ worse, gets them mixed in with the data.
 id = "python/007"
 title = '''Opening a file safely'''
 statement = '''
-Take a file name as an argument and print its contents.
+Take a file name as an argument and print its contents as they are, without extra
+blank lines.
 
 If the file does not exist, write `erro: nao existe` to stderr and exit with `1`.
 

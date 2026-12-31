@@ -162,7 +162,8 @@ teaches = ["python-ficheiros"]
 allowed_imports = []
 statement = """
 Lê duas linhas de texto e escreve-as num ficheiro `saida.txt`, pela mesma
-ordem, uma por linha. Depois lê o ficheiro e imprime-o tal como está.
+ordem, uma por linha. Depois lê o ficheiro e imprime-o tal como está, sem linhas
+em branco a mais.
 
 Usa o modo `"w"` para escrever.
 
@@ -180,7 +181,7 @@ with open("saida.txt") as f:
 hints = [
   "O segundo argumento do `open` é o modo: `\"w\"` para escrever.",
   "O `f.write` **não** acrescenta a mudança de linha: escreve-a tu.",
-  "Depois abre outra vez, sem modo, para ler.",
+  "No fim, abre outra vez, sem modo, para ler, e imprime com `end=\"\"`.",
 ]
 explanation = """
 O `write` escreve exatamente o que recebe: sem o `\\n`, as duas
@@ -224,7 +225,7 @@ Lê duas palavras, uma por linha. Cria `registo.txt` com a primeira (modo
 `"w"`), acrescenta-lhe a segunda na linha a seguir (modo `"a"`), e imprime o
 ficheiro.
 
-A saída tem duas linhas, nesta ordem.
+A saída tem duas linhas, nesta ordem, sem linhas em branco a mais.
 
 O corretor vê o que imprimes e o que fica em `registo.txt`."""
 solution = """
@@ -383,7 +384,7 @@ teaches = ["python-ficheiros"]
 allowed_imports = ["pathlib"]
 statement = """
 A pasta tem `dados.txt`. Copia-o para `copia.txt` e imprime o
-conteúdo da cópia.
+conteúdo da cópia tal como está, sem linhas em branco a mais.
 
 Usa `Path.read_text()` e `Path.write_text()` — sem `with` e sem `open`."""
 solution = """
@@ -546,7 +547,7 @@ número e o seu quadrado. Com `2 3`, o ficheiro fica assim:
     2,4
     3,9
 
-Depois lê o ficheiro e imprime-o.
+Depois lê o ficheiro e imprime-o tal como está, sem linhas em branco a mais.
 
 O corretor vê o que imprimes e o que fica em `saida.csv`."""
 solution = """
@@ -562,7 +563,7 @@ with open("saida.csv") as f:
 hints = [
   "Escreve primeiro a linha de cabeçalho.",
   "Depois um `for` sobre os números lidos, com uma f-string por linha.",
-  "Cada `write` precisa do seu `\\n`.",
+  "Cada `write` precisa do seu `\\n`; e, ao imprimir, `end=\"\"`.",
 ]
 explanation = """
 Escrever um CSV à mão é juntar campos com vírgulas e não esquecer o
@@ -652,7 +653,8 @@ teaches = ["python-ficheiros"]
 allowed_imports = []
 statement = """
 A pasta tem `entrada.txt`. Escreve `saida.txt` com as mesmas
-linhas em maiúsculas e sem linhas vazias, e imprime o resultado.
+linhas em maiúsculas e sem linhas vazias, e imprime o resultado, sem linhas em
+branco a mais.
 
 Lê e escreve ao mesmo tempo: um `with` para cada."""
 solution = """
@@ -767,7 +769,7 @@ largura do nome mais longo, um espaço, e a nota a dois dígitos — ordenadas p
 nota decrescente, e **uma última linha** com `media: ` e a média a uma casa
 decimal.
 
-Depois imprime o ficheiro que escreveste.
+Depois imprime o ficheiro que escreveste, sem linhas em branco a mais.
 
     ana,15
     bo,8

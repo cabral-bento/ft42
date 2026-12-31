@@ -42,7 +42,7 @@ title = '''Upper and lower case'''
 statement = '''
 Read a line and print **four lines**: all upper case, all lower case, the first
 letter of each word in upper case, and only the first letter of the sentence in
-upper case.
+upper case. In the last two, the other letters are in lower case.
 
     ola mundo
     -> OLA MUNDO
@@ -362,7 +362,7 @@ title = '''Escapes'''
 statement = '''
 Read a word and print **three lines**:
 
-1. `a` and the word, separated by a tab
+1. the letter `a` and the word, separated by a tab
 2. a single backslash
 3. the word with double quotes around it
 

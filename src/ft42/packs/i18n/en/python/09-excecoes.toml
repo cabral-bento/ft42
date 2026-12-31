@@ -176,7 +176,8 @@ id = "python/174"
 title = '''The file that does not exist'''
 statement = '''
 The folder has `existe.txt` and does not have `ausente.txt`. Read a file name from
-stdin and print its contents, or `sem ficheiro` if it does not exist.
+stdin and print its contents as they are, without extra blank lines, or
+`sem ficheiro` if it does not exist.
 
 Use `try`/`except FileNotFoundError` — do not use `exists`.'''
 hints = ['''`open` on a missing file raises `FileNotFoundError`.''', '''The `with` goes inside the `try`.''', '''`print(f.read(), end="")` prints the contents without an extra line.''']
