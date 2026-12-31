@@ -888,11 +888,18 @@ getattr(modulo, sys.argv[2])(*json.loads(sys.argv[3]))
 
 def _em_falta(caso: Caso, saida: str) -> list[str]:
     """What the case asks for and the output does not show."""
-    junto = " ".join(re.sub(r"\x1b\[[\d;]*m", "", saida).split())
-    #: `9,650` and `9 650` are 9650 too.
-    sem_milhares = re.sub(r"(?<=\d)[,.' _](?=\d{3}(?!\d))", "", junto)
-    numeros = {float(n) for texto in (junto, sem_milhares)
-               for n in re.findall(r"[0-9]+(?:\.[0-9]+)?", texto)}
+    linhas = [" ".join(linha.split()) for linha in
+              re.sub(r"\x1b\[[\d;]*m", "", saida).splitlines()]
+    junto = " ".join(linhas)
+    escritos = re.findall(r"[0-9]+(?:\.[0-9]+)?", junto)
+    #: `9,650` and `9 650` are 9650 too. One separator at a time, and never from
+    #: one line to the next: `1,500 800` is two numbers.
+    for milhar in ",.' _":
+        grupos = re.compile(rf"(?<!\d)(?=(\d{{1,3}}(?:{re.escape(milhar)}\d{{3}})"
+                            r"+(?:\.\d+)?)(?!\d))")
+        escritos += [n.replace(milhar, "") for linha in linhas
+                     for n in grupos.findall(linha)]
+    numeros = {float(n) for n in escritos}
     return [t for t in caso.contem if " ".join(t.split()) not in junto] \
         + [str(n) for n in caso.numeros if n not in numeros]
 

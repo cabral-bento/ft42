@@ -121,6 +121,24 @@ def test_a_certa_invulgar_passa_e_as_erradas_chumbam(tmp_path, comando, certa,
         assert (r.passed_cases, len(r.student_failures)) == (0, 1), depois
 
 
+@pytest.mark.parametrize("mostra", [
+    'print(f"{len(p)} {t:,} {m:,.3f} {max(p):,} {min(p):,} {d}")',
+    'print(f"{len(p)} {t:,} {m:,.1f} {max(p):,} {min(p):,} {d}")',
+    'print(*(f"{v:,}" for v in (len(p), t, m, max(p), min(p), d)), sep="\\n")',
+    'print(len(p), t, m, max(p), min(p), d, sep=" | ")',
+])
+def test_os_milhares_escrevem_se_de_varias_formas(tmp_path, mostra):
+    """Two numbers side by side are not one, and `1,930.000` is 1930."""
+    comando = COMPARADOS[3][0]
+    codigo = ("import sys\np = [int(a) for a in sys.argv[1:]]\n"
+              "t = sum(p)\nm = t / len(p)\nd = max(p) - min(p)\n")
+    assert not _corrige(tmp_path / "certa", comando,
+                        codigo + mostra).student_failures
+    #: An average that is near is not the average.
+    assert _corrige(tmp_path / "errada", comando,
+                    codigo + "m += 0.5\n" + mostra).student_failures
+
+
 def test_todos_os_comparados_tem_prova():
     assert {linha[2] for linha in LINHAS if linha[3] == "compared"} \
         == {c[0] for c in COMPARADOS}
