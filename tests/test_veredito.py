@@ -22,10 +22,13 @@ from ft42.core.verdict import (
     COLUNAS_DA_PROVA,
     LINHAS_DA_PROVA,
     Fault,
+    Finding,
+    Report,
+    Severity,
     comparacao,
 )
 from ft42.ui import nav, relatorio
-from ft42.ui.screen import Canvas, Palette, torna_visivel
+from ft42.ui.screen import Canvas, Palette, torna_visivel, truncate
 from terminal24 import desenha
 
 MOTORES = ("C", "Python", "shell")
@@ -217,3 +220,23 @@ def test_dois_textos_diferentes_nunca_parecem_iguais(crua):
             linhas = bloco.split("\n")
             assert len(linhas) <= LINHAS_DA_PROVA
             assert max(map(len, linhas)) <= COLUNAS_DA_PROVA
+
+
+def test_the_worst_finding_comes_first():
+    """The screens show the first one, and it is the one to correct now."""
+    report = Report("x")
+    for finding in (Finding(Severity.WARN, "a warning"),
+                    Finding(Severity.FAIL, "a grader", Fault.HARNESS),
+                    Finding(Severity.FAIL, "z output"),
+                    Finding(Severity.BLOCKER, "z does not compile"),
+                    Finding(Severity.FAIL, "b output")):
+        report.add(finding)
+    assert [f.title for f in report.sorted_findings()] == [
+        "z does not compile", "b output", "z output", "a grader", "a warning"]
+
+
+def test_a_cut_text_uses_the_whole_width():
+    assert truncate("abcdef", 6) == "abcdef"
+    assert truncate("abcdefg", 6) == "abcde…"
+    #: Each takes two columns: the third would not fit.
+    assert truncate("日本語日", 6) == "日本…"
