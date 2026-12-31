@@ -50,7 +50,7 @@ The grader runs the program with this `dados.txt`, with another one and
 without any.'''
 hints = ['''Two loops: one reads chunks, the other walks the chunk.''', '''The inner loop goes from 0 to `lidos`, not to the buffer's size.''', '''A line without a `'\n'` at the end does not count — that is what `wc -l` does too.''']
 explanation = '''
-The inner loop going up to `lidos` and not up to `64` is the point: the bytes
+The loop of `conta_no_pedaco` going up to `lidos` and not up to `64` is the point: the bytes
 after `lidos` belong to the **previous** chunk, and counting them gives extra
 lines.
 

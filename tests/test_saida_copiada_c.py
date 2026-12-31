@@ -786,9 +786,10 @@ size_t ft_strnlen(const char *s, size_t max)
 #include <stddef.h>
 size_t ft_strlcpy(char *dst, const char *src, size_t size)
 {
-    size_t n = 0;
-    for (; src[n]; n++) if (n + 1 < size) dst[n] = src[n];
-    if (size) dst[n < size ? n : size - 1] = 0;
+    size_t n = 0, i = 0;
+    while (src[n]) n++;
+    for (; i + 1 < size && src[i]; i++) dst[i] = src[i];
+    while (i < size) dst[i++] = 0;
     return n;
 }
 """,
@@ -892,12 +893,16 @@ void flood_fill(char **tab, t_point size, t_point begin)
     "023-fprime": """
 #include <stdio.h>
 #include <stdlib.h>
+static void factors(int n, int d)
+{
+    while (n % d && d < n) d++;
+    if (d >= n) { printf("%d", n); return; }
+    printf("%d*", d);
+    factors(n / d, d);
+}
 int main(int ac, char **av)
 {
-    int n = ac == 2 ? atoi(av[1]) : 0;
-    if (n == 1) printf("1");
-    for (int d = 2; n > 1; d++)
-        for (; n % d == 0; n /= d) printf(n / d > 1 ? "%d*" : "%d", d);
+    if (ac == 2) factors(atoi(av[1]), 2);
     printf("\\n");
     return 0;
 }
@@ -984,7 +989,7 @@ int ft_popen(const char *file, char *const argv[], char type)
         close(p[0]);
         close(p[1]);
         execvp(file, argv);
-        exit(1);
+        exit(127);
     }
     close(p[!mine]);
     if (pid < 0) { close(p[mine]); return -1; }
