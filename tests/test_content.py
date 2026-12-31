@@ -82,7 +82,8 @@ def test_ordem_topologica_nunca_salta_niveis(real):
 def test_dominar_ate_malloc_e_intermedio_nao_perito(real):
     """The concrete case that exposed the bug above."""
     aprendiz = Learner(real)
-    for cid in real.concept_order():
+    #: Python is a ladder of its own, with a solid level of its own.
+    for cid in (c for c in real.concept_order() if not c.startswith("python-")):
         aprendiz.declare(cid, with_prerequisites=False)
         if cid == "malloc":
             break

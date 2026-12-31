@@ -30,7 +30,7 @@ data_archivist	ex3	python3 ft_vault_security.py	not fixed	The example we have is
 data_quest	ex0	python3 ft_command_quest.py	compared	The name of the program and the count of `sys.argv`, 1.
 data_quest	ex0	python3 ft_command_quest.py hello world 42	compared	The name of the program, the three arguments and the count of `sys.argv`, 4.
 data_quest	ex0	python3 ft_command_quest.py 'Data Quest'	compared	The argument with a space in one piece, and the count of `sys.argv`, 2.
-data_quest	ex1	python3 ft_score_analytics.py 1500 2300 1800 2100 1950	compared	Count, total, average, highest, lowest and range of the scores given.
+data_quest	ex1	python3 ft_score_analytics.py 1500 2300 1800 2100 1950	compared	Count, total, average and range of the scores given; the highest and the lowest too, but the list of the scores already shows them.
 data_quest	ex1	python3 ft_score_analytics.py	not fixed	The sentence that says no scores were given is the student's; there is no value to compare.
 data_quest	ex1	python3 ft_score_analytics.py ab ac	not fixed	The sentence that refuses a parameter is the student's: «scores must be numbers» is right without repeating it.
 data_quest	ex2	python3 ft_coordinate_system.py	not fixed	The coordinates come from the keyboard, and the example we have is only a title.

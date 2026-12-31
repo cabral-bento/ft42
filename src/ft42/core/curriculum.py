@@ -340,74 +340,64 @@ class Curriculum:
         ]
         return max(levels, default=Level.ZERO)
 
-    def _begun(self, mastered: set[str]) -> list[Concept]:
-        """The concepts of the ladders with at least one of them mastered.
-
-        A ladder is what `requires` ties together. Python requires nothing from
-        the others, and so it is one of its own. What an exercise of another
-        ladder may have given does not begin one: whoever learnt recursion in
-        Python has not begun C.
-        """
+    def _ladders(self) -> list[set[str]]:
+        """The concepts, by ladder: what `requires` ties together. Python
+        requires nothing from the others, and so it is one of its own."""
         tied: dict[str, set[str]] = {cid: set() for cid in self.concepts}
         for concept in self.concepts.values():
             for required in concept.requires:
                 tied[concept.id].add(required)
                 tied[required].add(concept.id)
-
-        def ladder(cid: str) -> set[str]:
-            found: set[str] = set()
-            stack = [cid]
+        ladders: list[set[str]] = []
+        left = dict.fromkeys(tied)
+        while left:
+            ladder: set[str] = set()
+            stack = [next(iter(left))]
             while stack:
-                if (current := stack.pop()) not in found:
-                    found.add(current)
+                if (current := stack.pop()) not in ladder:
+                    ladder.add(current)
                     stack.extend(tied[current])
-            return found
-
-        #: What each exercise whose requirements are met may have given.
-        given: dict[str, list[str]] = {}
-        for item in self.items.values():
-            if item.requires and mastered.issuperset(item.requires):
-                for cid in (*item.teaches, *item.gave):
-                    given.setdefault(cid, []).append(item.requires[0])
-        begun: set[str] = set()
-        for cid in mastered & tied.keys():
-            if cid not in begun and (own := ladder(cid)).issuperset(
-                    given.get(cid, ())):
-                begun |= own
-        return [c for c in self.concepts.values() if c.id in begun]
+                    del left[current]
+            ladders.append(ladder)
+        return ladders
 
     def level_completed(self, mastered: set[str]) -> Level | None:
         """The solid rung: the highest fully-mastered level, with no gaps below.
 
         `None` when not even the first level is complete. It is the strict
-        measure, for deciding whether a big project is worth proposing.
+        measure, for deciding whether a big project is worth proposing. Each
+        ladder has its own, and the highest counts: beginning Python takes
+        nothing from whoever is solid in C.
         """
-        best: Level | None = None
-        begun = self._begun(mastered)
-        for level in Level:
-            at_level = [c.id for c in begun if c.level == level]
-            if not at_level:
-                continue
-            if all(cid in mastered for cid in at_level):
-                best = level
-            else:
-                break
-        return best
+        solid: list[Level] = []
+        for ladder in self._ladders():
+            for level in Level:
+                at_level = {c for c in ladder if self.concepts[c].level == level}
+                if not at_level <= mastered:
+                    break
+                if at_level:
+                    solid.append(level)
+        return max(solid, default=None)
 
     # Kept under the old name so as not to break existing calls.
     def gaps(self, mastered: set[str]) -> list[Concept]:
-        """Unmastered concepts below the level already reached.
+        """Unmastered concepts below the level already reached in their ladder.
 
         Gaps the person skipped. They lock nothing, but they are worth pointing
         out: it is normal to reach pointers with a gap in loops. What was never
         begun is not a gap: whoever is in C left no Python behind.
         """
-        reached = self.level_reached(mastered)
-        found = [
-            concept
-            for concept in self._begun(mastered)
-            if concept.id not in mastered and concept.level < reached
-        ]
+        found: list[Concept] = []
+        for ladder in self._ladders():
+            #: What an exercise of another ladder gave says nothing of this one:
+            #: whoever learnt recursion in Python did not get that far in C.
+            lent = {cid for item in self.items.values()
+                    if item.requires and item.requires[0] not in ladder
+                    and mastered.issuperset(item.requires)
+                    for cid in item.teaches}
+            reached = self.level_reached(mastered & ladder - lent)
+            found += [c for cid in ladder - mastered
+                      if (c := self.concepts[cid]).level < reached]
         return sorted(found, key=lambda c: (int(c.level), c.id))
 
     def progress_by_level(self, mastered: set[str]) -> dict[Level, tuple[int, int]]:

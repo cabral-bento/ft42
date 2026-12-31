@@ -126,6 +126,10 @@ def test_a_certa_invulgar_passa_e_as_erradas_chumbam(tmp_path, comando, certa,
     'print(f"{len(p)} {t:,} {m:,.1f} {max(p):,} {min(p):,} {d}")',
     'print(*(f"{v:,}" for v in (len(p), t, m, max(p), min(p), d)), sep="\\n")',
     'print(len(p), t, m, max(p), min(p), d, sep=" | ")',
+    #: The separators of other countries, and the spaces that do not break.
+    *(f"print(*(f'{{v:,}}'.replace(',', {sep!r}) for v in "
+      "(len(p), t, int(m) if m == int(m) else m, max(p), min(p), d)), "
+      "sep=' | ')" for sep in (".", "'", "_", " ", "\u202f")),
 ])
 def test_os_milhares_escrevem_se_de_varias_formas(tmp_path, mostra):
     """Two numbers side by side are not one, and `1,930.000` is 1930."""
@@ -137,6 +141,18 @@ def test_os_milhares_escrevem_se_de_varias_formas(tmp_path, mostra):
     #: An average that is near is not the average.
     assert _corrige(tmp_path / "errada", comando,
                     codigo + "m += 0.5\n" + mostra).student_failures
+
+
+def test_quem_mostra_a_lista_ja_mostrou_o_maior_e_o_menor(tmp_path):
+    """A limit, written in the list too: the example shows the list, and so
+    nobody can tell that a line for the highest is missing."""
+    r = _corrige(tmp_path, COMPARADOS[3][0], """
+        import sys
+
+        p = [int(a) for a in sys.argv[1:]]
+        print(p, len(p), sum(p), sum(p) / len(p), max(p) - min(p))
+    """)
+    assert not r.student_failures
 
 
 def test_todos_os_comparados_tem_prova():

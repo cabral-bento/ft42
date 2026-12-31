@@ -166,8 +166,9 @@ def cmd_next(ctx: app.Context) -> int:
     canvas.raw(" " + L("estás no nível", "you are at level",
                        "tu es au niveau")
                + f" {ctx.palette.bold(str(level.value))} — {level.label}")
-    solido = completed.label if completed else L("nenhum ainda", "none yet",
-                                                 "aucun encore")
+    #: Level 0 is solid too, and it is falsy.
+    solido = completed.label if completed is not None else L(
+        "nenhum ainda", "none yet", "aucun encore")
     canvas.raw(" " + ctx.palette.grey(
         L("último nível sólido: ", "last solid level: ",
           "dernier niveau solide : ") + solido))

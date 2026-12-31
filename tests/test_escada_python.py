@@ -15,6 +15,7 @@ from ft42 import app
 from ft42.core import idioma, ordem, percurso
 from ft42.core.content import load_concepts
 from ft42.core.curriculum import Curriculum, Learner, Level
+from ft42.cli import main
 from ft42.core.trilhos import PACKS, TRILHOS
 from ft42.ui.screen import Palette
 
@@ -87,23 +88,6 @@ def test_python_requires_only_python():
             if (fora := [c for c in pedidos if c not in DE_PYTHON])} == {}
 
 
-def test_who_only_does_python_never_has_a_gap_of_c():
-    """`python/145` teaches recursion, which is of the ladder of C: it does not
-    make a gap of the terminal, the editor and thirty more."""
-    ana = Learner(Curriculum.build(list(CONCEITOS.values()),
-                                   list(ITENS.values())))
-    de_fora = {}
-    for item in POR_ORDEM:
-        ana.record_pass(item.id)
-        if fora := [c.id for c in ana.gaps() if c.id not in DE_PYTHON]:
-            de_fora[item.id] = fora
-    assert de_fora == {}
-    assert ana.gaps() == [] and ana.level_completed is Level.AVANCADO
-    #: Whoever starts C after that has begun its ladder.
-    ana.record_pass(C[0])
-    assert [c.id for c in ana.gaps() if c.id not in DE_PYTHON]
-
-
 # ---------------------------------------------------------------------------
 #  Who is in C
 # ---------------------------------------------------------------------------
@@ -147,6 +131,62 @@ def ve(casa, monkeypatch, conceitos: list) -> dict:
             "solid level": ctx.learner.level_completed,
             "gaps": [c.id for c in ctx.learner.gaps()],
         }
+
+
+@pytest.fixture
+def aluno(tmp_path, monkeypatch):
+    """The learner of the program itself, which declares `terminal` for all."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("FT42_WORK", str(tmp_path / "ft42-rendu"))
+    idioma.define("pt")
+    with app.Context(tmp_path / "p.db", palette=Palette(enabled=False),
+                     lang="pt") as ctx:
+        def feito(resolvidos=(), declarados=()) -> Learner:
+            for ident in resolvidos:
+                ctx.progress.record(ident, passed=True)
+            ctx.progress.declare(*declarados)
+            ctx.reload_learner()
+            return ctx.learner
+        yield feito
+
+
+def test_who_only_does_python_never_has_a_gap_of_c(aluno):
+    """Neither from `terminal`, which everybody has, nor from the recursion of
+    `python/145`, which is of the ladder of C."""
+    ana = aluno()
+    de_fora = {}
+    for item in POR_ORDEM:
+        ana.record_pass(item.id)
+        if fora := [c.id for c in ana.gaps() if c.id not in DE_PYTHON]:
+            de_fora[item.id] = fora
+    assert de_fora == {}
+    assert ana.gaps() == [] and ana.level_completed is Level.AVANCADO
+    #: Whoever then goes far in C has begun its ladder.
+    ana.record_pass("exame/021-ft_strdup")
+    assert [c.id for c in ana.gaps() if c.id not in DE_PYTHON]
+
+
+@pytest.mark.parametrize("quem", [q for q in EM_C if q != "nothing"])
+def test_who_is_in_c_and_begins_python_loses_nothing(aluno, quem):
+    """Python that is still to come is not left behind."""
+    ana = aluno(*EM_C[quem])
+    antes = ana.gaps(), ana.level_completed
+    ana.record_pass(POR_ORDEM[0].id)
+    assert (ana.gaps(), ana.level_completed) == antes
+
+
+def test_recursion_counts_in_c_for_who_does_no_python(aluno):
+    """It came from C, and what is below it there was skipped."""
+    ana = aluno()
+    ana.declare("recursao", with_prerequisites=False)
+    assert ana.gaps()
+
+
+def test_the_level_zero_is_solid_too(aluno, capsys, tmp_path):
+    aluno((), [c.id for c in CONCEITOS.values() if c.level is Level.ZERO])
+    assert main(["--db", str(tmp_path / "p.db"), "--no-color", "--lang", "pt",
+                 "next"]) == 0
+    assert f"último nível sólido: {Level.ZERO.label}" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("quem", EM_C)
