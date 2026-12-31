@@ -133,7 +133,7 @@ def test_sem_cor_nao_sai_um_codigo_e_o_certo_distingue_se(ctx, monkeypatch):
         definicoes.EsquemaDeCores().draw(ctx, canvas)
         texto = canvas.render()
         assert "\x1b" not in texto and "✔" in texto and "✘" in texto
-        assert "•" in next(li for li in texto.splitlines() if nome in li)
+        assert "✔" in next(li for li in texto.splitlines() if nome in li)
 
 
 # -- choosing --------------------------------------------------------------

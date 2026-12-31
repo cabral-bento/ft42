@@ -19,7 +19,6 @@ from ft42 import app
 from ft42.core import idioma
 from ft42.ui import caminho, definicoes, exercicio, keys, nav, screens
 from ft42.ui.screen import Palette
-from ft42.ui.exercicio import nome_curto
 from terminal24 import caminho as caminho_de
 from terminal24 import desenha, ft42
 
@@ -42,6 +41,11 @@ def abre_ctx(casa):
             return pilha.enter_context(app.Context(
                 casa / "p.db", palette=Palette(enabled=False), lang=lang))
         yield abre
+
+
+def nome_curto(ctx, e) -> str:
+    """Its place in its own list, and its name: `3 Os ficheiros escondidos`."""
+    return f"{ctx.a_volta_de(e.id).index(e.id) + 1} {e.title}"
 
 
 def numero(vt, texto: str) -> str:
@@ -72,12 +76,15 @@ def test_do_menu_ao_exercicio_do_rank(abre_ctx, lang, rank):
     primeiro = ctx.by_id["python/136"] if python \
         else ctx.next_exercise(f"exame/{rank}")
     assert do_rank.onde(primeiro.title), "antes de carregar, diz o que abre"
-    assert caminho_de(exercicio).endswith(
-        nome_curto(primeiro)), exercicio.linhas()[0]
+    #: Out of rank 01, which opens themes, no list there has that number.
+    assert caminho_de(exercicio).endswith(" › " + (
+        nome_curto(ctx, primeiro) if rank == "01" else primeiro.title)), \
+        exercicio.linhas()[0]
     assert exercicio.onde("~/ft42-rendu/rendu/")
 
-    ver = keys.LETRAS[keys.Act.FILTER] if rank == "01" else numero(
-        do_rank, ctx.t("rank.lista_antiga" if python else "rank.lista"))
+    ver = numero(do_rank, ctx.t(
+        "crumb.lista" if rank == "01" else
+        "rank.lista_antiga" if python else "rank.lista"))
     *_, lista = desenha(ctx, screens.Home(), [*teclas, ver])
     assert lista.onde(ctx.track(f"exame/{rank}")[0].title)
     for vt in (menu, todos, do_rank, exercicio, lista):
@@ -160,7 +167,7 @@ def ao_carregar_enter(ctx):
     """The exercise that enter opens at the start, which the menu says too."""
     menu, aberto = desenha(ctx, screens.Home(), [""])
     nome = caminho_de(aberto).split(" › ")[-1]
-    e, = (e for e in ctx.exercises if nome_curto(e) == nome)
+    e, = (e for e in ctx.exercises if nome_curto(ctx, e) == nome)
     assert menu.linhas()[2].endswith(f" · {e.title}"), nome
     return e.id
 
@@ -218,7 +225,7 @@ def test_saltar_abre_o_seguinte(abre_ctx, de, para):
     terceiro = seguinte
     for _ in range(2):
         terceiro = ctx.next_after(terceiro)
-    assert vt.onde(nome_curto(terceiro)) == 1
+    assert vt.onde(nome_curto(ctx, terceiro)) == 1
     assert ao_carregar_enter(ctx) == terceiro.id
 
 
@@ -238,7 +245,7 @@ def test_o_enter_da_lista_segue_o_do_inicio(abre_ctx, de, lista, outra):
 
     _, aberto = desenha(ctx, screens.Track(outra, outra), [""])
     primeiro = ctx.next_exercise(outra)
-    assert nome_curto(primeiro) \
+    assert nome_curto(ctx, primeiro) \
         in caminho_de(aberto)
     #: The last one of the list is solved: it is not the next track's turn.
     itens = ctx.track(lista)

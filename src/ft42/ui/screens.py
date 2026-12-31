@@ -9,6 +9,8 @@ No letter is written here: a sentence that names a key asks `keys.LETRAS`.
 
 from __future__ import annotations
 
+from functools import partial
+
 from ..core import jail, ranks
 from ..core.idioma import L
 from ..contexto import MENU
@@ -18,10 +20,10 @@ from . import keys, nav, terminal
 from .biblioteca import ConceptScreen, LibraryIndex, LibraryPage
 from .caminho import Percurso, Projects
 from .exercicio import (
-    AntesDoExame, ExercicioDaSessao, _linhas_do, abre, nivel_rotulo, nome_curto)
+    AntesDoExame, ExercicioDaSessao, _linha_do, abre)
 from .keys import LETRAS, Act
 from .paginate import Page
-from .screen import Canvas, Faixa
+from .screen import Canvas, Faixa, Linha
 
 
 # ===========================================================================
@@ -62,15 +64,11 @@ class Language(nav.Base):
         rows = []
         for number, code in enumerate(LANGS, 1):
             feitas, total = cobertura[code]
-            activa = code == ctx.lang
-            rows.append((
-                ctx.palette.green("•") if activa else ctx.palette.grey("·"),
-                str(number), LANG_NAMES.get(code, code),
-                ctx.t("lingua.paginas", feitas=feitas, total=total)
-                + (" · " + ctx.t("lingua.activa") if activa else ""),
-                not activa,
-            ))
-        canvas.options(rows)
+            rows.append(Linha(
+                number, LANG_NAMES.get(code, code), detalhe=ctx.t(
+                    "lingua.paginas", feitas=feitas, total=total),
+                sinal="feito" if code == ctx.lang else ""))
+        canvas.lista(rows, legenda={"feito": ctx.t("lista.em_uso")})
         canvas.blank()
         canvas.text(
             "Escreve o número · type the number · écris le numéro",
@@ -118,6 +116,9 @@ class Language(nav.Base):
 #: because the next thing to announce enters it again.
 PLANNED: list[tuple[str, str, str]] = []
 
+#: The options of the menu that an empty line comes before, when it fits.
+GRUPOS = (MENU[0][0], "exame", "biblioteca")
+
 
 def _com_o_trilho(ctx, exercise) -> str:
     """Its name on a screen of no track, which has to say which it is of."""
@@ -138,6 +139,19 @@ def _continua(ctx) -> nav.Step:
     corrida = da_sessao(ctx, seguinte)
     return nav.push(abre(ctx, seguinte) if corrida is None
                     else ExercicioDaSessao(corrida))
+
+
+def _conta_do_menu(ctx, name: str) -> str:
+    """How many are done in a line of `MENU`: rank 01 is not in two of them."""
+    return ctx.conta(e.id for e in ctx.track(name) if name != "exame"
+                     or ranks.lista_de(e.id) != "exame/01")
+
+
+def _do_menu(ctx, name: str, title: str) -> nav.Screen:
+    """What a line of `MENU` opens."""
+    from .temas import do_trilho
+
+    return Exames() if name == "exame" else do_trilho(ctx, name, title)
 
 
 class Home(nav.Base):
@@ -195,7 +209,7 @@ class Home(nav.Base):
         return ao_abrir(ctx)
 
     def _rows(self, ctx) -> list:
-        """The options: key, title, detail, ready.
+        """The options: key, title, detail, ready, and the count if it has one.
 
         Derived from `contexto.MENU` and the installed content. A new track
         enters the menu by adding a line there, not by touching here.
@@ -208,24 +222,17 @@ class Home(nav.Base):
         onde = ctx.onde_estou()
         if onde is not None:
             plano = ctx.caminho(onde)
-            detalhe = (f"{ctx.t('percurso.milestone')} "
-                       f"{onde.milestone:02d} · {onde.etiqueta} · "
-                       f"{plano.resolvidos(ctx.progress)}/"
-                       f"{plano.total_exercicios}")
-            rows.append(("path", ctx.t("menu.percurso"), detalhe, True))
-        for name, title, detail in MENU:
-            items = [e for e in ctx.track(name)
-                     if name != "exame"
-                     or ranks.lista_de(e.id) != "exame/01"]
-            rows.append((name, ctx.t(title),
-                         f"{ctx.conta(e.id for e in items)} · "
-                         f"{ctx.t(detail)}", True))
-
-        paginas = [c for c in ctx.curriculum.concepts if ctx.library.has(c)]
-        feitas, total = ctx.library.coverage(paginas)[ctx.lang]
+            rows.append(("path", ctx.t("menu.percurso"),
+                         f"{ctx.t('percurso.milestone')} "
+                         f"{onde.milestone:02d} · {onde.etiqueta}", True,
+                         f"{plano.resolvidos(ctx.progress)}/"
+                         f"{plano.total_exercicios}"))
+        rows += [(name, ctx.t(title), ctx.t(detail), True,
+                  _conta_do_menu(ctx, name)) for name, title, detail in MENU]
         rows.append((
             "biblioteca", ctx.t("menu.biblioteca"),
-            ctx.t("menu.detalhe.biblioteca", feitas=feitas, total=total), True,
+            ctx.t("menu.detalhe.biblioteca",
+                  total=len(ctx.library.concepts)), True,
         ))
         rows.append((
             "projetos", ctx.t("menu.projetos"),
@@ -249,42 +256,32 @@ class Home(nav.Base):
             self.page.replace(self._rows(ctx))
         #: Under a question about the folder, which takes three lines, there is
         #: no room for the title, and the last options would be out of sight.
-        if not ctx.pinta or len(canvas.lines) + len(self.page.visible) \
-                <= terminal.altura() - 6:
-            canvas.label(ctx.t("menu.titulo"))
+        titulo = not ctx.pinta or len(canvas.lines) + len(
+            self.page.visible) <= terminal.altura() - 6
         rows = []
-        for number, (chave, title, detail, ready) in enumerate(
-            self.page.visible, 1
-        ):
-            #: In the `nerd` theme the mark is the track's icon; in the plain
-            #: one it is a dot. The icon says what the line is before the title is read.
+        folga = not ctx.pinta or canvas.width >= 60 and len(
+            canvas.lines) + len(self.page.visible) + 1 + len(GRUPOS) \
+            + 2 * bool(ctx.nota_dos_arquivados) <= terminal.altura() - 5
+        for number, (chave, title, detail, ready, *conta) in enumerate(
+                self.page.visible, 1):
+            if folga and rows and chave in GRUPOS:
+                rows.append("")
+            #: Only the `nerd` theme has icons: what the line is, before the
+            #: title is read.
             icone = ctx.tema.icones.get(chave, "")
-            if icone:
-                mark = (ctx.palette.amber(icone) if ready
-                        else ctx.palette.grey(icone))
-            else:
-                mark = (ctx.palette.green("•") if ready
-                        else ctx.palette.grey("·"))
-            rows.append((mark, str(number), title,
-                         detail if ready
-                         else f"{detail} · {ctx.t('menu.por_construir')}",
-                         not ready))
-        antes = len(canvas.lines)
-        canvas.options(rows)
-        if ctx.pinta and len(canvas.lines) - antes > len(rows) \
-                and len(canvas.lines) + 8 > terminal.altura():
-            #: Narrow and low: with each detail on a line of its own, the last
-            #: options are out of sight. The titles alone fit.
-            del canvas.lines[antes:]
-            canvas.selecionaveis.clear()
-            canvas.options([(m, n, t, "", d) for m, n, t, _, d in rows])
+            rows.append(Linha(
+                number, title if ready else ctx.palette.grey(title),
+                tuple(conta),
+                detail if ready else f"{detail} · {ctx.t('menu.por_construir')}",
+                ctx.palette.amber(icone) if icone else ""))
+        canvas.lista(rows, *((ctx.t("menu.titulo"), (
+            ctx.t("tema.feitos").capitalize(),)) if titulo else ()))
 
         if ctx.nota_dos_arquivados:
             canvas.blank().raw(" " + ctx.palette.grey(ctx.nota_dos_arquivados))
 
     def on_key(self, ctx, action):
         from .definicoes import Definicoes
-        from .temas import do_trilho
 
         if self.page is None:
             self.page = Page(self._rows(ctx))
@@ -292,13 +289,11 @@ class Home(nav.Base):
             chosen = self.page.pick(action)
             if chosen is None:
                 return nav.stay(L("Esse número não está na lista.", "That number is not on the list.", "Ce numéro n'est pas dans la liste."))
-            name, title, _, ready = chosen
+            name, title, _, ready, *_ = chosen
             if not ready:
                 return nav.stay(L(f"O trilho {title} ainda não existe.", f"The {title} track does not exist yet."))
             if name == "path":
                 return nav.push(Percurso())
-            if name == "exame":
-                return nav.push(Exames())
             if name == "biblioteca":
                 return nav.push(LibraryIndex())
             if name == "projetos":
@@ -307,7 +302,7 @@ class Home(nav.Base):
                 return nav.push(ProgressScreen())
             if name == "definicoes":
                 return nav.push(Definicoes())
-            return nav.push(do_trilho(ctx, name, title))
+            return nav.push(_do_menu(ctx, name, title))
         if action is keys.Act.DEFAULT:
             return _continua(ctx)
         if action is keys.Act.NEXT_PAGE:
@@ -341,6 +336,7 @@ class Track(nav.Base):
         self.filter = 0
         self.page: Page | None = None
         self.titulos: dict[str, str] = {}
+        self.numeros: dict[str, int] = {}
 
     def extra_keys(self):
         return (
@@ -358,11 +354,14 @@ class Track(nav.Base):
         return (f"{ctx.conta(e.id for e in ctx.track(self.name))} "
                 f"{ctx.t('tema.feitos')}")
 
-    def _itens(self, ctx) -> list:
-        _, keep = FILTERS[self.filter]
-        itens = [e for e in ctx.track(self.name) if keep(ctx, e)]
+    def _todos(self, ctx) -> list:
+        """The whole list: a number is a place in it, with any filter."""
+        itens = ctx.track(self.name)
         self.titulos = {e.id: ctx.titulo_na_lista(e) for e in itens}
         return itens
+
+    def numerados(self, ctx) -> list[str]:
+        return [e.id for e in self._todos(ctx)]
 
     def _grupo(self, e) -> str:
         """The heading an exercise is under."""
@@ -376,7 +375,10 @@ class Track(nav.Base):
         return nav.push(abre(ctx, exercise))
 
     def _refresh(self, ctx) -> None:
-        items = self._itens(ctx)
+        _, keep = FILTERS[self.filter]
+        todos = self._todos(ctx)
+        self.numeros = {e.id: n for n, e in enumerate(todos, 1)}
+        items = [e for e in todos if keep(ctx, e)]
         if self.page is None:
             self.page = Page(items, altura=lambda e, acima: 1
                              + (acima is None
@@ -387,9 +389,9 @@ class Track(nav.Base):
 
     def _cabeca(self, ctx, canvas: Canvas) -> None:
         name = L(*FILTERS[self.filter][0])
-        canvas.raw(f" {ctx.palette.grey(L('filtro:', 'filter:', 'filtre :'))} "
-                   f"{ctx.palette.bold(name)}"
-                   f"   {ctx.palette.grey(self.page.caption)}")
+        canvas.segments([
+            f"*{L('filtro:', 'filter:', 'filtre :')}* **{name}**",
+            f"*{self.page.caption}*"])
         canvas.blank()
 
     def draw(self, ctx, canvas: Canvas) -> None:
@@ -398,12 +400,12 @@ class Track(nav.Base):
 
         rows = []
         grupo = None
-        for number, exercise in enumerate(self.page.visible, 1):
+        for exercise in self.page.visible:
             if self._grupo(exercise) != grupo:
                 grupo = self._grupo(exercise)
-                rows.append(("", "", ctx.palette.grey(grupo)))
-            rows += _linhas_do(ctx, exercise, str(number), exercise.title)
-        canvas.rows(rows)
+                rows.append(grupo)
+            rows.append(_linha_do(ctx, exercise, self.numeros[exercise.id]))
+        canvas.lista(rows)
 
         if not self.page.visible:
             canvas.blank().text(L(
@@ -413,19 +415,13 @@ class Track(nav.Base):
                 f"Rien avec ce filtre. **{LETRAS[Act.FILTER]}** le change."),
                 indent="  ")
 
-        canvas.blank()
-        canvas.segments([
-            L("*✔ feito*", "*✔ done*", "*✔ fait*"),
-            L("*… tentado*", "*… tried*", "*… essayé*"),
-            L("*· por fazer*", "*· to do*", "*· à faire*"),
-        ])
-
     def on_key(self, ctx, action):
         self._refresh(ctx)
         if isinstance(action, int):
-            exercise = self.page.pick(action)
-            if exercise is None:
-                return nav.stay(L("Esse número não está nesta página.", "That number is not on this page.", "Ce numéro n'est pas sur cette page."))
+            if not 0 < action <= len(self.numeros):
+                return nav.stay(ctx.t("lingua.fora"))
+            exercise = ctx.by_id[list(self.numeros)[action - 1]]
+            self.page.focus(exercise)
             return self._abre(ctx, exercise)
         if action is keys.Act.DEFAULT:
             nxt = self._seguinte(ctx)
@@ -471,12 +467,12 @@ class Exames(nav.Base):
             detalhe = ctx.t(
                 "rank.detalhe." + ("exame" if rank.exame
                                    else "exame_python" if aberto
-                                   else rank.lingua or "nenhuma"),
-                feitos=sum(ctx.progress.stats(i).solved for i in ids),
-                total=len(ids))
-            rows.append((ctx.palette.green("•"), str(n),
-                         f"Rank {rank.numero}", detalhe, False))
-        canvas.options(rows)
+                                   else rank.lingua or "nenhuma"))
+            rows.append(Linha(
+                n, f"Rank {rank.numero}", (ctx.conta(ids),)
+                if rank.exame or aberto or rank.lingua == "c" else (),
+                detalhe))
+        canvas.lista(rows, "Rank", (ctx.t("tema.feitos").capitalize(),))
 
     def on_key(self, ctx, action):
         if not isinstance(action, int):
@@ -562,8 +558,8 @@ class EcraRank(nav.Base):
             canvas.text(linha, indent="  ")
         if aviso:
             canvas.blank()
-        canvas.options([
-            (ctx.palette.green("•"), str(n), titulo, detalhe, False)
+        canvas.lista([
+            Linha(n, titulo, detalhe=detalhe)
             for n, (titulo, detalhe, _) in enumerate(self._opcoes(ctx), 1)])
         if not self.rank.lingua:
             canvas.text(ctx.t("rank.sem_treino"), indent="  ")
@@ -628,41 +624,52 @@ class ProgressScreen(nav.Base):
         return (keys.Key("", keys.Act.DEFAULT, "tecla.continuar"),)
 
     def on_key(self, ctx, action):
-        return _continua(ctx) if action is keys.Act.DEFAULT else nav.STAY
+        if action is keys.Act.DEFAULT:
+            return _continua(ctx)
+        if not isinstance(action, int):
+            return nav.STAY
+        linhas = [linha for _, _, linhas in self._listas(ctx)
+                  for linha in linhas]
+        if not 0 < action <= len(linhas):
+            return nav.stay(ctx.t("lingua.fora"))
+        return nav.push(linhas[action - 1][2]())
+
+    def _listas(self, ctx) -> list:
+        """Each list with its title, the name of its count, and its lines:
+        name, count, and what opens. The numbers go on from one to the next."""
+        trilhos = [(ctx.t(titulo), _conta_do_menu(ctx, nome),
+                    partial(_do_menu, ctx, nome, ctx.t(titulo)))
+                   for nome, titulo, _ in MENU]
+        lacunas = [(c.name[:1].upper() + c.name[1:], "", partial(
+            LibraryPage if ctx.library.has(c.id) else ConceptScreen, c.id))
+            for c in ctx.learner.gaps()[:5]]
+        falhados = [(_com_o_trilho(ctx, e), str(s.failures),
+                     partial(abre, ctx, e))
+                    for s in ctx.progress.weakest(
+                        limit=5, candidates=self._tentados(ctx))
+                    for e in (ctx.by_id[s.exercise],)]
+        return [lista for lista in (
+            (L("trilho", "track", "piste"), ctx.t("tema.feitos"), trilhos),
+            (L("deixaste para trás: lê a página",
+               "you left this behind: read the page",
+               "laissé derrière toi : lis la page"), "", lacunas),
+            (L("onde tropeças mais", "where you trip the most",
+               "là où tu trébuches le plus"),
+             L("falhas", "failures", "échecs"), falhados)) if lista[2]]
 
     def draw(self, ctx, canvas: Canvas) -> None:
         if ctx.nota_dos_arquivados:
             canvas.raw("  " + ctx.palette.grey(ctx.nota_dos_arquivados))
             canvas.blank()
-        canvas.label(L("escada de conceitos", "concept ladder",
-                               "échelle des concepts"))
-        for level, (done, total) in ctx.curriculum.progress_by_level(
-            ctx.learner.mastered
-        ).items():
-            canvas.meter(str(level.value), nivel_rotulo(level), done, total)
-
-        gaps = ctx.learner.gaps()
-        if gaps:
-            canvas.blank().label(L("lacunas que deixaste atrás",
-                                   "gaps you left behind",
-                                   "lacunes laissées derrière toi"))
-            for concept in gaps[:5]:
-                canvas.raw(f"  {ctx.palette.grey('·')} {concept.name}")
-
-        weakest = ctx.progress.weakest(limit=5, candidates=self._tentados(ctx))
-        if weakest:
-            canvas.blank().label(L("onde tropeças mais",
-                                   "where you trip the most",
-                                   "là où tu trébuches le plus"))
-            for stats in weakest:
-                exercise = ctx.by_id.get(stats.exercise)
-                title = " · ".join((
-                    ctx.nome_do_trilho(stats.exercise),
-                    nome_curto(exercise))) if exercise else stats.exercise
-                canvas.raw(f"  {title}"
-                           "  " + ctx.palette.grey(
-                               f"{stats.failures} "
-                               + L("falha(s)", "failure(s)", "échec(s)")))
+        n = 1
+        for titulo, coluna, linhas in self._listas(ctx):
+            if n > 1:
+                canvas.blank()
+            canvas.lista(
+                [Linha(m, nome, (conta,) if conta else ())
+                 for m, (nome, conta, _) in enumerate(linhas, n)],
+                titulo, (coluna.capitalize(),) if coluna else (), ate=43)
+            n += len(linhas)
 
 
 # ===========================================================================
@@ -689,6 +696,11 @@ class Search(nav.Base):
         return Faixa(L(f"Encontrei {n} resultado{s}", f"Found {n} result{s}",
                        f"{n} résultat{s}"), (nav.escolhe_o_numero(),),
                      "informa")
+
+    def numerados(self, ctx) -> list[str]:
+        self._procura(ctx)
+        return [hit.id if hit.kind == "exercise" else ""
+                for hit in self.page.items]
 
     def _procura(self, ctx) -> None:
         if self.page is None:
@@ -718,16 +730,13 @@ class Search(nav.Base):
         canvas.raw(" " + ctx.palette.grey(self.page.caption))
         canvas.blank()
         rows = []
-        for number, hit in enumerate(self.page.visible, 1):
-            badge = ctx.palette.grey(hit.badge.ljust(9))
-            label = f"{badge} {hit.title}"
-            if hit.detail:
-                label += "  " + ctx.palette.grey(hit.detail)
-            if hit.kind == "exercise" and hit.id in ctx.by_id:
-                rows += _linhas_do(ctx, ctx.by_id[hit.id], str(number), label)
-            else:
-                rows.append((ctx.palette.grey(" "), str(number), label))
-        canvas.rows(rows)
+        for number, hit in enumerate(self.page.visible, self.page.start + 1):
+            rows.append(
+                _linha_do(ctx, ctx.by_id[hit.id], number, (hit.badge,),
+                          hit.detail)
+                if hit.kind == "exercise" and hit.id in ctx.by_id
+                else Linha(number, hit.title, (hit.badge,), hit.detail))
+        canvas.lista(rows)
 
     def on_key(self, ctx, action):
         if self.page is None:
@@ -735,7 +744,7 @@ class Search(nav.Base):
         if isinstance(action, int):
             hit = self.page.pick(action)
             if hit is None:
-                return nav.stay(L("Esse número não está nesta página.", "That number is not on this page.", "Ce numéro n'est pas sur cette page."))
+                return nav.stay(ctx.t("lingua.fora"))
             if hit.kind == "exercise" and hit.id in ctx.by_id:
                 return nav.push(abre(ctx, ctx.by_id[hit.id]))
             if hit.kind == "page":
@@ -790,8 +799,9 @@ class Help(nav.Base):
             indent="  ",
         )
         canvas.blank()
-        canvas.rows([(ctx.palette.amber(k), "", ctx.etiqueta(label))
-                     for k, label in rows])
+        largura = max(len(k) for k, _ in rows)
+        for k, label in rows:
+            canvas.entry(k.ljust(largura), ctx.etiqueta(label))
         canvas.blank()
         canvas.text(L(
             "**Setas:** ↑ e ↓ escolhem na lista e enter (ou →) abre; ← (ou "

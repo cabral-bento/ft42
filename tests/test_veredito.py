@@ -69,10 +69,11 @@ class SoRelatorio(nav.Base):
 
 @pytest.fixture(scope="module")
 def ve(tmp_path_factory):
-    """Draws the report and gives the terminal, as whoever answered sees it."""
+    """Draws the report and gives the terminal, as whoever answered sees it:
+    with 28 lines, or the 14 of the body on 24 end before the two blocks do."""
     with app.Context(tmp_path_factory.mktemp("veredito") / "p.db",
                      palette=Palette(enabled=False)) as ctx:
-        yield lambda report, rows=24: desenha(
+        yield lambda report, rows=28: desenha(
             ctx, SoRelatorio(report), rows=rows)[0]
 
 

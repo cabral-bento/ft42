@@ -35,7 +35,7 @@ from . import keys, nav, relatorio, terminal
 from .biblioteca import LibraryPage, _sem_biblioteca
 from .keys import LETRAS, Act
 from .screen import (
-    Canvas, Faixa, _curto, display_width, inline, linhas_de_aviso,
+    Canvas, Faixa, Linha, _curto, display_width, inline, linhas_de_aviso,
     linhas_por_verificar, pad, reflow, torna_visivel, truncate)
 
 
@@ -293,8 +293,8 @@ class ResultadoExame(nav.Base):
                       "Les réponses sont dans :"), indent="  ")
         _escreve_o_caminho(ctx, canvas, ctx.pasta / self.prova.respostas)
         canvas.blank()
-        canvas.options([
-            (ctx.palette.green("•"), str(n), titulo, detalhe, False)
+        canvas.lista([
+            Linha(n, titulo, detalhe=detalhe)
             for n, (titulo, detalhe, _) in enumerate(self._opcoes(ctx), 1)])
 
     def on_key(self, ctx, action):
@@ -377,12 +377,6 @@ def abre(ctx, exercise, feito: str = "", explicacao: str = "",
                     da_pagina)
 
 
-def nome_curto(exercise) -> str:
-    """`020 first_word`: the id of some has the name in it already."""
-    numero = exercise.id.partition("/")[2].partition("-")[0]
-    return f"{numero} {exercise.title}"
-
-
 def _certo(feito: str) -> str:
     return L("Certo: ", "Correct: ", "Juste : ") + feito
 
@@ -400,7 +394,9 @@ class Exercise(nav.Base):
         self.exercise = exercise
         self.filas = filas
         self.da_pagina = da_pagina
-        self.crumb = nome_curto(exercise)
+        self.crumb = exercise.title
+        self.numero, self.ids = 0, []
+        """Its number, and the list that is of: `caminho` finds them."""
         self.feito = feito
         self.explicacao = explicacao
         self.por_ver = por_ver
@@ -454,19 +450,28 @@ class Exercise(nav.Base):
             or ctx.progress.stats(eid).solved else ctx.learner.study_path(eid)
 
     def caminho(self, ctx, antes: list) -> list[str]:
-        """The track and the theme are the ones of this exercise, and not of
-        the lists it was opened from: the next one may be of another."""
-        from .screens import Track
-        from .temas import Temas, UmTema
+        """The list it is in, and its number there: typed on that list, the
+        number opens it. The next one may not be in the list the person came
+        from: then it is its own theme. Opened from what is not a list (a page
+        of the library, a project, a rank), it has no number."""
+        from .temas import Temas
 
-        if all(isinstance(ecra, (Track, Temas)) for ecra in antes):
-            return [*ctx.lugar(self.exercise.id), self.crumb]
-        return super().caminho(ctx, [
-            ecra for ecra in antes if not isinstance(ecra, UmTema)
-            or self.exercise.id in ecra.tema.ids])
+        eid, de_onde = self.exercise.id, antes[-1] if antes else None
+        nomes = super().caminho(ctx, antes)[:-1]
+        self.ids = de_onde.numerados(ctx) if de_onde else []
+        sem_lista = not (self.ids or de_onde is None
+                         or isinstance(de_onde, Temas))
+        if eid not in self.ids:
+            nomes = nomes if sem_lista else ctx.lugar(eid)
+            self.ids = ctx.a_volta_de(eid)
+        #: One that left the lists is in none.
+        self.numero = 0 if sem_lista or eid not in self.ids \
+            else self.ids.index(eid) + 1
+        self.crumb = f"{self.numero or ''} {self.exercise.title}".strip()
+        return [*nomes, self.crumb]
 
     def conta(self, ctx) -> str:
-        return ctx.conta(ctx.a_volta_de(self.exercise.id))
+        return ctx.conta(self.ids or ctx.a_volta_de(self.exercise.id))
 
     def faixa(self, ctx) -> Faixa:
         """The states of the exercise, one by one."""
@@ -489,9 +494,10 @@ class Exercise(nav.Base):
         if self.whole_file:
             fazer = (corrige, *editor, *ajuda)
         if self.feito:
-            numero, *_ = self.crumb.split()
-            agora = L(f"agora o {numero}: ", f"now {numero}: ",
-                      f"maintenant le {numero} : ")
+            #: In the exam there is no list, and the name is short.
+            n = self.numero or self.no_exame and self.exercise.title
+            agora = L(f"agora o {n}: ", f"now {n}: ", f"maintenant le {n} : ") \
+                if n else L("agora: ", "now: ", "maintenant : ")
             if self.whole_file:
                 agora += L("grava e carrega **enter**",
                            "save and press **enter**",
@@ -765,8 +771,8 @@ class Exercise(nav.Base):
         if not varios:
             return
         abre = _nome_do_editor() is not None  # the number does something
-        canvas.options([
-            (" ", str(n) if abre else "", nome, respostas.esta(ha), False)
+        canvas.lista([
+            Linha(n if abre else "", nome, detalhe=respostas.esta(ha))
             for n, (nome, ha) in enumerate(
                 respostas.como_estao(self.exercise, alvo), 1)])
 
@@ -1511,17 +1517,17 @@ def esgotou(ctx, ecra: nav.Screen, prova: Prova) -> nav.Step | None:
         else nav.push(ResultadoExame(prova))
 
 
-def _linhas_do(ctx, exercise, numero: str, rotulo: str) -> list:
+def _linha_do(ctx, exercise, numero: int, contas: tuple = (),
+              detalhe: str = "") -> Linha:
     """An exercise's line in a list, with what there is to say about it."""
     marca = ranks.marca(exercise.id, ctx.lang)
-    if marca:
-        rotulo += "  " + ctx.palette.grey(marca)
-    linhas = [(ctx.mark(exercise), numero, rotulo)]
     ressalva = ranks.ressalva(exercise.id, ctx.lang)
-    if ressalva:
+    return Linha(
+        numero,
+        exercise.title + (f"  {ctx.palette.grey(marca)}" if marca else ""),
+        contas, detalhe, ctx.estado(exercise),
         #: On its own line: next to the name, 80 columns cut it.
-        linhas.append((" ", "", ctx.palette.amber(ressalva)))
-    return linhas
+        ressalva and ctx.palette.amber(ressalva))
 
 
 def nivel_rotulo(level) -> str:

@@ -18,6 +18,7 @@ from ft42.ui.screen import (  # noqa: E402
     MAX_WIDTH,
     MIN_WIDTH,
     Canvas,
+    Linha,
     Palette,
     char_width,
     display_width,
@@ -81,7 +82,9 @@ def test_nenhuma_linha_passa_da_largura(width):
                   ("23/50",))
     canvas.text("Um parágrafo razoavelmente comprido que tem de ser cortado "
                 "sem passar da largura disponível em nenhum caso.")
-    canvas.rows([("✔", "1", "Um título de exercício bastante comprido para testar")])
+    canvas.lista([Linha(
+        1, "Um título de exercício bastante comprido para testar",
+        sinal="feito")])
     canvas.rule()
     canvas.keybar(keys.bar((keys.Key("p", keys.Act.HINT, "pista"),), paging=True))
 
@@ -315,13 +318,13 @@ def test_uma_pagina_nao_pagina():
     assert page.index == 0
 
 
-def test_numeros_sao_da_pagina_nao_da_lista():
-    """Asking for 47 when twelve lines are shown is asking the person to count."""
+def test_numeros_sao_da_lista_e_nao_da_pagina():
+    """The number is written on the line: `25` on the third page is not 1."""
     page = Page(list(range(50)))
     page.index = 2
-    assert page.pick(1) == 24
-    assert page.pick(12) == 35
-    assert page.pick(13) is None
+    assert page.pick(25) == 24
+    assert page.pick(1) == 0
+    assert page.pick(51) is None
     assert page.pick(0) is None
 
 
@@ -783,18 +786,6 @@ def test_a_enfase_nao_desalinha_a_tabela():
     assert corpo[0].index("um") == corpo[1].index("dois")
 
 
-def test_o_medidor_encolhe_com_a_largura():
-    """It had an `ljust(18)` and a fixed 12-cell bar, which gave 41 columns and
-    overflowed in any 40-column terminal."""
-    for largura in (40, 50, 60, 80, 120):
-        canvas = Canvas(palette=Palette(enabled=False), width=largura)
-        canvas.meter("3", "intermédio", 6, 23)
-        linha = canvas.render()
-        assert display_width(linha) <= largura, (largura, linha)
-        assert "6/23" in linha
-        assert "█" in linha or 6 == 0
-
-
 def test_os_segmentos_descem_o_que_nao_couber():
     canvas = Canvas(palette=Palette(enabled=False), width=30)
     canvas.segments(["língua: português", "46/46 traduzidas", "página 1/4"])
@@ -819,9 +810,9 @@ def test_os_segmentos_descem_o_que_nao_couber():
 
 
 MENU = [
-    ("•", "1", "Shell", "0/50 · o terminal, de pwd a scripts", False),
-    ("•", "2", "Exame cronometrado", "180 minutos com relógio", False),
-    ("·", "3", "Futuro", "ainda nada · por construir", True),
+    Linha(1, "Shell", detalhe="0/50 · o terminal, de pwd a scripts"),
+    Linha(2, "Exame cronometrado", detalhe="180 minutos com relógio"),
+    Linha(3, "Futuro", detalhe="ainda nada · por construir"),
 ]
 
 
@@ -830,7 +821,7 @@ def test_o_menu_alinha_os_detalhes_numa_coluna():
     priority: with titles of different widths, the details each started
     somewhere different and the list could not be swept with the eyes."""
     canvas = Canvas(palette=Palette(enabled=False), width=80)
-    canvas.options(MENU)
+    canvas.lista(MENU)
     linhas = canvas.render().splitlines()
     assert len(linhas) == len(MENU), "cada opção numa linha, quando cabe"
     colunas = set()
@@ -843,10 +834,10 @@ def test_o_menu_desce_o_detalhe_num_terminal_estreito():
     """Aligning by the longest title's width would leave the detail with three
     letters and a «…»."""
     canvas = Canvas(palette=Palette(enabled=False), width=40)
-    canvas.options(MENU)
+    canvas.lista(MENU)
     linhas = canvas.render().splitlines()
     assert len(linhas) > len(MENU)
-    assert linhas[0].strip() == "• 1  Shell"
+    assert linhas[0].strip() == "1   Shell"
     #: The detail drops indented, aligned below the title.
     assert linhas[1].startswith(" " * 7)
     for linha in linhas:

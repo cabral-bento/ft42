@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import pytest
-
 from ft42 import app
 from ft42.ui import keys, terminal
-from ft42.ui.screen import Canvas, Palette
+from ft42.ui.screen import Canvas, Linha, Palette
 
 
 class _Ecra:
@@ -61,14 +59,10 @@ def test_sem_lista_as_setas_rolam_o_texto_cortado():
     assert janela.inicio[1] == 3
 
 
-@pytest.mark.parametrize("metodo", ["rows", "options"])
-def test_as_listas_registam_as_linhas_que_se_escolhem(metodo):
+def test_as_listas_registam_as_linhas_que_se_escolhem():
     canvas = Canvas(Palette(enabled=False), width=60)
     canvas.raw("cabeçalho")
-    if metodo == "rows":
-        canvas.rows([("", "", "— nível 0"), ("·", "1", "um"), ("·", "2", "dois")])
-    else:
-        canvas.options([("·", "1", "um", "", False), ("·", "2", "dois", "x", False)])
+    canvas.lista(["— nível 0", Linha(1, "um"), Linha(2, "dois", detalhe="x")])
     assert [k for k, _ in canvas.selecionaveis] == ["1", "2"]
     n = canvas.selecionaveis[1][1]
     antes = canvas.lines[n]

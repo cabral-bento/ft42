@@ -7,12 +7,11 @@ it always did, in `screens.Track`: `do_trilho` is who knows which of the two.
 from __future__ import annotations
 
 from ..core.a_seguir import Troco
-from ..core.idioma import L
 from . import keys, nav
 from .biblioteca import EcraAssunto, LibraryIndex
 from .exercicio import abre
 from .keys import Act
-from .screen import Canvas, Faixa, display_width, pad
+from .screen import Canvas, Faixa, Linha
 from .screens import Track
 
 
@@ -29,8 +28,7 @@ class Temas(nav.Base):
         self.crumb = title
 
     def extra_keys(self):
-        return (keys.Key("", Act.DEFAULT, "tecla.continuar"),
-                keys.tecla(Act.FILTER, "tecla.lista_completa"))
+        return (keys.Key("", Act.DEFAULT, "tecla.continuar"),)
 
     def faixa(self, ctx) -> Faixa:
         return self.a_seguir(ctx, ctx.para_continuar(self.name))
@@ -44,47 +42,29 @@ class Temas(nav.Base):
         seguinte = ctx.para_continuar(self.name)
         aqui = next((n for n, t in enumerate(temas, 1)
                      if seguinte and seguinte.id in t.ids), 0)
-        partes = ctx.t("tema.base"), ctx.t("tema.fundo")
-        titulos = max(display_width(t.nome) for t in temas)
-        #: Each count under its name; with no room, the names come before.
-        colunas = 10 + titulos + sum(map(display_width, partes)) + 2
-        em_colunas = colunas <= canvas.width
-        cabeca = f" {ctx.t('tema.escolhe').upper()}"
-        if em_colunas:
-            canvas.raw(ctx.palette.grey(
-                pad(cabeca, 10 + titulos) + "  ".join(partes)))
-        else:
-            canvas.raw(ctx.palette.grey(cabeca))
-            canvas.text(" · ".join(partes), indent=" " * 8)
-        marcas = ctx.tema
-        rows = []
+        linhas = []
         for n, tema in enumerate(temas, 1):
-            contas = [ctx.conta(ids) if ids else "—"
-                      for ids in (tema.base, tema.fundo)]
+            contas = tuple(ctx.conta(ids) if ids else "—"
+                           for ids in (tema.base, tema.fundo))
             feitos, _, total = contas[0].partition("/")
-            if n == aqui:
-                marca = ctx.palette.cyan("→")
-            elif feitos == total:
-                marca = ctx.palette.green(marcas.marca_feito)
-            elif not all(c.startswith(("0/", "—")) for c in contas):
-                marca = ctx.palette.amber(marcas.marca_tentado)
-            else:
-                marca = ctx.palette.grey(marcas.marca_por_fazer)
-            detalhe = "  ".join(
-                pad(c, display_width(p), "right") for p, c in zip(
-                    partes, contas)) if em_colunas else " · ".join(contas)
-            rows.append((marca, str(n), tema.nome, detalhe, False))
-        canvas.options(rows)
-        canvas.segments([
-            f"*→ {ctx.t('tema.aqui')}*",
-            f"*{marcas.marca_feito} {ctx.t('tema.comeco_feito')}*",
-            f"*{marcas.marca_tentado} {ctx.t('tema.a_meio')}*",
-            f"*{marcas.marca_por_fazer} "
-            + L("por fazer", "to do", "à faire") + "*"])
+            linhas.append(Linha(
+                n, ctx.palette.bold(tema.nome) if n == aqui else tema.nome,
+                contas, sinal="seguir" if n == aqui
+                else "feito" if feitos == total
+                else "tentado" if not all(c.startswith(("0/", "—"))
+                                          for c in contas)
+                else "por_fazer"))
+        canvas.lista(
+            [*linhas, Linha(len(temas) + 1, ctx.t("crumb.lista"))],
+            ctx.t("tema.titulo"), (ctx.t("tema.base"), ctx.t("tema.fundo")),
+            ate=62, legenda={"feito": ctx.t("tema.comeco_feito"),
+                             "tentado": ctx.t("tema.a_meio")})
 
     def on_key(self, ctx, action):
         if isinstance(action, int):
             temas = ctx.temas(self.name)
+            if action == len(temas) + 1:
+                return nav.push(Track(self.name, "crumb.lista"))
             if not 0 < action <= len(temas):
                 return nav.stay(ctx.t("lingua.fora"))
             return nav.push(UmTema(self.name, temas[action - 1]))
@@ -93,8 +73,6 @@ class Temas(nav.Base):
             if seguinte is None:
                 return nav.stay(ctx.t("rank.nada_para_treinar"))
             return nav.push(abre(ctx, seguinte))
-        if action is Act.FILTER:
-            return nav.push(Track(self.name, "crumb.lista"))
         return nav.STAY
 
 
@@ -129,7 +107,7 @@ class UmTema(Track):
                             else LibraryIndex())
         return super().on_key(ctx, action)
 
-    def _itens(self, ctx) -> list:
+    def _todos(self, ctx) -> list:
         self.partes = {
             ids: f"— {ctx.t(nome)} · {ctx.conta(ids)} "
                  + ctx.t("tema.feitos")

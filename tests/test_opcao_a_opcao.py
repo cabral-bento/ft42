@@ -96,7 +96,7 @@ def test_os_dois_comandos_um_por_linha(tmp_path):
         s.linha("pwd", pronto=pronto)
         assert tentativas(tmp_path) == []
         s.linha("")
-        assert s.vt.onde("✔ Certo: 004 ")
+        assert s.vt.onde("✔ Certo: 4 ")
     assert tentativas(tmp_path) == [("shell/004", 1)]
 
 
@@ -121,7 +121,7 @@ def test_colar_uma_resposta_com_linhas_vazias(tmp_path, antes, colado):
             s.envia("\r")
             time.sleep(0.5)
         s.linha("")
-        assert s.vt.onde("✔ Certo: 004 "), "\n".join(s.vt.linhas())
+        assert s.vt.onde("✔ Certo: 4 "), "\n".join(s.vt.linhas())
     assert tentativas(tmp_path) == [("shell/004", 1)]
 
 
@@ -244,14 +244,13 @@ def test_um_toque_uma_pagina(abre_ctx, ecra, rows):
     #: Around the end, and back.
     assert paginas(vistos) == [*ida, ida[0], *ida[::-1]]
     #: And nothing is left behind: every number of every page is in sight.
-    contados = 0
+    numeros = []
     for vt in vistos[:n]:
-        numeros = [int(m[1]) for li in vt.linhas()
-                   if (m := re.match(r"  \S? +(\d+)  ", li))]
-        assert numeros == list(range(1, len(numeros) + 1))
-        contados += len(numeros)
+        numeros += [int(m[1]) for li in vt.linhas()
+                    if (m := re.match(r"  \S? +(\d+) ", li))]
         assert not vt.onde("── linhas ")
-    assert contados == ecra.page.total
+    #: They go on from one page to the next: each is a place in the list.
+    assert numeros == list(range(1, ecra.page.total + 1))
 
 
 def test_o_percurso_conta_projetos(abre_ctx):

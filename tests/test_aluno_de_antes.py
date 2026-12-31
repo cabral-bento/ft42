@@ -164,7 +164,7 @@ def test_in_the_middle_of_an_exam_nothing_is_lost(tmp_path):
     casa = monta(tmp_path)
     inicio, exercicio = dois_ecras(casa, AGORA)
     nada_se_perdeu(olha(casa), NO_EXAME)
-    assert inicio.onde("niveau 3/4 . reste 35 min . fin à 19:00") == 1, \
+    assert inicio.onde("niveau 3/4 . reste 35 min . fin 19:00") == 1, \
         "\n".join(inicio.linhas())
     assert exercicio.onde("hidenp.c"), "\n".join(exercicio.linhas())
 
@@ -173,7 +173,7 @@ def test_after_the_exam_nothing_is_lost(tmp_path):
     casa = monta(tmp_path, exame_acabado=True)
     inicio, exercicio = dois_ecras(casa, DEPOIS)
     nada_se_perdeu(olha(casa, DEPOIS), DEPOIS_DO_EXAME)
-    assert inicio.onde("niveau 3") == inicio.onde(" 13/") == 1, \
+    assert inicio.linhas()[0].endswith(" 13 faits"), \
         "\n".join(inicio.linhas())
     assert exercicio.onde("Makefile"), "\n".join(exercicio.linhas())
 

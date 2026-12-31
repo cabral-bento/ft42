@@ -133,7 +133,7 @@ def tentativas(ctx, eid=EID) -> list:
 
 def estados(vt) -> list[str]:
     """What the list on the card says of each file, in order."""
-    ditos = [re.search(rf"\d  {re.escape(nome)} +(\S+)$", linha)
+    ditos = [re.search(rf"\d   {re.escape(nome)} +(\S+)$", linha)
              for nome in NOMES for linha in vt.linhas()]
     return [d[1] for d in ditos if d]
 

@@ -35,11 +35,11 @@ LIXO = "lixo que nao e Makefile"
 PORTAS = ("menu", "grade", "exam", "exam-grade")
 DIZ = {
     "pt": ("Resposta não avaliada: falta `{}`", "Não é um chumbo.",
-           "Não conta como tentativa"),
+           "não conta como tentativa"),
     "en": ("Answer not evaluated: `{}` is missing", "This is not a fail.",
-           "It does not count as an attempt"),
+           "it does not count as an attempt"),
     "fr": ("Réponse non évaluée : il manque `{}`", "Ce n'est pas un échec.",
-           "Cela ne compte pas comme"),
+           "ne compte pas"),
 }
 
 
@@ -365,7 +365,7 @@ def test_em_cada_porta_o_ecra_diz_o_que_instalar(
     assert titulo.format(falta) in junto, visto
     assert chumbo in junto, visto
     assert f"sudo apt install {pacote}`" in junto, visto
-    assert conta in junto, visto
+    assert conta in junto.lower(), visto
     assert "bug" not in junto and "✔" not in junto.split(titulo[:9])[-1]
     assert tentativas(tmp_path / "p.db") == []
 

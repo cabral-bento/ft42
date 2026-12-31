@@ -307,7 +307,7 @@ the `language` command.
 | Command | What it does |
 |---|---|
 | `ft42 read ponteiro` | open a library page (concept id or part of its name) |
-| `ft42 next` · `ft42 progress` | what to do next · your ladder of concepts |
+| `ft42 next` · `ft42 progress` | what to do next · how much of each track you did |
 | `ft42 declare makefile` · `--level 2` | declare what you already know |
 | `ft42 progress --export p.json` · `--import p.json` | carry progress to another machine |
 

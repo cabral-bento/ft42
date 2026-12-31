@@ -57,9 +57,6 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "ler sobre isto", "read about this", "lire à ce sujet",
     ),
     "tecla.filtro": ("filtro", "filter", "filtre"),
-    "tecla.lista_completa": (
-        "lista completa", "full list", "liste complète",
-    ),
     "tecla.biblioteca": ("biblioteca", "library", "bibliothèque"),
     "tecla.saltar": ("saltar", "skip", "passer"),
     "tecla.ver_solucao": (
@@ -96,7 +93,6 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "{feitas}/{total} library pages",
         "{feitas}/{total} pages de la bibliothèque",
     ),
-    "lingua.activa": ("activa", "active", "active"),
     "lingua.nota": (
         "A **biblioteca** está nas três línguas. Os **enunciados** dos "
         "exercícios estão em português e em inglês; em francês, aparecem em "
@@ -120,11 +116,12 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     ),
     "crumb.exame": ("Exame", "Exam", "Examen"),
     "crumb.resultado": ("Resultado", "Result", "Résultat"),
-    "crumb.lista": ("Lista", "List", "Liste"),
+    "crumb.lista": ("Lista completa", "Full list", "Liste complète"),
     "crumb.ajuda": ("Ajuda", "Help", "Aide"),
     "crumb.procurar": ("Procurar", "Search", "Chercher"),
     "crumb.ecra": ("Ecrã", "Screen", "Écran"),
     # -- home --------------------------------------------------------------
+    "lista.em_uso": ("em uso", "in use", "utilisé"),
     "menu.titulo": (
         "o que queres fazer", "what do you want to do", "que veux-tu faire",
     ),
@@ -157,7 +154,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "de la première lettre aux listes chaînées",
     ),
     "menu.detalhe.exame": (
-        "rank 02 a 06, no teu editor",
+        "ranks 02 a 06, no teu editor",
         "ranks 02 to 06, in your editor",
         "ranks 02 à 06, dans ton éditeur",
     ),
@@ -167,9 +164,9 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "le langage et la discipline des tests",
     ),
     "menu.detalhe.biblioteca": (
-        "{feitas}/{total} páginas · ler sobre um conceito",
-        "{feitas}/{total} pages · read about a concept",
-        "{feitas}/{total} pages · lire sur un concept",
+        "{total} páginas para ler sobre um conceito",
+        "{total} pages to read about a concept",
+        "{total} pages pour lire sur un concept",
     ),
     "menu.detalhe.projetos": (
         "{quantos} contratos · avaliar o que vais entregar",
@@ -177,25 +174,22 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "{quantos} contrats · évaluer ce que tu vas rendre",
     ),
     "menu.detalhe.progresso": (
-        "o que já fizeste, e onde tropeças mais",
-        "what you have done, and where you trip most",
-        "ce que tu as fait, et où tu trébuches le plus",
+        "o que já fizeste e o que te falta",
+        "what you have done and what is left",
+        "ce que tu as fait et ce qu'il te reste",
     ),
     "menu.detalhe.definicoes": (
-        "língua, aspeto, cores e pasta das respostas",
-        "language, look, colours and the folder of your answers",
-        "langue, apparence, couleurs et dossier des réponses",
+        "língua, aspeto, cores e pasta",
+        "language, look, colours and folder",
+        "langue, apparence, couleurs et dossier",
     ),
     "menu.por_construir": ("por construir", "not built yet", "à construire"),
     # -- themes ------------------------------------------------------------
-    "tema.escolhe": (
-        "escolhe um tema", "choose a theme", "choisis un thème",
-    ),
+    "tema.titulo": ("tema", "theme", "thème"),
     "tema.base": ("Para começar", "To start", "Pour commencer"),
     "tema.fundo": ("Mais fundo", "Go deeper", "Plus loin"),
     "tema.feitos": ("feitos", "done", "faits"),
     "tema.um": ("tema {n}", "theme {n}", "thème {n}"),
-    "tema.aqui": ("estás aqui", "you are here", "tu es ici"),
     "tema.comeco_feito": (
         "começo feito", "start done", "début fait",
     ),
@@ -260,14 +254,14 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "seul l'appel sans arguments est vérifié :",
     ),
     "rank.detalhe.c": (
-        "em C · {feitos}/{total} feitos · só treino",
-        "in C · {feitos}/{total} done · practice only",
-        "en C · {feitos}/{total} faits · entraînement seul",
+        "em C · só treino",
+        "in C · practice only",
+        "en C · entraînement seul",
     ),
     "rank.detalhe.exame": (
-        "em C · {feitos}/{total} feitos · treino e exame",
-        "in C · {feitos}/{total} done · practice and exam",
-        "en C · {feitos}/{total} faits · entraînement et examen",
+        "em C · treino e exame",
+        "in C · practice and exam",
+        "en C · entraînement et examen",
     ),
     "rank.detalhe.python": (
         "em Python · ainda sem exame · treinas a linguagem",
@@ -275,9 +269,9 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "en Python · pas encore d'examen · tu travailles le langage",
     ),
     "rank.detalhe.exame_python": (
-        "em Python · {feitos}/{total} feitos · treino e exame",
-        "in Python · {feitos}/{total} done · practice and exam",
-        "en Python · {feitos}/{total} faits · entraînement et examen",
+        "em Python · treino e exame",
+        "in Python · practice and exam",
+        "en Python · entraînement et examen",
     ),
     "rank.detalhe.nenhuma": (
         "o ft42 ainda não prepara este exame",
@@ -353,16 +347,10 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "percurso.milestone": ("milestone", "milestone", "milestone"),
     "percurso.exercicios": ("exercícios", "exercises", "exercices"),
     "percurso.avaliavel": ("avaliável", "gradeable", "évaluable"),
-    "percurso.legenda.feito": (
-        "*✔ caminho feito*", "*✔ path done*", "*✔ parcours fini*",
-    ),
-    "percurso.legenda.comecado": (
-        "*… começado*", "*… started*", "*… commencé*",
-    ),
-    "percurso.legenda.avaliavel": (
-        "*avaliável = o motor sabe corrigir*",
-        "*gradeable = the engine knows how to grade it*",
-        "*évaluable = le moteur sait le corriger*",
+    "percurso.avaliavel_quer_dizer": (
+        "avaliável = o motor sabe corrigir",
+        "gradeable = the engine knows how to grade it",
+        "évaluable = le moteur sait le corriger",
     ),
     "percurso.pressupoe": (
         "o que isto pressupõe que saibas", "what this assumes you know",
@@ -411,11 +399,6 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "msg.numero_fora": (
         "Esse número não está na lista.", "That number is not on the list.",
         "Ce numéro n'est pas dans la liste.",
-    ),
-    "msg.numero_pagina": (
-        "Esse número não está nesta página.",
-        "That number is not on this page.",
-        "Ce numéro n'est pas sur cette page.",
     ),
     "msg.tudo_feito": (
         "Fizeste o caminho todo deste projeto. Falta o projeto em si.",

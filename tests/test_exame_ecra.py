@@ -374,7 +374,7 @@ def test_treinar_nao_muda_o_exame(abre_ctx, relogio, pasta):  # noqa: F811
         rank, um, dois, _, tres, *_ = desenha(
             ctx, screens.Home(), ["1", certo, "", "s", certo, "", "m", "b"])
     assert rank.onde("Treinar") and not rank.onde(treino.title)
-    assert rank.onde("Fazer exame  tens um a decorrer · faltam 3h00")
+    assert rank.onde("Fazer exame   tens um a decorrer · faltam 3h00")
     for vt in (um, dois, tres):
         assert vt.onde("~/ft42-rendu/rendu/") and vt.onde("h pista")
         veem_se(vt, "nível 1/4", "3h00", antes["fim"])
@@ -1356,7 +1356,7 @@ def test_do_resultado_ao_treino(abre_ctx, relogio, pasta, lang,  # noqa: F811
         ctx, hora, "", "", "", "b", "")
     treinar = {"pt": "Treinar este exercício", "en": "Practise this exercise",
                "fr": "S'entraîner sur cet exercice"}[lang]
-    assert vt.onde(f"1  {treinar}  first_word")
+    assert vt.onde(f"1   {treinar}   first_word")
     assert "…" not in "".join(vt.linhas()), "um texto cortado"
     assert vt.onde(f"  enter {ctx.t('tecla.treinar')}  ")
     assert treino.onde("~/ft42-rendu/rendu/first_word/first_word.c")
@@ -1382,7 +1382,7 @@ def test_do_exame_completo_enter_vai_ao_inicio(abre_ctx,  # noqa: F811
     vt, inicio, dentro = no_exame(ctx, lambda: responde(ctx), "", "", "")[1:]
     e_o_resultado(vt, "completo", "4/4")
     assert not vt.onde("Treinar")
-    assert vt.onde("1  Fazer outro exame  180 minutos")
+    assert vt.onde("1   Fazer outro exame   180 minutos")
     assert caminho(inicio) == "ft42"
     assert dentro.onde("~/ft42-rendu/rendu/")
     assert exame(pasta)["respostas"] == "exam-1"

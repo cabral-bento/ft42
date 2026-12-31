@@ -25,7 +25,7 @@ from .core.progress import PASTA, Progress
 from .core.trilhos import TRILHOS, do_id, do_nome, em_ficheiro
 from .prova import Prova, em_curso
 from .ui import keys, search
-from .ui.screen import Canvas, Palette
+from .ui.screen import Canvas, Palette, marca
 
 #: Track, title key, detail key, from the table in `core/trilhos.py`. The last
 #: two are **catalogue keys** and not words: the language choice applies to the
@@ -389,8 +389,9 @@ class Context:
     def a_volta_de(self, eid: str) -> list[str]:
         """The ids of that place: what the count on its screen is about."""
         tema = self.tema_de(eid)
-        return list(tema[1].ids) if tema else self._ids(
-            ranks.lista_de(eid) or do_id(eid).nome)
+        if tema:
+            return [i for i in tema[1].ids if i in self.by_id]
+        return self._ids(ranks.lista_de(eid) or do_id(eid).nome)
 
     def track(self, name: str) -> list:
         """A track's exercises, in order.
@@ -666,13 +667,13 @@ class Context:
                 and em_ficheiro(self.by_id[i])) for lista in listas]
         return self.propoe(listas, exercise.id)
 
-    def mark(self, exercise) -> str:
-        """An exercise's status mark: done, tried, or still to do. A symbol,
-        never just colour. Nothing is locked, and no mark says that one is
-        above anybody."""
+    def estado(self, exercise) -> str:
+        """Done, tried, or still to do: the sign of its line in a list. Nothing
+        is locked, and no sign says that one is above anybody."""
         stats = self.progress.stats(exercise.id)
-        if stats.solved:
-            return self.palette.green(self.tema.marca_feito)
-        if stats.attempts:
-            return self.palette.amber(self.tema.marca_tentado)
-        return self.palette.grey(self.tema.marca_por_fazer)
+        return ("feito" if stats.solved else
+                "tentado" if stats.attempts else "por_fazer")
+
+    def mark(self, exercise) -> str:
+        """That sign, drawn. A symbol, never just colour."""
+        return marca(self.palette, self.tema, self.estado(exercise))

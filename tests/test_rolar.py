@@ -120,7 +120,7 @@ def test_o_cursor_das_setas_nao_prende_a_janela(ctx):
     was never seen. Paging leaves the cursor behind; ↓ marks one in sight."""
     vistos = desenha(ctx, screens.Home(), [terminal.BAIXO, "n", terminal.BAIXO],
                      rows=16)
-    assert vistos[1].onde("› • 1"), vistos[1].linhas()
+    assert vistos[1].onde("›   1"), vistos[1].linhas()
     fim = vistos[2]
     assert fim.onde("10  Definições"), fim.linhas()
     assert fim.onde("enter continuar"), "enter deixou de ser do marcado"

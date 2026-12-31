@@ -54,7 +54,8 @@ def corrige(ctx, pares) -> list:
 
 
 def cartao(ctx, monkeypatch, e, codigo, relatorio) -> list[str]:
-    """The screen after that verdict: the card's lines, with the ✘ first."""
+    """The screen after that verdict: the ✘ of the band, and the lines under
+    it down to the path of the file, or to the statement."""
     class Feito:
         def check(self, _):
             return relatorio
@@ -68,13 +69,13 @@ def cartao(ctx, monkeypatch, e, codigo, relatorio) -> list[str]:
     vt = desenha(ctx, exercicio.abre(ctx, e), [codigo])[1]
     linhas = vt.linhas()
     assert vt.rolou == 0 and linhas[vt.y] == PROMPT, e.id
-    assert linhas[4].startswith(" ✘ "), f"{e.id}: {linhas[4]}"
+    assert linhas[2].startswith(" ┃ ✘ "), f"{e.id}: {linhas[2]}"
     if getattr(e, "filename", ""):
         pasta = respostas.resposta(ctx.pasta, e).relative_to(ctx.pasta.parent)
-        fim = linhas.index(f"   ~/{pasta}")
+        fim = linhas.index(f" Ficheiro  ~/{pasta}")
         assert fim <= 10, e.id
-        return linhas[4:fim + 1]
-    return linhas[4:linhas.index("", 4)]
+        return [linhas[2], *linhas[5:fim + 1]]
+    return [linhas[2], *linhas[5:linhas.index("", 5)]]
 
 
 def erro_do(linhas: list[str]) -> str:
@@ -111,7 +112,7 @@ def test_cada_tipo_de_erro_por_rank(ctx, monkeypatch, rank):
         linhas = cartao(ctx, monkeypatch, e, codigo, relatorio)
         assert erro_do(linhas), (e.id, modo)
         assert "error:" not in erro_do(linhas), (e.id, modo, "não compilou")
-        vistos[modo] = "\n".join(linhas[:-2])
+        vistos[modo] = "\n".join(linhas[:-1])
     assert "SIGSEGV" in vistos["crash"], vistos
     #: The one that never stops writing can read like a wrong output.
     del vistos["ciclo a escrever"]

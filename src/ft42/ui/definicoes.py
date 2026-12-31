@@ -14,7 +14,7 @@ from ..core.idioma import L
 from . import nav, tema
 from .exercicio import _escreve_o_caminho, _nao_usei
 from .keys import LETRAS, Act
-from .screen import Canvas, Faixa, _curto, torna_visivel
+from .screen import Canvas, Faixa, Linha, _curto, torna_visivel
 from .screens import Language
 
 
@@ -32,19 +32,15 @@ class Definicoes(nav.Base):
     def draw(self, ctx, canvas: Canvas) -> None:
         from ..core.library import LANG_NAMES
 
-        ponto = ctx.palette.green("•")
-        canvas.options([
-            (ponto, "1", ctx.t("menu.lingua"),
-             LANG_NAMES.get(ctx.lang, ctx.lang), False),
-            (ponto, "2", ctx.t("menu.aspecto"),
-             tema.rotulo(ctx.aspeto["tema"]), False),
-            (ponto, "3", ctx.t("menu.cores"), ctx.aspeto["cores"], False),
-            (ponto, "4", ctx.t("menu.logo"),
-             tema.rotulo(Logotipo().atual(ctx)), False),
-            (ponto, "5", L("Pasta", "Folder", "Dossier"),
+        canvas.lista([Linha(n, nome, detalhe=agora) for n, (nome, agora) in
+                      enumerate((
+            (ctx.t("menu.lingua"), LANG_NAMES.get(ctx.lang, ctx.lang)),
+            (ctx.t("menu.aspecto"), tema.rotulo(ctx.aspeto["tema"])),
+            (ctx.t("menu.cores"), ctx.aspeto["cores"]),
+            (ctx.t("menu.logo"), tema.rotulo(Logotipo().atual(ctx))),
+            (L("Pasta", "Folder", "Dossier"),
              L("onde ficam as tuas respostas", "where your answers are kept",
-               "où sont tes réponses"), False),
-        ])
+               "où sont tes réponses"))), 1)])
         canvas.blank().text(L("As tuas respostas estão em:",
                               "Your answers are in:",
                               "Tes réponses sont dans :"), indent="  ")
@@ -89,10 +85,10 @@ class _Escolha(nav.Base):
 
     def draw(self, ctx, canvas: Canvas) -> None:
         cor, agora = ctx.palette, self.atual(ctx)
-        canvas.options([
-            (cor.green("•") if nome == agora else cor.grey("·"), str(n),
-             tema.rotulo(nome), self.detalhe(ctx, nome), False)
-            for n, nome in enumerate(self.nomes, 1)])
+        canvas.lista([
+            Linha(n, tema.rotulo(nome), detalhe=self.detalhe(ctx, nome),
+                  sinal="feito" if nome == agora else "")
+            for n, nome in enumerate(self.nomes, 1)], legenda={"feito": ctx.t("lista.em_uso")})
         canvas.blank().raw("  " + "  ".join((
             cor.green(L("✔ certo", "✔ right", "✔ juste")),
             cor.red(L("✘ errado", "✘ wrong", "✘ faux")),
@@ -189,12 +185,13 @@ class EscolhePasta(nav.Base):
                 "another one.",
                 "Il n'est pas là. S'il est sur un disque, branche-le ; ou "
                 "choisis-en un autre.")), indent="  ").blank()
-        canvas.options([
-            (ctx.palette.green("•") if pasta == agora.pasta
-             else ctx.palette.grey("·"), str(n), nome,
-             L("é a que usas", "the one you use", "celui que tu utilises")
-             if pasta == agora.pasta else _curto(pasta), False)
-            for n, (pasta, nome) in enumerate(self._opcoes(ctx), 1)])
+        canvas.lista([
+            Linha(n, nome, detalhe=L(
+                "é a que usas", "the one you use", "celui que tu utilises")
+                if pasta == agora.pasta else _curto(pasta),
+                sinal="feito" if pasta == agora.pasta else "")
+            for n, (pasta, nome) in enumerate(self._opcoes(ctx), 1)],
+            legenda={"feito": ctx.t("lista.em_uso")})
         canvas.blank().text(L(
             "Mudar copia as respostas e confere-as uma a uma. A pasta antiga "
             "nunca se apaga.",

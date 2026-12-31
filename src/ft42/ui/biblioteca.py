@@ -11,7 +11,7 @@ from ..core.idioma import L
 from ..core.trilhos import TRILHOS
 from . import keys, nav
 from .keys import LETRAS, Act
-from .screen import Canvas, Faixa, display_width, pad
+from .screen import Canvas, Faixa, Linha
 
 
 def _sem_biblioteca(ctx) -> str:
@@ -78,7 +78,7 @@ class ConceptScreen(nav.Base):
                      (*ha, nav.faz(Act.BACK, ctx.t("tecla.voltar"))))
 
     def draw(self, ctx, canvas: Canvas) -> None:
-        from .exercicio import _linhas_do, nivel_rotulo
+        from .exercicio import _linha_do, nivel_rotulo
 
         concept = ctx.curriculum.concepts.get(self.concept_id)
         if concept is None:
@@ -103,13 +103,10 @@ class ConceptScreen(nav.Base):
 
         exercises = _ensinam(ctx, self.concept_id)
         if exercises:
-            canvas.blank().label(L("exercícios que o ensinam",
-                                   "exercises that teach it",
-                                   "exercices qui l'enseignent"))
-            canvas.rows([
-                linha for n, e in enumerate(exercises, 1)
-                for linha in _linhas_do(ctx, e, str(n), e.title)
-            ])
+            canvas.blank().lista(
+                [_linha_do(ctx, e, n) for n, e in enumerate(exercises, 1)],
+                L("exercícios que o ensinam", "exercises that teach it",
+                  "exercices qui l'enseignent"))
             self._exercises = exercises
         else:
             self._exercises = []
@@ -121,6 +118,9 @@ class ConceptScreen(nav.Base):
                 "with the Makefile and project tracks."),
                 indent="  ",
             )
+
+    def numerados(self, ctx) -> list[str]:
+        return [e.id for e in _ensinam(ctx, self.concept_id)]
 
     def on_key(self, ctx, action):
         from .exercicio import abre
@@ -247,26 +247,14 @@ class LibraryPage(nav.Base):
                           "Cette page n'a pas d'exercice."))
 
 
-def _lista(ctx, canvas: Canvas, cabeca: str, coluna: str,
-           linhas: list[tuple[bool, str, str]]) -> bool:
-    """Numbered names, whether each one is known already, and a count under
-    `coluna`. Returns whether the counts are there: they go when they would
-    cut a name."""
-    nomes = max((display_width(nome) for _, nome, _ in linhas), default=0)
-    nomes = max(nomes, display_width(cabeca) - 7)
-    margem = 6 + len(str(len(linhas)))
-    com_conta = margem + nomes + 2 + display_width(coluna) <= canvas.width
-    canvas.raw(ctx.palette.grey(
-        pad(f" {cabeca.upper()}", margem + nomes + 2) + coluna
-        if com_conta else f" {cabeca.upper()}"))
-    canvas.rows([
-        (ctx.palette.green(ctx.tema.marca_feito) if sabe
-         else ctx.palette.grey(ctx.tema.marca_por_fazer), str(n),
-         pad(nome, nomes) + "  " + ctx.palette.grey(
-             pad(conta, display_width(coluna), "right"))
-         if com_conta else nome)
-        for n, (sabe, nome, conta) in enumerate(linhas, 1)])
-    return com_conta
+def _lista(ctx, canvas: Canvas, titulo: str, coluna: str,
+           linhas: list[tuple[bool, str, str]], **legenda: str) -> None:
+    """Names, whether each one is known already, and a count under `coluna`."""
+    canvas.lista([
+        Linha(n, nome, (conta,), sinal="feito" if sabe else "")
+        for n, (sabe, nome, conta) in enumerate(linhas, 1)],
+        titulo, (coluna.capitalize(),), ate=43, legenda={
+            "feito": L("já sabes", "you know it", "tu connais"), **legenda})
 
 
 class LibraryIndex(nav.Base):
@@ -301,9 +289,7 @@ class LibraryIndex(nav.Base):
                  f"(**{menu}**), dans *{lingua}*.")
 
     def draw(self, ctx, canvas: Canvas) -> None:
-        _lista(ctx, canvas, L("sobre o que queres ler",
-                              "what do you want to read about",
-                              "sur quoi veux-tu lire"),
+        _lista(ctx, canvas, L("assunto", "subject", "sujet"),
                L("páginas", "pages", "pages"),
                [(ctx.learner.mastered.issuperset(a.paginas), a.nome,
                  str(len(a.paginas))) for a in ctx.library.assuntos])
@@ -341,17 +327,10 @@ class EcraAssunto(nav.Base):
             linhas.append((
                 cid in ctx.learner.mastered, ctx.page_for(cid).title,
                 f"{sum(i in feitos for i in ids)}/{len(ids)}" if ids else "—"))
-        com_conta = _lista(
-            ctx, canvas, L("páginas", "pages", "pages"),
-            L("exercícios", "exercises", "exercices"),
-            linhas)
-        canvas.blank()
-        canvas.segments([
-            f"*{ctx.tema.marca_feito} "
-            + L("já sabes", "you know it", "tu connais") + "*",
-            L("*— sem exercícios*", "*— no exercises*", "*— sans exercice*")
-            if com_conta and any(conta == "—" for *_, conta in linhas)
-            else ""])
+        _lista(ctx, canvas, L("página", "page", "page"),
+               L("exercícios", "exercises", "exercices"), linhas, **{
+                   "—": L("sem exercícios", "no exercises",
+                          "sans exercice")})
 
     def on_key(self, ctx, action):
         if isinstance(action, int):

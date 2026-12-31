@@ -88,7 +88,8 @@ def test_um_tema_mal_escrito_diz_o_que_tem(tmp_path, texto, porque):
 
 
 def dos_temas(vt) -> list[str]:
-    """The lines of the themes in sight."""
+    """The lines of the themes in sight; the whole list, after them, has no
+    sign."""
     return [l for l in vt.linhas()[4:] if re.match(r"..\S \d+ ", l)]
 
 
@@ -108,7 +109,7 @@ def test_os_temas_cabem_todos_num_ecra(casa, lang, cor):  # noqa: F811
                     assert len(dos_temas(vt)) == 12, "\n".join(linhas)
                     assert [t.nome in linha for t, linha in zip(
                         ctx.temas(lista), dos_temas(vt))] == [True] * 12
-                    assert vt.onde(ctx.t("tema.a_meio")) and vt.rolou == 0
+                    assert vt.onde(ctx.t("crumb.lista")) and vt.rolou == 0
                     assert not vt.onde("n " + ctx.t("tecla.mais_texto"))
 
 
@@ -195,13 +196,13 @@ def test_as_marcas_dizem_se_sem_cor(abre_ctx):  # noqa: F811
     linhas = dos_temas(vt)
     assert [l[2] for l in linhas[:4]] == ["✔", "…", "→", "·"]
     assert linhas[2].split()[-2:] == ["1/5", "1/6"]
-    for marca in ("→ estás aqui", "✔ começo feito", "… a meio"):
+    for marca in ("→ a seguir", "✔ começo feito", "… a meio"):
         assert vt.onde(marca)
 
 
-def test_f_da_a_lista_completa(abre_ctx):  # noqa: F811
-    *_, vt = desenha(abre_ctx(), temas.Temas("shell", "Shell"), ["f"])
-    assert caminho(vt) == "ft42 › Lista"
+def test_a_lista_completa_vem_a_seguir_aos_temas(abre_ctx):  # noqa: F811
+    *_, vt = desenha(abre_ctx(), temas.Temas("shell", "Shell"), ["13"])
+    assert caminho(vt) == "ft42 › Lista completa"
     assert vt.onde("de 213 ") and vt.onde(
         "— Para começar · 1. Andar e mexer em ficheiros")
 
@@ -241,14 +242,6 @@ def test_acabar_um_abre_o_seguinte_do_mesmo_tema(abre_ctx):  # noqa: F811
     assert ids == [*tema_4.base[2:], *tema_4.base[:2], dela[0].base[0]]
     #: And in what goes deeper, the same.
     n = len(tema_4.base) + 1
-    ecra.page = None
-    vt = desenha(ctx, ecra)[0]
-    while not any(re.match(r"..\S 1 .*" + re.escape(
-            ctx.by_id[tema_4.fundo[0]].title), l) for l in vt.linhas()):
-        if n <= len(ecra.page.visible):
-            break
-        n -= len(ecra.page.visible)
-        ecra.page.next()
     assert seguintes(ctx, ecra.on_key(ctx, n), 3) == [*tema_4.fundo[:4]]
 
 
@@ -285,10 +278,7 @@ def test_todas_as_portas_ficam_no_tema(abre_ctx, porta):  # noqa: F811
             "lista": lambda: screens.Track("shell", "x"),
             "numero": lambda: screens.Track("shell", "x")}[porta]()
     if porta == "numero":
-        ecra._refresh(ctx)
-        while ultimo not in [e.id for e in ecra.page.visible]:
-            ecra.page.next()
-        tecla = 1 + [e.id for e in ecra.page.visible].index(ultimo)
+        tecla = 1 + ecra.numerados(ctx).index(ultimo)
     else:
         tecla = keys.Act.DEFAULT
     aberto = ecra.on_key(ctx, tecla).screen

@@ -171,10 +171,11 @@ def _abre_o_ecra(ctx: Context, canvas: Canvas, stack: nav.Stack,
     goes whole to the start of the body: what says what to do is never cut.
     """
     ecra, ecras = stack.current, stack.ecras
+    #: First of all: an exercise finds its number in it, and the band says it.
+    nomes = ecra.caminho(ctx, ecras[1:-1])
     faixa, prova, em_baixo = ecra.faixa(ctx), ctx.prova, []
     canvas.header(
-        ecra.caminho(ctx, ecras[1:-1]),
-        (ecra.conta(ctx),) if prova is None else relogio(prova),
+        nomes, (ecra.conta(ctx),) if prova is None else relogio(prova),
         prova is not None)
     mensagem, ctx.message = ctx.message, ""
     #: As it is read: line 3 is all in bold, and has no emphasis of its own.
@@ -408,11 +409,11 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         #  On an application screen, what does not fit in the height is cut, and
         #  the two page keys show the rest. The key bar comes after the cut, so
         #  it can show them when they are needed.
-        cortado, nota = False, ""
+        cortado, corpo = False, canvas.lines[topo:]
+        nota = canvas.nota_da_legenda(corpo)
         rolar: list[keys.Key] = []
         vistas: list[int] = []
         if ecra:
-            corpo = canvas.lines[topo:fim_do_corpo]
             barra = ctx.canvas()
             #: Both keys, with the longest labels: the real bar can only be
             #: shorter, and the height does not change while scrolling.
@@ -421,6 +422,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             if sid in selecao:
                 janela.mostra(sid, opcoes[selecao[sid]][1] - topo, cabem)
             fatia, cortado = janela.corta(sid, corpo, cabem)
+            nota = canvas.nota_da_legenda(fatia)
             canvas.lines[topo:fim_do_corpo] = _na_grelha(fatia, cabem)
             inicio, fim, total = janela.vista[sid]
             #: A list says which of its items are in sight; the lines of the

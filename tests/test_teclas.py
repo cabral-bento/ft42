@@ -83,8 +83,8 @@ def treino(ctx) -> dict:
         "before the exam": (screens.EcraRank("02"), ["2"]),
         "themes": (screens.Home(), ["2"]),
         "theme": (screens.Home(), ["2", "1"]),
-        "list": (screens.Home(), ["2", "f"]),
-        "list with nothing": (screens.Home(), ["2", "f", "f", "f"]),
+        "list": (screens.Home(), ["2", "13"]),
+        "list with nothing": (screens.Home(), ["2", "13", "f", "f"]),
         "command": (screens.Track("shell"), ["1"]),
         "file": (screens.Track("make", "make"), ["1"]),
         "above the level": (screens.Home(), [f"/{ACIMA}", "1"]),
@@ -349,7 +349,7 @@ def test_uma_tecla_antiga_diz_a_nova(abre, lang):
     for baixo, teclas, antiga, nova in (
             (screens.Home(), ["2"], "v", "b"),
             (screens.Home(), ["2"], "i", "m"),
-            (screens.Home(), ["2", "f"], "a", "p"),
+            (screens.Home(), ["2", "13"], "a", "p"),
             (screens.Track("shell"), ["1"], "p", "h")):
         tela = ve(ctx, baixo, [*teclas, antiga])[1][-1]
         fundo = lido(tela)

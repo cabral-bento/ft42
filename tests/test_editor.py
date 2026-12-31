@@ -127,7 +127,8 @@ def test_e_abre_o_ficheiro_certo_e_volta(casa, eid, alvo):
         assert s.vt.onde(e.title) and s.vt.onde(f"~/{alvo}")
         assert not no_fundo(s.vt) and "✘" not in s.vt.linhas()[2]
         s.linha("", limite=60)
-        assert s.vt.onde(f"✔ Certo: {exercicio.nome_curto(e)}")
+        dito, = (l for l in s.vt.linhas() if "✔ Certo: " in l)
+        assert dito.endswith(f" {e.title}")
         s.linha("q")
         assert s.fecha() == 0
 

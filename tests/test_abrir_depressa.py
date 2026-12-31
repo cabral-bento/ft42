@@ -98,7 +98,8 @@ with app.Context() as ctx:
     menu, = desenha(ctx, screens.Home())
 sys.settrace(None)
 assert saiu == 0
-assert menu.onde(f"/{ctx.total}"), menu.linhas()
+trilho = f"0/{len(ctx.track('shell'))} "
+assert menu.onde(trilho), menu.linhas()
 #: Not `getrusage`: that one still has the peak of the process that started us.
 with open("/proc/self/status") as estado:
     pico = int(re.search(r"VmHWM:\\s+(\\d+)", estado.read())[1]) / 1024

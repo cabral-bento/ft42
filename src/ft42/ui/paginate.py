@@ -139,14 +139,9 @@ class Page(Generic[T]):
         return True
 
     def pick(self, number: int) -> T | None:
-        """Translates a visible number into the matching item.
-
-        The numbers are **the page's**, 1 to 12, not the whole list's: asking
-        someone to type `47` when they see twelve lines is asking them to count.
-        """
-        if 1 <= number <= len(self.visible):
-            return self.visible[number - 1]
-        return None
+        """The item with this number, which is its place in the whole list:
+        the first of the second page is not another 1. Any page opens it."""
+        return self.items[number - 1] if 1 <= number <= self.total else None
 
     def focus(self, item: T) -> None:
         """Jumps to the page that contains this item."""

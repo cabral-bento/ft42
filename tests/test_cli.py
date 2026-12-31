@@ -339,7 +339,7 @@ def test_enter_no_inicio_abre_o_proximo_exercicio(db, capsys, monkeypatch):
     typing(monkeypatch, "")
     run(db)
     out = capsys.readouterr().out
-    assert "001 Onde estou?" in out, "o enter devia abrir o exercício 001"
+    assert "1 Onde estou?" in out, "o enter devia abrir o exercício 001"
 
 
 def test_voltar_regressa_ao_inicio(db, capsys, monkeypatch):
@@ -414,7 +414,7 @@ def test_resultado_da_procura_abre_o_exercicio(db, capsys, monkeypatch):
     typing(monkeypatch, "/", "Onde estou", "1")
     run(db)
     out = capsys.readouterr().out
-    assert "001 Onde estou?" in out
+    assert "1 Onde estou?" in out
 
 
 # ===========================================================================
@@ -603,7 +603,7 @@ def test_o_menu_nao_diz_que_os_projetos_faltam(db, capsys, monkeypatch):
 
 
 def test_lista_de_shell_pagina(db, capsys, monkeypatch):
-    typing(monkeypatch, menu(db, "shell"), "f")
+    typing(monkeypatch, menu(db, "shell"), "13")
     run(db)
     out = capsys.readouterr().out
     assert "página 1/" in out
@@ -611,13 +611,13 @@ def test_lista_de_shell_pagina(db, capsys, monkeypatch):
 
 
 def test_proxima_pagina(db, capsys, monkeypatch):
-    typing(monkeypatch, menu(db, "shell"), "f", "n")
+    typing(monkeypatch, menu(db, "shell"), "13", "n")
     run(db)
     assert "página 2/" in capsys.readouterr().out
 
 
 def test_filtro_roda(db, capsys, monkeypatch):
-    typing(monkeypatch, menu(db, "shell"), "f", "f")
+    typing(monkeypatch, menu(db, "shell"), "13", "f")
     run(db)
     out = capsys.readouterr().out
     assert "por fazer" in out
@@ -629,7 +629,7 @@ def test_um_exercicio_acima_do_nivel_abre_e_avisa(db, capsys, monkeypatch):
     There was a screen in front, and a screen in front is a door: whoever came
     in to do something else could not. The warning moved inside the exercise.
     """
-    typing(monkeypatch, menu(db, "shell"), "f", "n", "n", "1")
+    typing(monkeypatch, menu(db, "shell"), "13", "25")
     run(db)
     out = capsys.readouterr().out
     assert "aviso" in out
@@ -758,12 +758,12 @@ def test_conceito_mostra_o_caminho_de_estudo(db, capsys, monkeypatch):
     assert "antes deste" in out.lower() or "CAMINHO DE ESTUDO" in out
 
 
-def test_progress_desenha_a_escada(db, capsys, monkeypatch):
+def test_progress_conta_cada_trilho(db, capsys, monkeypatch):
     typing(monkeypatch)
     run(db, "progress")
     out = capsys.readouterr().out
-    assert "ESCADA DE CONCEITOS" in out
-    assert "perito" in out
+    assert "TRILHO" in out
+    assert re.search(r"5   Exames +0/\d+\n", out)
 
 
 # ===========================================================================
@@ -864,7 +864,7 @@ def test_exame_no_menu_corrige_o_ficheiro_do_editor(db, capsys, monkeypatch):
     typing(monkeypatch, "")
     run(db, "shell", "exame/020-ft_strlen")
     out = capsys.readouterr().out
-    assert "✔ Certo: 020 ft_strlen" in out
+    assert re.search(r"✔ Certo: \d+ ft_strlen", out)
 
 
 def test_exame_no_menu_prepara_a_pasta_e_diz_onde_escrever(
@@ -1681,8 +1681,8 @@ def test_acertar_abre_o_exercicio_seguinte(db, capsys, monkeypatch):
     run(db, "shell", "1")
     out = capsys.readouterr().out
     assert "✔ Certo: " in out
-    #: And the next screen is 002, with its statement.
-    assert "002 O que está aqui dentro?" in out
+    #: And the next screen is 2, with its statement.
+    assert "2 O que está aqui dentro?" in out
     assert "lista o conteúdo da pasta" in out
 
 
@@ -1712,7 +1712,7 @@ def test_o_avanco_nao_empilha_ecras(db, capsys, monkeypatch):
         passo = nav.replace(exercicio.Exercise(ctx.track("shell")[1]))
         stack.apply(passo)
         assert stack.depth == fundo, "o replace não pode crescer a pilha"
-        assert stack.current.crumb.startswith("002")
+        assert stack.current.crumb == ctx.track("shell")[1].title
         stack.pop()
         assert stack.current.crumb == "Shell"
 

@@ -201,6 +201,11 @@ class Base:
     def extra_keys(self) -> tuple[keys.Key, ...]:
         return ()
 
+    def numerados(self, ctx) -> list[str]:
+        """The ids of the exercises listed here, in the order of their
+        numbers: the first is 1. Another thing in the list is an empty one."""
+        return []
+
     def paginated(self) -> bool:
         return False
 

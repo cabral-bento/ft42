@@ -9,7 +9,7 @@ from .biblioteca import LibraryPage
 from .exercicio import abre
 from .keys import Act
 from .paginate import Page
-from .screen import Canvas, Faixa
+from .screen import Canvas, Faixa, Linha, andamento, truncate
 
 
 class Percurso(nav.Base):
@@ -39,13 +39,7 @@ class Percurso(nav.Base):
         linhas = []
         for milestone, projetos in ctx.milestones().items():
             for projeto in projetos:
-                plano = ctx.caminho(projeto)
-                feitos = plano.resolvidos(ctx.progress)
-                total = plano.total_exercicios
                 partes = [projeto.lingua or "—", f"v{projeto.versao}"]
-                if total:
-                    partes.append(f"{feitos}/{total} "
-                                  f"{ctx.t('percurso.exercicios')}")
                 if projeto.contrato:
                     partes.append(ctx.t("percurso.avaliavel"))
                 linhas.append((milestone, projeto, projeto.etiqueta,
@@ -72,27 +66,21 @@ class Percurso(nav.Base):
         rows = []
         atual = None
         for numero, (milestone, projeto, titulo, detalhe) in enumerate(
-                self.page.visible, 1):
+                self.page.visible, self.page.start + 1):
             if milestone != atual:
                 atual = milestone
-                rows.append(("", "", ctx.palette.grey(
-                    f"— {ctx.t('percurso.milestone')} {milestone:02d}")))
+                rows.append(
+                    f"— {ctx.t('percurso.milestone')} {milestone:02d}")
             plano = ctx.caminho(projeto)
             total = plano.total_exercicios
             feitos = plano.resolvidos(ctx.progress)
-            if total and feitos >= total:
-                marca = ctx.palette.green(ctx.tema.marca_feito)
-            elif feitos:
-                marca = ctx.palette.amber(ctx.tema.marca_tentado)
-            else:
-                marca = ctx.palette.grey(ctx.tema.marca_por_fazer)
-            rows.append((marca, str(numero), f"{titulo}  "
-                         + ctx.palette.grey(detalhe)))
-        canvas.rows(rows)
-        canvas.blank()
-        canvas.segments([ctx.t("percurso.legenda.feito"),
-                         ctx.t("percurso.legenda.comecado"),
-                         ctx.t("percurso.legenda.avaliavel")])
+            rows.append(Linha(
+                numero, titulo, (f"{feitos}/{total}" if total else "—",),
+                detalhe, andamento(feitos, total)))
+        canvas.lista(rows, legenda={"tentado": ctx.t("tema.a_meio"),
+                                    "—": ctx.t("percurso.sem_material")})
+        canvas.blank().raw(" " + ctx.palette.grey(truncate(
+            ctx.t("percurso.avaliavel_quer_dizer"), canvas.width - 1)))
 
     def _escolhido(self, numero: int):
         linha = self.page.pick(numero)
@@ -103,7 +91,7 @@ class Percurso(nav.Base):
         if isinstance(action, int):
             projeto = self._escolhido(action)
             if projeto is None:
-                return nav.stay(ctx.t("msg.numero_pagina"))
+                return nav.stay(ctx.t("lingua.fora"))
             return nav.push(ProjetoCaminho(projeto))
         if action is keys.Act.DEFAULT:
             onde = ctx.onde_estou()
@@ -168,34 +156,24 @@ class ProjetoCaminho(nav.Base):
             canvas.blank()
             canvas.text(ctx.t("percurso.subject_exercicios",
                               quantos=projeto.exercicios), indent="  ")
-        if plano.etapas:
-            canvas.blank()
-            canvas.label(ctx.t("percurso.pressupoe"))
         rows = []
         for numero, etapa in enumerate(plano.etapas, 1):
             feitos = sum(1 for i in etapa.exercicios
                          if ctx.progress.stats(i).solved)
             total = len(etapa.exercicios)
-            if total and feitos >= total:
-                marca = ctx.palette.green(ctx.tema.marca_feito)
-            elif feitos:
-                marca = ctx.palette.amber(ctx.tema.marca_tentado)
-            else:
-                marca = ctx.palette.grey(ctx.tema.marca_por_fazer)
-            detalhe = []
-            if etapa.pagina:
-                detalhe.append(ctx.t("percurso.pagina"))
-            if total:
-                detalhe.append(f"{feitos}/{total}")
-            if not detalhe:
-                detalhe.append(ctx.t("percurso.sem_material"))
-            rows.append((marca, str(numero), f"{etapa.nome}  "
-                         + ctx.palette.grey(" · ".join(detalhe))))
             antigos = sum(map(ranks.antigo, etapa.exercicios))
-            if antigos:
-                rows.append((" ", "", ctx.palette.grey(
-                    ctx.t("rank.antigos", quantos=antigos))))
-        canvas.rows(rows)
+            rows.append(Linha(
+                numero, etapa.nome, (f"{feitos}/{total}" if total else "—",),
+                ctx.t("percurso.pagina") if etapa.pagina else ""
+                if total else ctx.t("percurso.sem_material"),
+                andamento(feitos, total),
+                ctx.palette.grey(ctx.t("rank.antigos", quantos=antigos))
+                if antigos else ""))
+        if rows:
+            canvas.blank().lista(
+                rows, ctx.t("percurso.pressupoe"),
+                (ctx.t("tema.feitos").capitalize(),),
+                legenda={"tentado": ctx.t("tema.a_meio")})
         if plano.desconhecidos:
             canvas.blank()
             canvas.text(L("Conceitos citados que a escada não conhece: ",
@@ -220,7 +198,7 @@ class ProjetoCaminho(nav.Base):
         plano = ctx.caminho(self.projeto)
         if isinstance(action, int):
             if not 1 <= action <= len(plano.etapas):
-                return nav.stay(ctx.t("msg.numero_pagina"))
+                return nav.stay(ctx.t("lingua.fora"))
             etapa = plano.etapas[action - 1]
             if etapa.pagina:
                 return nav.push(LibraryPage(etapa.conceito))

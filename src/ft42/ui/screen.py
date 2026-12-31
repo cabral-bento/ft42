@@ -6,6 +6,7 @@ widths or colours. The subtle part is the width: `len()` lies.
 
 from __future__ import annotations
 
+import itertools
 import os
 import re
 import shlex
@@ -15,12 +16,15 @@ import textwrap
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 from ..core.idioma import L
 from .tema import SIMPLES, Tema, codigos, quantas_cores
 
 MIN_WIDTH = 40
 MAX_WIDTH = 78
+#: What comes before a name in a list: the sign and the number.
+MARGEM = 8
 
 
 # ---------------------------------------------------------------------------
@@ -112,19 +116,28 @@ def torna_visivel(texto: str) -> str:
 
 
 def truncate(text: str, limit: int, ellipsis: str = "…") -> str:
-    """Cuts the text to `limit` columns, measuring for real."""
+    """Cuts the text to `limit` columns, measuring for real.
+
+    A colour code takes no column and stays whole, also after the cut: what was
+    turned on is turned off.
+    """
     if display_width(text) <= limit:
         return text
     room = limit - display_width(ellipsis)
     out: list[str] = []
-    used = 0
-    for char in text:
-        width = char_width(char)
-        if used + width > room:
-            break
-        out.append(char)
-        used += width
-    return "".join(out) + ellipsis
+    cut = False
+    for parte in re.split(r"(\x1b[^m]*m)", text):
+        if parte.startswith("\x1b"):
+            out.append(parte)
+            continue
+        for char in "" if cut else parte:
+            room -= char_width(char)
+            if room < 0:
+                cut = True
+                out.append(ellipsis)
+                break
+            out.append(char)
+    return "".join(out)
 
 
 def pad(text: str, width: int, align: str = "left") -> str:
@@ -548,6 +561,50 @@ SINAIS = {
 }
 
 
+#: What the sign of a line says: the role of its colour, and the drawing.
+_MARCAS = {
+    "seguir": ("realce", lambda tema: "→"),
+    "feito": ("certo", lambda tema: tema.marca_feito),
+    "tentado": ("aviso", lambda tema: tema.marca_tentado),
+    "por_fazer": ("detalhe", lambda tema: tema.marca_por_fazer),
+}
+
+
+def _legenda(sinal: str) -> str:
+    return {"seguir": L("a seguir", "next", "ensuite"),
+            "feito": L("feito", "done", "fait"),
+            "tentado": L("tentado", "tried", "essayé"),
+            "por_fazer": L("por fazer", "to do", "à faire")}[sinal]
+
+
+def marca(palette: Palette, tema: Tema, sinal: str) -> str:
+    papel, desenho = _MARCAS[sinal]
+    return palette._papel(papel, desenho(tema))
+
+
+def andamento(feitos: int, total: int) -> str:
+    """The sign of something that has several parts to do."""
+    return ("feito" if 0 < total <= feitos else
+            "tentado" if feitos else "por_fazer")
+
+
+class Linha(NamedTuple):
+    """A line of a list. Each list of ft42 is made of these."""
+
+    numero: int | str
+    """What is typed to open it; empty when it does not open."""
+    nome: str
+    contas: tuple[str, ...] = ()
+    """Short, and never cut: `3/12`."""
+    detalhe: str = ""
+    """What helps to choose. Beside the counts it is left out when it does not
+    fit; with none, it goes on the line below."""
+    sinal: str = ""
+    """A key of `_MARCAS`, or an icon."""
+    nota: str = ""
+    """A warning, on a line of its own under the name."""
+
+
 class Canvas:
     """Accumulates a screen's lines and draws it at once.
 
@@ -569,8 +626,10 @@ class Canvas:
         self.lines: list[str] = []
         self.selecionaveis: list[tuple[str, int]] = []
         """The list lines that can be chosen with the arrows: the key that opens
-        them (the number) and the line's index. `rows` and `options` register
-        them by themselves, so any numbered list gains a cursor with nothing more."""
+        them (the number) and the line's index. `lista` registers them by
+        itself, so any numbered list gains a cursor with nothing more."""
+        self.legenda: dict[str, str] = {}
+        """What each sign drawn by a list means, for the rule at the bottom."""
 
     # -- blocks ------------------------------------------------------------
 
@@ -873,101 +932,120 @@ class Canvas:
             self.lines.append(" " + "  ".join(current))
         return self
 
-    def rows(self, items: list[tuple[str, str, str]]) -> "Canvas":
-        """A three-column list: mark, key, description.
+    def nota_da_legenda(self, corpo: list[str]) -> str:
+        """The signs that are in `corpo`, for the rule under it."""
+        linhas = [re.sub(r"\x1b[^m]*m", "", linha) for linha in corpo]
+        nota = ""
+        for sinal, quer_dizer in self.legenda.items():
+            junto = f"{nota}{'   ' * bool(nota)}{sinal} {quer_dizer}"
+            if display_width(junto) <= self.width - 5 and any(
+                    linha[2:3] == sinal or linha.endswith(f" {sinal}")
+                    for linha in linhas):
+                nota = junto
+        return nota
 
-        The margin is counted from the line's real template —
-        `"  " + marca + " " + chave + "  "` — and not estimated. The first
-        version subtracted 4 instead of 5 and overran by one column in narrow
-        terminals, which broke the frame. A test at 40 and 50 columns caught it.
+    def _colunas(self, itens: list[Linha], titulo: str,
+                 cabecas: tuple[str, ...], ate: int) -> tuple[list[int], int]:
+        """Where each count ends, and the most columns a name may take.
+
+        The names come first: a column of counts is dropped before a name is
+        cut, but the last one stays.
         """
-        key_width = max((display_width(k) for _, k, _ in items), default=0)
-        for mark, key, label in items:
-            prefix = f"  {mark} {pad(key, key_width)}  "
-            room = self.width - display_width(prefix)
-            if key:
-                self.selecionaveis.append((key, len(self.lines)))
-            self.lines.append(prefix + truncate(label, max(room, 8)))
+        nomes = max((display_width(i.nome) for i in itens), default=0)
+        contas = [max(map(display_width, coluna)) for coluna in itertools
+                  .zip_longest(*(i.contas for i in itens), fillvalue="")]
+        if not contas:
+            return [], self.width - MARGEM
+        heads = [*map(display_width, cabecas), *[0] * len(contas)]
+
+        def fins(ate: int, vao: int) -> list[int]:
+            fim = max(ate, MARGEM + nomes + vao + contas[0],
+                      1 + display_width(titulo) + vao + heads[0])
+            return list(itertools.accumulate(
+                (vao + max(c, h) for c, h in zip(
+                    contas[1:], heads[1:])), initial=fim))
+
+        for tentativa in (ate, 3), (0, 3), (0, 2):
+            onde = fins(*tentativa)
+            if onde[-1] <= self.width:
+                return onde, nomes
+        return [self.width], self.width - contas[0] - 2 - MARGEM
+
+    def lista(self, linhas: list[Linha | str], titulo: str = "",
+              cabecas: tuple[str, ...] = (), ate: int = 0,
+              legenda: dict[str, str] | None = None) -> "Canvas":
+        """The only function that draws a list: sign on column 3, number on 5,
+        name on 9, counts aligned on the right, each under its `cabecas`.
+
+        A `str` among the lines is a heading, or an empty line. `ate` is the
+        column where the first count ends, when there is room: lists that are
+        seen one after the other keep it in the same place. `legenda` says what
+        a sign means here, where it is not what it usually means.
+        """
+        itens = [i for i in linhas if not isinstance(i, str)]
+        fins, nomes = self._colunas(itens, titulo, cabecas, ate)
+        cor = self.palette
+        if titulo:
+            cabeca = " " + titulo.upper()
+            if fins and cabecas:
+                cabeca = truncate(
+                    cabeca, fins[0] - display_width(cabecas[0]) - 2)
+            for texto, fim in zip(cabecas, fins):
+                cabeca = pad(cabeca, fim - display_width(texto)) + texto
+            self.lines.append(cor.grey(truncate(cabeca, self.width)))
+        detalhes = max((display_width(i.detalhe) for i in itens), default=0)
+        onde = 3 + (fins[-1] if fins else MARGEM + max(
+            (display_width(i.nome) for i in itens), default=0))
+        #: Below this the detail cannot be read on the same line.
+        ao_lado = self.width - onde >= min(18, detalhes)
+        ditas = legenda or {}
+        for sinal, (_, desenho) in _MARCAS.items():
+            if any(i.sinal == sinal for i in itens):
+                self.legenda[desenho(self.tema)] = ditas.get(sinal) \
+                    or _legenda(sinal)
+        for item in linhas:
+            if isinstance(item, str):
+                self.lines.append(item and cor.grey(
+                    " " + truncate(item, self.width - 1)))
+                continue
+            sinal = item.sinal
+            if sinal in _MARCAS:
+                sinal = marca(cor, self.tema, sinal)
+            numero = str(item.numero)
+            if numero:
+                self.selecionaveis.append((numero, len(self.lines)))
+            linha = (pad(sinal, 3, "right") + " " + pad(cor.bold(numero), 3)
+                     + " " + truncate(item.nome, nomes if item.contas
+                                      else self.width - MARGEM))
+            for conta, fim in zip(item.contas, fins):
+                linha = pad(linha, fim - display_width(conta)) + conta
+            if item.detalhe and ao_lado:
+                linha = pad(linha, onde) + cor.grey(
+                    truncate(item.detalhe, self.width - onde))
+            self.lines.append(linha.rstrip(" "))
+            em_baixo = reflow(item.detalhe, self.width, " " * MARGEM) \
+                if item.detalhe and not (ao_lado or fins) else []
+            self.lines += [" " * MARGEM + cor.grey(truncate(
+                parte.strip(), self.width - MARGEM)) for parte in em_baixo]
+            if item.nota:
+                self.lines.append(" " * MARGEM + truncate(
+                    item.nota, self.width - MARGEM))
+        if "—" in ditas and any("—" in i.contas for i in itens):
+            self.legenda["—"] = ditas["—"]
         return self
 
     def destaca(self, indice: int) -> None:
         """Marks the `indice` line of the selectable ones with the arrow cursor.
 
-        The lists all start with a two-space margin; the cursor takes it, so
+        The first column of every list is empty; the cursor takes it, so
         nothing moves when it passes.
         """
         if not 0 <= indice < len(self.selecionaveis):
             return
         _, n = self.selecionaveis[indice]
         linha = self.lines[n]
-        cursor = self.palette.cyan(self.palette.bold(self.tema.seta)) + " "
-        self.lines[n] = cursor + (linha[2:] if linha.startswith("  ")
-                                  else linha)
-
-    def options(
-        self, items: list[tuple[str, str, str, str, bool]]
-    ) -> "Canvas":
-        """A numbered menu: mark, number, title and detail.
-
-        The titles sit in an aligned column, and the detail in the next one —
-        but only while the detail has room to be read. In a narrow terminal,
-        aligning to the longest title's width would reduce the detail to three
-        letters and an «…», so there it drops to the line below, indented. The
-        menu is the first thing read in the tool.
-
-        The detail is plain text: the emphasis is not rendered here on purpose,
-        because the detail is all dimmed and an amber `code` inside a dimmed
-        line argues with it.
-        """
-        key_width = max((display_width(k) for _, k, _, _, _ in items), default=0)
-        prefixos = {}
-        for mark, key, _, _, _ in items:
-            prefixos[key] = f"  {mark} {pad(key, key_width)}  "
-        margem = max((display_width(v) for v in prefixos.values()), default=0)
-        titulo_width = max((display_width(t) for _, _, t, _, _ in items),
-                           default=0)
-        #: Below this the detail no longer fits legibly on the same line.
-        espaco = self.width - margem - titulo_width - 2
-        lado_a_lado = espaco >= 18
-
-        #: Cut **before** colouring: `truncate` counts characters and an ANSI
-        #: escape code takes no columns on screen, so cutting already-coloured
-        #: text overcounts and can split the sequence in half — which leaves a
-        #: `[1m` in view.
-        def estilo(texto: str, apagado: bool) -> str:
-            return (self.palette.grey(texto) if apagado
-                    else self.palette.bold(texto))
-
-        for mark, key, title, detail, dim in items:
-            prefixo = prefixos[key]
-            if key:
-                self.selecionaveis.append((key, len(self.lines)))
-            if not detail:
-                self.lines.append(
-                    prefixo + estilo(truncate(title, self.width - margem), dim))
-                continue
-            if lado_a_lado:
-                self.lines.append(
-                    prefixo
-                    + pad(estilo(truncate(title, titulo_width), dim),
-                          titulo_width)
-                    + "  " + self.palette.grey(truncate(detail, espaco))
-                )
-                continue
-            self.lines.append(
-                prefixo + estilo(truncate(title, self.width - margem), dim))
-            recuo = " " * margem
-            for linha in reflow(detail, self.width, recuo):
-                self.lines.append(
-                    recuo
-                    + self.palette.grey(
-                        truncate(linha.lstrip(), self.width - margem))
-                )
-        return self
-
-    def bar(self, done: int, total: int, cells: int = 12) -> str:
-        filled = int(round(cells * done / total)) if total else 0
-        return self.palette.green("█" * filled) + self.palette.grey("░" * (cells - filled))
+        self.lines[n] = self.palette.cyan(
+            self.palette.bold(self.tema.seta)) + linha[1:]
 
     def segments(self, parts: list[str], gap: str = "   ") -> "Canvas":
         """Status segments on one line, dropping what does not fit.
@@ -994,26 +1072,6 @@ class Canvas:
             else truncate(linha, self.width)
             for linha in self.lines
         ]
-        return self
-
-    def meter(self, tag: str, label: str, done: int, total: int) -> "Canvas":
-        """A meter line: tag, label, bar and count.
-
-        The label and the bar **shrink with the width**. The first version had
-        an `ljust(18)` and a fixed 12-cell bar, which gave 41 columns and
-        overflowed in any 40-column terminal — and the whole six-level block
-        overflowed at once.
-        """
-        contagem = f"{done}/{total}"
-        #: `  N ` + label + ` ` + bar + ` ` + count
-        espaco = self.width - 4 - 2 - display_width(contagem)
-        barra = max(6, min(12, espaco // 2))
-        rotulo_w = max(6, espaco - barra)
-        rotulo = truncate(label, rotulo_w).ljust(rotulo_w)
-        self.lines.append(
-            f"  {tag} {self.palette.grey(rotulo)}"
-            f" {self.bar(done, total, barra)} {contagem}"
-        )
         return self
 
     # -- output ------------------------------------------------------------

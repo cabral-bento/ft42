@@ -104,6 +104,6 @@ def test_em_memoria_ve_se_o_mesmo_que_no_terminal(tmp_path, lingua):
 
     assert [vt.linhas() for vt in memoria] == [vt.linhas() for vt in terminal]
     assert [vt.rolou for vt in memoria] == [0, 0]
-    assert memoria[0].onde("• 9 ")
+    assert memoria[0].onde("    9   ")
     assert memoria[0].linhas() != memoria[1].linhas()
     assert os.listdir(tmp_path / ".ft42"), "a home do teste não foi usada"

@@ -73,8 +73,8 @@ def test_os_14_dizem_que_sao_antigos_em_todo_o_lado(abre_ctx, capsys, lang):
     for e in velhos:
         for linhas in (de_todos, dos_ranks):
             assert da_lista(linhas, e.title).endswith(marca)
-        assert da_lista(tudo(ctx, screens.Search(e.id)), e.title) \
-            .endswith(marca)
+        assert f"{e.title}  {marca}  " in da_lista(
+            tudo(ctx, screens.Search(e.id)), e.title)
         aberto, = desenha(ctx, exercicio.abre(ctx, e))
         assert aberto.onde(marca)
         for conceito in e.teaches:
@@ -241,7 +241,7 @@ def test_uma_sessao_do_rank_06_continua(abre_ctx, drill, casa, monkeypatch):
 #  The screens: `Exames`, and the one of each rank
 # ===========================================================================
 
-OPCAO = re.compile(r"  • (\d+) +(.+)")
+OPCAO = re.compile(r"    (\d+) +(.+)")
 
 
 def opcoes(vt) -> dict[str, str]:
@@ -263,12 +263,12 @@ def responde(ctx, eid: str) -> None:
 
 
 def aberto(vt) -> str:
-    """The exercise on the screen, by the breadcrumbs: `136 A primeira…`."""
+    """The exercise on the screen, by the breadcrumbs: `1 A primeira…`."""
     return caminho_de(vt).split(" › ")[-1]
 
 
 def titulo(ctx, eid: str) -> str:
-    return exercicio.nome_curto(ctx.by_id[eid])
+    return f"{ctx.a_volta_de(eid).index(eid) + 1} {ctx.by_id[eid].title}"
 
 
 @COMO
@@ -306,7 +306,7 @@ def test_a_lista_do_rank_02_tem_55(abre_ctx):
     assert "55" in opcoes(do_rank)[ver]
     linhas = set()
     for vt in desenha(ctx, screens.Home(), ["6", "2", ver, *["n"] * 12])[3:]:
-        assert caminho_de(vt).endswith("› Rank 02 › Lista")
+        assert caminho_de(vt).endswith("› Rank 02 › Lista completa")
         linhas |= {m.group(1) for l in vt.linhas()
                    if (m := re.fullmatch(r" +\S \d+ +(\w+)", l))}
     assert linhas == {e.title for e in ctx.track("exame") if e.id[6:8] == "02"}

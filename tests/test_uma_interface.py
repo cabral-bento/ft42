@@ -160,7 +160,7 @@ def test_as_palavras_do_examshell(abre_ctx):  # noqa: F811
     assert "ends an exam" in texto(acaba)
     assert "To grade: enter" in texto(letra)
     assert "✘" in texto(errou)
-    assert "✔ Correct: 020 first_word" in texto(passa)
+    assert "✔ Correct: first_word" in texto(passa)
     assert "You skipped" in texto(saltou)
     assert ctx.progress.stats("exame/020-first_word").attempts == 2
     assert actual(ctx) == respostas.em_subject(ctx.pasta)[0]

@@ -64,7 +64,7 @@ def _corre(monkeypatch, ctx, teclas, raiz=None, **como):
 #: One way to each kind of screen, from the menu.
 CAMINHOS = [
     [], ["?"], ["1"], ["1", "1"], ["1", "1", "t"], ["1", "1", "1"], ["2"],
-    ["2", "1"], ["2", "f"], ["2", "1", "l"], ["2", "1", "1"],
+    ["2", "1"], ["2", "13"], ["2", "1", "l"], ["2", "1", "1"],
     ["2", "1", "1", "l"], ["2", "1", "1", "h"], ["2", "1", "1", "ls"],
     ["2", "1", "1", "pwd"], ["2", "1", "1", "?"], ["3", "1", "1"],
     ["5", "1", "1"], ["6"], ["6", "2"], ["6", "3"], ["6", "6"],
@@ -105,8 +105,8 @@ def test_a_conta_do_topo_e_a_verdadeira(ctx):
                                 ["5", "1", "1", passa, "", "b", "b", "b"])
     total = len(ctx.track("python"))
     seguinte, tema, trilho, menu = vistos[-4:]
-    assert _faixa(seguinte)[0] == "✔ Certo: 001 Imprimir uma linha"
-    assert "002 Ler da entrada e devolver" in seguinte.linhas()[0]
+    assert _faixa(seguinte)[0] == "✔ Certo: 1 Imprimir uma linha"
+    assert "2 Ler da entrada e devolver" in seguinte.linhas()[0]
     do_tema = len(ctx.temas("python")[0].ids)
     assert seguinte.linhas()[0].endswith(f" 1/{do_tema}")
     assert tema.linhas()[0].endswith(f" 1/{do_tema} feitos")
@@ -215,7 +215,7 @@ def test_k_nao_faz_nada_e_o_que_foi_declarado_fica(ctx):
 
 
 def test_nenhuma_seta_para_cima_nas_listas(ctx):
-    for teclas in (["2", "1"], ["4", "1"], ["2", "f"], ["/ponteiros"]):
+    for teclas in (["2", "1"], ["4", "1"], ["2", "13"], ["/ponteiros"]):
         vt = terminal24.desenha(ctx, screens.Home(), teclas)[-1]
         corpo = "\n".join(vt.linhas()[4:19])
         assert "↑" not in corpo and "trancado" not in corpo, teclas
@@ -246,7 +246,7 @@ def test_os_estados_de_um_comando(ctx):
                                 "y  ver a solução     outra tecla  não"]
     assert pergunta.onde(_faixa(erro)[0]) == 6
     assert _faixa(depois)[0].startswith("✘ ")
-    assert _faixa(certo)[0] == "✔ Certo: 001 Onde estou?"
+    assert _faixa(certo)[0] == "✔ Certo: 1 Onde estou?"
 
 
 def test_um_exercicio_ja_feito_di_lo(ctx):

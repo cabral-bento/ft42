@@ -22,7 +22,7 @@ SEM_EXERCICIOS = {"terminal", "caminhos", "header", "python-ambiente"}
 
 
 def da_lista(vt) -> list[str]:
-    return [l for l in vt.linhas()[4:] if re.match(r"..\S \d+ ", l)]
+    return [l for l in vt.linhas()[4:] if re.match(r"[ ›>▸] \S? +\d+ ", l)]
 
 
 def lido(vt) -> str:
@@ -114,7 +114,7 @@ def test_num_terminal_pequeno_chega_se_a_todos(
             #: As with the themes: with both, ft42 writes the screen whole.
             assert vt.rolou == 0 or (cols, rows) == (40, 12)
             assert vt.onde(ctx.t("tecla.voltar")) and vt.onde("  >")
-            numeros |= {l.split()[1] for l in da_lista(vt)}
+            numeros |= {l[4:7].strip() for l in da_lista(vt)}
         if (cols, rows) != (40, 12):
             assert numeros == {str(n) for n in range(1, quantos + 1)}
 
@@ -140,7 +140,7 @@ def test_o_que_ja_se_sabe_tem_marca(abre_ctx):  # noqa: F811
     pipes = ctx.library.assuntos[1]
     ctx.learner.declare(*pipes.paginas, with_prerequisites=False)
     vt, dentro = desenha(ctx, biblioteca.LibraryIndex(), ["2"])
-    assert [l[2] for l in da_lista(vt)] == list("·✔·········")
+    assert [l[2] for l in da_lista(vt)] == list(" ✔         ")
     assert {l[2] for l in da_lista(dentro)} == {"✔"}
 
 
@@ -156,15 +156,14 @@ def test_a_conta_e_a_dos_resolvidos(abre_ctx):  # noqa: F811
     assert linha.endswith(f" 1/{len(ids)}")
 
 
-def test_a_conta_sai_antes_de_cortar_um_nome(abre_ctx):  # noqa: F811
+def test_a_40_colunas_a_conta_fica_inteira(abre_ctx):  # noqa: F811
     ctx = abre_ctx()
     vt, dentro = desenha(ctx, biblioteca.LibraryIndex(), ["1"], cols=40, rows=60)
     a = ctx.library.assuntos[0]
     for cid, linha in zip(a.paginas, da_lista(dentro)):
-        #: Cut only when the name alone does not fit.
-        assert ctx.page_for(cid).title in linha or len(linha) >= 39
-    assert "sem exercícios" not in lido(dentro)
-    assert not re.search(r"\d/\d", " ".join(da_lista(dentro)))
+        #: Cut only when the name does not fit beside the count.
+        assert ctx.page_for(cid).title in linha or len(linha) == 40
+        assert re.search(r"  (\d+/\d+|—)$", linha)
     assert all(x.nome in l for x, l in zip(
         ctx.library.assuntos, da_lista(vt)))
 

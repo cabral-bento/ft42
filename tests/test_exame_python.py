@@ -117,7 +117,7 @@ def test_o_menu_do_rank_e_a_frase(abre, lang):
     assert ctx.com_exame == {"02", "03"}
     vt = desenha(ctx, screens.EcraRank("03"))[0]
     assert vt.rolou == 0 and any(map(vt.onde, ESTIMATIVA))
-    opcoes = [m[1] for m in (re.match(r"  • \d  (.*)", linha)
+    opcoes = [m[1] for m in (re.match(r"    \d   (.*)", linha)
                              for linha in vt.linhas()) if m]
     assert len(opcoes) == 4
     for opcao, (palavra, quanto) in zip(opcoes, (

@@ -297,10 +297,10 @@ def no_ecra(eid: str, estado: str, lang: str, exame: bool) -> str:
         return SEM_CC_NO_ECRA[lang]
     elif estado.startswith("right"):
         #: The next one, already open.
-        nome = {UM: "fizzbuzz", VARIOS: "first_word"}[eid]
-        vem = "union" if exame else "020"
+        numero, nome = {UM: (2, "fizzbuzz"), VARIOS: (1, "first_word")}[eid]
+        vem = "union" if exame else str(numero + 1)
         return CERTO[lang].replace("VEM", vem).replace(
-            "NOME_CURTO", nome if exame else f"020 {nome}")
+            "NOME_CURTO", nome if exame else f"{numero} {nome}")
     else:
         por_baixo = {"a folder": UMA_PASTA, "no room": SEM_LUGAR}.get(
             estado, NO_ECRA[eid].get(estado))[lang]
