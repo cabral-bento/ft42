@@ -575,12 +575,12 @@ o padrão: em muitas ferramentas de Unix, o `-C` é «trabalha ali».
 [[exercise.case]]
 name = "extrai para destino"
 setup = """mkdir -p projeto destino && printf 'a\\n' > projeto/a.txt && touch -t 200001010000 projeto/a.txt projeto && tar -cf copia.tar projeto && rm -rf projeto"""
-compare = ["stdout", "status", "tree"]
+compare = ["stdout", "tree"]
 
 [[exercise.case]]
 name = "outro arquivo"
 setup = """mkdir -p projeto destino && printf 'b\\n' > projeto/b.txt && printf 'c\\n' > projeto/c.txt && touch -t 200001010000 projeto/b.txt projeto/c.txt projeto && tar -cf copia.tar projeto && rm -rf projeto"""
-compare = ["stdout", "status", "tree"]
+compare = ["stdout", "tree"]
 
 [[exercise]]
 id = "shell/127"

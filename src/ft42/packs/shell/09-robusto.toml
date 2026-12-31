@@ -721,12 +721,12 @@ E para limitar quantos correm ao mesmo tempo, `xargs -P4`.
 """
 [[exercise.case]]
 name = "uma pasta vazia"
-compare = ["stdout", "status", "tree"]
+compare = ["stdout", "tree"]
 
 [[exercise.case]]
 name = "uma pasta com um ficheiro"
 setup = "touch antigo"
-compare = ["stdout", "status", "tree"]
+compare = ["stdout", "tree"]
 
 [[exercise]]
 id = "shell/192"

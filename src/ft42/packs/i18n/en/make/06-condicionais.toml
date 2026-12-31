@@ -479,7 +479,7 @@ The folder has a subfolder `lib` with a Makefile that prints the value of
 **Write the main Makefile that sets `VINDA = de cima`, exports it, and calls the
 subfolder's make** with `$(MAKE) -C lib`.
 
-The output includes `de cima`.
+The output is `de cima`.
 
 Only the output counts: silence the commands with `@`.'''
 hints = ['''`export VINDA` puts the variable in the sub-makes' environment.''', '''`$(MAKE) -C lib` runs make in the subfolder.''', '''`--no-print-directory` silences the "Entering directory" lines.''']

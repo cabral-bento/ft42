@@ -45,12 +45,12 @@ A regra é mecânica: `"$var"`, sempre.
 [[exercise.case]]
 name = "`o meu ficheiro`"
 args = ["o meu ficheiro"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise.case]]
 name = "dois espaços seguidos"
 args = ["outro  ficheiro"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise]]
 id = "shell/142"
@@ -85,12 +85,12 @@ queres expandir — um padrão de `sed`, um programa de `awk`, uma senha com `$`
 [[exercise.case]]
 name = "com `ana`"
 args = ["ana"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise.case]]
 name = "com `rui`"
 args = ["rui"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise]]
 id = "shell/143"
@@ -722,12 +722,12 @@ comando.
 [[exercise.case]]
 name = "`ana` e `bo`"
 args = ["ana", "bo"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise.case]]
 name = "`rui` e `eva`"
 args = ["rui", "eva"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise]]
 id = "shell/159"
@@ -1225,12 +1225,12 @@ razão para a usar hoje.
 [[exercise.case]]
 name = "com `7` e `2`"
 args = ["7", "2"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise.case]]
 name = "com `20` e `6`"
 args = ["20", "6"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise]]
 id = "shell/171"

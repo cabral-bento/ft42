@@ -915,7 +915,7 @@ de `$(VINDA)`.
 **Escreve o Makefile principal que defina `VINDA = de cima`, a exporte, e chame
 o make da subpasta** com `$(MAKE) -C lib`.
 
-A saída inclui `de cima`.
+A saída é `de cima`.
 
 Só a saída conta: cala os comandos com `@`.
 """

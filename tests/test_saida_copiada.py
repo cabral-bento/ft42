@@ -140,6 +140,17 @@ OUTRAS = {
                  "verificar: ; @echo ok\n",
                  "verificar: author\n\t@echo ok\nauthor:\n"
                  "\t@echo falta o author; exit 1\n"],
+    #: What is asked is the output: how the last command ends is not.
+    "shell/126": ["tar -xf copia.tar -C destino\n[ $? -ne 0 ] && echo erro"],
+    "shell/141": ["nome=$1\necho \"$nome\"\n[ -z \"$nome\" ] && echo vazio"],
+    "shell/142": ["nome=$1\necho \"ola $nome\"\necho 'ola $nome'\n"
+                  "[ -z \"$nome\" ] && echo vazio"],
+    "shell/158": ["saudar() { echo \"ola, $1\"; }\nsaudar \"$1\"\nsaudar \"$2\"\n"
+                  "[ $# -gt 2 ] && saudar \"$3\""],
+    "shell/170": ["echo $(($1+$2)); echo $(($1/$2)); r=$(($1%$2))\n"
+                  "echo $r; exit $r"],
+    "shell/191": ["touch a & touch b & touch c & wait\nn=$(ls | wc -l)\n"
+                  "echo $n; [ $n -lt 3 ] && echo faltam"],
     "shell/145": ["ls naoexiste 2>/dev/null\nc=$?\necho $c\nexit $c"],
     "shell/147": ["[ \"$1\" = \"$2\" ] && echo iguais\n"
                   "[ \"$1\" != \"$2\" ] && echo diferentes"],
