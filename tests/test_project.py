@@ -8,6 +8,7 @@ hints about what is missing come from.
 from __future__ import annotations
 
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -841,29 +842,8 @@ def _cabecalho_42(nome: str) -> str:
 
 
 def _fake_gnl(root: Path) -> Path:
-    root.mkdir(parents=True, exist_ok=True)
-    (root / "get_next_line.h").write_text(
-        _cabecalho_42("get_next_line.h")
-        + "#ifndef GET_NEXT_LINE_H\n# define GET_NEXT_LINE_H\n\n"
-        "# include <stdlib.h>\n# include <unistd.h>\n\n"
-        "char\t*get_next_line(int fd);\n"
-        "size_t\tgnl_strlen(const char *s);\n\n#endif\n"
-    )
-    (root / "get_next_line_utils.c").write_text(
-        _cabecalho_42("get_next_line_utils.c")
-        + '#include "get_next_line.h"\n\n'
-        "size_t\tgnl_strlen(const char *s)\n{\n\tsize_t\ti;\n\n\ti = 0;\n"
-        "\twhile (s && s[i])\n\t\ti++;\n\treturn (i);\n}\n"
-    )
-    (root / "get_next_line.c").write_text(
-        _cabecalho_42("get_next_line.c")
-        + '#include "get_next_line.h"\n\n'
-        "char\t*get_next_line(int fd)\n{\n"
-        "\tstatic char\tresto[BUFFER_SIZE + 1];\n\n"
-        "\tif (fd < 0 || BUFFER_SIZE <= 0)\n\t\treturn (NULL);\n"
-        "\tif (gnl_strlen(resto) > 0)\n\t\tresto[0] = '\\0';\n"
-        "\treturn (NULL);\n}\n"
-    )
+    """The form of a get_next_line. What it does is in `test_get_next_line`."""
+    shutil.copytree(Path(__file__).parent / "dados" / "gnl" / "juncao", root)
     return root
 
 
@@ -883,27 +863,19 @@ def test_deteta_um_gnl(tmp_path):
     assert subject is not None and subject.id == "get_next_line"
 
 
-def test_gnl_valido_passa(tmp_path):
-    projeto = _fake_gnl(tmp_path / "gnl")
-    report = evaluate(projeto, load_subjects()["get_next_line"])
-    bloqueios = [f for f in report.findings if int(f.severity) >= 50]
-    assert bloqueios == [], [f"{f.title}: {f.evidence[:200]}" for f in bloqueios]
-
-
 def test_gnl_apanha_erro_so_visivel_com_um_buffer_size(tmp_path):
-    """This is why it compiles once per `-D`: a `[BUFFER_SIZE - 1]` compiles with
+    """This is why it compiles once per `-D`: a `[BUFFER_SIZE - 2]` compiles with
     42 and fails with 1."""
     projeto = _fake_gnl(tmp_path / "gnl")
     (projeto / "get_next_line.c").write_text(
-        _cabecalho_42("get_next_line.c")
-        + '#include "get_next_line.h"\n\n'
+        '#include "get_next_line.h"\n\n'
         "char\t*get_next_line(int fd)\n{\n"
         "\tstatic char\tresto[BUFFER_SIZE - 2];\n\n"
         "\tif (fd < 0)\n\t\treturn (NULL);\n"
-        "\tif (gnl_strlen(resto) > 0)\n\t\tresto[0] = '\\0';\n"
+        "\tif (gnl_len(resto) > 0)\n\t\tresto[0] = '\\0';\n"
         "\treturn (NULL);\n}\n"
     )
-    report = evaluate(projeto, load_subjects()["get_next_line"])
+    report = evaluate(projeto, load_subjects()["get_next_line"], only={"build"})
     achado = next(
         (f for f in report.findings if "não compila" in f.title), None
     )
@@ -923,7 +895,7 @@ def test_compila_cada_fonte_em_separado(tmp_path):
     several files. The first version of this reported "does not compile" on
     perfectly correct code."""
     projeto = _fake_gnl(tmp_path / "gnl")
-    report = evaluate(projeto, load_subjects()["get_next_line"])
+    report = evaluate(projeto, load_subjects()["get_next_line"], only={"build"})
     assert not any("cannot specify" in (f.evidence or "")
                    for f in report.findings)
 

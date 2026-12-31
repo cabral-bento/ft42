@@ -26,7 +26,7 @@ from ft42.core.verdict import (
 )
 
 from test_codexion_inception import _inception
-from test_project import _fake_gnl, _fake_libft
+from test_project import _fake_libft
 
 SUBJECTS = load_subjects()
 README = ("*This project has been created as part of the 42 curriculum by "
@@ -447,13 +447,11 @@ def test_uma_password_lida_por_crases_nao_esta_no_repositorio(
 OCAS = ("a_maze_ing", "born2beroot", "call_me_maybe", "code_cultivation",
         "code_nexus", "code_nexus_abstract", "cosmic_data", "data_archivist",
         "data_quest", "datadeck", "fly_in", "funcmage", "garden_guardian",
-        "get_next_line", "pacman", "rag_against_the_machine", "the_matrix")
+        "pacman", "rag_against_the_machine", "the_matrix")
 
 
 def _oca(raiz: Path, subject) -> Path:
     """The emptiest delivery that meets the rules of form."""
-    if subject.id == "get_next_line":
-        return _fake_gnl(raiz)  # it always returns NULL
     ficheiros = {f: 'print("ola")\n' if f.endswith(".py") else ""
                  for f in subject.required_files}
     if subject.python is not None and subject.python.makefile:

@@ -48,8 +48,8 @@ produz = ""
 contrato = true
 conceitos = ["fd", "ler-ficheiro", "variavel-estatica", "malloc", "leak",
   "string", "norma"]
-nota = "o único projeto cujo código não compila sem um -D BUFFER_SIZE de fora"
-nota_en = "the only project whose code does not compile without a -D BUFFER_SIZE from outside"
+nota = "quem avalia escolhe o tamanho de cada leitura, com -D BUFFER_SIZE=n ao compilar"
+nota_en = "whoever evaluates chooses the size of each read, with -D BUFFER_SIZE=n when compiling"
 
 [[projeto]]
 id = "push_swap"

@@ -230,7 +230,7 @@ take, and each shape needed a new piece:
 | **libft** | a library | a harness with **all 43 functions** (34 mandatory + 9 bonus), each in its own process: an `ft_strdup` that crashes does not take the others' tests down with it |
 | **ft_printf** | a variadic library | 70 cases compared with the real `printf` — output **and** return value |
 | **push_swap** | a program | there is no right output: it is evaluated by **applying the operations** to the stack and checking it ends up sorted |
-| **get_next_line** | no Makefile | `produces` optional; compiled with five values of `-D BUFFER_SIZE`, from 1 to 1,000,000 |
+| **get_next_line** | no Makefile | `produces` optional; it runs with a `main` of ours and a reference, without `-D BUFFER_SIZE` and with five values, from 1 to 1,000,000: lines, end of file, invalid descriptors, a `read` that fails, an open pipe and leaks. An error in the bonus only warns |
 | **Born2beroot** | a VM configuration | not evaluated from the outside: it generates a 38-check script to run **inside** the machine |
 
 ### Codexion — threads, with the log as oracle
