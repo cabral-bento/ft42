@@ -688,7 +688,7 @@ static void	mostra(const char *src, size_t size)
 
 int	main(void)
 {
-	mostra("lisboa", 10);
+	mostra("lisboa", 8);
 	mostra("lisboa", 7);
 	mostra("lisboa", 6);
 	mostra("lisboa", 2);
