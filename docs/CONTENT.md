@@ -260,6 +260,10 @@ statement says it. `python3 tools/saida_copiada.py shell/013` says what a copy g
 without ids it writes `tools/saida_copiada.tsv`, where a `base` exercise that a copy
 passes says why, in the last column.
 
+In shell, the exit code only counts if the reference ends with an error in one of
+the cases, or if the answer complains on stderr. If it has to be one in
+particular, say which in the statement and give a case that ends with it.
+
 ### A script judged by what it does
 
 An exercise that asks for a script only saw that the file existed. With

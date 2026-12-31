@@ -854,6 +854,27 @@ class ShellRunner:
                   "résultat change quand ils changent."),
         )
 
+    def _the_code_matters(self) -> bool:
+        """The reference ends with an error in one of the cases.
+
+        Where it never does, a right answer may still end with another code, and
+        silently: `[ -z "$x" ] && echo empty` in the last line gives 1.
+        """
+        for case in self.exercise.cases:
+            if "status" not in case.compare:
+                continue
+            with tempfile.TemporaryDirectory(prefix="ft42-") as root:
+                workdir = Path(root) / "trabalho"
+                workdir.mkdir()
+                try:
+                    side = _run_side(self.exercise.solution, case, workdir,
+                                     self.exercise.filename)
+                finally:
+                    wipe(workdir)
+            if side.result.status:
+                return True
+        return False
+
     def _compare(
         self, case: Case, label: str, reference: _Side, student: _Side
     ) -> Finding | None:
@@ -861,7 +882,10 @@ class ShellRunner:
         if finding is not None:
             return finding
 
-        if "status" in case.compare and student.result.status != reference.result.status:
+        if "status" in case.compare \
+                and student.result.status != reference.result.status \
+                and (student.result.stderr != reference.result.stderr
+                     or self._the_code_matters()):
             # A different status with equal stdout is almost always a wrong command.
             return Finding(
                 severity=Severity.FAIL,

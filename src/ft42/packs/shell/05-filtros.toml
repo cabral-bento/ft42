@@ -39,9 +39,11 @@ em vez de dois, e não se engana com a última linha sem mudança de linha — o
 [[exercise.case]]
 name = "há três erros"
 setup = """printf '01 ERRO disco\\n02 INFO ok\\n03 ERRO rede\\n04 ERRO disco\\n' > registo.txt"""
+compare = ["stdout"]
 [[exercise.case]]
 name = "não há nenhum"
 setup = """printf '01 INFO ok\\n02 INFO ok\\n' > registo.txt"""
+compare = ["stdout"]
 
 [[exercise]]
 id = "shell/052"
