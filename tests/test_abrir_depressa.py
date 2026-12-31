@@ -8,6 +8,7 @@ import unicodedata
 import pytest
 
 from ft42 import app, cli
+from ft42.core import library
 from ft42.ui import search
 
 
@@ -45,3 +46,13 @@ def test_fold_takes_out_every_accent(texto):
                   if not unicodedata.combining(c))
     assert search.fold(texto) == " ".join(
         sem.replace("_", " ").replace("-", " ").split())
+
+
+def test_the_library_starts_no_process(monkeypatch):
+    """One for each page, with `ft42-packs`, took twice as long as the rest."""
+    def nenhum(*_a, **_k):
+        raise AssertionError("a process to read a page")
+
+    monkeypatch.setenv("FT42_PACKS", "/bin/true")
+    monkeypatch.setattr("subprocess.Popen", nenhum)
+    assert len(library.Library.load().pages) > 200
