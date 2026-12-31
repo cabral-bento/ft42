@@ -18,6 +18,7 @@ import pytest
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(RAIZ / "src"), str(RAIZ / "tools")]
 
+import saida_copiada  # noqa: E402
 import saida_copiada_c  # noqa: E402
 
 from ft42.core import jail, runner  # noqa: E402
@@ -1128,9 +1129,16 @@ def test_a_copia_passava_e_chumba(nome):
 
 
 def test_a_tabela_tem_todos_e_cada_excecao_diz_porque():
-    linhas = saida_copiada_c.le()
-    assert linhas.pop("exercise") == saida_copiada_c.CABECA.split("\t")
+    linhas = saida_copiada.le(saida_copiada_c.TABELA)
+    assert linhas.pop("exercise") == saida_copiada.CABECA.split("\t")
     assert set(linhas) == {f"exame/{nome}" for nome in TUDO}
     abertos = {i for i, c in linhas.items() if c[2] == "passes"}
     assert not [i for i in abertos if not linhas[i][3]]
     assert not abertos & {f"exame/{nome}" for nome in CERTAS}
+
+
+def test_os_fechados_continuam_com_a_prova_escondida():
+    """The copy only runs in a few here, and the table would still say no."""
+    assert not [nome for nome in CERTAS.keys() - ANTES.keys()
+                if not TUDO[nome].hidden_main
+                or not any(caso.hidden for caso in TUDO[nome].cases)]

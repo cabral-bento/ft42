@@ -77,7 +77,7 @@ def test_a_leitura_das_importacoes_ve_as_quatro_formas():
 #: The floors: a module imports from its own or from the ones below, also inside
 #: a function. `core/` and `packs/` are the first; whoever is not here has none.
 ANDARES = {
-    "version": 1,
+    "version": 1, "ui": 2,
     "ui.comando": 2, "ui.keys": 2, "ui.nav": 2, "ui.paginate": 2,
     "ui.relatorio": 2, "ui.screen": 2, "ui.search": 2, "ui.tema": 2,
     "ui.terminal": 2,
@@ -91,22 +91,42 @@ ANDARES = {
 
 def _quem_importa_quem() -> dict[str, set[str]]:
     """Each module of ft42, by its name without `ft42.`, and those it uses."""
-    nomes = {".".join(f.with_suffix("").parts):
-             _importa(a, ("ft42", *f.parts[:-1]))
-             for f, a in _python() if f.name != "__init__.py"}
-    return {m: {de for de in nomes if f"ft42.{de}" in nomes[m]} for m in nomes}
+    nomes = {".".join(p for p in f.with_suffix("").parts if p != "__init__"):
+             _importa(a, ("ft42", *f.parts[:-1])) for f, a in _python()}
+    return _so_os_nossos(nomes)
+
+
+def _so_os_nossos(nomes: dict[str, set[str]]) -> dict[str, set[str]]:
+    return {m: {de for de in nomes if de and f"ft42.{de}" in nomes[m]}
+            for m in nomes}
+
+
+def _sobem(usa: dict[str, set[str]]) -> set[tuple[str, str]]:
+    andar = {m: 1 if m.partition(".")[0] in ("", "core", "packs")
+             else ANDARES.get(m) for m in usa}
+    assert None not in andar.values(), "give it a floor"
+    return {(m, de) for m in usa for de in usa[m] if andar[de] > andar[m]}
+
+
+@pytest.mark.parametrize("quem, dentro_de, linha, de", [
+    ("core", ("ft42", "core"), "from ..ui import screens", "ui.screens"),
+    ("core.runner", ("ft42", "core"), "from .. import ui", "ui"),
+    ("ui", ("ft42", "ui"), "from . import screens", "ui.screens"),
+    ("ui.nav", ("ft42", "ui"), "def f():\n from .. import rendu", "rendu"),
+])
+def test_uma_importacao_para_cima_ve_se_tambem_nos_pacotes(
+        quem, dentro_de, linha, de):
+    nomes = {"ui": set(), "ui.screens": set(), "rendu": set(),
+             quem: _importa(ast.parse(linha), dentro_de)}
+    assert (quem, de) in _sobem(_so_os_nossos(nomes))
 
 
 def test_nenhum_modulo_importa_do_andar_de_cima():
     """`core/` is used without a terminal, by the tests, the tools and CI; and
     the pieces and the student, without a screen."""
     usa = _quem_importa_quem()
-    andar = {m: 1 if m.startswith(("core.", "packs.")) else ANDARES.get(m)
-             for m in usa}
-    assert None not in andar.values(), "give it a floor"
     assert not ANDARES.keys() - usa.keys(), "no longer: take it out"
-    sobem = {(m, de) for m in usa for de in usa[m] if andar[de] > andar[m]}
-    assert not sobem, "it imports from above"
+    assert not _sobem(usa), "it imports from above"
 
 
 def test_o_aluno_nao_esta_num_ciclo():
