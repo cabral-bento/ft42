@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from ft42 import app  # noqa: E402
 from ft42.core import idioma  # noqa: E402
-from ft42.ui import definicoes, screens, tema, terminal  # noqa: E402
+from ft42.ui import caminho, definicoes, exercicio, screens, tema, terminal  # noqa: E402
 from ft42.ui.screen import Canvas, Palette, display_width  # noqa: E402
 from terminal24 import desenha, ft42  # noqa: E402
 
@@ -106,9 +106,9 @@ def test_sem_fundo_proprio_nenhuma_palavra_leva_cor(ctx, monkeypatch, nome,
     ctx.pinta = True
     ctx.veste()
     assert not ctx.palette.base
-    for ecra in (screens.Home(), screens.Track(), screens.Percurso(),
+    for ecra in (screens.Home(), screens.Track(), caminho.Percurso(),
                  screens.ProgressScreen(), definicoes.EsquemaDeCores(),
-                 screens.abre(ctx, ctx.by_id["make/010"])):
+                 exercicio.abre(ctx, ctx.by_id["make/010"])):
         canvas = ctx.canvas()
         canvas.header(ctx.status(), ["menu", "x"])
         ecra.entra(ctx)
@@ -250,17 +250,17 @@ def test_o_cabecalho_nao_transborda_nem_corta_por_causa_do_logotipo(ctx, cols):
             assert ("…" in com.render()) == ("…" in sem.render())
 
 
-def _enunciado_a_vista(ctx, exercicio) -> tuple[int, int]:
+def _enunciado_a_vista(ctx, e) -> tuple[int, int]:
     """Lines of the statement on the screen as it opens: all, and with text."""
     canvas = Canvas(Palette(False), ctx.width)
-    if exercicio.id.startswith("exame/"):
-        screens._draw_enunciado(canvas, exercicio.statement)
+    if e.id.startswith("exame/"):
+        exercicio._draw_enunciado(canvas, e.statement)
     else:
-        canvas.text(exercicio.statement, indent=" ")
+        canvas.text(e.statement, indent=" ")
     inteiro = "\n".join(li.rstrip() for li in canvas.lines).strip("\n")
     procura = inteiro.split("\n")
     ecra = [li.rstrip() for li in
-            desenha(ctx, screens.abre(ctx, exercicio))[0].linhas()]
+            desenha(ctx, exercicio.abre(ctx, e))[0].linhas()]
     melhor: list[str] = []
     for r in range(len(ecra)):
         n = 0
@@ -288,7 +288,7 @@ def test_o_erro_nao_se_diz_duas_vezes(ctx):
     ex = ctx.by_id["make/001"]
 
     def ecra(**campos) -> str:
-        s = screens.abre(ctx, ex)
+        s = exercicio.abre(ctx, ex)
         s.report = Report(target=ex.id, total_cases=1, findings=[Finding(
             severity=Severity.FAIL, title="caso 1", **campos)])
         canvas = ctx.canvas()

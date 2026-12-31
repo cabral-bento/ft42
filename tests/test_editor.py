@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from ft42 import app
-from ft42.ui import screens, terminal
+from ft42.ui import exercicio, terminal
 from terminal24 import PROMPT, RAIZ, Sessao, desenha, ft42
 from test_cartao import (  # noqa: F401  the first two are fixtures
     abre_ctx, casa, ERRADO, LINGUAS, confere_a_falha, confere_ao_abrir,
@@ -139,7 +139,7 @@ def test_o_erro_sai_do_cartao_quando_o_ficheiro_muda(abre_ctx, casa,
                         ('echo outra >> "$1"', False)):
         monkeypatch.setenv("VISUAL", shlex.quote(str(
             programa(casa, "ed-falso", linha))))
-        *_, falhou, voltou = desenha(ctx, screens.abre(ctx, e), ["", "e"])
+        *_, falhou, voltou = desenha(ctx, exercicio.abre(ctx, e), ["", "e"])
         assert falhou.onde("✘ caso 1")
         assert bool(voltou.onde("✘ caso 1")) == fica, linha
         if not fica:
@@ -152,7 +152,7 @@ def test_sem_editor_diz_o_que_fazer(abre_ctx, monkeypatch, tmp_path):
     monkeypatch.delenv("VISUAL")
     for lang in LINGUAS:
         ctx = abre_ctx(lang)
-        aberto, depois = desenha(ctx, screens.abre(ctx, ctx.by_id[C]), ["e"])
+        aberto, depois = desenha(ctx, exercicio.abre(ctx, ctx.by_id[C]), ["e"])
         for vt in (aberto, depois):
             confere_ao_abrir(vt, ctx.by_id[C])
             assert not re.search(r"\b(tecla e|e key|touche e)\b",
@@ -168,7 +168,7 @@ def test_sem_pasta_nao_se_abre_o_editor(abre_ctx, casa, monkeypatch):
     monkeypatch.setenv("VISUAL", str(programa(
         casa, "ed-falso", f"touch {casa}/correu")))
     ctx = abre_ctx()
-    *_, vt = desenha(ctx, screens.abre(ctx, ctx.by_id[C]), ["e"])
+    *_, vt = desenha(ctx, exercicio.abre(ctx, ctx.by_id[C]), ["e"])
     assert vt.onde("⚠ Não consegui usar") and not no_fundo(vt)
     assert not (casa / "correu").exists()
 
@@ -179,7 +179,7 @@ def test_so_num_ficheiro_e_num_terminal(abre_ctx, monkeypatch):
     ctx = abre_ctx()
 
     def teclas(eid):
-        return {k.key for k in screens.abre(ctx, ctx.by_id[eid]).extra_keys()}
+        return {k.key for k in exercicio.abre(ctx, ctx.by_id[eid]).extra_keys()}
 
     monkeypatch.setattr(terminal, "interativo", lambda: True)
     assert "e" in teclas(C) and "e" not in teclas("shell/001")
@@ -311,7 +311,7 @@ def test_um_editor_que_volta_logo(abre_ctx, casa, monkeypatch, lang, frase):
     for linha, avisa in ((":", True), ('echo x > "$1"', False),
                          ("sleep 1.1", False)):
         monkeypatch.setenv("VISUAL", str(programa(casa, "ed-falso", linha)))
-        _, vt = desenha(ctx, screens.abre(ctx, e), ["e"])
+        _, vt = desenha(ctx, exercicio.abre(ctx, e), ["e"])
         assert (frase in no_fundo(vt)) == avisa, linha
         assert bool(no_fundo(vt)) == avisa, linha
         confere_ao_abrir(vt, e)
@@ -330,7 +330,7 @@ def test_com_o_nome_mais_comprido_o_cartao_cabe(abre_ctx, casa, monkeypatch,
     ctx = abre_ctx(lang)
     for e in [e for e in ctx.exercises if ficheiro(e)][::9]:
         escreve(ctx, e, ERRADO)
-        aberto, falhou = desenha(ctx, screens.abre(ctx, e), [""])
+        aberto, falhou = desenha(ctx, exercicio.abre(ctx, e), [""])
         confere_ao_abrir(aberto, e)
         confere_a_falha(falhou, e)
         antes = " ".join(aberto.linhas()[4:6])
@@ -344,6 +344,6 @@ def test_com_o_nome_mais_comprido_o_cartao_cabe(abre_ctx, casa, monkeypatch,
 def test_em_qualquer_largura(abre_ctx, casa, monkeypatch, cols):
     monkeypatch.setenv("VISUAL", shlex.quote(str(programa(casa, COMPRIDO))))
     ctx = abre_ctx()
-    vt, = desenha(ctx, screens.abre(ctx, ctx.by_id[C]), cols=cols, rows=60)
+    vt, = desenha(ctx, exercicio.abre(ctx, ctx.by_id[C]), cols=cols, rows=60)
     assert vt.linhas()[vt.y] == PROMPT and vt.onde("e abrir no o-meu")
     assert max(map(len, vt.linhas())) <= cols

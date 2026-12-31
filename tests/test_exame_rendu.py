@@ -19,7 +19,7 @@ import pytest
 
 from ft42 import app, cli, prova, rendu, respostas, sessao
 from ft42.cli import build_parser
-from ft42.ui import screens
+from ft42.ui import exercicio
 from test_cartao import CERTO, ERRADO, Corretor, abre_ctx, casa  # noqa: F401
 from test_marcador import disco_cheio
 
@@ -281,7 +281,7 @@ def test_o_tempo_de_cada_tentativa(abre_ctx, drill, pasta, relogio,
     ctx = abre_ctx()
     agora = [100.0]
     relogio.monotonic = lambda: agora[0]
-    monkeypatch.setattr(screens, "time", relogio)
+    monkeypatch.setattr(exercicio, "time", relogio)
 
     def pensa():
         agora[0] += 90

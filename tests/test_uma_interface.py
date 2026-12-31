@@ -19,7 +19,7 @@ import pytest
 
 from ft42 import app, prova, rendu, respostas
 from ft42.cli import build_parser
-from ft42.ui import keys, nav, screens
+from ft42.ui import biblioteca, exercicio, keys, nav, screens
 from ft42.ui.keys import LETRAS, Act
 from terminal24 import RAIZ, desenha, ft42
 from test_cartao import CERTO, ERRADO, abre_ctx, casa  # noqa: F401
@@ -242,7 +242,7 @@ def test_o_que_se_resolveu_no_menu_nao_volta(abre_ctx):  # noqa: F811
     ctx = abre_ctx()
     drill(ctx, "--track", "make")
     primeiro = actual(ctx)
-    desenha(ctx, screens.abre(ctx, ctx.by_id[primeiro]), [escreve(ctx), ""])
+    desenha(ctx, exercicio.abre(ctx, ctx.by_id[primeiro]), [escreve(ctx), ""])
     _, abre = drill(ctx)
     assert actual(ctx) != primeiro
     assert ctx.by_id[actual(ctx)].title in texto(abre)
@@ -274,9 +274,9 @@ def test_durante_o_exame_nem_o_treino_mostra_a_solucao(
         prova.Prova.comeca(ctx, ctx.pasta, "02", 60)
 
     #: One begins in another terminal, with the question on the screen.
-    *_, fim = desenha(ctx, screens.abre(ctx, treino), [pista, comeca, sim])
+    *_, fim = desenha(ctx, exercicio.abre(ctx, treino), [pista, comeca, sim])
     assert "não há pistas nem soluções" in texto(fim), texto(fim)
-    _, recusa, nada = desenha(ctx, screens.abre(ctx, treino), [pista, sim])
+    _, recusa, nada = desenha(ctx, exercicio.abre(ctx, treino), [pista, sim])
     assert "não há pistas nem soluções" in texto(recusa)
     assert f"{sim} mostra-a" not in texto(recusa)
 
@@ -292,9 +292,9 @@ def test_o_exame_da_pasta_habitual_conta_noutra_pasta(
     ctx.dir = tmp_path / "outra"
     assert ctx.prova is None
     pista, sim = LETRAS[Act.HINT], LETRAS[Act.CONFIRM]
-    _, recusa, nada = desenha(ctx, screens.abre(ctx, treino), [pista, sim])
+    _, recusa, nada = desenha(ctx, exercicio.abre(ctx, treino), [pista, sim])
     assert "não há pistas nem soluções" in texto(recusa), texto(recusa)
-    assert screens._sem_biblioteca(ctx)
+    assert biblioteca._sem_biblioteca(ctx)
 
 
 def test_no_exame_as_palavras_e_o_finish(abre_ctx):  # noqa: F811
@@ -302,14 +302,14 @@ def test_no_exame_as_palavras_e_o_finish(abre_ctx):  # noqa: F811
     prova.Prova.comeca(ctx, ctx.pasta, "02", 60)
     no_exame = ctx.no_exame()
     _, estado, salta, letra, pergunta, fica = desenha(
-        ctx, screens.abre(ctx, ctx.by_id[no_exame]),
+        ctx, exercicio.abre(ctx, ctx.by_id[no_exame]),
         ["status", "next", "g", "finish", "status"])
     assert "nível 1/4" in texto(estado).split("›")[-1]
     assert "No exame não se salta" in texto(salta)
     assert "Para corrigir: enter" in texto(letra)
     assert "Terminar o exame?" in texto(pergunta)
     assert ctx.no_exame() == no_exame, "sem o sim, continua"
-    desenha(ctx, screens.abre(ctx, ctx.by_id[no_exame]),
+    desenha(ctx, exercicio.abre(ctx, ctx.by_id[no_exame]),
             ["finish", LETRAS[Act.CONFIRM]])
     assert ctx.prova is None
 

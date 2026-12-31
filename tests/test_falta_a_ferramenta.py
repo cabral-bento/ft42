@@ -20,7 +20,7 @@ from ft42.core.corretor import corrige
 from ft42.core.idioma import define
 from ft42.core.project import evaluate, load_subjects
 from ft42.core.verdict import Outcome
-from ft42.ui import screens
+from ft42.ui import exercicio
 from comandos_dos_packs import de_makefile, de_shell, do_exercicio
 from terminal24 import desenha
 from test_duas_portas import poe_o_exame, tentativas
@@ -355,7 +355,7 @@ def test_em_cada_porta_o_ecra_diz_o_que_instalar(
             ctx, build_parser().parse_args(["drill", "--grade"])) == 2
         visto = capsys.readouterr().out
     else:
-        abre = screens.abre(ctx, e)
+        abre = exercicio.abre(ctx, e)
         assert abre.no_exame == (porta == "exam")
         vt = desenha(ctx, abre, [""])[-1]
         assert vt.rolou == 0

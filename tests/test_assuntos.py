@@ -15,7 +15,7 @@ from ft42 import app, prova
 from ft42.core import ranks
 from ft42.core.library import le_assuntos
 from ft42.core.ordem import OrdemError
-from ft42.ui import biblioteca, keys, nav, screens, tema, temas
+from ft42.ui import biblioteca, exercicio, keys, nav, screens, tema, temas
 from ft42.ui.screen import Palette
 
 SEM_EXERCICIOS = {"terminal", "caminhos", "header", "python-ambiente"}
@@ -82,7 +82,7 @@ def test_os_assuntos_e_as_paginas_cabem_num_ecra(
             ctx.escolhe("logo", logo)
             for desenho in tema.TEMAS:
                 ctx.escolhe("tema", desenho)
-                vt, avisado = desenha(ctx, screens.LibraryIndex(), ["l"])
+                vt, avisado = desenha(ctx, biblioteca.LibraryIndex(), ["l"])
                 for visto in (vt, avisado):
                     assert [a.nome in l for a, l in zip(
                         assuntos, da_lista(visto))] == [True] * 11
@@ -129,7 +129,7 @@ def test_do_menu_a_qualquer_pagina_sao_tres_escolhas(abre_ctx):  # noqa: F811
     assert desenha(ctx, screens.Home(), ["7", "8", "1", "b", "b", "b"])[-1] \
         .linhas()[1] == " menu"
     for teclas in (["12"], ["8", "10"]):
-        assert desenha(ctx, screens.LibraryIndex(), teclas)[-1].onde(
+        assert desenha(ctx, biblioteca.LibraryIndex(), teclas)[-1].onde(
             "Esse número não está na lista.")
 
 
@@ -137,7 +137,7 @@ def test_o_que_ja_se_sabe_tem_marca(abre_ctx):  # noqa: F811
     ctx = abre_ctx()
     pipes = ctx.library.assuntos[1]
     ctx.learner.declare(*pipes.paginas, with_prerequisites=False)
-    vt, dentro = desenha(ctx, screens.LibraryIndex(), ["2"])
+    vt, dentro = desenha(ctx, biblioteca.LibraryIndex(), ["2"])
     assert [l[2] for l in da_lista(vt)] == list("·✔·········")
     assert {l[2] for l in da_lista(dentro)} == {"✔"}
 
@@ -149,14 +149,14 @@ def test_a_conta_e_a_dos_resolvidos(abre_ctx):  # noqa: F811
     ids = [e.id for e in ctx.exercises if "struct" in e.teaches]
     ctx.progress.record(ids[0], passed=True)
     ctx.progress.record(ids[1], passed=False)
-    _, vt = desenha(ctx, screens.LibraryIndex(), [str(n)])
+    _, vt = desenha(ctx, biblioteca.LibraryIndex(), [str(n)])
     linha = da_lista(vt)[assunto.paginas.index("struct")]
     assert linha.endswith(f" 1/{len(ids)}")
 
 
 def test_a_conta_sai_antes_de_cortar_um_nome(abre_ctx):  # noqa: F811
     ctx = abre_ctx()
-    vt, dentro = desenha(ctx, screens.LibraryIndex(), ["1"], cols=40, rows=60)
+    vt, dentro = desenha(ctx, biblioteca.LibraryIndex(), ["1"], cols=40, rows=60)
     a = ctx.library.assuntos[0]
     for cid, linha in zip(a.paginas, da_lista(dentro)):
         #: Cut only when the name alone does not fit.
@@ -190,7 +190,7 @@ def test_enter_em_cada_pagina_abre_um_exercicio_ou_o_tema(
     ctx = abre_ctx()
     for n, a in enumerate(ctx.library.assuntos, 1):
         for cid in a.paginas:
-            pagina = screens.LibraryPage(cid)
+            pagina = biblioteca.LibraryPage(cid)
             passo = carrega(ctx, pagina)
             ids = tuple(e.id for e in ctx.exercises if cid in e.teaches)
             assert bool(ids) == (cid not in SEM_EXERCICIOS)
@@ -213,7 +213,7 @@ def test_a_fila_e_a_da_pagina_ate_ao_fim(abre_ctx):  # noqa: F811
     assert len(ids) > 3
     ctx.progress.record(ids[2], passed=True)
     ctx.progress.record(ids[0], passed=True)
-    pagina = screens.LibraryPage("struct")
+    pagina = biblioteca.LibraryPage("struct")
     passo = carrega(ctx, pagina)
     assert pagina.treino == f"treinar isto (2 de {len(ids)} feitos)"
     vistos = []
@@ -229,7 +229,7 @@ def test_a_fila_e_a_da_pagina_ate_ao_fim(abre_ctx):  # noqa: F811
     outro = [e.id for e in ctx.exercises if "ponteiro-funcao" in e.teaches]
     for eid in outro[:-1]:
         ctx.progress.record(eid, passed=True)
-    assert carrega(ctx, screens.LibraryPage("ponteiro-funcao")) \
+    assert carrega(ctx, biblioteca.LibraryPage("ponteiro-funcao")) \
         .screen.exercise.id == outro[-1]
 
 
@@ -238,11 +238,11 @@ def test_quem_comeca_do_zero_nao_vai_da_pagina_para_o_rank_02(
     """`main` opened on an exam exercise of rank 02, by a wrong label."""
     ctx = abre_ctx()
     for cid in ctx.library.concepts:
-        passo = carrega(ctx, screens.LibraryPage(cid))
+        passo = carrega(ctx, biblioteca.LibraryPage(cid))
         if cid not in SEM_EXERCICIOS:
             lista = ranks.lista_de(passo.screen.exercise.id)
             assert lista in ("", "exame/01"), cid
-    main = carrega(ctx, screens.LibraryPage("main")).screen.exercise
+    main = carrega(ctx, biblioteca.LibraryPage("main")).screen.exercise
     assert main.level.value <= 2
 
 
@@ -275,7 +275,7 @@ def test_saltar_o_ultimo_da_pagina_volta_a_ela(abre_ctx):  # noqa: F811
 def test_o_que_nao_se_avalia_aqui_fica_para_o_fim(abre_ctx):  # noqa: F811
     ctx = abre_ctx()
     ids = [e.id for e in ctx.exercises if "struct" in e.teaches]
-    pagina = screens.LibraryPage("struct")
+    pagina = biblioteca.LibraryPage("struct")
     #: Only the last one can be graded here.
     ctx.por_avaliar = set(ids[:-1])
     passo = carrega(ctx, pagina)
@@ -296,7 +296,7 @@ def test_o_par_de_um_feito_ainda_e_da_pagina(abre_ctx):  # noqa: F811
     for e in ctx.exercises:
         if cid in e.teaches and e.id not in (um, outro):
             ctx.progress.record(e.id, passed=True)
-    passo = carrega(ctx, screens.LibraryPage(cid))
+    passo = carrega(ctx, biblioteca.LibraryPage(cid))
     assert passo.screen.exercise.id == um
     ctx.progress.record(um, passed=True)
     assert passo.screen._ao_seguinte(ctx).screen.exercise.id == outro
@@ -305,7 +305,7 @@ def test_o_par_de_um_feito_ainda_e_da_pagina(abre_ctx):  # noqa: F811
 def test_aberta_de_um_exercicio_volta_a_ele(abre_ctx):  # noqa: F811
     ctx = abre_ctx()
     antes, pagina, enter, volta = desenha(
-        ctx, screens.abre(ctx, ctx.by_id["make/030"]), ["l", "", "b"])
+        ctx, exercicio.abre(ctx, ctx.by_id["make/030"]), ["l", "", "b"])
     assert pagina.onde("conceito: ") and not pagina.onde("treinar")
     assert not pagina.onde("enter ")
     assert enter.onde("conceito: ")

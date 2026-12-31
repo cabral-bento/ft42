@@ -20,7 +20,7 @@ import pytest
 
 from ft42 import app, rendu, respostas
 from ft42.core.progress import Progress
-from ft42.ui import screens, tema
+from ft42.ui import exercicio, screens, tema
 from ft42.ui.screen import Palette
 from terminal24 import RAIZ, ft42
 
@@ -235,10 +235,10 @@ def test_a_solucao_oferece_se_e_volta_a_fechar(casa, lang, ve, fecha):
 def test_uma_resposta_nova_fecha_a_solucao(casa, monkeypatch):
     with app.Context(casa / "p.db", palette=Palette(False), width=80,
                      lang="pt") as ctx:
-        exercicio = ctx.by_id["shell/001"]
+        e = ctx.by_id["shell/001"]
         for _ in range(3):
-            ctx.progress.record(exercicio.id, passed=False)
-        ecra = screens.Exercise(exercicio)
+            ctx.progress.record(e.id, passed=False)
+        ecra = exercicio.Exercise(e)
         ecra._pista(ctx).pergunta.sim(ctx)
         assert ecra.pedida
         ecra._submit(ctx, "false")

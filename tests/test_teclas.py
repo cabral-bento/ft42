@@ -21,7 +21,7 @@ from ft42 import app, rendu, respostas
 from ft42.cli import main
 from ft42.core import idioma
 from ft42.prova import Prova
-from ft42.ui import nav, screens
+from ft42.ui import biblioteca, caminho, exercicio, nav, screens
 from ft42.ui.keys import LETRAS, Act
 from ft42.ui.screen import Canvas, Palette
 from terminal24 import desenha, ft42
@@ -93,14 +93,14 @@ def treino(ctx) -> dict:
         "the solution": (screens.Track("make", "make"), ["1", "h", "y"]),
         "skipped": (screens.Track("make", "make"), ["1", "s"]),
         "path": (screens.Home(), ["1"]),
-        "project": (screens.Percurso(), [""]),
-        "project with a contract": (screens.ProjetoCaminho(projeto), []),
+        "project": (caminho.Percurso(), [""]),
+        "project with a contract": (caminho.ProjetoCaminho(projeto), []),
         "projects": (screens.Home(), ["8"]),
         "library": (screens.Home(), ["7"]),
-        "subject": (screens.LibraryIndex(), ["1"]),
-        "page": (screens.LibraryIndex(), ["1", "1"]),
+        "subject": (biblioteca.LibraryIndex(), ["1"]),
+        "page": (biblioteca.LibraryIndex(), ["1", "1"]),
         "search": (screens.Home(), ["/pipe"]),
-        "concept": (screens.ConceptScreen(CONCEITO), []),
+        "concept": (biblioteca.ConceptScreen(CONCEITO), []),
         "progress": (screens.Home(), ["9"]),
         "help": (screens.Home(), ["2", "?"]),
         "help on the menu": (screens.Home(), ["?"]),
@@ -234,8 +234,8 @@ def copia(ecra):
     """The same screen, as it was before anybody saw it."""
     import copy
 
-    if isinstance(ecra, (screens.Track, screens.EcraRank, screens.Percurso,
-                         screens.LibraryIndex, screens.Exames)):
+    if isinstance(ecra, (screens.Track, screens.EcraRank, caminho.Percurso,
+                         biblioteca.LibraryIndex, screens.Exames)):
         novo = copy.copy(ecra)
         if hasattr(novo, "page"):
             novo.page = None
@@ -245,14 +245,14 @@ def copia(ecra):
 
 def diz_porque(ctx, letra, tela) -> bool:
     """The screens that say more about a key than that it is not there."""
-    exercicio = screens.Exercise(ctx.by_id[ACIMA])
+    ecra = exercicio.Exercise(ctx.by_id[ACIMA])
     do_exame = [rendu.nao_se_salta()]
     if ctx.prova is not None:
-        dentro = screens.ExercicioDeExame(
+        dentro = exercicio.ExercicioDeExame(
             ctx.by_id[ctx.prova.actual], ctx.prova)
         do_exame += [dentro.outra_tecla(ctx, k) for k in "lh"]
-    ditos = [screens.LibraryIndex().outra_tecla(ctx, letra),
-             exercicio.outra_tecla(ctx, letra), *do_exame]
+    ditos = [biblioteca.LibraryIndex().outra_tecla(ctx, letra),
+             ecra.outra_tecla(ctx, letra), *do_exame]
     return any(d and d.replace("*", "") in lido(tela) for d in ditos)
 
 
@@ -280,6 +280,7 @@ def test_as_letras_nao_se_escrevem_a_mao():
     for ficheiro in ("app.py", "cli.py", "contexto.py", "rendu.py", "prova.py",
                      "sessao.py", "respostas.py", "correcao.py",
                      "ui/relatorio.py", "core/idioma.py", "ui/screens.py",
+                     "ui/exercicio.py",
                      "ui/caminho.py", "ui/biblioteca.py", "ui/keys.py"):
         arvore = ast.parse((FONTE / ficheiro).read_text(encoding="utf-8"))
         soltas = {id(no.value) for no in ast.walk(arvore)
@@ -366,12 +367,12 @@ def test_saltar_diz_que_a_resposta_ficou_e_como_voltar(abre):
     for escrito in ("", "ola:\n\techo ola\n"):
         if escrito:
             alvo.write_text(escrito)
-        tela = desenha(ctx, screens.abre(ctx, e), ["s"])[-1]
+        tela = desenha(ctx, exercicio.abre(ctx, e), ["s"])[-1]
         fundo = lido(tela)
         assert f"Saltaste {e.title}." in fundo
         assert ("A tua resposta fica guardada." in fundo) == bool(escrito)
         assert "Para voltares a ele: /, enter, e o nome." in fundo
-    *_, volta = desenha(ctx, screens.abre(ctx, e),
+    *_, volta = desenha(ctx, exercicio.abre(ctx, e),
                         ["s", f"/{e.title}", "1"])
     assert e.title in volta.linhas()[1]
     assert alvo.read_text() == "ola:\n\techo ola\n"
@@ -381,7 +382,7 @@ def test_saltar_no_shell_nao_faz_do_caminho_de_volta_uma_resposta(abre):
     """What is typed there is an answer, and `/name` was one."""
     ctx = abre()
     e = ctx.by_id["shell/001"]
-    *_, volta = desenha(ctx, screens.abre(ctx, e), ["s", "/", e.title, "1"])
+    *_, volta = desenha(ctx, exercicio.abre(ctx, e), ["s", "/", e.title, "1"])
     assert e.title in volta.linhas()[1]
     assert ctx.progress.last_attempt() is None
 
@@ -393,7 +394,7 @@ def test_a_solucao_pergunta_e_enter_sozinho_so_fecha(abre, lang):
     falha(ctx, e.id, 3)
     y = f"y {ctx.t('tecla.ver_solucao')}"
     _, pergunta, fechada, tarde = desenha(
-        ctx, screens.abre(ctx, e), ["h", "", "y"])
+        ctx, exercicio.abre(ctx, e), ["h", "", "y"])
     assert ctx.t("tecla.ver_solucao") and pergunta.onde(y)
     assert not fechada.onde(y)
     assert not any(t.onde("echo ola > ola.txt") and t.onde("→")
@@ -411,14 +412,14 @@ def test_ja_sei_isto_diz_o_que_marca_e_pergunta(abre, lang, capsys):
     ctx = abre(lang)
     e = ctx.by_id[ACIMA]
     falta = ctx.learner.study_path(e.id)
-    _, pergunta, nao = desenha(ctx, screens.abre(ctx, e), ["k", "x"])
+    _, pergunta, nao = desenha(ctx, exercicio.abre(ctx, e), ["k", "x"])
     fundo = lido(pergunta)
     assert all(c.name in fundo for c in falta[:8]) and pergunta.rolou == 0
     assert pergunta.onde(f"y {ctx.t('tecla.marcar')}")
     assert not nao.onde(f"y {ctx.t('tecla.marcar')}")
-    desenha(ctx, screens.abre(ctx, e), ["k", "x", "y"])
+    desenha(ctx, exercicio.abre(ctx, e), ["k", "x", "y"])
     assert not ctx.progress.declarations()
-    *_, sim, outra = desenha(ctx, screens.abre(ctx, e), ["k", "y", "k"])
+    *_, sim, outra = desenha(ctx, exercicio.abre(ctx, e), ["k", "y", "k"])
     assert ctx.progress.declarations() == {c.id for c in falta}
     #: With their names, or the command undoes nothing.
     comando = "ft42 declare --forget " + " ".join(c.id for c in falta)
@@ -451,14 +452,14 @@ def test_no_exame_nada_abre_a_biblioteca(abre, lang, monkeypatch, capsys):
     assert da_pesquisa <= 12, "não está na primeira página"
     abertos = []
     monkeypatch.setattr(
-        screens.LibraryPage, "draw",
+        biblioteca.LibraryPage, "draw",
         lambda self, ctx, canvas: abertos.append(self.concept))
     caminhos = {
         "menu": (None, ["7"]),
         "search": (None, ["/pipe", str(da_pesquisa)]),
         "exercise": (screens.Track("shell"), ["1", "l"]),
-        "concept": (screens.ConceptScreen(CONCEITO), ["l"]),
-        "project": (screens.ProjetoCaminho(projeto), [str(pagina)]),
+        "concept": (biblioteca.ConceptScreen(CONCEITO), ["l"]),
+        "project": (caminho.ProjetoCaminho(projeto), [str(pagina)]),
     }
     frase = {"pt": "Durante o exame não há biblioteca",
              "en": "There is no library during an exam",

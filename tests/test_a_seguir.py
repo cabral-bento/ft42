@@ -22,7 +22,7 @@ from ft42.core import ordem, ranks
 from ft42.core.a_seguir import Troco, a_seguir, por_ordem
 from ft42.core.ordem import OrdemError
 from ft42.core.trilhos import PACKS, TRILHOS
-from ft42.ui import keys, screens, temas
+from ft42.ui import exercicio, keys, screens, temas
 from ft42.ui.caminho import Percurso, ProjetoCaminho
 
 # ---------------------------------------------------------------------------
@@ -274,7 +274,7 @@ def test_as_portas_de_um_projeto(abre_ctx, capsys, projeto):  # noqa: F811
         aberto = aberto._ao_seguinte(ctx).screen
     assert repetidos < 3
     #: Solved in what goes deeper, with something to start with left.
-    fundo = screens.abre(ctx, ctx.by_id[resto[3]], filas=ctx.filas_do(plano))
+    fundo = exercicio.abre(ctx, ctx.by_id[resto[3]], filas=ctx.filas_do(plano))
     ctx.progress.record(resto[3], passed=True)
     assert fundo._ao_seguinte(ctx).screen.exercise.id == aberto.exercise.id
 

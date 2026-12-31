@@ -38,7 +38,7 @@ from ft42.cli import build_parser
 from ft42.core import cpack, idioma, runner
 from ft42.core.varios import referencia
 from ft42.core.verdict import Fault, Finding, Report, Severity
-from ft42.ui import screens
+from ft42.ui import exercicio
 from ft42.ui.screen import Palette
 from terminal24 import desenha, ft42
 
@@ -429,7 +429,7 @@ class Aluno:
         return codigo, self.capsys.readouterr().out
 
     def ecra(self, *teclas) -> list:
-        return desenha(self.ctx, screens.abre(self.ctx, self.e), teclas)
+        return desenha(self.ctx, exercicio.abre(self.ctx, self.e), teclas)
 
     def corrige(self, estado: str) -> tuple[int | None, str]:
         """What it leaves with, on the command, and what is read."""

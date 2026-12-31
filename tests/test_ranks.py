@@ -17,7 +17,7 @@ import pytest
 from ft42 import cli, rendu, respostas
 from ft42.cli import build_parser
 from ft42.core import ranks
-from ft42.ui import screens
+from ft42.ui import biblioteca, caminho, exercicio, screens
 from terminal24 import desenha, ft42
 from test_cartao import CERTO, abre_ctx, casa  # noqa: F401  two fixtures
 
@@ -74,11 +74,11 @@ def test_os_14_dizem_que_sao_antigos_em_todo_o_lado(abre_ctx, capsys, lang):
             assert da_lista(linhas, e.title).endswith(marca)
         assert da_lista(tudo(ctx, screens.Search(e.id)), e.title) \
             .endswith(marca)
-        aberto, = desenha(ctx, screens.abre(ctx, e))
+        aberto, = desenha(ctx, exercicio.abre(ctx, e))
         assert aberto.onde(marca) and "0" in \
             aberto.linhas()[aberto.onde(marca) - 1]
         for conceito in e.teaches:
-            assert da_lista(tudo(ctx, screens.ConceptScreen(conceito)),
+            assert da_lista(tudo(ctx, biblioteca.ConceptScreen(conceito)),
                             e.title).endswith(marca)
     assert all(e.teaches for e in velhos)
 
@@ -88,7 +88,7 @@ def test_os_14_dizem_que_sao_antigos_em_todo_o_lado(abre_ctx, capsys, lang):
         quantos = [sum(e.id in etapa.exercicios
                        for e in (*velhos, ctx.by_id[MINI]))
                    for etapa in ctx.caminho(projeto).etapas]
-        alto, = desenha(ctx, screens.ProjetoCaminho(projeto), rows=90)
+        alto, = desenha(ctx, caminho.ProjetoCaminho(projeto), rows=90)
         no_ecra = " ".join(alto.linhas())
         escrito = escreve(ctx, capsys, cli.cmd_percurso, projeto.id)
         for texto in (no_ecra, escrito):
@@ -106,7 +106,7 @@ def test_os_14_dizem_que_sao_antigos_em_todo_o_lado(abre_ctx, capsys, lang):
         assert sum(marca in l for l in linhas) == (
             15 if linhas is de_todos else 0)
     for eid in ("exame/020-first_word", "python/136", "shell/030"):
-        aberto, = desenha(ctx, screens.abre(ctx, ctx.by_id[eid]))
+        aberto, = desenha(ctx, exercicio.abre(ctx, ctx.by_id[eid]))
         assert not aberto.onde(marca)
 
 
@@ -117,7 +117,7 @@ def test_mini_serv_diz_o_que_nao_verifica(abre_ctx, capsys, lang):
     e = ctx.by_id[MINI]
     #: The day it has a case with arguments, the sentence is no longer true.
     assert all(not caso.args for caso in e.cases)
-    aberto, = desenha(ctx, screens.abre(ctx, e))
+    aberto, = desenha(ctx, exercicio.abre(ctx, e))
     assert aberto.onde(MARCA[lang]) and aberto.onde(frase)
     for ecra in (screens.Search("mini_serv"), screens.Track("exame/06", "06"),
                  screens.Track("exame", "exames")):
@@ -365,7 +365,7 @@ def test_a_fila_de_python_e_depois_o_resto(abre_ctx):
         ctx.saltou = saltou
         assert aberto(desenha(ctx, ecra, [""])[-1]) == titulo(ctx, fila[3])
     #: One opened from somewhere else does not take its place.
-    desenha(ctx, screens.abre(ctx, ctx.by_id["python/001"]))
+    desenha(ctx, exercicio.abre(ctx, ctx.by_id["python/001"]))
     assert aberto(desenha(ctx, ecra, [""])[-1]) == titulo(ctx, fila[1])
 
     resolve(ctx, *fila[1:-1])

@@ -2,8 +2,8 @@
 
 After phase 1, this file only starts up and routes. Before it had 491 lines
 with drawing, keyboard reading and screen logic mixed together; now the drawing
-is in `ui/screen.py`, the keys in `ui/keys.py`, the navigation in `ui/nav.py`
-and the screens in `ui/screens.py`.
+is in `ui/screen.py`, the keys in `ui/keys.py`, the navigation in `ui/nav.py`,
+the screens in `ui/screens.py`, and the exercise in `ui/exercicio.py`.
 
 The subcommands still exist for whoever already knows what they want, but none
 is required: `ft42` alone opens the home screen, and `enter` starts working.
@@ -26,7 +26,7 @@ from .core import corretor, jail, ranks, runner
 from .core.ferramentas import instalacao
 from .core.trilhos import do_id
 from .prova import em_curso
-from .ui import keys, screens, terminal
+from .ui import biblioteca, exercicio, keys, screens, terminal
 from .ui.screen import Canvas, Palette, reflow
 from .ui.temas import do_trilho
 
@@ -1252,9 +1252,9 @@ def _main(args) -> int:
                             "`ft42 read` with no arguments opens the index",
                             "`ft42 read` sans argument ouvre l'index")))
                     return 1
-                return _abre(ctx, clear, screens.LibraryIndex(),
-                             screens.LibraryPage(alvo))
-            return _abre(ctx, clear, screens.LibraryIndex())
+                return _abre(ctx, clear, biblioteca.LibraryIndex(),
+                             biblioteca.LibraryPage(alvo))
+            return _abre(ctx, clear, biblioteca.LibraryIndex())
 
         if args.command == "progress":
             if args.export or args.importar:
@@ -1271,7 +1271,7 @@ def _main(args) -> int:
                     return 1
                 #: No detour around a wall: `ft42 shell make/030` opens the
                 #: exercise, and the warning goes inside it.
-                return _abre(ctx, clear, screens.abre(ctx, exercise))
+                return _abre(ctx, clear, exercicio.abre(ctx, exercise))
             #: With no argument, the shell track — not the menu, which is what
             #: the home screen already is.
             return _abre(ctx, clear, do_trilho(ctx, "shell", "Shell"))

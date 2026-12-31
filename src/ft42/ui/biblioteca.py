@@ -1,7 +1,7 @@
 """The library: a concept, its page, and the subjects the pages are in.
 
-`screens.py` exports these screens too. What they need from it is imported when
-they run, because it imports this file.
+What they need from `exercicio.py` is imported when they run, because it imports
+this file.
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ class ConceptScreen(nav.Base):
             if self.tem_pagina else ()
 
     def draw(self, ctx, canvas: Canvas) -> None:
-        from .screens import _linhas_do, nivel_rotulo
+        from .exercicio import _linhas_do, nivel_rotulo
 
         concept = ctx.curriculum.concepts.get(self.concept_id)
         if concept is None:
@@ -122,7 +122,7 @@ class ConceptScreen(nav.Base):
             )
 
     def on_key(self, ctx, action):
-        from .screens import abre
+        from .exercicio import abre
 
         if action is keys.Act.LIBRARY:
             if not ctx.library.has(self.concept_id):
@@ -203,7 +203,7 @@ class LibraryPage(nav.Base):
             else self._abre_o_tema(ctx)
 
     def _treina(self, ctx, exercicios: list) -> nav.Step:
-        from .screens import abre
+        from .exercicio import abre
 
         filas = (tuple(e.id for e in exercicios),)
         seguinte = ctx.propoe(filas)

@@ -458,7 +458,7 @@ SEM_CAIXA = {
     #: The person's editor, on the terminal, asked for with a key.
     ("ui/terminal.py", "edita"),
     #: `bash -n`, on what the person is typing: it reads and runs nothing.
-    ("ui/screens.py", "_queixa_do_bash"),
+    ("ui/exercicio.py", "_queixa_do_bash"),
 }
 _LANCAM = re.compile(r"(subprocess|pty)\b|os\.(system|popen|exec|spawn|"
                      r"posix_spawn|fork)|asyncio\.create_subprocess")

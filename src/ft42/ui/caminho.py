@@ -1,8 +1,4 @@
-"""The path: the Common Core by milestone, one project, and the contracts.
-
-`screens.py` exports these screens too. What they need from it is imported when
-they run, because it imports this file.
-"""
+"""The path: the Common Core by milestone, one project, and the contracts."""
 
 from __future__ import annotations
 
@@ -10,6 +6,7 @@ from ..core import ranks
 from ..core.idioma import L
 from . import keys, nav
 from .biblioteca import LibraryPage
+from .exercicio import abre
 from .keys import Act
 from .paginate import Page
 from .screen import Canvas
@@ -206,8 +203,6 @@ class ProjetoCaminho(nav.Base):
         canvas.text(ctx.t("percurso.ajuda"), indent="  ")
 
     def on_key(self, ctx, action):
-        from .screens import abre
-
         plano = ctx.caminho(self.projeto)
         if isinstance(action, int):
             if not 1 <= action <= len(plano.etapas):

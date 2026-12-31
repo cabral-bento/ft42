@@ -398,7 +398,7 @@ def test_o_cartao_mostra_o_comando_inteiro(tmp_path, monkeypatch, lang, cols):
     """To be copied, it has to be on one line of the screen, with both values."""
     from ft42 import app
     from ft42.core import idioma
-    from ft42.ui import screens
+    from ft42.ui import exercicio
     from ft42.ui.screen import Palette
     from terminal24 import desenha
 
@@ -412,7 +412,7 @@ def test_o_cartao_mostra_o_comando_inteiro(tmp_path, monkeypatch, lang, cols):
                  "bash ./conta.sh x"),
                 ("157", "printf 'echo a arrancar' > servico.sh; "
                  "bash servico.sh", "bash ./servico.sh stop")):
-            vt = desenha(ctx, screens.abre(ctx, ctx.by_id[f"shell/{numero}"]),
+            vt = desenha(ctx, exercicio.abre(ctx, ctx.by_id[f"shell/{numero}"]),
                          [resposta], cols=cols)[1]
             assert vt.onde(comando), "\n".join(vt.linhas())
             assert "✘" in "\n".join(vt.linhas())

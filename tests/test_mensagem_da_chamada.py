@@ -18,7 +18,7 @@ from ft42 import app, prova
 from ft42.core import chamada, exames, idioma
 from ft42.core.curriculum import Level
 from ft42.core.pyex import PyCase, PyExercise, PyRunner
-from ft42.ui import screens
+from ft42.ui import exercicio
 from ft42.ui.screen import Palette
 from terminal24 import desenha
 from test_cartao import casa  # noqa: F401  a fixture
@@ -70,9 +70,9 @@ def falha(ctx, e, modo: str, corpo: str, **tamanho):
         dados = json.loads(ficheiro.read_text())
         dados["exercicios"][0] = e.id
         ficheiro.write_text(json.dumps(dados))
-        ecra = screens.abre(ctx, e)
+        ecra = exercicio.abre(ctx, e)
     else:
-        ecra = screens.Exercise(e)
+        ecra = exercicio.Exercise(e)
     alvo = ecra._alvo(ctx)
     alvo.parent.mkdir(parents=True, exist_ok=True)
     alvo.write_text(f"def dobro(*n):\n    return {corpo}\n")

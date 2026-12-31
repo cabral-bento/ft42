@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from ft42 import app, respostas
-from ft42.ui import screens
+from ft42.ui import exercicio
 from ft42.ui.screen import Palette
 from terminal24 import PROMPT, desenha
 
@@ -65,7 +65,7 @@ def cartao(ctx, monkeypatch, e, codigo, relatorio) -> list[str]:
         alvo.parent.mkdir(parents=True, exist_ok=True)
         alvo.write_text(codigo)
         codigo = ""
-    vt = desenha(ctx, screens.abre(ctx, e), [codigo])[1]
+    vt = desenha(ctx, exercicio.abre(ctx, e), [codigo])[1]
     linhas = vt.linhas()
     assert vt.rolou == 0 and linhas[vt.y] == PROMPT, e.id
     assert linhas[4].startswith(" ✘ "), f"{e.id}: {linhas[4]}"

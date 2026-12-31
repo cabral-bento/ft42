@@ -9,9 +9,10 @@ from __future__ import annotations
 from ..core.a_seguir import Troco
 from . import keys, nav
 from .biblioteca import EcraAssunto, LibraryIndex
+from .exercicio import abre
 from .keys import Act
 from .screen import Canvas, display_width, pad, truncate
-from .screens import Track, abre
+from .screens import Track
 
 
 def do_trilho(ctx, nome: str, titulo: str) -> nav.Screen:
