@@ -129,6 +129,9 @@ def test_quatro_escolhas_ate_ao_enunciado(casa, pasta, lang):  # noqa: F811
         assert re.search(r"\*?(enter|entrée)\b", " ".join(vt.linhas()[4:9]))
         assert vt.onde("Assignment name") and vt.rolou == 0
         assert vt.linhas()[1].split(" › ")[-1] == titulo
+        s.linha("status")
+        assert any("1/4" in linha and "2h59" in linha
+                   for linha in s.vt.linhas()[1:])
         s.linha("q")
         assert s.fecha() == 0
 

@@ -129,7 +129,7 @@ def test_nada_mais_escolhe_o_primeiro_por_resolver():
         #: The rule.
         "core/a_seguir.py por_ordem",
         #: Weak points and at random: they answer something else.
-        "rendu.py _escolhe",
+        "sessao.py _escolhe",
     }
 
 

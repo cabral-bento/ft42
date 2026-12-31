@@ -32,7 +32,7 @@ from .prova import Prova
 MARCADOR = ".ft42.json"
 
 #: The tracks a session can go through. It only takes what is answered in a
-#: file (`rendu._conjunto`): a shell command is typed on the exercise's screen.
+#: file (`sessao._conjunto`): a shell command is typed on the exercise's screen.
 DA_SESSAO = tuple(sorted(t.nome for t in TRILHOS))
 
 
@@ -282,6 +282,16 @@ def comando_do_exame(rank: str, pasta: Path) -> str:
     """What to type for the timed exam. `ft42 exam` has no `--dir`."""
     return (f"ft42 exam --rank {rank}" if pasta == trabalho.usual()
             else _comando(f"--exam --rank {rank}", pasta))
+
+
+def para_voltar(pasta: Path) -> str:
+    """What brings the person back to where they were, on closing ft42."""
+    if pasta == trabalho.usual():
+        return L("Para voltares: ft42, e enter.",
+                 "To come back: ft42, and enter.",
+                 "Pour revenir : ft42, puis entrée.")
+    return L("Para voltares:", "To come back:", "Pour revenir :") \
+        + "\n  " + _comando("", pasta)
 
 
 def _enunciado(exercicio, alvo: Path, pasta: Path) -> str:

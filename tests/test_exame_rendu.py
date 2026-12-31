@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from ft42 import app, cli, prova, rendu, respostas
+from ft42 import app, cli, prova, rendu, respostas, sessao
 from ft42.cli import build_parser
 from ft42.ui import screens
 from test_cartao import CERTO, ERRADO, Corretor, abre_ctx, casa  # noqa: F401
@@ -49,7 +49,7 @@ class Relogio:
 @pytest.fixture
 def relogio(monkeypatch):
     r = Relogio()
-    for modulo in (rendu, prova):
+    for modulo in (rendu, sessao, prova):
         monkeypatch.setattr(modulo, "time", r)
     return r
 

@@ -278,9 +278,9 @@ def test_as_letras_nao_se_escrevem_a_mao():
     sentences teaching the old one."""
     a_mao = re.compile(r"\*\*(finish|[a-z/?])\*\*|(?<!`)`[a-z?/]`(?!`)")
     for ficheiro in ("app.py", "cli.py", "contexto.py", "rendu.py", "prova.py",
-                     "respostas.py", "correcao.py", "ui/relatorio.py",
-                     "core/idioma.py", "ui/screens.py", "ui/caminho.py",
-                     "ui/biblioteca.py", "ui/keys.py"):
+                     "sessao.py", "respostas.py", "correcao.py",
+                     "ui/relatorio.py", "core/idioma.py", "ui/screens.py",
+                     "ui/caminho.py", "ui/biblioteca.py", "ui/keys.py"):
         arvore = ast.parse((FONTE / ficheiro).read_text(encoding="utf-8"))
         soltas = {id(no.value) for no in ast.walk(arvore)
                   if isinstance(no, ast.Expr)}

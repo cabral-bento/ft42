@@ -287,3 +287,26 @@ def test_trocar_de_tema_guarda_a_escolha(tmp_path, monkeypatch):
         assert modulo.tema_guardado() == "nerd"
         ctx.set_tema("nao-existe")
         assert ctx.tema.nome == "nerd", "um nome inválido não muda nada"
+
+
+@pytest.mark.parametrize("args, diz", [
+    (["nada"], "commande inconnue"),
+    (["--lang", "pt", "nada"], "não conheço o comando"),
+    (["next"], "quelque chose s'est mal passé"),
+])
+def test_a_lingua_guardada_vale_nos_comandos_e_nos_erros(
+        tmp_path, capsys, monkeypatch, args, diz):
+    """`ft42 language` keeps it, and `--lang` wins over it."""
+    from ft42 import cli
+
+    monkeypatch.setattr(cli, "cmd_next", lambda ctx: 1 / 0)
+
+    def corre(*args):
+        try:
+            cli.main(["--db", str(tmp_path / "p.db"), "--no-color", *args])
+        except SystemExit:
+            pass
+        return "".join(capsys.readouterr())
+
+    corre("language", "fr")
+    assert diz in corre(*args)

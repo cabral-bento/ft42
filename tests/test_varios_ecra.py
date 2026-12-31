@@ -419,7 +419,9 @@ def test_vigia_espera_por_todos(abre_ctx, pasta, capsys, monkeypatch):
     ))
     monkeypatch.setattr(rendu.time, "sleep", lambda _: next(passos)())
     drill(ctx, capsys, "--status")
-    corrida = rendu.da_sessao(ctx, ctx.by_id[EID])
+    corrida = rendu._Corrida(ctx, respostas.Sessao(ctx.pasta),
+                             rendu._conjunto(ctx, "exame", "02"),
+                             ctx.by_id[EID])
     capsys.readouterr()
     assert rendu.vigia(corrida, voltas=6) == 0
     saiu = capsys.readouterr().out

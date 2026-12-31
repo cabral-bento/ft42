@@ -27,6 +27,9 @@ from .core.ranks import nivel as nivel_do_exame
 
 FICHEIRO = ".exame.json"
 
+#: The length of an exam, when nobody says another.
+MINUTOS_EXAME = ranks.do("02").minutos
+
 
 class Prova:
     """An exam: what was drawn, how far it got, and when the time runs out."""
@@ -318,3 +321,44 @@ def estado(prova: Prova, largura: int) -> str:
     formas = [f"⏱ {rank} · {meio} · {fim}", f"⏱ {meio} · {fim}",
               f"⏱ {onde} · {falta} · {fim}"]
     return next((f for f in formas if len(f) <= largura), formas[-1])
+
+
+def _titulo(ctx, eid: str) -> str:
+    return ctx.by_id[eid].title if eid in ctx.by_id else eid
+
+
+def escreve_o_resultado(ctx, canvas, prova: Prova) -> None:
+    """How the exam went. No mark: nobody outside 42 knows how it is counted."""
+    cor, feitos = ctx.palette, f"{prova.nivel}/{prova.total}"
+    if prova.retirado:
+        n = prova.nivel + 1
+        canvas.raw(" " + cor.amber(cor.bold(L(
+            "O exame não pode continuar, e a culpa não é tua.",
+            "The exam cannot go on, and it is not your fault.",
+            "L'examen ne peut pas continuer, et ce n'est pas ta faute."))))
+        canvas.text(L(
+            f"O ft42 mudou, e já não tem exercícios do nível {n}.",
+            f"ft42 changed, and has no level {n} exercises any more.",
+            f"ft42 a changé, et n'a plus d'exercices de niveau {n}."),
+            indent="  ")
+    elif prova.completo:
+        canvas.raw(" " + cor.green(cor.bold(L(
+            "✔ Exame completo.", "✔ Exam complete.", "✔ Examen terminé."))))
+    elif prova.expirou:
+        canvas.raw(" " + cor.red(cor.bold(L(
+            "⏱ O tempo acabou.", "⏱ Time is up.",
+            "⏱ Le temps est écoulé."))))
+    else:
+        canvas.raw(" " + cor.bold(L(
+            "Terminaste o exame.", "You ended the exam.",
+            "Tu as mis fin à l'examen.")))
+    demorou = tempo((prova.acabou or prova.fim) - prova.inicio)
+    canvas.text(L(f"Níveis passados: {feitos}, em {demorou}.",
+                  f"Levels passed: {feitos}, in {demorou}.",
+                  f"Niveaux réussis : {feitos}, en {demorou}."), indent="  ")
+    if not prova.completo and not prova.retirado:
+        onde = _titulo(ctx, prova.actual)
+        canvas.text(L(f"Ficaste no nível {prova.nivel + 1}, em `{onde}`.",
+                      f"You stopped at level {prova.nivel + 1}, at `{onde}`.",
+                      f"Arrêt au niveau {prova.nivel + 1}, sur `{onde}`."),
+                    indent="  ")

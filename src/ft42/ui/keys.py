@@ -51,6 +51,16 @@ class Act(Enum):
     """
 
 
+#: The examshell's words, whole, on the screen of an exercise. Its keys do the
+#: same; `finish` is one of them.
+CORRIGE = ("grademe", "grade")
+SALTA = ("next", "skip", "seguinte", "suivant")
+ENUNCIADO = ("subject", "enunciado", "sujet", "énoncé")
+ESTADO = ("status",)
+SAI = ("quit", "exit", "sair", "quitter")
+#: One letter graded too, until the screens took the place of that prompt.
+CORRIGIA = "g"
+
 #: What is typed for each action. All of them end with enter, so ending an exam
 #: can be a whole word: one letter alone never ends it.
 LETRAS: dict[Act, str] = {

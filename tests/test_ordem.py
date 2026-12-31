@@ -18,6 +18,7 @@ from ft42.core.cpack import load_c_pack
 from ft42.core.ordem import Ordem, OrdemError
 from ft42.core.shellpack import load_shell_pack
 from ft42.core.trilhos import PACKS, TRILHOS
+from ft42.sessao import da_sessao
 from ft42.ui import screens
 
 NOTA = {"pt": "mais 1 arquivado", "en": "plus 1 archived",
@@ -168,7 +169,7 @@ def test_o_drill_segue_no_arquivado_em_que_a_sessao_ia(
     assert respostas.Sessao(tmp_path / "rendu").actual == alvo
     with abre(tmp_path) as ctx:
         assert ctx.by_id[alvo].title in capsys.readouterr().out
-        corrida = rendu.da_sessao(ctx, ctx.by_id[alvo])
+        corrida = da_sessao(ctx, ctx.by_id[alvo])
         assert corrida and corrida.segue_a_sessao().id == alvo
         #: And when it passes, there is a next one, from the list.
         assert corrida.seguinte().id == "make/001"

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import subprocess
 import sys
 import time
@@ -117,6 +118,12 @@ def test_antes_do_exame_diz_se_que_pode_haver_espera(tmp_path, lang):
         assert s.vt.onde("180 minut")
 
 
+def test_voltar_do_drill_da_a_lista_do_menu(abre_ctx):  # noqa: F811
+    """With the name the menu gives it, and not the track's own."""
+    lista = drill(abre_ctx(), "--track", "make", teclas=[LETRAS[Act.BACK]])[-1]
+    assert lista.linhas()[1].split(" › ")[-1] == "Makefile"
+
+
 def test_sem_terminal_o_drill_le_linhas(tmp_path):
     def corre(*args, entrada=""):
         return subprocess.run(
@@ -161,7 +168,7 @@ def test_as_palavras_do_examshell(abre_ctx):  # noqa: F811
 
 def test_ao_acaso_continua_ao_acaso(abre_ctx, monkeypatch):  # noqa: F811
     ctx = abre_ctx()
-    monkeypatch.setattr(rendu.random, "choice", lambda lista: lista[-1])
+    monkeypatch.setattr(random, "choice", lambda lista: lista[-1])
     todos = [e.id for e in ctx.track("make")]
     drill(ctx, "--track", "make", "--random",
           teclas=[escreve(ctx), ""])

@@ -96,14 +96,12 @@ ANDARES = {
     "ui.comando": 2, "ui.keys": 2, "ui.nav": 2, "ui.paginate": 2,
     "ui.relatorio": 2, "ui.screen": 2, "ui.search": 2, "ui.tema": 2,
     "ui.terminal": 2,
-    "contexto": 3, "correcao": 3, "prova": 3, "respostas": 3, "trabalho": 3,
+    "contexto": 3, "correcao": 3, "prova": 3, "respostas": 3, "sessao": 3,
+    "trabalho": 3,
     "ui.biblioteca": 4, "ui.caminho": 4, "ui.definicoes": 4, "ui.screens": 4,
     "ui.temas": 4,
     "app": 5, "cli": 5, "project_cli": 5, "rendu": 5,
 }
-
-#: Who still imports from above.
-PARA_CIMA = {("ui.screens", "rendu")}
 
 
 def _quem_importa_quem() -> dict[str, set[str]]:
@@ -123,8 +121,7 @@ def test_nenhum_modulo_importa_do_andar_de_cima():
     assert None not in andar.values(), "give it a floor"
     assert not ANDARES.keys() - usa.keys(), "no longer: take it out"
     sobem = {(m, de) for m in usa for de in usa[m] if andar[de] > andar[m]}
-    assert not sobem - PARA_CIMA, "it imports from above"
-    assert not PARA_CIMA - sobem, "no longer: take it out"
+    assert not sobem, "it imports from above"
 
 
 def test_o_aluno_nao_esta_num_ciclo():
@@ -135,41 +132,6 @@ def test_o_aluno_nao_esta_num_ciclo():
         vistos |= por_ver
         por_ver = set().union(*(usa[m] for m in por_ver)) - vistos
     assert "respostas" in vistos and "contexto" not in vistos
-
-
-#: What the screens still ask the command for: the session and the words of the
-#: examshell. It only shrinks, and nothing about the training folder comes in:
-#: that is `respostas.py`.
-DO_COMANDO = {
-    "CORRIGE", "CORRIGIA", "ENUNCIADO", "ESTADO", "MINUTOS_EXAME", "SAI",
-    "SALTA", "completa", "da_sessao", "escreve_o_resultado", "nao_conta",
-    "nao_se_salta", "para_voltar", "resolvidos", "sem_pistas"}
-
-
-def _usa_de(arvore: ast.AST, modulo: str) -> set[str]:
-    """The names taken from this module of ft42, by whatever name it has."""
-    nomes, aqui = set(), set()
-    for no in ast.walk(arvore):
-        if isinstance(no, ast.ImportFrom):
-            if (no.module or "").split(".")[-1] == modulo:
-                nomes |= {a.name for a in no.names}
-            aqui |= {a.asname or a.name for a in no.names if a.name == modulo}
-    return nomes | {no.attr for no in ast.walk(arvore)
-                    if isinstance(no, ast.Attribute)
-                    and isinstance(no.value, ast.Name) and no.value.id in aqui}
-
-
-def test_os_ecras_nao_pedem_as_respostas_ao_comando():
-    """The screens and `ft42 drill` write in the same training folder, and who
-    knows how is neither of them."""
-    arvore = ast.parse("from .. import rendu as r\nfrom ..rendu import prepara\n"
-                       "r.em_subject(r.SAI)\n")
-    assert _usa_de(arvore, "rendu") == {"prepara", "em_subject", "SAI"}
-    usados = set().union(*(_usa_de(arvore, "rendu")
-                           for ficheiro, arvore in _python()
-                           if ficheiro.parts[0] == "ui"))
-    assert not usados - DO_COMANDO, "it belongs in respostas.py"
-    assert not DO_COMANDO - usados, "no longer: take it out"
 
 
 def test_uma_resposta_corrige_se_num_so_sitio():

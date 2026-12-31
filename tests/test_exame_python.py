@@ -16,9 +16,10 @@ import time
 
 import pytest
 
-from ft42 import app, prova, rendu, respostas
+from ft42 import app, prova, respostas
 from ft42.core import exames, pyex, ranks
 from ft42.core.verdict import Finding, Report, Severity
+from ft42.sessao import da_sessao
 from ft42.ui import screens
 from ft42.ui.screen import Palette, display_width, linhas_de_aviso
 from ft42_com_exame import PACK
@@ -244,8 +245,29 @@ def test_drill_do_zero_abre_python(abre, drill, pasta):  # noqa: F811
     drill(ctx, "--rank", "3", "--status")
     assert respostas.Sessao(pasta).actual == ranks.do("03").fila[0]
     #: And the menu carries on with the same session.
-    corrida = rendu.da_sessao(ctx, ctx.by_id[ranks.do("03").fila[0]])
+    corrida = da_sessao(ctx, ctx.by_id[ranks.do("03").fila[0]])
     assert len(corrida.conjunto) == 35
+
+
+@pytest.mark.parametrize("a_outra", [[], ["--rank", "02"]],
+                         ids=["empty", "in rank 02"])
+def test_mudar_de_pasta_a_meio_nao_acaba_o_rank(
+        abre, drill, pasta, a_outra, casa):  # noqa: F811
+    """The rank was read from the session of the new folder, which has none or
+    another, and rank 03 was over after the first exercise."""
+    ctx, fila = abre(), ranks.do("03").fila
+    outra = casa / "outra"
+    if a_outra:
+        drill(ctx, *a_outra, "--dir", str(outra), "--status")
+        ctx.dir = None
+    drill(ctx, "--rank", "03", "--status")
+    corrida = da_sessao(ctx, ctx.by_id[fila[0]])
+    assert corrida.seguinte().id == fila[1]
+    ctx.pasta = outra
+    assert corrida.segue_a_sessao().id == fila[0]
+    assert corrida.sessao.pasta == outra
+    assert corrida.sessao.rank == ("02" if a_outra else "")
+    assert corrida.seguinte().id == fila[1]
 
 
 # ===========================================================================
@@ -396,7 +418,7 @@ def test_um_print_esquecido_ve_se_no_ecra_seguinte(
     resolve(ctx, *ranks.do("03").fila)
     drill(ctx, "--rank", "03", "--status")
     assert respostas.Sessao(pasta).actual == dobro.id
-    corrida = rendu.da_sessao(ctx, dobro)
+    corrida = da_sessao(ctx, dobro)
     vt = desenha(ctx, screens.ExercicioDaSessao(corrida), [""])[-1]
     assert vt.onde(" ⚠ dobro: ") \
         and respostas.Sessao(pasta).actual != dobro.id

@@ -20,7 +20,7 @@ import time
 from contextlib import suppress
 from pathlib import Path
 
-from .. import correcao, rendu, respostas, trabalho
+from .. import correcao, respostas, trabalho
 from ..core import jail, ranks
 from ..core.gravar import NaoSeLe, le
 from ..core.idioma import L
@@ -30,7 +30,10 @@ from ..core.verdict import Report
 from ..contexto import MENU
 from ..correcao import Estado
 from ..prova import (
-    Prova, em_curso, estado, hora, por_nivel, quanto_falta, tempo)
+    MINUTOS_EXAME, Prova, em_curso, escreve_o_resultado, estado, hora,
+    por_nivel, quanto_falta, tempo)
+from ..sessao import (
+    completa, da_sessao, nao_conta, nao_se_salta, resolvidos, sem_pistas)
 from . import keys, nav, relatorio, terminal
 from .biblioteca import (  # noqa: F401  exported from here too
     ConceptScreen, LibraryIndex, LibraryPage, _sem_biblioteca)
@@ -345,7 +348,7 @@ class Home(nav.Base):
                     "to go to another track, or to the library.",
                     "Tu as résolu tout ce qui est ouvert. Choisis un numéro "
                     "pour aller à une autre piste, ou à la bibliothèque."))
-            corrida = rendu.da_sessao(ctx, nxt)
+            corrida = da_sessao(ctx, nxt)
             return nav.push(abre(ctx, nxt) if corrida is None
                             else ExercicioDaSessao(corrida))
         if action is keys.Act.NEXT_PAGE:
@@ -687,7 +690,7 @@ class AntesDoExame(nav.Base):
     def __init__(self, rank: str, minutos: int | None = None) -> None:
         self.rank = rank
         self.minutos = minutos or getattr(ranks.do(rank), "minutos",
-                                          rendu.MINUTOS_EXAME)
+                                          MINUTOS_EXAME)
         self.prova: Prova | None = None
         """The one that was running, when this was last looked at."""
 
@@ -875,7 +878,7 @@ class ResultadoExame(nav.Base):
             canvas.raw(" " + ctx.palette.green(ctx.palette.bold(
                 truncate(self.feito, canvas.width - 1))))
         _escreve_os_avisos(ctx, canvas, self.avisos)
-        rendu.escreve_o_resultado(ctx, canvas, self.prova)
+        escreve_o_resultado(ctx, canvas, self.prova)
         canvas.text(L("As respostas estão em:", "The answers are in:",
                       "Les réponses sont dans :"), indent="  ")
         _escreve_o_caminho(ctx, canvas, ctx.pasta / self.prova.respostas)
@@ -1020,7 +1023,7 @@ class Exercise(nav.Base):
                 f"  {alvo}",
                 f"Tu en es à {self.exercise.title}. La réponse s'écrit dans :"
                 f"\n  {alvo}")
-            ctx.volta_com = rendu.para_voltar(ctx.pasta)
+            ctx.volta_com = respostas.para_voltar(ctx.pasta)
         self.falta = self._falta(ctx)
         return nav.STAY
 
@@ -1045,7 +1048,7 @@ class Exercise(nav.Base):
         )
 
     def outra_tecla(self, ctx, letra: str) -> str:
-        if letra == rendu.CORRIGIA and self.whole_file:
+        if letra == keys.CORRIGIA and self.whole_file:
             return _para_corrigir()
         if letra != LETRAS[Act.DECLARE]:
             return ""
@@ -1289,7 +1292,7 @@ class Exercise(nav.Base):
         if correcao.por_avaliar(self.report):
             #: Not «another answer»: this one may be right.
             salta = LETRAS[Act.SKIP]
-            canvas.text(rendu.nao_conta(
+            canvas.text(nao_conta(
                 "" if self.no_exame else L(
                     f"tecla **{salta}**", f"**{salta}** key",
                     f"touche **{salta}**")))
@@ -1529,7 +1532,7 @@ class Exercise(nav.Base):
         exame = ctx.fecha_a_ajuda
         if exame is not None:
             self.pedida = False
-            return nav.stay(rendu.sem_pistas(exame))
+            return nav.stay(sem_pistas(exame))
         if self.pedida:
             self.pedida = False
             return _ao_topo()
@@ -1559,7 +1562,7 @@ class Exercise(nav.Base):
     def _mostra_a_solucao(self, ctx) -> nav.Step:
         exame = ctx.fecha_a_ajuda
         if exame is not None:
-            return nav.stay(rendu.sem_pistas(exame))  # it began meanwhile
+            return nav.stay(sem_pistas(exame))  # it began meanwhile
         correcao.viu_a_solucao(ctx, self.exercise)
         self.revealed = self.pedida = True
         return _ao_topo()
@@ -1637,13 +1640,13 @@ class Exercise(nav.Base):
     def _verbo(self, ctx, palavra: str) -> nav.Step:
         """The examshell's words. What a key does goes through `on_key`, and
         so the exam decides there what it does with it."""
-        if palavra in rendu.CORRIGE:
+        if palavra in keys.CORRIGE:
             return self.on_key(ctx, keys.Act.DEFAULT)
-        if palavra in rendu.SALTA:
+        if palavra in keys.SALTA:
             return self.on_key(ctx, keys.Act.SKIP)
-        if palavra in rendu.SAI:
+        if palavra in keys.SAI:
             return nav.QUIT
-        if palavra in rendu.ENUNCIADO:
+        if palavra in keys.ENUNCIADO:
             #: Another ft42 may have put another exercise's in there.
             self._prepara(ctx)
             onde = _curto(ctx.pasta / "subject" / "subject.txt")
@@ -1651,7 +1654,7 @@ class Exercise(nav.Base):
                 f"O enunciado está neste ecrã, e em `{onde}`.",
                 f"The statement is on this screen, and in `{onde}`.",
                 f"L'énoncé est sur cet écran, et dans `{onde}`."))
-        if palavra in rendu.ESTADO:
+        if palavra in keys.ESTADO:
             return nav.stay(self._estado(ctx))
         if palavra == LETRAS[Act.FINISH]:
             return nav.stay(L(
@@ -1670,7 +1673,7 @@ class Exercise(nav.Base):
         lista = ctx.track(trilho)
         feitos = sum(1 for e in lista if ctx.progress.stats(e.id).solved)
         return f"{self.exercise.title} · {trilho} · " \
-            + rendu.resolvidos(feitos, len(lista))
+            + resolvidos(feitos, len(lista))
 
     def _nao_e_aqui(self) -> nav.Step:
         return _ao_topo(L(
@@ -1929,7 +1932,7 @@ class ExercicioDaSessao(Exercise):
         return self._segue(ctx) or super().on_key(ctx, action)
 
     def _verbo(self, ctx, palavra: str) -> nav.Step:
-        if palavra in rendu.SAI:
+        if palavra in keys.SAI:
             return nav.QUIT
         return self._segue(ctx) or super()._verbo(ctx, palavra)
 
@@ -1961,9 +1964,9 @@ class ExercicioDaSessao(Exercise):
         if not self._tem_fim():
             return super()._fim()
         volta = LETRAS[Act.BACK]
-        return rendu.completa() + L(f" **{volta}** volta atrás.",
-                                    f" **{volta}** goes back.",
-                                    f" **{volta}** revient en arrière.")
+        return completa() + L(f" **{volta}** volta atrás.",
+                              f" **{volta}** goes back.",
+                              f" **{volta}** revient en arrière.")
 
     def _estado(self, ctx) -> str:
         return f"{self.exercise.title} · {self.corrida.situacao()}"
@@ -2065,12 +2068,12 @@ class ExercicioDeExame(Exercise):
 
     def outra_tecla(self, ctx, letra: str) -> str:
         """The help there is in the training, and why it is not here."""
-        if letra == rendu.CORRIGIA:
+        if letra == keys.CORRIGIA:
             return _para_corrigir()
         if letra == LETRAS[Act.LIBRARY]:
             return _sem_biblioteca(ctx)
         if letra == LETRAS[Act.SKIP]:
-            return rendu.nao_se_salta()
+            return nao_se_salta()
         if letra == LETRAS[Act.HINT]:
             return L("No exame não há pistas nem soluções.",
                      "There are no hints or solutions in an exam.",
@@ -2094,11 +2097,11 @@ class ExercicioDeExame(Exercise):
         return self._numero(ctx, action)
 
     def _verbo(self, ctx, palavra: str) -> nav.Step:
-        if palavra in rendu.SAI:
+        if palavra in keys.SAI:
             return nav.QUIT
         passo = None if self.por_gravar else self._segue(ctx)
-        if passo is None and palavra in rendu.SALTA:
-            return nav.stay(rendu.nao_se_salta())
+        if passo is None and palavra in keys.SALTA:
+            return nav.stay(nao_se_salta())
         return passo or super()._verbo(ctx, palavra)
 
     def _estado(self, ctx) -> str:
