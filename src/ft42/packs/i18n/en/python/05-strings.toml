@@ -360,11 +360,13 @@ underscores.'''
 id = "python/109"
 title = '''Escapes'''
 statement = '''
-Print, without reading anything, **three lines**:
+Read a word and print **three lines**:
 
-1. `a` and `b` separated by a tab
+1. `a` and the word, separated by a tab
 2. a single backslash
-3. a line with double quotes around the word `ola`'''
+3. the word with double quotes around it
+
+With `ola`, the third line is `"ola"`.'''
 hints = ['''The tab is `\t`.''', '''A backslash is written with two: `"\\"`.''', '''Quotes inside double quotes need `\"`, or use single quotes.''']
 explanation = '''
 The escapes are the same as in C, with the same rule: the backslash is the escape
@@ -372,18 +374,22 @@ character, and to print it you have to escape it itself.
 
 The honest way out of quoting problems is to use the other kind: `'ola "assim"'`
 needs no escape. Python accepts both, and that is what having two is for.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/110"
 title = '''Raw text'''
 statement = '''
-Make **two `print`s**: the first with the text `c:\novo` written as it is (the
-`\n` will count as a newline, and the output ends up on two lines), the second
-with the same text written so that the backslash and the `n` appear literally.
+Read a word and make **two `print`s**. Both write `c:\n` with the word right
+after it:
 
-The last line of the output must be exactly `c:\novo`.'''
-hints = ['''In the first, `\n` does what it always does: starts a new line.''', '''An `r` before the quote turns escapes off: `r"..."`.''', '''`print(r"c:\novo")`.''']
+1. in the first, the `\n` counts as a newline, and two lines come out
+2. in the second, the backslash and the `n` appear as they are here
+
+    ovo
+    -> c:
+       ovo
+       c:\novo'''
+hints = ['''In the first, `\n` does what it always does: starts a new line.''', '''An `r` before the quote turns escapes off: `r"..."`.''', '''`print(r"c:\n" + palavra)`.''']
 explanation = '''
 The `r` for *raw* turns escapes off: what is between the quotes is what you see.
 It serves for Windows paths and, above all, for regular expressions, where `\d`
@@ -392,7 +398,6 @@ reach the regex engine.
 
 Without the `r`, every backslash has to be written twice — and a regex pattern
 written that way is unreadable.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/111"

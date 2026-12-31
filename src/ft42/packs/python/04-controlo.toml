@@ -275,6 +275,10 @@ stdin = """
 stdin = """
 1
 """
+[[exercise.case]]
+stdin = """
+6
+"""
 
 [[exercise]]
 id = "python/067"
@@ -460,6 +464,13 @@ fim
 """
 [[exercise.case]]
 stdin = """
+fim
+"""
+[[exercise.case]]
+stdin = """
+um
+bom dia
+adeus
 fim
 """
 
@@ -741,6 +752,10 @@ stdin = """
 [[exercise.case]]
 stdin = """
 1
+"""
+[[exercise.case]]
+stdin = """
+31
 """
 
 [[exercise]]
@@ -1063,6 +1078,10 @@ stdin = """
 [[exercise.case]]
 stdin = """
 1
+"""
+[[exercise.case]]
+stdin = """
+7
 """
 
 [[exercise]]

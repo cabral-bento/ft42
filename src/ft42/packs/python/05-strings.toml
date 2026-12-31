@@ -143,6 +143,10 @@ OLA MUNDO
 stdin = """
 a
 """
+[[exercise.case]]
+stdin = """
+bom DIA ana
+"""
 
 [[exercise]]
 id = "python/094"
@@ -194,6 +198,8 @@ stdin = """
 """
 [[exercise.case]]
 stdin = "  ola  \n"
+[[exercise.case]]
+stdin = "   bom dia \n"
 
 [[exercise]]
 id = "python/095"
@@ -889,15 +895,18 @@ requires = ["python-strings"]
 teaches = ["python-strings"]
 allowed_imports = []
 statement = """
-Imprime, sem ler nada, **três linhas**:
+Lê uma palavra e imprime **três linhas**:
 
-1. `a` e `b` separados por uma tabulação
+1. `a` e a palavra, separadas por uma tabulação
 2. uma barra invertida sozinha
-3. uma linha com aspas duplas à volta da palavra `ola`"""
+3. a palavra com aspas duplas à volta
+
+Com `ola`, a terceira linha é `"ola"`."""
 solution = """
-print("a\\tb")
+palavra = input()
+print("a\\t" + palavra)
 print("\\\\")
-print("\\"ola\\"")
+print("\\"" + palavra + "\\"")
 """
 hints = [
   "A tabulação é `\\t`.",
@@ -912,7 +921,17 @@ A saída honesta de problemas de aspas é usar o outro tipo: `'ola \"assim\"'`
 não precisa de nenhum escape. O Python aceita os dois, e é para isto que serve
 ter dois."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+ola
+"""
+[[exercise.case]]
+stdin = """
+mundo
+"""
+[[exercise.case]]
+stdin = """
+b
+"""
 
 [[exercise]]
 id = "python/110"
@@ -923,20 +942,25 @@ requires = ["python-strings"]
 teaches = ["python-strings"]
 allowed_imports = []
 statement = """
-Faz **dois `print`**: o primeiro com o texto `c:\\novo` escrito
-como está (o `\\n` vai contar como mudança de linha, e a saída fica em duas
-linhas), o segundo com o mesmo texto escrito de forma que a barra e o `n`
-apareçam literalmente.
+Lê uma palavra e faz **dois `print`**. Os dois escrevem `c:\\n` com a palavra
+logo a seguir:
 
-A última linha da saída tem de ser exatamente `c:\\novo`."""
+1. no primeiro, o `\\n` conta como mudança de linha, e saem duas linhas
+2. no segundo, a barra e o `n` aparecem tal como estão aqui
+
+    ovo
+    -> c:
+       ovo
+       c:\\novo"""
 solution = """
-print("c:\\novo")
-print(r"c:\\novo")
+palavra = input()
+print("c:\\n" + palavra)
+print(r"c:\\n" + palavra)
 """
 hints = [
   "Na primeira, o `\\n` faz o que faz sempre: muda de linha.",
   "Um `r` antes da aspa desliga os escapes: `r\"...\"`.",
-  "`print(r\"c:\\novo\")`.",
+  "`print(r\"c:\\n\" + palavra)`.",
 ]
 explanation = """
 O `r` de *raw* desliga os escapes: o que está entre aspas é o que
@@ -947,7 +971,17 @@ Python antes de chegarem ao motor de regex.
 Sem o `r`, cada barra tem de ser escrita duas vezes — e um padrão de regex
 escrito assim é ilegível."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+ovo
+"""
+[[exercise.case]]
+stdin = """
+ada
+"""
+[[exercise.case]]
+stdin = """
+uvem
+"""
 
 [[exercise]]
 id = "python/111"
@@ -1144,6 +1178,10 @@ stdin = """
 [[exercise.case]]
 stdin = """
 12
+"""
+[[exercise.case]]
+stdin = """
+98765432
 """
 
 [[exercise]]

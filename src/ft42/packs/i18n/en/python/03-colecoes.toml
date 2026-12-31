@@ -96,27 +96,27 @@ around the texts. To print the contents without decoration, you use `join`.'''
 id = "python/036"
 title = '''append is not extend'''
 statement = '''
-Start from `base = [1, 2]` and `extra = [3, 4]` and print two lines:
+Start from `base = [1, 2]` and read a line of integers separated by spaces
+into a list `extra`. Print two lines:
 
-1. what `base + extra` gives with `append`
-2. what `base + extra` gives with `extend`
+1. the base after adding `extra` to it with `append`
+2. the base after adding `extra` to it with `extend`
 
 Use a copy of the base for each one, so you do not mix the two results.'''
 hints = ['''`append` adds **one** element — and a list is one element.''', '''`extend` adds the elements **inside** it.''', '''Copy the base with `base[:]` before each operation.''']
 explanation = '''
-`append(extra)` gives `[1, 2, [3, 4]]`: a list with three elements, the third
-being a list. `extend(extra)` gives `[1, 2, 3, 4]`.
+With `3 4`, `append(extra)` gives `[1, 2, [3, 4]]`: a list with three elements,
+the third being a list. `extend(extra)` gives `[1, 2, 3, 4]`.
 
 Mixing them up is the most common list mistake, and the symptom shows up far
 away: a loop that expected numbers gets a list and raises `TypeError` on a line
 that has nothing wrong with it.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/037"
 title = '''insert and pop'''
 statement = '''
-Start from `lista = [1, 2, 3]` and print **three lines**:
+Read an integer `n`, start from `lista = [1, 2, n]` and print **three lines**:
 
 1. the list after inserting `0` at the start
 2. the element that `pop()` with no arguments removes
@@ -129,7 +129,6 @@ shift every element.
 
 In C, the stack would be an array with a top index, or a linked list. Here it is
 already made, and `pop()` returns the value instead of leaving it behind.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/038"
@@ -216,11 +215,11 @@ alphabetically first.'''
 id = "python/042"
 title = '''Adding and repeating lists'''
 statement = '''
-Print **three lines**, without reading anything:
+Read an integer `n`, zero or greater, and print **three lines**:
 
-1. `[1, 2] + [3]`
-2. `[0] * 4`
-3. `len([0] * 4 + [1, 2])`'''
+1. `[1, 2] + [n]`
+2. `[0] * n`
+3. `len([0] * n + [1, 2])`'''
 hints = ['''`+` between lists concatenates.''', '''`*` between a list and an integer repeats.''', '''Three `print`s with the statement's three expressions.''']
 explanation = '''
 `[0] * n` is the way to create a list of known size — the equivalent of a
@@ -229,7 +228,6 @@ explanation = '''
 But careful with lists inside lists: `[[0] * 3] * 2` creates **two references to
 the same list**, and changing `m[0][0]` changes `m[1][0]`. For a real matrix you
 use a comprehension, which is the next concept.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/043"
@@ -239,9 +237,18 @@ Start from this matrix:
 
     m = [[1, 2, 3], [4, 5, 6]]
 
+Read two integers, one per line: `i`, the index of a row of the matrix, and `j`,
+the index of a column. They count from 0, as in any list.
+
 Print **three lines**: the number of rows, the number of columns, and the element
-in the second row and third column.'''
-hints = ['''`len(m)` gives the number of rows.''', '''The number of columns is the length of a row: `len(m[0])`.''', '''Indices count from zero: the second row is `m[1]`, the third column is `[2]`.''']
+in row `i` and column `j`.
+
+    1
+    2
+    -> 2
+       3
+       6'''
+hints = ['''`len(m)` gives the number of rows.''', '''The number of columns is the length of a row: `len(m[0])`.''', '''`m[i]` is a whole row, and `m[i][j]` is one element of it.''']
 explanation = '''
 There are no matrices in Python: there are lists of lists, and each row can even
 have a different length. That is why the number of columns is measured on a
@@ -250,14 +257,13 @@ specific row.
 In C, `int m[2][3]` is a contiguous block and the compiler knows both dimensions.
 Here, `m` is a list of two pointers to two lists — which is exactly the `char **`
 that `ft_split` returns.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/044"
 title = '''The tuple does not change'''
 statement = '''
-Start from `t = (1, 2, 3)` and print **three lines**: the first element, the
-length, and the tuple converted into a list.'''
+Read an integer `n`, start from `t = (n, 2, 3)` and print **three lines**: the
+first element, the length, and the tuple converted into a list.'''
 hints = ['''Indices and `len` work the same as for a list.''', '''`list()` converts any sequence into a list.''', '''`print(t[0])`, `print(len(t))`, `print(list(t))`.''']
 explanation = '''
 A tuple is a list that does not change: it has no `append`, no `sort`, and trying
@@ -266,7 +272,6 @@ A tuple is a list that does not change: it has no `append`, no `sort`, and tryin
 It serves for what is a single block — a pair of coordinates, a row of a table —
 and to be a dictionary key, something a list cannot be, precisely because it
 could change after going in.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/045"
@@ -425,11 +430,12 @@ element.'''
 id = "python/053"
 title = '''Two variables, one list'''
 statement = '''
-Write exactly this and print the two lists, one per line:
+Read an integer `n`. Then write exactly this and print the two lists, one per
+line:
 
     a = [1, 2]
     b = a
-    b.append(3)
+    b.append(n)
 
 Before running it, bet on what will come out.'''
 hints = ['''`b = a` copies nothing.''', '''The two variables are two names for the same list.''', '''So the two lines will be the same.''']
@@ -440,7 +446,6 @@ here there is nothing.
 
 This is not a defect: it is what makes passing a list to a function cheap. It is
 also the reason the next exercise exists.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/054"
@@ -467,15 +472,16 @@ inside lists it is not: the inner lists are still shared, and that is what
 id = "python/055"
 title = '''Shallow copy and deep copy'''
 statement = '''
-Start from `m = [[1, 2], [3, 4]]`.
+Start from `m = [[1, 2], [3, 4]]` and read two integers, `a` and `b`, one per line.
 
-Make a shallow copy (`m[:]`) and a deep one (`copy.deepcopy(m)`). In each, change
-the first element of the first row to `9`. Print **three lines**: the original
-matrix after both changes, the shallow copy and the deep copy.'''
+Make a shallow copy (`m[:]`) and a deep one (`copy.deepcopy(m)`). Change the
+first element of the first row: to `a` in the shallow one, to `b` in the deep
+one. Print **three lines**: the original matrix after both changes, the shallow
+copy and the deep copy.'''
 hints = ['''`copy.deepcopy` needs `import copy`.''', '''The shallow copy shares the inner lists: changing it changes the original.''', '''The deep one shares nothing, so the original does not see the change.''']
 explanation = '''
 The shallow copy copied the outer list and **not** the inner ones:
-`superficial[0]` is the same list as `m[0]`, so the original also got the `9`.
+`superficial[0]` is the same list as `m[0]`, so the original also got the `a`.
 
 `deepcopy` goes down recursively and copies everything. It is more expensive, and
 it is what you want when the structure has levels.
@@ -483,7 +489,6 @@ it is what you want when the structure has levels.
 In C the distinction is the same and has well-known names: copying the `char **`
 or also copying each `char *`. Whoever copies only the outer one and frees the
 original is left with dangling pointers.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/056"

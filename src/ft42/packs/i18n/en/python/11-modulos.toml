@@ -121,10 +121,10 @@ regex validates them. To validate for real, send an email.'''
 id = "python/198"
 title = '''Two threads and a counter'''
 statement = '''
-Create **two** threads that increment the same counter a thousand times each,
-protected by a `threading.Lock`. Wait for both and print the counter.
+Read an integer `n`. Create **two** threads that increment the same counter `n`
+times each, protected by a `threading.Lock`. Wait for both and print the counter.
 
-The output is `2000` — always, and that is the point.'''
+With `1000`, the output is `2000` — always, and that is the point.'''
 hints = ['''`threading.Thread(target=funcao)` creates; `.start()` starts; `.join()` waits.''', '''`with lock:` guarantees only one thread increments at a time.''', '''Start both **before** waiting for either of them.''']
 explanation = '''
 `contador += 1` looks like one operation and is three — read, add, write. Without
@@ -139,7 +139,6 @@ And notice the order: start both and **then** wait for both. With `start()`
 followed by `join()` inside the same loop, the second thread would only start
 after the first finished — and there would be no concurrency at all, just more
 complicated code.'''
-cases = ['''two thousand''']
 
 [[exercise]]
 id = "python/199"

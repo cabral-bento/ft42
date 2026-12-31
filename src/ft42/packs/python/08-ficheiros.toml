@@ -161,16 +161,18 @@ requires = ["python-ficheiros"]
 teaches = ["python-ficheiros"]
 allowed_imports = []
 statement = """
-Escreve um ficheiro `saida.txt` com duas linhas — `primeira` e
-`segunda` — e depois lê-o e imprime-o tal como está.
+Lê duas linhas de texto e escreve-as num ficheiro `saida.txt`, pela mesma
+ordem, uma por linha. Depois lê o ficheiro e imprime-o tal como está.
 
-Usa o modo `\"w\"` para escrever.
+Usa o modo `"w"` para escrever.
 
 O corretor vê o que imprimes e o que fica em `saida.txt`."""
 solution = """
+primeira = input()
+segunda = input()
 with open("saida.txt", "w") as f:
-    f.write("primeira\\n")
-    f.write("segunda\\n")
+    f.write(primeira + "\\n")
+    f.write(segunda + "\\n")
 
 with open("saida.txt") as f:
     print(f.read(), end="")
@@ -191,7 +193,22 @@ que torna este exercício seguro de correr duas vezes — e é a razão pela qua
 abrir com `\"w\"` um ficheiro que se queria ler é a forma mais rápida de perder
 trabalho."""
 [[exercise.case]]
-name = "escreve e lê"
+stdin = """
+primeira
+segunda
+"""
+creates = ["saida.txt"]
+[[exercise.case]]
+stdin = """
+bom dia
+ate logo
+"""
+creates = ["saida.txt"]
+[[exercise.case]]
+stdin = """
+b
+a
+"""
 creates = ["saida.txt"]
 
 [[exercise]]
@@ -203,18 +220,21 @@ requires = ["python-ficheiros"]
 teaches = ["python-ficheiros"]
 allowed_imports = []
 statement = """
-Cria `registo.txt` com a linha `um` (modo `\"w\"`), acrescenta-lhe a
-linha `dois` (modo `\"a\"`), e imprime o ficheiro.
+Lê duas palavras, uma por linha. Cria `registo.txt` com a primeira (modo
+`"w"`), acrescenta-lhe a segunda na linha a seguir (modo `"a"`), e imprime o
+ficheiro.
 
 A saída tem duas linhas, nesta ordem.
 
 O corretor vê o que imprimes e o que fica em `registo.txt`."""
 solution = """
+primeira = input()
+segunda = input()
 with open("registo.txt", "w") as f:
-    f.write("um\\n")
+    f.write(primeira + "\\n")
 
 with open("registo.txt", "a") as f:
-    f.write("dois\\n")
+    f.write(segunda + "\\n")
 
 with open("registo.txt") as f:
     print(f.read(), end="")
@@ -230,10 +250,25 @@ fim, e duas execuções acumulam. É também a razão pela qual este exercício
 começa por truncar com `\"w\"` — sem isso, correr o programa duas vezes daria
 quatro linhas, e a saída dependeria do passado.
 
-Essa dependência do passado é precisamente o que um avaliador não pode ter: a
-referência e a tua resposta correm na mesma pasta, uma depois da outra."""
+O corretor começa sempre com a pasta limpa, e por isso não dava por essa falta.
+Tu, a correr o programa duas vezes no teu terminal, davas."""
 [[exercise.case]]
-name = "duas linhas"
+stdin = """
+um
+dois
+"""
+creates = ["registo.txt"]
+[[exercise.case]]
+stdin = """
+sol
+lua
+"""
+creates = ["registo.txt"]
+[[exercise.case]]
+stdin = """
+b
+a
+"""
 creates = ["registo.txt"]
 
 [[exercise]]
@@ -503,20 +538,22 @@ requires = ["python-ficheiros"]
 teaches = ["python-ficheiros"]
 allowed_imports = []
 statement = """
-Escreve `saida.csv` com estas três linhas, nesta ordem:
+Lê uma linha com inteiros separados por espaços e escreve `saida.csv`: a
+primeira linha é `nome,quadrado`, e depois vem uma linha por cada número, com o
+número e o seu quadrado. Com `2 3`, o ficheiro fica assim:
 
     nome,quadrado
     2,4
     3,9
 
-Depois lê o ficheiro e imprime-o. A segunda coluna é o quadrado da primeira,
-calculado pelo programa.
+Depois lê o ficheiro e imprime-o.
 
 O corretor vê o que imprimes e o que fica em `saida.csv`."""
 solution = """
+numeros = [int(x) for x in input().split()]
 with open("saida.csv", "w") as f:
     f.write("nome,quadrado\\n")
-    for n in [2, 3]:
+    for n in numeros:
         f.write(f"{n},{n * n}\\n")
 
 with open("saida.csv") as f:
@@ -524,7 +561,7 @@ with open("saida.csv") as f:
 """
 hints = [
   "Escreve primeiro a linha de cabeçalho.",
-  "Depois um `for` sobre `[2, 3]`, com uma f-string por linha.",
+  "Depois um `for` sobre os números lidos, com uma f-string por linha.",
   "Cada `write` precisa do seu `\\n`.",
 ]
 explanation = """
@@ -535,7 +572,19 @@ Escrever um CSV à mão é juntar campos com vírgulas e não esquecer o
 O cabeçalho é convenção, não obrigação: quem lê é que decide se a primeira
 linha são nomes de colunas ou dados. É a razão de o `csv.DictReader` existir."""
 [[exercise.case]]
-name = "escreve e lê"
+stdin = """
+2 3
+"""
+creates = ["saida.csv"]
+[[exercise.case]]
+stdin = """
+5
+"""
+creates = ["saida.csv"]
+[[exercise.case]]
+stdin = """
+10 1 -4
+"""
 creates = ["saida.csv"]
 
 [[exercise]]

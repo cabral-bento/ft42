@@ -183,6 +183,10 @@ c
 stdin = """
 a  b	c
 """
+[[exercise.case]]
+stdin = """
+ola mundo
+"""
 
 [[exercise]]
 id = "python/005"
@@ -292,6 +296,8 @@ args = []
 args = ["a", "b"]
 [[exercise.case]]
 args = [""]
+[[exercise.case]]
+args = ["bom dia"]
 
 [[exercise]]
 id = "python/007"

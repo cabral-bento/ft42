@@ -85,6 +85,10 @@ stdin = """
 stdin = "1\n"
 [[exercise.case]]
 stdin = "100\n"
+[[exercise.case]]
+stdin = """
+60
+"""
 
 [[exercise]]
 id = "python/202"
@@ -299,8 +303,9 @@ requires = ["python-ficheiros"]
 teaches = ["python-ficheiros"]
 allowed_imports = ["os", "stat"]
 statement = """
-**Cria `segredo.txt` com o texto `chave`, com permissões 600 desde o
-primeiro instante, e sem escrever por cima se já existir.** Depois:
+**Lê uma linha com um segredo e cria `segredo.txt` com esse texto, com
+permissões 600 desde o primeiro instante, e sem escrever por cima se já
+existir.** Depois:
 
 1. imprime as permissões em octal (`0o600`);
 2. tenta criá-lo outra vez da mesma forma e, como já existe, imprime
@@ -313,9 +318,10 @@ import stat
 
 MODO = os.O_WRONLY | os.O_CREAT | os.O_EXCL
 
+segredo = input()
 fd = os.open("segredo.txt", MODO, 0o600)
 with os.fdopen(fd, "w") as ficheiro:
-    ficheiro.write("chave\\n")
+    ficheiro.write(segredo + "\\n")
 print(oct(stat.S_IMODE(os.stat("segredo.txt").st_mode)))
 try:
     os.open("segredo.txt", MODO, 0o600)
@@ -339,7 +345,14 @@ O `os.open` com `O_CREAT | O_EXCL` e o modo 0o600 fecha as duas: cria o
 ficheiro com as permissões certas de uma vez, e recusa se já existir alguma
 coisa com aquele nome — link incluído. É o que o `mktemp` faz por baixo."""
 [[exercise.case]]
-name = "cria uma vez, recusa a segunda"
+stdin = """
+chave
+"""
+creates = ["segredo.txt"]
+[[exercise.case]]
+stdin = """
+abre-te sesamo
+"""
 creates = ["segredo.txt"]
 
 [[exercise]]
@@ -631,8 +644,8 @@ requires = ["python-modulos"]
 teaches = ["python-modulos"]
 allowed_imports = ["secrets"]
 statement = """
-**Gera dois tokens de 16 bytes em hexadecimal, com o módulo `secrets`,** e
-imprime, uma por linha:
+**Lê um inteiro `n` e gera dois tokens de `n` bytes em hexadecimal, com o
+módulo `secrets`.** Imprime, uma por linha:
 
 1. o comprimento do primeiro;
 2. se os dois são diferentes (`True` ou `False`);
@@ -640,8 +653,9 @@ imprime, uma por linha:
 solution = """
 import secrets
 
-a = secrets.token_hex(16)
-b = secrets.token_hex(16)
+n = int(input())
+a = secrets.token_hex(n)
+b = secrets.token_hex(n)
 print(len(a))
 print(a != b)
 print(all(c in "0123456789abcdef" for c in a))
@@ -661,7 +675,17 @@ O `secrets` usa o gerador do sistema operativo (o mesmo do `os.urandom`),
 feito para não se poder prever. A regra é simples: **se o valor protege
 alguma coisa, vem do `secrets`**."""
 [[exercise.case]]
-name = "comprimento, diferença e alfabeto"
+stdin = """
+16
+"""
+[[exercise.case]]
+stdin = """
+8
+"""
+[[exercise.case]]
+stdin = """
+32
+"""
 
 [[exercise]]
 id = "python/211"

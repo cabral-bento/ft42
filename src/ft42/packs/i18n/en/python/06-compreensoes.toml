@@ -96,10 +96,10 @@ clearer if there are more than two levels.'''
 id = "python/121"
 title = '''A matrix that does not get it wrong'''
 statement = '''
-Print **two lines**:
+Read an integer `n`, different from zero, and print **two lines**:
 
 1. a 2x3 matrix of zeros created with `[[0] * 3 for _ in range(2)]`, after
-   putting `9` in the first element of the first row
+   putting `n` in the first element of the first row
 2. the same with `[[0] * 3] * 2`, after the same change
 
 The two outputs are different, and that is the exercise.'''
@@ -112,7 +112,6 @@ and gives two independent lists.
 It is the aliasing of exercise 053, and here it shows up where it hurts: in a
 matrix. It is one of the hardest bugs to see, because the code looks symmetric and
 the result is not.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/122"
@@ -171,10 +170,11 @@ result will be consumed **once**, use a generator.'''
 id = "python/125"
 title = '''A generator runs out'''
 statement = '''
-Create a generator `g = (x for x in [1, 2, 3])` and print **two lines**: `sum(g)`
-and, right after, `sum(g)` again.
+Read a line of integers separated by spaces into a list `numeros`. Create a
+generator `g = (x for x in numeros)` and print **two lines**: `sum(g)` and, right
+after, `sum(g)` again.
 
-The second is not 6, and that is the exercise.'''
+With `1 2 3`, the first is 6. The second is not, and that is the exercise.'''
 hints = ['''There is no trick: two sums of the same generator.''', '''The first `sum` consumes it to the end.''', '''The sum of nothing is zero.''']
 explanation = '''
 A generator is a **stream**, not a collection: going through it uses it up. The
@@ -185,7 +185,6 @@ The typical symptom is a function that receives "a list", goes through it twice
 and gives the right result in the tests (where they pass it a list) and the wrong
 one in production (where they pass it a generator). If you need to go through it
 twice: `dados = list(dados)`.'''
-cases = ['''no input''']
 
 [[exercise]]
 id = "python/126"
