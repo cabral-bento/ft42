@@ -380,7 +380,7 @@ setup = """printf 'ola mundo\\nsegunda linha\\n' > texto.txt"""
 
 [[exercise]]
 id = "shell/037"
-title = "Substituir texto"
+title = "Trocar todas as ocorrências"
 level = 2
 teaches = ["shell-sed-awk"]
 requires = ["procurar"]

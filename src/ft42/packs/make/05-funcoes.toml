@@ -24,6 +24,9 @@ A receita é `@echo $(OBJS)`, e o alvo é `.PHONY`.
 
 Corremos `make mostrar` duas vezes: antes da segunda, criamos na pasta um ficheiro
 chamado `mostrar`.
+
+Corremos também `make mostrar SRCS="a.c b.c"`, que muda o valor de
+`SRCS`: aí a saída é `a.o b.o`.
 """
 solution = """SRCS = main.c util.c
 OBJS = $(subst .c,.o,$(SRCS))
@@ -47,7 +50,7 @@ número um das funções do make, e o resultado é uma lista com espaços a mais
 só dá problemas três regras depois.
 """
 [[exercise.case]]
-steps = ["make mostrar", "touch mostrar", "make mostrar"]
+steps = ["make mostrar", "touch mostrar", "make mostrar", 'make mostrar SRCS="a.c b.c"']
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -61,6 +64,11 @@ O `patsubst` troca por **padrão**, com o `%` a casar qualquer coisa.
 
 **Com `SRCS = main.c util.c`, escreve um alvo `mostrar` que imprima os
 objetos derivados com `$(patsubst %.c,%.o,$(SRCS))`.**
+
+Corremos também `make mostrar SRCS="a.c b.c"`, que muda o valor de
+`SRCS`: aí a saída é `a.o b.o`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = main.c util.c
 OBJS = $(patsubst %.c,%.o,$(SRCS))
@@ -84,7 +92,7 @@ nada, enquanto o `subst` estragaria o nome.
 É a função que faz o trabalho em todos os Makefiles da 42.
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", 'make mostrar SRCS="a.c b.c"']
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -99,6 +107,11 @@ Há uma abreviatura do `patsubst` para trocar sufixos:
 
 **Com `SRCS = main.c util.c parse.c`, escreve um alvo `mostrar` que imprima os
 objetos usando essa forma curta.**
+
+Corremos também `make mostrar SRCS="a.c b.c"`, que muda o valor de
+`SRCS`: aí a saída é `a.o b.o`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = main.c util.c parse.c
 OBJS = $(SRCS:.c=.o)
@@ -121,7 +134,7 @@ forma curta só sabe trocar o fim. Para `src/main.c → obj/main.o` é mesmo o
 `patsubst` completo, e é o exercício 063.
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", 'make mostrar SRCS="a.c b.c"']
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -135,6 +148,11 @@ statement = """
 nomes com `obj/` à frente de cada um**, usando o `addprefix`.
 
 A saída é `obj/main obj/util`.
+
+Corremos também `make mostrar NAMES="a b"`, que muda o valor de
+`NAMES`: aí a saída é `obj/a obj/b`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """NAMES = main util
 CAMINHOS = $(addprefix obj/,$(NAMES))
@@ -157,7 +175,7 @@ texto, o make não se queixa; a queixa vem do compilador, três regras depois, a
 dizer que não encontra um ficheiro chamado `obj/`.
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", 'make mostrar NAMES="a b"']
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -171,6 +189,11 @@ statement = """
 um**, usando o `addsuffix`, num alvo `mostrar`.
 
 A saída é `main.o util.o`.
+
+Corremos também `make mostrar NAMES="a b"`, que muda o valor de
+`NAMES`: aí a saída é `a.o b.o`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """NAMES = main util
 OBJS = $(addsuffix .o,$(NAMES))
@@ -194,7 +217,7 @@ uma lista de **nomes** no Makefile (que é o que se lê bem) e derivar dela os
 caminhos das fontes e dos objetos.
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", 'make mostrar NAMES="a b"']
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -210,6 +233,11 @@ ficheiros, sem as pastas**, usando o `notdir`.
 A saída é `main.c util.c`.
 
 Os passos correm `make mostrar`.
+
+Corremos também `make mostrar SRCS="lib/a.c b.c"`, que muda o valor de
+`SRCS`: aí a saída é `a.c b.c`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = src/main.c src/parse/util.c
 NOMES = $(notdir $(SRCS))
@@ -235,7 +263,7 @@ Tem um perigo conhecido: dois ficheiros com o mesmo nome em pastas diferentes
 sobrescreve o outro. É um dos bugs mais difíceis de ver num Makefile grande.
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", 'make mostrar SRCS="lib/a.c b.c"']
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -251,6 +279,11 @@ um**, usando o `dir`.
 A saída é `src/ lib/` — com a barra no fim.
 
 Os passos correm `make mostrar`.
+
+Corremos também `make mostrar SRCS="a/b/x.c inc/y.c"`, que muda o valor de
+`SRCS`: aí a saída é `a/b/ inc/`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = src/main.c lib/util.c
 PASTAS = $(dir $(SRCS))
@@ -274,7 +307,7 @@ A função que mais se usa com ele é o `sort`, para a lista de pastas a criar:
 `$(sort $(dir $(OBJS)))` dá cada pasta uma vez só.
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", 'make mostrar SRCS="a/b/x.c inc/y.c"']
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -290,6 +323,8 @@ extensão (`$(basename ...)`) e a extensão (`$(suffix ...)`).
 A saída é `src/main` e `.c`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """F = src/main.c
 
@@ -332,6 +367,11 @@ usando o `filter`.
 A saída é `main.c parse.c`.
 
 Os passos correm `make mostrar`.
+
+Corremos também `make mostrar FILES="a.o b.c"`, que muda o valor de
+`FILES`: aí a saída é `b.c`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """FILES = main.c util.h parse.c libft.a
 FONTES = $(filter %.c,$(FILES))
@@ -353,7 +393,7 @@ padrões separados por espaços: `$(filter %.c %.h,$(FILES))`.
 os headers — e é exatamente o que uma regra de ligação precisa.
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", 'make mostrar FILES="a.o b.c"']
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -369,6 +409,11 @@ statement = """
 A saída é `util.c parse.c`.
 
 Os passos correm `make mostrar`.
+
+Corremos também `make mostrar SRCS="a.c main.c"`, que muda o valor de
+`SRCS`: aí a saída é `a.c`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = main.c util.c parse.c
 LIB_SRCS = $(filter-out main.c,$(SRCS))
@@ -390,7 +435,7 @@ utilizações: o programa usa-as todas, a biblioteca de teste usa-as sem o
 fontes em dois sítios, que é o sítio onde as duas listas deixam de coincidir.
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", 'make mostrar SRCS="a.c main.c"']
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -406,6 +451,8 @@ repetidos**, usando o `sort`.
 A saída é `maca pera uva`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """LISTA = pera maca pera uva
 LIMPA = $(sort $(LISTA))
@@ -445,6 +492,8 @@ há (`words`), a segunda (`word 2`), e a primeira (`firstword`).
 A saída é `3`, `b.c` e `a.c`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = a.c b.c c.c
 
@@ -529,6 +578,8 @@ A pasta tem `a.c`, `b.c` e `c.h`.
 `wildcard`, ordenadas.**
 
 A saída é `a.c b.c`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = $(sort $(wildcard *.c))
 
@@ -571,6 +622,8 @@ statement = """
 A forma é `$(foreach variavel,lista,expressao)`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """DIRS = src lib
 CAMINHOS = $(foreach d,$(DIRS),$(d)/main.c)
@@ -616,6 +669,8 @@ ordenadas**, usando `foreach` com `wildcard`.
 A saída é `src/a.c src/parse/b.c` — por ordem alfabética.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """DIRS = src src/parse
 SRCS = $(sort $(foreach d,$(DIRS),$(wildcard $(d)/*.c)))
@@ -661,6 +716,8 @@ A pasta tem `src/a.c` e `src/sub/b.c`.
 A saída é `src/a.c src/sub/b.c`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS := $(sort $(shell find src -name '*.c'))
 
@@ -755,6 +812,8 @@ statement = """
 está vazio, usando `$(if ...)`, e imprime-o.**
 
 A saída é `-O2`. (Com `make DEBUG=1 mostrar` daria `-g`.)
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """FLAGS = $(if $(DEBUG),-g,-O2)
 
@@ -794,6 +853,11 @@ statement = """
 alvo `mostrar` que imprima `pronto`.**
 
 Com `SRCS = a.c b.c`. A saída tem as duas linhas.
+
+Corremos também `make mostrar SRCS="a.c b.c c.c"`: aí a primeira linha é
+`fontes: 3`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = a.c b.c
 
@@ -824,7 +888,7 @@ Dentro de uma receita não se usa nenhum deles: lá, as linhas são comandos de
 shell, e a mensagem é um `echo`.
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", 'make mostrar SRCS="a.c b.c c.c"']
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -1213,6 +1277,8 @@ pastas a criar, cada uma uma vez**, usando `sort` e `dir`.
 A saída é `obj/ obj/sub/`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """OBJS = obj/a.o obj/b.o obj/sub/c.o
 PASTAS = $(sort $(dir $(OBJS)))
@@ -1259,6 +1325,8 @@ A pasta tem `inc/a.h` e `inc/sub/b.h`.
 Usa `$(shell find inc -name '*.h')` para os encontrar nos dois níveis.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """HEADERS := $(sort $(shell find inc -name '*.h'))
 INCLUDES = $(addprefix -I,$(sort $(dir $(HEADERS))))
@@ -1382,6 +1450,8 @@ alvo `mostrar` que imprima a linha de compilação completa que usaria:
 `cc -Wall -Wextra -Werror -Iinc`.
 
 Com `CC = cc`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """CC = cc
 CFLAGS = -Wall -Wextra -Werror
@@ -1427,6 +1497,8 @@ acrescenta `-g` com `+=` só quando `DEBUG` não está vazio** (com
 Sem `DEBUG`, a saída é `-Wall -Wextra -Werror`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """CFLAGS = -Wall -Wextra -Werror
 CFLAGS += $(if $(DEBUG),-g)
@@ -1471,6 +1543,11 @@ statement = """
 imprima três linhas**: `SRCS = a.c b.c`, `OBJS = a.o b.o` e `N = 2`.
 
 É o alvo de depuração que todo o Makefile grande acaba por ter.
+
+Corremos também `make vars SRCS="x.c"`: aí as linhas são `SRCS = x.c`,
+`OBJS = x.o` e `N = 1`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = a.c b.c
 OBJS = $(SRCS:.c=.o)
@@ -1498,7 +1575,7 @@ Para ver **tudo**, `make -p` imprime a base de dados completa do make: todas as
 variáveis, todas as regras, incluindo as implícitas.
 """
 [[exercise.case]]
-steps = ["make vars"]
+steps = ["make vars", 'make vars SRCS="x.c"']
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -1557,6 +1634,10 @@ A pasta tem `a.txt` e `b.txt`.
 b.txt`.
 
 A saída tem duas linhas. O ciclo é da shell: `for f in ...; do ...; done`.
+
+Depois acrescentamos uma linha ao `a.txt` e corremos outra vez: o número dele muda.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """FILES = a.txt b.txt
 
@@ -1582,7 +1663,7 @@ um guião chamado pelo Makefile.
 """
 [[exercise.case]]
 setup = """printf 'a\\n' > a.txt && printf 'b\\nb\\n' > b.txt"""
-steps = ["make contar"]
+steps = ["make contar", "echo c >> a.txt", "make contar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -1645,6 +1726,8 @@ statement = """
 Dentro do `OBJETO`, o primeiro argumento é `$(1)`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """OBJETO = obj/$(1).o
 NOMES = main util
@@ -1694,6 +1777,8 @@ duas linhas**: o comprimento da lista com `$(words $(X))` e a lista limpa com
 A saída é `2` e `a b`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """X =   a   b
 
@@ -1734,6 +1819,8 @@ statement = """
 `-lft -lm`**, usando o `addprefix`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """LIBS = ft m
 LDLIBS = $(addprefix -l,$(LIBS))

@@ -32,7 +32,11 @@ statement = '''
 **Write a Makefile in which `FLAGS` appends `-g` when `DEBUG` is **not**
 empty**, with `ifneq`, and print the result.
 
-Run with `make DEBUG=1 mostrar`: the output is `-Wall -g`.'''
+Run with `make DEBUG=1 mostrar`: the output is `-Wall -g`.
+
+We also run `make mostrar`, without `DEBUG`: there the output is `-Wall`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`ifneq ($(DEBUG),)` is "DEBUG is not empty".''', '''The second argument is empty: nothing between the comma and the parenthesis.''']
 explanation = '''
 In make, the only notion of false is **empty text**. `ifneq ($(DEBUG),)` reads
@@ -52,7 +56,11 @@ statement = '''
 **Write a Makefile that prints `tem` when `X` is defined and `nao tem` when it is
 not**, using `ifdef`.
 
-Run with `make X=1 mostrar`: the output is `tem`.'''
+Run with `make X=1 mostrar`: the output is `tem`.
+
+We also run `make mostrar`, without `X`: there the output is `nao tem`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`ifdef VAR` takes no `$()` around the variable's name.''', '''`ifdef X` … `else` … `endif`.''']
 explanation = '''
 `ifdef` takes the variable's **name**, without `$()`. Writing `ifdef $(X)` would
@@ -75,7 +83,9 @@ is not defined**, and that has a target `instalar` which prints
 
 It stops while still reading the Makefile, before any recipe runs.
 
-The steps run `make DESTINO=/opt instalar` and `make instalar`, which has to stop.'''
+The steps run `make DESTINO=/opt instalar` and `make instalar`, which has to stop.
+
+The commands must not show in the output: silence them with `@`.'''
 hints = ['''`ifndef` is the opposite of `ifdef`.''', '''The `$(error ...)` inside it stops make when the condition holds.''']
 explanation = '''
 Checking preconditions while reading the Makefile is better than failing halfway
@@ -95,7 +105,12 @@ statement = '''
 **Write a Makefile in which `NIVEL` is `um` if `N` is `1`, `dois` if it is `2`,
 and `outro` in any other case**, with `ifeq`/`else ifeq`/`else`.
 
-Run with `make N=2 mostrar`: the output is `dois`.'''
+Run with `make N=2 mostrar`: the output is `dois`.
+
+We also run it with `N=1`, with `N=12` and without `N`: the outputs are `um`,
+`outro` and `outro`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''The form is `else ifeq (...)`, on a single line.''', '''One `endif` at the end closes the whole chain.''']
 explanation = '''
 `else ifeq` chains as many times as needed, and a single `endif` closes it all —
@@ -118,7 +133,9 @@ statement = '''
 **With `A = x` in the Makefile, write a condition that prints `iguais` when `B`
 (coming from outside) equals `A`, and `diferentes` if not.**
 
-Run with `make B=x mostrar`: the output is `iguais`.'''
+Run with `make B=x mostrar`: the output is `iguais`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''Both sides of the comparison can be variables.''', '''`ifeq ($(A),$(B))` — no space after the comma.''']
 explanation = '''
 Both sides are expanded before comparing, so either one can be a variable, a
@@ -139,7 +156,9 @@ statement = '''
 when comparing `A` with `x`** — using `strip`, because without it the comparison
 fails.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''The trailing space in the value enters the comparison.''', '''`ifeq ($(strip $(A)),x)` normalises before comparing.''']
 explanation = '''
 A space at the end of an assignment is part of the value, and invisible to the
@@ -222,7 +241,9 @@ statement = '''
 **Write a Makefile with `CC ?= cc` and a target `mostrar` that prints `CC`.**
 
 The steps run `make mostrar` and `make CC=clang mostrar`: the first output is
-`cc`, the second is `clang`.'''
+`cc`, the second is `clang`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`?=` only sets the variable if it does not have a value yet.''', '''A command-line variable beats any assignment in the Makefile.''']
 explanation = '''
 A variable's value has four sources, with this priority:
@@ -246,7 +267,9 @@ statement = '''
 **Write a Makefile in which `CFLAGS` always has `-Wall`, even if someone passes
 another value on the command line**, using `override`, and print it.
 
-Run with `make CFLAGS=-O0 mostrar`: the output is `-O0 -Wall`.'''
+Run with `make CFLAGS=-O0 mostrar`: the output is `-O0 -Wall`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''The word is `override`, before the assignment.''', '''With `+=`, it appends to what comes from outside instead of replacing it.''']
 explanation = '''
 `override` is how the Makefile beats the command line. It is used for flags that
@@ -268,7 +291,12 @@ The folder has `config.mk` with `CC = clang` and `OPT = -O2`.
 
 **Write a Makefile that includes it and prints `clang -O2`.**
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Then we change `config.mk` to `CC = gcc` and `OPT = -O0`, and run it again: the
+output becomes `gcc -O0`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`include file` reads the contents at the place where it is written.''', '''What comes from there are normal variables.''']
 explanation = '''
 `include` inserts the other file's text at that point — and what comes from there
@@ -293,7 +321,12 @@ The folder does **not** have `opcional.mk`.
 
 The difference is one character before `include`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Then we create an `opcional.mk` that writes `lido` when it is included, and run it
+again: the output becomes `lido` and `ok`, on two lines.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`include` of a file that does not exist **stops** make.''', '''With a `-` in front, make ignores the missing file.''']
 explanation = '''
 `include` demands; `-include` tolerates. The difference exists because of one
@@ -416,7 +449,9 @@ prints `linux` when it is `Linux` and `outro` in any other case.**
 
 On this machine, the output is `linux`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`$(shell uname)` gives the system's name.''', '''With `:=`, the command runs once; with `=`, it would run on every use.''']
 explanation = '''
 It is the multi-platform Makefile in four lines, and it is exactly what 42's
@@ -444,7 +479,9 @@ The folder has a subfolder `lib` with a Makefile that prints the value of
 **Write the main Makefile that sets `VINDA = de cima`, exports it, and calls the
 subfolder's make** with `$(MAKE) -C lib`.
 
-The output includes `de cima`.'''
+The output is `de cima`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`export VINDA` puts the variable in the sub-makes' environment.''', '''`$(MAKE) -C lib` runs make in the subfolder.''', '''`--no-print-directory` silences the "Entering directory" lines.''']
 explanation = '''
 Without `export`, the child Makefile does not see the variable: each `make` is a
@@ -515,7 +552,9 @@ The folder has `base.c` and `extra.c`.
 `extra.c` when `COM_EXTRA` is defined**, and a target `mostrar` that prints the
 list.
 
-Run with `make COM_EXTRA=1 mostrar`: the output is `base.c extra.c`.'''
+Run with `make COM_EXTRA=1 mostrar`: the output is `base.c extra.c`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`+=` appends to the list that already exists.''', '''The `ifdef` / `endif` block goes between the assignment and the use.''']
 explanation = '''
 The conditional source list is the mechanism behind the **bonuses** of 42
@@ -540,7 +579,9 @@ The folder has `regras.mk`, which defines a target `extra`.
 **Write a Makefile that includes `regras.mk` on the first line and that, in spite
 of that, has `all` as the default target** — with `.DEFAULT_GOAL`.
 
-`all` prints `o certo`. A `make` with no arguments has to run `all`.'''
+`all` prints `o certo`. A `make` with no arguments has to run `all`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''The default target is normally the **first** one make sees.''', '''`.DEFAULT_GOAL := all` says which it is, regardless of order.''']
 explanation = '''
 By default, the default target is the first one that appears — and an `include`
@@ -561,7 +602,9 @@ statement = '''
 **Write a Makefile in which `LIBS` is `-lm` by default and `-lm -lpthread` when
 `THREADS` is defined**, and print it.
 
-Run with `make THREADS=1 mostrar`.'''
+Run with `make THREADS=1 mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''It is the same pattern as the conditional `CFLAGS`.''', '''`LIBS += -lpthread` inside the `ifdef`.''']
 explanation = '''
 Link flags kept apart from compile flags is not pedantry: they are used in
@@ -605,7 +648,9 @@ statement = '''
 once normally and once with the environment variable `CC=clang` set in front of
 the command.
 
-The outputs are `cc` and `clang`.'''
+The outputs are `cc` and `clang`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`?=` respects whoever already set it — including the environment.''', '''`CC=clang make mostrar` sets the variable only for that command.''']
 explanation = '''
 The environment variable is the third source in priority order: it loses to the
@@ -626,7 +671,9 @@ statement = '''
 normal)` when `DEBUG` is not defined**, and that has an `all` target which
 prints `feito`.
 
-make does **not** stop: the output has the warning (on stderr) and `feito`.'''
+make does **not** stop: the output has the warning (on stderr) and `feito`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`$(warning ...)` writes and carries on; `$(error ...)` stops.''', '''It goes inside the `ifndef`, at the margin.''']
 explanation = '''
 `$(warning ...)` writes to **stderr** with the file name and line, and lets make
@@ -647,7 +694,11 @@ statement = '''
 **Write a target `verificar` whose recipe prints `existe` if the file
 `alvo.txt` exists and `falta` if not** — with a **shell** `if`, not make's.
 
-The folder does not have `alvo.txt`: the output is `falta`.'''
+The folder does not have `alvo.txt`: the output is `falta`.
+
+Then we create `alvo.txt` and run it again: the output becomes `existe`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''Inside a recipe, conditions are the shell's: `if [ ... ]; then ... fi`.''', '''All on a single line, separated by `;` — each recipe line is a new shell.''']
 explanation = '''
 make's conditionals (`ifeq`) are evaluated when the Makefile is **read**; the
@@ -730,7 +781,9 @@ prints three lines:**
     make clean   apaga os objectos
     make DEBUG=1 compila com simbolos
 
-A `make` with no arguments has to show the help.'''
+A `make` with no arguments has to show the help.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`.DEFAULT_GOAL := help` makes a plain `make` show the help.''', '''Three `@echo`s with the lines in quotes.''']
 explanation = '''
 A `make` with no arguments that shows the help instead of compiling is a

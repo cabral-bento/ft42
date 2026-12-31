@@ -62,6 +62,10 @@ statement = """
 `DEBUG` **não** está vazio**, com `ifneq`, e imprime o resultado.
 
 Corre com `make DEBUG=1 mostrar`: a saída é `-Wall -g`.
+
+Corremos também `make mostrar`, sem o `DEBUG`: aí a saída é `-Wall`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """FLAGS = -Wall
 
@@ -89,7 +93,7 @@ Um Makefile honesto documenta isso — ou usa `ifeq ($(DEBUG),1)`, que compara c
 o valor exato e recusa tudo o resto.
 """
 [[exercise.case]]
-steps = ["make DEBUG=1 mostrar"]
+steps = ["make DEBUG=1 mostrar", "make mostrar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -103,6 +107,10 @@ statement = """
 e `nao tem` quando não**, usando `ifdef`.
 
 Corre com `make X=1 mostrar`: a saída é `tem`.
+
+Corremos também `make mostrar`, sem o `X`: aí a saída é `nao tem`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """ifdef X
 MSG = tem
@@ -130,7 +138,7 @@ e falha o `ifneq ($(X),)`.
 Qual usar: `ifdef` para «foi mencionada», `ifneq` para «tem conteúdo».
 """
 [[exercise.case]]
-steps = ["make X=1 mostrar"]
+steps = ["make X=1 mostrar", "make mostrar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -147,6 +155,8 @@ imprima `a instalar em <destino>`.
 A paragem é logo ao ler o Makefile, antes de correr qualquer receita.
 
 Os passos correm `make DESTINO=/opt instalar` e `make instalar`, que tem de parar.
+
+Os comandos não podem aparecer na saída: cala-os com `@`.
 """
 solution = """ifndef DESTINO
 $(error define o DESTINO)
@@ -187,6 +197,11 @@ statement = """
 `ifeq`/`else ifeq`/`else`.
 
 Corre com `make N=2 mostrar`: a saída é `dois`.
+
+Corremos também com `N=1`, com `N=12` e sem o `N`: as saídas são `um`, `outro` e
+`outro`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """ifeq ($(N),1)
 NIVEL = um
@@ -219,7 +234,7 @@ depois a variável com esse nome. É um idioma poderoso e difícil de ler — e 
 que existe é o que permite perceber um Makefile alheio.
 """
 [[exercise.case]]
-steps = ["make N=2 mostrar"]
+steps = ["make N=2 mostrar", "make N=1 mostrar", "make N=12 mostrar", "make mostrar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -233,6 +248,8 @@ statement = """
 quando o `B` (vindo de fora) for igual ao `A`, e `diferentes` se não.**
 
 Corre com `make B=x mostrar`: a saída é `iguais`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """A = x
 
@@ -277,6 +294,8 @@ imprima `iguais` ao comparar o `A` com `x`** — usando o `strip`, porque sem el
 a comparação falha.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """A = x
 
@@ -458,6 +477,8 @@ o `CC`.**
 
 Os passos correm `make mostrar` e `make CC=clang mostrar`: a primeira saída é
 `cc`, a segunda é `clang`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """CC ?= cc
 
@@ -500,6 +521,8 @@ que alguém passe outro valor na linha de comandos**, usando `override`, e
 imprime-o.
 
 Corre com `make CFLAGS=-O0 mostrar`: a saída é `-O0 -Wall`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """override CFLAGS += -Wall
 
@@ -538,6 +561,11 @@ A pasta tem `config.mk` com `CC = clang` e `OPT = -O2`.
 **Escreve um Makefile que o inclua e imprima `clang -O2`.**
 
 Os passos correm `make mostrar`.
+
+Depois mudamos o `config.mk` para `CC = gcc` e `OPT = -O0`, e corremos outra vez: a
+saída passa a ser `gcc -O0`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """include config.mk
 
@@ -565,7 +593,7 @@ sobreposto pelo ficheiro.
 """
 [[exercise.case]]
 setup = """printf 'CC = clang\\nOPT = -O2\\n' > config.mk"""
-steps = ["make mostrar"]
+steps = ["make mostrar", "printf 'CC = gcc\\nOPT = -O0\\n' > config.mk", "make mostrar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -582,6 +610,11 @@ A pasta **não** tem `opcional.mk`.
 A diferença é um caractere antes do `include`.
 
 Os passos correm `make mostrar`.
+
+Depois criamos um `opcional.mk` que escreve `lido` quando é incluído, e corremos
+outra vez: a saída passa a ser `lido` e `ok`, em duas linhas.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """-include opcional.mk
 
@@ -606,7 +639,7 @@ A regra: `include` para o que é obrigatório (a configuração do projeto),
 `-include` para o que é gerado.
 """
 [[exercise.case]]
-steps = ["make mostrar"]
+steps = ["make mostrar", "echo '$(info lido)' > opcional.mk", "make mostrar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -830,6 +863,8 @@ qualquer outro caso.**
 Nesta máquina, a saída é `linux`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """UNAME := $(shell uname)
 
@@ -880,7 +915,9 @@ de `$(VINDA)`.
 **Escreve o Makefile principal que defina `VINDA = de cima`, a exporte, e chame
 o make da subpasta** com `$(MAKE) -C lib`.
 
-A saída inclui `de cima`.
+A saída é `de cima`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """VINDA = de cima
 export VINDA
@@ -1033,6 +1070,8 @@ A pasta tem `base.c` e `extra.c`.
 imprima a lista.
 
 Corre com `make COM_EXTRA=1 mostrar`: a saída é `base.c extra.c`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = base.c
 
@@ -1079,6 +1118,8 @@ A pasta tem `regras.mk`, que define um alvo `extra`.
 disso, tenha o `all` como alvo por omissão** — com `.DEFAULT_GOAL`.
 
 O `all` imprime `o certo`. Um `make` sem argumentos tem de correr o `all`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """.DEFAULT_GOAL := all
 
@@ -1120,6 +1161,8 @@ statement = """
 `-lm -lpthread` quando `THREADS` estiver definido**, e imprime-o.
 
 Corre com `make THREADS=1 mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """LIBS = -lm
 
@@ -1229,6 +1272,8 @@ corre-o duas vezes: uma normal e outra com a variável de ambiente
 `CC=clang` definida à frente do comando.
 
 As saídas são `cc` e `clang`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """CC ?= cc
 
@@ -1268,6 +1313,8 @@ compilar em modo normal)` quando o `DEBUG` não estiver definido**, e que tenha
 um alvo `all` que imprima `feito`.
 
 O make **não** para: a saída tem o aviso (no stderr) e o `feito`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """ifndef DEBUG
 $(warning sem DEBUG: a compilar em modo normal)
@@ -1309,6 +1356,10 @@ ficheiro `alvo.txt` existir e `falta` se não** — com um `if` da **shell**, n�
 do make.
 
 A pasta não tem `alvo.txt`: a saída é `falta`.
+
+Depois criamos o `alvo.txt` e corremos outra vez: a saída passa a ser `existe`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """verificar:
 \t@if [ -f alvo.txt ]; then echo existe; else echo falta; fi
@@ -1333,7 +1384,7 @@ E a receita toda numa linha é obrigatória: cada linha é um processo novo, e u
 `if` começado numa linha e fechado na seguinte dá erro de sintaxe.
 """
 [[exercise.case]]
-steps = ["make verificar"]
+steps = ["make verificar", "touch alvo.txt", "make verificar"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise]]
@@ -1501,6 +1552,8 @@ que imprima três linhas:**
     make DEBUG=1 compila com simbolos
 
 Um `make` sem argumentos tem de mostrar a ajuda.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """.DEFAULT_GOAL := help
 

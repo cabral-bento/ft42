@@ -1739,6 +1739,8 @@ tenha também as cinco regras obrigatórias (as receitas podem ser vazias, com
 `@true`).
 
 É o alvo de depuração de qualquer Makefile grande.
+
+Os comandos não podem aparecer na saída: cala-os com `@`.
 """
 solution = """NAME = programa
 SRCS = main.c util.c

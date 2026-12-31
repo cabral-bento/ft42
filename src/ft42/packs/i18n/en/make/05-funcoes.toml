@@ -12,7 +12,10 @@ prints the sources with `.c` replaced by `.o`, using `subst`.**
 The recipe is `@echo $(OBJS)`, and the target is `.PHONY`.
 
 We run `make mostrar` twice: before the second one, we create a file called
-`mostrar` in the folder.'''
+`mostrar` in the folder.
+
+We also run `make mostrar SRCS="a.c b.c"`, which changes the value of
+`SRCS`: there the output is `a.o b.o`.'''
 hints = ['''The form is `$(subst from,to,text)` — with no spaces after the commas.''', '''`OBJS = $(subst .c,.o,$(SRCS))`''']
 explanation = '''
 `subst` replaces text everywhere, without looking at patterns: it would replace
@@ -31,7 +34,12 @@ statement = '''
 `patsubst` replaces by **pattern**, with `%` matching anything.
 
 **With `SRCS = main.c util.c`, write a target `mostrar` that prints the derived
-objects with `$(patsubst %.c,%.o,$(SRCS))`.**'''
+objects with `$(patsubst %.c,%.o,$(SRCS))`.**
+
+We also run `make mostrar SRCS="a.c b.c"`, which changes the value of
+`SRCS`: there the output is `a.o b.o`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''The form is `$(patsubst pattern,replacement,text)`.''', '''`OBJS = $(patsubst %.c,%.o,$(SRCS))`''']
 explanation = '''
 `%` matches anything and **reappears** on the other side: `%.c` → `%.o` keeps the
@@ -50,7 +58,12 @@ statement = '''
 There is a shorthand for `patsubst` to swap suffixes: `$(VAR:.c=.o)`.
 
 **With `SRCS = main.c util.c parse.c`, write a target `mostrar` that prints the
-objects using that short form.**'''
+objects using that short form.**
+
+We also run `make mostrar SRCS="a.c b.c"`, which changes the value of
+`SRCS`: there the output is `a.o b.o`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''The form is `$(VARIABLE:old-suffix=new-suffix)`.''', '''`OBJS = $(SRCS:.c=.o)`''']
 explanation = '''
 `$(SRCS:.c=.o)` is `patsubst` in disguise, and it is the form you see in 99% of
@@ -68,7 +81,12 @@ statement = '''
 **With `NAMES = main util`, write a target `mostrar` that prints the names with
 `obj/` in front of each one**, using `addprefix`.
 
-The output is `obj/main obj/util`.'''
+The output is `obj/main obj/util`.
+
+We also run `make mostrar NAMES="a b"`, which changes the value of
+`NAMES`: there the output is `obj/a obj/b`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''The form is `$(addprefix prefix,list)`.''', '''No space after the comma: `$(addprefix obj/,$(NAMES))`.''']
 explanation = '''
 `addprefix` puts the prefix on **each** word, which is different from sticking
@@ -86,7 +104,12 @@ statement = '''
 **With `NAMES = main util`, print the names with `.o` at the end of each one**,
 using `addsuffix`, in a target `mostrar`.
 
-The output is `main.o util.o`.'''
+The output is `main.o util.o`.
+
+We also run `make mostrar NAMES="a b"`, which changes the value of
+`NAMES`: there the output is `a.o b.o`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''The form is `$(addsuffix suffix,list)`.''', '''`OBJS = $(addsuffix .o,$(NAMES))`''']
 explanation = '''
 `addsuffix` is the mirror of `addprefix`. Together, they build paths from names:
@@ -106,7 +129,12 @@ the folders**, using `notdir`.
 
 The output is `main.c util.c`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+We also run `make mostrar SRCS="lib/a.c b.c"`, which changes the value of
+`SRCS`: there the output is `a.c b.c`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''The function is called `notdir` — "not the directory".''', '''`NOMES = $(notdir $(SRCS))`''']
 explanation = '''
 `notdir` is the shell's `basename`, applied to each word. It serves the most
@@ -129,7 +157,12 @@ statement = '''
 
 The output is `src/ lib/` — with the trailing slash.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+We also run `make mostrar SRCS="a/b/x.c inc/y.c"`, which changes the value of
+`SRCS`: there the output is `a/b/ inc/`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''The function is `dir`, and it is the mirror of `notdir`.''', '''`PASTAS = $(dir $(SRCS))`''']
 explanation = '''
 `dir` leaves the trailing slash — `src/`, not `src`. That is deliberate: it lets
@@ -150,7 +183,9 @@ statement = '''
 
 The output is `src/main` and `.c`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''**make**'s `basename` removes the extension and keeps the folder.''', '''Two `@echo`s, one per line.''']
 explanation = '''
 Watch out for the naming trap: **make**'s `basename` is not the **shell**'s
@@ -174,7 +209,12 @@ using `filter`.
 
 The output is `main.c parse.c`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+We also run `make mostrar FILES="a.o b.c"`, which changes the value of
+`FILES`: there the output is `b.c`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''The form is `$(filter pattern,list)`.''', '''`FONTES = $(filter %.c,$(FILES))`''']
 explanation = '''
 `filter` keeps the words that match the pattern; it accepts several patterns
@@ -193,7 +233,12 @@ using `filter-out`.
 
 The output is `util.c parse.c`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+We also run `make mostrar SRCS="a.c main.c"`, which changes the value of
+`SRCS`: there the output is `a.c`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`filter-out` is the mirror of `filter`.''', '''`LIB_SRCS = $(filter-out main.c,$(SRCS))`''']
 explanation = '''
 It is the function that lets you have **one** list of sources and two uses: the
@@ -212,7 +257,9 @@ repeats**, using `sort`.
 
 The output is `maca pera uva`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''The function is `sort`, and it does both things at once.''', '''`LIMPA = $(sort $(LISTA))`''']
 explanation = '''
 make's `sort` sorts **and** removes repeats — unlike the shell's `sort`, which
@@ -233,7 +280,9 @@ statement = '''
 
 The output is `3`, `b.c` and `a.c`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`words` counts, `word N,list` picks, `firstword` is the first.''', '''`word` counts from **1**, not 0.''']
 explanation = '''
 `word` counts from 1 — unlike practically every programming language, and it is
@@ -280,7 +329,9 @@ The folder has `a.c`, `b.c` and `c.h`.
 **Write a target `mostrar` that prints the `.c` sources discovered with
 `wildcard`, sorted.**
 
-The output is `a.c b.c`.'''
+The output is `a.c b.c`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`$(wildcard *.c)` gives the files that exist.''', '''`wildcard`'s order is not guaranteed: wrap it in `$(sort ...)`.''']
 explanation = '''
 `wildcard` looks at the **disk**, at the moment make reads the Makefile. It is the
@@ -304,7 +355,9 @@ runs an expression for each word in the list.
 
 The form is `$(foreach variavel,lista,expressao)`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''The loop variable is used like any other: `$(d)`.''', '''`CAMINHOS = $(foreach d,$(DIRS),$(d)/main.c)`''']
 explanation = '''
 `foreach` is make's loop, and it returns **text**: the result of each turn is
@@ -331,7 +384,9 @@ sorted**, using `foreach` with `wildcard`.
 
 The output is `src/a.c src/parse/b.c` — in alphabetical order.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`foreach` gives the folder, and `wildcard` discovers what is inside.''', '''The outer `sort` guarantees a predictable order.''']
 explanation = '''
 It is the idiom of any project with structure: the folders are written by hand
@@ -357,7 +412,9 @@ The folder has `src/a.c` and `src/sub/b.c`.
 
 The output is `src/a.c src/sub/b.c`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`$(shell command)` is replaced by the command's output.''', '''Use `:=` and not `=`: otherwise `find` runs every time the variable is used.''']
 explanation = '''
 `$(shell ...)` runs the command when make **reads** the Makefile, and the output
@@ -415,7 +472,9 @@ statement = '''
 **Write a Makefile in which `FLAGS` is `-O2` when `DEBUG` is empty, using
 `$(if ...)`, and print it.**
 
-The output is `-O2`. (With `make DEBUG=1 mostrar` it would be `-g`.)'''
+The output is `-O2`. (With `make DEBUG=1 mostrar` it would be `-g`.)
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''The form is `$(if condition,then,else)`.''', '''In make, "false" is **empty text**: anything else is true.''']
 explanation = '''
 In make, truth is simple: **empty text is false, everything else is true**. There
@@ -436,7 +495,12 @@ statement = '''
 sources computed by `words`), and that has a target `mostrar` which prints
 `pronto`.**
 
-With `SRCS = a.c b.c`. The output has both lines.'''
+With `SRCS = a.c b.c`. The output has both lines.
+
+We also run `make mostrar SRCS="a.c b.c c.c"`: there the first line is
+`fontes: 3`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`$(info text)` writes when make **reads** that line.''', '''Put it at the Makefile level, not inside a recipe.''']
 explanation = '''
 `$(info ...)` writes to stdout the moment make reads the line — before any recipe
@@ -607,7 +671,9 @@ create, each once**, using `sort` and `dir`.
 
 The output is `obj/ obj/sub/`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`dir` gives each object's folder — with repeats.''', '''`sort` removes the repeats and sorts.''']
 explanation = '''
 It is the idiom for creating the objects' folders all at once:
@@ -634,7 +700,9 @@ The folder has `inc/a.h` and `inc/sub/b.h`.
 
 Use `$(shell find inc -name '*.h')` to find them on both levels.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''First the headers, then their folders with `dir`, then `sort`.''', '''`addprefix -I,...` puts the flag on each folder.''']
 explanation = '''
 Four nested functions, read from the inside out: find the headers, take their
@@ -683,7 +751,9 @@ statement = '''
 `mostrar` that prints the full compile line it would use:
 `cc -Wall -Wextra -Werror -Iinc`.
 
-With `CC = cc`.'''
+With `CC = cc`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''Four variables and an `@echo` that uses them all.''', '''An empty variable expands to nothing, and leaves no extra space in the output.''']
 explanation = '''
 Splitting the flags by **purpose** — warnings, dependencies, includes, libraries
@@ -708,7 +778,9 @@ result.
 
 Without `DEBUG`, the output is `-Wall -Wextra -Werror`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`+=` appends to what the variable already holds.''', '''`$(if cond,then)` without the third argument returns empty when false.''']
 explanation = '''
 `$(if cond,then)` without the third argument returns empty text when the
@@ -734,7 +806,12 @@ statement = '''
 **Write a Makefile with `SRCS = a.c b.c` and a target `vars` that prints three
 lines**: `SRCS = a.c b.c`, `OBJS = a.o b.o` and `N = 2`.
 
-It is the debugging target every big Makefile ends up having.'''
+It is the debugging target every big Makefile ends up having.
+
+We also run `make vars SRCS="x.c"`: there the lines are `SRCS = x.c`,
+`OBJS = x.o` and `N = 1`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''Three `@echo`s, each with quoted text and the variable inside.''', '''The quotes belong to the **shell**: they protect the spaces, and make expands the variable first.''']
 explanation = '''
 A target that prints the variables is the most used debugging tool in big
@@ -785,7 +862,11 @@ The folder has `a.txt` and `b.txt`.
 **Write a target `contar` whose recipe runs a shell loop over `$(FILES)` and
 prints `nome: N` for each file**, with `FILES = a.txt b.txt`.
 
-The output has two lines. The loop is the shell's: `for f in ...; do ...; done`.'''
+The output has two lines. The loop is the shell's: `for f in ...; do ...; done`.
+
+Then we add a line to `a.txt` and run it again: its number changes.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`$(FILES)` is expanded by make; `$$f` is the shell's variable.''', '''The whole loop goes on a single line, because each line is a new shell.''']
 explanation = '''
 The recipe mixes the two languages: make expands `$(FILES)` to `a.txt b.txt`, and
@@ -833,7 +914,9 @@ use it with `$(call ...)` to print `obj/main.o obj/util.o`.**
 
 Inside `OBJETO`, the first argument is `$(1)`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''Inside the variable, the arguments are `$(1)`, `$(2)`, …''', '''It is called with `$(call NAME,argument)`.''']
 explanation = '''
 `call` is make's user-defined function: a normal variable where `$(1)`, `$(2)`
@@ -863,7 +946,9 @@ lines**: the list's length with `$(words $(X))` and the cleaned list with
 
 The output is `2` and `a b`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`words` already ignores the extra spaces: the answer is 2.''', '''`strip` normalises the text: one space between words, none at the ends.''']
 explanation = '''
 For list functions, extra spaces are invisible: `words` counts 2 either way.
@@ -884,7 +969,9 @@ statement = '''
 **With `LIBS = ft m`, print the link flags in the format `-lft -lm`**, using
 `addprefix`.
 
-The steps run `make mostrar`.'''
+The steps run `make mostrar`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`-l` is the prefix of each library.''', '''`LDLIBS = $(addprefix -l,$(LIBS))`''']
 explanation = '''
 The same `addprefix` as for `-I`, now for `-l`. Keeping the library list as

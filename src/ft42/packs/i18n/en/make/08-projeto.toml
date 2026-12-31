@@ -658,7 +658,9 @@ statement = '''
 `NAME = programa`, `SRCS = main.c util.c` and `OBJS = main.o util.o` — and that
 also has the five mandatory rules (the recipes can be empty, with `@true`).
 
-It is the debugging target of any big Makefile.'''
+It is the debugging target of any big Makefile.
+
+The commands must not show in the output: silence them with `@`.'''
 hints = ['''Three `@echo`s with the variable's name as text and the expanded value.''', '''`@true` is a recipe that does nothing and returns success.''']
 explanation = '''
 When a rule does not run and you do not know why, the question is always the

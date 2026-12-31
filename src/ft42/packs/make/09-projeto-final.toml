@@ -437,6 +437,8 @@ A pasta tem `main.c` (4 linhas) e `util.c` (4 linhas), com
 fontes e dos headers** — só o número.
 
 A saída é `11`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = main.c util.c
 HEADERS = libft.h
@@ -481,6 +483,8 @@ A pasta tem `main.c`, que usa `printf`, e `libft.h`.
 que encontrar.
 
 O `make proibidas` tem de falhar.
+
+Os comandos não podem aparecer na saída: cala-os com `@`.
 """
 solution = """SRCS = main.c
 HEADERS = libft.h
@@ -1174,6 +1178,8 @@ As três linhas acabam em `fontes`, `header` e `sem .o`, por esta ordem: a
 primeira é `ok: fontes` ou `falta: fontes`.
 
 Corremos também sem o `libft.h`, e com um `.o` na pasta: aí sai com erro.
+
+Os comandos não podem aparecer na saída: cala-os com `@`.
 """
 solution = """NAME = programa
 CC = cc

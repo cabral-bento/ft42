@@ -176,7 +176,9 @@ lines).
 **Write a Makefile with a `count` target that prints the total lines of the
 sources and headers** — only the number.
 
-The output is `11`.'''
+The output is `11`.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`cat` all the files, piped into `wc -l`.''', '''With `cat`, `wc` does not print each file's name.''']
 explanation = '''
 `cat $(SRCS) | wc -l` gives a single number; `wc -l $(SRCS)` would give one line
@@ -198,7 +200,9 @@ The folder has `main.c`, which uses `printf`, and `libft.h`.
 **Write a Makefile with a `proibidas` target that fails when it finds `printf` or
 `malloc` in the sources**, printing `proibida: <funcao>` for each one it finds.
 
-`make proibidas` has to fail.'''
+`make proibidas` has to fail.
+
+The commands must not show in the output: silence them with `@`.'''
 hints = ['''A shell loop over the forbidden names, with a `grep -q` for each.''', '''`\\b` marks a word boundary: `printf` and not `ft_printf`.''', '''`exit $$erro` makes the target fail.''']
 explanation = '''
 It is the most useful check before handing in — and the one that shows the limit
@@ -466,6 +470,8 @@ is `ok: fontes` or `falta: fontes`.
 
 We also run it without `libft.h`, and with a `.o` in the folder: there it exits with
 an error.
+
+The commands must not show in the output: silence them with `@`.
 '''
 hints = ['''`ls $(SRCS)` with its output silenced gives `0` only if they all exist; `$(HEADERS)` is checked the same way.''', '''`ls *.o` with errors silenced answers "are there objects?" through its exit code.''', '''The last line is a test: its code becomes the target's.''']
 explanation = '''

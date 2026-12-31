@@ -308,6 +308,9 @@ O make constrói primeiro as dependências, e só depois o alvo.
   texto `pronto`
 
 O `relatorio.txt` tem de ser o primeiro alvo do ficheiro.
+
+Corremos `make` duas vezes. Depois mudamos o `dados.txt` e corremos `make` outra vez:
+aí só o `relatorio.txt` é refeito.
 """
 solution = """relatorio.txt: dados.txt
 \techo pronto > relatorio.txt
@@ -331,7 +334,7 @@ qualquer ordem.
 """
 
 [[exercise.case]]
-steps = ["make", "make", "grep -qx 1 dados.txt", "grep -qx pronto relatorio.txt"]
+steps = ["make", "make", "grep -qx 1 dados.txt", "grep -qx pronto relatorio.txt", "echo 1 > dados.txt", "make"]
 
 
 [[exercise]]
