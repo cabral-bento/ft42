@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from itertools import zip_longest
 from pathlib import Path
 
-from . import cena, ferramentas, jail, runner
+from . import cena, ferramentas, guarda, jail, runner
 from .corretor import Dito, nao_avaliada, porque_parou, primeira_diferenca
 from .idioma import L
 from .verdict import CHAMADA, Fault, Finding, Severity, comparacao
@@ -42,6 +42,15 @@ _PYTHON_ABERTO = re.compile(
 _NOME = re.compile(r"[A-Za-z0-9._+][A-Za-z0-9._+-]*")
 
 _GUIAO = re.compile(r"(?<![\w./])\.{1,2}/([\w-]+(?:\.[\w-]+)*)")
+
+#: For what runs with the person's own environment. The messages come in English,
+#: for `faltou` to read, and letters are read as before; and no file of theirs
+#: runs first, writing what the exercise did not.
+SO_O_EXERCICIO = {"LANGUAGE": "en", "BASH_ENV": "", "ENV": ""}
+
+#: What any exercise with commands needs. `cat` stands for the coreutils, which
+#: come all together: a reference may hide the errors that say it is missing.
+DE_SHELL = ("bash", "cat")
 
 #: The same for everybody, or the verdict on the permissions would depend on
 #: whose machine it is. Set in the child: in this process it is shared.
@@ -122,8 +131,34 @@ def falta(precisa: Iterable[str], com_cena: bool) -> Finding | None:
             fix=jail._how_to_isolate()))
     faltam = [p for p in (*precisa, *(["python3"] if com_cena else []))
               if not jail.chega_a(p)]
-    if not faltam:
-        return None
+    return _sem_os_programas(faltam) if faltam else None
+
+
+#: How bash, sh, `make`, `env` and `xargs` say that a program is not there.
+_NAO_HA = re.compile(
+    r"(?:^|[:\s])([\w.+-]+): (?:command not found|not found)$"
+    r"|(?:^|\s)(?:make(?:\[\d+\])?|env|xargs): [`'\"]?([\w.+-]+)['\"]?: "
+    r"(?:No such file or directory|Command not found)$", re.MULTILINE)
+
+
+def faltou(*erros: str) -> Finding | None:
+    """What the **reference** asked for and this machine does not have.
+
+    Two sides that stop at the same missing program always agree, and any
+    answer passed. Only for what the reference wrote: an answer that calls a
+    program that does not exist has failed.
+
+    And only for the programs of `packs/ferramentas.tsv`, where all those the
+    exercises use are: any other name is there on purpose (a lesson on the exit
+    code 127), or is a file, or a message of its own.
+    """
+    conhecidos = ferramentas._tabela()
+    nomes = [a or b for erro in erros for a, b in _NAO_HA.findall(erro)]
+    faltam = [n for n in dict.fromkeys(nomes) if n in conhecidos and not jail.chega_a(n)]
+    return _sem_os_programas(faltam) if faltam else None
+
+
+def _sem_os_programas(faltam: Sequence[str]) -> Finding:
     nomes = ", ".join(f"`{p}`" for p in dict.fromkeys(faltam))
     instala = ferramentas.comando(faltam)
     return Finding(
@@ -396,7 +431,8 @@ def corre_com_cena(resposta: str, prepara: str, args: Sequence[str], stdin: str,
         Path(cena.__file__), pasta, programa=_CENA,
         la_dentro="/tmp/.ft42", primeiro=True)
     ordem = {"scene": prepara, "answer": resposta, "args": list(args),
-             "stdin": stdin, "checks": list(comandos), "timeout": prazo}
+             "stdin": stdin, "checks": list(comandos), "timeout": prazo,
+             "grace": guarda.FOLGA}
     fora = runner.run([*COM_UMASK, *argv], cwd=pasta, stdin=json.dumps(ordem), env=env,
                       timeout=prazo * (2 + len(comandos)) + 5, limpo=True)
     if fora.encheu or fora.excedeu or fora.timed_out:

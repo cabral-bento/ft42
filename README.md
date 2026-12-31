@@ -19,7 +19,12 @@ on one idea: **never blame correct code**. Every verdict says whose fault it is
 (your code, the test, the exercise or the environment) and never pins it on you
 when the problem is not yours.
 
-**864 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 5,900 test cases**
+**864 exercises · 107 concepts · 76 library pages in 3 languages · 24 project contracts · over 6,900 test cases**
+
+**Contributors wanted.** There are [tasks for a first contribution](https://github.com/cabral-bento/ft42/labels/good%20first%20issue),
+and [one of them](https://github.com/cabral-bento/ft42/issues/15) needs no
+programming: try ft42 on your computer and tell us what happened.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to begin.
 
 ## Contents
 
@@ -66,10 +71,17 @@ when the problem is not yours.
 | `bubblewrap` (`bwrap`) | strongly recommended | real isolation of answers and projects (see [Security](#security)) |
 | `norminette` | recommended | the Norm check |
 | `valgrind` | recommended | a second opinion on leaks |
-| `git` | recommended | copying a project while respecting its `.gitignore` |
+| `git` | recommended | `git clone`, and copying a project while respecting its `.gitignore` |
 | `ft42-jail`, `ft42-packs` | optional | the [native core](#native-core-rust-optional): `ft42-jail` on Linux, `ft42-packs` on Linux, macOS and Windows |
 
-On Debian or Ubuntu: `sudo apt install bubblewrap valgrind git`.
+On Debian or Ubuntu:
+`sudo apt install bash gcc make python3 pipx valgrind bubblewrap git libasan8`,
+and then `pipx install norminette`. `./instalar.sh` and `ft42 doctor` print only
+what you are missing. Without `sudo`, ask whoever runs the machine: ft42 opens
+all the same.
+
+ft42 is only tested on Linux. Elsewhere there is no `bubblewrap`, so nothing is
+isolated.
 
 ### Get it and open it
 
@@ -103,6 +115,24 @@ Every [release](https://github.com/cabral-bento/ft42/releases) ships a wheel
 (`.whl`) and a source archive (`.tar.gz`); the content is inside the wheel,
 which stays pure Python. Since v1.20.0, every release also attaches the native
 core as separate files (see [Native core](#native-core-rust-optional)).
+
+The wheel goes in an environment of its own, with no network:
+`python3 -m venv ~/ft42-venv`, then `~/ft42-venv/bin/pip install` with the path
+of the `.whl`. It opens with `~/ft42-venv/bin/ft42`. On Debian and Ubuntu, the
+first command needs the package `python3-venv`, which the `apt` line above
+brings along with `pipx`. If you do not have it and have no `sudo`, use the
+clone: it needs no environment.
+
+Since v2.2.0, a release also has `SHA256SUMS`: next to the files you downloaded,
+`sha256sum -c --ignore-missing SHA256SUMS` says whether they arrived whole.
+
+### Go back to an earlier version
+
+In the clone, `git checkout v2.1.0`; `git switch main` returns to the newest
+one. With the wheel, install the older `.whl` in the same way. Your progress is
+in `~/.ft42` and not in the version, so nothing is lost in either direction. An
+exercise that only the newer version has does not count as solved while you are
+in the older one; it counts again when you return.
 
 This page describes the `main` branch, which may be ahead of the last release.
 
@@ -161,7 +191,7 @@ the official one.
 - If you already had answers in `~/ft42-rendu`, they stay there. The menu asks
   you once whether you want to move to `work/`.
 
-To see the folder or change it, open `ft42` and choose `9` (Settings), then `5`
+To see the folder or change it, open `ft42` and choose `10` (Settings), then `5`
 (Folder). Changing copies your answers and checks the copies; the old folder is
 never deleted. During an exam the folder does not change.
 
@@ -373,7 +403,7 @@ features); `ft42-packs` is portable and ships for Linux, macOS and Windows.
 
 | Binary | What it does |
 |---|---|
-| `ft42-jail` | runs each command with memory and file size limits (`RLIMIT_AS`, `RLIMIT_FSIZE`), a timeout that kills the whole process group and an output cap; in jail mode it builds the `bubblewrap` sandbox itself (read-only system, a private `/tmp`, no network) |
+| `ft42-jail` | runs each command with memory and file size limits (`RLIMIT_AS`, `RLIMIT_FSIZE`), a timeout, an output cap, and nothing left running afterwards; in jail mode it builds the `bubblewrap` sandbox itself (read-only system, a private `/tmp`, no network) |
 | `ft42-packs` | reads all the content: the shell, C exam and Makefile packs, the curriculum, the library pages and the translations; it also validates the curriculum (missing references, cycles) and orders its concepts |
 
 The isolation boundary is still `bubblewrap`; `ft42-jail` drives it.
@@ -426,7 +456,7 @@ python3 -m pytest                         # the whole suite (takes a few minutes
 python3 -m pytest tests/test_jail.py -q   # one file
 ```
 
-There are over 5,900 test cases; many of them
+There are over 6,900 test cases; many of them
 compile and run real code. Tests that need a missing tool (`bwrap`, `valgrind`,
 `norminette`) or local projects skip themselves.
 

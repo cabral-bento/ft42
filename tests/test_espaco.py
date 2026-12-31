@@ -20,10 +20,9 @@ from ft42.core.cex import CCase, CExercise, CRunner  # noqa: E402
 from ft42.core.makeex import MakeCase, MakeExercise, MakeRunner  # noqa: E402
 from ft42.core.shellex import Case, ShellExercise, ShellRunner  # noqa: E402
 from ft42.core.verdict import Report  # noqa: E402
+from nucleo import AJUDANTE  # noqa: E402
 
 MB = 1024 ** 2
-AJUDANTE = (Path(__file__).resolve().parents[1]
-            / "rust/ft42-jail/target/release/ft42-jail")
 
 com_caixa = pytest.mark.skipif(
     not jail.available().is_real, reason="bwrap não isola aqui")

@@ -20,8 +20,7 @@ sys.path.insert(0, str(RAIZ / "src"))
 
 from ft42.core import idioma, jail, pyex, runner  # noqa: E402
 from ft42.core.shellex import Case, ShellExercise, ShellRunner  # noqa: E402
-
-AJUDANTE = RAIZ / "rust/ft42-jail/target/release/ft42-jail"
+from nucleo import AJUDANTE  # noqa: E402
 
 #: 100 lines, one every 0.2 s.
 ESCREVE = ("i=0; while [ $i -lt 100 ]; do echo x >> {}; sleep 0.2; "
@@ -135,8 +134,8 @@ def test_um_supervisor_preso_leva_a_resposta_com_ele(tmp_path, monkeypatch):
     preso.chmod(0o755)
     monkeypatch.setenv("FT42_JAIL", str(preso))
     monkeypatch.delenv("FT42_NO_JAIL", raising=False)
-    #: ft42 gives the helper 15 s more than the answer: here, 1 s in all.
-    runner.run(["true"], timeout=-14)
+    #: ft42 gives the helper a little more than the answer: here, 1 s in all.
+    runner.run(["true"], timeout=1 - runner._FOLGA)
     assert escrito.exists()
     assert _parou(escrito), "a resposta continua a escrever"
 

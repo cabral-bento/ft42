@@ -2,10 +2,13 @@ name: release
 
 # Tag a version and push it to publish:
 #   git tag v1.19.0 && git push origin v1.19.0
-# This builds the sdist and wheel, checks the content packs are bundled, and
-# creates a GitHub Release with the artifacts attached. Publishing to PyPI is
-# opt-in: set the repository variable PUBLISH_TO_PYPI to "true" (and configure a
-# Trusted Publisher for this workflow on PyPI).
+# The whole suite, the references and the clean accounts have to pass first. Then
+# a GitHub Release is created, with the files that `files` put together.
+# Publishing to PyPI is opt-in: set the repository variable PUBLISH_TO_PYPI to
+# "true" (and configure a Trusted Publisher for this workflow on PyPI).
+#
+# Run by hand, it is a rehearsal: everything but the last two jobs, on any
+# branch. What would be published stays in the run, as the artifact `release`.
 
 on:
   push:
@@ -16,68 +19,66 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    # Nor with a tag that is not `v` and the version of the package, as in
+    # v2.2.0. Without a tag, a rehearsal, it only says which version it is.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version of the package
+        run: |
+          version="$(python3 -c 'import runpy; print(runpy.run_path("src/ft42/version.py")["VERSION"])')"
+          echo "ft42 $version, from $GITHUB_REF_TYPE $GITHUB_REF_NAME"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "$version" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || {
+              echo "::error::$version is not a version to publish"; exit 1; }
+            [ "$GITHUB_REF_NAME" = "v$version" ] || {
+              echo "::error::the tag is $GITHUB_REF_NAME, and ft42 is $version"; exit 1; }
+          fi
+
   referencias:
     # No release goes out with a reference that fails its own exercise.
     uses: ./.github/workflows/referencias.yml
 
-  build:
-    needs: referencias
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+  suite:
+    # Nor with a red suite, or a skip that is not in tests/saltos_ci.py.
+    uses: ./.github/workflows/ci.yml
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Build the sdist and wheel
-        run: |
-          python -m pip install --upgrade pip build
-          python -m build
-
-      - name: The wheel must ship the content packs
-        run: |
-          python - <<'PY'
-          import glob, zipfile
-          whl = glob.glob("dist/*.whl")[0]
-          names = zipfile.ZipFile(whl).namelist()
-          packs = [n for n in names if "/packs/" in n]
-          assert any(n.endswith("packs/curriculum.toml") for n in names), \
-              "curriculum.toml is not in the wheel"
-          assert len(packs) > 300, f"too few pack files bundled: {len(packs)}"
-          print(f"{whl}: {len(packs)} pack files bundled")
-          PY
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/*
+  contas:
+    # Nor with a wheel that a new student cannot install and open. It builds
+    # the sdist and the wheel, installs that one, and leaves them in `dist`.
+    uses: ./.github/workflows/contas.yml
 
   native-linux:
     # The ft42-jail supervisor (Rust). Linux x86_64; it is optional at runtime.
-    runs-on: ubuntu-latest
+    # On ubuntu-22.04: there the box works as it comes, and a binary built on an
+    # older system also starts on the newer ones, not the other way round.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60   # apt alone took 22, on some days
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
+      - name: Install the tools the tests use
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bubblewrap valgrind gcc g++ make \
+            lsof psmisc procps iproute2 curl e2fsprogs fdisk zsh
+          python3 -m pip install --upgrade pip pytest
       - name: Build the native binaries (release)
         run: |
           cargo build --release --manifest-path rust/ft42-jail/Cargo.toml
           cargo build --release --manifest-path rust/ft42-packs/Cargo.toml
+      - name: The box is required here
+        run: python3 tools/conta_limpa.py --caixa 3.10
       - name: Validate the binaries before shipping them
-        # A broken core must never reach a Release. bwrap is needed for the
-        # jail-mode and seccomp tests; the parity tests exercise the supervisor,
-        # the sandbox and the seccomp blocklist, and the pack parser against the
-        # real Python loaders.
+        # A broken core must never reach a Release. It is what the job `native`
+        # of ci.yml does, on the very files that go out.
         run: |
-          sudo apt-get update && sudo apt-get install -y bubblewrap
-          python -m pip install --upgrade pip pytest
-          FT42_JAIL="$PWD/rust/ft42-jail/target/release/ft42-jail" \
-            python -m pytest tests/test_jail_helper.py -q
-          FT42_PACKS="$PWD/rust/ft42-packs/target/release/ft42-packs" \
-            python -m pytest tests/test_packs_native.py -q
+          python3 tests/partes.py corre --sitio native \
+            --registo "$RUNNER_TEMP/native.json"
+          python3 tests/partes.py saltos --sitio native "$RUNNER_TEMP/native.json"
       - name: Name them by platform
         run: |
           mkdir -p native
@@ -120,10 +121,12 @@ jobs:
       - name: Build the pack parser (release)
         run: cargo build --release --manifest-path rust/ft42-packs/Cargo.toml
       - name: Validate it against the Python loaders before shipping it
+        shell: bash   # with pipefail, so that `tee` does not hide a failure
         run: |
           python -m pip install --upgrade pip pytest
-          FT42_PACKS="$PWD/rust/ft42-packs/target/release/ft42-packs" \
-            python -m pytest tests/test_packs_native.py -q
+          export FT42_PACKS="$PWD/rust/ft42-packs/target/release/ft42-packs"
+          python -m pytest tests/test_packs_native.py -rsfE 2>&1 | tee suite.txt
+          if grep '^SKIPPED ' suite.txt; then exit 1; fi
       - name: Name it by platform
         run: |
           mkdir -p native
@@ -149,8 +152,9 @@ jobs:
         shell: bash
         run: |
           python -m pip install --upgrade pip pytest
-          FT42_PACKS="$PWD/rust/ft42-packs/target/release/ft42-packs.exe" \
-            python -m pytest tests/test_packs_native.py -q
+          export FT42_PACKS="$PWD/rust/ft42-packs/target/release/ft42-packs.exe"
+          python -m pytest tests/test_packs_native.py -rsfE 2>&1 | tee suite.txt
+          if grep '^SKIPPED ' suite.txt; then exit 1; fi
       - name: Name it by platform
         shell: bash
         run: |
@@ -161,26 +165,67 @@ jobs:
           name: native-windows
           path: native/*
 
+  files:
+    # What a release has, put together and counted. A rehearsal stops after this.
+    needs: [version, referencias, suite, contas, native-linux, native-macos,
+            native-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: release
+          merge-multiple: true
+      - name: Nothing missing, nothing else, and the checksums
+        run: |
+          cd release
+          for f in ft42-*.whl ft42-*.tar.gz LICENSE NOTICE \
+              COPYRIGHT-rust-library.html \
+              ft42-jail-linux-x86_64 ft42-packs-linux-x86_64 \
+              ft42-packs-darwin-x86_64 ft42-packs-darwin-arm64 \
+              ft42-packs-windows-x86_64.exe; do
+            test -s "$f" || { echo "::error::missing: $f"; exit 1; }
+          done
+          test "$(ls | wc -l)" = 10 || { ls; echo "::error::not 10 files"; exit 1; }
+          sha256sum -- * > ../SHA256SUMS
+          mv ../SHA256SUMS .
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release/*
+
+  # The two jobs that publish. Each one has the condition itself: with anything
+  # but a pushed tag, GitHub does not start it, and nothing else here has a
+  # permission to write. tests/test_release.py holds both.
+
   github-release:
-    needs: [build, native-linux, native-macos, native-windows]
+    needs: files
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          path: artifacts   # all artifacts: artifacts/dist/* and artifacts/native/*
+          name: release
+          path: release
 
       - name: Create the GitHub Release and attach the build
         uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/**/*
+          files: release/*
           generate_release_notes: true
 
   pypi:
-    needs: build
+    needs: files
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_TO_PYPI == 'true' }}
     runs-on: ubuntu-latest
-    if: ${{ vars.PUBLISH_TO_PYPI == 'true' }}
     environment: pypi
     permissions:
       id-token: write   # Trusted Publishing (OIDC): no token to store

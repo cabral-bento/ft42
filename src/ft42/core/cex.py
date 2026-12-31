@@ -32,7 +32,7 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 
-from . import compilado, criados, jail, norma, runner, varios
+from . import compilado, criados, jail, norma, runner, varios, verifica
 from .attribution import (Attributor, findings_from_memory_output,
                           lost_memory)
 from .chamada import nome_de_ficheiro
@@ -565,6 +565,12 @@ class CRunner:
             return report
         if missing := [name for name in asked if name not in files]:
             report.add(compilado.falta_um_pedido(missing, asked))
+            return report
+
+        #: `nm` says which functions are used: without it, all were allowed.
+        falta = verifica.falta(("cc", "nm"), com_cena=False)
+        if falta is not None:
+            report.add(falta)
             return report
 
         # Without kernel isolation, a signal to every process would close the

@@ -3,12 +3,31 @@
 A single source of truth: `ft42 --versao`, `doctor` and the README read from here.
 """
 
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 
 #: What changed, from newest to oldest. Each line is a phase of the plan in
 #: docs/ROADMAP.md. The strings themselves are the Portuguese changelog shown to
 #: the user (CHANGELOG_EN below is the English one), so they are product content.
 CHANGELOG = (
+    ("2.2.0", "8 exercícios novos, quatro de C e quatro de Python; cada "
+              "trilho abre por temas e o C tem linha própria no menu; quando a "
+              "resposta acaba, nada dela fica a correr, e fechar o terminal "
+              "também para tudo; com o bubblewrap, os processos que uma "
+              "resposta cria têm um limite; uma resposta certa com > >(...) em "
+              "bash já não chumba; se falta uma ferramenta (make, cc, "
+              "sed...), vês «Resposta não avaliada» e o que instalar, e não "
+              "conta como tentativa; o instalador e o doctor dizem o que falta "
+              "no teu sistema, com e sem sudo; podes voltar à 2.1.0 sem perder "
+              "o progresso; quem vem da 2.1.0 mantém tudo o que resolveu, mas "
+              "os totais de 21 projetos mudam (Libft de 172 para 162) e um "
+              "projeto completo pode mostrar exercícios novos por fazer; o "
+              "reset pergunta antes de apagar (num script, responde y) e, se o "
+              "número existe em vários trilhos, pede o nome completo, como "
+              "shell/005; o exercício copia_ficheiro confirma também o que "
+              "acontece sem dados.txt e as permissões 0644; um algarismo em "
+              "expoente, como ², já não faz o ft42 parar com um erro; várias "
+              "mensagens escrevem singular ou plural em vez de «(s)»; a versão "
+              "traz as somas de controlo e as licenças do que vai nos binários"),
     ("2.1.0", "exame do rank 03 em Python; os exercícios de Python que pedem "
               "uma função correm-na e veem o que ela devolve, e muitos de "
               "shell são corrigidos pelo que o guião faz; vários exercícios "
@@ -129,6 +148,25 @@ CHANGELOG = (
 #: The English changelog, by version. Portuguese stays in `CHANGELOG`, which is
 #: the original; French falls back to English.
 CHANGELOG_EN = {
+    "2.2.0": "8 new exercises, four in C and four in Python; each track opens "
+             "on its themes and C has its own line in the menu; when the "
+             "answer ends, nothing of it keeps running, and closing the "
+             "terminal also stops everything; with bubblewrap, the processes "
+             "an answer creates have a limit; a right answer with > >(...) in "
+             "bash no longer fails; if a tool is missing (make, "
+             "cc, sed...), you see \"Answer not evaluated\" and what to "
+             "install, and it does not count as an attempt; the installer and doctor "
+             "say what is missing on your system, with and without sudo; you "
+             "can go back to 2.1.0 without losing your progress; coming from 2.1.0 you "
+             "keep all you solved, but the totals of 21 projects change (Libft "
+             "from 172 to 162) and a complete project may show new exercises to "
+             "do; reset asks before it erases (in a script, answer y) and, if "
+             "the number exists in several tracks, asks for the full name, like "
+             "shell/005; the exercise copia_ficheiro also checks what happens "
+             "without dados.txt and the 0644 permissions; a superscript "
+             "digit, like ², no longer stops ft42 with an error; several "
+             "messages write singular or plural instead of \"(s)\"; the release "
+             "has the checksums and the licences of what goes in the binaries",
     "2.1.0": "the rank 03 exam in Python; the Python exercises that ask for a "
              "function call it and look at what it returns, and many shell "
              "ones are graded by what the script does; several exercises no "

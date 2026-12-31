@@ -564,7 +564,7 @@ def _indefinidos(text: str, attributor: Attributor) -> list[Finding]:
                   "compare with the limit **before** doing it, or use a "
                   "wider type."),
             file=PurePath(ficheiro).name,
-            line=int(linha) if linha.isdigit() else None,
+            line=int(linha) if linha.isdecimal() else None,
             evidence=m.group(0),
         ))
     return achados

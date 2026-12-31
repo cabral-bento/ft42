@@ -1067,6 +1067,7 @@ title = "Funções proibidas"
 level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-robusto"]
+precisa = ["grep"]
 statement = """
 A pasta tem dois `.c`, um deles com uma chamada a `printf`.
 

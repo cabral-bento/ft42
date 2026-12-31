@@ -28,11 +28,9 @@ MAXIMO = 100
 LONGAS = {
     "app.py _run": 292,
     "cli.py _main": 102,
-    "cli.py cmd_declarar": 109,
     "core/composeprojeto.py fase_compose": 204,
     "core/jail.py _shell_commands": 126,
     "core/makeex.py MakeRunner._compare_step": 142,
-    "core/project.py check_build": 115,
     "core/project.py check_functions": 173,
     "core/project.py check_memory": 186,
     "core/project.py check_prototypes": 108,
@@ -123,8 +121,11 @@ def test_uma_resposta_corrige_se_num_so_sitio():
             usos.add((onde, "runner_for"))
         if isinstance(no, ast.Call):
             nome = getattr(no.func, "attr", getattr(no.func, "id", ""))
-            #: `keys.check` looks at the keys, and grades nothing.
-            if nome in ("record", "le_resposta", "le_texto", "avalia") \
+            #: `keys.check` looks at the keys, and grades nothing;
+            #: `corretor.corrige` is the testers' `check`.
+            if ast.unparse(no.func) == "corretor.corrige":
+                usos.add((onde, "check"))
+            elif nome in ("record", "le_resposta", "le_texto", "avalia") \
                     or nome == "check" and ast.unparse(no.func) != "keys.check":
                 usos.add((onde, nome))
         for filho in ast.iter_child_nodes(no):

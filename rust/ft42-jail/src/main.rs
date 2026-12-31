@@ -4,17 +4,20 @@
 //! Two modes, chosen by whether `--jail` appears in the arguments:
 //!
 //! **Supervise mode** (no `--jail`). Runs ONE command with resource limits, a
-//! timeout and an output cap, in its own session so the timeout kills the whole
-//! process group. The Python caller builds the command, the environment and the
+//! timeout and an output cap, and leaves nothing of it running: see "The end of
+//! the answer" below. The Python caller builds the command, the environment and the
 //! stdin, and reads back the captured streams and the exit status.
 //!
 //!   ft42-jail --cwd DIR --timeout-ms N --max-output BYTES
 //!             [--max-memory BYTES] [--max-file-size BYTES]
+//!             [--parent PID] [--fence]
 //!             --stdout-file FILE --stderr-file FILE -- CMD ARGS...
 //!   - the child inherits THIS process's environment (the caller sets it);
 //!   - this process's stdin is forwarded to the child;
 //!   - the child's stdout/stderr are captured, each capped at --max-output, and
 //!     written to the two files;
+//!   - with --parent, the end of that process (the caller) ends the command too;
+//!   - with --fence, the command cannot signal this process;
 //!   - a single JSON object is printed to stdout:
 //!       {"exit":<int|null>,"signal":<int|null>,
 //!        "timed_out":<bool>,"overflow":<bool>,"spawn_error":<bool>}
@@ -50,7 +53,7 @@ use std::fs;
 use std::io::{Read, Write};
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -65,6 +68,8 @@ struct Args {
     out_cap: usize,
     mem: Option<u64>,
     fsize: Option<u64>,
+    parent: Option<libc::pid_t>,
+    fence: bool,
     stdout_file: String,
     stderr_file: String,
     cmd: Vec<String>,
@@ -82,6 +87,8 @@ fn parse() -> Args {
         out_cap: 0,
         mem: None,
         fsize: None,
+        parent: None,
+        fence: false,
         stdout_file: String::new(),
         stderr_file: String::new(),
         cmd: Vec::new(),
@@ -117,6 +124,14 @@ fn parse() -> Args {
                         .unwrap_or_else(|_| fail("--max-file-size must be an integer")),
                 )
             }
+            "--parent" => {
+                a.parent = Some(
+                    want(&mut it, "--parent")
+                        .parse()
+                        .unwrap_or_else(|_| fail("--parent must be a pid")),
+                )
+            }
+            "--fence" => a.fence = true,
             "--stdout-file" => a.stdout_file = want(&mut it, "--stdout-file"),
             "--stderr-file" => a.stderr_file = want(&mut it, "--stderr-file"),
             "--" => {
@@ -179,22 +194,156 @@ fn drain<R: Read + Send + 'static>(
     })
 }
 
-/// SIGTERM then SIGKILL the whole group (negative pid). The child is a session
-/// leader (setsid in pre_exec), so its pgid equals its pid.
-fn kill_group(child: &mut Child) {
-    let pid = child.id() as libc::pid_t;
-    for sig in [libc::SIGTERM, libc::SIGKILL] {
-        // SAFETY: kill with a group target; errors (already gone) are ignored.
-        unsafe { libc::kill(-pid, sig) };
-        let deadline = Instant::now() + Duration::from_secs(2);
-        while Instant::now() < deadline {
-            if let Ok(Some(_)) = child.try_wait() {
-                return;
+// --- The end of the answer ---------------------------------------------------
+//
+// The same steps as `ft42/core/guarda.py`, which does this without the binary
+// and says why; one table of tests runs through both. This process is a
+// subreaper, so what the command leaves behind falls to it, `setsid` or not.
+// When the command ends, what it left may end by itself, for GRACE at most; when
+// it has to end, its group is killed before its number is given back. Then
+// whatever descends from us is, until the kernel says there is no child left.
+
+/// The same as `FOLGA` there.
+const GRACE: Duration = Duration::from_millis(300);
+/// The most we insist. Only what we may not signal takes this long.
+const INSIST: Duration = Duration::from_secs(1);
+/// With such a process still holding a channel, how long the reading goes on.
+const LAST_READ: Duration = Duration::from_millis(500);
+
+/// Set when the caller ended (`--parent`), or somebody asked us to stop.
+static STOP: AtomicBool = AtomicBool::new(false);
+
+extern "C" fn on_term(_: libc::c_int) {
+    STOP.store(true, Ordering::SeqCst);
+}
+
+fn become_guard(parent: Option<libc::pid_t>) {
+    // SAFETY: plain syscalls; the handler only stores to an atomic.
+    unsafe {
+        let handler = on_term as extern "C" fn(libc::c_int);
+        libc::signal(libc::SIGTERM, handler as libc::sighandler_t);
+        // Ignored, it would reap the children behind our back.
+        libc::signal(libc::SIGCHLD, libc::SIG_DFL);
+        libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0);
+        if let Some(pid) = parent {
+            libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM, 0, 0, 0);
+            if libc::getppid() != pid {
+                fail("the caller is gone");
             }
-            std::thread::sleep(Duration::from_millis(5));
         }
     }
-    let _ = child.wait();
+}
+
+/// Signals of the command only reach its own processes, and so not us. The
+/// caller's fence (`jail.signal_fence`) is around us both; this one is inside
+/// it, and like it needs Linux 6.12. Runs between fork and exec.
+fn fence() {
+    let rules: [u64; 3] = [0, 0, 1 << 1]; // no file nor network rules: signals
+    // SAFETY: syscalls with a valid pointer; no allocation.
+    unsafe {
+        libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0);
+        let fd = libc::syscall(libc::SYS_landlock_create_ruleset, rules.as_ptr(), 24, 0);
+        if fd >= 0 {
+            libc::syscall(libc::SYS_landlock_restrict_self, fd, 0);
+            libc::close(fd as libc::c_int);
+        }
+    }
+}
+
+/// Whether the command ended, without giving its number back yet.
+fn ended(pid: libc::pid_t) -> bool {
+    // SAFETY: a zeroed siginfo_t is valid, and waitid only writes to it.
+    unsafe {
+        let mut info: libc::siginfo_t = std::mem::zeroed();
+        let how = libc::WEXITED | libc::WNOHANG | libc::WNOWAIT;
+        libc::waitid(libc::P_PID, pid as libc::id_t, &mut info, how) != 0 || info.si_pid() != 0
+    }
+}
+
+/// The group of `pid`. One that ended and was not waited for still has it.
+fn group(pid: libc::pid_t) -> Option<libc::pid_t> {
+    let stat = fs::read(format!("/proc/{pid}/stat")).ok()?;
+    let stat = String::from_utf8_lossy(&stat); // its name can be any bytes
+    let after_name = &stat[stat.rfind(')')? + 1..];
+    after_name.split_whitespace().nth(2)?.parse().ok()
+}
+
+/// Everything that descends from `root`.
+fn descendants(root: libc::pid_t) -> Vec<libc::pid_t> {
+    let mut all = Vec::new();
+    let mut queue = vec![root];
+    while let Some(pid) = queue.pop() {
+        let Ok(threads) = fs::read_dir(format!("/proc/{pid}/task")) else {
+            continue; // it ended meanwhile
+        };
+        for thread in threads.flatten() {
+            let list = fs::read_to_string(thread.path().join("children")).unwrap_or_default();
+            for child in list.split_whitespace().filter_map(|c| c.parse().ok()) {
+                all.push(child);
+                queue.push(child);
+            }
+        }
+    }
+    all
+}
+
+/// Never everything (0, 1), nor us, nor who started us.
+fn kill_one(pid: libc::pid_t) {
+    // SAFETY (here and below): plain syscalls, with no memory involved.
+    unsafe {
+        if pid > 1 && pid != libc::getpid() && pid != libc::getppid() {
+            libc::kill(pid, libc::SIGKILL);
+        }
+    }
+}
+
+fn kill_group(group: libc::pid_t) {
+    unsafe {
+        if group > 1 && group != libc::getpgrp() && group != libc::getpgid(libc::getppid()) {
+            libc::kill(-group, libc::SIGKILL);
+        }
+    }
+}
+
+/// Asks the kernel whether there is a child left, and takes the ones that ended.
+fn any_left() -> bool {
+    loop {
+        let reaped = unsafe { libc::waitpid(-1, std::ptr::null_mut(), libc::WNOHANG) };
+        if reaped <= 0 {
+            return reaped == 0; // or ECHILD: nobody left
+        }
+    }
+}
+
+/// Kills what is left of the command. Gives how the command ended, and whether
+/// nothing is left.
+fn finish(child: &mut Child) -> (Option<ExitStatus>, bool) {
+    let until = Instant::now() + INSIST;
+    let pause = || std::thread::sleep(Duration::from_millis(1));
+    let status = loop {
+        match child.try_wait() {
+            Ok(None) if Instant::now() < until => pause(),
+            Ok(status) => break status,
+            Err(_) => break None,
+        }
+    };
+    loop {
+        if !any_left() {
+            return (status, true);
+        }
+        if Instant::now() > until {
+            return (status, false);
+        }
+        // By groups too, and the group of one that ended already counts: a
+        // process that forks and ends, over and over, is another one by the
+        // time its number was read, and always of the same group.
+        let me = std::process::id() as libc::pid_t;
+        for pid in descendants(me) {
+            kill_group(group(pid).unwrap_or(0));
+            kill_one(pid);
+        }
+        pause();
+    }
 }
 
 // --- seccomp (on by default; FT42_SECCOMP=0 opts out) -----------------------
@@ -450,6 +599,7 @@ fn main() {
     }
 
     let a = parse();
+    become_guard(a.parent);
 
     let mut cmd = Command::new(&a.cmd[0]);
     cmd.args(&a.cmd[1..]);
@@ -460,14 +610,23 @@ fn main() {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
-    let (mem, fsize) = (a.mem, a.fsize);
-    // SAFETY: pre_exec runs in the child between fork and exec. It only calls
-    // setsid and setrlimit (async-signal-safe) and allocates nothing.
+    let (mem, fsize, fenced) = (a.mem, a.fsize, a.fence);
+    let guard = std::process::id() as libc::pid_t;
+    // SAFETY: pre_exec runs in the child between fork and exec. It only makes
+    // system calls (async-signal-safe) and allocates nothing.
     unsafe {
         cmd.pre_exec(move || {
             // New session => own process group, so the timeout kills the group.
             // Ignore EPERM: a process that is already a group leader is fine.
             libc::setsid();
+            // We end, whatever killed us: so does the command.
+            libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL, 0, 0, 0);
+            if libc::getppid() != guard {
+                libc::_exit(1);
+            }
+            if fenced {
+                fence();
+            }
             set_rlimit(libc::RLIMIT_AS, mem)?;
             set_rlimit(libc::RLIMIT_FSIZE, fsize)?;
             Ok(())
@@ -515,39 +674,44 @@ fn main() {
     );
 
     let start = Instant::now();
-    let budget = Duration::from_millis(a.timeout_ms);
+    // In the box, what the command left has its GRACE before the command ends.
+    let budget = Duration::from_millis(a.timeout_ms) + GRACE;
     let mut timed_out = false;
-    let status;
-    loop {
-        match child.try_wait() {
-            Ok(Some(s)) => {
-                status = Some(s);
-                break;
-            }
-            Ok(None) => {
-                if overflow.load(Ordering::SeqCst) {
-                    kill_group(&mut child);
-                    status = child.try_wait().ok().flatten();
-                    break;
-                }
-                if start.elapsed() >= budget {
-                    timed_out = true;
-                    kill_group(&mut child);
-                    status = child.try_wait().ok().flatten();
-                    break;
-                }
-                std::thread::sleep(Duration::from_millis(5));
-            }
-            Err(_) => {
-                status = None;
-                break;
-            }
+    let pid = child.id() as libc::pid_t;
+    let stopped = || overflow.load(Ordering::SeqCst) || STOP.load(Ordering::SeqCst);
+    while !ended(pid) && !stopped() {
+        if start.elapsed() >= budget {
+            timed_out = true;
+            break;
         }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    if ended(pid) {
+        let _ = child.wait(); // it keeps how it ended for `finish`
+        let until = Instant::now() + GRACE;
+        while any_left() && !stopped() && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    } else {
+        // Not waited for yet, so its number is still its own.
+        kill_group(pid);
+        kill_one(pid);
+    }
+    let (status, clean) = finish(&mut child);
+    if STOP.load(Ordering::SeqCst) {
+        return; // nobody is there to read the result
     }
 
-    // The pipes are closed now; the readers finish.
-    let _ = out_handle.join();
-    let _ = err_handle.join();
+    // Nobody has the pipes open now, and the readers finish by themselves.
+    let until = Instant::now() + LAST_READ;
+    for reader in [out_handle, err_handle] {
+        while !clean && !reader.is_finished() && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        if clean || reader.is_finished() {
+            let _ = reader.join();
+        }
+    }
 
     let _ = fs::write(&a.stdout_file, &*out_buf.lock().unwrap());
     let _ = fs::write(&a.stderr_file, &*err_buf.lock().unwrap());

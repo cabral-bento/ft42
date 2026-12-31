@@ -27,7 +27,7 @@ use it.
 - ft42 sends nothing outside your computer. It has no account and no telemetry.
 - Your progress is in `~/.ft42`. Your answers are in the `work` folder inside
   ft42's own folder, or in `~/ft42-rendu`: to see which, open `ft42` and choose
-  `9` (Settings).
+  `10` (Settings).
 - If your answers are inside ft42's folder, deleting that folder deletes them
   too. The [README](README.md#where-your-answers-are) says how to keep them.
 - `ft42 progress --export p.json` saves a copy of your progress, and

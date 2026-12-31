@@ -30,7 +30,7 @@ jobs:
     # exercises always run with the system's. For how long this image exists,
     # and what comes after it, see ci.yml.
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 60   # apt alone took 22, on some days
     steps:
       - uses: actions/checkout@v4
 
@@ -52,7 +52,7 @@ jobs:
     name: The Linux trials, ten rounds
     # As above: here the box works as it comes, on the oldest Python.
     runs-on: ubuntu-22.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 

@@ -3,7 +3,9 @@
 
     python3 tools/conta_limpa.py                 the README's commands, and the wheel
     python3 tools/conta_limpa.py --python PATH   the same, with another Python
+    python3 tools/conta_limpa.py --wheel FILE    the same, with this wheel, already built
     python3 tools/conta_limpa.py --caixa [3.10]  the Python that runs the exercises
+    python3 tools/conta_limpa.py --volta v2.1.0  that version, this one, that one again
 
 **The account.** It reads the commands from the README's Installation section
 and types them, in order, on a 24x80 terminal: an empty home, no `sudo`, no
@@ -20,17 +22,27 @@ the first line says which of the two it was.
 the one that runs ft42. It runs one through the real grader and prints the
 version. With a version, that one is required, and so is real isolation.
 
+**Going back** (`--volta`). In an empty home, that version (out of this
+repository's history) starts a progress, a language and an exercise; this one
+opens them; and that one has to show the same as before, letter by letter. Then
+each one writes, and the other has to count it: that one grades an answer, and
+this one adds an attempt, and another of an exercise that one does not have, if
+there is any.
+
 Exits with 1, and the screen as it was, on the first thing that fails.
 """
 
 from __future__ import annotations
 
 import argparse
+import io
+import json
 import os
 import re
 import shutil
 import subprocess as sp
 import sys
+import tarfile
 import tempfile
 from pathlib import Path
 
@@ -190,7 +202,7 @@ def constroi_o_wheel(origem: Path, destino: Path) -> Path:
     return roda
 
 
-def conta_limpa(python: Path | None) -> None:
+def conta_limpa(python: Path | None, roda: Path | None) -> None:
     comandos = comandos_do_readme()
     url = next(c for c in comandos if c.startswith("git clone ")).split()[2]
     with tempfile.TemporaryDirectory(prefix="ft42-conta-") as t:
@@ -221,7 +233,10 @@ def conta_limpa(python: Path | None) -> None:
                     conta.escreve(". ~/.bashrc")
             conta.exige_a_primeira_vez()
 
-        roda = constroi_o_wheel(origem, rodas)
+        if roda is None:
+            roda = constroi_o_wheel(origem, rodas)
+        else:
+            roda = Path(shutil.copy(roda, rodas))
         conta = Conta(pasta, "outro", url, origem, python, (rodas,))
         with conta.s:
             print("the wheel, in another empty home")
@@ -253,18 +268,151 @@ def caixa(versao: str) -> None:
         raise Falhou(f"it had to be Python {versao}")
 
 
+#: What the older version is given: three solved, one tried, a solution seen,
+#: a hint and a concept declared.
+_FEITO = {
+    "ft42": 1,
+    "attempts": [
+        {"exercise": e, "passed": passou, "seconds": 30.5,
+         "at": 1766000000.0 + i, "detail": "", "origin": None, "help": None}
+        for i, (e, passou) in enumerate((
+            ("shell/001", 0), ("shell/001", 1), ("shell/002", 1),
+            ("make/001", 1), ("python/001", 0)))],
+    "revealed": [{"exercise": "python/001", "at": 1766000009.0,
+                  "last_at": None}],
+    "declared": [{"concept": "caminhos", "at": 1766000010.0}],
+    "hints": [{"exercise": "python/001", "level": 1, "at": 1766000008.0}],
+}
+_CONTAS = {"solved": 3, "tried": 4, "attempts": 5}
+_EXERCICIOS = ("import sys; sys.path.insert(0, sys.argv[1])\n"
+               "from ft42.app import Context\n"
+               "with Context() as c: print(*(e.id for e in c.exercises))")
+
+
+def contas(ecra: str) -> dict[str, int]:
+    """The numbers on top of the `progress` screen."""
+    return {nome: int(n) for nome, n in re.findall(
+        r"^ +(solved|tried|attempts) +(\d+)", ecra, re.M)}
+
+
+def volta(etiqueta: str) -> None:
+    r = sp.run(["git", "archive", etiqueta], cwd=RAIZ, capture_output=True)
+    if r.returncode:
+        raise Falhou(f"{etiqueta} is not in this repository: git fetch origin "
+                     f"tag {etiqueta}")
+    with tempfile.TemporaryDirectory(prefix="ft42-volta-") as t:
+        pasta = Path(t).resolve()
+        antiga, casa = pasta / "antiga", pasta / "casa"
+        antiga.mkdir()
+        casa.mkdir()
+        with tarfile.open(fileobj=io.BytesIO(r.stdout)) as tar:
+            tar.extractall(antiga)
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith(("FT42_", "PYTHON"))}
+
+        def ft42(raiz: Path, *args: str, codigo: int = 0) -> str:
+            r = sp.run([sys.executable, str(raiz / "bin" / "ft42"),
+                        "--no-color", *args], stdin=sp.DEVNULL,
+                       capture_output=True, text=True,
+                       env={**env, "HOME": str(casa)}, cwd=casa, timeout=60)
+            if r.returncode != codigo or "Traceback" in r.stderr:
+                raise Falhou(f"`ft42 {' '.join(args)}` in {raiz} ended with "
+                             f"{r.returncode}:\n{r.stdout}{r.stderr}")
+            return r.stdout
+
+        def exercicios(raiz: Path) -> set[str]:
+            return set(sp.run(
+                [sys.executable, "-c", _EXERCICIOS, str(raiz / "src")],
+                env={**env, "HOME": str(casa)}, check=True, text=True,
+                stdout=sp.PIPE, timeout=60).stdout.split())
+
+        def importa(raiz: Path, dados: dict) -> None:
+            (pasta / "e.json").write_text(json.dumps(dados))
+            ft42(raiz, "progress", "--import", str(pasta / "e.json"))
+
+        def mostra(raiz: Path) -> dict:
+            """All that says what this student has done."""
+            visto = {c: ft42(raiz, *c.split()) for c in (
+                "progress", "list", "next", "drill --status")}
+            ft42(raiz, "progress", "--export", str(pasta / "s.json"))
+            visto["export"] = json.loads((pasta / "s.json").read_text())
+            visto["answer"] = resposta.read_text()
+            return visto
+
+        def confere(nome: str, visto: dict, esperadas: dict) -> None:
+            tem = contas(visto["progress"])
+            print(f"  {nome:<20} {tem}", flush=True)
+            if tem != esperadas:
+                raise Falhou(f"{nome}: it had to be {esperadas}")
+
+        importa(antiga, _FEITO)
+        ft42(antiga, "language", "en")
+        onde = re.search(r"^ +answer +(/.*)$", ft42(
+            antiga, "drill", "--track", "make", "--status"), re.M)
+        if not onde:
+            raise Falhou(f"{etiqueta} does not say where the answer goes")
+        resposta = Path(onde.group(1))
+        resposta.write_text("# mine\n")
+
+        print(f"the same home, in {etiqueta} and in this one")
+        antes = mostra(antiga)
+        confere(etiqueta, antes, _CONTAS)
+        nova = mostra(RAIZ)
+        confere("this one", nova, _CONTAS)
+        depois = mostra(antiga)
+        confere(f"{etiqueta} again", depois, _CONTAS)
+        for que in antes:
+            if antes[que] != depois[que]:
+                raise Falhou(f"`{que}` changed in {etiqueta}:\n{antes[que]}\n"
+                             f"and then:\n{depois[que]}")
+        if nova["export"] != antes["export"]:
+            raise Falhou("this one reads another progress in the same file")
+
+        #: What is in the file is not a Makefile: 1 is a fail, and it counts.
+        ft42(antiga, "drill", "--grade", codigo=1)
+        com_a_dela = {**_CONTAS, "tried": 5, "attempts": 6}
+        confere(f"{etiqueta} grades", mostra(antiga), com_a_dela)
+        confere("this one", mostra(RAIZ), com_a_dela)
+
+        novos = sorted(exercicios(RAIZ) - exercicios(antiga))[:1]
+        print("  only in this one:  " + (
+            novos[0] if novos else "no exercise, so that part is skipped"))
+        importa(RAIZ, {**_FEITO, "attempts": [
+            {**_FEITO["attempts"][-1], "exercise": e, "passed": 1,
+             "at": 1766000100.0, "origin": "training", "help": 0}
+            for e in ("python/001", *novos)]})
+        n = len(novos)
+        com_as_duas = {"solved": 4 + n, "tried": 5 + n, "attempts": 7 + n}
+        nova = mostra(RAIZ)
+        confere("this one adds", nova, com_as_duas)
+        confere(f"{etiqueta} again", mostra(antiga),
+                {**com_as_duas, "solved": 4, "tried": 5})
+        outra = mostra(RAIZ)
+        confere("this one", outra, com_as_duas)
+        if outra["export"] != nova["export"]:
+            raise Falhou(f"{etiqueta} changed what this one wrote")
+    print("ok")
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--python", type=Path, metavar="PATH",
                    help="use this Python as the account's `python3`")
+    p.add_argument("--wheel", type=Path, metavar="FILE",
+                   help="install this wheel, instead of building one")
+    p.add_argument("--volta", metavar="TAG",
+                   help="the same progress in that version, this one, and back")
     p.add_argument("--caixa", nargs="?", const="", metavar="X.Y",
                    help="print the Python the exercises run on; require X.Y")
     args = p.parse_args()
     try:
         if args.caixa is not None:
             caixa(args.caixa)
+        elif args.volta:
+            volta(args.volta)
         else:
-            conta_limpa(args.python and args.python.resolve(strict=True))
+            conta_limpa(args.python and args.python.resolve(strict=True),
+                        args.wheel and args.wheel.resolve(strict=True))
     except (Falhou, TimeoutError) as erro:
         print(f"FAILED: {erro}", file=sys.stderr)
         return 1

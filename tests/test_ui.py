@@ -171,6 +171,8 @@ def test_resolve_aceita_caixa_e_espacos():
     assert keys.resolve("") is keys.Act.DEFAULT
     assert keys.resolve("7") == 7
     assert keys.resolve("zzz") is None
+    # "²".isdigit() is True, but int("²") raises: not a choice, not a crash
+    assert keys.resolve("²") is None
 
 
 def test_tecla_de_ecra_tem_precedencia_sobre_paginacao():

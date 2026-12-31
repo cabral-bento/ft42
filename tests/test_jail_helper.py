@@ -1,8 +1,8 @@
 """The native supervisor (ft42-jail), Phase 1.
 
-These tests only run when the binary is built: set FT42_JAIL, put ft42-jail on
-the PATH, or build it at rust/ft42-jail/target/release/ft42-jail. Otherwise they
-skip — the binary is optional and the Python path is always the fallback.
+These tests only run when the binary is built: set FT42_JAIL, or build it at
+rust/ft42-jail/target/release/ft42-jail. Otherwise they skip — the binary is
+optional and the Python path is always the fallback.
 
 The point of each test is parity: the same command must give the same Result
 whether the native supervisor runs it or the in-process Python path does.
@@ -10,8 +10,6 @@ whether the native supervisor runs it or the in-process Python path does.
 
 from __future__ import annotations
 
-import os
-import shutil
 import sys
 from pathlib import Path
 
@@ -20,21 +18,10 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ft42.core import runner  # noqa: E402
+from nucleo import AJUDANTE  # noqa: E402
 
 
-def _built_helper() -> Path | None:
-    override = os.environ.get("FT42_JAIL")
-    if override and Path(override).is_file():
-        return Path(override)
-    found = shutil.which("ft42-jail")
-    if found:
-        return Path(found)
-    cand = (Path(__file__).resolve().parents[1]
-            / "rust" / "ft42-jail" / "target" / "release" / "ft42-jail")
-    return cand if cand.is_file() else None
-
-
-HELPER = _built_helper()
+HELPER = AJUDANTE if AJUDANTE.is_file() else None
 needs_helper = pytest.mark.skipif(
     HELPER is None, reason="ft42-jail is not built")
 

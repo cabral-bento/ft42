@@ -40,6 +40,9 @@ SALTOS = (
         ("test_seguranca.py", "bwrap não está instalado"),
         ("test_espaco.py", "bwrap não isola aqui"),
         ("test_interrompe.py", "bwrap não isola aqui"),
+        ("test_fim_da_resposta.py", "bwrap não isola aqui"),
+        ("test_fim_da_resposta.py",
+         "the kernel counts the processes of the whole user"),
         ("test_pyprojeto.py", "bwrap não isola aqui"),
         ("test_ensaios_linux.py", "needs bwrap working"),
         ("test_nao_avaliado.py", "needs bwrap working"),
@@ -50,10 +53,14 @@ SALTOS = (
         ("test_espaco.py", "ft42-jail is not built"),
         ("test_interrompe.py", "ft42-jail is not built"),
         ("test_verifica.py", "ft42-jail is not built"),
+        ("test_fim_da_resposta.py", "ft42-jail is not built"),
         ("test_corretor_comum.py", "ft42-jail is not built here"),
         ("test_packs_native.py", "ft42-packs is not built"))),
     Salto("test_espaco.py", "needs bwrap 0.7, with --size", JAMMY | LATEST,
           "ubuntu-22.04 has 0.6.1, and there the box has no such cap"),
+    Salto("test_fim_da_resposta.py", "no signal fence here", JAMMY,
+          "it takes Linux 6.12: ubuntu-latest has it, and there they run in "
+          "Python; in Rust, only on a real machine"),
     Salto("test_jail.py", "sem Landlock 6", SUITE,
           "it takes Linux 6.12, and the runner has the kernel it has"),
     Salto("test_project.py", "os projetos reais não estão nesta máquina",
@@ -71,11 +78,19 @@ SALTOS = (
 )
 
 
+def nativos() -> list[str]:
+    """The files the suite leaves to whoever builds the Rust binaries."""
+    return sorted({f"tests/{s.ficheiro}" for s in SALTOS
+                   if s.porque == _NATIVO})
+
+
 def so_cada_um() -> list[str]:
     """The test files with something that no job of CI runs: whoever changes
-    the code has to run these on a real machine."""
-    return sorted({s.ficheiro for s in SALTOS
-                   if SUITE <= s.sitios and s.porque != _NATIVO})
+    the code has to run these on a real machine. What needs a Rust binary only
+    runs in `native`, and a skip there is a skip everywhere."""
+    return sorted({s.ficheiro for s in SALTOS if s.porque != _NATIVO and (
+        SUITE <= s.sitios
+        or "native" in s.sitios and f"tests/{s.ficheiro}" in nativos())})
 
 
 def permitido(sitio: str, ficheiro: str, razao: str) -> Salto | None:

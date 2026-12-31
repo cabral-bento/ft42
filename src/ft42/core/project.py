@@ -20,7 +20,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import norma, repositorio, runner
+from . import norma, repositorio, runner, verifica
 from .ferramentas import comando
 from .idioma import L
 from .norma import como_instalar, linha_do_erro, nao_instalado
@@ -633,23 +633,8 @@ def check_strays(ctx: Context) -> bool:
     return True
 
 
-def check_build(ctx: Context) -> bool:
-    """Phase 3: it compiles, does not relink, and the rules exist."""
-    if not ctx.subject.produces:
-        return check_build_without_make(ctx)
-    makefile = ctx.work / "Makefile"
-    if not makefile.exists():
-        ctx.report.add(Finding(
-            severity=Severity.BLOCKER,
-            title=L("Não há Makefile",
-                "There is no Makefile"),
-            why=L("Todos os projetos da 42 são entregues com um Makefile.",
-                "Every 42 project is delivered with a Makefile."),
-            fix=L("Escreve um com as regras all, clean, fclean e re.",
-                "Write one with the rules all, clean, fclean and re."),
-        ))
-        return False
-
+def _check_rules(ctx: Context) -> set[str]:
+    """The Makefile's rules, and what is wrong or missing in them."""
     rules, phony, certo = make_targets(ctx.work, corre=True)
 
     missing = [r for r in ctx.subject.make_rules if r not in rules]
@@ -699,6 +684,36 @@ def check_build(ctx: Context) -> bool:
                 "If a file with the target's name exists, the recipe does not run."),
             fix=".PHONY: " + " ".join(sorted(ctx.subject.phony)),
         ))
+    return rules
+
+
+def check_build(ctx: Context) -> bool | None:
+    """Phase 3: it compiles, does not relink, and the rules exist."""
+    #: Without them nothing after this can be seen, and it is not a failure.
+    falta = verifica.falta(
+        ("make", "cc", "nm") if ctx.subject.produces else ("cc", "nm"),
+        com_cena=False)
+    if falta is not None:
+        ctx.report.leave_out(
+            "build", L("a compilação do teu projeto", "building your project",
+                       "la compilation de ton projet"), falta.title, falta.fix)
+        return None
+    if not ctx.subject.produces:
+        return check_build_without_make(ctx)
+    makefile = ctx.work / "Makefile"
+    if not makefile.exists():
+        ctx.report.add(Finding(
+            severity=Severity.BLOCKER,
+            title=L("Não há Makefile",
+                "There is no Makefile"),
+            why=L("Todos os projetos da 42 são entregues com um Makefile.",
+                "Every 42 project is delivered with a Makefile."),
+            fix=L("Escreve um com as regras all, clean, fclean e re.",
+                "Write one with the rules all, clean, fclean and re."),
+        ))
+        return False
+
+    rules = _check_rules(ctx)
 
     target = "bonus" if ctx.bonus else "all"
     result = runner.make(target, cwd=ctx.work, timeout=300)
@@ -1882,6 +1897,9 @@ def run_phases(pipeline, ids: dict[str, str], ctx, report: Report, *,
         inicio = time.monotonic()
         try:
             ok = phase(ctx)
+        except runner.SemResultado as exc:
+            report.leave_out(ident, phase_help(ident) or name, str(exc))
+            ok = None
         except Exception as exc:  # noqa: BLE001
             report.add(Finding(
                 severity=Severity.WARN,

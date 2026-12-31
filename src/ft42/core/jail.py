@@ -30,6 +30,7 @@ network stay as open as before.
 
 from __future__ import annotations
 
+from . import guarda
 from .ferramentas import comando
 from .idioma import L
 
@@ -124,6 +125,84 @@ def _can_cap(bwrap: str) -> bool:
         ).returncode == 0
     except OSError:
         return False
+
+
+#: The most processes and threads an answer may have in the box, all told. The
+#: exercise that asks for most is `philosophers`, with 200 threads.
+_PROCESSOS = 1024
+
+
+#: What the probe of the cap found out for sure, by `bwrap`.
+_SEM_TETO: dict[str, str] = {}
+
+
+def _porque_sem_teto(bwrap: str) -> str:
+    """Why the box cannot have a cap on its processes: `prlimit` is missing,
+    the count is of `todos`, it is not known `agora`. Empty if it can.
+
+    The kernel counts `RLIMIT_NPROC` by user, and since Linux 5.14 separately in
+    each user namespace: set *inside* the box, it counts only the box. Where it
+    counts every process of the person, a right answer would fail for what else
+    is open, so it is not set. The probe tells them apart: inside there are
+    three, and outside at least six (ft42, whoever launched it, two `bwrap`).
+
+    For the same reason there is no such cap without the box.
+    """
+    if bwrap in _SEM_TETO:
+        return _SEM_TETO[bwrap]
+
+    def corre(*teto: str) -> bool:
+        try:
+            return subprocess.run(
+                [bwrap, "--ro-bind", "/", "/", "--dev", "/dev",
+                 "--unshare-all", "--die-with-parent", *teto,
+                 "sh", "-c", "true & wait"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            ).returncode == 0
+        except OSError:
+            return False
+
+    if shutil.which("prlimit", path=CAMINHO) is None:
+        porque = "prlimit"
+    elif corre(*_com_teto(5)):
+        porque = ""
+    elif corre():
+        porque = "todos"
+    else:
+        #: Not even without the cap: the machine is full, and that passes.
+        return "agora"
+    _SEM_TETO[bwrap] = porque
+    return porque
+
+
+def _com_teto(quantos: int) -> tuple[str, ...]:
+    return ("prlimit", f"--nproc={quantos}", "--")
+
+
+def _teto_processos(bwrap: str) -> tuple[str, ...]:
+    """What goes before the answer's command to cap its processes, or nothing."""
+    if _porque_sem_teto(bwrap):
+        return ()
+    from .runner import resource
+
+    #: Above the limit of the machine, `prlimit` is refused.
+    maximo = resource.getrlimit(resource.RLIMIT_NPROC)[1]
+    return _com_teto(_PROCESSOS if maximo == resource.RLIM_INFINITY
+                     else min(_PROCESSOS, maximo))
+
+
+#: Written to the errors right before the answer starts: see `caixa.sh`.
+ARRANCOU = "\x02ft42\n"
+
+
+def _comando(bwrap: str, argv: list[str], *, primeiro: bool = False
+             ) -> list[str]:
+    """How the box runs `argv`: as its process 1, or under `caixa.sh`."""
+    if primeiro:
+        return ["--as-pid-1", *_teto_processos(bwrap), *argv]
+    return ["--ro-bind", str(Path(__file__).with_name("caixa.sh")), "/tmp/.ft42",
+            "sh", "/tmp/.ft42", str(guarda.FOLGA), *_teto_processos(bwrap),
+            "sh", "/tmp/.ft42", ARRANCOU, *argv]
 
 
 #: The only programs an answer finds, in the box and out of it.
@@ -375,7 +454,7 @@ def _shell_commands(text: str) -> list[list[str]]:
                         endless.append(mark)
                 heredocs.clear()
             elif c in "<>" or text.startswith("&>", i):
-                if word is not None and word.isdigit():
+                if word is not None and word.isascii() and word.isdigit():
                     word = None     # the 2 of `2>`
                 end_word()
                 here = None if text.startswith("<<<", i) \
@@ -781,8 +860,6 @@ def build_command(
     # whether or not the caller remembered to run with a clean environment.
     dentro = {**env, "HOME": str(workdir), "TMPDIR": str(workdir)}
 
-    cabeca = ("--as-pid-1",) if primeiro else ()
-
     #: The working folder is the ONLY thing of the person's that is writable.
     montagens = ["--bind", str(workdir), str(workdir),
                  "--ro-bind", str(script), la_dentro]
@@ -802,9 +879,11 @@ def build_command(
         for key, value in dentro.items():
             command += ["--setenv", f"{key}={value}"]
         command += ["--", *_pastas(bwrap, montagens, nativo=True),
-                    *cabeca, *programa, la_dentro, *args]
+                    *_comando(bwrap, [*programa, la_dentro, *args],
+                              primeiro=primeiro)]
         return command, env
 
+    bwrap = shutil.which("bwrap") or "bwrap"
     command = ["bwrap"]
     for path in _SYSTEM_PATHS:
         source = Path(path)
@@ -820,8 +899,7 @@ def build_command(
     command += [
         "--proc", "/proc",
         "--dev", "/dev",
-        *_pastas(shutil.which("bwrap") or "bwrap", montagens,
-                 nativo=False),
+        *_pastas(bwrap, montagens, nativo=False),
         "--chdir", str(workdir),
         "--clearenv",          # empty the environment, then set only `dentro`
     ]
@@ -831,7 +909,7 @@ def build_command(
         "--unshare-all",       # no network, no pids, no system IPC
         "--die-with-parent",   # ft42 dies, this dies with it
         "--new-session",       # prevents terminal tricks
-        *cabeca, *programa, la_dentro, *args,
+        *_comando(bwrap, [*programa, la_dentro, *args], primeiro=primeiro),
     ]
     return command, env
 
@@ -902,10 +980,12 @@ def envolve(
         command += [
             "--rw", str(gravavel),
             "--chdir", str(onde),
-            "--", *_pastas(bwrap, montagens, nativo=True), *argv,
+            "--", *_pastas(bwrap, montagens, nativo=True),
+            *_comando(bwrap, argv),
         ]
         return command, env
 
+    bwrap = shutil.which("bwrap") or "bwrap"
     command = ["bwrap"]
     for path in _SYSTEM_PATHS:
         source = Path(path)
@@ -916,8 +996,7 @@ def envolve(
         else:
             command += ["--ro-bind", path, path]
     command += ["--proc", "/proc", "--dev", "/dev",
-                *_pastas(shutil.which("bwrap") or "bwrap", montagens,
-                         nativo=False)]
+                *_pastas(bwrap, montagens, nativo=False)]
     command += [
         "--chdir", str(onde),
         "--clearenv",
@@ -928,24 +1007,55 @@ def envolve(
         "--unshare-all",
         "--die-with-parent",
         "--new-session",
-        *argv,
+        *_comando(bwrap, argv),
     ]
     return command, env
 
 
 def describe() -> str:
     """A single line for `ft42 doctor`."""
+    from . import runner
+
     mode = available()
     if mode.is_real:
         base = L("execução isolada pelo kernel (bwrap): o teu sistema está protegido",
             "execution isolated by the kernel (bwrap): your system is protected")
-        if _native() is not None:
+        native = _native()
+        if native is not None and not runner.helper_serve(Path(native[0])):
+            base += L("; o `ft42-jail` que tens é de outra versão, e quem "
+                      "vigia as respostas é o Python",
+                      "; the `ft42-jail` you have is of another version, and "
+                      "Python watches the answers",
+                      " ; ton `ft42-jail` est d'une autre version, et c'est "
+                      "Python qui surveille les réponses")
+        elif native is not None:
             extra = L(", supervisionada pelo núcleo nativo ft42-jail",
                 ", supervised by the native ft42-jail core")
             if _seccomp_on():
                 extra += L(" com seccomp", " with seccomp")
             base += extra
-        if not _can_cap(shutil.which("bwrap") or "bwrap"):
+        bwrap = shutil.which("bwrap") or "bwrap"
+        porque = _porque_sem_teto(bwrap)
+        if porque:
+            base += L("; mas sem limite ao número de processos: ",
+                      "; but with no limit on the number of processes: ",
+                      " ; mais sans limite au nombre de processus : ") + {
+                "prlimit": L(
+                    "falta o programa `prlimit` (pacote `util-linux`)",
+                    "the program `prlimit` is missing (package `util-linux`)",
+                    "il manque le programme `prlimit` (paquet `util-linux`)"),
+                "todos": L(
+                    "este sistema conta-os todos juntos, os teus e os da "
+                    "resposta",
+                    "this system counts them all together, yours and the "
+                    "answer's",
+                    "ce système les compte tous ensemble, les tiens et ceux "
+                    "de la réponse"),
+                "agora": L("agora não o consegui experimentar",
+                           "it could not be tried right now",
+                           "je n'ai pas pu l'essayer maintenant"),
+            }[porque]
+        if not _can_cap(bwrap):
             base += L("; mas o `/tmp` da caixa não tem limite de espaço: isso "
                       "pede o `bubblewrap` 0.7 ou mais novo",
                       "; but the box's `/tmp` has no space limit: that needs "

@@ -698,7 +698,7 @@ marked **measured** have already happened on this machine.
 | S2 | **measured and fixed** `$HOME` pointed at the real home folder; `rm -rf ~` destroyed work | `HOME` and `TMPDIR` now point at the sandbox in both modes |
 | S3 | A machine without `bwrap` is unprotected | A degraded mode that refuses destructive patterns, **and says it is not a security boundary**; `doctor` warns and tells you to install it |
 | S4 | The pattern filter refuses valid answers | 13 normal answers and the 50 reference solutions tested against the filter |
-| S5 | A fork bomb freezes the machine | Pattern refused; `--unshare-all` gives its own pid namespace; the timeout kills the group |
+| S5 | A fork bomb freezes the machine | Pattern refused; `--unshare-all` gives its own pid namespace; at most 1024 processes in the box; the timeout kills them all |
 | S6 | An answer fills the disk | Short timeout; the sandbox is always deleted; consider a quota in Phase 7 |
 | S7 | An answer goes to the internet | `--unshare-all` cuts the network |
 | S8 | Someone publishes the repository with the progress inside | Progress lives in `~/.ft42/`, never in the repository |

@@ -1,3 +1,4 @@
+format = "make-2"
 #  Exercicios 201-212 -- Makefiles que nao mentem.
 #
 #  O conceito e `make-projeto`, nivel 4. Um Makefile que funciona na primeira
@@ -513,6 +514,7 @@ title = "Falhar cedo se o compilador não existe"
 level = 4
 teaches = ["make-projeto"]
 requires = ["make-condicionais"]
+precisa = ["cc"]
 statement = """
 **Escreve o Makefile com `CC ?= cc` que, se o comando `$(CC)` não existir,
 pare com um erro antes de fazer seja o que for.** Senão, compila `prog` de

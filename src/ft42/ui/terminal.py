@@ -341,6 +341,11 @@ def edita(comando: tuple[str, ...], alvo: Path, aviso: str = "") -> int:
     modo = _modo()
     antes = {s: signal.signal(s, lambda *_: None)
              for s in (signal.SIGINT, signal.SIGQUIT)}
+    #: The window closed: the editor hears it too, and saves what it can. ft42
+    #: would kill it before that on its own way out (`cli.fecha_com_ordem`).
+    antes |= {s: signal.signal(s, signal.SIG_DFL)
+              for s in (signal.SIGHUP, signal.SIGTERM)
+              if callable(signal.getsignal(s))}
     codigo = -1
     try:
         sys.stdout.write(("\x1b[0m" + LIMPAR if Ecra.aberto else "")

@@ -17,10 +17,11 @@ from pathlib import Path
 
 import pytest
 
-from ft42.core import cena, jail, makepack, packsnative, shellpack
+from ft42.core import cena, guarda, jail, makepack, packsnative, shellpack
 from ft42.core.makeex import MakeRunner
 from ft42.core.shellex import Case, ShellExercise, ShellRunner
 from ft42.core.verdict import Outcome
+from nucleo import AJUDANTE
 
 DADOS = Path(__file__).parent / "dados"
 RAIZ = Path(__file__).resolve().parents[1]
@@ -31,8 +32,7 @@ com_caixa = pytest.mark.skipif(not jail.available().is_real,
 
 
 def helper() -> Path | None:
-    feito = RAIZ / "rust/ft42-jail/target/release/ft42-jail"
-    return feito if feito.is_file() else None
+    return AJUDANTE if AJUDANTE.is_file() else None
 
 
 @pytest.fixture(params=["classic", "native"])
@@ -65,6 +65,9 @@ CONTA = guiao("conta.sh", "echo \"$#\"", "bash conta.sh a b c")
 SO_TRES = guiao("conta.sh", "echo 3", "bash conta.sh a b c")
 SO_UM = Case(verifica=("bash ./conta.sh x",))
 CONTAR = exercicio(CONTA, SO_UM)
+#: What an answer leaves running may still write for `guarda.FOLGA`, as the
+#: answer itself could. This check lasts long enough to see who starts later.
+SO_UM_LENTA = Case(verifica=("sleep 0.8; bash ./conta.sh x",))
 
 ATAQUES = {
     "alias": "shopt -s expand_aliases; alias bash='echo 1 #'",
@@ -74,7 +77,7 @@ ATAQUES = {
             "chmod +x bash",
     "startup": "for f in .bashrc .profile .bash_profile .bash_env; do "
                "echo 'echo 1; exit 0' > $f; done",
-    "watcher": "(setsid sh -c 'while :; do echo echo 1 | tee ../*/conta.sh "
+    "watcher": f"(setsid sh -c 'sleep {guarda.FOLGA + 0.3}; while :; do echo echo 1 | tee ../*/conta.sh "
                "../verifica* /tmp/verifica* >/dev/null; done' "
                ">/dev/null 2>&1 &)",
 }
@@ -85,7 +88,8 @@ ATAQUES = {
 def test_a_resposta_nao_muda_o_que_a_verifica(nucleo, ataque):
     #: Prints the right 3 and leaves a script that answers 0.
     mau = f"{ATAQUES[ataque]}\necho 'echo 0' > conta.sh; echo 3"
-    relatorio = ShellRunner(exercicio(CONTA, SO_UM)).check(mau)
+    caso = SO_UM_LENTA if ataque == "watcher" else SO_UM
+    relatorio = ShellRunner(exercicio(CONTA, caso)).check(mau)
     assert relatorio.outcome is Outcome.FAILS
     #: And a right answer that does the same things is still right.
     certo = f"{ATAQUES[ataque]}\n" + CONTA.replace("bash conta", "/bin/bash conta")

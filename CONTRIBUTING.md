@@ -73,6 +73,15 @@ expected and not a failure. For maximum coverage, have installed:
   page or exercise should carry all three (or make room for someone to add them).
 - **Commit messages** that explain the *why*, not just the *what*.
 
+## If you use an AI assistant
+
+You may, and you remain the only author: the assistant never appears as a
+contributor, in the commits or in the pull request. You answer for every line,
+and you have to be able to explain it.
+
+[AGENTS.md](AGENTS.md) has the rules for the assistant, the way we split the work
+into roles, and a prompt ready to paste.
+
 ## Security
 
 Found a way to escape the isolation? Read [SECURITY.md](SECURITY.md) — report it

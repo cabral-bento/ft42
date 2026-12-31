@@ -16,6 +16,7 @@ from ft42.core.pyex import PyCase, PyExercise, PyRunner
 from ft42.core.shellex import Case, ShellExercise, ShellRunner
 from ft42.core.traducao import localiza
 from ft42.core.verdict import Report
+from nucleo import AJUDANTE
 
 NUCLEO = Path(runner.__file__).parent
 MIL = "e" * 50
@@ -304,11 +305,10 @@ def test_mmd_passa_onde_um_passo_lista_a_pasta():
 
 @pytest.mark.parametrize("com_ajudante", [True, False])
 def test_sair_com_124_nao_e_ficar_sem_tempo(com_ajudante, monkeypatch):
-    ajudante = NUCLEO.parents[2] / "rust/ft42-jail/target/release/ft42-jail"
-    if com_ajudante and not ajudante.exists():
+    if com_ajudante and not AJUDANTE.exists():
         pytest.skip("ft42-jail is not built here")
     monkeypatch.setattr(runner, "_helper",
-                        lambda: ajudante if com_ajudante else None)
+                        lambda: AJUDANTE if com_ajudante else None)
     report = c(NADA, NADA.replace("(0)", "(124)"))
     assert report.resolvido and "124" in report.unchecked[0].what
 

@@ -11,6 +11,7 @@ is required: `ft42` alone opens the home screen, and `enter` starts working.
 
 from __future__ import annotations
 
+import contextlib
 import argparse
 import os
 import select
@@ -20,9 +21,9 @@ import time
 from pathlib import Path
 
 from . import app, project_cli, rendu, respostas
-from .core.idioma import L
-from .core import jail, ranks, runner
-from .core.ferramentas import comando
+from .core.idioma import L, plural
+from .core import corretor, jail, ranks, runner
+from .core.ferramentas import instalacao
 from .core.trilhos import do_id
 from .prova import em_curso
 from .ui import keys, screens, terminal
@@ -113,17 +114,18 @@ def cmd_doctor(ctx: app.Context) -> int:
                  str(ctx.progress.path))
 
     if missing:
+        antes, comandos, depois = instalacao(missing)
         canvas.blank()
         canvas.text(
             L("Em falta: ", "Missing: ", "Manquant : ") + ", ".join(missing)
-            + L(". Em Debian ou Ubuntu, copia:",
-                ". On Debian or Ubuntu, copy:",
-                ". Sous Debian ou Ubuntu, copie :"),
+            + f". {antes}",
             indent="  ",
         )
         #: Never wrapped: a command is copied whole.
-        for linha in comando(missing).splitlines():
+        for linha in comandos:
             canvas.raw("    " + linha)
+        if depois:
+            canvas.text(depois, indent="  ")
     canvas.blank()
     canvas.show(clear=False)
     return 1 if missing else 0
@@ -209,8 +211,11 @@ def cmd_declarar(ctx: app.Context, args) -> int:
 
     if args.esquecer and args.tudo:
         quantas = ctx.progress.forget_all()
-        print(" " + L(f"{quantas} declaração(ões) apagada(s)",
-                      f"{quantas} declaration(s) removed"))
+        print(" " + L(
+            f"{quantas} " + plural(quantas, "declaração apagada",
+                                    "declarações apagadas", "pt"),
+            f"{quantas} " + plural(quantas, "declaration",
+                                    "declarations", "en") + " removed"))
         return 0
 
     alvos: list[str] = []
@@ -253,19 +258,7 @@ def cmd_declarar(ctx: app.Context, args) -> int:
                       f"{quantas} of {len(alvos)} are no longer declared"))
         return 0
 
-    #: It drags the prerequisites along: whoever says they know pointers knows
-    #: variables, and forcing them to declare both is bureaucracy.
-    fecho = set(alvos)
-    pilha = list(alvos)
-    while pilha:
-        atual = pilha.pop()
-        conceito = ctx.curriculum.concepts.get(atual)
-        if conceito is None:
-            continue
-        for anterior in conceito.requires:
-            if anterior not in fecho:
-                fecho.add(anterior)
-                pilha.append(anterior)
+    fecho = _com_pre_requisitos(ctx, alvos)
 
     antes = len([e for e in ctx.exercises if ctx.learner.can_do(e.id)])
     novos = ctx.progress.declare(*sorted(fecho))
@@ -279,11 +272,42 @@ def cmd_declarar(ctx: app.Context, args) -> int:
     finally:
         depois_ctx.close()
 
+    _mostrar_declaracao(ctx, novos, antes, depois)
+    return 0
+
+
+def _com_pre_requisitos(ctx: app.Context, alvos: list[str]) -> set[str]:
+    """The targets plus everything they require.
+
+    It drags the prerequisites along: whoever says they know pointers knows
+    variables, and forcing them to declare both is bureaucracy.
+    """
+    fecho = set(alvos)
+    pilha = list(alvos)
+    while pilha:
+        atual = pilha.pop()
+        conceito = ctx.curriculum.concepts.get(atual)
+        if conceito is None:
+            continue
+        for anterior in conceito.requires:
+            if anterior not in fecho:
+                fecho.add(anterior)
+                pilha.append(anterior)
+    return fecho
+
+
+def _mostrar_declaracao(ctx: app.Context, novos: int, antes: int,
+                        depois: int) -> None:
+    """Say how many concepts were declared and what it opened up."""
+    palette = ctx.palette
     canvas = ctx.canvas()
     canvas.blank()
     canvas.raw("  " + palette.green(L(
-        f"✔ {novos} conceito(s) declarado(s), com os pré-requisitos",
-        f"✔ {novos} concept(s) declared, with their prerequisites")))
+        f"✔ {novos} " + plural(novos, "conceito declarado",
+                                "conceitos declarados", "pt")
+        + ", com os pré-requisitos",
+        f"✔ {novos} " + plural(novos, "concept", "concepts", "en")
+        + " declared, with their prerequisites")))
     canvas.blank()
     canvas.text(L(
         f"Exercícios ao teu alcance: **{antes}** → **{depois}**.",
@@ -302,7 +326,6 @@ def cmd_declarar(ctx: app.Context, args) -> int:
     )
     canvas.blank()
     canvas.show(clear=False)
-    return 0
 
 
 def mostrar_declaracoes(ctx: app.Context) -> int:
@@ -331,8 +354,13 @@ def mostrar_declaracoes(ctx: app.Context) -> int:
             indent="  ",
         )
     else:
-        canvas.label(L(f"{len(declaradas)} conceito(s) declarado(s)",
-                       f"{len(declaradas)} concept(s) declared"))
+        canvas.label(L(
+            f"{len(declaradas)} " + plural(len(declaradas),
+                                            "conceito declarado",
+                                            "conceitos declarados", "pt"),
+            f"{len(declaradas)} " + plural(len(declaradas), "concept",
+                                            "concepts", "en")
+            + " declared"))
         for cid in declaradas:
             conceito = ctx.curriculum.concepts.get(cid)
             canvas.entry(cid, conceito.name if conceito
@@ -906,12 +934,18 @@ def cmd_progress_ficheiro(ctx: app.Context, args) -> int:
                 f"impossible d'écrire {args.export} : {exc.strerror}")),
                 file=sys.stderr)
             return 1
-        print(" " + L(f"{len(dados['attempts'])} tentativa(s) gravadas em "
-                      f"{args.export}",
-                      f"{len(dados['attempts'])} attempt(s) saved to "
-                      f"{args.export}",
-                      f"{len(dados['attempts'])} tentative(s) enregistrées "
-                      f"dans {args.export}"))
+        tentativas = len(dados['attempts'])
+        print(" " + L(
+            f"{tentativas} " + plural(tentativas, "tentativa gravada",
+                                       "tentativas gravadas", "pt")
+            + f" em {args.export}",
+            f"{tentativas} " + plural(tentativas, "attempt", "attempts",
+                                       "en")
+            + f" saved to {args.export}",
+            f"{tentativas} " + plural(tentativas,
+                                       "tentative enregistrée",
+                                       "tentatives enregistrées", "fr")
+            + f" dans {args.export}"))
         return 0
     try:
         dados = json.loads(args.importar.read_text())
@@ -923,9 +957,13 @@ def cmd_progress_ficheiro(ctx: app.Context, args) -> int:
             f"impossible d'importer {args.importar} : {exc}")),
             file=sys.stderr)
         return 1
-    print(" " + L(f"{novas} tentativa(s) nova(s) importada(s)",
-                  f"{novas} new attempt(s) imported",
-                  f"{novas} nouvelle(s) tentative(s) importée(s)"))
+    print(" " + L(
+        f"{novas} " + plural(novas, "tentativa nova importada",
+                              "tentativas novas importadas", "pt"),
+        f"{novas} new " + plural(novas, "attempt", "attempts", "en")
+        + " imported",
+        f"{novas} " + plural(novas, "nouvelle tentative importée",
+                              "nouvelles tentatives importées", "fr")))
     return 0
 
 
@@ -960,8 +998,8 @@ def cmd_conteudo(ctx: app.Context) -> int:
         pack = [e for e in ctx.by_id.values() if do_id(e.id) is trilho]
         falhas = []
         for exercise in pack:
-            report = trilho.corrige(exercise).check(
-                varios.referencia(exercise))
+            report = corretor.corrige(trilho.corrige(exercise),
+                                      varios.referencia(exercise), exercise.id)
             #: `resolvido` and not `ok`: a reference that does not compile does
             #: not blame the student, and `ok` let it through — broken_gnl and
             #: tsp were like that without this validation noticing anything.
@@ -1004,7 +1042,9 @@ def cmd_conteudo(ctx: app.Context) -> int:
         subjects = load_subjects()
         canvas.raw(f"  {ctx.palette.green('✔')} "
                    f"{L('projetos', 'projects'):<8} "
-                   f"{len(subjects)} " + L("contrato(s): ", "contract(s): ")
+                   f"{len(subjects)} " + L(
+                       plural(len(subjects), "contrato", "contratos", "pt") + ": ",
+                       plural(len(subjects), "contract", "contracts", "en") + ": ")
                    + ", ".join(sorted(subjects)))
     except Exception as exc:  # noqa: BLE001
         problemas += 1
@@ -1014,8 +1054,10 @@ def cmd_conteudo(ctx: app.Context) -> int:
     canvas.blank().rule()
     if problemas:
         canvas.raw(" " + ctx.palette.red(ctx.palette.bold(L(
-            f"{problemas} problema(s) no conteúdo",
-            f"{problemas} problem(s) in the content"))))
+            f"{problemas} " + plural(problemas, "problema",
+                                      "problemas", "pt") + " no conteúdo",
+            f"{problemas} " + plural(problemas, "problem", "problems",
+                                      "en") + " in the content"))))
     else:
         canvas.raw(" " + ctx.palette.green(ctx.palette.bold(L(
             "o conteúdo está consistente", "the content is consistent",
@@ -1027,6 +1069,42 @@ def cmd_conteudo(ctx: app.Context) -> int:
 
 from .core.progress import (  # noqa: E402
     DEFAULT_DB, ProgressoIndisponivel, estragada, explica_estragada)
+
+
+@contextlib.contextmanager
+def fecha_com_ordem():
+    """The terminal closed, or somebody asked ft42 to end: it goes out by the
+    same way as with Ctrl-C, stopping the answer and deleting what it made.
+
+    If that takes too long, the alarm ends it, and the answer goes with it all
+    the same (`core/guarda.py`). What was ignored (`nohup`) stays ignored.
+    """
+    import signal
+    import threading
+
+    if threading.current_thread() is not threading.main_thread():
+        yield       # only the main one may say what a signal does
+        return
+    pedem = [getattr(signal, nome) for nome in ("SIGHUP", "SIGTERM")
+             if hasattr(signal, nome)]
+
+    def sai(sinal: int, _onde) -> None:
+        for outro in pedem:
+            signal.signal(outro, signal.SIG_IGN)
+        if hasattr(signal, "alarm"):
+            signal.signal(signal.SIGALRM, signal.SIG_DFL)
+            signal.alarm(3)
+        raise SystemExit(128 + sinal)
+
+    nossos = [s for s in pedem if signal.getsignal(s) == signal.SIG_DFL]
+    for sinal in nossos:
+        signal.signal(sinal, sai)
+    try:
+        yield
+    finally:
+        for sinal in nossos:
+            if signal.getsignal(sinal) is sai:
+                signal.signal(sinal, signal.SIG_DFL)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1047,7 +1125,8 @@ def main(argv: list[str] | None = None) -> int:
     #: the exercises may take what was left.
     args.chegou = time.time()
     try:
-        return _main(args)
+        with fecha_com_ordem():
+            return _main(args)
     except KeyboardInterrupt:
         print(file=sys.stderr)
         return 130

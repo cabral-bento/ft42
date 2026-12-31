@@ -26,6 +26,8 @@ echo
 #  para instalar cada ferramenta está na tabela, que é a mesma do `ft42 doctor`.
 
 TABELA="$RAIZ/src/ft42/packs/ferramentas.tsv"
+#  Outside Linux there is no `apt`: nobody is told to use it.
+SISTEMA="$(uname -s 2>/dev/null || echo Linux)"
 
 em_falta() {
 	for ferramenta in "$@"; do
@@ -44,8 +46,22 @@ diz_como_instalar() {
 		fi
 		pacotes="$pacotes $pacote"
 	done < "$TABELA"
-	[ -z "$pacotes" ] || echo "  sudo apt install$pacotes"
+	if [ "$SISTEMA" != Linux ]; then
+		echo "ft42 was only tested on Linux, and this is $SISTEMA:"
+		echo "install what is missing the way this system does."
+		printf '%s' "$outros"
+		return
+	fi
+	[ -z "$pacotes" ] || {
+		echo "On Debian or Ubuntu, copy:"
+		echo "  sudo apt install$pacotes"
+	}
 	printf '%s' "$outros"
+}
+
+PRECISA="ft42 needs Python 3.10 or newer."
+python_serve() {
+	python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'
 }
 
 falta="$(em_falta bash cc make python3)"
@@ -57,13 +73,21 @@ if [ -n "$falta" ]; then
 	case "$falta " in *" cc "*) recomendado="$recomendado sanitizer" ;; esac
 	diz_como_instalar "$falta$recomendado"
 	echo "Then run this again."
+	[ "$SISTEMA" != Linux ] ||
+		echo "Without sudo, ask whoever runs this machine."
+	#  To open, ft42 only needs Python. Quoted, for a folder with a space.
+	case "$falta " in *" python3 "*) ;; *)
+		if python_serve; then
+			echo "Until then, ft42 opens with:  $(python3 -c \
+				'import shlex, sys; print(shlex.quote(sys.argv[1]))' "$ALVO")"
+		else
+			echo "$PRECISA"
+		fi ;;
+	esac
 	exit 1
 fi
 
-python3 - <<'PY' || { echo "ft42 needs Python 3.10 or newer."; exit 1; }
-import sys
-raise SystemExit(0 if sys.version_info >= (3, 10) else 1)
-PY
+python_serve || { echo "$PRECISA"; exit 1; }
 
 if [ -n "$recomendado" ]; then
 	echo "Recommended, not required:$recomendado"
