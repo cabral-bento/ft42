@@ -344,20 +344,36 @@ class Curriculum:
         """The concepts of the ladders with at least one of them mastered.
 
         A ladder is what `requires` ties together. Python requires nothing from
-        the others, and so it is one of its own.
+        the others, and so it is one of its own. What an exercise of another
+        ladder may have given does not begin one: whoever learnt recursion in
+        Python has not begun C.
         """
         tied: dict[str, set[str]] = {cid: set() for cid in self.concepts}
         for concept in self.concepts.values():
             for required in concept.requires:
                 tied[concept.id].add(required)
                 tied[required].add(concept.id)
+
+        def ladder(cid: str) -> set[str]:
+            found: set[str] = set()
+            stack = [cid]
+            while stack:
+                if (current := stack.pop()) not in found:
+                    found.add(current)
+                    stack.extend(tied[current])
+            return found
+
+        #: What each exercise whose requirements are met may have given.
+        given: dict[str, list[str]] = {}
+        for item in self.items.values():
+            if item.requires and mastered.issuperset(item.requires):
+                for cid in (*item.teaches, *item.gave):
+                    given.setdefault(cid, []).append(item.requires[0])
         begun: set[str] = set()
-        stack = [cid for cid in mastered if cid in tied]
-        while stack:
-            current = stack.pop()
-            if current not in begun:
-                begun.add(current)
-                stack.extend(tied[current])
+        for cid in mastered & tied.keys():
+            if cid not in begun and (own := ladder(cid)).issuperset(
+                    given.get(cid, ())):
+                begun |= own
         return [c for c in self.concepts.values() if c.id in begun]
 
     def level_completed(self, mastered: set[str]) -> Level | None:

@@ -726,7 +726,7 @@ each = "n in range(20)"
 [[exercise]]
 id = "python/148"
 title = "Uma função com memória"
-level = 2
+level = 3
 filename = "closure.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]
@@ -791,7 +791,7 @@ call = "b()"
 [[exercise]]
 id = "python/149"
 title = "Um decorador"
-level = 2
+level = 3
 filename = "decorador.py"
 requires = ["python-funcoes"]
 teaches = ["python-funcoes"]

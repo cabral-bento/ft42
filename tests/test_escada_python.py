@@ -87,6 +87,23 @@ def test_python_requires_only_python():
             if (fora := [c for c in pedidos if c not in DE_PYTHON])} == {}
 
 
+def test_who_only_does_python_never_has_a_gap_of_c():
+    """`python/145` teaches recursion, which is of the ladder of C: it does not
+    make a gap of the terminal, the editor and thirty more."""
+    ana = Learner(Curriculum.build(list(CONCEITOS.values()),
+                                   list(ITENS.values())))
+    de_fora = {}
+    for item in POR_ORDEM:
+        ana.record_pass(item.id)
+        if fora := [c.id for c in ana.gaps() if c.id not in DE_PYTHON]:
+            de_fora[item.id] = fora
+    assert de_fora == {}
+    assert ana.gaps() == [] and ana.level_completed is Level.AVANCADO
+    #: Whoever starts C after that has begun its ladder.
+    ana.record_pass(C[0])
+    assert [c.id for c in ana.gaps() if c.id not in DE_PYTHON]
+
+
 # ---------------------------------------------------------------------------
 #  Who is in C
 # ---------------------------------------------------------------------------
