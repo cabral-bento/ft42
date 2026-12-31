@@ -32,6 +32,12 @@ CERTAS = {
                  "chmod 755 ola.sh; ./ola.sh"),
     "044": guiao("saudar.sh", "#!/bin/sh\nnome=$1\nprintf 'Ola, %s\\n' \"$nome\"",
                  "sh saudar.sh Maria"),
+    "050": guiao("estatistica.sh", "#!/bin/sh\ncase $# in\n"
+                 "1) ;;\n*) echo 'uso: estatistica.sh <ficheiro>' >&2; exit 1;;\n"
+                 "esac\nif test -f \"$1\"; then\n"
+                 "echo \"$1: $(grep -c '' \"$1\") linhas\"\nelse\n"
+                 "echo \"erro: $1 nao existe\" >&2; exit 2\nfi",
+                 "for x in '' nada.txt dados.txt; do sh estatistica.sh $x; done"),
     "173": guiao("copiar.sh", "#!/usr/bin/env python3\nimport shutil, sys\n"
                  "if len(sys.argv) != 3:\n"
                  "    sys.exit('uso: ./copiar.sh <origem> <destino>')\ntry:\n"
@@ -129,6 +135,12 @@ FIXAS = {
     "143": guiao("conta.sh", "echo 3", "bash conta.sh a b c"),
     "144": guiao("lista.sh", "printf 'arg: um\\narg: dois tres\\narg: quatro\\n'",
                  "bash lista.sh"),
+    "050": guiao("estatistica.sh",
+                 "case $1 in dados.txt) echo dados.txt: 4 linhas;;\n"
+                 "nada.txt) echo erro: nada.txt nao existe >&2; exit 2;;\n"
+                 "*) echo 'uso: estatistica.sh <ficheiro>' >&2; exit 1;; esac",
+                 "for x in '' nada.txt dados.txt; do bash estatistica.sh $x; "
+                 "done"),
     "157": guiao("servico.sh", "echo a arrancar", "bash servico.sh start"),
     "162": guiao("primeiro.sh", "printf 'a\\nb\\n2\\n'", "bash primeiro.sh"),
     "163": guiao("opcoes.sh", "printf 'verboso=1\\nnome=ana\\n'",
@@ -241,7 +253,7 @@ def corrida(exercicio, tmp_path):
 
 
 def a_mao(exercicio, lado, dentro: str = "true") -> str:
-    """The right screen and the right files, written by hand, with a script
+    """The right output and the right files, written by hand, with a script
     that does only `dentro`."""
     partes = [f"rm {shlex.quote(p)}"
               for p in lado.start_tree if p not in lado.tree]
@@ -253,6 +265,8 @@ def a_mao(exercicio, lado, dentro: str = "true") -> str:
         else:
             partes.append(f"printf %s {shlex.quote(texto)} > "
                           f"{shlex.quote(nome)}")
+    if "stderr" in exercicio.cases[0].compare:
+        partes.append(f"printf %s {shlex.quote(lado.result.stderr)} >&2")
     return "\n".join([*partes, f"printf %s {shlex.quote(lado.result.stdout)}"])
 
 
@@ -323,7 +337,7 @@ COM_VERIFICA = [n for n, e in PACK.items() if any(c.verifica for c in e.cases)]
 
 
 def test_nenhum_guiao_fica_por_correr():
-    assert set(COM_VERIFICA) == set(CERTAS) and len(CERTAS) == 29
+    assert set(COM_VERIFICA) == set(CERTAS) and len(CERTAS) == 30
     for numero in CERTAS:
         assert len(PACK[numero].cases[0].verifica) >= 2, numero
 
