@@ -464,7 +464,7 @@ def test_a_caixa_que_nao_abre_nao_da_certo(tmp_path, monkeypatch, nucleo,
     from ft42 import app, correcao
 
     if not jail.available().is_real:
-        pytest.skip("no box here")
+        pytest.skip("bwrap não isola aqui")
     estraga(monkeypatch, tmp_path)
     with app.Context(tmp_path / "p.db", lang="pt") as ctx:
         relatorio, _ = correcao.avalia(ctx, ctx.by_id[eid], errada, 1)

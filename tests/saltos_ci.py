@@ -86,9 +86,11 @@ def nativos() -> list[str]:
 
 def so_cada_um() -> list[str]:
     """The test files with something that no job of CI runs: whoever changes
-    the code has to run these on a real machine."""
-    return sorted({s.ficheiro for s in SALTOS
-                   if SUITE <= s.sitios and s.porque != _NATIVO})
+    the code has to run these on a real machine. What needs a Rust binary only
+    runs in `native`, and a skip there is a skip everywhere."""
+    return sorted({s.ficheiro for s in SALTOS if s.porque != _NATIVO and (
+        SUITE <= s.sitios
+        or "native" in s.sitios and f"tests/{s.ficheiro}" in nativos())})
 
 
 def permitido(sitio: str, ficheiro: str, razao: str) -> Salto | None:

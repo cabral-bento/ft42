@@ -241,9 +241,11 @@ def test_a_lista_que_nao_cabe_diz_se(monkeypatch, capsys):
 
 
 def test_o_que_so_corre_numa_maquina_real():
-    """What `native` builds, and what 3.10 or 3.11 runs, is not here."""
+    """What `native` runs, and what 3.10 or 3.11 runs, is not here. The fence
+    with the Rust binary is: `native` has no Linux 6.12."""
     assert saltos_ci.so_cada_um() == [
-        "test_espaco.py", "test_jail.py", "test_migrar.py",
+        "test_espaco.py", "test_fim_da_resposta.py", "test_jail.py",
+        "test_migrar.py",
         "test_project.py", "test_projetos_veredito.py"]
 
 
