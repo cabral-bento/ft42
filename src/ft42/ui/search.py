@@ -20,9 +20,13 @@ from dataclasses import dataclass, field
 
 def fold(text: str) -> str:
     """Normalizes for comparison: no accents, no case, no extra punctuation."""
-    decomposed = unicodedata.normalize("NFD", text.lower())
-    stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
-    return " ".join(stripped.replace("_", " ").replace("-", " ").split())
+    text = text.lower()
+    if not text.isascii():
+        text = unicodedata.normalize("NFD", text)
+        #: Once for each different character, and not for each one of the text.
+        text = text.translate(
+            {ord(c): None for c in set(text) if unicodedata.combining(c)})
+    return " ".join(text.replace("_", " ").replace("-", " ").split())
 
 
 #: The `c` or `p` that the 1990 spelling dropped: `objecto`, `excepção`.
@@ -75,7 +79,7 @@ class Hit:
 
 @dataclass(slots=True)
 class Index:
-    """Search index. Built once at startup."""
+    """Search index, for one language."""
 
     entries: list[tuple[Hit, str]] = field(default_factory=list)
     """Pairs of (hit, already-normalized text to search in)."""

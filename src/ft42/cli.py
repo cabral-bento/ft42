@@ -27,7 +27,7 @@ from .core.ferramentas import instalacao
 from .core.trilhos import do_id
 from .prova import em_curso
 from .ui import keys, screens, terminal
-from .ui.screen import Palette, reflow
+from .ui.screen import Canvas, Palette, reflow
 from .ui.temas import do_trilho
 
 
@@ -967,10 +967,15 @@ def cmd_progress_ficheiro(ctx: app.Context, args) -> int:
     return 0
 
 
-def cmd_versao(ctx: app.Context) -> int:
+def cmd_versao(args, palette: Palette) -> int:
+    """Without a `Context`: this loads no exercise, and opens no progress."""
+    from .core import idioma
+    from .ui import tema as aspeto
     from .version import CHANGELOG, CHANGELOG_EN, VERSION
 
-    canvas = ctx.canvas()
+    idioma.define(args.lang or app.saved_lang())
+    canvas = Canvas(palette, args.width, tema=aspeto.carrega(
+        aspeto.tema_guardado(), aspeto.guardado("logo")))
     canvas.title(f"ft42 {VERSION}")
     canvas.blank().label(L("o que mudou", "what changed", "ce qui a changé"))
     for versao, texto in CHANGELOG:
@@ -1181,13 +1186,12 @@ def _erro_interno(args, exc: BaseException) -> int:
 
 def _main(args) -> int:
     palette = Palette(enabled=False) if args.no_color else None
+    if args.versao:
+        return cmd_versao(args, palette or Palette())
 
     with app.Context(args.db, palette=palette, width=args.width,
                      lang=args.lang) as ctx:
         clear = not args.no_clear
-
-        if args.versao:
-            return cmd_versao(ctx)
 
         if args.command == "doctor":
             if args.ci:
