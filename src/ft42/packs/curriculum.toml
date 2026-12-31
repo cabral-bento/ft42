@@ -504,97 +504,99 @@ name = "o Makefile de um projeto da 42"
 level = 4
 requires = ["make-avancado", "biblioteca-estatica"]
 
+# ===========================================================================
+#  PYTHON — uma escada à parte: começa no nível 1 e não exige nada de C
+#
+#  A ordem é a dos temas (packs/ordem/python.toml). O nível de um conceito é o
+#  do primeiro exercício que o ensina; tests/test_escada_python.py confere-o.
+# ===========================================================================
+
 [[concept]]
 id = "python-base"
 name = "Python: sintaxe e estruturas de dados"
-level = 4
-#  NAO depende de `struct`: Python nao tem structs, e a ponte conceptual para as
-#  suas estruturas de dados sao o array (-> lista) e a string. O `struct` estava
-#  aqui por inercia, e como nenhum exercicio o ensina, punha uma pagina de
-#  biblioteca em falta na invariante "tudo o que e puxado tem pagina".
-requires = ["funcao", "array", "string"]
+level = 1
 
 [[concept]]
 id = "python-tipos"
 name = "Python: tipos, números e verdade"
-level = 4
+level = 1
 requires = ["python-base"]
 
 [[concept]]
 id = "python-colecoes"
 name = "Python: listas, dicionários e conjuntos"
-level = 4
-requires = ["python-tipos"]
+level = 2
+requires = ["python-funcoes"]
 
 [[concept]]
 id = "python-controlo"
 name = "Python: condições e ciclos"
-level = 4
-requires = ["python-colecoes"]
+level = 1
+requires = ["python-tipos"]
 
 [[concept]]
 id = "python-strings"
 name = "Python: texto e formatação"
-level = 4
-requires = ["python-colecoes"]
+level = 1
+requires = ["python-tipos"]
 
 [[concept]]
 id = "python-compreensoes"
 name = "Python: compreensões e funções anónimas"
-level = 4
-requires = ["python-controlo", "python-strings"]
+level = 3
+requires = ["python-colecoes", "python-strings"]
 
 [[concept]]
 id = "python-funcoes"
 name = "Python: funções"
-level = 4
-requires = ["python-compreensoes"]
+level = 2
+requires = ["python-controlo"]
 
 [[concept]]
 id = "python-ficheiros"
 name = "Python: ficheiros e caminhos"
-level = 4
-requires = ["python-funcoes"]
+level = 3
+requires = ["python-excecoes"]
 
 [[concept]]
 id = "python-excecoes"
 name = "Python: exceções"
-level = 4
-requires = ["python-ficheiros"]
+level = 3
+requires = ["python-compreensoes"]
 
 [[concept]]
 id = "python-classes"
 name = "Python: classes e objetos"
-level = 4
-requires = ["python-excecoes"]
+level = 3
+requires = ["python-ficheiros"]
 
 [[concept]]
 id = "python-modulos"
 name = "Python: módulos e biblioteca padrão"
-level = 4
+level = 3
 requires = ["python-classes"]
 
 [[concept]]
 id = "python-ambiente"
 name = "Python: ambientes virtuais e pacotes"
-level = 4
-requires = ["python-base", "script-shell"]
+level = 3
+requires = ["python-modulos"]
 
 [[concept]]
 id = "python-testes"
 name = "Python: testes automáticos"
-level = 4
-requires = ["python-ambiente"]
-
-# ===========================================================================
-#  NÍVEL 5 — perito: C++, cub3d/miniRT, webserv, transcendence
-# ===========================================================================
+level = 3
+requires = ["python-modulos"]
 
 [[concept]]
 id = "python-concorrencia"
 name = "Python: concorrência e assincronia"
-level = 5
+level = 4
 requires = ["python-modulos"]
+
+# ===========================================================================
+#  NÍVEL 5 — perito: C++, cub3d/miniRT, webserv, transcendence
+# ===========================================================================
 
 [[concept]]
 id = "cpp-classe"

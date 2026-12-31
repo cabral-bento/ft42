@@ -111,7 +111,7 @@ milestone = 2
 lingua = "python"
 contrato = true
 exercicios = 7
-conceitos = ["python-colecoes", "python-controlo", "python-funcoes", "argumentos"]
+conceitos = ["python-colecoes", "python-controlo", "python-funcoes", "python-base"]
 
 [[projeto]]
 id = "code_cultivation"
