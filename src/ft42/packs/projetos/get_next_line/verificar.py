@@ -8,7 +8,8 @@ the cases, and what each difference means in this project.
 What the repository does not know for sure only warns: a delivery that does not
 compile without `-D BUFFER_SIZE`, one that misbehaves with `BUFFER_SIZE=0`, one
 that needs a file besides those of the contract, a global variable, memory kept
-after the `NULL`, and a call that reads with a line still to return.
+after the `NULL`, a call that reads with a line still to return, and a `read`
+that never asks for BUFFER_SIZE bytes.
 
 The verdict is that of the mandatory part. An error in the bonus only warns.
 """
@@ -113,11 +114,13 @@ def _casos(tamanhos: tuple[int, ...], descritores: bool) -> list[cex.CCase]:
                 "descripteur invalide"), "bad", "a.txt", a="uma\n")
         junta(L("`read` que falha", "`read` that fails", "`read` qui échoue"),
               "folder")
+        #: Before the next one: whoever reads too much loses a line there
+        #: as well, and here is where it is told why.
+        junta(L("tubo aberto", "open pipe", "tube ouvert"),
+              "pipe", "1", "uma linha\n")
         junta(L("`read` que falha a meio da linha",
                 "`read` that fails in the middle of the line",
                 "`read` qui échoue au milieu de la ligne"), "broken")
-        junta(L("tubo aberto", "open pipe", "tube ouvert"),
-              "pipe", "1", "uma linha\n")
     return feitos
 
 
@@ -323,15 +326,7 @@ def _explica(quis: str, veio: str | None,
                   f"Expected NULL, got {_curto(veio)}.",
                   "`read` a donné la moitié d'une ligne, puis -1. "
                   f"NULL attendu, {_curto(veio)} obtenu."),
-                L("Um erro não é o fim do ficheiro. Quando o `read` devolve "
-                  "-1, liberta o que já tinhas, põe a `static` a `NULL` e "
-                  "devolve `NULL`.",
-                  "An error is not the end of the file. When `read` returns "
-                  "-1, free what you had, set the `static` to `NULL` and "
-                  "return `NULL`.",
-                  "Une erreur n'est pas la fin du fichier. Quand `read` "
-                  "renvoie -1, libère ce que tu avais, mets la `static` à "
-                  "`NULL` et renvoie `NULL`."))
+                _do_erro())
     if quis == "NULL":
         return porque, (
             L("Quando não há nada para devolver, devolve `NULL`, e não uma "
@@ -395,6 +390,19 @@ def _explica(quis: str, veio: str | None,
         "Suis à la main ce qui reste dans la `static` entre cet appel et le "
         "précédent : rien ne se perd, rien ne se répète, et une ligne n'a pas "
         "de taille maximale.")
+
+
+def _do_erro() -> str:
+    """What to do when `read` fails with part of a line already read."""
+    return L("Um erro não é o fim do ficheiro. Quando o `read` devolve -1, "
+             "liberta o que já tinhas, põe a `static` a `NULL` e devolve "
+             "`NULL`.",
+             "An error is not the end of the file. When `read` returns -1, "
+             "free what you had, set the `static` to `NULL` and return "
+             "`NULL`.",
+             "Une erreur n'est pas la fin du fichier. Quand `read` renvoie "
+             "-1, libère ce que tu avais, mets la `static` à `NULL` et "
+             "renvoie `NULL`.")
 
 
 def _dos_acentos() -> str:
@@ -476,6 +484,7 @@ class _Corredor(cex.CRunner):
         if report.ok and self.exercise.cases[0].args[0] != "turn":
             #: Each program is still where it was compiled.
             self._le_a_mais(folders, report)
+            self._ignora_o_tamanho(folders, report)
             if self.viu_memoria and runner.sanitizer_works():
                 self._fica_com_memoria(files, folders, report)
 
@@ -505,6 +514,37 @@ class _Corredor(cex.CRunner):
                   "in what the `static` keeps.",
                   "Avant le premier `read` de chaque appel, cherche le `\\n` "
                   "dans ce que garde la `static`.")))
+
+    def _ignora_o_tamanho(self, folders, report: Report) -> None:
+        """Whether the size of each `read` is the one whoever compiles chooses.
+        The lines come out right all the same, so it only warns."""
+        def ignora(tamanho: int) -> bool:
+            caso = cex.CCase(args=("size", "a.txt"), buffer_size=tamanho,
+                             files={"a.txt": "uma\n"}, timeout=PRAZO)
+            programa = folders("usr", tamanho) / cex.PROGRAM
+            r = self._execute(self._place(programa, caso, folders.case), caso)
+            return r.stdout.endswith("\nNOT ASKED\n")
+
+        #: Two sizes: a number written by hand may be one of them.
+        if not any(map(ignora, COM_MEMORIA)):
+            return
+        report.add(Finding(
+            severity=Severity.WARN,
+            title=L("Nenhum `read` pede BUFFER_SIZE bytes",
+                    "No `read` asks for BUFFER_SIZE bytes",
+                    "Aucun `read` ne demande BUFFER_SIZE octets"),
+            why=L("As linhas saem certas, mas o tamanho de cada leitura é "
+                  "escolhido por quem compila, com `-D BUFFER_SIZE=n`.",
+                  "The lines come out right, but the size of each read is "
+                  "chosen by whoever compiles, with `-D BUFFER_SIZE=n`.",
+                  "Les lignes sont justes, mais la taille de chaque lecture "
+                  "est choisie à la compilation, avec `-D BUFFER_SIZE=n`."),
+            fix=L("Chama `read(fd, buffer, BUFFER_SIZE)`, com um buffer que "
+                  "tenha esse espaço.",
+                  "Call `read(fd, buffer, BUFFER_SIZE)`, with a buffer that "
+                  "has that room.",
+                  "Appelle `read(fd, buffer, BUFFER_SIZE)`, avec un buffer "
+                  "qui a cette place.")))
 
     def _fica_com_memoria(self, files, folders, report: Report) -> None:
         """What a `static` still holds after the `NULL`. It is not lost, so it
@@ -609,6 +649,9 @@ class _Corredor(cex.CRunner):
         if case.files.get("a.txt") == COM_ACENTOS:
             return replace(achado, title=f"{achado.title}, {onde}",
                            fix=_dos_acentos())
+        if case.args[0] == "broken" and not ultima.startswith("broken 1:"):
+            return replace(achado, title=f"{achado.title}, {onde}",
+                           fix=_do_erro())
         if got.stdout.endswith("\n"):
             #: The call came back: what stopped it was our `free`.
             return replace(

@@ -11,7 +11,8 @@
  *	turn N FILE...	one call for each file, N times
  *	bad FILE		a descriptor that is -1, and one that was closed
  *	folder			the descriptor of a folder: `read` fails
- *	broken			a descriptor that gives half a line, and then fails
+ *	broken			one that gives a line and a half, and then fails
+ *	size FILE		whether some `read` of one call asks for BUFFER_SIZE
  *	pipe N TEXT		N calls for a pipe that has TEXT and stays open
  *
  * It includes no header of the answer: whether the prototype is there is seen
@@ -33,6 +34,8 @@ char	*get_next_line(int fd);
 
 static char		g_out[65536];
 static size_t	g_used;
+/* Whether some `read` asked for BUFFER_SIZE bytes. */
+static int		g_asked;
 
 static void	send_out(void);
 static void	put(const char *text);
@@ -40,8 +43,9 @@ static void	put(const char *text);
 /*
  * The `read` that the answer calls, to see a loop that never ends without
  * waiting for a time limit: with the few calls of a case, nobody needs to be
- * told a thousand times in a row that there is nothing more. The sanitizer has
- * a `read` of its own, that checks the buffer: there this one is left out.
+ * told a thousand times in a row that there is nothing more. A `read` of zero
+ * bytes only asks whether the descriptor is good. The sanitizer has a `read` of
+ * its own, that checks the buffer: there this one is left out.
  */
 #ifndef __SANITIZE_ADDRESS__
 static int		g_nothing;
@@ -50,10 +54,14 @@ ssize_t	read(int fd, void *buffer, size_t size)
 {
 	ssize_t	got;
 
+#ifdef BUFFER_SIZE
+	if (size && size == (size_t)BUFFER_SIZE)
+		g_asked = 1;
+#endif
 	got = syscall(SYS_read, fd, buffer, size);
 	if (got > 0)
 		g_nothing = 0;
-	else if (++g_nothing == 1000)
+	else if (size && ++g_nothing == 1000)
 	{
 		put(got ? "LOOPS -1\n" : "LOOPS 0\n");
 		send_out();
@@ -282,16 +290,20 @@ static void	from_pipe(int calls, const char *all)
 /*
  * A `read` that really fails after half a line, with the sanitizer's `read` as
  * well: closing the other end with something there still to read is an error
- * here, which comes after the text that had arrived.
+ * here, which comes after the text that had arrived. Two more calls after the
+ * line: the one that fails, and one that shows whether what was kept is gone.
  */
 static void	broken(void)
 {
 	int	end[2];
+	int	n;
 
 	if (socketpair(AF_UNIX, SOCK_STREAM, 0, end) || write(end[0], "x", 1) != 1
-		|| write(end[1], "uma l", 5) != 5 || close(end[1]))
+		|| write(end[1], "ok\numa l", 8) != 8 || close(end[1]))
 		abort();
-	call("broken", 1, end[0]);
+	n = 0;
+	while (n++ < 3)
+		call("broken", n, end[0]);
 	close(end[0]);
 }
 
@@ -309,6 +321,14 @@ int	main(int argc, char **argv)
 		fd = open_or_abort(argv[2]);
 		close(fd);
 		call("closed fd", 1, fd);
+	}
+	else if (argc == 3 && !strcmp(argv[1], "size"))
+	{
+		fd = open_or_abort(argv[2]);
+		call(argv[2], 1, fd);
+		put(g_asked ? "ASKED\n" : "NOT ASKED\n");
+		send_out();
+		close(fd);
 	}
 	else if (argc == 2 && !strcmp(argv[1], "folder"))
 	{

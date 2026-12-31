@@ -115,6 +115,63 @@ def lista_de_descritores() -> dict:
     return dict(c=(corpo, novo))
 
 
+#: One letter for each call, asking each time whether the descriptor is good.
+#: With a full buffer that is thousands of `read` in a row that give 0.
+LETRA_A_LETRA = r"""#include "get_next_line.h"
+
+static int	next_letter(int fd)
+{
+	static char		buffer[BUFFER_SIZE + 1];
+	static ssize_t	size;
+	static ssize_t	at;
+
+	if (fd < 0 || BUFFER_SIZE <= 0 || read(fd, 0, 0) < 0)
+		return (-2);
+	if (at == size)
+	{
+		at = 0;
+		size = read(fd, buffer, BUFFER_SIZE);
+		if (size < 0)
+			return (size = 0, -2);
+		if (size == 0)
+			return (-1);
+	}
+	return ((unsigned char)buffer[at++]);
+}
+
+char	*get_next_line(int fd)
+{
+	char	*line;
+	char	*wider;
+	size_t	size;
+	int		letter;
+
+	line = NULL;
+	size = 0;
+	letter = 0;
+	while (letter != '\n')
+	{
+		letter = next_letter(fd);
+		if (letter == -2 || (letter == -1 && !size))
+			return (free(line), NULL);
+		if (letter == -1)
+			break ;
+		if (!(size & (size + 1)))
+		{
+			wider = malloc(2 * size + 2);
+			for (size_t i = 0; wider && i < size; i++)
+				wider[i] = line[i];
+			free(line);
+			line = wider;
+		}
+		line[size++] = letter;
+		line[size] = '\0';
+	}
+	return (line);
+}
+"""
+
+
 def nada_contra(report) -> None:
     assert not report.student_failures, [
         (f.title, f.why, f.evidence[:300]) for f in report.student_failures]
@@ -145,6 +202,34 @@ def test_uma_entrega_certa_passa_em_todos_os_casos(avaliadas, qual):
     assert {f.title for f in report.findings
             if qual != "lista" or "BUFFER_SIZE=0" not in f.title} == (
         {"Não compila sem `-D BUFFER_SIZE`"} if qual == "lista" else set())
+
+
+@precisa_da_caixa
+def test_perguntar_pelo_descritor_a_cada_letra_esta_certo(tmp_path):
+    raiz = entrega(tmp_path / "gnl")
+    (raiz / C).write_text(LETRA_A_LETRA)
+    report = avalia(raiz)
+    nada_contra(report)
+    assert report.outcome is Outcome.CLEAN and not report.findings
+
+
+@precisa_da_caixa
+@pytest.mark.parametrize("quanto", [42, 4096])
+def test_quem_ignora_o_buffer_size_e_avisado(tmp_path, quanto):
+    raiz = entrega(tmp_path / "gnl")
+    texto = (raiz / C).read_text()
+    for antes, depois in (("(size_t)BUFFER_SIZE + 1",
+                           f"{quanto + 1}"),
+                          ("read(fd, buffer, BUFFER_SIZE)",
+                           f"read(fd, buffer, {quanto})")):
+        assert antes in texto
+        texto = texto.replace(antes, depois)
+    (raiz / C).write_text(texto)
+    report = avalia(raiz)
+    nada_contra(report)
+    assert report.outcome is Outcome.CLEAN
+    assert [(f.title, f.severity) for f in report.findings] == [
+        ("Nenhum `read` pede BUFFER_SIZE bytes", Severity.WARN)]
 
 
 @precisa_da_caixa
@@ -281,8 +366,21 @@ ERRADAS = {
         "letras com acento, BUFFER_SIZE=", "Sem acentos correu bem"),
     "devolve o que tinha quando o read falha": (
         dict(c=("\tif (got < 0)\n\t\treturn (free(rest), NULL);\n", "")),
-        "`read` que falha a meio da linha, BUFFER_SIZE=1: linha 1",
+        "`read` que falha a meio da linha, BUFFER_SIZE=1: linha 2",
         'a seguir -1. Esperava NULL, veio "uma l"'),
+    "guarda o texto depois do erro": (
+        dict(qual="lista", c=("\tdrop_all(&lists[fd]);\n\treturn (NULL);",
+                              "\tif (got == 0)\n\t\tdrop_all(&lists[fd]);\n"
+                              "\treturn (NULL);")),
+        "`read` que falha a meio da linha, BUFFER_SIZE=1: linha 3",
+        "põe a `static` a `NULL`"),
+    #: What comes of it depends on what `free` left there.
+    "a static aponta para o que libertou no erro": (
+        dict(c=("\trest = fill(fd, rest);\n\tif (!rest || !*rest)\n",
+                "\tleft = fill(fd, rest);\n\tif (!left)\n\t\treturn (NULL);\n"
+                "\trest = left;\n\tif (!*rest)\n")),
+        "`read` que falha a meio da linha, BUFFER_SIZE=",
+        "põe a `static` a `NULL`"),
     "le tudo antes de devolver": (
         dict(c=("while (!gnl_has_newline(rest))", "while (got > 0)")),
         "tubo aberto, BUFFER_SIZE=1: linha 1", "voltou a chamar o `read`"),
