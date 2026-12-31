@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ft42.core import runner
+from ft42.core import pyex, runner
 from ft42.core.cex import CCase, CExercise, CRunner
 from ft42.core.cpack import load_c_pack
 from ft42.core.curriculum import Level
@@ -15,6 +15,7 @@ from ft42.core.makepack import load_make_pack
 from ft42.core.pyex import PyCase, PyExercise, PyRunner
 from ft42.core.shellex import Case, ShellExercise, ShellRunner
 from ft42.core.traducao import localiza
+from ft42.core.trilhos import TRILHOS
 from ft42.core.verdict import Report
 from nucleo import AJUDANTE
 
@@ -405,3 +406,13 @@ def test_a_long_file_shows_where_it_differs():
     (linha,) = _tree_diff(certo, aluno)
     assert "notas.txt" in linha and "300" in linha
     assert len(linha) < 300
+
+
+def test_no_exercise_gives_an_answer_less_than_ten_seconds():
+    """With eight busy processes on eight processors, the slowest reference
+    took 2.7 s (exame/041-sandbox, which waits for 2) and the others 1.5 at
+    most. A shorter limit refuses right answers on a busy machine."""
+    prazos = {(e.id, getattr(caso, "timeout", pyex.CASE_TIMEOUT))
+              for t in TRILHOS for e in t.carrega() for caso in e.cases}
+    assert len({ident for ident, _ in prazos}) > 800
+    assert {(ident, s) for ident, s in prazos if s < 10} == set()
