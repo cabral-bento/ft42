@@ -445,12 +445,13 @@ class MakeRunner:
             wipe(root)
 
     def _same_output(self, want: StepResult, got: StepResult) -> bool:
-        if got.stdout == want.stdout:
+        #: `FLAGS = -Wall $(G)` with `G` empty ends in a space nobody sees.
+        ours, theirs = (_LINE_END.sub("", s.stdout) for s in (want, got))
+        if theirs == ours:
             return True
         #: Unless hiding those lines is what the exercise is about.
         return "print-directory" not in self.exercise.statement and (
-            _FOLDER_NOTE.sub("", got.stdout)
-            == _FOLDER_NOTE.sub("", want.stdout))
+            _FOLDER_NOTE.sub("", theirs) == _FOLDER_NOTE.sub("", ours))
 
     def _compare(
         self,
@@ -621,6 +622,8 @@ class MakeRunner:
                 )
         return None
 
+
+_LINE_END = re.compile(r"[ \t]+$", re.MULTILINE)
 
 #: What `make -C` says by itself around a sub-make. No recipe wrote it.
 _FOLDER_NOTE = re.compile(

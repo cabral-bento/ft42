@@ -4,7 +4,7 @@
 id = "shell/141"
 title = '''A variable, with quotes'''
 statement = '''
-Your answer gets a text in `$1`.
+Your answer runs as a script, and receives a text in `$1`, the first argument.
 
 **Write two lines: one that stores it in a variable called `nome`, and another
 that prints it with `echo`.**
@@ -648,7 +648,8 @@ cases = ['''one and all''']
 id = "shell/170"
 title = '''Arithmetic'''
 statement = '''
-Your answer gets two numbers, in `$1` and `$2`, and starts with `a=$1` and `b=$2`.
+Your answer receives two numbers: the first in `$1` and the second in `$2`. It
+starts with `a=$1` and `b=$2`.
 
 **Print three lines**: the sum, the integer division and the remainder — all with
 `$(( ))`.

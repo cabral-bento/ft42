@@ -106,7 +106,9 @@ statement = '''
 **Write a Makefile with `.ONESHELL:` and a target `mostrar` whose recipe sets a
 shell variable on one line and uses it on the next.**
 
-The output is `ola`. Without `.ONESHELL`, the second line would print empty.'''
+The output is `ola`. Without `.ONESHELL`, the second line would print empty.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''By default, each recipe line runs in a new shell.''', '''`.ONESHELL:` makes the whole recipe run in just one.''']
 explanation = '''
 By default, each recipe line is a process: an `x=ola` on one line and an
@@ -173,7 +175,9 @@ statement = '''
 target's folder (`$(@D)`) and name (`$(@F)`) and then creates it** with
 `mkdir -p $(@D)` and `touch $@`.
 
-The output is two lines: `obj/sub` and `ficheiro.txt`.'''
+The output is two lines: `obj/sub` and `ficheiro.txt`.
+
+The commands must not show in the output: silence them with `@`.'''
 hints = ['''`$(@D)` is the target's folder and `$(@F)` is the name without the folder.''', '''`mkdir -p $(@D)` creates the whole tree at once.''']
 explanation = '''
 Every automatic variable has both forms: `$(@D)` and `$(@F)`, `$(<D)` and
@@ -197,7 +201,9 @@ and older than `b.txt`.
 prints `$?`** (the dependencies newer than the target) and then touches the
 target.
 
-The output is `b.txt`.'''
+The output is `b.txt`.
+
+The commands must not show in the output: silence them with `@`.'''
 hints = ['''`$?` is only the dependencies **newer** than the target.''', '''`$^` would be all of them; `$?` is the subset that changed.''']
 explanation = '''
 `$?` is the automatic variable nobody uses and which has one exact use: updating
@@ -277,7 +283,9 @@ statement = '''
 an `all` target which calls the make of a subfolder `lib` (which prints
 `na lib`).
 
-The output is only `na lib`: without the "Entering directory" lines.'''
+The output is only `na lib`: without the "Entering directory" lines.
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`MAKEFLAGS += option` adds an option to every run, including the sub-makes.''', '''With it, you do not need to repeat `--no-print-directory` on each call.''']
 explanation = '''
 `MAKEFLAGS` is the variable through which options pass to the sub-makes — and
@@ -522,7 +530,9 @@ one target for each name in `COISAS = um dois`** — each target prints
 And an `all` that depends on both, and that is what a plain `make` runs.
 
 The steps run `make` (both targets, in the order of the list) and `make dois`
-(only that one).'''
+(only that one).
+
+Only the output counts: silence the commands with `@`.'''
 hints = ['''`define`/`endef` stores the rule's text, with `$(1)` in place of the name.''', '''`$(eval ...)` makes make **read** that text as if it were written in the file.''', '''`foreach` runs `eval` once per name.''']
 explanation = '''
 `eval` is make's last tool: its argument is read as if it were Makefile text.

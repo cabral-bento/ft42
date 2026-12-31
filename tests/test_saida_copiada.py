@@ -7,6 +7,7 @@ written another way passes, and a copy and a likely mistake do not.
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -17,7 +18,7 @@ sys.path[:0] = [str(RAIZ / "src"), str(RAIZ / "tools")]
 
 import saida_copiada  # noqa: E402
 
-from ft42.core import ordem  # noqa: E402
+from ft42.core import ordem, traducao  # noqa: E402
 from ft42.core.makeex import MakeRunner  # noqa: E402
 from ft42.core.makepack import load_make_pack  # noqa: E402
 from ft42.core.shellex import ShellRunner  # noqa: E402
@@ -129,6 +130,27 @@ PROVAS = {
                  "verificar:\n\t@echo falta o author; exit 1\n"),
 }
 
+#: More right answers, which used to fail.
+OUTRAS = {
+    "make/092": ["G = $(if $(DEBUG),-g)\nFLAGS = -Wall $(G)\n"
+                 + mostra("$(FLAGS)")],
+    "make/093": ["ifdef X\nM = tem # X exists\nelse\nM = nao tem # no X\n"
+                 "endif\n" + mostra("$(M)")],
+    "make/149": ["ifeq ($(wildcard author),)\n$(error falta o author)\nendif\n"
+                 "verificar: ; @echo ok\n",
+                 "verificar: author\n\t@echo ok\nauthor:\n"
+                 "\t@echo falta o author; exit 1\n"],
+    "shell/145": ["ls naoexiste 2>/dev/null\nc=$?\necho $c\nexit $c"],
+    "shell/147": ["[ \"$1\" = \"$2\" ] && echo iguais\n"
+                  "[ \"$1\" != \"$2\" ] && echo diferentes"],
+    "shell/148": ["[ $1 -gt 5 ] && echo grande\n[ $1 -le 5 ] && echo pequeno"],
+    "shell/178": ["ls nao-existe 2>&1 | wc -l >/dev/null; echo $?\n"
+                  "set -o pipefail\nls nao-existe 2>&1 | wc -l >/dev/null\n"
+                  "c=$?; echo $c; exit $c"],
+    "shell/192": ["timeout 5 true; b=$?; timeout 1 sleep $1; a=$?\n"
+                  "echo $a; echo $b; exit $a"],
+}
+
 
 def _corrige(ident: str, resposta: str):
     exercicio = TUDO[ident]
@@ -154,8 +176,23 @@ def test_a_tabela_tem_todos_e_cada_excecao_diz_porque():
 @pytest.mark.parametrize("ident", PROVAS)
 def test_a_copia_chumba_e_a_certa_invulgar_passa(ident):
     certa, errada = PROVAS[ident]
-    r = _corrige(ident, certa)
-    assert r.resolvido, r.sorted_findings()
+    for resposta in (certa, *OUTRAS.get(ident, ())):
+        r = _corrige(ident, resposta)
+        assert r.resolvido, (resposta, r.sorted_findings())
     for resposta in (errada, *saida_copiada.copias(TUDO[ident])):
         r = _corrige(ident, resposta)
         assert r.student_failures, resposta
+
+
+@pytest.mark.parametrize("ident", [
+    e.id for e in load_make_pack()
+    if any("stdout" in c.compare for c in e.cases)])
+def test_quando_os_comandos_a_vista_chumbam_o_enunciado_diz_o(ident):
+    """make shows each command, and without `@` the output is another one."""
+    exercicio = TUDO[ident]
+    a_vista = re.sub(r"(?m)^\t@", "\t", exercicio.solution)
+    if _corrige(ident, a_vista).resolvido:
+        return
+    for lingua in ("pt", "en"):
+        assert re.search("`@(`|echo)",
+                         traducao.localiza(exercicio, lingua).statement), lingua

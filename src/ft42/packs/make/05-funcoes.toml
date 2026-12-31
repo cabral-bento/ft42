@@ -67,6 +67,8 @@ objetos derivados com `$(patsubst %.c,%.o,$(SRCS))`.**
 
 Corremos também `make mostrar SRCS="a.c b.c"`, que muda o valor de
 `SRCS`: aí a saída é `a.o b.o`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = main.c util.c
 OBJS = $(patsubst %.c,%.o,$(SRCS))
@@ -108,6 +110,8 @@ objetos usando essa forma curta.**
 
 Corremos também `make mostrar SRCS="a.c b.c"`, que muda o valor de
 `SRCS`: aí a saída é `a.o b.o`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = main.c util.c parse.c
 OBJS = $(SRCS:.c=.o)
@@ -147,6 +151,8 @@ A saída é `obj/main obj/util`.
 
 Corremos também `make mostrar NAMES="a b"`, que muda o valor de
 `NAMES`: aí a saída é `obj/a obj/b`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """NAMES = main util
 CAMINHOS = $(addprefix obj/,$(NAMES))
@@ -186,6 +192,8 @@ A saída é `main.o util.o`.
 
 Corremos também `make mostrar NAMES="a b"`, que muda o valor de
 `NAMES`: aí a saída é `a.o b.o`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """NAMES = main util
 OBJS = $(addsuffix .o,$(NAMES))
@@ -228,6 +236,8 @@ Os passos correm `make mostrar`.
 
 Corremos também `make mostrar SRCS="lib/a.c b.c"`, que muda o valor de
 `SRCS`: aí a saída é `a.c b.c`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = src/main.c src/parse/util.c
 NOMES = $(notdir $(SRCS))
@@ -272,6 +282,8 @@ Os passos correm `make mostrar`.
 
 Corremos também `make mostrar SRCS="a/b/x.c inc/y.c"`, que muda o valor de
 `SRCS`: aí a saída é `a/b/ inc/`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = src/main.c lib/util.c
 PASTAS = $(dir $(SRCS))
@@ -311,6 +323,8 @@ extensão (`$(basename ...)`) e a extensão (`$(suffix ...)`).
 A saída é `src/main` e `.c`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """F = src/main.c
 
@@ -356,6 +370,8 @@ Os passos correm `make mostrar`.
 
 Corremos também `make mostrar FILES="a.o b.c"`, que muda o valor de
 `FILES`: aí a saída é `b.c`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """FILES = main.c util.h parse.c libft.a
 FONTES = $(filter %.c,$(FILES))
@@ -396,6 +412,8 @@ Os passos correm `make mostrar`.
 
 Corremos também `make mostrar SRCS="a.c main.c"`, que muda o valor de
 `SRCS`: aí a saída é `a.c`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = main.c util.c parse.c
 LIB_SRCS = $(filter-out main.c,$(SRCS))
@@ -433,6 +451,8 @@ repetidos**, usando o `sort`.
 A saída é `maca pera uva`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """LISTA = pera maca pera uva
 LIMPA = $(sort $(LISTA))
@@ -472,6 +492,8 @@ há (`words`), a segunda (`word 2`), e a primeira (`firstword`).
 A saída é `3`, `b.c` e `a.c`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = a.c b.c c.c
 
@@ -556,6 +578,8 @@ A pasta tem `a.c`, `b.c` e `c.h`.
 `wildcard`, ordenadas.**
 
 A saída é `a.c b.c`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = $(sort $(wildcard *.c))
 
@@ -598,6 +622,8 @@ statement = """
 A forma é `$(foreach variavel,lista,expressao)`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """DIRS = src lib
 CAMINHOS = $(foreach d,$(DIRS),$(d)/main.c)
@@ -643,6 +669,8 @@ ordenadas**, usando `foreach` com `wildcard`.
 A saída é `src/a.c src/parse/b.c` — por ordem alfabética.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """DIRS = src src/parse
 SRCS = $(sort $(foreach d,$(DIRS),$(wildcard $(d)/*.c)))
@@ -688,6 +716,8 @@ A pasta tem `src/a.c` e `src/sub/b.c`.
 A saída é `src/a.c src/sub/b.c`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS := $(sort $(shell find src -name '*.c'))
 
@@ -782,6 +812,8 @@ statement = """
 está vazio, usando `$(if ...)`, e imprime-o.**
 
 A saída é `-O2`. (Com `make DEBUG=1 mostrar` daria `-g`.)
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """FLAGS = $(if $(DEBUG),-g,-O2)
 
@@ -824,6 +856,8 @@ Com `SRCS = a.c b.c`. A saída tem as duas linhas.
 
 Corremos também `make mostrar SRCS="a.c b.c c.c"`: aí a primeira linha é
 `fontes: 3`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = a.c b.c
 
@@ -1243,6 +1277,8 @@ pastas a criar, cada uma uma vez**, usando `sort` e `dir`.
 A saída é `obj/ obj/sub/`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """OBJS = obj/a.o obj/b.o obj/sub/c.o
 PASTAS = $(sort $(dir $(OBJS)))
@@ -1289,6 +1325,8 @@ A pasta tem `inc/a.h` e `inc/sub/b.h`.
 Usa `$(shell find inc -name '*.h')` para os encontrar nos dois níveis.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """HEADERS := $(sort $(shell find inc -name '*.h'))
 INCLUDES = $(addprefix -I,$(sort $(dir $(HEADERS))))
@@ -1412,6 +1450,8 @@ alvo `mostrar` que imprima a linha de compilação completa que usaria:
 `cc -Wall -Wextra -Werror -Iinc`.
 
 Com `CC = cc`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """CC = cc
 CFLAGS = -Wall -Wextra -Werror
@@ -1457,6 +1497,8 @@ acrescenta `-g` com `+=` só quando `DEBUG` não está vazio** (com
 Sem `DEBUG`, a saída é `-Wall -Wextra -Werror`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """CFLAGS = -Wall -Wextra -Werror
 CFLAGS += $(if $(DEBUG),-g)
@@ -1504,6 +1546,8 @@ imprima três linhas**: `SRCS = a.c b.c`, `OBJS = a.o b.o` e `N = 2`.
 
 Corremos também `make vars SRCS="x.c"`: aí as linhas são `SRCS = x.c`,
 `OBJS = x.o` e `N = 1`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """SRCS = a.c b.c
 OBJS = $(SRCS:.c=.o)
@@ -1592,6 +1636,8 @@ b.txt`.
 A saída tem duas linhas. O ciclo é da shell: `for f in ...; do ...; done`.
 
 Depois acrescentamos uma linha ao `a.txt` e corremos outra vez: o número dele muda.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """FILES = a.txt b.txt
 
@@ -1680,6 +1726,8 @@ statement = """
 Dentro do `OBJETO`, o primeiro argumento é `$(1)`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """OBJETO = obj/$(1).o
 NOMES = main util
@@ -1729,6 +1777,8 @@ duas linhas**: o comprimento da lista com `$(words $(X))` e a lista limpa com
 A saída é `2` e `a b`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """X =   a   b
 
@@ -1769,6 +1819,8 @@ statement = """
 `-lft -lm`**, usando o `addprefix`.
 
 Os passos correm `make mostrar`.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """LIBS = ft m
 LDLIBS = $(addprefix -l,$(LIBS))

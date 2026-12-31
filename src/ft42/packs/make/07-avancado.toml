@@ -228,6 +228,8 @@ statement = """
 receita defina uma variável de shell numa linha e a use na seguinte.**
 
 A saída é `ola`. Sem o `.ONESHELL`, a segunda linha imprimiria vazio.
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """.ONESHELL:
 
@@ -356,6 +358,8 @@ receita imprima a pasta do alvo (`$(@D)`) e o nome (`$(@F)`) e depois o crie**
 com `mkdir -p $(@D)` e `touch $@`.
 
 A saída são duas linhas: `obj/sub` e `ficheiro.txt`.
+
+Os comandos não podem aparecer na saída: cala-os com `@`.
 """
 solution = """all: obj/sub/ficheiro.txt
 
@@ -403,6 +407,8 @@ receita imprima `$?`** (as dependências mais recentes que o alvo) e depois toqu
 no alvo.
 
 A saída é `b.txt`.
+
+Os comandos não podem aparecer na saída: cala-os com `@`.
 """
 solution = """tudo.txt: a.txt b.txt
 \t@echo $?
@@ -568,6 +574,8 @@ statement = """
 (que imprime `na lib`).
 
 A saída é só `na lib`: sem as linhas «Entering directory».
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """MAKEFLAGS += --no-print-directory
 
@@ -1096,6 +1104,8 @@ E um `all` que dependa dos dois, e que seja o que um `make` sozinho corre.
 
 Os passos correm `make` (os dois alvos, pela ordem da lista) e `make dois` (só
 esse).
+
+Só a saída conta: cala os comandos com `@`.
 """
 solution = """COISAS = um dois
 
@@ -1609,7 +1619,7 @@ disciplina do exercício 177 do trilho de shell.
 """
 [[exercise.case]]
 setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
-steps = ["make verificar", "echo ana > author", "make -s verificar | grep -qx ok"]
+steps = ["make -s verificar 2>&1 | grep -q 'falta o author'", "! make -s verificar >/dev/null 2>&1", "echo ana > author", "make -s verificar | grep -qx ok"]
 compare = ["effect", "status"]
 
 [[exercise]]

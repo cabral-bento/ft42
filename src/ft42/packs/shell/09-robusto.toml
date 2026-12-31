@@ -146,12 +146,12 @@ Faz parte do trio `set -euo pipefail`, e é o membro que mais gente não conhece
 """
 [[exercise.case]]
 name = "sem `nao-existe`"
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise.case]]
 name = "com uma pasta `nao-existe`"
 setup = "mkdir nao-existe"
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise]]
 id = "shell/179"
@@ -767,12 +767,12 @@ cortesia — para programas que ignoram o `TERM`.
 [[exercise.case]]
 name = "com `5`"
 args = ["5"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise.case]]
 name = "com `0`"
 args = ["0"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise]]
 id = "shell/193"

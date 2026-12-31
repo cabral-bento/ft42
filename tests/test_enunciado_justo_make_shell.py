@@ -823,7 +823,7 @@ DITO = {
     "shell/160": ("começa por `x=fora`", "starts with `x=fora`"),
     "shell/168": ("começa por `f=", "starts with `f="),
     "shell/169": ("começa por `s=", "starts with `s="),
-    "shell/170": ("começa por `a=$1`", "starts with `a=$1`"),
+    "shell/170": ("Começa por `a=$1`", "starts with `a=$1`"),
     "shell/172": ("começa por `x=fora`", "starts with `x=fora`"),
     "shell/178": ("só os dois códigos", "only the two codes"),
     "shell/180": ("começa por `linha=", "starts with `linha="),

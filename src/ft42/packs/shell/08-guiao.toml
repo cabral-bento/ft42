@@ -17,7 +17,8 @@ level = 3
 teaches = ["variavel-shell", "shell-guiao"]
 requires = ["script-shell"]
 statement = """
-A tua resposta recebe um texto em `$1`.
+A tua resposta corre como um guião, e recebe um texto em `$1`, o primeiro
+argumento.
 
 **Escreve duas linhas: uma que o guarde numa variável chamada `nome`, e outra que
 a imprima com o `echo`.**
@@ -206,12 +207,12 @@ sistema.
 """
 [[exercise.case]]
 name = "sem `naoexiste`"
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise.case]]
 name = "com uma pasta `naoexiste`"
 setup = "mkdir naoexiste"
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise]]
 id = "shell/146"
@@ -298,12 +299,12 @@ terminada — a alternativa é pôr o `then` na linha seguinte.
 [[exercise.case]]
 name = "`ola` e `ola`"
 args = ["ola", "ola"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise.case]]
 name = "`ola` e `adeus`"
 args = ["ola", "adeus"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise]]
 id = "shell/148"
@@ -344,17 +345,17 @@ A regra: se é um número, operador de número.
 [[exercise.case]]
 name = "com `7`"
 args = ["7"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise.case]]
 name = "com `5`"
 args = ["5"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise.case]]
 name = "com `10`"
 args = ["10"]
-compare = ["stdout", "status"]
+compare = ["stdout"]
 
 [[exercise]]
 id = "shell/149"
@@ -1188,7 +1189,8 @@ level = 3
 teaches = ["shell-guiao"]
 requires = ["shell-guiao"]
 statement = """
-A tua resposta recebe dois números, em `$1` e `$2`, e começa por `a=$1` e `b=$2`.
+A tua resposta recebe dois números: o primeiro em `$1` e o segundo em `$2`. Começa
+por `a=$1` e `b=$2`.
 
 **Imprime três linhas**: a soma, a divisão inteira e o resto — tudo com `$(( ))`.
 
