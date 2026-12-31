@@ -45,9 +45,19 @@ pip install -e .     # installs the `ft42` command pointing at this folder
 The suite uses only `pytest`:
 
 ```bash
-python3 -m pytest                 # everything
 python3 -m pytest tests/test_jail.py -q    # a single file
+python3 -m pytest                 # everything: it can take over an hour
 ```
+
+You do not have to run everything:
+
+1. **While you work**, run the test files of what you touched.
+2. **When you open the pull request**, GitHub runs the whole suite, in parts.
+   If something there turns red, run only that file on your machine.
+3. **What decides whether an answer is right** (a grader, an exercise, the
+   sandbox) is tested as you write it, with a right answer that passes and a
+   wrong one that fails. An error there tells a student something false.
+4. **Every defect found leaves a test**, so that it does not come back.
 
 Many tests adapt to the machine and **skip themselves** when a tool is missing
 (`bwrap`, `valgrind`, `norminette`) or a local real project is absent — that is

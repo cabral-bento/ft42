@@ -452,8 +452,8 @@ and whether seccomp is on. How to build them is under
 
 ```bash
 pip install -e ".[dev]"                   # editable install with pytest, ruff, norminette
-python3 -m pytest                         # the whole suite (takes a few minutes)
-python3 -m pytest tests/test_jail.py -q   # one file
+python3 -m pytest tests/test_jail.py -q   # one file: what you need while you work
+python3 -m pytest                         # the whole suite (can take over an hour)
 ```
 
 There are over 6,900 test cases; many of them
