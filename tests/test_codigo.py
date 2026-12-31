@@ -99,13 +99,50 @@ def test_o_core_nao_conhece_os_ecras():
     assert not maus
 
 
+#: What the screens still ask the command for: the clock of the exam, the
+#: session and the words of the examshell. It only shrinks, and nothing about
+#: the training folder comes in: that is `respostas.py`.
+DO_COMANDO = {
+    "CORRIGE", "CORRIGIA", "ENUNCIADO", "ESTADO", "MINUTOS_EXAME", "SAI",
+    "SALTA", "completa", "da_sessao", "escreve_o_resultado", "estado", "hora",
+    "nao_conta", "nao_se_salta", "para_voltar", "quanto_falta", "resolvidos",
+    "sem_pistas", "tempo"}
+
+
+def _usa_de(arvore: ast.AST, modulo: str) -> set[str]:
+    """The names taken from this module of ft42, by whatever name it has."""
+    nomes, aqui = set(), set()
+    for no in ast.walk(arvore):
+        if isinstance(no, ast.ImportFrom):
+            if (no.module or "").split(".")[-1] == modulo:
+                nomes |= {a.name for a in no.names}
+            aqui |= {a.asname or a.name for a in no.names if a.name == modulo}
+    return nomes | {no.attr for no in ast.walk(arvore)
+                    if isinstance(no, ast.Attribute)
+                    and isinstance(no.value, ast.Name) and no.value.id in aqui}
+
+
+def test_os_ecras_nao_pedem_as_respostas_ao_comando():
+    """The screens and `ft42 drill` write in the same training folder, and who
+    knows how is neither of them."""
+    arvore = ast.parse("from .. import rendu as r\nfrom ..rendu import prepara\n"
+                       "r.em_subject(r.SAI)\n")
+    assert _usa_de(arvore, "rendu") == {"prepara", "em_subject", "SAI"}
+    usados = set().union(*(_usa_de(arvore, "rendu")
+                           for ficheiro, arvore in _python()
+                           if ficheiro.parts[0] == "ui"))
+    assert not usados - DO_COMANDO, "it belongs in respostas.py"
+    assert not DO_COMANDO - usados, "no longer: take it out"
+
+
 def test_a_correcao_nao_conhece_as_portas():
-    """The exercise's screen and `ft42 drill` use these two, not the reverse."""
+    """The exercise's screen and `ft42 drill` use these four, not the reverse."""
     proibidos = re.compile(r"ft42\.(ui\.screens|app|rendu)(\.|$)")
     nomes = {ficheiro.name: _importa(arvore, ("ft42",))
              for ficheiro, arvore in _python()
-             if ficheiro.as_posix() in ("correcao.py", "respostas.py")}
-    assert len(nomes) == 2
+             if ficheiro.as_posix() in ("correcao.py", "respostas.py",
+                                        "prova.py", "trabalho.py")}
+    assert len(nomes) == 4
     assert not [(f, n) for f in nomes for n in nomes[f] if proibidos.match(n)]
 
 

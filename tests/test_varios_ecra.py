@@ -239,7 +239,7 @@ def test_rever_comeca_do_zero_e_guarda_a_antiga(abre_ctx, pasta, capsys):
 
 def _de_lado(ctx, pasta) -> Path | None:
     e = ctx.by_id[EID]
-    return rendu._comeca_do_zero(e, respostas.resposta(pasta, e))
+    return respostas._comeca_do_zero(e, respostas.resposta(pasta, e))
 
 
 def test_uma_mudanca_cortada_a_meio_acaba_na_mesma_pasta(
@@ -259,7 +259,7 @@ def test_uma_mudanca_cortada_a_meio_acaba_na_mesma_pasta(
         _de_lado(ctx, pasta)
     monkeypatch.setattr(trabalho.os, "rename", muda)
     #: Meanwhile the exercise was opened, and a new file written.
-    rendu.poe_os_iniciais(e, respostas.resposta(pasta, e))
+    respostas.poe_os_iniciais(e, respostas.resposta(pasta, e))
     escreve(onde, lista_c="novo")
 
     lado = onde.with_name("first_word.old")
@@ -301,9 +301,9 @@ def test_basta_um_dos_ficheiros_mexido(abre_ctx, pasta):
     for nome in NOMES:
         os.utime(onde / nome, (passou - 60, passou - 60))
     sessao = SimpleNamespace(pasta=pasta)
-    assert not rendu._mexida(ctx, sessao, e)
+    assert not respostas._mexida(ctx, sessao, e)
     os.utime(onde / "soma.c", (passou + 60, passou + 60))
-    assert rendu._mexida(ctx, sessao, e)
+    assert respostas._mexida(ctx, sessao, e)
 
 
 def test_os_iniciais_que_faltam_e_nunca_por_cima(abre_ctx, pasta):
@@ -331,13 +331,13 @@ def test_os_iniciais_que_faltam_e_nunca_por_cima(abre_ctx, pasta):
 def test_o_subject_txt_lista_os_ficheiros_e_atualiza_se(abre_ctx, pasta):
     ctx = abre_ctx()
     e, um = ctx.by_id[EID], ctx.by_id[UM]
-    rendu.prepara(ctx, pasta, dataclasses.replace(e, asked=()))
-    assert not rendu.preparado(pasta, e), "agora pede mais"
-    assert rendu.prepara(ctx, pasta, e) is None
+    respostas.prepara(ctx, pasta, dataclasses.replace(e, asked=()))
+    assert not respostas.preparado(pasta, e), "agora pede mais"
+    assert respostas.prepara(ctx, pasta, e) is None
     texto = (pasta / "subject" / "subject.txt").read_text()
     assert f"{pasta / 'rendu' / 'first_word'}\n    lista.c\n    lista.h\n" \
            "    soma.c\n" in texto
-    assert rendu.preparado(pasta, e) and not rendu.preparado(pasta, um)
+    assert respostas.preparado(pasta, e) and not respostas.preparado(pasta, um)
 
 
 def test_o_que_veio_nao_conta_como_tentativa(abre_ctx, pasta, capsys):
@@ -444,7 +444,7 @@ def test_a_resposta_do_exame_vai_para_o_treino_inteira(abre_ctx, pasta,
     e, do_exame = ctx.by_id[EID], _exame(ctx, capsys)
     treino = pasta / "rendu" / "first_word"
     prova = Prova.le(pasta)
-    assert not rendu.leva_para_treino(ctx, prova, EID), "não há nada"
+    assert not respostas.leva_para_treino(ctx, prova, EID), "não há nada"
     #: Without the main one: it is an answer.
     escreve(do_exame, lista_h="h\r\n", soma_c="s")
     assert drill(ctx, capsys, "--grade")[0] == 1
@@ -461,7 +461,7 @@ def test_a_resposta_do_exame_vai_para_o_treino_inteira(abre_ctx, pasta,
     ecra = desenha(ctx, ResultadoExame(prova), ("",))[-1]
     assert "Já tinhas aqui uma resposta" in " ".join(ecra.linhas())
     assert conteudo(treino) == {"notas_txt": "minhas"}
-    assert not rendu.leva_para_treino(ctx, prova, EID)
+    assert not respostas.leva_para_treino(ctx, prova, EID)
     assert sorted(os.listdir(pasta / "rendu")) == ["first_word"]
     assert e.asked
 
@@ -471,22 +471,22 @@ def test_a_copia_do_exame_cortada_nao_deixa_metade(abre_ctx, pasta, capsys,
     ctx = abre_ctx()
     do_exame = _exame(ctx, capsys)
     certos(do_exame)
-    prova, poe, postos = Prova.le(pasta), rendu._poe_se_nao_houver, []
+    prova, poe, postos = Prova.le(pasta), respostas._poe_se_nao_houver, []
 
     def cheio(alvo, dados):
         if postos:
             raise OSError(28, "No space left on device", str(alvo))
         postos.append(alvo)
         return poe(alvo, dados)
-    monkeypatch.setattr(rendu, "_poe_se_nao_houver", cheio)
+    monkeypatch.setattr(respostas, "_poe_se_nao_houver", cheio)
     with pytest.raises(OSError):
-        rendu.leva_para_treino(ctx, prova, EID)
+        respostas.leva_para_treino(ctx, prova, EID)
     assert postos and not os.listdir(pasta / "rendu")
-    monkeypatch.setattr(rendu, "_poe_se_nao_houver", poe)
+    monkeypatch.setattr(respostas, "_poe_se_nao_houver", poe)
     (do_exame / "soma.c").unlink()
     (do_exame / "soma.c").symlink_to(tmp_path / "abertos")
     with pytest.raises(SaiDaPasta):
-        rendu.leva_para_treino(ctx, prova, EID)
+        respostas.leva_para_treino(ctx, prova, EID)
     assert not os.listdir(pasta / "rendu")
 
 
@@ -561,7 +561,7 @@ def test_um_ficheiro_fica_igual_na_pasta_na_base_e_no_ecra(abre_ctx, pasta,
         (0, "sha256:" + hashlib.sha256(b"mau\n").hexdigest()),
         (1, "sha256:" + hashlib.sha256(b"certo\n").hexdigest())]
 
-    rendu.prepara(ctx, pasta, e)
+    respostas.prepara(ctx, pasta, e)
     texto = (pasta / "subject" / "subject.txt").read_bytes()
     assert texto.decode() == (
         f"{e.title}\n\n{e.statement.strip()}\n\n" + "-" * 80
@@ -574,7 +574,7 @@ def test_um_ficheiro_fica_igual_na_pasta_na_base_e_no_ecra(abre_ctx, pasta,
         indent=1) + "\n"
 
     ctx.progress._conn.execute("UPDATE attempts SET at = at - 864000")
-    lado = rendu._comeca_do_zero(e, respostas.resposta(pasta, e))
+    lado = respostas._comeca_do_zero(e, respostas.resposta(pasta, e))
     assert conteudo(onde) == {"fizzbuzz.old.c": "certo\n", "outro.c": "x"}
     assert lado == onde / "fizzbuzz.old.c"
 
@@ -605,7 +605,7 @@ def test_com_o_corretor_a_serio(pasta, tmp_path, monkeypatch, capsys):
         onde = respostas.resposta(pasta, ctx.by_id[EID]).parent
         assert drill(ctx, capsys, "--status")[0] == 0
         onde.mkdir(parents=True, exist_ok=True)
-        assert rendu.em_subject(pasta)[0] == EID
+        assert respostas.em_subject(pasta)[0] == EID
 
         for nome in ("lista.c", "soma.c"):
             (onde / nome).write_text(textos[nome])

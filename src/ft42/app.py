@@ -539,9 +539,10 @@ class Context:
 
         An archived one is in no list, and whoever was in the middle of it comes
         back to it all the same, when `arquivado` says it was in this one."""
-        visto = rendu.em_subject(self.pasta)
+        visto = respostas.em_subject(self.pasta)
         eid, quando = self.progress.last_attempt() or ("", 0.0)
-        abertos = [(rendu.aberto_em(self.pasta), visto[0])] if visto else []
+        abertos = [(respostas.aberto_em(self.pasta), visto[0])] \
+            if visto else []
         if eid in self.by_id and not em_ficheiro(self.by_id[eid]):
             abertos.append((quando, eid))
         if self.saltou:

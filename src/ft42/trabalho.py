@@ -13,7 +13,7 @@ A clone only counts inside the person's home and if it is theirs to write in.
 `work/` has a `.git` of its own, and that is what makes `git clean -fdx` in the
 clone leave it alone.
 
-Changing folder is a copy (`muda`): the old one is never deleted, and stays the
+Changing folder is a copy (`respostas.muda`): the old one is never deleted, and stays the
 one in use until every file of it was read in the new one and is the same.
 """
 
@@ -132,7 +132,7 @@ def tem_respostas(pasta: Path) -> bool:
                ("rendu", "subject", ".sessao.json", ".exame.json"))
 
 
-def _exame_a_decorrer(pasta: Path) -> bool:
+def exame_a_decorrer(pasta: Path) -> bool:
     from .prova import Prova
 
     prova = Prova.le(pasta)
@@ -145,7 +145,7 @@ def _pela_regra() -> Path:
     #: `lexists`: a link to a disk that is off is still where they are.
     antiga = os.path.lexists(casa) and not (clone and casa == clone.parent)
     if clone and tem_respostas(clone) \
-            and not (antiga and _exame_a_decorrer(casa)):
+            and not (antiga and exame_a_decorrer(casa)):
         return clone
     return casa if antiga or clone is None else clone
 
@@ -163,7 +163,7 @@ def _notas() -> dict:
     return dados if isinstance(dados, dict) else {}
 
 
-def _guarda(pasta: Path, perguntado: bool | None = None) -> None:
+def guarda(pasta: Path, perguntado: bool | None = None) -> None:
     CONFIG.parent.mkdir(parents=True, exist_ok=True)
     grava(CONFIG, json.dumps({
         "dir": str(pasta),
@@ -189,11 +189,11 @@ def cria(pasta: Path) -> None:
             "le dossier de tes réponses n'est pas là ; ouvre `ft42` et choisis "
             "dans Réglages"), str(pasta))
     pasta.mkdir(parents=True, exist_ok=True)
-    _protege(pasta)
+    protege(pasta)
     if e_a_usual and agora.manda == "rule":
         #: With no place to note it down, the rule gives the same every time.
         with suppress(OSError):
-            _guarda(agora.pasta)
+            guarda(agora.pasta)
 
 
 #: The files of that `.git`.
@@ -201,8 +201,8 @@ _GIT = {"config": "[core]\n\trepositoryformatversion = 0\n\tbare = false\n",
         "HEAD": "ref: refs/heads/main\n"}
 
 
-def _git_nosso(git: Path) -> bool:
-    """Whether it is still just what `_protege` put there. Any other one is
+def git_nosso(git: Path) -> bool:
+    """Whether it is still just what `protege` put there. Any other one is
     the person's, also without a single commit."""
     if git.is_symlink() or not git.is_dir():
         return False
@@ -215,7 +215,7 @@ def _git_nosso(git: Path) -> bool:
         return False
 
 
-def _protege(pasta: Path) -> None:
+def protege(pasta: Path) -> None:
     """The `.git` of `work/`, the least that git takes for a repository.
 
     By hand, because `git init` reads the person's hooks and templates. By
@@ -257,10 +257,10 @@ def por_perguntar() -> Path | None:
     if clone is None or agora.manda not in ("rule", "saved") \
             or agora.pasta != da_home() or _notas().get("asked") \
             or not tem_respostas(agora.pasta) \
-            or _exame_a_decorrer(agora.pasta) or _exame_a_decorrer(clone):
+            or exame_a_decorrer(agora.pasta) or exame_a_decorrer(clone):
         return None
     try:
-        _guarda(agora.pasta, perguntado=True)
+        guarda(agora.pasta, perguntado=True)
     except OSError:
         return None
     return clone
@@ -276,15 +276,15 @@ def por_dizer() -> tuple[Path, Path] | None:
         return None
     #: Said again if it cannot be noted down: better twice than never.
     with suppress(OSError):
-        _guarda(agora.pasta, perguntado=True)
+        guarda(agora.pasta, perguntado=True)
     return agora.pasta, casa
 
 
 def recomeca(pasta: Path) -> None:
     """Goes to `pasta` when the one noted down is gone. Nothing to copy."""
     pasta.mkdir(parents=True, exist_ok=True)
-    _protege(pasta)
-    _guarda(pasta)
+    protege(pasta)
+    guarda(pasta)
 
 
 def outra() -> Path:
@@ -305,7 +305,7 @@ class Copia:
 
 
 @contextmanager
-def _trinco() -> Iterator[None]:
+def trinco() -> Iterator[None]:
     """One move at a time. The lock goes with the process, however it ends."""
     CONFIG.parent.mkdir(parents=True, exist_ok=True)
     with open(CONFIG.with_name("work.lock"), "a") as ficheiro:
@@ -322,67 +322,6 @@ def _trinco() -> Iterator[None]:
         yield
 
 
-def muda(ctx, destino: Path) -> Copia:
-    """Takes the answers to `destino`, and uses that one from now on.
-
-    On an error (`OSError`, `ExameADecorrer`, `JaAMudar`, or Ctrl-C) the folder
-    in use is the same as before, with everything in it.
-    """
-    with _trinco():
-        return _muda(ctx, destino)
-
-
-def _muda(ctx, destino: Path) -> Copia:
-    from . import rendu
-
-    agora = onde()
-    origem = agora.pasta
-    if agora.manda not in ("rule", "saved"):
-        raise ValueError(f"the folder is decided by {agora.manda}")
-    if not os.path.isdir(origem):
-        recomeca(destino)
-        return Copia()
-    if _exame_a_decorrer(origem):
-        raise ExameADecorrer(origem)
-    if os.path.exists(destino) and os.path.samefile(origem, destino):
-        _guarda(destino)
-        return Copia()
-    de, para = origem.resolve(), destino.resolve()
-    if de in para.parents or para in de.parents:
-        raise OSError(errno.EINVAL, L(
-            "uma pasta está dentro da outra", "one folder is inside the other",
-            "un dossier est dans l'autre"), str(destino))
-    #: Its `.exame.json` would be put aside, and the exam would stop counting.
-    if _exame_a_decorrer(destino):
-        raise ExameADecorrer(destino)
-    #: Before the first file: cut in the middle, `work/` would have half of the
-    #: answers, and the rule would choose it.
-    _guarda(origem)
-    visto, aberto = rendu.em_subject(origem), rendu.aberto_em(origem)
-    destino.mkdir(parents=True, exist_ok=True)
-    if not os.path.lexists(origem / ".git") or _git_nosso(origem / ".git"):
-        _protege(destino)
-    velha = rendu._afasta(destino)
-    if velha is not None:
-        rendu._apaga_o_que_e_nosso(velha)
-    feito = copia(origem, destino)
-    _protege(destino)
-    if _exame_a_decorrer(origem):
-        raise ExameADecorrer(origem)
-    _guarda(destino, perguntado=True)
-    #: `subject.txt` says where to write, and it was the old folder.
-    if visto is not None and visto[0] in ctx.by_id:
-        try:
-            rendu.prepara(ctx, destino, ctx.by_id[visto[0]],
-                          visto[1].parent.parent.name)
-            os.utime(destino / "subject" / rendu.MARCADOR, (aberto, aberto))
-        except OSError:
-            #: Without the note, opening the exercise writes it again.
-            with suppress(OSError):
-                (destino / "subject" / rendu.MARCADOR).unlink()
-    return feito
-
-
 def copia(origem: Path, destino: Path) -> Copia:
     """Copies everything, and only returns after a whole turn in which every
     file was there and the same. `origem` is only read.
@@ -393,7 +332,7 @@ def copia(origem: Path, destino: Path) -> Copia:
     postos: dict[Path, tuple[str, int]] = {}
     novos: list[Path] = []
     ao_lado: list[Path] = []
-    if _git_nosso(destino / ".git"):
+    if git_nosso(destino / ".git"):
         #: Ours gives its place to the person's, with nothing to keep.
         for nome in _GIT:
             alvo = destino / ".git" / nome
@@ -443,7 +382,7 @@ def _tudo(origem: Path) -> Iterator[Path]:
 
     for raiz, pastas, nomes in os.walk(origem, onerror=grita):
         if Path(raiz) == origem and ".git" in pastas \
-                and _git_nosso(origem / ".git"):
+                and git_nosso(origem / ".git"):
             pastas.remove(".git")
         for nome in sorted((*pastas, *nomes)):
             yield Path(raiz, nome)

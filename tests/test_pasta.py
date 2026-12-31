@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from ft42 import app, rendu, trabalho
+from ft42 import app, respostas, trabalho
 from ft42.prova import Prova
 from ft42.ui import definicoes
 from ft42.ui.screen import Palette
@@ -218,10 +218,10 @@ def test_dois_clones_veem_o_mesmo(casa, ctx):
 
 def test_passar_copia_tudo_e_nao_mexe_na_antiga(casa, ctx):
     velha = antiga(casa)
-    rendu.prepara(ctx, velha, ctx.by_id[EXERCICIO])
+    respostas.prepara(ctx, velha, ctx.by_id[EXERCICIO])
     os.utime(velha / "subject" / ".ft42.json", (1e9, 1e9))
     antes = foto(velha)
-    feito = trabalho.muda(ctx, casa / NOVA)
+    feito = respostas.muda(ctx, casa / NOVA)
     assert foto(velha) == antes
     depois = foto(casa / NOVA)
     for nome, que in antes.items():
@@ -229,12 +229,76 @@ def test_passar_copia_tudo_e_nao_mexe_na_antiga(casa, ctx):
             assert depois[nome] == que
     assert not feito.ao_lado and not feito.saltados
     assert ctx.pasta == casa / NOVA == Path(guardada(casa))
+    #: Whoever moved them does not need to be asked again.
+    assert json.loads((casa / ".ft42" / "work").read_text())["asked"] is True
     #: It said to write in the old folder.
     enunciado = (casa / NOVA / "subject" / "subject.txt").read_text()
     assert f"{casa}/ft42/work/rendu/ft_strlen" in enunciado
     assert VELHA not in enunciado and "--dir" not in enunciado
-    assert rendu.aberto_em(casa / NOVA) == 1e9
+    assert respostas.aberto_em(casa / NOVA) == 1e9
     assert not list(casa.rglob(".ft42-*"))
+
+
+def test_sem_nada_para_copiar_fica_a_que_se_escolheu(casa, ctx):
+    """With no answers yet, and the folder in use by another name."""
+    nova, outro_nome = casa / "treino", casa / "atalho"
+    assert not ctx.pasta.exists()
+    assert respostas.muda(ctx, nova).ficheiros == 0
+    assert nova.is_dir() and ctx.pasta == nova == Path(guardada(casa))
+    outro_nome.symlink_to(nova)
+    assert respostas.muda(ctx, outro_nome).ficheiros == 0
+    assert ctx.pasta == outro_nome == Path(guardada(casa))
+
+
+@pytest.mark.parametrize("dela", [False, True])
+def test_o_subject_que_la_estava_da_o_lugar(casa, ctx, dela):
+    """ft42's goes away; with a note of hers in it, only the name changes."""
+    velha, nova = antiga(casa), casa / NOVA
+    respostas.prepara(ctx, velha, ctx.by_id[EXERCICIO])
+    respostas.prepara(ctx, nova, ctx.by_id["make/001"])
+    if dela:
+        (nova / "subject" / "nota.txt").write_text("minha\n")
+    trabalho.guarda(velha)
+    respostas.muda(ctx, nova)
+    assert respostas.em_subject(nova)[0] == EXERCICIO
+    assert {p.name for p in nova.glob("subject*")} == {
+        "subject", *(["subject-make-001"] if dela else [])}
+    assert [p.read_text() for p in nova.rglob("nota.txt")] == ["minha\n"] * dela
+
+
+def test_o_que_foi_aberto_num_exame_continua_a_ser_dele(casa, ctx):
+    velha = antiga(casa)
+    respostas.prepara(ctx, velha, ctx.by_id[EXERCICIO], "exam-1")
+    respostas.muda(ctx, casa / NOVA)
+    assert respostas.em_subject(casa / NOVA) == (
+        EXERCICIO, casa / NOVA / "exam-1/ft_strlen/ft_strlen.c")
+
+
+def test_sem_espaco_para_o_enunciado_ele_escreve_se_ao_abrir(casa, ctx,
+                                                            monkeypatch):
+    """The copied one still says to write in the old folder."""
+    velha, nova = antiga(casa), casa / NOVA
+    respostas.prepara(ctx, velha, ctx.by_id[EXERCICIO])
+
+    def cheio(*_):
+        raise OSError(errno.ENOSPC, "No space left on device")
+    monkeypatch.setattr(respostas, "prepara", cheio)
+    respostas.muda(ctx, nova)
+    assert ctx.pasta == nova
+    assert not respostas.preparado(nova, ctx.by_id[EXERCICIO])
+
+
+def test_um_exame_que_comeca_durante_a_copia_trava(casa, ctx, monkeypatch):
+    velha, copia = antiga(casa), trabalho.copia
+
+    def comeca(origem: Path, destino: Path) -> trabalho.Copia:
+        feito = copia(origem, destino)
+        Prova.comeca(ctx, origem, "02", 60)
+        return feito
+    monkeypatch.setattr(trabalho, "copia", comeca)
+    with pytest.raises(trabalho.ExameADecorrer):
+        respostas.muda(ctx, casa / NOVA)
+    assert ctx.pasta == velha
 
 
 def test_iguais_e_diferentes_dos_dois_lados(casa, ctx):
@@ -247,8 +311,8 @@ def test_iguais_e_diferentes_dos_dois_lados(casa, ctx):
                         }.items():
         (nova / nome).parent.mkdir(parents=True, exist_ok=True)
         (nova / nome).write_text(texto)
-    trabalho._guarda(velha)
-    feito = trabalho.muda(ctx, nova)
+    trabalho.guarda(velha)
+    feito = respostas.muda(ctx, nova)
     escrito = {n: (nova / n).read_text() for n in (
         "rendu/ft_strlen/ft_strlen.c", "rendu/ft_strlen/ft_strlen.old.c",
         "rendu/ft_strlen/ft_strlen.old-2.c", "rendu/so_nova/so_nova.c",
@@ -263,9 +327,9 @@ def test_iguais_e_diferentes_dos_dois_lados(casa, ctx):
 
 def test_ir_e_voltar_fica_com_o_mais_novo(casa, ctx):
     velha, nova = antiga(casa), casa / NOVA
-    trabalho.muda(ctx, nova)
+    respostas.muda(ctx, nova)
     (nova / "rendu/ft_strlen/ft_strlen.c").write_text("escrito depois\n")
-    trabalho.muda(ctx, velha)
+    respostas.muda(ctx, velha)
     assert ctx.pasta == velha
     alvo = velha / "rendu/ft_strlen/ft_strlen.c"
     assert alvo.read_text() == "escrito depois\n"
@@ -282,7 +346,7 @@ def test_ligacoes(casa, ctx):
                          "partida": "/nao/ha", "pasta": "ft_strlen"}.items():
         (velha / "rendu" / nome).symlink_to(aponta)
     os.mkfifo(velha / "rendu" / "fila")
-    feito = trabalho.muda(ctx, nova)
+    feito = respostas.muda(ctx, nova)
     r = nova / "rendu"
     assert (r / "dentro").resolve() == r / "ft_strlen/ft_strlen.c"
     assert (r / "inteira").resolve() == r / "notas.txt"
@@ -306,14 +370,14 @@ def test_disco_cheio_nao_muda_nada(casa, ctx, monkeypatch):
 
     monkeypatch.setattr(shutil, "copyfileobj", cheio)
     with pytest.raises(OSError) as erro:
-        trabalho.muda(ctx, casa / NOVA)
+        respostas.muda(ctx, casa / NOVA)
     assert erro.value.errno == errno.ENOSPC and erro.value.filename
     assert foto(velha) == antes and ctx.pasta == velha
     #: What was put there would keep the disk full.
     assert not [p for p in (casa / NOVA).rglob("*")
                 if p.is_file() and ".git" not in p.parts]
     monkeypatch.setattr(shutil, "copyfileobj", copia)
-    trabalho.muda(ctx, casa / NOVA)
+    respostas.muda(ctx, casa / NOVA)
     assert (casa / NOVA / "rendu/ft_strlen/ft_strlen.c").read_text() == CERTO
 
 
@@ -322,7 +386,7 @@ def test_disco_cheio_nao_muda_nada(casa, ctx, monkeypatch):
 def test_permissao_recusada_nao_muda_nada(casa, ctx, onde):
     velha = antiga(casa)
     antes = foto(velha)
-    trabalho._guarda(velha)
+    trabalho.guarda(velha)
     fechado, modo = {
         "ficheiro": (velha / "rendu/ft_strlen/ft_strlen.c", 0),
         "pasta": (velha / "rendu/ft_strlen", 0),
@@ -331,7 +395,7 @@ def test_permissao_recusada_nao_muda_nada(casa, ctx, onde):
     fechado.chmod(modo)
     try:
         with pytest.raises(OSError):
-            trabalho.muda(ctx, casa / NOVA)
+            respostas.muda(ctx, casa / NOVA)
     finally:
         fechado.chmod(0o755)
     assert foto(velha) == antes and ctx.pasta == velha
@@ -344,7 +408,7 @@ def test_morto_a_meio_continua_na_antiga(casa, ctx):
     programa = f"""
 import os, sys, shutil
 sys.path[:0] = [{str(casa / 'ft42/src')!r}]
-from ft42 import app, trabalho
+from ft42 import app, respostas, trabalho
 copia, n = shutil.copyfileobj, []
 def morre(a, b, *c):
     n.append(1)
@@ -353,16 +417,18 @@ def morre(a, b, *c):
     copia(a, b)
 shutil.copyfileobj = morre
 with app.Context() as ctx:
-    trabalho.muda(ctx, trabalho.do_clone())
+    respostas.muda(ctx, trabalho.do_clone())
 """
     feito = subprocess.run([sys.executable, "-c", programa],
                            env=ambiente(casa), capture_output=True, text=True)
     assert feito.returncode == -signal.SIGKILL, feito.stderr
+    #: What was copied so far is already safe from `git clean`.
+    assert (nova / ".git").is_dir()
     assert (nova / "rendu").is_dir()  # half of it is there
     assert foto(velha) == antes and trabalho.usual() == velha
     alvo = "rendu/ft_strlen/ft_strlen.c"
     (velha / alvo).write_text("mais nova\n")
-    trabalho.muda(ctx, nova)
+    respostas.muda(ctx, nova)
     assert (nova / alvo).read_text() == "mais nova\n"
     assert (nova / "rendu/notas.txt").read_text() == "rever ponteiros\n"
 
@@ -378,7 +444,7 @@ def test_o_que_se_grava_durante_a_copia_vai_tambem(casa, ctx, monkeypatch):
             (velha / "rendu/novo.c").write_text("novo\n")
 
     monkeypatch.setattr(shutil, "copyfileobj", grava_a_meio)
-    feito = trabalho.muda(ctx, casa / NOVA)
+    feito = respostas.muda(ctx, casa / NOVA)
     assert (casa / NOVA / "exam-1/first_word/first_word.c").read_text() \
         == "agora\n"
     assert (casa / NOVA / "rendu/novo.c").read_text() == "novo\n"
@@ -390,12 +456,12 @@ def test_com_um_exame_a_decorrer_a_pasta_nao_muda(casa, ctx):
     prova = Prova.comeca(ctx, velha, "02", 60)
     antes = foto(velha)
     with pytest.raises(trabalho.ExameADecorrer):
-        trabalho.muda(ctx, casa / NOVA)
+        respostas.muda(ctx, casa / NOVA)
     assert trabalho.por_perguntar() is None
     assert foto(velha) == antes and ctx.pasta == velha
     prova.termina()
     assert trabalho.por_perguntar() == casa / NOVA  # it asks afterwards
-    trabalho.muda(ctx, casa / NOVA)
+    respostas.muda(ctx, casa / NOVA)
     assert Prova.le(casa / NOVA).exercicios == prova.exercicios
 
 
@@ -403,17 +469,17 @@ def test_uma_dentro_da_outra(casa, ctx, monkeypatch):
     velha = antiga(casa)
     antes = foto(velha)
     with pytest.raises(OSError):
-        trabalho.muda(ctx, velha / "ft42" / "work")
+        respostas.muda(ctx, velha / "ft42" / "work")
     assert foto(velha) == antes and ctx.pasta == velha
 
 
 def test_um_exame_a_decorrer_no_destino_tambem_trava(casa, ctx):
     velha, nova = antiga(casa), casa / NOVA
-    trabalho._guarda(velha)
+    trabalho.guarda(velha)
     prova = Prova.comeca(ctx, nova, "02", 60)
     antes = foto(velha), foto(nova)
     with pytest.raises(trabalho.ExameADecorrer):
-        trabalho.muda(ctx, nova)
+        respostas.muda(ctx, nova)
     assert (foto(velha), foto(nova)) == antes and ctx.pasta == velha
     assert Prova.le(nova).a_decorrer
     dito = " ".join(definicoes._muda(ctx, velha, nova).message.split())
@@ -449,8 +515,8 @@ def test_o_git_do_aluno_vai_mesmo_sem_commits(casa, ctx):
     subprocess.run(["git", "init", "-q", "-b", "treino", velha], check=True)
     (velha / ".git" / "description").write_text("os meus treinos\n")
     trabalho.cria(nova)  # with ours there already
-    trabalho._guarda(velha)
-    feito = trabalho.muda(ctx, nova)
+    trabalho.guarda(velha)
+    feito = respostas.muda(ctx, nova)
     assert foto(nova / ".git") == foto(velha / ".git")
     assert not feito.ao_lado
 
@@ -462,7 +528,7 @@ def test_dois_ao_mesmo_tempo_e_um_leva_ctrl_c(casa, ctx, monkeypatch):
     outro = f"""
 import sys
 sys.path[:0] = [{str(casa / 'ft42/src')!r}]
-from ft42 import app, trabalho
+from ft42 import app, respostas, trabalho
 from ft42.ui import definicoes
 with app.Context(lang="pt") as ctx:
     print(definicoes._muda(ctx, trabalho.usual(), trabalho.do_clone()).message)
@@ -479,13 +545,13 @@ with app.Context(lang="pt") as ctx:
 
     monkeypatch.setattr(shutil, "copyfileobj", a_meio)
     with pytest.raises(KeyboardInterrupt):
-        trabalho.muda(ctx, casa / NOVA)
+        respostas.muda(ctx, casa / NOVA)
     agora = foto(trabalho.usual())
     assert {n for n in antes if n not in agora} == set()
     assert foto(velha) == antes
     assert "Outro ft42 está a mudar a pasta" in vezes[-1].stdout, vezes[-1]
     monkeypatch.setattr(shutil, "copyfileobj", copia)
-    trabalho.muda(ctx, casa / NOVA)  # the lock went with the interruption
+    respostas.muda(ctx, casa / NOVA)  # the lock went with the interruption
 
 
 def test_ao_desistir_so_tira_o_que_e_seu(casa, tmp_path, monkeypatch):
@@ -554,7 +620,7 @@ def test_sem_o_sim_fica_tudo_como_esta(casa, tecla):
     ("fr", "Réglages", "celui que tu utilises")])
 def test_definicoes(casa, lang, titulo, ja):
     velha = antiga(casa)
-    trabalho._guarda(velha, perguntado=True)
+    trabalho.guarda(velha, perguntado=True)
     with ft42(casa, "--lang", lang) as s:
         assert s.le() and s.vt.onde(f"10  {titulo}") or s.vt.onde(titulo), \
             "\n".join(s.vt.linhas())
@@ -573,7 +639,7 @@ def test_definicoes(casa, lang, titulo, ja):
 def test_a_pasta_guardada_desapareceu(casa):
     velha = antiga(casa)
     (casa / "disco").mkdir()
-    trabalho._guarda(casa / "disco" / "treino", perguntado=True)
+    trabalho.guarda(casa / "disco" / "treino", perguntado=True)
     with ft42(casa) as s:
         assert s.le() and s.vt.onde("Não encontro a pasta"), \
             "\n".join(s.vt.linhas())
@@ -597,7 +663,7 @@ def test_o_drill_aberto_segue_a_pasta(casa, ctx):
     velha = antiga(casa)
     with ft42(casa, "drill") as s:
         s.le()
-        trabalho.muda(ctx, casa / NOVA)
+        respostas.muda(ctx, casa / NOVA)
         s.linha("status")
         assert s.vt.onde("ft42/work/rendu/ft_strlen"), \
             "\n".join(s.vt.linhas())
@@ -637,7 +703,7 @@ def test_uma_home_sem_trincos_muda_na_mesma(casa, ctx, monkeypatch):
 
     antiga(casa)
     monkeypatch.setattr(trabalho.fcntl, "flock", sem_trincos)
-    trabalho.muda(ctx, casa / NOVA)
+    respostas.muda(ctx, casa / NOVA)
     assert Path(guardada(casa)) == casa / NOVA
 
 
@@ -655,11 +721,11 @@ def test_sem_trincos_quem_desiste_nao_tira_o_que_esta_em_uso(casa, ctx,
         copia(de, para)
         vezes.append(1)
         if len(vezes) == 4:
-            trabalho.muda(ctx, casa / NOVA)
+            respostas.muda(ctx, casa / NOVA)
             raise KeyboardInterrupt
 
     monkeypatch.setattr(shutil, "copyfileobj", a_meio)
     with pytest.raises(KeyboardInterrupt):
-        trabalho.muda(ctx, casa / NOVA)
+        respostas.muda(ctx, casa / NOVA)
     assert Path(guardada(casa)) == casa / NOVA
     assert {n for n in antes if n not in foto(casa / NOVA)} == set()

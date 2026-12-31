@@ -64,7 +64,7 @@ def actual(ctx) -> str:
 
 def escreve(ctx, o_que=CERTO):
     def agora():
-        rendu.em_subject(ctx.pasta)[1].write_text(o_que)
+        respostas.em_subject(ctx.pasta)[1].write_text(o_que)
     return agora
 
 
@@ -156,7 +156,7 @@ def test_as_palavras_do_examshell(abre_ctx):  # noqa: F811
     assert "✔ correct — first_word solved" in texto(passa)
     assert "You skipped" in texto(saltou)
     assert ctx.progress.stats("exame/020-first_word").attempts == 2
-    assert actual(ctx) == rendu.em_subject(ctx.pasta)[0]
+    assert actual(ctx) == respostas.em_subject(ctx.pasta)[0]
 
 
 def test_ao_acaso_continua_ao_acaso(abre_ctx, monkeypatch):  # noqa: F811
@@ -308,7 +308,7 @@ def test_a_mensagem_do_make_ve_se_sem_rolar(tmp_path):
         s.le()
         pasta = next(p for p in (tmp_path / "ft42" / "work",
                                  tmp_path / "ft42-rendu") if p.is_dir())
-        rendu.em_subject(pasta)[1].write_text("ola: nao_existe\n")
+        respostas.em_subject(pasta)[1].write_text("ola: nao_existe\n")
         s.linha("grademe")
         assert s.vt.onde("No rule to make target 'nao_existe'"), \
             "\n".join(s.vt.linhas())

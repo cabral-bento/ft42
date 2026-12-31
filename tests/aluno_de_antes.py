@@ -130,8 +130,9 @@ def _respostas(ctx) -> dict[str, str]:
 
 
 def _ve() -> dict:
-    from ft42 import app, rendu, respostas
+    from ft42 import app
     from ft42.prova import Prova
+    from ft42.respostas import prepara
     from ft42.ui import terminal
 
     with app.Context() as ctx:
@@ -173,7 +174,7 @@ def _ve() -> dict:
         #: And opening an exercise again does not write over its answer.
         for qual in respostas:
             de, eid = qual.split(" ")
-            rendu.prepara(ctx, ctx.pasta, ctx.by_id[eid], de)
+            prepara(ctx, ctx.pasta, ctx.by_id[eid], de)
         visto["answers, opened again"] = _respostas(ctx)
     return visto
 

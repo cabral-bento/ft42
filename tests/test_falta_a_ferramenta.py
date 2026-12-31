@@ -344,7 +344,7 @@ def test_em_cada_porta_o_ecra_diz_o_que_instalar(
         rendu.cmd_rendu(ctx, build_parser().parse_args(
             ["drill", "--exam", "--status"]))
     else:
-        rendu.prepara(ctx, ctx.pasta, e)
+        respostas.prepara(ctx, ctx.pasta, e)
     alvo = respostas.resposta(ctx.pasta, e, pasta)
     alvo.parent.mkdir(parents=True, exist_ok=True)
     alvo.write_text(LIXO)

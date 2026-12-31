@@ -359,10 +359,10 @@ def test_treinar_nao_muda_o_exame(abre_ctx, relogio, pasta):  # noqa: F811
     comeca(ctx, [treino.id, *PRIMEIROS[1:]])
     no_exame(ctx)
     responde(ctx, "a meio\n")
-    antes, respostas = exame(pasta), somas(pasta / "exam-1")
+    antes, escritas = exame(pasta), somas(pasta / "exam-1")
 
     def certo():
-        alvo = rendu.em_subject(pasta)[1]
+        alvo = respostas.em_subject(pasta)[1]
         assert alvo.parts[-3] == "rendu", "o treino foi dar ao exame"
         alvo.write_text(CERTO)
 
@@ -379,7 +379,7 @@ def test_treinar_nao_muda_o_exame(abre_ctx, relogio, pasta):  # noqa: F811
         with abertos(screens.EcraRank(numero)):
             vt = desenha(ctx, screens.Home(), ["1", certo, ""])[-1]
         assert vt.onde("~/ft42-rendu/rendu/")
-    assert (exame(pasta), somas(pasta / "exam-1")) == (antes, respostas)
+    assert (exame(pasta), somas(pasta / "exam-1")) == (antes, escritas)
 
     #: The last one of the rank left to solve is the one the exam is at.
     for e in ctx.track("exame/02"):
@@ -424,7 +424,7 @@ def test_o_drill_nao_treina_o_do_exame(abre_ctx, relogio,  # noqa: F811
     drill(ctx, "--rank", "02", "--random", "--status")
     drill(ctx, "--in-order", "--status")
     comeca(ctx)
-    assert rendu.em_subject(pasta)[0] == PRIMEIROS[0]
+    assert respostas.em_subject(pasta)[0] == PRIMEIROS[0]
     resposta(ctx, "rendu").write_text(CERTO)
     assert drill(ctx, "--grade")[0] == 0 and exame(pasta)["nivel"] == 0
 
@@ -447,7 +447,7 @@ def test_o_exercicio_em_curso_so_tem_um_ecra(abre_ctx, casa,  # noqa: F811
         assert vt.onde("~/ft42-rendu/exam-1/first_word/first_word.c"), nome
         assert vt.onde("finish terminar o exame") \
             and not vt.onde("h pista"), nome
-        assert rendu.em_subject(pasta)[1].parts[-3] == "exam-1", nome
+        assert respostas.em_subject(pasta)[1].parts[-3] == "exam-1", nome
     #: And after it, the training again.
     prova.Prova.le(pasta).termina()
     vt = desenha(ctx, screens.Home(), ["/first_word", "1"])[-1]
@@ -1265,7 +1265,7 @@ def test_levar_para_treino_nunca_escreve_por_cima(
             alvo.symlink_to(pasta / "nada")
         else:
             alvo.write_bytes(havia)
-    levou = rendu.leva_para_treino(ctx, p, eid)
+    levou = respostas.leva_para_treino(ctx, p, eid)
     assert levou == (havia is None and escrita is not None)
     if havia == "atalho":
         assert alvo.is_symlink() and not (pasta / "nada").exists()
@@ -1276,7 +1276,7 @@ def test_levar_para_treino_nunca_escreve_por_cima(
     if escrita is not None:
         assert do_exame.read_bytes() == escrita
         #: And a second time finds the first one there.
-        assert not rendu.leva_para_treino(ctx, p, eid)
+        assert not respostas.leva_para_treino(ctx, p, eid)
     assert not list(pasta.rglob(".first_word*")), "ficou lixo"
 
 
@@ -1296,7 +1296,7 @@ def test_levar_para_treino_no_ultimo_instante(abre_ctx, relogio,  # noqa: F811
 
     with monkeypatch.context() as m:
         m.setattr(os, "link", cria_antes)
-        assert rendu.leva_para_treino(ctx, p, PRIMEIROS[0]) is False
+        assert respostas.leva_para_treino(ctx, p, PRIMEIROS[0]) is False
     assert alvo.read_text() == "a minha\n"
     alvo.unlink()
 
@@ -1306,7 +1306,7 @@ def test_levar_para_treino_no_ultimo_instante(abre_ctx, relogio,  # noqa: F811
     with monkeypatch.context() as m:
         m.setattr(os, "fsync", cheio)
         with pytest.raises(OSError) as erro:
-            rendu.leva_para_treino(ctx, p, PRIMEIROS[0])
+            respostas.leva_para_treino(ctx, p, PRIMEIROS[0])
         assert erro.value.filename == str(alvo)
     assert list(alvo.parent.iterdir()) == []
 
@@ -1320,7 +1320,7 @@ def test_o_ficheiro_como_veio_nao_e_uma_resposta(
     no_exame(ctx)
     p = prova.Prova.le(pasta)
     assert resposta(ctx).read_text() == "int\tmain(void);\n"
-    assert rendu.leva_para_treino(ctx, p, PRIMEIROS[0]) is False
+    assert respostas.leva_para_treino(ctx, p, PRIMEIROS[0]) is False
     assert not (pasta / "rendu").exists()
     treino = no_exame(ctx, "finish", "y", "1")[-1]
     assert treino.onde("~/ft42-rendu/rendu/first_word") \
@@ -1402,7 +1402,7 @@ def test_sem_espaco_para_levar_treina_se_na_mesma(
     def cheio(*_):
         raise OSError(28, os.strerror(28), "/ali")
 
-    monkeypatch.setattr(rendu, "leva_para_treino", cheio)
+    monkeypatch.setattr(respostas, "leva_para_treino", cheio)
     vt = no_exame(ctx, "finish", "y", "1")[-1]
     assert vt.onde("~/ft42-rendu/rendu/first_word/first_word.c")
     assert "Não consegui usar /ali" in no_fundo(vt)

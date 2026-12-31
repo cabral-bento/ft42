@@ -343,7 +343,7 @@ def test_os_avisos_no_menu_no_drill_e_no_exame(
         escreve(ctx, eid, "x\n")
         vt = desenha(ctx, screens.Exercise(e), [""])[-1]
         assert vt.onde(f" ⚠ {e.title}: aviso 0"), "\n".join(vt.linhas())
-    rendu.prepara(ctx, pasta, e)
+    respostas.prepara(ctx, pasta, e)
     assert f"⚠ {e.title}: aviso 0" in drill(ctx, "--grade")[1]
 
     p = prova.Prova.comeca(ctx, pasta, "02", 180)
@@ -402,7 +402,7 @@ def test_um_print_esquecido_ve_se_no_ecra_seguinte(
         and respostas.Sessao(pasta).actual != dobro.id
 
     ctx.progress.reset(dobro.id)
-    rendu.prepara(ctx, pasta, dobro)
+    respostas.prepara(ctx, pasta, dobro)
     assert "⚠ dobro: " in drill(ctx, "--grade")[1]
 
 
@@ -564,7 +564,7 @@ def test_sem_nada_no_nivel_acaba_e_diz_porque(
 
     for pedido in (["--status"], ["--grade"], ["--exam", "--grade"]):
         ficheiro.write_text(antes)
-        rendu.prepara(ctx, pasta, era, p.respostas)
+        respostas.prepara(ctx, pasta, era, p.respostas)
         codigo, saiu = drill(ctx, *pedido, *(
             ["--rank", rank] if "--exam" in pedido else []))
         assert codigo == 2 and porque in saiu, (pedido, saiu)

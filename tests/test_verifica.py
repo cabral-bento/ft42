@@ -330,14 +330,14 @@ def test_a_resposta_e_um_ficheiro_com_nome():
 
 
 def test_o_inicial_nunca_passa_por_cima_do_que_ja_la_esta(tmp_path):
-    from ft42 import rendu, respostas
+    from ft42 import respostas
 
     alvo = respostas.resposta(tmp_path, FICHEIRO)
     alvo.parent.mkdir(parents=True)
-    rendu.poe_os_iniciais(FICHEIRO, alvo)
+    respostas.poe_os_iniciais(FICHEIRO, alvo)
     assert alvo.name == "notas.service" and alvo.read_text() == UNIT
     alvo.write_text("o meu trabalho\n")
-    rendu.poe_os_iniciais(FICHEIRO, alvo)
+    respostas.poe_os_iniciais(FICHEIRO, alvo)
     assert alvo.read_text() == "o meu trabalho\n"
 
 

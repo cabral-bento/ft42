@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .. import trabalho
+from .. import respostas, trabalho
 from ..core.idioma import L
 from . import nav, tema
 from .keys import LETRAS, Act
@@ -317,7 +317,7 @@ def _muda(ctx, de: Path, para: Path) -> nav.Step:
     print("  " + ctx.palette.grey(L("a copiar…", "copying…",
                                     "copie en cours…")), flush=True)
     try:
-        feito = trabalho.muda(ctx, para)
+        feito = respostas.muda(ctx, para)
     except trabalho.ExameADecorrer as erro:
         return nav.stay(_ha_exame(erro.pasta))
     except trabalho.JaAMudar:
