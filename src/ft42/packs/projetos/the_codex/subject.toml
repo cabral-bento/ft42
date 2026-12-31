@@ -37,7 +37,7 @@ notes = """
 
 **O `__init__.py` decide o que se vê.** O `ft_alembic_4` tem de mostrar que
 `create_earth` **não** está exposto pelo `alchemy` (e rebenta com
-`AttributeError`, de propósito); o `ft_distillation_1` usa o alias `heal()`.
+`AttributeError`, de propósito); o `ft_distillation_1` usa o aliás `heal()`.
 
 **Absoluto e relativo.** O `recipes.py` tem pelo menos um import absoluto e
 um relativo — e na avaliação pergunta-se quando usar cada um.

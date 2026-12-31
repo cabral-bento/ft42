@@ -7,21 +7,26 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shlex
+import shutil
+import signal
 import sqlite3
-from contextlib import suppress
+import threading
+from contextlib import contextmanager, suppress
 from enum import Enum, auto
 from pathlib import Path
 from typing import NamedTuple
 
 from . import respostas
-from .core import corretor
+from .core import corretor, jail
 from .core.gravar import NaoSeLe
 from .core.idioma import L
 from .core.shellex import Guidance, all_guidance, guidance_for
 from .core.trilhos import em_ficheiro
 from .core.varios import Resposta, SaiDaPasta, le_resposta, limpa
 from .core.verdict import Report
+from .ui.keys import LETRAS, Act
 from .ui.screen import _curto, torna_visivel
 
 
@@ -57,6 +62,11 @@ class Correcao(NamedTuple):
     gravado: bool
     igual: bool
     """The same answer that failed the last time."""
+
+
+class Parada(KeyboardInterrupt):
+    """Ctrl-C while an answer was being graded: nothing was recorded. A door
+    that does not catch it closes, as with any other Ctrl-C."""
 
 
 def le(exercicio, alvo: Path) -> Entrega:
@@ -123,15 +133,42 @@ def frase(entrega: Entrega, exercicio, alvo: Path, no_ecra: bool) -> str:
                              f"Pas encore de réponse : crée {onde}")
     if isinstance(erro, NaoSeLe):
         return nao_li(erro)
-    if no_ecra and not varios:
-        motivo = erro.strerror or erro
-        return L(f"Não consegui ler esse ficheiro: {motivo}.",
-                 f"Could not read that file: {motivo}.",
-                 f"Impossible de lire ce fichier : {motivo}.")
     #: A link that goes round in circles, a locked folder: there was no answer
     #: to grade, and that is not the same as failing.
     qual = Path(os.fsdecode(erro.filename or alvo))
     return nao_abri(erro, _curto(qual) if no_ecra else qual)
+
+
+#: `/word`, or a few: a search typed where the answer goes. Neither a path
+#: with more in it nor anything the shell would expand (`/bin/ls`, `/bin/l?`).
+_PROCURA = re.compile(r"/[\w.+-]+(?: +[\w.+-]+)*")
+
+
+def engano(exercicio, resposta: Resposta) -> str:
+    """What to say of a line that is not an answer: a search, or the number of
+    a list. Empty for an answer, and for whatever is in a file.
+
+    What the grader can run is always an answer, whatever its name.
+    """
+    if em_ficheiro(exercicio) or not isinstance(resposta, str):
+        return ""
+    linha = resposta.strip()
+    procura = _PROCURA.fullmatch(linha) is not None
+    if not (procura or linha.isdecimal()) \
+            or shutil.which(linha.split()[0], path=jail.CAMINHO):
+        return ""
+    dito = L(f"`{linha}` não é um comando, por isso não conta como tentativa.",
+             f"`{linha}` is not a command, so it does not count as an "
+             "attempt.",
+             f"`{linha}` n'est pas une commande : cela ne compte pas comme "
+             "tentative.")
+    if not procura:
+        return dito
+    tecla = LETRAS[Act.SEARCH]
+    return dito + L(f" Para procurar, escreve só **{tecla}** e carrega enter.",
+                    f" To search, type only **{tecla}** and press enter.",
+                    f" Pour chercher, écris juste **{tecla}** et appuie sur "
+                    "entrée.")
 
 
 def por_avaliar(relatorio: Report) -> bool:
@@ -210,6 +247,34 @@ def nao_pedidos(de_fora: tuple[str, ...]) -> str:
              f"Pas demandés, pas utilisés : {quais}.")
 
 
+@contextmanager
+def _para_com_ctrl_c():
+    """A Ctrl-C in here is a `Parada`, and only the first one counts: a second
+    would cut short what stops the answer and deletes its folder."""
+    antes = signal.getsignal(signal.SIGINT)
+    #: Only the main thread gets signals, and what is ignored stays ignored.
+    if not callable(antes) \
+            or threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    parou = False
+
+    def para(*_sinal) -> None:
+        nonlocal parou
+        if not parou:
+            parou = True
+            raise Parada
+
+    signal.signal(signal.SIGINT, para)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, antes)
+    if parou:
+        #: Python swallows what is raised inside a `__del__`.
+        raise Parada
+
+
 def avalia(ctx, exercicio, codigo: Resposta, segundos: float,
            no_exame: bool = False) -> tuple[Report, bool]:
     """Grades and records the attempt: the only place that does both.
@@ -225,8 +290,9 @@ def avalia(ctx, exercicio, codigo: Resposta, segundos: float,
     #: Typed on a terminal that is not in UTF-8, it can have half letters that
     #: cannot be written to a file. As in `le_texto`, they do not stay.
     codigo = limpa(codigo)
-    relatorio = corretor.corrige(
-        ctx.runner_for(exercicio), codigo, exercicio.id)
+    with _para_com_ctrl_c():
+        relatorio = corretor.corrige(
+            ctx.runner_for(exercicio), codigo, exercicio.id)
     if por_avaliar(relatorio):
         ctx.por_avaliar.add(exercicio.id)
         return relatorio, True
@@ -257,7 +323,11 @@ def avalia(ctx, exercicio, codigo: Resposta, segundos: float,
 
 def corrige(ctx, exercicio, resposta: Resposta, segundos: float,
             no_exame: bool = False) -> Correcao:
-    """Grades an answer, for the two doors."""
+    """Grades an answer, for the two doors.
+
+    `Parada` with a Ctrl-C, and `OSError` when there was no way to grade it
+    (`nao_corrigi`): neither leaves an attempt.
+    """
     #: Before: once it is recorded, it is always the same as the last one.
     igual = repetida(ctx, exercicio, resposta)
     relatorio, gravado = avalia(ctx, exercicio, resposta, segundos, no_exame)
@@ -316,6 +386,29 @@ def nao_gravou(onde: Path | str) -> str:
              f"Mais le résultat n'est pas enregistré : impossible d'écrire "
              f"dans `{onde}`. Libère de la place et corrige "
              f"encore.")
+
+
+def parou() -> str:
+    return L("Paraste a correção: não conta como tentativa.",
+             "You stopped the grading: it does not count as an attempt.",
+             "Tu as arrêté la correction : cela ne compte pas comme "
+             "tentative.")
+
+
+def nao_corrigi(erro: OSError) -> str:
+    """The answer was read, and the system did not let it be graded."""
+    motivo = erro.strerror or erro
+    return L(f"Não consegui corrigir: {motivo}. Não conta como tentativa.",
+             f"Could not grade it: {motivo}. It does not count as an attempt.",
+             f"Impossible de corriger : {motivo}. Cela ne compte pas comme "
+             "tentative.")
+
+
+def ja_podes_ver(como: str) -> str:
+    """That the solution can be seen, and `como`: a key, or a command."""
+    return L(f"Já podes ver a solução: {como}.",
+             f"You can see the solution now: {como}.",
+             f"Tu peux maintenant voir la solution : {como}.")
 
 
 def nao_li(erro: NaoSeLe) -> str:

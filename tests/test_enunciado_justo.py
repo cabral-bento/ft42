@@ -378,7 +378,7 @@ def _par(codigo: str, marca: str, certo: str, errado: str) -> tuple[str, str]:
 ARRAY_VAZIO = ("Se `tab` for `NULL`, ou `n` for menor ou igual a zero,",
                "If `tab` is `NULL`, or `n` is less than or equal to zero,")
 LST_NULO = ("se `lst` for `NULL`", "if `lst` is `NULL`")
-NADA = ("Se `lst` for `NULL`, nao faz nada.", "If `lst` is `NULL`, it does nothing.")
+NADA = ("Se `lst` for `NULL`, não faz nada.", "If `lst` is `NULL`, it does nothing.")
 
 #: id, (right answer, usual mistake), what the statement says in pt and in en.
 #: With no sentence, the fix is in the test program.
@@ -414,7 +414,7 @@ CASOS = [
         MATRIZ.replace("GUARDA_M", "")
         .replace("GUARDA_N", "if (linhas < 1 || colunas < 1) return (0);")),
      ("se `linhas` ou `colunas` for menor ou igual a zero. "
-      "A segunda nao faz nada se `m` for `NULL`.",
+      "A segunda não faz nada se `m` for `NULL`.",
       "if `linhas` or `colunas` is less than or equal to zero. "
       "The second one does nothing if `m` is `NULL`.")),
     ("015-junta_argv", _par(JUNTA, "SEPARA", "i > 1", "1"),
@@ -425,24 +425,24 @@ CASOS = [
      _par(LIBERTA, "GUARDA", "if (!lst) return ;", ""), LST_NULO),
     ("016-struct_contador",
      _par(CONTADOR, "GUARDA", "if (!c || !s) return ;", ""),
-     ("Se `c` ou `s` for `NULL`, nao faz nada.",
+     ("Se `c` ou `s` for `NULL`, não faz nada.",
       "If `c` or `s` is `NULL`, it does nothing.")),
     ("016-ordena_lista",
      _par(ORDENA, "GUARDA", "if (!lst) return ;", ""), NADA),
     ("017-inverte_recursivo", _par(INVERTE, "GUARDA", "if (!s) return ;", ""),
-     ("Se `s` for `NULL`, nao imprime nada.", "If `s` is `NULL`, it prints nothing.")),
+     ("Se `s` for `NULL`, não imprime nada.", "If `s` is `NULL`, it prints nothing.")),
     ("017-palindromo_recursivo",
      _par(PALINDROMO, "GUARDA", "if (!s) return (0);", ""),
      ("Se `s` for `NULL`, devolve 0.", "If `s` is `NULL`, return 0.")),
     ("012-is_prime", _par(PRIMO, "LIMITE", "d <= n / d", "d < n"),
-     ("O maior `int`, 2147483647, tambem e testado:",
+     ("O maior `int`, 2147483647, também é testado:",
       "The largest `int`, 2147483647, is tested too:")),
     ("012-collatz_steps", _par(COLLATZ, "TIPO", "long long", "int"),
-     ("os valores pelo caminho podem nao caber.",
+     ("os valores pelo caminho podem não caber.",
       "the values along the way may not.")),
     ("018-le_ate_newline",
      _par(LE_LINHAS, "FIM", "if (antes != '\\n') write(1, \"\\n\", 1);", ""),
-     ("imprime-se com a mudanca de linha que lhe falta.",
+     ("imprime-se com a mudança de linha que lhe falta.",
       "is printed with the newline it is missing.")),
     ("018-parse_par", _par(PARSE, "SEM_PAR", "!i || !s[i]", "!s[i]"),
      ("Allowed functions: malloc, free",) * 2),

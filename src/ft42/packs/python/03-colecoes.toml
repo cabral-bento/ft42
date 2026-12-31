@@ -38,7 +38,7 @@ hints = [
 ]
 explanation = """
 O `[-1]` conta do fim: é o último, sem calcular nada. Em C
-escreverias `palavras[n - 1]` e teria de haver um `n` correcto; aqui o índice
+escreverias `palavras[n - 1]` e teria de haver um `n` correto; aqui o índice
 negativo é parte da linguagem.
 
 O `split()` sem argumentos parte por qualquer quantidade de espaços e ignora os
@@ -82,11 +82,11 @@ hints = [
 ]
 explanation = """
 O índice negativo não protege de nada: `[-2]` numa lista de um
-elemento dá `IndexError` exactamente como `[1]`. A rede de segurança é das
+elemento dá `IndexError` exatamente como `[1]`. A rede de segurança é das
 fatias, não dos índices.
 
 Em C, o mesmo erro leria memória fora do array e provavelmente não se
-queixaria — é a diferença entre um programa que pára e um programa que mente."""
+queixaria — é a diferença entre um programa que para e um programa que mente."""
 [[exercise.case]]
 stdin = """
 ana bo cid
@@ -214,11 +214,11 @@ print(len(lista))
 hints = [
   "Começa com `lista = []`.",
   "O `append` acrescenta **um** elemento ao fim.",
-  "O `print(lista)` mostra-a com parêntesis rectos e vírgulas.",
+  "O `print(lista)` mostra-a com parêntesis retos e vírgulas.",
 ]
 explanation = """
 O `append` cresce a lista sem se pensar em tamanhos: não há
-`malloc`, não há `realloc`, não há capacidade a gerir. Por baixo há exactamente
+`malloc`, não há `realloc`, não há capacidade a gerir. Por baixo há exatamente
 isso, feito pelo interpretador.
 
 E repara no `print(lista)`: imprime a **representação** da lista, com aspas nos
@@ -353,7 +353,7 @@ explanation = """
 O `in` antes do `remove` é o padrão «olha antes de saltar» (LBYL). A
 alternativa — tentar e apanhar o `ValueError` — é o padrão «pede perdão em vez
 de licença» (EAFP), e é o que o Python prefere. Fica para o conceito das
-excepções."""
+exceções."""
 [[exercise.case]]
 stdin = """
 a b c b
@@ -445,7 +445,7 @@ hints = [
 explanation = """
 `sorted` devolve; `sort` muda. A armadilha é escrever
 `lista = lista.sort()`, que põe `None` na variável — porque os métodos que
-mudam uma colecção em Python devolvem `None` de propósito, para não se
+mudam uma coleção em Python devolvem `None` de propósito, para não se
 confundirem com os que devolvem uma cópia.
 
 A mesma regra vale para `reverse()` e `reversed()`, e para `append` (que não
@@ -567,7 +567,7 @@ até ter comprimento diferente. É por isso que o número de colunas se mede num
 linha concreta.
 
 Em C, `int m[2][3]` é um bloco contíguo e o compilador sabe as duas dimensões.
-Aqui, `m` é uma lista de dois ponteiros para duas listas — o que é exactamente
+Aqui, `m` é uma lista de dois ponteiros para duas listas — o que é exatamente
 o `char **` que o `ft_split` devolve."""
 [[exercise.case]]
 name = "sem entrada"
@@ -867,7 +867,7 @@ else:
 """
 hints = [
   "O `.keys()` dá as chaves e o `.values()` os valores.",
-  "O `sum` aceita os valores directamente: `sum(precos.values())`.",
+  "O `sum` aceita os valores diretamente: `sum(precos.values())`.",
   "O `in` sobre um dicionário pergunta pelas **chaves**.",
 ]
 explanation = """
@@ -916,7 +916,7 @@ hints = [
 explanation = """
 Um conjunto não tem ordem **nenhuma**, e a ordem em que o Python o
 percorre pode mudar de execução para execução: a dispersão de textos é semeada
-ao arrancar o processo. Imprimir um conjunto directamente dá resultados
+ao arrancar o processo. Imprimir um conjunto diretamente dá resultados
 diferentes em corridas diferentes, e é por isso que este exercício pede o
 `sorted`.
 
@@ -967,7 +967,7 @@ C. É o argumento a favor de escolher a estrutura certa antes de escrever o
 algoritmo.
 
 Os operadores são os dos bits (`&`, `|`, `-`) porque a ideia é a mesma: um
-conjunto é um vector de pertença, e a intersecção é um E lógico elemento a
+conjunto é um vetor de pertença, e a intersecção é um E lógico elemento a
 elemento."""
 [[exercise.case]]
 stdin = """
@@ -989,7 +989,7 @@ requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
 allowed_imports = []
 statement = """
-Escreve exactamente isto e imprime as duas listas, uma por linha:
+Escreve exatamente isto e imprime as duas listas, uma por linha:
 
     a = [1, 2]
     b = a
@@ -1188,7 +1188,7 @@ print(f"{sum(numeros) / len(numeros):.2f}")
 """
 hints = [
   "Converte cada palavra em inteiro antes de comparar: `int(x)`.",
-  "O `min` e o `max` aceitam uma lista directamente.",
+  "O `min` e o `max` aceitam uma lista diretamente.",
   "A média é `sum(numeros) / len(numeros)`, formatada com `:.2f`.",
 ]
 explanation = """
@@ -1244,7 +1244,7 @@ excluem, e `-4` conta nas duas. Pôr um `elif` aqui é o erro clássico, e o
 sintoma é uma contagem que falha só com números negativos pares.
 
 Repara que `-4 % 2` é `0` em Python **e** em C: a diferença de sinal do resto
-só aparece com divisores que não dividem exacto."""
+só aparece com divisores que não dividem exato."""
 [[exercise.case]]
 stdin = """
 1 2 3 4

@@ -42,7 +42,7 @@ mais simples de defender.
 
 **SSH na porta 4242, e só nessa.** Sem acesso ao root por SSH.
 
-**UFW activo**, com a porta 4242 aberta.
+**UFW ativo**, com a porta 4242 aberta.
 
 **Política de senhas**, que é a parte mais extensa: expira a cada 30 dias,
 mínimo de 2 dias entre mudanças, aviso 7 dias antes, 10 caracteres, uma

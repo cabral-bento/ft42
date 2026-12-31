@@ -13,7 +13,7 @@ teaches = ["navegar"]
 requires = ["terminal"]
 statement = """
 Quando abres um terminal, estás sempre *dentro* de uma pasta. Chama-se a pasta de
-trabalho actual.
+trabalho atual.
 
 Antes de poderes mexer em ficheiros, precisas de saber onde estás. É como olhar
 para a placa da rua antes de pedir direções.
@@ -36,7 +36,7 @@ todos os endereços postais começam no país.
 """
 
 [[exercise.case]]
-name = "imprime a pasta actual"
+name = "imprime a pasta atual"
 
 [[exercise.case]]
 name = "funciona em qualquer pasta"
@@ -235,8 +235,8 @@ hints = [
 explanation = """
 `touch diario.txt` cria o ficheiro se não existir.
 
-O nome vem do seu objectivo original: se o ficheiro **já** existe, o `touch` não
-apaga nada — apenas lhe actualiza a data de modificação, como se o tivesses
+O nome vem do seu objetivo original: se o ficheiro **já** existe, o `touch` não
+apaga nada — apenas lhe atualiza a data de modificação, como se o tivesses
 "tocado". Usar `touch` num ficheiro com conteúdo é seguro.
 
 Para criar um ficheiro já com texto dentro, usa-se redireção, que vem a seguir.
@@ -351,7 +351,7 @@ Três hábitos que te vão salvar:
 - escreve o nome com cuidado, e usa o Tab para o completar;
 - `rm -i` pergunta antes de cada ficheiro;
 - antes de apagar com um padrão (`rm *.txt`), corre primeiro `ls *.txt` para ver
-  exactamente o que vai ser apagado.
+  exatamente o que vai ser apagado.
 """
 
 [[exercise.case]]

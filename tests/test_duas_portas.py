@@ -3,8 +3,8 @@
 Each door reads the file, grades it and says what happened, and each did it
 with code of its own. This table is what the student sees and what is recorded,
 door by door, with and without an exam running. A phrase here is written by
-hand, letter by letter. Where the two doors say different things, both are here
-as they are today, so that joining their code does not change either unseen.
+hand, letter by letter. Where the two doors say different things, both are
+here, so that joining their code does not change either unseen.
 
 What is proved elsewhere, and is not repeated:
 
@@ -243,17 +243,12 @@ NO_ECRA = {
             "fr": "Pas encore de réponse : ce fichier n'existe pas. "
                   "Enregistre-le dans ton éditeur et appuie encore sur "
                   "entrée."},
-        #: With several files, and on the command, it also says that it does
-        #: not count as an attempt. Here it does not.
-        "link in circles": {
-            "pt": f"Não consegui ler esse ficheiro: {VOLTAS}.",
-            "en": f"Could not read that file: {VOLTAS}.",
-            "fr": f"Impossible de lire ce fichier : {VOLTAS}."},
+        "link in circles": {lang: nao_li(lang, "DIR/fizzbuzz/fizzbuzz.c", VOLTAS)
+                            for lang in LINGUAS},
         #: On the command, this is «there is no answer yet».
         "parent is a file": {
-            "pt": "Não consegui ler esse ficheiro: Not a directory.",
-            "en": "Could not read that file: Not a directory.",
-            "fr": "Impossible de lire ce fichier : Not a directory."}},
+            lang: nao_li(lang, "DIR/fizzbuzz/fizzbuzz.c", "Not a directory")
+            for lang in LINGUAS}},
     VARIOS: {
         "as it came": COMO_VIERAM,
         "missing": {
@@ -271,16 +266,26 @@ NO_ECRA = {
 SEM_PASTA = {"pt": "⚠ Não consegui usar ~/ft42-rendu: File exists. ",
              "en": "⚠ Could not use ~/ft42-rendu: File exists. ",
              "fr": "⚠ Impossible d'utiliser ~/ft42-rendu : File exists. "}
-SEM_LUGAR = {"pt": "Não consegui corrigir: No space left on device.",
-             "en": "Could not grade it: No space left on device.",
-             "fr": "Impossible de corriger : No space left on device."}
+#: The same at the two doors.
+SEM_LUGAR = {
+    "pt": "Não consegui corrigir: No space left on device. Não conta como "
+          "tentativa.",
+    "en": "Could not grade it: No space left on device. It does not count as "
+          "an attempt.",
+    "fr": "Impossible de corriger : No space left on device. Cela ne compte "
+          "pas comme tentative."}
 SALTA = {"pt": " Podes saltar este exercício: tecla s.",
          "en": " You can skip this exercise: s key.",
          "fr": " Tu peux passer cet exercice : touche s."}
-#: At the third failure. The command says nothing of it, at any.
+#: At the third failure, on the screen; and on the command.
 JA_PODES = {"pt": "Já podes ver a solução: h.",
             "en": "You can see the solution now: h.",
             "fr": "Tu peux maintenant voir la solution : h."}
+VE_A_SOLUCAO = {
+    "pt": "Já podes ver a solução: ft42 shell ID, e a tecla h. ",
+    "en": "You can see the solution now: ft42 shell ID, and the h key. ",
+    "fr": "Tu peux maintenant voir la solution : ft42 shell ID, et la touche "
+          "h. "}
 CERTO = {"pt": "✔ correcto — TITULO resolvido, CASOS casos. A seguir: VEM ",
          "en": "✔ correct — TITULO solved, CASOS cases. Next: VEM ",
          "fr": "✔ correct — TITULO résolu, CASOS cas. Ensuite : VEM "}
@@ -320,8 +325,7 @@ NO_COMANDO = {
             "pt": "Ainda não há resposta: cria DIR/fizzbuzz/fizzbuzz.c",
             "en": "There is no answer yet: create DIR/fizzbuzz/fizzbuzz.c",
             "fr": "Pas encore de réponse : crée DIR/fizzbuzz/fizzbuzz.c"},
-        "link in circles": {lang: nao_li(lang, "DIR/fizzbuzz/fizzbuzz.c", VOLTAS)
-                            for lang in LINGUAS}},
+        "link in circles": NO_ECRA[UM]["link in circles"]},
     VARIOS: {
         "as it came": COMO_VIERAM,
         "missing": {
@@ -345,10 +349,12 @@ A_SEGUIR = {"pt": " union · nível 2/4 · … resposta DIR/union/union.c",
 
 def no_comando(eid: str, estado: str, lang: str, exame: bool) -> str:
     if estado in VEREDITO:
-        #: The hint goes with the first two failures of whoever is training. The
-        #: third has none, and only the screen says that the solution can be seen.
+        #: Of whoever is training; the third failure keeps the last hint, and
+        #: says how to see the solution. In an exam, nothing.
         pista = A_PISTA[lang] + PISTA + " " \
-            if eid == UM and not exame and estado != "deadline" else " … "
+            if eid == UM and not exame else " … "
+        if estado == "deadline" and not exame:
+            pista += VE_A_SOLUCAO[lang].replace("ID", eid)
         return VEREDITO[estado] + pista + (
             A_MESMA if estado == "wrong again" else OUTRA_VEZ)[eid][lang]
     if estado == "no compiler":
@@ -356,8 +362,7 @@ def no_comando(eid: str, estado: str, lang: str, exame: bool) -> str:
     if estado.startswith("right"):
         return PARABENS[lang] + (A_SEGUIR[lang] if exame else "")
     if estado == "no room":
-        #: Not the answer, and it was read: the screen says «could not grade».
-        return nao_li(lang, "/x", "No space left on device")
+        return SEM_LUGAR[lang]
     if estado == "parent is a file":
         if exame:
             #: The folder is prepared first here, and that is what fails.
@@ -562,10 +567,6 @@ def test_o_que_falhou_sai_do_ecra(abre_ctx, capsys, eid, porta):
             lambda: aluno.grava("wrong"), "",
             lambda como=estado: aluno.grava(como), "")[-2:])
         espera = aluno.espera(estado, "pt")
-        if estado == "no room":
-            #: As it is today: the only one that leaves the old failure there.
-            espera = VEREDITO["wrong"].replace("CASO", CASO[eid]) \
-                + CORRIGE[eid]["pt"] + " › " + SEM_LUGAR["pt"]
         if VEREDITO["wrong"].replace("CASO", CASO[eid]) not in falhou:
             erros.append(f"{estado}: before it, no failure:\n  {falhou}")
         if not bate(depois, espera):

@@ -11,7 +11,7 @@ un projet qui passe tous les tests de sortie.
     valgrind --leak-check=full ./programa          o relatório completo
     valgrind --leak-check=full --show-leak-kinds=all ./programa
     cc -g3 -fsanitize=address ficheiros.c          o ASan, mais rápido
-    ASAN_OPTIONS=detect_leaks=1 ./a.out            ligar a detecção
+    ASAN_OPTIONS=detect_leaks=1 ./a.out            ligar a deteção
 
     ==1234== HEAP SUMMARY:
     ==1234==     in use at exit: 42 bytes in 1 blocks
@@ -101,7 +101,7 @@ Libérer un `char **` est une boucle, et seulement ensuite le tableau :
 Le réflexe qui évite l'usage après libération :
 
     free(no);
-    no = NULL;        /* agora um `if (no)` detecta-o */
+    no = NULL;        /* agora um `if (no)` deteta-o */
 
 ## erreurs fréquentes
 

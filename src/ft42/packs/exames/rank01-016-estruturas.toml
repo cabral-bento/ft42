@@ -27,9 +27,9 @@ Com a struct que o `ponto.h` declara:
     	int	y;
     }	t_ponto;
 
-Escreve uma funcao que devolva a soma de dois pontos, componente a componente.
+Escreve uma função que devolva a soma de dois pontos, componente a componente.
 
-O prototipo e:
+O protótipo é:
 
     t_ponto	ponto_soma(t_ponto a, t_ponto b);
 """
@@ -51,17 +51,17 @@ hints = [
   "Declara uma struct local, enche-a, devolve-a.",
 ]
 explanation = """
-Devolver uma struct por valor e legitimo em C e copia todos os
-bytes. Para dois `int` isso e barato; para uma struct com um array de mil
-elementos, e mil cópias — e e aí que se passa a devolver um ponteiro.
+Devolver uma struct por valor é legítimo em C e copia todos os
+bytes. Para dois `int` isso é barato; para uma struct com um array de mil
+elementos, é mil cópias — e é aí que se passa a devolver um ponteiro.
 
-A alternativa `void ponto_soma(t_ponto *fora, ...)` evita a cópia e e o que se
-faz em codigo de desempenho. Para duas coordenadas, a versao por valor le-se
-melhor, e ler melhor ganha quando a diferenca nao se mede.
+A alternativa `void ponto_soma(t_ponto *fora, ...)` evita a cópia e é o que se
+faz em código de desempenho. Para duas coordenadas, a versão por valor lê-se
+melhor, e ler melhor ganha quando a diferença não se mede.
 
-Nota: a struct local nao esta inicializada quando se declara. Aqui enchem-se os
-dois campos, por isso nao sobra lixo — mas numa struct de cinco campos onde se
-enchem tres, os outros dois vao com o que estava na stack.
+Nota: a struct local não está inicializada quando se declara. Aqui enchem-se os
+dois campos, por isso não sobra lixo — mas numa struct de cinco campos onde se
+enchem três, os outros dois vão com o que estava na stack.
 """
 [exercise.given]
 "ponto.h" = """
@@ -129,12 +129,12 @@ Com a struct do `contador.h`:
     	int	outros;
     }	t_contador;
 
-Escreve uma funcao que percorra uma string e **acumule** as contagens na struct
-que recebe por ponteiro. Nao reinicia os contadores: chamadas seguidas somam.
+Escreve uma função que percorra uma string e **acumule** as contagens na struct
+que recebe por ponteiro. Não reinicia os contadores: chamadas seguidas somam.
 
-Se `c` ou `s` for `NULL`, nao faz nada.
+Se `c` ou `s` for `NULL`, não faz nada.
 
-O prototipo e:
+O protótipo é:
 
     void	conta_para(t_contador *c, const char *s);
 """
@@ -162,21 +162,21 @@ void	conta_para(t_contador *c, const char *s)
 """
 hints = [
   "Com um ponteiro, os campos acedem-se com a flecha: `c->letras`.",
-  "Nao poes nada a zero: o enunciado diz que as chamadas somam.",
+  "Não pões nada a zero: o enunciado diz que as chamadas somam.",
   "Verifica o `NULL` antes de escrever.",
 ]
 explanation = """
-A struct passada por ponteiro e a forma de uma funcao ter **estado
-do chamador** sem variaveis globais — e e o padrao central de qualquer programa
+A struct passada por ponteiro é a forma de uma função ter **estado
+do chamador** sem variáveis globais — e é o padrão central de qualquer programa
 grande em C.
 
-O `->` em vez do `.` e obrigatório aqui, e a razao e simples: `c` e um endereco,
-nao uma struct. `c.letras` nem compila.
+O `->` em vez do `.` é obrigatório aqui, e a razão é simples: `c` é um endereço,
+não uma struct. `c.letras` nem compila.
 
-«Acumular em vez de reiniciar» e uma decisao de desenho: torna a funcao
-composable (podes chamá-la sobre dez strings e ter o total) e obriga quem chama
-a inicializar. É o contrato do `ft_lstiter` e de qualquer *visitor*: a funcao faz
-uma coisa, e o estado e de fora.
+«Acumular em vez de reiniciar» é uma decisão de desenho: torna a função
+fácil de combinar (podes chamá-la sobre dez strings e ter o total) e obriga quem chama
+a inicializar. É o contrato do `ft_lstiter` e de qualquer *visitor*: a função faz
+uma coisa, e o estado é de fora.
 """
 [exercise.given]
 "contador.h" = """
@@ -236,13 +236,13 @@ Expected files   : struct_pilha.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Com a struct do `pilha.h` (um array fixo de 16 posicoes e um tamanho):
+Com a struct do `pilha.h` (um array fixo de 16 posições e um tamanho):
 
-Escreve tres funcoes: `empurra` (devolve 1 se couber, 0 se estiver cheia),
+Escreve três funções: `empurra` (devolve 1 se couber, 0 se estiver cheia),
 `tira` (escreve em `*fora` e devolve 1, ou devolve 0 se estiver vazia) e
 `topo` (devolve o valor do topo sem o tirar, ou 0 se vazia).
 
-Os prototipos sao:
+Os protótipos são:
 
     int	empurra(t_pilha *p, int valor);
     int	tira(t_pilha *p, int *fora);
@@ -277,9 +277,9 @@ int	topo(t_pilha *p)
 }
 """
 hints = [
-  "O `tamanho` e o indice da proxima posicao livre.",
-  "Tirar e decrementar o tamanho e **depois** ler.",
-  "O topo esta em `tamanho - 1`.",
+  "O `tamanho` é o índice da próxima posição livre.",
+  "Tirar é decrementar o tamanho e **depois** ler.",
+  "O topo está em `tamanho - 1`.",
 ]
 explanation = """
 O `tamanho` como índice da próxima posição livre é a convenção que
@@ -356,10 +356,10 @@ Allowed functions: malloc
 
 Com o `t_list` do `lista.h` (`void *content` e `struct s_list *next`):
 
-Escreve uma funcao que aloque um no novo com o conteudo dado e `next` a `NULL`.
-Devolve `NULL` se a alocacao falhar.
+Escreve uma função que aloque um nó novo com o conteúdo dado e `next` a `NULL`.
+Devolve `NULL` se a alocação falhar.
 
-O prototipo e:
+O protótipo é:
 
     t_list	*cria_no(void *content);
 """
@@ -380,9 +380,9 @@ t_list	*cria_no(void *content)
 }
 """
 hints = [
-  "O tamanho a alocar e `sizeof(t_list)`.",
-  "O `next` **tem** de ficar a `NULL`: e o fim da lista.",
-  "O conteudo guarda-se como veio — a funcao nao o copia.",
+  "O tamanho a alocar é `sizeof(t_list)`.",
+  "O `next` **tem** de ficar a `NULL`: é o fim da lista.",
+  "O conteúdo guarda-se como veio — a função não o copia.",
 ]
 explanation = """
 O `next = NULL` é a linha que, quando falta, faz percorrer memória
@@ -394,7 +394,7 @@ endereço que é de outra pessoa. Quem cria o nó decide se o conteúdo vive na
 stack (e então o nó não pode sobreviver à função), se é uma literal (e ninguém
 liberta), ou se veio do `malloc` (e alguém tem de libertar).
 
-É exactamente a pergunta que o `ft_lstdelone` resolve recebendo uma função
+É exatamente a pergunta que o `ft_lstdelone` resolve recebendo uma função
 `del`: a lista não sabe o que guarda, por isso não pode saber como o libertar.
 """
 [exercise.given]
@@ -435,7 +435,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "um no com next a NULL"
+name = "um nó com next a NULL"
 
 [[exercise]]
 id = "exame/016-conta_nos"
@@ -452,10 +452,10 @@ Expected files   : conta_nos.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva quantos nos tem a lista. Uma lista vazia
+Escreve uma função que devolva quantos nós tem a lista. Uma lista vazia
 (`NULL`) tem zero.
 
-O prototipo e:
+O protótipo é:
 
     int	conta_nos(t_list *lst);
 """
@@ -476,9 +476,9 @@ int	conta_nos(t_list *lst)
 }
 """
 hints = [
-  "A condicao e `while (lst)`, nao `while (lst->next)`.",
-  "O `lst` e uma copia do ponteiro: podes avancá-lo sem estragar a lista.",
-  "Com `NULL`, o ciclo nao corre e devolve zero.",
+  "A condição é `while (lst)`, não `while (lst->next)`.",
+  "O `lst` é uma cópia do ponteiro: podes avançá-lo sem estragar a lista.",
+  "Com `NULL`, o ciclo não corre e devolve zero.",
 ]
 explanation = """
 `while (lst)` em vez de `while (lst->next)` é a diferença entre
@@ -534,7 +534,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "tres, um e nenhum"
+name = "três, um e nenhum"
 
 [[exercise]]
 id = "exame/016-ultimo_no"
@@ -551,10 +551,10 @@ Expected files   : ultimo_no.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva um ponteiro para o ultimo no da lista, ou `NULL`
+Escreve uma função que devolva um ponteiro para o último nó da lista, ou `NULL`
 se a lista estiver vazia.
 
-O prototipo e:
+O protótipo é:
 
     t_list	*ultimo_no(t_list *lst);
 """
@@ -571,9 +571,9 @@ t_list	*ultimo_no(t_list *lst)
 }
 """
 hints = [
-  "Aqui a condicao **e** `while (lst->next)`: paras no no que nao tem seguinte.",
-  "Trata o `NULL` antes do ciclo, senao lês `NULL->next`.",
-  "Devolves o no, nao o conteudo.",
+  "Aqui a condição **é** `while (lst->next)`: paras no nó que não tem seguinte.",
+  "Trata o `NULL` antes do ciclo, senão lês `NULL->next`.",
+  "Devolves o nó, não o conteúdo.",
 ]
 explanation = """
 É o exercício gémeo do anterior e a condição é a oposta — e ver as
@@ -629,7 +629,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "o ultimo de dois, de um, de nenhum"
+name = "o último de dois, de um, de nenhum"
 
 [[exercise]]
 id = "exame/016-acrescenta_a_frente"
@@ -646,13 +646,13 @@ Expected files   : acrescenta_a_frente.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que ponha um no no **inicio** da lista.
+Escreve uma função que ponha um nó no **início** da lista.
 
-O prototipo e:
+O protótipo é:
 
     void	acrescenta_a_frente(t_list **lst, t_list *novo);
 
-Nao faz nada se `lst` ou `novo` forem `NULL`.
+Não faz nada se `lst` ou `novo` forem `NULL`.
 """
 solution = """
 #include "lista.h"
@@ -666,9 +666,9 @@ void	acrescenta_a_frente(t_list **lst, t_list *novo)
 }
 """
 hints = [
-  "Duas linhas, e a ordem delas e tudo.",
-  "Primeiro o novo aponta para a cabeca actual; depois a cabeca passa a ser o novo.",
-  "O `t_list **` e o que permite mudar a cabeca do chamador.",
+  "Duas linhas, e a ordem delas é tudo.",
+  "Primeiro o novo aponta para a cabeça atual; depois a cabeça passa a ser o novo.",
+  "O `t_list **` é o que permite mudar a cabeça do chamador.",
 ]
 explanation = """
 Duas linhas, duas lições.
@@ -683,7 +683,7 @@ continuava a apontar para o antigo primeiro nó. É a mesma razão do
 dele.
 
 E é `O(1)` — não se percorre nada. É por isso que uma pilha se constrói pela
-frente, e por isso que o `ft_split` que constrói a lista ao contrário e inverte
+frente, e é por isso que o `ft_split` que constrói a lista ao contrário e inverte
 no fim é mais rápido do que acrescentar ao fim n vezes.
 """
 [exercise.given]
@@ -731,7 +731,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "duas insercoes e um nulo"
+name = "duas inserções e um nulo"
 
 [[exercise]]
 id = "exame/016-acrescenta_ao_fim"
@@ -748,10 +748,10 @@ Expected files   : acrescenta_ao_fim.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que ponha um no no **fim** da lista. Se a lista estiver
-vazia, o no passa a ser a cabeca.
+Escreve uma função que ponha um nó no **fim** da lista. Se a lista estiver
+vazia, o nó passa a ser a cabeça.
 
-O prototipo e:
+O protótipo é:
 
     void	acrescenta_ao_fim(t_list **lst, t_list *novo);
 """
@@ -776,8 +776,8 @@ void	acrescenta_ao_fim(t_list **lst, t_list *novo)
 }
 """
 hints = [
-  "A lista vazia e um caso a parte: o novo no passa a ser a cabeca.",
-  "Com lista, percorre ate ao no sem `next` e liga-o ali.",
+  "A lista vazia é um caso à parte: o novo nó passa a ser a cabeça.",
+  "Com lista, percorre até ao nó sem `next` e liga-o ali.",
   "Precisas do `**` por causa do caso da lista vazia.",
 ]
 explanation = """
@@ -788,7 +788,7 @@ dela.
 
 É um padrão que vale reconhecer: sempre que uma operação pode ter de substituir
 o primeiro elemento (inserir à frente, remover o primeiro, inserir numa lista
-vazia), a assinatura precisa de um nível de indirecção a mais.
+vazia), a assinatura precisa de um nível de indireção a mais.
 
 E o custo: `O(n)` para cada inserção. Construir uma lista de mil elementos ao
 fim, assim, custa meio milhão de passos. Pela frente, custa mil.
@@ -843,7 +843,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "tres ao fim, pela ordem"
+name = "três ao fim, pela ordem"
 
 [[exercise]]
 id = "exame/016-liberta_lista"
@@ -861,16 +861,16 @@ Expected files   : liberta_lista.c
 Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que liberte a lista inteira — o conteudo de cada no **e** o
-no — e ponha a cabeca a `NULL`.
+Escreve uma função que liberte a lista inteira — o conteúdo de cada nó **e** o
+nó — e ponha a cabeça a `NULL`.
 
-O conteudo de cada no foi alocado com `malloc` e liberta-se com `free`.
+O conteúdo de cada nó foi alocado com `malloc` e liberta-se com `free`.
 
-Se a lista estiver vazia, ou se `lst` for `NULL`, nao faz nada.
+Se a lista estiver vazia, ou se `lst` for `NULL`, não faz nada.
 
-Memoria que fique por libertar conta como erro.
+Memória que fique por libertar conta como erro.
 
-O prototipo e:
+O protótipo é:
 
     void	liberta_lista(t_list **lst);
 """
@@ -897,9 +897,9 @@ void	liberta_lista(t_list **lst)
 }
 """
 hints = [
-  "Guarda o `next` **antes** de libertar o no.",
-  "Liberta o conteudo antes do no: depois do `free(no)` ja nao podes ler `no->content`.",
-  "Poe a cabeca a `NULL` no fim, para ninguem usar a lista morta.",
+  "Guarda o `next` **antes** de libertar o nó.",
+  "Liberta o conteúdo antes do nó: depois do `free(no)` já não podes ler `no->content`.",
+  "Põe a cabeça a `NULL` no fim, para ninguém usar a lista morta.",
 ]
 explanation = """
 Três ordens, e todas importam:
@@ -972,7 +972,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "libertar tres nos e o conteudo"
+name = "libertar três nós e o conteúdo"
 
 [[exercise]]
 id = "exame/016-soma_lista"
@@ -989,12 +989,12 @@ Expected files   : soma_lista.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que some os conteudos da lista, sabendo que cada `content`
+Escreve uma função que some os conteúdos da lista, sabendo que cada `content`
 aponta para um `int`.
 
 Um `content` a `NULL` conta como zero. A lista vazia soma zero.
 
-O prototipo e:
+O protótipo é:
 
     int	soma_lista(t_list *lst);
 """
@@ -1016,9 +1016,9 @@ int	soma_lista(t_list *lst)
 }
 """
 hints = [
-  "O `content` e um `void *`: converte-o antes de desreferenciar.",
-  "`*(int *)lst->content` le o inteiro apontado.",
-  "Verifica o `NULL` do conteudo antes de ler.",
+  "O `content` é um `void *`: converte-o antes de desreferenciar.",
+  "`*(int *)lst->content` lê o inteiro apontado.",
+  "Verifica o `NULL` do conteúdo antes de ler.",
 ]
 explanation = """
 `*(int *)lst->content` lê-se de dentro para fora: toma o
@@ -1074,7 +1074,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "somar com um conteudo nulo"
+name = "somar com um conteúdo nulo"
 
 [[exercise]]
 id = "exame/016-procura_na_lista"
@@ -1091,10 +1091,10 @@ Expected files   : procura_na_lista.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva o primeiro no cujo conteudo (um `int`) e igual a
-`valor`, ou `NULL` se nao houver.
+Escreve uma função que devolva o primeiro nó cujo conteúdo (um `int`) é igual a
+`valor`, ou `NULL` se não houver.
 
-O prototipo e:
+O protótipo é:
 
     t_list	*procura_na_lista(t_list *lst, int valor);
 """
@@ -1113,9 +1113,9 @@ t_list	*procura_na_lista(t_list *lst, int valor)
 }
 """
 hints = [
-  "Sai no primeiro que servir: e uma busca, nao uma contagem.",
+  "Sai no primeiro que servir: é uma busca, não uma contagem.",
   "Devolve o **no**, para quem chama poder mexer nele.",
-  "Se o ciclo acabar, nao havia: devolve `NULL`.",
+  "Se o ciclo acabar, não havia: devolve `NULL`.",
 ]
 explanation = """
 Devolver o nó e não o conteúdo é o que torna esta função útil: quem
@@ -1127,7 +1127,7 @@ vez de um índice — e pela mesma razão.
 
 O que falta para ser uma busca genérica é a comparação: esta função sabe que o
 conteúdo é um `int`. A versão genérica recebe uma função
-`int (*cmp)(void *, void *)` — e é exactamente o que o `ft_lstmap` e as funções
+`int (*cmp)(void *, void *)` — e é exatamente o que o `ft_lstmap` e as funções
 de ordenação com `qsort` fazem. É o tema do grupo seguinte.
 """
 [exercise.given]
@@ -1169,7 +1169,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "encontrar, nao encontrar, lista vazia"
+name = "encontrar, não encontrar, lista vazia"
 
 [[exercise]]
 id = "exame/016-remove_primeiro"
@@ -1187,14 +1187,14 @@ Expected files   : remove_primeiro.c
 Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que remova o primeiro no da lista, libertando o no **e** o
-seu conteudo, e deixe a cabeca a apontar para o seguinte.
+Escreve uma função que remova o primeiro nó da lista, libertando o nó **e** o
+seu conteúdo, e deixe a cabeça a apontar para o seguinte.
 
 Devolve 1 se removeu, 0 se a lista estava vazia ou se `lst` for `NULL`.
 
-Memoria que fique por libertar conta como erro.
+Memória que fique por libertar conta como erro.
 
-O prototipo e:
+O protótipo é:
 
     int	remove_primeiro(t_list **lst);
 """
@@ -1216,9 +1216,9 @@ int	remove_primeiro(t_list **lst)
 }
 """
 hints = [
-  "Guarda o no a remover, avanca a cabeca, e so depois liberta.",
-  "Se libertares primeiro, o `morto->next` ja nao se pode ler.",
-  "Devolve 0 quando nao havia nada para remover.",
+  "Guarda o nó a remover, avança a cabeça, e só depois liberta.",
+  "Se libertares primeiro, o `morto->next` já não se pode ler.",
+  "Devolve 0 quando não havia nada para remover.",
 ]
 explanation = """
 A ordem outra vez: **avançar a cabeça antes de libertar**. É a
@@ -1304,10 +1304,10 @@ Expected files   : inverte_lista.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que inverta a lista **sem alocar nada** e devolva a nova
-cabeca.
+Escreve uma função que inverta a lista **sem alocar nada** e devolva a nova
+cabeça.
 
-O prototipo e:
+O protótipo é:
 
     t_list	*inverte_lista(t_list *lst);
 """
@@ -1331,18 +1331,18 @@ t_list	*inverte_lista(t_list *lst)
 }
 """
 hints = [
-  "Tres ponteiros: o anterior, o actual e o seguinte.",
+  "Três ponteiros: o anterior, o atual e o seguinte.",
   "Guarda o `next` antes de o esmagar.",
-  "No fim, o `anterior` e a nova cabeca.",
+  "No fim, o `anterior` é a nova cabeça.",
 ]
 explanation = """
 O algoritmo clássico dos três ponteiros, e a ordem das quatro
 linhas é a única que funciona:
 
 1. **guarda** o seguinte (senão perde-se o resto da lista);
-2. **vira** a ligação do nó actual para trás;
-3. **avança** o anterior para o nó actual;
-4. **avança** o actual para o seguinte guardado.
+2. **vira** a ligação do nó atual para trás;
+3. **avança** o anterior para o nó atual;
+4. **avança** o atual para o seguinte guardado.
 
 Trocar duas quaisquer destas linhas parte a lista — e o resultado costuma ser um
 ciclo infinito, porque um nó acaba a apontar para si próprio.
@@ -1418,20 +1418,20 @@ Expected files   : lista_de_argv.c
 Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que construa uma lista com um no por argumento, pela mesma
+Escreve uma função que construa uma lista com um nó por argumento, pela mesma
 ordem, guardando em cada `content` o ponteiro do argumento (sem copiar a
 string).
 
-Se uma alocacao falhar, liberta os nos ja feitos e devolve `NULL`.
+Se uma alocação falhar, liberta os nós já feitos e devolve `NULL`.
 
-Memoria que fique por libertar conta como erro. O `main.c`
-liberta o que a tua funcao devolve.
+Memória que fique por libertar conta como erro. O `main.c`
+liberta o que a tua função devolve.
 
-O prototipo e:
+O protótipo é:
 
     t_list	*lista_de_argv(int ac, char **av);
 
-O primeiro argumento (o nome do programa) nao entra.
+O primeiro argumento (o nome do programa) não entra.
 """
 solution = """
 #include <stdlib.h>
@@ -1477,9 +1477,9 @@ t_list	*lista_de_argv(int ac, char **av)
 }
 """
 hints = [
-  "Guarda um ponteiro para o ultimo no, para acrescentares em `O(1)`.",
-  "O `content` leva `av[i]` como esta: nao copias a string.",
-  "No erro, liberta os nos — mas **nao** as strings, que nao sao tuas.",
+  "Guarda um ponteiro para o último nó, para acrescentares em `O(1)`.",
+  "O `content` leva `av[i]` como está: não copias a string.",
+  "No erro, liberta os nós — mas **não** as strings, que não são tuas.",
 ]
 explanation = """
 Dois cuidados que este exercício junta:
@@ -1650,12 +1650,12 @@ Expected files   : lista_para_array.c
 Allowed functions: malloc
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva um array novo de inteiros com os conteudos da
-lista, pela mesma ordem, e escreva em `*quantos` o numero de elementos.
+Escreve uma função que devolva um array novo de inteiros com os conteúdos da
+lista, pela mesma ordem, e escreva em `*quantos` o número de elementos.
 
-Devolve `NULL` se a lista estiver vazia ou se a alocacao falhar.
+Devolve `NULL` se a lista estiver vazia ou se a alocação falhar.
 
-O prototipo e:
+O protótipo é:
 
     int	*lista_para_array(t_list *lst, int *quantos);
 """
@@ -1698,7 +1698,7 @@ int	*lista_para_array(t_list *lst, int *quantos)
 """
 hints = [
   "Conta primeiro, para saber quanto alocar.",
-  "Precisas de um segundo ponteiro para a contagem, para nao perder a cabeca.",
+  "Precisas de um segundo ponteiro para a contagem, para não perder a cabeça.",
   "Escreve no `*quantos` em todos os caminhos.",
 ]
 explanation = """
@@ -1785,13 +1785,13 @@ Expected files   : ordena_lista.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que ordene a lista por ordem crescente dos conteudos
-(`int`), **sem alocar nada**: trocando as ligacoes. Cada no fica com o `content`
-que tinha; so o `next` muda.
+Escreve uma função que ordene a lista por ordem crescente dos conteúdos
+(`int`), **sem alocar nada**: trocando as ligações. Cada nó fica com o `content`
+que tinha; só o `next` muda.
 
-Se `lst` for `NULL`, nao faz nada.
+Se `lst` for `NULL`, não faz nada.
 
-O prototipo e:
+O protótipo é:
 
     void	ordena_lista(t_list **lst);
 """
@@ -1828,9 +1828,9 @@ void	ordena_lista(t_list **lst)
 }
 """
 hints = [
-  "Tira um no de cada vez da lista antiga e insere-o no sitio certo da nova.",
-  "Um `t_list **sitio` evita tratar a cabeca como caso especial.",
-  "Guarda o `next` antes de mexer no no que vais mover.",
+  "Tira um nó de cada vez da lista antiga e insere-o no sítio certo da nova.",
+  "Um `t_list **sitio` evita tratar a cabeça como caso especial.",
+  "Guarda o `next` antes de mexer no nó que vais mover.",
 ]
 explanation = """
 Inserção ordenada: tira-se um nó da lista de entrada e põe-se no
@@ -1913,4 +1913,4 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "ordenar com repetidos, e ja ordenada"
+name = "ordenar com repetidos, e já ordenada"

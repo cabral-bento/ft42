@@ -46,13 +46,13 @@ Usa sempre a variável, nunca a palavra literal. Duas razões:
     →   @$(MAKE) -C libft fclean
 
 O `clean` e o `fclean` **têm de descer** à subpasta, senão o `fclean` deixa o
-`libft.a` e os objectos do libft atrás, e o `git status` não fica limpo.
+`libft.a` e os objetos do libft atrás, e o `git status` não fica limpo.
 
 ## A ordem na ligação
 
     $(CC) $(OBJS) $(LIBFT) -o $@
 
-**Os objectos primeiro, as bibliotecas depois.** O linker lê a linha da esquerda
+**Os objetos primeiro, as bibliotecas depois.** O linker lê a linha da esquerda
 para a direita e, quando encontra uma biblioteca, só retira dela os símbolos que
 ainda estão em falta.
 

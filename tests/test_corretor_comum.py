@@ -139,7 +139,7 @@ def test_o_codigo_de_saida_so_conta_se_o_enunciado_o_pedir():
 
 
 @pytest.mark.parametrize("pede", [
-    "Se o ficheiro nao abrir, imprime `0` e devolve 1.",
+    "Se o ficheiro não abrir, imprime `0` e devolve 1.",
     "Sem argumentos, sai com o código 2.", "O código de saída é o do filho.",
     "your program will exit with the code 1", "exit with status 1",
     "write the error in stderr and return 1", "renvoie 1 : return 1"])
@@ -148,7 +148,7 @@ def test_o_codigo_pedido_conta(pede):
 
 
 @pytest.mark.parametrize("nao_pede", [
-    "Allowed functions: write, exit", "imprima o codigo ASCII do primeiro",
+    "Allowed functions: write, exit", "imprima o código ASCII do primeiro",
     "visiting all the capitals and then returning to Washington"])
 def test_falar_de_exit_nao_e_pedir_um_codigo(nao_pede):
     assert c(NADA, SAI_1, statement=nao_pede + MIL).resolvido

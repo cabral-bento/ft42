@@ -204,7 +204,7 @@ requires = ["pipe"]
 
 [[concept]]
 id = "make-objetos"
-name = "Makefile: compilar objectos separados"
+name = "Makefile: compilar objetos separados"
 level = 2
 requires = ["make-dependencia"]
 
@@ -470,31 +470,31 @@ requires = ["shell-filtros", "permissoes"]
 
 [[concept]]
 id = "shell-guiao"
-name = "guioes de shell"
+name = "guiões de shell"
 level = 3
 requires = ["script-shell", "shell-filtros"]
 
 [[concept]]
 id = "shell-robusto"
-name = "guioes robustos"
+name = "guiões robustos"
 level = 4
 requires = ["shell-guiao", "shell-ficheiros"]
 
 [[concept]]
 id = "make-funcoes"
-name = "funcoes de texto do make"
+name = "funções de texto do make"
 level = 3
 requires = ["makefile-variaveis", "make-padrao"]
 
 [[concept]]
 id = "make-condicionais"
-name = "condicionais e inclusao no Makefile"
+name = "condicionais e inclusão no Makefile"
 level = 3
 requires = ["make-funcoes"]
 
 [[concept]]
 id = "make-avancado"
-name = "o make a serio: ordem, paralelismo e regras especiais"
+name = "o make a sério: ordem, paralelismo e regras especiais"
 level = 4
 requires = ["make-condicionais"]
 
@@ -516,37 +516,37 @@ requires = ["funcao", "array", "string"]
 
 [[concept]]
 id = "python-tipos"
-name = "Python: tipos, numeros e verdade"
+name = "Python: tipos, números e verdade"
 level = 4
 requires = ["python-base"]
 
 [[concept]]
 id = "python-colecoes"
-name = "Python: listas, dicionarios e conjuntos"
+name = "Python: listas, dicionários e conjuntos"
 level = 4
 requires = ["python-tipos"]
 
 [[concept]]
 id = "python-controlo"
-name = "Python: condicoes e ciclos"
+name = "Python: condições e ciclos"
 level = 4
 requires = ["python-colecoes"]
 
 [[concept]]
 id = "python-strings"
-name = "Python: texto e formatacao"
+name = "Python: texto e formatação"
 level = 4
 requires = ["python-colecoes"]
 
 [[concept]]
 id = "python-compreensoes"
-name = "Python: compreensoes e funcoes anonimas"
+name = "Python: compreensões e funções anónimas"
 level = 4
 requires = ["python-controlo", "python-strings"]
 
 [[concept]]
 id = "python-funcoes"
-name = "Python: funcoes"
+name = "Python: funções"
 level = 4
 requires = ["python-compreensoes"]
 
@@ -558,19 +558,19 @@ requires = ["python-funcoes"]
 
 [[concept]]
 id = "python-excecoes"
-name = "Python: excepcoes"
+name = "Python: exceções"
 level = 4
 requires = ["python-ficheiros"]
 
 [[concept]]
 id = "python-classes"
-name = "Python: classes e objectos"
+name = "Python: classes e objetos"
 level = 4
 requires = ["python-excecoes"]
 
 [[concept]]
 id = "python-modulos"
-name = "Python: modulos e biblioteca padrao"
+name = "Python: módulos e biblioteca padrão"
 level = 4
 requires = ["python-classes"]
 
@@ -592,7 +592,7 @@ requires = ["python-ambiente"]
 
 [[concept]]
 id = "python-concorrencia"
-name = "Python: concorrencia e assincronia"
+name = "Python: concorrência e assincronia"
 level = 5
 requires = ["python-modulos"]
 

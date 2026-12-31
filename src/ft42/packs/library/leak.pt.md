@@ -11,7 +11,7 @@ testes de output.
     valgrind --leak-check=full ./programa          o relatório completo
     valgrind --leak-check=full --show-leak-kinds=all ./programa
     cc -g3 -fsanitize=address ficheiros.c          o ASan, mais rápido
-    ASAN_OPTIONS=detect_leaks=1 ./a.out            ligar a detecção
+    ASAN_OPTIONS=detect_leaks=1 ./a.out            ligar a deteção
 
     ==1234== HEAP SUMMARY:
     ==1234==     in use at exit: 42 bytes in 1 blocks
@@ -70,7 +70,7 @@ A fuga no caminho do erro, que é a mais comum:
     if (!tab[1])
     	return (NULL);         /* perde o tab e o tab[0] */
 
-E a correcção: libertar o que já se tem antes de desistir.
+E a correção: libertar o que já se tem antes de desistir.
 
     if (!tab[1])
     {
@@ -99,7 +99,7 @@ Libertar um `char **` é um ciclo e só depois o array:
 O padrão que evita o uso depois do `free`:
 
     free(no);
-    no = NULL;        /* agora um `if (no)` detecta-o */
+    no = NULL;        /* agora um `if (no)` deteta-o */
 
 ## erros comuns
 

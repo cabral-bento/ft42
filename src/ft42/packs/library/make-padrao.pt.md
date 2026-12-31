@@ -42,13 +42,13 @@ deixa o caminho em paz.
 O `$<` continua a ser o `.c`, porque é a primeira dependência.
 
 Esta forma é a habitual na 42 e tem uma limitação honesta: declara que **todos**
-os objectos dependem de **todos** os headers. Com três headers, mudar um
+os objetos dependem de **todos** os headers. Com três headers, mudar um
 recompila tudo.
 
-É conservador e correcto — nunca compila contra um header velho — mas recompila
-mais do que o necessário. A solução exacta é o `-MMD`.
+É conservador e correto — nunca compila contra um header velho — mas recompila
+mais do que o necessário. A solução exata é o `-MMD`.
 
-## Objectos numa subpasta
+## Objetos numa subpasta
 
     OBJS = $(SRCS:%.c=obj/%.o)
 

@@ -1,10 +1,10 @@
-# Python: excepções
+# Python: exceções
 
 ## o que é
 
-Uma excepção é um erro que **interrompe** o fluxo e sobe até alguém o apanhar.
+Uma exceção é um erro que **interrompe** o fluxo e sobe até alguém o apanhar.
 Substitui o código de retorno do C: em vez de devolver `-1` e esperar que
-alguém verifique, o programa pára no sítio onde o problema aconteceu.
+alguém verifique, o programa para no sítio onde o problema aconteceu.
 
 ## como se escreve
 
@@ -15,25 +15,25 @@ alguém verifique, o programa pára no sítio onde o problema aconteceu.
 
     try:
         ...
-    except (ValueError, TypeError) as erro:    duas de uma vez, com o objecto
+    except (ValueError, TypeError) as erro:    duas de uma vez, com o objeto
         print(erro)
     else:
-        ...                                    corre se NÃO houve excepção
+        ...                                    corre se NÃO houve exceção
     finally:
         ...                                    corre sempre
 
     raise ValueError("a nota tem de estar entre 0 e 20")
 
-    class NotaInvalida(Exception):             uma excepção própria
+    class NotaInvalida(Exception):             uma exceção própria
         pass
 
     assert n > 0, "n tem de ser positivo"      verificação interna
 
 ## como funciona
 
-**Uma excepção sobe até ser apanhada.** Se ninguém a apanhar, o programa
+**Uma exceção sobe até ser apanhada.** Se ninguém a apanhar, o programa
 termina com código diferente de zero e escreve o *traceback* no stderr — a
-lista de chamadas, de fora para dentro, com a linha exacta. É um relatório de
+lista de chamadas, de fora para dentro, com a linha exata. É um relatório de
 bug gratuito, e é mais informação do que um segfault dá.
 
 **Apanha-se o que se sabe tratar.** `except ValueError:` trata a conversão
@@ -41,14 +41,14 @@ falhada. `except Exception:` apanha tudo e é quase sempre um erro: esconde o
 bug que querias ver, e transforma um `TypeError` numa mensagem sobre números
 inválidos. `except:` sozinho é pior ainda — apanha até o `Ctrl-C`.
 
-**O `as erro` dá acesso ao objecto.** `print(erro)` mostra a mensagem que quem
+**O `as erro` dá acesso ao objeto.** `print(erro)` mostra a mensagem que quem
 a levantou escreveu. `type(erro).__name__` dá o nome da classe.
 
-**O `else` do `try` corre quando não houve excepção.** Serve para o que
+**O `else` do `try` corre quando não houve exceção.** Serve para o que
 **depende** do êxito mas não deve estar dentro do `try`, para não apanhar
-excepções que não são daquele risco.
+exceções que não são daquele risco.
 
-**O `finally` corre sempre** — com excepção, sem excepção, e até com um
+**O `finally` corre sempre** — com exceção, sem exceção, e até com um
 `return` pelo meio. É onde se liberta o que se tomou. O `with` existe
 precisamente para não se ter de escrever o `finally` à mão.
 
@@ -92,7 +92,7 @@ Levantar com uma mensagem útil:
             raise ValueError(f"nota fora do intervalo: {valor}")
         return valor
 
-Uma excepção própria, para quem chama distinguir o teu erro dos outros:
+Uma exceção própria, para quem chama distinguir o teu erro dos outros:
 
     class NotaInvalida(Exception):
         pass
@@ -118,9 +118,9 @@ Falhar com código de saída, como um programa de Unix:
         print("uso: programa <ficheiro>", file=sys.stderr)
         sys.exit(1)
 
-As excepções que vais encontrar mais:
+As exceções que vais encontrar mais:
 
-| excepção | quando |
+| exceção | quando |
 |---|---|
 | `ValueError` | o tipo está certo, o valor não: `int("ola")` |
 | `TypeError` | o tipo está errado: `"2" + 2` |

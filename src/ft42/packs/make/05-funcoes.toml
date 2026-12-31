@@ -60,7 +60,7 @@ statement = """
 O `patsubst` troca por **padrão**, com o `%` a casar qualquer coisa.
 
 **Com `SRCS = main.c util.c`, escreve um alvo `mostrar` que imprima os
-objectos derivados com `$(patsubst %.c,%.o,$(SRCS))`.**
+objetos derivados com `$(patsubst %.c,%.o,$(SRCS))`.**
 """
 solution = """SRCS = main.c util.c
 OBJS = $(patsubst %.c,%.o,$(SRCS))
@@ -98,7 +98,7 @@ Há uma abreviatura do `patsubst` para trocar sufixos:
 `$(VAR:.c=.o)`.
 
 **Com `SRCS = main.c util.c parse.c`, escreve um alvo `mostrar` que imprima os
-objectos usando essa forma curta.**
+objetos usando essa forma curta.**
 """
 solution = """SRCS = main.c util.c parse.c
 OBJS = $(SRCS:.c=.o)
@@ -191,7 +191,7 @@ caminhos a partir de nomes:
 
 Lê-se de dentro para fora: primeiro o sufixo, depois o prefixo. É a forma de ter
 uma lista de **nomes** no Makefile (que é o que se lê bem) e derivar dela os
-caminhos das fontes e dos objectos.
+caminhos das fontes e dos objetos.
 """
 [[exercise.case]]
 steps = ["make mostrar"]
@@ -228,7 +228,7 @@ para o padrão mais comum de um projeto com subpastas:
 
     OBJS = $(addprefix obj/,$(notdir $(SRCS:.c=.o)))
 
-Fontes espalhadas por várias pastas, objectos todos numa só.
+Fontes espalhadas por várias pastas, objetos todos numa só.
 
 Tem um perigo conhecido: dois ficheiros com o mesmo nome em pastas diferentes
 (`src/a/util.c` e `src/b/util.c`) colapsam no mesmo `obj/util.o`, e um
@@ -349,8 +349,8 @@ O `filter` fica com as palavras que casam o padrão; aceita vários
 padrões separados por espaços: `$(filter %.c %.h,$(FILES))`.
 
 É a função que resolve a lista de dependências de uma regra que recebe de tudo:
-`$(filter %.o,$^)` dá só os objectos de `$^`, deixando de fora a biblioteca e
-os headers — e é exactamente o que uma regra de ligação precisa.
+`$(filter %.o,$^)` dá só os objetos de `$^`, deixando de fora a biblioteca e
+os headers — e é exatamente o que uma regra de ligação precisa.
 """
 [[exercise.case]]
 steps = ["make mostrar"]
@@ -423,7 +423,7 @@ O `sort` do make ordena **e** remove repetidos — ao contrário do
 `sort` da shell, que precisa de `-u`.
 
 A utilidade real é a deduplicação: `$(sort $(dir $(OBJS)))` dá a lista de
-pastas a criar, cada uma uma vez, mesmo que haja vinte objectos em cada.
+pastas a criar, cada uma uma vez, mesmo que haja vinte objetos em cada.
 
 O efeito lateral de ordenar quase nunca importa — e quando importa (a ordem das
 fontes pode mudar a ordem de ligação), é melhor não usar o `sort`.
@@ -476,12 +476,12 @@ compare = ["effect", "status", "stdout"]
 
 [[exercise]]
 id = "make/063"
-title = "Objectos noutra pasta"
+title = "Objetos noutra pasta"
 level = 3
 teaches = ["make-funcoes"]
 requires = ["make-funcoes"]
 statement = """
-**Com `SRCS = src/main.c src/util.c`, imprime os objectos em
+**Com `SRCS = src/main.c src/util.c`, imprime os objetos em
 `obj/`** — `obj/main.o obj/util.o` — usando um `patsubst` com pasta nos dois
 lados.
 
@@ -507,7 +507,7 @@ a extensão de uma vez.
 
 O `%` casa `main` e `util` — a parte entre o prefixo e o sufixo — e reaparece do
 outro lado. É a mesma ideia das regras de padrão, e é por isso que a regra que
-constrói estes objectos é `obj/%.o: src/%.c`.
+constrói estes objetos é `obj/%.o: src/%.c`.
 
 Com fontes em **várias** pastas, o `patsubst` com um prefixo fixo não chega, e a
 forma é o `addprefix` com o `notdir` do exercício 056.
@@ -550,7 +550,7 @@ Duas consequências práticas:
 sempre que a saída for comparada ou a ordem de ligação importar.
 
 **Um ficheiro criado pela própria compilação não aparece.** O Makefile já foi
-lido. É por isso que `$(wildcard *.o)` para listar objectos está errado — eles
+lido. É por isso que `$(wildcard *.o)` para listar objetos está errado — eles
 ainda não existem — e a lista certa deriva das fontes.
 """
 [[exercise.case]]
@@ -638,7 +638,7 @@ subpastas sem as listar — mais curto, e com o custo de lançar um processo cad
 vez que o Makefile é lido.
 
 O `sort` por fora não é cosmético: sem ele, a ordem depende de como o sistema de
-ficheiros devolve os nomes, e um `make` em duas máquinas podia ligar os objectos
+ficheiros devolve os nomes, e um `make` em duas máquinas podia ligar os objetos
 em ordens diferentes.
 """
 [[exercise.case]]
@@ -818,7 +818,7 @@ Os três irmãos:
 |---|---|
 | `$(info ...)` | escreve, e continua |
 | `$(warning ...)` | escreve com ficheiro e linha, e continua |
-| `$(error ...)` | escreve e **pára** o make |
+| `$(error ...)` | escreve e **interrompe** o make |
 
 Dentro de uma receita não se usa nenhum deles: lá, as linhas são comandos de
 shell, e a mensagem é um `echo`.
@@ -829,7 +829,7 @@ compare = ["effect", "status", "stdout"]
 
 [[exercise]]
 id = "make/071"
-title = "Derivar objectos e compilar"
+title = "Derivar objetos e compilar"
 level = 3
 teaches = ["make-funcoes"]
 requires = ["make-funcoes"]
@@ -837,7 +837,7 @@ statement = """
 A pasta tem `main.c` e `util.c`.
 
 **Escreve um Makefile completo que: derive `OBJS` de `SRCS` com a forma curta,
-compile cada objecto com uma regra de padrão, e ligue o `programa`.** Com
+compile cada objeto com uma regra de padrão, e ligue o `programa`.** Com
 `all`, `clean`, `fclean`, `re` e `.PHONY`.
 
 No fim, criamos na pasta dois ficheiros chamados `clean` e `fclean`, e corremos
@@ -868,16 +868,16 @@ re: fclean all
 .PHONY: all clean fclean re"""
 hints = [
   "O `OBJS = $(SRCS:.c=.o)` deriva a lista.",
-  "A regra de padrão `%.o: %.c` serve todos os objectos.",
+  "A regra de padrão `%.o: %.c` serve todos os objetos.",
 ]
 explanation = """
 É o Makefile mínimo de qualquer projeto da 42, e o ponto é que a
 lista de fontes aparece **uma** vez. Acrescentar um ficheiro é acrescentar uma
 palavra ao `SRCS`.
 
-O que as funções fizeram: substituíram a lista de objectos escrita à mão. Numa
+O que as funções fizeram: substituíram a lista de objetos escrita à mão. Numa
 versão sem elas, acrescentar `parse.c` obrigava a mexer em dois sítios — e o
-segundo é o que se esquece, dando um objecto que nunca é apagado pelo `clean`.
+segundo é o que se esquece, dando um objeto que nunca é apagado pelo `clean`.
 """
 [[exercise.case]]
 setup = """cat > main.c <<'FIM'
@@ -898,16 +898,16 @@ steps = ["make", "make", "make clean", "make fclean", "make re", "make", "touch 
 
 [[exercise]]
 id = "make/072"
-title = "Objectos em obj/, fontes em src/"
+title = "Objetos em obj/, fontes em src/"
 level = 3
 teaches = ["make-funcoes"]
 requires = ["make-funcoes"]
 statement = """
 A pasta tem `src/main.c` e `src/util.c`.
 
-**Escreve um Makefile que compile os objectos para `obj/` e ligue o
+**Escreve um Makefile que compile os objetos para `obj/` e ligue o
 `programa`.** A pasta `obj/` tem de ser criada pela receita (`mkdir -p`), e o
-`clean` apaga os objectos.
+`clean` apaga os objetos.
 
 Usa `$(patsubst src/%.c,obj/%.o,$(SRCS))` e uma regra `obj/%.o: src/%.c`.
 
@@ -942,7 +942,7 @@ hints = [
   "O `mkdir -p obj` na receita evita o erro de a pasta não existir.",
 ]
 explanation = """
-Separar fontes de objectos é o que mantém a raiz do projeto
+Separar fontes de objetos é o que mantém a raiz do projeto
 limpa — e é obrigatório em muitos subjects da 42.
 
 O `mkdir -p` na receita é a forma simples e funciona. A forma elegante é um
@@ -953,7 +953,7 @@ pré-requisito **só de ordem**:
     →   mkdir -p obj
 
 O `|` diz «a pasta tem de existir, mas não olhes para a data dela» — sem ele,
-cada objecto novo mudaria a data da pasta e obrigaria a recompilar tudo. É
+cada objeto novo mudaria a data da pasta e obrigaria a recompilar tudo. É
 assunto do conceito avançado.
 """
 [[exercise.case]]
@@ -984,7 +984,7 @@ statement = """
 A pasta tem `a.c`, `b.c` e `main.c`.
 
 **Escreve um Makefile que descubra as fontes com `wildcard` (ordenadas),
-derive os objectos e construa o `programa`**, com `clean` e `fclean`.
+derive os objetos e construa o `programa`**, com `clean` e `fclean`.
 """
 solution = """NAME = programa
 CC = cc
@@ -1158,7 +1158,7 @@ steps = ["make", "make clean"]
 
 [[exercise]]
 id = "make/076"
-title = "O erro que para o make"
+title = "O erro que interrompe o make"
 level = 3
 teaches = ["make-funcoes"]
 requires = ["make-funcoes"]
@@ -1182,7 +1182,7 @@ hints = [
   "O `$(error ...)` tem de estar na margem, sem TAB à frente.",
 ]
 explanation = """
-O `$(error ...)` pára o make imediatamente, ao **ler** a linha — e
+O `$(error ...)` interrompe o make imediatamente, ao **ler** a linha — e
 por isso é a forma de verificar pré-condições antes de qualquer coisa acontecer.
 
 Dois detalhes que apanham todos:
@@ -1191,7 +1191,7 @@ Dois detalhes que apanham todos:
 dispararia quando a regra corresse.
 
 **Sem `if`, dispara sempre.** O `$(error)` não é um comando condicional: é uma
-função que pára. Tem de estar dentro de um `ifndef`/`ifeq`.
+função que para. Tem de estar dentro de um `ifndef`/`ifeq`.
 
 É o que um Makefile que precisa de uma variável de fora faz — e é melhor do que
 compilar meio projeto e falhar no fim.
@@ -1202,7 +1202,7 @@ compare = ["effect", "status"]
 
 [[exercise]]
 id = "make/077"
-title = "Uma pasta por objecto, sem repetir"
+title = "Uma pasta por objeto, sem repetir"
 level = 3
 teaches = ["make-funcoes"]
 requires = ["make-funcoes"]
@@ -1222,11 +1222,11 @@ mostrar:
 
 .PHONY: mostrar"""
 hints = [
-  "O `dir` dá a pasta de cada objecto — com repetições.",
+  "O `dir` dá a pasta de cada objeto — com repetições.",
   "O `sort` remove as repetições e ordena.",
 ]
 explanation = """
-É o idioma para criar as pastas dos objectos de uma vez:
+É o idioma para criar as pastas dos objetos de uma vez:
 
     $(OBJS): | $(sort $(dir $(OBJS)))
 
@@ -1235,10 +1235,10 @@ explanation = """
 
 O `sort` é o que impede o make de tentar criar a mesma pasta dez vezes, e o `|`
 é o pré-requisito só de ordem — sem ele, a data da pasta contaria e todos os
-objectos seriam refeitos sempre que um deles mudasse.
+objetos seriam refeitos sempre que um deles mudasse.
 
 Em projetos pequenos, um `mkdir -p` na receita é mais simples e igualmente
-correcto.
+correto.
 """
 [[exercise.case]]
 steps = ["make mostrar"]
@@ -1280,7 +1280,7 @@ quando o projeto cresce — o sintoma é um `fatal error: b.h: No such file or
 directory` num ficheiro que compilava ontem.
 
 Repara no `:=` do `HEADERS`: com `=`, o `find` correria cada vez que o
-`INCLUDES` fosse usado, e ele é usado em cada compilação de cada objecto.
+`INCLUDES` fosse usado, e ele é usado em cada compilação de cada objeto.
 """
 [[exercise.case]]
 setup = """mkdir -p inc/sub && touch inc/a.h inc/sub/b.h"""
@@ -1326,7 +1326,7 @@ fclean: clean
 
 .PHONY: all clean fclean"""
 hints = [
-  "O `INCLUDES` entra na linha de compilação do objecto.",
+  "O `INCLUDES` entra na linha de compilação do objeto.",
   "Os headers vão como dependência da regra: `%.o: %.c $(HEADERS)`.",
 ]
 explanation = """
@@ -1340,7 +1340,7 @@ mudar um `.h` não recompila nada, e o programa fica com código antigo — o bu
 mais confuso de um projeto em C, porque o código na tua frente está certo.
 
 A versão industrial faz isto automaticamente com `-MMD -MP`, e é um dos
-exercícios do conceito avançado. Esta versão — todos os objectos dependem de
+exercícios do conceito avançado. Esta versão — todos os objetos dependem de
 todos os headers — recompila mais do que o necessário e nunca recompila menos,
 o que é o lado certo para errar.
 """
@@ -1621,7 +1621,7 @@ E o par `export` + `"$$AJUDA"` é o truque para a imprimir com as mudanças de
 linha intactas: o `export` põe a variável no **ambiente** da shell, e as aspas
 impedem a shell de a partir por palavras.
 
-Sem o `export`, `@echo "$(AJUDA)"` passaria as duas linhas directamente à
+Sem o `export`, `@echo "$(AJUDA)"` passaria as duas linhas diretamente à
 receita — e a segunda linha ficaria sem TAB, o que o make recusa.
 
 É assim que se escreve um alvo `help` decente, que é o primeiro sinal de um
@@ -1711,7 +1711,7 @@ Para as funções de lista, os espaços a mais são invisíveis: o
 `words` conta 2 de qualquer forma.
 
 Onde eles aparecem é na **comparação** e na **concatenação**. Um
-`ifeq ($(X),a b)` falha se o `X` tiver espaços a mais, e é exactamente aí que o
+`ifeq ($(X),a b)` falha se o `X` tiver espaços a mais, e é exatamente aí que o
 `strip` é obrigatório:
 
     ifeq ($(strip $(X)),a b)
@@ -1753,7 +1753,7 @@ vezes — nas flags e numa mensagem, por exemplo.
 
 E lembra a regra que não é do make mas decide se o programa liga: **as
 bibliotecas vão no fim da linha**. O linker lê da esquerda para a direita, e uma
-biblioteca que apareça antes dos objectos que a usam é descartada.
+biblioteca que apareça antes dos objetos que a usam é descartada.
 
     $(CC) $(CFLAGS) $(OBJS) -o $@ $(LDLIBS)
 """
@@ -1800,7 +1800,7 @@ elemento dessa lista.
 O make faz o resto: descobre que o `a.bak` se faz do `a.txt`, vê as datas, e
 refaz só o que é preciso. Com `make copiar` duas vezes, a segunda não faz nada.
 
-É exactamente a forma dos objectos — `$(NAME): $(OBJS)` e `%.o: %.c` — aplicada
+É exatamente a forma dos objetos — `$(NAME): $(OBJS)` e `%.o: %.c` — aplicada
 a outra coisa. Reconhecer a forma é o que permite usar o make para mais do que
 compilar: gerar documentação, converter imagens, construir uma base de dados.
 """
@@ -1821,7 +1821,7 @@ A pasta tem `src/main.c`, `src/util.c`, `src/parse/arg.c` e
 **Escreve um Makefile que:**
 
 - descubra as fontes abaixo de `src` com `shell find` (e `:=`);
-- derive os objectos para `obj/`, mantendo a estrutura das pastas;
+- derive os objetos para `obj/`, mantendo a estrutura das pastas;
 - derive os `-I` das pastas dos headers;
 - construa o `programa`, com `all`, `clean`, `fclean`, `re` e `.PHONY`.
 
@@ -1858,7 +1858,7 @@ re: fclean all
 .PHONY: all clean fclean re"""
 hints = [
   "O `patsubst src/%.c,obj/%.o` mantém a estrutura: `src/parse/arg.c` → `obj/parse/arg.o`.",
-  "O `mkdir -p $(dir $@)` cria a subpasta de cada objecto.",
+  "O `mkdir -p $(dir $@)` cria a subpasta de cada objeto.",
   "Os headers vão como dependência da regra de padrão, para um `.h` novo recompilar.",
 ]
 explanation = """
@@ -1871,16 +1871,16 @@ Três decisões que o fazem funcionar:
 `src/parse/arg.c` dá `obj/parse/arg.o` — e dois ficheiros com o mesmo nome em
 pastas diferentes não colidem, ao contrário do que o `notdir` faria.
 
-**`mkdir -p $(dir $@)`** cria a pasta de cada objecto, seja em que nível for. O
+**`mkdir -p $(dir $@)`** cria a pasta de cada objeto, seja em que nível for. O
 `$(dir $@)` é a pasta do alvo que está a ser construído.
 
 **Os headers como dependência** garantem a recompilação quando um `.h` muda. É
-exagerado — todos os objectos dependem de todos os headers — e é o lado certo
+exagerado — todos os objetos dependem de todos os headers — e é o lado certo
 para errar. A versão fina é com `-MMD -MP`, no conceito avançado.
 
 Falta-lhe uma coisa que um subject da 42 pediria: a lista de fontes explícita. É
 a tensão entre um Makefile que se mantém sozinho e um Makefile que compila
-exactamente o que está escrito — e saber fazer os dois é o que permite escolher.
+exatamente o que está escrito — e saber fazer os dois é o que permite escolher.
 """
 [[exercise.case]]
 setup = """mkdir -p src/parse inc

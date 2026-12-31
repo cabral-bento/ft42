@@ -19,15 +19,15 @@ stdlib_excepto = ["functools", "operator"]
 
 notes = """
 **Cada exercício na sua pasta** (`ex0/`, `ex1/`, …), com os ficheiros pedidos
-e o nome exacto.
+e o nome exato.
 
 **flake8 e mypy.** O código passa no `flake8` e tem anotações em todas as
 funções, verificadas com `mypy`.
 
 **Os exemplos** correm-se como no subject (`python3 ficheiro.py`); aqui só
-têm de correr sem rebentar, porque a redacção da saída é tua.
+têm de correr sem rebentar, porque a redação da saída é tua.
 
-Todas as funções embutidas são permitidas excepto `eval()` e `exec()`; `functools` e `operator` só onde o exercício os dá.
+Todas as funções embutidas são permitidas exceto `eval()` e `exec()`; `functools` e `operator` só onde o exercício os dá.
 """
 notes_en = """
 **Each exercise in its own folder** (`ex0/`, `ex1/`, …), with the requested

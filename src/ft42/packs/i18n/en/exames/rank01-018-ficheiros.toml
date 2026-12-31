@@ -341,7 +341,7 @@ Allowed functions: open, read, write, close
 --------------------------------------------------------------------------------
 
 Write a program that prints the lines of `dados.txt` numbered, one per line, in
-the format `N: conteudo` — **without** allocating memory and reading in chunks of
+the format `N: conteúdo` — **without** allocating memory and reading in chunks of
 4 bytes.
 
 Numbering starts at 1. A line without a `'\n'` at the end also counts, and is

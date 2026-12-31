@@ -142,8 +142,8 @@ Quando o `grep` procura em mais de um ficheiro, prefixa cada linha com o nome do
 ficheiro — é isso que torna o `-r` útil: dá-te logo onde está cada ocorrência.
 
 Combinação muito usada no dia a dia: `grep -rn TODO .` procura em tudo a partir
-da pasta actual e mostra ficheiro e número de linha, para poderes saltar
-directamente para lá no editor.
+da pasta atual e mostra ficheiro e número de linha, para poderes saltar
+diretamente para lá no editor.
 """
 
 [[exercise.case]]
@@ -159,7 +159,7 @@ requires = ["procurar"]
 statement = """
 Há ficheiros espalhados por várias subpastas. Alguns terminam em `.txt`.
 
-**Encontra todos os ficheiros terminados em `.txt` a partir da pasta actual.**
+**Encontra todos os ficheiros terminados em `.txt` a partir da pasta atual.**
 
 Nota: a ordem em que aparecem tem de ser a mesma que a da solução de referência,
 por isso ordena o resultado.
@@ -198,11 +198,11 @@ level = 2
 teaches = ["procurar"]
 requires = ["procurar"]
 statement = """
-A pasta actual tem subpastas e ficheiros misturados.
+A pasta atual tem subpastas e ficheiros misturados.
 
-**Encontra apenas as pastas, a partir da pasta actual, ordenadas.**
+**Encontra apenas as pastas, a partir da pasta atual, ordenadas.**
 
-A própria pasta actual (`.`) também conta.
+A própria pasta atual (`.`) também conta.
 """
 solution = "find . -type d | sort"
 hints = [
@@ -216,7 +216,7 @@ explanation = """
 - `-type d` pasta
 - `-type l` ligação simbólica
 
-Repara que o resultado inclui `.`, a própria pasta actual — ela também é uma
+Repara que o resultado inclui `.`, a própria pasta atual — ela também é uma
 pasta. Se não a quiseres, `find . -mindepth 1 -type d`.
 
 Outros filtros muito úteis do `find`:
@@ -276,12 +276,12 @@ requires = ["glob"]
 statement = """
 A pasta tem `log1.txt`, `log2.txt`, `log10.txt` e `logA.txt`.
 
-**Lista apenas os que têm exactamente um dígito depois de `log`** — ou seja,
+**Lista apenas os que têm exatamente um dígito depois de `log`** — ou seja,
 `log1.txt` e `log2.txt`, mas não `log10.txt` nem `logA.txt`.
 """
 solution = "ls log[0-9].txt"
 hints = [
-  "O `?` substitui exactamente um caractere qualquer; `[...]` substitui um de um conjunto.",
+  "O `?` substitui exatamente um caractere qualquer; `[...]` substitui um de um conjunto.",
   "Precisas de 'um dígito', não 'um caractere qualquer': `[0-9]`",
 ]
 explanation = """
@@ -289,11 +289,11 @@ Além do `*`, a shell conhece:
 
 | padrão | corresponde a |
 |---|---|
-| `?` | exactamente um caractere qualquer |
+| `?` | exatamente um caractere qualquer |
 | `[0-9]` | um dígito |
 | `[a-z]` | uma minúscula |
 | `[abc]` | um de `a`, `b` ou `c` |
-| `[!abc]` | qualquer um **excepto** esses |
+| `[!abc]` | qualquer um **exceto** esses |
 
 `log?.txt` também resolvia este exercício, mas incluiria o `logA.txt`. O
 `[0-9]` é mais preciso, e precisão é o que evita apagar o ficheiro errado.

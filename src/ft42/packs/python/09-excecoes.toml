@@ -32,11 +32,11 @@ else:
 hints = [
   "O `int(\"ola\")` levanta `ValueError`.",
   "A forma é `try:` com a conversão, e `except ValueError:` com o aviso.",
-  "O `else` do `try` corre quando não houve excepção.",
+  "O `else` do `try` corre quando não houve exceção.",
 ]
 explanation = """
 Tentar e tratar o erro (EAFP) é o que o Python prefere a verificar
-antes (LBYL). E é mais correcto: o `int()` aceita sinal, espaços à volta e
+antes (LBYL). E é mais correto: o `int()` aceita sinal, espaços à volta e
 sublinhados, e nenhuma validação manual com `isdigit` cobre isso tudo — o
 exercício 022 mostrou-o a fazer o contrário.
 
@@ -62,7 +62,7 @@ stdin = """
 
 [[exercise]]
 id = "python/167"
-title = "A mensagem da excepção"
+title = "A mensagem da exceção"
 level = 3
 filename = "mensagem.py"
 requires = ["python-excecoes"]
@@ -70,7 +70,7 @@ teaches = ["python-excecoes"]
 allowed_imports = []
 statement = """
 Lê uma linha, tenta convertê-la em inteiro e, se falhar, imprime
-**duas linhas**: o nome da classe da excepção e a mensagem que ela traz.
+**duas linhas**: o nome da classe da exceção e a mensagem que ela traz.
 
 Com `ola`, a primeira linha é `ValueError`.
 
@@ -85,17 +85,17 @@ else:
     print(n)
 """
 hints = [
-  "O `as erro` dá acesso ao objecto da excepção.",
+  "O `as erro` dá acesso ao objeto da exceção.",
   "O `print(erro)` mostra a mensagem.",
   "O nome da classe é `type(erro).__name__`.",
 ]
 explanation = """
-A excepção é um objecto: tem classe, tem mensagem e pode ter mais
+A exceção é um objeto: tem classe, tem mensagem e pode ter mais
 dados. É o que a torna mais útil do que um código de retorno — um `-1` não diz
 o que correu mal.
 
 A mensagem do `int()` é `invalid literal for int() with base 10: 'ola'`, e
-inclui o valor que falhou. É exactamente o tipo de informação que uma mensagem
+inclui o valor que falhou. É exatamente o tipo de informação que uma mensagem
 de erro própria também deve dar: não «valor inválido», mas **qual**."""
 [[exercise.case]]
 stdin = """
@@ -134,18 +134,18 @@ finally:
 """
 hints = [
   "São quatro blocos: `try`, `except`, `else` e `finally`.",
-  "O `else` corre quando **não** houve excepção.",
+  "O `else` corre quando **não** houve exceção.",
   "O `finally` corre nos dois casos, e é sempre o último.",
 ]
 explanation = """
-O `finally` corre com excepção, sem excepção, e até quando há um
+O `finally` corre com exceção, sem exceção, e até quando há um
 `return` no meio. É onde se liberta o que se tomou — um ficheiro, um lock, uma
 ligação.
 
 O `with` existe para isso não ter de ser escrito à mão: `with open(...)` é um
 `try/finally` com o `close` no `finally`, já feito e sem forma de esquecer.
 
-A ordem dos quatro blocos é fixa, e é a ordem em que correm — excepto o
+A ordem dos quatro blocos é fixa, e é a ordem em que correm — exceto o
 `finally`, que corre sempre em último."""
 [[exercise.case]]
 stdin = """
@@ -158,7 +158,7 @@ ola
 
 [[exercise]]
 id = "python/169"
-title = "Levantar uma excepção"
+title = "Levantar uma exceção"
 level = 3
 filename = "levantar.py"
 requires = ["python-excecoes", "python-funcoes"]
@@ -171,7 +171,7 @@ inclusive, e que levante `ValueError` com a mensagem
 `nota fora do intervalo: <valor>` se não estiver.
 
 Lê um inteiro do stdin, chama a função dentro de um `try`, e imprime a nota ou a
-mensagem da excepção."""
+mensagem da exceção."""
 solution = """
 def nota(valor: int) -> int:
     if not 0 <= valor <= 20:
@@ -185,7 +185,7 @@ except ValueError as erro:
     print(erro)
 """
 hints = [
-  "O `raise ValueError(\"...\")` levanta a excepção com uma mensagem.",
+  "O `raise ValueError(\"...\")` levanta a exceção com uma mensagem.",
   "A condição `0 <= valor <= 20` é uma cadeia de comparações.",
   "Quem chama apanha com `except ValueError as erro:` e imprime o `erro`.",
 ]
@@ -199,7 +199,7 @@ era; «nota fora do intervalo: 50» já responde.
 
 Repara que o `int(input())` está dentro do `try`, e por isso uma entrada que não
 seja número também é apanhada — pelo mesmo `except`, e com a mensagem do `int`.
-As duas falhas têm o mesmo tipo, e às vezes isso é exactamente o que se quer."""
+As duas falhas têm o mesmo tipo, e às vezes isso é exatamente o que se quer."""
 [[exercise.case]]
 call = "nota(15)"
 
@@ -250,7 +250,7 @@ stdin = "20\n"
 
 [[exercise]]
 id = "python/170"
-title = "Uma excepção própria"
+title = "Uma exceção própria"
 level = 4
 filename = "propria.py"
 requires = ["python-excecoes"]
@@ -266,7 +266,7 @@ devolva o valor e levante `NotaInvalida` quando ele não estiver entre 0 e 20,
 inclusive.
 
 Lê um inteiro e imprime **duas linhas**: `NotaInvalida` ou `ok`, e a mensagem da
-excepção ou o valor.
+exceção ou o valor.
 
 Com `50`:
 
@@ -298,7 +298,7 @@ hints = [
   "O `except NotaInvalida as erro:` apanha só esta, e não outras.",
 ]
 explanation = """
-Uma excepção própria é uma classe que herda de `Exception` — e o
+Uma exceção própria é uma classe que herda de `Exception` — e o
 `pass` é o corpo todo de que precisa. O valor está no nome: quem chama pode
 apanhar **a tua** falha e deixar passar as outras.
 
@@ -483,7 +483,7 @@ programa pode dar *segmentation fault*, pode dar um número qualquer, pode
 continuar. Com reais dá `inf` ou `nan`, que se propagam em silêncio por todas
 as contas seguintes.
 
-Em Python é uma excepção, com o nome do problema e a linha. É a diferença entre
+Em Python é uma exceção, com o nome do problema e a linha. É a diferença entre
 um erro que se lê e um que se investiga durante uma tarde.
 
 A nota curiosa: `0.0 / 0` também levanta, mas `float(\"inf\")` existe e
@@ -537,11 +537,11 @@ de princípio: entre o `if p.exists()` e o `open(p)` há um instante em que o
 ficheiro pode desaparecer. Num programa que corre sozinho nunca acontece; num
 servidor, acontece — e chama-se condição de corrida.
 
-A versão com `try` não tem essa janela: a pergunta e a acção são a mesma
+A versão com `try` não tem essa janela: a pergunta e a ação são a mesma
 operação do sistema.
 
 E apanha mais casos pelo preço de um: uma pasta em vez de um ficheiro, permissão
-negada, nome inválido — cada um com a sua excepção, todas subclasses de
+negada, nome inválido — cada um com a sua exceção, todas subclasses de
 `OSError`."""
 [exercise.given]
 "existe.txt" = """
@@ -558,7 +558,7 @@ ausente.txt
 
 [[exercise]]
 id = "python/175"
-title = "Duas excepções, um except"
+title = "Duas exceções, um except"
 level = 3
 filename = "duas.py"
 requires = ["python-excecoes", "python-colecoes"]
@@ -569,7 +569,7 @@ Lê uma linha com inteiros separados por espaços e uma segunda linha
 com um índice. Imprime `100 / numeros[indice]` com duas casas decimais, ou
 `erro` se o índice não existir **ou** se o número nessa posição for zero.
 
-Apanha as duas excepções no mesmo `except`."""
+Apanha as duas exceções no mesmo `except`."""
 solution = """
 numeros = [int(x) for x in input().split()]
 indice = int(input())
@@ -579,7 +579,7 @@ except (IndexError, ZeroDivisionError):
     print("erro")
 """
 hints = [
-  "Um `except` aceita um tuplo de excepções: `except (A, B):`.",
+  "Um `except` aceita um tuplo de exceções: `except (A, B):`.",
   "As duas falhas possíveis são o índice e a divisão.",
   "Os parêntesis do tuplo são obrigatórios.",
 ]
@@ -639,14 +639,14 @@ except AssertionError as erro:
 hints = [
   "A forma é `assert condicao, \"mensagem\"`.",
   "Uma lista vazia é falsa, por isso `assert valores` basta.",
-  "O `AssertionError` apanha-se como qualquer outra excepção.",
+  "O `AssertionError` apanha-se como qualquer outra exceção.",
 ]
 explanation = """
 O `assert` documenta e verifica uma suposição: «aqui, isto tem de
 ser verdade». Falha com `AssertionError` e a mensagem que lhe deres.
 
 E desaparece com `python -O`. Por isso **nunca** se usa para validar entrada do
-utilizador: a validação que desaparece não é validação, e o programa optimizado
+utilizador: a validação que desaparece não é validação, e o programa otimizado
 passa a aceitar a lista vazia e a rebentar no `len`.
 
 A regra: `assert` para erros de programação (que nunca deviam acontecer), `raise`
@@ -709,7 +709,7 @@ chama — uma shell, um Makefile, outro programa — depende das três.
 quem está no outro lado do pipe. E é por isso que `ft42` compara o stdout
 caractere a caractere e o stderr só por vazio ou não vazio.
 
-O `sys.exit(1)` levanta `SystemExit`, que é uma excepção como as outras — mas
+O `sys.exit(1)` levanta `SystemExit`, que é uma exceção como as outras — mas
 que o `except Exception` **não** apanha, de propósito."""
 [[exercise.case]]
 stdin = """
@@ -768,7 +768,7 @@ hints = [
   "O `continue` depois do `except` passa à linha seguinte sem parar o programa.",
 ]
 explanation = """
-Junta tudo: ler do stdin, validar com excepções, separar dados de
+Junta tudo: ler do stdin, validar com exceções, separar dados de
 mensagens, contar e escolher o código de saída.
 
 Três coisas que este exercício ensina de propósito:
@@ -778,10 +778,10 @@ levanta `ValueError: not enough values to unpack` — a mesma classe que o `int(
 usa, e é por isso que um `except ValueError` apanha os dois problemas.
 
 **Levantar para dentro do próprio `try`** é um idioma legítimo: a nota fora do
-intervalo não é uma excepção da linguagem, mas tratá-la como se fosse mantém o
+intervalo não é uma exceção da linguagem, mas tratá-la como se fosse mantém o
 tratamento num sítio só.
 
-**Um programa que processa muitas linhas não pára na primeira falha.** Reporta,
+**Um programa que processa muitas linhas não para na primeira falha.** Reporta,
 conta, continua, e diz no fim quantas falharam — com um código de saída que
 quem o chamou possa testar."""
 [[exercise.case]]

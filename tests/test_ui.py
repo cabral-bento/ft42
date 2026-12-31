@@ -368,6 +368,35 @@ def test_procura_encontra_sem_acentos():
     assert [h.id for h in com] == [h.id for h in sem]
 
 
+@pytest.mark.parametrize("antiga, nova", [
+    ("excepcao", "exceção"), ("objecto", "objeto"), ("acção", "ação"),
+    ("protecção", "proteção"), ("exacto", "exato"), ("directa", "direta")])
+def test_a_escrita_antiga_encontra_o_mesmo(tmp_path, antiga, nova):
+    """The texts follow the current spelling; many people type the old one."""
+    from ft42 import app
+
+    with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
+        achados = {h.id for h in ctx.index.query(antiga, limit=999)}
+        devidos = {h.id for h, texto in ctx.index.entries
+                   if f" {search.fold(nova)}" in f" {texto}"}
+    assert devidos and devidos <= achados
+
+
+def test_a_escrita_de_hoje_nao_traz_o_que_nao_se_pediu():
+    index = search.Index()
+    for nome in ("total de linhas", "um script", "objeto", "object",
+                 "retas"):
+        index.add(search.Hit("page", nome, nome), nome)
+    index.add(search.Hit("page", "meio", "outro"), "o subobjecto e o resto")
+
+    def acha(pedido):
+        return [h.id for h in index.query(pedido)]
+    assert acha("octal") == acha("oct") == acha("rect") == []
+    assert acha("script") == ["um script"]
+    assert acha("objecto") == ["meio", "objeto"]
+    assert acha("object") == ["object", "meio", "objeto"]    # what was typed first
+
+
 def test_procura_encontra_prefixo_de_palavra():
     """`redirec` finds "redirecionar": whoever does not know the word's exact
     form is exactly who needs to find it."""

@@ -25,7 +25,7 @@ a resposta quando o `grep` e o `cut` já não chegam.
     awk '{print NR, $0}' f       número da linha e a linha toda
     awk -F: '{print $1}' f       separador `:`
     awk '$3 > 10' f              só as linhas cuja condição é verdadeira
-    awk '/erro/ {print $1}' f    padrão e acção
+    awk '/erro/ {print $1}' f    padrão e ação
     awk '{s += $2} END {print s}' f          soma uma coluna
     awk 'BEGIN {print "inicio"} {...}' f     antes da primeira linha
     awk '{c[$1]++} END {for (k in c) print k, c[k]}' f    conta por chave
@@ -54,8 +54,8 @@ correr primeiro sem o `-i`, ver a saída, e só depois acrescentá-lo. (No macOS
 `-i` exige um argumento: `sed -i '' ...`.)
 
 **O `awk` é uma linguagem.** Tem variáveis, condições, ciclos, funções e arrays
-associativos. O programa é `padrão { acção }`, e **qualquer um dos dois pode
-faltar**: sem padrão corre em todas as linhas, sem acção imprime a linha.
+associativos. O programa é `padrão { ação }`, e **qualquer um dos dois pode
+faltar**: sem padrão corre em todas as linhas, sem ação imprime a linha.
 
 **Os campos são `$1`, `$2`, …, e `$0` é a linha toda.** O `NF` é quantos campos
 há, e `$NF` é o último. O `NR` é o número da linha.

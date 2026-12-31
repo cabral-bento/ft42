@@ -25,7 +25,7 @@ the answer when `grep` and `cut` are no longer enough.
     awk '{print NR, $0}' f       número da linha e a linha toda
     awk -F: '{print $1}' f       separador `:`
     awk '$3 > 10' f              só as linhas cuja condição é verdadeira
-    awk '/erro/ {print $1}' f    padrão e acção
+    awk '/erro/ {print $1}' f    padrão e ação
     awk '{s += $2} END {print s}' f          soma uma coluna
     awk 'BEGIN {print "inicio"} {...}' f     antes da primeira linha
     awk '{c[$1]++} END {for (k in c) print k, c[k]}' f    conta por chave

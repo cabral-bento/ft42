@@ -10,6 +10,7 @@ is a gratuitous way to find nothing. It is risk N8.
 
 from __future__ import annotations
 
+import re
 import unicodedata
 
 from ..core.idioma import L
@@ -22,6 +23,24 @@ def fold(text: str) -> str:
     decomposed = unicodedata.normalize("NFD", text.lower())
     stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
     return " ".join(stripped.replace("_", " ").replace("-", " ").split())
+
+
+#: The `c` or `p` that the 1990 spelling dropped: `objecto`, `excepção`.
+_MUDA = re.compile("(?<=[aeiou])[cp](?=[ct])")
+
+
+def na_escrita_de_hoje(typed: str, folded_text: str) -> bool:
+    """Whether a text, already folded, has what was typed, put in today's spelling.
+
+    The texts have today's, and many people still type `objecto`. It is a guess
+    by the letters, so it only counts from the start of a word and with four
+    letters left (`dict` is not "editor", nor `octal` "total"), and whoever asks
+    looks first for what was typed.
+    """
+    folded = fold(typed)
+    today = _MUDA.sub("", folded)
+    return len(today) >= 4 and today != folded \
+        and f" {today}" in f" {folded_text}"
 
 
 def _word_prefix(needle: str, haystack: str, minimum: int = 4) -> bool:
@@ -64,45 +83,50 @@ class Index:
     def add(self, hit: Hit, *haystacks: str) -> None:
         self.entries.append((hit, fold(" ".join(h for h in haystacks if h))))
 
-    def query(self, text: str, limit: int = 20) -> list[Hit]:
-        """Results ordered by relevance.
+    @staticmethod
+    def _score(needle: str, hit: Hit, haystack: str) -> int:
+        """A simple, predictable score, which is better than a clever,
+        surprising one: exact identifier first, then start of the title, then
+        whole word, then anywhere."""
+        folded_id = fold(hit.id)
+        folded_title = fold(hit.title)
 
-        A simple, predictable score, which is better than a clever, surprising
-        one: exact identifier first, then start of the title, then whole word,
-        then anywhere.
-        """
+        if needle == folded_id or needle == folded_title:
+            return 100
+        if folded_id.endswith("/" + needle) or folded_id.endswith(needle):
+            return 90
+        if folded_title.startswith(needle):
+            return 70
+        if f" {needle} " in f" {folded_title} ":
+            return 55
+        if needle in folded_title:
+            return 40
+        if _word_prefix(needle, folded_title):
+            # "redirec" finds "redirecionar". Without this, whoever does
+            # not know the exact form of the word finds nothing — and
+            # knowing the exact form is precisely what they do not yet know.
+            return 35
+        if f" {needle} " in f" {haystack} ":
+            return 25
+        if needle in haystack:
+            return 10
+        if _word_prefix(needle, haystack):
+            return 5
+        return 0
+
+    def query(self, text: str, limit: int = 20) -> list[Hit]:
+        """Results ordered by relevance."""
         needle = fold(text)
         if not needle:
             return []
 
         found: list[Hit] = []
         for hit, haystack in self.entries:
-            score = 0
-            folded_id = fold(hit.id)
-            folded_title = fold(hit.title)
-
-            if needle == folded_id or needle == folded_title:
-                score = 100
-            elif folded_id.endswith("/" + needle) or folded_id.endswith(needle):
-                score = 90
-            elif folded_title.startswith(needle):
-                score = 70
-            elif f" {needle} " in f" {folded_title} ":
-                score = 55
-            elif needle in folded_title:
-                score = 40
-            elif _word_prefix(needle, folded_title):
-                # "redirec" finds "redirecionar". Without this, whoever does
-                # not know the exact form of the word finds nothing — and
-                # knowing the exact form is precisely what they do not yet know.
-                score = 35
-            elif f" {needle} " in f" {haystack} ":
-                score = 25
-            elif needle in haystack:
-                score = 10
-            elif _word_prefix(needle, haystack):
-                score = 5
-
+            score = self._score(needle, hit, haystack)
+            if not score and na_escrita_de_hoje(text, haystack):
+                #: After all that has what was typed, the titles first.
+                score = -1 if na_escrita_de_hoje(
+                    text, fold(hit.title)) else -2
             if score:
                 found.append(
                     Hit(hit.kind, hit.id, hit.title, hit.detail, score)

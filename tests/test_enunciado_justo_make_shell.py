@@ -831,8 +831,8 @@ DITO = {
     "shell/191": ("ficam vazios", "are left empty"),
     "shell/193": ("saem como `./a.txt`", "come out as `./a.txt`"),
     "shell/200": ("`author` e `.o`, por esta", "`author` and `.o`, in this"),
-    "exame/012-is_prime": ("ou ate metade", "up to half of it"),
-    "exame/018-parse_par": ("Se uma alocacao falhar", "If an allocation fails"),
+    "exame/012-is_prime": ("ou até metade", "up to half of it"),
+    "exame/018-parse_par": ("Se uma alocação falhar", "If an allocation fails"),
     "python/010": ("escreve-se sem `.0`", "written without `.0`"),
 }
 

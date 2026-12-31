@@ -166,7 +166,7 @@ print(f"[{linha.rstrip()}]")
 """
 hints = [
   "O `strip()` tira das duas pontas, o `lstrip()` da esquerda, o `rstrip()` da direita.",
-  "Os parêntesis rectos entram na f-string como texto normal.",
+  "Os parêntesis retos entram na f-string como texto normal.",
   "`f\"[{linha.strip()}]\"`.",
 ]
 explanation = """
@@ -226,7 +226,7 @@ existe é o que distingue um `replace` que faz o que se quer de um que faz
 estragos no meio do texto.
 
 Nada disto mexe no original: `texto` continua igual depois das duas chamadas,
-que é exactamente o que este exercício mostra ao imprimir as duas variantes a
+que é exatamente o que este exercício mostra ao imprimir as duas variantes a
 partir da mesma variável."""
 [[exercise.case]]
 stdin = """
@@ -268,7 +268,7 @@ for campo in input().split(","):
     print(campo.strip())
 """
 hints = [
-  "O `split(\",\")` parte exactamente nas vírgulas.",
+  "O `split(\",\")` parte exatamente nas vírgulas.",
   "Cada campo pode ter espaços à volta.",
   "`for campo in input().split(\",\"): print(campo.strip())`",
 ]
@@ -322,7 +322,7 @@ A forma `separador.join(lista)` parece do avesso e tem lógica: o
 método é da `str`, e a lista é o argumento. Lê-se «junta esta lista com este
 separador».
 
-O `join` só aceita textos. Com números, `TypeError` — e a correcção é
+O `join` só aceita textos. Com números, `TypeError` — e a correção é
 `\", \".join(str(n) for n in numeros)`.
 
 E é a forma certa de montar texto num ciclo: percorre uma vez e aloca uma vez,
@@ -368,7 +368,7 @@ dicionários: «pode não estar» contra «tem de estar».
 
 O `-1` tem uma armadilha: num `if`, `-1` é **verdadeiro**. Quem escreve
 `if texto.find(parte):` acerta por acidente quando o índice é 0 e falha em todo
-o resto. O teste correcto é `if texto.find(parte) != -1:`, ou, melhor,
+o resto. O teste correto é `if texto.find(parte) != -1:`, ou, melhor,
 `if parte in texto:`."""
 [[exercise.case]]
 stdin = """
@@ -815,7 +815,7 @@ hints = [
 ]
 explanation = """
 `:010.2f` lê-se da direita para a esquerda: real (`f`), com duas
-casas (`.2`), em dez colunas (`10`), enchido com zeros (`0`). É exactamente o
+casas (`.2`), em dez colunas (`10`), enchido com zeros (`0`). É exatamente o
 `%010.2f` do `printf`, e é a parte do `ft_printf` que mais gente deixa para o
 fim.
 
@@ -928,7 +928,7 @@ como está (o `\\n` vai contar como mudança de linha, e a saída fica em duas
 linhas), o segundo com o mesmo texto escrito de forma que a barra e o `n`
 apareçam literalmente.
 
-A última linha da saída tem de ser exactamente `c:\\novo`."""
+A última linha da saída tem de ser exatamente `c:\\novo`."""
 solution = """
 print("c:\\novo")
 print(r"c:\\novo")
@@ -959,7 +959,7 @@ teaches = ["python-strings"]
 allowed_imports = []
 statement = """
 Lê uma linha e imprime-a com a **primeira** letra em maiúscula e o
-resto exactamente como estava — sem usar `capitalize` nem `title`.
+resto exatamente como estava — sem usar `capitalize` nem `title`.
 
 Constrói um texto novo: não podes atribuir a `texto[0]`.
 
@@ -985,7 +985,7 @@ O caso vazio tem de ser tratado porque `texto[0]` rebenta — enquanto
 índice não.
 
 Em C, `s[0] = toupper(s[0])` funciona e muda o texto no lugar — e rebenta se o
-texto for uma literal, porque essas são só de leitura. A protecção do Python é
+texto for uma literal, porque essas são só de leitura. A proteção do Python é
 a mesma ideia, aplicada a tudo."""
 [[exercise.case]]
 stdin = """

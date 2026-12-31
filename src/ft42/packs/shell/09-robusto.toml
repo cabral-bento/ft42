@@ -44,7 +44,7 @@ seguinte corre com o mundo errado. O caso clássico:
     rm -rf *
 
 Se o `cd` falhar, o `rm -rf *` apaga a pasta onde estavas. Com `set -e`, o
-guião pára na primeira linha.
+guião para na primeira linha.
 
 Os limites que vale saber: o `set -e` **não** dispara dentro de um `if`, nem à
 esquerda de um `&&`, nem num comando cujo valor está a ser testado. É isso que
@@ -68,7 +68,7 @@ statement = """
 **Cria, em `bash`, `seguro.sh` com `set -u` que tente imprimir `$NAO_DEFINIDA`
 (com os erros calados) e depois `cheguei`. Corre-o e imprime o código.**
 
-Com o `set -u`, o guião pára antes do `cheguei`.
+Com o `set -u`, o guião para antes do `cheguei`.
 """
 solution = """cat > seguro.sh <<'FIM'
 #!/bin/bash
@@ -99,7 +99,7 @@ variável pode legitimamente não existir, diz-se:
 `${VAR:-}` (vazio é aceitável) ou `${VAR:?mensagem}` (falha com explicação).
 """
 [[exercise.case]]
-name = "para na variavel"
+name = "para na variável"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./seguro.sh 2>/dev/null || echo falhou",
@@ -115,7 +115,7 @@ requires = ["shell-robusto"]
 statement = """
 **Imprime duas linhas**: o código de saída de
 `ls /nao-existe 2>/dev/null | wc -l` **sem** `pipefail`, e o mesmo **com**
-`set -o pipefail` activado.
+`set -o pipefail` ativado.
 
 A primeira é `0` e a segunda não.
 
@@ -152,10 +152,10 @@ level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-robusto"]
 statement = """
-**Cria `defesa.sh` que comece com as três protecções numa linha
+**Cria `defesa.sh` que comece com as três proteções numa linha
 (`set -euo pipefail`), imprima `pronto`, e corre-o.**
 
-A saída é `pronto` — as protecções não mudam nada quando tudo está bem.
+A saída é `pronto` — as proteções não mudam nada quando tudo está bem.
 """
 solution = """cat > defesa.sh <<'FIM'
 #!/bin/bash
@@ -229,7 +229,7 @@ E a regra que o torna quase irrelevante: **com aspas, o `IFS` não se aplica**.
 `for x in "$linha"` dá sempre uma volta, com o valor inteiro.
 """
 [[exercise.case]]
-name = "com e sem espaco no IFS"
+name = "com e sem espaço no IFS"
 
 [[exercise]]
 id = "shell/181"
@@ -240,7 +240,7 @@ requires = ["shell-robusto"]
 statement = """
 A pasta tem três ficheiros, um deles chamado `o meu ficheiro.txt`.
 
-**Imprime o nome de cada `.txt` entre parêntesis rectos, um por linha,
+**Imprime o nome de cada `.txt` entre parêntesis retos, um por linha,
 ordenado** — com um `for` sobre o glob, não sobre o `ls`.
 """
 solution = """for f in *.txt; do
@@ -264,7 +264,7 @@ e o ciclo corre uma vez com o texto literal `*.txt`. A primeira linha do corpo
 de um `for` sobre globs deve ser `[ -e "$f" ] || continue`.
 """
 [[exercise.case]]
-name = "um nome com espacos"
+name = "um nome com espaços"
 setup = """touch 'o meu ficheiro.txt' simples.txt outro.txt"""
 
 [[exercise]]
@@ -309,7 +309,7 @@ Com `"$*"`, os três argumentos juntavam-se num texto só, e o ciclo daria uma
 volta.
 """
 [[exercise.case]]
-name = "um argumento com espaco"
+name = "um argumento com espaço"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "bash ./repassar.sh sol",
@@ -447,7 +447,7 @@ Para uma pasta, `mktemp -d`. E, em qualquer dos casos, um `trap` a seguir —
 que é o exercício seguinte.
 """
 [[exercise.case]]
-name = "cria, le, apaga"
+name = "cria, lê, apaga"
 compare = ["stdout", "status", "tree"]
 
 [[exercise]]
@@ -494,7 +494,7 @@ volta, a variável é expandida nessa altura, com o valor que tiver — o que é
 que se quer.
 """
 [[exercise.case]]
-name = "dois ficheiros e nada atras"
+name = "dois ficheiros e nada atrás"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "mkdir -p t; TMPDIR=$PWD/t bash ./trabalhar.sh; ls -A t | wc -l",
@@ -537,7 +537,7 @@ vezes. Não é elegância: é o que permite voltar a correr depois de uma falha 
 meio, sem limpar nada à mão.
 
 As duas ferramentas são o `-p` do `mkdir` e o `-f` do `rm`. Com `set -e` e sem
-elas, a segunda corrida pára na primeira linha — e um guião que só funciona uma
+elas, a segunda corrida para na primeira linha — e um guião que só funciona uma
 vez é um guião que ninguém volta a correr com confiança.
 
 É também a razão de o `clean` de um Makefile usar `rm -f` sempre.
@@ -553,7 +553,7 @@ verifica = [
 
 [[exercise]]
 id = "shell/188"
-title = "Redireccionar o guião todo"
+title = "Redirecionar o guião todo"
 level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-robusto"]
@@ -576,23 +576,23 @@ chmod +x registar.sh
 ./registar.sh
 cat registo.txt"""
 hints = [
-  "O `exec > ficheiro 2>&1` sem comando redirecciona o **resto do guião**.",
+  "O `exec > ficheiro 2>&1` sem comando redireciona o **resto do guião**.",
   "A ordem conta: primeiro o stdout para o ficheiro, depois o stderr para onde o stdout está.",
   "Depois de correr, `cat registo.txt`.",
 ]
 explanation = """
-Um `exec` **sem comando** só muda as redirecções do processo
-actual: tudo o que o guião escrever a partir dali vai para o ficheiro. É a forma
+Um `exec` **sem comando** só muda as redireções do processo
+atual: tudo o que o guião escrever a partir dali vai para o ficheiro. É a forma
 de dar registo a um guião sem pôr `>> registo.txt` em cada linha.
 
 A ordem de `> f 2>&1` não é arbitrária: o `2>&1` diz «manda o stderr para onde o
 stdout está **agora**». Ao contrário (`2>&1 > f`), o stderr fica no ecrã e só o
-stdout vai para o ficheiro — é o erro mais comum com redirecções, e é silencioso.
+stdout vai para o ficheiro — é o erro mais comum com redireções, e é silencioso.
 
 Para ver **e** guardar ao mesmo tempo: `exec > >(tee registo.txt) 2>&1`.
 """
 [[exercise.case]]
-name = "saida e erro no registo"
+name = "saída e erro no registo"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "rm -f registo.txt; bash ./registar.sh; cat registo.txt",
@@ -655,13 +655,13 @@ Dica: usa `{ echo dados; echo aviso >&2; }` como o comando.
 """
 solution = """{ echo dados; echo aviso >&2; } 2>&1 >/dev/null"""
 hints = [
-  "A ordem das redirecções é lida da esquerda para a direita.",
+  "A ordem das redireções é lida da esquerda para a direita.",
   "O `2>&1` primeiro aponta o stderr para onde o stdout está (o ecrã).",
   "Só depois o `>/dev/null` muda o stdout — e o stderr continua no ecrã.",
 ]
 explanation = """
 `2>&1 >/dev/null` e `>/dev/null 2>&1` fazem coisas **opostas**, e a
-razão é que a redirecção copia o destino no momento em que é lida:
+razão é que a redireção copia o destino no momento em que é lida:
 
 **`2>&1 >/dev/null`** — o stderr passa a apontar para o ecrã (onde o stdout
 está nesse instante), e depois o stdout vai para o buraco negro. Fica o stderr.
@@ -673,7 +673,7 @@ passa a apontar para onde o stdout está: o buraco negro. Fica silêncio.
 a direita, como a shell faz.
 """
 [[exercise.case]]
-name = "so o aviso"
+name = "só o aviso"
 
 [[exercise]]
 id = "shell/191"
@@ -704,14 +704,14 @@ O `&` não espera: lança e segue. É assim que se fazem coisas ao
 mesmo tempo — e é a razão pela qual o `wait` existe.
 
 Sem o `wait`, a contagem é uma **corrida**: às vezes dá 3, às vezes 1, e
-depende da máquina e da carga. É o pior tipo de bug, e é exactamente o mesmo
+depende da máquina e da carga. É o pior tipo de bug, e é exatamente o mesmo
 problema dos dois fios no exercício 198 de Python.
 
 Para esperar por um só, `wait $pid`, com o PID que o `$!` dá logo depois do `&`.
 E para limitar quantos correm ao mesmo tempo, `xargs -P4`.
 """
 [[exercise.case]]
-name = "tres ficheiros"
+name = "três ficheiros"
 compare = ["stdout", "status", "tree"]
 
 [[exercise]]
@@ -828,7 +828,7 @@ exportar para o resto da sessão. É como se passa configuração a um programa
 numa linha.
 """
 [[exercise.case]]
-name = "sem e com a variavel"
+name = "sem e com a variável"
 compare = ["stdout", "status", "tree"]
 verifica = [
   "DESTINO=/srv/copia bash ./precisa.sh",
@@ -925,14 +925,14 @@ explanation = """
 mal: quantos erros, de que tipo, e qual é o mais frequente.
 
 A escolha do `awk` em vez de `cut | sort | uniq -c` é por causa do campo: o
-`awk` parte por espaços repetidos e vai directo ao segundo campo, enquanto o
+`awk` parte por espaços repetidos e vai direto ao segundo campo, enquanto o
 `cut -d' '` contaria cada espaço.
 
 E o `sort -rn` no fim é obrigatório, não cosmético: a ordem de um array do `awk`
 não é definida, e sem ele a saída mudaria de corrida para corrida.
 """
 [[exercise.case]]
-name = "tres niveis"
+name = "três níveis"
 setup = """printf '2024-01-01 ERRO disco\\n2024-01-02 INFO ok\\n2024-01-03 ERRO rede\\n2024-01-04 AVISO memoria\\n2024-01-05 ERRO disco\\n2024-01-06 INFO fim\\n' > registo.txt"""
 compare = ["stdout", "status", "tree"]
 verifica = [
@@ -973,7 +973,7 @@ hints = [
   "O `[ -e \"$f\" ] || continue` protege do caso de não haver nenhum `.txt`.",
 ]
 explanation = """
-Quatro protecções numa só função:
+Quatro proteções numa só função:
 
 **`for f in *.txt`** e não `$(ls)`, para os espaços não partirem os nomes.
 
@@ -986,11 +986,11 @@ do `mv`. O `--` marca o fim das opções.
 **`${f%.txt}.md`** em vez de `sed`, porque não lança processo e não interpreta
 nada do nome como padrão.
 
-Nenhuma delas é paranóia: são as quatro formas de um renomeador estragar dados
+Nenhuma delas é paranoia: são as quatro formas de um renomeador estragar dados
 reais.
 """
 [[exercise.case]]
-name = "tres ficheiros, um com espacos"
+name = "três ficheiros, um com espaços"
 setup = """touch 'o meu.txt' simples.txt outro.txt"""
 compare = ["stdout", "status", "tree"]
 verifica = [
@@ -1046,7 +1046,7 @@ Duas decisões técnicas:
 exercício 172, e aqui ela mudaria o veredicto.
 
 **`length` e não `wc -L`.** O `length` do `awk` conta caracteres da linha
-actual, e o `FNR` é o número da linha dentro **daquele** ficheiro (o `NR`
+atual, e o `FNR` é o número da linha dentro **daquele** ficheiro (o `NR`
 continuaria a contar entre ficheiros).
 
 E o `set -e` **não** está aqui de propósito: o guião quer continuar depois de
@@ -1098,7 +1098,7 @@ mostra porque é que ele **não** o faz assim.
 
 Esta versão procura no **texto**: acerta num comentário que mencione `printf`,
 numa string literal, e no nome de uma função própria se o `\\b` falhar. A versão
-honesta lê os símbolos que o objecto compilado **precisa** (`nm -u`), que é a
+honesta lê os símbolos que o objeto compilado **precisa** (`nm -u`), que é a
 única forma de saber o que o programa chama de facto.
 
 A lição geral: procurar no texto é fácil e aproximado; olhar para o artefacto
@@ -1162,7 +1162,7 @@ chmod +x doctor.sh
 echo "$?\""""
 hints = [
   "Uma função que recebe o código de um teste e o nome, e imprime `ok:` ou `falta:`.",
-  "O contador tem de ser actualizado dentro da função — e as funções da shell partilham as variáveis do guião.",
+  "O contador tem de ser atualizado dentro da função — e as funções da shell partilham as variáveis do guião.",
   "A última linha do guião é um teste: o seu código de saída passa a ser o do guião.",
 ]
 explanation = """

@@ -69,14 +69,14 @@ Para alterar o original, passa-se o endereço:
 
 É por isso que o `ft_swap` recebe `int *a, int *b` e não `int a, int b`.
 
-## Arrays são a excepção aparente
+## Arrays são a exceção aparente
 
     void f(int a[])
     {
         a[0] = 99;          altera o original
     }
 
-Não é uma excepção à regra: o que é copiado é o **ponteiro** para o primeiro
+Não é uma exceção à regra: o que é copiado é o **ponteiro** para o primeiro
 elemento. A função recebe uma cópia do endereço, e através dele chega ao array
 verdadeiro.
 

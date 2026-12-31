@@ -11,7 +11,7 @@ output test.
     valgrind --leak-check=full ./programa          o relatório completo
     valgrind --leak-check=full --show-leak-kinds=all ./programa
     cc -g3 -fsanitize=address ficheiros.c          o ASan, mais rápido
-    ASAN_OPTIONS=detect_leaks=1 ./a.out            ligar a detecção
+    ASAN_OPTIONS=detect_leaks=1 ./a.out            ligar a deteção
 
     ==1234== HEAP SUMMARY:
     ==1234==     in use at exit: 42 bytes in 1 blocks
@@ -99,7 +99,7 @@ Freeing a `char **` is a loop, and only then the array:
 The pattern that prevents use-after-free:
 
     free(no);
-    no = NULL;        /* agora um `if (no)` detecta-o */
+    no = NULL;        /* agora um `if (no)` deteta-o */
 
 ## common mistakes
 

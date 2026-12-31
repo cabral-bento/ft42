@@ -23,7 +23,7 @@ statement = '''
 Add to the class `Ponto`, created with `Ponto(x, y)`, a method `soma(self)` that
 returns `x + y`. Read two
 integers from stdin, create the point and print the method's result.'''
-hints = ['''A method is a function inside the class, with `self` as the first parameter.''', '''Inside the method, the attributes are `self.x` and `self.y`.''', '''You call it with `objecto.soma()` — without passing `self`.''']
+hints = ['''A method is a function inside the class, with `self` as the first parameter.''', '''Inside the method, the attributes are `self.x` and `self.y`.''', '''You call it with `objeto.soma()` — without passing `self`.''']
 explanation = '''
 `p.soma()` is sugar for `Ponto.soma(p)`: the object goes in as the first argument.
 That is why `self` appears in the definition and disappears in the call.
@@ -108,7 +108,7 @@ statement = '''
 Define `class Turma` that receives a list of students and responds to `len`. Print
 **two lines**: the `len` of a class with two students, and that of an empty
 class.'''
-hints = ['''`__len__` receives `self` and returns an integer.''', '''Delegate to the `len` of the list inside.''', '''`len(objecto)` calls it on its own.''']
+hints = ['''`__len__` receives `self` and returns an integer.''', '''Delegate to the `len` of the list inside.''', '''`len(objeto)` calls it on its own.''']
 explanation = '''
 Defining `__len__` makes `len()` work — and does more: an object with `__len__` is
 **false** when the length is zero. A `Turma([])` becomes false in an `if`, like an

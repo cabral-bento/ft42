@@ -81,7 +81,7 @@ errado reserva oito vezes menos espaço do que precisas.
 
 **Limpar quando falha a meio.** Se a terceira alocação falhar, as duas primeiras
 já estão feitas. Devolver NULL sem as libertar é uma fuga de memória — e é
-exactamente o que os testes de `malloc` a falhar procuram.
+exatamente o que os testes de `malloc` a falhar procuram.
 
 ## Libertar
 

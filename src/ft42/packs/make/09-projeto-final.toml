@@ -88,7 +88,7 @@ statement = """
 A pasta tem `src/main.c`, `inc/cub3d.h` e `mlx/` (com `libmlx.a` e
 `mlx.h`).
 
-**Escreve o Makefile** com: objectos em `obj/`, `-Iinc -Imlx` na compilação,
+**Escreve o Makefile** com: objetos em `obj/`, `-Iinc -Imlx` na compilação,
 `-Lmlx -lmlx -lm` na ligação, e as cinco regras.
 
 Os passos correm `make`, `make` e `make fclean`.
@@ -127,7 +127,7 @@ hints = [
 ]
 explanation = """
 É a forma dos projetos gráficos, e junta tudo o que veio antes:
-objectos espelhados, dois `-I`, uma biblioteca externa com `-L` e `-l`, e as
+objetos espelhados, dois `-I`, uma biblioteca externa com `-L` e `-l`, e as
 flags do sistema no fim.
 
 O `-lm` no fim não é opcional no Linux: as funções de `math.h` (`sin`, `cos`,
@@ -135,7 +135,7 @@ O `-lm` no fim não é opcional no Linux: as funções de `math.h` (`sin`, `cos`
 usa-as em cada pixel. No macOS estão na libc e a flag é ignorada — o que faz um
 `cub3d` compilar no Mac e falhar no Linux na ligação.
 
-E a ordem outra vez: `$(OBJS) -o $@ $(MLX)`. Com a MLX antes dos objectos, o
+E a ordem outra vez: `$(OBJS) -o $@ $(MLX)`. Com a MLX antes dos objetos, o
 linker descarta-a e todas as funções `mlx_*` ficam em falta.
 """
 [[exercise.case]]
@@ -156,7 +156,7 @@ requires = ["make-projeto"]
 statement = """
 A pasta tem `src/main.cpp`, `src/Dog.cpp` e `inc/Dog.hpp`.
 
-**Escreve o Makefile de C++** com objectos em `obj/`, `-std=c++98`,
+**Escreve o Makefile de C++** com objetos em `obj/`, `-std=c++98`,
 `-MMD -MP` e `-include` dos `.d`.
 
 Os passos correm `make`, `make`, `touch inc/Dog.hpp && make` e `make fclean`.
@@ -236,7 +236,7 @@ A pasta tem `src/main.c`, `src/parse/arg.c` e `src/exec/run.c`, com
 `inc/shell.h`.
 
 **Escreve o Makefile com as fontes descobertas por um `foreach` sobre as três
-pastas** e os objectos espelhados em `obj/`.
+pastas** e os objetos espelhados em `obj/`.
 
 Os passos correm `make`, `make` e `make fclean`.
 
@@ -278,7 +278,7 @@ descobrem-se (são muitas e mudam sempre). É o equilíbrio que torna um Makefil
 de projeto grande sustentável.
 
 O `patsubst` com o `%` a casar `parse/arg` é o que mantém a estrutura: cada
-objecto fica na subpasta correspondente, e dois ficheiros com o mesmo nome em
+objeto fica na subpasta correspondente, e dois ficheiros com o mesmo nome em
 pastas diferentes não colidem.
 
 Nota para a entrega: muitos subjects proíbem o `wildcard`. Nesse caso, a lista
@@ -346,7 +346,7 @@ O `install` é a convenção de qualquer projeto de Unix: `make &&
 make install`, com o `PREFIX` a decidir onde. O valor real por omissão é
 `/usr/local`, e aqui é uma pasta local para o exercício correr sem permissões.
 
-Duas coisas que o tornam correcto: **depende do alvo** (instalar sem construir
+Duas coisas que o tornam correto: **depende do alvo** (instalar sem construir
 não faz sentido) e **cria a pasta** (um `cp` para uma pasta que não existe
 falha).
 
@@ -368,7 +368,7 @@ statement = """
 A pasta tem `main.c`, `util.c` e `libft.h`.
 
 **Escreve um Makefile com um alvo `dist` que crie `fontes.tar` com as fontes e
-os headers** — sem objectos nem binário. Os nomes aparecem
+os headers** — sem objetos nem binário. Os nomes aparecem
 sem `./`, e o Makefile não entra.
 
 Os passos correm `make`, `make dist` e `tar -tf fontes.tar | sort`.
@@ -407,9 +407,9 @@ hints = [
 ]
 explanation = """
 O `dist` mostra o valor de ter as listas em variáveis: o arquivo
-inclui exactamente o que o projeto **é**, e não o que está na pasta.
+inclui exatamente o que o projeto **é**, e não o que está na pasta.
 
-Um `tar -cf fontes.tar *` levaria objectos, binários, ficheiros temporários e o
+Um `tar -cf fontes.tar *` levaria objetos, binários, ficheiros temporários e o
 `.git`. Com as variáveis, o arquivo tem as fontes e os headers — e
 nada mais.
 
@@ -510,11 +510,11 @@ numa string literal, e perde uma chamada feita por um ponteiro para função. O
 `\\b` reduz os falsos positivos de nomes próprios (`ft_printf`) e não resolve o
 resto.
 
-A forma honesta é olhar para o que o objecto compilado **precisa**:
+A forma honesta é olhar para o que o objeto compilado **precisa**:
 
     nm -u main.o | grep -w printf
 
-Os símbolos não definidos de um objecto são exactamente as funções que ele
+Os símbolos não definidos de um objeto são exatamente as funções que ele
 chama, sem comentários e sem strings. É o que o `ft42` faz na fase das funções
 proibidas, e é a razão de ele compilar antes de verificar.
 """
@@ -575,7 +575,7 @@ O `wildcard` é a forma de testar a existência de um ficheiro **ao
 ler** o Makefile — e é a única, porque o `ifeq` não sabe olhar para o disco de
 outra maneira.
 
-A diferença em relação ao `if [ -f author ]` numa receita: este pára antes de
+A diferença em relação ao `if [ -f author ]` numa receita: este para antes de
 qualquer compilação. Um projeto a que falte um ficheiro obrigatório não deve
 compilar meio e falhar no fim.
 
@@ -652,11 +652,11 @@ que substitui ter três Makefiles ou comentar linhas à mão.
 
 O `re` em cada modo não é opcional: as variáveis por alvo mudam as flags, mas
 não as datas dos ficheiros. Sem reconstruir, o `make sanitize` depois de um
-`make` religaria objectos não instrumentados — e o resultado é um binário que não
-detecta nada, o que é pior do que não ter sanitizer.
+`make` religaria objetos não instrumentados — e o resultado é um binário que não
+deteta nada, o que é pior do que não ter sanitizer.
 
 Para evitar o `re` (e a recompilação completa), a saída é a do exercício 114:
-uma pasta de objectos por modo.
+uma pasta de objetos por modo.
 """
 [[exercise.case]]
 setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
@@ -745,7 +745,7 @@ statement = """
 A pasta tem `src/main.c`, `inc/prog.h` e `libft/` (com a sua
 biblioteca e Makefile).
 
-**Escreve o Makefile final de um programa**: objectos em `obj/`, `-Iinc
+**Escreve o Makefile final de um programa**: objetos em `obj/`, `-Iinc
 -Ilibft`, libft construída pelo sub-make e ligada no fim, `-MMD -MP` com
 `-include`, `.DELETE_ON_ERROR`, e as cinco regras com `clean` recursivo.
 
@@ -799,7 +799,7 @@ explanation = """
 É o Makefile que serve a maior parte dos projetos do Common Core, e
 cada peça está lá por um bug que custou uma tarde a alguém:
 
-**`.DELETE_ON_ERROR`** — nenhum binário corrompido a parecer actualizado.
+**`.DELETE_ON_ERROR`** — nenhum binário corrompido a parecer atualizado.
 **`-MMD -MP` + `-include`** — mudar um header recompila o que precisa, e apagar
 um não parte nada.
 **`obj/` com `mkdir -p $(@D)`** — a raiz limpa, sem colisões de nomes.
@@ -850,7 +850,7 @@ A pasta tem `src/client.c`, `src/server.c`, `src/comum.c` e
 `inc/minitalk.h`.
 
 **Escreve o Makefile final do `minitalk`**: dois binários, o `comum.c` nos
-dois, objectos em `obj/`, `-MMD -MP`, e um `fclean` que apaga ambos.
+dois, objetos em `obj/`, `-MMD -MP`, e um `fclean` que apaga ambos.
 
 Os passos correm `make`, `make` e `make fclean`.
 """
@@ -900,7 +900,7 @@ o make vê que `obj/comum.o` é a mesma dependência nos dois alvos e não a
 duplica. É uma das coisas que o make faz bem e sem se dizer nada.
 
 A alternativa — uma biblioteca com o código comum — só se paga quando o comum é
-grande. Com um ficheiro, isto é mais simples e igualmente correcto.
+grande. Com um ficheiro, isto é mais simples e igualmente correto.
 
 E o `DEPS` junta as duas listas de `.d`, porque o `obj/comum.d` aparece nas
 duas: o `-include` com um ficheiro repetido não se queixa.
@@ -923,7 +923,7 @@ statement = """
 A pasta tem `src/main.cpp`, `src/Animal.cpp`, `src/Dog.cpp` e
 `inc/Animal.hpp`, `inc/Dog.hpp`.
 
-**Escreve o Makefile final de um módulo de C++**: `c++ -std=c++98`, objectos em
+**Escreve o Makefile final de um módulo de C++**: `c++ -std=c++98`, objetos em
 `obj/`, `-MMD -MP`, `.DELETE_ON_ERROR`, cinco regras.
 
 Os passos correm `make`, `make`, `touch inc/Animal.hpp && make` e
@@ -978,7 +978,7 @@ indefinido. O `-MMD -MP` deixa de ser conveniência e passa a ser necessidade.
 
 E o `-std=c++98` nos módulos é obrigatório. Num projeto posterior
 (`ft_irc`, `webserv`) é `-std=c++98` também — a 42 ficou nesse padrão de
-propósito, para a linguagem ser ensinada sem as abstracções modernas.
+propósito, para a linguagem ser ensinada sem as abstrações modernas.
 """
 [[exercise.case]]
 setup = """mkdir -p src inc
@@ -1060,7 +1060,7 @@ reference to ft_lstnew».
 função que está no código da libft mas não no arquivo.
 
 A alternativa é a libft incluir tudo no `all`. Os subjects proíbem-no: o `all`
-tem de construir exactamente a parte obrigatória.
+tem de construir exatamente a parte obrigatória.
 """
 [[exercise.case]]
 setup = """mkdir -p libft
@@ -1211,7 +1211,7 @@ fclean: clean
 .PHONY: all verificar clean fclean"""
 hints = [
   "O `ls $(SRCS)` com a saída calada só dá `0` se existirem todas; o `$(HEADERS)` verifica-se da mesma forma.",
-  "O `ls *.o` com os erros calados responde «há objectos?» pelo código de saída.",
+  "O `ls *.o` com os erros calados responde «há objetos?» pelo código de saída.",
   "A última linha é um teste: o código dele passa a ser o do alvo.",
 ]
 explanation = """
@@ -1219,13 +1219,13 @@ explanation = """
 200 do trilho de shell, aqui no sítio onde se usa.
 
 Três coisas que a moulinette verifica e que este alvo cobre: os ficheiros
-declarados existem, o header está lá, e o repositório não tem objectos.
+declarados existem, o header está lá, e o repositório não tem objetos.
 
 Faltam as que precisam de correr coisas: o relink (`make` duas vezes), a norma
 (`norminette`), e as funções proibidas (`nm -u`). Juntar as seis num alvo
 `verificar` é a diferença entre esperar pela avaliação e saber antes dela.
 
-É também, exactamente, o que o `ft42 project` faz — com a diferença de que ele
+É também, exatamente, o que o `ft42 project` faz — com a diferença de que ele
 corre numa cópia isolada e atribui a culpa de cada falha.
 """
 [[exercise.case]]
@@ -1243,7 +1243,7 @@ steps = ["make verificar 2>/dev/null"]
 compare = ["effect", "status", "stdout"]
 
 [[exercise.case]]
-name = "com um objecto esquecido"
+name = "com um objeto esquecido"
 setup = """printf '#include "libft.h"\\n' | tee main.c > util.c
 touch libft.h main.o"""
 steps = ["make verificar 2>/dev/null"]
@@ -1252,14 +1252,14 @@ compare = ["effect", "status", "stdout"]
 
 [[exercise]]
 id = "make/193"
-title = "Objectos por modo, sem recompilar tudo"
+title = "Objetos por modo, sem recompilar tudo"
 level = 4
 teaches = ["make-projeto"]
 requires = ["make-projeto"]
 statement = """
 A pasta tem `main.c`.
 
-**Escreve um Makefile em que os objectos vão para `obj/release` ou
+**Escreve um Makefile em que os objetos vão para `obj/release` ou
 `obj/debug` conforme o `DEBUG`**, e em que trocar de modo **não** recompila o
 outro.
 
@@ -1299,18 +1299,18 @@ fclean: clean
 
 .PHONY: all clean fclean"""
 hints = [
-  "A pasta dos objectos depende do modo.",
-  "O terceiro passo não pode recompilar: os objectos do modo normal continuam lá.",
+  "A pasta dos objetos depende do modo.",
+  "O terceiro passo não pode recompilar: os objetos do modo normal continuam lá.",
 ]
 explanation = """
 O terceiro passo é o ponto: depois de um `make DEBUG=1`, um `make`
-normal **não** recompila — porque os objectos do modo normal continuam em
+normal **não** recompila — porque os objetos do modo normal continuam em
 `obj/release`, com a data certa.
 
 O que ainda acontece é religar: o binário `$(NAME)` é um só, e o último `make`
 que correu deixou-o em modo de depuração. Para o resolver até ao fim, o nome do
 binário também teria de depender do modo — e aí o subject da 42 reclama, porque
-o nome tem de ser exacto.
+o nome tem de ser exato.
 
 É o compromisso final deste trilho: a estrutura que é tecnicamente melhor
 contra o contrato que a avaliação impõe. Num projeto avaliado, o contrato ganha.
@@ -1424,7 +1424,7 @@ Um ciclo de shell numa receita esconde erros: o código de saída da
 receita é o do último comando do ciclo, por isso uma falha a meio desaparece se
 a última pasta compilar.
 
-O `|| exit 1` é a correcção mínima. Num guião a sério seria `set -e`, que não
+O `|| exit 1` é a correção mínima. Num guião a sério seria `set -e`, que não
 funciona aqui porque cada linha da receita é uma shell nova e o `set -e` teria de
 estar na mesma linha.
 
@@ -1503,7 +1503,7 @@ O contrato do teste é o de qualquer programa de Unix: **sai com zero se passou*
 Um teste que imprima «FALHOU» e saia com zero é inútil num sistema automático, e
 é um erro que se vê em muitos testers caseiros.
 
-É também, exactamente, a razão pela qual o `ft42` compara o código de saída de
+É também, exatamente, a razão pela qual o `ft42` compara o código de saída de
 cada caso: o `0` é a única forma honesta de um programa dizer «correu bem».
 """
 [[exercise.case]]
@@ -1577,7 +1577,7 @@ requires = ["make-projeto"]
 statement = """
 A pasta tem `main.c`.
 
-**Escreve um Makefile em que os objectos dependem também do próprio
+**Escreve um Makefile em que os objetos dependem também do próprio
 `Makefile`** — para que mudar as flags recompile tudo.
 
 Os passos correm `make`, `make`, `touch Makefile && make` e `make fclean`.
@@ -1607,17 +1607,17 @@ fclean: clean
 .PHONY: all clean fclean"""
 hints = [
   "O `Makefile` é um ficheiro: pode ser dependência como qualquer outro.",
-  "`%.o: %.c Makefile` — mudar o Makefile recompila os objectos.",
+  "`%.o: %.c Makefile` — mudar o Makefile recompila os objetos.",
 ]
 explanation = """
 É o truque que resolve o problema dos modos: mudar uma flag no
-Makefile recompila tudo, porque o Makefile é mais recente que os objectos.
+Makefile recompila tudo, porque o Makefile é mais recente que os objetos.
 
 Resolve também a classe inteira de «mudei o `-O2` para `-O0` e nada aconteceu»,
 sem variáveis por alvo nem pastas por modo.
 
 O custo é recompilar tudo por qualquer mudança no Makefile — incluindo um
-comentário ou um alvo novo que não afecta a compilação. Em projetos pequenos é
+comentário ou um alvo novo que não afeta a compilação. Em projetos pequenos é
 irrelevante; em projetos grandes, irrita.
 
 A versão fina guarda as flags num ficheiro e depende **dele**:
@@ -1641,7 +1641,7 @@ statement = """
 A pasta tem `src/a.c`, `src/b.c`, `src/c.c`, `src/main.c` e
 `inc/prog.h`.
 
-**Escreve o Makefile final**: objectos em `obj/`, `-MMD -MP`,
+**Escreve o Makefile final**: objetos em `obj/`, `-MMD -MP`,
 `.DELETE_ON_ERROR`, `MAKEFLAGS += --no-print-directory`, cinco regras.
 
 Os passos correm `make -j4`, `make`, `touch inc/prog.h && make -j4` e
@@ -1680,7 +1680,7 @@ re: fclean all
 
 .PHONY: all clean fclean re"""
 hints = [
-  "Não há nada de especial para o `-j4`: um Makefile correcto já é paralelo.",
+  "Não há nada de especial para o `-j4`: um Makefile correto já é paralelo.",
   "O `mkdir -p $(@D)` em quatro receitas ao mesmo tempo é seguro, por causa do `-p`.",
 ]
 explanation = """
@@ -1690,7 +1690,7 @@ pasta já existe, nem quando outro processo a cria no mesmo instante.
 
 Com `mkdir` sem `-p`, três das quatro receitas falhariam, de forma aleatória. É
 um dos poucos sítios onde o paralelismo expõe uma condição de corrida num
-Makefile correcto em tudo o resto.
+Makefile correto em tudo o resto.
 
 E é a razão pela qual a forma com pré-requisito só de ordem (`| obj`) é mais
 robusta: a pasta é criada **uma** vez, antes de qualquer compilação.
@@ -1716,7 +1716,7 @@ A pasta tem `src/main.c`, `src/util.c`, `inc/prog.h` e `libft/`
 
 **Escreve o Makefile final do curso**, com tudo:
 
-- lista de fontes **à mão**, objectos em `obj/` espelhados
+- lista de fontes **à mão**, objetos em `obj/` espelhados
 - `-Wall -Wextra -Werror`, `-Iinc -Ilibft`, `-MMD -MP` com `-include`
 - libft construída com `bonus` pelo sub-make e ligada **no fim**
 - `.DELETE_ON_ERROR:` e `MAKEFLAGS += --no-print-directory`
@@ -1730,7 +1730,7 @@ Os passos correm `make`, `make`, `touch inc/prog.h && make`, `make norm`,
 O programa chama-se `programa`.
 
 No fim, criamos um ficheiro chamado `clean` na pasta e corremos `make clean`: tem
-de apagar os objectos na mesma.
+de apagar os objetos na mesma.
 
 Depois, `make norm` com uma linha comprida no `inc/prog.h`, e `make obj/main.o` com
 um parâmetro por usar no `src/main.c`: os dois têm de falhar.

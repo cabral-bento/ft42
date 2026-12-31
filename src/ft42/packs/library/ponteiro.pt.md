@@ -95,7 +95,7 @@ endereço, mas a memória já não é tua. Chama-se *use after free*.
 **Devolver o endereço de uma variável local.** Ela deixa de existir quando a
 função sai.
 
-Os três são detectados pelo AddressSanitizer:
+Os três são detetados pelo AddressSanitizer:
 
     cc -fsanitize=address -g main.c -o programa
 

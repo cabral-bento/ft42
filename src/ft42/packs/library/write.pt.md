@@ -73,7 +73,7 @@ processo. Para comparar, cada um corre no seu processo, ou chama-se
 
 Nos primeiros projetos, o `printf` não é permitido. A razão é pedagógica: o
 `printf` faz formatação, conversão de números e gestão de buffer — e são
-exactamente essas coisas que te vão pedir para escrever tu, no `ft_printf`.
+exatamente essas coisas que te vão pedir para escrever tu, no `ft_printf`.
 
 Com o `write`, começas com a operação mais simples que existe: entregar bytes ao
 sistema.

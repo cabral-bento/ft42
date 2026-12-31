@@ -29,7 +29,7 @@ executado de cima a baixo; nas seguintes, vem da cache (`sys.modules`). É por
 isso que um `print` no topo de um módulo aparece uma vez só — e é por isso que
 código com efeitos ao nível do módulo é má ideia.
 
-**O `__name__` diz como o ficheiro foi chamado.** Corrido directamente
+**O `__name__` diz como o ficheiro foi chamado.** Corrido diretamente
 (`python3 x.py`), vale `\"__main__\"`; importado, vale `\"x\"`. O
 `if __name__ == \"__main__\":` é o que torna um ficheiro útil das duas formas: uma
 biblioteca que se importa e um programa que corre.
@@ -51,7 +51,7 @@ o que é comum para um terceiro módulo.
 |---|---|
 | `sys` | `argv`, `stdin`, `stdout`, `stderr`, `exit` |
 | `os` | ambiente, processos, operações de ficheiros de baixo nível |
-| `pathlib` | caminhos, como objectos |
+| `pathlib` | caminhos, como objetos |
 | `math` | `sqrt`, `floor`, `ceil`, `pi`, `inf` |
 | `random` | aleatórios — com `seed` para serem repetíveis |
 | `collections` | `Counter`, `defaultdict`, `deque`, `namedtuple` |

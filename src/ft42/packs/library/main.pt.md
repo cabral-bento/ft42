@@ -78,4 +78,4 @@ fazem, e é o que os testes esperam.
     cc -Wall -Wextra -Werror main.c -o programa
     ./programa
 
-O `./` é obrigatório, porque a shell não procura programas na pasta actual.
+O `./` é obrigatório, porque a shell não procura programas na pasta atual.

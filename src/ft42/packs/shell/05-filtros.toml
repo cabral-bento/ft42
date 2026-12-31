@@ -37,10 +37,10 @@ em vez de dois, e não se engana com a última linha sem mudança de linha — o
 -l` conta mudanças de linha, e um ficheiro que não acabe em `\\n` perde uma.
 """
 [[exercise.case]]
-name = "ha tres erros"
+name = "há três erros"
 setup = """printf '01 ERRO disco\\n02 INFO ok\\n03 ERRO rede\\n04 ERRO disco\\n' > registo.txt"""
 [[exercise.case]]
-name = "nao ha nenhum"
+name = "não há nenhum"
 setup = """printf '01 INFO ok\\n02 INFO ok\\n' > registo.txt"""
 
 [[exercise]]
@@ -66,14 +66,14 @@ hints = [
 explanation = """
 O `-o` muda o que sai: em vez da linha inteira, só o pedaço que
 casou — e um pedaço por linha, mesmo quando havia dois na mesma linha. É o que
-transforma o `grep` de filtro em **extractor**.
+transforma o `grep` de filtro em **extrator**.
 
 As aspas simples à volta do padrão não são decoração: sem elas, a shell tentaria
 expandir o `[0-9]` como um glob de nomes de ficheiro, e o padrão que chega ao
 `grep` dependeria do que está na pasta.
 """
 [[exercise.case]]
-name = "numeros no meio do texto"
+name = "números no meio do texto"
 setup = """printf 'tem 3 gatos\\ne 12 caes\\nnada aqui\\n' > texto.txt"""
 [[exercise.case]]
 name = "dois na mesma linha"
@@ -119,7 +119,7 @@ statement = """
 **Escreve o comando que imprime as linhas de `codigo.c` que contêm
 `malloc`, cada uma precedida do seu número de linha.**
 
-É o que um editor faz quando procura, e serve para saltar directamente para lá.
+É o que um editor faz quando procura, e serve para saltar diretamente para lá.
 """
 solution = "grep -n malloc codigo.c"
 hints = [
@@ -134,7 +134,7 @@ para saltar para a linha — daí `grep -n` ser a forma de produzir uma lista de
 sítios para visitar.
 
 Com `-r` por várias pastas, o formato passa a `ficheiro:numero:linha`, e é
-exactamente o que o `grep -rn` de um projeto inteiro devolve.
+exatamente o que o `grep -rn` de um projeto inteiro devolve.
 """
 [[exercise.case]]
 name = "duas chamadas a malloc"
@@ -154,7 +154,7 @@ Com uma expressão regular estendida, a alternativa escreve-se com `|`.
 """
 solution = "grep -E 'ERRO|AVISO' registo.txt"
 hints = [
-  "A opção `-E` activa as expressões regulares estendidas.",
+  "A opção `-E` ativa as expressões regulares estendidas.",
   "Nelas, `a|b` significa «a ou b».",
   "`grep -E 'ERRO|AVISO' registo.txt`",
 ]
@@ -215,7 +215,7 @@ A pasta tem `a.c`, `b.c` e uma subpasta `src` com `c.c`. Dois deles
 usam `malloc`.
 
 **Escreve o comando que imprime apenas os *nomes* dos ficheiros que contêm
-`malloc`, abaixo da pasta actual** — não as linhas.
+`malloc`, abaixo da pasta atual** — não as linhas.
 """
 solution = "grep -rl malloc ."
 hints = [
@@ -233,7 +233,7 @@ ao `xargs` para abrir todos de uma vez. O oposto é o `-L`, que lista os que
 **não** contêm.
 """
 [[exercise.case]]
-name = "dois de tres ficheiros"
+name = "dois de três ficheiros"
 setup = """mkdir -p src && printf 'char *x = malloc(1);\\n' > a.c && printf 'int y = 0;\\n' > b.c && printf 'void *p = malloc(2);\\n' > src/c.c"""
 
 [[exercise]]
@@ -310,7 +310,7 @@ fim da linha». Com dados onde o campo seguinte também conta, a diferença
 aparece.
 """
 [[exercise.case]]
-name = "tres alunos"
+name = "três alunos"
 setup = """printf 'ana,15\\nbo,8\\ncid,20\\n' > notas.csv"""
 [[exercise.case]]
 name = "com empate"
@@ -391,7 +391,7 @@ teaches = ["shell-filtros"]
 requires = ["shell-filtros"]
 statement = """
 Com o mesmo `emails.txt`, **escreve o comando que imprime apenas os
-endereços que aparecem exactamente uma vez.**
+endereços que aparecem exatamente uma vez.**
 """
 solution = "sort emails.txt | uniq -u"
 hints = [
@@ -411,7 +411,7 @@ Saber qual dos quatro responde à pergunta é metade do trabalho de limpar uma
 lista.
 """
 [[exercise.case]]
-name = "dois unicos"
+name = "dois únicos"
 setup = """printf 'a@x.pt\\nb@x.pt\\na@x.pt\\nc@x.pt\\nb@x.pt\\n' > emails.txt"""
 
 [[exercise]]
@@ -444,7 +444,7 @@ Cortar por posição só funciona com dados de largura fixa. Com dados separados
 por um caractere, é o `-d` e o `-f` do exercício seguinte.
 """
 [[exercise.case]]
-name = "tres datas"
+name = "três datas"
 setup = """printf '2024-01-15\\n2023-12-31\\n2025-06-01\\n' > datas.txt"""
 
 [[exercise]]
@@ -478,7 +478,7 @@ E a omissão que apanha todos: sem `-d`, o separador é a **tabulação**, não 
 espaço.
 """
 [[exercise.case]]
-name = "tres pessoas"
+name = "três pessoas"
 setup = """printf 'ana,30,lisboa\\nbo,25,porto\\ncid,40,braga\\n' > pessoas.csv"""
 
 [[exercise]]
@@ -501,7 +501,7 @@ hints = [
 ]
 explanation = """
 O `tr` é o único destes filtros que **não** aceita um nome de
-ficheiro: lê sempre do stdin. Daí o `<`, que é redirecção da shell e não uma
+ficheiro: lê sempre do stdin. Daí o `<`, que é redireção da shell e não uma
 opção do comando.
 
 O `-d` apaga todos os caracteres do conjunto. Com conjuntos maiores:
@@ -542,7 +542,7 @@ mudanças de linha — o que transforma um texto numa lista de palavras, e é o
 primeiro passo da receita de contar palavras.
 """
 [[exercise.case]]
-name = "espacos a mais"
+name = "espaços a mais"
 setup = """printf 'muito    espaco   aqui\\ne    aqui\\n' > texto.txt"""
 
 [[exercise]]
@@ -596,7 +596,7 @@ solution = "wc < texto.txt"
 hints = [
   "O `wc` sozinho dá as três contagens.",
   "O nome do ficheiro só aparece quando lhe dás o nome do ficheiro.",
-  "`wc < texto.txt` — a redirecção faz o `wc` ler do stdin.",
+  "`wc < texto.txt` — a redireção faz o `wc` ler do stdin.",
 ]
 explanation = """
 A diferença entre `wc f` e `wc < f` é o nome: no primeiro caso o
@@ -642,7 +642,7 @@ ferramentas de Unix.
 a 14.
 """
 [[exercise.case]]
-name = "duas linhas de cabecalho"
+name = "duas linhas de cabeçalho"
 setup = """printf '# relatorio\\nnome,nota\\nana,15\\nbo,8\\n' > dados.csv"""
 
 [[exercise]]
@@ -670,7 +670,7 @@ depuração de pipelines: `a | tee visto | b` mostra o que o `b` recebeu.
 
 Com `-a` acrescenta em vez de truncar. E com `sudo tee` resolve-se o problema
 clássico de `sudo echo x > /ficheiro/protegido` não funcionar — porque a
-redirecção é feita pela shell, que não é root.
+redireção é feita pela shell, que não é root.
 """
 [[exercise.case]]
 name = "ordena e guarda"
@@ -731,7 +731,7 @@ hints = [
 explanation = """
 O `comm` imprime três colunas: o que está só no primeiro, só no
 segundo, e nos dois. As opções `-1`, `-2` e `-3` **suprimem** a coluna
-respectiva — por isso `-12` deixa só «nos dois».
+respetiva — por isso `-12` deixa só «nos dois».
 
 As três perguntas e as três respostas:
 
@@ -808,7 +808,7 @@ de junção**. É a razão de quase todos os `join` reais serem precedidos de do
 `sort`.
 """
 [[exercise.case]]
-name = "tres nomes comuns"
+name = "três nomes comuns"
 setup = """printf 'ana 30\\nbo 25\\ncid 40\\n' > idades.txt && printf 'ana lisboa\\nbo porto\\ncid braga\\n' > cidades.txt"""
 [[exercise.case]]
 name = "um sem par"
@@ -844,7 +844,7 @@ fim dos dois, enquanto `cat -n a b` faz o mesmo — mas `grep -n` recomeça em c
 ficheiro.
 """
 [[exercise.case]]
-name = "tres linhas"
+name = "três linhas"
 setup = """printf 'primeira\\n\\nterceira\\n' > texto.txt"""
 
 [[exercise]]
@@ -873,7 +873,7 @@ head -5` dá as cinco últimas entradas pela ordem em que aconteceram — o que
 `tail -5` daria ao contrário.
 """
 [[exercise.case]]
-name = "tres linhas"
+name = "três linhas"
 setup = """printf 'um\\ndois\\ntres\\n' > texto.txt"""
 
 [[exercise]]
@@ -904,7 +904,7 @@ o da saída. É o toque final de qualquer relatório feito com filtros, e substi
 contar espaços à mão num `printf`.
 """
 [[exercise.case]]
-name = "tres linhas desalinhadas"
+name = "três linhas desalinhadas"
 setup = """printf 'a 1 x\\nbbbb 22 yy\\ncc 333 z\\n' > tabela.txt"""
 
 [[exercise]]
@@ -1004,5 +1004,5 @@ Responde a «quem acedeu mais», «que erro aparece mais», «qual é a palavra 
 frequente», «que ficheiro muda mais vezes» — tudo com os mesmos quatro passos.
 """
 [[exercise.case]]
-name = "tres ips mais frequentes"
+name = "três ips mais frequentes"
 setup = """printf '10.0.0.1\\n10.0.0.2\\n10.0.0.4\\n10.0.0.2\\n10.0.0.3\\n10.0.0.2\\n10.0.0.4\\n10.0.0.1\\n10.0.0.4\\n10.0.0.2\\n' > acessos.txt"""

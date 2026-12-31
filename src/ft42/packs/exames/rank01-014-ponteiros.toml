@@ -19,10 +19,10 @@ Expected files   : ft_div_mod.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que ponha em `*div` o resultado da divisao de `a` por `b`, e
+Escreve uma função que ponha em `*div` o resultado da divisão de `a` por `b`, e
 em `*mod` o resto.
 
-O prototipo e:
+O protótipo é:
 
     void	ft_div_mod(int a, int b, int *div, int *mod);
 """
@@ -34,21 +34,21 @@ void	ft_div_mod(int a, int b, int *div, int *mod)
 }
 """
 hints = [
-  "O `*div` e «a variavel que esta no endereco `div`».",
-  "Atribuir a `*div` muda a variavel do chamador.",
-  "Sem o `*`, mudavas apenas a copia local do endereco.",
+  "O `*div` é «a variável que está no endereço `div`».",
+  "Atribuir a `*div` muda a variável do chamador.",
+  "Sem o `*`, mudavas apenas a cópia local do endereço.",
 ]
 explanation = """
-A primeira funcao do curso que devolve **dois** valores — e em C
-nao ha outra forma: ou se devolve uma estrutura, ou se recebem enderecos.
+A primeira função do curso que devolve **dois** valores — e em C
+não há outra forma: ou se devolve uma estrutura, ou se recebem endereços.
 
-A diferenca entre `div = a / b` e `*div = a / b` e tudo. A primeira muda o
-parametro local, que e uma copia do endereco, e o chamador nao ve nada. A
-segunda escreve na variavel do chamador.
+A diferença entre `div = a / b` e `*div = a / b` é tudo. A primeira muda o
+parâmetro local, que é uma cópia do endereço, e o chamador não vê nada. A
+segunda escreve na variável do chamador.
 
-E o que esta funcao **nao** faz: verificar se `b` e zero. `a / 0` em inteiros
-nao e infinito, e um sinal `SIGFPE` que mata o processo. O enunciado nao o pede
-e nenhum teste o faz — e num programa a serio, essa verificacao pertence a quem
+É o que esta função **não** faz: verificar se `b` é zero. `a / 0` em inteiros
+não é infinito, é um sinal `SIGFPE` que mata o processo. O enunciado não o pede
+e nenhum teste o faz — e num programa a sério, essa verificação pertence a quem
 chama ou aqui dentro.
 """
 [exercise.given]
@@ -76,7 +76,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "divisoes com sinais"
+name = "divisões com sinais"
 
 [[exercise]]
 id = "exame/014-ft_ultimate_div_mod"
@@ -93,10 +93,10 @@ Expected files   : ft_ultimate_div_mod.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que divida `*a` por `*b` e guarde o resultado em `*a` e o
+Escreve uma função que divida `*a` por `*b` e guarde o resultado em `*a` e o
 resto em `*b`.
 
-O prototipo e:
+O protótipo é:
 
     void	ft_ultimate_div_mod(int *a, int *b);
 """
@@ -115,23 +115,23 @@ void	ft_ultimate_div_mod(int *a, int *b)
 hints = [
   "Calcula os **dois** resultados antes de escrever qualquer um.",
   "Se escreveres `*a` primeiro, perdes o valor que o resto precisava.",
-  "Precisas de duas variaveis temporarias — ou de uma, com cuidado.",
+  "Precisas de duas variáveis temporárias — ou de uma, com cuidado.",
 ]
 explanation = """
-O exercicio e uma armadilha de ordem, e e a mesma de sempre: para
-trocar valores em C precisas de um terceiro sitio.
+O exercício é uma armadilha de ordem, e é a mesma de sempre: para
+trocar valores em C precisas de um terceiro sítio.
 
-Esta versao esta errada:
+Esta versão está errada:
 
     *a = *a / *b;
     *b = *a % *b;
 
-Depois da primeira linha, o `*a` ja e o quociente — e o resto e calculado a
-partir do valor errado. O compilador nao se queixa, e o resultado parece
-plausivel.
+Depois da primeira linha, o `*a` já é o quociente — e o resto é calculado a
+partir do valor errado. O compilador não se queixa, e o resultado parece
+plausível.
 
-Calcular tudo primeiro e escrever depois e a regra, e aplica-se a qualquer
-funcao que modifique varias coisas: enquanto se le, nao se escreve.
+Calcular tudo primeiro e escrever depois é a regra, e aplica-se a qualquer
+função que modifique várias coisas: enquanto se lê, não se escreve.
 """
 [exercise.given]
 "main.c" = """
@@ -164,7 +164,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "divisao no sitio"
+name = "divisão no sítio"
 
 [[exercise]]
 id = "exame/014-rotate_three"
@@ -181,10 +181,10 @@ Expected files   : rotate_three.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que rode tres valores: o de `a` passa para `b`, o de `b`
+Escreve uma função que rode três valores: o de `a` passa para `b`, o de `b`
 para `c`, e o de `c` para `a`.
 
-O prototipo e:
+O protótipo é:
 
     void	rotate_three(int *a, int *b, int *c);
 """
@@ -200,22 +200,22 @@ void	rotate_three(int *a, int *b, int *c)
 }
 """
 hints = [
-  "Guarda um dos tres antes de mexer em nada.",
-  "Depois desloca os outros na ordem que nao perde nada.",
-  "Uma variavel temporaria basta para rodar tres.",
+  "Guarda um dos três antes de mexer em nada.",
+  "Depois desloca os outros na ordem que não perde nada.",
+  "Uma variável temporária basta para rodar três.",
 ]
 explanation = """
-Com tres valores, uma temporaria basta — e com `n` tambem: guarda-se
-o ultimo, deslocam-se todos os outros, e poe-se o guardado no inicio. E
-exactamente o que o `push_swap` faz com a operacao `rra`.
+Com três valores, uma temporária basta — e com `n` também: guarda-se
+o último, deslocam-se todos os outros, e põe-se o guardado no início. É
+exatamente o que o `push_swap` faz com a operação `rra`.
 
-A ordem importa: comecar por `*a = *c` perderia o valor de `a` que o `b`
-precisava a seguir. A regra e deslocar **na direccao oposta** aquela em que os
+A ordem importa: começar por `*a = *c` perderia o valor de `a` que o `b`
+precisava a seguir. A regra é deslocar **na direção oposta** aquela em que os
 valores viajam.
 
-E e por isso que o `push_swap` guarda as rotacoes como operacoes e nao como
-copias: rodar uma pilha de mil elementos com este metodo e mil copias, enquanto
-numa lista ligada e mudar dois ponteiros.
+E é por isso que o `push_swap` guarda as rotações como operações e não como
+cópias: rodar uma pilha de mil elementos com este método é mil cópias, enquanto
+numa lista ligada é mudar dois ponteiros.
 """
 [exercise.given]
 "main.c" = """
@@ -242,7 +242,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "tres rotacoes voltam ao inicio"
+name = "três rotações voltam ao início"
 
 [[exercise]]
 id = "exame/014-sum_array"
@@ -259,12 +259,12 @@ Expected files   : sum_array.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva a soma dos `n` primeiros elementos de um array
+Escreve uma função que devolva a soma dos `n` primeiros elementos de um array
 de inteiros.
 
 Se `n` for menor ou igual a zero, ou se o array for `NULL`, devolve 0.
 
-O prototipo e:
+O protótipo é:
 
     int	sum_array(int *tab, int n);
 """
@@ -287,22 +287,22 @@ int	sum_array(int *tab, int n)
 }
 """
 hints = [
-  "O array nao sabe o seu tamanho: o `n` e obrigatorio.",
+  "O array não sabe o seu tamanho: o `n` é obrigatório.",
   "Verifica o `NULL` antes de ler qualquer coisa.",
-  "`tab[i]` e `*(tab + i)` sao a mesma coisa.",
+  "`tab[i]` e `*(tab + i)` são a mesma coisa.",
 ]
 explanation = """
-Um array em C **nao sabe quantos elementos tem**. O que a funcao
-recebe e um endereco, e e por isso que o `n` tem de vir sempre a seguir. E a
-diferenca mais importante em relacao a qualquer linguagem moderna, e a causa de
-metade dos problemas de memoria em C.
+Um array em C **não sabe quantos elementos tem**. O que a função
+recebe é um endereço, e é por isso que o `n` tem de vir sempre a seguir. É a
+diferença mais importante em relação a qualquer linguagem moderna, e a causa de
+metade dos problemas de memória em C.
 
-O `if (!tab)` nao e paranoia: desreferenciar `NULL` e um segfault imediato, e e
-o unico erro de ponteiro que e sempre visivel. Os outros — um ponteiro para
-memoria libertada, um indice fora do array — falham em silencio.
+O `if (!tab)` não é paranoia: desreferenciar `NULL` é um segfault imediato, e é
+o único erro de ponteiro que é sempre visível. Os outros — um ponteiro para
+memória libertada, um índice fora do array — falham em silêncio.
 
-E `tab[i]` e literalmente acucar para `*(tab + i)`. O compilador traduz um no
-outro, e e por isso que `i[tab]` tambem compila: a soma e comutativa.
+E `tab[i]` é literalmente açúcar para `*(tab + i)`. O compilador traduz um no
+outro, e é por isso que `i[tab]` também compila: a soma é comutativa.
 """
 [exercise.given]
 "main.c" = """
@@ -345,11 +345,11 @@ Expected files   : max_in_array.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva o maior elemento de um array de inteiros.
+Escreve uma função que devolva o maior elemento de um array de inteiros.
 
 Se `tab` for `NULL`, ou `n` for menor ou igual a zero, devolve 0.
 
-O prototipo e:
+O protótipo é:
 
     int	max_in_array(int *tab, int n);
 """
@@ -373,23 +373,23 @@ int	max_in_array(int *tab, int n)
 }
 """
 hints = [
-  "Comeca com o **primeiro elemento**, nao com zero.",
-  "Comecar com zero daria 0 para um array todo negativo.",
-  "O ciclo comeca no indice 1.",
+  "Começa com o **primeiro elemento**, não com zero.",
+  "Começar com zero daria 0 para um array todo negativo.",
+  "O ciclo começa no índice 1.",
 ]
 explanation = """
-Comecar com `tab[0]` em vez de com zero e a unica coisa que este
-exercicio ensina — e e um erro que se ve em codigo de producao.
+Começar com `tab[0]` em vez de com zero é a única coisa que este
+exercício ensina — e é um erro que se vê em código de produção.
 
-Com `maior = 0`, um array de `{-5, -3, -10}` devolveria 0, que **nao esta no
-array**. O resultado parece razoavel e esta errado, e e exactamente por isso que
-e perigoso.
+Com `maior = 0`, um array de `{-5, -3, -10}` devolveria 0, que **não está no
+array**. O resultado parece razoável e está errado, e é exatamente por isso que
+é perigoso.
 
-A alternativa correcta seria `maior = INT_MIN`, do `limits.h`. Comecar pelo
-primeiro elemento e melhor: nao precisa de include nenhum, e funciona para
-qualquer tipo — o mesmo codigo com `float` ou com uma estrutura nao muda.
+A alternativa correta seria `maior = INT_MIN`, do `limits.h`. Começar pelo
+primeiro elemento é melhor: não precisa de include nenhum, e funciona para
+qualquer tipo — o mesmo código com `float` ou com uma estrutura não muda.
 
-E o preco e a guarda do array vazio: sem elementos nao ha maior, e o enunciado
+E o preço é a guarda do array vazio: sem elementos não há maior, e o enunciado
 tem de dizer o que fazer.
 """
 [exercise.given]
@@ -437,12 +437,12 @@ Expected files   : min_and_max.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que encontre o menor e o maior elemento de um array numa so
+Escreve uma função que encontre o menor e o maior elemento de um array numa só
 passagem, e os ponha em `*min` e `*max`.
 
-Se `tab` for `NULL`, ou `n` for menor ou igual a zero, poe 0 nos dois.
+Se `tab` for `NULL`, ou `n` for menor ou igual a zero, põe 0 nos dois.
 
-O prototipo e:
+O protótipo é:
 
     void	min_and_max(int *tab, int n, int *min, int *max);
 """
@@ -471,23 +471,23 @@ void	min_and_max(int *tab, int n, int *min, int *max)
 }
 """
 hints = [
-  "Uma passagem so: os dois testes dentro do mesmo ciclo.",
-  "Os dois comecam no primeiro elemento.",
+  "Uma passagem só: os dois testes dentro do mesmo ciclo.",
+  "Os dois começam no primeiro elemento.",
   "O caso vazio tem de escrever nos dois ponteiros antes de sair.",
 ]
 explanation = """
-Juntar as duas buscas num ciclo e o ponto: duas funcoes separadas
-leem o array duas vezes, e para um array grande isso e o dobro das falhas de
+Juntar as duas buscas num ciclo é o ponto: duas funções separadas
+leem o array duas vezes, e para um array grande isso é o dobro das falhas de
 cache.
 
-O `return ;` sem valor numa funcao `void` e legitimo e e a forma de sair cedo. E
-repara que o caso vazio **tem** de escrever nos ponteiros: deixar as variaveis
-do chamador como estavam seria deixa-las com lixo, e quem chama nao tem como
+O `return ;` sem valor numa função `void` é legítimo e é a forma de sair cedo. E
+repara que o caso vazio **tem** de escrever nos ponteiros: deixar as variáveis
+do chamador como estavam seria deixá-las com lixo, e quem chama não tem como
 saber.
 
-Uma optimizacao conhecida compara os elementos **dois a dois** antes de os
-comparar com o minimo e o maximo: faz 3n/2 comparacoes em vez de 2n. E o tipo de
-coisa que importa num algoritmo de ordenacao e nao num exame.
+Uma otimização conhecida compara os elementos **dois a dois** antes de os
+comparar com o mínimo e o máximo: faz 3n/2 comparações em vez de 2n. É o tipo de
+coisa que importa num algoritmo de ordenação e não num exame.
 """
 [exercise.given]
 "main.c" = """
@@ -518,7 +518,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "minimo e maximo numa passagem"
+name = "mínimo e máximo numa passagem"
 
 [[exercise]]
 id = "exame/014-reverse_array"
@@ -535,10 +535,10 @@ Expected files   : reverse_array.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que inverta a ordem dos `n` elementos de um array, no
-proprio array.
+Escreve uma função que inverta a ordem dos `n` elementos de um array, no
+próprio array.
 
-O prototipo e:
+O protótipo é:
 
     void	reverse_array(int *tab, int n);
 """
@@ -564,20 +564,20 @@ void	reverse_array(int *tab, int n)
 }
 """
 hints = [
-  "Dois indices que caminham um para o outro, trocando os valores.",
+  "Dois índices que caminham um para o outro, trocando os valores.",
   "Param quando se cruzam: `esquerda < direita`.",
-  "Precisas de uma temporaria para a troca.",
+  "Precisas de uma temporária para a troca.",
 ]
 explanation = """
-A mesma tecnica do palindromo, agora a escrever em vez de a
-comparar — e metade do numero de passos que um array tem elementos.
+A mesma técnica do palíndromo, agora a escrever em vez de a
+comparar — é metade do número de passos que um array tem elementos.
 
-A condicao `esquerda < direita` e importante: com `<=`, o elemento do meio de um
-array impar trocaria consigo proprio (inofensivo, mas inutil) e, pior, os
-indices continuariam a cruzar-se e a desfazer o trabalho ja feito. Experimentar
-isso num papel com quatro elementos e a forma mais rapida de o ver.
+A condição `esquerda < direita` é importante: com `<=`, o elemento do meio de um
+array ímpar trocaria consigo próprio (inofensivo, mas inútil) e, pior, os
+índices continuariam a cruzar-se e a desfazer o trabalho já feito. Experimentar
+isso num papel com quatro elementos é a forma mais rápida de o ver.
 
-E a guarda `n <= 1`: um array de um elemento ja esta invertido, e um de zero nao
+E a guarda `n <= 1`: um array de um elemento já está invertido, e um de zero não
 tem o que inverter. Sem ela, `direita = -1` e a primeira troca escreve
 `tab[-1]`.
 """
@@ -621,7 +621,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "inverter no sitio"
+name = "inverter no sítio"
 
 [[exercise]]
 id = "exame/014-strlen_ptr"
@@ -638,12 +638,12 @@ Expected files   : strlen_ptr.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva o comprimento de uma string **sem usar nenhum
-indice**: so aritmetica de ponteiros.
+Escreve uma função que devolva o comprimento de uma string **sem usar nenhum
+índice**: só aritmética de ponteiros.
 
 Se a string for `NULL`, devolve 0.
 
-O prototipo e:
+O protótipo é:
 
     int	strlen_ptr(char *s);
 """
@@ -661,25 +661,25 @@ int	strlen_ptr(char *s)
 }
 """
 hints = [
-  "Guarda o inicio, anda com o ponteiro ate ao `'\\0'`.",
-  "A **diferenca entre dois ponteiros** e o numero de elementos entre eles.",
-  "`*s` e o caractere; `s++` avanca um byte.",
+  "Guarda o início, anda com o ponteiro até ao `'\\0'`.",
+  "A **diferença entre dois ponteiros** é o número de elementos entre eles.",
+  "`*s` é o caractere; `s++` avança um byte.",
 ]
 explanation = """
-A subtraccao de ponteiros e a operacao que da sentido a aritmetica
-de ponteiros: `s - inicio` nao e uma diferenca de bytes, e uma diferenca de
+A subtração de ponteiros é a operação que dá sentido à aritmética
+de ponteiros: `s - inicio` não é uma diferença de bytes, é uma diferença de
 **elementos**.
 
-Com `char` sao a mesma coisa (um `char` e um byte). Com `int *`, subtrair dois
-ponteiros que distam 40 bytes da 10 — e e isso que torna `tab + i` correcto sem
-multiplicacoes a mao.
+Com `char` são a mesma coisa (um `char` é um byte). Com `int *`, subtrair dois
+ponteiros que distam 40 bytes dá 10 — e é isso que torna `tab + i` correto sem
+multiplicações à mão.
 
-O tipo do resultado e `ptrdiff_t`, do `stddef.h`. Converter para `int` e seguro
+O tipo do resultado é `ptrdiff_t`, do `stddef.h`. Converter para `int` é seguro
 para strings e seria uma mentira para um ficheiro de 3 GB.
 
-E so e valido subtrair ponteiros que apontem para o **mesmo** array. Subtrair
-dois ponteiros de alocacoes diferentes e comportamento indefinido, mesmo que o
-resultado pareca plausivel.
+E só é válido subtrair ponteiros que apontem para o **mesmo** array. Subtrair
+dois ponteiros de alocações diferentes é comportamento indefinido, mesmo que o
+resultado pareça plausível.
 """
 [exercise.given]
 "main.c" = """
@@ -698,7 +698,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "comprimentos sem indices"
+name = "comprimentos sem índices"
 
 [[exercise]]
 id = "exame/014-count_in_array"
@@ -715,12 +715,12 @@ Expected files   : count_in_array.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que conte quantas vezes um valor aparece nos `n` primeiros
+Escreve uma função que conte quantas vezes um valor aparece nos `n` primeiros
 elementos de um array.
 
 Se `tab` for `NULL`, ou `n` for menor ou igual a zero, devolve 0.
 
-O prototipo e:
+O protótipo é:
 
     int	count_in_array(int *tab, int n, int valor);
 """
@@ -745,21 +745,21 @@ int	count_in_array(int *tab, int n, int valor)
 """
 hints = [
   "Um contador e um `if` dentro do ciclo.",
-  "Percorre o array todo: nao se pode sair mais cedo.",
+  "Percorre o array todo: não se pode sair mais cedo.",
   "O valor zero conta como qualquer outro.",
 ]
 explanation = """
-Ao contrario das buscas anteriores, esta **nao** pode sair cedo:
+Ao contrário das buscas anteriores, esta **não** pode sair cedo:
 contar exige ver tudo.
 
-E a diferenca entre os dois padroes. «Existe?» para na primeira ocorrencia;
-«quantos?» percorre sempre. Confundir os dois da um `return` a mais que faz a
-funcao devolver 1 em vez do total — e e um bug que passa em qualquer teste que
-so tenha uma ocorrencia.
+É a diferença entre os dois padrões. «Existe?» para na primeira ocorrência;
+«quantos?» percorre sempre. Confundir os dois dá um `return` a mais que faz a
+função devolver 1 em vez do total — e é um bug que passa em qualquer teste que
+só tenha uma ocorrência.
 
-O detalhe do zero: num array de inteiros, o valor 0 e um valor como outro
-qualquer. E diferente das strings, onde o zero e o fim — e a razao pela qual as
-funcoes de memoria (`memchr`, `memcmp`) existem a parte das de string.
+O detalhe do zero: num array de inteiros, o valor 0 é um valor como outro
+qualquer. É diferente das strings, onde o zero é o fim — é a razão pela qual as
+funções de memória (`memchr`, `memcmp`) existem à parte das de string.
 """
 [exercise.given]
 "main.c" = """
@@ -804,12 +804,12 @@ Expected files   : array_is_sorted.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva 1 se o array estiver ordenado por ordem
-crescente (valores iguais seguidos contam como ordenado), e 0 se nao estiver.
+Escreve uma função que devolva 1 se o array estiver ordenado por ordem
+crescente (valores iguais seguidos contam como ordenado), e 0 se não estiver.
 
-Um array com zero ou um elemento esta ordenado. Se `tab` for `NULL`, devolve 1.
+Um array com zero ou um elemento está ordenado. Se `tab` for `NULL`, devolve 1.
 
-O prototipo e:
+O protótipo é:
 
     int	array_is_sorted(int *tab, int n);
 """
@@ -832,21 +832,21 @@ int	array_is_sorted(int *tab, int n)
 """
 hints = [
   "Compara cada elemento com o **anterior**.",
-  "Comeca o indice em 1, senao `tab[-1]`.",
-  "«Iguais contam como ordenado» significa que o teste e `<` e nao `<=`.",
+  "Começa o índice em 1, senão `tab[-1]`.",
+  "«Iguais contam como ordenado» significa que o teste é `<` e não `<=`.",
 ]
 explanation = """
-Comparar pares consecutivos e o que torna isto `O(n)` — e a unica
+Comparar pares consecutivos é o que torna isto `O(n)` — é a única
 forma de o fazer com uma passagem.
 
-O teste `tab[i] < tab[i - 1]` (e nao `<=`) e o que deixa passar valores iguais.
-Trocar um pelo outro muda a pergunta: de «esta ordenado?» para «esta ordenado e
-sem repeticoes?», que e outra coisa.
+O teste `tab[i] < tab[i - 1]` (e não `<=`) é o que deixa passar valores iguais.
+Trocar um pelo outro muda a pergunta: de «está ordenado?» para «está ordenado e
+sem repetições?», que é outra coisa.
 
-E o indice comeca em 1 porque a comparacao olha para tras. Comecar em 0 leria
-`tab[-1]` — um byte antes do array, que nao e nosso e que **na maior parte das
-vezes contem algo legivel**. E o tipo de erro que nao da segfault e que o
-sanitizer de enderecos apanha de imediato.
+E o índice começa em 1 porque a comparação olha para trás. Começar em 0 leria
+`tab[-1]` — um byte antes do array, que não é nosso e que **na maior parte das
+vezes contém algo legível**. É o tipo de erro que não dá segfault e que o
+sanitizer de endereços apanha de imediato.
 """
 [exercise.given]
 "main.c" = """
@@ -879,7 +879,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "ordenado, nao ordenado e vazios"
+name = "ordenado, não ordenado e vazios"
 
 [[exercise]]
 id = "exame/014-shift_left"
@@ -896,10 +896,10 @@ Expected files   : shift_left.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que rode o array uma posicao para a esquerda: o primeiro
+Escreve uma função que rode o array uma posição para a esquerda: o primeiro
 elemento passa para o fim.
 
-O prototipo e:
+O protótipo é:
 
     void	shift_left(int *tab, int n);
 """
@@ -923,23 +923,23 @@ void	shift_left(int *tab, int n)
 """
 hints = [
   "Guarda o primeiro elemento antes de o esmagar.",
-  "Desloca todos os outros uma posicao para tras.",
-  "O ciclo para em `n - 1`: o ultimo e preenchido depois.",
+  "Desloca todos os outros uma posição para trás.",
+  "O ciclo para em `n - 1`: o último é preenchido depois.",
 ]
 explanation = """
-A operacao `ra` do `push_swap`, feita num array — e a razao pela
-qual o `push_swap` nao usa arrays.
+A operação `ra` do `push_swap`, feita num array — e a razão pela
+qual o `push_swap` não usa arrays.
 
-O ciclo faz `n - 1` copias. Numa pilha de 500 numeros, uma rotacao sao 499
-copias; o algoritmo faz milhares de rotacoes. Numa lista ligada circular, a
-mesma rotacao e mudar **um** ponteiro.
+O ciclo faz `n - 1` cópias. Numa pilha de 500 números, uma rotação são 499
+cópias; o algoritmo faz milhares de rotações. Numa lista ligada circular, a
+mesma rotação é mudar **um** ponteiro.
 
-Essa diferenca — `O(n)` contra `O(1)` para a mesma operacao — e a razao de a
-estrutura de dados ser a primeira decisao de um projeto e nao um detalhe de
-implementacao.
+Essa diferença — `O(n)` contra `O(1)` para a mesma operação — é a razão de a
+estrutura de dados ser a primeira decisão de um projeto e não um detalhe de
+implementação.
 
-O ciclo parar em `n - 1` e o detalhe tecnico: com `i < n`, a ultima iteracao
-leria `tab[n]`, que esta fora do array.
+O ciclo parar em `n - 1` é o detalhe técnico: com `i < n`, a última iteração
+leria `tab[n]`, que está fora do array.
 """
 [exercise.given]
 "main.c" = """
@@ -980,7 +980,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "rotacoes a esquerda"
+name = "rotações à esquerda"
 
 [[exercise]]
 id = "exame/014-print_argv"
@@ -1000,7 +1000,7 @@ Allowed functions: write
 Escreve um programa que imprima cada um dos seus argumentos numa linha, **sem**
 o nome do programa.
 
-Se nao houver argumentos, nao imprime nada.
+Se não houver argumentos, não imprime nada.
 
 Exemplo:
 
@@ -1038,23 +1038,23 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "O `av[0]` e o nome do programa: comeca o ciclo em 1.",
-  "O `av` e um array de ponteiros: `av[i]` e uma string.",
-  "O `write` recebe o endereco e o comprimento — e o comprimento tens de o contar.",
+  "O `av[0]` é o nome do programa: começa o ciclo em 1.",
+  "O `av` é um array de ponteiros: `av[i]` é uma string.",
+  "O `write` recebe o endereço e o comprimento — e o comprimento tens de o contar.",
 ]
 explanation = """
-O `char **av` e um array de ponteiros, e e a primeira vez que isso
-importa: `av[i]` e um `char *`, `av[i][j]` e um caractere.
+O `char **av` é um array de ponteiros, e é a primeira vez que isso
+importa: `av[i]` é um `char *`, `av[i][j]` é um caractere.
 
-Tres coisas que o sistema garante sobre o `argv`:
+Três coisas que o sistema garante sobre o `argv`:
 
-**`av[0]` e o nome do programa** — como foi invocado, nao o caminho real.
-**`av[ac]` e `NULL`** — o array acaba com um ponteiro nulo, o que permite
-percorre-lo sem o `ac`: `while (av[i])`.
-**Os argumentos sao strings terminadas** — por isso contar o comprimento
+**`av[0]` é o nome do programa** — como foi invocado, não o caminho real.
+**`av[ac]` é `NULL`** — o array acaba com um ponteiro nulo, o que permite
+percorrê-lo sem o `ac`: `while (av[i])`.
+**Os argumentos são strings terminadas** — por isso contar o comprimento
 funciona.
 
-E a razao pela qual o `execve` recebe o `argv` com o `NULL` no fim: e o unico
+É a razão pela qual o `execve` recebe o `argv` com o `NULL` no fim: é o único
 sinal de onde a lista acaba.
 """
 [[exercise.case]]
@@ -1086,7 +1086,7 @@ Allowed functions: write
 Escreve um programa que imprima os seus argumentos pela ordem inversa, um por
 linha, sem o nome do programa.
 
-Se nao houver argumentos, nao imprime nada.
+Se não houver argumentos, não imprime nada.
 
 Exemplo:
 
@@ -1124,22 +1124,22 @@ int	main(int ac, char **av)
 }
 """
 hints = [
-  "O ultimo argumento esta em `av[ac - 1]`.",
-  "Desce ate 1, nao ate 0.",
-  "Sem argumentos, `ac - 1` e 0 e o ciclo nao corre.",
+  "O último argumento está em `av[ac - 1]`.",
+  "Desce até 1, não até 0.",
+  "Sem argumentos, `ac - 1` é 0 e o ciclo não corre.",
 ]
 explanation = """
-O simetrico do anterior, e o detalhe e a condicao de parada: `>= 1`
-e nao `> 0`… que sao a mesma coisa, mas `>= 1` diz melhor a intencao («para no
+O simétrico do anterior, e o detalhe é a condição de paragem: `>= 1`
+e não `> 0`… que são a mesma coisa, mas `>= 1` diz melhor a intenção («para no
 primeiro argumento real»).
 
-O caso sem argumentos sai de graca: `ac` e 1, `i` comeca em 0, e `0 >= 1` e
+O caso sem argumentos sai de graça: `ac` é 1, `i` começa em 0, e `0 >= 1` é
 falso.
 
-Aqui **nao** se pode usar o truque do `NULL` no fim: para andar ao contrario
-e preciso saber onde esta o fim, e isso vem do `ac`. E a diferenca pratica entre
+Aqui **não** se pode usar o truque do `NULL` no fim: para andar ao contrário
+é preciso saber onde está o fim, e isso vem do `ac`. É a diferença prática entre
 um array com contador e um array terminado por sentinela — um deixa-se percorrer
-nos dois sentidos, o outro so num.
+nos dois sentidos, o outro só num.
 """
 [[exercise.case]]
 args = ["um", "dois", "tres"]
@@ -1168,9 +1168,9 @@ Allowed functions: write
 --------------------------------------------------------------------------------
 
 Escreve um programa que imprima quantos argumentos recebeu (sem contar o nome
-do programa), seguido de uma mudanca de linha.
+do programa), seguido de uma mudança de linha.
 
-**Nao podes usar o `argc`**: descobre o numero percorrendo o `argv` ate ao
+**Não podes usar o `argc`**: descobre o número percorrendo o `argv` até ao
 ponteiro nulo.
 
 Exemplo:
@@ -1208,20 +1208,20 @@ int	main(int ac, char **av)
 hints = [
   "O `argv` acaba com um ponteiro **nulo**: `while (av[i])`.",
   "O resultado inclui o nome do programa: subtrai 1.",
-  "O `(void)ac;` evita o aviso de parametro nao usado — e o `-Werror` transforma-o em erro.",
+  "O `(void)ac;` evita o aviso de parâmetro não usado — e o `-Werror` transforma-o em erro.",
 ]
 explanation = """
-O `argv[argc]` ser `NULL` e uma garantia da norma C e do POSIX, nao
-um detalhe do Linux. E o que permite percorrer o `argv` sem o `argc` — e e
-exactamente como o `execve` e o `main` de muitos programas antigos funcionam.
+O `argv[argc]` ser `NULL` é uma garantia da norma C e do POSIX, não
+um detalhe do Linux. É o que permite percorrer o `argv` sem o `argc` — e é
+exatamente como o `execve` e o `main` de muitos programas antigos funcionam.
 
-O `(void)ac;` e a forma canonica de dizer «sei que nao uso isto». Sem ele, o
+O `(void)ac;` é a forma canónica de dizer «sei que não uso isto». Sem ele, o
 `-Wextra` avisa «unused parameter» e o `-Werror` transforma o aviso num erro: o
-projeto nao compila. E uma das razoes pela qual se ve `(void)` espalhado por
-codigo de 42.
+projeto não compila. É uma das razões pelas quais se vê `(void)` espalhado por
+código de 42.
 
-E o `i - 1` e porque o ciclo conta o `av[0]`. O enunciado pede os argumentos
-«reais», e o nome do programa nao e um deles.
+E o `i - 1` é porque o ciclo conta o `av[0]`. O enunciado pede os argumentos
+«reais», e o nome do programa não é um deles.
 """
 [[exercise.case]]
 args = ["um", "dois"]
@@ -1250,8 +1250,8 @@ Expected files   : total_chars.c
 Allowed functions: write
 --------------------------------------------------------------------------------
 
-Escreve um programa que imprima o numero total de caracteres de todos os seus
-argumentos somados (sem contar o nome do programa), seguido de uma mudanca de
+Escreve um programa que imprima o número total de caracteres de todos os seus
+argumentos somados (sem contar o nome do programa), seguido de uma mudança de
 linha.
 
 Exemplo:
@@ -1298,20 +1298,20 @@ int	main(int ac, char **av)
 """
 hints = [
   "Dois ciclos: um pelos argumentos, outro pelos caracteres de cada um.",
-  "`av[i][j]` e o caractere `j` do argumento `i`.",
+  "`av[i][j]` é o caractere `j` do argumento `i`.",
   "O contador do ciclo interior tem de ser reiniciado a cada argumento.",
 ]
 explanation = """
-A notacao `av[i][j]` e o que torna o `char **` concreto: a primeira
-chave escolhe a string, a segunda escolhe o byte.
+A notação `av[i][j]` é o que torna o `char **` concreto: o primeiro
+índice escolhe a string, o segundo escolhe o byte.
 
-Ver isto desenhado e o que destranca o resto do curso. O `av` e um bloco de
-ponteiros; cada ponteiro aponta para um bloco de bytes, em outro sitio da
-memoria, terminado por `'\\0'`. Nao e uma matriz contigua, sao `n` blocos
-independentes ligados por um array de enderecos.
+Ver isto desenhado é o que destranca o resto do curso. O `av` é um bloco de
+ponteiros; cada ponteiro aponta para um bloco de bytes, noutro sítio da
+memória, terminado por `'\\0'`. Não é uma matriz contígua, são `n` blocos
+independentes ligados por um array de endereços.
 
-E a razao pela qual o `ft_split` devolve `char **` e nao um `char *` grande: cada
-palavra e uma alocacao sua, e libertar o resultado precisa de um ciclo que
+É a razão pela qual o `ft_split` devolve `char **` e não um `char *` grande: cada
+palavra é uma alocação sua, e libertar o resultado precisa de um ciclo que
 liberta cada uma antes de libertar o array.
 """
 [[exercise.case]]
@@ -1344,10 +1344,10 @@ Expected files   : swap_pointers.c
 Allowed functions: None
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que troque dois ponteiros para `char` — nao o conteudo das
+Escreve uma função que troque dois ponteiros para `char` — não o conteúdo das
 strings, os **ponteiros**.
 
-O prototipo e:
+O protótipo é:
 
     void	swap_pointers(char **a, char **b);
 """
@@ -1362,23 +1362,23 @@ void	swap_pointers(char **a, char **b)
 }
 """
 hints = [
-  "O que recebes sao enderecos **de ponteiros**.",
-  "O `*a` e um `char *`: a temporaria tambem tem de ser um `char *`.",
-  "Nenhuma string e copiada: so os enderecos se trocam.",
+  "O que recebes são endereços **de ponteiros**.",
+  "O `*a` é um `char *`: a temporária também tem de ser um `char *`.",
+  "Nenhuma string é copiada: só os endereços se trocam.",
 ]
 explanation = """
-A unica razao pela qual o `char **` existe: para uma funcao poder
+A única razão pela qual o `char **` existe: para uma função poder
 mudar **para onde** um ponteiro aponta.
 
-Com `void swap(char *a, char *b)`, a funcao recebe copias dos enderecos e
-trocar as copias nao faz nada ao chamador. Com `char **`, recebe o endereco das
-variaveis-ponteiro e pode escrever nelas.
+Com `void swap(char *a, char *b)`, a função recebe cópias dos endereços e
+trocar as cópias não faz nada ao chamador. Com `char **`, recebe o endereço das
+variáveis-ponteiro e pode escrever nelas.
 
-E a mesma razao de o `ft_lstadd_front` receber `t_list **lst`: ele muda a cabeca
-da lista, e a cabeca e uma variavel do chamador.
+É a mesma razão de o `ft_lstadd_front` receber `t_list **lst`: ele muda a cabeça
+da lista, e a cabeça é uma variável do chamador.
 
-Nada de memoria e copiado aqui — as strings ficam onde estao. Trocar dois
-ponteiros e trocar dois numeros de 8 bytes, e e por isso que uma ordenacao de
+Nada de memória é copiado aqui — as strings ficam onde estão. Trocar dois
+ponteiros é trocar dois números de 8 bytes, e é por isso que uma ordenação de
 strings ordena os ponteiros e nunca o texto.
 """
 [exercise.given]
@@ -1401,4 +1401,4 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "trocar enderecos, nao conteudos"
+name = "trocar endereços, não conteúdos"

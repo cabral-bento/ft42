@@ -3,7 +3,7 @@
 ## O problema
 
 O make trata os alvos como ficheiros. Se existir um ficheiro chamado `clean` e o
-alvo `clean` não tiver dependências, o make conclui que está actualizado:
+alvo `clean` não tiver dependências, o make conclui que está atualizado:
 
     $ make clean
     make: 'clean' is up to date.
@@ -34,7 +34,7 @@ causa relink de propósito.
 
 ## O relink que vem daqui
 
-Um alvo phony **nunca está actualizado**. Logo, se um ficheiro depender de um
+Um alvo phony **nunca está atualizado**. Logo, se um ficheiro depender de um
 alvo phony, esse ficheiro também é sempre refeito:
 
     $(NAME): $(OBJS) all        ← nunca faças isto

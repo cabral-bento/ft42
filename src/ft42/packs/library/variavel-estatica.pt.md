@@ -37,7 +37,7 @@ mexe, e ela não desaparece quando a função acaba.
 
 **Começa a zeros, garantido.** Uma local começa com o que estava na stack; uma
 `static` sem inicializador começa a zero (ou a `NULL`, para ponteiros). Está na
-norma, e é por isso que `static int n;` sem `= 0` está correcto.
+norma, e é por isso que `static int n;` sem `= 0` está correto.
 
 **O inicializador tem de ser constante.** `static int n = 5;` compila;
 `static int n = f();` não. É inicializada antes de o programa arrancar, quando

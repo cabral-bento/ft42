@@ -56,7 +56,7 @@ para a causa.
     # include <stddef.h>
     #endif
 
-A Norma da 42 exige que as directivas dentro de um bloco condicional sejam
+A Norma da 42 exige que as diretivas dentro de um bloco condicional sejam
 indentadas com um espaço depois do `#`. O `#ifndef` e o `#endif` ficam na coluna
 zero.
 
@@ -74,7 +74,7 @@ vezes e dá `multiple definition of`.
 ## O header como dependência do Makefile
 
 O make não lê o teu código: não sabe dos `#include`. Se não declarares o header
-nas dependências, mudas uma assinatura e ficas com objectos compilados contra a
+nas dependências, mudas uma assinatura e ficas com objetos compilados contra a
 versão antiga.
 
     %.o: %.c libft.h

@@ -56,12 +56,14 @@ import shlex
 import shutil
 import time
 from contextlib import suppress
+from dataclasses import replace
 from pathlib import Path
 
 from . import correcao, respostas, trabalho
 from .core import ranks, repositorio
 from .core.gravar import grava, le
 from .core.idioma import L
+from .core.shellex import Guidance
 from .core.trilhos import e_para_consertar, em_ficheiro
 from .core.varios import SaiDaPasta, pedidos
 from .prova import Prova, em_curso
@@ -772,9 +774,14 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
     if entrega is None:
         return None
     de_fora = correcao.nao_pedidos(entrega.de_fora)
-    visto, gravado, igual = correcao.corrige(
-        ctx, exercicio, entrega.resposta, time.monotonic() - inicio,
-        no_exame=not ajuda)
+    try:
+        visto, gravado, igual = correcao.corrige(
+            ctx, exercicio, entrega.resposta, time.monotonic() - inicio,
+            no_exame=not ajuda)
+    except OSError as erro:
+        ctx.canvas().text(ctx.palette.amber(
+            correcao.nao_corrigi(erro))).show(clear=False)
+        return None
     passou = visto.resolvido
     canvas = ctx.canvas()
     if correcao.por_avaliar(visto):
@@ -813,10 +820,8 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
         guia = correcao.orienta(ctx, exercicio) if ajuda and not fechada else None
         if fechada:
             canvas.blank().text(sem_pistas(fechada), indent="  ")
-        if guia and guia.hint:
-            correcao.viu_a_pista(ctx, exercicio, guia)
-            canvas.blank().text(L("**pista:** ", "**hint:** ",
-                                  "**indice :** ") + guia.hint, indent="  ")
+        if guia:
+            _ajuda(ctx, canvas, exercicio, guia)
         canvas.blank().text(correcao.nao_mudou(exercicio) if igual else L(
             "Corrige os ficheiros e corrige outra vez.",
             "Fix the files and grade them again.",
@@ -832,6 +837,22 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
     canvas.blank()
     canvas.show(clear=False)
     return passou
+
+
+def _ajuda(ctx, canvas, exercicio, guia: Guidance) -> None:
+    """The hint, under what failed; and, once the solution can be seen, where.
+    The last hint stays then: `guia` only has the ones not shown yet."""
+    if not guia.hint and exercicio.hints:
+        guia = replace(guia, hint=exercicio.hints[-1])
+    if guia.hint:
+        correcao.viu_a_pista(ctx, exercicio, guia)
+        canvas.blank().text(L("**pista:** ", "**hint:** ",
+                              "**indice :** ") + guia.hint, indent="  ")
+    if guia.reveals_solution:
+        abre, tecla = f"`ft42 shell {exercicio.id}`", keys.LETRAS[keys.Act.HINT]
+        canvas.blank().text(correcao.ja_podes_ver(L(
+            f"{abre}, e a tecla **{tecla}**", f"{abre}, and the **{tecla}** key",
+            f"{abre}, et la touche **{tecla}**")), indent="  ")
 
 
 def nao_conta(salta: str) -> str:

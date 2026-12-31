@@ -27,9 +27,9 @@ O make procura um ficheiro chamado `prog`, nunca o encontra, e refaz a cada
 execução. Chama-se *relink*.
 
 **Correr `make` duas vezes seguidas não deve fazer nada.** É o teste mais simples
-de um Makefile correcto, e é motivo de reprovação na defesa quando falha.
+de um Makefile correto, e é motivo de reprovação na defesa quando falha.
 
-## Sem dependências, o alvo nunca actualiza
+## Sem dependências, o alvo nunca atualiza
 
     programa:
     →   cc main.c -o programa
@@ -68,7 +68,7 @@ O `dados.txt` é construído primeiro, mesmo aparecendo depois no ficheiro.
 
     make: *** No rule to make target 'falta.c', needed by 'programa'.  Stop.
 
-O make pára com erro, o que é o comportamento certo: melhor falhar do que
+O make para com erro, o que é o comportamento certo: melhor falhar do que
 construir sobre algo incompleto.
 
 A mensagem é das mais úteis do make, porque diz as duas coisas — o que falta e

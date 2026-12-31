@@ -352,7 +352,7 @@ statement = '''
 The folder has `main.c`.
 
 **Write a normal Makefile** — and the steps run `make`, then
-`make -q all && echo actualizado`, then `touch main.c` and the same question
+`make -q all && echo atualizado`, then `touch main.c` and the same question
 again (which fails).
 
 `-q` does nothing: it answers through the exit code.

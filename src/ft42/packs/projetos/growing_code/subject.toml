@@ -17,11 +17,11 @@ docstrings = false
 anotacoes = true
 
 notes = """
-**Só a função.** Cada ficheiro tem apenas a função pedida, com o nome exacto
+**Só a função.** Cada ficheiro tem apenas a função pedida, com o nome exato
 — sem `main`, sem chamadas soltas. A avaliação importa o ficheiro e chama-a.
 
 **Anotações.** Opcionais do ex0 ao ex6, obrigatórias no ex7, com a assinatura
-exacta do subject: `def ft_seed_inventory(seed_type: str, quantity: int,
+exata do subject: `def ft_seed_inventory(seed_type: str, quantity: int,
 unit: str) -> None:`.
 
 **flake8.** O código tem de passar sem avisos.

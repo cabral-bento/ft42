@@ -24,7 +24,7 @@ Ao contrário da shell, os espaços em volta do `=` são permitidos e habituais.
 | `LDFLAGS` | onde procurar bibliotecas (`-L`) |
 | `LDLIBS` | que bibliotecas usar (`-lm`) |
 | `SRCS` | os ficheiros de origem |
-| `OBJS` | os objectos |
+| `OBJS` | os objetos |
 
 Vale a pena usá-los: ferramentas e pessoas esperam encontrá-los.
 
@@ -35,7 +35,7 @@ Vale a pena usá-los: ferramentas e pessoas esperam encontrá-los.
 | `=` | atribui, expandindo **tarde** (quando é usada) |
 | `:=` | atribui, expandindo **logo** |
 | `?=` | atribui só se ainda não tiver valor |
-| `+=` | acrescenta ao valor actual |
+| `+=` | acrescenta ao valor atual |
 
 A diferença entre `=` e `:=` morde quando uma variável se refere a outra:
 
@@ -110,4 +110,4 @@ o que entra na compilação**: um rascunho `teste.c` esquecido entra no build, e
 ficheiro que falta desaparece sem dar erro.
 
 Para a 42, lista as fontes à mão. Dá-te uma lista explícita do que o projeto
-contém, que é exactamente o que queres na defesa.
+contém, que é exatamente o que queres na defesa.

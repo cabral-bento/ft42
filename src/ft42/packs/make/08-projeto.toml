@@ -85,7 +85,7 @@ A pasta tem `ft_strlen.c` (obrigatório) e `ft_lstnew.c` (bónus), com
 `libft.h`.
 
 **Escreve o Makefile com um alvo `bonus` que construa a biblioteca com as
-fontes obrigatórias *e* as de bónus**, e em que o `clean` apaga os objectos dos
+fontes obrigatórias *e* as de bónus**, e em que o `clean` apaga os objetos dos
 dois.
 
 Os passos correm `make`, `make bonus`, `make clean` e `make fclean`.
@@ -121,8 +121,8 @@ re: fclean all
 
 .PHONY: all bonus clean fclean re"""
 hints = [
-  "Duas listas: `SRCS` e `BONUS_SRCS`, e duas de objectos derivadas.",
-  "O `clean` apaga os objectos das duas, senão deixa lixo no repositório.",
+  "Duas listas: `SRCS` e `BONUS_SRCS`, e duas de objetos derivadas.",
+  "O `clean` apaga os objetos das duas, senão deixa lixo no repositório.",
 ]
 explanation = """
 O bónus da libft são as funções de lista, e a regra é que a
@@ -134,7 +134,7 @@ repositório fica limpo, e esse é o erro que mais vezes reprova um projeto que
 compila bem.
 
 E repara que o `bonus` reconstrói o arquivo com as duas listas: `ar rcs` com
-`$(OBJS) $(BONUS_OBJS)`. Um `bonus` que só acrescente os objectos do bónus a um
+`$(OBJS) $(BONUS_OBJS)`. Um `bonus` que só acrescente os objetos do bónus a um
 arquivo já feito também funciona — mas falha se o arquivo não existir ainda.
 """
 [[exercise.case]]
@@ -152,7 +152,7 @@ requires = ["make-projeto"]
 statement = """
 A pasta tem `ft_printf.c` e `ft_putchar.c`, com `ft_printf.h`.
 
-**Escreve o Makefile que constrói `libftprintf.a`** — o nome exacto que o
+**Escreve o Makefile que constrói `libftprintf.a`** — o nome exato que o
 subject pede — com as cinco regras e `.PHONY`.
 
 Os passos correm `make`, `make` e `make fclean`.
@@ -186,13 +186,13 @@ re: fclean all
 
 .PHONY: all clean fclean re"""
 hints = [
-  "O nome é `libftprintf.a` — exactamente como o subject diz.",
+  "O nome é `libftprintf.a` — exatamente como o subject diz.",
   "O resto é igual ao Makefile da libft.",
 ]
 explanation = """
 O nome do produto é parte do contrato. `libftprintf.a` e não
 `libft_printf.a` nem `printf.a`: a moulinette procura o ficheiro com o nome
-exacto, e um nome errado é zero mesmo com o código perfeito.
+exato, e um nome errado é zero mesmo com o código perfeito.
 
 É a razão pela qual o `ft42` tem um `subject.toml` por projeto, com o campo
 `produces`: a primeira coisa que ele verifica é se o ficheiro certo apareceu.
@@ -247,7 +247,7 @@ re: fclean all
 .PHONY: all clean fclean re"""
 hints = [
   "O `-D NOME=valor` define uma macro na linha de compilação.",
-  "Vai no `CFLAGS`, porque é a compilação dos objectos que precisa dela.",
+  "Vai no `CFLAGS`, porque é a compilação dos objetos que precisa dela.",
 ]
 explanation = """
 O `get_next_line` é o único projeto do Common Core cujo código
@@ -321,7 +321,7 @@ avalia — e é a mesma razão de o `CC ?= cc` existir.
 
 Nota: trocar o valor **não** recompila nada, porque as datas não mudaram. O
 avaliador faz `make fclean` entre valores, e é por isso que o `fclean` tem de
-estar correcto para os testes serem honestos. O `ft42` faz exactamente isso.
+estar correto para os testes serem honestos. O `ft42` faz exatamente isso.
 """
 [[exercise.case]]
 setup = """printf '#ifndef GET_NEXT_LINE_H\\n# define GET_NEXT_LINE_H\\n# include <stdlib.h>\\n# include <unistd.h>\\n\\nchar\\t*get_next_line(int fd);\\n\\n#endif\\n' > get_next_line.h
@@ -380,7 +380,7 @@ re: fclean all
 .PHONY: all clean fclean re"""
 hints = [
   "A biblioteca é uma dependência: `$(NAME): $(OBJS) $(LIBFT)`.",
-  "E vai **depois** dos objectos na linha de ligação.",
+  "E vai **depois** dos objetos na linha de ligação.",
   "O `clean` e o `fclean` chamam os da subpasta.",
 ]
 explanation = """
@@ -471,11 +471,11 @@ re: fclean all
 .PHONY: all clean fclean re"""
 hints = [
   "O `all` depende dos dois binários.",
-  "Cada um tem a sua regra e o seu objecto, porque cada um tem um `main`.",
+  "Cada um tem a sua regra e o seu objeto, porque cada um tem um `main`.",
 ]
 explanation = """
 Dois `main` não podem ir no mesmo executável: cada binário liga só
-o seu objecto. É o que o `minitalk` e o `pipex` com bónus pedem.
+o seu objeto. É o que o `minitalk` e o `pipex` com bónus pedem.
 
 O que muda em relação a um projeto de um binário: o `all` tem duas
 dependências, o `fclean` apaga dois ficheiros, e há duas regras de ligação.
@@ -530,10 +530,10 @@ re: fclean all
 .PHONY: all clean fclean re"""
 hints = [
   "O `-lpthread` é uma flag de **ligação**, não de compilação.",
-  "E vai no fim da linha, depois dos objectos.",
+  "E vai no fim da linha, depois dos objetos.",
 ]
 explanation = """
-O `-lpthread` na compilação de um objecto não faz nada: as
+O `-lpthread` na compilação de um objeto não faz nada: as
 bibliotecas só contam na ligação. Pô-lo no `CFLAGS` funciona por acidente — o
 `CFLAGS` também aparece na linha de ligação — e esconde a distinção.
 
@@ -690,7 +690,7 @@ hints = [
 ]
 explanation = """
 A ordem entre duas bibliotecas importa pela mesma razão que a ordem
-entre objectos e bibliotecas: o linker lê da esquerda para a direita, e resolve
+entre objetos e bibliotecas: o linker lê da esquerda para a direita, e resolve
 os símbolos que faltam com o que vem **depois**.
 
 Se o `ft_printf` usa funções da `libft`, tem de aparecer **antes** dela:
@@ -812,7 +812,7 @@ C++, e usá-los faz as regras implícitas funcionarem.
 
 **`-std=c++98`.** Obrigatório nos módulos de C++ da 42, e é o que faz `auto`,
 `nullptr`, `for (auto x : v)` e os construtores de lista não compilarem. É
-deliberado: o objectivo é aprender o que a linguagem fazia antes de ter
+deliberado: o objetivo é aprender o que a linguagem fazia antes de ter
 açúcar.
 """
 [[exercise.case]]
@@ -877,7 +877,7 @@ re: fclean all
 .PHONY: all clean fclean re"""
 hints = [
   "Dois alvos com caminho: `ex00/ex00` e `ex01/ex01`.",
-  "Cada um compila e liga numa só chamada, directamente do `.cpp`.",
+  "Cada um compila e liga numa só chamada, diretamente do `.cpp`.",
 ]
 explanation = """
 Nos módulos de C++ da 42, cada exercício é uma pasta com o seu
@@ -885,10 +885,10 @@ Makefile — e um Makefile na raiz que chame os outros é prático para quem est
 trabalhar nos dois.
 
 Compilar e ligar numa chamada (`c++ main.cpp -o bin`) é legítimo quando há um
-ficheiro só: não há objectos para reutilizar, e a compilação separada não ganha
+ficheiro só: não há objetos para reutilizar, e a compilação separada não ganha
 nada.
 
-Com dois ou mais ficheiros por exercício, voltam os objectos — e aí o Makefile de
+Com dois ou mais ficheiros por exercício, voltam os objetos — e aí o Makefile de
 cada pasta é mais claro do que um na raiz a tentar servir todos.
 """
 [[exercise.case]]
@@ -916,7 +916,7 @@ statement = """
 A pasta tem `src/main.c`, `src/parse.c` e `inc/minishell.h`.
 
 **Escreve o Makefile do `minishell`** com as fontes listadas à mão (com o
-caminho), `-Iinc` na compilação, e os objectos ao lado das fontes.
+caminho), `-Iinc` na compilação, e os objetos ao lado das fontes.
 
 Os passos correm `make`, `make` e `make fclean`.
 """
@@ -951,12 +951,12 @@ hints = [
 ]
 explanation = """
 A estrutura `src/` + `inc/` é o que os subjects maiores pedem, e a
-forma mais simples é esta: objectos ao lado das fontes.
+forma mais simples é esta: objetos ao lado das fontes.
 
 O `$(SRCS:.c=.o)` mantém o caminho — `src/main.c` dá `src/main.o` — e a regra de
 padrão `%.o: %.c` funciona sem mudanças, porque o `%` casa `src/main`.
 
-A alternativa (objectos em `obj/`) é mais limpa e exige o `patsubst` com as duas
+A alternativa (objetos em `obj/`) é mais limpa e exige o `patsubst` com as duas
 pastas e o `mkdir -p`. É o exercício seguinte.
 
 E o `-Iinc` não é opcional: sem ele, um `#include "minishell.h"` num ficheiro
@@ -971,14 +971,14 @@ steps = ["make", "make", "make fclean"]
 
 [[exercise]]
 id = "make/164"
-title = "Objectos em obj/, num projeto a sério"
+title = "Objetos em obj/, num projeto a sério"
 level = 4
 teaches = ["make-projeto"]
 requires = ["make-projeto"]
 statement = """
 Com a mesma estrutura (`src/`, `inc/`):
 
-**Escreve o Makefile em que os objectos vão para `obj/`, espelhando a estrutura
+**Escreve o Makefile em que os objetos vão para `obj/`, espelhando a estrutura
 de `src/`**, e em que o `clean` apaga a pasta `obj` inteira.
 
 Os passos correm `make`, `make`, `touch inc/minishell.h && make`,
@@ -1013,7 +1013,7 @@ re: fclean all
 .PHONY: all clean fclean re"""
 hints = [
   "O `patsubst src/%.c,obj/%.o` troca a pasta e a extensão.",
-  "O `mkdir -p $(@D)` cria a pasta do objecto.",
+  "O `mkdir -p $(@D)` cria a pasta do objeto.",
   "O `clean` apaga a pasta toda com `rm -rf obj`.",
 ]
 explanation = """
@@ -1022,12 +1022,12 @@ vantagens concretas: a raiz e o `src/` ficam limpos, e o `clean` é um `rm -rf`
 de uma pasta em vez de uma lista de ficheiros.
 
 O `rm -rf obj` é seguro **aqui** porque o nome é fixo. Com uma variável
-(`rm -rf $(OBJDIR)`), um Makefile com a variável vazia apagaria a pasta actual —
+(`rm -rf $(OBJDIR)`), um Makefile com a variável vazia apagaria a pasta atual —
 é o mesmo perigo do `rm -rf "$PASTA/"` da shell, e a defesa é a mesma: nunca
 `rm -rf` com uma variável que possa estar vazia.
 
 E repara no header como dependência da regra de padrão: é o que faz o
-`touch inc/minishell.h` do terceiro passo recompilar os dois objectos.
+`touch inc/minishell.h` do terceiro passo recompilar os dois objetos.
 """
 [[exercise.case]]
 setup = """mkdir -p src inc
@@ -1051,7 +1051,7 @@ Este Makefile tem relink, porque o `all` **não** é `.PHONY` e tem uma receita:
     all:
     →   cc -Wall -Wextra -Werror main.c -o programa
 
-**Escreve a versão correcta**: o alvo é o `$(NAME)`, com o objecto como
+**Escreve a versão correta**: o alvo é o `$(NAME)`, com o objeto como
 dependência e `-o $@`, e o `all` é `.PHONY`.
 
 Os passos correm `make` três vezes: só a primeira faz algo.
@@ -1085,7 +1085,7 @@ re: fclean all
 .PHONY: all clean fclean re"""
 hints = [
   "Um alvo com receita e sem ficheiro com o mesmo nome corre **sempre**.",
-  "A correcção é ter o alvo real (`$(NAME)`) com dependências, e o `all` só a apontar para ele.",
+  "A correção é ter o alvo real (`$(NAME)`) com dependências, e o `all` só a apontar para ele.",
 ]
 explanation = """
 O erro tem duas metades e as duas são a mesma ideia: **um alvo deve
@@ -1095,7 +1095,7 @@ ser o ficheiro que produz**.
 ficheiro — por isso o make corre a receita a cada vez. E o compilador refaz tudo
 porque não lhe foi dito o que já está feito.
 
-A versão correcta diz a verdade: o `programa` é feito de `main.o`, que é feito de
+A versão correta diz a verdade: o `programa` é feito de `main.o`, que é feito de
 `main.c`. O make compara as datas e não faz nada quando nada mudou.
 
 É a primeira coisa que a moulinette testa — correr `make` duas vezes — e é o
@@ -1114,7 +1114,7 @@ requires = ["make-projeto"]
 statement = """
 A pasta tem `main.c` e uma subpasta `libft` com a sua biblioteca.
 
-**Escreve o Makefile em que o `clean` apaga os objectos dos dois lados e o
+**Escreve o Makefile em que o `clean` apaga os objetos dos dois lados e o
 `fclean` apaga também o binário e a biblioteca.**
 
 Os passos correm `make`, `make fclean` e um `find . -name '*.o'` — que não pode
@@ -1205,7 +1205,7 @@ statement = """
 A pasta tem `main.c`, que chama uma função da `libft`, e a subpasta
 `libft`.
 
-**Escreve o Makefile com a linha de ligação na ordem certa** — objectos
+**Escreve o Makefile com a linha de ligação na ordem certa** — objetos
 primeiro, biblioteca depois.
 
 (Ao contrário, o linker descarta a biblioteca e dá «undefined reference».)
@@ -1241,7 +1241,7 @@ fclean: clean
 .PHONY: all clean fclean"""
 hints = [
   "O linker lê a linha da esquerda para a direita.",
-  "Uma biblioteca antes dos objectos que a usam é descartada.",
+  "Uma biblioteca antes dos objetos que a usam é descartada.",
   "A ordem é `$(OBJS) $(LIBFT) -o $@`.",
 ]
 explanation = """
@@ -1253,7 +1253,7 @@ O erro é «undefined reference to ft_strlen», numa função que está mesmo de
 do `libft.a`. É o erro de ligação mais confuso que há, porque o ficheiro está
 lá e a mensagem diz que não.
 
-A regra: **objectos primeiro, bibliotecas depois, e entre bibliotecas a que usa
+A regra: **objetos primeiro, bibliotecas depois, e entre bibliotecas a que usa
 antes da usada.**
 
 É uma das regras que o `ft42` impõe no seu próprio pipeline, e está na lista de
@@ -1333,14 +1333,14 @@ hints = [
 explanation = """
 É o exercício que explica para que serve o `.PHONY`, e o caso não é
 académico: um ficheiro chamado `clean` (uma nota, um script, um ficheiro de
-teste) faz `make clean` não fazer nada — e a pessoa fica a olhar para objectos
+teste) faz `make clean` não fazer nada — e a pessoa fica a olhar para objetos
 que não desaparecem.
 
-O `.PHONY` declara que aquele nome é uma **acção**, não um ficheiro. Sem ele, o
+O `.PHONY` declara que aquele nome é uma **ação**, não um ficheiro. Sem ele, o
 make compara a data do alvo com as das dependências; com ele, corre sempre.
 
 A lista obrigatória num projeto da 42: `all`, `clean`, `fclean`, `re`, e `bonus`
-se existir. Todos são acções, nenhum é um ficheiro.
+se existir. Todos são ações, nenhum é um ficheiro.
 """
 [[exercise.case]]
 setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c && touch all clean"""
@@ -1403,7 +1403,7 @@ razão pela qual código de 42 raramente tem bugs triviais: a maior parte deles
 começa por um aviso ignorado.
 
 E é por isso que um Makefile com as flags só na **ligação** é um Makefile que
-mente: os avisos acontecem na compilação dos objectos, e sem as flags lá não
+mente: os avisos acontecem na compilação dos objetos, e sem as flags lá não
 aparece nenhum.
 """
 [[exercise.case]]
@@ -1478,8 +1478,8 @@ hints = [
 ]
 explanation = """
 O problema que isto resolve: depois de um `make`, a biblioteca
-existe e está «actualizada». Um `make bonus` que só dependa dos objectos
-reconstrói o arquivo — mas se o arquivo for considerado actualizado, pode nem
+existe e está «atualizada». Um `make bonus` que só dependa dos objetos
+reconstrói o arquivo — mas se o arquivo for considerado atualizado, pode nem
 chegar a correr a receita.
 
 Depender do `fclean` é a forma simples e honesta: apaga tudo e constrói com as
@@ -1490,7 +1490,7 @@ elegante é um ficheiro-marca (`.bonus`) que distinga as duas construções — 
 código, e um ficheiro escondido que o `fclean` também tem de apagar.
 
 Com o `-j`, atenção: `bonus: fclean $(OBJS)` pode correr o `fclean` **ao mesmo
-tempo** que as compilações, e apagar objectos a meio. Com paralelismo, isto
+tempo** que as compilações, e apagar objetos a meio. Com paralelismo, isto
 precisa de ordem explícita.
 """
 [[exercise.case]]
@@ -1719,8 +1719,8 @@ mundos, porque parece funcionar.
 a resposta do zero com as flags nas duas linhas.
 
 As duas variáveis por alvo e o `re` são o que torna isto seguro: trocar de modo
-sem reconstruir deixaria objectos normais ligados com o sanitizer, e o resultado
-é um binário que não detecta nada.
+sem reconstruir deixaria objetos normais ligados com o sanitizer, e o resultado
+é um binário que não deteta nada.
 """
 [[exercise.case]]
 setup = """printf 'int main(void)\\n{\\n\\treturn (0);\\n}\\n' > main.c"""
@@ -1846,7 +1846,7 @@ re: fclean all
 
 .PHONY: all bonus norm clean fclean re"""
 hints = [
-  "O `clean` apaga os objectos das duas listas.",
+  "O `clean` apaga os objetos das duas listas.",
   "O `bonus` depende do `fclean` para reconstruir com tudo.",
   "O `norm` percorre as fontes **e** os headers.",
 ]
@@ -1855,9 +1855,9 @@ explanation = """
 que a moulinette verifica:
 
 **As cinco regras** existem e fazem o que o nome diz.
-**Não há relink:** o `$(NAME)` depende dos objectos, e `make` duas vezes não faz
+**Não há relink:** o `$(NAME)` depende dos objetos, e `make` duas vezes não faz
 nada na segunda.
-**O `clean` limpa tudo**, incluindo os objectos do bónus.
+**O `clean` limpa tudo**, incluindo os objetos do bónus.
 **O header é dependência**, por isso mudar um protótipo recompila.
 **As flags estão na compilação**, onde os avisos aparecem.
 **O `.PHONY`** protege contra um ficheiro chamado `clean` na pasta.

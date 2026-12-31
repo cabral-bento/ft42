@@ -23,14 +23,14 @@ Expected files   : ft_calloc.c
 Allowed functions: malloc
 --------------------------------------------------------------------------------
 
-Reproduz o comportamento da funcao `calloc`.
+Reproduz o comportamento da função `calloc`.
 
-O prototipo e:
+O protótipo é:
 
     void	*ft_calloc(size_t count, size_t size);
 
-Aloca memoria para `count` elementos de `size` bytes **e poe tudo a zeros**.
-Devolve `NULL` se a alocacao falhar, ou se `count * size` nao couber num
+Aloca memória para `count` elementos de `size` bytes **e põe tudo a zeros**.
+Devolve `NULL` se a alocação falhar, ou se `count * size` não couber num
 `size_t`.
 """
 solution = """
@@ -58,27 +58,27 @@ void	*ft_calloc(size_t count, size_t size)
 }
 """
 hints = [
-  "O total e `count * size`, e essa multiplicacao pode transbordar.",
-  "Poe os bytes a zeros com um ciclo: nao podes usar o `memset`.",
+  "O total é `count * size`, e essa multiplicação pode transbordar.",
+  "Põe os bytes a zeros com um ciclo: não podes usar o `memset`.",
   "Verifica o retorno do `malloc` antes de escrever nele.",
 ]
 explanation = """
-Tres coisas que o `calloc` faz e que o `malloc` nao faz, e a
-terceira e a que ninguem escreve:
+Três coisas que o `calloc` faz e que o `malloc` não faz, e a
+terceira é a que ninguém escreve:
 
-**Poe a zeros.** E a razao de existir: memoria do `malloc` tem o que la
+**Põe a zeros.** É a razão de existir: memória do `malloc` tem o que lá
 estava.
 
-**Verifica o retorno.** Como qualquer alocacao.
+**Verifica o retorno.** Como qualquer alocação.
 
-**Protege a multiplicacao.** `count * size` com valores grandes transborda, e o
-resultado e um numero pequeno: o `malloc` dá um bloco minusculo e o teu codigo
-escreve fora dele. `ft_calloc(SIZE_MAX / 2 + 2, 2)` sem a guarda aloca **2 bytes**. E
-uma falha de seguranca com nome — *integer overflow* — e e por isso que o
-`calloc` da libc e preferivel a um `malloc(n * m)` escrito a mao.
+**Protege a multiplicação.** `count * size` com valores grandes transborda, e o
+resultado é um número pequeno: o `malloc` dá um bloco minúsculo e o teu código
+escreve fora dele. `ft_calloc(SIZE_MAX / 2 + 2, 2)` sem a guarda aloca **2 bytes**. É
+uma falha de segurança com nome — *integer overflow* — e é por isso que o
+`calloc` da libc é preferível a um `malloc(n * m)` escrito à mão.
 
 A guarda `count > (size_t)-1 / size` pergunta «cabe?» **antes** de multiplicar,
-que e a unica ordem que funciona.
+que é a única ordem que funciona.
 """
 [exercise.given]
 "main.c" = """
@@ -165,13 +165,13 @@ Expected files   : ft_strndup.c
 Allowed functions: malloc
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva uma copia nova dos primeiros `n` caracteres de
+Escreve uma função que devolva uma cópia nova dos primeiros `n` caracteres de
 uma string, terminada com `'\\0'`.
 
 Se a string tiver menos de `n` caracteres, copia-a toda. Devolve `NULL` se a
-alocacao falhar ou se a string for `NULL`.
+alocação falhar ou se a string for `NULL`.
 
-O prototipo e:
+O protótipo é:
 
     char	*ft_strndup(const char *s, size_t n);
 """
@@ -203,21 +203,21 @@ char	*ft_strndup(const char *s, size_t n)
 }
 """
 hints = [
-  "O `+ 1` no `malloc` e para o terminador.",
-  "O comprimento a copiar e o menor entre `n` e o tamanho da string.",
-  "Poe o `'\\0'` no fim: o ciclo nao o copia.",
+  "O `+ 1` no `malloc` é para o terminador.",
+  "O comprimento a copiar é o menor entre `n` e o tamanho da string.",
+  "Põe o `'\\0'` no fim: o ciclo não o copia.",
 ]
 explanation = """
-O `+ 1` do `malloc` e o erro mais frequente do curso inteiro, e e
-silencioso: sem ele, o terminador e escrito **um byte depois** do bloco. O
+O `+ 1` do `malloc` é o erro mais frequente do curso inteiro, e é
+silencioso: sem ele, o terminador é escrito **um byte depois** do bloco. O
 programa funciona quase sempre, porque o alocador arredonda os tamanhos — e
-falha quando o tamanho pedido cai exactamente num limite.
+falha quando o tamanho pedido cai exatamente num limite.
 
-O `ft42` tem um teste dedicado a isto («o malloc sem o mais um e apanhado»),
-porque e invisivel no output e visivel no sanitizer.
+O `ft42` tem um teste dedicado a isto («o malloc sem o mais um é apanhado»),
+porque é invisível no output e visível no sanitizer.
 
-E o comprimento calcula-se **antes** de alocar: percorre-se a string ate ao
-`'\\0'` ou ate `n`, o que vier primeiro. E a razao de a condicao do ciclo ter
+E o comprimento calcula-se **antes** de alocar: percorre-se a string até ao
+`'\\0'` ou até `n`, o que vier primeiro. É a razão de a condição do ciclo ter
 duas partes.
 """
 [exercise.given]
@@ -249,7 +249,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "copias curtas, longas e vazias"
+name = "cópias curtas, longas e vazias"
 
 [[exercise]]
 id = "exame/015-arrdup"
@@ -266,12 +266,12 @@ Expected files   : arrdup.c
 Allowed functions: malloc
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva uma copia nova de um array de inteiros.
+Escreve uma função que devolva uma cópia nova de um array de inteiros.
 
 Devolve `NULL` se `n` for menor ou igual a zero, se o array for `NULL`, ou se a
-alocacao falhar.
+alocação falhar.
 
-O prototipo e:
+O protótipo é:
 
     int	*arrdup(int *tab, int n);
 """
@@ -298,20 +298,20 @@ int	*arrdup(int *tab, int n)
 }
 """
 hints = [
-  "O tamanho em bytes e `sizeof(int) * n`, nao `n`.",
-  "Um array de inteiros nao leva terminador: nao precisas do `+ 1`.",
-  "Quem chamar e que liberta — a funcao nao pode libertar o que devolve.",
+  "O tamanho em bytes é `sizeof(int) * n`, não `n`.",
+  "Um array de inteiros não leva terminador: não precisas do `+ 1`.",
+  "Quem chamar é que liberta — a função não pode libertar o que devolve.",
 ]
 explanation = """
-O `sizeof(int) *` e o que separa este exercicio do `ft_strndup`:
-`malloc(n)` daria um quarto do espaco necessario, e escrever os `n` inteiros
+O `sizeof(int) *` é o que separa este exercício do `ft_strndup`:
+`malloc(n)` daria um quarto do espaço necessário, e escrever os `n` inteiros
 passaria do fim do bloco.
 
 A regra: o `malloc` conta **bytes**, sempre. `sizeof(int) * n` para inteiros,
 `sizeof(char *) * n` para um array de ponteiros, `n + 1` para uma string.
 
-E repara no que **nao** esta aqui: nenhum terminador. Um array de inteiros nao
-tem fim marcado — e por isso que o `n` viaja sempre com ele, e e a diferenca
+E repara no que **não** está aqui: nenhum terminador. Um array de inteiros não
+tem fim marcado — é por isso que o `n` viaja sempre com ele, e é a diferença
 estrutural entre um `int *` e um `char *`.
 """
 [exercise.given]
@@ -350,7 +350,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "copia independente do original"
+name = "cópia independente do original"
 
 [[exercise]]
 id = "exame/015-join3"
@@ -368,16 +368,16 @@ Expected files   : join3.c
 Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva uma string nova com as tres strings juntas, por
+Escreve uma função que devolva uma string nova com as três strings juntas, por
 ordem.
 
 Qualquer uma delas pode ser `NULL` e conta como vazia. Devolve `NULL` se a
-alocacao falhar.
+alocação falhar.
 
-Se pedires memoria de ajuda pelo caminho, liberta-a antes de devolver: so fica a
+Se pedires memória de ajuda pelo caminho, liberta-a antes de devolver: só fica a
 string que devolves.
 
-O prototipo e:
+O protótipo é:
 
     char	*join3(const char *a, const char *b, const char *c);
 """
@@ -425,20 +425,20 @@ char	*join3(const char *a, const char *b, const char *c)
 }
 """
 hints = [
-  "Soma os tres comprimentos **antes** de alocar.",
-  "Um `NULL` conta como comprimento zero — trata isso na funcao auxiliar.",
-  "Uma funcao que devolve a posicao seguinte poupa-te tres ciclos iguais.",
+  "Soma os três comprimentos **antes** de alocar.",
+  "Um `NULL` conta como comprimento zero — trata isso na função auxiliar.",
+  "Uma função que devolve a posição seguinte poupa-te três ciclos iguais.",
 ]
 explanation = """
-O padrao «mede, aloca uma vez, copia» e o que distingue codigo de C
-que funciona de codigo que aloca tres vezes e vaza duas.
+O padrão «mede, aloca uma vez, copia» é o que distingue código de C
+que funciona de código que aloca três vezes e vaza duas.
 
-A alternativa ingenua — `strjoin(strjoin(a, b), c)` — aloca duas vezes e
-**perde** a primeira: o resultado interior nao e libertado por ninguem. E a
+A alternativa ingénua — `strjoin(strjoin(a, b), c)` — aloca duas vezes e
+**perde** a primeira: o resultado interior não é libertado por ninguém. É a
 fuga mais comum do `ft_printf` e do `get_next_line`, e aparece sempre que se
-encadeia uma funcao que aloca.
+encadeia uma função que aloca.
 
-Quando nao se pode evitar o encadeamento, guarda-se o intermedio numa variavel
+Quando não se pode evitar o encadeamento, guarda-se o intermédio numa variável
 e liberta-se depois:
 
     char *parcial = ft_strjoin(a, b);
@@ -477,7 +477,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "juntar tres, com nulos e vazias"
+name = "juntar três, com nulos e vazias"
 
 [[exercise]]
 id = "exame/015-liberta_tab"
@@ -495,18 +495,18 @@ Expected files   : liberta_tab.c
 Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que liberte um array de strings terminado por `NULL`: cada
+Escreve uma função que liberte um array de strings terminado por `NULL`: cada
 string **e** o array.
 
-Nao faz nada se receber `NULL`.
+Não faz nada se receber `NULL`.
 
-Memoria que fique por libertar conta como erro.
+Memória que fique por libertar conta como erro.
 
-O prototipo e:
+O protótipo é:
 
     void	liberta_tab(char **tab);
 
-O `main.c` cria o array; a tua funcao e a unica que liberta.
+O `main.c` cria o array; a tua função é a única que liberta.
 """
 solution = """
 #include <stdlib.h>
@@ -527,26 +527,26 @@ void	liberta_tab(char **tab)
 }
 """
 hints = [
-  "Sao `n + 1` alocacoes: cada string e o array dos ponteiros.",
+  "São `n + 1` alocações: cada string e o array dos ponteiros.",
   "O ciclo para no `NULL`, que marca o fim.",
-  "O `free(tab)` vem **depois** do ciclo — ao contrario, perdias os enderecos.",
+  "O `free(tab)` vem **depois** do ciclo — ao contrário, perdias os endereços.",
 ]
 explanation = """
-A ordem e tudo. `free(tab)` primeiro liberta o array de ponteiros —
-e os enderecos das strings estavam **dentro** dele. Depois disso, ja nao ha
-forma de as libertar: a fuga e definitiva, e o acesso a `tab[i]` e memoria
+A ordem é tudo. `free(tab)` primeiro liberta o array de ponteiros —
+e os endereços das strings estavam **dentro** dele. Depois disso, já não há
+forma de as libertar: a fuga é definitiva, e o acesso a `tab[i]` é memória
 libertada.
 
-E a fuga classica do `ft_split`, e tambem a razao pela qual quem escreve um
-`ft_split` precisa desta funcao: o caminho de erro do `ft_split` tem de libertar
-as palavras que ja criou antes de desistir.
+É a fuga clássica do `ft_split`, e também a razão pela qual quem escreve um
+`ft_split` precisa desta função: o caminho de erro do `ft_split` tem de libertar
+as palavras que já criou antes de desistir.
 
-O `if (!tab) return ;` nao e paranoia: `liberta_tab(ft_split(...))` com um
+O `if (!tab) return ;` não é paranoia: `liberta_tab(ft_split(...))` com um
 `ft_split` que falhou passa `NULL`, e sem a guarda o programa morre a ler
 `tab[0]`.
 
-(O `free(NULL)` e legal e nao faz nada — mas `tab[0]` com `tab` a `NULL` nao
-chega lá: a leitura e que rebenta.)
+(O `free(NULL)` é legal e não faz nada — mas `tab[0]` com `tab` a `NULL` não
+chega lá: a leitura é que rebenta.)
 """
 [exercise.given]
 "main.c" = """
@@ -613,16 +613,16 @@ Expected files   : copia_argv.c
 Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva uma copia nova de um array de strings terminado
-por `NULL` — com as strings tambem copiadas — e terminada por `NULL`.
+Escreve uma função que devolva uma cópia nova de um array de strings terminado
+por `NULL` — com as strings também copiadas — e terminada por `NULL`.
 
-Se qualquer alocacao falhar, liberta o que ja criou e devolve `NULL`. Se
+Se qualquer alocação falhar, liberta o que já criou e devolve `NULL`. Se
 `argv` for `NULL`, devolve `NULL`.
 
-Memoria que fique por libertar conta como erro. O `main.c`
-liberta o que a tua funcao devolve.
+Memória que fique por libertar conta como erro. O `main.c`
+liberta o que a tua função devolve.
 
-O prototipo e:
+O protótipo é:
 
     char	**copia_argv(char **argv);
 """
@@ -693,22 +693,22 @@ char	**copia_argv(char **argv)
 }
 """
 hints = [
-  "Conta primeiro quantas strings ha, para alocar o array de uma vez.",
-  "O array leva `quantos + 1` ponteiros: o ultimo e o `NULL`.",
-  "No caminho de erro, liberta **as que ja fizeste** antes de devolver `NULL`.",
+  "Conta primeiro quantas strings há, para alocar o array de uma vez.",
+  "O array leva `quantos + 1` ponteiros: o último é o `NULL`.",
+  "No caminho de erro, liberta **as que já fizeste** antes de devolver `NULL`.",
 ]
 explanation = """
-O caminho de erro e o exercicio. Sem a funcao `desfaz`, uma falha a
-meio deixa penduradas as strings ja criadas **e** o array — e e a fuga que a
-moulinette encontra com o valgrind enquanto o output esta perfeito.
+O caminho de erro é o exercício. Sem a função `desfaz`, uma falha a
+meio deixa penduradas as strings já criadas **e** o array — e é a fuga que a
+moulinette encontra com o valgrind enquanto o output está perfeito.
 
-A regra, que vale para o `ft_split`, o `ft_lstmap` e qualquer funcao que aloque
-em ciclo: **quem desiste limpa o que fez**. Uma funcao que devolve `NULL` tem de
+A regra, que vale para o `ft_split`, o `ft_lstmap` e qualquer função que aloque
+em ciclo: **quem desiste limpa o que fez**. Uma função que devolve `NULL` tem de
 deixar o mundo como o encontrou.
 
-E o `+ 1` do array existe pela mesma razao do `'\\0'` numa string: sem um fim
-marcado, quem percorre nao sabe onde parar. E o contrato do `argv`, e e por isso
-que esta funcao o pode copiar sem receber o tamanho.
+E o `+ 1` do array existe pela mesma razão do `'\\0'` numa string: sem um fim
+marcado, quem percorre não sabe onde parar. É o contrato do `argv`, e é por isso
+que esta função o pode copiar sem receber o tamanho.
 """
 [exercise.given]
 "main.c" = """
@@ -846,7 +846,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "copia profunda do argv"
+name = "cópia profunda do argv"
 
 [[exercise]]
 id = "exame/015-split_espacos"
@@ -864,17 +864,17 @@ Expected files   : split_espacos.c
 Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que divida uma string pelas sequencias de espacos e devolva
+Escreve uma função que divida uma string pelas sequências de espaços e devolva
 um array de strings novas, terminado por `NULL`.
 
-Espacos no inicio e no fim nao criam palavras vazias. Se a string nao tiver
-palavras, devolve um array so com o `NULL`. Em caso de falha de alocacao,
+Espaços no início e no fim não criam palavras vazias. Se a string não tiver
+palavras, devolve um array só com o `NULL`. Em caso de falha de alocação,
 liberta tudo e devolve `NULL`. Se `s` for `NULL`, devolve `NULL`.
 
-Memoria que fique por libertar conta como erro. O `main.c`
-liberta o que a tua funcao devolve.
+Memória que fique por libertar conta como erro. O `main.c`
+liberta o que a tua função devolve.
 
-O prototipo e:
+O protótipo é:
 
     char	**split_espacos(const char *s);
 """
@@ -962,24 +962,24 @@ char	**split_espacos(const char *s)
 """
 hints = [
   "Conta as palavras numa primeira passagem, para alocar o array certo.",
-  "Depois, a cada palavra, aloca so o pedaco dela com `fim - inicio + 1`.",
-  "Se um `malloc` falhar a meio, liberta as palavras ja feitas e o array.",
+  "Depois, a cada palavra, aloca só o pedaço dela com `fim - inicio + 1`.",
+  "Se um `malloc` falhar a meio, liberta as palavras já feitas e o array.",
 ]
 explanation = """
-E o `ft_split`, que e o exercicio que mais pessoas trava na libft —
-e trava por causa da **contabilidade**, nao do algoritmo.
+É o `ft_split`, que é o exercício que mais pessoas trava na libft —
+e trava por causa da **contabilidade**, não do algoritmo.
 
-Tres alocacoes diferentes num so sitio: o array de ponteiros (uma), cada palavra
-(n), e o terminador do array (nenhuma, mas tem de caber). Errar qualquer uma e
+Três alocações diferentes num só sítio: o array de ponteiros (uma), cada palavra
+(n), e o terminador do array (nenhuma, mas tem de caber). Errar qualquer uma é
 uma fuga ou uma escrita fora.
 
-O truque de contar primeiro evita o `realloc` e torna o codigo honesto: a
-segunda passagem sabe exactamente quantos ponteiros tem para encher. O custo e
-percorrer a string duas vezes, que e `O(n)` de qualquer maneira.
+O truque de contar primeiro evita o `realloc` e torna o código honesto: a
+segunda passagem sabe exatamente quantos ponteiros tem para encher. O custo é
+percorrer a string duas vezes, que é `O(n)` de qualquer maneira.
 
-O `return (desfaz(...), (char **)0);` usa o operador virgula: avalia a limpeza e
-devolve `NULL`. A Norma da 42 permite-o e muita gente acha-o ilegivel — com
-chaves e duas linhas e igualmente correcto.
+O `return (desfaz(...), (char **)0);` usa o operador vírgula: avalia a limpeza e
+devolve `NULL`. A Norma da 42 permite-o e muita gente acha-o ilegível — com
+chaves é duas linhas e igualmente correto.
 """
 [exercise.given]
 "main.c" = """
@@ -1109,7 +1109,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "dividir por espacos, com as pontas"
+name = "dividir por espaços, com as pontas"
 
 [[exercise]]
 id = "exame/015-matriz"
@@ -1127,17 +1127,17 @@ Expected files   : matriz.c
 Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
-Escreve duas funcoes: uma que aloque uma matriz de `linhas` por `colunas`
+Escreve duas funções: uma que aloque uma matriz de `linhas` por `colunas`
 inteiros, com todos os valores a zero, e outra que a liberte.
 
-Se qualquer alocacao falhar, a primeira liberta o que ja fez e devolve `NULL`.
-Tambem devolve `NULL` se `linhas` ou `colunas` for menor ou igual a zero.
+Se qualquer alocação falhar, a primeira liberta o que já fez e devolve `NULL`.
+Também devolve `NULL` se `linhas` ou `colunas` for menor ou igual a zero.
 
-A segunda nao faz nada se `m` for `NULL`.
+A segunda não faz nada se `m` for `NULL`.
 
-Memoria que fique por libertar conta como erro.
+Memória que fique por libertar conta como erro.
 
-Os prototipos sao:
+Os protótipos são:
 
     int		**cria_matriz(int linhas, int colunas);
     void	liberta_matriz(int **m, int linhas);
@@ -1189,23 +1189,23 @@ int	**cria_matriz(int linhas, int colunas)
 }
 """
 hints = [
-  "Uma alocacao para o array de linhas, e uma por cada linha.",
-  "A libertacao e ao contrario: cada linha, e depois o array.",
-  "A matriz nao e terminada por `NULL`: precisas do numero de linhas para a libertar.",
+  "Uma alocação para o array de linhas, e uma por cada linha.",
+  "A libertação é ao contrário: cada linha, e depois o array.",
+  "A matriz não é terminada por `NULL`: precisas do número de linhas para a libertar.",
 ]
 explanation = """
-Uma matriz em C nao e um bloco: e um array de ponteiros, cada um
-para um bloco seu. Sao `linhas + 1` alocacoes, e a libertacao tem de as desfazer
+Uma matriz em C não é um bloco: é um array de ponteiros, cada um
+para um bloco seu. São `linhas + 1` alocações, e a libertação tem de as desfazer
 todas.
 
-A diferenca em relacao ao `char **`: **nao ha terminador**. Por isso a funcao
-que liberta precisa do numero de linhas — e por isso a maior parte dos projetos
-guarda a matriz numa struct com as dimensoes ao lado. É o que o `so_long` e o
+A diferença em relação ao `char **`: **não há terminador**. Por isso a função
+que liberta precisa do número de linhas — e por isso a maior parte dos projetos
+guarda a matriz numa struct com as dimensões ao lado. É o que o `so_long` e o
 `cub3d` fazem com o mapa.
 
-A alternativa e um bloco unico de `linhas * colunas` inteiros, com o indice
-calculado a mao (`m[i * colunas + j]`): uma alocacao, uma libertacao, e melhor
-para a cache. É o que qualquer biblioteca de algebra faz, e a razao de se ver
+A alternativa é um bloco único de `linhas * colunas` inteiros, com o índice
+calculado à mão (`m[i * colunas + j]`): uma alocação, uma libertação, e melhor
+para a cache. É o que qualquer biblioteca de álgebra faz, e a razão de se ver
 tanto `char **` em 42 e que o `ft_split` deu o molde.
 """
 [exercise.given]
@@ -1333,17 +1333,17 @@ Expected files   : cresce_array.c
 Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que receba um array de `n` inteiros alocado com `malloc`,
-devolva um array **novo** com `n + 1` posicoes (as `n` primeiras copiadas, a
-ultima com `valor`) e liberte o antigo.
+Escreve uma função que receba um array de `n` inteiros alocado com `malloc`,
+devolva um array **novo** com `n + 1` posições (as `n` primeiras copiadas, a
+última com `valor`) e liberte o antigo.
 
-Devolve `NULL` sem libertar nada se a alocacao falhar ou se `n` for negativo.
+Devolve `NULL` sem libertar nada se a alocação falhar ou se `n` for negativo.
 Com `tab` a `NULL` e `n` igual a 0, cria o primeiro array.
 
-Memoria que fique por libertar conta como erro. O `main.c`
-liberta o que a tua funcao devolve.
+Memória que fique por libertar conta como erro. O `main.c`
+liberta o que a tua função devolve.
 
-O prototipo e:
+O protótipo é:
 
     int	*cresce_array(int *tab, int n, int valor);
 """
@@ -1373,25 +1373,25 @@ int	*cresce_array(int *tab, int n, int valor)
 """
 hints = [
   "Aloca o novo **antes** de libertar o antigo.",
-  "Se o `malloc` falhar, o antigo continua valido: nao o libertes.",
-  "O `free(NULL)` e legal, por isso o primeiro caso nao precisa de condicao.",
+  "Se o `malloc` falhar, o antigo continua válido: não o libertes.",
+  "O `free(NULL)` é legal, por isso o primeiro caso não precisa de condição.",
 ]
 explanation = """
-A ordem — alocar, copiar, libertar — e o que torna esta funcao
+A ordem — alocar, copiar, libertar — é o que torna esta função
 segura em caso de falha. Libertar primeiro deixaria o chamador sem nada se o
-`malloc` falhasse: perdia-se o array antigo **e** nao havia novo.
+`malloc` falhasse: perdia-se o array antigo **e** não havia novo.
 
-E a mesma razao pela qual `p = realloc(p, maior)` e um erro: se o `realloc`
-falhar, devolve `NULL`, a atribuicao esmaga o ponteiro antigo, e o bloco
-original fica inalcançavel. A forma correcta guarda o resultado noutra
-variavel e so troca depois de verificar.
+É a mesma razão pela qual `p = realloc(p, maior)` é um erro: se o `realloc`
+falhar, devolve `NULL`, a atribuição esmaga o ponteiro antigo, e o bloco
+original fica inalcançável. A forma correta guarda o resultado noutra
+variável e só troca depois de verificar.
 
-O `free(NULL)` ser legal e o que dispensa o caso especial do primeiro array — e
-uma das poucas gentilezas da biblioteca padrao de C.
+O `free(NULL)` ser legal é o que dispensa o caso especial do primeiro array — e
+uma das poucas gentilezas da biblioteca padrão de C.
 
-Nota de desempenho: crescer um de cada vez copia tudo a cada passo, o que da
-`O(n²)` para encher um array. Os vectores a serio duplicam a capacidade, o que
-da `O(n)` amortizado.
+Nota de desempenho: crescer um de cada vez copia tudo a cada passo, o que dá
+`O(n²)` para encher um array. Os vetores a sério duplicam a capacidade, o que
+dá `O(n)` amortizado.
 """
 [exercise.given]
 "main.c" = """
@@ -1445,20 +1445,20 @@ Expected files   : sem_fuga_no_erro.c
 Allowed functions: malloc, free
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que aloque tres blocos de `tamanho` bytes cada e os guarde em
+Escreve uma função que aloque três blocos de `tamanho` bytes cada e os guarde em
 `blocos[0..2]`, devolvendo 1 em caso de sucesso.
 
-Se **qualquer** alocacao falhar, liberta as que conseguiu, poe os tres a `NULL`
+Se **qualquer** alocação falhar, liberta as que conseguiu, põe os três a `NULL`
 e devolve 0.
 
-Memoria que fique por libertar conta como erro.
+Memória que fique por libertar conta como erro.
 
-O prototipo e:
+O protótipo é:
 
     int	tres_blocos(char **blocos, size_t tamanho);
 
-Para o teste ser possivel, um `tamanho` de 0 conta como falha. O teste tambem
-deixa memoria para dois blocos e nao para tres: a terceira alocacao falha.
+Para o teste ser possível, um `tamanho` de 0 conta como falha. O teste também
+deixa memória para dois blocos e não para três: a terceira alocação falha.
 """
 solution = """
 #include <stdlib.h>
@@ -1491,26 +1491,26 @@ int	tres_blocos(char **blocos, size_t tamanho)
 }
 """
 hints = [
-  "Poe os tres a `NULL` no inicio: quem chama fica com um estado conhecido.",
-  "No erro, desfaz ao contrario: liberta os que ja criaste.",
-  "Devolver 0 com blocos meio criados e a fuga que este exercicio ensina a evitar.",
+  "Põe os três a `NULL` no início: quem chama fica com um estado conhecido.",
+  "No erro, desfaz ao contrário: liberta os que já criaste.",
+  "Devolver 0 com blocos meio criados é a fuga que este exercício ensina a evitar.",
 ]
 explanation = """
-«Ou tudo, ou nada» e a propriedade que falta na maior parte do
-codigo de C de primeira volta — e e exactamente o que a moulinette testa quando
-corre o projeto com um alocador que falha de proposito.
+«Ou tudo, ou nada» é a propriedade que falta na maior parte do
+código de C de primeira volta — e é exatamente o que a moulinette testa quando
+corre o projeto com um alocador que falha de propósito.
 
-Duas decisoes tornam isto correcto:
+Duas decisões tornam isto correto:
 
-**Pôr a `NULL` no inicio.** Quem chama pode libertar os tres sem pensar, e um
+**Pôr a `NULL` no início.** Quem chama pode libertar os três sem pensar, e um
 `if (blocos[0])` significa algo. Sem isso, os campos ficam com lixo da stack e
-`free` de lixo e um crash.
+`free` de lixo é um crash.
 
-**Desfazer ao contrario.** O ciclo `while (i > 0) free(blocos[--i])` liberta
-exactamente os que foram criados, nem mais nem menos.
+**Desfazer ao contrário.** O ciclo `while (i > 0) free(blocos[--i])` liberta
+exatamente os que foram criados, nem mais nem menos.
 
-É a versao minima do que um `ft_split` ou um construtor de struct tem de fazer,
-e e por isso que este exercicio existe antes dos projetos.
+É a versão mínima do que um `ft_split` ou um construtor de struct tem de fazer,
+e é por isso que este exercício existe antes dos projetos.
 """
 [exercise.given]
 "main.c" = """
@@ -1625,13 +1625,13 @@ Expected files   : trim_novo.c
 Allowed functions: malloc
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva uma string nova sem os espacos e tabulacoes do
-inicio e do fim. Os do meio mantem-se.
+Escreve uma função que devolva uma string nova sem os espaços e tabulações do
+início e do fim. Os do meio mantêm-se.
 
-Devolve `NULL` se a string for `NULL` ou se a alocacao falhar. Uma string toda
-de brancos da uma string vazia (nao `NULL`).
+Devolve `NULL` se a string for `NULL` ou se a alocação falhar. Uma string toda
+de brancos dá uma string vazia (não `NULL`).
 
-O prototipo e:
+O protótipo é:
 
     char	*trim_novo(const char *s);
 """
@@ -1675,22 +1675,22 @@ char	*trim_novo(const char *s)
 """
 hints = [
   "Encontra as duas fronteiras antes de alocar: o tamanho sai delas.",
-  "O tamanho a alocar e `fim - inicio + 1`.",
-  "Uma string toda de brancos da `fim == inicio` — um bloco de 1 byte com o terminador.",
+  "O tamanho a alocar é `fim - inicio + 1`.",
+  "Uma string toda de brancos dá `fim == inicio` — um bloco de 1 byte com o terminador.",
 ]
 explanation = """
-A diferenca em relacao ao `trim_spaces` que imprimia: aqui ha
-**posse**. A funcao cria memoria e quem chama fica responsavel por ela.
+A diferença em relação ao `trim_spaces` que imprimia: aqui há
+**posse**. A função cria memória e quem chama fica responsável por ela.
 
-É a pergunta que se deve fazer a cada funcao de uma biblioteca: quem liberta o
-que ela devolve? As funcoes da libft dividem-se exactamente assim, e o subject
-diz qual e qual pela lista de funcoes externas: as que podem usar `malloc`
-devolvem memoria nova.
+É a pergunta que se deve fazer a cada função de uma biblioteca: quem liberta o
+que ela devolve? As funções da libft dividem-se exatamente assim, e o subject
+diz qual é qual pela lista de funções externas: as que podem usar `malloc`
+devolvem memória nova.
 
-E o caso da string toda de brancos e o que separa `NULL` de `""`. Devolver
-`NULL` diria «falhei»; devolver uma string vazia diz «o resultado e vazio». Sao
-coisas diferentes, e quem chama trata-as de forma diferente — e por isso que o
-enunciado e explicito.
+E o caso da string toda de brancos é o que separa `NULL` de `""`. Devolver
+`NULL` diria «falhei»; devolver uma string vazia diz «o resultado é vazio». São
+coisas diferentes, e quem chama trata-as de forma diferente — é por isso que o
+enunciado é explícito.
 """
 [exercise.given]
 "main.c" = """
@@ -1738,12 +1738,12 @@ Expected files   : repete_str.c
 Allowed functions: malloc
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva uma string nova com `s` repetida `n` vezes.
+Escreve uma função que devolva uma string nova com `s` repetida `n` vezes.
 
 Com `n` igual a 0 devolve uma string vazia. Devolve `NULL` se `s` for `NULL`, se
-`n` for negativo, ou se a alocacao falhar.
+`n` for negativo, ou se a alocação falhar.
 
-O prototipo e:
+O protótipo é:
 
     char	*repete_str(const char *s, int n);
 """
@@ -1781,23 +1781,23 @@ char	*repete_str(const char *s, int n)
 }
 """
 hints = [
-  "O tamanho e `comprimento * n + 1`.",
-  "Com `n` igual a zero, o ciclo nao corre e fica so o terminador.",
-  "Cuidado com `comprimento * n` quando os dois sao grandes: transborda.",
+  "O tamanho é `comprimento * n + 1`.",
+  "Com `n` igual a zero, o ciclo não corre e fica só o terminador.",
+  "Cuidado com `comprimento * n` quando os dois são grandes: transborda.",
 ]
 explanation = """
-A multiplicacao no `malloc` traz de volta o problema do `ft_calloc`:
-`comprimento * n` com uma string de 1000 bytes e `n` de dois mil milhoes
-transborda, o bloco fica minusculo, e a copia escreve fora.
+A multiplicação no `malloc` traz de volta o problema do `ft_calloc`:
+`comprimento * n` com uma string de 1000 bytes e `n` de dois mil milhões
+transborda, o bloco fica minúsculo, e a cópia escreve fora.
 
-Aqui o enunciado nao pede a guarda e os testes nao a provocam — o que e
-exactamente como os bugs de seguranca nascem. Numa funcao a serio:
+Aqui o enunciado não pede a guarda e os testes não a provocam — o que é
+exatamente como os bugs de segurança nascem. Numa função a sério:
 
     if (n && comprimento > ((size_t)-1 - 1) / (size_t)n)
         return (NULL);
 
-O caso `n == 0` devolver `""` e nao `NULL` segue a regra do `trim_novo`: vazio
-nao e falha. E repara que ainda assim ha uma alocacao de 1 byte — quem chama
+O caso `n == 0` devolver `""` e não `NULL` segue a regra do `trim_novo`: vazio
+não é falha. E repara que ainda assim há uma alocação de 1 byte — quem chama
 liberta sempre, mesmo o resultado vazio.
 """
 [exercise.given]
@@ -1831,7 +1831,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "repetir, zero vezes e invalido"
+name = "repetir, zero vezes é inválido"
 
 [[exercise]]
 id = "exame/015-inverte_novo"
@@ -1848,12 +1848,12 @@ Expected files   : inverte_novo.c
 Allowed functions: malloc
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva uma string nova com os caracteres de `s` ao
-contrario, sem alterar a original.
+Escreve uma função que devolva uma string nova com os caracteres de `s` ao
+contrário, sem alterar a original.
 
-Devolve `NULL` se `s` for `NULL` ou se a alocacao falhar.
+Devolve `NULL` se `s` for `NULL` ou se a alocação falhar.
 
-O prototipo e:
+O protótipo é:
 
     char	*inverte_novo(const char *s);
 """
@@ -1885,21 +1885,21 @@ char	*inverte_novo(const char *s)
 }
 """
 hints = [
-  "O caractere `i` da copia e o `comprimento - 1 - i` do original.",
-  "Com a string vazia, o ciclo nao corre e fica o terminador.",
-  "A original nao se toca: o parametro e `const char *` de proposito.",
+  "O caractere `i` da cópia é o `comprimento - 1 - i` do original.",
+  "Com a string vazia, o ciclo não corre e fica o terminador.",
+  "A original não se toca: o parâmetro é `const char *` de propósito.",
 ]
 explanation = """
-O indice `comprimento - 1 - i` e o espelho, e vale verificar com
-dois valores: com `i = 0` da o ultimo caractere; com `i = comprimento - 1` da o
-primeiro. Se a formula estiver errada por um, o `- 1` esta no sitio errado — e o
-sanitizer diz exactamente isso.
+O índice `comprimento - 1 - i` é o espelho, e vale verificar com
+dois valores: com `i = 0` dá o último caractere; com `i = comprimento - 1` dá o
+primeiro. Se a fórmula estiver errada por um, o `- 1` está no sítio errado — e o
+sanitizer diz exatamente isso.
 
-A alternativa (copiar e depois inverter no sitio, com dois indices) faz duas
+A alternativa (copiar e depois inverter no sítio, com dois índices) faz duas
 passagens em vez de uma. Esta faz uma.
 
-E o `const` no parametro nao e decoracao: declara que a funcao **nao** altera o
-que recebe, o compilador verifica, e quem le a assinatura sabe que pode passar
+E o `const` no parâmetro não é decoração: declara que a função **não** altera o
+que recebe, o compilador verifica, e quem lê a assinatura sabe que pode passar
 uma literal sem medo.
 """
 [exercise.given]
@@ -1931,7 +1931,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "inverter com memoria nova"
+name = "inverter com memória nova"
 
 [[exercise]]
 id = "exame/015-primeiros_n"
@@ -1948,13 +1948,13 @@ Expected files   : primeiros_n.c
 Allowed functions: malloc
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva um array novo com os primeiros `quantos`
+Escreve uma função que devolva um array novo com os primeiros `quantos`
 elementos de `tab`, que tem `n` elementos.
 
-Se `quantos` for maior que `n`, copia so os `n` que existem e escreve em
-`*copiados` quantos copiou. Devolve `NULL` se nao houver nada para copiar.
+Se `quantos` for maior que `n`, copia só os `n` que existem e escreve em
+`*copiados` quantos copiou. Devolve `NULL` se não houver nada para copiar.
 
-O prototipo e:
+O protótipo é:
 
     int	*primeiros_n(int *tab, int n, int quantos, int *copiados);
 """
@@ -1989,22 +1989,22 @@ int	*primeiros_n(int *tab, int n, int quantos, int *copiados)
 }
 """
 hints = [
-  "O que se copia e o menor entre `quantos` e `n`.",
-  "Aloca pelo que vais copiar, nao pelo que te pediram.",
-  "Escreve no `*copiados` tambem nos caminhos de erro — com zero.",
+  "O que se copia é o menor entre `quantos` e `n`.",
+  "Aloca pelo que vais copiar, não pelo que te pediram.",
+  "Escreve no `*copiados` também nos caminhos de erro — com zero.",
 ]
 explanation = """
-Pedir mais do que existe e o caso que a maior parte do codigo nao
-trata: alocar `quantos` e copiar `n` deixa memoria nao inicializada no fim,
+Pedir mais do que existe é o caso que a maior parte do código não
+trata: alocar `quantos` e copiar `n` deixa memória não inicializada no fim,
 que quem chama vai ler como se fosse dados.
 
-Duas decisoes honestas: **alocar pelo que se vai copiar** (nada de buracos) e
-**dizer quantos foram** (quem chama nao tem de adivinhar).
+Duas decisões honestas: **alocar pelo que se vai copiar** (nada de buracos) e
+**dizer quantos foram** (quem chama não tem de adivinhar).
 
-E o `*copiados` a zero no inicio: uma funcao que devolve informacao por ponteiro
-tem de a escrever em **todos** os caminhos, incluindo os de erro. Ao contrario,
-quem chama fica a ler uma variavel que nunca foi escrita — um dos erros que o
-compilador nao apanha e o sanitizer de memoria apanha.
+E o `*copiados` a zero no início: uma função que devolve informação por ponteiro
+tem de a escrever em **todos** os caminhos, incluindo os de erro. Ao contrário,
+quem chama fica a ler uma variável que nunca foi escrita — um dos erros que o
+compilador não apanha e o sanitizer de memória apanha.
 """
 [exercise.given]
 "main.c" = """
@@ -2061,11 +2061,11 @@ Expected files   : tabela_quadrados.c
 Allowed functions: malloc
 --------------------------------------------------------------------------------
 
-Escreve uma funcao que devolva um array novo com os quadrados de 1 a `n`.
+Escreve uma função que devolva um array novo com os quadrados de 1 a `n`.
 
-Devolve `NULL` se `n` for menor que 1 ou se a alocacao falhar.
+Devolve `NULL` se `n` for menor que 1 ou se a alocação falhar.
 
-O prototipo e:
+O protótipo é:
 
     int	*tabela_quadrados(int n);
 """
@@ -2093,19 +2093,19 @@ int	*tabela_quadrados(int n)
 """
 hints = [
   "O elemento `i` guarda o quadrado de `i + 1`.",
-  "O array tem `n` posicoes, de 0 a `n - 1`.",
-  "A partir de `n = 46341`, o quadrado ja nao cabe num `int`.",
+  "O array tem `n` posições, de 0 a `n - 1`.",
+  "A partir de `n = 46341`, o quadrado já não cabe num `int`.",
 ]
 explanation = """
-O desencontro entre o indice e o valor (`i` de 0 a `n-1`, o valor
-`i + 1`) e a fonte de metade dos erros de uma unidade. Escrever a formula com o
-`+ 1` explicito e mais claro do que comecar o ciclo em 1 e indexar `i - 1`.
+O desencontro entre o índice e o valor (`i` de 0 a `n-1`, o valor
+`i + 1`) é a fonte de metade dos erros de uma unidade. Escrever a fórmula com o
+`+ 1` explícito é mais claro do que começar o ciclo em 1 e indexar `i - 1`.
 
-E ha um limite escondido: `46341 * 46341` passa de 2 147 483 647. Com `n` maior
-que 46340, os ultimos valores ficam negativos — transbordo de inteiro com sinal,
-que e comportamento **indefinido** em C, nao «da a volta».
+E há um limite escondido: `46341 * 46341` passa de 2 147 483 647. Com `n` maior
+que 46340, os últimos valores ficam negativos — transbordo de inteiro com sinal,
+que é comportamento **indefinido** em C, não «dá a volta».
 
-O enunciado nao pede para o tratar, e vale saber que esta lá: uma tabela de
+O enunciado não pede para o tratar, e vale saber que está lá: uma tabela de
 quadrados honesta usa `long` ou recusa `n` acima de 46340.
 """
 [exercise.given]
@@ -2140,7 +2140,7 @@ int	main(void)
 }
 """
 [[exercise.case]]
-name = "os quadrados, e os casos invalidos"
+name = "os quadrados, e os casos inválidos"
 
 [[exercise]]
 id = "exame/015-junta_argv"
@@ -2159,11 +2159,11 @@ Allowed functions: malloc, free, write
 --------------------------------------------------------------------------------
 
 Escreve um programa que junte todos os seus argumentos (sem o nome do programa)
-numa **unica** string alocada, separados por um espaco, e a imprima seguida de
-uma mudanca de linha.
+numa **única** string alocada, separados por um espaço, e a imprima seguida de
+uma mudança de linha.
 
-Sem argumentos, imprime apenas uma mudanca de linha. O programa nao pode deixar
-memoria por libertar: conta como erro.
+Sem argumentos, imprime apenas uma mudança de linha. O programa não pode deixar
+memória por libertar: conta como erro.
 
 Exemplo:
 
@@ -2232,23 +2232,23 @@ int	main(int ac, char **av)
 """
 hints = [
   "Mede o total **com** os separadores antes de alocar.",
-  "O separador vai entre argumentos, nao depois do ultimo: `if (i + 1 < ac)`.",
+  "O separador vai entre argumentos, não depois do último: `if (i + 1 < ac)`.",
   "Liberta antes de sair: o programa tem de acabar sem fugas.",
 ]
 explanation = """
-Juntar com separadores e o exercicio onde o `+ 1` aparece duas
-vezes com significados diferentes: um espaco entre cada par (`n - 1`
+Juntar com separadores é o exercício onde o `+ 1` aparece duas
+vezes com significados diferentes: um espaço entre cada par (`n - 1`
 separadores) e o terminador no fim.
 
-Medir primeiro dispensa `realloc` e torna o codigo verificavel: a funcao
-`total_de` e a unica que decide o tamanho, e a mesma condicao
-(`i + 1 < ac`) aparece na medicao e na escrita. Quando as duas divergem, o bug
-e uma escrita fora do bloco — e e por isso que vale a pena que sejam
-literalmente a mesma expressao.
+Medir primeiro dispensa `realloc` e torna o código verificável: a função
+`total_de` é a única que decide o tamanho, e a mesma condição
+(`i + 1 < ac`) aparece na medição e na escrita. Quando as duas divergem, o bug
+é uma escrita fora do bloco — e é por isso que vale a pena que sejam
+literalmente a mesma expressão.
 
-O `free` antes do `return` nao muda o que o utilizador vê: o sistema devolve a
-memoria de qualquer maneira. Muda o que o avaliador vê, porque e o valgrind que
-corre, e nos projetos da 42 memoria nao libertada no fim conta como fuga.
+O `free` antes do `return` não muda o que o utilizador vê: o sistema devolve a
+memória de qualquer maneira. Muda o que o avaliador vê, porque é o valgrind que
+corre, e nos projetos da 42 memória não libertada no fim conta como fuga.
 """
 [[exercise.case]]
 args = ["ola", "bom", "mundo"]

@@ -4,7 +4,7 @@
 
 O make não tem ciclos nem listas: tem **texto separado por espaços** e funções
 que o transformam. É com elas que um Makefile descobre as suas fontes, deriva
-os objectos e deixa de ter uma linha por ficheiro.
+os objetos e deixa de ter uma linha por ficheiro.
 
 ## como se escreve
 
@@ -34,7 +34,7 @@ os objectos e deixa de ter uma linha por ficheiro.
 
     $(info mensagem)                   escreve ao ler o Makefile
     $(warning aviso)                   idem, com ficheiro e linha
-    $(error isto para o make)          pára com erro
+    $(error falta o ficheiro)          interrompe com erro
 
 ## como funciona
 
@@ -84,7 +84,7 @@ O par que aparece em todos os Makefiles da 42:
     SRCS = main.c util.c parse.c
     OBJS = $(SRCS:.c=.o)
 
-Objectos numa subpasta, a partir de fontes noutra:
+Objetos numa subpasta, a partir de fontes noutra:
 
     SRCS = src/main.c src/util.c
     OBJS = $(patsubst src/%.c,obj/%.o,$(SRCS))
@@ -107,7 +107,7 @@ Tirar o `main.c` para construir uma biblioteca de teste:
 
     LIB_SRCS = $(filter-out src/main.c,$(SRCS))
 
-Uma mensagem útil, e um erro que pára:
+Uma mensagem útil, e um erro que para:
 
     $(info a compilar $(words $(SRCS)) ficheiros)
 
@@ -126,7 +126,7 @@ Flags que mudam com uma variável de fora:
 | `$(addprefix obj/, $(F))` | o prefixo fica `obj/ ` com espaço | sem espaço depois da vírgula |
 | `$(SRCS:.c=.o)` para mudar de pasta | só troca o sufixo | `$(patsubst src/%.c,obj/%.o,...)` |
 | `SRCS = $(shell find ...)` com `=` | corre o `find` a cada uso | `:=` |
-| `$(wildcard obj/*.o)` para os objectos | lista o que **já** existe | derivar das fontes |
+| `$(wildcard obj/*.o)` para os objetos | lista o que **já** existe | derivar das fontes |
 | `$$(VAR)` numa receita | a shell não conhece a variável do make | `$(VAR)` |
 | `$(VAR)` para uma variável de shell | o make expande-a para vazio | `$$VAR` |
 | `$(error ...)` dentro de uma receita | o make para ao **ler**, não ao correr | `exit 1` na receita |

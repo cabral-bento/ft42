@@ -101,7 +101,7 @@ inofensivo.
 
     valgrind --leak-check=full ./programa
 
-O sanitizer é mais rápido e dá a linha exacta. O valgrind não precisa de
+O sanitizer é mais rápido e dá a linha exata. O valgrind não precisa de
 recompilar e encontra mais tipos de problema. Usa os dois.
 
 ## Onde vivem as outras coisas

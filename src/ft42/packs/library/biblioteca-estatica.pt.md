@@ -2,7 +2,7 @@
 
 ## O que é um .a
 
-Um ficheiro `.a` é um **arquivo de objectos**: um contentor que junta vários `.o`
+Um ficheiro `.a` é um **arquivo de objetos**: um contentor que junta vários `.o`
 num ficheiro só.
 
 É o que o libft produz. Não é um programa — não corre — é um conjunto de funções
@@ -47,7 +47,7 @@ Duas formas.
 
     cc main.o -L. -lft -o programa
 
-O `-L.` diz "procura bibliotecas na pasta actual" e o `-lft` diz "usa
+O `-L.` diz "procura bibliotecas na pasta atual" e o `-lft` diz "usa
 `libft.a`". O `-l` acrescenta o `lib` e o `.a` sozinho — é por isso que as
 bibliotecas se chamam todas `libalgo.a`.
 
@@ -61,11 +61,11 @@ biblioteca, retira dela apenas os símbolos que ainda estão em falta. Se a
 biblioteca vier primeiro, nada está em falta ainda, ela é descartada, e as
 funções que estão lá dentro aparecem como inexistentes.
 
-**Regra: primeiro os teus objectos, depois as bibliotecas.**
+**Regra: primeiro os teus objetos, depois as bibliotecas.**
 
-## Inspeccionar
+## Inspecionar
 
-    ar -t libft.a           que objectos tem dentro
+    ar -t libft.a           que objetos tem dentro
     nm libft.a              que símbolos define e precisa
     nm -u libft.a           só os que PRECISA (undefined)
 

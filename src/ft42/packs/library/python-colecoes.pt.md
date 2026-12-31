@@ -2,7 +2,7 @@
 
 ## o que é
 
-As quatro colecções que resolvem quase tudo: **lista** (ordenada e mutável),
+As quatro coleções que resolvem quase tudo: **lista** (ordenada e mutável),
 **tuplo** (ordenada e imutável), **dicionário** (pares chave-valor) e
 **conjunto** (sem ordem e sem repetidos).
 
@@ -119,6 +119,6 @@ Aliasing, o erro que não dá erro:
 
 - **Python: tipos, números e verdade** — porque `if lista:` significa «não vazia»
 - **Python: compreensões** — a forma curta de construir listas e dicionários
-- **Python: controlo** — percorrer colecções com `for`, `enumerate` e `zip`
+- **Python: controlo** — percorrer coleções com `for`, `enumerate` e `zip`
 - **arrays em C** — o mesmo índice, sem a rede de segurança
 - **listas ligadas** — o que um dicionário usa por baixo quando há colisões

@@ -21,7 +21,7 @@ se cria, e não confiar em nomes de ficheiro.
     trap 'echo interrompido' INT   Ctrl-C
 
     tmp=$(mktemp -d)               pasta temporária com nome único
-    exec > registo.txt 2>&1        redirecciona o resto do guião
+    exec > registo.txt 2>&1        redireciona o resto do guião
     exec 3> saida.txt              abre o descritor 3
     echo x >&3                     escreve nele
     comando 2>&1                   stderr para onde o stdout vai
@@ -43,7 +43,7 @@ Tem limites conhecidos: não dispara dentro de um `if`, nem à esquerda de um
 para isso é o `pipefail`.
 
 **`set -u` recusa variáveis não definidas.** `rm -rf "$PASTA/"` com a variável
-vazia é `rm -rf /`. Com `set -u`, o guião pára antes. É a protecção mais barata
+vazia é `rm -rf /`. Com `set -u`, o guião para antes. É a proteção mais barata
 que existe.
 
 **`set -o pipefail` conta as falhas do meio do pipe.** Sem ele,
@@ -74,7 +74,7 @@ de criar. É o que permite voltar a correr depois de uma falha a meio.
 é o que impede um guião de integração contínua de ficar pendurado uma noite.
 
 **`set -x` é a forma de depurar.** Mostra cada comando com as variáveis já
-expandidas — o que é exactamente o que se quer ver quando «a variável devia ter
+expandidas — o que é exatamente o que se quer ver quando «a variável devia ter
 o caminho».
 
 ## exemplos
@@ -140,12 +140,12 @@ Um guião idempotente: correr duas vezes é seguro:
 | `falha \| tee f` sem `pipefail` | o guião acha que correu bem | `set -o pipefail` |
 | `for f in $(ls)` | parte nomes com espaços | `for f in *` |
 | `comando &` sem `wait` | o guião acaba antes dos filhos | `wait` |
-| `set -e` e `(( i++ ))` com `i=0` | o guião pára, sem erro visível | `i=$(( i + 1 ))` |
+| `set -e` e `(( i++ ))` com `i=0` | o guião para, sem erro visível | `i=$(( i + 1 ))` |
 
 ## ver também
 
 - **guiões de shell** — a linguagem, antes da disciplina
-- **redirecção** — os descritores e o `2>&1`
+- **redireção** — os descritores e o `2>&1`
 - **encontrar, arquivar e comparar ficheiros** — o `find -print0` e o `xargs -0`
 - **processos e sinais** — o que o `trap` apanha
-- **Python: excepções** — o `try/finally` que faz o mesmo que o `trap`
+- **Python: exceções** — o `try/finally` que faz o mesmo que o `trap`

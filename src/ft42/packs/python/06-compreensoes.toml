@@ -26,7 +26,7 @@ numeros = [int(x) for x in input().split()]
 print([n * 2 for n in numeros])
 """
 hints = [
-  "A forma é `[expressão for item in colecção]`.",
+  "A forma é `[expressão for item in coleção]`.",
   "A expressão é `n * 2`.",
   "`print([n * 2 for n in numeros])`.",
 ]
@@ -124,7 +124,7 @@ A ordem de leitura é: percorre, filtra, transforma. O `if` corre
 filtro vê o elemento original.
 
 Isso importa quando a transformação pode rebentar: `[1 / n for n in d if n != 0]`
-está correcto, porque o filtro protege a divisão. Trocar a ordem não é possível,
+está correto, porque o filtro protege a divisão. Trocar a ordem não é possível,
 e é uma boa notícia."""
 [[exercise.case]]
 stdin = """
@@ -334,7 +334,7 @@ hints = [
 explanation = """
 `{len(p) for p in palavras}` é um conjunto: `{3, 2, 3}` fica
 `{2, 3}`. Com dois pontos seria um dicionário, sem chaves seria uma lista — três
-colecções, uma sintaxe, e o detalhe que as distingue é pequeno.
+coleções, uma sintaxe, e o detalhe que as distingue é pequeno.
 
 O `str(t) for t in sorted(...)` dentro do `join` é uma **expressão geradora**:
 não constrói lista nenhuma, e o `join` consome-a à medida. É o exercício 124."""
@@ -360,7 +360,7 @@ allowed_imports = []
 statement = """
 Lê um inteiro `n` e imprime a soma dos quadrados de `1` a `n`,
 usando uma **expressão geradora** dentro do `sum` — com parêntesis, não com
-parêntesis rectos.
+parêntesis retos.
 
     3
     -> 14"""
@@ -369,13 +369,13 @@ n = int(input())
 print(sum(x * x for x in range(1, n + 1)))
 """
 hints = [
-  "Com parêntesis em vez de rectos, não se constrói lista nenhuma.",
+  "Com parêntesis em vez de retos, não se constrói lista nenhuma.",
   "Dentro de uma chamada, os parêntesis da função bastam.",
   "`sum(x * x for x in range(1, n + 1))`.",
 ]
 explanation = """
 Um gerador produz um valor de cada vez. Com `n = 1000000`, a versão
-com rectos constrói um milhão de inteiros em memória e só depois soma; esta soma
+com retos constrói um milhão de inteiros em memória e só depois soma; esta soma
 à medida e nunca guarda mais do que um.
 
 É o mesmo para `any`, `all`, `max`, `min` e `join`. A regra prática: se o
@@ -417,7 +417,7 @@ hints = [
   "A soma de nada é zero.",
 ]
 explanation = """
-Um gerador é um **fluxo**, não uma colecção: percorrer gasta. O
+Um gerador é um **fluxo**, não uma coleção: percorrer gasta. O
 segundo `sum` recebe um gerador já esgotado e devolve `0` — sem erro nenhum,
 que é o que torna isto perigoso.
 
@@ -447,7 +447,7 @@ print(any(len(p) > 5 for p in palavras))
 print(all(p.islower() for p in palavras))
 """
 hints = [
-  "O `any` e o `all` aceitam uma expressão geradora directamente.",
+  "O `any` e o `all` aceitam uma expressão geradora diretamente.",
   "O `.islower()` diz se o texto está todo em minúsculas.",
   "`any(len(p) > 5 for p in palavras)`.",
 ]
@@ -613,7 +613,7 @@ escrever comparações. E o `-p[1]` é o truque para inverter **só** um dos
 critérios: `reverse=True` inverteria os dois, e os empates sairiam por ordem
 alfabética inversa.
 
-É exactamente o `sort | uniq -c | sort -rn` da shell, com o desempate que o
+É exatamente o `sort | uniq -c | sort -rn` da shell, com o desempate que o
 `sort -rn` não dá."""
 [[exercise.case]]
 stdin = """

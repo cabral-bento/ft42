@@ -194,6 +194,10 @@ files = { "notas.txt" = "12\n" }    # only this case; `given` is for all
   `cases` in the translation. Every `call` has to follow from the statement: if
   it does not, add the sentence in both languages and run
   `python3 tools/carimba_traducoes.py`.
+- **Portuguese spelling.** `python3 tools/ortografia.py` says which words still
+  have the old spelling or no accent, and `--escreve` changes them. The words are
+  in `tools/ortografia.tsv`. It leaves code, terminal examples and the imported
+  exams alone, and does not tell `e` from `é`: read the sentence.
 - **Proof.** Add two right answers (one unusual) and the wrong ones, among them
   one that only knows the examples, to `tests/test_py_funcoes_pedidas.py`.
 

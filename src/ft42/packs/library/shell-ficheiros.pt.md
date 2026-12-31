@@ -2,7 +2,7 @@
 
 ## o que é
 
-As operações sobre ficheiros **como objectos** — nome, tamanho, data,
+As operações sobre ficheiros **como objetos** — nome, tamanho, data,
 permissões — em vez de sobre o texto que têm dentro. É o `find` e a sua família:
 o que procura, o que executa, o que arquiva e o que compara.
 
@@ -37,12 +37,12 @@ o que procura, o que executa, o que arquiva e o que compara.
 ## como funciona
 
 **O `find` percorre a árvore e avalia expressões.** `-name`, `-type`, `-size`
-são testes; `-print`, `-delete`, `-exec` são acções. Sem acção nenhuma, o
+são testes; `-print`, `-delete`, `-exec` são ações. Sem ação nenhuma, o
 `-print` está implícito. E a ordem **conta**: `find . -name '*.c' -type f` testa
 o nome primeiro, o que é mais rápido.
 
 **O glob do `-name` vai entre aspas.** Sem aspas, a **shell** expande o `*.c`
-com os ficheiros da pasta actual antes de o `find` o ver — e o `find` recebe um
+com os ficheiros da pasta atual antes de o `find` o ver — e o `find` recebe um
 nome concreto em vez de um padrão. É o erro número um do `find`.
 
 **O `-exec {} \;` corre o comando uma vez por ficheiro; o `-exec {} +` corre
@@ -70,7 +70,7 @@ código.
 
 **O `md5sum` responde «é o mesmo conteúdo?» sem comparar os ficheiros lado a
 lado** — e por isso funciona entre máquinas. Para integridade a sério usa-se
-`sha256sum`; o MD5 chega para detectar mudança acidental.
+`sha256sum`; o MD5 chega para detetar mudança acidental.
 
 ## exemplos
 
@@ -78,7 +78,7 @@ Todos os `.c` do projeto, sem entrar no `.git`:
 
     find . -name '*.c' -not -path './.git/*'
 
-Apagar os objectos, mas só os objectos:
+Apagar os objetos, mas só os objetos:
 
     find . -name '*.o' -delete
 
@@ -122,7 +122,7 @@ Confirmar que dois ficheiros são o mesmo conteúdo:
 | `find . -name *.c` | a shell expande antes | `find . -name '*.c'` |
 | `find . \| xargs rm` com espaços | apaga ficheiros errados | `find -print0 \| xargs -0` |
 | `chmod 777 f` | «resolve» e abre a porta a todos | `644`, ou `755` se for executável |
-| `tar -xf` sem ver primeiro | enche a pasta actual | `tar -tf` antes |
+| `tar -xf` sem ver primeiro | enche a pasta atual | `tar -tf` antes |
 | `rm -rf $PASTA/` com a variável vazia | apaga a raiz | `rm -rf "${PASTA:?}/"` |
 | `ln` quando se queria `ln -s` | ligação dura, surpresas ao apagar | `ln -s` |
 | `diff a b` para ver um patch | formato antigo, ilegível | `diff -u a b` |

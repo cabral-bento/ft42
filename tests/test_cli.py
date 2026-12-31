@@ -1202,11 +1202,44 @@ def _resolver(db, pedido):
         ("tipos", "tipos"),
         ("makefile", "makefile"),
         ("phony", "make-phony"),
+        # The spelling of before 1990, which the names no longer have.
+        ("excepções", "python-excecoes"),
     ],
 )
 def test_ler_resolve(db, pedido, esperado):
     alvo, varias = _resolver(db, pedido)
     assert alvo == esperado, f"{pedido!r} deu {alvo!r} (ou {varias})"
+
+
+def test_a_escrita_antiga_propoe_as_mesmas_paginas(db):
+    antiga, nova = (_resolver(db, p) for p in ("objectos", "objetos"))
+    assert antiga == nova and len(nova[1]) > 1
+
+
+@pytest.mark.parametrize("pedido", ["dict", "opt", "oct", "acting", "intact"])
+def test_o_palpite_da_escrita_nao_inventa_um_conceito(db, pedido):
+    """`dict` without its `c` is in the middle of "editor", and `declare` would
+    write down as known what nobody asked for."""
+    from ft42 import app
+    from ft42.cli import resolver_conceito_qualquer
+    from ft42.ui.screen import Palette
+
+    assert _resolver(db, pedido) == (None, [])
+    with app.Context(db, palette=Palette(enabled=False)) as ctx:
+        assert resolver_conceito_qualquer(ctx, pedido) is None
+        assert resolver_conceito_qualquer(ctx, "arquitectura") == "arquitetura"
+
+
+@pytest.mark.parametrize("pedido", ["object", "project"])
+def test_o_que_da_para_varios_nao_passa_ao_palpite(db, pedido):
+    """In English they are in many names; the guess found one, in Portuguese,
+    and `declare` wrote down all that leads to it."""
+    from ft42 import app
+    from ft42.cli import resolver_conceito_qualquer
+    from ft42.ui.screen import Palette
+
+    with app.Context(db, palette=Palette(enabled=False), lang="en") as ctx:
+        assert resolver_conceito_qualquer(ctx, pedido) is None
 
 
 def test_ler_ambiguo_mostra_as_opcoes(db, capsys):

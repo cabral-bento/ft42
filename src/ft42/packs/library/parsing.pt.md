@@ -43,7 +43,7 @@ minishell.
 ## como funciona
 
 **Validar não é opcional, é a função.** Um parser que aceita tudo não é um
-parser, é uma conversão optimista. A diferença entre `atoi` e um parser é que o
+parser, é uma conversão otimista. A diferença entre `atoi` e um parser é que o
 segundo sabe dizer «isto não é um número».
 
 **Diz **o quê** e **onde**.** O retorno certo de um parser raramente é só o
@@ -60,7 +60,7 @@ bandeiras passam de três, o que se tem é uma **máquina de estados** — e
 escrevê-la como tal é mais curto do que a cadeia de `if`.
 
 **As quotes mudam tudo.** `echo "a b"` tem dois argumentos para um parser
-ingénuo e um para o correcto. Partir por espaços só funciona até alguém poder
+ingénuo e um para o correto. Partir por espaços só funciona até alguém poder
 escrever um espaço dentro de um campo — e é aí que o minishell começa a ser
 difícil.
 

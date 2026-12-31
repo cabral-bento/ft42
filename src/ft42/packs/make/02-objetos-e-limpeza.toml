@@ -4,13 +4,13 @@
 
 [[exercise]]
 id = "make/013"
-title = "Compilar um objecto"
+title = "Compilar um objeto"
 level = 2
 teaches = ["make-objetos"]
 requires = ["make-dependencia"]
 statement = """
-Até agora compilaste `.c` directamente para um executável. O compilador também
-sabe parar a meio: `-c` produz um **ficheiro objecto** `.o`, que é código
+Até agora compilaste `.c` diretamente para um executável. O compilador também
+sabe parar a meio: `-c` produz um **ficheiro objeto** `.o`, que é código
 máquina ainda não ligado.
 
 A pasta tem `main.c`.
@@ -32,7 +32,7 @@ Compilar tem duas etapas:
 
 O `-c` faz só a primeira. Sem ele, o compilador faz as duas e dá-te o executável.
 
-Isto parece trabalho a mais e é exactamente o contrário: separar permite
+Isto parece trabalho a mais e é exatamente o contrário: separar permite
 recompilar **só** o ficheiro que mudou. Num projeto de 40 ficheiros, mudar uma
 linha passa de recompilar 40 a recompilar 1.
 """
@@ -49,7 +49,7 @@ steps = ["make", "make"]
 
 [[exercise]]
 id = "make/014"
-title = "Ligar vários objectos"
+title = "Ligar vários objetos"
 level = 2
 teaches = ["make-objetos"]
 requires = ["make-objetos"]
@@ -118,12 +118,12 @@ steps = ["make", "make"]
 
 [[exercise]]
 id = "make/015"
-title = "Recompilação selectiva"
+title = "Recompilação seletiva"
 level = 2
 teaches = ["make-objetos"]
 requires = ["make-objetos"]
 statement = """
-Agora o teste a sério do que ganhaste com os objectos separados.
+Agora o teste a sério do que ganhaste com os objetos separados.
 
 Mesmos ficheiros: `main.c`, `util.c`, `util.h`.
 
@@ -148,14 +148,14 @@ hints = [
   "Se o `main.o` for recompilado, é porque alguma regra o faz depender do `util.c`.",
 ]
 explanation = """
-Este é o pagamento de todo o trabalho dos objectos separados: mudas uma linha
+Este é o pagamento de todo o trabalho dos objetos separados: mudas uma linha
 num ficheiro e o make recompila **um** ficheiro.
 
 Se o teu Makefile recompilou os dois, provavelmente escreveste algo como:
 
     main.o util.o: main.c util.c
 
-Isso diz "ambos os objectos dependem de ambas as fontes", que é verdade no
+Isso diz "ambos os objetos dependem de ambas as fontes", que é verdade no
 sentido lato e inútil no sentido prático. Cada `.o` depende **apenas** do seu
 `.c`.
 
@@ -228,15 +228,15 @@ explanation = """
     →   rm -f main.o util.o
 
 O `-f` é importante: sem ele, `rm` falha quando o ficheiro não existe, o make vê
-um comando falhado e pára com erro. E `make clean` duas vezes seguidas é uma
+um comando falhado e para com erro. E `make clean` duas vezes seguidas é uma
 coisa perfeitamente normal de fazer.
 
-A convenção na 42 é exactamente esta:
+A convenção na 42 é exatamente esta:
 
 | alvo | apaga |
 |---|---|
-| `clean` | os objectos (`.o`) |
-| `fclean` | os objectos **e** o alvo final |
+| `clean` | os objetos (`.o`) |
+| `fclean` | os objetos **e** o alvo final |
 | `re` | tudo e reconstrói |
 
 O `clean` deixar o executável parece estranho, mas tem lógica: serve para
@@ -271,7 +271,7 @@ level = 2
 teaches = ["make-limpeza"]
 requires = ["make-limpeza"]
 statement = """
-`make fclean` apaga tudo o que o Makefile produziu: os objectos **e** o
+`make fclean` apaga tudo o que o Makefile produziu: os objetos **e** o
 executável. Deve deixar a pasta como estava antes do primeiro `make`.
 
 Mesmos ficheiros do exercício anterior.
@@ -427,7 +427,7 @@ parecer absurdo, mas acontece — um ficheiro `clean` esquecido, uma pasta
 `all`…
 
 O make trata os alvos como ficheiros. Se existe um ficheiro `clean` e o alvo
-`clean` não tem dependências, o make conclui que está actualizado e **não corre
+`clean` não tem dependências, o make conclui que está atualizado e **não corre
 a receita**.
 
 **Escreve um Makefile com `all`, `main.o`, `programa`, `clean` — e declara os
@@ -494,7 +494,7 @@ A pasta tem `a.c`, `b.c` e `c.c`.
 **Escreve um Makefile que guarda os três nomes numa variável `SRCS` e usa
 `$(SRCS)` para compilar o `programa` de uma vez.**
 
-Não precisas de objectos separados neste exercício.
+Não precisas de objetos separados neste exercício.
 """
 solution = """NAME = programa
 CC = cc
@@ -544,12 +544,12 @@ steps = ["make", "make"]
 
 [[exercise]]
 id = "make/021"
-title = "Derivar os objectos das fontes"
+title = "Derivar os objetos das fontes"
 level = 2
 teaches = ["make-objetos", "make-limpeza"]
 requires = ["make-objetos"]
 statement = """
-Manter duas listas — as fontes e os objectos — é manter duas listas que se vão
+Manter duas listas — as fontes e os objetos — é manter duas listas que se vão
 desalinhar. O make sabe transformar uma na outra:
 
     OBJS = $(SRCS:.c=.o)
@@ -558,7 +558,7 @@ Isto lê-se: o `OBJS` é o `SRCS` com cada `.c` trocado por `.o`.
 
 A pasta tem `a.c`, `b.c` e `c.c`.
 
-**Escreve um Makefile com `SRCS`, `OBJS` derivado dela, uma regra por objecto,
+**Escreve um Makefile com `SRCS`, `OBJS` derivado dela, uma regra por objeto,
 o `$(NAME)` a ligar `$(OBJS)`, e `clean` a apagar `$(OBJS)`.**
 
 O programa chama-se `programa`.
@@ -601,7 +601,7 @@ Chama-se substituição de sufixo.
 Agora a lista de ficheiros existe num sítio só. Acrescentar um ficheiro é
 acrescentar uma palavra ao `SRCS`, e o `OBJS` e o `clean` acompanham sozinhos.
 
-Continua a haver uma regra por objecto, o que é repetitivo e desnecessário. A
+Continua a haver uma regra por objeto, o que é repetitivo e desnecessário. A
 regra de padrão, no exercício 030, apaga essa repetição toda.
 """
 
@@ -628,14 +628,14 @@ reprovação na defesa, e a causa é quase sempre uma dependência mal declarada
 
 A pasta tem `main.c` e `util.c`.
 
-**Escreve um Makefile correcto** — `all`, objectos separados, `programa`,
+**Escreve um Makefile correto** — `all`, objetos separados, `programa`,
 `clean`, `fclean`, `re`, `.PHONY`.
 
 Vamos correr `make` **três vezes**. A segunda e a terceira não podem fazer
 absolutamente nada.
 
 No fim, criamos um ficheiro chamado `clean` na pasta e corremos `make clean`: tem
-de apagar os objectos na mesma.
+de apagar os objetos na mesma.
 """
 solution = """NAME = programa
 CC = cc
@@ -666,7 +666,7 @@ re: fclean all
 hints = [
   "Se houver relink, procura um alvo cujo nome não corresponda ao ficheiro criado.",
   "Um `all` sem `.PHONY` também pode causar surpresas.",
-  "Confirma que o `-o` de cada regra produz exactamente o ficheiro do nome do alvo.",
+  "Confirma que o `-o` de cada regra produz exatamente o ficheiro do nome do alvo.",
 ]
 explanation = """
 As três causas de relink, por ordem de frequência:
@@ -681,8 +681,8 @@ make nunca o encontra e refaz sempre. Usa sempre `-o $(NAME)` ou, melhor,
 `-o $@`.
 
 **2. Uma dependência que é refeita sempre.** Se `$(NAME)` depende de um alvo
-`.PHONY`, como o `all`, então `$(NAME)` é sempre considerado desactualizado,
-porque um alvo phony nunca está actualizado. Nunca ponhas um alvo phony como
+`.PHONY`, como o `all`, então `$(NAME)` é sempre considerado desatualizado,
+porque um alvo phony nunca está atualizado. Nunca ponhas um alvo phony como
 dependência de um ficheiro.
 
 **3. Uma dependência que não existe e é criada a cada vez.** Uma pasta como
@@ -729,7 +729,7 @@ ser que lhe digas.
 `util.h`.**
 
 Vamos correr `make`, tocar no `util.h`, e correr `make` outra vez — os dois
-objectos têm de ser refeitos.
+objetos têm de ser refeitos.
 
 O programa chama-se `programa`.
 """
@@ -758,11 +758,11 @@ explanation = """
 
 O make não sabe nada de C. Para ele, um `.c` é um ficheiro opaco; os `#include`
 são invisíveis. Se não declarares o header, mudas uma assinatura e ficas com
-objectos compilados contra a versão antiga — o que dá erros de ligação ou, pior,
+objetos compilados contra a versão antiga — o que dá erros de ligação ou, pior,
 comportamento estranho em execução.
 
 Declarar os headers à mão funciona mas desalinha-se: acrescentas um include e
-esqueces-te de actualizar o Makefile.
+esqueces-te de atualizar o Makefile.
 
 A solução automática existe e vê-la-ás no exercício 047: o compilador consegue
 gerar a lista de dependências ele próprio, com `-MMD`.
@@ -801,13 +801,13 @@ teaches = ["biblioteca-estatica"]
 requires = ["make-objetos"]
 statement = """
 Um projeto como o libft não produz um executável: produz uma **biblioteca
-estática**, um ficheiro `.a` que é um arquivo de objectos.
+estática**, um ficheiro `.a` que é um arquivo de objetos.
 
-Faz-se com `ar rcs nome.a objectos...`
+Faz-se com `ar rcs nome.a objetos...`
 
 A pasta tem `a.c` e `b.c`.
 
-**Escreve um Makefile que compila os dois objectos e os arquiva numa biblioteca
+**Escreve um Makefile que compila os dois objetos e os arquiva numa biblioteca
 `libteste.a`.**
 """
 solution = """NAME = libteste.a
@@ -865,7 +865,7 @@ requires = ["biblioteca-estatica"]
 statement = """
 Mesmos ficheiros: `a.c` e `b.c`, biblioteca `libteste.a`.
 
-**Escreve o Makefile completo da biblioteca:** `all`, os objectos, o `$(NAME)`,
+**Escreve o Makefile completo da biblioteca:** `all`, os objetos, o `$(NAME)`,
 `clean`, `fclean`, `re` e `.PHONY`.
 
 Vamos correr `make`, `make clean` (que deixa o `.a`), `make` (que só volta a
@@ -906,10 +906,10 @@ hints = [
 ]
 explanation = """
 Este é, na prática, o Makefile do libft — só lhe faltam mais 40 ficheiros no
-`SRCS` e uma regra de padrão para não repetir 40 regras de objecto.
+`SRCS` e uma regra de padrão para não repetir 40 regras de objeto.
 
 Repara no passo do meio: depois do `clean`, os `.o` desapareceram mas o `.a`
-ficou. Correr `make` outra vez recompila os objectos e volta a arquivar, porque
+ficou. Correr `make` outra vez recompila os objetos e volta a arquivar, porque
 o `.a` é agora mais antigo que... não, atenção: o `.a` continua a ser mais
 **recente** que os `.c`. Então porque é que reconstrói?
 
@@ -940,7 +940,7 @@ A pasta tem `lib.c` (com uma função `valor`), `lib.h` e `main.c` (que a usa).
 2. constrói `programa` a partir do `main.o` **ligado contra a biblioteca**
 3. tem `all` a depender do `programa`
 
-Para ligar contra um `.a` que está na pasta actual: `cc main.o libteste.a -o
+Para ligar contra um `.a` que está na pasta atual: `cc main.o libteste.a -o
 programa`.
 """
 solution = """NAME = programa
@@ -966,7 +966,7 @@ lib.o: lib.c lib.h
 hints = [
   "São quatro ficheiros produzidos: `lib.o`, `libteste.a`, `main.o` e `programa`.",
   "O `programa` depende do `main.o` **e** da biblioteca.",
-  "A ordem na linha de ligação importa: os objectos antes das bibliotecas.",
+  "A ordem na linha de ligação importa: os objetos antes das bibliotecas.",
 ]
 explanation = """
     $(NAME): main.o $(LIB)
@@ -975,14 +975,14 @@ explanation = """
 **A ordem na linha de ligação importa, e isto surpreende quase todos.** O
 *linker* lê a linha da esquerda para a direita e, quando encontra uma
 biblioteca, só retira dela os símbolos que ainda estão em falta. Se puseres a
-biblioteca **antes** dos objectos, nada está em falta ainda, a biblioteca é
+biblioteca **antes** dos objetos, nada está em falta ainda, a biblioteca é
 descartada, e depois recebes `undefined reference` a funções que estão
 claramente lá dentro.
 
-Regra: primeiro os teus objectos, depois as bibliotecas.
+Regra: primeiro os teus objetos, depois as bibliotecas.
 
 A forma alternativa é `-L. -lteste`, onde `-L.` diz "procura bibliotecas na
-pasta actual" e `-lteste` diz "usa `libteste.a`". Repara que o `-l` acrescenta
+pasta atual" e `-lteste` diz "usa `libteste.a`". Repara que o `-l` acrescenta
 o `lib` e o `.a` sozinho — é por isso que as bibliotecas se chamam todas
 `libalgo.a`.
 """

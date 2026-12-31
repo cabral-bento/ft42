@@ -37,7 +37,7 @@ explanation = """
 Na solução, `a: int` e `-> int` são **anotações**: dizem a quem lê
 que tipos a função espera e o que devolve. São opcionais e o Python não as
 verifica quando corre; quem as verifica é o `mypy`. Sem elas, `def soma(a, b):`
-faz exactamente o mesmo.
+faz exatamente o mesmo.
 
 Também não há protótipo: a função existe a partir da linha em que é definida, e
 tem de ser definida **antes** de ser chamada na execução — não antes no
@@ -231,7 +231,7 @@ entre chamadas: a segunda chamada devolve `[1, 2]`.
 inocente e o bug só aparece à segunda chamada. Qualquer analisador estático o
 assinala.
 
-A regra sem excepções: valores por omissão só imutáveis — números, textos,
+A regra sem exceções: valores por omissão só imutáveis — números, textos,
 tuplos, `None`."""
 [[exercise.case]]
 setup = "a = mal(7)\nb = mal(8)"
@@ -543,12 +543,12 @@ allowed_imports = []
 signature = "def factorial(n):"
 statement = """
 Escreve `factorial(n)` **recursiva** — que se chame a si mesma — e
-imprime o factorial do número lido do stdin.
+imprime o fatorial do número lido do stdin.
 
     5
     -> 120
 
-O factorial de `0` é `1`."""
+O fatorial de `0` é `1`."""
 solution = """
 def factorial(n: int) -> int:
     if n <= 1:
@@ -572,7 +572,7 @@ Esse limite é deliberado — protege a pilha. Em C não há limite nenhum: a
 recursão sem parada escreve até ao fim da pilha e dá *segmentation fault*, sem
 dizer porquê.
 
-E repara no que o Python permite aqui: `factorial(100)` é exacto, com 158
+E repara no que o Python permite aqui: `factorial(100)` é exato, com 158
 dígitos. Em C, `factorial(21)` já transbordou."""
 [[exercise.case]]
 call = "factorial(5)"
@@ -630,7 +630,7 @@ hints = [
 ]
 explanation = """
 A recursão sobre listas usa a fatia `[1:]` como «o resto», e é a
-tradução directa de «cabeça e cauda» — a forma como uma lista ligada se
+tradução direta de «cabeça e cauda» — a forma como uma lista ligada se
 percorre em C.
 
 Tem um preço que em C não existe: cada fatia **copia** o resto da lista, por

@@ -37,7 +37,7 @@ notes = """
 **Os argumentos**, todos obrigatórios: `number_of_coders time_to_burnout
 time_to_compile time_to_debug time_to_refactor number_of_compiles_required
 dongle_cooldown scheduler`. Negativos, não inteiros e um escalonador que não
-seja exactamente `fifo` ou `edf` são recusados.
+seja exatamente `fifo` ou `edf` são recusados.
 
 **O log**: `timestamp_in_ms X has taken a dongle` / `is compiling` / `is
 debugging` / `is refactoring` / `burned out`. Nunca duas mensagens na mesma

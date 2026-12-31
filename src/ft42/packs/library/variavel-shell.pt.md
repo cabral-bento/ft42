@@ -14,7 +14,7 @@ dois argumentos, e dá `command not found`. É o erro mais comum.
 |---|---|
 | `HOME` | a tua pasta pessoal |
 | `USER` | o teu nome de utilizador |
-| `PWD` | a pasta actual |
+| `PWD` | a pasta atual |
 | `PATH` | onde a shell procura programas |
 | `SHELL` | qual shell estás a usar |
 
@@ -22,7 +22,7 @@ Para ver todas: `env`.
 
 ## Põe sempre aspas
 
-    echo "$nome"        correcto
+    echo "$nome"        correto
     echo $nome          arriscado
 
 Se o valor tiver espaços, sem aspas a shell parte-o em vários argumentos. Com um

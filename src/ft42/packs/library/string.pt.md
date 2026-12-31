@@ -61,7 +61,7 @@ precisas de uma cópia tua:
     char s[] = "ola";       array na pilha, alterável
     s[0] = 'O';             funciona
 
-A diferença entre `char *s = "..."` e `char s[] = "..."` é exactamente esta, e
+A diferença entre `char *s = "..."` e `char s[] = "..."` é exatamente esta, e
 morde quando menos se espera.
 
 ## Percorrer

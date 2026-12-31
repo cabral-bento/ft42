@@ -26,7 +26,7 @@ O **SYNOPSIS** é a parte que vale aprender a ler:
 
     ls [OPTION]... [FILE]...
 
-Os parêntesis rectos marcam o que é opcional. Os `...` significam "um ou mais".
+Os parêntesis retos marcam o que é opcional. Os `...` significam "um ou mais".
 
 ## --help — o resumo
 
@@ -62,7 +62,7 @@ As secções que te interessam:
 | 2 | chamadas ao sistema (`open`, `read`, `write`) |
 | 3 | funções de biblioteca (`malloc`, `printf`, `strlen`) |
 
-Isto vai ser essencial no libft: `man 3 strlen` dá-te exactamente o
+Isto vai ser essencial no libft: `man 3 strlen` dá-te exatamente o
 comportamento que tens de reproduzir, incluindo o que acontece nos casos
 estranhos.
 

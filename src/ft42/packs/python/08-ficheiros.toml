@@ -37,7 +37,7 @@ o `print` acrescentaria outra. É o erro que faz um `cat` de três linhas sair
 com seis.
 
 O `with` fecha o ficheiro mesmo que algo rebente no meio. Sem ele, o ficheiro
-fica aberto até o recolector de lixo passar — e numa escrita isso significa que
+fica aberto até o recoletor de lixo passar — e numa escrita isso significa que
 os dados podem ainda não estar em disco quando o programa seguinte os lê."""
 [exercise.given]
 "dados.txt" = """
@@ -181,7 +181,7 @@ hints = [
   "Depois abre outra vez, sem modo, para ler.",
 ]
 explanation = """
-O `write` escreve exactamente o que recebe: sem o `\\n`, as duas
+O `write` escreve exatamente o que recebe: sem o `\\n`, as duas
 linhas ficam colada uma à outra. É o oposto do `print`, que acrescenta a
 mudança de linha por omissão — e dá para escrever num ficheiro com
 `print(texto, file=f)`.
@@ -191,7 +191,7 @@ que torna este exercício seguro de correr duas vezes — e é a razão pela qua
 abrir com `\"w\"` um ficheiro que se queria ler é a forma mais rápida de perder
 trabalho."""
 [[exercise.case]]
-name = "escreve e le"
+name = "escreve e lê"
 creates = ["saida.txt"]
 
 [[exercise]]
@@ -270,13 +270,13 @@ desaparecer. Num programa que corre sozinho não acontece; num servidor,
 acontece.
 
 A alternativa — tentar abrir e apanhar o `FileNotFoundError` — não tem essa
-janela e é a que o Python prefere. Fica para o conceito das excepções."""
+janela e é a que o Python prefere. Fica para o conceito das exceções."""
 [exercise.given]
 "dados.txt" = """
 ola
 """
 [[exercise.case]]
-name = "um existe, o outro nao"
+name = "um existe, o outro não"
 [[exercise.case]]
 name = "existem os dois"
 [exercise.case.files]
@@ -485,7 +485,7 @@ bo,8
 cid,20
 """
 [[exercise.case]]
-name = "tres alunos"
+name = "três alunos"
 [[exercise.case]]
 name = "outros alunos"
 [exercise.case.files]
@@ -535,7 +535,7 @@ Escrever um CSV à mão é juntar campos com vírgulas e não esquecer o
 O cabeçalho é convenção, não obrigação: quem lê é que decide se a primeira
 linha são nomes de colunas ou dados. É a razão de o `csv.DictReader` existir."""
 [[exercise.case]]
-name = "escreve e le"
+name = "escreve e lê"
 creates = ["saida.csv"]
 
 [[exercise]]
@@ -576,12 +576,12 @@ hints = [
 explanation = """
 O JSON é a forma de guardar estruturas sem inventar formato. Com
 `dumps`/`loads` trabalha-se com texto; com `dump`/`load` trabalha-se
-directamente com um ficheiro aberto.
+diretamente com um ficheiro aberto.
 
 O que sobrevive à ida e volta: dicionários, listas, textos, números, `True`,
 `False` e `None`. O que não: tuplos (voltam como listas), conjuntos (erro),
 datas (erro) e as tuas classes. É a razão de uma estrutura guardada em JSON
-nunca voltar exactamente igual se contiver tuplos."""
+nunca voltar exatamente igual se contiver tuplos."""
 [[exercise.case]]
 stdin = """
 ana
@@ -626,7 +626,7 @@ funciona com ficheiros de qualquer tamanho: nunca há mais do que uma linha em
 memória.
 
 O `with` com dois ficheiros fecha os dois, em ordem inversa, mesmo com uma
-excepção pelo meio.
+exceção pelo meio.
 
 E repara que o `upper()` é aplicado à linha **com** a mudança de linha. Não há
 problema: as mudanças de linha não têm maiúsculas. Mas quando a transformação
@@ -638,7 +638,7 @@ primeira
 segunda
 """
 [[exercise.case]]
-name = "maiusculas, sem vazias"
+name = "maiúsculas, sem vazias"
 [[exercise.case]]
 name = "outras linhas"
 [exercise.case.files]
@@ -756,7 +756,7 @@ Junta o conceito todo e o anterior: ler, converter, medir, ordenar
 por dois critérios, formatar com largura calculada, escrever e reler.
 
 O `\"\\n\".join(linhas) + \"\\n\"` é a forma de escrever um ficheiro de texto
-correcto: separador **entre** as linhas e uma mudança de linha final. Um
+correto: separador **entre** as linhas e uma mudança de linha final. Um
 ficheiro de texto sem a última mudança de linha faz o `wc -l` contar uma linha a
 menos e o `cat` colar a saída seguinte à última linha.
 
@@ -770,7 +770,7 @@ bo,8
 cid,20
 """
 [[exercise.case]]
-name = "relatorio completo"
+name = "relatório completo"
 
 [[exercise.case]]
 name = "outras notas"

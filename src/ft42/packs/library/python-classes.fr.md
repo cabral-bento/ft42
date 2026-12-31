@@ -170,7 +170,7 @@ Une dataclass, c'est-à-dire la `struct` avec tout de fait :
 | `def metodo():` sans `self` | `TypeError` à l'appel | `def metodo(self):` |
 | `x = 0` dans le corps de la classe, mutable | partagé par **toutes** les instances | `self.x = 0` dans `__init__` |
 | oublier le `super().__init__()` | objet à moitié construit | toujours l'appeler |
-| `print(objecto)` sans `__str__` | `<__main__.Ponto object at 0x7f...>` | définir `__str__` |
+| `print(objeto)` sans `__str__` | `<__main__.Ponto object at 0x7f...>` | définir `__str__` |
 | `a == b` sans `__eq__` | `False` avec les mêmes valeurs | définir `__eq__` |
 | `circulo.area()` avec `@property` | `TypeError: 'int' object is not callable` | `circulo.area` |
 | l'héritage pour réutiliser du code | une hiérarchie que personne ne suit | la composition |

@@ -34,7 +34,7 @@ devolvida por uma — e é isso que a torna diferente de uma função em C.
 função que devia devolver algo e não tem `return` em algum caminho devolve
 `None` por esse caminho, e o erro aparece mais tarde e noutro sítio.
 
-**Os argumentos passam-se por referência ao objecto.** Com um número ou um
+**Os argumentos passam-se por referência ao objeto.** Com um número ou um
 texto — imutáveis — nada do que a função faça se vê de fora. Com uma lista ou um
 dicionário, a função mexe no original. A regra que evita surpresas: ou a função
 **muda** o que recebe e não devolve nada, ou **devolve** uma coisa nova e não
@@ -53,7 +53,7 @@ nomeados num dicionário.** E na chamada, os mesmos símbolos fazem o inverso:
 do que `saudar(\"ana\")` quando há três ou quatro. Um `*` sozinho na lista de
 parâmetros força os seguintes a serem obrigatoriamente por nome.
 
-**A função é um objecto.** `f` é a função; `f()` é chamá-la. Passar `f` sem os
+**A função é um objeto.** `f` é a função; `f()` é chamá-la. Passar `f` sem os
 parêntesis é o que permite `sorted(dados, key=len)` e os decoradores.
 
 **Uma função definida dentro de outra vê as variáveis de fora.** Isso chama-se
@@ -83,7 +83,7 @@ dizer «uma lista de inteiros ou `None`».
     >>> q, r
     (3, 1)
 
-A armadilha do argumento mutável, e a correcção:
+A armadilha do argumento mutável, e a correção:
 
     def mal(item, lista=[]):        # a MESMA lista em todas as chamadas
         lista.append(item)

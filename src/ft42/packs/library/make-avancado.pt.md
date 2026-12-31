@@ -3,7 +3,7 @@
 ## o que é
 
 As partes do make que resolvem os problemas que aparecem quando um projeto
-cresce: pastas de objectos, compilação em paralelo, alvos a meio que ficam
+cresce: pastas de objetos, compilação em paralelo, alvos a meio que ficam
 corrompidos, e regras que o make inventa sozinho.
 
 ## como se escreve
@@ -25,7 +25,7 @@ corrompidos, e regras que o make inventa sozinho.
     make -j4                     quatro receitas ao mesmo tempo
     make -n                       mostra o que faria, sem fazer
     make -B                       refaz tudo, ignorando as datas
-    make -q alvo                  responde pelo código: está actualizado?
+    make -q alvo                  responde pelo código: está atualizado?
 
     $*      o que o % casou        $(@D)   a pasta do alvo
     $?      as dependências mais recentes que o alvo
@@ -34,9 +34,9 @@ corrompidos, e regras que o make inventa sozinho.
 ## como funciona
 
 **O make compara datas, e uma pasta muda de data a cada ficheiro criado lá
-dentro.** É por isso que `$(OBJS): obj` está errado: cada objecto novo muda a
-data da pasta, e a pasta mais recente que um objecto faz o make recompilar esse
-objecto. O `|` resolve: `$(OBJS): | obj` diz «a pasta tem de existir, mas não
+dentro.** É por isso que `$(OBJS): obj` está errado: cada objeto novo muda a
+data da pasta, e a pasta mais recente que um objeto faz o make recompilar esse
+objeto. O `|` resolve: `$(OBJS): | obj` diz «a pasta tem de existir, mas não
 olhes para a data dela».
 
 **Uma regra de padrão (`%.o: %.c`) aplica-se a qualquer alvo que encaixe; uma
@@ -47,11 +47,11 @@ segura em projetos com várias pastas: evita que o make tente construir
 **`.DELETE_ON_ERROR` é a regra especial que mais devia ser usada e menos é.**
 Sem ela, uma receita que falhe a meio deixa o alvo escrito e incompleto — e o
 `make` seguinte vê um ficheiro mais recente que as dependências, acha que está
-actualizado, e usa um binário corrompido.
+atualizado, e usa um binário corrompido.
 
 **Cada linha de uma receita é uma shell nova.** O `.ONESHELL` muda isso para
 todo o Makefile, e com ele os `cd` e as variáveis de shell sobrevivem entre
-linhas. O custo é que o `-e` deixa de valer por linha: um erro no meio não pára
+linhas. O custo é que o `-e` deixa de valer por linha: um erro no meio não para
 a receita, a não ser com `set -e` no topo.
 
 **O `-j` só funciona se as dependências estiverem **todas** declaradas.** Em
@@ -66,7 +66,7 @@ de forma inesperada. `MAKEFLAGS += --no-builtin-rules` desliga-as.
 
 **As variáveis automáticas que ninguém usa e valem a pena:** `$*` é o que o `%`
 casou (o *stem*), `$(@D)` é a pasta do alvo — `mkdir -p $(@D)` cria a pasta do
-objecto seja em que nível for — e `$?` são só as dependências mais recentes que
+objeto seja em que nível for — e `$?` são só as dependências mais recentes que
 o alvo, que é o que um alvo de arquivo quer.
 
 **`make -n` é a ferramenta de depuração.** Mostra os comandos que correria, sem
@@ -75,7 +75,7 @@ escrito à mão, o sub-make corre a sério e estraga o ensaio.
 
 ## exemplos
 
-A pasta de objectos, feita bem:
+A pasta de objetos, feita bem:
 
     OBJDIR = obj
     OBJS = $(addprefix $(OBJDIR)/,$(SRCS:.c=.o))
@@ -132,8 +132,8 @@ Gerar regras com `eval`, para três bibliotecas iguais:
 
 | o que se escreve | o que acontece | o que se queria |
 |---|---|---|
-| `$(OBJS): obj` | recompila tudo a cada objecto novo | `$(OBJS): \| obj` |
-| sem `.DELETE_ON_ERROR` | um alvo corrompido parece actualizado | pôr a linha |
+| `$(OBJS): obj` | recompila tudo a cada objeto novo | `$(OBJS): \| obj` |
+| sem `.DELETE_ON_ERROR` | um alvo corrompido parece atualizado | pôr a linha |
 | `cd x` numa linha e o resto noutra | cada linha é uma shell nova | juntar com `&&`, ou `.ONESHELL` |
 | `make -j` num Makefile com deps a faltar | falha de forma aleatória | declarar as dependências |
 | `$^` numa ligação com headers | passa os `.h` ao linker | `$(filter %.o,$^)` |

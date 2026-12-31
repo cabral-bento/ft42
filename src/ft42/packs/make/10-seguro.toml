@@ -9,7 +9,7 @@ format = "make-2"
 
 [[exercise]]
 id = "make/201"
-title = "Um ficheiro meio escrito não está actualizado"
+title = "Um ficheiro meio escrito não está atualizado"
 level = 4
 teaches = ["make-projeto"]
 requires = ["make-projeto"]
@@ -58,7 +58,7 @@ level = 4
 teaches = ["make-projeto"]
 requires = ["make-projeto"]
 statement = """
-Os objectos ficam na pasta `$(OBJ_DIR)` (por omissão `obj`), que se pode mudar
+Os objetos ficam na pasta `$(OBJ_DIR)` (por omissão `obj`), que se pode mudar
 na linha de comandos.
 
 **Escreve o Makefile com `OBJ_DIR = obj`, uma regra `prepara` que cria
@@ -81,18 +81,18 @@ clean:
 .PHONY: prepara clean"""
 hints = [
   "Com o `OBJ_DIR` vazio, `rm -rf $(OBJ_DIR)/*` vira `rm -rf /*`.",
-  "O `$(error texto)` pára o make com o texto e um código de erro.",
+  "O `$(error texto)` interrompe o make com o texto e um código de erro.",
   "O `$(if condição,então,senão)` só avalia o ramo escolhido.",
 ]
 explanation = """
 É um dos bugs mais caros que há: `rm -rf $(BUILD)/` com o `BUILD` vazio, por
 um erro de escrita ou um `make BUILD=` de quem não sabia, apaga a partir da
-raiz. Aconteceu a projectos a sério (o instalador do Steam, em 2015, com
+raiz. Aconteceu a projetos a sério (o instalador do Steam, em 2015, com
 `rm -rf "$STEAMROOT/"*`).
 
 Duas defesas, as duas aqui:
 
-- **recusar o vazio** antes do `rm`: o `$(error)` pára o make;
+- **recusar o vazio** antes do `rm`: o `$(error)` interrompe o make;
 - **não pôr `/*` no fim**: `rm -rf -- $(OBJ_DIR)` com o `OBJ_DIR` vazio é só
   `rm -rf --`, que não faz nada.
 
@@ -115,7 +115,7 @@ requires = ["make-projeto"]
 statement = """
 A pasta tem `main.c` e `util.c`.
 
-**Escreve o Makefile que compila os objectos em `obj/` e liga o programa
+**Escreve o Makefile que compila os objetos em `obj/` e liga o programa
 `prog`**, criando a pasta `obj` com uma regra própria — de forma que criar
 um ficheiro dentro de `obj/` não faça o make reconstruir nada.
 
@@ -151,7 +151,7 @@ seguinte. Qualquer ficheiro que lá apareça repete a história.
 
 Os pré-requisitos **só de ordem**, depois de `|`, resolvem isto: o make
 garante que a pasta existe antes, e ignora a data. É a forma certa para pastas
-de objectos em qualquer Makefile.
+de objetos em qualquer Makefile.
 """
 [[exercise.case]]
 name = "a pasta não reconstrói"
@@ -167,10 +167,10 @@ level = 4
 teaches = ["make-projeto"]
 requires = ["make-projeto"]
 statement = """
-As fontes estão em `src/` (`main.c` e `soma.c`), e os objectos ficam ao lado
+As fontes estão em `src/` (`main.c` e `soma.c`), e os objetos ficam ao lado
 do Makefile.
 
-**Escreve o Makefile com `vpath %.c src`, objectos `main.o` e `soma.o` sem
+**Escreve o Makefile com `vpath %.c src`, objetos `main.o` e `soma.o` sem
 prefixo, e o programa `prog`.** A regra de padrão é `%.o: %.c`.
 
 Os passos: `make`, `make`, mudar `src/soma.c`, e `make`.
@@ -198,11 +198,11 @@ hints = [
 ]
 explanation = """
 O `vpath` diz ao make onde procurar dependências que não estão na pasta
-actual. Com ele, `soma.o: soma.c` encontra `src/soma.c`, e o `$<` passa a valer
+atual. Com ele, `soma.o: soma.c` encontra `src/soma.c`, e o `$<` passa a valer
 `src/soma.c` — é por isso que a receita tem de usar `$<` e não `$*.c`.
 
 É uma alternativa a `obj/%.o: src/%.c`. Tem um risco a conhecer: se existir um
-`soma.c` **na pasta actual**, o make usa esse e ignora o de `src/`.
+`soma.c` **na pasta atual**, o make usa esse e ignora o de `src/`.
 """
 [[exercise.case]]
 name = "encontra as fontes e recompila só o que mudou"
@@ -340,7 +340,7 @@ hints = [
 ]
 explanation = """
 `rm -rf $(DESTDIR)$(PREFIX)/bin` desinstalava o programa — e todos os outros
-que estivessem em `/usr/local/bin`. O `uninstall` apaga exactamente o que o
+que estivessem em `/usr/local/bin`. O `uninstall` apaga exatamente o que o
 `install` criou, e mais nada.
 
 O `-f` faz do `uninstall` uma operação que se pode repetir: correr duas vezes
@@ -405,7 +405,7 @@ compare = ["effect", "status"]
 
 [[exercise]]
 id = "make/209"
-title = "Uma receita de várias linhas que pára no erro"
+title = "Uma receita de várias linhas que para no erro"
 level = 4
 teaches = ["make-projeto"]
 requires = ["make-projeto"]
@@ -437,17 +437,17 @@ hints = [
   "O `.SHELLFLAGS := -ec` corre a shell com `-e`.",
 ]
 explanation = """
-Sem `.ONESHELL`, cada linha da receita corre numa shell nova e o make pára na
+Sem `.ONESHELL`, cada linha da receita corre numa shell nova e o make para na
 primeira que falhe. Com ele, as linhas são um guião só — o `cd` deixa de se
 perder — mas o make vê apenas o código do **fim** do guião: um `false` no meio
 é ignorado, e o `touch feito` corre como se nada fosse.
 
-O `.SHELLFLAGS := -ec` devolve a garantia: a shell corre com `-e` e pára no
+O `.SHELLFLAGS := -ec` devolve a garantia: a shell corre com `-e` e para no
 primeiro erro. O `-c` tem de lá estar, porque é ele que diz à shell para ler o
 comando do argumento.
 """
 [[exercise.case]]
-name = "pára no false"
+name = "para no false"
 steps = ["make pacote"]
 compare = ["effect", "status"]
 
@@ -485,7 +485,7 @@ $(NAME): main.o
 
 .PHONY: all"""
 hints = [
-  "O header depende do `VERSAO`; o objecto depende do header.",
+  "O header depende do `VERSAO`; o objeto depende do header.",
   "Sem o `versao.h` na linha do `main.o`, o make não sabe que o tem de fazer primeiro.",
   "O `$$` passa um `$` à shell.",
 ]
@@ -535,7 +535,7 @@ prog: main.c
 \t$(CC) $(CFLAGS) main.c -o $@"""
 hints = [
   "O `$(shell command -v nome)` fica vazio se o comando não existir.",
-  "O `$(error)` fora de uma receita pára ao ler o Makefile.",
+  "O `$(error)` fora de uma receita para ao ler o Makefile.",
 ]
 explanation = """
 Sem a verificação, o make corre a receita e a shell diz
@@ -563,7 +563,7 @@ statement = """
 
 **Escreve o Makefile do `prog` com todas as defesas:**
 
-- objectos em `obj/`, com a pasta como pré-requisito só de ordem;
+- objetos em `obj/`, com a pasta como pré-requisito só de ordem;
 - dependências automáticas (`-MMD -MP`) incluídas com `-include`;
 - `.DELETE_ON_ERROR:`;
 - um `clean` que recusa um `OBJ_DIR` vazio;

@@ -215,7 +215,7 @@ Daí decorrem duas coisas que vais usar sempre:
 - o nome do alvo **tem de ser** o ficheiro que a receita cria, senão o make não
   o encontra para comparar a data, e recompila sempre;
 - sem dependências declaradas, o make só constrói o alvo se o ficheiro não
-  existir — e nunca mais o actualiza quando a fonte muda. É um erro silencioso:
+  existir — e nunca mais o atualiza quando a fonte muda. É um erro silencioso:
   compila à primeira e depois ignora todas as tuas alterações.
 - correr `make` duas vezes seguidas sem alterar nada **não deve fazer nada**.
   Quando faz, chama-se *relink*, e é motivo de reprovação na defesa.
@@ -259,11 +259,11 @@ As dependências são uma lista separada por espaços. O make verifica a data de
 **todas**: se qualquer uma for mais recente que o alvo, refaz.
 
 Experimenta mentalmente: mudas só o `util.c`, corres `make`, e ele recompila.
-Correcto — mas recompila **os dois ficheiros**, porque a receita manda compilar
+Correto — mas recompila **os dois ficheiros**, porque a receita manda compilar
 tudo de uma vez.
 
 Num projeto com 40 ficheiros, mudar uma linha recompilaria os 40. É esse o
-problema que os objectos separados resolvem, a partir do exercício 013.
+problema que os objetos separados resolvem, a partir do exercício 013.
 """
 
 [[exercise.case]]
@@ -433,7 +433,7 @@ Ao contrário da shell, aqui os espaços em volta do `=` são permitidos e
 habituais.
 
 Mudar o nome do executável passa a ser uma linha em vez de três, e três sítios
-que se esquecem de mudar é exactamente de onde vêm os bugs de Makefile.
+que se esquecem de mudar é exatamente de onde vêm os bugs de Makefile.
 """
 
 [[exercise.case]]
@@ -495,7 +495,7 @@ Convenção que vais ver sempre:
 | `CFLAGS` | flags de compilação |
 | `NAME` | o nome do que se produz |
 | `SRCS` | os ficheiros de origem |
-| `OBJS` | os objectos |
+| `OBJS` | os objetos |
 """
 
 [[exercise.case]]
@@ -533,7 +533,7 @@ statement = """
 Por omissão, o make imprime cada comando antes de o correr. Um `@` no início da
 linha da receita manda-o calar — o comando corre, mas não aparece.
 
-**Escreve um Makefile com um único alvo `aviso` que imprime exactamente
+**Escreve um Makefile com um único alvo `aviso` que imprime exatamente
 `a compilar` no ecrã, sem mostrar o comando `echo`.**
 
 Vamos comparar o que aparece no ecrã.
@@ -577,7 +577,7 @@ teaches = ["make-dependencia"]
 requires = ["make-dependencia"]
 statement = """
 Se um alvo depende de um ficheiro que não existe e não há regra para o criar, o
-make pára com erro — e isso é bom: é melhor falhar do que construir algo errado.
+make para com erro — e isso é bom: é melhor falhar do que construir algo errado.
 
 A pasta tem `main.c`, mas **não** tem `falta.c`.
 

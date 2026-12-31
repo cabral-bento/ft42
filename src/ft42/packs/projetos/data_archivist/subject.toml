@@ -12,13 +12,13 @@ docstrings = false
 
 notes = """
 **Cada exercício na sua pasta** (`ex0/`, `ex1/`, …), com os ficheiros pedidos
-e o nome exacto.
+e o nome exato.
 
 **flake8 e mypy.** O código passa no `flake8` e tem anotações em todas as
 funções, verificadas com `mypy`.
 
 **Os exemplos** correm-se como no subject (`python3 ficheiro.py`); aqui só
-têm de correr sem rebentar, porque a redacção da saída é tua.
+têm de correr sem rebentar, porque a redação da saída é tua.
 
 Os exemplos com ficheiros (`ancient_fragment.txt`) só se verificam a correr sem rebentar: o tester não tem os teus ficheiros.
 """

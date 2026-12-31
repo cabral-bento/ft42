@@ -18,7 +18,7 @@ statement = """
 A pasta tem `a.c`, `b.h`, e uma subpasta `src` com `c.c`.
 
 **Escreve o comando que imprime os caminhos de todos os ficheiros `.c`, a
-partir da pasta actual**, incluindo os das subpastas.
+partir da pasta atual**, incluindo os das subpastas.
 
 O padrão tem de ir entre aspas.
 """
@@ -30,7 +30,7 @@ hints = [
 ]
 explanation = """
 As aspas são o detalhe que decide tudo. Sem elas, a **shell**
-expande o `*.c` com os ficheiros da pasta actual antes de o `find` arrancar, e o
+expande o `*.c` com os ficheiros da pasta atual antes de o `find` arrancar, e o
 `find` recebe `find . -name a.c` — que encontra só esse e nem desce às
 subpastas da forma que esperavas.
 
@@ -38,7 +38,7 @@ subpastas da forma que esperavas.
 `.c`, o glob não expande e o comando funciona por acidente.
 """
 [[exercise.case]]
-name = "dois .c em dois niveis"
+name = "dois .c em dois níveis"
 setup = """mkdir -p src && touch a.c b.h src/c.c"""
 
 [[exercise]]
@@ -51,9 +51,9 @@ statement = """
 A pasta tem ficheiros e subpastas.
 
 **Escreve o comando que imprime apenas os caminhos das *pastas*, a partir da
-pasta actual.**
+pasta atual.**
 
-A própria pasta actual (`.`) também conta, e a saída não se ordena.
+A própria pasta atual (`.`) também conta, e a saída não se ordena.
 """
 solution = "find . -type d"
 hints = [
@@ -81,7 +81,7 @@ teaches = ["shell-ficheiros"]
 requires = ["shell-ficheiros"]
 statement = """
 **Escreve o comando que imprime os ficheiros `.txt` da pasta
-actual, sem entrar nas subpastas.**
+atual, sem entrar nas subpastas.**
 
 Usa o `find` a partir de `.`: os caminhos saem como `./a.txt`. A saída não se
 ordena.
@@ -89,7 +89,7 @@ ordena.
 solution = "find . -maxdepth 1 -name '*.txt'"
 hints = [
   "Há um teste que limita a profundidade da descida.",
-  "Profundidade 1 é «a pasta actual e mais nada».",
+  "Profundidade 1 é «a pasta atual e mais nada».",
   "`find . -maxdepth 1 -name '*.txt'`",
 ]
 explanation = """
@@ -117,7 +117,7 @@ statement = """
 A pasta tem um ficheiro vazio e outro com mais de mil caracteres.
 
 **Escreve o comando que imprime os ficheiros com mais de 1 KiB**, a partir da
-pasta actual.
+pasta atual.
 """
 solution = "find . -size +1k"
 hints = [
@@ -127,8 +127,8 @@ hints = [
 ]
 explanation = """
 `-size +1k` é «mais de um KiB», `-size -1k` é «menos», e
-`-size 1k` é **exactamente** um KiB — depois de arredondar para cima, o que
-torna a forma exacta quase inútil. Usa-se sempre com `+` ou `-`.
+`-size 1k` é **exatamente** um KiB — depois de arredondar para cima, o que
+torna a forma exata quase inútil. Usa-se sempre com `+` ou `-`.
 
 Sem unidade, a unidade é o bloco de 512 bytes, o que é uma herança de fitas
 magnéticas e uma fonte de surpresas. Escreve sempre a unidade.
@@ -144,14 +144,14 @@ level = 3
 teaches = ["shell-ficheiros"]
 requires = ["shell-ficheiros"]
 statement = """
-A pasta tem fontes `.c` e objectos `.o`, em dois níveis.
+A pasta tem fontes `.c` e objetos `.o`, em dois níveis.
 
 **Escreve o comando que apaga todos os ficheiros `.o`** e deixa o resto
 intacto. Não imprime nada.
 """
 solution = "find . -name '*.o' -delete"
 hints = [
-  "O `find` tem uma acção que apaga o que encontrou.",
+  "O `find` tem uma ação que apaga o que encontrou.",
   "Chama-se `-delete` e vai no fim.",
   "`find . -name '*.o' -delete`",
 ]
@@ -168,7 +168,7 @@ volta.
 apagar `*.o` e não `*`.
 """
 [[exercise.case]]
-name = "apaga os .o nos dois niveis"
+name = "apaga os .o nos dois níveis"
 setup = """mkdir -p src && touch a.c a.o src/b.c src/b.o Makefile"""
 compare = ["stdout", "status", "tree"]
 
@@ -190,7 +190,7 @@ O `find` parte de `.`, e a saída não se ordena.
 """
 solution = "find . -name '*.txt' -exec wc -l {} \\;"
 hints = [
-  "A acção `-exec` corre um comando com o ficheiro encontrado.",
+  "A ação `-exec` corre um comando com o ficheiro encontrado.",
   "O `{}` é onde o nome do ficheiro entra.",
   "O `\\;` fecha o `-exec`, e a barra é para a shell não o comer.",
 ]
@@ -205,7 +205,7 @@ rápido, e muda a saída — o `wc` com vários ficheiros acrescenta uma linha d
 total.
 """
 [[exercise.case]]
-name = "tres ficheiros"
+name = "três ficheiros"
 setup = """printf 'a\\n' > um.txt && printf 'a\\nb\\n' > dois.txt && printf 'a\\nb\\nc\\n' > tres.txt"""
 
 [[exercise]]
@@ -241,7 +241,7 @@ A ordem dos nomes vem do `find`, que percorre a árvore pela ordem do sistema de
 ficheiros. Para uma saída estável, `| sort`.
 """
 [[exercise.case]]
-name = "tres ficheiros, uma chamada"
+name = "três ficheiros, uma chamada"
 setup = """printf 'a\\n' > um.txt && printf 'a\\nb\\n' > dois.txt && printf 'a\\nb\\nc\\n' > tres.txt"""
 
 [[exercise]]
@@ -282,7 +282,7 @@ script que os não aguenta falha no primeiro ficheiro que venha de uma pasta de
 descargas.
 """
 [[exercise.case]]
-name = "um nome com espacos"
+name = "um nome com espaços"
 setup = """printf 'a\\nb\\n' > 'o meu ficheiro.txt' && printf 'c\\n' > simples.txt"""
 
 [[exercise]]
@@ -315,7 +315,7 @@ O `-I{}` vai mais longe: `xargs -I{} cp {} /destino/` põe o argumento **no
 meio** do comando, e implica `-n1`.
 """
 [[exercise.case]]
-name = "duas linhas com varias palavras"
+name = "duas linhas com várias palavras"
 setup = """printf 'um dois tres\\nquatro cinco\\n' > palavras.txt"""
 
 [[exercise]]
@@ -351,7 +351,7 @@ encontraria também os `.bak`… se eles acabassem em `.txt`. Não acabam — ma
 disciplina de limitar o alcance de um `find` que **escreve** vale sempre.
 """
 [[exercise.case]]
-name = "duas copias"
+name = "duas cópias"
 setup = """printf 'a\\n' > a.txt && printf 'b\\n' > b.txt"""
 compare = ["stdout", "status", "tree"]
 
@@ -371,7 +371,7 @@ Dica: `ls -l script.sh | cut -d' ' -f1`.
 """
 solution = "chmod 755 script.sh && ls -l script.sh | cut -d' ' -f1"
 hints = [
-  "O `chmod` aceita o número de três dígitos directamente.",
+  "O `chmod` aceita o número de três dígitos diretamente.",
   "O `ls -l` mostra as permissões na primeira coluna.",
   "`chmod 755 script.sh && ls -l script.sh | cut -d' ' -f1`",
 ]
@@ -381,7 +381,7 @@ executar (1). O `7` é `4+2+1` (tudo), o `5` é `4+1` (ler e executar), o `6` é
 `4+2`.
 
 Daí os dois números que se usam a sério: **644** para ficheiros (o dono escreve,
-os outros lêem) e **755** para executáveis e pastas (os outros entram e correm,
+os outros leem) e **755** para executáveis e pastas (os outros entram e correm,
 mas não escrevem).
 
 O `777` não é «resolver o problema»: é dar escrita a todos. Num projeto da 42
@@ -408,7 +408,7 @@ A forma simbólica é `quem+o-quê`.
 solution = "chmod u+x script.sh && ls -l script.sh | cut -d' ' -f1"
 hints = [
   "O `u` é o dono (*user*), o `g` é o grupo, o `o` são os outros, o `a` são todos.",
-  "O `+` acrescenta, o `-` retira, o `=` define exactamente.",
+  "O `+` acrescenta, o `-` retira, o `=` define exatamente.",
   "`chmod u+x script.sh && ls -l script.sh | cut -d' ' -f1`",
 ]
 explanation = """
@@ -418,7 +418,7 @@ uma vez.
 
 Quando se quer «tornar isto executável», a simbólica é mais segura — `chmod +x`
 não estraga as permissões de leitura que já estavam certas. Quando se quer «põe
-exactamente assim», a numérica é mais clara.
+exatamente assim», a numérica é mais clara.
 
 O `chmod +x` sem o `u` é `a+x` limitado pelo `umask`, o que na prática costuma
 dar execução a todos. Se importa, diz-se qual.
@@ -459,7 +459,7 @@ caminho absoluto.
 `ft42` instala no teu `PATH`.
 """
 [[exercise.case]]
-name = "ligacao e leitura"
+name = "ligação e leitura"
 setup = """printf 'conteudo original\\n' > original.txt"""
 compare = ["stdout", "status", "tree", "modes"]
 
@@ -486,9 +486,9 @@ hints = [
 explanation = """
 Uma ligação dura é outro **nome** para o mesmo conteúdo: os dois
 nomes são iguais em dignidade, e o conteúdo só desaparece quando o último nome
-for apagado. O contador que o `stat -c '%h'` mostra é exactamente isso.
+for apagado. O contador que o `stat -c '%h'` mostra é exatamente isso.
 
-A diferença prática em relação à simbólica: apagar `a.txt` não afecta `b.txt`,
+A diferença prática em relação à simbólica: apagar `a.txt` não afeta `b.txt`,
 porque não há «original». E as duas não podem atravessar sistemas de ficheiros
 nem apontar para pastas.
 
@@ -497,7 +497,7 @@ O `stat -c` é a forma de ler metadados num formato que se escolhe: `%s` tamanho
 cortar colunas.
 """
 [[exercise.case]]
-name = "duas ligacoes"
+name = "duas ligações"
 setup = """printf 'conteudo\\n' > a.txt"""
 compare = ["stdout", "status", "tree"]
 
@@ -530,7 +530,7 @@ O `tar` **não** comprime: isso é o `gzip`. O `-z` junta os dois
 (`tar -czf a.tar.gz pasta`), e é daí que vem a extensão dupla.
 
 A regra de ouro: `tar -tf` **antes** de `tar -xf`. Um arquivo mal feito espalha
-ficheiros pela pasta actual em vez de os pôr numa subpasta, e limpar isso à mão
+ficheiros pela pasta atual em vez de os pôr numa subpasta, e limpar isso à mão
 é das piores meias horas que se pode ter.
 """
 [[exercise.case]]
@@ -560,7 +560,7 @@ hints = [
 ]
 explanation = """
 O `-C` é «muda para esta pasta primeiro». Sem ele, o `tar` extrai
-para a pasta actual — e um arquivo cujos caminhos não começam por uma pasta
+para a pasta atual — e um arquivo cujos caminhos não começam por uma pasta
 comum espalha tudo onde estás.
 
 É a mesma opção do `make -C`, e com o mesmo significado. Vale a pena reconhecer
@@ -601,14 +601,14 @@ desaparece. É o que mais surpreende quem vem de interfaces gráficas, onde
 comprimir deixa os dois.
 
 O `-c` muda isso: escreve no stdout e não toca em nada. É o que torna o `gzip`
-encadeável — `tar -cf - pasta | gzip -c > a.tar.gz` é exactamente o que o
+encadeável — `tar -cf - pasta | gzip -c > a.tar.gz` é exatamente o que o
 `tar -czf` faz por dentro.
 
 O `zcat`, o `zgrep` e o `zless` são os mesmos comandos a descomprimir pelo
 caminho, e poupam o passo de descomprimir para ler.
 """
 [[exercise.case]]
-name = "comprime e le"
+name = "comprime e lê"
 setup = """printf 'uma linha\\noutra linha\\n' > texto.txt"""
 
 [[exercise]]
@@ -639,7 +639,7 @@ sem marca são contexto, e o `@@ -1,3 +1,4 @@` diz em que linhas isto acontece.
 O código de saída do `diff` diz o resultado: `0` se os ficheiros são iguais, `1`
 se são diferentes, `2` se houve erro. É isso que permite
 `diff -q a b && echo iguais`, e é como um teste automático compara duas saídas —
-é exactamente o que o oráculo deste exercício faz contigo.
+é exatamente o que o oráculo deste exercício faz contigo.
 """
 [[exercise.case]]
 name = "uma linha mudada"
@@ -703,7 +703,7 @@ Uma soma de verificação é uma impressão digital do conteúdo: o
 mesmo conteúdo dá sempre o mesmo código, e conteúdos diferentes dão (quase)
 sempre códigos diferentes.
 
-Serve para comparar ficheiros entre máquinas sem os transferir, e para detectar
+Serve para comparar ficheiros entre máquinas sem os transferir, e para detetar
 alterações acidentais — um descarregamento truncado, um disco com defeito.
 
 Para integridade **contra um atacante** o MD5 já não serve: sabe-se construir
@@ -762,7 +762,7 @@ Dica: `du -sh */ | sort -h`.
 solution = "du -sh */ | sort -h"
 hints = [
   "O `du -s` dá o total de cada argumento e o `-h` põe-no em KiB/MiB.",
-  "O `*/` são as subpastas da pasta actual.",
+  "O `*/` são as subpastas da pasta atual.",
   "O `sort -h` ordena números com sufixo (`4K` antes de `1M`).",
 ]
 explanation = """
@@ -771,7 +771,7 @@ um ficheiro de um byte ocupa um bloco inteiro, por isso mil ficheiros vazios
 ocupam megabytes.
 
 O `-h` imprime `4,0K` e `1,2M`, que o `sort -n` ordenaria mal — o `-h` do `sort`
-existe exactamente para isto, e é o par que todos usam sem pensar:
+existe exatamente para isto, e é o par que todos usam sem pensar:
 `du -sh * | sort -h`.
 
 É o primeiro comando a correr quando um disco enche, começando em `/` e descendo
@@ -846,7 +846,7 @@ O `-a` (*archive*) é o `-r` mais as permissões, as datas e as ligações
 preservadas — é o que se usa para uma cópia de segurança a sério.
 """
 [[exercise.case]]
-name = "dois niveis"
+name = "dois níveis"
 setup = """mkdir -p projeto/src && printf 'a\\n' > projeto/a.txt && printf 'b\\n' > projeto/src/b.c"""
 compare = ["stdout", "status", "tree"]
 
@@ -883,7 +883,7 @@ entre aspas duplas — `mv \"$origem\" \"$destino\"`. Sem elas, o primeiro fiche
 com espaço no nome estraga tudo.
 """
 [[exercise.case]]
-name = "nome com espacos"
+name = "nome com espaços"
 setup = """printf 'conteudo\\n' > 'o meu relatorio.txt'"""
 compare = ["stdout", "status", "tree"]
 
@@ -909,7 +909,7 @@ explanation = """
 `rm -rf` é a ferramenta mais perigosa da shell: apaga sem
 perguntar, sem reciclagem e sem volta. Três disciplinas que a tornam segura:
 
-**Nunca com uma variável sem protecção.** `rm -rf $PASTA/` com a variável vazia
+**Nunca com uma variável sem proteção.** `rm -rf $PASTA/` com a variável vazia
 é `rm -rf /`. A forma segura é `rm -rf \"${PASTA:?PASTA vazia}\"`, que recusa
 quando a variável não está definida.
 
@@ -920,7 +920,7 @@ custa dois segundos.
 mil vezes.
 """
 [[exercise.case]]
-name = "arvore inteira"
+name = "árvore inteira"
 setup = """mkdir -p temporario/sub && touch temporario/a.txt temporario/sub/b.txt && touch guardar.txt"""
 compare = ["stdout", "status", "tree"]
 
@@ -934,7 +934,7 @@ statement = """
 A pasta tem fontes `.c` em dois níveis.
 
 **Escreve o pipeline que imprime quantos ficheiros `.c` existem abaixo da pasta
-actual** — só o número.
+atual** — só o número.
 """
 solution = "find . -name '*.c' | wc -l"
 hints = [
@@ -952,7 +952,7 @@ linha, e nesse caso esta contagem dá um número a mais. É por isso que existe 
 não para um guião que apague coisas.
 """
 [[exercise.case]]
-name = "tres .c"
+name = "três .c"
 setup = """mkdir -p src/interno && touch a.c src/b.c src/interno/c.c nao.h"""
 
 [[exercise]]
@@ -985,7 +985,7 @@ Para o fazer a sério, com subpastas e nomes estranhos, é o `find` com
 serve para olhar, a longa para automatizar.
 """
 [[exercise.case]]
-name = "tres datas"
+name = "três datas"
 setup = """touch -t 202401010000 antigo.txt && touch -t 202402010000 medio.txt && touch -t 202403010000 recente.txt"""
 
 [[exercise]]
@@ -1011,7 +1011,7 @@ hints = [
 ]
 explanation = """
 É o que o alvo `fclean` de qualquer Makefile da 42 faz: apagar os
-objectos **e** o produto final, deixando as fontes.
+objetos **e** o produto final, deixando as fontes.
 
 O `-f` tem aqui uma razão concreta: num projeto já limpo, `rm *.o` falharia
 («nenhum ficheiro»), o comando devolveria erro, e num Makefile isso pararia a
@@ -1034,7 +1034,7 @@ level = 3
 teaches = ["shell-ficheiros"]
 requires = ["shell-ficheiros"]
 statement = """
-A pasta tem `projeto`, com fontes e objectos.
+A pasta tem `projeto`, com fontes e objetos.
 
 **Escreve o comando que cria `copia.tar` com a pasta `projeto` dentro, mas
 *sem* os ficheiros `.o`, e depois lista o conteúdo do arquivo.**
@@ -1056,9 +1056,9 @@ o BSD exige antes dos nomes. Pô-la no início funciona nos dois.
 
 É o que faz uma cópia de segurança útil: guardar as fontes e deixar o que se
 reconstrói com um `make`. Um arquivo com `.o` dentro é maior, mais lento de
-copiar, e não serve para nada noutra máquina — os objectos são da arquitectura
+copiar, e não serve para nada noutra máquina — os objetos são da arquitetura
 em que foram compilados.
 """
 [[exercise.case]]
-name = "sem os objectos"
+name = "sem os objetos"
 setup = """mkdir -p projeto && touch projeto/main.c projeto/libft.h projeto/main.o projeto/libft.o"""

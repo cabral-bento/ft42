@@ -248,7 +248,7 @@ level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-guiao"]
 statement = """
-**Lê uma linha da entrada e imprime-a exactamente como veio.**
+**Lê uma linha da entrada e imprime-a exatamente como veio.**
 
 A entrada é `C:\\temp\\novo`, com as barras.
 """
@@ -280,7 +280,7 @@ level = 4
 teaches = ["shell-robusto"]
 requires = ["shell-guiao"]
 statement = """
-**Lê uma linha da entrada e imprime-a entre parênteses rectos**, com
+**Lê uma linha da entrada e imprime-a entre parênteses retos**, com
 os espaços do princípio e do fim intactos.
 
 A entrada `   recuado  ` dá `[   recuado  ]`.
@@ -438,7 +438,7 @@ explanation = """
 **avalia** o que está dentro, e um argumento como `a[$(rm -rf ~)]` corre o
 comando. Mesmo sem malícia, `12a` dá um erro confuso a meio do guião.
 
-Validar primeiro, com uma expressão que diz exactamente o que se aceita, fecha
+Validar primeiro, com uma expressão que diz exatamente o que se aceita, fecha
 as duas coisas. A regra é a de qualquer programa: o que vem de fora é hostil
 até prova em contrário.
 """
@@ -469,7 +469,7 @@ statement = """
 **O guião recebe o nome de um ficheiro e imprime quantas linhas tem.**
 Mas defende-se:
 
-- sem exactamente um argumento, escreve `uso: linhas FICHEIRO` no stderr e sai
+- sem exatamente um argumento, escreve `uso: linhas FICHEIRO` no stderr e sai
   com 2;
 - se o ficheiro não existir ou não se puder ler, escreve `nao consigo ler` no
   stderr e sai com 1.

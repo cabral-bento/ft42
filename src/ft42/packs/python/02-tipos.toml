@@ -84,7 +84,7 @@ print(a // b)
 print(a % b)
 """
 hints = [
-  "O `/` dá sempre um real, mesmo quando a divisão é exacta.",
+  "O `/` dá sempre um real, mesmo quando a divisão é exata.",
   "O `//` é a divisão inteira e o `%` é o resto.",
   "Três `print`, um por operador: `a / b`, `a // b`, `a % b`.",
 ]
@@ -192,7 +192,7 @@ explanation = """
 O `**` é potência; o `^` é XOR de bits, como em C. Quem escreve
 `2 ^ 10` esperando `1024` recebe `8`, e o programa não se queixa.
 
-E repara no que isto consegue: `2 ** 1000` dá um inteiro exacto com 302
+E repara no que isto consegue: `2 ** 1000` dá um inteiro exato com 302
 dígitos. Em C precisarias de uma biblioteca de precisão arbitrária."""
 [[exercise.case]]
 stdin = """
@@ -306,7 +306,7 @@ requires = ["python-tipos"]
 teaches = ["python-tipos"]
 allowed_imports = []
 statement = """
-Lê dois inteiros, `a` e `b`, e imprime `a / b` com **exactamente
+Lê dois inteiros, `a` e `b`, e imprime `a / b` com **exatamente
 duas casas decimais**.
 
     2
@@ -368,7 +368,7 @@ for valor in [0, 1, -1, "", "0", [], [0], None]:
     print(bool(valor))
 """
 hints = [
-  "O `bool()` responde exactamente à pergunta «isto é verdadeiro num if?».",
+  "O `bool()` responde exatamente à pergunta «isto é verdadeiro num if?».",
   "Podes pôr os oito valores numa lista e percorrê-la com um `for`.",
   "`for v in [0, 1, -1, \"\", \"0\", [], [0], None]: print(bool(v))`",
 ]
@@ -410,7 +410,7 @@ print(a or b)
 print(not a)
 """
 hints = [
-  "Imprime as expressões directamente, sem `bool()` e sem `if`.",
+  "Imprime as expressões diretamente, sem `bool()` e sem `if`.",
   "Com `a = 0`, o `a and b` nem olha para o `b`.",
   "`print(a and b)`, `print(a or b)`, `print(not a)`.",
 ]
@@ -457,7 +457,7 @@ Imprime **quatro linhas**, sem ler nada:
 3. `None == None`
 4. `None is None`
 
-Duas listas com o mesmo conteúdo são iguais. Não são o mesmo objecto."""
+Duas listas com o mesmo conteúdo são iguais. Não são o mesmo objeto."""
 solution = """
 print([1, 2] == [1, 2])
 print([1, 2] is [1, 2])
@@ -466,19 +466,19 @@ print(None is None)
 """
 hints = [
   "Quatro `print`, com as quatro expressões tal como estão escritas.",
-  "O `==` pergunta «têm o mesmo valor?»; o `is` pergunta «são o mesmo objecto?».",
+  "O `==` pergunta «têm o mesmo valor?»; o `is` pergunta «são o mesmo objeto?».",
   "A segunda linha é a única que dá `False`.",
 ]
 explanation = """
 O `==` compara **conteúdo** e o `is` compara **identidade** — em C,
 seria a diferença entre comparar `*a == *b` e comparar `a == b`, os ponteiros.
 
-Duas listas escritas à parte são dois objectos, por isso `is` dá `False` mesmo
+Duas listas escritas à parte são dois objetos, por isso `is` dá `False` mesmo
 com o conteúdo igual.
 
-O `None` é um objecto único: há **um** `None` em todo o programa, e é por isso
+O `None` é um objeto único: há **um** `None` em todo o programa, e é por isso
 que se escreve `if x is None`. Com inteiros pequenos e textos curtos o `is`
-pode dar `True` por acaso, porque o interpretador reaproveita objectos — nunca
+pode dar `True` por acaso, porque o interpretador reaproveita objetos — nunca
 confies nisso."""
 [[exercise.case]]
 name = "sem entrada"
@@ -517,7 +517,7 @@ explanation = """
 quando `0` e `\"\"` são respostas legítimas — num campo de idade, `0` é uma idade
 e `None` é «não respondeu».
 
-É o `NULL` do C sem a parte perigosa: usar `None` onde se esperava um objecto
+É o `NULL` do C sem a parte perigosa: usar `None` onde se esperava um objeto
 dá `AttributeError` com a linha apontada, em vez de um segfault."""
 [[exercise.case]]
 stdin = """
@@ -566,7 +566,7 @@ hints = [
 explanation = """
 Não há forma de perguntar «isto converte-se?» sem tentar ou sem
 olhar para os caracteres. Esta versão olha; a outra forma — tentar e apanhar o
-`ValueError` — é a que se usa a sério, e aparece no conceito das excepções.
+`ValueError` — é a que se usa a sério, e aparece no conceito das exceções.
 
 Repara no `isdigit()` sozinho: não aceita sinal, não aceita ponto, não aceita
 espaços. Quem lhe dá `\" 42\"` recebe `False`, e é por isso que o `strip()` vem
@@ -621,7 +621,7 @@ hints = [
 ]
 explanation = """
 É o mesmo que em C, onde `'A'` **é** 65 e se pode somar
-directamente. A diferença é que em Python um caractere é um texto de comprimento
+diretamente. A diferença é que em Python um caractere é um texto de comprimento
 1, não um número, por isso a conversão tem de ser explícita: `ord()` para ir e
 `chr()` para voltar.
 
@@ -875,7 +875,7 @@ hints = [
 ]
 explanation = """
 Os `int` do Python têm precisão arbitrária: crescem até à memória
-disponível. `2 ** 1000` é exacto, e o `+ 1` de um número com mil dígitos
+disponível. `2 ** 1000` é exato, e o `+ 1` de um número com mil dígitos
 também.
 
 Em C, `2 << 100` num `unsigned long long` é comportamento indefinido e na

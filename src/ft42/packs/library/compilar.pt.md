@@ -21,7 +21,7 @@ O resultado é um ficheiro `.c` gigante, só com código C.
 
 **2. Compilação.** Traduz o C para assembly.
 
-**3. Montagem.** Traduz o assembly para código máquina, num ficheiro objecto
+**3. Montagem.** Traduz o assembly para código máquina, num ficheiro objeto
 `.o`. Este ainda não corre: tem buracos onde as funções de outros ficheiros
 deviam estar.
 
