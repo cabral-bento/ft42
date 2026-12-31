@@ -11,7 +11,7 @@ from dataclasses import replace
 
 import pytest
 
-from ft42 import app
+from ft42 import app, contexto
 from ft42.core import idioma, ordem, percurso
 from ft42.core.content import load_concepts
 from ft42.core.curriculum import Curriculum, Learner, Level
@@ -113,7 +113,7 @@ EM_C = {
 
 def ve(casa, monkeypatch, conceitos: list) -> dict:
     """What ft42 proposes to this one, and where it says they are."""
-    monkeypatch.setattr(app, "load_concepts", lambda _: conceitos)
+    monkeypatch.setattr(contexto, "load_concepts", lambda _: conceitos)
     with app.Context(casa / "p.db", palette=Palette(enabled=False),
                      lang="pt") as ctx:
         de_c = [p for p in ctx.projetos if p.conceitos

@@ -32,11 +32,11 @@ def lingua_ja_escolhida(tmp_path, monkeypatch) -> Path:
     passed or failed depending on who ran it. And no test writes to the real
     config.
     """
-    from ft42 import app
+    from ft42 import contexto
 
     config = tmp_path / "lang-escolhida"
     config.write_text("pt\n")
-    monkeypatch.setattr(app, "CONFIG", config)
+    monkeypatch.setattr(contexto, "CONFIG", config)
     return config
 
 
@@ -100,12 +100,12 @@ def test_doctor(db, capsys):
     assert code == 0, "faltam ferramentas nesta máquina"
     #: Derived from the tracks: the doctor's summary is built from them, and the
     #: numbers grow with each batch of content.
-    from ft42 import app
+    from ft42 import app, contexto
     from ft42.ui.screen import Palette
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
         esperado = " + ".join(
             f"{len(ctx.track(nome))} de {ctx.t(rotulo)}"
-            for nome, rotulo, _ in app.TRACK_SPECS
+            for nome, rotulo, _ in contexto.TRACK_SPECS
         )
     assert esperado in out
     #: Derived from the ladder: a new concept comes in with each batch of
@@ -430,14 +430,14 @@ def test_os_trilhos_aparecem_todos(db, capsys, monkeypatch):
     Derived from `TRACK_SPECS`: a new track enters the menu by adding a line
     there, and this test covers it without touching here.
     """
-    from ft42 import app
+    from ft42 import contexto
 
     typing(monkeypatch)
     run(db)
     out = capsys.readouterr().out
     #: The labels are catalogue keys since the interface started speaking three
     #: languages; what appears on screen is the translation.
-    for _, rotulo, _ in app.TRACK_SPECS:
+    for _, rotulo, _ in contexto.TRACK_SPECS:
         assert texto(rotulo, "pt") in out, rotulo
     for nome in ("Biblioteca", "Projetos", "Progresso"):
         assert nome in out, nome
@@ -1001,10 +1001,10 @@ def test_doctor_ci_valida_o_conteudo(db, capsys):
     assert "VALIDAÇÃO DO CONTEÚDO" in out
     #: Derived from the tracks: `--ci` validates each pack and writes
     #: `done/total`, and the totals grow with each batch of content.
-    from ft42 import app
+    from ft42 import app, contexto
     from ft42.ui.screen import Palette
     with app.Context(db, palette=Palette(enabled=False)) as ctx:
-        for nome, _, _ in app.TRACK_SPECS:
+        for nome, _, _ in contexto.TRACK_SPECS:
             quantos = len(ctx.track(nome))
             assert f"{quantos}/{quantos}" in out, nome
     assert code == 0, out
@@ -1280,7 +1280,7 @@ def test_o_inicio_oferece_todos_os_caminhos_desde_a_primeira_vez(
     exercise. It was still wrong at the root: the start decided, and the
     choices were the footnote. Now it is the other way round.
     """
-    from ft42 import app
+    from ft42 import contexto
 
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear"])
@@ -1288,7 +1288,7 @@ def test_o_inicio_oferece_todos_os_caminhos_desde_a_primeira_vez(
     assert "O QUE QUERES FAZER" in out
     #: The labels are catalogue keys since the interface started speaking three
     #: languages; what appears on screen is the translation.
-    for _, rotulo, _ in app.TRACK_SPECS:
+    for _, rotulo, _ in contexto.TRACK_SPECS:
         assert texto(rotulo, "pt") in out, rotulo
     for nome in ("Biblioteca", "Projetos"):
         assert nome in out, nome
@@ -1317,7 +1317,7 @@ def test_o_menu_nao_muda_de_forma_com_o_progresso(db, capsys, monkeypatch):
     forces relearning the navigation at every step, and navigation is the
     number one priority.
     """
-    from ft42 import app
+    from ft42 import app, contexto
     from ft42.core.progress import Progress
     from ft42.ui.screen import Palette
 
@@ -1335,7 +1335,7 @@ def test_o_menu_nao_muda_de_forma_com_o_progresso(db, capsys, monkeypatch):
     out = capsys.readouterr().out
     #: The labels are catalogue keys since the interface started speaking three
     #: languages; what appears on screen is the translation.
-    for _, rotulo, _ in app.TRACK_SPECS:
+    for _, rotulo, _ in contexto.TRACK_SPECS:
         assert texto(rotulo, "pt") in out, rotulo
     #: And the counts show the whole track done.
     assert f"{quantos}/{quantos}" in out
@@ -1606,9 +1606,9 @@ def test_a_primeira_coisa_que_aparece_e_a_escolha_da_lingua(
     db, capsys, monkeypatch, tmp_path
 ):
     """The library exists in three languages and the choice was hidden."""
-    from ft42 import app
+    from ft42 import contexto
 
-    monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
+    monkeypatch.setattr(contexto, "CONFIG", tmp_path / "nunca-escolhida")
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
@@ -1621,10 +1621,10 @@ def test_a_primeira_coisa_que_aparece_e_a_escolha_da_lingua(
 def test_escolher_a_lingua_leva_ao_menu_e_fica_guardada(
     db, capsys, monkeypatch, tmp_path
 ):
-    from ft42 import app
+    from ft42 import contexto
 
     config = tmp_path / "nunca-escolhida"
-    monkeypatch.setattr(app, "CONFIG", config)
+    monkeypatch.setattr(contexto, "CONFIG", config)
     typing(monkeypatch, "2")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
@@ -1641,9 +1641,9 @@ def test_sem_escolher_a_interface_fica_em_ingles(
 ):
     """Enter on the first screen, without choosing: the menu comes in English,
     which is the default language. And the language screen already speaks English before the choice."""
-    from ft42 import app
+    from ft42 import contexto
 
-    monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
+    monkeypatch.setattr(contexto, "CONFIG", tmp_path / "nunca-escolhida")
     typing(monkeypatch, "")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
@@ -1657,9 +1657,9 @@ def test_o_inicio_nao_volta_a_escolha_da_lingua(
 ):
     """After choosing, the choice is **swapped** for the menu instead of staying
     beneath it: otherwise `m` came back here forever."""
-    from ft42 import app
+    from ft42 import contexto
 
-    monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
+    monkeypatch.setattr(contexto, "CONFIG", tmp_path / "nunca-escolhida")
     typing(monkeypatch, "1", "m")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
@@ -1678,9 +1678,9 @@ def test_quem_ja_escolheu_cai_direito_no_menu(db, capsys, monkeypatch):
 def test_lang_na_linha_de_comandos_nao_pergunta(
     db, capsys, monkeypatch, tmp_path
 ):
-    from ft42 import app
+    from ft42 import contexto
 
-    monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
+    monkeypatch.setattr(contexto, "CONFIG", tmp_path / "nunca-escolhida")
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear", "--lang", "fr"])
     out = capsys.readouterr().out

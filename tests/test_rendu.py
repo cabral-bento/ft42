@@ -13,9 +13,9 @@ from ft42.core import idioma
 
 @pytest.fixture(autouse=True)
 def em_ingles(tmp_path, monkeypatch):
-    from ft42 import app
+    from ft42 import contexto
 
-    monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
+    monkeypatch.setattr(contexto, "CONFIG", tmp_path / "nunca-escolhida")
     idioma.define("en")
 
 

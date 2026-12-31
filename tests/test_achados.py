@@ -18,9 +18,9 @@ from ft42.core import idioma
 @pytest.fixture(autouse=True)
 def lingua_inglesa(tmp_path, monkeypatch):
     """Like someone who never chose: everything in English."""
-    from ft42 import app
+    from ft42 import contexto
 
-    monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
+    monkeypatch.setattr(contexto, "CONFIG", tmp_path / "nunca-escolhida")
     idioma.define("en")
 
 

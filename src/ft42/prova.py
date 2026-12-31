@@ -22,6 +22,7 @@ from pathlib import Path
 from . import trabalho
 from .core import ranks
 from .core.gravar import grava, le
+from .core.idioma import L
 from .core.ranks import nivel as nivel_do_exame
 
 FICHEIRO = ".exame.json"
@@ -281,3 +282,39 @@ def _pasta_nova(pasta: Path) -> Path:
             return nova
         except FileExistsError:
             n += 1
+
+
+def hora(quando: float) -> str:
+    try:
+        return time.strftime("%H:%M", time.localtime(quando))
+    except (OverflowError, OSError, ValueError):
+        return "?"  # `--minutes` with a dozen digits
+
+
+def tempo(segundos: float) -> str:
+    """`2h05`, `40 min`: the same in the three languages. Never zero."""
+    minutos = max(1, int(segundos) // 60)
+    horas, resto = divmod(minutos, 60)
+    return f"{horas}h{resto:02d}" if horas else f"{minutos} min"
+
+
+def _onde_e_falta(prova: Prova) -> tuple[str, str]:
+    return f"{prova.nivel + 1}/{prova.total}", tempo(prova.restam)
+
+
+def quanto_falta(prova: Prova) -> str:
+    onde, falta = _onde_e_falta(prova)
+    return L(f"nível {onde} · faltam {falta}", f"level {onde} · {falta} left",
+             f"niveau {onde} · reste {falta}")
+
+
+def estado(prova: Prova, largura: int) -> str:
+    """The exam on one line: as much as fits, and always the level, the time
+    left and the hour it ends, because the time left on a screen goes stale."""
+    onde, falta, meio = *_onde_e_falta(prova), quanto_falta(prova)
+    rank = L(f"exame do rank {prova.rank}", f"rank {prova.rank} exam",
+             f"examen du rank {prova.rank}")
+    fim = L("acaba às ", "ends at ", "fin à ") + hora(prova.fim)
+    formas = [f"⏱ {rank} · {meio} · {fim}", f"⏱ {meio} · {fim}",
+              f"⏱ {onde} · {falta} · {fim}"]
+    return next((f for f in formas if len(f) <= largura), formas[-1])

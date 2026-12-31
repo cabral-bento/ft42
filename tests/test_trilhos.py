@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from ft42 import app, respostas
+from ft42 import app, contexto, respostas
 from ft42.core import idioma, trilhos
 from ft42.core.percurso import lingua_de
 from ft42.core.trilhos import TRILHOS, TrilhoDesconhecido
@@ -28,7 +28,7 @@ def test_cada_trilho_da_tabela_serve_do_menu_ao_corretor(ctx):
     """Everything a track needs, walking the table and not a list of names."""
     prefixos = [p for t in TRILHOS for p in t.prefixos]
     assert len(set(prefixos)) == len(prefixos)
-    assert [t[0] for t in app.TRACK_SPECS] == [t.nome for t in TRILHOS]
+    assert [t[0] for t in contexto.TRACK_SPECS] == [t.nome for t in TRILHOS]
     for t in TRILHOS:
         exercicios = ctx.track(t.nome)
         assert exercicios, t.nome
@@ -67,7 +67,7 @@ def test_um_trilho_pode_ter_ids_de_dois_prefixos(monkeypatch, tmp_path):
     monkeypatch.setitem(trilhos._POR_NOME, "exame", dois)
     monkeypatch.setitem(trilhos._POR_PREFIXO, "c", dois)
     monkeypatch.setitem(trilhos._POR_PREFIXO, "exame", dois)
-    monkeypatch.setattr(app, "TRILHOS", (dois,))
+    monkeypatch.setattr(contexto, "TRILHOS", (dois,))
     monkeypatch.setattr(trilhos.Trilho, "carrega", lambda self: [a, novo])
     #: It has only two exercises: the queue of ranks 03 to 05 is Python.
     with app.Context(tmp_path / "p.db", lang="pt") as ctx:

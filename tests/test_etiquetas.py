@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 import aluno_de_antes
-from ft42 import app, prova, respostas
+from ft42 import app, contexto, prova, respostas
 from ft42.core import etiquetas, traducao
 from ft42.core.content import load_concepts
 from ft42.core.curriculum import Concept, Curriculum, Item, Learner, Level
@@ -195,7 +195,7 @@ def test_the_page_of_an_exercise_is_about_it(ident, pagina):
 
 
 @pytest.mark.parametrize("trilho", TRILHOS, ids=lambda t: t.nome)
-@pytest.mark.parametrize("lingua", app.LANGS)
+@pytest.mark.parametrize("lingua", contexto.LANGS)
 def test_no_two_exercises_of_a_track_have_the_same_title(trilho, lingua):
     titulos = Counter(traducao.localiza(e, lingua).title
                       for e in trilho.carrega())

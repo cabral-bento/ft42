@@ -20,7 +20,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import app, project_cli, rendu, respostas
+from . import app, contexto, project_cli, rendu, respostas
 from .core.idioma import L, plural
 from .core import corretor, jail, ranks, runner
 from .core.ferramentas import instalacao
@@ -90,7 +90,7 @@ def cmd_doctor(ctx: app.Context) -> int:
     #: Python one was left out of the summary without anyone noticing.
     partes = [f"{len(ctx.track(nome))} " + L("de", "of", "de")
               + f" {ctx.t(rotulo)}"
-              for nome, rotulo, _ in app.TRACK_SPECS]
+              for nome, rotulo, _ in contexto.TRACK_SPECS]
     canvas.entry(L("conteúdo  ", "content   ", "contenu   "),
                  " + ".join(partes))
     from .core.library import LANGS
@@ -824,9 +824,9 @@ def _lingua_antes_de_ler(argv: list[str]) -> str:
     """The language for the argument errors, which come before there is a context."""
     if "--lang" in argv:
         i = argv.index("--lang")
-        if i + 1 < len(argv) and argv[i + 1] in app.LANGS:
+        if i + 1 < len(argv) and argv[i + 1] in contexto.LANGS:
             return argv[i + 1]
-    return app.saved_lang()
+    return contexto.saved_lang()
 
 
 #: The user-facing command and flag names are English only. The help text and
@@ -974,7 +974,7 @@ def cmd_versao(args, palette: Palette) -> int:
     from .ui import tema as aspeto
     from .version import CHANGELOG, CHANGELOG_EN, VERSION
 
-    idioma.define(args.lang or app.saved_lang())
+    idioma.define(args.lang or contexto.saved_lang())
     canvas = Canvas(palette, args.width, tema=aspeto.carrega(
         aspeto.tema_guardado(), aspeto.guardado("logo")))
     canvas.title(f"ft42 {VERSION}")
@@ -1177,7 +1177,7 @@ def main(argv: list[str] | None = None) -> int:
 def _erro_interno(args, exc: BaseException) -> int:
     from .core.idioma import t
 
-    lang = args.lang or app.saved_lang()
+    lang = args.lang or contexto.saved_lang()
     print(" ft42: " + t("erro.interno", lang,
                         erro=f"{type(exc).__name__}: {exc}"),
           file=sys.stderr)
@@ -1219,7 +1219,7 @@ def _main(args) -> int:
             return project_cli.cmd_project(ctx, args)
 
         if args.command == "language":
-            app.save_lang(args.lang)
+            contexto.save_lang(args.lang)
             from .core import idioma
             from .core.library import LANG_NAMES
             idioma.define(args.lang)
@@ -1283,7 +1283,7 @@ def _main(args) -> int:
         #:
         #: Once only. Whoever has already chosen lands straight in the menu, and
         #: whoever passes `--lang` has already said what they wanted.
-        if args.lang is None and not app.lang_chosen():
+        if args.lang is None and not contexto.lang_chosen():
             return app.run(ctx, screens.Language(primeira=True), clear=clear)
         return app.run(ctx, screens.Home(), clear=clear)
 

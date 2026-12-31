@@ -12,13 +12,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import TYPE_CHECKING, Callable, Protocol
+from typing import Any, Callable, Protocol
 
 from . import keys
 from .screen import Canvas
-
-if TYPE_CHECKING:  # pragma: no cover
-    from ..app import Context
 
 
 class Outcome(Enum):
@@ -53,7 +50,7 @@ class Pergunta:
 
     rotulo: str
     """What saying yes does, for the key bar. A catalog key."""
-    sim: "Callable[[Context], Step]"
+    sim: "Callable[[Any], Step]"
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,7 +87,7 @@ def stay(message: str = "") -> Step:
 
 
 def pergunta(message: str, rotulo: str,
-             sim: "Callable[[Context], Step]") -> Step:
+             sim: "Callable[[Any], Step]") -> Step:
     """Stays, and asks. `message` says which key is the yes."""
     return Step(Outcome.STAY, message=message, pergunta=Pergunta(rotulo, sim))
 
@@ -113,24 +110,24 @@ class Screen(Protocol):
         """Whether what you type on this screen is content, not a key."""
         ...
 
-    def draw(self, ctx: "Context", canvas: Canvas) -> None:
+    def draw(self, ctx, canvas: Canvas) -> None:
         """Writes the screen's body to the canvas."""
         ...
 
-    def on_key(self, ctx: "Context", action: keys.Act | int) -> Step:
+    def on_key(self, ctx, action: keys.Act | int) -> Step:
         """Responds to an already-translated key."""
         ...
 
-    def on_text(self, ctx: "Context", text: str) -> Step:
+    def on_text(self, ctx, text: str) -> Step:
         """Receives a word: the answer, or something that is not a key."""
         ...
 
-    def outra_tecla(self, ctx: "Context", letra: str) -> str:
+    def outra_tecla(self, ctx, letra: str) -> str:
         """What to say about a letter that does nothing here, but does on a
         screen like this one. Empty for the usual answer."""
         ...
 
-    def entra(self, ctx: "Context") -> Step:
+    def entra(self, ctx) -> Step:
         """Runs when the screen comes to the top of the stack.
 
         On opening and on every return to it, and never on a redraw. What a
@@ -155,22 +152,22 @@ class Base:
     def wants_text(self) -> bool:
         return False
 
-    def draw(self, ctx: "Context", canvas: Canvas) -> None:  # pragma: no cover
+    def draw(self, ctx, canvas: Canvas) -> None:  # pragma: no cover
         raise NotImplementedError
 
-    def on_key(self, ctx: "Context", action: keys.Act | int) -> Step:
+    def on_key(self, ctx, action: keys.Act | int) -> Step:
         return STAY
 
-    def on_text(self, ctx: "Context", text: str) -> Step:
+    def on_text(self, ctx, text: str) -> Step:
         return stay(ctx.t("erro.texto_aqui", nome=text.strip()))
 
-    def outra_tecla(self, ctx: "Context", letra: str) -> str:
+    def outra_tecla(self, ctx, letra: str) -> str:
         return ""
 
-    def entra(self, ctx: "Context") -> Step:
+    def entra(self, ctx) -> Step:
         return STAY
 
-    def marcado(self, ctx: "Context", indice: int | None) -> None:
+    def marcado(self, ctx, indice: int | None) -> None:
         """Before each draw: which item the arrows are on, if any."""
 
 

@@ -521,14 +521,14 @@ def test_as_items_converte(pack):
 
 
 def test_o_trilho_entra_na_aplicacao(tmp_path):
-    from ft42 import app
+    from ft42 import app, contexto
 
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
         assert len(ctx.track("python")) == len(load_py_pack())
         assert len(ctx.exercises) == sum(
-            len(ctx.track(nome)) for nome, _, _ in app.TRACK_SPECS)
+            len(ctx.track(nome)) for nome, _, _ in contexto.TRACK_SPECS)
         assert isinstance(ctx.runner_for(ctx.track("python")[0]), PyRunner)
-        assert "python" in [t[0] for t in app.TRACK_SPECS]
+        assert "python" in [t[0] for t in contexto.TRACK_SPECS]
 
 
 def test_cada_exercicio_de_python_tem_pagina(tmp_path):

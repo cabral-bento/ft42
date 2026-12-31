@@ -174,29 +174,29 @@ def test_cobertura_por_lingua(library, pulled):
 
 
 def test_lingua_guardada_e_relida(tmp_path, monkeypatch):
-    from ft42 import app
+    from ft42 import contexto
 
-    monkeypatch.setattr(app, "CONFIG", tmp_path / "lang")
-    assert app.saved_lang() == "en", "sem escolha, a interface é em inglês"
-    app.save_lang("fr")
-    assert app.saved_lang() == "fr"
+    monkeypatch.setattr(contexto, "CONFIG", tmp_path / "lang")
+    assert contexto.saved_lang() == "en", "sem escolha, a interface é em inglês"
+    contexto.save_lang("fr")
+    assert contexto.saved_lang() == "fr"
 
 
 def test_lingua_invalida_e_recusada(tmp_path, monkeypatch):
-    from ft42 import app
+    from ft42 import contexto
 
-    monkeypatch.setattr(app, "CONFIG", tmp_path / "lang")
+    monkeypatch.setattr(contexto, "CONFIG", tmp_path / "lang")
     with pytest.raises(ValueError):
-        app.save_lang("de")
+        contexto.save_lang("de")
 
 
 def test_ficheiro_de_lingua_corrompido_recua(tmp_path, monkeypatch):
-    from ft42 import app
+    from ft42 import contexto
 
     config = tmp_path / "lang"
     config.write_text("klingon\n")
-    monkeypatch.setattr(app, "CONFIG", config)
-    assert app.saved_lang() == "en"
+    monkeypatch.setattr(contexto, "CONFIG", config)
+    assert contexto.saved_lang() == "en"
 
 
 # ===========================================================================

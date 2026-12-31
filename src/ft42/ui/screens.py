@@ -27,8 +27,10 @@ from ..core.idioma import L
 from ..core.trilhos import do_id, e_para_consertar, em_ficheiro
 from ..core.varios import Resposta, pedidos, referencia
 from ..core.verdict import Report
+from ..contexto import MENU
 from ..correcao import Estado
-from ..prova import Prova, em_curso, por_nivel
+from ..prova import (
+    Prova, em_curso, estado, hora, por_nivel, quanto_falta, tempo)
 from . import keys, nav, relatorio, terminal
 from .biblioteca import (  # noqa: F401  exported from here too
     ConceptScreen, LibraryIndex, LibraryPage, _sem_biblioteca)
@@ -174,10 +176,9 @@ class Home(nav.Base):
     def _rows(self, ctx) -> list:
         """The options: key, title, detail, ready.
 
-        Derived from `app.MENU` and the installed content. A new track enters
-        the menu by adding a line there, not by touching here.
+        Derived from `contexto.MENU` and the installed content. A new track
+        enters the menu by adding a line there, not by touching here.
         """
-        from ..app import MENU
         from ..core.project import load_subjects
 
         rows = []
@@ -246,7 +247,7 @@ class Home(nav.Base):
             #: Its clock goes on: before anything else there is to do here.
             canvas.entry("enter", f"{ctx.t('tecla.voltar_ao_exame')} — "
                                   f"**{nxt.title}** · "
-                                  f"{rendu.quanto_falta(prova)}")
+                                  f"{quanto_falta(prova)}")
         elif nxt is not None:
             marca = ranks.marca(nxt.id, ctx.lang)
             canvas.entry("enter", f"{ctx.t('tecla.continuar_onde')} — "
@@ -574,7 +575,7 @@ class EcraRank(nav.Base):
         exame = [(ctx.t("rank.exame"),
                   ctx.t("rank.do_exame", minutos=rank.minutos)
                   if prova is None else
-                  ctx.t("rank.a_decorrer", falta=rendu.tempo(prova.restam)),
+                  ctx.t("rank.a_decorrer", falta=tempo(prova.restam)),
                   self._exame)] if aberto else []
         return [
             (ctx.t("rank.treinar_python" if rank.fila else "rank.treinar"),
@@ -634,7 +635,7 @@ def _pergunta_se_termina(ecra, prova: Prova, depois) -> nav.Step:
     The same question on every screen that can end one.
     """
     feitos = f"{prova.nivel}/{prova.total}"
-    falta, sim = rendu.tempo(prova.restam), LETRAS[Act.CONFIRM]
+    falta, sim = tempo(prova.restam), LETRAS[Act.CONFIRM]
 
     def termina(ctx) -> nav.Step:
         agora = ctx.prova
@@ -770,7 +771,7 @@ class AntesDoExame(nav.Base):
                        "you already have an exam running",
                        "tu as déjà un examen en cours"))
         onde = f"{prova.nivel + 1}/{prova.total}"
-        falta, fim = rendu.tempo(prova.restam), rendu.hora(prova.fim)
+        falta, fim = tempo(prova.restam), hora(prova.fim)
         respostas = _curto(ctx.pasta / prova.respostas)
         acaba = LETRAS[Act.FINISH]
         for linhas in (
@@ -2101,7 +2102,7 @@ class ExercicioDeExame(Exercise):
         return passo or super()._verbo(ctx, palavra)
 
     def _estado(self, ctx) -> str:
-        return rendu.estado(self.prova, ctx.canvas().width - 6)
+        return estado(self.prova, ctx.canvas().width - 6)
 
     # -- grading -------------------------------------------------------------
 

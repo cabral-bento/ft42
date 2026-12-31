@@ -89,24 +89,61 @@ def test_a_leitura_das_importacoes_ve_as_quatro_formas():
         "ft42.core", "ft42.core.jail"}
 
 
-def test_o_core_nao_conhece_os_ecras():
-    """`core/` is used without a terminal: by the tests, the tools and CI."""
-    proibidos = re.compile(r"ft42\.(ui|app|rendu|cli)(\.|$)")
-    maus = [(str(ficheiro), nome) for ficheiro, arvore in _python()
-            if ficheiro.parts[0] == "core"
-            for nome in _importa(arvore, ("ft42", *ficheiro.parts[:-1]))
-            if proibidos.match(nome)]
-    assert not maus
+#: The floors: a module imports from its own or from the ones below, also inside
+#: a function. `core/` and `packs/` are the first; whoever is not here has none.
+ANDARES = {
+    "version": 1,
+    "ui.comando": 2, "ui.keys": 2, "ui.nav": 2, "ui.paginate": 2,
+    "ui.relatorio": 2, "ui.screen": 2, "ui.search": 2, "ui.tema": 2,
+    "ui.terminal": 2,
+    "contexto": 3, "correcao": 3, "prova": 3, "respostas": 3, "trabalho": 3,
+    "ui.biblioteca": 4, "ui.caminho": 4, "ui.definicoes": 4, "ui.screens": 4,
+    "ui.temas": 4,
+    "app": 5, "cli": 5, "project_cli": 5, "rendu": 5,
+}
+
+#: Who still imports from above.
+PARA_CIMA = {("ui.screens", "rendu")}
 
 
-#: What the screens still ask the command for: the clock of the exam, the
-#: session and the words of the examshell. It only shrinks, and nothing about
-#: the training folder comes in: that is `respostas.py`.
+def _quem_importa_quem() -> dict[str, set[str]]:
+    """Each module of ft42, by its name without `ft42.`, and those it uses."""
+    nomes = {".".join(f.with_suffix("").parts):
+             _importa(a, ("ft42", *f.parts[:-1]))
+             for f, a in _python() if f.name != "__init__.py"}
+    return {m: {de for de in nomes if f"ft42.{de}" in nomes[m]} for m in nomes}
+
+
+def test_nenhum_modulo_importa_do_andar_de_cima():
+    """`core/` is used without a terminal, by the tests, the tools and CI; and
+    the pieces and the student, without a screen."""
+    usa = _quem_importa_quem()
+    andar = {m: 1 if m.startswith(("core.", "packs.")) else ANDARES.get(m)
+             for m in usa}
+    assert None not in andar.values(), "give it a floor"
+    assert not ANDARES.keys() - usa.keys(), "no longer: take it out"
+    sobem = {(m, de) for m in usa for de in usa[m] if andar[de] > andar[m]}
+    assert not sobem - PARA_CIMA, "it imports from above"
+    assert not PARA_CIMA - sobem, "no longer: take it out"
+
+
+def test_o_aluno_nao_esta_num_ciclo():
+    """Whoever changes the student does not have to open the screens."""
+    usa = _quem_importa_quem()
+    vistos, por_ver = set(), set(usa["contexto"])
+    while por_ver:
+        vistos |= por_ver
+        por_ver = set().union(*(usa[m] for m in por_ver)) - vistos
+    assert "respostas" in vistos and "contexto" not in vistos
+
+
+#: What the screens still ask the command for: the session and the words of the
+#: examshell. It only shrinks, and nothing about the training folder comes in:
+#: that is `respostas.py`.
 DO_COMANDO = {
     "CORRIGE", "CORRIGIA", "ENUNCIADO", "ESTADO", "MINUTOS_EXAME", "SAI",
-    "SALTA", "completa", "da_sessao", "escreve_o_resultado", "estado", "hora",
-    "nao_conta", "nao_se_salta", "para_voltar", "quanto_falta", "resolvidos",
-    "sem_pistas", "tempo"}
+    "SALTA", "completa", "da_sessao", "escreve_o_resultado", "nao_conta",
+    "nao_se_salta", "para_voltar", "resolvidos", "sem_pistas"}
 
 
 def _usa_de(arvore: ast.AST, modulo: str) -> set[str]:
@@ -133,17 +170,6 @@ def test_os_ecras_nao_pedem_as_respostas_ao_comando():
                            if ficheiro.parts[0] == "ui"))
     assert not usados - DO_COMANDO, "it belongs in respostas.py"
     assert not DO_COMANDO - usados, "no longer: take it out"
-
-
-def test_a_correcao_nao_conhece_as_portas():
-    """The exercise's screen and `ft42 drill` use these four, not the reverse."""
-    proibidos = re.compile(r"ft42\.(ui\.screens|app|rendu)(\.|$)")
-    nomes = {ficheiro.name: _importa(arvore, ("ft42",))
-             for ficheiro, arvore in _python()
-             if ficheiro.as_posix() in ("correcao.py", "respostas.py",
-                                        "prova.py", "trabalho.py")}
-    assert len(nomes) == 4
-    assert not [(f, n) for f in nomes for n in nomes[f] if proibidos.match(n)]
 
 
 def test_uma_resposta_corrige_se_num_so_sitio():

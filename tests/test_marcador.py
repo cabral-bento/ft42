@@ -22,7 +22,7 @@ import time
 
 import pytest
 
-from ft42 import app, correcao, rendu, respostas
+from ft42 import app, contexto, correcao, rendu, respostas
 from ft42.cli import build_parser
 from ft42.core import idioma
 from ft42.ui import screens
@@ -38,7 +38,7 @@ OUTRO = OUTROS[1]
 
 @pytest.fixture(autouse=True)
 def em_ingles(tmp_path, monkeypatch):
-    monkeypatch.setattr(app, "CONFIG", tmp_path / "nunca-escolhida")
+    monkeypatch.setattr(contexto, "CONFIG", tmp_path / "nunca-escolhida")
     idioma.define("en")
 
 

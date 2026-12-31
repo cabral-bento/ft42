@@ -354,7 +354,7 @@ def test_a_troca_do_compilador_nao_acusa_ninguem():
 
 
 def test_o_trilho_certo_avalia(tmp_path):
-    from ft42 import app
+    from ft42 import app, contexto
 
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False)) as ctx:
         exercise = next(e for e in ctx.track("exame"))
@@ -363,7 +363,7 @@ def test_o_trilho_certo_avalia(tmp_path):
         #: every time a new track came in, instead of checking the invariant:
         #: everything in the packs is in the application.
         assert len(ctx.exercises) == sum(
-            len(ctx.track(nome)) for nome, _, _ in app.TRACK_SPECS
+            len(ctx.track(nome)) for nome, _, _ in contexto.TRACK_SPECS
         )
 
 

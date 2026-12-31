@@ -60,7 +60,7 @@ from .core.idioma import L
 from .core.shellex import Guidance
 from .core.trilhos import em_ficheiro
 from .core.varios import pedidos
-from .prova import Prova, em_curso
+from .prova import Prova, em_curso, hora, tempo
 from .ui import keys, relatorio
 from .ui.screen import linhas_de_aviso, linhas_por_verificar
 
@@ -485,42 +485,6 @@ def _acabou(ctx) -> None:
 # ---------------------------------------------------------------------------
 #  The exam's words
 # ---------------------------------------------------------------------------
-
-
-def hora(quando: float) -> str:
-    try:
-        return time.strftime("%H:%M", time.localtime(quando))
-    except (OverflowError, OSError, ValueError):
-        return "?"  # `--minutes` with a dozen digits
-
-
-def tempo(segundos: float) -> str:
-    """`2h05`, `40 min`: the same in the three languages. Never zero."""
-    minutos = max(1, int(segundos) // 60)
-    horas, resto = divmod(minutos, 60)
-    return f"{horas}h{resto:02d}" if horas else f"{minutos} min"
-
-
-def _onde_e_falta(prova: Prova) -> tuple[str, str]:
-    return f"{prova.nivel + 1}/{prova.total}", tempo(prova.restam)
-
-
-def quanto_falta(prova: Prova) -> str:
-    onde, falta = _onde_e_falta(prova)
-    return L(f"nível {onde} · faltam {falta}", f"level {onde} · {falta} left",
-             f"niveau {onde} · reste {falta}")
-
-
-def estado(prova: Prova, largura: int) -> str:
-    """The exam on one line: as much as fits, and always the level, the time
-    left and the hour it ends, because the time left on a screen goes stale."""
-    onde, falta, meio = *_onde_e_falta(prova), quanto_falta(prova)
-    rank = L(f"exame do rank {prova.rank}", f"rank {prova.rank} exam",
-             f"examen du rank {prova.rank}")
-    fim = L("acaba às ", "ends at ", "fin à ") + hora(prova.fim)
-    formas = [f"⏱ {rank} · {meio} · {fim}", f"⏱ {meio} · {fim}",
-              f"⏱ {onde} · {falta} · {fim}"]
-    return next((f for f in formas if len(f) <= largura), formas[-1])
 
 
 def _titulo(ctx, eid: str) -> str:
@@ -1268,12 +1232,12 @@ def _drill(ctx, args) -> int:
 def _abre_a_sessao(ctx, corrida: _Corrida, clear: bool) -> int:
     """The session's exercise, where the menu would open it: going back leads
     to its rank or its track, and to the menu."""
-    from . import app
+    from . import app, contexto
     from .ui import screens
     from .ui.temas import do_trilho
 
     trilho, rank = corrida.sessao.trilho, corrida.sessao.rank
-    titulo = {nome: titulo for nome, titulo, _ in app.TRACK_SPECS}
+    titulo = {nome: titulo for nome, titulo, _ in contexto.TRACK_SPECS}
     return app.run(ctx, screens.Home(), clear, (
         screens.EcraRank(rank) if ranks.do(rank)
         else do_trilho(ctx, trilho, titulo.get(trilho, trilho)),

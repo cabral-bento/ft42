@@ -277,7 +277,7 @@ def test_as_letras_nao_se_escrevem_a_mao():
     """Each one was in three or four places, and changing the table left the
     sentences teaching the old one."""
     a_mao = re.compile(r"\*\*(finish|[a-z/?])\*\*|(?<!`)`[a-z?/]`(?!`)")
-    for ficheiro in ("app.py", "cli.py", "rendu.py", "prova.py",
+    for ficheiro in ("app.py", "cli.py", "contexto.py", "rendu.py", "prova.py",
                      "respostas.py", "correcao.py", "ui/relatorio.py",
                      "core/idioma.py", "ui/screens.py", "ui/caminho.py",
                      "ui/biblioteca.py", "ui/keys.py"):
