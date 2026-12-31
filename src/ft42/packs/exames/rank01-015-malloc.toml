@@ -1,3 +1,4 @@
+format = "c-2"
 #  Rank 01, grupo 015 -- malloc, posse e fugas.
 #
 #  A partir daqui cada exercicio tem duas perguntas: faz o que o enunciado pede,
@@ -32,6 +33,8 @@ O protótipo é:
 Aloca memória para `count` elementos de `size` bytes **e põe tudo a zeros**.
 Devolve `NULL` se a alocação falhar, ou se `count * size` não couber num
 `size_t`.
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -80,6 +83,46 @@ uma falha de segurança com nome — *integer overflow* — e é por isso que o
 A guarda `count > (size_t)-1 / size` pergunta «cabe?» **antes** de multiplicar,
 que é a única ordem que funciona.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+void	*ft_calloc(size_t count, size_t size);
+
+static void	mostra(size_t count, size_t size)
+{
+	unsigned char	*p;
+	size_t			i;
+
+	p = malloc(count * size);
+	if (p)
+		memset(p, 'x', count * size);
+	free(p);
+	p = ft_calloc(count, size);
+	i = 0;
+	while (p && i < count * size && !p[i])
+		i++;
+	printf("%zu bytes a zeros\n", i);
+	if (p)
+		memset(p, 'x', count * size);
+	free(p);
+}
+
+int	main(void)
+{
+	void	*p;
+
+	mostra(3, 8);
+	mostra(1000, 1);
+	mostra(7, 100);
+	p = ft_calloc((size_t)-1 / 4 + 2, 4);
+	printf("nao cabe: %d\n", p == NULL);
+	free(p);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -150,6 +193,10 @@ int	main(void)
 [[exercise.case]]
 name = "zeros, zero elementos e transbordo"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/015-ft_strndup"
 title = "ft_strndup"
@@ -174,6 +221,8 @@ alocação falhar ou se a string for `NULL`.
 O protótipo é:
 
     char	*ft_strndup(const char *s, size_t n);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -220,6 +269,33 @@ E o comprimento calcula-se **antes** de alocar: percorre-se a string até ao
 `'\\0'` ou até `n`, o que vier primeiro. É a razão de a condição do ciclo ter
 duas partes.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+char	*ft_strndup(const char *s, size_t n);
+
+static void	mostra(const char *s, size_t n)
+{
+	char	*p;
+
+	p = ft_strndup(s, n);
+	printf("[%s] %d\n", p ? p : "NULL", p != s);
+	free(p);
+}
+
+int	main(void)
+{
+	mostra("quarenta e dois", 8);
+	mostra("quarenta e dois", 15);
+	mostra("quarenta e dois", 16);
+	mostra("x", 1);
+	mostra("", 0);
+	mostra("lisboa", 5);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -251,6 +327,10 @@ int	main(void)
 [[exercise.case]]
 name = "cópias curtas, longas e vazias"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/015-arrdup"
 title = "arrdup"
@@ -274,6 +354,8 @@ alocação falhar.
 O protótipo é:
 
     int	*arrdup(int *tab, int n);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -314,6 +396,41 @@ E repara no que **não** está aqui: nenhum terminador. Um array de inteiros nã
 tem fim marcado — é por isso que o `n` viaja sempre com ele, e é a diferença
 estrutural entre um `int *` e um `char *`.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+int	*arrdup(int *tab, int n);
+
+static void	mostra(int *tab, int n)
+{
+	int	*copia;
+	int	i;
+
+	copia = arrdup(tab, n);
+	i = 0;
+	while (copia && i < n)
+		printf("%d ", copia[i++]);
+	printf("%s %d\n", copia ? "fim" : "NULL", copia != tab);
+	free(copia);
+}
+
+int	main(void)
+{
+	int	origem[6];
+	int	i;
+
+	i = -1;
+	while (++i < 6)
+		origem[i] = 100 - i * 33;
+	mostra(origem, 6);
+	mostra(origem + 2, 3);
+	mostra(origem, 1);
+	mostra(origem, -4);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -352,6 +469,10 @@ int	main(void)
 [[exercise.case]]
 name = "cópia independente do original"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/015-join3"
 title = "join3"
@@ -380,6 +501,8 @@ string que devolves.
 O protótipo é:
 
     char	*join3(const char *a, const char *b, const char *c);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -450,6 +573,33 @@ e liberta-se depois:
 
 Quatro linhas em vez de uma, e sem fuga.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+char	*join3(const char *a, const char *b, const char *c);
+
+static void	mostra(const char *a, const char *b, const char *c)
+{
+	char	*p;
+
+	p = join3(a, b, c);
+	printf("[%s]\n", p ? p : "NULL");
+	free(p);
+}
+
+int	main(void)
+{
+	mostra("um", "dois", "tres");
+	mostra("", "x", "");
+	mostra("/usr", "/", "bin");
+	mostra(0, 0, "fim");
+	mostra("principio", 0, 0);
+	mostra(0, 0, 0);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -479,6 +629,10 @@ int	main(void)
 [[exercise.case]]
 name = "juntar três, com nulos e vazias"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/015-liberta_tab"
 title = "liberta_tab"
@@ -507,6 +661,8 @@ O protótipo é:
     void	liberta_tab(char **tab);
 
 O `main.c` cria o array; a tua função é a única que liberta.
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -548,6 +704,45 @@ O `if (!tab) return ;` não é paranoia: `liberta_tab(ft_split(...))` com um
 (O `free(NULL)` é legal e não faz nada — mas `tab[0]` com `tab` a `NULL` não
 chega lá: a leitura é que rebenta.)
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+void	liberta_tab(char **tab);
+
+static void	cria_e_liberta(int quantas)
+{
+	char	**tab;
+	int		i;
+
+	tab = malloc(sizeof(char *) * (size_t)(quantas + 1));
+	if (!tab)
+		exit(1);
+	i = 0;
+	while (i < quantas)
+	{
+		tab[i] = malloc(2);
+		if (!tab[i])
+			exit(1);
+		tab[i][0] = 'a' + i;
+		tab[i][1] = '\0';
+		printf("%s ", tab[i]);
+		i++;
+	}
+	tab[i] = 0;
+	liberta_tab(tab);
+	printf("%d libertadas\n", quantas);
+}
+
+int	main(void)
+{
+	cria_e_liberta(5);
+	cria_e_liberta(0);
+	cria_e_liberta(1);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -597,6 +792,10 @@ int	main(void)
 [[exercise.case]]
 name = "libertar tudo, e um NULL"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/015-copia_argv"
 title = "copia_argv"
@@ -625,6 +824,8 @@ liberta o que a tua função devolve.
 O protótipo é:
 
     char	**copia_argv(char **argv);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -710,6 +911,50 @@ E o `+ 1` do array existe pela mesma razão do `'\\0'` numa string: sem um fim
 marcado, quem percorre não sabe onde parar. É o contrato do `argv`, e é por isso
 que esta função o pode copiar sem receber o tamanho.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+char	**copia_argv(char **argv);
+
+static void	mostra(char **origem)
+{
+	char	**copia;
+	int		i;
+
+	copia = copia_argv(origem);
+	if (!copia)
+	{
+		printf("NULL\n");
+		return ;
+	}
+	i = 0;
+	while (copia[i])
+	{
+		printf("%s,%d ", copia[i], copia[i] != origem[i]);
+		free(copia[i++]);
+	}
+	printf("fim %d\n", origem[i] == NULL);
+	free(copia);
+}
+
+int	main(void)
+{
+	char	*origem[6];
+
+	origem[0] = "ls";
+	origem[1] = "-l";
+	origem[2] = "";
+	origem[3] = "uma pasta";
+	origem[4] = "-l";
+	origem[5] = 0;
+	mostra(origem + 5);
+	mostra(origem);
+	mostra(0);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -848,6 +1093,10 @@ int	main(void)
 [[exercise.case]]
 name = "cópia profunda do argv"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/015-split_espacos"
 title = "split_espacos"
@@ -877,6 +1126,8 @@ liberta o que a tua função devolve.
 O protótipo é:
 
     char	**split_espacos(const char *s);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -928,18 +1179,12 @@ static void	desfaz(char **tab, size_t quantos)
 	free(tab);
 }
 
-char	**split_espacos(const char *s)
+static char	**enche(char **fora, const char *s)
 {
-	char	**fora;
 	size_t	posta;
 	size_t	i;
 	size_t	inicio;
 
-	if (!s)
-		return (0);
-	fora = malloc(sizeof(char *) * (conta_palavras(s) + 1));
-	if (!fora)
-		return (0);
 	posta = 0;
 	i = 0;
 	while (s[i])
@@ -958,6 +1203,18 @@ char	**split_espacos(const char *s)
 	}
 	fora[posta] = 0;
 	return (fora);
+}
+
+char	**split_espacos(const char *s)
+{
+	char	**fora;
+
+	if (!s)
+		return (0);
+	fora = malloc(sizeof(char *) * (conta_palavras(s) + 1));
+	if (!fora)
+		return (0);
+	return (enche(fora, s));
 }
 """
 hints = [
@@ -981,6 +1238,40 @@ O `return (desfaz(...), (char **)0);` usa o operador vírgula: avalia a limpeza 
 devolve `NULL`. A Norma da 42 permite-o e muita gente acha-o ilegível — com
 chaves é duas linhas e igualmente correto.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+char	**split_espacos(const char *s);
+
+static void	mostra(const char *s)
+{
+	char	**tab;
+	int		i;
+
+	tab = split_espacos(s);
+	i = 0;
+	while (tab && tab[i])
+	{
+		printf("<%s>", tab[i]);
+		free(tab[i++]);
+	}
+	printf(" %d%s\n", i, tab ? "" : " NULL");
+	free(tab);
+}
+
+int	main(void)
+{
+	mostra("quem conta um conto");
+	mostra(" a");
+	mostra("b  ");
+	mostra("a,b c-d   e");
+	mostra(" ");
+	mostra(0);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -1111,6 +1402,10 @@ int	main(void)
 [[exercise.case]]
 name = "dividir por espaços, com as pontas"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/015-matriz"
 title = "matriz"
@@ -1141,6 +1436,8 @@ Os protótipos são:
 
     int		**cria_matriz(int linhas, int colunas);
     void	liberta_matriz(int **m, int linhas);
+
+O corretor chama as funções também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -1208,6 +1505,49 @@ calculado à mão (`m[i * colunas + j]`): uma alocação, uma libertação, e me
 para a cache. É o que qualquer biblioteca de álgebra faz, e a razão de se ver
 tanto `char **` em 42 e que o `ft_split` deu o molde.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+int		**cria_matriz(int linhas, int colunas);
+void	liberta_matriz(int **m, int linhas);
+
+static void	mostra(int linhas, int colunas)
+{
+	int	**m;
+	int	i;
+	int	zeros;
+
+	m = cria_matriz(linhas, colunas);
+	if (!m)
+	{
+		printf("%d por %d: NULL\n", linhas, colunas);
+		return ;
+	}
+	zeros = 0;
+	i = -1;
+	while (++i < linhas * colunas)
+	{
+		zeros += (m[i / colunas][i % colunas] == 0);
+		m[i / colunas][i % colunas] = i;
+	}
+	printf("%d por %d: %d zeros, canto %d\n", linhas, colunas, zeros,
+		m[linhas - 1][0]);
+	liberta_matriz(m, linhas);
+}
+
+int	main(void)
+{
+	mostra(2, 5);
+	mostra(5, 2);
+	mostra(1, 1);
+	mostra(3, 0);
+	mostra(-1, 3);
+	mostra(3, -1);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -1317,6 +1657,10 @@ int	main(void)
 [[exercise.case]]
 name = "criar, usar e libertar"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/015-cresce_array"
 title = "cresce_array"
@@ -1346,6 +1690,8 @@ liberta o que a tua função devolve.
 O protótipo é:
 
     int	*cresce_array(int *tab, int n, int valor);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -1393,6 +1739,38 @@ Nota de desempenho: crescer um de cada vez copia tudo a cada passo, o que dá
 `O(n²)` para encher um array. Os vetores a sério duplicam a capacidade, o que
 dá `O(n)` amortizado.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+int	*cresce_array(int *tab, int n, int valor);
+
+int	main(void)
+{
+	int	*tab;
+	int	*novo;
+	int	i;
+
+	tab = 0;
+	i = 0;
+	while (i < 12)
+	{
+		novo = cresce_array(tab, i, 7 - i * 3);
+		if (!novo)
+			break ;
+		tab = novo;
+		i++;
+		printf("%d ", tab[0] + tab[i - 1]);
+	}
+	printf("| %d\n", i);
+	while (i > 0)
+		printf("%d ", tab[--i]);
+	printf("\n");
+	free(tab);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -1429,6 +1807,10 @@ int	main(void)
 [[exercise.case]]
 name = "crescer cinco vezes"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/015-sem_fuga_no_erro"
 title = "sem_fuga_no_erro"
@@ -1459,6 +1841,8 @@ O protótipo é:
 
 Para o teste ser possível, um `tamanho` de 0 conta como falha. O teste também
 deixa memória para dois blocos e não para três: a terceira alocação falha.
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -1512,6 +1896,45 @@ exatamente os que foram criados, nem mais nem menos.
 É a versão mínima do que um `ft_split` ou um construtor de struct tem de fazer,
 e é por isso que este exercício existe antes dos projetos.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int	tres_blocos(char **blocos, size_t tamanho);
+
+static void	mostra(size_t tamanho)
+{
+	char	*blocos[3];
+	int		i;
+
+	if (!tres_blocos(blocos, tamanho))
+	{
+		printf("%zu: nada, %d\n", tamanho, !blocos[0] && !blocos[1]
+			&& !blocos[2]);
+		return ;
+	}
+	i = -1;
+	while (++i < 3)
+	{
+		memset(blocos[i], 'a' + i, tamanho);
+		blocos[i][tamanho - 1] = '\0';
+	}
+	printf("%zu: [%s] [%s] [%s]\n", tamanho, blocos[0], blocos[1], blocos[2]);
+	while (i > 0)
+		free(blocos[--i]);
+}
+
+int	main(void)
+{
+	mostra(5);
+	mostra(0);
+	mostra(1);
+	mostra(200);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -1610,6 +2033,10 @@ int	main(void)
 [[exercise.case]]
 name = "tudo ou nada"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/015-trim_novo"
 title = "trim_novo"
@@ -1634,6 +2061,8 @@ de brancos dá uma string vazia (não `NULL`).
 O protótipo é:
 
     char	*trim_novo(const char *s);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -1643,23 +2072,11 @@ static int	branco(char c)
 	return (c == ' ' || c == '\\t');
 }
 
-char	*trim_novo(const char *s)
+static char	*pedaco(const char *s, size_t inicio, size_t fim)
 {
 	char	*fora;
-	size_t	inicio;
-	size_t	fim;
 	size_t	i;
 
-	if (!s)
-		return (0);
-	inicio = 0;
-	while (s[inicio] && branco(s[inicio]))
-		inicio++;
-	fim = inicio;
-	while (s[fim])
-		fim++;
-	while (fim > inicio && branco(s[fim - 1]))
-		fim--;
 	fora = malloc(fim - inicio + 1);
 	if (!fora)
 		return (0);
@@ -1671,6 +2088,24 @@ char	*trim_novo(const char *s)
 	}
 	fora[i] = '\\0';
 	return (fora);
+}
+
+char	*trim_novo(const char *s)
+{
+	size_t	inicio;
+	size_t	fim;
+
+	if (!s)
+		return (0);
+	inicio = 0;
+	while (s[inicio] && branco(s[inicio]))
+		inicio++;
+	fim = inicio;
+	while (s[fim])
+		fim++;
+	while (fim > inicio && branco(s[fim - 1]))
+		fim--;
+	return (pedaco(s, inicio, fim));
 }
 """
 hints = [
@@ -1692,6 +2127,33 @@ E o caso da string toda de brancos é o que separa `NULL` de `""`. Devolver
 coisas diferentes, e quem chama trata-as de forma diferente — é por isso que o
 enunciado é explícito.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+char	*trim_novo(const char *s);
+
+static void	mostra(const char *s)
+{
+	char	*p;
+
+	p = trim_novo(s);
+	printf("[%s]\n", p ? p : "NULL");
+	free(p);
+}
+
+int	main(void)
+{
+	mostra("\t42\t");
+	mostra("so no fim  ");
+	mostra(" \t so no inicio");
+	mostra("a \t b");
+	mostra("x");
+	mostra("\t \t");
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -1723,6 +2185,10 @@ int	main(void)
 [[exercise.case]]
 name = "cortar as pontas, com posse"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/015-repete_str"
 title = "repete_str"
@@ -1746,37 +2212,41 @@ Com `n` igual a 0 devolve uma string vazia. Devolve `NULL` se `s` for `NULL`, se
 O protótipo é:
 
     char	*repete_str(const char *s, int n);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
+
+static size_t	mede(const char *s)
+{
+	size_t	i;
+
+	i = 0;
+	while (s[i])
+		i++;
+	return (i);
+}
 
 char	*repete_str(const char *s, int n)
 {
 	char	*fora;
 	size_t	comprimento;
-	size_t	pos;
 	size_t	i;
 
 	if (!s || n < 0)
 		return (0);
-	comprimento = 0;
-	while (s[comprimento])
-		comprimento++;
+	comprimento = mede(s);
 	fora = malloc(comprimento * (size_t)n + 1);
 	if (!fora)
 		return (0);
-	pos = 0;
-	while (pos < comprimento * (size_t)n)
+	i = 0;
+	while (i < comprimento * (size_t)n)
 	{
-		i = 0;
-		while (i < comprimento)
-		{
-			fora[pos + i] = s[i];
-			i++;
-		}
-		pos += comprimento;
+		fora[i] = s[i % comprimento];
+		i++;
 	}
-	fora[pos] = '\\0';
+	fora[i] = '\\0';
 	return (fora);
 }
 """
@@ -1800,6 +2270,33 @@ O caso `n == 0` devolver `""` e não `NULL` segue a regra do `trim_novo`: vazio
 não é falha. E repara que ainda assim há uma alocação de 1 byte — quem chama
 liberta sempre, mesmo o resultado vazio.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+char	*repete_str(const char *s, int n);
+
+static void	mostra(const char *s, int n)
+{
+	char	*p;
+
+	p = repete_str(s, n);
+	printf("[%s]\n", p ? p : "NULL");
+	free(p);
+}
+
+int	main(void)
+{
+	mostra("-", 10);
+	mostra("ola ", 2);
+	mostra("abc", 1);
+	mostra("", 0);
+	mostra("abc", -3);
+	mostra("42", 5);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -1833,6 +2330,10 @@ int	main(void)
 [[exercise.case]]
 name = "repetir, zero vezes é inválido"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/015-inverte_novo"
 title = "inverte_novo"
@@ -1856,6 +2357,8 @@ Devolve `NULL` se `s` for `NULL` ou se a alocação falhar.
 O protótipo é:
 
     char	*inverte_novo(const char *s);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -1902,6 +2405,35 @@ E o `const` no parâmetro não é decoração: declara que a função **não** a
 que recebe, o compilador verifica, e quem lê a assinatura sabe que pode passar
 uma literal sem medo.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+char	*inverte_novo(const char *s);
+
+int	main(void)
+{
+	char	s[7];
+	char	*p;
+	int		i;
+
+	i = -1;
+	while (++i < 6)
+		s[i] = '1' + i;
+	s[6] = '\0';
+	p = inverte_novo(s);
+	printf("[%s] [%s]\n", s, p ? p : "NULL");
+	free(p);
+	p = inverte_novo("xy");
+	printf("[%s]\n", p ? p : "NULL");
+	free(p);
+	p = inverte_novo(" fim. ");
+	printf("[%s]\n", p ? p : "NULL");
+	free(p);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -1933,6 +2465,10 @@ int	main(void)
 [[exercise.case]]
 name = "inverter com memória nova"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/015-primeiros_n"
 title = "primeiros_n"
@@ -1957,6 +2493,8 @@ Se `quantos` for maior que `n`, copia só os `n` que existem e escreve em
 O protótipo é:
 
     int	*primeiros_n(int *tab, int n, int quantos, int *copiados);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -2006,6 +2544,48 @@ tem de a escrever em **todos** os caminhos, incluindo os de erro. Ao contrário,
 quem chama fica a ler uma variável que nunca foi escrita — um dos erros que o
 compilador não apanha e o sanitizer de memória apanha.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+int	*primeiros_n(int *tab, int n, int quantos, int *copiados);
+
+static void	mostra(int *tab, int n, int quantos)
+{
+	int	*p;
+	int	copiados;
+	int	i;
+
+	copiados = 0;
+	p = primeiros_n(tab, n, quantos, &copiados);
+	i = 0;
+	while (p && i < copiados)
+		printf("%d ", p[i++]);
+	if (p)
+		printf("copiados %d\n", copiados);
+	else
+		printf("NULL\n");
+	free(p);
+}
+
+int	main(void)
+{
+	int	origem[5];
+
+	origem[0] = -1;
+	origem[1] = 7;
+	origem[2] = 0;
+	origem[3] = 88;
+	origem[4] = 3;
+	mostra(origem, 5, 5);
+	mostra(origem, 5, 1);
+	mostra(origem, 3, 4);
+	mostra(origem + 1, 4, 3);
+	mostra(origem, 5, 0);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -2046,6 +2626,10 @@ int	main(void)
 [[exercise.case]]
 name = "pedir menos, pedir mais, pedir do vazio"
 
+[[exercise.case]]
+name = "outros valores"
+hidden = true
+
 [[exercise]]
 id = "exame/015-tabela_quadrados"
 title = "tabela_quadrados"
@@ -2068,6 +2652,8 @@ Devolve `NULL` se `n` for menor que 1 ou se a alocação falhar.
 O protótipo é:
 
     int	*tabela_quadrados(int n);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <stdlib.h>
@@ -2108,6 +2694,36 @@ que é comportamento **indefinido** em C, não «dá a volta».
 O enunciado não pede para o tratar, e vale saber que está lá: uma tabela de
 quadrados honesta usa `long` ou recusa `n` acima de 46340.
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+
+int	*tabela_quadrados(int n);
+
+static void	mostra(int n)
+{
+	int	*p;
+	int	i;
+
+	p = tabela_quadrados(n);
+	i = 0;
+	while (p && i < n)
+		printf("%d ", p[i++]);
+	printf("%s\n", p ? "fim" : "NULL");
+	free(p);
+}
+
+int	main(void)
+{
+	mostra(3);
+	mostra(20);
+	mostra(-1);
+	mostra(2);
+	mostra(0);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -2141,6 +2757,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "os quadrados, e os casos inválidos"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/015-junta_argv"

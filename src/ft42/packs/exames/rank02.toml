@@ -1,3 +1,4 @@
+format = "c-2"
 #  The 70 exam exercises of ranks 02 to 06 are not original to ft42. They were
 #  imported from 42_examshell, including all the statements and most of the
 #  solutions, test programs and cases, and are included with an authorisation
@@ -8,6 +9,10 @@
 #
 #  EXCEPTION, corrected by hand: the cases of max. Reimporting erases this: see
 #  CORRIGIDOS_A_MAO in the importer.
+#
+#  ADDED by ft42, and not imported: each `hidden_main`, the cases with `hidden`,
+#  and the last cases of search_and_replace, hidenp, fprime and rostring.
+#  Without them, copying the output passed. Reimporting erases this too.
 #
 #  The original tester.sh was discarded, because it did not check compilation,
 #  detect signals, or tell a crash from empty output.
@@ -500,6 +505,28 @@ void    ft_swap(int *a, int *b)
 	*b = temp;
 }
 """
+hidden_main = '''
+#include <stdio.h>
+
+void	ft_swap(int *a, int *b);
+
+int	main(void)
+{
+	int	x;
+	int	y;
+	int	z;
+
+	x = -5;
+	y = 1000;
+	z = 0;
+	ft_swap(&x, &y);
+	printf("%d %d %d\n", x, y, z);
+	ft_swap(&z, &x);
+	printf("%d %d %d\n", x, y, z);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <unistd.h>
@@ -527,6 +554,8 @@ int	main(void)
 """
 [[exercise.case]]
 args = []
+[[exercise.case]]
+hidden = true
 
 [[exercise]]
 id = "exame/020-repeat_alpha"
@@ -1057,6 +1086,10 @@ args = ["  lorem,ipsum  "]
 args = [""]
 [[exercise.case]]
 args = []
+[[exercise.case]]
+args = ["hello world", "l", "r"]
+[[exercise.case]]
+args = ["A Quick quilt", "q", "Q"]
 
 [[exercise]]
 id = "exame/020-ulstr"
@@ -3071,6 +3104,31 @@ int	ft_list_size(t_list *begin_list)
 		return (1 + ft_list_size(begin_list->next));
 }
 """
+hidden_main = '''
+#include <stdio.h>
+#include "ft_list.h"
+
+int	ft_list_size(t_list *begin_list);
+
+int	main(void)
+{
+	t_list	n[9];
+	int		i;
+
+	i = 0;
+	while (i < 9)
+	{
+		n[i].data = &n[i];
+		n[i].next = (i < 8) ? &n[i + 1] : 0;
+		i++;
+	}
+	printf("%d\n", ft_list_size(&n[0]));
+	printf("%d\n", ft_list_size(&n[8]));
+	printf("%d\n", ft_list_size(&n[4]));
+	return (0);
+}
+'''
+
 [exercise.given]
 "ft_list.h" = """
 typedef struct    s_list
@@ -3115,6 +3173,8 @@ int	main(void)
 """
 [[exercise.case]]
 args = []
+[[exercise.case]]
+hidden = true
 
 [[exercise]]
 id = "exame/022-ft_range"
@@ -3407,6 +3467,14 @@ args = ["abc", "2altrb53c.sse"]
 args = ["abc", "btarc"]
 [[exercise.case]]
 args = ["mais non!", "mais non!"]
+[[exercise.case]]
+args = ["", "abc"]
+[[exercise.case]]
+args = ["aXb", "-a-X-b-"]
+[[exercise.case]]
+args = ["abcd", "abc"]
+[[exercise.case]]
+args = ["aa", "ab"]
 
 [[exercise]]
 id = "exame/022-lcm"
@@ -4157,6 +4225,50 @@ void	flood_fill(char **tab, t_point size, t_point begin)
 }
 
 """
+hidden_main = '''
+#include <stdio.h>
+
+typedef struct s_point
+{
+	int	x;
+	int	y;
+}	t_point;
+
+void	flood_fill(char **tab, t_point size, t_point begin);
+
+/* A new map each time: none has an 'F' before it is filled. */
+static void	fill_and_show(int x, int y)
+{
+	char	map[4][7] = {"aabbbb", "abbaab", "aaabbb", "cccaab"};
+	char	*tab[4];
+	t_point	size;
+	t_point	begin;
+	int		i;
+
+	i = -1;
+	while (++i < 4)
+		tab[i] = map[i];
+	size.x = 6;
+	size.y = 4;
+	begin.x = x;
+	begin.y = y;
+	flood_fill(tab, size, begin);
+	i = 0;
+	while (i < 4)
+		printf("%s\n", tab[i++]);
+	printf("\n");
+}
+
+int	main(void)
+{
+	fill_and_show(2, 0);
+	fill_and_show(0, 3);
+	fill_and_show(4, 3);
+	fill_and_show(0, 0);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 /* ************************************************************************** */
@@ -4255,6 +4367,8 @@ int	main(void)
 """
 [[exercise.case]]
 args = []
+[[exercise.case]]
+hidden = true
 
 [[exercise]]
 id = "exame/023-fprime"
@@ -4367,6 +4481,12 @@ args = ["mais non!", "mais non!"]
 args = ["-52"]
 [[exercise.case]]
 args = ["0"]
+[[exercise.case]]
+args = ["97"]
+[[exercise.case]]
+args = ["360"]
+[[exercise.case]]
+args = ["1024"]
 
 [[exercise]]
 id = "exame/023-ft_itoa"
@@ -4526,6 +4646,41 @@ void	ft_list_foreach(t_list *begin_list, void (*f)(void *))
 	}
 }
 """
+hidden_main = '''
+#include <stdio.h>
+#include "ft_list.h"
+
+static void	add_one(void *data)
+{
+	*(int *)data += 1;
+}
+
+static void	show(void *data)
+{
+	printf("<%d>\n", *(int *)data);
+}
+
+int	main(void)
+{
+	t_list	n[4];
+	int		v[4];
+	int		i;
+
+	i = 0;
+	while (i < 4)
+	{
+		v[i] = i * 25 - 30;
+		n[i].data = &v[i];
+		n[i].next = (i < 3) ? &n[i + 1] : 0;
+		i++;
+	}
+	ft_list_foreach(&n[0], &show);
+	ft_list_foreach(&n[1], &add_one);
+	ft_list_foreach(&n[0], &show);
+	return (0);
+}
+'''
+
 [exercise.given]
 "ft_list.h" = """
 typedef struct    s_list
@@ -4582,6 +4737,8 @@ int main()
 """
 [[exercise.case]]
 args = []
+[[exercise.case]]
+hidden = true
 
 [[exercise]]
 id = "exame/023-ft_list_remove_if"
@@ -4639,6 +4796,59 @@ void ft_list_remove_if(t_list **begin_list, void *data_ref, int (*cmp)(void *, v
 		ft_list_remove_if(&cur->next, data_ref, cmp);
 }
 """
+hidden_main = '''
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "ft_list.h"
+
+static t_list	*make(char **words, int total)
+{
+	t_list	*list;
+	t_list	*node;
+
+	list = 0;
+	while (total-- > 0)
+	{
+		node = malloc(sizeof(t_list));
+		if (!node)
+			exit(1);
+		node->data = words[total];
+		node->next = list;
+		list = node;
+	}
+	return (list);
+}
+
+static void	show(t_list *list)
+{
+	while (list)
+	{
+		printf("%s ", (char *)list->data);
+		list = list->next;
+	}
+	printf("|\n");
+}
+
+int	main(void)
+{
+	char	*words[6] = {"red", "blue", "red", "red", "green", "red"};
+	char	ref[4] = "red";
+	t_list	*list;
+
+	list = make(words, 6);
+	ft_list_remove_if(&list, "pink", strcmp);
+	show(list);
+	ft_list_remove_if(&list, ref, strcmp);
+	show(list);
+	ft_list_remove_if(&list, "green", strcmp);
+	show(list);
+	ft_list_remove_if(&list, "blue", strcmp);
+	show(list);
+	return (0);
+}
+'''
+
 [exercise.given]
 "ft_list.h" = """
 typedef struct      s_list
@@ -4701,6 +4911,8 @@ int		main(void)
 """
 [[exercise.case]]
 args = []
+[[exercise.case]]
+hidden = true
 
 [[exercise]]
 id = "exame/023-ft_split"
@@ -5080,6 +5292,10 @@ args = ["Que la      lumiere soit et la lumiere fut"]
 args = ["     AkjhZ zLKIJz , 23y"]
 [[exercise.case]]
 args = ["first", "2", "11000000"]
+[[exercise.case]]
+args = ["one two three"]
+[[exercise.case]]
+args = ["\tnorth  south\teast "]
 
 [[exercise]]
 id = "exame/023-sort_int_tab"
@@ -5129,6 +5345,25 @@ void	sort_int_tab(int *tab, unsigned int size)
 
 
 """
+hidden_main = '''
+#include <stdio.h>
+
+void	sort_int_tab(int *tab, unsigned int size);
+
+int	main(void)
+{
+	int	tab[8] = {3, -7, 3, 100, 0, -7, 42, 1};
+	int	i;
+
+	sort_int_tab(tab, 8);
+	i = 0;
+	while (i < 8)
+		printf("%d ", tab[i++]);
+	printf("\n");
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <stdio.h>
@@ -5145,6 +5380,8 @@ int main(){
 """
 [[exercise.case]]
 args = []
+[[exercise.case]]
+hidden = true
 
 [[exercise]]
 id = "exame/023-sort_list"
@@ -5221,6 +5458,52 @@ t_list	*sort_list(t_list *lst, int (*cmp)(int, int))
 	return (lst);
 }
 """
+hidden_main = '''
+#include "ft_list.h"
+
+static int	ascending(int a, int b)
+{
+	return (a <= b);
+}
+
+static int	descending(int a, int b)
+{
+	return (a >= b);
+}
+
+static void	sort_and_show(int *values, int total, int (*cmp)(int, int))
+{
+	t_list	n[6];
+	t_list	*list;
+	int		i;
+
+	i = 0;
+	while (i < total)
+	{
+		n[i].data = values[i];
+		n[i].next = (i + 1 < total) ? &n[i + 1] : 0;
+		i++;
+	}
+	list = sort_list(n, cmp);
+	while (list)
+	{
+		printf("%d ", list->data);
+		list = list->next;
+	}
+	printf("\n");
+}
+
+int	main(void)
+{
+	int	values[6] = {4, -1, 30, 4, 0, 7};
+
+	sort_and_show(values, 6, ascending);
+	sort_and_show(values, 6, descending);
+	sort_and_show(values, 1, ascending);
+	return (0);
+}
+'''
+
 [exercise.given]
 "ft_list.h" = """
 #ifndef FT_LIST_H
@@ -5289,3 +5572,5 @@ int main(void)
 """
 [[exercise.case]]
 args = []
+[[exercise.case]]
+hidden = true

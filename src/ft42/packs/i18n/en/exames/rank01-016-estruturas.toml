@@ -21,7 +21,9 @@ Write a function that returns the sum of two points, component by component.
 
 The prototype is:
 
-    t_ponto	ponto_soma(t_ponto a, t_ponto b);'''
+    t_ponto	ponto_soma(t_ponto a, t_ponto b);
+
+The grader also calls the function with other values.'''
 hints = ['''A struct can be returned by value, like an `int`.''', '''Access the fields with a dot: `a.x`.''', '''Declare a local struct, fill it, return it.''']
 explanation = '''
 Returning a struct by value is legitimate in C and copies every byte. For two
@@ -35,7 +37,7 @@ reading better wins when the difference cannot be measured.
 Note: the local struct is not initialised when declared. Here both fields are
 filled, so no garbage is left — but in a five-field struct where three are filled,
 the other two carry whatever was on the stack.'''
-cases = ['''adding points''']
+cases = ['''adding points''', '''other values''']
 
 [[exercise]]
 id = "exame/016-struct_contador"
@@ -62,7 +64,9 @@ If `c` or `s` is `NULL`, it does nothing.
 
 The prototype is:
 
-    void	conta_para(t_contador *c, const char *s);'''
+    void	conta_para(t_contador *c, const char *s);
+
+The grader also calls the function with other values.'''
 hints = ['''With a pointer, the fields are accessed with the arrow: `c->letras`.''', '''You set nothing to zero: the statement says calls add up.''', '''Check for `NULL` before writing.''']
 explanation = '''
 A struct passed by pointer is the way for a function to have **the caller's
@@ -76,7 +80,7 @@ address, not a struct. `c.letras` does not even compile.
 composable (you can call it on ten strings and get the total) and forces the
 caller to initialise. It is the contract of `ft_lstiter` and of any *visitor*: the
 function does one thing, and the state lives outside.'''
-cases = ['''accumulating over successive calls''']
+cases = ['''accumulating over successive calls''', '''other values''']
 
 [[exercise]]
 id = "exame/016-struct_pilha"
@@ -97,7 +101,9 @@ The prototypes are:
 
     int	empurra(t_pilha *p, int valor);
     int	tira(t_pilha *p, int *fora);
-    int	topo(t_pilha *p);'''
+    int	topo(t_pilha *p);
+
+The grader also calls the functions with other values.'''
 hints = ['''`tamanho` is the index of the next free position.''', '''Popping is decrementing the size and **then** reading.''', '''The top is at `tamanho - 1`.''']
 explanation = '''
 `tamanho` as the index of the next free position is the convention that makes the
@@ -112,7 +118,7 @@ And notice what does **not** happen: popping does not erase the value. It stays
 there, out of `tamanho`'s reach, and will be overwritten by the next `empurra`.
 That is how a stack works everywhere, and why `push_swap` can swap two elements
 without copying anything.'''
-cases = ['''push, pop, fill''']
+cases = ['''push, pop, fill''', '''other values''']
 
 [[exercise]]
 id = "exame/016-cria_no"
@@ -130,7 +136,9 @@ to `NULL`. Return `NULL` if the allocation fails.
 
 The prototype is:
 
-    t_list	*cria_no(void *content);'''
+    t_list	*cria_no(void *content);
+
+The grader also calls the function with other values.'''
 hints = ['''The size to allocate is `sizeof(t_list)`.''', '''`next` **has** to be `NULL`: it is the end of the list.''', '''The content is stored as it came — the function does not copy it.''']
 explanation = '''
 `next = NULL` is the line that, when missing, makes you walk uninitialised memory
@@ -144,7 +152,7 @@ literal (and nobody frees it), or came from `malloc` (and someone has to free it
 
 It is exactly the question `ft_lstdelone` solves by receiving a `del` function:
 the list does not know what it holds, so it cannot know how to free it.'''
-cases = ['''a node with next set to NULL''']
+cases = ['''a node with next set to NULL''', '''other values''']
 
 [[exercise]]
 id = "exame/016-conta_nos"
@@ -160,7 +168,9 @@ has zero.
 
 The prototype is:
 
-    int	conta_nos(t_list *lst);'''
+    int	conta_nos(t_list *lst);
+
+The grader also calls the function with other values.'''
 hints = ['''The condition is `while (lst)`, not `while (lst->next)`.''', '''`lst` is a copy of the pointer: you can move it forward without breaking the list.''', '''With `NULL`, the loop does not run and it returns zero.''']
 explanation = '''
 `while (lst)` instead of `while (lst->next)` is the difference between counting
@@ -175,7 +185,7 @@ that only read the list take `t_list *` and those that modify it take
 And notice the cost: counting is `O(n)`. A program that needs the size on every
 iteration of a loop becomes `O(n²)` without noticing — the fix is to keep the size
 in a struct alongside the list.'''
-cases = ['''three, one and none''']
+cases = ['''three, one and none''', '''other values''']
 
 [[exercise]]
 id = "exame/016-ultimo_no"
@@ -191,7 +201,9 @@ the list is empty.
 
 The prototype is:
 
-    t_list	*ultimo_no(t_list *lst);'''
+    t_list	*ultimo_no(t_list *lst);
+
+The grader also calls the function with other values.'''
 hints = ['''Here the condition **is** `while (lst->next)`: you stop at the node with no next.''', '''Handle `NULL` before the loop, otherwise you read `NULL->next`.''', '''You return the node, not the content.''']
 explanation = '''
 It is the twin of the previous exercise and the condition is the opposite — and
@@ -207,7 +219,7 @@ The `NULL` guard is mandatory in the second, because the condition dereferences.
 And the cost is why `ft_lstadd_back` is `O(n)`: a singly linked list does not know
 where it ends. Keeping a pointer to the last node (a list with a tail) solves it —
 and it is what `minishell` does with the command list.'''
-cases = ['''the last of two, of one, of none''']
+cases = ['''the last of two, of one, of none''', '''other values''']
 
 [[exercise]]
 id = "exame/016-acrescenta_a_frente"
@@ -224,7 +236,9 @@ The prototype is:
 
     void	acrescenta_a_frente(t_list **lst, t_list *novo);
 
-Do nothing if `lst` or `novo` is `NULL`.'''
+Do nothing if `lst` or `novo` is `NULL`.
+
+The grader also calls the function with other values.'''
 hints = ['''Two lines, and their order is everything.''', '''First the new node points to the current head; then the head becomes the new node.''', '''`t_list **` is what lets you change the caller's head.''']
 explanation = '''
 Two lines, two lessons.
@@ -240,7 +254,7 @@ the caller would keep pointing at the old first node. It is the same reason as
 And it is `O(1)` — nothing is walked. That is why a stack is built from the front,
 and why building the list backwards and reversing it at the end is faster than
 appending n times.'''
-cases = ['''two insertions and a null''']
+cases = ['''two insertions and a null''', '''other values''']
 
 [[exercise]]
 id = "exame/016-acrescenta_ao_fim"
@@ -256,7 +270,9 @@ empty, the node becomes the head.
 
 The prototype is:
 
-    void	acrescenta_ao_fim(t_list **lst, t_list *novo);'''
+    void	acrescenta_ao_fim(t_list **lst, t_list *novo);
+
+The grader also calls the function with other values.'''
 hints = ['''The empty list is a separate case: the new node becomes the head.''', '''With a list, walk to the node with no `next` and link it there.''', '''You need the `**` because of the empty-list case.''']
 explanation = '''
 The empty-list case is the reason this function takes `t_list **`. With a
@@ -270,7 +286,7 @@ list), the signature needs one more level of indirection.
 
 And the cost: `O(n)` for each insertion. Building a thousand-element list at the
 end this way costs half a million steps. From the front, a thousand.'''
-cases = ['''three at the end, in order''']
+cases = ['''three at the end, in order''', '''other values''']
 
 [[exercise]]
 id = "exame/016-liberta_lista"
@@ -292,7 +308,9 @@ Memory left unfreed counts as an error.
 
 The prototype is:
 
-    void	liberta_lista(t_list **lst);'''
+    void	liberta_lista(t_list **lst);
+
+The grader also calls the function with other values.'''
 hints = ['''Keep `next` **before** freeing the node.''', '''Free the content before the node: after `free(no)` you can no longer read `no->content`.''', '''Set the head to `NULL` at the end, so nobody uses the dead list.''']
 explanation = '''
 Three orderings, and all of them matter:
@@ -310,7 +328,7 @@ function takes `t_list **`.
 It is libft's `ft_lstclear`, except that it receives the function that frees the
 content instead of assuming `free`. That is the honest version: a generic list
 does not know what it holds.'''
-cases = ['''freeing three nodes and the content''']
+cases = ['''freeing three nodes and the content''', '''other values''']
 
 [[exercise]]
 id = "exame/016-soma_lista"
@@ -328,7 +346,9 @@ A `content` set to `NULL` counts as zero. The empty list adds up to zero.
 
 The prototype is:
 
-    int	soma_lista(t_list *lst);'''
+    int	soma_lista(t_list *lst);
+
+The grader also calls the function with other values.'''
 hints = ['''`content` is a `void *`: convert it before dereferencing.''', '''`*(int *)lst->content` reads the integer pointed to.''', '''Check the content for `NULL` before reading.''']
 explanation = '''
 `*(int *)lst->content` reads from the inside out: take the `void *`, treat it as
@@ -342,7 +362,7 @@ without a warning and gives absurd numbers.
 The usual defence in C is discipline — one list per type, documented — and it is
 why `push_swap` uses its own struct (`t_pilha` with `int`) instead of the generic
 `t_list`.'''
-cases = ['''adding with a null content''']
+cases = ['''adding with a null content''', '''other values''']
 
 [[exercise]]
 id = "exame/016-procura_na_lista"
@@ -358,7 +378,9 @@ Write a function that returns the first node whose content (an `int`) equals
 
 The prototype is:
 
-    t_list	*procura_na_lista(t_list *lst, int valor);'''
+    t_list	*procura_na_lista(t_list *lst, int valor);
+
+The grader also calls the function with other values.'''
 hints = ['''Leave at the first match: it is a search, not a count.''', '''Return the **node**, so the caller can work with it.''', '''If the loop ends, there was none: return `NULL`.''']
 explanation = '''
 Returning the node and not the content is what makes this function useful: the
@@ -372,7 +394,7 @@ What is missing for a generic search is the comparison: this function knows the
 content is an `int`. The generic version receives a function
 `int (*cmp)(void *, void *)` — and that is exactly what `ft_lstmap` and sorting
 with `qsort` do. It is the topic of the next group.'''
-cases = ['''found, not found, empty list''']
+cases = ['''found, not found, empty list''', '''other values''']
 
 [[exercise]]
 id = "exame/016-remove_primeiro"
@@ -392,7 +414,9 @@ Memory left unfreed counts as an error.
 
 The prototype is:
 
-    int	remove_primeiro(t_list **lst);'''
+    int	remove_primeiro(t_list **lst);
+
+The grader also calls the function with other values.'''
 hints = ['''Keep the node to remove, move the head forward, and only then free.''', '''If you free first, `morto->next` can no longer be read.''', '''Return 0 when there was nothing to remove.''']
 explanation = '''
 The order again: **move the head forward before freeing**. It is the same lesson
@@ -405,7 +429,7 @@ time, while an array would have to shift everything.
 And the return value: `1`/`0` instead of `void` lets the caller know whether there
 was anything to remove. A `while (remove_primeiro(&lst)) ;` empties the whole list
 — and it is the shortest way to free it.'''
-cases = ['''removing until empty''']
+cases = ['''removing until empty''', '''other values''']
 
 [[exercise]]
 id = "exame/016-inverte_lista"
@@ -421,7 +445,9 @@ returns the new head.
 
 The prototype is:
 
-    t_list	*inverte_lista(t_list *lst);'''
+    t_list	*inverte_lista(t_list *lst);
+
+The grader also calls the function with other values.'''
 hints = ['''Three pointers: the previous, the current and the next.''', '''Keep `next` before overwriting it.''', '''At the end, `anterior` is the new head.''']
 explanation = '''
 The classic three-pointer algorithm, and the order of the four lines is the only
@@ -438,7 +464,7 @@ infinite loop, because a node ends up pointing at itself.
 It allocates nothing: it only swaps links. It is the difference between reversing
 a list (`O(n)` steps, zero memory) and copying it reversed (`O(n)` steps, `O(n)`
 memory, and someone has to free it).'''
-cases = ['''reversing four, one and none''']
+cases = ['''reversing four, one and none''', '''other values''']
 
 [[exercise]]
 id = "exame/016-lista_de_argv"
@@ -494,7 +520,9 @@ Return `NULL` if the list is empty or if the allocation fails.
 
 The prototype is:
 
-    int	*lista_para_array(t_list *lst, int *quantos);'''
+    int	*lista_para_array(t_list *lst, int *quantos);
+
+The grader also calls the function with other values.'''
 hints = ['''Count first, to know how much to allocate.''', '''You need a second pointer for the count, so as not to lose the head.''', '''Write to `*quantos` on every path.''']
 explanation = '''
 Two passes over the list, and the first only serves to know the size — because a
@@ -508,7 +536,7 @@ And the conversion is worth it when you are going to **sort**: sorting a linked
 list requires swapping links (or a recursive merge sort), while an array can be
 indexed freely. `push_swap` with lists and `push_swap` with arrays are two
 different programs for the same reason.'''
-cases = ['''list to array, and the empty list''']
+cases = ['''list to array, and the empty list''', '''other values''']
 
 [[exercise]]
 id = "exame/016-ordena_lista"
@@ -527,7 +555,9 @@ If `lst` is `NULL`, it does nothing.
 
 The prototype is:
 
-    void	ordena_lista(t_list **lst);'''
+    void	ordena_lista(t_list **lst);
+
+The grader also calls the function with other values.'''
 hints = ['''Take one node at a time from the old list and insert it in the right place of the new one.''', '''A `t_list **sitio` avoids treating the head as a special case.''', '''Keep `next` before touching the node you are going to move.''']
 explanation = '''
 Insertion sort: take a node from the input list and put it in the right place of a
@@ -545,4 +575,4 @@ pointers.
 
 For large lists, merge sort is the right algorithm (`O(n log n)` and no
 allocation) — and it is what is done in `push_swap`'s bonus.'''
-cases = ['''sorting with repeats, and already sorted''']
+cases = ['''sorting with repeats, and already sorted''', '''other values''']

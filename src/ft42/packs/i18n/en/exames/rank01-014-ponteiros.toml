@@ -14,7 +14,9 @@ Write a function that puts in `*div` the result of dividing `a` by `b`, and in
 
 The prototype is:
 
-    void	ft_div_mod(int a, int b, int *div, int *mod);'''
+    void	ft_div_mod(int a, int b, int *div, int *mod);
+
+The grader also calls the function with other values.'''
 hints = ['''`*div` is "the variable at address `div`".''', '''Assigning to `*div` changes the caller's variable.''', '''Without the `*`, you would only change the local copy of the address.''']
 explanation = '''
 The course's first function that returns **two** values — and in C there is no
@@ -28,7 +30,7 @@ And what this function does **not** do: check whether `b` is zero. `a / 0` on
 integers is not infinity, it is a `SIGFPE` signal that kills the process. The
 statement does not ask for it and no test does it — and in a real program, that
 check belongs to the caller or in here.'''
-cases = ['''divisions with signs''']
+cases = ['''divisions with signs''', '''other values''']
 
 [[exercise]]
 id = "exame/014-ft_ultimate_div_mod"
@@ -44,7 +46,9 @@ remainder in `*b`.
 
 The prototype is:
 
-    void	ft_ultimate_div_mod(int *a, int *b);'''
+    void	ft_ultimate_div_mod(int *a, int *b);
+
+The grader also calls the function with other values.'''
 hints = ['''Compute **both** results before writing either.''', '''If you write `*a` first, you lose the value the remainder needed.''', '''You need two temporary variables — or one, carefully.''']
 explanation = '''
 The exercise is an ordering trap, and it is the usual one: to swap values in C you
@@ -61,7 +65,7 @@ plausible.
 
 Computing everything first and writing afterwards is the rule, and it applies to
 any function that modifies several things: while you read, you do not write.'''
-cases = ['''division in place''']
+cases = ['''division in place''', '''other values''']
 
 [[exercise]]
 id = "exame/014-rotate_three"
@@ -77,7 +81,9 @@ Write a function that rotates three values: `a`'s goes to `b`, `b`'s to `c`, and
 
 The prototype is:
 
-    void	rotate_three(int *a, int *b, int *c);'''
+    void	rotate_three(int *a, int *b, int *c);
+
+The grader also calls the function with other values.'''
 hints = ['''Keep one of the three before touching anything.''', '''Then shift the others in the order that loses nothing.''', '''One temporary variable is enough to rotate three.''']
 explanation = '''
 With three values, one temporary is enough — and with `n` as well: keep the last,
@@ -91,7 +97,7 @@ values travel in.
 And that is why `push_swap` keeps rotations as operations and not as copies:
 rotating a stack of a thousand elements with this method is a thousand copies,
 while on a linked list it is changing two pointers.'''
-cases = ['''three rotations come back to the start''']
+cases = ['''three rotations come back to the start''', '''other values''']
 
 [[exercise]]
 id = "exame/014-sum_array"
@@ -109,7 +115,9 @@ If `n` is less than or equal to zero, or if the array is `NULL`, return 0.
 
 The prototype is:
 
-    int	sum_array(int *tab, int n);'''
+    int	sum_array(int *tab, int n);
+
+The grader also calls the function with other values.'''
 hints = ['''The array does not know its size: `n` is mandatory.''', '''Check for `NULL` before reading anything.''', '''`tab[i]` and `*(tab + i)` are the same thing.''']
 explanation = '''
 An array in C **does not know how many elements it has**. What the function
@@ -123,7 +131,7 @@ freed memory, an index outside the array — fail silently.
 
 And `tab[i]` is literally sugar for `*(tab + i)`. The compiler translates one into
 the other, and that is why `i[tab]` also compiles: addition is commutative.'''
-cases = ['''sums and guards''']
+cases = ['''sums and guards''', '''other values''']
 
 [[exercise]]
 id = "exame/014-max_in_array"
@@ -140,7 +148,9 @@ If `tab` is `NULL`, or `n` is less than or equal to zero, return 0.
 
 The prototype is:
 
-    int	max_in_array(int *tab, int n);'''
+    int	max_in_array(int *tab, int n);
+
+The grader also calls the function with other values.'''
 hints = ['''Start with the **first element**, not with zero.''', '''Starting with zero would give 0 for an all-negative array.''', '''The loop starts at index 1.''']
 explanation = '''
 Starting with `tab[0]` instead of zero is the only thing this exercise teaches —
@@ -156,7 +166,7 @@ type — the same code with `float` or with a structure does not change.
 
 And the price is the empty-array guard: with no elements there is no largest, and
 the statement has to say what to do.'''
-cases = ['''maximums, including a negative array''']
+cases = ['''maximums, including a negative array''', '''other values''']
 
 [[exercise]]
 id = "exame/014-min_and_max"
@@ -174,7 +184,9 @@ If `tab` is `NULL`, or `n` is less than or equal to zero, put 0 in both.
 
 The prototype is:
 
-    void	min_and_max(int *tab, int n, int *min, int *max);'''
+    void	min_and_max(int *tab, int n, int *min, int *max);
+
+The grader also calls the function with other values.'''
 hints = ['''A single pass: both tests inside the same loop.''', '''Both start at the first element.''', '''The empty case has to write to both pointers before leaving.''']
 explanation = '''
 Joining the two searches in one loop is the point: two separate functions read the
@@ -188,7 +200,7 @@ has no way of knowing.
 A well-known optimisation compares the elements **in pairs** before comparing them
 with the minimum and the maximum: it makes 3n/2 comparisons instead of 2n. It is
 the kind of thing that matters in a sorting algorithm and not in an exam.'''
-cases = ['''minimum and maximum in one pass''']
+cases = ['''minimum and maximum in one pass''', '''other values''']
 
 [[exercise]]
 id = "exame/014-reverse_array"
@@ -204,7 +216,9 @@ array itself.
 
 The prototype is:
 
-    void	reverse_array(int *tab, int n);'''
+    void	reverse_array(int *tab, int n);
+
+The grader also calls the function with other values.'''
 hints = ['''Two indices walking towards each other, swapping the values.''', '''They stop when they cross: `esquerda < direita`.''', '''You need a temporary for the swap.''']
 explanation = '''
 The same technique as the palindrome, now writing instead of comparing — and half
@@ -218,7 +232,7 @@ with four elements is the quickest way to see it.
 And the `n <= 1` guard: a one-element array is already reversed, and a zero one
 has nothing to reverse. Without it, `direita = -1` and the first swap writes
 `tab[-1]`.'''
-cases = ['''reversing in place''']
+cases = ['''reversing in place''', '''other values''']
 
 [[exercise]]
 id = "exame/014-strlen_ptr"
@@ -236,7 +250,9 @@ If the string is `NULL`, return 0.
 
 The prototype is:
 
-    int	strlen_ptr(char *s);'''
+    int	strlen_ptr(char *s);
+
+The grader also calls the function with other values.'''
 hints = ['''Keep the start, walk the pointer up to the `'\0'`.''', '''The **difference between two pointers** is the number of elements between them.''', '''`*s` is the character; `s++` moves one byte forward.''']
 explanation = '''
 Pointer subtraction is the operation that gives pointer arithmetic its meaning:
@@ -252,7 +268,7 @@ strings and would be a lie for a 3 GB file.
 And it is only valid to subtract pointers that point into the **same** array.
 Subtracting two pointers from different allocations is undefined behaviour, even
 if the result looks plausible.'''
-cases = ['''lengths without indices''']
+cases = ['''lengths without indices''', '''other values''']
 
 [[exercise]]
 id = "exame/014-count_in_array"
@@ -270,7 +286,9 @@ If `tab` is `NULL`, or `n` is less than or equal to zero, return 0.
 
 The prototype is:
 
-    int	count_in_array(int *tab, int n, int valor);'''
+    int	count_in_array(int *tab, int n, int valor);
+
+The grader also calls the function with other values.'''
 hints = ['''A counter and an `if` inside the loop.''', '''Go through the whole array: you cannot leave early.''', '''The value zero counts like any other.''']
 explanation = '''
 Unlike the previous searches, this one **cannot** leave early: counting requires
@@ -284,7 +302,7 @@ that passes any test with only one occurrence.
 The zero detail: in an array of integers, the value 0 is a value like any other.
 It is different from strings, where zero is the end — and it is why the memory
 functions (`memchr`, `memcmp`) exist apart from the string ones.'''
-cases = ['''counts, with zeros''']
+cases = ['''counts, with zeros''', '''other values''']
 
 [[exercise]]
 id = "exame/014-array_is_sorted"
@@ -302,7 +320,9 @@ An array with zero or one element is sorted. If `tab` is `NULL`, return 1.
 
 The prototype is:
 
-    int	array_is_sorted(int *tab, int n);'''
+    int	array_is_sorted(int *tab, int n);
+
+The grader also calls the function with other values.'''
 hints = ['''Compare each element with the **previous** one.''', '''Start the index at 1, otherwise `tab[-1]`.''', '''"Equal counts as sorted" means the test is `<` and not `<=`.''']
 explanation = '''
 Comparing consecutive pairs is what makes this `O(n)` — and it is the only way to
@@ -316,7 +336,7 @@ And the index starts at 1 because the comparison looks back. Starting at 0 would
 read `tab[-1]` — one element before the array, which is not ours and which **most
 of the time contains something readable**. It is the kind of mistake that does
 not segfault and that the address sanitizer catches immediately.'''
-cases = ['''sorted, not sorted and empty''']
+cases = ['''sorted, not sorted and empty''', '''other values''']
 
 [[exercise]]
 id = "exame/014-shift_left"
@@ -332,7 +352,9 @@ element goes to the end.
 
 The prototype is:
 
-    void	shift_left(int *tab, int n);'''
+    void	shift_left(int *tab, int n);
+
+The grader also calls the function with other values.'''
 hints = ['''Keep the first element before overwriting it.''', '''Shift all the others one position back.''', '''The loop stops at `n - 1`: the last one is filled in afterwards.''']
 explanation = '''
 `push_swap`'s `ra` operation, done on an array — and the reason `push_swap` does
@@ -347,7 +369,7 @@ structure is a project's first decision and not an implementation detail.
 
 The loop stopping at `n - 1` is the technical detail: with `i < n`, the last
 iteration would read `tab[n]`, which is outside the array.'''
-cases = ['''left rotations''']
+cases = ['''left rotations''', '''other values''']
 
 [[exercise]]
 id = "exame/014-print_argv"
@@ -499,7 +521,9 @@ strings, the **pointers**.
 
 The prototype is:
 
-    void	swap_pointers(char **a, char **b);'''
+    void	swap_pointers(char **a, char **b);
+
+The grader also calls the function with other values.'''
 hints = ['''What you receive are addresses **of pointers**.''', '''`*a` is a `char *`: the temporary also has to be a `char *`.''', '''No string is copied: only the addresses are swapped.''']
 explanation = '''
 The only reason `char **` exists: so that a function can change **where** a
@@ -515,4 +539,4 @@ head of the list, and the head is a variable of the caller's.
 No memory is copied here — the strings stay where they are. Swapping two pointers
 is swapping two 8-byte numbers, and that is why sorting strings sorts the
 pointers and never the text.'''
-cases = ['''swapping addresses, not contents''']
+cases = ['''swapping addresses, not contents''', '''other values''']

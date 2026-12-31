@@ -17,7 +17,9 @@ The prototype is:
 
 Allocate memory for `count` elements of `size` bytes **and set it all to zero**.
 Return `NULL` if the allocation fails, or if `count * size` does not fit in a
-`size_t`.'''
+`size_t`.
+
+The grader also calls the function with other values.'''
 hints = ['''The total is `count * size`, and that multiplication can overflow.''', '''Set the bytes to zero with a loop: you cannot use `memset`.''', '''Check `malloc`'s return before writing into it.''']
 explanation = '''
 Three things `calloc` does that `malloc` does not, and the third is the one nobody
@@ -35,7 +37,7 @@ libc's `calloc` is preferable to a hand-written `malloc(n * m)`.
 
 The guard `count > (size_t)-1 / size` asks "does it fit?" **before** multiplying,
 which is the only order that works.'''
-cases = ['''zeros, zero elements and overflow''']
+cases = ['''zeros, zero elements and overflow''', '''other values''']
 
 [[exercise]]
 id = "exame/015-ft_strndup"
@@ -54,7 +56,9 @@ allocation fails or if the string is `NULL`.
 
 The prototype is:
 
-    char	*ft_strndup(const char *s, size_t n);'''
+    char	*ft_strndup(const char *s, size_t n);
+
+The grader also calls the function with other values.'''
 hints = ['''The `+ 1` in the `malloc` is for the terminator.''', '''The length to copy is the smaller of `n` and the string's size.''', '''Put the `'\0'` at the end: the loop does not copy it.''']
 explanation = '''
 The `+ 1` in the `malloc` is the most frequent mistake in the whole course, and it
@@ -68,7 +72,7 @@ caught"), because it is invisible in the output and visible in the sanitizer.
 And the length is computed **before** allocating: walk the string up to the
 `'\0'` or up to `n`, whichever comes first. That is why the loop condition has
 two parts.'''
-cases = ['''short, long and empty copies''']
+cases = ['''short, long and empty copies''', '''other values''']
 
 [[exercise]]
 id = "exame/015-arrdup"
@@ -86,7 +90,9 @@ the allocation fails.
 
 The prototype is:
 
-    int	*arrdup(int *tab, int n);'''
+    int	*arrdup(int *tab, int n);
+
+The grader also calls the function with other values.'''
 hints = ['''The size in bytes is `sizeof(int) * n`, not `n`.''', '''An array of integers has no terminator: you do not need the `+ 1`.''', '''The caller frees it — the function cannot free what it returns.''']
 explanation = '''
 The `sizeof(int) *` is what separates this exercise from `ft_strndup`:
@@ -99,7 +105,7 @@ The rule: `malloc` counts **bytes**, always. `sizeof(int) * n` for integers,
 And notice what is **not** here: any terminator. An array of integers has no
 marked end — that is why `n` always travels with it, and it is the structural
 difference between an `int *` and a `char *`.'''
-cases = ['''a copy independent of the original''']
+cases = ['''a copy independent of the original''', '''other values''']
 
 [[exercise]]
 id = "exame/015-join3"
@@ -121,7 +127,9 @@ string you return stays.
 
 The prototype is:
 
-    char	*join3(const char *a, const char *b, const char *c);'''
+    char	*join3(const char *a, const char *b, const char *c);
+
+The grader also calls the function with other values.'''
 hints = ['''Add up the three lengths **before** allocating.''', '''A `NULL` counts as length zero — handle that in the helper function.''', '''A function that returns the next position saves you three identical loops.''']
 explanation = '''
 The "measure, allocate once, copy" pattern is what separates C code that works
@@ -143,7 +151,7 @@ it afterwards:
     return (total);
 
 Four lines instead of one, and no leak.'''
-cases = ['''joining three, with nulls and empties''']
+cases = ['''joining three, with nulls and empties''', '''other values''']
 
 [[exercise]]
 id = "exame/015-liberta_tab"
@@ -165,7 +173,9 @@ The prototype is:
 
     void	liberta_tab(char **tab);
 
-The `main.c` creates the array; your function is the only one that frees.'''
+The `main.c` creates the array; your function is the only one that frees.
+
+The grader also calls the function with other values.'''
 hints = ['''There are `n + 1` allocations: each string and the array of pointers.''', '''The loop stops at the `NULL`, which marks the end.''', '''`free(tab)` comes **after** the loop — the other way round, you would lose the addresses.''']
 explanation = '''
 The order is everything. `free(tab)` first frees the array of pointers — and the
@@ -182,7 +192,7 @@ reading `tab[0]`.
 
 (`free(NULL)` is legal and does nothing — but `tab[0]` with `tab` at `NULL` never
 gets that far: it is the read that crashes.)'''
-cases = ['''freeing everything, and a NULL''']
+cases = ['''freeing everything, and a NULL''', '''other values''']
 
 [[exercise]]
 id = "exame/015-copia_argv"
@@ -204,7 +214,9 @@ your function returns.
 
 The prototype is:
 
-    char	**copia_argv(char **argv);'''
+    char	**copia_argv(char **argv);
+
+The grader also calls the function with other values.'''
 hints = ['''First count how many strings there are, to allocate the array at once.''', '''The array takes `quantos + 1` pointers: the last one is the `NULL`.''', '''On the error path, free **the ones you already made** before returning `NULL`.''']
 explanation = '''
 The error path is the exercise. Without the `desfaz` function, a failure halfway
@@ -219,7 +231,7 @@ And the array's `+ 1` exists for the same reason as the `'\0'` in a string:
 without a marked end, whoever walks it does not know where to stop. It is
 `argv`'s contract, and it is why this function can copy it without receiving the
 size.'''
-cases = ['''deep copy of argv''']
+cases = ['''deep copy of argv''', '''other values''']
 
 [[exercise]]
 id = "exame/015-split_espacos"
@@ -242,7 +254,9 @@ your function returns.
 
 The prototype is:
 
-    char	**split_espacos(const char *s);'''
+    char	**split_espacos(const char *s);
+
+The grader also calls the function with other values.'''
 hints = ['''Count the words in a first pass, to allocate the right array.''', '''Then, for each word, allocate just its piece with `fim - inicio + 1`.''', '''If a `malloc` fails halfway, free the words already made and the array.''']
 explanation = '''
 It is `ft_split`, the exercise that stops the most people in libft — and it stops
@@ -259,7 +273,7 @@ string twice, which is `O(n)` either way.
 `return (desfaz(...), (char **)0);` uses the comma operator: it evaluates the
 cleanup and returns `NULL`. 42's Norm allows it and many people find it
 unreadable — with braces and two lines it is just as correct.'''
-cases = ['''splitting on spaces, with the ends''']
+cases = ['''splitting on spaces, with the ends''', '''other values''']
 
 [[exercise]]
 id = "exame/015-matriz"
@@ -284,7 +298,9 @@ Memory left unfreed counts as an error.
 The prototypes are:
 
     int		**cria_matriz(int linhas, int colunas);
-    void	liberta_matriz(int **m, int linhas);'''
+    void	liberta_matriz(int **m, int linhas);
+
+The grader also calls the functions with other values.'''
 hints = ['''One allocation for the array of rows, and one for each row.''', '''Freeing goes the other way: each row, and then the array.''', '''The matrix is not `NULL`-terminated: you need the number of rows to free it.''']
 explanation = '''
 A matrix in C is not a block: it is an array of pointers, each to its own block.
@@ -299,7 +315,7 @@ The alternative is a single block of `linhas * colunas` integers, with the index
 computed by hand (`m[i * colunas + j]`): one allocation, one free, and better for
 the cache. It is what every algebra library does, and the reason you see so much
 `char **` at 42 is that `ft_split` set the mould.'''
-cases = ['''create, use and free''']
+cases = ['''create, use and free''', '''other values''']
 
 [[exercise]]
 id = "exame/015-cresce_array"
@@ -322,7 +338,9 @@ your function returns.
 
 The prototype is:
 
-    int	*cresce_array(int *tab, int n, int valor);'''
+    int	*cresce_array(int *tab, int n, int valor);
+
+The grader also calls the function with other values.'''
 hints = ['''Allocate the new one **before** freeing the old one.''', '''If `malloc` fails, the old one is still valid: do not free it.''', '''`free(NULL)` is legal, so the first case needs no condition.''']
 explanation = '''
 The order — allocate, copy, free — is what makes this function safe on failure.
@@ -340,7 +358,7 @@ the few kindnesses of C's standard library.
 A performance note: growing one at a time copies everything at each step, which
 gives `O(n²)` to fill an array. Real vectors double their capacity, which gives
 amortised `O(n)`.'''
-cases = ['''growing five times''']
+cases = ['''growing five times''', '''other values''']
 
 [[exercise]]
 id = "exame/015-sem_fuga_no_erro"
@@ -364,7 +382,9 @@ The prototype is:
     int	tres_blocos(char **blocos, size_t tamanho);
 
 For the test to be possible, a `tamanho` of 0 counts as a failure. The test also
-leaves memory for two blocks and not for three: the third allocation fails.'''
+leaves memory for two blocks and not for three: the third allocation fails.
+
+The grader also calls the function with other values.'''
 hints = ['''Set all three to `NULL` at the start: the caller is left with a known state.''', '''On error, undo in reverse: free the ones you already created.''', '''Returning 0 with half-created blocks is the leak this exercise teaches you to avoid.''']
 explanation = '''
 "All or nothing" is the property missing from most first-pass C code — and it is
@@ -382,7 +402,7 @@ the ones that were created, no more and no fewer.
 
 It is the minimal version of what an `ft_split` or a struct constructor has to
 do, and that is why this exercise comes before the projects.'''
-cases = ['''all or nothing''']
+cases = ['''all or nothing''', '''other values''']
 
 [[exercise]]
 id = "exame/015-trim_novo"
@@ -401,7 +421,9 @@ string gives an empty string (not `NULL`).
 
 The prototype is:
 
-    char	*trim_novo(const char *s);'''
+    char	*trim_novo(const char *s);
+
+The grader also calls the function with other values.'''
 hints = ['''Find both boundaries before allocating: the size comes from them.''', '''The size to allocate is `fim - inicio + 1`.''', '''An all-blank string gives `fim == inicio` — a 1-byte block with the terminator.''']
 explanation = '''
 The difference from the `trim_spaces` that printed: here there is **ownership**.
@@ -416,7 +438,7 @@ And the all-blank string case is what separates `NULL` from `""`. Returning
 `NULL` would say "I failed"; returning an empty string says "the result is
 empty". They are different things, and the caller handles them differently —
 that is why the statement is explicit.'''
-cases = ['''trimming the ends, with ownership''']
+cases = ['''trimming the ends, with ownership''', '''other values''']
 
 [[exercise]]
 id = "exame/015-repete_str"
@@ -434,7 +456,9 @@ With `n` equal to 0 return an empty string. Return `NULL` if `s` is `NULL`, if
 
 The prototype is:
 
-    char	*repete_str(const char *s, int n);'''
+    char	*repete_str(const char *s, int n);
+
+The grader also calls the function with other values.'''
 hints = ['''The size is `comprimento * n + 1`.''', '''With `n` equal to zero, the loop does not run and only the terminator is left.''', '''Careful with `comprimento * n` when both are large: it overflows.''']
 explanation = '''
 The multiplication in the `malloc` brings back `ft_calloc`'s problem:
@@ -450,7 +474,7 @@ which is exactly how security bugs are born. In a real function:
 The `n == 0` case returning `""` and not `NULL` follows `trim_novo`'s rule: empty
 is not failure. And notice there is still a 1-byte allocation — the caller always
 frees, even the empty result.'''
-cases = ['''repeating, zero times and invalid''']
+cases = ['''repeating, zero times and invalid''', '''other values''']
 
 [[exercise]]
 id = "exame/015-inverte_novo"
@@ -468,7 +492,9 @@ Return `NULL` if `s` is `NULL` or if the allocation fails.
 
 The prototype is:
 
-    char	*inverte_novo(const char *s);'''
+    char	*inverte_novo(const char *s);
+
+The grader also calls the function with other values.'''
 hints = ['''Character `i` of the copy is character `comprimento - 1 - i` of the original.''', '''With the empty string, the loop does not run and the terminator is left.''', '''The original is not touched: the parameter is `const char *` on purpose.''']
 explanation = '''
 The index `comprimento - 1 - i` is the mirror, and it is worth checking with two
@@ -482,7 +508,7 @@ passes instead of one. This one makes one.
 And the `const` on the parameter is not decoration: it declares that the function
 does **not** change what it receives, the compiler checks it, and whoever reads
 the signature knows they can pass a literal without fear.'''
-cases = ['''reversing with new memory''']
+cases = ['''reversing with new memory''', '''other values''']
 
 [[exercise]]
 id = "exame/015-primeiros_n"
@@ -501,7 +527,9 @@ If `quantos` is greater than `n`, copy only the `n` that exist and write in
 
 The prototype is:
 
-    int	*primeiros_n(int *tab, int n, int quantos, int *copiados);'''
+    int	*primeiros_n(int *tab, int n, int quantos, int *copiados);
+
+The grader also calls the function with other values.'''
 hints = ['''What gets copied is the smaller of `quantos` and `n`.''', '''Allocate for what you will copy, not for what you were asked.''', '''Write to `*copiados` on the error paths too — with zero.''']
 explanation = '''
 Asking for more than exists is the case most code does not handle: allocating
@@ -515,7 +543,7 @@ And `*copiados` set to zero at the start: a function that returns information
 through a pointer has to write it on **every** path, including the error ones.
 Otherwise, the caller reads a variable that was never written — one of the
 mistakes the compiler does not catch and the memory sanitizer does.'''
-cases = ['''asking for fewer, for more, from the empty one''']
+cases = ['''asking for fewer, for more, from the empty one''', '''other values''']
 
 [[exercise]]
 id = "exame/015-tabela_quadrados"
@@ -532,7 +560,9 @@ Return `NULL` if `n` is less than 1 or if the allocation fails.
 
 The prototype is:
 
-    int	*tabela_quadrados(int n);'''
+    int	*tabela_quadrados(int n);
+
+The grader also calls the function with other values.'''
 hints = ['''Element `i` holds the square of `i + 1`.''', '''The array has `n` positions, from 0 to `n - 1`.''', '''From `n = 46341` on, the square no longer fits in an `int`.''']
 explanation = '''
 The mismatch between the index and the value (`i` from 0 to `n-1`, the value
@@ -545,7 +575,7 @@ is **undefined** behaviour in C, not "wraps around".
 
 The statement does not ask you to handle it, and it is worth knowing it is there:
 an honest table of squares uses `long` or refuses `n` above 46340.'''
-cases = ['''the squares, and the invalid cases''']
+cases = ['''the squares, and the invalid cases''', '''other values''']
 
 [[exercise]]
 id = "exame/015-junta_argv"

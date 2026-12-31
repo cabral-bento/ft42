@@ -170,7 +170,9 @@ You cannot use global variables or parameters.
 
 The prototype is:
 
-    int	quantas_vezes(void);'''
+    int	quantas_vezes(void);
+
+The grader also calls it more times.'''
 hints = ['''A `static` variable inside the function survives between calls.''', '''A `static` without an initial value starts at **zero** — unlike a local.''', '''Three lines are enough.''']
 explanation = '''
 Two properties of a `static` variable inside a function, and both are why this
@@ -191,7 +193,7 @@ lifetime; `static` before a function or a global variable is about visibility
 And the price: a function with state is not thread-safe, and it cannot be reset.
 `get_next_line` pays that price, and that is why the subject forbids global
 variables but allows `static`.'''
-cases = ['''four calls''']
+cases = ['''four calls''', '''other values''']
 
 [[exercise]]
 id = "exame/018-id_unico"
@@ -208,7 +210,9 @@ and another that resets the count.
 The prototypes are:
 
     int		proximo_id(void);
-    void	reinicia_ids(void);'''
+    void	reinicia_ids(void);
+
+The grader also calls them more times, and in another order.'''
 hints = ['''Two functions have to share the same state.''', '''A function that returns the `static`'s **address** solves that.''', '''`(*valor)++` returns the old value and increments.''']
 explanation = '''
 Two functions sharing a `static` is the problem this exercise raises: a `static`
@@ -225,7 +229,7 @@ the best one and which the statement forbids here on purpose.
 
 The parentheses in `(*valor)++` are mandatory: without them, `*valor++`
 increments the **pointer**, not the value.'''
-cases = ['''count, reset, count''']
+cases = ['''count, reset, count''', '''other values''']
 
 [[exercise]]
 id = "exame/018-lembra_ultimo"
@@ -242,7 +246,9 @@ call it returns 1.
 
 The prototype is:
 
-    int	mudou(char c);'''
+    int	mudou(char c);
+
+The grader also calls the function with other values.'''
 hints = ['''You need two `static`s: the previous value and whether there has been a call yet.''', '''Without the second, the character `'\0'` on the first call would give 0.''', '''Update the previous value on every path that returns 1.''']
 explanation = '''
 The second `static` exists because of a boundary case: without it, the initial
@@ -256,7 +262,7 @@ places: an iterator that has to know whether it has started, a cache that tells
 The alternative is an impossible sentinel value — but in a `char` all 256 values
 are possible, so there is no sentinel. That is why the separate flag is the
 correct solution here, and not laziness.'''
-cases = ['''starting at the null character''']
+cases = ['''starting at the null character''', '''other values''']
 
 [[exercise]]
 id = "exame/018-parse_int"
@@ -276,7 +282,9 @@ not need to detect overflow.
 
 The prototype is:
 
-    int	parse_int(const char *s, int *fora);'''
+    int	parse_int(const char *s, int *fora);
+
+The grader also calls the function with other values.'''
 hints = ['''Count the digits: zero digits is an error.''', '''At the end, `*s` has to be `'\0'` — otherwise there was junk after the number.''', '''Return the success; the value goes through the pointer.''']
 explanation = '''
 The difference between this and `atoi` is what makes the exercise important:
@@ -291,7 +299,7 @@ Two checks make the difference: **at least one digit** (otherwise `"-"` and `""`
 would pass) and **nothing after** (otherwise `"12abc"` would pass as 12).
 Forgetting the second is the most common mistake, because the loop ends naturally
 at the `'a'` and everything looks fine.'''
-cases = ['''good and bad numbers''']
+cases = ['''good and bad numbers''', '''other values''']
 
 [[exercise]]
 id = "exame/018-parse_par"
@@ -315,7 +323,9 @@ your function returns.
 
 The prototype is:
 
-    int	parse_par(const char *s, char **chave, char **valor);'''
+    int	parse_par(const char *s, char **chave, char **valor);
+
+The grader also calls the function with other values.'''
 hints = ['''Find the first `=` before allocating anything.''', '''The key goes from 0 to the `=`; the value from `=` + 1 to the end.''', '''If the second allocation fails, free the first.''']
 explanation = '''
 It is the parsing of a minishell's `export` and of any program's configuration
@@ -329,7 +339,7 @@ And the statement's rules are not arbitrary: an empty key (`=valor`) is invalid
 because a variable without a name does not exist; an empty value (`chave=`) is
 valid because that is how a variable is cleared. bash's `export` makes exactly
 this distinction.'''
-cases = ['''good and bad pairs''']
+cases = ['''good and bad pairs''', '''other values''']
 
 [[exercise]]
 id = "exame/018-le_ate_newline"

@@ -44,21 +44,6 @@ LONGAS = {
     "rendu.py _drill": 132,
 }
 
-FORA_DA_NORMA = {
-    "exame/011-count_chars",
-    "exame/013-remove_duplicates",
-    "exame/015-repete_str",
-    "exame/015-split_espacos",
-    "exame/015-trim_novo",
-    "exame/016-lista_para_array",
-    "exame/018-conta_linhas",
-    "exame/018-conta_palavras_fd",
-    "exame/018-copia_ficheiro",
-    "exame/018-le_ate_newline",
-    "exame/018-primeira_linha",
-    "exame/019-itoa_buf",
-}
-
 
 def _python():
     for ficheiro in sorted(FONTE.rglob("*.py")):
@@ -258,6 +243,4 @@ def test_as_solucoes_de_c_passam_a_norma(tmp_path):
                 and m[1] != "INVALID_HEADER":
             maus.setdefault(actual, []).append(linha)
     assert vistos == set(por_ficheiro.values()), r.stdout[-500:] + r.stderr
-    novos = {e: porque for e, porque in maus.items() if e not in FORA_DA_NORMA}
-    assert not novos, novos
-    assert not FORA_DA_NORMA - maus.keys(), "no longer: take it out"
+    assert not maus, maus

@@ -36,6 +36,10 @@ from pathlib import Path
 CORRIGIDOS_A_MAO = (
     "broken_gnl", "filter", "n_queens", "permutations", "powerset", "rip",
     "tsp", "argo", "vbc", "bsq", "life", "max", "ft_popen", "ft_strcmp",
+    #: These only gained cases: a second `main.c`, or other arguments.
+    "ft_swap", "search_and_replace", "ft_list_size", "hidenp", "flood_fill",
+    "fprime", "ft_list_foreach", "ft_list_remove_if", "rostring",
+    "sort_int_tab", "sort_list", "picoshell", "sandbox",
 )
 
 #: `./out1 "a" "b" > out1.txt` — a linha que corre a referência.

@@ -19,7 +19,9 @@ nothing else — **and if the number fits in an `int`**. `2147483648` is invalid
 
 The prototype is:
 
-    int	parse_int_seguro(const char *s, int *fora);'''
+    int	parse_int_seguro(const char *s, int *fora);
+
+The grader also calls the function with other values.'''
 hints = ['''Accumulate in a `long`: any `int` times 10 plus 9 fits there.''', '''Test the limit **inside** the loop, at every digit: a 30-digit number overflows even a `long`.''', '''The sign goes into the comparison: the negative limit is one more than the positive.''']
 explanation = '''
 `atoi` returns garbage for `2147483648` — and the behaviour is not even
@@ -35,7 +37,7 @@ digit past the limit handles any length.
 **The asymmetry of two's complement.** An `int` goes from -2147483648 to
 2147483647. Comparing the signed value (`sinal * valor`) accepts the minimum and
 refuses the maximum plus one, with no special cases.'''
-cases = ['''the limits of int''']
+cases = ['''the limits of int''', '''other values''']
 
 [[exercise]]
 id = "exame/019-soma_segura"
@@ -54,7 +56,9 @@ You may not compute `a + b` before knowing it fits, nor use a wider type.
 
 The prototype is:
 
-    int	soma_segura(int a, int b, int *r);'''
+    int	soma_segura(int a, int b, int *r);
+
+The grader also calls the function with other values.'''
 hints = ['''`a + b > INT_MAX` is never true: the sum has already overflowed when it is compared.''', '''Move `b` to the other side: `a > INT_MAX - b`, which does not overflow when `b` is positive.''', '''With a negative `b`, the limit is `INT_MIN`.''']
 explanation = '''
 `if (a + b > INT_MAX)` is the test everyone writes first, and it never works: an
@@ -68,7 +72,7 @@ The correct form rewrites the condition so that **no computation overflows**:
 
 This exercise's sanitizer runs with `-fsanitize=undefined`: a sum that overflows
 is caught even if the output is right.'''
-cases = ['''at the edges''']
+cases = ['''at the edges''', '''other values''']
 
 [[exercise]]
 id = "exame/019-mul_cabe"
@@ -86,7 +90,9 @@ It is the test `calloc` must make before allocating `count * size` bytes.
 
 The prototype is:
 
-    int	mul_cabe(size_t a, size_t b);'''
+    int	mul_cabe(size_t a, size_t b);
+
+The grader also calls the function with other values.'''
 hints = ['''A `size_t` has no sign: a product that overflows wraps around and becomes **small**.''', '''Divide instead of multiplying: `a <= SIZE_MAX / b`.''', '''Watch out for `b == 0` before the division.''']
 explanation = '''
 A `calloc(count, size)` that does `malloc(count * size)` without checking has a
@@ -99,7 +105,7 @@ delete it — but it does not warn either. Division is the way to ask "does it
 fit?" without doing the computation that overflows.
 
 `SIZE_MAX` is in `<stdint.h>`.'''
-cases = ['''products that fit and that do not''']
+cases = ['''products that fit and that do not''', '''other values''']
 
 [[exercise]]
 id = "exame/019-media_segura"
@@ -117,7 +123,9 @@ had no limits, rounded towards zero (like C's integer division).
 
 The prototype is:
 
-    int	media_segura(int a, int b);'''
+    int	media_segura(int a, int b);
+
+The grader also calls the function with other values.'''
 hints = ['''`(a + b) / 2` overflows before dividing.''', '''Do the sum in a wider type: `(long long)a + b`.''', '''The result always fits in an `int`: the average lies between the two.''']
 explanation = '''
 `(a + b) / 2` is the most famous binary search bug: it sat in Java's library for
@@ -132,7 +140,7 @@ There are two ways out:
 
 The given main tests both cases, and the undefined behaviour sanitizer catches
 the computation that overflows.'''
-cases = ['''at the edges''']
+cases = ['''at the edges''', '''other values''']
 
 [[exercise]]
 id = "exame/019-abs_sem_sinal"
@@ -149,7 +157,9 @@ Write a function that returns the absolute value of an `int` as an
 
 The prototype is:
 
-    unsigned int	abs_sem_sinal(int n);'''
+    unsigned int	abs_sem_sinal(int n);
+
+The grader also calls the function with other values.'''
 hints = ['''`-n` with `n == INT_MIN` overflows: the positive does not exist in an `int`.''', '''Convert to `unsigned int` first, and only then flip the sign.''', '''In an unsigned type, `0u - x` is defined.''']
 explanation = '''
 `ft_putnbr` and `ft_itoa` always have the same special case: `-2147483648`. The
@@ -161,7 +171,7 @@ negative `int` to `unsigned int` is defined (it gives `n + 2^32`), and unsigned
 subtraction is too. `0u - (unsigned int)INT_MIN` gives exactly 2147483648.
 
 With this function, `ft_putnbr` no longer has a special case.'''
-cases = ['''with INT_MIN''']
+cases = ['''with INT_MIN''', '''other values''']
 
 [[exercise]]
 id = "exame/019-ft_strlcpy"
@@ -182,7 +192,9 @@ Return the length of `src`: if it is `>= size`, the copy was truncated.
 
 The prototype is:
 
-    size_t	ft_strlcpy(char *dst, const char *src, size_t size);'''
+    size_t	ft_strlcpy(char *dst, const char *src, size_t size);
+
+The grader also calls the function with other values.'''
 hints = ['''`size - 1` characters fit, plus the terminator.''', '''With `size == 0`, `size - 1` wraps to a huge number: handle it first.''', '''Return the length of the whole `src`, not what you copied.''']
 explanation = '''
 `strcpy` does not know the destination's size, and `strncpy` knows it but does
@@ -195,7 +207,7 @@ The return value is what makes it useful: `if (ft_strlcpy(d, s, n) >= n)` is the
 `size - 1` in a `size_t` is `SIZE_MAX`.
 
 It is one of the libft functions: this exercise is practice for the defence.'''
-cases = ['''truncates, terminates and tells''']
+cases = ['''truncates, terminates and tells''', '''other values''']
 
 [[exercise]]
 id = "exame/019-ft_strlcat"
@@ -217,7 +229,9 @@ written.
 
 The prototype is:
 
-    size_t	ft_strlcat(char *dst, const char *src, size_t size);'''
+    size_t	ft_strlcat(char *dst, const char *src, size_t size);
+
+The grader also calls the function with other values.'''
 hints = ['''Measure `dst` without going past `size`: it may have no terminator inside the buffer.''', '''If `dst` already fills the whole buffer, return `size + strlen(src)` and write nothing.''', '''Copy while `dlen + i < size - 1`.''']
 explanation = '''
 `strlcat` has the strangest return value in libft, and the reason is the same as
@@ -229,7 +243,7 @@ than the current length of `dst`. Then `dst` is not touched, and the return is
 `size + strlen(src)` — not `strlen(dst) + strlen(src)`. Measuring `dst` with a
 plain `strlen` also reads past the buffer when there is no terminator, and the
 sanitizer catches it.'''
-cases = ['''fits, truncates, and the full dst''']
+cases = ['''fits, truncates, and the full dst''', '''other values''']
 
 [[exercise]]
 id = "exame/019-ft_strnlen"
@@ -247,7 +261,9 @@ The buffer may have no terminator: reading byte `max` is an error.
 
 The prototype is:
 
-    size_t	ft_strnlen(const char *s, size_t max);'''
+    size_t	ft_strnlen(const char *s, size_t max);
+
+The grader also calls the function with other values.'''
 hints = ['''The order of the condition matters: `i < max` **before** `s[i]`.''', '''`&&` stops at the first false: `s[max]` is never read.''']
 explanation = '''
 `while (s[i] && i < max)` and `while (i < max && s[i])` look the same and are
@@ -258,7 +274,7 @@ program works; the sanitizer always catches it.
 C's `&&` evaluates left to right and stops at the first false: putting the limit
 test first, the read only happens when it is safe. It is the same pattern as
 `if (ptr && ptr->field)`.'''
-cases = ['''without going past the limit''']
+cases = ['''without going past the limit''', '''other values''']
 
 [[exercise]]
 id = "exame/019-ft_memmove"
@@ -276,7 +292,9 @@ is that of first copying to a separate place. Return `dst`.
 
 The prototype is:
 
-    void	*ft_memmove(void *dst, const void *src, size_t n);'''
+    void	*ft_memmove(void *dst, const void *src, size_t n);
+
+The grader also calls the function with other values.'''
 hints = ['''Copying front to back spoils the source when the destination is ahead of it.''', '''If `dst` is after `src`, copy back to front.''', '''Work with `unsigned char *`: a `void *` cannot be dereferenced.''']
 explanation = '''
 `memcpy` copies front to back and assumes the areas do not touch. With `dst`
@@ -290,7 +308,7 @@ auxiliary buffer.
 
 It is one of the libft functions that fails most often at the moulinette, almost
 always in the back-to-front direction.'''
-cases = ['''forward and backward''']
+cases = ['''forward and backward''', '''other values''']
 
 [[exercise]]
 id = "exame/019-itoa_buf"
@@ -310,7 +328,9 @@ If it does not, return -1, and if `size` is greater than 0 leave `buf` empty
 
 The prototype is:
 
-    int	itoa_buf(int n, char *buf, size_t size);'''
+    int	itoa_buf(int n, char *buf, size_t size);
+
+The grader also calls the function with other values.'''
 hints = ['''Count the digits **before** writing: only then do you know if it fits.''', '''The sign takes one place, and the terminator another.''', '''For `INT_MIN`, work in an `unsigned int`.''']
 explanation = '''
 libft's `ft_itoa` allocates the right size, and so never overflows. When the
@@ -320,7 +340,7 @@ checking afterwards is already too late.
 This exercise combines three things from the group: counting before writing,
 `INT_MIN` as unsigned, and an answer that says whether it worked. It is the
 design of `snprintf`, which returns the size it needed.'''
-cases = ['''fits or does not fit''']
+cases = ['''fits or does not fit''', '''other values''']
 
 [[exercise]]
 id = "exame/019-obtem"
@@ -337,7 +357,9 @@ and return 1. Otherwise, return 0 and leave `*fora` untouched.
 
 The prototype is:
 
-    int	obtem(const int *tab, size_t tamanho, long i, int *fora);'''
+    int	obtem(const int *tab, size_t tamanho, long i, int *fora);
+
+The grader also calls the function with other values.'''
 hints = ['''Three things to refuse: `NULL`, negative, and `>= tamanho`.''', '''Test for negative before converting to `size_t`: `-1` becomes a huge number.''']
 explanation = '''
 C does not check indices: `tab[3]` in an array of 3 reads whatever comes next in
@@ -347,7 +369,7 @@ unsigned, and `-1` becomes `SIZE_MAX` — which happens to be refused, but by lu
 not by design.
 
 Testing `i < 0` first makes the conversion safe, and the intent clear.'''
-cases = ['''inside and outside''']
+cases = ['''inside and outside''', '''other values''']
 
 [[exercise]]
 id = "exame/019-valida_args"

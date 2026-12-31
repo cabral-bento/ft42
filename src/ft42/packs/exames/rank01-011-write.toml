@@ -1,3 +1,4 @@
+format = "c-2"
 #  Rank 01 -- os fundamentos, antes do primeiro exame.
 #
 #  Os 70 exercicios dos ranks 02 a 06 foram importados do 42_examshell. Estes
@@ -30,6 +31,8 @@ O protótipo é:
     void	ft_putchar(char c);
 
 O `main.c` que acompanha o exercício chama-a; não o escrevas tu.
+
+O corretor chama a função também com outros caracteres.
 """
 solution = """
 #include <unistd.h>
@@ -55,6 +58,24 @@ erro vão.
 E o `write` devolve quantos bytes escreveu, ou `-1`. Nos exames ignora-se; num
 programa a sério, uma escrita parcial é possível e tem de ser tratada.
 """
+hidden_main = '''
+void	ft_putchar(char c);
+
+int	main(void)
+{
+	char	c;
+
+	c = ' ';
+	while (c <= '~')
+	{
+		ft_putchar(c);
+		c++;
+	}
+	ft_putchar('\n');
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 void	ft_putchar(char c);
@@ -70,6 +91,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "três caracteres"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/011-print_alphabet"
@@ -270,6 +295,8 @@ for positivo ou zero.
 O protótipo é:
 
     void	ft_is_negative(int n);
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <unistd.h>
@@ -295,6 +322,24 @@ ou zero», por isso a condição é `n < 0` e não `n <= 0`.
 conta. Os casos de teste atacam sempre o zero, o negativo e o máximo — e um
 programa que acerte no meio e falhe nas pontas falha.
 """
+hidden_main = '''
+#include <unistd.h>
+
+void	ft_is_negative(int n);
+
+int	main(void)
+{
+	ft_is_negative(42);
+	ft_is_negative(-42);
+	ft_is_negative(-10);
+	ft_is_negative(7);
+	ft_is_negative(-2147483647);
+	ft_is_negative(0);
+	write(1, "\n", 1);
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <unistd.h>
@@ -314,6 +359,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "negativos, zero e positivos"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/011-ft_putnbr"
@@ -337,6 +386,8 @@ O protótipo é:
     void	ft_putnbr(int n);
 
 Tem de funcionar com números negativos e com `-2147483648`.
+
+O corretor chama a função também com outros valores.
 """
 solution = """
 #include <unistd.h>
@@ -383,6 +434,34 @@ E o `static` na função auxiliar: ela não faz parte da interface, por isso nã
 deve aparecer nos símbolos do objeto. É a mesma razão do `static` em C que o
 `escopo` explica.
 """
+hidden_main = '''
+#include <unistd.h>
+
+void	ft_putnbr(int n);
+
+int	main(void)
+{
+	int	valores[8];
+	int	i;
+
+	valores[0] = 7;
+	valores[1] = -7;
+	valores[2] = 305;
+	valores[3] = 1000;
+	valores[4] = -90210;
+	valores[5] = 0;
+	valores[6] = -2147483647;
+	valores[7] = -2147483648;
+	i = 0;
+	while (i < 8)
+	{
+		ft_putnbr(valores[i++]);
+		write(1, "\n", 1);
+	}
+	return (0);
+}
+'''
+
 [exercise.given]
 "main.c" = """
 #include <unistd.h>
@@ -410,6 +489,10 @@ int	main(void)
 """
 [[exercise.case]]
 name = "zero, positivo, negativo e os limites"
+
+[[exercise.case]]
+name = "outros valores"
+hidden = true
 
 [[exercise]]
 id = "exame/011-repeat_char"
@@ -537,9 +620,25 @@ static void	escreve_nbr(int n)
 	write(1, &c, 1);
 }
 
-int	main(int ac, char **av)
+static void	conta_tudo(const char *s, int *conta)
 {
 	int	i;
+
+	i = 0;
+	while (s[i])
+	{
+		if ((s[i] >= 'a' && s[i] <= 'z') || (s[i] >= 'A' && s[i] <= 'Z'))
+			conta[0]++;
+		else if (s[i] >= '0' && s[i] <= '9')
+			conta[1]++;
+		else
+			conta[2]++;
+		i++;
+	}
+}
+
+int	main(int ac, char **av)
+{
 	int	conta[3];
 
 	conta[0] = 0;
@@ -547,18 +646,7 @@ int	main(int ac, char **av)
 	conta[2] = 0;
 	if (ac == 2)
 	{
-		i = 0;
-		while (av[1][i])
-		{
-			if ((av[1][i] >= 'a' && av[1][i] <= 'z')
-				|| (av[1][i] >= 'A' && av[1][i] <= 'Z'))
-				conta[0]++;
-			else if (av[1][i] >= '0' && av[1][i] <= '9')
-				conta[1]++;
-			else
-				conta[2]++;
-			i++;
-		}
+		conta_tudo(av[1], conta);
 		escreve_nbr(conta[0]);
 		write(1, " ", 1);
 		escreve_nbr(conta[1]);
