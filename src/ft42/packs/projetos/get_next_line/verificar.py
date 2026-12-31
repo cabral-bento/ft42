@@ -8,7 +8,8 @@ the cases, and what each difference means in this project.
 What the repository does not know for sure only warns: a delivery that does not
 compile without `-D BUFFER_SIZE`, one that misbehaves with `BUFFER_SIZE=0`, one
 that needs a file besides those of the contract, a global variable, memory kept
-after the `NULL`, and a call that reads with a line still to return.
+after the `NULL`, a call that reads with a line still to return, and a `read`
+that never asks for BUFFER_SIZE bytes.
 
 The verdict is that of the mandatory part. An error in the bonus only warns.
 """
@@ -113,11 +114,13 @@ def _casos(tamanhos: tuple[int, ...], descritores: bool) -> list[cex.CCase]:
                 "descripteur invalide"), "bad", "a.txt", a="uma\n")
         junta(L("`read` que falha", "`read` that fails", "`read` qui échoue"),
               "folder")
+        #: Before the next one: whoever reads too much loses a line there
+        #: as well, and here is where it is told why.
+        junta(L("tubo aberto", "open pipe", "tube ouvert"),
+              "pipe", "1", "uma linha\n")
         junta(L("`read` que falha a meio da linha",
                 "`read` that fails in the middle of the line",
                 "`read` qui échoue au milieu de la ligne"), "broken")
-        junta(L("tubo aberto", "open pipe", "tube ouvert"),
-              "pipe", "1", "uma linha\n")
     return feitos
 
 
@@ -476,6 +479,7 @@ class _Corredor(cex.CRunner):
         if report.ok and self.exercise.cases[0].args[0] != "turn":
             #: Each program is still where it was compiled.
             self._le_a_mais(folders, report)
+            self._ignora_o_tamanho(folders, report)
             if self.viu_memoria and runner.sanitizer_works():
                 self._fica_com_memoria(files, folders, report)
 
@@ -505,6 +509,36 @@ class _Corredor(cex.CRunner):
                   "in what the `static` keeps.",
                   "Avant le premier `read` de chaque appel, cherche le `\\n` "
                   "dans ce que garde la `static`.")))
+
+    def _ignora_o_tamanho(self, folders, report: Report) -> None:
+        """Whether the size of each `read` is the one whoever compiles chooses.
+        The lines come out right all the same, so it only warns."""
+        caso = cex.CCase(args=("size", "a.txt"), buffer_size=42,
+                         files={"a.txt": "uma\n"}, timeout=PRAZO)
+        r = self._execute(self._place(folders("usr", 42) / cex.PROGRAM, caso,
+                                      folders.case), caso)
+        if not r.stdout.endswith("\nNOT ASKED\n"):
+            return
+        report.add(Finding(
+            severity=Severity.WARN,
+            title=L("Nenhum `read` pede BUFFER_SIZE bytes",
+                    "No `read` asks for BUFFER_SIZE bytes",
+                    "Aucun `read` ne demande BUFFER_SIZE octets"),
+            why=L("As linhas saem certas, mas o tamanho de cada leitura é "
+                  "escolhido por quem compila, com `-D BUFFER_SIZE=n`. O teu "
+                  "código ignora-o.",
+                  "The lines come out right, but the size of each read is "
+                  "chosen by whoever compiles, with `-D BUFFER_SIZE=n`. Your "
+                  "code ignores it.",
+                  "Les lignes sont justes, mais la taille de chaque lecture "
+                  "est choisie à la compilation, avec `-D BUFFER_SIZE=n`. Ton "
+                  "code l'ignore."),
+            fix=L("Chama `read(fd, buffer, BUFFER_SIZE)`, com um buffer que "
+                  "tenha esse espaço.",
+                  "Call `read(fd, buffer, BUFFER_SIZE)`, with a buffer that "
+                  "has that room.",
+                  "Appelle `read(fd, buffer, BUFFER_SIZE)`, avec un buffer "
+                  "qui a cette place.")))
 
     def _fica_com_memoria(self, files, folders, report: Report) -> None:
         """What a `static` still holds after the `NULL`. It is not lost, so it
