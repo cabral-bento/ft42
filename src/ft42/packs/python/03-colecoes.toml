@@ -143,6 +143,10 @@ a b
 stdin = """
 so-uma
 """
+[[exercise.case]]
+stdin = """
+um dois tres
+"""
 
 [[exercise]]
 id = "python/034"
@@ -245,16 +249,16 @@ requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
 allowed_imports = []
 statement = """
-Parte de `base = [1, 2]` e de `extra = [3, 4]` e imprime duas
-linhas:
+Parte de `base = [1, 2]` e lê uma linha com inteiros separados por espaços
+para uma lista `extra`. Imprime duas linhas:
 
-1. o que dá `base + extra` com o `append`
-2. o que dá `base + extra` com o `extend`
+1. a base depois de lhe juntares `extra` com o `append`
+2. a base depois de lhe juntares `extra` com o `extend`
 
 Usa uma cópia da base para cada um, para não misturares os dois resultados."""
 solution = """
 base = [1, 2]
-extra = [3, 4]
+extra = [int(x) for x in input().split()]
 com_append = base[:]
 com_append.append(extra)
 com_extend = base[:]
@@ -268,14 +272,24 @@ hints = [
   "Copia a base com `base[:]` antes de cada operação.",
 ]
 explanation = """
-`append(extra)` dá `[1, 2, [3, 4]]`: uma lista com três elementos,
+Com `3 4`, o `append(extra)` dá `[1, 2, [3, 4]]`: uma lista com três elementos,
 sendo o terceiro uma lista. `extend(extra)` dá `[1, 2, 3, 4]`.
 
 Confundi-los é o erro mais comum com listas, e o sintoma aparece longe: um
 ciclo que esperava números recebe uma lista e levanta `TypeError` numa linha que
 não tem nada de errado."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+3 4
+"""
+[[exercise.case]]
+stdin = """
+5
+"""
+[[exercise.case]]
+stdin = """
+7 -8 9
+"""
 
 [[exercise]]
 id = "python/037"
@@ -286,13 +300,14 @@ requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
 allowed_imports = []
 statement = """
-Parte de `lista = [1, 2, 3]` e imprime **três linhas**:
+Lê um inteiro `n`, parte de `lista = [1, 2, n]` e imprime **três linhas**:
 
 1. a lista depois de inserir `0` no início
 2. o elemento que o `pop()` sem argumentos retira
 3. a lista depois desse `pop`"""
 solution = """
-lista = [1, 2, 3]
+n = int(input())
+lista = [1, 2, n]
 lista.insert(0, 0)
 print(lista)
 retirado = lista.pop()
@@ -312,7 +327,17 @@ empurram todos os elementos.
 Em C, a pilha seria um array com um índice de topo, ou uma lista ligada. Aqui já
 está feita, e `pop()` devolve o valor em vez de o deixar para trás."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+3
+"""
+[[exercise.case]]
+stdin = """
+7
+"""
+[[exercise.case]]
+stdin = """
+-4
+"""
 
 [[exercise]]
 id = "python/038"
@@ -510,15 +535,16 @@ requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
 allowed_imports = []
 statement = """
-Imprime **três linhas**, sem ler nada:
+Lê um inteiro `n`, zero ou maior, e imprime **três linhas**:
 
-1. `[1, 2] + [3]`
-2. `[0] * 4`
-3. `len([0] * 4 + [1, 2])`"""
+1. `[1, 2] + [n]`
+2. `[0] * n`
+3. `len([0] * n + [1, 2])`"""
 solution = """
-print([1, 2] + [3])
-print([0] * 4)
-print(len([0] * 4 + [1, 2]))
+n = int(input())
+print([1, 2] + [n])
+print([0] * n)
+print(len([0] * n + [1, 2]))
 """
 hints = [
   "O `+` entre listas concatena.",
@@ -533,7 +559,17 @@ Mas atenção com listas dentro de listas: `[[0] * 3] * 2` cria **duas
 referências à mesma lista**, e mudar `m[0][0]` muda `m[1][0]`. Para uma matriz
 de verdade usa-se uma compreensão, que é o conceito seguinte."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+4
+"""
+[[exercise.case]]
+stdin = """
+0
+"""
+[[exercise.case]]
+stdin = """
+7
+"""
 
 [[exercise]]
 id = "python/043"
@@ -548,18 +584,29 @@ Parte desta matriz:
 
     m = [[1, 2, 3], [4, 5, 6]]
 
+Lê dois inteiros, um por linha: `i`, o índice de uma linha da matriz, e `j`, o
+índice de uma coluna. Contam a partir de 0, como em qualquer lista.
+
 Imprime **três linhas**: o número de linhas, o número de colunas, e o elemento
-da segunda linha e terceira coluna."""
+da linha `i` e coluna `j`.
+
+    1
+    2
+    -> 2
+       3
+       6"""
 solution = """
 m = [[1, 2, 3], [4, 5, 6]]
+i = int(input())
+j = int(input())
 print(len(m))
 print(len(m[0]))
-print(m[1][2])
+print(m[i][j])
 """
 hints = [
   "O `len(m)` dá o número de linhas.",
   "O número de colunas é o comprimento de uma linha: `len(m[0])`.",
-  "Os índices contam de zero: segunda linha é `m[1]`, terceira coluna é `[2]`.",
+  "`m[i]` é uma linha inteira, e `m[i][j]` é um elemento dela.",
 ]
 explanation = """
 Não há matrizes em Python: há listas de listas, e cada linha pode
@@ -570,7 +617,20 @@ Em C, `int m[2][3]` é um bloco contíguo e o compilador sabe as duas dimensões
 Aqui, `m` é uma lista de dois ponteiros para duas listas — o que é exatamente
 o `char **` que o `ft_split` devolve."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+1
+2
+"""
+[[exercise.case]]
+stdin = """
+0
+1
+"""
+[[exercise.case]]
+stdin = """
+1
+0
+"""
 
 [[exercise]]
 id = "python/044"
@@ -581,10 +641,11 @@ requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
 allowed_imports = []
 statement = """
-Parte de `t = (1, 2, 3)` e imprime **três linhas**: o primeiro
-elemento, o comprimento, e o tuplo convertido em lista."""
+Lê um inteiro `n`, parte de `t = (n, 2, 3)` e imprime **três linhas**: o
+primeiro elemento, o comprimento, e o tuplo convertido em lista."""
 solution = """
-t = (1, 2, 3)
+n = int(input())
+t = (n, 2, 3)
 print(t[0])
 print(len(t))
 print(list(t))
@@ -602,7 +663,17 @@ Serve para o que é um bloco só — um par de coordenadas, uma linha de uma
 tabela — e para ser chave de dicionário, coisa que uma lista não pode ser,
 precisamente porque poderia mudar depois de entrar."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+1
+"""
+[[exercise.case]]
+stdin = """
+8
+"""
+[[exercise.case]]
+stdin = """
+-5
+"""
 
 [[exercise]]
 id = "python/045"
@@ -989,17 +1060,19 @@ requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
 allowed_imports = []
 statement = """
-Escreve exatamente isto e imprime as duas listas, uma por linha:
+Lê um inteiro `n`. A seguir, escreve exatamente isto e imprime as duas
+listas, uma por linha:
 
     a = [1, 2]
     b = a
-    b.append(3)
+    b.append(n)
 
 Antes de correres, aposta no que vai sair."""
 solution = """
+n = int(input())
 a = [1, 2]
 b = a
-b.append(3)
+b.append(n)
 print(a)
 print(b)
 """
@@ -1016,7 +1089,17 @@ avisar-te e aqui não há nada.
 Isto não é um defeito: é o que faz passar uma lista a uma função ser barato. É
 também a razão de o próximo exercício existir."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+3
+"""
+[[exercise.case]]
+stdin = """
+8
+"""
+[[exercise.case]]
+stdin = """
+-5
+"""
 
 [[exercise]]
 id = "python/054"
@@ -1072,20 +1155,22 @@ requires = ["python-colecoes"]
 teaches = ["python-colecoes"]
 allowed_imports = ["copy"]
 statement = """
-Parte de `m = [[1, 2], [3, 4]]`.
+Parte de `m = [[1, 2], [3, 4]]` e lê dois inteiros, `a` e `b`, um por linha.
 
 Faz uma cópia superficial (`m[:]`) e uma profunda
-(`copy.deepcopy(m)`). Em cada uma, muda o primeiro elemento da primeira linha
-para `9`. Imprime **três linhas**: a matriz original depois das duas mudanças, a
-cópia superficial e a cópia profunda."""
+(`copy.deepcopy(m)`). Muda o primeiro elemento da primeira linha: para `a` na
+superficial, para `b` na profunda. Imprime **três linhas**: a matriz original
+depois das duas mudanças, a cópia superficial e a cópia profunda."""
 solution = """
 import copy
 
+a = int(input())
+b = int(input())
 m = [[1, 2], [3, 4]]
 superficial = m[:]
 profunda = copy.deepcopy(m)
-superficial[0][0] = 9
-profunda[0][0] = 9
+superficial[0][0] = a
+profunda[0][0] = b
 print(m)
 print(superficial)
 print(profunda)
@@ -1098,7 +1183,7 @@ hints = [
 explanation = """
 A cópia superficial copiou a lista de fora e **não** as de dentro:
 `superficial[0]` é a mesma lista que `m[0]`, por isso a original também ficou
-com o `9`.
+com o `a`.
 
 O `deepcopy` desce recursivamente e copia tudo. É mais caro, e é o que se quer
 quando a estrutura tem níveis.
@@ -1107,7 +1192,20 @@ Em C a distinção é a mesma e tem nomes conhecidos: copiar o `char **` ou copi
 também cada `char *`. Quem copia só o de fora e liberta o original fica com
 ponteiros pendentes."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+9
+8
+"""
+[[exercise.case]]
+stdin = """
+5
+1
+"""
+[[exercise.case]]
+stdin = """
+-7
+0
+"""
 
 [[exercise]]
 id = "python/056"

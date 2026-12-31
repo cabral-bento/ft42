@@ -274,20 +274,22 @@ requires = ["python-classes"]
 teaches = ["python-concorrencia"]
 allowed_imports = ["threading"]
 statement = """
-Cria **dois** fios que incrementem o mesmo contador mil vezes cada
-um, protegidos por um `threading.Lock`. Espera pelos dois e imprime o contador.
+Lê um inteiro `n`. Cria **dois** fios que incrementem o mesmo contador `n`
+vezes cada um, protegidos por um `threading.Lock`. Espera pelos dois e imprime o
+contador.
 
-A saída é `2000` — sempre, e é esse o ponto."""
+Com `1000`, a saída é `2000` — sempre, e é esse o ponto."""
 solution = """
 import threading
 
+n = int(input())
 contador = 0
 lock = threading.Lock()
 
 
 def trabalhar() -> None:
     global contador
-    for _ in range(1000):
+    for _ in range(n):
         with lock:
             contador += 1
 
@@ -317,7 +319,17 @@ E repara na ordem: arrancar os dois e **depois** esperar pelos dois. Com
 depois do primeiro acabar — e não havia concorrência nenhuma, só código mais
 complicado."""
 [[exercise.case]]
-name = "dois mil"
+stdin = """
+1000
+"""
+[[exercise.case]]
+stdin = """
+1
+"""
+[[exercise.case]]
+stdin = """
+250
+"""
 
 [[exercise]]
 id = "python/199"

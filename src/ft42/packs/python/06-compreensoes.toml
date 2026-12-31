@@ -237,18 +237,19 @@ requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
 allowed_imports = []
 statement = """
-Imprime **duas linhas**:
+Lê um inteiro `n`, diferente de zero, e imprime **duas linhas**:
 
 1. uma matriz 2x3 de zeros criada com `[[0] * 3 for _ in range(2)]`, depois de
-   pôr `9` no primeiro elemento da primeira linha
+   pôr `n` no primeiro elemento da primeira linha
 2. o mesmo com `[[0] * 3] * 2`, depois da mesma mudança
 
 As duas saídas são diferentes, e é esse o exercício."""
 solution = """
+n = int(input())
 boa = [[0] * 3 for _ in range(2)]
 ma = [[0] * 3] * 2
-boa[0][0] = 9
-ma[0][0] = 9
+boa[0][0] = n
+ma[0][0] = n
 print(boa)
 print(ma)
 """
@@ -265,7 +266,17 @@ cada volta e dá duas listas independentes.
 É o aliasing do exercício 053, e aqui aparece onde dói: numa matriz. É um dos
 bugs mais difíceis de ver, porque o código parece simétrico e o resultado não é."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+9
+"""
+[[exercise.case]]
+stdin = """
+5
+"""
+[[exercise.case]]
+stdin = """
+-1
+"""
 
 [[exercise]]
 id = "python/122"
@@ -402,12 +413,14 @@ requires = ["python-compreensoes"]
 teaches = ["python-compreensoes"]
 allowed_imports = []
 statement = """
-Cria um gerador `g = (x for x in [1, 2, 3])` e imprime **duas
-linhas**: `sum(g)` e, logo depois, `sum(g)` outra vez.
+Lê uma linha com inteiros separados por espaços para uma lista `numeros`.
+Cria um gerador `g = (x for x in numeros)` e imprime **duas linhas**: `sum(g)`
+e, logo depois, `sum(g)` outra vez.
 
-A segunda não é 6, e é esse o exercício."""
+Com `1 2 3`, a primeira é 6. A segunda não é, e é esse o exercício."""
 solution = """
-g = (x for x in [1, 2, 3])
+numeros = [int(x) for x in input().split()]
+g = (x for x in numeros)
 print(sum(g))
 print(sum(g))
 """
@@ -426,7 +439,17 @@ dá resultado certo nos testes (onde lhe passam uma lista) e errado em produçã
 (onde lhe passam um gerador). Se precisas de percorrer duas vezes:
 `dados = list(dados)`."""
 [[exercise.case]]
-name = "sem entrada"
+stdin = """
+1 2 3
+"""
+[[exercise.case]]
+stdin = """
+10 -4
+"""
+[[exercise.case]]
+stdin = """
+7
+"""
 
 [[exercise]]
 id = "python/126"

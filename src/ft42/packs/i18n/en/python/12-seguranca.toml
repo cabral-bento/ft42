@@ -101,8 +101,9 @@ piece — that is exercise 211.'''
 id = "python/205"
 title = '''A secret file that is born closed'''
 statement = '''
-**Create `segredo.txt` containing `chave`, with permissions 600 from the very
-first instant, and without overwriting it if it already exists.** Then:
+**Read a line with a secret and create `segredo.txt` containing that text, with
+permissions 600 from the very first instant, and without overwriting it if it
+already exists.** Then:
 
 1. print the permissions in octal (`0o600`);
 2. try to create it again the same way and, since it exists, print
@@ -121,7 +122,6 @@ Two doors that `open("segredo.txt", "w")` leaves open:
 `os.open` with `O_CREAT | O_EXCL` and mode 0o600 closes both: it creates the file
 with the right permissions in one go, and refuses if anything already has that
 name — links included. It is what `mktemp` does underneath.'''
-cases = ['''creates once, refuses the second time''']
 
 [[exercise]]
 id = "python/206"
@@ -224,8 +224,8 @@ cases = ['''''', '''exactly 100''', '''101''', '''empty''']
 id = "python/210"
 title = '''A token nobody can guess'''
 statement = '''
-**Generate two 16-byte tokens in hexadecimal, with the `secrets` module,** and
-print, one per line:
+**Read an integer `n` and generate two `n`-byte tokens in hexadecimal, with the
+`secrets` module.** Print, one per line:
 
 1. the length of the first;
 2. whether the two are different (`True` or `False`);
@@ -240,7 +240,6 @@ links or invitation codes is handing them out.
 `secrets` uses the operating system's generator (the same as `os.urandom`),
 made to be unpredictable. The rule is simple: **if the value protects
 something, it comes from `secrets`**.'''
-cases = ['''length, difference and alphabet''']
 
 [[exercise]]
 id = "python/211"

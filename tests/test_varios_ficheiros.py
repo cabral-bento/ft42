@@ -206,12 +206,12 @@ def test_what_used_to_pass_in_the_tracks(nome, resposta, titulo):
 
 
 @pytest.mark.parametrize("nome, resposta", [
-    ("python/154", 'open("saida.txt", "w").write("primeira\\nsegunda")\n'
+    ("python/154", 'open("saida.txt", "w").write(input() + "\\n" + input())\n'
                    'print(open("saida.txt").read())'),
-    ("python/155", 'open("registo.txt", "w").write("um\\n")\n'
-                   'open("registo.txt", "a").write("dois")\n'
+    ("python/155", 'open("registo.txt", "w").write(input() + "\\n")\n'
+                   'open("registo.txt", "a").write(input())\n'
                    'print(open("registo.txt").read())'),
-    ("python/205", PACK["python/205"].solution.replace('chave\\n', 'chave')),
+    ("python/205", PACK["python/205"].solution.replace('segredo + "\\n"', 'segredo')),
 ])
 def test_the_last_newline_of_a_text_file_does_not_count(nome, resposta):
     report = pyex.PyRunner(PACK[nome]).check(resposta)

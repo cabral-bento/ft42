@@ -61,8 +61,8 @@ cases = ['''counts''', '''another text''']
 id = "python/154"
 title = '''Writing and reading back'''
 statement = '''
-Write a file `saida.txt` with two lines — `primeira` and `segunda` — and then read
-it and print it as it is.
+Read two lines of text and write them to a file `saida.txt`, in the same order,
+one per line. Then read the file and print it as it is.
 
 Use mode `"w"` to write.
 
@@ -76,14 +76,13 @@ stuck together. It is the opposite of `print`, which adds the newline by default
 Mode `"w"` **truncates**: if the file already existed, the contents disappear. It
 is what makes this exercise safe to run twice — and it is why opening with `"w"` a
 file you meant to read is the fastest way to lose work.'''
-cases = ['''writes and reads''']
 
 [[exercise]]
 id = "python/155"
 title = '''Appending to the end'''
 statement = '''
-Create `registo.txt` with the line `um` (mode `"w"`), append the line `dois` to it
-(mode `"a"`), and print the file.
+Read two words, one per line. Create `registo.txt` with the first (mode `"w"`),
+append the second to it on the next line (mode `"a"`), and print the file.
 
 The output has two lines, in this order.
 
@@ -95,9 +94,8 @@ accumulate. It is also why this exercise starts by truncating with `"w"` — wit
 that, running the program twice would give four lines, and the output would depend
 on the past.
 
-That dependence on the past is precisely what a grader cannot have: the reference
-and your answer run in the same folder, one after the other.'''
-cases = ['''two lines''']
+The grader always starts with a clean folder, so it would not notice. You would,
+running the program twice in your terminal.'''
 
 [[exercise]]
 id = "python/156"
@@ -207,17 +205,18 @@ cases = ['''three students''', '''other students''']
 id = "python/161"
 title = '''Writing a CSV'''
 statement = '''
-Write `saida.csv` with these three lines, in this order:
+Read a line of integers separated by spaces and write `saida.csv`: the first
+line is `nome,quadrado`, and then there is one line for each number, with the
+number and its square. With `2 3`, the file looks like this:
 
     nome,quadrado
     2,4
     3,9
 
-Then read the file and print it. The second column is the square of the first,
-computed by the program.
+Then read the file and print it.
 
 The grader looks at what you print and at what is left in `saida.csv`.'''
-hints = ['''Write the header line first.''', '''Then a `for` over `[2, 3]`, with one f-string per line.''', '''Each `write` needs its `\n`.''']
+hints = ['''Write the header line first.''', '''Then a `for` over the numbers you read, with one f-string per line.''', '''Each `write` needs its `\n`.''']
 explanation = '''
 Writing a CSV by hand is joining fields with commas and not forgetting the `\n`.
 It works as long as no field has a comma, quotes or a newline — and then the `csv`
@@ -226,7 +225,6 @@ module handles the quoting for you.
 The header is a convention, not an obligation: it is the reader who decides
 whether the first line is column names or data. It is why `csv.DictReader`
 exists.'''
-cases = ['''writes and reads''']
 
 [[exercise]]
 id = "python/162"
