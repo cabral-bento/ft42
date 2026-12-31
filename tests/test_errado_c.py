@@ -8,6 +8,8 @@ letting a wrong one through.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from ft42.core import cex, runner
@@ -512,6 +514,87 @@ def test_sem_detetor_de_fugas_o_exercicio_corrige_se_na_mesma(nome, monkeypatch)
     monkeypatch.setattr(cex, "leaks_work", lambda: False)
     report = CRunner(PACK[nome]).check(PACK[nome].solution)
     assert report.resolvido and report.findings == [], _porque(report)
+    assert "não vê fugas" in _por_ver(report)
+
+
+#: `ft_list_remove_if`, of rank 02: its `main` never frees what stays.
+SEM_FREE = _troca("023-ft_list_remove_if", ("\t\tfree(cur);\n", ""))
+COM_PONTEIRO_DUPLO = """#include <stdlib.h>
+#include "ft_list.h"
+
+void\tft_list_remove_if(t_list **l, void *ref, int (*cmp)())
+{
+\tt_list\t*fora;
+
+\twhile (l && *l)
+\t{
+\t\tfora = *l;
+\t\tif ((*cmp)(fora->data, ref))
+\t\t\tl = &fora->next;
+\t\telse
+\t\t{
+\t\t\t*l = fora->next;
+\t\t\tfree(fora);
+\t\t}
+\t}
+}
+"""
+
+
+def _por_ver(report) -> str:
+    return " ".join(f"{u.what} {u.why}" for u in report.unchecked)
+
+
+@pytest.mark.skipif(not cex.leaks_work(), reason="aqui não se veem fugas")
+def test_o_que_a_resposta_nao_liberta_e_dito_e_nao_chumba():
+    report = CRunner(PACK["023-ft_list_remove_if"]).check(SEM_FREE)
+    assert report.resolvido and report.findings == [], _porque(report)
+    assert "4 com a tua resposta, 3 com a referência" in _por_ver(report)
+
+
+@pytest.mark.skipif(not cex.leaks_work(), reason="aqui não se veem fugas")
+def test_o_que_o_main_nao_liberta_nao_se_diz_a_quem_acertou():
+    certa = CRunner(PACK["023-ft_list_remove_if"]).check(COM_PONTEIRO_DUPLO)
+    assert certa.resolvido and certa.unchecked == [], _por_ver(certa)
+    #: More bytes in as many blocks: each answer chooses its sizes.
+    suja = ("#include <stdlib.h>\nint main(void)\n{\n"
+            "\tchar *volatile p = malloc(10);\n\n\tp = NULL;\n"
+            "\treturn (p != NULL);\n}\n")
+    exercicio = replace(PACK["022-pgcd"], solution=suja, given={},
+                        cases=(cex.CCase(),))
+    maior = CRunner(exercicio).check(suja.replace("10", "4000"))
+    assert maior.resolvido and maior.unchecked == [], _por_ver(maior)
+    #: Only `malloc` is allowed here: nobody could free what they no longer use.
+    split = PACK["023-ft_split"]
+    ajuda = split.solution.replace(
+        "\tnum_words = count_words(str);\n",
+        "\tchar *volatile a = malloc(8);\n\ta = NULL;\n"
+        "\tnum_words = count_words(str) + (a != NULL);\n")
+    assert ajuda != split.solution
+    sem_free = CRunner(split).check(ajuda)
+    assert sem_free.resolvido and sem_free.unchecked == [], _por_ver(sem_free)
+
+
+@pytest.mark.skipif(not cex.leaks_work(), reason="aqui não se veem fugas")
+def test_uma_procura_que_nao_acabou_nao_compara_e_diz_que_nao_acabou(monkeypatch):
+    corre = CRunner._sanitized
+
+    def sem_tempo(program, case, leaks, lsan=""):
+        feito = corre(program, case, leaks, lsan)
+        return replace(feito, stderr="", signal_name="TIMEOUT") \
+            if "asan-ref" in str(program) else feito
+
+    monkeypatch.setattr(CRunner, "_sanitized", staticmethod(sem_tempo))
+    report = CRunner(PACK["023-ft_list_remove_if"]).check(SEM_FREE)
+    assert report.resolvido and report.findings == [], _porque(report)
+    assert _por_ver(report) == "fugas a procura não terminou"
+
+    monkeypatch.setattr(CRunner, "_sanitized", staticmethod(corre))
+    pronto = CRunner._sanitized_built
+    monkeypatch.setattr(CRunner, "_sanitized_built", lambda self, onde, pasta:
+                        pasta != "asan-ref" and pronto(self, onde, pasta))
+    report = CRunner(PACK["023-ft_list_remove_if"]).check(SEM_FREE)
+    assert _por_ver(report) == "fugas a procura não terminou"
 
 
 def test_com_ou_sem_o_leitor_em_rust_as_fugas_contam(monkeypatch):

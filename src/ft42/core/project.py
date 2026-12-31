@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import norma, repositorio, runner, verifica
+from .compilado import memoria_por_ver, sem_sanitizer
 from .ferramentas import comando
 from .idioma import L
 from .norma import como_instalar, linha_do_erro, nao_instalado
@@ -1435,11 +1436,7 @@ def check_memory(ctx: Context) -> bool | None:
     A harness leak comes out as `Fault.HARNESS` and **does not count against the
     person** (`Report.exit_code == 2`, not 1).
     """
-    memoria = L("fugas e acessos inválidos", "leaks and invalid accesses",
-                "fuites et accès invalides")
-    a_mao = L("corre-o com `valgrind --leak-check=full`",
-              "run it with `valgrind --leak-check=full`",
-              "lance-le avec `valgrind --leak-check=full`")
+    memoria, a_mao = memoria_por_ver()
     testes = _testes(ctx)
     if not testes:
         ctx.report.leave_out("memory", memoria, "", a_mao)
@@ -1467,10 +1464,7 @@ def check_memory(ctx: Context) -> bool | None:
                 "package). Until then, **this report says nothing about leaks** "
                 "— silence here is not a pass."),
         ))
-        ctx.report.leave_out("memory", memoria, L(
-            "o sanitizer não corre nesta máquina",
-            "the sanitizer does not run on this machine",
-            "le sanitizer ne tourne pas sur cette machine"), a_mao)
+        ctx.report.leave_out("memory", memoria, sem_sanitizer(), a_mao)
         return None
 
     build = ctx.work / ".ft42-asan"
