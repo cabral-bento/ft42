@@ -409,6 +409,48 @@ class SemResultado(Exception):
                  "ignore comment elle a fini. Souvent, la mémoire manque.")
 
 
+    @property
+    def fix(self) -> str:
+        return L("Fecha programas que não uses e corrige outra vez.",
+                 "Close programs you are not using, and grade it again.",
+                 "Ferme les programmes inutiles et corrige à nouveau.")
+
+
+class CaixaNaoAbriu(SemResultado):
+    """`bwrap` said why it could not make the box, and nothing ran in it."""
+
+    def __str__(self) -> str:
+        queixa = self.args[0]
+        return L(f"A caixa isolada não abriu, e a tua resposta não chegou a "
+                 f"correr: {queixa}",
+                 f"The isolated box did not open, and your answer did not get "
+                 f"to run: {queixa}",
+                 f"La boîte isolée ne s'est pas ouverte, et ta réponse n'a pas "
+                 f"tourné : {queixa}")
+
+    @property
+    def fix(self) -> str:
+        return L("Se mudaste a versão do ft42 com ele aberto, fecha-o e volta a "
+                 "abrir. Senão, corre `ft42 doctor`.",
+                 "If you changed the version of ft42 while it was open, close "
+                 "it and open it again. If not, run `ft42 doctor`.",
+                 "Si tu as changé la version de ft42 pendant qu'il était "
+                 "ouvert, ferme-le et rouvre-le. Sinon, lance `ft42 doctor`.")
+
+
+def _dentro_da_caixa(command: list[str], result: Result) -> Result:
+    """`result`, unless it is `bwrap` saying that there was no box.
+
+    The reference and the answer would both stop at the same complaint, and
+    two equal sides are a right answer.
+    """
+    if (result.status == 1 and not result.stdout
+            and result.stderr.startswith("bwrap: ")
+            and any(os.path.basename(a) == "bwrap" for a in command)):
+        raise CaixaNaoAbriu(result.stderr.strip()[-300:])
+    return result
+
+
 class _HelperUnavailable(Exception):
     """The native supervisor could not be used; fall back to the Python path."""
 
@@ -622,9 +664,9 @@ def run(
     helper = _helper()
     if helper is not None:
         try:
-            return _run_via_helper(
+            return _dentro_da_caixa(command, _run_via_helper(
                 helper, command, cwd, stdin, timeout, limites, full_env,
-                cerca, vigiada)
+                cerca, vigiada))
         except _HelperUnavailable:
             pass
 
@@ -645,7 +687,8 @@ def run(
     try:
         solta()
         with _Vigia(vigiada) as vigia:
-            return _espera(process, stdin, timeout, vigia.cheia)
+            return _dentro_da_caixa(
+                command, _espera(process, stdin, timeout, vigia.cheia))
     except BaseException:  # Ctrl-C, or the terminal closed
         if process.poll() is None:
             guarda.acaba(process)

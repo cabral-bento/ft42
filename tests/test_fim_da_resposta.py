@@ -432,6 +432,39 @@ def test_sem_se_saber_como_acabou_nao_conta_como_tentativa(
             assert ctx.progress.stats(eid).attempts == 0
 
 
+@pytest.mark.parametrize("eid, errada", [
+    ("shell/022", "true"),
+    ("make/001", "all:\n\ttrue\n"),
+    ("python/001", "pass\n"),
+    ("exame/018-copia_ficheiro", "int main(void) { return (0); }\n"),
+    ("shell/199", "true"),
+])
+def test_a_caixa_que_nao_abre_nao_da_certo(tmp_path, monkeypatch, nucleo,
+                                           eid, errada):
+    """`git checkout v2.1.0` with ft42 open took `caixa.sh` away: the box did
+    not open for the reference nor for the answer, and two equal complaints
+    were taken for a right answer."""
+    from ft42 import app, correcao
+
+    if not jail.available().is_real:
+        pytest.skip("no box here")
+    monkeypatch.setattr(jail, "__file__", str(tmp_path / "jail.py"))
+    with app.Context(tmp_path / "p.db", lang="pt") as ctx:
+        relatorio, _ = correcao.avalia(ctx, ctx.by_id[eid], errada, 1)
+        assert correcao.por_avaliar(relatorio)
+        assert "caixa isolada não abriu" in relatorio.findings[0].why
+        assert "volta a abrir" in relatorio.findings[0].fix
+        assert ctx.progress.stats(eid).attempts == 0
+
+
+def test_so_a_queixa_da_caixa_sozinha_e_que_conta(tmp_path, nucleo, caixa):
+    """What an answer writes is still the answer's."""
+    for guiao in ("echo ola; echo 'bwrap: x' >&2; exit 1",
+                  "echo 'bwrap: x' >&2", "echo 'bwrap: x' >&2; exit 2",
+                  "echo erro >&2; exit 1"):
+        assert corre(tmp_path, guiao).status in (0, 1, 2)
+
+
 def test_a_prova_das_referencias_tambem_diz_que_nao_se_avaliou(
         tmp_path, monkeypatch):
     import importlib.util

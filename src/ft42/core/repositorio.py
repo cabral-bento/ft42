@@ -240,7 +240,7 @@ def lista(pasta: Path, *opcoes: str, da_raiz: bool = False,
             else:
                 saida = runner.run([programa, *pedido], cwd=git,
                                    timeout=_PRAZO, env=ambiente, limpo=True)
-    except OSError:
+    except (OSError, runner.SemResultado):
         return None
     if not saida.ok:
         return None

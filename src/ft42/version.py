@@ -164,9 +164,9 @@ CHANGELOG_EN = {
              "the number exists in several tracks, asks for the full name, like "
              "shell/005; the exercise copia_ficheiro also checks what happens "
              "without dados.txt and the 0644 permissions; a superscript "
-             "digit, like ², no longer stops ft42 with an error; many messages "
-             "write singular or plural instead of \"(s)\"; the release has the "
-             "checksums and the licences of what goes in the binaries",
+             "digit, like ², no longer stops ft42 with an error; several "
+             "messages write singular or plural instead of \"(s)\"; the release "
+             "has the checksums and the licences of what goes in the binaries",
     "2.1.0": "the rank 03 exam in Python; the Python exercises that ask for a "
              "function call it and look at what it returns, and many shell "
              "ones are graded by what the script does; several exercises no "
