@@ -21,6 +21,7 @@ from ft42.core.library import (  # noqa: E402
     parse,
 )
 from ft42.core.makepack import load_make_pack  # noqa: E402
+from ft42.core.percurso import load_projetos  # noqa: E402
 from ft42.core.cpack import load_c_pack  # noqa: E402
 from ft42.core.pyex import load_py_pack  # noqa: E402
 from ft42.core.shellpack import load_shell_pack  # noqa: E402
@@ -32,11 +33,17 @@ def library() -> Library:
     return Library.load()
 
 
+#: No exercise teaches it, so none may require it: it is read on the path of a
+#: project (The Codex).
+SO_DE_UM_PROJETO = {"python-ambiente"}
+
+
 @pytest.fixture(scope="module")
 def pulled() -> set[str]:
     """The concepts the exercises reference, with the prerequisites."""
     curriculum = load_curriculum()
-    wanted: set[str] = set()
+    wanted = SO_DE_UM_PROJETO & {c for p in load_projetos()
+                                 for c in p.conceitos}
     for exercise in (*load_shell_pack(), *load_make_pack(),
                      *load_c_pack(), *load_py_pack()):
         wanted |= set(exercise.teaches) | set(exercise.requires)

@@ -64,7 +64,9 @@ PROGRESSO = {
         "leak", "main", "make-alvo", "malloc", "navegar", "operadores",
         "ponteiro", "python-base", "recursao", "stack-heap", "string",
         "terminal", "tipos", "ver-ficheiros", "write"],
-    "level": 4,
+    #: It was 4, only for having solved `python/001`: since 2.3.0 the concepts
+    #: of Python are at the level of their exercises. Malloc gives her this one.
+    "level": 3,
     "last exercise": ["exame/022-hidenp", "2026-03-10 18:15"],
 }
 
@@ -171,7 +173,7 @@ def test_after_the_exam_nothing_is_lost(tmp_path):
     casa = monta(tmp_path, exame_acabado=True)
     inicio, exercicio = dois_ecras(casa, DEPOIS)
     nada_se_perdeu(olha(casa, DEPOIS), DEPOIS_DO_EXAME)
-    assert inicio.onde("niveau 4") == inicio.onde(" 13/") == 1, \
+    assert inicio.onde("niveau 3") == inicio.onde(" 13/") == 1, \
         "\n".join(inicio.linhas())
     assert exercicio.onde("Makefile"), "\n".join(exercicio.linhas())
 
@@ -249,8 +251,7 @@ ESTRAGOS = {
         sql("DELETE FROM declared WHERE concept = 'recursao'"),
         "concepts known: recursao is gone"),
     "the level": (
-        sql("DELETE FROM attempts WHERE exercise LIKE 'python/%'"),
-        "level: was 4, is 3"),
+        sql("DELETE FROM declared"), "level: was 3, is 2"),
     "the whole progress": (
         apaga(".ft42/progress.db"), "solved: shell: was 5, is 0"),
     "the language": (apaga(".ft42/lang"), "language: was 'fr', is 'en'"),

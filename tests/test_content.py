@@ -110,8 +110,8 @@ def test_quem_nao_sabe_nada_tem_uma_fronteira_pequena(real):
     aprendiz = Learner(real)
     assert aprendiz.level is Level.ZERO
     fronteira = aprendiz.frontier()
-    assert 1 <= len(fronteira) <= 4
-    assert all(c.level is Level.ZERO for c in fronteira)
+    #: Where each ladder starts. Python asks for nothing from the others.
+    assert [c.id for c in fronteira] == ["terminal", "python-base"]
 
 
 def test_a_fronteira_abre_a_medida_que_se_sobe(real):

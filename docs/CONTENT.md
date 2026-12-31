@@ -130,7 +130,7 @@ server.
 | 166–178 | `python-excecoes` | try/except/else/finally, `raise`, custom exceptions, EAFP vs LBYL, `assert` |
 | 179–192 | `python-classes` | `__init__`, methods, `__str__`/`__repr__`/`__eq__`/`__len__`, properties, inheritance, `dataclass` |
 | 193–197 | `python-modulos` | `import`, `__name__`, packages, `re`, `collections`, `itertools` |
-| 198–200 | `python-concorrencia` *(level 5)* | `threading`, `asyncio`, sockets |
+| 198–200 | `python-concorrencia` | `threading`, `asyncio`, sockets |
 
 The two concepts that already exist — `python-ambiente` and `python-testes` —
 stay where they are: the environment and the tests cut across everything, and

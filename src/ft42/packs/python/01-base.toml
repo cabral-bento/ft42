@@ -11,11 +11,6 @@ id = "python/001"
 title = "Imprimir uma linha"
 level = 1
 filename = "ola.py"
-#  NAO basta o terminal: o Python so comeca no milestone 2, depois do C. Um
-#  exercicio marcado "nivel 4 avancado" oferecido a quem esta no nivel 0 e
-#  incoerente, e era o que acontecia -- o ecra inicial propunha-o a seguir aos
-#  tres primeiros exercicios de shell.
-requires = ["funcao", "string"]
 teaches = ["python-base"]
 allowed_imports = []
 statement = """
@@ -84,7 +79,7 @@ id = "python/003"
 title = "Somar os argumentos"
 level = 1
 filename = "soma.py"
-requires = ["python-base", "argumentos"]
+requires = ["python-base"]
 teaches = ["python-base"]
 allowed_imports = ["sys"]
 statement = """
@@ -505,7 +500,7 @@ stdin = """
 [[exercise]]
 id = "python/010"
 title = "Um módulo com testes a correr"
-level = 4
+level = 3
 filename = "mediana.py"
 requires = ["python-funcoes", "python-colecoes"]
 teaches = ["python-testes"]

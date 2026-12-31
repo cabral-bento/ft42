@@ -340,6 +340,26 @@ class Curriculum:
         ]
         return max(levels, default=Level.ZERO)
 
+    def _begun(self, mastered: set[str]) -> list[Concept]:
+        """The concepts of the ladders with at least one of them mastered.
+
+        A ladder is what `requires` ties together. Python requires nothing from
+        the others, and so it is one of its own.
+        """
+        tied: dict[str, set[str]] = {cid: set() for cid in self.concepts}
+        for concept in self.concepts.values():
+            for required in concept.requires:
+                tied[concept.id].add(required)
+                tied[required].add(concept.id)
+        begun: set[str] = set()
+        stack = [cid for cid in mastered if cid in tied]
+        while stack:
+            current = stack.pop()
+            if current not in begun:
+                begun.add(current)
+                stack.extend(tied[current])
+        return [c for c in self.concepts.values() if c.id in begun]
+
     def level_completed(self, mastered: set[str]) -> Level | None:
         """The solid rung: the highest fully-mastered level, with no gaps below.
 
@@ -347,8 +367,9 @@ class Curriculum:
         measure, for deciding whether a big project is worth proposing.
         """
         best: Level | None = None
+        begun = self._begun(mastered)
         for level in Level:
-            at_level = [c.id for c in self.concepts.values() if c.level == level]
+            at_level = [c.id for c in begun if c.level == level]
             if not at_level:
                 continue
             if all(cid in mastered for cid in at_level):
@@ -362,12 +383,13 @@ class Curriculum:
         """Unmastered concepts below the level already reached.
 
         Gaps the person skipped. They lock nothing, but they are worth pointing
-        out: it is normal to reach pointers with a gap in loops.
+        out: it is normal to reach pointers with a gap in loops. What was never
+        begun is not a gap: whoever is in C left no Python behind.
         """
         reached = self.level_reached(mastered)
         found = [
             concept
-            for concept in self.concepts.values()
+            for concept in self._begun(mastered)
             if concept.id not in mastered and concept.level < reached
         ]
         return sorted(found, key=lambda c: (int(c.level), c.id))
