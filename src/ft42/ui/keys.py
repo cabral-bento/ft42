@@ -43,12 +43,6 @@ class Act(Enum):
     CONFIRM = "confirm"
     """Yes to the question just asked. Nothing that ends or marks something
     happens without it, and it is only a key while the question is in sight."""
-    DECLARE = "declare"
-    """Declare that you already know a concept.
-
-    It no longer unlocks anything — nothing is locked. It adjusts the ladder,
-    removes the warning from the exercise and changes what `enter` proposes next.
-    """
 
 
 #: The examshell's words, whole, on the screen of an exercise. Its keys do the
@@ -76,7 +70,6 @@ LETRAS: dict[Act, str] = {
     Act.SKIP: "s",
     Act.LIBRARY: "l",
     Act.EDIT: "e",
-    Act.DECLARE: "k",
     Act.FILTER: "f",
     Act.TEST: "t",
     Act.FINISH: "finish",
@@ -93,7 +86,6 @@ ANTIGAS: dict[str, Act] = {
     "v": Act.BACK,
     "i": Act.HOME,
     "a": Act.PREV_PAGE,
-    "j": Act.DECLARE,
     "t": Act.FINISH,
     "p": Act.HINT,
 }

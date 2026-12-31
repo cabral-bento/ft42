@@ -14,19 +14,24 @@ from ..core.idioma import L
 from . import nav, tema
 from .exercicio import _escreve_o_caminho, _nao_usei
 from .keys import LETRAS, Act
-from .screen import Canvas, _curto, torna_visivel
+from .screen import Canvas, Faixa, _curto, torna_visivel
 from .screens import Language
 
 
 class Definicoes(nav.Base):
     """What is chosen once and stays. Enter goes back, as in the others."""
 
-    crumb = "crumb.definicoes"
+    crumb = "menu.definicoes"
+
+    def faixa(self, ctx) -> Faixa:
+        return Faixa(L("Escolhe o que queres mudar",
+                       "Choose what you want to change",
+                       "Choisis ce que tu veux changer"),
+                     (nav.escolhe_o_numero(),))
 
     def draw(self, ctx, canvas: Canvas) -> None:
         from ..core.library import LANG_NAMES
 
-        canvas.label(ctx.t("menu.definicoes"))
         ponto = ctx.palette.green("•")
         canvas.options([
             (ponto, "1", ctx.t("menu.lingua"),
@@ -71,8 +76,12 @@ class _Escolha(nav.Base):
     def detalhe(self, ctx, nome: str) -> str:
         return ""
 
+    def faixa(self, ctx) -> Faixa:
+        return Faixa(ctx.t(f"{self.crumb[5:]}.titulo"),
+                     (nav.escolhe_o_numero(),))
+
     def nota(self, ctx) -> str:
-        return ctx.t(f"{self.crumb[6:]}.nota")
+        return ctx.t(f"{self.crumb[5:]}.nota")
 
     def marcado(self, ctx, indice) -> None:
         if indice is not None:
@@ -80,7 +89,6 @@ class _Escolha(nav.Base):
 
     def draw(self, ctx, canvas: Canvas) -> None:
         cor, agora = ctx.palette, self.atual(ctx)
-        canvas.label(ctx.t(f"{self.crumb[6:]}.titulo"))
         canvas.options([
             (cor.green("•") if nome == agora else cor.grey("·"), str(n),
              tema.rotulo(nome), self.detalhe(ctx, nome), False)
@@ -99,7 +107,7 @@ class _Escolha(nav.Base):
             nome = self.nomes[action - 1]
             ctx.escolhe(self.campo, nome)
             return nav.Step(nav.Outcome.POP, None,
-                            f"{ctx.t('menu.' + self.crumb[6:])}: "
+                            f"{ctx.t(self.crumb)}: "
                             f"{tema.rotulo(nome)}.")
         return nav.POP if action is Act.DEFAULT else nav.STAY
 
@@ -107,14 +115,14 @@ class _Escolha(nav.Base):
 class Aspecto(_Escolha):
     """What is drawn: the font is the terminal's, the strokes are ours."""
 
-    crumb, campo = "crumb.aspecto", "tema"
+    crumb, campo = "menu.aspecto", "tema"
 
     def detalhe(self, ctx, nome: str) -> str:
         return ctx.t(f"aspecto.{nome}")
 
 
 class EsquemaDeCores(_Escolha):
-    crumb, campo = "crumb.cores", "cores"
+    crumb, campo = "menu.cores", "cores"
 
     def detalhe(self, ctx, nome: str) -> str:
         return L(*tema.CORES[nome].descricao)
@@ -127,7 +135,9 @@ class EsquemaDeCores(_Escolha):
 
 
 class Logotipo(_Escolha):
-    crumb, campo = "crumb.logo", "logo"
+    crumb, campo = "menu.logo", "logo"
+    #: Here too, or it would be chosen without being seen.
+    logo = True
 
     def atual(self, ctx) -> str:
         #: With none chosen, it is the one the drawing brings.
@@ -140,6 +150,14 @@ class EscolhePasta(nav.Base):
     yes: the number only asks."""
 
     crumb = "crumb.pasta"
+
+    def faixa(self, ctx) -> Faixa:
+        return Faixa(L("As tuas respostas estão nesta pasta",
+                       "Your answers are in this folder",
+                       "Tes réponses sont dans ce dossier"),
+                     (nav.faz(Act.BACK, ctx.t("tecla.voltar")),)
+                     if trabalho.onde(ctx.dir).manda in ("dir", "env")
+                     else (nav.escolhe_o_numero(),))
 
     def _opcoes(self, ctx) -> list[tuple[Path, str]]:
         clone, casa = trabalho.do_clone(), trabalho.da_home()
@@ -154,9 +172,6 @@ class EscolhePasta(nav.Base):
 
     def draw(self, ctx, canvas: Canvas) -> None:
         agora = trabalho.onde(ctx.dir)
-        canvas.label(L("a pasta das tuas respostas",
-                       "the folder of your answers",
-                       "le dossier de tes réponses"))
         _escreve_o_caminho(ctx, canvas, agora.pasta)
         canvas.blank()
         if agora.manda in ("dir", "env"):
@@ -261,9 +276,9 @@ def _pergunta_se_muda(de: Path, para: Path) -> nav.Step:
         f"**{sim}** copies and checks them, and the old folder is not "
         f"deleted. Any other key leaves it as it is; {_sitio()} changes it.",
         f"Tes réponses sont dans `{_curto(de)}`. Les passer dans "
-        f"`{_curto(para)}` ? **{sim}** les copie et les vérifie, sans "
-        "supprimer l'ancien dossier. Une autre touche ne change rien ; "
-        f"{_sitio()} permet de le faire."),
+        f"`{_curto(para)}` ? **{sim}** les copie et les vérifie ; "
+        "l'ancien dossier reste. Une autre touche ne change rien ; ça se "
+        f"change dans {_sitio()}."),
         "tecla.mudar_pasta", lambda ctx: _muda(ctx, de, para))
 
 

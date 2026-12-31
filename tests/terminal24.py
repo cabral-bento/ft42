@@ -336,6 +336,24 @@ def ft42(*args, home, extra: dict | None = None, **como) -> Sessao:
                   **como)
 
 
+def caminho(vt) -> str:
+    """Where the screen says the person is, without the count beside it."""
+    return re.split(r"\s{2,}", vt.linhas()[0].strip())[0]
+
+
+def quadro(ctx, ecra):
+    """The canvas of one screen, with its top and its band, and no loop."""
+    from ft42 import app
+    from ft42.ui import nav, screens
+
+    stack, canvas = nav.Stack(screens.Home()), ctx.canvas()
+    if not isinstance(ecra, screens.Home):
+        stack.push(ecra)
+    app._abre_o_ecra(ctx, canvas, stack, None)
+    ecra.draw(ctx, canvas)
+    return canvas
+
+
 def desenha(ctx, ecra, teclas=(), mensagem: str = "",
             cols: int = 80, rows: int = 24) -> list[Vt]:
     """Runs the application loop in this process and returns what was seen.

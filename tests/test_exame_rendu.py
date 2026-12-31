@@ -158,13 +158,13 @@ def test_treinar_nao_apaga_o_exame(abre_ctx, drill, pasta, relogio):
     for args in (["--rank", "03"], ["--track", "python"], ["--random"],
                  ["--weak"], ["--review"], ["--in-order"], ["--rank", "2"]):
         codigo, saiu = drill(ctx, *args, "--status")
-        assert codigo == 0 and "⏱" not in saiu, args
+        assert codigo == 0 and "faltam" not in saiu, args
     assert respostas.em_subject(pasta)[1].parts[-3] == "rendu"
     #: From here on, plain `drill` is the training, until the exam is asked for.
     alvo = respostas.em_subject(pasta)[1]
     alvo.write_text(CERTO)
     codigo, saiu = drill(ctx, passos=["", "next", "status", "q"])
-    assert codigo == 0 and "resolvido, 17/17 casos" in saiu
+    assert codigo == 0 and "✔ Certo: " in saiu
     assert "exam-1/" not in saiu
     assert "O exame continua" in saiu and "ft42 exam --rank 02" in saiu
     assert drill(ctx, "--next")[0] == 0 and drill(ctx, "--grade")[0] == 2
@@ -365,7 +365,7 @@ def test_o_resultado_no_terminal(abre_ctx, drill, pasta, relogio, lang):
     assert drill(ctx, "--grade")[0] == 1
     assert len(tentativas(ctx)) == 1 and exame(pasta) == dados
     codigo, saiu = drill(ctx, passos=["q"])
-    assert codigo == 0 and "⏱" not in saiu, "volta ao treino"
+    assert codigo == 0 and "faltam" not in saiu, "volta ao treino"
     assert respostas.em_subject(pasta)[1].parts[-3] == "rendu"
     comeca_exame(ctx, drill)
     assert exame(pasta)["respostas"] == "exam-2"
@@ -481,7 +481,8 @@ def test_conta_a_hora_a_que_se_entrega(abre_ctx, drill, pasta, relogio,
         == ((1, PRIMEIROS[:1]) if a_tempo else (0, []))
     assert len(tentativas(ctx)) == a_tempo
     assert dados["acabou"] == fim, "o tempo acabou, e ficou escrito"
-    assert ("17/17 casos" in saiu) == a_tempo
+    assert ("17/17 casos" in saiu or "✔ Certo: first_word" in saiu) \
+        == a_tempo
     assert "O tempo acabou" in saiu and f"{int(a_tempo)}/4, em 3h00" in saiu
     assert ("union" if a_tempo else "first_word") in saiu.split("Ficaste")[1]
     assert codigo == (entrega is por_grade and not a_tempo)
@@ -802,7 +803,7 @@ def test_sessoes_antigas_passam_a_treino(abre_ctx, drill, pasta, relogio,
     codigo, saiu = drill(ctx, passos=["q"])
     assert codigo == 0 and (linha in saiu) == avisa
     assert f"Ficaste em {e.title}" in ctx.ao_sair
-    assert "exam-1/" not in saiu and ("⏱" in saiu) == com_exame
+    assert "exam-1/" not in saiu and ("faltam" in saiu) == com_exame
     assert respostas.em_subject(pasta) == (eid, respostas.resposta(pasta, e))
     guardada = json.loads((pasta / ".sessao.json").read_text())
     assert guardada == {"trilho": "exame", "rank": eid[6:8], "actual": eid,
@@ -832,7 +833,7 @@ def test_a_sessao_antiga_com_ft42_exam(abre_ctx, drill, pasta, relogio,
             assert cli.cmd_exame(ctx, eid[6:8], None, clear=False) == 0
             saiu = " ".join(capsys.readouterr().out.split())
             assert (linha in saiu) == avisa, (eid, avisa)
-            assert "⏱" not in saiu, "só com o enter que o começa"
+            assert "faltam" not in saiu, "só com o enter que o começa"
         assert json.loads((pasta / ".sessao.json").read_text())["actual"] \
             == eid
     assert not (pasta / ".exame.json").exists()
@@ -855,7 +856,7 @@ def test_so_ha_exame_do_rank_02_e_do_03(abre_ctx, drill, pasta, relogio):
                       (["--track", "python"], "só do rank 02")):
         codigo, saiu = drill(ctx, "--exam", *args)
         assert codigo == 1 and diz in saiu, (args, saiu)
-        assert "⏱" not in saiu
+        assert "faltam" not in saiu
     assert not pasta.exists()
     #: With the training somewhere else, `--exam` alone is still rank 02.
     drill(ctx, "--rank", "03", "--status")
@@ -864,7 +865,7 @@ def test_so_ha_exame_do_rank_02_e_do_03(abre_ctx, drill, pasta, relogio):
     antes = exame(pasta)
     #: The 03 has one too: the screen says which one is running.
     codigo, saiu = drill(ctx, "--exam", "--rank", "03", passos=["q"])
-    assert codigo == 0 and "JÁ TENS UM EXAME A DECORRER" in saiu
+    assert codigo == 0 and "Já tens um exame a decorrer" in saiu
     assert "Rank 02, nível 1/4" in saiu and exame(pasta) == antes
     assert drill(ctx, "--exam", "--rank", "04")[0] == 1
     assert exame(pasta) == antes
@@ -882,13 +883,13 @@ def test_um_exame_a_decorrer_continua_seja_de_que_rank_for(
         capsys.readouterr()
         assert cli.cmd_exame(ctx, rank, None, clear=False) == 0
         saiu = capsys.readouterr().out
-        assert ("JÁ TENS UM EXAME" in saiu) == continua, rank
+        assert ("Já tens um exame" in saiu) == continua, rank
         assert ("Rank 03, nível 1/2" in saiu) == continua, rank
         assert exame(pasta) == antes
     exame(pasta, acabou=relogio.agora)
     capsys.readouterr()
     assert cli.cmd_exame(ctx, "03", None, clear=False) == 0
-    assert "⏱" not in capsys.readouterr().out
+    assert "faltam" not in capsys.readouterr().out
 
 
 @COMO

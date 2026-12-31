@@ -337,15 +337,15 @@ def test_os_avisos_nao_tiram_o_enunciado_do_ecra(
     monkeypatch.setattr(ComAvisos, "achados", LONGO[:2])
     monkeypatch.setattr(app.Context, "runner_for", lambda _, e: ComAvisos(e))
     monkeypatch.setattr(exercicio.Exercise, "_prepara", lambda *_, **__: None)
-    cabeca = ("ENUNCIADO", "STATEMENT", "ÉNONCÉ")
     lista = [*ctx.track("python"), *ctx.track("exame-py/03")]
     for antes, depois in zip(lista, lista[1:]):
-        ecra = exercicio.Exercise(depois, "✔ " + "x" * 90, "explica " * 90,
+        ecra = exercicio.Exercise(depois, "x" * 90, "explica " * 90,
                                 avisos=(antes.title, tuple(LONGO[:2])))
         vt = desenha(ctx, ecra)[0]
         assert vt.rolou == 0 and vt.onde(" ⚠ " + antes.title[:20])
-        onde = max(map(vt.onde, cabeca))
-        assert onde and any(vt.linhas()[onde:onde + 3]), "\n".join(vt.linhas())
+        pedido = depois.statement.replace("*", "").replace("`", "").split()
+        assert " ".join(pedido[:2]) in texto(vt).replace("*", ""), \
+            "\n".join(vt.linhas())
 
 
 def escreve(ctx, eid, corpo) -> None:
@@ -377,7 +377,7 @@ def test_os_avisos_no_menu_no_drill_e_no_exame(
     vistos = desenha(ctx, ecra, [""] * p.total)
     for eid, vt in zip(p.exercicios, vistos[1:]):
         assert vt.onde(f" ⚠ {ctx.by_id[eid].title}: aviso 0")
-    assert vistos[-1].onde("✔ Exame completo.") and vistos[-1].rolou == 0
+    assert vistos[-1].onde("✔ Exame completo") and vistos[-1].rolou == 0
 
 
 @COMO
@@ -411,7 +411,7 @@ def test_um_print_esquecido_ve_se_no_ecra_seguinte(
     dobro = ctx.by_id["exame-py/031-dobro"]
     escreve(ctx, dobro.id, COM_PRINT)
     vt = desenha(ctx, exercicio.Exercise(dobro), [""])[-1]
-    assert vt.onde(" ✔ ") == vt.onde(" ⚠ dobro: ") - 1 > 0
+    assert vt.onde(" ✔ ") == 3 and vt.onde(" ⚠ dobro: ") == 6
     assert vt.rolou == 0 and "def maior" not in COM_PRINT
 
     ctx.progress.reset(dobro.id)
@@ -468,9 +468,8 @@ def test_um_exame_inteiro_do_menu_ao_resultado(casa, lang):  # noqa: F811
         dados, e = agora()
         vt = s.vt
         assert vt.rolou == 0 and f"{nivel}/6" in vt.linhas()[0]
-        assert any(linha.strip() == f"~/ft42-rendu/{dados['respostas']}/"
-                   f"{e.title}/{e.title}.py" for linha in vt.linhas())
-        assert max(map(vt.onde, ("ENUNCIADO", "STATEMENT", "ÉNONCÉ")))
+        assert any(linha.split()[-1:] == [f"~/ft42-rendu/{dados['respostas']}/"
+                   f"{e.title}/{e.title}.py"] for linha in vt.linhas())
         assert vt.onde(f"`{e.title}`") or vt.onde(e.title)
         return pasta / dados["respostas"] / e.title / f"{e.title}.py", e
 
@@ -508,8 +507,8 @@ def test_um_exame_inteiro_do_menu_ao_resultado(casa, lang):  # noqa: F811
             alvo, e = ve(s, nivel)
             alvo.write_text(e.solution)
             assert s.linha()
-        assert s.vt.onde({"pt": "✔ Exame completo.", "en": "✔ Exam complete.",
-                          "fr": "✔ Examen terminé."}[lang])
+        assert s.vt.onde({"pt": "✔ Exame completo", "en": "✔ Exam complete",
+                          "fr": "✔ Examen terminé"}[lang])
         assert s.vt.onde("6/6") and s.vt.rolou == 0
 
         assert s.linha("1") and s.linha()
@@ -517,8 +516,8 @@ def test_um_exame_inteiro_do_menu_ao_resultado(casa, lang):  # noqa: F811
         assert dados["respostas"] == "exam-2" and dados["nivel"] == 0
         dados["fim"] = time.time() + 2
         (pasta / ".exame.json").write_text(json.dumps(dados))
-        acabou = {"pt": "⏱ O tempo acabou.", "en": "⏱ Time is up.",
-                  "fr": "⏱ Le temps est écoulé."}[lang]
+        acabou = {"pt": "O tempo acabou", "en": "Time is up",
+                  "fr": "Le temps est écoulé"}[lang]
         time.sleep(2.1)
         assert s.linha()
         assert s.vt.onde(acabou) and s.vt.onde("0/6")

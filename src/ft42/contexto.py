@@ -23,7 +23,7 @@ from .core.gravar import grava, le
 from .core.idioma import L, t as texto, talvez
 from .core.progress import PASTA, Progress
 from .core.trilhos import TRILHOS, do_id, do_nome, em_ficheiro
-from .prova import Prova, em_curso, estado
+from .prova import Prova, em_curso
 from .ui import keys, search
 from .ui.screen import Canvas, Palette
 
@@ -361,17 +361,36 @@ class Context:
         `--dir`, the one in the usual folder went unnoticed."""
         return self.fecha_a_ajuda is not None
 
-    def status(self) -> str:
-        """The right side of the header, and the only part of a screen that
-        never scrolls: while an exam runs, how much of it is left."""
-        prova = self.prova
-        if prova is not None:
-            #: What `header` takes for the name and the margins.
-            return estado(prova, self.canvas().width - 6)
-        level = self.learner.level
-        return self.t("estado.nivel", nivel=level.value,
-                      rotulo=self.rotulo_nivel(level.value),
-                      resolvidos=self.solved, total=self.total)
+    def conta(self, ids) -> str:
+        """How many of these are done: `3/19`. The only count of exercises, for
+        the top of a screen and for a line of a list."""
+        ids = [i for i in ids if i in self.by_id]
+        feitos = self.progress.tried(solved=True)
+        return f"{sum(i in feitos for i in ids)}/{len(ids)}"
+
+    def nome_do_trilho(self, eid: str) -> str:
+        """What the menu calls the list this exercise is in."""
+        lista = ranks.lista_de(eid)
+        return self.t(next((titulo for nome, titulo, _ in MENU
+                            if nome == lista), do_id(eid).titulo))
+
+    def tema_de(self, eid: str):
+        """`(number, theme)`; `None` for one that has no theme."""
+        return next(((n, tema) for temas in self._temas.values()
+                     for n, tema in enumerate(temas, 1) if eid in tema.ids),
+                    None)
+
+    def lugar(self, eid: str) -> list[str]:
+        """Where an exercise is, by name: its track, and its theme or rank."""
+        rank, tema = ranks.lista_de(eid)[-2:], self.tema_de(eid)
+        return [self.nome_do_trilho(eid), *(
+            [tema[1].nome] if tema else [f"Rank {rank}"] if rank else [])]
+
+    def a_volta_de(self, eid: str) -> list[str]:
+        """The ids of that place: what the count on its screen is about."""
+        tema = self.tema_de(eid)
+        return list(tema[1].ids) if tema else self._ids(
+            ranks.lista_de(eid) or do_id(eid).nome)
 
     def track(self, name: str) -> list:
         """A track's exercises, in order.
@@ -403,11 +422,11 @@ class Context:
         """The heading it goes under in a whole list: its theme and which part
         of it, or its level when it has no theme. The part comes first: at 40
         columns the end is cut, and each theme is there twice."""
-        for temas in self._temas.values():
-            for n, tema in enumerate(temas, 1):
-                if exercise.id in tema.ids:
-                    parte = "base" if exercise.id in tema.base else "fundo"
-                    return f"{self.t(f'tema.{parte}')} · {n}. {tema.nome}"
+        achado = self.tema_de(exercise.id)
+        if achado:
+            n, tema = achado
+            parte = "base" if exercise.id in tema.base else "fundo"
+            return f"{self.t(f'tema.{parte}')} · {n}. {tema.nome}"
         return (L("nível", "level", "niveau") + f" {exercise.level.value}, "
                 + self.rotulo_nivel(exercise.level.value))
 
@@ -579,12 +598,17 @@ class Context:
         its part of its theme, and its track.
 
         In the exams, the rank is what matters: whoever trains rank 02 must not
-        be thrown to 05 midway. Nor from Python to C."""
+        be thrown to 05 midway. Nor from Python to C; and from C to the track
+        that teaches Python, before the exams in it."""
         listas = [self.parte(eid)]
         if do_rank := ranks.lista_de(eid):
             listas.append(self._ids(do_rank))
-        return [*listas, self._ids("python" if ranks.em_python(eid)
-                                   else do_id(eid).nome)]
+        python = self._ids("python")
+        if ranks.em_python(eid):
+            return [*listas, python]
+        trilho = do_id(eid).nome
+        listas.append([i for i in self._ids(trilho) if not ranks.em_python(i)])
+        return [*listas, python] if trilho == "exame" else listas
 
     def proximos(self, quantos: int = 5) -> list:
         """What enter opens at the start, and what comes after it in the same
@@ -643,18 +667,12 @@ class Context:
         return self.propoe(listas, exercise.id)
 
     def mark(self, exercise) -> str:
-        """An exercise's status mark. A symbol, never just colour.
-
-        The padlock is gone. Nothing is locked — you enter any exercise at any
-        moment — and a padlock saying otherwise was a wall drawn where there was
-        no longer a wall. The up arrow says what is true: this comes **above**
-        where you are, and you can go there now.
-        """
+        """An exercise's status mark: done, tried, or still to do. A symbol,
+        never just colour. Nothing is locked, and no mark says that one is
+        above anybody."""
         stats = self.progress.stats(exercise.id)
         if stats.solved:
             return self.palette.green(self.tema.marca_feito)
         if stats.attempts:
             return self.palette.amber(self.tema.marca_tentado)
-        if not self.learner.can_do(exercise.id):
-            return self.palette.grey(self.tema.marca_acima)
         return self.palette.grey(self.tema.marca_por_fazer)

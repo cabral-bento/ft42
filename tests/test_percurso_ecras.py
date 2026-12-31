@@ -19,6 +19,8 @@ from ft42 import app
 from ft42.core import idioma
 from ft42.ui import caminho, definicoes, exercicio, keys, nav, screens
 from ft42.ui.screen import Palette
+from ft42.ui.exercicio import nome_curto
+from terminal24 import caminho as caminho_de
 from terminal24 import desenha, ft42
 
 LINGUAS = ("pt", "en", "fr")
@@ -70,9 +72,8 @@ def test_do_menu_ao_exercicio_do_rank(abre_ctx, lang, rank):
     primeiro = ctx.by_id["python/136"] if python \
         else ctx.next_exercise(f"exame/{rank}")
     assert do_rank.onde(primeiro.title), "antes de carregar, diz o que abre"
-    onde = "c" if rank == "01" else f"rank {rank}"
-    assert exercicio.linhas()[1].endswith(
-        f"› {onde} › {primeiro.id.split('/')[1]} {primeiro.title}")
+    assert caminho_de(exercicio).endswith(
+        nome_curto(primeiro)), exercicio.linhas()[0]
     assert exercicio.onde("~/ft42-rendu/rendu/")
 
     ver = keys.LETRAS[keys.Act.FILTER] if rank == "01" else numero(
@@ -143,7 +144,7 @@ def test_nenhum_ecra_e_um_beco(abre_ctx, monkeypatch):
     assert {nome for _, nome in vistos} >= {
         *(f"exame/0{n}" for n in range(1, 6)),
         #: Rank 01 opens the themes of C, `exame/01` above.
-        *(f"rank 0{n}" for n in range(2, 7))}
+        *(f"Rank 0{n}" for n in range(2, 7))}
 
 
 # ===========================================================================
@@ -156,15 +157,11 @@ def abre_e_sai(ctx, eid: str) -> None:
 
 
 def ao_carregar_enter(ctx):
-    """The exercise that enter opens at the start, by its line on the menu."""
+    """The exercise that enter opens at the start, which the menu says too."""
     menu, aberto = desenha(ctx, screens.Home(), [""])
-    linhas = menu.linhas()
-    onde = next(n for n, l in enumerate(linhas) if l.startswith("  enter"))
-    #: A long title takes two lines.
-    eid = re.search(r"\b(?:shell|make|exame|python)/[\w-]+",
-                    " ".join(linhas[onde:onde + 2])).group()
-    e = ctx.by_id[eid]
-    assert aberto.onde(f"{e.id.split('/')[1]} {e.title}"[:40]), eid
+    nome = caminho_de(aberto).split(" › ")[-1]
+    e, = (e for e in ctx.exercises if nome_curto(e) == nome)
+    assert menu.linhas()[2].endswith(f" · {e.title}"), nome
     return e.id
 
 
@@ -179,7 +176,7 @@ def test_enter_no_inicio_volta_ao_ultimo(casa):
         assert s.vt.onde("  ~/ft42-rendu/rendu/ft_swap/ft_swap.c")
     with ft42("--lang", "pt", home=casa) as s:
         s.le()
-        assert s.vt.onde("enter  continuar") and s.vt.onde(C)
+        assert s.vt.onde("enter  continuar") == 4 and s.vt.onde("· ft_swap") == 3
         s.linha("")
         assert s.vt.onde("~/ft42-rendu/rendu/ft_swap/ft_swap.c")
         with app.Context(casa / "x.db", lang="pt") as ctx:
@@ -191,7 +188,7 @@ def test_enter_no_inicio_volta_ao_ultimo(casa):
         s.linha("q")
     with ft42("--lang", "pt", home=casa) as s:
         s.le()
-        assert s.vt.onde(seguinte.id)
+        assert s.vt.onde(f"· {seguinte.title}") == 3
 
 
 @pytest.mark.parametrize("de, para", [
@@ -221,7 +218,7 @@ def test_saltar_abre_o_seguinte(abre_ctx, de, para):
     terceiro = seguinte
     for _ in range(2):
         terceiro = ctx.next_after(terceiro)
-    assert vt.onde(f"{terceiro.id.split('/')[1]} {terceiro.title}"[:40])
+    assert vt.onde(nome_curto(terceiro)) == 1
     assert ao_carregar_enter(ctx) == terceiro.id
 
 
@@ -236,20 +233,20 @@ def test_o_enter_da_lista_segue_o_do_inicio(abre_ctx, de, lista, outra):
     ctx.progress.record(de, passed=False)
     desenha(ctx, exercicio.abre(ctx, ctx.by_id[de]), ["s"])
     _, aberto = desenha(ctx, screens.Track(lista, lista), [""])
-    assert titulo[:40] in aberto.linhas()[1]
+    assert titulo[:40] in caminho_de(aberto)
     assert ao_carregar_enter(ctx) == ctx.next_after(ctx.by_id[de]).id
 
     _, aberto = desenha(ctx, screens.Track(outra, outra), [""])
     primeiro = ctx.next_exercise(outra)
-    assert f"{primeiro.id.split('/')[1]} {primeiro.title}"[:40] \
-        in aberto.linhas()[1]
+    assert nome_curto(primeiro) \
+        in caminho_de(aberto)
     #: The last one of the list is solved: it is not the next track's turn.
     itens = ctx.track(lista)
     for e in itens[1:]:
         ctx.progress.record(e.id, passed=True)
     desenha(ctx, exercicio.abre(ctx, itens[-1]))
     _, aberto = desenha(ctx, screens.Track(lista, lista), [""])
-    assert itens[0].title[:40] in aberto.linhas()[1]
+    assert itens[0].title[:40] in caminho_de(aberto)
     ctx.progress.record(itens[0].id, passed=True)
     *_, vt = desenha(ctx, screens.Track(lista, lista), [""])
     assert vt.onde("Já resolveste tudo")
@@ -268,10 +265,10 @@ def test_saltar_o_ultimo_volta_atras(abre_ctx, lang, frase):
     *_, vt = desenha(ctx, exercicio.abre(ctx, noutro), ["s"])
     assert vt.onde(e.title)
     ctx.progress.record(noutro.id, passed=True)
-    *_, aberto, vt = desenha(ctx, screens.Track("exame/02", "rank 02"),
+    *_, aberto, vt = desenha(ctx, screens.Track("exame/02", "Rank 02"),
                              ["", "s"])
-    assert aberto.linhas()[1].startswith(f" rank 02 › {C.split('/')[1]}"[:24])
-    assert vt.linhas()[1] == " rank 02" and vt.onde(frase)
+    assert caminho_de(aberto).endswith(ctx.by_id[C].title)
+    assert caminho_de(vt) == "ft42 › Rank 02" and vt.onde(frase)
     #: Opened straight from the shell there is no list to go back to.
     *_, vt = desenha(ctx, exercicio.abre(ctx, e), ["s"])
     assert vt.onde(e.title) and vt.onde(frase)

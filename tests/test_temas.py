@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from terminal24 import desenha, ft42
+from terminal24 import caminho, desenha, ft42
 from test_percurso_ecras import LINGUAS, abre_ctx, casa  # noqa: F401
 
 from ft42 import app
@@ -108,8 +108,8 @@ def test_os_temas_cabem_todos_num_ecra(casa, lang, cor):  # noqa: F811
                     assert len(dos_temas(vt)) == 12, "\n".join(linhas)
                     assert [t.nome in linha for t, linha in zip(
                         ctx.temas(lista), dos_temas(vt))] == [True] * 12
-                    assert vt.onde(ctx.t("tema.livre")) and vt.rolou == 0
-                    assert not vt.onde(ctx.t("tecla.mais_texto"))
+                    assert vt.onde(ctx.t("tema.a_meio")) and vt.rolou == 0
+                    assert not vt.onde("n " + ctx.t("tecla.mais_texto"))
 
 
 @pytest.mark.parametrize("cols, rows", [(40, 24), (80, 12), (40, 12)])
@@ -148,27 +148,27 @@ def test_o_menu_cabe_com_o_aviso_das_duas_pastas(
     menu = screens.Home()
     menu.perguntou = True  # what it asks is given below
     assert (vt := desenha(ctx, menu)[0]).onde(ultimo)
-    assert vt.onde(ctx.t("menu.resolvidos")), "all of it, with no message"
+    assert vt.onde(ctx.t("menu.titulo").upper()), "all of it, with no message"
     for dito in (definicoes.dois_sitios(),
                  definicoes._pergunta_se_muda(velha, nova).message,
                  definicoes._pergunta_se_recomeca(nova, velha).message):
         vt, = desenha(ctx, menu, mensagem=dito)
         assert vt.onde(ultimo) and vt.onde("1   "), "\n".join(vt.linhas())
-        assert vt.onde("  enter  ") and vt.rolou == 0
+        assert vt.onde("   enter  ") and vt.rolou == 0
 
 
 def test_do_menu_a_uma_permissao_sao_tres_escolhas(abre_ctx):  # noqa: F811
     ctx = abre_ctx()
     menu, shell, tema_8, exercicio = desenha(
         ctx, screens.Home(), ["2", "8", "2"])
-    assert shell.linhas()[1] == " menu › shell"
-    assert tema_8.linhas()[1] \
-        == " menu › shell › Permissões, ligações e arquivos"
+    assert caminho(shell) == "ft42 › Shell"
+    assert caminho(tema_8) \
+        == "ft42 › Shell › Permissões, ligações e arquivos"
     assert tema_8.onde("— Para começar · 0/7 feitos")
     assert exercicio.onde("Permissões em número")
     #: And back, one screen at a time.
-    assert desenha(ctx, screens.Home(), ["2", "8", "2", "b", "b", "b"])[-1] \
-        .linhas()[1] == " menu"
+    assert caminho(desenha(ctx, screens.Home(), [
+        "2", "8", "2", "b", "b", "b"])[-1]) == "ft42"
 
 
 def test_o_menu_tem_o_c_e_os_exames_ficam_com_o_resto(abre_ctx):  # noqa: F811
@@ -201,7 +201,7 @@ def test_as_marcas_dizem_se_sem_cor(abre_ctx):  # noqa: F811
 
 def test_f_da_a_lista_completa(abre_ctx):  # noqa: F811
     *_, vt = desenha(abre_ctx(), temas.Temas("shell", "Shell"), ["f"])
-    assert vt.linhas()[1] == " shell › lista"
+    assert caminho(vt) == "ft42 › Lista"
     assert vt.onde("de 213 ") and vt.onde(
         "— Para começar · 1. Andar e mexer em ficheiros")
 
@@ -209,7 +209,7 @@ def test_f_da_a_lista_completa(abre_ctx):  # noqa: F811
 def test_o_comando_abre_o_mesmo_que_o_menu(casa):  # noqa: F811
     with ft42("--lang", "pt", "shell", home=casa) as s:
         s.le()
-        assert s.vt.linhas()[1] == " menu › shell" and len(
+        assert caminho(s.vt) == "ft42 › Shell" and len(
             dos_temas(s.vt)) == 12
         s.linha("8")
         assert s.vt.onde("Para começar · 0/7")
@@ -261,7 +261,8 @@ def test_enter_continua_no_tema_em_que_se_esta(abre_ctx):  # noqa: F811
     ecra = temas.Temas("shell", "Shell")
     aberto = ecra.on_key(ctx, keys.Act.DEFAULT).screen
     assert aberto.exercise.id == tema_3.base[0]
-    assert desenha(ctx, ecra)[0].onde("(tema 3)")
+    assert "3" == next(l.split()[1] for l in dos_temas(desenha(ctx, ecra)[0])
+                       if "→" in l)
     #: A theme with nothing left says where enter goes, and goes there.
     for eid in tema_3.ids:
         ctx.progress.record(eid, passed=True)
@@ -324,7 +325,7 @@ def test_tudo_feito_diz_se(abre_ctx):  # noqa: F811
     for e in ctx.track("shell"):
         ctx.progress.record(e.id, passed=True)
     antes, vt = desenha(ctx, temas.Temas("shell", "Shell"), [""])
-    assert antes.onde("está tudo resolvido") and not antes.onde("  enter  ")
+    assert antes.onde("Já fizeste tudo") and not antes.onde("   enter  ")
     assert vt.onde("Já resolveste tudo") and len(dos_temas(vt)) == 12
 
 

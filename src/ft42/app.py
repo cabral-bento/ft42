@@ -7,12 +7,15 @@ screen reads from the keyboard on its own, and that is why the keys of
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from . import rendu
 from .contexto import Context
-from .prova import em_curso
+from .core.idioma import L
+from .prova import em_curso, relogio
 from .ui import keys, nav
 from .ui.exercicio import ExercicioDeExame, esgotou
-from .ui.screen import Canvas, Palette
+from .ui.screen import SINAIS, Canvas, Faixa, Palette, inline
 
 
 def _seta(seta, selecao: dict, sid: int, opcoes: list, screen, cortado: bool,
@@ -93,18 +96,37 @@ def _dobra_o_corpo(canvas: Canvas, topo: int, colunas: int) -> None:
                             for k, n in canvas.selecionaveis]
 
 
-def _reparte_a_lista(ctx: Context, canvas: Canvas, topo: int,
+def _livres(topo: int, barra: int) -> int:
+    """The lines there are for the body, between `topo` and the key bar.
+
+    With 24 lines or more, the bar has two rows of keys and a line stays empty
+    under the prompt: the enter that ends an answer does not scroll the screen.
+    """
+    from .ui import terminal
+
+    altura = terminal.altura()
+    return altura - topo - (max(barra, 3) + 2 if altura >= 24 else barra + 1)
+
+
+def _na_grelha(corpo: list[str], cabem: int) -> list[str]:
+    """With the empty lines that keep the key bar on the same rows of a 24-line
+    terminal; on a taller one, a longer body pushes it down."""
+    from .ui import terminal
+
+    grelha = cabem - max(terminal.altura() - 24, 0)
+    return [*corpo, *[""] * max(grelha - len(corpo), int(len(corpo) < cabem))]
+
+
+def _reparte_a_lista(ctx: Context, canvas: Canvas, base: int, topo: int,
                      screen: nav.Screen, extra, setas: bool,
                      raiz: bool) -> bool:
     """Tells a list how many lines its items have on this terminal, so that a
     page is what is seen and `n` always brings the next one. Returns whether
     it has to be drawn again.
 
-    Without the message, which is gone at the next key: with it, the pages
-    would be others for one draw.
+    From `base`, without the message that is over `topo` and gone at the next
+    key: with it, the pages would be others for one draw.
     """
-    from .ui import terminal
-
     pagina = getattr(screen, "page", None)
     if pagina is None or pagina.altura is None:
         return False
@@ -122,18 +144,17 @@ def _reparte_a_lista(ctx: Context, canvas: Canvas, topo: int,
         barra = ctx.canvas()
         barra.keybar(entradas)
         barras.append(len(barra.lines))
-    return pagina.cabe_em(
-        terminal.altura() - topo - fixas - max(barras) - 1)
+    return pagina.cabe_em(_livres(base, max(barras)) - fixas)
 
 
-def _ajusta_o_corpo(ctx: Context, canvas: Canvas, topo: int,
+def _ajusta_o_corpo(ctx: Context, canvas: Canvas, base: int, topo: int,
                     screen: nav.Screen, extra, setas: bool,
                     raiz: bool) -> None:
     """Makes what was drawn fit this terminal: long lines, and long lists."""
     from .ui import terminal
 
     _dobra_o_corpo(canvas, topo, terminal.colunas())
-    if _reparte_a_lista(ctx, canvas, topo, screen, extra, setas, raiz):
+    if _reparte_a_lista(ctx, canvas, base, topo, screen, extra, setas, raiz):
         #: Everything again, with the page that fits.
         del canvas.lines[topo:]
         canvas.selecionaveis.clear()
@@ -141,23 +162,59 @@ def _ajusta_o_corpo(ctx: Context, canvas: Canvas, topo: int,
         _dobra_o_corpo(canvas, topo, terminal.colunas())
 
 
-def _escreve_a_mensagem(ctx: Context, canvas: Canvas, ecra: bool) -> None:
-    """What there is to say, below the body; it is said once.
+def _abre_o_ecra(ctx: Context, canvas: Canvas, stack: nav.Stack,
+                 pergunta: nav.Pergunta | None) -> Faixa:
+    """Lines 1 to 5 of any screen, and under them what the band had no room for.
 
-    `raw` does not wrap, and a long message overflowed in a narrow terminal —
-    which misaligns everything that comes after. The messages are written in
-    light markdown like the rest, so they go through `text`, which reflows and
-    renders the emphasis.
+    Line 3 is of the question, then of the result of an answer, then of the
+    message, which is said once. What loses the place, or does not fit in it,
+    goes whole to the start of the body: what says what to do is never cut.
     """
-    from .ui import terminal
+    ecra, ecras = stack.current, stack.ecras
+    faixa, prova, em_baixo = ecra.faixa(ctx), ctx.prova, []
+    canvas.header(
+        ecra.caminho(ctx, ecras[1:-1]),
+        (ecra.conta(ctx),) if prova is None else relogio(prova),
+        prova is not None)
+    mensagem, ctx.message = ctx.message, ""
+    #: As it is read: line 3 is all in bold, and has no emphasis of its own.
+    dita = inline(mensagem, Palette(enabled=False))
+    if pergunta is not None:
+        if faixa.resultado:
+            em_baixo.append((faixa.genero, faixa.texto, False))
+        faixa = Faixa(dita, (
+            nav.faz(keys.Act.CONFIRM, ctx.etiqueta(pergunta.rotulo)),
+            L("**outra tecla**  não", "**any other key**  no",
+              "**autre touche**  non")), "informa", curto=L(
+                  "Uma pergunta: lê-a aqui em baixo",
+                  "A question: read it below",
+                  "Une question : lis-la ci-dessous"))
+    elif mensagem and not faixa.resultado and canvas.cabe_na_faixa(dita):
+        faixa = replace(faixa, texto=dita, genero="informa", curto="")
+    elif mensagem:
+        em_baixo.append(("informa", mensagem, True))
+    if faixa.curto and not canvas.cabe_na_faixa(faixa.texto):
+        em_baixo.insert(0, (faixa.genero, *(
+            (mensagem, True) if pergunta is not None
+            else (faixa.texto, False))))
+        faixa = replace(faixa, texto=faixa.curto)
+    _escreve_a_faixa(ctx, canvas, ecra, faixa)
+    for genero, texto, marcas in em_baixo:
+        sinal, papel = SINAIS[genero]
+        canvas.text(f"{ctx.palette._papel(papel, sinal)} {texto}",
+                    markup=marcas).blank()
+    return faixa
 
-    inicio = len(canvas.lines)
-    canvas.blank().text(
-        ctx.palette.cyan("›") + " " + ctx.message, indent=" ")
-    ctx.message = ""
-    if ecra:
-        #: A command in it does not reflow either.
-        _dobra_o_corpo(canvas, inicio, terminal.colunas())
+
+def _escreve_a_faixa(ctx: Context, canvas: Canvas, ecra: nav.Screen,
+                     faixa: Faixa, marcado: bool = False) -> None:
+    """With an item of a list marked, enter opens it, and the band says it with
+    the words of the key bar."""
+    if marcado:
+        faixa = replace(faixa, fazer=(
+            nav.faz(keys.Act.DEFAULT, ctx.t(ecra.enter)),
+            *(p for p in faixa.fazer if "**enter**" not in p)))
+    canvas.faixa(faixa, ecra.o_enter(ctx), ctx.tema.logo if ecra.logo else ())
 
 
 def _teclas_do_resto(itens: list[int], inicio: int, fim: int,
@@ -172,6 +229,13 @@ def _teclas_do_resto(itens: list[int], inicio: int, fim: int,
         rolar.append((keys.PAGING if any(n < inicio for n in itens)
                       else keys.ROLAR)[1])
     return rolar
+
+
+def _por_ler(n: int) -> str:
+    """On the rule, when the text goes on below: how much, and the key."""
+    s = "s" * (n > 1)
+    return L(f"mais {n} linha{s}: ", f"{n} more line{s}: ",
+             f"encore {n} ligne{s} : ") + keys.LETRAS[keys.Act.NEXT_PAGE]
 
 
 def _ha_itens_por_ver(itens: list[int], vista: tuple[int, int, int],
@@ -293,6 +357,14 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
                 return 0
             if stack.current is not screen:
                 continue
+        if tecla:
+            #: Said on the screen the key leads to: this one is not shown.
+            dito, ctx.message = ctx.message, ""
+        #: What was only being looked at does not outlive its screen.
+        ctx.veste()
+        screen.marcado(ctx, selecao.get(id(screen)))
+        canvas = ctx.canvas()
+        faixa = _abre_o_ecra(ctx, canvas, stack, pergunta)
         extra = screen.extra_keys()
         if pergunta is not None:
             extra = (keys.tecla(keys.Act.CONFIRM, pergunta.rotulo), *extra)
@@ -300,17 +372,14 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         sid, raiz = id(screen), stack.at_root()
         setas = ecra and not screen.wants_text() and terminal.ha_setas()
 
-        #: What was only being looked at does not outlive its screen.
-        ctx.veste()
-        screen.marcado(ctx, selecao.get(sid))
-        canvas = ctx.canvas()
-        canvas.header(ctx.status(),
-                      [ctx.etiqueta(c) for c in stack.crumbs])
-        canvas.blank()
+        base = 5
+        if ecra:
+            #: A command in a long message does not reflow either.
+            _dobra_o_corpo(canvas, base, terminal.colunas())
         topo = len(canvas.lines)
         screen.draw(ctx, canvas)
         if ecra:
-            _ajusta_o_corpo(ctx, canvas, topo, screen, extra, setas, raiz)
+            _ajusta_o_corpo(ctx, canvas, base, topo, screen, extra, setas, raiz)
         fim_do_corpo = len(canvas.lines)
         opcoes = [(k, n) for k, n in canvas.selecionaveis
                   if topo <= n < fim_do_corpo] if setas else []
@@ -320,6 +389,8 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             atual = ultimo if selecao[sid] < 0 else min(selecao[sid], ultimo)
             selecao[sid] = atual
             canvas.destaca(canvas.selecionaveis.index(opcoes[atual]))
+            if pergunta is None:
+                _escreve_a_faixa(ctx, canvas, screen, faixa, marcado=True)
         else:
             selecao.pop(sid, None)
 
@@ -334,12 +405,6 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
                 entradas = [e for e in entradas if e[0] != "enter"]
                 entradas.insert(1, ("enter", ctx.t(screen.enter)))
             return entradas
-        if tecla:
-            #: Said on the screen the key leads to: this one is not shown.
-            dito, ctx.message = ctx.message, ""
-        if ctx.message:
-            _escreve_a_mensagem(ctx, canvas, ecra)
-        canvas.blank()
         #  On an application screen, what does not fit in the height is cut, and
         #  the two page keys show the rest. The key bar comes after the cut, so
         #  it can show them when they are needed.
@@ -348,32 +413,29 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         vistas: list[int] = []
         if ecra:
             corpo = canvas.lines[topo:fim_do_corpo]
-            resto = canvas.lines[fim_do_corpo:]
             barra = ctx.canvas()
             #: Both keys, with the longest labels: the real bar can only be
             #: shorter, and the height does not change while scrolling.
             barra.keybar(barra_de(keys.ROLAR))
-            cabem = (terminal.altura() - topo - len(resto)
-                     - len(barra.lines) - 1)
-            if len(corpo) > cabem:
-                #: Short of rows, the blank one before the bar goes first.
-                canvas.lines.pop()
-                cabem += 1
+            cabem = _livres(topo, len(barra.lines))
             if sid in selecao:
                 janela.mostra(sid, opcoes[selecao[sid]][1] - topo, cabem)
             fatia, cortado = janela.corta(sid, corpo, cabem)
-            canvas.lines[topo:fim_do_corpo] = fatia
+            canvas.lines[topo:fim_do_corpo] = _na_grelha(fatia, cabem)
             inicio, fim, total = janela.vista[sid]
             #: A list says which of its items are in sight; the lines of the
             #: screen beside that («1–16 of 17») read as if they were them.
-            if cortado and not screen.paginated():
-                nota = ctx.t("janela.indicador", primeira=inicio + 1,
-                             ultima=fim, total=total)
+            if fim < total and not screen.paginated():
+                nota = _por_ler(total - fim)
             itens = [n - topo for _, n in opcoes]
             vistas = [i for i, n in enumerate(itens) if inicio <= n < fim]
             rolar = _teclas_do_resto(itens, inicio, fim, total)
+        else:
+            canvas.blank()
         barra_final = barra_de(tuple(rolar))
         canvas.keybar(barra_final, nota)
+        if ecra and len(canvas.lines) < min(terminal.altura(), 24) - 2:
+            canvas.blank()
         if tecla:
             typed, tecla, ctx.message = tecla, "", dito
         else:

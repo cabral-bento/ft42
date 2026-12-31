@@ -13,6 +13,7 @@ import shutil
 import sys
 import textwrap
 import unicodedata
+from dataclasses import dataclass
 from pathlib import Path
 
 from ..core.idioma import L
@@ -416,7 +417,9 @@ def reflow(text: str, width: int, indent: str = "") -> list[str]:
         for n, cor in enumerate(cores):
             linhas = [li.replace(chr(_UMA_COR + n), cor) for li in linhas]
         return linhas
-    room = max(width - display_width(indent), 20)
+    #: `textwrap` counts `⚠` as one column, where some terminals use two.
+    room = max(width - display_width(indent)
+               - (display_width(text[:1]) - len(text[:1])), 20)
     out: list[str] = []
     paragraph: list[str] = []
 
@@ -514,6 +517,35 @@ def inline(text: str, palette: Palette) -> str:
     text = _ITALIC.sub(lambda m: palette.dim(m.group(1)), text)
     return _GUARDADO.sub(
         lambda m: palette.code(guardados[int(m.group(1))]), text)
+
+
+@dataclass(frozen=True, slots=True)
+class Faixa:
+    """What a screen says in the band: what happened, or what comes next, and
+    under it what to press now."""
+
+    texto: str
+    fazer: tuple[str, ...] = ()
+    """The most important first: they are left out from the end. A key goes
+    between `**`."""
+    genero: str = "seguir"
+    """A key of `SINAIS`."""
+    resultado: bool = False
+    """Of an answer: a message does not take its place."""
+    curto: str = ""
+    """In place of a `texto` that does not fit, which then goes whole to the
+    start of the body. Without it, what does not fit is cut."""
+
+
+#: Each kind of band: its sign, and the role of its colour.
+SINAIS = {
+    "seguir": ("→", "realce"),
+    "certo": ("✔", "certo"),
+    "errado": ("✘", "erro"),
+    "avisa": ("⚠", "aviso"),
+    "informa": ("›", "realce"),
+    "exame": ("→", "aviso"),
+}
 
 
 class Canvas:
@@ -736,37 +768,78 @@ class Canvas:
             self.lines.append(self.palette.grey(parte))
         return self
 
-    def header(self, status: str, crumbs: list[str]) -> "Canvas":
-        """Fixed header: who I am and how I am doing, then where I am.
+    def header(self, nomes: list[str], formas: tuple[str, ...],
+               alerta: bool = False) -> "Canvas":
+        """Where I am, and the count (or, with `alerta`, the exam's clock).
 
-        Three lines, with a logo or without: the last one of the logo shares
-        its row with the rule. What says where you are is worth more than the
-        logo, so it is only drawn when nothing has to be cut for it.
+        One line. Where the path does not fit it is cut in the middle: the
+        first name and the last one say where you are. `formas` is the same
+        count, from the longest to the shortest: the first that leaves the path
+        whole, or else its two ends.
         """
-        trilho = f" {self.tema.seta} ".join(crumbs)
-        logo, ao_lado = self.tema.logo, 0
-        if logo:
-            ao_lado = display_width(logo[0]) + 2
-            if ao_lado + 2 + max(display_width(status),
-                                 display_width(trilho)) > self.width:
-                logo, ao_lado = (), 0
-        lado = [f"{self.palette.amber(linha)}  " for linha in logo]
-        nome = lado[0] if logo else self.palette.code("ft42")
-        room = self.width - 2 - (ao_lado or display_width("ft42"))
-        self.lines.append(f" {nome}{pad('', max(room - display_width(status), 1))}"
-                          f"{self.palette.dim(truncate(status, room))}")
+        def junta(partes: list[str]) -> str:
+            return f" {self.tema.seta} ".join(partes)
 
-        if crumbs or logo:
-            line = truncate(trilho, self.width - 2 - ao_lado)
-            prefix = trilho[:len(trilho) - len(crumbs[-1])] if crumbs else ""
-            if prefix and line.startswith(prefix):
-                line = self.palette.grey(prefix) + line[len(prefix):]
-            self.lines.append(" " + (lado[1] if logo else "") + line)
+        nomes = ["ft42", *nomes]
+        cortes = [nomes, *([*nomes[:n], "…", nomes[-1]]
+                           for n in range(len(nomes) - 2, 0, -1))]
+        livre = self.width - 3
+        partes, conta = next(
+            ((c, f) for corte in (cortes[:1], cortes) for f in formas
+             for c in corte
+             if display_width(junta(c)) + display_width(f) <= livre),
+            (cortes[-1], formas[-1]))
+        antes = junta(partes[:-1]) + f" {self.tema.seta} " \
+            if len(partes) > 1 else ""
+        fim = truncate(partes[-1], max(
+            livre - display_width(antes) - display_width(conta), 4))
+        vazio = self.width - 1 - display_width(antes + fim + conta)
+        cor = self.palette.amber if alerta else self.palette.dim
+        self.lines.append(
+            " " + self.palette.bold("ft42") + self.palette.dim(antes[4:])
+            + self.palette.bold(fim) * bool(antes) + " " * vazio + cor(conta))
+        return self._rule(self.tema.regua)
+
+    def cabe_na_faixa(self, texto: str) -> bool:
+        return "\n" not in texto and display_width(texto) <= self.width - 6
+
+    def faixa(self, faixa: Faixa, enter: str = "",
+              logo: tuple[str, ...] = ()) -> "Canvas":
+        """The band, on lines 3 and 4 of every screen, and the empty line 5.
+        The only place that draws it: called again, it is written over.
+
+        `enter` is said when nothing in `faixa.fazer` fits. The logo goes on
+        its right, and not at all if something would have to be cut for it.
+        """
+        sinal, papel = SINAIS[faixa.genero]
+
+        def cor(texto: str) -> str:
+            return self.palette._papel(papel, texto)
+
+        #: The sign may take two columns.
+        livre, fazer = self.width - 6, ""
+        for parte in faixa.fazer:
+            junto = fazer + " " * 5 * bool(fazer) + parte
+            if display_width(junto.replace("**", "")) > livre:
+                break
+            fazer = junto
+        if not fazer:
+            fazer = enter or "".join(faixa.fazer[:1])
+            if display_width(fazer.replace("**", "")) > livre:
+                fazer = truncate(fazer.replace("**", ""), livre)
+        texto = truncate(faixa.texto, livre)
+        linhas = [
+            f" {cor('┃')} {cor(sinal)} {self.palette.bold(texto)}",
+            f" {cor('┃')}   " + re.sub(
+                r"\*\*(.+?)\*\*",
+                lambda m: self.palette.cyan(self.palette.bold(m[1])), fazer),
+            ""]
         if logo:
-            self.lines.append(f" {lado[2]}" + self.palette.grey(
-                self.tema.regua * (self.width - ao_lado - 1)))
-        else:
-            self._rule(self.tema.regua)
+            onde = self.width - display_width(logo[0])
+            if all(display_width(linha) + 2 <= onde for linha in linhas):
+                linhas = [pad(linha, onde) + self.palette.amber(parte)
+                          for linha, parte in zip(linhas, logo)]
+        self.lines[2:5] = linhas
         return self
 
     def keybar(self, entries: list[tuple[str, str]],

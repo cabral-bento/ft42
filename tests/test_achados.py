@@ -143,7 +143,7 @@ def test_o_rank_aceita_um_digito(capsys, monkeypatch):
                               "--minutes", "7")
     assert codigo == 0, err
     assert "no rank 2" not in out + err
-    assert "RANK 02 EXAM" in out and "You have 7 minutes" in out
+    assert "→ Rank 02 exam" in out and "You have 7 minutes" in out
 
 
 @pytest.mark.parametrize("pedido, conceito", [

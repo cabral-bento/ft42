@@ -9,7 +9,7 @@ from .biblioteca import LibraryPage
 from .exercicio import abre
 from .keys import Act
 from .paginate import Page
-from .screen import Canvas
+from .screen import Canvas, Faixa
 
 
 class Percurso(nav.Base):
@@ -21,13 +21,19 @@ class Percurso(nav.Base):
     a path instead of four lists of exercises.
     """
 
-    crumb = "crumb.percurso"
+    crumb = "menu.percurso"
 
     def __init__(self) -> None:
         self.page: Page | None = None
 
     def extra_keys(self):
         return (keys.Key("", keys.Act.DEFAULT, "tecla.onde_estas"),)
+
+    def faixa(self, ctx) -> Faixa:
+        onde = ctx.onde_estou()
+        return Faixa(L("Estás em: ", "You are at: ", "Tu en es à : ")
+                     + onde.etiqueta, (self.o_enter(ctx),)) if onde \
+            else super().faixa(ctx)
 
     def _rows(self, ctx) -> list:
         linhas = []
@@ -123,12 +129,20 @@ class ProjetoCaminho(nav.Base):
 
     def __init__(self, projeto) -> None:
         self.projeto = projeto
-        self.crumb = projeto.nome.lower()
+        self.crumb = projeto.etiqueta
         self.vazio = False
 
     def entra(self, ctx):
         self.vazio = ctx.caminho(self.projeto).vazio
         return nav.STAY
+
+    def faixa(self, ctx) -> Faixa:
+        if self.vazio:
+            return Faixa(L("Ainda não há aqui nada para treinar",
+                           "There is nothing to practise here yet",
+                           "Il n'y a encore rien à travailler ici"),
+                         (nav.faz(Act.BACK, ctx.t("tecla.voltar")),))
+        return self.a_seguir(ctx, ctx.no_projeto(ctx.caminho(self.projeto)))
 
     def extra_keys(self):
         teclas = [] if self.vazio else [
@@ -235,7 +249,13 @@ class Projects(nav.Base):
     navigation, a part that only exists if you already know it exists does not count.
     """
 
-    crumb = "crumb.projetos"
+    crumb = "menu.projetos"
+
+    def faixa(self, ctx) -> Faixa:
+        return Faixa(L("Corre «ft42 project» na pasta do teu projeto",
+                       "Run «ft42 project» in your project's folder",
+                       "Lance «ft42 project» dans le dossier de ton projet"),
+                     (nav.faz(Act.BACK, ctx.t("tecla.voltar")),))
 
     def draw(self, ctx, canvas: Canvas) -> None:
         from ..core.project import audit_script, load_subjects

@@ -160,9 +160,11 @@ The keys are English initials, the same in the three languages. On any screen:
 
 Arrows and numbers choose from a list. An exercise adds `e` (open it in your
 editor), `h` (hint, and after three failures the solution, if you say `y`), `s`
-(skip), `l` (library) and `k` (I know this). A list adds `f` (filter), and a
-project `t` (how to test it). Whatever ends or marks something asks first, and
-only `y` is a yes.
+(skip) and `l` (library). A list adds `f` (filter), and a project `t` (how to
+test it). Whatever ends something asks first, and only `y` is a yes.
+
+Every screen has the same top: where you are, with the count of that place, and
+under it a band with what there is to do now, or how the last answer went.
 
 ## The timed exam
 
@@ -280,7 +282,7 @@ the `language` command.
 |---|---|
 | `ft42` | the main menu |
 | `ft42 shell 22` · `ft42 shell make/030` | open an exercise (number, id or title) |
-| `ft42 list` | every exercise: the ones done are marked, and ↑ is above your level |
+| `ft42 list` | every exercise: the ones done are marked |
 | `ft42 reset <exercise>` | erase the history of an exercise |
 
 **Exams**

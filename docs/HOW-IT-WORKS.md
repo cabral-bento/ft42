@@ -158,13 +158,12 @@ exercise, next to the statement:
              from doing it now.
 ```
 
-The mark in the listings is `↑` ("comes above where you are"), not a padlock: a
-padlock would draw a wall where there is none.
+No mark in the listings says that an exercise is above you: it would draw a wall
+where there is none.
 
-`k` — and, outside the app, `ft42 declare makefile` or `ft42 declare
---level 2` — declares what you already know. The key says what it is going to
-mark and waits for a `y`. It removes the warning, adjusts the
-ladder and changes what `enter` suggests next. Declarations are saved, pull in
+`ft42 declare makefile` or `ft42 declare --level 2` declares what you already
+know. It removes the warning, adjusts the ladder and changes what `enter`
+suggests next. Declarations are saved, pull in
 prerequisites (declaring pointers implies variables) and are undone with
 `--forget`.
 

@@ -22,12 +22,14 @@ from ft42.core.idioma import (  # noqa: E402
     TEXTOS,
     IdiomaError,
     campo_traduzido,
+    define,
     plural,
     t,
     talvez,
 )
 from ft42.ui import caminho, definicoes, keys, screens  # noqa: E402
-from ft42.ui.screen import Canvas, Palette  # noqa: E402
+from ft42.ui.screen import Canvas, Faixa, Palette  # noqa: E402
+from terminal24 import quadro  # noqa: E402
 from ft42.ui.tema import NOMES, SIMPLES, TEMAS, carrega  # noqa: E402
 
 
@@ -134,7 +136,7 @@ def test_campo_traduzido_diz_quando_nao_esta_traduzido():
 PALAVRAS_PORTUGUESAS = (
     "o que queres fazer", "voltar", "início", "procurar", "ajuda", "sair",
     "exercícios resolvidos", "conceitos dominados", "página", "avaliável",
-    "escolhe o aspecto", "continuar onde ficaste",
+    "escolhe o aspeto", "continuar onde ficaste",
 )
 
 
@@ -153,9 +155,7 @@ def contextos(tmp_path):
 
 
 def _desenha(ctx, ecra) -> str:
-    canvas = Canvas(palette=Palette(enabled=False), width=80, tema=ctx.tema)
-    canvas.header(ctx.status(), [ctx.etiqueta(ecra.crumb)])
-    ecra.draw(ctx, canvas)
+    canvas = quadro(ctx, ecra)
     canvas.keybar(keys.bar(ecra.extra_keys(), False, ctx.etiqueta))
     return canvas.render()
 
@@ -178,13 +178,15 @@ def test_o_percurso_nao_tem_portugues(contextos, lang):
 @pytest.mark.parametrize("lang", ["en", "fr"])
 def test_o_aspecto_nao_tem_portugues(contextos, lang):
     saida = _desenha(contextos[lang], definicoes.Aspecto()).lower()
-    assert "escolhe o aspecto" not in saida
+    assert "escolhe o aspeto" not in saida
 
 
 def test_o_estado_muda_de_lingua(contextos):
-    assert "nível" in contextos["pt"].status()
-    assert "level" in contextos["en"].status()
-    assert "niveau" in contextos["fr"].status()
+    menu = screens.Home()
+    for lang, dito in (("pt", "0 feitos"), ("en", "0 done"),
+                       ("fr", "0 faits")):
+        define(lang)
+        assert menu.conta(contextos[lang]) == dito
 
 
 def test_a_barra_de_teclas_muda_de_lingua(contextos):
@@ -239,8 +241,9 @@ def test_o_logotipo_cabe_a_quarenta_colunas():
 def test_o_logotipo_nao_se_desenha_num_terminal_estreito():
     canvas = Canvas(palette=Palette(enabled=False), width=20,
                     tema=TEMAS["nerd"])
-    canvas.header("0/856 exercícios", ["menu"])
-    assert "┏" not in "".join(canvas.lines), \
+    canvas.header([], ("0 feitos",)).faixa(
+        Faixa("A seguir"), logo=TEMAS["nerd"].logo)
+    assert "┏" not in "".join(canvas.lines[2:]), \
         "um logótipo cortado é pior do que nenhum"
 
 
@@ -249,7 +252,7 @@ def test_o_tema_muda_as_reguas_e_as_marcas():
     assert simples.regua != nerd.regua
     assert simples.seta != nerd.seta
     assert simples.marca_tentado != nerd.marca_tentado
-    assert not simples.tem_logo and nerd.tem_logo
+    assert nerd.logo and not simples.logo
 
 
 def test_o_tema_nerd_nao_usa_glifos_de_nerd_font():
@@ -261,7 +264,7 @@ def test_o_tema_nerd_nao_usa_glifos_de_nerd_font():
     nerd = TEMAS["nerd"]
     desenhado = "".join(nerd.logo) + "".join(nerd.icones.values()) + (
         nerd.regua + nerd.regua_fina + nerd.seta + nerd.marca_feito
-        + nerd.marca_tentado + nerd.marca_acima + nerd.marca_por_fazer
+        + nerd.marca_tentado + nerd.marca_por_fazer
     )
     privados = [c for c in desenhado if 0xE000 <= ord(c) <= 0xF8FF
                 or 0xF0000 <= ord(c) <= 0xFFFFD]

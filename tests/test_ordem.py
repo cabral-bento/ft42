@@ -186,7 +186,7 @@ def test_os_tentados_nao_passam_do_total(tmp_path):
             ctx.progress.record(eid, passed=False)
         vt, = desenha(ctx, screens.ProgressScreen())
         ecra = "\n".join(vt.linhas())
-        assert re.search(r"tentados +1\b", ecra), ecra
+        assert "Fizeste 0 dos" in ecra and "em 1 tentativa\n" in ecra, ecra
         assert "999" not in ecra and "outro/001" not in ecra
 
 
@@ -207,7 +207,8 @@ def test_os_arquivados_contam_se_a_parte(muda, tmp_path, lang, cols, capsys):
             assert not vt.onde(ctx.by_id["shell/002"].title)
             assert max(map(len, vt.linhas())) <= cols
         vt, = desenha(ctx, screens.Home(), cols=80)
-        assert vt.onde(f"1/{ctx.total}") and vt.onde(NOTA[lang])
+        assert re.search(r"  1 (feito|done|fait)$", vt.linhas()[0])
+        assert vt.onde(NOTA[lang])
         capsys.readouterr()
         cli.cmd_list(ctx)
         saida = re.sub(r"\x1b\[[0-9;]*m", "", capsys.readouterr().out)

@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from terminal24 import desenha, ft42
+from terminal24 import caminho, desenha, ft42
 from test_percurso_ecras import LINGUAS, abre_ctx, casa  # noqa: F401
 
 from ft42 import app, prova
@@ -124,10 +124,12 @@ def test_do_menu_a_qualquer_pagina_sao_tres_escolhas(abre_ctx):  # noqa: F811
     for n, a in enumerate(ctx.library.assuntos, 1):
         for m, cid in enumerate(a.paginas, 1):
             vt = desenha(ctx, screens.Home(), ["7", str(n), str(m)])[-1]
-            assert vt.linhas()[1].startswith(f" menu › biblioteca › {a.nome}")
+            #: A long path is cut in the middle, and never at the ends.
+            assert re.match(rf"ft42 › (Biblioteca › ({a.nome}|…)|…) › ",
+                            caminho(vt)), caminho(vt)
             assert vt.onde(f"conceito: {cid}")
-    assert desenha(ctx, screens.Home(), ["7", "8", "1", "b", "b", "b"])[-1] \
-        .linhas()[1] == " menu"
+    assert caminho(desenha(ctx, screens.Home(), [
+        "7", "8", "1", "b", "b", "b"])[-1]) == "ft42"
     for teclas in (["12"], ["8", "10"]):
         assert desenha(ctx, biblioteca.LibraryIndex(), teclas)[-1].onde(
             "Esse número não está na lista.")
@@ -251,13 +253,13 @@ def test_o_ultimo_da_pagina_nao_leva_a_outro_assunto(abre_ctx):  # noqa: F811
     ctx = abre_ctx()
     pagina, exercicio, fim, volta, enter = desenha(
         ctx, screens.Home(), ["7", "1", "2", "", "ls -lh", "b", ""])[3:]
-    assert exercicio.linhas()[1].startswith(pagina.linhas()[1])
-    assert fim.linhas()[1] == exercicio.linhas()[1]
+    assert "ft42 › Biblioteca › " in caminho(exercicio)
+    assert caminho(fim) == caminho(exercicio)
     assert fim.onde("E acabaste os exercícios desta página. b volta a ela.")
     assert not fim.onde("tudo o que havia")
     assert fim.onde("✔") and not fim.onde("A seguir:")
     assert fim.onde("b voltar")
-    assert volta.linhas()[1] == pagina.linhas()[1]
+    assert caminho(volta) == caminho(pagina)
     #: All done: the bar offers nothing, and enter says why.
     assert pagina.onde("treinar isto") and not volta.onde("treinar isto")
     assert "todos os exercícios que ensinam isto" in lido(enter)
@@ -267,7 +269,7 @@ def test_saltar_o_ultimo_da_pagina_volta_a_ela(abre_ctx):  # noqa: F811
     ctx = abre_ctx()
     pagina, _, volta = desenha(
         ctx, screens.Home(), ["7", "1", "2", "", "s"])[3:]
-    assert volta.linhas()[1] == pagina.linhas()[1]
+    assert caminho(volta) == caminho(pagina)
     assert "Não há outro exercício por resolver nesta página." in lido(volta)
     assert volta.onde("treinar isto (0 de 1 feitos)")
 
@@ -323,8 +325,8 @@ def test_l_num_tema_abre_o_assunto_dele(abre_ctx):  # noqa: F811
     *_, no_tema, assunto, volta = desenha(
         ctx, screens.Home(), ["2", "8", "l", "b"])
     assert no_tema.onde("l ler sobre isto")
-    assert assunto.linhas()[1].endswith("› Terminal e ficheiros")
-    assert volta.linhas()[1] == no_tema.linhas()[1]
+    assert caminho(assunto).endswith("› Terminal e ficheiros")
+    assert caminho(volta) == caminho(no_tema)
 
 
 def test_l_num_tema_sem_assuntos_abre_a_biblioteca(abre_ctx):  # noqa: F811
@@ -332,7 +334,7 @@ def test_l_num_tema_sem_assuntos_abre_a_biblioteca(abre_ctx):  # noqa: F811
     ctx = abre_ctx()
     ctx.library.assuntos = ()
     vt = desenha(ctx, screens.Home(), ["2", "8", "l"])[-1]
-    assert vt.linhas()[1].endswith("› biblioteca")
+    assert caminho(vt).endswith("› Biblioteca")
 
 
 def test_fechada_durante_o_exame(abre_ctx):  # noqa: F811
@@ -343,7 +345,7 @@ def test_fechada_durante_o_exame(abre_ctx):  # noqa: F811
     for ecra, tecla in ((screens.Home(), "7"), (tema_8, "l")):
         antes, depois = desenha(ctx, ecra, [tecla])
         assert "não há biblioteca, como na escola" in lido(depois)
-        assert depois.linhas()[1] == antes.linhas()[1]
+        assert caminho(depois) == caminho(antes)
 
 
 def test_o_comando_abre_a_pagina_e_o_treino(casa):  # noqa: F811
@@ -356,6 +358,6 @@ def test_o_comando_abre_a_pagina_e_o_treino(casa):  # noqa: F811
         s.linha("8")
         s.linha("1")
         s.linha("")
-        assert s.vt.onde("ENUNCIADO")
+        assert s.vt.onde("Responde") or s.vt.onde("Escreve")
         s.linha("b")
         assert s.vt.onde("conceito: ponteiro")

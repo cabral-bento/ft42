@@ -139,24 +139,20 @@ ESTADOS = {
     "does not compile": (1, [0]), "wrong": (1, [0]), "wrong again": (1, []),
     "deadline": (1, [0]), "right": (0, [1]), "right again": (0, [1])}
 
+#: The band: what there is to do, and the first thing it offers.
 ABRE = {
-    UM: {"pt": "1. Escreve a resposta: … neste ficheiro:",
-         "en": "1. Write your answer: … in this file:",
-         "fr": "1. Écris ta réponse : … dans ce fichier :"},
-    VARIOS: {"pt": "1. Escreve estes ficheiros. … nesta pasta:",
-             "en": "1. Write these files. … in this folder:",
-             "fr": "1. Écris ces fichiers. … dans ce dossier :"}}
-CORRIGE = {
-    UM: {"pt": " … Corrige neste ficheiro (tecla e), grava e carrega enter "
-               "outra vez:",
-         "en": " … Fix it in this file (e key), save and press enter again:",
-         "fr": " … Corrige ici (touche e), enregistre et appuie encore sur "
-               "entrée :"},
-    VARIOS: {"pt": " … Corrige estes ficheiros (tecla e), grava e carrega "
-                   "enter outra vez:",
-             "en": " … Fix these files (e key), save and press enter again:",
-             "fr": " … Corrige ces fichiers (touche e), enregistre et appuie "
-                   "encore sur entrée :"}}
+    UM: {"pt": "→ Escreve a resposta no ficheiro fizzbuzz.c e grava | enter "
+               "corrigir",
+         "en": "→ Write the answer in the file fizzbuzz.c and save it | enter "
+               "grade",
+         "fr": "→ Écris la réponse dans le fichier fizzbuzz.c et enregistre | "
+               "enter corriger"},
+    VARIOS: {"pt": "→ Escreve … | enter corrigir",
+             "en": "→ Write … | enter grade",
+             "fr": "→ Écris … | enter corriger"}}
+CORRIGE = {"pt": " | corrige, grava e carrega enter",
+           "en": " | fix it, save and press enter",
+           "fr": " | corrige, enregistre et appuie sur enter"}
 OUTRA_VEZ = {
     UM: {"pt": "Corrige fizzbuzz.c e corrige outra vez.",
          "en": "Fix fizzbuzz.c and grade it again.",
@@ -274,41 +270,44 @@ SEM_LUGAR = {
           "an attempt.",
     "fr": "Impossible de corriger : No space left on device. Cela ne compte "
           "pas comme tentative."}
-SALTA = {"pt": " Podes saltar este exercício: tecla s.",
-         "en": " You can skip this exercise: s key.",
-         "fr": " Tu peux passer cet exercice : touche s."}
-#: At the third failure, on the screen; and on the command.
-JA_PODES = {"pt": "Já podes ver a solução: h.",
-            "en": "You can see the solution now: h.",
-            "fr": "Tu peux maintenant voir la solution : h."}
+#: At the third failure, on the command.
 VE_A_SOLUCAO = {
     "pt": "Já podes ver a solução: ft42 shell ID, e a tecla h. ",
     "en": "You can see the solution now: ft42 shell ID, and the h key. ",
     "fr": "Tu peux maintenant voir la solution : ft42 shell ID, et la touche "
           "h. "}
-CERTO = {"pt": "✔ correcto — TITULO resolvido, CASOS casos. A seguir: VEM ",
-         "en": "✔ correct — TITULO solved, CASOS cases. Next: VEM ",
-         "fr": "✔ correct — TITULO résolu, CASOS cas. Ensuite : VEM "}
+CERTO = {"pt": "✔ Certo: NOME_CURTO | agora o VEM: grava e carrega enter",
+         "en": "✔ Correct: NOME_CURTO | now VEM: save and press enter",
+         "fr": "✔ Juste : NOME_CURTO | maintenant le VEM : enregistre et "
+               "appuie sur enter"}
+SEM_CC_NO_ECRA = {
+    "pt": "⚠ Não consegui corrigir: não conta como tentativa | enter tentar "
+          "outra vez",
+    "en": "⚠ I could not grade it: it does not count as an attempt | enter "
+          "try again",
+    "fr": "⚠ Je n'ai pas pu corriger : ça ne compte pas | enter réessayer"}
 
 
 def no_ecra(eid: str, estado: str, lang: str, exame: bool) -> str:
+    por_baixo = ""
     if estado in VEREDITO:
-        por_baixo = A_MESMA[eid][lang] if estado == "wrong again" else \
-            JA_PODES[lang] if estado == "deadline" and not exame else ""
-        cartao = VEREDITO[estado] + CORRIGE[eid][lang]
+        por_baixo = A_MESMA[eid][lang] if estado == "wrong again" else ""
+        faixa = VEREDITO[estado] + CORRIGE[lang]
     elif estado == "no compiler":
-        return SEM_COMPILADOR[lang].replace(" … ", " ") \
-            + ("" if exame else SALTA[lang])
+        return SEM_CC_NO_ECRA[lang]
     elif estado.startswith("right"):
         #: The next one, already open.
-        vem = "union" if exame else {UM: "ft_putstr", VARIOS: "fizzbuzz"}[eid]
-        return CERTO[lang].replace("VEM", vem) + ABRE[UM][lang]
+        nome = {UM: "fizzbuzz", VARIOS: "first_word"}[eid]
+        vem = "union" if exame else "020"
+        return CERTO[lang].replace("VEM", vem).replace(
+            "NOME_CURTO", nome if exame else f"020 {nome}")
     else:
         por_baixo = {"a folder": UMA_PASTA, "no room": SEM_LUGAR}.get(
             estado, NO_ECRA[eid].get(estado))[lang]
-        cartao = (SEM_PASTA[lang] if estado == "parent is a file" else "") \
-            + ABRE[eid][lang]
-    return f"{cartao} › {por_baixo}" if por_baixo else cartao
+        faixa = ABRE[eid][lang]
+        if estado == "parent is a file":
+            faixa = SEM_PASTA[lang] + "| " + faixa.split(" | ")[1]
+    return f"{faixa} › {por_baixo}" if por_baixo else faixa
 
 
 #: The command, state by state.
@@ -486,14 +485,12 @@ class Aluno:
 
 
 def do_ecra(vt) -> str:
-    """The card up to the path and, after `›`, what is said over the keys."""
+    """The band, with the first thing it offers; and the message under it."""
     linhas = vt.linhas()
-    topo = next(n for n, linha in enumerate(linhas) if linha.startswith("══"))
-    cartao = list(itertools.takewhile(
-        lambda linha: not linha.startswith("   ~"), linhas[topo + 1:]))
-    fundo = next(n for n, linha in enumerate(linhas) if linha.startswith("──"))
-    dito = [n for n, linha in enumerate(linhas) if linha.startswith(" › ")]
-    return "\n".join(cartao + (linhas[dito[0]:fundo] if dito else []))
+    dito = list(itertools.takewhile(bool, linhas[5:]))
+    return "\n".join([
+        linhas[2][3:], "|", linhas[3][3:].strip().split("     ")[0],
+        *(dito if dito[0].startswith((" › ", " ⚠ ")) else [])])
 
 
 def solucao(eid: str) -> str:
@@ -704,7 +701,7 @@ def test_sair_a_meio_e_voltar(tmp_path, monkeypatch, exame):
     assert tentativas(base) == errada + certa
     if exame:
         assert "union · nível 2/4" in saiu
-        assert "nível 2/4 do exame" in no_menu()[0]
+        assert "nível 2/4 · faltam" in no_menu()[0]
     else:
-        assert "2 tentativa(s) · resolvido" in no_menu()[0]
+        assert "✔ Já fizeste este exercício" in no_menu()[0]
     assert alvo.read_text() == certo and tentativas(base) == errada + certa

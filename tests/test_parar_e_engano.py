@@ -85,7 +85,8 @@ def test_o_ctrl_c_para_so_a_correcao(tmp_path, lang):
         s.envia(f"sleep {dorme}\r")
         assert espera_por(lambda: vivos(dorme))
         assert s.tecla("\x03"), "ft42 closed"
-        assert cartao(s.vt) == antes
+        #: The same, but for the message, which takes line 3.
+        assert cartao(s.vt)[3:] == antes[3:]
         assert PARADA[lang] in texto(s.vt)
         assert espera_por(lambda: not vivos(dorme), 3)
         assert tentativas(tmp_path) == []
@@ -202,7 +203,7 @@ def test_o_que_nao_e_resposta_nao_conta(tmp_path, lang):
             s.linha(escrito)
             assert NAO_E[lang].format(escrito).replace("`", "") \
                 in texto(s.vt), escrito
-            s.linha(pronto=lambda vt: vt.linha_do_cursor() == "  $")
+            s.linha()
             s.linha(escrito)
             assert NAO_E[lang].format(escrito).replace("`", "") \
                 in texto(s.vt), escrito

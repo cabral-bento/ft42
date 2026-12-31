@@ -62,10 +62,6 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     ),
     "tecla.biblioteca": ("biblioteca", "library", "bibliothèque"),
     "tecla.saltar": ("saltar", "skip", "passer"),
-    "tecla.declarar": ("já sei isto", "I know this", "je sais déjà"),
-    "tecla.marcar": (
-        "marcar como sabido", "mark as known", "marquer comme connu",
-    ),
     "tecla.ver_solucao": (
         "ver a solução", "see the solution", "voir la solution",
     ),
@@ -94,10 +90,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "tecla.pista": ("pista", "hint", "indice"),
     "tecla.ler_pagina": ("ler a página", "read the page", "lire la page"),
     # -- breadcrumbs (the trail in the header) -----------------------------
-    "crumb.inicio": ("menu", "menu", "menu"),
-    "crumb.definicoes": ("definições", "settings", "réglages"),
-    "crumb.pasta": ("pasta", "folder", "dossier"),
-    "crumb.lingua": ("língua", "language", "langue"),
+    "crumb.pasta": ("Pasta", "Folder", "Dossier"),
     "lingua.paginas": (
         "{feitas}/{total} páginas da biblioteca",
         "{feitas}/{total} library pages",
@@ -125,20 +118,12 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "Biblioteca em {nome}.", "Library in {nome}.",
         "Bibliothèque en {nome}.",
     ),
-    "crumb.aspecto": ("aspecto", "look", "apparence"),
-    "crumb.cores": ("cores", "colours", "couleurs"),
-    "crumb.logo": ("logótipo", "logo", "logo"),
-    "crumb.exames": ("exames", "exams", "examens"),
-    "crumb.exame": ("exame", "exam", "examen"),
-    "crumb.resultado": ("resultado", "result", "résultat"),
-    "crumb.lista": ("lista", "list", "liste"),
-    "crumb.progresso": ("progresso", "progress", "progression"),
-    "crumb.percurso": ("percurso", "path", "parcours"),
-    "crumb.projetos": ("projetos", "projects", "projets"),
-    "crumb.biblioteca": ("biblioteca", "library", "bibliothèque"),
-    "crumb.ajuda": ("ajuda", "help", "aide"),
-    "crumb.procurar": ("procurar", "search", "chercher"),
-    "crumb.ecra": ("ecrã", "screen", "écran"),
+    "crumb.exame": ("Exame", "Exam", "Examen"),
+    "crumb.resultado": ("Resultado", "Result", "Résultat"),
+    "crumb.lista": ("Lista", "List", "Liste"),
+    "crumb.ajuda": ("Ajuda", "Help", "Aide"),
+    "crumb.procurar": ("Procurar", "Search", "Chercher"),
+    "crumb.ecra": ("Ecrã", "Screen", "Écran"),
     # -- home --------------------------------------------------------------
     "menu.titulo": (
         "o que queres fazer", "what do you want to do", "que veux-tu faire",
@@ -153,7 +138,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "menu.projetos": ("Projetos", "Projects", "Projets"),
     "menu.progresso": ("Progresso", "Progress", "Progression"),
     "menu.definicoes": ("Definições", "Settings", "Réglages"),
-    "menu.aspecto": ("Aspecto", "Look", "Apparence"),
+    "menu.aspecto": ("Aspeto", "Look", "Apparence"),
     "menu.cores": ("Cores", "Colours", "Couleurs"),
     "menu.logo": ("Logótipo", "Logo", "Logo"),
     "menu.lingua": ("Língua", "Language", "Langue"),
@@ -174,7 +159,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "menu.detalhe.exame": (
         "rank 02 a 06, no teu editor",
         "ranks 02 to 06, in your editor",
-        "rangs 02 à 06, dans ton éditeur",
+        "ranks 02 à 06, dans ton éditeur",
     ),
     "menu.detalhe.python": (
         "a linguagem e a disciplina de testes",
@@ -197,20 +182,9 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "ce que tu as fait, et où tu trébuches le plus",
     ),
     "menu.detalhe.definicoes": (
-        "língua, aspecto, cores e pasta das respostas",
+        "língua, aspeto, cores e pasta das respostas",
         "language, look, colours and the folder of your answers",
         "langue, apparence, couleurs et dossier des réponses",
-    ),
-    "menu.ajuda": (
-        "Escreve o **número**. **Nada está trancado**: a ordem é uma sugestão.",
-        "Type the **number**. **Nothing is locked**: the order is a suggestion.",
-        "Écris le **numéro**. **Rien n'est verrouillé** : l'ordre est indicatif.",
-    ),
-    "menu.conceitos": (
-        "conceitos dominados", "concepts mastered", "concepts maîtrisés",
-    ),
-    "menu.resolvidos": (
-        "exercícios resolvidos", "exercises solved", "exercices résolus",
     ),
     "menu.por_construir": ("por construir", "not built yet", "à construire"),
     # -- themes ------------------------------------------------------------
@@ -226,9 +200,6 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "começo feito", "start done", "début fait",
     ),
     "tema.a_meio": ("a meio", "under way", "en cours"),
-    "tema.livre": (
-        "nada está trancado", "nothing is locked", "rien n'est verrouillé",
-    ),
     # -- ranks -------------------------------------------------------------
     "rank.antigo": (
         "C · currículo antigo", "C · old curriculum", "C · ancien cursus",
@@ -288,10 +259,6 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "Il y a un exercice, `mini_serv`, C · ancien cursus ; "
         "seul l'appel sans arguments est vérifié :",
     ),
-    "rank.qual": (
-        "que exame vais fazer?", "which exam are you taking?",
-        "quel examen vas-tu passer ?",
-    ),
     "rank.detalhe.c": (
         "em C · {feitos}/{total} feitos · só treino",
         "in C · {feitos}/{total} done · practice only",
@@ -303,9 +270,9 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "en C · {feitos}/{total} faits · entraînement et examen",
     ),
     "rank.detalhe.python": (
-        "em Python · {feitos}/{total} dos primeiros exercícios",
-        "in Python · {feitos}/{total} of the first exercises",
-        "en Python · {feitos}/{total} des premiers exercices",
+        "em Python · ainda sem exame · treinas a linguagem",
+        "in Python · no exam yet · you practise the language",
+        "en Python · pas encore d'examen · tu travailles le langage",
     ),
     "rank.detalhe.exame_python": (
         "em Python · {feitos}/{total} feitos · treino e exame",
@@ -440,11 +407,6 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "nivel.3": ("intermédio", "intermediate", "intermédiaire"),
     "nivel.4": ("avançado", "advanced", "avancé"),
     "nivel.5": ("perito", "expert", "expert"),
-    "estado.nivel": (
-        "nível {nivel} {rotulo} · {resolvidos}/{total} exercícios",
-        "level {nivel} {rotulo} · {resolvidos}/{total} exercises",
-        "niveau {nivel} {rotulo} · {resolvidos}/{total} exercices",
-    ),
     # -- messages ----------------------------------------------------------
     "msg.numero_fora": (
         "Esse número não está na lista.", "That number is not on the list.",
@@ -474,7 +436,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     ),
     # -- look --------------------------------------------------------------
     "aspecto.titulo": (
-        "escolhe o aspecto", "choose the look", "choisis l'apparence",
+        "Escolhe o aspeto", "Choose the look", "Choisis l'apparence",
     ),
     "aspecto.simples": (
         "sóbrio, funciona em qualquer terminal",
@@ -503,7 +465,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "police, on verrait des carrés vides.",
     ),
     "cores.titulo": (
-        "escolhe as cores", "choose the colours", "choisis les couleurs",
+        "Escolhe as cores", "Choose the colours", "Choisis les couleurs",
     ),
     "cores.nota": (
         "As setas mostram, **enter** grava, **{k_back}** deixa como estava.",
@@ -529,14 +491,14 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "enregistré, mais ne se voit pas.",
     ),
     "logo.titulo": (
-        "escolhe o logótipo", "choose the logo", "choisis le logo",
+        "Escolhe o logótipo", "Choose the logo", "Choisis le logo",
     ),
     "logo.nota": (
-        "Aparece no cabeçalho, quando cabe. As setas mostram, **enter** "
+        "Aparece no menu, quando cabe. As setas mostram, **enter** "
         "grava, **{k_back}** deixa como estava.",
-        "It goes in the header, when it fits. The arrows show it, **enter** "
+        "It goes in the menu, when it fits. The arrows show it, **enter** "
         "saves it, **{k_back}** leaves it as it was.",
-        "Il va dans l'en-tête, s'il y a la place. Les flèches montrent, "
+        "Il va dans le menu, s'il y a la place. Les flèches montrent, "
         "**entrée** enregistre, **{k_back}** sort sans rien changer.",
     ),
     # -- content still only in Portuguese ----------------------------------
@@ -548,11 +510,6 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "L'interface et la bibliothèque sont en français.",
     ),
     #: Without the keys: the bar just below shows the ones that do something.
-    "janela.indicador": (
-        "linhas {primeira}–{ultima} de {total}",
-        "lines {primeira}–{ultima} of {total}",
-        "lignes {primeira}–{ultima} sur {total}",
-    ),
     "erro.tecla": (
         "Não conheço '{nome}' aqui. **{k_help}** mostra as teclas deste ecrã.",
         "'{nome}' is not a key here. **{k_help}** shows this screen's keys.",

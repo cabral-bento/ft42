@@ -77,6 +77,16 @@ def abre_ctx(casa, monkeypatch):
         yield abre
 
 
+#: From the last one in C, the next is the track that teaches Python: the exams
+#: in Python are a chain of their own.
+SEGUIDOS = (*TRILHOS, "exame-py/03")
+
+
+def seguidos(ctx, trilho: str) -> list:
+    return [e for e in ctx.track(trilho)
+            if trilho != "exame" or e.id.startswith("exame/")]
+
+
 def ficheiro(e) -> str:
     """The answer's file; empty in the exercises that ask for a command."""
     return getattr(e, "filename", "")
@@ -95,9 +105,9 @@ def escreve(ctx, e, texto: str) -> None:
 
 
 def linha_do_caminho(vt, e) -> int:
-    """The line that has the path, whole and alone: a double click takes it."""
+    """The line that has the path, whole: a double click takes it."""
     onde = [n for n, linha in enumerate(vt.linhas(), 1)
-            if linha.strip() == caminho(e)]
+            if linha.split()[-1:] == [caminho(e)]]
     assert len(onde) == 1, f"{e.id}: o caminho não se vê\n" + "\n".join(
         vt.linhas())
     return onde[0]
@@ -111,31 +121,30 @@ def confere_ao_abrir(vt, e, depois_de=None) -> None:
     """In sight, with nothing pressed: where, in what, and what to press."""
     linhas = vt.linhas()
     assert vt.rolou == 0 and linhas[vt.y] == PROMPT, e.id
-    topo = 4
+    assert linhas[2].startswith(" ┃ " + ("→" if depois_de is None else "✔")), \
+        f"{e.id}: {linhas[2]}"
     if depois_de is not None:
-        assert linhas[topo].startswith(" ✔ "), f"{e.id}: {linhas[topo]}"
-        assert depois_de.title[:40] in linhas[topo], e.id
-        topo += 1
-    if not ficheiro(e):
-        assert diz_enter(linhas[topo]), e.id
-        return
-    n = linha_do_caminho(vt, e)
-    assert n <= topo + 4, f"{e.id}: o cartão cresceu"
-    antes = " ".join(linhas[topo:n - 1])
-    assert "terminal" in antes and re.search("edit|édit", antes), e.id
-    assert diz_enter(linhas[n]), f"{e.id}: {linhas[n]}"
+        assert depois_de.title[:40] in linhas[2], e.id
+    assert diz_enter(linhas[3]), f"{e.id}: {linhas[3]}"
+    if ficheiro(e):
+        #: Under the message, when there is one too long for the band.
+        aviso = vt.linhas()[5].startswith((" ›", " ⚠"))
+        assert linha_do_caminho(vt, e) <= (12 if aviso else 8), \
+            f"{e.id}: o cartão cresceu"
 
 
 def confere_a_falha(vt, e) -> None:
     linhas = vt.linhas()
     assert vt.rolou == 0 and linhas[vt.y] == PROMPT, e.id
-    assert linhas[4].startswith(" ✘ caso 1"), f"{e.id}: {linhas[4]}"
-    cartao = linhas[4:11]
+    #: A title longer than the band goes whole to the start of the body.
+    assert linhas[2].startswith(" ┃ ✘ ") and linhas[5].startswith(
+        " ✘ caso 1"), f"{e.id}: {linhas[2:6]}"
+    assert diz_enter(linhas[3]), e.id
+    cartao = linhas[5:14]
     for sinal in ("QUIS", "VEIO"):
         assert any(sinal in linha for linha in cartao), f"{e.id}: {cartao}"
-    assert any(diz_enter(linha) for linha in cartao), e.id
     if ficheiro(e):
-        assert linha_do_caminho(vt, e) <= 11, f"{e.id}: o cartão cresceu"
+        assert linha_do_caminho(vt, e) <= 14, f"{e.id}: o cartão cresceu"
 
 
 # ===========================================================================
@@ -166,13 +175,13 @@ def test_depois_de_falhar_ve_se_o_erro(abre_ctx, lang, trilho):
         confere_a_falha(vt, e)
 
 
-@pytest.mark.parametrize("trilho", TRILHOS)
+@pytest.mark.parametrize("trilho", SEGUIDOS)
 @pytest.mark.parametrize("lang", LINGUAS)
 def test_depois_de_passar_veem_se_o_visto_e_o_caminho(
         abre_ctx, monkeypatch, lang, trilho):
     """A whole track, one after the other, with nothing but the answers."""
     ctx = abre_ctx(lang)
-    todos = ctx.track(trilho)
+    todos = seguidos(ctx, trilho)
     for e in todos:
         if ficheiro(e):
             escreve(ctx, e, CERTO)
@@ -204,8 +213,8 @@ with app.Context(lang="pt") as ctx:
 @pytest.mark.parametrize("trilho", ["make", "exame", "python"])
 def test_os_625_num_terminal(casa, trilho):
     with app.Context(casa / "fora.db", lang="pt") as ctx:
-        por_abrir = {e.title: e for e in ctx.track(trilho)}
-        ordem = ctx.track(trilho)
+        por_abrir = {e.title: e for e in seguidos(ctx, trilho)}
+        ordem = seguidos(ctx, trilho)
     pasta = casa / "ft42-rendu"
     env = {k: v for k, v in os.environ.items() if k not in ("COLUMNS", "LINES")}
     #: It imports this file, and so pytest, which may be installed in the real
@@ -257,7 +266,7 @@ def test_gravar_no_caminho_mostrado_funciona(abre_ctx, casa, tmp_path_factory,
     assert len(exs) == 651
     for e in exs if onde == "ft42-rendu" else exs[::25]:
         vt, = desenha(ctx, exercicio.abre(ctx, e), cols=200)
-        mostrado, = [linha.strip() for linha in vt.linhas()
+        mostrado, = [linha.split(maxsplit=1)[1] for linha in vt.linhas()
                      if linha.rstrip("'").endswith("/" + e.filename)]
         comandos.append(f"printf %s {shlex.quote(e.id)} > {mostrado}")
         alvos.append((respostas.resposta(ctx.pasta, e), e.id))
@@ -297,6 +306,7 @@ def test_num_terminal_estreito_o_caminho_dobra_nas_barras(abre_ctx, cols):
     vt, = desenha(ctx, exercicio.abre(ctx, e), cols=cols, rows=30)
     partes, dentro = [], False
     for linha in vt.linhas():
+        linha = linha.removeprefix(" Ficheiro  ")
         dentro = dentro or linha.strip().startswith("~/ft42-rendu/")
         if dentro and linha.strip():
             partes.append(linha.strip())
@@ -332,7 +342,7 @@ def test_a_solucao_pedida_ve_se(abre_ctx):
     vistos = desenha(ctx, exercicio.abre(ctx, e), [
         "", lambda: escreve(ctx, e, ERRADO + "2"),
         "", lambda: escreve(ctx, e, ERRADO + "3"), "", "n", "h", "y"])
-    assert vistos[3].onde("ver a solução: h"), "não diz que já a podes ver"
+    assert vistos[3].onde("h  ver a solução"), "não diz que já a podes ver"
     assert vistos[5].onde("y ver a solução")
     primeira = next(l for l in e.solution.splitlines() if l.strip())
     assert not any(vt.onde(primeira.strip()) for vt in vistos[:6])
@@ -350,7 +360,7 @@ def test_a_explicacao_do_que_passou_le_se_inteira(abre_ctx):
     canvas.text(e.explanation.strip(), indent="  ")
     for linha in canvas.lines:
         assert linha.rstrip() in lido, linha
-    assert vistos[0].linhas()[4].startswith(" ✔ ")
+    assert vistos[0].linhas()[2].startswith(" ┃ ✔ ")
 
 
 def test_tres_enters_seguidos_sao_uma_tentativa(casa):
@@ -392,8 +402,9 @@ def test_num_ficheiro_as_teclas_sao_teclas(abre_ctx):
     vistos = desenha(ctx, exercicio.abre(ctx, e), [
         terminal.BAIXO, terminal.CIMA, "/pipe", "b", "?", "b",
         "char *ft_strcpy(char *a, char *b)", "42"])
-    assert vistos[1].onde("linhas 4–") and vistos[2].onde("linhas 1–")
-    assert vistos[3].onde("procura: pipe")
+    assert vistos[1].onde("p texto acima") \
+        and not vistos[2].onde("p texto acima")
+    assert vistos[3].onde("Procura: pipe")
     assert vistos[5].onde("Teclas válidas em")
     for vt in vistos[7:]:
         assert vt.onde("não se escreve aqui") and linha_do_caminho(vt, e)
@@ -521,7 +532,7 @@ def test_o_que_o_programa_escreve_nao_mexe_no_ecra(abre_ctx, monkeypatch):
     e = ctx.by_id[C]
     escreve(ctx, e, ERRADO)
     vt = desenha(ctx, exercicio.abre(ctx, e), [""])[1]
-    assert vt.linhas()[4].startswith(" ✘ caso 1") and linha_do_caminho(vt, e)
+    assert vt.linhas()[2].startswith(" ┃ ✘ caso 1") and linha_do_caminho(vt, e)
 
 
 @pytest.mark.parametrize("fault", [f for f in Fault if not f.blames_student])
@@ -534,6 +545,6 @@ def test_uma_falha_que_nao_e_da_pessoa_nao_manda_corrigir(
     e = ctx.by_id[C]
     escreve(ctx, e, ERRADO)
     vt = desenha(ctx, exercicio.abre(ctx, e), [""])[1]
-    assert vt.linhas()[4].startswith(" ⚠ ") and not vt.onde("✘")
+    assert vt.linhas()[2].startswith(" ┃ ⚠ ") and not vt.onde("✘")
     assert vt.onde(fault.rotulo) and not vt.onde("Corrige")
     assert linha_do_caminho(vt, e)

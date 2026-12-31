@@ -14,8 +14,9 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from typing import Any, Callable, Protocol
 
+from ..core.idioma import L
 from . import keys
-from .screen import Canvas
+from .screen import Canvas, Faixa
 
 
 class Outcome(Enum):
@@ -92,11 +93,35 @@ def pergunta(message: str, rotulo: str,
     return Step(Outcome.STAY, message=message, pergunta=Pergunta(rotulo, sim))
 
 
+def faz(act: keys.Act, que: str) -> str:
+    """A key and what it does, for the second line of the band."""
+    return f"**{keys.LETRAS[act] or 'enter'}**  {que}"
+
+
+def escolhe_o_numero() -> str:
+    return L("escreve o número e carrega **enter**",
+             "type the number and press **enter**",
+             "écris le numéro et appuie sur **enter**")
+
+
 class Screen(Protocol):
     """A screen's contract. They all have the same signature, on purpose."""
 
     crumb: str
     """This screen's name in the breadcrumbs."""
+
+    def faixa(self, ctx) -> Faixa:
+        """What lines 3 and 4 say. Asked before `extra_keys`, at every draw."""
+        ...
+
+    def conta(self, ctx) -> str:
+        """The count on the right of line 1."""
+        ...
+
+    def caminho(self, ctx, antes: "list[Screen]") -> list[str]:
+        """The names of the path; `antes` are the screens between the first
+        one and this."""
+        ...
 
     def extra_keys(self) -> tuple[keys.Key, ...]:
         """Keys specific to this screen, beyond the global ones."""
@@ -142,6 +167,36 @@ class Base:
     crumb = "crumb.ecra"
     enter = "tecla.abrir"
     """What enter does to the item the arrows are on."""
+    logo = False
+    """Whether the logo is drawn beside the band."""
+
+    def faixa(self, ctx) -> Faixa:
+        return Faixa(L("Escolhe da lista", "Choose from the list",
+                       "Choisis dans la liste"), (escolhe_o_numero(),))
+
+    def conta(self, ctx) -> str:
+        n = ctx.solved
+        s = "s" * (n != 1)
+        return L(f"{n} feito{s}", f"{n} done", f"{n} fait{s}")
+
+    def caminho(self, ctx, antes: "list[Screen]") -> list[str]:
+        return [ctx.etiqueta(ecra.crumb) for ecra in (*antes, self)]
+
+    def o_enter(self, ctx) -> str:
+        """What enter does here, in the same words as the key bar."""
+        return next((faz(k.act, ctx.etiqueta(k.label))
+                     for k in self.extra_keys() if k.act is keys.Act.DEFAULT),
+                    "")
+
+    def a_seguir(self, ctx, exercise, nome: str = "") -> Faixa:
+        """What enter opens, on the screens where it goes on with something."""
+        if exercise is None:
+            return Faixa(L("Já fizeste tudo o que há aqui",
+                           "You have done everything there is here",
+                           "Tu as déjà fait tout ce qu'il y a ici"),
+                         (escolhe_o_numero(),), "certo")
+        return Faixa(L("A seguir: ", "Next: ", "Ensuite : ")
+                     + (nome or exercise.title), (self.o_enter(ctx),))
 
     def extra_keys(self) -> tuple[keys.Key, ...]:
         return ()
@@ -186,8 +241,8 @@ class Stack:
         return len(self._stack)
 
     @property
-    def crumbs(self) -> list[str]:
-        return [screen.crumb for screen in self._stack]
+    def ecras(self) -> list[Screen]:
+        return list(self._stack)
 
     def push(self, screen: Screen) -> None:
         self._stack.append(screen)

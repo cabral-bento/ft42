@@ -21,8 +21,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ft42 import app  # noqa: E402
 from ft42.core import idioma  # noqa: E402
 from ft42.ui import caminho, definicoes, exercicio, screens, tema, terminal  # noqa: E402
-from ft42.ui.screen import Canvas, Palette, display_width  # noqa: E402
-from terminal24 import desenha, ft42  # noqa: E402
+from ft42.ui.screen import (  # noqa: E402
+    Canvas, Faixa, Palette, display_width)
+from terminal24 import desenha, ft42, quadro  # noqa: E402
 
 LINGUAS = ("pt", "en", "fr")
 PINTADOS = [n for n, c in tema.CORES.items() if c.fundo]
@@ -109,10 +110,8 @@ def test_sem_fundo_proprio_nenhuma_palavra_leva_cor(ctx, monkeypatch, nome,
     for ecra in (screens.Home(), screens.Track(), caminho.Percurso(),
                  screens.ProgressScreen(), definicoes.EsquemaDeCores(),
                  exercicio.abre(ctx, ctx.by_id["make/010"])):
-        canvas = ctx.canvas()
-        canvas.header(ctx.status(), ["menu", "x"])
         ecra.entra(ctx)
-        ecra.draw(ctx, canvas)
+        canvas = quadro(ctx, ecra)
         canvas.keybar([("/", "procurar"), ("?", "ajuda")])
         for cor, dito in re.findall(r"\x1b\[(3\d|9\d)m([^\x1b]*)",
                                     canvas.render()):
@@ -226,12 +225,15 @@ def test_o_menu_cabe_com_cada_logotipo(ctx, monkeypatch, lang):
                 monkeypatch.setattr(ctx, "para_continuar", lambda *_: alvo)
                 linhas = desenha(ctx, screens.Home())[0].linhas()
                 texto = "\n".join(linhas)
-                usa = "segment" if desenho == "ascii" else logo
-                for parte in tema.LOGOS[usa]:
-                    assert parte.rstrip() in texto, (logo, desenho)
+                usa = tema.LOGOS["segment" if desenho == "ascii" else logo]
+                #: All of it, or none where it would cut the name.
+                cabe = len(linhas[2]) + 2 + len(usa[0]) <= ctx.canvas().width
+                partes = [p.rstrip() in texto for p in usa]
+                assert alvo.title in texto, (logo, desenho)
+                assert all(partes) or not cabe, (logo, desenho)
                 assert "10  " + ctx.t("menu.definicoes") in texto
-                assert ctx.t("menu.resolvidos") in texto, (logo, alvo.id)
-                assert ctx.t("tecla.mais_texto") not in texto
+                assert linhas[0].startswith(" ft42 "), (logo, alvo.id)
+                assert "n " + ctx.t("tecla.mais_texto") not in texto
 
 
 @pytest.mark.parametrize("cols", (40, 60, 80, 120))
@@ -239,12 +241,13 @@ def test_o_cabecalho_nao_transborda_nem_corta_por_causa_do_logotipo(ctx, cols):
     ctx.width = min(cols, 78)
     for logo in tema.LOGOS:
         ctx.escolhe("logo", logo)
-        for trilho in (["menu"], ["menu", "definições", "x" * 50]):
+        for trilho in ([], ["Definições", "x" * 50]):
             com, sem = ctx.canvas(), ctx.canvas()
-            sem.tema = tema.SIMPLES
             for c in (com, sem):
-                c.header("nível 0 começar do zero · 0/856 exercícios", trilho)
-                c.keybar([("q", "sair")], "linhas 1–14 de 21")
+                c.header(trilho, ("0/856 feitos",))
+                c.faixa(Faixa("A seguir: " + "x" * 9 * len(trilho)),
+                        logo=ctx.tema.logo if c is com else ())
+                c.keybar([("q", "sair")], "mais 21 linhas: n")
             assert len(com.lines) == len(sem.lines)
             assert max(map(display_width, com.lines)) <= ctx.width
             assert ("…" in com.render()) == ("…" in sem.render())

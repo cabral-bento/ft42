@@ -7,6 +7,7 @@ die or leave the terminal in a mess, and none waits for anybody.
 
 from __future__ import annotations
 
+import itertools
 import os
 import re
 import shlex
@@ -21,7 +22,7 @@ from ft42.ui import exercicio, terminal
 from terminal24 import PROMPT, RAIZ, Sessao, desenha, ft42
 from test_cartao import (  # noqa: F401  the first two are fixtures
     abre_ctx, casa, ERRADO, LINGUAS, confere_a_falha, confere_ao_abrir,
-    escreve, ficheiro)
+    escreve, ficheiro, linha_do_caminho)
 
 C = "exame/020-ft_strlen"
 ALVO = "ft42-rendu/rendu/ft_strlen/ft_strlen.c"
@@ -49,7 +50,9 @@ def no_fundo(vt) -> str:
     linhas = vt.linhas()
     de = max((n for n, l in enumerate(linhas) if l.startswith(" ›")),
              default=len(linhas))
-    return " ".join(" ".join(linhas[de:]).split("──")[0].split())
+    if de == len(linhas) and linhas[2].startswith(" ┃ › "):
+        return linhas[2][3:]  # it fits the band
+    return " ".join(" ".join(itertools.takewhile(bool, linhas[de:])).split())
 
 
 # ===========================================================================
@@ -121,10 +124,10 @@ def test_e_abre_o_ficheiro_certo_e_volta(casa, eid, alvo):
         assert diz.read_text().splitlines() == [
             f"1:{casa / alvo}", str((casa / alvo).parent), "tty", "icanon",
             ""]
-        assert s.vt.onde(e.title) and s.vt.onde("0 tentativa(s)")
-        assert s.vt.onde(f"~/{alvo}") and not no_fundo(s.vt)
+        assert s.vt.onde(e.title) and s.vt.onde(f"~/{alvo}")
+        assert not no_fundo(s.vt) and "✘" not in s.vt.linhas()[2]
         s.linha("", limite=60)
-        assert s.vt.onde(f"✔ correcto — {e.title}")
+        assert s.vt.onde(f"✔ Certo: {exercicio.nome_curto(e)}")
         s.linha("q")
         assert s.fecha() == 0
 
@@ -143,7 +146,7 @@ def test_o_erro_sai_do_cartao_quando_o_ficheiro_muda(abre_ctx, casa,
         assert falhou.onde("✘ caso 1")
         assert bool(voltou.onde("✘ caso 1")) == fica, linha
         if not fica:
-            assert voltou.onde("1. Escreve a resposta")
+            assert voltou.onde("→ Escreve a resposta") == 3
 
 
 def test_sem_editor_diz_o_que_fazer(abre_ctx, monkeypatch, tmp_path):
@@ -153,8 +156,9 @@ def test_sem_editor_diz_o_que_fazer(abre_ctx, monkeypatch, tmp_path):
     for lang in LINGUAS:
         ctx = abre_ctx(lang)
         aberto, depois = desenha(ctx, exercicio.abre(ctx, ctx.by_id[C]), ["e"])
+        confere_ao_abrir(aberto, ctx.by_id[C])
         for vt in (aberto, depois):
-            confere_ao_abrir(vt, ctx.by_id[C])
+            assert linha_do_caminho(vt, ctx.by_id[C]) <= 12
             assert not re.search(r"\b(tecla e|e key|touche e)\b",
                                  " ".join(vt.linhas()))
         assert not no_fundo(aberto)
@@ -297,7 +301,7 @@ def test_o_que_se_escreve_a_mais_nao_corrige(casa):
         s.linha("e", pronto=lambda vt: vt.onde("pronto"))
         s.envia("\r\r\r")
         s.le()
-        assert s.vt.onde("0 tentativa(s)") and s.vt.onde("1. Escreve")
+        assert s.vt.onde("→ Escreve a resposta") == 3
         s.linha("q")
 
 
@@ -333,11 +337,9 @@ def test_com_o_nome_mais_comprido_o_cartao_cabe(abre_ctx, casa, monkeypatch,
         aberto, falhou = desenha(ctx, exercicio.abre(ctx, e), [""])
         confere_ao_abrir(aberto, e)
         confere_a_falha(falhou, e)
-        antes = " ".join(aberto.linhas()[4:6])
-        assert re.search(r"(tecla|touche|the) \*{0,2}e\b", antes), antes
-        assert antes.index("o-meu-editor") < antes.index("terminal"), antes
-        assert re.search(r"\((tecla e|e key|touche e)\)",
-                         " ".join(falhou.linhas()))
+        for vt in (aberto, falhou):
+            assert re.search(r"  e .*o-meu-editor", " ".join(
+                vt.linhas()[20:22])), vt.linhas()
 
 
 @pytest.mark.parametrize("cols", [40, 60, 120])

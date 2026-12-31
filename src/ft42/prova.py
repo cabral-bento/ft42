@@ -311,16 +311,37 @@ def quanto_falta(prova: Prova) -> str:
              f"niveau {onde} · reste {falta}")
 
 
-def estado(prova: Prova, largura: int) -> str:
-    """The exam on one line: as much as fits, and always the level, the time
-    left and the hour it ends, because the time left on a screen goes stale."""
-    onde, falta, meio = *_onde_e_falta(prova), quanto_falta(prova)
-    rank = L(f"exame do rank {prova.rank}", f"rank {prova.rank} exam",
-             f"examen du rank {prova.rank}")
-    fim = L("acaba às ", "ends at ", "fin à ") + hora(prova.fim)
-    formas = [f"⏱ {rank} · {meio} · {fim}", f"⏱ {meio} · {fim}",
-              f"⏱ {onde} · {falta} · {fim}"]
-    return next((f for f in formas if len(f) <= largura), formas[-1])
+def nome_do_exame(rank: str) -> str:
+    return L(f"Exame do rank {rank}", f"Rank {rank} exam",
+             f"Examen du rank {rank}")
+
+
+def relogio(prova: Prova) -> tuple[str, ...]:
+    """The exam on one line, from the longest form to the shortest: first the
+    words go, and never one of the three things. The hour it ends is one of
+    them: the time left on a screen goes stale."""
+    meio, fim = quanto_falta(prova), hora(prova.fim)
+    nivel, falta = f"{prova.nivel + 1}/{prova.total}", tempo(prova.restam)
+    ate = L("até ", "until ", "fin ") + fim
+    return (f"{nome_do_exame(prova.rank)} · {meio} · {ate}", f"{meio} · {ate}",
+            f"{nivel} · {meio.partition(' · ')[2]} · {ate}",
+            f"{nivel} · {falta} · {fim}")
+
+
+def resultado(prova: Prova) -> tuple[str, str]:
+    """How the exam ended: the kind of band, and the words."""
+    if prova.retirado:
+        return "avisa", L("O exame não pode continuar, e a culpa não é tua",
+                          "The exam cannot go on, and it is not your fault",
+                          "L'examen ne peut pas continuer, et ce n'est pas ta "
+                          "faute")
+    if prova.completo:
+        return "certo", L("Exame completo", "Exam complete", "Examen terminé")
+    if prova.expirou:
+        return "errado", L("O tempo acabou", "Time is up",
+                           "Le temps est écoulé")
+    return "informa", L("Terminaste o exame", "You ended the exam",
+                        "Tu as mis fin à l'examen")
 
 
 def _titulo(ctx, eid: str) -> str:
@@ -328,30 +349,16 @@ def _titulo(ctx, eid: str) -> str:
 
 
 def escreve_o_resultado(ctx, canvas, prova: Prova) -> None:
-    """How the exam went. No mark: nobody outside 42 knows how it is counted."""
-    cor, feitos = ctx.palette, f"{prova.nivel}/{prova.total}"
+    """How far the exam went. No mark: nobody outside 42 knows how it is
+    counted."""
+    feitos = f"{prova.nivel}/{prova.total}"
     if prova.retirado:
         n = prova.nivel + 1
-        canvas.raw(" " + cor.amber(cor.bold(L(
-            "O exame não pode continuar, e a culpa não é tua.",
-            "The exam cannot go on, and it is not your fault.",
-            "L'examen ne peut pas continuer, et ce n'est pas ta faute."))))
         canvas.text(L(
             f"O ft42 mudou, e já não tem exercícios do nível {n}.",
             f"ft42 changed, and has no level {n} exercises any more.",
             f"ft42 a changé, et n'a plus d'exercices de niveau {n}."),
             indent="  ")
-    elif prova.completo:
-        canvas.raw(" " + cor.green(cor.bold(L(
-            "✔ Exame completo.", "✔ Exam complete.", "✔ Examen terminé."))))
-    elif prova.expirou:
-        canvas.raw(" " + cor.red(cor.bold(L(
-            "⏱ O tempo acabou.", "⏱ Time is up.",
-            "⏱ Le temps est écoulé."))))
-    else:
-        canvas.raw(" " + cor.bold(L(
-            "Terminaste o exame.", "You ended the exam.",
-            "Tu as mis fin à l'examen.")))
     demorou = tempo((prova.acabou or prova.fim) - prova.inicio)
     canvas.text(L(f"Níveis passados: {feitos}, em {demorou}.",
                   f"Levels passed: {feitos}, in {demorou}.",

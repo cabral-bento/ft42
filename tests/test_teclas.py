@@ -24,6 +24,7 @@ from ft42.prova import Prova
 from ft42.ui import biblioteca, caminho, exercicio, nav, screens
 from ft42.ui.keys import LETRAS, Act
 from ft42.ui.screen import Canvas, Palette
+from terminal24 import caminho as caminho_de
 from terminal24 import desenha, ft42
 
 FONTE = Path(app.__file__).resolve().parent
@@ -87,7 +88,6 @@ def treino(ctx) -> dict:
         "command": (screens.Track("shell"), ["1"]),
         "file": (screens.Track("make", "make"), ["1"]),
         "above the level": (screens.Home(), [f"/{ACIMA}", "1"]),
-        "do you know it?": (screens.Home(), [f"/{ACIMA}", "1", "k"]),
         "do you want the solution?": (screens.Track("make", "make"),
                                       ["1", "h"]),
         "the solution": (screens.Track("make", "make"), ["1", "h", "y"]),
@@ -219,7 +219,9 @@ def test_a_barra_as_frases_e_as_teclas_dizem_o_mesmo(abre, lang, quando):
         for letra, tela in zip(restam, ve(
                 ctx_de(ctx), copia(baixo),
                 [*teclas, *restam])[1][len(teclas) + 1:]):
-            assert tela.linhas()[1] == antes[1], (nome, letra)
+            #: The path: the count beside it is a clock once an exam ends.
+            assert caminho_de(tela) == re.split(r"\s{2,}", antes[0].strip())[0], \
+                (nome, letra)
             assert nao_e_daqui(ctx, letra, tela) \
                 or diz_porque(ctx, letra, tela), (nome, letra)
 
@@ -266,7 +268,7 @@ def test_a_tabela():
     assert {a.value: k for a, k in LETRAS.items()} == {
         "default": "", "back": "b", "home": "m", "next_page": "n",
         "prev_page": "p", "hint": "h", "skip": "s", "library": "l",
-        "edit": "e", "declare": "k", "filter": "f", "test": "t",
+        "edit": "e", "filter": "f", "test": "t",
         "search": "/", "help": "?", "quit": "q", "finish": "finish",
         "confirm": "y"}
     assert set(LETRAS) == set(Act)
@@ -348,8 +350,7 @@ def test_uma_tecla_antiga_diz_a_nova(abre, lang):
             (screens.Home(), ["2"], "v", "b"),
             (screens.Home(), ["2"], "i", "m"),
             (screens.Home(), ["2", "f"], "a", "p"),
-            (screens.Track("shell"), ["1"], "p", "h"),
-            (screens.Home(), [f"/{ACIMA}", "1"], "j", "k")):
+            (screens.Track("shell"), ["1"], "p", "h")):
         tela = ve(ctx, baixo, [*teclas, antiga])[1][-1]
         fundo = lido(tela)
         assert re.search(rf" {nova}( \(|\.)", fundo), (antiga, fundo[-300:])
@@ -374,7 +375,7 @@ def test_saltar_diz_que_a_resposta_ficou_e_como_voltar(abre):
         assert "Para voltares a ele: /, enter, e o nome." in fundo
     *_, volta = desenha(ctx, exercicio.abre(ctx, e),
                         ["s", f"/{e.title}", "1"])
-    assert e.title in volta.linhas()[1]
+    assert e.title in caminho_de(volta)
     assert alvo.read_text() == "ola:\n\techo ola\n"
 
 
@@ -383,7 +384,7 @@ def test_saltar_no_shell_nao_faz_do_caminho_de_volta_uma_resposta(abre):
     ctx = abre()
     e = ctx.by_id["shell/001"]
     *_, volta = desenha(ctx, exercicio.abre(ctx, e), ["s", "/", e.title, "1"])
-    assert e.title in volta.linhas()[1]
+    assert e.title in caminho_de(volta)
     assert ctx.progress.last_attempt() is None
 
 
@@ -400,39 +401,6 @@ def test_a_solucao_pergunta_e_enter_sozinho_so_fecha(abre, lang):
     assert not any(t.onde("echo ola > ola.txt") and t.onde("→")
                    for t in (fechada, tarde))
     assert ctx.progress.stats(e.id).attempts == 3
-
-
-# ---------------------------------------------------------------------------
-#  «I know this»
-# ---------------------------------------------------------------------------
-
-
-@COMO
-def test_ja_sei_isto_diz_o_que_marca_e_pergunta(abre, lang, capsys):
-    ctx = abre(lang)
-    e = ctx.by_id[ACIMA]
-    falta = ctx.learner.study_path(e.id)
-    _, pergunta, nao = desenha(ctx, exercicio.abre(ctx, e), ["k", "x"])
-    fundo = lido(pergunta)
-    assert all(c.name in fundo for c in falta[:8]) and pergunta.rolou == 0
-    assert pergunta.onde(f"y {ctx.t('tecla.marcar')}")
-    assert not nao.onde(f"y {ctx.t('tecla.marcar')}")
-    desenha(ctx, exercicio.abre(ctx, e), ["k", "x", "y"])
-    assert not ctx.progress.declarations()
-    *_, sim, outra = desenha(ctx, exercicio.abre(ctx, e), ["k", "y", "k"])
-    assert ctx.progress.declarations() == {c.id for c in falta}
-    #: With their names, or the command undoes nothing.
-    comando = "ft42 declare --forget " + " ".join(c.id for c in falta)
-    assert comando in lido(sim)
-    nomes = comando.split()[3:]
-    assert main(["declare", *nomes]) == 0
-    capsys.readouterr()
-    assert main(comando.split()[1:]) == 0
-    assert re.search(rf"\b{len(nomes)}\b.*\b{len(nomes)}\b",
-                     capsys.readouterr().out)
-    assert not sim.onde(f"k {ctx.t('tecla.declarar')}")
-    assert outra.onde({"pt": "Já não falta nada", "en": "Nothing is missing",
-                       "fr": "Il ne manque plus rien"}[lang])
 
 
 # ---------------------------------------------------------------------------
@@ -468,7 +436,7 @@ def test_no_exame_nada_abre_a_biblioteca(abre, lang, monkeypatch, capsys):
     for nome, (baixo, teclas) in caminhos.items():
         antes, tela = ve(ctx, copia(baixo), teclas)[1][-2:]
         assert tela.onde(frase) and not abertos, nome
-        assert tela.linhas()[1] == antes.linhas()[1], nome
+        assert tela.linhas()[0] == antes.linhas()[0], nome
     dentro = ve(ctx, None, ["", "l"])[1][-1]
     assert dentro.onde(frase) and not abertos
     monkeypatch.setattr("builtins.input", lambda *_: "q")
@@ -504,7 +472,7 @@ def test_acabar_o_exame_num_terminal_a_serio(tmp_path, lang):
         rotulo = idioma.t("tecla.terminar", lang)
         assert s.vt.onde(f"y {rotulo}") and s.vt.onde(f"finish {rotulo}")
         s.linha("y")
-        assert s.vt.linhas()[1].endswith(idioma.t("crumb.resultado", lang))
+        assert caminho_de(s.vt).endswith(idioma.t("crumb.resultado", lang))
         s.linha("q")
         assert s.fecha() == 0
     assert '"acabou": 0' not in ficheiro.read_text()
@@ -523,8 +491,7 @@ def test_uma_pagina_escolhida_na_pesquisa_abre(abre, lang):
     n, pagina = next((n, h) for n, h in enumerate(ctx.index.query("pipe"), 1)
                      if h.kind == "page" and n <= 12)
     tela = desenha(ctx, screens.Home(), ["/pipe", str(n)])[-1]
-    assert tela.linhas()[1].endswith(f"› {pagina.title}"), tela.linhas()
-    assert tela.linhas()[4] == f" {pagina.title}"
+    assert caminho_de(tela).endswith(f"› {pagina.title}"), tela.linhas()
     assert idioma.L("conceito: ", "concept: ", "concept : ") \
         + pagina.detail in lido(tela)
 

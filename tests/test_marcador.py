@@ -504,7 +504,7 @@ def test_disco_cheio_nao_fecha_a_aplicacao(ctx, pasta, monkeypatch, capsys):
         base.rollback()
     vistos = desenha(ctx, exercicio.Exercise(a), ["", "n"])
     assert not ctx.progress.stats(a.id).solved, "a base não estava cheia"
-    assert vistos[1].onde("✔ correct") and vistos[1].onde("not recorded")
+    assert vistos[1].onde("✔ Correct: ") and vistos[1].onde("not recorded")
     vistos = desenha(ctx, exercicio.Exercise(b), ["", "h", "n"])
     assert len(vistos) == 4 and vistos[1].onde("not recorded")
 
@@ -533,7 +533,8 @@ def test_a_terceira_pista_ve_se(ctx, pasta, capsys, pista):
             == [n == i for i in range(3)]
         _, vt, mais = desenha(ctx, exercicio.Exercise(e), ["h", "y"])
         fundo = " ".join(" ".join(vt.linhas()).replace("`", "").split())
-        assert ditas[n].replace("`", "") in fundo and vt.rolou == 0
+        assert ditas[n].replace("`", "").removeprefix("hint: ") in fundo
+        assert vt.onde(" HINT") and vt.rolou == 0
         assert not vt.onde("SOLUTION")
         assert bool(mais.onde("SOLUTION")) == (n == 2)
 
@@ -545,7 +546,7 @@ def test_com_menos_pistas_h_da_a_solucao(ctx, quantas):
     for _ in range(3):
         ctx.progress.record(e.id, passed=False)
     _, antes, vt = desenha(ctx, exercicio.Exercise(e), ["h", "y"])
-    assert not antes.onde("SOLUTION") and not antes.onde("hint: ")
+    assert not antes.onde("SOLUTION") and not antes.onde(" HINT")
     assert vt.onde("SOLUTION")
 
 

@@ -34,7 +34,7 @@ def chave(s):
 def moldura(ctx, stack, msg=""):
     s = stack.current
     c = ctx.canvas()
-    c.header(ctx.status(), [ctx.etiqueta(x) for x in stack.crumbs]); c.blank()
+    app._abre_o_ecra(ctx, c, stack, None)
     s.draw(ctx, c)
     if msg: c.blank().text("› " + msg, indent=" ")
     c.blank(); c.keybar(keys.bar(s.extra_keys(), s.paginated(), ctx.etiqueta))
@@ -54,7 +54,7 @@ def inspecciona(onde, texto, codigo=False, medir=True):
         if m: problema(onde, f"marcador por preencher: {m.group(0)}")
 
 ACCOES = [keys.Act.NEXT_PAGE, keys.Act.PREV_PAGE, keys.Act.HINT, keys.Act.HINT,
-          keys.Act.HINT, keys.Act.SOLUTION, keys.Act.LIBRARY, keys.Act.DECLARE,
+          keys.Act.HINT, keys.Act.SOLUTION, keys.Act.LIBRARY,
           keys.Act.SETTINGS, keys.Act.DEFAULT, keys.Act.SKIP]
 # Ecrãs onde escolher um número muda a configuração: desenham-se, não se escolhe.
 NAO_ESCOLHER = {"Language", "Aspecto"}
@@ -125,7 +125,6 @@ with app.Context(Path(home) / "p.db", palette=Palette(enabled=False), width=widt
         # As outras teclas.
         for a in ACCOES:
             if a is keys.Act.DEFAULT and ecra.wants_text(): continue
-            if a is keys.Act.DECLARE and tipo == "Exercise": continue  # muda o progresso
             try:
                 p = ecra.on_key(ctx, a)
             except Exception:

@@ -61,10 +61,10 @@ def tentativas(casa: Path) -> list:
 
 @pytest.mark.parametrize("letra, sinal", [
     ("b", "O QUE QUERES FAZER"), ("m", "O QUE QUERES FAZER"),
-    ("h", "pista:"), ("s", "Saltaste"), ("?", "ajuda")])
+    ("h", " PISTA"), ("s", "Saltaste"), ("?", "ajuda")])
 def test_uma_letra_da_barra_na_linha_da_resposta(tmp_path, letra, sinal):
     """`b` was graded: «b: command not found», and three opened the solution."""
-    with ft42("--lang", "pt", "shell", "1", home=tmp_path) as s:
+    with ft42("--lang", "pt", "shell", "4", home=tmp_path) as s:
         s.le()
         s.linha("", pronto=pronto)
         assert s.vt.linha_do_cursor().rstrip() == "  $"
@@ -96,7 +96,7 @@ def test_os_dois_comandos_um_por_linha(tmp_path):
         s.linha("pwd", pronto=pronto)
         assert tentativas(tmp_path) == []
         s.linha("")
-        assert s.vt.onde("✔ correcto")
+        assert s.vt.onde("✔ Certo: 004 ")
     assert tentativas(tmp_path) == [("shell/004", 1)]
 
 
@@ -121,7 +121,7 @@ def test_colar_uma_resposta_com_linhas_vazias(tmp_path, antes, colado):
             s.envia("\r")
             time.sleep(0.5)
         s.linha("")
-        assert s.vt.onde("✔ correcto"), "\n".join(s.vt.linhas())
+        assert s.vt.onde("✔ Certo: 004 "), "\n".join(s.vt.linhas())
     assert tentativas(tmp_path) == [("shell/004", 1)]
 
 
@@ -202,10 +202,14 @@ def test_o_enunciado_novo_vem_antes_da_explicacao(abre_ctx, lang, feito, novo):
     *vistos, = desenha(ctx, ecra, ["n"] * 6)
     primeira = re.sub(r"[`*]", "", depois.statement.strip().split("\n")[0])
     assert vistos[0].onde(primeira[:40]), "\n".join(vistos[0].linhas())
-    #: And the explanation is announced, and still all there.
-    assert vistos[0].onde({"pt": "A explicação do anterior",
-                           "en": "The explanation of the last",
-                           "fr": "L'explication du précédent"}[lang])
+    #: And the explanation is announced, in sight or by the rule that says how
+    #: much there is below; and still all there.
+    titulo = {"pt": "DO QUE ACABASTE DE PASSAR",
+              "en": "ABOUT THE ONE YOU PASSED",
+              "fr": "SUR CELUI QUE TU AS RÉUSSI"}[lang]
+    assert any(vt.onde(titulo) for vt in vistos)
+    assert vistos[0].onde(titulo) or re.search(r"── .*\d+ .*: n ─", "\n".join(
+        vistos[0].linhas()))
     fim = re.sub(r"[`*]", "", antes.explanation.strip()).split()[-1]
     assert any(vt.onde(fim) for vt in vistos)
 

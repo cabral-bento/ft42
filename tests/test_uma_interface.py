@@ -21,7 +21,7 @@ from ft42 import app, prova, rendu, respostas
 from ft42.cli import build_parser
 from ft42.ui import biblioteca, exercicio, keys, nav, screens
 from ft42.ui.keys import LETRAS, Act
-from terminal24 import RAIZ, desenha, ft42
+from terminal24 import RAIZ, caminho, desenha, ft42
 from test_cartao import CERTO, ERRADO, abre_ctx, casa  # noqa: F401
 
 LINGUAS = pytest.mark.parametrize("lang", ["pt", "en", "fr"])
@@ -90,12 +90,12 @@ def test_o_drill_abre_o_ecra_do_menu(tmp_path, lang):
         assert s.le(), s.bruto
         abre = texto(s.vt)
         assert "\x1b[?1049h" in s.bruto and "rendu>" not in s.bruto
-        assert s.vt.onde("menu › rank 02 › ") and "first_word.c" in abre
+        assert s.vt.onde("ft42 › Rank 02 › ") == 1 and "first_word.c" in abre
         s.linha(LETRAS[Act.HINT])
         assert texto(s.vt) != abre
         #: Going back leads to the rank, and not out.
         s.linha(LETRAS[Act.BACK])
-        assert s.vt.onde("RANK 02")
+        assert caminho(s.vt).endswith("› Rank 02")
         s.linha(LETRAS[Act.HOME])
         assert "first_word" in texto(s.vt)
         s.linha("")
@@ -121,7 +121,7 @@ def test_antes_do_exame_diz_se_que_pode_haver_espera(tmp_path, lang):
 def test_voltar_do_drill_da_a_lista_do_menu(abre_ctx):  # noqa: F811
     """With the name the menu gives it, and not the track's own."""
     lista = drill(abre_ctx(), "--track", "make", teclas=[LETRAS[Act.BACK]])[-1]
-    assert lista.linhas()[1].split(" › ")[-1] == "Makefile"
+    assert caminho(lista).split(" › ")[-1] == "Makefile"
 
 
 def test_sem_terminal_o_drill_le_linhas(tmp_path):
@@ -160,7 +160,7 @@ def test_as_palavras_do_examshell(abre_ctx):  # noqa: F811
     assert "ends an exam" in texto(acaba)
     assert "To grade: enter" in texto(letra)
     assert "✘" in texto(errou)
-    assert "✔ correct — first_word solved" in texto(passa)
+    assert "✔ Correct: 020 first_word" in texto(passa)
     assert "You skipped" in texto(saltou)
     assert ctx.progress.stats("exame/020-first_word").attempts == 2
     assert actual(ctx) == respostas.em_subject(ctx.pasta)[0]
@@ -212,7 +212,7 @@ def test_continuar_a_meio_de_uma_revisao(abre_ctx):  # noqa: F811
 
     menu, volta, passa, fim = desenha(
         ctx, screens.Home(), ["", escreve(ctx), "", escreve(ctx), ""])
-    assert "make/002" in texto(menu)
+    assert ctx.by_id["make/002"].title in menu.linhas()[2]
     assert "make-002" in texto(volta)
     assert actual(ctx) == "make/005" and "make-005" in texto(passa)
     assert "Não há mais exercícios nesta sessão" in texto(fim)

@@ -59,13 +59,13 @@ from .core.idioma import L
 from .core.shellex import Guidance
 from .core.varios import pedidos
 from .prova import (
-    MINUTOS_EXAME, Prova, em_curso, escreve_o_resultado, hora, tempo)
+    MINUTOS_EXAME, Prova, em_curso, escreve_o_resultado, hora, resultado, tempo)
 from .sessao import (
     DIAS_REVISAO, Corrida, _conjunto, _e_da_sessao, _normaliza_rank,
     _resolvido, completa, nao_conta, nao_se_salta, proximo,
     sem_pistas)
 from .ui import keys, relatorio
-from .ui.screen import linhas_de_aviso, linhas_por_verificar
+from .ui.screen import SINAIS, linhas_de_aviso, linhas_por_verificar
 
 def duracao(texto: str) -> int:
     """The value of `--minutes`. Zero meant 180 and a negative one started an
@@ -381,6 +381,9 @@ def _linhas(ctx, canvas, linhas) -> None:
 def _resultado(ctx, prova: Prova) -> int:
     """The same on the terminal, with what there is to do now. The exit code."""
     canvas = ctx.canvas()
+    genero, dito = resultado(prova)
+    sinal, papel = SINAIS[genero]
+    canvas.raw(" " + ctx.palette._papel(papel, f"{sinal} {dito}."))
     escreve_o_resultado(ctx, canvas, prova)
     outro = ((L("outro exame", "another exam", "autre examen"),
               respostas.comando_do_exame(prova.rank, prova.pasta)),) \

@@ -11,7 +11,7 @@ from ..core.idioma import L
 from ..core.trilhos import TRILHOS
 from . import keys, nav
 from .keys import LETRAS, Act
-from .screen import Canvas, display_width, pad
+from .screen import Canvas, Faixa, display_width, pad
 
 
 def _sem_biblioteca(ctx) -> str:
@@ -64,6 +64,19 @@ class ConceptScreen(nav.Base):
         return (keys.tecla(Act.LIBRARY, "tecla.ler_pagina"),) \
             if self.tem_pagina else ()
 
+    def faixa(self, ctx) -> Faixa:
+        ha = (nav.faz(Act.LIBRARY, ctx.t("tecla.ler_pagina")),) \
+            if self.tem_pagina else ()
+        if _ensinam(ctx, self.concept_id):
+            return Faixa(L("Escolhe um exercício que o ensina",
+                           "Choose an exercise that teaches it",
+                           "Choisis un exercice qui l'enseigne"),
+                         (nav.escolhe_o_numero(), *ha))
+        return Faixa(L("Ainda sem exercícios sobre isto",
+                       "No exercises about this yet",
+                       "Pas encore d'exercices à ce sujet"),
+                     (*ha, nav.faz(Act.BACK, ctx.t("tecla.voltar"))))
+
     def draw(self, ctx, canvas: Canvas) -> None:
         from .exercicio import _linhas_do, nivel_rotulo
 
@@ -74,7 +87,6 @@ class ConceptScreen(nav.Base):
                           "Ce concept n'existe pas."), indent="  ")
             return
 
-        canvas.title(concept.name)
         canvas.raw(" " + ctx.palette.grey(
             L("nível", "level", "niveau")
             + f" {concept.level.value}, {nivel_rotulo(concept.level)}"
@@ -82,23 +94,12 @@ class ConceptScreen(nav.Base):
                if self.concept_id in ctx.learner.mastered else "")
         ))
 
-        if concept.requires:
-            canvas.blank().label(L("precisa de", "needs", "a besoin de"))
-            for required in concept.requires:
-                other = ctx.curriculum.concepts[required]
-                got = "✔" if required in ctx.learner.mastered else "·"
-                canvas.raw(f"  {ctx.palette.grey(got)} {other.name}")
-
-        if self.concept_id not in ctx.learner.mastered:
-            path = ctx.curriculum.prerequisite_path_for_concept(
-                self.concept_id, ctx.learner.mastered
-            )
-            if len(path) > 1:
-                canvas.blank().label(L("caminho de estudo", "study path",
-                                       "chemin d'étude"))
-                for step in path:
-                    canvas.raw(f"  {ctx.palette.grey('→')} "
-                               f"{ctx.curriculum.concepts[step].name}")
+        antes = [c for c in concept.requires
+                 if c not in ctx.learner.mastered]
+        if antes:
+            canvas.entry(L("antes deste", "before this", "avant ceci"),
+                         ", ".join(ctx.curriculum.concepts[c].name
+                                   for c in antes))
 
         exercises = _ensinam(ctx, self.concept_id)
         if exercises:
@@ -163,6 +164,17 @@ class LibraryPage(nav.Base):
     def extra_keys(self):
         return (keys.Key("", Act.DEFAULT, self.treino),) if self.treino else ()
 
+    def faixa(self, ctx) -> Faixa:
+        volta = nav.faz(Act.BACK, L(
+            "voltar ao exercício", "back to the exercise",
+            "revenir à l'exercice") if self.de_exercicio
+            else ctx.t("tecla.voltar"))
+        return Faixa(L("Lê, e depois treina", "Read, and then practise",
+                       "Lis, puis entraîne-toi") if self.treino else L(
+                           "Lê esta página", "Read this page",
+                           "Lis cette page"),
+                     tuple(filter(None, (self.o_enter(ctx), volta))))
+
     def draw(self, ctx, canvas: Canvas) -> None:
         page = ctx.page_for(self.concept)
         if page is None:
@@ -176,7 +188,6 @@ class LibraryPage(nav.Base):
             )
             return
 
-        canvas.title(page.title)
         meta = L("conceito: ", "concept: ", "concept : ") + self.concept
         if not ctx.library.is_translated(self.concept, ctx.lang):
             from ..core.library import LANG_NAMES
@@ -261,7 +272,18 @@ def _lista(ctx, canvas: Canvas, cabeca: str, coluna: str,
 class LibraryIndex(nav.Base):
     """The library: its subjects, all in sight."""
 
-    crumb = "crumb.biblioteca"
+    crumb = "menu.biblioteca"
+
+    def faixa(self, ctx) -> Faixa:
+        return Faixa(L("Escolhe um assunto", "Choose a subject",
+                       "Choisis un sujet"),
+                     (nav.escolhe_o_numero(), nav.faz(Act.SEARCH, L(
+                         "procurar, por exemplo **/malloc**",
+                         "search, for example **/malloc**",
+                         "chercher, par exemple **/malloc**"))))
+
+    def conta(self, ctx) -> str:
+        return f"{len(ctx.library.concepts)} " + L("páginas", "pages", "pages")
 
     def entra(self, ctx) -> nav.Step:
         return _so_fora_do_exame(ctx)
@@ -273,34 +295,18 @@ class LibraryIndex(nav.Base):
         menu, lingua = LETRAS[Act.HOME], ctx.t("menu.definicoes")
         return L(f"Já estás na biblioteca. A língua muda-se no menu "
                  f"(**{menu}**), em *{lingua}*.",
-                 f"You are in the library already. The language is changed in "
-                 f"the menu (**{menu}**), under *{lingua}*.",
-                 f"Tu es déjà dans la bibliothèque. La langue se change dans "
-                 f"le menu (**{menu}**), dans *{lingua}*.")
+                 f"You are in the library. The language is in the menu "
+                 f"(**{menu}**), under *{lingua}*.",
+                 f"Tu es dans la bibliothèque. La langue est au menu "
+                 f"(**{menu}**), dans *{lingua}*.")
 
     def draw(self, ctx, canvas: Canvas) -> None:
-        from ..core.library import LANG_NAMES
-        feitas, total = ctx.library.coverage(ctx.library.concepts)[ctx.lang]
-        #: Three segments on a single line overflowed in a narrow terminal.
-        #: They join while they fit, and what does not fit drops to the next
-        #: line — instead of running off the margin and misaligning the rest.
-        canvas.segments([
-            L("língua", "language", "langue")
-            + f": **{LANG_NAMES.get(ctx.lang, ctx.lang)}**",
-            f"{feitas}/{total} " + L("traduzidas", "translated", "traduites"),
-        ])
-        if not ctx.message:
-            canvas.blank()
         _lista(ctx, canvas, L("sobre o que queres ler",
                               "what do you want to read about",
                               "sur quoi veux-tu lire"),
                L("páginas", "pages", "pages"),
                [(ctx.learner.mastered.issuperset(a.paginas), a.nome,
                  str(len(a.paginas))) for a in ctx.library.assuntos])
-        procura = f"**{LETRAS[Act.SEARCH]}malloc**"
-        canvas.text(L(f"Não sabes em que assunto está? Escreve {procura}.",
-                      f"Not sure which subject it is in? Type {procura}.",
-                      f"Tu ne sais pas dans quel sujet ? Écris {procura}."))
 
     def on_key(self, ctx, action):
         if isinstance(action, int):
@@ -316,6 +322,10 @@ class EcraAssunto(nav.Base):
     def __init__(self, assunto) -> None:
         self.assunto = assunto
         self.crumb = assunto.nome
+
+    def faixa(self, ctx) -> Faixa:
+        return Faixa(L("Escolhe uma página", "Choose a page",
+                       "Choisis une page"), (nav.escolhe_o_numero(),))
 
     def entra(self, ctx) -> nav.Step:
         return _so_fora_do_exame(ctx)

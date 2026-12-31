@@ -192,7 +192,7 @@ def test_a_volta_inteira_num_terminal(tmp_path):
         assert s.tecla("\x1b[B") and s.tecla("\x1b[B")
         assert s.linha(pronto=com("está", "está", "está"))
         #: The mark is gone: this enter grades, and does not open it again.
-        assert s.linha(pronto=lambda vt: no_fim(vt) and vt.onde("✔ correct"))
+        assert s.linha(pronto=lambda vt: no_fim(vt) and vt.onde("✔ Certo: "))
         assert not s.linha("q") and s.fecha() == 0
     assert [Path(p).name for p in (tmp_path / "abertos").read_text().split()] \
         == ["lista.c", "soma.c", "lista.h"]
@@ -396,7 +396,7 @@ def test_um_ficheiro_a_mais_diz_se_ao_falhar_e_ao_passar(abre_ctx, pasta,
     assert vistos[1].onde("✘ soma.c não compila")
     assert r"não foi usado: mau\x1b[2J.c." in dito
     dito = " ".join(vistos[2].linhas())
-    assert "✔ correct" in dito and "não foram usados: a.c, b.c, c.c" in dito
+    assert "✔ Certo: " in dito and "não foram usados: a.c, b.c, c.c" in dito
     assert "e mais 1." in dito
     codigo, saiu = drill(ctx, capsys, "--grade")
     assert codigo == 2, "o ecrã já foi para o seguinte"
@@ -524,7 +524,7 @@ def test_a_40_colunas_cabe_tudo(abre_ctx, pasta, lingua):
     print("\n".join(vistos[2].linhas()))
     assert estados(vistos[2])[1] != FALTA[lingua]
     assert vistos[4].onde("✘ falta o ficheiro lista.c")
-    assert vistos[-1].onde("✔ correct")
+    assert re.search(r"✔ (Certo|Correct|Juste) ?: ", vistos[-1].linhas()[2])
     for vt in vistos:
         print("\n".join(vt.linhas()))
         assert vt.rolou == 0
@@ -548,8 +548,7 @@ def test_um_ficheiro_fica_igual_na_pasta_na_base_e_no_ecra(abre_ctx, pasta,
         "", "", lambda: escreve(onde, fizzbuzz_c="certo\n"), ""))
     assert conteudo(onde) == {"fizzbuzz.c": "certo\n", "outro.c": "x"}
     ditos = [" ".join(" ".join(vt.linhas()).split()) for vt in vistos]
-    assert "~/ft42-rendu/rendu/fizzbuzz/fizzbuzz.c **2.**".replace("*", "") \
-        in ditos[0]
+    assert " Ficheiro ~/ft42-rendu/rendu/fizzbuzz/fizzbuzz.c " in ditos[0]
     assert "Ainda não há resposta: esse ficheiro não existe." in ditos[1]
     assert "A resposta não se escreve aqui: escreve-a no ficheiro" in ditos[2]
     assert "O ficheiro é o mesmo da última correção" in ditos[4]

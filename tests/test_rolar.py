@@ -35,6 +35,10 @@ class Texto(nav.Base):
         for n in range(1, TOTAL + 1):
             canvas.raw(f" L{n:03d}" + ("\tcódigo;" * 7 if n % 10 == 0 else ""))
 
+    def on_key(self, ctx, action):
+        """`8`: a message too long for the band, which goes to the body."""
+        return nav.stay(AVISO) if action == 8 else nav.STAY
+
 
 class Raiz(nav.Base):
     """Opens a **new** text at each `1`, like a list opens exercises."""
@@ -67,8 +71,8 @@ def test_n_mostra_todas_as_linhas(ctx, cols, rows, aviso):
         vistos = desenha(ctx, Texto(), teclas, aviso, cols, rows)
         return [numeros(vt) for vt in vistos]
 
-    #: `z` is not a key: it stays in place, and its message takes lines away.
-    desce = percorre(["n", "z"] + ["n"] * 40, aviso)
+    #: `8` stays in place, and its message takes lines away.
+    desce = percorre(["n", "8"] + ["n"] * 40, aviso)
     assert desce[1][0] == desce[2][0] and len(desce[2]) < len(desce[1])
     paginas = [desce[0], *desce[2:]]
     fim = next(i for i, p in enumerate(paginas) if p[-1] == TOTAL)
@@ -76,9 +80,10 @@ def test_n_mostra_todas_as_linhas(ctx, cols, rows, aviso):
     for antes, depois in zip(paginas, paginas[1:fim]):
         assert depois[0] == antes[-1] + 1
     assert paginas[fim][0] <= paginas[fim - 1][-1] + 1, "saltou linhas"
-    assert paginas[-1] == paginas[fim], "no fim, `n` não sai do sítio"
+    #: One more, at most: the last line may be folded, with the end below.
+    assert paginas[-1] == paginas[fim + 1], "no fim, `n` não sai do sítio"
 
-    sobe = percorre(["n"] * 40 + ["z"] + ["p"] * 40)[41:]
+    sobe = percorre(["n"] * 40 + ["8"] + ["p"] * 40)[41:]
     fim = next(i for i, p in enumerate(sobe) if p[0] == 1)
     for antes, depois in zip(sobe, sobe[1:fim]):
         assert depois[-1] == antes[0] - 1
@@ -114,12 +119,12 @@ def test_o_cursor_das_setas_nao_prende_a_janela(ctx):
     """With an item marked, `n` was pulled back to it and the rest of the menu
     was never seen. Paging leaves the cursor behind; ↓ marks one in sight."""
     vistos = desenha(ctx, screens.Home(), [terminal.BAIXO, "n", terminal.BAIXO],
-                     rows=20)
+                     rows=16)
     assert vistos[1].onde("› • 1"), vistos[1].linhas()
     fim = vistos[2]
-    assert fim.onde("–15 de 15"), fim.linhas()
-    assert fim.onde("continuar onde ficaste"), "enter deixou de ser do marcado"
-    assert vistos[3].onde("–15 de 15") and vistos[3].onde("abrir")
+    assert fim.onde("10  Definições"), fim.linhas()
+    assert fim.onde("enter continuar"), "enter deixou de ser do marcado"
+    assert vistos[3].onde("10  Definições") and vistos[3].onde("abrir")
 
 
 @pytest.mark.parametrize("desce,sobe", [
@@ -159,7 +164,7 @@ def test_as_teclas_dizem_o_que_falta_ver(tmp_path, lingua):
     tem = [(bool(vt.onde(f"n {mais}")), bool(vt.onde(f"p {acima}")))
            for vt in (vistos[0], vistos[1], vistos[-1])]
     assert tem == [(True, False), (True, True), (False, True)]
-    assert lista.onde(f"n {proxima}") and not lista.onde(mais)
+    assert lista.onde(f"n {proxima}") and not lista.onde(f"n {mais}")
 
 
 def test_entra_corre_ao_chegar_e_nao_ao_desenhar(ctx):
@@ -228,19 +233,18 @@ def test_num_terminal_a_serio(tmp_path, cols, rows):
     """The same with the real program: a statement with `n`, a menu with PgDn."""
     def faixa(s):
         assert s.vt.rolou == 0
-        m = re.search(r"lines (\d+)–(\d+) of (\d+)", "\n".join(s.vt.linhas()))
-        return tuple(map(int, m.groups()))
+        m = re.search(r"(\d+) more lines?: n", "\n".join(s.vt.linhas()))
+        return int(m.group(1)) if m else 0
 
     with ft42("--lang", "en", "shell", "exame/023-flood_fill", home=tmp_path,
               cols=cols, rows=rows) as s:
         assert s.le()
         vistas = [faixa(s)]
-        while vistas[-1][1] < vistas[-1][2]:
+        #: How many are left goes down to none, and never up.
+        while vistas[-1]:
             assert s.linha("n")
             vistas.append(faixa(s))
-        for antes, depois in zip(vistas, vistas[1:-1]):
-            assert depois[0] == antes[1] + 1
-        assert vistas[-1][0] <= vistas[-2][1] + 1
+            assert vistas[-1] < vistas[-2]
         assert s.linha("q") is False
 
     if rows >= 24 and cols >= 80:
@@ -249,5 +253,5 @@ def test_num_terminal_a_serio(tmp_path, cols, rows):
         assert s.le()
         for _ in range(6):
             assert s.tecla("\x1b[6~")
-        assert faixa(s)[1] == faixa(s)[2]
+        assert faixa(s) == 0
         assert s.linha("q") is False

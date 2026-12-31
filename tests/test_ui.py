@@ -77,8 +77,8 @@ def test_truncate_mede_a_serio():
 @pytest.mark.parametrize("width", [MIN_WIDTH, 50, 80, MAX_WIDTH])
 def test_nenhuma_linha_passa_da_largura(width):
     canvas = Canvas(Palette(enabled=False), width=width)
-    canvas.header("nível 2 base · 23/50 exercícios",
-                  ["início", "shell", "022 Remover repetidos"])
+    canvas.header(["Shell", "Texto e pipes", "022 Remover repetidos"],
+                  ("23/50",))
     canvas.text("Um parágrafo razoavelmente comprido que tem de ser cortado "
                 "sem passar da largura disponível em nenhum caso.")
     canvas.rows([("✔", "1", "Um título de exercício bastante comprido para testar")])
@@ -124,9 +124,11 @@ def test_estado_tem_simbolo_nao_so_cor():
 
     with tempfile.TemporaryDirectory() as tmp:
         with app.Context(Path(tmp) / "p.db", palette=Palette(enabled=False)) as ctx:
+            ctx.progress.record("shell/001", passed=True)
+            ctx.progress.record("shell/002", passed=False)
             marcas = {ctx.mark(e) for e in ctx.track("shell")}
-    # Without colour, distinct marks still exist.
-    assert len(marcas) >= 2
+    #: Without colour, done, tried and still to do are three marks.
+    assert len(marcas) == 3
     assert all(m.strip() for m in marcas)
 
 
@@ -225,7 +227,7 @@ def test_migalhas_acompanham_a_pilha():
     meio = Folha()
     meio.crumb = "shell"
     stack.push(meio)
-    assert stack.crumbs == ["início", "shell"]
+    assert [e.crumb for e in stack.ecras] == ["início", "shell"]
 
 
 def test_todos_os_ecras_sao_alcancaveis_e_tem_saida():

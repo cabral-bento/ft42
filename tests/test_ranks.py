@@ -18,6 +18,7 @@ from ft42 import cli, rendu, respostas
 from ft42.cli import build_parser
 from ft42.core import ranks
 from ft42.ui import biblioteca, caminho, exercicio, screens
+from terminal24 import caminho as caminho_de
 from terminal24 import desenha, ft42
 from test_cartao import CERTO, abre_ctx, casa  # noqa: F401  two fixtures
 
@@ -75,8 +76,7 @@ def test_os_14_dizem_que_sao_antigos_em_todo_o_lado(abre_ctx, capsys, lang):
         assert da_lista(tudo(ctx, screens.Search(e.id)), e.title) \
             .endswith(marca)
         aberto, = desenha(ctx, exercicio.abre(ctx, e))
-        assert aberto.onde(marca) and "0" in \
-            aberto.linhas()[aberto.onde(marca) - 1]
+        assert aberto.onde(marca)
         for conceito in e.teaches:
             assert da_lista(tudo(ctx, biblioteca.ConceptScreen(conceito)),
                             e.title).endswith(marca)
@@ -264,11 +264,11 @@ def responde(ctx, eid: str) -> None:
 
 def aberto(vt) -> str:
     """The exercise on the screen, by the breadcrumbs: `136 A primeira…`."""
-    return vt.linhas()[1].split(" › ")[-1]
+    return caminho_de(vt).split(" › ")[-1]
 
 
 def titulo(ctx, eid: str) -> str:
-    return f"{eid.split('/')[1]} {ctx.by_id[eid].title}"
+    return exercicio.nome_curto(ctx.by_id[eid])
 
 
 @COMO
@@ -282,7 +282,7 @@ def test_os_ecras_dos_ranks_cabem(abre_ctx, lang):
     feitos = {n: re.findall(r"\d+/\d+", l) for n, l in opcoes(todos).items()}
     de_01 = len(ctx.track("exame/01"))
     assert feitos == {"1": [f"0/{de_01}"], "2": ["1/55"], "3": ["0/18"],
-                      "4": ["2/17"], "5": ["2/17"], "6": []}
+                      "4": [], "5": [], "6": []}
     for rank in ranks.RANKS:
         tem = bool(rank.lingua)
         for vt in (todos, *desenha(ctx, screens.EcraRank(rank.numero))):
@@ -306,7 +306,7 @@ def test_a_lista_do_rank_02_tem_55(abre_ctx):
     assert "55" in opcoes(do_rank)[ver]
     linhas = set()
     for vt in desenha(ctx, screens.Home(), ["6", "2", ver, *["n"] * 12])[3:]:
-        assert vt.linhas()[1].endswith("› rank 02 › lista")
+        assert caminho_de(vt).endswith("› Rank 02 › Lista")
         linhas |= {m.group(1) for l in vt.linhas()
                    if (m := re.fullmatch(r" +\S \d+ +(\w+)", l))}
     assert linhas == {e.title for e in ctx.track("exame") if e.id[6:8] == "02"}
@@ -341,7 +341,7 @@ def test_rank_06_nao_tem_treinar(abre_ctx, lang):
     assert not opcoes(ecra) and not re.search(
         "treinar|practi|entraîner|enter ", " ".join(ecra.linhas()), re.I)
     for vt in (um, enter):
-        assert vt.linhas()[1].endswith("› rank 06")
+        assert caminho_de(vt).endswith("› Rank 06")
     assert ecra.onde("/mini_serv") and procura.onde(SO_ISTO[lang])
     assert aberto(exercicio) == titulo(ctx, MINI)
     assert exercicio.onde(SO_ISTO[lang])
@@ -356,7 +356,7 @@ def test_a_fila_de_python_e_depois_o_resto(abre_ctx):
     ecra = screens.EcraRank("04")
     responde(ctx, fila[0])
     *_, segundo, terceiro, quarto = desenha(ctx, ecra, ["", "", "s", "s"])
-    assert segundo.onde("✔ correcto")
+    assert segundo.onde("✔ Certo: ")
     assert aberto(segundo) == titulo(ctx, fila[1])
     assert aberto(terceiro) == titulo(ctx, fila[2]), "saltar também a segue"
     assert aberto(quarto) == titulo(ctx, fila[3])
@@ -393,7 +393,7 @@ def test_exam_do_rank_04_abre_o_ecra(casa, lang):
     with ft42("--lang", lang, "exam", "--rank", "4", home=casa) as s:
         s.le()
         #: Over the menu, so that going back goes to the other ranks.
-        assert s.vt.linhas()[1].split(" › ")[-1] == "rank 04"
+        assert caminho_de(s.vt).split(" › ")[-1] == "Rank 04"
         assert "Python" in opcoes(s.vt)["1"]
         assert not (casa / "ft42-rendu").exists()
         s.linha("")
@@ -416,9 +416,9 @@ def test_so_o_02_e_o_03_comecam_um_exame(abre_ctx, casa, capsys, monkeypatch):
         assert cli.cmd_exame(ctx, rank.numero, None, clear=False) == 0
         saiu = capsys.readouterr().out
         tem = rank.numero in ("02", "03")
-        assert ("⏱" in saiu) == tem == (rank.numero in ctx.com_exame)
-        assert (f"EXAME DO RANK {rank.numero}" in saiu) == tem
-        assert f"RANK {rank.numero}" in saiu
+        assert ("faltam" in saiu) == tem == (rank.numero in ctx.com_exame)
+        assert (f"Exame do rank {rank.numero}" in saiu) == tem
+        assert f"ank {rank.numero}" in saiu
 
 
 # ===========================================================================
@@ -434,10 +434,8 @@ def test_o_que_se_propoe_leva_a_marca(abre_ctx, capsys, monkeypatch, lang):
     for e, tem in ((velhos[0], True), (ctx.by_id[MINI], True),
                    (ctx.by_id["exame/020-first_word"], False)):
         *_, menu = desenha(ctx, screens.Home(), [f"/{e.id}", "1", "m"])
-        linhas = menu.linhas()[4:menu.onde(ctx.t("menu.titulo").upper()) - 1]
-        assert linhas[0].startswith("  enter") and e.id in " ".join(linhas)
-        assert any(l.strip() == f"{e.id} · {MARCA[lang]}"
-                   for l in linhas) == tem
+        assert e.title in menu.linhas()[2]
+        assert (MARCA[lang] in menu.linhas()[2]) == tem
     assert MARCA[lang] not in escreve(ctx, capsys, cli.cmd_next)
     #: Handed over: the ladder has always had others to put before these.
     monkeypatch.setattr(ctx, "proximos",

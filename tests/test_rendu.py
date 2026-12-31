@@ -161,7 +161,7 @@ def test_a_sessao_interactiva(capsys, tmp_path, pasta, monkeypatch):
     codigo, out = _corre(capsys, tmp_path, pasta)
     assert codigo == 0
     assert "Assignment name" in out and "rendu>" not in out
-    assert "✔ correct — first_word solved" in out
+    assert "✔ Correct: 020 first_word" in out
 
 
 def test_o_broken_gnl_comeca_com_o_ficheiro_partido(capsys, tmp_path, pasta):

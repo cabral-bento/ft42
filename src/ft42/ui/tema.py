@@ -45,7 +45,6 @@ class Tema:
     """The path separator: `home › track`."""
     marca_feito: str
     marca_tentado: str
-    marca_acima: str
     marca_por_fazer: str
     logo: tuple[str, ...] = ()
     """The logo lines, or empty to draw none."""
@@ -54,9 +53,6 @@ class Tema:
     so_ascii: bool = False
     """At the end, swap every non-ASCII symbol (see `ASCII`)."""
 
-    @property
-    def tem_logo(self) -> bool:
-        return bool(self.logo)
 
 
 SIMPLES = Tema(
@@ -66,7 +62,6 @@ SIMPLES = Tema(
     seta="›",
     marca_feito="✔",
     marca_tentado="…",
-    marca_acima="↑",
     marca_por_fazer="·",
 )
 
@@ -78,7 +73,7 @@ LOGO = (
     "╹   ╹   ╹┗━╸",
 )
 
-#: The logos, all of three lines: they take the place of the header, and no more.
+#: The logos, all of three lines: beside the band, and the empty line under it.
 LOGOS: dict[str, tuple[str, ...]] = {
     "none": (),
     "heavy": LOGO,
@@ -103,7 +98,6 @@ NERD = Tema(
     seta="▸",
     marca_feito="✔",
     marca_tentado="◐",
-    marca_acima="▲",
     marca_por_fazer="◦",
     logo=LOGO,
     icones={
@@ -167,7 +161,6 @@ ASCII_TEMA = Tema(
     seta=">",
     marca_feito="+",
     marca_tentado="~",
-    marca_acima="^",
     marca_por_fazer=".",
     so_ascii=True,
 )

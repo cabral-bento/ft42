@@ -27,16 +27,16 @@ from ..core.varios import Resposta, pedidos, referencia
 from ..core.verdict import Report
 from ..correcao import Estado
 from ..prova import (
-    MINUTOS_EXAME, Prova, em_curso, escreve_o_resultado, estado, hora,
-    por_nivel, tempo)
+    MINUTOS_EXAME, Prova, em_curso, escreve_o_resultado, hora,
+    nome_do_exame, por_nivel, relogio, resultado, tempo)
 from ..sessao import (
-    completa, nao_conta, nao_se_salta, resolvidos, sem_pistas)
+    completa, nao_se_salta, resolvidos, sem_pistas)
 from . import keys, nav, relatorio, terminal
 from .biblioteca import LibraryPage, _sem_biblioteca
 from .keys import LETRAS, Act
 from .screen import (
-    Canvas, _curto, display_width, inline, linhas_de_aviso,
-    linhas_por_verificar, reflow, torna_visivel, truncate)
+    Canvas, Faixa, _curto, display_width, inline, linhas_de_aviso,
+    linhas_por_verificar, pad, reflow, torna_visivel, truncate)
 
 
 def _pergunta_se_termina(ecra, prova: Prova, depois) -> nav.Step:
@@ -81,12 +81,6 @@ def _para_corrigir() -> str:
              "Pour corriger : **entrée**, ou `grademe` en entier.")
 
 
-def _a_seguir(feito: str, seguinte) -> str:
-    """The ✔ line, with the name of what comes next. Nothing to say, nothing."""
-    return feito and feito + L(" A seguir: ", " Next: ",
-                               " Ensuite : ") + seguinte.title
-
-
 class AntesDoExame(nav.Base):
     """What an exam is, before its clock starts; or, with one running, what to
     do with it. Enter never throws anything away: only the whole word ends an
@@ -114,15 +108,23 @@ class AntesDoExame(nav.Base):
         return (keys.Key("", keys.Act.DEFAULT, "tecla.voltar_ao_exame"),
                 keys.tecla(Act.FINISH, "tecla.terminar"))
 
+    def faixa(self, ctx) -> Faixa:
+        if self.prova is None:
+            return Faixa(nome_do_exame(self.rank), (self.o_enter(ctx),),
+                         "exame")
+        return Faixa(L("Já tens um exame a decorrer",
+                       "You already have an exam running",
+                       "Tu as déjà un examen en cours"),
+                     (self.o_enter(ctx), nav.faz(
+                         Act.FINISH, ctx.t("tecla.terminar"))), "exame")
+
     def draw(self, ctx, canvas: Canvas) -> None:
         if self.prova is not None:
             self._ha_um(ctx, canvas)
             return
-        canvas.label(L(f"exame do rank {self.rank}", f"rank {self.rank} exam",
-                       f"examen du rank {self.rank}"))
         niveis = len(por_nivel(ctx, self.rank))
         em_python = ranks.do(self.rank).lingua == "python"
-        for linhas in (
+        for n, linhas in enumerate((
             L(f"Tens **{self.minutos} minutos**. O relógio começa quando "
               "carregares **enter** e não para, mesmo que saias.",
               f"You have **{self.minutos} minutes**. The clock starts when you "
@@ -172,19 +174,16 @@ class AntesDoExame(nav.Base):
               "Format approximatif : 42 ne publie pas l'officiel. Au vrai "
               "examen, il peut y avoir une attente entre deux corrections, que "
               "ft42 n'imite pas."),
-        ):
-            canvas.blank().text(linhas, indent="  ")
+        )):
+            canvas.blank(min(n, 1)).text(linhas, indent="  ")
 
     def _ha_um(self, ctx, canvas: Canvas) -> None:
         prova = self.prova
-        canvas.label(L("já tens um exame a decorrer",
-                       "you already have an exam running",
-                       "tu as déjà un examen en cours"))
         onde = f"{prova.nivel + 1}/{prova.total}"
         falta, fim = tempo(prova.restam), hora(prova.fim)
         respostas = _curto(ctx.pasta / prova.respostas)
         acaba = LETRAS[Act.FINISH]
-        for linhas in (
+        for n, linhas in enumerate((
             L(f"Rank {prova.rank}, nível {onde}. Faltam {falta}: acaba às "
               f"{fim}.",
               f"Rank {prova.rank}, level {onde}. {falta} left: it ends at "
@@ -203,8 +202,8 @@ class AntesDoExame(nav.Base):
               f"**{acaba}** le termine, et tu ne pourras plus y revenir. Tu "
               f"pourras alors en commencer un autre, de {self.minutos} minutes. Les "
               f"réponses de celui-ci restent dans `{respostas}`."),
-        ):
-            canvas.blank().text(linhas, indent="  ")
+        )):
+            canvas.blank(min(n, 1)).text(linhas, indent="  ")
 
     def on_key(self, ctx, action):
         prova = ctx.prova
@@ -248,7 +247,7 @@ class ResultadoExame(nav.Base):
                  avisos: tuple = ()) -> None:
         self.prova = prova
         self.feito = feito
-        """The line about the exercise that passed last, if it just did."""
+        """The exercise that passed last, if it just did."""
         self.avisos = avisos
         """And what there is to say about it all the same: see `_avisos`."""
 
@@ -280,10 +279,14 @@ class ResultadoExame(nav.Base):
                                                   "minutes"), self._outro))
         return opcoes
 
+    def faixa(self, ctx) -> Faixa:
+        genero, dito = resultado(self.prova)
+        return Faixa(dito, (self.o_enter(ctx),), genero, resultado=True)
+
     def draw(self, ctx, canvas: Canvas) -> None:
         if self.feito:
             canvas.raw(" " + ctx.palette.green(ctx.palette.bold(
-                truncate(self.feito, canvas.width - 1))))
+                truncate("✔ " + _certo(self.feito), canvas.width - 1))))
         _escreve_os_avisos(ctx, canvas, self.avisos)
         escreve_o_resultado(ctx, canvas, self.prova)
         canvas.text(L("As respostas estão em:", "The answers are in:",
@@ -358,7 +361,7 @@ def abre(ctx, exercise, feito: str = "", explicacao: str = "",
          avisos: tuple = (), da_pagina: bool = False) -> "Exercise":
     """The only way to an exercise, whatever the screen it is opened from.
 
-    `feito` is the line about the exercise that has just passed, and
+    `feito` is the name of the exercise that has just passed, and
     `explicacao` what there was to learn from it: the next screen shows both.
     `por_ver` is what the grader did not check in it, and `avisos` what it has
     to say about it all the same. `filas` is what to solve first, before the
@@ -374,12 +377,19 @@ def abre(ctx, exercise, feito: str = "", explicacao: str = "",
                     da_pagina)
 
 
-class Exercise(nav.Base):
-    """An exercise: what to do now on top, and the statement below it.
+def nome_curto(exercise) -> str:
+    """`020 first_word`: the id of some has the name in it already."""
+    numero = exercise.id.partition("/")[2].partition("-")[0]
+    return f"{numero} {exercise.title}"
 
-    The top is a card of seven lines at most: where to write and how to have it
-    graded; after a failure, the first error. It has to be in sight on a
-    terminal of 24 lines without scrolling, so what can be long goes under it.
+
+def _certo(feito: str) -> str:
+    return L("Certo: ", "Correct: ", "Juste : ") + feito
+
+
+class Exercise(nav.Base):
+    """An exercise. The band says what to do now, or how the answer went; under
+    it, after a failure, the first error; and then the statement.
     """
 
     no_exame = False
@@ -390,18 +400,20 @@ class Exercise(nav.Base):
         self.exercise = exercise
         self.filas = filas
         self.da_pagina = da_pagina
-        self.crumb = f"{exercise.id.split('/')[1]} {exercise.title}"
+        self.crumb = nome_curto(exercise)
         self.feito = feito
         self.explicacao = explicacao
         self.por_ver = por_ver
         self.avisos = avisos
         """About the one that has just passed: its name, and the findings."""
         self.report: Report | None = None
+        self.respondeu: Resposta = ""
+        """What was answered, for the `report` there is: see `_esquece`."""
+        self.dica = ""
+        """The hint that was asked for, on the screen until the next answer."""
         self.revealed = False
         self.pedida = False
         """The solution was asked for: it goes right under the card."""
-        self.falta: list = []
-        """What the ladder has before this one, when it was last looked at."""
         self.guardada = ""
         """The line that says where the previous `subject/` was kept."""
         self.sem_pasta = ""
@@ -431,37 +443,178 @@ class Exercise(nav.Base):
                 f"Tu en es à {self.exercise.title}. La réponse s'écrit dans :"
                 f"\n  {alvo}")
             ctx.volta_com = respostas.para_voltar(ctx.pasta)
-        self.falta = self._falta(ctx)
         return nav.STAY
 
     def _falta(self, ctx) -> list:
-        """The concepts that usually come before and are not known yet."""
-        return [] if ctx.progress.stats(self.exercise.id).solved \
-            else ctx.learner.study_path(self.exercise.id)
+        """The concepts that usually come before and are not known yet. None
+        for the first one of a track: that is where to start."""
+        eid = self.exercise.id
+        trilho = ctx.track(ranks.lista_de(eid) or do_id(eid).nome)
+        return [] if self.exercise in trilho[:1] \
+            or ctx.progress.stats(eid).solved else ctx.learner.study_path(eid)
+
+    def caminho(self, ctx, antes: list) -> list[str]:
+        """The track and the theme are the ones of this exercise, and not of
+        the lists it was opened from: the next one may be of another."""
+        from .screens import Track
+        from .temas import Temas, UmTema
+
+        if all(isinstance(ecra, (Track, Temas)) for ecra in antes):
+            return [*ctx.lugar(self.exercise.id), self.crumb]
+        return super().caminho(ctx, [
+            ecra for ecra in antes if not isinstance(ecra, UmTema)
+            or self.exercise.id in ecra.tema.ids])
+
+    def conta(self, ctx) -> str:
+        return ctx.conta(ctx.a_volta_de(self.exercise.id))
+
+    def faixa(self, ctx) -> Faixa:
+        """The states of the exercise, one by one."""
+        ajuda = () if self.no_exame else (nav.faz(
+            Act.HINT, ctx.t(self._o_que_faz_a_pista())),)
+        editor = tuple(nav.faz(k.act, k.label)
+                       for k in self._tecla_do_editor())
+        corrige = nav.faz(Act.DEFAULT, ctx.t("tecla.corrigir"))
+        if self.report is not None and not self.report.resolvido:
+            return self._faixa_do_erro(ctx, editor, ajuda)
+        if self.sem_pasta:
+            return Faixa(self.sem_pasta, (corrige,), "avisa", True,
+                         L("Não consigo usar a pasta das respostas",
+                           "I cannot use the folder of the answers",
+                           "Impossible d'utiliser le dossier des réponses"))
+        if self.report is not None:
+            return Faixa(_certo(self.feito), (nav.faz(
+                Act.BACK, ctx.t("tecla.voltar")),), "certo", True)
+        fazer = (self._como_se_responde(), *ajuda)
+        if self.whole_file:
+            fazer = (corrige, *editor, *ajuda)
+        if self.feito:
+            numero, *_ = self.crumb.split()
+            agora = L(f"agora o {numero}: ", f"now {numero}: ",
+                      f"maintenant le {numero} : ")
+            if self.whole_file:
+                agora += L("grava e carrega **enter**",
+                           "save and press **enter**",
+                           "enregistre et appuie sur **enter**")
+                fazer = agora, *editor, *ajuda
+            else:
+                fazer = agora + self._como_se_responde(), *ajuda
+            return Faixa(_certo(self.feito), fazer, "certo", True)
+        escreve, *resto = fazer
+        if self.dica:
+            return Faixa(L("Tens a pista aqui em baixo", "The hint is below",
+                           "L'indice est ci-dessous"), fazer[:-1], "informa")
+        if not self.no_exame and ctx.progress.stats(self.exercise.id).solved:
+            return Faixa(L("Já fizeste este exercício",
+                           "You have already done this exercise",
+                           "Tu as déjà fait cet exercice"), (L(
+                               "podes repeti-lo: ", "you can do it again: ",
+                               "tu peux le refaire : ") + escreve, *resto),
+                         "certo")
+        return Faixa(self._o_que_se_pede(), fazer,
+                     "exame" if self.no_exame else "seguir")
+
+    def _faixa_do_erro(self, ctx, editor: tuple, ajuda: tuple) -> Faixa:
+        titulo, minha = self._erro()
+        if correcao.por_avaliar(self.report):
+            #: Not «another answer»: this one may be right.
+            outra_vez = L("tentar outra vez", "try again", "réessayer")
+            return Faixa(
+                L("Não consegui corrigir: não conta como tentativa",
+                  "I could not grade it: it does not count as an attempt",
+                  "Je n'ai pas pu corriger : ça ne compte pas"),
+                (nav.faz(Act.DEFAULT, outra_vez) if self.whole_file
+                 else self._como_se_responde(),
+                 *(() if self.no_exame else (
+                     nav.faz(Act.SKIP, ctx.t("tecla.saltar")),))),
+                "avisa", True,
+                L("Não consegui corrigir", "I could not grade it",
+                  "Je n'ai pas pu corriger"))
+        if self.whole_file:
+            fazer = L("corrige, grava e carrega **enter**",
+                      "fix it, save and press **enter**",
+                      "corrige, enregistre et appuie sur **enter**")
+        elif self.varias_linhas:
+            fazer = L("escreve outra resposta; **enter** numa linha vazia "
+                      "corrige", "type another answer; **enter** on an empty "
+                      "line grades", "écris une autre réponse ; **enter** sur "
+                      "une ligne vide corrige")
+        else:
+            fazer = L("escreve outro comando e carrega **enter**",
+                      "type another command and press **enter**",
+                      "écris une autre commande et appuie sur **enter**")
+        return Faixa(titulo, (fazer, *editor, *ajuda),
+                     "errado" if minha else "avisa", True,
+                     L("Ainda não está certo", "Not right yet",
+                       "Ce n'est pas encore juste"))
+
+    def _erro(self) -> tuple[str, bool]:
+        """What failed, in one line; and whether it was the answer."""
+        achado = next(iter(self.report.sorted_findings()), None)
+        if achado is None:
+            return (f"{self.report.passed_cases}/{self.report.total_cases} "
+                    + L("casos", "cases", "cas")), True
+        minha, titulo = achado.fault.blames_student, torna_visivel(
+            achado.title)
+        return titulo if minha \
+            else f"{titulo} [{relatorio.culpa(achado.fault)}]", minha
+
+    def _o_que_se_pede(self) -> str:
+        """What there is to do, when nothing was answered yet."""
+        if not self.whole_file:
+            return L("Responde com comandos, em várias linhas",
+                     "Answer with commands, on several lines",
+                     "Réponds avec des commandes, sur plusieurs lignes") \
+                if self.varias_linhas else L(
+                    "Responde com um comando", "Answer with a command",
+                    "Réponds avec une commande")
+        nome = self.exercise.filename
+        if respostas.tem_varios(self.exercise):
+            return L("Escreve os ficheiros aqui em baixo e grava-os",
+                     "Write the files listed below, and save them",
+                     "Écris les fichiers ci-dessous et enregistre-les")
+        if e_para_consertar(self.exercise):
+            return L(f"Conserta o ficheiro {nome}, que tem algo estragado",
+                     f"Repair the file {nome}: something in it is broken",
+                     f"Répare le fichier {nome} : quelque chose est cassé")
+        return L(f"Escreve a resposta no ficheiro {nome} e grava",
+                 f"Write the answer in the file {nome} and save it",
+                 f"Écris la réponse dans le fichier {nome} et enregistre")
+
+    def _como_se_responde(self) -> str:
+        """Where a command is typed, in the words of the band."""
+        if self.varias_linhas:
+            return L("escreve em baixo; **enter** numa linha vazia corrige",
+                     "type below; **enter** on an empty line grades",
+                     "écris en bas ; **enter** sur une ligne vide corrige")
+        return L("escreve o comando e carrega **enter**",
+                 "type the command and press **enter**",
+                 "écris la commande et appuie sur **enter**")
+
+    def _o_que_faz_a_pista(self) -> str:
+        """The catalogue key of what the hint key does now."""
+        return "tecla.fechar_solucao" if self.pedida else \
+            "tecla.ver_solucao" if self.revealed else "tecla.pista"
+
+    def _esquece(self) -> None:
+        """What was answered is not what there is any more."""
+        self.report, self.respondeu = None, ""
 
     def extra_keys(self):
         return (
             keys.Key("", keys.Act.DEFAULT,
-                     "tecla.corrigir" if self.whole_file else "tecla.escrever"),
+                     "tecla.escrever" if self.varias_linhas
+                     else "tecla.corrigir"),
             *self._tecla_do_editor(),
-            keys.tecla(Act.HINT, "tecla.fechar_solucao" if self.pedida
-                       else "tecla.pista"),
+            keys.tecla(Act.HINT, self._o_que_faz_a_pista()),
             keys.tecla(Act.SKIP, "tecla.saltar"),
             keys.tecla(Act.LIBRARY, "tecla.biblioteca"),
-            #: Only with something to mark: the note under the statement says
-            #: what it is.
-            *((keys.tecla(Act.DECLARE, "tecla.declarar"),)
-              if self.falta else ()),
         )
 
     def outra_tecla(self, ctx, letra: str) -> str:
         if letra == keys.CORRIGIA and self.whole_file:
             return _para_corrigir()
-        if letra != LETRAS[Act.DECLARE]:
-            return ""
-        return L("Já não falta nada para este exercício.",
-                 "Nothing is missing for this exercise any more.",
-                 "Il ne manque plus rien pour cet exercice.")
+        return ""
 
     def _tecla_do_editor(self) -> tuple[keys.Key, ...]:
         """The key, with the editor's name on it: nobody should enter `vim`
@@ -543,25 +696,27 @@ class Exercise(nav.Base):
             canvas.text(explicacao, indent="  ")
 
     def _cartao(self, ctx, canvas: Canvas) -> None:
-        """What to do now: seven lines at most, each with its own limit; and
-        after an answer that passed with something to say, that too."""
-        cabe = canvas.width - 1
-        verde = ctx.palette.green
-        if self.feito:
-            canvas.raw(" " + verde(ctx.palette.bold(
-                truncate(self.feito, cabe))))
+        """Over the statement: what goes with the band, and where to write."""
         _escreve_os_avisos(ctx, canvas, self.avisos)
-        if self.report is None:
-            self._como_responder(ctx, canvas)
-            if self.feito and self.explicacao:
-                canvas.raw(" " + ctx.palette.grey(truncate(L(
-                    "A explicação do anterior está depois do enunciado.",
-                    "The explanation of the last one is after the statement.",
-                    "L'explication du précédent est après l'énoncé."), cabe)))
-        elif self.report.resolvido:
+        if self.guardada and self.report is None:
+            canvas.raw(" " + ctx.palette.amber(
+                truncate(self.guardada, canvas.width - 1)))
+        if self.report is not None and self.report.resolvido:
             canvas.text(self._fim())
-        else:
+            return
+        if self.report is not None:
             self._o_que_falhou(ctx, canvas)
+        if self.whole_file:
+            self._caminho(ctx, canvas)
+            importa = respostas.o_que_importa(self.exercise)
+            if importa:
+                canvas.raw(" " + ctx.palette.grey(
+                    pad(L("Regras", "Rules", "Règles"), 10)) + importa)
+        if self.dica and not ctx.sem_ajuda:
+            if canvas.lines[-1:] != [""]:
+                canvas.blank()
+            canvas.label(ctx.t("tecla.pista"))
+            canvas.text(self.dica)
 
     def _fim(self) -> str:
         """Under the ✔ of the last one."""
@@ -579,174 +734,35 @@ class Exercise(nav.Base):
                  f"Et tu as fini tout ce qu'il y avait. **{volta}** revient en "
                  "arrière.")
 
-    def _como_responder(self, ctx, canvas: Canvas) -> None:
-        if self.varias_linhas:
-            canvas.text(L(
-                "Escreve a resposta aqui em baixo. Podes usar várias linhas: "
-                "**enter** passa à seguinte, e **enter** numa linha vazia "
-                "corrige.",
-                "Type your answer below. It can take several lines: **enter** "
-                "goes to the next one, and **enter** on an empty line grades "
-                "it.",
-                "Écris ta réponse ci-dessous. Elle peut prendre plusieurs "
-                "lignes : **entrée** passe à la suivante, et **entrée** sur "
-                "une ligne vide corrige."))
-            return
-        if not self.whole_file:
-            canvas.text(L(
-                "Escreve a resposta aqui em baixo e carrega **enter**.",
-                "Type your answer below and press **enter**.",
-                "Écris ta réponse ci-dessous et appuie sur **entrée**."))
-            return
-        if self.guardada:
-            canvas.raw(" " + ctx.palette.amber(
-                truncate(self.guardada, canvas.width - 1)))
-        if self.sem_pasta:
-            canvas.raw(" " + ctx.palette.red(
-                truncate("⚠ " + self.sem_pasta, canvas.width - 1)))
-        nome, abre_o = _nome_do_editor(), LETRAS[Act.EDIT]
-        canvas.text(self._escreve_os_varios(nome, abre_o)
-                    if respostas.tem_varios(self.exercise)
-                    else self._conserta(nome, abre_o)
-                    if e_para_consertar(self.exercise) else L(
-            f"**1.** Escreve a resposta: a tecla **{abre_o}** abre o {nome}. "
-            "Ou, noutro terminal, com o teu editor, neste ficheiro:",
-            f"**1.** Write your answer: the **{abre_o}** key opens {nome}. "
-            "Or, in another terminal, with your editor, in this file:",
-            f"**1.** Écris ta réponse : la touche **{abre_o}** ouvre {nome}. "
-            "Ou, dans un autre terminal, avec ton éditeur, dans ce fichier :")
-            if nome else L(
-            "**1.** Noutro terminal, escreve a resposta neste ficheiro, com o "
-            "teu editor:",
-            "**1.** In another terminal, write your answer in this file, with "
-            "your editor:",
-            "**1.** Dans un autre terminal, avec ton éditeur, écris ta réponse "
-            "dans :"))
-        self._caminho(ctx, canvas)
-        canvas.text(L(
-            "**2.** Grava-os, volta aqui e carrega **enter** para corrigir.",
-            "**2.** Save them, come back here and press **enter** to grade.",
-            "**2.** Enregistre-les, reviens ici et appuie sur **entrée** pour "
-            "corriger.") if respostas.tem_varios(self.exercise) else L(
-            "**2.** Grava, volta aqui e carrega **enter** para corrigir.",
-            "**2.** Save it, come back here and press **enter** to grade it.",
-            "**2.** Enregistre, reviens ici et appuie sur **entrée** pour "
-            "corriger."))
-
-    @staticmethod
-    def _escreve_os_varios(nome: str | None, abre_o: str) -> str:
-        """Step 1 with several files, whose list comes right under it."""
-        if nome:
-            return L(
-                f"**1.** Escreve estes ficheiros. O **número** abre um no "
-                f"{nome}; a tecla **{abre_o}** abre o primeiro que falta. Ou, "
-                "noutro terminal, com o teu editor, nesta pasta:",
-                f"**1.** Write these files. The **number** opens one in "
-                f"{nome}; the **{abre_o}** key opens the first one missing. "
-                "Or, in another terminal, with your editor, in this folder:",
-                f"**1.** Écris ces fichiers. Le **numéro** en ouvre un dans "
-                f"{nome} ; la touche **{abre_o}** ouvre le premier qui manque. "
-                "Ou, dans un autre terminal, avec ton éditeur, dans ce "
-                "dossier :")
-        return L(
-            "**1.** Noutro terminal, com o teu editor, escreve estes ficheiros "
-            "nesta pasta:",
-            "**1.** In another terminal, with your editor, write these files "
-            "in this folder:",
-            "**1.** Dans un autre terminal, avec ton éditeur, écris ces "
-            "fichiers dans ce dossier :")
-
-    @staticmethod
-    def _conserta(nome: str | None, abre_o: str) -> str:
-        """Step 1 when the file is already there, with something broken."""
-        if nome:
-            return L(
-                f"**1.** Conserta este ficheiro, que já tem algo estragado: a "
-                f"tecla **{abre_o}** abre-o no {nome}. Ou, noutro terminal, "
-                "abre-o com o teu editor:",
-                f"**1.** Repair this file, which already has something broken "
-                f"in it: the **{abre_o}** key opens it in {nome}. Or, in "
-                "another terminal, open it with your editor:",
-                f"**1.** Répare ce fichier, où quelque chose est cassé : la "
-                f"touche **{abre_o}** l'ouvre dans {nome}. Ou, dans un autre "
-                "terminal, ouvre-le avec ton éditeur :")
-        return L(
-            "**1.** Conserta este ficheiro, que já tem algo estragado. "
-            "Noutro terminal, abre-o com o teu editor:",
-            "**1.** Repair this file, which already has something broken in "
-            "it. In another terminal, open it with your editor:",
-            "**1.** Répare ce fichier, où quelque chose est cassé. Dans un "
-            "autre terminal, ouvre-le avec ton éditeur :")
-
     def _o_que_falhou(self, ctx, canvas: Canvas) -> None:
-        finding = next(iter(self.report.sorted_findings()), None)
-        minha = finding is None or finding.fault.blames_student
-        cor = ctx.palette.red if minha else ctx.palette.amber
-        titulo = torna_visivel(finding.title) if finding else (
-            f"{self.report.passed_cases}/{self.report.total_cases} "
-            + L("casos", "cases", "cas"))
-        if not minha:
-            titulo += f" [{relatorio.culpa(finding.fault)}]"
-        for n, linha in enumerate(
-                relatorio._em_linhas(titulo, canvas.width - 3)):
-            marca = "   " if n else " ✘ " if minha else " ⚠ "
-            canvas.raw(cor(ctx.palette.bold(marca + linha)))
-        for linha in relatorio.primeiro_erro(
-                finding, canvas.width - 3,
-                relatorio._e_comando(self.exercise.id)) \
-                if finding else ():
-            canvas.raw("   " + linha)
+        """Under the band, which has the title: the answer, and the first
+        difference."""
+        achado = next(iter(self.report.sorted_findings()), None)
+        titulo, minha = self._erro()
         if correcao.por_avaliar(self.report):
-            #: Not «another answer»: this one may be right.
-            salta = LETRAS[Act.SKIP]
-            canvas.text(nao_conta(
-                "" if self.no_exame else L(
-                    f"tecla **{salta}**", f"**{salta}** key",
-                    f"touche **{salta}**")))
-            if self.whole_file:
-                self._caminho(ctx, canvas)
-            return
-        if self.varias_linhas:
-            canvas.text(L(
-                "Escreve outra resposta, inteira, aqui em baixo; **enter** "
-                "numa linha vazia corrige.",
-                "Type another answer below, all of it; **enter** on an empty "
-                "line grades it.",
-                "Écris une autre réponse, entière, ci-dessous ; **entrée** sur "
-                "une ligne vide corrige."))
-            return
-        if not self.whole_file:
-            canvas.text(L(
-                "Escreve outra resposta aqui em baixo e carrega **enter**.",
-                "Type another answer below and press **enter**.",
-                "Écris une autre réponse ci-dessous et appuie sur "
-                "**entrée**."))
-            return
-        #: Short, to stay on the same line.
-        letra = LETRAS[Act.EDIT]
-        tecla = L(f" (tecla **{letra}**)", f" (**{letra}** key)",
-                  f" (touche **{letra}**)") \
-            if _nome_do_editor() else ""
-        canvas.text(L(
-            f"Corrige estes ficheiros{tecla}, grava e carrega **enter** outra "
-            "vez:",
-            f"Fix these files{tecla}, save and press **enter** again:",
-            f"Corrige ces fichiers{tecla}, enregistre et appuie encore sur "
-            "**entrée** :") if respostas.tem_varios(self.exercise) else L(
-            f"Corrige neste ficheiro{tecla}, grava e carrega **enter** outra "
-            "vez:",
-            f"Fix it in this file{tecla}, save and press **enter** again:",
-            f"Corrige ici{tecla}, enregistre et appuie encore sur "
-            "**entrée** :"))
-        self._caminho(ctx, canvas)
+            for linha in relatorio._em_linhas(titulo, canvas.width - 3):
+                canvas.raw("   " + ctx.palette.amber(linha))
+        if isinstance(self.respondeu, str) and not self.whole_file:
+            #: Only the first line: the rest is in what the person just typed.
+            linhas = torna_visivel(self.respondeu.strip()).split("\n")
+            dito = linhas[0] + "…" * (len(linhas) > 1)
+            canvas.raw("   " + truncate(L(
+                "respondeste ", "you answered ", "tu as répondu ") + dito,
+                canvas.width - 3))
+        for linha in relatorio.primeiro_erro(
+                achado, canvas.width - 3,
+                relatorio._e_comando(self.exercise.id)) if achado else ():
+            canvas.raw("   " + linha)
 
     def _caminho(self, ctx, canvas: Canvas) -> None:
         """The answer's path, alone on its line, to copy to another terminal;
         and with several files, which of them are there."""
-        alvo = self._alvo(ctx)
-        _escreve_o_caminho(ctx, canvas,
-                           respostas.onde_escrever(self.exercise, alvo))
-        if not respostas.tem_varios(self.exercise):
+        alvo, varios = self._alvo(ctx), respostas.tem_varios(self.exercise)
+        _escreve_o_caminho(
+            ctx, canvas, respostas.onde_escrever(self.exercise, alvo),
+            pad(ctx.t("crumb.pasta") if varios
+                else L("Ficheiro", "File", "Fichier"), 10))
+        if not varios:
             return
         abre = _nome_do_editor() is not None  # the number does something
         canvas.options([
@@ -776,30 +792,24 @@ class Exercise(nav.Base):
                 canvas.raw("    " + ctx.palette.amber(linha))
 
     def _sobre(self, ctx) -> str:
-        """The line over the statement."""
-        stats = ctx.progress.stats(self.exercise.id)
-        nivel, vezes = self.exercise.level.value, stats.attempts
-        meta = L(f"ENUNCIADO · nível {nivel} · {vezes} tentativa(s)",
-                 f"STATEMENT · level {nivel} · {vezes} attempt(s)",
-                 f"ÉNONCÉ · niveau {nivel} · {vezes} tentative(s)")
-        if ranks.antigo(self.exercise.id):
-            meta += " · " + ranks.marca(self.exercise.id, ctx.lang)
-        #: Last of what is in grey: here it takes no line from the statement.
-        importa = respostas.o_que_importa(self.exercise)
-        if importa:
-            meta += f" · {importa}"
-        if stats.solved:
-            meta += " · " + ctx.palette.green(L("resolvido", "solved", "résolu"))
-        return meta
+        """The line over the statement: only with something else above it, or
+        to say that it is an old one."""
+        return " · ".join(filter(None, (
+            L("ENUNCIADO", "STATEMENT", "ÉNONCÉ")
+            if self.report is not None or self.dica or self.pedida else "",
+            ranks.marca(self.exercise.id, ctx.lang)
+            if ranks.antigo(self.exercise.id) else "")))
 
     def _enunciado(self, ctx, canvas: Canvas) -> None:
-        canvas.blank()
-        #: It wraps like the rest: in a narrow terminal it ran off the margin.
-        for linha in reflow(self._sobre(ctx), canvas.width, " "):
-            canvas.raw(ctx.palette.grey(linha))
-        for linha in reflow(ranks.ressalva(self.exercise.id, ctx.lang),
-                            canvas.width, " "):
-            canvas.raw(ctx.palette.amber(linha))
+        if canvas.lines[-1:] != [""]:
+            canvas.blank()
+        for texto, cor in (
+                (self._sobre(ctx), ctx.palette.grey),
+                (ranks.ressalva(self.exercise.id, ctx.lang),
+                 ctx.palette.amber)):
+            #: It wraps: in a narrow terminal it ran off the margin.
+            for linha in reflow(texto, canvas.width, " ") if texto else ():
+                canvas.raw(cor(linha))
         if self.exercise.id.startswith("exame/"):
             _draw_enunciado(canvas, self.exercise.statement)
         else:
@@ -823,7 +833,7 @@ class Exercise(nav.Base):
         """
         falta = self._falta(ctx)
         if falta:
-            pagina, sei = LETRAS[Act.LIBRARY], LETRAS[Act.DECLARE]
+            pagina = LETRAS[Act.LIBRARY]
             nomes = ", ".join(c.name for c in falta[:3])
             if len(falta) > 3:
                 nomes += L(f", e mais {len(falta) - 3}",
@@ -831,18 +841,14 @@ class Exercise(nav.Base):
                            f", et {len(falta) - 3} de plus")
             canvas.blank()
             canvas.entry(
-                L("↑ aviso", "↑ note", "↑ note"),
+                L("aviso", "note", "note"),
                 L(f"isto costuma vir depois de: {nomes}. **{pagina}** abre a "
-                  f"página do conceito, **{sei}** diz que já sabes — e ninguém "
-                  "te impede "
-                  "de o fazer agora.",
+                  "página do conceito, e ninguém te impede de o fazer agora.",
                   f"this usually comes after: {nomes}. **{pagina}** opens the "
-                  f"concept's page, **{sei}** says you already know it — and "
-                  "nothing stops you from doing it now.",
+                  "concept's page, and nothing stops you from doing it now.",
                   f"ceci vient d'habitude après : {nomes}. **{pagina}** ouvre "
-                  f"la page du concept, **{sei}** dit que tu le sais déjà — et "
-                  "rien ne "
-                  "t'empêche de le faire maintenant."),
+                  "la page du concept, et rien ne t'empêche de le faire "
+                  "maintenant."),
             )
 
     # -- what is typed ------------------------------------------------------
@@ -869,9 +875,6 @@ class Exercise(nav.Base):
         if action is keys.Act.EDIT:
             return self._abre_no_editor(ctx)
 
-        if action is Act.DECLARE:
-            return self._pergunta_se_sabe(ctx)
-
         if action is keys.Act.LIBRARY:
             cid = ctx.page_concept(self.exercise)
             if cid is None:
@@ -888,17 +891,18 @@ class Exercise(nav.Base):
             return self._corrige_o_ficheiro(ctx)
 
         if action is keys.Act.DEFAULT:
-            # Enter on its own: for whoever wants to write a multi-line answer
-            # without the first line already counting.
+            #: Enter on its own opens an answer of several lines; one of a
+            #: single line is typed where the person already is.
             try:
-                extra = _read_lines(ctx, varias=self.varias_linhas,
-                                    extra=self.extra_keys())
+                extra = _read_lines(ctx, varias=True,
+                                    extra=self.extra_keys()) \
+                    if self.varias_linhas else ""
             except _Tecla as tecla:
                 return tecla.passo()
             if extra is None or not extra.strip():
-                return nav.stay(L("Não escreveste nada.",
-                                  "You did not write anything.",
-                                  "Tu n'as rien écrit."))
+                return nav.stay(L("Não escreveste nada",
+                                  "You did not write anything",
+                                  "Tu n'as rien écrit"))
             return self._submit(ctx, extra)
 
         return self._numero(ctx, action)
@@ -926,8 +930,7 @@ class Exercise(nav.Base):
             if self.da_pagina else ctx.next_after(self.exercise, self.filas)
         if seguinte is None:
             return None
-        return nav.replace(abre(ctx, seguinte, _a_seguir(feito, seguinte),
-                                explicacao, self.filas, por_ver, avisos,
+        return nav.replace(abre(ctx, seguinte, feito, explicacao, self.filas, por_ver, avisos,
                                 self.da_pagina))
 
     def _pista(self, ctx) -> nav.Step:
@@ -945,15 +948,12 @@ class Exercise(nav.Base):
             return _ao_topo()
         guia = correcao.orienta(ctx, self.exercise)
         correcao.viu_a_pista(ctx, self.exercise, guia)
-        dita = L("pista: ", "hint: ", "indice : ") + guia.hint \
-            if guia.hint else ""
+        self.dica = guia.hint or ""
         if guia.reveals_solution:
-            sim = LETRAS[Act.CONFIRM]
-            return nav.pergunta("\n\n".join(filter(None, (dita, L(
-                f"Queres ver a solução? **{sim}** mostra-a.",
-                f"Do you want to see the solution? **{sim}** shows it.",
-                f"Tu veux voir la solution ? **{sim}** la montre.")))),
-                "tecla.ver_solucao", self._mostra_a_solucao)
+            return dataclasses.replace(nav.pergunta(
+                L("Queres ver a solução?", "Do you want to see the solution?",
+                  "Tu veux voir la solution ?"),
+                "tecla.ver_solucao", self._mostra_a_solucao), topo=True)
         falta = guia.attempts_left
         quando = L(f"A solução fica disponível depois de mais {falta} "
                    "tentativa(s) falhada(s).",
@@ -961,10 +961,11 @@ class Exercise(nav.Base):
                    "attempt(s).",
                    f"La solution sera disponible après encore {falta} "
                    "tentative(s) ratée(s).")
-        return nav.stay("\n\n".join((dita or L(
+        self.dica = "\n\n".join((self.dica or L(
             "Sem mais pistas. Experimenta uma resposta.",
             "No more hints. Try an answer.",
-            "Plus d'indices. Essaie une réponse."), quando)))
+            "Plus d'indices. Essaie une réponse."), quando))
+        return _ao_topo()
 
     def _mostra_a_solucao(self, ctx) -> nav.Step:
         exame = ctx.fecha_a_ajuda
@@ -972,6 +973,7 @@ class Exercise(nav.Base):
             return nav.stay(sem_pistas(exame))  # it began meanwhile
         correcao.viu_a_solucao(ctx, self.exercise)
         self.revealed = self.pedida = True
+        self.dica = ""
         return _ao_topo()
 
     def _saltou(self, ctx) -> str:
@@ -991,44 +993,6 @@ class Exercise(nav.Base):
                  f"**{procura}**, enter, and its name.",
                  f"Tu as passé {titulo}.{guardada} Pour y revenir : "
                  f"**{procura}**, entrée, et son nom.")
-
-    def _pergunta_se_sabe(self, ctx) -> nav.Step:
-        """Says what it is about to mark, and marks it only with a yes.
-
-        It unlocks nothing — nothing is locked. It removes the warning, adjusts
-        the ladder and changes what `enter` proposes next.
-        """
-        falta = self._falta(ctx)
-        if not falta:
-            return nav.stay(self.outra_tecla(ctx, LETRAS[Act.DECLARE]))
-        nomes, mais = ", ".join(c.name for c in falta[:8]), len(falta) - 8
-        if mais > 0:
-            nomes += L(f" e mais {mais}", f" and {mais} more",
-                       f" et {mais} de plus")
-        sim = LETRAS[Act.CONFIRM]
-
-        def marca(ctx) -> nav.Step:
-            ctx.progress.declare(*[c.id for c in falta])
-            ctx.reload_learner()
-            self.falta = self._falta(ctx)
-            #: The question named them; here they are what the command needs.
-            desfaz = "`ft42 declare --forget " \
-                + " ".join(c.id for c in falta) + "`"
-            return nav.stay(L(
-                "Marcado como sabido. Não conta como conquistado. "
-                f"Para desfazer: {desfaz}",
-                "Marked as known. It does not count as earned. "
-                f"To undo it: {desfaz}",
-                "Marqué comme connu. Cela ne compte pas comme acquis. "
-                f"Pour l'annuler : {desfaz}"))
-
-        return nav.pergunta(L(
-            f"Marcar como já sabido: {nomes}? **{sim}** marca; qualquer outra "
-            "tecla deixa como está.",
-            f"Mark as already known: {nomes}? **{sim}** marks it; any other "
-            "key leaves it as it is.",
-            f"Marquer comme déjà connu : {nomes} ? **{sim}** le marque ; toute "
-            "autre touche laisse tel quel."), "tecla.marcar", marca)
 
     def on_text(self, ctx, text: str) -> nav.Step:
         """The first line already written; keeps reading until an empty line."""
@@ -1173,7 +1137,7 @@ class Exercise(nav.Base):
         mudou = _conteudo(alvo) != era
         if mudou:
             #: The error on the card is not this file's any more.
-            self.report = None
+            self._esquece()
         if codigo:
             como = (L(f"foi morto pelo sinal {-codigo}",
                       f"was killed by signal {-codigo}",
@@ -1208,7 +1172,7 @@ class Exercise(nav.Base):
         de_fora = correcao.nao_pedidos(entrega.de_fora)
         if entrega.estado is not Estado.PRONTA:
             #: What the card says failed is not there any more.
-            self.report = None
+            self._esquece()
             #: With no folder, the card already says what is wrong.
             calado = self.sem_pasta and entrega.estado is Estado.FALTA
             return _ao_topo("" if calado else correcao.frase(
@@ -1229,11 +1193,11 @@ class Exercise(nav.Base):
                 ctx, self.exercise, answer, elapsed, self.no_exame)
         except (OSError, correcao.Parada) as erro:
             #: What the card says failed was another answer.
-            self.report = None
+            self._esquece()
             return _ao_topo(correcao.nao_corrigi(erro)
                             if isinstance(erro, OSError)
                             else correcao.parou())
-        self.started = time.monotonic()
+        self.started, self.respondeu = time.monotonic(), answer
         aviso = ("" if gravado
                  else correcao.nao_gravou(_curto(ctx.progress.path)))
 
@@ -1242,7 +1206,7 @@ class Exercise(nav.Base):
 
         #: The solution too: after an answer it is asked for again.
         self.pedida = False
-        self.feito = self.explicacao = ""
+        self.feito = self.explicacao = self.dica = ""
         self.por_ver = self.avisos = ()
         if correcao.por_avaliar(self.report) and not self.no_exame:
             return _ao_topo()  # it says nothing about the answer
@@ -1251,12 +1215,11 @@ class Exercise(nav.Base):
         return _ao_topo(aviso, self._falhou(ctx))
 
     def _falhou(self, ctx) -> str:
-        """After an answer that did not pass: what there is to say about it."""
-        if self.revealed or ctx.sem_ajuda \
-                or not correcao.orienta(ctx, self.exercise).reveals_solution:
-            return ""
-        self.revealed = True
-        return correcao.ja_podes_ver(f"**{LETRAS[Act.HINT]}**")
+        """After an answer that did not pass: what there is to say about it.
+        That the solution can be seen is said by the hint key, in the band."""
+        self.revealed = self.revealed or not ctx.sem_ajuda \
+            and correcao.orienta(ctx, self.exercise).reveals_solution
+        return ""
 
     def _avanca(self, ctx, elapsed: float) -> nav.Step:
         """Got it right: moves to the next one, which says so on top.
@@ -1273,10 +1236,7 @@ class Exercise(nav.Base):
         It is a `replace` and not a `push`: solving thirty exercises in a row
         must not leave a stack of thirty screens behind.
         """
-        #: The time only appears when it says something: «solved in 0s» is
-        #: noise, and whoever takes three minutes on an exercise wants to know.
-        feito = self._passou(L(f" em {elapsed:.0f}s", f" in {elapsed:.0f}s",
-                               f" en {elapsed:.0f}s") if elapsed >= 5 else "")
+        feito = self.crumb
         explicacao = (self.exercise.explanation or "").strip()
         por_ver = tuple(self.report.sorted_unchecked())
         avisos = self._avisos()
@@ -1292,17 +1252,6 @@ class Exercise(nav.Base):
         screen: by then it is not this one's name on top."""
         achados = tuple(self.report.sorted_findings())
         return (self.exercise.title, achados) if achados else ()
-
-    def _passou(self, quanto: str = "") -> str:
-        """The ✔ line about this one, for the next screen."""
-        casos = ""
-        if self.report.total_cases:
-            casos = (f", {self.report.passed_cases}/"
-                     f"{self.report.total_cases} " + L("casos", "cases", "cas"))
-        titulo = self.exercise.title
-        return L(f"✔ correcto — {titulo} resolvido{quanto}{casos}.",
-                 f"✔ correct — {titulo} solved{quanto}{casos}.",
-                 f"✔ correct — {titulo} résolu{quanto}{casos}.")
 
 
 class ExercicioDaSessao(Exercise):
@@ -1361,7 +1310,7 @@ class ExercicioDaSessao(Exercise):
             return nav.stay("\n\n".join(filter(None, (
                 corrida.diz(), _nao_usei(erro, ctx.pasta)))))
         return nav.replace(ExercicioDaSessao(
-            corrida, _a_seguir(feito, seguinte), explicacao, por_ver, avisos),
+            corrida, feito, explicacao, por_ver, avisos),
             corrida.diz())
 
     def _tem_fim(self) -> bool:
@@ -1419,8 +1368,6 @@ class ExercicioDeExame(Exercise):
                                                self.respostas):
             return None
         titulo = exercicio.title
-        if feito:
-            feito += L(" A seguir: ", " Next: ", " Ensuite : ") + titulo
         return nav.replace(
             ExercicioDeExame(exercicio, prova, feito, avisos),
             "" if feito else L(
@@ -1440,12 +1387,20 @@ class ExercicioDeExame(Exercise):
 
     # -- what is drawn -------------------------------------------------------
 
+    def caminho(self, ctx, antes: list) -> list[str]:
+        return [nome_do_exame(self.prova.rank), self.crumb]
+
+    def faixa(self, ctx) -> Faixa:
+        if not self.por_gravar:
+            return super().faixa(ctx)
+        return Faixa(_certo(self.crumb), (nav.faz(Act.DEFAULT, L(
+            "gravar outra vez", "save again", "enregistrer encore")),),
+            "certo", True)
+
     def _cartao(self, ctx, canvas: Canvas) -> None:
         if not self.por_gravar:
             super()._cartao(ctx, canvas)
             return
-        canvas.raw(" " + ctx.palette.green(ctx.palette.bold(
-            truncate(self._passou(), canvas.width - 1))))
         for linha in relatorio._em_linhas(L(
                 "Mas não consegui gravar o exame: liberta espaço e carrega "
                 f"enter. {self.por_gravar}",
@@ -1457,11 +1412,8 @@ class ExercicioDeExame(Exercise):
             canvas.raw(" " + ctx.palette.amber(linha))
 
     def _sobre(self, ctx) -> str:
-        #: The level of the exam, and not the one on the ladder of concepts.
-        onde = f"{self.prova.nivel + 1}/{self.prova.total}"
-        return L(f"ENUNCIADO · nível {onde} do exame",
-                 f"STATEMENT · level {onde} of the exam",
-                 f"ÉNONCÉ · niveau {onde} de l'examen")
+        #: Nothing about old ones: this is the exam.
+        return super()._sobre(ctx).partition(" · ")[0] if self.report else ""
 
     def _aviso(self, ctx, canvas: Canvas) -> None:
         """None: it sends to keys that are not here."""
@@ -1512,7 +1464,7 @@ class ExercicioDeExame(Exercise):
         return passo or super()._verbo(ctx, palavra)
 
     def _estado(self, ctx) -> str:
-        return estado(self.prova, ctx.canvas().width - 6)
+        return relogio(self.prova)[0]
 
     # -- grading -------------------------------------------------------------
 
@@ -1539,7 +1491,7 @@ class ExercicioDeExame(Exercise):
             self.por_gravar = _nao_usei(erro)
             return _ao_topo()
         self.por_gravar = ""
-        return self._segue(ctx, self._passou(), self._avisos()) or _ao_topo()
+        return self._segue(ctx, self.crumb, self._avisos()) or _ao_topo()
 
 
 def esgotou(ctx, ecra: nav.Screen, prova: Prova) -> nav.Step | None:
@@ -1625,10 +1577,18 @@ def _escreve_os_avisos(ctx, canvas: Canvas, avisos: tuple) -> None:
         canvas.raw(ctx.palette.amber(linha))
 
 
-def _escreve_o_caminho(ctx, canvas: Canvas, caminho: Path) -> None:
-    """A path alone on its line, to copy to another terminal."""
+def _escreve_o_caminho(ctx, canvas: Canvas, caminho: Path,
+                       nome: str = "") -> None:
+    """A path whole on its line, to copy to another terminal; after `nome`
+    when both fit there."""
     #: The text stops at 80 columns; the path can use the whole terminal.
     largura = terminal.colunas() if terminal.interativo() else canvas.width
+    if nome:
+        if display_width(nome + _curto(caminho)) < largura:
+            canvas.raw(" " + ctx.palette.grey(nome)
+                       + ctx.palette.amber(_curto(caminho)))
+            return
+        canvas.raw(" " + ctx.palette.grey(nome.rstrip()))
     for parte in _dobra_o_caminho(_curto(caminho), largura - 3):
         canvas.raw("   " + ctx.palette.amber(parte))
 

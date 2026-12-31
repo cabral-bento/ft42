@@ -75,8 +75,8 @@ def test_consertar_diz_o_que_e_onde_esta_e_como_se_abre(
     e = ctx.by_id[eid]
     vt = desenha(ctx, exercicio.abre(ctx, e), cols=cols)[0]
     junto = " ".join(ecra(vt).split())
-    assert f"1. {diz}" in junto, ecra(vt)
-    assert "vim" in junto or "terminal" in junto
+    assert f"→ {diz.split()[0]} " in junto, ecra(vt)
+    assert re.search(r"enter (corrigir|grade|corriger)", junto)
     #: Folded after a `/` where it does not fit.
     assert f"~/ft42-rendu/rendu/{eid.replace('/', '-')}/{nome}" \
         in "".join(ecra(vt).split()), ecra(vt)
@@ -311,7 +311,7 @@ def test_nao_avaliado_nao_e_uma_falha(abre_ctx, monkeypatch, eid):
     assert ctx.progress.stats(eid) == antes
     assert ctx.progress.last_pass(eid) == passou
     assert "Resposta não avaliada: falta" in visto
-    assert "Não conta como tentativa. Podes saltar" in visto, visto
+    assert "não conta como tentativa" in visto and "s  saltar" in visto, visto
     assert "Escreve outra resposta" not in visto and "solução" not in visto
     assert ctx.progress.stats(eid).solved
     assert vt.linhas()[vt.y] == PROMPT and vt.rolou == 0
@@ -326,7 +326,7 @@ def test_o_cartao_do_nao_avaliado_diz_o_que_falta_e_como_se_sai(
                  ["echo sim"], cols=cols)[1]
     junto = " ".join(ecra(vt).split())
     assert "ft42-nao-ha" in junto
-    assert re.search(r"(tecla|touche) s\b|\bs key", junto), ecra(vt)
+    assert re.search(r"\bs (saltar|skip|passer)\b", junto), ecra(vt)
     assert max(map(display_width, vt.linhas())) <= cols
 
 
@@ -394,22 +394,15 @@ def test_no_modo_texto_nao_avaliado_sai_com_2_e_diz_como_saltar(
     ("en", "no imports", "you can import: "),
     ("fr", "aucun import", "tu peux importer : ")])
 def test_cada_exercicio_de_python_diz_o_que_se_importa(
-        abre_ctx, monkeypatch, lang, nada, podes):
-    """At 80x24, in all of them, and on the line that was already there: the
-    statement starts and ends where it did."""
+        abre_ctx, lang, nada, podes):
+    """At 80x24, in all of them, on one line of the card, or folded in it."""
     ctx = abre_ctx(lang)
     vistos = 0
     for e in ctx.track("python"):
         vt = desenha(ctx, exercicio.abre(ctx, e))[0]
         quer = podes + ", ".join(e.allowed_imports) if e.allowed_imports \
             else nada
-        assert vt.onde(f" · {quer}"), f"{e.id}\n{ecra(vt)}"
-        with monkeypatch.context() as sem:
-            sem.setattr(respostas, "o_que_importa", lambda _: "")
-            antes = desenha(ctx, exercicio.abre(ctx, e))[0]
-        #: Row by row the same, but for the end of that one.
-        for com, sem_isto in zip(vt.linhas(), antes.linhas()):
-            assert com.replace(f" · {quer}", "") == sem_isto, e.id
+        assert quer in " ".join(ecra(vt).split()), f"{e.id}\n{ecra(vt)}"
         assert quer[1:] + "." in respostas._enunciado(
             e, respostas.resposta(ctx.pasta, e), ctx.pasta)
         vistos += 1
@@ -440,7 +433,7 @@ def test_num_terminal_abrir_falhar_e_passar(tmp_path, cols):
     with Sessao(sys.executable, RAIZ / "tests" / "ft42_com_inventados.py",
                 "shell", "901", env=env, cols=cols) as s:
         s.le()
-        assert "Conserta este ficheiro" in " ".join(ecra(s.vt).split())
+        assert s.vt.onde("→ Conserta o ficheiro notas.service") == 3
         assert alvo.read_text() == inventados.UNIDADE
         s.linha()
         assert "ainda está como veio" in " ".join(ecra(s.vt).split())
@@ -449,10 +442,10 @@ def test_num_terminal_abrir_falhar_e_passar(tmp_path, cols):
         assert s.vt.onde("✘") and s.vt.onde("comando"), ecra(s.vt)
         alvo.write_text(inventados.CERTA)
         s.linha()
-        assert s.vt.onde("✔ correcto"), ecra(s.vt)
+        assert s.vt.onde("✔ Certo: "), ecra(s.vt)
         #: The next one is the one without its program.
         s.linha("echo sim")
-        assert "Não conta como tentativa." in " ".join(ecra(s.vt).split())
+        assert "ão conta como tentativa" in " ".join(ecra(s.vt).split())
         assert s.vt.rolou == 0
         s.tecla("s\r")
         assert s.vt.onde("Outro serviço"), ecra(s.vt)

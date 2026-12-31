@@ -6,6 +6,7 @@ on all of them: `v`, `i`, `/`, `?` and `q` are not reimplemented by any screen.
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -129,15 +130,12 @@ def test_list_mostra_os_dois_trilhos(db, capsys):
         assert f"0/{ctx.total}" in out
 
 
-def test_list_marca_o_que_vem_acima_do_nivel(db, capsys):
-    """No padlock: nothing is locked, and a padlock said the opposite.
-
-    The arrow says what is true — this comes above where you are — and stops
-    nothing.
-    """
+def test_list_nao_marca_o_que_vem_acima_do_nivel(db, capsys):
+    """No padlock and no arrow: nothing is locked, and no mark puts whoever
+    is starting under what they chose."""
     run(db, "list")
     out = capsys.readouterr().out
-    assert "↑" in out
+    assert "↑" not in out
     assert "\U0001F512" not in out
 
 
@@ -400,7 +398,7 @@ def test_procura_a_partir_de_qualquer_ecra(db, capsys, monkeypatch):
     typing(monkeypatch, "/", "pipe")
     run(db)
     out = capsys.readouterr().out
-    assert "procura: pipe" in out
+    assert "Procura: pipe" in out
     assert "exercício" in out
 
 
@@ -471,8 +469,8 @@ def test_biblioteca_abre_do_inicio(db, capsys, monkeypatch):
     typing(monkeypatch, menu(db, "biblioteca"))
     run(db)
     out = capsys.readouterr().out
-    assert "biblioteca" in out
-    assert "traduzidas" in out
+    assert "ft42 › Biblioteca" in out
+    assert "76 páginas" in out
 
 
 def test_percurso_lista_os_milestones(db, capsys):
@@ -512,7 +510,7 @@ def test_o_menu_abre_o_percurso(db, capsys, monkeypatch):
     typing(monkeypatch, menu(db, "path"))
     run(db)
     out = capsys.readouterr().out
-    assert "menu › percurso" in out
+    assert "ft42 › Percurso" in out
     assert "projetos, do libft ao Agent Smith" in out
 
 
@@ -520,7 +518,7 @@ def test_do_percurso_entra_se_num_projeto(db, capsys, monkeypatch):
     typing(monkeypatch, menu(db, "path"), "1")
     run(db)
     out = capsys.readouterr().out
-    assert "menu › percurso › libft" in out
+    assert "ft42 › Percurso › Libft" in out
     assert "O QUE ISTO PRESSUPÕE QUE SAIBAS" in out
     assert "produz" in out
 
@@ -532,7 +530,7 @@ def test_trilho_de_exames_abre(db, capsys, monkeypatch):
     typing(monkeypatch, menu(db, "exame"))
     run(db)
     out = capsys.readouterr().out
-    assert "menu › exames" in out
+    assert "ft42 › Exames" in out
     for rank in {e.id[6:8] for e in load_c_pack()}:
         assert f"Rank {rank}" in out
 
@@ -585,7 +583,7 @@ def test_os_projetos_sao_alcancaveis_pelo_menu(db, capsys, monkeypatch):
     typing(monkeypatch, menu(db, "projetos"))
     run(db)
     out = capsys.readouterr().out
-    assert "projetos" in out
+    assert "ft42 › Projetos" in out
     assert "CONTRATOS" in out
     # The five different shapes the Common Core projects have.
     for nome in ("Libft", "ft_printf", "push_swap", "get_next_line",
@@ -638,7 +636,7 @@ def test_um_exercicio_acima_do_nivel_abre_e_avisa(db, capsys, monkeypatch):
     assert "costuma vir depois de" in out
     assert "ninguém te impede" in out
     #: And the statement is there: it entered the exercise, not a wall.
-    assert "Escreve a resposta" in out or "Escreve o ficheiro" in out
+    assert "→ Escreve a resposta" in out or "→ Responde" in out
 
 
 # ===========================================================================
@@ -649,7 +647,7 @@ def test_um_exercicio_acima_do_nivel_abre_e_avisa(db, capsys, monkeypatch):
 def test_resposta_certa(db, capsys, monkeypatch):
     typing(monkeypatch, "", "pwd", "")
     run(db, "shell", "1")
-    assert "correcto" in capsys.readouterr().out
+    assert "✔ Certo: " in capsys.readouterr().out
 
 
 def test_resposta_certa_fica_registada(db, capsys, monkeypatch):
@@ -671,8 +669,8 @@ def test_pista_nao_da_a_resposta(db, capsys, monkeypatch):
     typing(monkeypatch, "h")
     run(db, "shell", "1")
     out = capsys.readouterr().out
-    assert "pista:" in out
-    depois = out.split("pista:")[1][:60]
+    assert " PISTA" in out
+    depois = out.split(" PISTA")[1][:60]
     assert "pwd" not in depois
 
 
@@ -726,7 +724,7 @@ def test_resposta_de_varias_linhas(db, capsys, monkeypatch):
         "",
     )
     run(db, "shell", "43")
-    assert "correcto" in capsys.readouterr().out
+    assert "✔ Certo: " in capsys.readouterr().out
 
 
 def test_cancelar_a_resposta_nao_conta_tentativa(db, capsys, monkeypatch):
@@ -757,7 +755,7 @@ def test_conceito_mostra_o_caminho_de_estudo(db, capsys, monkeypatch):
     typing(monkeypatch, "/", "ponteiros", "1")
     run(db)
     out = capsys.readouterr().out
-    assert "CAMINHO DE ESTUDO" in out or "PRECISA DE" in out
+    assert "antes deste" in out.lower() or "CAMINHO DE ESTUDO" in out
 
 
 def test_progress_desenha_a_escada(db, capsys, monkeypatch):
@@ -782,7 +780,7 @@ def test_resposta_de_uma_linha_submete_logo(db, capsys, monkeypatch):
     """
     typing(monkeypatch, "pwd")
     run(db, "shell", "1")
-    assert "correcto" in capsys.readouterr().out
+    assert "✔ Certo: " in capsys.readouterr().out
 
 
 def test_resposta_de_duas_letras_nao_e_lida_como_tecla(db, capsys, monkeypatch):
@@ -791,14 +789,14 @@ def test_resposta_de_duas_letras_nao_e_lida_como_tecla(db, capsys, monkeypatch):
     run(db, "shell", "2")
     out = capsys.readouterr().out
     assert "Não conheço" not in out
-    assert "correcto" in out
+    assert "✔ Certo: " in out
 
 
 def test_tecla_de_uma_letra_continua_a_ser_tecla(db, capsys, monkeypatch):
     """No shell command has a single letter, so `h` is always a hint."""
     typing(monkeypatch, "h")
     run(db, "shell", "1")
-    assert "pista:" in capsys.readouterr().out
+    assert " PISTA" in capsys.readouterr().out
 
 
 def test_heredoc_continua_a_ler_linhas(db, capsys, monkeypatch):
@@ -814,7 +812,7 @@ def test_heredoc_continua_a_ler_linhas(db, capsys, monkeypatch):
         "",
     )
     run(db, "shell", "43")
-    assert "correcto" in capsys.readouterr().out
+    assert "✔ Certo: " in capsys.readouterr().out
 
 
 def test_linha_que_acaba_em_pipe_continua(db, monkeypatch):
@@ -866,8 +864,7 @@ def test_exame_no_menu_corrige_o_ficheiro_do_editor(db, capsys, monkeypatch):
     typing(monkeypatch, "")
     run(db, "shell", "exame/020-ft_strlen")
     out = capsys.readouterr().out
-    assert "correcto" in out
-    assert "17/17" in out
+    assert "✔ Certo: 020 ft_strlen" in out
 
 
 def test_exame_no_menu_prepara_a_pasta_e_diz_onde_escrever(
@@ -968,7 +965,8 @@ def test_exame_diz_que_ficheiro_escrever(db, capsys, monkeypatch):
     run(db, "shell", "exame/020-ft_strlen")
     out = capsys.readouterr().out
     assert "/rendu/ft_strlen/ft_strlen.c\n" in out
-    assert "carrega enter para corrigir" in " ".join(out.split())
+    assert "→ Escreve a resposta no ficheiro ft_strlen.c e grava" in out
+    assert "enter  corrigir" in out
 
 
 # ===========================================================================
@@ -1060,13 +1058,13 @@ def test_exame_arranca_na_pasta_com_relogio(db, capsys, monkeypatch, tmp_path):
               "exam", "--minutes", "180", "--rank", "02"]
     typing(monkeypatch)  # only looking does not start it
     main(pedido)
-    assert "⏱" not in capsys.readouterr().out
+    assert "faltam" not in capsys.readouterr().out
     assert not (tmp_path / "exam").exists()
     typing(monkeypatch, "")
     main(pedido)
     out = capsys.readouterr().out
-    assert "⏱" in out
-    assert "enter para corrigir" in " ".join(out.split())
+    assert "faltam 2h59" in out or "faltam 3h00" in out
+    assert "enter  corrigir" in out
     assert (tmp_path / "exam" / "subject" / "subject.txt").exists()
 
 
@@ -1102,7 +1100,7 @@ def test_retomar_um_exame_diz_que_o_tempo_nao_muda(db, capsys, monkeypatch):
     typing(monkeypatch, "")
     run(db, "exam", "--rank", "02", "--minutes", "120")
     out = " ".join(capsys.readouterr().out.split())
-    assert "JÁ TENS UM EXAME A DECORRER" in out and "Faltam 29 min" in out
+    assert "Já tens um exame a decorrer" in out and "Faltam 29 min" in out
     #: The minutes asked for are for another one, and enter goes back to this.
     assert "começar outro, de 120 minutos" in out
     assert "nível 1/4 · faltam 29 min" in out and "1h59" not in out
@@ -1133,24 +1131,24 @@ def test_exame_entra_mesmo_acima_do_nivel(db, capsys, monkeypatch, tmp_path):
 def test_sem_cronometro_nao_ha_relogio(db, capsys, monkeypatch):
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear"])
-    assert "⏱" not in capsys.readouterr().out
+    assert "faltam" not in capsys.readouterr().out
 
 
 def test_o_relogio_conta_para_baixo(tmp_path):
     """There is one clock, and it is the exam's."""
     from ft42 import app
-    from ft42.prova import Prova
+    from ft42.prova import Prova, relogio
     from ft42.ui.screen import Palette
 
     with app.Context(tmp_path / "p.db", palette=Palette(enabled=False),
                      width=80, lang="pt") as ctx:
         ctx.pasta = tmp_path / "exam"
-        assert ctx.prova is None and "⏱" not in ctx.status()
+        assert ctx.prova is None
         Prova.comeca(ctx, ctx.pasta, "02", 125)
         assert 124 * 60 < ctx.prova.restam <= 125 * 60
-        assert "nível 1/4 · faltam 2h04 · acaba às " in ctx.status()
+        assert "nível 1/4 · faltam 2h04 · até " in relogio(ctx.prova)[0]
         Prova.comeca(ctx, ctx.pasta, "02", 0)
-        assert ctx.prova is None and "⏱" not in ctx.status()
+        assert ctx.prova is None
 
 
 def test_o_trilho_aceita_um_prefixo_de_rank(tmp_path):
@@ -1293,7 +1291,7 @@ def test_o_inicio_oferece_todos_os_caminhos_desde_a_primeira_vez(
     for nome in ("Biblioteca", "Projetos"):
         assert nome in out, nome
     #: The guided path still exists — as **one** of the options.
-    assert "continuar onde ficaste" in out
+    assert "enter  continuar" in out
 
 
 def test_o_enter_continua_de_onde_se_ficou(db, capsys, monkeypatch):
@@ -1307,7 +1305,7 @@ def test_o_enter_continua_de_onde_se_ficou(db, capsys, monkeypatch):
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
-    assert "shell/004" in out
+    assert "→ A seguir: Shell · Entrar numa pasta" in out
 
 
 def test_o_menu_nao_muda_de_forma_com_o_progresso(db, capsys, monkeypatch):
@@ -1346,11 +1344,11 @@ def test_o_exame_no_menu_abre_o_ecra_do_exame(db, capsys, monkeypatch):
     typing(monkeypatch, menu(db, "exame"), "2", "2")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
-    assert "menu › exames › rank 02" in out
-    assert "menu › rank 02 › exame" not in out
-    assert "menu › exames › rank 02 › exame" in out
+    assert "ft42 › Exames › Rank 02" in out
+    assert "ft42 › Rank 02 › Exame" not in out
+    assert "ft42 › Exames › Rank 02 › Exame" in out
     assert "enter começar o exame" in out and "ft42 exam" not in out
-    assert "⏱" not in out, "the clock starts with the enter on this screen"
+    assert "faltam" not in out, "the clock starts with the enter on this screen"
 
 
 def test_escolher_o_rank_no_menu_da_o_exame(db, capsys, monkeypatch):
@@ -1363,12 +1361,10 @@ def test_escolher_o_rank_no_menu_da_o_exame(db, capsys, monkeypatch):
         typing(monkeypatch, menu(db, "exame"), str(n), "2")
         main(["--db", str(db), "--no-color", "--no-clear"])
         out = capsys.readouterr().out
-        #: Rank 01 has no exam, and opens the themes of C.
-        onde = "c" if rank.numero == "01" else f"rank {rank.numero}"
-        assert f"menu › exames › {onde}\n" in out
+        assert re.search(rf"ft42 › Exames › Rank {rank.numero}  ", out)
         assert ("enter começar o exame" in out) == (
             rank.numero in ("02", "03")), rank.numero
-        assert "⏱" not in out
+        assert "faltam" not in out
 
 
 def test_um_numero_num_ecra_sem_lista_nao_rebenta(db, capsys, monkeypatch):
@@ -1413,34 +1409,6 @@ def test_qualquer_exercicio_abre_a_primeira_vez(db, capsys, monkeypatch):
     assert "A regra de padrão" in out, "o enunciado tem de estar lá"
     assert "aviso" in out, "e o aviso também"
     assert "ninguém te impede" in out
-
-
-def test_k_declara_de_dentro_do_exercicio(db, monkeypatch, capsys):
-    """The key survived the wall: it no longer unlocks anything (nothing is
-    locked), it adjusts the ladder and removes the warning."""
-    from ft42 import app
-    from ft42.ui.screen import Palette
-
-    with app.Context(db, palette=Palette(enabled=False)) as ctx:
-        assert not ctx.learner.can_do("make/030")
-
-    typing(monkeypatch, "k", "n")
-    main(["--db", str(db), "--no-color", "--no-clear", "shell", "make/030"])
-    assert "Marcar como já sabido:" in capsys.readouterr().out
-    with app.Context(db, palette=Palette(enabled=False)) as ctx:
-        assert not ctx.progress.declarations(), "marcou sem um sim"
-
-    typing(monkeypatch, "k", "y")
-    main(["--db", str(db), "--no-color", "--no-clear", "shell", "make/030"])
-    out = capsys.readouterr().out
-    assert "Marcado como sabido." in out
-    assert "conquistado" in out
-    #: The command is longer than a line, and breaks at one of its spaces.
-    assert "ft42 declare --forget " in " ".join(out.split())
-
-    with app.Context(db, palette=Palette(enabled=False)) as ctx:
-        assert ctx.learner.can_do("make/030")
-        assert ctx.progress.declarations()
 
 
 def test_as_declaracoes_sobrevivem_ao_fechar(tmp_path):
@@ -1612,7 +1580,7 @@ def test_a_primeira_coisa_que_aparece_e_a_escolha_da_lingua(
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
-    assert "CHOOSE YOUR LANGUAGE" in out, "o rótulo é nas três línguas"
+    assert "· choose your language ·" in out, "o rótulo é nas três línguas"
     for nome in ("português", "English", "français"):
         assert nome in out, nome
     assert "O QUE QUERES FAZER" not in out, "o menu vem depois"
@@ -1663,7 +1631,7 @@ def test_o_inicio_nao_volta_a_escolha_da_lingua(
     typing(monkeypatch, "1", "m")
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
-    assert out.count("CHOOSE YOUR LANGUAGE") == 1
+    assert out.count("· choose your language ·") == 1
     assert out.count("O QUE QUERES FAZER") >= 2
 
 
@@ -1672,7 +1640,7 @@ def test_quem_ja_escolheu_cai_direito_no_menu(db, capsys, monkeypatch):
     main(["--db", str(db), "--no-color", "--no-clear"])
     out = capsys.readouterr().out
     assert "O QUE QUERES FAZER" in out
-    assert "CHOOSE YOUR LANGUAGE" not in out
+    assert "· choose your language ·" not in out
 
 
 def test_lang_na_linha_de_comandos_nao_pergunta(
@@ -1684,7 +1652,7 @@ def test_lang_na_linha_de_comandos_nao_pergunta(
     typing(monkeypatch)
     main(["--db", str(db), "--no-color", "--no-clear", "--lang", "fr"])
     out = capsys.readouterr().out
-    assert "CHOOSE YOUR LANGUAGE" not in out
+    assert "· choose your language ·" not in out
     assert texto("menu.titulo", "fr").upper() in out
 
 
@@ -1707,12 +1675,12 @@ def test_a_lingua_muda_tambem_pelo_menu(db, capsys, monkeypatch,
 
 
 def test_acertar_abre_o_exercicio_seguinte(db, capsys, monkeypatch):
-    """Before, a right answer showed «✔ correcto» and stayed there: to continue
+    """Before, a right answer showed that it was and stayed there: to continue
     you had to go back to the list and choose the next one."""
     typing(monkeypatch, "", "pwd", "")
     run(db, "shell", "1")
     out = capsys.readouterr().out
-    assert "correcto" in out
+    assert "✔ Certo: " in out
     #: And the next screen is 002, with its statement.
     assert "002 O que está aqui dentro?" in out
     assert "lista o conteúdo da pasta" in out
@@ -1746,7 +1714,7 @@ def test_o_avanco_nao_empilha_ecras(db, capsys, monkeypatch):
         assert stack.depth == fundo, "o replace não pode crescer a pilha"
         assert stack.current.crumb.startswith("002")
         stack.pop()
-        assert stack.current.crumb == "shell"
+        assert stack.current.crumb == "Shell"
 
 
 def test_o_seguinte_fica_no_mesmo_trilho(tmp_path):
