@@ -298,9 +298,9 @@ def _pergunta_se_recomeca(de: Path, para: Path) -> nav.Step:
         f"est sur un disque, branche-le et rouvre ft42. **{sim}** passe à "
         f"`{_curto(para)}`, {como}. Une autre touche ne change rien."),
         "tecla.mudar_pasta", lambda _ctx: _recomeca(para),
-        L("Não encontro a tua pasta. Usar outra?",
-          "I cannot find your folder. Use another?",
-          "Dossier introuvable. En utiliser un autre ?"))
+        L("Pasta não encontrada. Usar outra?",
+          "Folder not found. Use another?",
+          "Dossier introuvable. Un autre ?"))
 
 
 def _recomeca(para: Path) -> nav.Step:

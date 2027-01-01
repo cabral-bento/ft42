@@ -60,9 +60,9 @@ def _pergunta_se_termina(ecra, prova: Prova, depois) -> nav.Step:
             return nav.pergunta(_nao_usei(erro) + " " + L(
                 f"**{sim}** tenta outra vez.", f"**{sim}** tries again.",
                 f"**{sim}** réessaie."), "tecla.terminar", termina,
-                L("Não consegui terminar o exame. Tentar outra vez?",
-                  "I could not end the exam. Try again?",
-                  "Impossible de terminer l'examen. Réessayer ?"))
+                L("Não terminou. Tentar outra vez?",
+                  "It did not end. Try again?",
+                  "Pas terminé. Réessayer ?"))
         return depois(ctx, agora)
 
     return nav.pergunta(L(
@@ -75,9 +75,9 @@ def _pergunta_se_termina(ecra, prova: Prova, depois) -> nav.Step:
         f"Terminer l'examen ? Tu as réussi {feitos} et il te reste "
         f"{falta}. Tu ne pourras plus y revenir. **{sim}** le termine ; "
         "toute autre touche continue."), "tecla.terminar", termina,
-        L("Terminar o exame? Não dá para voltar a ele",
-          "End the exam? You cannot go back to it",
-          "Terminer l'examen ? Impossible d'y revenir"))
+        L("Terminar o exame? Não há volta",
+          "End the exam? You cannot return",
+          "Finir l'examen ? C'est sans retour"))
 
 
 def _para_corrigir() -> str:

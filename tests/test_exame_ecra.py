@@ -188,7 +188,7 @@ def test_pedir_outro_e_aceitar(abre_ctx, casa, relogio, pasta,  # noqa: F811
     responde(ctx, "a meio\n")
     relogio.agora += 600
     _, pergunta, acabou, novo = pede(ctx, casa, pedido, ("finish", "y", ""))
-    assert pergunta.onde("Terminar o exame? Não dá para voltar a ele") == 3
+    assert pergunta.onde("Terminar o exame? Não há volta") == 3
     assert "Terminar o exame? Passaste 0/4 e ainda tens 2h50." \
         in no_fundo(pergunta)
     assert caminho(acabou).endswith("› Rank 02 › Exame") \

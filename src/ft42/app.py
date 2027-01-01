@@ -330,6 +330,15 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True,
     return codigo
 
 
+def _e_resposta(screen: nav.Screen, typed: str) -> bool:
+    """Whether what was typed is the answer to the exercise and not a key:
+    then it is never thrown away."""
+    from .ui import terminal
+
+    return screen.wants_text() and not isinstance(typed, terminal.Seta) \
+        and len(typed.strip()) > 1
+
+
 def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
          abertos: tuple[nav.Screen, ...] = ()) -> int:
     from .ui import terminal
@@ -499,7 +508,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
 
         #: Any other key only closes the question: it does not scroll, leave,
         #: ask again, nor grade an answer on the way.
-        if respondida is not None:
+        if respondida is not None and not _e_resposta(screen, typed):
             if typed.strip().lower() == keys.LETRAS[keys.Act.CONFIRM] \
                     and not segue(respondida.sim(ctx)):
                 return 0

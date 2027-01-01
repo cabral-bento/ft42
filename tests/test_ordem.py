@@ -188,6 +188,11 @@ def test_os_tentados_nao_passam_do_total(tmp_path):
         ecra = "\n".join(vt.linhas())
         assert "Fizeste 0 dos" in ecra and "em 1 tentativa\n" in ecra, ecra
         assert "999" not in ecra and "outro/001" not in ecra
+        #: Every attempt counts, also the one that passed.
+        ctx.progress.record("shell/001", passed=True)
+        ctx.progress.record("shell/002", passed=False)
+        vt, = desenha(ctx, screens.ProgressScreen())
+        assert vt.onde("Fizeste 1 dos") and vt.onde("em 3 tentativas")
 
 
 @pytest.mark.parametrize("lang", NOTA)

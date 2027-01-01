@@ -104,6 +104,8 @@ def test_com_um_exame_nada_anuncia_a_ajuda_que_ele_fecha(ctx, lang):
         assert "h  " not in vt.linhas()[3], eid
     assert "enter" in _anda(ctx, ecra=aberta)[0].linhas()[3]
     assert not re.search(r"\bl \S", _barra(_anda(ctx, "2", "1")[-1]))
+    vt = _anda(ctx, "/ponteiros", "1")[-1]
+    assert vt.linhas()[3].strip() and "l  " not in vt.linhas()[3]
     #: Typed all the same, the screen still says why not.
     vt = _anda(ctx, "h", ecra=abre(ctx, ctx.by_id[UMA]))[-1]
     assert vt.onde({"pt": "Tens um exame", "en": "You have an exam",
@@ -180,9 +182,9 @@ def test_varias_linhas_dizem_uma_so_coisa_do_enter(
 
 
 @pytest.mark.parametrize("lang, qual", [
-    ("pt", "Terminar o exame? Não dá para voltar a ele"),
-    ("en", "End the exam? You cannot go back to it"),
-    ("fr", "Terminer l'examen ? Impossible d'y revenir")])
+    ("pt", "Terminar o exame? Não há volta"),
+    ("en", "End the exam? You cannot return"),
+    ("fr", "Finir l'examen ? C'est sans retour")])
 def test_uma_pergunta_so_tem_duas_respostas(ctx, lang, qual):
     ctx.set_lang(lang)
     prova = Prova.comeca(ctx, ctx.pasta, "02", 60)
@@ -194,6 +196,7 @@ def test_uma_pergunta_so_tem_duas_respostas(ctx, lang, qual):
         assert len(vistos) == 3, f"{outra!r} closed ft42"
         _, pergunta, depois = vistos
         assert pergunta.linhas()[2] == f" {qual}"
+        assert len(qual) <= 36, "whole at 40 columns too"
         assert _barra(pergunta) == " ".join(
             pergunta.linhas()[3].split()), "the bar says what the band says"
         assert not re.search(r": n ─", pergunta.linhas()[19])
@@ -201,6 +204,24 @@ def test_uma_pergunta_so_tem_duas_respostas(ctx, lang, qual):
         assert ctx.prova is not None, outra
     _anda(ctx, "finish", "Y ", ecra=exame)
     assert ctx.prova is None
+
+
+@pytest.mark.parametrize("eid, certa", [
+    (UMA, "pwd"),
+    (VARIAS, "chmod 755 script.sh; ls -l script.sh | cut -d' ' -f1")])
+def test_a_resposta_escrita_com_a_pergunta_aberta_nao_se_perde(
+        ctx, eid, certa):
+    """It was thrown away with no word. With several lines only the first was,
+    so the rest was graded alone: a right answer failed, and counted."""
+    erra = ("ls", "ls /", "ls -a", "h")
+    for outra in ("n", "", BAIXO):
+        vistos = _anda(ctx, *erra, outra, ecra=abre(ctx, ctx.by_id[eid]))
+        assert _barra(vistos[-2]).startswith("y "), "the question is open"
+        assert not _barra(vistos[-1]).startswith("y ")
+    antes = ctx.progress.stats(eid).attempts
+    vistos = _anda(ctx, *erra, certa, ecra=abre(ctx, ctx.by_id[eid]))
+    assert vistos[-1].linhas()[2].startswith(" ✔")
+    assert ctx.progress.stats(eid).attempts == antes + 4
 
 
 # -- the small ones --------------------------------------------------------

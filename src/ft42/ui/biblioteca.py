@@ -66,7 +66,7 @@ class ConceptScreen(nav.Base):
 
     def faixa(self, ctx) -> Faixa:
         ha = (nav.faz(Act.LIBRARY, ctx.t("tecla.ler_pagina")),) \
-            if self.tem_pagina else ()
+            if self.tem_pagina and not ctx.sem_ajuda else ()
         if _ensinam(ctx, self.concept_id):
             return Faixa(L("Escolhe um exercício que o ensina",
                            "Choose an exercise that teaches it",
