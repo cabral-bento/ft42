@@ -1,23 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="708" height="763" viewBox="0 0 708 763" role="img" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono','DejaVu Sans Mono',monospace" font-size="14"><title>ft42 shell 22: a wrong answer</title>
-<g transform="translate(0,0)"><rect width="708" height="763" rx="10" fill="#0d1117" stroke="#30363d"/><path d="M0 34V10a10 10 0 0 1 10-10H698a10 10 0 0 1 10 10V34z" fill="#161b22"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="708" height="725" viewBox="0 0 708 725" role="img" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono','DejaVu Sans Mono',monospace" font-size="14"><title>ft42 shell 22: a wrong answer</title>
+<g transform="translate(0,0)"><rect width="708" height="725" rx="10" fill="#0d1117" stroke="#30363d"/><path d="M0 34V10a10 10 0 0 1 10-10H698a10 10 0 0 1 10 10V34z" fill="#161b22"/>
 <circle cx="24" cy="17" r="6" fill="#ff7b72"/>
 <circle cx="44" cy="17" r="6" fill="#e3b341"/>
 <circle cx="64" cy="17" r="6" fill="#3fb950"/>
 <text x="354.0" y="22" fill="#c9d1d9" fill-opacity=".7" text-anchor="middle" font-size="12">ft42 shell 22: a wrong answer</text>
 <text x="26.4" y="60" fill="#c9d1d9" textLength="33.6" font-weight="600">ft42</text>
-<text x="295.2" y="60" fill="#8b949e" textLength="369.6">level 0 starting from zero · 0/864 exercises</text>
-<text x="26.4" y="79" fill="#8b949e" textLength="50.4">menu ›</text>
-<text x="85.2" y="79" fill="#c9d1d9" textLength="168.0">022 Removing repeats</text>
-<rect x="18.0" y="91" width="655.2" height="1.2" fill="#8b949e"/>
-<rect x="18.0" y="95" width="655.2" height="1.2" fill="#8b949e"/>
-<path d="M27.4 127.5l6.4 7.6M33.8 127.5l-6.4 7.6" fill="none" stroke="#ff7b72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="43.2" y="136" fill="#c9d1d9" textLength="378.0" font-weight="600">case 1: output differs from what was expected</text>
-<text x="43.2" y="155" fill="#c9d1d9" textLength="117.6">expected bruno</text>
-<text x="43.2" y="174" fill="#c9d1d9" textLength="25.2">got</text>
-<text x="118.8" y="174" fill="#c9d1d9" textLength="25.2">ana</text>
-<text x="26.4" y="193" fill="#c9d1d9" textLength="294.0">Type another answer below and press</text>
-<text x="328.8" y="193" fill="#c9d1d9" textLength="42.0" font-weight="600">enter</text>
-<text x="370.8" y="193" fill="#c9d1d9" textLength="8.4">.</text>
+<text x="68.4" y="60" fill="#8b949e" textLength="344.4">› Shell › Cutting, sorting and counting ›</text>
+<text x="421.2" y="60" fill="#c9d1d9" textLength="151.2" font-weight="600">4 Removing repeats</text>
+<text x="639.6" y="60" fill="#8b949e" textLength="33.6">0/29</text>
+<rect x="18.0" y="74" width="655.2" height="1.2" fill="#8b949e"/>
+<path d="M27.4 89.5l6.4 7.6M33.8 89.5l-6.4 7.6" fill="none" stroke="#ff7b72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="43.2" y="98" fill="#c9d1d9" textLength="378.0" font-weight="600">case 1: output differs from what was expected</text>
+<text x="26.4" y="117" fill="#c9d1d9" textLength="252.0">type another command and press</text>
+<text x="286.8" y="117" fill="#c9d1d9" textLength="42.0" font-weight="600">enter</text>
+<text x="370.8" y="117" fill="#c9d1d9" textLength="8.4" font-weight="600">h</text>
+<text x="396.0" y="117" fill="#c9d1d9" textLength="33.6">hint</text>
+<text x="43.2" y="155" fill="#c9d1d9" textLength="226.8">you answered sort votos.txt</text>
+<text x="43.2" y="174" fill="#c9d1d9" textLength="117.6">expected bruno</text>
+<text x="43.2" y="193" fill="#c9d1d9" textLength="25.2">got</text>
+<text x="118.8" y="193" fill="#c9d1d9" textLength="25.2">ana</text>
 <text x="51.6" y="231" fill="#c9d1d9" textLength="453.6">first difference at character 5: expected &#x27;b&#x27;, got &#x27;a&#x27;</text>
 <text x="51.6" y="250" fill="#c9d1d9" textLength="310.8">Compare the two outputs line by line.</text>
 <text x="51.6" y="269" fill="#8b949e" textLength="75.6">expected:</text>
@@ -30,42 +31,36 @@
 <text x="68.4" y="402" fill="#c9d1d9" textLength="25.2" font-weight="600">ana</text>
 <text x="68.4" y="421" fill="#c9d1d9" textLength="42.0" font-weight="600">bruno</text>
 <text x="68.4" y="440" fill="#c9d1d9" textLength="42.0" font-weight="600">bruno</text>
-<text x="26.4" y="478" fill="#8b949e" textLength="285.6">STATEMENT · level 1 · 1 attempt(s)</text>
-<text x="26.4" y="516" fill="#c9d1d9" textLength="67.2">The file</text>
-<text x="102.0" y="516" fill="#c9d1d9" textLength="75.6" font-weight="600">votos.txt</text>
-<text x="186.0" y="516" fill="#c9d1d9" textLength="302.4">has repeated names, in random order.</text>
-<text x="26.4" y="554" fill="#c9d1d9" textLength="411.6" font-weight="600">Print each name only once, in alphabetical order.</text>
-<text x="34.8" y="592" fill="#e3b341" textLength="8.4">↑</text>
-<text x="51.6" y="592" fill="#c9d1d9" textLength="33.6" font-weight="600">note</text>
-<text x="102.0" y="592" fill="#c9d1d9" textLength="554.4">this usually comes after: paths, folders and files, moving between</text>
-<text x="102.0" y="611" fill="#c9d1d9" textLength="562.8">folders (cd, ls, pwd), viewing a file&#x27;s contents (cat, less), and 2</text>
-<text x="102.0" y="630" fill="#c9d1d9" textLength="42.0">more.</text>
-<text x="152.4" y="630" fill="#c9d1d9" textLength="8.4" font-weight="600">l</text>
-<text x="169.2" y="630" fill="#c9d1d9" textLength="210.0">opens the concept&#x27;s page,</text>
-<text x="387.6" y="630" fill="#c9d1d9" textLength="8.4" font-weight="600">k</text>
-<text x="404.4" y="630" fill="#c9d1d9" textLength="201.6">says you already know it</text>
-<text x="102.0" y="649" fill="#c9d1d9" textLength="352.8">— and nothing stops you from doing it now.</text>
-<rect x="18.0" y="682" width="655.2" height="1.2" fill="#8b949e"/>
-<text x="26.4" y="706" fill="#c9d1d9" textLength="42.0" font-weight="600">enter</text>
-<text x="76.8" y="706" fill="#c9d1d9" textLength="42.0">write</text>
-<text x="135.6" y="706" fill="#c9d1d9" textLength="8.4" font-weight="600">h</text>
-<text x="152.4" y="706" fill="#c9d1d9" textLength="33.6">hint</text>
-<text x="202.8" y="706" fill="#c9d1d9" textLength="8.4" font-weight="600">s</text>
-<text x="219.6" y="706" fill="#c9d1d9" textLength="33.6">skip</text>
-<text x="270.0" y="706" fill="#c9d1d9" textLength="8.4" font-weight="600">l</text>
-<text x="286.8" y="706" fill="#c9d1d9" textLength="58.8">library</text>
-<text x="362.4" y="706" fill="#c9d1d9" textLength="8.4" font-weight="600">k</text>
-<text x="379.2" y="706" fill="#c9d1d9" textLength="92.4">I know this</text>
-<text x="488.4" y="706" fill="#c9d1d9" textLength="8.4" font-weight="600">b</text>
-<text x="505.2" y="706" fill="#c9d1d9" textLength="33.6">back</text>
-<text x="555.6" y="706" fill="#c9d1d9" textLength="8.4" font-weight="600">m</text>
-<text x="572.4" y="706" fill="#c9d1d9" textLength="33.6">menu</text>
-<text x="26.4" y="725" fill="#c9d1d9" textLength="8.4" font-weight="600">/</text>
-<text x="43.2" y="725" fill="#c9d1d9" textLength="50.4">search</text>
-<text x="110.4" y="725" fill="#c9d1d9" textLength="8.4" font-weight="600">?</text>
-<text x="127.2" y="725" fill="#c9d1d9" textLength="33.6">help</text>
-<text x="177.6" y="725" fill="#c9d1d9" textLength="8.4" font-weight="600">q</text>
-<text x="194.4" y="725" fill="#c9d1d9" textLength="33.6">quit</text>
-<text x="34.8" y="744" fill="#e3b341" textLength="8.4">&gt;</text>
+<text x="26.4" y="478" fill="#8b949e" textLength="75.6">Statement</text>
+<text x="26.4" y="497" fill="#c9d1d9" textLength="67.2">The file</text>
+<text x="102.0" y="497" fill="#c9d1d9" textLength="75.6" font-weight="600">votos.txt</text>
+<text x="186.0" y="497" fill="#c9d1d9" textLength="302.4">has repeated names, in random order.</text>
+<text x="26.4" y="535" fill="#c9d1d9" textLength="411.6" font-weight="600">Print each name only once, in alphabetical order.</text>
+<text x="34.8" y="573" fill="#c9d1d9" textLength="33.6" font-weight="600">note</text>
+<text x="85.2" y="573" fill="#c9d1d9" textLength="554.4">this usually comes after: paths, folders and files, moving between</text>
+<text x="85.2" y="592" fill="#c9d1d9" textLength="562.8">folders (cd, ls, pwd), viewing a file&#x27;s contents (cat, less), and 2</text>
+<text x="85.2" y="611" fill="#c9d1d9" textLength="42.0">more.</text>
+<text x="135.6" y="611" fill="#c9d1d9" textLength="8.4" font-weight="600">l</text>
+<text x="152.4" y="611" fill="#c9d1d9" textLength="487.2">opens the concept&#x27;s page, and nothing stops you from doing</text>
+<text x="85.2" y="630" fill="#c9d1d9" textLength="58.8">it now.</text>
+<rect x="18.0" y="663" width="655.2" height="1.2" fill="#8b949e"/>
+<text x="26.4" y="687" fill="#c9d1d9" textLength="42.0" font-weight="600">enter</text>
+<text x="76.8" y="687" fill="#c9d1d9" textLength="42.0">grade</text>
+<text x="135.6" y="687" fill="#c9d1d9" textLength="8.4" font-weight="600">h</text>
+<text x="152.4" y="687" fill="#c9d1d9" textLength="33.6">hint</text>
+<text x="202.8" y="687" fill="#c9d1d9" textLength="8.4" font-weight="600">s</text>
+<text x="219.6" y="687" fill="#c9d1d9" textLength="33.6">skip</text>
+<text x="270.0" y="687" fill="#c9d1d9" textLength="8.4" font-weight="600">l</text>
+<text x="286.8" y="687" fill="#c9d1d9" textLength="58.8">library</text>
+<text x="362.4" y="687" fill="#c9d1d9" textLength="8.4" font-weight="600">b</text>
+<text x="379.2" y="687" fill="#c9d1d9" textLength="33.6">back</text>
+<text x="429.6" y="687" fill="#c9d1d9" textLength="8.4" font-weight="600">m</text>
+<text x="446.4" y="687" fill="#c9d1d9" textLength="33.6">menu</text>
+<text x="496.8" y="687" fill="#c9d1d9" textLength="8.4" font-weight="600">/</text>
+<text x="513.6" y="687" fill="#c9d1d9" textLength="50.4">search</text>
+<text x="580.8" y="687" fill="#c9d1d9" textLength="8.4" font-weight="600">?</text>
+<text x="597.6" y="687" fill="#c9d1d9" textLength="33.6">help</text>
+<text x="26.4" y="706" fill="#c9d1d9" textLength="8.4" font-weight="600">q</text>
+<text x="43.2" y="706" fill="#c9d1d9" textLength="33.6">quit</text>
 </g>
 </svg>

@@ -128,7 +128,7 @@ Since v2.2.0, a release also has `SHA256SUMS`: next to the files you downloaded,
 
 ### Go back to an earlier version
 
-In the clone, `git checkout v2.1.0`; `git switch main` returns to the newest
+In the clone, `git checkout v2.2.0`; `git switch main` returns to the newest
 one. With the wheel, install the older `.whl` in the same way. Your progress is
 in `~/.ft42` and not in the version, so nothing is lost in either direction. An
 exercise that only the newer version has does not count as solved while you are

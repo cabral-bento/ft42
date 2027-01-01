@@ -3,12 +3,35 @@
 A single source of truth: `ft42 --versao`, `doctor` and the README read from here.
 """
 
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 
 #: What changed, from newest to oldest. Each line is a phase of the plan in
 #: docs/ROADMAP.md. The strings themselves are the Portuguese changelog shown to
 #: the user (CHANGELOG_EN below is the English one), so they are product content.
 CHANGELOG = (
+    ("2.3.0", "ecrãs novos e mais simples: uma linha diz onde estás, e as "
+              "seguintes o que aconteceu e o que carregar; todas as listas "
+              "são iguais, e o número no ecrã é o lugar na lista; nos "
+              "comandos o número continua a ser o do exercício, e ao saíres "
+              "de um vês o comando que volta a ele, como ft42 shell 025; o "
+              "nível deixou de aparecer no topo e a tecla k saiu; com um "
+              "exame a decorrer, enter volta a ele a partir das listas, e os "
+              "treinos não dão pista nem biblioteca; uma pergunta só é "
+              "confirmada com y; se não escolheste um editor, abre o nano "
+              "antes do vim; copiar a saída de um exemplo já não passa em "
+              "cerca de 170 exercícios (105 de C, 34 de Python, 32 de shell e "
+              "Makefile), e 20 de Python passaram a ler os dados: o que "
+              "resolveste continua resolvido, mas o mesmo ficheiro pode "
+              "falhar se o refizeres; respostas certas que falhavam já "
+              "passam: guiões de shell que acabam num teste falso, espaços no "
+              "fim da linha, make/149 e três de C (ft_strlcpy, fprime, "
+              "ft_popen); em C, passar diz também o que não se conseguiu "
+              "provar sobre a memória; nos projetos, o get_next_line passa a "
+              "correr com vários BUFFER_SIZE e diz a linha que falha, e o "
+              "mesmo erro aparece uma só vez; em Python sobes um nível de "
+              "cada vez; Ctrl-C só para a correção, e um engano nas teclas "
+              "não conta como tentativa; abrir o ft42 é mais rápido; podes "
+              "voltar à 2.2.0 sem perder o progresso"),
     ("2.2.0", "8 exercícios novos, quatro de C e quatro de Python; cada "
               "trilho abre por temas e o C tem linha própria no menu; quando a "
               "resposta acaba, nada dela fica a correr, e fechar o terminal "
@@ -148,6 +171,29 @@ CHANGELOG = (
 #: The English changelog, by version. Portuguese stays in `CHANGELOG`, which is
 #: the original; French falls back to English.
 CHANGELOG_EN = {
+    "2.3.0": "new and simpler screens: one line says where you are, the next "
+             "ones what happened and what to press; all the lists look the "
+             "same, and the number on the screen is the place in the list; in "
+             "the commands the number is still the one of the exercise, and "
+             "when you leave one you see the command that goes back to it, "
+             "like ft42 shell 025; the level is no longer on top and the k "
+             "key is gone; with an exam running, enter goes back to it from "
+             "the lists, and practice gives no hint and no library; a "
+             "question is only confirmed with y; if you chose no editor, nano "
+             "opens before vim; copying the output of an example no longer "
+             "passes in about 170 exercises (105 of C, 34 of Python, 32 of "
+             "shell and Makefile), and 20 of Python now read their data: what "
+             "you solved stays solved, but the same file may fail if you do "
+             "it again; right answers that failed now pass: shell scripts "
+             "that end in a false test, spaces at the end of a line, make/149 "
+             "and three of C (ft_strlcpy, fprime, ft_popen); in C, a pass "
+             "also says what could not be proved about the memory; in the "
+             "projects, get_next_line now runs with several BUFFER_SIZE and "
+             "says the line that fails, and the same error is shown once; in "
+             "Python you go up one level at a time; Ctrl-C only stops the "
+             "grading, and a slip on the keys does not count as an attempt; "
+             "ft42 opens faster; you can go back to 2.2.0 without losing your "
+             "progress",
     "2.2.0": "8 new exercises, four in C and four in Python; each track opens "
              "on its themes and C has its own line in the menu; when the "
              "answer ends, nothing of it keeps running, and closing the "
