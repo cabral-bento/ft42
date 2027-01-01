@@ -307,8 +307,8 @@ def _onde_e_falta(prova: Prova) -> tuple[str, str]:
 
 def quanto_falta(prova: Prova) -> str:
     onde, falta = _onde_e_falta(prova)
-    return L(f"nível {onde} · faltam {falta}", f"level {onde} · {falta} left",
-             f"niveau {onde} · reste {falta}")
+    return L(f"nível {onde}, faltam {falta}", f"level {onde}, {falta} left",
+             f"niveau {onde}, reste {falta}")
 
 
 def nome_do_exame(rank: str) -> str:
@@ -316,16 +316,21 @@ def nome_do_exame(rank: str) -> str:
              f"Examen du rank {rank}")
 
 
-def relogio(prova: Prova) -> tuple[str, ...]:
+def relogio(prova: Prova, no_exame: bool = True) -> tuple[str, ...]:
     """The exam on one line, from the longest form to the shortest: first the
     words go, and never one of the three things. The hour it ends is one of
-    them: the time left on a screen goes stale."""
+    them: the time left on a screen goes stale.
+
+    Out of the exam (`no_exame`), where the path does not say it, every form
+    says whose clock it is, and the shortest keeps only the hour."""
     meio, fim = quanto_falta(prova), hora(prova.fim)
     nivel, falta = f"{prova.nivel + 1}/{prova.total}", tempo(prova.restam)
     ate = L("até ", "until ", "fin ") + fim
-    return (f"{nome_do_exame(prova.rank)} · {meio} · {ate}", f"{meio} · {ate}",
-            f"{nivel} · {meio.partition(' · ')[2]} · {ate}",
-            f"{nivel} · {falta} · {fim}")
+    de_quem = "" if no_exame else L("exame: ", "exam: ", "examen : ")
+    return (f"{nome_do_exame(prova.rank)}, {meio}, {ate}", *(
+        de_quem + forma for forma in (
+            f"{meio}, {ate}", f"{nivel}, {meio.partition(', ')[2]}, {ate}",
+            f"{nivel}, {falta}, {fim}", *([] if no_exame else [ate]))))
 
 
 def resultado(prova: Prova) -> tuple[str, str]:

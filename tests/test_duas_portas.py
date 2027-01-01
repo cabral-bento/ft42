@@ -141,15 +141,15 @@ ESTADOS = {
 
 #: The band: what there is to do, and the first thing it offers.
 ABRE = {
-    UM: {"pt": "→ Escreve a resposta no ficheiro fizzbuzz.c e grava | enter "
+    UM: {"pt": "Escreve a resposta no ficheiro fizzbuzz.c e grava | enter "
                "corrigir",
-         "en": "→ Write the answer in the file fizzbuzz.c and save it | enter "
+         "en": "Write the answer in the file fizzbuzz.c and save it | enter "
                "grade",
-         "fr": "→ Écris la réponse dans le fichier fizzbuzz.c et enregistre | "
+         "fr": "Écris la réponse dans le fichier fizzbuzz.c et enregistre | "
                "enter corriger"},
-    VARIOS: {"pt": "→ Escreve … | enter corrigir",
-             "en": "→ Write … | enter grade",
-             "fr": "→ Écris … | enter corriger"}}
+    VARIOS: {"pt": "Escreve … | enter corrigir",
+             "en": "Write … | enter grade",
+             "fr": "Écris … | enter corriger"}}
 CORRIGE = {"pt": " | corrige, grava e carrega enter",
            "en": " | fix it, save and press enter",
            "fr": " | corrige, enregistre et appuie sur enter"}
@@ -307,7 +307,10 @@ def no_ecra(eid: str, estado: str, lang: str, exame: bool) -> str:
         faixa = ABRE[eid][lang]
         if estado == "parent is a file":
             faixa = SEM_PASTA[lang] + "| " + faixa.split(" | ")[1]
-    return f"{faixa} › {por_baixo}" if por_baixo else faixa
+    if len(por_baixo) in range(1, 75) and "DIR" not in por_baixo:
+        #: It fits the band, and takes its first line.
+        return f"{por_baixo} | {faixa.split(' | ')[1]}"
+    return f"{faixa} {por_baixo}" if por_baixo else faixa
 
 
 #: The command, state by state.
@@ -338,12 +341,12 @@ SALTA_NO_COMANDO = {
     "pt": " Podes saltar este exercício: ft42 drill --next.",
     "en": " You can skip this exercise: ft42 drill --next.",
     "fr": " Tu peux passer cet exercice : ft42 drill --next."}
-PARABENS = {"pt": "✔ Parabéns — TITULO passou CASOS casos.",
-            "en": "✔ Well done — TITULO passed CASOS cases.",
-            "fr": "✔ Bravo — TITULO a passé CASOS cas."}
-A_SEGUIR = {"pt": " union · nível 2/4 · … resposta DIR/union/union.c",
-            "en": " union · level 2/4 · … answer DIR/union/union.c",
-            "fr": " union · niveau 2/4 · … réponse DIR/union/union.c"}
+PARABENS = {"pt": "✔ TITULO passou CASOS casos.",
+            "en": "✔ TITULO passed CASOS cases.",
+            "fr": "✔ TITULO a passé CASOS cas."}
+A_SEGUIR = {"pt": " union, nível 2/4, … resposta DIR/union/union.c",
+            "en": " union, level 2/4, … answer DIR/union/union.c",
+            "fr": " union, niveau 2/4, … réponse DIR/union/union.c"}
 
 
 def no_comando(eid: str, estado: str, lang: str, exame: bool) -> str:
@@ -484,13 +487,18 @@ class Aluno:
                 (self.pasta / nome).write_text(respostas(self.e, estado)[nome])
 
 
+#: The first word of the card, which is not a message.
+DO_CARTAO = ("Ficheiro", "File", "Fichier", "Pasta", "Folder", "Dossier")
+
+
 def do_ecra(vt) -> str:
     """The band, with the first thing it offers; and the message under it."""
     linhas = vt.linhas()
     dito = list(itertools.takewhile(bool, linhas[5:]))
     return "\n".join([
-        linhas[2][3:], "|", linhas[3][3:].strip().split("     ")[0],
-        *(dito if dito[0].startswith((" › ", " ⚠ ")) else [])])
+        linhas[2][1:], "|", linhas[3].strip().split("     ")[0],
+        *([] if dito[0].startswith("  ") or dito[0].split("  ")[0].strip()
+          in DO_CARTAO else dito)]).replace("-\n ", "-")
 
 
 def solucao(eid: str) -> str:
@@ -640,7 +648,7 @@ def test_aberto_no_menu_e_corrigido_no_comando(abre_ctx, capsys):
     comes with `--next`, and is the one the screen opens."""
     aluno = Aluno(abre_ctx(), capsys, "grade", VARIOS)
     assert aluno.corrige("right") == (
-        0, "✔ Parabéns — first_word passou 2/2 casos.")
+        0, "✔ first_word passou 2/2 casos.")
     assert aberto(aluno.limpo(aluno.drill("--next")[1])) == "fizzbuzz"
 
 
@@ -697,11 +705,11 @@ def test_sair_a_meio_e_voltar(tmp_path, monkeypatch, exame):
     no_menu(grava=certo)
     assert alvo.read_text() == certo and tentativas(base) == errada
     codigo, saiu = no_comando_a_serio()
-    assert codigo == 0 and "✔ Parabéns — fizzbuzz passou" in saiu
+    assert codigo == 0 and "✔ fizzbuzz passou" in saiu
     assert tentativas(base) == errada + certa
     if exame:
-        assert "union · nível 2/4" in saiu
-        assert "nível 2/4 · faltam" in no_menu()[0]
+        assert "union, nível 2/4" in saiu
+        assert "nível 2/4, faltam" in no_menu()[0]
     else:
         assert "✔ Já fizeste este exercício" in no_menu()[0]
     assert alvo.read_text() == certo and tentativas(base) == errada + certa

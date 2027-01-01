@@ -14,8 +14,8 @@ from .contexto import Context
 from .core.idioma import L
 from .prova import em_curso, relogio
 from .ui import keys, nav
-from .ui.exercicio import ExercicioDeExame, esgotou
-from .ui.screen import SINAIS, Canvas, Faixa, Palette, inline
+from .ui.exercicio import ExercicioDeExame, abre, esgotou
+from .ui.screen import Canvas, Faixa, Palette, com_sinal, inline
 
 
 def _seta(seta, selecao: dict, sid: int, opcoes: list, screen, cortado: bool,
@@ -108,6 +108,34 @@ def _livres(topo: int, barra: int) -> int:
     return altura - topo - (max(barra, 3) + 2 if altura >= 24 else barra + 1)
 
 
+def _corta_o_corpo(canvas: Canvas, janela, sid: int, base: int, topo: int,
+                   barra: int, dita: bool, marcada: int | None
+                   ) -> tuple[bool, int]:
+    """Leaves on the canvas the slice of the body that fits. Returns whether
+    there is more, and the line that `janela` counts from.
+
+    What is over the body, from `base` to `topo`, stays there while it leaves
+    room. When it does not, it is the start of what scrolls. A message is only
+    there once (`dita`): it is shown from its start, and the place where the
+    person was in the body is kept.
+    """
+    de = topo if _livres(topo, barra) >= 3 else base
+    cabem, corpo = _livres(de, barra), canvas.lines[de:]
+    passa = dita and de < topo
+    estava = janela.inicio.get(sid, 0)
+    if passa:
+        janela.ao_topo(sid)
+    elif marcada is not None:
+        janela.mostra(sid, marcada - de, cabem)
+    fatia, cortado = janela.corta(sid, corpo, cabem)
+    canvas.lines[de:] = _na_grelha(fatia, cabem)
+    if passa:
+        janela.inicio[sid] = estava
+        janela.vista[sid] = tuple(n - topo + de for n in janela.vista[sid])
+        de = topo
+    return cortado, de
+
+
 def _na_grelha(corpo: list[str], cabem: int) -> list[str]:
     """With the empty lines that keep the key bar on the same rows of a 24-line
     terminal; on a taller one, a longer body pushes it down."""
@@ -115,6 +143,26 @@ def _na_grelha(corpo: list[str], cabem: int) -> list[str]:
 
     grelha = cabem - max(terminal.altura() - 24, 0)
     return [*corpo, *[""] * max(grelha - len(corpo), int(len(corpo) < cabem))]
+
+
+def _entradas(ctx: Context, screen: nav.Screen, extra, paginas: bool,
+              rolar: tuple[keys.Key, ...], raiz: bool, setas: bool,
+              marcado: bool, pergunta: nav.Pergunta | None = None,
+              ) -> list[tuple[str, str]]:
+    """What the key bar shows; `setas` with a list, `marcado` with one of its
+    items under the cursor. Under a question, only its two answers."""
+    if pergunta is not None:
+        return [(keys.LETRAS[keys.Act.CONFIRM], ctx.etiqueta(pergunta.rotulo)),
+                nav.outra_tecla()]
+    entradas = keys.bar(extra, paginas, ctx.etiqueta, rolar, raiz)
+    if setas:
+        entradas.insert(0, ("↑↓", ctx.t("tecla.setas")))
+    if marcado:
+        #: Enter opens it: the bar cannot keep promising the screen's default
+        #: action.
+        entradas = [e for e in entradas if e[0] != "enter"]
+        entradas.insert(1, ("enter", ctx.t(screen.enter)))
+    return entradas
 
 
 def _reparte_a_lista(ctx: Context, canvas: Canvas, base: int, topo: int,
@@ -132,17 +180,12 @@ def _reparte_a_lista(ctx: Context, canvas: Canvas, base: int, topo: int,
         return False
     fixas = len(canvas.lines) - topo - pagina.linhas_a_vista
     barras = []
-    for enter in (None, ctx.t(screen.enter)):
+    for marcado in (False, True):
         #: With the page keys, also when for now it is a single page; and with
         #: an item marked or not, so that the arrows do not change the pages.
-        entradas = keys.bar(extra, True, ctx.etiqueta, (), raiz)
-        if setas:
-            entradas.insert(0, ("↑↓", ctx.t("tecla.setas")))
-        if enter is not None:
-            entradas = [e for e in entradas if e[0] != "enter"]
-            entradas.insert(1, ("enter", enter))
         barra = ctx.canvas()
-        barra.keybar(entradas)
+        barra.keybar(_entradas(ctx, screen, extra, True, (), raiz, setas,
+                               marcado))
         barras.append(len(barra.lines))
     return pagina.cabe_em(_livres(base, max(barras)) - fixas)
 
@@ -163,19 +206,21 @@ def _ajusta_o_corpo(ctx: Context, canvas: Canvas, base: int, topo: int,
 
 
 def _abre_o_ecra(ctx: Context, canvas: Canvas, stack: nav.Stack,
-                 pergunta: nav.Pergunta | None) -> Faixa:
+                 pergunta: nav.Pergunta | None) -> tuple[Faixa, bool]:
     """Lines 1 to 5 of any screen, and under them what the band had no room for.
 
     Line 3 is of the question, then of the result of an answer, then of the
     message, which is said once. What loses the place, or does not fit in it,
     goes whole to the start of the body: what says what to do is never cut.
+    Also returns whether the message, that is only there once, went there.
     """
     ecra, ecras = stack.current, stack.ecras
     #: First of all: an exercise finds its number in it, and the band says it.
     nomes = ecra.caminho(ctx, ecras[1:-1])
-    faixa, prova, em_baixo = ecra.faixa(ctx), ctx.prova, []
+    faixa, prova, em_baixo = nav.faixa(ctx, ecra), ctx.prova, []
     canvas.header(
-        nomes, (ecra.conta(ctx),) if prova is None else relogio(prova),
+        nomes, (ecra.conta(ctx),) if prova is None
+        else relogio(prova, ecra.no_exame),
         prova is not None)
     mensagem, ctx.message = ctx.message, ""
     #: As it is read: line 3 is all in bold, and has no emphasis of its own.
@@ -185,13 +230,12 @@ def _abre_o_ecra(ctx: Context, canvas: Canvas, stack: nav.Stack,
             em_baixo.append((faixa.genero, faixa.texto, False))
         faixa = Faixa(dita, (
             nav.faz(keys.Act.CONFIRM, ctx.etiqueta(pergunta.rotulo)),
-            L("**outra tecla**  não", "**any other key**  no",
-              "**autre touche**  non")), "informa", curto=L(
-                  "Uma pergunta: lê-a aqui em baixo",
-                  "A question: read it below",
-                  "Une question : lis-la ci-dessous"))
+            "**{}**  {}".format(*nav.outra_tecla())), "informa",
+            curto=pergunta.curta)
     elif mensagem and not faixa.resultado and canvas.cabe_na_faixa(dita):
-        faixa = replace(faixa, texto=dita, genero="informa", curto="")
+        #: It keeps the line, as a result does, also with an item marked.
+        faixa = replace(faixa, texto=dita, genero="informa", curto="",
+                        resultado=True)
     elif mensagem:
         em_baixo.append(("informa", mensagem, True))
     if faixa.curto and not canvas.cabe_na_faixa(faixa.texto):
@@ -201,20 +245,21 @@ def _abre_o_ecra(ctx: Context, canvas: Canvas, stack: nav.Stack,
         faixa = replace(faixa, texto=faixa.curto)
     _escreve_a_faixa(ctx, canvas, ecra, faixa)
     for genero, texto, marcas in em_baixo:
-        sinal, papel = SINAIS[genero]
-        canvas.text(f"{ctx.palette._papel(papel, sinal)} {texto}",
+        canvas.text(com_sinal(ctx.palette, genero, texto),
                     markup=marcas).blank()
-    return faixa
+    return faixa, bool(mensagem) and any(marcas for *_, marcas in em_baixo)
 
 
 def _escreve_a_faixa(ctx: Context, canvas: Canvas, ecra: nav.Screen,
-                     faixa: Faixa, marcado: bool = False) -> None:
-    """With an item of a list marked, enter opens it, and the band says it with
-    the words of the key bar."""
+                     faixa: Faixa, marcado: str = "") -> None:
+    """With an item of a list marked, enter opens it: the band says its name,
+    unless the line has something that happened, and the words of the bar."""
     if marcado:
         faixa = replace(faixa, fazer=(
             nav.faz(keys.Act.DEFAULT, ctx.t(ecra.enter)),
             *(p for p in faixa.fazer if "**enter**" not in p)))
+        if not faixa.resultado:
+            faixa = replace(faixa, texto=marcado, genero="seguir")
     canvas.faixa(faixa, ecra.o_enter(ctx), ctx.tema.logo if ecra.logo else ())
 
 
@@ -326,6 +371,11 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             selecao.pop(id(stack.current), None)
         return fica
 
+    def procura(palavra: str) -> None:
+        """Opens a search; from another one, in its place."""
+        (stack.replace if isinstance(stack.current, Search)
+         else stack.push)(Search(palavra))
+
     def acabou_o_tempo() -> bool:
         """Opens the exam's result, the moment its time is over."""
         nonlocal visto
@@ -365,10 +415,8 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         ctx.veste()
         screen.marcado(ctx, selecao.get(id(screen)))
         canvas = ctx.canvas()
-        faixa = _abre_o_ecra(ctx, canvas, stack, pergunta)
-        extra = screen.extra_keys()
-        if pergunta is not None:
-            extra = (keys.tecla(keys.Act.CONFIRM, pergunta.rotulo), *extra)
+        faixa, em_baixo = _abre_o_ecra(ctx, canvas, stack, pergunta)
+        extra = nav.teclas(ctx, screen)
         keys.check(extra)
         sid, raiz = id(screen), stack.at_root()
         setas = ecra and not screen.wants_text() and terminal.ha_setas()
@@ -391,21 +439,14 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             selecao[sid] = atual
             canvas.destaca(canvas.selecionaveis.index(opcoes[atual]))
             if pergunta is None:
-                _escreve_a_faixa(ctx, canvas, screen, faixa, marcado=True)
+                _escreve_a_faixa(ctx, canvas, screen, faixa,
+                                 canvas.nomes[opcoes[atual][0]])
         else:
             selecao.pop(sid, None)
 
         def barra_de(rolar: tuple[keys.Key, ...]) -> list[tuple[str, str]]:
-            entradas = keys.bar(extra, screen.paginated(), ctx.etiqueta, rolar,
-                                raiz)
-            if opcoes:
-                entradas.insert(0, ("↑↓", ctx.t("tecla.setas")))
-            if sid in selecao:
-                #: With an item marked, enter opens it — the bar cannot keep
-                #: promising the screen's default action.
-                entradas = [e for e in entradas if e[0] != "enter"]
-                entradas.insert(1, ("enter", ctx.t(screen.enter)))
-            return entradas
+            return _entradas(ctx, screen, extra, screen.paginated(), rolar,
+                             raiz, bool(opcoes), sid in selecao, pergunta)
         #  On an application screen, what does not fit in the height is cut, and
         #  the two page keys show the rest. The key bar comes after the cut, so
         #  it can show them when they are needed.
@@ -418,18 +459,16 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
             #: Both keys, with the longest labels: the real bar can only be
             #: shorter, and the height does not change while scrolling.
             barra.keybar(barra_de(keys.ROLAR))
-            cabem = _livres(topo, len(barra.lines))
-            if sid in selecao:
-                janela.mostra(sid, opcoes[selecao[sid]][1] - topo, cabem)
-            fatia, cortado = janela.corta(sid, corpo, cabem)
-            nota = canvas.nota_da_legenda(fatia)
-            canvas.lines[topo:fim_do_corpo] = _na_grelha(fatia, cabem)
+            cortado, origem = _corta_o_corpo(
+                canvas, janela, sid, base, topo, len(barra.lines), em_baixo,
+                opcoes[selecao[sid]][1] if sid in selecao else None)
+            nota = canvas.nota_da_legenda(canvas.lines[base:])
             inicio, fim, total = janela.vista[sid]
             #: A list says which of its items are in sight; the lines of the
             #: screen beside that («1–16 of 17») read as if they were them.
-            if fim < total and not screen.paginated():
+            if fim < total and not screen.paginated() and pergunta is None:
                 nota = _por_ler(total - fim)
-            itens = [n - topo for _, n in opcoes]
+            itens = [n - origem for _, n in opcoes]
             vistas = [i for i, n in enumerate(itens) if inicio <= n < fim]
             rolar = _teclas_do_resto(itens, inicio, fim, total)
         else:
@@ -458,9 +497,12 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         if isinstance(screen, ExercicioDeExame) and acabou_o_tempo():
             continue
 
-        #: Any other key leaves things as they are, and enter alone is the one
-        #: pressed without thinking: it does not grade an answer on the way.
-        if respondida is not None and typed == "":
+        #: Any other key only closes the question: it does not scroll, leave,
+        #: ask again, nor grade an answer on the way.
+        if respondida is not None:
+            if typed.strip().lower() == keys.LETRAS[keys.Act.CONFIRM] \
+                    and not segue(respondida.sim(ctx)):
+                return 0
             continue
 
         #: The arrows turn into an action, or the marked item's key.
@@ -492,10 +534,11 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         if stripped.startswith(keys.LETRAS[keys.Act.SEARCH]) \
                 and len(stripped) > 1 \
                 and not screen.wants_text():
-            stack.push(Search(stripped[1:].strip()))
+            procura(stripped[1:].strip())
             continue
 
-        action = forcada or keys.resolve(typed, extra)
+        #: What an exam closes too: the screen says why it does not open.
+        action = forcada or keys.resolve(typed, screen.extra_keys())
         #  With the screen cut, the next page key first shows the rest of what
         #  is cut and only then moves to the next page of the list; the previous
         #  page key the other way around.
@@ -505,7 +548,7 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
                                        else janela.no_topo(sid))
             if ha_mais and screen.paginated() and canvas.selecionaveis:
                 ha_mais = _ha_itens_por_ver(
-                    [n - topo for _, n in canvas.selecionaveis
+                    [n - origem for _, n in canvas.selecionaveis
                      if topo <= n < fim_do_corpo], janela.vista[sid], desce)
             if not (ha_mais or screen.paginated()):
                 if forcada is None and not desce:
@@ -544,11 +587,6 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
                                              barra_final)
             continue
 
-        if action is keys.Act.CONFIRM:
-            if respondida is not None and not segue(respondida.sim(ctx)):
-                return 0
-            continue
-
         # The globals are handled here, once, so no screen reimplements them.
         if action is keys.Act.QUIT:
             return 0
@@ -571,7 +609,11 @@ def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,
         if action is keys.Act.SEARCH:
             typed_query = ask(f"  {ctx.t('tecla.procurar')}: ", ctx.palette)
             if typed_query and typed_query.strip():
-                stack.push(Search(typed_query.strip()))
+                procura(typed_query.strip())
+            continue
+
+        if action is keys.Act.DEFAULT and nav.volta_ao_exame(ctx, screen):
+            stack.push(abre(ctx, ctx.by_id[ctx.no_exame()]))
             continue
 
         if not segue(screen.on_key(ctx, action)):

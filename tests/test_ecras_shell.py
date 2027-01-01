@@ -75,7 +75,7 @@ def test_consertar_diz_o_que_e_onde_esta_e_como_se_abre(
     e = ctx.by_id[eid]
     vt = desenha(ctx, exercicio.abre(ctx, e), cols=cols)[0]
     junto = " ".join(ecra(vt).split())
-    assert f"→ {diz.split()[0]} " in junto, ecra(vt)
+    assert f"{diz.split()[0]} " in junto, ecra(vt)
     assert re.search(r"enter (corrigir|grade|corriger)", junto)
     #: Folded after a `/` where it does not fit.
     assert f"~/ft42-rendu/rendu/{eid.replace('/', '-')}/{nome}" \
@@ -413,7 +413,7 @@ def test_no_exame_o_enunciado_ja_o_diz(abre_ctx):
     ctx = abre_ctx()
     e = next(e for e in ctx.by_id.values() if e.id.startswith("exame-py/"))
     assert e.allowed_imports == () and respostas.o_que_importa(e) == ""
-    assert "· sem imports" not in ecra(desenha(ctx, exercicio.abre(ctx, e))[0])
+    assert "sem imports" not in ecra(desenha(ctx, exercicio.abre(ctx, e))[0])
 
 
 # ---------------------------------------------------------------------------
@@ -433,7 +433,7 @@ def test_num_terminal_abrir_falhar_e_passar(tmp_path, cols):
     with Sessao(sys.executable, RAIZ / "tests" / "ft42_com_inventados.py",
                 "shell", "901", env=env, cols=cols) as s:
         s.le()
-        assert s.vt.onde("→ Conserta o ficheiro notas.service") == 3
+        assert s.vt.onde("Conserta o ficheiro notas.service") == 3
         assert alvo.read_text() == inventados.UNIDADE
         s.linha()
         assert "ainda está como veio" in " ".join(ecra(s.vt).split())

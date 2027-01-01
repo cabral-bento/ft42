@@ -276,7 +276,9 @@ def _pergunta_se_muda(de: Path, para: Path) -> nav.Step:
         f"`{_curto(para)}` ? **{sim}** les copie et les vérifie ; "
         "l'ancien dossier reste. Une autre touche ne change rien ; ça se "
         f"change dans {_sitio()}."),
-        "tecla.mudar_pasta", lambda ctx: _muda(ctx, de, para))
+        "tecla.mudar_pasta", lambda ctx: _muda(ctx, de, para),
+        L("Mudar a pasta das tuas respostas?", "Move your answers' folder?",
+          "Changer le dossier de tes réponses ?"))
 
 
 def _pergunta_se_recomeca(de: Path, para: Path) -> nav.Step:
@@ -295,7 +297,10 @@ def _pergunta_se_recomeca(de: Path, para: Path) -> nav.Step:
         f"Je ne trouve pas le dossier de tes réponses, `{_curto(de)}`. S'il "
         f"est sur un disque, branche-le et rouvre ft42. **{sim}** passe à "
         f"`{_curto(para)}`, {como}. Une autre touche ne change rien."),
-        "tecla.mudar_pasta", lambda _ctx: _recomeca(para))
+        "tecla.mudar_pasta", lambda _ctx: _recomeca(para),
+        L("Não encontro a tua pasta. Usar outra?",
+          "I cannot find your folder. Use another?",
+          "Dossier introuvable. En utiliser un autre ?"))
 
 
 def _recomeca(para: Path) -> nav.Step:

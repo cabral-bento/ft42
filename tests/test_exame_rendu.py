@@ -172,7 +172,7 @@ def test_treinar_nao_apaga_o_exame(abre_ctx, drill, pasta, relogio):
 
     relogio.agora += 3600
     codigo, saiu = drill(ctx, "--exam", "--status")
-    assert codigo == 0 and "union · nível 2/4 · ⏱ 120:00" in saiu
+    assert codigo == 0 and "union, nível 2/4, 120:00" in saiu
     hora = time.strftime("%H:%M", time.localtime(guardado["fim"]))
     assert f"acaba às {hora}" in saiu
     assert resposta(ctx).read_text() == "a meio\n"
@@ -241,7 +241,7 @@ def test_grade_e_watch_avancam_o_exame(abre_ctx, drill, pasta, relogio):
     assert codigo == 1 and exame(pasta)["nivel"] == 0
     responde(ctx)
     codigo, saiu = drill(ctx, "--grade")
-    assert codigo == 0 and "union · nível 2/4" in saiu
+    assert codigo == 0 and "union, nível 2/4" in saiu
     assert respostas.em_subject(pasta) == (
         PRIMEIROS[1], pasta / "exam-1/union/union.c")
 
@@ -261,7 +261,7 @@ def test_grade_e_watch_avancam_o_exame(abre_ctx, drill, pasta, relogio):
     codigo, saiu = drill(ctx, "--watch")
     assert codigo == 0 and exame(pasta)["nivel"] == 3
     assert certas(ctx) == PRIMEIROS[:3] and len(tentativas(ctx)) == 4
-    assert "rostring · nível 4/4" in saiu and "O exame continua" in saiu
+    assert "rostring, nível 4/4" in saiu and "O exame continua" in saiu
 
     responde(ctx)
     codigo, saiu = drill(ctx, "--grade")
@@ -844,9 +844,14 @@ def test_a_sessao_antiga_com_ft42_exam(abre_ctx, drill, pasta, relogio,
 # ===========================================================================
 
 
-def test_so_ha_exame_do_rank_02_e_do_03(abre_ctx, drill, pasta, relogio):
+@pytest.mark.parametrize("qual", [min, max])
+def test_so_ha_exame_do_rank_02_e_do_03(abre_ctx, drill, pasta, relogio,
+                                        monkeypatch, qual):
     """`drill --exam` started one in the old C of ranks 03 to 05, and one of make."""
     ctx = abre_ctx()
+    #: The shortest and the longest name: the clock on top gives way to it.
+    monkeypatch.setattr("ft42.prova._sorteia", lambda deste: qual(
+        deste, key=lambda e: len(e.title)).id)
     for args, diz in ((["--rank", "01"], "ft42 drill --rank 01"),
                       (["--rank", "4"], "ft42 drill --track python"),
                       (["--rank", "05"], "ft42 drill --track python"),
@@ -860,7 +865,8 @@ def test_so_ha_exame_do_rank_02_e_do_03(abre_ctx, drill, pasta, relogio):
     assert not pasta.exists()
     #: With the training somewhere else, `--exam` alone is still rank 02.
     drill(ctx, "--rank", "03", "--status")
-    assert "nível 1/4" in drill(ctx, "--exam", passos=["", "q"])[1]
+    assert ("nível 1/4, " if qual is min else " 1/4, ") \
+        in drill(ctx, "--exam", passos=["", "q"])[1]
     #: And the one running does not become another rank's.
     antes = exame(pasta)
     #: The 03 has one too: the screen says which one is running.

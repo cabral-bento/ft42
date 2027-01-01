@@ -269,11 +269,11 @@ def test_verbose_mostra_as_fases_a_correr(capsys, tmp_path):
     main(["--no-color", "project", str(alvo), "--subject", "push_swap",
           "--only", "readme", "-v", "--no-notes"])
     out = capsys.readouterr().out
-    assert "▸ readme" in out, "a fase com um achado abre um bloco"
+    assert "\n readme\n" in out, "a fase com um achado abre um bloco"
     assert "✔ deliverables" in out, "a fase calada fica numa linha"
     assert "README.md" in out
-    assert "→ " in out, "a dica de cada achado vem com uma seta"
-    assert "▸ program" not in out and "✔ program" not in out, \
+    assert "→" not in out and "▸" not in out
+    assert "\n program\n" not in out and "✔ program" not in out, \
         "--only deixou o programa de fora"
     assert "phases you did not ask for" in out, "e o ecrã di-lo"
 

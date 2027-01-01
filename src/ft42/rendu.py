@@ -238,11 +238,11 @@ def corrige(ctx, alvo: Path, exercicio, inicio: float,
         return None
     if passou:
         canvas.raw(" " + ctx.palette.green(ctx.palette.bold(L(
-            f"✔ Parabéns — {exercicio.title} passou "
+            f"✔ {exercicio.title} passou "
             f"{visto.passed_cases}/{visto.total_cases} casos.",
-            f"✔ Well done — {exercicio.title} passed "
+            f"✔ {exercicio.title} passed "
             f"{visto.passed_cases}/{visto.total_cases} cases.",
-            f"✔ Bravo — {exercicio.title} a passé "
+            f"✔ {exercicio.title} a passé "
             f"{visto.passed_cases}/{visto.total_cases} cas."))))
         #: Not in an exam: there it is only the verdict, and the clock runs.
         for linha in linhas_de_aviso(
@@ -306,14 +306,14 @@ def _anuncia(ctx, sessao: respostas.Sessao, exercicio, conjunto: list,
         restam, onde = int(prova.restam), f"{prova.nivel + 1}/{prova.total}"
         #: The end too: the line stays there, and the time left goes stale.
         cabeca = L(f"nível {onde}", f"level {onde}", f"niveau {onde}") \
-            + f"  ·  ⏱ {restam // 60}:{restam % 60:02d}  ·  " \
+            + f", {restam // 60}:{restam % 60:02d}, " \
             + L("acaba às ", "ends at ", "fin à ") + hora(prova.fim)
     elif not da_sessao:
         cabeca = exercicio.id
     else:
         feitos = sum(1 for e in conjunto if _resolvido(ctx, e))
         cabeca = f"{feitos}/{len(conjunto)}"
-    canvas.title(f"{exercicio.title}  ·  {cabeca}")
+    canvas.title(f"{exercicio.title}, {cabeca}")
     alvo = respostas.resposta(sessao.pasta, exercicio,
                               prova.respostas if prova else "rendu")
     #: Each path whole, on its own line: `entry` broke them at the hyphen of
@@ -383,7 +383,7 @@ def _resultado(ctx, prova: Prova) -> int:
     canvas = ctx.canvas()
     genero, dito = resultado(prova)
     sinal, papel = SINAIS[genero]
-    canvas.raw(" " + ctx.palette._papel(papel, f"{sinal} {dito}."))
+    canvas.raw(" " + ctx.palette._papel(papel, f"{sinal} {dito}.".lstrip()))
     escreve_o_resultado(ctx, canvas, prova)
     outro = ((L("outro exame", "another exam", "autre examen"),
               respostas.comando_do_exame(prova.rank, prova.pasta)),) \
@@ -423,10 +423,6 @@ def despede(ctx) -> None:
             L(f"O exame continua a contar: faltam {falta}, acaba às {fim}.",
               f"The exam is still running: {falta} left, it ends at {fim}.",
               f"L'examen continue : il reste {falta}, fin à {fim}."),
-            L("Para voltares a ele: ft42, e enter.",
-              "To go back to it: ft42, and enter.",
-              "Pour y revenir : ft42, puis entrée.")
-            if prova.pasta == trabalho.usual() else
             L("Para voltares a ele:", "To go back to it:", "Pour y revenir :")
             + "\n  " + respostas.comando_do_exame(prova.rank, prova.pasta)]
     for dito in filter(None, ditos):

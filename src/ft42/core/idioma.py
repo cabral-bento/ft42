@@ -39,10 +39,6 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "tecla.mais_texto": ("mais texto", "more text", "suite"),
     "tecla.texto_acima": ("texto acima", "text above", "plus haut"),
     "tecla.continuar": ("continuar", "continue", "continuer"),
-    "tecla.continuar_onde": (
-        "continuar onde ficaste", "pick up where you left off",
-        "reprendre où tu t'es arrêté",
-    ),
     "tecla.treinar": ("treinar", "practise", "s'entraîner"),
     "tecla.treinar_isto": (
         "treinar isto ({feitos} de {total} feitos)",
@@ -50,7 +46,7 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "s'entraîner ({feitos} sur {total} faits)",
     ),
     "tecla.sem_treino": (
-        "sem exercícios: ver o tema", "no exercises: see the theme",
+        "sem exercícios: ver o tema", "no exercises: see the topic",
         "pas d'exercice : voir le thème",
     ),
     "tecla.ler_sobre": (
@@ -65,6 +61,9 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "tecla.fechar_solucao": (
         "fechar a solução", "close the solution", "fermer la solution",
     ),
+    "tecla.fechar_pista": (
+        "fechar a pista", "close the hint", "fermer l'indice",
+    ),
     "tecla.mudar_pasta": (
         "mudar de pasta", "change folder", "changer de dossier",
     ),
@@ -76,7 +75,10 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     ),
     "tecla.como_testar": ("como testar", "how to test", "comment tester"),
     "tecla.corrigir": ("corrigir", "grade", "corriger"),
-    "tecla.escrever": ("escrever", "write", "écrire"),
+    "tecla.escrever": (
+        "escrever a primeira linha", "type the first line",
+        "écrire la première ligne",
+    ),
     "tecla.comecar": (
         "começar o exame", "start the exam", "commencer l'examen",
     ),
@@ -154,9 +156,9 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "de la première lettre aux listes chaînées",
     ),
     "menu.detalhe.exame": (
-        "ranks 02 a 06, no teu editor",
-        "ranks 02 to 06, in your editor",
-        "ranks 02 à 06, dans ton éditeur",
+        "ranks {de} a {ate}, no teu editor",
+        "ranks {de} to {ate}, in your editor",
+        "ranks {de} à {ate}, dans ton éditeur",
     ),
     "menu.detalhe.python": (
         "a linguagem e a disciplina de testes",
@@ -168,10 +170,14 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "{total} pages to read about a concept",
         "{total} pages pour lire sur un concept",
     ),
+    "menu.fechada": (
+        "fechada até o exame acabar", "closed until the exam is over",
+        "fermée jusqu'à la fin de l'examen",
+    ),
     "menu.detalhe.projetos": (
-        "{quantos} contratos · avaliar o que vais entregar",
-        "{quantos} contracts · grade what you are about to submit",
-        "{quantos} contrats · évaluer ce que tu vas rendre",
+        "{quantos} contratos para avaliar o que vais entregar",
+        "{quantos} contracts to grade what you will submit",
+        "{quantos} contrats pour évaluer ce que tu vas rendre",
     ),
     "menu.detalhe.progresso": (
         "o que já fizeste e o que te falta",
@@ -185,23 +191,23 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     ),
     "menu.por_construir": ("por construir", "not built yet", "à construire"),
     # -- themes ------------------------------------------------------------
-    "tema.titulo": ("tema", "theme", "thème"),
+    "tema.titulo": ("tema", "topic", "thème"),
     "tema.base": ("Para começar", "To start", "Pour commencer"),
     "tema.fundo": ("Mais fundo", "Go deeper", "Plus loin"),
     "tema.feitos": ("feitos", "done", "faits"),
-    "tema.um": ("tema {n}", "theme {n}", "thème {n}"),
+    "tema.um": ("tema {n}", "topic {n}", "thème {n}"),
     "tema.comeco_feito": (
         "começo feito", "start done", "début fait",
     ),
     "tema.a_meio": ("a meio", "under way", "en cours"),
     # -- ranks -------------------------------------------------------------
     "rank.antigo": (
-        "C · currículo antigo", "C · old curriculum", "C · ancien cursus",
+        "C, currículo antigo", "C, old curriculum", "C, ancien cursus",
     ),
     "rank.antigos": (
-        "{quantos} destes: C · currículo antigo",
-        "{quantos} of these: C · old curriculum",
-        "{quantos} de ceux-ci : C · ancien cursus",
+        "{quantos} destes: C, currículo antigo",
+        "{quantos} of these: C, old curriculum",
+        "{quantos} de ceux-ci : C, ancien cursus",
     ),
     "rank.mini_serv": (
         "só se verifica a chamada sem argumentos",
@@ -241,37 +247,37 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
         "Vérifie auprès de ton campus dans quel langage il est.",
     ),
     "rank.treina_python": (
-        "Os daqui são C · currículo antigo. Para treinares Python:",
-        "The ones here are C · old curriculum. To practise Python:",
-        "Ceux d'ici sont C · ancien cursus. Pour t'entraîner en Python :",
+        "Os daqui são C, currículo antigo. Para treinares Python:",
+        "The ones here are C, old curriculum. To practise Python:",
+        "Ceux d'ici sont C, ancien cursus. Pour t'entraîner en Python :",
     ),
     "rank.so_o_mini_serv": (
-        "Há um exercício, `mini_serv`, C · currículo antigo; "
+        "Há um exercício, `mini_serv`, C, currículo antigo; "
         "só se verifica a chamada sem argumentos:",
-        "There is one exercise, `mini_serv`, C · old curriculum; "
+        "There is one exercise, `mini_serv`, C, old curriculum; "
         "only the call with no arguments is checked:",
-        "Il y a un exercice, `mini_serv`, C · ancien cursus ; "
+        "Il y a un exercice, `mini_serv`, C, ancien cursus ; "
         "seul l'appel sans arguments est vérifié :",
     ),
     "rank.detalhe.c": (
-        "em C · só treino",
-        "in C · practice only",
-        "en C · entraînement seul",
+        "em C, só treino",
+        "in C, practice only",
+        "en C, entraînement seul",
     ),
     "rank.detalhe.exame": (
-        "em C · treino e exame",
-        "in C · practice and exam",
-        "en C · entraînement et examen",
+        "em C, treino e exame",
+        "in C, practice and exam",
+        "en C, entraînement et examen",
     ),
     "rank.detalhe.python": (
-        "em Python · ainda sem exame · treinas a linguagem",
-        "in Python · no exam yet · you practise the language",
-        "en Python · pas encore d'examen · tu travailles le langage",
+        "em Python, ainda sem exame, treinas a linguagem",
+        "in Python, no exam yet, you practise the language",
+        "en Python, encore sans examen, langage seulement",
     ),
     "rank.detalhe.exame_python": (
-        "em Python · treino e exame",
-        "in Python · practice and exam",
-        "en Python · entraînement et examen",
+        "em Python, treino e exame",
+        "in Python, practice and exam",
+        "en Python, entraînement et examen",
     ),
     "rank.detalhe.nenhuma": (
         "o ft42 ainda não prepara este exame",
@@ -303,13 +309,13 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     ),
     "rank.sem_relogio": ("sem relógio", "no clock", "sans chrono"),
     "rank.do_exame": (
-        "{minutos} minutos · só avanças quando passas",
-        "{minutos} minutes · you only move on when you pass",
-        "{minutos} minutes · tu n'avances que si tu réussis",
+        "{minutos} minutos, só avanças quando passas",
+        "{minutos} minutes, you only move on when you pass",
+        "{minutos} minutes, tu n'avances que si tu réussis",
     ),
     "rank.a_decorrer": (
-        "tens um a decorrer · faltam {falta}", "one is running · {falta} left",
-        "un est en cours · reste {falta}",
+        "tens um a decorrer, faltam {falta}", "one is running, {falta} left",
+        "un est en cours, reste {falta}",
     ),
     "rank.da_lista": (
         "os {total} exercícios deste rank", "this rank's {total} exercises",
@@ -348,9 +354,9 @@ TEXTOS: dict[str, tuple[str, str, str]] = {
     "percurso.exercicios": ("exercícios", "exercises", "exercices"),
     "percurso.avaliavel": ("avaliável", "gradeable", "évaluable"),
     "percurso.avaliavel_quer_dizer": (
-        "avaliável = o motor sabe corrigir",
-        "gradeable = the engine knows how to grade it",
-        "évaluable = le moteur sait le corriger",
+        "avaliável = o ft42 sabe corrigir",
+        "gradeable = ft42 knows how to grade it",
+        "évaluable = ft42 sait le corriger",
     ),
     "percurso.pressupoe": (
         "o que isto pressupõe que saibas", "what this assumes you know",

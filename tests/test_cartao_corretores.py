@@ -69,7 +69,7 @@ def cartao(ctx, monkeypatch, e, codigo, relatorio) -> list[str]:
     vt = desenha(ctx, exercicio.abre(ctx, e), [codigo])[1]
     linhas = vt.linhas()
     assert vt.rolou == 0 and linhas[vt.y] == PROMPT, e.id
-    assert linhas[2].startswith(" ┃ ✘ "), f"{e.id}: {linhas[2]}"
+    assert linhas[2].startswith(" ✘ "), f"{e.id}: {linhas[2]}"
     if getattr(e, "filename", ""):
         pasta = respostas.resposta(ctx.pasta, e).relative_to(ctx.pasta.parent)
         fim = linhas.index(f" Ficheiro  ~/{pasta}")

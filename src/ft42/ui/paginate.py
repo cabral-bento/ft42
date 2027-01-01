@@ -116,7 +116,7 @@ class Page(Generic[T]):
             return f"{self.total} " + L("no total", "in total", "au total")
         first = self.start + 1
         last = self.start + len(self.visible)
-        return (f"{first}–{last} " + L("de", "of", "sur") + f" {self.total} · "
+        return (f"{first}–{last} " + L("de", "of", "sur") + f" {self.total}, "
                 + L("página", "page", "page")
                 + f" {self.index + 1}/{self.pages}")
 

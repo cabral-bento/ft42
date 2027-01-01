@@ -89,8 +89,9 @@ def test_um_tema_mal_escrito_diz_o_que_tem(tmp_path, texto, porque):
 
 def dos_temas(vt) -> list[str]:
     """The lines of the themes in sight; the whole list, after them, has no
-    sign."""
-    return [l for l in vt.linhas()[4:] if re.match(r"..\S \d+ ", l)]
+    counts."""
+    return [l for l in vt.linhas()[4:]
+            if re.match(r"  . \d+ .* (\d+/\d+|[—-])$", l)]
 
 
 @pytest.mark.parametrize("cor", [False, True])
@@ -127,11 +128,13 @@ def test_num_terminal_pequeno_chega_se_a_todos(abre_ctx, lang,  # noqa: F811
             #: writes it whole, as it does with the menu, keys at the bottom.
             assert vt.rolou == 0 or (cols, rows) == (40, 12)
             assert vt.onde(ctx.t("tecla.voltar")) and vt.onde("  >")
-            numeros |= {l.split()[1] for l in dos_temas(vt)}
+            numeros |= {m[1] for l in vt.linhas()[4:]
+                        if (m := re.match(r"  . (\d+)  ", l))}
         if (cols, rows) != (40, 12):
             assert numeros >= {"1", "2"}
         if len(teclas) == 1 and (cols, rows) != (40, 12):
-            assert numeros == {str(n) for n in range(1, 13)}
+            #: The twelve, and the whole list.
+            assert numeros == {str(n) for n in range(1, 14)}
 
 
 @pytest.mark.parametrize("lang", LINGUAS)
@@ -149,13 +152,14 @@ def test_o_menu_cabe_com_o_aviso_das_duas_pastas(
     menu = screens.Home()
     menu.perguntou = True  # what it asks is given below
     assert (vt := desenha(ctx, menu)[0]).onde(ultimo)
-    assert vt.onde(ctx.t("menu.titulo").upper()), "all of it, with no message"
+    assert vt.onde(ctx.t("menu.titulo").capitalize()), \
+        "all of it, with no message"
     for dito in (definicoes.dois_sitios(),
                  definicoes._pergunta_se_muda(velha, nova).message,
                  definicoes._pergunta_se_recomeca(nova, velha).message):
         vt, = desenha(ctx, menu, mensagem=dito)
         assert vt.onde(ultimo) and vt.onde("1   "), "\n".join(vt.linhas())
-        assert vt.onde("   enter  ") and vt.rolou == 0
+        assert vt.linhas()[3].startswith(" enter  ") and vt.rolou == 0
 
 
 def test_do_menu_a_uma_permissao_sao_tres_escolhas(abre_ctx):  # noqa: F811
@@ -165,7 +169,7 @@ def test_do_menu_a_uma_permissao_sao_tres_escolhas(abre_ctx):  # noqa: F811
     assert caminho(shell) == "ft42 › Shell"
     assert caminho(tema_8) \
         == "ft42 › Shell › Permissões, ligações e arquivos"
-    assert tema_8.onde("— Para começar · 0/7 feitos")
+    assert tema_8.onde("Para começar, 0/7 feitos")
     assert exercicio.onde("Permissões em número")
     #: And back, one screen at a time.
     assert caminho(desenha(ctx, screens.Home(), [
@@ -194,7 +198,7 @@ def test_as_marcas_dizem_se_sem_cor(abre_ctx):  # noqa: F811
     ctx.saltou = 9e8, tres.base[1]
     vt, = desenha(ctx, temas.Temas("shell", "Shell"))
     linhas = dos_temas(vt)
-    assert [l[2] for l in linhas[:4]] == ["✔", "…", "→", "·"]
+    assert [l[2] for l in linhas[:4]] == ["✔", "…", "→", " "]
     assert linhas[2].split()[-2:] == ["1/5", "1/6"]
     for marca in ("→ a seguir", "✔ começo feito", "… a meio"):
         assert vt.onde(marca)
@@ -203,8 +207,8 @@ def test_as_marcas_dizem_se_sem_cor(abre_ctx):  # noqa: F811
 def test_a_lista_completa_vem_a_seguir_aos_temas(abre_ctx):  # noqa: F811
     *_, vt = desenha(abre_ctx(), temas.Temas("shell", "Shell"), ["13"])
     assert caminho(vt) == "ft42 › Lista completa"
-    assert vt.onde("de 213 ") and vt.onde(
-        "— Para começar · 1. Andar e mexer em ficheiros")
+    assert vt.onde("de 213, ") and vt.onde(
+        " Para começar: 1. Andar e mexer em ficheiros")
 
 
 def test_o_comando_abre_o_mesmo_que_o_menu(casa):  # noqa: F811
@@ -213,7 +217,7 @@ def test_o_comando_abre_o_mesmo_que_o_menu(casa):  # noqa: F811
         assert caminho(s.vt) == "ft42 › Shell" and len(
             dos_temas(s.vt)) == 12
         s.linha("8")
-        assert s.vt.onde("Para começar · 0/7")
+        assert s.vt.onde("Para começar, 0/7")
 
 
 # ---------------------------------------------------------------------------
@@ -294,7 +298,7 @@ def test_um_tema_com_paginas_diz_quantas(abre_ctx):  # noqa: F811
     ctx = abre_ctx()
     longo = max(ctx.temas("shell"), key=lambda t: len(t.ids))
     vt = desenha(ctx, temas.UmTema("shell", longo))[0]
-    assert vt.onde(f"de {len(longo.ids)} · página 1/") and vt.rolou == 0
+    assert vt.onde(f"de {len(longo.ids)}, página 1/") and vt.rolou == 0
 
 
 @pytest.mark.parametrize("lista", LISTAS)

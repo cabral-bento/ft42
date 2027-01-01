@@ -27,11 +27,11 @@ from terminal24 import Sessao, desenha
 RESPOSTA = (r"printf '#!/bin/bash\ncp $1 $2; echo copiado\n' > copiar.sh; "
             "chmod +x copiar.sh; ./copiar.sh a.txt b.txt")
 DIZ = {
-    "pt": ("ficou por verificar:", "· o que está escrito em `copiar.sh` — só vi",
+    "pt": ("ficou por verificar:", " o que está escrito em `copiar.sh` — só vi",
            "Corre-o tu com outros"),
-    "en": ("not checked:", "· what is written in `copiar.sh` — I only saw",
+    "en": ("not checked:", " what is written in `copiar.sh` — I only saw",
            "Run it yourself"),
-    "fr": ("reste à vérifier :", "· ce qui est écrit dans `copiar.sh` — j'ai",
+    "fr": ("reste à vérifier :", " ce qui est écrit dans `copiar.sh` — j'ai",
            "Lance-le avec"),
 }
 LINGUAS = tuple(DIZ)
@@ -127,7 +127,7 @@ def test_sem_avisos_o_ecra_e_o_mesmo(abre_ctx, tmp_path):
     assert DIZ["pt"][0] not in "\n".join(sem + sem_rendu)
     #: The note comes above the statement and the explanation below it: each
     #: says what it is about.
-    titulo = " DO QUE ACABASTE DE PASSAR"
+    titulo = " Do que acabaste de passar"
     com = sem_notas(com)
     assert com.index(titulo) < com.index(titulo, com.index(titulo) + 1)
     com.remove(titulo)
@@ -165,7 +165,7 @@ def test_cabe_e_nao_repete(largura):
         report.leave_out("script", "o que está em `a\x1b[2Jb.sh`", "só vi",
                          "Corre-o tu com outros argumentos. " * 3)
     linhas = linhas_por_verificar(report.sorted_unchecked(), largura)
-    assert sum("·" in x for x in linhas) == 1
+    assert sum(x.startswith(" o que está") for x in linhas) == 1
     assert all(display_width(x) < largura for x in linhas)
     assert "\x1b" not in "".join(linhas)
     assert linhas_por_verificar([], largura) == []

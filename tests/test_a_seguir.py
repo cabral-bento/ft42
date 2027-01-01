@@ -447,17 +447,17 @@ def test_a_lista_completa_tem_os_titulos_dos_temas(abre_ctx, lang,  # noqa: F811
     vistos = []
     for vt in desenha(ctx, screens.Track("shell", "x"), ["n"] * 40, cols=cols):
         assert max(map(len, vt.linhas())) <= cols and vt.rolou == 0
-        vistos += re.findall(r"^ +— (.+? · \d+\.) ", "\n".join(vt.linhas()), re.M)
+        vistos += re.findall(r"^ (\w.+?: \d+\.) ", "\n".join(vt.linhas()), re.M)
     #: Each theme twice, told apart, and not a level that comes and goes.
     assert list(dict.fromkeys(vistos)) == [
-        f"{ctx.t(parte)} · {n}." for parte in ("tema.base", "tema.fundo")
+        f"{ctx.t(parte)}: {n}." for parte in ("tema.base", "tema.fundo")
         for n in range(1, 13)]
     if cols > 40:
         primeiro = ctx.temas("shell")[0].nome
         vt = desenha(ctx, screens.Track("shell", "x"))[0]
-        assert vt.onde(f"— {ctx.t('tema.base')} · 1. {primeiro}")
+        assert vt.onde(f" {ctx.t('tema.base')}: 1. {primeiro}")
 
 
 def test_os_ranks_sem_temas_ficam_com_os_niveis(abre_ctx):  # noqa: F811
     vt = desenha(abre_ctx(), screens.Track("exame/02", "x"))[0]
-    assert vt.onde("— nível ")
+    assert vt.onde(" nível ")

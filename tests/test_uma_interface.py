@@ -155,7 +155,7 @@ def test_as_palavras_do_examshell(abre_ctx):  # noqa: F811
             "status", "subject", "finish", "g", escreve(ctx, ERRADO),
             "grademe", escreve(ctx), "grademe", "next"])
     assert ecras == ["EcraRank", "ExercicioDaSessao"]
-    assert "first_word · exame 02 · 0/55 solved" in texto(estado)
+    assert "first_word, exame 02, 0/55 solved" in texto(estado)
     assert "subject/subject.txt" in texto(onde)
     assert "ends an exam" in texto(acaba)
     assert "To grade: enter" in texto(letra)

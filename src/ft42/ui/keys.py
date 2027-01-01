@@ -253,9 +253,9 @@ def describe(extra: tuple[Key, ...] = (), paging: bool = False,
     #: it; the generic line came next and said the same thing twice.
     if not any(k == "enter" for k, _ in rows):
         rows.append(("enter", L(
-            "a acção principal deste ecrã", "this screen's main action",
+            "a ação principal deste ecrã", "this screen's main action",
             "l'action principale de cet écran")))
     if lista:
-        rows.append(("1-9", L("escolher da lista", "pick from the list",
+        rows.append((L("número", "number", "numéro"), L("escolher da lista", "pick from the list",
                               "choisir dans la liste")))
     return rows + globais(raiz)

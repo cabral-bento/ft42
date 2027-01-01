@@ -136,7 +136,7 @@ def cmd_list(ctx: app.Context) -> int:
     canvas = ctx.canvas()
     titulo = None
     for exercise in ctx.exercises:
-        dele = (f"{ctx.t(do_id(exercise.id).titulo)} — "
+        dele = (f"{ctx.t(do_id(exercise.id).titulo)}: "
                 f"{ctx.titulo_na_lista(exercise)}")
         if dele != titulo:
             titulo = dele
@@ -165,7 +165,7 @@ def cmd_next(ctx: app.Context) -> int:
     completed = ctx.learner.level_completed
     canvas.raw(" " + L("estás no nível", "you are at level",
                        "tu es au niveau")
-               + f" {ctx.palette.bold(str(level.value))} — {level.label}")
+               + f" {ctx.palette.bold(str(level.value))}, {level.label}")
     #: Level 0 is solid too, and it is falsy.
     solido = completed.label if completed is not None else L(
         "nenhum ainda", "none yet", "aucun encore")
@@ -191,7 +191,7 @@ def cmd_next(ctx: app.Context) -> int:
         canvas.blank().label(L("lacunas atrás", "gaps behind",
                                "lacunes derrière"))
         for concept in gaps[:5]:
-            canvas.raw(f"   {ctx.palette.grey('·')} {concept.name}")
+            canvas.raw(f"   {concept.name}")
     canvas.blank()
     canvas.show(clear=False)
     return 0
@@ -241,11 +241,11 @@ def cmd_declarar(ctx: app.Context, args) -> int:
                 f"não reconheço o conceito {pedido!r}",
                 f"I do not recognise the concept {pedido!r}")))
             print(palette.grey("   " + L(
-                f"`ft42 progress` lista a escada; `{procura}` procura pelo "
+                f"`ft42 read` mostra os assuntos; `{procura}` procura pelo "
                 "nome",
-                f"`ft42 progress` lists the ladder; `{procura}` searches by "
+                f"`ft42 read` shows the topics; `{procura}` searches by "
                 "name",
-                f"`ft42 progress` liste l'échelle ; `{procura}` cherche par "
+                f"`ft42 read` montre les sujets ; `{procura}` cherche par "
                 "nom")))
             return 1
         alvos.append(encontrado)
@@ -311,8 +311,8 @@ def _mostrar_declaracao(ctx: app.Context, novos: int, antes: int,
         + " declared, with their prerequisites")))
     canvas.blank()
     canvas.text(L(
-        f"Exercícios ao teu alcance: **{antes}** → **{depois}**.",
-        f"Exercises within your reach: **{antes}** → **{depois}**."),
+        f"Exercícios ao teu alcance: **{depois}** (eram {antes}).",
+        f"Exercises within your reach: **{depois}** (it was {antes})."),
         indent="  ",
     )
     canvas.blank()
@@ -554,10 +554,10 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
             return 1
         plano = ctx.caminho(alvo)
         canvas.raw(f" {ctx.palette.bold(alvo.etiqueta)}  "
-                   + ctx.palette.grey(f"milestone {alvo.milestone:02d} · "
+                   + ctx.palette.grey(f"milestone {alvo.milestone:02d}, "
                                       + L("versão", "version") + f" "
                                       f"{alvo.versao}"
-                                      + (" · " + L("produz", "produces")
+                                      + (", " + L("produz", "produces")
                                          + f" {alvo.produz}"
                                          if alvo.produz else "")))
         if alvo.nota:
@@ -581,7 +581,7 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
                                  "pas encore de matériel"))
             canvas.entry(L("nível", "level", "niveau") + f" {int(etapa.nivel)}",
                          f"{etapa.nome}  "
-                         + ctx.palette.grey(" · ".join(detalhe)))
+                         + ctx.palette.grey(", ".join(detalhe)))
         seguinte = ctx.no_projeto(plano)
         canvas.blank()
         canvas.raw(f" {ctx.palette.grey(L('caminho', 'path', 'chemin'))} "
@@ -609,7 +609,7 @@ def cmd_percurso(ctx: app.Context, projeto: str = "") -> int:
                 partes.append(f"{feitos}/{total}")
             if alvo.contrato:
                 partes.append(L("avaliável", "testable", "évaluable"))
-            canvas.entry(f"  {alvo.id}", ctx.palette.grey(" · ".join(partes)))
+            canvas.entry(f"  {alvo.id}", ctx.palette.grey(", ".join(partes)))
     canvas.blank()
     canvas.raw(" " + ctx.palette.grey(L(
         "`ft42 path <projeto>` mostra o caminho de um deles",
@@ -897,7 +897,7 @@ def build_parser() -> argparse.ArgumentParser:
         "declare",
         help=L("dizer que já sabes um conceito, e destrancar o que dele depende", "say you already know a concept, and open what depends on it"))
     decl.add_argument("conceito", nargs="*", metavar="CONCEPT",
-                      help=L("ids ou nomes de conceitos (ver `ft42 progress`)", "concept ids or names (see `ft42 progress`)"))
+                      help=L("ids ou nomes de conceitos (ver `ft42 read`)", "concept ids or names (see `ft42 read`)"))
     decl.add_argument("--level", dest="nivel", type=int, metavar="N",
                       help=L("declara tudo até ao nível N (0 a 5)", "declare everything up to level N (0 to 5)"))
     decl.add_argument("--forget", dest="esquecer", action="store_true",

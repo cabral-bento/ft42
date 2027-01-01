@@ -101,7 +101,7 @@ def test_o_topo_a_lista_e_a_faixa_dao_o_mesmo_numero(abre_ctx):
                         (["2", "13"], "Lista completa")):
         nomes = _numeradas(_abre(ctx, *lista))
         vt = _abre(ctx, *lista, "1", "pwd")
-        assert vt.linhas()[2] == f" ┃ ✔ Certo: 1 {nomes[1]}"
+        assert vt.linhas()[2] == f" ✔ Certo: 1 {nomes[1]}"
         assert " agora o 2: " in vt.linhas()[3]
         assert terminal24.caminho(vt) == f"ft42 › Shell › {nome} › 2 {nomes[2]}"
         ctx.progress.reset("shell/001")
@@ -165,10 +165,15 @@ def test_cada_linha_do_progresso_abre_o_que_diz(abre_ctx):
     ctx.progress.record("shell/080", passed=True)
     ctx.reload_learner()
     ecra = screens.ProgressScreen()
-    nomes = [nome for *_, linhas in ecra._listas(ctx) for nome, *_ in linhas]
+    #: Read from the screen: the number is the one the person types.
+    vistas = _numeradas(terminal24.desenha(ctx, ecra, rows=60)[0])
+    nomes = [vistas[n].split("   ")[0].strip()
+             for n in range(1, max(vistas) + 1)]
+    assert nomes == [nome for *_, linhas in ecra._listas(ctx)
+                     for nome, *_ in linhas]
     lacunas = [c.name[0].upper() + c.name[1:] for c in ctx.learner.gaps()[:5]]
     assert lacunas and nomes[5:5 + len(lacunas)] == lacunas
-    assert nomes[-1].startswith(("Shell · ", "Makefile · "))
+    assert nomes[-1].endswith(("(Shell)", "(Makefile)"))
     for n, nome in enumerate(nomes, 1):
         aberto = ecra.on_key(ctx, n).screen
         esperado = (screens.Exames, temas.Temas) if n <= 5 else (
@@ -176,7 +181,7 @@ def test_cada_linha_do_progresso_abre_o_que_diz(abre_ctx):
         ) if n <= 5 + len(lacunas) else screens.nav.Base
         assert isinstance(aberto, esperado), nome
         if n > 5 + len(lacunas):
-            assert nome.endswith(aberto.exercise.title)
+            assert nome.startswith(f"{aberto.exercise.title} (")
     contas = [linha[1] for linha in ecra._listas(ctx)[0][2]]
     assert sum(int(c.split("/")[1]) for c in contas) == ctx.total
     assert ecra.on_key(ctx, len(nomes) + 1).screen is None
@@ -254,17 +259,17 @@ def test_uma_so_funcao_desenha_listas():
 def test_a_legenda_so_tem_os_sinais_do_ecra(abre_ctx):
     ctx = abre_ctx()
     assert _abre(ctx, "2").linhas()[19].startswith(
-        "── → a seguir   · por fazer ──")
+        "── → a seguir ──")
     _usa(ctx)
     assert _abre(ctx, "2", "1").linhas()[19].startswith(
-        "── ✔ feito   … tentado   · por fazer ──")
+        "── ✔ feito   … tentado ──")
     for teclas in ([], ["6"], ["9"], ["10"]):
         assert set(_abre(ctx, *teclas).linhas()[19]) == {"─"}, teclas
     #: On a low terminal, the ones of the lines in sight.
     vistas = [vt.linhas() for vt in terminal24.desenha(
         ctx, screens.Home(), ["2", "n", "n"], rows=16)]
-    regua = next(li for li in vistas[-1] if li.startswith("── "))
+    regua = next(li for li in vistas[-1][5:] if li.startswith("──"))
     assert not any(li[2:3] == "→" for li in vistas[-1])
-    assert regua.startswith("── · por fazer ──"), regua
+    assert set(regua) == {"─"}, regua
     #: With lines below, how many and the key, and not the signs.
     assert _abre(ctx, "1", "1").linhas()[19].startswith("── mais ")

@@ -765,7 +765,7 @@ def check_build(ctx: Context) -> bool | None:
                   if r in rules and r not in (target, "clean", "fclean")]
     if por_correr:
         ctx.report.leave_out(
-            "build", " · ".join(f"`make {r}`" for r in por_correr), L(
+            "build", ", ".join(f"`make {r}`" for r in por_correr), L(
                 f"a regra existe, mas só corri `make {target}`",
                 f"the rule exists, but I only ran `make {target}`",
                 f"la règle existe, mais je n'ai lancé que `make {target}`"))

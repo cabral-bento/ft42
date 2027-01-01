@@ -53,7 +53,7 @@ class Language(nav.Base):
         self.primeira = primeira
 
     def faixa(self, ctx) -> Faixa:
-        return Faixa("Escolhe a língua · choose your language · choisis ta "
+        return Faixa("Escolhe a língua, choose your language, choisis ta "
                      "langue", (nav.escolhe_o_numero(),))
 
     def draw(self, ctx, canvas: Canvas) -> None:
@@ -71,7 +71,7 @@ class Language(nav.Base):
         canvas.lista(rows, legenda={"feito": ctx.t("lista.em_uso")})
         canvas.blank()
         canvas.text(
-            "Escreve o número · type the number · écris le numéro",
+            "Escreve o número, type the number, écris le numéro",
             indent="  ",
         )
         canvas.blank()
@@ -125,7 +125,7 @@ def _com_o_trilho(ctx, exercise) -> str:
     #: The old ones in C are of a rank whose exam is in Python today.
     trilho = ranks.marca(exercise.id, ctx.lang) \
         or ctx.nome_do_trilho(exercise.id)
-    return f"{trilho} · {exercise.title}"
+    return f"{exercise.title} ({trilho})"
 
 
 def _continua(ctx) -> nav.Step:
@@ -171,29 +171,22 @@ class Home(nav.Base):
     """
 
     crumb = "tecla.menu"
-    logo = True
+    logo = continua = True
 
     def __init__(self) -> None:
         self.page: Page | None = None
         self.perguntou = False
-        self.em_exame = False
 
     def caminho(self, ctx, antes: list) -> list[str]:
         return []  # it is where every path starts
 
     def faixa(self, ctx) -> Faixa:
-        seguinte, self.em_exame = ctx.para_continuar(), ctx.prova is not None
-        if self.em_exame:
-            #: Its clock goes on: before anything else there is to do here.
-            return Faixa(L("Exame a decorrer: ", "Exam running: ",
-                           "Examen en cours : ") + seguinte.title,
-                         (self.o_enter(ctx),), "exame")
+        seguinte = ctx.para_continuar()
         return self.a_seguir(ctx, seguinte,
                              seguinte and _com_o_trilho(ctx, seguinte))
 
     def extra_keys(self):
-        return (keys.Key("", keys.Act.DEFAULT, "tecla.voltar_ao_exame"
-                         if self.em_exame else "tecla.continuar"),)
+        return (keys.Key("", keys.Act.DEFAULT, "tecla.continuar"),)
 
     def paginated(self) -> bool:
         return self.page.many if self.page else False
@@ -224,14 +217,17 @@ class Home(nav.Base):
             plano = ctx.caminho(onde)
             rows.append(("path", ctx.t("menu.percurso"),
                          f"{ctx.t('percurso.milestone')} "
-                         f"{onde.milestone:02d} · {onde.etiqueta}", True,
+                         f"{onde.milestone:02d}, {onde.etiqueta}", True,
                          f"{plano.resolvidos(ctx.progress)}/"
                          f"{plano.total_exercicios}"))
-        rows += [(name, ctx.t(title), ctx.t(detail), True,
+        preparados = [r.numero for r in ranks.RANKS if r.lingua]
+        rows += [(name, ctx.t(title), ctx.t(
+            detail, de=preparados[1], ate=preparados[-1]), True,
                   _conta_do_menu(ctx, name)) for name, title, detail in MENU]
         rows.append((
             "biblioteca", ctx.t("menu.biblioteca"),
-            ctx.t("menu.detalhe.biblioteca",
+            ctx.t("menu.fechada" if ctx.sem_ajuda
+                  else "menu.detalhe.biblioteca",
                   total=len(ctx.library.concepts)), True,
         ))
         rows.append((
@@ -272,7 +268,7 @@ class Home(nav.Base):
             rows.append(Linha(
                 number, title if ready else ctx.palette.grey(title),
                 tuple(conta),
-                detail if ready else f"{detail} · {ctx.t('menu.por_construir')}",
+                detail if ready else f"{detail}, {ctx.t('menu.por_construir')}",
                 ctx.palette.amber(icone) if icone else ""))
         canvas.lista(rows, *((ctx.t("menu.titulo"), (
             ctx.t("tema.feitos").capitalize(),)) if titulo else ()))
@@ -330,6 +326,8 @@ FILTERS = [
 class Track(nav.Base):
     """A track's list. It serves any pack without knowing which it is."""
 
+    continua = True
+
     def __init__(self, name: str = "shell", title: str = "shell") -> None:
         self.name = name
         self.crumb = title
@@ -365,7 +363,7 @@ class Track(nav.Base):
 
     def _grupo(self, e) -> str:
         """The heading an exercise is under."""
-        return f"— {self.titulos[e.id]}"
+        return self.titulos[e.id]
 
     def _seguinte(self, ctx):
         """What enter opens."""
@@ -451,6 +449,7 @@ class Exames(nav.Base):
     """The ranks: the person comes for one, and not for a list of all."""
 
     crumb = "menu.exame"
+    continua = True
 
     def faixa(self, ctx) -> Faixa:
         return Faixa(L("Escolhe o rank do exame que vais fazer",
@@ -494,6 +493,8 @@ class EcraRank(nav.Base):
     Rank 06 offers nothing: whoever trained there would believe it is an exam
     they are getting ready for.
     """
+
+    continua = True
 
     def __init__(self, numero: str) -> None:
         self.rank = ranks.do(numero)
@@ -544,7 +545,7 @@ class EcraRank(nav.Base):
                   self._exame)] if aberto else []
         return [
             (ctx.t("rank.treinar_python" if rank.fila else "rank.treinar"),
-             f"{ctx.t('rank.sem_relogio')} · {treino}", self._treina),
+             f"{ctx.t('rank.sem_relogio')}, {treino}", self._treina),
             *exame,
             (ctx.t("rank.lista"), ctx.t("rank.da_lista", total=total),
              self._lista),
@@ -600,6 +601,7 @@ class EcraRank(nav.Base):
 
 class ProgressScreen(nav.Base):
     crumb = "menu.progresso"
+    continua = True
 
     def _tentados(self, ctx) -> set[str]:
         """Of the ones in the total: an id that ft42 no longer has, or does not
@@ -774,6 +776,8 @@ class Help(nav.Base):
         self.about = about
         #: As they were on the bar of that screen: `keys.describe`.
         self.rolar, self.raiz, self.lista = rolar, raiz, lista
+        #: Over the exam, the clock on top is the one it has there.
+        self.no_exame = about.no_exame
 
     def faixa(self, ctx) -> Faixa:
         onde = ctx.etiqueta(self.about.crumb)
@@ -782,7 +786,7 @@ class Help(nav.Base):
                      (nav.faz(Act.BACK, ctx.t("tecla.voltar")),), "informa")
 
     def draw(self, ctx, canvas: Canvas) -> None:
-        rows = keys.describe(self.about.extra_keys(), self.about.paginated(),
+        rows = keys.describe(nav.teclas(ctx, self.about), self.about.paginated(),
                              self.rolar, self.raiz, self.lista)
         #: How many are global, derived from the table. It was "the last six"
         #: written by hand, and a change in the table made the sentence false
@@ -799,6 +803,11 @@ class Help(nav.Base):
             indent="  ",
         )
         canvas.blank()
+        if comando := self.about.comando(ctx):
+            canvas.text(L("Para abrir isto fora do ft42:",
+                          "To open this from outside ft42:",
+                          "Pour ouvrir ceci hors de ft42 :")
+                        + f" `{comando}`", indent="  ").blank()
         largura = max(len(k) for k, _ in rows)
         for k, label in rows:
             canvas.entry(k.ljust(largura), ctx.etiqueta(label))

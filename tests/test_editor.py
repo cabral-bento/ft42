@@ -45,14 +45,22 @@ def abre_no_terminal(casa, *linhas, eid=C, **como):
                 extra={"VISUAL": shlex.quote(str(ed))}, **como)
 
 
+#: What starts the body of the screen of a file, and what its band says when
+#: there is nothing else to say: none of these is a message.
+DO_CARTAO = re.compile(r" {2,}|— | (Ficheiro|File|Fichier|Pasta|Folder|Dossier"
+                       r"|Pista|Solução|Rank|Do que acabaste)\b|──")
+DA_FAIXA = re.compile(r" (✔|✘|⚠|Escreve a resposta|Write the answer"
+                      r"|Écris la réponse|Exame|Já tens um|You already have an|Tu as déjà un"
+                      r"|A seguir: )")
+
+
 def no_fundo(vt) -> str:
-    """What the screen says above the key bar, on one line."""
+    """The message on the screen, on one line: under the band, or in it."""
     linhas = vt.linhas()
-    de = max((n for n, l in enumerate(linhas) if l.startswith(" ›")),
-             default=len(linhas))
-    if de == len(linhas) and linhas[2].startswith(" ┃ › "):
-        return linhas[2][3:]  # it fits the band
-    return " ".join(" ".join(itertools.takewhile(bool, linhas[de:])).split())
+    corpo = list(itertools.takewhile(bool, linhas[5:]))
+    if corpo and not DO_CARTAO.match(corpo[0]):
+        return " ".join(" ".join(corpo).split())
+    return "" if DA_FAIXA.match(linhas[2]) else linhas[2].strip()
 
 
 # ===========================================================================
@@ -66,14 +74,14 @@ def no_fundo(vt) -> str:
     ("  ", "b", "b vim", ("b",)),
     ("nao-existe", "b", "b vim", ("b",)),
     ("'a", "b", "a b vim", ("b",)),
-    ("a b' c", "nao-existe -n", "a b vim nano vi", ("vim",)),
-    (None, None, "vi nano vim", ("vim",)),
-    (None, None, "vi nano", ("nano",)),
+    ("a b' c", "nao-existe -n", "a b vim nano vi", ("nano",)),
+    (None, None, "vi nano vim", ("nano",)),
+    (None, None, "vi vim", ("vim",)),
     (None, None, "vi", ("vi",)),
     ("a", "''", "", None),
 ])
 def test_que_editor(tmp_path, monkeypatch, visual, editor, ha, qual):
-    """`$VISUAL`, `$EDITOR`, `vim`, `nano`, `vi`: the first one that exists."""
+    """`$VISUAL`, `$EDITOR`, `nano`, `vim`, `vi`: the first one that exists."""
     for nome in ha.split():
         programa(tmp_path, nome)
     monkeypatch.setenv("PATH", str(tmp_path))
@@ -147,7 +155,7 @@ def test_o_erro_sai_do_cartao_quando_o_ficheiro_muda(abre_ctx, casa,
         assert falhou.onde("✘ caso 1")
         assert bool(voltou.onde("✘ caso 1")) == fica, linha
         if not fica:
-            assert voltou.onde("→ Escreve a resposta") == 3
+            assert voltou.onde("Escreve a resposta") == 3
 
 
 def test_sem_editor_diz_o_que_fazer(abre_ctx, monkeypatch, tmp_path):
@@ -302,7 +310,7 @@ def test_o_que_se_escreve_a_mais_nao_corrige(casa):
         s.linha("e", pronto=lambda vt: vt.onde("pronto"))
         s.envia("\r\r\r")
         s.le()
-        assert s.vt.onde("→ Escreve a resposta") == 3
+        assert s.vt.onde("Escreve a resposta") == 3
         s.linha("q")
 
 

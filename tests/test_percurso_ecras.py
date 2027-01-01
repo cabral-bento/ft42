@@ -168,7 +168,7 @@ def ao_carregar_enter(ctx):
     menu, aberto = desenha(ctx, screens.Home(), [""])
     nome = caminho_de(aberto).split(" › ")[-1]
     e, = (e for e in ctx.exercises if nome_curto(ctx, e) == nome)
-    assert menu.linhas()[2].endswith(f" · {e.title}"), nome
+    assert menu.linhas()[2].startswith(f" A seguir: {e.title} ("), nome
     return e.id
 
 
@@ -183,7 +183,7 @@ def test_enter_no_inicio_volta_ao_ultimo(casa):
         assert s.vt.onde("  ~/ft42-rendu/rendu/ft_swap/ft_swap.c")
     with ft42("--lang", "pt", home=casa) as s:
         s.le()
-        assert s.vt.onde("enter  continuar") == 4 and s.vt.onde("· ft_swap") == 3
+        assert s.vt.onde("enter  continuar") == 4 and s.vt.onde("A seguir: ft_swap (") == 3
         s.linha("")
         assert s.vt.onde("~/ft42-rendu/rendu/ft_swap/ft_swap.c")
         with app.Context(casa / "x.db", lang="pt") as ctx:
@@ -195,7 +195,7 @@ def test_enter_no_inicio_volta_ao_ultimo(casa):
         s.linha("q")
     with ft42("--lang", "pt", home=casa) as s:
         s.le()
-        assert s.vt.onde(f"· {seguinte.title}") == 3
+        assert s.vt.onde(f"A seguir: {seguinte.title} (") == 3
 
 
 @pytest.mark.parametrize("de, para", [
@@ -327,8 +327,9 @@ def test_um_import_antigo_nao_muda_onde_se_continua(abre_ctx):
 
 
 def test_ao_sair_so_fica_o_que_esta_por_escrever(casa):
-    """Nothing, for whoever did not open an exercise with a file."""
-    for args, fica in (((), ""), (("shell", "shell/001"), ""),
+    """Nothing, for whoever did not open an exercise; of one with no file, only
+    how to come back to it."""
+    for args, fica in (((), ""), (("shell", "shell/001"), "  ft42 shell 001"),
                        (("shell", "make/007"),
                         "  ~/ft42-rendu/rendu/make-007/Makefile")):
         with ft42("--lang", "pt", *args, home=casa) as s:
@@ -378,7 +379,7 @@ def test_um_projeto_sem_material_nao_esta_feito(abre_ctx, lang, cols):
             assert "0/0" not in ecra
             assert not re.search(r"\benter\b", ecra), ecra
             assert ctx.t("msg.tudo_feito") not in ecra
-            titulo = ctx.t("percurso.pressupoe").upper()
+            titulo = ctx.t("percurso.pressupoe").capitalize()
             assert (titulo in ecra) == bool(ctx.caminho(projeto).etapas)
 
 

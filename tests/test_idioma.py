@@ -264,7 +264,7 @@ def test_o_tema_nerd_nao_usa_glifos_de_nerd_font():
     nerd = TEMAS["nerd"]
     desenhado = "".join(nerd.logo) + "".join(nerd.icones.values()) + (
         nerd.regua + nerd.regua_fina + nerd.seta + nerd.marca_feito
-        + nerd.marca_tentado + nerd.marca_por_fazer
+        + nerd.marca_tentado
     )
     privados = [c for c in desenhado if 0xE000 <= ord(c) <= 0xF8FF
                 or 0xF0000 <= ord(c) <= 0xFFFFD]

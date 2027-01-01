@@ -306,12 +306,13 @@ class Janela:
 def editor() -> tuple[str, ...] | None:
     """The command of the person's editor, or `None` when there is not one.
 
-    `$VISUAL`, `$EDITOR`, and only then the usual ones. What does not exist or
+    `$VISUAL`, `$EDITOR`, and only then the usual ones, first the one that
+    says on the screen how to leave it. What does not exist or
     does not read as a command is skipped: the key bar names the one that is
     left, so a typo is seen before it matters.
     """
     for valor in (os.environ.get("VISUAL", ""), os.environ.get("EDITOR", ""),
-                  "vim", "nano", "vi"):
+                  "nano", "vim", "vi"):
         try:
             partes = shlex.split(valor)
         except ValueError:  # a quote that never closes

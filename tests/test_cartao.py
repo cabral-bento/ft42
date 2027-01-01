@@ -121,14 +121,16 @@ def confere_ao_abrir(vt, e, depois_de=None) -> None:
     """In sight, with nothing pressed: where, in what, and what to press."""
     linhas = vt.linhas()
     assert vt.rolou == 0 and linhas[vt.y] == PROMPT, e.id
-    assert linhas[2].startswith(" ┃ " + ("→" if depois_de is None else "✔")), \
+    #: A sign only when something happened: opening is not it.
+    assert re.match(r" [^\W\d_]" if depois_de is None else " ✔ ", linhas[2]), \
         f"{e.id}: {linhas[2]}"
     if depois_de is not None:
         assert depois_de.title[:40] in linhas[2], e.id
     assert diz_enter(linhas[3]), f"{e.id}: {linhas[3]}"
     if ficheiro(e):
         #: Under the message, when there is one too long for the band.
-        aviso = vt.linhas()[5].startswith((" ›", " ⚠"))
+        aviso = not re.match(r" +(Ficheiro|File|Fichier|Pasta|Folder|Dossier)\b",
+                             vt.linhas()[5])
         assert linha_do_caminho(vt, e) <= (12 if aviso else 8), \
             f"{e.id}: o cartão cresceu"
 
@@ -137,9 +139,12 @@ def confere_a_falha(vt, e) -> None:
     linhas = vt.linhas()
     assert vt.rolou == 0 and linhas[vt.y] == PROMPT, e.id
     #: A title longer than the band goes whole to the start of the body.
-    assert linhas[2].startswith(" ┃ ✘ ") and linhas[5].startswith(
+    assert linhas[2].startswith(" ✘ ") and linhas[5].startswith(
         " ✘ caso 1"), f"{e.id}: {linhas[2:6]}"
-    assert diz_enter(linhas[3]), e.id
+    #: With several lines, what grades is the empty one.
+    assert diz_enter(linhas[3]) or exercicio.Exercise(e).varias_linhas and re.search(
+        "linha vazia corrige|empty line grades it|ligne vide corrige",
+        linhas[3]), f"{e.id}: {linhas[3]}"
     cartao = linhas[5:14]
     for sinal in ("QUIS", "VEIO"):
         assert any(sinal in linha for linha in cartao), f"{e.id}: {cartao}"
@@ -360,7 +365,7 @@ def test_a_explicacao_do_que_passou_le_se_inteira(abre_ctx):
     canvas.text(e.explanation.strip(), indent="  ")
     for linha in canvas.lines:
         assert linha.rstrip() in lido, linha
-    assert vistos[0].linhas()[2].startswith(" ┃ ✔ ")
+    assert vistos[0].linhas()[2].startswith(" ✔ ")
 
 
 def test_tres_enters_seguidos_sao_uma_tentativa(casa):
@@ -420,7 +425,8 @@ def test_ficheiro_inicial_intacto_nao_conta(abre_ctx, nome):
     assert alvo.read_text().strip() == e.starter.strip()
     assert ctx.progress.stats(e.id).attempts == 0
     for vt in (vistos[1], vistos[3]):
-        assert vt.onde("›") and vt.onde(caminho(e)) and not vt.onde("✘")
+        assert vt.onde("como veio") and vt.onde(caminho(e)) \
+            and not vt.onde("✘")
     alvo.write_text(alvo.read_text() + "\n")
     confere_a_falha(desenha(ctx, exercicio.abre(ctx, e), [""])[1], e)
     assert ctx.progress.stats(e.id).attempts == 1
@@ -532,7 +538,7 @@ def test_o_que_o_programa_escreve_nao_mexe_no_ecra(abre_ctx, monkeypatch):
     e = ctx.by_id[C]
     escreve(ctx, e, ERRADO)
     vt = desenha(ctx, exercicio.abre(ctx, e), [""])[1]
-    assert vt.linhas()[2].startswith(" ┃ ✘ caso 1") and linha_do_caminho(vt, e)
+    assert vt.linhas()[2].startswith(" ✘ caso 1") and linha_do_caminho(vt, e)
 
 
 @pytest.mark.parametrize("fault", [f for f in Fault if not f.blames_student])
@@ -545,6 +551,6 @@ def test_uma_falha_que_nao_e_da_pessoa_nao_manda_corrigir(
     e = ctx.by_id[C]
     escreve(ctx, e, ERRADO)
     vt = desenha(ctx, exercicio.abre(ctx, e), [""])[1]
-    assert vt.linhas()[2].startswith(" ┃ ⚠ ") and not vt.onde("✘")
+    assert vt.linhas()[2].startswith(" ⚠ ") and not vt.onde("✘")
     assert vt.onde(fault.rotulo) and not vt.onde("Corrige")
     assert linha_do_caminho(vt, e)

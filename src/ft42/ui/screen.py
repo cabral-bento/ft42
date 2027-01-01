@@ -351,7 +351,8 @@ def _corta(linha: str, largura: int) -> str:
     return cortada + aberto[::-1]
 
 
-def linhas_por_verificar(faltas, largura: int) -> list[str]:
+def linhas_por_verificar(faltas, largura: int, porque: bool = True,
+                         arranjo: bool = True) -> list[str]:
     """What the grader did not check, as `ft42 project` writes it: what, why
     and what to do about it, under a heading. Nothing when nothing is missing.
 
@@ -360,15 +361,15 @@ def linhas_por_verificar(faltas, largura: int) -> list[str]:
     textos = []
     for falta in faltas:
         texto = torna_visivel(falta.what)
-        if falta.why:
+        if falta.why and porque:
             texto += " — " + torna_visivel(falta.why)
-        if falta.fix:
-            texto += " → " + torna_visivel(falta.fix)
+        if falta.fix and arranjo:
+            texto = f"{texto.rstrip('.')}. {torna_visivel(falta.fix)}"
         textos.append(texto)
     linhas = []
     for texto in dict.fromkeys(textos):
         for i, linha in enumerate(reflow(texto, largura - 1, "   ")):
-            linhas.append((" · " if i == 0 else "   ") + linha[3:])
+            linhas.append((" " if i == 0 else "   ") + linha[3:])
     if linhas:
         linhas.insert(0, " " + L("ficou por verificar:", "not checked:",
                                  "reste à vérifier :"))
@@ -550,15 +551,22 @@ class Faixa:
     start of the body. Without it, what does not fit is cut."""
 
 
-#: Each kind of band: its sign, and the role of its colour.
+#: Each kind of band: its sign, and the role of its colour. Only what happened
+#: has a sign: one on every screen says nothing.
 SINAIS = {
-    "seguir": ("→", "realce"),
+    "seguir": ("", "realce"),
     "certo": ("✔", "certo"),
     "errado": ("✘", "erro"),
     "avisa": ("⚠", "aviso"),
-    "informa": ("›", "realce"),
-    "exame": ("→", "aviso"),
+    "informa": ("", "realce"),
+    "exame": ("", "aviso"),
 }
+
+
+def com_sinal(palette: Palette, genero: str, texto: str) -> str:
+    """The text after the sign of its kind, if that kind has one."""
+    sinal, papel = SINAIS[genero]
+    return f"{palette._papel(papel, sinal)} {texto}" if sinal else texto
 
 
 #: What the sign of a line says: the role of its colour, and the drawing.
@@ -566,18 +574,18 @@ _MARCAS = {
     "seguir": ("realce", lambda tema: "→"),
     "feito": ("certo", lambda tema: tema.marca_feito),
     "tentado": ("aviso", lambda tema: tema.marca_tentado),
-    "por_fazer": ("detalhe", lambda tema: tema.marca_por_fazer),
 }
 
 
 def _legenda(sinal: str) -> str:
     return {"seguir": L("a seguir", "next", "ensuite"),
             "feito": L("feito", "done", "fait"),
-            "tentado": L("tentado", "tried", "essayé"),
-            "por_fazer": L("por fazer", "to do", "à faire")}[sinal]
+            "tentado": L("tentado", "tried", "essayé")}[sinal]
 
 
 def marca(palette: Palette, tema: Tema, sinal: str) -> str:
+    if not sinal:
+        return " "  # still to do
     papel, desenho = _MARCAS[sinal]
     return palette._papel(papel, desenho(tema))
 
@@ -585,7 +593,7 @@ def marca(palette: Palette, tema: Tema, sinal: str) -> str:
 def andamento(feitos: int, total: int) -> str:
     """The sign of something that has several parts to do."""
     return ("feito" if 0 < total <= feitos else
-            "tentado" if feitos else "por_fazer")
+            "tentado" if feitos else "")
 
 
 class Linha(NamedTuple):
@@ -630,6 +638,8 @@ class Canvas:
         itself, so any numbered list gains a cursor with nothing more."""
         self.legenda: dict[str, str] = {}
         """What each sign drawn by a list means, for the rule at the bottom."""
+        self.nomes: dict[str, str] = {}
+        """The name of each line that can be chosen, by its key."""
 
     # -- blocks ------------------------------------------------------------
 
@@ -721,13 +731,13 @@ class Canvas:
             primeiro, *resto = campos
             if n == 0 and tem_cabecalho:
                 #: The table header becomes a section label.
-                titulo = " · ".join(c for c in campos if c)
+                titulo = ", ".join(c for c in campos if c)
                 if titulo:
                     #: The label wraps too. Three columns with long names
-                    #: — «what you write · what happens · what you wanted» —
+                    #: — «what you write, what happens, what you wanted» —
                     #: overflowed the margin at 40 columns, and a line that
                     #: overflows misaligns the whole page from there on.
-                    for parte in reflow(titulo.upper(), self.width, indent):
+                    for parte in reflow(titulo, self.width, indent):
                         self.lines.append(self.palette.grey(parte))
                 continue
             #: The first cell wraps too: there was one, in `compilar.fr`, 40
@@ -778,9 +788,8 @@ class Canvas:
             #: margin in a narrow terminal, and those were the tool's last 30
             #: overflows. It is wrapped here, now that we know it is a title.
             if stripped.startswith("## "):
-                for parte in reflow(stripped[3:].strip().upper(),
-                                    self.width, indent):
-                    self.lines.append(self.palette.grey(parte))
+                for parte in reflow(stripped[3:].strip(), self.width, indent):
+                    self.lines.append(self.palette.bold(parte))
             elif stripped.startswith("# "):
                 for parte in reflow(stripped[2:].strip(), self.width, indent):
                     self.lines.append(self.palette.bold(parte))
@@ -823,8 +832,8 @@ class Canvas:
         return self
 
     def label(self, text: str) -> "Canvas":
-        for parte in reflow(text.upper(), self.width, " "):
-            self.lines.append(self.palette.grey(parte))
+        for parte in reflow(text[:1].upper() + text[1:], self.width, " "):
+            self.lines.append(self.palette.bold(parte))
         return self
 
     def header(self, nomes: list[str], formas: tuple[str, ...],
@@ -860,7 +869,7 @@ class Canvas:
         return self._rule(self.tema.regua)
 
     def cabe_na_faixa(self, texto: str) -> bool:
-        return "\n" not in texto and display_width(texto) <= self.width - 6
+        return "\n" not in texto and display_width(texto) <= self.width - 4
 
     def faixa(self, faixa: Faixa, enter: str = "",
               logo: tuple[str, ...] = ()) -> "Canvas":
@@ -870,13 +879,8 @@ class Canvas:
         `enter` is said when nothing in `faixa.fazer` fits. The logo goes on
         its right, and not at all if something would have to be cut for it.
         """
-        sinal, papel = SINAIS[faixa.genero]
-
-        def cor(texto: str) -> str:
-            return self.palette._papel(papel, texto)
-
         #: The sign may take two columns.
-        livre, fazer = self.width - 6, ""
+        livre, fazer = self.width - 4, ""
         for parte in faixa.fazer:
             junto = fazer + " " * 5 * bool(fazer) + parte
             if display_width(junto.replace("**", "")) > livre:
@@ -888,8 +892,9 @@ class Canvas:
                 fazer = truncate(fazer.replace("**", ""), livre)
         texto = truncate(faixa.texto, livre)
         linhas = [
-            f" {cor('┃')} {cor(sinal)} {self.palette.bold(texto)}",
-            f" {cor('┃')}   " + re.sub(
+            " " + com_sinal(self.palette, faixa.genero,
+                            self.palette.bold(texto)),
+            " " + re.sub(
                 r"\*\*(.+?)\*\*",
                 lambda m: self.palette.cyan(self.palette.bold(m[1])), fazer),
             ""]
@@ -986,7 +991,7 @@ class Canvas:
         fins, nomes = self._colunas(itens, titulo, cabecas, ate)
         cor = self.palette
         if titulo:
-            cabeca = " " + titulo.upper()
+            cabeca = " " + titulo[:1].upper() + titulo[1:]
             if fins and cabecas:
                 cabeca = truncate(
                     cabeca, fins[0] - display_width(cabecas[0]) - 2)
@@ -1014,6 +1019,7 @@ class Canvas:
             numero = str(item.numero)
             if numero:
                 self.selecionaveis.append((numero, len(self.lines)))
+                self.nomes[numero] = _ANSI.sub("", item.nome)
             linha = (pad(sinal, 3, "right") + " " + pad(cor.bold(numero), 3)
                      + " " + truncate(item.nome, nomes if item.contas
                                       else self.width - MARGEM))

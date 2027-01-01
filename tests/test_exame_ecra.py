@@ -39,7 +39,7 @@ from test_exame_rendu import (  # noqa: F401  the first three are fixtures
 COMO = pytest.mark.parametrize("lang", ["pt", "en", "fr"])
 #: What the screen of the result says, whichever way the exam ended.
 ACABOU = {"tempo": "✘ O tempo acabou", "completo": "✔ Exame completo",
-          "terminado": "› Terminaste o exame"}
+          "terminado": "Terminaste o exame"}
 
 
 def comeca(ctx, exercicios=PRIMEIROS) -> dict:
@@ -166,25 +166,29 @@ def test_pedir_outro_e_recusar(abre_ctx, casa, relogio, pasta,  # noqa: F811
     for teclas, onde in ((("",), "first_word"), (("b",), "Rank 02"),
                          (("x", "9"), "Exame")):
         vistos = pede(ctx, casa, pedido, teclas)
-        assert vistos[0].onde("→ Já tens um exame a decorrer")
+        assert vistos[0].onde("Já tens um exame a decorrer") == 3
         assert vistos[0].onde("Faltam 3h00: acaba às")
         assert caminho(vistos[-1]).split(" › ")[-1].startswith(onde)
         assert exame(ctx.pasta) == antes
     assert not (ctx.pasta / "exam-2").exists()
 
 
+@pytest.mark.parametrize("qual", [min, max])
 @pytest.mark.parametrize("pedido", ["menu", "exam", "drill", "--dir"])
 def test_pedir_outro_e_aceitar(abre_ctx, casa, relogio, pasta,  # noqa: F811
-                               pedido):
+                               pedido, qual, monkeypatch):
     """`finish` and `y` end that one; the new clock only starts with the enter
     after it."""
     ctx = abre_ctx()
     comeca(ctx)
+    #: The shortest and the longest name: the clock on top gives way to it.
+    monkeypatch.setattr(prova, "_sorteia", lambda deste: qual(
+        deste, key=lambda e: len(e.title)).id)
     no_exame(ctx)
     responde(ctx, "a meio\n")
     relogio.agora += 600
     _, pergunta, acabou, novo = pede(ctx, casa, pedido, ("finish", "y", ""))
-    assert pergunta.onde("Uma pergunta: lê-a aqui em baixo") == 3
+    assert pergunta.onde("Terminar o exame? Não dá para voltar a ele") == 3
     assert "Terminar o exame? Passaste 0/4 e ainda tens 2h50." \
         in no_fundo(pergunta)
     assert caminho(acabou).endswith("› Rank 02 › Exame") \
@@ -193,7 +197,7 @@ def test_pedir_outro_e_aceitar(abre_ctx, casa, relogio, pasta,  # noqa: F811
         in no_fundo(acabou)
     dados = exame(ctx.pasta)
     assert (dados["respostas"], dados["nivel"]) == ("exam-2", 0)
-    veem_se(novo, "nível 1/4", "3h00", relogio.agora + 180 * 60)
+    veem_se(novo, "nível 1/4" if qual is min else " 1/4", "3h00", relogio.agora + 180 * 60)
     assert novo.onde("exam-2/")
     assert (ctx.pasta / "exam-1/first_word/first_word.c").read_text() \
         == "a meio\n"
@@ -208,8 +212,8 @@ def test_finish_so_pergunta(abre_ctx, relogio, pasta, lang):  # noqa: F811
     *_, dentro = no_exame(ctx, "finish")
     pergunta = no_fundo(dentro)
     assert "**" not in pergunta and "0/4" in pergunta and "3h00" in pergunta
-    for outra in ([], ["x"], ["9"], ["abacaxi"], ["?", "b"], ["b", "2"],
-                  ["finish"], ["t", "t"], [""]):
+    for outra in ([], ["x"], ["9"], ["abacaxi"], ["?"], ["b"], ["finish"],
+                  ["t", "t"], [""]):
         _, vt, *_ = vistos = pede(ctx, None, "menu", ["finish", *outra])
         assert no_fundo(vt) == pergunta and vt.rolou == 0, outra
         assert exame(pasta) == antes, outra
@@ -294,7 +298,7 @@ def test_noutro_terminal_acabou_ou_comecou(abre_ctx, relogio,  # noqa: F811
     assert outra.onde("exam-3") and "Terminar o exame?" in no_fundo(vt)
     assert not exame(pasta)["acabou"]
     *_, vt = desenha(ctx, exercicio.AntesDoExame("02"), [acaba, ""])
-    assert vt.onde("→ Exame do rank 02") and exame(pasta)["acabou"]
+    assert vt.onde("Exame do rank 02") == 3 and exame(pasta)["acabou"]
     *_, vt = desenha(ctx, exercicio.AntesDoExame("02"),
                      [lambda: comeca(ctx), ""])
     assert vt.onde("Já tens um exame") and not (pasta / "exam-5").exists()
@@ -373,10 +377,13 @@ def test_treinar_nao_muda_o_exame(abre_ctx, relogio, pasta):  # noqa: F811
     with abertos(screens.EcraRank("02")):
         rank, um, dois, _, tres, *_ = desenha(
             ctx, screens.Home(), ["1", certo, "", "s", certo, "", "m", "b"])
-    assert rank.onde("Treinar") and not rank.onde(treino.title)
-    assert rank.onde("Fazer exame   tens um a decorrer · faltam 3h00")
+    #: In the band, which goes back to it, and in no option.
+    assert rank.onde("Treinar") and rank.linhas()[2].endswith(treino.title) \
+        and treino.title not in "\n".join(rank.linhas()[3:])
+    assert rank.onde("Fazer exame   tens um a decorrer, faltam 3h00")
     for vt in (um, dois, tres):
-        assert vt.onde("~/ft42-rendu/rendu/") and vt.onde("h pista")
+        assert vt.onde("~/ft42-rendu/rendu/") and vt.onde("s saltar") \
+            and not vt.onde("h pista")
         veem_se(vt, "nível 1/4", "3h00", antes["fim"])
     assert len(certas(ctx)) == 2 and treino.id not in certas(ctx)
     for numero in ("01", "03", "05"):
@@ -421,7 +428,7 @@ def test_o_drill_nao_treina_o_do_exame(abre_ctx, relogio,  # noqa: F811
     drill(ctx, "--rank", "02", "--status")
     comeca(ctx)
     codigo, saiu = drill(ctx, passos=["next", "status", "q"])
-    assert codigo == 0 and "first_word ·" not in saiu
+    assert codigo == 0 and "first_word, " not in saiu
     assert "O exame continua" in saiu and exame(pasta)["nivel"] == 0
     #: But what is in `subject/`, opened before, is still graded there.
     prova.Prova.le(pasta).termina()
@@ -509,7 +516,9 @@ def test_sem_ajuda_no_exercicio_em_curso(abre_ctx, casa, relogio,  # noqa: F811
         exercicio.abre(ctx, ctx.by_id[PRIMEIROS[1]]),
         exercicio.Exercise(ctx.by_id[PRIMEIROS[1]])))
     assert "nível 2/4" in dentro.linhas()[0]
-    assert fora.onde("h  pista") and not dentro.onde("h  pista")
+    #: The training, with the exam running, does not offer them either.
+    assert fora.onde("s saltar") and not fora.onde("h  pista") \
+        and not dentro.onde("h  pista")
     for ajuda in ("h pista", "ver a solução", "l biblioteca", "s saltar", "sei"):
         for vt in passou:
             assert not vt.onde(ajuda), ajuda
@@ -559,7 +568,7 @@ def test_um_ja_resolvido_e_um_como_os_outros(abre_ctx, relogio,  # noqa: F811
     assert "Ainda não há resposta" in resolvidos[1]
     assert "exam-2/union/union.c" in resolvidos[8]
     assert "Ainda não há resposta" in resolvidos[11]
-    assert "resolvido ·" not in "".join(resolvidos)
+    assert "resolvido," not in "".join(resolvidos)
 
 
 def test_as_teclas_do_exame_sao_uma_lista(abre_ctx, relogio,  # noqa: F811
@@ -645,8 +654,8 @@ def test_finish_e_outra_coisa_nao_termina(abre_ctx, relogio, pasta,  # noqa: F81
     monkeypatch.setenv("VISUAL", "/bin/true")
     antes = comeca(ctx)
     for outra in (["n"], ["p"], [""], ["x"], ["7"], ["next"], ["grademe"],
-                  ["abacaxi"], ["e"], [terminal.BAIXO], ["?", "b"], ["t"],
-                  ["b", "2", ""], ["/first_word", "b"]):
+                  ["abacaxi"], ["e"], [terminal.BAIXO], ["?"], ["t"],
+                  ["b"], ["q"], ["/first_word"]):
         *_, vt = no_exame(ctx, "finish", *outra, "y", "finish")
         assert "Terminar o exame?" in no_fundo(vt), outra
         assert exame(pasta) == antes, outra
@@ -747,7 +756,7 @@ def test_passar_o_quarto_nivel_leva_ao_resultado(
     _, dois, tres, quatro, vt, volta = no_exame(
         ctx, certo, "", certo, "", certo, "", certo, "", "b")
     for n, passo in enumerate((dois, tres, quatro), 2):
-        assert passo.linhas()[2].startswith(" ┃ ✔ Certo: ")
+        assert passo.linhas()[2].startswith(" ✔ Certo: ")
         assert passo.linhas()[0].count(f"nível {n}/4")
     e_o_resultado(vt, "completo", "4/4, em 1h30")
     assert vt.onde("✔ Certo: rostring") and not vt.onde("Ficaste")
@@ -772,7 +781,7 @@ def test_finish_confirmado_leva_ao_resultado(abre_ctx, relogio,  # noqa: F811
     #: Another one, from the result: it asks for the enter that starts it.
     *_, outro, dentro = desenha(ctx, exercicio.ResultadoExame(
         prova.Prova.le(pasta)), ["2", ""])
-    assert outro.onde("→ Exame do rank 02") and dentro.onde("exam-2/")
+    assert outro.onde("Exame do rank 02") == 3 and dentro.onde("exam-2/")
 
 
 def devagar(monkeypatch, relogio, acaba: float) -> None:  # noqa: F811
@@ -840,9 +849,9 @@ def test_o_tempo_acaba_por_cima_do_treino(abre_ctx, relogio,  # noqa: F811
         _, vt, volta, _, outra = desenha(ctx, screens.Home(), [
             hora, "h", "b", "?", "b"])
     e_o_resultado(vt, "tempo", "0/4")
-    assert not no_fundo(vt) and volta.onde(" PISTA")
+    assert not no_fundo(vt) and volta.onde(" Pista")
     assert volta.onde("Tens a pista aqui em baixo") == 3
-    assert outra.onde(" PISTA"), "fica até à resposta seguinte"
+    assert outra.onde(" Pista"), "fica até à resposta seguinte"
 
 
 # ===========================================================================
@@ -987,7 +996,7 @@ def test_disco_cheio_e_o_tempo_acaba(abre_ctx, relogio, pasta,  # noqa: F811
     e_o_resultado(vt, "tempo", "1/4")
     assert caminho(volta) == "ft42 › Rank 02"
     #: And a new one does not start half done.
-    assert dentro.onde("→ Exame do rank 02") and caminho(inicio) \
+    assert dentro.onde("Exame do rank 02") == 3 and caminho(inicio) \
         == caminho(dentro)
     assert "Não consegui usar" in no_fundo(inicio)
     assert (pasta / ".exame.json").read_bytes() == antes
@@ -1052,7 +1061,7 @@ def test_exam_status_e_grade_nao_comecam(abre_ctx, relogio,  # noqa: F811
     #: With one, they show it and grade it.
     comeca(ctx)
     codigo, saiu = drill(ctx, "--exam", "--status")
-    assert codigo == 0 and "first_word · nível 1/4" in saiu
+    assert codigo == 0 and "first_word, nível 1/4" in saiu
     assert drill(ctx, "--exam", "--grade")[0] == 2
     responde(ctx)
     assert drill(ctx, "--exam", "--grade")[0] == 0
@@ -1099,7 +1108,7 @@ def test_o_aviso_fica_no_terminal(casa, pasta, tecla):  # noqa: F811
     antes = exame(pasta)
     fim = time.strftime("%H:%M", time.localtime(antes["fim"]))
     volta = [f"O exame continua a contar: faltam 2h59, acaba às {fim}.",
-             "Para voltares a ele: ft42, e enter."]
+             "Para voltares a ele:", "  ft42 exam --rank 02"]
     assert ficou == ["Ficaste em first_word. A resposta escreve-se em:",
                      "  ~/ft42-rendu/exam-1/first_word/first_word.c", *volta]
     with ft42("--lang", "pt", home=casa) as s:
@@ -1120,7 +1129,7 @@ def test_voltar_da_a_mesma_hora(casa, pasta):  # noqa: F811
     antes, respostas = exame(pasta), somas(pasta / "exam-1")
     with ft42("--lang", "pt", home=casa) as s:
         s.le()
-        assert s.vt.onde("→ Exame a decorrer: first_word") == 3
+        assert s.vt.onde("Exame a decorrer: first_word") == 3
         veem_se(s.vt, "nível 1/4", "2h59", antes["fim"])
         s.linha("")
         veem_se(s.vt, "nível 1/4", "2h59", antes["fim"])
@@ -1168,7 +1177,7 @@ def test_o_que_se_diz_ao_sair(abre_ctx, relogio, pasta, capsys,  # noqa: F811
         capsys.readouterr()
         rendu.despede(ctx)
         saiu = capsys.readouterr().out
-        assert saiu.count("ft42, ") <= 1, saiu
+        assert len(re.findall("^  ft42 ", saiu, re.M)) <= 1, saiu
         #: The folder of the test can be a long one.
         assert all(display_width(linha) <= 80 for linha in saiu.splitlines()
                    if str(pasta) not in linha), saiu
@@ -1176,25 +1185,26 @@ def test_o_que_se_diz_ao_sair(abre_ctx, relogio, pasta, capsys,  # noqa: F811
 
     assert diz() == []
     desenha(ctx, exercicio.abre(ctx, ctx.by_id["make/007"]))
-    onde, ficheiro, volta = diz()
+    onde, ficheiro, *volta = diz()
     assert ctx.by_id["make/007"].title in onde
     assert ficheiro == "  ~/ft42-rendu/rendu/make-007/Makefile"
-    assert volta == {"pt": "Para voltares: ft42, e enter.",
-                     "en": "To come back: ft42, and enter.",
-                     "fr": "Pour revenir : ft42, puis entrée."}[lang]
+    assert volta == [{"pt": "Para voltares:", "en": "To come back:",
+                      "fr": "Pour revenir :"}[lang],
+                     "  ft42 shell make/007"]
 
     fim = comeca(ctx)["fim"]
     hora = time.strftime("%H:%M", time.localtime(fim))
     relogio.agora += 50 * 60
     dito, o_ficheiro, *exame_continua = diz()
+    o_comando = "  ft42 exam --rank 02"
     assert (dito, o_ficheiro) == (onde, ficheiro)
     assert exame_continua == {
         "pt": [f"O exame continua a contar: faltam 2h10, acaba às {hora}.",
-               "Para voltares a ele: ft42, e enter."],
+               "Para voltares a ele:", o_comando],
         "en": [f"The exam is still running: 2h10 left, it ends at {hora}.",
-               "To go back to it: ft42, and enter."],
+               "To go back to it:", o_comando],
         "fr": [f"L'examen continue : il reste 2h10, fin à {hora}.",
-               "Pour y revenir : ft42, puis entrée."]}[lang]
+               "Pour y revenir :", o_comando]}[lang]
 
     relogio.agora = fim + 1
     acabou = "\n".join(diz())
@@ -1202,7 +1212,7 @@ def test_o_que_se_diz_ao_sair(abre_ctx, relogio, pasta, capsys,  # noqa: F811
             "fr": "Le temps est écoulé"}[lang] in acabou
     assert "0/4" in acabou and str(pasta / "exam-1") in acabou.replace("'", "")
     assert exame(pasta)["acabou"] == fim, "ficou visto"
-    assert diz() == [onde, ficheiro, volta]
+    assert diz() == [onde, ficheiro, *volta]
 
 
 def test_sair_do_resultado_nao_manda_voltar(abre_ctx, relogio,  # noqa: F811

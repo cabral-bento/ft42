@@ -52,6 +52,8 @@ class Pergunta:
     rotulo: str
     """What saying yes does, for the key bar. A catalog key."""
     sim: "Callable[[Any], Step]"
+    curta: str = ""
+    """The question alone, for the band, where `Step.message` does not fit."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,10 +89,46 @@ def stay(message: str = "") -> Step:
     return Step(Outcome.STAY, message=message)
 
 
-def pergunta(message: str, rotulo: str,
-             sim: "Callable[[Any], Step]") -> Step:
+def pergunta(message: str, rotulo: str, sim: "Callable[[Any], Step]",
+             curta: str = "") -> Step:
     """Stays, and asks. `message` says which key is the yes."""
-    return Step(Outcome.STAY, message=message, pergunta=Pergunta(rotulo, sim))
+    return Step(Outcome.STAY, message=message,
+                pergunta=Pergunta(rotulo, sim, curta))
+
+
+def outra_tecla() -> tuple[str, str]:
+    """The other answer to a question: the key, and what it says."""
+    return (L("outra tecla", "any other key", "autre touche"),
+            L("não", "no", "non"))
+
+
+def teclas(ctx, ecra: "Screen") -> tuple[keys.Key, ...]:
+    """The keys of a screen, as they are now: with an exam running there is no
+    help, and enter does not go on with the practice."""
+    extra = ecra.extra_keys()
+    if ctx.sem_ajuda:
+        extra = tuple(k for k in extra
+                      if k.act not in (keys.Act.HINT, keys.Act.LIBRARY))
+    if volta_ao_exame(ctx, ecra):
+        extra = (keys.Key("", keys.Act.DEFAULT, "tecla.voltar_ao_exame"),
+                 *(k for k in extra if k.act is not keys.Act.DEFAULT))
+    return extra
+
+
+def volta_ao_exame(ctx, ecra: "Screen") -> bool:
+    """Whether enter goes back to the exam here. Its clock goes on, and a
+    practice only opens by its number."""
+    return ecra.continua and ctx.prova is not None
+
+
+def faixa(ctx, ecra: "Screen") -> Faixa:
+    """What the band says on a screen, as things are now."""
+    dela = ecra.faixa(ctx)
+    if not volta_ao_exame(ctx, ecra):
+        return dela
+    return Faixa(L("Exame a decorrer: ", "Exam running: ",
+                   "Examen en cours : ") + ctx.by_id[ctx.no_exame()].title,
+                 (ecra.o_enter(ctx),), "exame")
 
 
 def faz(act: keys.Act, que: str) -> str:
@@ -101,7 +139,7 @@ def faz(act: keys.Act, que: str) -> str:
 def escolhe_o_numero() -> str:
     return L("escreve o número e carrega **enter**",
              "type the number and press **enter**",
-             "écris le numéro et appuie sur **enter**")
+             "écris le numéro, puis **enter**")
 
 
 class Screen(Protocol):
@@ -169,6 +207,14 @@ class Base:
     """What enter does to the item the arrows are on."""
     logo = False
     """Whether the logo is drawn beside the band."""
+    continua = False
+    """Whether it is a list to practise from: see `volta_ao_exame`."""
+    no_exame = False
+    """Whether it is the exam itself."""
+
+    def comando(self, ctx) -> str:
+        """What opens it from outside ft42, where there is such a command."""
+        return ""
 
     def faixa(self, ctx) -> Faixa:
         return Faixa(L("Escolhe da lista", "Choose from the list",
@@ -185,7 +231,7 @@ class Base:
     def o_enter(self, ctx) -> str:
         """What enter does here, in the same words as the key bar."""
         return next((faz(k.act, ctx.etiqueta(k.label))
-                     for k in self.extra_keys() if k.act is keys.Act.DEFAULT),
+                     for k in teclas(ctx, self) if k.act is keys.Act.DEFAULT),
                     "")
 
     def a_seguir(self, ctx, exercise, nome: str = "") -> Faixa:

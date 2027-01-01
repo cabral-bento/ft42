@@ -194,6 +194,16 @@ def test_a_barra_as_frases_e_as_teclas_dizem_o_mesmo(abre, lang, quando):
         visto, telas = ve(ctx, baixo, teclas)
         assert len(telas) == len(teclas) + 1 and telas[-1].rolou == 0, nome
         letras = [k for k, _ in visto.barra if k not in ("enter", "↑↓")]
+        if nav.outra_tecla()[0] in letras:
+            #: A question has two answers, and any other key is the second one:
+            #: it closes the question, and does nothing else.
+            assert letras == [LETRAS[Act.CONFIRM], nav.outra_tecla()[0]], nome
+            fechadas = [ve(ctx_de(ctx), copia(baixo), [*teclas, letra])[1][-1]
+                        .linhas() for letra in ("", *de_letra)
+                        if letra != LETRAS[Act.CONFIRM]]
+            assert fechadas[0] != telas[-1].linhas(), nome
+            assert fechadas == fechadas[:1] * len(fechadas), nome
+            continue
         #: No two actions share a letter, and each one is from the table.
         assert len(set(letras)) == len(letras), (nome, letras)
         assert set(letras) <= set(de_letra), (nome, letras)
@@ -470,7 +480,8 @@ def test_acabar_o_exame_num_terminal_a_serio(tmp_path, lang):
             assert '"acabou": 0' in ficheiro.read_text(), tecla
         s.linha("finish")
         rotulo = idioma.t("tecla.terminar", lang)
-        assert s.vt.onde(f"y {rotulo}") and s.vt.onde(f"finish {rotulo}")
+        assert s.vt.onde(f"y {rotulo}") \
+            and not s.vt.onde(f"finish {rotulo}")
         s.linha("y")
         assert caminho_de(s.vt).endswith(idioma.t("crumb.resultado", lang))
         s.linha("q")

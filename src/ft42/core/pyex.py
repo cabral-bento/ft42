@@ -113,7 +113,7 @@ class PyCase:
         if self.stdin:
             primeira = self.stdin.splitlines()[0] if self.stdin.strip() else ""
             partes.append(f"stdin: {primeira[:30]}")
-        return " · ".join(partes) or L("sem argumentos",
+        return ", ".join(partes) or L("sem argumentos",
             "no arguments")
 
 

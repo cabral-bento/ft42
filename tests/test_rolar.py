@@ -90,6 +90,22 @@ def test_n_mostra_todas_as_linhas(ctx, cols, rows, aviso):
     assert sobe[fim][-1] >= sobe[fim - 1][0] - 1, "saltou linhas"
 
 
+def test_num_terminal_baixo_a_mensagem_nao_salta_linhas(ctx):
+    """With no room for both, the message is shown with the start of the text:
+    `n` goes on from what was seen, any other key goes back to the place, and
+    what is under the message is not taken for read."""
+    so_o_texto = [numeros(vt) for vt in desenha(ctx, Texto(), ["n"], "", 40, 15)]
+    _, longe, vt, depois, volta = desenha(
+        ctx, Texto(), ["n", "8", "n", "p"], "", 40, 15)
+    assert numeros(longe) == so_o_texto[1]
+    assert vt.linhas()[5][1:6] == AVISO.replace("*", "")[:5] and vt.rolou == 0
+    visto = numeros(vt)
+    assert numeros(depois)[0] == (visto[-1] + 1 if visto else 1)
+    assert numeros(volta)[0] == 1
+    *_, vt = desenha(ctx, Texto(), ["n", "8", "9"], "", 40, 15)
+    assert numeros(vt) == so_o_texto[1]
+
+
 @pytest.mark.parametrize("cols,rows", TAMANHOS)
 def test_pgdn_no_fim_fica_no_fim(ctx, cols, rows):
     """PgDn never scrolled text: it always went back to the first line."""
@@ -140,7 +156,7 @@ def test_uma_lista_baixa_ve_se_toda_uma_pagina_de_cada_vez(
     vistos = desenha(ctx, ecra, [desce, desce, sobe, sobe], rows=20)
     seguinte = 0
     for vt in vistos[:3]:
-        n = sum(1 for li in vt.linhas() if re.match(r"  \S \d+ ", li))
+        n = sum(1 for li in vt.linhas() if re.match(r"  . \d+ ", li))
         assert 3 <= n < 12
         for titulo in itens[seguinte:seguinte + n]:
             assert vt.onde(titulo[:60]), titulo

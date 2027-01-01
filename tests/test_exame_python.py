@@ -183,7 +183,7 @@ def test_os_catorze_em_c_ficam_como_estavam(abre, tmp_path):
         assert [e.id for e in ctx.track(lista)] == ids
         for i, eid in enumerate(ids):
             assert ctx.progress.stats(eid).solved == (i % 2 == 0)
-            assert ranks.marca(eid, "pt") == "C · currículo antigo"
+            assert ranks.marca(eid, "pt") == "C, currículo antigo"
             assert type(ctx.runner_for(ctx.by_id[eid])).__name__ == "CRunner"
 
 
@@ -433,7 +433,7 @@ def test_sem_avisos_o_ecra_e_o_mesmo(abre):
     dobro = ctx.by_id["exame-py/031-dobro"]
     escreve(ctx, dobro.id, dobro.solution)
     vt = desenha(ctx, exercicio.Exercise(dobro), [""])[-1]
-    assert not vt.onde("⚠") and vt.onde("DO QUE ACABASTE DE PASSAR")
+    assert not vt.onde("⚠") and vt.onde("Do que acabaste de passar")
 
 
 # ===========================================================================

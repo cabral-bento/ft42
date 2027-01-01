@@ -120,7 +120,7 @@ def test_uma_resposta_certa_da_os_parabens_e_passa_ao_seguinte(
     alvo.write_text(_solucao("exame/020-first_word"))
     codigo, out = _corre(capsys, tmp_path, pasta, "--grade")
     assert codigo == 0
-    assert "Well done" in out
+    assert "✔ first_word passed" in out
     sessao = json.loads((pasta / ".sessao.json").read_text())
     assert sessao["actual"] != "exame/020-first_word"
     assert "first_word" not in (pasta / "subject" / "subject.txt").read_text()[:40]
@@ -161,7 +161,7 @@ def test_a_sessao_interactiva(capsys, tmp_path, pasta, monkeypatch):
     codigo, out = _corre(capsys, tmp_path, pasta)
     assert codigo == 0
     assert "Assignment name" in out and "rendu>" not in out
-    assert "✔ Correct: 020 first_word" in out
+    assert "✔ Correct: first_word" in out
 
 
 def test_o_broken_gnl_comeca_com_o_ficheiro_partido(capsys, tmp_path, pasta):
@@ -186,7 +186,7 @@ def test_o_broken_gnl_comeca_com_o_ficheiro_partido(capsys, tmp_path, pasta):
 
 def test_o_modo_exame_tem_relogio_e_sobe_por_nivel(capsys, tmp_path, pasta):
     out = comeca_exame(capsys, tmp_path, pasta, "--minutes", "30")
-    assert "level 1/4" in out and "⏱ 29:" in out
+    assert "level 1/4" in out and "1/4, 29:" in out
     _responde(pasta)
     codigo, out = _corre(capsys, tmp_path, pasta, "--grade")
     assert codigo == 0
@@ -253,7 +253,7 @@ def test_watch_corrige_quando_o_ficheiro_muda(capsys, tmp_path, pasta,
                                  ctx.by_id[sessao.actual])
         assert rendu.vigia(corrida, pausa=0, voltas=3) == 0
     out = capsys.readouterr().out
-    assert "Well done" in out
+    assert "✔ first_word passed" in out
     assert json.loads((pasta / ".sessao.json").read_text())["actual"] \
         != "exame/020-first_word"
 
@@ -265,10 +265,10 @@ def test_um_exame_acabado_diz_que_acabou_e_recomeca_com_exam(
     codigo, out = _corre(capsys, tmp_path, pasta)
     assert codigo == 1 and out.count("Time is up") == 1
     assert "ft42 drill --exam" in out
-    assert "⏱ 179:" in comeca_exame(capsys, tmp_path, pasta)
+    assert "1/4, 179:" in comeca_exame(capsys, tmp_path, pasta)
     codigo, out = _corre(capsys, tmp_path, pasta, "--in-order", "--status")
     assert json.loads((pasta / ".sessao.json").read_text())["modo"] == "ordem"
-    assert "⏱" not in out
+    assert "1/4" not in out
 
 
 def test_minutes_sem_exam_avisa(capsys, tmp_path, pasta):

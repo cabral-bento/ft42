@@ -427,7 +427,7 @@ class Context:
         if achado:
             n, tema = achado
             parte = "base" if exercise.id in tema.base else "fundo"
-            return f"{self.t(f'tema.{parte}')} · {n}. {tema.nome}"
+            return f"{self.t(f'tema.{parte}')}: {n}. {tema.nome}"
         return (L("nível", "level", "niveau") + f" {exercise.level.value}, "
                 + self.rotulo_nivel(exercise.level.value))
 
@@ -450,7 +450,7 @@ class Context:
         """`track`, with the archived ones too."""
         prefixo = name if "/" in name else ""
         trilho = do_id(name) if prefixo else do_nome(name)
-        return [e for e in self._trilhos[trilho.nome]
+        return [e for e in self._trilhos.get(trilho.nome, ())
                 if e.id.startswith(prefixo)]
 
     def arquivado_de(self, name: str, exercise) -> bool:
@@ -672,7 +672,7 @@ class Context:
         is locked, and no sign says that one is above anybody."""
         stats = self.progress.stats(exercise.id)
         return ("feito" if stats.solved else
-                "tentado" if stats.attempts else "por_fazer")
+                "tentado" if stats.attempts else "")
 
     def mark(self, exercise) -> str:
         """That sign, drawn. A symbol, never just colour."""

@@ -6,6 +6,8 @@ Everything is read from an emulated terminal, as the person sees it.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 import terminal24
@@ -14,12 +16,11 @@ from ft42.contexto import Context
 from ft42.core.library import LANGS
 from ft42.prova import Prova
 from ft42.ui import keys, nav, screens
+from ft42.ui.biblioteca import LibraryPage
 from ft42.ui.exercicio import Exercise, abre
 from ft42.ui.screen import Palette
 from ft42.ui.tema import NOMES
 from ft42.ui.terminal import BAIXO
-
-FAIXA = ("┃", "|")
 
 
 @pytest.fixture
@@ -44,8 +45,8 @@ def _escreve(ctx, eid: str, texto: str):
 
 def _faixa(vt) -> list[str]:
     linhas = vt.linhas()[2:4]
-    assert all(linha[1:2] in FAIXA for linha in linhas), linhas
-    return [linha[3:].strip() for linha in linhas]
+    assert all(re.match(r" \S", linha) for linha in linhas), linhas
+    return [linha[1:] for linha in linhas]
 
 
 def _corre(monkeypatch, ctx, teclas, raiz=None, **como):
@@ -91,9 +92,9 @@ def test_o_topo_e_a_faixa_estao_em_todos_os_ecras(ctx, lang, tema, cols):
         assert linhas[0].startswith(" ft42"), onde
         for nivel in ("nível", "level", "niveau"):
             assert nivel not in linhas[0], onde
-        assert set(linhas[1]) <= set("═━="), onde
+        assert set(linhas[1]) <= set("─━="), onde
         dito, fazer = _faixa(vt)
-        assert dito[2:] and fazer, onde
+        assert dito and fazer, onde
         assert linhas[4].strip("╹┗━╸ '+-") == "", onde
         assert linhas[-1] == "", onde
         assert linhas[-2] == terminal24.PROMPT, onde
@@ -167,7 +168,7 @@ def test_com_um_exame_a_decorrer_o_menu_volta_a_ele(ctx):
     prova = Prova.comeca(ctx, ctx.pasta, "03", 60)
     vt = terminal24.desenha(ctx, screens.Home())[0]
     titulo = ctx.by_id[prova.actual].title
-    assert _faixa(vt) == [f"→ Exame a decorrer: {titulo}",
+    assert _faixa(vt) == [f"Exame a decorrer: {titulo}",
                           "enter  voltar ao exame"]
     assert vt.onde("enter voltar ao exame") == 21
     assert "faltam" in vt.linhas()[0] and "até" in vt.linhas()[0]
@@ -230,19 +231,19 @@ def test_os_estados_de_um_comando(ctx):
         "", "h", "ls", "", "ls /", "ls -a", "h", "n", "pwd"])
     abre_, nada, pista, erro, nada2, _, tres, pergunta, depois, certo = vistos
     escreve = "escreve o comando e carrega enter     h  pista"
-    assert _faixa(abre_) == ["→ Responde com um comando", escreve]
-    assert _faixa(nada) == ["› Não escreveste nada", escreve]
-    assert _faixa(pista)[0] == "› Tens a pista aqui em baixo"
-    assert pista.onde("PISTA") == 6 and pista.onde("mais 3 tentativa(s)")
+    assert _faixa(abre_) == ["Responde com um comando", escreve]
+    assert _faixa(nada) == ["Não escreveste nada", escreve]
+    assert _faixa(pista)[0] == "Tens a pista aqui em baixo"
+    assert pista.onde(" Pista") == 6 and pista.onde("mais 3 tentativa(s)")
     assert _faixa(erro)[0].startswith("✘ ") and erro.onde("respondeste ls")
-    assert not erro.onde("PISTA")
+    assert not erro.onde(" Pista")
     outro = "escreve outro comando e carrega enter     h  pista"
     assert _faixa(erro)[1] == outro
     #: The result keeps the place, and the message goes whole to the body.
     assert _faixa(nada2) == _faixa(erro)
-    assert nada2.onde("› Não escreveste nada") == 6
+    assert nada2.onde("Não escreveste nada") == 6
     assert _faixa(tres)[1].endswith("h  ver a solução")
-    assert _faixa(pergunta) == ["› Queres ver a solução?",
+    assert _faixa(pergunta) == ["Queres ver a solução?",
                                 "y  ver a solução     outra tecla  não"]
     assert pergunta.onde(_faixa(erro)[0]) == 6
     assert _faixa(depois)[0].startswith("✘ ")
@@ -283,12 +284,17 @@ class _Ecra(nav.Base):
 
 
 def test_uma_mensagem_que_nao_cabe_vai_inteira_para_o_corpo(ctx):
-    curta, comprida = "a " * 35 + "zz", "a " * 36 + "z"
+    curta, comprida = "a " * 36 + "zz", "a " * 37 + "z"
     vt = terminal24.desenha(ctx, _Ecra(), mensagem=curta)[0]
-    assert _faixa(vt)[0] == f"› {curta}" and vt.onde("o corpo") == 6
+    assert _faixa(vt)[0] == f"{curta}" and vt.onde("o corpo") == 6
     vt = terminal24.desenha(ctx, _Ecra(), mensagem=comprida)[0]
-    assert _faixa(vt)[0] == "→ Escolhe da lista"
-    assert vt.onde("› a a") == 6 and vt.onde("a z")
+    assert _faixa(vt)[0] == "Escolhe da lista"
+    assert vt.onde("a a") == 6 and vt.onde("a z")
+    #: In the same column with colours, where the sign it has not is a code.
+    ctx.palette = Palette(True)
+    vt = terminal24.desenha(ctx, _Ecra(), mensagem=comprida)[0]
+    assert re.match(r" a a", vt.linhas()[5]), vt.linhas()[5]
+    ctx.palette = Palette(enabled=False)
     #: What says what to do is never cut, however narrow it is.
     for cols in (40, 60, 80):
         vt = terminal24.desenha(ctx, _Ecra(), cols=cols, mensagem=(
@@ -301,12 +307,13 @@ def test_uma_pergunta_comprida_le_se_no_corpo(ctx):
     class Pergunta(_Ecra):
         def on_key(self, ctx, action):
             return nav.pergunta("Queres isto? " + "porque sim " * 12,
-                                "tecla.mudar_pasta", lambda _: nav.STAY)
+                                "tecla.mudar_pasta", lambda _: nav.STAY,
+                                "Queres isto mesmo?")
 
     vt = terminal24.desenha(ctx, Pergunta(), ["1"])[-1]
-    assert _faixa(vt) == ["› Uma pergunta: lê-a aqui em baixo",
+    assert _faixa(vt) == ["Queres isto mesmo?",
                           "y  mudar de pasta     outra tecla  não"]
-    assert vt.onde("› Queres isto?") == 6
+    assert vt.onde("Queres isto?") == 6
 
 
 def test_o_logotipo_so_no_menu_e_nunca_por_cima_do_nome(ctx):
@@ -325,7 +332,43 @@ def test_sem_cor_e_em_ascii_a_faixa_diz_o_mesmo(ctx):
         ctx.set_tema(tema)
         vt = terminal24.desenha(ctx, Exercise(ctx.by_id["shell/001"]),
                                 ["ls"])[-1]
-        ditos[tema] = [linha[2:] for linha in _faixa(vt)]
+        ditos[tema] = _faixa(vt)[0][2:]
         assert _faixa(vt)[0][0] == {"simples": "✘", "ascii": "x"}[tema]
-        assert vt.linhas()[2][1] == {"simples": "┃", "ascii": "|"}[tema]
-    assert ditos["simples"][0] == ditos["ascii"][0]
+    assert ditos["simples"] == ditos["ascii"]
+
+
+# -- the drawing says only what it has to ----------------------------------
+
+
+def _do_conteudo(ecra) -> str:
+    """The words of a screen that are the exercise's, and not the program's."""
+    e = getattr(ecra, "exercise", None)
+    textos = (e.statement, e.explanation, e.solution, *e.hints) if e else ()
+    return " ".join(re.sub(r"[`*]", "", " ".join(textos)).split())
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_nenhum_ecra_tem_enfeites(monkeypatch, ctx, lang):
+    """No bar on the left, no title in capitals, no dot between two things,
+    and in the band no arrow. The exercises and the pages say what they say."""
+    ctx.set_lang(lang)
+    caminhos = [*CAMINHOS, ["BAIXO"], ["6", "3", "2", "", "finish"],
+                #: With that one running.
+                [], ["6"], ["6", "3"], ["9"], ["2", "1", "1", "h"],
+                ["6", "3", "2", "", "finish", "y"]]
+    for teclas in caminhos:
+        if lang != "pt" and teclas[-1:] in (["ls"], ["pwd"]):
+            continue  # grading is what takes long
+        vts, pilhas = _corre(monkeypatch, ctx, [
+            BAIXO if t == "BAIXO" else t for t in teclas])
+        ecra, linhas = pilhas[-1][-1], vts[-1].linhas()
+        dele = _do_conteudo(ecra)
+        assert not set("→›┃│") & set("".join(linhas[2:4])), (teclas, linhas)
+        for n, linha in enumerate(linhas):
+            if " ".join(linha.split()) in dele and linha or (
+                    isinstance(ecra, LibraryPage) and 5 <= n < 19):
+                continue
+            letras = "".join(filter(str.isalpha, linha))
+            assert not re.match(r" *[┃│▌▎|](?: |$)", linha), (teclas, linha)
+            assert " · " not in linha, (teclas, linha)
+            assert len(letras) < 4 or not letras.isupper(), (teclas, linha)

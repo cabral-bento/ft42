@@ -26,7 +26,7 @@ MAXIMO = 100
 """Lines of a function, from the `def` to its last one."""
 
 LONGAS = {
-    "app.py _run": 292,
+    "app.py _run": 290,
     "cli.py _main": 102,
     "core/composeprojeto.py fase_compose": 204,
     "core/jail.py _shell_commands": 126,

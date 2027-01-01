@@ -234,9 +234,9 @@ class Corrida:
         """`status`: how far the session is, on one line."""
         feitos = sum(1 for e in self.conjunto if _resolvido(self.ctx, e))
         rank = f" {self.sessao.rank}" if self.sessao.rank else ""
-        modo = {"revisao": " · --review", "fraquezas": " · --weak",
-                "aleatorio": " · --random"}.get(self.sessao.modo, "")
-        return f"{self.sessao.trilho}{rank} · " \
+        modo = {"revisao": ", --review", "fraquezas": ", --weak",
+                "aleatorio": ", --random"}.get(self.sessao.modo, "")
+        return f"{self.sessao.trilho}{rank}, " \
             + resolvidos(feitos, len(self.conjunto)) + modo
 
     def seguinte(self):

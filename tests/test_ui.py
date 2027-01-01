@@ -130,9 +130,8 @@ def test_estado_tem_simbolo_nao_so_cor():
             ctx.progress.record("shell/001", passed=True)
             ctx.progress.record("shell/002", passed=False)
             marcas = {ctx.mark(e) for e in ctx.track("shell")}
-    #: Without colour, done, tried and still to do are three marks.
-    assert len(marcas) == 3
-    assert all(m.strip() for m in marcas)
+    #: Without colour, done and tried are two marks, and still to do has none.
+    assert len(marcas) == 3 and " " in marcas
 
 
 # ===========================================================================
@@ -602,7 +601,7 @@ def test_a_ajuda_nao_repete_o_enter():
 
     # On a screen that does not name enter, the generic line has to appear.
     rows = describe(())
-    assert ("enter", "a acção principal deste ecrã") in rows
+    assert ("enter", "a ação principal deste ecrã") in rows
 
 
 def test_o_numero_de_teclas_globais_deriva_da_tabela():

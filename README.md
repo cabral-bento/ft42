@@ -233,24 +233,25 @@ you passed below it:
 your work and reports the diff between the contract and reality:
 
 ```text
- Libft  —  lib
- contract 19.3 · evaluated on an isolated copy
+ Libft (lib)
+ contract 19.3, evaluated on an isolated copy
 
   ✘ Functions not allowed: strlen
     The subject allows only: free, malloc, write
-    → Check with `nm -u libft.a`.
+    Check with `nm -u libft.a`.
 
   ✘ Norm: ft_strlen.c
-    ft_strlen.c:1 · 1 norm error(s)
-    → Run `norminette` on that file and fix it from top to bottom.
+    ft_strlen.c:1
+    1 norm error(s).
+    Run `norminette` on that file and fix it from top to bottom.
 
   ✘ Prototype missing: ft_atoi
     The subject requires `int ft_atoi(const char *nptr);`.
-    → Add it to libft.h.
+    Add it to libft.h.
 
- would fail   3 blocking · 1 failing · 42/43 cases passed
+ would fail   3 blocking, 1 failing, 42/43 cases passed
  not checked:
- · `make all` · `make re` — the rule exists, but I only ran `make bonus`
+ `make all`, `make re` — the rule exists, but I only ran `make bonus`
 ```
 
 Each line compares the declared contract (`subject.toml`) with your code, and

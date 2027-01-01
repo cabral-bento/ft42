@@ -212,5 +212,5 @@ else
 	verde "$(m 'o root precisa de password' 'root needs a password')"
 fi
 
-printf '\n  %s ok · %s %s · %s %s\n' "$ok" "$mal" "$(m 'mal' 'wrong')" "$duvida" "$(m 'por confirmar' 'to check')"
+printf '\n  %s ok, %s %s, %s %s\n' "$ok" "$mal" "$(m 'mal' 'wrong')" "$duvida" "$(m 'por confirmar' 'to check')"
 [ "$mal" -eq 0 ]

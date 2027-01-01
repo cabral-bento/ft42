@@ -43,7 +43,7 @@ class Percurso(nav.Base):
                 if projeto.contrato:
                     partes.append(ctx.t("percurso.avaliavel"))
                 linhas.append((milestone, projeto, projeto.etiqueta,
-                               " · ".join(partes)))
+                               ", ".join(partes)))
         return linhas
 
     def _refresh(self, ctx) -> None:
@@ -70,7 +70,7 @@ class Percurso(nav.Base):
             if milestone != atual:
                 atual = milestone
                 rows.append(
-                    f"— {ctx.t('percurso.milestone')} {milestone:02d}")
+                    f"{ctx.t('percurso.milestone').capitalize()} {milestone:02d}")
             plano = ctx.caminho(projeto)
             total = plano.total_exercicios
             feitos = plano.resolvidos(ctx.progress)
@@ -114,6 +114,8 @@ class ProjetoCaminho(nav.Base):
     assumes, ordered by the ladder, with the exercises that train them. So they
     improve when the content grows.
     """
+
+    continua = True
 
     def __init__(self, projeto) -> None:
         self.projeto = projeto
@@ -263,16 +265,16 @@ class Projects(nav.Base):
         for subject in sorted(contratos.values(), key=lambda s: s.name.lower()):
             if subject.linguagem == "python":
                 n = len(subject.python.exercicios)
-                forma = "Python · " + (
+                forma = "Python, " + (
                     L(f"{n} exercícios", f"{n} exercises", f"{n} exercices")
                     if n else L("projeto com Makefile", "project with a "
                                 "Makefile", "projet avec Makefile")
                     if subject.python.makefile else L("módulos", "modules",
                                                       "modules"))
             elif subject.linguagem == "docker":
-                forma = L("Docker · lido de fora, auditado na VM",
-                          "Docker · read from outside, audited in the VM",
-                          "Docker · lu de l'extérieur, audité dans la VM")
+                forma = L("Docker, lido de fora, auditado na VM",
+                          "Docker, read from outside, audited in the VM",
+                          "Docker, lu de l'extérieur, audité dans la VM")
             elif subject.audit_only:
                 forma = L("auditoria dentro de uma VM", "audit inside a VM",
                           "audit dans une VM")
@@ -282,11 +284,11 @@ class Projects(nav.Base):
                           "sans Makefile, compilé avec -D")
             elif subject.produces.endswith(".a"):
                 forma = L("biblioteca", "library", "bibliothèque") \
-                    + f" · {subject.produces}"
+                    + f", {subject.produces}"
             else:
                 forma = L("programa", "program", "programme") \
-                    + f" · {subject.produces}"
-            canvas.entry(subject.name, f"{forma} · "
+                    + f", {subject.produces}"
+            canvas.entry(subject.name, f"{forma}, "
                          + L("contrato", "contract", "contrat")
                          + f" {subject.version}")
         canvas.blank()

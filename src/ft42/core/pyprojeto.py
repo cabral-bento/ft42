@@ -812,7 +812,7 @@ def fase_projeto(ctx: Ctx) -> bool | None:
             presentes = [r for r in regras if r in alvos]
             if presentes:
                 ctx.report.leave_out(
-                    "project", " · ".join(f"`make {r}`" for r in presentes),
+                    "project", ", ".join(f"`make {r}`" for r in presentes),
                     L("vi que a regra existe, não a corri",
                       "I saw that the rule exists, I did not run it",
                       "j'ai vu que la règle existe, je ne l'ai pas lancée"))

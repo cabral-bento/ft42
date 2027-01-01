@@ -204,7 +204,7 @@ def test_watch_segue_o_exercicio_aberto(ctx, pasta, drill, capsys,
     assert rendu.vigia(corrida, pausa=0, voltas=4) == 0
     assert vistas == [0, 0, 0, 1], "corrigiu sem ninguém gravar"
     assert ctx.progress.stats(outro.id).solved
-    assert "Well done" in capsys.readouterr().out
+    assert "✔ " in capsys.readouterr().out
     assert (pasta / ".sessao.json").read_text() == sessao
 
 
@@ -534,9 +534,9 @@ def test_a_terceira_pista_ve_se(ctx, pasta, capsys, pista):
         _, vt, mais = desenha(ctx, exercicio.Exercise(e), ["h", "y"])
         fundo = " ".join(" ".join(vt.linhas()).replace("`", "").split())
         assert ditas[n].replace("`", "").removeprefix("hint: ") in fundo
-        assert vt.onde(" HINT") and vt.rolou == 0
-        assert not vt.onde("SOLUTION")
-        assert bool(mais.onde("SOLUTION")) == (n == 2)
+        assert vt.onde(" Hint") and vt.rolou == 0
+        assert not vt.onde(" Solution")
+        assert bool(mais.onde(" Solution")) == (n == 2)
 
 
 @pytest.mark.parametrize("quantas", [0, 1, 2])
@@ -546,8 +546,8 @@ def test_com_menos_pistas_h_da_a_solucao(ctx, quantas):
     for _ in range(3):
         ctx.progress.record(e.id, passed=False)
     _, antes, vt = desenha(ctx, exercicio.Exercise(e), ["h", "y"])
-    assert not antes.onde("SOLUTION") and not antes.onde(" HINT")
-    assert vt.onde("SOLUTION")
+    assert not antes.onde(" Solution") and not antes.onde(" Hint")
+    assert vt.onde(" Solution")
 
 
 def test_a_terceira_pista_com_a_base_cheia(ctx):

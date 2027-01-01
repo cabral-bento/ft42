@@ -2078,7 +2078,7 @@ def test_so_se_junta_o_que_e_o_mesmo_erro(capsys, tmp_path, libft, monkeypatch):
 
     monkeypatch.setattr(project, "evaluate", avalia)
     codigo, out = _ecra(capsys, tmp_path, libft)
-    assert codigo == 1 and "13 failing · 1 warnings" in out
+    assert codigo == 1 and "13 failing, 1 warnings" in out
     assert [linha.split()[1] for linha in out.splitlines()
             if linha.startswith(("  ✘", "  ⚠"))] == [
         "a0:", "b1:", "c1:", "c2:", "d1:", "b2:"]

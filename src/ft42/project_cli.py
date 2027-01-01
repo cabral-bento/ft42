@@ -21,7 +21,8 @@ from pathlib import Path
 
 from .core.idioma import L, plural
 from .core.verdict import NOT_ASKED, Outcome, agrupa
-from .ui.screen import display_width, reflow, torna_visivel, truncate
+from .ui.screen import (
+    display_width, linhas_por_verificar, reflow, torna_visivel, truncate)
 
 #: The severities by name, for `--min`.
 NIVEIS = {"hint": 10, "warn": 20, "leak": 30, "fail": 40, "blocker": 50}
@@ -189,7 +190,7 @@ def cmd_project(ctx, args) -> int:
         subject = detect(path, subjects)
         duvida = [] if subject is not None else candidates(path, subjects)
         if duvida:
-            ids = " · ".join(s.id for s in duvida)
+            ids = ", ".join(s.id for s in duvida)
             return _erro(ctx, [
                 L("não sei que projeto é este, e não vou adivinhar",
                   "I cannot tell which project this is, and I will not guess",
@@ -262,16 +263,16 @@ def _marca(palette, severidade: int) -> tuple[str, object]:
         40: ("✘", palette.red),
         30: ("✘", palette.red),
         20: ("⚠", palette.amber),
-        10: ("·", palette.cyan),
+        10: ("-", palette.cyan),
     }[severidade]
 
 
 def _cabecalho(ctx, subject, path: Path) -> None:
     t = ctx.t
     canvas = ctx.canvas()
-    canvas.title(f"{subject.name}  —  {path.name}")
+    canvas.title(f"{subject.name} ({path.name})")
     canvas.raw(" " + ctx.palette.grey(
-        t("proj.contrato", versao=subject.version) + " · "
+        t("proj.contrato", versao=subject.version) + ", "
         + (t("proj.na_vm") if subject.audit_only else t("proj.isolada"))))
     canvas.blank()
     canvas.show(clear=False)
@@ -291,11 +292,7 @@ def _detalhe(ctx, finding, args, recuo: str) -> list[str]:
         for parte in finding.why.splitlines():
             linhas += reflow(parte, largura, recuo) or [""]
     if finding.fix and not args.no_hints:
-        #  The hint carries an arrow, and the following lines align after it.
-        for i, linha in enumerate(reflow(finding.fix, largura - 2, recuo)):
-            texto = palette.grey(linha[len(recuo):])
-            linhas.append(recuo + (palette.cyan("→ ") if i == 0 else "  ")
-                          + texto)
+        linhas += map(palette.grey, reflow(finding.fix, largura, recuo))
     if finding.evidence and args.evidence > 0:
         #: The evidence carries logs and output from someone else's code: the
         #: escape sequences are neutralized before going to the terminal (V3).
@@ -383,7 +380,7 @@ def _veredito(ctx, report, args) -> None:
     veredito = cor(palette.bold(t(chave)))
     linha = " " + veredito
     if contas:
-        linha += palette.grey("   " + " · ".join(contas))
+        linha += palette.grey("   " + ", ".join(contas))
     if args.quiet:
         print(linha)
         return
@@ -394,14 +391,10 @@ def _veredito(ctx, report, args) -> None:
         canvas.raw(" " + palette.amber(L("ficou por verificar:",
                                          "not checked:",
                                          "reste à vérifier :")))
-    for falta in por_ver:
-        texto = torna_visivel(falta.what)
-        if falta.why and not args.brief:
-            texto += " — " + torna_visivel(falta.why)
-        if falta.fix and not args.no_hints and not args.brief:
-            texto += " → " + torna_visivel(falta.fix)
-        for i, linha in enumerate(reflow(texto, canvas.width - 1, "   ")):
-            canvas.raw(palette.grey((" · " if i == 0 else "   ") + linha[3:]))
+    for linha in linhas_por_verificar(
+            por_ver, canvas.width, not args.brief,
+            not (args.no_hints or args.brief))[1:]:
+        canvas.raw(palette.grey(linha))
     canvas.show(clear=False)
 
 
@@ -454,7 +447,7 @@ class Progresso:
             return
         texto = self.ctx.t("proj.a_correr", fase=self.fase)
         if self.casos:
-            texto += f" · {self.casos}"
+            texto += f", {self.casos}"
         sys.stdout.write("\r\x1b[2K  " + self.ctx.palette.grey(texto))
         sys.stdout.flush()
 
@@ -504,7 +497,7 @@ class AoVivo:
             if self.falhas_na_fase or ok is False:
                 marca = palette.red("✘")
             elif ok is NOT_ASKED:
-                marca = palette.grey("·")
+                marca = palette.grey("-")
                 resumo = L("o subject não o pede", "the subject does not ask "
                            "for it", "le sujet ne le demande pas")
             elif ok is None:
@@ -515,7 +508,7 @@ class AoVivo:
             if self.casos_na_fase:
                 passaram = self.casos_na_fase - self.falhas_na_fase
                 resumo = self.ctx.t("proj.casos", passados=passaram,
-                                    total=self.casos_na_fase) + " · " + resumo
+                                    total=self.casos_na_fase) + ", " + resumo
             if self.aberta:
                 self._escreve(f"   {marca} " + palette.grey(resumo))
                 self._escreve()
@@ -524,7 +517,7 @@ class AoVivo:
             return
         if not self.aberta:
             self.aberta = True
-            self._escreve(" " + palette.bold(palette.cyan("▸ " + self.fase)))
+            self._escreve(" " + palette.bold(palette.cyan(self.fase)))
         if evento == "case":
             nome, passou, detalhe, achado = dados
             self.casos_na_fase += 1

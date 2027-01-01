@@ -65,10 +65,10 @@ def texto(vt) -> str:
 
 
 def cartao(vt) -> list[str]:
-    """What is above the message, which is what the screen is about."""
+    """The body, from the first line of the card down."""
     linhas = vt.linhas()
     fim = next((n for n, linha in enumerate(linhas)
-                if linha.startswith((" › ", "──"))), len(linhas))
+                if n > 2 and linha.startswith("──")), len(linhas))
     return [linha for linha in linhas[:fim] if linha]
 
 
@@ -308,4 +308,4 @@ def test_o_grade_diz_como_ver_a_solucao(tmp_path):
         s.linha("h")
         assert "Queres ver a solução?" in texto(s.vt)
         s.linha("y")
-        assert s.vt.onde("SOLUÇÃO")
+        assert s.vt.onde(" Solução")

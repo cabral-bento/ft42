@@ -164,7 +164,7 @@ def test_in_the_middle_of_an_exam_nothing_is_lost(tmp_path):
     casa = monta(tmp_path)
     inicio, exercicio = dois_ecras(casa, AGORA)
     nada_se_perdeu(olha(casa), NO_EXAME)
-    assert inicio.onde("niveau 3/4 . reste 35 min . fin 19:00") == 1, \
+    assert inicio.onde("Examen du rank 02, niveau 3/4, reste 35 min, fin 19:00") == 1, \
         "\n".join(inicio.linhas())
     assert exercicio.onde("hidenp.c"), "\n".join(exercicio.linhas())
 

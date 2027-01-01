@@ -245,7 +245,7 @@ cat <<'FIM'
 FIM
 
 titulo "RESUMO"
-printf '  %s certo(s) · %s por corrigir · %s a confirmar à mão\n' \
+printf '  %s certo(s), %s por corrigir, %s a confirmar à mão\n' \
 	"$ok" "$mal" "$duvida"
 if [ "$mal" -gt 0 ]; then
 	exit 1

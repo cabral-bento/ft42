@@ -170,8 +170,8 @@ class Conta:
             self.s.linha("2")
         #: The options are numbered and the tracks say how many exercises they
         #: have: with the content missing there would be none.
-        if not all(vt.onde(f"• {n} ") for n in (1, 2, 3)) \
-                or not re.search(r" 0/[1-9]\d+ ", "\n".join(vt.linhas())):
+        if not all(re.search(rf"^ +(• )?{n}  ", "\n".join(vt.linhas()), re.M)
+                   for n in (1, 2, 3)) or not re.search(r" 0/[1-9]\d+ ", "\n".join(vt.linhas())):
             raise Falhou("this is not the menu:\n" + "\n".join(vt.linhas()))
         passos.append("menu")
         self.primeira_vez = self.primeira_vez or passos
@@ -289,10 +289,18 @@ _EXERCICIOS = ("import sys; sys.path.insert(0, sys.argv[1])\n"
                "with Context() as c: print(*(e.id for e in c.exercises))")
 
 
-def contas(ecra: str) -> dict[str, int]:
-    """The numbers on top of the `progress` screen."""
-    return {nome: int(n) for nome, n in re.findall(
-        r"^ +(solved|tried|attempts) +(\d+)", ecra, re.M)}
+def contas(visto: dict, ha: set[str]) -> dict[str, int]:
+    """The numbers of the `progress` screen. Now it is one sentence,
+    without how many were tried: that one comes from the export, among the
+    exercises there are (`ha`)."""
+    frase = re.search(r"You did (\d+) of the \d+ exercises, in (\d+) attempt",
+                      visto["progress"])
+    if frase is None:
+        return {nome: int(n) for nome, n in re.findall(
+            r"^ +(solved|tried|attempts) +(\d+)", visto["progress"], re.M)}
+    tentados = {a["exercise"] for a in visto["export"]["attempts"]}
+    return {"solved": int(frase[1]), "tried": len(tentados & ha),
+            "attempts": int(frase[2])}
 
 
 def volta(etiqueta: str) -> None:
@@ -340,7 +348,7 @@ def volta(etiqueta: str) -> None:
             return visto
 
         def confere(nome: str, visto: dict, esperadas: dict) -> None:
-            tem = contas(visto["progress"])
+            tem = contas(visto, ha)
             print(f"  {nome:<20} {tem}", flush=True)
             if tem != esperadas:
                 raise Falhou(f"{nome}: it had to be {esperadas}")
@@ -354,6 +362,7 @@ def volta(etiqueta: str) -> None:
         resposta = Path(onde.group(1))
         resposta.write_text("# mine\n")
 
+        ha = exercicios(RAIZ)
         print(f"the same home, in {etiqueta} and in this one")
         antes = mostra(antiga)
         confere(etiqueta, antes, _CONTAS)
@@ -374,7 +383,7 @@ def volta(etiqueta: str) -> None:
         confere(f"{etiqueta} grades", mostra(antiga), com_a_dela)
         confere("this one", mostra(RAIZ), com_a_dela)
 
-        novos = sorted(exercicios(RAIZ) - exercicios(antiga))[:1]
+        novos = sorted(ha - exercicios(antiga))[:1]
         print("  only in this one:  " + (
             novos[0] if novos else "no exercise, so that part is skipped"))
         importa(RAIZ, {**_FEITO, "attempts": [

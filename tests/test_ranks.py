@@ -22,8 +22,8 @@ from terminal24 import caminho as caminho_de
 from terminal24 import desenha, ft42
 from test_cartao import CERTO, abre_ctx, casa  # noqa: F401  two fixtures
 
-MARCA = {"pt": "C · currículo antigo", "en": "C · old curriculum",
-         "fr": "C · ancien cursus"}
+MARCA = {"pt": "C, currículo antigo", "en": "C, old curriculum",
+         "fr": "C, ancien cursus"}
 SO_ISTO = {"pt": "só se verifica a chamada sem argumentos",
            "en": "only the call with no arguments is checked",
            "fr": "seul l'appel sans arguments est vérifié"}
@@ -308,7 +308,7 @@ def test_a_lista_do_rank_02_tem_55(abre_ctx):
     for vt in desenha(ctx, screens.Home(), ["6", "2", ver, *["n"] * 12])[3:]:
         assert caminho_de(vt).endswith("› Rank 02 › Lista completa")
         linhas |= {m.group(1) for l in vt.linhas()
-                   if (m := re.fullmatch(r" +\S \d+ +(\w+)", l))}
+                   if (m := re.fullmatch(r" +[^\w\s]? +\d+ +(\w+)", l))}
     assert linhas == {e.title for e in ctx.track("exame") if e.id[6:8] == "02"}
     assert len(linhas) == 55
 

@@ -45,7 +45,6 @@ class Tema:
     """The path separator: `home › track`."""
     marca_feito: str
     marca_tentado: str
-    marca_por_fazer: str
     logo: tuple[str, ...] = ()
     """The logo lines, or empty to draw none."""
     icones: dict[str, str] = field(default_factory=dict)
@@ -57,12 +56,11 @@ class Tema:
 
 SIMPLES = Tema(
     nome="simples",
-    regua="═",
+    regua="─",
     regua_fina="─",
     seta="›",
     marca_feito="✔",
     marca_tentado="…",
-    marca_por_fazer="·",
 )
 
 #: The logo in heavy stroke. Four glyphs — f, t, 4, 2 — in three lines.
@@ -98,7 +96,6 @@ NERD = Tema(
     seta="▸",
     marca_feito="✔",
     marca_tentado="◐",
-    marca_por_fazer="◦",
     logo=LOGO,
     icones={
         **{t.nome: t.icone for t in TRILHOS},
@@ -161,7 +158,6 @@ ASCII_TEMA = Tema(
     seta=">",
     marca_feito="+",
     marca_tentado="~",
-    marca_por_fazer=".",
     so_ascii=True,
 )
 

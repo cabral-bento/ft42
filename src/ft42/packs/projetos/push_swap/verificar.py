@@ -573,7 +573,7 @@ def _desempenho(binario: Path, report) -> bool:
         medidas = sorted(contagens[tamanho])
         pior = medidas[-1]
         faixa, alvo = nota(tamanho, pior)
-        limites = " · ".join(f"< {lim} {_faixa(nome)}"
+        limites = ", ".join(f"< {lim} {_faixa(nome)}"
                              for lim, nome in FAIXAS[tamanho])
         resumo = (L(f"{len(medidas)} amostras: melhor {medidas[0]}, mediana "
                   f"{medidas[len(medidas) // 2]}, pior {pior}.\n"

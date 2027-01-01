@@ -90,7 +90,7 @@ class ConceptScreen(nav.Base):
         canvas.raw(" " + ctx.palette.grey(
             L("nível", "level", "niveau")
             + f" {concept.level.value}, {nivel_rotulo(concept.level)}"
-            + ("  ·  " + L("dominado", "mastered", "maîtrisé")
+            + (", " + L("dominado", "mastered", "maîtrisé")
                if self.concept_id in ctx.learner.mastered else "")
         ))
 
@@ -192,9 +192,9 @@ class LibraryPage(nav.Base):
         if not ctx.library.is_translated(self.concept, ctx.lang):
             from ..core.library import LANG_NAMES
             nome = LANG_NAMES.get(ctx.lang, ctx.lang)
-            meta += L(f"  ·  sem tradução em {nome}, a mostrar em português",
-                      f"  ·  no {nome} translation, showing Portuguese",
-                      f"  ·  pas de traduction en {nome}, affiché en "
+            meta += L(f", sem tradução em {nome}, a mostrar em português",
+                      f", no {nome} translation, showing Portuguese",
+                      f", pas de traduction en {nome}, affiché en "
                       "portugais")
         canvas.raw(" " + ctx.palette.grey(meta))
         canvas.blank()
@@ -238,7 +238,7 @@ class LibraryPage(nav.Base):
                         nav.Outcome.PUSH, UmTema(nome, tema), L(
                             "A página não tem exercícios. Este tema é do "
                             "mesmo assunto.",
-                            "The page has no exercises. This theme is of the "
+                            "The page has no exercises. This topic is of the "
                             "same subject.",
                             "La page n'a pas d'exercice. Ce thème est du même "
                             "sujet."))

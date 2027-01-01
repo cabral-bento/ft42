@@ -60,15 +60,15 @@ def tentativas(casa: Path) -> list:
 
 
 @pytest.mark.parametrize("letra, sinal", [
-    ("b", "O QUE QUERES FAZER"), ("m", "O QUE QUERES FAZER"),
-    ("h", " PISTA"), ("s", "Saltaste"), ("?", "ajuda")])
+    ("b", "O que queres fazer"), ("m", "O que queres fazer"),
+    ("h", " Pista"), ("s", "Saltaste"), ("?", "ajuda")])
 def test_uma_letra_da_barra_na_linha_da_resposta(tmp_path, letra, sinal):
     """`b` was graded: «b: command not found», and three opened the solution."""
     with ft42("--lang", "pt", "shell", "4", home=tmp_path) as s:
         s.le()
         s.linha("", pronto=pronto)
         assert s.vt.linha_do_cursor().rstrip() == "  $"
-        dito = s.vt.onde("Para sair desta linha")
+        dito = s.vt.onde("ou sair se")
         s.linha(letra)
         assert tentativas(tmp_path) == []
         assert s.vt.onde(sinal), "\n".join(s.vt.linhas())
@@ -87,7 +87,7 @@ def test_os_dois_comandos_um_por_linha(tmp_path):
     """`shell/004` asks for this, and the first enter was already graded."""
     with ft42("--lang", "pt", "shell", "4", home=tmp_path) as s:
         s.le()
-        dito = s.vt.onde("linha vazia")
+        dito = s.vt.onde("escreve a primeira linha e carrega enter")
         s.linha("cd projetos", pronto=pronto)
         assert tentativas(tmp_path) == []
         assert dito
@@ -131,7 +131,7 @@ def test_a_meio_da_resposta_a_letra_sai_e_diz_o_que_havia(tmp_path):
         s.linha("cd projetos", pronto=pronto)
         s.linha("b")
         assert tentativas(tmp_path) == []
-        assert s.vt.onde("O QUE QUERES FAZER")
+        assert s.vt.onde("O que queres fazer")
         assert s.vt.onde("cd projetos")
 
 
@@ -204,9 +204,9 @@ def test_o_enunciado_novo_vem_antes_da_explicacao(abre_ctx, lang, feito, novo):
     assert vistos[0].onde(primeira[:40]), "\n".join(vistos[0].linhas())
     #: And the explanation is announced, in sight or by the rule that says how
     #: much there is below; and still all there.
-    titulo = {"pt": "DO QUE ACABASTE DE PASSAR",
-              "en": "ABOUT THE ONE YOU PASSED",
-              "fr": "SUR CELUI QUE TU AS RÉUSSI"}[lang]
+    titulo = {"pt": "Do que acabaste de passar",
+              "en": "About the one you passed",
+              "fr": "Sur celui que tu as réussi"}[lang]
     assert any(vt.onde(titulo) for vt in vistos)
     assert vistos[0].onde(titulo) or re.search(r"── .*\d+ .*: n ─", "\n".join(
         vistos[0].linhas()))
@@ -257,7 +257,7 @@ def test_o_percurso_conta_projetos(abre_ctx):
     """It said «lines 1–16 of 17» with 27 projects."""
     ctx = abre_ctx()
     vt, = desenha(ctx, caminho.Percurso())
-    assert vt.onde(f"de {len(ctx.projetos)} · página 1/")
+    assert vt.onde(f"de {len(ctx.projetos)}, página 1/")
     assert not vt.onde("── linhas ")
 
 

@@ -153,9 +153,8 @@ who came in to do a specific thing could not. The warning moved **inside** the
 exercise, next to the statement:
 
 ```
-  ↑ note     this usually comes after: pointers, malloc, strings. l opens the
-             concept's page, k says you already know it — and nothing stops you
-             from doing it now.
+  note     this usually comes after: pointers, malloc, strings. l opens the
+           concept's page, and nothing stops you from doing it now.
 ```
 
 No mark in the listings says that an exercise is above you: it would draw a wall
@@ -179,10 +178,12 @@ Whoever opens the tool for the first time picks the language before anything
 else:
 
 ```
- ESCOLHE A LÍNGUA · CHOOSE YOUR LANGUAGE · CHOISIS TA LANGUE
-  • 1  português  76/76 library pages · active
-  · 2  English    76/76 library pages
-  · 3  français   76/76 library pages
+ Escolhe a língua, choose your language, choisis ta langue
+ type the number and press enter
+
+    1   português   76/76 library pages
+  ✔ 2   English     76/76 library pages
+    3   français    76/76 library pages
 ```
 
 Once only: after choosing, the screen is **replaced** by the menu instead of

@@ -23,6 +23,8 @@ def do_trilho(ctx, nome: str, titulo: str) -> nav.Screen:
 class Temas(nav.Base):
     """The themes of a track, all in sight, and how much of each is done."""
 
+    continua = True
+
     def __init__(self, name: str, title: str) -> None:
         self.name = name
         self.crumb = title
@@ -53,7 +55,7 @@ class Temas(nav.Base):
                 else "feito" if feitos == total
                 else "tentado" if not all(c.startswith(("0/", "—"))
                                           for c in contas)
-                else "por_fazer"))
+                else ""))
         canvas.lista(
             [*linhas, Linha(len(temas) + 1, ctx.t("crumb.lista"))],
             ctx.t("tema.titulo"), (ctx.t("tema.base"), ctx.t("tema.fundo")),
@@ -109,7 +111,7 @@ class UmTema(Track):
 
     def _todos(self, ctx) -> list:
         self.partes = {
-            ids: f"— {ctx.t(nome)} · {ctx.conta(ids)} "
+            ids: f"{ctx.t(nome)}, {ctx.conta(ids)} "
                  + ctx.t("tema.feitos")
             for nome, ids in (("tema.base", self.tema.base),
                               ("tema.fundo", self.tema.fundo))}

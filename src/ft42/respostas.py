@@ -284,14 +284,19 @@ def comando_do_exame(rank: str, pasta: Path) -> str:
             else _comando(f"--exam --rank {rank}", pasta))
 
 
-def para_voltar(pasta: Path) -> str:
+def comando_do_treino(exercicio, pasta: Path, em_ficheiro: bool) -> str:
+    """What to type to open it. By its id: the number on the screen is its
+    place in a list. `ft42 shell` has no `--dir`, and `drill` goes on with the
+    file that folder is at."""
+    if em_ficheiro and pasta != trabalho.usual():
+        return _comando("", pasta)
+    return f"ft42 shell {exercicio.id.removeprefix('shell/')}"
+
+
+def para_voltar(comando: str) -> str:
     """What brings the person back to where they were, on closing ft42."""
-    if pasta == trabalho.usual():
-        return L("Para voltares: ft42, e enter.",
-                 "To come back: ft42, and enter.",
-                 "Pour revenir : ft42, puis entrée.")
     return L("Para voltares:", "To come back:", "Pour revenir :") \
-        + "\n  " + _comando("", pasta)
+        + f"\n  {comando}"
 
 
 def _enunciado(exercicio, alvo: Path, pasta: Path) -> str:
