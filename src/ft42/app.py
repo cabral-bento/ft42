@@ -330,13 +330,18 @@ def run(ctx: Context, root: nav.Screen, clear: bool = True,
     return codigo
 
 
+#: Who answers a question in full answers it, and not the exercise.
+_SIM_E_NAO = {"yes", "no", "sim", "não", "nao", "oui", "non"}
+
+
 def _e_resposta(screen: nav.Screen, typed: str) -> bool:
-    """Whether what was typed is the answer to the exercise and not a key:
+    """Whether what was typed over a question is the answer to the exercise:
     then it is never thrown away."""
     from .ui import terminal
 
     return screen.wants_text() and not isinstance(typed, terminal.Seta) \
-        and len(typed.strip()) > 1
+        and len(typed.strip()) > 1 \
+        and typed.strip().lower() not in _SIM_E_NAO
 
 
 def _run(ctx: Context, root: nav.Screen, clear: bool, ecra: bool,

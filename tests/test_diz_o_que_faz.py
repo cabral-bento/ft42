@@ -214,10 +214,12 @@ def test_a_resposta_escrita_com_a_pergunta_aberta_nao_se_perde(
     """It was thrown away with no word. With several lines only the first was,
     so the rest was graded alone: a right answer failed, and counted."""
     erra = ("ls", "ls /", "ls -a", "h")
-    for outra in ("n", "", BAIXO):
+    for outra in ("n", "", BAIXO, "não", "NO ", "non", "sim", "yes", "oui"):
+        feitas = ctx.progress.stats(eid).attempts
         vistos = _anda(ctx, *erra, outra, ecra=abre(ctx, ctx.by_id[eid]))
         assert _barra(vistos[-2]).startswith("y "), "the question is open"
         assert not _barra(vistos[-1]).startswith("y ")
+        assert ctx.progress.stats(eid).attempts == feitas + 3, outra
     antes = ctx.progress.stats(eid).attempts
     vistos = _anda(ctx, *erra, certa, ecra=abre(ctx, ctx.by_id[eid]))
     assert vistos[-1].linhas()[2].startswith(" ✔")
